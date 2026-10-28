@@ -1,0 +1,46 @@
+import SClean.SafetyFacts03
+
+namespace SClean.SafetyChunksChecks03
+-- @ref LLP 0002.003#34-producers — aggregate checked literal chunks without trusting producer booleans.
+set_option maxRecDepth 1000000
+set_option maxHeartbeats 1000000
+set_option Elab.async false
+set_option backward.isDefEq.respectTransparency true
+
+theorem checked (offset : Nat) (bound : offset < 16) : SafetyShape.blockCheck (48+offset) = true := by
+  have choices : offset = 0 ∨ offset = 1 ∨ offset = 2 ∨ offset = 3 ∨ offset = 4 ∨ offset = 5 ∨ offset = 6 ∨ offset = 7 ∨ offset = 8 ∨ offset = 9 ∨ offset = 10 ∨ offset = 11 ∨ offset = 12 ∨ offset = 13 ∨ offset = 14 ∨ offset = 15 := by omega
+  rcases choices with h0 | h1 | h2 | h3 | h4 | h5 | h6 | h7 | h8 | h9 | h10 | h11 | h12 | h13 | h14 | h15
+  · subst offset
+    exact SafetyFacts03.chunk048
+  · subst offset
+    exact SafetyFacts03.chunk049
+  · subst offset
+    exact SafetyFacts03.chunk050
+  · subst offset
+    exact SafetyFacts03.chunk051
+  · subst offset
+    exact SafetyFacts03.chunk052
+  · subst offset
+    exact SafetyFacts03.chunk053
+  · subst offset
+    exact SafetyFacts03.chunk054
+  · subst offset
+    exact SafetyFacts03.chunk055
+  · subst offset
+    exact SafetyFacts03.chunk056
+  · subst offset
+    exact SafetyFacts03.chunk057
+  · subst offset
+    exact SafetyFacts03.chunk058
+  · subst offset
+    exact SafetyFacts03.chunk059
+  · subst offset
+    exact SafetyFacts03.chunk060
+  · subst offset
+    exact SafetyFacts03.chunk061
+  · subst offset
+    exact SafetyFacts03.chunk062
+  · subst offset
+    exact SafetyFacts03.chunk063
+
+end SClean.SafetyChunksChecks03

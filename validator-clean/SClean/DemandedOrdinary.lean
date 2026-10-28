@@ -34,10 +34,10 @@ theorem interpret (row : Demand.Row) (instruction : Instr) (values next : Nat �
     · cases load with
       | true =>
         have result := CopyDemand.load row register slot ordinary typed
-        simpa only [numeric] using result
+        simpa [numeric,register] using result
       | false =>
         have result := CopyDemand.store row register slot ordinary typed
-        simpa only [numeric] using result
+        simpa [numeric,register] using result
     · have value : register.val = 30 := Classical.not_not.mp ordinary
       have registerLink : Recipe.reg register = 30 := by apply BitVec.eq_of_toNat_eq; rw [Recipe.reg_toNat,value]; rfl
       rw [registerLink] at typed
@@ -45,7 +45,7 @@ theorem interpret (row : Demand.Row) (instruction : Instr) (values next : Nat �
         rw [numeric]
         exact linkForm load offset (by rw [←registerEq,registerLink] at same; exact same)
       have result := CopyDemand.link row load slot typed data linked
-      simpa only [numeric,value] using result
+      simpa [numeric,register,show rt.toNat = 30 from value] using result
   · intro summary raw checkedForm result compiled
     exact StackRows.pure row instruction values result environment frame state summary ⟨row.uses,row.definitions⟩
       compiled raw checkedForm valid.effect valid.uses valid.carry holds

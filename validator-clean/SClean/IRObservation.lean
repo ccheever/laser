@@ -20,7 +20,7 @@ theorem shape (a : EntryInput) (result : Result) (observation : Observation)
       observeChecked a result.config.state.mem result.config.state.initialized ntok.toNat nref.toNat consumed.toNat = some observation := by
   unfold observeResult at observed
   split at observed
-  · exact ⟨_,_,_,rfl,observed⟩
+  · exact ⟨_,_,_,by assumption,observed⟩
   · contradiction
 
 theorem returned (a : EntryInput) (base : Nat) (memory : Mem) (sourcePool targetPool : Addr)

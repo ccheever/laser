@@ -30,7 +30,7 @@ theorem returned (a b : EntryInput) (sourcePool targetPool : Addr) (sourceMemory
         source target next origins related stepped
       have originsNext : Origins a next := BufferDescriptors.step _ lexerS3 source next origins stepped
       obtain ⟨targetFinal,targetRan,relationFinal,safeFinal,immutableFinal⟩ := ih next targetNext final originsNext relationNext ranNext
-      refine ⟨targetFinal,?_,relationFinal,?_,Hoare.immutable_trans immutable immutableFinal⟩
+      refine ⟨targetFinal,?_,relationFinal,?_,Validator.Showcase.FragmentV1.immutable_trans immutable immutableFinal⟩
       · simpa only [Showcase.FragmentV1.run,targetStepped] using targetRan
       · simpa only [AccessSafe,targetStepped] using And.intro safe safeFinal
     | halt outcome stopped =>
@@ -38,6 +38,8 @@ theorem returned (a b : EntryInput) (sourcePool targetPool : Addr) (sourceMemory
         simpa only [Showcase.FragmentV1.run,stepped] using ran
       have outcomeEq := congrArg Result.outcome same
       have finalEq := congrArg Result.config same
+      change outcome = .returned values at outcomeEq
+      change stopped = final at finalEq
       subst outcome
       subst stopped
       obtain ⟨targetFinal,targetStepped,relationFinal,safe,immutable⟩ := IRTerminal.returned a b sourcePool targetPool source target final values related stepped
