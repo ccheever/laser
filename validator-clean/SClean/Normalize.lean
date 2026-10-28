@@ -33,7 +33,7 @@ def basic (operation : Operation) (a b c d : Term) : Term :=
   | .logic .x64 .orr false false => if a = zero then b else apply operation a b c d
   | _ => apply operation a b c d
 
-theorem basic_eval (operation : Operation) (a b c d : Term) (environment : Nat → Addr) :
+theorem basic_eval (operation : Operation) (a b c d : Term) (environment : Variable → Addr) :
     (basic operation a b c d).eval environment = operation.eval (a.eval environment) (b.eval environment) (c.eval environment) (d.eval environment) := by
   cases operation with
   | narrow width => cases width <;> simp [basic,Operation.eval,Arm64.Width.bits]
@@ -66,7 +66,7 @@ def smart (operation : Operation) (a b c d : Term) : Term :=
     else basic operation a b c d
   | _ => basic operation a b c d
 
-theorem smart_eval (operation : Operation) (a b c d : Term) (environment : Nat → Addr) :
+theorem smart_eval (operation : Operation) (a b c d : Term) (environment : Variable → Addr) :
     (smart operation a b c d).eval environment = operation.eval (a.eval environment) (b.eval environment) (c.eval environment) (d.eval environment) := by
   cases operation with
   | multiply width subtract =>
@@ -110,7 +110,7 @@ def Term.normalize : Term → Term
   | .literal value => .literal value
   | .apply operation a b c d => smart operation a.normalize b.normalize c.normalize d.normalize
 
-theorem Term.normalize_eval (term : Term) (environment : Nat → Addr) :
+theorem Term.normalize_eval (term : Term) (environment : Variable → Addr) :
     term.normalize.eval environment = term.eval environment := by
   induction term with
   | input q => rfl

@@ -36,7 +36,7 @@ theorem core_view (instruction : Arm64.Instr) (state : Arm64.State)
   cases instruction <;> simp only [SPromote.PureSound.supported] at eligible <;>
     first | contradiction | rfl
 
-theorem execution (instruction : Arm64.Instr) (values : Nat → Term) (environment : Nat → Addr)
+theorem execution (instruction : Arm64.Instr) (values : Nat → Term) (environment : Variable → Addr)
     (state : Arm64.State) (action : Action) (compiled : compile instruction values = some action)
     (holds : Holds values environment state) :
     action.eval environment state = core instruction state := by
@@ -47,33 +47,33 @@ theorem execution (instruction : Arm64.Instr) (values : Nat → Term) (environme
   case addSub width subtract flags rd rn rhs =>
     cases compiled
     cases flags <;>
-      simp [Action.eval,apply_eval,Operation.eval,reads,operands,core,Arm64.execAdd,Arm64.State.read,Arm64.State.write,flags_roundtrip]
+      simp [Action.eval,apply_eval,Operation.eval,reads,operands,core,Arm64.execAdd,Arm64.State.read,Arm64.State.write,flags_roundtrip] <;> (repeat' apply And.intro) <;> rfl
   case logical width kind invert rd rn rhs =>
     cases compiled
     cases kind <;>
-      simp [Action.eval,apply_eval,Operation.eval,reads,operands,core,Arm64.execLogical,Arm64.State.read,Arm64.State.write,flags_roundtrip]
+      simp [Action.eval,apply_eval,Operation.eval,reads,operands,core,Arm64.execLogical,Arm64.State.read,Arm64.State.write,flags_roundtrip] <;> (repeat' apply And.intro) <;> rfl
   case moveWide width kind rd immediate amount =>
     cases compiled
     cases kind <;>
-      simp [Action.eval,apply_eval,Operation.eval,reads,core,Arm64.execMoveWide,Arm64.State.read,Arm64.State.write]
+      simp [Action.eval,apply_eval,Operation.eval,reads,core,Arm64.execMoveWide,Arm64.State.read,Arm64.State.write] <;> (repeat' apply And.intro) <;> rfl
   case bitfield width signed rd rn rotate top =>
     cases compiled
-    simp [Action.eval,apply_eval,Operation.eval,reads,core,Arm64.execBitfield,Arm64.State.read,Arm64.State.write]
+    simp [Action.eval,apply_eval,Operation.eval,reads,core,Arm64.execBitfield,Arm64.State.read,Arm64.State.write] <;> (repeat' apply And.intro) <;> rfl
   case shiftVar width kind rd rn rm =>
     cases compiled
-    simp [Action.eval,apply_eval,Operation.eval,reads,core,Arm64.State.read,Arm64.State.write]
+    simp [Action.eval,apply_eval,Operation.eval,reads,core,Arm64.State.read,Arm64.State.write] <;> (repeat' apply And.intro) <;> rfl
   case multiply width subtract rd rn rm ra =>
     cases compiled
-    simp [Action.eval,apply_eval,Operation.eval,reads,core,Arm64.State.read,Arm64.State.write]
+    simp [Action.eval,apply_eval,Operation.eval,reads,core,Arm64.State.read,Arm64.State.write] <;> (repeat' apply And.intro) <;> rfl
   case select width kind rd rn rm condition =>
     cases compiled
-    simp [Action.eval,apply_eval,Operation.eval,reads,flagValue,flags_roundtrip,core,Arm64.State.read,Arm64.State.write]
+    simp [Action.eval,apply_eval,Operation.eval,reads,flagValue,flags_roundtrip,core,Arm64.State.read,Arm64.State.write] <;> (repeat' apply And.intro) <;> rfl
   case bit width kind rd rn =>
     cases compiled
-    simp [Action.eval,apply_eval,Operation.eval,reads,core,Arm64.execBit,Arm64.State.read,Arm64.State.write]
+    simp [Action.eval,apply_eval,Operation.eval,reads,core,Arm64.execBit,Arm64.State.read,Arm64.State.write] <;> (repeat' apply And.intro) <;> rfl
   all_goals first | contradiction | rfl | (repeat' constructor <;> rfl)
 
-theorem compile_holds (instruction : Arm64.Instr) (values : Nat → Term) (environment : Nat → Addr)
+theorem compile_holds (instruction : Arm64.Instr) (values : Nat → Term) (environment : Variable → Addr)
     (state : Arm64.State) (action : Action) (compiled : compile instruction values = some action)
     (holds : Holds values environment state) :
     Holds (action.run values) environment (Arm64.exec instruction state) := by

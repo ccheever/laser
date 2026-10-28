@@ -21,19 +21,22 @@ abbrev Values := Nat → Term
 def update (values : Values) (location : Nat) (value : Term) : Values :=
   fun q => if q = location then value else values q
 
+def atom (kind index location : Nat) : Term := .input ⟨kind,index,location⟩
+
 def initial (live : List Nat) : Pair :=
-  ⟨Term.input,fun q => if q ∈ live ∨ q = 33 then .input q else .input (500000+q)⟩
+  ⟨fun q => atom 0 0 q,fun q => if q ∈ live ∨ q = 33 then atom 0 0 q else atom 1 0 q⟩
 
 def executeScalar (instruction : Arm64.Instr) (values : Values) : Option Values :=
   match Scalar.compile instruction values with
-  | some action => some (fun q => (action.run values q).normalize)
+  | some action =>
+    let normalized : Scalar.Action := {action with value := action.value.normalize, flags := action.flags.map Term.normalize}
+    some (normalized.run values)
   | none => none
 
 def ordinary (instruction : Arm64.Instr) (values : Values) : Option Values :=
   match instruction with
   | .memory load .x rt 6 (.offset offset) =>
-    if rt.toNat = 30 then some values else
-      if offset.toNat%8 = 0 ∧ offset.toNat+8 ≤ 25904 ∧ rt.toNat < 31 then
+    if offset.toNat%8 = 0 ∧ offset.toNat+8 ≤ 25904 ∧ rt.toNat < 31 then
         let slot := 100000+offset.toNat
         some (if load then update values rt.toNat (values slot) else update values slot (values rt.toNat))
       else none
@@ -49,8 +52,9 @@ def pairedOrdinary (source : Arm64.Instr) (target : Option Arm64.Instr) (state :
 
 def poolAddress (source target : Term) : Bool :=
   match source,target with
-  | .apply (.add .x64 false false) (.input 30000000) index _ _,
-      .apply (.add .x64 false false) (.input 40000000) other _ _ => same index other
+  | .apply (.add .x64 false false) base index _ _,
+      .apply (.add .x64 false false) otherBase other _ _ =>
+    same base (atom 3 0 0) && same otherBase (atom 4 0 0) && same index other
   | _,_ => false
 
 def branchCheck (index : Nat) (instruction : Arm64.Instr) (target : Option Arm64.Instr) (state : Pair) : Bool :=
@@ -73,19 +77,23 @@ def step (index : Nat) (after : List Nat) (instruction : Arm64.Instr)
     (target : Option Arm64.Instr) (state : Pair) : Option Pair :=
   match instruction with
   | .branch .. | .branchCond .. | .compareBranch .. | .testBranch .. | .branchReg .. =>
-    if branchCheck index instruction target state then some state else none
+    if branchCheck index instruction target state then
+      match instruction with
+      | .branch true _ => some ⟨update state.source 30 (atom 8 index 0),update state.target 30 (atom 9 index 0)⟩
+      | _ => some state
+    else none
   | .adr false rd offset =>
     if (BitVec.ofNat 64 (4*index)+offset).toNat = 4*8985 ∧ rd.toNat < 31 then
       match target with
       | some (.adr false rt off) =>
         if rt = rd ∧ (BitVec.ofNat 64 (4*Position.point index)+off).toNat = 4*6027 then
-          some ⟨update state.source rd.toNat (.input 30000000),update state.target rd.toNat (.input 40000000)⟩
+          some ⟨update state.source rd.toNat (atom 3 0 0),update state.target rd.toNat (atom 4 0 0)⟩
         else none
       | _ => none
     else none
   | .memory load size rt rn (.offset offset) =>
     if rn = 6 then pairedOrdinary instruction target state else
-      let result := Term.input (10000000+index)
+      let result := atom 2 index 0
       if rt.toNat < 31 ∧ rn.toNat < 31 ∧ size ≠ .q then
         match target with
         | none => if load then some ⟨update state.source rt.toNat result,state.target⟩ else none
@@ -98,11 +106,12 @@ def step (index : Nat) (after : List Nat) (instruction : Arm64.Instr)
               if addressEqual || pool then
                 some ⟨update state.source rt.toNat result,update state.target rt.toNat result⟩
               else none
-            else if addressEqual && same (state.source rt.toNat) (state.target rt.toNat) then
+            else if addressEqual && same (state.source rt.toNat) (state.target rt.toNat) &&
+                after.all (fun q => if 100000 ≤ q then same (state.source q) (state.target q) else true) then
               let reset (side : Bool) (values : Values) : Values := fun q =>
                 if 100000 ≤ q then
-                  if q ∈ after then .input (2000000000+1000000*index+q)
-                  else .input (if side then 4000000000+1000000*index+q else 6000000000+1000000*index+q)
+                  if q ∈ after then atom 5 index q
+                  else atom (if side then 6 else 7) index q
                 else values q
               some ⟨reset false state.source,reset true state.target⟩
             else none
@@ -129,33 +138,5 @@ def outputCheck (block : BlockData.Block) (state : Pair) : Bool :=
 def check (block : BlockData.Block) : Bool := shape block &&
   match execute block with | none => false | some state => outputCheck block state
 
-#eval show IO Unit from do
-  let mut bad := #[]
-  let mut steps := #[]
-  for i in [:BlockData.blocks.size] do
-    let block := BlockData.blocks[i]!
-    if !(shape block) then IO.println s!"block shape failure {i}"
-    match execute block with
-    | some state =>
-      let missing := block.out.filter (fun q => q ≠ 30 && !(same (state.source q) (state.target q)))
-      unless missing.isEmpty do
-        bad := bad.push i
-        if bad.size ≤ 8 then
-          IO.println s!"block {i} ctx {block.context} [{block.start},{block.stop}) output {missing}"
-          for q in missing.take 3 do IO.println s!"  {q}: {repr (state.source q)} / {repr (state.target q)}"
-    | none =>
-      bad := bad.push i
-      let mut state := initial block.live
-      for offset in [:block.source.size] do
-        let instruction := block.source[offset]!
-        match step (block.start+offset) (block.afters[offset]?.getD []) instruction (block.target[offset]?.getD none) state with
-        | some next => state := next
-        | none =>
-          steps := steps.push (block.start+offset)
-          if bad.size ≤ 8 then IO.println s!"block {i} ctx {block.context} failed step {block.start+offset}: {repr instruction} / {repr (block.target[offset]?.getD none)}"
-          break
-  IO.println s!"Symbolic blocks: {BlockData.blocks.size}; failed {bad.size}; step sites {steps.toList.eraseDups}"
-  let data := Json.mkObj [("blocks",toJson BlockData.blocks.size),("failed",toJson bad), ("stepSites",toJson steps)]
-  IO.FS.writeFile "raw/clean/symbolic-result.json" data.pretty
 
 end SClean.Symbolic

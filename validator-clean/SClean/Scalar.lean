@@ -29,7 +29,7 @@ def Action.run (action : Action) (values : Nat → Term) : Nat → Term :=
   let next := write values action.destination action.value action.stack
   match action.flags with | none => next | some flags => set next 32 flags
 
-def Action.eval (action : Action) (environment : Nat → Addr) (state : Arm64.State) : Arm64.State :=
+def Action.eval (action : Action) (environment : Variable → Addr) (state : Arm64.State) : Arm64.State :=
   let next := state.writeX action.destination (action.value.eval environment) action.stack
   match action.flags with
   | none => next
@@ -64,7 +64,7 @@ def compile (instruction : Arm64.Instr) (values : Nat → Term) : Option Action 
     some ⟨rd,false,apply (.bit width kind) (read values rn),none⟩
   | _ => none
 
-private theorem write_eval (values : Nat → Term) (environment : Nat → Addr) (state : Arm64.State)
+private theorem write_eval (values : Nat → Term) (environment : Variable → Addr) (state : Arm64.State)
     (holds : Holds values environment state) (rd : Reg) (value : Term) (stack : Bool) :
     Holds (write values rd value stack) environment (state.writeX rd (value.eval environment) stack) := by
   intro q valid
@@ -95,7 +95,7 @@ private theorem write_eval (values : Nat → Term) (environment : Nat → Addr) 
 
 /-- The flags term must encode a real Flags value. Arbitrary 64-bit terms are
 not silently identified with their four-bit truncation. -/
-theorem action_holds (action : Action) (values : Nat → Term) (environment : Nat → Addr) (state : Arm64.State)
+theorem action_holds (action : Action) (values : Nat → Term) (environment : Variable → Addr) (state : Arm64.State)
     (holds : Holds values environment state)
     (validFlags : ∀ term, action.flags = some term → ∃ flags, term.eval environment = SPromote.WordView.flagsWord flags) :
     Holds (action.run values) environment (action.eval environment state) := by
@@ -116,7 +116,7 @@ theorem action_holds (action : Action) (values : Nat → Term) (environment : Na
 
 /-- All compiler-produced flag terms are canonical flag words. -/
 theorem compiled_flags (instruction : Arm64.Instr) (values : Nat → Term) (action : Action)
-    (compiled : compile instruction values = some action) (environment : Nat → Addr) :
+    (compiled : compile instruction values = some action) (environment : Variable → Addr) :
     ∀ term, action.flags = some term → ∃ flags, term.eval environment = SPromote.WordView.flagsWord flags := by
   cases instruction <;> simp only [compile] at compiled
   case addSub width subtract flags rd rn rhs =>

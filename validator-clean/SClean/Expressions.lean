@@ -73,13 +73,19 @@ def Operation.eval (operation : Operation) (a b c d : Addr) : Addr :=
         acc ||| ((value.extractLsb' (i*8) 8).setWidth w.bits <<< (w.bits-8-i*8))) 0
     result.setWidth 64
 
+structure Variable where
+  kind : Nat
+  index : Nat
+  location : Nat
+  deriving Repr, DecidableEq, BEq
+
 inductive Term where
-  | input (location : Nat)
+  | input (location : Variable)
   | literal (value : Addr)
   | apply (operation : Operation) (a b c d : Term)
   deriving Repr, DecidableEq, BEq
 
-def Term.eval (values : Nat → Addr) : Term → Addr
+def Term.eval (values : Variable → Addr) : Term → Addr
   | .input location => values location
   | .literal value => value
   | .apply operation a b c d => operation.eval (a.eval values) (b.eval values) (c.eval values) (d.eval values)
@@ -91,7 +97,7 @@ def apply (operation : Operation) (a : Term) (b c d : Term := zero) : Term :=
   | .literal av,.literal bv,.literal cv,.literal dv => .literal (operation.eval av bv cv dv)
   | _,_,_,_ => .apply operation a b c d
 
-@[simp] theorem apply_eval (values : Nat → Addr) (operation : Operation) (a b c d : Term) :
+@[simp] theorem apply_eval (values : Variable → Addr) (operation : Operation) (a b c d : Term) :
     (apply operation a b c d).eval values = operation.eval (a.eval values) (b.eval values) (c.eval values) (d.eval values) := by
   cases a <;> cases b <;> cases c <;> cases d <;> rfl
 
@@ -108,7 +114,7 @@ def view (state : Arm64.State) (location : Nat) : Addr :=
   else if location = 32 then SPromote.WordView.flagsWord state.flags
   else if location = 33 then state.sp else 0
 
-def Holds (values : Nat → Term) (environment : Nat → Addr) (state : Arm64.State) : Prop :=
+def Holds (values : Nat → Term) (environment : Variable → Addr) (state : Arm64.State) : Prop :=
   ∀ location, location < 31 ∨ location = 32 ∨ location = 33 →
     (values location).eval environment = view state location
 
@@ -117,7 +123,7 @@ theorem flags_roundtrip (flags : Arm64.Flags) :
   rcases flags with ⟨n,z,c,v⟩
   cases n <;> cases z <;> cases c <;> cases v <;> decide +kernel
 
-theorem read_eval (values : Nat → Term) (environment : Nat → Addr) (state : Arm64.State)
+theorem read_eval (values : Nat → Term) (environment : Variable → Addr) (state : Arm64.State)
     (holds : Holds values environment state) (register : Reg) (stack : Bool) :
     (read values register stack).eval environment = state.readX register stack := by
   unfold read Arm64.State.readX
@@ -129,7 +135,7 @@ theorem read_eval (values : Nat → Term) (environment : Nat → Addr) (state : 
     | false => rfl
     | true => exact holds 33 (by simp)
 
-theorem operand_eval (values : Nat → Term) (environment : Nat → Addr) (state : Arm64.State)
+theorem operand_eval (values : Nat → Term) (environment : Variable → Addr) (state : Arm64.State)
     (holds : Holds values environment state) (width : Arm64.Width) (rhs : Arm64.Operand) :
     ((operand values width rhs).eval environment).setWidth width.bits = Arm64.operand state width rhs := by
   cases rhs with
@@ -144,7 +150,7 @@ theorem operand_eval (values : Nat → Term) (environment : Nat → Addr) (state
 /-- Terms may be replaced only by a kernel-checked equality or by computation
 on literal operands. Python equality claims never enter the interpretation. -/
 theorem checked_equal (left right : Term) (checked : decide (left = right) = true)
-    (environment : Nat → Addr) : left.eval environment = right.eval environment := by
+    (environment : Variable → Addr) : left.eval environment = right.eval environment := by
   exact congrArg (Term.eval environment) (of_decide_eq_true checked)
 
 #print axioms flags_roundtrip

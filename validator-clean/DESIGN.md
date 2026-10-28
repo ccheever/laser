@@ -125,3 +125,27 @@ at **21:36:51Z**, before the absolute **22:00:00Z** deadline.
 Only the closed headline followed by M4, or a kernel refutation of a genuinely
 needed interface, permits an early stop. At the deadline report the exact
 remaining obligation and one estimate; supporting lemmas are not the result.
+
+## M0 bounded-subset measurement
+
+[observed] At **12:23:48 UTC**, one existing `optimize.forward` pass followed
+by retaining only its non-erasing ALU rewrites produced an additive diagnostic
+image, `raw/clean/forward-alu.bin`. It has 860 changed ALU sites, 9,063 total /
+8,985 code words, SHA-256
+`1cbb48926222186a2424773021c7aab884e96e2a1a6fc7aeeb90e9327627029e`.
+The original instruction positions, branches, memory operations and canonical
+pool offsets are retained. No new allocator, search or block layout was used.
+Source: `raw/clean/measure-subset.py`, `forward-alu-proposal.json`,
+`forward-alu-image.json`, `subset-measurement.log`.
+
+[observed] Five ordinary/counter variants passed 343 span comparisons each
+(310 dev files, concatenation, 32 goldens) and 32 expected goldens each. The
+single rotating nine-round unofficial session measured promotion-only at
+6.981958 ms, ALU forwarding at 6.726583 ms, and full cleanup at 5.746750 ms.
+The bounded subset saves 3.6576% against promotion-only but costs 17.0503%
+against the requested cleanup. These are shared Studio B measurements, not
+Studio A results. Source: `raw/clean/timing-1.jsonl`.
+
+[inferred] Retain the full 6,105-word target. The diagnostic prices a fallback;
+it does not rename the headline's image or claim that dead-code cleanup has
+been proved. The full-image map, decoder and placement checks already pass.

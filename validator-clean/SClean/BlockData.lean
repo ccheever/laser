@@ -20,7 +20,7 @@ structure Block where
   afters : Array (List Nat)
   source : Array Arm64.Instr
   target : Array (Option Arm64.Instr)
-  deriving Repr
+  deriving Repr, Inhabited
 
 deriving instance ToExpr for Block
 
@@ -33,7 +33,7 @@ open Meta Elab Term in
   let positions ← evalExpr Position.Proposal (mkConst ``Position.Proposal) (mkConst ``Position.proposal)
   let source ← evalExpr SPromote.Target.Bundle (mkConst ``SPromote.Target.Bundle) (mkConst ``SPromote.Target.bundle)
   let target ← evalExpr ImageBundle (mkConst ``ImageBundle) (mkConst ``bundle)
-  let mut blocks := #[]
+  let mut blocks : Array Block := #[]
   for block in proposed do
     let context ← IO.ofExcept (block.getObjValAs? Nat "context")
     let start ← IO.ofExcept (block.getObjValAs? Nat "start")
