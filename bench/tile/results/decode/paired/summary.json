@@ -1,0 +1,1658 @@
+[
+  {
+    "arm": "unfused",
+    "median_us": 195.62500528991222,
+    "samples": 125,
+    "p10_us": 194.37505397945642,
+    "p90_us": 196.87495660036802,
+    "epoch_medians_us": [
+      194.79170441627502,
+      196.25003915280104,
+      195.87506540119648,
+      195.83338871598244,
+      195.00008784234524
+    ],
+    "host_median_us": 372.791,
+    "load1_range": [
+      10.9814453125,
+      11.154296875
+    ],
+    "raw_files": [
+      "paired-unfused-0.jsonl",
+      "paired-unfused-1.jsonl",
+      "paired-unfused-2.jsonl",
+      "paired-unfused-3.jsonl",
+      "paired-unfused-4.jsonl"
+    ],
+    "validation_by_epoch": [
+      {
+        "attn": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.516914486885071e-07,
+          "max_envelope_fraction": 0.0002255465994881437,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.169730823003093e-08,
+          "rtol": 0.0005
+        },
+        "cache": {
+          "append_failures": 0,
+          "checked_elements": 1048576,
+          "max_append_abs_error": 0.00048828125,
+          "unchanged_prefix_failures": 0
+        },
+        "ff": {
+          "atol": 0.002,
+          "checked_elements": 8192,
+          "failures": 0,
+          "max_abs_error": 5.364418029785156e-06,
+          "max_envelope_fraction": 0.0018763201599869554,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 4.1480766476564117e-07,
+          "rtol": 0.0005
+        },
+        "norm1": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.1457672119140625e-06,
+          "max_envelope_fraction": 0.0007329329090113267,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.103337125600004e-06,
+          "rtol": 0.0005
+        },
+        "norm2": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 3.5762786865234375e-07,
+          "max_envelope_fraction": 0.0001277212855888178,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 6.857823014358058e-08,
+          "rtol": 0.0005
+        },
+        "out": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.9206275939941406e-06,
+          "max_envelope_fraction": 0.0011902326705652134,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 5.290458140657357e-07,
+          "rtol": 0.0005
+        },
+        "q": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.4836273193359375e-06,
+          "max_envelope_fraction": 0.0016921544985614662,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.0233219228939947e-06,
+          "rtol": 0.0005
+        },
+        "resid": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_envelope_fraction": 2.8710258667802944e-05,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.171687845648982e-08,
+          "rtol": 0.0005
+        }
+      },
+      {
+        "attn": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.516914486885071e-07,
+          "max_envelope_fraction": 0.0002255465994881437,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.169730823003093e-08,
+          "rtol": 0.0005
+        },
+        "cache": {
+          "append_failures": 0,
+          "checked_elements": 1048576,
+          "max_append_abs_error": 0.00048828125,
+          "unchanged_prefix_failures": 0
+        },
+        "ff": {
+          "atol": 0.002,
+          "checked_elements": 8192,
+          "failures": 0,
+          "max_abs_error": 5.364418029785156e-06,
+          "max_envelope_fraction": 0.0018763201599869554,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 4.1480766476564117e-07,
+          "rtol": 0.0005
+        },
+        "norm1": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.1457672119140625e-06,
+          "max_envelope_fraction": 0.0007329329090113267,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.103337125600004e-06,
+          "rtol": 0.0005
+        },
+        "norm2": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 3.5762786865234375e-07,
+          "max_envelope_fraction": 0.0001277212855888178,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 6.857823014358058e-08,
+          "rtol": 0.0005
+        },
+        "out": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.9206275939941406e-06,
+          "max_envelope_fraction": 0.0011902326705652134,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 5.290458140657357e-07,
+          "rtol": 0.0005
+        },
+        "q": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.4836273193359375e-06,
+          "max_envelope_fraction": 0.0016921544985614662,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.0233219228939947e-06,
+          "rtol": 0.0005
+        },
+        "resid": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_envelope_fraction": 2.8710258667802944e-05,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.171687845648982e-08,
+          "rtol": 0.0005
+        }
+      },
+      {
+        "attn": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.516914486885071e-07,
+          "max_envelope_fraction": 0.0002255465994881437,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.169730823003093e-08,
+          "rtol": 0.0005
+        },
+        "cache": {
+          "append_failures": 0,
+          "checked_elements": 1048576,
+          "max_append_abs_error": 0.00048828125,
+          "unchanged_prefix_failures": 0
+        },
+        "ff": {
+          "atol": 0.002,
+          "checked_elements": 8192,
+          "failures": 0,
+          "max_abs_error": 5.364418029785156e-06,
+          "max_envelope_fraction": 0.0018763201599869554,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 4.1480766476564117e-07,
+          "rtol": 0.0005
+        },
+        "norm1": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.1457672119140625e-06,
+          "max_envelope_fraction": 0.0007329329090113267,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.103337125600004e-06,
+          "rtol": 0.0005
+        },
+        "norm2": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 3.5762786865234375e-07,
+          "max_envelope_fraction": 0.0001277212855888178,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 6.857823014358058e-08,
+          "rtol": 0.0005
+        },
+        "out": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.9206275939941406e-06,
+          "max_envelope_fraction": 0.0011902326705652134,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 5.290458140657357e-07,
+          "rtol": 0.0005
+        },
+        "q": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.4836273193359375e-06,
+          "max_envelope_fraction": 0.0016921544985614662,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.0233219228939947e-06,
+          "rtol": 0.0005
+        },
+        "resid": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_envelope_fraction": 2.8710258667802944e-05,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.171687845648982e-08,
+          "rtol": 0.0005
+        }
+      },
+      {
+        "attn": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.516914486885071e-07,
+          "max_envelope_fraction": 0.0002255465994881437,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.169730823003093e-08,
+          "rtol": 0.0005
+        },
+        "cache": {
+          "append_failures": 0,
+          "checked_elements": 1048576,
+          "max_append_abs_error": 0.00048828125,
+          "unchanged_prefix_failures": 0
+        },
+        "ff": {
+          "atol": 0.002,
+          "checked_elements": 8192,
+          "failures": 0,
+          "max_abs_error": 5.364418029785156e-06,
+          "max_envelope_fraction": 0.0018763201599869554,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 4.1480766476564117e-07,
+          "rtol": 0.0005
+        },
+        "norm1": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.1457672119140625e-06,
+          "max_envelope_fraction": 0.0007329329090113267,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.103337125600004e-06,
+          "rtol": 0.0005
+        },
+        "norm2": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 3.5762786865234375e-07,
+          "max_envelope_fraction": 0.0001277212855888178,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 6.857823014358058e-08,
+          "rtol": 0.0005
+        },
+        "out": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.9206275939941406e-06,
+          "max_envelope_fraction": 0.0011902326705652134,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 5.290458140657357e-07,
+          "rtol": 0.0005
+        },
+        "q": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.4836273193359375e-06,
+          "max_envelope_fraction": 0.0016921544985614662,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.0233219228939947e-06,
+          "rtol": 0.0005
+        },
+        "resid": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_envelope_fraction": 2.8710258667802944e-05,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.171687845648982e-08,
+          "rtol": 0.0005
+        }
+      },
+      {
+        "attn": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.516914486885071e-07,
+          "max_envelope_fraction": 0.0002255465994881437,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.169730823003093e-08,
+          "rtol": 0.0005
+        },
+        "cache": {
+          "append_failures": 0,
+          "checked_elements": 1048576,
+          "max_append_abs_error": 0.00048828125,
+          "unchanged_prefix_failures": 0
+        },
+        "ff": {
+          "atol": 0.002,
+          "checked_elements": 8192,
+          "failures": 0,
+          "max_abs_error": 5.364418029785156e-06,
+          "max_envelope_fraction": 0.0018763201599869554,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 4.1480766476564117e-07,
+          "rtol": 0.0005
+        },
+        "norm1": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.1457672119140625e-06,
+          "max_envelope_fraction": 0.0007329329090113267,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.103337125600004e-06,
+          "rtol": 0.0005
+        },
+        "norm2": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 3.5762786865234375e-07,
+          "max_envelope_fraction": 0.0001277212855888178,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 6.857823014358058e-08,
+          "rtol": 0.0005
+        },
+        "out": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.9206275939941406e-06,
+          "max_envelope_fraction": 0.0011902326705652134,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 5.290458140657357e-07,
+          "rtol": 0.0005
+        },
+        "q": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.4836273193359375e-06,
+          "max_envelope_fraction": 0.0016921544985614662,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.0233219228939947e-06,
+          "rtol": 0.0005
+        },
+        "resid": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_envelope_fraction": 2.8710258667802944e-05,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.171687845648982e-08,
+          "rtol": 0.0005
+        }
+      }
+    ],
+    "unofficial": true
+  },
+  {
+    "arm": "fused",
+    "median_us": 139.8333115503192,
+    "samples": 125,
+    "p10_us": 139.2083941027522,
+    "p90_us": 140.50002209842205,
+    "epoch_medians_us": [
+      140.1250483468175,
+      139.3333077430725,
+      139.7083979099989,
+      139.91666492074728,
+      139.91666492074728
+    ],
+    "host_median_us": 303.167,
+    "load1_range": [
+      10.9814453125,
+      11.154296875
+    ],
+    "raw_files": [
+      "paired-fused-0.jsonl",
+      "paired-fused-1.jsonl",
+      "paired-fused-2.jsonl",
+      "paired-fused-3.jsonl",
+      "paired-fused-4.jsonl"
+    ],
+    "validation_by_epoch": [
+      {
+        "attn": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.516914486885071e-07,
+          "max_envelope_fraction": 0.0002255465994881437,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.169730823003093e-08,
+          "rtol": 0.0005
+        },
+        "cache": {
+          "append_failures": 0,
+          "checked_elements": 1048576,
+          "max_append_abs_error": 0.00048828125,
+          "unchanged_prefix_failures": 0
+        },
+        "ff": {
+          "atol": 0.002,
+          "checked_elements": 8192,
+          "failures": 0,
+          "max_abs_error": 5.364418029785156e-06,
+          "max_envelope_fraction": 0.0018763201599869554,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 4.1480766476564117e-07,
+          "rtol": 0.0005
+        },
+        "out": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.9206275939941406e-06,
+          "max_envelope_fraction": 0.0011902326705652134,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 5.290458140657357e-07,
+          "rtol": 0.0005
+        },
+        "q": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.4836273193359375e-06,
+          "max_envelope_fraction": 0.0016921544985614662,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.0233219228939947e-06,
+          "rtol": 0.0005
+        },
+        "resid": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_envelope_fraction": 2.8710258667802944e-05,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.171687845648982e-08,
+          "rtol": 0.0005
+        }
+      },
+      {
+        "attn": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.516914486885071e-07,
+          "max_envelope_fraction": 0.0002255465994881437,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.169730823003093e-08,
+          "rtol": 0.0005
+        },
+        "cache": {
+          "append_failures": 0,
+          "checked_elements": 1048576,
+          "max_append_abs_error": 0.00048828125,
+          "unchanged_prefix_failures": 0
+        },
+        "ff": {
+          "atol": 0.002,
+          "checked_elements": 8192,
+          "failures": 0,
+          "max_abs_error": 5.364418029785156e-06,
+          "max_envelope_fraction": 0.0018763201599869554,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 4.1480766476564117e-07,
+          "rtol": 0.0005
+        },
+        "out": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.9206275939941406e-06,
+          "max_envelope_fraction": 0.0011902326705652134,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 5.290458140657357e-07,
+          "rtol": 0.0005
+        },
+        "q": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.4836273193359375e-06,
+          "max_envelope_fraction": 0.0016921544985614662,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.0233219228939947e-06,
+          "rtol": 0.0005
+        },
+        "resid": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_envelope_fraction": 2.8710258667802944e-05,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.171687845648982e-08,
+          "rtol": 0.0005
+        }
+      },
+      {
+        "attn": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.516914486885071e-07,
+          "max_envelope_fraction": 0.0002255465994881437,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.169730823003093e-08,
+          "rtol": 0.0005
+        },
+        "cache": {
+          "append_failures": 0,
+          "checked_elements": 1048576,
+          "max_append_abs_error": 0.00048828125,
+          "unchanged_prefix_failures": 0
+        },
+        "ff": {
+          "atol": 0.002,
+          "checked_elements": 8192,
+          "failures": 0,
+          "max_abs_error": 5.364418029785156e-06,
+          "max_envelope_fraction": 0.0018763201599869554,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 4.1480766476564117e-07,
+          "rtol": 0.0005
+        },
+        "out": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.9206275939941406e-06,
+          "max_envelope_fraction": 0.0011902326705652134,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 5.290458140657357e-07,
+          "rtol": 0.0005
+        },
+        "q": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.4836273193359375e-06,
+          "max_envelope_fraction": 0.0016921544985614662,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.0233219228939947e-06,
+          "rtol": 0.0005
+        },
+        "resid": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_envelope_fraction": 2.8710258667802944e-05,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.171687845648982e-08,
+          "rtol": 0.0005
+        }
+      },
+      {
+        "attn": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.516914486885071e-07,
+          "max_envelope_fraction": 0.0002255465994881437,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.169730823003093e-08,
+          "rtol": 0.0005
+        },
+        "cache": {
+          "append_failures": 0,
+          "checked_elements": 1048576,
+          "max_append_abs_error": 0.00048828125,
+          "unchanged_prefix_failures": 0
+        },
+        "ff": {
+          "atol": 0.002,
+          "checked_elements": 8192,
+          "failures": 0,
+          "max_abs_error": 5.364418029785156e-06,
+          "max_envelope_fraction": 0.0018763201599869554,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 4.1480766476564117e-07,
+          "rtol": 0.0005
+        },
+        "out": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.9206275939941406e-06,
+          "max_envelope_fraction": 0.0011902326705652134,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 5.290458140657357e-07,
+          "rtol": 0.0005
+        },
+        "q": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.4836273193359375e-06,
+          "max_envelope_fraction": 0.0016921544985614662,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.0233219228939947e-06,
+          "rtol": 0.0005
+        },
+        "resid": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_envelope_fraction": 2.8710258667802944e-05,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.171687845648982e-08,
+          "rtol": 0.0005
+        }
+      },
+      {
+        "attn": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.516914486885071e-07,
+          "max_envelope_fraction": 0.0002255465994881437,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.169730823003093e-08,
+          "rtol": 0.0005
+        },
+        "cache": {
+          "append_failures": 0,
+          "checked_elements": 1048576,
+          "max_append_abs_error": 0.00048828125,
+          "unchanged_prefix_failures": 0
+        },
+        "ff": {
+          "atol": 0.002,
+          "checked_elements": 8192,
+          "failures": 0,
+          "max_abs_error": 5.364418029785156e-06,
+          "max_envelope_fraction": 0.0018763201599869554,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 4.1480766476564117e-07,
+          "rtol": 0.0005
+        },
+        "out": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.9206275939941406e-06,
+          "max_envelope_fraction": 0.0011902326705652134,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 5.290458140657357e-07,
+          "rtol": 0.0005
+        },
+        "q": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.4836273193359375e-06,
+          "max_envelope_fraction": 0.0016921544985614662,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.0233219228939947e-06,
+          "rtol": 0.0005
+        },
+        "resid": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_envelope_fraction": 2.8710258667802944e-05,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 2.171687845648982e-08,
+          "rtol": 0.0005
+        }
+      }
+    ],
+    "unofficial": true
+  },
+  {
+    "arm": "mlx",
+    "median_us": 161.49994917213917,
+    "samples": 125,
+    "p10_us": 160.50005797296762,
+    "p90_us": 162.6666635274887,
+    "epoch_medians_us": [
+      161.7498928681016,
+      161.25000547617674,
+      160.7916783541441,
+      161.25000547617674,
+      162.49995678663254
+    ],
+    "host_median_us": 379.5,
+    "load1_range": [
+      10.9814453125,
+      11.154296875
+    ],
+    "raw_files": [
+      "paired-mlx-0.jsonl",
+      "paired-mlx-1.jsonl",
+      "paired-mlx-2.jsonl",
+      "paired-mlx-3.jsonl",
+      "paired-mlx-4.jsonl"
+    ],
+    "validation_by_epoch": [
+      {
+        "out": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0020482540130615234,
+          "rms_error": 0.0006850755020688505,
+          "max_envelope_fraction": 0.07674588232350338,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "kc": {
+          "checked_elements": 512,
+          "max_abs_error": 0.0018025636672973633,
+          "rms_error": 0.000652214144880951,
+          "max_envelope_fraction": 0.06701403357973937,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output",
+          "unchanged_prefix_failures": 0
+        },
+        "vc": {
+          "checked_elements": 512,
+          "max_abs_error": 0.0018970966339111328,
+          "rms_error": 0.0006239687819586987,
+          "max_envelope_fraction": 0.0534270141712046,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output",
+          "unchanged_prefix_failures": 0
+        },
+        "norm1": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0009818077087402344,
+          "rms_error": 0.0002924663449835921,
+          "max_envelope_fraction": 0.029738498381999354,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "q": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0023260116577148438,
+          "rms_error": 0.0006201589494379544,
+          "max_envelope_fraction": 0.07477392253553584,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "attn": {
+          "checked_elements": 2048,
+          "max_abs_error": 1.796707510948181e-05,
+          "rms_error": 4.277084619274167e-06,
+          "max_envelope_fraction": 0.0008827214828593489,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "resid": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0002562403678894043,
+          "rms_error": 7.869693555563773e-05,
+          "max_envelope_fraction": 0.009881891058805665,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "norm2": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0014344453811645508,
+          "rms_error": 0.00036516314034231085,
+          "max_envelope_fraction": 0.038626463129217824,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "ff": {
+          "checked_elements": 8192,
+          "max_abs_error": 0.00350189208984375,
+          "rms_error": 0.00037804844318065995,
+          "max_envelope_fraction": 0.09144361443487292,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        }
+      },
+      {
+        "out": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0020482540130615234,
+          "rms_error": 0.0006850755020688505,
+          "max_envelope_fraction": 0.07674588232350338,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "kc": {
+          "checked_elements": 512,
+          "max_abs_error": 0.0018025636672973633,
+          "rms_error": 0.000652214144880951,
+          "max_envelope_fraction": 0.06701403357973937,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output",
+          "unchanged_prefix_failures": 0
+        },
+        "vc": {
+          "checked_elements": 512,
+          "max_abs_error": 0.0018970966339111328,
+          "rms_error": 0.0006239687819586987,
+          "max_envelope_fraction": 0.0534270141712046,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output",
+          "unchanged_prefix_failures": 0
+        },
+        "norm1": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0009818077087402344,
+          "rms_error": 0.0002924663449835921,
+          "max_envelope_fraction": 0.029738498381999354,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "q": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0023260116577148438,
+          "rms_error": 0.0006201589494379544,
+          "max_envelope_fraction": 0.07477392253553584,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "attn": {
+          "checked_elements": 2048,
+          "max_abs_error": 1.796707510948181e-05,
+          "rms_error": 4.277084619274167e-06,
+          "max_envelope_fraction": 0.0008827214828593489,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "resid": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0002562403678894043,
+          "rms_error": 7.869693555563773e-05,
+          "max_envelope_fraction": 0.009881891058805665,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "norm2": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0014344453811645508,
+          "rms_error": 0.00036516314034231085,
+          "max_envelope_fraction": 0.038626463129217824,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "ff": {
+          "checked_elements": 8192,
+          "max_abs_error": 0.00350189208984375,
+          "rms_error": 0.00037804844318065995,
+          "max_envelope_fraction": 0.09144361443487292,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        }
+      },
+      {
+        "out": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0020482540130615234,
+          "rms_error": 0.0006850755020688505,
+          "max_envelope_fraction": 0.07674588232350338,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "kc": {
+          "checked_elements": 512,
+          "max_abs_error": 0.0018025636672973633,
+          "rms_error": 0.000652214144880951,
+          "max_envelope_fraction": 0.06701403357973937,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output",
+          "unchanged_prefix_failures": 0
+        },
+        "vc": {
+          "checked_elements": 512,
+          "max_abs_error": 0.0018970966339111328,
+          "rms_error": 0.0006239687819586987,
+          "max_envelope_fraction": 0.0534270141712046,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output",
+          "unchanged_prefix_failures": 0
+        },
+        "norm1": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0009818077087402344,
+          "rms_error": 0.0002924663449835921,
+          "max_envelope_fraction": 0.029738498381999354,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "q": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0023260116577148438,
+          "rms_error": 0.0006201589494379544,
+          "max_envelope_fraction": 0.07477392253553584,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "attn": {
+          "checked_elements": 2048,
+          "max_abs_error": 1.796707510948181e-05,
+          "rms_error": 4.277084619274167e-06,
+          "max_envelope_fraction": 0.0008827214828593489,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "resid": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0002562403678894043,
+          "rms_error": 7.869693555563773e-05,
+          "max_envelope_fraction": 0.009881891058805665,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "norm2": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0014344453811645508,
+          "rms_error": 0.00036516314034231085,
+          "max_envelope_fraction": 0.038626463129217824,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "ff": {
+          "checked_elements": 8192,
+          "max_abs_error": 0.00350189208984375,
+          "rms_error": 0.00037804844318065995,
+          "max_envelope_fraction": 0.09144361443487292,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        }
+      },
+      {
+        "out": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0020482540130615234,
+          "rms_error": 0.0006850755020688505,
+          "max_envelope_fraction": 0.07674588232350338,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "kc": {
+          "checked_elements": 512,
+          "max_abs_error": 0.0018025636672973633,
+          "rms_error": 0.000652214144880951,
+          "max_envelope_fraction": 0.06701403357973937,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output",
+          "unchanged_prefix_failures": 0
+        },
+        "vc": {
+          "checked_elements": 512,
+          "max_abs_error": 0.0018970966339111328,
+          "rms_error": 0.0006239687819586987,
+          "max_envelope_fraction": 0.0534270141712046,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output",
+          "unchanged_prefix_failures": 0
+        },
+        "norm1": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0009818077087402344,
+          "rms_error": 0.0002924663449835921,
+          "max_envelope_fraction": 0.029738498381999354,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "q": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0023260116577148438,
+          "rms_error": 0.0006201589494379544,
+          "max_envelope_fraction": 0.07477392253553584,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "attn": {
+          "checked_elements": 2048,
+          "max_abs_error": 1.796707510948181e-05,
+          "rms_error": 4.277084619274167e-06,
+          "max_envelope_fraction": 0.0008827214828593489,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "resid": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0002562403678894043,
+          "rms_error": 7.869693555563773e-05,
+          "max_envelope_fraction": 0.009881891058805665,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "norm2": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0014344453811645508,
+          "rms_error": 0.00036516314034231085,
+          "max_envelope_fraction": 0.038626463129217824,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "ff": {
+          "checked_elements": 8192,
+          "max_abs_error": 0.00350189208984375,
+          "rms_error": 0.00037804844318065995,
+          "max_envelope_fraction": 0.09144361443487292,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        }
+      },
+      {
+        "out": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0020482540130615234,
+          "rms_error": 0.0006850755020688505,
+          "max_envelope_fraction": 0.07674588232350338,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "kc": {
+          "checked_elements": 512,
+          "max_abs_error": 0.0018025636672973633,
+          "rms_error": 0.000652214144880951,
+          "max_envelope_fraction": 0.06701403357973937,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output",
+          "unchanged_prefix_failures": 0
+        },
+        "vc": {
+          "checked_elements": 512,
+          "max_abs_error": 0.0018970966339111328,
+          "rms_error": 0.0006239687819586987,
+          "max_envelope_fraction": 0.0534270141712046,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output",
+          "unchanged_prefix_failures": 0
+        },
+        "norm1": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0009818077087402344,
+          "rms_error": 0.0002924663449835921,
+          "max_envelope_fraction": 0.029738498381999354,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "q": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0023260116577148438,
+          "rms_error": 0.0006201589494379544,
+          "max_envelope_fraction": 0.07477392253553584,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "attn": {
+          "checked_elements": 2048,
+          "max_abs_error": 1.796707510948181e-05,
+          "rms_error": 4.277084619274167e-06,
+          "max_envelope_fraction": 0.0008827214828593489,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "resid": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0002562403678894043,
+          "rms_error": 7.869693555563773e-05,
+          "max_envelope_fraction": 0.009881891058805665,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "norm2": {
+          "checked_elements": 2048,
+          "max_abs_error": 0.0014344453811645508,
+          "rms_error": 0.00036516314034231085,
+          "max_envelope_fraction": 0.038626463129217824,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        },
+        "ff": {
+          "checked_elements": 8192,
+          "max_abs_error": 0.00350189208984375,
+          "rms_error": 0.00037804844318065995,
+          "max_envelope_fraction": 0.09144361443487292,
+          "failures": 0,
+          "atol": 0.02,
+          "rtol": 0.01,
+          "reference": "native CPU serial fp32 std::fma fixture; every output"
+        }
+      }
+    ],
+    "unofficial": true
+  },
+  {
+    "arm": "llama",
+    "median_us": 199.25006199628115,
+    "samples": 125,
+    "p10_us": 197.74993415921926,
+    "p90_us": 239.7916978225112,
+    "epoch_medians_us": [
+      199.12503194063902,
+      199.4166523218155,
+      199.37497563660145,
+      199.29162226617336,
+      198.87497182935476
+    ],
+    "host_median_us": 389.583,
+    "load1_range": [
+      10.82275390625,
+      11.154296875
+    ],
+    "raw_files": [
+      "paired-llama-0.jsonl",
+      "paired-llama-1.jsonl",
+      "paired-llama-2.jsonl",
+      "paired-llama-3.jsonl",
+      "paired-llama-4.jsonl"
+    ],
+    "validation_by_epoch": [
+      {
+        "attn": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.205371856689453e-06,
+          "max_envelope_fraction": 0.0010990269671922739,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 6.50905000087461e-07,
+          "rtol": 0.0005
+        },
+        "cache": {
+          "append_failures": 0,
+          "checked_elements": 1048576,
+          "max_append_abs_error": 0.00048828125,
+          "unchanged_prefix_failures": 0
+        },
+        "ff": {
+          "atol": 0.002,
+          "checked_elements": 8192,
+          "failures": 0,
+          "max_abs_error": 1.430511474609375e-05,
+          "max_envelope_fraction": 0.003787285828986371,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 9.693188121953036e-07,
+          "rtol": 0.0005
+        },
+        "norm1": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.2649765014648438e-06,
+          "max_envelope_fraction": 0.0007825908464920664,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.1847861588986243e-06,
+          "rtol": 0.0005
+        },
+        "norm2": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.231929779052734e-06,
+          "max_envelope_fraction": 0.001962125443791813,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.389900744750151e-06,
+          "rtol": 0.0005
+        },
+        "out": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.291534423828125e-06,
+          "max_envelope_fraction": 0.002040038994097866,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.480232594992653e-06,
+          "rtol": 0.0005
+        },
+        "q": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 9.34600830078125e-05,
+          "max_envelope_fraction": 0.03818144895548003,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 9.420065221365173e-06,
+          "rtol": 0.0005
+        },
+        "resid": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 1.6093254089355469e-06,
+          "max_envelope_fraction": 0.0007872254386717784,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 4.909889484878208e-07,
+          "rtol": 0.0005
+        }
+      },
+      {
+        "attn": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.205371856689453e-06,
+          "max_envelope_fraction": 0.0010990269671922739,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 6.50905000087461e-07,
+          "rtol": 0.0005
+        },
+        "cache": {
+          "append_failures": 0,
+          "checked_elements": 1048576,
+          "max_append_abs_error": 0.00048828125,
+          "unchanged_prefix_failures": 0
+        },
+        "ff": {
+          "atol": 0.002,
+          "checked_elements": 8192,
+          "failures": 0,
+          "max_abs_error": 1.430511474609375e-05,
+          "max_envelope_fraction": 0.003787285828986371,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 9.693188121953036e-07,
+          "rtol": 0.0005
+        },
+        "norm1": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.2649765014648438e-06,
+          "max_envelope_fraction": 0.0007825908464920664,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.1847861588986243e-06,
+          "rtol": 0.0005
+        },
+        "norm2": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.231929779052734e-06,
+          "max_envelope_fraction": 0.001962125443791813,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.389900744750151e-06,
+          "rtol": 0.0005
+        },
+        "out": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.291534423828125e-06,
+          "max_envelope_fraction": 0.002040038994097866,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.480232594992653e-06,
+          "rtol": 0.0005
+        },
+        "q": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 9.34600830078125e-05,
+          "max_envelope_fraction": 0.03818144895548003,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 9.420065221365173e-06,
+          "rtol": 0.0005
+        },
+        "resid": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 1.6093254089355469e-06,
+          "max_envelope_fraction": 0.0007872254386717784,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 4.909889484878208e-07,
+          "rtol": 0.0005
+        }
+      },
+      {
+        "attn": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.205371856689453e-06,
+          "max_envelope_fraction": 0.0010990269671922739,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 6.50905000087461e-07,
+          "rtol": 0.0005
+        },
+        "cache": {
+          "append_failures": 0,
+          "checked_elements": 1048576,
+          "max_append_abs_error": 0.00048828125,
+          "unchanged_prefix_failures": 0
+        },
+        "ff": {
+          "atol": 0.002,
+          "checked_elements": 8192,
+          "failures": 0,
+          "max_abs_error": 1.430511474609375e-05,
+          "max_envelope_fraction": 0.003787285828986371,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 9.693188121953036e-07,
+          "rtol": 0.0005
+        },
+        "norm1": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.2649765014648438e-06,
+          "max_envelope_fraction": 0.0007825908464920664,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.1847861588986243e-06,
+          "rtol": 0.0005
+        },
+        "norm2": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.231929779052734e-06,
+          "max_envelope_fraction": 0.001962125443791813,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.389900744750151e-06,
+          "rtol": 0.0005
+        },
+        "out": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.291534423828125e-06,
+          "max_envelope_fraction": 0.002040038994097866,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.480232594992653e-06,
+          "rtol": 0.0005
+        },
+        "q": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 9.34600830078125e-05,
+          "max_envelope_fraction": 0.03818144895548003,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 9.420065221365173e-06,
+          "rtol": 0.0005
+        },
+        "resid": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 1.6093254089355469e-06,
+          "max_envelope_fraction": 0.0007872254386717784,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 4.909889484878208e-07,
+          "rtol": 0.0005
+        }
+      },
+      {
+        "attn": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.205371856689453e-06,
+          "max_envelope_fraction": 0.0010990269671922739,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 6.50905000087461e-07,
+          "rtol": 0.0005
+        },
+        "cache": {
+          "append_failures": 0,
+          "checked_elements": 1048576,
+          "max_append_abs_error": 0.00048828125,
+          "unchanged_prefix_failures": 0
+        },
+        "ff": {
+          "atol": 0.002,
+          "checked_elements": 8192,
+          "failures": 0,
+          "max_abs_error": 1.430511474609375e-05,
+          "max_envelope_fraction": 0.003787285828986371,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 9.693188121953036e-07,
+          "rtol": 0.0005
+        },
+        "norm1": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.2649765014648438e-06,
+          "max_envelope_fraction": 0.0007825908464920664,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.1847861588986243e-06,
+          "rtol": 0.0005
+        },
+        "norm2": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.231929779052734e-06,
+          "max_envelope_fraction": 0.001962125443791813,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.389900744750151e-06,
+          "rtol": 0.0005
+        },
+        "out": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.291534423828125e-06,
+          "max_envelope_fraction": 0.002040038994097866,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.480232594992653e-06,
+          "rtol": 0.0005
+        },
+        "q": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 9.34600830078125e-05,
+          "max_envelope_fraction": 0.03818144895548003,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 9.420065221365173e-06,
+          "rtol": 0.0005
+        },
+        "resid": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 1.6093254089355469e-06,
+          "max_envelope_fraction": 0.0007872254386717784,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 4.909889484878208e-07,
+          "rtol": 0.0005
+        }
+      },
+      {
+        "attn": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.205371856689453e-06,
+          "max_envelope_fraction": 0.0010990269671922739,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 6.50905000087461e-07,
+          "rtol": 0.0005
+        },
+        "cache": {
+          "append_failures": 0,
+          "checked_elements": 1048576,
+          "max_append_abs_error": 0.00048828125,
+          "unchanged_prefix_failures": 0
+        },
+        "ff": {
+          "atol": 0.002,
+          "checked_elements": 8192,
+          "failures": 0,
+          "max_abs_error": 1.430511474609375e-05,
+          "max_envelope_fraction": 0.003787285828986371,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 9.693188121953036e-07,
+          "rtol": 0.0005
+        },
+        "norm1": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 2.2649765014648438e-06,
+          "max_envelope_fraction": 0.0007825908464920664,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.1847861588986243e-06,
+          "rtol": 0.0005
+        },
+        "norm2": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.231929779052734e-06,
+          "max_envelope_fraction": 0.001962125443791813,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.389900744750151e-06,
+          "rtol": 0.0005
+        },
+        "out": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 4.291534423828125e-06,
+          "max_envelope_fraction": 0.002040038994097866,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 1.480232594992653e-06,
+          "rtol": 0.0005
+        },
+        "q": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 9.34600830078125e-05,
+          "max_envelope_fraction": 0.03818144895548003,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 9.420065221365173e-06,
+          "rtol": 0.0005
+        },
+        "resid": {
+          "atol": 0.002,
+          "checked_elements": 2048,
+          "failures": 0,
+          "max_abs_error": 1.6093254089355469e-06,
+          "max_envelope_fraction": 0.0007872254386717784,
+          "reference": "all outputs; ascending K fp32 std::fma, exact fp32 q4b32 dequantization",
+          "rms_error": 4.909889484878208e-07,
+          "rtol": 0.0005
+        }
+      }
+    ],
+    "unofficial": true
+  }
+]
