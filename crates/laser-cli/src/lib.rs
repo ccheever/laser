@@ -31,6 +31,7 @@ mod session_names;
 mod session_types;
 mod stub_bodies;
 mod test_support;
+mod tile;
 #[path = "../why/mod.rs"]
 pub mod why;
 use std::io::{BufRead, IsTerminal, Write};

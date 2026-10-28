@@ -453,3 +453,5 @@ fn parser_reports_location_and_never_ignores_trailing_text() {
 }
 
 mod operations;
+#[path="tests/emitter.rs"]
+mod emitter;

@@ -24,6 +24,7 @@ laser-syntax = { path = "crates/laser-syntax" }
 laser-sema = { path = "crates/laser-sema" }
 laser-pilot = { path = "crates/laser-pilot" }
 laser-native = { path = "crates/laser-native" }
+laser-tile = { path = "crates/laser-tile" }
 
 [profile.dev]
 opt-level = 1

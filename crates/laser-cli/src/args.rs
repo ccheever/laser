@@ -3,6 +3,7 @@ pub(crate) enum Command {
     Help(Option<String>),
     Ghost(Box<Command>),
     Version,
+    Tile(crate::tile::TileCommand),
     Audit(String, Option<String>),
     Lean(String, Option<String>, bool),
     Prove(String),
@@ -23,7 +24,7 @@ pub(crate) enum Command {
     Session,
     Fixtures(Option<String>),
 }
-pub(crate) const HELP: &str = "laser check <paths>\nlaser check --stub-bodies <file.lsr>\nlaser run <path> [--ghost] [--target pilot] [--records <path>] [-- <args>...]\nlaser test <path> [filter] [--ghost] [--target pilot|native] [--emitter c|rust]\nlaser build <path> --target native [--emitter c|rust] [--out <dir>]\nlaser lean [--shallow] <path> [-o <file.lean>]\nlaser prove <path>\nlaser audit <s3|s4homes|s4recipe|s4lite|s4v2> [--check|--refresh]\nlaser verify <path> [--fragment]\nlaser fragment <pkg> --entry <fn> --contract lexer-v1 (-o <new-dir>|--check <snapshot-dir>)\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query <interface|expand> <item-id|file:name>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nOutput defaults to prose on a terminal and JSON lines in a pipe; --json overrides --human. JSON check/test reports end with a human summary on stderr. Run reserves stdout for the program; --json selects JSON stderr diagnostics.";
+pub(crate) const HELP: &str = "laser tile check <file.tile> [--param NAME=VALUE ...]\nlaser tile emit <file.tile> --param NAME=VALUE ... [--threads N] [--scalar]\nlaser tile run <file.tile> --param NAME=VALUE ... [--device] [--threads N] [--scalar] [--input NAME=FILE] [--output NAME=FILE]\nlaser check <paths>\nlaser check --stub-bodies <file.lsr>\nlaser run <path> [--ghost] [--target pilot] [--records <path>] [-- <args>...]\nlaser test <path> [filter] [--ghost] [--target pilot|native] [--emitter c|rust]\nlaser build <path> --target native [--emitter c|rust] [--out <dir>]\nlaser lean [--shallow] <path> [-o <file.lean>]\nlaser prove <path>\nlaser audit <s3|s4homes|s4recipe|s4lite|s4v2> [--check|--refresh]\nlaser verify <path> [--fragment]\nlaser fragment <pkg> --entry <fn> --contract lexer-v1 (-o <new-dir>|--check <snapshot-dir>)\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query <interface|expand> <item-id|file:name>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nOutput defaults to prose on a terminal and JSON lines in a pipe; --json overrides --human. JSON check/test reports end with a human summary on stderr. Run reserves stdout for the program; --json selects JSON stderr diagnostics.";
 pub(crate) fn command_help(command: &str) -> Option<String> {
     let prefix = format!("laser {command} ");
     let lines = HELP
@@ -106,6 +107,7 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
     Ok(match (*name, rest) {
         ("--help" | "help", []) => Command::Help(None),
         ("--version", []) => Command::Version,
+        ("tile", values) => Command::Tile(crate::tile::parse(values)?),
         ("audit", [image]) => Command::Audit(image.to_string(), None),
         ("audit", [image, "--check"] | ["--check", image]) => {
             Command::Audit(image.to_string(), Some("--check".into()))

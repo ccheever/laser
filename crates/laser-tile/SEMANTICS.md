@@ -237,10 +237,163 @@ carry, or yield lists are legal. Operations use the spellings in the table.
 A splat, for example, is `z = splat f32[BM,BN] 0;`. See `examples/` for complete
 vector add, tiled row sum, fp16/f32 GEMM, and fused q4b32 matrix-vector kernels.
 
-[inferred] This subset keeps the future TC2 emitter and TC5 semantics small.
-It deliberately leaves schedule search, barriers, thread mapping, device
-rounding envelopes, general attention, and validation of a lowerer's functional
-preservation to the other lanes. A schedule can change floating grouping
-(e.g. tiled row sums); compare the device to the reference for **that**
-instantiation, and assess cross-schedule differences under the declared device
-tolerance envelope from LLP 0010 §5.3.
+[inferred] This subset keeps the emitter and TC5 semantics small. A schedule
+can change floating grouping (e.g. tiled row sums); compare the device to the
+reference for **that** instantiation, under LLP 0010 §5.3's declared envelope.
+
+## TC2 lowering and inspection boundary
+
+[observed] The device path is `Instance -> lower(instance, options) ->
+ThreadgroupProgram -> print_msl(program)`. The public types in
+[`src/lowered.rs`](src/lowered.rs) are the last scheduling stage. The printer
+does not revisit the tile IR or select a lowering. No expression or instruction
+contains arbitrary MSL source. Its fixed scalar support library,
+[`src/numeric.metal`](src/numeric.metal), contains only pure numeric functions;
+all memory effects and collective operations are in the inspected program.
+
+[observed] `LoweringOptions` requires an explicit `threads_per_threadgroup`
+(1–1024) and `simdgroup_matrices` flag. The library supplies no schedule
+defaults. Tile extents still come from the instance's named parameters. Each
+program maps to one threadgroup; grid axis 0 maps to Metal x and axis 1 to y.
+`Builtin` represents program, thread, SIMD-group, and SIMD-lane indices.
+`Instruction::For` specifies start, exclusive end, and positive step. Scalar
+variables are private per thread. `Expression::Load` and `Instruction::Store`
+name a flat buffer and its element-index expression. Conditional expressions
+and `If` evaluate only the selected branch, so a failed edge mask never reads
+or writes an invalid address. Origins are affine-normalized using TC1's
+validator before they become index expressions; cancelled intermediate
+products cannot reintroduce signed overflow.
+
+[observed] Every SSA tile, including carry arguments and results, has a
+distinct threadgroup array. Each scalar operation uses indices
+`tid, tid+threads, ...`, then a full `Barrier` (printed as
+`threadgroup_barrier(mem_flags::mem_threadgroup)`). Reduction/matmul output
+elements belong to one thread, which visits the reduction coordinate in
+ascending order. Loop bounds from the tile IR are threadgroup-uniform. Carry
+results initialize before a loop, arguments copy from results before its
+body, and yields copy into distinct results after its body. Thus simultaneous
+and empty carries retain their reference meaning. This straightforward
+staging has a conservative 32 KiB total limit (`E_RESOURCE`); it does not
+perform liveness reuse or pipelining. Integer division is currently rejected
+with `E_UNSUPPORTED`, since a device runtime error channel is not implemented.
+
+[observed] Floating matmul uses 8×8 SIMD-group matrix operations when M, N,
+and K **tile** extents are all multiples of eight, full 32-lane groups are
+requested, and `simdgroup_matrices` is enabled. Otherwise it uses scalar
+ordered products. F16 operands load as half matrices, f32 operands as float
+matrices, and bf16 operands first widen into explicit f32 threadgroup scratch
+arrays. The accumulator is a float matrix initialized from the IR's initial
+tile. A SIMD group owns fragments `simd_id, simd_id+threads/32, ...` in
+row-major 8×8 fragment order. Its K loop advances by eight. `MatrixLoad` and
+`MatrixStore` collectively read/write an 8×8 row-major footprint at their
+offset and row stride; there is no transpose. They require all 32 lanes of
+the group to participate with identical arguments. `MatrixMultiplyAccumulate`
+is collective too. A full threadgroup barrier follows the fragment loop,
+including for SIMD groups with no fragments. Edge masking happens in staged
+loads and final stores; padded terms still participate in arithmetic.
+
+[inferred] TC3 should check this final data, then print the **same** data.
+It must reason about scalar memory indices, collective 8×8 footprints, and
+barrier convergence across all participating threads. This lane provides no
+race/barrier checker and claims no proof of functional preservation.
+
+## TC2 host driver and files
+
+[observed] `run_device(&program, &mut buffers)` checks bindings, writes a
+temporary MSL file and little-endian buffer files, and invokes the driver in
+[`src/driver.m`](src/driver.m). Rust writes and builds that source using
+`clang -fobjc-arc -O2 -framework Metal -framework Foundation`. Complete driver
+binaries and their sources are cached by source-content hash under
+`target/laser-tile/` (or `$CARGO_TARGET_DIR/laser-tile/`). Concurrent builds
+publish by atomic rename. Per-run scratch directories are unique and removed
+on return. Nothing is downloaded or linked as an external Rust crate.
+
+[observed] The driver uses runtime `newLibraryWithSource`, MSL 3.1,
+`MTLMathModeSafe`, and `MTLMathFloatingPointFunctionsPrecise`; the printer also
+disables contraction and reassociation. It queries pipeline thread limits,
+static threadgroup memory, SIMD width, and device buffer limits before
+dispatch. One command buffer performs one dispatch. `GPUStartTime` and
+`GPUEndTime` are returned separately, with their difference as device seconds;
+compilation, file I/O, and host waiting are excluded. Output files are written
+only after successful completion, and Rust updates caller buffers only after
+all outputs are decoded. On non-macOS, driver building reports
+`E_DEVICE_UNAVAILABLE`. Ordinary tests do not build the driver or access Metal.
+
+[observed] `buffer_bytes`/`buffer_from_bytes` define the file format: contiguous
+little-endian f32 bits, f16/bf16 u16 bits, i32, u8, or 18-byte q4b32 blocks.
+There is no header. Shapes come from the checked instance. Bad types, lengths,
+missing names, and extra names fail before device work.
+
+## TC2 numerical envelope
+
+[observed] `compare_outputs` checks all write buffers, including types and
+lengths. Its default `Envelope::BitExact` compares encodings, including NaN
+payloads and signed zeros. Scalar elementwise operations, ordered reductions,
+ordered scalar matmul, conversions, and dequantization use this envelope in
+the device corpus. Scalar multiply/add remain separate (including the FMA
+counterexample fixture). This is a checked envelope on the pinned machine,
+not a universal claim about GPU floating arithmetic. Subnormal flushing or a
+different vendor compiler can cause a reported `E_AGREEMENT` failure.
+
+[inferred] Matrix instructions can fuse products or change their summation
+order. For finite, non-overflowing, normal fp32 arithmetic, let
+`u = 2^-24`, `gamma(n) = n*u/(1-n*u)`, and
+`S = |initial| + sum_k |a_k*b_k|`. A conservative difference budget between
+the reference's separate product/add and a fused/reordered fp32 implementation
+is `2*gamma(2*K)*S`. Using `K*max_abs_product` for the sum gives
+`fp32_product_envelope`. K includes all padded terms and all carried K tiles.
+This absolute bound remains meaningful when cancellation makes the result
+close to zero. It requires `2*K*u < 1` and a finite error budget.
+
+[observed] `comparison_envelopes` returns exact envelopes for scalar programs.
+For matrix programs it propagates whole-input magnitude bounds and absolute
+differences through loads, splats, conversions, elementwise add/sub/mul/max,
+reductions, matmul, and ordered carries. Each product adds the two-evaluation
+gamma budget; subsequent operations propagate the error and their rounding
+budget. It adds an absolute fp32 flushing allowance at products and a
+narrowing allowance for f16/bf16. It rejects nonfinite inputs, potential
+overflow, division without a denominator lower bound, and integer conversions
+of inexact matrix results. This analysis is deliberately conservative and
+can reject valid kernels; callers can instead select scalar lowering or use
+`compare_outputs` with their own justified envelope.
+
+[observed] On the pinned M5 Ultra/macOS 27.0.1 runtime, an 8-term SIMD matrix
+sum of the smallest positive f32 subnormal times one flushed to zero; its
+absolute difference from the reference was `8 * 2^-149`. The matrix envelope's
+flushing allowance accepts this. The corresponding smallest f16 subnormal
+fixture matched exactly after fp32 accumulation. Both are device regressions.
+
+[inferred] These budgets rely on the matrix primitive implementing fp32
+accumulation within its measured envelope. They are not a vendor-compiler
+proof or a whole-model error guarantee. Future toolchain/schedule changes
+must repeat device checks. The comparator accepts
+`|device-reference| <= absolute + relative*|reference|` for floating outputs;
+under a tolerance it treats matching infinities, signed zeros, and pairs of
+NaNs as agreement. Integer and packed outputs always remain bit-exact.
+
+## TC2 command line
+
+[observed] `laser tile check|emit|run <file.tile> --param NAME=VALUE ...`
+instantiates with exactly the file's declared parameters. `check` performs
+full TC1 validation; it requires concrete values for a parameterized file,
+rather than guessing a schedule or claiming universal symbolic bounds.
+`emit` prints raw MSL. `run` runs the reference with deterministic nonzero
+synthetic inputs by default. `--input NAME=FILE` replaces individual read
+bindings; `--output NAME=FILE` writes chosen output bindings. Unspecified
+read bindings remain synthetic. The JSON result includes output checksums.
+
+[observed] `run --device` additionally lowers and runs Metal, checks agreement,
+and reports its envelope and GPU timestamps. It writes device output files
+only after agreement. `--threads N` and `--scalar` select the lowering; the
+CLI's caller-side defaults are 32 threads and eligible SIMD matrices enabled.
+`--human` selects prose, while piped output defaults to JSON as in the rest
+of the CLI. Device **tests**, including exhaustive numeric fixtures, execute
+only with `LASER_TILE_DEVICE=1`; explicit CLI `--device` needs no environment
+variable. A short correctness pass is:
+
+```sh
+LASER_TILE_DEVICE=1 cargo test -p laser-tile device_ -- --nocapture --test-threads=1
+laser tile run crates/laser-tile/examples/gemm.tile \
+  --param M=13 --param N=17 --param K=19 \
+  --param BM=8 --param BN=16 --param BK=8 --threads 32 --device --human
+```
