@@ -15,6 +15,25 @@ pub struct DeviceRun {
     pub driver_path: PathBuf,
 }
 
+#[derive(Clone, Debug)]
+pub struct DeviceBenchmark {
+    /// The last dispatch; its timestamps are not the median timestamps.
+    pub last: DeviceRun,
+    pub samples_seconds: Vec<f64>,
+    pub warmup_runs: usize,
+    pub load_before: Vec<f64>,
+    pub load_after: Vec<f64>,
+}
+
+impl DeviceBenchmark {
+    pub fn median_seconds(&self) -> f64 {
+        let mut samples = self.samples_seconds.clone();
+        samples.sort_by(f64::total_cmp);
+        let n = samples.len();
+        (samples[(n - 1) / 2] + samples[n / 2]) * 0.5
+    }
+}
+
 fn io_error(error: impl std::fmt::Display) -> Diagnostic {
     Diagnostic::new("E_DEVICE_IO", error.to_string())
 }
@@ -129,6 +148,31 @@ pub fn validate_device_bindings(program: &ThreadgroupProgram, buffers: &Buffers)
 /// Run exactly one dispatch. Callers choose when to access a GPU; only the test
 /// suite uses LASER_TILE_DEVICE as its opt-in gate. Outputs change after success.
 pub fn run_device(program: &ThreadgroupProgram, buffers: &mut Buffers) -> Result<DeviceRun> {
+    Ok(execute_device(program, buffers, 1)?.last)
+}
+
+/// Resident buffers and one compiled pipeline, at least five warmups and
+/// 250 ms, then independent single-dispatch command buffers. Compilation, I/O,
+/// buffer allocation, and validation are outside GPU timestamps.
+pub fn benchmark_device(
+    program: &ThreadgroupProgram,
+    buffers: &mut Buffers,
+    runs: usize,
+) -> Result<DeviceBenchmark> {
+    if !(20..=10000).contains(&runs) {
+        return Err(Diagnostic::new(
+            "E_SCHEDULE",
+            "benchmark needs 20..=10000 samples",
+        ));
+    }
+    execute_device(program, buffers, runs)
+}
+
+fn execute_device(
+    program: &ThreadgroupProgram,
+    buffers: &mut Buffers,
+    runs: usize,
+) -> Result<DeviceBenchmark> {
     validate_device_bindings(program, buffers)?;
     if program.device_buffers.len() > 31 || program.grid.iter().any(|&x| x > u32::MAX as usize) {
         return Err(Diagnostic::new(
@@ -141,6 +185,7 @@ pub fn run_device(program: &ThreadgroupProgram, buffers: &mut Buffers) -> Result
     let msl = scratch.0.join("kernel.metal");
     fs::write(&msl, print_msl(program)).map_err(io_error)?;
     let mut command = Command::new(&driver_path);
+    command.env("LASER_TILE_BENCH_RUNS", runs.to_string());
     command
         .arg(&msl)
         .arg(&program.entry)
@@ -212,6 +257,33 @@ pub fn run_device(program: &ThreadgroupProgram, buffers: &mut Buffers) -> Result
         }
         updates.push((b.binding.clone(), output));
     }
+    let list = |name: &str| -> Result<Vec<f64>> {
+        fields
+            .get(name)
+            .ok_or_else(|| io_error(format!("missing '{name}'")))?
+            .split(',')
+            .map(|s| {
+                s.parse::<f64>()
+                    .ok()
+                    .filter(|v| v.is_finite())
+                    .ok_or_else(|| io_error(format!("invalid '{name}'")))
+            })
+            .collect()
+    };
+    let samples_seconds = list("samples")?;
+    if samples_seconds.len() != runs || samples_seconds.iter().any(|v| *v <= 0.0) {
+        return Err(io_error("invalid device timing samples"));
+    }
+    let measured = DeviceBenchmark {
+        last: run,
+        samples_seconds,
+        warmup_runs: fields
+            .get("warmup")
+            .and_then(|s| s.parse().ok())
+            .ok_or_else(|| io_error("invalid warmup count"))?,
+        load_before: list("load_before")?,
+        load_after: list("load_after")?,
+    };
     buffers.extend(updates);
-    Ok(run)
+    Ok(measured)
 }

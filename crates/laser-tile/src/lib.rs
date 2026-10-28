@@ -9,6 +9,7 @@ mod interpret;
 mod lower;
 pub mod lowered;
 mod model;
+mod mpp;
 mod msl;
 mod numeric;
 mod text;
@@ -19,7 +20,10 @@ pub use agreement::{
     Comparison, Envelope, compare_outputs, fp32_product_envelope, synthetic_buffers,
 };
 pub use envelope::comparison_envelopes;
-pub use host::{DeviceRun, build_driver, run_device, validate_device_bindings};
+pub use host::{
+    DeviceBenchmark, DeviceRun, benchmark_device, build_driver, run_device,
+    validate_device_bindings,
+};
 pub use interpret::{Buffer, Buffers, interpret};
 pub use lower::lower;
 pub use lowered::{LoweringOptions, ThreadgroupProgram};

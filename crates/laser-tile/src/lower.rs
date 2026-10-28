@@ -99,6 +99,12 @@ pub fn lower(instance: &Instance, options: LoweringOptions) -> Result<Threadgrou
             ));
         }
     }
+    if options.matmul == MatmulLowering::Mpp
+        && let Some(body) = crate::mpp::direct(instance, options)?
+    {
+        l.program.body = body;
+        return Ok(l.program);
+    }
     for (name, ty) in instance.value_types() {
         let len = ty.shape[0]
             .checked_mul(ty.shape[1])
@@ -401,7 +407,21 @@ impl Lowerer<'_> {
             Op::Matmul { lhs, rhs, init, .. } => {
                 let a = self.ty(lhs);
                 let b = self.ty(rhs);
-                if self.program.options.simdgroup_matrices
+                if self.program.options.matmul == MatmulLowering::Mpp
+                    && self.program.options.threads_per_threadgroup == 128
+                    && (a.shape[0].is_multiple_of(16) || b.shape[1].is_multiple_of(16))
+                    && matches!(a.element, ElementType::F16 | ElementType::BF16)
+                    && matches!(b.element, ElementType::F16 | ElementType::BF16)
+                    && [a.shape[0], a.shape[1], b.shape[1]]
+                        .iter()
+                        .all(|n| n.is_multiple_of(8))
+                {
+                    return Ok(vec![
+                        crate::mpp::staged(self.instance, name, lhs, rhs, init),
+                        S::Barrier,
+                    ]);
+                }
+                if self.program.options.matmul == MatmulLowering::Simdgroup
                     && self
                         .program
                         .options

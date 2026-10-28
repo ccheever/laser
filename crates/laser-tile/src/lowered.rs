@@ -3,7 +3,8 @@
 //! Indices are signed 64-bit values; memory is a flat, element-indexed array.
 //! F16/BF16 storage contains raw u16 encodings. Q4 storage is a byte array.
 //! Scalar expressions are pure, including the numeric conversion helpers.
-//! Matrix operations are collective over all 32 lanes of one SIMD group.
+//! Matrix operations are collective over complete 32-lane SIMD groups;
+//! CooperativeMatmul explicitly declares its multi-group participation scope.
 
 use crate::{Access, Binary, ElementType};
 
@@ -163,6 +164,33 @@ pub enum MatrixElement {
     F32,
 }
 
+/// A row-major rectangular memory footprint in logical element coordinates.
+/// `bounds` is the underlying allocation's [rows, columns]; `shape` is the
+/// accessed rectangle. Coordinates outside bounds read as zero / do not write.
+/// Physical address is `(origin[0]+r)*bounds[1] + origin[1]+c`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TensorRegion {
+    pub buffer: String,
+    pub space: MemorySpace,
+    pub element: ElementType,
+    pub bounds: [usize; 2],
+    pub origin: [Expression; 2],
+    pub shape: [usize; 2],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MemorySpace {
+    Device,
+    Threadgroup,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MatmulLowering {
+    Scalar,
+    Simdgroup,
+    Mpp,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Instruction {
     Let {
@@ -195,6 +223,33 @@ pub enum Instruction {
     },
     /// A full threadgroup execution and threadgroup-memory fence.
     Barrier,
+    /// Synchronous MPP matmul2d collective, entered by every lane in SIMD
+    /// groups 0..simdgroups (exactly the dispatched groups, currently four).
+    /// Reads lhs[M,K], rhs[K,N], and accumulator[M,N] if present; writes
+    /// result[M,N]. Every footprint is the TensorRegion rectangle intersected
+    /// with its allocation bounds, in ELEMENTS (f16/bf16: 2 bytes, f32: 4).
+    /// No other program-visible buffers are touched. Absent accumulator means
+    /// zero initialization. Shapes must agree on M/N/K. This operation supports
+    /// FULL K regions only: lhs.origin[1] = rhs.origin[0] = Int(0), and
+    /// lhs.shape[1] = lhs.bounds[1] = rhs.shape[0] = rhs.bounds[0]. Origins
+    /// on M/N must be nonnegative and inside allocation bounds; only the far
+    /// M/N edges may be clipped. Bounds/extents/coordinates fit signed i32.
+    /// These are checker obligations: dynamic MPP K comes from the sliced
+    /// tensor extent, and arbitrary K sub-slices are NOT supported. The printer
+    /// asserts the full-K invariant so malformed public IR cannot silently
+    /// print a broader footprint. Result is fp32; relaxed_precision is false.
+    /// The vendor owns lane-to-element assignment, so accesses belong to the
+    /// collective, never to individual lanes. No threadgroup fence is implied:
+    /// explicit Barrier nodes must order surrounding shared-memory producers
+    /// and consumers. The instruction has no hidden user-level K loop or
+    /// barrier; vendor-internal implementation remains trusted.
+    CooperativeMatmul {
+        simdgroups: usize,
+        lhs: Box<TensorRegion>,
+        rhs: Box<TensorRegion>,
+        accumulator: Option<Box<TensorRegion>>,
+        result: Box<TensorRegion>,
+    },
     MatrixDeclare {
         name: String,
         element: MatrixElement,
@@ -226,9 +281,9 @@ pub enum Instruction {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LoweringOptions {
     pub threads_per_threadgroup: usize,
-    /// Use 8x8 matrix intrinsics when all three tile extents are multiples of 8.
-    /// Otherwise use the ordered scalar implementation.
-    pub simdgroup_matrices: bool,
+    /// MPP requires four complete SIMD groups and eligible operand/tile types.
+    /// Ineligible matrix schedules fall back to the ordered scalar path.
+    pub matmul: MatmulLowering,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -246,7 +301,8 @@ impl ThreadgroupProgram {
         fn count(body: &[Instruction]) -> usize {
             body.iter()
                 .map(|s| match s {
-                    Instruction::MatrixMultiplyAccumulate { .. } => 1,
+                    Instruction::MatrixMultiplyAccumulate { .. }
+                    | Instruction::CooperativeMatmul { .. } => 1,
                     Instruction::For { body, .. } => count(body),
                     Instruction::If {
                         then_body,

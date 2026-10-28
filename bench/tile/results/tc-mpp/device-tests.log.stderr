@@ -1,0 +1,92 @@
+   Compiling laser-tile v0.0.1 (/Users/ccheever/projects/laser-lanes/tc-mpp/crates/laser-tile)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1.07s
+     Running unittests src/lib.rs (target/debug/deps/laser_tile-3a3488ecec45ae9b)
+vector_add params={"BN": 1, "N": 1} threads=1 matrices=0 shared=12 bytes: 1 elements, max error 0, GPU 13.000 us on Apple M5 Ultra
+vector_add params={"BN": 8, "N": 37} threads=32 matrices=0 shared=96 bytes: 37 elements, max error 0, GPU 17.000 us on Apple M5 Ultra
+vector_add params={"BN": 64, "N": 19} threads=64 matrices=0 shared=768 bytes: 19 elements, max error 0, GPU 15.000 us on Apple M5 Ultra
+row_sum params={"BK": 1, "BM": 1, "M": 1, "N": 1} threads=1 matrices=0 shared=24 bytes: 1 elements, max error 0, GPU 15.125 us on Apple M5 Ultra
+row_sum params={"BK": 4, "BM": 3, "M": 7, "N": 19} threads=32 matrices=0 shared=108 bytes: 7 elements, max error 0, GPU 17.167 us on Apple M5 Ultra
+row_sum params={"BK": 16, "BM": 8, "M": 3, "N": 5} threads=64 matrices=0 shared=672 bytes: 3 elements, max error 0, GPU 17.375 us on Apple M5 Ultra
+column_sum params={"BM": 1, "BN": 1, "M": 1, "N": 1} threads=1 matrices=0 shared=24 bytes: 1 elements, max error 0, GPU 12.250 us on Apple M5 Ultra
+column_sum params={"BM": 4, "BN": 3, "M": 19, "N": 7} threads=32 matrices=0 shared=108 bytes: 7 elements, max error 0, GPU 15.333 us on Apple M5 Ultra
+column_sum params={"BM": 16, "BN": 8, "M": 5, "N": 3} threads=64 matrices=0 shared=672 bytes: 3 elements, max error 0, GPU 15.375 us on Apple M5 Ultra
+gemm params={"BK": 1, "BM": 1, "BN": 1, "K": 1, "M": 1, "N": 1} threads=1 matrices=0 shared=20 bytes: 1 elements, max error 0, GPU 18.125 us on Apple M5 Ultra
+gemm params={"BK": 5, "BM": 4, "BN": 3, "K": 13, "M": 7, "N": 9} threads=32 matrices=0 shared=262 bytes: 63 elements, max error 0, GPU 34.500 us on Apple M5 Ultra
+gemm params={"BK": 8, "BM": 8, "BN": 16, "K": 19, "M": 13, "N": 17} threads=32 matrices=1 shared=2432 bytes: 221 elements, max error 0, GPU 35.500 us on Apple M5 Ultra
+gemm params={"BK": 16, "BM": 16, "BN": 16, "K": 7, "M": 3, "N": 5} threads=64 matrices=1 shared=5120 bytes: 15 elements, max error 0, GPU 23.458 us on Apple M5 Ultra
+gemm params={"BK": 16, "BM": 16, "BN": 8, "K": 23, "M": 17, "N": 9} threads=128 matrices=1 shared=2816 bytes: 153 elements, max error 0, GPU 16.250 us on Apple M5 Ultra
+q4_matvec params={"BB": 1, "BM": 1, "M": 1, "Q": 1} threads=1 matrices=0 shared=290 bytes: 1 elements, max error 0, GPU 34.750 us on Apple M5 Ultra
+q4_matvec params={"BB": 2, "BM": 4, "M": 7, "Q": 3} threads=32 matrices=0 shared=1488 bytes: 7 elements, max error 0, GPU 38.708 us on Apple M5 Ultra
+q4_matvec params={"BB": 8, "BM": 8, "M": 3, "Q": 5} threads=64 matrices=0 shared=10496 bytes: 3 elements, max error 0, GPU 46.583 us on Apple M5 Ultra
+conversions params={"BN": 128, "N": 65536} threads=64 matrices=0 shared=1024 bytes: 131072 elements, max error 0, GPU 19.750 us on Apple M5 Ultra
+conversions params={"BN": 128, "N": 65536} threads=64 matrices=0 shared=1024 bytes: 131072 elements, max error 0, GPU 16.542 us on Apple M5 Ultra
+dequant params={"BB": 64, "N": 65536} threads=64 matrices=0 shared=9344 bytes: 2097152 elements, max error 0, GPU 91.000 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=384 bytes: 67 elements, max error 0, GPU 11.292 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=384 bytes: 67 elements, max error 0, GPU 13.375 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=384 bytes: 67 elements, max error 0, GPU 17.042 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=384 bytes: 67 elements, max error 0, GPU 15.083 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=384 bytes: 67 elements, max error 0, GPU 17.625 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 18.542 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 21.333 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 17.625 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 21.417 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 18.625 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 18.000 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 13.625 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 17.875 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 14.417 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 16.458 us on Apple M5 Ultra
+special params={"BN": 8, "N": 7} threads=7 matrices=0 shared=96 bytes: 7 elements, max error 0, GPU 14.958 us on Apple M5 Ultra
+wrapping params={"BN": 8, "N": 5} threads=32 matrices=0 shared=160 bytes: 5 elements, max error 0, GPU 11.875 us on Apple M5 Ultra
+wrapping params={"BN": 8, "N": 5} threads=32 matrices=0 shared=40 bytes: 5 elements, max error 0, GPU 13.500 us on Apple M5 Ultra
+saturate params={"BN": 8, "N": 11} threads=32 matrices=0 shared=72 bytes: 22 elements, max error 0, GPU 16.375 us on Apple M5 Ultra
+max_columns params={"BM": 8, "BN": 16, "M": 5, "N": 7} threads=32 matrices=0 shared=576 bytes: 7 elements, max error 0, GPU 16.750 us on Apple M5 Ultra
+max_rows params={"BM": 8, "BN": 16, "M": 5, "N": 7} threads=32 matrices=0 shared=544 bytes: 5 elements, max error 0, GPU 20.833 us on Apple M5 Ultra
+product params={} threads=32 matrices=0 shared=16 bytes: 1 elements, max error 0, GPU 11.667 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=128 matrices=1 shared=7168 bytes: 323 elements, max error 0.000001430511474609375, GPU 36.500 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=64 matrices=0 shared=7168 bytes: 323 elements, max error 0, GPU 57.542 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=128 matrices=1 shared=8704 bytes: 323 elements, max error 0, GPU 39.083 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=64 matrices=0 shared=5632 bytes: 323 elements, max error 0, GPU 53.250 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=128 matrices=1 shared=7168 bytes: 323 elements, max error 0, GPU 35.750 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=64 matrices=0 shared=5632 bytes: 323 elements, max error 0, GPU 120.583 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=128 matrices=1 shared=7936 bytes: 323 elements, max error 0.0000011920928955078125, GPU 38.542 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=64 matrices=0 shared=6400 bytes: 323 elements, max error 0, GPU 57.875 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=128 matrices=1 shared=6400 bytes: 323 elements, max error 0.000001430511474609375, GPU 35.750 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=64 matrices=0 shared=6400 bytes: 323 elements, max error 0, GPU 134.750 us on Apple M5 Ultra
+gemm params={"BK": 8, "BM": 8, "BN": 8, "K": 8, "M": 8, "N": 8} threads=32 matrices=1 shared=1280 bytes: 64 elements, max error 0, GPU 23.500 us on Apple M5 Ultra
+gemm params={"BK": 8, "BM": 8, "BN": 8, "K": 8, "M": 8, "N": 8} threads=32 matrices=1 shared=1536 bytes: 64 elements, max error 0.000000000000000000000000000000000000000000011210387714598537, GPU 19.625 us on Apple M5 Ultra
+carries params={"BN": 8, "N": 19, "R": 3} threads=32 matrices=0 shared=384 bytes: 19 elements, max error 0, GPU 15.125 us on Apple M5 Ultra
+MPP f16/f16 [1, 1, 1, 64, 64, 32] init=0: Comparison { elements: 1, maximum_absolute_error: 0.0 }, GPU 15.750061720609665 us
+MPP f16/f16 [1, 1, 1, 16, 16, 8] init=2: Comparison { elements: 1, maximum_absolute_error: 0.0 }, GPU 22.166641429066658 us
+MPP f16/f16 [67, 71, 73, 64, 64, 32] init=0: Comparison { elements: 4757, maximum_absolute_error: 3.814697265625e-6 }, GPU 20.708423107862473 us
+MPP f16/f16 [67, 71, 73, 16, 16, 8] init=2: Comparison { elements: 4757, maximum_absolute_error: 5.7220458984375e-6 }, GPU 44.99999340623617 us
+MPP f16/f16 [17, 19, 23, 32, 32, 16] init=0: Comparison { elements: 323, maximum_absolute_error: 4.76837158203125e-7 }, GPU 14.166696928441525 us
+MPP f16/f16 [17, 19, 23, 16, 16, 8] init=2: Comparison { elements: 323, maximum_absolute_error: 1.1920928955078125e-6 }, GPU 27.499976567924023 us
+MPP bf16/bf16 [1, 1, 1, 64, 64, 32] init=0: Comparison { elements: 1, maximum_absolute_error: 0.0 }, GPU 15.374971553683281 us
+MPP bf16/bf16 [1, 1, 1, 16, 16, 8] init=2: Comparison { elements: 1, maximum_absolute_error: 0.0 }, GPU 20.37500962615013 us
+MPP bf16/bf16 [67, 71, 73, 64, 64, 32] init=0: Comparison { elements: 4757, maximum_absolute_error: 9.5367431640625e-7 }, GPU 21.999934688210487 us
+MPP bf16/bf16 [67, 71, 73, 16, 16, 8] init=2: Comparison { elements: 4757, maximum_absolute_error: 1.9073486328125e-6 }, GPU 44.49998959898949 us
+MPP bf16/bf16 [17, 19, 23, 32, 32, 16] init=0: Comparison { elements: 323, maximum_absolute_error: 2.384185791015625e-7 }, GPU 12.833275832235813 us
+MPP bf16/bf16 [17, 19, 23, 16, 16, 8] init=2: Comparison { elements: 323, maximum_absolute_error: 4.76837158203125e-7 }, GPU 27.74992026388645 us
+MPP f16/bf16 [1, 1, 1, 64, 64, 32] init=0: Comparison { elements: 1, maximum_absolute_error: 0.0 }, GPU 14.958321116864681 us
+MPP f16/bf16 [1, 1, 1, 16, 16, 8] init=2: Comparison { elements: 1, maximum_absolute_error: 0.0 }, GPU 21.541607566177845 us
+MPP f16/bf16 [67, 71, 73, 64, 64, 32] init=0: Comparison { elements: 4757, maximum_absolute_error: 1.9073486328125e-6 }, GPU 17.37498678267002 us
+MPP f16/bf16 [67, 71, 73, 16, 16, 8] init=2: Comparison { elements: 4757, maximum_absolute_error: 1.9073486328125e-6 }, GPU 35.0000336766243 us
+MPP f16/bf16 [17, 19, 23, 32, 32, 16] init=0: Comparison { elements: 323, maximum_absolute_error: 4.76837158203125e-7 }, GPU 14.625024050474167 us
+MPP f16/bf16 [17, 19, 23, 16, 16, 8] init=2: Comparison { elements: 323, maximum_absolute_error: 9.5367431640625e-7 }, GPU 26.666675694286823 us
+MPP bf16/f16 [1, 1, 1, 64, 64, 32] init=0: Comparison { elements: 1, maximum_absolute_error: 0.0 }, GPU 15.08335117250681 us
+MPP bf16/f16 [1, 1, 1, 16, 16, 8] init=2: Comparison { elements: 1, maximum_absolute_error: 0.0 }, GPU 15.374971553683281 us
+MPP bf16/f16 [67, 71, 73, 64, 64, 32] init=0: Comparison { elements: 4757, maximum_absolute_error: 2.384185791015625e-6 }, GPU 19.37500201165676 us
+MPP bf16/f16 [67, 71, 73, 16, 16, 8] init=2: Comparison { elements: 4757, maximum_absolute_error: 2.86102294921875e-6 }, GPU 38.12497016042471 us
+MPP bf16/f16 [17, 19, 23, 32, 32, 16] init=0: Comparison { elements: 323, maximum_absolute_error: 4.76837158203125e-7 }, GPU 15.249941498041153 us
+MPP bf16/f16 [17, 19, 23, 16, 16, 8] init=2: Comparison { elements: 323, maximum_absolute_error: 4.76837158203125e-7 }, GPU 26.541645638644695 us
+prefill MPP f16 512x2048x2048: 1048576 outputs vs ascending-K fp32 reference, max error 0.000152587890625; envelope 0.002 + 0.0002*abs(reference); GPU 153.417 us
+prefill MPP f16 512x512x2048: 262144 outputs vs ascending-K fp32 reference, max error 0.000152587890625; envelope 0.002 + 0.0002*abs(reference); GPU 86.875 us
+prefill MPP f16 512x8192x2048: 4194304 outputs vs ascending-K fp32 reference, max error 0.000179290771484375; envelope 0.002 + 0.0002*abs(reference); GPU 549.875 us
+prefill MPP f16 512x2048x8192: 1048576 outputs vs ascending-K fp32 reference, max error 0.00066375732421875; envelope 0.002 + 0.0002*abs(reference); GPU 487.750 us
+prefill MPP f16 513x515x2053: 264195 outputs vs ascending-K fp32 reference, max error 0.000156402587890625; envelope 0.002 + 0.0002*abs(reference); GPU 122.958 us
+prefill MPP bf16 512x2048x2048: 1048576 outputs vs ascending-K fp32 reference, max error 0.000095367431640625; envelope 0.002 + 0.0002*abs(reference); GPU 116.875 us
+prefill MPP bf16 512x512x2048: 262144 outputs vs ascending-K fp32 reference, max error 0.00008392333984375; envelope 0.002 + 0.0002*abs(reference); GPU 89.000 us
+prefill MPP bf16 512x8192x2048: 4194304 outputs vs ascending-K fp32 reference, max error 0.000091552734375; envelope 0.002 + 0.0002*abs(reference); GPU 447.000 us
+prefill MPP bf16 512x2048x8192: 1048576 outputs vs ascending-K fp32 reference, max error 0.0004425048828125; envelope 0.002 + 0.0002*abs(reference); GPU 491.625 us
+prefill MPP bf16 513x515x2053: 264195 outputs vs ascending-K fp32 reference, max error 0.0000762939453125; envelope 0.002 + 0.0002*abs(reference); GPU 122.958 us

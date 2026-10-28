@@ -252,9 +252,10 @@ contains arbitrary MSL source. Its fixed scalar support library,
 all memory effects and collective operations are in the inspected program.
 
 [observed] `LoweringOptions` requires an explicit `threads_per_threadgroup`
-(1–1024) and `simdgroup_matrices` flag. The library supplies no schedule
+(1–1024) and `matmul: MatmulLowering::{Scalar, Simdgroup, Mpp}` choice. The library supplies no schedule
 defaults. Tile extents still come from the instance's named parameters. Each
-program maps to one threadgroup; grid axis 0 maps to Metal x and axis 1 to y.
+program maps to one threadgroup; lowered grid axis 0 maps to Metal x and axis 1
+to y.
 `Builtin` represents program, thread, SIMD-group, and SIMD-lane indices.
 `Instruction::For` specifies start, exclusive end, and positive step. Scalar
 variables are private per thread. `Expression::Load` and `Instruction::Store`
@@ -279,7 +280,7 @@ with `E_UNSUPPORTED`, since a device runtime error channel is not implemented.
 
 [observed] Floating matmul uses 8×8 SIMD-group matrix operations when M, N,
 and K **tile** extents are all multiples of eight, full 32-lane groups are
-requested, and `simdgroup_matrices` is enabled. Otherwise it uses scalar
+requested, and `MatmulLowering::Simdgroup` is selected. Otherwise it uses scalar
 ordered products. F16 operands load as half matrices, f32 operands as float
 matrices, and bf16 operands first widen into explicit f32 threadgroup scratch
 arrays. The accumulator is a float matrix initialized from the IR's initial
@@ -292,9 +293,41 @@ is collective too. A full threadgroup barrier follows the fragment loop,
 including for SIMD groups with no fragments. Edge masking happens in staged
 loads and final stores; padded terms still participate in arithmetic.
 
+[observed] `MatmulLowering::Mpp` selects `Instruction::CooperativeMatmul`
+for fp16/bf16 operands and fp32 accumulation, with exactly 128 threads (four
+complete SIMD groups), M/N/K tile extents divisible by eight, and at least
+one of M/N divisible by 16 (the MPP SDK requirement). Other
+schedules fall back to ordered scalar products. The generic path retains the
+explicit K loop, threadgroup staging, initial tile, and barriers. A bounded
+fast path recognizes the complete GEMM example: zero initial tile, one
+load/load/matmul carry, the entire ascending K range, zero padding, canonical
+row/column origins, and a final store. For M/N tiles at most 64, it contracts
+that loop into one device-buffer collective without threadgroup staging.
+BK remains a source schedule parameter but does not change that direct
+collective. Intermediates cannot escape this recognized pattern.
+
+[observed] `TensorRegion` records memory space, storage type, allocation
+bounds, logical origin, and rectangular shape in **elements**. The collective
+reads lhs[M,K], rhs[K,N], optional initial[M,N], and writes result[M,N]; each
+footprint intersects the allocation bounds. Out-of-bounds input coordinates
+are zero and output coordinates do not write. All participating groups enter
+with uniform arguments. Lane ownership inside MPP is trusted collectively.
+There is no implicit threadgroup-memory fence: explicit `Barrier` nodes order
+surrounding staged producers and consumers. The printer emits these regions
+directly as MSL tensors, with M/N in `matmul2d_descriptor`. The collective
+supports full-K regions: both K origins are zero and their K extents equal
+the full backing allocation's K extent. Dynamic descriptor K then has exactly
+that footprint, including ragged K (a fixed descriptor K requires a multiple
+of 16). Origins in M/N must start inside the allocation; far edges are masked.
+These invariants, signed-i32 tensor coordinates, matching operand shapes and
+types, and four-group uniform participation are checker obligations. The
+printer additionally asserts the full-K invariant. Arbitrary K sub-slices are
+outside this operation's contract. `relaxed_precision=false` and fp32
+cooperative storage are fixed.
+
 [inferred] TC3 should check this final data, then print the **same** data.
-It must reason about scalar memory indices, collective 8×8 footprints, and
-barrier convergence across all participating threads. This lane provides no
+It must reason about scalar memory indices, collective 8×8 and MPP tensor
+footprints, and barrier convergence across all participating threads. This lane provides no
 race/barrier checker and claims no proof of functional preservation.
 
 ## TC2 host driver and files
@@ -308,7 +341,7 @@ binaries and their sources are cached by source-content hash under
 publish by atomic rename. Per-run scratch directories are unique and removed
 on return. Nothing is downloaded or linked as an external Rust crate.
 
-[observed] The driver uses runtime `newLibraryWithSource`, MSL 3.1,
+[observed] The driver uses runtime `newLibraryWithSource`, MSL 4.0,
 `MTLMathModeSafe`, and `MTLMathFloatingPointFunctionsPrecise`; the printer also
 disables contraction and reassociation. It queries pipeline thread limits,
 static threadgroup memory, SIMD width, and device buffer limits before
@@ -318,6 +351,19 @@ compilation, file I/O, and host waiting are excluded. Output files are written
 only after successful completion, and Rust updates caller buffers only after
 all outputs are decoded. On non-macOS, driver building reports
 `E_DEVICE_UNAVAILABLE`. Ordinary tests do not build the driver or access Metal.
+
+[observed] `benchmark_device` reuses a compiled pipeline and resident buffers,
+warms up for at least five dispatches and 250 ms, then retains 20–10000
+single-dispatch device timestamp intervals. It returns the samples, warmup
+count, median, and before/after system load. `examples/tune_gemm.rs` enumerates
+an explicit Cartesian schedule search over IR parameters, `MATMUL`, and
+`THREADS`. By default it ranks three independent epochs of 25 samples by
+their pooled median (`--epochs` and `--runs` vary these counts). It checks
+every candidate's complete output against ascending-K
+fp32 CPU products under `0.002 + 0.0002*abs(reference)`. The executable and
+all device tests require `LASER_TILE_DEVICE=1`. Library callers explicitly
+choose when to call `run_device` or `benchmark_device`. See
+[`bench/tile/TILE-GEMM.md`](../../bench/tile/TILE-GEMM.md) for measured schedules.
 
 [observed] `buffer_bytes`/`buffer_from_bytes` define the file format: contiguous
 little-endian f32 bits, f16/bf16 u16 bits, i32, u8, or 18-byte q4b32 blocks.
@@ -384,8 +430,9 @@ read bindings remain synthetic. The JSON result includes output checksums.
 
 [observed] `run --device` additionally lowers and runs Metal, checks agreement,
 and reports its envelope and GPU timestamps. It writes device output files
-only after agreement. `--threads N` and `--scalar` select the lowering; the
-CLI's caller-side defaults are 32 threads and eligible SIMD matrices enabled.
+only after agreement. `--threads N` and `--matmul mpp|simdgroup|scalar`
+select the lowering; `--scalar` aliases `--matmul scalar`. The CLI defaults
+to 32 threads and `simdgroup`; MPP needs `--threads 128`.
 `--human` selects prose, while piped output defaults to JSON as in the rest
 of the CLI. Device **tests**, including exhaustive numeric fixtures, execute
 only with `LASER_TILE_DEVICE=1`; explicit CLI `--device` needs no environment

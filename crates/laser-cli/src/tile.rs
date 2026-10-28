@@ -1,6 +1,7 @@
 //! @ref LLP 0010#576-build-plan — explicit IR files precede Laser tile syntax.
 use crate::output::{Output, record};
 use laser_core::Json;
+use laser_tile::lowered::MatmulLowering;
 use laser_tile::*;
 use std::collections::BTreeMap;
 
@@ -10,7 +11,7 @@ pub(crate) struct TileCommand {
     path: String,
     parameters: Parameters,
     threads: usize,
-    matrices: bool,
+    matmul: MatmulLowering,
     device: bool,
     inputs: BTreeMap<String, String>,
     outputs: BTreeMap<String, String>,
@@ -18,7 +19,7 @@ pub(crate) struct TileCommand {
 
 pub(crate) fn parse(args: &[&str]) -> std::result::Result<TileCommand, String> {
     let usage = || {
-        "use laser tile check|emit|run <file.tile> --param NAME=VALUE ... [--threads N] [--scalar] [--device] [--input NAME=FILE] [--output NAME=FILE]".to_owned()
+        "use laser tile check|emit|run <file.tile> --param NAME=VALUE ... [--threads N] [--matmul mpp|simdgroup|scalar] [--scalar] [--device] [--input NAME=FILE] [--output NAME=FILE]".to_owned()
     };
     let [mode, path, rest @ ..] = args else {
         return Err(usage());
@@ -31,12 +32,12 @@ pub(crate) fn parse(args: &[&str]) -> std::result::Result<TileCommand, String> {
         path: path.to_string(),
         parameters: Parameters::new(),
         threads: 32,
-        matrices: true,
+        matmul: MatmulLowering::Simdgroup,
         device: false,
         inputs: BTreeMap::new(),
         outputs: BTreeMap::new(),
     };
-    let (mut i, mut seen_threads, mut seen_scalar) = (0, false, false);
+    let (mut i, mut seen_threads, mut seen_matmul) = (0, false, false);
     while i < rest.len() {
         match rest[i] {
             "--param" => {
@@ -61,10 +62,20 @@ pub(crate) fn parse(args: &[&str]) -> std::result::Result<TileCommand, String> {
                 seen_threads = true;
                 i += 2;
             }
-            "--scalar" if !seen_scalar && *mode != "check" => {
-                command.matrices = false;
-                seen_scalar = true;
+            "--scalar" if !seen_matmul && *mode != "check" => {
+                command.matmul = MatmulLowering::Scalar;
+                seen_matmul = true;
                 i += 1;
+            }
+            "--matmul" if !seen_matmul && *mode != "check" => {
+                command.matmul = match *rest.get(i + 1).ok_or_else(usage)? {
+                    "mpp" => MatmulLowering::Mpp,
+                    "simdgroup" => MatmulLowering::Simdgroup,
+                    "scalar" => MatmulLowering::Scalar,
+                    _ => return Err(usage()),
+                };
+                seen_matmul = true;
+                i += 2;
             }
             "--device" if !command.device && *mode == "run" => {
                 command.device = true;
@@ -114,7 +125,7 @@ pub(crate) fn execute(
             &instance,
             LoweringOptions {
                 threads_per_threadgroup: command.threads,
-                simdgroup_matrices: command.matrices,
+                matmul: command.matmul,
             },
         )
         .map_err(|e| e.to_string())?;
@@ -179,7 +190,7 @@ pub(crate) fn execute(
             &instance,
             LoweringOptions {
                 threads_per_threadgroup: command.threads,
-                simdgroup_matrices: command.matrices,
+                matmul: command.matmul,
             },
         )
         .map_err(|e| e.to_string())?;
@@ -280,6 +291,8 @@ mod tests {
             &["run", "x", "--threads", "x"],
             &["emit", "x", "--param", "N=x"],
             &["run", "x", "--input", "A="],
+            &["emit", "x", "--matmul", "unknown"],
+            &["emit", "x", "--scalar", "--matmul", "mpp"],
         ] {
             assert!(parse(values).is_err());
         }

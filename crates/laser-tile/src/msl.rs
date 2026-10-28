@@ -177,6 +177,68 @@ fn block(out: &mut String, body: &[Instruction], depth: usize) {
             Instruction::Barrier => {
                 out.push_str("threadgroup_barrier(mem_flags::mem_threadgroup);\n")
             }
+            Instruction::CooperativeMatmul {
+                simdgroups,
+                lhs,
+                rhs,
+                accumulator,
+                result,
+            } => {
+                // This is part of the collective's well-formedness contract.
+                // Reject malformed public IR instead of printing wider reads.
+                assert_eq!(lhs.origin[1], Expression::Int(0), "MPP lhs K origin");
+                assert_eq!(rhs.origin[0], Expression::Int(0), "MPP rhs K origin");
+                assert_eq!(lhs.shape[1], lhs.bounds[1], "MPP lhs full-K footprint");
+                assert_eq!(rhs.shape[0], rhs.bounds[0], "MPP rhs full-K footprint");
+                assert_eq!(lhs.shape[1], rhs.shape[0], "MPP contraction extents");
+                out.push_str("{\n");
+                for (name, region, write) in
+                    [("a", lhs, false), ("b", rhs, false), ("c", result, true)]
+                        .into_iter()
+                        .chain(accumulator.iter().map(|a| ("init", a, false)))
+                {
+                    let space = match region.space {
+                        MemorySpace::Device => "device",
+                        MemorySpace::Threadgroup => "threadgroup",
+                    };
+                    let elem = match region.element {
+                        ElementType::F16 => "half",
+                        ElementType::BF16 => "bfloat",
+                        ElementType::F32 => "float",
+                        _ => unreachable!("MPP operands"),
+                    };
+                    // MPP rejects const-qualified tensor element types. The cast only
+                    // adapts its API; the collective's footprint remains read-only.
+                    let pointer = if region.space == MemorySpace::Device && !write {
+                        format!(
+                            "const_cast<device {}*>({})",
+                            ty(ScalarType::storage(region.element)),
+                            region.buffer
+                        )
+                    } else {
+                        region.buffer.clone()
+                    };
+                    writeln!(out, "{indent}  tensor<{space} {elem}, dextents<int, 2>, tensor_inline> mpp_{name}_base(({space} {elem}*){}, dextents<int, 2>({}, {}));", pointer, region.bounds[1], region.bounds[0]).unwrap();
+                    writeln!(
+                        out,
+                        "{indent}  auto mpp_{name} = mpp_{name}_base.slice(int({}), int({}));",
+                        expression(&region.origin[1]),
+                        expression(&region.origin[0])
+                    )
+                    .unwrap();
+                }
+                let mode = if accumulator.is_some() {
+                    "multiply_accumulate"
+                } else {
+                    "multiply"
+                };
+                writeln!(out, "{indent}  constexpr auto mpp_desc = mpp::tensor_ops::matmul2d_descriptor({}, {}, int(dynamic_extent), false, false, false, mpp::tensor_ops::matmul2d_descriptor::mode::{mode});", result.shape[0], result.shape[1]).unwrap();
+                writeln!(out, "{indent}  mpp::tensor_ops::matmul2d<mpp_desc, metal::execution_simdgroups<{simdgroups}>> mpp_op;\n{indent}  auto mpp_acc = mpp_op.get_destination_cooperative_tensor<decltype(mpp_a), decltype(mpp_b), float>();").unwrap();
+                if accumulator.is_some() {
+                    writeln!(out, "{indent}  mpp_acc.load(mpp_init);").unwrap();
+                }
+                writeln!(out, "{indent}  mpp_op.run(mpp_a, mpp_b, mpp_acc);\n{indent}  mpp_acc.store(mpp_c);\n{indent}}}").unwrap();
+            }
             Instruction::MatrixDeclare { name, element } => {
                 writeln!(
                     out,
@@ -225,7 +287,7 @@ fn block(out: &mut String, body: &[Instruction], depth: usize) {
 
 pub fn print_msl(program: &ThreadgroupProgram) -> String {
     let mut out = String::from(
-        "#include <metal_stdlib>\n#include <metal_simdgroup_matrix>\nusing namespace metal;\n#pragma clang fp contract(off)\n#pragma clang fp reassociate(off)\n",
+        "#include <metal_stdlib>\n#include <metal_simdgroup_matrix>\n#include <metal_tensor>\n#include <MetalPerformancePrimitives/MetalPerformancePrimitives.h>\nusing namespace metal;\n#pragma clang fp contract(off)\n#pragma clang fp reassociate(off)\n",
     );
     out.push_str(include_str!("numeric.metal"));
     writeln!(

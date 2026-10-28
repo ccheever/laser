@@ -1,0 +1,40 @@
+{
+  "argv": [
+    "target/release/examples/tune_gemm",
+    "crates/laser-tile/examples/gemm.tile",
+    "--param",
+    "M=512",
+    "--param",
+    "N=2048",
+    "--param",
+    "K=8192",
+    "--param",
+    "BK=32",
+    "--param",
+    "THREADS=128",
+    "--search",
+    "MATMUL=mpp,simdgroup,scalar",
+    "--search",
+    "BM=16,32,64",
+    "--search",
+    "BN=16,32,64"
+  ],
+  "utc_start": "2026-10-28T07:52:49.171375+00:00",
+  "load_before": [
+    9.408203125,
+    10.8349609375,
+    10.9091796875
+  ],
+  "other_gpu_before": [],
+  "pid": 67711,
+  "exit_code": 0,
+  "utc_end": "2026-10-28T07:53:06.140436+00:00",
+  "elapsed_seconds": 16.968778959,
+  "load_after": [
+    8.03759765625,
+    10.4658203125,
+    10.7763671875
+  ],
+  "other_gpu_seen": [],
+  "usable_timing": true
+}

@@ -3,14 +3,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 static int fail(NSString *message) {
     fprintf(stderr, "%s\n", message.UTF8String);
     return 1;
 }
 
-// One process, one command buffer, one dispatch. Compilation and file I/O are
-// excluded from GPUStartTime/GPUEndTime; this is a correctness driver.
+// Each command buffer holds one dispatch. The optional benchmark reuses the
+// compiled pipeline and buffers, and retains every device timestamp interval.
 int main(int argc, const char **argv) {
     @autoreleasepool {
         if (argc < 8) return fail(@"expected source, entry, grid, threads, matrix flag, and buffers");
@@ -19,6 +20,9 @@ int main(int argc, const char **argv) {
         NSUInteger threads = strtoull(argv[5], NULL, 10);
         BOOL matrices = atoi(argv[6]) != 0;
         NSUInteger count = strtoull(argv[7], NULL, 10);
+        const char *run_arg = getenv("LASER_TILE_BENCH_RUNS");
+        NSUInteger runs = run_arg ? strtoull(run_arg, NULL, 10) : 1;
+        if (runs != 1 && (runs < 20 || runs > 10000)) return fail(@"invalid benchmark sample count");
         if (count > 31 || argc != 8 + 3 * count || !gx || !gy || !threads)
             return fail(@"invalid dispatch or binding arguments");
         id<MTLDevice> device = MTLCreateSystemDefaultDevice();
@@ -27,7 +31,7 @@ int main(int argc, const char **argv) {
         NSString *source = [NSString stringWithContentsOfFile:@(argv[1]) encoding:NSUTF8StringEncoding error:&error];
         if (!source) return fail(error.localizedDescription);
         MTLCompileOptions *options = [MTLCompileOptions new];
-        options.languageVersion = MTLLanguageVersion3_1;
+        options.languageVersion = MTLLanguageVersion4_0;
         options.mathMode = MTLMathModeSafe;
         options.mathFloatingPointFunctions = MTLMathFloatingPointFunctionsPrecise;
         id<MTLLibrary> library = [device newLibraryWithSource:source options:options error:&error];
@@ -55,17 +59,40 @@ int main(int argc, const char **argv) {
             [buffers addObject:buffer];
         }
         id<MTLCommandQueue> queue = [device newCommandQueue];
-        id<MTLCommandBuffer> command = [queue commandBuffer];
-        if (!command) return fail(@"could not allocate Metal command buffer");
-        id<MTLComputeCommandEncoder> encoder = [command computeCommandEncoder];
-        if (!encoder) return fail(@"could not allocate Metal encoder");
-        [encoder setComputePipelineState:pipeline];
-        for (NSUInteger i = 0; i < count; ++i) [encoder setBuffer:buffers[i] offset:0 atIndex:i];
-        [encoder dispatchThreadgroups:MTLSizeMake(gx, gy, 1) threadsPerThreadgroup:MTLSizeMake(threads, 1, 1)];
-        [encoder endEncoding];
-        [command commit];
-        [command waitUntilCompleted];
-        if (command.status != MTLCommandBufferStatusCompleted) return fail(command.error.localizedDescription ?: @"GPU execution failed");
+        __block id<MTLCommandBuffer> command = nil;
+        double (^submit)(void) = ^double {
+            command = [queue commandBuffer];
+            if (!command) { fail(@"could not allocate Metal command buffer"); return -1; }
+            id<MTLComputeCommandEncoder> encoder = [command computeCommandEncoder];
+            if (!encoder) { fail(@"could not allocate Metal encoder"); return -1; }
+            [encoder setComputePipelineState:pipeline];
+            for (NSUInteger i = 0; i < count; ++i) [encoder setBuffer:buffers[i] offset:0 atIndex:i];
+            [encoder dispatchThreadgroups:MTLSizeMake(gx, gy, 1) threadsPerThreadgroup:MTLSizeMake(threads, 1, 1)];
+            [encoder endEncoding];
+            [command commit];
+            [command waitUntilCompleted];
+            if (command.status != MTLCommandBufferStatusCompleted) { fail(command.error.localizedDescription ?: @"GPU execution failed"); return -1; }
+            return command.GPUEndTime-command.GPUStartTime;
+        };
+        NSUInteger warmup = 0;
+        if (runs > 1) {
+            struct timespec start, now;
+            clock_gettime(CLOCK_MONOTONIC, &start);
+            do {
+                @autoreleasepool { if (!(submit() > 0)) return fail(@"invalid warmup dispatch"); }
+                warmup++;
+                clock_gettime(CLOCK_MONOTONIC, &now);
+            } while (warmup < 5 || (now.tv_sec-start.tv_sec)+(now.tv_nsec-start.tv_nsec)*1e-9 < 0.25);
+        }
+        double load_before[3] = {0}, load_after[3] = {0};
+        getloadavg(load_before, 3);
+        NSMutableArray<NSNumber*> *samples = [NSMutableArray new];
+        for (NSUInteger i = 0; i < runs; i++) @autoreleasepool {
+            double seconds = submit();
+            if (!(seconds > 0)) return fail(@"invalid device timestamp interval");
+            [samples addObject:@(seconds)];
+        }
+        getloadavg(load_after, 3);
         for (NSUInteger i = 0; i < count; ++i) {
             if (strcmp(argv[10 + 3 * i], "w") != 0) continue;
             id<MTLBuffer> buffer = buffers[i];
@@ -75,6 +102,10 @@ int main(int argc, const char **argv) {
         printf("device=%s\nstart=%.17g\nend=%.17g\nseconds=%.17g\n",
                device.name.UTF8String, command.GPUStartTime, command.GPUEndTime,
                command.GPUEndTime - command.GPUStartTime);
+        printf("warmup=%lu\nload_before=%.9g,%.9g,%.9g\nload_after=%.9g,%.9g,%.9g\nsamples=",
+               (unsigned long)warmup, load_before[0],load_before[1],load_before[2],load_after[0],load_after[1],load_after[2]);
+        for (NSUInteger i = 0; i < samples.count; i++) printf("%s%.17g", i ? "," : "", samples[i].doubleValue);
+        puts("");
         return 0;
     }
 }
