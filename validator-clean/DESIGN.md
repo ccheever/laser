@@ -1,6 +1,6 @@
 # Forwarding and dead-code cleanup
 
-**Status:** Draft design; implementation in progress
+**Status:** Draft design; time box ended with proof incomplete
 **Author:** Codex, lane sc-promote2b
 **Date:** 2026-10-28 UTC
 

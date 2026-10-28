@@ -70,6 +70,7 @@ import SClean.BorrowedReadFacts00
 import SClean.BorrowedReadFacts01
 import SClean.BorrowedReadFacts02
 import SClean.BorrowedReadFacts03
+import SClean.BorrowedReadRows
 import SClean.BorrowedReadSound
 import SClean.BorrowedReadTrace
 import SClean.Boundary
@@ -597,6 +598,7 @@ import SClean.TargetDemandSound
 import SClean.TargetEffects
 import SClean.TargetLinkForms
 import SClean.TargetLookup
+import SClean.TargetReadDemand
 import SClean.ThresholdContinuation
 import SClean.ThresholdGuard
 import SClean.UnknownDemand

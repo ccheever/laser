@@ -1,6 +1,6 @@
 # Forwarding and dead-code cleanup
 
-**Status:** Incomplete; final verification checkpoint
+**Status:** Incomplete; ten-hour time box ended
 **Author:** Codex, lane sc-promote2b
 **Date:** 2026-10-28 UTC
 
@@ -8,9 +8,9 @@
 check fails. The supporting library builds with zero admissions; its
 conditional refinements are not the requested unconditional result. The
 remaining concrete obligation is `SClean.ScopedCleanupPathLift` in
-`SClean/ScopedPathLift.lean`. Source: fresh checks at 21:01–21:02 UTC in
-`raw/clean/verification-commands.tsv`. The ten-hour box ends at 21:36:51 UTC;
-the final end timestamp is recorded below when reached.
+`SClean/ScopedPathLift.lean`. Source: fresh checks at 21:20–21:21 UTC in
+`raw/clean/verification-commands.tsv`. The ten-hour box ended at 21:36:51 UTC;
+the final stop record is below.
 
 ## Artifact and measurements
 
@@ -38,7 +38,13 @@ These measurements are not official Studio A timings.
 and counter binaries are `raw/clean/bins/promotion-clean` and
 `promotion-clean-count`. `raw/clean/SHA256SUMS` also includes the five comparison
 binaries, for eight entries total. All are local ignored artifacts to preserve
-in the orchestrator's handoff. No existing package helper was added.
+in the orchestrator's handoff. The Lean snapshots also read `certificate.json`,
+`analysis.json`, `links.json`, and `target-demand.json`; `functions.json` is an
+additional input to analysis regeneration. Preserve the complete `raw/clean/`
+directory alongside the existing base packages' raw inputs. A fresh source
+checkout without those generated inputs cannot build these snapshots. The
+420 generated proof modules are reproducible from the recorded analysis via
+the 12 generator commands. No existing package helper was added.
 
 ## What is checked
 
@@ -76,8 +82,11 @@ indirect stores from the existing protected-memory rules. A shared fresh load
 name is not used to justify its own value: `BorrowedReadComplete.checked`
 kernel-validates the needed private-word equalities across all 901 blocks.
 `BorrowedReadTrace.checked_prefix` ties them to the authoritative table fold,
-and `BorrowedReadSound.value` interprets them as equal actual reads. The
-additional literal certificate uses 57 bounded chunks. Source: those modules.
+and `BorrowedReadSound.value` interprets them as equal actual reads.
+`TargetReadDemand.source_result` and `BorrowedReadRows.value` compose the
+actual checked row demands and symbolic address equality, discharging the
+source-live and common-address premises. The additional literal certificate
+uses 57 bounded chunks. Source: those modules.
 
 [observed] `ThresholdGuard` pins the actual source comparison and CBZ words.
 `ThresholdContinuation.bound` proves that taking the fallthrough guard yields
@@ -124,26 +133,26 @@ kernel refutation of a needed interface. Source: `StoreValues.lean`,
 
 ## Verification
 
-[observed] Fresh proof checks at 21:01–21:02 UTC:
+[observed] Fresh proof checks at 21:20–21:21 UTC:
 
 | Command, from `validator-clean/` | Result |
 |---|---|
-| `lake build -v` | PASS, 7,627 jobs; supporting library only. |
+| `lake build -v` | PASS, 7,629 jobs; supporting library only. |
 | `lake env lean -M 30000 SClean/Axioms.lean` | PASS for closed support; headline axiom check explicitly NOT SATISFIED. |
-| `lake env lean -M 30000 SClean/Audit.lean` | PASS: 0 admissions over 13,980 owned declarations; no added axioms. |
+| `lake env lean -M 30000 SClean/Audit.lean` | PASS: 0 admissions over 13,982 owned declarations; no added axioms. |
 | `lake env lean -M 30000 SClean/ImageCheck.lean` | PASS: exact timed bytes, 6,105 / 6,027 words and the pinned SHA-256. |
 | `lake env lean -M 30000 CheckHeadline.lean` | **FAIL, exit 1:** missing `SClean.lexer_clean_refines`; exact headline/type pin not satisfied. |
 
 [observed] Every owned theorem's axioms are a subset of `propext`,
-`Classical.choice`, `Quot.sound`. The audit checks 58,158 reachable declarations
-for project execution overrides and 609 owned Lean sources for kernel-option
+`Classical.choice`, `Quot.sound`. The audit checks 58,160 reachable declarations
+for project execution overrides and 611 owned Lean sources for kernel-option
 restrictions. Named theorem declarations, classified by owning module:
-**1,234 generic/shared; 11,422 literal/integration**. This is the reproducible
+**1,236 generic/shared; 11,422 literal/integration**. This is the reproducible
 classification in `Audit.literalOwner`, not a hand count of mathematical
 lemmas. Sources: the direct audit log and `SClean/Audit.lean`.
 
-[observed] The complete Lean command ledger contains **853 invocations:
-550 passing; 303 failed/interrupted**, including formulation failures and the
+[observed] The complete Lean command ledger contains **866 invocations:
+561 passing; 305 failed/interrupted**, including formulation failures and the
 strict missing-headline checks. No failed attempt was removed from the ledger.
 Each command, UTC start, elapsed time, exit code, full log and resource record
 is in `raw/clean/verification-commands.tsv`, `verification-commands.jsonl`,
@@ -153,10 +162,11 @@ No `lake clean` or `.lake` deletion was run; warm path builds were reused.
 
 [observed] Generator reproduction passed: 12 fact-generator commands, **420
 Lean modules byte-identical**, zero differences. The 17 root Python files pass
-syntax compilation. The supplementary scan covers 628 source/config files,
-including 610 Lean files with the strict check; maximum source length is
-607 lines, no line-cap or trailing-whitespace failure. Sources:
-`raw/clean/generator-reproducibility.json`, `source-supplement.json`.
+syntax compilation. The supplementary scan covers 630 source/config files,
+including 612 Lean files with the strict check; maximum source length is
+609 lines, no line-cap or trailing-whitespace failure. Sources:
+`raw/clean/generator-reproducibility.json`, `source-supplement.json`;
+`python3 raw/clean/verify-files.py` runs the all-file supplement and inventory.
 The repository check, final hash verification and final diff check are recorded
 in the closeout addendum below.
 
@@ -169,7 +179,7 @@ additively to retain scope; extra borrowed-read validation; bounded kernel
 chunks after the failed monolithic check; retain the full target after pricing
 the ALU subset. All new code and reports stay in `validator-clean/`. No base
 validator package, frozen IR, existing headline or scope-fence file was edited.
-No git mutation, commit, subagent, remote command or held-out tuning was used.
+No worktree git mutation, commit, subagent, remote command or held-out tuning was used.
 
 [inferred] **Remaining cleanup estimate: 20 hours.** This is one estimate for
 closing the actual mixed-block/global simulation and final unconditional
@@ -187,8 +197,8 @@ The layout proof remains deferred; these estimates do not fund it.
 | M2 full value/flow certificate | 18:58:12 | 7h21m21s | Partial; all 901 blocks checked, actual whole-path simulation open. |
 | M3 complete IR replay | 18:44:57 | 7h08m06s | Partial; entry/pool/IR replay closed, unconditional image theorem open. |
 | M4 first support-audit checkpoint | 19:21:33 | 7h44m42s | Supporting build/audit and repository checks passed. |
-| M1–M3 final proof checkpoint | 21:00:21 | 9h23m30s | Guard carry, promoted classified path and borrowed-read certificate checked; headline open. |
-| M4 fresh proof checks | 21:02:05 | 9h25m14s | Support passes; strict headline check fails. |
+| M1–M3 final proof checkpoint | 21:19:20 | 9h42m29s | Actual checked-row borrowed-read composition closed; headline open. |
+| M4 refreshed proof checks | 21:21:32 | 9h44m41s | Support passes; strict headline check fails. |
 
 [observed] M1–M3 work overlapped. These are checkpoint elapsed times, not
 additive exclusive milestone charges; exclusive per-milestone effort was not
@@ -197,5 +207,26 @@ times are in the command ledger and `raw/clean/milestones.txt`.
 
 ## Closeout addendum
 
-[observed] Final repository, artifact and end-of-box records will be appended
-here after their actual execution.
+[observed] `npm run check` passed at **21:22:29 UTC**, in 4.96 seconds:
+22/22 caps regressions, issue format passed, 129 LLP documents and 6,522
+references across 9,117 files, zero errors and zero unchecked references.
+`git diff --check` passed. The base-package diff outside `validator-clean/`
+is empty. `shasum -a 256 -c SHA256SUMS` passed **8/8** entries. Sources:
+`raw/clean/final-npm-check.log`, `final-diff-check.log`, `final-base-diff.log`,
+`final-hashes.log`; exact command/cwd/UTC/exit records are in
+`raw/clean/nonlean-verification.json`.
+
+[observed] `raw/clean/owned-files.tsv` inventories all 635 package source,
+configuration and report files with sizes and hashes; it excludes ignored raw
+artifacts and build caches. Caps uses tracked source files, and this lane did
+not add files to git. The orchestrator must repeat the repository gate after
+adding the final new files. The supplementary source scan covers every new
+Lean/Python source, including untracked files.
+
+[observed] **End: 2026-10-28T21:36:51Z**; ten wall-clock hours from the
+11:36:51 UTC start, rounded to seconds. The lane stopped at its time-box
+deadline, before the absolute 22:00 UTC deadline. **The unconditional
+headline remains absent.** No needed interface was kernel-refuted.
+M0 and the M4 report/check bundle are delivered; M1–M3 are partial.
+No Lean process remains running for this lane. Source: `date -u`,
+`raw/clean/milestones.txt`, and `verification-summary.json`.

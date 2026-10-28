@@ -38,6 +38,8 @@ is explicitly reported and the strict CheckHeadline.lean command still fails.
 #print axioms SClean.BorrowedReadSound.value
 #print axioms SClean.BorrowedReadTrace.checked_prefix
 #print axioms SClean.ThresholdContinuation.bound
+#print axioms SClean.TargetReadDemand.source_result
+#print axioms SClean.BorrowedReadRows.value
 
 open Lean Elab Command in
 run_cmd do

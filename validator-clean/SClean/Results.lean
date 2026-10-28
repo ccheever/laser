@@ -41,3 +41,4 @@ import SClean.BorrowedReadSound
 import SClean.BorrowedReadTrace
 import SClean.RegisterPath
 import SClean.ThresholdContinuation
+import SClean.BorrowedReadRows
