@@ -17,6 +17,12 @@ def Related (a : EntryInput) (sourcePool targetPool : Addr) (source target : Con
   RelocatedHeap.Related a sourcePool targetPool source.state target.state ∧
     ∃ memory initialized accesses, target = config (fun _ => targetPool) memory initialized accesses source
 
+theorem todo (a : EntryInput) (sourcePool targetPool : Addr) (source target : Config)
+    (related : Related a sourcePool targetPool source target) : target.todo = source.todo := by
+  obtain ⟨memory,initialized,accesses,equal⟩ := related.2
+  subst target
+  rfl
+
 theorem with_todo (a : EntryInput) (sourcePool targetPool : Addr) (source target : Config)
     (related : Related a sourcePool targetPool source target) (todo : List Showcase.FragmentV1.Task) :
     Related a sourcePool targetPool {source with todo} {target with todo} := by
@@ -48,6 +54,41 @@ theorem pure_next (a b : EntryInput) (sourcePool targetPool : Addr) (source targ
   have framed := PurePerform.next_memory lexerS3 source next eligible performed
   refine ⟨final,transported,?_,Or.inl rfl,?_⟩
   · exact ⟨PureMemory.heap a sourcePool targetPool source.state (heap source.state memory initialized accesses) next.state
+      heaps framed.1 framed.2.1 accesses,memory,initialized,accesses,rfl⟩
+  · intro region member readonly address inside
+    rfl
+
+theorem pure_statement_next (a b : EntryInput) (sourcePool targetPool : Addr) (source target next : Config)
+    (related : Related a sourcePool targetPool source target) (statement : Stmt)
+    (eligible : PureStatements.supported statement = true)
+    (performed : performStmt lexerS3 source statement = .ok (.next next)) :
+    ∃ final, performStmt lexerS3 target statement = .ok (.next final) ∧ Related a sourcePool targetPool next final ∧
+      SafeTransition lexerS3 b target.state final.state ∧ ImmutablePreserved lexerS3 b target.state.mem final.state.mem := by
+  obtain ⟨heaps,memory,initialized,accesses,equal⟩ := related
+  subst target
+  let final := config (fun _ => targetPool) memory initialized accesses next
+  have transported := PureStatements.transport (fun _ => targetPool) memory initialized accesses lexerS3 source statement eligible
+  rw [performed] at transported
+  have framed := PureMemory.statement lexerS3 source next statement eligible performed
+  refine ⟨final,transported,?_,Or.inl rfl,?_⟩
+  · exact ⟨PureMemory.heap a sourcePool targetPool source.state (heap source.state memory initialized accesses) next.state
+      heaps framed.1 framed.2.1 accesses,memory,initialized,accesses,rfl⟩
+  · intro region member readonly address inside
+    rfl
+
+theorem pure_halt (a b : EntryInput) (sourcePool targetPool : Addr) (source target final : Config) (outcome : Outcome)
+    (related : Related a sourcePool targetPool source target) (eligible : PurePerform.supported source = true)
+    (performed : perform lexerS3 source = .ok (.halt outcome final)) :
+    ∃ targetFinal, perform lexerS3 target = .ok (.halt outcome targetFinal) ∧ Related a sourcePool targetPool final targetFinal ∧
+      SafeTransition lexerS3 b target.state targetFinal.state ∧ ImmutablePreserved lexerS3 b target.state.mem targetFinal.state.mem := by
+  obtain ⟨heaps,memory,initialized,accesses,equal⟩ := related
+  subst target
+  let targetFinal := config (fun _ => targetPool) memory initialized accesses final
+  have transported := PurePerform.transport (fun _ => targetPool) memory initialized accesses lexerS3 source eligible
+  rw [performed] at transported
+  have framed := PurePerform.halt_memory lexerS3 source final outcome eligible performed
+  refine ⟨targetFinal,transported,?_,Or.inl rfl,?_⟩
+  · exact ⟨PureMemory.heap a sourcePool targetPool source.state (heap source.state memory initialized accesses) final.state
       heaps framed.1 framed.2.1 accesses,memory,initialized,accesses,rfl⟩
   · intro region member readonly address inside
     rfl

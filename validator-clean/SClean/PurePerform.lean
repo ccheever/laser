@@ -54,6 +54,15 @@ theorem next_memory (p : Program) (c next : Config) (eligible : supported c = tr
     Transition.next.inj (Except.ok.inj transported)
   exact PureMemory.framed c next fixed
 
+theorem halt_memory (p : Program) (c final : Config) (outcome : Outcome) (eligible : supported c = true)
+    (performed : perform p c = .ok (.halt outcome final)) :
+    final.state.mem = c.state.mem ∧ final.state.initialized = c.state.initialized ∧ final.state.accesses = c.state.accesses := by
+  have transported := transport id c.state.mem c.state.initialized c.state.accesses p c eligible
+  rw [PoolIdentity.config,performed] at transported
+  have fixed : final = config id c.state.mem c.state.initialized c.state.accesses final :=
+    (Transition.halt.inj (Except.ok.inj transported)).2
+  exact PureMemory.framed c final fixed
+
 #print axioms transport
 #print axioms next_memory
 end SClean.PurePerform
