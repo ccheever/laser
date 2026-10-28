@@ -16,9 +16,9 @@ import Validator.Showcase.LexerCore.RootObservation.Step
 
 /-!
 [inferred] Session-4 compositions from independently owned source transitions.
-[observed] Both induction/assembly proofs are complete. The instantiated results
-still depend on sorryAx from the twelve explicit split lemmas in SPLIT.md;
-this file contains no admitted proof and makes no claim of completed totality.
+[observed] Both induction/assembly proofs and their instantiated summaries are
+complete. The printed axioms below contain only propext, Classical.choice and
+Quot.sound; no split-lemma admission remains in either summary's dependency closure.
 -- @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — compose exact frozen calls and checked exits.
 -/
 namespace Validator.Showcase.FragmentV1.Lexer
