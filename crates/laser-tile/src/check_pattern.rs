@@ -344,6 +344,11 @@ impl Pattern<'_> {
             let result = (|| {
                 use Instruction::*;
                 match stmt {
+                    Layer(a) => {
+                        for name in crate::layer_ir::declarations(a, self.program)? {
+                            self.fresh(&mut env, &name, Value::Data)?;
+                        }
+                    }
                     Attention(a) => {
                         if let Some(name) = crate::attention_check::declaration(a, |name| {
                             matches!(env.get(name), Some(Value::Attention))

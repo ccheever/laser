@@ -36,6 +36,7 @@ pub struct CollectiveOperation<'a> {
 /// scalar/control IR; a new vendor instruction must be added to this adapter.
 pub fn operation(instruction: &Instruction) -> Option<CollectiveOperation<'_>> {
     let footprint = match instruction {
+        Instruction::Layer(a) => return Some(crate::layer_check::operation(a)),
         Instruction::Attention(a) => return Some(crate::attention_check::operation(a)),
         Instruction::MatrixLoad {
             buffer,

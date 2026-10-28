@@ -606,7 +606,8 @@ impl Executor<'_> {
                         self.epoch += 1;
                     }
                     MatrixDeclare { .. } => (),
-                    Attention(_)
+                    Layer(_)
+                    | Attention(_)
                     | SimdSum { .. }
                     | MatrixLoad { .. }
                     | MatrixStore { .. }

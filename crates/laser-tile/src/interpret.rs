@@ -464,3 +464,9 @@ fn attention_head(
     }
     Ok(output)
 }
+
+/// Named decode graph operations share this interpreter boundary; ordered FMA
+/// is explicit in their contract, separate from generic Matmul's mul/add.
+pub(crate) fn interpret_layer_op(op: &crate::layer::Op, buffers: &mut Buffers) -> Result<()> {
+    crate::layer_reference::interpret_op(op, buffers)
+}

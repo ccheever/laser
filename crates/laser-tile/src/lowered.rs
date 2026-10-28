@@ -179,6 +179,7 @@ pub enum MatrixElement {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Instruction {
+    Layer(crate::layer_ir::LayerInstruction),
     Attention(crate::attention_lower::AttentionInstruction),
     /// Synchronous fp32 sum over each declared complete 32-lane SIMD group.
     /// `input` is an existing numeric local; defines `result` in every lane.

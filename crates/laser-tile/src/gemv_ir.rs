@@ -5,6 +5,7 @@ use crate::{Access, Diagnostic, ElementType, Result};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Numeric {
+    Layer(crate::layer_ir::LayerNumeric),
     /// Four contiguous device elements. Q4 bytes use packed_uchar4 (alignment
     /// 1); fp32 uses float4 (alignment 16). TC3 checks offset alignment;
     /// device buffer bases must be 16-byte aligned, as in the host driver.
@@ -33,6 +34,7 @@ impl Numeric {
     /// storage-element addresses, so alignment casts cannot hide overreads.
     pub(crate) fn operands(&self) -> Vec<X> {
         match self {
+            Self::Layer(n) => n.operands(),
             Self::Load4 { buffer, index, .. } | Self::HalfLoad { buffer, index } => {
                 let count = if matches!(self, Self::HalfLoad { .. }) {
                     2
@@ -107,6 +109,7 @@ pub(crate) fn validate_sum(participants: Participants) -> Result<()> {
 
 pub(crate) fn print_numeric(n: &Numeric, e: fn(&X) -> String) -> String {
     match n {
+        Numeric::Layer(n) => n.print(e),
         Numeric::Load4 {
             buffer,
             index,

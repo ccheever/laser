@@ -59,3 +59,17 @@ mod attention_tests;
 
 #[cfg(test)]
 mod attention_fixture;
+
+pub mod layer;
+pub mod layer_ir;
+mod layer_check;
+mod layer_msl;
+mod layer_lower;
+mod layer_plan;
+mod layer_reference;
+mod layer_envelope;
+mod layer_host;
+#[cfg(test)]
+mod layer_tests;
+#[cfg(test)]
+mod layer_fixture;

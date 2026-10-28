@@ -266,3 +266,63 @@ remove the local barrier (`E_CHECK_RACE`), declare incomplete participants
 (`E_CHECK_COLLECTIVE`), read an extra record (`E_CHECK_BOUNDS`), and change the
 record binding/count/producer (`E_ATTENTION_PLAN`). Numerical corruption is
 checked independently under the envelope in [SEMANTICS.md](SEMANTICS.md).
+
+## TC6 decode collectives, epilogues, and graph plan
+
+[observed] [`layer_ir.rs`](src/layer_ir.rs),
+[`layer_check.rs`](src/layer_check.rs), and
+[`layer_msl.rs`](src/layer_msl.rs) extend the same final-IR collective adapter.
+They add no unchecked source-text instruction or alternate success path.
+The normal 20-million-work cap remains in force.
+
+| Instruction | Participants | Complete footprint |
+|---|---|---|
+| `Layer::NormSquares` | The entire declared threadgroup, 1/2/4/8/16/32 SIMD groups | Read 2048 device F32; write one threadgroup F32 partial per group |
+| `Layer::NormScale` | The entire declared threadgroup | Read 2048 device F32 input and gains, all threadgroup partials; write 2048 threadgroup F32 normalized values |
+| `Layer::Dot` | One complete SIMD group | Read K/32*18 q4 bytes and K F32 input values at participant-uniform offsets; return one numeric register |
+
+[observed] Norm width is fixed at 2048, participant count must equal dispatch
+threads/32, and norm footprint origins must be zero. Input/gain are device read
+buffers; partials and normalized values must be distinct F32 threadgroup arrays.
+`NormSquares` owns disjoint lane-zero partial stores. `NormScale` owns disjoint
+`tid + round*threads` output stores. There are **explicit IR barriers** between
+square publication and scaling, and between scaling and dot consumers. Removing
+either is rejected by the ordinary access log (`E_CHECK_RACE`). These fixed
+instruction implementations contain no hidden inter-group synchronization.
+Their internal arithmetic/ownership maps are trusted primitive contracts, as
+with the existing attention collective and vendor matrix instructions.
+
+[observed] Dot accepts K=2048/8192, q4 device weights, and an explicitly selected
+device or staged F32 input. The checker rejects the wrong address space, type,
+partial participant set, or out-of-bounds full footprint. Bytewise scale loads
+and packed-byte vector loads impose no hidden half-pointer alignment. Its four
+scalar input loads impose no hidden vector alignment. Printer temporaries use
+the `tile_` namespace reserved by TC3, avoiding collisions with user registers.
+
+[observed] RoPE, fp16 append, and residual epilogues are ordinary numeric
+expressions and scalar stores. SiLU is a pure, fixed numeric expression whose
+complete operands are exposed to TC3. All stores retain bounds and unique-writer
+checks. QKV's three output regions use exact threadgroup enumeration (96 groups,
+12,353,640 work units at the default schedule); no ownership metadata is invented
+for its three differently shaped outputs. Other stages use existing checked
+output rectangles. Removing the lane-zero store guard is rejected.
+
+[observed] [`layer_plan.rs`](src/layer_plan.rs) separately checks the final host
+plan before export. It pins each stage's full instruction sequence and binding
+footprints to the selected explicit schedule, preventing missing producer stores
+or changed epilogues from claiming valid coverage. It then checks exact resident
+lengths, row strides, physical identity/offset, input regions, and the dependency
+DAG. Every read range must be covered by an input or an ancestor's writes; every
+conflicting read/write or write/write requires an ordering path. Distinct logical
+resident bindings must not alias. KV writes are exactly eight 128-byte spans,
+one at `(head*1024+len)*64*2` per cache, with `len=1023`. The prefix is input; the
+append bytes are not, so attention scheduled before append cannot pass by treating
+the uninitialized suffix as an input.
+
+[observed] The emitted manifest describes one command buffer and six resident
+stages, with explicit `after` edges and per-binding byte/stride/access spans.
+The Metal host binds those allocations and uses a buffer dependency barrier
+between stages in one compute encoder. Its driver/compiler/Metal dependency
+semantics remain trusted. The manifest is a compiler artifact, not a safe parser
+for arbitrary externally modified plans. Reordered, aliasing, missing-edge,
+wrong-stride, wrong-position, and omitted-producer plans have negative tests.
