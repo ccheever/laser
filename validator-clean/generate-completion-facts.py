@@ -62,3 +62,6 @@ family("SourceDataChunks", 135, 32, lambda g: [f"DataDemandFacts{i:02}" for i in
        lambda i: f"DataDemand.sourceCheck ({i})", lambda i: f"DataDemandFacts.source_{i:03}")
 family("TargetDataChunks", 57, 32, lambda g: [f"DataDemandFacts{i:02}" for i in range(6)],
        lambda i: f"DataDemand.targetCheck ({i})", lambda i: f"DataDemandFacts.target_{i:03}")
+
+family("ReadChunks", 141, 16, lambda g: [f"ReadShapeFacts{g:02}"],
+       lambda i: f"ReadShape.blockCheck ({i})", lambda i: f"ReadShapeFacts.chunk_{i:03}")

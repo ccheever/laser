@@ -19,6 +19,7 @@ set_option backward.isDefEq.respectTransparency false
 structure Related (a : EntryInput) (base : Nat) (host : Addr) (context index : Nat)
     (source target : FragmentV1Machine.State) : Prop where
   valid : Demand.valid context index = true
+  linkReachable : (Links.atRow context index).reachable = true
   sourcePC : source.machine.pc = BitVec.ofNat 64 base+BitVec.ofNat 64 (4*index)
   targetPC : target.machine.pc = a.imageBase+BitVec.ofNat 64 (4*Position.point index)
   sourceBase : source.machine.x 6 = a.frames
@@ -56,7 +57,7 @@ theorem initial (a : EntryInput) (base : Nat) (memory : Mem) (target : FragmentV
   have targetPC := entry.pc
   change target.machine.pc = a.imageBase+BitVec.ofNat 64 0 at targetPC
   have targetRegions : target.entry.regions = entryRegions lexerS3 a := by rw [entry.canonical]; rfl
-  refine ⟨root_valid,?_,?_,frameBase,frameBase,rfl,?_,MachineMemory.visible_entry a base memory target contract machine entry space,
+  refine ⟨root_valid,InitialOrigins.reachable,?_,?_,frameBase,frameBase,rfl,?_,MachineMemory.visible_entry a base memory target contract machine entry space,
     ?_,rfl,targetRegions,?_,?_,pools.sourceNoWrap,pools.targetNoWrap,?_⟩
   · change BitVec.ofNat 64 base = BitVec.ofNat 64 base+BitVec.ofNat 64 (4*0)
     simp

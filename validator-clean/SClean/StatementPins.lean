@@ -1,4 +1,4 @@
-import SClean.Results
+import SClean.All
 import SPromote.Headline
 
 /-!

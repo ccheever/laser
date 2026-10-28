@@ -14,6 +14,11 @@ set_option maxHeartbeats 1000000
 set_option backward.isDefEq.respectTransparency true
 attribute [local irreducible] Links.proposal Demand.proposal
 
+theorem reachable : (Links.atRow 0 0).reachable = true := by
+  have checked := LinkFacts00.initial
+  simp only [Links.initialCheck,Bool.and_eq_true] at checked
+  exact checked.1.1
+
 theorem holds (values : Nat → Addr) (frame : Addr) (state : Arm64.State) (host : values 0 = state.x 30) :
     LinksSound.Holds values frame (Links.atRow 0 0) state := by
   have checked := LinkFacts00.initial

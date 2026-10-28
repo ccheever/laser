@@ -1,4 +1,4 @@
-import SClean.All
+import SClean.StatementPins
 
 /-!
 [inferred] Report dependencies of the concrete closed support interfaces.
@@ -15,6 +15,14 @@ is explicitly reported and the strict CheckHeadline.lean command still fails.
 #print axioms SClean.JointLoad.retained
 #print axioms SClean.JointStore.interpret
 #print axioms SClean.lexer_clean_refines_of_forward_simulation
+
+#print axioms SClean.Boundary.initial
+#print axioms SClean.ReferencePath.paired
+#print axioms SClean.ReadShapeSound.retained
+#print axioms SClean.StoreSafety.allowed
+#print axioms SClean.PrivateLoadSafety.allowed
+#print axioms SClean.EndpointABI.frame
+#print axioms SClean.lexer_clean_refines_of_path_lift
 
 open Lean Elab Command in
 run_cmd do
