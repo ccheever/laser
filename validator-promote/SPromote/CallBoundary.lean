@@ -46,7 +46,7 @@ theorem execute (frame code host : Addr) (context index child entry : Nat) (offs
   have placed : Placement.Related (Context.plan child) (Context.rowAt child entry).live
       (WordView.view 3238 frame (Arm64.exec (.branch true offset) source.machine))
       (WordView.view 3238 frame final.machine) := by
-    simpa only [rowIndex,operations,Transfers.save_length,Word.execute_machine,saved,final,relocated] using placed
+    simpa only [rowIndex,operations,Transfers.save_length,Word.execute_machine,Word.exec,saved,final,relocated,TargetCheck.relocated] using placed
   have savedPC := CallResources.save_pc index code target related.targetPC
   have sourcePointer := LinksSound.source_call_pointer (code+72) host source.machine index related.sourcePC
   have sourceAfter := LinksSound.call_after (Links.sourceValue (code+72) host) frame
@@ -66,7 +66,10 @@ theorem execute (frame code host : Addr) (context index child entry : Nat) (offs
   have targetNext := Links.edge_holds (Links.atRow context index) row (.branch true offset)
     (Links.targetValue code host) frame final.machine linkEdge targetAfter (child,entry) next
   have constants := CallResources.call_constants position row offset valid child entry next
+  have savedMachine : saved.machine = Lower.execList (operations.map Copy.instruction) target.machine :=
+    Word.execute_machine _ _
   have savedFrame := CopyRegisters.sequence_frame target.machine operations
+  rw [←savedMachine] at savedFrame
   have savedRegister (register : Fin 31) : saved.machine.x register = target.machine.x register := by
     rw [show saved.machine = Lower.execList (operations.map Copy.instruction) target.machine from Word.execute_machine _ _]
     exact CopyRegisters.sequence_register target.machine operations register (CopyRegisters.saves_avoid index register)
@@ -113,8 +116,9 @@ theorem execute (frame code host : Addr) (context index child entry : Nat) (offs
     rw [show saved.initialized (frame+BitVec.ofNat 64 (8*slot.val)+BitVec.ofNat 64 byte) = true from stored]
     rfl
   · intro older call suspended location member byte bound
-    rcases CallResources.push_cases child context index older call parent suspended with ⟨rfl,rfl⟩ | suspended
-    · have stored := CallResources.initializes index frame target related.targetBase location member byte bound
+    rcases CallResources.push_cases child context index older call parent suspended with ⟨sameParent,sameCall⟩ | suspended
+    · rw [sameCall] at member
+      have stored := CallResources.initializes index frame target related.targetBase location member byte bound
       change (Word.exec (.branch true relocated) saved).initialized _ = true
       simp only [Word.exec]
       rw [show saved.initialized (frame+BitVec.ofNat 64 (location-100000)+BitVec.ofNat 64 byte) = true from stored]

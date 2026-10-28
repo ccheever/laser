@@ -1,5 +1,6 @@
 import SPromote.Checked
 import SPromote.ContextPure
+import SPromote.ScalarMachine
 
 /-!
 [inferred] The fixed coloring uses ordinary scalar registers only. These
@@ -72,6 +73,33 @@ theorem no_link (context location : Nat) (valid : Context.validName location = t
   · rw [identity]
     exact (valid_name location valid).2
   · exact (color_bounds _ member).2.2.2.2
+
+theorem promoted_color (context : Nat) (slot : Fin 3238) (register : Fin 31)
+    (assigned : Context.plan context (ScalarMachine.slotName slot) = register.val) : register.val ∈ colors := by
+  have sourceValid : WordView.valid 3238 (ScalarMachine.slotName slot) = true := by
+    simp [WordView.valid,ScalarMachine.slotName,slot.isLt]
+  rcases context_cases context (ScalarMachine.slotName slot) sourceValid with identity | member
+  · rw [identity] at assigned
+    have bound := register.isLt
+    simp only [ScalarMachine.slotName] at assigned
+    omega
+  · simpa only [assigned] using member
+
+theorem context_static (context location : Nat) (moved : Context.plan context location ≠ location) :
+    Context.plan context location = Static.plan location := by
+  by_cases physical : location < 100000
+  · exact False.elim (moved (ContextPure.plan_physical context location physical))
+  · have expression : Context.plan context location =
+        (if (Context.frame context).base ≤ location-100000 &&
+          location-100000 < (Context.frame context).base+(Context.frame context).bytes
+        then Static.plan location else location) := by
+      unfold Context.plan
+      rw [if_neg physical]
+    rw [expression] at moved ⊢
+    split at moved
+    · rename_i present
+      rw [if_pos present]
+    · exact False.elim (moved rfl)
 
 #print axioms context_cases
 #print axioms no_link

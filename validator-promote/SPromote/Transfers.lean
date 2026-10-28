@@ -3,6 +3,7 @@ import SPromote.TargetCheck
 import SPromote.Context
 import SPromote.OriginShape
 import SPromote.Points
+import SPromote.CallSites
 
 /-!
 [inferred] Typed save/reload candidates are checked against both the symbolic
@@ -40,17 +41,11 @@ theorem site_checked (site : Target.CallSite) (member : site ∈ Target.calls) :
   List.all_eq_true.mp all_sites_checked site member
 
 theorem any_site_checked (index : Nat) : siteCheck index = true := by
-  cases found : Target.calls.find? (fun site => site.index == index) with
-  | none =>
-    have empty : Target.callAt index = [] := by simp only [Target.callAt,found,Option.map_none,Option.getD_none]
+  apply CallSites.all_indices (fun index => siteCheck index = true) _ _ index
+  · intro index empty
     simp only [siteCheck,saves,reloads,Context.saves,Context.reloads,empty,List.map_nil,
       List.append_nil,List.all_nil,List.zipIdx_nil,decide_true,Bool.true_and]
-  | some site =>
-    have member := List.mem_of_find?_eq_some found
-    have predicate : (site.index == index) = true := @List.find?_some Target.CallSite (fun candidate => candidate.index == index) site Target.calls found
-    have key : site.index = index := beq_iff_eq.mp predicate
-    rw [←key]
-    exact site_checked site member
+  · exact site_checked
 
 theorem saves_base_safe (index : Nat) : ∀ operation ∈ saves index, operation.baseSafe := by
   intro operation member

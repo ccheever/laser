@@ -1,4 +1,5 @@
 import SPromote.ContextChecks
+import SPromote.InstanceCheck
 
 /-!
 [inferred] Proof-only call contexts occupy disjoint certificate intervals.
@@ -43,6 +44,23 @@ theorem key_unique (left right first second : Nat)
   have same : left = right := by omega
   subst right
   exact ⟨rfl,by omega⟩
+
+theorem source_bound (context : Nat) (inside : context < Context.frames.size) :
+    (Context.frame context).entry < (Context.frame context).stop ∧ (Context.frame context).stop ≤ 8967 := by
+  have checked := ContextFacts.frames_checked
+  simp only [Context.frameCheck,Bool.and_eq_true] at checked
+  have frames := checked.1.1
+  have memberBound : context < Context.frames.toList.zipIdx.length := by simpa only [List.length_zipIdx,Array.length_toList] using inside
+  have entry := List.all_eq_true.mp frames (Context.frames.toList.zipIdx[context]'memberBound)
+    (List.getElem_mem memberBound)
+  have owner : Context.frames[context] = Context.frame context := by
+    simp only [Context.frame,Array.getElem?_eq_getElem inside,Option.getD_some]
+  simp only [List.getElem_zipIdx,Nat.zero_add,Array.getElem_toList,owner,
+    Bool.and_eq_true,decide_eq_true_eq,and_assoc] at entry
+  refine ⟨entry.1,?_⟩
+  simpa only [InstanceCheck.source_code_size] using entry.2.1
+
+theorem root : (Context.frame 0).entry = 0 ∧ (Context.frame 0).parent = none := by decide +kernel
 
 #print axioms key_unique
 end SPromote.FrameKeys
