@@ -282,3 +282,52 @@ fn automatic_envelope_is_exact_for_scalar_and_bounded_for_matrix() {
         );
     }
 }
+
+// Sol and Grok, TC2 review: an exact integer matmul, and the measured range of
+// integers fed to a matrix matmul, must not inherit matrix roundoff or 2^31.
+#[test]
+fn automatic_envelope_keeps_integer_matmuls_exact_beside_matrix_paths() {
+    let inst = instance(
+        "kernel mixed {
+          params [N];
+          read A: f32[N, N]; read B: f32[N, N]; read I: i32[N, N]; read J: i32[N, N];
+          write C: f32[N, N] tile [N, N]; write D: f32[N, N] tile [N, N];
+          write E: f32[N, N] tile [N, N];
+          grid [1, 1];
+          fz = splat f32[N, N] 0; iz = splat i32[N, N] 0;
+          a = load A [0, 0] tile [N, N] unmasked; b = load B [0, 0] tile [N, N] unmasked;
+          i = load I [0, 0] tile [N, N] unmasked; j = load J [0, 0] tile [N, N] unmasked;
+          c = matmul a, b, fz as f32;
+          store C [pid0 * N, pid1 * N] = c unmasked;
+          m = matmul i, j, iz as i32; d = convert m to f32;
+          store D [pid0 * N, pid1 * N] = d unmasked;
+          w = convert i to f32; e = matmul w, b, fz as f32;
+          store E [pid0 * N, pid1 * N] = e unmasked;
+        }",
+        &[("N", 8)],
+    );
+    let matrix = lower(&inst, options(32, true)).unwrap();
+    assert_eq!(matrix.matrix_operations() > 0, true);
+    let mut buffers = synthetic_buffers(&inst);
+    buffers.insert("A".into(), Buffer::F32(vec![0.5; 64]));
+    buffers.insert("B".into(), Buffer::F32(vec![1.0; 64]));
+    buffers.insert("I".into(), Buffer::I32(vec![i32::MAX; 64]));
+    buffers.insert("J".into(), Buffer::I32(vec![i32::MAX; 64]));
+    let envelopes = comparison_envelopes(&inst, &matrix, &buffers).unwrap();
+    assert_eq!(envelopes["D"], Envelope::BitExact);
+    assert!(matches!(envelopes["C"], Envelope::Tolerance { absolute, .. } if absolute < 1e-3));
+    let mut reference = buffers.clone();
+    interpret(&inst, &mut reference).unwrap();
+    let mut actual = reference.clone();
+    actual.insert("D".into(), Buffer::F32(vec![0.0; 64]));
+    assert_eq!(
+        compare_outputs(&inst, &reference, &actual, &envelopes)
+            .unwrap_err()
+            .code,
+        "E_AGREEMENT"
+    );
+    // Zero integers converted into a matrix matmul: only the flush term remains.
+    buffers.insert("I".into(), Buffer::I32(vec![0; 64]));
+    let envelopes = comparison_envelopes(&inst, &matrix, &buffers).unwrap();
+    assert!(matches!(envelopes["E"], Envelope::Tolerance { absolute, .. } if absolute < 1e-30));
+}

@@ -352,10 +352,13 @@ close to zero. It requires `2*K*u < 1` and a finite error budget.
 [observed] `comparison_envelopes` returns exact envelopes for scalar programs.
 For matrix programs it propagates whole-input magnitude bounds and absolute
 differences through loads, splats, conversions, elementwise add/sub/mul/max,
-reductions, matmul, and ordered carries. Each product adds the two-evaluation
-gamma budget; subsequent operations propagate the error and their rounding
-budget. It adds an absolute fp32 flushing allowance at products and a
-narrowing allowance for f16/bf16. It rejects nonfinite inputs, potential
+reductions, matmul, and ordered carries. Each matmul that lowering sends to
+matrix instructions (`LoweringOptions::matmul_uses_matrices`) adds the
+two-evaluation gamma budget and an absolute fp32 flushing allowance; ordered
+scalar matmuls, including every integer matmul, only propagate input error.
+Subsequent operations propagate the error and their rounding budget. Integer
+results keep their propagated magnitude, capped by the type's range, and must
+be exact. It adds a narrowing allowance for f16/bf16. It rejects nonfinite inputs, potential
 overflow, division without a denominator lower bound, and integer conversions
 of inexact matrix results. This analysis is deliberately conservative and
 can reject valid kernels; callers can instead select scalar lowering or use

@@ -418,19 +418,10 @@ impl Lowerer<'_> {
                 })
             }
             Op::Matmul { lhs, rhs, init, .. } => {
-                let a = self.ty(lhs);
-                let b = self.ty(rhs);
-                if self.program.options.simdgroup_matrices
-                    && self
-                        .program
-                        .options
-                        .threads_per_threadgroup
-                        .is_multiple_of(32)
-                    && a.element.is_float()
-                    && b.element.is_float()
-                    && [a.shape[0], a.shape[1], b.shape[1]]
-                        .iter()
-                        .all(|n| n.is_multiple_of(8))
+                if self
+                    .program
+                    .options
+                    .matmul_uses_matrices(self.ty(lhs), self.ty(rhs))
                 {
                     self.matrix(name, lhs, rhs, init)
                 } else {

@@ -5,7 +5,7 @@
 //! Scalar expressions are pure, including the numeric conversion helpers.
 //! Matrix operations are collective over all 32 lanes of one SIMD group.
 
-use crate::{Access, Binary, ElementType};
+use crate::{Access, Binary, ElementType, TileType};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ScalarType {
@@ -232,6 +232,20 @@ pub struct LoweringOptions {
     /// Use 8x8 matrix intrinsics when all three tile extents are multiples of 8.
     /// Otherwise use the ordered scalar implementation.
     pub simdgroup_matrices: bool,
+}
+
+impl LoweringOptions {
+    /// The single decision between the matrix and ordered scalar matmul paths.
+    /// The comparison envelope relies on it: only matrix paths reassociate.
+    pub fn matmul_uses_matrices(&self, a: TileType, b: TileType) -> bool {
+        self.simdgroup_matrices
+            && self.threads_per_threadgroup.is_multiple_of(32)
+            && a.element.is_float()
+            && b.element.is_float()
+            && [a.shape[0], a.shape[1], b.shape[1]]
+                .iter()
+                .all(|n| n.is_multiple_of(8))
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
