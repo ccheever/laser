@@ -73,10 +73,13 @@ def blockCheck (index : Nat) : Bool :=
     | none => false
     | some instruction => rowCheck pair.1 instruction)
 
-def entryShape : Bool := (Abstract.entries.filter (· != 0)).all (fun entry =>
-  match sourceRow entry with
-  | none => false
-  | some row => (row.live.filter (fun location => location < 100000)).all (fun location => location == 6 || location == 30))
+def entryShape : Bool := Abstract.entries.all (fun entry =>
+  let position := if entry = 0 then 7 else entry
+  match (blocks[position/64]?.getD ⟨0,#[],#[]⟩).code[position%64]? with
+  | some (.memory false .x 30 6 (.offset offset)) =>
+    decide (offset.toNat % 8 = 0) && decide (offset.toNat+8 ≤ 25904) &&
+      decide (color offset.toNat = 0)
+  | _ => false)
 
 #eval show IO Unit from do
   let bad := (Array.range blocks.size).filter (fun index => !blockCheck index)

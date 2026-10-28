@@ -102,6 +102,27 @@ slots, source descriptor/inout facts and disjoint public regions supply it.
 The live-placement theorem alone is a supporting result until this adapter,
 fetch/decode, safety, code/pool relocation, ABI and entry composition close.
 
+[observed] During M2, equality on the original allocator's context-free entry
+live sets proved too strong: dead old register spills appear live at helper
+entry, and matching every return with every call continuation creates false
+interference. `raw/promote/refined-summary.json` records that rejected proposal;
+it is not a refutation of promotion. A return-matched demand proposal has
+**22 call contexts, 8,607 positions, and zero conflicts**; all non-root entries
+demand only physical x6 and no active promoted cell. `ContextChecks.lean`
+kernel-checks all **135 blocks**, including sequential spill/reload origins
+when switching the active frame. Sources: `context-summary.json`,
+`compilation-build.log` archived under `raw/promote/proof-logs/`.
+
+[inferred] The refined relation places only the current frame's promoted
+cells in registers. Suspended frames use their saved backing cells. Demand
+analysis includes retained eight-byte private cells as well as promoted cells,
+so a dead spill of a stale physical register does not impose byte equality.
+Retained initialization remains a separate invariant. Compare-branch pruning
+uses checked source constant facts; it changes no instruction or block order.
+Proof-only call-context expansion is neither allocator search nor executable
+inlining. This refines the initial architecture above without changing the
+chosen cleanup passes, image bytes, headline, or funded scope.
+
 [inferred] Exact requested target, with no hypotheses:
 
 ```lean
@@ -139,7 +160,7 @@ package helper is presently needed.
 ## Milestones and time box
 
 [observed] Start `date -u`: **2026-10-28T02:12:12Z**. M0 GO stamp:
-**2026-10-28T02:15:02Z** (raw milestone record). The lane's ten-hour box ends
+**2026-10-28T02:15:38Z** (raw milestone record). The lane's ten-hour box ends
 **12:12:12Z**, before the brief's absolute **12:15Z** deadline. M0's ninety
 minutes include completing this design after the screen.
 

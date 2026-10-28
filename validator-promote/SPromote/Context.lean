@@ -45,6 +45,7 @@ structure Proposal where
   frames : Array Frame
   blocks : Array Block
   taken : List Nat
+  links : List Nat
 
 deriving instance ToExpr for Proposal
 
@@ -84,12 +85,14 @@ open Meta Elab Term in
     let part := rows.extract (64*block) (64*(block+1))
     Block.mk (64*block) part (part.map fun row => code[row.index]?.getD (.branch false 0))
   let taken ← IO.ofExcept (refined.getObjValAs? (List Nat) "taken")
-  return toExpr (Proposal.mk frames blocks taken)
+  let links ← functions.toList.mapM (fun fn => IO.ofExcept (fn.getObjValAs? Nat "link"))
+  return toExpr (Proposal.mk frames blocks taken links)
 
 def proposal : Proposal := promotion_context%
 def frames : Array Frame := proposal.frames
 def blocks : Array Block := proposal.blocks
 def taken : List Nat := proposal.taken.map (100000+·)
+def links : List Nat := proposal.links
 
 def frame (context : Nat) : Frame := frames[context]?.getD default
 def rowAt (context index : Nat) : Row :=
@@ -190,6 +193,29 @@ def rewriteFrame (row : Row) : Arm64.Instr → Bool
     else decide (plan row.context (100000+offset.toNat) = Static.plan (100000+offset.toNat))
   | _ => true
 
+def validName (location : Nat) : Bool :=
+  decide (location < 30) || location == 32 ||
+    (decide (100000 ≤ location) && decide ((location-100000)%8 = 0) &&
+      decide (location-100000+8 ≤ 25904) && !links.contains (location-100000))
+
+def privateForm : Arm64.Instr → Bool
+  | .memory _ size rt 6 (.offset offset) =>
+    decide (size = .x) && decide (offset.toNat % 8 = 0) && decide (offset.toNat+8 ≤ 25904) &&
+      decide ((rt.toNat = 30) = (offset.toNat ∈ links))
+  | _ => true
+
+def poolAddress (row : Row) : Arm64.Instr → Bool
+  | .adr false _ offset =>
+    decide (4*8967 ≤ (BitVec.ofNat 64 (4*row.index)+offset).toNat) &&
+      decide ((BitVec.ofNat 64 (4*row.index)+offset).toNat < 4*9045)
+  | .adr true .. => false
+  | _ => true
+
+def constantsReset (row : Row) : Arm64.Instr → Bool
+  | .branch true _ | .branchReg 30 true => row.successors.all (fun (_,next) =>
+      (Abstract.atIndex next).reachable && decide ((Abstract.atIndex next).constants = []))
+  | _ => true
+
 def rowCheck (position : Nat) (row : Row) (instruction : Arm64.Instr) : Bool :=
   decide (row.context < frames.size) && decide ((frame row.context).entry ≤ row.index) &&
   decide (row.index < (frame row.context).stop) &&
@@ -198,7 +224,9 @@ def rowCheck (position : Nat) (row : Row) (instruction : Arm64.Instr) : Bool :=
   demandEffects row instruction == some ⟨row.uses,row.definitions⟩ &&
   decide (row.successors = successors row instruction) &&
   placementCheck row && edgeCheck row && switchCheck row instruction &&
-  rewriteFrame row instruction && exitCheck row instruction
+  rewriteFrame row instruction && exitCheck row instruction &&
+  (row.live++row.out++row.uses++row.definitions).all validName &&
+  privateForm instruction && poolAddress row instruction && constantsReset row instruction
 
 def blockCheck (index : Nat) : Bool :=
   match blocks[index]? with
@@ -209,7 +237,7 @@ def blockCheck (index : Nat) : Bool :=
       | none => false
       | some instruction => rowCheck (block.first+offset) row instruction)
 
-def frameCheck : Bool := frames.toList.zipIdx.all (fun (owner,index) =>
+def framesCheck : Bool := frames.toList.zipIdx.all (fun (owner,index) =>
   decide (owner.entry < owner.stop) && decide (owner.stop ≤ sourceCode.size) &&
   decide (owner.base % 8 = 0) && decide (owner.bytes % 8 = 0) &&
   decide (owner.base+owner.bytes ≤ 25904) &&
@@ -219,6 +247,12 @@ def frameCheck : Bool := frames.toList.zipIdx.all (fun (owner,index) =>
       (match sourceInstruction call with
        | .branch true offset => decide ((BitVec.ofNat 64 (4*call)+offset).toNat/4 = owner.entry)
        | _ => false))
+
+def frameCheck : Bool := framesCheck && proposal.taken.all (fun offset =>
+  decide (offset % 8 = 0) && decide (offset+8 ≤ 25904) &&
+    decide (Static.plan (100000+offset) = 100000+offset) && !links.contains offset) &&
+  links.all (fun offset => decide (offset % 8 = 0) && decide (offset+8 ≤ 25904) &&
+    decide (Static.plan (100000+offset) = 100000+offset))
 
 #eval show IO Unit from do
   let bad := (Array.range blocks.size).filter (fun index => !blockCheck index)

@@ -68,6 +68,20 @@ theorem write_demand [DecidableEq Source] [DecidableEq Target]
   · rw [write_other _ _ _ _ equal,write_other _ _ _ _ (safe q member equal)]
     exact related q (carried q member equal)
 
+theorem copy_demand [DecidableEq Source] [DecidableEq Target]
+    (plan : Source → Target) (before after : List Source)
+    (source : Store Source Value) (target : Store Target Value)
+    (destination input : Source)
+    (related : Related plan before source target)
+    (carried : ∀ q ∈ after, q ≠ destination → q ∈ before)
+    (safe : WriteSafe plan destination after)
+    (needed : destination ∈ after → input ∈ before) :
+    Related plan after (copy destination input source)
+      (copy (plan destination) (plan input) target) := by
+  apply write_demand plan before after source target destination _ _ related carried safe
+  intro demanded
+  exact related input (needed demanded)
+
 #print axioms checked
 #print axioms write_demand
 end SPromote.Transfer

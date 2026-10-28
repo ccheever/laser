@@ -8,6 +8,36 @@ from pathlib import Path
 PACKAGE = Path(__file__).resolve().parent
 
 
+def prefix_family():
+    header = ['-- @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — assemble bounded checked decoders.',
+        'set_option maxRecDepth 1000000', 'set_option maxHeartbeats 0',
+        'set_option Elab.async false', '']
+    facts = ['import SPromote.DecodeFacts', 'import SPromote.DecodeSound', '',
+        'namespace SPromote.PrefixBlocks',
+        'open Validator Showcase.FragmentV1 Lower.FragmentV1 Lower.FragmentV1Alloc Target DecodeSound', *header]
+    for block in range(141):
+        words = f'(bundle.words[{block}]\'(by decide +kernel))'
+        code = f'(bundle.code[{block}]\'(by decide +kernel))'
+        facts += [f'theorem block{block:03} : decodePrefix {words}.toList {code}.toList :=',
+            f'  array_block {words} {code} (by decide +kernel) DecodeFacts.block{block:03}', '']
+    facts += ['end SPromote.PrefixBlocks', '']
+    (PACKAGE/'SPromote/PrefixBlocks.lean').write_text('\n'.join(facts))
+    joins = ['import SPromote.PrefixBlocks', '', 'namespace SPromote.PrefixAssembly',
+        'open Validator Showcase.FragmentV1 Lower.FragmentV1 Lower.FragmentV1Alloc Target DecodeSound PrefixBlocks', *header,
+        'theorem from140 : decodePrefix (tail bundle.words 140) (tail bundle.code 140) := by',
+        '  rw [tail_cons bundle.words 140 (by decide +kernel),tail_cons bundle.code 140 (by decide +kernel)]',
+        '  have empty : tail bundle.code 141 = [] := by decide +kernel',
+        '  rw [empty,List.append_nil]',
+        '  exact decodePrefix_append _ _ _ block140', '']
+    for block in reversed(range(140)):
+        joins += [f'theorem from{block:03} : decodePrefix (tail bundle.words {block}) (tail bundle.code {block}) :=',
+            f'  join bundle.words bundle.code {block} (by decide +kernel) (by decide +kernel)',
+            f'    (by decide +kernel) block{block:03} from{block+1:03}', '']
+    joins += ['theorem image_decodePrefix : decodePrefix promotedImage.words promotedImage.intentions := from000',
+        '', '#print axioms image_decodePrefix', 'end SPromote.PrefixAssembly', '']
+    (PACKAGE/'SPromote/PrefixAssembly.lean').write_text('\n'.join(joins))
+
+
 def indexed_family(name, source, size, predicate, extras=(), count=141):
     facts = [f'import {source}', '',
         '-- @ref LLP 0002.003#118-s4-the-route — bounded kernel checks of the exact promotion certificate.',
@@ -104,6 +134,9 @@ def generate():
     indexed_family('Context', 'SPromote.Context', 'Context.blocks.size', 'Context.blockCheck', [
         'theorem frames_checked : Context.frameCheck = true := by decide +kernel',
         'theorem context_count : Context.frames.size = 22 := by decide +kernel'], count=135)
+    indexed_family('Link', 'SPromote.Links', 'Links.blocks.size', 'Links.blockCheck', [
+        'theorem initial_checked : Links.initialCheck = true := by decide +kernel'], count=135)
+    prefix_family()
     print(f'generated {count} bounded checker proofs')
 
 
