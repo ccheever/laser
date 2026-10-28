@@ -1,14 +1,15 @@
 # A verified native lexer: result
 
-<!-- @ref LLP 0002.003#4-sequence-gates-and-cost — S5, the result: the statement, audit, held-out tables, ELF port and a write-up an outside reader can check -->
+<!-- @ref LLP 0002.003#4-sequence-gates-and-cost — S6 source binding and audit integration; S5, the result: the statement, audit, held-out tables, ELF port and a write-up an outside reader can check -->
 
 [observed] This page reports one result and how to check it. Coding agents
 produced Arm64 machine code for the core of a real lexer. A Lean 4 theorem,
-checked by Lean's kernel, says the machine code refines the lexer's frozen
-intermediate representation (IR) on every input that meets its contract.
-No backend compiler, C compiler, LLVM, rustc, assembler or linker is
-trusted for that step. The front end that produced the IR from Laser source
-is still trusted; removing it is the next stage, S6.
+checked by Lean's kernel, says the checked-in Laser source completes from a
+faithful initial state with the same observation as the machine code on every
+input that meets its contract. S6 composes source-to-IR refinement with each
+image's proved refinement of the frozen intermediate representation (IR). No front end,
+backend compiler, C compiler, LLVM, rustc, assembler or linker is trusted
+for the bound lexer fragment.
 
 The core finds token spans and refusals. The run excludes file reading,
 input validation, buffer setup, value conversion and JSON projection, and
@@ -26,8 +27,11 @@ decisions and the full records are in
 declarative language, written in Laser: ladder rung 2,
 [`ladder/02-lexer`](../../ladder/02-lexer/). Its frozen behavior differs from
 the current exact2 implementation in a few cases that CONTRACT.md documents,
-including whitespace, reset keywords and escapes. Its specification is its
-IR in a small systems fragment, frozen as Lean definitions in
+including whitespace, reset keywords and escapes. Its source meaning is a
+bounded surface semantics, independently bound to
+the checked-in `.lsr` files by `validator-s6/check_source.py`. Its proved
+intermediate program is the IR in a small systems fragment, frozen as Lean
+definitions in
 [`fragment/ir/`](fragment/ir/). The IR comes from the Laser source in
 [`fragment/`](fragment/) through named elaborations
 ([FRAGMENT.md](../FRAGMENT.md) §4). The interface is fixed by
@@ -39,7 +43,25 @@ IR in a small systems fragment, frozen as Lean definitions in
 - a private frame region;
 - at most 20 refusals.
 
-[observed] **The headline theorem.** For the fastest image, in
+[observed] **The source headline.** For the fastest audited image, in
+[`validator-s6final/S6Final/Headlines.lean`](../../validator-s6final/S6Final/Headlines.lean):
+
+```lean
+theorem s4v2_source_refines : S6.Root.SourceRefines S4V2R.V2.shapeRecipeImage.toArtifact
+```
+
+It applies `S6.source_refines` to this image's own theorem below. The shared
+S6 receipt records exactly `propext`, `Classical.choice` and `Quot.sound` for
+the generic theorem and all six instantiations, with zero admissions.
+Its audit checks 57,440 reachable declarations, 11,165 owned declarations
+and 4,895 Lean source files; it finds no project execution overrides.
+`SourceRefines` retains the complete image entry, safety and ABI guarantees;
+it adds finite source completion from the faithful source entry, equal
+observation, complete shared memory/initialization equality and admitted root
+trap correspondence. Its definition is in
+[`S6/Root/Refinement.lean`](../../validator-s6/S6/Root/Refinement.lean).
+
+[observed] **The image theorem.** For the same image, in
 [`validator-s4v2r/S4V2R/V2/Headline.lean`](../../validator-s4v2r/S4V2R/V2/Headline.lean):
 
 ```lean
@@ -111,7 +133,7 @@ nothing about inputs that violate the contract.
 
 [observed] `laser audit <image>` prints the trusted base, resolved to file
 hashes in this checkout ([AUDIT.md](AUDIT.md) has the full output for V2).
-It follows LLP 0002.003 §3.1:
+It follows LLP 0002.003 §3.1 after S6's exit criterion in §4:
 
 1. **Lean's kernel** (v4.34.1).
 2. **The Arm64 instruction semantics** at a pinned revision. Its conformance
@@ -122,18 +144,27 @@ It follows LLP 0002.003 §3.1:
    little-endian semantics. It assumes unaligned Normal-memory data
    accesses do not fault at EL0. It omits exceptions, address translation,
    alignment faults and system registers.
-3. **The fragment semantics and the theorem statement.**
-4. **The frozen IR as the specification.** The Laser source and 32 goldens
-   are readable companions.
+3. **The fragment semantics and the theorem statements.**
+4. **The frozen IR as the proved intermediate program.** The 32 goldens
+   remain evidence.
 5. **The entry contract:** calling convention, buffer layout and padding.
-6. **The Laser front end** that produced the IR. Its source-to-IR step is
-   not proved; that is stage S6.
+6. **The source meaning and independent source binding.** `S6.source_refines`
+   and the six `S6Final.*_source_refines` instantiations prove source completion
+   and the same observation as each image. The surface syntax, arithmetic,
+   permissions, control flow, declarations, literal-kind reconstruction, joint
+   boundary and root entry/observation definitions express the trusted meaning.
+   Entry inputs include `Simple.tokenBuffer` and `savedBase`.
+   `SourceValues.lean` and `check_source.py` bind those terms to the complete
+   `.lsr` package inventory under the checker's lexical normalization. Python 3,
+   its standard library, filesystem I/O and Lean export execution remain
+   outside the kernel theorem. [AUDIT.md](AUDIT.md) lists their current hashes.
 7. **The loader that maps the image:** dyld on macOS; on Linux, the kernel's
    ELF loader and static musl startup.
 
 [observed] **Not trusted:** the compiler that produced the words, its
-register allocator and encoder, the object writers, and every C or Rust
-compiler, assembler and linker.
+front end, register allocator and encoder, the object writers, and every C
+or Rust compiler, assembler and linker. The front end still produces the
+frozen IR; the source-to-image theorem has no premise about that producer.
 
 [observed] **Deployment checks.** The binaries that were timed carry the
 words in an object file. Before any timing, an extractor that shares no code
@@ -217,7 +248,11 @@ counts come back in x0–x2.
 cargo run -q -p laser-cli -- audit s4v2 --human
 # The same, re-running Lean's audit and a bounded kernel replay.
 cargo run -q -p laser-cli -- audit s4v2 --check --human
-# Full-closure kernel replay of every declaration the audit imports.
+# The shared S6 theorem/instantiation axiom audit, without image replay.
+(cd validator-s6final && LEAN_NUM_THREADS=1 lake build)
+python3 validator-s6/check_source.py --self-test
+# Full-closure kernel replay of V2's image theorem (S4V2R.Axioms). It does
+# not import S6; a full-closure replay of S6Final.Axioms is not yet recorded.
 # The replay alone, after `lake build`, took 9,478 s and 67.2 GB peak
 # resident on an M5 Ultra (Studio B, tree 23a3f32b).
 (cd validator-s4v2r && lake build && LEAN_NUM_THREADS=1 lake env leanchecker --fresh S4V2R.Axioms)
@@ -282,8 +317,11 @@ arm (b) needs no port of it (LLP 0002.003.001 decision 13).
   the register scan found no SIMD instructions in them. The fragment's
   vector operations were proved for one scanning step in S1, but they are
   not in the shipped lexer.
-- [observed] **The front end is trusted** until S6. The claim starts at the
-  frozen IR, not at the `.lsr` source.
+- [observed] **Source meaning and binding are trusted.** S6 covers the bound
+  closed lexer fragment, with the same entry contract and observation as the
+  image proof. It does not verify the Rust front end or arbitrary Laser
+  programs. The default audit checks the S6 receipt and source hashes;
+  `--check` reruns its axiom audit and the independent source self-test.
 - [observed] **The instruction semantics are trusted.** They are checked
   against one core by finite random testing, not derived from Arm's
   specification. The model assumes unaligned Normal-memory accesses do not
@@ -295,7 +333,8 @@ arm (b) needs no port of it (LLP 0002.003.001 decision 13).
   projection happen outside `lex`, in the unverified harness.
 - [observed] **The audit relies on checked-in receipts** by default, and
   `--check` replays only a bounded set of modules. Full-closure replay is the
-  separate, slow command above.
+  separate, slow command above, for V2's image theorem; S6's full-closure
+  replay is not yet recorded.
 - [inferred] **Agent effort figures are wall-clock lane time.** They are not
   comparable to human-hours.
 
@@ -307,8 +346,8 @@ to the machine, or prove the compiler:
 - [CompCert](https://xavierleroy.org/publi/compcert-CACM.pdf) (Leroy, CACM
   52(7), 2009) proves a C compiler correct in Coq. Here, each native image
   is instead proved against the frozen IR, without trusting the backend
-  compiler, encoder, assembler or linker. The front end that produces the IR
-  remains trusted until S6.
+  compiler, encoder, assembler or linker. S6 adds a source-to-IR proof and
+  independent source-term binding, removing the front end for this fragment.
 - [CakeML's verified backend](https://cambridge.org/core/journals/journal-of-functional-programming/article/verified-cakeml-compiler-backend/E43ED3EA740D2DF970067F4E2BB9EF7D)
   (Tan et al., JFP 29, 2019) proves a compiler down to ARMv8 and other
   machine code in HOL4.

@@ -1854,3 +1854,158 @@ explicit integration steps described above; no root proof problem remains.
 regressions, 5,575 refs, zero errors). **M5 and lane end: 2026-10-28T01:51:25Z UTC**.
 Start-to-end wall clock is approximately 16 minutes; the eight-hour box and
 09:50 UTC deadline were not reached. Remaining root-lane proof work: none.
+
+## audit integration
+
+<!-- @ref LLP 0002.003#4-sequence-gates-and-cost — activate S6's audit exit only with concrete image instantiations and source-binding evidence. -->
+
+[observed] Lane `sc-s6audit` started at **2026-10-28T05:11:15Z** (`date -u`).
+The orchestrator preserved the in-progress work in checkpoint `f578fa62`.
+This lane resumed at **2026-10-28T07:23:07Z** (`date -u`), after the service
+capacity interruption reported in the resumption brief. The resumed lane
+makes no commit or index mutation; the orchestrator owns integration.
+The frozen IR, `Joint.lean`, `LexSpans/Entry.lean` and existing theorem
+statements are unchanged.
+
+[inferred] (orchestrator) One shared receipt at
+`showcase/lexer/arm-d/image/s6/audit-receipt.json` binds the generic
+`S6.source_refines` and all six concrete `S6Final.*_source_refines`
+statements. The new path-dependent `validator-s6final` package instantiates
+S3, homes, recipe, V2-lite, V2 and inline using each image's own unconditional
+headline. The existing CLI retains its five image choices; the inline
+instantiation is included in S6's audit without claiming an inline literal
+or deployment audit.
+
+[inferred] (orchestrator) The S6 admission audit follows the checked
+environment through types, opaque bodies and inductive constructors. It
+requires the exact empty admission set and exactly the standard three
+axioms for every headline, rejects reachable project execution overrides,
+checks all imported owned S6 declarations and uses the existing source/API
+scanner. Exact syntactic statement pins reject changed images, added
+premises and a missing generic image binder.
+
+[inferred] (orchestrator) Default audit mode compares the shared receipt's
+complete local Lean/build-configuration and `.lsr` inventories with current
+bytes, including added/deleted files. Fresh modes rebuild `S6Final.Axioms`,
+run it directly, capture all seven statements and axiom reports, and run
+the independent source checker's full self-test. Only deterministic summary
+lines enter the receipt; the full output, including the retained temporary
+regression fixture path, stays in ignored `arm-d/raw/s5audit/`. This is
+elaboration/admission evidence, not a claim of S6 full-closure kernel replay.
+Existing image receipts retain their independent literal checks and bounded
+kernel replays. Each image's `SourceAudit.trace` is removed before rebuilding
+and running its receipt executable, so copied caches cannot retain another
+worktree's repository path.
+
+[observed] The trusted-definition inventory extends the root lane's draft
+with Sol's two entry inputs: `Simple.tokenBuffer` in
+`Validator/Showcase/LexerLeaf/Simple/TokenStores.lean`, and `savedBase` in
+`Validator/Showcase/LexerCore/Contracts.lean`. Item 6 prints their names and
+current file hashes. It also identifies the surface meaning, joint/root
+boundary, source export, independent checker and complete source-package
+inventory. The Rust front-end files remain listed under a not-trusted
+heading. Python's runtime/standard library, filesystem I/O and Lean export
+execution are explicitly outside the kernel theorem.
+
+[observed] The resumed combined headline build passed **7,614 jobs** at
+**2026-10-28T08:11:31Z** (`date -u`), with a guarded peak of
+**24,599,953,408 bytes**. The package's default `lake build` passed
+**7,619 jobs** at **2026-10-28T08:13:31Z**. `S6Final.Axioms` reports exactly
+the standard three axioms for all seven headlines, **zero admissions**,
+**57,440 reachable declarations**, **11,165 owned declarations** and
+**4,895 scanned Lean sources**, with no project execution overrides. The
+statement pin regressions reject added premises, a missing generic image
+binder, a changed frozen program and image aliases. The audit build's guarded
+peak was **4,675,715,072 bytes**. These are local check measurements, not
+official benchmark timings.
+
+[observed] The first S3 refresh passed its image audit and bounded replay,
+the S6 Lean audit, and the independent source self-test, then failed the new
+Rust receipt validator at **2026-10-28T08:19:04Z**: its expected generic
+statement used source declaration parameters, while Lean's `#check` printed
+the exact type in `forall`/arrow form. The correction changes only the expected
+text to that actual output; exact comparison and the Lean expression pins
+remain in force. Rust tamper coverage also exercises a changed program,
+an added premise and a missing image binder. No theorem was changed and
+no check was relaxed.
+
+[observed] The retry completed at **2026-10-28T08:24:36Z** (`date -u`),
+creating the shared S6 receipt and rendering item 6 for S3. It binds **seven
+statements**, **4,924 exact file hashes**, **23/23 source round trips** and
+**104/104 normalization/mutation regressions**, including the freshly rebuilt
+Lean comment-decoy attack and rejected wrong-kind certificate. Full source
+test output and retained fixture paths are in the ignored audit logs.
+
+[observed] Grok's stale `LexerCore/Composition.lean` header is corrected:
+the printed summary axioms contain only the standard three, with no remaining
+split-lemma admission. The edit changes only its comment. All five affected
+images were refreshed through `laser audit IMAGE --refresh --human`, then
+checked through `--check --human`. Each fresh path removed the selected
+package's `SourceAudit.trace` before rebuilding and running its receipt.
+Comparison with `971912b8` at **2026-10-28T09:07:05Z** confirms that each
+literal receipt changes only `Composition.lean`'s source hash; each image
+audit receipt changes only `literalReceiptSha256` and `capturedUtc`. Source
+inventories, image words, statements, axiom reports and declaration/admission
+counts are unchanged. Refresh was mechanical; the comment correction stays.
+
+[observed] Completion checkpoints from `date -u`, all on 2026-10-28:
+
+| Image | `--refresh --human` passed (UTC) | `--check --human` passed (UTC) |
+|---|---|---|
+| S3 | 08:24:36 | 08:29:04 |
+| homes | 08:35:03 | 08:39:04 |
+| recipe | 08:43:34 | 08:48:02 |
+| V2-lite | 08:54:04 | 08:58:02 |
+| V2 | 09:02:04 | 09:06:24 |
+
+[observed] All five default `laser audit IMAGE --human` commands passed.
+`showcase/lexer/AUDIT.md` was regenerated from the exact V2 stdout at
+**2026-10-28T09:07:07Z** (`date -u`), following its header command. Item 6
+prints the generic theorem, selected instantiation, complete trusted meaning
+and source-binding inventory, both review inputs, and a separate not-trusted
+front-end heading. `RESULT.md` describes that source-to-image boundary and
+the measured S6 audit counts. No official timing or held-out input was used
+for tuning in this lane.
+
+[observed] Final command results:
+
+| Command | Result |
+|---|---|
+| `cargo build --workspace` | Pass; rebuilt after the exact statement-text correction. |
+| `RUST_TEST_THREADS=1 LEAN_NUM_THREADS=1 cargo test -p laser-cli` | Pass, **249 passed / 0 failed / 2 existing ignored**. Includes item-6 rendering and S6 receipt tampering, including program/premise/binder mutations. |
+| `laser audit IMAGE --human` for all five CLI images | **5/5 pass**, no Lean rerun in default mode. |
+| `laser audit IMAGE --refresh --human`, then `--check --human`, for all five CLI images | **5/5 refreshes and 5/5 fresh checks pass**, including the required macOS S3/V2 checks; exact statements, standard axioms, zero admissions, bounded image replay and source self-test. |
+| `LEAN_NUM_THREADS=1 lake --no-cache build` in `validator-s6final/` | Pass, **7,619 jobs**, including `S6Final.Axioms`; direct admission and statement captures also pass in every final fresh run. |
+| `python3 validator-s6/check_source.py --self-test` | Standalone final run passes, **23/23** source round trips and **104/104** regressions; verified at **2026-10-28T09:11:23Z** (`date -u`). |
+| Scope, source caps and legacy receipt comparison | Pass; no frozen IR, source `.lsr`, joint/entry interface or existing theorem statement changes; every new/audit source is below 1,500 lines; legacy receipt updates are mechanical. |
+
+[observed] The two existing ignored CLI tests are the optional fragment
+producer comparison requiring the built relation module and a manual warm
+performance measurement. This lane changes neither ignore. Full-closure
+S6 kernel replay and an inline deployment receipt are not claimed by this
+integration; the six source instantiations and five existing CLI image audits
+are complete. All Lean work was serial, under the lane's memory limit;
+no memory stop, cache clean, subagent, remote command or Git index mutation
+was used in the resumed work.
+
+[observed] `npm run check` passed in **6.24 seconds**: all seven budget
+categories, **22/22 caps regressions**, issue formatting and **130 LLP docs /
+5,819 references / zero errors or unchecked references**. The gate reads
+tracked files; the new shared S6 JSON receipt is intentionally untracked
+because this lane must not stage files. The orchestrator must include it and
+rerun the gate after staging. No required implementation or verification work
+remains in this lane.
+
+[observed] UTC milestone checkpoints from `date -u`, on 2026-10-28:
+
+| Milestone | UTC |
+|---|---|
+| Original lane start | 05:11:15 |
+| Resumed lane start | 07:23:07 |
+| M1: default package build and complete axiom/admission audit | 08:13:31 |
+| M2: shared receipt and item-6 rendering | 08:24:36 |
+| M3: all image refreshes/checks and mechanical comparison | 09:07:05 |
+| M4: generated V2 output | 09:07:07 |
+| M5: repository gate checked, after CLI tests and source self-test | 09:12:31 |
+
+[observed] Integration notes finalized at **2026-10-28T09:13:28Z** (`date -u`).

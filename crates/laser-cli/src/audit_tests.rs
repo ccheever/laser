@@ -31,7 +31,21 @@ fn s4v2_and_s3_audits_run_against_current_tree() {
             format!("#print axioms {theorem}\n  [propext, Classical.choice, Quot.sound]"),
             format!("{count} words; {} bytes; LE image sha256={digest}", count * 4),
             "zero admissions;".into(), "reachable declarations;".into(), "owned declarations;".into(),
-            "Lean not rerun; use --check".into(), "Laser front end is trusted until S6".into(),
+            "Lean not rerun; use --check".into(), "the front end is no longer trusted for this bound fragment".into(),
+            format!("S6Final.{image}_source_refines : S6.Root.SourceRefines"),
+            "#print axioms S6.source_refines".into(),
+            "Front-end files — not trusted for this bound fragment".into(),
+            "Trusted entry inputs include Simple.tokenBuffer".into(),
+            "savedBase (Contracts.lean)".into(),
+            "Trusted joint predicates include Inputs and FrameReady".into(),
+            "validator/Validator/Showcase/FragmentV1Rules/Paths.lean sha256=".into(),
+            "validator/Validator/Showcase/FragmentV1Lemmas.lean sha256=".into(),
+            "validator-s6/S6/Joint.lean sha256=".into(),
+            "validator-s6/S6/LexSpans/Entry.lean sha256=".into(),
+            "validator-s6/SourceValues.lean sha256=".into(),
+            "validator-s6/check_source.py sha256=".into(),
+            "Complete .lsr package inventory".into(),
+            "104/104 normalization and mutation regressions passed".into(),
             "Loader: macOS deployment trusts dyld".into(),
             "Linux kernel's ELF loader and static musl startup (rcrt1 / __dls2)".into(),
             "Each loader/startup is trusted only for its deployment".into(),
@@ -48,6 +62,102 @@ fn s4v2_and_s3_audits_run_against_current_tree() {
             "recorded deployment evidence, not a proof".into(),
         ] { assert!(text.contains(&expected), "missing {expected}\n{text}"); }
     }
+}
+
+#[test]
+fn tampered_s6_receipt_is_rejected() {
+    let root = repository_root().unwrap();
+    let receipt = json(&root, s6::RECEIPT).unwrap();
+    s6::validate(&root, &receipt).unwrap();
+    for field in [
+        "admissions",
+        "statements",
+        "axiomReports",
+        "sourceSelfTest",
+        "sha256",
+    ] {
+        let mut changed = receipt.clone();
+        changed.set(
+            field,
+            if field == "admissions" {
+                Json::from(1i64)
+            } else {
+                Json::Array(vec![])
+            },
+        );
+        assert!(
+            s6::validate(&root, &changed).is_err(),
+            "accepted tampered S6 {field}"
+        );
+    }
+    let mut statements = array(&receipt, "statements").unwrap().to_vec();
+    statements[1] = Json::from(format!("{} -> True", statements[1].as_str().unwrap()));
+    let mut changed = receipt.clone();
+    changed.set("statements", Json::Array(statements));
+    assert!(
+        s6::validate(&root, &changed)
+            .unwrap_err()
+            .contains("canonical statement")
+    );
+    let generic = array(&receipt, "statements").unwrap()[0].as_str().unwrap();
+    for mutation in [
+        generic.replace("lexerS3", "LaserFragment.program"),
+        generic.replace("→ S6.Root.SourceRefines", "→ True → S6.Root.SourceRefines"),
+        generic.replace(
+            "∀ (image : Validator.Showcase.FragmentV1.FragmentV1Machine.Artifact),",
+            "",
+        ),
+    ] {
+        let mut statements = array(&receipt, "statements").unwrap().to_vec();
+        statements[0] = Json::from(mutation);
+        changed = receipt.clone();
+        changed.set("statements", Json::Array(statements));
+        assert!(
+            s6::validate(&root, &changed)
+                .unwrap_err()
+                .contains("canonical statement")
+        );
+    }
+    let mut hashes = receipt.get("sha256").unwrap().clone();
+    hashes.set("validator-s6/check_source.py", "0".repeat(64));
+    changed = receipt.clone();
+    changed.set("sha256", hashes);
+    assert!(
+        s6::validate(&root, &changed)
+            .unwrap_err()
+            .contains("source hashes")
+    );
+    let mut result = receipt.get("sourceSelfTest").unwrap().clone();
+    result.set(
+        "regressions",
+        "0/0 normalization and mutation regressions passed",
+    );
+    changed = receipt.clone();
+    changed.set("sourceSelfTest", result);
+    assert!(
+        s6::validate(&root, &changed)
+            .unwrap_err()
+            .contains("self-test result")
+    );
+    let mut reports = array(&receipt, "axiomReports").unwrap().to_vec();
+    reports[0].set("axioms", Json::Array(vec![Json::from("sorryAx")]));
+    changed = receipt.clone();
+    changed.set("axiomReports", Json::Array(reports));
+    assert!(
+        s6::validate(&root, &changed)
+            .unwrap_err()
+            .contains("standard axioms")
+    );
+    changed = receipt;
+    let Json::Object(entries) = &mut changed else {
+        panic!("expected S6 receipt object")
+    };
+    entries.push(("admissions".into(), Json::from(1i64)));
+    assert!(
+        s6::validate(&root, &changed)
+            .unwrap_err()
+            .contains("duplicate JSON field")
+    );
 }
 
 struct TestDirectory(PathBuf);

@@ -30,6 +30,9 @@ const ISA_FILES: &[&str] = &[
 ];
 const LINUX_VM_RECORD: &str = "showcase/lexer/bench/recorded/2026-10-26-studio-a-linux-vm-s5.md";
 
+#[path = "audit_s6.rs"]
+pub(super) mod s6;
+
 pub(crate) struct Image {
     pub name: &'static str,
     pub package: &'static str,
@@ -573,7 +576,7 @@ fn report(root: &Path, image: &Image, fresh: bool) -> Result<String, String> {
     .unwrap();
     writeln!(
         text,
-        "[now] Trusted base (exactly LLP 0002.003 §3.1; hashes identify current repository bytes):"
+        "[now] Trusted base (LLP 0002.003 §3.1 after S6; hashes identify current repository bytes):"
     )
     .unwrap();
     writeln!(
@@ -635,7 +638,7 @@ fn report(root: &Path, image: &Image, fresh: bool) -> Result<String, String> {
         "validator/Validator/Lower/AccessTrace.lean",
         &mut text,
     )?;
-    writeln!(text, "4. Frozen fragment IR is the specification; Laser source and goldens are readable companions:").unwrap();
+    writeln!(text, "4. Frozen fragment IR is the proved intermediate program on the S6 source-to-image route; goldens remain evidence:").unwrap();
     tree_line(root, "showcase/lexer/fragment/ir", "lean", &mut text)?;
     file_line(root, "validator/Validator/Showcase/LexerS3.lean", &mut text)?;
     writeln!(
@@ -658,11 +661,8 @@ fn report(root: &Path, image: &Image, fresh: bool) -> Result<String, String> {
     .unwrap();
     writeln!(text, "  [recorded] Entry-contract summary: valid UTF-8; n <= 16777214; 64 LF padding bytes; tokenCapacity >= 2*n+1 and < 2^53; contractual alignment/disjointness/no-wrap; private frame {} bytes, alignment {}.", manifest.get("frameBytes").ok_or("no frameBytes")?.to_string_compact(), manifest.get("frameAlign").ok_or("no frameAlign")?.to_string_compact()).unwrap();
     writeln!(text, "  [recorded] Layout summary: Token 16 bytes/alignment 4 (start@0, end@4, line@8, col_kind@12: u32); 20 Refusals, each 12 bytes/alignment 4 (id@0, line@4, col@8: u32); two 5793-element Level arrays, stride 16/alignment 8 (indent@0: u64, attributes@8: bool).").unwrap();
-    writeln!(
-        text,
-        "6. Laser front end is trusted until S6 (source -> IR is not proved):"
-    )
-    .unwrap();
+    s6::report(root, image, fresh, &mut text)?;
+    writeln!(text, "  [now] Front-end files — not trusted for this bound fragment. They produce the frozen IR; no theorem depends on how they do it:").unwrap();
     for path in [
         "crates/laser-core/src",
         "crates/laser-syntax/src",
