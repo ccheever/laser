@@ -21,7 +21,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     )?;
     let options = LoweringOptions {
         threads_per_threadgroup: threads,
-        simdgroup_matrices: false,
+        matmul: laser_tile::lowered::MatmulLowering::Scalar,
     };
     let plan = attention::lower(&instance, options)?;
     let reports = attention::check_plan(&plan)?;

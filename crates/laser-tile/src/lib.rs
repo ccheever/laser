@@ -13,6 +13,7 @@ pub mod check;
 mod check_affine;
 mod check_pattern;
 pub mod collective;
+mod collective_mpp;
 mod envelope;
 pub mod gemv;
 mod gemv_check;
@@ -25,6 +26,7 @@ mod interpret;
 mod lower;
 pub mod lowered;
 mod model;
+mod mpp;
 mod msl;
 mod numeric;
 mod text;
@@ -37,7 +39,8 @@ pub use agreement::{
 pub use check::{CheckLimits, CheckReport, check, check_with_limits};
 pub use envelope::comparison_envelopes;
 pub use host::{
-    DeviceRun, build_driver, run_device, run_device_debug_unchecked, validate_device_bindings,
+    DeviceBenchmark, DeviceRun, benchmark_device, build_driver, run_device,
+    run_device_debug_unchecked, validate_device_bindings,
 };
 pub use interpret::{Buffer, Buffers, interpret};
 pub use lower::lower;
@@ -53,6 +56,8 @@ pub use wire::{buffer_bytes, buffer_from_bytes};
 mod device_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod mpp_envelope_tests;
 
 #[cfg(test)]
 mod attention_tests;

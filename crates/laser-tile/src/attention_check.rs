@@ -63,6 +63,7 @@ fn footprint<'a>(
         stride: columns,
         element,
         access,
+        clipping: None,
     }
 }
 
@@ -98,6 +99,7 @@ pub(crate) fn operation(a: &A) -> CollectiveOperation<'_> {
                     stride: *stride,
                     element: ScalarType::U16,
                     access: Access::Read,
+                    clipping: None,
                 })
                 .collect(),
         ),

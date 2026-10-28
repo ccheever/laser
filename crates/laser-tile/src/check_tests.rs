@@ -37,7 +37,7 @@ fn program(body: Vec<S>) -> ThreadgroupProgram {
         grid: [1, 1],
         options: LoweringOptions {
             threads_per_threadgroup: 32,
-            simdgroup_matrices: true,
+            matmul: MatmulLowering::Simdgroup,
         },
         device_buffers: vec![],
         threadgroup_buffers: vec![ThreadgroupBuffer {
@@ -220,6 +220,7 @@ fn declared_simd_group_sets_use_one_general_footprint_contract() {
     let operation = || CollectiveOperation {
         participants: Participants::SimdGroupSet { first: 1, count: 2 },
         footprints: vec![collective::Footprint {
+            clipping: None,
             buffer: "scratch",
             offset: &offset,
             rows: 8,
@@ -388,7 +389,11 @@ fn emit_fixture(source: &str, parameters: &[(&str, i64)], schedules: &[(usize, b
             &instance,
             LoweringOptions {
                 threads_per_threadgroup: threads,
-                simdgroup_matrices: matrices,
+                matmul: if matrices {
+                    MatmulLowering::Simdgroup
+                } else {
+                    MatmulLowering::Scalar
+                },
             },
         )
         .unwrap();
@@ -565,7 +570,7 @@ fn fixed_model_shapes_check_symbolically_with_small_staging_tiles() {
             &inst,
             LoweringOptions {
                 threads_per_threadgroup: 64,
-                simdgroup_matrices: true,
+                matmul: MatmulLowering::Simdgroup,
             },
         )
         .unwrap();

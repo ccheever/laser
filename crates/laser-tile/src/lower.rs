@@ -105,6 +105,12 @@ pub fn lower(instance: &Instance, options: LoweringOptions) -> Result<Threadgrou
             ));
         }
     }
+    if options.matmul == MatmulLowering::Mpp
+        && let Some(body) = crate::mpp::direct(instance, options)?
+    {
+        l.program.body = body;
+        return Ok(l.program);
+    }
     for (name, ty) in instance.value_types() {
         let len = ty.shape[0]
             .checked_mul(ty.shape[1])
@@ -432,6 +438,12 @@ impl Lowerer<'_> {
                     .options
                     .matmul_uses_matrices(self.ty(lhs), self.ty(rhs))
                 {
+                    if self.program.options.matmul == MatmulLowering::Mpp {
+                        return Ok(vec![
+                            crate::mpp::staged(self.instance, name, lhs, rhs, init),
+                            S::Barrier,
+                        ]);
+                    }
                     self.matrix(name, lhs, rhs, init)
                 } else {
                     self.scalar_matrix(name, lhs, rhs, init)

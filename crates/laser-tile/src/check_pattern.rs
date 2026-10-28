@@ -442,6 +442,17 @@ impl Pattern<'_> {
                     MatrixDeclare { name, element } => {
                         self.fresh(&mut env, name, Value::Matrix(*element))?
                     }
+                    CooperativeMatmul { .. } => {
+                        crate::collective_mpp::validate(self.program, stmt, |origin| {
+                            if self.expr(origin, &env, 0)?.index()?.0 != Scope::Threadgroup {
+                                return Err(error(
+                                    "E_CHECK_COLLECTIVE",
+                                    "MPP tensor origin must be threadgroup-uniform",
+                                ));
+                            }
+                            Ok(())
+                        })?;
+                    }
                     MatrixLoad {
                         matrix,
                         buffer,
@@ -522,7 +533,7 @@ impl Pattern<'_> {
                         }
                         if footprint.rows == 0
                             || footprint.columns == 0
-                            || footprint.stride < footprint.columns
+                            || (footprint.clipping.is_none() && footprint.stride < footprint.columns)
                         {
                             return Err(error(
                                 "E_CHECK_COLLECTIVE",

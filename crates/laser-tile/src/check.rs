@@ -5,6 +5,9 @@ use crate::lowered::*;
 use crate::{Access, Diagnostic, ElementType, Result};
 use std::collections::BTreeMap;
 
+#[path = "check_clipped.rs"]
+mod clipped;
+
 #[derive(Clone, Copy, Debug)]
 pub struct CheckLimits {
     /// Includes expression evaluation, iteration, footprint cells, and alias
@@ -446,6 +449,10 @@ impl Executor<'_> {
             self.work.tick(1)?;
             let owner = Owner::Collective(self.work.used);
             for f in &op.footprints {
+                if let Some(region) = f.clipping {
+                    self.clipped_footprint(f, region, &participants, lanes, owner, site)?;
+                    continue;
+                }
                 let storage = self
                     .program
                     .threadgroup_buffers
@@ -606,7 +613,8 @@ impl Executor<'_> {
                         self.epoch += 1;
                     }
                     MatrixDeclare { .. } => (),
-                    Attention(_)
+                    CooperativeMatmul { .. }
+                    | Attention(_)
                     | SimdSum { .. }
                     | MatrixLoad { .. }
                     | MatrixStore { .. }

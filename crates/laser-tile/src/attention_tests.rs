@@ -17,7 +17,7 @@ fn instance(len: usize, splits: usize) -> Instance {
 fn options(threads: usize) -> LoweringOptions {
     LoweringOptions {
         threads_per_threadgroup: threads,
-        simdgroup_matrices: false,
+        matmul: crate::lowered::MatmulLowering::Scalar,
     }
 }
 use crate::attention_fixture::corpus;

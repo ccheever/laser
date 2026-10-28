@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "target/laser-tile/tile-gemm-compare",
+    "512",
+    "8192",
+    "2048",
+    "64",
+    "64",
+    "bench/tile/results/tc-mpp/gate-up-64.metal",
+    "generated",
+    "isolated"
+  ],
+  "utc_start": "2026-10-28T07:55:01.063518+00:00",
+  "load_before": [
+    18.67041015625,
+    12.22314453125,
+    11.33349609375
+  ],
+  "other_gpu_before": [],
+  "pid": 71952,
+  "exit_code": 0,
+  "utc_end": "2026-10-28T07:55:01.842424+00:00",
+  "elapsed_seconds": 0.778733375,
+  "load_after": [
+    18.67041015625,
+    12.22314453125,
+    11.33349609375
+  ],
+  "other_gpu_seen": [],
+  "usable_timing": true
+}

@@ -2,7 +2,7 @@
 //! Add an instruction's participants and complete footprints here when adding
 //! its direct MSL printer. No collective is inferred from scalar memory nodes.
 use crate::Access;
-use crate::lowered::{Expression, Instruction, MatrixElement, ScalarType};
+use crate::lowered::{Expression, Instruction, MatrixElement, ScalarType, TensorRegion};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Participants {
@@ -24,6 +24,9 @@ pub struct Footprint<'a> {
     pub stride: usize,
     pub element: ScalarType,
     pub access: Access,
+    /// A tensor uses two origin coordinates and clips each axis to its bounds
+    /// before flattening. In that case `offset` is zero; origins live here.
+    pub clipping: Option<&'a TensorRegion>,
 }
 
 #[derive(Clone, Debug)]
@@ -36,6 +39,9 @@ pub struct CollectiveOperation<'a> {
 /// scalar/control IR; a new vendor instruction must be added to this adapter.
 pub fn operation(instruction: &Instruction) -> Option<CollectiveOperation<'_>> {
     let footprint = match instruction {
+        Instruction::CooperativeMatmul { .. } => {
+            return Some(crate::collective_mpp::operation(instruction));
+        }
         Instruction::Attention(a) => return Some(crate::attention_check::operation(a)),
         Instruction::MatrixLoad {
             buffer,
@@ -54,6 +60,7 @@ pub fn operation(instruction: &Instruction) -> Option<CollectiveOperation<'_>> {
                 MatrixElement::F32 => ScalarType::F32,
             },
             access: Access::Read,
+            clipping: None,
         }),
         Instruction::MatrixStore {
             buffer,
@@ -68,6 +75,7 @@ pub fn operation(instruction: &Instruction) -> Option<CollectiveOperation<'_>> {
             stride: *stride,
             element: ScalarType::F32,
             access: Access::Write,
+            clipping: None,
         }),
         Instruction::MatrixMultiplyAccumulate { .. } => None,
         Instruction::SimdSum { participants, .. } => return Some(CollectiveOperation {

@@ -25,7 +25,11 @@ fn gemm() -> Instance {
 fn options(threads: usize, matrices: bool) -> LoweringOptions {
     LoweringOptions {
         threads_per_threadgroup: threads,
-        simdgroup_matrices: matrices,
+        matmul: if matrices {
+            lowered::MatmulLowering::Simdgroup
+        } else {
+            lowered::MatmulLowering::Scalar
+        },
     }
 }
 
@@ -287,6 +291,7 @@ fn automatic_envelope_is_exact_for_scalar_and_bounded_for_matrix() {
 // integers fed to a matrix matmul, must not inherit matrix roundoff or 2^31.
 #[test]
 fn automatic_envelope_keeps_integer_matmuls_exact_beside_matrix_paths() {
+    crate::mpp_envelope_tests::integer_matmul_beside_mpp();
     let inst = instance(
         "kernel mixed {
           params [N];
@@ -307,7 +312,7 @@ fn automatic_envelope_keeps_integer_matmuls_exact_beside_matrix_paths() {
         &[("N", 8)],
     );
     let matrix = lower(&inst, options(32, true)).unwrap();
-    assert_eq!(matrix.matrix_operations() > 0, true);
+    assert!(matrix.matrix_operations() > 0);
     let mut buffers = synthetic_buffers(&inst);
     buffers.insert("A".into(), Buffer::F32(vec![0.5; 64]));
     buffers.insert("B".into(), Buffer::F32(vec![1.0; 64]));

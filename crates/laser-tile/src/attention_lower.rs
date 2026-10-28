@@ -154,7 +154,7 @@ pub fn lower(instance: &Instance, options: LoweringOptions) -> Result<AttentionP
         grid: [QUERY_HEADS, splits],
         options: LoweringOptions {
             threads_per_threadgroup: threads,
-            simdgroup_matrices: false,
+            matmul: crate::lowered::MatmulLowering::Scalar,
         },
         device_buffers: vec![
             buffer(
@@ -228,7 +228,7 @@ pub fn lower(instance: &Instance, options: LoweringOptions) -> Result<AttentionP
         grid: [QUERY_HEADS, 1],
         options: LoweringOptions {
             threads_per_threadgroup: 64,
-            simdgroup_matrices: false,
+            matmul: crate::lowered::MatmulLowering::Scalar,
         },
         device_buffers: vec![
             buffer(

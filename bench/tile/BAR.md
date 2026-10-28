@@ -1,5 +1,11 @@
 # TC0 bar — all timings unofficial
 
+[observed] Correction (2026-10-28): the approximately 2.4× MPP-versus-MPS
+ratio below depends on arm order and warmup conditioning. Under matched
+conditioning, MPS is faster on gate/up and down. See
+[TILE-GEMM.md](TILE-GEMM.md) for the retained comparison epochs and protocol;
+the original BAR data below is unchanged.
+
 [observed] Studio B: Apple M5 Ultra, 80 GPU cores reported by system_profiler,
 256 GiB unified memory, macOS 27.0.1 (26A434), macOS 27.0 SDK, Metal 4.0
 source, metalfe 32023.921.6. This is a shared development machine running Lean jobs.

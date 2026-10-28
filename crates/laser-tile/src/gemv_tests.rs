@@ -1,5 +1,5 @@
 use crate::gemv::{GemvSchedule, lower_with_schedule};
-use crate::lowered::{Builtin, Expression as X, IndexOp, Instruction as S};
+use crate::lowered::{Builtin, Expression as X, IndexOp, Instruction as S, MatmulLowering};
 use crate::*;
 
 pub(super) fn instance(m: usize, k: usize, bm: usize, bb: usize) -> Instance {
@@ -24,7 +24,7 @@ pub(super) fn instance(m: usize, k: usize, bm: usize, bb: usize) -> Instance {
 fn options(t: usize) -> LoweringOptions {
     LoweringOptions {
         threads_per_threadgroup: t,
-        simdgroup_matrices: true,
+        matmul: MatmulLowering::Simdgroup,
     }
 }
 fn mutate_sum(body: &mut [S]) -> bool {
@@ -154,7 +154,7 @@ fn gemv_envelope_tracks_only_fused_path_and_rejects_corruption() {
     let scalar = lower(
         &inst,
         LoweringOptions {
-            simdgroup_matrices: false,
+            matmul: MatmulLowering::Scalar,
             ..options(64)
         },
     )

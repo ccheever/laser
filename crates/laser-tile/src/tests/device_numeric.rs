@@ -194,7 +194,7 @@ fn scalar_and_matrix_float_products_on_device() {
             &inst,
             LoweringOptions {
                 threads_per_threadgroup: 128,
-                simdgroup_matrices: true,
+                matmul: lowered::MatmulLowering::Simdgroup,
             },
         )
         .unwrap();
@@ -245,7 +245,7 @@ fn scalar_and_matrix_float_products_on_device() {
             &inst,
             LoweringOptions {
                 threads_per_threadgroup: 32,
-                simdgroup_matrices: true,
+                matmul: lowered::MatmulLowering::Simdgroup,
             },
         )
         .unwrap();

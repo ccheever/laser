@@ -1,5 +1,6 @@
 //! Generate checked candidate MSL; timing stays in bench/tile/gemv_bench.mm.
 use laser_tile::gemv::{GemvSchedule, lower_with_schedule};
+use laser_tile::lowered::MatmulLowering;
 use laser_tile::*;
 use std::fmt::Write;
 use std::path::PathBuf;
@@ -29,7 +30,7 @@ fn main() -> Result<()> {
                         &inst,
                         LoweringOptions {
                             threads_per_threadgroup: threads as usize,
-                            simdgroup_matrices: true,
+                            matmul: MatmulLowering::Simdgroup,
                         },
                         GemvSchedule {
                             rows_per_simdgroup: rows as usize,

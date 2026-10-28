@@ -12,7 +12,7 @@ pub(super) fn execute(
     }
     let options = LoweringOptions {
         threads_per_threadgroup: command.threads,
-        simdgroup_matrices: command.matrices,
+        matmul: command.matmul,
     };
     let plan = attention::lower(&instance, options).map_err(|e| e.to_string())?;
     let stages = attention::emit_plan(&plan).map_err(|e| e.to_string())?;

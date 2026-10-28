@@ -92,16 +92,27 @@ type mismatches are rejected. Every cell is checked. The current adapter is:
 | `MatrixStore` | One full SIMD group | Write 8×8 F32 at declared offset/stride |
 | `MatrixMultiplyAccumulate` | One full SIMD group | None; matrix registers only |
 | `SimdSum` | Each declared full SIMD group | None; fp32 registers only |
+| `CooperativeMatmul` | One set `{ first: 0, count: 4 }` | Read lhs[M,K], rhs[K,N], optional fp32 initial[M,N]; write fp32 result[M,N], with each tensor clipped in two dimensions |
 
 [observed] The current `MatrixLoad` printer explicitly casts a threadgroup
 pointer, so that variant requires threadgroup storage. Matrix stores may
 target either address space. The general footprint representation supports
-both. MPP cooperative `matmul2d` can use a declared SIMD-group set and its
-threadgroup/device footprints through the same checker mechanism; its lane
-must add the new instruction to the exhaustive `collective::operation`
-adapter and corresponding pattern/printer matches. No MPP instruction or
-vendor footprint is invented here. The operation must be synchronous, or a
-future explicit completion/fence node and its checking rules are needed.
+both. MPP's synchronous `matmul2d` adapter is in
+[`src/collective_mpp.rs`](src/collective_mpp.rs). It validates each tensor's
+declared space, element type and bounds against its actual allocation,
+matching M/N/K, full K with literal zero K origins, supported M/N extents,
+and fp16/bf16 operands with fp32 accumulation. Dimensions and coordinates
+must fit signed i32. The optional accumulator is an ordinary collective read.
+There is one collective writer, with no implicit surrounding memory fence.
+
+[observed] A footprint's optional `clipping` tensor supplies separate row and
+column origins; its flat `offset` is zero. Origins must be inside the backing
+allocation. Far edges clip independently on both axes before flattening, so
+masked columns cannot wrap into the next row. The implementation in
+[`src/check_clipped.rs`](src/check_clipped.rs) splits symbolic grid regions
+when their clipped extents differ, then checks every retained cell through
+the existing bounds, race and output-ownership rules. It never skips a
+ragged collective or expands the allocation to its padded tile shape.
 
 ## GEMV register operations
 

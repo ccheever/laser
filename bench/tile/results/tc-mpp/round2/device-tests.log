@@ -1,0 +1,111 @@
+All GPU timings in this log are unofficial (Studio B, shared); GPU lock held.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.07s
+     Running unittests src/lib.rs (target/debug/deps/laser_tile-3a3488ecec45ae9b)
+
+running 15 tests
+test check::tests::threadgroup_and_device_bounds_are_checked_on_actual_masked_accesses ... ok
+test check::tests::two_threads_writing_one_device_address_and_cross_group_collision ... ok
+test check::tests::unowned_device_write_results_match_independent_exhaustive_oracle ... ok
+test collective_mpp::tests::mpp_checker_accepts_device_fixtures_and_tuner_schedules ... ok
+test device_tests::device_examples ... vector_add params={"BN": 1, "N": 1} threads=1 matrices=0 shared=12 bytes: 1 elements, max error 0, GPU 13.375 us on Apple M5 Ultra
+vector_add params={"BN": 8, "N": 37} threads=32 matrices=0 shared=96 bytes: 37 elements, max error 0, GPU 17.083 us on Apple M5 Ultra
+vector_add params={"BN": 64, "N": 19} threads=64 matrices=0 shared=768 bytes: 19 elements, max error 0, GPU 11.458 us on Apple M5 Ultra
+row_sum params={"BK": 1, "BM": 1, "M": 1, "N": 1} threads=1 matrices=0 shared=24 bytes: 1 elements, max error 0, GPU 15.667 us on Apple M5 Ultra
+row_sum params={"BK": 4, "BM": 3, "M": 7, "N": 19} threads=32 matrices=0 shared=108 bytes: 7 elements, max error 0, GPU 15.625 us on Apple M5 Ultra
+row_sum params={"BK": 16, "BM": 8, "M": 3, "N": 5} threads=64 matrices=0 shared=672 bytes: 3 elements, max error 0, GPU 20.125 us on Apple M5 Ultra
+column_sum params={"BM": 1, "BN": 1, "M": 1, "N": 1} threads=1 matrices=0 shared=24 bytes: 1 elements, max error 0, GPU 13.208 us on Apple M5 Ultra
+column_sum params={"BM": 4, "BN": 3, "M": 19, "N": 7} threads=32 matrices=0 shared=108 bytes: 7 elements, max error 0, GPU 16.500 us on Apple M5 Ultra
+column_sum params={"BM": 16, "BN": 8, "M": 5, "N": 3} threads=64 matrices=0 shared=672 bytes: 3 elements, max error 0, GPU 17.375 us on Apple M5 Ultra
+gemm params={"BK": 1, "BM": 1, "BN": 1, "K": 1, "M": 1, "N": 1} threads=1 matrices=0 shared=20 bytes: 1 elements, max error 0, GPU 19.292 us on Apple M5 Ultra
+gemm params={"BK": 5, "BM": 4, "BN": 3, "K": 13, "M": 7, "N": 9} threads=32 matrices=0 shared=262 bytes: 63 elements, max error 0, GPU 36.125 us on Apple M5 Ultra
+gemm params={"BK": 8, "BM": 8, "BN": 16, "K": 19, "M": 13, "N": 17} threads=32 matrices=1 shared=2432 bytes: 221 elements, max error 0, GPU 41.125 us on Apple M5 Ultra
+gemm params={"BK": 16, "BM": 16, "BN": 16, "K": 7, "M": 3, "N": 5} threads=64 matrices=1 shared=5120 bytes: 15 elements, max error 0, GPU 13.417 us on Apple M5 Ultra
+gemm params={"BK": 16, "BM": 16, "BN": 8, "K": 23, "M": 17, "N": 9} threads=128 matrices=1 shared=2816 bytes: 153 elements, max error 0, GPU 25.167 us on Apple M5 Ultra
+q4_matvec params={"BB": 1, "BM": 1, "M": 1, "Q": 1} threads=1 matrices=0 shared=290 bytes: 1 elements, max error 0, GPU 81.250 us on Apple M5 Ultra
+q4_matvec params={"BB": 2, "BM": 4, "M": 7, "Q": 3} threads=32 matrices=0 shared=1488 bytes: 7 elements, max error 0, GPU 58.125 us on Apple M5 Ultra
+q4_matvec params={"BB": 8, "BM": 8, "M": 3, "Q": 5} threads=64 matrices=0 shared=10496 bytes: 3 elements, max error 0, GPU 74.250 us on Apple M5 Ultra
+ok
+test device_tests::numeric::every_16_bit_conversion_encoding_on_device ... conversions params={"BN": 128, "N": 65536} threads=64 matrices=0 shared=1024 bytes: 131072 elements, max error 0, GPU 21.000 us on Apple M5 Ultra
+conversions params={"BN": 128, "N": 65536} threads=64 matrices=0 shared=1024 bytes: 131072 elements, max error 0, GPU 11.875 us on Apple M5 Ultra
+ok
+test device_tests::numeric::every_q4_scale_and_nibble_on_device ... dequant params={"BB": 64, "N": 65536} threads=64 matrices=0 shared=9344 bytes: 2097152 elements, max error 0, GPU 132.500 us on Apple M5 Ultra
+ok
+test device_tests::numeric::float_arithmetic_and_maximum_special_values_on_device ... arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=384 bytes: 67 elements, max error 0, GPU 18.083 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=384 bytes: 67 elements, max error 0, GPU 14.792 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=384 bytes: 67 elements, max error 0, GPU 18.625 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=384 bytes: 67 elements, max error 0, GPU 13.833 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=384 bytes: 67 elements, max error 0, GPU 17.792 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 17.167 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 21.833 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 18.583 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 16.083 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 18.125 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 17.583 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 15.375 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 13.458 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 14.417 us on Apple M5 Ultra
+arithmetic params={"BN": 32, "N": 67} threads=32 matrices=0 shared=192 bytes: 67 elements, max error 0, GPU 17.375 us on Apple M5 Ultra
+special params={"BN": 8, "N": 7} threads=7 matrices=0 shared=96 bytes: 7 elements, max error 0, GPU 13.500 us on Apple M5 Ultra
+ok
+test device_tests::numeric::integer_wrap_and_saturating_conversions_on_device ... wrapping params={"BN": 8, "N": 5} threads=32 matrices=0 shared=160 bytes: 5 elements, max error 0, GPU 16.625 us on Apple M5 Ultra
+wrapping params={"BN": 8, "N": 5} threads=32 matrices=0 shared=40 bytes: 5 elements, max error 0, GPU 13.708 us on Apple M5 Ultra
+saturate params={"BN": 8, "N": 11} threads=32 matrices=0 shared=72 bytes: 22 elements, max error 0, GPU 15.250 us on Apple M5 Ultra
+ok
+test device_tests::numeric::reduction_max_masks_both_axes_on_device ... max_columns params={"BM": 8, "BN": 16, "M": 5, "N": 7} threads=32 matrices=0 shared=576 bytes: 7 elements, max error 0, GPU 16.208 us on Apple M5 Ultra
+max_rows params={"BM": 8, "BN": 16, "M": 5, "N": 7} threads=32 matrices=0 shared=544 bytes: 5 elements, max error 0, GPU 15.875 us on Apple M5 Ultra
+ok
+test device_tests::numeric::scalar_and_matrix_float_products_on_device ... product params={} threads=32 matrices=0 shared=16 bytes: 1 elements, max error 0, GPU 11.875 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=128 matrices=1 shared=7168 bytes: 323 elements, max error 0.000001430511474609375, GPU 35.917 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=64 matrices=0 shared=7168 bytes: 323 elements, max error 0, GPU 66.500 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=128 matrices=1 shared=8704 bytes: 323 elements, max error 0, GPU 27.542 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=64 matrices=0 shared=5632 bytes: 323 elements, max error 0, GPU 52.625 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=128 matrices=1 shared=7168 bytes: 323 elements, max error 0, GPU 36.833 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=64 matrices=0 shared=5632 bytes: 323 elements, max error 0, GPU 113.250 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=128 matrices=1 shared=7936 bytes: 323 elements, max error 0.0000011920928955078125, GPU 36.375 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=64 matrices=0 shared=6400 bytes: 323 elements, max error 0, GPU 62.292 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=128 matrices=1 shared=6400 bytes: 323 elements, max error 0.000001430511474609375, GPU 36.250 us on Apple M5 Ultra
+gemm params={"BK": 24, "BM": 16, "BN": 16, "K": 71, "M": 17, "N": 19} threads=64 matrices=0 shared=6400 bytes: 323 elements, max error 0, GPU 138.417 us on Apple M5 Ultra
+gemm params={"BK": 8, "BM": 8, "BN": 8, "K": 8, "M": 8, "N": 8} threads=32 matrices=1 shared=1280 bytes: 64 elements, max error 0, GPU 22.083 us on Apple M5 Ultra
+gemm params={"BK": 8, "BM": 8, "BN": 8, "K": 8, "M": 8, "N": 8} threads=32 matrices=1 shared=1536 bytes: 64 elements, max error 0.000000000000000000000000000000000000000000011210387714598537, GPU 17.792 us on Apple M5 Ultra
+ok
+test device_tests::numeric::simultaneous_empty_nested_carries_and_negative_masks_on_device ... carries params={"BN": 8, "N": 19, "R": 3} threads=32 matrices=0 shared=384 bytes: 19 elements, max error 0, GPU 19.625 us on Apple M5 Ultra
+ok
+test mpp::tests::device_mpp_accumulates_in_fp32 ... ok
+test mpp::tests::device_mpp_direct_and_staged_differential ... MPP f16/f16 [1, 1, 1, 64, 64, 32] init=0: Comparison { elements: 1, maximum_absolute_error: 0.0 }, GPU 15.125027857720852 us
+MPP f16/f16 [1, 1, 1, 16, 16, 8] init=2: Comparison { elements: 1, maximum_absolute_error: 0.0 }, GPU 21.249987185001373 us
+MPP f16/f16 [67, 71, 73, 64, 64, 32] init=0: Comparison { elements: 4757, maximum_absolute_error: 3.814697265625e-6 }, GPU 21.166633814573288 us
+MPP f16/f16 [67, 71, 73, 16, 16, 8] init=2: Comparison { elements: 4757, maximum_absolute_error: 5.7220458984375e-6 }, GPU 43.08333154767752 us
+MPP f16/f16 [17, 19, 23, 32, 32, 16] init=0: Comparison { elements: 323, maximum_absolute_error: 4.76837158203125e-7 }, GPU 14.749937690794468 us
+MPP f16/f16 [17, 19, 23, 16, 16, 8] init=2: Comparison { elements: 323, maximum_absolute_error: 1.1920928955078125e-6 }, GPU 20.33333294093609 us
+MPP bf16/bf16 [1, 1, 1, 64, 64, 32] init=0: Comparison { elements: 1, maximum_absolute_error: 0.0 }, GPU 15.125027857720852 us
+MPP bf16/bf16 [1, 1, 1, 16, 16, 8] init=2: Comparison { elements: 1, maximum_absolute_error: 0.0 }, GPU 20.04159614443779 us
+MPP bf16/bf16 [67, 71, 73, 64, 64, 32] init=0: Comparison { elements: 4757, maximum_absolute_error: 9.5367431640625e-7 }, GPU 15.25005791336298 us
+MPP bf16/bf16 [67, 71, 73, 16, 16, 8] init=2: Comparison { elements: 4757, maximum_absolute_error: 1.9073486328125e-6 }, GPU 36.16663161665201 us
+MPP bf16/bf16 [17, 19, 23, 32, 32, 16] init=0: Comparison { elements: 323, maximum_absolute_error: 2.384185791015625e-7 }, GPU 14.708377420902252 us
+MPP bf16/bf16 [17, 19, 23, 16, 16, 8] init=2: Comparison { elements: 323, maximum_absolute_error: 4.76837158203125e-7 }, GPU 26.416615583002567 us
+MPP f16/bf16 [1, 1, 1, 64, 64, 32] init=0: Comparison { elements: 1, maximum_absolute_error: 0.0 }, GPU 15.874975360929966 us
+MPP f16/bf16 [1, 1, 1, 16, 16, 8] init=2: Comparison { elements: 1, maximum_absolute_error: 0.0 }, GPU 19.66673880815506 us
+MPP f16/bf16 [67, 71, 73, 64, 64, 32] init=0: Comparison { elements: 4757, maximum_absolute_error: 1.9073486328125e-6 }, GPU 20.083272829651833 us
+MPP f16/bf16 [67, 71, 73, 16, 16, 8] init=2: Comparison { elements: 4757, maximum_absolute_error: 1.9073486328125e-6 }, GPU 42.49997437000275 us
+MPP f16/bf16 [17, 19, 23, 32, 32, 16] init=0: Comparison { elements: 323, maximum_absolute_error: 4.76837158203125e-7 }, GPU 14.208373613655567 us
+MPP f16/bf16 [17, 19, 23, 16, 16, 8] init=2: Comparison { elements: 323, maximum_absolute_error: 9.5367431640625e-7 }, GPU 26.416731998324394 us
+MPP bf16/f16 [1, 1, 1, 64, 64, 32] init=0: Comparison { elements: 1, maximum_absolute_error: 0.0 }, GPU 15.833298675715923 us
+MPP bf16/f16 [1, 1, 1, 16, 16, 8] init=2: Comparison { elements: 1, maximum_absolute_error: 0.0 }, GPU 20.000035874545574 us
+MPP bf16/f16 [67, 71, 73, 64, 64, 32] init=0: Comparison { elements: 4757, maximum_absolute_error: 2.384185791015625e-6 }, GPU 21.33334055542946 us
+MPP bf16/f16 [67, 71, 73, 16, 16, 8] init=2: Comparison { elements: 4757, maximum_absolute_error: 2.86102294921875e-6 }, GPU 42.750034481287 us
+MPP bf16/f16 [17, 19, 23, 32, 32, 16] init=0: Comparison { elements: 323, maximum_absolute_error: 4.76837158203125e-7 }, GPU 10.541640222072601 us
+MPP bf16/f16 [17, 19, 23, 16, 16, 8] init=2: Comparison { elements: 323, maximum_absolute_error: 4.76837158203125e-7 }, GPU 20.04159614443779 us
+ok
+test mpp::tests::device_mpp_prefill_shapes_and_large_ragged_differential ... prefill MPP f16 512x2048x2048: 1048576 outputs vs ascending-K fp32 reference, max error 0.000152587890625; envelope 0.002 + 0.0002*abs(reference); GPU 153.917 us
+prefill MPP f16 512x512x2048: 262144 outputs vs ascending-K fp32 reference, max error 0.000152587890625; envelope 0.002 + 0.0002*abs(reference); GPU 123.792 us
+prefill MPP f16 512x8192x2048: 4194304 outputs vs ascending-K fp32 reference, max error 0.000179290771484375; envelope 0.002 + 0.0002*abs(reference); GPU 565.583 us
+prefill MPP f16 512x2048x8192: 1048576 outputs vs ascending-K fp32 reference, max error 0.00066375732421875; envelope 0.002 + 0.0002*abs(reference); GPU 495.375 us
+prefill MPP f16 513x515x2053: 264195 outputs vs ascending-K fp32 reference, max error 0.000156402587890625; envelope 0.002 + 0.0002*abs(reference); GPU 122.875 us
+prefill MPP bf16 512x2048x2048: 1048576 outputs vs ascending-K fp32 reference, max error 0.000095367431640625; envelope 0.002 + 0.0002*abs(reference); GPU 143.833 us
+prefill MPP bf16 512x512x2048: 262144 outputs vs ascending-K fp32 reference, max error 0.00008392333984375; envelope 0.002 + 0.0002*abs(reference); GPU 122.000 us
+prefill MPP bf16 512x8192x2048: 4194304 outputs vs ascending-K fp32 reference, max error 0.000091552734375; envelope 0.002 + 0.0002*abs(reference); GPU 531.500 us
+prefill MPP bf16 512x2048x8192: 1048576 outputs vs ascending-K fp32 reference, max error 0.0004425048828125; envelope 0.002 + 0.0002*abs(reference); GPU 486.042 us
+prefill MPP bf16 513x515x2053: 264195 outputs vs ascending-K fp32 reference, max error 0.0000762939453125; envelope 0.002 + 0.0002*abs(reference); GPU 115.583 us
+ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 56 filtered out; finished in 23.16s

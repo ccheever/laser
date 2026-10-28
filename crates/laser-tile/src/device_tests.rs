@@ -23,7 +23,11 @@ fn differential_buffers(
         &instance,
         LoweringOptions {
             threads_per_threadgroup: threads,
-            simdgroup_matrices: matrices,
+            matmul: if matrices {
+                lowered::MatmulLowering::Simdgroup
+            } else {
+                lowered::MatmulLowering::Scalar
+            },
         },
     )
     .unwrap();

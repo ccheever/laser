@@ -51,7 +51,7 @@ fn zero_padding(p: &Option<String>) -> bool {
 /// Matches the load/dequant/matmul carry chain, by def-use and affine origins,
 /// never by kernel/parameter names. Other graphs retain their original order.
 pub(crate) fn plan(instance: &Instance, options: LoweringOptions) -> Option<Plan> {
-    if !options.simdgroup_matrices
+    if options.matmul == crate::lowered::MatmulLowering::Scalar
         || options.threads_per_threadgroup == 0
         || !options.threads_per_threadgroup.is_multiple_of(32)
     {
