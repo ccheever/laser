@@ -70,6 +70,10 @@ pub fn operation(instruction: &Instruction) -> Option<CollectiveOperation<'_>> {
             access: Access::Write,
         }),
         Instruction::MatrixMultiplyAccumulate { .. } => None,
+        Instruction::SimdSum { participants, .. } => return Some(CollectiveOperation {
+            participants: *participants,
+            footprints: vec![],
+        }),
         Instruction::Let { .. }
         | Instruction::Assign { .. }
         | Instruction::Store { .. }

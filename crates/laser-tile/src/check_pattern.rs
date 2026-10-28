@@ -192,6 +192,19 @@ impl Pattern<'_> {
         }
         use Expression::*;
         Ok(match x {
+            Index32(value) => {
+                let value = self.expr(value, env, depth + 1)?;
+                value.index()?;
+                value
+            }
+            Numeric(n) => {
+                crate::gemv_ir::validate_numeric(n, self.program)
+                    .map_err(crate::check::Failure::from)?;
+                for operand in n.operands() {
+                    self.expr(&operand, env, depth + 1)?;
+                }
+                Value::Data
+            }
             Int(_) => Value::Index {
                 scope: Scope::Threadgroup,
                 varying: false,
@@ -337,6 +350,21 @@ impl Pattern<'_> {
                         })? {
                             self.fresh(&mut env, name, Value::Attention)?;
                         }
+                    }
+                    SimdSum {
+                        result,
+                        input,
+                        participants,
+                    } => {
+                        crate::gemv_ir::validate_sum(*participants)
+                            .map_err(crate::check::Failure::from)?;
+                        if !matches!(env.get(input), Some(Value::Data)) {
+                            return Err(error(
+                                "E_CHECK_PATTERN",
+                                "SIMD sum requires a numeric local",
+                            ));
+                        }
+                        self.fresh(&mut env, result, Value::Data)?;
                     }
                     Let { name, ty, value } => {
                         let v = self.expr(value, &env, 0)?;

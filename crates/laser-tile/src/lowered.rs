@@ -15,6 +15,9 @@ pub enum ScalarType {
     U32,
     U16,
     U8,
+    /// Four fp32 registers, with componentwise arithmetic.
+    F32x4,
+    U8x4,
 }
 
 impl ScalarType {
@@ -28,6 +31,8 @@ impl ScalarType {
     }
     pub fn bytes(self) -> usize {
         match self {
+            Self::F32x4 => 16,
+            Self::U8x4 => 4,
             Self::Index => 8,
             Self::F32 | Self::I32 | Self::U32 => 4,
             Self::U16 => 2,
@@ -62,6 +67,12 @@ pub enum IndexOp {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Expression {
+    /// Index evaluated through an unsigned 32-bit MSL temporary, then widened
+    /// back to the signed 64-bit index type before further arithmetic. TC3
+    /// proves 0 <= value <= u32::MAX, so the narrowing never truncates.
+    Index32(Box<Self>),
+    /// Fixed numeric/vector operations. Memory operands remain inspectable.
+    Numeric(Box<crate::gemv_ir::Numeric>),
     Int(i64),
     F32Bits(u32),
     Variable(String),
@@ -169,6 +180,17 @@ pub enum MatrixElement {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Instruction {
     Attention(crate::attention_lower::AttentionInstruction),
+    /// Synchronous fp32 sum over each declared complete 32-lane SIMD group.
+    /// `input` is an existing numeric local; defines `result` in every lane.
+    /// The schedule reference uses five simultaneous butterfly rounds with
+    /// XOR partners 16, 8, 4, 2, 1 (one rounded fp32 add per round). There are
+    /// no memory effects. MSL `simd_sum`'s vendor-selected tree is trusted only
+    /// within the declared gamma envelope, not as bit-exact tree refinement.
+    SimdSum {
+        result: String,
+        input: String,
+        participants: crate::collective::Participants,
+    },
     Let {
         name: String,
         ty: ScalarType,
@@ -230,14 +252,14 @@ pub enum Instruction {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LoweringOptions {
     pub threads_per_threadgroup: usize,
-    /// Use 8x8 matrix intrinsics when all three tile extents are multiples of 8.
-    /// Otherwise use the ordered scalar implementation.
+    /// Enable optimized floating paths: fused q4 GEMV for its recognized
+    /// graph, or 8x8 matrices for eligible tiles. False keeps ordered scalars.
     pub simdgroup_matrices: bool,
 }
 
 impl LoweringOptions {
-    /// The single decision between the matrix and ordered scalar matmul paths.
-    /// The comparison envelope relies on it: only matrix paths reassociate.
+    /// The decision between matrices and scalars in the generic lowering.
+    /// Its envelope uses this predicate; fused q4 GEMV shares gemv::plan.
     pub fn matmul_uses_matrices(&self, a: TileType, b: TileType) -> bool {
         self.simdgroup_matrices
             && self.threads_per_threadgroup.is_multiple_of(32)

@@ -66,6 +66,9 @@ pub fn comparison_envelopes(
     inputs: &Buffers,
 ) -> Result<BTreeMap<String, Envelope>> {
     crate::attention_envelope::reject_automatic(instance)?;
+    if let Some(envelopes) = crate::gemv_envelope::comparison(instance, program, inputs)? {
+        return Ok(envelopes);
+    }
     if program.matrix_operations() == 0 {
         return Ok(instance
             .kernel()

@@ -14,6 +14,12 @@ mod check_affine;
 mod check_pattern;
 pub mod collective;
 mod envelope;
+pub mod gemv;
+mod gemv_check;
+mod gemv_envelope;
+pub mod gemv_ir;
+#[cfg(test)]
+mod gemv_tests;
 mod host;
 mod interpret;
 mod lower;

@@ -50,6 +50,9 @@ fn literal_expression(element: ElementType, text: &str) -> Result<X> {
 // @ref LLP 0010#574-if-the-tile-compiler-is-built — the final representation
 // exposes every memory operation and barrier; lowering remains trusted for math.
 pub fn lower(instance: &Instance, options: LoweringOptions) -> Result<ThreadgroupProgram> {
+    if let Some(program) = crate::gemv::try_lower(instance, options, Default::default())? {
+        return Ok(program);
+    }
     if options.threads_per_threadgroup == 0 || options.threads_per_threadgroup > 1024 {
         return Err(Diagnostic::new(
             "E_SCHEDULE",
