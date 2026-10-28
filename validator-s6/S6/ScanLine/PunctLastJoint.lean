@@ -48,7 +48,9 @@ theorem punct_last_joint (a : EntryInput) (c : Config) (s : Scope) (state : LexS
       LocalEffect ["i","s"] s (punctDepthFinal (punctAdvanceFinal s cursor code) byte state.depth) ∧
       LiveFrame scanLineFn t ∧ Source a t ∧
       Inputs t (({state with depth := closed byte (opened byte state.depth)}).values "s@1319" ++ [("bad_col@1360",u32 bad)]) ∧
-      Inputs t [("i@1393",u64 (cursor+punctStep code)),("kind@1773",u32 code)] := by
+      Inputs t [("i@1393",u64 (cursor+punctStep code)),("kind@1773",u32 code)] ∧
+      t.frame.read t.state "begin@1610" = c.frame.read c.state "begin@1610" ∧
+      t.frame.read t.state "end@1289" = c.frame.read c.state "end@1289" := by
   let initial := {c with todo := .stmt punctLast::c.todo}
   let prepStart := {c with todo := .stmt punctAdvancePrep::.stmt punctAdvanceTail::c.todo}
   have first : step lexerS3 initial = .next prepStart := rfl
@@ -122,9 +124,17 @@ theorem punct_last_joint (a : EntryInput) (c : Config) (s : Scope) (state : LexS
     simpa only [depthBase,rFrame] using tShared
   refine ⟨t,alloc_checked_normal (read_path_alloc whole (fun _ member => member)) tTodo,
     tFrame.trans rFrame,tCallers.trans (by obtain ⟨_,_,_,_,_,callers,_⟩ := prefixPath; exact callers),
-    source,tFields,tHeader,tShared,?_,tLive,tSrc,tInput,afterDepth⟩
-  exact (sourceEffect.widen (by intro n member; cases List.mem_singleton.mp member; simp)).trans
-    (depthEffect.widen (by intro n member; cases List.mem_singleton.mp member; simp))
+    source,tFields,tHeader,tShared,?_,tLive,tSrc,tInput,afterDepth,?_,?_⟩
+  · exact (sourceEffect.widen (by intro n member; cases List.mem_singleton.mp member; simp)).trans
+      (depthEffect.widen (by intro n member; cases List.mem_singleton.mp member; simp))
+
+  · obtain ⟨_,_,_,_,frame,_,effect⟩ := whole
+    rw [frame]
+    exact effect.1.2.2.2.2.2 "begin@1610" (by simp [postRO,extra])
+
+  · obtain ⟨_,_,_,_,frame,_,effect⟩ := whole
+    rw [frame]
+    exact effect.1.2.2.2.2.2 "end@1289" (by simp [postRO,Scan.scanKeep,Scan.scanReadonly])
 
 #print axioms punct_last_joint
 end S6.ScanLine

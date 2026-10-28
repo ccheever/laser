@@ -16,6 +16,9 @@ def SafePath (a : EntryInput) (c t : Config) : Prop := ∃ n,
 
 namespace SafePath
 
+theorem todoStep (next : step lexerS3 c = .next {c with todo}) : SafePath a c {c with todo} :=
+  ⟨1,.single next,(by simp only [AccessSafe,next]; exact ⟨Or.inl rfl,trivial⟩),immutable_refl _ _ _⟩
+
 theorem of_alloc (path : AllocReadPath lexerS3 a keep c t) : SafePath a c t := by
   obtain ⟨n,steps,safe,immutable,_⟩ := path
   exact ⟨n,steps,safe,immutable⟩

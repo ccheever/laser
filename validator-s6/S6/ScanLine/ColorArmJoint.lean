@@ -32,7 +32,8 @@ theorem color_arm_joint (callees : Callees) (a : EntryInput) (c : Config) (s : S
       LiveFrame scanLineFn t ∧ ScanInvariant a t initial current start finish next available ∧
       cursor < next ∧ next ≤ finish ∧ t.frame.read t.state "i@1393" = .ok (u64 next) ∧
       (accept = true → t.frame.read t.state "kind@1773" = .ok (u32 5) ∧
-        machineRead final.context final.loans "kind" = .ok (Val.nat .u32 5)) := by
+        machineRead final.context final.loans "kind" = .ok (Val.nat .u32 5)) ∧
+      t.frame.read t.state "begin@1610" = c.frame.read c.state "begin@1610" := by
   have bound : finish ≤ a.n := inv.2.2.2.2.2.2.1
   have hn : a.n ≤ 16777214 := inv.1.1.1.1
   obtain ⟨u,middle,next,pre,frameU,callersU,readU,sourcePrefix,localPrefix,headerU,sharedU,liveU,srcU,inputsU,lower,upper,todoU⟩ :=
@@ -96,7 +97,7 @@ theorem color_arm_joint (callees : Callees) (a : EntryInput) (c : Config) (s : S
   have effect := preEffect.trans (alloc_effect liveU frameT callersT readT)
   have liveT := liveU.after frameT callersT readT.grows (readT.fresh (fun b hb => (liveU.bounds b hb).1) liveU.fresh)
   have invT := invariant_alloc invU frameT readT
-  refine ⟨accept,t,final,next,whole,effect,source,sourceShared,finalFields,finalHeader,keeps,liveT,invT,lower,upper,?_,?_⟩
+  refine ⟨accept,t,final,next,whole,effect,source,sourceShared,finalFields,finalHeader,keeps,liveT,invT,lower,upper,?_,?_,?_⟩
   · have kept : u.frame.read t.state "i@1393" = u.frame.read u.state "i@1393" := readT.params _ (by simp [routeKeep,scanKeep,scanReadonly])
     rw [frameT,kept]
     exact cursorU
@@ -110,6 +111,9 @@ theorem color_arm_joint (callees : Callees) (a : EntryInput) (c : Config) (s : S
       have read : machineRead (put counted "kind" (Val.nat .u32 5)).context counted.loans "kind" = .ok (Val.nat .u32 5) :=
         read_put_scalar (Bool.or_eq_false_iff.mp afterCount.caller.kind).2
       simpa only [final,colorTailScope,yes,↓reduceIte,put_loans] using read⟩
+
+  · rw [frameT,readT.params "begin@1610" (by simp [routeKeep]),frameU]
+    exact readU.1.2.2.2.2.2 "begin@1610" (by simp [quoteKeep])
 
 #print axioms color_arm_joint
 end S6.ScanLine

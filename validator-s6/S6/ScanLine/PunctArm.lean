@@ -1,3 +1,4 @@
+import S6.ScanLine.ArmLocals
 import S6.ScanLine.PunctHeadJoint
 import S6.ScanLine.PunctLastJoint
 import S6.ScanLine.Execution
@@ -33,7 +34,12 @@ theorem punct_arm_joint (callees : Callees) (a : EntryInput) (c : Config) (s : S
       Inputs t (afterState.values "s@1319" ++ [("bad_col@1360",u32 bad)]) ∧
       (refuse = false → cursor < next ∧ next ≤ finish ∧
         ∃ kind, kind ≤ 41 ∧ t.frame.read t.state "kind@1773" = .ok (u32 kind) ∧
-          machineRead final.context final.loans "kind" = .ok (Val.nat .u32 kind)) := by
+          machineRead final.context final.loans "kind" = .ok (Val.nat .u32 kind)) ∧
+      ArmLocals s final ∧ t.frame.read t.state "begin@1610" = c.frame.read c.state "begin@1610" ∧
+      (refuse = false → ∃ depth, afterState = {state with depth} ∧ depth ≤ state.depth+1) ∧
+      final.context.heap = s.context.heap ∧
+      (refuse = false → t.frame.read t.state "i@1393" = .ok (u64 next)) ∧
+      t.frame.read t.state "end@1289" = c.frame.read c.state "end@1289" := by
   let right := punctNext a c.state.mem cursor finish
   let code := punctCode byte.toNat right.toNat
   obtain ⟨h,headPath,hTodo,sourceHead,hShared,hLive,hSrc,kindRead,codeBound,twoByte⟩ :=
@@ -61,7 +67,10 @@ theorem punct_arm_joint (callees : Callees) (a : EntryInput) (c : Config) (s : S
           simpa only [punctHeadFlow,zero,ite_true] using sourceHead) (by intro bad; cases bad)
       simpa only [punctHeadSource,List.take_append_drop] using joined
     exact ⟨true,cursor,h,punctKindScope s code,state,checked,hFrame,hCallers,source,kindFields,kindHeader,hShared,hLive,hSrc,hInput,
-      (by intro bad; cases bad)⟩
+      (by intro bad; cases bad),
+      ArmLocals.of_effect (punct_kind_effect (code := code)) (by simp) (by simp) (by simp),
+      (by rw [hFrame]; exact hEffect.params "begin@1610" (by simp [vendorKeep,extra])),(by intro bad; cases bad),rfl,(by intro bad; cases bad),
+      (by rw [hFrame]; exact hEffect.params "end@1289" (by simp [vendorKeep,Scan.scanKeep,Scan.scanReadonly]))⟩
   · let lastStart := {h with todo := .stmt punctLast::c.todo}
     have skip : step lexerS3 h = .next lastStart := by
       rw [←Split.restore_todo hTodo]
@@ -82,7 +91,7 @@ theorem punct_arm_joint (callees : Callees) (a : EntryInput) (c : Config) (s : S
     have lastShared : SharedStateAgree scanLineFn lastBase.frame lastBase.state (punctKindScope s code).context := by rw [hFrame]; exact hShared
     have lastBad := (punct_kind_effect (s := s) (code := code)).reads "bad_col" (by simp)
     have lastByte := (punct_kind_effect (s := s) (code := code)).machineRead (by simp : "c" ∉ ["kind"])
-    obtain ⟨t,tail,tFrame,tCallers,sourceTail,tFields,tHeader,tShared,tEffect,tLive,tSrc,tInput,tReads⟩ :=
+    obtain ⟨t,tail,tFrame,tCallers,sourceTail,tFields,tHeader,tShared,tEffect,tLive,tSrc,tInput,tReads,tBegin,tEnd⟩ :=
       punct_last_joint a lastBase (punctKindScope s code) state bad cursor finish code byte
         (Split.live_todo hLive _) hSrc kindHeader kindFields (lastBad.trans badRead) (lastByte.trans byteRead)
         kindSource lastShared hInput lastInput bound progress.2.1 codeBound room
@@ -99,10 +108,24 @@ theorem punct_arm_joint (callees : Callees) (a : EntryInput) (c : Config) (s : S
         (punctDepthFinal (punctAdvanceFinal (punctKindScope s code) cursor code) byte state.depth).loans "kind" = .ok (Val.nat .u32 code) :=
       (tEffect.machineRead (by simp)).trans kindSource
     refine ⟨false,cursor+punctStep code,t,_,{state with depth := closed byte (opened byte state.depth)},
-      SafePath.normal whole tTodo callers,tFrame.trans hFrame,callers,source,tFields,tHeader,?_,tLive,tSrc,tInput,?_⟩
+      SafePath.normal whole tTodo callers,tFrame.trans hFrame,callers,source,tFields,tHeader,?_,tLive,tSrc,tInput,?_,?_,?_,?_,?_,?_,?_⟩
     · simpa only [lastBase,hFrame] using tShared
     · intro _
       exact ⟨progress.1,progress.2.1,code,codeBound,tReads ("kind@1773",u32 code) (by simp),sourceKind⟩
+
+    · exact (ArmLocals.of_effect (punct_kind_effect (code := code)) (by simp) (by simp) (by simp)).trans
+        (ArmLocals.of_effect tEffect (by simp) (by simp) (by simp))
+    · exact tBegin.trans (by rw [hFrame]; exact hEffect.params "begin@1610" (by simp [vendorKeep,extra]))
+    · intro _
+      refine ⟨closed byte (opened byte state.depth),rfl,?_⟩
+      unfold closed opened
+      split <;> split <;> omega
+
+    · exact tEffect.heap.trans (punct_kind_effect (s := s) (code := code)).heap
+    · intro _
+      exact tReads ("i@1393",u64 (cursor+punctStep code)) (by simp)
+
+    · exact tEnd.trans (by rw [hFrame]; exact hEffect.params "end@1289" (by simp [vendorKeep,Scan.scanKeep,Scan.scanReadonly]))
 
 #print axioms punct_arm_joint
 end S6.ScanLine

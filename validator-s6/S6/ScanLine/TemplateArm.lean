@@ -1,3 +1,4 @@
+import S6.ScanLine.ArmLocals
 import S6.ScanLine.TemplateCall
 import S6.ScanLine.TemplateSource
 import S6.ScanLine.PunctAdvance
@@ -34,7 +35,8 @@ theorem template_arm_joint (callees : Callees) (a : EntryInput) (c : Config) (s 
       CursorScope a final next finish ∧ LiveFrame scanLineFn t ∧ Source a t ∧ Tokens a t ∧ TokenPrefix a t state.ntok ∧
       cursor ≤ next ∧ next ≤ finish ∧ t.frame.read t.state "i@1393" = .ok (u64 next) ∧
       (tag = true → cursor < next ∧ t.frame.read t.state "kind@1773" = .ok (u32 4) ∧
-        machineRead final.context final.loans "kind" = .ok (Val.nat .u32 4)) := by
+        machineRead final.context final.loans "kind" = .ok (Val.nat .u32 4)) ∧
+      ArmLocals s final ∧ t.frame.read t.state "begin@1610" = c.frame.read c.state "begin@1610" := by
   let afterBefore : Validator.Showcase.FragmentV1.Stmt := .seq (.seq templateArg Scan.templateStatement) templateCopies
   let d0 := {c with todo := .stmt afterBefore::.stmt templatePost::c.todo}
   obtain ⟨r,before,fr,er,ar⟩ := read_exec (c := d0) src (Split.live_todo live _) input template_before_run
@@ -151,11 +153,20 @@ theorem template_arm_joint (callees : Callees) (a : EntryInput) (c : Config) (s 
     have afterShared := shared_read_effect actual (restrict_read afterRead (fun _ member => List.mem_append_left _ member))
     simpa only [callEffect.1,callBase,frameUC] using afterShared
   refine ⟨tag,t,final,if tag then payload else cursor,whole,effect,source,sourceShared,finalFields,
-    template_tail_header boundHeader,liveT,srcT,tokensT,prefixT,nextBounds.1,nextBounds.2.1,?_,?_⟩
+    template_tail_header boundHeader,liveT,srcT,tokensT,prefixT,nextBounds.1,nextBounds.2.1,?_,?_,?_,?_⟩
   · exact ap _ _ (by cases tag <;> rfl)
   · intro yes
     subst tag
     exact ⟨nextBounds.2.2 rfl,ap _ _ rfl,read_put_scalar (Bool.or_eq_false_iff.mp boundHeader.caller.kind).2⟩
+
+  · exact (ArmLocals.of_effect scratchEffect (by simp) (by simp) (by simp)).trans
+      (ArmLocals.with_heap.trans ((ArmLocals.of_effect
+        (show LocalEffect ["template"] afterCall boundScope from LocalEffect.bind (by simp)) (by simp) (by simp) (by simp)).trans
+          (ArmLocals.of_effect (template_tail_effect (tag := tag) (payload := payload)) (by simp) (by simp) (by simp))))
+  · have afterBegin : v.frame.read t.state "begin@1610" = v.frame.read v.state "begin@1610" :=
+      afterRead.1.2.2.2.2.2 "begin@1610" (by simp [quoteKeep])
+    rw [frameTV,afterBegin]
+    exact (other "begin@1610" (by decide) (by decide)).trans (by rw [frameUC]; exact prefixEffect.1.2.2.2.2.2 "begin@1610" (by simp [quoteKeep]))
 
 #print axioms template_arm_joint
 end S6.ScanLine

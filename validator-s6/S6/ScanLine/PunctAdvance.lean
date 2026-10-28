@@ -46,9 +46,13 @@ theorem punct_advance_source (header : CursorScope a s cursor finish)
 
 theorem fields_local (fields : FieldsAgree s.context state) (effect : LocalEffect writes s t) (untouched : "s" ∉ writes) :
     FieldsAgree t.context state := by
-  intro name value member
-  simp only [effect.reads "s" untouched]
-  exact fields name value member
+  constructor
+  · intro name value member
+    simp only [effect.reads "s" untouched]
+    exact fields name value member
+  · intro name absent
+    simp only [effect.reads "s" untouched]
+    exact fields.missing name absent
 
 theorem state_bundle_kept : ∀ nv ∈ state.values "s@1319" ++ [("bad_col@1360",u32 bad)], nv.1 ∈ Scan.scanReadonly := by
   intro nv member

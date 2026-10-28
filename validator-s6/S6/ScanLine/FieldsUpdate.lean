@@ -18,11 +18,18 @@ theorem fields_update (fields : FieldsAgree context before) (old : (name,oldValu
       (field = name ∧ value = newValue) ∨ (field ≠ name ∧ (field,value) ∈ stateFields before)) :
     FieldsAgree (fieldContext context "s" name newValue) after_ := by
   have read := fields name oldValue old
-  intro field value member
-  rcases changed field value member with ⟨rfl,rfl⟩ | ⟨different,original⟩
-  · exact field_read_same read
-  · rw [field_read_other read different]
-    exact fields field value original
+  constructor
+  · intro field value member
+    rcases changed field value member with ⟨rfl,rfl⟩ | ⟨different,original⟩
+    · exact field_read_same read
+    · rw [field_read_other read different]
+      exact fields field value original
+  · intro field absent
+    have named : name ∈ stateNames := by
+      simp only [stateFields,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at old
+      rcases old with ⟨rfl,_⟩ | ⟨rfl,_⟩ | ⟨rfl,_⟩ | ⟨rfl,_⟩ | ⟨rfl,_⟩ | ⟨rfl,_⟩ | ⟨rfl,_⟩ | ⟨rfl,_⟩ <;> decide
+    rw [field_read_other (other := field) read (fun equal => absent (equal.symm ▸ named))]
+    exact (fields.missing field absent).trans (state_missing absent)
 
 theorem fields_depth (fields : FieldsAgree context before) :
     FieldsAgree (fieldContext context "s" "depth" (Val.nat .size depth)) {before with depth} := by

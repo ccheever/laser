@@ -1275,158 +1275,154 @@ end 2026-10-27T21:57:28Z. Elapsed wall clock: 2:00:49; within the restarted eigh
 
 ## scan_line
 
-**Status:** In progress; the normal headline is not yet proved.  
-**Author:** Codex, lane sc-s6scan  
-**Started:** 2026-10-27T20:01:31Z  
-**Deadline:** 2026-10-28T06:01:31Z
+**Status:** M1–M4 complete, including both unconditional theorems.
+**Author:** Codex, lane sc-s6scan
+**Started:** 2026-10-27T20:01:31Z
+**Continuation started:** 2026-10-28T00:05:09Z
+**Deadline:** 2026-10-28T06:01Z
 
-[inferred] (orchestrator) This lane assumes the twelve immediate callees'
-frozen joints and works in new `S6/ScanLine/` modules. The assignment is the
-conditional scan refinement of LLP 0002.003.001 §8; it does not authorize helper
-proofs, changes to `Joint.lean`, or changes to the frozen IR. No file is staged
-or committed.
+[inferred] (orchestrator) The assignment is LLP 0002.003.001 §8's scan lane:
+prove the actual `scan_line` surface term under the twelve immediate callee
+joints, then close those hypotheses with `helpers_ready`. The continuation
+explicitly requires the supplementary `emit_fields` pair. No helper joint,
+frozen IR, `Joint.lean`, or other validator package was changed. Nothing was
+staged or committed.
 
-[observed] `S6/ScanLine/Callees.lean` defines the conjunction of all twelve
-`Normal`/`Trap` pairs at `Joint.Entry`'s existing S3 predicates. `Entry.lean`
-defines `ScanLineEntry` from S3 `ScanReady`, its exact input bundle, source
-descriptor/State/scalar correspondence, writable `s`/`bad_col`, availability
-of source locals and the token-region permission needed by nested inout calls.
-Both caller stacks and unrelated source permissions remain arbitrary.
+[observed] The four requested theorems are kernel checked:
 
-[observed] `NoFailure.lean` proves `S6.ScanLine.scan_line_trap` on precisely
-`Callees → Joint.Trap scanLineFn scanLine ScanLineEntry`. S3's checked normal
-completion rules out the admitted failures before the captured return. A path
-that steps past that return must pop an IR caller and violates `Within`.
-There is no empty-caller or source-completion hypothesis. The printed axioms
-are exactly `propext`, `Classical.choice`, `Quot.sound`.
+- `S6.ScanLine.scan_line_normal : Callees → Joint.Normal scanLineFn scanLine ScanLineEntry`;
+- `S6.ScanLine.scan_line_trap : Callees → Joint.Trap scanLineFn scanLine ScanLineEntry`;
+- `S6.ScanLine.scan_line_normal_closed : Joint.Normal scanLineFn scanLine ScanLineEntry`;
+- `S6.ScanLine.scan_line_trap_closed : Joint.Trap scanLineFn scanLine ScanLineEntry`.
 
-[observed] `State.lean` proves full `InoutsAgree` from all eight State field
-observations and `bad_col`, independently of source field-list order. Its
-`seen_write_changes_record_order` is a kernel-checked limitation of using
-`Joint.Entry.state` as a caller invariant: `Target.field.write` moves `seen`
-to the front, whereas that entry predicate requires the declaration-ordered
-`stateFields`. This is not a refutation of source refinement. The frozen joint
-is unchanged; a local transport adapter is still needed before applying its
-canonical `emit` entry after the classification writes.
+[observed] [Normal.lean](S6/ScanLine/Normal.lean) constructs the checked IR
+segment and the actual source `BodyPath`, with matching u32 return, entire
+memory and initialized-bit functions, all eight State fields (`ntok`, `nref`,
+`depth`, `line`, `base`, `seen`, `first`, `second`) and `bad_col`.
+[Closed.lean](S6/ScanLine/Closed.lean) instantiates `Callees` from
+`Joint.helpers_ready`; its emit members are `emitFieldsNormal` and
+`emitFieldsTrap`. Both IR and source caller continuations remain arbitrary.
+There is no source-completion, search-fuel, or empty-caller hypothesis.
 
-[observed] `Whitespace.lean` pairs the selected whitespace arm with S3's
-checked continue segment, preserving the whole shared heap/init functions,
-every State field and `bad_col`. The source-side theorem begins at the selected
-arm; the surrounding source byte binding and `space` call are not yet assembled
-into the whole source body. `Prefix.lean`, `Loop.lean`, `Calls.lean`, `Local.lean`
-and `Read.lean` supply shared actual-scope construct/call/effect rules. No helper
-normal or trap theorem is proved in this lane.
+[observed] `ScanLineEntry` retains S3's `ScanReady`, its exact input bundle,
+matching source descriptors/State/scalars, writable `s` and `bad_col`, free
+local loans and the token-region permission needed by nested inout calls.
+`NoFailure.lean` discharges the trap joint by S3's checked completion and the
+`Within` boundary: an admitted failure cannot precede that return, and a path
+past it pops a caller. This is a proved exclusion of the trap antecedent,
+not an omitted State or diagnostic observation.
 
-[observed] `QuoteBody.lean` checks the closing quote, plain byte, terminal
-backslash and escaped-byte source prefixes. All six permitted escape bytes use
-one certificate. The source reads, target-before-RHS checks, readonly updates,
-loans and early refusal 4 are those of the exact source machine. `QuoteJoint.lean`
-pairs all ten existing S3 byte/escape certificates with these four source
-certificates, retaining both caller stacks, every inout and full heap/init
-equality. Its `quote_body_joint` prints exactly the three permitted axioms.
-`QuoteLoop.lean` then pairs the nested rank induction; `QuoteArmJoint.lean`
-composes the entire selected quoted arm, including refusals 4 and 5. Its
-`quote_arm_joint` has only the three permitted standard axioms.
+### Composition and the emit review fix
 
-[observed] `CursorLoop.lean` proves one generic predicate/cursor loop with
-actual annotations. `DigitLoop.lean` pairs it with S3
-`ScanDecimal.digit_loop_exact` at the common endpoint for all three decimal
-loops. `NumberPrefix.lean` now composes whole, fraction and exponent scanning
-with S3 at the same numeric endpoint and exponent flag. `NumberArm.lean` now closes the complete selected decimal arm,
-including the actual `number_overflows` call, refusal 3, and kind 2. The
-source caller is restored exactly on the read-only call; full State and
-`bad_col` observations survive all stages. The headline arm audit has only
-`propext`, `Classical.choice`, and `Quot.sound`.
-`LocalEffect.lean` is an extensional effect predicate shared by these loops;
-it contains no branch history.
+[observed] `Callees.emit_joint` uses `Entry.emit_fields` for both normal and
+trap joints. `EmitScope.lean` prepares the six arguments in written order,
+including the toks reservation and the subsequent State loan. `EmitCallee.lean`
+applies the assumed joint at that actual, unnormalized entry. It reuses the
+helper lane's existing actual-scope source certificate only to identify the
+returned record by machine determinism. `EmitCall.lean` performs the real IR
+return and source copy-out. No caller proof uses `emit_fields_iff_canonical`,
+`canonicalScope`, or the frozen `emit_normal` at a real call.
+
+[observed] `FieldsAgree` now retains the field-name schema as well as all eight
+values. Field writes preserve the machine's move-to-front order. The seven
+unfinished `RecordTransport/` modules from session 1 were removed; no record
+normalization transport is built or used.
+
+[observed] `FrontJoint.lean`, `VendorContext.lean` and `Dispatch.lean` compose
+the actual byte read, whitespace/comment tests, diagnostic conversion, vendor
+binding and complete nested dispatcher. `ArmResult` is one shared endpoint
+relation. `CommitJoint.lean` joins every successful arm through classification,
+seen increment and emit. `Body.lean` and `OuterLoop.lean` use one outer rank
+induction, with the actual invariant checks on continue/break and the actual
+previous rank. `LoopHeader` preserves unrelated inherited readonly names;
+mutable `kind` is installed when the source reaches its binding.
+
+[observed] Shared adapters resolve two weaknesses of the frozen observations:
+`returnValues` alone does not identify a source value constructor, and a joint's
+normal segment alone does not select the same pending return as a stronger S3
+footprint specification. `ResultShape/`, `Plain/`, `ReturnBoundary.lean` and the
+caller-transport modules provide checked local adapters. They add no helper
+normal/trap theorem and assume no source execution.
+
+| Arm | First selected-arm check, UTC on 2026-10-27 | Generic composition and concrete work |
+|---|---|---|
+| Whitespace | 20:27:39 | Generic binding, scalar call, increment and continue; complete outer continue edge now included. |
+| Identifiers/vendor | 22:57:10; vendor prelude 22:59:53 | Generic conditional/call/copy-out and assignment joins; shared unsigned-kind and pending-return adapters were needed. |
+| Decimal numbers | 22:29:53 | One generic cursor loop serves whole/fraction/exponent scans; concrete fraction/sign/exponent prefixes and the actual overflow call select refusal 3 or kind 2. |
+| Quoted strings | 21:16:13 | One nested rank induction; four source byte/escape prefixes pair ten inherited S3 cases. The six valid escapes share one certificate; refusals 4/5 retain the actual cursor and bad_col. |
+| Templates | 23:35:38 | Generic reservations, Option call/unwrap and source restoration; the None/Some choices retain scratch writes and refusal 6. |
+| Hex colors | 23:50:58 | Generic cursor/control rules; the IR adapter reuses seven byte ranges plus stop, and 44 count/following-byte cases plus the invalid-count case. These are concrete case applications. |
+| Punctuation | 23:20:55 | Generic lookahead, scalar call, cursor charge and field writes; one opening and one closing depth certificate cover every bracket byte and refusal 7. |
+
+[observed] All these selected arms are integrated into the complete body and
+headline as of 2026-10-28T00:54:58Z. There are **zero new per-branch execution
+histories or per-branch effect relations**. The concrete certificates above are
+not counted as generic rules.
+
+[observed] The complete scan folder contains **136 Lean modules, 12,659 lines,
+and 602 explicit theorem declarations**; the largest file has 346 lines. A
+source-declaration count separates **332 theorems in 58 shared rule/adapter
+modules** from **270 in 78 concrete source/control modules**. The shared group
+covers scope/heap/permission updates, caller and return adapters, value-shape
+preservation, generic loops/calls, and the common emit boundary; the concrete
+group includes syntax equalities, selected-arm certificates, selectors and
+function assembly. These counts include session 1 and exclude inherited S3
+proofs and the helper lane. They are not a claim that 332 new language-semantic
+rules were required.
+
+### Checkpoints and verification
+
+[observed] Checkpoint timestamps are captured `date -u` observations after the
+corresponding successful check, not inferred process-completion times.
 
 | Checkpoint | UTC |
 |---|---|
-| Start (`date -u`) | 2026-10-27T20:01:31Z |
-| M1 callee bundle and local entry, first checked observation | 2026-10-27T20:04:20Z |
-| Trap headline and checked no-failure rule, standard-axiom observation | 2026-10-27T20:07:55Z |
-| Whitespace selected-arm joint checked, observed | 2026-10-27T20:27:39Z |
-| Quoted-body source certificates checked, observed | 2026-10-27T20:38:34Z |
-| Paired quoted-body joint checked, observed | 2026-10-27T20:46:14Z |
-| Complete selected quoted arm checked, observed | 2026-10-27T21:16:13Z |
-| Shared decimal digit-loop joint checked, observed | 2026-10-27T21:24:34Z |
-| Decimal prefix through exponent checked, observed | 2026-10-27T21:29:06Z |
-| Complete decimal selected arm, including overflow call, checked (`date -u`) | 2026-10-27T22:29:53Z |
+| Original start | 2026-10-27T20:01:31Z |
+| M1 original callee bundle and local entry | 2026-10-27T20:04:20Z |
+| Conditional trap joint | 2026-10-27T20:07:55Z |
+| Continuation start | 2026-10-28T00:05:09Z |
+| Actual emit_fields call/return checked | 2026-10-28T00:14:05Z |
+| Common classification/emit commit checked | 2026-10-28T00:19:11Z |
+| Whole dispatcher and vendor context checked | 2026-10-28T00:46:00Z |
+| M2 integrated; M3 conditional and closed joints checked | 2026-10-28T00:54:58Z |
+| Full package build checked | 2026-10-28T00:56:51Z |
+| Explicit axiom audit and source self-test checked | 2026-10-28T00:57:57Z |
+| M4 / end | 2026-10-28T01:01:03Z |
 
-[inferred] Decisions within the brief's scope: represent the callee conjunction
-as a `Prop` structure with twelve paired fields; define the missing scan entry
-locally; reuse S3 normal completion to discharge the trap obligation; generalize
-prefix composition to actual `Scope`s; observe State extensionally by fields;
-and retain the existing S3 symbolic certificates for the quote-body pairing.
-The selected whitespace and quoted-body source certificates use generic rules
-with zero per-branch histories. Whole-arm counts, the remaining estimate and
-final required verification will be recorded when this time box closes.
+[observed] Final verification:
 
-[observed] `ResultShape/` proves generic preservation of syntactic boolean,
-Option<size> and literal integer return shapes through the actual source
-machine, including nested calls and all continuations. `CalleeResult.lean`
-checks the relevant existing return syntax and applies supplied joints. This
-repairs a local composition weakness: `returnValues` is not injective on `Val`
-(e.g. a singleton record may flatten like a primitive). No helper normal/trap
-joint is proved by these shape checks.
-
-[observed] `ReturnBoundary.lean`, `CallerTransport.lean`, `CallerCalls.lean`,
-`CallerPaths.lean` and `CalleeSpec.lean` supply a generic local adapter to combine
-the supplied joint with its existing S3 footprint specification. Internally it
-stops suspended continuations, identifies the same pending return, and
-transports the body path and safety trace back to the original arbitrary
-callers. `normal_with_spec` and `checked_callers_transport` print only the
-three standard axioms. `HeapFields.lean` separately proves preservation of
-source heap-view private cells, allocation counter and access log, allowing
-read-only byte/init effects to recover the exact source caller heap.
-
-[observed] `Plain/` checks generic preservation of unsigned source primitive
-kinds through successful operations, context/copy-out/memory operations, all
-source continuations and nested calls in the statically closed endpoint-helper
-syntax. `NumericCallee.lean` combines this with the assumed normal joint and
-existing S3 footprint; it adds no source-completion premise. `EndpointCall.lean`
-then checks both actual endpoint call sites, with exact source caller restoration.
-`IdentifierArm.lean` checks the complete selected identifier arm, including
-vendor reuse versus the actual `ident_end` call, cursor progress and kind 1.
-All three headline adapter/arm audits contain only the allowed standard axioms.
-
-| Additional checkpoint | UTC |
+| Command | Result |
 |---|---|
-| Unsigned primitive machine adapter checked, observed | 2026-10-27T22:49:05Z |
-| Both endpoint call sites and complete identifier selected arm checked, observed | 2026-10-27T22:57:10Z |
+| `lake build S6.ScanLineAxioms` | Pass, 2,861 jobs; all four headlines use exactly the three standard axioms. |
+| `lake build` | Pass, 2,874 jobs; 2,155 printed axiom reports contain no nonstandard axiom. |
+| `lake env lean S6/ScanLineAxioms.lean` | Pass, 27 explicit reports; each uses a subset of `propext`, `Classical.choice`, `Quot.sound`. |
+| `python3 check_source.py --self-test` | Pass, 23/23 source round trips and 104/104 normalization/mutation regressions. |
+| `git diff --check` | Pass. |
+| `npm run check` | Pass, all seven budget categories, 22/22 caps regressions, issue formatting, and 129 LLP documents / 5,436 references with zero errors or unchecked references (tracked files). |
 
-[observed] `VendorJoint.lean` closes the actual vendor prelude and mutable-kind
-binding, with no pre-binding permission shortcut. `PunctArm.lean` closes the
-complete selected punctuation arm: real lookahead and helper call, refusal 7,
-one/two-byte charge, and both bracket-depth changes. `Field.lean`,
-`FieldsUpdate.lean` and `StateInputs.lean` reconstruct all eight State fields
-plus `bad_col`; source field order is the machine's real move-to-front order.
-The punctuation headline prints only the three permitted standard axioms.
-The lookahead uses the generic initialized-read/control evaluator, the two
-bracket predicates share generic expression rules, and all bracket bytes use
-one opening and one closing update proof. No new branch-history datatype exists.
+[observed] Development used targeted `lake build S6.ScanLine.<module>` checks;
+transient elaboration/type failures were repaired before these final successful
+builds. A source scan finds no `sorry`, added `axiom`, or `native_decide` in the
+scan folder. The repository gate sees tracked files; the orchestrator must
+repeat it after adding the new modules, as required by the lane brief.
 
-| Additional checkpoint | UTC |
-|---|---|
-| Vendor prelude checked, observed | 2026-10-27T22:59:53Z |
-| Complete selected punctuation arm checked, observed (`date -u`) | 2026-10-27T23:20:55Z |
+[inferred] Decisions not fixed by the brief: strengthen the local field
+invariant with its exact name schema; remove the abandoned record transport;
+identify emit's actual returned record through the helper lane's existing
+source certificate and machine determinism; use finite initialized-read/at
+control certificates for the common front; use shared endpoint relations and
+one rank induction for the outer loop; and preserve inherited readonly names
+until the mutable source binding actually executes. No new process apparatus
+or check was added.
 
-[observed] `TemplateArm.lean` checks the complete selected template arm under
-`Callees`, including scratch-tail writes, `None` refusal 6, `Some` unwrap, kind 4,
-all eight State fields and bad_col. `ColorArmJoint.lean` checks the complete
-selected hex-color arm, including its exact loop endpoint and refusal 7. Both
-audits print only `propext`, `Classical.choice`, `Quot.sound`.
+[inferred] Revised remaining estimate: **12–24 lane-hours for lex_spans plus
+root composition** (9–18 for lex_spans, 3–6 for closing root execution and the
+source-to-image observation). The actual-scope emit boundary, arbitrary caller
+transport, complete State comparison, selectors and shared loop joins are now
+available. Multiple mutable roots, rollback/recovery buffers and the returned
+LexOut schema still need measurement in lex_spans. The scan lane is complete;
+those whole-lexer obligations remain outside this assignment. Nothing observed
+here triggers the 40-lane-hour scan stop rule.
 
-| Additional checkpoint | UTC |
-|---|---|
-| Complete selected template arm checked, observed (`date -u`) | 2026-10-27T23:35:38Z |
-| Complete selected hex-color arm checked, observed | 2026-10-27T23:50:58Z |
-
-[observed] The color source uses the generic cursor and expression rules. Its
-IR selector adapters reuse S3's seven admitted byte ranges plus stop, and its
-44 accepted-count/following-byte cases plus the invalid-count case. Those
-case applications are branch-specific work; no new branch-history datatype or
-per-case source execution lemma was introduced. `ScalarPredicateCall.lean`
-consumes all five supplied scalar joints through internal ready frames and
-existing S3 meanings. `AtInline.lean` similarly consumes the supplied at joint.
-These are conditional adapters, with no helper normal/trap proofs.
+[observed] M4 completed at 2026-10-28T01:01:03Z, 4:59:32 after the original
+start, inside the original ten-hour box. No lane obligation remains open.

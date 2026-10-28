@@ -2,8 +2,8 @@ import S6.ScanLine.Entry
 
 /-!
 [inferred] Observe State by field lookup, since a source field assignment moves
-the updated field to the front. Declaration order is needed at the frozen
-helper entry, but is not a stable caller invariant after an assignment.
+the updated field to the front. Preserve the field-name schema as well, so the
+actual, unnormalized record satisfies the supplementary emit_fields entry.
 -- @ref LLP 0002.003.001#8-the-s6-pilot — preserve every State field and bad_col.
 -/
 namespace S6.ScanLine
@@ -13,17 +13,38 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 4000000
 set_option linter.unusedSimpArgs false
 
-def FieldsAgree (context : Surface.Context) (s : LexState) : Prop :=
-  ∀ field value, (field,value) ∈ stateFields s →
+def stateNames : List String := ["ntok","nref","depth","line","base","seen","first","second"]
+
+structure FieldsAgree (context : Surface.Context) (s : LexState) : Prop where
+  known : ∀ field value, (field,value) ∈ stateFields s →
     (do getField (← context.read "s") field) = .ok value
+  missing : ∀ field, field ∉ stateNames →
+    (do getField (← context.read "s") field) = getField (.record (stateFields s)) field
+
+instance : CoeFun (FieldsAgree context s) (fun _ => ∀ field value, (field,value) ∈ stateFields s →
+    (do getField (← context.read "s") field) = .ok value) := ⟨FieldsAgree.known⟩
+
+theorem state_missing (absent : field ∉ stateNames) :
+    getField (.record (stateFields before)) field = getField (.record (stateFields after_)) field := by
+  have ne : "ntok" ≠ field ∧ "nref" ≠ field ∧ "depth" ≠ field ∧ "line" ≠ field ∧
+      "base" ≠ field ∧ "seen" ≠ field ∧ "first" ≠ field ∧ "second" ≠ field := by
+    simpa [stateNames,eq_comm] using absent
+  simp only [getField,stateFields,List.find?,
+    beq_eq_false_iff_ne.mpr ne.1,beq_eq_false_iff_ne.mpr ne.2.1,
+    beq_eq_false_iff_ne.mpr ne.2.2.1,beq_eq_false_iff_ne.mpr ne.2.2.2.1,
+    beq_eq_false_iff_ne.mpr ne.2.2.2.2.1,beq_eq_false_iff_ne.mpr ne.2.2.2.2.2.1,
+    beq_eq_false_iff_ne.mpr ne.2.2.2.2.2.2.1,beq_eq_false_iff_ne.mpr ne.2.2.2.2.2.2.2]
 
 theorem fields_of_state (read : context.read "s" = .ok (.record (stateFields s))) :
     FieldsAgree context s := by
-  intro field value member
-  simp only [stateFields,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at member
-  rcases member with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;>
-    simp [read,getField,stateFields,List.find?,Surface.lift,Except.mapError,Option.toExcept,
-      Bind.bind,Except.bind,Pure.pure,Except.pure]
+  constructor
+  · intro field value member
+    simp only [stateFields,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at member
+    rcases member with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;>
+      simp [read,getField,stateFields,List.find?,Surface.lift,Except.mapError,Option.toExcept,
+        Bind.bind,Except.bind,Pure.pure,Except.pure]
+  · intro field _
+    simp only [read,Bind.bind,Except.bind,Pure.pure,Except.pure]
 
 theorem fields_read (fields : FieldsAgree context s) (name : String) (value : Val)
     (member : (name,value) ∈ stateFields s) :

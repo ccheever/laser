@@ -53,6 +53,6 @@ theorem template_arguments (buffer : machineRead s.context s.loans "b" = .ok (.b
 
 theorem with_heap_read : (withHeap s heap).context.read name = s.context.read name := rfl
 
-theorem fields_with_heap (fields : FieldsAgree s.context state) : FieldsAgree (withHeap s heap).context state := fields
+theorem fields_with_heap (fields : FieldsAgree s.context state) : FieldsAgree (withHeap s heap).context state := ⟨fields.known,fields.missing⟩
 
 end S6.ScanLine

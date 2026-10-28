@@ -1,8 +1,9 @@
-import S6.Joint
+import S6.JointFields
 
 /-!
 [inferred] (orchestrator) The scan lane assumes the twelve immediate callee
-joints at their frozen S3 entry predicates. This module proves no helper.
+joints at their S3 entry predicates, using the actual-scope field-order
+contract for emit. This module proves no helper.
 -- @ref LLP 0002.003.001#8-the-s6-pilot — the conditional scan/helper lane boundary.
 -/
 namespace S6.ScanLine
@@ -14,8 +15,8 @@ structure Callees : Prop where
     Joint.Trap LaserFragment.fn_944 atFn Joint.Entry.at
   digit_joint : Joint.Normal LaserFragment.fn_940 digit Joint.Entry.digit ∧
     Joint.Trap LaserFragment.fn_940 digit Joint.Entry.digit
-  emit_joint : Joint.Normal LaserFragment.fn_933 emit Joint.Entry.emit ∧
-    Joint.Trap LaserFragment.fn_933 emit Joint.Entry.emit
+  emit_joint : Joint.Normal LaserFragment.fn_933 emit Joint.Entry.emit_fields ∧
+    Joint.Trap LaserFragment.fn_933 emit Joint.Entry.emit_fields
   hex_joint : Joint.Normal LaserFragment.fn_941 hexFn Joint.Entry.hex ∧
     Joint.Trap LaserFragment.fn_941 hexFn Joint.Entry.hex
   ident_end_joint : Joint.Normal LaserFragment.fn_945 identEnd Joint.Entry.ident_end ∧
