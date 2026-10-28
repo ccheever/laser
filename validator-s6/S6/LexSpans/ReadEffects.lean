@@ -29,19 +29,25 @@ theorem root_alloc_effect (live : LiveFrame lexSpansFn c) (frame : t.frame = c.f
     have zero := noWrites e he hw
     omega
 
-theorem RootView.scalar_effect (view : RootView a c source state count)
+theorem RootView.scalar_state_effect (view : RootView a c source state count)
     (immutable : ImmutablePreserved lexerS3 a c.state.mem t.state.mem)
     (effect : Effect lexSpansFn c t (fun _ => False))
-    (keeps : RootSplit.Structural.Keeps RootSplit.Structural.keep c t) : RootView a t source state count := by
-  have current := RootSplit.Snapshot.current_after_scalar view.ir effect immutable (RootSplit.Snapshot.Keeps.state keeps)
+    (keeps : RootSplit.Structural.Keeps RootSplit.Snapshot.stateKeep c t) : RootView a t source state count := by
+  have current := RootSplit.Snapshot.current_after_scalar view.ir effect immutable keeps
   have consumed : Inputs t [("consumed@5293",u64 a.n)] := by
     intro pair member
     cases List.mem_singleton.mp member
-    rw [keeps _ (by simp [RootSplit.Structural.keep])]
+    rw [keeps _ (by simp [RootSplit.Snapshot.stateKeep])]
     exact view.irConsumed _ (by simp)
   exact view.pure_ir current consumed
     (funext fun addr => (effect.2.2.2.2.1 addr (by simp)).1)
     (funext fun addr => (effect.2.2.2.2.1 addr (by simp)).2)
+
+theorem RootView.scalar_effect (view : RootView a c source state count)
+    (immutable : ImmutablePreserved lexerS3 a c.state.mem t.state.mem)
+    (effect : Effect lexSpansFn c t (fun _ => False))
+    (keeps : RootSplit.Structural.Keeps RootSplit.Structural.keep c t) : RootView a t source state count :=
+  view.scalar_state_effect immutable effect (RootSplit.Snapshot.Keeps.state keeps)
 
 theorem RootView.scalar_ir (view : RootView a c source state count)
     (checked : Checked lexerS3 a stmt c .normal [] t)
