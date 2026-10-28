@@ -19,24 +19,37 @@ theorem source_widths : (Array.range 141).all (fun b =>
     decide ((SPromote.Target.bundle.code[b]?.getD #[]).size = min 64 (8985-64*b))) = true := by decide +kernel
 
 theorem row_checked (index : Nat) (bound : index < 8985) : rowCheck index = true := by
+  run_tac Lean.logInfo "row checked: start"
   let block := index/64
   have blockBound : block < 141 := by dsimp [block]; omega
+  run_tac Lean.logInfo "row checked: bounds"
   have shape := Array.all_eq_true.mp source_widths block (by simpa using blockBound)
   simp only [Array.getElem_range,decide_eq_true_eq] at shape
   have sourceBound : block < SPromote.Target.bundle.code.size := by rw [source_blocks]; exact blockBound
-  have code := Array.getElem?_eq_getElem sourceBound
+  run_tac Lean.logInfo "row checked: width lookup"
+  have code := Array.getElem?_eq_getElem (xs := SPromote.Target.bundle.code) (i := block) sourceBound
+  run_tac Lean.logInfo "row checked: size"
   have size : index%64 < (SPromote.Target.bundle.code[block]).size := by
     have width : (SPromote.Target.bundle.code[block]).size = min 64 (8985-64*block) := by
       simpa only [code,Option.getD_some] using shape
     rw [width]
     dsimp only [block]
     omega
+  run_tac Lean.logInfo "row checked: block"
   have checked := Array.all_eq_true.mp PositionChecks.all_blocks block (by simpa using blockBound)
-  simp only [Array.getElem_range,blockCheck,code] at checked
+  rw [Array.getElem_range] at checked
+  change (match SPromote.Target.bundle.code[block]? with
+    | none => false
+    | some instructions => (Array.range instructions.size).all (fun offset => rowCheck (64*block+offset))) = true at checked
+  rw [code] at checked
+  run_tac Lean.logInfo "row checked: row"
   have row := Array.all_eq_true.mp checked (index%64) (by simpa using size)
-  simp only [Array.getElem_range] at row
+  rw [Array.getElem_range] at row
   have numeric : 64*block+index%64 = index := by dsimp [block]; omega
-  simpa only [numeric] using row
+  run_tac Lean.logInfo "row checked: finish"
+  change rowCheck (64*block+index%64) = true at row
+  rw [numeric] at row
+  exact row
 
 theorem step (index : Nat) (bound : index < 8985) :
     point (index+1) = point index + if kept index then 1 else 0 := by

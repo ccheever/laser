@@ -14,14 +14,17 @@ set_option maxHeartbeats 0
 
 theorem missing (values : List Nat) (length : values.length = 8) :
     ∃ index, index < 9 ∧ index ∉ values := by
-  by_contra absent
-  have subset : ∀ index ∈ List.range 9, index ∈ values := by
-    intro index member
-    by_contra missing
-    exact absent ⟨index,List.mem_range.mp member,missing⟩
-  have count := (List.nodup_range (n := 9)).length_le_of_subset subset
-  simp only [List.length_range,length] at count
-  omega
+  classical
+  by_cases found : ∃ index, index < 9 ∧ index ∉ values
+  · exact found
+  · have subset : ∀ index ∈ List.range 9, index ∈ values := by
+      intro index member
+      by_cases present : index ∈ values
+      · exact present
+      · exact False.elim (found ⟨index,List.mem_range.mp member,present⟩)
+    have count := (List.nodup_range (n := 9)).length_le_of_subset subset
+    simp only [List.length_range,length] at count
+    omega
 
 theorem interval (regions : List Region) (length : regions.length = 8)
     (small : ∀ region ∈ regions, region.bytes ≤ 2^57) :
@@ -55,10 +58,14 @@ theorem small (a : EntryInput) (memory : Mem) (target : FragmentV1Machine.State)
   change region ∈ [_ , _ , _ , _ , _ , _ , _ , _] at member
   simp only [List.mem_cons,List.not_mem_nil,or_false] at member
   rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals
-    simp only [SPromote.ShiftedRegions.fixedRegions,SPromote.ShiftedRegions.image,hostRegion,
-      privateFrameRegion,extent]
-    first | omega | decide +kernel
+  · change a.n+64 ≤ 2^57; omega
+  · change a.tokenCapacity*16 ≤ 2^57; omega
+  · change 240 ≤ 2^57; decide +kernel
+  · change 92688 ≤ 2^57; decide +kernel
+  · change 92688 ≤ 2^57; decide +kernel
+  · change 25904 ≤ 2^57; decide +kernel
+  · change a.imageBytes ≤ 2^57; rw [extent]; decide +kernel
+  · change 1 ≤ 2^57; decide +kernel
 
 theorem reference (a : EntryInput) (memory : Mem) (target : FragmentV1Machine.State)
     (contract : InputContract lexerS3 a memory)

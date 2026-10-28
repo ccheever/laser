@@ -65,7 +65,7 @@ def proposal : Proposal := clean_demand%
 
 def frame (context : Nat) : Frame := proposal.frames[context]?.getD default
 
-def at (context index : Nat) : Row :=
+def rowAt (context index : Nat) : Row :=
   let owner := frame context
   let position := owner.first+index-owner.entry
   (proposal.rows[position/64]?.getD #[])[position%64]?.getD default
@@ -120,11 +120,11 @@ def successors (row : Row) (instruction : Arm64.Instr) : List (Nat × Nat) :=
 
 def valid (context index : Nat) : Bool := decide (context < proposal.frames.size) &&
   decide ((frame context).entry ≤ index) && decide (index < (frame context).stop) &&
-  decide ((at context index).context = context) && decide ((at context index).index = index)
+  decide ((rowAt context index).context = context) && decide ((rowAt context index).index = index)
 
 def edgeCheck (row : Row) : Bool :=
   row.successors.all (fun (context,index) => valid context index &&
-    (at context index).live.all row.out.contains)
+    (rowAt context index).live.all row.out.contains)
 
 def terminalCheck (row : Row) (instruction : Arm64.Instr) : Bool :=
   match instruction,(frame row.context).parent with
@@ -156,10 +156,10 @@ def framesCheck : Bool := decide (proposal.frames.size = SPromote.Context.frames
   decide (proposal.taken = SPromote.Context.proposal.taken)
 
 def blockDemandCheck (block : BlockData.Block) : Bool :=
-  decide ((at block.context block.start).live = block.live) &&
-  decide ((at block.context (block.stop-1)).out = block.out) &&
+  decide ((rowAt block.context block.start).live = block.live) &&
+  decide ((rowAt block.context (block.stop-1)).out = block.out) &&
   (Array.range block.source.size).all (fun offset =>
-    decide ((at block.context (block.start+offset)).out = block.afters[offset]?.getD []))
+    decide ((rowAt block.context (block.start+offset)).out = block.afters[offset]?.getD []))
 
 #eval show IO Unit from do
   let bad := (Array.range proposal.rows.size).filter (fun index => !blockCheck index)
@@ -168,6 +168,8 @@ def blockDemandCheck (block : BlockData.Block) : Bool :=
   for block in bad.take 2 do
     for row in proposal.rows[block]?.getD #[] do
       unless rowCheck row (Position.source row.index) do
-        IO.println s!" demand failure {row.context}/{row.index}: effects {effects row (Position.source row.index)} / {row.uses},{row.definitions}; successors {row.successors} / {successors row (Position.source row.index)}"
+        IO.println s!" demand failure {row.context}/{row.index}: effects {repr (effects row (Position.source row.index))} / {row.uses},{row.definitions}; successors {row.successors} / {successors row (Position.source row.index)}"
 
 end SClean.Demand
+
+-- Analysis proposal SHA-256: 076e65e8e0ccb4a73fd481441f1cd165bdd4f6a71c6518b048cd577747c76f3f

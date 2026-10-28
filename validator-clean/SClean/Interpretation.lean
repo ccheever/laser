@@ -15,16 +15,16 @@ set_option backward.isDefEq.respectTransparency false
 
 abbrev Environment := Variable → Addr
 
-def static (variable : Variable) : Prop := variable.kind ∈ [0,1,3,4]
+abbrev fixed (symbol : Variable) : Prop := symbol.kind ∈ [0,1,3,4]
 
-def prior (index : Nat) (variable : Variable) : Prop := static variable ∨ variable.index < index
+def prior (index : Nat) (symbol : Variable) : Prop := fixed symbol ∨ symbol.index < index
 
-def Agrees (index : Nat) (left right : Environment) : Prop := ∀ variable, prior index variable → left variable = right variable
+def Agrees (index : Nat) (left right : Environment) : Prop := ∀ symbol, prior index symbol → left symbol = right symbol
 
 def Stable (index : Nat) (term : Term) : Prop := ∀ left right, Agrees index left right → term.eval left = term.eval right
 
-theorem input_stable (index : Nat) (variable : Variable) (old : prior index variable) : Stable index (.input variable) :=
-  fun left right equal => equal variable old
+theorem input_stable (index : Nat) (symbol : Variable) (old : prior index symbol) : Stable index (.input symbol) :=
+  fun left right equal => equal symbol old
 
 theorem literal_stable (index : Nat) (value : Addr) : Stable index (.literal value) := fun _ _ _ => rfl
 
@@ -41,18 +41,18 @@ theorem normalize_stable (index : Nat) (term : Term) (stable : Stable index term
 theorem stable_mono (early later : Nat) (ordered : early ≤ later) (term : Term) (stable : Stable early term) : Stable later term := by
   intro left right equal
   apply stable left right
-  intro variable old
-  apply equal variable
+  intro symbol old
+  apply equal symbol
   rcases old with fixed | before
   · exact Or.inl fixed
   · exact Or.inr (Nat.lt_of_lt_of_le before ordered)
 
 def extend (environment : Environment) (index : Nat) (new : Environment) : Environment :=
-  fun variable => if variable.index = index ∧ ¬ static variable then new variable else environment variable
+  fun symbol => if symbol.index = index ∧ ¬ fixed symbol then new symbol else environment symbol
 
 theorem extend_agrees (environment : Environment) (index : Nat) (new : Environment) :
     Agrees index environment (extend environment index new) := by
-  intro variable old
+  intro symbol old
   unfold extend
   rw [if_neg]
   rintro ⟨same,notStatic⟩
@@ -67,44 +67,68 @@ theorem old_eval (environment : Environment) (index : Nat) (new : Environment) (
 theorem new_eval (environment : Environment) (index : Nat) (new : Environment) (kind location : Nat)
     (dynamic : kind ∉ [0,1,3,4]) :
     (Symbolic.atom kind index location).eval (extend environment index new) = new ⟨kind,index,location⟩ := by
-  simp [Symbolic.atom,Term.eval,extend,static,dynamic]
+  simp [Symbolic.atom,Term.eval,extend,fixed,dynamic]
 
 def view (frame : Addr) (state : Arm64.State) (q : Nat) : Addr :=
   if q = 33 then state.sp else SPromote.WordView.view 3238 frame state q
 
 def valid (q : Nat) : Bool := SPromote.WordView.valid 3238 q || decide (q = 33)
 
-def Represents (values : Nat → Term) (environment : Environment) (frame : Addr) (state : Arm64.State) : Prop :=
-  ∀ q, valid q = true → (values q).eval environment = view frame state q
+def Represents (tracked : Nat → Prop) (values : Nat → Term) (environment : Environment) (frame : Addr) (state : Arm64.State) : Prop :=
+  ∀ q, tracked q → valid q = true → (values q).eval environment = view frame state q
 
-theorem scalar_holds (values : Nat → Term) (environment : Environment) (frame : Addr) (state : Arm64.State)
-    (holds : Represents values environment frame state) : Expressions.Holds values environment state := by
+theorem scalar_holds (tracked : Nat → Prop) (closed : ∀ q, q < 31 ∨ q = 32 ∨ q = 33 → tracked q) (values : Nat → Term) (environment : Environment) (frame : Addr) (state : Arm64.State)
+    (holds : Represents tracked values environment frame state) : Expressions.Holds values environment state := by
   intro q allowed
   rcases allowed with physical | rfl | rfl
-  · have represented := holds q (by simp [valid,SPromote.WordView.valid,physical])
+  · have represented := holds q (closed q (Or.inl physical)) (by simp [valid,SPromote.WordView.valid,physical])
     simpa only [view,Expressions.view,SPromote.WordView.view,physical,↓reduceDIte,
       show q ≠ 33 by omega,↓reduceIte] using represented
-  · simpa [view,Expressions.view,SPromote.WordView.view] using holds 32 (by decide +kernel)
-  · simpa [view,Expressions.view] using holds 33 (by decide +kernel)
+  · simpa [view,Expressions.view,SPromote.WordView.view] using holds 32 (closed 32 (by simp)) (by decide +kernel)
+  · simpa [view,Expressions.view] using holds 33 (closed 33 (by simp)) (by decide +kernel)
 
 def normalized (action : Scalar.Action) : Scalar.Action :=
   {action with value := action.value.normalize, flags := action.flags.map Term.normalize}
+
+private theorem write_eval_congr (values : Nat → Term) (environment : Environment)
+    (rd : Arm64.Reg) (stack : Bool) (left right : Term)
+    (equal : left.eval environment = right.eval environment) (q : Nat) :
+    (Scalar.write values rd left stack q).eval environment = (Scalar.write values rd right stack q).eval environment := by
+  by_cases physical : rd.toNat < 31
+  · by_cases hit : q = rd.toNat <;> simp_all [Scalar.write,Scalar.set]
+  · have invalid : rd.toNat = 31 := by have := rd.isLt; omega
+    cases stack with
+    | false => simp [Scalar.write,invalid]
+    | true => by_cases hit : q = 33 <;> simp_all [Scalar.write,Scalar.set,invalid]
 
 theorem normalized_run (action : Scalar.Action) (values : Nat → Term) (environment : Environment) (q : Nat) :
     ((normalized action).run values q).eval environment = (action.run values q).eval environment := by
   unfold normalized Scalar.Action.run
   cases flags : action.flags with
   | none =>
-    simp only [flags,Option.map_none]
-    unfold Scalar.write Scalar.set
-    split <;> first | (split <;> simp [Term.normalize_eval]) | simp [Term.normalize_eval]
+    simp only [Option.map_none]
+    exact write_eval_congr values environment action.destination action.stack _ _
+      (Term.normalize_eval action.value environment) q
   | some term =>
-    simp only [flags,Option.map_some]
+    simp only [Option.map_some]
     unfold Scalar.set
-    split
-    · exact Term.normalize_eval term environment
-    · unfold Scalar.write Scalar.set
-      split <;> first | (split <;> simp [Term.normalize_eval]) | simp [Term.normalize_eval]
+    by_cases same : q = 32
+    · simp only [same,↓reduceIte]
+      exact Term.normalize_eval term environment
+    · simp only [same,↓reduceIte]
+      exact write_eval_congr values environment action.destination action.stack _ _
+        (Term.normalize_eval action.value environment) q
+
+private theorem write_other (values : Nat → Term) (rd : Arm64.Reg) (value : Term) (stack : Bool) (q : Nat)
+    (register : q ≠ rd.toNat) (notStack : q ≠ 33) : Scalar.write values rd value stack q = values q := by
+  unfold Scalar.write
+  by_cases physical : rd.toNat < 31
+  · rw [if_pos physical]
+    exact if_neg register
+  · rw [if_neg physical]
+    cases stack with
+    | false => rfl
+    | true => exact if_neg notStack
 
 theorem action_private (action : Scalar.Action) (values : Nat → Term) (q : Nat) (privateBound : 100000 ≤ q) :
     action.run values q = values q := by
@@ -112,25 +136,28 @@ theorem action_private (action : Scalar.Action) (values : Nat → Term) (q : Nat
   have flags : q ≠ 32 := by omega
   have stack : q ≠ 33 := by omega
   unfold Scalar.Action.run
-  cases current : action.flags <;> simp only [current]
-  all_goals
-    unfold Scalar.write Scalar.set
-    split <;> first | (split <;> simp [register,flags,stack]) | simp [register,flags,stack]
+  cases current : action.flags with
+  | none => exact write_other values action.destination action.value action.stack q register stack
+  | some flag =>
+    change (if q = 32 then flag else Scalar.write values action.destination action.value action.stack q) = values q
+    rw [if_neg flags]
+    exact write_other values action.destination action.value action.stack q register stack
 
-theorem pure (instruction : Arm64.Instr) (values next : Nat → Term) (environment : Environment)
-    (frame : Addr) (state : Arm64.State) (holds : Represents values environment frame state)
+theorem pure (tracked : Nat → Prop) (closed : ∀ q, q < 31 ∨ q = 32 ∨ q = 33 → tracked q) (instruction : Arm64.Instr) (values next : Nat → Term) (environment : Environment)
+    (frame : Addr) (state : Arm64.State) (holds : Represents tracked values environment frame state)
     (compiled : Symbolic.executeScalar instruction values = some next) :
-    Represents next environment frame (Arm64.exec instruction state) := by
+    Represents tracked next environment frame (Arm64.exec instruction state) := by
   unfold Symbolic.executeScalar at compiled
   cases actual : Scalar.compile instruction values with
   | none => simp only [actual] at compiled; contradiction
   | some action =>
     simp only [actual] at compiled
     cases compiled
-    have ordinary := Scalar.compile_holds instruction values environment state action actual (scalar_holds values environment frame state holds)
+    have ordinary := Scalar.compile_holds instruction values environment state action actual (scalar_holds tracked closed values environment frame state holds)
     have eligible : SPromote.PureSound.supported instruction = true := by
       cases instruction <;> simp only [Scalar.compile] at actual <;> first | contradiction | rfl
-    intro q allowed
+    intro q member allowed
+    change ((normalized action).run values q).eval environment = _
     rw [normalized_run]
     by_cases scalar : q < 31 ∨ q = 32 ∨ q = 33
     · have result := ordinary q scalar
@@ -147,7 +174,7 @@ theorem pure (instruction : Arm64.Instr) (values next : Nat → Term) (environme
         · exact False.elim (scalar.2.1 flag)
         · exact slot.1.1
         · exact False.elim (scalar.2.2 stack)
-      rw [action_private action values q privateBound,holds q allowed]
+      rw [action_private action values q privateBound,holds q member allowed]
       unfold view SPromote.WordView.view
       simp only [show ¬q < 31 by omega,show q ≠ 32 by omega,show q ≠ 33 by omega,↓reduceIte,↓reduceDIte]
       rw [SPromote.ScalarFrame.pure_memory instruction state eligible]

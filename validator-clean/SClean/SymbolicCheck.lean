@@ -40,6 +40,11 @@ set_option maxHeartbeats 0
         | none =>
           steps := steps.push (block.start+offset)
           if bad.size ≤ 8 then IO.println s!"block {i} ctx {block.context} failed step {block.start+offset}: {repr instruction} / {repr (block.target[offset]?.getD none)}"
+          if block.start+offset == 5353 then
+            let state := Tables.interpret table
+            IO.println s!"pool shape {poolAddress (state.source 0) (state.target 0)}"
+            IO.println s!"pool source: {repr (state.source 0)}"
+            IO.println s!"pool target: {repr (state.target 0)}"
           break
   IO.println s!"Symbolic blocks: {BlockData.blocks.size}; failed {bad.size}; step sites {steps.toList.eraseDups}"
   let data := Lean.Json.mkObj [("blocks",Lean.toJson BlockData.blocks.size),("failed",Lean.toJson bad), ("stepSites",Lean.toJson steps)]

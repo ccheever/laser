@@ -6,6 +6,8 @@
 import collections
 import importlib.util
 import json
+import hashlib
+import re
 from pathlib import Path
 import sys
 
@@ -25,7 +27,7 @@ def export():
     by_start = {f['start']//4: f for f in functions}
     taken = json.loads((ROOT / 'validator-promote/raw/promote/refined.json').read_text())['taken']
     links = {f['link'] for f in json.loads((ROOT / 'validator-promote/raw/promote/certificate.json').read_text())['functions']}
-    basic_blocks = image.blocks(code, functions)
+    basic_blocks = image.blocks({4*r['index']: r['target'] for r in rows}, functions)
     contexts, graph = [], {}
 
     def instantiate(entry, parent=None, stack=()):
@@ -126,6 +128,12 @@ def export():
         iterations=iteration, maximumLive=max(map(len,live.values())),
         rootLive=numbered[0]['live'], privateLocations=len(set(q for row in numbered for q in row['live'] if q>=100000)))
     (RAW / 'analysis-summary.json').write_text(json.dumps(summary,indent=2)+'\n')
+    pin = hashlib.sha256((RAW / 'analysis.json').read_bytes()).hexdigest()
+    for name in ('BlockData', 'Demand'):
+        source = PACKAGE / 'SClean' / (name+'.lean')
+        if source.exists():
+            text = re.sub(r'\n-- Analysis proposal SHA-256: [0-9a-f]+\n?', '\n', source.read_text())
+            source.write_text(text.rstrip()+'\n\n-- Analysis proposal SHA-256: '+pin+'\n')
     print(json.dumps(summary))
 
 

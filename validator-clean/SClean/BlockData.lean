@@ -58,3 +58,5 @@ open Meta Elab Term in
 def blocks : Array Block := clean_blocks%
 
 end SClean.BlockData
+
+-- Analysis proposal SHA-256: 076e65e8e0ccb4a73fd481441f1cd165bdd4f6a71c6518b048cd577747c76f3f
