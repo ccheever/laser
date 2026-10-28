@@ -1485,3 +1485,38 @@ index and object directory under `/tmp` marked the new module intent-to-add
 for the tracked-file gate. The actual index remains unchanged; nothing is
 staged or committed. Development encountered and fixed two record-layout
 parse errors before the successful checks. The fix finished before 03:05 UTC.
+
+## lex_spans
+
+[inferred] Lane sc-s6lex implements the orchestrator's root joint assignment.
+The entry and all source paths use the actual Scope; no source record is
+canonicalized. `Joint.lean`, the frozen IR and all existing helper/scan statements
+remain unchanged. This lane performs no staging or commits; the orchestrator owns integration.
+
+[observed] Milestones (UTC, checkpoints captured with `date -u`):
+
+| Milestone | UTC | Result |
+|---|---|---|
+| Start | 2026-10-28T01:13:26Z | Rules and frozen contracts read. |
+| M0 | 2026-10-28T01:16:04Z | Entry built and frozen; clause/source pointers in `S6/LexSpans/M0.md`. |
+| M2 | 2026-10-28T01:29:35Z | `lex_spans_trap_closed` built, with exactly the three permitted axioms. |
+
+[observed] `S6.LexSpans.root_entry` in `RootWitness.lean`
+constructs the frozen entry at a source parameter Scope from S3's raw root input.
+`IRInit.lean` and `IRBody.lean` generalize S3's checked root stages to the joint's
+allocated frame and initial initialization map; `IRContinuation*.lean` extends
+only the active or suspended root continuation, preserving every state bit.
+`SourceAsserts.lean` proves the five actual source assertions as a permission-aware
+prefix. The complete source normal joint remains work in progress.
+
+[observed] `FrameReady`'s existing call-rank clause implies the root caller stack
+is empty (`root_frame_callers`): lex_spans has the maximum frozen rank, four.
+`LexSpansEntry` adds no empty-caller premise. The theorem types retain the frozen
+joint's quantification over configurations and caller stacks.
+
+[observed] Trap coverage is exactly `Joint.FailureCode` and `Joint.Within`:
+guard failure, invariant failure, rank failure and decrease failure, including
+nested callees and partial writes. `lex_spans_ir` supplies checked completion;
+`checked_no_within_failure` excludes those antecedents before the captured return.
+Malformed execution, exhaustion and failures in the later continuation are not
+admitted by the frozen Trap interface. This proof assumes no source execution.
