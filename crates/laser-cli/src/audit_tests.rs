@@ -53,12 +53,18 @@ fn s4v2_and_s3_audits_run_against_current_tree() {
 struct TestDirectory(PathBuf);
 impl TestDirectory {
     fn new() -> Self {
+        // Parallel tests can read the same clock value; the counter keeps
+        // names unique within the process.
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let serial = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let nonce = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path =
-            std::env::temp_dir().join(format!("laser-audit-test-{}-{nonce}", std::process::id()));
+        let path = std::env::temp_dir().join(format!(
+            "laser-audit-test-{}-{serial}-{nonce}",
+            std::process::id()
+        ));
         fs::create_dir(&path).unwrap();
         Self(path)
     }
