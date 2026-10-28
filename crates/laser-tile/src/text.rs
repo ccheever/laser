@@ -358,6 +358,24 @@ impl Parser {
         })
     }
     fn op(&mut self) -> Result<Op> {
+        if self.eat("attend_decode") {
+            let query = self.name()?;
+            self.expect(",")?;
+            let kcache = self.name()?;
+            self.expect(",")?;
+            let vcache = self.name()?;
+            self.expect(",")?;
+            let len = self.expr()?;
+            self.expect(",")?;
+            let splits = self.expr()?;
+            return Ok(Op::AttendDecode(DecodeAttention {
+                query,
+                kcache,
+                vcache,
+                len,
+                splits,
+            }));
+        }
         if self.eat("load") {
             let buffer = self.name()?;
             let origin = self.shape()?;
@@ -523,6 +541,14 @@ fn print_block(body: &[Statement], indent: usize, out: &mut String) {
         match statement {
             Statement::Let { name, op } => {
                 let text = match op {
+                    Op::AttendDecode(a) => format!(
+                        "attend_decode {}, {}, {}, {}, {}",
+                        a.query,
+                        a.kcache,
+                        a.vcache,
+                        expr(&a.len),
+                        expr(&a.splits)
+                    ),
                     Op::Splat {
                         element,
                         shape: s,

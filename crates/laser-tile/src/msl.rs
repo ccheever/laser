@@ -38,7 +38,7 @@ fn narrow(element: ElementType, value: &str) -> String {
     }
 }
 
-fn expression(e: &Expression) -> String {
+pub(crate) fn expression(e: &Expression) -> String {
     match e {
         Expression::Int(i64::MIN) => "(-9223372036854775807L - 1L)".into(),
         Expression::Int(n) => format!("{n}L"),
@@ -124,6 +124,7 @@ fn block(out: &mut String, body: &[Instruction], depth: usize) {
         let indent = "  ".repeat(depth);
         out.push_str(&indent);
         match stmt {
+            Instruction::Attention(a) => crate::attention_msl::instruction(out, a, depth),
             Instruction::Let { name, ty: t, value } => {
                 writeln!(out, "{} {name} = {};", ty(*t), expression(value)).unwrap();
             }
@@ -308,6 +309,7 @@ fn print_program(program: &ThreadgroupProgram) -> String {
         "#include <metal_stdlib>\n#include <metal_simdgroup_matrix>\n#include <metal_tensor>\n#include <MetalPerformancePrimitives/MetalPerformancePrimitives.h>\nusing namespace metal;\n#pragma clang fp contract(off)\n#pragma clang fp reassociate(off)\n",
     );
     out.push_str(include_str!("numeric.metal"));
+    out.push_str(crate::attention_msl::SUPPORT);
     writeln!(
         out,
         "\n// execution contract: SIMD width 32; dispatch exactly the threads and grid below.\n// threads_per_threadgroup = {}\n// grid = {:?}\nkernel void {}(",

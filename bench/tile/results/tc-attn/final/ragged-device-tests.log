@@ -1,0 +1,23 @@
+
+running 1 test
+test attention_tests::device_attention_ragged_splits ... ragged len=7 splits=3 threads=32 checked=2048 max_abs=3.427267075e-7
+ragged len=7 splits=3 threads=256 checked=2048 max_abs=3.427267075e-7
+ragged len=7 splits=7 threads=32 checked=2048 max_abs=3.576278687e-7
+ragged len=7 splits=7 threads=256 checked=2048 max_abs=3.576278687e-7
+ragged len=7 splits=31 threads=32 checked=2048 max_abs=3.576278687e-7
+ragged len=7 splits=31 threads=256 checked=2048 max_abs=3.576278687e-7
+ragged len=1024 splits=3 threads=32 checked=2048 max_abs=1.907348633e-6
+ragged len=1024 splits=3 threads=256 checked=2048 max_abs=2.026557922e-6
+ragged len=1024 splits=7 threads=32 checked=2048 max_abs=1.996755600e-6
+ragged len=1024 splits=7 threads=256 checked=2048 max_abs=2.145767212e-6
+ragged len=1024 splits=31 threads=32 checked=2048 max_abs=2.264976501e-6
+ragged len=1024 splits=31 threads=256 checked=2048 max_abs=2.086162567e-6
+ragged len=4096 splits=3 threads=32 checked=2048 max_abs=3.337860107e-6
+ragged len=4096 splits=3 threads=256 checked=2048 max_abs=4.321336746e-6
+ragged len=4096 splits=7 threads=32 checked=2048 max_abs=4.470348358e-6
+ragged len=4096 splits=7 threads=256 checked=2048 max_abs=4.678964615e-6
+ragged len=4096 splits=31 threads=32 checked=2048 max_abs=4.768371582e-6
+ragged len=4096 splits=31 threads=256 checked=2048 max_abs=4.678964615e-6
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 3.47s

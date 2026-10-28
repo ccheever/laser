@@ -5,6 +5,9 @@ use laser_tile::lowered::MatmulLowering;
 use laser_tile::*;
 use std::collections::BTreeMap;
 
+#[path = "tile_attention.rs"]
+mod named_attention;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct TileCommand {
     mode: String,
@@ -126,6 +129,9 @@ pub(crate) fn execute(
             e.to_string()
         }
     })?;
+    if command.mode != "check" && attention::operation(&instance).is_ok() {
+        return named_attention::execute(command, instance, &source, out);
+    }
     if command.mode == "emit" {
         let program = lower(
             &instance,

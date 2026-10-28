@@ -1,0 +1,3 @@
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.04s
+     Running `target/debug/laser tile run crates/laser-tile/examples/attend_decode.tile --param L=7 --param SPLITS=8 --param D=64 --threads 256 --device --human`
+decode_attention: agreement (2048 elements, max absolute error 0.00000011920928955078125); two dispatches on Apple M5 Ultra

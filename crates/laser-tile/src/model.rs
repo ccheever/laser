@@ -110,6 +110,8 @@ pub enum Reduction {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Op {
+    /// Named batch-one GQA primitive; its device implementation has two dispatches.
+    AttendDecode(DecodeAttention),
     Splat {
         element: ElementType,
         shape: ShapeExpr,
@@ -146,6 +148,15 @@ pub enum Op {
     DequantQ4B32 {
         value: String,
     },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DecodeAttention {
+    pub query: String,
+    pub kcache: String,
+    pub vcache: String,
+    pub len: Expr,
+    pub splits: Expr,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

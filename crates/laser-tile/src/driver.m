@@ -10,10 +10,13 @@ static int fail(NSString *message) {
     return 1;
 }
 
+#include "attention_driver.m"
+
 // Each command buffer holds one dispatch. The optional benchmark reuses the
 // compiled pipeline and buffers, and retains every device timestamp interval.
 int main(int argc, const char **argv) {
     @autoreleasepool {
+        if (argc == 3 && strcmp(argv[1], "--attention-plan") == 0) return run_attention_plan(argv[2]);
         if (argc < 8) return fail(@"expected source, entry, grid, threads, matrix flag, and buffers");
         NSUInteger gx = strtoull(argv[3], NULL, 10);
         NSUInteger gy = strtoull(argv[4], NULL, 10);

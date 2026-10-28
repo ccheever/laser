@@ -196,3 +196,54 @@ vendor footprints, the MSL printer, compiler, driver, and hardware remain
 trusted. TC3 checks neither matrix-register initialization nor numerical
 accuracy. It introduces no GPU workload, optimizer, general SMT solver, or
 new blocking gate.
+
+## TC4 attention extension
+
+[observed] The frozen attention instructions are declared in
+[`attention_lower.rs`](src/attention_lower.rs), printed directly by
+[`attention_msl.rs`](src/attention_msl.rs), and adapted through
+[`attention_check.rs`](src/attention_check.rs) into the **same** collective
+checker. They have no arbitrary code text or implicit memory effects.
+
+| Instruction | Participants | Full footprint |
+|---|---|---|
+| `Attention::Init` | One complete SIMD group | Read 64 F32 query coordinates; declare a register carry |
+| `Attention::Step` | One complete SIMD group | Read `steps` rows of 64 U16 K and V elements, at the declared offset and element stride; update that carry in ascending-step order |
+| `Attention::Publish` | One complete SIMD group | Write exactly one 66-F32 record; lane l owns coordinates l/l+32, lane zero owns max and denominator |
+| `Attention::Merge` | Exactly the declared complete SIMD-group set, starting at zero | Read `count` consecutive 66-F32 records; write one 66-F32 partial or 64-F32 normalized output |
+
+[observed] Step is bounded to 1..=4096 tokens, with stride a multiple of 64 in
+64..=512. Merge accepts 1..=64 records and 1..=8 SIMD groups. The checker walks
+every cell of these footprints and verifies participant-uniform offsets,
+allocation bounds, storage types, writer ownership, and conflicts with other
+access events. Init creates a separately typed register carry; Step and Publish
+must refer to a declared carry. Numeric carries never become control or indices.
+The fixed Step loop has the same trip count for all participants. Data-dependent
+empty-record rescaling in Merge changes only numeric work, never accesses or
+participation. These instruction contracts remain part of the trusted printer
+and primitive semantics, just as vendor matrix footprints do.
+
+[observed] The split's output has shape `[32,SPLITS*66]`, tile `[1,66]`, and
+grid `[32,SPLITS]`. TC3 verifies the actual record address lies in its own
+head/split rectangle. A full threadgroup barrier separates local Publish
+writes from Merge reads. The combine has shape `[32,64]`, tile `[1,64]`, and
+grid `[32,1]`. No checker limit is raised, no successful check is cached, and
+the attention API and CLI always check both stages. The existing generic
+TC2 debug escape remains explicitly outside these guarantees.
+
+[observed] `attention::check_plan` additionally checks the cross-dispatch
+materialization: the complete unconditional producer writes record
+`(head*SPLITS+split)*66`, both stages bind the same exact allocation, and the
+combine reads precisely SPLITS records starting at `head*SPLITS*66`. A
+standalone stage check proves bounds/race properties; this plan check also
+rejects omitted producers, mismatched allocations/bindings, and incomplete
+combine record ranges. Dispatch order and the Metal buffer dependency barrier
+are implemented by `host.rs`/`driver.m` through the attention driver extension.
+The host and Metal's command-buffer dependency semantics remain trusted.
+
+[observed] Negative tests mutate the shipped final IR: two splits map to one
+record (`E_CHECK_OWNERSHIP`, or `E_CHECK_DEVICE_RACE` with metadata removed),
+remove the local barrier (`E_CHECK_RACE`), declare incomplete participants
+(`E_CHECK_COLLECTIVE`), read an extra record (`E_CHECK_BOUNDS`), and change the
+record binding/count/producer (`E_ATTENTION_PLAN`). Numerical corruption is
+checked independently under the envelope in [SEMANTICS.md](SEMANTICS.md).

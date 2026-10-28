@@ -42,6 +42,7 @@ pub fn operation(instruction: &Instruction) -> Option<CollectiveOperation<'_>> {
         Instruction::CooperativeMatmul { .. } => {
             return Some(crate::collective_mpp::operation(instruction));
         }
+        Instruction::Attention(a) => return Some(crate::attention_check::operation(a)),
         Instruction::MatrixLoad {
             buffer,
             offset,

@@ -65,6 +65,7 @@ pub fn comparison_envelopes(
     program: &ThreadgroupProgram,
     inputs: &Buffers,
 ) -> Result<BTreeMap<String, Envelope>> {
+    crate::attention_envelope::reject_automatic(instance)?;
     if program.matrix_operations() == 0 {
         return Ok(instance
             .kernel()
@@ -118,6 +119,12 @@ impl Analysis<'_> {
         };
         let ty = self.instance.value_types()[name];
         let mut out = match op {
+            Op::AttendDecode(_) => {
+                return Err(Diagnostic::new(
+                    "E_ENVELOPE",
+                    "attend_decode requires attention::envelope; the matmul envelope does not apply",
+                ));
+            }
             Op::Splat { literal, .. } => {
                 let x = literal.parse::<f32>().map_err(error)?;
                 Bound {

@@ -312,6 +312,12 @@ impl Lowerer<'_> {
         let ty = self.ty(name);
         let len = ty.shape[0] * ty.shape[1];
         match op {
+            Op::AttendDecode(_) => {
+                return Err(Diagnostic::new(
+                    "E_MULTI_DISPATCH",
+                    "attend_decode requires attention::lower and its two-dispatch host plan",
+                ));
+            }
             Op::Splat {
                 element, literal, ..
             } => {
