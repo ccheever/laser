@@ -1,0 +1,281 @@
+
+> check
+> node scripts/check.mjs
+
+
+Checking budgets
+caps — budgets declared in rules/RULES.md
+
+  rules/RULES.md: 522 words
+  blocking checks: 1 (caps)
+  product-latency row: filled
+  working set: 15 of 15
+  foundation: 0 of 10 — OVERLAY UNUSED, 130 docs tracked and none linked; this cap measures nothing
+  source files: 1712 scanned, 15 skipped as generated, 20 skipped as vendored
+  skills: 16, largest 954 words of 1100
+
+All budgets within cap. 7 categories inspected.
+
+Checking caps tests
+ok    missing rules file fails
+ok    unparseable budget fails closed
+ok    over the word cap fails
+ok    too many blocking checks fails
+ok    unfilled product-latency row fails
+ok    oversize source file fails
+ok    generated file is exempt
+ok    a marker matching every file is caught
+ok    an over-full working set fails
+ok    an over-full foundation fails
+ok    a large corpus with a small working set passes
+ok    a baseline tolerates pre-existing oversize files
+ok    a baseline still catches the file that exceeds it
+ok    llp/reviews are not counted as design docs
+ok    vendored source is not held to the line cap
+ok    an oversize skill fails
+ok    a skill within cap passes
+ok    an oversize Codex skill fails
+ok    an oversize Claude skill fails
+ok    oversize Laser source fails
+ok    a missing skill budget fails closed
+ok    a clean repository passes
+
+22/22 passed
+
+Checking issues
+Issue format passed.
+
+Checking LLP references and metadata
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:43: broken ref: path not found: XXH32_family
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:46: broken ref: path not found: XXH64_family
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:49: broken ref: path not found: XXH3_family
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:619: broken ref: path not found: XXH3_family
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:622: broken ref: path not found: XXH64_family,
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:623: broken ref: path not found: XXH32_impl
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:641: broken ref: path not found: single_shot_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:651: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:656: broken ref: path not found: XXH32_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:658: broken ref: path not found: XXH32_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:663: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:667: broken ref: path not found: XXH32_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:669: broken ref: path not found: XXH32_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:671: broken ref: path not found: XXH_OK.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:675: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:680: broken ref: path not found: XXH32_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:690: broken ref: path not found: XXH32_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:701: broken ref: path not found: XXH32_update().
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:703: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:708: broken ref: path not found: XXH32_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:726: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:731: broken ref: path not found: XXH32_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:744: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:752: broken ref: path not found: XXH32_hash_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:759: broken ref: path not found: XXH32_hash_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:761: broken ref: path not found: XXH32_canonical_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:762: broken ref: path not found: XXH32_hash_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:767: broken ref: path not found: canonical_representation_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:772: broken ref: path not found: XXH32_canonical_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:774: broken ref: path not found: XXH32_canonical_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:781: broken ref: path not found: canonical_representation_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:915: broken ref: path not found: single_shot_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:925: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:930: broken ref: path not found: XXH64_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:932: broken ref: path not found: XXH64_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:937: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:942: broken ref: path not found: XXH64_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:944: broken ref: path not found: XXH64_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:946: broken ref: path not found: XXH_OK.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:950: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:955: broken ref: path not found: XXH64_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:965: broken ref: path not found: XXH64_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:976: broken ref: path not found: XXH64_update().
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:978: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:983: broken ref: path not found: XXH64_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1001: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1006: broken ref: path not found: XXH64_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1019: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1026: broken ref: path not found: XXH64_hash_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1031: broken ref: path not found: XXH64_hash_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1033: broken ref: path not found: XXH64_canonical_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1034: broken ref: path not found: XXH64_hash_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1039: broken ref: path not found: canonical_representation_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1044: broken ref: path not found: XXH64_canonical_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1046: broken ref: path not found: XXH64_canonical_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1053: broken ref: path not found: canonical_representation_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1097: broken ref: path not found: xxh_x86dispatch.c.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1131: broken ref: path not found: XXH3_64bits_withSeed()
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1137: broken ref: path not found: single_shot_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1156: broken ref: path not found: XXH3_64bits().
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1163: broken ref: path not found: single_shot_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1193: broken ref: path not found: XXH3_SECRET_SIZE_MIN).
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1198: broken ref: path not found: XXH3_generateSecret()
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1206: broken ref: path not found: single_shot_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1224: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1231: broken ref: path not found: XXH3_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1241: broken ref: path not found: XXH3_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1253: broken ref: path not found: XXH3_64bits_update().
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1256: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1262: broken ref: path not found: XXH3_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1275: broken ref: path not found: XXH3_64bits_update().
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1278: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1284: broken ref: path not found: XXH3_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1299: broken ref: path not found: XXH3_SECRET_SIZE_MIN,
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1305: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1310: broken ref: path not found: XXH3_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1328: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1333: broken ref: path not found: XXH3_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1346: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1381: broken ref: path not found: XXH3_128bits_withSeed()
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1386: broken ref: path not found: single_shot_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1398: broken ref: path not found: XXH3_64bits().
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1406: broken ref: path not found: single_shot_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1421: broken ref: path not found: XXH3_SECRET_SIZE_MIN).
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1426: broken ref: path not found: XXH3_generateSecret()
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1434: broken ref: path not found: single_shot_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1453: broken ref: path not found: XXH3_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1465: broken ref: path not found: XXH3_128bits_update().
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1468: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1473: broken ref: path not found: XXH3_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1486: broken ref: path not found: XXH3_128bits_update().
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1489: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1493: broken ref: path not found: XXH3_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1506: broken ref: path not found: XXH3_SECRET_SIZE_MIN,
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1512: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1517: broken ref: path not found: XXH3_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1540: broken ref: path not found: XXH3_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1573: broken ref: path not found: XXH128_hash_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1592: broken ref: path not found: XXH128_hash_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1594: broken ref: path not found: XXH128_canonical_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1595: broken ref: path not found: XXH128_hash_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1599: broken ref: path not found: canonical_representation_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1604: broken ref: path not found: XXH128_canonical_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1606: broken ref: path not found: XXH128_canonical_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1612: broken ref: path not found: canonical_representation_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1647: broken ref: path not found: XXH_STATIC_LINKING_ONLY,
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1648: broken ref: path not found: XXH_INLINE_ALL,
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1651: broken ref: path not found: XXH32_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1657: broken ref: path not found: total_len_32
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1660: broken ref: path not found: mem32
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1671: broken ref: path not found: XXH_STATIC_LINKING_ONLY,
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1672: broken ref: path not found: XXH_INLINE_ALL,
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1675: broken ref: path not found: XXH64_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1683: broken ref: path not found: mem64
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1728: broken ref: path not found: XXH3_kSecret).
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1730: broken ref: path not found: XXH3_kSecret
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1732: broken ref: path not found: XXH3_SECRET_SIZE_MIN.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1740: broken ref: path not found: XXH_STATIC_LINKING_ONLY,
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1741: broken ref: path not found: XXH_INLINE_ALL,
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1749: broken ref: path not found: XXH3_createState()
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1751: broken ref: path not found: XXH3_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1760: broken ref: path not found: XXH32_state_s::v
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1766: broken ref: path not found: buffer,
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1776: broken ref: path not found: customSecret
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1792: broken ref: path not found: XXH3_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1822: broken ref: path not found: single_shot_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1851: broken ref: path not found: XXH3_128bits_withSecret(),
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1852: broken ref: path not found: XXH3_128bits_reset_withSecret()
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1854: broken ref: path not found: XXH3_SECRET_SIZE_MIN)
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1856: broken ref: path not found: XXH3_generateSecret()
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1946: broken ref: path not found: XXH3_MIDSIZE_MAX).
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1995: broken ref: path not found: XXH3_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:1997: broken ref: path not found: XXH3_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:2013: broken ref: path not found: XXH3_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:2015: broken ref: path not found: XXH3_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:2094: broken ref: path not found: XXH32_family
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:2156: broken ref: path not found: XXH3_family
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:2275: broken ref: path not found: XXH3_family
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:2536: broken ref: path not found: XXH_FORCE_MEMORY_ACCESS.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:2547: broken ref: path not found: XXH_FORCE_MEMORY_ACCESS.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:2558: broken ref: path not found: XXH_FORCE_MEMORY_ACCESS.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:2567: broken ref: path not found: XXH_readLE32(),
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:2569: broken ref: path not found: XXH_FORCE_MEMORY_ACCESS.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:2571: broken ref: path not found: XXH_alignment::XXH_unaligned.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:2576: broken ref: path not found: XXH_alignment::XXH_aligned,
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:2661: broken ref: path not found: XXH_CPU_LITTLE_ENDIAN.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:3058: broken ref: path not found: XXH32().
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:3060: broken ref: path not found: XXH32().
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:3501: broken ref: path not found: XXH64().
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:3503: broken ref: path not found: XXH64().
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:3844: broken ref: path not found: XXH_VECTOR_TYPE.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:3852: broken ref: path not found: XXH_VECTOR.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:4353: broken ref: path not found: XXH128_hash_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:5631: broken ref: path not found: XXH3_accumulate_512_scalar().
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:5680: broken ref: path not found: XXH3_scrambleAcc_scalar().
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:6128: broken ref: path not found: XXH3_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:6130: broken ref: path not found: XXH3_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:6135: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:6147: broken ref: path not found: XXH3_state_t.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:6149: broken ref: path not found: XXH3_state_t
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:6151: broken ref: path not found: XXH_OK.
+ERROR bench/tile/third_party/llama.cpp/examples/gguf-hash/deps/xxhash/xxhash.h:6155: broken ref: path not found: streaming_example
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:2979: broken ref: path not found: basic_json::is_null(),
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:2980: broken ref: path not found: basic_json::is_object(),
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:2981: broken ref: path not found: basic_json::is_string(),
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:2982: broken ref: path not found: basic_json::is_number()
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:2983: broken ref: path not found: basic_json::is_number_unsigned(),
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:2984: broken ref: path not found: basic_json::is_discarded(),
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:2985: broken ref: path not found: basic_json::is_structured()
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:2989: broken ref: path not found: basic_json::number_unsigned_t
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:2990: broken ref: path not found: basic_json::number_integer_t
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:2991: broken ref: path not found: basic_json::number_float_t
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:2994: broken ref: path not found: basic_json::basic_json(const
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:3570: broken ref: path not found: basic_json
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:4508: broken ref: path not found: basic_json
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:8676: broken ref: path not found: nlohmann::json::sax_parse.
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:8806: broken ref: path not found: json_sax
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:12660: broken ref: path not found: unexpect_eof()
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:12693: broken ref: path not found: unexpect_eof()
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:13589: broken ref: path not found: basic_json
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:13591: broken ref: path not found: basic_json
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:14352: broken ref: path not found: reverse_iterator)
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:14353: broken ref: path not found: const_reverse_iterator).
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:14362: broken ref: path not found: iterator).
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:14478: broken ref: path not found: basic_json
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:14481: broken ref: path not found: basic_json
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:14483: broken ref: path not found: basic_json
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:14485: broken ref: path not found: basic_json.
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:20180: broken ref: path not found: nlohmann::json_pointer
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:20194: broken ref: path not found: nlohmann::json_sax
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:20219: broken ref: path not found: basic_json
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:20333: broken ref: path not found: basic_json.
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:20337: broken ref: path not found: object_comparator_t)
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:20418: broken ref: path not found: basic_json
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:20420: broken ref: path not found: value_t.
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:20424: broken ref: path not found: object_t
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:20425: broken ref: path not found: array_t
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:20426: broken ref: path not found: string_t
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:20427: broken ref: path not found: boolean_t
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:20428: broken ref: path not found: number_integer_t
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:20429: broken ref: path not found: number_unsigned_t
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:20430: broken ref: path not found: number_float_t
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:20431: broken ref: path not found: binary_t
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:20826: broken ref: path not found: basic_json,
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21610: broken ref: path not found: json_serializer<ValueType>
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21621: broken ref: path not found: basic_json,
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21622: broken ref: path not found: json_serializer<ValueType>
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21624: broken ref: path not found: json_serializer<ValueType>
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21631: broken ref: path not found: json_serializer<ValueType>
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21661: broken ref: path not found: json_serializer<ValueType>
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21670: broken ref: path not found: basic_json
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21671: broken ref: path not found: json_serializer<ValueType>
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21674: broken ref: path not found: json_serializer<ValueType>
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21681: broken ref: path not found: json_serializer<ValueType>
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21698: broken ref: path not found: basic_json
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21699: broken ref: path not found: basic_json
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21701: broken ref: path not found: basic_json
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21725: broken ref: path not found: basic_json
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21766: broken ref: path not found: basic_json,
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21767: broken ref: path not found: basic_json.
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21769: broken ref: path not found: json_serializer<ValueType>
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21777: broken ref: path not found: json_serializer<ValueType>
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21806: broken ref: path not found: array_t,
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21807: broken ref: path not found: string_t,
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21808: broken ref: path not found: number_unsigned_t,
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21820: broken ref: path not found: get_ptr()
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21896: broken ref: path not found: get()
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:21900: broken ref: path not found: string_t
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:22903: broken ref: path not found: items()
+ERROR bench/tile/third_party/llama.cpp/vendor/nlohmann/json.hpp:22914: broken ref: path not found: items()
+ref-check: FAIL — 130 LLP docs, 5965 refs in 9973 files, 230 errors, 45 unchecked
+
+1 check(s) failed in 7.55s.
