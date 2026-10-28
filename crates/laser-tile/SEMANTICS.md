@@ -362,15 +362,13 @@ all outputs are decoded. On non-macOS, driver building reports
 [observed] `benchmark_device` reuses a compiled pipeline and resident buffers,
 warms up for at least five dispatches and 250 ms, then retains 20–10000
 single-dispatch device timestamp intervals. It returns the samples, warmup
-count, median, and before/after system load. `examples/tune_gemm.rs` enumerates
-an explicit Cartesian schedule search over IR parameters, `MATMUL`, and
-`THREADS`. By default it ranks three independent epochs of 25 samples by
-their pooled median (`--epochs` and `--runs` vary these counts). It checks
-every candidate's complete output against ascending-K
-fp32 CPU products under `0.002 + 0.0002*abs(reference)`. The executable and
-all device tests require `LASER_TILE_DEVICE=1`. Library callers explicitly
-choose when to call `run_device` or `benchmark_device`. See
-[`bench/tile/TILE-GEMM.md`](../../bench/tile/TILE-GEMM.md) for measured schedules.
+count, median, and before/after system load. The former `tune_gemm` and
+`gemv_sweep` examples are replaced by the shared `tune::search` API and
+`laser tile tune` (see the TC4 schedule-search section below). Device tests
+require `LASER_TILE_DEVICE=1`; explicit CLI tuning/replay and library device
+calls do not require an environment flag. See
+[`TILE-TUNE.md`](../../bench/tile/TILE-TUNE.md) for the checked searches and
+[`TILE-GEMM.md`](../../bench/tile/TILE-GEMM.md) for historical comparisons.
 
 [observed] `buffer_bytes`/`buffer_from_bytes` define the file format: contiguous
 little-endian f32 bits, f16/bf16 u16 bits, i32, u8, or 18-byte q4b32 blocks.
@@ -780,3 +778,77 @@ Nonfinite device values reject even when a reference has the same bit pattern.
 On the shared fixture, the maximum full-reference output difference is about
 `3e-6`, while the composed maximum budget is about `0.01154`; the budgets were
 not widened to match those measurements.
+
+## TC4 schedule search and replay
+
+[observed] `laser tile tune FILE --param NAME=V ... --search NAME=v1,v2,...
+--out schedule.json` exhaustively enumerates the declared Cartesian product.
+Every IR parameter is searchable. Reserved lowering choices are `MATMUL`
+(`scalar`, `simdgroup`, `mpp`), `THREADS`, `GEMV_ROWS` (1–4), and `GEMV_UNROLL`
+(1/2/4/8). Attention's `SPLITS` is an ordinary IR parameter. A reserved integer
+choice also binds an identically named IR parameter if the source declares it;
+[`q4_matvec_search.tile`](examples/q4_matvec_search.tile) uses this to express
+`BM = ceildiv(THREADS,32)*GEMV_ROWS` explicitly. No tile size is guessed.
+Defaults are SIMD lowering and 32 threads; supplying either GEMV choice selects
+its explicit fused lowering, with one row/unroll when the other is omitted.
+Existing lowering eligibility/fallback rules still apply and emitted stage
+metadata reports actual matrix operations and scratch bytes.
+
+[observed] Each candidate is instantiated, lowered, and TC3-checked before any
+device access. The tool records original diagnostics for rejected candidates.
+Admitted candidates run once and compare every output against the reference;
+`E_AGREEMENT` excludes a candidate before timing. Known canonical GEMM and
+recognized q4 GEMV use ordered CPU oracles tested against the interpreter;
+other source programs use the interpreter. Inputs are deterministic synthetic
+buffers, with exact SHA-256 hashes retained. Automatic matrix/GEMV envelopes
+and attention's per-head envelope are reused unchanged; ordered paths and
+integers remain exact. Outputs are also checked after every timed epoch.
+
+[observed] `--epochs` defaults to 3 and requires 3–100; `--runs` defaults to 25
+and requires 20–10000. Each epoch visits all surviving candidates in a changed,
+recorded order. Each candidate/epoch starts a fresh driver process, compiles
+its checked MSL 4.0 sources with safe/precise math, keeps resident buffers,
+and warms its own plan for at least five dispatches and 250 ms. Each sample is
+one command buffer's `GPUStartTime`/`GPUEndTime` interval. Attention samples
+include both dependent dispatches and their buffer barrier. Compilation,
+allocation, CPU reference, validation and I/O are excluded from timestamps.
+There is no staged-SIMD conditioning pass. Pooled median determines rank;
+exact ties use declaration order.
+
+[inferred] The predeclared default stability policy is `--instability 0.15`:
+exclude when `max(epoch medians)/min(epoch medians)-1 > 0.15`. Equality is
+allowed. This guard detects the recorded regime shifts; it is not a confidence
+interval or a promise that subsequent device state will remain stable.
+Unstable candidates retain all samples and cannot win. A search with no stable
+eligible candidate returns exit 1, retains its journal, and writes no schedule.
+
+[observed] Timing acquires `~/projects/laser-lanes/.gpu-timing.lock` with atomic
+`mkdir`, retries every 15 seconds, and releases it with `rmdir` after each epoch
+or ordinary error. Candidate child processes are bounded to 120 seconds and
+the epoch budget to 540 seconds, below the ten-minute hold limit. A budget
+exhaustion aborts without publishing a partial winner. A space exceeding 4096
+candidates is rejected before search, without pruning. Existing output or
+journal paths are never overwritten. Timing evidence is explicitly unofficial
+(Studio B, shared); process snapshots do not prove GPU exclusivity.
+
+[observed] `schedule.jsonl` (the output path with extension `.jsonl`) records
+all declared candidates, checked stage geometry, source/input/reference hashes,
+envelopes, diagnostic rejections, validation results, raw samples, warmups,
+loads/process snapshots, epoch order/lock duration, ranks and selection. Source
+provenance includes embedded tile text, its path/hash, the driver source hash,
+and the executable hash. Post-timing disagreement retains its samples before
+rejection. The final `laser-tile-schedule-v1` JSON stores `winner`, fully specified
+`schedule.parameters`, `threads`, `matmul`, optional `gemv` rows/unroll,
+`provenance`, `evidence`, ranking metadata and the journal SHA-256. Parameters
+must be exact JSON integers with magnitude below 9e15. Publication is atomic.
+
+[observed] `laser tile run --schedule schedule.json` uses the embedded source,
+rechecks its hash, re-lowers and runs TC3, then requires the same emitted MSL,
+dispatches, input/reference hashes, numerical envelopes and driver source hash.
+It runs the device once and revalidates every output. It reports correctness,
+not a benchmark time. Schedule overrides and debug-check bypasses are refused.
+The source's original filesystem path is provenance, not a replay dependency.
+`tune::load_checked(path)` exposes the same verified `Schedule`/`Program` pair
+for host-plan consumers; they must preserve bindings and dispatch dependencies
+and perform device validation on their actual inputs. The schema and API are
+for current tile plans, not a claim that standalone winners optimize a layer.

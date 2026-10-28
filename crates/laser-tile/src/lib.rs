@@ -32,6 +32,12 @@ mod numeric;
 mod text;
 mod validate;
 mod wire;
+pub mod tune;
+mod tune_device;
+mod tune_io;
+mod tune_reference;
+#[cfg(test)]
+mod tune_tests;
 
 pub use agreement::{
     Comparison, Envelope, compare_outputs, fp32_product_envelope, synthetic_buffers,

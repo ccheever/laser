@@ -1,0 +1,6 @@
+{"kind":"tile-tune","revision":"schedule-v1","journal":"bench/tile/results/tc-tune/smoke-final/integer.jsonl","winner":1,"unofficial":true,"machine":"Studio B, shared","status":"selected","schedule":"bench/tile/results/tc-tune/smoke-final/integer.json","text":"selected candidate 1; schedule bench/tile/results/tc-tune/smoke-final/integer.json; journal bench/tile/results/tc-tune/smoke-final/integer.jsonl (unofficial, Studio B shared)"}
+tile tune: candidate 0 lower/check/validate
+tile tune: candidate 1 lower/check/validate
+tile tune: epoch 1/3 (2 candidates)
+tile tune: epoch 2/3 (2 candidates)
+tile tune: epoch 3/3 (2 candidates)

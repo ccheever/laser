@@ -1,5 +1,11 @@
 # q4b32 GEMV through the tile compiler
 
+[observed] `gemv_sweep` has been replaced by `laser tile tune` and the shared
+search API. [TILE-TUNE.md](TILE-TUNE.md) records the new multi-epoch searches
+and explains each selection change. The native/MLX comparisons below remain
+historical evidence; `gemv_run.py` can still inspect its retained candidate
+manifests, but is no longer the compiler schedule selector.
+
 All timings are **unofficial (Studio B, shared)**, measured 2026-10-28.
 Scope: [LLP 0010 §5.7.6, TC4 item 1](../../llp/0010-faster-than-rust-cpu-and-gpu.rfc.md#576-build-plan).
 
@@ -147,15 +153,13 @@ use their unchanged MSL 4.0 safe settings on the same Metal 4 machine.
 ## Reproduce offline
 
 ```sh
-cargo run -p laser-tile --example gemv_sweep --release -- bench/tile/.build/gemv-candidates
-xcrun clang++ -std=c++17 -O3 -ffp-contract=off -fobjc-arc bench/tile/gemv_bench.mm \
-  -framework Foundation -framework Metal -o bench/tile/.build/gemv-bench
-python3 bench/tile/gemv_run.py sweep --label sweep-new
-python3 bench/tile/gemv_run.py confirm --start-epoch 9 --epochs 4
+cargo build -p laser-cli --release --offline
+python3 bench/tile/tune_shapes.py --family gemv --output bench/tile/results/tc-tune/reproduction
 LASER_TILE_DEVICE=1 cargo test -p laser-tile -- --nocapture --test-threads=1
 ```
 
-[observed] The timing script uses the already-installed `bench/tile/.venv`
-MLX arm and timestamp dylib; it performs no downloads. Use fresh labels and
+[observed] The historical native/MLX timing scripts use the already-installed
+`bench/tile/.venv` MLX arm and timestamp dylib. The shared tuner needs only
+the Rust workspace and system Metal toolchain; it performs no downloads. Use fresh labels and
 epoch numbers to preserve recorded evidence. This lane adds no blocking gate
 and makes no end-to-end inference or token-agreement claim.

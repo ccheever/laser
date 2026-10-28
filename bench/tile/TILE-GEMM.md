@@ -1,5 +1,10 @@
 # TC4 GEMM — unofficial, Studio B shared
 
+[observed] The historical search below is superseded by the checked shared
+`tune` tool. [TILE-TUNE.md](TILE-TUNE.md) records its fresh locked searches,
+instability exclusions and exact replay; the historical measurements remain
+unchanged here. TC3 now runs on emission (see the tc-mpp integration report).
+
 [observed] MPP lowering, fp16/bf16 device differential, and an explicit device
 schedule search are implemented. The generated 64×64 kernel reaches **95.8
 TFLOP/s on gate/up and 101.8 TFLOP/s on down after staged-SIMD conditioning**,
@@ -130,12 +135,13 @@ matrix numerics and functional lowering remain trusted.
 
 ```sh
 cargo build --workspace --offline
-cargo build -p laser-tile --example tune_gemm --release --offline
-LASER_TILE_DEVICE=1 target/release/examples/tune_gemm \
+cargo build -p laser-cli --release --offline
+target/release/laser tile tune \
   crates/laser-tile/examples/gemm.tile \
   --param M=512 --param N=2048 --param K=2048 --param BK=32 \
   --param THREADS=128 --search MATMUL=mpp,simdgroup,scalar \
-  --search BM=16,32,64 --search BN=16,32,64 --runs 25 --epochs 3
+  --search BM=16,32,64 --search BN=16,32,64 --runs 25 --epochs 3 \
+  --out target/tuned-gemm.json
 # Use examples/gemm_bf16.tile for the bf16 variant.
 xcrun clang++ -std=c++17 -O3 -ffp-contract=off \
   -DACCELERATE_NEW_LAPACK -fobjc-arc bench/tile/tile_gemm_compare.mm \

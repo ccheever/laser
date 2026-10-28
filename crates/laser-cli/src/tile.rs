@@ -7,6 +7,8 @@ use std::collections::BTreeMap;
 
 #[path = "tile_attention.rs"]
 mod named_attention;
+#[path = "tile_tune.rs"]
+mod tuning;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct TileCommand {
@@ -19,9 +21,24 @@ pub(crate) struct TileCommand {
     debug_skip_checks: bool,
     inputs: BTreeMap<String, String>,
     outputs: BTreeMap<String, String>,
+    tuning: Option<tuning::Command>,
 }
 
 pub(crate) fn parse(args: &[&str]) -> std::result::Result<TileCommand, String> {
+    if args.first() == Some(&"tune") || args.get(1) == Some(&"--schedule") {
+        return Ok(TileCommand {
+            mode: "tune".into(),
+            path: String::new(),
+            parameters: Parameters::new(),
+            threads: 32,
+            matmul: MatmulLowering::Simdgroup,
+            device: false,
+            debug_skip_checks: false,
+            inputs: BTreeMap::new(),
+            outputs: BTreeMap::new(),
+            tuning: Some(tuning::parse(args)?),
+        });
+    }
     let usage = || {
         "use laser tile check|emit|run <file.tile> --param NAME=VALUE ... [--threads N] [--matmul mpp|simdgroup|scalar] [--scalar] [--device] [--input NAME=FILE] [--output NAME=FILE] [--debug-skip-checks (DEBUG ONLY: unchecked code)]".to_owned()
     };
@@ -41,6 +58,7 @@ pub(crate) fn parse(args: &[&str]) -> std::result::Result<TileCommand, String> {
         debug_skip_checks: false,
         inputs: BTreeMap::new(),
         outputs: BTreeMap::new(),
+        tuning: None,
     };
     let (mut i, mut seen_threads, mut seen_matmul) = (0, false, false);
     while i < rest.len() {
@@ -116,6 +134,9 @@ pub(crate) fn execute(
     command: TileCommand,
     out: &mut Output<'_>,
 ) -> std::result::Result<i32, String> {
+    if let Some(tuning) = command.tuning {
+        return tuning::execute(tuning, out);
+    }
     let source =
         std::fs::read_to_string(&command.path).map_err(|e| format!("{}: {e}", command.path))?;
     let kernel = laser_tile::parse(&source).map_err(|e| e.to_string())?;

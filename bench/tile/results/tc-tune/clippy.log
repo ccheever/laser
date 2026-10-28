@@ -1,0 +1,99 @@
+    Checking laser-core v0.0.1 (/Users/ccheever/projects/laser-lanes/tc-tune/crates/laser-core)
+    Checking laser-tile v0.0.1 (/Users/ccheever/projects/laser-lanes/tc-tune/crates/laser-tile)
+warning: unneeded unit expression
+   --> crates/laser-tile/src/attention_host.rs:104:13
+    |
+104 |             ()
+    |             ^^ help: remove the final `()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#unused_unit
+    = note: `#[warn(clippy::unused_unit)]` on by default
+
+warning: unneeded `return` statement
+   --> crates/laser-tile/src/lower.rs:319:17
+    |
+319 | /                 return Err(Diagnostic::new(
+320 | |                     "E_MULTI_DISPATCH",
+321 | |                     "attend_decode requires attention::lower and its two-dispatch host plan",
+322 | |                 ));
+    | |__________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_return
+    = note: `#[warn(clippy::needless_return)]` on by default
+help: remove `return`
+    |
+319 ~                 Err(Diagnostic::new(
+320 +                     "E_MULTI_DISPATCH",
+321 +                     "attend_decode requires attention::lower and its two-dispatch host plan",
+322 ~                 ))
+    |
+
+warning: large size difference between variants
+   --> crates/laser-tile/src/tune.rs:201:1
+    |
+201 | / pub(crate) enum Bound {
+202 | |     Outputs(BTreeMap<String, Envelope>),
+    | |     ----------------------------------- the second-largest variant contains at least 24 bytes
+203 | |     Attention(attention::AttentionEnvelope),
+    | |     --------------------------------------- the largest variant contains at least 776 bytes
+204 | | }
+    | |_^ the entire enum is at least 784 bytes
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#large_enum_variant
+    = note: `#[warn(clippy::large_enum_variant)]` on by default
+help: consider boxing the large fields or introducing indirection in some other way to reduce the total size of the enum
+    |
+203 -     Attention(attention::AttentionEnvelope),
+203 +     Attention(Box<attention::AttentionEnvelope>),
+    |
+
+warning: `laser-tile` (lib) generated 3 warnings (run `cargo clippy --fix --lib -p laser-tile -- ` to apply 2 suggestions)
+warning: this `if` statement can be collapsed
+  --> crates/laser-tile/src/gemv_tests.rs:40:9
+   |
+40 | /         if let S::For { body, .. } = s {
+41 | |             if mutate_sum(body) {
+42 | |                 return true;
+43 | |             }
+44 | |         }
+   | |_________^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#collapsible_if
+   = note: `#[warn(clippy::collapsible_if)]` on by default
+help: collapse nested if block
+   |
+40 ~         if let S::For { body, .. } = s
+41 ~             && mutate_sum(body) {
+42 |                 return true;
+43 ~             }
+   |
+
+warning: the loop variable `lane` is used to index `lanes`
+   --> crates/laser-tile/src/gemv_tests.rs:112:21
+    |
+112 |         for lane in 0..32 {
+    |                     ^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+    = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and enumerate()
+    |
+112 -         for lane in 0..32 {
+112 +         for (lane, <item>) in lanes.iter_mut().enumerate() {
+    |
+
+warning: the loop variable `c` is used to index `a`
+   --> crates/laser-tile/src/gemv_tests.rs:117:30
+    |
+117 |                     for c in 0..4 {
+    |                              ^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+    |
+117 -                     for c in 0..4 {
+117 +                     for (c, <item>) in a.iter_mut().enumerate() {
+    |
+
+warning: `laser-tile` (lib test) generated 6 warnings (3 duplicates) (run `cargo clippy --fix --lib -p laser-tile --tests -- ` to apply 1 suggestion)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 1.28s
