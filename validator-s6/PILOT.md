@@ -1854,3 +1854,55 @@ explicit integration steps described above; no root proof problem remains.
 regressions, 5,575 refs, zero errors). **M5 and lane end: 2026-10-28T01:51:25Z UTC**.
 Start-to-end wall clock is approximately 16 minutes; the eight-hour box and
 09:50 UTC deadline were not reached. Remaining root-lane proof work: none.
+
+## audit integration
+
+<!-- @ref LLP 0002.003#4-sequence-gates-and-cost — activate S6's audit exit only with concrete image instantiations and source-binding evidence. -->
+
+[observed] Lane `sc-s6audit` started at **2026-10-28T05:11:15Z** (`date -u`).
+The work is uncommitted and unstaged; the orchestrator owns integration.
+The frozen IR, `Joint.lean`, `LexSpans/Entry.lean` and existing theorem
+statements are unchanged.
+
+[inferred] (orchestrator) One shared receipt at
+`showcase/lexer/arm-d/image/s6/audit-receipt.json` binds the generic
+`S6.source_refines` and all six concrete `S6Final.*_source_refines`
+statements. The new path-dependent `validator-s6final` package instantiates
+S3, homes, recipe, V2-lite, V2 and inline using each image's own unconditional
+headline. The existing CLI retains its five image choices; the inline
+instantiation is included in S6's audit without claiming an inline literal
+or deployment audit.
+
+[inferred] (orchestrator) The S6 admission audit follows the checked
+environment through types, opaque bodies and inductive constructors. It
+requires the exact empty admission set and exactly the standard three
+axioms for every headline, rejects reachable project execution overrides,
+checks all imported owned S6 declarations and uses the existing source/API
+scanner. Exact syntactic statement pins reject changed images, added
+premises and a missing generic image binder.
+
+[inferred] (orchestrator) Default audit mode compares the shared receipt's
+complete local Lean/build-configuration and `.lsr` inventories with current
+bytes, including added/deleted files. Fresh modes rebuild `S6Final.Axioms`,
+run it directly, capture all seven statements and axiom reports, and run
+the independent source checker's full self-test. Only deterministic summary
+lines enter the receipt; the full output, including the retained temporary
+regression fixture path, stays in ignored `arm-d/raw/s5audit/`. This is
+elaboration/admission evidence, not a claim of S6 full-closure kernel replay.
+Existing image receipts retain their independent literal checks and bounded
+kernel replays. Each image's `SourceAudit.trace` is removed before rebuilding
+and running its receipt executable, so copied caches cannot retain another
+worktree's repository path.
+
+[observed] The trusted-definition inventory extends the root lane's draft
+with Sol's two entry inputs: `Simple.tokenBuffer` in
+`Validator/Showcase/LexerLeaf/Simple/TokenStores.lean`, and `savedBase` in
+`Validator/Showcase/LexerCore/Contracts.lean`. Item 6 prints their names and
+current file hashes. It also identifies the surface meaning, joint/root
+boundary, source export, independent checker and complete source-package
+inventory. The Rust front-end files remain listed under a not-trusted
+heading. Python's runtime/standard library, filesystem I/O and Lean export
+execution are explicitly outside the kernel theorem.
+
+[observed] Verification checkpoints and the disposition of Grok's stale
+`Composition.lean` comment are recorded below after the receipt runs finish.

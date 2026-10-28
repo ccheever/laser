@@ -21,6 +21,11 @@ from local Git objects and compared byte-for-byte with the current files;
 running the command requires no Git history or network access.
 The small `image/**/audit-receipt.json` files bind theorem statements, axiom
 reports and admission counts to those literal receipts and the cited evidence.
+The shared `image/s6/audit-receipt.json` binds `S6.source_refines` and all six
+`S6Final` instantiations (including inline), their axiom/admission reports,
+and the independent source checker's self-test. It checks the complete local
+Lean, build-configuration and `.lsr` inventories against current bytes,
+including additions/deletions, `SourceValues.lean` and `check_source.py`.
 Receipts are checked-in evidence, not an independent proof checker.
 Every object in the audit receipt, literal receipt and image manifest rejects
 duplicate JSON keys before any fields are consumed, including nested objects
@@ -43,19 +48,33 @@ target, runs its admission audit, invokes its receipt executable and bounded
 serial kernel replay, and captures Lean's `#check` and `#print axioms` output.
 It compares those results with the audit receipt. `--refresh` performs the same
 checks and writes the audit receipt; the package executable may also refresh
-its literal receipt. Logs go under ignored `arm-d/raw/s5audit/`. Fresh checks
+its literal receipt. Both modes also build `validator-s6final`'s
+`S6Final.Axioms`, capture all seven exact statements and axiom reports, and
+run `python3 validator-s6/check_source.py --self-test`, serially. The source
+test checks 23 round trips and 104 mutation/normalization regressions. S6
+results are compared with, or refreshed into, the shared S6 receipt. Its
+evidence is elaboration and an admission audit; full-closure S6 kernel replay
+is not claimed. Before each image receipt executable, the command deletes
+that package's `SourceAudit.trace` and rebuilds, because copied caches can
+retain a different worktree's absolute repository path.
+Logs go under ignored `arm-d/raw/s5audit/`. Fresh checks
 currently require macOS because the existing replay guards use libproc; the
 default receipt audit is portable. Each fresh command has a 38-GB process
 guard and a 900-second limit; the prerequisite build allows 3,600 seconds
 because a cold recipe proof cache takes longer. Imported objects remain trusted by bounded replay;
 full-closure replay remains the integration check.
 
-[observed] The seven trust categories follow LLP 0002.003 §3.1. Lean's kernel
+[observed] The seven trust categories follow LLP 0002.003 §3.1 after S6's
+exit criterion in §4. Item 6 replaces front-end trust with the explicit
+surface meaning, source binding and source entry/observation boundary;
+`Simple.tokenBuffer` and `savedBase` are named entry inputs. The front-end
+files remain listed with current hashes under a not-trusted heading. The
+frozen IR is the proved intermediate program on this route. Lean's kernel
 and the platform loaders are external components: repository hashes identify
 the toolchain pin and deployment boundary, not vendored kernel/loader sources.
 File and loaded-memory equality are recorded deployment evidence. This command
 does not rerun a deployed executable or prove the OS, harness or benchmark.
-The frozen IR and Lean proofs are unchanged.
+The frozen IR and existing theorem statements are unchanged.
 
 [inferred] (orchestrator) macOS deployment trusts dyld to map the Mach-O image. Linux
 deployment trusts the Linux kernel's ELF loader and static musl startup

@@ -60,7 +60,12 @@ print('audit guard: seconds=%.3f peak_rss_bytes=%d' % (time.monotonic()-started,
 sys.exit(1 if failure else child.returncode)
 "#;
 
-fn lean(root: &Path, image: &Image, args: &[&str]) -> Result<String, String> {
+pub(super) fn lean_package(
+    root: &Path,
+    package: &str,
+    label: &str,
+    args: &[&str],
+) -> Result<String, String> {
     require(
         cfg!(target_os = "macos"),
         "fresh replay currently uses the packages' macOS memory guard; default receipt audit is portable",
@@ -72,15 +77,15 @@ fn lean(root: &Path, image: &Image, args: &[&str]) -> Result<String, String> {
     };
     eprintln!(
         "laser audit: {}: lake {} (one command at a time, 38 GB / {timeout} s guard)",
-        image.package,
+        package,
         args.join(" ")
     );
-    let toolchain = String::from_utf8(read(root, &format!("{}/lean-toolchain", image.package))?)
+    let toolchain = String::from_utf8(read(root, &format!("{package}/lean-toolchain"))?)
         .map_err(|e| e.to_string())?;
     let result = Command::new("python3")
         .args(["-I", "-c", GUARD, timeout, "lake"])
         .args(args)
-        .current_dir(root.join(image.package))
+        .current_dir(root.join(package))
         .env("ELAN_TOOLCHAIN", toolchain.trim())
         .env("LEAN_NUM_THREADS", "1")
         .output()
@@ -98,11 +103,8 @@ fn lean(root: &Path, image: &Image, args: &[&str]) -> Result<String, String> {
     };
     let log_directory = root.join("showcase/lexer/arm-d/raw/s5audit");
     fs::create_dir_all(&log_directory).map_err(|e| e.to_string())?;
-    fs::write(
-        log_directory.join(format!("{}-{stage}.log", image.name)),
-        &text,
-    )
-    .map_err(|e| e.to_string())?;
+    fs::write(log_directory.join(format!("{label}-{stage}.log")), &text)
+        .map_err(|e| e.to_string())?;
     if result.status.success() {
         Ok(text)
     } else {
@@ -113,9 +115,47 @@ fn lean(root: &Path, image: &Image, args: &[&str]) -> Result<String, String> {
     }
 }
 
-struct Temporary(PathBuf);
+fn lean(root: &Path, image: &Image, args: &[&str]) -> Result<String, String> {
+    lean_package(root, image.package, image.name, args)
+}
+
+pub(super) fn source_self_test(root: &Path) -> Result<String, String> {
+    let toolchain =
+        String::from_utf8(read(root, "validator-s6/lean-toolchain")?).map_err(|e| e.to_string())?;
+    let result = Command::new("python3")
+        .args([
+            "-I",
+            "-c",
+            GUARD,
+            "3600",
+            "python3",
+            "-I",
+            "validator-s6/check_source.py",
+            "--self-test",
+        ])
+        .current_dir(root)
+        .env("ELAN_TOOLCHAIN", toolchain.trim())
+        .env("LEAN_NUM_THREADS", "1")
+        .output()
+        .map_err(|e| format!("S6 source self-test: {e}"))?;
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let directory = root.join("showcase/lexer/arm-d/raw/s5audit");
+    fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
+    fs::write(directory.join("s6-source-self-test.log"), &text).map_err(|e| e.to_string())?;
+    require(
+        result.status.success(),
+        &format!("S6 source self-test failed:\n{text}"),
+    )?;
+    Ok(text)
+}
+
+pub(super) struct Temporary(pub(super) PathBuf);
 impl Temporary {
-    fn create(text: &str) -> Result<Self, String> {
+    pub(super) fn create(text: &str) -> Result<Self, String> {
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_err(|e| e.to_string())?
@@ -137,13 +177,13 @@ impl Drop for Temporary {
     }
 }
 
-fn between<'a>(text: &'a str, start: &str, end: &str) -> Result<&'a str, String> {
+pub(super) fn between<'a>(text: &'a str, start: &str, end: &str) -> Result<&'a str, String> {
     text.split_once(start)
         .and_then(|(_, text)| text.split_once(end))
         .map(|(text, _)| text.trim())
         .ok_or_else(|| format!("missing Lean output markers {start} / {end}"))
 }
-fn count(text: &str, prefix: &str) -> Result<i64, String> {
+pub(super) fn count(text: &str, prefix: &str) -> Result<i64, String> {
     let values = text
         .lines()
         .filter_map(|line| line.split_once(prefix).map(|(_, tail)| tail))
@@ -161,7 +201,7 @@ fn count(text: &str, prefix: &str) -> Result<i64, String> {
     )?;
     Ok(values[0])
 }
-fn axioms(text: &str, name: &str) -> Result<Json, String> {
+pub(super) fn axioms(text: &str, name: &str) -> Result<Json, String> {
     let prefix = format!("'{name}' depends on axioms: [");
     if text.contains(&format!("'{name}' does not depend on any axioms")) {
         let mut result = Json::object();
@@ -212,6 +252,21 @@ pub(crate) fn fresh(root: &Path, image: &Image, refresh: bool) -> Result<(), Str
     let literal_path = format!("{directory}/literal-receipt.json");
     let before = read(root, &literal_path)?;
     audit::check_toolchains(root, image, &json(root, &literal_path)?)?;
+    // Receipts embed absolute source locations. A copied trace can otherwise
+    // keep a SourceAudit object from another worktree alive indefinitely.
+    let source_audit = image
+        .audit
+        .replace("Axioms", "SourceAudit")
+        .replace('.', "/");
+    let trace = root.join(format!(
+        "{}/.lake/build/lib/lean/{source_audit}.trace",
+        image.package
+    ));
+    match fs::remove_file(&trace) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(format!("{}: {e}", trace.display())),
+    }
     // Do not use --fresh on the huge import closure; package receipt executables
     // replay their selected modules serially and state the imported-object limit.
     lean(root, image, &["--no-cache", "build", image.audit])?;
@@ -313,6 +368,7 @@ pub(crate) fn fresh(root: &Path, image: &Image, refresh: bool) -> Result<(), Str
             "fresh results differ from audit receipt; review changes, then use --refresh",
         )?;
     }
+    audit::s6::fresh(root, refresh)?;
     Ok(())
 }
 
