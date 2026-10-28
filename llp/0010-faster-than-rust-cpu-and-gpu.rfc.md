@@ -7,7 +7,7 @@
 **Systems:** Language, Compiler, Pilot, Interop
 **Author:** Claude (Opus 5.5), requested by ccheever
 **Date:** 2026-10-27
-**Revision:** Claude (Opus 5.5), 2026-10-27, after two panel passes (GPT, Claude, xAI; §11). Pass 1: no general CPU backend of our own; C/LLVM for speed beside the certified fragment backend; scoring against the strongest Rust on product paths; the ratchet as search over schedules of certified passes; T1 split into check-removing proofs and mandatory GPU launch conditions; the GPU phase narrowed to bulk operations in MSL. Pass 2: the answer to "faster than Rust" restated as reaching the hand-tuned ceiling with proofs at lower cost, and the title changed to match; every speed figure reported with its proof tier; the GPU gate changed to parity with the hand-fused arm plus checked guarantees; GPU float results moved to the trusted base; GPU primitives built from bulk passes so the shared theorem covers them; the checker experiment given an expressiveness gap, a fixed pass set and kernels of different shape; T1 automation measured first; matrix-shaped GPU work raised as a decision; goal order no longer split. Then, the same day, ccheever answered decision 6 ("i think we might need a tile compiler"), named local inference in Exposé as the consumer, and accepted the panel's recommendations for decisions 1–5 (§9; route (b)'s stop was later overridden). A tile compiler was added, then reviewed by its own panel (§11.3). The panel advised deferring it behind a measured trigger; ccheever overrode that ("let's build the tile compiler now"), and §5.7.6 is the build plan.
+**Revision:** Claude (Opus 5.5), 2026-10-27, after two panel passes (GPT, Claude, xAI; §11). Pass 1: no general CPU backend of our own; C/LLVM for speed beside the certified fragment backend; scoring against the strongest Rust on product paths; the ratchet as search over schedules of certified passes; T1 split into check-removing proofs and mandatory GPU launch conditions; the GPU phase narrowed to bulk operations in MSL. Pass 2: the answer to "faster than Rust" restated as reaching the hand-tuned ceiling with proofs at lower cost, and the title changed to match; every speed figure reported with its proof tier; the GPU gate changed to parity with the hand-fused arm plus checked guarantees; GPU float results moved to the trusted base; GPU primitives built from bulk passes so the shared theorem covers them; the checker experiment given an expressiveness gap, a fixed pass set and kernels of different shape; T1 automation measured first; matrix-shaped GPU work raised as a decision; goal order no longer split. Then, the same day, ccheever answered decision 6 ("i think we might need a tile compiler"), named local inference in Exposé as the consumer, and accepted the panel's recommendations for decisions 1–5 (§9; route (b)'s stop was later overridden). A tile compiler was added, then reviewed by its own panel (§11.3). The panel advised deferring it behind a measured trigger; ccheever overrode that ("let's build the tile compiler now"), and §5.7.6 is the build plan. On 2026-10-28 all 24 build items landed; §5.7.7 records the results, the review findings and what remains open against §5.7.5.
 **Related:** LLP 0000.000 (the five goals), LLP 0001.013 (GPU computation, the covering design for device contracts), LLP 0001.001 (variants), LLP 0002.000 and LLP 0002.001 (verification, `laser prove`), LLP 0002.003 and LLP 0002.003.001 (the validated backend and its measurements), LLP 0003.013 (Mojo), LLP 0003.015 (LLVM and MLIR), LLP 0003.048 (Bend), LLP 0006.033 (device memory), LLP 0009 (the verified core), [NOT-DOING](../rules/NOT-DOING.md). Reviews: pass 1 [input](reviews/0010-faster-than-rust-cpu-and-gpu.panel-input.md), [GPT](reviews/0010-faster-than-rust-cpu-and-gpu.astra.md), [Claude](reviews/0010-faster-than-rust-cpu-and-gpu.fable.md), [xAI](reviews/0010-faster-than-rust-cpu-and-gpu.grok.md); pass 2 [input](reviews/0010-faster-than-rust-cpu-and-gpu.pass2.panel-input.md), [GPT](reviews/0010-faster-than-rust-cpu-and-gpu.pass2.astra.md), [Claude](reviews/0010-faster-than-rust-cpu-and-gpu.pass2.fable.md), [xAI](reviews/0010-faster-than-rust-cpu-and-gpu.pass2.grok.md).
 
 ## Summary
@@ -620,6 +620,64 @@ IR's text form.
 
 [inferred] The program has 24 items, and progress is reported against
 them. TC0, TC1 and TC5 start in parallel.
+
+#### 5.7.7 Build status, 2026-10-28
+
+[observed] All 24 items are on `main` as of 2026-10-28, in `crates/laser-tile`,
+`validator-tile/` and `bench/tile/`. Each lane's report is a
+`crates/laser-tile/REPORT-tc-*.md` file. Every timing below is **unofficial,
+from Studio B under shared load**. Device medians come from counterbalanced
+epochs under a shared GPU timing lock.
+
+| Measurement | Compiler output | Comparison | Source |
+|---|---|---|---|
+| Prefill GEMM, gate/up and down | 95.8 and 101.8 TFLOP/s | Hand-written MPP is equal; MPS is 10–12% faster under matched warmup | `bench/tile/TILE-GEMM.md` |
+| q4 GEMV, four decode shapes | 7–16% faster than hand-written | MLX is 14% faster on gate/up | `TILE-GEMV.md` |
+| Split-KV decode attention, L=1024 | 22.75 µs | Hand-written: 31.08 µs | `TILE-ATTN.md` |
+| Decode layer | 137.06 µs | Hand-fused 140.08, MLX 161.21, llama.cpp 198.69 µs | `TILE-LAYER.md` |
+| Prefill layer, M=512 | 1,314 µs | MLX 2,308, llama.cpp 2,692 µs | `TILE-PREFILL.md` |
+
+[observed] The derived 16-layer rates are 451 decode tokens/s (MLX 384,
+llama.cpp 312) and 24.3k prompt tokens/s (MLX 13.9k, llama.cpp 11.9k). They
+are stack estimates from one layer with synthetic weights, not model
+throughput.
+
+[observed] Guarantees delivered:
+- Lean proofs of exact q4b32 dequantization and of output-tile disjointness
+  (`validator-tile/`, no admissions).
+- The TC3 structured pattern checker, run on every emitted kernel. It covers
+  barrier and collective uniformity, threadgroup races, device-write
+  disjointness and bounds, including MPP, `simd_sum`, attention and layer
+  collectives.
+- Checked host plans for both layers.
+- Device output checked against a reference under declared envelopes.
+
+Vendor arithmetic, the MSL compiler and the envelope assumptions remain
+trusted.
+
+[observed] Two-family blind reviews (codex Sol, Grok 4.7) covered every piece,
+and each defect below was fixed with a regression test:
+- the automatic envelope gave exact integer matmuls float tolerance;
+- the decode layer's final check was implied by its local checks, so a
+  within-allowance intermediate error could be amplified and accepted;
+- tuner replay did not bind the journal's stable winner;
+- the shared GPU lock could leak on interrupt.
+
+[observed] Measurement findings that change earlier text:
+- TC0's "MPP about 2.4× MPS" was an artifact of arm order and warmup; it is
+  corrected in `BAR.md`.
+- Kernels repeatedly switch between timing regimes roughly 2.4× apart on this
+  machine. `laser tile tune` never selects a schedule whose epoch medians differ
+  by more than 15%.
+- The decode layer's input-derived end-to-end bound is about 1.0 against about
+  3e-6 observed error (`issues/20261028-tile-decode-layer-end-to-end.md`).
+  Until it is tightened, the per-stage checks carry the numerical guarantee.
+
+[inferred] Still open against §5.7.5:
+- Exposé's chosen model with trained weights and token agreement;
+- sixteen distinct resident layers with an advancing cache;
+- official quiet-machine timings with the GPU performance state controlled;
+- an agent-hours tally.
 
 ## 6. Plan
 
