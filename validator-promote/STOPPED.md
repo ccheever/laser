@@ -1,6 +1,6 @@
 # Route (b) layer 2 (promotion): stopped
 
-**Status:** Stopped, retained as evidence
+**Status:** Resumed 2026-10-28 05:14 UTC (the stop below is history)
 **Author:** orchestrating agent (Claude Opus 5.5)
 **Date:** 2026-10-28 UTC
 
@@ -30,3 +30,7 @@ reported ccheever's instruction "go with the panel recs for decisiosn 1-5" on
 [inferred] The package was not rebuilt at the stop. Modules written after the
 lane's last successful build may not compile. Layer 1
 (`SInline.lexer_inline_recipe_refines`) is unaffected and stays proved.
+
+[confirmed] ccheever, 2026-10-28, to the orchestrating session: "Don't stop
+route b". The orchestrator resumed this lane from checkpoint 0b0e4ffd with
+the original 12:15 UTC deadline.
