@@ -79,6 +79,33 @@ theorem bufferArg (move : Addr → Addr) (caller : Frame) (acc : Prepared) (memo
         · rfl
         · simp only [Pure.pure,Except.pure,prepared,frame,List.map_append,List.map_cons,List.map_nil,buffer]
 
+theorem arg (move : Addr → Addr) (caller : Frame) (acc : Prepared) (memory : Mem) (initialized : Addr → Bool)
+    (accesses : List Access) (param : Param) (argument : CallArg) :
+    prepareArg (frame move caller) (prepared move memory initialized accesses acc) param argument =
+      (prepareArg caller acc param argument).map (prepared move memory initialized accesses) := by
+  cases param <;> cases argument
+  all_goals first
+    | exact value move caller acc memory initialized accesses _ _
+    | exact inout move caller acc memory initialized accesses _ _
+    | exact bufferArg move caller acc memory initialized accesses _ _
+    | rfl
+
+theorem args (move : Addr → Addr) (caller : Frame) (acc : Prepared) (memory : Mem) (initialized : Addr → Bool)
+    (accesses : List Access) (params : List Param) (arguments : List CallArg) :
+    prepareArgs (frame move caller) (prepared move memory initialized accesses acc) params arguments =
+      (prepareArgs caller acc params arguments).map (prepared move memory initialized accesses) := by
+  induction params generalizing acc arguments with
+  | nil => cases arguments <;> rfl
+  | cons param params ih =>
+    cases arguments with
+    | nil => rfl
+    | cons argument arguments =>
+      simp only [prepareArgs,arg]
+      cases actual : prepareArg caller acc param argument with
+      | error message => rfl
+      | ok next =>
+        simpa only [Except.map,Bind.bind,Except.bind] using ih next arguments
+
 #print axioms value
 #print axioms inout
 #print axioms bufferArg

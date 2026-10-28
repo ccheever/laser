@@ -29,7 +29,7 @@ def check (block : BlockData.Block) : Bool :=
   decide (block.stop ≤ (Demand.frame block.context).stop) &&
   block.live.all Interpretation.valid && block.out.all Interpretation.valid &&
   (Array.range block.source.size).all (fun offset =>
-    if offset+1 < block.source.size then internal (block.start+offset) block.source[offset]! else true) &&
+    if offset+1 < block.source.size then internal (block.start+offset) (block.source[offset]?.getD (.branch false 0)) else true) &&
   (Demand.rowAt block.context (block.stop-1)).successors.all (fun (context,index) => starts context index)
 
 def initial : Bool := starts 0 0 && decide ((Demand.rowAt 0 0).live = (BlockData.blocks[0]?.getD default).live)
@@ -37,6 +37,6 @@ def initial : Bool := starts 0 0 && decide ((Demand.rowAt 0 0).live = (BlockData
 #eval show IO Unit from do
   let failed := (Array.range BlockData.blocks.size).filter (fun i => !check BlockData.blocks[i]!)
   IO.println s!"Block flow: {BlockData.blocks.size}; failed {failed.toList}; initial {initial}"
-  IO.FS.writeFile "raw/clean/flow-result.json" s!"{{\"blocks\":{BlockData.blocks.size},\"failed\":{failed.toList},\"initial\":{initial}}}\n"
+  IO.FS.writeFile "raw/clean/flow-result.json" (Lean.Json.mkObj [("blocks",Lean.toJson BlockData.blocks.size),("failed",Lean.toJson failed.toList),("initial",Lean.toJson initial)]).pretty
 
 end SClean.Flow

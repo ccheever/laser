@@ -28,9 +28,9 @@ theorem write (move : Addr → Addr) (f : Frame) (s : State) (memory : Mem) (ini
     · simp only [accepts,↓reduceIte,Pure.pure,Except.pure,Except.map,State.setCell,heap]
     · simp [accepts,Except.map]; rfl
 
-theorem allocate (fn : Function) (s : State) (memory : Mem) (initialized : Addr → Bool) (accesses : List Access) :
+theorem allocate (move : Addr → Addr) (fn : Function) (s : State) (memory : Mem) (initialized : Addr → Bool) (accesses : List Access) :
     allocateFrame fn (heap s memory initialized accesses) =
-      (allocateFrame fn s).map (fun (f,next) => (frame (fun address => address) f,heap next memory initialized accesses)) := by
+      (allocateFrame fn s).map (fun (f,next) => (frame move f,heap next memory initialized accesses)) := by
   simp only [allocateFrame,heap,Except.map,Bind.bind,Except.bind,Pure.pure,Except.pure]
   split
   · rfl

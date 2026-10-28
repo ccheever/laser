@@ -1,148 +1,22 @@
-import SClean.Demand
+import SClean.DemandFacts00
+import SClean.DemandFacts01
+import SClean.DemandFacts02
+import SClean.DemandFacts03
+import SClean.DemandFacts04
+import SClean.DemandFacts05
+import SClean.DemandFacts06
+import SClean.DemandFacts07
+import SClean.DemandFacts08
+import SClean.BlockCount
 
 namespace SClean.DemandFacts
--- @ref LLP 0002.003#34-producers — every block value fact is rederived by the kernel.
+-- @ref LLP 0002.003#34-producers — check demand graph metadata and every source row chunk.
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 0
 set_option Elab.async false
 
-theorem frame_check : Demand.framesCheck = true := by decide +kernel
-theorem block_count : BlockData.blocks.size = 901 := by decide +kernel
+theorem frames : Demand.framesCheck = true := by decide +kernel
 theorem row_chunks : Demand.proposal.rows.size = 135 := by decide +kernel
-theorem chunk000 : Demand.blockCheck 0 = true := by decide +kernel
-theorem chunk001 : Demand.blockCheck 1 = true := by decide +kernel
-theorem chunk002 : Demand.blockCheck 2 = true := by decide +kernel
-theorem chunk003 : Demand.blockCheck 3 = true := by decide +kernel
-theorem chunk004 : Demand.blockCheck 4 = true := by decide +kernel
-theorem chunk005 : Demand.blockCheck 5 = true := by decide +kernel
-theorem chunk006 : Demand.blockCheck 6 = true := by decide +kernel
-theorem chunk007 : Demand.blockCheck 7 = true := by decide +kernel
-theorem chunk008 : Demand.blockCheck 8 = true := by decide +kernel
-theorem chunk009 : Demand.blockCheck 9 = true := by decide +kernel
-theorem chunk010 : Demand.blockCheck 10 = true := by decide +kernel
-theorem chunk011 : Demand.blockCheck 11 = true := by decide +kernel
-theorem chunk012 : Demand.blockCheck 12 = true := by decide +kernel
-theorem chunk013 : Demand.blockCheck 13 = true := by decide +kernel
-theorem chunk014 : Demand.blockCheck 14 = true := by decide +kernel
-theorem chunk015 : Demand.blockCheck 15 = true := by decide +kernel
-theorem chunk016 : Demand.blockCheck 16 = true := by decide +kernel
-theorem chunk017 : Demand.blockCheck 17 = true := by decide +kernel
-theorem chunk018 : Demand.blockCheck 18 = true := by decide +kernel
-theorem chunk019 : Demand.blockCheck 19 = true := by decide +kernel
-theorem chunk020 : Demand.blockCheck 20 = true := by decide +kernel
-theorem chunk021 : Demand.blockCheck 21 = true := by decide +kernel
-theorem chunk022 : Demand.blockCheck 22 = true := by decide +kernel
-theorem chunk023 : Demand.blockCheck 23 = true := by decide +kernel
-theorem chunk024 : Demand.blockCheck 24 = true := by decide +kernel
-theorem chunk025 : Demand.blockCheck 25 = true := by decide +kernel
-theorem chunk026 : Demand.blockCheck 26 = true := by decide +kernel
-theorem chunk027 : Demand.blockCheck 27 = true := by decide +kernel
-theorem chunk028 : Demand.blockCheck 28 = true := by decide +kernel
-theorem chunk029 : Demand.blockCheck 29 = true := by decide +kernel
-theorem chunk030 : Demand.blockCheck 30 = true := by decide +kernel
-theorem chunk031 : Demand.blockCheck 31 = true := by decide +kernel
-theorem chunk032 : Demand.blockCheck 32 = true := by decide +kernel
-theorem chunk033 : Demand.blockCheck 33 = true := by decide +kernel
-theorem chunk034 : Demand.blockCheck 34 = true := by decide +kernel
-theorem chunk035 : Demand.blockCheck 35 = true := by decide +kernel
-theorem chunk036 : Demand.blockCheck 36 = true := by decide +kernel
-theorem chunk037 : Demand.blockCheck 37 = true := by decide +kernel
-theorem chunk038 : Demand.blockCheck 38 = true := by decide +kernel
-theorem chunk039 : Demand.blockCheck 39 = true := by decide +kernel
-theorem chunk040 : Demand.blockCheck 40 = true := by decide +kernel
-theorem chunk041 : Demand.blockCheck 41 = true := by decide +kernel
-theorem chunk042 : Demand.blockCheck 42 = true := by decide +kernel
-theorem chunk043 : Demand.blockCheck 43 = true := by decide +kernel
-theorem chunk044 : Demand.blockCheck 44 = true := by decide +kernel
-theorem chunk045 : Demand.blockCheck 45 = true := by decide +kernel
-theorem chunk046 : Demand.blockCheck 46 = true := by decide +kernel
-theorem chunk047 : Demand.blockCheck 47 = true := by decide +kernel
-theorem chunk048 : Demand.blockCheck 48 = true := by decide +kernel
-theorem chunk049 : Demand.blockCheck 49 = true := by decide +kernel
-theorem chunk050 : Demand.blockCheck 50 = true := by decide +kernel
-theorem chunk051 : Demand.blockCheck 51 = true := by decide +kernel
-theorem chunk052 : Demand.blockCheck 52 = true := by decide +kernel
-theorem chunk053 : Demand.blockCheck 53 = true := by decide +kernel
-theorem chunk054 : Demand.blockCheck 54 = true := by decide +kernel
-theorem chunk055 : Demand.blockCheck 55 = true := by decide +kernel
-theorem chunk056 : Demand.blockCheck 56 = true := by decide +kernel
-theorem chunk057 : Demand.blockCheck 57 = true := by decide +kernel
-theorem chunk058 : Demand.blockCheck 58 = true := by decide +kernel
-theorem chunk059 : Demand.blockCheck 59 = true := by decide +kernel
-theorem chunk060 : Demand.blockCheck 60 = true := by decide +kernel
-theorem chunk061 : Demand.blockCheck 61 = true := by decide +kernel
-theorem chunk062 : Demand.blockCheck 62 = true := by decide +kernel
-theorem chunk063 : Demand.blockCheck 63 = true := by decide +kernel
-theorem chunk064 : Demand.blockCheck 64 = true := by decide +kernel
-theorem chunk065 : Demand.blockCheck 65 = true := by decide +kernel
-theorem chunk066 : Demand.blockCheck 66 = true := by decide +kernel
-theorem chunk067 : Demand.blockCheck 67 = true := by decide +kernel
-theorem chunk068 : Demand.blockCheck 68 = true := by decide +kernel
-theorem chunk069 : Demand.blockCheck 69 = true := by decide +kernel
-theorem chunk070 : Demand.blockCheck 70 = true := by decide +kernel
-theorem chunk071 : Demand.blockCheck 71 = true := by decide +kernel
-theorem chunk072 : Demand.blockCheck 72 = true := by decide +kernel
-theorem chunk073 : Demand.blockCheck 73 = true := by decide +kernel
-theorem chunk074 : Demand.blockCheck 74 = true := by decide +kernel
-theorem chunk075 : Demand.blockCheck 75 = true := by decide +kernel
-theorem chunk076 : Demand.blockCheck 76 = true := by decide +kernel
-theorem chunk077 : Demand.blockCheck 77 = true := by decide +kernel
-theorem chunk078 : Demand.blockCheck 78 = true := by decide +kernel
-theorem chunk079 : Demand.blockCheck 79 = true := by decide +kernel
-theorem chunk080 : Demand.blockCheck 80 = true := by decide +kernel
-theorem chunk081 : Demand.blockCheck 81 = true := by decide +kernel
-theorem chunk082 : Demand.blockCheck 82 = true := by decide +kernel
-theorem chunk083 : Demand.blockCheck 83 = true := by decide +kernel
-theorem chunk084 : Demand.blockCheck 84 = true := by decide +kernel
-theorem chunk085 : Demand.blockCheck 85 = true := by decide +kernel
-theorem chunk086 : Demand.blockCheck 86 = true := by decide +kernel
-theorem chunk087 : Demand.blockCheck 87 = true := by decide +kernel
-theorem chunk088 : Demand.blockCheck 88 = true := by decide +kernel
-theorem chunk089 : Demand.blockCheck 89 = true := by decide +kernel
-theorem chunk090 : Demand.blockCheck 90 = true := by decide +kernel
-theorem chunk091 : Demand.blockCheck 91 = true := by decide +kernel
-theorem chunk092 : Demand.blockCheck 92 = true := by decide +kernel
-theorem chunk093 : Demand.blockCheck 93 = true := by decide +kernel
-theorem chunk094 : Demand.blockCheck 94 = true := by decide +kernel
-theorem chunk095 : Demand.blockCheck 95 = true := by decide +kernel
-theorem chunk096 : Demand.blockCheck 96 = true := by decide +kernel
-theorem chunk097 : Demand.blockCheck 97 = true := by decide +kernel
-theorem chunk098 : Demand.blockCheck 98 = true := by decide +kernel
-theorem chunk099 : Demand.blockCheck 99 = true := by decide +kernel
-theorem chunk100 : Demand.blockCheck 100 = true := by decide +kernel
-theorem chunk101 : Demand.blockCheck 101 = true := by decide +kernel
-theorem chunk102 : Demand.blockCheck 102 = true := by decide +kernel
-theorem chunk103 : Demand.blockCheck 103 = true := by decide +kernel
-theorem chunk104 : Demand.blockCheck 104 = true := by decide +kernel
-theorem chunk105 : Demand.blockCheck 105 = true := by decide +kernel
-theorem chunk106 : Demand.blockCheck 106 = true := by decide +kernel
-theorem chunk107 : Demand.blockCheck 107 = true := by decide +kernel
-theorem chunk108 : Demand.blockCheck 108 = true := by decide +kernel
-theorem chunk109 : Demand.blockCheck 109 = true := by decide +kernel
-theorem chunk110 : Demand.blockCheck 110 = true := by decide +kernel
-theorem chunk111 : Demand.blockCheck 111 = true := by decide +kernel
-theorem chunk112 : Demand.blockCheck 112 = true := by decide +kernel
-theorem chunk113 : Demand.blockCheck 113 = true := by decide +kernel
-theorem chunk114 : Demand.blockCheck 114 = true := by decide +kernel
-theorem chunk115 : Demand.blockCheck 115 = true := by decide +kernel
-theorem chunk116 : Demand.blockCheck 116 = true := by decide +kernel
-theorem chunk117 : Demand.blockCheck 117 = true := by decide +kernel
-theorem chunk118 : Demand.blockCheck 118 = true := by decide +kernel
-theorem chunk119 : Demand.blockCheck 119 = true := by decide +kernel
-theorem chunk120 : Demand.blockCheck 120 = true := by decide +kernel
-theorem chunk121 : Demand.blockCheck 121 = true := by decide +kernel
-theorem chunk122 : Demand.blockCheck 122 = true := by decide +kernel
-theorem chunk123 : Demand.blockCheck 123 = true := by decide +kernel
-theorem chunk124 : Demand.blockCheck 124 = true := by decide +kernel
-theorem chunk125 : Demand.blockCheck 125 = true := by decide +kernel
-theorem chunk126 : Demand.blockCheck 126 = true := by decide +kernel
-theorem chunk127 : Demand.blockCheck 127 = true := by decide +kernel
-theorem chunk128 : Demand.blockCheck 128 = true := by decide +kernel
-theorem chunk129 : Demand.blockCheck 129 = true := by decide +kernel
-theorem chunk130 : Demand.blockCheck 130 = true := by decide +kernel
-theorem chunk131 : Demand.blockCheck 131 = true := by decide +kernel
-theorem chunk132 : Demand.blockCheck 132 = true := by decide +kernel
-theorem chunk133 : Demand.blockCheck 133 = true := by decide +kernel
-theorem chunk134 : Demand.blockCheck 134 = true := by decide +kernel
+theorem block_count : BlockData.blocks.size = 901 := BlockCount.count
 
 end SClean.DemandFacts
