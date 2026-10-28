@@ -211,7 +211,12 @@ S4V2R.V2.lexer_shape_recipe_refines : Validator.Showcase.FragmentV1.Refines Vali
   validator-s6/S6/Root/Refinement.lean sha256=42a2c1d6b2539b972d4e6804714979aceb45d6ab4b22ee5c650210b379c2dc26
   validator/Validator/Showcase/LexerLeaf/Simple/TokenStores.lean sha256=06f3b1cbcf60db2dddca79ecd7de107c0ea61257eb45d7c7c04287ca4b5fc679
   validator/Validator/Showcase/LexerCore/Contracts.lean sha256=0df830eeef98c11e53cbae06d7c40a47bca0448cb7a235350246ca60793d72c1
+  validator/Validator/Showcase/LexerLeaf/Contracts.lean sha256=09f23eb929f12bf8d01046c405345cb3f34aeff1a44577a0c68da3d2223ead3a
+  validator/Validator/Showcase/FragmentV1Rules/Paths.lean sha256=87e3b3b9add127c55896f3434d0378499ccda519765058b27cb791c0e74376d2
+  validator/Validator/Showcase/FragmentV1Hoare.lean sha256=e6bfe9662e15fd4e9aaeef242a68da19929edb665140c64a8aed5bcde1246025
+  validator/Validator/Showcase/FragmentV1Lemmas.lean sha256=17250a47df57f9eeb769a99ca0a3d65c313d12957579a9fdb523251dcd76b36c
   [now] Trusted entry inputs include Simple.tokenBuffer (TokenStores.lean) and savedBase (Contracts.lean).
+  [now] Trusted joint predicates include Inputs and FrameReady (LexerLeaf/Contracts.lean), Checked (FragmentV1Rules/Paths.lean), Segment (FragmentV1Hoare.lean) and Steps (FragmentV1Lemmas.lean).
   [now] Trusted source binding/export and build inputs:
   validator-s6/SourceValues.lean sha256=0b75d23bd62986cd178e49e40c25634a85dafd08910e4b7d46948c2a2a9d1df4
   validator-s6/check_source.py sha256=4716140224a83a8cc61497830f6183f5d9776cecfc70a6673f2b2ea2021317d6

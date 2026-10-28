@@ -251,7 +251,8 @@ cargo run -q -p laser-cli -- audit s4v2 --check --human
 # The shared S6 theorem/instantiation axiom audit, without image replay.
 (cd validator-s6final && LEAN_NUM_THREADS=1 lake build)
 python3 validator-s6/check_source.py --self-test
-# Full-closure kernel replay of every declaration the audit imports.
+# Full-closure kernel replay of V2's image theorem (S4V2R.Axioms). It does
+# not import S6; a full-closure replay of S6Final.Axioms is not yet recorded.
 # The replay alone, after `lake build`, took 9,478 s and 67.2 GB peak
 # resident on an M5 Ultra (Studio B, tree 23a3f32b).
 (cd validator-s4v2r && lake build && LEAN_NUM_THREADS=1 lake env leanchecker --fresh S4V2R.Axioms)
@@ -332,7 +333,8 @@ arm (b) needs no port of it (LLP 0002.003.001 decision 13).
   projection happen outside `lex`, in the unverified harness.
 - [observed] **The audit relies on checked-in receipts** by default, and
   `--check` replays only a bounded set of modules. Full-closure replay is the
-  separate, slow command above.
+  separate, slow command above, for V2's image theorem; S6's full-closure
+  replay is not yet recorded.
 - [inferred] **Agent effort figures are wall-clock lane time.** They are not
   comparable to human-hours.
 

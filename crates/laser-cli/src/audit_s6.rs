@@ -51,6 +51,11 @@ const MEANING: &[&str] = &[
     "validator-s6/S6/Root/Refinement.lean",
     "validator/Validator/Showcase/LexerLeaf/Simple/TokenStores.lean",
     "validator/Validator/Showcase/LexerCore/Contracts.lean",
+    // Joint predicates the S6 statements unfold to (review finding, Grok).
+    "validator/Validator/Showcase/LexerLeaf/Contracts.lean",
+    "validator/Validator/Showcase/FragmentV1Rules/Paths.lean",
+    "validator/Validator/Showcase/FragmentV1Hoare.lean",
+    "validator/Validator/Showcase/FragmentV1Lemmas.lean",
 ];
 const NAMES: &[&str] = &[
     "S6.source_refines",
@@ -345,6 +350,7 @@ pub(super) fn report(
         file_line(root, path, text)?;
     }
     writeln!(text, "  [now] Trusted entry inputs include Simple.tokenBuffer (TokenStores.lean) and savedBase (Contracts.lean).").unwrap();
+    writeln!(text, "  [now] Trusted joint predicates include Inputs and FrameReady (LexerLeaf/Contracts.lean), Checked (FragmentV1Rules/Paths.lean), Segment (FragmentV1Hoare.lean) and Steps (FragmentV1Lemmas.lean).").unwrap();
     writeln!(
         text,
         "  [now] Trusted source binding/export and build inputs:"
