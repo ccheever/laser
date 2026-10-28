@@ -455,6 +455,11 @@ import SClean.SourceDemandChecks08
 import SClean.SourceDemandComplete
 import SClean.SourceRows
 import SClean.SourceScope
+import SClean.Split.Assembly
+import SClean.Split.ExampleRun
+import SClean.Split.Projection
+import SClean.Split.Rows
+import SClean.Split.Vacuity
 import SClean.Stability
 import SClean.StackRows
 import SClean.StepCases

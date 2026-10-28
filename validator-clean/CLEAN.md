@@ -97,6 +97,12 @@ results, not a global invariant for every reached block.
 
 ## Exact remaining work
 
+[observed] Session 2 split this remaining obligation into four frozen,
+independently stated rows, with a checked assembly back to this same headline.
+The interfaces, non-vacuity evidence, parallel module ownership and revised
+parallel estimates are in [SPLIT.md](SPLIT.md). The universal rows and the
+unconditional headline remain outstanding; the report below records session 1.
+
 ```lean
 SClean.lexer_clean_refines :
   Validator.Showcase.FragmentV1.Refines

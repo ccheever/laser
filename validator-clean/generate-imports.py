@@ -3,7 +3,9 @@
 from pathlib import Path
 root = Path(__file__).resolve().parent / 'SClean'
 excluded = {'All', 'Audit', 'Axioms', 'StatementPins'}
-modules = sorted(p.stem for p in root.glob('*.lean') if p.stem not in excluded)
+modules = sorted('.'.join(p.relative_to(root).with_suffix('').parts)
+                 for p in root.rglob('*.lean')
+                 if '.'.join(p.relative_to(root).with_suffix('').parts) not in excluded)
 text = '\n'.join('import SClean.' + name for name in modules)
 text += '\n\n-- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — complete owned source import closure.\n'
 (root / 'All.lean').write_text(text)
