@@ -39,7 +39,7 @@ theorem target (move : Addr → Addr) (p : Program) (a : EntryInput) (originalMe
   have bytes := LocalAccess.read move p a originalMemory contract c.frame c.state (heap c.state memory initialized accesses) facts
     name fieldName index b field address check.site accessed
   have targetWrite : (frame move c.frame).write (heap c.state memory initialized accesses) destination
-      (field.ty.read memory (AccessRelocation.moveAddress move b address)) = .ok (heap written memory initialized accesses) := by
+      (field.ty.read (heap c.state memory initialized accesses).mem (AccessRelocation.moveAddress move b address)) = .ok (heap written memory initialized accesses) := by
     rw [←bytes,PoolFrames.write,write]
     rfl
   simp only [performStmt,PoolConfig.config,targetAccess,Bind.bind,Except.bind,Bool.not_true,Bool.false_eq_true,↓reduceIte,targetWrite,Pure.pure,Except.pure]

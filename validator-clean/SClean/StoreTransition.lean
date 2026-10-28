@@ -45,6 +45,7 @@ theorem target (move : Addr → Addr) (p : Program) (a : EntryInput) (originalMe
     GuardPermission.allowed p a originalMemory contract c.frame c.state name fieldName index true b field address check.site
       (facts.geometry b member) accessed
   have role : b.role ≠ .constant := by
+    change region.role = b.role at regionRole
     rw [←regionRole]
     exact permission.2.2
   have targetAccess := LocalAccess.access move p a c.frame c.state (heap c.state memory init accesses) facts name fieldName index true

@@ -66,7 +66,7 @@ theorem pool_initialized (b : Buffer) (state : State) (offset : Nat) (bound : of
   intro i member
   have bounded := List.mem_range.mp member
   have byte := initialized (offset+i) (by omega)
-  simp only [initializedRange,List.range_one,List.all_cons,List.all_nil,Bool.and_true,BitVec.ofNat_zero,BitVec.add_zero] at byte
+  simp only [initializedRange,List.range_one,List.all_cons,List.all_nil,Bool.and_true,BitVec.add_zero] at byte
   simpa only [address,BitVec.ofNat_add,BitVec.ofNat_toNat,BitVec.setWidth_eq,BitVec.add_assoc] using byte
 
 theorem pool_checked (b : Buffer) (state : State) (offset : Nat) (write : Bool)

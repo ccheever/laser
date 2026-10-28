@@ -12,8 +12,16 @@ set_option maxRecDepth 1000000
 set_option maxHeartbeats 1000000
 set_option backward.isDefEq.respectTransparency false
 
+@[simp] theorem failure {α : Type} (message : String) : (throw message : EvalM α) = .error message := rfl
+
 def moveAddress (move : Addr → Addr) (b : Buffer) (addr : Addr) : Addr :=
   if b.role = .constant then move b.base+(addr-b.base) else addr
+
+theorem constant_address (move : Addr → Addr) (b : Buffer) (offset : Addr) (role : b.role = .constant) :
+    moveAddress move b (b.base+offset) = move b.base+offset := by
+  unfold moveAddress
+  rw [if_pos role]
+  bv_omega
 
 def result (move : Addr → Addr) (r : Buffer × Field × Addr × Bool) : Buffer × Field × Addr × Bool :=
   (buffer move r.1,r.2.1,moveAddress move r.1 r.2.2.1,r.2.2.2)
@@ -34,24 +42,24 @@ theorem access (move : Addr → Addr) (p : Program) (f : Frame) (source target :
     accessAddress p (frame move f) target name index fieldName write =
       (accessAddress p f source name index fieldName write).map (result move) := by
   cases found : f.buffer name with
-  | error message => simp [accessAddress,PoolExpressions.lookup,found,Except.map,Bind.bind,Except.bind,Pure.pure,Except.pure,Functor.map]
+  | error message => simp [accessAddress,PoolExpressions.lookup,found,Except.map,Bind.bind,Except.bind,Pure.pure,Except.pure,Functor.map,Bind.bind,Except.bind,Pure.pure,Except.pure,Functor.map]
   | ok b =>
     have moved : (frame move f).buffer name = .ok (buffer move b) := by rw [PoolExpressions.lookup,found]; rfl
     cases layoutEq : p.layout b.layout with
-    | error message => simp [accessAddress,found,moved,buffer_layout,layoutEq,Except.map,Bind.bind,Except.bind,Pure.pure,Except.pure,Functor.map]
+    | error message => simp [accessAddress,found,moved,buffer_layout,layoutEq,Except.map,Bind.bind,Except.bind,Pure.pure,Except.pure,Functor.map,Bind.bind,Except.bind,Pure.pure,Except.pure,Functor.map]
     | ok layout =>
       cases valid : layout.valid with
-      | false => simp [accessAddress,found,moved,buffer_layout,layoutEq,valid,Except.map,Bind.bind,Except.bind,Pure.pure,Except.pure,Functor.map]
+      | false => simp [accessAddress,found,moved,buffer_layout,layoutEq,valid,Except.map,Bind.bind,Except.bind,Pure.pure,Except.pure,Functor.map,Bind.bind,Except.bind,Pure.pure,Except.pure,Functor.map]
       | true =>
         cases fieldEq : layout.fields.find? (·.name == fieldName) with
-        | none => simp [accessAddress,found,moved,buffer_layout,layoutEq,valid,fieldEq,Except.map,Option.toExcept]
+        | none => simp [accessAddress,found,moved,buffer_layout,layoutEq,valid,fieldEq,Except.map,Option.toExcept,Bind.bind,Except.bind,Pure.pure,Except.pure,Functor.map]
         | some field =>
           have evalEq := PoolExpressions.expression move f source target cells index
           cases evaluated : eval f source index with
-          | error message => simp [accessAddress,found,moved,buffer_layout,layoutEq,valid,fieldEq,evalEq,evaluated,Except.map,Option.toExcept]
+          | error message => simp [accessAddress,found,moved,buffer_layout,layoutEq,valid,fieldEq,evalEq,evaluated,Except.map,Option.toExcept,Bind.bind,Except.bind,Pure.pure,Except.pure,Functor.map]
           | ok value =>
             cases numeric : value.asNat with
-            | error message => simp [accessAddress,found,moved,buffer_layout,layoutEq,valid,fieldEq,evalEq,evaluated,numeric,Except.map,Option.toExcept]
+            | error message => simp [accessAddress,found,moved,buffer_layout,layoutEq,valid,fieldEq,evalEq,evaluated,numeric,Except.map,Option.toExcept,Bind.bind,Except.bind,Pure.pure,Except.pure,Functor.map]
             | ok i =>
               have guardEq := guards b found layout layoutEq valid field fieldEq i
               simp only [accessAddress,found,moved,buffer_layout,layoutEq,valid,fieldEq,evalEq,evaluated,numeric,

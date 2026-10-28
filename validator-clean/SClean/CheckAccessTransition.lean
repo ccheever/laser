@@ -38,13 +38,15 @@ theorem target (move : Addr → Addr) (p : Program) (a : EntryInput)
     (fun field => LocalAccess.access move p a c.frame c.state (heap c.state memory initialized accesses) facts name field index write)
   unfold performStmt
   by_cases empty : fields.isEmpty = true
-  · simp [empty,Except.map]
-  · simp only [empty,↓reduceIte,PoolConfig.config,computations]
+  · simp [empty,Except.map,Bind.bind,Except.bind,Pure.pure,Except.pure]
+  · simp only [empty,↓reduceIte,PoolConfig.config,Bind.bind,Except.bind,Pure.pure,Except.pure,computations]
     cases result : fields.mapM (fun field => accessAddress p c.frame c.state name index field write) with
     | error message => rfl
     | ok addresses =>
       simp only [Except.map,Bind.bind,Except.bind,all_results]
-      split <;> rfl
+      by_cases accepted : addresses.all (fun (_,_,_,ok) => ok) = true
+      · simp only [accepted,↓reduceIte]; rfl
+      · simp only [accepted,↓reduceIte]; rfl
 
 #print axioms target
 end SClean.CheckAccessTransition

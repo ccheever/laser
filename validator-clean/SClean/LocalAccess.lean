@@ -66,7 +66,8 @@ theorem read (move : Addr → Addr) (p : Program) (a : EntryInput) (memory : Mem
     obtain ⟨i,bound,sourceAddress,targetAccess,equal⟩ := PoolAccess.replay_pool move p facts.program f source target facts.cells
       name fieldName index b field address role layoutEq length accessed targetNoWrap targetInit bytes
     rw [sourceAddress] at equal ⊢
-    simpa [AccessRelocation.moveAddress,role] using equal
+    rw [AccessRelocation.constant_address move b (BitVec.ofNat 64 i) role]
+    exact equal
   · have permission := GuardPermission.allowed p a memory contract f source name fieldName index false b field address site
       (facts.geometry b member) accessed
     have publicRange := RegionMemory.allowed_public p a source ⟨b.region,b.role,false,address,field.ty.bytes,site⟩ permission role

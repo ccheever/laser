@@ -55,7 +55,7 @@ theorem pool_initialized (a : EntryInput) (pool : Addr) (memory : Mem) (contract
   have nowrap := (contract.2.2.2.2.2.2.1 region member).1
   have inside := RegionMemory.region_range region pool 309 nowrap (by exact Nat.le_refl _) (by exact Nat.le_refl _) i bound
   have initialized := readonly_initialized lexerS3 a region member rfl _ inside
-  simpa only [initializedRange,List.range_one,List.all_cons,List.all_nil,Bool.and_true,BitVec.ofNat_zero,BitVec.add_zero,Lexer.RootSplit.Init.state] using initialized
+  simpa only [initializedRange,List.range_one,List.all_cons,List.all_nil,Bool.and_true,BitVec.add_zero,Lexer.RootSplit.Init.state] using initialized
 
 #print axioms access_facts
 #print axioms pool_initialized
