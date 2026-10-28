@@ -23,6 +23,21 @@ is explicitly reported and the strict CheckHeadline.lean command still fails.
 #print axioms SClean.PrivateLoadSafety.allowed
 #print axioms SClean.EndpointABI.frame
 #print axioms SClean.lexer_clean_refines_of_path_lift
+#print axioms SClean.TableFold.checked
+#print axioms SClean.TableStability.execute
+#print axioms SClean.JointControl.carried
+#print axioms SClean.MappedControl.conditional
+#print axioms SClean.ReturnSelection.mapped
+#print axioms SClean.ClassifiedOrigins.store
+#print axioms SClean.ThresholdGuard.bound
+#print axioms SClean.PromotionWitness.paired
+#print axioms SClean.ReferenceScopedPath.paired
+#print axioms SClean.lexer_clean_refines_of_scoped_path_lift
+#print axioms SClean.PoolLoadSafety.byte
+#print axioms SClean.BorrowedReadComplete.checked
+#print axioms SClean.BorrowedReadSound.value
+#print axioms SClean.BorrowedReadTrace.checked_prefix
+#print axioms SClean.ThresholdContinuation.bound
 
 open Lean Elab Command in
 run_cmd do

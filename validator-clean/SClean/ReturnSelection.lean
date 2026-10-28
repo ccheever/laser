@@ -21,7 +21,7 @@ theorem checked (facts : Links.Facts) (row : Demand.Row)
   have control := accepted.2
   simp only [reachable,Bool.not_true,Bool.false_or,Bool.and_eq_true] at control
   have selected := control.2
-  simpa only [Links.returnCheck,returned,beq_iff_eq] using selected
+  simpa [Links.returnCheck,returned] using selected
 
 theorem actual (sourceValues targetValues : Nat → Addr) (frame : Addr) (facts : Links.Facts)
     (source target : Arm64.State) (tag : Nat)

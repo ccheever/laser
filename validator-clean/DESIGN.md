@@ -149,3 +149,71 @@ Studio A results. Source: `raw/clean/timing-1.jsonl`.
 [inferred] Retain the full 6,105-word target. The diagnostic prices a fallback;
 it does not rename the headline's image or claim that dead-code cleanup has
 been proved. The full-image map, decoder and placement checks already pass.
+
+## Implemented architecture checkpoint
+
+[observed] The fresh reference entry, complete frozen-IR pool relocation and
+safe replay, actual source path, clean placement and conditional exact
+`Refines` composition are now checked. All 901 value/flow blocks and the
+two-sided source/target demands have total kernel-derived interfaces.
+Sources: `SClean/IRComplete.lean`, `ReferencePath.lean`, `CertificateSound.lean`,
+`TableFold.lean`, `TableStability.lean`, `raw/clean/verification-commands.tsv`.
+
+[inferred] The final `Refines` statement of promotion alone hides useful
+footprint evidence. Additive modules `PromotionScopeMain`, `PromotionScopeChunk`,
+`PromotionTrace`, `PromotionCompletion`, and `PromotionWitness` strengthen the
+existing proof inside this new package, retaining its actual classified
+promoted path. `ReferenceScopedPath.paired` combines that path with the fresh
+reference and matching clean-input IR completion. This preserves the chosen
+separate-step architecture and reuses the original closed scope adapters and
+LinearUpgrade without editing any base package.
+
+[observed] The exact remaining composition interface is now also exposed as
+`SClean.ScopedCleanupPathLift`; `lexer_clean_refines_of_scoped_path_lift`
+closes the original `Refines` statement from it. This interface itself is open.
+Classified access scope protects saved-link words through indirect stores,
+but does not identify every ordinary read's named region or prove the pool
+offset bound. `ThresholdGuard` pins and interprets the actual `x9 < 309` guard;
+the complete simulation still must carry that bound into the pool-load block.
+Sources: `SClean/ScopedPathLift.lean`, `ClassifiedOrigins.lean`,
+`ThresholdGuard.lean`, `PoolLoadSafety.lean` and the successful command ledger.
+
+[inferred] A shared fresh load name cannot justify its own read equality.
+The additional `BorrowedReadCheck` checks address-taken private word names at
+actual finite-table prefixes. Its generic consumer and bounded kernel
+certificate supplement the earlier joint output checks; neither check alone
+is a machine simulation. The final report records their actual build status.
+
+## Continuation after the time box
+
+[inferred] The shortest next assembly follows the existing interfaces:
+
+1. At each block entry, build the joint valuation using
+   `ValueInterpretation.initial`, finite snapshot interpretation and the live
+   equality in `Boundary.Related`. Keep the source and target demand domains
+   separate; do not reinstate equality of all private words.
+2. Instantiate `TableFold` with a relation carrying the actual row states,
+   table interpretation, `TableStability`, concrete memory/initialization,
+   pool meanings and link origins. Ordinary, control, ADR, calls and unknown
+   memory already have local ISA rules. `BorrowedReadTrace.checked_prefix`
+   supplies real private-read equality facts on that exact table run.
+3. Strengthen the read provenance/range argument. Classified promoted scope
+   protects saved links and excludes code accesses; it is not named-region
+   evidence for every read. `ThresholdContinuation.bound` closes the local
+   guarded index segment, but the block invariant must carry it globally.
+   `PoolRead` and `PoolLoadSafety` consume the resulting bound.
+4. At block exits, use the checked graph, successor demands and origin edges
+   to restart the next block valuation. `MappedControl` and `ReturnSelection`
+   handle actual control PCs. At the root return, combine demanded x0–x2 and
+   x19–x28, `ReservedPath`, `EndpointABI`, and `EndpointObservation`.
+5. Close `ScopedCleanupPathLift`, then introduce the exact unconditional
+   `lexer_clean_refines` through its existing conditional theorem. Re-run the
+   strict type pin, headline axioms, owned audit and exact-byte ImageCheck.
+
+[inferred] A finite source-path induction can either retain a block-local
+offset/table/valuation in its index, or consume a nonempty block segment at a
+time. The former fits the existing single-step `Simulation.path`; the latter
+needs a source-path decomposition lemma and a decreasing remaining length.
+Neither formulation is currently proved for the concrete cleanup graph.
+No needed interface has been kernel-refuted. Remaining cleanup estimate:
+20 hours; subsequent recipes 40 hours and integration 12 hours, after cleanup.

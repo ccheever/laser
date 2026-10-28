@@ -64,6 +64,14 @@ import SClean.BlockFacts54
 import SClean.BlockFacts55
 import SClean.BlockFacts56
 import SClean.BlockShapeSound
+import SClean.BorrowedReadCheck
+import SClean.BorrowedReadComplete
+import SClean.BorrowedReadFacts00
+import SClean.BorrowedReadFacts01
+import SClean.BorrowedReadFacts02
+import SClean.BorrowedReadFacts03
+import SClean.BorrowedReadSound
+import SClean.BorrowedReadTrace
 import SClean.Boundary
 import SClean.BufferDescriptors
 import SClean.CallRows
@@ -126,10 +134,12 @@ import SClean.CertificateChecks55
 import SClean.CertificateChecks56
 import SClean.CertificateSound
 import SClean.CheckAccessTransition
+import SClean.ClassifiedOrigins
 import SClean.CompileDependencies
 import SClean.Conditional
 import SClean.ControlExecution
 import SClean.ControlRows
+import SClean.ControlSelection
 import SClean.CopyDemand
 import SClean.CopyInterpretation
 import SClean.CopyRows
@@ -247,6 +257,7 @@ import SClean.InitialValues
 import SClean.InstructionRows
 import SClean.Interpretation
 import SClean.JointADR
+import SClean.JointControl
 import SClean.JointInterpretation
 import SClean.JointLoad
 import SClean.JointOrigins
@@ -286,6 +297,7 @@ import SClean.LoadInterpretation
 import SClean.LoadTransition
 import SClean.LocalAccess
 import SClean.MachineMemory
+import SClean.MappedControl
 import SClean.MemoryEquality
 import SClean.MemorySource
 import SClean.Normalize
@@ -308,6 +320,7 @@ import SClean.PoolFrames
 import SClean.PoolGeometry
 import SClean.PoolGuard
 import SClean.PoolIdentity
+import SClean.PoolLoadSafety
 import SClean.PoolRead
 import SClean.PoolValues
 import SClean.Position
@@ -316,6 +329,11 @@ import SClean.PositionFacts
 import SClean.PositionSound
 import SClean.PrivateFrame
 import SClean.PrivateLoadSafety
+import SClean.PromotionCompletion
+import SClean.PromotionScopeChunk
+import SClean.PromotionScopeMain
+import SClean.PromotionTrace
+import SClean.PromotionWitness
 import SClean.PublicGuard
 import SClean.PureChunksChecks00
 import SClean.PureChunksChecks01
@@ -369,13 +387,16 @@ import SClean.ReferenceCompletion
 import SClean.ReferenceContract
 import SClean.ReferenceEntry
 import SClean.ReferencePath
+import SClean.ReferenceScopedPath
 import SClean.ReferenceWitness
 import SClean.RegionMemory
 import SClean.RegisterControl
+import SClean.RegisterPath
 import SClean.RelocatedHeap
 import SClean.ReservedPath
 import SClean.ReservedRows
 import SClean.Results
+import SClean.ReturnSelection
 import SClean.RowCoverage
 import SClean.RowCoverageComplete
 import SClean.RowCoverageFacts00
@@ -412,6 +433,7 @@ import SClean.SafetyFacts08
 import SClean.SafetyShape
 import SClean.Scalar
 import SClean.ScalarExecution
+import SClean.ScopedPathLift
 import SClean.Simulation
 import SClean.SourceDataChunksChecks00
 import SClean.SourceDataChunksChecks01
@@ -447,7 +469,9 @@ import SClean.Symbolic
 import SClean.SymbolicCheck
 import SClean.SymbolicMemory
 import SClean.TableDomain
+import SClean.TableFold
 import SClean.TableInterpretation
+import SClean.TableStability
 import SClean.Tables
 import SClean.TargetDataChunksChecks00
 import SClean.TargetDataChunksChecks01
@@ -573,6 +597,8 @@ import SClean.TargetDemandSound
 import SClean.TargetEffects
 import SClean.TargetLinkForms
 import SClean.TargetLookup
+import SClean.ThresholdContinuation
+import SClean.ThresholdGuard
 import SClean.UnknownDemand
 import SClean.Unwritten
 import SClean.ValueInterpretation

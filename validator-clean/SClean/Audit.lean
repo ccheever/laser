@@ -42,7 +42,8 @@ private def literalOwner (name : Name) : Bool :=
     "SClean.TargetDemandFacts", "SClean.TargetDemandChecks", "SClean.TargetDemandComplete", "SClean.DataDemandFacts",
     "SClean.ImagePlacement", "SClean.BlockCount", "SClean.RowCoverage", "SClean.RowCoverageParts",
     "SClean.SourceDemand", "SClean.LinkChunks", "SClean.PureChunks", "SClean.SafetyChunks",
-    "SClean.SourceDataChunks", "SClean.TargetDataChunks", "SClean.ReadShapeFacts", "SClean.ReadChunks"].any (fun stem => owner.startsWith stem)
+    "SClean.SourceDataChunks", "SClean.TargetDataChunks", "SClean.ReadShapeFacts", "SClean.ReadChunks",
+    "SClean.BorrowedReadFacts", "SClean.BorrowedReadComplete"].any (fun stem => owner.startsWith stem)
 
 run_cmd do
   S4V2R.Audit.checkKernelOptions (← getOptions)

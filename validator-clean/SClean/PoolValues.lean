@@ -3,7 +3,7 @@ import SClean.JointRows
 /-!
 [inferred] Pool symbolic names retain their actual relocated base addresses
 through every fresh valuation extension. The pool-address checker proves a
-shared offset expression, not its bounds; an actual named-pool permission is
+shared offset expression, not its bounds; a proved pool offset bound is
 still required before applying byte equality.
 -- @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — retain the exact address meaning and expose the remaining pool-bound premise.
 -/
