@@ -1,4 +1,5 @@
 /- [observed] Local source-monitor adaptation of `validator-promote/SPromote/ScopedDataLoad.lean`. Existing package files remain unchanged. -/
+import SClean.Split.Values.Source.PoolMetadata
 import SClean.Split.Values.Source.ScopedExpressions
 import SClean.Split.Values.Source.PublicData
 import SClean.Split.Values.Source.ScopedDataAddress
@@ -30,7 +31,7 @@ theorem load_step (scopeFrame codeBase : Addr) {p : Program} {candidate : Alloca
     (static : S4Homes.Recipe.Static S4Homes.atomicWide p candidate image) (homes : HomeLaws) (expressions : ScopedExpressions.Correct scopeFrame codeBase p image)
     (smallFrame : p.entry.frameBytes ≤ 32768) (smallImage : 4*image.intentions.length < 2^64)
     {a : EntryInput} {ir next : Config} {s : FragmentV1Machine.State}
-    (related : S4Homes.StateRel p image a ir s) (footprint : PublicData.Footprint scopeFrame codeBase p a ir) (destination name : Name) (index : Expr) (field : Name) (check : Check)
+    (related : S4Homes.StateRel p image a ir s) (footprint : PublicData.Footprint scopeFrame codeBase p a ir) (pools : PoolFacts p image codeBase a ir) (destination name : Name) (index : Expr) (field : Name) (check : Check)
     (rest : List Task) (todo : ir.todo = .stmt (.load destination name index field check)::rest)
     (stepped : step p ir = .next next) (safe : SafeTransition p a ir.state next.state) :
     ∃ t, PublicSegments.Segment image scopeFrame codeBase s t ∧ S4Homes.StateRel p image a next t := by
@@ -72,12 +73,48 @@ theorem load_step (scopeFrame codeBase : Addr) {p : Program} {candidate : Alloca
       ((writeHomeCode ctx.frame home).map Validator.Lower.FragmentV1.Encode.Item.instruction++[.label (S4Homes.Recipe.Data.labelAt (fresh+1))]++after) := by
     simp only [loadBefore, addressBefore, exprBefore, items, shape, List.map_append, List.append_assoc, List.cons_append, List.nil_append]
   have loadSlice := S4Homes.Recipe.Data.codeSlice_of_stream static stream loadBefore _ _ loadItems
+  have readBytes : ∀ byte, byte < fld.ty.bytes →
+      ReadByte scopeFrame codeBase atAddress.machine.pc (addr+BitVec.ofNat 64 byte) := by
+    by_cases constant : buffer.role = .constant
+    · have named := pools.names buffer (BufferProvenance.buffer_member ir.frame name buffer bufferLookup) constant
+      have nameEq : name = "$threshold" := (buffer_name ir.frame name buffer bufferLookup).symm.trans named.1
+      have poolEndItems : stream.symbolic.items = endBefore++ .label (S4Homes.Recipe.Data.labelAt (fresh+1))::after := by
+        simp only [endBefore,homeBefore,loadBefore,addressBefore,exprBefore,items,shape,List.map_append,
+          List.append_assoc,List.cons_append,List.nil_append,List.singleton_append]
+      obtain ⟨node,member,nodeFunction,nodePoint,nodeEnd,_nodeSource⟩ :=
+        S4Homes.Recipe.Data.end_node stream ctx context path exits continuation
+          (.load destination name index field check) fresh output (.load ..) run included source endBefore after poolEndItems
+      have poolPoint : node.source = .statement (.load destination "$threshold" index field check) := by
+        simpa only [nameEq] using nodePoint
+      have nodeFacts := pools.nodes node member destination index field check poolPoint
+      have fieldEq : field = "value" := nodeFacts.2.2
+      have typed : fld = poolByteField := pool_field p image codeBase a ir pools name buffer index fld addr
+        constant bufferLookup (by rw [←fieldEq]; exact access)
+      have frameFunction : ctx.frame.function = "threshold_digit" :=
+        context.2.2.2.2.2.2.1.trans (nodeFunction.symm.trans nodeFacts.1)
+      have homeMember := (S4Homes.Recipe.Data.contextHome_member p image ir ctx context destination home homeSelected).1
+      have homeLength := pools.homes ctx.frame context.2.2.2.2.2.1 frameFunction home homeMember
+      have loadLength : (Validator.Lower.FragmentV1.Recipe.fieldLoad fld.ty).length = 1 := by rw [typed]; rfl
+      have endBytes : itemBytes endBefore = 19992 := nodeEnd.symm.trans nodeFacts.2.1
+      have size : itemBytes endBefore = itemBytes loadBefore+4*(Validator.Lower.FragmentV1.Recipe.fieldLoad fld.ty).length+
+          4*(writeHomeCode ctx.frame home).length := by
+        simp only [endBefore,homeBefore,S4Homes.Recipe.Data.itemBytes_append,S4Homes.Recipe.Data.itemBytes_instructions]
+      have loadBytes : itemBytes loadBefore = 19984 := by rw [homeLength,loadLength] at size; omega
+      have loadPC : atAddress.machine.pc = a.imageBase+BitVec.ofNat 64 (itemBytes loadBefore) := by
+        simpa only [loadBefore,S4Homes.Recipe.Data.itemBytes_append] using addressPC
+      have poolPC : atAddress.machine.pc = codeBase+20056 := by
+        rw [loadPC,loadBytes,pools.shifted]
+        bv_omega
+      intro byte bound
+      exact Or.inr poolPC
+    · intro byte bound
+      exact Or.inl (footprint name buffer fld addr false check.site bufferLookup
+        (S4Homes.Recipe.Data.buffer_nonprivate addressData name buffer bufferLookup nonprivate) allowed constant byte bound)
   obtain ⟨loaded, loadSegment, loadedData, loadedValue, loadedPC⟩ :=
     field_load scopeFrame codeBase static addressData fld.ty scalar addr buffer.region buffer.role check.site allowed
       (S4Homes.Recipe.Data.buffer_nonprivate addressData name buffer bufferLookup nonprivate) addressValue (itemBytes loadBefore) loadSlice
       (by simpa only [loadBefore, S4Homes.Recipe.Data.itemBytes_append] using addressPC)
-      (footprint name buffer fld addr false check.site bufferLookup
-        (S4Homes.Recipe.Data.buffer_nonprivate addressData name buffer bufferLookup nonprivate) allowed)
+      readBytes
   have homeItems : stream.symbolic.items = homeBefore++(writeHomeCode ctx.frame home).map Validator.Lower.FragmentV1.Encode.Item.instruction++
       ([.label (S4Homes.Recipe.Data.labelAt (fresh+1))]++after) := by
     simpa only [homeBefore, List.append_assoc] using loadItems

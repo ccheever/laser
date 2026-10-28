@@ -1,4 +1,5 @@
 /- [observed] Local source-monitor adaptation of `validator-promote/SPromote/PublicLowering.lean`. Existing package files remain unchanged. -/
+import SClean.Split.Values.Source.ConstantNames
 import SPromote.PublicConditional
 import SClean.Split.Values.Source.PublicSegments
 import SPromote.NoImageBuffer
@@ -38,7 +39,7 @@ structure Rows : Prop where
     entryStart SInline.inlineProgram caller.sourceInput caller.source.machine.mem = .ok ir →
     ∃ body, Segment caller caller.source body ∧ Related caller ir body
   next : ∀ caller ir next source,
-    BufferProvenance.ConfigRegions (· ≠ "$image") ir → Related caller ir source →
+    BufferProvenance.ConfigRegions (· ≠ "$image") ir → ConfigNames ir → Related caller ir source →
     Showcase.FragmentV1.step SInline.inlineProgram ir = .next next →
     SafeTransition SInline.inlineProgram caller.sourceInput ir.state next.state →
     ∃ target, Segment caller source target ∧ Related caller next target
@@ -50,7 +51,7 @@ structure Rows : Prop where
     ∃ target, Segment caller source target ∧ target.machine.pc = source.entry.machine.x 30
 
 theorem finish (rows : Rows) (caller : Caller) (fuel : Nat) (ir : Config) (source : FragmentV1Machine.State)
-    (regions : BufferProvenance.ConfigRegions (· ≠ "$image") ir) (related : Related caller ir source)
+    (regions : BufferProvenance.ConfigRegions (· ≠ "$image") ir) (names : ConfigNames ir) (related : Related caller ir source)
     (observation : Showcase.FragmentV1.Observation)
     (observed : observeResult caller.sourceInput (Showcase.FragmentV1.run SInline.inlineProgram fuel ir) = some observation)
     (safe : AccessSafe SInline.inlineProgram caller.sourceInput fuel ir) :
@@ -61,9 +62,10 @@ theorem finish (rows : Rows) (caller : Caller) (fuel : Nat) (ir : Config) (sourc
     cases stepped : Showcase.FragmentV1.step SInline.inlineProgram ir with
     | next next =>
       simp only [AccessSafe,stepped] at safe
-      obtain ⟨middle,prefixSegment,nextRelated⟩ := rows.next caller ir next source regions related stepped safe.1
+      obtain ⟨middle,prefixSegment,nextRelated⟩ := rows.next caller ir next source regions names related stepped safe.1
       obtain ⟨target,suffixSegment,returned⟩ := ih next middle
-        (BufferProvenance.step _ SInline.inlineProgram ir next regions stepped) nextRelated
+        (BufferProvenance.step _ SInline.inlineProgram ir next regions stepped)
+        (names_step caller.sourceInput ir next source related names stepped) nextRelated
         (by simpa only [Showcase.FragmentV1.run,stepped] using observed) safe.2
       have entry := (PublicSegments.erase prefixSegment).entry
       exact ⟨target,PublicSegments.trans prefixSegment suffixSegment,by rw [entry] at returned; exact returned⟩
@@ -82,7 +84,8 @@ theorem complete_path (rows : Rows) (caller : Caller) :
     (SInline.source_transport_of_indentation ShiftedReplay.indentation).1 caller.sourceInput caller.source.machine.mem contract
   obtain ⟨body,prefixSegment,related⟩ := rows.ingress caller ir started
   obtain ⟨final,suffixSegment,returned⟩ := finish rows caller fuel ir body
-    (NoImageBuffer.initial_inline caller.sourceInput caller.source.machine.mem ir started) related observation
+    (NoImageBuffer.initial_inline caller.sourceInput caller.source.machine.mem ir started)
+    (names_initial caller.sourceInput caller.source.machine.mem ir started) related observation
     (by rw [executed]; exact observed) safe
   have entry := (PublicSegments.erase prefixSegment).entry
   exact ⟨final,PublicSegments.trans prefixSegment suffixSegment,by rw [entry] at returned; exact returned⟩

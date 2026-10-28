@@ -79,7 +79,7 @@ theorem symbolic_row (sourceRow : Demand.Row) (targetRow : TargetDemand.Row) (ne
     (sourcePure : PureForms.check instruction = true)
     (targetPure : ∀ candidate ∈ next.toList, PureForms.check candidate = true)
     (form : formCheck instruction next = true)
-    (reads : ∀ size (rt rn : Fin 31) offset,
+    (reads : ∀ size (rt rn : Fin 31) offset, rn.val ≠ 6 →
       instruction = .memory true size (Recipe.reg rt) (Recipe.reg rn) (.offset offset) →
       next = some instruction → rt.val ∈ targetRow.out →
       LoadInterpretation.value source size rn offset = LoadInterpretation.value target size rn offset)
@@ -165,7 +165,7 @@ theorem symbolic_row (sourceRow : Demand.Row) (targetRow : TargetDemand.Row) (ne
           nonframe physical.2.2.1 physical.2.2.2 stable meaning sourceEffects next targetDemand ?_ checked
         intro nextEq isLoad member
         subst load
-        exact reads size destination base offset rfl nextEq member
+        exact reads size destination base offset nonframe rfl nextEq member
   | _ => exact ordinary checked
 
 #print axioms pool_adr_row

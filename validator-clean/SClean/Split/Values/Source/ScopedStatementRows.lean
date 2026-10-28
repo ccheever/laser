@@ -36,14 +36,14 @@ theorem small_image : 4*SInline.inlineRecipeImage.intentions.length < 2^64 := by
   omega
 
 def CaseSteps (select : Config → Prop) : Prop :=
-  ∀ (caller : PublicLowering.Caller) ir next source, BufferProvenance.ConfigRegions (· ≠ "$image") ir →
+  ∀ (caller : PublicLowering.Caller) ir next source, BufferProvenance.ConfigRegions (· ≠ "$image") ir → ConfigNames ir →
     PublicLowering.Related caller ir source → ¬ R3.FrameTransfer ir → select ir →
     Showcase.FragmentV1.step SInline.inlineProgram ir = .next next →
     SafeTransition SInline.inlineProgram caller.sourceInput ir.state next.state →
     ∃ target, PublicLowering.Segment caller source target ∧ PublicLowering.Related caller next target
 
 theorem data : CaseSteps (R3.AtStatement R3.DataStatement) := by
-  intro caller ir next source regions related _ selected stepped safe
+  intro caller ir next source regions names related _ selected stepped safe
   have expressions := ScopedExpressions.inline_correct caller.input.frames caller.input.imageBase
   have footprint := PublicData.caller caller ir regions
   obtain ⟨statement,rest,selected,todo⟩ := selected
@@ -51,27 +51,27 @@ theorem data : CaseSteps (R3.AtStatement R3.DataStatement) := by
   | assign destination value =>
     exact ScopedData.assign_step _ _ source_static home_laws expressions small_frame small_image related destination value rest todo stepped
   | load destination buffer index field check =>
-    exact ScopedData.load_step _ _ source_static home_laws expressions small_frame small_image related footprint destination buffer index field check rest todo stepped safe
+    exact ScopedData.load_step _ _ source_static home_laws expressions small_frame small_image related footprint (pool_facts caller ir names) destination buffer index field check rest todo stepped safe
   | store buffer index field value check =>
     exact ScopedData.store_step _ _ source_static home_laws expressions small_frame small_image related footprint buffer index field value check rest todo stepped safe
 
 theorem fallthrough : CaseSteps (R3.AtStatement R3.AtomicErased) := by
-  intro caller ir next source _ related _ selected stepped _
+  intro caller ir next source _ _ related _ selected stepped _
   exact ScopedFallthrough.fallthrough _ _ _ source_static home_laws caller.sourceInput ir next source related selected stepped
     caller.input.frames caller.input.imageBase
 
 theorem structural : CaseSteps R3.StructuralCase := by
-  intro caller ir next source _ related _ selected stepped _
+  intro caller ir next source _ _ related _ selected stepped _
   exact ScopedStructural.structural_steps _ _ _ source_static home_laws caller.sourceInput ir next source related selected stepped
     caller.input.frames caller.input.imageBase
 
 theorem jumps : CaseSteps (R3.AtStatement R3.JumpStatement) := by
-  intro caller ir next source _ related _ selected stepped _
+  intro caller ir next source _ _ related _ selected stepped _
   exact ScopedJumps.jumps _ _ _ source_static caller.sourceInput ir next source related selected stepped
     caller.input.frames caller.input.imageBase
 
 theorem tests : CaseSteps R3.TestCase := by
-  intro caller ir next source _ related _ test sourceStep _
+  intro caller ir next source _ _ related _ test sourceStep _
   have expressions := ScopedExpressions.inline_correct caller.input.frames caller.input.imageBase
   cases test with
   | branch condition yes no rest todo =>
@@ -91,7 +91,7 @@ theorem tests : CaseSteps R3.TestCase := by
       exact ScopedTests.loop_body_entry _ _ source_static expressions related prep body condition ann previous rank rest todo evaluated
 
 theorem loop_exit : CaseSteps R3.LoopExitCase := by
-  intro caller ir next source _ related _ selected stepped _
+  intro caller ir next source _ _ related _ selected stepped _
   cases selected with
   | falseTest prep condition ann body previous rest todo evaluated =>
     exact ScopedLoop.false_test_step _ _ source_static
@@ -100,7 +100,7 @@ theorem loop_exit : CaseSteps R3.LoopExitCase := by
     exact ScopedLoop.break_done_step _ _ source_static related ann rest todo stepped
 
 theorem unsupported : CaseSteps (R3.AtStatement R3.LaneStatement) := by
-  intro _ _ _ _ _ related _ selected _ _
+  intro _ _ _ _ _ _ related _ selected _ _
   obtain ⟨statement,rest,lane,todo⟩ := selected
   exact False.elim (Recipe.lane_statement_impossible source_static related lane rest todo)
 

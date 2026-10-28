@@ -107,7 +107,10 @@ theorem store_step (scopeFrame codeBase : Addr) {p : Program} {candidate : Alloc
     (reloadedValue.trans resultValue) (itemBytes storeBefore) storeSlice
     (by simpa only [storeBefore, S4Homes.Recipe.Data.itemBytes_append, S4Homes.Recipe.Data.itemBytes_instructions] using reloadPC)
     (footprint name buffer fld addr true check.site bufferLookup
-      (S4Homes.Recipe.Data.buffer_nonprivate reloadedData name buffer bufferLookup nonprivate) allowed)
+      (S4Homes.Recipe.Data.buffer_nonprivate reloadedData name buffer bufferLookup nonprivate) allowed (by
+        obtain ⟨region,_member,_name,role,_nowrap,_lower,_upper,permission⟩ := allowed
+        change region.writable = true ∧ region.role ≠ .source ∧ region.role ≠ .constant at permission
+        simpa only [role] using permission.2.2))
   have endItems : stream.symbolic.items = endBefore++ .label (S4Homes.Recipe.Data.labelAt (fresh+1))::after := by
     simpa only [endBefore, List.append_assoc, List.singleton_append] using storeItems
   obtain ⟨node, member, function, point, nodeEnd, source⟩ := S4Homes.Recipe.Data.end_node stream ctx context path exits continuation
