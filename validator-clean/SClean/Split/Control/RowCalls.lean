@@ -46,13 +46,17 @@ theorem row_call (run : Run) (cursor : Cursor) (sources : Placement run → Frag
       (Tables.interpret cursor.before) environment cursor.index cursor.stable run.a.frames (sources placement).machine target.machine
       related offset (Position.displacement cursor.index offset) sourceValid.checked targetEffects
     refine ⟨nextEnvironment,?_,preserved _ _ bases⟩
-    simpa only [nextSources,nextTarget,source,selectedEq,optional,Word.exec] using meaning
-  · exact call_origins run cursor.block.context cursor.index sources target invariant.origins cursor.row cursor.coordinates.2
+    simpa only [TargetEffects.row,nextSources,nextTarget,source,selectedEq,optional,Word.exec] using meaning
+  · rw [nextSources_instruction cursor sources _ source]
+    dsimp only [nextTarget]
+    rw [source]
+    exact call_origins run cursor.block.context cursor.index sources target invariant.origins cursor.row cursor.coordinates.2
       cursor.bounds.2.2 invariant.pcs offset source
   · obtain ⟨child,found⟩ := cursor.call_child offset source
     left
-    simpa only [nextSources,nextTarget,source] using
-      call_route run sources target cursor.row cursor.index cursor.bounds.2.2 invariant.pcs cursor.coordinates.2 offset source sourceValid child found
+    rw [nextSources_instruction cursor sources _ source]
+    dsimp only [nextTarget]
+    exact call_route run sources target cursor.row cursor.index cursor.bounds.2.2 invariant.pcs cursor.coordinates.2 offset source sourceValid child found
 
 #print axioms row_call
 end SClean.Split.Control

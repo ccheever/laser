@@ -21,6 +21,13 @@ def nextSources {run : Run} (cursor : Cursor) (sources : Placement run → Fragm
 def nextTarget (cursor : Cursor) (target : FragmentV1Machine.State) : FragmentV1Machine.State :=
   optional (selected cursor.index) target
 
+theorem nextSources_instruction {run : Run} (cursor : Cursor) (sources : Placement run → FragmentV1Machine.State)
+    (instruction : Arm64.Instr) (actual : Position.source cursor.index = instruction) :
+    nextSources cursor sources = (fun placement => Word.exec instruction (sources placement)) := by
+  funext placement
+  change Word.exec (Position.source cursor.index) (sources placement) = _
+  rw [actual]
+
 structure RowInvariant (run : Run) (cursor : Cursor) (sources : Placement run → FragmentV1Machine.State)
     (target : FragmentV1Machine.State) : Prop where
   heap : Heap run sources target
