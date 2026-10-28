@@ -271,3 +271,34 @@ fn device_prefill_attention_causal_and_half_probabilities() {
         assert!(crate::prefill_envelope::compare(&reference, actual, &budget).is_err());
     }
 }
+// Sol, prefill review P2: the fused Q4 projection printed a fixed 512-row
+// destination, so a checked result with other row bounds clipped every store.
+#[test]
+fn fused_q4_destination_prints_its_checked_row_bound() {
+    let plan = prefill::lower(prefill::Schedule {
+        fused_q4: true,
+        ..Default::default()
+    })
+    .unwrap();
+    let mut p = plan
+        .dispatches
+        .iter()
+        .find(|d| d.stage == layer::Stage::Prefill(prefill::Stage::Qkv))
+        .unwrap()
+        .kernel
+        .clone();
+    let S::Prefill(a) = &mut p.body[0] else {
+        panic!("QKV starts with its fused projection")
+    };
+    let crate::prefill_ir::PrefillInstruction::Q4Matmul { result, .. } = a.as_mut() else {
+        panic!("QKV starts with its fused projection")
+    };
+    result.bounds[0] = 1024;
+    let n = result.bounds[1];
+    let mut printed = String::new();
+    crate::prefill_msl::instruction(&mut printed, a);
+    assert!(
+        printed.contains(&format!("dextents<int,2>({n},1024))")),
+        "{printed}"
+    );
+}
