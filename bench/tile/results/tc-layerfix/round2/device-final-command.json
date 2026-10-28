@@ -1,0 +1,38 @@
+{
+  "argv": [
+    "LASER_TILE_DEVICE=1",
+    "cargo",
+    "test",
+    "-p",
+    "laser-tile",
+    "--",
+    "--test-threads=1"
+  ],
+  "extra_env": {
+    "RUST_TEST_NOCAPTURE": "1"
+  },
+  "label": "Unofficial, Studio B/shared; correctness run, no benchmark claim",
+  "before": {
+    "load": [
+      4.19775390625,
+      5.4248046875,
+      6.04638671875
+    ],
+    "gpu_processes": [
+      "14471 11391 /Users/ccheever/projects/laser-lanes/tc-prefill/target/debug/deps/laser_cli-c49168014a97c71b"
+    ]
+  },
+  "utc_start": "2026-10-28T10:33:08Z",
+  "pid": 26997,
+  "exit_code": 0,
+  "after": {
+    "load": [
+      6.1826171875,
+      5.74853515625,
+      6.111328125
+    ],
+    "gpu_processes": []
+  },
+  "elapsed_s": 81.818669584,
+  "utc_end": "2026-10-28T10:34:30Z"
+}

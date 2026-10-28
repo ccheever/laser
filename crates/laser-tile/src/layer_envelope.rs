@@ -1,6 +1,9 @@
-//! Local automatic budgets and checked, a-posteriori graph composition.
-//! No tolerance is estimated from an output error. Replay only consumes checked
-//! predecessor buffers; the final output cannot influence its own tolerance.
+//! Local replay certificates and an independent input-derived graph bound.
+#[path = "layer_bound.rs"]
+mod bound;
+#[cfg(test)]
+#[path = "layer_bound_tests.rs"]
+mod bound_tests;
 use crate::layer::{CAPACITY, F, H, HostPlan, LEN, Stage, reference_ops};
 use crate::layer_ir::LayerInstruction as A;
 use crate::layer_reference::{floats, gemv, halves, norm, weights};
@@ -104,6 +107,7 @@ pub struct Agreement {
     pub max_local_error: BTreeMap<String, f64>,
     pub max_local_budget: BTreeMap<String, f64>,
     pub final_reference_error: f64,
+    /// Maximum coordinate of the input-only B_final, not a replay discrepancy.
     pub final_composed_budget: f64,
 }
 fn compare(
@@ -173,6 +177,39 @@ fn rotate_bounds(raw: &[f32], e: &[f64], trig: &[f32], heads: usize) -> Vec<f64>
 /// and FFN. Then compare the final output to the full reference composition.
 pub fn compare_layer(plan: &HostPlan, input: &Buffers, actual: &Buffers) -> Result<Agreement> {
     crate::layer::check_plan(plan)?;
+    let mut reference = input.clone();
+    crate::layer::interpret_layer(&reference_ops(), &mut reference).map_err(|e| {
+        if matches!(e.code, "E_LAYER_NUMERIC" | "E_ATTENTION_NUMERIC") {
+            err(format!(
+                "reference exceeds automatic layer envelope domain: {}",
+                e.message
+            ))
+        } else {
+            e
+        }
+    })?;
+    // Compute and refuse the envelope before inspecting any device buffer.
+    let composed = bound::propagate(plan, input, &reference)?;
+    bound::useful(floats(&reference, "out")?, &composed)?;
+    let mut report = compare_local(plan, input, actual, &reference)?;
+    compare(
+        "out_composed",
+        floats(&reference, "out")?,
+        floats(actual, "out")?,
+        &composed,
+        &mut report,
+    )?;
+    report.final_reference_error = report.max_local_error["out_composed"];
+    report.final_composed_budget = report.max_local_budget["out_composed"];
+    Ok(report)
+}
+
+fn compare_local(
+    plan: &HostPlan,
+    input: &Buffers,
+    actual: &Buffers,
+    reference: &Buffers,
+) -> Result<Agreement> {
     let p = |stage| {
         &plan
             .dispatches
@@ -182,8 +219,6 @@ pub fn compare_layer(plan: &HostPlan, input: &Buffers, actual: &Buffers) -> Resu
             .kernel
     };
     let mut report = Agreement::default();
-    let mut reference = input.clone();
-    crate::layer::interpret_layer(&reference_ops(), &mut reference)?;
     let x = floats(input, "x")?;
     let g = floats(input, "g1")?;
     let xn = norm(x, g);
@@ -333,22 +368,6 @@ pub fn compare_layer(plan: &HostPlan, input: &Buffers, actual: &Buffers) -> Resu
             + gamma(3) * (ff[i] as f64).abs();
     }
     compare("ff", &ff, floats(actual, "ff")?, &fe, &mut report)?;
-    let (local, budget) = residual("down", "ff", "resid", Stage::DownResidual, &mut report)?;
-    let full = floats(&reference, "out")?;
-    let composed = local
-        .iter()
-        .zip(full)
-        .zip(&budget)
-        .map(|((&l, &r), &b)| (l as f64 - r as f64).abs() + b)
-        .collect::<Vec<_>>();
-    compare(
-        "out_composed",
-        full,
-        floats(actual, "out")?,
-        &composed,
-        &mut report,
-    )?;
-    report.final_reference_error = report.max_local_error["out_composed"];
-    report.final_composed_budget = report.max_local_budget["out_composed"];
+    residual("down", "ff", "resid", Stage::DownResidual, &mut report)?;
     Ok(report)
 }

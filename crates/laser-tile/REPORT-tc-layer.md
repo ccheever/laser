@@ -30,8 +30,10 @@ composition. Its source interface is Rust IR data, not new text or Laser syntax.
 [observed] The named graph reference ops preserve C++ ascending fp32 FMA order,
 including norms, and use the existing attention interpreter. Automatic norm/dot
 bounds apply only to their actual reassociated paths. Attention keeps its declared
-envelope. Local reference replay on checked predecessors supplies an a-posteriori
-composition certificate against the complete layer reference. The argument and
+envelope. Round 1 described local reference replay on checked predecessors as an
+a-posteriori composition certificate. Round 2 below corrects that claim: the
+local checks were valid, but the final triangle comparison added no rejection
+power or independent end-to-end guarantee. The argument and
 trusted numeric assumptions are documented, marked [inferred], in
 [SEMANTICS.md](SEMANTICS.md#tc6-decode-graph-and-reference-composition).
 
@@ -56,7 +58,8 @@ confirms that removing the cooperative norm path removes its automatic budget.
 norm1, Q, attention, first residual, norm2, FFN and final output on the shared
 seed fixture. Device agreement checks 1,067,008 values per invocation, including
 both entire KV caches. Final error is approximately 3e-6 with maximum composed
-budget approximately 0.01154. Both a +0.125 final-coordinate corruption and a
+replay-derived budget approximately 0.01154 (not an independent end-to-end
+bound; corrected in Round 2 below). Both a +0.125 final-coordinate corruption and a
 one-bit untouched-prefix corruption are rejected. The first device attempt
 exposed printer-local name shadowing; reserved `tile_` temporaries fixed it before
 any reported timing. All final device and reference checks pass.
@@ -88,8 +91,96 @@ performance beyond this shared-machine run.
 [inferred] Collective internals, lowering value preservation, the MSL printer,
 Metal compilation/runtime/hardware, and the exp/rsqrt error assumptions remain
 trusted. TC3 proves the implemented pattern's structural checks, not numerical
-refinement. The composed envelope is a run-specific certificate built from local
-checks, not one input-only bound for every possible execution. Only the fixed
+refinement. Round 1 did not provide an independent input-only bound; its final composed
+comparison followed from the local check by the triangle inequality. Round 2
+below supersedes that numerical-composition limitation. Only the fixed
 shape/cache position and explicit schedule family are implemented. A future
 source parser, prefill builder, broader shapes or stronger proofs are separate
 work; no fixed program decision was changed.
+
+## Round 2: end-to-end bound
+
+### What was built
+
+[observed] Review finding P1 is fixed in `layer_envelope.rs` and four new
+`layer_bound*.rs` modules. The original local checks remain. Before reading any
+device buffer, `compare_layer` now computes a reference-centred, input-only
+coordinate bound and checks `abs(Y[i]-R[i]) <= B_final[i]`. The old triangle
+comparison has been removed. The public `final_composed_budget` field now means
+`max(B_final)`, not a replay-dependent discrepancy.
+
+[observed] Propagation covers both RMSNorms, all q4 dots, RoPE, fp16 append,
+attention's declared envelope and Q/K/V perturbations, both residuals,
+SiLU·up and down. It carries coordinate and Euclidean bounds and a signed
+FFN affine map with explicit nonlinear remainders. Norm conditioning uses a
+lower possible mean square plus epsilon; finite but overflowing paths refuse.
+The automatic envelope returns `E_ENVELOPE` if any final coordinate budget
+exceeds `max(2^-10, max(abs(reference_output)))`. The complete formulas and
+trusted assumptions are in [SEMANTICS.md](SEMANTICS.md#composition-and-its-limit).
+
+[observed] The seed's input-only maximum bound is **1.00312527224**, against
+reference peak **1.2056465**. The historical **0.01154** figure was the redundant
+replay-derived budget, not an end-to-end guarantee. The larger replacement is
+reported without interpreting it as percent-level accuracy. The old test's
+`budget < 0.125` assertion has been replaced by the declared usefulness condition;
+its `+0.125` corruption rejection assertion remains unchanged.
+
+[observed] Lowering, MSL, host plans, collective rules, generic envelopes and
+TC3 are unchanged. The new numerical modules separate matrix norms and affine
+propagation from graph orchestration so the prefill lane can adopt the argument;
+prefill still needs its own causal-attention graph and schedule predicates.
+No external Rust crate, network access, sub-agent, commit, push or stash was used.
+
+### What was verified and how
+
+[observed] `cargo test --workspace` passes **897 tests, 3 ignored, zero failures**.
+`LASER_TILE_DEVICE=1 cargo test -p laser-tile -- --test-threads=1` passes
+**112 tests**, holding the shared GPU lock throughout. The final device run
+compares **1,067,008** values, accepts the seed with final error
+**3.21865081787e-6** and input-only maximum bound **1.00312527224**, and rejects
+the unchanged final `+0.125` and cache-prefix-bit corruptions. All emitted
+programs still pass TC3. `npm run check` passes all caps, issue and LLP checks;
+new files were staged before checking. Final evidence:
+[`workspace-final.log`](../../bench/tile/results/tc-layerfix/round2/workspace-final.log),
+[`device-final.log`](../../bench/tile/results/tc-layerfix/round2/device-final.log),
+[`check.log`](../../bench/tile/results/tc-layerfix/round2/check.log).
+
+[observed] Every GPU hold was under ten minutes. The final hold lasted about
+82 seconds, with load/process snapshots before and after in
+[`device-final-command.json`](../../bench/tile/results/tc-layerfix/round2/device-final-command.json).
+**Unofficial, Studio B/shared:** this is a correctness run, not a new benchmark.
+The lane completed in approximately 47 minutes, within its two-hour deadline.
+All changes remain uncommitted.
+
+[observed] The seven focused regressions pass. Sol's exact construction passes
+all local checks with output **202.97284** against reference zero; the new
+input-only bound is **2708.50922547**, so `compare_layer` refuses with
+`E_ENVELOPE` against its **0.0009765625** limit. It also refuses perfect device
+values for the same ill-conditioned input, demonstrating input-only refusal.
+
+[observed] The separate well-conditioned fixture has RMS mean square one.
+It corrupts FFN by **0.00025** and replays the downstream stages exactly.
+Every local check accepts, but `out_composed` rejects final error
+**0.000250101089478** against **0.000017866227984**, with `E_AGREEMENT`.
+Additional tests cover input-independent budgets, finite-input norm overflow,
+nonfinite/oversized bounds, epsilon conditioning, removal of the cooperative
+norm path, and square/rectangular signed matrix-norm bounds. Evidence:
+[`regressions.log`](../../bench/tile/results/tc-layerfix/round2/regressions.log).
+
+### What is open
+
+[inferred] This is a coarse a-priori numerical argument and an executable final
+comparison, not a formal refinement proof or trained-model/token guarantee.
+The threshold permits error up to one reference peak (with a small absolute
+floor); local checks continue to reject many much smaller corruptions. Metal
+arithmetic, precise exp/rsqrt, and the declared attention assumptions remain
+trusted. Host f64 BLAS/elementary arithmetic and transcendental evaluation now
+also enter the numerical argument, with explicit roundoff margins. The macOS
+matrix calculations use system Accelerate; a Rust fallback exists elsewhere,
+but this round verified the macOS path only.
+
+[inferred] Dense host matrix calculations make this checker more expensive than
+local replay. They are verification work, not additional GPU dispatches. No new
+performance or token-throughput claim is made. Prefill, broader shapes, tighter
+usefulness thresholds and formal proofs remain separate work; no fixed program
+decision was changed.

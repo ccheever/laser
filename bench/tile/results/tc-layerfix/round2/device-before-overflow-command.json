@@ -1,0 +1,38 @@
+{
+  "argv": [
+    "LASER_TILE_DEVICE=1",
+    "cargo",
+    "test",
+    "-p",
+    "laser-tile",
+    "--",
+    "--test-threads=1"
+  ],
+  "extra_env": {
+    "RUST_TEST_NOCAPTURE": "1"
+  },
+  "label": "Unofficial, Studio B/shared; correctness run, no benchmark claim",
+  "before": {
+    "load": [
+      3.69921875,
+      4.5107421875,
+      5.91748046875
+    ],
+    "gpu_processes": []
+  },
+  "utc_start": "2026-10-28T10:28:28Z",
+  "pid": 69999,
+  "exit_code": 0,
+  "after": {
+    "load": [
+      9.27490234375,
+      5.8701171875,
+      6.296875
+    ],
+    "gpu_processes": [
+      "94178 91615 target/release/examples/prefill_export"
+    ]
+  },
+  "elapsed_s": 81.9995645,
+  "utc_end": "2026-10-28T10:29:50Z"
+}
