@@ -37,7 +37,7 @@ private def literalOwner (name : Name) : Bool :=
   #[`SPromote.BatchFacts,`SPromote.BatchChecks,`SPromote.AbstractFacts,`SPromote.AbstractChecks,
     `SPromote.ContextFacts,`SPromote.ContextChecks,`SPromote.DecodeFacts,`SPromote.DecodeChecks,
     `SPromote.LinkFacts,`SPromote.LinkChecks,`SPromote.OriginFacts,`SPromote.OriginChecks,
-    `SPromote.FormsFacts,`SPromote.FormsChecks,`SPromote.Points,`SPromote.RewriteFacts,`SPromote.RewriteChecks,
+    `SPromote.FormsFacts,`SPromote.FormsChecks,`SPromote.PointerFacts,`SPromote.PointerChecks,`SPromote.Points,`SPromote.ImageTail,`SPromote.RewriteFacts,`SPromote.RewriteChecks,
     `SPromote.SourceFacts,`SPromote.SourceChecks,`SPromote.PrefixBlocks,`SPromote.PrefixAssembly,
     `SPromote.InstanceCheck,`SPromote.ImagePlacement,`SPromote.ContextLookup,`SPromote.FrameKeys].contains name
 

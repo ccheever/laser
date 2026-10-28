@@ -14,7 +14,8 @@ set_option maxHeartbeats 0
 set_option backward.isDefEq.respectTransparency false
 
 def raw (a : EntryInput) (target : FragmentV1Machine.State) : Arm64.State :=
-  {target.machine with pc := (ShiftedInput.source a).imageBase,
+  {target.machine with
+    pc := (ShiftedInput.source a).imageBase
     mem := Overlay SInline.inlineRecipeImage.toArtifact (ShiftedInput.source a).imageBase target.machine.mem}
 
 def state (a : EntryInput) (target : FragmentV1Machine.State) : FragmentV1Machine.State :=
