@@ -32,8 +32,7 @@ theorem checked (context index : Nat) (contextBound : context < Demand.proposal.
     simp only [Array.getElem?_eq_getElem factBound,Array.getElem?_eq_getElem rowBound,Option.getD_some] at row
     have actual : Links.atRow context index = facts[offset] := by
       unfold Links.atRow
-      change (Links.proposal.blocks[((Demand.frame context).first+index-(Demand.frame context).entry)/64]?.getD #[])
-        [((Demand.frame context).first+index-(Demand.frame context).entry)%64]?.getD default = _
+      change (Links.proposal.blocks[((Demand.frame context).first+index-(Demand.frame context).entry)/64]?.getD #[])[((Demand.frame context).first+index-(Demand.frame context).entry)%64]?.getD default = _
       rw [←chunkEq,←offsetEq,linkFound]
       simp only [Option.getD_some,Array.getElem?_eq_getElem factBound]
     simpa only [←lookup,←actual] using row

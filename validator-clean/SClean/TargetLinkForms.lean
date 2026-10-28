@@ -18,16 +18,14 @@ theorem ordinary (load : Bool) (offset : Addr) : Links.ordinary (.memory load .x
 theorem target (index : Nat) (load : Bool) (offset : Addr) (retained : Position.kept index = true)
     (actual : Position.target (Position.point index) = .memory load .x 30 6 (.offset offset))
     (checked : Links.forms index = true) : offset.toNat ∈ Links.proposal.links := by
-  unfold Links.forms at checked
-  rw [retained,actual] at checked
+  rw [FormLogic.adapter,retained,actual] at checked
+  unfold FormLogic.check at checked
   split at checked
   · simp only [Bool.true_and] at checked
     contradiction
   · rename_i sourceLoad sourceOffset sourceEq
     simp only [Bool.true_and,Bool.and_eq_true,decide_eq_true_eq,List.contains_iff_mem] at checked
-    have same : (.memory load .x 30 6 (.offset offset) : Instr) = .memory sourceLoad .x 30 6 (.offset sourceOffset) := by
-      rw [←sourceEq]
-      exact checked.1.1
+    have same := checked.1.1.trans sourceEq
     have addresses : offset = sourceOffset := by cases same; rfl
     rw [addresses]
     exact checked.1.2

@@ -1,4 +1,4 @@
-import SClean.All
+import SClean.Axioms
 import SClean.StatementPins
 import S4V2R.SourceAudit
 
@@ -40,7 +40,9 @@ private def literalOwner (name : Name) : Bool :=
     "SClean.DecodeFacts", "SClean.DecodeAssembly", "SClean.PositionFacts", "SClean.PositionChecks",
     "SClean.DemandFacts", "SClean.LinkFacts", "SClean.SafetyFacts", "SClean.PureFormsFacts",
     "SClean.TargetDemandFacts", "SClean.TargetDemandChecks", "SClean.TargetDemandComplete", "SClean.DataDemandFacts",
-    "SClean.ImagePlacement", "SClean.BlockCount"].any owner.startsWith
+    "SClean.ImagePlacement", "SClean.BlockCount", "SClean.RowCoverage", "SClean.RowCoverageParts",
+    "SClean.SourceDemand", "SClean.LinkChunks", "SClean.PureChunks", "SClean.SafetyChunks",
+    "SClean.SourceDataChunks", "SClean.TargetDataChunks"].any (fun stem => owner.startsWith stem)
 
 run_cmd do
   S4V2R.Audit.checkKernelOptions (← getOptions)
@@ -77,7 +79,7 @@ run_cmd do
   else
     logWarning "Requested unconditional headline is absent; this is a supporting-library audit only"
   let root := S4V2R.Audit.repositoryRoot
-  let files ← sources (root / "validator-clean/SPromote")
+  let files ← sources (root / "validator-clean/SClean")
   for file in files do S4V2R.Audit.checkKernelText file (← IO.FS.readFile file)
   let lake ← IO.FS.readFile (root / "validator-clean/lakefile.toml")
   let memory := "moreLeanArgs = [\"-M\", \"30000\"]"

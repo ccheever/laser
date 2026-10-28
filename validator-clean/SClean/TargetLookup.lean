@@ -46,8 +46,8 @@ theorem instruction (index : Nat) (bound : index < 6027) :
     rw [block_size blockIndex blockBound]
     dsimp [offset,blockIndex]
     omega
-  have size : Chunks.prefixSize chunks blockIndex = 64*blockIndex := by
-    apply Chunks.prefix_uniform chunks blockIndex 64
+  have size : SPromote.Chunks.prefixSize chunks blockIndex = 64*blockIndex := by
+    apply SPromote.Chunks.prefix_uniform chunks blockIndex 64
     · simp only [chunks,List.length_map,Array.length_toList]
       omega
     · intro other less part found
@@ -58,7 +58,7 @@ theorem instruction (index : Nat) (bound : index < 6027) :
       dsimp only [blockIndex] at less
       omega
   have position : 64*blockIndex+offset = index := by dsimp [blockIndex,offset]; omega
-  have flat := Chunks.flatten_lookup chunks blockIndex offset _ (chunk_found blockIndex blockBound)
+  have flat := SPromote.Chunks.flatten_lookup chunks blockIndex offset _ (chunk_found blockIndex blockBound)
     (by simpa only [Array.length_toList] using offsetBound)
   rw [size,position,flatten_eq] at flat
   unfold Position.target

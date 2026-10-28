@@ -1,0 +1,24 @@
+import SClean.All
+
+/-!
+[inferred] Report dependencies of the concrete closed support interfaces.
+The unconditional requested headline is printed only if present; its absence
+is explicitly reported and the strict CheckHeadline.lean command still fails.
+-- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — distinguish checked support axioms from an absent headline.
+-/
+#print axioms SClean.IRComplete.transport
+#print axioms SClean.IRComplete.replay
+#print axioms SClean.CertificateSound.values
+#print axioms SClean.CertificateSound.flow
+#print axioms SClean.SourceRows.row
+#print axioms SClean.JointRows.ordinary
+#print axioms SClean.JointLoad.retained
+#print axioms SClean.JointStore.interpret
+#print axioms SClean.lexer_clean_refines_of_forward_simulation
+
+open Lean Elab Command in
+run_cmd do
+  if (← getEnv).contains `SClean.lexer_clean_refines then
+    elabCommand (← `(command| #print axioms SClean.lexer_clean_refines))
+  else
+    logWarning "Unconditional headline absent: its axiom check is NOT SATISFIED"

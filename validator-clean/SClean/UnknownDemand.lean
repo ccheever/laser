@@ -100,6 +100,7 @@ theorem store (row : Demand.Row) (size : Arm64.Size) (rt rn : Fin 31) (offset : 
   have equal := Option.some.inj computed
   have definitions := congrArg SPromote.Static.Effects.definitions equal
   have uses := congrArg SPromote.Static.Effects.uses equal
+  dsimp only at uses definitions
   have noDefinitions : row.definitions = [] := definitions.symm
   refine ⟨valid.uses _ ?_,valid.uses _ ?_,?_⟩
   · rw [←uses]; simp

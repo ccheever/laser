@@ -1,4 +1,5 @@
 import SClean.LinksSound
+import SClean.FormLogic
 
 /-!
 [inferred] A direct saved-LR instruction is retained unchanged, and its slot
@@ -16,8 +17,9 @@ attribute [local irreducible] Links.proposal Position.source Position.target Pos
 theorem source (index : Nat) (load : Bool) (offset : Addr)
     (actual : Position.source index = .memory load .x 30 6 (.offset offset)) (checked : Links.forms index = true) :
     Position.kept index = true ∧ Position.target (Position.point index) = Position.source index ∧ offset.toNat ∈ Links.proposal.links := by
-  cases load <;> simp [Links.forms,actual] at checked
-  all_goals exact ⟨checked.1.1.1,checked.1.1.2.trans actual.symm,checked.1.2⟩
+  rw [FormLogic.adapter,actual,FormLogic.memory] at checked
+  simp only [Bool.and_eq_true,decide_eq_true_eq,List.contains_iff_mem] at checked
+  exact ⟨checked.1.1.1,checked.1.1.2.trans actual.symm,checked.1.2⟩
 
 theorem from_row (facts : Links.Facts) (row : Demand.Row) (checked : Links.rowCheck facts row = true) : Links.forms row.index = true := by
   simp only [Links.rowCheck,Bool.and_eq_true] at checked
