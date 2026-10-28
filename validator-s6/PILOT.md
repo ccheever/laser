@@ -1135,6 +1135,144 @@ expression diagnostic loss outside the bounded contracts remains explicit.
 [observed] Post-report `npm run check` also passed (4.91 seconds, same counts);
 `git diff --check` passed again. Total wall clock: 2h 6m 45s, within the four-hour box.
 
+## Helpers and joint interface
+
+[observed] Lane sc-s6help continuation started 2026-10-27T19:56:39Z.
+M0 extended completed 2026-10-27T20:00:35Z (3m 56s): all sixteen
+`Joint.Entry` predicates and both `letter_normal` and `at_normal` build.
+The readiness marker is `S6/JOINT-READY.txt`; entry definitions are frozen.
+
+[observed] M1 completed 2026-10-27T20:08:52Z: all eight leaf `Normal` and
+eight companion `Trap` facts build under the identical entry predicates.
+`threshold_digit` uses one generic numbered-table lookup induction and one
+kernel reduction checking all 309 rows. Source paths retain actual Scope
+permissions and quantify over arbitrary continuations.
+
+[inferred] (orchestrator brief) The entry contracts add full source reads,
+complete memory/init equality, source descriptors and record schema to S3.
+Implementation adds explicit source permission facts for fresh bindings,
+writable State and template token-region reservations; S3 alone cannot
+constrain those source facts. No caller restriction or completion premise
+is added. The generic trap proof compares finite IR prefixes with the
+proved normal segment; any later caller failure is outside `Within`. Thus
+these bounded successful S3 entries admit no guard/annotation failure.
+
+[observed] M3 completed 2026-10-27T20:36:47Z: `ident_end`, `emit`, `frame`
+and `template_end` each have a `Joint.Normal` and `Joint.Trap` fact with
+`SharedStateAgree`. Template replay now retains actual inherited loans and
+reservations and uses `fullLayouts`/`fullProgram`; its initialization clears
+only the source bindings it actually introduces. The original headline
+statements and original surface meanings remain unchanged.
+
+[observed] At this point `declaration` also has both joints, for 13 of the
+16 functions. `vendor_end`, `trimmed_end`, and `number_overflows` remain.
+
+[observed] M2 completed 2026-10-27T21:43:26Z: `declaration`,
+`vendor_end`, `trimmed_end` and `number_overflows` have both joints.
+All sixteen functions now have the frozen `Normal` and `Trap` statements.
+The numeric proof strengthens the S3 safety summary with finite mantissa
+and exponent histories and a value witness, then reconstructs exact source
+paths. Both padding proofs establish that an admitted padding loop returns
+false before crossing the nonzero threshold digit at index 308.
+
+[observed] Supplementary adapter checked 2026-10-27T21:47:33Z:
+`Joint.Entry.emit_fields` in `S6/JointFields.lean` permits State fields in
+any order while requiring identical named reads. The equivalence theorem
+`Joint.Entry.emit_fields_iff_canonical` relates this new predicate to the
+original `Entry.emit` at an explicitly normalized Scope. Its new
+`emit_fields_normal` and `emit_fields_trap` facts preserve all eight State
+inouts and full memory/init equality. **No frozen Entry definition changed.**
+`S6/Joint.lean` retains its M0 SHA-256:
+`10400e8a04718b50a24cf1c8372d0af0f2e43f77edb62224d23cfbd25d2edc93`.
+
+[inferred] This adapter is needed for caller composition because the observed
+`Surface.Target.write` operation puts an assigned field at the front of its
+record; an exact ordered-record entry read is stronger than field
+correspondence. The adapter is additional, and does not silently replace any
+of the sixteen original contracts.
+
+[observed] M4 completed 2026-10-27T21:55:32Z. The bundle
+`S6.Joint.HelpersReady` and proof `S6.Joint.helpers_ready` are in
+`S6/JointHelpers.lean`. They expose sixteen frozen Normal/Trap pairs, plus
+the supplementary emit-fields pair. `S6/HelperAxioms.lean` is the public
+axiom barrel; `S6.lean` imports it.
+
+[observed] The lane corpus has **406 audited theorems: 138 generic and 268
+per-function/aggregate**. There are 400 public declarations and six private
+declarations. Generic counts cover arbitrary-term path/replay, scalar,
+permission, memory, record and finite-history support; concrete source/IR
+certificates, function headlines and the aggregate bundle are counted in the
+second group. Generic replay support is in `ScopedReplay`, `TemplateReplay`,
+`History`, `Completion`, `NumberSigned`, `Loop`, `Memory`, `Traps`, and selected
+term-independent lemmas in the other modules. All six private helpers have
+local `#print axioms` lines; their reports are checked alongside the 400
+public reports. Every reported dependency is among `propext`,
+`Classical.choice`, and `Quot.sound`.
+
+[observed] Final verification commands and results:
+
+| Command | Result |
+|---|---|
+| `lake build S6.Joint` | M0 passed, 623 jobs; letter and at smoke joints |
+| `python3 build_serial.py S6.Helpers.Leaves` | M1 passed; all eight leaf pairs |
+| `lake build S6.Helpers.Template S6.Helpers.Emit` | M3 passed, 856 jobs |
+| `lake build S6.Helpers.Trimmed` | Passed, 901 jobs |
+| `lake build S6.Helpers.Vendor` | Passed; both complete vendor joints |
+| `lake build S6.Helpers.Number` | Passed, 1044 jobs |
+| `lake build S6.Helpers.EmitFields` | Passed; supplementary order-independent State adapter |
+| Serial import build of `S6.HelperAxioms` using `build_serial.run_checked` | All helper imports and bundle passed after fixing two bundle namespace qualifications |
+| `lake build` | Passed, 1173 jobs; final measured peak 1.15 GiB |
+| `lake env lean S6/HelperAxioms.lean` | 400 public audits passed; six local private reports from the successful build also passed |
+| `python3 check_source.py --self-test` | 23/23 source round trips and 104/104 normalization/mutation regressions passed |
+| `npm run check` | Passed: 22/22 caps regressions, issue format, and ref-check (129 LLP docs, 4822 refs, 0 errors, 0 unchecked) |
+| `git diff --check` | Passed |
+
+[observed] Development also checked the new individual modules with
+`lake env lean S6/Helpers/<module>.lean` and serialized target builds.
+Intermediate elaboration failures were repaired before the final build.
+One initial central-audit attempt used private kernel names that Lean's
+identifier parser rejected; the final audit keeps private audit lines in
+their defining modules. The final build and reports contain no failed
+proofs or unexpected axioms.
+
+[observed] The monitored vendor-prefix build peaked at 11.26 GiB; the trimmed
+IR certificate peaked at 3.72 GiB. No cache was cleaned or deleted.
+[inferred] Two early checks did not enforce serialization: the multiple-target
+M3 build and a scoped-replay check before the trimmed IR shell cell was
+reaped. They may have overlapped compiler processes; no process-count trace
+was retained for those invocations. Subsequent builds and final verification
+were serialized, with the monitored build wrapper retaining child PIDs and
+stopping a child above 40 GiB.
+
+[observed] Files delivered: the extended, subsequently frozen `S6/Joint.lean`;
+74 new modules under `S6/Helpers/` (8748 lines total); new
+`S6/JointFields.lean`, `S6/JointHelpers.lean`, `S6/HelperAxioms.lean`, and
+`S6/JOINT-READY.txt`; an import in `S6.lean`; and this appended report in
+`PILOT.md`. The helper modules cover leaves, exact source permissions,
+record/memory operations, template replay, backward trimming, vendor calls,
+finite numeric histories, signed arithmetic, and the common proof
+combinators. The largest helper source file is 462 lines. The frozen IR,
+existing validator proofs, and source meanings were not edited.
+
+[inferred] Proof-organization decisions beyond the brief: retain arbitrary
+inherited source permissions explicitly; prove admitted failure impossibility
+once from successful checked segments; strengthen weak numeric/vendor safety
+summaries with finite value histories; use the final threshold digit to close
+both padding proofs; and add the explicit emit field-order adapter. None
+changes a frozen entry definition or restricts IR callers. No source-completion
+premise is used by a helper joint.
+
+[observed] The required M0–M4 work is complete. No proof obligation remains
+open in this lane. New files were deliberately not staged: repository checks
+inspect tracked files, so the orchestrator must rerun the gate after adding
+the delivered files. The explicit Lean imports build all new proof modules.
+No commits or other git mutations were performed by this lane.
+
+[observed] Timing (UTC): start 2026-10-27T19:56:39Z; M0 2026-10-27T20:00:35Z;
+M1 2026-10-27T20:08:52Z; M3 2026-10-27T20:36:47Z;
+M2 2026-10-27T21:43:26Z; M4 2026-10-27T21:55:32Z;
+end 2026-10-27T21:57:28Z. Elapsed wall clock: 2:00:49; within the restarted eight-hour box.
+
 ## scan_line
 
 **Status:** In progress; the normal headline is not yet proved.  

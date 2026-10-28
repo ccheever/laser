@@ -1,0 +1,15 @@
+name = "laser-layout"
+defaultTargets = ["Layout.Audit"]
+
+[[require]]
+name = "laser-validator"
+path = "../validator"
+
+[[require]]
+name = "laser-s4v2r"
+path = "../validator-s4v2r"
+
+[[lean_lib]]
+name = "Layout"
+precompileModules = false
+moreLeanArgs = ["-M", "30000"]

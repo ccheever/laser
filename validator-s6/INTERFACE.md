@@ -182,3 +182,32 @@ join their imports. Do not concurrently edit `SurfaceSyntax`, `SurfaceRuntime`,
 `SurfaceMachine`, `SurfaceEval`, `SurfaceFlow`, `SurfaceExecute`,
 `SurfaceProgram`, any `SurfaceTerms*` file, or `check_source.py`. Additional
 lemmas and adapters may live in new files without changing these definitions.
+
+## Review fix: `emit` composes through `Entry.emit_fields`
+
+[observed] Blind review of fe2f2431 (Grok 4.7; Sol reached the same
+conclusion in brief) found that the frozen `Entry.emit` (`S6/Joint.lean`)
+is **false at every real `emit` call** in `scan_line` and `lex_spans`. It
+requires the source `State` record in exact `stateFields` order. A source
+field write (`Target.write`, `SurfaceRuntime.lean`) moves the written field
+to the front. Every real call follows such a write: `s.seen += 1` in
+`scan_line`, and `s.line += 1` in `lex_spans`.
+
+`emit_normal` and `emit_trap` are therefore vacuous at the real call sites.
+They remain true, but they say nothing about the lexer.
+
+[inferred] The rule for downstream lanes (orchestrator, 2026-10-27):
+
+- **Compose every real `emit` call with `Entry.emit_fields` and
+  `emit_fields_normal` / `emit_fields_trap`** (`S6/JointFields.lean`,
+  `S6/Helpers/EmitFields.lean`). They are proved at the actual,
+  unnormalized source Scope, for any field order.
+- **Do not use `emit_fields_iff_canonical` to switch to `emit_normal`.**
+  Its right-hand side is `Entry.emit` at a *re-ordered* Scope, so the
+  resulting `BodyPath` starts from a source state the machine never runs,
+  and the continuation would carry the wrong field order.
+- **`HelpersReady` contains both pairs.** Downstream proofs must cite the
+  `emit_fields` members.
+
+The other fifteen entry contracts were checked satisfiable at the real call
+sites by both reviewers.
