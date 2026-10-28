@@ -8,6 +8,7 @@ proof and no assumption that a native checker produced a trustworthy answer.
 -/
 namespace SPromote.ContextSound
 open Validator Showcase.FragmentV1 Lower.FragmentV1 Context Placement
+variable {α : Type}
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 0
 
@@ -27,19 +28,19 @@ theorem edge_subset (row : Context.Row) (checked : edgeCheck row = true)
 
 theorem successor_related (row : Context.Row) (checked : edgeCheck row = true)
     (next : Nat × Nat) (member : next ∈ row.successors)
-    (source target : Store Nat Value) (nextPlan : Nat → Nat)
+    (source target : Store Nat α) (nextPlan : Nat → Nat)
     (related : Related nextPlan row.out source target) :
     Related nextPlan (rowAt next.1 next.2).live source target :=
   related_mono nextPlan _ _ source target (edge_subset row checked next member) related
 
-theorem live_reads (row : Context.Row) (source target : Store Nat Value)
+theorem live_reads (row : Context.Row) (source target : Store Nat α)
     (checked : placementCheck row = true)
     (related : Related (plan row.context) row.live source target) :
     row.uses.map source = (row.uses.map (plan row.context)).map target :=
   reads_eq _ _ _ source target (placement_valid row checked).inputsLive related
 
-theorem single_write (row : Context.Row) (source target : Store Nat Value)
-    (destination : Nat) (left right : Value) (shape : row.definitions = [destination])
+theorem single_write (row : Context.Row) (source target : Store Nat α)
+    (destination : Nat) (left right : α) (shape : row.definitions = [destination])
     (checked : placementCheck row = true)
     (related : Related (plan row.context) row.live source target)
     (demanded : destination ∈ row.out → left = right) :
@@ -53,7 +54,7 @@ theorem single_write (row : Context.Row) (source target : Store Nat Value)
   · exact valid.writesSafe destination (by simp [shape])
   · exact demanded
 
-theorem no_write (row : Context.Row) (source target : Store Nat Value)
+theorem no_write (row : Context.Row) (source target : Store Nat α)
     (shape : row.definitions = []) (checked : placementCheck row = true)
     (related : Related (plan row.context) row.live source target) :
     Related (plan row.context) row.out source target := by
@@ -64,7 +65,7 @@ theorem no_write (row : Context.Row) (source target : Store Nat Value)
 theorem call_transfer (row : Context.Row) (offset : Addr) (next : Nat)
     (selected : child row.context row.index = some next)
     (checked : switchCheck row (.branch true offset) = true)
-    (source target : Store Nat Value)
+    (source target : Store Nat α)
     (related : Related (plan row.context) row.out source target) :
     Related (plan next) row.out source (Transfer.execute (saves row.index) target) := by
   have valid : Transfer.check (plan row.context) (plan next) row.out (saves row.index) = true := by
@@ -78,7 +79,7 @@ theorem call_transfer (row : Context.Row) (offset : Addr) (next : Nat)
 theorem return_transfer (row : Context.Row) (parent call : Nat)
     (selected : (frame row.context).parent = some (parent,call))
     (checked : switchCheck row (.branchReg 30 true) = true)
-    (source target : Store Nat Value)
+    (source target : Store Nat α)
     (related : Related (plan row.context) row.out source target) :
     Related (plan parent) row.out source (Transfer.execute (reloads call) target) := by
   have valid : Transfer.check (plan row.context) (plan parent) row.out (reloads call) = true := by

@@ -1,6 +1,6 @@
 # Ordinary private-home promotion: design and M0 decision
 
-**Status:** Draft; M0 GO, proof in progress
+**Status:** Draft design; promotion-only unconditional headline closed
 **Author:** Codex, lane sc-promote
 **Date:** 2026-10-28 UTC
 
@@ -42,9 +42,10 @@ produce 259,741 tokens, and report zero refusals. Sources: `results.json`,
 [inferred] Choose **(i), ordinary promotion only**, for the first unconditional
 headline. No cleanup pass is included in that proved-image target. This keeps
 this layer's new semantic mechanism to private-home placement and call-live
-saves/reloads; forwarding, dead assignment elimination, operand substitution,
-constant branches and arithmetic recipe changes then belong to the separately
-funded recipe layer. The source and target retain one instruction at each
+saves/reloads; forwarding and dead assignment elimination are the later stage 2b of this
+layer under the resumed brief (orchestrator decision 29). Stage 2b starts only
+after this promotion-only headline and M4 pass. Operand substitution, constant
+branches and arithmetic recipe changes remain later recipe work. The source and target retain one instruction at each
 original position, with only eighteen extra spill instructions. That makes the
 control correspondence smaller than the cleaned image's correspondence.
 This choice leaves useful measured speed on the table; it is reviewable here
@@ -180,3 +181,47 @@ supporting theorems and state the exact remaining interface at the deadline.
 Failure of a proof formulation is not a stop condition. The only early stops
 are the prescribed M0 no-go, completed headline plus M4, or a kernel-checked
 refutation of an interface actually required by the chosen architecture.
+
+## Resumption — 2026-10-28
+
+[observed] The required first `lake build` at **05:14:18 UTC** failed because
+`SPromote.Audit` did not yet exist. Rebuilding the existing modules exposed
+reserved-keyword binders in `AccessScope` and LR load/store normalization in
+`LinksSound`; both were repaired. `ContextSound` also exposed a value-type
+limitation during actual-machine composition: an unqualified `Value` had
+resolved to the IR value type. Its shared lemmas now quantify over the value
+type and apply to `Addr`. No existing package or frozen module was changed.
+Sources: resumed proof logs under `raw/promote/proof-logs/`, named modules.
+
+[observed] The resumed default build passes, including the exact supporting
+library audit. Shared actual-execution lemmas now cover demand-sensitive ALU
+instructions, retained/promoted private copies, indirect borrowed-word loads
+and stores, safe sequential saves/reloads, scalar placement through calls and
+returns, and control-instruction data framing. Context lookup coverage is
+proved for all **8,607 positions / 22 contexts**, rather than assumed from
+local checks. Source and target chunk lookups are connected to their complete
+literal instruction lists. Sources: `ScalarFrame`, `ContextPure`,
+`ContextPrivate`, `PrivateSteps`, `IndirectMemory`, `CopyMachine`,
+`CopySafety`, `CallPlacement`, `ContextLookup`, `SourceLookup`, `TargetLookup`.
+
+[observed] M2/M3 closed at **11:18:04 UTC** with
+`SPromote.lexer_promoted_refines : Refines lexerS3 promotedImage.toArtifact`
+in [Headline.lean](SPromote/Headline.lean), without hypotheses. The final
+adapter derives actual source public-access scope through all ordinary rows,
+call setup, nested returns, caller resumption, ingress and terminal execution;
+it never infers public scope merely from `DataSafe`. Shifted source execution
+keeps canonical pool addresses fixed while complete placement, initialized
+bytes, demand-sensitive scalar homes, LR origins, observation and ABI compose.
+The `LinearUpgrade` lemma recovers scoped linear recipe paths from the old
+fixed-target semantics; generic scoped expression/statement/frame wrappers
+reuse the old value and disjointness proofs. Existing packages remain unchanged.
+Sources: `PublicLowering`, `ScopedExpressions`, `ScopedStatementRows`,
+`ScopedCallSetupComplete`, `ScopedCallComplete`, `ScopedExplicitReturn`,
+`ScopedResumeComplete`, `ShiftedCompletion`, and `Headline`.
+
+[observed] The default build and direct audit report **0 admissions / 7,494
+owned declarations**, **45,461 reachable declarations**, no added axioms or
+project overrides, and **298 Lean source files** checked. The headline uses
+only `propext`, `Classical.choice` and `Quot.sound`. Full final verification,
+measured times, source inventory and remaining layer prices are in
+[PROMOTE.md](PROMOTE.md). Stage 2b was not started in this session.
