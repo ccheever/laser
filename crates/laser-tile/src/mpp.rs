@@ -7,6 +7,13 @@ use std::collections::BTreeMap;
 #[path = "mpp_tests.rs"]
 mod tests;
 
+pub(crate) fn eligible(options: LoweringOptions, a: TileType, b: TileType) -> bool {
+    options.threads_per_threadgroup == 128
+        && matches!(a.element, ElementType::F16 | ElementType::BF16)
+        && matches!(b.element, ElementType::F16 | ElementType::BF16)
+        && (a.shape[0].is_multiple_of(16) || b.shape[1].is_multiple_of(16))
+}
+
 fn region(buffer: String, ty: TileType, origin: [X; 2], shape: [usize; 2]) -> Box<TensorRegion> {
     Box::new(TensorRegion {
         space: if buffer.starts_with("d_") {
@@ -146,10 +153,7 @@ pub(crate) fn direct(
         || yields.as_slice() != [next.clone()]
         || ap.as_deref().is_some_and(|s| s != "0")
         || bp.as_deref().is_some_and(|s| s != "0")
-        || !matches!(a.element, ElementType::F16 | ElementType::BF16)
-        || !matches!(b.element, ElementType::F16 | ElementType::BF16)
-        || ![m, n, bk].iter().all(|v| v.is_multiple_of(8))
-        || !(m.is_multiple_of(16) || n.is_multiple_of(16))
+        || !options.matmul_uses_matrices(a, b)
         || m > 64
         || n > 64
         || bt.shape[0] != k

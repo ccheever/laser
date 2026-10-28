@@ -6,7 +6,7 @@
 //! Matrix operations are collective over complete 32-lane SIMD groups;
 //! CooperativeMatmul explicitly declares its multi-group participation scope.
 
-use crate::{Access, Binary, ElementType};
+use crate::{Access, Binary, ElementType, TileType};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ScalarType {
@@ -149,6 +149,9 @@ pub struct DeviceBuffer {
     pub element: ElementType,
     pub shape: [usize; 2],
     pub access: Access,
+    /// Optional output-tile ownership from the validated tile IR. The checker
+    /// verifies final addresses against it; this is not a trusted certificate.
+    pub output_tile: Option<[usize; 2]>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -284,6 +287,26 @@ pub struct LoweringOptions {
     /// MPP requires four complete SIMD groups and eligible operand/tile types.
     /// Ineligible matrix schedules fall back to the ordered scalar path.
     pub matmul: MatmulLowering,
+}
+
+impl LoweringOptions {
+    /// The single decision between the matrix and ordered scalar matmul paths.
+    /// The comparison envelope relies on it: only matrix paths reassociate.
+    pub fn matmul_uses_matrices(&self, a: TileType, b: TileType) -> bool {
+        let eligible = match self.matmul {
+            MatmulLowering::Scalar => false,
+            MatmulLowering::Simdgroup => {
+                self.threads_per_threadgroup.is_multiple_of(32)
+                    && a.element.is_float()
+                    && b.element.is_float()
+            }
+            MatmulLowering::Mpp => crate::mpp::eligible(*self, a, b),
+        };
+        eligible
+            && [a.shape[0], a.shape[1], b.shape[1]]
+                .iter()
+                .all(|n| n.is_multiple_of(8))
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

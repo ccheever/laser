@@ -82,7 +82,11 @@ fn main() -> std::result::Result<(), Box<dyn Error>> {
                 threads_per_threadgroup: threads,
                 matmul: kind,
             },
-        ) {
+        )
+        .and_then(|p| {
+            check(&p)?;
+            Ok(p)
+        }) {
             Ok(p) => p,
             Err(e) => {
                 println!(

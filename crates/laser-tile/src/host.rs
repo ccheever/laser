@@ -173,6 +173,24 @@ fn execute_device(
     buffers: &mut Buffers,
     runs: usize,
 ) -> Result<DeviceBenchmark> {
+    let source = emit(program)?;
+    run_source(program, buffers, source, runs)
+}
+
+/// DEBUG ONLY: runs unvalidated code, with no race or barrier guarantees.
+pub fn run_device_debug_unchecked(
+    program: &ThreadgroupProgram,
+    buffers: &mut Buffers,
+) -> Result<DeviceRun> {
+    Ok(run_source(program, buffers, print_msl_debug_unchecked(program), 1)?.last)
+}
+
+fn run_source(
+    program: &ThreadgroupProgram,
+    buffers: &mut Buffers,
+    source: String,
+    runs: usize,
+) -> Result<DeviceBenchmark> {
     validate_device_bindings(program, buffers)?;
     if program.device_buffers.len() > 31 || program.grid.iter().any(|&x| x > u32::MAX as usize) {
         return Err(Diagnostic::new(
@@ -183,7 +201,7 @@ fn execute_device(
     let driver_path = build_driver()?;
     let scratch = Scratch::new(&cache_dir())?;
     let msl = scratch.0.join("kernel.metal");
-    fs::write(&msl, print_msl(program)).map_err(io_error)?;
+    fs::write(&msl, source).map_err(io_error)?;
     let mut command = Command::new(&driver_path);
     command.env("LASER_TILE_BENCH_RUNS", runs.to_string());
     command

@@ -46,7 +46,7 @@ fn mpp_footprints_cover_the_complete_k_loop_and_ragged_intersection() {
         ([67, 73], [73, 71], [67, 71])
     );
     assert_eq!(lhs.space, MemorySpace::Device);
-    let msl = print_msl(&program);
+    let msl = print_msl(&program).unwrap();
     assert!(msl.contains("execution_simdgroups<4>"));
     assert!(msl.contains("matmul2d_descriptor(64, 64, int(dynamic_extent), false, false, false"));
     assert_eq!(program.matrix_operations(), 1);
@@ -58,7 +58,7 @@ fn mpp_stages_nonzero_initial_values_and_preserves_ineligible_fallback() {
     let instance = gemm(&source, [13, 17, 19, 16, 16, 8]);
     let program = lower(&instance, options()).unwrap();
     assert!(program.threadgroup_bytes() > 0);
-    assert!(print_msl(&program).contains("mpp_acc.load(mpp_init)"));
+    assert!(print_msl(&program).unwrap().contains("mpp_acc.load(mpp_init)"));
     for (source, dims, threads) in [
         (source.clone(), [13, 17, 19, 16, 16, 8], 64),
         (source.replace("f16", "f32"), [13, 17, 19, 16, 16, 8], 128),
@@ -220,7 +220,7 @@ fn printer_rejects_mpp_k_regions_that_do_not_match_the_tensor_extent() {
         rhs.shape[0] = count;
         lhs.origin[1] = Expression::Int(start);
         rhs.origin[0] = Expression::Int(start);
-        assert!(std::panic::catch_unwind(|| print_msl(&program)).is_err());
+        assert_eq!(print_msl(&program).unwrap_err().code, "E_CHECK_COLLECTIVE");
     }
 }
 

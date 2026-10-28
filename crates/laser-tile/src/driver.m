@@ -44,7 +44,9 @@ int main(int argc, const char **argv) {
             return fail(@"schedule exceeds pipeline/device threads per threadgroup");
         if (pipeline.staticThreadgroupMemoryLength > device.maxThreadgroupMemoryLength)
             return fail(@"schedule exceeds device threadgroup memory");
-        if (matrices && (pipeline.threadExecutionWidth != 32 || threads % 32 != 0))
+        if (pipeline.threadExecutionWidth != 32)
+            return fail(@"checked tile programs require a 32-lane SIMD execution width");
+        if (matrices && threads % 32 != 0)
             return fail(@"matrix lowering requires full 32-lane SIMD groups");
         NSMutableArray<id<MTLBuffer>> *buffers = [NSMutableArray new];
         for (NSUInteger i = 0; i < count; ++i) {

@@ -13,13 +13,14 @@ pub(crate) struct TileCommand {
     threads: usize,
     matmul: MatmulLowering,
     device: bool,
+    debug_skip_checks: bool,
     inputs: BTreeMap<String, String>,
     outputs: BTreeMap<String, String>,
 }
 
 pub(crate) fn parse(args: &[&str]) -> std::result::Result<TileCommand, String> {
     let usage = || {
-        "use laser tile check|emit|run <file.tile> --param NAME=VALUE ... [--threads N] [--matmul mpp|simdgroup|scalar] [--scalar] [--device] [--input NAME=FILE] [--output NAME=FILE]".to_owned()
+        "use laser tile check|emit|run <file.tile> --param NAME=VALUE ... [--threads N] [--matmul mpp|simdgroup|scalar] [--scalar] [--device] [--input NAME=FILE] [--output NAME=FILE] [--debug-skip-checks (DEBUG ONLY: unchecked code)]".to_owned()
     };
     let [mode, path, rest @ ..] = args else {
         return Err(usage());
@@ -34,6 +35,7 @@ pub(crate) fn parse(args: &[&str]) -> std::result::Result<TileCommand, String> {
         threads: 32,
         matmul: MatmulLowering::Simdgroup,
         device: false,
+        debug_skip_checks: false,
         inputs: BTreeMap::new(),
         outputs: BTreeMap::new(),
     };
@@ -79,6 +81,10 @@ pub(crate) fn parse(args: &[&str]) -> std::result::Result<TileCommand, String> {
             }
             "--device" if !command.device && *mode == "run" => {
                 command.device = true;
+                i += 1;
+            }
+            "--debug-skip-checks" if !command.debug_skip_checks && *mode != "check" => {
+                command.debug_skip_checks = true;
                 i += 1;
             }
             flag @ ("--input" | "--output") if *mode == "run" => {
@@ -129,13 +135,28 @@ pub(crate) fn execute(
             },
         )
         .map_err(|e| e.to_string())?;
-        out.text(&print_msl(&program));
+        let source = if command.debug_skip_checks {
+            print_msl_debug_unchecked(&program)
+        } else {
+            emit(&program).map_err(|e| e.to_string())?
+        };
+        out.text(&source);
         return Ok(0);
     }
     let revision = laser_core::revision_of(&[command.path.as_bytes(), source.as_bytes()]);
     let mut record = record("tile", &revision);
     record.set("command", command.mode.as_str());
     record.set("kernel", kernel.name.as_str());
+    if command.mode == "run" {
+        record.set(
+            "pattern_check",
+            if command.debug_skip_checks {
+                "DEBUG ONLY: UNCHECKED"
+            } else {
+                "checked"
+            },
+        );
+    }
     let mut params = Json::object();
     for (name, value) in &command.parameters {
         params.set(name, *value);
@@ -149,6 +170,17 @@ pub(crate) fn execute(
         );
         out.emit(record);
         return Ok(0);
+    }
+    let program = lower(
+        &instance,
+        LoweringOptions {
+            threads_per_threadgroup: command.threads,
+            matmul: command.matmul,
+        },
+    )
+    .map_err(|e| e.to_string())?;
+    if !command.debug_skip_checks {
+        check(&program).map_err(|e| e.to_string())?;
     }
     let mut input = synthetic_buffers(&instance);
     for (name, path) in &command.inputs {
@@ -186,18 +218,15 @@ pub(crate) fn execute(
         },
     );
     if command.device {
-        let program = lower(
-            &instance,
-            LoweringOptions {
-                threads_per_threadgroup: command.threads,
-                matmul: command.matmul,
-            },
-        )
-        .map_err(|e| e.to_string())?;
         let envelopes =
             comparison_envelopes(&instance, &program, &input).map_err(|e| e.to_string())?;
         let mut actual = input;
-        let run = run_device(&program, &mut actual).map_err(|e| e.to_string())?;
+        let run = if command.debug_skip_checks {
+            run_device_debug_unchecked(&program, &mut actual)
+        } else {
+            run_device(&program, &mut actual)
+        }
+        .map_err(|e| e.to_string())?;
         let comparison = compare_outputs(&instance, &reference, &actual, &envelopes)
             .map_err(|e| e.to_string())?;
         let mut declared = Json::object();
@@ -247,6 +276,9 @@ pub(crate) fn execute(
         outputs.set(b.name.clone(), output);
     }
     record.set("outputs", outputs);
+    if command.debug_skip_checks {
+        text = format!("DEBUG ONLY: UNCHECKED; {text}");
+    }
     record.set("text", text);
     out.emit(record);
     Ok(0)
@@ -293,6 +325,8 @@ mod tests {
             &["run", "x", "--input", "A="],
             &["emit", "x", "--matmul", "unknown"],
             &["emit", "x", "--scalar", "--matmul", "mpp"],
+            &["check", "x", "--debug-skip-checks"],
+            &["emit", "x", "--debug-skip-checks", "--debug-skip-checks"],
         ] {
             assert!(parse(values).is_err());
         }
@@ -312,5 +346,39 @@ mod tests {
             2
         );
         assert!(String::from_utf8(stdout).unwrap().contains("E_PARAMETER"));
+    }
+
+    #[test]
+    fn debug_escape_is_explicitly_labeled_in_emit_and_reference_run() {
+        let path = format!(
+            "{}/../laser-tile/examples/vector_add.tile",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        for mode in ["emit", "run"] {
+            let mut stdout = Vec::new();
+            let mut stderr = Vec::new();
+            let code = crate::run_with_io(
+                &args(&[
+                    "tile",
+                    mode,
+                    &path,
+                    "--param",
+                    "N=3",
+                    "--param",
+                    "BN=8",
+                    "--debug-skip-checks",
+                    "--human",
+                ]),
+                &mut std::io::empty(),
+                &mut stdout,
+                &mut stderr,
+            );
+            assert_eq!(code, 0, "{}", String::from_utf8_lossy(&stderr));
+            assert!(
+                String::from_utf8(stdout)
+                    .unwrap()
+                    .contains("DEBUG ONLY: UNCHECKED")
+            );
+        }
     }
 }

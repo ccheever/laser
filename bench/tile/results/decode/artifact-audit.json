@@ -1,0 +1,26 @@
+{
+  "confirmed": {
+    "commands": 30,
+    "successful_and_serial": true,
+    "utc_start": "2026-10-28T07:22:35.029220+00:00",
+    "utc_end": "2026-10-28T07:26:31.844842+00:00"
+  },
+  "paired": {
+    "commands": 24,
+    "successful_and_serial": true,
+    "utc_start": "2026-10-28T07:28:33.825489+00:00",
+    "utc_end": "2026-10-28T07:28:52.153524+00:00"
+  },
+  "validation_counts": {
+    "environment": 1,
+    "dequant_exhaustive": 1,
+    "gemv_corpus": 72,
+    "attention_corpus": 60
+  },
+  "max_abs_errors": {
+    "gemv-final": 0.000110626220703125,
+    "layer-final": 5.7220458984375e-06,
+    "mlx": 0.00350189208984375,
+    "llama": 9.34600830078125e-05
+  }
+}

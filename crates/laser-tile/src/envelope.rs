@@ -89,6 +89,7 @@ pub fn comparison_envelopes(
     }
     let mut analysis = Analysis {
         instance,
+        options: program.options,
         buffers,
         outputs: BTreeMap::new(),
     };
@@ -98,6 +99,7 @@ pub fn comparison_envelopes(
 
 struct Analysis<'a> {
     instance: &'a Instance,
+    options: LoweringOptions,
     buffers: BTreeMap<String, Bound>,
     outputs: BTreeMap<String, Envelope>,
 }
@@ -183,28 +185,44 @@ impl Analysis<'_> {
                 let a = get(lhs);
                 let b = get(rhs);
                 let c = get(init);
-                let k = self.instance.value_types()[lhs].shape[1];
+                let types = self.instance.value_types();
+                let k = types[lhs].shape[1];
                 let mag = c.magnitude + k as f64 * a.magnitude * b.magnitude;
-                let rounding = 2.0 * gamma(2 * k)? * mag;
-                // Matrix instructions may flush fp32 inputs or intermediates.
-                // Include their absolute contribution as well as roundoff.
-                let flush =
-                    2.0 * k as f64 * f32::MIN_POSITIVE as f64 * (1.0 + a.magnitude + b.magnitude);
-                Bound {
-                    magnitude: mag * (1.0 + gamma(2 * k)?),
-                    difference: c.difference
-                        + k as f64 * (a.difference * b.magnitude + b.difference * a.magnitude)
-                        + rounding
-                        + flush,
+                let propagated = c.difference
+                    + k as f64 * (a.difference * b.magnitude + b.difference * a.magnitude);
+                if !self.options.matmul_uses_matrices(types[lhs], types[rhs]) {
+                    // The ordered scalar path matches the reference bit for bit
+                    // on equal inputs, including integer (wrapping) matmuls.
+                    float_round(mag, propagated, 2 * k)?
+                } else {
+                    let rounding = 2.0 * gamma(2 * k)? * mag;
+                    // Matrix instructions may flush fp32 inputs or intermediates.
+                    // Include their absolute contribution as well as roundoff.
+                    let flush = 2.0
+                        * k as f64
+                        * f32::MIN_POSITIVE as f64
+                        * (1.0 + a.magnitude + b.magnitude);
+                    Bound {
+                        magnitude: mag * (1.0 + gamma(2 * k)?),
+                        difference: propagated + rounding + flush,
+                    }
                 }
             }
         };
         if matches!(ty.element, ElementType::I32 | ElementType::U8) {
-            out.magnitude = if ty.element == ElementType::I32 {
+            if out.difference != 0.0 {
+                return Err(error(
+                    "automatic envelope does not bound integer results of inexact inputs",
+                ));
+            }
+            // Wrapping keeps every value inside the type's range, so the range
+            // caps the propagated bound; it must not replace a smaller one.
+            let range = if ty.element == ElementType::I32 {
                 2147483648.0
             } else {
                 255.0
             };
+            out.magnitude = out.magnitude.min(range);
         }
         if matches!(ty.element, ElementType::F16 | ElementType::BF16) {
             let u = if ty.element == ElementType::F16 {

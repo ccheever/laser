@@ -1,0 +1,4 @@
+bench/tile/decode_llama.mm:51:5: warning: 'auto' deduced as 'id' in declaration of 'result' [-Wauto-var-id]
+   51 |     auto result=[measure(run)mutableCopy];NSMutableDictionary*valid=[NSMutableDictionary new];
+      |     ^~~~~~~~~~~
+1 warning generated.
