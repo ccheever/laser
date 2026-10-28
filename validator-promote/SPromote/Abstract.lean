@@ -70,6 +70,11 @@ def definedAfter (facts : Facts) (row : Row) : Nat :=
   row.definitions.foldl (fun mask location =>
     if assigned location then mask ||| (1 <<< slotBit location) else mask) facts.defined
 
+def operandConstant (facts : Facts) (width : Arm64.Width) : Arm64.Operand → Option (BitVec width.bits)
+  | .imm value => some (value.setWidth width.bits)
+  | .shifted input .lsl 0 => (constant facts input).map (fun value => value.setWidth width.bits)
+  | _ => none
+
 def newConstant (facts : Facts) : Arm64.Instr → Option (Nat × Nat)
   | .moveWide width .movz destination immediate amount =>
     if destination.toNat < 31 then
@@ -79,12 +84,9 @@ def newConstant (facts : Facts) : Arm64.Instr → Option (Nat × Nat)
     if destination.toNat < 31 then
       some (destination.toNat, ((~~~(immediate.setWidth width.bits <<< amount)).setWidth 64).toNat)
     else none
-  | .logical width .orr false destination 31 (.shifted input .lsl 0) =>
-    if destination.toNat < 31 then
-      (constant facts input).map (fun value => (destination.toNat, (value.setWidth width.bits |>.setWidth 64).toNat))
-    else none
-  | .logical width .orr false destination 31 (.imm value) =>
-    if destination.toNat < 31 then some (destination.toNat, (value.setWidth width.bits |>.setWidth 64).toNat)
+  | .logical width .orr false destination left rhs =>
+    if destination.toNat < 31 ∧ left.toNat = 31 then
+      (operandConstant facts width rhs).map (fun value => (destination.toNat, (value.setWidth 64).toNat))
     else none
   | _ => none
 

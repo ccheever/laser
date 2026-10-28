@@ -1,0 +1,149 @@
+import SPromote.Context
+
+-- @ref LLP 0002.003#118-s4-the-route — bounded kernel checks of the exact promotion certificate.
+namespace SPromote.ContextFacts
+set_option maxRecDepth 1000000
+set_option maxHeartbeats 0
+set_option Elab.async false
+
+theorem block_count : Context.blocks.size = 135 := by decide +kernel
+theorem frames_checked : Context.frameCheck = true := by decide +kernel
+theorem context_count : Context.frames.size = 22 := by decide +kernel
+
+theorem block000 : Context.blockCheck 0 = true := by decide +kernel
+theorem block001 : Context.blockCheck 1 = true := by decide +kernel
+theorem block002 : Context.blockCheck 2 = true := by decide +kernel
+theorem block003 : Context.blockCheck 3 = true := by decide +kernel
+theorem block004 : Context.blockCheck 4 = true := by decide +kernel
+theorem block005 : Context.blockCheck 5 = true := by decide +kernel
+theorem block006 : Context.blockCheck 6 = true := by decide +kernel
+theorem block007 : Context.blockCheck 7 = true := by decide +kernel
+theorem block008 : Context.blockCheck 8 = true := by decide +kernel
+theorem block009 : Context.blockCheck 9 = true := by decide +kernel
+theorem block010 : Context.blockCheck 10 = true := by decide +kernel
+theorem block011 : Context.blockCheck 11 = true := by decide +kernel
+theorem block012 : Context.blockCheck 12 = true := by decide +kernel
+theorem block013 : Context.blockCheck 13 = true := by decide +kernel
+theorem block014 : Context.blockCheck 14 = true := by decide +kernel
+theorem block015 : Context.blockCheck 15 = true := by decide +kernel
+theorem block016 : Context.blockCheck 16 = true := by decide +kernel
+theorem block017 : Context.blockCheck 17 = true := by decide +kernel
+theorem block018 : Context.blockCheck 18 = true := by decide +kernel
+theorem block019 : Context.blockCheck 19 = true := by decide +kernel
+theorem block020 : Context.blockCheck 20 = true := by decide +kernel
+theorem block021 : Context.blockCheck 21 = true := by decide +kernel
+theorem block022 : Context.blockCheck 22 = true := by decide +kernel
+theorem block023 : Context.blockCheck 23 = true := by decide +kernel
+theorem block024 : Context.blockCheck 24 = true := by decide +kernel
+theorem block025 : Context.blockCheck 25 = true := by decide +kernel
+theorem block026 : Context.blockCheck 26 = true := by decide +kernel
+theorem block027 : Context.blockCheck 27 = true := by decide +kernel
+theorem block028 : Context.blockCheck 28 = true := by decide +kernel
+theorem block029 : Context.blockCheck 29 = true := by decide +kernel
+theorem block030 : Context.blockCheck 30 = true := by decide +kernel
+theorem block031 : Context.blockCheck 31 = true := by decide +kernel
+theorem block032 : Context.blockCheck 32 = true := by decide +kernel
+theorem block033 : Context.blockCheck 33 = true := by decide +kernel
+theorem block034 : Context.blockCheck 34 = true := by decide +kernel
+theorem block035 : Context.blockCheck 35 = true := by decide +kernel
+theorem block036 : Context.blockCheck 36 = true := by decide +kernel
+theorem block037 : Context.blockCheck 37 = true := by decide +kernel
+theorem block038 : Context.blockCheck 38 = true := by decide +kernel
+theorem block039 : Context.blockCheck 39 = true := by decide +kernel
+theorem block040 : Context.blockCheck 40 = true := by decide +kernel
+theorem block041 : Context.blockCheck 41 = true := by decide +kernel
+theorem block042 : Context.blockCheck 42 = true := by decide +kernel
+theorem block043 : Context.blockCheck 43 = true := by decide +kernel
+theorem block044 : Context.blockCheck 44 = true := by decide +kernel
+theorem block045 : Context.blockCheck 45 = true := by decide +kernel
+theorem block046 : Context.blockCheck 46 = true := by decide +kernel
+theorem block047 : Context.blockCheck 47 = true := by decide +kernel
+theorem block048 : Context.blockCheck 48 = true := by decide +kernel
+theorem block049 : Context.blockCheck 49 = true := by decide +kernel
+theorem block050 : Context.blockCheck 50 = true := by decide +kernel
+theorem block051 : Context.blockCheck 51 = true := by decide +kernel
+theorem block052 : Context.blockCheck 52 = true := by decide +kernel
+theorem block053 : Context.blockCheck 53 = true := by decide +kernel
+theorem block054 : Context.blockCheck 54 = true := by decide +kernel
+theorem block055 : Context.blockCheck 55 = true := by decide +kernel
+theorem block056 : Context.blockCheck 56 = true := by decide +kernel
+theorem block057 : Context.blockCheck 57 = true := by decide +kernel
+theorem block058 : Context.blockCheck 58 = true := by decide +kernel
+theorem block059 : Context.blockCheck 59 = true := by decide +kernel
+theorem block060 : Context.blockCheck 60 = true := by decide +kernel
+theorem block061 : Context.blockCheck 61 = true := by decide +kernel
+theorem block062 : Context.blockCheck 62 = true := by decide +kernel
+theorem block063 : Context.blockCheck 63 = true := by decide +kernel
+theorem block064 : Context.blockCheck 64 = true := by decide +kernel
+theorem block065 : Context.blockCheck 65 = true := by decide +kernel
+theorem block066 : Context.blockCheck 66 = true := by decide +kernel
+theorem block067 : Context.blockCheck 67 = true := by decide +kernel
+theorem block068 : Context.blockCheck 68 = true := by decide +kernel
+theorem block069 : Context.blockCheck 69 = true := by decide +kernel
+theorem block070 : Context.blockCheck 70 = true := by decide +kernel
+theorem block071 : Context.blockCheck 71 = true := by decide +kernel
+theorem block072 : Context.blockCheck 72 = true := by decide +kernel
+theorem block073 : Context.blockCheck 73 = true := by decide +kernel
+theorem block074 : Context.blockCheck 74 = true := by decide +kernel
+theorem block075 : Context.blockCheck 75 = true := by decide +kernel
+theorem block076 : Context.blockCheck 76 = true := by decide +kernel
+theorem block077 : Context.blockCheck 77 = true := by decide +kernel
+theorem block078 : Context.blockCheck 78 = true := by decide +kernel
+theorem block079 : Context.blockCheck 79 = true := by decide +kernel
+theorem block080 : Context.blockCheck 80 = true := by decide +kernel
+theorem block081 : Context.blockCheck 81 = true := by decide +kernel
+theorem block082 : Context.blockCheck 82 = true := by decide +kernel
+theorem block083 : Context.blockCheck 83 = true := by decide +kernel
+theorem block084 : Context.blockCheck 84 = true := by decide +kernel
+theorem block085 : Context.blockCheck 85 = true := by decide +kernel
+theorem block086 : Context.blockCheck 86 = true := by decide +kernel
+theorem block087 : Context.blockCheck 87 = true := by decide +kernel
+theorem block088 : Context.blockCheck 88 = true := by decide +kernel
+theorem block089 : Context.blockCheck 89 = true := by decide +kernel
+theorem block090 : Context.blockCheck 90 = true := by decide +kernel
+theorem block091 : Context.blockCheck 91 = true := by decide +kernel
+theorem block092 : Context.blockCheck 92 = true := by decide +kernel
+theorem block093 : Context.blockCheck 93 = true := by decide +kernel
+theorem block094 : Context.blockCheck 94 = true := by decide +kernel
+theorem block095 : Context.blockCheck 95 = true := by decide +kernel
+theorem block096 : Context.blockCheck 96 = true := by decide +kernel
+theorem block097 : Context.blockCheck 97 = true := by decide +kernel
+theorem block098 : Context.blockCheck 98 = true := by decide +kernel
+theorem block099 : Context.blockCheck 99 = true := by decide +kernel
+theorem block100 : Context.blockCheck 100 = true := by decide +kernel
+theorem block101 : Context.blockCheck 101 = true := by decide +kernel
+theorem block102 : Context.blockCheck 102 = true := by decide +kernel
+theorem block103 : Context.blockCheck 103 = true := by decide +kernel
+theorem block104 : Context.blockCheck 104 = true := by decide +kernel
+theorem block105 : Context.blockCheck 105 = true := by decide +kernel
+theorem block106 : Context.blockCheck 106 = true := by decide +kernel
+theorem block107 : Context.blockCheck 107 = true := by decide +kernel
+theorem block108 : Context.blockCheck 108 = true := by decide +kernel
+theorem block109 : Context.blockCheck 109 = true := by decide +kernel
+theorem block110 : Context.blockCheck 110 = true := by decide +kernel
+theorem block111 : Context.blockCheck 111 = true := by decide +kernel
+theorem block112 : Context.blockCheck 112 = true := by decide +kernel
+theorem block113 : Context.blockCheck 113 = true := by decide +kernel
+theorem block114 : Context.blockCheck 114 = true := by decide +kernel
+theorem block115 : Context.blockCheck 115 = true := by decide +kernel
+theorem block116 : Context.blockCheck 116 = true := by decide +kernel
+theorem block117 : Context.blockCheck 117 = true := by decide +kernel
+theorem block118 : Context.blockCheck 118 = true := by decide +kernel
+theorem block119 : Context.blockCheck 119 = true := by decide +kernel
+theorem block120 : Context.blockCheck 120 = true := by decide +kernel
+theorem block121 : Context.blockCheck 121 = true := by decide +kernel
+theorem block122 : Context.blockCheck 122 = true := by decide +kernel
+theorem block123 : Context.blockCheck 123 = true := by decide +kernel
+theorem block124 : Context.blockCheck 124 = true := by decide +kernel
+theorem block125 : Context.blockCheck 125 = true := by decide +kernel
+theorem block126 : Context.blockCheck 126 = true := by decide +kernel
+theorem block127 : Context.blockCheck 127 = true := by decide +kernel
+theorem block128 : Context.blockCheck 128 = true := by decide +kernel
+theorem block129 : Context.blockCheck 129 = true := by decide +kernel
+theorem block130 : Context.blockCheck 130 = true := by decide +kernel
+theorem block131 : Context.blockCheck 131 = true := by decide +kernel
+theorem block132 : Context.blockCheck 132 = true := by decide +kernel
+theorem block133 : Context.blockCheck 133 = true := by decide +kernel
+theorem block134 : Context.blockCheck 134 = true := by decide +kernel
+
+end SPromote.ContextFacts

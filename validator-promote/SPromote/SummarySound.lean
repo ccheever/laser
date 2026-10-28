@@ -11,16 +11,16 @@ namespace SPromote.SummarySound
 open Validator Showcase.FragmentV1 Lower.FragmentV1 Static
 
 @[simp] theorem mem_insert (q value : Nat) (values : List Nat) :
-    q ∈ insert value values ↔ q = value ∨ q ∈ values := by
+    q ∈ Static.insert value values ↔ q = value ∨ q ∈ values := by
   induction values with
-  | nil => simp [insert]
+  | nil => simp [Static.insert]
   | cons head tail ih =>
     by_cases same : value = head
     · subst head
-      simp [insert]
+      simp [Static.insert]
     · by_cases less : value < head
-      · simp [insert, same, less, or_assoc]
-      · simp [insert, same, less, ih, or_assoc, or_left_comm, or_comm]
+      · simp [Static.insert, same, less, or_assoc]
+      · simp [Static.insert, same, less, ih, or_assoc, or_left_comm, or_comm]
 
 @[simp] theorem mem_ordered (q : Nat) (values : List Nat) : q ∈ ordered values ↔ q ∈ values := by
   induction values with
@@ -38,8 +38,14 @@ open Validator Showcase.FragmentV1 Lower.FragmentV1 Static
 theorem register_write_frame (state : Arm64.State) (destination : Arm64.Reg)
     (value : Addr) (stack : Bool) (q : Fin 31) (different : q.val ≠ destination.toNat) :
     (state.writeX destination value stack).x q = state.x q := by
-  unfold Arm64.State.writeX
-  split <;> simp [different]
+  by_cases valid : destination.toNat < 31
+  · simp [Arm64.State.writeX, valid, different]
+  · cases stack <;> simp [Arm64.State.writeX, valid]
+
+theorem register_write_same (state : Arm64.State) (destination : Arm64.Reg)
+    (value : Addr) (stack : Bool) (valid : destination.toNat < 31) :
+    (state.writeX destination value stack).readX destination = value := by
+  simp [Arm64.State.writeX, Arm64.State.readX, valid]
 
 private theorem output_different (q : Fin 31) (uses : List Nat) (destination : Arm64.Reg)
     (flags : Bool) (summary : Effects)
@@ -122,7 +128,7 @@ theorem register_frame (instruction : Arm64.Instr) (summary : Effects)
           intro equal
           apply absent
           simp [normalize, destination, register, ← equal, q.isLt]
-        simp [Arm64.execMemory, Arm64.address, Arm64.writeback,
+        cases size <;> simp [Arm64.execMemory, Arm64.address, Arm64.writeback,
           register_write_frame, different, Arm64.State.writeV]
     | reg rm extend amount =>
       cases load with
@@ -134,7 +140,7 @@ theorem register_frame (instruction : Arm64.Instr) (summary : Effects)
           intro equal
           apply absent
           simp [normalize, destination, register, ← equal, q.isLt]
-        simp [Arm64.execMemory, Arm64.address, Arm64.writeback,
+        cases size <;> simp [Arm64.execMemory, Arm64.address, Arm64.writeback,
           register_write_frame, different, Arm64.State.writeV]
   | _ => simp [effects] at checked
 

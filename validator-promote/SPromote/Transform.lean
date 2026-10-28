@@ -78,7 +78,7 @@ structure PromotedImage extends FragmentV1Machine.Artifact where
   codeWords : Nat
   intentions : List Arm64.Instr
 
-def promotedImage : PromotedImage := {
+def proposedImage : PromotedImage := {
   words := (Transform.encoded.toOption.getD []) ++
     SInline.inlineRecipeImage.words.drop SInline.inlineRecipeImage.codeWords
   entryOffset := Transform.bytePosition SInline.inlineRecipeImage.entryOffset

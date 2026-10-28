@@ -8,6 +8,32 @@ from pathlib import Path
 PACKAGE = Path(__file__).resolve().parent
 
 
+def indexed_family(name, source, size, predicate, extras=(), count=141):
+    facts = [f'import {source}', '',
+        '-- @ref LLP 0002.003#118-s4-the-route — bounded kernel checks of the exact promotion certificate.',
+        f'namespace SPromote.{name}Facts', 'set_option maxRecDepth 1000000',
+        'set_option maxHeartbeats 0', 'set_option Elab.async false', '',
+        f'theorem block_count : {size} = {count} := by decide +kernel', *extras, '']
+    for block in range(count):
+        facts.append(f'theorem block{block:03} : {predicate} {block} = true := by decide +kernel')
+    facts += ['', f'end SPromote.{name}Facts', '']
+    (PACKAGE / f'SPromote/{name}Facts.lean').write_text('\n'.join(facts))
+    checks = [f'import SPromote.{name}Facts', '',
+        '-- @ref LLP 0002.003#118-s4-the-route — collect every bounded certificate block.',
+        f'namespace SPromote.{name}Checks', f'open {name}Facts',
+        'set_option maxRecDepth 1000000', 'set_option maxHeartbeats 0',
+        'set_option Elab.async false', '',
+        f'theorem all_blocks_checked : (Array.range {size}).all {predicate} = true := by',
+        '  apply Array.all_eq_true.mpr', '  intro index bound',
+        f'  have limit : index < {count} := by simpa only [Array.size_range,block_count] using bound',
+        '  simp only [Array.getElem_range]', '  match index with']
+    for block in range(count):
+        checks.append(f'  | {block} => exact block{block:03}')
+    checks += [f'  | rest+{count} => omega', '', '#print axioms all_blocks_checked',
+        f'end SPromote.{name}Checks', '']
+    (PACKAGE / f'SPromote/{name}Checks.lean').write_text('\n'.join(checks))
+
+
 def generate():
     count = 141
     output = ['import SPromote.Static', '',
@@ -64,6 +90,20 @@ def generate():
     output += ['  | rest+141 => omega', '', '#print axioms all_blocks_checked',
         'end SPromote.AbstractChecks', '']
     (PACKAGE / 'SPromote/AbstractChecks.lean').write_text('\n'.join(output))
+    indexed_family('Decode', 'SPromote.Target', 'Target.bundle.code.size', 'Target.decodeBlock', [
+        'theorem word_count : promotedImage.words.length = 9063 := by decide +kernel',
+        'theorem instruction_count : promotedImage.intentions.length = 8985 := by decide +kernel'])
+    indexed_family('Rewrite', 'SPromote.TargetCheck', 'Static.blocks.size', 'TargetCheck.blockCheck', [
+        'theorem calls_checked : TargetCheck.callsWellFormed = true := by decide +kernel',
+        'theorem colors_checked : TargetCheck.colorsAllowed = true := by decide +kernel',
+        'theorem resumes_checked : TargetCheck.resumes = true := by decide +kernel',
+        'theorem initial_point : Target.point 0 = 0 := by decide +kernel',
+        'theorem final_point : Target.point 8967 = 8985 := by decide +kernel'])
+    indexed_family('Source', 'SPromote.SourceShape', 'Static.blocks.size', 'SourceShape.blockCheck', [
+        'theorem entries_checked : SourceShape.entryShape = true := by decide +kernel'])
+    indexed_family('Context', 'SPromote.Context', 'Context.blocks.size', 'Context.blockCheck', [
+        'theorem frames_checked : Context.frameCheck = true := by decide +kernel',
+        'theorem context_count : Context.frames.size = 22 := by decide +kernel'], count=135)
     print(f'generated {count} bounded checker proofs')
 
 

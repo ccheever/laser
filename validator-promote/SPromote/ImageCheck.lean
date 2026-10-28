@@ -1,4 +1,4 @@
-import SPromote.Transform
+import SPromote.Target
 
 /-!
 [observed] Check candidate reconstruction against M0's complete image, then
@@ -15,6 +15,8 @@ def bytes (words : List (BitVec 32)) : ByteArray :=
     (List.range 4).map fun j => UInt8.ofNat ((word.toNat / 2^(8*j)) % 256)).toArray
 
 #eval show IO Unit from do
+  let bad := (Array.range Target.bundle.code.size).filter (fun index => !Target.decodeBlock index)
+  unless bad.isEmpty do throw (IO.userError s!"candidate decoder mismatches: {bad.toList}")
   match Transform.encoded with
   | .error error => throw (IO.userError s!"candidate encoding failed: {repr error}")
   | .ok words =>
@@ -28,6 +30,6 @@ def bytes (words : List (BitVec 32)) : ByteArray :=
   unless result.exitCode == 0 && result.stdout.startsWith
       "a9fd84d5ef53959f37470ea4bd7293bbd264f76ee5848a0d46f280c52622159a" do
     throw (IO.userError s!"promotion image pin differs: {result.stdout} {result.stderr}")
-  IO.println s!"Promotion typed construction / timed bytes: {promotedImage.words.length} words; {result.stdout.trimAscii}"
+  IO.println s!"Promotion typed construction / timed bytes: {promotedImage.words.length} words; {Target.bundle.code.size} decoder blocks; {result.stdout.trimAscii}"
 
 end SPromote.ImageCheck
