@@ -1272,3 +1272,216 @@ No commits or other git mutations were performed by this lane.
 M1 2026-10-27T20:08:52Z; M3 2026-10-27T20:36:47Z;
 M2 2026-10-27T21:43:26Z; M4 2026-10-27T21:55:32Z;
 end 2026-10-27T21:57:28Z. Elapsed wall clock: 2:00:49; within the restarted eight-hour box.
+
+## scan_line
+
+**Status:** M1–M4 complete, including both unconditional theorems.
+**Author:** Codex, lane sc-s6scan
+**Started:** 2026-10-27T20:01:31Z
+**Continuation started:** 2026-10-28T00:05:09Z
+**Deadline:** 2026-10-28T06:01Z
+
+[inferred] (orchestrator) The assignment is LLP 0002.003.001 §8's scan lane:
+prove the actual `scan_line` surface term under the twelve immediate callee
+joints, then close those hypotheses with `helpers_ready`. The continuation
+explicitly requires the supplementary `emit_fields` pair. No helper joint,
+frozen IR, `Joint.lean`, or other validator package was changed. Nothing was
+staged or committed.
+
+[observed] The four requested theorems are kernel checked:
+
+- `S6.ScanLine.scan_line_normal : Callees → Joint.Normal scanLineFn scanLine ScanLineEntry`;
+- `S6.ScanLine.scan_line_trap : Callees → Joint.Trap scanLineFn scanLine ScanLineEntry`;
+- `S6.ScanLine.scan_line_normal_closed : Joint.Normal scanLineFn scanLine ScanLineEntry`;
+- `S6.ScanLine.scan_line_trap_closed : Joint.Trap scanLineFn scanLine ScanLineEntry`.
+
+[observed] [Normal.lean](S6/ScanLine/Normal.lean) constructs the checked IR
+segment and the actual source `BodyPath`, with matching u32 return, entire
+memory and initialized-bit functions, all eight State fields (`ntok`, `nref`,
+`depth`, `line`, `base`, `seen`, `first`, `second`) and `bad_col`.
+[Closed.lean](S6/ScanLine/Closed.lean) instantiates `Callees` from
+`Joint.helpers_ready`; its emit members are `emitFieldsNormal` and
+`emitFieldsTrap`. Both IR and source caller continuations remain arbitrary.
+There is no source-completion, search-fuel, or empty-caller hypothesis.
+
+[observed] `ScanLineEntry` retains S3's `ScanReady`, its exact input bundle,
+matching source descriptors/State/scalars, writable `s` and `bad_col`, free
+local loans and the token-region permission needed by nested inout calls.
+`NoFailure.lean` discharges the trap joint by S3's checked completion and the
+`Within` boundary: an admitted failure cannot precede that return, and a path
+past it pops a caller. This is a proved exclusion of the trap antecedent,
+not an omitted State or diagnostic observation.
+
+### Composition and the emit review fix
+
+[observed] `Callees.emit_joint` uses `Entry.emit_fields` for both normal and
+trap joints. `EmitScope.lean` prepares the six arguments in written order,
+including the toks reservation and the subsequent State loan. `EmitCallee.lean`
+applies the assumed joint at that actual, unnormalized entry. It reuses the
+helper lane's existing actual-scope source certificate only to identify the
+returned record by machine determinism. `EmitCall.lean` performs the real IR
+return and source copy-out. No caller proof uses `emit_fields_iff_canonical`,
+`canonicalScope`, or the frozen `emit_normal` at a real call.
+
+[observed] `FieldsAgree` now retains the field-name schema as well as all eight
+values. Field writes preserve the machine's move-to-front order. The seven
+unfinished `RecordTransport/` modules from session 1 were removed; no record
+normalization transport is built or used.
+
+[observed] `FrontJoint.lean`, `VendorContext.lean` and `Dispatch.lean` compose
+the actual byte read, whitespace/comment tests, diagnostic conversion, vendor
+binding and complete nested dispatcher. `ArmResult` is one shared endpoint
+relation. `CommitJoint.lean` joins every successful arm through classification,
+seen increment and emit. `Body.lean` and `OuterLoop.lean` use one outer rank
+induction, with the actual invariant checks on continue/break and the actual
+previous rank. `LoopHeader` preserves unrelated inherited readonly names;
+mutable `kind` is installed when the source reaches its binding.
+
+[observed] Shared adapters resolve two weaknesses of the frozen observations:
+`returnValues` alone does not identify a source value constructor, and a joint's
+normal segment alone does not select the same pending return as a stronger S3
+footprint specification. `ResultShape/`, `Plain/`, `ReturnBoundary.lean` and the
+caller-transport modules provide checked local adapters. They add no helper
+normal/trap theorem and assume no source execution.
+
+| Arm | First selected-arm check, UTC on 2026-10-27 | Generic composition and concrete work |
+|---|---|---|
+| Whitespace | 20:27:39 | Generic binding, scalar call, increment and continue; complete outer continue edge now included. |
+| Identifiers/vendor | 22:57:10; vendor prelude 22:59:53 | Generic conditional/call/copy-out and assignment joins; shared unsigned-kind and pending-return adapters were needed. |
+| Decimal numbers | 22:29:53 | One generic cursor loop serves whole/fraction/exponent scans; concrete fraction/sign/exponent prefixes and the actual overflow call select refusal 3 or kind 2. |
+| Quoted strings | 21:16:13 | One nested rank induction; four source byte/escape prefixes pair ten inherited S3 cases. The six valid escapes share one certificate; refusals 4/5 retain the actual cursor and bad_col. |
+| Templates | 23:35:38 | Generic reservations, Option call/unwrap and source restoration; the None/Some choices retain scratch writes and refusal 6. |
+| Hex colors | 23:50:58 | Generic cursor/control rules; the IR adapter reuses seven byte ranges plus stop, and 44 count/following-byte cases plus the invalid-count case. These are concrete case applications. |
+| Punctuation | 23:20:55 | Generic lookahead, scalar call, cursor charge and field writes; one opening and one closing depth certificate cover every bracket byte and refusal 7. |
+
+[observed] All these selected arms are integrated into the complete body and
+headline as of 2026-10-28T00:54:58Z. There are **zero new per-branch execution
+histories or per-branch effect relations**. The concrete certificates above are
+not counted as generic rules.
+
+[observed] The complete scan folder contains **136 Lean modules, 12,659 lines,
+and 602 explicit theorem declarations**; the largest file has 346 lines. A
+source-declaration count separates **332 theorems in 58 shared rule/adapter
+modules** from **270 in 78 concrete source/control modules**. The shared group
+covers scope/heap/permission updates, caller and return adapters, value-shape
+preservation, generic loops/calls, and the common emit boundary; the concrete
+group includes syntax equalities, selected-arm certificates, selectors and
+function assembly. These counts include session 1 and exclude inherited S3
+proofs and the helper lane. They are not a claim that 332 new language-semantic
+rules were required.
+
+### Checkpoints and verification
+
+[observed] Checkpoint timestamps are captured `date -u` observations after the
+corresponding successful check, not inferred process-completion times.
+
+| Checkpoint | UTC |
+|---|---|
+| Original start | 2026-10-27T20:01:31Z |
+| M1 original callee bundle and local entry | 2026-10-27T20:04:20Z |
+| Conditional trap joint | 2026-10-27T20:07:55Z |
+| Continuation start | 2026-10-28T00:05:09Z |
+| Actual emit_fields call/return checked | 2026-10-28T00:14:05Z |
+| Common classification/emit commit checked | 2026-10-28T00:19:11Z |
+| Whole dispatcher and vendor context checked | 2026-10-28T00:46:00Z |
+| M2 integrated; M3 conditional and closed joints checked | 2026-10-28T00:54:58Z |
+| Full package build checked | 2026-10-28T00:56:51Z |
+| Explicit axiom audit and source self-test checked | 2026-10-28T00:57:57Z |
+| M4 / end | 2026-10-28T01:01:03Z |
+
+[observed] Final verification:
+
+| Command | Result |
+|---|---|
+| `lake build S6.ScanLineAxioms` | Pass, 2,861 jobs; all four headlines use exactly the three standard axioms. |
+| `lake build` | Pass, 2,874 jobs; 2,155 printed axiom reports contain no nonstandard axiom. |
+| `lake env lean S6/ScanLineAxioms.lean` | Pass, 27 explicit reports; each uses a subset of `propext`, `Classical.choice`, `Quot.sound`. |
+| `python3 check_source.py --self-test` | Pass, 23/23 source round trips and 104/104 normalization/mutation regressions. |
+| `git diff --check` | Pass. |
+| `npm run check` | Pass, all seven budget categories, 22/22 caps regressions, issue formatting, and 129 LLP documents / 5,436 references with zero errors or unchecked references (tracked files). |
+
+[observed] Development used targeted `lake build S6.ScanLine.<module>` checks;
+transient elaboration/type failures were repaired before these final successful
+builds. A source scan finds no `sorry`, added `axiom`, or `native_decide` in the
+scan folder. The repository gate sees tracked files; the orchestrator must
+repeat it after adding the new modules, as required by the lane brief.
+
+[inferred] Decisions not fixed by the brief: strengthen the local field
+invariant with its exact name schema; remove the abandoned record transport;
+identify emit's actual returned record through the helper lane's existing
+source certificate and machine determinism; use finite initialized-read/at
+control certificates for the common front; use shared endpoint relations and
+one rank induction for the outer loop; and preserve inherited readonly names
+until the mutable source binding actually executes. No new process apparatus
+or check was added.
+
+[inferred] Revised remaining estimate: **12–24 lane-hours for lex_spans plus
+root composition** (9–18 for lex_spans, 3–6 for closing root execution and the
+source-to-image observation). The actual-scope emit boundary, arbitrary caller
+transport, complete State comparison, selectors and shared loop joins are now
+available. Multiple mutable roots, rollback/recovery buffers and the returned
+LexOut schema still need measurement in lex_spans. The scan lane is complete;
+those whole-lexer obligations remain outside this assignment. Nothing observed
+here triggers the 40-lane-hour scan stop rule.
+
+[observed] M4 completed at 2026-10-28T01:01:03Z, 4:59:32 after the original
+start, inside the original ten-hour box. No lane obligation remains open.
+
+## Fix round 1: scan_line entry field order
+
+[observed] The former `ScanLineEntry` required exact declaration-order State
+equality. The caller's line increment and classification resets move written
+fields to the front, making that clause false at lexer.lsr:287. It now uses
+`Joint.FieldEntry.state`. `scan_line_normal` obtains `FieldsAgree` from the
+actual record's named lookups; its `BodyPath` still starts at the given `entry`.
+The trap proof reads only `ScanReady` and IR inputs. All four conditional/closed
+headlines check with the new entry. `Joint.lean` is unchanged, and no Scope
+normalization or canonical-entry transport is used.
+
+[observed] `S6/ScanLine/EntryWrite.lean` proves `state_field_write` for every
+name in `stateNames`, and `state_of_field_write` for an observed successful
+`Target.write`. The output retains the actual move-to-front record, loans and
+readonly roots. `state_write_value` checks the updated field's value against
+`stateFields`: line/first/second are u32; the other five are size. The module
+also identifies the exact lex_spans literal, proves its expression and mutable
+binding paths, and proves the resulting fresh State satisfies field entry.
+These eight new lemmas are included in `ScanLineAxioms.lean`.
+
+[observed] Every other entry clause was checked against lexer.lsr:249–287,
+the earlier line prelude, and the source call-entry rules. No additional false
+clause was found; none was weakened:
+
+| Clauses | Evidence at the real call |
+|---|---|
+| `ScanReady`, exact IR inputs | Existing S3 `RootSplit.IndentScan.scan_ready`, `scan_ready_entry` and `scan_call_checked` establish the bounds, byte tests, token prefix, credit and scalar bundle. The three flags are reset immediately before the call. |
+| Source/token descriptors | The call forwards b/toks with their respective read/inout modes and unchanged descriptors. |
+| start/end/bad_col reads | Arguments pass pos as start and end as end; bad_col is initialized to u32 one at line 250 and is untouched before the call. |
+| Writable s/bad_col, available locals | Both parameters are inout; callee readonly names are b/end/start, and callee local loans are empty. |
+| Free toks reservation | `beginArguments` installs the saved caller reservations at body entry; argument-preparation reservations do not become inherited callee reservations. Root and completed nested calls leave no toks reservation there. |
+| Entire memory/init equality | Scalar/record argument capture and descriptor preparation do not write shared memory. |
+
+[observed] Fix started 2026-10-28T01:03:38Z. Item clocks (all UTC):
+
+| Item | Start | End |
+|---|---|---|
+| 1. Replace State entry clause | 2026-10-28T01:04:32Z | 2026-10-28T01:04:32Z |
+| 2. Recheck four headlines | 2026-10-28T01:04:36Z | 2026-10-28T01:06:41Z |
+| 3. Write preservation and literal base | 2026-10-28T01:05:08Z | 2026-10-28T01:08:05Z |
+| 4. Audit remaining clauses | 2026-10-28T01:06:36Z | 2026-10-28T01:07:17Z |
+| 5. Report and final verification | 2026-10-28T01:08:05Z | 2026-10-28T01:11:10Z |
+
+[observed] Final verification passed:
+
+| Command | Result |
+|---|---|
+| `lake build` | 2,875 jobs; all 2,195 printed axiom reports use permitted subsets. |
+| `lake env lean S6/ScanLineAxioms.lean` | 35/35 reports use permitted subsets; each of the four headlines uses exactly `propext`, `Classical.choice`, `Quot.sound`. |
+| `python3 check_source.py --self-test` | 23/23 source round trips; 104/104 normalization/mutation regressions. |
+| `npm run check` | Passed, including 22/22 caps regressions and 5,437 references with zero errors or unchecked references. |
+| `git diff --check` | Passed, including the new module through the temporary index. |
+
+[observed] The sandbox denied writes to the shared Git metadata. A temporary
+index and object directory under `/tmp` marked the new module intent-to-add
+for the tracked-file gate. The actual index remains unchanged; nothing is
+staged or committed. Development encountered and fixed two record-layout
+parse errors before the successful checks. The fix finished before 03:05 UTC.
