@@ -254,8 +254,8 @@ contains arbitrary MSL source. Its fixed scalar support library,
 all memory effects and collective operations are in the inspected program.
 
 [observed] `LoweringOptions` requires an explicit `threads_per_threadgroup`
-(1–1024) and `simdgroup_matrices` flag. The library supplies no schedule
-defaults. Tile extents still come from the instance's named parameters. Each
+(1–1024) and `simdgroup_matrices` flag. The caller supplies these options; the fused GEMV path defaults to one row
+per SIMD group and unroll one, overridable through `gemv::lower_with_schedule`. Tile extents still come from the instance's named parameters. Each
 program maps to one threadgroup; grid axis 0 maps to Metal x and axis 1 to y.
 `Builtin` represents program, thread, SIMD-group, and SIMD-lane indices.
 `Instruction::For` specifies start, exclusive end, and positive step. Scalar
@@ -266,8 +266,9 @@ or writes an invalid address. Origins are affine-normalized using TC1's
 validator before they become index expressions; cancelled intermediate
 products cannot reintroduce signed overflow.
 
-[observed] Every SSA tile, including carry arguments and results, has a
-distinct threadgroup array. Each scalar operation uses indices
+[observed] In the generic lowering, every SSA tile, including carry arguments
+and results, has a distinct threadgroup array. The fused GEMV path below
+keeps its tiles in registers. Each scalar operation uses indices
 `tid, tid+threads, ...`, implemented with a uniform round loop and a per-thread
 guard, then a full `Barrier` (printed as
 `threadgroup_barrier(mem_flags::mem_threadgroup)`). Reduction/matmul output
@@ -377,6 +378,62 @@ must repeat device checks. The comparator accepts
 `|device-reference| <= absolute + relative*|reference|` for floating outputs;
 under a tolerance it treats matching infinities, signed zeros, and pairs of
 NaNs as agreement. Integer and packed outputs always remain bit-exact.
+
+## TC4 fused q4b32 matrix-vector lowering
+
+[observed] [`src/gemv.rs`](src/gemv.rs) recognizes the zero-splat, ordered
+load/dequant/matmul carry, and final store graph in `examples/q4_matvec.tile`.
+Recognition checks def-use, shapes, zero padding, and affine origins; it does
+not depend on kernel, value, or parameter names. The right operand and result
+are fp32 with N=1. Unmatched graphs retain the generic lowering; setting
+`simdgroup_matrices=false` also retains the ordered scalar path. General
+nonzero initializers, other activation storage types, and arbitrary epilogues
+are outside this fusion pattern.
+
+[observed] `gemv::lower_with_schedule(instance, options, GemvSchedule)` exposes
+1–4 rows per SIMD group and unroll 1/2/4/8. Thread count is the existing
+`LoweringOptions` field, in complete 32-lane groups. BM remains the source
+ownership tile; row rounds cover BM even when it differs from
+`threads/32 * rows_per_simdgroup`. For fastest one-round schedules, choose
+those two quantities equal. BB still determines the ordered source reference
+and its padded K; the fused device loop spans all weight blocks.
+
+[observed] Lane l handles blocks `l/4 + 8*i`, with packed-byte offset
+`4*(l%4)`. It loads an aligned half scale and byte-aligned `packed_uchar4`,
+extracts signed low/high nibbles, and performs two explicit componentwise
+fp32 FMAs into a `float4` accumulator. Activation loads are aligned `float4`
+loads. For a shorter logical input K, masked scalar components form the last
+vectors; the remaining weights multiply zero. Ragged M, BB, and K are checked.
+All SIMD lanes reach the reduction; only lane zero stores each valid row.
+No dequantized matrix or threadgroup scratch buffer is materialized.
+
+[observed] The register reference uses low-half then high-half FMAs in
+ascending assigned-block order, followed by `(a.x+a.y)+(a.z+a.w)` and five
+simultaneous XOR butterfly rounds, partners 16/8/4/2/1. The pure helper
+`gemv_ir::simd_sum_reference` and the device differential test model this
+order. Metal `simd_sum` may use a different tree: measured results are not
+bit-exact with this helper. The ordered tile interpreter remains the primary
+reference. Neither reference is changed to mimic a device departure.
+
+[inferred] Let Q be the number of weight blocks, Kp the source's padded K,
+and S the largest row's `sum(abs(w*x))`. The automatic absolute budget is
+`(gamma(2*Kp) + gamma(2*ceil(Q/8)+2+31))*S`, plus a conservative fp32
+flushing allowance. The second gamma permits any binary tree over 32 lanes,
+including the five-level reference tree. S is computed from actual finite
+inputs in fp64, with an allowance for that positive summation's rounding.
+Potential fp32 overflow and nonfinite inputs reject automatic budgeting.
+The shared `gemv::plan` predicate selects both fusion and this envelope;
+`gemv_envelope` also requires an actual emitted SIMD sum. Ordered and integer
+paths receive no additional tolerance. Both host and device tests reject a
+corrupted result under this budget.
+
+[observed] For bindings that fit, `Expression::Index32` exposes native-width
+offset arithmetic. TC3 checks its value is in `0..=u32::MAX`; the printer
+widens it back to signed 64-bit before surrounding index arithmetic, avoiding
+unsigned wrap in composed expressions. Larger bindings retain 64-bit offsets.
+Alignment and narrowing mutations are negative checker tests. See
+[`../../bench/tile/TILE-GEMV.md`](../../bench/tile/TILE-GEMV.md) for the measured
+schedule search and its contemporaneous native/MLX comparisons.
 
 ## TC2 command line
 

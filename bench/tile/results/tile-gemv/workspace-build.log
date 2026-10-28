@@ -1,0 +1,7 @@
+   Compiling laser-core v0.0.1 (/Users/ccheever/projects/laser-lanes/tc-gemv/crates/laser-core)
+   Compiling laser-syntax v0.0.1 (/Users/ccheever/projects/laser-lanes/tc-gemv/crates/laser-syntax)
+   Compiling laser-sema v0.0.1 (/Users/ccheever/projects/laser-lanes/tc-gemv/crates/laser-sema)
+   Compiling laser-pilot v0.0.1 (/Users/ccheever/projects/laser-lanes/tc-gemv/crates/laser-pilot)
+   Compiling laser-native v0.0.1 (/Users/ccheever/projects/laser-lanes/tc-gemv/crates/laser-native)
+   Compiling laser-cli v0.0.1 (/Users/ccheever/projects/laser-lanes/tc-gemv/crates/laser-cli)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 10.81s

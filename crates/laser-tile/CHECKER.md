@@ -91,6 +91,7 @@ type mismatches are rejected. Every cell is checked. The current adapter is:
 | `MatrixLoad` | One full SIMD group | Read 8×8 at declared offset/stride; U16 for half, F32 for float |
 | `MatrixStore` | One full SIMD group | Write 8×8 F32 at declared offset/stride |
 | `MatrixMultiplyAccumulate` | One full SIMD group | None; matrix registers only |
+| `SimdSum` | Each declared full SIMD group | None; fp32 registers only |
 
 [observed] The current `MatrixLoad` printer explicitly casts a threadgroup
 pointer, so that variant requires threadgroup storage. Matrix stores may
@@ -101,6 +102,34 @@ must add the new instruction to the exhaustive `collective::operation`
 adapter and corresponding pattern/printer matches. No MPP instruction or
 vendor footprint is invented here. The operation must be synchronous, or a
 future explicit completion/fence node and its checking rules are needed.
+
+## GEMV register operations
+
+[observed] `SimdSum` declares `Participants::SimdGroup`; a cross-group set is
+rejected because MSL `simd_sum` reduces each group independently. Its operand
+must be an existing numeric local and its result becomes a numeric local in
+all participants. The common collective checks reject lane-dependent control,
+including unreachable guards, and partial hardware groups. Lane-zero stores
+are ordinary stores: bounds, ownership, and unique writers are checked by
+the existing exact access log. Removing that guard is a negative test.
+
+[observed] `Expression::Numeric` contains fixed vector loads, exact nibble
+unpacking, component selection, horizontal addition, and explicit FMA.
+`gemv_ir::Numeric::operands` exposes every memory operand: four storage cells
+for a vector load and two bytes for a half load. These are per-lane reads,
+not collective footprints. Numeric data cannot become an index or control.
+TC3 checks the storage type and device-read address space before the pointer
+cast is printed. `gemv_check` verifies every aligned half offset is even and
+every fp32 vector offset is divisible by four; packed byte vectors need no
+extra alignment. Device buffer bases must be 16-byte aligned, as guaranteed
+by the supplied Metal host driver. External bindings must preserve this.
+
+[observed] `Expression::Index32` is a range-checked index narrowing, followed
+by widening back to the ordinary signed 64-bit index type. It preserves the
+operand's dependency scope. Exact execution rejects any value outside
+`0..=u32::MAX`, so it cannot silently wrap. This also applies to casts nested
+inside vector-load addresses. No checker work limit or uniformity rule is
+relaxed for GEMV. The existing scalar/matrix pattern is unchanged.
 
 ## Exact checking
 
@@ -174,6 +203,7 @@ any cap rejects with `E_CHECK_LIMIT`; no successful partial result is returned.
 | `E_CHECK_DEVICE_RACE` | Device writes by distinct scalar threads or collective events |
 | `E_CHECK_OWNERSHIP` | Final write or grid escapes the output ownership contract |
 | `E_CHECK_BOUNDS` | Invalid allocation or actual access outside its buffer |
+| `E_CHECK_ALIGNMENT` | Half/vector read offset violates its declared alignment |
 | `E_CHECK_OVERFLOW` | Index, loop increment, footprint, or checker arithmetic overflow |
 | `E_CHECK_LIMIT` | Exact reasoning exceeds an explicit cost/depth cap |
 

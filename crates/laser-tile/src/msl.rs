@@ -5,6 +5,8 @@ use std::fmt::Write;
 
 fn ty(ty: ScalarType) -> &'static str {
     match ty {
+        ScalarType::F32x4 => "float4",
+        ScalarType::U8x4 => "uchar4",
         ScalarType::Index => "long",
         ScalarType::F32 => "float",
         ScalarType::I32 => "int",
@@ -40,6 +42,8 @@ fn narrow(element: ElementType, value: &str) -> String {
 
 fn expression(e: &Expression) -> String {
     match e {
+        Expression::Index32(value) => format!("long(uint({}))", expression(value)),
+        Expression::Numeric(n) => crate::gemv_ir::print_numeric(n, expression),
         Expression::Int(i64::MIN) => "(-9223372036854775807L - 1L)".into(),
         Expression::Int(n) => format!("{n}L"),
         Expression::F32Bits(n) => format!("as_type<float>(0x{n:08x}u)"),
@@ -124,6 +128,9 @@ fn block(out: &mut String, body: &[Instruction], depth: usize) {
         let indent = "  ".repeat(depth);
         out.push_str(&indent);
         match stmt {
+            Instruction::SimdSum { result, input, .. } => {
+                writeln!(out, "float {result} = simd_sum({input});").unwrap();
+            }
             Instruction::Let { name, ty: t, value } => {
                 writeln!(out, "{} {name} = {};", ty(*t), expression(value)).unwrap();
             }

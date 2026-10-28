@@ -188,6 +188,7 @@ impl Executor<'_> {
         self.work.tick(1)?;
         use Expression::*;
         let value = match e {
+            Index32(value) => crate::gemv_check::index32(self.index(value, tid, env)?, self.region)?,
             Int(n) => Affine::constant(*n),
             Variable(n) => *env.get(n).ok_or_else(|| {
                 error(
@@ -231,6 +232,15 @@ impl Executor<'_> {
         self.work.tick(1)?;
         use Expression::*;
         match e {
+            Index32(value) => {
+                crate::gemv_check::index32(self.index(value, tid, env)?, self.region)?;
+            }
+            Numeric(n) => {
+                crate::gemv_check::alignment(n, self.region, |index| self.index(index, tid, env))?;
+                for operand in n.operands() {
+                    self.data(&operand, tid, env, site)?;
+                }
+            }
             Load { buffer, index } => {
                 let address = self.index(index, tid, env)?;
                 self.access(buffer, address, Access::Read, self.owner(tid), site)?;
@@ -594,7 +604,10 @@ impl Executor<'_> {
                         self.epoch += 1;
                     }
                     MatrixDeclare { .. } => (),
-                    MatrixLoad { .. } | MatrixStore { .. } | MatrixMultiplyAccumulate { .. } => {
+                    SimdSum { .. }
+                    | MatrixLoad { .. }
+                    | MatrixStore { .. }
+                    | MatrixMultiplyAccumulate { .. } => {
                         unreachable!("collective adapter is exhaustive")
                     }
                 }

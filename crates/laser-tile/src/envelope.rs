@@ -65,6 +65,9 @@ pub fn comparison_envelopes(
     program: &ThreadgroupProgram,
     inputs: &Buffers,
 ) -> Result<BTreeMap<String, Envelope>> {
+    if let Some(envelopes) = crate::gemv_envelope::comparison(instance, program, inputs)? {
+        return Ok(envelopes);
+    }
     if program.matrix_operations() == 0 {
         return Ok(instance
             .kernel()

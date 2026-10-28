@@ -1,0 +1,82 @@
+{
+  "utc": "2026-10-28T08:13:54.196328+00:00",
+  "unofficial": "Studio B, shared",
+  "load": [
+    2.357421875,
+    3.40234375,
+    5.5458984375
+  ],
+  "os": {
+    "argv": [
+      "sw_vers"
+    ],
+    "exit": 0,
+    "stdout": "ProductName:\t\tmacOS\nProductVersion:\t\t27.0.1\nBuildVersion:\t\t26A434\n",
+    "stderr": ""
+  },
+  "kernel": {
+    "argv": [
+      "uname",
+      "-a"
+    ],
+    "exit": 0,
+    "stdout": "Darwin macstudio-charlie-apt101-b 27.0.0 Darwin Kernel Version 27.0.0: Tue Aug 11 21:06:40 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T6050 arm64\n",
+    "stderr": ""
+  },
+  "cpu": {
+    "argv": [
+      "sysctl",
+      "-n",
+      "machdep.cpu.brand_string"
+    ],
+    "exit": 0,
+    "stdout": "Apple M5 Ultra\n",
+    "stderr": ""
+  },
+  "xcode": {
+    "argv": [
+      "xcodebuild",
+      "-version"
+    ],
+    "exit": 0,
+    "stdout": "Xcode 27.1\nBuild version 27A9275\n",
+    "stderr": ""
+  },
+  "metal": {
+    "argv": [
+      "xcrun",
+      "metal",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "Apple metal version 32023.921 (metalfe-32023.921.6)\nTarget: air64-apple-darwin27.0.0\nThread model: posix\nInstalledDir: /private/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.ez3qQp/Metal.xctoolchain/usr/metal/current/bin\n",
+    "stderr": ""
+  },
+  "rustc": {
+    "argv": [
+      "rustc",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\n",
+    "stderr": ""
+  },
+  "node": {
+    "argv": [
+      "node",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "v26.11.1\n",
+    "stderr": ""
+  },
+  "python": {
+    "argv": [
+      "python3",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "Python 3.9.6\n",
+    "stderr": ""
+  }
+}

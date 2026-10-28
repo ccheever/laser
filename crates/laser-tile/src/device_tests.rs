@@ -30,12 +30,16 @@ fn differential_buffers(
     let mut reference = device.clone();
     interpret(&instance, &mut reference).unwrap();
     let run = run_device(&program, &mut device).unwrap();
-    let envelopes = instance
-        .kernel()
-        .buffers
-        .iter()
-        .map(|b| (b.name.clone(), envelope))
-        .collect::<BTreeMap<_, _>>();
+    let envelopes = if crate::gemv_envelope::has_sum(&program.body) {
+        comparison_envelopes(&instance, &program, &device).unwrap()
+    } else {
+        instance
+            .kernel()
+            .buffers
+            .iter()
+            .map(|b| (b.name.clone(), envelope))
+            .collect::<BTreeMap<_, _>>()
+    };
     let comparison = compare_outputs(&instance, &reference, &device, &envelopes).unwrap();
     assert!(run.gpu_start_seconds > 0.0 && run.device_seconds > 0.0);
     eprintln!(
