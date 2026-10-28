@@ -1,0 +1,4 @@
+tile tune: candidate 0 lower/check/validate
+tile tune: candidate 1 lower/check/validate
+tile tune: epoch 1/3 (2 candidates)
+{"kind":"error","revision":"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","message":"E_TUNE_INTERRUPTED: received signal 2"}
