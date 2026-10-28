@@ -23,9 +23,18 @@ theorem initialized_range (domain : Addr → Prop) (source target : State) (equa
     (address : Addr) (bytes : Nat) (inside : ∀ i, i < bytes → domain (address+BitVec.ofNat 64 i)) :
     initializedRange source address bytes = initializedRange target address bytes := by
   unfold initializedRange
-  apply List.all_congr rfl
-  intro i member
-  exact (equal _ (inside i (List.mem_range.mp member))).2
+  apply Bool.eq_iff_iff.mpr
+  constructor
+  · intro checked
+    apply List.all_eq_true.mpr
+    intro i member
+    rw [←(equal _ (inside i (List.mem_range.mp member))).2]
+    exact List.all_eq_true.mp checked i member
+  · intro checked
+    apply List.all_eq_true.mpr
+    intro i member
+    rw [(equal _ (inside i (List.mem_range.mp member))).2]
+    exact List.all_eq_true.mp checked i member
 
 theorem read (domain : Addr → Prop) (source target : State) (equal : EqualOn domain source target)
     (address : Addr) (bytes : Nat) (inside : ∀ i, i < bytes → domain (address+BitVec.ofNat 64 i)) :

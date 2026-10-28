@@ -1,9 +1,7 @@
 import SClean.TargetDemand
 
-/-! [inferred] Bounded kernel reductions of target demand.
--- @ref LLP 0002.003#34-producers — every local target-use fact is checked from actual instructions.
--/
 namespace SClean.TargetDemandFacts
+-- @ref LLP 0002.003#34-producers — every local target-use fact is checked from actual instructions.
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 0
 set_option Elab.async false

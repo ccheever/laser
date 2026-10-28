@@ -20,7 +20,7 @@ theorem effects (instruction : Instr) (values : Nat → Term) (action : Scalar.A
       ⟨if (summary.definitions.filter (· != 30)).isEmpty || (summary.definitions.filter (· != 30)).any row.out.contains
         then summary.uses.filter (· != 30) else [],summary.definitions.filter (· != 30)⟩ := by
   cases instruction <;> simp only [Scalar.compile] at compiled
-  all_goals first | contradiction | (simp only [Demand.effects,checked,Bind.bind,Option.bind,Pure.pure]; rfl)
+  all_goals first | contradiction | (unfold Demand.effects; rw [checked]; rfl)
 
 theorem filter_link (locations : List Nat) (absent : 30 ∉ locations) : locations.filter (· != 30) = locations := by
   apply List.filter_eq_self.mpr
@@ -29,11 +29,11 @@ theorem filter_link (locations : List Nat) (absent : 30 ∉ locations) : locatio
   simpa only [bne_iff_ne] using different
 
 theorem interpret (row : Demand.Row) (instruction : Instr) (values next : Nat → Term)
-    (environment : Environment) (frame : Addr) (state : Arm64.State) (summary : SPromote.Static.Effects)
+    (environment : Environment) (frame : Addr) (state : Arm64.State) (summary effect : SPromote.Static.Effects)
     (compiled : Symbolic.executeScalar instruction values = some next)
     (raw : SPromote.Static.effects instruction = some summary) (form : PureForms.check instruction = true)
-    (effectEq : Demand.effects row instruction = some ⟨row.uses,row.definitions⟩)
-    (uses : ∀ q ∈ row.uses, q ∈ row.live) (carry : ∀ q ∈ row.out, q ∈ row.definitions ∨ q ∈ row.live)
+    (effectEq : Demand.effects row instruction = some effect)
+    (uses : ∀ q ∈ effect.uses, q ∈ row.live) (carry : ∀ q ∈ row.out, q ∈ effect.definitions ∨ q ∈ row.live)
     (holds : Represents (fun q => q ∈ row.live ∨ q = 33) values environment frame state) :
     Represents (· ∈ row.out) next environment frame (Arm64.exec instruction state) := by
   have original := compiled
@@ -45,10 +45,13 @@ theorem interpret (row : Demand.Row) (instruction : Instr) (values next : Nat �
     have typed := effects instruction values action summary actual raw row
     rw [filter_link _ noLink.1,filter_link _ noLink.2] at typed
     have same := Option.some.inj (typed.symm.trans effectEq)
-    have definitions : summary.definitions = row.definitions := congrArg SPromote.Static.Effects.definitions same
+    have definitions := congrArg SPromote.Static.Effects.definitions same
+    change summary.definitions = effect.definitions at definitions
     cases active : summary.definitions.isEmpty || summary.definitions.any row.out.contains with
     | true =>
-      have used : summary.uses = row.uses := by simpa only [active,↓reduceIte] using congrArg SPromote.Static.Effects.uses same
+      have used := congrArg SPromote.Static.Effects.uses same
+      change (if summary.definitions.isEmpty || summary.definitions.any row.out.contains then summary.uses else []) = effect.uses at used
+      rw [active] at used
       apply PureDemand.pure (fun q => q ∈ row.live ∨ q = 33) (· ∈ row.out) instruction summary values next environment frame state holds raw
         (fun q member => Or.inl (uses q (by rw [←used]; exact member))) (Or.inr rfl) ?_ compiled
       intro a aEq q member untouched

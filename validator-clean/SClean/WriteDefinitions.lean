@@ -17,8 +17,8 @@ theorem subset (destination : Reg) (stack : Bool) (value flagsTerm : Term) (flag
     q ∈ SPromote.Static.destination destination flags := by
   unfold ActionDemand.writes at written
   by_cases physical : destination.toNat < 31
-  · cases flags <;> simp_all [SPromote.Static.destination,SPromote.Static.register,or_comm]
-  · cases flags <;> simp_all [SPromote.Static.destination,SPromote.Static.register,or_comm]
+  · cases flags <;> simp_all [SPromote.Static.destination,SPromote.Static.register,or_comm] <;> omega
+  · cases flags <;> simp_all [SPromote.Static.destination,SPromote.Static.register,or_comm] <;> omega
 
 theorem definitions (instruction : Instr) (values : Nat → Term) (action : Scalar.Action)
     (summary : SPromote.Static.Effects) (compiled : Scalar.compile instruction values = some action)
@@ -40,8 +40,8 @@ theorem destination_writes (destination : Reg) (stack : Bool) (value flagsTerm :
     ActionDemand.writes ⟨destination,stack,value,if flags then some flagsTerm else none⟩ q := by
   unfold ActionDemand.writes
   by_cases physical : destination.toNat < 31
-  · cases flags <;> simp_all [SPromote.Static.destination,SPromote.Static.register,or_comm]
-  · cases flags <;> simp_all [SPromote.Static.destination,SPromote.Static.register,or_comm]
+  · cases flags <;> simp_all [SPromote.Static.destination,SPromote.Static.register,or_comm] <;> omega
+  · cases flags <;> simp_all [SPromote.Static.destination,SPromote.Static.register,or_comm] <;> omega
 
 theorem complete (instruction : Instr) (values : Nat → Term) (action : Scalar.Action)
     (summary : SPromote.Static.Effects) (compiled : Scalar.compile instruction values = some action)

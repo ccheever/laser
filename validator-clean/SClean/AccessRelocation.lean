@@ -23,7 +23,7 @@ theorem buffer_layout (move : Addr → Addr) (b : Buffer) : (buffer move b).layo
 theorem address (move : Addr → Addr) (b : Buffer) (layout : Layout) (field : Field) (index : Nat) :
     AccessComputations.address (buffer move b) layout field index = moveAddress move b (AccessComputations.address b layout field index) := by
   by_cases role : b.role = .constant
-  · simp [AccessComputations.address,buffer,moveAddress,role,BitVec.ofNat_add,BitVec.ofNat_toNat,BitVec.setWidth_eq,BitVec.add_sub_cancel_left]
+  · simp [AccessComputations.address,buffer,moveAddress,role,BitVec.ofNat_add,BitVec.ofNat_toNat,BitVec.setWidth_eq] <;> bv_omega
   · simp [AccessComputations.address,buffer,moveAddress,role]
 
 theorem access (move : Addr → Addr) (p : Program) (f : Frame) (source target : State)
@@ -34,14 +34,14 @@ theorem access (move : Addr → Addr) (p : Program) (f : Frame) (source target :
     accessAddress p (frame move f) target name index fieldName write =
       (accessAddress p f source name index fieldName write).map (result move) := by
   cases found : f.buffer name with
-  | error message => simp [accessAddress,PoolExpressions.lookup,found,Except.map]
+  | error message => simp [accessAddress,PoolExpressions.lookup,found,Except.map,Bind.bind,Except.bind,Pure.pure,Except.pure,Functor.map]
   | ok b =>
     have moved : (frame move f).buffer name = .ok (buffer move b) := by rw [PoolExpressions.lookup,found]; rfl
     cases layoutEq : p.layout b.layout with
-    | error message => simp [accessAddress,found,moved,buffer_layout,layoutEq,Except.map]
+    | error message => simp [accessAddress,found,moved,buffer_layout,layoutEq,Except.map,Bind.bind,Except.bind,Pure.pure,Except.pure,Functor.map]
     | ok layout =>
       cases valid : layout.valid with
-      | false => simp [accessAddress,found,moved,buffer_layout,layoutEq,valid,Except.map]
+      | false => simp [accessAddress,found,moved,buffer_layout,layoutEq,valid,Except.map,Bind.bind,Except.bind,Pure.pure,Except.pure,Functor.map]
       | true =>
         cases fieldEq : layout.fields.find? (·.name == fieldName) with
         | none => simp [accessAddress,found,moved,buffer_layout,layoutEq,valid,fieldEq,Except.map,Option.toExcept]
@@ -57,6 +57,7 @@ theorem access (move : Addr → Addr) (p : Program) (f : Frame) (source target :
               simp only [accessAddress,found,moved,buffer_layout,layoutEq,valid,fieldEq,evalEq,evaluated,numeric,
                 Bool.not_true,Bool.false_eq_true,↓reduceIte,Option.toExcept,Bind.bind,Except.bind,Pure.pure,Except.pure,
                 Except.map]
+              apply congrArg Except.ok
               change (buffer move b,field,AccessComputations.address (buffer move b) layout field i,checked (buffer move b) layout field i target write) =
                 result move (b,field,AccessComputations.address b layout field i,checked b layout field i source write)
               rw [address,←guardEq]

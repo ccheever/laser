@@ -23,7 +23,7 @@ theorem checked (b : Buffer) (state : State) (index : Nat) (write : Bool)
   · have endBound : b.base.toNat+index+1 ≤ 2^64 := by omega
     have init := initialized index bound
     rw [address_byte]
-    cases write <;> simp [sourceLayout,byteField,Ty.bytes,Width.bits,role,bound,nowrap,endBound,init]
+    cases write <;> simp [sourceLayout,byteField,Ty.bytes,Width.bits,role,bound,nowrap,endBound,init,Nat.mod_one,show (BufferRole.constant != BufferRole.constant) = false from rfl,show (BufferRole.constant != BufferRole.source) = true from rfl]
   · simp [bound]
 
 theorem equal (left right : Buffer) (source target : State) (index : Nat) (write : Bool)

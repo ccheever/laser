@@ -33,7 +33,7 @@ theorem row (index : Nat) (block : BlockData.Block) (rows : Array TargetDemand.R
   rw [blockEq,rowsEq] at checked
   simp only [Bool.and_eq_true] at checked
   have result := Array.all_eq_true.mp checked.2 offset (by simpa using bound)
-  simpa only [Array.getElem_zipIdx,Bool.and_eq_true,and_assoc] using result
+  simpa only [Array.getElem_zipIdx,Nat.zero_add,Bool.and_eq_true,and_assoc] using result
 
 theorem carried_none (source : Demand.Row) (next : List Nat) (row : TargetDemand.Row)
     (checked : TargetDemand.rowCheck source next row none = true) :

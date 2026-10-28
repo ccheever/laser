@@ -12,21 +12,21 @@ set_option maxRecDepth 1000000
 set_option maxHeartbeats 1000000
 set_option backward.isDefEq.respectTransparency false
 
-def prefix (b : Buffer) (layout : Layout) (field : Field) (index : Nat) : Bool :=
+def guardPrefix (b : Buffer) (layout : Layout) (field : Field) (index : Nat) : Bool :=
   index < b.length && b.base.toNat+b.length*layout.stride ≤ 2^64 &&
     b.base.toNat%layout.alignment == 0 && b.base.toNat+index*layout.stride+field.offset+field.ty.bytes ≤ 2^64
 
 theorem range (p : Program) (a : EntryInput) (b : Buffer) (layout : Layout) (field : Field) (index : Nat)
     (geometry : DescriptorGeometry.Geometry p a b) (role : b.role ≠ .constant)
     (layoutEq : p.layout b.layout = .ok layout) (valid : layout.valid = true) (member : field ∈ layout.fields)
-    (accepted : prefix b layout field index = true) :
+    (accepted : guardPrefix b layout field index = true) :
     ∀ i, i < field.ty.bytes → RegionMemory.Public p a (address b layout field index+BitVec.ofNat 64 i) := by
   obtain ⟨region,regionMember,name,regionRole,regionBase,declared,declaredFound,extent,_⟩ := geometry
   have sameLayout := Except.ok.inj (declaredFound.symm.trans layoutEq)
   subst declared
   have fits := GuardPermission.field_fits layout field valid member
   have positive := GuardPermission.bytes_positive field.ty
-  simp only [prefix,Bool.and_eq_true,decide_eq_true_eq] at accepted
+  simp only [guardPrefix,Bool.and_eq_true,decide_eq_true_eq] at accepted
   have bounded := accepted.1.1.1
   have multiple := Nat.mul_le_mul_right layout.stride (Nat.succ_le_of_lt bounded)
   rw [Nat.succ_mul] at multiple
@@ -48,8 +48,8 @@ theorem checked_equal (p : Program) (a : EntryInput) (b : Buffer) (layout : Layo
     (geometry : DescriptorGeometry.Geometry p a b) (role : b.role ≠ .constant)
     (layoutEq : p.layout b.layout = .ok layout) (valid : layout.valid = true) (member : field ∈ layout.fields) (write : Bool) :
     checked b layout field index source write = checked b layout field index target write := by
-  change prefix b layout field index && _ = prefix b layout field index && _
-  cases bound : prefix b layout field index with
+  change (guardPrefix b layout field index && _) = (guardPrefix b layout field index && _)
+  cases bound : guardPrefix b layout field index with
   | false => rfl
   | true =>
     cases write with

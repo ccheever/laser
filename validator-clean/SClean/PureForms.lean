@@ -52,8 +52,9 @@ theorem no_link (instruction : Instr) (values : Nat → Term) (action : Scalar.A
     (compiled : Scalar.compile instruction values = some action) (effects : SPromote.Static.effects instruction = some summary)
     (checked : check instruction = true) : 30 ∉ summary.uses ∧ 30 ∉ summary.definitions := by
   obtain ⟨zeroAction,zeroEq⟩ := PureDemand.compile_some instruction values zeroValues action compiled
-  simp only [check,zeroEq,effects,Bool.and_eq_true,Bool.not_eq_true',List.contains_eq_false] at checked
-  exact checked.2
+  simp only [check,zeroEq,effects,Bool.and_eq_true,Bool.not_eq_true'] at checked
+  exact ⟨fun member => Bool.noConfusion ((List.contains_iff_mem.mpr member).symm.trans checked.2.1),
+    fun member => Bool.noConfusion ((List.contains_iff_mem.mpr member).symm.trans checked.2.2)⟩
 
 #eval show IO Unit from do
   let failed := (Array.range 141).filter (fun i => !blockCheck i)
