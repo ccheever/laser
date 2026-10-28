@@ -1,0 +1,122 @@
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/deps/laser_tile-f4919f472bcb9a81)
+
+running 110 tests
+test attention_tests::attention_checked_schedule_and_host_contract ... ok
+test attention_tests::attention_corrupted_output_and_nonfinite_rejected ... ok
+test attention_tests::attention_plan_rejects_unproduced_or_wrongly_bound_records ... ok
+test attention_tests::attention_rejects_missing_barrier_bad_participants_and_undeclared_records ... ok
+test attention_tests::attention_rejects_out_of_domain_parameters_and_numbers ... ok
+test attention_tests::attention_rejects_two_splits_writing_one_record ... ok
+test attention_tests::attention_text_reference_and_validation ... ok
+test attention_tests::device_attention_corpus ... ok
+test attention_tests::device_attention_ragged_splits ... ok
+test check::tests::barrier_under_thread_dependent_branch_is_rejected_even_if_unreachable ... ok
+test check::tests::collective_footprints_count_for_races_and_bounds ... ok
+test check::tests::declared_simd_group_sets_use_one_general_footprint_contract ... ok
+test check::tests::existing_kernel_shapes_and_schedule_families_are_checked_without_a_gpu ... ok
+test check::tests::final_mutations_are_rechecked_by_emit_and_run_before_any_host_effect ... ok
+test check::tests::fixed_model_shapes_check_symbolically_with_small_staging_tiles ... ok
+test check::tests::matrix_collective_cannot_execute_on_a_partial_simd_group ... ok
+test check::tests::missing_barrier_between_other_threads_write_and_read ... ok
+test check::tests::nested_simultaneous_and_empty_carries_and_negative_masks_are_checked ... ok
+test check::tests::symbolic_ownership_checks_billions_of_threads_without_enumerating_groups ... ok
+test check::tests::symbolic_threadgroup_aliasing_uses_exact_equations ... ok
+test check::tests::threadgroup_and_device_bounds_are_checked_on_actual_masked_accesses ... ok
+test check::tests::two_threads_writing_one_device_address_and_cross_group_collision ... ok
+test check::tests::unowned_device_write_results_match_independent_exhaustive_oracle ... ok
+test check::tests::unsupported_indexing_control_and_caps_fail_closed ... ok
+test check_affine::tests::affine_quotients_remainders_and_aliases_match_exhaustive_integer_oracle ... ok
+test collective_mpp::tests::mpp_checker_accepts_device_fixtures_and_tuner_schedules ... ok
+test collective_mpp::tests::mpp_checker_rejects_divergent_or_incomplete_participation ... ok
+test collective_mpp::tests::mpp_checker_rejects_overlapping_collective_writers_and_wrong_ownership ... ok
+test collective_mpp::tests::mpp_checker_validates_regions_against_real_allocations ... ok
+test collective_mpp::tests::mpp_clipped_footprint_matches_an_independent_cell_oracle ... ok
+test collective_mpp::tests::mpp_optional_accumulator_is_a_real_read_requiring_a_barrier ... ok
+test device_tests::device_examples ... ok
+test device_tests::numeric::every_16_bit_conversion_encoding_on_device ... ok
+test device_tests::numeric::every_q4_scale_and_nibble_on_device ... ok
+test device_tests::numeric::float_arithmetic_and_maximum_special_values_on_device ... ok
+test device_tests::numeric::integer_wrap_and_saturating_conversions_on_device ... ok
+test device_tests::numeric::reduction_max_masks_both_axes_on_device ... ok
+test device_tests::numeric::scalar_and_matrix_float_products_on_device ... ok
+test device_tests::numeric::simultaneous_empty_nested_carries_and_negative_masks_on_device ... ok
+test gemv_tests::device_gemv_decode_shapes_and_ragged ... ok
+test gemv_tests::device_gemv_vector_dequant_all_finite_scales_and_nibbles ... ok
+test gemv_tests::gemv_checker_accepts_schedules_and_rejects_divergence_and_writers ... ok
+test gemv_tests::gemv_checker_rejects_alignment_and_partial_group_mutations ... ok
+test gemv_tests::gemv_envelope_tracks_only_fused_path_and_rejects_corruption ... ok
+test gemv_tests::gemv_narrow_offsets_are_range_checked_and_keep_signed_index_arithmetic ... ok
+test gemv_tests::gemv_tree_reference_has_declared_order ... ok
+test layer_envelope::bound::matrix_norm::tests::signed_gram_bound_covers_rank_one_and_orthogonal_rows ... ok
+test layer_envelope::bound_tests::input_bound_seed_is_independent_and_useful ... ok
+test layer_envelope::bound_tests::sols_cancellation_and_ill_conditioned_norm_are_refused ... ok
+test layer_envelope::bound_tests::useless_and_nonfinite_final_bounds_are_refused ... ok
+test layer_envelope::bound_tests::well_conditioned_local_ff_corruption_fails_independent_final_check ... ok
+test layer_tests::decode_binding_stride_and_cache_position_are_exact ... ok
+test layer_tests::decode_device_layer_and_cache_agreement ... ok
+test layer_tests::decode_epilogues_have_checked_writers_and_full_footprints ... ok
+test layer_tests::decode_norm_barriers_participants_and_storage_checked ... ok
+test layer_tests::decode_norm_envelope_is_only_for_its_reassociated_path ... ok
+test layer_tests::decode_reference_composition_and_corrupted_output ... ok
+test layer_tests::decode_reordered_aliasing_and_missing_edge_plans_rejected ... ok
+test layer_tests::decode_six_checked_stages ... ok
+test layer_tests::decode_stack_tail_checked_and_device_agrees ... ok
+test mpp::tests::device_mpp_accumulates_in_fp32 ... ok
+test mpp::tests::device_mpp_direct_and_staged_differential ... ok
+test mpp::tests::device_mpp_prefill_shapes_and_large_ragged_differential ... ok
+test mpp::tests::full_output_oracle_matches_the_interpreter_order ... ok
+test mpp::tests::mpp_footprints_cover_the_complete_k_loop_and_ragged_intersection ... ok
+test mpp::tests::mpp_stages_nonzero_initial_values_and_preserves_ineligible_fallback ... ok
+test mpp::tests::printer_rejects_mpp_k_regions_that_do_not_match_the_tensor_extent ... ok
+test mpp_envelope_tests::mpp_ineligible_and_scalar_paths_keep_their_exact_envelopes ... ok
+test tests::bf16_every_encoding_and_every_adjacent_midpoint ... ok
+test tests::emitter::affine_cancellation_is_normalized_before_printing ... ok
+test tests::emitter::automatic_envelope_is_exact_for_scalar_and_bounded_for_matrix ... ok
+test tests::emitter::automatic_envelope_keeps_integer_matmuls_exact_beside_matrix_paths ... ok
+test tests::emitter::envelope_checks_reject_corruption_and_do_not_relax_integer_outputs ... ok
+test tests::emitter::matrix_schedule_and_scalar_fallback_are_visible_in_last_stage ... ok
+test tests::emitter::printer_prints_the_inspected_program_after_mutation ... ok
+test tests::emitter::resource_and_runtime_error_boundaries_are_diagnostics ... ok
+test tests::emitter::wire_encoding_preserves_payloads_signed_zeros_and_q4_layout ... ok
+test tests::examples_round_trip ... ok
+test tests::f16_every_encoding_and_every_adjacent_midpoint ... ok
+test tests::gemm_random_fp16_fp32_accumulation ... ok
+test tests::operations::binding_and_arithmetic_errors_are_diagnostics ... ok
+test tests::operations::float_to_integer_saturates_and_truncates ... ok
+test tests::operations::integer_arithmetic_and_conversions ... ok
+test tests::operations::integer_matmul_and_separate_float_multiply_add ... ok
+test tests::operations::interpreter_widens_and_narrows_every_16_bit_encoding ... ok
+test tests::operations::masked_padding_negative_origins_and_axis_max ... ok
+test tests::operations::multi_carry_loop_yields_are_simultaneous_and_empty_loop_is_identity ... ok
+test tests::operations::nan_and_signed_zero_maximum_and_bf16_arithmetic ... ok
+test tests::operations::nested_ordered_loops ... ok
+test tests::operations::reduction_axis_zero_and_float_order ... ok
+test tests::operations::rejects_unsearchable_tile_sizes_and_ambiguous_stores ... ok
+test tests::parser_reports_location_and_never_ignores_trailing_text ... ok
+test tests::q4_layout_all_scales_and_nibbles ... ok
+test tests::q4_matvec_random_fused_dequantization ... ok
+test tests::reject_bad_constants_and_loop_state ... ok
+test tests::reject_nonaffine_indices_and_bad_grid ... ok
+test tests::reject_out_of_tile_store ... ok
+test tests::reject_shape_mismatch_and_invalid_operations ... ok
+test tests::reject_unmasked_edges_but_accept_divisible ... ok
+test tests::row_sum_random_with_edges_and_tiled_order ... ok
+test tests::vector_add_random_and_multiple_schedules ... ok
+test tune_tests::checker_failure_is_rejected_before_any_device_call ... ok
+test tune_tests::disagreeing_candidate_is_recorded_and_never_timed ... ok
+test tune_tests::exhaustive_space_and_epoch_order_have_no_pruning ... ok
+test tune_tests::fast_gemv_reference_matches_interpreter_including_padding ... ok
+test tune_tests::post_timing_disagreement_retains_samples_and_excludes_candidate ... ok
+test tune_tests::replay_is_exact_and_rejects_changed_choices_source_and_dispatch ... ok
+test tune_tests::schedule_parameters_cannot_silently_round_during_json_replay ... ok
+test tune_tests::search_rejects_incomplete_epochs_before_creating_evidence ... ok
+test tune_tests::unstable_fastest_pooled_median_is_never_selected ... ok
+
+test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 102.43s
+
+   Doc-tests laser_tile
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

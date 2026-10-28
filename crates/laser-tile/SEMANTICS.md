@@ -752,32 +752,125 @@ Residuals propagate the dot budget and the final rounded addition.
 
 ### Composition and its limit
 
-[observed] `compare_layer` checks Q, all 1,048,576 cache values, attention, the
-first residual, FFN, and final output, then checks final output against the
-complete reference graph. Its total is 1,067,008 compared values (the final
-output is checked both locally and against the full graph). Every stage's
-reference replay consumes predecessors that have already passed their checks;
-it never consumes the output currently being judged to compute that output's
-local budget. Norms are fused and unmaterialized, so their automatic bounds
-propagate through their GEMVs instead of replaying an unavailable norm output.
+[observed] Round 2 replaces the former `abs(Y-R) <= abs(L-R)+E` check. That
+inequality followed from the last local check by the triangle inequality and
+added no rejection power. Its reported `0.01154` budget was **not** an independent
+end-to-end bound. The local replay checks remain valid stage certificates and
+remain in `compare_layer` to localize failures.
 
-[inferred] This is an **a-posteriori composition certificate** for the particular
-run. Let `R` be the full reference output, `L` the final reference operation
-replayed on checked device predecessors, `Y` the device output, and `E` the
-independent final-stage automatic budget. The final comparison is
-`abs(Y-R) <= E + abs(L-R)`. The second term is a reference-computed propagation
-of already accepted predecessor differences, not a fitted tolerance or a
-measurement of Y's error. Local checks throughout the graph prevent arbitrary
-intermediate corruption from being excused by this replay. It is not a single
-input-only worst-case error bound for all possible runs, a formal refinement
-proof, or a token-agreement result for trained weights.
+[observed] [`layer_bound.rs`](src/layer_bound.rs) now derives a coordinate vector
+`B_final` entirely from the inputs, reference intermediates, and checked schedule,
+before reading any device buffer. `compare_layer` requires both the original local
+checks and `abs(Y[i]-R[i]) <= B_final[i]`. `final_composed_budget` retains its public
+field name but now reports `max(B_final)`. No device discrepancy appears in this
+bound. There are still 1,067,008 compared values, including both complete caches.
+The unchanged cache prefix is bit exact, including signed zeros.
 
-[observed] Regressions add 0.125 to one final coordinate and require
-`E_AGREEMENT`; a one-bit change to an untouched cache prefix also rejects.
-Nonfinite device values reject even when a reference has the same bit pattern.
-On the shared fixture, the maximum full-reference output difference is about
-`3e-6`, while the composed maximum budget is about `0.01154`; the budgets were
-not widened to match those measurements.
+[inferred] The forward state contains coordinate errors `e[i]`, an additional
+Euclidean error bound `E`, and local arithmetic errors relative to the reference
+point. The coordinate and Euclidean bounds constrain the same error vector;
+no independence or random rounding is assumed. The following rules use only
+reference magnitudes enlarged by this state. They retain the finite arithmetic,
+exp/rsqrt, and attention assumptions above; they are numerical arguments, not a
+formal refinement proof.
+
+- **Norm conditioning.** For reference input `x`, epsilon is the exact fp32
+  value `1e-5`. The lower mean square is the larger of
+  `sum(max(abs(x[i])-e[i],0)^2)/H` and
+  `max(norm2(x)-E,0)^2/H`; the upper is the smaller of the analogous upper
+  bounds. All lower/upper evaluations include outward f64 margins. Adding
+  epsilon gives `D_min` and `D_max`. Coordinate propagation uses the whole
+  interval `[1/sqrt(D_max),1/sqrt(D_min)]`; Euclidean propagation uses
+  `max(abs(gain))*E/sqrt(D_min)`. The device sum's error is bounded using the
+  **upper** sum and the actual cooperative depth `H/threads+62`; its denominator
+  lower bound subtracts that error and includes scalar rounding. A nonpositive
+  lower bound or possible sum overflow refuses. Thus a near-zero input is
+  explicitly conditioned by epsilon (inverse scale about 316), never by an
+  assumed unit scale. Reference arithmetic defects are computed at the fixed
+  reference point and added to the device arithmetic bound.
+- **Dot and RoPE.** A dot propagates the smaller of `sum(abs(w[i])*e[i])`
+  and `norm2(w)*E`. Its arithmetic budget uses `sum(abs(w[i])*(abs(x[i])+e[i]))`
+  and the actual device depth, plus the known reference dot's difference from
+  its f64 sum and a bound on that sum's rounding. Using this reference defect
+  is tighter than the local certificate's `gamma(2K)` source allowance; it does
+  not inspect device values. Norm/dot reassociation uses the same `NormSquares`
+  and `Dot` predicates as the local checks. An absent cooperative path with
+  zero incoming error has zero budget. RoPE propagates both input coordinates
+  through the supplied trig values and includes arithmetic/reference defects.
+- **fp16 append.** Outward-rounded interval endpoints pass through monotone
+  fp16 rounding. Nonfinite endpoints refuse. Prefix cache errors are zero;
+  only the append spans carry propagated uncertainty into attention.
+- **Attention.** The declared head envelope is evaluated with upper bounds on
+  Q/K products and V magnitudes; its `eta <= 1/16` and overflow restrictions
+  still apply. Additionally, each token gets an input-derived score perturbation
+  `d[t] = sum(abs(Q)*eK + eQ*(abs(K)+eK))/8`. Let `p[t]` be the real softmax at
+  the reference Q/K, `c[j]=sum(p[t]*V[t,j])`, and
+  `Z_min=sum(p[t]*exp(-d[t]))`. An upper bound on the change of the real
+  weighted value is
+  `sum(p[t]*(abs(V[t,j]-c[j])*expm1(d[t])+eV[t,j]*exp(d[t])))/Z_min`.
+  This follows by centering the numerator at `c[j]` before bounding the changed
+  positive denominator. It accounts for the appended token's probability,
+  rather than giving one uncertain append the mass of the entire prefix.
+  The result adds the declared numerical envelope, with f64 evaluation margins.
+  The probability/centering margins grow with the f64 logit magnitude bound;
+  they are not a fixed relative tolerance on softmax probabilities.
+- **Residual and SiLU·up.** Residuals add incoming errors and the rounded-add
+  budget. SiLU uses `abs(SiLU') <= 5/4`: with sigmoid `s`,
+  `abs(x)*s*(1-s) <= 1/4`, since `cosh(x/2)^2 >= 1+x^2/4 >= abs(x)`.
+  The whole possible gate/up interval must remain inside `[-80,80]`.
+  Product cross terms, declared exp error, scalar rounding, and reference
+  defects are included. Down uses the same dot and residual rules.
+
+[inferred] Dropping signed matrix structure at every stage yields a valid but
+unusable seed bound. Two additional deterministic bounds preserve it:
+[`layer_bound_norm.rs`](src/layer_bound_norm.rs) bounds a matrix's Euclidean
+operator norm by `norm_inf((W^T W)^8)^(1/16)` (or the smaller `W W^T` Gram),
+including f64 Gram/product errors, and the standard Frobenius and
+`sqrt(norm_1(W)*norm_inf(W))` bounds. Three squarings suffice; this is not a
+random spectral estimate. macOS uses the system Accelerate f64 BLAS, with a
+Rust multiplication fallback elsewhere. The f64 dot/add and transcendental
+error assumptions join the trusted numerical base; no external Rust crate is
+added. Reductions are inflated by `1+65536*EPSILON_f64`, and the Gram error is
+propagated through each square. No GPU computation supplies these bounds.
+
+[inferred] [`layer_bound_ffn.rs`](src/layer_bound_ffn.rs) additionally carries the
+signed affine error through norm2, gate/up, SiLU and down. At the reference point,
+write `J_N` for the norm Jacobian and
+`J_F=[diag(up*SiLU'(gate)), diag(SiLU(gate))]`. The residual error's linear map
+to the output is `I + W_down J_F W_gu J_N`. Each row is bounded against both
+`e` and `E`; independent local arithmetic errors propagate through the
+corresponding remaining maps. This is not linearization without a remainder:
+
+- RMSNorm's remainder has Euclidean bound
+  `3*max(abs(gain))*E^2/(sqrt(H)*D_min)`.
+- Since `abs(SiLU'') <= 3/4`, the activation remainder at coordinate i is at
+  most `(3/8)*abs(up[i])*dg[i]^2 + (5/4)*abs(dg[i]*du[i])`. Down propagates
+  these terms by absolute weights, with a second bound from the largest
+  eigenvalue of the corresponding two-by-two quadratic form and `E_gu^2`.
+- Both reference arithmetic defects and errors in evaluating the f64 affine
+  matrices are included. Taking the smaller of this bound and the ordinary
+  forward bound is sound because each separately bounds the same final error.
+
+[inferred] **Refusal policy:** require every coordinate of `B_final` to be finite,
+nonnegative, nonoverflowing, and at most
+`max(2^-10, max_i(abs(R[i])))`. Otherwise `compare_layer` returns `E_ENVELOPE`,
+even for a perfect device result. This permits uncertainty up to the reference
+output's peak scale, with a `2^-10` absolute floor for near-zero outputs. It is a
+coarse usefulness threshold, not a promise of percent-level accuracy or model
+quality. Local checks can reject errors much smaller than this global limit.
+
+[observed] On the seed `0xcafef00d` fixture, `max(B_final)` is approximately
+**1.00313**, with reference peak **1.20565**. This input-only bound is identical
+for the reference replay, device run, and an accepted perturbed output. The
+bound is substantially looser than the withdrawn `0.01154` replay figure.
+The existing final `+0.125` and untouched-prefix corruptions still reject.
+The cancellation/near-zero-norm review scenario passes every local check with
+output **202.97284** against reference zero, but now refuses with `E_ENVELOPE`
+(`max(B_final)` approximately **2708.51**, threshold **0.0009765625**).
+A separate mean-square-one fixture corrupts FFN by `0.00025` and computes down
+exactly from it: every local check passes, but the final error **0.000250101**
+exceeds its input-only bound **0.0000178662**, yielding `E_AGREEMENT`.
+
 
 ## TC4 schedule search and replay
 
