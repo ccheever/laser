@@ -10,6 +10,7 @@ cells that carry no origin fact yet.
 -/
 namespace SPromote.LinksSound
 open Validator Showcase.FragmentV1 Lower.FragmentV1 Placement Links
+set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 0
 
@@ -81,11 +82,15 @@ theorem load_after (values : Nat → Addr) (base : Addr) (facts : Facts)
   have bound : 8*index.val < 2^64 := by have := index.isLt; omega
   have copied := copy_describes values (fun q => Abstract.lookup q facts.known) (Links.view base state)
     30 (ScalarMachine.slotName index) related
+  dsimp only [ScalarMachine.slotName,Links.view] at copied
   have viewEq := ScalarMachine.load_view base state (30 : Fin 31) index frameBase
   change ∀ location tag, _ → WordView.view 3238 base _ location = _
   rw [show (30 : Arm64.Reg) = Recipe.reg 30 from rfl,viewEq]
-  simpa [after,ScalarMachine.slotName,Recipe.reg,Describes,Links.view,
-    BitVec.toNat_ofNat,Nat.mod_eq_of_lt bound] using copied
+  intro location tag known
+  have origin := copied location tag (by
+    simpa [after,ScalarMachine.slotName,show (Recipe.reg (30 : Fin 31)) = (30 : Arm64.Reg) from rfl,
+      BitVec.toNat_ofNat,Nat.mod_eq_of_lt bound,ScalarMachine.slotName] using known)
+  simpa [Placement.copy,Placement.write,ScalarMachine.slotName,Links.view,show (30 : Fin 31).val = 30 from rfl] using origin
 
 theorem store_after (values : Nat → Addr) (base : Addr) (facts : Facts)
     (row : Context.Row) (state : Arm64.State) (index : Fin 3238)
@@ -96,11 +101,15 @@ theorem store_after (values : Nat → Addr) (base : Addr) (facts : Facts)
   have bound : 8*index.val < 2^64 := by have := index.isLt; omega
   have copied := copy_describes values (fun q => Abstract.lookup q facts.known) (Links.view base state)
     (ScalarMachine.slotName index) 30 related
+  dsimp only [ScalarMachine.slotName,Links.view] at copied
   have viewEq := ScalarMachine.store_view base state (30 : Fin 31) index frameBase nowrap
   change ∀ location tag, _ → WordView.view 3238 base _ location = _
   rw [show (30 : Arm64.Reg) = Recipe.reg 30 from rfl,viewEq]
-  simpa [after,ScalarMachine.slotName,Recipe.reg,Describes,Links.view,
-    BitVec.toNat_ofNat,Nat.mod_eq_of_lt bound] using copied
+  intro location tag known
+  have origin := copied location tag (by
+    simpa [after,ScalarMachine.slotName,show (Recipe.reg (30 : Fin 31)) = (30 : Arm64.Reg) from rfl,
+      BitVec.toNat_ofNat,Nat.mod_eq_of_lt bound,ScalarMachine.slotName] using known)
+  simpa [Placement.copy,Placement.write,ScalarMachine.slotName,Links.view,show (30 : Fin 31).val = 30 from rfl] using origin
 
 #print axioms call_after
 #print axioms load_after

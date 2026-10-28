@@ -136,6 +136,7 @@ def generate():
         'theorem context_count : Context.frames.size = 22 := by decide +kernel'], count=135)
     indexed_family('Link', 'SPromote.Links', 'Links.blocks.size', 'Links.blockCheck', [
         'theorem initial_checked : Links.initialCheck = true := by decide +kernel'], count=135)
+    indexed_family('Origin', 'SPromote.OriginShape', 'Links.blocks.size', 'OriginShape.blockCheck', count=135)
     prefix_family()
     print(f'generated {count} bounded checker proofs')
 

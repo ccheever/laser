@@ -42,9 +42,10 @@ produce 259,741 tokens, and report zero refusals. Sources: `results.json`,
 [inferred] Choose **(i), ordinary promotion only**, for the first unconditional
 headline. No cleanup pass is included in that proved-image target. This keeps
 this layer's new semantic mechanism to private-home placement and call-live
-saves/reloads; forwarding, dead assignment elimination, operand substitution,
-constant branches and arithmetic recipe changes then belong to the separately
-funded recipe layer. The source and target retain one instruction at each
+saves/reloads; forwarding and dead assignment elimination are the later stage 2b of this
+layer under the resumed brief (orchestrator decision 29). Stage 2b starts only
+after this promotion-only headline and M4 pass. Operand substitution, constant
+branches and arithmetic recipe changes remain later recipe work. The source and target retain one instruction at each
 original position, with only eighteen extra spill instructions. That makes the
 control correspondence smaller than the cleaned image's correspondence.
 This choice leaves useful measured speed on the table; it is reviewable here
@@ -180,3 +181,32 @@ supporting theorems and state the exact remaining interface at the deadline.
 Failure of a proof formulation is not a stop condition. The only early stops
 are the prescribed M0 no-go, completed headline plus M4, or a kernel-checked
 refutation of an interface actually required by the chosen architecture.
+
+## Resumption — 2026-10-28
+
+[observed] The required first `lake build` at **05:14:18 UTC** failed because
+`SPromote.Audit` did not yet exist. Rebuilding the existing modules exposed
+reserved-keyword binders in `AccessScope` and LR load/store normalization in
+`LinksSound`; both were repaired. `ContextSound` also exposed a value-type
+limitation during actual-machine composition: an unqualified `Value` had
+resolved to the IR value type. Its shared lemmas now quantify over the value
+type and apply to `Addr`. No existing package or frozen module was changed.
+Sources: resumed proof logs under `raw/promote/proof-logs/`, named modules.
+
+[observed] The resumed default build passes, including the exact supporting
+library audit. Shared actual-execution lemmas now cover demand-sensitive ALU
+instructions, retained/promoted private copies, indirect borrowed-word loads
+and stores, safe sequential saves/reloads, scalar placement through calls and
+returns, and control-instruction data framing. Context lookup coverage is
+proved for all **8,607 positions / 22 contexts**, rather than assumed from
+local checks. Source and target chunk lookups are connected to their complete
+literal instruction lists. Sources: `ScalarFrame`, `ContextPure`,
+`ContextPrivate`, `PrivateSteps`, `IndirectMemory`, `CopyMachine`,
+`CopySafety`, `CallPlacement`, `ContextLookup`, `SourceLookup`, `TargetLookup`.
+
+[inferred] These supporting results do not close M2 or M3. The remaining
+composition must retain the byte/initialization relation, source constant and
+LR-origin invariants, actual fetch/control correspondence, source indirect
+access scope, entry transport and final observation/ABI. `Audit.lean`
+explicitly warns when `lexer_promoted_refines` is absent. A passing supporting
+library audit is not M4 completion and does not unlock stage 2b.

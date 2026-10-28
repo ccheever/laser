@@ -54,14 +54,14 @@ theorem public_event (p : Program) (a : EntryInput) (memory : Mem)
     region.base.toNat+region.bytes ≤ a.frames.toNat at disjoint
   rcases disjoint with left | right <;> omega
 
-theorem protected_outside (base : Addr) (words : Nat) (taken protected : List Nat)
+theorem protected_outside (base : Addr) (words : Nat) (taken masked : List Nat)
     (address : Addr) (bytes : Nat) (classified : Class base words taken ⟨true,address,bytes⟩)
-    (protectedBounds : ∀ offset ∈ protected, offset+8 ≤ 8*words)
-    (privateRead : ∀ offset ∈ taken, Scope.Outside base protected (base+BitVec.ofNat 64 offset) 8) :
-    Scope.Outside base protected address bytes := by
-  rcases classified with public | ⟨rfl,offset,member,rfl⟩
+    (protectedBounds : ∀ offset ∈ masked, offset+8 ≤ 8*words)
+    (privateRead : ∀ offset ∈ taken, Scope.Outside base masked (base+BitVec.ofNat 64 offset) 8) :
+    Scope.Outside base masked address bytes := by
+  rcases classified with external | ⟨rfl,offset,member,rfl⟩
   · intro byte byteBound offset member other otherBound equal
-    apply public (offset+other) (by have := protectedBounds offset member; omega) byte byteBound
+    apply external (offset+other) (by have := protectedBounds offset member; omega) byte byteBound
     simpa only [BitVec.ofNat_add,BitVec.add_assoc] using equal.symm
   · exact privateRead offset member
 
