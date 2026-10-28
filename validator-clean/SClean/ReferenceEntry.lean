@@ -15,11 +15,14 @@ set_option maxHeartbeats 0
 set_option backward.isDefEq.respectTransparency false
 
 def input (a : EntryInput) (base : Nat) : EntryInput :=
-  {a with imageBase := BitVec.ofNat 64 base, imageBytes := 36252,
+  {a with
+    imageBase := BitVec.ofNat 64 base
+    imageBytes := 36252
     pools := SPromote.promotedImage.poolOffsets.map (fun off => ⟨off.name,BitVec.ofNat 64 base+BitVec.ofNat 64 off.offset⟩)}
 
 def raw (a : EntryInput) (base : Nat) (target : FragmentV1Machine.State) : Arm64.State :=
-  {target.machine with pc := BitVec.ofNat 64 base,
+  {target.machine with
+    pc := BitVec.ofNat 64 base
     mem := Overlay SPromote.promotedImage.toArtifact (BitVec.ofNat 64 base) target.machine.mem}
 
 def state (a : EntryInput) (base : Nat) (target : FragmentV1Machine.State) : FragmentV1Machine.State :=
@@ -77,7 +80,8 @@ theorem artifact (a : EntryInput) (base : Nat) (target : FragmentV1Machine.State
     exact bound
   · have located := Word.codePC_index lexerS3 SPromote.promotedImage (input a base) SPromote.promoted_placement
       aligned (nowrap space) 0 (by rw [SPromote.DecodeFacts.instruction_count]; decide)
-    simpa only [Nat.mul_zero,BitVec.ofNat_zero,BitVec.add_zero] using located
+    change CodePC SPromote.promotedImage.words SPromote.promotedImage.codeBitmap (input a base).imageBase (input a base).imageBase
+    simpa using located
   · change (BitVec.ofNat 64 base) = (BitVec.ofNat 64 base)+BitVec.ofNat 64 0
     simp
   · have member : Fresh.hostRegion (target.machine.x 30) ∈ Fresh.forbidden a (target.machine.x 30) := by

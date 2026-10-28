@@ -52,7 +52,7 @@ theorem small (a : EntryInput) (memory : Mem) (target : FragmentV1Machine.State)
     (entry : ArtifactEntryFor lexerS3 cleanImage.toArtifact a target) (host : Addr) :
     ∀ region ∈ forbidden a host, region.bytes ≤ 2^57 := by
   have capacity := contract.2.2.1
-  have input := contract.1
+  have input : a.n ≤ 16777214 := contract.1
   have extent : a.imageBytes = 24420 := by rw [entry.extent,DecodeFacts.word_count]
   intro region member
   change region ∈ [_ , _ , _ , _ , _ , _ , _ , _] at member
