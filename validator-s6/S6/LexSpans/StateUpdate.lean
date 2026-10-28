@@ -37,7 +37,7 @@ theorem RootView.write_state (view : RootView a c source state count)
   exact ⟨current,view.params.state_put view.fields named,state_put view.fields named,
     Schema.state_put_ok view.schema view.fields named,consumed,
     (changed.machineRead (by decide)).trans view.countRead,(changed.machineRead (by decide)).trans view.consumed,
-    view.writableState,view.writableCount,
+    view.writableState,view.writableCount,view.writableConsumed,
     heap.1.trans (congrArg State.mem changed.heap).symm,heap.2.trans (congrArg State.initialized changed.heap).symm⟩
 
 end S6.LexSpans

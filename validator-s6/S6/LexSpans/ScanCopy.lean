@@ -78,7 +78,8 @@ theorem ScanCaller.view (returned : ScanCaller a source final current bad)
     (returned.other "count" (by decide) (by decide)).trans view.countRead,
     (returned.other "consumed" (by decide) (by decide)).trans view.consumed,
     (by simpa only [returned.loans,returned.readonly] using view.writableState),
-    (by simpa only [returned.loans,returned.readonly] using view.writableCount),heap⟩
+    (by simpa only [returned.loans,returned.readonly] using view.writableCount),
+    (by simpa only [returned.loans,returned.readonly] using view.writableConsumed),heap⟩
 
 theorem ScanCaller.root (returned : ScanCaller a source final current bad) : RootRest source final :=
   fun name absent => returned.other name (fun eq => absent (by simp [rootWorkingNames,eq]))

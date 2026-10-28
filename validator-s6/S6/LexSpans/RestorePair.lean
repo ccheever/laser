@@ -90,7 +90,7 @@ theorem restore_pair_body {rank : Nat} (pair : RestorePair a l state depth code 
     ⟨recovery_current afterInv.ready,enteredSource.view.params.store.store,
       state_store (state_store enteredSource.view.fields),schema_store (schema_store enteredSource.view.schema),
       recovery_consumed afterInv.ready,enteredSource.view.countRead,enteredSource.view.consumed,
-      enteredSource.view.writableState,enteredSource.view.writableCount,heap⟩
+      enteredSource.view.writableState,enteredSource.view.writableCount,enteredSource.view.writableConsumed,heap⟩
   have sourceAfter : LineSource a t (restoreScopeCopy a entered i) l state l.header.count depth code bad :=
     ⟨view,enteredSource.line.after (fun _ _ => rfl),enteredSource.savedCount,enteredSource.savedDepthRead,
       enteredSource.refusal,enteredSource.badCol,enteredSource.writableRefusal,enteredSource.writableBad⟩

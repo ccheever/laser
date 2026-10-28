@@ -53,7 +53,7 @@ theorem PopSource.advance (source : PopSource a c scope l state count depth code
         (kind := .size) (Bool.or_eq_false_iff.mp source.line.view.writableCount).2)
   have view : RootView a t final state (count-1) :=
     ⟨current,params,fields,schema,consumed,countRead,(changed.machineRead (by decide)).trans source.line.view.consumed,
-      source.line.view.writableState,source.line.view.writableCount,heap⟩
+      source.line.view.writableState,source.line.view.writableCount,source.line.view.writableConsumed,heap⟩
   have roots : RootRest scope final := RootRest.local changed (by simp [rootWorkingNames])
   have line : LineSource a t final l state (count-1) depth code bad :=
     ⟨view,source.line.line.after roots,(changed.machineRead (by decide)).trans source.line.savedCount,

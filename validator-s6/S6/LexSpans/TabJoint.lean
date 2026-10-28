@@ -101,7 +101,7 @@ set_option linter.unusedSimpArgs false
     · intro _; exact continuations.2.1
     · exact ⟨by have := ledger.1.2.2.2.1; simpa [reset] using
         (show s.ntok+0 ≤ 2*a.n+1 from by omega),capacity⟩
-  
+
   let refused := put (badScope scope) "refusal" (Val.nat .u32 1)
   have refusedSource : LineSource a c refused l s l.header.count savedDepth 1 1 := source.bind_bad.put_refusal
   have consumed : Inputs t [("consumed@5293",u64 a.n)] :=

@@ -91,7 +91,7 @@ theorem attr_pair_body {rank : Nat} (pair : AttrPair a state count paid c scope 
         levelAddress,attributesField,recordAddress,Nat.mul_comm,base,view.heap.2] using initialized
   have finalView : RootView a t (clearLevelScope a entered i) state count :=
     ⟨current,view.params.store,state_store view.fields,schema_store view.schema,consumed,
-      view.countRead,view.consumed,view.writableState,view.writableCount,heap⟩
+      view.countRead,view.consumed,view.writableState,view.writableCount,view.writableConsumed,heap⟩
   have pending : t.todo = base.todo := by cases checked.segment <;> assumption
   exact ⟨t,clearLevelScope a entered i,path,pending,⟨finalView,stack_after_attrs pair.view.ir.1 effect pair.stack,range⟩,
     sourceBody.to_path,(by

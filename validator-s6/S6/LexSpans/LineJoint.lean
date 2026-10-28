@@ -46,7 +46,7 @@ theorem line_joint (view : RootView a c source current count)
     effect.allowed (by decide) view.writableCount
   have rootView : RootView a t (lineScope source current) (RootPhysical.raised current) count :=
     ⟨after.1,params,fields,schema,irConsumed,(effect.machineRead (by decide)).trans view.countRead,
-      (effect.machineRead (by decide)).trans view.consumed,writableState,writableCount,heap⟩
+      (effect.machineRead (by decide)).trans view.consumed,writableState,writableCount,effect.allowed (by decide) view.writableConsumed,heap⟩
   have free := view.params.locals "physical_end" (by decide)
   have cursorRead : machineRead (lineScope source current).context (lineScope source current).loans "physical_end" =
       .ok (Val.nat .size current.base) := read_bind_scalar free

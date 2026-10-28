@@ -60,7 +60,8 @@ theorem root_emit_joint (helpers : Joint.HelpersReady) (view : RootView a c sour
     ⟨currentT,params,fields,schema,consumed,(sourceOther "count" (by decide)).trans view.countRead,
       (sourceOther "consumed" (by decide)).trans view.consumed,
       (by simpa only [loans,readonly] using view.writableState),
-      (by simpa only [loans,readonly] using view.writableCount),shared.1,shared.2.1⟩
+      (by simpa only [loans,readonly] using view.writableCount),
+      (by simpa only [loans,readonly] using view.writableConsumed),shared.1,shared.2.1⟩
   exact ⟨t,final,checked,effect,finalView,RootSplit.Structural.stack_after_token view.ir.1 effect prefix_.1 stack,
     other,ScanLine.Prefix.invoke call ScanLine.Prefix.nil,sourceOther,loans,readonly⟩
 

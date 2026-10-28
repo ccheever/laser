@@ -48,7 +48,7 @@ theorem refusal_write_source_joint (ready : DepthReady a c state l.header.count 
   have view : RootView a t (refusalFieldsScope a scope state.nref code state.line bad) (depthState state depth) l.header.count :=
     ⟨written_current written,source.view.params.store.store.store,state_store (state_store (state_store source.view.fields)),
       schema_store (schema_store (schema_store source.view.schema)),consumed,source.view.countRead,source.view.consumed,
-      source.view.writableState,source.view.writableCount,heap⟩
+      source.view.writableState,source.view.writableCount,source.view.writableConsumed,heap⟩
   have after : LineSource a t (refusalFieldsScope a scope state.nref code state.line bad) l (depthState state depth) l.header.count depth code bad :=
     ⟨view,source.line.after (fun _ _ => rfl),source.savedCount,source.savedDepthRead,source.refusal,source.badCol,source.writableRefusal,source.writableBad⟩
   exact ⟨t,path,written,todo,after,(by simpa only [depthState] using refusal_fields_source source index)⟩

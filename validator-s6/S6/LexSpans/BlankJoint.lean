@@ -56,7 +56,7 @@ theorem blank_joint (helpers : Joint.HelpersReady) (view : RootView a c source c
     have finalView : RootView a t (putField source "s" "base" (Val.nat .size next)) {current with base := next} count :=
       ⟨by simpa only [hf,ite_true] using after.1,view.params.state_put view.fields (by decide : "base" ∈ stateNames),
         sourceFields,sourceSchema,irConsumed,(changed.machineRead (by decide)).trans view.countRead,
-        (changed.machineRead (by decide)).trans view.consumed,view.writableState,view.writableCount,
+        (changed.machineRead (by decide)).trans view.consumed,view.writableState,view.writableCount,view.writableConsumed,
         heap.1.trans (congrArg State.mem changed.heap).symm,heap.2.trans (congrArg State.initialized changed.heap).symm⟩
     have sourcePath : ScanLine.Prefix fullLayouts fullProgram [.branch blankCondition blankBody []] source .continueLoop
         (putField source "s" "base" (Val.nat .size next)) := by

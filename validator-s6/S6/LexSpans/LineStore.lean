@@ -15,7 +15,7 @@ theorem LineSource.store (source : LineSource a c scope l state count depth code
     (heap : Joint.Entry.heap t (storeField scope addr field value)) :
     LineSource a t (storeField scope addr field value) l state count depth code bad := by
   refine ⟨⟨current,source.view.params.store,state_store source.view.fields,schema_store source.view.schema,
-    consumed,source.view.countRead,source.view.consumed,source.view.writableState,source.view.writableCount,heap⟩,
+    consumed,source.view.countRead,source.view.consumed,source.view.writableState,source.view.writableCount,source.view.writableConsumed,heap⟩,
     source.line.after (fun _ _ => rfl),source.savedCount,source.savedDepthRead,source.refusal,source.badCol,source.writableRefusal,source.writableBad⟩
 
 end S6.LexSpans

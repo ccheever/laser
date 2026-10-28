@@ -27,7 +27,7 @@ theorem LineSource.reset_count (source : LineSource a c scope l state old depth 
     rcases member with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp)
   have view : RootView a t final state l.header.count :=
     ⟨current,params,fields,schema,consumed,read_put_scalar (Bool.or_eq_false_iff.mp source.view.writableCount).2,
-      (changed.machineRead (by decide)).trans source.view.consumed,source.view.writableState,source.view.writableCount,heap⟩
+      (changed.machineRead (by decide)).trans source.view.consumed,source.view.writableState,source.view.writableCount,source.view.writableConsumed,heap⟩
   exact ⟨view,source.line.after (RootRest.local changed (by simp [rootWorkingNames])),
     (changed.machineRead (by decide)).trans source.savedCount,(changed.machineRead (by decide)).trans source.savedDepthRead,
     (changed.machineRead (by decide)).trans source.refusal,(changed.machineRead (by decide)).trans source.badCol,

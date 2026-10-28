@@ -57,7 +57,7 @@ theorem copy_pair_body (pair : CopyPair a current count c source i) (inside : i 
   have heap : Joint.Entry.heap t final := ⟨mem.trans heapModel.1,init.trans heapModel.2⟩
   have finalView : RootView a t final current count :=
     ⟨currentIR,enteredView.params.store.store,enteredView.fields,enteredView.schema,consumed,
-      enteredView.countRead,enteredView.consumed,enteredView.writableState,enteredView.writableCount,heap⟩
+      enteredView.countRead,enteredView.consumed,enteredView.writableState,enteredView.writableCount,enteredView.writableConsumed,heap⟩
   have pending : t.todo = base.todo := by cases checked.segment <;> assumption
   have roots : CopyRest source final := by
     intro name absent

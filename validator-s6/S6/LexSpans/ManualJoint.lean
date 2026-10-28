@@ -60,7 +60,7 @@ theorem manual_joint (view : RootView a c source current count)
       state_put fields (by decide : "ntok" ∈ stateNames),
       Schema.state_put_ok schema fields (by decide : "ntok" ∈ stateNames),consumed,
       (changed.machineRead (by decide)).trans started.countRead,(changed.machineRead (by decide)).trans started.consumed,
-      started.writableState,started.writableCount,
+      started.writableState,started.writableCount,started.writableConsumed,
       heap.1.trans (congrArg State.mem changed.heap).symm,heap.2.trans (congrArg State.initialized changed.heap).symm⟩
   have inside : current.ntok < a.tokenCapacity := by have := credit.1; have := credit.2; omega
   have roots : RootRest source final := by

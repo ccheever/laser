@@ -1500,6 +1500,8 @@ remain unchanged. This lane performs no staging or commits; the orchestrator own
 | Start | 2026-10-28T01:13:26Z | Rules and frozen contracts read. |
 | M0 | 2026-10-28T01:16:04Z | Entry built and frozen; clause/source pointers in `S6/LexSpans/M0.md`. |
 | M2 | 2026-10-28T01:29:35Z | `lex_spans_trap_closed` built, with exactly the three permitted axioms. |
+| M1 | 2026-10-28T04:55:25Z | `lex_spans_normal_closed` built, with exactly the three permitted axioms. |
+| M3 | 2026-10-28T04:59:46Z | Full build, axiom audit, source regressions and repository checks passed. |
 
 [observed] `S6.LexSpans.root_entry` in `RootWitness.lean`
 constructs the frozen entry at a source parameter Scope from S3's raw root input.
@@ -1507,7 +1509,17 @@ constructs the frozen entry at a source parameter Scope from S3's raw root input
 allocated frame and initial initialization map; `IRContinuation*.lean` extends
 only the active or suspended root continuation, preserving every state bit.
 `SourceAsserts.lean` proves the five actual source assertions as a permission-aware
-prefix. The complete source normal joint remains work in progress.
+prefix. `Closed.lean` composes `helpers_ready` and `scan_line_normal_closed`
+into `lex_spans_normal_closed`: the outer line loop, indentation and both stack
+copies, the actual `ScanLineEntry` call, refusal recording, closing emits, and
+the `LexOut` return. The result preserves equality of every heap byte and
+initialization bit, including all four inout buffers. Every emit uses the
+field-order-independent entry at its actual caller Scope.
+
+[inferred] Internal loop views carry a writable `consumed` local so refusal
+code 20 can assign the consumed prefix. The fresh mutable binding establishes
+this permission. An internal value-schema invariant preserves State field
+kinds through callee copy-out. Neither fact strengthens the frozen entry.
 
 [observed] `FrameReady`'s existing call-rank clause implies the root caller stack
 is empty (`root_frame_callers`): lex_spans has the maximum frozen rank, four.
@@ -1520,3 +1532,21 @@ nested callees and partial writes. `lex_spans_ir` supplies checked completion;
 `checked_no_within_failure` excludes those antecedents before the captured return.
 Malformed execution, exhaustion and failures in the later continuation are not
 admitted by the frozen Trap interface. This proof assumes no source execution.
+
+[observed] Final verification:
+
+| Command | Result |
+|---|---|
+| `LEAN_NUM_THREADS=1 lake build` | 3,050 jobs; all 2,332 printed axiom reports use permitted subsets. |
+| `LEAN_NUM_THREADS=1 lake env lean S6/LexSpansAxioms.lean` | 3/3 reports use exactly `propext`, `Classical.choice`, `Quot.sound`, including both closed headlines and `root_entry`. |
+| `python3 check_source.py --self-test` | 23/23 source round trips; 104/104 normalization/mutation regressions. |
+| `npm run check` | Passed: 22/22 caps regressions; 5,612 references, zero errors or unchecked references. |
+| `git diff --check` | Passed. A separate read of all 175 proof/audit modules found no trailing whitespace or files over 1,500 lines; the largest is 274 lines. |
+
+[observed] The frozen entry's SHA-256 remains
+`9d3a7611f6f50e0099befb2b3ea8ae3688855b8fee51c5c5c79ba1c85bfe1c7d`.
+The joint, helper/scan contracts and frozen IR have no changes from b4b4288e.
+The repository gate inspects tracked files; the newly created, untracked modules
+are covered by the Lean import closure and the separate size/whitespace check.
+The orchestrator must rerun the tracked-file gate after adding them. This lane
+has not staged or committed anything. No proof obligation remains open.

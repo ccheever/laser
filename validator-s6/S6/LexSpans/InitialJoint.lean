@@ -23,6 +23,7 @@ structure Header (a : EntryInput) (head : RootSplit.Head) (source : Scope) : Pro
   consumed : machineRead source.context source.loans "consumed" = .ok (Val.nat .size a.n)
   writableState : (source.readonly.contains "s" || source.loans.contains "s") = false
   writableCount : (source.readonly.contains "count" || source.loans.contains "count") = false
+  writableConsumed : (source.readonly.contains "consumed" || source.loans.contains "consumed") = false
   shared : SharedStateAgree lexSpansFn head.c.frame head.c.state source.context
 
 theorem initial_joint (ready : FrameReady lexSpansFn c) (contract : LexSpansEntry a c entry) :
@@ -58,7 +59,9 @@ theorem initial_joint (ready : FrameReady lexSpansFn c) (contract : LexSpansEntr
     simp [initializedScope,attributesScope,indentScope,countScope,literalScope,storeField,S6.ScanLine.bind,freeState,freeStateMem]
   have writableCount : ((initializedScope a entry).readonly.contains "count" || (initializedScope a entry).loans.contains "count") = false := by
     simp [initializedScope,attributesScope,indentScope,countScope,literalScope,storeField,S6.ScanLine.bind,freeCount,freeCountMem]
-  exact ⟨head,path,⟨inv,sourceParams,sourceState,(by simpa only [count] using countRead),consumedRead,writableState,writableCount,shared⟩,
+  have writableConsumed : ((initializedScope a entry).readonly.contains "consumed" || (initializedScope a entry).loans.contains "consumed") = false :=
+    writable_bind_mutable freeConsumed
+  exact ⟨head,path,⟨inv,sourceParams,sourceState,(by simpa only [count] using countRead),consumedRead,writableState,writableCount,writableConsumed,shared⟩,
     source_initialization contract,previous⟩
 
 #print axioms initial_joint

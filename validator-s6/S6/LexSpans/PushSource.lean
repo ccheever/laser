@@ -80,7 +80,7 @@ theorem LineSource.pushed (source : LineSource a c scope l state count depth cod
     rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp)
   have view : RootView a t final state (count+1) :=
     ⟨current,params,finalFields,finalSchema,consumed,read_put_scalar (Bool.or_eq_false_iff.mp source.view.writableCount).2,
-      (changed.machineRead (by decide)).trans source.view.consumed,source.view.writableState,source.view.writableCount,heap⟩
+      (changed.machineRead (by decide)).trans source.view.consumed,source.view.writableState,source.view.writableCount,source.view.writableConsumed,heap⟩
   have roots : RootRest scope final := by
     intro name absent
     exact read_put_other (s := middle) (name := "count") (value := Val.nat .size (count+1))

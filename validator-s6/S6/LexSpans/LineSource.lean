@@ -106,7 +106,7 @@ theorem LineSource.clear (source : LineSource a c scope l state count depth code
   have view : RootView a t (clearScope scope) (RootSplit.IndentScan.reset state) count :=
     ⟨current,params3,clear_state source.view.fields,schema3,consumed,
       (changed.machineRead (by decide)).trans source.view.countRead,(changed.machineRead (by decide)).trans source.view.consumed,
-      source.view.writableState,source.view.writableCount,
+      source.view.writableState,source.view.writableCount,source.view.writableConsumed,
       heap.1.trans (congrArg State.mem changed.heap).symm,heap.2.trans (congrArg State.initialized changed.heap).symm⟩
   exact ⟨view,source.line.after (RootRest.local changed (by simp [rootWorkingNames])),
     (changed.machineRead (by decide)).trans source.savedCount,(changed.machineRead (by decide)).trans source.savedDepthRead,
