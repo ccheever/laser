@@ -7,7 +7,7 @@
 **Systems:** Language, Compiler, Pilot, Interop
 **Author:** Claude (Opus 5.5), requested by ccheever
 **Date:** 2026-10-27
-**Revision:** Claude (Opus 5.5), 2026-10-27, after two panel passes (GPT, Claude, xAI; §11). Pass 1: no general CPU backend of our own; C/LLVM for speed beside the certified fragment backend; scoring against the strongest Rust on product paths; the ratchet as search over schedules of certified passes; T1 split into check-removing proofs and mandatory GPU launch conditions; the GPU phase narrowed to bulk operations in MSL. Pass 2: the answer to "faster than Rust" restated as reaching the hand-tuned ceiling with proofs at lower cost, and the title changed to match; every speed figure reported with its proof tier; the GPU gate changed to parity with the hand-fused arm plus checked guarantees; GPU float results moved to the trusted base; GPU primitives built from bulk passes so the shared theorem covers them; the checker experiment given an expressiveness gap, a fixed pass set and kernels of different shape; T1 automation measured first; matrix-shaped GPU work raised as a decision; goal order no longer split. Then, the same day, ccheever answered decision 6 ("i think we might need a tile compiler"), named local inference in Exposé as the consumer, and accepted the panel's recommendations for decisions 1–5 (§9; route (b)'s stop was later overridden). A tile compiler was added, then reviewed by its own panel (§11.3). On the panel's advice it was deferred behind a measured trigger, after a binding baseline, decode primitives and checked fusion.
+**Revision:** Claude (Opus 5.5), 2026-10-27, after two panel passes (GPT, Claude, xAI; §11). Pass 1: no general CPU backend of our own; C/LLVM for speed beside the certified fragment backend; scoring against the strongest Rust on product paths; the ratchet as search over schedules of certified passes; T1 split into check-removing proofs and mandatory GPU launch conditions; the GPU phase narrowed to bulk operations in MSL. Pass 2: the answer to "faster than Rust" restated as reaching the hand-tuned ceiling with proofs at lower cost, and the title changed to match; every speed figure reported with its proof tier; the GPU gate changed to parity with the hand-fused arm plus checked guarantees; GPU float results moved to the trusted base; GPU primitives built from bulk passes so the shared theorem covers them; the checker experiment given an expressiveness gap, a fixed pass set and kernels of different shape; T1 automation measured first; matrix-shaped GPU work raised as a decision; goal order no longer split. Then, the same day, ccheever answered decision 6 ("i think we might need a tile compiler"), named local inference in Exposé as the consumer, and accepted the panel's recommendations for decisions 1–5 (§9; route (b)'s stop was later overridden). A tile compiler was added, then reviewed by its own panel (§11.3). The panel advised deferring it behind a measured trigger; ccheever overrode that ("let's build the tile compiler now"), and §5.7.6 is the build plan.
 **Related:** LLP 0000.000 (the five goals), LLP 0001.013 (GPU computation, the covering design for device contracts), LLP 0001.001 (variants), LLP 0002.000 and LLP 0002.001 (verification, `laser prove`), LLP 0002.003 and LLP 0002.003.001 (the validated backend and its measurements), LLP 0003.013 (Mojo), LLP 0003.015 (LLVM and MLIR), LLP 0003.048 (Bend), LLP 0006.033 (device memory), LLP 0009 (the verified core), [NOT-DOING](../rules/NOT-DOING.md). Reviews: pass 1 [input](reviews/0010-faster-than-rust-cpu-and-gpu.panel-input.md), [GPT](reviews/0010-faster-than-rust-cpu-and-gpu.astra.md), [Claude](reviews/0010-faster-than-rust-cpu-and-gpu.fable.md), [xAI](reviews/0010-faster-than-rust-cpu-and-gpu.grok.md); pass 2 [input](reviews/0010-faster-than-rust-cpu-and-gpu.pass2.panel-input.md), [GPT](reviews/0010-faster-than-rust-cpu-and-gpu.pass2.astra.md), [Claude](reviews/0010-faster-than-rust-cpu-and-gpu.pass2.fable.md), [xAI](reviews/0010-faster-than-rust-cpu-and-gpu.pass2.grok.md).
 
 ## Summary
@@ -44,7 +44,8 @@ write up an RFC". ccheever framed speed-first as a question, not a decision.
   needs a tile compiler that NOT-DOING currently excludes. ccheever
   answered decision 6 with "i think we might need a tile compiler". The
   panel then reviewed that and recommended deferring it behind a measured
-  trigger, starting from local inference in Exposé (§5.7).
+  trigger. ccheever overrode the deferral ("let's build the tile compiler
+  now"), so it is being built now, for local inference in Exposé (§5.7).
 
 [inferred] **The plan.**
 
@@ -70,9 +71,9 @@ write up an RFC". ccheever framed speed-first as a question, not a decision.
    - Then build decode primitives as checked MSL templates with bit-exact
      dequantization, and plan fusion across the model's graph with checked
      legality.
-   - Open a tile compiler only when the profile finds a kernel it needs. If
-     one is built, it uses a small tile IR of our own with searched
-     schedules and no heuristic optimizer.
+   - Build the tile compiler now, at ccheever's direction: a small tile IR
+     of our own with searched schedules and no heuristic optimizer. The
+     build plan is §5.7.6.
 
 [inferred] The panel converged on keeping LLP 0000.000's goal order, and
 ccheever accepted the panel's recommendations for decisions 1–5 (§9). Under
@@ -446,8 +447,12 @@ tile section". [inferred] The panel reviewed a first version of this
 section that committed to building a tile compiler (§11.3). All three seats
 recommended **deferring the full compiler and gating it on measured product
 evidence** (GPT 0.89, xAI 0.81, Claude 0.70). This section is the revision.
-The tile compiler stays a planned path with an explicit trigger, not a
-phase that starts on a date.
+[confirmed] ccheever, 2026-10-27, after reading the panel's result: "let's
+build the tile compiler now". [inferred] This overrides the deferral and
+removes step 5's trigger in §5.7.3. Everything else the panel asked for
+still governs the build: the end-to-end gate (§5.7.5), the design
+constraints (§5.7.4), and checking the code that ships. The build plan is
+§5.7.6.
 
 #### 5.7.1 The product: local inference in Exposé
 
@@ -590,6 +595,32 @@ gates. Results under a tile kernel's float envelope are checked for token
 agreement on a fixed prompt corpus (xAI seat). If Exposé does not value
 the guarantees, the right answer is to bind MLX and stop (Claude seat).
 
+#### 5.7.6 Build plan
+
+[inferred] **Implementer:** the orchestrating agent in session laser-d1
+(Claude Opus 5.5). Implementation runs in codex lanes on Studio B, an M5
+Ultra with Metal 4. **Start:** 2026-10-28. Studio A stays reserved for the
+lexer's official timings, and official GPU timings are taken on a quiet
+machine and recorded with the machine's load. The code is a new
+zero-dependency workspace crate, `crates/laser-tile`. It emits MSL and a
+small Objective-C host driver, compiles both with the system toolchain,
+and runs them, the way `laser-native` emits C. Laser source syntax for
+tiles comes after the IR works; until then kernels are written in the
+IR's text form.
+
+| Milestone | Items (each checkable) | Depends on |
+|---|---|---|
+| TC0 Pins and bar | (1) Metal and MSL inventory on this SDK and GPU: SIMD-group matrix operations, Metal Performance Primitives tensor operations, bf16; (2) model shapes fixed for a Llama-3.2-1B-class model with synthetic weights and one 4-bit block format; (3) MPS GEMM and a hand-written SIMD-group-matrix MSL GEMM timed at those shapes; (4) MLX and llama.cpp arms installed, pinned and timed | — |
+| TC1 Tile IR | (1) data model and text form; (2) reference interpreter with f32, f16, bf16 and integer semantics; (3) structural validator: shapes, one program per output tile, edge-tile bounds; (4) tests | — |
+| TC2 Emitter and driver | (1) MSL emitter for elementwise, reduction and matrix-product tiles with schedule parameters; (2) host driver: buffers, dispatch, device timing; (3) differential runs against the reference under a declared envelope; (4) a `laser tile` command | TC1 |
+| TC3 Pattern checker | (1) the threadgroup-and-barrier IR as the emitter's last stage; (2) a race and barrier-uniformity checker; (3) run on every emitted kernel, with negative tests | TC2 |
+| TC4 Inference kernels | (1) 4-bit matrix-vector product with fused dequantization; (2) fp16 GEMM through SIMD-group matrix operations; (3) decode attention with a split-KV combine, as a named primitive; (4) on-device schedule search | TC2, TC3 |
+| TC5 Lean | (1) Lean semantics of the tile operations; (2) bit-exact dequantization proof; (3) output-tile disjointness theorem | TC1 |
+| TC6 End to end | (1) one fused transformer layer for decode and prefill; (2) tokens per second for that layer against MLX and llama.cpp | TC4 |
+
+[inferred] The program has 24 items, and progress is reported against
+them. TC0, TC1 and TC5 start in parallel.
+
 ## 6. Plan
 
 [inferred] Each phase has evidence and a stop rule. No phase adds a
@@ -603,11 +634,11 @@ blocking check.
 | 3. Checker experiment | §4.3 rule 4: a fixed pair of interacting transformations, certified on the lexer and a kernel of different shape, composed | Certification cost; expressiveness gap | Either number not small and falling: T2 stays optional, and both numbers are the published price |
 | 4. T1 by default | Check-removing proofs on by default; residual checks reported | Checks deleted and speed gained, per program | Automation leaves most hot checks |
 | 2b. Inference baseline and decode primitives (§5.7.3 steps 1–4) | Exposé's model through bound MLX or llama.cpp kernels; profile; pin the Metal matrix and tensor primitives; decode primitives as pattern-checked MSL templates with bit-exact dequantization; checked fusion plans | Decode and prefill tokens per second against MLX and llama.cpp; guarantees delivered; agent-hours | A primitive does not match its bound kernel on the profiled shapes: keep the binding for that kernel |
-| 5. Tile compiler (§5.7.3 step 5, §5.7.4) | Only on its trigger: a small tile IR of our own, schedules searched on the device, the pattern checker on the shipped code | The same end-to-end bar, on the kernel that triggered it | Not within the agreed distance after its box: keep that kernel bound |
+| 5. Tile compiler (§5.7.4, §5.7.6) | Started 2026-10-28 at ccheever's direction: a small tile IR of our own, schedules searched on the device, the pattern checker on the shipped code | §5.7.5's end-to-end bar | TC4's kernels not within the agreed distance of their bound kernels after their box: keep those kernels bound and report |
 
 [inferred] Phases 0, 1, 2 and 2b can run in parallel. Phase 2b's
 primitives start after phase 0 measures the prefill/decode split. Phase 5
-starts only on its trigger. Phase 3 starts once a
+runs now, beside them (§5.7.6). Phase 3 starts once a
 second kernel of different shape is in the fragment. S6 (front-end trust)
 continues unchanged. Without it, "proved" means "proved from the IR".
 
@@ -625,12 +656,13 @@ transformation.
 [inferred] NOT-DOING movement. Decision 5 has been applied for bulk
 operations (§9). The tile-compiler line remains a proposal:
 
-- **"GPU compiler"** has moved off the list for bulk operations and the
-  composed primitive library, emitted as MSL (applied). **Proposed, not
-  applied:** a tile compiler for Metal (§5.7), only when its trigger
-  fires. The tile panel recommended keeping it on the list until then
-  (§11.3). Decode primitives are named MSL primitives under §5.4 and need
-  no further movement. Other GPU targets stay on the list.
+- **"GPU compiler"** has moved off the list (applied) for:
+  - bulk operations and the composed primitive library, emitted as MSL
+    (decision 5);
+  - a tile compiler for Metal (§5.7), at ccheever's direction, overriding
+    the tile panel's deferral.
+
+  Other GPU targets stay on the list.
 - **"A general-purpose compiler backend of our own"** stays on the list.
   The existing fragment lowering keeps its exception, and gains passes
   only under §4.3.
@@ -664,7 +696,7 @@ difference is the proofs.
 | 3 | First GPU target | All three: Metal, bulk operations only (0.88–0.96) | §5 |
 | 4 | Budget | All three: stop route (b)'s lexer-only layers; fund one bounded checker experiment (0.71–0.90) | §4.3 rule 4, after phase 0 |
 | 5 | Scope fence | All three: restricted MSL for bulk operations and the primitive library; a general backend and a tile compiler stay excluded (0.85–0.95) | §7, including a Metal tile compiler after decision 6 |
-| 6 | Which GPU work do you expect to move? | Raised by Claude, pass 2 | **Answered** by ccheever, 2026-10-27: "i think we might need a tile compiler", with local inference in Exposé as the consumer. After the tile panel (§11.3): phase 2b now, phase 5 on its trigger (§5.7). |
+| 6 | Which GPU work do you expect to move? | Raised by Claude, pass 2 | **Answered** by ccheever, 2026-10-27: "i think we might need a tile compiler", with local inference in Exposé as the consumer. After the tile panel (§11.3), ccheever overrode its deferral: "let's build the tile compiler now". Phase 5 runs now (§5.7.6). |
 
 [confirmed] ccheever, 2026-10-27, after reading the table: "go with the
 panel recs for decisiosn 1-5". In effect:
@@ -828,4 +860,6 @@ decode is bound by. Claude's position holds; see §5.7.1.
 
 [inferred] Not run: a second pass. The panel moved the direction away from
 what ccheever proposed ("might need a tile compiler"), so the
-disagreement goes to ccheever rather than to another round.
+disagreement went to ccheever rather than to another round. [confirmed]
+ccheever, 2026-10-27: "let's build the tile compiler now". The deferral is
+overridden, and the panel's other findings stand (§5.7).
