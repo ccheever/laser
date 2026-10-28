@@ -819,14 +819,26 @@ exact ties use declaration order.
 exclude when `max(epoch medians)/min(epoch medians)-1 > 0.15`. Equality is
 allowed. This guard detects the recorded regime shifts; it is not a confidence
 interval or a promise that subsequent device state will remain stable.
+Non-finite epoch medians or spread are unstable. Sample intervals must be
+finite and within the declared inclusive range 1 ns–60 s before ranking.
 Unstable candidates retain all samples and cannot win. A search with no stable
 eligible candidate returns exit 1, retains its journal, and writes no schedule.
 
-[observed] Timing acquires `~/projects/laser-lanes/.gpu-timing.lock` with atomic
-`mkdir`, retries every 15 seconds, and releases it with `rmdir` after each epoch
-or ordinary error. Candidate child processes are bounded to 120 seconds and
-the epoch budget to 540 seconds, below the ten-minute hold limit. A budget
-exhaustion aborts without publishing a partial winner. A space exceeding 4096
+[observed] Admission, replay, and each timing epoch acquire
+`~/projects/laser-lanes/.gpu-timing.lock` with atomic `mkdir` and release it
+with `rmdir`. TC3 emission and CPU reference preparation precede acquisition;
+epoch dispatches reuse that checked source without nesting acquisitions.
+Contenders retry every 15 seconds. The `pid` file records the holder PID and
+lock start time (Unix nanoseconds). Only a dead recorded PID permits recovery;
+a live/reused PID, missing PID file (shell holder), or incomplete owner record
+is never taken over. SIGINT/SIGTERM set a cancellation flag; watchdog unwinding
+kills the owned process group and reaps the child before releasing the lock.
+Cleanup failure is fatal. Candidate work, including driver compilation, is
+bounded to 120 seconds; snapshot commands each have a five-second watchdog.
+All children use separate process groups and are killed/reaped on handle drop.
+The absolute epoch budget is 540 seconds, below the ten-minute hold limit.
+It is checked after every dispatch, before completing an epoch, and before
+publication; exhaustion aborts the search without publishing a partial winner. A space exceeding 4096
 candidates is rejected before search, without pruning. Existing output or
 journal paths are never overwritten. Timing evidence is explicitly unofficial
 (Studio B, shared); process snapshots do not prove GPU exclusivity.
@@ -843,8 +855,16 @@ rejection. The final `laser-tile-schedule-v1` JSON stores `winner`, fully specif
 must be exact JSON integers with magnitude below 9e15. Publication is atomic.
 
 [observed] `laser tile run --schedule schedule.json` uses the embedded source,
-rechecks its hash, re-lowers and runs TC3, then requires the same emitted MSL,
-dispatches, input/reference hashes, numerical envelopes and driver source hash.
+recomputes the journal SHA-256 and verifies its completed selection before
+re-lowering. The document's winner, canonical schedule (including unused
+parameters and all lowering choices), and evidence must match that winner's
+checked row. It must have no rejection, be stable, and contain every declared
+epoch and sample. Replay recomputes ranks from retained intervals and requires
+the selection to win. It rechecks the source hash and TC3, then compares emitted
+MSL, dispatches, input/reference hashes, numerical envelopes, driver source
+hash, and canonical schedule embedded in the evidence. Older v1 documents
+without this evidence require retuning. The journal path is absolute when
+published; moving evidence requires updating that path in the schedule.
 It runs the device once and revalidates every output. It reports correctness,
 not a benchmark time. Schedule overrides and debug-check bypasses are refused.
 The source's original filesystem path is provenance, not a replay dependency.

@@ -87,7 +87,7 @@ pub(crate) fn string<'a>(v: &'a Json, name: &str) -> Result<&'a str> {
         .as_str()
         .ok_or_else(|| error(format!("invalid string field {name}")))
 }
-fn integer(v: &Json, name: &str) -> Result<usize> {
+pub(crate) fn integer(v: &Json, name: &str) -> Result<usize> {
     field(v, name)?
         .as_i64()
         .and_then(|v| usize::try_from(v).ok())
@@ -164,7 +164,15 @@ pub(crate) fn provenance(source: &str, source_path: &Path) -> Result<Json> {
     ]))
 }
 fn command_output(program: &str, args: &[&str]) -> String {
-    match Command::new(program).args(args).output() {
+    let run = || {
+        let scratch = crate::host::Scratch::new(&std::env::temp_dir())?;
+        crate::tune_process::bounded_output(
+            Command::new(program).args(args),
+            &scratch.0,
+            crate::tune_process::Deadline::after(Instant::now(), Duration::from_secs(5)),
+        )
+    };
+    match run() {
         Ok(o) => format!(
             "{}{}",
             String::from_utf8_lossy(&o.stdout),
@@ -238,7 +246,10 @@ impl Journal {
             .create_new(true)
             .open(&path)
             .map_err(io_error)?;
-        Ok(Self { path, file })
+        Ok(Self {
+            path: fs::canonicalize(path).map_err(io_error)?,
+            file,
+        })
     }
     pub fn record(&mut self, mut value: Json) -> Result<()> {
         value.set("unofficial", true);
@@ -256,7 +267,12 @@ impl Journal {
             ("message", e.message.clone().into()),
         ]))
     }
-    pub fn publish(&mut self, output: &Path, value: &Json) -> Result<()> {
+    pub fn publish(
+        &mut self,
+        output: &Path,
+        value: &Json,
+        deadline: Option<crate::tune_process::Deadline>,
+    ) -> Result<Json> {
         self.file.sync_all().map_err(io_error)?;
         let mut value = value.clone();
         value.set("unofficial", true);
@@ -276,7 +292,12 @@ impl Journal {
         file.sync_all().map_err(io_error)?;
         // Same-filesystem publication is atomic and refuses to replace an
         // existing winner, including one created since Journal::create.
-        fs::hard_link(&temporary, output).map_err(io_error)
+        crate::tune_process::check_signal()?;
+        if let Some(d) = deadline {
+            d.remaining()?;
+        }
+        fs::hard_link(&temporary, output).map_err(io_error)?;
+        Ok(value)
     }
 }
 
@@ -340,52 +361,4 @@ pub(crate) fn result_json(r: &CandidateResult) -> Json {
             r.rejection.as_ref().map(|e| Json::from(e.code)).into(),
         ),
     ])
-}
-
-pub(crate) struct TimingLock {
-    pub path: PathBuf,
-    start: Instant,
-}
-impl TimingLock {
-    pub fn acquire() -> Result<Self> {
-        let home = std::env::var_os("HOME")
-            .ok_or_else(|| io_error("HOME is required for the shared timing lock"))?;
-        let path = PathBuf::from(home).join("projects/laser-lanes/.gpu-timing.lock");
-        loop {
-            match fs::create_dir(&path) {
-                Ok(()) => {
-                    return Ok(Self {
-                        path,
-                        start: Instant::now(),
-                    });
-                }
-                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                    eprintln!("tile tune: waiting for shared GPU timing lock (retry in 15s)");
-                    std::thread::sleep(Duration::from_secs(15));
-                }
-                Err(e) => return Err(io_error(e)),
-            }
-        }
-    }
-    pub fn remaining(&self) -> Result<Duration> {
-        Duration::from_secs(540)
-            .checked_sub(self.start.elapsed())
-            .filter(|d| d.as_secs() > 0)
-            .ok_or_else(|| {
-                Diagnostic::new(
-                    "E_TUNE_TIMEOUT",
-                    "epoch exhausted its 540 second lock budget; use a smaller declared space",
-                )
-            })
-    }
-    pub fn elapsed(&self) -> f64 {
-        self.start.elapsed().as_secs_f64()
-    }
-}
-impl Drop for TimingLock {
-    fn drop(&mut self) {
-        if let Err(e) = fs::remove_dir(&self.path) {
-            eprintln!("tile tune: could not release {}: {e}", self.path.display());
-        }
-    }
 }

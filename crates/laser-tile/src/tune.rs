@@ -4,13 +4,15 @@
 use crate::gemv::GemvSchedule;
 use crate::lowered::MatmulLowering;
 use crate::tune_io::{self as io, Journal, hash, object};
+use crate::tune_lock::TimingLock;
+use crate::tune_process::{self, Deadline};
 use crate::*;
 use laser_core::Json;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     sync::Arc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 pub type Values = BTreeMap<String, String>;
@@ -131,7 +133,7 @@ impl Default for SearchOptions {
     }
 }
 impl SearchOptions {
-    fn validate(&self) -> Result<()> {
+    pub(crate) fn validate(&self) -> Result<()> {
         if !(3..=100).contains(&self.epochs)
             || !(20..=10000).contains(&self.runs)
             || !self.instability.is_finite()
@@ -242,6 +244,7 @@ impl Bound {
 pub(crate) struct Prepared {
     instance: Instance,
     program: Program,
+    sources: Vec<String>,
     inputs: Arc<Buffers>,
     expected: Arc<Buffers>,
     bound: Bound,
@@ -252,7 +255,11 @@ type References = BTreeMap<String, (Arc<Buffers>, Arc<Buffers>)>;
 fn prepare(kernel: &Kernel, schedule: &Schedule, references: &mut References) -> Result<Prepared> {
     let instance = instantiate(kernel, &schedule.parameters)?;
     let program = lower_schedule(&instance, schedule)?;
-    admit(instance, program, references)
+    let mut prepared = admit(instance, program, references)?;
+    prepared
+        .evidence
+        .set("schedule", io::schedule_json(schedule));
+    Ok(prepared)
 }
 
 // Kept as a distinct boundary so regression tests can feed corrupted final IR
@@ -324,6 +331,7 @@ pub(crate) fn admit(
     Ok(Prepared {
         instance,
         program,
+        sources,
         inputs,
         expected,
         bound,
@@ -350,9 +358,16 @@ fn buffer_hashes(buffers: &Buffers, instance: &Instance, access: Access) -> Json
 /// Device boundary for the shared engine. Tests supply deterministic devices;
 /// the engine still performs real lowering, TC3, and numerical comparison.
 pub(crate) trait Device {
+    // Host monotonic time; deterministic fake devices can advance it without
+    // sleeping to exercise exhaustion at individual dispatch boundaries.
+    fn now(&self) -> Instant {
+        Instant::now()
+    }
+
     fn execute(
         &mut self,
         program: &Program,
+        sources: &[String],
         buffers: &mut Buffers,
         runs: usize,
         timeout: Duration,
@@ -365,7 +380,6 @@ pub(crate) fn dispatch(
     runs: usize,
     timeout: Duration,
 ) -> Result<(DeviceBenchmark, Result<Comparison>)> {
-    prepared.program.check()?;
     let mut buffers = (*prepared.inputs).clone();
     for b in prepared
         .instance
@@ -378,7 +392,13 @@ pub(crate) fn dispatch(
             v.fill(f32::NAN);
         }
     }
-    let measured = device.execute(&prepared.program, &mut buffers, runs, timeout)?;
+    let measured = device.execute(
+        &prepared.program,
+        &prepared.sources,
+        &mut buffers,
+        runs,
+        timeout,
+    )?;
     let comparison = prepared
         .bound
         .compare(&prepared.instance, &prepared.expected, &buffers);
@@ -397,22 +417,41 @@ pub struct CandidateResult {
     pub unstable: bool,
 }
 impl CandidateResult {
-    fn rank(&mut self, options: &SearchOptions) {
+    pub(crate) fn rank(&mut self, options: &SearchOptions) {
         if self.rejection.is_some() || self.samples.len() != options.epochs {
+            return;
+        }
+        if self.samples.iter().any(|s| !valid_samples(s, options.runs)) {
+            self.unstable = true;
+            self.rejection = Some(error("device samples outside the declared 1 ns–60 s range"));
             return;
         }
         let medians: Vec<_> = self.samples.iter().map(|s| median(s)).collect();
         let lo = medians.iter().copied().fold(f64::INFINITY, f64::min);
         let hi = medians.iter().copied().fold(0.0, f64::max);
         self.epoch_spread = Some(hi / lo - 1.0);
-        self.unstable = hi / lo - 1.0 > options.instability;
+        self.unstable = medians.iter().any(|m| !m.is_finite())
+            || !stable_spread(hi / lo - 1.0, options.instability);
         self.median_seconds = Some(median(
             &self.samples.iter().flatten().copied().collect::<Vec<_>>(),
         ));
     }
 }
 
+pub(crate) fn valid_samples(samples: &[f64], count: usize) -> bool {
+    samples.len() == count
+        && count > 0
+        && samples
+            .iter()
+            .all(|v| v.is_finite() && (1e-9..=60.0).contains(v))
+}
+pub(crate) fn stable_spread(spread: f64, instability: f64) -> bool {
+    spread.is_finite() && spread >= 0.0 && spread <= instability
+}
 pub fn median(samples: &[f64]) -> f64 {
+    if samples.is_empty() {
+        return f64::NAN;
+    }
     let mut values = samples.to_vec();
     values.sort_by(f64::total_cmp);
     (values[(values.len() - 1) / 2] + values[values.len() / 2]) * 0.5
@@ -421,7 +460,9 @@ pub fn median(samples: &[f64]) -> f64 {
 pub(crate) fn winner(results: &[CandidateResult]) -> Option<usize> {
     results
         .iter()
-        .filter(|r| r.rejection.is_none() && !r.unstable && r.median_seconds.is_some())
+        .filter(|r| {
+            r.rejection.is_none() && !r.unstable && r.median_seconds.is_some_and(f64::is_finite)
+        })
         .min_by(|a, b| {
             a.median_seconds
                 .unwrap()
@@ -463,6 +504,7 @@ pub fn search(
     options: &SearchOptions,
     output: &Path,
 ) -> Result<SearchResult> {
+    let _signals = tune_process::Signals::install()?;
     let text = std::fs::read_to_string(source).map_err(io::io_error)?;
     let path = std::fs::canonicalize(source).map_err(io::io_error)?;
     search_with(
@@ -495,6 +537,7 @@ pub(crate) fn search_with(
         ("provenance", provenance.clone()),
         ("epochs", options.epochs.into()),
         ("runs_per_epoch", options.runs.into()),
+        ("sample_interval_seconds", io::numbers(&[1e-9, 60.0])),
         ("instability", options.instability.into()),
         (
             "spread_definition",
@@ -562,7 +605,7 @@ pub(crate) fn search_with(
                 ("evidence", p.evidence.clone()),
             ]))?;
             // One unreported correctness launch before ANY timed epoch.
-            let (_, comparison) = dispatch(&p, device, 1, Duration::from_secs(120))?;
+            let (_, comparison) = correctness_dispatch(&p, device, locked)?;
             let comparison = comparison?;
             journal.record(object([
                 ("event", "validated".into()),
@@ -571,6 +614,7 @@ pub(crate) fn search_with(
             ]))?;
             Ok(p)
         })();
+        tune_process::check_signal()?;
         match admitted {
             Ok(p) => {
                 prepared.insert(id, p);
@@ -582,6 +626,7 @@ pub(crate) fn search_with(
         }
         results.push(result);
     }
+    let mut last_deadline = None;
     for epoch in 0..options.epochs {
         let ids = prepared
             .keys()
@@ -593,10 +638,12 @@ pub(crate) fn search_with(
         }
         let order = epoch_order(&ids, epoch);
         let guard = if locked {
-            Some(io::TimingLock::acquire()?)
+            Some(TimingLock::acquire()?)
         } else {
             None
         };
+        let deadline = Deadline::after(device.now(), Duration::from_secs(540));
+        last_deadline = Some(deadline);
         eprintln!(
             "tile tune: epoch {}/{} ({} candidates)",
             epoch + 1,
@@ -625,24 +672,28 @@ pub(crate) fn search_with(
         ]))?;
         for (position, id) in order.into_iter().enumerate() {
             let before = io::snapshot();
-            let timeout = guard
-                .as_ref()
-                .map_or(Ok(Duration::from_secs(120)), |g| g.remaining())?;
+            let timeout = deadline.remaining_at(device.now())?.min(
+                guard
+                    .as_ref()
+                    .map_or(Ok(Duration::from_secs(120)), |g| g.remaining())?,
+            );
             let attempt = dispatch(
                 &prepared[&id],
                 device,
                 options.runs,
                 timeout.min(Duration::from_secs(120)),
             );
+            // An epoch-budget timeout is search-fatal, even on the final
+            // dispatch. Never convert it into an ordinary candidate rejection.
+            deadline.remaining_at(device.now())?;
+            if let Some(g) = &guard {
+                g.remaining()?;
+            }
             let after = io::snapshot();
+            deadline.remaining_at(device.now())?;
             match attempt {
                 Ok((measured, comparison)) => {
-                    if measured.samples_seconds.len() != options.runs
-                        || measured
-                            .samples_seconds
-                            .iter()
-                            .any(|x| !x.is_finite() || *x <= 0.0)
-                    {
+                    if !valid_samples(&measured.samples_seconds, options.runs) {
                         let e = error("device returned invalid sample count or interval");
                         journal.rejection(id, "timing", &e)?;
                         results[id].rejection = Some(e);
@@ -676,20 +727,32 @@ pub(crate) fn search_with(
                 }
             }
         }
+        deadline.remaining_at(device.now())?;
+        if let Some(g) = &guard {
+            g.remaining()?;
+        }
         journal.record(object([
             ("event", "epoch_end".into()),
             ("epoch", epoch.into()),
             ("snapshot", io::snapshot()),
             ("lock_seconds", guard.as_ref().map(|g| g.elapsed()).into()),
         ]))?;
-        drop(guard); // Release between epochs, including during ranking/output.
+        deadline.remaining_at(device.now())?;
+        if let Some(g) = guard {
+            g.remaining()?;
+            g.release()?;
+        }
+    }
+    tune_process::check_signal()?;
+    if let Some(d) = last_deadline {
+        d.remaining_at(device.now())?;
     }
     for r in &mut results {
         r.rank(options);
         journal.record(io::result_json(r))?;
     }
     let selected = winner(&results);
-    let schedule = selected.map(|id| {
+    let mut schedule = selected.map(|id| {
         object([
             ("format", "laser-tile-schedule-v1".into()),
             ("winner", id.into()),
@@ -711,8 +774,12 @@ pub(crate) fn search_with(
         ("event", "selection".into()),
         ("winner", selected.into()),
     ]))?;
+    tune_process::check_signal()?;
+    if let Some(d) = last_deadline {
+        d.remaining_at(device.now())?;
+    }
     if let Some(value) = &schedule {
-        journal.publish(output, value)?;
+        schedule = Some(journal.publish(output, value, last_deadline)?);
     }
     Ok(SearchResult {
         candidates: results,
@@ -726,9 +793,10 @@ pub(crate) fn search_with(
 /// Re-lowers, rechecks, and compares emitted source, input, reference, envelope,
 /// dispatch and driver hashes before a new correctness launch.
 pub fn replay(path: &Path) -> Result<Json> {
+    let _signals = tune_process::Signals::install()?;
     let text = std::fs::read_to_string(path).map_err(io::io_error)?;
     let document = Json::parse(&text).map_err(io::io_error)?;
-    replay_with(&document, &mut crate::tune_device::MetalDevice)
+    replay_with(&document, &mut crate::tune_device::MetalDevice, true)
 }
 
 /// Load the exact recorded plan for another host/graph consumer. This performs
@@ -745,6 +813,7 @@ fn prepare_replay(document: &Json) -> Result<(Schedule, Prepared)> {
     if io::string(document, "format")? != "laser-tile-schedule-v1" {
         return Err(error("unsupported schedule format"));
     }
+    crate::tune_replay::verify_journal(document)?;
     let provenance = io::field(document, "provenance")?;
     let source = io::string(provenance, "source")?;
     if hash(source.as_bytes()) != io::string(provenance, "source_sha256")? {
@@ -757,15 +826,15 @@ fn prepare_replay(document: &Json) -> Result<(Schedule, Prepared)> {
     let p = prepare(&parse(source)?, &schedule, &mut References::new())?;
     if p.evidence.to_string_compact() != io::field(document, "evidence")?.to_string_compact() {
         return Err(error(
-            "replay differs in emitted code, dispatch, inputs, reference, or envelope",
+            "replay differs in schedule, emitted code, dispatch, inputs, reference, or envelope",
         ));
     }
     Ok((schedule, p))
 }
 
-pub(crate) fn replay_with(document: &Json, device: &mut impl Device) -> Result<Json> {
+pub(crate) fn replay_with(document: &Json, device: &mut impl Device, locked: bool) -> Result<Json> {
     let (schedule, p) = prepare_replay(document)?;
-    let (_, comparison) = dispatch(&p, device, 1, Duration::from_secs(120))?;
+    let (_, comparison) = correctness_dispatch(&p, device, locked)?;
     let comparison = comparison?;
     Ok(object([
         ("status", "agreement".into()),
@@ -774,4 +843,24 @@ pub(crate) fn replay_with(document: &Json, device: &mut impl Device) -> Result<J
         ("comparison", io::comparison_json(&comparison)),
         ("timing", "correctness launch only; not a benchmark".into()),
     ]))
+}
+
+// Checking and reference generation happen before acquiring the device lock.
+// Timed epochs call dispatch directly while holding their existing guard.
+fn correctness_dispatch(
+    p: &Prepared,
+    device: &mut impl Device,
+    locked: bool,
+) -> Result<(DeviceBenchmark, Result<Comparison>)> {
+    let guard = if locked {
+        Some(TimingLock::acquire()?)
+    } else {
+        None
+    };
+    let result = dispatch(p, device, 1, Duration::from_secs(120));
+    if let Some(g) = guard {
+        g.release()?;
+    }
+    tune_process::check_signal()?;
+    result
 }

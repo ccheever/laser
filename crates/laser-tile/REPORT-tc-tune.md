@@ -113,3 +113,120 @@ vendor numeric behavior and the existing envelopes remain trusted. The CLI
 currently generates deterministic synthetic inputs; external runtime inputs
 and whole-layer host-plan tuning are later consumer integration work. No
 LLP-corpus maintenance handoff is needed.
+
+## Round 2: review fixes
+
+### What you built
+
+[observed] Merged `main` first (fast-forward caa28ec4 → 82767817) on `tc-tune`.
+Round 2 started 2026-10-28 10:12:38 UTC; its two-hour deadline is 12:12:38 UTC.
+The fixes stay within the tuner. Shared compiler files have only module hooks;
+no lowering, checker rule, numerical envelope, dependency, or process gate changed.
+
+[observed] Replay and `load_checked` now verify the journal SHA-256, its final
+selection, the selected candidate's exact schedule/evidence, absence of rejection,
+complete epochs/sample counts, and stable rank. They recompute ranking from raw
+samples, including competing candidates. Compared evidence includes the canonical
+schedule: every parameter (including unused ones), threads, matmul, and GEMV.
+The published document returned by the search API includes its journal hash.
+See [tune_replay.rs](src/tune_replay.rs) and [tune.rs](src/tune.rs).
+
+[observed] [tune_lock.rs](src/tune_lock.rs) keeps atomic `mkdir`/`rmdir` mutual
+exclusion with shell lanes. Its `pid` file records the holder PID and lock start
+time in Unix nanoseconds. It reclaims only dead recorded PIDs; missing/malformed
+owner records and live/reused PIDs are preserved. Directory-relative `openat` and
+`unlinkat` prevent delayed reclaimers from deleting a replacement holder's PID.
+Admission and replay take the same lock; timed epochs acquire once. TC3 emission
+and reference preparation happen before acquisition, and dispatch reuses the
+immutable checked MSL. Failed release is fatal.
+
+[observed] [tune_process.rs](src/tune_process.rs) supplies one watchdog for driver
+compilation, snapshots/provenance, and device execution. `std`'s process-group
+configuration calls `setpgid`; timeout, interruption, and dropped handles kill
+the owned group and reap its child. Minimal POSIX declarations install scoped
+SIGINT/SIGTERM handlers; the handler only sets an atomic flag, and ordinary Rust
+unwinding cleans up the child before releasing the lock. Compiler/device work
+shares a 120-second candidate deadline, snapshot commands have five seconds,
+and the 540-second absolute epoch deadline is checked after every dispatch,
+before epoch completion, and immediately before schedule publication. Epoch
+exhaustion aborts the search. Non-finite medians/spread cannot be stable; ranking
+requires finite sample intervals in the declared inclusive range 1 ns–60 s.
+
+### What was verified and how
+
+[observed] [tune_review_tests.rs](src/tune_review_tests.rs) adds twelve CPU-only
+tests, including a subprocess worker. They cover unstable winner/evidence swaps,
+unused-parameter edits, journal tampering, incomplete epochs and rejected winners,
+dead-PID takeover and preservation of shell/live-PID locks, both SIGINT and SIGTERM
+cleanup of children and descendants, a hung substituted driver compiler, dropped
+child handles, final-dispatch epoch exhaustion (successful and timed-out dispatch),
+NaN/non-finite/out-of-range samples, and lock ownership on all nine admission,
+timed, and replay calls. Existing TC3-negative and corrupted-output regressions
+still run. No test needs Metal. The targeted run passed all twelve tests:
+[review-tests.log](../../bench/tile/results/tc-tune/round2/review-tests.log).
+
+[observed] The first device smoke (N=4096, BN=128, threads 32/64, three epochs,
+25 samples each) correctly wrote no schedule: epoch spreads were 41.44% and
+114.02%, above the unchanged default 15% cutoff. Its
+[journal](../../bench/tile/results/tc-tune/round2/smoke.jsonl) is retained.
+A larger smoke (N=65536, BN=256, threads 32/64, three epochs, 1000 samples each)
+retained 6000 samples and selected candidate 0/32 threads: 10.0001 µs pooled
+median, 1.2555% epoch spread. Candidate 1 remained unstable. Every epoch held the
+shared lock, with load/process snapshots before and after; maximum hold was
+1.165 seconds. **All timing is unofficial (Studio B, shared).**
+[Schedule](../../bench/tile/results/tc-tune/round2/smoke-large.json),
+[journal](../../bench/tile/results/tc-tune/round2/smoke-large.jsonl), and
+[summary](../../bench/tile/results/tc-tune/round2/device-summary.json) retain the
+evidence. Locked replay passed with all 65,536 outputs bit-exact and zero maximum
+absolute error: [replay.log](../../bench/tile/results/tc-tune/round2/replay.log).
+
+[observed] Sent SIGINT to an actual device search during epoch 1, after observing
+its separate driver process group and the search's PID in the shared lock.
+Search PID 63942 exited with `E_TUNE_INTERRUPTED`/exit 2; driver PID/process group
+64023 no longer existed, the lock directory was absent, and neither a schedule
+nor a selection record was published. Exit followed the signal by approximately
+11 ms (unofficial, Studio B shared). The
+[audit](../../bench/tile/results/tc-tune/round2/interrupt-audit.json) records exact
+PIDs, lock ownership, before/after load/process snapshots, and checks; the
+[log](../../bench/tile/results/tc-tune/round2/interrupt.log) and
+[partial journal](../../bench/tile/results/tc-tune/round2/interrupt.jsonl) are retained.
+
+[observed] `cargo test --workspace --offline --no-fail-fast` passed: **902 passed,
+zero failed, three existing ignored tests**, including 117 tile tests. The
+[workspace log](../../bench/tile/results/tc-tune/round2/workspace-tests.log)
+retains that run. The release CLI build passed. Clippy completed with five
+inherited warnings in attention_host.rs, lower.rs, and gemv_tests.rs, and none
+in the changed tuner modules:
+[clippy.log](../../bench/tile/results/tc-tune/round2/clippy.log).
+
+[observed] After the final replay-policy validation change, the final workspace
+rerun again passed **902 tests, zero failures, three ignored**, including all
+117 tile tests:
+[workspace-tests-final.log](../../bench/tile/results/tc-tune/round2/workspace-tests-final.log).
+The final release build passed, and final-binary replay passed after waiting
+for another lane's shell lock to be released:
+[release-build-final.log](../../bench/tile/results/tc-tune/round2/release-build-final.log),
+[replay-final.log](../../bench/tile/results/tc-tune/round2/replay-final.log).
+With new files tracked, `npm run check` passed in **6.01 seconds**: budgets,
+22 caps regressions, issue formatting, and LLP validation (zero errors or
+unchecked references): [npm-check.log](../../bench/tile/results/tc-tune/round2/npm-check.log).
+
+[observed] The first Round 2 gate run found two malformed LLP references in the
+interruption audit: `ps command` had captured unrelated processes' command-line
+arguments containing example reference syntax. The audit now retains PID, PPID,
+process group, and executable only; no code check or reference rule was relaxed.
+
+### What is open
+
+[observed] Pre-fix schedule documents lack canonical-schedule evidence and now
+require retuning; old journals were not rewritten. A lock without a valid PID
+record remains reserved for a shell holder, even if abandoned, as required by
+the shared protocol. The 15% default stability policy and all numerical envelopes
+are unchanged. The first smoke's unstable result remains visible.
+
+[inferred] These checks establish the requested tuner integrity and lifecycle
+behavior, not a new performance result against vendor libraries or a whole-layer
+optimum. No network, sub-agents, pushes, stashes, clones, or unrelated process
+termination were used. Changes are left staged and uncommitted for integration.
+
+[observed] Round 2 verification completed 2026-10-28 10:35:47 UTC; all requested fixes and checks are complete.

@@ -1,0 +1,5 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling laser-tile v0.0.1 (/Users/ccheever/projects/laser-lanes/tc-tune/crates/laser-tile)
+   Compiling laser-cli v0.0.1 (/Users/ccheever/projects/laser-lanes/tc-tune/crates/laser-cli)
+    Finished `release` profile [optimized + debuginfo] target(s) in 7.67s

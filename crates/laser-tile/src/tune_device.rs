@@ -2,19 +2,20 @@
 use crate::host::{Scratch, cache_dir};
 use crate::tune::{Device, Program};
 use crate::tune_io::{driver_hash, io_error, object};
+use crate::tune_process::{Deadline, bounded_output};
 use crate::*;
 use laser_core::Json;
 use std::{
     collections::BTreeMap,
-    fs::{self, File},
-    path::{Path, PathBuf},
-    process::{Command, Stdio},
+    fs,
+    path::PathBuf,
+    process::Command,
     time::{Duration, Instant},
 };
 
 pub(crate) struct MetalDevice;
 
-fn build() -> Result<PathBuf> {
+pub(crate) fn build(deadline: Deadline) -> Result<PathBuf> {
     if !cfg!(target_os = "macos") {
         return Err(Diagnostic::new(
             "E_DEVICE_UNAVAILABLE",
@@ -30,21 +31,23 @@ fn build() -> Result<PathBuf> {
     let source = scratch.0.join("driver.m");
     let output = scratch.0.join("driver");
     fs::write(&source, include_bytes!("tune_driver.m")).map_err(io_error)?;
-    let result = Command::new("xcrun")
-        .args([
-            "clang",
-            "-fobjc-arc",
-            "-O2",
-            "-framework",
-            "Metal",
-            "-framework",
-            "Foundation",
-        ])
-        .arg(&source)
-        .arg("-o")
-        .arg(&output)
-        .output()
-        .map_err(io_error)?;
+    let result = bounded_output(
+        Command::new("xcrun")
+            .args([
+                "clang",
+                "-fobjc-arc",
+                "-O2",
+                "-framework",
+                "Metal",
+                "-framework",
+                "Foundation",
+            ])
+            .arg(&source)
+            .arg("-o")
+            .arg(&output),
+        &scratch.0,
+        deadline,
+    )?;
     if !result.status.success() {
         return Err(Diagnostic::new(
             "E_DRIVER_BUILD",
@@ -55,53 +58,21 @@ fn build() -> Result<PathBuf> {
     Ok(binary)
 }
 
-// Redirect to files so a full stderr pipe cannot stall the timeout watchdog.
-// Only this child PID is killed, and only when its own deadline expires.
-fn bounded_output(command: &mut Command, scratch: &Path, timeout: Duration) -> Result<String> {
-    let stdout = scratch.join("stdout");
-    let stderr = scratch.join("stderr");
-    command.stdout(Stdio::from(File::create(&stdout).map_err(io_error)?));
-    command.stderr(Stdio::from(File::create(&stderr).map_err(io_error)?));
-    let mut child = command.spawn().map_err(io_error)?;
-    let start = Instant::now();
-    let status = loop {
-        if let Some(status) = child.try_wait().map_err(io_error)? {
-            break status;
-        }
-        if start.elapsed() >= timeout {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err(Diagnostic::new(
-                "E_TUNE_TIMEOUT",
-                "Metal child exceeded its time budget",
-            ));
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    };
-    if !status.success() {
-        return Err(Diagnostic::new(
-            "E_METAL",
-            fs::read_to_string(stderr).map_err(io_error)?,
-        ));
-    }
-    fs::read_to_string(stdout).map_err(io_error)
-}
-
 impl Device for MetalDevice {
     fn execute(
         &mut self,
         program: &Program,
+        sources: &[String],
         buffers: &mut Buffers,
         runs: usize,
         timeout: Duration,
     ) -> Result<DeviceBenchmark> {
-        let start = Instant::now();
-        let sources = program.sources()?;
+        let deadline = Deadline::after(Instant::now(), timeout);
         match program {
             Program::Single(p) => validate_device_bindings(p, buffers)?,
             Program::Attention(p) => attention::validate_bindings(p, buffers)?,
         }
-        let binary = build()?;
+        let binary = build(deadline)?;
         let scratch = Scratch::new(&cache_dir())?;
         let mut declarations = Vec::new();
         let mut indices = BTreeMap::new();
@@ -166,17 +137,18 @@ impl Device for MetalDevice {
                 .to_string_compact(),
         )
         .map_err(io_error)?;
-        let remaining = timeout.checked_sub(start.elapsed()).ok_or_else(|| {
-            Diagnostic::new(
-                "E_TUNE_TIMEOUT",
-                "pre-dispatch work exhausted candidate budget",
-            )
-        })?;
-        let stdout = bounded_output(
+        let output = bounded_output(
             Command::new(&binary).arg(&manifest).arg(runs.to_string()),
             &scratch.0,
-            remaining,
+            deadline,
         )?;
+        if !output.status.success() {
+            return Err(Diagnostic::new(
+                "E_METAL",
+                String::from_utf8_lossy(&output.stderr),
+            ));
+        }
+        let stdout = String::from_utf8_lossy(&output.stdout);
         let fields = stdout
             .lines()
             .filter_map(|l| l.split_once('='))

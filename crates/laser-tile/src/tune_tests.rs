@@ -2,20 +2,21 @@ use crate::tune::*;
 use crate::*;
 use laser_core::Json;
 use std::{collections::BTreeMap, path::Path, time::Duration};
-const ADD: &str = include_str!("../examples/vector_add.tile");
+pub(super) const ADD: &str = include_str!("../examples/vector_add.tile");
 
 #[derive(Default)]
-struct Fake {
-    corrupt: bool,
-    corrupt_after_validation: bool,
-    drift: bool,
-    calls: BTreeMap<usize, usize>,
-    timed: Vec<usize>,
+pub(super) struct Fake {
+    pub(super) corrupt: bool,
+    pub(super) corrupt_after_validation: bool,
+    pub(super) drift: bool,
+    pub(super) calls: BTreeMap<usize, usize>,
+    pub(super) timed: Vec<usize>,
 }
 impl Device for Fake {
     fn execute(
         &mut self,
         program: &Program,
+        _: &[String],
         buffers: &mut Buffers,
         runs: usize,
         _: Duration,
@@ -100,7 +101,7 @@ fn schedule_parameters_cannot_silently_round_during_json_replay() {
     values.insert("N".into(), "9007199254740993".into());
     assert!(Schedule::from_values(&kernel, &values).is_err());
 }
-fn space() -> SearchSpace {
+pub(super) fn space() -> SearchSpace {
     SearchSpace {
         fixed: [("N", "19"), ("BN", "8")]
             .into_iter()
@@ -109,10 +110,10 @@ fn space() -> SearchSpace {
         axes: vec![("THREADS".into(), vec!["32".into(), "64".into()])],
     }
 }
-fn scratch() -> crate::host::Scratch {
+pub(super) fn scratch() -> crate::host::Scratch {
     crate::host::Scratch::new(&std::env::temp_dir()).unwrap()
 }
-fn run(fake: &mut Fake, output: &Path) -> SearchResult {
+pub(super) fn run(fake: &mut Fake, output: &Path) -> SearchResult {
     search_with(
         ADD,
         Path::new("vector_add.tile"),
@@ -183,7 +184,7 @@ fn replay_is_exact_and_rejects_changed_choices_source_and_dispatch() {
     let path = dir.0.join("schedule.json");
     let result = run(&mut Fake::default(), &path);
     let value = Json::parse(&std::fs::read_to_string(&path).unwrap()).unwrap();
-    let replay = replay_with(&value, &mut Fake::default()).unwrap();
+    let replay = replay_with(&value, &mut Fake::default(), false).unwrap();
     assert_eq!(
         replay.get("schedule"),
         result.schedule.as_ref().unwrap().get("schedule")
@@ -194,20 +195,20 @@ fn replay_is_exact_and_rejects_changed_choices_source_and_dispatch() {
     choices.set("threads", 64usize);
     altered.set("schedule", choices);
     let mut fake = Fake::default();
-    assert!(replay_with(&altered, &mut fake).is_err());
+    assert!(replay_with(&altered, &mut fake, false).is_err());
     assert!(fake.calls.is_empty());
     let mut altered = value.clone();
     let mut provenance = altered.get("provenance").unwrap().clone();
     provenance.set("source", "changed");
     altered.set("provenance", provenance);
-    assert!(replay_with(&altered, &mut fake).is_err());
+    assert!(replay_with(&altered, &mut fake, false).is_err());
     assert!(fake.calls.is_empty());
     let mut corrupt = Fake {
         corrupt: true,
         ..Fake::default()
     };
     assert_eq!(
-        replay_with(&value, &mut corrupt).unwrap_err().code,
+        replay_with(&value, &mut corrupt, false).unwrap_err().code,
         "E_AGREEMENT"
     );
     assert!(corrupt.timed.is_empty());

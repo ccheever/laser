@@ -35,6 +35,11 @@ mod wire;
 pub mod tune;
 mod tune_device;
 mod tune_io;
+mod tune_lock;
+mod tune_process;
+mod tune_replay;
+#[cfg(test)]
+mod tune_review_tests;
 mod tune_reference;
 #[cfg(test)]
 mod tune_tests;
