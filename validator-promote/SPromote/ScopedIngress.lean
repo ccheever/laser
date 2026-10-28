@@ -26,8 +26,8 @@ theorem ingress (caller : PublicLowering.Caller) (ir : Config)
   have sourceArtifact := ShiftedEntry.artifact caller.input caller.initial caller.artifact
   have machine : MachineEntry SInline.inlineProgram SInline.inlineRecipeImage.machine.mem SInline.inlineRecipeImage.machine.initialized
       SInline.inlineRecipeImage.machine.reg caller.sourceInput raw.mem (lift SInline.inlineProgram caller.sourceInput raw) := by
-    rw [lifted,SInline.machine_entry_eq]
-    exact sourceMachine
+    rw [lifted]
+    simpa only [MachineEntry,SInline.regions_eq,SInline.initialized_eq,PublicLowering.Caller.source,PublicLowering.Caller.sourceInput,raw] using sourceMachine
   have artifact : ArtifactEntryFor SInline.inlineProgram SInline.inlineRecipeImage.toArtifact caller.sourceInput
       (lift SInline.inlineProgram caller.sourceInput raw) := by
     rw [lifted]
