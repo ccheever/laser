@@ -9,7 +9,8 @@ namespace SClean.Split.Safety
 open Validator Showcase.FragmentV1 Lower.FragmentV1 FragmentV1Machine
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 1000000
-set_option backward.isDefEq.respectTransparency false
+set_option backward.isDefEq.respectTransparency true
+attribute [local irreducible] SPromote.promotedImage SClean.cleanImage FragmentV1Machine.Overlay
 
 theorem shadow_regions (run : Run) :
     ∀ region ∈ entryRegions lexerS3 (shadowInput run),
@@ -21,7 +22,9 @@ theorem shadow_regions (run : Run) :
   · exact run.contract.2.2.2.2.2.2.1 region (ReferenceContract.fixed_member run.a region fixed)
   · simp only [List.mem_cons,List.not_mem_nil,or_false] at special
     rcases special with rfl | rfl
-    · refine ⟨(shadow_artifact run).noWrap,by decide,(shadow_artifact run).aligned⟩
+    · refine ⟨(shadow_artifact run).noWrap,?_,(shadow_artifact run).aligned⟩
+      change 4 > 0
+      decide
     · change (ReferenceContract.pool (shadowBase run)).base.toNat+309 ≤ 2^64 ∧
         1 > 0 ∧ (ReferenceContract.pool (shadowBase run)).base.toNat%1 = 0
       rw [shadow_pool_base]
@@ -97,10 +100,8 @@ theorem shadow_contract (run : Run) : InputContract lexerS3 (shadowInput run) (s
     exact padding i bound
   · have same : (entryRegions lexerS3 (shadowInput run)).map (·.name) = (entryRegions lexerS3 run.a).map (·.name) := by
       change (entryRegions lexerS3 (ReferenceEntry.input run.a (shadowBase run))).map (·.name) = _
-      rw [ReferenceContract.split,SPromote.ShiftedRegions.split]
-      unfold poolRegions
-      rw [run.entry.pools]
-      rfl
+      rw [ReferenceContract.split,SPromote.ShiftedRegions.split,PoolGeometry.clean_pools run.a run.target run.entry]
+      simp only [List.map_append,List.map_cons,List.map_nil,SPromote.ShiftedRegions.image,ReferenceContract.pool]
     rw [same]
     exact names
 
