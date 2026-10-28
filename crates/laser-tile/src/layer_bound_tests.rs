@@ -178,3 +178,41 @@ fn finite_input_with_overflowing_norm_sum_refuses_automatic_envelope() {
     assert_eq!(error.code, "E_ENVELOPE");
     assert!(error.message.contains("norm sum may overflow"));
 }
+
+// Grok's review counterexample: no norm conditioning is needed. Attention
+// off by its whole local allowance, amplified through O, passed every local
+// check and the old replay-composed final check.
+#[test]
+fn groks_attention_within_envelope_amplified_through_o_is_not_accepted() {
+    let p = plan();
+    let mut input = sparse_input(0.0);
+    let Buffer::F16(v) = input.get_mut("vc").unwrap() else {
+        panic!()
+    };
+    v[0] = f32_to_f16(1.0);
+    for col in 0..256 {
+        weight(&mut input, "o", 0, col, H, 0.5 / 7.0, 15);
+    }
+    let mut r = input.clone();
+    interpret_layer(&reference_ops(), &mut r).unwrap();
+    let gold = compare_local(&p, &input, &r, &r).unwrap();
+    let allowance = 0.99 * gold.max_local_budget["attn"] as f32;
+    let mut actual = r.clone();
+    for i in 0..256 {
+        change(&mut actual, "attn", i, allowance);
+    }
+    for op in &reference_ops()[4..] {
+        crate::layer_reference::interpret_op(op, &mut actual).unwrap();
+    }
+    let local = compare_local(&p, &input, &actual, &r).unwrap();
+    assert!(local.max_local_error["attn"] <= local.max_local_budget["attn"]);
+    let wrong = floats(&actual, "out").unwrap()[0];
+    let right = floats(&r, "out").unwrap()[0];
+    assert!(
+        (wrong - right).abs() > 10.0 * right.abs(),
+        "{wrong} vs {right}"
+    );
+    let code = compare_layer(&p, &input, &actual).unwrap_err().code;
+    eprintln!("Grok scenario: out {wrong} vs reference {right}; {code}");
+    assert!(code == "E_ENVELOPE" || code == "E_AGREEMENT", "{code}");
+}
