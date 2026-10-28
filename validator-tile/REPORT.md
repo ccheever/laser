@@ -141,3 +141,178 @@ split-K writers, accumulation order, or whole-kernel functional preservation.
 (`index.lock`: operation not permitted). Files remain in this worktree for
 the orchestrator to stage and commit. No commit, push, stash, GPU operation,
 or sub-agent was used.
+
+# TC5 item 1
+
+## What was built
+
+[observed] Extended the existing zero-dependency Lean 4.34.1 package with
+the complete operation set of [the TC1 reference](../crates/laser-tile/SEMANTICS.md),
+under [LLP 0010 §5.7.6](../llp/0010-faster-than-rust-cpu-and-gpu.rfc.md#576-build-plan).
+No fixed program decision changed. This implements the remaining TC5 item;
+the earlier items 2 and 3 and their proofs remain intact.
+
+[observed] [Scalar.lean](Tile/Scalar.lean) defines raw numeric words and packed
+blocks, fp32 packing/unpacking, exact dyadic addition/multiplication rounded
+with the existing `Tile.Binary.round32`, and division rounded from an exact
+integer ratio. Infinities, arithmetic NaN canonicalization, signed zeros,
+gradual underflow, overflow, and `max` are explicit. f16/bf16 conversions use
+bits and RNE, preserving conversion NaN payloads and same-type identities.
+Narrow floating arithmetic widens to fp32 and narrows after every operation.
+Integer arithmetic wraps at its storage width; division truncates toward
+zero, handles MIN/-1, and reports `E_DIV_ZERO`. Casts implement the documented
+integer wrapping and floating saturation/truncation rules.
+
+[observed] `Scalar.dequant` calls `Q4.implementation` for finite scales;
+`dequant_finite` identifies its packed result and `dequant_uses_decode`
+connects the reused computation to `Tile.Q4.decode`. Nonfinite scales use
+explicit IEEE multiplication. Thus the existing finite dequantization proof
+is reused, including its sign of zero, rather than replacing it with a
+second unpacker.
+
+[observed] [Semantics.lean](Tile/Semantics.lean) defines the instantiated IR
+syntax and executable, total `Except String` evaluators. Shapes, literals,
+parameters, and loop endpoints are resolved at the instantiation boundary;
+access origins retain signed integer index expressions. The syntax includes
+all load/store masks and custom load padding, splats, all five elementwise
+operations, conversions, both reductions along either axis, explicit-initial
+matmul, packed dequantization, and nested ordered loops with zero or multiple
+simultaneous carries. Reductions and matmul fold ascending coordinates;
+matmul rounds multiplication and addition separately. Loop-local names stay
+local, and an empty loop returns its initial carries.
+
+[observed] Programs read only input buffers and produce store events.
+`evalOutput` extracts one output's unique store, checks its canonical
+`pid*tile` origin and tile shape/storage length, and rejects an out-of-bounds
+unmasked store. `outputAt` evaluates the owner program and selects its local
+cell; `evalKernel` assembles every output in row-major order. It can recompute
+a pure program for several cells, which keeps the denotation small.
+`Main.lean` runs this same evaluator on exported text files.
+
+[observed] [WholeKernel.lean](Tile/WholeKernel.lean) lifts ownership to the
+actual `evalCode`/`evalOutput` results:
+
+| Export in `Tile.IR` | Proved statement |
+| --- | --- |
+| `Successful.ofPrograms` | Successful checked output-store evaluation for each grid program supplies a semantic run; tile/cell well-formedness follows from the evaluator. |
+| `whole_kernel_exactly_once` | Every in-bounds cell has a unique program/local-coordinate writer and a unique evaluated value, equal to `outputAt`; the proof invokes `Output.exactly_one_owner`. |
+| `masked_store_matches` | A program's masked buffer update writes the bits its IR evaluation produced at the owned address. |
+| `program_stores_commute` | Two program updates commute, including partial edge tiles. |
+| `program_order_independent` | Any permutation of the program execution order gives the identical output buffer. |
+| `complete_schedule_output` | Every complete grid schedule realizes `outputAt`, for any initial output contents. |
+
+[observed] The premises are positive ownership tile dimensions, the
+validator's ceiling-divided grid, canonical checked stores, and successful
+program evaluation. Successful evaluation is necessary: the Rust validator
+permits runtime integer division by zero. The premises do **not** assume
+unique ownership, coverage, or commutation. All numerical bit patterns,
+including nonfinite floats and q4 scales, have defined evaluator behavior;
+the reused rational q4 equality theorem retains its finite-scale premise.
+
+[observed] [semantics_export.rs](../crates/laser-tile/examples/semantics_export.rs)
+is a zero-dependency Rust example. It validates the real `.tile` example
+kernels, exports their instantiated syntax and input bits to `.input` files,
+then executes `laser_tile::interpret` and writes `.expected` output bits.
+The interchange starts with `tile-sem-v1`, grid extents, and a buffer count;
+each buffer carries its name, element type, extents, read/write ownership,
+element count, and storage words. Code uses whitespace-separated prefix
+syntax. Words are unsigned decimal encodings; packed blocks are eighteen
+wire bytes each, including the little-endian scale. Expected outputs contain
+`name type count` followed by storage words. `Interchange.lean` parses these
+files and preserves output declaration order. The Rust exporter supplies
+syntax and inputs, not the Lean output computation.
+
+## What was verified and how
+
+[observed] A clean, **sequential** build of all ten package modules passed in
+**8.259 seconds** wall time, measured around the build subprocesses, excluding
+`lake clean`. Each module was built separately with `LEAN_NUM_THREADS=1`;
+no parallel `lake` jobs were launched. The expanded `Tile.Audit` prints all
+29 headline axiom closures and checks every owned declaration. It inspected
+**784 declarations, including 240 theorems**, and reported **zero admissions,
+zero added axioms, only standard axioms, and no execution overrides**. The
+only permitted axioms remain `propext`, `Classical.choice`, and `Quot.sound`;
+the new ownership/scheduling headlines use only `propext` and `Quot.sound`.
+No native-decision oracle is used.
+
+[observed] `SemanticsExamples.lean` checks rounding ties, signed zeros,
+nonfinite arithmetic, underflow/overflow, bit conversions, integer wrapping,
+truncating division, and division failure with kernel reduction. It also
+constructs a concrete successful partial-edge kernel, applies the unique
+writer and permutation theorems to it, and runs `#eval evalKernel fill`.
+
+[observed] All **25 differential fixtures, 14,072 output elements**, matched
+the Rust interpreter bit for bit, with no tolerance:
+
+| Required example | Problem/schedule parameters | Output elements |
+| --- | --- | --- |
+| vector add | N=7, BN=4 | 7 |
+| row sum | M=3, N=7, BM=2, BK=4 | 3 |
+| GEMM | M=N=3, K=5, BM=BN=2, BK=3 | 9 |
+| q4 matrix-vector | M=3, Q=3 blocks, BM=2, BB=2 | 3 |
+
+[observed] The other 21 fixtures cover all five elementwise operations in
+all five numeric types (13,200 elements), all 25 numeric conversion pairs
+(600), both reduction operations/axes in all numeric types (70), nested,
+empty, nonzero-start and simultaneous multiple/zero-carry loops (6),
+negative masked origins (5), nonfinite q4 scales (160), a separate
+multiply/add counterexample (1), and i32/u8 matmul (8). Arithmetic includes
+the cross product of twenty edge words and 128 deterministic additional
+pairs: NaNs, infinities, signed zeros, subnormals, rounding ties and overflow.
+Both masked and unmasked stores/loads are exercised. Individual Lean file
+runs took approximately 0.36–0.73 seconds, including startup.
+
+[observed] Reproduce from the repository root; the module loop deliberately
+keeps builds sequential even with an empty local cache:
+
+```sh
+cargo run -p laser-tile --example semantics_export -- /tmp/tile-semantics
+cd validator-tile
+for module in Tile.Binary Tile.Q4 Tile.Output Tile.Scalar Tile.Semantics \
+  Tile.WholeKernel Tile.Interchange Tile.SemanticsExamples Tile.Examples Tile.Audit
+do
+  LEAN_NUM_THREADS=1 lake build "$module" || exit 1
+done
+for input in /tmp/tile-semantics/*.input
+do
+  LEAN_NUM_THREADS=1 lake env lean --run Main.lean "$input" \
+    "${input%.input}.expected" "${input%.input}.lean-output" || exit 1
+done
+```
+
+[observed] `cargo test -p laser-tile` passed all 25 tests.
+`cargo test --workspace` passed **805 tests**, with **three existing ignored
+tests and zero failures**, in 132.678 seconds wall time; it ran asynchronously
+outside the repository gate. `cargo clippy -p laser-tile --all-targets -- -D
+warnings`, `cargo fmt -p laser-tile -- --check`, and `git diff --check` passed.
+The ordinary `npm run check` passed in 6.43 seconds, including all 22 caps
+regression tests and zero issue/LLP validation errors. The Rust example is
+663 lines; every added source is below the 1,500-line cap. Initial compilation
+found missing helper/instance names and proof elaboration issues, which were
+corrected before the successful builds; no failed verification is concealed.
+
+[observed] The final `npm run check`, with a disposable Git index and object
+directory including all seven new files, passed in **5.02 seconds** (5.227
+seconds including command startup). It scanned the new Rust example, passed
+all 22 caps tests, and reported zero issue/LLP errors. The temporary Git data
+was removed afterward; the shared index and object database were untouched.
+The initial rustfmt check requested formatting changes; `cargo fmt` applied
+them before the successful final formatting check.
+
+## What is open
+
+[observed] No requested TC5 item 1 operation or ownership/scheduling proof
+remains unimplemented under the stated boundary. The differential agreement
+is measured evidence for the listed cases, not a universal Rust/Lean
+refinement theorem. The Rust parser, validator, instantiation/export step,
+and host storage binding are trusted boundaries. This work does not prove
+the Rust validator sound or establish generic IEEE correctness of the bit
+packing/conversion/division definitions against an external IEEE library.
+
+[inferred] The executable numeric definitions, including `Binary.round32`
+and the new packing/special-value rules, constitute the mathematical
+specification. Device/compiler realization, Metal arithmetic envelopes,
+thread/barrier checks, and functional preservation by a lowering remain
+separate integration work. This lane ran no GPU work, changed no toolchain
+or dependency pin, added no gate, and used no sub-agents. No commit, push,
+stash, or shared Git-index mutation was performed.

@@ -1,7 +1,8 @@
 import Tile.Examples
+import Tile.SemanticsExamples
 import Lean
 
--- @ref LLP 0010#576-build-plan — [inferred] kernel-checked TC5 items 2 and 3, with an explicit axiom audit on every build.
+-- @ref LLP 0010#576-build-plan — [inferred] kernel-checked TC5 semantics and proofs, with an explicit axiom audit on every build.
 
 #print axioms Tile.Binary.ofInt_value
 #print axioms Tile.Binary.mul_value
@@ -21,6 +22,17 @@ import Lean
 #print axioms Tile.Output.owner_address
 #print axioms Tile.Output.owner_valid
 #print axioms Tile.Output.exactly_one_owner
+#print axioms Tile.Scalar.dequant_uses_decode
+#print axioms Tile.Scalar.dequant_finite
+#print axioms Tile.IR.Successful.ofTotal
+#print axioms Tile.IR.evalOutput_wellFormed
+#print axioms Tile.IR.Successful.ofPrograms
+#print axioms Tile.IR.whole_kernel_exactly_once
+#print axioms Tile.IR.masked_store_matches
+#print axioms Tile.IR.program_stores_commute
+#print axioms Tile.IR.program_order_independent
+#print axioms Tile.IR.execute_at
+#print axioms Tile.IR.complete_schedule_output
 
 open Lean Elab Command in
 run_cmd do
