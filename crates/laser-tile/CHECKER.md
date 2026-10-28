@@ -337,3 +337,53 @@ between stages in one compute encoder. Its driver/compiler/Metal dependency
 semantics remain trusted. The manifest is a compiler artifact, not a safe parser
 for arbitrary externally modified plans. Reordered, aliasing, missing-edge,
 wrong-stride, wrong-position, and omitted-producer plans have negative tests.
+
+## Prefill collectives and the shared host plan
+
+[observed] `prefill_ir.rs`, `prefill_check.rs`, `prefill_msl.rs`, and
+`prefill_attention.rs` add bounded collectives through one dispatch hook in
+each shared checker/emitter adapter. They do not change TC3's work limits or
+provide an unchecked emission path. Each final `emit` still checks its borrow.
+
+| Collective | Participants | Complete footprint |
+|---|---|---|
+| `Norm` | One SIMD group | Read one fp32 2048-wide row and gain; write fp32 and fp16 rows |
+| `RopeCache` | Four SIMD groups | Read one 3072-wide QKV row and 64 trig values; write one Q row and all eight 64-wide K/V head slices at this token |
+| `Dequant` | Four SIMD groups | Read the declared q4 block bytes; write the transposed fp16 operand rectangle |
+| `Q4Matmul` | Four SIMD groups | Read the full-K activation rectangle and q4 row bytes; write the fp32 output rectangle and clobber two exact fp16 scratch tiles |
+| `Attend` | One SIMD group | Read one query, the selected full KV head, and write 64 fp32 coordinates |
+| `Flash` | One SIMD group | Read eight query rows and the selected full KV head; write eight 64-wide rows and clobber all six exact scratch allocations |
+
+[observed] Fused MPP and flash attention have fixed internal staging phases.
+Their scratch is initialized internally before reading it; no old scratch
+value is an operand. The checker models these allocations as exclusive
+clobbers for the lifetime of the collective. Subsequent external scratch reads
+still require a barrier. The fixed printers use unconditional threadgroup
+barriers after staging and before reuse. The pattern adapter rejects both
+instructions under anything other than threadgroup-uniform control, including
+unreachable divergent branches. Their participant sets must equal every
+thread in the declared 128-thread or 32-thread group respectively. Scratch
+names must be distinct, with exact types and lengths. These fixed internal
+algorithms, like vendor matrix collectives, remain trusted for functional
+preservation and their stated internal synchronization; this is not a general
+opaque-kernel escape.
+
+[observed] Prefill tensor rectangles require monotone threadgroup-affine
+origins and must fit wholly in their actual allocations. The prefill printer
+therefore needs no implicit edge clipping. q4 reads retain byte units; fp16
+storage retains U16 units. The existing checker checks every declared cell,
+output ownership and writer uniqueness. RoPE/cache uses exact enumeration of
+512 threadgroups because its head-major cache stores do not have ordinary
+row-major output ownership. This costs 4,162,576 checked work units, below the
+unchanged 20-million cap. Both attention schedules and all selected projection
+schedules also pass normally. Rejected experimental schedules were replaced
+with bounded collective representations; the checker was not bypassed.
+
+[observed] `layer::HostPlan` gains an optional prefill schedule and a prefill
+stage variant. Its existing allocation, alias, coverage and dependency checks
+remain shared. The prefill canonical plan requires an empty cache, and its
+single cache writer covers all bytes of K/V[8,512,64], exactly positions 0..512.
+Changed positions/spans, missing producer edges, aliases, malformed schedules,
+collective participation errors, footprint escapes and scratch type/length
+errors have negative tests. Numeric equivalence is supplied by the separate
+local checks in [SEMANTICS.md](SEMANTICS.md#tc6-prefill-reference-and-local-envelopes).

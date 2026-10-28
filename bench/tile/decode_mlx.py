@@ -180,6 +180,7 @@ def run_case(joined, timer, context):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument('--prefill', action='store_true', help='M=512 causal prompt from empty cache')
     parser.add_argument('--form', choices=('separate', 'joined', 'both'), default='both')
     args = parser.parse_args()
     print(json.dumps(dict(kind='mlx_environment', version=importlib.metadata.version('mlx'),
@@ -190,6 +191,10 @@ def main():
     context = timer.tc_install()
     print(json.dumps(dict(kind='timestamp_hook', metal_class=timer.tc_class(context).decode())), flush=True)
     try:
+        if args.prefill:
+            from prefill_mlx import run_prefill
+            run_prefill(timer, context)
+            return
         for joined in (False, True):
             if args.form == 'both' or args.form == ('joined' if joined else 'separate'):
                 run_case(joined, timer, context)

@@ -12,7 +12,9 @@ extern "C" int tc_end(void*,double*);
 extern "C" void tc_uninstall(void*);
 
 static Vec get(ggml_tensor*t){Vec x(ggml_nelements(t));ggml_backend_tensor_get(t,x.data(),0,x.size()*4);return x;}
-int main(){@autoreleasepool{
+#include "prefill_llama.h"
+int main(int argc,char**argv){@autoreleasepool{
+    if(argc>1 && std::string(argv[1])=="--prefill")return run_prefill();
     Fixture f;f.reference();auto backend=ggml_backend_metal_init();if(!backend)return 2;
     auto ctx=ggml_init({ggml_tensor_overhead()*256+ggml_graph_overhead_custom(256,false),nullptr,true});
     auto x=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,H,1),g1=ggml_new_tensor_1d(ctx,GGML_TYPE_F32,H),g2=ggml_new_tensor_1d(ctx,GGML_TYPE_F32,H);

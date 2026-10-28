@@ -207,6 +207,7 @@ pub enum MatmulLowering {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Instruction {
+    Prefill(Box<crate::prefill_ir::PrefillInstruction>),
     Layer(crate::layer_ir::LayerInstruction),
     Attention(crate::attention_lower::AttentionInstruction),
     /// Synchronous fp32 sum over each declared complete 32-lane SIMD group.

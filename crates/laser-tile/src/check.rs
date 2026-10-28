@@ -614,6 +614,7 @@ impl Executor<'_> {
                     }
                     MatrixDeclare { .. } => (),
                     CooperativeMatmul { .. }
+                    | Prefill(_)
                     | Layer(_)
                     | Attention(_)
                     | SimdSum { .. }

@@ -1,0 +1,17 @@
+{"elements":1048576,"guarantee":"local reference on checked predecessor inputs; no independent composed budget","kind":"prefill_local_agreement","max_budget":0.00012873160989975354,"max_error":3.5762786865234375e-06,"max_fraction":0.030615197289104338,"stage":"norm1"}
+{"elements":1048576,"kind":"prefill_exact_cast","stage":"norm1h"}
+{"elements":1572864,"guarantee":"local reference on checked predecessor inputs; no independent composed budget","kind":"prefill_local_agreement","max_budget":0.029468353881840471,"max_error":0.0010406374931335449,"max_fraction":0.040581734216673264,"stage":"qkv"}
+{"elements":1048576,"guarantee":"local reference on checked predecessor inputs; no independent composed budget","kind":"prefill_local_agreement","max_budget":0,"max_error":0,"max_fraction":0,"stage":"rope_q"}
+{"elements":262144,"guarantee":"local reference on checked predecessor inputs; no independent composed budget","kind":"prefill_local_agreement","max_budget":0,"max_error":0,"max_fraction":0,"stage":"cache_k"}
+{"elements":262144,"guarantee":"local reference on checked predecessor inputs; no independent composed budget","kind":"prefill_local_agreement","max_budget":0,"max_error":0,"max_fraction":0,"stage":"cache_v"}
+{"elements":1048576,"guarantee":"local reference on checked predecessor inputs; no independent composed budget","kind":"prefill_local_agreement","max_budget":0.010439265489830532,"max_error":0.00040638446807861328,"max_fraction":0.11792755384786333,"stage":"attend_prefill"}
+{"elements":1048576,"kind":"prefill_exact_cast","stage":"attnh"}
+{"elements":1048576,"guarantee":"local reference on checked predecessor inputs; no independent composed budget","kind":"prefill_local_agreement","max_budget":0.01635626705590746,"max_error":0.00042742490768432617,"max_fraction":0.040105350345989048,"stage":"o"}
+{"elements":1048576,"guarantee":"local reference on checked predecessor inputs; no independent composed budget","kind":"prefill_local_agreement","max_budget":0,"max_error":0,"max_fraction":0,"stage":"residual1"}
+{"elements":1048576,"guarantee":"local reference on checked predecessor inputs; no independent composed budget","kind":"prefill_local_agreement","max_budget":0.00024634130551159765,"max_error":2.6226043701171875e-06,"max_fraction":0.018342075343087055,"stage":"norm2"}
+{"elements":1048576,"kind":"prefill_exact_cast","stage":"norm2h"}
+{"elements":8388608,"guarantee":"local reference on checked predecessor inputs; no independent composed budget","kind":"prefill_local_agreement","max_budget":0.029459974607509307,"max_error":0.0011492595076560974,"max_fraction":0.044896576022101328,"stage":"gate_up"}
+{"elements":4194304,"guarantee":"local reference on checked predecessor inputs; no independent composed budget","kind":"prefill_local_agreement","max_budget":2.1871652279514819e-05,"max_error":9.5367431640625e-07,"max_fraction":0.16111494214725683,"stage":"silu_up"}
+{"elements":4194304,"kind":"prefill_exact_cast","stage":"ffh"}
+{"elements":1048576,"guarantee":"local reference on checked predecessor inputs; no independent composed budget","kind":"prefill_local_agreement","max_budget":0.32782011249473492,"max_error":0.0018014907836914062,"max_fraction":0.0077399067852091568,"stage":"down"}
+{"elements":1048576,"guarantee":"local reference on checked predecessor inputs; no independent composed budget","kind":"prefill_local_agreement","max_budget":0,"max_error":0,"max_fraction":0,"stage":"residual2"}

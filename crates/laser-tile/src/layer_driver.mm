@@ -6,6 +6,8 @@
 #include <cmath>
 #include <cstdio>
 #include <vector>
+#include <dlfcn.h>
+#include <cstdlib>
 static int fail(NSString*s){fprintf(stderr,"%s\n",s.UTF8String);return 1;}
 static void json(NSDictionary*d){NSError*e=nil;NSData*b=[NSJSONSerialization dataWithJSONObject:d options:NSJSONWritingSortedKeys error:&e];if(!b){fail(e.description);exit(1);}puts([[NSString alloc]initWithData:b encoding:NSUTF8StringEncoding].UTF8String);}
 static NSArray*load(){double a[3];getloadavg(a,3);return @[@(a[0]),@(a[1]),@(a[2])];}
@@ -64,7 +66,13 @@ int main(int argc,char**argv){@autoreleasepool{
     };
     run(false);
     if(std::string(argv[2])=="benchmark"){
+        if(const char*path=getenv("LASER_TILE_CONDITIONER")){
+            auto lib=dlopen(path,RTLD_NOW);if(!lib)return fail(@(dlerror()));
+            auto condition=(void(*)(const char*))dlsym(lib,"tc_prefill_condition");
+            const char*source=getenv("LASER_TILE_CONDITION_SOURCE");if(!condition||!source)return fail(@"missing conditioner symbol/source");condition(source);
+        }
         for(bool overhead:{false,true}){
+            if(overhead && [plan[@"cache_len"]intValue]==0)continue;
             auto start=std::chrono::steady_clock::now();int warm=0;
             do{@autoreleasepool{run(overhead);}warm++;}while(warm<5||std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count()<.25);
             NSArray*before=load();NSMutableArray*g=[NSMutableArray new],*h=[NSMutableArray new];std::vector<double>samples;

@@ -344,6 +344,7 @@ impl Pattern<'_> {
             let result = (|| {
                 use Instruction::*;
                 match stmt {
+                    Prefill(a) => crate::prefill_check::validate(a, self.program, control == Scope::Threadgroup)?,
                     Layer(a) => {
                         for name in crate::layer_ir::declarations(a, self.program)? {
                             self.fresh(&mut env, &name, Value::Data)?;
