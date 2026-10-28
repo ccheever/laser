@@ -77,7 +77,9 @@ fn normalized(text: &str) -> String {
 }
 fn statement(index: usize) -> String {
     if index == 0 {
-        "S6.source_refines (image : Validator.Showcase.FragmentV1.FragmentV1Machine.Artifact) (proved : Validator.Showcase.FragmentV1.Refines Validator.Showcase.FragmentV1.lexerS3 image) : S6.Root.SourceRefines image".into()
+        // #check prints the type's forall/arrow form, rather than the source
+        // declaration's named parameter syntax. Keep this exact, like the pins.
+        "S6.source_refines : ∀ (image : Validator.Showcase.FragmentV1.FragmentV1Machine.Artifact), Validator.Showcase.FragmentV1.Refines Validator.Showcase.FragmentV1.lexerS3 image → S6.Root.SourceRefines image".into()
     } else {
         format!(
             "{} : S6.Root.SourceRefines {}.toArtifact",

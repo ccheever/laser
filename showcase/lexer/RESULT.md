@@ -5,10 +5,9 @@
 [observed] This page reports one result and how to check it. Coding agents
 produced Arm64 machine code for the core of a real lexer. A Lean 4 theorem,
 checked by Lean's kernel, says the checked-in Laser source completes from a
-faithful initial state
-with the same observation as the machine code on every input that meets its
-contract. S6 composes source-to-IR refinement with each image's proved
-refinement of the frozen intermediate representation (IR). No front end,
+faithful initial state with the same observation as the machine code on every
+input that meets its contract. S6 composes source-to-IR refinement with each
+image's proved refinement of the frozen intermediate representation (IR). No front end,
 backend compiler, C compiler, LLVM, rustc, assembler or linker is trusted
 for the bound lexer fragment.
 
@@ -54,6 +53,8 @@ theorem s4v2_source_refines : S6.Root.SourceRefines S4V2R.V2.shapeRecipeImage.to
 It applies `S6.source_refines` to this image's own theorem below. The shared
 S6 receipt records exactly `propext`, `Classical.choice` and `Quot.sound` for
 the generic theorem and all six instantiations, with zero admissions.
+Its audit checks 57,440 reachable declarations, 11,165 owned declarations
+and 4,895 Lean source files; it finds no project execution overrides.
 `SourceRefines` retains the complete image entry, safety and ABI guarantees;
 it adds finite source completion from the faithful source entry, equal
 observation, complete shared memory/initialization equality and admitted root

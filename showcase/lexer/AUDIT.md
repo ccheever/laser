@@ -59,9 +59,10 @@ that package's `SourceAudit.trace` and rebuilds, because copied caches can
 retain a different worktree's absolute repository path.
 Logs go under ignored `arm-d/raw/s5audit/`. Fresh checks
 currently require macOS because the existing replay guards use libproc; the
-default receipt audit is portable. Each fresh command has a 38-GB process
-guard and a 900-second limit; the prerequisite build allows 3,600 seconds
-because a cold recipe proof cache takes longer. Imported objects remain trusted by bounded replay;
+default receipt audit is portable. Fresh commands have a 38-GB process
+guard. Lean report and replay commands have a 900-second limit; prerequisite
+builds and the source self-test allow 3,600 seconds because cold proof caches
+take longer. Imported objects remain trusted by bounded replay;
 full-closure replay remains the integration check.
 
 [observed] The seven trust categories follow LLP 0002.003 §3.1 after S6's
@@ -84,29 +85,27 @@ only for its deployment. Both the [Mach-O extractor](arm-d/src/extractor.rs)
 and [ELF extractor](arm-d/src/elf_extractor.rs) are listed as deployment evidence.
 Linux hardware conformance of the ISA semantics is not recorded.
 
-[observed] The orchestrator's fix-round brief reports a Linux VM run on Studio A:
+[observed] The Linux VM record reports a run on Studio A:
 all five images passed ELF file/loaded equality, 32 goldens and span equality on
-310 dev plus 310 held-out inputs. Its designated record is
-[`2026-10-26-studio-a-linux-vm-s5.md`](bench/recorded/2026-10-26-studio-a-linux-vm-s5.md),
-which the orchestrator will add at integration and is absent from this lane's
-checkout. The audit attributes the result to that report, prints whether the
-record is pending, and hashes the record if present. This is deployment testing,
+310 dev plus 310 held-out inputs
+([`2026-10-26-studio-a-linux-vm-s5.md`](bench/recorded/2026-10-26-studio-a-linux-vm-s5.md)).
+That record is present in this checkout, and the audit hashes it. This is deployment testing,
 separate from hardware conformance of the ISA semantics.
 
 [inferred] A separate CLI feature module fits the existing argument/output
 structure and reuses the repository's JSON/SHA-256 code and literal checker,
 without an external crate or a new CI check.
 
-[observed] Full current `s4v2` output, captured at 2026-10-26T21:37:22Z by running
+[observed] Full current `s4v2` output, captured at 2026-10-28T09:07:07Z by running
 `./target/debug/laser audit s4v2 --human`:
 
 ```text
 Laser proved lexer audit: s4v2
 [now] literal check passed: 8324 words, 33296 bytes; image SHA-256 f2821ad4d1a0ba8bc2c304db3b90a34c610c00fdf5e5c9f6ee9ae92b56d7c7cf
 [now] All 3876 receipt file hashes and the exact Lean source set match current bytes.
-[receipt] Lean results captured 2026-10-26T20:51:36Z; Lean not rerun; use --check.
-  showcase/lexer/arm-d/image/s4v2/literal-receipt.json sha256=7715bbb3dfc5809791a72b737d464bfcee22739479ad0499c036901fc016f359
-  showcase/lexer/arm-d/image/s4v2/audit-receipt.json sha256=12410a202476328372192443058c8b79e96738da206a4db4572359b8c749b85a
+[receipt] Lean results captured 2026-10-28T08:59:48Z; Lean not rerun; use --check.
+  showcase/lexer/arm-d/image/s4v2/literal-receipt.json sha256=a17f6154e1434777e6f7593dd870b3af0f46d786a836f7e349381fb19b94114b
+  showcase/lexer/arm-d/image/s4v2/audit-receipt.json sha256=e7f3f2ef61f1be1bdc9e8e934c010e25d5660bcb2c8ec56173262625ce5c5502
 [now] Audit provenance (reporting evidence):
   validator-s4v2r/S4V2R/StatementPins.lean sha256=555708751d7b3ce23d4b5888541379c3d0166f98e2c5d7ce8436647ee1a4eb6f
   validator-s4v2r/S4V2R/Axioms.lean sha256=92865a340fc954cb661f414e47a216d309f67d71b832a339b8340756fce76ab8
@@ -130,7 +129,7 @@ S4V2R.V2.lexer_shape_recipe_refines : Validator.Showcase.FragmentV1.Refines Vali
   [propext, Quot.sound]
 [receipt] S4V2R.Axioms: zero admissions; 43544 reachable declarations; 101 owned declarations; 3863 Lean sources.
 [receipt] Bounded kernel replay: passed (bounded; imported objects trusted). Full closure is a separate integration check.
-[now] Trusted base (exactly LLP 0002.003 §3.1; hashes identify current repository bytes):
+[now] Trusted base (LLP 0002.003 §3.1 after S6; hashes identify current repository bytes):
 1. Lean kernel: leanprover/lean4:v4.34.1 (external toolchain; kernel source is not vendored).
   validator-s4v2r/lean-toolchain sha256=d5edba4e4b8faad9c1baeadb265716d20d03be4d1a2647dc5e35b0c0325bea7b
   [now] Every lean-toolchain in the receipt source set is byte-identical to validator-s4v2r/lean-toolchain.
@@ -159,7 +158,7 @@ S4V2R.V2.lexer_shape_recipe_refines : Validator.Showcase.FragmentV1.Refines Vali
   validator/Validator/Showcase/FragmentV1Machine.lean sha256=baff26a65c97261c3c06eaad00a3107bf0822e910f08ea3a864db8bfff4c36d8
   validator-s4v2r/S4V2R/V2/Headline.lean sha256=1ec73029fee7031e26ca0dd5ec92fd9bc75f836248d5f1ce263299f4ab1912b0
   validator/Validator/Lower/AccessTrace.lean sha256=db17c6977dd2754478a16754e2409be22c96c691fee83c56191560914ef76365
-4. Frozen fragment IR is the specification; Laser source and goldens are readable companions:
+4. Frozen fragment IR is the proved intermediate program on the S6 source-to-image route; goldens remain evidence:
   showcase/lexer/fragment/ir/ (*.lean, 22 files) root-sha256=4c91e8822470e6683b0d889ea5155656c70db1d5b69c3466a965a40b25164468
   validator/Validator/Showcase/LexerS3.lean sha256=e25562945d684548d3d5340bdeec128dc890efe42547466e09872905629bcdf7
   Frozen IR plus LexerS3 frame adaptation: frozenProgramHash=e571fb60f5c09c7fc292ba03197a2075456b7008b04d5a7cffbc46c0c0dbf824
@@ -171,7 +170,67 @@ S4V2R.V2.lexer_shape_recipe_refines : Validator.Showcase.FragmentV1.Refines Vali
   x0=src x1=n x2=tokens x3=tokenCapacity x4=refusals x5=scratch x6=frames -> x0=ntok x1=nref x2=consumed
   [recorded] Entry-contract summary: valid UTF-8; n <= 16777214; 64 LF padding bytes; tokenCapacity >= 2*n+1 and < 2^53; contractual alignment/disjointness/no-wrap; private frame 25904 bytes, alignment 16.
   [recorded] Layout summary: Token 16 bytes/alignment 4 (start@0, end@4, line@8, col_kind@12: u32); 20 Refusals, each 12 bytes/alignment 4 (id@0, line@4, col@8: u32); two 5793-element Level arrays, stride 16/alignment 8 (indent@0: u64, attributes@8: bool).
-6. Laser front end is trusted until S6 (source -> IR is not proved):
+6. Laser source binding and fragment surface meaning: the front end is no longer trusted for this bound fragment.
+  Source completion from a faithful initial state and the image's same observation follow from S6.source_refines; no front-end or source-completion premise remains.
+  [receipt] S6.source_refines : ∀ (image : Validator.Showcase.FragmentV1.FragmentV1Machine.Artifact),
+  Validator.Showcase.FragmentV1.Refines Validator.Showcase.FragmentV1.lexerS3 image → S6.Root.SourceRefines image
+  [receipt] #print axioms S6.source_refines
+    [propext, Classical.choice, Quot.sound]
+  [receipt] S6Final.s4v2_source_refines : S6.Root.SourceRefines S4V2R.V2.shapeRecipeImage.toArtifact
+  [receipt] #print axioms S6Final.s4v2_source_refines
+    [propext, Classical.choice, Quot.sound]
+  [receipt] S6Final.Axioms: zero admissions; 57440 reachable declarations; 11165 owned declarations; 4895 Lean sources.
+  [receipt] Source binding --self-test: 23/23 source round trips passed; 104/104 normalization and mutation regressions passed.
+  [receipt] S6 captured 2026-10-28T09:02:03Z; Lean and source self-test not rerun; use --check. This is elaboration/admission evidence; S6 full-closure kernel replay is not claimed.
+  [now] S6 receipt and complete Lean/configuration/source-package inventory hashes match current bytes:
+  showcase/lexer/arm-d/image/s6/audit-receipt.json sha256=ec5b0cb8d222b214e834f3495c1eb1eeac880e54f19c9d11672386e080b659eb
+  validator-s6/S6/Final.lean sha256=5b0d725a6983a6a5b1a727b58d51c97906436ff8ca781c7b996fdcb25f269046
+  validator-s6final/S6Final/Headlines.lean sha256=338006ccea723e320e514ea9bb44aa1faada81e84ae733e588797409f4f2927c
+  validator-s6final/S6Final/StatementPins.lean sha256=7a3a55e1f7f9fe1d52fbd0504e6e7ab77179b25dd8444ee11637e733a9686ddb
+  validator-s6final/S6Final/Axioms.lean sha256=617847f9023909831a14e8855a27f28e7e3eead7a39d8031631e3c5255d675f8
+  [now] Trusted source meaning, joint boundary, root entry and observation definitions:
+  validator-s6/S6/SurfaceSyntax.lean sha256=7a30c4fbd4a5452af6485b507b6ecdbdfb7ed6342fd16b8ec257e8287686d55b
+  validator-s6/S6/SurfaceRuntime.lean sha256=46bbf8ea6e067dbfd6fc4fa2900853a71835de5facefe19a235769d8b4fcb293
+  validator-s6/S6/SurfaceMachine.lean sha256=47bf7b2c3ceebb3fc09807145563b52423c133df9c11e839e4a2a1fb46d99407
+  validator-s6/S6/SurfaceExact.lean sha256=324f60653d1bd439d0c50ed0ba8f1828a2e8eb4d9342bf4ea5a3b265ed332eb0
+  validator-s6/S6/SurfacePaths.lean sha256=4c40079e72a6d4a5e8bf25fc4636269df3e3e6710c153a3a02abbdbb588956ad
+  validator-s6/S6/SurfaceObservation.lean sha256=4a6f601a7d2663672586f57d02dd9add37e0349d9faa4924d35a312f8f4d6e97
+  validator-s6/S6/SurfaceCallPaths.lean sha256=ea73ae39a4bb8ee49a867d30aea5a7e94105197b3bab7107a5bc97b791989595
+  validator-s6/S6/SurfaceIdent.lean sha256=9132ecfc406e4f3fb188679195bc2e5c87cd74f8ef6d8a9178b83c9d8f0d2485
+  validator-s6/S6/SurfaceProgram.lean sha256=9104427408ba1225db964f126059e1f1cdd45643aa8a57f802574ef4ecc6e4e5
+  validator-s6/S6/SurfaceTerms.lean sha256=d21587d6b23336a698183339036e5e8a75ccd76a1038f1c39df6189aa4b6983e
+  validator-s6/S6/SurfaceTermsScan.lean sha256=d00c0ea33dcef7e91c338caa04605d7c4976e438b75742122e621e383a66b200
+  validator-s6/S6/SurfaceTermsNumber.lean sha256=ad08f13b7a417a15dbba1696217309bce68ab9db576c5d21d6b23f25be4bb6bf
+  validator-s6/S6/SurfaceTermsLexer.lean sha256=21f55b3a7a477ef1d6b60eccc8e8de30341ad00d3ceb88b8940c3a26d4f637e8
+  validator-s6/S6/SurfaceTyping.lean sha256=23edd4749cf4573641dc30113b1f989862b15a745a09fd3d1e3f6ff42b696c73
+  validator-s6/S6/Joint.lean sha256=10400e8a04718b50a24cf1c8372d0af0f2e43f77edb62224d23cfbd25d2edc93
+  validator-s6/S6/LexSpans/Entry.lean sha256=9d3a7611f6f50e0099befb2b3ea8ae3688855b8fee51c5c5c79ba1c85bfe1c7d
+  validator-s6/S6/Root/Entry.lean sha256=0c618a993c8b0931e75fec3eaea8a10f9c1cd69247f037484b409f0657d72bee
+  validator-s6/S6/Root/Source.lean sha256=29ee7dd89a26d8a2d52e9b89e2d7212655f8f489e84b920dbe87c2a46c5546ce
+  validator-s6/S6/Root/IR.lean sha256=dbb2ea7b23d148803d1ea2da124e1b755a3b4c416c197b7f0efdb35f39f7d9e9
+  validator-s6/S6/Root/Refinement.lean sha256=42a2c1d6b2539b972d4e6804714979aceb45d6ab4b22ee5c650210b379c2dc26
+  validator/Validator/Showcase/LexerLeaf/Simple/TokenStores.lean sha256=06f3b1cbcf60db2dddca79ecd7de107c0ea61257eb45d7c7c04287ca4b5fc679
+  validator/Validator/Showcase/LexerCore/Contracts.lean sha256=0df830eeef98c11e53cbae06d7c40a47bca0448cb7a235350246ca60793d72c1
+  [now] Trusted entry inputs include Simple.tokenBuffer (TokenStores.lean) and savedBase (Contracts.lean).
+  [now] Trusted source binding/export and build inputs:
+  validator-s6/SourceValues.lean sha256=0b75d23bd62986cd178e49e40c25634a85dafd08910e4b7d46948c2a2a9d1df4
+  validator-s6/check_source.py sha256=4716140224a83a8cc61497830f6183f5d9776cecfc70a6673f2b2ea2021317d6
+  validator-s6/lean-toolchain sha256=d5edba4e4b8faad9c1baeadb265716d20d03be4d1a2647dc5e35b0c0325bea7b
+  validator-s6/lakefile.toml sha256=d20a28b13a7cfeb4e03b41d652ee11c184a149d65643348d63e0e32c28da7170
+  validator-s6/lake-manifest.json sha256=b76466a3180133529e329ef83b25111ad3f50c4df4876f0c0388f729450234b7
+  validator-s6final/lean-toolchain sha256=d5edba4e4b8faad9c1baeadb265716d20d03be4d1a2647dc5e35b0c0325bea7b
+  validator-s6final/lakefile.toml sha256=799eb3c3039398a10d7d47925b764addc6b6b44a610ef69489dcf941dd9c769d
+  validator-s6final/lake-manifest.json sha256=4f642d87034070d87ff3e03075e5db0fe323f6cd9659631dccf492541884ae55
+  [now] Complete .lsr package inventory (including auxiliary declarations/import checks):
+  showcase/lexer/fragment/directed.lsr sha256=3e1278acde240a907991204c818e4c58750a633901422ffb843476ab76c643b6
+  showcase/lexer/fragment/goldens.lsr sha256=ccad7029bd5a10a0dca4ad9820d4b40b8aed1d89d6e6b2d9e68bd87bbea46ee5
+  showcase/lexer/fragment/lexer.lsr sha256=8ddb6d84400de83ddd7b38fffa14108927f65d654f64d66b1b8004776a157178
+  showcase/lexer/fragment/main.lsr sha256=bc011ba04b6f4848d8e52607d523cf611b9000e03e3c4dcb7214a3f3d9f94dde
+  showcase/lexer/fragment/number.lsr sha256=736a87c87caaadc1bbbbb63f8758348441d524073e1b68af8042e35330f67a81
+  showcase/lexer/fragment/scan.lsr sha256=5d04197a682364f0ba92b02ef5d036b5d973e3d3f5947977f369de1d19400abb
+  showcase/lexer/fragment/tests.lsr sha256=95627643580d438c6a8c3c92fcca4f1eac0a37dcbe1f1c4e604e7a64844ff50f
+  The surface syntax, arithmetic, permissions, control flow, declarations, literal-kind reconstruction and entry/observation definitions are trusted to express intended Laser meaning. Lean checks the proofs. The independent checker binds the exported terms to source bytes under its lexical normalization. Its filesystem I/O, Python 3 runtime/standard library and Lean export execution remain outside the kernel theorem. This covers the bound closed lexer fragment; arbitrary Laser programs and the Rust producer are not verified.
+  [now] Front-end files — not trusted for this bound fragment. They produce the frozen IR; no theorem depends on how they do it:
   crates/laser-core/src/ (*.rs, 7 files) root-sha256=ad5761ffd6390a22dc2a22a8bb27afc98aa2a4c87cdb44e125934bf8df8900b4
   crates/laser-syntax/src/ (*.rs, 24 files) root-sha256=7f29564a4fd87c5c58f8aa999972d71b49cfb12a2df572f21c04d4ba6ab38f18
   crates/laser-sema/src/ (*.rs, 43 files) root-sha256=1b821ca58abefbfa9d048702cddeb9f7f67295236d6c1d3c63e911e6f36ae186

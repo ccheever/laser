@@ -96,6 +96,25 @@ fn tampered_s6_receipt_is_rejected() {
             .unwrap_err()
             .contains("canonical statement")
     );
+    let generic = array(&receipt, "statements").unwrap()[0].as_str().unwrap();
+    for mutation in [
+        generic.replace("lexerS3", "LaserFragment.program"),
+        generic.replace("→ S6.Root.SourceRefines", "→ True → S6.Root.SourceRefines"),
+        generic.replace(
+            "∀ (image : Validator.Showcase.FragmentV1.FragmentV1Machine.Artifact),",
+            "",
+        ),
+    ] {
+        let mut statements = array(&receipt, "statements").unwrap().to_vec();
+        statements[0] = Json::from(mutation);
+        changed = receipt.clone();
+        changed.set("statements", Json::Array(statements));
+        assert!(
+            s6::validate(&root, &changed)
+                .unwrap_err()
+                .contains("canonical statement")
+        );
+    }
     let mut hashes = receipt.get("sha256").unwrap().clone();
     hashes.set("validator-s6/check_source.py", "0".repeat(64));
     changed = receipt.clone();
