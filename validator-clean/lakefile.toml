@@ -1,0 +1,11 @@
+name = "laser-clean"
+defaultTargets = ["SClean.Audit", "SClean.ImageCheck"]
+
+[[require]]
+name = "laser-promote"
+path = "../validator-promote"
+
+[[lean_lib]]
+name = "SClean"
+precompileModules = false
+moreLeanArgs = ["-M", "30000"]
