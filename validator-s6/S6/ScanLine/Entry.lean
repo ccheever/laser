@@ -13,13 +13,14 @@ open Validator.Showcase.FragmentV1.Lexer S6.Surface S6.Pilot
 abbrev scanLineFn := LaserFragment.fn_934
 
 /-- `ScanReady` and the exact scalarized S3 inputs, including initial bad_col.
+State is observed by named lookup in the caller's actual record order.
 Unrelated loans, readonly roots, reservations and both caller stacks are free. -/
 def ScanLineEntry (a : EntryInput) (c : Config) (entry : Scope) : Prop :=
   ∃ (s : LexState) (start finish available : Nat),
     ScanReady a c s start finish available ∧
     Inputs c (s.values "s@1319" ++ [("start@1300", u64 start),
       ("end@1289", u64 finish), ("bad_col@1360", u32 1)]) ∧
-    Joint.Entry.source a entry ∧ Joint.Entry.tokens a entry ∧ Joint.Entry.state entry s ∧
+    Joint.Entry.source a entry ∧ Joint.Entry.tokens a entry ∧ Joint.FieldEntry.state entry s ∧
     machineRead entry.context entry.loans "start" = .ok (Val.nat .size start) ∧
     machineRead entry.context entry.loans "end" = .ok (Val.nat .size finish) ∧
     machineRead entry.context entry.loans "bad_col" = .ok (Val.nat .u32 1) ∧

@@ -1,4 +1,5 @@
 import S6.ScanLine.Closed
+import S6.ScanLine.EntryWrite
 
 -- @ref LLP 0002.003.001#8-the-s6-pilot — audit the conditional and unconditional scan joints.
 #print axioms S6.ScanLine.scan_line_normal
@@ -28,3 +29,11 @@ import S6.ScanLine.Closed
 #print axioms S6.ScanLine.template_selected
 #print axioms S6.ScanLine.color_selected
 #print axioms S6.ScanLine.punct_selected
+#print axioms S6.ScanLine.state_write_value
+#print axioms S6.ScanLine.state_write_other
+#print axioms S6.ScanLine.state_field_write
+#print axioms S6.ScanLine.state_of_field_write
+#print axioms S6.ScanLine.lex_spans_state_literal
+#print axioms S6.ScanLine.state_literal_path
+#print axioms S6.ScanLine.state_literal_entry
+#print axioms S6.ScanLine.state_literal_binding

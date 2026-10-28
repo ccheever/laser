@@ -1426,3 +1426,62 @@ here triggers the 40-lane-hour scan stop rule.
 
 [observed] M4 completed at 2026-10-28T01:01:03Z, 4:59:32 after the original
 start, inside the original ten-hour box. No lane obligation remains open.
+
+## Fix round 1: scan_line entry field order
+
+[observed] The former `ScanLineEntry` required exact declaration-order State
+equality. The caller's line increment and classification resets move written
+fields to the front, making that clause false at lexer.lsr:287. It now uses
+`Joint.FieldEntry.state`. `scan_line_normal` obtains `FieldsAgree` from the
+actual record's named lookups; its `BodyPath` still starts at the given `entry`.
+The trap proof reads only `ScanReady` and IR inputs. All four conditional/closed
+headlines check with the new entry. `Joint.lean` is unchanged, and no Scope
+normalization or canonical-entry transport is used.
+
+[observed] `S6/ScanLine/EntryWrite.lean` proves `state_field_write` for every
+name in `stateNames`, and `state_of_field_write` for an observed successful
+`Target.write`. The output retains the actual move-to-front record, loans and
+readonly roots. `state_write_value` checks the updated field's value against
+`stateFields`: line/first/second are u32; the other five are size. The module
+also identifies the exact lex_spans literal, proves its expression and mutable
+binding paths, and proves the resulting fresh State satisfies field entry.
+These eight new lemmas are included in `ScanLineAxioms.lean`.
+
+[observed] Every other entry clause was checked against lexer.lsr:249–287,
+the earlier line prelude, and the source call-entry rules. No additional false
+clause was found; none was weakened:
+
+| Clauses | Evidence at the real call |
+|---|---|
+| `ScanReady`, exact IR inputs | Existing S3 `RootSplit.IndentScan.scan_ready`, `scan_ready_entry` and `scan_call_checked` establish the bounds, byte tests, token prefix, credit and scalar bundle. The three flags are reset immediately before the call. |
+| Source/token descriptors | The call forwards b/toks with their respective read/inout modes and unchanged descriptors. |
+| start/end/bad_col reads | Arguments pass pos as start and end as end; bad_col is initialized to u32 one at line 250 and is untouched before the call. |
+| Writable s/bad_col, available locals | Both parameters are inout; callee readonly names are b/end/start, and callee local loans are empty. |
+| Free toks reservation | `beginArguments` installs the saved caller reservations at body entry; argument-preparation reservations do not become inherited callee reservations. Root and completed nested calls leave no toks reservation there. |
+| Entire memory/init equality | Scalar/record argument capture and descriptor preparation do not write shared memory. |
+
+[observed] Fix started 2026-10-28T01:03:38Z. Item clocks (all UTC):
+
+| Item | Start | End |
+|---|---|---|
+| 1. Replace State entry clause | 2026-10-28T01:04:32Z | 2026-10-28T01:04:32Z |
+| 2. Recheck four headlines | 2026-10-28T01:04:36Z | 2026-10-28T01:06:41Z |
+| 3. Write preservation and literal base | 2026-10-28T01:05:08Z | 2026-10-28T01:08:05Z |
+| 4. Audit remaining clauses | 2026-10-28T01:06:36Z | 2026-10-28T01:07:17Z |
+| 5. Report and final verification | 2026-10-28T01:08:05Z | 2026-10-28T01:11:10Z |
+
+[observed] Final verification passed:
+
+| Command | Result |
+|---|---|
+| `lake build` | 2,875 jobs; all 2,195 printed axiom reports use permitted subsets. |
+| `lake env lean S6/ScanLineAxioms.lean` | 35/35 reports use permitted subsets; each of the four headlines uses exactly `propext`, `Classical.choice`, `Quot.sound`. |
+| `python3 check_source.py --self-test` | 23/23 source round trips; 104/104 normalization/mutation regressions. |
+| `npm run check` | Passed, including 22/22 caps regressions and 5,437 references with zero errors or unchecked references. |
+| `git diff --check` | Passed, including the new module through the temporary index. |
+
+[observed] The sandbox denied writes to the shared Git metadata. A temporary
+index and object directory under `/tmp` marked the new module intent-to-add
+for the tracked-file gate. The actual index remains unchanged; nothing is
+staged or committed. Development encountered and fixed two record-layout
+parse errors before the successful checks. The fix finished before 03:05 UTC.

@@ -18,7 +18,8 @@ theorem scan_line_normal : Callees → Joint.Normal scanLineFn scanLine ScanLine
   intro callees a c entry frameReady contract
   obtain ⟨initial,start,finish,available,scan,inputs,sourceRead,tokensRead,stateRead,startRead,endRead,badRead,
     writableState,writableBad,free,locals,mem,init⟩ := contract
-  have initialFields := fields_of_state (context_read_of_machine_read stateRead)
+  obtain ⟨actual,stateRead,stateAgree⟩ := stateRead
+  have initialFields := fields_of_lookup (context_read_of_machine_read stateRead) stateAgree
   have initialBad := context_read_of_machine_read badRead
   have inoutInput : Inputs c (initial.values "s@1319" ++ [("bad_col@1360",u32 1)]) := by
     intro pair member
