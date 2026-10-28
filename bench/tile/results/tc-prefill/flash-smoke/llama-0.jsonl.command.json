@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "/Users/ccheever/projects/laser-lanes/tc-prefill/bench/tile/.build/prefill-llama",
+    "--prefill"
+  ],
+  "utc": "2026-10-28T10:02:22.063748+00:00",
+  "load": [
+    8.6005859375,
+    7.79150390625,
+    6.40283203125
+  ],
+  "gpu_processes": [
+    "19017     1   0.0 /System/Library/PrivateFrameworks/iTunesCloud.framework/Support/itunescloudd",
+    "55364 24970   0.2 /Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python"
+  ],
+  "elapsed_s": 1.4602927919999997,
+  "status": 0,
+  "load_after": [
+    8.6005859375,
+    7.79150390625,
+    6.40283203125
+  ],
+  "gpu_processes_after": [
+    "19017     1   0.0 /System/Library/PrivateFrameworks/iTunesCloud.framework/Support/itunescloudd",
+    "55364 24970   0.0 /Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python"
+  ]
+}

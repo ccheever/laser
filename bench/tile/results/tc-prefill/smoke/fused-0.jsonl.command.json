@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "/Users/ccheever/projects/laser-lanes/tc-prefill/crates/laser-tile/../../target/laser-tile/layer-driver-e65e31b978fa1da0",
+    "/Users/ccheever/projects/laser-lanes/tc-prefill/bench/tile/.build/prefill-fused/plan.json",
+    "benchmark"
+  ],
+  "utc": "2026-10-28T09:49:52.885630+00:00",
+  "load": [
+    7.41796875,
+    4.98828125,
+    4.5693359375
+  ],
+  "gpu_processes": [
+    "19017     1   0.0 /System/Library/PrivateFrameworks/iTunesCloud.framework/Support/itunescloudd",
+    "86207 90467   0.0 /Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python",
+    "88798 24970   0.0 /Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python"
+  ],
+  "elapsed_s": 1.2047955420000003,
+  "status": 0,
+  "load_after": [
+    7.41796875,
+    4.98828125,
+    4.5693359375
+  ],
+  "gpu_processes_after": [
+    "19017     1   0.0 /System/Library/PrivateFrameworks/iTunesCloud.framework/Support/itunescloudd",
+    "86207 90467   0.0 /Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python",
+    "88798 24970   0.0 /Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python"
+  ]
+}

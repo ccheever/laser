@@ -43,6 +43,7 @@ pub struct Dispatch {
 }
 #[derive(Clone, Debug)]
 pub struct HostPlan {
+    pub prefill_schedule: Option<crate::prefill::Schedule>,
     pub schedule: Schedule,
     pub command_buffers: usize,
     pub cache_len: usize,
@@ -137,6 +138,7 @@ pub(crate) fn build(schedule: Schedule) -> Result<HostPlan> {
         })
         .collect();
     Ok(HostPlan {
+        prefill_schedule: None,
         schedule,
         command_buffers: 1,
         cache_len: LEN,
@@ -162,12 +164,24 @@ fn covered(span: Span, mut available: Vec<Span>) -> bool {
 /// TC3 checks instructions; this check pins each stage's coverage/meaning, then
 /// reasons about physical ranges and the dependency DAG (including input aliases).
 pub fn check_plan(plan: &HostPlan) -> Result<Vec<CheckReport>> {
-    if plan.command_buffers != 1 || plan.cache_len != LEN || plan.dispatches.len() != 6 {
+    if plan.prefill_schedule.is_none()
+        && (plan.command_buffers != 1 || plan.cache_len != LEN || plan.dispatches.len() != 6)
+    {
         return Err(bad(
             "decode requires one buffer, six stages and KV append exactly at len=1023",
         ));
     }
-    let canonical = build(plan.schedule)?;
+    let canonical = if let Some(schedule) = plan.prefill_schedule {
+        crate::prefill_plan::build(schedule)?
+    } else {
+        build(plan.schedule)?
+    };
+    if plan.command_buffers != canonical.command_buffers
+        || plan.cache_len != canonical.cache_len
+        || plan.dispatches.len() != canonical.dispatches.len()
+    {
+        return Err(bad("canonical stage/cache coverage mismatch"));
+    }
     if plan.residents.len() != canonical.residents.len() {
         return Err(bad("resident allocation count mismatch"));
     }
@@ -217,8 +231,24 @@ pub fn check_plan(plan: &HostPlan) -> Result<Vec<CheckReport>> {
         if !seen.insert(format!("{:?}", d.stage)) {
             return Err(bad("duplicate decode stage"));
         }
-        let expected = crate::layer_lower::kernel(d.stage, plan.schedule)?;
-        if d.kernel != expected || d.bindings != bindings(d.stage, &expected) {
+        let expected = if let Stage::Prefill(stage) = d.stage {
+            crate::prefill_lower::kernel(
+                stage,
+                plan.prefill_schedule
+                    .ok_or_else(|| bad("prefill stage in decode"))?,
+            )?
+        } else {
+            crate::layer_lower::kernel(d.stage, plan.schedule)?
+        };
+        let expected_bindings = if matches!(d.stage, Stage::Prefill(_)) {
+            crate::prefill_plan::bindings(&expected)
+        } else {
+            bindings(d.stage, &expected)
+        };
+        if !canonical.dispatches.iter().any(|x| x.stage == d.stage)
+            || d.kernel != expected
+            || d.bindings != expected_bindings
+        {
             return Err(bad(
                 "stage instructions, footprint, byte/stride binding or append position changed",
             ));

@@ -89,3 +89,16 @@ mod layer_host;
 mod layer_tests;
 #[cfg(test)]
 mod layer_fixture;
+
+pub mod prefill;
+pub mod prefill_ir;
+mod prefill_check;
+mod prefill_msl;
+mod prefill_lower;
+mod prefill_plan;
+mod prefill_reference;
+mod prefill_envelope;
+#[cfg(test)]
+mod prefill_tests;
+
+mod prefill_attention;

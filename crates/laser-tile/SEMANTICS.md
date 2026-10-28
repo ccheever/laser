@@ -965,3 +965,151 @@ The source's original filesystem path is provenance, not a replay dependency.
 for host-plan consumers; they must preserve bindings and dispatch dependencies
 and perform device validation on their actual inputs. The schema and API are
 for current tile plans, not a claim that standalone winners optimize a layer.
+
+<a id="tc6-prefill-reference-and-local-envelopes"></a>
+
+## TC6 prefill reference and local envelopes
+
+[observed] `prefill::lower(Schedule)` builds the fixed M=512 graph using the
+existing `layer::HostPlan`. Shapes are hidden 2048, FFN 8192, 32 query heads,
+8 KV heads, dimension 64, and q4b32 weights. The resident cache is
+`half[8,512,64]`, initially empty. RoPE/cache writes cover exactly positions
+`0 <= t < 512` of every head. `layer::check_plan` checks canonical stage
+coverage, exact allocations, byte/stride bindings, input availability, aliases,
+and dependency paths for this variant, then runs TC3 on every final kernel.
+The generic driver executes one command buffer with buffer barriers between
+its ordered dispatches. The interface is Rust graph IR, as for the decode layer;
+this does not add a new Laser or tile-text grammar.
+
+[observed] The reference operations in `prefill_reference.rs` and
+`bench/tile/prefill_reference.h` use the decode definitions, extended over
+ascending token positions: RMSNorm with ascending fp32 FMA and epsilon 1e-5;
+ascending-K fp32 FMA projections with exact fp32 q4b32 unpacking; the same
+base-10000 RoPE split-half pairing; fp16 cache conversion; attention below;
+fp32 residual adds; and `gate / (1 + exp(-gate)) * up`. Inputs, weights,
+gains, and trigonometric tables are outside the timed interval. The C++ fixture
+reuses the decode seed and generation order for every weight and gain.
+The optimized CPU GEMM vectorizes *different output coordinates*, preserving
+ascending K within each coordinate. It does not substitute a reassociated BLAS
+oracle for the reference.
+
+### `attend_prefill`
+
+[observed] For query position t and query head h, the KV head is `floor(h/4)`.
+The reference computes, in ascending dimension order, the 64-fma dot
+`score[j] = dot(Q[t,h], K[h/4,j]) / 8`, for j=0..t. It takes the maximum over
+this entire causal prefix, computes `exp(score[j]-maximum)`, and adds the
+exponentials in ascending j. Each output coordinate is an ascending-j fp32 FMA
+of `(exponential[j]/denominator) * V[h/4,j,d]`. This is full stable softmax;
+the online algorithm is a lowering, not a different reference definition.
+
+[observed] The selected schedule owns 8 queries × 64 dimensions per SIMD group.
+It visits 32-key tiles in ascending order. SIMD-group 8×8 matrices compute QK
+and PV; queries and probabilities are explicitly rounded to fp16 operands,
+while matrix accumulators, row maxima, denominators, and carried numerators
+are fp32. Scores for `j > t` become negative infinity before exponentiation.
+Each tile updates `m'=max(m,max(tile_scores))`, `alpha=exp(m-m')`,
+`l'=alpha*l+sum(exp(tile_scores-m'))`, and
+`v'=alpha*v+sum(half(exp(tile_scores-m'))*V)`. Final division uses l.
+Q, transposed K, probabilities, scores, carried values, and row state occupy
+8,800 bytes of declared threadgroup storage. All internal publication/reuse
+barriers are unconditional over its one complete SIMD group.
+
+[observed] The alternative `attend_prefill_simple` uses one SIMD group per
+query/head, two coordinates per lane, `simd_sum` dots, and ascending 32-key
+blocks with one online update per token. It never rounds Q or probabilities
+to fp16. Both variants declare conservative reads of the full selected KV
+head and exact query/output rectangles; the template's causal restriction is
+part of its trusted functional meaning, exercised by causal device tests.
+TC3 checks memory and participation, not the softmax equation.
+
+[inferred] The explicit envelopes below assume IEEE fp32 accumulation with
+unit roundoff `u=2^-24`, fp16 operand conversion with subnormals retained and
+`u16=2^-11`, and relative error at most `8u` for each precise fp32 exponential.
+These are trusted arithmetic assumptions, not measured worst cases or vendor
+proofs. Both paths reject nonfinite inputs, possible overflow, and a logarithmic
+budget above 1/16. fp32 flush-to-zero is covered by an additive term.
+
+[inferred] For each query/head and prefix length L=t+1, let
+`P=max_j sum_d |q_d k_jd|`, `Ph=max_j sum_d |half(q_d) k_jd|`,
+`Dq=max_j sum_d |(q_d-half(q_d)) k_jd|`, and `Vmax=max_jd |V_jd|`.
+The binary64 reductions forming these quantities are outward-inflated.
+Write `gamma(n)=nu/(1-nu)`. The dot discrepancy is
+`delta=(gamma(64)+gamma(33))*P/8` for the scalar-dot path, or
+`delta=(gamma(64)*P+gamma(128)*Ph+Dq)/8` for the matrix path.
+The terms respectively cover ordered reference FMAs, the actual device
+reduction, and (only for matrices) query conversion. Set
+`S=P*(1+gamma(64))/8+delta`, `T=L` for scalar-dot or `ceil(L/32)` for matrices,
+and `A=gamma(4T+16)` or `gamma(4T+32+16)` respectively. Then use
+
+```
+B = 2*delta + 8*u*S + 2*(T+4)*8*u + 2*A + 2*gamma(L+3)
+Q = 0                         # scalar-dot schedule
+Q = 2^-11 + L*2^-25            # matrix schedule only
+E = Vmax * (expm1(B) + exp(B)*Q + 2*gamma(2L+2T+10))
+    + 64*(2L+10)*FLT_MIN*(1+Vmax)
+```
+
+[inferred] The first term accounts for changed logits and normalization.
+Online maxima are monotone, so summed rescaling distances telescope within the
+score range; the subtraction-rounding term depends on S, not T*S. The T terms
+cover repeated exponentials and state updates, while the reference denominator
+has L ordered additions. A matrix probability conversion has error at most
+`u16*p + 2^-25`; rescaling factors are at most one and the stable denominator
+is at least one. Summing these errors gives Q. Its contribution is multiplied
+by `exp(B)` to cover denominator/state perturbation. The remaining gamma term
+covers signed numerator accumulation and final division. The scalar path gets
+neither Q nor the query-conversion budget. `attention_budget` selects the
+argument from the actual emitted `Flash` versus `Attend` instruction, not from
+a blanket tolerance for attention or all floating-point programs.
+
+### Projection and other local checks
+
+[observed] Unfused projections run exact q4-to-fp32 unpacking and explicit fp16
+conversion to a K×N resident matrix, followed by the existing MPP full-K
+lowering through `tune::lower_schedule`. Fused projections perform those same
+conversions in K-tile operand staging and carry an fp32 cooperative accumulator
+between synchronous MPP calls. The templates declare all device and scratch
+footprints. The selected unfused arm includes dequantization *on every layer
+invocation*; it does not benchmark a pre-dequantized weight cache.
+
+[inferred] For one projection coordinate let x,w be the reference operands,
+xh,wh their fp16 conversions, and dx=x-xh, dw=w-wh. With K products and block
+size BK, the declared bound is
+
+```
+E = ||dx||2*||w||2 + ||xh||2*||dw||2
+    + gamma(K)*||x||2*||w||2
+    + gamma(2K+2*(K/BK)+4)*||xh||2*||wh||2 + 1e-28
+```
+
+[inferred] Cauchy–Schwarz bounds operand perturbations and absolute product
+sums. Norms are inflated for binary64 summation error. The last gamma is a
+conservative fp32 matrix accumulation path bound, including tiled carries;
+the reference uses ascending FMAs. The additive floor covers fp32 underflow.
+Overflow of either absolute-product bound is rejected. This budget is present
+only for `CooperativeMatmul` or fused `Q4Matmul`, the same actual instructions
+that perform the matrix lowering. Removing the reassociating path gives zero
+automatic projection budget. Existing generic integer and scalar envelopes
+are unchanged. Half operands are compared exactly, including every unfused
+weight conversion.
+
+[inferred] RMSNorm uses the decode derivation with 32 lanes: reference depth
+2048, device depth `2048/32+31`, rsqrt allowance `16u`, and the existing
+underflow allowance scaled by the gain. This automatic term exists only when
+the emitted `Norm` collective is present. RoPE, residuals and cache writes are
+checked exactly on their checked inputs. SiLU uses `32u*abs(reference)+1e-30`
+under the explicit `abs(gate), abs(up) <= 80` finite-exponential domain, covering
+both exp implementations, division and multiplies; its fp16 output conversion
+is separately exact. Tests remove reassociating paths and require their
+budgets to disappear.
+
+[observed] `prefill::compare_layer` and the independent native replay check
+every stage in dependency order on already checked predecessor buffers.
+Each local reference and bound is computed without consulting that stage's
+output. The final residual therefore has an exact local check; changing a
+real device output by 0.125 is rejected. The native and Rust full reference
+implementations agree bit for bit on 22,544,384 coordinates in the fixed
+fixture. **The local checks carry the guarantee.** No final composed budget is
+reported as an independent end-to-end bound, and these synthetic checks do
+not establish trained-model prompt/token agreement.

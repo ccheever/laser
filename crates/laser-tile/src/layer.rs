@@ -69,6 +69,7 @@ impl Default for Schedule {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stage {
+    Prefill(crate::prefill::Stage),
     NormQkv,
     AttentionSplit,
     AttentionCombine,
