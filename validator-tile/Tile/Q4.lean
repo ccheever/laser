@@ -135,7 +135,10 @@ theorem scale_conversion_exact (b : Block) (hf : Finite16 (scaleWord b)) :
   exact round32_exact (half_fits32 hf)
 
 /-- Convert the unpacked half and the centered integer to fp32, then perform
-one fp32 multiplication with RNE. `none` propagates unsupported nonfinite results. -/
+one fp32 multiplication with RNE. `none` means fp32 overflow only. This
+function does not reject nonfinite fp16 scales: exponent field 31 decodes as an
+ordinary finite number here, so every headline theorem takes `Finite16` as a
+premise instead. -/
 def implementation (b : Block) (i : Fin 32) : Option Number := do
   let d ← round32 (halfImpl (scaleWordImpl b))
   let k ← round32 (ofInt (centered (nibbleImpl b i)))
