@@ -1,0 +1,11 @@
+name = "laser-promote"
+defaultTargets = ["SPromote.Audit"]
+
+[[require]]
+name = "laser-inline"
+path = "../validator-inline"
+
+[[lean_lib]]
+name = "SPromote"
+precompileModules = false
+moreLeanArgs = ["-M", "30000"]
