@@ -1,6 +1,7 @@
 # Route (b) proofs read ignored raw/ inputs at elaboration
 
-**Status:** Open
+**Status:** Closed
+**Resolution:** showcase/lexer/regenerate-route-b.sh regenerates all 13 Lean-read inputs from tracked sources and checks tracked inputs.sha256 pins (73af4ec4)
 **Systems:** Validator
 **Author:** Charlie Cheever
 **Date:** 2026-10-29
