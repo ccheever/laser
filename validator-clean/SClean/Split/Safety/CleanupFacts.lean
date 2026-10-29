@@ -1,4 +1,4 @@
-import SClean.All
+import SClean.Split.Safety.Base
 import SClean.Split.Safety.Provenance
 
 /-!
