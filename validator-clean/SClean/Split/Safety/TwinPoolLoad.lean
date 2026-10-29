@@ -19,8 +19,10 @@ theorem twin_pool_load_value (run : Run) (source other : FragmentV1Machine.State
   have index := related.registers 9 (by decide)
   unfold LoadInterpretation.value
   apply congrArg (BitVec.setWidth 64)
-  simp only [Arm64.Size.bytes,Mem.readLE,BitVec.ofNat_zero,BitVec.add_zero,
-    BitVec.ofNat_one,addresses.1,addresses.2,←index]
+  rw [show source.machine.x 0+(0 : Addr) = source.machine.x 0 by bv_decide,
+    show other.machine.x 0+(0 : Addr) = other.machine.x 0 by bv_decide]
+  change source.machine.mem.readLE (source.machine.x 0) 1 = other.machine.mem.readLE (other.machine.x 0) 1
+  simp only [Mem.readLE,addresses.1,addresses.2,←index]
   have equal := related.pool (source.machine.x 9).toNat bound
   rw [BitVec.ofNat_toNat,BitVec.setWidth_eq] at equal
   rw [equal]

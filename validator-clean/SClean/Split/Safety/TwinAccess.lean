@@ -61,6 +61,6 @@ theorem twin_access_range (run : Run) (index : Nat) (source other : FragmentV1Ma
     have left := sourceSafe _ (by rw [actual,rtEq,rnEq,SPromote.MemoryResources.accesses]; exact List.mem_cons_self)
     have right := otherSafe _ (by rw [actual,rtEq,rnEq,SPromote.MemoryResources.accesses]; exact List.mem_cons_self)
     rw [←address] at right
-    exact twin_common_range run index source other related _ (by cases size <;> decide) left right
+    exact twin_common_range run index source other related _ (by change 0 < size.bytes; cases size <;> decide) left right
 
 end SClean.Split.Safety

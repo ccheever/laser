@@ -55,7 +55,7 @@ theorem twin_current (run : Run) (source other : FragmentV1Machine.State) (index
     obtain ⟨found,foundBound,actual,pc⟩ := source_instruction other instruction located.1
     have foundCoordinate := sourceIndex_of_pc other found foundBound pc
     have same : found = index := foundCoordinate.symm.trans coordinate
-    subst found
+    rw [same] at actual
     exact ⟨rest,congrArg (fun head => head::rest) actual.symm⟩
 
 theorem twin_caller_path (run : Run) (instructions : List Arm64.Instr) (source other : FragmentV1Machine.State)
