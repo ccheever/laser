@@ -2,7 +2,7 @@ import SShape.StatementPins
 import S4V2R.SourceAudit
 
 /-! [observed] Audit every owned theorem and declaration, and the complete
-dependency closure of the conditional assembly. A missing headline is an
+dependency closure of the unconditional headline. A missing headline is an
 error.
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — exact admissions, axioms, implementation and source-option checks.
 -/
@@ -47,7 +47,7 @@ run_cmd do
         theorems := theorems+1
         for axiomName in ← collectAxioms name do
           unless standard.contains axiomName do throwError "{name}: unexpected axiom {axiomName}"
-  let (_,closure) ← (reachable ``Split.lexer_shaped_refines_of_rows).run {}
+  let (_,closure) ← (reachable ``lexer_shaped_refines).run {}
   for name in closure.toArray do
     if #[`SShape,`STune,`SClean,`SPromote,`SInline,`Validator,`S4Shape,`S4Homes,`S4V2R,`LaserFragment].contains name.getRoot then
       if (Compiler.getImplementedBy? env name).isSome || isExtern env name then
@@ -59,8 +59,8 @@ run_cmd do
   unless (lake.splitOn memory).length == 2 do throwError "unexpected memory-limit option"
   S4V2R.Audit.checkLakeOptions (lake.replace memory "")
   logInfo m!"Shape audit: {declarations} owned declarations, {theorems} theorems, 0 admissions, no added axioms; {files.size} sources; {closure.size} reachable declarations; no execution overrides"
-  unless env.contains `SShape.Split.lexer_shaped_refines_of_rows do
-    throwError "four-row shape assembly is absent"
-  logInfo "Four-row shape assembly is present; its closure is included in the override audit"
+  unless env.contains `SShape.lexer_shaped_refines do
+    throwError "unconditional shaped headline is absent"
+  logInfo "Unconditional shaped headline is present; its closure is included in the override audit"
 
 end SShape.Audit
