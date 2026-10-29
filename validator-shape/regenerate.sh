@@ -10,4 +10,8 @@ python3 screen.py prepare --inputs-only
 python3 screen.py transform tuned shaped shape
 python3 screen.py build shaped --inputs-only
 python3 certificate.py
+# Row-local proposals read by SShape/Split/{Memory,Values} (Lean rechecks every row).
+python3 screen.py dump tuned
+python3 SShape/Split/Memory/demand.py
+python3 SShape/Split/Values/propose.py
 shasum -a 256 -c inputs.sha256
