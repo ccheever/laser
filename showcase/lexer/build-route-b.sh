@@ -5,6 +5,6 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 export LAKE_JOBS=1
 export LEAN_NUM_THREADS=1
 "$root/showcase/lexer/regenerate-route-b.sh"
-for package in validator-inline validator-promote validator-clean validator-tune; do
+for package in validator-inline validator-promote validator-clean validator-tune validator-shape; do
     (cd "$root/$package" && lake build)
 done

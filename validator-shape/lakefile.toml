@@ -1,0 +1,11 @@
+name = "laser-shape"
+defaultTargets = ["SShape.Audit"]
+
+[[require]]
+name = "laser-tune"
+path = "../validator-tune"
+
+[[lean_lib]]
+name = "SShape"
+precompileModules = false
+moreLeanArgs = ["-M", "30000"]
