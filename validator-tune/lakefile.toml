@@ -1,0 +1,11 @@
+name = "laser-tune"
+defaultTargets = ["STune.Audit", "STune.ImageCheck"]
+
+[[require]]
+name = "laser-clean"
+path = "../validator-clean"
+
+[[lean_lib]]
+name = "STune"
+precompileModules = false
+moreLeanArgs = ["-M", "55000"]
