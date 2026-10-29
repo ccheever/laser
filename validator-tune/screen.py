@@ -184,13 +184,17 @@ def transform(common, source, name, steps):
     print(name, sum(bool(t) for t in code.values()), stats[-1], flush=True)
 
 
-def prepare(common):
-    (RAW / 'bins').mkdir(parents=True, exist_ok=True)
-    common.stamp('PREPARE; lane start 2026-10-29T01:28:12Z; eight-hour stop 09:28:12Z')
+def prepare(common, inputs_only=False):
+    RAW.mkdir(parents=True, exist_ok=True)
+    if not inputs_only:
+        (RAW / 'bins').mkdir(exist_ok=True)
+        common.stamp('PREPARE; lane start 2026-10-29T01:28:12Z; eight-hour stop 09:28:12Z')
     base = ROOT / 'validator-clean/raw/clean'
     assert common.digest(base / 'promotion-clean.bin') == PIN
     for suffix in ('.s', '.json', '.bin', '-image.json'):
         shutil.copy2(base / ('promotion-clean'+suffix), RAW / ('clean'+suffix))
+    if inputs_only:
+        return
     # Historical endpoints are controls only. Their producers are not executed.
     endpoint = ROOT.parent / 'sc-s4v2fin/showcase/lexer/arm-d/experiments/raw/v2promo'
     for name in ('arm-c', 'final-state', 'parity-ranges'):
@@ -261,17 +265,24 @@ def main():
     p.add_argument('names', nargs='*')
     p.add_argument('--session', type=int, choices=[1,2], default=1)
     p.add_argument('--label', default='timing')
+    p.add_argument('--inputs-only', action='store_true',
+        help='prepare only source inputs, or build image bytes without benchmark executables')
     a = p.parse_args()
+    if a.inputs_only and a.action not in ('prepare', 'build'):
+        p.error('--inputs-only requires prepare or build')
     common = configure()
     if a.action == 'prepare':
-        prepare(common)
+        prepare(common, a.inputs_only)
     elif a.action == 'transform':
         transform(common, a.names[0], a.names[1], a.names[2:])
     elif a.action == 'summary':
         summary(common,a.label)
     else:
         names = a.names or common.metadata('candidates')
-        if a.action == 'bench':
+        if a.action == 'build' and a.inputs_only:
+            for name in names:
+                common.bind_image(name)
+        elif a.action == 'bench':
             if a.label == 'timing':
                 common.bench(names, a.session)
             else:

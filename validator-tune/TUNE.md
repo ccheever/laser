@@ -62,6 +62,87 @@ for a single BL instruction. The fixed target path is shared by all rows.
 price. `Split.Vacuity` and `Split.ExampleRun` check a concrete caller and path
 without assuming universal tune rows.
 
+## Reproducing the inputs
+
+[observed] From a checkout with no `validator-tune/raw/`, run this from the
+repository root:
+
+```sh
+showcase/lexer/build-route-b.sh
+```
+
+[observed] The wrapper first runs `showcase/lexer/regenerate-route-b.sh`,
+whose chain is tune → clean → promote → inline. Each package verifies its
+own `inputs.sha256`. It then runs `lake build` sequentially in
+`validator-inline/`, `validator-promote/`, `validator-clean/` and
+`validator-tune/`, with `LAKE_JOBS=1` and `LEAN_NUM_THREADS=1` exported for
+the entire chain. Requirements are Lean 4.34.1, Python 3, Apple's `clang`,
+`nm`, `xcrun llvm-objdump` and `shasum`. No corpus, ignored historical inputs,
+benchmark executables or sibling worktrees are needed. Source: the two route
+scripts and the four package regeneration scripts.
+
+[inferred] The build wrapper is the chosen fix for current-directory-relative
+file readers: upstream modules must elaborate in their own package directory
+before downstream packages build. Use this wrapper for a fresh build or after
+an upstream change; a bare `lake build` in `validator-tune/` can still fail if
+it needs to rebuild an upstream file reader. This preserves all existing Lean
+sources and the bytes they read, while making the complete build command
+explicit.
+
+[observed] To regenerate inputs alone, run
+`showcase/lexer/regenerate-route-b.sh` or `validator-tune/regenerate.sh`.
+Tune's script first regenerates cleanup, then runs these commands in
+`validator-tune/`:
+
+```sh
+python3 screen.py prepare --inputs-only
+python3 screen.py transform clean tuned routing addresses flags
+python3 screen.py build tuned --inputs-only
+python3 certificate.py
+shasum -a 256 -c inputs.sha256
+```
+
+[observed] `prepare --inputs-only` copies only the regenerated clean source
+image, assembly and metadata. `build tuned --inputs-only` assembles and binds
+the selected image without building or copying benchmark executables. The
+certificate producer calls `flag_proposal.py`; neither `generate.py` (which
+rewrites Lean sources) nor `bundle.py` (which consumes historical measurements)
+is needed. No ablation search, timing or held-out input is used.
+
+[observed] The complete raw input inventory for the default targets is:
+
+| Input | Readers | SHA-256 |
+|---|---|---|
+| `raw/tune/tuned.bin` | `STune/Image.lean`, `STune/ImageCheck.lean` | `1d99836c6885d4f59027925249aef8bcc1be303cf5ce0aaba5c8294d80d5428b` |
+| `raw/tune/certificate.json` | `STune/Certificate.lean` | `b025d8f2c01c97192f55b2c4b899e07371c9c766517e967c610e201ce355e5ae` |
+
+[observed] `STune/Audit.lean` reads tracked `STune/**/*.lean` and
+`lakefile.toml`, with no raw input. `tuned-checked-construction.bin`,
+`checker-result.json` and `symbolic-result.json` are elaboration outputs, not
+regeneration inputs. Source: all `readFile`, `readBinFile` and `raw/` literals
+under `STune/`, and the default targets in `lakefile.toml`.
+
+[observed] Replay verification on 2026-10-29 preserved the original raw tree
+at repository-root `raw/raw-aside-validator-tune/`. Regeneration from the
+absent Tune raw tree passed **15/15 pins** in 16.95 seconds; `cmp` passed for
+both pinned inputs and nine intermediate files. The complete build wrapper
+passed all four package builds (6,740 / 7,023 / 8,169 / 8,200 jobs, including
+cached dependencies). After deleting only 28 `.olean`, `.ilean`, `.trace`,
+`.c` and `.hash` artifacts for `Image`, `Certificate`, `ImageCheck` and
+`Audit`, a default Tune build freshly rebuilt all four in 46.92 seconds.
+ImageCheck retained **6,105 total / 4,419 code words** and the pinned hash;
+Audit retained **1,506 declarations / 1,196 theorems / zero admissions**,
+48 sources and 61,775 reachable declarations. Its existing report of the
+absent unconditional headline is unchanged. Direct
+`lake env lean -M 30000 STune/Split/Assembly.lean` passed with exactly
+`propext`, `Classical.choice`, `Quot.sound` for both assembly theorems.
+All 48 Lean sources and the Lake configuration were unchanged. Each monitored
+run had at most one Lean compiler; peak process RSS was **3.83 GB**, below
+the 30 GB stop threshold. These are shared Studio B build measurements,
+not official performance numbers. Sources: repository-root
+`raw/tune-replay/{commands.jsonl,regenerate.log,build-route.log,rebuild-tune.log,assembly.log}`,
+the preserved raw copies and `lean-source-hashes.json` in that report directory.
+
 ## Correctness discovery and decisions
 
 [observed] The first candidate passed every dev/golden comparison but the
