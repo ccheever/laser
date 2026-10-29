@@ -28,6 +28,28 @@ pool and padding. Sources: [ImageCheck.lean](SPromote/ImageCheck.lean),
 `raw/promote/promotion-only.bin`, `promotion-only-image.json`,
 `final-image-check.log`, `SHA256SUMS`.
 
+## Reproducing the inputs
+
+[observed] From the repository root, run
+`showcase/lexer/regenerate-route-b.sh`, then
+`(cd validator-promote && LEAN_NUM_THREADS=1 lake build)` and
+`(cd validator-clean && LEAN_NUM_THREADS=1 lake build)`, sequentially.
+The standalone `validator-promote/regenerate.sh` replays only inline and
+promotion. These scripts need Lean 4.34.1 (the package toolchain), Python 3,
+Apple's `clang`, `nm`, `xcrun llvm-objdump`, and `shasum`; no corpus, exact2
+checkout, benchmark binaries or existing `raw/` files are needed.
+
+[observed] The inline exporter reruns the tracked recipe compiler; the fixed
+allocator and proposal generators then recreate promotion's seven Lean-read
+inputs. Each package verifies exactly its own Lean-read files against its
+`inputs.sha256` and exits nonzero on a mismatch. The pins were captured from
+the original artifacts, not updated to match the generators. Audit reads
+tracked Lean/configuration sources; ImageCheck reads `promotion-only.bin`.
+The full inline → promotion → cleanup replay took **19.9 seconds** on Studio B
+with warm Lean dependencies (unofficial; initial Lean compilation adds time).
+All **13 inputs** matched the preserved originals byte for byte. This replays
+proof inputs, not historical timing binaries, logs or measurements.
+
 ## What was proved
 
 [observed] The translation validator checks the existing allocator's proposed
