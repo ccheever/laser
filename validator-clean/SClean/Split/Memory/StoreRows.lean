@@ -26,9 +26,8 @@ theorem store_step_equalities (index : Nat) (after : List Nat) (values next : Sy
     have numeric := congrArg BitVec.toNat same
     rw [Recipe.reg_toNat] at numeric
     exact nonframe numeric
-  simp only [Symbolic.step,baseNe,↓reduceIte,Recipe.reg_toNat,
-    input.isLt,base.isLt,true_and] at checked
-  simp only [scalar,↓reduceIte] at checked
+  simp only [Symbolic.step,Recipe.reg_toNat] at checked
+  rw [if_neg baseNe,if_pos ⟨input.isLt,base.isLt,scalar⟩] at checked
   simp only [Bool.false_eq_true,↓reduceIte] at checked
   split at checked
   · rename_i accepted
