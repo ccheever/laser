@@ -1,0 +1,8 @@
+build.log exit 0 elapsed 1.29
+build-timestamps.log exit 0 elapsed 0.49
+fixture.jsonl exit 0 elapsed 0.35
+build-llama-dependencies.log exit 0 elapsed 7.76
+build-decode-llama.log exit 0 elapsed 0.88
+validation.jsonl exit 0 elapsed 0.43
+sweep-gemv.jsonl exit 0 elapsed 55.69
+sweep-layer.jsonl exit 0 elapsed 47.59

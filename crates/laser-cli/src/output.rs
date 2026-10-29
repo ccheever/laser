@@ -223,7 +223,7 @@ fn human_record(value: &Json) -> String {
                 .unwrap_or_default()
         ),
         "why" => format!("{}\n{}", field("code"), field("text")),
-        "help" | "audit" => field("text").into(),
+        "help" | "audit" | "tile" => field("text").into(),
         "version" => format!("laser {}", field("version")),
         "error" => format!("error: {}", field("message")),
         "diagnostic" => format!(

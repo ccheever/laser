@@ -4,6 +4,7 @@
 @ref LLP 0002.003#34-producers — untrusted data; Lean rechecks consumed facts.
 No allocation, recipe, layout transformation, or search is added here.
 """
+import argparse
 import hashlib
 import importlib.util
 import json
@@ -27,16 +28,18 @@ def write(name, value):
     (RAW / name).write_text(json.dumps(value, indent=2)+'\n')
 
 
-def prepare():
+def prepare(inputs_only=False):
     RAW.mkdir(parents=True, exist_ok=True)
-    (RAW / 'bins').mkdir(exist_ok=True)
+    if not inputs_only:
+        (RAW / 'bins').mkdir(exist_ok=True)
     assert digest(BASE / 'promotion-only.bin') == SOURCE_PIN
     assert digest(BASE / 'promotion-clean.bin') == CLEAN_PIN
     for name in ('promotion-only', 'promotion-clean'):
         for suffix in ('.bin', '.s', '.json', '-image.json'):
             shutil.copy2(BASE / (name+suffix), RAW / (name+suffix))
-    for name in ('promotion-clean', 'promotion-clean-count', 'arm-b'):
-        shutil.copy2(BASE / 'bins' / name, RAW / 'bins' / name)
+    if not inputs_only:
+        for name in ('promotion-clean', 'promotion-clean-count', 'arm-b'):
+            shutil.copy2(BASE / 'bins' / name, RAW / 'bins' / name)
     spec = importlib.util.spec_from_file_location('inline_screen', ROOT / 'validator-inline/screen.py')
     common = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(common)
@@ -71,11 +74,15 @@ def prepare():
     write('reproduction.json', dict(exact=True, sourceWords=len(manifest['words']),
         sourceCodeWords=manifest['codeWords'], words=len(data)//4,
         codeWords=position, removedWords=len(rows)-position, imageSha256=digest(RAW / 'clean-rebuilt.bin'), passes=passes))
-    with (RAW / 'SHA256SUMS').open('w') as sums:
-        for name in ('promotion-clean.bin', 'bins/promotion-clean', 'bins/promotion-clean-count'):
-            sums.write(digest(RAW / name)+'  '+name+'\n')
+    if not inputs_only:
+        with (RAW / 'SHA256SUMS').open('w') as sums:
+            for name in ('promotion-clean.bin', 'bins/promotion-clean', 'bins/promotion-clean-count'):
+                sums.write(digest(RAW / name)+'  '+name+'\n')
     print((RAW / 'reproduction.json').read_text())
 
 
 if __name__ == '__main__':
-    prepare()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--inputs-only', action='store_true',
+        help='reproduce proof inputs without copying benchmark executables')
+    prepare(parser.parse_args().inputs_only)

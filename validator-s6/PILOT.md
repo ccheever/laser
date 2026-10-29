@@ -1485,3 +1485,527 @@ index and object directory under `/tmp` marked the new module intent-to-add
 for the tracked-file gate. The actual index remains unchanged; nothing is
 staged or committed. Development encountered and fixed two record-layout
 parse errors before the successful checks. The fix finished before 03:05 UTC.
+
+## lex_spans
+
+[inferred] Lane sc-s6lex implements the orchestrator's root joint assignment.
+The entry and all source paths use the actual Scope; no source record is
+canonicalized. `Joint.lean`, the frozen IR and all existing helper/scan statements
+remain unchanged. This lane performs no staging or commits; the orchestrator owns integration.
+
+[observed] Milestones (UTC, checkpoints captured with `date -u`):
+
+| Milestone | UTC | Result |
+|---|---|---|
+| Start | 2026-10-28T01:13:26Z | Rules and frozen contracts read. |
+| M0 | 2026-10-28T01:16:04Z | Entry built and frozen; clause/source pointers in `S6/LexSpans/M0.md`. |
+| M2 | 2026-10-28T01:29:35Z | `lex_spans_trap_closed` built, with exactly the three permitted axioms. |
+| M1 | 2026-10-28T04:55:25Z | `lex_spans_normal_closed` built, with exactly the three permitted axioms. |
+| M3 | 2026-10-28T04:59:46Z | Full build, axiom audit, source regressions and repository checks passed. |
+
+[observed] `S6.LexSpans.root_entry` in `RootWitness.lean`
+constructs the frozen entry at a source parameter Scope from S3's raw root input.
+`IRInit.lean` and `IRBody.lean` generalize S3's checked root stages to the joint's
+allocated frame and initial initialization map; `IRContinuation*.lean` extends
+only the active or suspended root continuation, preserving every state bit.
+`SourceAsserts.lean` proves the five actual source assertions as a permission-aware
+prefix. `Closed.lean` composes `helpers_ready` and `scan_line_normal_closed`
+into `lex_spans_normal_closed`: the outer line loop, indentation and both stack
+copies, the actual `ScanLineEntry` call, refusal recording, closing emits, and
+the `LexOut` return. The result preserves equality of every heap byte and
+initialization bit, including all four inout buffers. Every emit uses the
+field-order-independent entry at its actual caller Scope.
+
+[inferred] Internal loop views carry a writable `consumed` local so refusal
+code 20 can assign the consumed prefix. The fresh mutable binding establishes
+this permission. An internal value-schema invariant preserves State field
+kinds through callee copy-out. Neither fact strengthens the frozen entry.
+
+[observed] `FrameReady`'s existing call-rank clause implies the root caller stack
+is empty (`root_frame_callers`): lex_spans has the maximum frozen rank, four.
+`LexSpansEntry` adds no empty-caller premise. The theorem types retain the frozen
+joint's quantification over configurations and caller stacks.
+
+[observed] Trap coverage is exactly `Joint.FailureCode` and `Joint.Within`:
+guard failure, invariant failure, rank failure and decrease failure, including
+nested callees and partial writes. `lex_spans_ir` supplies checked completion;
+`checked_no_within_failure` excludes those antecedents before the captured return.
+Malformed execution, exhaustion and failures in the later continuation are not
+admitted by the frozen Trap interface. This proof assumes no source execution.
+
+[observed] Final verification:
+
+| Command | Result |
+|---|---|
+| `LEAN_NUM_THREADS=1 lake build` | 3,050 jobs; all 2,332 printed axiom reports use permitted subsets. |
+| `LEAN_NUM_THREADS=1 lake env lean S6/LexSpansAxioms.lean` | 3/3 reports use exactly `propext`, `Classical.choice`, `Quot.sound`, including both closed headlines and `root_entry`. |
+| `python3 check_source.py --self-test` | 23/23 source round trips; 104/104 normalization/mutation regressions. |
+| `npm run check` | Passed: 22/22 caps regressions; 5,612 references, zero errors or unchecked references. |
+| `git diff --check` | Passed. A separate read of all 175 proof/audit modules found no trailing whitespace or files over 1,500 lines; the largest is 274 lines. |
+
+[observed] The frozen entry's SHA-256 remains
+`9d3a7611f6f50e0099befb2b3ea8ae3688855b8fee51c5c5c79ba1c85bfe1c7d`.
+The joint, helper/scan contracts and frozen IR have no changes from b4b4288e.
+The repository gate inspects tracked files; the newly created, untracked modules
+are covered by the Lean import closure and the separate size/whitespace check.
+The orchestrator must rerun the tracked-file gate after adding them. This lane
+has not staged or committed anything. No proof obligation remains open.
+
+## root
+
+<!-- @ref LLP 0002.003#4-sequence-gates-and-cost — close the source root before changing the S6 audit claim. -->
+
+[observed] Lane `sc-s6root` started at **2026-10-28T01:35:31Z** (`date -u`).
+The final M1–M4 proof modules were rechecked through `S6.RootAxioms` at
+**2026-10-28T01:45:35Z**; the direct axiom audit finished at
+**2026-10-28T01:46:30Z**. These are UTC milestone recheck timestamps, after
+specializing the record-return adapter, rather than reconstructed timestamps
+for the earlier development attempts.
+
+[inferred] Governing context: LLP 0002.003 §§3.1, 3.3 and 4 (the theorem,
+shared entry/observation and S6 exit), and LLP 0002.003.001 §8 (the source
+semantics/joint method), both in-flight Draft rationale. Foundation is empty.
+The concrete frozen obligations are `INTERFACE.md`, `S6/Joint.lean` and
+`S6/LexSpans/Entry.lean`. This lane changes none of them.
+
+### M1–M4: conditional root closure
+
+[observed] `S6/Root/Entry.lean` defines `sourceEntry` with exactly the five
+source descriptors, n, tok_cap, S3's entry memory/init map, empty loans and
+reservations, and the source parameters' actual readonly names. `sourceStart`
+adds the empty root continuation. `root_entry` proves **every clause** of the
+unchanged `LexSpansEntry` from `InputContract lexerS3 a m` and the actual
+`entryStart lexerS3 a m = .ok ir`. `root_frame_ready` also derives allocation,
+parameter reads, type compatibility, fresh temporaries and caller-rank facts.
+No output/scratch initialization or source completion is assumed.
+
+[observed] `S6/Root/Source.lean` defines `SourceRun` by permission-carrying
+`Exec`, returning a source record in exact LexOut declaration order.
+`lexOut_of_path` derives its names (`ntok`, `nref`, `consumed`) from the actual
+source path. `sourceObservation` applies the shared `observeChecked` to those
+fields and the final source heap/init map. `source_run_executable` supplies
+finite executable search fuel; `source_run_no_failure` excludes any terminal
+source error by exact-machine determinism.
+
+[observed] The local `S6/Root/ResultShape/` adapter specializes the existing
+scan lane's result-shape invariant to record field names. It follows actual
+machine steps, including calls, loop checks, failures and record construction.
+Nested calls cannot replace the root's return shape. It does not reorder a
+Scope, assume a source run, or prove a new semantics.
+
+[observed] `S6/Root/IR.lean` closes the root continuation: `bodyEntry` removes
+only the already-installed body task before invoking `Checked`, which prepends
+that task itself. `root_body_start` proves that this gives the exact original
+`entryStart` configuration. The empty IR caller stack is established only in
+this root wrapper. `checked_root_result` uses the completed observed IR run
+to discharge the pending return's type/arity check; an invalid pending return
+would contradict deterministic IR completion. `source_to_ir`, conditional on
+`Joint.Normal`, concludes source completion, the complete flattened LexOut,
+**all memory bytes and init bits**, and `sourceObservation = observeResult`.
+It assumes no source execution.
+
+[observed] `S6/Root/Refinement.lean` proves `source_refines_of normal trap
+image proved : SourceRefines image`, keeping `proved : Refines lexerS3 image`
+as its hypothesis. `SourceRefines` retains ProgramContract, image compatibility,
+coverage, the exact `∀ a m initial` prefix and all three entry predicates,
+`RefinesAt` with every safety conjunct, and the universal ABI suffix. Its added
+`SourceRefinesAt` uses the IR fuel/result and machine fuel/result/observation
+obtained from that same `RefinesAt` witness. `SourceTraps`, proved using the
+supplied `Joint.Trap`, closes every admitted equal-code root failure and retains
+complete shared state at that failure. Normal completion already excludes a
+source failure by source determinism; the trap joint is used for this additional
+explicit failure correspondence.
+
+[inferred] Decisions local to this lane (orchestrator brief, not human
+ratification):
+
+1. Keep LexOut's runtime fields as `Val`, preserving the exact returned source
+   values. The source path proves names/order; flattened-return equality proves
+   the three raw u64 fields and their natural counts. No source value or Scope
+   is reconstructed from an IR value list.
+2. Specialize the scan lane's syntax/continuation invariant in a new namespace
+   for record names, rather than change its existing theorem statements.
+3. Retain the whole existing refinement/ABI package and add explicit trap
+   correspondence to `SourceRefines`, beyond the required matching normal run.
+4. Leave the V2 instantiation to integration. S6 currently requires only
+   `laser-validator`; V2 also brings `laser-s4v2r`, `laser-s4homes` and
+   `laser-s4shape`. No dependency/configuration change is needed for the generic
+   theorem. The integration module needs `import S6.Root.Refinement` and
+   `import S4V2R.V2.Headline`, then applies `source_refines_of normal trap
+   S4V2R.V2.shapeRecipeImage.toArtifact S4V2R.V2.lexer_shape_recipe_refines`.
+
+[observed] Remaining integration: supply the parallel lex_spans lane's
+`lex_spans_normal_closed` and `lex_spans_trap_closed`, instantiate the chosen
+image, then update audit generation/receipts. This lane makes no unconditional
+source-to-image claim and does not edit `AUDIT.md` or its generator. No commit
+or Git index mutation is made here.
+
+### Draft replacement for AUDIT.md item 6
+
+[inferred] **Draft for the orchestrator; activate only after both lex_spans
+joints and the selected image instantiation have been kernel checked and the
+source binding checker has passed on the audited checkout.** Suggested item:
+
+> 6. Laser source binding and fragment surface meaning: the selected image
+> refines the checked-in source terms through `S6.Root.source_refines_of` and
+> the closed lex_spans normal/trap joints. The Rust parser, checker and fragment
+> producer are no longer trusted for the correctness of this bound fragment.
+> The source syntax, arithmetic, permissions, control flow, declarations,
+> literal-kind reconstruction, root entry and observation definitions below
+> are trusted to express the intended Laser meaning and boundary. Lean checks
+> the root/helper/joint proofs. The independent binding checker is trusted to
+> identify those Lean terms with the actual source bytes and declaration
+> environment, including its stated lexical normalization. Its filesystem I/O,
+> Python 3 runtime/standard library, and Lean export execution are outside the
+> kernel theorem. The claim covers the bound closed lexer fragment, not a
+> verified Rust producer or arbitrary Laser programs.
+
+[observed] The exact 85 Rust paths removed from item 6's correctness trust
+set are the current files under its four existing directory entries plus its
+four explicit single-file entries:
+
+```text
+crates/laser-core/src/diag.rs
+crates/laser-core/src/divergence.rs
+crates/laser-core/src/json.rs
+crates/laser-core/src/lib.rs
+crates/laser-core/src/sha256.rs
+crates/laser-core/src/source.rs
+crates/laser-core/src/span.rs
+crates/laser-syntax/src/ast.rs
+crates/laser-syntax/src/forms.rs
+crates/laser-syntax/src/ident.rs
+crates/laser-syntax/src/lexer.rs
+crates/laser-syntax/src/lib.rs
+crates/laser-syntax/src/parser/composition_tests.rs
+crates/laser-syntax/src/parser/divergence_tests.rs
+crates/laser-syntax/src/parser/divergences.rs
+crates/laser-syntax/src/parser/expr.rs
+crates/laser-syntax/src/parser/items.rs
+crates/laser-syntax/src/parser/nodes.rs
+crates/laser-syntax/src/parser/pass2_tests.rs
+crates/laser-syntax/src/parser/patterns.rs
+crates/laser-syntax/src/parser/record_update_tests.rs
+crates/laser-syntax/src/parser/review_tests.rs
+crates/laser-syntax/src/parser/shapes.rs
+crates/laser-syntax/src/parser/spec_tests.rs
+crates/laser-syntax/src/parser/syntax_tests.rs
+crates/laser-syntax/src/parser/types.rs
+crates/laser-syntax/src/parser.rs
+crates/laser-syntax/src/printer/comments.rs
+crates/laser-syntax/src/printer/tests.rs
+crates/laser-syntax/src/printer.rs
+crates/laser-syntax/src/token.rs
+crates/laser-sema/src/adapters.rs
+crates/laser-sema/src/builtins.rs
+crates/laser-sema/src/builtins_data.rs
+crates/laser-sema/src/check/access.rs
+crates/laser-sema/src/check/amendments.rs
+crates/laser-sema/src/check/authority.rs
+crates/laser-sema/src/check/blocks.rs
+crates/laser-sema/src/check/callable.rs
+crates/laser-sema/src/check/calls.rs
+crates/laser-sema/src/check/contracts.rs
+crates/laser-sema/src/check/expr.rs
+crates/laser-sema/src/check/mod.rs
+crates/laser-sema/src/check/numeric.rs
+crates/laser-sema/src/check/read_inference.rs
+crates/laser-sema/src/check/specification.rs
+crates/laser-sema/src/check/specification_entry.rs
+crates/laser-sema/src/constants.rs
+crates/laser-sema/src/copyable.rs
+crates/laser-sema/src/effects.rs
+crates/laser-sema/src/exhaustive.rs
+crates/laser-sema/src/infer.rs
+crates/laser-sema/src/items.rs
+crates/laser-sema/src/lib.rs
+crates/laser-sema/src/ownership.rs
+crates/laser-sema/src/patterns.rs
+crates/laser-sema/src/resolve.rs
+crates/laser-sema/src/schema.rs
+crates/laser-sema/src/shapes.rs
+crates/laser-sema/src/tables.rs
+crates/laser-sema/src/tests.rs
+crates/laser-sema/src/tests_amendment_review.rs
+crates/laser-sema/src/tests_amendments.rs
+crates/laser-sema/src/tests_composition.rs
+crates/laser-sema/src/tests_composition_review.rs
+crates/laser-sema/src/tests_core.rs
+crates/laser-sema/src/tests_edges.rs
+crates/laser-sema/src/tests_extended.rs
+crates/laser-sema/src/tests_integration.rs
+crates/laser-sema/src/tests_ownership.rs
+crates/laser-sema/src/tests_prelude.rs
+crates/laser-sema/src/tests_review.rs
+crates/laser-sema/src/tests_review2.rs
+crates/laser-sema/src/types.rs
+crates/laser-native/src/fragment/check.rs
+crates/laser-native/src/fragment/control.rs
+crates/laser-native/src/fragment/expr.rs
+crates/laser-native/src/fragment/numeric.rs
+crates/laser-native/src/fragment/print.rs
+crates/laser-native/src/fragment/tests.rs
+crates/laser-native/src/fragment/walk.rs
+crates/laser-cli/src/commands.rs
+crates/laser-cli/src/input.rs
+crates/laser-cli/src/fragment.rs
+crates/laser-native/src/fragment.rs
+```
+
+[inferred] The exact source-meaning and statement definition files added to
+that audit item are below. Printer/typing equalities and proof bodies in these
+files are kernel-checked; trusting the definitions' correspondence with Laser
+is distinct from trusting a proof implementation. Other pre-existing fragment,
+ISA, memory/layout, entry/observation and loader trust items remain applicable.
+
+```text
+validator-s6/S6/SurfaceSyntax.lean
+validator-s6/S6/SurfaceRuntime.lean
+validator-s6/S6/SurfaceMachine.lean
+validator-s6/S6/SurfaceExact.lean
+validator-s6/S6/SurfacePaths.lean
+validator-s6/S6/SurfaceObservation.lean
+validator-s6/S6/SurfaceCallPaths.lean
+validator-s6/S6/SurfaceIdent.lean
+validator-s6/S6/SurfaceProgram.lean
+validator-s6/S6/SurfaceTerms.lean
+validator-s6/S6/SurfaceTermsScan.lean
+validator-s6/S6/SurfaceTermsNumber.lean
+validator-s6/S6/SurfaceTermsLexer.lean
+validator-s6/S6/SurfaceTyping.lean
+validator-s6/S6/Joint.lean
+validator-s6/S6/LexSpans/Entry.lean
+validator-s6/S6/Root/Entry.lean
+validator-s6/S6/Root/Source.lean
+validator-s6/S6/Root/IR.lean
+validator-s6/S6/Root/Refinement.lean
+```
+
+[inferred] The exact binding/export/build-input files to name and hash are:
+
+```text
+validator-s6/check_source.py
+validator-s6/SourceValues.lean
+validator-s6/lean-toolchain
+validator-s6/lakefile.toml
+validator-s6/lake-manifest.json
+```
+
+[observed] The bound source files are exactly
+`showcase/lexer/fragment/scan.lsr`, `showcase/lexer/fragment/lexer.lsr`, and
+`showcase/lexer/fragment/number.lsr` (18 functions and five declarations).
+`check_source.py` additionally scans every package `.lsr` recursively for
+shadowing/imports and allows only its named auxiliary definitions outside this
+bound closure. It rebuilds the source-term/typing imports serially and runs
+`lake env lean --run SourceValues.lean`; it does not invoke the Rust front end.
+The audit integrator must hash the complete `.lsr` package inventory as well
+as these exact binding and meaning files, so additions cannot escape the check.
+`S6/RootAxioms.lean`, the `S6/Root/ResultShape/*.lean` proofs, and the closed
+helper/scan/lex_spans proof closure are proof evidence to kernel check, not
+additional unverified semantic implementations. The frozen IR becomes the
+proved intermediate program on this source-to-image route.
+
+### M5: verification and handoff
+
+[observed] Verification results for the final Lean sources:
+
+| Command (inside validator-s6 unless stated) | Result |
+|---|---|
+| `LEAN_NUM_THREADS=1 lake build` | Pass, 2,886 jobs, finished 2026-10-28T01:47:49Z. All 2,215 printed axiom reports use only permitted subsets. |
+| `LEAN_NUM_THREADS=1 lake env lean S6/RootAxioms.lean` | Pass, 20/20 reports. `root_entry`, `source_to_ir`, `source_refines_at_of`, `source_traps_of`, and `source_refines_of` use exactly propext, Classical.choice, Quot.sound. Finished 2026-10-28T01:46:30Z. |
+| `python3 check_source.py --self-test` | Pass, 23/23 source round trips and 104/104 normalization/mutation regressions; finished 2026-10-28T01:48:53Z. |
+| `npm run check` (repository root) | Pass, 22/22 caps regressions, issues passed, 129 LLP docs / 5,575 refs / zero errors or unchecked refs; 5.90 seconds, finished 2026-10-28T01:48:26Z. |
+| `git diff --check` (repository root) | Pass. Separate `git diff --no-index --check /dev/null <path>` checks emitted no whitespace diagnostics for all ten new Lean files. |
+| Source file caps (all ten new Lean files) | Pass; maximum 165 lines, below 1,500. |
+| Frozen-file diff (`Joint.lean`, `LexSpans/Entry.lean`, frozen IR, `AUDIT.md`) | Pass, unchanged. |
+
+[observed] Development target builds were also run for `S6.Root.Entry`
+(710 jobs), `S6.Root.ResultShape.Machine` (715), `S6.Root.Source` (716),
+`S6.Root.IR` (717), `S6.Root.Refinement` (718), and `S6.RootAxioms` (719).
+Each target passed after local elaboration corrections; the final full build
+also rechecked the specialized result-shape adapter. One attempt to build
+`S6.Root.ResultShape.Machine` from the repository root failed because that
+directory has no Lake configuration; rerunning inside validator-s6 passed.
+Two temporary verification snippets initially mishandled multiline axiom-list
+whitespace and Git's no-index status 1 for different files; corrected snippets
+verified 2,215/20 permitted reports and all ten new files' whitespace.
+
+[observed] Process-discipline lapse: the direct axiom audit was started while
+the full build session was still active, causing a brief overlap. It completed
+in under a second; subsequent Lean/source-checker work waited for the build to
+finish. No `lake clean`, cache deletion, process-name kill, Git index mutation,
+commit, remote command, or held-out input access occurred. `ps` was denied by
+the sandbox. The checked build used the existing warm caches and one Lean
+thread per command.
+
+[observed] `npm run check` includes tracked-file checks. The ten new Lean files
+remain untracked because the lane forbids `git add`; their line caps and
+whitespace were checked separately. The orchestrator must rerun the gate after
+adding them. Existing `ref-check` walks the checkout and included their refs.
+
+[observed] Files created: `S6/Root/{Entry,Source,IR,Refinement}.lean`,
+`S6/Root/ResultShape/{Syntax,Operations,Control,Expression,Machine}.lean`, and
+`S6/RootAxioms.lean`. Files changed: `S6.lean` (one import) and `PILOT.md`
+(this root section). All M1–M5 lane deliverables are complete. The parallel
+lex_spans joints, concrete V2 instantiation and audit activation remain the
+explicit integration steps described above; no root proof problem remains.
+
+[observed] Final gate recheck passed after the completed report (22/22 caps
+regressions, 5,575 refs, zero errors). **M5 and lane end: 2026-10-28T01:51:25Z UTC**.
+Start-to-end wall clock is approximately 16 minutes; the eight-hour box and
+09:50 UTC deadline were not reached. Remaining root-lane proof work: none.
+
+## audit integration
+
+<!-- @ref LLP 0002.003#4-sequence-gates-and-cost — activate S6's audit exit only with concrete image instantiations and source-binding evidence. -->
+
+[observed] Lane `sc-s6audit` started at **2026-10-28T05:11:15Z** (`date -u`).
+The orchestrator preserved the in-progress work in checkpoint `f578fa62`.
+This lane resumed at **2026-10-28T07:23:07Z** (`date -u`), after the service
+capacity interruption reported in the resumption brief. The resumed lane
+makes no commit or index mutation; the orchestrator owns integration.
+The frozen IR, `Joint.lean`, `LexSpans/Entry.lean` and existing theorem
+statements are unchanged.
+
+[inferred] (orchestrator) One shared receipt at
+`showcase/lexer/arm-d/image/s6/audit-receipt.json` binds the generic
+`S6.source_refines` and all six concrete `S6Final.*_source_refines`
+statements. The new path-dependent `validator-s6final` package instantiates
+S3, homes, recipe, V2-lite, V2 and inline using each image's own unconditional
+headline. The existing CLI retains its five image choices; the inline
+instantiation is included in S6's audit without claiming an inline literal
+or deployment audit.
+
+[inferred] (orchestrator) The S6 admission audit follows the checked
+environment through types, opaque bodies and inductive constructors. It
+requires the exact empty admission set and exactly the standard three
+axioms for every headline, rejects reachable project execution overrides,
+checks all imported owned S6 declarations and uses the existing source/API
+scanner. Exact syntactic statement pins reject changed images, added
+premises and a missing generic image binder.
+
+[inferred] (orchestrator) Default audit mode compares the shared receipt's
+complete local Lean/build-configuration and `.lsr` inventories with current
+bytes, including added/deleted files. Fresh modes rebuild `S6Final.Axioms`,
+run it directly, capture all seven statements and axiom reports, and run
+the independent source checker's full self-test. Only deterministic summary
+lines enter the receipt; the full output, including the retained temporary
+regression fixture path, stays in ignored `arm-d/raw/s5audit/`. This is
+elaboration/admission evidence, not a claim of S6 full-closure kernel replay.
+Existing image receipts retain their independent literal checks and bounded
+kernel replays. Each image's `SourceAudit.trace` is removed before rebuilding
+and running its receipt executable, so copied caches cannot retain another
+worktree's repository path.
+
+[observed] The trusted-definition inventory extends the root lane's draft
+with Sol's two entry inputs: `Simple.tokenBuffer` in
+`Validator/Showcase/LexerLeaf/Simple/TokenStores.lean`, and `savedBase` in
+`Validator/Showcase/LexerCore/Contracts.lean`. Item 6 prints their names and
+current file hashes. It also identifies the surface meaning, joint/root
+boundary, source export, independent checker and complete source-package
+inventory. The Rust front-end files remain listed under a not-trusted
+heading. Python's runtime/standard library, filesystem I/O and Lean export
+execution are explicitly outside the kernel theorem.
+
+[observed] The resumed combined headline build passed **7,614 jobs** at
+**2026-10-28T08:11:31Z** (`date -u`), with a guarded peak of
+**24,599,953,408 bytes**. The package's default `lake build` passed
+**7,619 jobs** at **2026-10-28T08:13:31Z**. `S6Final.Axioms` reports exactly
+the standard three axioms for all seven headlines, **zero admissions**,
+**57,440 reachable declarations**, **11,165 owned declarations** and
+**4,895 scanned Lean sources**, with no project execution overrides. The
+statement pin regressions reject added premises, a missing generic image
+binder, a changed frozen program and image aliases. The audit build's guarded
+peak was **4,675,715,072 bytes**. These are local check measurements, not
+official benchmark timings.
+
+[observed] The first S3 refresh passed its image audit and bounded replay,
+the S6 Lean audit, and the independent source self-test, then failed the new
+Rust receipt validator at **2026-10-28T08:19:04Z**: its expected generic
+statement used source declaration parameters, while Lean's `#check` printed
+the exact type in `forall`/arrow form. The correction changes only the expected
+text to that actual output; exact comparison and the Lean expression pins
+remain in force. Rust tamper coverage also exercises a changed program,
+an added premise and a missing image binder. No theorem was changed and
+no check was relaxed.
+
+[observed] The retry completed at **2026-10-28T08:24:36Z** (`date -u`),
+creating the shared S6 receipt and rendering item 6 for S3. It binds **seven
+statements**, **4,924 exact file hashes**, **23/23 source round trips** and
+**104/104 normalization/mutation regressions**, including the freshly rebuilt
+Lean comment-decoy attack and rejected wrong-kind certificate. Full source
+test output and retained fixture paths are in the ignored audit logs.
+
+[observed] Grok's stale `LexerCore/Composition.lean` header is corrected:
+the printed summary axioms contain only the standard three, with no remaining
+split-lemma admission. The edit changes only its comment. All five affected
+images were refreshed through `laser audit IMAGE --refresh --human`, then
+checked through `--check --human`. Each fresh path removed the selected
+package's `SourceAudit.trace` before rebuilding and running its receipt.
+Comparison with `971912b8` at **2026-10-28T09:07:05Z** confirms that each
+literal receipt changes only `Composition.lean`'s source hash; each image
+audit receipt changes only `literalReceiptSha256` and `capturedUtc`. Source
+inventories, image words, statements, axiom reports and declaration/admission
+counts are unchanged. Refresh was mechanical; the comment correction stays.
+
+[observed] Completion checkpoints from `date -u`, all on 2026-10-28:
+
+| Image | `--refresh --human` passed (UTC) | `--check --human` passed (UTC) |
+|---|---|---|
+| S3 | 08:24:36 | 08:29:04 |
+| homes | 08:35:03 | 08:39:04 |
+| recipe | 08:43:34 | 08:48:02 |
+| V2-lite | 08:54:04 | 08:58:02 |
+| V2 | 09:02:04 | 09:06:24 |
+
+[observed] All five default `laser audit IMAGE --human` commands passed.
+`showcase/lexer/AUDIT.md` was regenerated from the exact V2 stdout at
+**2026-10-28T09:07:07Z** (`date -u`), following its header command. Item 6
+prints the generic theorem, selected instantiation, complete trusted meaning
+and source-binding inventory, both review inputs, and a separate not-trusted
+front-end heading. `RESULT.md` describes that source-to-image boundary and
+the measured S6 audit counts. No official timing or held-out input was used
+for tuning in this lane.
+
+[observed] Final command results:
+
+| Command | Result |
+|---|---|
+| `cargo build --workspace` | Pass; rebuilt after the exact statement-text correction. |
+| `RUST_TEST_THREADS=1 LEAN_NUM_THREADS=1 cargo test -p laser-cli` | Pass, **249 passed / 0 failed / 2 existing ignored**. Includes item-6 rendering and S6 receipt tampering, including program/premise/binder mutations. |
+| `laser audit IMAGE --human` for all five CLI images | **5/5 pass**, no Lean rerun in default mode. |
+| `laser audit IMAGE --refresh --human`, then `--check --human`, for all five CLI images | **5/5 refreshes and 5/5 fresh checks pass**, including the required macOS S3/V2 checks; exact statements, standard axioms, zero admissions, bounded image replay and source self-test. |
+| `LEAN_NUM_THREADS=1 lake --no-cache build` in `validator-s6final/` | Pass, **7,619 jobs**, including `S6Final.Axioms`; direct admission and statement captures also pass in every final fresh run. |
+| `python3 validator-s6/check_source.py --self-test` | Standalone final run passes, **23/23** source round trips and **104/104** regressions; verified at **2026-10-28T09:11:23Z** (`date -u`). |
+| Scope, source caps and legacy receipt comparison | Pass; no frozen IR, source `.lsr`, joint/entry interface or existing theorem statement changes; every new/audit source is below 1,500 lines; legacy receipt updates are mechanical. |
+
+[observed] The two existing ignored CLI tests are the optional fragment
+producer comparison requiring the built relation module and a manual warm
+performance measurement. This lane changes neither ignore. Full-closure
+S6 kernel replay and an inline deployment receipt are not claimed by this
+integration; the six source instantiations and five existing CLI image audits
+are complete. All Lean work was serial, under the lane's memory limit;
+no memory stop, cache clean, subagent, remote command or Git index mutation
+was used in the resumed work.
+
+[observed] `npm run check` passed in **6.24 seconds**: all seven budget
+categories, **22/22 caps regressions**, issue formatting and **130 LLP docs /
+5,819 references / zero errors or unchecked references**. The gate reads
+tracked files; the new shared S6 JSON receipt is intentionally untracked
+because this lane must not stage files. The orchestrator must include it and
+rerun the gate after staging. No required implementation or verification work
+remains in this lane.
+
+[observed] UTC milestone checkpoints from `date -u`, on 2026-10-28:
+
+| Milestone | UTC |
+|---|---|
+| Original lane start | 05:11:15 |
+| Resumed lane start | 07:23:07 |
+| M1: default package build and complete axiom/admission audit | 08:13:31 |
+| M2: shared receipt and item-6 rendering | 08:24:36 |
+| M3: all image refreshes/checks and mechanical comparison | 09:07:05 |
+| M4: generated V2 output | 09:07:07 |
+| M5: repository gate checked, after CLI tests and source self-test | 09:12:31 |
+
+[observed] Integration notes finalized at **2026-10-28T09:13:28Z** (`date -u`).

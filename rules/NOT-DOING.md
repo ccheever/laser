@@ -29,6 +29,7 @@ a later ambition; it is not required to complete this project goal.
 - A custom package publishing service or npm scope registration.
 - A choice of implementation language or compiler framework by implication from these tools.
 - A full native/LLVM backend, remote Sunfish cache, GPU compiler, or SMT solver integration.
+  LLP 0010's bulk-operation path and tile compiler for Metal are the GPU exceptions (scope movements below).
 - A web UI for Chandler or Pilot, or a hosted deployment.
 - Claims that syntax outside the v0 subset is accepted, that contracts are proved, or that product performance targets are met. v0's measured budgets are recorded in LLP 0007.
 
@@ -174,3 +175,35 @@ optimizer, other targets (x86-64, Wasm, JavaScript), replacing the C or
 Rust emitters, or lowering anything outside the pinned fragment; those
 stay on this list.
 
+## Scope movement — GPU bulk operations, 2026-10-27
+
+[confirmed] ccheever accepted the panel's recommendations for LLP 0010 §9
+decisions 1–5 ("go with the panel recs for decisiosn 1-5"). Decision 5 moves
+"GPU compiler" off the list for one path only: Laser bulk operations (map,
+stencil, gather, checked scatter) and the primitives composed from them,
+emitted as Metal Shading Language under LLP 0001.013's host contracts. **It
+unblocks** LLP 0010 phase 2, which measures Exact's SVG filter pipeline
+against its hand-fused Metal arm. **It displaces** fleet capacity. Route (b)
+of LLP 0002.003.001 continues, because ccheever overrode decision 4's stop
+(§7.8 there), and it shares the fleet with phase 2. So does the
+improvement loop, which does not pause. **It does not allocate** a general-purpose compiler
+backend of our own, which stays on this list while whole-program speed goes
+through the C path and clang. Nor does it allocate other GPU targets, SIMT
+kernels, or a tile compiler. The tile compiler moved separately (next
+section). No blocking check is added.
+
+## Scope movement — the Metal tile compiler, 2026-10-27
+
+[confirmed] ccheever, 2026-10-27, after the tile panel advised deferring it:
+"let's build the tile compiler now". This moves "GPU compiler" off the list
+for one more path: LLP 0010 §5.7's tile compiler for Metal. That is a small
+tile IR in `crates/laser-tile`, schedules searched on the device, MSL plus a
+host driver built by the system toolchain, and a race and barrier checker
+on the emitted code. **It unblocks** LLP 0010 §5.7.6, which builds and
+measures inference kernels for local models in Exposé against MLX and
+llama.cpp. **It displaces** Studio B lane capacity, which it shares with
+route (b), S6 and phase 2, and it puts phase 2's bulk path behind the tile
+host driver it reuses. **It does not allocate** other GPU targets, SIMT
+kernels, a heuristic GPU optimizer, MLIR, or a general CPU backend. No
+blocking check is added. Tests outside the 60-second gate run
+asynchronously.

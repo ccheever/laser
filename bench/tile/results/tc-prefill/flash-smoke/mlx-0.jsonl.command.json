@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "/Users/ccheever/projects/laser-lanes/tc-prefill/bench/tile/.venv/bin/python",
+    "/Users/ccheever/projects/laser-lanes/tc-prefill/bench/tile/decode_mlx.py",
+    "--prefill"
+  ],
+  "utc": "2026-10-28T10:02:23.592829+00:00",
+  "load": [
+    8.6005859375,
+    7.79150390625,
+    6.40283203125
+  ],
+  "gpu_processes": [
+    "19017     1   0.0 /System/Library/PrivateFrameworks/iTunesCloud.framework/Support/itunescloudd",
+    "55364 24970   0.6 /Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python"
+  ],
+  "elapsed_s": 3.395437791,
+  "status": 0,
+  "load_after": [
+    8.15185546875,
+    7.7119140625,
+    6.3828125
+  ],
+  "gpu_processes_after": [
+    "19017     1   0.0 /System/Library/PrivateFrameworks/iTunesCloud.framework/Support/itunescloudd",
+    "55364 24970   0.0 /Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python"
+  ]
+}

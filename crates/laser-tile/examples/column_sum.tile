@@ -1,0 +1,14 @@
+kernel column_sum {
+  params [M, N, BM, BN];
+  read A: f32[M, N];
+  write C: f32[1, N] tile [1, BN];
+  grid [1, ceildiv(N, BN)];
+  zero = splat f32[1, BN] 0;
+  for k in 0 .. ceildiv(M, BM) carry (acc = zero -> result) {
+    a = load A [k * BM, pid1 * BN] tile [BM, BN] masked;
+    partial = reduce sum a axis 0;
+    next = add acc, partial;
+    yield next;
+  }
+  store C [pid0, pid1 * BN] = result masked;
+}

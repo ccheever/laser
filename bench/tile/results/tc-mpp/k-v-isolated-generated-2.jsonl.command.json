@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "target/laser-tile/tile-gemm-compare",
+    "512",
+    "512",
+    "2048",
+    "16",
+    "64",
+    "bench/tile/results/tc-mpp/k-v-best.metal",
+    "generated",
+    "isolated"
+  ],
+  "utc_start": "2026-10-28T07:54:04.436344+00:00",
+  "load_before": [
+    6.20068359375,
+    9.4853515625,
+    10.3857421875
+  ],
+  "other_gpu_before": [],
+  "pid": 70496,
+  "exit_code": 0,
+  "utc_end": "2026-10-28T07:54:04.766963+00:00",
+  "elapsed_seconds": 0.33045275,
+  "load_after": [
+    6.20068359375,
+    9.4853515625,
+    10.3857421875
+  ],
+  "other_gpu_seen": [],
+  "usable_timing": true
+}

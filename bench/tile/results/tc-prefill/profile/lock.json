@@ -1,0 +1,22 @@
+{
+  "load_before": [
+    2.70849609375,
+    6.115234375,
+    7.03271484375
+  ],
+  "processes_before": [
+    "19017     1   0.0 /System/Library/PrivateFrameworks/iTunesCloud.framework/Support/itunescloudd",
+    "28434 24970   0.0 /Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python"
+  ],
+  "unofficial": "Studio B, shared",
+  "elapsed_s": 9.387216667,
+  "load_after": [
+    2.59912109375,
+    5.9794921875,
+    6.97314453125
+  ],
+  "processes_after": [
+    "19017     1   0.0 /System/Library/PrivateFrameworks/iTunesCloud.framework/Support/itunescloudd",
+    "28434 24970   0.0 /Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python"
+  ]
+}

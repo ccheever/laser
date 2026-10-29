@@ -1,5 +1,6 @@
 //! @ref LLP 0001.003#21-the-diagnostic-record — every stable code has an embedded explanation
 pub const PAGES: &[(&str, &str)] = &[
+    ("E_PARAMETER", include_str!("E_PARAMETER.md")),
     ("E_FRAGMENT_TYPE", include_str!("E_FRAGMENT_TYPE.md")),
     ("E_FRAGMENT_EFFECT", include_str!("E_FRAGMENT_EFFECT.md")),
     ("E_FRAGMENT_CONSTRUCT", include_str!("E_FRAGMENT_CONSTRUCT.md")),

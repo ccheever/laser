@@ -1,0 +1,35 @@
+    Blocking waiting for file lock on build directory
+    Checking laser-tile v0.0.1 (/Users/ccheever/projects/laser-lanes/tc-mpp/crates/laser-tile)
+error: unneeded unit expression
+   --> crates/laser-tile/src/attention_host.rs:104:13
+    |
+104 |             ()
+    |             ^^ help: remove the final `()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#unused_unit
+    = note: `-D clippy::unused-unit` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::unused_unit)]`
+
+error: unneeded `return` statement
+   --> crates/laser-tile/src/lower.rs:316:17
+    |
+316 | /                 return Err(Diagnostic::new(
+317 | |                     "E_MULTI_DISPATCH",
+318 | |                     "attend_decode requires attention::lower and its two-dispatch host plan",
+319 | |                 ));
+    | |__________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_return
+    = note: `-D clippy::needless-return` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::needless_return)]`
+help: remove `return`
+    |
+316 ~                 Err(Diagnostic::new(
+317 +                     "E_MULTI_DISPATCH",
+318 +                     "attend_decode requires attention::lower and its two-dispatch host plan",
+319 ~                 ))
+    |
+
+error: could not compile `laser-tile` (lib) due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `laser-tile` (lib test) due to 2 previous errors

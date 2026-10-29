@@ -1,0 +1,5 @@
+{"class":"AGXG17XFamilyCommandBuffer","command_buffers":1,"direct_us":8.1667676568031311,"equal":true,"hook_span_us":8.1667676568031311,"hook_sum_us":8.1667676568031311,"kind":"timestamp_hook_check"}
+{"class":"AGXG17XFamilyCommandBuffer","command_buffers":1,"direct_us":8.9167151600122452,"equal":true,"hook_span_us":8.9167151600122452,"hook_sum_us":8.9167151600122452,"kind":"timestamp_hook_check"}
+{"class":"AGXG17XFamilyCommandBuffer","command_buffers":1,"direct_us":5.4999254643917084,"equal":true,"hook_span_us":5.4999254643917084,"hook_sum_us":5.4999254643917084,"kind":"timestamp_hook_check"}
+{"class":"AGXG17XFamilyCommandBuffer","command_buffers":1,"direct_us":6.541726179420948,"equal":true,"hook_span_us":6.541726179420948,"hook_sum_us":6.541726179420948,"kind":"timestamp_hook_check"}
+{"class":"AGXG17XFamilyCommandBuffer","command_buffers":1,"direct_us":5.3750118240714073,"equal":true,"hook_span_us":5.3750118240714073,"hook_sum_us":5.3750118240714073,"kind":"timestamp_hook_check"}

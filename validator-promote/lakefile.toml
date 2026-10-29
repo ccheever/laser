@@ -1,5 +1,5 @@
 name = "laser-promote"
-defaultTargets = ["SPromote.Audit"]
+defaultTargets = ["SPromote.Audit", "SPromote.StatementPins"]
 
 [[require]]
 name = "laser-inline"

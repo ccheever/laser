@@ -1,0 +1,16 @@
+   Compiling laser-tile v0.0.1 (/Users/ccheever/projects/laser-lanes/tc-layer/crates/laser-tile)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1.35s
+     Running unittests src/lib.rs (target/debug/deps/laser_tile-3a3488ecec45ae9b)
+
+running 8 tests
+test layer_tests::decode_norm_envelope_is_only_for_its_reassociated_path ... ok
+test layer_tests::decode_binding_stride_and_cache_position_are_exact ... ok
+test layer_tests::decode_norm_barriers_participants_and_storage_checked ... ok
+test layer_tests::decode_epilogues_have_checked_writers_and_full_footprints ... ok
+test layer_tests::decode_reordered_aliasing_and_missing_edge_plans_rejected ... ok
+test layer_tests::decode_six_checked_stages ... ok
+test layer_tests::decode_reference_composition_and_corrupted_output ... ok
+device layer agreement: Agreement { checked_elements: 1067008, max_local_error: {"attn": 5.21540641784668e-8, "ff": 5.7220458984375e-6, "kc": 0.000244140625, "out": 3.039836883544922e-6, "out_composed": 3.2186508178710938e-6, "q": 5.4836273193359375e-6, "resid": 5.960464477539063e-8, "vc": 0.00048828125}, max_local_budget: {"attn": 0.0008745083065858274, "ff": 0.0544015723124659, "kc": 0.01171875, "out": 0.011530689578214933, "out_composed": 0.011530957799116422, "q": 0.011589410440162774, "resid": 7.363179967235443e-5, "vc": 0.0087890625}, final_reference_error: 3.2186508178710938e-6, final_composed_budget: 0.011530957799116422 }
+test layer_tests::decode_device_layer_and_cache_agreement ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 73 filtered out; finished in 5.88s

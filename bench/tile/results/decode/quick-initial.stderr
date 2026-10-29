@@ -1,0 +1,25 @@
+Metal compile: Error Domain=MTLLibraryErrorDomain Code=3 "program_source:32:77: error: array size is not a constant expression
+    uint base=(group*(nt/32)+sg)*ROWS,k=dim.x,n=dim.y,j=(lane%4)*4;float4 a[ROWS];
+                                                                            ^~~~
+program_source:87:13: error: expecting input declarations with either all scalar types or all vector types with the same number of elements
+kernel void attn_split(device const float*q [[buffer(0)]],device const half*kc [[buffer(1)]],device const half*vc [[buffer(2)]],
+            ^
+program_source:88:98: note: declaration with attribute 'threadgroup_position_in_grid' of type 'uint2' (vector of 2 'unsigned int' values) here
+                       device float*parts [[buffer(3)]],constant uint&splits [[buffer(4)]],uint2 group [[threadgroup_position_in_grid]],
+                                                                                           ~~~~~~^~~~~
+program_source:89:68: note: declaration with attribute 'threads_per_threadgroup' of type 'uint' (aka 'unsigned int') here
+                       uint t [[thread_index_in_threadgroup]],uint nt [[threads_per_threadgroup]],uint lane [[thread_index_in_simdgroup]],uint sg [[simdgroup_index_in_threadgroup]]){
+                                                              ~~~~~^~
+" UserInfo={NSLocalizedDescription=program_source:32:77: error: array size is not a constant expression
+    uint base=(group*(nt/32)+sg)*ROWS,k=dim.x,n=dim.y,j=(lane%4)*4;float4 a[ROWS];
+                                                                            ^~~~
+program_source:87:13: error: expecting input declarations with either all scalar types or all vector types with the same number of elements
+kernel void attn_split(device const float*q [[buffer(0)]],device const half*kc [[buffer(1)]],device const half*vc [[buffer(2)]],
+            ^
+program_source:88:98: note: declaration with attribute 'threadgroup_position_in_grid' of type 'uint2' (vector of 2 'unsigned int' values) here
+                       device float*parts [[buffer(3)]],constant uint&splits [[buffer(4)]],uint2 group [[threadgroup_position_in_grid]],
+                                                                                           ~~~~~~^~~~~
+program_source:89:68: note: declaration with attribute 'threads_per_threadgroup' of type 'uint' (aka 'unsigned int') here
+                       uint t [[thread_index_in_threadgroup]],uint nt [[threads_per_threadgroup]],uint lane [[thread_index_in_simdgroup]],uint sg [[simdgroup_index_in_threadgroup]]){
+                                                              ~~~~~^~
+}

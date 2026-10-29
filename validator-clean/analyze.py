@@ -129,7 +129,7 @@ def export():
         rootLive=numbered[0]['live'], privateLocations=len(set(q for row in numbered for q in row['live'] if q>=100000)))
     (RAW / 'analysis-summary.json').write_text(json.dumps(summary,indent=2)+'\n')
     pin = hashlib.sha256((RAW / 'analysis.json').read_bytes()).hexdigest()
-    for name in ('BlockData', 'Demand'):
+    for name in (() if '--inputs-only' in sys.argv else ('BlockData', 'Demand')):
         source = PACKAGE / 'SClean' / (name+'.lean')
         if source.exists():
             text = re.sub(r'\n-- Analysis proposal SHA-256: [0-9a-f]+\n?', '\n', source.read_text())

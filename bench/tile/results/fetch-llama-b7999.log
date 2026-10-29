@@ -1,0 +1,19 @@
+Cloning into 'bench/tile/third_party/llama.cpp'...
+Note: switching to '0c1f39a9ae68d502bc73b2901e6985ae9f4557a1'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+Updating files:  54% (1222/2222)Updating files:  55% (1223/2222)Updating files:  56% (1245/2222)Updating files:  57% (1267/2222)Updating files:  58% (1289/2222)Updating files:  59% (1311/2222)Updating files:  60% (1334/2222)Updating files:  61% (1356/2222)Updating files:  62% (1378/2222)Updating files:  63% (1400/2222)Updating files:  64% (1423/2222)Updating files:  65% (1445/2222)Updating files:  66% (1467/2222)Updating files:  67% (1489/2222)Updating files:  68% (1511/2222)Updating files:  69% (1534/2222)Updating files:  70% (1556/2222)Updating files:  71% (1578/2222)Updating files:  72% (1600/2222)Updating files:  73% (1623/2222)Updating files:  74% (1645/2222)Updating files:  75% (1667/2222)Updating files:  76% (1689/2222)Updating files:  77% (1711/2222)Updating files:  78% (1734/2222)Updating files:  79% (1756/2222)Updating files:  80% (1778/2222)Updating files:  81% (1800/2222)Updating files:  82% (1823/2222)Updating files:  83% (1845/2222)Updating files:  84% (1867/2222)Updating files:  85% (1889/2222)Updating files:  86% (1911/2222)Updating files:  87% (1934/2222)Updating files:  88% (1956/2222)Updating files:  89% (1978/2222)Updating files:  90% (2000/2222)Updating files:  91% (2023/2222)Updating files:  92% (2045/2222)Updating files:  93% (2067/2222)Updating files:  94% (2089/2222)Updating files:  95% (2111/2222)Updating files:  96% (2134/2222)Updating files:  97% (2156/2222)Updating files:  98% (2178/2222)Updating files:  99% (2200/2222)Updating files: 100% (2222/2222)Updating files: 100% (2222/2222), done.
