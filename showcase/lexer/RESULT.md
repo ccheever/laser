@@ -244,6 +244,7 @@ counts come back in x0–x2.
 [observed] From a checkout of this repository, on an Arm64 Mac:
 
 ```sh
+showcase/lexer/regenerate-route-b.sh # Route (b) input replay and original hash pins; ~20s with warm Lean dependencies (Studio B).
 # The audit: trusted base, headline, axioms, admissions, image hash.
 cargo run -q -p laser-cli -- audit s4v2 --human
 # The same, re-running Lean's audit and a bounded kernel replay.

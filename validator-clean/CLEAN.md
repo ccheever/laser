@@ -40,11 +40,35 @@ and counter binaries are `raw/clean/bins/promotion-clean` and
 binaries, for eight entries total. All are local ignored artifacts to preserve
 in the orchestrator's handoff. The Lean snapshots also read `certificate.json`,
 `analysis.json`, `links.json`, and `target-demand.json`; `functions.json` is an
-additional input to analysis regeneration. Preserve the complete `raw/clean/`
-directory alongside the existing base packages' raw inputs. A fresh source
-checkout without those generated inputs cannot build these snapshots. The
+additional input to analysis regeneration. The replay below recreates these
+inputs from tracked sources; preserve the original bundle separately for its
+historical measurements and logs. The
 420 generated proof modules are reproducible from the recorded analysis via
 the 12 generator commands. No existing package helper was added.
+
+## Reproducing the inputs
+
+[observed] From the repository root, run
+`showcase/lexer/regenerate-route-b.sh`, then
+`(cd validator-promote && LEAN_NUM_THREADS=1 lake build)` and
+`(cd validator-clean && LEAN_NUM_THREADS=1 lake build)`, sequentially.
+`validator-clean/regenerate.sh` is also standalone: it calls promotion's
+script, which calls inline's exporter. Requirements are Lean 4.34.1, Python 3,
+Apple's `clang`, `nm`, `xcrun llvm-objdump`, and `shasum`; no ignored inputs,
+corpus or benchmark executables are required. Initial Lean compilation adds
+time; with warm dependencies the complete replay took **19.9 seconds** on
+Studio B (unofficial).
+
+[observed] `prepare.py --inputs-only` recreates the cleanup certificate and
+image without copying timing binaries or replacing their hash manifest.
+`analyze.py --inputs-only`, `propose-links.py --inputs-only`, and
+`propose-target-demand.py` recreate the proposals without editing Lean sources.
+The three `inputs.sha256` files pin exactly the **13 files Lean reads**
+(five owned by cleanup); all matched the preserved originals byte for byte.
+`link-result.json` and `target-demand-result.json` are elaboration outputs,
+written by `Links.lean` and `TargetDemand.lean`, not regeneration inputs.
+Audit reads tracked sources/configuration, and ImageCheck compares the rebuilt
+`promotion-clean.bin` with the checked image and its existing SHA-256 pin.
 
 ## What is checked
 

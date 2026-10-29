@@ -3,7 +3,7 @@
 @ref LLP 0002.003#34-producers — origins are proposals; Lean checks every edge.
 """
 from pathlib import Path
-import collections,json,re,hashlib
+import collections,json,re,hashlib,sys
 raw=Path('raw/clean')
 analysis=json.loads((raw/'analysis.json').read_text())
 certificate=json.loads((raw/'certificate.json').read_text())
@@ -39,6 +39,6 @@ payload=json.dumps(result,indent=2)+'\n';(raw/'links.json').write_text(payload)
 print(json.dumps(dict(rows=len(output),reachable=sum(r['reachable'] for r in output),iterations=iterations,failures=failures)))
 assert not failures
 path=Path('SClean/Links.lean')
-if path.exists():
+if path.exists() and '--inputs-only' not in sys.argv:
  text=path.read_text();text=re.sub(r'\n-- Origin proposal SHA-256: [a-f0-9]+\n?$','\n',text)
  path.write_text(text.rstrip()+'\n\n-- Origin proposal SHA-256: '+hashlib.sha256(payload.encode()).hexdigest()+'\n')
