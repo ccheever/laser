@@ -1,5 +1,5 @@
 name = "laser-tune"
-defaultTargets = ["STune.Audit", "STune.ImageCheck"]
+defaultTargets = ["STune.Audit", "STune.ImageCheck", "STune.StatementPins"]
 
 [[require]]
 name = "laser-clean"

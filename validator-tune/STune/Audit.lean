@@ -1,9 +1,9 @@
 import STune.All
 import S4V2R.SourceAudit
 
-/-! [observed] Audit every owned theorem and declaration. Absence of the
-unconditional headline is reported explicitly; the split is a conditional
-result with four open universal rows.
+/-! [observed] Audit every owned theorem and declaration, and the complete
+dependency closure of the unconditional headline. A missing headline is an
+error.
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — exact admissions, axioms, implementation and source-option checks.
 -/
 namespace STune.Audit
@@ -47,7 +47,7 @@ run_cmd do
         theorems := theorems+1
         for axiomName in ← collectAxioms name do
           unless standard.contains axiomName do throwError "{name}: unexpected axiom {axiomName}"
-  let (_,closure) ← (reachable ``Split.lexer_tuned_refines_of_rows).run {}
+  let (_,closure) ← (reachable ``lexer_tuned_refines).run {}
   for name in closure.toArray do
     if #[`STune,`SClean,`SPromote,`SInline,`Validator,`S4Shape,`S4Homes,`S4V2R,`LaserFragment].contains name.getRoot then
       if (Compiler.getImplementedBy? env name).isSome || isExtern env name then
@@ -59,9 +59,8 @@ run_cmd do
   unless (lake.splitOn memory).length == 2 do throwError "unexpected memory-limit option"
   S4V2R.Audit.checkLakeOptions (lake.replace memory "")
   logInfo m!"Tune audit: {declarations} owned declarations, {theorems} theorems, 0 admissions, no added axioms; {files.size} sources; {closure.size} reachable declarations; no execution overrides"
-  if env.contains `STune.lexer_tuned_refines then
-    logInfo "Unconditional tuned headline is present"
-  else
-    logInfo "Unconditional tuned headline is absent: exactly four frozen universal row proofs remain"
+  unless env.contains `STune.lexer_tuned_refines do
+    throwError "unconditional tuned headline is absent"
+  logInfo "Unconditional tuned headline is present; its closure is included in the override audit"
 
 end STune.Audit

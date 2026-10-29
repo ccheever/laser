@@ -10,4 +10,7 @@ python3 screen.py prepare --inputs-only
 python3 screen.py transform clean tuned routing addresses flags
 python3 screen.py build tuned --inputs-only
 python3 certificate.py
+# Row-local liveness proposals read by STune/Split/{Values,Memory} (Lean rechecks every row).
+python3 STune/Split/Values/demand.py
+python3 STune/Split/Memory/scalar-demand.py
 shasum -a 256 -c inputs.sha256
