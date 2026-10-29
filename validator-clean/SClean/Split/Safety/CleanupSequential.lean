@@ -24,14 +24,16 @@ theorem cleanup_optional_linear (instruction : Option Arm64.Instr) (values next 
     subst instruction
     exact OrdinaryPC.ordinary candidate values next checked
 
+theorem sequential_successors_raw (row : Demand.Row) (instruction : Arm64.Instr)
+    (linear : Recipe.sequential instruction = true) :
+    Demand.successors row instruction = [(row.context,row.index+1)] := by
+  cases instruction <;> simp only [Recipe.sequential] at linear
+  all_goals first | rfl | contradiction
+
 theorem cleanup_sequential_successors (node : CleanupNode) (instruction : Arm64.Instr)
     (actual : Position.source node.index = instruction) (linear : Recipe.sequential instruction = true) :
     node.row.successors = [(node.context,node.index+1)] := by
-  rw [node.valid.successors,actual]
-  cases instruction <;> simp only [Recipe.sequential] at linear
-  all_goals first
-    | contradiction
-    | simp only [Demand.successors,Demand.successorIndices,List.map_cons,List.map_nil,node.coordinates.1,node.coordinates.2]
+  rw [node.valid.successors,actual,sequential_successors_raw node.row instruction linear,node.coordinates.1,node.coordinates.2]
 
 theorem cleanup_sequential_pc (run : Run) (node : CleanupNode) (nextIndex : Nat)
     (source target : FragmentV1Machine.State) (control : CleanupControl run node.context node.index source target)

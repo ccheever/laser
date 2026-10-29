@@ -23,7 +23,11 @@ theorem cleanup_call_next (run : Run) (node : CleanupNode) (source target : Frag
   have mapping := cleanup_control_mapping node.index node.codeBound (.branch true offset) actual
   have shape : Position.kept node.index = true ∧
       Position.target (Position.point node.index) = .branch true (Position.displacement node.index offset) := by
-    simpa only [controlMapping,Position.relocate,Bool.and_eq_true,decide_eq_true_eq] using mapping
+    change (Position.kept node.index && decide (Position.target (Position.point node.index) =
+      .branch true (Position.displacement node.index offset))) = true at mapping
+    have parts : Position.kept node.index = true ∧ decide (Position.target (Position.point node.index) =
+      .branch true (Position.displacement node.index offset)) = true := by simpa only [Bool.and_eq_true] using mapping
+    exact ⟨parts.1,of_decide_eq_true parts.2⟩
   obtain ⟨child,childFound⟩ := cleanup_call_child node.context node.index node.contextBound node.lower node.upper offset actual
   have sourceNext : source.machine.pc+offset = BitVec.ofNat 64 run.base+BitVec.ofNat 64 (4*nextIndex) := nextPC
   have destination := relative_destination _ source.machine node.index nextIndex offset nextBound control.sourcePC sourceNext
