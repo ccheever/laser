@@ -36,6 +36,10 @@ theorem branch_accepted (index : Nat) (after : List Nat) (instruction : Instr) (
     · assumption
     · contradiction
 
+theorem data_successors (row : Demand.Row) (instruction : Instr) (data : dataInstruction instruction = true) :
+    Demand.successors row instruction = [(row.context,row.index+1)] := by
+  cases instruction <;> simp only [dataInstruction] at data <;> first | contradiction | rfl
+
 theorem graph_data (sourceBase targetBase : Addr) (row : Demand.Row) (instruction : Instr)
     (next : Option Instr) (index context : Nat) (values result : Symbolic.Pair) (source target : Arm64.State)
     (coordinates : row.context = context ∧ row.index = index)
@@ -46,9 +50,8 @@ theorem graph_data (sourceBase targetBase : Addr) (row : Demand.Row) (instructio
     (checked : Symbolic.step index row.out instruction next values = some result) :
     GraphStep sourceBase targetBase row (Arm64.exec instruction source) (JointInterpretation.optional next target) := by
   have successor : (context,index+1) ∈ row.successors := by
-    rw [demand.successors]
-    cases instruction <;> simp only [dataInstruction] at data <;> try contradiction
-    all_goals simp only [Demand.successors,Demand.successorIndices,coordinates.1,coordinates.2,List.map_cons,List.map_nil,List.mem_singleton]
+    rw [demand.successors,data_successors row instruction data,coordinates.1,coordinates.2]
+    exact List.mem_singleton.mpr rfl
   have pcs := data_sequential sourceBase targetBase index instruction next row.out values result source target bound sourcePC targetPC shape data checked
   exact ⟨(context,index+1),successor,pcs⟩
 
@@ -64,7 +67,8 @@ theorem graph_branch (sourceBase targetBase : Addr) (row : Demand.Row) (index co
     (child : childPresent context index (.branch link offset) = true) :
     GraphStep sourceBase targetBase row (Arm64.exec (.branch link offset) source) (JointInterpretation.optional next target) := by
   obtain ⟨retained,nextEq⟩ := rigid_shape index bound _ next sourceShape targetShape rfl
-  rw [Position.relocate] at nextEq
+  simp only [Position.relocate] at nextEq
+  clear targetShape
   subst next
   let destination := (BitVec.ofNat 64 (4*index)+offset).toNat/4
   have aligned : (BitVec.ofNat 64 (4*index)+offset).toNat%4 = 0 := of_decide_eq_true aligned
@@ -72,12 +76,19 @@ theorem graph_branch (sourceBase targetBase : Addr) (row : Demand.Row) (index co
   have successor : ∃ childContext, (childContext,destination) ∈ row.successors := by
     rw [demand.successors]
     cases link with
-    | false => exact ⟨context,by simp only [Demand.successors,Demand.successorIndices,coordinates.1,coordinates.2,List.map_cons,List.map_nil,List.mem_singleton,destination]⟩
+    | false =>
+      refine ⟨context,?_⟩
+      change (context,destination) ∈ [(row.context,(BitVec.ofNat 64 (4*row.index)+offset).toNat/4)]
+      rw [coordinates.1,coordinates.2]
+      exact List.mem_singleton.mpr rfl
     | true =>
       cases found : Demand.child context index with
       | none => simp only [childPresent,found,Option.isSome_none] at child; contradiction
       | some called =>
-        exact ⟨called,by simp only [Demand.successors,coordinates.1,coordinates.2,found,List.mem_singleton,destination]⟩
+        refine ⟨called,?_⟩
+        change (called,destination) ∈ (match Demand.child row.context row.index with | some child => [(child,(BitVec.ofNat 64 (4*row.index)+offset).toNat/4)] | none => [])
+        rw [coordinates.1,coordinates.2,found]
+        exact List.mem_singleton.mpr rfl
   obtain ⟨called,member⟩ := successor
   have nextBound := (valid_coordinate called destination (demand.edges _ member).1).2.2.2.1
   have pcs := MappedControl.branch sourceBase targetBase index destination offset source target link sourcePC targetPC nextBound address
@@ -98,7 +109,8 @@ theorem graph_condition (sourceBase targetBase frame : Addr) (row : Demand.Row) 
     (accepted : Symbolic.branchCheck index (.branchCond condition offset) next values = true) :
     GraphStep sourceBase targetBase row (Arm64.exec (.branchCond condition offset) source) (JointInterpretation.optional next target) := by
   obtain ⟨retained,nextEq⟩ := rigid_shape index bound _ next sourceShape targetShape rfl
-  rw [Position.relocate] at nextEq
+  simp only [Position.relocate] at nextEq
+  clear targetShape
   subst next
   obtain ⟨effect,targetEffects⟩ := TargetEffects.checked row nextDemand targetRow _ targetDemand
   have flags := ControlSelection.flags row.live targetRow.live values environment frame source target related
@@ -107,7 +119,8 @@ theorem graph_condition (sourceBase targetBase frame : Addr) (row : Demand.Row) 
   let destination := (BitVec.ofNat 64 (4*index)+offset).toNat/4
   have member (selected : Nat) (present : selected ∈ [index+1,destination]) : (context,selected) ∈ row.successors := by
     rw [demand.successors]
-    simp only [Demand.successors,Demand.successorIndices,coordinates.1,coordinates.2]
+    change (context,selected) ∈ ([row.index+1,(BitVec.ofNat 64 (4*row.index)+offset).toNat/4].map (row.context,·))
+    rw [coordinates.1,coordinates.2]
     exact List.mem_map.mpr ⟨selected,present,rfl⟩
   have targetMember := member destination (by simp)
   have nextBound := (valid_coordinate context destination (demand.edges _ targetMember).1).2.2.2.1
@@ -132,11 +145,14 @@ theorem graph_compare (sourceBase targetBase frame : Addr) (row : Demand.Row) (t
     GraphStep sourceBase targetBase row (Arm64.exec (.compareBranch width nonzero (Recipe.reg register) offset) source) (JointInterpretation.optional next target) := by
   have sourceLive := compare_live row width nonzero register offset ordinary demand.checked
   have shapes := compare_shape index bound width nonzero (Recipe.reg register) offset next sourceShape targetShape
+  clear targetShape
   rcases shapes with ⟨removed,rfl⟩ | ⟨retained,same | same⟩
   · have actual := ControlSelection.removed_compare (fun q => q ∈ row.live ∨ q = 33) values environment frame source register width nonzero index offset related.1 (Or.inl sourceLive) accepted
     have member : (context,index+1) ∈ row.successors := by
       rw [demand.successors]
-      simp only [Demand.successors,Demand.successorIndices,coordinates.1,coordinates.2,removed,Bool.false_eq_true,↓reduceIte,List.map_cons,List.map_nil,List.mem_singleton]
+      change (context,index+1) ∈ ((if Position.kept row.index then [row.index+1,(BitVec.ofNat 64 (4*row.index)+offset).toNat/4] else [row.index+1]).map (row.context,·))
+      rw [coordinates.1,coordinates.2,removed]
+      exact List.mem_singleton.mpr rfl
     refine ⟨(context,index+1),member,?_,?_⟩
     · rw [actual,sourcePC]
       exact MappedControl.source_next sourceBase index
@@ -144,13 +160,16 @@ theorem graph_compare (sourceBase targetBase frame : Addr) (row : Demand.Row) (t
   · subst next
     obtain ⟨effect,targetEffects⟩ := TargetEffects.checked row nextDemand targetRow _ targetDemand
     have targetLive := compare_live (TargetEffects.row row targetRow effect) width nonzero register _ ordinary targetEffects
-    have equal := JointValues.register row.live targetRow.live values environment frame source target related register sourceLive targetLive accepted
+    have shared : Symbolic.same (values.source register.val) (values.target register.val) = true := by
+      simpa only [Symbolic.branchCheck,Recipe.reg_toNat] using accepted
+    have equal := JointValues.register row.live targetRow.live values environment frame source target related register sourceLive targetLive shared
     have readEqual : source.read width (Recipe.reg register) = target.read width (Recipe.reg register) := by
       simp only [Arm64.State.read,Recipe.read_reg,equal]
     let destination := (BitVec.ofNat 64 (4*index)+offset).toNat/4
     have member (selected : Nat) (present : selected ∈ [index+1,destination]) : (context,selected) ∈ row.successors := by
       rw [demand.successors]
-      simp only [Demand.successors,Demand.successorIndices,coordinates.1,coordinates.2,retained,↓reduceIte]
+      change (context,selected) ∈ ((if Position.kept row.index then [row.index+1,(BitVec.ofNat 64 (4*row.index)+offset).toNat/4] else [row.index+1]).map (row.context,·))
+      rw [coordinates.1,coordinates.2,retained]
       exact List.mem_map.mpr ⟨selected,present,rfl⟩
     have nextBound := (valid_coordinate context destination (demand.edges _ (member destination (by simp))).1).2.2.2.1
     have pcs := MappedControl.comparison sourceBase targetBase index destination offset source target width nonzero (Recipe.reg register) sourcePC targetPC bound retained nextBound
@@ -161,8 +180,9 @@ theorem graph_compare (sourceBase targetBase frame : Addr) (row : Demand.Row) (t
     let destination := (BitVec.ofNat 64 (4*index)+offset).toNat/4
     have member : (context,destination) ∈ row.successors := by
       rw [demand.successors]
-      simp only [Demand.successors,Demand.successorIndices,coordinates.1,coordinates.2,retained,↓reduceIte]
-      exact List.mem_map.mpr ⟨destination,by simp,rfl⟩
+      change (context,destination) ∈ ((if Position.kept row.index then [row.index+1,(BitVec.ofNat 64 (4*row.index)+offset).toNat/4] else [row.index+1]).map (row.context,·))
+      rw [coordinates.1,coordinates.2,retained]
+      exact List.mem_map.mpr ⟨destination,List.mem_cons_of_mem _ (List.mem_singleton.mpr rfl),rfl⟩
     have nextBound := (valid_coordinate context destination (demand.edges _ member).1).2.2.2.1
     have actual := ControlSelection.unconditional_compare (fun q => q ∈ row.live ∨ q = 33) values environment frame source register width nonzero index offset _ related.1 (Or.inl sourceLive) accepted
     refine ⟨(context,destination),member,?_,?_⟩
@@ -187,17 +207,20 @@ theorem graph_test (sourceBase targetBase frame : Addr) (row : Demand.Row) (targ
     (accepted : Symbolic.branchCheck index (.testBranch nonzero (Recipe.reg register) bit offset) next values = true) :
     GraphStep sourceBase targetBase row (Arm64.exec (.testBranch nonzero (Recipe.reg register) bit offset) source) (JointInterpretation.optional next target) := by
   obtain ⟨retained,nextEq⟩ := rigid_shape index bound _ next sourceShape targetShape rfl
-  rw [Position.relocate] at nextEq
+  simp only [Position.relocate] at nextEq
+  clear targetShape
   subst next
   obtain ⟨effect,targetEffects⟩ := TargetEffects.checked row nextDemand targetRow _ targetDemand
   have equal := JointValues.register row.live targetRow.live values environment frame source target related register
     (test_live row nonzero register bit offset ordinary demand.checked)
-    (test_live (TargetEffects.row row targetRow effect) nonzero register bit _ ordinary targetEffects) accepted
+    (test_live (TargetEffects.row row targetRow effect) nonzero register bit _ ordinary targetEffects)
+    (by simpa only [Symbolic.branchCheck,Recipe.reg_toNat] using accepted)
   have readEqual : source.readX (Recipe.reg register) = target.readX (Recipe.reg register) := by simp only [Recipe.read_reg,equal]
   let destination := (BitVec.ofNat 64 (4*index)+offset).toNat/4
   have member (selected : Nat) (present : selected ∈ [index+1,destination]) : (context,selected) ∈ row.successors := by
     rw [demand.successors]
-    simp only [Demand.successors,Demand.successorIndices,coordinates.1,coordinates.2]
+    change (context,selected) ∈ ([row.index+1,(BitVec.ofNat 64 (4*row.index)+offset).toNat/4].map (row.context,·))
+    rw [coordinates.1,coordinates.2]
     exact List.mem_map.mpr ⟨selected,present,rfl⟩
   have nextBound := (valid_coordinate context destination (demand.edges _ (member destination (by simp))).1).2.2.2.1
   have pcs := MappedControl.test sourceBase targetBase index destination offset source target nonzero (Recipe.reg register) bit sourcePC targetPC bound retained nextBound
@@ -217,7 +240,8 @@ theorem graph_return (sourceBase targetBase frame host : Addr) (row : Demand.Row
     GraphStep sourceBase targetBase row (Arm64.exec (.branchReg 30 true) source) (JointInterpretation.optional next target) ∨
       RootStep host row (.branchReg 30 true) (Arm64.exec (.branchReg 30 true) source) (JointInterpretation.optional next target) := by
   obtain ⟨retained,nextEq⟩ := rigid_shape index bound _ next sourceShape targetShape rfl
-  rw [Position.relocate] at nextEq
+  simp only [Position.relocate] at nextEq
+  clear targetShape
   subst next
   have known := ReturnSelection.checked _ row linkCheck reachable (by rw [coordinate]; exact sourceShape)
   have pcs := ReturnSelection.mapped sourceBase targetBase host frame _ source target _ left right known
@@ -227,16 +251,18 @@ theorem graph_return (sourceBase targetBase frame host : Addr) (row : Demand.Row
     have link := right 30 0 zero
     refine Or.inr ⟨rfl,parent,?_,?_,?_⟩
     · simpa only [parent,Option.map_none,Option.getD_none,↓reduceIte] using pcs.1
-    · simpa only [parent,Option.map_none,Option.getD_none,↓reduceIte] using pcs.2
-    · simpa [ControlExecution.targetOrigin,SPromote.WordView.view] using link
+    · simpa only [JointInterpretation.optional,parent,Option.map_none,Option.getD_none,↓reduceIte] using pcs.2
+    · simpa [JointInterpretation.optional,Arm64.exec,ControlExecution.targetOrigin,SPromote.Links.view,SPromote.WordView.view] using link
   | some called =>
     obtain ⟨caller,call⟩ := called
     have member : (caller,call+1) ∈ row.successors := by
       rw [demand.successors]
-      simp only [Demand.successors,parent,List.mem_singleton]
+      change (caller,call+1) ∈ (match (Demand.frame row.context).parent with | some (context,index) => [(context,index+1)] | none => [])
+      rw [parent]
+      exact List.mem_singleton.mpr rfl
     refine Or.inl ⟨(caller,call+1),member,?_,?_⟩
     · simpa only [parent,Option.map_some,Option.getD_some,show call+1 ≠ 0 by omega,↓reduceIte] using pcs.1
-    · simpa only [parent,Option.map_some,Option.getD_some,show call+1 ≠ 0 by omega,↓reduceIte] using pcs.2
+    · simpa only [JointInterpretation.optional,parent,Option.map_some,Option.getD_some,show call+1 ≠ 0 by omega,↓reduceIte] using pcs.2
 
 theorem local_control (sourceBase targetBase frame host : Addr) (row : Demand.Row) (targetRow : TargetDemand.Row)
     (nextDemand : List Nat) (index context : Nat) (instruction : Instr) (next : Option Instr)
@@ -274,13 +300,13 @@ theorem local_control (sourceBase targetBase frame host : Addr) (row : Demand.Ro
       have physical : rt.toNat < 31 ∧ rt.toNat ≠ 30 := of_decide_eq_true inputs
       let register : Fin 31 := ⟨rt.toNat,physical.1⟩
       have registerEq := SPromote.PrivateForm.register rt physical.1
-      rw [registerEq] at demand sourceShape targetShape aligned accepted ⊢
+      rw [registerEq] at demand sourceShape aligned accepted ⊢
       exact Or.inl (graph_compare sourceBase targetBase frame row targetRow nextDemand index context values environment source target width nonzero register offset next physical.2 coordinates demand targetDemand related bound sourcePC targetPC sourceShape targetShape aligned accepted)
     | testBranch nonzero rt bit offset =>
       have physical : rt.toNat < 31 ∧ rt.toNat ≠ 30 := of_decide_eq_true inputs
       let register : Fin 31 := ⟨rt.toNat,physical.1⟩
       have registerEq := SPromote.PrivateForm.register rt physical.1
-      rw [registerEq] at demand sourceShape targetShape aligned accepted ⊢
+      rw [registerEq] at demand sourceShape aligned accepted ⊢
       exact Or.inl (graph_test sourceBase targetBase frame row targetRow nextDemand index context values environment source target nonzero register bit offset next physical.2 coordinates demand targetDemand related bound sourcePC targetPC sourceShape targetShape aligned accepted)
     | branchReg rn ret =>
       have shape : rn = 30 ∧ ret = true := by
@@ -288,8 +314,9 @@ theorem local_control (sourceBase targetBase frame host : Addr) (row : Demand.Ro
           simpa only [formCheck,Bool.and_eq_true] using form
         exact of_decide_eq_true form.1
       obtain ⟨rfl,rfl⟩ := shape
-      apply graph_return sourceBase targetBase frame host row index source target next coordinates.2 demand sourceShape targetShape bound
-      all_goals simpa only [coordinates.1] using (by assumption)
+      exact graph_return sourceBase targetBase frame host row index source target next coordinates.2 demand sourceShape targetShape bound
+        (by simpa only [coordinates.1] using linkCheck) (by simpa only [coordinates.1] using reachable)
+        (by simpa only [coordinates.1] using left) (by simpa only [coordinates.1] using right)
     | _ => contradiction
 
 #print axioms local_control

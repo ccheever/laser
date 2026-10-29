@@ -14,6 +14,13 @@ set_option maxRecDepth 1000000
 set_option maxHeartbeats 1000000
 set_option backward.isDefEq.respectTransparency false
 
+def optionalExec (next : Option Arm64.Instr) (target : FragmentV1Machine.State) : FragmentV1Machine.State :=
+  match next with | none => target | some instruction => Word.exec instruction target
+
+@[simp] theorem optional_machine (next : Option Arm64.Instr) (target : FragmentV1Machine.State) :
+    (optionalExec next target).machine = JointInterpretation.optional next target.machine := by
+  cases next <;> rfl
+
 structure MachinePair (run : Run) (context index : Nat) (source target : FragmentV1Machine.State) : Prop where
   sourceEntry : source.entry = (ReferenceEntry.state run.a run.base run.target).entry
   targetEntry : target.entry = run.target.entry

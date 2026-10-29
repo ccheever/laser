@@ -55,8 +55,8 @@ theorem no_store_frame (instruction : Arm64.Instr) (state : FragmentV1Machine.St
     (checked : SafetyShape.writes instruction = false) :
     ∀ address, (Word.exec instruction state).machine.mem address = state.machine.mem address ∧
       (Word.exec instruction state).initialized address = state.initialized address := by
-  apply SPromote.MemoryFrame.no_stores
-  exact SafetyShape.no_stores instruction checked state.machine
+  intro address
+  exact SPromote.MemoryFrame.no_stores (fun _ => True) instruction state (SafetyShape.no_stores instruction checked state.machine) address trivial
 
 #print axioms pools_framed
 end SClean.Split.Values

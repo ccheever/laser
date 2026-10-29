@@ -1,3 +1,4 @@
+import SClean.InstructionRows
 import SClean.Split.Values.MemoryFrames
 import SClean.Split.Values.PairFacts
 import SClean.Split.Values.LiveOperands
@@ -51,9 +52,10 @@ theorem memory_step (run : Run) (source target : FragmentV1Machine.State) (conte
     (meaning : Meaning run.a.frames (sourcePool run.base) (targetPool run.a) row.live targetRow.live values source.machine target.machine)
     (sourceSafe : ∀ event ∈ Lower.accesses instruction source.machine, FragmentV1Machine.AccessAllowed source event)
     (checked : Symbolic.step index row.out instruction next values = some result) :
-    MemoryAfter run (Word.exec instruction source) (match next with | none => target | some candidate => Word.exec candidate target) := by
+    MemoryAfter run (Word.exec instruction source) (optionalExec next target) := by
   by_cases writes : SafetyShape.writes instruction = true
   · have nextEq := store_retained index bound instruction next sourceShape targetShape writes
+    clear targetShape
     subst next
     cases instruction with
     | memory load size rt rn address =>
@@ -74,10 +76,12 @@ theorem memory_step (run : Run) (source target : FragmentV1Machine.State) (conte
             exact ⟨equal,pools_framed run source target operation.instruction operation.instruction pair.sourceRegions pair.targetRegions sourceSafe targetSafe pair.pool⟩
           · have physical : rt.toNat < 31 ∧ rn.toNat < 31 ∧ rt.toNat ≠ 30 ∧ size ≠ .q := by
               simpa only [formCheck,if_neg direct,decide_eq_true_eq] using form
-            let input : Fin 31 := ⟨rt.toNat,physical.1⟩
-            let base : Fin 31 := ⟨rn.toNat,physical.2.1⟩
-            have rtEq := SPromote.PrivateForm.register rt physical.1
-            have rnEq := SPromote.PrivateForm.register rn physical.2.1
+            have inputBound : rt.toNat < 31 := physical.1
+            have baseBound : rn.toNat < 31 := physical.2.1
+            let input : Fin 31 := ⟨rt.toNat,inputBound⟩
+            let base : Fin 31 := ⟨rn.toNat,baseBound⟩
+            have rtEq := SPromote.PrivateForm.register rt inputBound
+            have rnEq := SPromote.PrivateForm.register rn baseBound
             have nonframe : base.val ≠ 6 := by intro same; exact direct (BitVec.eq_of_toNat_eq same)
             rw [rtEq,rnEq] at sourceDemand targetDemand checked sourceSafe ⊢
             have operands := store_operands row targetRow nextDemand values result index (sourcePool run.base) (targetPool run.a) run.a.frames source.machine target.machine size input base offset nonframe physical.2.2.1 physical.2.2.2 meaning
@@ -96,14 +100,15 @@ theorem memory_step (run : Run) (source target : FragmentV1Machine.State) (conte
     | _ => contradiction
   · have noWrites : SafetyShape.writes instruction = false := Bool.eq_false_iff.mpr writes
     have leftFrame := no_store_frame instruction source noWrites
-    have rightFrame : ∀ address, (match next with | none => target | some candidate => Word.exec candidate target).machine.mem address = target.machine.mem address ∧
-        (match next with | none => target | some candidate => Word.exec candidate target).initialized address = target.initialized address := by
+    have rightFrame : ∀ address, (optionalExec next target).machine.mem address = target.machine.mem address ∧
+        (optionalExec next target).initialized address = target.initialized address := by
       cases next with
       | none => exact fun _ => ⟨rfl,rfl⟩
       | some candidate =>
         have retained : Position.kept index = true := by
-          cases kept : Position.kept index <;> simp only [kept,Bool.false_eq_true,↓reduceIte,Option.some.injEq] at targetShape
-          rfl
+          cases kept : Position.kept index with
+          | false => rw [kept] at targetShape; contradiction
+          | true => rfl
         have targetEq : Position.target (Position.point index) = candidate := by
           simpa only [retained,↓reduceIte,Option.some.injEq] using targetShape.symm
         exact no_store_frame candidate target (no_store_target index bound instruction candidate sourceShape retained targetEq noWrites)
