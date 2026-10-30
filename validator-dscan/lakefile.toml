@@ -1,0 +1,11 @@
+name = "laser-dscan"
+defaultTargets = ["SDscan.Audit", "SDscan.ImageCheck", "SDscan.Split.ExampleRun"]
+
+[[require]]
+name = "laser-shape"
+path = "../validator-shape"
+
+[[lean_lib]]
+name = "SDscan"
+precompileModules = false
+moreLeanArgs = ["-M", "30000"]

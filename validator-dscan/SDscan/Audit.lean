@@ -1,0 +1,22 @@
+import SDscan.Headline
+import SDscan.ImageCheck
+import SDscan.ScanSpec
+import SDscan.DecodeCheck
+import SDscan.Split.ExampleRun
+
+/-! [observed] Audit the conditional assembly, the literal, and non-vacuity.
+-- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — no semantic row is postulated as an axiom.
+-/
+namespace SDscan.Audit
+
+#check Split.HelperIdentRow
+#check Split.InlineIdentRow
+#check Split.QuoteRow
+#check Split.LineRow
+#check Split.lexer_dscan_refines_of_rows
+#print axioms Split.lexer_dscan_refines_of_rows
+#print axioms ImageCheck.words_pin
+#print axioms Split.ExampleRun.all_domains_inhabited
+#print axioms Split.ExampleRun.target_completion
+
+end SDscan.Audit
