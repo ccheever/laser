@@ -124,19 +124,42 @@ pub(super) fn lean_sources(root: &Path) -> Result<Vec<String>, String> {
             "--",
         ],
     )?;
-    let mut paths = output
+    let listed = output
         .split('\0')
         .filter(|path| {
-            path.ends_with(".lean")
-                && ROOTS
-                    .iter()
-                    .any(|directory| path.starts_with(&format!("{directory}/")))
+            ROOTS
+                .iter()
+                .any(|directory| path.starts_with(&format!("{directory}/")))
         })
+        .collect::<Vec<_>>();
+    // git lists a symlink without following it, so a linked file or directory
+    // could supply sources that are never hashed. Refuse every one under ROOTS,
+    // as the earlier directory walk did.
+    for path in &listed {
+        reject_symlinks(root, path)?;
+    }
+    let mut paths = listed
+        .into_iter()
+        .filter(|path| path.ends_with(".lean"))
         .map(str::to_owned)
         .collect::<Vec<_>>();
     paths.sort();
     paths.dedup();
     Ok(paths)
+}
+
+fn reject_symlinks(root: &Path, path: &str) -> Result<(), String> {
+    let mut current = root.to_path_buf();
+    for component in Path::new(path).components() {
+        current.push(component);
+        let metadata = fs::symlink_metadata(&current)
+            .map_err(|error| format!("{}: {error}", current.display()))?;
+        require(
+            !metadata.file_type().is_symlink(),
+            &format!("S6 source inventory rejects symlink {path}"),
+        )?;
+    }
+    Ok(())
 }
 
 pub(super) fn hashes(root: &Path) -> Result<Json, String> {

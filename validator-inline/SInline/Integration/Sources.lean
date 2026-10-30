@@ -7,6 +7,15 @@ be checked before handoff. Git's ignore rules exclude scratch drivers and caches
 namespace SInline.Integration
 open Lean
 
+-- git lists a symlink without following it, so a linked file or directory
+-- could supply sources that are never hashed. Refuse every component that is one.
+def rejectSymlinks (root : System.FilePath) (path : String) : IO Unit := do
+  let mut current := root
+  for component in (System.FilePath.mk path).components do
+    current := current / component
+    if (← current.symlinkMetadata).type == .symlink then
+      throw (IO.userError s!"source inventory rejects symlink {path}")
+
 -- Paths remain relative to the checkout, including in linked worktrees.
 def sourceFiles (root : System.FilePath) (roots : Array String) : IO (Array String) := do
   let result ← IO.Process.output {
@@ -14,8 +23,10 @@ def sourceFiles (root : System.FilePath) (roots : Array String) : IO (Array Stri
     cwd := some root
     args := #["ls-files", "--cached", "--others", "--exclude-standard", "-z", "--"] ++ roots }
   unless result.exitCode == 0 do throw (IO.userError result.stderr)
-  let paths := (result.stdout.splitOn (String.singleton (Char.ofNat 0))).toArray.filter
-    (fun path => path.endsWith ".lean")
+  let listed := (result.stdout.splitOn (String.singleton (Char.ofNat 0))).toArray.filter
+    (fun path => !path.isEmpty)
+  for path in listed do rejectSymlinks root path
+  let paths := listed.filter (fun path => path.endsWith ".lean")
   return (paths.toList.mergeSort (· ≤ ·)).toArray.foldl
     (fun out path => if out.back? == some path then out else out.push path) #[]
 
@@ -28,8 +39,12 @@ def checkImportedSources (root : System.FilePath) (roots : Array String)
     (← Lean.getSrcSearchPath)
   let checkoutPrefix := root.toString ++ "/"
   for name in env.header.moduleNames.push env.mainModule do
-    if let some file ← search.findModuleWithExt "lean" name then
-      let file ← IO.FS.realPath file
+    if let some found ← search.findModuleWithExt "lean" name then
+      let file ← IO.FS.realPath found
+      -- A checkout-local source reached through a symlink could resolve
+      -- outside the checkout and skip the inventory, so refuse it.
+      if found.toString.startsWith checkoutPrefix && file != found then
+        throw (IO.userError s!"imported local source is a symlink: {found}")
       if file.toString.startsWith checkoutPrefix then
         let relative := (file.toString.drop checkoutPrefix.length).toString
         unless files.contains relative do
@@ -57,6 +72,13 @@ def sourceInventoryRegressions : IO Unit := IO.FS.withTempDir fun root => do
   IO.FS.removeFile (root / "pkg/Source.lean")
   unless (← sourceFiles root #["pkg"]) == #["pkg/Added.lean"] do
     throw (IO.userError "removed source remained in the inventory")
-  IO.println "Source inventory regressions: ignored drivers/caches excluded; unignored additions/deletions detected"
+  IO.FS.createDirAll (root / "outside")
+  IO.FS.writeFile (root / "outside/Extra.lean") "def extra := 5\n"
+  let link ← IO.Process.output {cmd := "ln", args := #["-s", "../outside", "pkg/Extra"], cwd := some root}
+  unless link.exitCode == 0 do throw (IO.userError link.stderr)
+  let rejected ← try discard (sourceFiles root #["pkg"]); pure false catch _ => pure true
+  unless rejected do throw (IO.userError "symlinked source directory was accepted")
+  IO.FS.removeFile (root / "pkg/Extra")
+  IO.println "Source inventory regressions: ignored drivers/caches excluded; unignored additions/deletions detected; symlinks rejected"
 
 end SInline.Integration

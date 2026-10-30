@@ -542,3 +542,24 @@ fn s6_inventory_ignores_scratch_drivers_and_tracks_unignored_sources() {
         ["validator-inline/SInline/Added.lean"]
     );
 }
+
+#[test]
+fn s6_inventory_rejects_symlinked_sources() {
+    use std::os::unix::fs::symlink;
+    let directory = TestDirectory::new();
+    process(&directory.0, "git", &["init", "-q"]).unwrap();
+    directory.write("validator-inline/SInline/Real.lean", "def source := 1\n");
+    directory.write("outside/Extra.lean", "def extra := 2\n");
+    assert!(s6::lean_sources(&directory.0).is_ok());
+    for (link, target) in [
+        ("validator-inline/SInline/File.lean", "Real.lean"),
+        ("validator-inline/SInline/Extra", "../../outside"),
+    ] {
+        let path = directory.0.join(link);
+        symlink(target, &path).unwrap();
+        let error = s6::lean_sources(&directory.0).unwrap_err();
+        assert!(error.contains("rejects symlink"), "{link}: {error}");
+        fs::remove_file(&path).unwrap();
+    }
+    assert!(s6::lean_sources(&directory.0).is_ok());
+}

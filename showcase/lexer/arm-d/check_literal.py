@@ -74,7 +74,14 @@ def route_sources(roots):
     # @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — match Lean's tracked-plus-unignored source set; ignored drivers cannot change receipts.
     result = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", *roots],
                             cwd=ROOT, check=True, capture_output=True)
-    return {path for path in result.stdout.decode().split("\0") if path.endswith(".lean")}
+    listed = [path for path in result.stdout.decode().split("\0") if path]
+    # git lists a symlink without following it, so a linked file or directory
+    # could supply sources that are never hashed. Refuse every one.
+    for path in listed:
+        parts = Path(path).parts
+        for index in range(1, len(parts) + 1):
+            require(not (ROOT / Path(*parts[:index])).is_symlink(), f"source inventory rejects symlink {path}")
+    return {path for path in listed if path.endswith(".lean")}
 
 
 
