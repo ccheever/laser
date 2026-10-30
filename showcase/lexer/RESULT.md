@@ -20,8 +20,11 @@ lexer through C and `clang -O3`, on the development concatenation, and
 3.915–4.073 ms on the 1,451,061-byte development concatenation
 ([2026-10-29 record](bench/recorded/2026-10-29-studio-a-shape.md), which
 explains the excluded session). The earlier V2 result was 7.598 ms, 2.79×
-arm (c) and 5.22× the hand-tuned NEON Rust lexer. The latest route-(b)
-record does not compare against that Rust arm. The plan and decisions are in
+arm (c) and 5.22× the hand-tuned NEON Rust lexer, arm (b). In the same
+sessions as arm (b), shape runs at **2.61–2.65×** it on development and
+held-out, while arm (c) runs at 1.85–1.91× it
+([2026-10-30 record](bench/recorded/2026-10-30-studio-a-shape-vs-b.md)).
+The plan and decisions are in
 [LLP 0002.003](../../llp/0002.003-validated-native-backend.rfc.md) §11 and
 [LLP 0002.003.001](../../llp/0002.003.001-s4-search-record.research.md).
 
@@ -200,8 +203,8 @@ loaded at the address that will be called equals them too.
 pin the complete image bytes and report their presence in the earlier timed
 binaries. The new named route-(b) exports use the common
 [arm-d adapter](arm-d/src/adapter.rs), including its file and loaded-memory
-equality checks. The original Linux deployment record covers the original
-five images only.
+equality checks. The [2026-10-30 Linux record](bench/recorded/2026-10-30-studio-a-linux-vm-route-b.md)
+runs those checks on all ten images under Linux.
 
 These checks are evidence that the timed code is the proved code. They do
 not prove the OS, the harness or the benchmark.
@@ -230,7 +233,9 @@ concatenations leave it out.
 [observed] The original S3/S4 arms produced identical spans on all 620 files
 and the 32 goldens ([S5 record](bench/recorded/2026-10-26-studio-a-heldout-s5.md)).
 The later [route-(b) records](bench/recorded/2026-10-29-studio-a-shape.md)
-record their own span comparisons and do not extend the older Linux run.
+record their own span comparisons; the
+[2026-10-30 Linux run](bench/recorded/2026-10-30-studio-a-linux-vm-route-b.md)
+compares all ten images against arm (b) on all 620 files and the goldens.
 
 [observed] **Original S3/S4 results, 2026-10-26, Studio A** (Apple M5 Ultra, macOS, quiet). Each figure is the
 median of nine interleaved round medians of 51 timed iterations:
@@ -257,6 +262,21 @@ at 1.38–1.41× on development and 1.37–1.40× on held-out. These are ratios
 within each recorded session; the older table above is retained as dated
 evidence, with its original comparison arms.
 
+[observed] **Shape against arm (b), 2026-10-30, Studio A** (load 3.5–3.9,
+not quiet). Medians of nine interleaved round medians, forward and reversed
+order ([record](bench/recorded/2026-10-30-studio-a-shape-vs-b.md)):
+
+| Arm | dev (ms) | held-out (ms) | × (b) | × (c) |
+|---|---:|---:|---:|---:|
+| (b) Rust + NEON | 1.676–1.680 | 1.204–1.209 | 1.00 | 0.52–0.54 |
+| (c) C `-O3` | 3.111–3.155 | 2.275–2.296 | 1.85–1.91 | 1.00 |
+| (d) **shape** | **4.371–4.395** | **3.193–3.197** | **2.61–2.65** | **1.39–1.41** |
+| (d) tune | 4.911–4.932 | 3.514–3.546 | 2.92–2.94 | 1.53–1.59 |
+
+[inferred] Most of the distance to arm (b) lies between arm (c) and arm (b).
+Arm (c) compiles the same frozen algorithm with an optimizing compiler and
+no proof, so that part is not a cost of proving.
+
 [observed] **Linux Arm64 (original five S3/S4 images).** The same proved words, packaged as ELF, ran in
 an Ubuntu VM (Linux 7.0) on the same machine:
 
@@ -268,6 +288,17 @@ an Ubuntu VM (Linux 7.0) on the same machine:
   files;
 - V2 took 5.464 ms on the held-out input, within 1% of macOS
   ([record](bench/recorded/2026-10-26-studio-a-linux-vm-s5.md)).
+
+[observed] **Linux Arm64 (all ten images, 2026-10-30).** The same VM ran
+the five route-(b) images beside the original five
+([record](bench/recorded/2026-10-30-studio-a-linux-vm-route-b.md)):
+
+- all ten images passed the ELF file and loaded-memory checks, and the 32
+  goldens;
+- two runs, one on the dev files and one on the held-out files, each made
+  3,420 span comparisons against arm (b), with 0 failures;
+- shape took 4.323 ms on dev and 3.105 ms on held-out, 2.64× and 2.70×
+  arm (b), close to the macOS ratio.
 
 The theorem is unchanged on Linux. The image makes no system calls. A scan
 of every code word ([`arm-d/scan_registers.py`](arm-d/scan_registers.py))

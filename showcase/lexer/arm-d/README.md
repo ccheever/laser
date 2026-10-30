@@ -430,7 +430,7 @@ no C cross toolchain or external crates required):
 
 ```sh
 mkdir -p showcase/lexer/arm-d/raw/linux
-for image in s3 s4v2 s4homes s4recipe s4lite; do
+for image in s3 s4v2 s4homes s4recipe s4lite inline promote clean tune shape; do
   ARM_D_IMAGE="$image" RUSTFLAGS='-C target-cpu=native -C linker=rust-lld' \
     CARGO_TARGET_DIR="showcase/lexer/arm-d/target/linux-$image" \
     cargo build --release --target aarch64-unknown-linux-musl \
