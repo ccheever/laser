@@ -323,3 +323,13 @@ GIT_OBJECT_DIRECTORY="$PWD/showcase/lexer/arm-d/experiments/raw/dscan/check-obje
 GIT_ALTERNATE_OBJECT_DIRECTORIES=/Users/ccheever/projects/laser/.git/objects \
 npm run check
 ```
+
+## Studio A recording
+
+[observed] The orchestrator timed these binaries on Studio A at a load of
+3.7–4.6 ([record](../../bench/recorded/2026-10-30-studio-a-dscan.md)).
+`dscan-all` ran at 0.986–1.001× arm (c) and 1.86–1.93× arm (b) in four
+sessions, on dev and held-out, forward and reversed. [inferred] It misses
+this lane's 1.5×-arm-(b) gate, but it ties the first registered lexer
+minimum of LLP 0002.003 §11.2, "no slower than arm (c) at `-O3`". No proved
+image meets that minimum yet.
