@@ -1,5 +1,5 @@
 name = "laser-clean"
-defaultTargets = ["SClean.Audit", "SClean.ImageCheck"]
+defaultTargets = ["SClean.Integration.Axioms", "SClean.Audit", "SClean.ImageCheck"]
 
 [[require]]
 name = "laser-promote"
@@ -9,3 +9,8 @@ path = "../validator-promote"
 name = "SClean"
 precompileModules = false
 moreLeanArgs = ["-M", "30000"]
+
+[[lean_exe]]
+name = "clean-receipt"
+root = "SClean.Integration.Receipt"
+needs = ["+SClean.Integration.Axioms:olean"]

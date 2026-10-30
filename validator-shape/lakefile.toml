@@ -1,5 +1,5 @@
 name = "laser-shape"
-defaultTargets = ["SShape.Audit"]
+defaultTargets = ["SShape.Integration.Axioms", "SShape.Audit"]
 
 [[require]]
 name = "laser-tune"
@@ -9,3 +9,8 @@ path = "../validator-tune"
 name = "SShape"
 precompileModules = false
 moreLeanArgs = ["-M", "30000"]
+
+[[lean_exe]]
+name = "shape-receipt"
+root = "SShape.Integration.Receipt"
+needs = ["+SShape.Integration.Axioms:olean"]

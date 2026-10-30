@@ -8,7 +8,8 @@
 cargo run -q -p laser-cli -- audit s4v2 --human
 ```
 
-[observed] Select `s3`, `s4homes`, `s4recipe`, `s4lite` or `s4v2`. The default
+[observed] Select `s3`, `s4homes`, `s4recipe`, `s4lite`, `s4v2`, `inline`,
+`promote`, `clean`, `tune` or `shape`. The default
 requires Python 3 and the source checkout, and does not run Lean. `[now]` means
 recomputed from current bytes; `[receipt]` means a recorded Lean result, and
 `[recorded]` marks a contract summary or deployment result. The contract's
@@ -18,11 +19,15 @@ manifest and every receipt source hash, including added/deleted Lean files.
 The command also checks the ISA source bytes against the recorded revision's
 SHA-256 pins in `validator/conformance/RECORD.md`. Those pins were captured
 from local Git objects and compared byte-for-byte with the current files;
-running the command requires no Git history or network access.
+running the command requires no Git history or network access. The S6 and
+route-(b) inventories use the local Git index plus unignored new files; ignored
+`raw/` drivers and build caches are excluded. Imported local Lean modules
+must resolve to sources in that audited set; ignored modules cannot supply
+proof declarations.
 The small `image/**/audit-receipt.json` files bind theorem statements, axiom
 reports and admission counts to those literal receipts and the cited evidence.
-The shared `image/s6/audit-receipt.json` binds `S6.source_refines` and all six
-`S6Final` instantiations (including inline), their axiom/admission reports,
+The shared `image/s6/audit-receipt.json` binds `S6.source_refines` and all ten
+`S6Final` image instantiations, their axiom/admission reports,
 and the independent source checker's self-test. It checks the complete local
 Lean, build-configuration and `.lsr` inventories against current bytes,
 including additions/deletions, `SourceValues.lean` and `check_source.py`.
@@ -49,13 +54,14 @@ serial kernel replay, and captures Lean's `#check` and `#print axioms` output.
 It compares those results with the audit receipt. `--refresh` performs the same
 checks and writes the audit receipt; the package executable may also refresh
 its literal receipt. Both modes also build `validator-s6final`'s
-`S6Final.Axioms`, capture all seven exact statements and axiom reports, and
+`S6Final.Axioms`, capture all eleven exact statements and axiom reports, and
 run `python3 validator-s6/check_source.py --self-test`, serially. The source
 test checks 23 round trips and 104 mutation/normalization regressions. S6
 results are compared with, or refreshed into, the shared S6 receipt. Its
 evidence is elaboration and an admission audit; full-closure S6 kernel replay
 is not claimed. Before each image receipt executable, the command deletes
-that package's `SourceAudit.trace` and rebuilds, because copied caches can
+that package's `SourceAudit.trace` (the shared route-(b) `Context.trace` for
+those five images) and rebuilds, because copied caches can
 retain a different worktree's absolute repository path.
 Logs go under ignored `arm-d/raw/s5audit/`. Fresh checks
 currently require macOS because the existing replay guards use libproc; the
@@ -64,6 +70,16 @@ guard. Lean report and replay commands have a 900-second limit; prerequisite
 builds and the source self-test allow 3,600 seconds because cold proof caches
 take longer. Imported objects remain trusted by bounded replay;
 full-closure replay remains the integration check.
+
+[observed] `laser audit s6 [--check|--refresh]` exposes the shared S6 gate
+without replaying an image. It prints the generic theorem and all ten image
+instantiations. The route-(b) packages add `Integration.Axioms`, complete
+word/metadata literal theorems and one receipt executable each; their existing
+proofs, `ImageCheck` pins and statement pins are unchanged. Bounded replay
+covers the selected existing headline module and new literal, statement-pin
+and integration-audit modules. Their imported proof objects retain the same
+bounded-replay trust limitation. The captured V2 output below is historical;
+use the command above for current source counts and hashes.
 
 [observed] The seven trust categories follow LLP 0002.003 §3.1 after S6's
 exit criterion in §4. Item 6 replaces front-end trust with the explicit

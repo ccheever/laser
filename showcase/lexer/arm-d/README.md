@@ -31,6 +31,40 @@ and [LLP 0002.003 §3.3](../../../llp/0002.003-validated-native-backend.rfc.md#3
 The bench tools accept this binary like the other arms. It adds no repository gate. The only Rust dependency is the repository's
 `lexer_common` path crate; the standalone Cargo crate has an empty `[workspace]`.
 
+## Select any audited image
+
+[observed] `ARM_D_IMAGE` and `laser audit` accept all ten proved images:
+
+| Name | Receipt package | Receipt executable |
+|---|---|---|
+| `s3` | `validator` | `literal-receipt` |
+| `s4homes` | `validator-s4homes` | `s4homes-receipt` |
+| `s4recipe` | `validator-s4homes` | `s4recipe-receipt` |
+| `s4lite` | `validator-s4v2r` | `s4lite-receipt` |
+| `s4v2` | `validator-s4v2r` | `s4v2-receipt` |
+| `inline` | `validator-inline` | `inline-receipt` |
+| `promote` | `validator-promote` | `promote-receipt` |
+| `clean` | `validator-clean` | `clean-receipt` |
+| `tune` | `validator-tune` | `tune-receipt` |
+| `shape` | `validator-shape` | `shape-receipt` |
+
+[observed] The five route-(b) images use `image/<name>/` exports and receipts.
+Their new `Integration/Literal.lean` files pin every word and metadata field
+with kernel-checked equalities against the existing image constants. Receipt
+execution checks current source/configuration hashes, rebuilds the integration
+audit and replays its selected headline, literal, statement-pin and audit
+modules serially. Imported proof objects remain trusted by bounded replay.
+The existing `ImageCheck` pins and proved modules are unchanged. Their source
+inventory includes tracked files and unignored new sources, excluding ignored
+scratch drivers and caches. See [AUDIT.md](../AUDIT.md) for current checks.
+
+```sh
+# From the repository root; this may spawn Lean, so use the lane memory guard.
+ARM_D_IMAGE=shape cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
+cargo run -q -p laser-cli -- audit shape --check --human
+cargo run -q -p laser-cli -- audit s6 --check --human
+```
+
 ## Select the proved S4 homes image
 
 [observed] S3 remains the default. Select S4 explicitly:
@@ -301,8 +335,8 @@ literal, the exporter, the theorem or its hypotheses. Hashes identify reports on
 ## Linux Arm64
 
 [observed] Linux selects an ELF container for exactly the same image words,
-bitmap, pools, padding and entry offset. S3 remains the default; all five named
-images cross-build with the Linux path. [`elf_writer.rs`](src/elf_writer.rs)
+bitmap, pools, padding and entry offset. S3 remains the default; the original
+five S3/S4 images were cross-built with the Linux path. [`elf_writer.rs`](src/elf_writer.rs)
 emits ELF64 little-endian AArch64 `ET_REL`, with one allocated executable
 `.laser_image` section (`SHF_ALLOC|SHF_EXECINSTR`), no relocations, and global
 start/end extent symbols. Local `$x`/`$d` mapping symbols describe code/data

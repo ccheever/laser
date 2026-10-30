@@ -32,30 +32,31 @@ fn main() {
         !force_standin || (selection.is_none() && words.is_none()),
         "ARM_D_STANDIN conflicts with explicit exports"
     );
-    let s4homes = selection.as_deref() == Some(std::ffi::OsStr::new("s4homes"));
-    let s4recipe = selection.as_deref() == Some(std::ffi::OsStr::new("s4recipe"));
-    let s4v2 = selection.as_deref() == Some(std::ffi::OsStr::new("s4v2"));
-    let s4lite = selection.as_deref() == Some(std::ffi::OsStr::new("s4lite"));
-    let v2r = s4v2 || s4lite;
-    let selected_name = if s4v2 {
-        "s4v2"
-    } else if s4lite {
-        "s4lite"
-    } else if s4recipe {
-        "s4recipe"
-    } else if s4homes {
-        "s4homes"
-    } else {
-        "s3"
+    // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — each named image selects its own literal receipt and exact exported bytes.
+    let named_image = match selection.as_deref().and_then(|value| value.to_str()) {
+        Some("s3") => Some(("s3", "validator", "literal-receipt")),
+        Some("s4homes") => Some(("s4homes", "validator-s4homes", "s4homes-receipt")),
+        Some("s4recipe") => Some(("s4recipe", "validator-s4homes", "s4recipe-receipt")),
+        Some("s4lite") => Some(("s4lite", "validator-s4v2r", "s4lite-receipt")),
+        Some("s4v2") => Some(("s4v2", "validator-s4v2r", "s4v2-receipt")),
+        Some("inline") => Some(("inline", "validator-inline", "inline-receipt")),
+        Some("promote") => Some(("promote", "validator-promote", "promote-receipt")),
+        Some("clean") => Some(("clean", "validator-clean", "clean-receipt")),
+        Some("tune") => Some(("tune", "validator-tune", "tune-receipt")),
+        Some("shape") => Some(("shape", "validator-shape", "shape-receipt")),
+        _ => None,
     };
-    let named =
-        v2r || s4homes || s4recipe || selection.as_deref() == Some(std::ffi::OsStr::new("s3"));
+    let (selected_name, package, receipt) =
+        named_image.unwrap_or(("s3", "validator", "literal-receipt"));
+    let named = named_image.is_some();
+    let route = ["inline", "promote", "clean", "tune", "shape"];
+    let v2r = !matches!(selected_name, "s3" | "s4homes" | "s4recipe");
     let (image, words, standin) = if named {
         assert!(
             words.is_none(),
             "named ARM_D_IMAGE must not set ARM_D_WORDS"
         );
-        let directory = if v2r || s4homes || s4recipe {
+        let directory = if selected_name != "s3" {
             here.join("image").join(selected_name)
         } else {
             here.join("image")
@@ -90,21 +91,11 @@ fn main() {
         .expect("independent literal words export");
     // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — same-serializer agreement cannot authenticate the deployed files
     if !standin {
-        let (package, receipt) = if s4v2 {
-            ("../../../validator-s4v2r", "s4v2-receipt")
-        } else if s4lite {
-            ("../../../validator-s4v2r", "s4lite-receipt")
-        } else if s4recipe {
-            ("../../../validator-s4homes", "s4recipe-receipt")
-        } else if s4homes {
-            ("../../../validator-s4homes", "s4homes-receipt")
-        } else {
-            ("../../../validator", "literal-receipt")
-        };
         let validated = Command::new("lake")
             .args(["exe", receipt])
             .env("LEAN_NUM_THREADS", "1")
-            .current_dir(here.join(package))
+            .env("LAKE_JOBS", "1")
+            .current_dir(here.join("../../..").join(package))
             .output()
             .expect("run Lean audit and kernel replay through lake exe literal-receipt");
         assert!(
@@ -192,7 +183,7 @@ extern "C" {{
     ] {
         println!("cargo:rerun-if-changed={}", path.display());
     }
-    if v2r || s4homes || s4recipe {
+    if selected_name != "s3" {
         for path in [
             "../../../validator-s4homes/S4Homes",
             "../../../validator-s4homes/lean-toolchain",
@@ -219,6 +210,34 @@ extern "C" {{
             "image/s4lite/literal-receipt.json",
         ] {
             println!("cargo:rerun-if-changed={}", here.join(path).display());
+        }
+    }
+    if let Some(index) = route.iter().position(|name| *name == selected_name) {
+        for name in &route[..=index] {
+            for file in ["lean-toolchain", "lakefile.toml", "lake-manifest.json"] {
+                println!(
+                    "cargo:rerun-if-changed={}",
+                    here.join(format!("../../../validator-{name}/{file}"))
+                        .display()
+                );
+            }
+            let namespace = match *name {
+                "inline" => "SInline",
+                "promote" => "SPromote",
+                "clean" => "SClean",
+                "tune" => "STune",
+                _ => "SShape",
+            };
+            println!(
+                "cargo:rerun-if-changed={}",
+                here.join(format!("../../../validator-{name}/{namespace}"))
+                    .display()
+            );
+            println!(
+                "cargo:rerun-if-changed={}",
+                here.join(format!("image/{name}/literal-receipt.json"))
+                    .display()
+            );
         }
     }
     for key in ["ARM_D_IMAGE", "ARM_D_WORDS", "ARM_D_STANDIN"] {

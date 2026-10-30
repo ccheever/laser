@@ -11,13 +11,17 @@ image's proved refinement of the frozen intermediate representation (IR). No fro
 backend compiler, C compiler, LLVM, rustc, assembler or linker is trusted
 for the bound lexer fragment.
 
-The core finds token spans and refusals. The run excludes file reading,
-input validation, buffer setup, value conversion and JSON projection, and
-the theorem excludes value conversion and projection. On a 1,451,061-byte
-concatenation of real source files, in warmed repeated calls, the fastest
-proved image takes 7.598 ms. That is 2.79× the same lexer compiled through
-C with `clang -O3`, and 5.22× a hand-tuned Rust lexer that uses NEON. The plan, the
-decisions and the full records are in
+[observed] The core finds token spans and refusals. The run excludes file
+reading, input validation, buffer setup, value conversion and JSON projection;
+the theorem excludes value conversion and projection. The fastest proved image
+is now route (b)'s **shape** image: **1.38–1.41×** arm (c), the same Laser
+lexer through C and `clang -O3`, on the development concatenation, and
+**1.37–1.40×** on held-out. Its included Studio A sessions measured
+3.915–4.073 ms on the 1,451,061-byte development concatenation
+([2026-10-29 record](bench/recorded/2026-10-29-studio-a-shape.md), which
+explains the excluded session). The earlier V2 result was 7.598 ms, 2.79×
+arm (c) and 5.22× the hand-tuned NEON Rust lexer. The latest route-(b)
+record does not compare against that Rust arm. The plan and decisions are in
 [LLP 0002.003](../../llp/0002.003-validated-native-backend.rfc.md) §11 and
 [LLP 0002.003.001](../../llp/0002.003.001-s4-search-record.research.md).
 
@@ -47,14 +51,16 @@ definitions in
 [`validator-s6final/S6Final/Headlines.lean`](../../validator-s6final/S6Final/Headlines.lean):
 
 ```lean
-theorem s4v2_source_refines : S6.Root.SourceRefines S4V2R.V2.shapeRecipeImage.toArtifact
+theorem shape_source_refines : S6.Root.SourceRefines SShape.shapedImage.toArtifact
 ```
 
 It applies `S6.source_refines` to this image's own theorem below. The shared
 S6 receipt records exactly `propext`, `Classical.choice` and `Quot.sound` for
-the generic theorem and all six instantiations, with zero admissions.
-Its audit checks 57,440 reachable declarations, 11,165 owned declarations
-and 4,895 Lean source files; it finds no project execution overrides.
+the generic theorem and all ten instantiations, with zero admissions.
+Its current declaration and source counts are captured in the
+[S6 receipt](arm-d/image/s6/audit-receipt.json); it finds no project execution
+overrides. The source inventory includes tracked and new unignored sources,
+so ignored scratch drivers and caches cannot change its count.
 `SourceRefines` retains the complete image entry, safety and ABI guarantees;
 it adds finite source completion from the faithful source entry, equal
 observation, complete shared memory/initialization equality and admitted root
@@ -62,15 +68,16 @@ trap correspondence. Its definition is in
 [`S6/Root/Refinement.lean`](../../validator-s6/S6/Root/Refinement.lean).
 
 [observed] **The image theorem.** For the same image, in
-[`validator-s4v2r/S4V2R/V2/Headline.lean`](../../validator-s4v2r/S4V2R/V2/Headline.lean):
+[`validator-shape/SShape/Headline.lean`](../../validator-shape/SShape/Headline.lean):
 
 ```lean
-theorem lexer_shape_recipe_refines : Refines lexerS3 shapeRecipeImage.toArtifact
+theorem lexer_shaped_refines : Refines lexerS3 shapedImage.toArtifact
 ```
 
-`#print axioms` reports only `propext`, `Classical.choice` and `Quot.sound`
-for the headline and for the literal theorem that pins the words. The
-admission audit traverses 43,544 reachable declarations. It finds no
+[observed] `#print axioms` reports exactly `propext`, `Classical.choice` and
+`Quot.sound` for the headline; the new literal theorem uses only standard
+axioms. The [shape receipt](arm-d/image/shape/audit-receipt.json) records
+the literal report and the admission audit's declaration counts. It finds no
 `sorry` and no added axiom, and no project declaration with an
 `implemented_by` or `extern` override.
 
@@ -79,7 +86,7 @@ admission audit traverses 43,544 reachable declarations. It finds no
 [`RefinesAt`](../../validator/Validator/Showcase/FragmentV1Relation.lean)
 say the following. `Refines` places and enters whatever words the image
 contains (`ArtifactEntryFor`, `MachineEntry`). A separate literal theorem,
-`shapeRecipeImage_words_literal`, pins those words, and the audit checks the
+`shapedImage_words_literal`, pins those words, and the audit checks the
 image file against it.
 
 For every input that meets `InputContract`, `MachineEntry` and
@@ -110,15 +117,21 @@ Along the way, the machine code:
 Termination on valid inputs is part of the statement. The theorem says
 nothing about inputs that violate the contract.
 
-[observed] **Other proved images.** Each has the same statement:
+[observed] **All ten proved images.** Each refines the same frozen `lexerS3`;
+`laser audit <name>` selects its corresponding source instantiation and literal receipt:
 
 | Image | Theorem | Words |
 |---|---|---:|
-| S3 | `Validator.S3.lexer_encoded_refines` | 17,785 |
-| homes | `…FragmentV1.S4Homes.lexer_encoded_refines` | 11,542 |
-| recipe | `…S4Homes.Recipe.lexer_encoded_refines` | 10,024 |
-| V2-lite | `S4V2R.Lite.lexer_lite_recipe_refines` | 9,723 |
-| V2 | `S4V2R.V2.lexer_shape_recipe_refines` | 8,324 |
+| S3 (`s3`) | `Validator.S3.lexer_encoded_refines` | 17,785 |
+| homes (`s4homes`) | `…FragmentV1.S4Homes.lexer_encoded_refines` | 11,542 |
+| recipe (`s4recipe`) | `…S4Homes.Recipe.lexer_encoded_refines` | 10,024 |
+| V2-lite (`s4lite`) | `S4V2R.Lite.lexer_lite_recipe_refines` | 9,723 |
+| V2 (`s4v2`) | `S4V2R.V2.lexer_shape_recipe_refines` | 8,324 |
+| inline | `SInline.lexer_inline_recipe_refines` | 9,045 |
+| promote | `SPromote.lexer_promoted_refines` | 9,063 |
+| clean | `SClean.lexer_clean_refines` | 6,105 |
+| tune | `STune.lexer_tuned_refines` | 6,105 |
+| **shape** | `SShape.lexer_shaped_refines` | 6,105 |
 
 - **S3**, the first proved image, was produced by the generic verified
   lowering.
@@ -128,6 +141,12 @@ nothing about inputs that violate the contract.
   are replacement functions proved to refine the frozen ones. `scan_line`
   and `lex_spans` are proved by joint lockstep relations against the frozen
   functions. Each image is then one `Refines lexerS3` theorem.
+
+[observed] Route (b) adds inlining, promotion, cleanup, instruction recipes
+and shape changes in that order. Its five unconditional headlines are in
+`validator-inline/`, `validator-promote/`, `validator-clean/`, `validator-tune/`
+and `validator-shape/`; the proof and timing records are
+[LLP 0002.003.001 §§7.7–7.12](../../llp/0002.003.001-s4-search-record.research.md#77-route-b-layer-1-proved).
 
 ## 2. What is trusted
 
@@ -149,7 +168,7 @@ It follows LLP 0002.003 §3.1 after S6's exit criterion in §4:
    remain evidence.
 5. **The entry contract:** calling convention, buffer layout and padding.
 6. **The source meaning and independent source binding.** `S6.source_refines`
-   and the six `S6Final.*_source_refines` instantiations prove source completion
+   and the ten `S6Final.*_source_refines` instantiations prove source completion
    and the same observation as each image. The surface syntax, arithmetic,
    permissions, control flow, declarations, literal-kind reconstruction, joint
    boundary and root entry/observation definitions express the trusted meaning.
@@ -166,9 +185,9 @@ front end, register allocator and encoder, the object writers, and every C
 or Rust compiler, assembler and linker. The front end still produces the
 frozen IR; the source-to-image theorem has no premise about that producer.
 
-[observed] **Deployment checks.** The binaries that were timed carry the
-words in an object file. Before any timing, an extractor that shares no code
-with the writer checks two things. First, the executable file's image
+[observed] **Deployment checks for the original S3/S4 runs.** Their timed
+binaries carry the words in an object file. Before timing, an extractor that
+shares no code with the writer checks two things. First, the executable file's image
 section equals the literal words byte for byte. Second, the memory actually
 loaded at the address that will be called equals them too.
 
@@ -176,6 +195,13 @@ loaded at the address that will be called equals them too.
 - **Linux:** [`arm-d/src/elf_extractor.rs`](arm-d/src/elf_extractor.rs),
   for ELF. It rejects relocations into the image and page sharing with
   writable segments.
+
+[observed] The [route-(b) timing records](bench/recorded/2026-10-29-studio-a-shape.md)
+pin the complete image bytes and report their presence in the earlier timed
+binaries. The new named route-(b) exports use the common
+[arm-d adapter](arm-d/src/adapter.rs), including its file and loaded-memory
+equality checks. The original Linux deployment record covers the original
+five images only.
 
 These checks are evidence that the timed code is the proved code. They do
 not prove the OS, the harness or the benchmark.
@@ -201,9 +227,12 @@ concatenations leave it out.
 - **(c):** the same Laser lexer through Laser's C emitter and `clang -O3`.
 - **(d):** the proved images.
 
-All arms produce identical spans on all 620 files and on the 32 goldens.
+[observed] The original S3/S4 arms produced identical spans on all 620 files
+and the 32 goldens ([S5 record](bench/recorded/2026-10-26-studio-a-heldout-s5.md)).
+The later [route-(b) records](bench/recorded/2026-10-29-studio-a-shape.md)
+record their own span comparisons and do not extend the older Linux run.
 
-[observed] **Studio A** (Apple M5 Ultra, macOS, quiet). Each figure is the
+[observed] **Original S3/S4 results, 2026-10-26, Studio A** (Apple M5 Ultra, macOS, quiet). Each figure is the
 median of nine interleaved round medians of 51 timed iterations:
 
 | Arm | dev, 1,451,061 B (ms) | held-out, 1,094,188 B (ms) | held-out × (c) | held-out × (b) |
@@ -219,7 +248,16 @@ median of nine interleaved round medians of 51 timed iterations:
 Records: [dev](bench/recorded/2026-10-26-studio-a-cat-s4.md),
 [held-out](bench/recorded/2026-10-26-studio-a-heldout-s5.md).
 
-[observed] **Linux Arm64.** The same proved words, packaged as ELF, ran in
+[observed] **Route (b), 2026-10-29, Studio A.** The
+[layer-3 record](bench/recorded/2026-10-29-studio-a-tune.md) measures inline
+at 2.48–2.56× arm (c), promotion at 2.19–2.26×, cleanup at 1.80–1.85× and
+tune at 1.52–1.59× across its development and held-out sessions. The later
+[shape record](bench/recorded/2026-10-29-studio-a-shape.md) measures shape
+at 1.38–1.41× on development and 1.37–1.40× on held-out. These are ratios
+within each recorded session; the older table above is retained as dated
+evidence, with its original comparison arms.
+
+[observed] **Linux Arm64 (original five S3/S4 images).** The same proved words, packaged as ELF, ran in
 an Ubuntu VM (Linux 7.0) on the same machine:
 
 - all five images passed the ELF file and loaded-memory checks;
@@ -246,12 +284,11 @@ counts come back in x0–x2.
 ```sh
 showcase/lexer/regenerate-route-b.sh # Route (b) input replay and original hash pins; ~20s with warm Lean dependencies (Studio B).
 # The audit: trusted base, headline, axioms, admissions, image hash.
-cargo run -q -p laser-cli -- audit s4v2 --human
+cargo run -q -p laser-cli -- audit shape --human
 # The same, re-running Lean's audit and a bounded kernel replay.
-cargo run -q -p laser-cli -- audit s4v2 --check --human
+cargo run -q -p laser-cli -- audit shape --check --human
 # The shared S6 theorem/instantiation axiom audit, without image replay.
-(cd validator-s6final && LEAN_NUM_THREADS=1 lake build)
-python3 validator-s6/check_source.py --self-test
+cargo run -q -p laser-cli -- audit s6 --check --human
 # Full-closure kernel replay of V2's image theorem (S4V2R.Axioms). It does
 # not import S6; a full-closure replay of S6Final.Axioms is not yet recorded.
 # The replay alone, after `lake build`, took 9,478 s and 67.2 GB peak
@@ -259,10 +296,10 @@ python3 validator-s6/check_source.py --self-test
 (cd validator-s4v2r && lake build && LEAN_NUM_THREADS=1 lake env leanchecker --fresh S4V2R.Axioms)
 # Build the timed binary. The build runs the receipt and the independent
 # Python literal check.
-ARM_D_IMAGE=s4v2 RUSTFLAGS='-C target-cpu=native' \
-  CARGO_TARGET_DIR=showcase/lexer/arm-d/target/s4v2 \
+ARM_D_IMAGE=shape RUSTFLAGS='-C target-cpu=native' \
+  CARGO_TARGET_DIR=showcase/lexer/arm-d/target/shape \
   cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
-showcase/lexer/arm-d/target/s4v2/release/arm-d --goldens ladder/02-lexer/fixtures
+showcase/lexer/arm-d/target/shape/release/arm-d --goldens ladder/02-lexer/fixtures
 ```
 
 [observed] **Corpus and timing.** Regenerating the corpus needs a clone of
@@ -310,14 +347,14 @@ arm (b) needs no port of it (LLP 0002.003.001 decision 13).
 
 ## 6. Limits
 
-- [observed] **Speed.** On the development input, the proved code takes
-  2.79× as long as `clang -O3` of the same lexer, and 5.22× as long as
-  hand-tuned NEON Rust. On the held-out input the ratios are 2.82× and
-  5.30×. The plan's
-  parity bar against arm (c) is not met. All five proved images are scalar:
-  the register scan found no SIMD instructions in them. The fragment's
-  vector operations were proved for one scanning step in S1, but they are
-  not in the shipped lexer.
+- [observed] **Speed.** Shape takes 1.38–1.41× arm (c) on development
+  and 1.37–1.40× on held-out in the included
+  [Studio A sessions](bench/recorded/2026-10-29-studio-a-shape.md). The
+  parity bar is not met. These route-(b) changes are table-free; the
+  [shape design](../../validator-shape/DESIGN.md) describes the scalar
+  interval predicates and shorter newline loop. The older five images'
+  register scan found no SIMD instructions. The fragment's vector
+  operations were proved for one scanning step in S1.
 - [observed] **Source meaning and binding are trusted.** S6 covers the bound
   closed lexer fragment, with the same entry contract and observation as the
   image proof. It does not verify the Rust front end or arbitrary Laser

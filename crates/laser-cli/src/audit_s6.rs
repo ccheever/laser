@@ -12,6 +12,10 @@ const ROOTS: &[&str] = &[
     "validator-s4shape",
     "validator-s4v2r",
     "validator-inline",
+    "validator-promote",
+    "validator-clean",
+    "validator-tune",
+    "validator-shape",
     "validator-s6",
     PACKAGE,
     "showcase/lexer/fragment/ir",
@@ -23,6 +27,10 @@ const PACKAGES: &[&str] = &[
     "validator-s4shape",
     "validator-s4v2r",
     "validator-inline",
+    "validator-promote",
+    "validator-clean",
+    "validator-tune",
+    "validator-shape",
     "validator-s6",
     PACKAGE,
 ];
@@ -65,6 +73,10 @@ const NAMES: &[&str] = &[
     "S6Final.s4lite_source_refines",
     "S6Final.s4v2_source_refines",
     "S6Final.inline_source_refines",
+    "S6Final.promote_source_refines",
+    "S6Final.clean_source_refines",
+    "S6Final.tune_source_refines",
+    "S6Final.shape_source_refines",
 ];
 const IMAGES: &[&str] = &[
     "Validator.Lower.FragmentV1Alloc.lexerImage",
@@ -73,6 +85,10 @@ const IMAGES: &[&str] = &[
     "S4V2R.Lite.liteRecipeImage",
     "S4V2R.V2.shapeRecipeImage",
     "SInline.inlineRecipeImage",
+    "SPromote.promotedImage",
+    "SClean.cleanImage",
+    "STune.tunedImage",
+    "SShape.shapedImage",
 ];
 const ROUND_TRIPS: &str = "23/23 source round trips passed";
 const REGRESSIONS: &str = "104/104 normalization and mutation regressions passed";
@@ -94,11 +110,38 @@ fn statement(index: usize) -> String {
     }
 }
 
+pub(super) fn lean_sources(root: &Path) -> Result<Vec<String>, String> {
+    // @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — match the kernel-source inventory, including new unignored lane files.
+    let output = super::process(
+        root,
+        "git",
+        &[
+            "ls-files",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "-z",
+            "--",
+        ],
+    )?;
+    let mut paths = output
+        .split('\0')
+        .filter(|path| {
+            path.ends_with(".lean")
+                && ROOTS
+                    .iter()
+                    .any(|directory| path.starts_with(&format!("{directory}/")))
+        })
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    paths.sort();
+    paths.dedup();
+    Ok(paths)
+}
+
 pub(super) fn hashes(root: &Path) -> Result<Json, String> {
     let mut paths = vec!["validator-s6/check_source.py".to_owned()];
-    for directory in ROOTS {
-        paths.extend(files(root, directory, "lean")?);
-    }
+    paths.extend(lean_sources(root)?);
     paths.extend(files(root, "showcase/lexer/fragment", "lsr")?);
     let toolchain = read(root, "validator-s6final/lean-toolchain")?;
     for package in PACKAGES {
@@ -136,7 +179,7 @@ pub(super) fn validate(root: &Path, receipt: &Json) -> Result<(), String> {
     let reports = array(receipt, "axiomReports")?;
     require(
         statements.len() == NAMES.len() && reports.len() == NAMES.len(),
-        "S6 receipt must bind the generic theorem and all six instantiations",
+        "S6 receipt must bind the generic theorem and all ten instantiations",
     )?;
     for (index, name) in NAMES.iter().enumerate() {
         require(
@@ -176,6 +219,17 @@ pub(super) fn validate(root: &Path, receipt: &Json) -> Result<(), String> {
             "S6 receipt lacks declaration/source counts",
         )?;
     }
+    let source_count = receipt
+        .get("sha256")
+        .and_then(Json::as_object)
+        .unwrap()
+        .iter()
+        .filter(|(path, _)| path.ends_with(".lean"))
+        .count() as i64;
+    require(
+        receipt.get("leanSources").and_then(Json::as_i64) == Some(source_count),
+        "S6 kernel-source count differs from the hashed Lean inventory",
+    )?;
     let result = receipt
         .get("sourceSelfTest")
         .ok_or("S6 receipt lacks source self-test")?;
@@ -290,6 +344,29 @@ pub(crate) fn fresh(root: &Path, refresh: bool) -> Result<(), String> {
         )?;
     }
     Ok(())
+}
+
+pub(super) fn standalone_report(root: &Path, fresh: bool) -> Result<String, String> {
+    let receipt = json(root, RECEIPT)?;
+    validate(root, &receipt)?;
+    let mut text = String::from("Laser S6 source-to-image audit\n");
+    for (statement, report) in array(&receipt, "statements")?
+        .iter()
+        .zip(array(&receipt, "axiomReports")?)
+    {
+        writeln!(
+            text,
+            "[receipt] {}\n  #print axioms {}: [propext, Classical.choice, Quot.sound]",
+            statement.as_str().unwrap(),
+            string(report, "name")?
+        )
+        .unwrap();
+    }
+    writeln!(text, "[receipt] zero admissions; {} reachable declarations; {} owned declarations; {} Lean sources.", receipt.get("reachableDeclarations").unwrap().to_string_compact(), receipt.get("ownedDeclarations").unwrap().to_string_compact(), receipt.get("leanSources").unwrap().to_string_compact()).unwrap();
+    writeln!(text, "[receipt] {ROUND_TRIPS}; {REGRESSIONS}.").unwrap();
+    writeln!(text, "[receipt] captured {}; {}. Bounded image replay and S6 full-closure replay are not part of this command.", string(&receipt, "capturedUtc")?, if fresh { "fresh check passed now" } else { "Lean not rerun; use --check" }).unwrap();
+    file_line(root, RECEIPT, &mut text)?;
+    Ok(text.trim_end().into())
 }
 
 pub(super) fn report(

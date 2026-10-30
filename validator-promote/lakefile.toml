@@ -1,5 +1,5 @@
 name = "laser-promote"
-defaultTargets = ["SPromote.Audit", "SPromote.StatementPins"]
+defaultTargets = ["SPromote.Integration.Axioms", "SPromote.Audit", "SPromote.StatementPins"]
 
 [[require]]
 name = "laser-inline"
@@ -9,3 +9,8 @@ path = "../validator-inline"
 name = "SPromote"
 precompileModules = false
 moreLeanArgs = ["-M", "30000"]
+
+[[lean_exe]]
+name = "promote-receipt"
+root = "SPromote.Integration.Receipt"
+needs = ["+SPromote.Integration.Axioms:olean"]

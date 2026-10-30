@@ -21,6 +21,22 @@ path = "../validator-inline"
 name = "laser-validator"
 path = "../validator"
 
+[[require]]
+name = "laser-promote"
+path = "../validator-promote"
+
+[[require]]
+name = "laser-clean"
+path = "../validator-clean"
+
+[[require]]
+name = "laser-tune"
+path = "../validator-tune"
+
+[[require]]
+name = "laser-shape"
+path = "../validator-shape"
+
 [[lean_lib]]
 name = "S6Final"
 precompileModules = false

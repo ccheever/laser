@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn s4v2_and_s3_audits_run_against_current_tree() {
+fn selected_audits_run_against_current_tree() {
     for (image, theorem, count, digest) in [
         (
             "s4v2",
@@ -14,6 +14,36 @@ fn s4v2_and_s3_audits_run_against_current_tree() {
             "Validator.S3.lexer_encoded_refines",
             17785,
             "af972a8a11b41b749a3e1d48ffbc914c55ba2e3758b9de1dc07544c9f3bee9f9",
+        ),
+        (
+            "inline",
+            "SInline.lexer_inline_recipe_refines",
+            9045,
+            "891e7d97ec0309c198bc34e0e5fe93773d4ecf72a630532a3e3d25273505084c",
+        ),
+        (
+            "promote",
+            "SPromote.lexer_promoted_refines",
+            9063,
+            "a9fd84d5ef53959f37470ea4bd7293bbd264f76ee5848a0d46f280c52622159a",
+        ),
+        (
+            "clean",
+            "SClean.lexer_clean_refines",
+            6105,
+            "99cc5f2fad17ba8488425cc67f86d6d5e122e7917616ba141c6cd6751f43ce2c",
+        ),
+        (
+            "tune",
+            "STune.lexer_tuned_refines",
+            6105,
+            "1d99836c6885d4f59027925249aef8bcc1be303cf5ce0aaba5c8294d80d5428b",
+        ),
+        (
+            "shape",
+            "SShape.lexer_shaped_refines",
+            6105,
+            "19a107f43d90f4a698555f82efd6f69f8974b2da8c0362fb749d348ef76a3480",
         ),
     ] {
         let mut stdout = Vec::new();
@@ -71,6 +101,7 @@ fn tampered_s6_receipt_is_rejected() {
     s6::validate(&root, &receipt).unwrap();
     for field in [
         "admissions",
+        "leanSources",
         "statements",
         "axiomReports",
         "sourceSelfTest",
@@ -79,7 +110,7 @@ fn tampered_s6_receipt_is_rejected() {
         let mut changed = receipt.clone();
         changed.set(
             field,
-            if field == "admissions" {
+            if matches!(field, "admissions" | "leanSources") {
                 Json::from(1i64)
             } else {
                 Json::Array(vec![])
@@ -438,5 +469,76 @@ fn current_tree_check_rejects_a_changed_source_digest() {
     assert!(
         error.contains("receipt.sha256.validator/Validator/Arm64/Exec.lean"),
         "{error}"
+    );
+}
+
+#[test]
+fn all_ten_selections_and_s6_instantiations_are_available() {
+    let root = repository_root().unwrap();
+    let receipt = json(&root, s6::RECEIPT).unwrap();
+    let statements = array(&receipt, "statements").unwrap();
+    assert_eq!(statements.len(), 11);
+    for name in [
+        "s3", "s4homes", "s4recipe", "s4lite", "s4v2", "inline", "promote", "clean", "tune",
+        "shape",
+    ] {
+        let image = Image::select(name).unwrap();
+        assert_eq!(image.name, name);
+        assert!(statements.iter().any(|statement| {
+            statement
+                .as_str()
+                .unwrap()
+                .starts_with(&format!("S6Final.{name}_source_refines :"))
+        }));
+        let receipt = json(&root, &format!("{}/audit-receipt.json", image.directory())).unwrap();
+        let literal = read(
+            &root,
+            &format!("{}/literal-receipt.json", image.directory()),
+        )
+        .unwrap();
+        validate_receipt(&root, &image, &receipt, &literal).unwrap();
+        assert!(root.join(image.replay_source()).is_file());
+    }
+    assert!(Image::select("shaped").is_err());
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let code = crate::run_with_io(
+        &["audit".into(), "s6".into(), "--human".into()],
+        &mut std::io::Cursor::new([]),
+        &mut stdout,
+        &mut stderr,
+    );
+    assert_eq!(code, 0, "{}", String::from_utf8_lossy(&stderr));
+    let text = String::from_utf8(stdout).unwrap();
+    assert_eq!(text.matches("#print axioms ").count(), 11);
+    assert!(text.contains("104/104 normalization and mutation regressions passed"));
+}
+
+#[test]
+fn s6_inventory_ignores_scratch_drivers_and_tracks_unignored_sources() {
+    let directory = TestDirectory::new();
+    process(&directory.0, "git", &["init", "-q"]).unwrap();
+    directory.write(".gitignore", "raw/\n.lake/\n");
+    directory.write(
+        "validator-inline/SInline/TrackedScope.lean",
+        "def source := 1\n",
+    );
+    let before = s6::lean_sources(&directory.0).unwrap();
+    assert_eq!(before, ["validator-inline/SInline/TrackedScope.lean"]);
+    directory.write(
+        "validator-inline/raw/nested/Regenerate.lean",
+        "def ignored := 2\n",
+    );
+    directory.write("validator-inline/.lake/Cache.lean", "def ignored := 3\n");
+    assert_eq!(s6::lean_sources(&directory.0).unwrap(), before);
+    directory.write("validator-inline/SInline/Added.lean", "def added := 4\n");
+    assert_eq!(
+        s6::lean_sources(&directory.0).unwrap().len(),
+        before.len() + 1
+    );
+    fs::remove_file(directory.0.join(&before[0])).unwrap();
+    assert_eq!(
+        s6::lean_sources(&directory.0).unwrap(),
+        ["validator-inline/SInline/Added.lean"]
     );
 }

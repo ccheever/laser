@@ -1,8 +1,9 @@
 import S6Final.StatementPins
 import S4V2R.SourceAudit
+import SInline.Integration.Sources
 
 /-!
-[inferred] Audit the exact empty admission set over all seven headlines,
+[inferred] Audit the exact empty admission set over all eleven headlines,
 including opaque bodies and inductive constructors. No proof is accepted from
 an executable override. Source API checks reuse the existing S4 scanner.
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — exact S6 statements, admissions and standard axioms only.
@@ -14,6 +15,10 @@ an executable override. Source API checks reuse the existing S4 scanner.
 #print axioms S6Final.s4lite_source_refines
 #print axioms S6Final.s4v2_source_refines
 #print axioms S6Final.inline_source_refines
+#print axioms S6Final.promote_source_refines
+#print axioms S6Final.clean_source_refines
+#print axioms S6Final.tune_source_refines
+#print axioms S6Final.shape_source_refines
 
 namespace S6Final.Audit
 open Lean Elab Command
@@ -51,7 +56,7 @@ private def checkExactAdmissions (actual : Array Name) : CommandElabM Unit := do
 
 private def projectModule (name : Name) : Bool :=
   #[`Validator, `LaserFragment, `S4Homes, `S4Shape, `S4V2R, `ShapeRewrite,
-    `SInline, `S6, `S6Final].contains name.getRoot
+    `SInline, `SPromote, `SClean, `STune, `SShape, `S6, `S6Final].contains name.getRoot
 
 run_cmd do
   S4V2R.Audit.checkKernelOptions (← getOptions)
@@ -97,25 +102,25 @@ run_cmd do
   -- different checkout for this audit's file checks.
   let file ← IO.FS.realPath (← getFileName)
   let root := file.parent.get!.parent.get!.parent.get!
-  let mut sources : Nat := 0
-  for package in #["validator", "validator-s4homes", "validator-s4shape", "validator-s4v2r",
-      "validator-s6", "validator-s6final", "validator-inline"] do
+  SInline.Integration.sourceInventoryRegressions
+  let packages := #["validator", "validator-s4homes", "validator-s4shape", "validator-s4v2r",
+    "validator-s6", "validator-s6final", "validator-inline", "validator-promote",
+    "validator-clean", "validator-tune", "validator-shape"]
+  for package in packages do
     let config ← IO.FS.readFile (root / package / "lakefile.toml")
-    let allowed := "moreLeanArgs = [\"-M\", \"30000\"]"
+    let memory := if package == "validator-tune" then "55000" else "30000"
+    let allowed := "moreLeanArgs = [\"-M\", \"" ++ memory ++ "\"]"
     let expected := if package == "validator-s4shape" then 2
       else if #["validator", "validator-s4homes", "validator-s6"].contains package then 0 else 1
     unless (config.splitOn allowed).length == expected+1 do
       throwError "unexpected memory-limit options in {package}/lakefile.toml"
     S4V2R.Audit.checkLakeOptions (config.replace allowed "")
-    for path in ← S4V2R.Audit.leanSources (root / package) do
-      let relative := package ++ "/" ++ (path.toString.drop (root.toString.length+package.length+2)).toString
-      S4V2R.Audit.checkKernelText relative (← IO.FS.readFile path)
-      sources := sources+1
-  for directory in #["showcase/lexer/fragment/ir", "showcase/lexer/arm-d/experiments"] do
-    for path in ← S4V2R.Audit.leanSources (root / directory) do
-      let relative := (path.toString.drop (root.toString.length+1)).toString
-      S4V2R.Audit.checkKernelText relative (← IO.FS.readFile path)
-      sources := sources+1
-  logInfo m!"Kernel-source audit: {sources} Lean sources checked"
+  let sources ← SInline.Integration.sourceFiles root
+    (packages ++ #["showcase/lexer/fragment/ir", "showcase/lexer/arm-d/experiments"])
+  SInline.Integration.checkImportedSources root
+    (packages ++ #["showcase/lexer/fragment/ir", "showcase/lexer/arm-d/experiments"]) (← getEnv)
+  for path in sources do
+    S4V2R.Audit.checkKernelText path (← IO.FS.readFile (root / path))
+  logInfo m!"Kernel-source audit: {sources.size} Lean sources checked"
 
 end S6Final.Audit

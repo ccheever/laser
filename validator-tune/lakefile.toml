@@ -1,5 +1,5 @@
 name = "laser-tune"
-defaultTargets = ["STune.Audit", "STune.ImageCheck", "STune.StatementPins"]
+defaultTargets = ["STune.Integration.Axioms", "STune.Audit", "STune.ImageCheck", "STune.StatementPins"]
 
 [[require]]
 name = "laser-clean"
@@ -9,3 +9,8 @@ path = "../validator-clean"
 name = "STune"
 precompileModules = false
 moreLeanArgs = ["-M", "55000"]
+
+[[lean_exe]]
+name = "tune-receipt"
+root = "STune.Integration.Receipt"
+needs = ["+STune.Integration.Axioms:olean"]

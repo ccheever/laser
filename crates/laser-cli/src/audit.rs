@@ -79,14 +79,55 @@ impl Image {
                 "S4V2R.Lite.liteRecipeImage_words_literal",
                 "S4V2R/StatementPins.lean",
             ),
-            _ => return Err("audit image must be s3, s4homes, s4recipe, s4lite or s4v2".into()),
+            "inline" => (
+                "validator-inline",
+                "SInline.Integration.Axioms",
+                "SInline.lexer_inline_recipe_refines",
+                "SInline.inlineRecipeImage_words_literal",
+                "SInline/Integration/StatementPins.lean",
+            ),
+            "promote" => (
+                "validator-promote",
+                "SPromote.Integration.Axioms",
+                "SPromote.lexer_promoted_refines",
+                "SPromote.promotedImage_words_literal",
+                "SPromote/Integration/StatementPins.lean",
+            ),
+            "clean" => (
+                "validator-clean",
+                "SClean.Integration.Axioms",
+                "SClean.lexer_clean_refines",
+                "SClean.cleanImage_words_literal",
+                "SClean/Integration/StatementPins.lean",
+            ),
+            "tune" => (
+                "validator-tune",
+                "STune.Integration.Axioms",
+                "STune.lexer_tuned_refines",
+                "STune.tunedImage_words_literal",
+                "STune/Integration/StatementPins.lean",
+            ),
+            "shape" => (
+                "validator-shape",
+                "SShape.Integration.Axioms",
+                "SShape.lexer_shaped_refines",
+                "SShape.shapedImage_words_literal",
+                "SShape/Integration/StatementPins.lean",
+            ),
+            _ => return Err("audit image must be s3, s4homes, s4recipe, s4lite, s4v2, inline, promote, clean, tune or shape".into()),
         };
         let name = match name {
             "s3" => "s3",
             "s4homes" => "s4homes",
             "s4recipe" => "s4recipe",
             "s4v2" => "s4v2",
-            _ => "s4lite",
+            "s4lite" => "s4lite",
+            "inline" => "inline",
+            "promote" => "promote",
+            "clean" => "clean",
+            "tune" => "tune",
+            "shape" => "shape",
+            _ => unreachable!("validated image selection"),
         };
         Ok(Self {
             name,
@@ -118,7 +159,40 @@ impl Image {
             "s4homes" => "validator-s4homes/S4Homes/Attempt.lean",
             "s4recipe" => "validator-s4homes/S4Homes/Recipe/Headline.lean",
             "s4v2" => "validator-s4v2r/S4V2R/V2/Headline.lean",
-            _ => "validator-s4v2r/S4V2R/Lite/Headline.lean",
+            "s4lite" => "validator-s4v2r/S4V2R/Lite/Headline.lean",
+            "inline" => "validator-inline/SInline/Complete.lean",
+            "promote" => "validator-promote/SPromote/Headline.lean",
+            "clean" => "validator-clean/SClean/Headline.lean",
+            "tune" => "validator-tune/STune/Headline.lean",
+            "shape" => "validator-shape/SShape/Headline.lean",
+            _ => unreachable!("validated image selection"),
+        }
+    }
+    // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — route (b) shares the same serial literal/replay driver.
+    pub fn source_audit_trace(&self) -> String {
+        if matches!(self.name, "inline" | "promote" | "clean" | "tune" | "shape") {
+            "validator-inline/.lake/build/lib/lean/SInline/Integration/Context.trace".into()
+        } else {
+            format!(
+                "{}/.lake/build/lib/lean/{}.trace",
+                self.package,
+                self.audit
+                    .replace("Axioms", "SourceAudit")
+                    .replace('.', "/")
+            )
+        }
+    }
+    pub fn replay_source(&self) -> String {
+        if matches!(self.name, "inline" | "promote" | "clean" | "tune" | "shape") {
+            "validator-inline/SInline/Integration/Receipt.lean".into()
+        } else {
+            format!(
+                "{}/{}.lean",
+                self.package,
+                self.audit
+                    .replace("Axioms", "KernelReplay")
+                    .replace('.', "/")
+            )
         }
     }
     pub fn supporting(&self) -> Vec<&'static str> {
@@ -137,12 +211,19 @@ impl Image {
 }
 
 pub(crate) fn execute(name: &str, mode: Option<&str>, out: &mut Output<'_>) -> Result<i32, String> {
-    let image = Image::select(name)?;
     let root = repository_root()?;
-    if mode.is_some() {
-        crate::audit_check::fresh(&root, &image, mode == Some("--refresh"))?;
-    }
-    let text = report(&root, &image, mode.is_some())?;
+    let text = if name == "s6" {
+        if mode.is_some() {
+            s6::fresh(&root, mode == Some("--refresh"))?;
+        }
+        s6::standalone_report(&root, mode.is_some())?
+    } else {
+        let image = Image::select(name)?;
+        if mode.is_some() {
+            crate::audit_check::fresh(&root, &image, mode == Some("--refresh"))?;
+        }
+        report(&root, &image, mode.is_some())?
+    };
     let mut result = record("audit", &laser_core::revision_of(&[]));
     result.set("image", name);
     result.set("text", text);
@@ -541,16 +622,12 @@ fn report(root: &Path, image: &Image, fresh: bool) -> Result<String, String> {
         &format!("{}/{}", image.package, image.pins),
         &mut text,
     )?;
-    for module in [
-        image.audit.to_owned(),
-        image.audit.replace("Axioms", "KernelReplay"),
-    ] {
-        file_line(
-            root,
-            &format!("{}/{}.lean", image.package, module.replace('.', "/")),
-            &mut text,
-        )?;
-    }
+    file_line(
+        root,
+        &format!("{}/{}.lean", image.package, image.audit.replace('.', "/")),
+        &mut text,
+    )?;
+    file_line(root, &image.replay_source(), &mut text)?;
     writeln!(
         text,
         "[receipt] Headline statement (Lean #check, full names):\n{}",
@@ -707,7 +784,13 @@ fn report(root: &Path, image: &Image, fresh: bool) -> Result<String, String> {
         "s4homes" => "validator-s4homes/S4Homes/Literal.lean",
         "s4recipe" => "validator-s4homes/S4Homes/Recipe/Literal.lean",
         "s4v2" => "validator-s4v2r/S4V2R/V2/Literal.lean",
-        _ => "validator-s4v2r/S4V2R/Lite/Literal.lean",
+        "s4lite" => "validator-s4v2r/S4V2R/Lite/Literal.lean",
+        "inline" => "validator-inline/SInline/Integration/Literal.lean",
+        "promote" => "validator-promote/SPromote/Integration/Literal.lean",
+        "clean" => "validator-clean/SClean/Integration/Literal.lean",
+        "tune" => "validator-tune/STune/Integration/Literal.lean",
+        "shape" => "validator-shape/SShape/Integration/Literal.lean",
+        _ => unreachable!("validated image selection"),
     };
     file_line(root, literal_source, &mut text)?;
     writeln!(text, "[boundary] Not trusted: compiler, allocator, encoder, writer, C compiler, LLVM, rustc, assembler, linker.").unwrap();
@@ -718,10 +801,10 @@ fn report(root: &Path, image: &Image, fresh: bool) -> Result<String, String> {
     file_line(root, "validator-s4v2r/S4L-GATE-REPORT.md", &mut text)?;
     writeln!(
         text,
-        "  That report records all five macOS file/loaded checks."
+        "  That report records macOS file/loaded checks for the original five S3/S4 images."
     )
     .unwrap();
-    writeln!(text, "  [recorded] Linux VM on Studio A (orchestrator report): all five images passed ELF file/loaded equality, 32 goldens and span equality on 310 dev + 310 held-out inputs; record: {LINUX_VM_RECORD}.").unwrap();
+    writeln!(text, "  [recorded] Linux VM on Studio A (orchestrator report): the original five S3/S4 images passed ELF file/loaded equality, 32 goldens and span equality on 310 dev + 310 held-out inputs; record: {LINUX_VM_RECORD}.").unwrap();
     if root.join(LINUX_VM_RECORD).is_file() {
         file_line(root, LINUX_VM_RECORD, &mut text)?;
     } else {

@@ -5,6 +5,10 @@ import S4Homes.Recipe.Headline
 import S4V2R.V2.Headline
 import S4V2R.Lite.Headline
 import SInline.Complete
+import SPromote.Headline
+import SClean.Headline
+import STune.Headline
+import SShape.Headline
 
 -- @ref LLP 0002.003#4-sequence-gates-and-cost — instantiate S6 with each image's own unconditional headline.
 namespace S6Final
@@ -27,5 +31,17 @@ theorem s4v2_source_refines : S6.Root.SourceRefines S4V2R.V2.shapeRecipeImage.to
 
 theorem inline_source_refines : S6.Root.SourceRefines SInline.inlineRecipeImage.toArtifact :=
   S6.source_refines _ SInline.lexer_inline_recipe_refines
+
+theorem promote_source_refines : S6.Root.SourceRefines SPromote.promotedImage.toArtifact :=
+  S6.source_refines _ SPromote.lexer_promoted_refines
+
+theorem clean_source_refines : S6.Root.SourceRefines SClean.cleanImage.toArtifact :=
+  S6.source_refines _ SClean.lexer_clean_refines
+
+theorem tune_source_refines : S6.Root.SourceRefines STune.tunedImage.toArtifact :=
+  S6.source_refines _ STune.lexer_tuned_refines
+
+theorem shape_source_refines : S6.Root.SourceRefines SShape.shapedImage.toArtifact :=
+  S6.source_refines _ SShape.lexer_shaped_refines
 
 end S6Final

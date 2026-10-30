@@ -498,5 +498,84 @@ class V2RecipeLiteralCheckTests(unittest.TestCase):
                             API["check"](*self.paths(image), image)
 
 
+class RouteLiteralCheckTests(V2RecipeLiteralCheckTests):
+    images = tuple(API["ROUTE_IMAGES"])
+
+    def test_real_exports_and_pinned_hashes(self):
+        for image in self.images:
+            with self.subTest(image=image):
+                self.assertIn(API["ROUTE_IMAGES"][image][3], API["check"](*self.paths(image), image))
+
+    def test_whole_file_skeleton_and_namespace_decoys(self):
+        original = Path.read_text
+        for image in self.images:
+            namespace, name, _, _ = API["ROUTE_IMAGES"][image]
+            target = API["ROOT"] / f"validator-{image}/{namespace}/Integration/Literal.lean"
+            text = original(target)
+            for changed in (text + "\ndef extra := 0\n",
+                            text.replace(f"namespace {namespace}", f"namespace {namespace}.Decoy"),
+                            text.replace("set_option maxHeartbeats 0", "set_option maxHeartbeats 1"),
+                            text.replace(name + ".", "unrelated.", 1),
+                            text.replace("snapshot_rfl", "rfl", 1)):
+                def read(path, *args, **kwargs):
+                    return changed if path == target else original(path, *args, **kwargs)
+                with self.subTest(image=image), mock.patch.object(Path, "read_text", read):
+                    with self.assertRaises(ValueError): API["source_literals"](image)
+
+    def test_all_additional_proof_roots_and_configurations_are_bound(self):
+        original = Path.read_bytes
+        for image in self.images:
+            sources = ["showcase/lexer/fragment/ir/ZContract.lean", "validator/Validator/S3.lean"]
+            for package in API["route_roots"](image):
+                if not package.startswith("validator-"): continue
+                namespace = {"validator-inline": "SInline", "validator-promote": "SPromote",
+                             "validator-clean": "SClean", "validator-tune": "STune", "validator-shape": "SShape"}.get(package)
+                if namespace:
+                    sources += [f"{package}/{namespace}/Integration/Literal.lean",
+                                f"{package}/{namespace}/Integration/Axioms.lean"]
+                sources += [f"{package}/{name}" for name in ("lean-toolchain", "lakefile.toml", "lake-manifest.json")]
+            for source in sources:
+                target = API["ROOT"] / source
+                def read(path):
+                    data = original(path)
+                    return data + b"\n-- stale receipt\n" if path == target else data
+                with self.subTest(image=image, source=source), mock.patch.object(Path, "read_bytes", read):
+                    with self.assertRaisesRegex(ValueError, "receipt.sha256." + source):
+                        API["check"](*self.paths(image), image)
+
+    def test_added_and_deleted_sources_in_each_new_root(self):
+        original = Path.read_bytes
+        for image in self.images:
+            roots = API["route_roots"](image)
+            sources = API["route_sources"](roots)
+            for root in roots:
+                removed = next(source for source in sources if source.startswith(root + "/"))
+                added = root + "/AddedProbe.lean"
+                for adding in (True, False):
+                    changed = sources | {added} if adding else sources - {removed}
+                    def read(path): return b"def probe := true\n" if path == API["ROOT"] / added else original(path)
+                    with self.subTest(image=image, root=root, adding=adding), \
+                         mock.patch.dict(API["receipt_contents"].__globals__, {"route_sources": lambda _: changed}), \
+                         mock.patch.object(Path, "read_bytes", read):
+                        with self.assertRaisesRegex(ValueError, "receipt.sha256.*(missing|unexpected) field"):
+                            API["check"](*self.paths(image), image)
+
+    def test_pool_and_zero_gap_corruption(self):
+        for image in self.images:
+            manifest, words, receipt = self.paths(image)
+            original = json.loads(manifest.read_text())
+            for index in {original["codeWords"], original["pools"][0]["offset"] // 4}:
+                changed = copy.deepcopy(original)
+                changed["words"][index] = f"0x{int(changed['words'][index], 16) ^ 1:08x}"
+                changed["wordsSha256"] = hashlib.sha256(b"".join(
+                    int(w, 16).to_bytes(4, "little") for w in changed["words"])).hexdigest()
+                lines = words.read_text().splitlines()
+                lines[lines.index("words") + 1 + index] = changed["words"][index]
+                a, b = self.directory / "image.json", self.directory / "image.words"
+                a.write_text(json.dumps(changed)); b.write_text("\n".join(lines) + "\n")
+                with self.subTest(image=image, index=index), self.assertRaises(ValueError):
+                    API["check"](a, b, receipt, image)
+
+
 if __name__ == "__main__":
     unittest.main()

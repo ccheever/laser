@@ -1,5 +1,5 @@
 name = "laser-inline"
-defaultTargets = ["SInline.Audit", "SInline.Export"]
+defaultTargets = ["SInline.Integration.Axioms", "SInline.Audit", "SInline.Export"]
 
 [[require]]
 name = "laser-s4shape"
@@ -13,3 +13,8 @@ path = "../validator-s4v2r"
 name = "SInline"
 precompileModules = false
 moreLeanArgs = ["-M", "30000"]
+
+[[lean_exe]]
+name = "inline-receipt"
+root = "SInline.Integration.Driver"
+needs = ["+SInline.Integration.Axioms:olean"]

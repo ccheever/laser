@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -53,7 +54,28 @@ V2R_IMAGES = {
     "s4v2": ("V2", "shapeRecipeImage", "f2821ad4d1a0ba8bc2c304db3b90a34c610c00fdf5e5c9f6ee9ae92b56d7c7cf"),
     "s4lite": ("Lite", "liteRecipeImage", "027b3c9eca126162507c393cca3c3a2643a0320f2031a2336242ede4be08b41c"),
 }
-IMAGES = ("s3", "s4homes", "s4recipe", *V2R_IMAGES)
+# ImageCheck pins remain unchanged; new kernel literal theorems bind every field.
+ROUTE_IMAGES = {
+    "inline": ("SInline", "inlineRecipeImage", "Image", "891e7d97ec0309c198bc34e0e5fe93773d4ecf72a630532a3e3d25273505084c"),
+    "promote": ("SPromote", "promotedImage", "Target", "a9fd84d5ef53959f37470ea4bd7293bbd264f76ee5848a0d46f280c52622159a"),
+    "clean": ("SClean", "cleanImage", "Image", "99cc5f2fad17ba8488425cc67f86d6d5e122e7917616ba141c6cd6751f43ce2c"),
+    "tune": ("STune", "tunedImage", "Image", "1d99836c6885d4f59027925249aef8bcc1be303cf5ce0aaba5c8294d80d5428b"),
+    "shape": ("SShape", "shapedImage", "Image", "19a107f43d90f4a698555f82efd6f69f8974b2da8c0362fb749d348ef76a3480"),
+}
+IMAGES = ("s3", "s4homes", "s4recipe", *V2R_IMAGES, *ROUTE_IMAGES)
+
+
+def route_roots(image):
+    names = list(ROUTE_IMAGES)
+    return (*V2R_ROOTS, *(f"validator-{name}" for name in names[:names.index(image) + 1]))
+
+
+def route_sources(roots):
+    # @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — match Lean's tracked-plus-unignored source set; ignored drivers cannot change receipts.
+    result = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", *roots],
+                            cwd=ROOT, check=True, capture_output=True)
+    return {path for path in result.stdout.decode().split("\0") if path.endswith(".lean")}
+
 
 
 class CheckError(ValueError):
@@ -167,6 +189,8 @@ def pool_item(tokens, i):
 
 def source_literals(image="s3"):
     require(image in IMAGES, "unknown proved image")
+    if image in ROUTE_IMAGES:
+        return route_source_literals(image)
     s4 = image != "s3"
     recipe = image == "s4recipe"
     alloc = RECIPE_ALLOC if recipe else S4_ALLOC if s4 else ALLOC
@@ -198,6 +222,25 @@ def source_literals(image="s3"):
         (alloc / "MetadataLiteral.lean").read_text(), module if s4 else f"{NAMESPACE}.LexerData",
         declarations, options + [("Elab.async", "false")], [] if image in V2R_IMAGES else [name for name, _ in declarations],
         namespace, proof, image_name, image in V2R_IMAGES)
+    return decoded_literals(words, metadata)
+
+
+def route_source_literals(image):
+    namespace, image_name, module, _ = ROUTE_IMAGES[image]
+    fields = [(f"{image_name}_words_literal", "words"), (f"{image_name}_wordCount", "words.length")]
+    fields += [(f"{image_name}_{field}_literal", field) for field in
+               ("entryOffset", "codeWords", "codeBitmap", "poolOffsets", "frameBytes", "frameAlign")]
+    source = ROOT / f"validator-{image}/{namespace}/Integration/Literal.lean"
+    values = generated_declarations(source.read_text(), f"{namespace}.{module}", fields,
+        [("maxRecDepth", "1000000"), ("maxHeartbeats", "0"), ("Elab.async", "false")],
+        [f"{image_name}_words_literal"], namespace, image_name=image_name)
+    words = comma_list(values["words"], word_item)
+    count = values["words.length"]
+    require(len(count) == 1 and natural(count[0]) == len(words), "Lean word count differs from literal")
+    return decoded_literals(words, values)
+
+
+def decoded_literals(words, metadata):
     result = {"words": words}
     for field in SCALARS:
         rhs = metadata[field]
@@ -296,7 +339,12 @@ def receipt_contents(words, image="s3"):
     recipe = image == "s4recipe"
     roots = V2R_ROOTS if image in V2R_IMAGES else S4_RECEIPT_ROOTS if s4 else RECEIPT_ROOTS
     sources = set(V2R_SOURCES if image in V2R_IMAGES else S4_RECEIPT_SOURCES if s4 else RECEIPT_SOURCES)
-    for directory in roots:
+    if image in ROUTE_IMAGES:
+        roots = route_roots(image)
+        sources = route_sources(roots)
+        for package in (root for root in roots if root.startswith("validator")):
+            sources.update(f"{package}/{name}" for name in ("lean-toolchain", "lakefile.toml", "lake-manifest.json"))
+    for directory in (() if image in ROUTE_IMAGES else roots):
         base = ROOT / directory
         require(base.is_dir(), f"missing audited source root {directory}")
         sources.update(str(path.relative_to(ROOT)) for path in base.rglob("*.lean")
@@ -319,6 +367,8 @@ def check(manifest, words, receipt=None, image="s3"):
         require(digest == RECIPE_SHA256, "recipe literal differs from prototype export SHA-256")
     if image in V2R_IMAGES:
         require(digest == V2R_IMAGES[image][2], "V2 recipe literal differs from pinned prototype SHA-256")
+    if image in ROUTE_IMAGES:
+        require(digest == ROUTE_IMAGES[image][3], "route-(b) literal differs from its existing ImageCheck pin")
     errors = differences(expected, literal_file(words), "words")
     # These fields describe the fixed export schema/ABI, not projections of Image.
     expected.update({"format": "laser-arm64-image-v1", "symbol": "laser_lex_spans_d",
@@ -346,7 +396,7 @@ def main():
                     args.words or directory / "lexer-image.words", args.receipt, args.image))
     except (CheckError, OSError, ValueError, IndexError) as error:
         print(f"LITERAL CHECK FAILED: {error}", file=sys.stderr)
-        package = "validator-s4v2r" if args.image in V2R_IMAGES else "validator-s4homes" if args.image != "s3" else "validator"
+        package = f"validator-{args.image}" if args.image in ROUTE_IMAGES else "validator-s4v2r" if args.image in V2R_IMAGES else "validator-s4homes" if args.image != "s3" else "validator"
         command = f"{args.image}-receipt" if args.image != "s3" else "literal-receipt"
         print(f"Regenerate with: (cd {package} && lake exe {command})", file=sys.stderr)
         return 1

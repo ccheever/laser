@@ -88,6 +88,7 @@ pub(super) fn lean_package(
         .current_dir(root.join(package))
         .env("ELAN_TOOLCHAIN", toolchain.trim())
         .env("LEAN_NUM_THREADS", "1")
+        .env("LAKE_JOBS", "1")
         .output()
         .map_err(|e| format!("fresh Lean audit: {e}"))?;
     let text = format!(
@@ -136,6 +137,7 @@ pub(super) fn source_self_test(root: &Path) -> Result<String, String> {
         .current_dir(root)
         .env("ELAN_TOOLCHAIN", toolchain.trim())
         .env("LEAN_NUM_THREADS", "1")
+        .env("LAKE_JOBS", "1")
         .output()
         .map_err(|e| format!("S6 source self-test: {e}"))?;
     let text = format!(
@@ -254,14 +256,7 @@ pub(crate) fn fresh(root: &Path, image: &Image, refresh: bool) -> Result<(), Str
     audit::check_toolchains(root, image, &json(root, &literal_path)?)?;
     // Receipts embed absolute source locations. A copied trace can otherwise
     // keep a SourceAudit object from another worktree alive indefinitely.
-    let source_audit = image
-        .audit
-        .replace("Axioms", "SourceAudit")
-        .replace('.', "/");
-    let trace = root.join(format!(
-        "{}/.lake/build/lib/lean/{source_audit}.trace",
-        image.package
-    ));
+    let trace = root.join(image.source_audit_trace());
     match fs::remove_file(&trace) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
