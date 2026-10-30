@@ -28,6 +28,8 @@ fn main() {
     let selection = env::var_os("ARM_D_IMAGE");
     let words = env::var_os("ARM_D_WORDS");
     let force_standin = env::var_os("ARM_D_STANDIN").is_some();
+    // [inferred] Measurement-only escape hatch; never authenticates an image.
+    let experiment = env::var_os("ARM_D_UNPROVED_EXPERIMENT").is_some();
     assert!(
         !force_standin || (selection.is_none() && words.is_none()),
         "ARM_D_STANDIN conflicts with explicit exports"
@@ -49,6 +51,10 @@ fn main() {
     let (selected_name, package, receipt) =
         named_image.unwrap_or(("s3", "validator", "literal-receipt"));
     let named = named_image.is_some();
+    assert!(
+        !experiment || (!named && selection.is_some() && words.is_some() && !force_standin),
+        "ARM_D_UNPROVED_EXPERIMENT requires explicit experimental JSON and words paths"
+    );
     let route = ["inline", "promote", "clean", "tune", "shape"];
     let v2r = !matches!(selected_name, "s3" | "s4homes" | "s4recipe");
     let (image, words, standin) = if named {
@@ -89,8 +95,19 @@ fn main() {
     let words = words
         .canonicalize()
         .expect("independent literal words export");
+    if experiment {
+        let raw = here
+            .join("experiments/raw")
+            .canonicalize()
+            .expect("experiment raw directory");
+        assert!(
+            image.starts_with(&raw) && words.starts_with(&raw),
+            "experiment files must be under experiments/raw"
+        );
+        println!("cargo:warning=UNPROVED EXPERIMENT: NO THEOREM OR RECEIPT; literal/file/loaded equality only");
+    }
     // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — same-serializer agreement cannot authenticate the deployed files
-    if !standin {
+    if !standin && !experiment {
         let validated = Command::new("lake")
             .args(["exe", receipt])
             .env("LEAN_NUM_THREADS", "1")
@@ -240,7 +257,12 @@ extern "C" {{
             );
         }
     }
-    for key in ["ARM_D_IMAGE", "ARM_D_WORDS", "ARM_D_STANDIN"] {
+    for key in [
+        "ARM_D_IMAGE",
+        "ARM_D_WORDS",
+        "ARM_D_STANDIN",
+        "ARM_D_UNPROVED_EXPERIMENT",
+    ] {
         println!("cargo:rerun-if-env-changed={key}");
     }
 }
