@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-IMAGES = ("s3", "s4homes", "s4recipe", "s4v2", "s4lite")
+IMAGES = ("s3", "s4homes", "s4recipe", "s4v2", "s4lite", "inline", "promote", "clean", "tune", "shape")
 
 
 def decode(w):
@@ -46,6 +46,20 @@ def decode(w):
         load = bool(w & 0x00400000)
         return result("ldr/str.unsigned", reg(n, True) | (set() if load else reg(d)),
                       reg(d) if load else ())
+    if w & 0x3B200C00 == 0x38200800 and not w & 0x04000000:  # LDR/STR (register offset).
+        size, opc, option = w >> 30, (w >> 22) & 3, (w >> 13) & 7
+        if option not in (2, 3, 6, 7) or (size == 3 and opc >= 2) or (size == 2 and opc == 3):
+            raise ValueError("unsupported register-offset load/store")
+        load = opc != 0
+        return result("ldr/str.register", reg(n, True) | reg(m) | (set() if load else reg(d)),
+                      reg(d) if load else ())
+    if w & 0x1F800000 == 0x12000000:  # Logical (immediate).
+        sf, opc, wide = w >> 31, (w >> 29) & 3, (w >> 22) & 1
+        imms = (w >> 10) & 63
+        length = ((wide << 6) | (~imms & 63)).bit_length() - 1
+        if (not sf and wide) or length < 1 or imms & ((1 << length) - 1) == (1 << length) - 1:
+            raise ValueError("reserved logical immediate")
+        return result("logical.immediate", reg(n), reg(d, opc != 3), opc == 3)
     if w & 0x1F800000 == 0x11000000:  # ADD/SUB immediate.
         flags = bool(w & (1 << 29))
         return result("add/sub.immediate", reg(n, True), reg(d, not flags), flags)
@@ -139,6 +153,11 @@ def self_test():
         (0x94000012, set(), {"x30"}),  # Immediate bits are not x18.
         (0xD2800240, set(), {"x0"}),
         (0xAA1F03E0, set(), {"x0"}),
+        (0x386D6823, {"x1", "x13"}, {"x3"}),  # LDRB w3, [x1, x13]
+        (0x382D6823, {"x1", "x13", "x3"}, set()),  # STRB w3, [x1, x13]
+        (0x38726823, {"x1", "x18"}, {"x3"}),  # an x18 index is still seen.
+        (0xB27B0091, {"x4"}, {"x17"}),  # ORR x17, x4, #0x20
+        (0xB27B0092, {"x4"}, {"x18"}),
     ]
     for word, reads, writes in cases:
         _, actual_reads, actual_writes = decode(word)
@@ -146,13 +165,13 @@ def self_test():
     assert violations({"sp"}, set()) == {"sp"}
     assert violations(set(), {"x6"}) == {"x6"}
     assert not violations({"x19", "x6"}, {"x19", "x30"})
-    for word in (0xD503201F, 0xFFFFFFFF, 0x4F00E400):
+    for word in (0xD503201F, 0xFFFFFFFF, 0x4F00E400, 0x386D0823, 0x327F7C00, 0x92400000 | (63 << 10)):
         try:
             decode(word)
         except ValueError:
             continue
         raise AssertionError(f"accepted unsupported {word:08x}")
-    print(f"register decoder: {len(cases)} operand cases, 3 policy cases, 3 unknown cases passed")
+    print(f"register decoder: {len(cases)} operand cases, 3 policy cases, 6 unknown cases passed")
 
 
 if __name__ == "__main__":

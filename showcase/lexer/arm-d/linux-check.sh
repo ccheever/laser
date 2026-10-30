@@ -1,6 +1,6 @@
 #!/bin/sh
 # @ref LLP 0002.003#37-linux-on-arm64 — repeat deployment checks and span equality in the Linux VM
-# Bundle layout: arm-b, arm-d-s3, arm-d-s4v2, optional arm-d-{s4homes,s4recipe,s4lite},
+# Bundle layout: arm-b, arm-d-s3, arm-d-s4v2, optional arm-d-{s4homes,s4recipe,s4lite,inline,promote,clean,tune,shape},
 # dev/* inputs, goldens/{public,withheld}/*.{exact,jsonl}. No Node/Python needed.
 set -u
 if [ "$#" -ne 1 ]; then
@@ -61,7 +61,7 @@ for split in public withheld; do
     done
     [ "$count" -gt 0 ] || fail "no goldens in $split"
 done
-for image in s3 s4v2 s4homes s4recipe s4lite; do
+for image in s3 s4v2 s4homes s4recipe s4lite inline promote clean tune shape; do
     binary=$bundle/arm-d-$image
     [ -f "$binary" ] || continue
     if [ ! -x "$binary" ]; then
@@ -87,7 +87,7 @@ compare_input() {
     input=$1
     if ! run "$bundle/arm-b" --spans "$input"; then return; fi
     cp "$scratch/out" "$scratch/baseline" || exit 2
-    for image in s3 s4v2 s4homes s4recipe s4lite; do
+    for image in s3 s4v2 s4homes s4recipe s4lite inline promote clean tune shape; do
         binary=$bundle/arm-d-$image
         [ -x "$binary" ] || continue
         comparisons=$((comparisons + 1))
