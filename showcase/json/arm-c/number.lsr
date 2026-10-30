@@ -1,0 +1,108 @@
+// [inferred] Decimal bounds match the shared CONTRACT
+// conversion is in the named Rust adapter.
+// @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — refusal needs no floating-point arithmetic
+#[id("b49c9022bec1")]
+fn number_fits(b: []u8, begin: size, end: size) -> bool {
+  let negative = b[begin] == 45
+  let start = if negative {
+    begin + 1
+  } else {
+    begin
+  }
+  let mut floating = false
+  let mut j = start
+  while j < end {
+    if b[j] == 46 || b[j] == 101 || b[j] == 69 {
+      floating = true
+    }
+    j += 1
+  }
+  if !floating {
+    let bound = if negative {
+      b"9223372036854775808".view()
+    } else {
+      b"18446744073709551615".view()
+    }
+    if end - start != bound.len() {
+      return end - start < bound.len()
+    }
+    j = 0
+    while j < bound.len() {
+      if b[start + j] != bound[j] {
+        return b[start + j] < bound[j]
+      }
+      j += 1
+    }
+    return true
+  }
+  let mut exp_at = start
+  while exp_at < end && b[exp_at] != 101 && b[exp_at] != 69 {
+    exp_at += 1
+  }
+  let mut exp: size = 0
+  let mut exp_negative = false
+  if exp_at < end {
+    j = exp_at + 1
+    exp_negative = b[j] == 45
+    if b[j] == 45 || b[j] == 43 {
+      j += 1
+    }
+    while j < end {
+      if exp < 1000000000 {
+        exp = exp * 10 + size.try_from(b[j] - 48).unwrap()
+        if exp > 1000000000 {
+          exp = 1000000000
+        }
+      }
+      j += 1
+    }
+  }
+  let mut dot = start
+  while dot < exp_at && b[dot] != 46 {
+    dot += 1
+  }
+  let mut first = start
+  while first < exp_at && (b[first] == 48 || b[first] == 46) {
+    first += 1
+  }
+  if first == exp_at {
+    return true
+  }
+  let leading = first - start - if first > dot {
+    1
+  } else {
+    0
+  }
+  let lhs = dot - start + if exp_negative {
+    0
+  } else {
+    exp
+  }
+  let rhs = leading + 309 + if exp_negative {
+    exp
+  } else {
+    0
+  }
+  if lhs != rhs {
+    return lhs < rhs
+  }
+  let threshold = b"179769313486231580793728971405303415079934132710037826936173778980444968292764750946649017977587207096330286416692887910946555547851940402630657488671505820681908902000708383676273854845817711531764475730270069855571366959622842914819860834936475292719074168444365510704342711559699508093042880177904174497792".view()
+  j = 0
+  let mut k = first
+  while j < 309 {
+    if k < exp_at && b[k] == 46 {
+      k += 1
+    }
+    let d: u8 = if k < exp_at {
+      b[k]
+    } else {
+      48
+    }
+    if d != threshold[j] {
+      return d < threshold[j]
+    }
+    j += 1
+    k += 1
+  }
+  false
+}

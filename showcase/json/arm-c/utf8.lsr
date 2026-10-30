@@ -1,0 +1,75 @@
+// @ref LLP 0002.003#35-where-the-speed-comes-from-and-the-bars — scalar Laser baseline before vector types
+// [inferred] Unicode Table 3-7 ranges; ASCII runs avoid the multibyte branches.
+#[id("d61bdaba5d29")]
+fn valid_utf8(src: []u8, n: size) -> bool {
+  let mut i: size = 0
+  while i < n {
+    let a = src[i]
+    if a < 128 {
+      i += 1
+      while i < n && src[i] < 128 {
+        i += 1
+      }
+      continue
+    }
+    if a < 194 {
+      return false
+    }
+    if a < 224 {
+      if n - i < 2 {
+        return false
+      }
+      let b = src[i + 1]
+      if b < 128 || b > 191 {
+        return false
+      }
+      i += 2
+      continue
+    }
+    if a < 240 {
+      if n - i < 3 {
+        return false
+      }
+      let b = src[i + 1]
+      let c = src[i + 2]
+      if c < 128 || c > 191 {
+        return false
+      }
+      if a == 224 {
+        if b < 160 || b > 191 {
+          return false
+        }
+      } else if a == 237 {
+        if b < 128 || b > 159 {
+          return false
+        }
+      } else if b < 128 || b > 191 {
+        return false
+      }
+      i += 3
+      continue
+    }
+    if a > 244 || n - i < 4 {
+      return false
+    }
+    let b = src[i + 1]
+    let c = src[i + 2]
+    let d = src[i + 3]
+    if c < 128 || c > 191 || d < 128 || d > 191 {
+      return false
+    }
+    if a == 240 {
+      if b < 144 || b > 191 {
+        return false
+      }
+    } else if a == 244 {
+      if b < 128 || b > 143 {
+        return false
+      }
+    } else if b < 128 || b > 191 {
+      return false
+    }
+    i += 4
+  }
+  true
+}

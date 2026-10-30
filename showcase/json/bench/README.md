@@ -1,0 +1,101 @@
+# JSON S0 reproduction
+
+[observed] Run these commands from the repository root on an Apple Arm64
+machine with Rust, Node.js 24+, Python 3, clang/clang++, tar, shasum and ar.
+No network, crates.io packages or dataset bytes in git are needed. Supply
+the two pinned tarballs under `showcase/json/bench/raw/supplied/` first:
+`simdjson-5.0.4.tgz` and `simdjson-data-4197c425.tgz`. The build and input
+generator independently verify their SHA-256 values before extracting.
+
+```sh
+export RUSTFLAGS="-C target-cpu=native"
+cargo build -p laser-cli
+node showcase/json/bench/inputs.mjs
+cargo build --manifest-path showcase/json/harness/Cargo.toml --release
+cargo test --manifest-path showcase/json/harness/Cargo.toml --release
+showcase/json/harness/target/release/json-harness --differential showcase/json/bench/raw/generated/all.txt
+showcase/json/harness/target/release/json-harness --check showcase/json/bench/raw/generated/upstream/jsonexamples/twitter.json --arm b-simdjson --tier 3
+showcase/json/harness/target/release/json-harness --bench showcase/json/bench/raw/generated/upstream/jsonexamples/twitter.json --arm c-o3 --tier 3 --iters 31 --warmup 10
+```
+
+[observed] The single **`json-harness` binary contains all four arms**:
+`a-rust`, `b-simdjson`, `c-o3`, `c-o0`. It statically links the incumbent
+and Laser objects and depends only on system libraries (including libc++).
+It needs neither source, archives, `laser`, a compiler nor Cargo at runtime.
+An identical copy is at `bench/raw/handoff/json-harness` (SHA-256 in REPORT.md). Copy that executable to Studio A and use `--bin /absolute/path/json-harness`;
+generate input lists locally on Studio A from the same data archive. Absolute
+paths in Studio B's generated manifests/lists must not be copied as lists to
+a different checkout. There is no arm (d). `LASER_BIN=/absolute/path/laser`
+overrides the default root `target/debug/laser` at build time.
+
+[observed] The input manifest freezes ten explicitly named parity files,
+21 other `jsonexamples/` files as held-out, and 1,886 `jsonchecker/` JSON or
+NDJSON cases. It records each byte length and SHA-256. All 1,917 files are
+checked; NDJSON is a single document under this contract. Neither tarball nor
+extracted/generated dataset bytes are tracked. The generator reads held-out
+content only to hash it and extract files; held-out inputs are not sources
+for generated mutations or tuning. The content split is not deduplicated.
+
+[observed] Differential cases include each corpus/conformance file unchanged;
+four truncations and three single-byte flips per development file; every
+truncation and all 256 byte substitutions at every position of two small
+structured fixtures; invalid UTF-8 at nine offsets inside strings; depth
+boundaries through 2048; exact overflow midpoint and binary64 rounding cases;
+a million-byte exponent-cancellation case; 3,000 arbitrary byte buffers;
+3,000 decimal numbers; and 1,000 structured documents. All four arms and all
+three tiers run with zero, `0xff` and seeded-random padding and rotating
+alignment modulo 64. The test checks that input and padding are unchanged,
+compares complete projection bytes on acceptance, and reports all disagreements.
+The small display FNV hashes in `--check` are not the differential oracle.
+
+[observed] All benchmark buffer allocation, I/O, dispatch, initial full checks,
+warmup, calibration and projection are outside timing. Each sample batches
+whole calls to at least 200 µs (or 2^20 calls), then divides by batch length.
+The reported median/min/p90 use nearest ranks. All inputs/results are
+black-boxed; `Engine::run` remains an actual call in the recorded non-LTO
+release executable, including a call to numeric conversion on the tape path.
+Successful complete parses report `bytes_consumed = n`. Invalid cases report
+`null` and are excluded from valid-document geometric means; indexing has
+its own weaker success predicate. The workspace is reused and inputs are hot
+in memory within batches. These are parser-kernel measurements, not file I/O
+or fresh-allocation measurements.
+
+[observed] The runner rotates arm and input order in every outer round,
+records all three load averages immediately before each invocation, checks
+results before timing, hashes the executable and manifest, and records toolchain
+versions. It refuses to overwrite a JSONL path. For two official sessions:
+
+```sh
+node showcase/json/bench/run.mjs --bin /absolute/path/json-harness --rounds 9 --iters 9 --warmup 5 --out showcase/json/bench/raw/studio-a-1.jsonl
+node showcase/json/bench/run.mjs --bin /absolute/path/json-harness --rounds 9 --iters 9 --warmup 5 --out showcase/json/bench/raw/studio-a-2.jsonl
+node showcase/json/bench/run.mjs --bin /absolute/path/json-harness --profile --rounds 9 --iters 15 --out showcase/json/bench/raw/studio-a-profile.jsonl
+node showcase/json/bench/analyze.mjs showcase/json/bench/raw/studio-a-1.jsonl showcase/json/bench/raw/studio-a-2.jsonl showcase/json/bench/raw/studio-a-profile.jsonl
+```
+
+[observed] Default sets are `parity,heldout`; `--sets parity` selects the
+tuning set. Profile mode defaults to parity and times complete tape parsing,
+indexing alone and serial parsing of an already indexed valid document for
+Rust and simdjson. It resets the serial cursor before every call. Profile
+shares use each file's median stage times and give files equal weight; the
+stage sum/full ratio checks that the split is a useful ablation. `analyze.mjs`
+adds per-round share and ratio ranges, not confidence intervals.
+
+[observed] `--routes` reproduces the rejected On-Demand candidate experiment
+on valid parity files, using nine rounds and 15 samples in the stored run:
+
+```sh
+node showcase/json/bench/run.mjs --routes --rounds 9 --iters 15 --out showcase/json/bench/raw/validation-routes.jsonl
+```
+
+[observed] This candidate uses recursive getters for every key/value, but
+accepts `falsy` where the contract requires rejection. It is slower than DOM
+on the parity set and is excluded from the reported validation baseline.
+`candidate-disagreements.json` retains the finding and disposition. The
+recorded required-arm differential is `differential-result.json`.
+
+[inferred] Studio B recordings under `recorded/` are **unofficial**, with
+background load recorded rather than represented as a quiet-machine result.
+The orchestrator owns official Studio A numbers. Run the repository gate
+after changes with `npm run check`; it only inspects tracked files, so this
+lane's intentionally untracked additions are outside that gate until staged
+by the orchestrator.
