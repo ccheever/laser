@@ -6,13 +6,14 @@ import {dirname,resolve,join,basename} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 const here=dirname(fileURLToPath(import.meta.url));
-const cfg={bin:resolve(here,'../harness/target/release/decomp-harness'),out:null,rounds:9,iters:3,warmup:1,sets:['parity','heldout'],profile:false};
+const cfg={bin:resolve(here,'../harness/target/release/decomp-harness'),out:null,rounds:9,iters:3,warmup:1,sets:['parity','heldout'],profile:false,arms:null};
 for(let i=2;i<process.argv.length;i++) {
   const k=process.argv[i];
   if(k==='--profile') {cfg.profile=true;cfg.sets=['parity'];continue;}
   const v=process.argv[++i]; if(v===undefined) throw Error(`missing ${k} value`);
   if(k==='--bin'||k==='--out') cfg[k.slice(2)]=resolve(v);
   else if(k==='--sets') cfg.sets=v.split(',');
+  else if(k==='--arms') cfg.arms=v.split(',');
   else if(['--rounds','--iters','--warmup'].includes(k)) cfg[k.slice(2)]=Number(v);
   else throw Error(`unknown ${k}`);
 }
@@ -26,7 +27,7 @@ if(!inputs.length) throw Error('no inputs');
 const jobs=cfg.profile ? [
   ...['a','b'].flatMap(a=>Array.from({length:8},(_,m)=>({arm:`${a}-mask${m}`,extra:0}))),
   {arm:'a-rust',extra:0},{arm:'b-safe',extra:0},{arm:'b-safe',extra:64},{arm:'a-rust',extra:64},{arm:'b-exact-copy',extra:0}
-] : ['a-rust','b-safe','b-strict','b-fast','c-o3','c-o0'].map(arm=>({arm,extra:0}));
+] : (cfg.arms ?? ['a-rust','b-safe','b-strict','b-fast','c-o3','c-o0','d-words']).map(arm=>({arm,extra:0}));
 const emit=x=>appendFileSync(cfg.out,JSON.stringify(x)+'\n');
 const sha=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
 const version=(cmd,args)=>spawnSync(cmd,args,{encoding:'utf8'}).stdout?.trim();

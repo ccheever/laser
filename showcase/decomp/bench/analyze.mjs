@@ -15,7 +15,7 @@ for(const path of files) {
     for(const set of ['parity','heldout']) for(const level of ['fast','hc9']) for(const block of ['all','64k','whole']) {
       const group=rows.filter(r=>r.set===set&&r.level===level&&(block==='all'||r.block===block));
       if(!group.length) continue;
-      for(const arm of ['a-rust','b-safe','b-strict','b-fast','c-o3','c-o0']) {
+      for(const arm of [...new Set(group.map(r=>r.arm))]) {
         const selected=group.filter(r=>r.arm===arm);
         const ratios=selected.map(r=>r.ns_median/group.find(b=>b.arm==='b-safe'&&b.name===r.name).ns_median);
         result.tables.push({set,level,block,arm,files:selected.length,ratio:gm(ratios),gb_s:gm(selected.map(r=>r.bytes/r.ns_median)),round_span_median:median(selected.map(r=>r.round_max/r.round_min))});

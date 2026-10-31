@@ -28,6 +28,14 @@ fn main() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     println!("cargo:rustc-link-search=native={}", out.display());
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-changed=../proto/decode.s");
+    let words = out.join("decode-words.o");
+    run(Command::new("clang")
+        .args(["-c", "-g"])
+        .arg(here.join("../proto/decode.s"))
+        .arg("-o")
+        .arg(&words));
+    archive(&out, "decomp_words", &[words]);
     let tar = here.join("../bench/raw/supplied/lz4-1.10.0.tar.gz");
     println!("cargo:rerun-if-changed={}", tar.display());
     let hash = run(Command::new("shasum").args(["-a", "256"]).arg(&tar));

@@ -247,3 +247,26 @@ assert before == after, 'caps fixtures changed the private worktree index'
 raise SystemExit(code)
 PY
 ```
+
+## Hand-written strict word prototype
+
+[observed] `d-words` now names `proto/decode.s`, assembled and linked by the
+harness build. The bounded differential and guard tests include it. The
+whole-image decoder/ABI audit is `python3 showcase/decomp/proto/audit.py`;
+S0's existing `bench/audit.py` remains the instruction-form probe. See
+[PROTO.md](../proto/PROTO.md) for the frozen image, memory accesses, results,
+and the distinction between tested words and a future proof.
+
+[observed] `run.mjs --arms` selects entries from the same binary; omission
+runs all seven main entries, including `d-words`. Prototype sessions compare
+raw safe, the strict facade and the words with the unchanged S0 timing loop.
+`analyze.mjs` accepts the selected arms. The following are the exact recording
+commands used after the prototype freeze; use fresh names to reproduce them.
+The two parity sessions each have nine interleaved rounds. Held-out timing
+runs in one separate nine-round session, after freezing all design choices.
+
+```sh
+node showcase/decomp/bench/run.mjs --out showcase/decomp/bench/recorded/2026-10-31-proto-parity-1.jsonl --sets parity --arms b-safe,b-strict,d-words --rounds 9 --iters 3 --warmup 1
+node showcase/decomp/bench/run.mjs --out showcase/decomp/bench/recorded/2026-10-31-proto-parity-2.jsonl --sets parity --arms b-safe,b-strict,d-words --rounds 9 --iters 3 --warmup 1
+node showcase/decomp/bench/run.mjs --out showcase/decomp/bench/recorded/2026-10-31-proto-heldout-once.jsonl --sets heldout --arms b-safe,b-strict,d-words --rounds 9 --iters 3 --warmup 1
+```

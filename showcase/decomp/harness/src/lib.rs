@@ -7,6 +7,7 @@ use std::{fs, path::Path};
 
 pub const MAX_BYTES: usize = 1 << 30;
 unsafe extern "C" {
+    fn lz4_block_decode(src: *const u8, n: usize, dst: *mut u8, cap: usize) -> i32;
     fn LZ4_decompress_safe(src: *const u8, dst: *mut u8, n: i32, cap: i32) -> i32;
     fn LZ4_decompress_fast(src: *const u8, dst: *mut u8, original: i32) -> i32;
     fn decomp_laser_o3(src: *const u8, n: usize, dst: *mut u8, cap: usize) -> i32;
@@ -30,6 +31,7 @@ pub enum Arm {
     Fast,
     O3,
     O0,
+    Words,
     Parse,
     NoLit,
     NoSmall,
@@ -47,6 +49,7 @@ impl Arm {
             Self::Fast => "b-fast",
             Self::O3 => "c-o3",
             Self::O0 => "c-o0",
+            Self::Words => "d-words",
             Self::Parse => "a-parse",
             Self::NoLit => "a-no-lit",
             Self::NoSmall => "a-no-small",
@@ -84,6 +87,7 @@ impl Arm {
             Self::Fast,
             Self::O3,
             Self::O0,
+            Self::Words,
             Self::Parse,
             Self::NoLit,
             Self::NoSmall,
@@ -107,7 +111,7 @@ impl Arm {
     }
 }
 
-// [inferred] The unsafe boundary is confined to supplied C and emitted C. Fast is
+// [inferred] The unsafe boundary is supplied C, emitted C, and audited words. Fast is
 // invoked only after a strict decoder has checked an immutable block and exact size.
 pub fn run(arm: Arm, src: &[u8], dst: &mut [u8], original: usize) -> i32 {
     assert!(
@@ -199,6 +203,11 @@ pub unsafe fn run_validated(arm: Arm, src: &[u8], dst: &mut [u8], original: usiz
         Arm::O3 => {
             return unsafe {
                 decomp_laser_o3(src.as_ptr(), src.len(), dst.as_mut_ptr(), dst.len())
+            };
+        }
+        Arm::Words => {
+            return unsafe {
+                lz4_block_decode(src.as_ptr(), src.len(), dst.as_mut_ptr(), dst.len())
             };
         }
         Arm::O0 => {
@@ -296,7 +305,7 @@ mod reference_tests {
         let end = [0x10, 0, 1, 0, 0x50, b'a', b'b', b'c', b'd', b'e'];
         for src in [&zero[..], &end[..]] {
             assert_eq!(run(Arm::Safe, src, &mut dst, 0), 10);
-            for arm in [Arm::Rust, Arm::Strict, Arm::O3, Arm::O0] {
+            for arm in [Arm::Rust, Arm::Strict, Arm::O3, Arm::O0, Arm::Words] {
                 assert_eq!(run(arm, src, &mut dst, 0), -1);
             }
         }
@@ -312,6 +321,7 @@ mod reference_tests {
             Arm::O0,
             Arm::RefMask(7),
             Arm::Exact,
+            Arm::Words,
         ] {
             let mut dst = [0xa5; 14];
             assert_eq!(run(arm, &src, &mut dst, 14), 14);
@@ -323,7 +333,14 @@ mod reference_tests {
     fn guard_pages_with_zero_padding_and_slack() {
         for at_end in [false, true] {
             let src = crate::guard::Guarded::new(b"\x50hello", at_end);
-            for arm in [Arm::Rust, Arm::Safe, Arm::Strict, Arm::O3, Arm::O0] {
+            for arm in [
+                Arm::Rust,
+                Arm::Safe,
+                Arm::Strict,
+                Arm::O3,
+                Arm::O0,
+                Arm::Words,
+            ] {
                 let mut dst = crate::guard::Guarded::new(&[0; 5], at_end);
                 assert_eq!(run(arm, src.bytes(), dst.bytes_mut(), 5), 5);
                 assert_eq!(dst.bytes(), b"hello");

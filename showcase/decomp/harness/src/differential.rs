@@ -20,7 +20,14 @@ fn guards(src: &[u8], cap: usize, s: &mut Stats) -> Result<(), String> {
         let source = crate::guard::Guarded::new(src, at_end);
         let mut expected_out = vec![0; cap];
         let expected = decode::<15>(src, &mut expected_out);
-        for arm in [Arm::Rust, Arm::Safe, Arm::Strict, Arm::O3, Arm::O0] {
+        for arm in [
+            Arm::Rust,
+            Arm::Safe,
+            Arm::Strict,
+            Arm::O3,
+            Arm::O0,
+            Arm::Words,
+        ] {
             let mut dest = crate::guard::Guarded::new(&vec![0xa5; cap], at_end);
             let result = invoke(arm, source.bytes(), dest.bytes_mut(), 0);
             s.guard_calls += 1;
@@ -62,7 +69,14 @@ fn one(src: &[u8], cap: usize, label: &str, patterns: usize, s: &mut Stats) -> R
         source[align..align + src.len()].copy_from_slice(src);
         let before = source.clone();
         let mut raw_result = -1;
-        for arm in [Arm::Rust, Arm::Safe, Arm::Strict, Arm::O3, Arm::O0] {
+        for arm in [
+            Arm::Rust,
+            Arm::Safe,
+            Arm::Strict,
+            Arm::O3,
+            Arm::O0,
+            Arm::Words,
+        ] {
             let mut dest: Vec<u8> = (0..align + cap + 64).map(|i| pattern(slack, i)).collect();
             let sentinel = dest.clone();
             let result = invoke(
@@ -118,6 +132,23 @@ fn one(src: &[u8], cap: usize, label: &str, patterns: usize, s: &mut Stats) -> R
         }
     }
     Ok(())
+}
+
+// [inferred] Eight final literals permit even a four-byte final match under
+// the strict twelve-byte last-match-start rule. Seed bytes distinguish periods.
+fn overlap_block(offset: usize, length: usize) -> Vec<u8> {
+    let mut b = vec![((offset.min(15) << 4) | (length - 4).min(15)) as u8];
+    if offset >= 15 {
+        b.push((offset - 15) as u8);
+    }
+    b.extend((0..offset).map(|i| (i * 73 + i * i + 19) as u8));
+    b.extend((offset as u16).to_le_bytes());
+    if length >= 19 {
+        b.push((length - 19) as u8);
+    }
+    b.push(0x80);
+    b.extend(b"lastLIT!");
+    b
 }
 
 pub fn run(list: &str) -> Result<(), String> {
@@ -252,6 +283,17 @@ pub fn run(list: &str) -> Result<(), String> {
         b.insert(3, 0);
         one(&b, 1024, "match length exceeds capacity", 16, &mut s)?;
     }
+    // [inferred] Every requested offset/length, at exact successful capacity,
+    // spare capacity, and a match ending exactly at capacity or one byte past.
+    for off in 1..=64 {
+        for len in 4..=80 {
+            let b = overlap_block(off, len);
+            for cap in [off + len + 8, off + len + 72, off + len, off + len - 1] {
+                one(&b, cap, "directed offset 1..64 / length 4..80", 16, &mut s)?;
+                guards(&b, cap, &mut s)?;
+            }
+        }
+    }
     let gaps = s
         .raw_gaps
         .iter()
@@ -269,4 +311,33 @@ pub fn run(list: &str) -> Result<(), String> {
         s.cases, s.calls, s.guard_calls, s.accepted
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod words_tests {
+    use super::*;
+
+    #[test]
+    fn every_offset_and_length_with_capacity_edges() {
+        for off in 1..=64 {
+            for len in 4..=80 {
+                let src = overlap_block(off, len);
+                let mut expected = vec![0; off + len + 8];
+                assert_eq!(decode::<15>(&src, &mut expected), Ok(off + len + 8));
+                for cap in [off + len + 8, off + len + 72, off + len, off + len - 1] {
+                    for fill in [0, 0xff, 0xa5, 0x73] {
+                        let mut out = vec![fill; cap + 32];
+                        let n = invoke(Arm::Words, &src, &mut out[..cap], 0);
+                        if cap >= expected.len() {
+                            assert_eq!(n, expected.len() as i32, "off={off},len={len},cap={cap}");
+                            assert_eq!(out[..expected.len()], expected);
+                        } else {
+                            assert_eq!(n, -1, "off={off},len={len},cap={cap}");
+                        }
+                        assert!(out[cap..].iter().all(|&x| x == fill));
+                    }
+                }
+            }
+        }
+    }
 }

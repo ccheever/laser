@@ -11,7 +11,7 @@ pub fn cli() -> Result<(), String> {
         return crate::differential::run(args.get(1).ok_or("--differential LIST")?);
     }
     if args.len() < 2 || !matches!(args[0].as_str(), "--check" | "--bench") {
-        return Err("usage: decomp-harness --check|--bench PACK [--arm a-rust|b-safe|b-strict|b-fast|c-o3|c-o0] [--raw ORIGINAL] [--iters 9 --warmup 3 --extra-cap 0] | --differential LIST".into());
+        return Err("usage: decomp-harness --check|--bench PACK [--arm a-rust|b-safe|b-strict|b-fast|c-o3|c-o0|d-words] [--raw ORIGINAL] [--iters 9 --warmup 3 --extra-cap 0] | --differential LIST".into());
     }
     let check = args[0] == "--check";
     let (mut arm, mut iters, mut warmup, mut extra_cap) = (Arm::Rust, 9usize, 3usize, 0usize);
