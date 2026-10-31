@@ -1,5 +1,6 @@
 import Lz4W.Split.Assembly
 import Lz4W.Sanity
+import Lz4W.Machine
 
 /-! [observed] Audit of the image, model and conditional composition. Open
 machine statements are ordinary theorem arguments, never declared axioms.
@@ -39,3 +40,108 @@ machine statements are ordinary theorem arguments, never declared axioms.
 #print axioms Lz4W.abstract_input_empty
 #print axioms Lz4W.bytes_size
 #print axioms Lz4W.resultWord_success_ne_refusal
+
+/-! [observed] Slice M: every shared helper is audited under the same standard-axiom boundary. -/
+
+#print axioms Lz4W.Machine.abi_refl
+#print axioms Lz4W.Machine.abi_trans
+#print axioms Lz4W.Machine.abi_pc
+#print axioms Lz4W.Machine.abi_flags
+#print axioms Lz4W.Machine.abi_mem
+#print axioms Lz4W.Machine.abi_writeX
+#print axioms Lz4W.Machine.abi_write
+#print axioms Lz4W.Machine.abi_writeV
+#print axioms Lz4W.Machine.abi_writeback
+#print axioms Lz4W.Machine.exec_abi
+#print axioms Lz4W.Machine.image_formABI
+#print axioms Lz4W.Machine.image_abi
+#print axioms Lz4W.Machine.image_abi_noForbidden
+
+#print axioms Lz4W.Machine.accesses_memory
+#print axioms Lz4W.Machine.accesses_pair
+#print axioms Lz4W.Machine.stores_memory
+#print axioms Lz4W.Machine.stores_pair
+#print axioms Lz4W.Machine.access_memory_iff
+#print axioms Lz4W.Machine.access_pair_iff
+#print axioms Lz4W.Machine.access_none
+#print axioms Lz4W.Machine.access_load_source
+#print axioms Lz4W.Machine.access_memory_dst
+#print axioms Lz4W.Machine.access_pair_source
+#print axioms Lz4W.Machine.access_pair_dst
+#print axioms Lz4W.Machine.storesIn_of_accessSafe
+#print axioms Lz4W.Machine.runStoresIn_of_safeRun
+
+#print axioms Lz4W.Machine.instruction_bound
+#print axioms Lz4W.Machine.image_decode
+#print axioms Lz4W.Machine.fetch_at
+#print axioms Lz4W.Machine.decode_at
+#print axioms Lz4W.Machine.step_at
+#print axioms Lz4W.Machine.image_static_at
+#print axioms Lz4W.Machine.safe_at
+#print axioms Lz4W.Machine.fetch_of_frame
+#print axioms Lz4W.Machine.fetch_of_run
+
+#print axioms Lz4W.Machine.ptr_zero
+#print axioms Lz4W.Machine.ptr_ptr
+#print axioms Lz4W.Machine.ptr_toNat
+#print axioms Lz4W.Machine.ptr_injective
+#print axioms Lz4W.Machine.contains_ptr
+#print axioms Lz4W.Machine.contains_range
+#print axioms Lz4W.Machine.bytes_congr
+#print axioms Lz4W.Machine.frame_refl
+#print axioms Lz4W.Machine.frame_trans
+#print axioms Lz4W.Machine.source_of_frame
+#print axioms Lz4W.Machine.placed_of_frame
+#print axioms Lz4W.Machine.exec_frame
+#print axioms Lz4W.Machine.exec_preserves
+#print axioms Lz4W.Machine.run_frame
+
+#print axioms Lz4W.Machine.address_offset
+#print axioms Lz4W.Machine.address_register
+#print axioms Lz4W.Machine.address_pre
+#print axioms Lz4W.Machine.address_post
+#print axioms Lz4W.Machine.writeX_mem
+#print axioms Lz4W.Machine.writeback_mem
+#print axioms Lz4W.Machine.readX_writeX_same
+#print axioms Lz4W.Machine.readX_writeX_other
+#print axioms Lz4W.Machine.readX_writeback
+#print axioms Lz4W.Machine.readV_writeback
+#print axioms Lz4W.Machine.writeLE_byte
+#print axioms Lz4W.Machine.writeLE_capacity
+#print axioms Lz4W.Machine.exec_memory_eq
+#print axioms Lz4W.Machine.exec_pair_eq
+#print axioms Lz4W.Machine.load_scalar
+#print axioms Lz4W.Machine.load_scalar_byte
+#print axioms Lz4W.Machine.load_q
+#print axioms Lz4W.Machine.load_q_byte
+#print axioms Lz4W.Machine.load_memory
+#print axioms Lz4W.Machine.store_memory
+#print axioms Lz4W.Machine.store_byte
+#print axioms Lz4W.Machine.store_scalar_byte
+#print axioms Lz4W.Machine.store_q_byte
+#print axioms Lz4W.Machine.store_frame
+#print axioms Lz4W.Machine.pair_store_memory
+#print axioms Lz4W.Machine.pair_store_frame
+#print axioms Lz4W.Machine.pair_load_memory
+#print axioms Lz4W.Machine.pair_load_first
+#print axioms Lz4W.Machine.pair_load_second
+#print axioms Lz4W.Machine.pair_load_first_byte
+#print axioms Lz4W.Machine.pair_load_second_byte
+#print axioms Lz4W.Machine.pair_store_first_byte
+#print axioms Lz4W.Machine.pair_store_second_byte
+#print axioms Lz4W.Machine.memory_post_base
+
+#print axioms Lz4W.Machine.fail_word
+#print axioms Lz4W.Machine.fail_ret_word
+#print axioms Lz4W.Machine.fail_exec
+#print axioms Lz4W.Machine.refusal_exit_at
+#print axioms Lz4W.Machine.route_refused_iff
+#print axioms Lz4W.Machine.refusal_exit
+
+#print axioms Lz4W.Machine.safe_zero
+#print axioms Lz4W.Machine.safe_single
+#print axioms Lz4W.Machine.safe_cons
+#print axioms Lz4W.Machine.safe_snoc
+#print axioms Lz4W.Machine.segment_step_at
+#print axioms Lz4W.Machine.run_frame_of_safe
+#print axioms Lz4W.Machine.run_abi_of_safe

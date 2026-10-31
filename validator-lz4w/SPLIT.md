@@ -181,7 +181,7 @@ proved by `Abstract.run_eq_decode`. Every field of `Slices` is listed here.
 
 | Slice | Frozen statements / work | Depends on | Price |
 |---|---|---|---:|
-| M | Shared placement/fetch, scalar/Q load-store byte facts, capacity frame and ABI helpers; reuse `readLE_byte`, `lane_load`, `writeLE_frame`, `Conformance.exec_frame` | exact image, statement | 1–2 |
+| M | [observed] Complete: `Lz4W/Machine/`; placement/fetch through confined-store runs, scalar/Q/pair byte and footprint facts, capacity/source/image frames, ABI and run helpers, checked `refusal_exit` | exact image, statement | complete |
 | E | `EntrySlice`, `TokenParse`: size/zero cases, normal setup, token guards and all outgoing cuts | M | 1–2 |
 | X | `LiteralExtension`, `MatchExtension`: terminated extensions, remaining-capacity arithmetic, truncation and oversize branches | M | 1–2 |
 | S | `ShortRunShortcut`: 16 literal bytes, checked offset, 8+8+2 match, long/small departures | M; E/X interfaces | 1–2 |
@@ -190,10 +190,10 @@ proved by `Abstract.run_eq_decode`. Every field of `Slices` is listed here.
 | W | `MatchWideCopy`: offset≥16, sequential Q transfers, discard wild suffix | M | 1–2 |
 | P | `MatchSmallCopy`: 1/2/4 patterns, 3/5/6/7 phase-preserving seed, 8–15 transfers | M, W's reusable periodic-transfer fact | 2–3 |
 | T | `MatchTailCopy`: capacity guard, exact 16/8/byte copies, match-at-input-end refusal | M; periodic-transfer facts from W/P | 1–2 |
-| R | `EndChecks`, `RefusalExit why` for every reason, `FinalReturn`; exact w0, strict actual-end rules and RET | M | 1–2 |
+| R | `EndChecks`, `FinalReturn`; exact w0, strict actual-end rules and RET. [observed] M supplies `RefusalExit why` for every reason as `Lz4W.Machine.refusal_exit`. | M | 1–2 |
 | I | Supply all fields, instantiate checked assembly, audit axioms and repeat image/repository checks | E,X,S,L,O,W,P,T,R | 1 |
 
-[inferred] **Total remaining: 12–21 lane-hours.** The abstract-model theorem,
+[inferred] **After M, remaining: 11–19 lane-hours**, retaining the original R allowance conservatively. The slice-1 estimate was 12–21. The abstract-model theorem,
 headline and assembly in this slice are complete. Allowing the originally
 priced 2–4 hours for this first slice gives **14–25** for the program versus
 PROTO.md's **12–24**. The modest upper increase prices the explicit frame,
@@ -218,6 +218,97 @@ the root answer while moving to its refused cut. Initial n/cap-above-limit
 branches are unreachable under `Entry`; `Abstract.run_eq_decode` still covers
 those logical inputs. The refusal lemma is uniformly quantified over the
 reason rather than duplicating the same RET proof fifteen times.
+
+## Shared machine helpers — slice M
+
+[observed] Lane `sc-lz4w-m`, 2026-10-31: import `Lz4W.Machine` for the entire
+interface. All names below are in `Lz4W.Machine`, except the explicitly
+qualified `Lz4W.Split` composition lemmas. No frozen statement, invariant,
+image, abstract model, or dependency source was edited. Every new theorem is
+listed in `Lz4W/Axioms.lean` for the kernel axiom inventory.
+
+[observed] The per-word interface is `step_at hp j i hi hpc`, where `hp` is
+`Placed base s.mem`, `hi : Image.instructions[j]? = some i`, and
+`hpc : s.pc = ptr base (4*j)`. For a concrete word, prove `hi` with `decide`
+(and set `maxRecDepth 16384`, as the image does). It yields
+`Arm64.step s = some (Arm64.exec i s)`. `fetch_at`, `decode_at`, and
+`image_decode` expose the intermediate equalities. `segment_step_at` packages
+one step with `SafeRun`, `MemoryFrame`, and `ABIFrame`; its only dynamic
+safety obligation is the frozen `AccessSafe` of that instruction. The worked
+path in `Machine/Refusal.lean` shows the complete composition.
+
+[observed] `fetch_of_frame` takes the original `Entry` and a capacity frame;
+`fetch_of_run` instead takes `RunStoresIn`, an actual reached prefix, and its
+word PC. Both return the word, decoded instruction, and actual step in one
+conjunction. `RunStoresIn` quantifies only the stores of the instructions
+actually decoded along that run; it adds no replay or dispatch assumption.
+`runStoresIn_of_safeRun` supplies it from the existing safety relation.
+
+[observed] Exact helper names by responsibility:
+
+| Responsibility | Lemmas / definitions |
+|---|---|
+| Pointer bounds | `ptr_zero`, `ptr_ptr`, `ptr_toNat`, `ptr_injective`, `contains_ptr`, `contains_range` |
+| Source snapshot and capacity/image frame | `bytes_congr`, `frame_refl`, `frame_trans`, `source_of_frame`, `placed_of_frame`, `StoresIn`, `exec_frame`, `exec_preserves`, `RunStoresIn`, `run_frame`, `writeLE_capacity` |
+| Immediate, register, pre/post addresses | `address_offset`, `address_register`, `address_pre`, `address_post`, `memory_post_base` |
+| Scalar LDRB/H/W/X | `load_scalar`, `load_scalar_byte`, `load_memory`, `exec_memory_eq` |
+| Q loads | `load_q`, `load_q_byte`, `load_memory` |
+| Scalar STRB/H/W/X and Q stores | `storeValue`, `store_memory`, `store_byte`, `store_scalar_byte`, `store_q_byte`, `store_frame`, `writeLE_byte` |
+| Pair transfers | `exec_pair_eq`, `pair_load_memory`, `pair_load_first`, `pair_load_second`, `pair_load_first_byte`, `pair_load_second_byte`, `pair_store_memory`, `pair_store_first_byte`, `pair_store_second_byte`, `pair_store_frame` |
+| Access/store footprints | `accesses_memory`, `accesses_pair`, `stores_memory`, `stores_pair`, `access_memory_iff`, `access_pair_iff`, `access_none`, `access_load_source`, `access_memory_dst`, `access_pair_source`, `access_pair_dst`, `storesIn_of_accessSafe` |
+| ABI | `FormABI`, `exec_abi`, `image_formABI`, `image_abi`, `image_static_at`, `image_abi_noForbidden`, `abi_refl`, `abi_trans` |
+| Run composition | `safe_zero`, `safe_single`, `safe_cons`, `safe_snoc`, `segment_step_at`, `run_frame_of_safe`, `run_abi_of_safe`; existing `Lz4W.Split.run_add`, `Lz4W.Split.safe_append`, `Lz4W.Split.segment_refl`, `Lz4W.Split.segment_trans`, `Lz4W.Split.returns_prepend`, `Lz4W.Split.exit_prepend` |
+| Complete refusal exit | `fail_word`, `fail_ret_word`, `fail_exec`, `refusal_exit_at`, `route_refused_iff`, `refusal_exit` |
+
+[observed] Scalar facts quantify every `Arm64.Size` except Q; Q facts expose
+all 16 byte lanes. All transfer facts accept every modeled addressing mode.
+`load_scalar` explicitly requires a real GP destination and either no
+writeback or a different base register. `memory_post_base` separately gives
+the updated base. Pair loads have the corresponding destination/writeback
+conditions; both pair-store halves have byte facts and a combined frame.
+The byte proofs reuse `Showcase.readLE_byte`, `Showcase.lane_load`,
+`Showcase.writeLE_frame`, and `Lower.FragmentV1.readLE_writeLE`.
+
+[observed] `FormABI` checks write effects for every instruction constructor,
+including stores, writeback, scalar pairs and vector inserts. `exec_abi`
+proves those effects preserve the exact frozen `ABIFrame`; `image_formABI`
+checks every image instruction by kernel reduction. `image_abi_noForbidden`
+combines this execution theorem with the existing static register-access
+certificate. `NoForbidden` is retained as the separate read/write-access rule.
+
+[observed] Exact entry points for dependent slices:
+
+| Slice | Start with these names (in addition to `step_at` and `segment_step_at`) |
+|---|---|
+| E | `contains_ptr`, `access_load_source`, `load_scalar_byte`, `image_abi`, `safe_cons` |
+| X | `load_scalar`, `load_scalar_byte`, `memory_post_base`, `access_load_source` |
+| S | `load_q_byte`, `load_scalar_byte`, `store_q_byte`, `store_scalar_byte`, `access_load_source`, `access_memory_dst`, `exec_preserves` |
+| L | `load_q_byte`, `load_scalar_byte`, `store_q_byte`, `store_scalar_byte`, `memory_post_base`, `access_load_source`, `access_memory_dst`, `exec_preserves` |
+| O | `load_scalar`, `load_scalar_byte`, `memory_post_base`, `access_load_source` |
+| W | `load_q_byte`, `store_q_byte`, `store_frame`, `access_memory_dst`, `exec_preserves`, `source_of_frame`, `placed_of_frame` |
+| P | `load_scalar_byte`, `store_scalar_byte`, `store_q_byte`, `store_frame`, `access_memory_dst`, `exec_preserves` |
+| T | `load_q_byte`, `load_scalar_byte`, `store_q_byte`, `store_scalar_byte`, `memory_post_base`, `access_memory_dst`, `exec_preserves` |
+| R | `refusal_exit` supplies every `RefusalExit why`; `decode_at`, `image_abi`, `access_none`, `safe_single`, `safe_snoc` cover the remaining returns |
+| I | `refusal_exit`, `run_frame_of_safe`, `run_abi_of_safe`, and the full inventory in `Lz4W/Axioms.lean` |
+
+[observed] `refusal_exit_at` proves the actual two steps at words 234 and 235,
+the zero-extended all-ones w0, final `RET x30`, no earlier return PC, source
+and capacity/ABI frames, and safety from the frozen refused `LoopInv`.
+`refusal_exit why : Lz4W.Split.RefusalExit why` then pays the shared credit and
+handles all refusal reasons uniformly. It is an unconditional theorem, with
+no word-slice hypothesis.
+
+[observed] M validation: the guarded `lake build Lz4W` passes (477 jobs;
+final incremental run 0.8 seconds, peak 0.71 GB). All 96 new theorem inventories
+use only `propext`, `Quot.sound`, and `Classical.choice`. `python3 check_image.py`
+passes with the same 250 words, 1,000 bytes, and pinned SHA-256. `npm run check`,
+using the Reproduction section's root-scoped isolated index, passes all budgets,
+22/22 caps tests, issue formatting, and LLP metadata/reference checks with zero
+errors or unchecked references. Both whitespace checks pass. A source scan
+finds no forbidden proof shortcuts in the new files. The longest new proof
+file has 243 lines. The four frozen Lean sources remain byte-for-byte equal to
+`HEAD`; no dependency source was changed, and no commit or real-index staging
+was performed. Logs: `raw/final-build.log` and `raw/final-check.log`.
 
 ## Conditional assembly and trusted boundary
 
