@@ -1,0 +1,19 @@
+{
+  "design_frozen_utc": "2026-10-31T02:25:06.433297+00:00",
+  "heldout_timed_before_freeze": false,
+  "files": {
+    "showcase/json/proto/stage2-r3/convert.cpp": "0294ab06beb2951646cf1ba1e3f8348e8740f3b9a59fb40d6a04ef57e5c2b077",
+    "showcase/json/proto/stage2-r3/directed.c": "a84ac91683283b928e23881f44e5ddfa522dc055ed96aad9c5a165321fe00d06",
+    "showcase/json/proto/stage2-r3/grammar.c": "001b665d0f2112fc85a5875a1117b5e92613f161266085e0f6dd75668f840153",
+    "showcase/json/proto/stage2-r3/number.h": "13cd3966bff7c562c94d96ddc492637a7b6d5920a66f744eda36355dfa01cb70",
+    "showcase/json/proto/stage2-r3/replay.c": "f9bd7f6c9bf326f7da7662df2c884141f4be317cfd2307227900f06ed57e4807",
+    "showcase/json/proto/stage2-r3/stage2.h": "28db4c31206a1e70d1335e51459edabdfaa5d5c5d51a70fc9576441756301cdf",
+    "showcase/json/proto/stage2-r3/string.h": "731db3f636f6f57f432291e5fad015f3eb59db250c85270f77f29dbf717ee8b3",
+    "showcase/json/bench/raw/stage2-r3/final-harness": "33cd1c0145506a744647a5109ce55e9d9b1c7ea4adee55e2bcf6a7129e231e0d",
+    "showcase/json/harness/build.rs": "1b4d3f98c7e813d5fcaa6f18a0f9d12ae0493143f59253f7909f87ffe3123a3f",
+    "showcase/json/bench/run.mjs": "25a78584b9a7ace1c7f73a2b4d6c05eddfccbee834e3fd25b09b4de34be9b96a"
+  },
+  "binary_frozen_utc": "2026-10-31T02:26:57.600403+00:00",
+  "grammar_additional_flag": "-mgeneral-regs-only",
+  "reason": "Scalar-register grammar including record copies; source unchanged. Prior preliminary session discarded, no held-out performance used."
+}

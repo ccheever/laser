@@ -1,0 +1,54 @@
+[
+  {
+    "level": "fast",
+    "block": "64k",
+    "files": 6,
+    "mean_byte_shares": {
+      "literal_bytes": 0.18443217190860312,
+      "small_match_bytes": 0.047003519931746375,
+      "large_match_bytes": 0.7685643081596505
+    },
+    "total_tokens": 9358825,
+    "mean_bytes_per_token": 12.653937321137569,
+    "small_overlap_fraction": 0.28926304036111955
+  },
+  {
+    "level": "fast",
+    "block": "whole",
+    "files": 6,
+    "mean_byte_shares": {
+      "literal_bytes": 0.2688761604120236,
+      "small_match_bytes": 0.03452405320209728,
+      "large_match_bytes": 0.696599786385879
+    },
+    "total_tokens": 6639975,
+    "mean_bytes_per_token": 17.792273970844988,
+    "small_overlap_fraction": 0.26123541518882065
+  },
+  {
+    "level": "hc9",
+    "block": "64k",
+    "files": 6,
+    "mean_byte_shares": {
+      "literal_bytes": 0.1669860077648993,
+      "small_match_bytes": 0.020794006323344435,
+      "large_match_bytes": 0.8122199859117563
+    },
+    "total_tokens": 7084907,
+    "mean_bytes_per_token": 18.912958325233742,
+    "small_overlap_fraction": 0.09015539109535255
+  },
+  {
+    "level": "hc9",
+    "block": "whole",
+    "files": 6,
+    "mean_byte_shares": {
+      "literal_bytes": 0.1321405925742249,
+      "small_match_bytes": 0.016364595494494028,
+      "large_match_bytes": 0.8514948119312811
+    },
+    "total_tokens": 7095758,
+    "mean_bytes_per_token": 19.761011960289263,
+    "small_overlap_fraction": 0.07029568464776685
+  }
+]

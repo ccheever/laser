@@ -38,6 +38,28 @@ for(const path of paths) {
     console.log(`[observed] On-Demand candidate / eager DOM: ${fmt(row.geomean_ondemand_over_dom)}× geometric mean on ${row.files} valid parity files. The candidate is not a correct full validator; see candidate-disagreements.json.\n`);
     continue;
   }
+  if(environment.config.stage1) {
+    const summaries=rows.filter(r=>r.type==='summary');
+    console.log('| File | simdjson µs | Folded / simdjson | Separate / simdjson |\n|---|---:|---:|---:|');
+    for(const base of summaries.filter(r=>r.arm==='b-simdjson')) {
+      const ratios=['d-words','d-separate'].map(arm=>
+        summaries.find(r=>r.name===base.name&&r.arm===arm).ns_median/base.ns_median);
+      console.log(`| ${basename(base.name)} | ${fmt(base.ns_median/1000)} | ${ratios.map(r=>fmt(r)+'×').join(' | ')} |`);
+    }
+    console.log('\n| Arm | Parity geometric mean | Per-round geometric-mean range |\n|---|---:|---:|');
+    for(const arm of ['d-words','d-separate']) {
+      const roundRatios=[];
+      for(let round=0;round<environment.config.rounds;round++) {
+        const group=runs.filter(r=>r.arm===arm&&r.round===round&&r.valid);
+        roundRatios.push(geo(group.map(r=>r.ns_median/
+          runs.find(b=>b.arm==='b-simdjson'&&b.name===r.name&&b.round===round).ns_median)));
+      }
+      const summary=rows.find(r=>r.type==='set_summary'&&r.arm===arm);
+      console.log(`| ${arm} | ${fmt(summary.geomean_ratio_to_simdjson)}× | ${fmt(Math.min(...roundRatios))}–${fmt(Math.max(...roundRatios))}× |`);
+    }
+    console.log('');
+    continue;
+  }
   console.log('| Set | Tier | Files accepted / refused | (a) Rust | (c) O3 | (c) O0 | O0 / O3 |\n|---|---|---:|---:|---:|---:|---:|');
   for(const set of environment.config.sets) for(const tier of [1,2,3]) {
     const triplet=['a-rust','c-o3','c-o0'].map(arm=>rows.find(r=>r.type==='set_summary'&&r.set===set&&r.tier===tier&&r.arm===arm));

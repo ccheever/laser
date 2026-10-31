@@ -1,0 +1,8 @@
+{
+  "timestamp": "2026-10-31T03:14:34.709211+00:00",
+  "status": "[inferred] proposed only; before inspecting any held-out timings or profile results",
+  "bar": "word theorem plus geomean time <=1.10x raw LZ4_decompress_safe in each parity/heldout x fast/HC9 cell; block settings separately reported",
+  "stretch": "<=1.00x",
+  "proof_funding_gate": "competitive unverified word-shaped prototype on parity; freeze before held-out confirmation",
+  "raw_acceptance_exception": "strict format rejection differs from the raw API; must be named in the registered contract"
+}

@@ -1,0 +1,796 @@
+{
+  "session": "showcase/decomp/bench/recorded/studio-b-2.jsonl",
+  "environment": {
+    "type": "environment",
+    "timestamp": "2026-10-31T04:17:37.979Z",
+    "unofficial": true,
+    "hostname": "macstudio-charlie-apt101-b",
+    "release": "27.0.0",
+    "cpus": [
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra"
+    ],
+    "load": [
+      3.60888671875,
+      3.361328125,
+      3.1552734375
+    ],
+    "config": {
+      "bin": "/Users/ccheever/projects/laser-lanes/sc-decomp0/showcase/decomp/harness/target/release/decomp-harness",
+      "out": "/Users/ccheever/projects/laser-lanes/sc-decomp0/showcase/decomp/bench/recorded/studio-b-2.jsonl",
+      "rounds": 9,
+      "iters": 3,
+      "warmup": 1,
+      "sets": [
+        "parity",
+        "heldout"
+      ],
+      "profile": false
+    },
+    "binary_sha256": "2e779803aecaf4a6e9e6b2dbf4be4e211e4f8a67e372fc4c25716a6721aea83d",
+    "manifest_sha256": "6f9fa19902035b2e4a8dbadc591e0165b4220b92ee9a9be3158c6c6891ec6c37",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: aarch64-apple-darwin\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)\nTarget: arm64-apple-darwin27.0.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+    "node": "v26.11.1"
+  },
+  "loads": {
+    "min": 1.82275390625,
+    "max": 7.712890625
+  },
+  "tables": [
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "a-rust",
+      "files": 12,
+      "ratio": 4.796939333006943,
+      "gb_s": 1.2268290838323221,
+      "round_span_median": 1.0833273383893103
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-safe",
+      "files": 12,
+      "ratio": 1,
+      "gb_s": 5.885024687112137,
+      "round_span_median": 1.0802091841121093
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-strict",
+      "files": 12,
+      "ratio": 1.976804214067355,
+      "gb_s": 2.9770397317210593,
+      "round_span_median": 1.0799533043573422
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-fast",
+      "files": 12,
+      "ratio": 3.9468514826378644,
+      "gb_s": 1.4910681876428,
+      "round_span_median": 1.0881975619311388
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "c-o3",
+      "files": 12,
+      "ratio": 6.627529807280004,
+      "gb_s": 0.8879665362874324,
+      "round_span_median": 1.084456225609307
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "c-o0",
+      "files": 12,
+      "ratio": 259.4104023537304,
+      "gb_s": 0.0226861553496508,
+      "round_span_median": 1.0710816544111113
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "a-rust",
+      "files": 6,
+      "ratio": 4.658546451829603,
+      "gb_s": 1.1210387322928808,
+      "round_span_median": 1.0830504278363673
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 5.2224110086865565,
+      "round_span_median": 1.075023832221163
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 1.9943865802143488,
+      "gb_s": 2.6185550286470907,
+      "round_span_median": 1.0734993846129817
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-fast",
+      "files": 6,
+      "ratio": 3.8800119064385297,
+      "gb_s": 1.3459780883714394,
+      "round_span_median": 1.0881975619311388
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "c-o3",
+      "files": 6,
+      "ratio": 6.326772524038919,
+      "gb_s": 0.8254463059709702,
+      "round_span_median": 1.0870885779018213
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "c-o0",
+      "files": 6,
+      "ratio": 244.39843076049877,
+      "gb_s": 0.021368431018300275,
+      "round_span_median": 1.0705245740351506
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "a-rust",
+      "files": 6,
+      "ratio": 4.939443494335422,
+      "gb_s": 1.3426026751621927,
+      "round_span_median": 1.0833273383893103
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 6.631710049307227,
+      "round_span_median": 1.0802091841121093
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 1.9593768527736801,
+      "gb_s": 3.38460160939404,
+      "round_span_median": 1.0799533043573422
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-fast",
+      "files": 6,
+      "ratio": 4.0148424802900795,
+      "gb_s": 1.6517983163384466,
+      "round_span_median": 1.086269742394773
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "c-o3",
+      "files": 6,
+      "ratio": 6.9425842606941695,
+      "gb_s": 0.9552221190678268,
+      "round_span_median": 1.0839553758041314
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "c-o0",
+      "files": 6,
+      "ratio": 275.3444718933954,
+      "gb_s": 0.024085139620579774,
+      "round_span_median": 1.0734529443003384
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "a-rust",
+      "files": 12,
+      "ratio": 5.456568137392621,
+      "gb_s": 1.2975198846480689,
+      "round_span_median": 1.0851573195102269
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-safe",
+      "files": 12,
+      "ratio": 1,
+      "gb_s": 7.080005660203999,
+      "round_span_median": 1.07796486090776
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-strict",
+      "files": 12,
+      "ratio": 1.9962831976210034,
+      "gb_s": 3.546593824283718,
+      "round_span_median": 1.079436012019416
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-fast",
+      "files": 12,
+      "ratio": 4.510068819631333,
+      "gb_s": 1.5698220899393593,
+      "round_span_median": 1.0789474145851212
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "c-o3",
+      "files": 12,
+      "ratio": 7.914494212208252,
+      "gb_s": 0.8945619859425715,
+      "round_span_median": 1.0793712500348103
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "c-o0",
+      "files": 12,
+      "ratio": 307.6900144957934,
+      "gb_s": 0.02301018988804656,
+      "round_span_median": 1.072417565539084
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "a-rust",
+      "files": 6,
+      "ratio": 5.5229688594896515,
+      "gb_s": 1.2820218643223276,
+      "round_span_median": 1.0845109899955887
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 7.0805668338370795,
+      "round_span_median": 1.07796486090776
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 2.012120659937588,
+      "gb_s": 3.518957374085462,
+      "round_span_median": 1.078211806093605
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-fast",
+      "files": 6,
+      "ratio": 4.606386102308345,
+      "gb_s": 1.537119702208393,
+      "round_span_median": 1.0719779216863359
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "c-o3",
+      "files": 6,
+      "ratio": 7.983029333805488,
+      "gb_s": 0.8869523758171879,
+      "round_span_median": 1.0790330019280838
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "c-o0",
+      "files": 6,
+      "ratio": 307.19721860195347,
+      "gb_s": 0.023048928847925643,
+      "round_span_median": 1.072417565539084
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "a-rust",
+      "files": 6,
+      "ratio": 5.390965727943585,
+      "gb_s": 1.3132052564072774,
+      "round_span_median": 1.08535691275466
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 7.079444531047002,
+      "round_span_median": 1.0771646896851743
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 1.9805703924473137,
+      "gb_s": 3.5744473198446682,
+      "round_span_median": 1.08189518095602
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-fast",
+      "files": 6,
+      "ratio": 4.4157654842735985,
+      "gb_s": 1.603220224502385,
+      "round_span_median": 1.0789474145851212
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "c-o3",
+      "files": 6,
+      "ratio": 7.846547471624782,
+      "gb_s": 0.902236882737047,
+      "round_span_median": 1.0793712500348103
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "c-o0",
+      "files": 6,
+      "ratio": 308.1836009169499,
+      "gb_s": 0.02297151603778807,
+      "round_span_median": 1.0711350140510074
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "all",
+      "arm": "a-rust",
+      "files": 12,
+      "ratio": 4.677531890905156,
+      "gb_s": 1.4025535211896707,
+      "round_span_median": 1.0862846800118864
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-safe",
+      "files": 12,
+      "ratio": 1,
+      "gb_s": 6.560488824066004,
+      "round_span_median": 1.0949840913344564
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-strict",
+      "files": 12,
+      "ratio": 1.9772092785794053,
+      "gb_s": 3.318054843835052,
+      "round_span_median": 1.0920535072344102
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-fast",
+      "files": 12,
+      "ratio": 3.6866553736888035,
+      "gb_s": 1.7795232152393166,
+      "round_span_median": 1.0871968759802089
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "all",
+      "arm": "c-o3",
+      "files": 12,
+      "ratio": 6.9677353346298165,
+      "gb_s": 0.9415525287621377,
+      "round_span_median": 1.0899606151049759
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "all",
+      "arm": "c-o0",
+      "files": 12,
+      "ratio": 276.3744237306127,
+      "gb_s": 0.023737684317926007,
+      "round_span_median": 1.0805590830776102
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "64k",
+      "arm": "a-rust",
+      "files": 6,
+      "ratio": 4.596233936857261,
+      "gb_s": 1.1665218748604422,
+      "round_span_median": 1.0937207350680644
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 5.361607429319925,
+      "round_span_median": 1.0948855330715797
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 2.0016102052222666,
+      "gb_s": 2.6786471288622105,
+      "round_span_median": 1.0971668977521578
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-fast",
+      "files": 6,
+      "ratio": 3.6557902229812127,
+      "gb_s": 1.466606972034532,
+      "round_span_median": 1.0871968759802089
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "64k",
+      "arm": "c-o3",
+      "files": 6,
+      "ratio": 6.237847501595704,
+      "gb_s": 0.8595284556008098,
+      "round_span_median": 1.1026789615486694
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "64k",
+      "arm": "c-o0",
+      "files": 6,
+      "ratio": 240.120174550807,
+      "gb_s": 0.022328850290692502,
+      "round_span_median": 1.0797061410140283
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "whole",
+      "arm": "a-rust",
+      "files": 6,
+      "ratio": 4.7602678390637,
+      "gb_s": 1.6863433272838422,
+      "round_span_median": 1.0762040083757105
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 8.027445906488943,
+      "round_span_median": 1.0949840913344564
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 1.9531058150587228,
+      "gb_s": 4.110092676288299,
+      "round_span_median": 1.0918144998685018
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-fast",
+      "files": 6,
+      "ratio": 3.717781113070825,
+      "gb_s": 2.1592034771133717,
+      "round_span_median": 1.0866463951328267
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "whole",
+      "arm": "c-o3",
+      "files": 6,
+      "ratio": 7.783027026715464,
+      "gb_s": 1.031404089814221,
+      "round_span_median": 1.0816224839245605
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "whole",
+      "arm": "c-o0",
+      "files": 6,
+      "ratio": 318.102476126039,
+      "gb_s": 0.02523540842639751,
+      "round_span_median": 1.0805590830776102
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "all",
+      "arm": "a-rust",
+      "files": 12,
+      "ratio": 4.766503799497973,
+      "gb_s": 1.2195964532791206,
+      "round_span_median": 1.0835342844657938
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-safe",
+      "files": 12,
+      "ratio": 1,
+      "gb_s": 5.813211128409178,
+      "round_span_median": 1.091172960647246
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-strict",
+      "files": 12,
+      "ratio": 2.0309466399383123,
+      "gb_s": 2.8623160323826866,
+      "round_span_median": 1.0822798268398268
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-fast",
+      "files": 12,
+      "ratio": 3.815797243874524,
+      "gb_s": 1.5234591244964841,
+      "round_span_median": 1.0865131273054152
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "all",
+      "arm": "c-o3",
+      "files": 12,
+      "ratio": 6.272245385311477,
+      "gb_s": 0.9268150034472062,
+      "round_span_median": 1.085016943336336
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "all",
+      "arm": "c-o0",
+      "files": 12,
+      "ratio": 252.02087655255067,
+      "gb_s": 0.02306638722922237,
+      "round_span_median": 1.0808393325221084
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "a-rust",
+      "files": 6,
+      "ratio": 4.870495325145251,
+      "gb_s": 1.2106085886633098,
+      "round_span_median": 1.0835342844657938
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 5.896263471665341,
+      "round_span_median": 1.0999175082810027
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 2.0379181793373444,
+      "gb_s": 2.8932778221658477,
+      "round_span_median": 1.0822048758244887
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-fast",
+      "files": 6,
+      "ratio": 3.8947513097359865,
+      "gb_s": 1.513899862341925,
+      "round_span_median": 1.0561961805555555
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "c-o3",
+      "files": 6,
+      "ratio": 6.381084357300827,
+      "gb_s": 0.9240221789137166,
+      "round_span_median": 1.0792877874382516
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "c-o0",
+      "files": 6,
+      "ratio": 252.02269394138992,
+      "gb_s": 0.02339576400622309,
+      "round_span_median": 1.0808393325221084
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "a-rust",
+      "files": 6,
+      "ratio": 4.664732630649026,
+      "gb_s": 1.2286510460770281,
+      "round_span_median": 1.0817906412987586
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 5.731328626316573,
+      "round_span_median": 1.089271656001754
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 2.0239989495642727,
+      "gb_s": 2.8316855735278006,
+      "round_span_median": 1.0822798268398268
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-fast",
+      "files": 6,
+      "ratio": 3.7384437280919505,
+      "gb_s": 1.5330787469794989,
+      "round_span_median": 1.0865131273054152
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "c-o3",
+      "files": 6,
+      "ratio": 6.165262825361269,
+      "gb_s": 0.9296162691946115,
+      "round_span_median": 1.085016943336336
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "c-o0",
+      "files": 6,
+      "ratio": 252.01905917681657,
+      "gb_s": 0.022741647576326657,
+      "round_span_median": 1.080029336871777
+    }
+  ]
+}

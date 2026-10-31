@@ -18,14 +18,18 @@ showcase/json/harness/target/release/json-harness --check showcase/json/bench/ra
 showcase/json/harness/target/release/json-harness --bench showcase/json/bench/raw/generated/upstream/jsonexamples/twitter.json --arm c-o3 --tier 3 --iters 31 --warmup 10
 ```
 
-[observed] The single **`json-harness` binary contains all four arms**:
-`a-rust`, `b-simdjson`, `c-o3`, `c-o0`. It statically links the incumbent
-and Laser objects and depends only on system libraries (including libc++).
+[observed] The single **`json-harness` binary contains the four original arms**:
+`a-rust`, `b-simdjson`, `c-o3`, `c-o0`, plus the tier-(ii)-only `d-words`
+(folded UTF-8) and `d-separate` (the unchanged UTF-8 leaf, then indexing),
+and the tier-(iii)-only `p-stage2` prototype. It statically links the
+incumbent, Laser objects and hand-written leaves and depends only on system
+libraries (including libc++).
 It needs neither source, archives, `laser`, a compiler nor Cargo at runtime.
 An identical copy is at `bench/raw/handoff/json-harness` (SHA-256 in REPORT.md). Copy that executable to Studio A and use `--bin /absolute/path/json-harness`;
 generate input lists locally on Studio A from the same data archive. Absolute
 paths in Studio B's generated manifests/lists must not be copied as lists to
-a different checkout. There is no arm (d). `LASER_BIN=/absolute/path/laser`
+a different checkout. The old handoff binary predates the new tier-(ii) arms;
+rebuild to include them. `LASER_BIN=/absolute/path/laser`
 overrides the default root `target/debug/laser` at build time.
 
 [observed] The input manifest freezes ten explicitly named parity files,
@@ -46,7 +50,22 @@ a million-byte exponent-cancellation case; 3,000 arbitrary byte buffers;
 three tiers run with zero, `0xff` and seeded-random padding and rotating
 alignment modulo 64. The test checks that input and padding are unchanged,
 compares complete projection bytes on acceptance, and reports all disagreements.
+The two word arms also participate in tier (ii), including a sentinel check.
 The small display FNV hashes in `--check` are not the differential oracle.
+
+[observed] To time just stage 1 on parity inputs, including the separate
+UTF-8-pass ablation, use the same rotating runner with `--stage1`:
+
+```sh
+node showcase/json/bench/run.mjs --stage1 --sets parity --rounds 9 --iters 9 --warmup 5 --out showcase/json/bench/raw/stage1-session-1.jsonl
+node showcase/json/bench/run.mjs --stage1 --sets parity --rounds 9 --iters 9 --warmup 5 --out showcase/json/bench/raw/stage1-session-2.jsonl
+python3 showcase/json/proto/audit.py
+```
+
+[observed] The audit uses `lean --run` with a byte-matching warm pinned
+decoder, without `lake`. Set `JSON_MODEL_ROOT` if its default warm cache
+at `/Users/ccheever/projects/laser/validator` is elsewhere. Results and leaf
+microbenchmark commands are in [STAGE1.md](../proto/STAGE1.md).
 
 [observed] All benchmark buffer allocation, I/O, dispatch, initial full checks,
 warmup, calibration and projection are outside timing. Each sample batches
@@ -79,6 +98,59 @@ Rust and simdjson. It resets the serial cursor before every call. Profile
 shares use each file's median stage times and give files equal weight; the
 stage sum/full ratio checks that the split is a useful ablation. `analyze.mjs`
 adds per-round share and ratio ranges, not confidence intervals.
+
+[observed] The unverified stage-2 prototype adds `p-stage2` for tier (iii).
+Its full call uses arm (a)'s scalar index (including the unprojected `n`
+sentinel), the iterative Laser compact-tape builder and the separate named
+numeric conversion pass. `--stage serial` includes conversion;
+`--stage grammar` excludes it; `--stage convert` repeatedly converts an
+immutable copy of the returned spans prepared outside timing. The latter
+does no reindexing, parsing, copying or allocation inside timing.
+The normal differential includes this arm for tier (iii).
+
+```sh
+node showcase/json/bench/run.mjs --stage2 --sets parity --rounds 9 --iters 15 --warmup 5 --out showcase/json/bench/raw/stage2-1.jsonl
+node showcase/json/bench/run.mjs --stage2 --sets parity --rounds 9 --iters 15 --warmup 5 --out showcase/json/bench/raw/stage2-2.jsonl
+node showcase/json/proto/analyze-stage2.mjs showcase/json/bench/raw/stage2-1.jsonl showcase/json/bench/raw/stage2-2.jsonl
+```
+
+[observed] `--stage2` interleaves simdjson full/index/serial with prototype
+full/index/serial/grammar/conversion jobs and refuses any timing set other
+than parity. The default string scanner is the scalar Laser fallback.
+`JSON_STRING_LEAF_OBJECT=/absolute/path/strings.o` at Cargo build time replaces
+only the emitted scanner body with the fixed four-argument extern
+`json_string_scan(src,pos,limit,dst)`. The rest of stage 2 stays emitted Laser.
+Each measurement identifies the scanner mode and optional object SHA-256;
+the runner also records the executable hash. Build without that environment
+variable to restore the scalar fallback. Sources, fragment check, timing
+tables and the lowering blockers are in [STAGE2.md](../proto/STAGE2.md).
+
+[observed] Round 2 adds `--converter original|rust|simdjson` to prototype
+bench/check calls and to `--differential LIST`; `simdjson` is the default.
+It is a separate host pass over the returned spans, calling the linked
+5.0.4 bounded decimal converter. `--stage2 --diagnostics` interleaves two
+additional diagnostic arms, `p-stage2-nocheck` and `p-stage2-hand`, plus
+conversion controls. The former erases bounds and loop failure guards
+**only in a generated copy under `bench/raw/`**; integer checks remain.
+The latter is hand C of the same scalar-number/state-machine algorithm and
+tape. Both use the NEON leaf in the vector build. Neither is a ceiling.
+The checked `p-stage2` object is built before either diagnostic transformation.
+
+```sh
+JSON_STRING_LEAF_OBJECT="$PWD/showcase/json/bench/raw/stage2-leaf/strings.o" RUSTFLAGS='-C target-cpu=native' cargo build --manifest-path showcase/json/harness/Cargo.toml --release --offline
+node showcase/json/bench/run.mjs --stage2 --diagnostics --converter simdjson --sets parity --rounds 9 --iters 15 --warmup 5 --out showcase/json/bench/raw/stage2-r2-1.jsonl
+node showcase/json/bench/run.mjs --stage2 --diagnostics --converter simdjson --sets parity --rounds 9 --iters 15 --warmup 5 --out showcase/json/bench/raw/stage2-r2-2.jsonl
+node showcase/json/proto/analyze-stage2-r2.mjs showcase/json/bench/raw/stage2-r2-1.jsonl showcase/json/bench/raw/stage2-r2-2.jsonl
+python3 showcase/json/proto/profile-stage2.py --bin showcase/json/harness/target/release/json-harness --out showcase/json/bench/raw/stage2-r2-profile
+```
+
+[observed] The profile helper uses an opt-in in-process `SIGPROF` PC histogram
+and DWARF inline frames. It needs no task attachment or privileged counters.
+`JSON_SELF_PROFILE` must be absent from performance-session environments;
+the helper uses it only in separate diagnostic subprocesses. Profiling and
+performance sessions must run sequentially. The profile directory must be
+fresh. The eight profile runs cover grammar and original conversion on
+canada, citm_catalog, twitter and gsoc-2018; only parity files are opened.
 
 [observed] `--routes` reproduces the rejected On-Demand candidate experiment
 on valid parity files, using nine rounds and 15 samples in the stored run:

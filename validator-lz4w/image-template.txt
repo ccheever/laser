@@ -1,0 +1,25 @@
+import Validator.Arm64.Decode
+
+/-! [observed] Generated from the assembled decode.s by check_image.py --generate.
+Image SHA-256: 0804d1d0f3d95f276823c50eeb9252fc80d8aff5d47a5580a5c06b9933a1bc44.
+-- @ref LLP 0002.003.003#2-the-word-shaped-prototype — freeze the measured 250 words.
+-/
+namespace Lz4W.Image
+open Validator
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
+def words : List (BitVec 32) := [
+WORDS
+]
+
+def instructions : List Arm64.Instr := words.filterMap Arm64.decode
+
+theorem size_words : words.length = 250 := by decide
+
+theorem decodes : words.map Arm64.decode = instructions.map some := by decide
+
+theorem size_instructions : instructions.length = 250 := by decide
+
+#print axioms decodes
+end Lz4W.Image

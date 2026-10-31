@@ -1,0 +1,138 @@
+{
+  "case_categories": {
+    "capacity one short": 72,
+    "corpus truncation": 360,
+    "directed five final literals": 4,
+    "directed four final literals (raw spare-capacity exception)": 4,
+    "directed offset 1..64 / length 4..80": 19712,
+    "every block capacity one short": 6502,
+    "exhaustive single-byte substitution": 501075,
+    "exhaustive single-byte substitution with larger capacity": 501075,
+    "exhaustive small truncation": 1965,
+    "generated block": 6502,
+    "literal length exceeds capacity/32-bit accumulation": 5,
+    "match length exceeds capacity": 5,
+    "small seed": 98,
+    "small seed with larger capacity": 98
+  },
+  "cases": 1037477,
+  "corpus_blocks": 6502,
+  "corpus_decoded_bytes": 847754320,
+  "every_raw_disagreement": "agreement-raw-disagreements.jsonl",
+  "raw_disagreements_sha256": "f0d19240f17ca8ac6256196ee935346c8255d4b11466c5fffbbb0538a15907a3",
+  "raw_reference_disagreements": {
+    "ending-conditions": 49230,
+    "offset-zero": 21184
+  },
+  "results": {
+    "a-rust": {
+      "accepted": 696740,
+      "decoded_bytes": 921174654,
+      "refused": 340737
+    },
+    "b-safe": {
+      "accepted": 767154,
+      "decoded_bytes": 923829994,
+      "refused": 270323
+    },
+    "d-words": {
+      "accepted": 696740,
+      "decoded_bytes": 921174654,
+      "refused": 340737
+    },
+    "lean": {
+      "accepted": 696740,
+      "decoded_bytes": 921174654,
+      "refused": 340737
+    }
+  },
+  "sha256": {
+    "block_format": "dce3c34a8738c44ed1dffb48c73e30297fca98ba7881408dc228865912c9a42e",
+    "contract": "12ca6b090abae134311e16bee3e2fb8fa3e37d8c6f4213bd3e878d336d04ff1d",
+    "corpus_list": "eb6f73185c47bbe38b62a67eddfa5097191a466aae2bf099b4fdd036a94e33c0",
+    "executables": {
+      "harness": "28a7b2cc85ccde874eccf35f9d479ac5c97c9b63a233a14417897a5c557440d7",
+      "lean": "65b6f06d9f0d9953689928fc86025b86de14893a6c483bd73244574d86579781"
+    },
+    "packs": {
+      "dickens-fast-64k.l4s0": "79b2de281ce8224c49d9df43c1597691bf8d6dc49c591ed4e2ade85c2c9ad352",
+      "dickens-fast-whole.l4s0": "e30f8a9807fcb6973734edd8244f2bd6689bcc4ca7ef7fb5c7077cef9c5fc77f",
+      "dickens-hc9-64k.l4s0": "41f244212d97e770a7124602788acdddb7ee0b942b90d73d0af7414e589f5826",
+      "dickens-hc9-whole.l4s0": "630479bfda81683750c194a4faa1a08cd2b1cc96785caf46f2c18c7eaa7f8a0a",
+      "mozilla-fast-64k.l4s0": "cc6c3f464c647409aa6e0dbb4dbf6ae8f2b1bbb4ef335dcba8f7d505540aeffd",
+      "mozilla-fast-whole.l4s0": "75150897ceea7699b4bb50b706210707c163fb38867de7c5cb71a03fa3e64cc7",
+      "mozilla-hc9-64k.l4s0": "69ae1b6d75126a77f5d0c244cbbaf46931a6519527729331e22ad5f414435466",
+      "mozilla-hc9-whole.l4s0": "913af0b14ba9d924dc88892707a4d5c56bd59907f0c235780139582ee2ddf000",
+      "mr-fast-64k.l4s0": "db8a7ba41b470f3703b7b79a4ca752f1e2e74c1c891eafae2e2effc55a1b8e26",
+      "mr-fast-whole.l4s0": "4e071e0d28a0bfb87170bf62a53fc77d5b78faa4ea6bfa6e7382352e992fefe2",
+      "mr-hc9-64k.l4s0": "aa39dae60c6e253b65480c994207046f787b3db45e814c7e81f05bfbcba53018",
+      "mr-hc9-whole.l4s0": "cbb30f2fe0dd1087dde73b2fc89bdb2a268c348066dcd6148cd4931d58be4f81",
+      "nci-fast-64k.l4s0": "6a6b6bd9d73e7a5eb129e298214bcbb0206ad3554ad17cedd87806859dcf9ce4",
+      "nci-fast-whole.l4s0": "49cca0b59613200ee1acf0d6882b4fa3fe14381eceedd45be148ea920318e890",
+      "nci-hc9-64k.l4s0": "90d3a8a93fdb62f1cf54280fb9ea75d9c0d77dae513ac103187f8d5cc22b2e27",
+      "nci-hc9-whole.l4s0": "a0bf8a009869b189303ac337fd522be7b4e5e07c5a51c0d1c4771d64ba75130c",
+      "ooffice-fast-64k.l4s0": "107d6d309787bbcdc0bbdcd53c6a7be78179328b3e060c8666dd2e292b57b1c6",
+      "ooffice-fast-whole.l4s0": "ff4195226600d4f1df06cd246ed33eb8ee6842a3b2aa903acfd93102b5f19fbc",
+      "ooffice-hc9-64k.l4s0": "dca72a9480721a12e2ba73f9770f2a028f46fda72e36cab8a579b81d5c748e5a",
+      "ooffice-hc9-whole.l4s0": "099f645a0b064596e2b3318f23bd90c45c7053792c9aa81e8d896e61d75bd898",
+      "osdb-fast-64k.l4s0": "44c5524be10b1b080f891754b93ebd0695c1807974ea3b5439f8ced13ffa6066",
+      "osdb-fast-whole.l4s0": "fe6e919f2476113819185a1bf1245d5028f2730e15408acc5d1eefcb31244e23",
+      "osdb-hc9-64k.l4s0": "cf24affc52ef9ec932d17cf0cab55b871e268769915f97141aca5a1667f87f06",
+      "osdb-hc9-whole.l4s0": "8c7903cf772a6bce65f2032b661477da1785862e9f1e19854417fafe18241568",
+      "reymont-fast-64k.l4s0": "b2523f1b2764cf6197452efe9c14a087829255bfb9429c8f67be8260647c65b8",
+      "reymont-fast-whole.l4s0": "6face3b27ad4021fa67ad1f40d9893c8c3d166673158e6aa82be3344791d33d3",
+      "reymont-hc9-64k.l4s0": "d25edb72b4b6eb58fc65d17e1ea7b0fafbdf84a008f3a9a4dfeb493625966ac3",
+      "reymont-hc9-whole.l4s0": "13a9e2b80431346a0ddbfb726093b42e557149e39d5584767ca6e107af2f849f",
+      "samba-fast-64k.l4s0": "fa2c50c382994b4434c40e08a76270dc906eb1d90f8f3d814efe7217e3ba6af2",
+      "samba-fast-whole.l4s0": "9873e45d89cb327c29a328021db2f6e797ee6e8be084d47eb07c333547e63461",
+      "samba-hc9-64k.l4s0": "fb6f469b4e3b63ffa7f0be337ceb16656e029747a053957f0942ba0f76cef827",
+      "samba-hc9-whole.l4s0": "40e2ab1beaf8795b8dc7c8022687bee476e4714f3a8235ff98217f4cd0453177",
+      "sao-fast-64k.l4s0": "68ff2b84446c058472e02d13fef85d6e6fffd1b5b25cbc4fff33c4a2529ed25e",
+      "sao-fast-whole.l4s0": "eb7a1edcdb2deef2c5a449baae64f3978eaa5fd62070af8358aed76bce159ebf",
+      "sao-hc9-64k.l4s0": "2b2afd2fb01e62b91a9ea3bea9f192907b460da59ebf835cfd76041a2048b325",
+      "sao-hc9-whole.l4s0": "70c54942239052b3f79b38e9deb28fe666f7077fc3ed82fdd1e1c6210e828be8",
+      "webster-fast-64k.l4s0": "d01fd2d02dcc7ce8d7d39bc3f81ddc1fd16cf013701083ec2698e78fe2b85ae7",
+      "webster-fast-whole.l4s0": "7db9920c6a2854ea522a04b2865d8d0ab101f219498f23747690cdce7b2fdf44",
+      "webster-hc9-64k.l4s0": "ce761eebd309594c0597ad8ce30f73be3bb92138055da35d5a05b13de39cd056",
+      "webster-hc9-whole.l4s0": "470bdfb66958379b8c3b842455910b8e455875b788e847cc1522f7d7ffadd3a5",
+      "x-ray-fast-64k.l4s0": "7339f2f749637ca412575372d690e67ac935540149a6eb069b116adb5f52aa80",
+      "x-ray-fast-whole.l4s0": "0f3464981ff11b4e45992c966d5b393fb32f970a2d3493126a3ef0d22c8da05c",
+      "x-ray-hc9-64k.l4s0": "7904cb7aac841a59182163a1b53d19b95d888dc22516c4d2d7b35fa8a124a138",
+      "x-ray-hc9-whole.l4s0": "6d7061958839cf41c06b73c4f6947455ba444d51eef4e81ee019c6b3f7e5faaf",
+      "xml-fast-64k.l4s0": "e06cb4b0f1fb2c832084ae315f0c09c5dc2afac6cd2ff0ced1c0d3c4be822c44",
+      "xml-fast-whole.l4s0": "efb0b5c6bb8d872ee61894d6eb3bae0a302ff18c32e7bf8c33bbb24f57cbddc1",
+      "xml-hc9-64k.l4s0": "7c7e34125b642eb01b5b88b9b02b2bfee3b6fff92d04f2a57fd59d615eb77649",
+      "xml-hc9-whole.l4s0": "dcd8ce277b00ae8c2f024b3ee9593668ac60df8b8c28672b8d2532193427cf60"
+    },
+    "sources": {
+      "showcase/decomp/harness/src/decode.rs": "4535321dc48fd4b9d28f3dedf119b988befd12f96e10d0f0f3dd3622375b43db",
+      "showcase/decomp/harness/src/differential.rs": "9fa4b0bd3788177b46f6f38efb71f5a463b854da769bbe29c8522150d955633e",
+      "showcase/decomp/harness/src/guard.rs": "d3c1a3843dc131c89523b6d3c50f55a0b5f0999a302f4322ecc13e9abc444b1e",
+      "showcase/decomp/harness/src/lib.rs": "b3617d1425731b07de854359e8748a8ec793d558e270fb5a80560701443ea829",
+      "showcase/decomp/harness/src/main.rs": "54fb08bb29138acae4bcfde394d21ab54b307e528ffcb3f6a922b2f327386099",
+      "showcase/decomp/harness/src/spec_dump.rs": "f310d7247b1b9358b11ceaa18ed9216f527940b17557ab7f37d0d1f0c085a958",
+      "showcase/decomp/harness/src/stats.rs": "a7871072770b1b714802d61d3c96722dceb88757c8ca419b45fe4e9f73a83738",
+      "showcase/decomp/harness/src/timing.rs": "34c5df0dc268ec181a4f60a6f868c29f085fe70f3e1c57baa7f954cee8ad5c45",
+      "validator-lz4/Lz4Spec/Axioms.lean": "39083af0838d900a4229bd115495918697b72cec5aec010f8612e9173cdeb095",
+      "validator-lz4/Lz4Spec/Boundaries.lean": "c06105f71dce5c61bfb8ce9a89400d05bb113eb03f8f356c1e199f1705677a1e",
+      "validator-lz4/Lz4Spec/MaxOutput.lean": "d83fed4d7ffcfa3851b4c96605047544ee8929c408a068ab3c2ea9656d2256c3",
+      "validator-lz4/Lz4Spec/Properties.lean": "4f442ce8850b7e1c0ec7f592f2dcac3a0a7c05f10416b69bc7599b1a47d15786",
+      "validator-lz4/Lz4Spec/Sanity.lean": "76d14b507682f3411248ce076dfa79ab3056979316cbb086d128a5d93fdf6964",
+      "validator-lz4/Lz4Spec/Spec.lean": "66ac6f8c29515203944995554307a4f4c1f0ee993454c111d938a032368683e6",
+      "validator-lz4/Main.lean": "4f7b21032275d89d33a7ebb0a619da39a0f69c0b6ac1ec91113f54571eceef0e",
+      "validator-lz4/differential.py": "17532a81cb81a6c6c399f9ba32897c7ff84fa1184782e776dad5a59a5c38a7ce",
+      "validator-lz4/lakefile.toml": "b98a3409c61ff8c738c6bda57505f692f30fce3fb5b9c2a9734ea44d5c5920f9",
+      "validator-lz4/lean-toolchain": "d5edba4e4b8faad9c1baeadb265716d20d03be4d1a2647dc5e35b0c0325bea7b"
+    },
+    "transport": {
+      "a-rust.bin": "9beaeaf4b0e5eea1bbbb2648c3ff0f399c3fbc24a2c0ad00e57a1aefff5eac68",
+      "b-safe.bin": "3fe20af8abba60a837737b2d706d1c66ebff33d5c13812b63b135921c120ce76",
+      "cases.bin": "0f11372bb37f8e6ac6cae479f715ca538032576dc87c4907656676c088ed9f3c",
+      "d-words.bin": "9beaeaf4b0e5eea1bbbb2648c3ff0f399c3fbc24a2c0ad00e57a1aefff5eac68",
+      "lean.bin": "9beaeaf4b0e5eea1bbbb2648c3ff0f399c3fbc24a2c0ad00e57a1aefff5eac68"
+    }
+  },
+  "status": "[observed] Complete byte comparison; strict format adjudicates raw API gaps.",
+  "strict_comparisons": 2074954,
+  "unexpected_disagreements": []
+}

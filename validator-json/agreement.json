@@ -1,0 +1,78 @@
+{
+  "provenance": "observed",
+  "cases": 36157,
+  "corpus_files": 1917,
+  "comparisons_with_JsonSpec": 144628,
+  "byte_equality": "entire canonical projection and entire numeric-kind side channel",
+  "groups": {
+    "directed": 30,
+    "depth-1": 1,
+    "depth-2": 1,
+    "depth-31": 1,
+    "depth-32": 1,
+    "depth-127": 1,
+    "depth-255": 1,
+    "depth-1022": 1,
+    "depth-1023": 1,
+    "depth-1024": 1,
+    "depth-1025": 1,
+    "depth-2048": 1,
+    "exact-overflow-midpoint": 1,
+    "one-below-overflow-midpoint": 1,
+    "rounding-edges": 7,
+    "cancelling-long-exponent": 1,
+    "invalid-utf8-in-string": 45,
+    "corpus": 1917,
+    "truncation": 7584,
+    "single-byte-flip": 5682,
+    "all-small-truncations": 54,
+    "exhaustive-small-byte-flip": 13824,
+    "random-bytes": 3000,
+    "random-number": 3000,
+    "generated-structured": 1000
+  },
+  "results": {
+    "JsonSpec": {
+      "accepted": 4220,
+      "projection_bytes": 43479108,
+      "numeric_events": 1125593,
+      "rejected": 31937
+    },
+    "a-rust": {
+      "accepted": 4220,
+      "projection_bytes": 43479108,
+      "numeric_events": 1125593,
+      "rejected": 31937
+    },
+    "b-simdjson": {
+      "accepted": 4220,
+      "projection_bytes": 43479108,
+      "numeric_events": 1125593,
+      "rejected": 31937
+    },
+    "c-o3": {
+      "accepted": 4220,
+      "projection_bytes": 43479108,
+      "numeric_events": 1125593,
+      "rejected": 31937
+    },
+    "c-o0": {
+      "accepted": 4220,
+      "projection_bytes": 43479108,
+      "numeric_events": 1125593,
+      "rejected": 31937
+    }
+  },
+  "input_bytes_sha256": "0073bf9973d32f2f16f6c4284aaa4aa9b7b264d3b2cadf05c36192de588721f3",
+  "corpus_list_sha256": "7804e837176481b41087b184ca07e3eea6313d6782df9624237a556d634aa15f",
+  "lean_executable_sha256": "9f0d30013f9713c58cf01a102d2ad9a4a54ed4a231fa221ad06c5b315d7a4777",
+  "harness_executable_sha256": "3296c6e4ef8d78b7ae547a2564243b3619ac506c917df41ed5ea660e5b5a1a01",
+  "spec_source_sha256": {
+    "JsonSpec/Boundaries.lean": "54bc0e389b396b6067858efde209db4f95001f397401f689bbddbd45d92b39e8",
+    "JsonSpec/Fuel.lean": "3bfbbe38124e1cc052889ef1581c505a4c7ddd1cd29d60ba662ca13343ea399c",
+    "JsonSpec/Projection.lean": "c34d519cb3706ca525cd571e9d7eb175768ecb653e7d038381be141ef6b5bf93",
+    "JsonSpec/Sanity.lean": "c7d85a80431de79376ef691cb420ec8db85e4ab5332311f796e17baa0e587bbc",
+    "JsonSpec/Spec.lean": "1422852fa0e9cd4825a17bf58e45cc82043226c026cbaabf656c404de321c1bf"
+  },
+  "disagreements": []
+}

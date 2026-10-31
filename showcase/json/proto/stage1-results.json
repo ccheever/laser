@@ -1,0 +1,339 @@
+{
+  "status": "observed; unverified, unofficial Studio B; parity only",
+  "sessions": [
+    {
+      "environment": {
+        "type": "environment",
+        "timestamp": "2026-10-31T01:16:57.069Z",
+        "unofficial": true,
+        "hostname": "macstudio-charlie-apt101-b",
+        "platform": "darwin",
+        "release": "27.0.0",
+        "load": [
+          3.9765625,
+          7.09716796875,
+          6.23583984375
+        ],
+        "config": {
+          "bin": "/Users/ccheever/projects/laser-lanes/sc-json1a/showcase/json/harness/target/release/json-harness",
+          "rounds": 9,
+          "iters": 9,
+          "warmup": 5,
+          "out": "/Users/ccheever/projects/laser-lanes/sc-json1a/showcase/json/bench/raw/stage1/final-1.jsonl",
+          "sets": [
+            "parity"
+          ],
+          "profile": false,
+          "routes": false,
+          "stage1": true
+        },
+        "binary_sha256": "337da1c8202ee05bcd379eea80750d08914d8f5842b605bf5724d4b900ff1632",
+        "manifest_sha256": "770b737caa1975419cfc1ab30015f78f26c6fc7ad52d764191ef9741d6901d83",
+        "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: aarch64-apple-darwin\nrelease: 1.99.1\nLLVM version: 23.1.1",
+        "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)\nTarget: arm64-apple-darwin27.0.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+        "node": "v26.11.1",
+        "cpu": "Apple M5 Ultra",
+        "logical_cpus": 36
+      },
+      "complete": {
+        "type": "complete",
+        "timestamp": "2026-10-31T01:16:59.804Z",
+        "measurements": 270,
+        "failures": 0
+      },
+      "inputs": [
+        {
+          "name": "jsonexamples/canada.json",
+          "bytes": 2251051,
+          "simdjson_ns": 272583,
+          "d-words_ns": 339750,
+          "d-words_ratio": 1.246409350546439,
+          "d-separate_ns": 356792,
+          "d-separate_ratio": 1.3089297571748788
+        },
+        {
+          "name": "jsonexamples/citm_catalog.json",
+          "bytes": 1727204,
+          "simdjson_ns": 144916.5,
+          "d-words_ns": 267208,
+          "d-words_ratio": 1.8438756111277874,
+          "d-separate_ns": 270416,
+          "d-separate_ratio": 1.8660124968516352
+        },
+        {
+          "name": "jsonexamples/github_events.json",
+          "bytes": 65132,
+          "simdjson_ns": 5153.640625,
+          "d-words_ns": 8306,
+          "d-words_ratio": 1.6116762119011743,
+          "d-separate_ns": 8394.53125,
+          "d-separate_ratio": 1.6288546021774655
+        },
+        {
+          "name": "jsonexamples/gsoc-2018.json",
+          "bytes": 3327831,
+          "simdjson_ns": 299417,
+          "d-words_ns": 317959,
+          "d-words_ratio": 1.0619270114923334,
+          "d-separate_ns": 310333,
+          "d-separate_ratio": 1.0364575157723175
+        },
+        {
+          "name": "jsonexamples/instruments.json",
+          "bytes": 220346,
+          "simdjson_ns": 22070.3125,
+          "d-words_ns": 33713.5,
+          "d-words_ratio": 1.5275497345132742,
+          "d-separate_ns": 33760.375,
+          "d-separate_ratio": 1.529673628318584
+        },
+        {
+          "name": "jsonexamples/marine_ik.json",
+          "bytes": 2983466,
+          "simdjson_ns": 424791,
+          "d-words_ns": 615375,
+          "d-words_ratio": 1.4486535731689232,
+          "d-separate_ns": 598583,
+          "d-separate_ratio": 1.4091235454611797
+        },
+        {
+          "name": "jsonexamples/mesh.json",
+          "bytes": 723597,
+          "simdjson_ns": 92885.5,
+          "d-words_ns": 116166.5,
+          "d-words_ratio": 1.2506419193523208,
+          "d-separate_ns": 113271,
+          "d-separate_ratio": 1.2194691313498878
+        },
+        {
+          "name": "jsonexamples/numbers.json",
+          "bytes": 150124,
+          "simdjson_ns": 17697.9375,
+          "d-words_ns": 23020.875,
+          "d-words_ratio": 1.300765979086546,
+          "d-separate_ns": 21875,
+          "d-separate_ratio": 1.2360197339379235
+        },
+        {
+          "name": "jsonexamples/twitter.json",
+          "bytes": 631515,
+          "simdjson_ns": 60093.75,
+          "d-words_ns": 95250,
+          "d-words_ratio": 1.5850234009360376,
+          "d-separate_ns": 95145.75,
+          "d-separate_ratio": 1.5832886115444618
+        },
+        {
+          "name": "jsonexamples/update-center.json",
+          "bytes": 533178,
+          "simdjson_ns": 43875,
+          "d-words_ns": 67791.75,
+          "d-words_ratio": 1.545111111111111,
+          "d-separate_ns": 69614.75,
+          "d-separate_ratio": 1.5866609686609687
+        }
+      ],
+      "set_summaries": [
+        {
+          "type": "set_summary",
+          "set": "parity",
+          "tier": 2,
+          "arm": "d-words",
+          "files": 10,
+          "refused": 0,
+          "geomean_ratio_to_simdjson": 1.4256247380034583,
+          "round_geomean_range": [
+            1.4005292555312496,
+            1.4322309682139645
+          ]
+        },
+        {
+          "type": "set_summary",
+          "set": "parity",
+          "tier": 2,
+          "arm": "d-separate",
+          "files": 10,
+          "refused": 0,
+          "geomean_ratio_to_simdjson": 1.42136396453023,
+          "round_geomean_range": [
+            1.3966264697537798,
+            1.4218842158748035
+          ]
+        }
+      ],
+      "raw_log": "../bench/raw/stage1/final-1.jsonl",
+      "raw_sha256": "c8edc9b314e3b4b5e75590871969e2182617137d698736331ca662de3c27ca66",
+      "load_1m_range": [
+        3.9765625,
+        4.05810546875
+      ]
+    },
+    {
+      "environment": {
+        "type": "environment",
+        "timestamp": "2026-10-31T01:17:56.885Z",
+        "unofficial": true,
+        "hostname": "macstudio-charlie-apt101-b",
+        "platform": "darwin",
+        "release": "27.0.0",
+        "load": [
+          2.833984375,
+          6.22119140625,
+          5.966796875
+        ],
+        "config": {
+          "bin": "/Users/ccheever/projects/laser-lanes/sc-json1a/showcase/json/harness/target/release/json-harness",
+          "rounds": 9,
+          "iters": 9,
+          "warmup": 5,
+          "out": "/Users/ccheever/projects/laser-lanes/sc-json1a/showcase/json/bench/raw/stage1/final-2.jsonl",
+          "sets": [
+            "parity"
+          ],
+          "profile": false,
+          "routes": false,
+          "stage1": true
+        },
+        "binary_sha256": "337da1c8202ee05bcd379eea80750d08914d8f5842b605bf5724d4b900ff1632",
+        "manifest_sha256": "770b737caa1975419cfc1ab30015f78f26c6fc7ad52d764191ef9741d6901d83",
+        "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: aarch64-apple-darwin\nrelease: 1.99.1\nLLVM version: 23.1.1",
+        "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)\nTarget: arm64-apple-darwin27.0.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+        "node": "v26.11.1",
+        "cpu": "Apple M5 Ultra",
+        "logical_cpus": 36
+      },
+      "complete": {
+        "type": "complete",
+        "timestamp": "2026-10-31T01:17:59.586Z",
+        "measurements": 270,
+        "failures": 0
+      },
+      "inputs": [
+        {
+          "name": "jsonexamples/canada.json",
+          "bytes": 2251051,
+          "simdjson_ns": 285959,
+          "d-words_ns": 356042,
+          "d-words_ratio": 1.2450805884759704,
+          "d-separate_ns": 357791,
+          "d-separate_ratio": 1.2511968498980623
+        },
+        {
+          "name": "jsonexamples/citm_catalog.json",
+          "bytes": 1727204,
+          "simdjson_ns": 151958.5,
+          "d-words_ns": 281375,
+          "d-words_ratio": 1.8516568668419338,
+          "d-separate_ns": 284500,
+          "d-separate_ratio": 1.8722216921067265
+        },
+        {
+          "name": "jsonexamples/github_events.json",
+          "bytes": 65132,
+          "simdjson_ns": 5416.671875,
+          "d-words_ns": 8727.875,
+          "d-words_ratio": 1.6112984506745667,
+          "d-separate_ns": 8826.8125,
+          "d-separate_ratio": 1.6295638177270984
+        },
+        {
+          "name": "jsonexamples/gsoc-2018.json",
+          "bytes": 3327831,
+          "simdjson_ns": 306000,
+          "d-words_ns": 313667,
+          "d-words_ratio": 1.0250555555555556,
+          "d-separate_ns": 311750,
+          "d-separate_ratio": 1.0187908496732025
+        },
+        {
+          "name": "jsonexamples/instruments.json",
+          "bytes": 220346,
+          "simdjson_ns": 23046.875,
+          "d-words_ns": 35500,
+          "d-words_ratio": 1.5403389830508474,
+          "d-separate_ns": 35619.75,
+          "d-separate_ratio": 1.5455349152542373
+        },
+        {
+          "name": "jsonexamples/marine_ik.json",
+          "bytes": 2983466,
+          "simdjson_ns": 423583,
+          "d-words_ns": 620042,
+          "d-words_ratio": 1.4638028438346204,
+          "d-separate_ns": 620500,
+          "d-separate_ratio": 1.4648840959150864
+        },
+        {
+          "name": "jsonexamples/mesh.json",
+          "bytes": 723597,
+          "simdjson_ns": 93198,
+          "d-words_ns": 117375,
+          "d-words_ratio": 1.25941543809953,
+          "d-separate_ns": 117875,
+          "d-separate_ratio": 1.2647803600935643
+        },
+        {
+          "name": "jsonexamples/numbers.json",
+          "bytes": 150124,
+          "simdjson_ns": 18658.875,
+          "d-words_ns": 23270.8125,
+          "d-words_ratio": 1.2471712522861105,
+          "d-separate_ns": 23049.5,
+          "d-separate_ratio": 1.2353102746012286
+        },
+        {
+          "name": "jsonexamples/twitter.json",
+          "bytes": 631515,
+          "simdjson_ns": 63218.75,
+          "d-words_ns": 100062.5,
+          "d-words_ratio": 1.582797825012358,
+          "d-separate_ns": 100354,
+          "d-separate_ratio": 1.5874087988136432
+        },
+        {
+          "name": "jsonexamples/update-center.json",
+          "bytes": 533178,
+          "simdjson_ns": 45895.875,
+          "d-words_ns": 69573,
+          "d-words_ratio": 1.515887865739568,
+          "d-separate_ns": 69927,
+          "d-separate_ratio": 1.5236009772120043
+        }
+      ],
+      "set_summaries": [
+        {
+          "type": "set_summary",
+          "set": "parity",
+          "tier": 2,
+          "arm": "d-words",
+          "files": 10,
+          "refused": 0,
+          "geomean_ratio_to_simdjson": 1.415783310412403,
+          "round_geomean_range": [
+            1.3490989043812087,
+            1.4228887425201375
+          ]
+        },
+        {
+          "type": "set_summary",
+          "set": "parity",
+          "tier": 2,
+          "arm": "d-separate",
+          "files": 10,
+          "refused": 0,
+          "geomean_ratio_to_simdjson": 1.419734905860773,
+          "round_geomean_range": [
+            1.3414789909762246,
+            1.4244798631472613
+          ]
+        }
+      ],
+      "raw_log": "../bench/raw/stage1/final-2.jsonl",
+      "raw_sha256": "432e6ea12a2983525e96ff8f05fe745d411d7cbb2e2214de76cc235e50d45c34",
+      "load_1m_range": [
+        2.833984375,
+        2.833984375
+      ]
+    }
+  ]
+}

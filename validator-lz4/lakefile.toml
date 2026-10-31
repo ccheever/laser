@@ -1,0 +1,9 @@
+name = "lz4-spec"
+defaultTargets = ["Lz4Spec", "lz4-spec"]
+
+[[lean_lib]]
+name = "Lz4Spec"
+
+[[lean_exe]]
+name = "lz4-spec"
+root = "Main"

@@ -1,7 +1,14 @@
 //! [inferred] Common allocation, call boundary and canonical projection, specified in CONTRACT.md.
+pub mod conversion;
 pub mod differential;
 pub mod parser;
+#[cfg(test)]
+mod r3_tests;
+pub mod spec_dump;
+mod stage2;
 pub mod timing;
+#[cfg(test)]
+mod words_tests;
 use std::{
     ffi::{CStr, c_char, c_void},
     hint::black_box,
@@ -29,15 +36,51 @@ pub enum Arm {
     Simdjson,
     LaserO3,
     LaserO0,
+    Words,
+    WordsSeparate,
+    Stage2O3,
+    Stage2NoCheck,
+    Stage2Hand,
+    Stage2R3,
 }
 impl Arm {
-    pub const ALL: [Self; 4] = [Self::Rust, Self::Simdjson, Self::LaserO3, Self::LaserO0];
+    pub const ALL: [Self; 10] = [
+        Self::Rust,
+        Self::Simdjson,
+        Self::LaserO3,
+        Self::LaserO0,
+        Self::Words,
+        Self::WordsSeparate,
+        Self::Stage2O3,
+        Self::Stage2NoCheck,
+        Self::Stage2Hand,
+        Self::Stage2R3,
+    ];
+    pub fn prototype(self) -> bool {
+        matches!(
+            self,
+            Self::Stage2O3 | Self::Stage2NoCheck | Self::Stage2Hand | Self::Stage2R3
+        )
+    }
+    pub fn supports(self, tier: usize) -> bool {
+        match self {
+            Self::Words | Self::WordsSeparate => tier == 2,
+            Self::Stage2O3 | Self::Stage2NoCheck | Self::Stage2Hand | Self::Stage2R3 => tier == 3,
+            _ => true,
+        }
+    }
     pub fn name(self) -> &'static str {
         match self {
             Self::Rust => "a-rust",
             Self::Simdjson => "b-simdjson",
             Self::LaserO3 => "c-o3",
             Self::LaserO0 => "c-o0",
+            Self::Words => "d-words",
+            Self::WordsSeparate => "d-separate",
+            Self::Stage2O3 => "p-stage2",
+            Self::Stage2NoCheck => "p-stage2-nocheck",
+            Self::Stage2Hand => "p-stage2-hand",
+            Self::Stage2R3 => "p-stage2-r3",
         }
     }
     pub fn parse(s: &str) -> Result<Self, String> {
@@ -98,6 +141,10 @@ impl Workspace {
     }
 }
 unsafe extern "C" {
+    pub fn json_stage1(src: *const u8, n: usize, index: *mut u32, scratch: *mut u64) -> usize;
+    fn json_stage1_index(src: *const u8, n: usize, index: *mut u32, scratch: *mut u64) -> usize;
+    fn utf8_validate(src: *const u8, n: usize) -> bool;
+    pub fn json_string_scan(src: *const u8, pos: usize, limit: usize, dst: *mut u8) -> usize;
     fn json_simd_new(capacity: usize) -> *mut c_void;
     fn json_simd_free(ctx: *mut c_void);
     fn json_simd_name() -> *const c_char;
@@ -134,10 +181,12 @@ pub struct Engine {
     pub tier: usize,
     pub w: Workspace,
     ctx: *mut c_void,
+    prototype: Option<stage2::Prototype>,
 }
 impl Engine {
     pub fn new(arm: Arm, tier: usize, n: usize) -> Self {
         assert!((1..=3).contains(&tier));
+        assert!(arm.supports(tier), "arm does not implement this tier");
         let ctx = if arm == Arm::Simdjson {
             unsafe { json_simd_new(n) }
         } else {
@@ -152,6 +201,7 @@ impl Engine {
             tier,
             w: Workspace::new(n),
             ctx,
+            prototype: arm.prototype().then(|| stage2::Prototype::new(n, arm)),
         }
     }
     // [inferred] All callers supply n+64 readable immutable bytes, even when the scalar arm reads n.
@@ -159,6 +209,48 @@ impl Engine {
         assert!(padded.len() >= n + 64 && self.w.strings.len() >= n + 64);
         let src = black_box(&padded[..n]);
         let valid = match self.arm {
+            Arm::Words | Arm::WordsSeparate => {
+                assert!(stage == 0);
+                let count = unsafe {
+                    if self.arm == Arm::Words {
+                        json_stage1(
+                            src.as_ptr(),
+                            n,
+                            self.w.indexes.as_mut_ptr(),
+                            std::ptr::null_mut(),
+                        )
+                    } else if utf8_validate(src.as_ptr(), n) {
+                        json_stage1_index(
+                            src.as_ptr(),
+                            n,
+                            self.w.indexes.as_mut_ptr(),
+                            std::ptr::null_mut(),
+                        )
+                    } else {
+                        usize::MAX
+                    }
+                };
+                self.w.nindex = if count == usize::MAX { 0 } else { count };
+                count != usize::MAX
+            }
+            Arm::Stage2O3 | Arm::Stage2NoCheck | Arm::Stage2Hand | Arm::Stage2R3 => {
+                let p = self.prototype.as_mut().unwrap();
+                if stage == 6 || stage == 7 {
+                    p.replay_leaf(src, &mut self.w.strings, stage == 7);
+                    return true;
+                }
+                if stage == 5 {
+                    p.convert(src, &mut self.w.numeric, true);
+                    return true;
+                }
+                if stage != 2 && stage != 4 && !parser::index(src, &mut self.w) {
+                    false
+                } else if stage == 1 {
+                    true
+                } else {
+                    p.serial(src, n, &mut self.w, self.arm)
+                }
+            }
             Arm::Rust => {
                 if stage != 2 && !parser::index(src, &mut self.w) {
                     false
@@ -196,12 +288,19 @@ impl Engine {
                 ok
             }
         };
-        if valid && self.tier == 3 && stage != 1 && self.arm != Arm::Simdjson {
-            parser::convert_numbers_outside_claim(src, &mut self.w);
+        if valid && self.tier == 3 && stage != 1 && stage != 4 && self.arm != Arm::Simdjson {
+            if let Some(p) = &mut self.prototype {
+                p.convert(src, &mut self.w.numeric, false);
+            } else {
+                parser::convert_numbers_outside_claim(src, &mut self.w);
+            }
         }
         black_box(valid)
     }
     pub fn projection(&mut self) -> Vec<u8> {
+        if let Some(p) = &self.prototype {
+            return p.projection(&self.w.strings);
+        }
         if self.arm == Arm::Simdjson {
             let c = unsafe {
                 json_simd_project(
@@ -217,6 +316,32 @@ impl Engine {
             self.w.nstring = c.strings;
         }
         self.w.projection(self.tier)
+    }
+    pub fn set_converter(&mut self, mode: conversion::Converter) {
+        if let Some(p) = &mut self.prototype {
+            p.converter = mode;
+        }
+    }
+    pub fn prepare_conversion_profile(&mut self) {
+        let p = self
+            .prototype
+            .as_mut()
+            .expect("conversion profile requires prototype");
+        if self.arm != Arm::Stage2R3 {
+            p.raw_spans = p.tape[..p.ntape].to_vec();
+        }
+    }
+    pub fn prepare_leaf_profile(&mut self, src: &[u8], n: usize) {
+        self.prototype
+            .as_mut()
+            .unwrap()
+            .prepare_leaf_profile(src, n, &mut self.w);
+    }
+    pub fn number_stats(&self, src: &[u8]) -> String {
+        self.prototype
+            .as_ref()
+            .expect("prototype stats")
+            .number_stats(src)
     }
     pub fn error(&self) -> String {
         if self.arm == Arm::Simdjson {

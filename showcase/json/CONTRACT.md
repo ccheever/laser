@@ -84,6 +84,17 @@ decimal value and fixes this disagreement without moving refusal outside
 the parser. Source: `harness/src/parser.rs`, regression
 `cancelling_long_exponent_conversion`.
 
+[observed] The round-2 stage-2 prototype defaults to the named host pass
+`json_simd_convert_tape`: after Laser returns, it walks the returned spans,
+converts integers, and calls simdjson 5.0.4's
+`simdjson::internal::from_chars(first,end)` for floating syntax. This is the
+bounded fast_float converter in the already linked, hash-checked archive.
+The whole pass is outside the claim and inside tape/serial timing. The
+`original` and streamlined `rust` converter options remain diagnostic
+controls; the S0 arms use the conversion described above. The range refusal
+and canonical projection are unchanged. Round-2 measurements and bitwise
+correctness evidence are in [STAGE2.md](proto/STAGE2.md#round-2).
+
 [inferred] The end-to-end **canonical projection** is a byte stream: array
 open/close tags `1/2`; object open/close `3/4`; string tag `5`, unsigned
 64-bit little-endian byte length and exact unescaped UTF-8 bytes; signed

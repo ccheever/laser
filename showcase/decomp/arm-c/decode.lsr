@@ -1,0 +1,72 @@
+// [inferred] Strict independent LZ4 blocks. CONTRACT.md names the differences from raw safe.
+// @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — all validation and stores inside the call
+#[id("d40000000002")]
+#[derive(Eq, Clone, Debug)]
+pub value type Out = { size: size, valid: bool }
+
+#[id("d40000000003")]
+fn decomp(src: []u8, n: size, inout dst: List<u8>, cap: size) -> Out {
+  if n == 0 || n > 1073741824 || cap > 1073741824 || n > src.len() || cap > dst.len() {
+    return Out {size: 0, valid: false}
+  }
+  let mut i: size = 0
+  let mut o: size = 0
+  let mut had_match = false
+  let mut last_start: size = 0
+  while i < n invariant i <= n && n <= src.len() invariant o <= cap && cap <= dst.len() decreases n - i {
+    let token = src[i] as size
+    i += 1
+    let mut lit = token >> 4
+    if lit == 15 {
+      let mut more = true
+      while more invariant i <= n decreases n + 1 - i {
+        if i >= n { return Out {size: 0, valid: false} }
+        let x = src[i] as size
+        i += 1
+        if x > cap - o || lit > cap - o - x { return Out {size: 0, valid: false} }
+        lit += x
+        more = x == 255
+      }
+    }
+    if lit > n - i || lit > cap - o { return Out {size: 0, valid: false} }
+    let mut j: size = 0
+    while j < lit invariant j <= lit && lit <= n - i && lit <= cap - o decreases lit - j {
+      dst[o + j] = src[i + j]
+      j += 1
+    }
+    i += lit
+    o += lit
+    if i == n {
+      if had_match && (lit < 5 || o - last_start < 12) { return Out {size: 0, valid: false} }
+      // [inferred] Match nibble is ignored in a final literal-only token, except the canonical empty block.
+      if cap == 0 && token != 0 { return Out {size: 0, valid: false} }
+      return Out {size: o, valid: true}
+    }
+    if n - i < 2 { return Out {size: 0, valid: false} }
+    let off = (src[i] as size) | ((src[i + 1] as size) << 8)
+    i += 2
+    if off == 0 || off > o { return Out {size: 0, valid: false} }
+    let mut len = (token & 15) + 4
+    if (token & 15) == 15 {
+      let mut more = true
+      while more invariant i <= n decreases n + 1 - i {
+        if i >= n { return Out {size: 0, valid: false} }
+        let x = src[i] as size
+        i += 1
+        if x > cap - o || len > cap - o - x { return Out {size: 0, valid: false} }
+        len += x
+        more = x == 255
+      }
+    }
+    if len > cap - o { return Out {size: 0, valid: false} }
+    had_match = true
+    last_start = o
+    j = 0
+    while j < len invariant j <= len && len <= cap - o && off > 0 && off <= o decreases len - j {
+      dst[o + j] = dst[o + j - off]
+      j += 1
+    }
+    o += len
+  }
+  Out {size: 0, valid: false}
+}

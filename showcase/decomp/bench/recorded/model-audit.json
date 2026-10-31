@@ -1,0 +1,254 @@
+{
+  "status": "observed, exact-word decoder probes only; no proof",
+  "lean_toolchain": "leanprover/lean4:v4.34.1",
+  "model_pins": {
+    "Validator/Arm64/ALU.lean": "723ce0c180c5e39aad164880e9f7633d02235bd06e285a7ae70419391becb960",
+    "Validator/Arm64/Cases.lean": "438816ba667e3076d4d4b6c0b2c1090cd2c3d2a3b8dc7d592b3ac441c1f9a0a2",
+    "Validator/Arm64/Conformance.lean": "6adc2f220da09cc1988fc1797d5077ba094668b5078ad4fa945192e248489a19",
+    "Validator/Arm64/ConformanceCoverage.lean": "b56804ecb11c92aa278d1ad198220fdd43e1d20fe54d8cb4d3ac8518cc8c963c",
+    "Validator/Arm64/Decode.lean": "89fcdd8902d5dafa50ec3b0103ec600ed233771b62fb57e640661f28b1c76ca5",
+    "Validator/Arm64/Exec.lean": "03d8a4d533df1115aa6e73ea49b24154956c0f5266ca280c617bc66f4727e7a4",
+    "Validator/Arm64/ExecTests.lean": "7d4f8a54c742eb6df2a10f1c15461474db3d5548423d1c0c8590339e696de588",
+    "Validator/Arm64/Json.lean": "e3b8657446cfd75df75f8ad099847e44186617d8f97ad62ad7af3c89a32b94e9",
+    "Validator/Arm64/MaskTests.lean": "e2f741961d82c70d90f75dbe3557a5a73163ed0e4471c2dcbf1c6ee3418a2a27",
+    "Validator/Arm64/Memory.lean": "907417cc5846eeb70419af3ea38d08ee477edbeaed5de9e9d0ae7f89cd61e717",
+    "Validator/Arm64/Neon.lean": "6b9eef42846b829f829442ae8aa1d3d9474f413d2544af542a8fddea4daae0bd",
+    "Validator/Arm64/ProofTests.lean": "eacf039d81a504ae7e80e54dfe514e8bcbf56fdb564b571b68d0dbb5fdeba873",
+    "Validator/Arm64/Tests.lean": "ae02ad7d39d148db383c6d182924e6c71ee18b58e5a4d28b5bdbb428abb46906",
+    "Validator/Arm64/Types.lean": "45f074ebc773084d4ab3cebd81aa3d4814355fe5e827fff0074c3bac68485d7d",
+    "Validator/Core.lean": "a26e3d31d5f4b98d7b26690bfe0c9104d928f25adb42d7d8e23143d62fa4f7af"
+  },
+  "probes": [
+    {
+      "name": "strb.immediate",
+      "assembly": "strb w0, [x3]",
+      "word": "39000060",
+      "decoded": true,
+      "form": "str.b.unsigned"
+    },
+    {
+      "name": "strb.register",
+      "assembly": "strb w0, [x3, x4]",
+      "word": "38246860",
+      "decoded": true,
+      "form": "str.b.register"
+    },
+    {
+      "name": "strb.post",
+      "assembly": "strb w0, [x3], #1",
+      "word": "38001460",
+      "decoded": true,
+      "form": "str.b.post"
+    },
+    {
+      "name": "sturb",
+      "assembly": "sturb w0, [x3, #-1]",
+      "word": "381ff060",
+      "decoded": false,
+      "form": "missing"
+    },
+    {
+      "name": "ldr.x",
+      "assembly": "ldr x0, [x1]",
+      "word": "f9400020",
+      "decoded": true,
+      "form": "ldr.x.unsigned"
+    },
+    {
+      "name": "str.x",
+      "assembly": "str x0, [x3]",
+      "word": "f9000060",
+      "decoded": true,
+      "form": "str.x.unsigned"
+    },
+    {
+      "name": "ldp.x",
+      "assembly": "ldp x0, x1, [x2]",
+      "word": "a9400440",
+      "decoded": true,
+      "form": "ldp.x64.offset"
+    },
+    {
+      "name": "stp.x",
+      "assembly": "stp x0, x1, [x3]",
+      "word": "a9000460",
+      "decoded": true,
+      "form": "stp.x64.offset"
+    },
+    {
+      "name": "ldp.x.post",
+      "assembly": "ldp x0, x1, [x2], #16",
+      "word": "a8c10440",
+      "decoded": true,
+      "form": "ldp.x64.post"
+    },
+    {
+      "name": "stp.x.post",
+      "assembly": "stp x0, x1, [x3], #16",
+      "word": "a8810460",
+      "decoded": true,
+      "form": "stp.x64.post"
+    },
+    {
+      "name": "ldr.q",
+      "assembly": "ldr q0, [x1]",
+      "word": "3dc00020",
+      "decoded": true,
+      "form": "ldr.q.unsigned"
+    },
+    {
+      "name": "str.q",
+      "assembly": "str q0, [x3]",
+      "word": "3d800060",
+      "decoded": true,
+      "form": "str.q.unsigned"
+    },
+    {
+      "name": "ldr.q.post",
+      "assembly": "ldr q0, [x1], #16",
+      "word": "3cc10420",
+      "decoded": true,
+      "form": "ldr.q.post"
+    },
+    {
+      "name": "str.q.post",
+      "assembly": "str q0, [x3], #16",
+      "word": "3c810460",
+      "decoded": true,
+      "form": "str.q.post"
+    },
+    {
+      "name": "ldur.q",
+      "assembly": "ldur q0, [x1, #-1]",
+      "word": "3cdff020",
+      "decoded": false,
+      "form": "missing"
+    },
+    {
+      "name": "stur.q",
+      "assembly": "stur q0, [x3, #-1]",
+      "word": "3c9ff060",
+      "decoded": false,
+      "form": "missing"
+    },
+    {
+      "name": "ldp.q",
+      "assembly": "ldp q0, q1, [x2]",
+      "word": "ad400440",
+      "decoded": false,
+      "form": "missing"
+    },
+    {
+      "name": "stp.q",
+      "assembly": "stp q0, q1, [x3]",
+      "word": "ad000460",
+      "decoded": false,
+      "form": "missing"
+    },
+    {
+      "name": "ld1.single",
+      "assembly": "ld1 {v0.16b}, [x1]",
+      "word": "4c407020",
+      "decoded": true,
+      "form": "ld1.base"
+    },
+    {
+      "name": "st1.single",
+      "assembly": "st1 {v0.16b}, [x3]",
+      "word": "4c007060",
+      "decoded": true,
+      "form": "st1.base"
+    },
+    {
+      "name": "ld1.post",
+      "assembly": "ld1 {v0.16b}, [x1], #16",
+      "word": "4cdf7020",
+      "decoded": true,
+      "form": "ld1.post"
+    },
+    {
+      "name": "st1.post",
+      "assembly": "st1 {v0.16b}, [x3], #16",
+      "word": "4c9f7060",
+      "decoded": false,
+      "form": "missing"
+    },
+    {
+      "name": "dup.byte",
+      "assembly": "dup v0.16b, w1",
+      "word": "4e010c20",
+      "decoded": true,
+      "form": "dup.gp"
+    },
+    {
+      "name": "dup.half",
+      "assembly": "dup v0.8h, w1",
+      "word": "4e020c20",
+      "decoded": false,
+      "form": "missing"
+    },
+    {
+      "name": "dup.word",
+      "assembly": "dup v0.4s, w1",
+      "word": "4e040c20",
+      "decoded": false,
+      "form": "missing"
+    },
+    {
+      "name": "dup.double",
+      "assembly": "dup v0.2d, x1",
+      "word": "4e080c20",
+      "decoded": false,
+      "form": "missing"
+    },
+    {
+      "name": "ins.double0",
+      "assembly": "ins v0.d[0], x1",
+      "word": "4e081c20",
+      "decoded": true,
+      "form": "ins.d"
+    },
+    {
+      "name": "ins.double1",
+      "assembly": "ins v0.d[1], x1",
+      "word": "4e181c20",
+      "decoded": true,
+      "form": "ins.d"
+    },
+    {
+      "name": "ld1r.byte",
+      "assembly": "ld1r {v0.16b}, [x1]",
+      "word": "4d40c020",
+      "decoded": false,
+      "form": "missing"
+    },
+    {
+      "name": "ld1r.half",
+      "assembly": "ld1r {v0.8h}, [x1]",
+      "word": "4d40c420",
+      "decoded": false,
+      "form": "missing"
+    },
+    {
+      "name": "ld1r.word",
+      "assembly": "ld1r {v0.4s}, [x1]",
+      "word": "4d40c820",
+      "decoded": false,
+      "form": "missing"
+    },
+    {
+      "name": "ext.byte",
+      "assembly": "ext v0.16b, v1.16b, v2.16b, #1",
+      "word": "6e020820",
+      "decoded": true,
+      "form": "ext"
+    },
+    {
+      "name": "tbl.byte",
+      "assembly": "tbl v0.16b, {v1.16b}, v2.16b",
+      "word": "4e020020",
+      "decoded": true,
+      "form": "tbl"
+    }
+  ]
+}

@@ -1,0 +1,1320 @@
+{
+  "method": "geometric mean of the two session geometric means; each session uses median of 9 rounds per input, then equal-file/setting geometric means",
+  "rows": [
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "a-rust",
+      "files": 12,
+      "ratio": 4.80080423062746,
+      "gb_s": 1.2287033667231724,
+      "session_ratios": [
+        4.804672242198888,
+        4.796939333006943
+      ],
+      "session_gb_s": [
+        1.230580513041701,
+        1.2268290838323221
+      ],
+      "session_ratio_spread": 0.0016120506546197788
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-safe",
+      "files": 12,
+      "ratio": 1.0,
+      "gb_s": 5.898764321150808,
+      "session_ratios": [
+        1,
+        1
+      ],
+      "session_gb_s": [
+        5.912536032802329,
+        5.885024687112137
+      ],
+      "session_ratio_spread": 0.0
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-strict",
+      "files": 12,
+      "ratio": 1.9738708326611694,
+      "gb_s": 2.988424684911172,
+      "session_ratios": [
+        1.9709418041020759,
+        1.976804214067355
+      ],
+      "session_gb_s": [
+        2.9998531770429255,
+        2.9770397317210593
+      ],
+      "session_ratio_spread": 0.002974420631333574
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-fast",
+      "files": 12,
+      "ratio": 3.959066782463155,
+      "gb_s": 1.4899380700723772,
+      "session_ratios": [
+        3.9713198880053517,
+        3.9468514826378644
+      ],
+      "session_gb_s": [
+        1.4888088090460976,
+        1.4910681876428
+      ],
+      "session_ratio_spread": 0.006199474562223362
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "c-o3",
+      "files": 12,
+      "ratio": 6.646329794814312,
+      "gb_s": 0.8875220615373647,
+      "session_ratios": [
+        6.665183111347747,
+        6.627529807280004
+      ],
+      "session_gb_s": [
+        0.887077809270685,
+        0.8879665362874324
+      ],
+      "session_ratio_spread": 0.005681348128586672
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "c-o0",
+      "files": 12,
+      "ratio": 259.5952339653006,
+      "gb_s": 0.022722929966962655,
+      "session_ratios": [
+        259.7801972706053,
+        259.4104023537304
+      ],
+      "session_gb_s": [
+        0.02275976419651192,
+        0.0226861553496508
+      ],
+      "session_ratio_spread": 0.0014255207714093387
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "a-rust",
+      "files": 6,
+      "ratio": 4.6499016563041975,
+      "gb_s": 1.1231101828092216,
+      "session_ratios": [
+        4.641272902797572,
+        4.658546451829603
+      ],
+      "session_gb_s": [
+        1.1251854609428587,
+        1.1210387322928808
+      ],
+      "session_ratio_spread": 0.003721726645640633
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1.0,
+      "gb_s": 5.222351899256708,
+      "session_ratios": [
+        1,
+        1
+      ],
+      "session_gb_s": [
+        5.222292790495887,
+        5.2224110086865565
+      ],
+      "session_ratio_spread": 0.0
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 1.9839146144726694,
+      "gb_s": 2.6323471086707158,
+      "session_ratios": [
+        1.9734976340921948,
+        1.9943865802143488
+      ],
+      "session_gb_s": [
+        2.646211832373506,
+        2.6185550286470907
+      ],
+      "session_ratio_spread": 0.010584733298534044
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-fast",
+      "files": 6,
+      "ratio": 3.86316313140463,
+      "gb_s": 1.351833127833223,
+      "session_ratios": [
+        3.8463875214091336,
+        3.8800119064385297
+      ],
+      "session_gb_s": [
+        1.3577136368679477,
+        1.3459780883714394
+      ],
+      "session_ratio_spread": 0.008741808994086497
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "c-o3",
+      "files": 6,
+      "ratio": 6.33360233695319,
+      "gb_s": 0.8245468568159184,
+      "session_ratios": [
+        6.3404395227174035,
+        6.326772524038919
+      ],
+      "session_gb_s": [
+        0.8236483877473686,
+        0.8254463059709702
+      ],
+      "session_ratio_spread": 0.0021601849326107203
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "c-o0",
+      "files": 6,
+      "ratio": 243.56932405823113,
+      "gb_s": 0.02144092618990139,
+      "session_ratios": [
+        242.74303004965225,
+        244.39843076049877
+      ],
+      "session_gb_s": [
+        0.02151366731076762,
+        0.021368431018300275
+      ],
+      "session_ratio_spread": 0.006819560217683263
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "a-rust",
+      "files": 6,
+      "ratio": 4.956604023993304,
+      "gb_s": 1.3442242680238508,
+      "session_ratios": [
+        4.973824172468261,
+        4.939443494335422
+      ],
+      "session_gb_s": [
+        1.345847819442167,
+        1.3426026751621927
+      ],
+      "session_ratio_spread": 0.006960435557622269
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1.0,
+      "gb_s": 6.662787416036473,
+      "session_ratios": [
+        1,
+        1
+      ],
+      "session_gb_s": [
+        6.69401041680515,
+        6.631710049307227
+      ],
+      "session_ratio_spread": 0.0
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 1.9638778985788719,
+      "gb_s": 3.3926688725698733,
+      "session_ratios": [
+        1.968389284106773,
+        1.9593768527736801
+      ],
+      "session_gb_s": [
+        3.4007553642229857,
+        3.38460160939404
+      ],
+      "session_ratio_spread": 0.004599641626027662
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-fast",
+      "files": 6,
+      "ratio": 4.057351257207738,
+      "gb_s": 1.6421519838097012,
+      "session_ratios": [
+        4.100310113082145,
+        4.0148424802900795
+      ],
+      "session_gb_s": [
+        1.632561984872251,
+        1.6517983163384466
+      ],
+      "session_ratio_spread": 0.021287916826537634
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "c-o3",
+      "files": 6,
+      "ratio": 6.974498459384876,
+      "gb_s": 0.955307031012536,
+      "session_ratios": [
+        7.0065593636883365,
+        6.9425842606941695
+      ],
+      "session_gb_s": [
+        0.955391950505268,
+        0.9552221190678268
+      ],
+      "session_ratio_spread": 0.00921488318929975
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "c-o0",
+      "files": 6,
+      "ratio": 276.6755861316424,
+      "gb_s": 0.024081587787316786,
+      "session_ratios": [
+        278.01313545501415,
+        275.3444718933954
+      ],
+      "session_gb_s": [
+        0.024078036477842322,
+        0.024085139620579774
+      ],
+      "session_ratio_spread": 0.009692090577551049
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "a-rust",
+      "files": 12,
+      "ratio": 5.440002554159377,
+      "gb_s": 1.3017886725435461,
+      "session_ratios": [
+        5.423487262343914,
+        5.456568137392621
+      ],
+      "session_gb_s": [
+        1.3060715045783944,
+        1.2975198846480689
+      ],
+      "session_ratio_spread": 0.0060995579870524175
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-safe",
+      "files": 12,
+      "ratio": 1.0,
+      "gb_s": 7.0817337036126355,
+      "session_ratios": [
+        1,
+        1
+      ],
+      "session_gb_s": [
+        7.083462168791276,
+        7.080005660203999
+      ],
+      "session_ratio_spread": 0.0
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-strict",
+      "files": 12,
+      "ratio": 1.999711467077681,
+      "gb_s": 3.5413777538424944,
+      "session_ratios": [
+        2.0031456239913497,
+        1.9962831976210034
+      ],
+      "session_gb_s": [
+        3.5361693548156463,
+        3.546593824283718
+      ],
+      "session_ratio_spread": 0.0034376016281278954
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-fast",
+      "files": 12,
+      "ratio": 4.520745776035774,
+      "gb_s": 1.5664967804985888,
+      "session_ratios": [
+        4.531448008639453,
+        4.510068819631333
+      ],
+      "session_gb_s": [
+        1.563178514966136,
+        1.5698220899393593
+      ],
+      "session_ratio_spread": 0.004740324341628854
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "c-o3",
+      "files": 12,
+      "ratio": 7.924487529337107,
+      "gb_s": 0.8936519462483188,
+      "session_ratios": [
+        7.934493464630125,
+        7.914494212208252
+      ],
+      "session_gb_s": [
+        0.8927428323392639,
+        0.8945619859425715
+      ],
+      "session_ratio_spread": 0.0025269147826305627
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "c-o0",
+      "files": 12,
+      "ratio": 308.11973241558763,
+      "gb_s": 0.022983707171538397,
+      "session_ratios": [
+        308.5500504766991,
+        307.6900144957934
+      ],
+      "session_gb_s": [
+        0.022957254934321235,
+        0.02301018988804656
+      ],
+      "session_ratio_spread": 0.0027951377697941204
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "a-rust",
+      "files": 6,
+      "ratio": 5.526703884903662,
+      "gb_s": 1.2819190873620065,
+      "session_ratios": [
+        5.530441436208221,
+        5.5229688594896515
+      ],
+      "session_gb_s": [
+        1.2818163186410951,
+        1.2820218643223276
+      ],
+      "session_ratio_spread": 0.0013529999731449749
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1.0,
+      "gb_s": 7.084787200255756,
+      "session_ratios": [
+        1,
+        1
+      ],
+      "session_gb_s": [
+        7.089010082220593,
+        7.0805668338370795
+      ],
+      "session_ratio_spread": 0.0
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 2.0136139140754743,
+      "gb_s": 3.518443704988326,
+      "session_ratios": [
+        2.015108276401336,
+        2.012120659937588
+      ],
+      "session_gb_s": [
+        3.517930110872474,
+        3.518957374085462
+      ],
+      "session_ratio_spread": 0.0014848097945781014
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-fast",
+      "files": 6,
+      "ratio": 4.629543658418369,
+      "gb_s": 1.530342453380426,
+      "session_ratios": [
+        4.652817633863002,
+        4.606386102308345
+      ],
+      "session_gb_s": [
+        1.5235950858308072,
+        1.537119702208393
+      ],
+      "session_ratio_spread": 0.010079817567048677
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "c-o3",
+      "files": 6,
+      "ratio": 8.010038144143657,
+      "gb_s": 0.8844885720595008,
+      "session_ratios": [
+        8.03713833280519,
+        7.983029333805488
+      ],
+      "session_gb_s": [
+        0.8820316123321381,
+        0.8869523758171879
+      ],
+      "session_ratio_spread": 0.006778003278851585
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "c-o0",
+      "files": 6,
+      "ratio": 307.8541388063095,
+      "gb_s": 0.023013454448677223,
+      "session_ratios": [
+        308.5124637895136,
+        307.19721860195347
+      ],
+      "session_gb_s": [
+        0.022978034647757866,
+        0.023048928847925643
+      ],
+      "session_ratio_spread": 0.004281435859171401
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "a-rust",
+      "files": 6,
+      "ratio": 5.354661368794577,
+      "gb_s": 1.3219662338049951,
+      "session_ratios": [
+        5.3186014939475905,
+        5.390965727943585
+      ],
+      "session_gb_s": [
+        1.3307856595866108,
+        1.3132052564072774
+      ],
+      "session_ratio_spread": 0.013605876296305164
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1.0,
+      "gb_s": 7.078681523006469,
+      "session_ratios": [
+        1,
+        1
+      ],
+      "session_gb_s": [
+        7.0779185972013785,
+        7.079444531047002
+      ],
+      "session_ratio_spread": 0.0
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 1.985905005725981,
+      "gb_s": 3.5644612922553844,
+      "session_ratios": [
+        1.991253987642563,
+        1.9805703924473137
+      ],
+      "session_gb_s": [
+        3.5545031628943002,
+        3.5744473198446682
+      ],
+      "session_ratio_spread": 0.005394201203850146
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-fast",
+      "files": 6,
+      "ratio": 4.414504728642612,
+      "gb_s": 1.6035052532796912,
+      "session_ratios": [
+        4.413244332972943,
+        4.4157654842735985
+      ],
+      "session_gb_s": [
+        1.6037903327308867,
+        1.603220224502385
+      ],
+      "session_ratio_spread": 0.0005712693679384984
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "c-o3",
+      "files": 6,
+      "ratio": 7.839850631489462,
+      "gb_s": 0.9029102537456912,
+      "session_ratios": [
+        7.833159506946631,
+        7.846547471624782
+      ],
+      "session_gb_s": [
+        0.9035841273147205,
+        0.902236882737047
+      ],
+      "session_ratio_spread": 0.0017091398006485736
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "c-o0",
+      "files": 6,
+      "ratio": 308.38555515923974,
+      "gb_s": 0.02295399834584106,
+      "session_ratios": [
+        308.5876417431459,
+        308.1836009169499
+      ],
+      "session_gb_s": [
+        0.022936494012591443,
+        0.02297151603778807
+      ],
+      "session_ratio_spread": 0.0013110393447084423
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "all",
+      "arm": "a-rust",
+      "files": 12,
+      "ratio": 4.67033245435926,
+      "gb_s": 1.408727195269093,
+      "session_ratios": [
+        4.663144098846649,
+        4.677531890905156
+      ],
+      "session_gb_s": [
+        1.4149280442484837,
+        1.4025535211896707
+      ],
+      "session_ratio_spread": 0.0030854272897260504
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-safe",
+      "files": 12,
+      "ratio": 1.0,
+      "gb_s": 6.579224339403739,
+      "session_ratios": [
+        1,
+        1
+      ],
+      "session_gb_s": [
+        6.598013359829949,
+        6.560488824066004
+      ],
+      "session_ratio_spread": 0.0
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-strict",
+      "files": 12,
+      "ratio": 1.990371044562004,
+      "gb_s": 3.305526553643945,
+      "session_ratios": [
+        2.0036204249846405,
+        1.9772092785794053
+      ],
+      "session_gb_s": [
+        3.293045567690561,
+        3.318054843835052
+      ],
+      "session_ratio_spread": 0.013357790038397654
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-fast",
+      "files": 12,
+      "ratio": 3.695371712894339,
+      "gb_s": 1.7803958168664633,
+      "session_ratios": [
+        3.704108660093149,
+        3.6866553736888035
+      ],
+      "session_gb_s": [
+        1.7812688463799076,
+        1.7795232152393166
+      ],
+      "session_ratio_spread": 0.0047341789875201545
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "all",
+      "arm": "c-o3",
+      "files": 12,
+      "ratio": 6.997855619482134,
+      "gb_s": 0.9401772052980172,
+      "session_ratios": [
+        7.028106108987187,
+        6.9677353346298165
+      ],
+      "session_gb_s": [
+        0.9388038907654996,
+        0.9415525287621377
+      ],
+      "session_ratio_spread": 0.008664332305695632
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "all",
+      "arm": "c-o0",
+      "files": 12,
+      "ratio": 276.65158464094475,
+      "gb_s": 0.02378162535357482,
+      "session_ratios": [
+        276.92902350091157,
+        276.3744237306127
+      ],
+      "session_gb_s": [
+        0.023825647728860144,
+        0.023737684317926007
+      ],
+      "session_ratio_spread": 0.0020066971567507252
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "64k",
+      "arm": "a-rust",
+      "files": 6,
+      "ratio": 4.592632530712642,
+      "gb_s": 1.1714355604560722,
+      "session_ratios": [
+        4.589033946470998,
+        4.596233936857261
+      ],
+      "session_gb_s": [
+        1.176369943739978,
+        1.1665218748604422
+      ],
+      "session_ratio_spread": 0.001568955573274744
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1.0,
+      "gb_s": 5.379973062584155,
+      "session_ratios": [
+        1,
+        1
+      ],
+      "session_gb_s": [
+        5.398401605430939,
+        5.361607429319925
+      ],
+      "session_ratio_spread": 0.0
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 2.0159206022100205,
+      "gb_s": 2.6687425371248152,
+      "session_ratios": [
+        2.0303333105576042,
+        2.0016102052222666
+      ],
+      "session_gb_s": [
+        2.6588745687023865,
+        2.6786471288622105
+      ],
+      "session_ratio_spread": 0.0143499994456453
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-fast",
+      "files": 6,
+      "ratio": 3.664417178983511,
+      "gb_s": 1.4681660956726899,
+      "session_ratios": [
+        3.673064492929051,
+        3.6557902229812127
+      ],
+      "session_gb_s": [
+        1.4697268767872989,
+        1.466606972034532
+      ],
+      "session_ratio_spread": 0.0047251808485202496
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "64k",
+      "arm": "c-o3",
+      "files": 6,
+      "ratio": 6.253832447364589,
+      "gb_s": 0.8602681808098832,
+      "session_ratios": [
+        6.2698583557397525,
+        6.237847501595704
+      ],
+      "session_gb_s": [
+        0.8610085426393982,
+        0.8595284556008098
+      ],
+      "session_ratio_spread": 0.005131714767932394
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "64k",
+      "arm": "c-o0",
+      "files": 6,
+      "ratio": 240.5519795984185,
+      "gb_s": 0.022365116560527042,
+      "session_ratios": [
+        240.9845611555403,
+        240.120174550807
+      ],
+      "session_gb_s": [
+        0.022401441733632933,
+        0.022328850290692502
+      ],
+      "session_ratio_spread": 0.00359980833076734
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "whole",
+      "arm": "a-rust",
+      "files": 6,
+      "ratio": 4.749346935200321,
+      "gb_s": 1.694085767652554,
+      "session_ratios": [
+        4.738451085839173,
+        4.7602678390637
+      ],
+      "session_gb_s": [
+        1.7018637555766736,
+        1.6863433272838422
+      ],
+      "session_ratio_spread": 0.004604195090190277
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1.0,
+      "gb_s": 8.045801048567142,
+      "session_ratios": [
+        1,
+        1
+      ],
+      "session_gb_s": [
+        8.064198160562626,
+        8.027445906488943
+      ],
+      "session_ratio_spread": 0.0
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 1.9651452992185467,
+      "gb_s": 4.094252497139326,
+      "session_ratios": [
+        1.977258998086922,
+        1.9531058150587228
+      ],
+      "session_gb_s": [
+        4.078473365585927,
+        4.110092676288299
+      ],
+      "session_ratio_spread": 0.012366551183235819
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-fast",
+      "files": 6,
+      "ratio": 3.7265877299068,
+      "gb_s": 2.159026335002816,
+      "session_ratios": [
+        3.73541520770735,
+        3.717781113070825
+      ],
+      "session_gb_s": [
+        2.1588492074250856,
+        2.1592034771133717
+      ],
+      "session_ratio_spread": 0.004743177207105598
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "whole",
+      "arm": "c-o3",
+      "files": 6,
+      "ratio": 7.830395790624998,
+      "gb_s": 1.0275088595393913,
+      "session_ratios": [
+        7.878052848508921,
+        7.783027026715464
+      ],
+      "session_gb_s": [
+        1.023628340102965,
+        1.031404089814221
+      ],
+      "session_ratio_spread": 0.012209365516434367
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "whole",
+      "arm": "c-o0",
+      "files": 6,
+      "ratio": 318.168652829698,
+      "gb_s": 0.025287849626322936,
+      "session_ratios": [
+        318.2348433004803,
+        318.102476126039
+      ],
+      "session_gb_s": [
+        0.025340399803262054,
+        0.02523540842639751
+      ],
+      "session_ratio_spread": 0.00041611488239046146
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "all",
+      "arm": "a-rust",
+      "files": 12,
+      "ratio": 4.77793109338638,
+      "gb_s": 1.2203264052309695,
+      "session_ratios": [
+        4.789385783255385,
+        4.766503799497973
+      ],
+      "session_gb_s": [
+        1.2210567940731116,
+        1.2195964532791206
+      ],
+      "session_ratio_spread": 0.004800580198807802
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-safe",
+      "files": 12,
+      "ratio": 1.0,
+      "gb_s": 5.830635475633477,
+      "session_ratios": [
+        1,
+        1
+      ],
+      "session_gb_s": [
+        5.848112050081162,
+        5.813211128409178
+      ],
+      "session_ratio_spread": 0.0
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-strict",
+      "files": 12,
+      "ratio": 2.0353155934780127,
+      "gb_s": 2.864732867137277,
+      "session_ratios": [
+        2.0396939454699705,
+        2.0309466399383123
+      ],
+      "session_gb_s": [
+        2.867151742578558,
+        2.8623160323826866
+      ],
+      "session_ratio_spread": 0.004307009036891296
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-fast",
+      "files": 12,
+      "ratio": 3.816474357899767,
+      "gb_s": 1.5277543955102368,
+      "session_ratios": [
+        3.8171515920790364,
+        3.815797243874524
+      ],
+      "session_gb_s": [
+        1.5320617766966782,
+        1.5234591244964841
+      ],
+      "session_ratio_spread": 0.0003549319101496806
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "all",
+      "arm": "c-o3",
+      "files": 12,
+      "ratio": 6.305633547867691,
+      "gb_s": 0.9246708409823722,
+      "session_ratios": [
+        6.339199440938321,
+        6.272245385311477
+      ],
+      "session_gb_s": [
+        0.9225316389817716,
+        0.9268150034472062
+      ],
+      "session_ratio_spread": 0.01067465501009246
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "all",
+      "arm": "c-o0",
+      "files": 12,
+      "ratio": 252.47272872762397,
+      "gb_s": 0.023094119927399223,
+      "session_ratios": [
+        252.9253910355359,
+        252.02087655255067
+      ],
+      "session_gb_s": [
+        0.023121885968576013,
+        0.02306638722922237
+      ],
+      "session_ratio_spread": 0.0035890458574634465
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "a-rust",
+      "files": 6,
+      "ratio": 4.877786611509075,
+      "gb_s": 1.211891191764794,
+      "session_ratios": [
+        4.885088813160419,
+        4.870495325145251
+      ],
+      "session_gb_s": [
+        1.2131751537453839,
+        1.2106085886633098
+      ],
+      "session_ratio_spread": 0.0029963046961207773
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1.0,
+      "gb_s": 5.911346629796091,
+      "session_ratios": [
+        1,
+        1
+      ],
+      "session_gb_s": [
+        5.926468371965748,
+        5.896263471665341
+      ],
+      "session_ratio_spread": 0.0
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 2.040501894949216,
+      "gb_s": 2.8970061946172376,
+      "session_ratios": [
+        2.0430888862501857,
+        2.0379181793373444
+      ],
+      "session_gb_s": [
+        2.900739371571337,
+        2.8932778221658477
+      ],
+      "session_ratio_spread": 0.002537249515347284
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-fast",
+      "files": 6,
+      "ratio": 3.9075149819950026,
+      "gb_s": 1.5128148342448637,
+      "session_ratios": [
+        3.9203204826832505,
+        3.8947513097359865
+      ],
+      "session_gb_s": [
+        1.511730583798954,
+        1.513899862341925
+      ],
+      "session_ratio_spread": 0.006565033532011988
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "c-o3",
+      "files": 6,
+      "ratio": 6.403584818656188,
+      "gb_s": 0.923130839553181,
+      "session_ratios": [
+        6.426164619310773,
+        6.381084357300827
+      ],
+      "session_gb_s": [
+        0.9222403600051843,
+        0.9240221789137166
+      ],
+      "session_ratio_spread": 0.007064671063056638
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "c-o0",
+      "files": 6,
+      "ratio": 252.6809940001789,
+      "gb_s": 0.023394504415286208,
+      "session_ratios": [
+        253.3410135825577,
+        252.02269394138992
+      ],
+      "session_gb_s": [
+        0.02339324489216371,
+        0.02339576400622309
+      ],
+      "session_ratio_spread": 0.005230956072052706
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "a-rust",
+      "files": 6,
+      "ratio": 4.680119765650368,
+      "gb_s": 1.2288203309204069,
+      "session_ratios": [
+        4.695557656813381,
+        4.664732630649026
+      ],
+      "session_gb_s": [
+        1.2289896390880306,
+        1.2286510460770281
+      ],
+      "session_ratio_spread": 0.006608101386524012
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1.0,
+      "gb_s": 5.751026319173622,
+      "session_ratios": [
+        1,
+        1
+      ],
+      "session_gb_s": [
+        5.770791709964116,
+        5.731328626316573
+      ],
+      "session_ratio_spread": 0.0
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 2.0301424739220124,
+      "gb_s": 2.8328190720837796,
+      "session_ratios": [
+        2.0363046459631127,
+        2.0239989495642727
+      ],
+      "session_gb_s": [
+        2.8339530243691513,
+        2.8316855735278006
+      ],
+      "session_ratio_spread": 0.006079892680521892
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-fast",
+      "files": 6,
+      "ratio": 3.7275548760839174,
+      "gb_s": 1.5428414900267058,
+      "session_ratios": [
+        3.7166977397058836,
+        3.7384437280919505
+      ],
+      "session_gb_s": [
+        1.5526664028430741,
+        1.5330787469794989
+      ],
+      "session_ratio_spread": 0.005850889663087777
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "c-o3",
+      "files": 6,
+      "ratio": 6.2091805708819265,
+      "gb_s": 0.9262134114996063,
+      "session_ratios": [
+        6.25341116087106,
+        6.165262825361269
+      ],
+      "session_gb_s": [
+        0.9228230099554628,
+        0.9296162691946115
+      ],
+      "session_ratio_spread": 0.01429757952040367
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "c-o0",
+      "files": 6,
+      "ratio": 252.26463511192011,
+      "gb_s": 0.022797592364154084,
+      "session_ratios": [
+        252.51045034455973,
+        252.01905917681657
+      ],
+      "session_gb_s": [
+        0.02285367477698315,
+        0.022741647576326657
+      ],
+      "session_ratio_spread": 0.0019498174834404747
+    }
+  ],
+  "sessions": [
+    {
+      "file": "studio-b-1.jsonl",
+      "start": "2026-10-31T03:40:14.140Z",
+      "end": "2026-10-31T04:17:37.902Z",
+      "measurements": 2592
+    },
+    {
+      "file": "studio-b-2.jsonl",
+      "start": "2026-10-31T04:17:37.979Z",
+      "end": "2026-10-31T04:55:07.012Z",
+      "measurements": 2592
+    }
+  ],
+  "timed_load_min": 1.82275390625,
+  "timed_load_max": 7.712890625,
+  "median_round_max_over_min": 1.0845325762779066,
+  "largest_round_max_over_min": 1.3604997206657012,
+  "binary_sha256": "2e779803aecaf4a6e9e6b2dbf4be4e211e4f8a67e372fc4c25716a6721aea83d"
+}
