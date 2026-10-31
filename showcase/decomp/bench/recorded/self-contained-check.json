@@ -1,0 +1,39 @@
+{
+  "binary_sha256": "31f7a4a5589639621ab41036954e710bfaa67da44da8fad977adebd29812d5aa",
+  "checks": [
+    {
+      "case": "zero-offset",
+      "exit": 1,
+      "stderr": "unchecked fast decoding requires a strictly valid independent block"
+    },
+    {
+      "case": "short-ending-extra-cap",
+      "exit": 1,
+      "stderr": "unchecked fast decoding requires a strictly valid independent block"
+    },
+    {
+      "case": "valid corpus bytes",
+      "result": {
+        "arm": "c-o3",
+        "accepted": true,
+        "bytes": 10192446,
+        "blocks": 156,
+        "fnv64": "f07a3f60630a6181",
+        "raw_checked": true
+      }
+    },
+    {
+      "case": "valid corpus bytes",
+      "result": {
+        "arm": "b-fast",
+        "accepted": true,
+        "bytes": 10192446,
+        "blocks": 156,
+        "fnv64": "f07a3f60630a6181",
+        "raw_checked": true
+      }
+    }
+  ],
+  "dynamic_libraries": "showcase/decomp/bench/raw/build/self-contained-harness:\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)\n",
+  "status": "[observed] Copied final binary runs with only libSystem; strict fast precheck and corpus bytes pass"
+}

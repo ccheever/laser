@@ -1,0 +1,7 @@
+bench/raw/
+harness/target/
+proto/fragment-check/target/
+*.o
+*.a
+*.dylib
+__pycache__/
