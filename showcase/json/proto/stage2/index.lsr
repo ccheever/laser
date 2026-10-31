@@ -1,0 +1,37 @@
+// [observed] S0 scalar stand-in, including the unprojected n sentinel.
+// @ref LLP 0002.003.002#3-decisions — replace stage 1 independently of stage 2
+#[id("722e011b0002")]
+pub fn json_index(b: []u8, n: size, inout indexes: List<u32>) -> IndexOut ! {trap} {
+  let mut inside = false
+  let mut escaped = false
+  let mut prev = false
+  let mut count: size = 0
+  let mut i: size = 0
+  if !valid_utf8(b, n) {
+    return IndexOut {indexes: 0, valid: false}
+  }
+  while i < n invariant i <= n && n <= b.len() invariant count <= i decreases n - i {
+    let c = b[i]
+    if inside {
+      if c < 32 {
+        return IndexOut {indexes: count, valid: false}
+      }
+      if c == 34 && !escaped {
+        inside = false
+      }
+    } else {
+      if operator(c) || !json_space(c) && !prev {
+        indexes[count] = u32.try_from(i).unwrap()
+        count += 1
+      }
+      if c == 34 && !escaped {
+        inside = true
+      }
+    }
+    prev = !json_space(c) && !operator(c) && !(c == 34 && !escaped)
+    escaped = c == 92 && !escaped
+    i += 1
+  }
+  indexes[count] = u32.try_from(n).unwrap()
+  IndexOut {indexes: count, valid: !inside && count != 0}
+}

@@ -1,0 +1,22 @@
+// [inferred] ABI-only adapter; grammar, unescaping and refusals are emitted Laser.
+#define LSR_COUNT_ALLOC 1
+#define main json_stage2_unused_main
+#include "main.c"
+#undef main
+#include <stddef.h>
+struct stage2_counts { size_t tape, strings; };
+_Static_assert(sizeof(@OUT@) == 24, "TapeOut ABI");
+_Static_assert(sizeof(size_t) == 8, "64-bit tape ABI");
+bool json_stage2_o3(const uint8_t *src, size_t n, uint32_t *indexes, size_t count,
+                    uint64_t *tape, uint8_t *bytes, uint8_t *stack,
+                    struct stage2_counts *counts) {
+  @INDEX_LIST@ ix = { indexes, n+3, n+3 };
+  @TAPE_LIST@ tp = { tape, n+2, n+2 };
+  @BYTE_LIST@ bs = { bytes, n+64, n+64 };
+  @BYTE_LIST@ sk = { stack, 1024, 1024 };
+  uint64_t allocations = lsr_alloc_count, grows = lsr_grow_calls;
+  @OUT@ out = f_json_stage2((@VIEW@){(uint8_t *)src, n+64}, n, &ix, count, &tp, &bs, &sk);
+  if (lsr_alloc_count != allocations || lsr_grow_calls != grows) abort();
+  *counts = (struct stage2_counts){out.f0, out.f1};
+  return out.f2;
+}

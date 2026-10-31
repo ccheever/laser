@@ -8,13 +8,14 @@ import { spawnSync } from 'node:child_process';
 
 const here=dirname(fileURLToPath(import.meta.url));
 const config={ bin:resolve(here,'../harness/target/release/json-harness'), rounds:9, iters:9, warmup:5,
-  out:null, sets:['parity','heldout'], profile:false, routes:false, stage1:false };
+  out:null, sets:['parity','heldout'], profile:false, routes:false, stage1:false, stage2:false };
 const args=process.argv.slice(2);
 for(let i=0;i<args.length;i++) {
   const key=args[i];
   if(key==='--profile') { config.profile=true; config.sets=['parity']; continue; }
   if(key==='--routes') { config.routes=true; config.sets=['parity']; continue; }
   if(key==='--stage1') { config.stage1=true; config.sets=['parity']; continue; }
+  if(key==='--stage2') { config.stage2=true; config.profile=true; config.sets=['parity']; continue; }
   const value=args[++i]; if(value===undefined) throw Error(`missing ${key} value`);
   if(key==='--bin') config.bin=resolve(value);
   else if(key==='--out') config.out=resolve(value);
@@ -33,10 +34,14 @@ const version=(cmd,args=[])=>spawnSync(cmd,args,{encoding:'utf8'}).stdout?.trim(
 const manifest=JSON.parse(readFileSync(join(here,'raw/generated/manifest.json'),'utf8'));
 const inputs=manifest.entries.filter(e=>config.sets.includes(e.set));
 if(!inputs.length) throw Error('no matching inputs');
-const jobs=config.routes ? [0,3].map(stage=>({arm:'b-simdjson',tier:1,stage})) :
+if(config.stage2 && config.sets.some(s=>s!=='parity')) throw Error('--stage2 timings use parity only');
+const jobs=config.stage2 ? [
+  ...[0,1,2].map(stage=>({arm:'b-simdjson',tier:3,stage})),
+  ...[0,1,2,4,5].map(stage=>({arm:'p-stage2',tier:3,stage}))] :
+  config.routes ? [0,3].map(stage=>({arm:'b-simdjson',tier:1,stage})) :
   config.stage1 ? ['b-simdjson','d-words','d-separate'].map(arm=>({arm,tier:2,stage:0})) :
   config.profile ? ['a-rust','b-simdjson'].flatMap(arm=>[0,1,2].map(stage=>({arm,tier:3,stage}))) :
-  [1,2,3].flatMap(tier=>['a-rust','b-simdjson','c-o3','c-o0'].map(arm=>({arm,tier,stage:0})));
+  [1,2,3].flatMap(tier=>['a-rust','b-simdjson','c-o3','c-o0',...(tier===3?['p-stage2']:[])].map(arm=>({arm,tier,stage:0})));
 emit({type:'environment',timestamp:new Date().toISOString(),unofficial:true,hostname:hostname(),
   platform:platform(),release:release(),cpus:cpus().map(c=>c.model),load:loadavg(),config,
   binary_sha256:hash(config.bin),manifest_sha256:hash(join(here,'raw/generated/manifest.json')),
@@ -44,7 +49,7 @@ emit({type:'environment',timestamp:new Date().toISOString(),unofficial:true,host
 let failures=0;
 const expectations=new Map();
 function invoke(input,job,check,round,position) {
-  const stage=['full','index','serial','ondemand'][job.stage];
+  const stage=['full','index','serial','ondemand','grammar','convert'][job.stage];
   const argv=[check?'--check':'--bench',input.path,'--arm',job.arm,'--tier',String(job.tier),'--stage',stage];
   if(!check) argv.push('--iters',String(config.iters),'--warmup',String(config.warmup));
   const base={type:check?'check':'run',timestamp:new Date().toISOString(),round,position,set:input.set,
@@ -102,7 +107,7 @@ for(const input of inputs) {
   }
 }
 if(config.profile) {
-  for(const set of config.sets) for(const arm of ['a-rust','b-simdjson']) {
+  for(const set of config.sets) for(const arm of config.stage2?['p-stage2','b-simdjson']:['a-rust','b-simdjson']) {
     const profiles=[];
     for(const input of inputs.filter(i=>i.set===set)) {
       const triple=[0,1,2].map(stage=>summaries.find(r=>r.name===input.name&&r.arm===arm&&r.stage===stage));
@@ -125,7 +130,7 @@ if(config.profile) {
   emit({type:'route_summary',files:ratios.length,geomean_ondemand_over_dom:geomean(ratios)});
 } else {
   for(const set of config.sets) for(const tier of (config.stage1?[2]:[1,2,3]))
-    for(const arm of (config.stage1?['d-words','d-separate']:['a-rust','c-o3','c-o0'])) {
+    for(const arm of (config.stage1?['d-words','d-separate']:['a-rust','c-o3','c-o0',...(tier===3?['p-stage2']:[])])) {
     const selected=summaries.filter(r=>r.set===set&&r.tier===tier&&r.arm===arm&&r.valid);
     const ratios=selected.map(r=>r.ns_median/summaries.find(b=>b.name===r.name&&b.tier===tier&&b.arm==='b-simdjson').ns_median);
     emit({type:'set_summary',set,tier,arm,files:selected.length,refused:inputs.filter(i=>i.set===set).length-selected.length,

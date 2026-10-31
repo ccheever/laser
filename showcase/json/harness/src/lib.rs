@@ -1,6 +1,7 @@
 //! [inferred] Common allocation, call boundary and canonical projection, specified in CONTRACT.md.
 pub mod differential;
 pub mod parser;
+mod stage2;
 pub mod timing;
 #[cfg(test)]
 mod words_tests;
@@ -33,18 +34,24 @@ pub enum Arm {
     LaserO0,
     Words,
     WordsSeparate,
+    Stage2O3,
 }
 impl Arm {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Rust,
         Self::Simdjson,
         Self::LaserO3,
         Self::LaserO0,
         Self::Words,
         Self::WordsSeparate,
+        Self::Stage2O3,
     ];
     pub fn supports(self, tier: usize) -> bool {
-        !matches!(self, Self::Words | Self::WordsSeparate) || tier == 2
+        match self {
+            Self::Words | Self::WordsSeparate => tier == 2,
+            Self::Stage2O3 => tier == 3,
+            _ => true,
+        }
     }
     pub fn name(self) -> &'static str {
         match self {
@@ -54,6 +61,7 @@ impl Arm {
             Self::LaserO0 => "c-o0",
             Self::Words => "d-words",
             Self::WordsSeparate => "d-separate",
+            Self::Stage2O3 => "p-stage2",
         }
     }
     pub fn parse(s: &str) -> Result<Self, String> {
@@ -154,11 +162,12 @@ pub struct Engine {
     pub tier: usize,
     pub w: Workspace,
     ctx: *mut c_void,
+    prototype: Option<stage2::Prototype>,
 }
 impl Engine {
     pub fn new(arm: Arm, tier: usize, n: usize) -> Self {
         assert!((1..=3).contains(&tier));
-        assert!(arm.supports(tier), "word arms implement tier 2 only");
+        assert!(arm.supports(tier), "arm does not implement this tier");
         let ctx = if arm == Arm::Simdjson {
             unsafe { json_simd_new(n) }
         } else {
@@ -173,6 +182,7 @@ impl Engine {
             tier,
             w: Workspace::new(n),
             ctx,
+            prototype: (arm == Arm::Stage2O3).then(|| stage2::Prototype::new(n)),
         }
     }
     // [inferred] All callers supply n+64 readable immutable bytes, even when the scalar arm reads n.
@@ -203,6 +213,20 @@ impl Engine {
                 };
                 self.w.nindex = if count == usize::MAX { 0 } else { count };
                 count != usize::MAX
+            }
+            Arm::Stage2O3 => {
+                let p = self.prototype.as_mut().unwrap();
+                if stage == 5 {
+                    p.convert(src, &mut self.w.numeric, true);
+                    return true;
+                }
+                if stage != 2 && stage != 4 && !parser::index(src, &mut self.w) {
+                    false
+                } else if stage == 1 {
+                    true
+                } else {
+                    p.serial(src, n, &mut self.w)
+                }
             }
             Arm::Rust => {
                 if stage != 2 && !parser::index(src, &mut self.w) {
@@ -241,12 +265,19 @@ impl Engine {
                 ok
             }
         };
-        if valid && self.tier == 3 && stage != 1 && self.arm != Arm::Simdjson {
-            parser::convert_numbers_outside_claim(src, &mut self.w);
+        if valid && self.tier == 3 && stage != 1 && stage != 4 && self.arm != Arm::Simdjson {
+            if let Some(p) = &mut self.prototype {
+                p.convert(src, &mut self.w.numeric, false);
+            } else {
+                parser::convert_numbers_outside_claim(src, &mut self.w);
+            }
         }
         black_box(valid)
     }
     pub fn projection(&mut self) -> Vec<u8> {
+        if let Some(p) = &self.prototype {
+            return p.projection(&self.w.strings);
+        }
         if self.arm == Arm::Simdjson {
             let c = unsafe {
                 json_simd_project(
@@ -262,6 +293,13 @@ impl Engine {
             self.w.nstring = c.strings;
         }
         self.w.projection(self.tier)
+    }
+    pub fn prepare_conversion_profile(&mut self) {
+        let p = self
+            .prototype
+            .as_mut()
+            .expect("conversion profile requires prototype");
+        p.raw_spans = p.tape[..p.ntape].to_vec();
     }
     pub fn error(&self) -> String {
         if self.arm == Arm::Simdjson {

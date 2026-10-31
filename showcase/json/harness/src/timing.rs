@@ -10,7 +10,7 @@ pub fn cli() -> Result<(), String> {
         return crate::differential::run(path);
     }
     if args.len() < 2 || !matches!(args[0].as_str(), "--check" | "--bench") {
-        return Err("usage: json-harness --check|--bench FILE --arm a-rust|b-simdjson|c-o3|c-o0|d-words|d-separate --tier 1|2|3 [--stage full|index|serial] [--iters N --warmup W] | --differential LIST (d-* implement tier 2 only)".into());
+        return Err("usage: json-harness --check|--bench FILE --arm a-rust|b-simdjson|c-o3|c-o0|d-words|d-separate|p-stage2 --tier 1|2|3 [--stage full|index|serial|grammar|convert] [--iters N --warmup W] | --differential LIST (d-* implement tier 2 only; p-stage2 tier 3 only)".into());
     }
     let check = args[0] == "--check";
     let mut arm = Arm::Rust;
@@ -30,6 +30,8 @@ pub fn cli() -> Result<(), String> {
                     "index" => 1,
                     "serial" => 2,
                     "ondemand" => 3,
+                    "grammar" => 4,
+                    "convert" => 5,
                     _ => return Err("bad stage".into()),
                 }
             }
@@ -43,7 +45,10 @@ pub fn cli() -> Result<(), String> {
         || !arm.supports(tier)
         || iters == 0
         || (stage == 3 && (tier != 1 || arm != Arm::Simdjson))
-        || ((stage == 1 || stage == 2) && (tier != 3 || !matches!(arm, Arm::Rust | Arm::Simdjson)))
+        || (arm == Arm::Stage2O3 && tier != 3)
+        || ((stage == 1 || stage == 2)
+            && (tier != 3 || !matches!(arm, Arm::Rust | Arm::Simdjson | Arm::Stage2O3)))
+        || ((stage == 4 || stage == 5) && (tier != 3 || arm != Arm::Stage2O3))
     {
         return Err("invalid tier/stage/iteration combination".into());
     }
@@ -55,11 +60,15 @@ pub fn cli() -> Result<(), String> {
     let src = padded(&input, 0x89ab_cdef_0123_4567, 0);
     let mut engine = Engine::new(arm, tier, n);
     let full_valid = engine.run(&src, n, 0);
-    if stage == 2 {
+    if matches!(stage, 2 | 4 | 5) {
         if !full_valid {
             return Err("serial-stage profiling requires a fully valid document".into());
         }
         assert!(engine.run(&src, n, 1));
+        if stage == 5 {
+            assert!(engine.run(&src, n, 4));
+            engine.prepare_conversion_profile();
+        }
     }
     let expected = engine.run(&src, n, stage);
     if check {
@@ -119,7 +128,7 @@ pub fn cli() -> Result<(), String> {
     samples.sort_unstable_by(f64::total_cmp);
     let q = |p: usize| samples[(iters * p).div_ceil(100).saturating_sub(1)];
     println!(
-        "{{\"arm\":{},\"tier\":{},\"stage\":{},\"file\":{},\"bytes\":{},\"bytes_consumed\":{},\"valid\":{},\"ns_median\":{},\"ns_min\":{},\"ns_p90\":{},\"batch\":{},\"iters\":{},\"implementation\":{}}}",
+        "{{\"arm\":{},\"tier\":{},\"stage\":{},\"file\":{},\"bytes\":{},\"bytes_consumed\":{},\"valid\":{},\"ns_median\":{},\"ns_min\":{},\"ns_p90\":{},\"batch\":{},\"iters\":{},\"implementation\":{},\"prototype_string_leaf\":{}}}",
         json_string(arm.name()),
         tier,
         stage,
@@ -136,7 +145,8 @@ pub fn cli() -> Result<(), String> {
         q(90),
         batch,
         iters,
-        json_string(&implementation())
+        json_string(&implementation()),
+        json_string(env!("JSON_PROTOTYPE_LEAF"))
     );
     Ok(())
 }

@@ -20,9 +20,10 @@ showcase/json/harness/target/release/json-harness --bench showcase/json/bench/ra
 
 [observed] The single **`json-harness` binary contains the four original arms**:
 `a-rust`, `b-simdjson`, `c-o3`, `c-o0`, plus the tier-(ii)-only `d-words`
-(folded UTF-8) and `d-separate` (the unchanged UTF-8 leaf, then indexing).
-It statically links the incumbent, Laser objects and hand-written leaves
-and depends only on system libraries (including libc++).
+(folded UTF-8) and `d-separate` (the unchanged UTF-8 leaf, then indexing),
+and the tier-(iii)-only `p-stage2` prototype. It statically links the
+incumbent, Laser objects and hand-written leaves and depends only on system
+libraries (including libc++).
 It needs neither source, archives, `laser`, a compiler nor Cargo at runtime.
 An identical copy is at `bench/raw/handoff/json-harness` (SHA-256 in REPORT.md). Copy that executable to Studio A and use `--bin /absolute/path/json-harness`;
 generate input lists locally on Studio A from the same data archive. Absolute
@@ -97,6 +98,32 @@ Rust and simdjson. It resets the serial cursor before every call. Profile
 shares use each file's median stage times and give files equal weight; the
 stage sum/full ratio checks that the split is a useful ablation. `analyze.mjs`
 adds per-round share and ratio ranges, not confidence intervals.
+
+[observed] The unverified stage-2 prototype adds `p-stage2` for tier (iii).
+Its full call uses arm (a)'s scalar index (including the unprojected `n`
+sentinel), the iterative Laser compact-tape builder and the separate named
+numeric conversion pass. `--stage serial` includes conversion;
+`--stage grammar` excludes it; `--stage convert` repeatedly converts an
+immutable copy of the returned spans prepared outside timing. The latter
+does no reindexing, parsing, copying or allocation inside timing.
+The normal differential includes this arm for tier (iii).
+
+```sh
+node showcase/json/bench/run.mjs --stage2 --sets parity --rounds 9 --iters 15 --warmup 5 --out showcase/json/bench/raw/stage2-1.jsonl
+node showcase/json/bench/run.mjs --stage2 --sets parity --rounds 9 --iters 15 --warmup 5 --out showcase/json/bench/raw/stage2-2.jsonl
+node showcase/json/proto/analyze-stage2.mjs showcase/json/bench/raw/stage2-1.jsonl showcase/json/bench/raw/stage2-2.jsonl
+```
+
+[observed] `--stage2` interleaves simdjson full/index/serial with prototype
+full/index/serial/grammar/conversion jobs and refuses any timing set other
+than parity. The default string scanner is the scalar Laser fallback.
+`JSON_STRING_LEAF_OBJECT=/absolute/path/strings.o` at Cargo build time replaces
+only the emitted scanner body with the fixed four-argument extern
+`json_string_scan(src,pos,limit,dst)`. The rest of stage 2 stays emitted Laser.
+Each measurement identifies the scanner mode and optional object SHA-256;
+the runner also records the executable hash. Build without that environment
+variable to restore the scalar fallback. Sources, fragment check, timing
+tables and the lowering blockers are in [STAGE2.md](../proto/STAGE2.md).
 
 [observed] `--routes` reproduces the rejected On-Demand candidate experiment
 on valid parity files, using nine rounds and 15 samples in the stored run:

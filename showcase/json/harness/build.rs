@@ -119,7 +119,7 @@ fn main() {
         .unwrap_or_else(|| here.join("../../../target/debug/laser"));
     println!("cargo:rerun-if-changed={}", laser.display());
     let native = out.join("laser-native");
-    run(Command::new(laser)
+    run(Command::new(&laser)
         .arg("build")
         .arg(&package)
         .args(["--target", "native", "--emitter", "c", "--out"])
@@ -173,5 +173,113 @@ fn main() {
             .arg(&object));
         archive(&out, &name, &[object]);
     }
+    build_stage2(&here, &out, &laser);
     fs::write(out.join("build-flags.txt"),"Rust: release + RUSTFLAGS=-C target-cpu=native\nsimdjson: clang++ -std=c++17 -O3 -mcpu=native -DNDEBUG -fPIC\nLaser: clang -std=c11 -O3|-O0 -mcpu=native -ffp-contract=off -fPIC\n").unwrap();
+}
+
+// [inferred] The optional object implements only the fixed string-copy leaf.
+// No edits to emitted stage-2 control flow or number checking are permitted here.
+fn build_stage2(here: &Path, out: &Path, laser: &Path) {
+    let package = here.join("../proto/stage2");
+    for entry in fs::read_dir(&package).unwrap() {
+        let path = entry.unwrap().path();
+        if path
+            .extension()
+            .is_some_and(|e| e == "lsr" || e == "json" || e == "in")
+        {
+            println!("cargo:rerun-if-changed={}", path.display());
+        }
+    }
+    let native = out.join("stage2-native");
+    run(Command::new(laser)
+        .arg("build")
+        .arg(&package)
+        .args(["--target", "native", "--emitter", "c", "--out"])
+        .arg(&native));
+    let mut source = fs::read_to_string(native.join("main.c")).unwrap();
+    let signature = source
+        .lines()
+        .find(|s| s.starts_with("static ") && s.contains(" f_json_stage2("))
+        .expect("stage-2 entry ABI")
+        .to_owned();
+    let (ret, params) = signature
+        .strip_prefix("static ")
+        .unwrap()
+        .split_once(" f_json_stage2(")
+        .unwrap();
+    let params: Vec<_> = params
+        .trim_end_matches(';')
+        .trim_end_matches(')')
+        .split(", ")
+        .collect();
+    assert_eq!(params.len(), 7);
+    let ty = |i: usize| params[i].split_whitespace().next().unwrap().to_owned();
+    let mut wrapper = fs::read_to_string(package.join("bridge.c.in")).unwrap();
+    for (key, value) in [
+        ("@VIEW@", ty(0)),
+        ("@OUT@", ret.to_owned()),
+        ("@INDEX_LIST@", ty(2)),
+        ("@TAPE_LIST@", ty(4)),
+        ("@BYTE_LIST@", ty(5)),
+    ] {
+        wrapper = wrapper.replace(key, &value);
+    }
+    println!("cargo:rerun-if-env-changed=JSON_STRING_LEAF_OBJECT");
+    let leaf = env::var_os("JSON_STRING_LEAF_OBJECT").map(PathBuf::from);
+    let leaf_description = if let Some(path) = &leaf {
+        let hash = run(Command::new("shasum").args(["-a", "256"]).arg(path));
+        format!(
+            "extern json_string_scan; object sha256 {}",
+            hash.split_whitespace().next().unwrap()
+        )
+    } else {
+        "scalar Laser fallback".to_owned()
+    };
+    println!("cargo:rustc-env=JSON_PROTOTYPE_LEAF={leaf_description}");
+    if let Some(path) = &leaf {
+        println!("cargo:rerun-if-changed={}", path.display());
+        let needle = "static uint64_t f_json_string_scan(";
+        let start = source
+            .match_indices(needle)
+            .map(|(i, _)| i)
+            .find(|&i| source[i..].find('{').unwrap() < source[i..].find(';').unwrap())
+            .unwrap();
+        let body = start + source[start..].find('{').unwrap();
+        let mut depth = 1;
+        let mut end = body + 1;
+        while depth != 0 {
+            match source.as_bytes()[end] {
+                b'{' => depth += 1,
+                b'}' => depth -= 1,
+                _ => {}
+            }
+            end += 1;
+        }
+        source.replace_range(
+            body..end,
+            "{ return json_string_scan(l0_src.ptr, l1_pos, l2_limit, l3_dst->ptr + l4_offset); }",
+        );
+        source.insert_str(0, "#include <stdint.h>\n#include <stddef.h>\nextern size_t json_string_scan(const uint8_t *, size_t, size_t, uint8_t *);\n");
+        fs::write(native.join("main.c"), &source).unwrap();
+    }
+    fs::write(native.join("bridge.c"), wrapper).unwrap();
+    let object = out.join("json_stage2_o3.o");
+    run(Command::new("clang")
+        .args([
+            "-std=c11",
+            "-O3",
+            "-mcpu=native",
+            "-ffp-contract=off",
+            "-fPIC",
+            "-w",
+            "-c",
+        ])
+        .arg(native.join("bridge.c"))
+        .arg("-o")
+        .arg(&object));
+    let mut objects = vec![object];
+    if let Some(path) = leaf {
+        objects.push(path);
+    }
+    archive(out, "json_stage2_o3", &objects);
 }

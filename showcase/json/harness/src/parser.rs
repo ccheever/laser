@@ -325,24 +325,35 @@ pub fn convert_numbers_outside_claim(src: &[u8], w: &mut Workspace) {
         if event.kind != 6 {
             continue;
         }
-        let s = std::str::from_utf8(&src[event.a..event.b]).unwrap();
-        if s.bytes().any(|c| matches!(c, b'.' | b'e' | b'E')) {
-            let value = float_outside_claim(s, &mut w.numeric);
-            assert!(
-                value.is_finite(),
-                "conversion disagrees with numeric refusal: {s}"
-            );
-            event.kind = 9;
-            event.a = value.to_bits() as usize;
-        } else if let Ok(value) = s.parse::<i64>() {
-            event.kind = 7;
-            event.a = value as usize;
-        } else {
-            event.kind = 8;
-            event.a = s.parse::<u64>().unwrap() as usize;
-        }
-        event.b = 0;
+        *event = convert_number_outside_claim(src, event.a, event.b, &mut w.numeric);
     }
+}
+
+pub(crate) fn convert_number_outside_claim(
+    src: &[u8],
+    start: usize,
+    end: usize,
+    scratch: &mut [u8],
+) -> Event {
+    let s = std::str::from_utf8(&src[start..end]).unwrap();
+    let mut event = Event::default();
+    if s.bytes().any(|c| matches!(c, b'.' | b'e' | b'E')) {
+        let value = float_outside_claim(s, scratch);
+        assert!(
+            value.is_finite(),
+            "conversion disagrees with numeric refusal: {s}"
+        );
+        event.kind = 9;
+        event.a = value.to_bits() as usize;
+    } else if let Ok(value) = s.parse::<i64>() {
+        event.kind = 7;
+        event.a = value as usize;
+    } else {
+        event.kind = 8;
+        event.a = s.parse::<u64>().unwrap() as usize;
+    }
+    event.b = 0;
+    event
 }
 
 // [observed] Rust's decimal parser stops accumulating large exponents early (RFC §11.1).
