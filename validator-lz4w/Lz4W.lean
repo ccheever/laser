@@ -1,4 +1,5 @@
 import Lz4W.Axioms
+import Lz4W.Paths.O
 import Lz4W.Paths.R
 
 /-! [observed] LZ4 word-proof slice 1: exact image, frozen statement, phased
