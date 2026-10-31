@@ -178,7 +178,7 @@ fn main() {
 }
 
 // [inferred] The optional object implements only the fixed string-copy leaf.
-// No edits to emitted stage-2 control flow or number checking are permitted here.
+// The ordinary ceiling is untouched; erased-check copies have a separate diagnostic ABI.
 fn build_stage2(here: &Path, out: &Path, laser: &Path) {
     let package = here.join("../proto/stage2");
     for entry in fs::read_dir(&package).unwrap() {
@@ -267,6 +267,7 @@ fn build_stage2(here: &Path, out: &Path, laser: &Path) {
     run(Command::new("clang")
         .args([
             "-std=c11",
+            "-g",
             "-O3",
             "-mcpu=native",
             "-ffp-contract=off",
@@ -282,4 +283,41 @@ fn build_stage2(here: &Path, out: &Path, laser: &Path) {
         objects.push(path);
     }
     archive(out, "json_stage2_o3", &objects);
+    let raw = here.join("../bench/raw/stage2-r2/diagnostic-native");
+    fs::create_dir_all(&raw).unwrap();
+    fs::copy(native.join("main.c"), raw.join("main.c")).unwrap();
+    fs::copy(native.join("bridge.c"), raw.join("bridge.c")).unwrap();
+    println!(
+        "cargo:rerun-if-changed={}",
+        package.join("diagnostic.py").display()
+    );
+    run(Command::new("python3")
+        .arg(package.join("diagnostic.py"))
+        .arg(raw.join("main.c")));
+    let mut diagnostics = Vec::new();
+    for (name, source) in [
+        ("nocheck", raw.join("bridge.c")),
+        ("hand", package.join("hand.c")),
+        ("profile", here.join("self_profile.c")),
+    ] {
+        println!("cargo:rerun-if-changed={}", source.display());
+        let object = out.join(format!("stage2_{name}.o"));
+        run(Command::new("clang")
+            .args([
+                "-std=c11",
+                "-O3",
+                "-g",
+                "-mcpu=native",
+                "-ffp-contract=off",
+                "-fPIC",
+                "-w",
+                "-c",
+                "-DJSON_STAGE2_ENTRY=json_stage2_nocheck",
+            ])
+            .arg(source)
+            .arg("-o")
+            .arg(&object));
+        diagnostics.push(object);
+    }
+    archive(out, "json_stage2_diagnostics", &diagnostics);
 }

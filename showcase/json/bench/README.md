@@ -125,6 +125,33 @@ the runner also records the executable hash. Build without that environment
 variable to restore the scalar fallback. Sources, fragment check, timing
 tables and the lowering blockers are in [STAGE2.md](../proto/STAGE2.md).
 
+[observed] Round 2 adds `--converter original|rust|simdjson` to prototype
+bench/check calls and to `--differential LIST`; `simdjson` is the default.
+It is a separate host pass over the returned spans, calling the linked
+5.0.4 bounded decimal converter. `--stage2 --diagnostics` interleaves two
+additional diagnostic arms, `p-stage2-nocheck` and `p-stage2-hand`, plus
+conversion controls. The former erases bounds and loop failure guards
+**only in a generated copy under `bench/raw/`**; integer checks remain.
+The latter is hand C of the same scalar-number/state-machine algorithm and
+tape. Both use the NEON leaf in the vector build. Neither is a ceiling.
+The checked `p-stage2` object is built before either diagnostic transformation.
+
+```sh
+JSON_STRING_LEAF_OBJECT="$PWD/showcase/json/bench/raw/stage2-leaf/strings.o" RUSTFLAGS='-C target-cpu=native' cargo build --manifest-path showcase/json/harness/Cargo.toml --release --offline
+node showcase/json/bench/run.mjs --stage2 --diagnostics --converter simdjson --sets parity --rounds 9 --iters 15 --warmup 5 --out showcase/json/bench/raw/stage2-r2-1.jsonl
+node showcase/json/bench/run.mjs --stage2 --diagnostics --converter simdjson --sets parity --rounds 9 --iters 15 --warmup 5 --out showcase/json/bench/raw/stage2-r2-2.jsonl
+node showcase/json/proto/analyze-stage2-r2.mjs showcase/json/bench/raw/stage2-r2-1.jsonl showcase/json/bench/raw/stage2-r2-2.jsonl
+python3 showcase/json/proto/profile-stage2.py --bin showcase/json/harness/target/release/json-harness --out showcase/json/bench/raw/stage2-r2-profile
+```
+
+[observed] The profile helper uses an opt-in in-process `SIGPROF` PC histogram
+and DWARF inline frames. It needs no task attachment or privileged counters.
+`JSON_SELF_PROFILE` must be absent from performance-session environments;
+the helper uses it only in separate diagnostic subprocesses. Profiling and
+performance sessions must run sequentially. The profile directory must be
+fresh. The eight profile runs cover grammar and original conversion on
+canada, citm_catalog, twitter and gsoc-2018; only parity files are opened.
+
 [observed] `--routes` reproduces the rejected On-Demand candidate experiment
 on valid parity files, using nine rounds and 15 samples in the stored run:
 

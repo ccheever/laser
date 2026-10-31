@@ -112,7 +112,9 @@ fn run_spans(engine: &mut Engine, input: &[u8], buf: &[u8]) -> bool {
             engine.w.nstring = count.strings;
             valid
         }
-        Arm::Words | Arm::WordsSeparate | Arm::Stage2O3 => unreachable!("not a span-dump arm"),
+        Arm::Words | Arm::WordsSeparate | Arm::Stage2O3 | Arm::Stage2NoCheck | Arm::Stage2Hand => {
+            unreachable!("not a span-dump arm")
+        }
     }
 }
 

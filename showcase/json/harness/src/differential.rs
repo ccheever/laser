@@ -3,6 +3,7 @@ use crate::{Arm, Engine, MAX_DEPTH, padded};
 use std::{fs, path::Path};
 
 struct Checker {
+    converter: crate::conversion::Converter,
     cases: usize,
     calls: usize,
     failures: Vec<String>,
@@ -31,6 +32,7 @@ impl Checker {
                         continue;
                     }
                     let mut e = Engine::new(arm, tier, input.len());
+                    e.set_converter(self.converter);
                     let valid = e.run(src, input.len(), 0);
                     self.calls += 1;
                     let projection = if valid { e.projection() } else { vec![] };
@@ -256,7 +258,14 @@ pub fn for_each_case(
 }
 
 pub fn run(list: &str) -> Result<(), String> {
+    run_with_converter(list, crate::conversion::Converter::default())
+}
+pub fn run_with_converter(
+    list: &str,
+    converter: crate::conversion::Converter,
+) -> Result<(), String> {
     let mut c = Checker {
+        converter,
         cases: 0,
         calls: 0,
         failures: vec![],

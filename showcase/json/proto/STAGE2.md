@@ -372,3 +372,372 @@ files, a temporary copy of its index included all **21 new files** via
 index is unchanged. Temporary writable object storage with the real object
 directory as an alternate was used while preparing that index. No commit
 or staging change to the real worktree was made.
+
+## Round 2
+
+[observed] Studio B, Apple M5 Ultra, 2026-10-31 UTC, lane `sc-json2b`.
+**The checked vector-leaf ceiling is 3.49× simdjson stage 2, including fast
+conversion; the 1.7× gate fails.** The same-session original-conversion
+control is 4.35×, close to round 1's 4.39×. Bounds/loop guard erasure improves
+grammar by 1.23×, but leaves a 2.40× grammar ratio. Hand C of the same
+algorithm is 2.12× for grammar alone and **2.68× including fast conversion**.
+Its two session serial means are 2.68× and 2.71×.
+
+[inferred] This triggers the assignment's structural stop rule. The chosen
+algorithm is not competitive at the 1.7× gate even in the hand reference;
+producer checks are only part of the problem. **No further fragment-source
+tuning or word proof was attempted.** Every `.lsr` file remains unchanged.
+This is evidence about this algorithm and its measured C transcription,
+not a lower-bound theorem about every implementation of JSON in the fragment.
+
+[observed] The governing constraints remain J1–J3 in
+[LLP 0002.003.002](../../../llp/0002.003.002-json-showcase-record.research.md#3-decisions),
+the [contract](../CONTRACT.md), and [fragment surface](../../FRAGMENT.md#2-surface-ordinary-v0-laser-with-a-closed-execution-boundary).
+The fixed `json_stage2` interface, stack, tape, refusal arithmetic, leaf ABI,
+and separate conversion boundary are preserved. All edits are under
+`showcase/json/`. No agents, commits, stash, network, remote commands,
+`crates/` or `validator*/` edits, or `lake` runs were used.
+
+### Attribution method and profiles
+
+[observed] `sample` could not attach without elevated privileges; delaying
+attachment did not help. `xctrace` aborted because its Instruments cache was
+outside the writable sandbox. The Apple hardware-cycle register probe
+raised SIGILL. `cntvct_el0` was readable, but is a timer, not a core-cycle
+counter. Consequently these are **in-process statistical CPU profiles**,
+not privileged samples or measured core-cycle counts. This is a deviation
+from the requested profiler tools, with their concrete access failures
+recorded rather than a claimed successful `sample`/`xctrace` run.
+
+[observed] [self_profile.c](../harness/self_profile.c) uses opt-in
+`ITIMER_PROF`/`SIGPROF`, requesting a 1 ms interval, records interrupted PCs,
+and symbolizes them with `atos` and DWARF inline frames. Eight separate
+runs profile checked grammar and original conversion on canada,
+citm_catalog, twitter and gsoc-2018. The signal timer is disabled in all
+performance-session processes. The diagnostic profiling build's hash,
+all sampled offsets/inline frames, input hashes and hit counts are retained
+in [the profile record](../bench/recorded/2026-10-31-stage2-r2-profile.json).
+The [reproduction helper](profile-stage2.py) runs the four parity inputs
+only. The sampler's delivered hit counts, rather than its requested timer
+frequency, are the evidence.
+
+[observed] Flat attribution below uses the **innermost** decoded
+function at each PC; each sample is counted once. “Arithmetic/bounds” means
+`k_*` or `lsr_index` PCs. “Dispatch” means PCs directly in `f_json_stage2`,
+including its non-inlined local work; it is not a branch-counter measurement.
+
+| File | Grammar samples | Number function | String leaf + wrapper | Arithmetic/bounds | Dispatch |
+|---|---:|---:|---:|---:|---:|
+| canada | 655 | 33.1% | 0.0% | 23.8% | 13.6% |
+| citm_catalog | 760 | 8.6% | 24.7% | 17.0% | 27.9% |
+| twitter | 377 | 2.9% | 38.2% | 16.2% | 21.2% |
+| gsoc-2018 | 848 | 0.0% | 68.6% | 9.4% | 12.4% |
+
+[observed] Original-conversion sample counts are respectively 749, 641,
+434 and 269. On canada, 90/749 (12.0%) land in UTF-8 validation and 103/749
+(13.8%) in `float_outside_claim`'s exponent-position scan; Eisel–Lemire's
+`compute_float` and decimal-parser functions are also hot. On citm_catalog,
+180/641 (28.1%) land in integer radix parsing, 136/641 (21.2%) in the wrapper's
+floating-syntax classification scan, and 101/641 (15.8%) in UTF-8 validation.
+Twitter has 93/434 (21.4%) classification samples and 38/434 (8.8%) UTF-8
+samples. Gsoc has no numbers: 232/269 (86.2%) samples land directly in the
+tape traversal, with another 33 in its slice indexing.
+
+[observed] The parity span audit finds **zero long-exponent normalization
+candidates on every file**. Thus the original pass does not copy or normalize
+mantissas on these inputs. The million-byte normalization path matters for
+semantics but does not explain the parity gap. Rust's float algorithm was
+not replaced with another Rust decimal parser: the Rust option removes
+wrapper work around the existing parser.
+
+### Diagnostic controls and source changes
+
+[observed] [diagnostic.py](stage2/diagnostic.py), invoked by
+[build.rs](../harness/build.rs), post-processes a generated C copy under
+`bench/raw/stage2-r2/diagnostic-native/`. It removes the index-bounds failure
+exit and invariant/decrease failure exits. Integer overflow/range checks,
+`try_from`/unwrap checks and any remaining arithmetic used to prepare loop
+annotations remain. Its separate symbol/arm is `p-stage2-nocheck`. The
+ordinary checked object is compiled first from ordinary emitter output;
+**the diagnostic is never the ceiling**. Grammar refusal branches remain
+in both objects.
+
+[observed] [hand.c](stage2/hand.c), arm `p-stage2-hand`, directly transcribes
+the same per-structural-token mode machine, continuation stack, scalar
+number grammar, leading-zero/order/midpoint logic, unescaping and compact
+tape. It has no producer safety checks. Counts use a local state, and the
+entry declares the benchmark's disjoint buffers with C `restrict`. It uses
+the same frozen NEON string leaf. No simdjson parser or converter is called
+from its grammar. Its conversion is the same later host pass as the ceiling.
+
+[observed] [conversion.rs](../harness/src/conversion.rs) supplies three
+explicit options, all after a successful grammar return:
+
+- `original`: the round-1 helper, including UTF-8 validation, syntax scans,
+  integer parsing and long-exponent normalization.
+- `rust`: one integer-prefix accumulation/classification on already checked
+  ASCII spans, direct Rust `f64` parsing for short spellings, and the existing
+  normalization helper for long spellings. Short spans are at most 128 bytes;
+  a six-digit exponent cannot cancel such a mantissa. Unsigned accumulation
+  may wrap provisionally on a long floating spelling; that provisional value
+  is discarded. Integer range refusal has already been decided by grammar.
+- `simdjson` (new default): the separate named host pass
+  `json_simd_convert_tape` in [simdjson_bridge.cpp](../harness/simdjson_bridge.cpp).
+  It walks the returned tape once, converts integer spans, and calls
+  **simdjson 5.0.4's `simdjson::internal::from_chars(first,end)`**, the archive's
+  bounded fast_float decimal-to-binary64 routine, for each floating span.
+  There is one Rust-to-C++ call per pass. No UTF-8 validation, normalization
+  copy, scratch allocation or callback into the converter occurs in stage 2.
+
+[observed] The [runner](../bench/run.mjs) adds `--diagnostics` and
+`--converter`; identities and converter choice are in raw rows. Original
+and Rust conversion controls are interleaved with the default build's jobs.
+The [round-2 analyzer](analyze-stage2-r2.mjs) checks two complete matching
+sessions and reconstructs all tables. The full differential includes both
+new diagnostic arms at tier (iii).
+
+### Measurement and final ceiling
+
+[observed] Each reported arm/option is measured in the **same binary**, two
+sequential sessions, nine rotated interleaved rounds, 15 samples per
+invocation, five warmups and the existing at-least-200-us calibration. Each
+session has 1,800 measurements and zero failures. All ten parity files are
+used; no held-out performance choice was made. Sessions ran
+01:50:19–01:51:25 and 01:51:25–01:52:28 UTC. One-minute load ranges were
+3.67–4.67 and 2.82–4.09. Checked serial geometric means per session are
+3.50× / 3.53×; the combined per-file medians give 3.49×. These shared-machine
+Studio B measurements remain unofficial and are not confidence intervals.
+
+[observed] Performance flags match round 1: Rust release with
+`RUSTFLAGS='-C target-cpu=native'`; C
+`-std=c11 -O3 -mcpu=native -ffp-contract=off -fPIC`; simdjson's existing C++
+flags and pinned 5.0.4 archive. `-g` adds C DWARF for inline attribution;
+compiling the checked object again without `-g` produced **identical 9,320
+bytes of `__text`**. Allocation, input I/O, dispatch setup, calibration and
+projection are outside timing. Both parsing and numeric conversion output
+writes are inside. Conversion-only jobs use the immutable returned-span
+snapshot prepared outside timing; they perform no restoration copies,
+parsing or indexing inside timing. Grammar-plus-conversion sums are
+0.98–1.02 of measured serial time.
+
+[observed] Executable SHA-256:
+`f237b80f375891db5a71bff0ba4712fe86b09491379edff5b021d2f1782c337d`.
+The frozen string object remains SHA-256
+`74a73e2016bee75719966b80a4f0830d50c8834ef30a9e0757a9b0cceed601a6`.
+Raw sessions: [session 1](../bench/recorded/2026-10-31-stage2-r2-1.jsonl),
+[session 2](../bench/recorded/2026-10-31-stage2-r2-2.jsonl).
+[Derived results](../bench/recorded/2026-10-31-stage2-r2-1.jsonl.analysis.json)
+retain every absolute median, ratio, converter time and additive contribution.
+
+[observed] Measured columns below are ratios of each file's medians across
+18 round medians. Files have equal geometric-mean weight; the conversion
+share's final row is an arithmetic mean. [inferred] Both full-tape columns
+are **projections**, calculated per file as `0.41*s1 + 0.59*s2`, with
+`s1=1.0` or `1.42`, then geometrically averaged. The fixed 41/59 weights are
+the requested model, not each file's measured split. Neither column is a
+measurement of a combined vector-stage-1/parser build; prototype full jobs
+still use the scalar indexer.
+
+| File | Grammar / simd s2 | Serial incl. conversion / simd s2 | Conversion / serial | Projected (s1=1) | Projected (s1=1.42) |
+|---|---:|---:|---:|---:|---:|
+| canada | 2.37× | 3.43× | 32.73% | 2.44× | 2.61× |
+| citm_catalog | 3.10× | 3.64× | 14.22% | 2.55× | 2.73× |
+| github_events | 3.37× | 3.53× | 5.36% | 2.49× | 2.66× |
+| gsoc-2018 | 2.03× | 2.07× | 2.07% | 1.63× | 1.80× |
+| instruments | 3.68× | 4.12× | 8.49% | 2.84× | 3.01× |
+| marine_ik | 2.39× | 3.20× | 24.91% | 2.30× | 2.47× |
+| mesh | 2.68× | 3.54× | 25.78% | 2.50× | 2.67× |
+| numbers | 2.82× | 3.78× | 27.15% | 2.64× | 2.81× |
+| twitter | 3.81× | 4.07× | 6.10% | 2.81× | 2.98× |
+| update-center | 3.99× | 4.11× | 3.44% | 2.84× | 3.01× |
+| Geometric mean | 2.96× | 3.49× | 15.02% mean | 2.48× | 2.65× |
+
+[observed] Absolute final timings in microseconds per call:
+
+| File | simd s2 | Checked grammar | Fast conversion | Serial |
+|---|---:|---:|---:|---:|
+| canada | 832.00 | 1973.83 | 935.17 | 2857.17 |
+| citm_catalog | 136.73 | 424.38 | 70.70 | 497.04 |
+| github_events | 5.23 | 17.62 | 0.99 | 18.45 |
+| gsoc-2018 | 216.46 | 440.00 | 9.27 | 447.79 |
+| instruments | 25.24 | 92.95 | 8.82 | 103.90 |
+| marine_ik | 1081.75 | 2581.75 | 861.88 | 3460.25 |
+| mesh | 274.54 | 734.62 | 250.67 | 972.17 |
+| numbers | 49.17 | 138.69 | 50.49 | 185.98 |
+| twitter | 52.28 | 199.12 | 12.97 | 212.71 |
+| update-center | 55.41 | 220.96 | 7.84 | 227.88 |
+
+### Measured attribution
+
+[observed] Grammar columns are relative to simdjson's **whole** stage 2,
+which includes its own conversion. Speedup is checked grammar divided by
+the guard-erased diagnostic. Hand serial includes the same fast converter.
+Erasing bounds/loop checks reduces the final serial geometric mean from
+3.49× to **2.97×**. Hand grammar alone exceeds the 1.7× gate on the mean.
+
+| File | Checked grammar | No bounds/loop checks | Grammar speedup | Hand grammar | Hand serial |
+|---|---:|---:|---:|---:|---:|
+| canada | 2.37× | 1.65× | 1.43× | 1.78× | 2.89× |
+| citm_catalog | 3.10× | 2.51× | 1.23× | 2.11× | 2.63× |
+| github_events | 3.37× | 2.87× | 1.17× | 2.53× | 2.73× |
+| gsoc-2018 | 2.03× | 1.82× | 1.12× | 1.70× | 1.74× |
+| instruments | 3.68× | 3.04× | 1.21× | 2.41× | 2.76× |
+| marine_ik | 2.39× | 1.99× | 1.20× | 1.49× | 2.36× |
+| mesh | 2.68× | 2.11× | 1.27× | 1.73× | 2.67× |
+| numbers | 2.82× | 2.02× | 1.40× | 2.19× | 3.20× |
+| twitter | 3.81× | 3.30× | 1.15× | 2.71× | 2.96× |
+| update-center | 3.99× | 3.41× | 1.17× | 3.11× | 3.24× |
+| Geometric mean | 2.96× | 2.40× | 1.23× | 2.12× | 2.68× |
+
+[observed] Converter options, microseconds per complete pass. Counts include
+all numeric spans; parentheses give the floating-syntax subset. Gsoc and
+update-center have no numbers, but a conversion pass still traverses the tape.
+
+| File | Numbers (floats) | Original | Streamlined Rust | simdjson host pass |
+|---|---:|---:|---:|---:|
+| canada | 111126 (111080) | 2346.33 | 1317.33 | 935.17 |
+| citm_catalog | 14392 (0) | 172.81 | 82.73 | 70.70 |
+| github_events | 149 (0) | 1.85 | 1.19 | 0.99 |
+| gsoc-2018 | 0 (0) | 9.51 | 9.29 | 9.27 |
+| instruments | 4935 (0) | 27.98 | 13.71 | 8.82 |
+| marine_ik | 245175 (114950) | 2548.96 | 1311.96 | 861.88 |
+| mesh | 73013 (32400) | 833.83 | 358.21 | 250.67 |
+| numbers | 10001 (10001) | 169.19 | 78.91 | 50.49 |
+| twitter | 2109 (1) | 25.06 | 15.04 | 12.97 |
+| update-center | 0 (0) | 7.86 | 7.86 | 7.84 |
+
+[observed] Dividing the isolated pass time by number count gives original /
+Rust / simdjson costs of **21.11 / 11.85 / 8.42 ns** on canada, **10.40 /
+5.35 / 3.52 ns** on marine_ik, **11.42 / 4.91 / 3.43 ns** on mesh, and
+**16.92 / 7.89 / 5.05 ns** on numbers. These include traversal and tape writes,
+not just the decimal routine. The selected pass is 2.51× / 2.96× / 3.33× /
+3.35× faster than the original on those files. Conversion shares fall to
+32.73% / 24.91% / 25.78% / 27.15% respectively.
+
+[inferred] To make the gap above 1× additive, let `B` be simd s2, `G` checked
+grammar, `U` guard-erased grammar, `H` hand grammar, `C` fast conversion and
+`O` original conversion. Then
+`(G+O)/B - 1 = (H/B-1) + (U-H)/B + (G-U)/B + C/B + (O-C)/B`.
+Each term uses measured medians. “Producer remainder” includes retained
+integer checks and differences in C expression/alias/control shape; it does
+not isolate a compiler defect. Negative remainders are retained honestly:
+the hand transcription is slower than the guard-erased output on canada
+and numbers. The reconstructed total differs from measured original serial
+by at most 2%; geometric means are not added.
+
+| File | Hand above 1× | Producer remainder | Bounds/loop checks | Fast conversion | Original wrapper excess | Reconstructed original |
+|---|---:|---:|---:|---:|---:|---:|
+| canada | 0.78 | -0.12 | 0.72 | 1.12 | 1.70 | 5.19× |
+| citm_catalog | 1.11 | 0.40 | 0.59 | 0.52 | 0.75 | 4.37× |
+| gsoc-2018 | 0.70 | 0.12 | 0.22 | 0.04 | 0.00 | 2.08× |
+| twitter | 1.71 | 0.59 | 0.51 | 0.25 | 0.23 | 4.29× |
+
+### What the structural gap means
+
+[observed] Local inspection of the hash-verified 5.0.4 source establishes
+these differences (`src/generic/stage2/json_iterator.h`,
+`src/generic/stage2/tape_builder.h`, and
+`include/simdjson/generic/numberparsing.h` in the supplied archive):
+
+- **Per-byte work:** this prototype checks number spelling byte by byte and
+  performs a second numeric pass. Simdjson accumulates digits while parsing
+  and has eight-digit SWAR paths, including fractional digits. Both use the
+  structural index; the prototype is not rescanning the whole document.
+- **Branch shape:** the prototype reenters its mode dispatch for every
+  structural entry, including colons and commas. Simdjson's threaded states
+  consume key/colon/value sequences through direct state transitions and
+  special-case empty containers. The sampled dispatch/number/string costs
+  and the hand reference show work remains after producer guards are removed.
+- **Number fast paths:** simdjson uses accumulated significands with
+  Clinger/Eisel–Lemire fast paths and slow fallbacks. The prototype computes
+  exact range refusals before returning a span, then the host parses that
+  spelling again. Its 309-digit midpoint comparison is already rare—only
+  the order-equality case takes it—so the data do not support blaming a
+  309-byte comparison on every ordinary number.
+- **Tape writes:** simdjson writes converted numeric tape entries while
+  parsing. This algorithm writes a tag and packed span, later reads them,
+  then overwrites both words with a numeric tag and value. The hand arm
+  retains these writes and the separate pass, as the fixed boundary requires.
+  Simdjson also writes DOM links/metadata absent from this compact tape.
+
+[inferred] The most specific supported next step is **a different stage-2
+algorithm in the producer source**, not simply erasing emitter checks or
+substituting a decimal library. Candidates are grouping structural-state
+transitions and reducing scalar digit work for common short numbers while
+retaining the exact slow refusal path. Removing even all conversion time
+leaves the current checked grammar at 2.96×; the hand grammar remains 2.12×.
+The data do not establish that an emitter change alone can meet the gate,
+or identify a missing fragment construct that must be added. Whether a
+competitive grouped/SWAR design fits existing constructs without another
+leaf is unmeasured. No missing construct or new proof work is requested.
+The full-tape projections, 2.48× / 2.65×, also remain above J2's proposed 2×
+bar. J3 remains unsatisfied: **stop before proof**.
+
+### Verification and reproduction
+
+[observed] Harness tests pass **9/9**, including bit-for-bit comparison of
+all three converters on signed/unsigned limits, overflow-midpoint-minus-one,
+subnormal rounding/underflow, negative zero and both million-digit exponent
+cancellation directions. The final full differential ran separately with
+`simdjson` and `rust`: **36,157 cases, 1,844,007 calls, 1,917 input files,
+zero disagreements each**, three padding patterns and alignment rotating
+modulo 64. It compares complete canonical bytes, checks input/padding
+immutability, and includes both diagnostic arms. Held-out inputs participate
+only in correctness. No held-out performance measurement informed a choice.
+
+[observed] `laser check` reports zero errors/warnings; ordinary C emission
+succeeds without `E_UNSUPPORTED`. The fragment driver again checks/prints
+15 functions from `json_stage2`, one from `json_string_scan`, and four from
+`json_index`, with no diagnostics. No JSON lowering/proof availability claim
+has changed from round 1. Source files stay below 1,500 lines.
+
+[observed] Exact commands, from the repository root (fresh output paths are
+required for sessions, native output and fragment snapshots):
+
+```sh
+cargo build -p laser-cli --offline
+./target/debug/laser check showcase/json/proto/stage2
+./target/debug/laser build showcase/json/proto/stage2 --target native --emitter c --out showcase/json/bench/raw/stage2-r2/native-check
+CARGO_TARGET_DIR=showcase/json/bench/raw/fragment-check-target cargo run --manifest-path showcase/json/proto/fragment-check/Cargo.toml --offline -- showcase/json/bench/raw/stage2-r2/fragment-ir
+JSON_STRING_LEAF_OBJECT="$PWD/showcase/json/bench/raw/stage2-leaf/strings.o" RUSTFLAGS='-C target-cpu=native' cargo test --manifest-path showcase/json/harness/Cargo.toml --release --offline
+JSON_STRING_LEAF_OBJECT="$PWD/showcase/json/bench/raw/stage2-leaf/strings.o" RUSTFLAGS='-C target-cpu=native' cargo build --manifest-path showcase/json/harness/Cargo.toml --release --offline
+cp showcase/json/harness/target/release/json-harness showcase/json/bench/raw/stage2-r2/final-harness
+showcase/json/bench/raw/stage2-r2/final-harness --differential showcase/json/bench/raw/generated/all.txt --converter simdjson
+showcase/json/bench/raw/stage2-r2/final-harness --differential showcase/json/bench/raw/generated/all.txt --converter rust
+node showcase/json/bench/run.mjs --stage2 --diagnostics --converter simdjson --sets parity --bin showcase/json/bench/raw/stage2-r2/final-harness --rounds 9 --iters 15 --warmup 5 --out showcase/json/bench/recorded/2026-10-31-stage2-r2-1.jsonl
+node showcase/json/bench/run.mjs --stage2 --diagnostics --converter simdjson --sets parity --bin showcase/json/bench/raw/stage2-r2/final-harness --rounds 9 --iters 15 --warmup 5 --out showcase/json/bench/recorded/2026-10-31-stage2-r2-2.jsonl
+node showcase/json/proto/analyze-stage2-r2.mjs showcase/json/bench/recorded/2026-10-31-stage2-r2-1.jsonl showcase/json/bench/recorded/2026-10-31-stage2-r2-2.jsonl
+```
+
+[observed] To reproduce the statistical profile with the maintained helper,
+run it separately from performance sessions. The delivered profiles used
+its equivalent eight invocations against the preceding profiling build;
+the symbolized record pins that build independently of the final binary.
+
+```sh
+python3 showcase/json/proto/profile-stage2.py --bin showcase/json/bench/raw/stage2-r2/final-harness --out showcase/json/bench/raw/stage2-r2/profile-reproduction
+cargo fmt --manifest-path showcase/json/harness/Cargo.toml -- --check
+node --check showcase/json/bench/run.mjs
+node --check showcase/json/proto/analyze-stage2-r2.mjs
+git diff --check
+npm run check
+```
+
+[observed] `npm run check` passes both normally and with every new deliverable
+included through a temporary git index: all budgets, **22/22** caps regressions,
+issue format, and **131 LLP documents / 8,002 references / 0 errors /
+0 unchecked**. The latter run scans 1,892 source files and completes in
+4.71 s. The real git index and commit history are unchanged. As in round 1,
+temporary index/object storage is under ignored `bench/raw/`; fixture tests
+rewrite that temporary index, so reinitialize it before each complete gate.
+The shell reproduction of that index setup is:
+
+```sh
+export GIT_INDEX_FILE="$PWD/showcase/json/bench/raw/stage2-r2/check.index"
+export GIT_OBJECT_DIRECTORY="$PWD/showcase/json/bench/raw/stage2-r2/check-objects"
+export GIT_ALTERNATE_OBJECT_DIRECTORIES=/Users/ccheever/projects/laser/.git/objects
+mkdir -p "$GIT_OBJECT_DIRECTORY"
+git read-tree HEAD
+git add --intent-to-add -- showcase/json/
+npm run check
+```

@@ -7,7 +7,10 @@
 struct stage2_counts { size_t tape, strings; };
 _Static_assert(sizeof(@OUT@) == 24, "TapeOut ABI");
 _Static_assert(sizeof(size_t) == 8, "64-bit tape ABI");
-bool json_stage2_o3(const uint8_t *src, size_t n, uint32_t *indexes, size_t count,
+#ifndef JSON_STAGE2_ENTRY
+#define JSON_STAGE2_ENTRY json_stage2_o3
+#endif
+bool JSON_STAGE2_ENTRY(const uint8_t *src, size_t n, uint32_t *indexes, size_t count,
                     uint64_t *tape, uint8_t *bytes, uint8_t *stack,
                     struct stage2_counts *counts) {
   @INDEX_LIST@ ix = { indexes, n+3, n+3 };

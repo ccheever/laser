@@ -1,0 +1,430 @@
+{
+  "binary_sha256": "f237b80f375891db5a71bff0ba4712fe86b09491379edff5b021d2f1782c337d",
+  "sessions": [
+    "showcase/json/bench/recorded/2026-10-31-stage2-r2-1.jsonl",
+    "showcase/json/bench/recorded/2026-10-31-stage2-r2-2.jsonl"
+  ],
+  "summary": [
+    {
+      "name": "jsonexamples/canada.json",
+      "simd_s2_ns": 832000,
+      "grammar_ns": 1973833,
+      "nocheck_ns": 1376833,
+      "hand_ns": 1477042,
+      "serial_ns": 2857167,
+      "converters": {
+        "original": 2346334,
+        "rust": 1317333,
+        "simdjson": 935167
+      },
+      "stats": {
+        "numbers": 111126,
+        "floats": 111080,
+        "normalization_candidates": 0,
+        "spelling_bytes": 2027678
+      },
+      "grammar_ratio": 2.372395432692308,
+      "serial_ratio": 3.434094951923077,
+      "original_serial_ratio": 5.133612980769231,
+      "no_checks_grammar_ratio": 1.6548473557692307,
+      "checks_speedup": 1.4336037849179966,
+      "hand_grammar_ratio": 1.7752908653846153,
+      "hand_serial_ratio": 2.8883209134615386,
+      "nocheck_serial_ratio": 2.746394230769231,
+      "conversion_share": 0.32730568426696793,
+      "projected_s1_1": 2.436116021634615,
+      "projected_s1_142": 2.608316021634615,
+      "serial_sum_ratio": 1.0181413967051978,
+      "original_sum_ratio": 1.0114725112533673,
+      "contributions": {
+        "algorithm": 0.7752908653846153,
+        "remaining_producer_and_integer_checks": -0.12044350961538461,
+        "bounds_and_loop_checks": 0.7175480769230769,
+        "fast_conversion": 1.123998798076923,
+        "original_wrapper_excess": 1.6961141826923076
+      }
+    },
+    {
+      "name": "jsonexamples/citm_catalog.json",
+      "simd_s2_ns": 136729.5,
+      "grammar_ns": 424375,
+      "nocheck_ns": 343792,
+      "hand_ns": 288584,
+      "serial_ns": 497042,
+      "converters": {
+        "original": 172812.5,
+        "rust": 82729,
+        "simdjson": 70698
+      },
+      "stats": {
+        "numbers": 14392,
+        "floats": 0,
+        "normalization_candidates": 0,
+        "spelling_bytes": 126927
+      },
+      "grammar_ratio": 3.1037559561031087,
+      "serial_ratio": 3.6352213677370284,
+      "original_serial_ratio": 4.372377577625897,
+      "no_checks_grammar_ratio": 2.514395210982268,
+      "checks_speedup": 1.234394633964723,
+      "hand_grammar_ratio": 2.110619873545943,
+      "hand_serial_ratio": 2.6295861536830016,
+      "nocheck_serial_ratio": 3.0473745607202543,
+      "conversion_share": 0.14223747691341979,
+      "projected_s1_1": 2.5547806069648464,
+      "projected_s1_142": 2.726980606964846,
+      "serial_sum_ratio": 0.9960385641454846,
+      "original_sum_ratio": 0.9989202670310939,
+      "contributions": {
+        "algorithm": 1.110619873545943,
+        "remaining_producer_and_integer_checks": 0.403775337436325,
+        "bounds_and_loop_checks": 0.5893607451208408,
+        "fast_conversion": 0.5170647153686658,
+        "original_wrapper_excess": 0.7468359059310536
+      }
+    },
+    {
+      "name": "jsonexamples/github_events.json",
+      "simd_s2_ns": 5231.78125,
+      "grammar_ns": 17617.1875,
+      "nocheck_ns": 15031.25,
+      "hand_ns": 13255.1875,
+      "serial_ns": 18447.9375,
+      "converters": {
+        "original": 1850.2578125,
+        "rust": 1194.3359375,
+        "simdjson": 988.1171875
+      },
+      "stats": {
+        "numbers": 149,
+        "floats": 0,
+        "normalization_candidates": 0,
+        "spelling_bytes": 727
+      },
+      "grammar_ratio": 3.3673402342653374,
+      "serial_ratio": 3.5261293655960864,
+      "original_serial_ratio": 3.744649587556819,
+      "no_checks_grammar_ratio": 2.8730654593022216,
+      "checks_speedup": 1.1720374220374221,
+      "hand_grammar_ratio": 2.5335897788157715,
+      "hand_serial_ratio": 2.731693913999176,
+      "nocheck_serial_ratio": 3.055245285723672,
+      "conversion_share": 0.0535624748024,
+      "projected_s1_1": 2.490416325701691,
+      "projected_s1_142": 2.662616325701691,
+      "serial_sum_ratio": 1.0085303404513377,
+      "original_sum_ratio": 0.9936837832060972,
+      "contributions": {
+        "algorithm": 1.5335897788157715,
+        "remaining_producer_and_integer_checks": 0.33947568048645,
+        "bounds_and_loop_checks": 0.49427477496311606,
+        "fast_conversion": 0.18886821529474307,
+        "original_wrapper_excess": 0.16478911938453084
+      }
+    },
+    {
+      "name": "jsonexamples/gsoc-2018.json",
+      "simd_s2_ns": 216458,
+      "grammar_ns": 440000,
+      "nocheck_ns": 393333,
+      "hand_ns": 368167,
+      "serial_ns": 447792,
+      "converters": {
+        "original": 9509.125,
+        "rust": 9287.75,
+        "simdjson": 9268.25
+      },
+      "stats": {
+        "numbers": 0,
+        "floats": 0,
+        "normalization_candidates": 0,
+        "spelling_bytes": 0
+      },
+      "grammar_ratio": 2.032726903140563,
+      "serial_ratio": 2.068724648661634,
+      "original_serial_ratio": 2.057752543218546,
+      "no_checks_grammar_ratio": 1.8171331158931525,
+      "checks_speedup": 1.118645015800861,
+      "hand_grammar_ratio": 1.7008703767012538,
+      "hand_serial_ratio": 1.7372515684335992,
+      "nocheck_serial_ratio": 1.8467785898419093,
+      "conversion_share": 0.02069766766713117,
+      "projected_s1_1": 1.630547542710364,
+      "projected_s1_142": 1.8027475427103639,
+      "serial_sum_ratio": 1.0032967315182049,
+      "original_sum_ratio": 1.0091871774090346,
+      "contributions": {
+        "algorithm": 0.7008703767012538,
+        "remaining_producer_and_integer_checks": 0.11626273919189865,
+        "bounds_and_loop_checks": 0.21559378724741057,
+        "fast_conversion": 0.04281777527280119,
+        "original_wrapper_excess": 0.001112802483622689
+      }
+    },
+    {
+      "name": "jsonexamples/instruments.json",
+      "simd_s2_ns": 25244.75,
+      "grammar_ns": 92948,
+      "nocheck_ns": 76823,
+      "hand_ns": 60843.75,
+      "serial_ns": 103896,
+      "converters": {
+        "original": 27984.375,
+        "rust": 13705.75,
+        "simdjson": 8817.71875
+      },
+      "stats": {
+        "numbers": 4935,
+        "floats": 0,
+        "normalization_candidates": 0,
+        "spelling_bytes": 7646
+      },
+      "grammar_ratio": 3.681874449142891,
+      "serial_ratio": 4.115548777468582,
+      "original_serial_ratio": 4.696521058834015,
+      "no_checks_grammar_ratio": 3.0431277790431674,
+      "checks_speedup": 1.2098980773986956,
+      "hand_grammar_ratio": 2.4101545865972134,
+      "hand_serial_ratio": 2.76088097525228,
+      "nocheck_serial_ratio": 3.360431376820923,
+      "conversion_share": 0.08487062783937784,
+      "projected_s1_1": 2.838173778706464,
+      "projected_s1_142": 3.0103737787064637,
+      "serial_sum_ratio": 0.9794960224647725,
+      "original_sum_ratio": 1.0199884027411703,
+      "contributions": {
+        "algorithm": 1.4101545865972134,
+        "remaining_producer_and_integer_checks": 0.6329731924459541,
+        "bounds_and_loop_checks": 0.6387466700997237,
+        "fast_conversion": 0.34928920864734253,
+        "original_wrapper_excess": 0.7592333554501431
+      }
+    },
+    {
+      "name": "jsonexamples/marine_ik.json",
+      "simd_s2_ns": 1081750,
+      "grammar_ns": 2581750,
+      "nocheck_ns": 2152417,
+      "hand_ns": 1606708,
+      "serial_ns": 3460250,
+      "converters": {
+        "original": 2548958,
+        "rust": 1311958,
+        "simdjson": 861875
+      },
+      "stats": {
+        "numbers": 245175,
+        "floats": 114950,
+        "normalization_candidates": 0,
+        "spelling_bytes": 1271165
+      },
+      "grammar_ratio": 2.386642015253062,
+      "serial_ratio": 3.198752022186272,
+      "original_serial_ratio": 4.765118557892304,
+      "no_checks_grammar_ratio": 1.9897545643633001,
+      "checks_speedup": 1.199465531075066,
+      "hand_grammar_ratio": 1.4852858793621446,
+      "hand_serial_ratio": 2.355095909406055,
+      "nocheck_serial_ratio": 2.8360674832447423,
+      "conversion_share": 0.24907882378440865,
+      "projected_s1_1": 2.2972636930899006,
+      "projected_s1_142": 2.4694636930899008,
+      "serial_sum_ratio": 0.9951954338559352,
+      "original_sum_ratio": 0.9953519790900168,
+      "contributions": {
+        "algorithm": 0.4852858793621446,
+        "remaining_producer_and_integer_checks": 0.5044686850011555,
+        "bounds_and_loop_checks": 0.39688745088976196,
+        "fast_conversion": 0.7967413912641553,
+        "original_wrapper_excess": 1.5595867806794546
+      }
+    },
+    {
+      "name": "jsonexamples/mesh.json",
+      "simd_s2_ns": 274541,
+      "grammar_ns": 734625,
+      "nocheck_ns": 580541,
+      "hand_ns": 475417,
+      "serial_ns": 972167,
+      "converters": {
+        "original": 833833,
+        "rust": 358208,
+        "simdjson": 250667
+      },
+      "stats": {
+        "numbers": 73013,
+        "floats": 32400,
+        "normalization_candidates": 0,
+        "spelling_bytes": 570209
+      },
+      "grammar_ratio": 2.675829839623226,
+      "serial_ratio": 3.5410630834738708,
+      "original_serial_ratio": 5.6832713510914585,
+      "no_checks_grammar_ratio": 2.114587620792523,
+      "checks_speedup": 1.2654145013013722,
+      "hand_grammar_ratio": 1.7316794212886235,
+      "hand_serial_ratio": 2.6749192288219246,
+      "nocheck_serial_ratio": 2.9074309483829373,
+      "conversion_share": 0.2578435597999109,
+      "projected_s1_1": 2.499227219249584,
+      "projected_s1_142": 2.671427219249584,
+      "serial_sum_ratio": 1.0135007668435567,
+      "original_sum_ratio": 1.005234280015715,
+      "contributions": {
+        "algorithm": 0.7316794212886235,
+        "remaining_producer_and_integer_checks": 0.38290819950389926,
+        "bounds_and_loop_checks": 0.5612422188307029,
+        "fast_conversion": 0.913040310918952,
+        "original_wrapper_excess": 2.124149034206184
+      }
+    },
+    {
+      "name": "jsonexamples/numbers.json",
+      "simd_s2_ns": 49166.625,
+      "grammar_ns": 138687.5,
+      "nocheck_ns": 99385.5,
+      "hand_ns": 107500,
+      "serial_ns": 185979.5,
+      "converters": {
+        "original": 169187.5,
+        "rust": 78906.25,
+        "simdjson": 50489.75
+      },
+      "stats": {
+        "numbers": 10001,
+        "floats": 10001,
+        "normalization_candidates": 0,
+        "spelling_bytes": 140119
+      },
+      "grammar_ratio": 2.820765102343307,
+      "serial_ratio": 3.782637103929749,
+      "original_serial_ratio": 6.277123963664376,
+      "no_checks_grammar_ratio": 2.021401713052299,
+      "checks_speedup": 1.3954500404988655,
+      "hand_grammar_ratio": 2.1864425308835007,
+      "hand_serial_ratio": 3.2033925452479197,
+      "nocheck_serial_ratio": 3.1741552323349427,
+      "conversion_share": 0.27148019002094315,
+      "projected_s1_1": 2.641755891318552,
+      "projected_s1_142": 2.813955891318552,
+      "serial_sum_ratio": 1.0171940993496595,
+      "original_sum_ratio": 0.9975698663426489,
+      "contributions": {
+        "algorithm": 1.1864425308835007,
+        "remaining_producer_and_integer_checks": -0.16504081783120156,
+        "bounds_and_loop_checks": 0.7993633892910079,
+        "fast_conversion": 1.0269110397551184,
+        "original_wrapper_excess": 2.4141935713504843
+      }
+    },
+    {
+      "name": "jsonexamples/twitter.json",
+      "simd_s2_ns": 52281.25,
+      "grammar_ns": 199125,
+      "nocheck_ns": 172500,
+      "hand_ns": 141500,
+      "serial_ns": 212708,
+      "converters": {
+        "original": 25062.5,
+        "rust": 15036.5,
+        "simdjson": 12966.125
+      },
+      "stats": {
+        "numbers": 2109,
+        "floats": 1,
+        "normalization_candidates": 0,
+        "spelling_bytes": 9851
+      },
+      "grammar_ratio": 3.808726838015541,
+      "serial_ratio": 4.068533173939032,
+      "original_serial_ratio": 4.2980609683203825,
+      "no_checks_grammar_ratio": 3.2994620442319187,
+      "checks_speedup": 1.1543478260869566,
+      "hand_grammar_ratio": 2.7065152420800955,
+      "hand_serial_ratio": 2.9595600717274357,
+      "nocheck_serial_ratio": 3.5827854154213985,
+      "conversion_share": 0.060957392293660796,
+      "projected_s1_1": 2.8104345726240285,
+      "projected_s1_142": 2.982634572624028,
+      "serial_sum_ratio": 0.9970998975120823,
+      "original_sum_ratio": 0.9976836605728323,
+      "contributions": {
+        "algorithm": 1.7065152420800955,
+        "remaining_producer_and_integer_checks": 0.592946802151823,
+        "bounds_and_loop_checks": 0.5092647937836222,
+        "fast_conversion": 0.24800717274357442,
+        "original_wrapper_excess": 0.2313711894799761
+      }
+    },
+    {
+      "name": "jsonexamples/update-center.json",
+      "simd_s2_ns": 55406.25,
+      "grammar_ns": 220959,
+      "nocheck_ns": 188916.5,
+      "hand_ns": 172208.5,
+      "serial_ns": 227875,
+      "converters": {
+        "original": 7860.6875,
+        "rust": 7859.375,
+        "simdjson": 7838.53125
+      },
+      "stats": {
+        "numbers": 0,
+        "floats": 0,
+        "normalization_candidates": 0,
+        "spelling_bytes": 0
+      },
+      "grammar_ratio": 3.987979695431472,
+      "serial_ratio": 4.112803158488438,
+      "original_serial_ratio": 4.104518894529047,
+      "no_checks_grammar_ratio": 3.40966046249295,
+      "checks_speedup": 1.1696119714265296,
+      "hand_grammar_ratio": 3.108106034968979,
+      "hand_serial_ratio": 3.243460800902425,
+      "nocheck_serial_ratio": 3.5405211505922165,
+      "conversion_share": 0.03439838178826111,
+      "projected_s1_1": 2.836553863508178,
+      "projected_s1_142": 3.008753863508178,
+      "serial_sum_ratio": 1.0040484092155788,
+      "original_sum_ratio": 1.0061723339606712,
+      "contributions": {
+        "algorithm": 2.108106034968979,
+        "remaining_producer_and_integer_checks": 0.30155442752397066,
+        "bounds_and_loop_checks": 0.5783192329385223,
+        "fast_conversion": 0.14147377326565144,
+        "original_wrapper_excess": 0.00039988719684151154
+      }
+    }
+  ],
+  "geometric_means": {
+    "grammar_ratio": 2.9550546130466975,
+    "serial_ratio": 3.4908055250938426,
+    "original_serial_ratio": 4.351799748132183,
+    "no_checks_grammar_ratio": 2.399427338918126,
+    "checks_speedup": 1.2315666180494123,
+    "hand_grammar_ratio": 2.120827702118677,
+    "hand_serial_ratio": 2.682279636612079,
+    "nocheck_serial_ratio": 2.9659831423472807,
+    "projected_s1_1": 2.4763782291047973,
+    "projected_s1_142": 2.6506697203850935
+  },
+  "mean_conversion_share": 0.15024322791764816,
+  "per_session": [
+    {
+      "path": "showcase/json/bench/recorded/2026-10-31-stage2-r2-1.jsonl",
+      "start": "2026-10-31T01:50:19.953Z",
+      "end": "2026-10-31T01:51:25.185Z",
+      "load1_min": 3.666015625,
+      "load1_max": 4.66748046875,
+      "serial_geomean": 3.50458516062743
+    },
+    {
+      "path": "showcase/json/bench/recorded/2026-10-31-stage2-r2-2.jsonl",
+      "start": "2026-10-31T01:51:25.257Z",
+      "end": "2026-10-31T01:52:28.764Z",
+      "load1_min": 2.82421875,
+      "load1_max": 4.0927734375,
+      "serial_geomean": 3.5285536222628537
+    }
+  ]
+}

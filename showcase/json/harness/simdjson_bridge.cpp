@@ -133,3 +133,39 @@ extern "C" json_counts json_simd_project(void *ptr, size_t tier, uint32_t *index
   } else if (tier == 3) { project(c.doc.root(), tape, strings, count); }
   return count;
 }
+
+// [observed] Named host conversion option: simdjson 5.0.4's bounded decimal converter.
+// Called only by the pass over returned spans, never from the Laser grammar.
+extern "C" double json_simd_decimal(const uint8_t *src, size_t n) {
+  return simdjson::internal::from_chars(reinterpret_cast<const char *>(src),
+                                       reinterpret_cast<const char *>(src+n));
+}
+
+// [inferred] One host call per pass, then the named converter per floating span.
+// The span source can alias the destination; each payload is read before replacement.
+// Caller supplies only the initialized tape prefix from a successful grammar pass.
+extern "C" void json_simd_convert_tape(const uint8_t *src, const uint64_t *spans,
+                                      uint64_t *tape, size_t count) {
+  for (size_t i=0; i<count;) {
+    if (spans[i]!=6) { i++; continue; }
+    uint64_t span=spans[i+1];
+    const uint8_t *first=src+uint32_t(span), *end=src+(span>>32);
+    bool negative=*first=='-';
+    const uint8_t *p=first+negative;
+    uint64_t magnitude=0;
+    while (p<end && *p>='0' && *p<='9') { magnitude=magnitude*10+(*p++-'0'); }
+    uint64_t tag, bits;
+    if (p!=end) {
+      double value=simdjson::internal::from_chars(reinterpret_cast<const char *>(first),
+                                                 reinterpret_cast<const char *>(end));
+      std::memcpy(&bits,&value,sizeof(bits));
+      // Check the same finite postcondition as the Rust host converter.
+      if ((bits & UINT64_C(0x7ff0000000000000))==UINT64_C(0x7ff0000000000000)) std::abort();
+      tag=9;
+    } else {
+      tag=negative || magnitude<=INT64_MAX ? 7 : 8;
+      bits=negative ? uint64_t(0)-magnitude : magnitude;
+    }
+    tape[i]=tag; tape[i+1]=bits; i+=2;
+  }
+}

@@ -1,4 +1,5 @@
 //! [inferred] Common allocation, call boundary and canonical projection, specified in CONTRACT.md.
+pub mod conversion;
 pub mod differential;
 pub mod parser;
 pub mod spec_dump;
@@ -36,9 +37,11 @@ pub enum Arm {
     Words,
     WordsSeparate,
     Stage2O3,
+    Stage2NoCheck,
+    Stage2Hand,
 }
 impl Arm {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 9] = [
         Self::Rust,
         Self::Simdjson,
         Self::LaserO3,
@@ -46,11 +49,19 @@ impl Arm {
         Self::Words,
         Self::WordsSeparate,
         Self::Stage2O3,
+        Self::Stage2NoCheck,
+        Self::Stage2Hand,
     ];
+    pub fn prototype(self) -> bool {
+        matches!(
+            self,
+            Self::Stage2O3 | Self::Stage2NoCheck | Self::Stage2Hand
+        )
+    }
     pub fn supports(self, tier: usize) -> bool {
         match self {
             Self::Words | Self::WordsSeparate => tier == 2,
-            Self::Stage2O3 => tier == 3,
+            Self::Stage2O3 | Self::Stage2NoCheck | Self::Stage2Hand => tier == 3,
             _ => true,
         }
     }
@@ -63,6 +74,8 @@ impl Arm {
             Self::Words => "d-words",
             Self::WordsSeparate => "d-separate",
             Self::Stage2O3 => "p-stage2",
+            Self::Stage2NoCheck => "p-stage2-nocheck",
+            Self::Stage2Hand => "p-stage2-hand",
         }
     }
     pub fn parse(s: &str) -> Result<Self, String> {
@@ -183,7 +196,7 @@ impl Engine {
             tier,
             w: Workspace::new(n),
             ctx,
-            prototype: (arm == Arm::Stage2O3).then(|| stage2::Prototype::new(n)),
+            prototype: arm.prototype().then(|| stage2::Prototype::new(n)),
         }
     }
     // [inferred] All callers supply n+64 readable immutable bytes, even when the scalar arm reads n.
@@ -215,7 +228,7 @@ impl Engine {
                 self.w.nindex = if count == usize::MAX { 0 } else { count };
                 count != usize::MAX
             }
-            Arm::Stage2O3 => {
+            Arm::Stage2O3 | Arm::Stage2NoCheck | Arm::Stage2Hand => {
                 let p = self.prototype.as_mut().unwrap();
                 if stage == 5 {
                     p.convert(src, &mut self.w.numeric, true);
@@ -226,7 +239,7 @@ impl Engine {
                 } else if stage == 1 {
                     true
                 } else {
-                    p.serial(src, n, &mut self.w)
+                    p.serial(src, n, &mut self.w, self.arm)
                 }
             }
             Arm::Rust => {
@@ -295,12 +308,23 @@ impl Engine {
         }
         self.w.projection(self.tier)
     }
+    pub fn set_converter(&mut self, mode: conversion::Converter) {
+        if let Some(p) = &mut self.prototype {
+            p.converter = mode;
+        }
+    }
     pub fn prepare_conversion_profile(&mut self) {
         let p = self
             .prototype
             .as_mut()
             .expect("conversion profile requires prototype");
         p.raw_spans = p.tape[..p.ntape].to_vec();
+    }
+    pub fn number_stats(&self, src: &[u8]) -> String {
+        self.prototype
+            .as_ref()
+            .expect("prototype stats")
+            .number_stats(src)
     }
     pub fn error(&self) -> String {
         if self.arm == Arm::Simdjson {

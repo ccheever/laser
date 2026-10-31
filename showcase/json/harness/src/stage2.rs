@@ -1,6 +1,9 @@
 //! [inferred] Compact prototype tape, separate conversion pass, canonical projection.
 //! @ref LLP 0002.003.002#3-decisions — J3 prototype only; no proof claim
-use crate::{Workspace, parser};
+use crate::{
+    Arm, Workspace,
+    conversion::{self, Converter},
+};
 
 #[repr(C)]
 #[derive(Default)]
@@ -10,7 +13,28 @@ struct Counts {
 }
 
 unsafe extern "C" {
+    fn json_simd_convert_tape(src: *const u8, spans: *const u64, tape: *mut u64, count: usize);
     fn json_stage2_o3(
+        src: *const u8,
+        n: usize,
+        indexes: *mut u32,
+        count: usize,
+        tape: *mut u64,
+        bytes: *mut u8,
+        stack: *mut u8,
+        counts: *mut Counts,
+    ) -> bool;
+    fn json_stage2_nocheck(
+        src: *const u8,
+        n: usize,
+        indexes: *mut u32,
+        count: usize,
+        tape: *mut u64,
+        bytes: *mut u8,
+        stack: *mut u8,
+        counts: *mut Counts,
+    ) -> bool;
+    fn json_stage2_hand(
         src: *const u8,
         n: usize,
         indexes: *mut u32,
@@ -23,6 +47,7 @@ unsafe extern "C" {
 }
 
 pub(crate) struct Prototype {
+    pub converter: Converter,
     pub tape: Vec<u64>,
     pub ntape: usize,
     pub stack: Vec<u8>,
@@ -33,16 +58,22 @@ pub(crate) struct Prototype {
 impl Prototype {
     pub fn new(n: usize) -> Self {
         Self {
+            converter: Converter::default(),
             tape: vec![0; n + 2],
             ntape: 0,
             stack: vec![0; 1024],
             raw_spans: vec![],
         }
     }
-    pub fn serial(&mut self, src: &[u8], n: usize, w: &mut Workspace) -> bool {
+    pub fn serial(&mut self, src: &[u8], n: usize, w: &mut Workspace, arm: Arm) -> bool {
         let mut counts = Counts::default();
         let valid = unsafe {
-            json_stage2_o3(
+            (match arm {
+                Arm::Stage2O3 => json_stage2_o3,
+                Arm::Stage2NoCheck => json_stage2_nocheck,
+                Arm::Stage2Hand => json_stage2_hand,
+                _ => unreachable!(),
+            })(
                 src.as_ptr(),
                 n,
                 w.indexes.as_mut_ptr(),
@@ -58,6 +89,21 @@ impl Prototype {
         valid
     }
     pub fn convert(&mut self, src: &[u8], scratch: &mut [u8], snapshot: bool) {
+        if self.converter == Converter::Simdjson {
+            // The C++ host pass reads only spans from a successful grammar call.
+            // Both input/output prefixes have ntape initialized words; spans are
+            // within src and number payloads always follow their tag-6 headers.
+            assert!(self.ntape <= self.tape.len());
+            let spans = if snapshot {
+                self.raw_spans[..self.ntape].as_ptr()
+            } else {
+                self.tape.as_ptr()
+            };
+            unsafe {
+                json_simd_convert_tape(src.as_ptr(), spans, self.tape.as_mut_ptr(), self.ntape)
+            };
+            return;
+        }
         let mut i = 0;
         while i < self.ntape {
             let head = if snapshot {
@@ -71,11 +117,12 @@ impl Prototype {
                 } else {
                     self.tape[i + 1]
                 };
-                let event = parser::convert_number_outside_claim(
+                let event = conversion::convert(
                     src,
                     (span & 0xffff_ffff) as usize,
                     (span >> 32) as usize,
                     scratch,
+                    self.converter,
                 );
                 self.tape[i] = event.kind as u64;
                 self.tape[i + 1] = event.a as u64;
@@ -109,6 +156,31 @@ impl Prototype {
             i += 1;
         }
         out
+    }
+    // [observed] Count branch/copy opportunities outside conversion-only timing.
+    pub fn number_stats(&self, src: &[u8]) -> String {
+        let (mut numbers, mut floats, mut normalized, mut bytes) = (0, 0, 0, 0);
+        let mut i = 0;
+        while i < self.raw_spans.len() {
+            if self.raw_spans[i] != 6 {
+                i += 1;
+                continue;
+            }
+            let span = self.raw_spans[i + 1];
+            let s = &src[(span & 0xffff_ffff) as usize..(span >> 32) as usize];
+            numbers += 1;
+            bytes += s.len();
+            floats += usize::from(s.iter().any(|c| matches!(c, b'.' | b'e' | b'E')));
+            normalized += usize::from(
+                s.iter()
+                    .position(|c| matches!(c, b'e' | b'E'))
+                    .is_some_and(|e| s.len() - e >= 7),
+            );
+            i += 2;
+        }
+        format!(
+            "{{\"numbers\":{numbers},\"floats\":{floats},\"normalization_candidates\":{normalized},\"spelling_bytes\":{bytes}}}"
+        )
     }
 }
 

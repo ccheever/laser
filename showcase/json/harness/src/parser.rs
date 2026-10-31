@@ -359,7 +359,7 @@ pub(crate) fn convert_number_outside_claim(
 // [observed] Rust's decimal parser stops accumulating large exponents early (RFC §11.1).
 // Normalize long-exponent inputs to scientific notation so cancelling long mantissas
 // retain their exact decimal value. Scratch is allocated once, outside timing.
-fn float_outside_claim(s: &str, scratch: &mut [u8]) -> f64 {
+pub(crate) fn float_outside_claim(s: &str, scratch: &mut [u8]) -> f64 {
     let bytes = s.as_bytes();
     let Some(e) = bytes.iter().position(|c| matches!(c, b'e' | b'E')) else {
         return s.parse().unwrap();
