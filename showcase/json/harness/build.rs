@@ -86,6 +86,22 @@ fn main() {
     }
     archive(&out, "json_simdjson", &objects);
     println!("cargo:rustc-link-lib=c++");
+    let mut leaves = Vec::new();
+    for source in [
+        here.join("../proto/stage1.s"),
+        here.join("../proto/strings.s"),
+        here.join("../../utf8/arm-d/validate.s"),
+    ] {
+        println!("cargo:rerun-if-changed={}", source.display());
+        let object = out.join(source.file_name().unwrap()).with_extension("o");
+        run(Command::new("clang")
+            .arg("-c")
+            .arg(source)
+            .arg("-o")
+            .arg(&object));
+        leaves.push(object);
+    }
+    archive(&out, "json_words", &leaves);
     let package = here.join("../arm-c");
     for name in [
         "main.lsr",

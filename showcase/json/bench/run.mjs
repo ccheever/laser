@@ -8,12 +8,13 @@ import { spawnSync } from 'node:child_process';
 
 const here=dirname(fileURLToPath(import.meta.url));
 const config={ bin:resolve(here,'../harness/target/release/json-harness'), rounds:9, iters:9, warmup:5,
-  out:null, sets:['parity','heldout'], profile:false, routes:false };
+  out:null, sets:['parity','heldout'], profile:false, routes:false, stage1:false };
 const args=process.argv.slice(2);
 for(let i=0;i<args.length;i++) {
   const key=args[i];
   if(key==='--profile') { config.profile=true; config.sets=['parity']; continue; }
   if(key==='--routes') { config.routes=true; config.sets=['parity']; continue; }
+  if(key==='--stage1') { config.stage1=true; config.sets=['parity']; continue; }
   const value=args[++i]; if(value===undefined) throw Error(`missing ${key} value`);
   if(key==='--bin') config.bin=resolve(value);
   else if(key==='--out') config.out=resolve(value);
@@ -33,6 +34,7 @@ const manifest=JSON.parse(readFileSync(join(here,'raw/generated/manifest.json'),
 const inputs=manifest.entries.filter(e=>config.sets.includes(e.set));
 if(!inputs.length) throw Error('no matching inputs');
 const jobs=config.routes ? [0,3].map(stage=>({arm:'b-simdjson',tier:1,stage})) :
+  config.stage1 ? ['b-simdjson','d-words','d-separate'].map(arm=>({arm,tier:2,stage:0})) :
   config.profile ? ['a-rust','b-simdjson'].flatMap(arm=>[0,1,2].map(stage=>({arm,tier:3,stage}))) :
   [1,2,3].flatMap(tier=>['a-rust','b-simdjson','c-o3','c-o0'].map(arm=>({arm,tier,stage:0})));
 emit({type:'environment',timestamp:new Date().toISOString(),unofficial:true,hostname:hostname(),
@@ -122,7 +124,8 @@ if(config.profile) {
   });
   emit({type:'route_summary',files:ratios.length,geomean_ondemand_over_dom:geomean(ratios)});
 } else {
-  for(const set of config.sets) for(const tier of [1,2,3]) for(const arm of ['a-rust','c-o3','c-o0']) {
+  for(const set of config.sets) for(const tier of (config.stage1?[2]:[1,2,3]))
+    for(const arm of (config.stage1?['d-words','d-separate']:['a-rust','c-o3','c-o0'])) {
     const selected=summaries.filter(r=>r.set===set&&r.tier===tier&&r.arm===arm&&r.valid);
     const ratios=selected.map(r=>r.ns_median/summaries.find(b=>b.name===r.name&&b.tier===tier&&b.arm==='b-simdjson').ns_median);
     emit({type:'set_summary',set,tier,arm,files:selected.length,refused:inputs.filter(i=>i.set===set).length-selected.length,

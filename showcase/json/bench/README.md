@@ -18,14 +18,17 @@ showcase/json/harness/target/release/json-harness --check showcase/json/bench/ra
 showcase/json/harness/target/release/json-harness --bench showcase/json/bench/raw/generated/upstream/jsonexamples/twitter.json --arm c-o3 --tier 3 --iters 31 --warmup 10
 ```
 
-[observed] The single **`json-harness` binary contains all four arms**:
-`a-rust`, `b-simdjson`, `c-o3`, `c-o0`. It statically links the incumbent
-and Laser objects and depends only on system libraries (including libc++).
+[observed] The single **`json-harness` binary contains the four original arms**:
+`a-rust`, `b-simdjson`, `c-o3`, `c-o0`, plus the tier-(ii)-only `d-words`
+(folded UTF-8) and `d-separate` (the unchanged UTF-8 leaf, then indexing).
+It statically links the incumbent, Laser objects and hand-written leaves
+and depends only on system libraries (including libc++).
 It needs neither source, archives, `laser`, a compiler nor Cargo at runtime.
 An identical copy is at `bench/raw/handoff/json-harness` (SHA-256 in REPORT.md). Copy that executable to Studio A and use `--bin /absolute/path/json-harness`;
 generate input lists locally on Studio A from the same data archive. Absolute
 paths in Studio B's generated manifests/lists must not be copied as lists to
-a different checkout. There is no arm (d). `LASER_BIN=/absolute/path/laser`
+a different checkout. The old handoff binary predates the new tier-(ii) arms;
+rebuild to include them. `LASER_BIN=/absolute/path/laser`
 overrides the default root `target/debug/laser` at build time.
 
 [observed] The input manifest freezes ten explicitly named parity files,
@@ -46,7 +49,22 @@ a million-byte exponent-cancellation case; 3,000 arbitrary byte buffers;
 three tiers run with zero, `0xff` and seeded-random padding and rotating
 alignment modulo 64. The test checks that input and padding are unchanged,
 compares complete projection bytes on acceptance, and reports all disagreements.
+The two word arms also participate in tier (ii), including a sentinel check.
 The small display FNV hashes in `--check` are not the differential oracle.
+
+[observed] To time just stage 1 on parity inputs, including the separate
+UTF-8-pass ablation, use the same rotating runner with `--stage1`:
+
+```sh
+node showcase/json/bench/run.mjs --stage1 --sets parity --rounds 9 --iters 9 --warmup 5 --out showcase/json/bench/raw/stage1-session-1.jsonl
+node showcase/json/bench/run.mjs --stage1 --sets parity --rounds 9 --iters 9 --warmup 5 --out showcase/json/bench/raw/stage1-session-2.jsonl
+python3 showcase/json/proto/audit.py
+```
+
+[observed] The audit uses `lean --run` with a byte-matching warm pinned
+decoder, without `lake`. Set `JSON_MODEL_ROOT` if its default warm cache
+at `/Users/ccheever/projects/laser/validator` is elsewhere. Results and leaf
+microbenchmark commands are in [STAGE1.md](../proto/STAGE1.md).
 
 [observed] All benchmark buffer allocation, I/O, dispatch, initial full checks,
 warmup, calibration and projection are outside timing. Each sample batches

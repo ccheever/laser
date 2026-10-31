@@ -10,7 +10,7 @@ pub fn cli() -> Result<(), String> {
         return crate::differential::run(path);
     }
     if args.len() < 2 || !matches!(args[0].as_str(), "--check" | "--bench") {
-        return Err("usage: json-harness --check|--bench FILE --arm a-rust|b-simdjson|c-o3|c-o0 --tier 1|2|3 [--stage full|index|serial] [--iters N --warmup W] | --differential LIST".into());
+        return Err("usage: json-harness --check|--bench FILE --arm a-rust|b-simdjson|c-o3|c-o0|d-words|d-separate --tier 1|2|3 [--stage full|index|serial] [--iters N --warmup W] | --differential LIST (d-* implement tier 2 only)".into());
     }
     let check = args[0] == "--check";
     let mut arm = Arm::Rust;
@@ -40,6 +40,7 @@ pub fn cli() -> Result<(), String> {
         i += 2;
     }
     if !(1..=3).contains(&tier)
+        || !arm.supports(tier)
         || iters == 0
         || (stage == 3 && (tier != 1 || arm != Arm::Simdjson))
         || ((stage == 1 || stage == 2) && (tier != 3 || !matches!(arm, Arm::Rust | Arm::Simdjson)))

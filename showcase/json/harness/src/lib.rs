@@ -2,6 +2,8 @@
 pub mod differential;
 pub mod parser;
 pub mod timing;
+#[cfg(test)]
+mod words_tests;
 use std::{
     ffi::{CStr, c_char, c_void},
     hint::black_box,
@@ -29,15 +31,29 @@ pub enum Arm {
     Simdjson,
     LaserO3,
     LaserO0,
+    Words,
+    WordsSeparate,
 }
 impl Arm {
-    pub const ALL: [Self; 4] = [Self::Rust, Self::Simdjson, Self::LaserO3, Self::LaserO0];
+    pub const ALL: [Self; 6] = [
+        Self::Rust,
+        Self::Simdjson,
+        Self::LaserO3,
+        Self::LaserO0,
+        Self::Words,
+        Self::WordsSeparate,
+    ];
+    pub fn supports(self, tier: usize) -> bool {
+        !matches!(self, Self::Words | Self::WordsSeparate) || tier == 2
+    }
     pub fn name(self) -> &'static str {
         match self {
             Self::Rust => "a-rust",
             Self::Simdjson => "b-simdjson",
             Self::LaserO3 => "c-o3",
             Self::LaserO0 => "c-o0",
+            Self::Words => "d-words",
+            Self::WordsSeparate => "d-separate",
         }
     }
     pub fn parse(s: &str) -> Result<Self, String> {
@@ -98,6 +114,10 @@ impl Workspace {
     }
 }
 unsafe extern "C" {
+    pub fn json_stage1(src: *const u8, n: usize, index: *mut u32, scratch: *mut u64) -> usize;
+    fn json_stage1_index(src: *const u8, n: usize, index: *mut u32, scratch: *mut u64) -> usize;
+    fn utf8_validate(src: *const u8, n: usize) -> bool;
+    pub fn json_string_scan(src: *const u8, pos: usize, limit: usize, dst: *mut u8) -> usize;
     fn json_simd_new(capacity: usize) -> *mut c_void;
     fn json_simd_free(ctx: *mut c_void);
     fn json_simd_name() -> *const c_char;
@@ -138,6 +158,7 @@ pub struct Engine {
 impl Engine {
     pub fn new(arm: Arm, tier: usize, n: usize) -> Self {
         assert!((1..=3).contains(&tier));
+        assert!(arm.supports(tier), "word arms implement tier 2 only");
         let ctx = if arm == Arm::Simdjson {
             unsafe { json_simd_new(n) }
         } else {
@@ -159,6 +180,30 @@ impl Engine {
         assert!(padded.len() >= n + 64 && self.w.strings.len() >= n + 64);
         let src = black_box(&padded[..n]);
         let valid = match self.arm {
+            Arm::Words | Arm::WordsSeparate => {
+                assert!(stage == 0);
+                let count = unsafe {
+                    if self.arm == Arm::Words {
+                        json_stage1(
+                            src.as_ptr(),
+                            n,
+                            self.w.indexes.as_mut_ptr(),
+                            std::ptr::null_mut(),
+                        )
+                    } else if utf8_validate(src.as_ptr(), n) {
+                        json_stage1_index(
+                            src.as_ptr(),
+                            n,
+                            self.w.indexes.as_mut_ptr(),
+                            std::ptr::null_mut(),
+                        )
+                    } else {
+                        usize::MAX
+                    }
+                };
+                self.w.nindex = if count == usize::MAX { 0 } else { count };
+                count != usize::MAX
+            }
             Arm::Rust => {
                 if stage != 2 && !parser::index(src, &mut self.w) {
                     false

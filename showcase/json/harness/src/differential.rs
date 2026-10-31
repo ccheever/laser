@@ -27,10 +27,19 @@ impl Checker {
             for tier in 1..=3 {
                 let mut baseline: Option<(bool, Vec<u8>)> = None;
                 for arm in Arm::ALL {
+                    if !arm.supports(tier) {
+                        continue;
+                    }
                     let mut e = Engine::new(arm, tier, input.len());
                     let valid = e.run(src, input.len(), 0);
                     self.calls += 1;
                     let projection = if valid { e.projection() } else { vec![] };
+                    if valid
+                        && matches!(arm, Arm::Words | Arm::WordsSeparate)
+                        && e.w.indexes[e.w.nindex] != input.len() as u32
+                    {
+                        self.failure(format!("{label}: {} sentinel mismatch", arm.name()));
+                    }
                     if tier != 2 && expected.is_some_and(|v| v != valid) {
                         self.failure(format!(
                             "{label}: tier {tier} {} expected {expected:?}, got {valid} ({})",
