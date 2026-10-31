@@ -5,6 +5,18 @@ use std::{env, fs, hint::black_box, time::Instant};
 
 pub fn cli() -> Result<(), String> {
     let args: Vec<_> = env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("--spec-cases") {
+        if args.len() != 3 {
+            return Err("usage: --spec-cases CORPUS_LIST DIRECTORY".into());
+        }
+        return crate::spec_dump::export_cases(&args[1], &args[2]);
+    }
+    if args.first().map(String::as_str) == Some("--spec-dump") {
+        if args.len() != 3 {
+            return Err("usage: --spec-dump CASE_LIST DIRECTORY".into());
+        }
+        return crate::spec_dump::dump(&args[1], &args[2]);
+    }
     if args.first().map(String::as_str) == Some("--differential") {
         let path = args.get(1).ok_or("--differential requires an input list")?;
         return crate::differential::run(path);

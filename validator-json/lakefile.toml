@@ -1,0 +1,13 @@
+name = "json-spec"
+defaultTargets = ["JsonSpec", "json-spec"]
+
+[[require]]
+name = "laser-validator"
+path = "../validator"
+
+[[lean_lib]]
+name = "JsonSpec"
+
+[[lean_exe]]
+name = "json-spec"
+root = "Main"

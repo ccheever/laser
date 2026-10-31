@@ -80,12 +80,11 @@ fn random(state: &mut u64) -> u64 {
         .wrapping_add(1442695040888963407);
     *state
 }
-pub fn run(list: &str) -> Result<(), String> {
-    let mut c = Checker {
-        cases: 0,
-        calls: 0,
-        failures: vec![],
-    };
+// [inferred] Shared enumeration keeps exported spec cases identical to the existing differential.
+pub fn for_each_case(
+    list: &str,
+    mut case: impl FnMut(&str, &[u8], Option<bool>),
+) -> Result<usize, String> {
     for (s, valid) in [
         ("null", true),
         ("true", true),
@@ -118,7 +117,7 @@ pub fn run(list: &str) -> Result<(), String> {
         ("1e99999999999999999999999999999", false),
         ("\u{feff}{}", false),
     ] {
-        c.case("directed", s.as_bytes(), Some(valid));
+        case("directed", s.as_bytes(), Some(valid));
     }
     for depth in [
         1,
@@ -134,7 +133,7 @@ pub fn run(list: &str) -> Result<(), String> {
         2048,
     ] {
         let s = format!("{}0{}", "[".repeat(depth), "]".repeat(depth));
-        c.case(
+        case(
             &format!("depth-{depth}"),
             s.as_bytes(),
             Some(depth <= MAX_DEPTH),
@@ -142,11 +141,11 @@ pub fn run(list: &str) -> Result<(), String> {
     }
     let mut midpoint = crate::parser::OVERFLOW.to_vec();
     midpoint.extend(b".0");
-    c.case("exact-overflow-midpoint", &midpoint, Some(false));
+    case("exact-overflow-midpoint", &midpoint, Some(false));
     let mut below = crate::parser::OVERFLOW.to_vec();
     *below.last_mut().unwrap() -= 1;
     below.extend(b".0");
-    c.case("one-below-overflow-midpoint", &below, Some(true));
+    case("one-below-overflow-midpoint", &below, Some(true));
     for s in [
         "4.9406564584124654e-324",
         "2.4703282292062327e-324",
@@ -156,10 +155,10 @@ pub fn run(list: &str) -> Result<(), String> {
         "9223372036854775808.0",
         "1.00000000000000011102230246251565404236316680908203125",
     ] {
-        c.case("rounding-edges", s.as_bytes(), Some(true));
+        case("rounding-edges", s.as_bytes(), Some(true));
     }
     let long = format!("0.{}1e1000000", "0".repeat(999_999));
-    c.case("cancelling-long-exponent", long.as_bytes(), Some(true));
+    case("cancelling-long-exponent", long.as_bytes(), Some(true));
     for bytes in [
         vec![0xc0, 0xaf],
         vec![0xed, 0xa0, 0x80],
@@ -172,14 +171,14 @@ pub fn run(list: &str) -> Result<(), String> {
             s.extend(vec![b'a'; offset]);
             s.extend(&bytes);
             s.push(b'"');
-            c.case("invalid-utf8-in-string", &s, Some(false));
+            case("invalid-utf8-in-string", &s, Some(false));
         }
     }
     let contents = fs::read_to_string(list).map_err(|e| format!("{list}: {e}"))?;
     let paths: Vec<_> = contents.lines().filter(|s| !s.is_empty()).collect();
     for (file_number, path) in paths.iter().enumerate() {
         let bytes = fs::read(path).map_err(|e| format!("{path}: {e}"))?;
-        c.case(path, &bytes, None);
+        case(path, &bytes, None);
         // Content-based mutations use parity files and conformance files only.
         // Held-out corpus files are checked unchanged, and never fed into mutation/tuning decisions.
         let name = Path::new(path).file_name().unwrap().to_str().unwrap();
@@ -198,23 +197,18 @@ pub fn run(list: &str) -> Result<(), String> {
         .contains(&name);
         if parity || path.contains("/jsonchecker/") {
             for n in [0, 1, bytes.len() / 2, bytes.len().saturating_sub(1)] {
-                c.case("truncation", &bytes[..n.min(bytes.len())], None);
+                case("truncation", &bytes[..n.min(bytes.len())], None);
             }
             if !bytes.is_empty() {
                 for (position, mask) in [(0, 0x80), (bytes.len() / 2, 1), (bytes.len() - 1, 0xff)] {
                     let mut flip = bytes.clone();
                     flip[position] ^= mask;
-                    c.case("single-byte-flip", &flip, None);
+                    case("single-byte-flip", &flip, None);
                 }
             }
         }
         if file_number % 100 == 0 {
-            eprintln!(
-                "checked {file_number}/{} files; {} cases; {} failures",
-                paths.len(),
-                c.cases,
-                c.failures.len()
-            );
+            eprintln!("enumerated {file_number}/{} corpus files", paths.len());
         }
     }
     let mut state = 0x1234_5678_9abc_def0;
@@ -223,13 +217,13 @@ pub fn run(list: &str) -> Result<(), String> {
         b"[\"\\ud83d\\ude03\",-1.25e-9]",
     ] {
         for n in 0..fixture.len() {
-            c.case("all-small-truncations", &fixture[..n], Some(false));
+            case("all-small-truncations", &fixture[..n], Some(false));
         }
         for position in 0..fixture.len() {
             for byte in 0..=255 {
                 let mut mutation = fixture.to_vec();
                 mutation[position] = byte;
-                c.case("exhaustive-small-byte-flip", &mutation, None);
+                case("exhaustive-small-byte-flip", &mutation, None);
             }
         }
     }
@@ -239,7 +233,7 @@ pub fn run(list: &str) -> Result<(), String> {
         for _ in 0..n {
             bytes.push((random(&mut state) >> 32) as u8);
         }
-        c.case("random-bytes", &bytes, None);
+        case("random-bytes", &bytes, None);
         let number = format!(
             "{}{}.{}e{}{}",
             if i % 2 == 0 { "-" } else { "" },
@@ -248,21 +242,33 @@ pub fn run(list: &str) -> Result<(), String> {
             if i % 3 == 0 { "-" } else { "" },
             random(&mut state) % 500
         );
-        c.case("random-number", number.as_bytes(), None);
+        case("random-number", number.as_bytes(), None);
         if i < 1000 {
             let structured = format!(
                 "{{\"a\":[{},\"\\ud83d\\ude03\",true,null],\"a\":{{\"\\u0000\":{}}}}}",
                 random(&mut state) % 1_000_000,
                 random(&mut state) % 1_000_000
             );
-            c.case("generated-structured", structured.as_bytes(), Some(true));
+            case("generated-structured", structured.as_bytes(), Some(true));
         }
     }
+    Ok(paths.len())
+}
+
+pub fn run(list: &str) -> Result<(), String> {
+    let mut c = Checker {
+        cases: 0,
+        calls: 0,
+        failures: vec![],
+    };
+    let files = for_each_case(list, |label, input, expected| {
+        c.case(label, input, expected)
+    })?;
     println!(
         "{{\"cases\":{},\"calls\":{},\"files\":{},\"failures\":{},\"padding_patterns\":3,\"alignment_modulus\":64}}",
         c.cases,
         c.calls,
-        paths.len(),
+        files,
         c.failures.len()
     );
     if c.failures.is_empty() {

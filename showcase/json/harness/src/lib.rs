@@ -1,6 +1,7 @@
 //! [inferred] Common allocation, call boundary and canonical projection, specified in CONTRACT.md.
 pub mod differential;
 pub mod parser;
+pub mod spec_dump;
 mod stage2;
 pub mod timing;
 #[cfg(test)]
