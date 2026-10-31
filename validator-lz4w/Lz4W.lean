@@ -1,0 +1,6 @@
+import Lz4W.Axioms
+
+/-! [observed] LZ4 word-proof slice 1: exact image, frozen statement, phased
+abstract refinement, and conditional composition of the remaining word slices.
+-- @ref LLP 0002.003.003#2-the-word-shaped-prototype — proof of the measured words, in slices.
+-/
