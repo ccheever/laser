@@ -29,7 +29,7 @@ pub fn cli() -> Result<(), String> {
         return crate::differential::run_with_converter(path, mode);
     }
     if args.len() < 2 || !matches!(args[0].as_str(), "--check" | "--bench") {
-        return Err("usage: json-harness --check|--bench FILE --arm a-rust|b-simdjson|c-o3|c-o0|d-words|d-separate|p-stage2|p-stage2-nocheck|p-stage2-hand --tier 1|2|3 [--stage full|index|serial|grammar|convert] [--converter original|rust|simdjson] [--iters N --warmup W] | --differential LIST (d-* implement tier 2 only; p-stage2 tier 3 only)".into());
+        return Err("usage: json-harness --check|--bench FILE --arm a-rust|b-simdjson|c-o3|c-o0|d-words|d-separate|p-stage2|p-stage2-nocheck|p-stage2-hand|p-stage2-r3 --tier 1|2|3 [--stage full|index|serial|grammar|convert] [--converter original|rust|simdjson] [--iters N --warmup W] | --differential LIST (d-* implement tier 2 only; p-stage2 tier 3 only)".into());
     }
     let check = args[0] == "--check";
     let mut arm = Arm::Rust;
@@ -53,6 +53,8 @@ pub fn cli() -> Result<(), String> {
                     "ondemand" => 3,
                     "grammar" => 4,
                     "convert" => 5,
+                    "leaf" => 6,
+                    "leaf-empty" => 7,
                     _ => return Err("bad stage".into()),
                 }
             }
@@ -69,6 +71,7 @@ pub fn cli() -> Result<(), String> {
         || (arm.prototype() && tier != 3)
         || ((stage == 1 || stage == 2)
             && (tier != 3 || !(matches!(arm, Arm::Rust | Arm::Simdjson) || arm.prototype())))
+        || ((stage == 6 || stage == 7) && arm != Arm::Stage2R3)
         || ((stage == 4 || stage == 5) && (tier != 3 || !arm.prototype()))
     {
         return Err("invalid tier/stage/iteration combination".into());
@@ -82,18 +85,21 @@ pub fn cli() -> Result<(), String> {
     let mut engine = Engine::new(arm, tier, n);
     engine.set_converter(converter);
     let full_valid = engine.run(&src, n, 0);
-    if matches!(stage, 2 | 4 | 5) {
+    if matches!(stage, 2 | 4 | 5 | 6 | 7) {
         if !full_valid {
             return Err("serial-stage profiling requires a fully valid document".into());
         }
         assert!(engine.run(&src, n, 1));
+        if stage == 6 || stage == 7 {
+            engine.prepare_leaf_profile(&src, n);
+        }
         if stage == 5 {
             assert!(engine.run(&src, n, 4));
             engine.prepare_conversion_profile();
         }
     }
     let expected = engine.run(&src, n, stage);
-    let number_stats = if stage == 5 {
+    let number_stats = if matches!(stage, 5 | 6 | 7) {
         engine.number_stats(&src)
     } else {
         "null".into()
@@ -186,7 +192,11 @@ pub fn cli() -> Result<(), String> {
         iters,
         json_string(&implementation()),
         json_string(env!("JSON_PROTOTYPE_LEAF")),
-        json_string(converter.name()),
+        json_string(if arm == Arm::Stage2R3 {
+            "decimal"
+        } else {
+            converter.name()
+        }),
         number_stats
     );
     Ok(())

@@ -12,7 +12,68 @@ struct Counts {
     strings: usize,
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Default, Debug)]
+pub(crate) struct R3Float {
+    pub significand: u64,
+    pub span: u64,
+    pub exponent: i32,
+    pub target_flags: u32,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub(crate) struct R3LeafCall {
+    pos: usize,
+    limit: usize,
+    offset: usize,
+}
+#[repr(C)]
+struct R3TraceCounts {
+    tape: usize,
+    strings: usize,
+    floats: usize,
+    trace: *mut R3LeafCall,
+    calls: usize,
+}
+#[repr(C)]
+#[derive(Default)]
+struct R3Counts {
+    tape: usize,
+    strings: usize,
+    floats: usize,
+}
 unsafe extern "C" {
+    fn json_stage2_r3_record(
+        src: *const u8,
+        n: usize,
+        indexes: *const u32,
+        count: usize,
+        tape: *mut u64,
+        bytes: *mut u8,
+        stack: *mut u8,
+        floats: *mut R3Float,
+        counts: *mut R3TraceCounts,
+    ) -> bool;
+    fn json_r3_replay_leaf(
+        src: *const u8,
+        calls: *const R3LeafCall,
+        count: usize,
+        bytes: *mut u8,
+        empty: bool,
+    ) -> usize;
+    fn json_stage2_r3(
+        src: *const u8,
+        n: usize,
+        indexes: *const u32,
+        count: usize,
+        tape: *mut u64,
+        bytes: *mut u8,
+        stack: *mut u8,
+        floats: *mut R3Float,
+        counts: *mut R3Counts,
+    ) -> bool;
+    fn json_r3_convert(src: *const u8, floats: *const R3Float, count: usize, tape: *mut u64);
+
     fn json_simd_convert_tape(src: *const u8, spans: *const u64, tape: *mut u64, count: usize);
     fn json_stage2_o3(
         src: *const u8,
@@ -48,6 +109,10 @@ unsafe extern "C" {
 
 pub(crate) struct Prototype {
     pub converter: Converter,
+    pub r3: bool,
+    pub floats: Vec<R3Float>,
+    pub nfloats: usize,
+    pub leaf_calls: Vec<R3LeafCall>,
     pub tape: Vec<u64>,
     pub ntape: usize,
     pub stack: Vec<u8>,
@@ -56,9 +121,17 @@ pub(crate) struct Prototype {
     pub raw_spans: Vec<u64>,
 }
 impl Prototype {
-    pub fn new(n: usize) -> Self {
+    pub fn new(n: usize, arm: Arm) -> Self {
         Self {
             converter: Converter::default(),
+            r3: arm == Arm::Stage2R3,
+            floats: if arm == Arm::Stage2R3 {
+                vec![R3Float::default(); n / 3 + 1]
+            } else {
+                vec![]
+            },
+            nfloats: 0,
+            leaf_calls: vec![],
             tape: vec![0; n + 2],
             ntape: 0,
             stack: vec![0; 1024],
@@ -66,6 +139,26 @@ impl Prototype {
         }
     }
     pub fn serial(&mut self, src: &[u8], n: usize, w: &mut Workspace, arm: Arm) -> bool {
+        if self.r3 {
+            let mut counts = R3Counts::default();
+            let valid = unsafe {
+                json_stage2_r3(
+                    src.as_ptr(),
+                    n,
+                    w.indexes.as_ptr(),
+                    w.nindex,
+                    self.tape.as_mut_ptr(),
+                    w.strings.as_mut_ptr(),
+                    self.stack.as_mut_ptr(),
+                    self.floats.as_mut_ptr(),
+                    &mut counts,
+                )
+            };
+            self.ntape = counts.tape;
+            self.nfloats = counts.floats;
+            w.nstring = counts.strings;
+            return valid;
+        }
         let mut counts = Counts::default();
         let valid = unsafe {
             (match arm {
@@ -89,6 +182,18 @@ impl Prototype {
         valid
     }
     pub fn convert(&mut self, src: &[u8], scratch: &mut [u8], snapshot: bool) {
+        if self.r3 {
+            // Descriptors are immutable: conversion-only repeats need no tape snapshot.
+            unsafe {
+                json_r3_convert(
+                    src.as_ptr(),
+                    self.floats.as_ptr(),
+                    self.nfloats,
+                    self.tape.as_mut_ptr(),
+                )
+            };
+            return;
+        }
         if self.converter == Converter::Simdjson {
             // The C++ host pass reads only spans from a successful grammar call.
             // Both input/output prefixes have ntape initialized words; spans are
@@ -132,6 +237,45 @@ impl Prototype {
             }
         }
     }
+    pub fn prepare_leaf_profile(&mut self, src: &[u8], n: usize, w: &mut Workspace) {
+        assert!(self.r3);
+        self.leaf_calls = vec![R3LeafCall::default(); n + 1];
+        let mut counts = R3TraceCounts {
+            tape: 0,
+            strings: 0,
+            floats: 0,
+            trace: self.leaf_calls.as_mut_ptr(),
+            calls: 0,
+        };
+        assert!(unsafe {
+            json_stage2_r3_record(
+                src.as_ptr(),
+                n,
+                w.indexes.as_ptr(),
+                w.nindex,
+                self.tape.as_mut_ptr(),
+                w.strings.as_mut_ptr(),
+                self.stack.as_mut_ptr(),
+                self.floats.as_mut_ptr(),
+                &mut counts,
+            )
+        });
+        self.leaf_calls.truncate(counts.calls);
+        self.ntape = counts.tape;
+        self.nfloats = counts.floats;
+        w.nstring = counts.strings;
+    }
+    pub fn replay_leaf(&self, src: &[u8], bytes: &mut [u8], empty: bool) {
+        std::hint::black_box(unsafe {
+            json_r3_replay_leaf(
+                src.as_ptr(),
+                self.leaf_calls.as_ptr(),
+                self.leaf_calls.len(),
+                bytes.as_mut_ptr(),
+                empty,
+            )
+        });
+    }
     pub fn projection(&self, strings: &[u8]) -> Vec<u8> {
         let mut out = Vec::new();
         let mut i = 0;
@@ -159,6 +303,19 @@ impl Prototype {
     }
     // [observed] Count branch/copy opportunities outside conversion-only timing.
     pub fn number_stats(&self, src: &[u8]) -> String {
+        if self.r3 {
+            let fs = &self.floats[..self.nfloats];
+            let truncated = fs.iter().filter(|f| f.target_flags & 2 != 0).count();
+            let bytes: u64 = fs
+                .iter()
+                .map(|f| (f.span >> 32) - (f.span & 0xffff_ffff))
+                .sum();
+            return format!(
+                "{{\"floats\":{},\"truncated\":{},\"spelling_bytes\":{bytes}}}",
+                fs.len(),
+                truncated
+            );
+        }
         let (mut numbers, mut floats, mut normalized, mut bytes) = (0, 0, 0, 0);
         let mut i = 0;
         while i < self.raw_spans.len() {

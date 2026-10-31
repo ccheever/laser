@@ -2,6 +2,8 @@
 pub mod conversion;
 pub mod differential;
 pub mod parser;
+#[cfg(test)]
+mod r3_tests;
 pub mod spec_dump;
 mod stage2;
 pub mod timing;
@@ -39,9 +41,10 @@ pub enum Arm {
     Stage2O3,
     Stage2NoCheck,
     Stage2Hand,
+    Stage2R3,
 }
 impl Arm {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Rust,
         Self::Simdjson,
         Self::LaserO3,
@@ -51,17 +54,18 @@ impl Arm {
         Self::Stage2O3,
         Self::Stage2NoCheck,
         Self::Stage2Hand,
+        Self::Stage2R3,
     ];
     pub fn prototype(self) -> bool {
         matches!(
             self,
-            Self::Stage2O3 | Self::Stage2NoCheck | Self::Stage2Hand
+            Self::Stage2O3 | Self::Stage2NoCheck | Self::Stage2Hand | Self::Stage2R3
         )
     }
     pub fn supports(self, tier: usize) -> bool {
         match self {
             Self::Words | Self::WordsSeparate => tier == 2,
-            Self::Stage2O3 | Self::Stage2NoCheck | Self::Stage2Hand => tier == 3,
+            Self::Stage2O3 | Self::Stage2NoCheck | Self::Stage2Hand | Self::Stage2R3 => tier == 3,
             _ => true,
         }
     }
@@ -76,6 +80,7 @@ impl Arm {
             Self::Stage2O3 => "p-stage2",
             Self::Stage2NoCheck => "p-stage2-nocheck",
             Self::Stage2Hand => "p-stage2-hand",
+            Self::Stage2R3 => "p-stage2-r3",
         }
     }
     pub fn parse(s: &str) -> Result<Self, String> {
@@ -196,7 +201,7 @@ impl Engine {
             tier,
             w: Workspace::new(n),
             ctx,
-            prototype: arm.prototype().then(|| stage2::Prototype::new(n)),
+            prototype: arm.prototype().then(|| stage2::Prototype::new(n, arm)),
         }
     }
     // [inferred] All callers supply n+64 readable immutable bytes, even when the scalar arm reads n.
@@ -228,8 +233,12 @@ impl Engine {
                 self.w.nindex = if count == usize::MAX { 0 } else { count };
                 count != usize::MAX
             }
-            Arm::Stage2O3 | Arm::Stage2NoCheck | Arm::Stage2Hand => {
+            Arm::Stage2O3 | Arm::Stage2NoCheck | Arm::Stage2Hand | Arm::Stage2R3 => {
                 let p = self.prototype.as_mut().unwrap();
+                if stage == 6 || stage == 7 {
+                    p.replay_leaf(src, &mut self.w.strings, stage == 7);
+                    return true;
+                }
                 if stage == 5 {
                     p.convert(src, &mut self.w.numeric, true);
                     return true;
@@ -318,7 +327,15 @@ impl Engine {
             .prototype
             .as_mut()
             .expect("conversion profile requires prototype");
-        p.raw_spans = p.tape[..p.ntape].to_vec();
+        if self.arm != Arm::Stage2R3 {
+            p.raw_spans = p.tape[..p.ntape].to_vec();
+        }
+    }
+    pub fn prepare_leaf_profile(&mut self, src: &[u8], n: usize) {
+        self.prototype
+            .as_mut()
+            .unwrap()
+            .prepare_leaf_profile(src, n, &mut self.w);
     }
     pub fn number_stats(&self, src: &[u8]) -> String {
         self.prototype

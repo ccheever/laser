@@ -8,13 +8,14 @@ import { spawnSync } from 'node:child_process';
 
 const here=dirname(fileURLToPath(import.meta.url));
 const config={ bin:resolve(here,'../harness/target/release/json-harness'), rounds:9, iters:9, warmup:5,
-  out:null, sets:['parity','heldout'], profile:false, routes:false, stage1:false, stage2:false, diagnostics:false, converter:'simdjson' };
+  out:null, sets:['parity','heldout'], profile:false, routes:false, stage1:false, stage2:false, diagnostics:false, r3:false, converter:'simdjson' };
 const args=process.argv.slice(2);
 for(let i=0;i<args.length;i++) {
   const key=args[i];
   if(key==='--profile') { config.profile=true; config.sets=['parity']; continue; }
   if(key==='--routes') { config.routes=true; config.sets=['parity']; continue; }
   if(key==='--stage1') { config.stage1=true; config.sets=['parity']; continue; }
+  if(key==='--r3') { config.r3=true; continue; }
   if(key==='--diagnostics') { config.diagnostics=true; continue; }
   if(key==='--stage2') { config.stage2=true; config.profile=true; config.sets=['parity']; continue; }
   const value=args[++i]; if(value===undefined) throw Error(`missing ${key} value`);
@@ -36,10 +37,15 @@ const version=(cmd,args=[])=>spawnSync(cmd,args,{encoding:'utf8'}).stdout?.trim(
 const manifest=JSON.parse(readFileSync(join(here,'raw/generated/manifest.json'),'utf8'));
 const inputs=manifest.entries.filter(e=>config.sets.includes(e.set));
 if(!inputs.length) throw Error('no matching inputs');
-if(config.stage2 && config.sets.some(s=>s!=='parity')) throw Error('--stage2 timings use parity only');
+if(config.stage2 && config.sets.some(s=>s!=='parity') && !config.r3) throw Error('held-out stage2 requires the frozen --r3 arm');
+if(config.r3 && !config.stage2) throw Error('--r3 requires --stage2');
 if(config.diagnostics && !config.stage2) throw Error('--diagnostics requires --stage2');
 if(!['original','rust','simdjson'].includes(config.converter)) throw Error('bad converter');
-const jobs=config.stage2 ? [
+const jobs=config.r3 ? [
+  ...[0,1,2].map(stage=>({arm:'b-simdjson',tier:3,stage})),
+  ...['p-stage2','p-stage2-hand'].flatMap(arm=>[0,2,4,5].map(stage=>({arm,tier:3,stage,converter:config.converter}))),
+  ...[0,1,2,4,5,6,7].map(stage=>({arm:'p-stage2-r3',tier:3,stage,converter:'decimal'}))
+] : config.stage2 ? [
   ...[0,1,2].map(stage=>({arm:'b-simdjson',tier:3,stage})),
   ...[0,1,2,4,5].map(stage=>({arm:'p-stage2',tier:3,stage,converter:config.converter})),
   ...(config.diagnostics ? [
@@ -57,9 +63,9 @@ emit({type:'environment',timestamp:new Date().toISOString(),unofficial:true,host
 let failures=0;
 const expectations=new Map();
 function invoke(input,job,check,round,position) {
-  const stage=['full','index','serial','ondemand','grammar','convert'][job.stage];
+  const stage=['full','index','serial','ondemand','grammar','convert','leaf','leaf-empty'][job.stage];
   const argv=[check?'--check':'--bench',input.path,'--arm',job.arm,'--tier',String(job.tier),'--stage',stage];
-  if(job.converter) argv.push('--converter',job.converter);
+  if(job.converter && job.converter!=='decimal') argv.push('--converter',job.converter);
   if(!check) argv.push('--iters',String(config.iters),'--warmup',String(config.warmup));
   const base={type:check?'check':'run',timestamp:new Date().toISOString(),round,position,set:input.set,
     name:input.name,input_sha256:input.sha256,load:loadavg(),...job};

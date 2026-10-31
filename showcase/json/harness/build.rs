@@ -319,5 +319,80 @@ fn build_stage2(here: &Path, out: &Path, laser: &Path) {
             .arg(&object));
         diagnostics.push(object);
     }
+    let r3 = here.join("../proto/stage2-r3");
+    for name in [
+        "stage2.h",
+        "number.h",
+        "string.h",
+        "grammar.c",
+        "convert.cpp",
+        "directed.c",
+        "replay.c",
+    ] {
+        println!("cargo:rerun-if-changed={}", r3.join(name).display());
+    }
+    let grammar = out.join("stage2_r3.o");
+    run(Command::new("clang")
+        .args([
+            "-std=c11",
+            "-O3",
+            "-g",
+            "-mcpu=native",
+            "-mgeneral-regs-only",
+            "-ffp-contract=off",
+            "-fPIC",
+            "-Wall",
+            "-Wextra",
+            "-c",
+        ])
+        .arg(r3.join("grammar.c"))
+        .arg("-o")
+        .arg(&grammar));
+    let converter = out.join("stage2_r3_convert.o");
+    run(Command::new("clang++")
+        .args([
+            "-std=c++17",
+            "-O3",
+            "-g",
+            "-mcpu=native",
+            "-DNDEBUG",
+            "-fPIC",
+            "-c",
+        ])
+        .arg(r3.join("convert.cpp"))
+        .arg("-I")
+        .arg(out.join("simdjson/singleheader"))
+        .arg("-I")
+        .arg(out.join("simdjson/include"))
+        .arg("-o")
+        .arg(&converter));
+    let directed = out.join("stage2_r3_directed.o");
+    run(Command::new("clang")
+        .args(["-std=c11", "-O3", "-mcpu=native", "-c"])
+        .arg(r3.join("directed.c"))
+        .arg("-o")
+        .arg(&directed));
+    let traced = out.join("stage2_r3_record.o");
+    run(Command::new("clang")
+        .args([
+            "-std=c11",
+            "-O3",
+            "-mcpu=native",
+            "-mgeneral-regs-only",
+            "-fPIC",
+            "-c",
+            "-DJSON_R3_TRACE",
+            "-Djson_stage2_r3=json_stage2_r3_record",
+        ])
+        .arg(r3.join("grammar.c"))
+        .arg("-o")
+        .arg(&traced));
+    let replay = out.join("stage2_r3_replay.o");
+    run(Command::new("clang")
+        .args(["-std=c11", "-O3", "-mcpu=native", "-fPIC", "-c"])
+        .arg(r3.join("replay.c"))
+        .arg("-o")
+        .arg(&replay));
+    diagnostics.extend([grammar, converter, directed, traced, replay]);
     archive(out, "json_stage2_diagnostics", &diagnostics);
 }

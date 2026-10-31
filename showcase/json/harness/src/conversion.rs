@@ -123,6 +123,12 @@ mod tests {
             assert!(parser::number_fits(&bytes));
             let mut scratch = vec![0; bytes.len() + 64];
             let original = convert(&bytes, 0, bytes.len(), &mut scratch, Converter::Original);
+            let src = crate::padded(&bytes, u64::MAX, 17);
+            let mut r3 = crate::Engine::new(crate::Arm::Stage2R3, 3, bytes.len());
+            assert!(r3.run(&src[17..], bytes.len(), 0));
+            let mut expected = vec![original.kind as u8];
+            expected.extend((original.a as u64).to_le_bytes());
+            assert_eq!(r3.projection(), expected, "R3, {}-byte span", bytes.len());
             for mode in [Converter::Rust, Converter::Simdjson] {
                 assert_eq!(
                     convert(&bytes, 0, bytes.len(), &mut scratch, mode),
