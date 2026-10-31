@@ -1,6 +1,7 @@
 pub mod decode;
 pub mod differential;
 mod guard;
+mod spec_dump;
 mod stats;
 pub mod timing;
 use std::{fs, path::Path};

@@ -8,6 +8,7 @@ use std::{collections::BTreeMap, fs};
 
 #[derive(Default)]
 struct Stats {
+    dump: Option<crate::spec_dump::Dump>,
     cases: usize,
     calls: usize,
     accepted: usize,
@@ -16,6 +17,9 @@ struct Stats {
     examples: BTreeMap<String, String>,
 }
 fn guards(src: &[u8], cap: usize, s: &mut Stats) -> Result<(), String> {
+    if s.dump.is_some() {
+        return Ok(());
+    }
     for at_end in [false, true] {
         let source = crate::guard::Guarded::new(src, at_end);
         let mut expected_out = vec![0; cap];
@@ -54,6 +58,9 @@ fn pattern(kind: usize, i: usize) -> u8 {
 }
 fn one(src: &[u8], cap: usize, label: &str, patterns: usize, s: &mut Stats) -> Result<(), String> {
     s.cases += 1;
+    if let Some(dump) = &mut s.dump {
+        return dump.one(src, cap, label);
+    }
     let mut expected_out = vec![0; cap];
     let expected = decode::<15>(src, &mut expected_out);
     if expected.is_ok() {
@@ -152,7 +159,19 @@ fn overlap_block(offset: usize, length: usize) -> Vec<u8> {
 }
 
 pub fn run(list: &str) -> Result<(), String> {
+    run_inner(list, None)
+}
+
+// [inferred] Export the exact same logical cases, once per input/capacity pair.
+pub fn dump(list: &str, directory: &str) -> Result<(), String> {
+    run_inner(list, Some(directory))
+}
+
+fn run_inner(list: &str, directory: Option<&str>) -> Result<(), String> {
     let mut s = Stats::default();
+    if let Some(directory) = directory {
+        s.dump = Some(crate::spec_dump::Dump::new(directory)?);
+    }
     for line in fs::read_to_string(list)
         .map_err(|e| e.to_string())?
         .lines()
@@ -293,6 +312,9 @@ pub fn run(list: &str) -> Result<(), String> {
                 guards(&b, cap, &mut s)?;
             }
         }
+    }
+    if let Some(dump) = s.dump {
+        return dump.finish(s.cases);
     }
     let gaps = s
         .raw_gaps

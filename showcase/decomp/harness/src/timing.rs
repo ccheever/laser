@@ -4,6 +4,12 @@ use std::{env, fs, hint::black_box, time::Instant};
 
 pub fn cli() -> Result<(), String> {
     let args: Vec<_> = env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("--spec-dump") {
+        return crate::differential::dump(
+            args.get(1).ok_or("--spec-dump LIST DIRECTORY")?,
+            args.get(2).ok_or("--spec-dump LIST DIRECTORY")?,
+        );
+    }
     if args.first().map(String::as_str) == Some("--stats") {
         return crate::stats::stats(args.get(1).ok_or("--stats PACK")?);
     }
