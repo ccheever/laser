@@ -15,7 +15,8 @@ def imagePins : Array (Name × Name) := #[
   (``S6Final.promote_source_refines, ``SPromote.promotedImage),
   (``S6Final.clean_source_refines, ``SClean.cleanImage),
   (``S6Final.tune_source_refines, ``STune.tunedImage),
-  (``S6Final.shape_source_refines, ``SShape.shapedImage)]
+  (``S6Final.shape_source_refines, ``SShape.shapedImage),
+  (``S6Final.dscan_source_refines, ``SDscan.dscanImage)]
 
 private def genericType : Expr :=
   mkForall `image .default (mkConst ``Validator.Showcase.FragmentV1.FragmentV1Machine.Artifact)
@@ -40,7 +41,7 @@ private def imageAlias := S4V2R.V2.shapeRecipeImage
 def statementPins : CommandElabM Unit := do
   for (name, expected) in headlinePins do
     checkType (← getConstInfo name).type expected
-  logInfo "Statement audit: exact generic S6 type and ten unconditional canonical image types"
+  logInfo "Statement audit: exact generic S6 type and eleven unconditional canonical image types"
 
 def statementPinRegressions : CommandElabM Unit := do
   for (_, expected) in headlinePins do

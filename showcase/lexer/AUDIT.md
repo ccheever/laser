@@ -5,11 +5,21 @@
 [observed] From the repository root, run:
 
 ```sh
-cargo run -q -p laser-cli -- audit s4v2 --human
+cargo run -q -p laser-cli -- audit dscan --human
 ```
 
+[observed] **Dscan is the fastest proved image:** 0.986–1.001× arm (c) in
+[the recorded Studio A sessions](bench/recorded/2026-10-30-studio-a-dscan.md).
+`SDscan.Split.Bridge.lexer_dscan_refines`, `SDscan.dscanImage_words_literal`
+and `S6Final.dscan_source_refines` bind the closed source-to-image route.
+The complete exported image equals the image linked into the measured
+`dscan-all` binary (SHA-256 `ce769a3d…075bd4c`); the full
+[SHA-256 chain and commands](../../validator-dscan/SDscan/Integration/NOTES.md)
+are recorded separately. These are the existing measurements, with their
+recorded load; this integration does not re-measure.
+
 [observed] Select `s3`, `s4homes`, `s4recipe`, `s4lite`, `s4v2`, `inline`,
-`promote`, `clean`, `tune` or `shape`. The default
+`promote`, `clean`, `tune`, `shape` or `dscan`. The default
 requires Python 3 and the source checkout, and does not run Lean. `[now]` means
 recomputed from current bytes; `[receipt]` means a recorded Lean result, and
 `[recorded]` marks a contract summary or deployment result. The contract's
@@ -26,7 +36,7 @@ must resolve to sources in that audited set; ignored modules cannot supply
 proof declarations.
 The small `image/**/audit-receipt.json` files bind theorem statements, axiom
 reports and admission counts to those literal receipts and the cited evidence.
-The shared `image/s6/audit-receipt.json` binds `S6.source_refines` and all ten
+The shared `image/s6/audit-receipt.json` binds `S6.source_refines` and all eleven
 `S6Final` image instantiations, their axiom/admission reports,
 and the independent source checker's self-test. It checks the complete local
 Lean, build-configuration and `.lsr` inventories against current bytes,
@@ -54,14 +64,14 @@ serial kernel replay, and captures Lean's `#check` and `#print axioms` output.
 It compares those results with the audit receipt. `--refresh` performs the same
 checks and writes the audit receipt; the package executable may also refresh
 its literal receipt. Both modes also build `validator-s6final`'s
-`S6Final.Axioms`, capture all eleven exact statements and axiom reports, and
+`S6Final.Axioms`, capture all twelve exact statements and axiom reports, and
 run `python3 validator-s6/check_source.py --self-test`, serially. The source
 test checks 23 round trips and 104 mutation/normalization regressions. S6
 results are compared with, or refreshed into, the shared S6 receipt. Its
 evidence is elaboration and an admission audit; full-closure S6 kernel replay
 is not claimed. Before each image receipt executable, the command deletes
 that package's `SourceAudit.trace` (the shared route-(b) `Context.trace` for
-those five images) and rebuilds, because copied caches can
+those six images) and rebuilds, because copied caches can
 retain a different worktree's absolute repository path.
 Logs go under ignored `arm-d/raw/s5audit/`. Fresh checks
 currently require macOS because the existing replay guards use libproc; the
@@ -72,11 +82,12 @@ take longer. Imported objects remain trusted by bounded replay;
 full-closure replay remains the integration check.
 
 [observed] `laser audit s6 [--check|--refresh]` exposes the shared S6 gate
-without replaying an image. It prints the generic theorem and all ten image
+without replaying an image. It prints the generic theorem and all eleven image
 instantiations. The route-(b) packages add `Integration.Axioms`, complete
 word/metadata literal theorems and one receipt executable each; their existing
-proofs, `ImageCheck` pins and statement pins are unchanged. Bounded replay
-covers the selected existing headline module and new literal, statement-pin
+proofs and image constants are unchanged. Dscan's `ImageCheck` and
+`DecodeCheck` read the tracked export; their kernel statements are unchanged.
+Bounded replay covers the selected existing headline module and new literal, statement-pin
 and integration-audit modules. Their imported proof objects retain the same
 bounded-replay trust limitation. The captured V2 output below is historical;
 use the command above for current source counts and hashes.

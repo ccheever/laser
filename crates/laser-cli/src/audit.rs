@@ -114,7 +114,15 @@ impl Image {
                 "SShape.shapedImage_words_literal",
                 "SShape/Integration/StatementPins.lean",
             ),
-            _ => return Err("audit image must be s3, s4homes, s4recipe, s4lite, s4v2, inline, promote, clean, tune or shape".into()),
+            // @ref LLP 0002.003.001#714-the-direct-scan-image-proved — select the closed bridge theorem and its complete literal.
+            "dscan" => (
+                "validator-dscan",
+                "SDscan.Integration.Axioms",
+                "SDscan.Split.Bridge.lexer_dscan_refines",
+                "SDscan.dscanImage_words_literal",
+                "SDscan/Integration/StatementPins.lean",
+            ),
+            _ => return Err("audit image must be s3, s4homes, s4recipe, s4lite, s4v2, inline, promote, clean, tune, shape or dscan".into()),
         };
         let name = match name {
             "s3" => "s3",
@@ -127,6 +135,7 @@ impl Image {
             "clean" => "clean",
             "tune" => "tune",
             "shape" => "shape",
+            "dscan" => "dscan",
             _ => unreachable!("validated image selection"),
         };
         Ok(Self {
@@ -165,12 +174,16 @@ impl Image {
             "clean" => "validator-clean/SClean/Headline.lean",
             "tune" => "validator-tune/STune/Headline.lean",
             "shape" => "validator-shape/SShape/Headline.lean",
+            "dscan" => "validator-dscan/SDscan/Split/Bridge/Headline.lean",
             _ => unreachable!("validated image selection"),
         }
     }
     // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — route (b) shares the same serial literal/replay driver.
     pub fn source_audit_trace(&self) -> String {
-        if matches!(self.name, "inline" | "promote" | "clean" | "tune" | "shape") {
+        if matches!(
+            self.name,
+            "inline" | "promote" | "clean" | "tune" | "shape" | "dscan"
+        ) {
             "validator-inline/.lake/build/lib/lean/SInline/Integration/Context.trace".into()
         } else {
             format!(
@@ -183,7 +196,10 @@ impl Image {
         }
     }
     pub fn replay_source(&self) -> String {
-        if matches!(self.name, "inline" | "promote" | "clean" | "tune" | "shape") {
+        if matches!(
+            self.name,
+            "inline" | "promote" | "clean" | "tune" | "shape" | "dscan"
+        ) {
             "validator-inline/SInline/Integration/Receipt.lean".into()
         } else {
             format!(
@@ -790,6 +806,7 @@ fn report(root: &Path, image: &Image, fresh: bool) -> Result<String, String> {
         "clean" => "validator-clean/SClean/Integration/Literal.lean",
         "tune" => "validator-tune/STune/Integration/Literal.lean",
         "shape" => "validator-shape/SShape/Integration/Literal.lean",
+        "dscan" => "validator-dscan/SDscan/Integration/Literal.lean",
         _ => unreachable!("validated image selection"),
     };
     file_line(root, literal_source, &mut text)?;

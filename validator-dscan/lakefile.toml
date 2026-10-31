@@ -1,5 +1,5 @@
 name = "laser-dscan"
-defaultTargets = ["SDscan.Audit", "SDscan.ImageCheck", "SDscan.Split.ExampleRun"]
+defaultTargets = ["SDscan.Integration.Axioms", "SDscan.Audit", "SDscan.ImageCheck", "SDscan.Split.ExampleRun"]
 
 [[require]]
 name = "laser-shape"
@@ -9,3 +9,8 @@ path = "../validator-shape"
 name = "SDscan"
 precompileModules = false
 moreLeanArgs = ["-M", "30000"]
+
+[[lean_exe]]
+name = "dscan-receipt"
+root = "SDscan.Integration.Receipt"
+needs = ["+SDscan.Integration.Axioms:olean"]

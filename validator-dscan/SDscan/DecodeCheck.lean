@@ -1,4 +1,4 @@
-import SDscan.WordTransport
+import SDscan.ImageCheck
 
 /-! [observed] Decode every distinct changed word using the pinned ISA.
 -- @ref LLP 0002.003#34-producers — quote candidates, then check decoding and complete changed-word coverage in the kernel.
@@ -12,7 +12,8 @@ set_option Elab.async false
 syntax (name := dscanDecodes) "dscan_decodes%" : term
 open Meta Elab Term in
 @[term_elab dscanDecodes] unsafe def elabDscanDecodes : TermElab := fun _ _ => do
-  let data ← IO.FS.readBinFile "raw/dscan-all.bin"
+  -- @ref LLP 0002.003.001#714-the-direct-scan-image-proved — decode the same tracked export as the whole-image pin.
+  let data := ImageCheck.bytes (ImageCheck.staged.toList.flatMap Array.toList)
   unless data.size == 24420 do throwError "wrong target byte extent"
   let mut words : Array (BitVec 32) := #[]
   for i in [:6105] do

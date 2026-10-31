@@ -14,7 +14,8 @@ elab "route_repository_root%" : term => do
   return toExpr (file.parent.get!.parent.get!.parent.get!.parent.get!.toString)
 
 def repositoryRoot : System.FilePath := System.FilePath.mk route_repository_root%
-def selections : Array String := #["inline", "promote", "clean", "tune", "shape"]
+-- @ref LLP 0002.003.001#713-route-b-integration-s6-and-laser-audit-cover-every-proved-image — dscan extends the same cumulative receipt scope.
+def selections : Array String := #["inline", "promote", "clean", "tune", "shape", "dscan"]
 
 def packages (selection : String) : Array String :=
   #["validator", "validator-s4homes", "validator-s4shape", "validator-s4v2r"] ++

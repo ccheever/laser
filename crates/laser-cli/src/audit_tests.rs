@@ -45,6 +45,12 @@ fn selected_audits_run_against_current_tree() {
             6105,
             "19a107f43d90f4a698555f82efd6f69f8974b2da8c0362fb749d348ef76a3480",
         ),
+        (
+            "dscan",
+            "SDscan.Split.Bridge.lexer_dscan_refines",
+            6105,
+            "15c204c800f6576163a778ee6902a94d9857d850d7bc14ca60d85416a43ef806",
+        ),
     ] {
         let mut stdout = Vec::new();
         let mut stderr = Vec::new();
@@ -402,34 +408,39 @@ fn toolchains_must_match_the_selected_package_byte_for_byte() {
 
 #[test]
 fn rejects_stale_receipts_and_nonstandard_axioms() {
-    let root = repository_root().unwrap();
-    let image = Image::select("s4v2").unwrap();
-    let path = format!("{}/audit-receipt.json", image.directory());
-    let receipt = json(&root, &path).unwrap();
-    let literal = read(
-        &root,
-        &format!("{}/literal-receipt.json", image.directory()),
-    )
-    .unwrap();
-    validate_receipt(&root, &image, &receipt, &literal).unwrap();
-    assert!(validate_receipt(&root, &image, &receipt, b"changed receipt").is_err());
-    let mut changed = receipt.clone();
-    changed.set("admissions", 1i64);
-    assert!(validate_receipt(&root, &image, &changed, &literal).is_err());
-    let mut reports = array(&receipt, "axiomReports").unwrap().to_vec();
-    reports[0].set("axioms", Json::Array(vec![Json::from("sorryAx")]));
-    changed = receipt.clone();
-    changed.set("axiomReports", Json::Array(reports));
-    assert!(validate_receipt(&root, &image, &changed, &literal).is_err());
-    changed = receipt.clone();
-    changed.set(
-        "statement",
-        format!("{} -> True", string(&receipt, "statement").unwrap()),
-    );
-    assert!(validate_receipt(&root, &image, &changed, &literal).is_err());
-    changed = receipt;
-    changed.set("headline", "S4V2R.V2.lexer_shape_recipe_refines_of_rows");
-    assert!(validate_receipt(&root, &image, &changed, &literal).is_err());
+    for (name, conditional) in [
+        ("s4v2", "S4V2R.V2.lexer_shape_recipe_refines_of_rows"),
+        ("dscan", "SDscan.Split.lexer_dscan_refines_of_rows"),
+    ] {
+        let root = repository_root().unwrap();
+        let image = Image::select(name).unwrap();
+        let path = format!("{}/audit-receipt.json", image.directory());
+        let receipt = json(&root, &path).unwrap();
+        let literal = read(
+            &root,
+            &format!("{}/literal-receipt.json", image.directory()),
+        )
+        .unwrap();
+        validate_receipt(&root, &image, &receipt, &literal).unwrap();
+        assert!(validate_receipt(&root, &image, &receipt, b"changed receipt").is_err());
+        let mut changed = receipt.clone();
+        changed.set("admissions", 1i64);
+        assert!(validate_receipt(&root, &image, &changed, &literal).is_err());
+        let mut reports = array(&receipt, "axiomReports").unwrap().to_vec();
+        reports[0].set("axioms", Json::Array(vec![Json::from("sorryAx")]));
+        changed = receipt.clone();
+        changed.set("axiomReports", Json::Array(reports));
+        assert!(validate_receipt(&root, &image, &changed, &literal).is_err());
+        changed = receipt.clone();
+        changed.set(
+            "statement",
+            format!("{} -> True", string(&receipt, "statement").unwrap()),
+        );
+        assert!(validate_receipt(&root, &image, &changed, &literal).is_err());
+        changed = receipt;
+        changed.set("headline", conditional);
+        assert!(validate_receipt(&root, &image, &changed, &literal).is_err());
+    }
 }
 
 #[test]
@@ -473,14 +484,14 @@ fn current_tree_check_rejects_a_changed_source_digest() {
 }
 
 #[test]
-fn all_ten_selections_and_s6_instantiations_are_available() {
+fn all_eleven_selections_and_s6_instantiations_are_available() {
     let root = repository_root().unwrap();
     let receipt = json(&root, s6::RECEIPT).unwrap();
     let statements = array(&receipt, "statements").unwrap();
-    assert_eq!(statements.len(), 11);
+    assert_eq!(statements.len(), 12);
     for name in [
         "s3", "s4homes", "s4recipe", "s4lite", "s4v2", "inline", "promote", "clean", "tune",
-        "shape",
+        "shape", "dscan",
     ] {
         let image = Image::select(name).unwrap();
         assert_eq!(image.name, name);
@@ -510,7 +521,7 @@ fn all_ten_selections_and_s6_instantiations_are_available() {
     );
     assert_eq!(code, 0, "{}", String::from_utf8_lossy(&stderr));
     let text = String::from_utf8(stdout).unwrap();
-    assert_eq!(text.matches("#print axioms ").count(), 11);
+    assert_eq!(text.matches("#print axioms ").count(), 12);
     assert!(text.contains("104/104 normalization and mutation regressions passed"));
 }
 

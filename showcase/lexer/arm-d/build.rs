@@ -46,6 +46,8 @@ fn main() {
         Some("clean") => Some(("clean", "validator-clean", "clean-receipt")),
         Some("tune") => Some(("tune", "validator-tune", "tune-receipt")),
         Some("shape") => Some(("shape", "validator-shape", "shape-receipt")),
+        // @ref LLP 0002.003.001#714-the-direct-scan-image-proved — link the audited direct-scan words through the common harness.
+        Some("dscan") => Some(("dscan", "validator-dscan", "dscan-receipt")),
         _ => None,
     };
     let (selected_name, package, receipt) =
@@ -55,7 +57,7 @@ fn main() {
         !experiment || (!named && selection.is_some() && words.is_some() && !force_standin),
         "ARM_D_UNPROVED_EXPERIMENT requires explicit experimental JSON and words paths"
     );
-    let route = ["inline", "promote", "clean", "tune", "shape"];
+    let route = ["inline", "promote", "clean", "tune", "shape", "dscan"];
     let v2r = !matches!(selected_name, "s3" | "s4homes" | "s4recipe");
     let (image, words, standin) = if named {
         assert!(
@@ -104,7 +106,9 @@ fn main() {
             image.starts_with(&raw) && words.starts_with(&raw),
             "experiment files must be under experiments/raw"
         );
-        println!("cargo:warning=UNPROVED EXPERIMENT: NO THEOREM OR RECEIPT; literal/file/loaded equality only");
+        println!(
+            "cargo:warning=UNPROVED EXPERIMENT: NO THEOREM OR RECEIPT; literal/file/loaded equality only"
+        );
     }
     // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — same-serializer agreement cannot authenticate the deployed files
     if !standin && !experiment {
@@ -243,7 +247,8 @@ extern "C" {{
                 "promote" => "SPromote",
                 "clean" => "SClean",
                 "tune" => "STune",
-                _ => "SShape",
+                "shape" => "SShape",
+                _ => "SDscan",
             };
             println!(
                 "cargo:rerun-if-changed={}",

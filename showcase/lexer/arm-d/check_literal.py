@@ -61,6 +61,8 @@ ROUTE_IMAGES = {
     "clean": ("SClean", "cleanImage", "Image", "99cc5f2fad17ba8488425cc67f86d6d5e122e7917616ba141c6cd6751f43ce2c"),
     "tune": ("STune", "tunedImage", "Image", "1d99836c6885d4f59027925249aef8bcc1be303cf5ce0aaba5c8294d80d5428b"),
     "shape": ("SShape", "shapedImage", "Image", "19a107f43d90f4a698555f82efd6f69f8974b2da8c0362fb749d348ef76a3480"),
+    # @ref LLP 0002.003.001#714-the-direct-scan-image-proved — bind the complete direct-scan literal to the measured image.
+    "dscan": ("SDscan", "dscanImage", "Image", "15c204c800f6576163a778ee6902a94d9857d850d7bc14ca60d85416a43ef806"),
 }
 IMAGES = ("s3", "s4homes", "s4recipe", *V2R_IMAGES, *ROUTE_IMAGES)
 

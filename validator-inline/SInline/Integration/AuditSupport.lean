@@ -29,7 +29,7 @@ private partial def reachable (name : Name) : StateRefT NameSet CommandElabM Uni
 
 private def project (name : Name) : Bool :=
   #[`Validator, `LaserFragment, `S4Homes, `S4Shape, `S4V2R, `ShapeRewrite,
-    `SInline, `SPromote, `SClean, `STune, `SShape].contains name.getRoot
+    `SInline, `SPromote, `SClean, `STune, `SShape, `SDscan].contains name.getRoot
 
 private def checkHeadlineType (actual expected : Expr) : CommandElabM Unit := do
   unless actual == expected do throwError "headline differs from exact unconditional canonical type"

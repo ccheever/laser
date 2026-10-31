@@ -33,7 +33,7 @@ The bench tools accept this binary like the other arms. It adds no repository ga
 
 ## Select any audited image
 
-[observed] `ARM_D_IMAGE` and `laser audit` accept all ten proved images:
+[observed] `ARM_D_IMAGE` and `laser audit` accept all eleven proved images:
 
 | Name | Receipt package | Receipt executable |
 |---|---|---|
@@ -47,21 +47,33 @@ The bench tools accept this binary like the other arms. It adds no repository ga
 | `clean` | `validator-clean` | `clean-receipt` |
 | `tune` | `validator-tune` | `tune-receipt` |
 | `shape` | `validator-shape` | `shape-receipt` |
+| `dscan` | `validator-dscan` | `dscan-receipt` |
 
-[observed] The five route-(b) images use `image/<name>/` exports and receipts.
+[observed] **Dscan is the fastest proved image**, at **0.986–1.001× arm (c)**
+in the [2026-10-30 Studio A record](../bench/recorded/2026-10-30-studio-a-dscan.md).
+Its complete 6,105 words (24,420 bytes), pool and padding included, equal
+those linked into that record's `dscan-all` binary, SHA-256
+`ce769a3df39b4ab008397a38db6435f2e49aa8d9210557a7514970e24075bd4c`.
+The proved/exported/linked LE image SHA-256 is
+`15c204c800f6576163a778ee6902a94d9857d850d7bc14ca60d85416a43ef806`;
+[the integration notes](../../../validator-dscan/SDscan/Integration/NOTES.md)
+give the binding and exact commands. No new timing is claimed.
+
+[observed] The six route-(b) images use `image/<name>/` exports and receipts.
 Their new `Integration/Literal.lean` files pin every word and metadata field
 with kernel-checked equalities against the existing image constants. Receipt
 execution checks current source/configuration hashes, rebuilds the integration
 audit and replays its selected headline, literal, statement-pin and audit
 modules serially. Imported proof objects remain trusted by bounded replay.
-The existing `ImageCheck` pins and proved modules are unchanged. Their source
-inventory includes tracked files and unignored new sources, excluding ignored
+The proved modules and image constants are unchanged. Dscan's literal and
+decode checks now use the tracked export so a fresh checkout needs no
+untracked scan files. Their source inventory includes tracked files and unignored new sources, excluding ignored
 scratch drivers and caches. See [AUDIT.md](../AUDIT.md) for current checks.
 
 ```sh
 # From the repository root; this may spawn Lean, so use the lane memory guard.
-ARM_D_IMAGE=shape cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
-cargo run -q -p laser-cli -- audit shape --check --human
+ARM_D_IMAGE=dscan cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
+cargo run -q -p laser-cli -- audit dscan --check --human
 cargo run -q -p laser-cli -- audit s6 --check --human
 ```
 

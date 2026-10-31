@@ -117,7 +117,9 @@ def writeReceipt (selection : String) (owner : Name) (snapshot : String) (args :
   unless audit.exitCode == 0 do throw (IO.userError s!"image audit failed:\n{audit.stdout}{audit.stderr}")
   IO.print audit.stdout
   IO.print audit.stderr
-  let headline := if selection == "inline" then owner ++ `Complete else owner ++ `Headline
+  -- @ref LLP 0002.003.001#714-the-direct-scan-image-proved — replay the closed bridge headline rather than the older conditional assembly.
+  let headline := if selection == "inline" then owner ++ `Complete
+    else if selection == "dscan" then owner ++ `Split.Bridge.Headline else owner ++ `Headline
   for name in #[headline, owner ++ `Integration.Literal, owner ++ `Integration.StatementPins, target] do
     replayModule selection name
   checkCompiled selection snapshot

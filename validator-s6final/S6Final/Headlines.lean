@@ -9,6 +9,7 @@ import SPromote.Headline
 import SClean.Headline
 import STune.Headline
 import SShape.Headline
+import SDscan.Split.Bridge.Headline
 
 -- @ref LLP 0002.003#4-sequence-gates-and-cost — instantiate S6 with each image's own unconditional headline.
 namespace S6Final
@@ -43,5 +44,9 @@ theorem tune_source_refines : S6.Root.SourceRefines STune.tunedImage.toArtifact 
 
 theorem shape_source_refines : S6.Root.SourceRefines SShape.shapedImage.toArtifact :=
   S6.source_refines _ SShape.lexer_shaped_refines
+
+-- @ref LLP 0002.003.001#714-the-direct-scan-image-proved — compose the closed direct-scan headline with the existing source theorem.
+theorem dscan_source_refines : S6.Root.SourceRefines SDscan.dscanImage.toArtifact :=
+  S6.source_refines _ SDscan.Split.Bridge.lexer_dscan_refines
 
 end S6Final

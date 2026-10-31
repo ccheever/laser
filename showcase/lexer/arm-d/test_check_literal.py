@@ -412,7 +412,7 @@ class V2RecipeLiteralCheckTests(unittest.TestCase):
                     changed["wordsSha256"] = hashlib.sha256(b"".join(
                         int(w, 16).to_bytes(4, "little") for w in changed["words"])).hexdigest()
                     lines = words.read_text().splitlines()
-                    lines[lines.index("words") + 1 + index] = changed["words"][index]
+                    lines = lines[:lines.index("words") + 1] + changed["words"]
                     a, b = self.directory / "image.json", self.directory / "image.words"
                     a.write_text(json.dumps(changed)); b.write_text("\n".join(lines) + "\n")
                     with self.assertRaisesRegex(ValueError, f"words\\[{index}\\]"):
@@ -529,7 +529,7 @@ class RouteLiteralCheckTests(V2RecipeLiteralCheckTests):
             for package in API["route_roots"](image):
                 if not package.startswith("validator-"): continue
                 namespace = {"validator-inline": "SInline", "validator-promote": "SPromote",
-                             "validator-clean": "SClean", "validator-tune": "STune", "validator-shape": "SShape"}.get(package)
+                             "validator-clean": "SClean", "validator-tune": "STune", "validator-shape": "SShape", "validator-dscan": "SDscan"}.get(package)
                 if namespace:
                     sources += [f"{package}/{namespace}/Integration/Literal.lean",
                                 f"{package}/{namespace}/Integration/Axioms.lean"]
@@ -570,7 +570,7 @@ class RouteLiteralCheckTests(V2RecipeLiteralCheckTests):
                 changed["wordsSha256"] = hashlib.sha256(b"".join(
                     int(w, 16).to_bytes(4, "little") for w in changed["words"])).hexdigest()
                 lines = words.read_text().splitlines()
-                lines[lines.index("words") + 1 + index] = changed["words"][index]
+                lines = lines[:lines.index("words") + 1] + changed["words"]
                 a, b = self.directory / "image.json", self.directory / "image.words"
                 a.write_text(json.dumps(changed)); b.write_text("\n".join(lines) + "\n")
                 with self.subTest(image=image, index=index), self.assertRaises(ValueError):

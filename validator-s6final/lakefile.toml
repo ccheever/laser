@@ -37,6 +37,10 @@ path = "../validator-tune"
 name = "laser-shape"
 path = "../validator-shape"
 
+[[require]]
+name = "laser-dscan"
+path = "../validator-dscan"
+
 [[lean_lib]]
 name = "S6Final"
 precompileModules = false
