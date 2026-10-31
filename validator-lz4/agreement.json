@@ -2,9 +2,12 @@
   "case_categories": {
     "capacity one short": 72,
     "corpus truncation": 360,
+    "directed five final literals": 4,
+    "directed four final literals (raw spare-capacity exception)": 4,
     "directed offset 1..64 / length 4..80": 19712,
     "every block capacity one short": 6502,
     "exhaustive single-byte substitution": 501075,
+    "exhaustive single-byte substitution with larger capacity": 501075,
     "exhaustive small truncation": 1965,
     "generated block": 6502,
     "literal length exceeds capacity/32-bit accumulation": 5,
@@ -12,43 +15,43 @@
     "small seed": 98,
     "small seed with larger capacity": 98
   },
-  "cases": 536394,
+  "cases": 1037477,
   "corpus_blocks": 6502,
   "corpus_decoded_bytes": 847754320,
   "every_raw_disagreement": "agreement-raw-disagreements.jsonl",
-  "raw_disagreements_sha256": "4e033f5ebbc8f9fb7bb94d56eb496923ddf00011ef51182f06323d0caab82783",
+  "raw_disagreements_sha256": "f0d19240f17ca8ac6256196ee935346c8255d4b11466c5fffbbb0538a15907a3",
   "raw_reference_disagreements": {
-    "ending-conditions": 110,
-    "offset-zero": 9731
+    "ending-conditions": 49230,
+    "offset-zero": 21184
   },
   "results": {
     "a-rust": {
-      "accepted": 355698,
-      "decoded_bytes": 895193754,
-      "refused": 180696
+      "accepted": 696740,
+      "decoded_bytes": 921174654,
+      "refused": 340737
     },
     "b-safe": {
-      "accepted": 365539,
-      "decoded_bytes": 895828456,
-      "refused": 170855
+      "accepted": 767154,
+      "decoded_bytes": 923829994,
+      "refused": 270323
     },
     "d-words": {
-      "accepted": 355698,
-      "decoded_bytes": 895193754,
-      "refused": 180696
+      "accepted": 696740,
+      "decoded_bytes": 921174654,
+      "refused": 340737
     },
     "lean": {
-      "accepted": 355698,
-      "decoded_bytes": 895193754,
-      "refused": 180696
+      "accepted": 696740,
+      "decoded_bytes": 921174654,
+      "refused": 340737
     }
   },
   "sha256": {
     "block_format": "dce3c34a8738c44ed1dffb48c73e30297fca98ba7881408dc228865912c9a42e",
-    "contract": "4384f7fcb8c306ce8d9fa344e5bdfecb759aaecb865772b617c9bd0e04592188",
+    "contract": "12ca6b090abae134311e16bee3e2fb8fa3e37d8c6f4213bd3e878d336d04ff1d",
     "corpus_list": "eb6f73185c47bbe38b62a67eddfa5097191a466aae2bf099b4fdd036a94e33c0",
     "executables": {
-      "harness": "b4b4e58514e08ee6763f385faace16db78252e8545339f404fe5d2bace208a9d",
+      "harness": "28a7b2cc85ccde874eccf35f9d479ac5c97c9b63a233a14417897a5c557440d7",
       "lean": "65b6f06d9f0d9953689928fc86025b86de14893a6c483bd73244574d86579781"
     },
     "packs": {
@@ -103,18 +106,18 @@
     },
     "sources": {
       "showcase/decomp/harness/src/decode.rs": "4535321dc48fd4b9d28f3dedf119b988befd12f96e10d0f0f3dd3622375b43db",
-      "showcase/decomp/harness/src/differential.rs": "f403d38eb61bcfe18e4f8eccf748631f3c2f1568e0e751dc2e8b047a0ad4635b",
+      "showcase/decomp/harness/src/differential.rs": "9fa4b0bd3788177b46f6f38efb71f5a463b854da769bbe29c8522150d955633e",
       "showcase/decomp/harness/src/guard.rs": "d3c1a3843dc131c89523b6d3c50f55a0b5f0999a302f4322ecc13e9abc444b1e",
       "showcase/decomp/harness/src/lib.rs": "b3617d1425731b07de854359e8748a8ec793d558e270fb5a80560701443ea829",
       "showcase/decomp/harness/src/main.rs": "54fb08bb29138acae4bcfde394d21ab54b307e528ffcb3f6a922b2f327386099",
       "showcase/decomp/harness/src/spec_dump.rs": "f310d7247b1b9358b11ceaa18ed9216f527940b17557ab7f37d0d1f0c085a958",
       "showcase/decomp/harness/src/stats.rs": "a7871072770b1b714802d61d3c96722dceb88757c8ca419b45fe4e9f73a83738",
       "showcase/decomp/harness/src/timing.rs": "34c5df0dc268ec181a4f60a6f868c29f085fe70f3e1c57baa7f954cee8ad5c45",
-      "validator-lz4/Lz4Spec/Axioms.lean": "3e163f5cbe7accb0d261e834c545c509b21034f2292343bbeda21c2e348da29f",
+      "validator-lz4/Lz4Spec/Axioms.lean": "39083af0838d900a4229bd115495918697b72cec5aec010f8612e9173cdeb095",
       "validator-lz4/Lz4Spec/Boundaries.lean": "c06105f71dce5c61bfb8ce9a89400d05bb113eb03f8f356c1e199f1705677a1e",
       "validator-lz4/Lz4Spec/MaxOutput.lean": "d83fed4d7ffcfa3851b4c96605047544ee8929c408a068ab3c2ea9656d2256c3",
-      "validator-lz4/Lz4Spec/Properties.lean": "a5a74042b256f35de93c4bae39f9a8123d470bf682f7f5aaba1e0523b2109050",
-      "validator-lz4/Lz4Spec/Sanity.lean": "cf73021ba5896b7dfe6fb0dc58c28d286cbb303b15cf40a3671d2a23de66c56a",
+      "validator-lz4/Lz4Spec/Properties.lean": "4f442ce8850b7e1c0ec7f592f2dcac3a0a7c05f10416b69bc7599b1a47d15786",
+      "validator-lz4/Lz4Spec/Sanity.lean": "76d14b507682f3411248ce076dfa79ab3056979316cbb086d128a5d93fdf6964",
       "validator-lz4/Lz4Spec/Spec.lean": "66ac6f8c29515203944995554307a4f4c1f0ee993454c111d938a032368683e6",
       "validator-lz4/Main.lean": "4f7b21032275d89d33a7ebb0a619da39a0f69c0b6ac1ec91113f54571eceef0e",
       "validator-lz4/differential.py": "17532a81cb81a6c6c399f9ba32897c7ff84fa1184782e776dad5a59a5c38a7ce",
@@ -122,14 +125,14 @@
       "validator-lz4/lean-toolchain": "d5edba4e4b8faad9c1baeadb265716d20d03be4d1a2647dc5e35b0c0325bea7b"
     },
     "transport": {
-      "a-rust.bin": "48bc77eef116b6eda8c0f43b26acef269ff7d946d21cec01d11a97631c163a74",
-      "b-safe.bin": "337235585dca1d83f7fdfebc46364c28f6badd3a81ecd955a42f55f456636842",
-      "cases.bin": "3dbbaf65975bd114101d34dbcb351dbfed3eec2448d7b6a63d738d63224e0ea2",
-      "d-words.bin": "48bc77eef116b6eda8c0f43b26acef269ff7d946d21cec01d11a97631c163a74",
-      "lean.bin": "48bc77eef116b6eda8c0f43b26acef269ff7d946d21cec01d11a97631c163a74"
+      "a-rust.bin": "9beaeaf4b0e5eea1bbbb2648c3ff0f399c3fbc24a2c0ad00e57a1aefff5eac68",
+      "b-safe.bin": "3fe20af8abba60a837737b2d706d1c66ebff33d5c13812b63b135921c120ce76",
+      "cases.bin": "0f11372bb37f8e6ac6cae479f715ca538032576dc87c4907656676c088ed9f3c",
+      "d-words.bin": "9beaeaf4b0e5eea1bbbb2648c3ff0f399c3fbc24a2c0ad00e57a1aefff5eac68",
+      "lean.bin": "9beaeaf4b0e5eea1bbbb2648c3ff0f399c3fbc24a2c0ad00e57a1aefff5eac68"
     }
   },
   "status": "[observed] Complete byte comparison; strict format adjudicates raw API gaps.",
-  "strict_comparisons": 1072788,
+  "strict_comparisons": 2074954,
   "unexpected_disagreements": []
 }

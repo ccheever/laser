@@ -36,9 +36,14 @@ refusing it. The implementation contains zero-initialization for this case.
 
 [observed] Consequently the simultaneous requirements “refuse every malformed
 block” and “agree with raw `LZ4_decompress_safe` acceptance” cannot both hold.
-Another permissiveness class is a last match less than 12 decoded bytes from
-the end when the supplied capacity exceeds the actual decoded length. Exact
-counterexamples and counts are retained in `bench/recorded/differential.json`.
+The raw-reference exceptions include offset zero and ending conditions masked
+by spare capacity (last-match distance < 12, or fewer than 5 final literals).
+Exact counterexamples and counts for the generated test cases are retained in
+`bench/recorded/differential.json` and
+[`validator-lz4/agreement.json`](../../validator-lz4/agreement.json).
+The four-final-literal witness `1f 78 01 00 00 40 61 62 63 64` returns
+−6 in raw safe at capacity 24, and 24 at capacities 25 and 100; the strict
+profile refuses at every capacity.
 These are API behavior differences, not undefined behavior at a valid safe API
 call. Partial destination contents after failure are unspecified and unobserved.
 

@@ -63,19 +63,42 @@ limits, dependency policy and checksum refusals covered too.
 packets and refusal on **detected** malformation. Its API does not require
 complete format validation. The supplied block specification explicitly calls
 offset zero invalid while describing the reference's zero-fill behavior.
-The raw reference also permits a final match starting fewer than twelve decoded
-bytes before the end when extra capacity masks that restriction. Witnesses:
+The raw-reference exceptions include offset zero and ending conditions masked
+by spare capacity (last-match distance < 12, or fewer than 5 final literals).
+Witnesses:
 
 | Source bytes, hex | Capacity | Raw safe result | Strict result |
 |---|---:|---:|---|
 | [observed] `14 00 00 00 50 61 62 63 64 65` | 14 | 14 bytes accepted | Refuse zero offset |
 | [observed] `10 00 01 00 50 61 62 63 64 65` | 74 | 10 bytes accepted | Refuse last-match end condition |
+| [observed] `1f 78 01 00 00 40 61 62 63 64` | 24 | −6 (refuse) | Refuse fewer than five final literals |
+| [observed] `1f 78 01 00 00 40 61 62 63 64` | 25 / 26 / 100 | 24 bytes accepted | Refuse fewer than five final literals |
+| [observed] `1f 78 01 00 00 50 61 62 63 64 65` | 24 | −6 (refuse) | Refuse capacity |
+| [observed] `1f 78 01 00 00 50 61 62 63 64 65` | 25 / 26 / 100 | 25 bytes accepted | Accept twenty `78` bytes, then `61 62 63 64 65` |
 
 [observed] The first witness uses exact capacity and otherwise valid ending
 distances; the conflict is not caused by added slack. The second is refused
 when capacity is reduced to its exact decoded size of 10. The same
 object built from the hash-verified archive was used for
 [api-witnesses.json](bench/recorded/api-witnesses.json).
+
+[observed] The four/five-literal twins are directed differential cases at
+capacities 24, 25, 26 and 100, with raw return codes and bytes pinned
+independently of the strict oracle. All single-byte seed substitutions also
+run with 64 bytes of spare capacity. The complete discrepancy inventory in
+[`validator-lz4/agreement-raw-disagreements.jsonl`](../../validator-lz4/agreement-raw-disagreements.jsonl)
+covers the generated test cases, rather than all possible blocks.
+
+[observed] Review-follow-up validation (2026-10-31) passes all eight harness
+tests, the guarded Lean build, and 2,074,954 strict specification comparisons.
+The expanded full differential passes 1,037,477 cases, 99,597,792 bounded
+calls and 238,680 guard-page calls with zero unexpected disagreements; its
+raw exceptions are 338,944 offset-zero calls and 787,680 ending-condition
+calls (16 pattern combinations per logical case). These follow-up results
+are in [`validator-lz4/harness-agreement.json`](../../validator-lz4/harness-agreement.json);
+exact commands and the logical-case inventory are in
+[`validator-lz4/SPEC.md`](../../validator-lz4/SPEC.md#reproduction-and-validation).
+The earlier frozen timing and differential records below remain historical evidence.
 
 [inferred] Therefore **full malformed refusal and raw-reference acceptance
 equality cannot both be delivered**. The contract resolves disagreements in

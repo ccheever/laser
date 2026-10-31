@@ -10,6 +10,27 @@ namespace Lz4Spec
     history[history.size - offset + j.val % offset]!)).size = length
   exact Array.size_ofFn
 
+/-- [observed] A parse failure or the next literal-capacity check refuses any
+history already larger than capacity, even when the next literal run is empty. -/
+theorem sequences_overCapacity (input : ByteArray) (cap pos : Nat)
+    (history : ByteArray) (lastMatch : Option Nat) (over : cap < history.size) :
+    sequences input cap pos history lastMatch = none := by
+  rw [sequences]
+  cases hs : sequence input cap pos with
+  | none => simp
+  | some pair =>
+    obtain ⟨s, next⟩ := pair
+    have exceeds : history.size + s.literals.size > cap := by omega
+    simp [exceeds]
+
+/-- [observed] Omitting only the match-capacity check cannot enable success:
+the recursive continuation with that oversized match still refuses. -/
+theorem matchCapacityCheck_redundant (input : ByteArray) (cap next : Nat)
+    (out : ByteArray) (offset length : Nat) (over : cap < out.size + length) :
+    sequences input cap next (out ++ matchBytes out offset length) (some out.size) = none := by
+  apply sequences_overCapacity
+  simpa only [ByteArray.size_append, matchBytes_size] using over
+
 theorem matchBytes_get (history : ByteArray) (offset length j : Nat) (hj : j < length) :
     (matchBytes history offset length)[j]'(by simpa) =
       history[history.size - offset + j % offset]! := by

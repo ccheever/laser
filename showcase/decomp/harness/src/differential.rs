@@ -116,7 +116,7 @@ fn one(src: &[u8], cap: usize, label: &str, patterns: usize, s: &mut Stats) -> R
             }
             if arm == Arm::Safe && result >= 0 && expected.is_err() {
                 let key = format!("{:?}", expected.unwrap_err());
-                // [inferred] Only the two documented API permissiveness classes may differ.
+                // [inferred] EndConditions includes either ending rule masked by spare capacity.
                 if !matches!(expected, Err(Error::OffsetZero | Error::EndConditions)) {
                     return Err(format!(
                         "{label}: unexpected raw acceptance ({key}), cap {cap}, src {src:?}"
@@ -156,6 +156,49 @@ fn overlap_block(offset: usize, length: usize) -> Vec<u8> {
     b.push(0x80);
     b.extend(b"lastLIT!");
     b
+}
+
+// [observed] Supplied 1.10.0 raw safe masks four final literals with spare
+// capacity. Pin its return codes and bytes independently of the strict decoder.
+fn directed_endings(s: &mut Stats) -> Result<(), String> {
+    for final_literals in [4usize, 5] {
+        let mut src = vec![0x1f, b'x', 1, 0, 0, (final_literals << 4) as u8];
+        src.extend(&b"abcde"[..final_literals]);
+        let mut bytes = vec![b'x'; 20];
+        bytes.extend(&b"abcde"[..final_literals]);
+        for cap in [24, 25, 26, 100] {
+            let label = if final_literals == 4 {
+                "directed four final literals (raw spare-capacity exception)"
+            } else {
+                "directed five final literals"
+            };
+            let mut out = vec![0xa5; cap];
+            let raw = invoke(Arm::Safe, &src, &mut out, 0);
+            let expected_raw = if cap == 24 { -6 } else { bytes.len() as i32 };
+            if raw != expected_raw || (raw >= 0 && out[..bytes.len()] != bytes) {
+                return Err(format!(
+                    "{label}: raw={raw}, expected={expected_raw}, cap={cap}"
+                ));
+            }
+            let strict = decode::<15>(&src, &mut out);
+            if final_literals == 4 {
+                if strict != Err(Error::EndConditions) {
+                    return Err(format!(
+                        "{label}: expected strict ending refusal, got {strict:?}"
+                    ));
+                }
+            } else if cap < bytes.len() {
+                if strict.is_ok() {
+                    return Err(format!("{label}: expected strict capacity refusal"));
+                }
+            } else if strict != Ok(bytes.len()) || out[..bytes.len()] != bytes {
+                return Err(format!("{label}: strict output differs at cap={cap}"));
+            }
+            one(&src, cap, label, 16, s)?;
+            guards(&src, cap, s)?;
+        }
+    }
+    Ok(())
 }
 
 pub fn run(list: &str) -> Result<(), String> {
@@ -279,10 +322,18 @@ fn run_inner(list: &str, directory: Option<&str>) -> Result<(), String> {
                     16,
                     &mut s,
                 )?;
+                one(
+                    &flipped,
+                    cap + 64,
+                    "exhaustive single-byte substitution with larger capacity",
+                    16,
+                    &mut s,
+                )?;
             }
             flipped[i] = b[i];
         }
     }
+    directed_endings(&mut s)?;
     // [inferred] The last case encodes >2^32 bytes with ~16 MiB of extensions.
     // The 1 GiB contract rejects before an accumulator can overflow a machine word.
     for n in [16usize, 257, 4096, 65537, 16_843_010] {
@@ -338,6 +389,11 @@ fn run_inner(list: &str, directory: Option<&str>) -> Result<(), String> {
 #[cfg(test)]
 mod words_tests {
     use super::*;
+
+    #[test]
+    fn ending_conditions_with_spare_capacity() {
+        directed_endings(&mut Stats::default()).unwrap();
+    }
 
     #[test]
     fn every_offset_and_length_with_capacity_edges() {

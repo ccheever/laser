@@ -9,8 +9,11 @@ blocks without a dictionary, with exactly the strict profile in
 [`showcase/decomp/CONTRACT.md`](../showcase/decomp/CONTRACT.md#entry-and-exact-refusal-rules).
 Success returns every decoded byte; refusal returns `none` without a partial
 output or error position. The core is **92 lines**, including comments and
-structures. This package is ready for independent review; it contains no
-implementation refinement or word proof and claims no completed external review.
+structures. This package contains no implementation refinement or word proof.
+
+[observed] Review follow-up: Codex, lane sc-lz4spec2, 2026-10-31.
+The M1/L1/L2 changes add regression evidence and clarify the sources;
+`Spec.lean`, including `decode` and every core definition, is unchanged.
 
 [observed] Orientation read the root LLP, empty foundation overlay, current
 overlay, [LLP 0002.003 §3](../llp/0002.003-validated-native-backend.rfc.md#3-the-showcase-design),
@@ -19,7 +22,7 @@ its shared-boundary and measurement provisions (§3.3/§3.6), and
 The package follows the layout and executable comparison precedent in
 [`validator-json/SPEC.md`](../validator-json/SPEC.md). No LLP, rule, tracker,
 implementation decoder, or assembly image was changed. The only harness
-change is an untimed case/result export mode.
+changes are an untimed case/result export mode and differential regression cases.
 
 ## Rule correspondence
 
@@ -27,6 +30,60 @@ change is an untimed case/result export mode.
 [`doc/lz4_Block_format.md`](../showcase/decomp/bench/raw/supplied/lz4-1.10.0/doc/lz4_Block_format.md),
 last revised 2022-07-31. Its SHA-256 and the contract's SHA-256 are recorded in
 [`agreement.json`](agreement.json). No network source was consulted.
+
+[observed] The cited end-of-block conditions, offset-zero paragraphs and
+overlap paragraph are quoted verbatim below from that supplied document.
+These excerpts keep the clauses reviewable without tracking the whole document.
+
+```text
+1. The last sequence contains only literals.
+   The block ends right after the literals (no `offset` field).
+2. The last 5 bytes of input are always literals.
+   Therefore, the last sequence contains at least 5 bytes.
+   - Special : if input is smaller than 5 bytes,
+     there is only one sequence, it contains the whole input as literals.
+     Even empty input can be represented, using a zero byte,
+     interpreted as a final token without literal and without a match.
+3. The last match must start at least 12 bytes before the end of block.
+   The last match is part of the _penultimate_ sequence.
+   It is followed by the last sequence, which contains _only_ literals.
+   - Note that, as a consequence,
+     blocks < 12 bytes cannot be compressed.
+     And as an extension, _independent_ blocks < 13 bytes cannot be compressed,
+     because they must start by at least one literal,
+     that the match can then copy afterwards.
+
+When a block does not respect these end conditions,
+a conformant decoder is allowed to reject the block as incorrect.
+```
+
+```text
+The `offset` represents the position of the match to be copied from the past.
+For example, 1 means "current position - 1 byte".
+The maximum `offset` value is 65535. 65536 and beyond cannot be coded.
+Note that 0 is an invalid `offset` value.
+The presence of a 0 `offset` value denotes an invalid (corrupted) block.
+
+Pay some attention to offset 0 scenario, which is invalid,
+and therefore must not be blindly decoded:
+a naive implementation could preserve destination buffer content,
+which could then result in information disclosure
+if such buffer was uninitialized and still containing private data.
+For reference, in such a scenario, the reference LZ4 decoder
+clears the match segment with `0` bytes,
+though other solutions are certainly possible.
+```
+
+```text
+Finally, pay attention to the "overlap match" scenario,
+when `matchlength` is larger than `offset`.
+In which case, since `match_pos + matchlength > current_pos`,
+some of the later bytes to copy do not exist yet,
+and will be generated during the early stage of match copy operation.
+Such scenario must be handled with special care.
+A common case is an offset of 1,
+meaning the last byte is repeated `matchlength` times.
+```
 
 [inferred] The table maps each normative rule to a format clause and the
 contract's numbered parser rules. “Format” means that supplied document.
@@ -102,7 +159,8 @@ less precise.
    bytes in the final sequence, and twelve is measured in decoded positions,
    from the first byte produced by the last match to the actual decoded end.
    The contract explicitly selects actual decoded end rather than capacity.
-   `lastMatchDistanceEleven` uses spare capacity to distinguish those readings.
+   `lastMatchDistanceEleven` and `fourFinalLiteralsCapacity100` use spare
+   capacity to distinguish those readings.
    The format's consequence that independent blocks below thirteen bytes
    cannot contain a match concerns decoded size; a valid thirteen-byte output
    can have a ten-byte compressed representation.
@@ -118,6 +176,11 @@ less precise.
    tokens `00` through `0f` can represent the empty payload because the low
    nibble of a final token is ignored. At capacity zero, only `00` succeeds.
    The contract explicitly imposes this reference-compatible special case.
+   [observed] A later capacity-monotonicity lemma preserving a result when
+   reducing capacity to a still-fitting bound must carry the zero exception:
+   `decode [0x0f] 1 = some empty`, but `decode [0x0f] 0 = none`, even though
+   the empty output fits both capacities (`finalLowNibbleIgnored` and
+   `noncanonicalZeroCapacity`). Thus `decode` is not capacity-invariant at zero.
 5. **Inclusive resource bounds.** “At most 2^30” means equality is permitted
    for both compressed length and capacity. No extra sequence-count, output,
    extension-count, or dictionary allowance is inferred.
@@ -136,21 +199,33 @@ output bytes, rather than just existence or length.
 |---|---|
 | Zero offset; history one byte too short; exact history allowed | `offsetZero`, `offsetPastHistory`, `offsetAtHistory`, `offsetOneBlock` |
 | Offset 1, length 8; overlapping period 3 | `offsetOneLengthEight`, `offsetOneBlock`, `offsetThreeOverlap` |
-| Four final literals refuse independently of the twelve-byte rule; five succeed | `fourFinalLiterals`, `fiveFinalLiterals` |
+| Four final literals refuse independently of the twelve-byte rule, at exact and spare capacities; the five-literal twin succeeds with its exact output | `fourFinalLiterals`, `fiveFinalLiterals`, `fourFinalLiteralsCapacity24`, `fourFinalLiteralsCapacity25`, `fourFinalLiteralsCapacity100`, `fiveFinalLiteralsCapacity25`, `fiveFinalLiteralsCapacity100` |
 | Last-match distance 11 refuses even with spare capacity; 12 succeeds | `lastMatchDistanceEleven`, `lastMatchDistanceTwelve` |
 | Minimum match length 4 succeeds | `minimumMatchLength` |
 | Nibble 14 needs no extension; nibble 15 requires a terminator, including zero | `literalNibbleFourteen`, `literalExtensionZero`, `literalMissingExtensionZero`, `matchNibbleFourteen`, `matchExtensionZero`, `matchMissingExtensionZero` |
 | 255 continuation; truncated literal/match extensions | `literalContinuation`, `truncatedLiteralExtension`, `unterminatedContinuation`, `truncatedMatchExtension` |
 | Ending in a match, short offset/literal data, trailing input refuse | `endingInMatch`, `incompleteOffset`, `literalPastInput`, `trailingInput` |
-| Exact capacity succeeds; one less refuses, for literal and match output | `exactCapacity`, `capacityOneShort`, `offsetOneBlock`, `matchCapacityOneShort` |
+| Exact capacity succeeds; one less refuses; in the match-containing example the final literal run overflows after a match that fits | `exactCapacity`, `capacityOneShort`, `offsetOneBlock`, `matchCapacityOneShort` |
 | Empty source refuses; `00` and zero capacity; noncanonical empty tokens | `emptyCompressed`, `emptyCompressedZeroCap`, `canonicalEmpty`, `zeroCapacity`, `nonemptyZeroCapacity`, `finalLowNibbleIgnored`, `noncanonicalZeroCapacity` |
 | All-literal exception below five bytes | `shortAllLiteral`, `fourAllLiteral` |
 | Capacity 2^30−1 and 2^30 succeed; 2^30+1 refuses | `capacityJustInsideLimit`, `capacityAtLimit`, `capacityAboveLimit`, general `capAboveLimit` |
 | Compressed length 2^30−1 and 2^30 succeed; 2^30+1 refuses | `inputJustInsideLimit`, `inputAtLimit`, `inputJustOutsideLimit`, general `inputAboveLimit` |
-| Decoded length exactly 2^30 succeeds at equal capacity and refuses at one less | `decodedAtLimit`, `decodedLimitCapacityOneShort` |
-| Both raw-reference witnesses in REPORT.md refuse | `rawReferenceZeroWitness`, `rawReferenceEndWitness` |
+| Decoded length exactly 2^30 succeeds at equal capacity; at one less the match fits but the final five literals exceed capacity | `decodedAtLimit`, `decodedLimitCapacityOneShort` |
+| Original zero-offset and last-match-distance raw-reference witnesses refuse | `rawReferenceZeroWitness`, `rawReferenceEndWitness` |
 | Little-endian offset high byte affects refusal | `offsetHighByteMatters` |
+| Match-capacity check cannot decide refusal alone: an oversized match also fails its recursive continuation | `sequences_overCapacity`, `matchCapacityCheck_redundant` |
 | Unique result and all resource bounds on success | `deterministic`, `capacityBound`, `successfulInputBound`, `successfulCapBound` |
+
+[observed] `matchCapacityOneShort` fits its nine-byte history-plus-match in
+capacity 13, then refuses when five final literals would reach 14. Likewise,
+`decodedLimitCapacityOneShort` fits its `2^30−5` history-plus-match in capacity
+`2^30−1`, then refuses on the final five literals. Neither exercises an
+independently decisive match-capacity guard. In
+[`Properties.lean`](Lz4Spec/Properties.lean), `sequences_overCapacity` proves
+that any already-oversized history refuses, by failed parsing or the next
+literal-capacity check (even with zero literals); `matchCapacityCheck_redundant`
+applies it to the hypothetical continuation after an overflowing match.
+The early match guard avoids constructing that oversized output.
 
 [observed] [`Lz4Spec/Boundaries.lean`](Lz4Spec/Boundaries.lean) proves actual
 accepted blocks at the compressed-size endpoints without materializing large
@@ -170,7 +245,7 @@ stays symbolic during kernel checking. This checks the decoded-capacity
 endpoint with a full-size output as well as the separate entry-cap examples.
 
 [observed] [`Lz4Spec/Axioms.lean`](Lz4Spec/Axioms.lean) prints the axioms of
-all 95 explicitly declared definitions and theorems. The only axioms reported are
+all 102 explicitly declared definitions and theorems. The only axioms reported are
 `propext`, `Quot.sound`, and `Classical.choice`. There are no admitted proofs,
 custom axioms, `native_decide`, or `bv_decide`. Concrete examples use
 `decide +kernel`; symbolic endpoint proofs use induction and arithmetic.
@@ -196,9 +271,9 @@ original generated block it also compares Lean output directly with the
 corresponding original corpus span. SHA-256 pins are provenance; equality
 uses the bytes themselves.
 
-[observed] [`agreement.json`](agreement.json) records **536,394 cases** and
-**1,072,788 comparisons** with the two required strict arms. All three accept
-355,698 cases and refuse 180,696, producing 895,193,754 decoded bytes per arm
+[observed] [`agreement.json`](agreement.json) records **1,037,477 cases** and
+**2,074,954 comparisons** with the two required strict arms. All three accept
+696,740 cases and refuse 340,737, producing 921,174,654 decoded bytes per arm
 across accepted cases. There are **zero strict disagreements**. All **6,502**
 blocks from the **48** packs in `generated/all.txt` are covered, with
 **847,754,320** original decoded bytes checked directly.
@@ -210,17 +285,31 @@ blocks from the **48** packs in `generated/all.txt` are covered, with
 | [observed] Repeated boundary-block capacity checks / corpus truncations | 72 / 360 |
 | [observed] Small seeds, exact and 64-byte-extra capacities | 98 / 98 |
 | [observed] Every small-seed truncation | 1,965 |
-| [observed] Every alternative byte at each small-seed position | 501,075 |
+| [observed] Every alternative byte at each small-seed position, exact / 64-byte-extra capacity | 501,075 / 501,075 |
+| [observed] Four/five final literals, each at capacities 24, 25, 26 and 100 | 4 / 4 |
 | [observed] Oversized literal/match length streams, including encoded lengths above 2^32 | 5 / 5 |
 | [observed] All offset 1–64 / match length 4–80 pairs, at four capacities | 19,712 |
 
-[observed] Raw `b-safe` accepts **9,841** additional logical cases: **9,731**
-with a zero offset and **110** with invalid ending conditions. Every one is
+[observed] Raw `b-safe` accepts **70,414** additional logical cases: **21,184**
+with a zero offset and **49,230** with invalid ending conditions. Every one is
 recorded, with zero-based case index, capacity, source bytes, class and raw
 output, in [`agreement-raw-disagreements.jsonl`](agreement-raw-disagreements.jsonl).
-This is the complete discrepancy inventory, not a sampled set of examples.
+Of the ending gaps, 49,227 have last-match distance < 12; the other three
+are the four-final-literal witness at capacities 25, 26 and 100.
+This is the complete discrepancy inventory for these generated test cases,
+not an exhaustive classification of all possible inputs.
 There are no cases where a strict success differs from raw output or where
 raw refuses a strict success.
+
+[observed] The raw-reference exception includes ending conditions masked by spare
+capacity (last-match distance < 12, or fewer than 5 final literals).
+The directed four-literal witness is `1f 78 01 00 00 40 61 62 63 64`:
+raw safe returns −6 at capacity 24 and 24 at capacities 25, 26 and 100,
+while the strict arms refuse at all four capacities. Its five-literal twin
+`1f 78 01 00 00 50 61 62 63 64 65` returns −6 at capacity 24 and
+25 at capacities 25, 26 and 100 in raw safe and the strict arms; success is
+exactly twenty bytes `78` followed by `61 62 63 64 65`. The harness pins
+these return codes and full bytes independently of its ordinary strict oracle.
 
 [inferred] Resolution follows the sources: offset zero is explicitly invalid
 in the format's offset paragraph and contract rule 4; strict ending checks
@@ -236,12 +325,12 @@ observed raw gaps; it does not supply acceptance or output decisions.
 starts only nine decoded bytes before the end. Raw acceptance of either
 does not satisfy this profile.
 
-[observed] The full harness regression also passes after the export-mode
-change: **536,394 cases, 51,493,824 bounded arm calls and 238,584 guard-page
-calls**, with zero unexpected disagreements. Its exact result is retained in
+[observed] The full harness regression also passes with the review regressions:
+**1,037,477 cases, 99,597,792 bounded arm calls and 238,680 guard-page calls**, with zero unexpected disagreements. Its exact result is retained in
 [`harness-agreement.json`](harness-agreement.json). It includes all six bounded
 arms, all sixteen padding/output patterns and rotating alignment. Raw-reference
-gaps remain 155,696 offset-zero calls and 1,760 ending-condition calls.
+gaps are 338,944 offset-zero calls and 787,680 ending-condition calls.
+These are bounded pattern-expanded calls; the logical-case counts are above.
 
 [inferred] Logical specification comparison does not test padding/alignment
 or machine memory safety. The full harness differential separately
@@ -251,43 +340,65 @@ No general implementation correctness follows from any finite differential.
 
 ## Reproduction and validation
 
-[observed] Run the following from `validator-lz4/`, offline, using the already
-available local Rust/Laser toolchain and supplied archives. The Python runner
-sets `LAKE_JOBS=1 LEAN_NUM_THREADS=1` and wraps its Lean executable in the same
-guard as the build.
+[observed] The review follow-up ran these exact commands from the repository
+root, except for the build and Python comparison explicitly run inside
+`validator-lz4/`. All use the supplied local source and cached toolchains;
+no network, remote commands, clones, agents, stash or commits were used.
+
+[observed] In `validator-lz4/`:
 
 ```sh
-LAKE_JOBS=1 LEAN_NUM_THREADS=1 python3 ~/projects/laser-lanes/_orch/lean-guard.py raw/build-final.log lake build
-RUSTFLAGS='-C target-cpu=native' CARGO_NET_OFFLINE=true cargo build --manifest-path ../showcase/decomp/harness/Cargo.toml --release --offline
-RUSTFLAGS='-C target-cpu=native' CARGO_NET_OFFLINE=true cargo test --manifest-path ../showcase/decomp/harness/Cargo.toml --release --offline
+LAKE_JOBS=1 LEAN_NUM_THREADS=1 python3 ~/projects/laser-lanes/_orch/lean-guard.py raw/sc-lz4spec2-build-final.log lake build
 python3 differential.py
-python3 differential.py --compare-only
-../showcase/decomp/harness/target/release/decomp-harness --differential ../showcase/decomp/bench/raw/generated/all.txt
 ```
 
-[observed] Build, seven harness tests, the complete Lean comparison and the original
-full harness differential pass.
-Raw inputs, result streams, guard logs, and private check-index files stay
-ignored in `raw/`; tracked results include all source/executable/input hashes
-and the complete raw discrepancy list. The core has 92 lines; every source
-file is below 1,500 lines.
+[observed] The guarded build passes (1.9 s, peak 0.69 GB for the final
+incremental build). The comparison's Lean executable also runs inside
+`validator-lz4/`, under the same guard with `LAKE_JOBS=1 LEAN_NUM_THREADS=1`;
+its run passes (28.1 s, peak 0.22 GB). The initial build checking all new
+proofs passed in 10.3 s, peak 4.07 GB. The axiom inventory reports only
+`propext`, `Quot.sound` and `Classical.choice`.
 
-[observed] From the repository root, the lane also ran:
+[observed] From the repository root:
 
 ```sh
-PATH="$PWD/validator-lz4/raw/check-bin:$PATH" npm run check
+RUSTFLAGS='-C target-cpu=native' CARGO_NET_OFFLINE=true cargo test --manifest-path showcase/decomp/harness/Cargo.toml --release --offline
+RUSTFLAGS='-C target-cpu=native' CARGO_NET_OFFLINE=true cargo build --manifest-path showcase/decomp/harness/Cargo.toml --release --offline
+showcase/decomp/harness/target/release/decomp-harness --differential showcase/decomp/bench/raw/generated/all.txt > validator-lz4/harness-agreement.json
+cargo fmt --manifest-path showcase/decomp/harness/Cargo.toml --check
+git diff --check
+npm run check
 ```
 
-[observed] This passes budgets, 22/22 caps tests, issue formatting, and LLP
-reference/metadata validation (zero errors or unchecked references). The
-restricted worktree's real index is read-only. The root-scoped Git adapter
-under ignored `raw/check-bin/` selects a private index and object directory
-under `validator-lz4/raw/`, initialized with `git read-tree HEAD` and
-`git add -N -- validator-lz4 showcase/decomp/harness`. Fixture repositories
-retain their own indexes. The real index's before/after SHA-256 is unchanged.
-After the orchestrator tracks these files in a writable checkout, plain
-`npm run check` is sufficient. `git diff --check` also passes.
+[observed] All eight harness tests and the release build pass. The complete
+Lean comparison passes with 2,074,954 strict comparisons and zero unexpected
+disagreements. The full harness result is recorded above and in
+[`harness-agreement.json`](harness-agreement.json). Formatting and whitespace
+checks pass. Plain `npm run check` passes budgets, 22/22 caps tests, issue
+formatting, and LLP reference/metadata validation with zero errors or unchecked
+references. All edited files were already tracked; no temporary index is needed.
 
-[inferred] Independent model-family review and any implementation/word proof
-remain the orchestrator's next steps. This lane uses no agents, network,
-remote commands, clones, stash, or commits.
+[observed] A supplementary run used an empty corpus list to reach the entire
+small-case generator immediately, including every new regression case:
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+Path('validator-lz4/raw/sc-lz4spec2-small-only.txt').write_text('')
+PY
+showcase/decomp/harness/target/release/decomp-harness --differential validator-lz4/raw/sc-lz4spec2-small-only.txt > validator-lz4/raw/sc-lz4spec2-small-only.json
+```
+
+[observed] This passes 1,024,041 cases, 98,307,936 bounded calls and 237,816
+guard-page calls with zero unexpected disagreements. It supplements the full
+generated-corpus run; it does not replace it.
+
+[observed] Raw inputs, result streams and guard logs stay ignored in `raw/`;
+tracked results include source/executable/input hashes and the complete raw
+discrepancy inventory for the generated test cases. The quoted format passages
+were checked byte-for-byte against the supplied file. `Spec.lean` is byte-for-byte
+identical to `HEAD` (SHA-256
+`66ac6f8c29515203944995554307a4f4c1f0ee993454c111d938a032368683e6`).
+The core has 92 lines; every source file is below 1,500 lines.
+
+[inferred] Any implementation refinement and word proof remain future work.

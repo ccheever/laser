@@ -35,6 +35,25 @@ theorem fiveFinalLiterals :
     decode (bytes [0x14, 120, 1, 0, 0x50, 97, 98, 99, 100, 101]) 14 =
       some "xxxxxxxxxabcde".toUTF8 := by decide +kernel
 
+-- [observed] The nineteen-byte match satisfies the twelve-byte rule even with
+-- four final literals. Spare capacity cannot waive the five-literal rule.
+theorem fourFinalLiteralsCapacity24 :
+    decode (bytes [0x1f, 120, 1, 0, 0, 0x40, 97, 98, 99, 100]) 24 = none := by decide +kernel
+
+theorem fourFinalLiteralsCapacity25 :
+    decode (bytes [0x1f, 120, 1, 0, 0, 0x40, 97, 98, 99, 100]) 25 = none := by decide +kernel
+
+theorem fourFinalLiteralsCapacity100 :
+    decode (bytes [0x1f, 120, 1, 0, 0, 0x40, 97, 98, 99, 100]) 100 = none := by decide +kernel
+
+theorem fiveFinalLiteralsCapacity25 :
+    decode (bytes [0x1f, 120, 1, 0, 0, 0x50, 97, 98, 99, 100, 101]) 25 =
+      some (bytes (List.replicate 20 120 ++ [97, 98, 99, 100, 101])) := by decide +kernel
+
+theorem fiveFinalLiteralsCapacity100 :
+    decode (bytes [0x1f, 120, 1, 0, 0, 0x50, 97, 98, 99, 100, 101]) 100 =
+      some (bytes (List.replicate 20 120 ++ [97, 98, 99, 100, 101])) := by decide +kernel
+
 theorem lastMatchDistanceEleven :
     decode (bytes [0x12, 120, 1, 0, 0x50, 97, 98, 99, 100, 101]) 100 = none := by decide +kernel
 

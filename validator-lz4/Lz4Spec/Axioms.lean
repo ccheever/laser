@@ -20,6 +20,11 @@ namespace Lz4Spec
 #print axioms offsetThreeOverlap
 #print axioms fourFinalLiterals
 #print axioms fiveFinalLiterals
+#print axioms fourFinalLiteralsCapacity24
+#print axioms fourFinalLiteralsCapacity25
+#print axioms fourFinalLiteralsCapacity100
+#print axioms fiveFinalLiteralsCapacity25
+#print axioms fiveFinalLiteralsCapacity100
 #print axioms lastMatchDistanceEleven
 #print axioms lastMatchDistanceTwelve
 #print axioms minimumMatchLength
@@ -62,6 +67,8 @@ namespace Lz4Spec
 #print axioms offsetHighByteMatters
 #print axioms trailingInput
 #print axioms matchBytes_size
+#print axioms sequences_overCapacity
+#print axioms matchCapacityCheck_redundant
 #print axioms matchBytes_get
 #print axioms expanded_match_get
 #print axioms match_recurrence
