@@ -68,6 +68,8 @@
   "lean_executable_sha256": "9f0d30013f9713c58cf01a102d2ad9a4a54ed4a231fa221ad06c5b315d7a4777",
   "harness_executable_sha256": "3296c6e4ef8d78b7ae547a2564243b3619ac506c917df41ed5ea660e5b5a1a01",
   "spec_source_sha256": {
+    "JsonSpec/Boundaries.lean": "54bc0e389b396b6067858efde209db4f95001f397401f689bbddbd45d92b39e8",
+    "JsonSpec/Fuel.lean": "3bfbbe38124e1cc052889ef1581c505a4c7ddd1cd29d60ba662ca13343ea399c",
     "JsonSpec/Projection.lean": "c34d519cb3706ca525cd571e9d7eb175768ecb653e7d038381be141ef6b5bf93",
     "JsonSpec/Sanity.lean": "c7d85a80431de79376ef691cb420ec8db85e4ab5332311f796e17baa0e587bbc",
     "JsonSpec/Spec.lean": "1422852fa0e9cd4825a17bf58e45cc82043226c026cbaabf656c404de321c1bf"

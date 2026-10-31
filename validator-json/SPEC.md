@@ -5,9 +5,14 @@
 The normative local definitions are [JsonSpec/Spec.lean](JsonSpec/Spec.lean),
 namespace `JsonSpec`, and `parse : ByteArray → Option Tape`. The core is 260
 lines. This document explains its correspondence to the RFC and the
-[showcase contract](../showcase/json/CONTRACT.md); it is ready for the three
-independent model-family reviews. No such reviews or parser refinement proofs
-are claimed here.
+[showcase contract](../showcase/json/CONTRACT.md).
+
+[observed] Three independent model-family reviews judged the specification
+ready to prove against ([review record](../llp/0002.003.002-json-showcase-record.research.md#4-round-1-of-the-prototype-and-the-j4-review)).
+This follow-up closes Opus Low 1 and Low 2 with kernel proofs; the core
+`JsonSpec/Spec.lean` is byte-for-byte unchanged from the reviewed version
+(SHA-256 `1422852fa0e9cd4825a17bf58e45cc82043226c026cbaabf656c404de321c1bf`).
+No parser refinement proof is claimed.
 
 ## Rules and sources
 
@@ -44,13 +49,18 @@ layout. UTF-8 validity reuses the independent Unicode Table 3-7 definition in
 [Validator/Utf8/Spec.lean](../validator/Validator/Utf8/Spec.lean), not its
 validator implementation or algorithm model.
 
-[inferred] All definitions are total Lean functions. Byte scanners recurse on
+[observed] All definitions are total Lean functions. Byte scanners recurse on
 strict tails. `value` recurses on the remaining permitted container depth.
-`separated` recurses on an explicit bound `input.size + 1`. Every successful
-item consumes source bytes, and every recursive separator step also consumes
-a comma; this bound therefore cannot run out on a valid document. This last
-adequacy argument is by inspection, not a separately mechanized grammar
-completeness theorem. It introduces no additional intended profile limit.
+`separated` retains its reviewed bound `input.size + 1`.
+[JsonSpec/Fuel.lean](JsonSpec/Fuel.lean) closes **Opus Low 2**:
+`separated_fuel_eq` proves exact equality, including refusals, for any two
+fuels at least `c.rest.length + 1`, provided the item reader cannot increase
+the remaining length. Even a zero-byte item is safe because recursion must
+consume a comma. `value_length` and `member_length` prove that property for
+the actual array and object readers. `array_fuel_adequate` and
+`object_fuel_adequate` specialize the result to `sourceBytes + 1` for cursors
+within the source. Whitespace and all primitive readers also preserve the
+length bound. This mechanizes the fuel argument without altering the grammar.
 
 [inferred] `Parses b t` names the graph `parse b = some t`.
 `parse_iff` is consequently definitional, **not** an independent relational
@@ -147,6 +157,14 @@ report contains six discrepancy records. See
 [DISAGREEMENTS.md](DISAGREEMENTS.md) for the RFC/contract adjudication and
 reproduction. The runner retains a failing exit status for these findings.
 
+[observed] The Low 1/Low 2 follow-up reran `differential.py` and
+`differential.py --extra-edges --raw raw/with-edges --output agreement-edges.json`.
+Both reports are identical to the reviewed reports in every field except
+`spec_source_sha256`, which now also records the two proof modules. This
+includes every acceptance/tape/kind aggregate, the input and executable hashes,
+and the exact six discrepancy records for the three incumbent depth defects.
+The original run exits 0; the supplementary run retains its expected exit 1.
+
 [observed] The original end-to-end differential still passes **36,157 cases /
 1,301,652 calls**, with all three tiers, four arms, three padding patterns and
 rotating alignment. The two existing Rust regression tests pass. This checks
@@ -163,13 +181,38 @@ decimal refusals and underflow; refusal at depth 1,025 with both scalar and
 empty innermost arrays; and rejection of every input above the size cap.
 The depth proof uses induction on an arbitrary opening-bracket prefix.
 
+[observed] [JsonSpec/Boundaries.lean](JsonSpec/Boundaries.lean) closes
+**Opus Low 1** with acceptance on the other side of every named limit.
+The statements expose the full expected tape, including number kinds and
+source spans. The new theorem inventory is:
+
+| Theorems | Kernel-checked statement |
+|---|---|
+| `minSigned`, `maxSigned`, `maxUnsigned` | The signed endpoints and unsigned maximum have the expected kinds/spans; existing `unsignedBoundary` covers the first unsigned value |
+| `aboveDblMax` | `1.7976931348623158e308` is accepted as decimal, above DBL_MAX and below the overflow midpoint |
+| `belowMidpoint`, `atMidpoint` | The midpoint minus 10^-6 is accepted with span `[0,316)`; the exact midpoint with `.0` is refused |
+| `parse_of_size_le`, `parse_at_maxBytes` | At every size ≤ the cap, including equality, `parse` equals its UTF-8/document grammar expression; no 64 MiB literal is constructed |
+| `array_wrap`, `array_prefix` | General induction wraps a successful inner value in any number of arrays when the remaining depth permits it, preserving its tape and offsets |
+| `depth1024`, `emptyDepth1024`, `mixedDepth1024` | Acceptance at exactly 1,024 containers: a scalar inside 1,024 arrays; 1,024 arrays with an empty innermost array; 1,023 arrays around an empty object |
+| `utf8_of_ascii`, `parse_eq_some_of_value`, `zero_before_close`, `empty_array_value`, `empty_object_value` | Supporting UTF-8, complete-document and innermost-value facts |
+| `separated_fuel_eq`, `array_fuel_adequate`, `object_fuel_adequate` | Fuel independence and the actual container-call specializations described above |
+| `skipSpace_length`, `ws_length`, `byte_length`, `literal_length`, `scanDigits_length`, `stringBody_length`, `string_length`, `byte_pair_length`, `digits_length`, `number_length`, `separated_length`, `member_length`, `value_length` | No successful reader increases the remaining source length |
+
+[observed] There is no greatest exact decimal strictly below a real threshold.
+`belowMidpoint` chooses the greatest multiple of 10^-6 below the midpoint;
+its text is constructed from `overflowMidpoint - 1` followed by `.999999`,
+so the statement does not depend on a manually copied 309-digit constant.
+`atMidpoint` similarly constructs its text from `overflowMidpoint` itself.
+
 [observed] The package builds with Lean **4.34.1** and the already-built path
 dependency `../validator`. `#print axioms` is run for `parse`, `parse_iff`,
-determinism and every sanity theorem. Only `propext`, `Quot.sound` and
-`Classical.choice` appear; there is no `sorryAx` or native reduction axiom.
-An initial attempt to evaluate the entire depth example in the kernel was
-stopped by the 32 GB guard; the final inductive proof keeps the complete build
-below 1 GB. Validator targets are replayed from their warm cache, not rebuilt.
+determinism, every sanity theorem and all 34 new theorems. Only `propext`,
+`Quot.sound` and `Classical.choice` appear; no `sorry` or `native_decide` is
+used. The build adding the new modules took **10.9 s**, with **2.25 GB** peak
+RSS under the guard. Validator targets were replayed from their warm cache.
+The core specification remains 260 lines; the boundary and fuel modules are
+each below the 1,500-line source cap. The executable and differential adapter
+still use the reviewed `parse` directly.
 
 ## Reproduction
 
@@ -179,7 +222,7 @@ The local `LASER_BIN` below reuses an existing executable; another built local
 hash-verified simdjson archive and writes artifacts only under the harness.
 
 ```sh
-LAKE_JOBS=1 LEAN_NUM_THREADS=1 python3 ~/projects/laser-lanes/_orch/lean-guard.py raw/final-build.log lake build
+LAKE_JOBS=1 LEAN_NUM_THREADS=1 python3 ~/projects/laser-lanes/_orch/lean-guard.py raw/build-sc-jsonspec2.log lake build
 LASER_BIN=/Users/ccheever/projects/laser-lanes/sc-json0/target/debug/laser CARGO_NET_OFFLINE=true cargo build --manifest-path ../showcase/json/harness/Cargo.toml --release --offline
 LASER_BIN=/Users/ccheever/projects/laser-lanes/sc-json0/target/debug/laser CARGO_NET_OFFLINE=true cargo test --manifest-path ../showcase/json/harness/Cargo.toml --release --offline
 python3 differential.py
@@ -194,7 +237,7 @@ transport streams and logs are ignored under `raw/`; the tracked JSON reports
 pin input, executable and specification-source hashes. Read-only comparison
 of existing streams is `python3 differential.py --compare-only`.
 
-[observed] `npm run check` passes, including the new files. The shared Git
+[observed] `npm run check` passes, including the new proof modules. The shared Git
 index/object store is read-only in this lane, so the gate uses an alternate
 index and an alternate object directory under ignored `raw/`; the real index
 is unchanged. From the repository root, the exact setup is:
@@ -205,7 +248,7 @@ export GIT_INDEX_FILE="$PWD/validator-json/raw/check.index"
 export GIT_OBJECT_DIRECTORY="$PWD/validator-json/raw/check-objects"
 export GIT_ALTERNATE_OBJECT_DIRECTORIES=/Users/ccheever/projects/laser/.git/objects
 git read-tree HEAD
-git add -N -- validator-json showcase/json/harness/src/spec_dump.rs
+git add -N -- validator-json
 npm run check
 ```
 
