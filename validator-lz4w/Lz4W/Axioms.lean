@@ -1,6 +1,7 @@
 import Lz4W.Split.Assembly
 import Lz4W.Sanity
 import Lz4W.Machine
+import Lz4W.Concrete
 
 /-! [observed] Audit of the image, model and conditional composition. Open
 machine statements are ordinary theorem arguments, never declared axioms.
@@ -145,3 +146,19 @@ machine statements are ordinary theorem arguments, never declared axioms.
 #print axioms Lz4W.Machine.segment_step_at
 #print axioms Lz4W.Machine.run_frame_of_safe
 #print axioms Lz4W.Machine.run_abi_of_safe
+
+/-! [observed] Review revision: entry limits, dynamic footprint and concrete evidence. -/
+#print axioms Lz4W.entry_refusal_budget
+#print axioms Lz4W.entry_sizes_faithful
+#print axioms Lz4W.Machine.accesses_stores
+#print axioms Lz4W.Machine.access_readLE
+#print axioms Lz4W.Machine.image_footprint_form
+#print axioms Lz4W.Machine.exec_access_congr
+#print axioms Lz4W.Concrete.entry_inhabited
+#print axioms Lz4W.Concrete.cases_entry
+#print axioms Lz4W.Concrete.empty_machine
+#print axioms Lz4W.Concrete.empty_checked
+#print axioms Lz4W.Concrete.oversize_machine
+#print axioms Lz4W.Concrete.old_end_machine
+#print axioms Lz4W.Concrete.old_end_abstract
+#print axioms Lz4W.Concrete.literalCopy_end_pos

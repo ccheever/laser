@@ -42,9 +42,9 @@ theorem image_static_at {j : Nat} {i : Arm64.Instr}
   have := List.all_eq_true.mp image_static i hm
   exact of_decide_eq_true this
 
-theorem safe_at {readable writable : Addr → Prop} {a : Args}
+theorem safe_at {a : Args}
     {base ret : Addr} {entry s : Arm64.State}
-    (he : Entry readable writable a base ret entry) (hp : Placed base s.mem)
+    (he : Entry a base ret entry) (hp : Placed base s.mem)
     (j : Nat) (i : Arm64.Instr) (hi : Image.instructions[j]? = some i)
     (hpc : s.pc = ptr base (4*j)) (ha : AccessSafe a i s) : SafeStep a base ret s := by
   refine ⟨?_, ⟨j,instruction_bound hi⟩, hpc, i, decode_at hp j i hi hpc,
@@ -56,9 +56,9 @@ theorem safe_at {readable writable : Addr → Prop} {a : Args}
   rw [Image.size_words] at hj
   exact contains_ptr base 1000 _ he.imageNoWrap (by omega)
 
-theorem fetch_of_frame {readable writable : Addr → Prop} {a : Args}
+theorem fetch_of_frame {a : Args}
     {base ret : Addr} {entry s : Arm64.State}
-    (he : Entry readable writable a base ret entry) (hf : MemoryFrame a entry s)
+    (he : Entry a base ret entry) (hf : MemoryFrame a entry s)
     (j : Nat) (i : Arm64.Instr) (hi : Image.instructions[j]? = some i)
     (hpc : s.pc = ptr base (4*j)) :
     s.mem.readLE s.pc 4 = Image.words[j]'(instruction_bound hi) ∧
@@ -67,9 +67,9 @@ theorem fetch_of_frame {readable writable : Addr → Prop} {a : Args}
   have hp := placed_of_frame he.imageNoWrap he.outputImageDisjoint he.placed hf
   exact ⟨fetch_at hp j _ hpc, decode_at hp j i hi hpc, step_at hp j i hi hpc⟩
 
-theorem fetch_of_run {readable writable : Addr → Prop} {a : Args}
+theorem fetch_of_run {a : Args}
     {base ret : Addr} {entry s : Arm64.State} {k count : Nat}
-    (he : Entry readable writable a base ret entry) (hs : RunStoresIn a entry count)
+    (he : Entry a base ret entry) (hs : RunStoresIn a entry count)
     (hk : k ≤ count) (hr : Arm64.run k entry = some s)
     (j : Nat) (i : Arm64.Instr) (hi : Image.instructions[j]? = some i)
     (hpc : s.pc = ptr base (4*j)) :

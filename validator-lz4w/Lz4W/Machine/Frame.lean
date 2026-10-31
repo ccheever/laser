@@ -87,9 +87,9 @@ theorem exec_frame {a : Args} {i : Arm64.Instr} {s : Arm64.State}
   rw [he]
   exact h q n hm k hk
 
-theorem exec_preserves {readable writable : Addr → Prop} {a : Args}
+theorem exec_preserves {a : Args}
     {base ret : Addr} {s t : Arm64.State}
-    (entry : Entry readable writable a base ret s) (hf : MemoryFrame a s t)
+    (entry : Entry a base ret s) (hf : MemoryFrame a s t)
     (i : Arm64.Instr) (hs : StoresIn a i t) :
     MemoryFrame a s (Arm64.exec i t) ∧
     bytes (Arm64.exec i t).mem a.src a.n = bytes s.mem a.src a.n ∧

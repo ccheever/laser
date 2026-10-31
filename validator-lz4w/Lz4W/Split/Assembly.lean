@@ -132,10 +132,10 @@ theorem head_to_head (h : Slices) (c : Context) (a : Abstract.State)
   · exact Or.inr done
 
 theorem headline_of_slices (words : Slices) (abstract : AbstractCorrect) : Headline := by
-  intro readable writable args base ret s entry
-  let c : Context := ⟨readable, writable, args, base, ret, s, entry⟩
+  intro args base ret s entry
+  let c : Context := ⟨args, base, ret, s, entry⟩
   have completed : ∃ t k, k ≤ stepBound c.args ∧ Exit c c.entry t k := by
-    rcases words.entry c with initialized | done
+    rcases (words.entry c).2 with initialized | done
     · obtain ⟨cut, a, t, k, hs, hi, budget⟩ := initialized
       obtain ⟨u, n, hn, he⟩ := finish words c cut a t hi
       exact ⟨u, k + n, by omega, exit_prepend c c.entry t u k n hs he⟩

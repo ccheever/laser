@@ -23,6 +23,49 @@ fn archive(out: &Path, name: &str, objects: &[PathBuf]) {
     run(Command::new("ar").arg("crs").arg(path).args(objects));
     println!("cargo:rustc-link-lib=static={name}");
 }
+// [observed] Bind the measured assembly to the word theorem's existing pin.
+fn assert_image_pin(here: &Path, out: &Path, object: &Path) {
+    let checker = here.join("../../../validator-lz4w/check_image.py");
+    println!("cargo:rerun-if-changed={}", checker.display());
+    let source = fs::read_to_string(&checker).expect("LZ4 word-image pin");
+    let pin = source
+        .lines()
+        .find_map(|line| {
+            line.strip_prefix("PIN = '")
+                .and_then(|s| s.strip_suffix('\''))
+        })
+        .expect("SHA-256 PIN in check_image.py");
+    let data = fs::read(object).unwrap();
+    let u32_at = |at| u32::from_le_bytes(data[at..at + 4].try_into().unwrap()) as usize;
+    let u64_at = |at| u64::from_le_bytes(data[at..at + 8].try_into().unwrap()) as usize;
+    assert_eq!(u32_at(0), 0xfeedfacf, "expected Mach-O 64");
+    let mut cursor = 32;
+    let mut text = None;
+    for _ in 0..u32_at(16) {
+        if u32_at(cursor) == 0x19 {
+            for j in 0..u32_at(cursor + 64) {
+                let at = cursor + 72 + 80 * j;
+                if &data[at..at + 16] == b"__text\0\0\0\0\0\0\0\0\0\0"
+                    && &data[at + 16..at + 32] == b"__TEXT\0\0\0\0\0\0\0\0\0\0"
+                {
+                    assert!(text.is_none(), "multiple text sections");
+                    assert_eq!(u32_at(at + 60), 0, "text relocations");
+                    let offset = u32_at(at + 48);
+                    text = Some(&data[offset..offset + u64_at(at + 40)]);
+                }
+            }
+        }
+        cursor += u32_at(cursor + 4);
+    }
+    let path = out.join("decode-text.bin");
+    fs::write(&path, text.expect("assembled __text")).unwrap();
+    let digest = run(Command::new("shasum").args(["-a", "256"]).arg(path));
+    assert_eq!(
+        digest.split_whitespace().next().unwrap(),
+        pin,
+        "decode.s assembled __text differs from the frozen Lean image"
+    );
+}
 fn main() {
     let here = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
@@ -35,6 +78,7 @@ fn main() {
         .arg(here.join("../proto/decode.s"))
         .arg("-o")
         .arg(&words));
+    assert_image_pin(&here, &out, &words);
     archive(&out, "decomp_words", &[words]);
     let tar = here.join("../bench/raw/supplied/lz4-1.10.0.tar.gz");
     println!("cargo:rerun-if-changed={}", tar.display());

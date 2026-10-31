@@ -23,20 +23,38 @@ def assemble():
     data = obj.read_bytes()
     magic, _, _, _, ncmds, _, _, _ = struct.unpack_from('<8I', data)
     assert magic == 0xfeedfacf, 'expected little-endian 64-bit Mach-O'
-    cursor, sections = 32, []
+    cursor, sections, symtab, section_count = 32, [], None, 0
     for _ in range(ncmds):
         cmd, size = struct.unpack_from('<II', data, cursor)
         if cmd == 0x19:  # LC_SEGMENT_64
             nsects = struct.unpack_from('<I', data, cursor + 64)[0]
             for j in range(nsects):
+                section_count += 1
                 at = cursor + 72 + 80 * j
                 name = data[at:at + 16].rstrip(b'\0')
                 segment = data[at + 16:at + 32].rstrip(b'\0')
                 _, length, offset, _, _, nreloc = struct.unpack_from('<QQIIII', data, at + 32)
                 assert nreloc == 0, 'unexpected section relocation'
                 if (segment, name) == (b'__TEXT', b'__text'):
+                    assert section_count == 1, '__text must be section 1'
                     sections.append(data[offset:offset + length])
+        elif cmd == 0x2:  # LC_SYMTAB
+            assert symtab is None, 'multiple symbol tables'
+            symtab = struct.unpack_from('<4I', data, cursor + 8)
         cursor += size
+    assert symtab is not None, 'missing symbol table'
+    symoff, nsyms, stroff, strsize = symtab
+    strings = data[stroff:stroff + strsize]
+    symbols = []
+    for j in range(nsyms):
+        strx, kind, section, _, value = struct.unpack_from('<IBBHQ', data, symoff + 16*j)
+        name = strings[strx:].split(b'\0', 1)[0]
+        if name == b'_lz4_block_decode':
+            symbols.append((kind, section, value))
+    assert len(symbols) == 1, 'expected one decoder symbol'
+    kind, section, value = symbols[0]
+    assert kind & 0x0e == 0x0e and kind & 0xe0 == 0, 'decoder must be a section symbol'
+    assert section == 1 and value == 0, f'decoder entry moved: section={section}, value={value}'
     assert len(sections) == 1
     code = sections[0]
     assert len(code) == 1000, f'expected 250 words, got {len(code)} bytes'

@@ -29,23 +29,23 @@ open Validator Arm64
 theorem access_memory_iff (a : Args) (s : State) (load : Bool) (size : Size)
     (rt rn : Reg) (mode : Address) :
     AccessSafe a (.memory load size rt rn mode) s ↔
-      ∀ j, j < size.bytes →
-        if load then Contains a.src a.n (ptr (address s rn mode).1 j) ∨
-          Contains a.dst a.cap (ptr (address s rn mode).1 j)
-        else Contains a.dst a.cap (ptr (address s rn mode).1 j) := by
+      if load then
+        (∀ j, j < size.bytes → Contains a.src a.n (ptr (address s rn mode).1 j)) ∨
+        (∀ j, j < size.bytes → Contains a.dst a.cap (ptr (address s rn mode).1 j))
+      else ∀ j, j < size.bytes → Contains a.dst a.cap (ptr (address s rn mode).1 j) := by
   simp [AccessSafe, accesses]
 
 theorem access_pair_iff (a : Args) (s : State) (load : Bool) (w : Width)
     (rt rt2 rn : Reg) (mode : Address) :
     AccessSafe a (.pair load w rt rt2 rn mode) s ↔
-      (∀ j, j < w.bits/8 →
-        if load then Contains a.src a.n (ptr (address s rn mode).1 j) ∨
-          Contains a.dst a.cap (ptr (address s rn mode).1 j)
-        else Contains a.dst a.cap (ptr (address s rn mode).1 j)) ∧
-      (∀ j, j < w.bits/8 →
-        if load then Contains a.src a.n (ptr (address s rn mode).1 (w.bits/8+j)) ∨
-          Contains a.dst a.cap (ptr (address s rn mode).1 (w.bits/8+j))
-        else Contains a.dst a.cap (ptr (address s rn mode).1 (w.bits/8+j))) := by
+      (if load then
+        (∀ j, j < w.bits/8 → Contains a.src a.n (ptr (address s rn mode).1 j)) ∨
+        (∀ j, j < w.bits/8 → Contains a.dst a.cap (ptr (address s rn mode).1 j))
+      else ∀ j, j < w.bits/8 → Contains a.dst a.cap (ptr (address s rn mode).1 j)) ∧
+      (if load then
+        (∀ j, j < w.bits/8 → Contains a.src a.n (ptr (address s rn mode).1 (w.bits/8+j))) ∨
+        (∀ j, j < w.bits/8 → Contains a.dst a.cap (ptr (address s rn mode).1 (w.bits/8+j)))
+      else ∀ j, j < w.bits/8 → Contains a.dst a.cap (ptr (address s rn mode).1 (w.bits/8+j))) := by
   simp [AccessSafe, accesses, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
 
 theorem access_none {a : Args} {s : State} {i : Instr} (h : accesses i s = []) :
@@ -56,9 +56,8 @@ theorem access_load_source (a : Args) (s : State) (size : Size) (rt rn : Reg)
     (hn : NoWrap a.src a.n) (hb : off + size.bytes ≤ a.n) :
     AccessSafe a (.memory true size rt rn mode) s := by
   rw [access_memory_iff]
+  apply Or.inl
   intro j hj
-  simp only [ite_true]
-  left
   rw [ha]
   exact contains_range _ _ _ _ hn hb j hj
 
@@ -67,18 +66,20 @@ theorem access_memory_dst (a : Args) (s : State) (load : Bool) (size : Size) (rt
     (hn : NoWrap a.dst a.cap) (hb : off + size.bytes ≤ a.cap) :
     AccessSafe a (.memory load size rt rn mode) s := by
   rw [access_memory_iff]
-  intro j hj
-  have h : Contains a.dst a.cap (ptr (address s rn mode).1 j) := by
+  have h : ∀ j, j < size.bytes → Contains a.dst a.cap (ptr (address s rn mode).1 j) := by
+    intro j hj
     rw [ha]
     exact contains_range _ _ _ _ hn hb j hj
-  cases load <;> simp [h]
+  cases load
+  · exact h
+  · exact Or.inr h
 
 theorem access_pair_source (a : Args) (s : State) (w : Width) (rt rt2 rn : Reg)
     (mode : Address) (off : Nat) (ha : (address s rn mode).1 = ptr a.src off)
     (hn : NoWrap a.src a.n) (hb : off + 2*(w.bits/8) ≤ a.n) :
     AccessSafe a (.pair true w rt rt2 rn mode) s := by
   rw [access_pair_iff]
-  constructor <;> intro j hj <;> simp only [ite_true] <;> left
+  constructor <;> apply Or.inl <;> intro j hj
   · rw [ha]
     exact contains_range _ _ _ _ hn hb j (by omega)
   · rw [ha]
@@ -93,9 +94,13 @@ theorem access_pair_dst (a : Args) (s : State) (load : Bool) (w : Width) (rt rt2
     intro j hj
     rw [ha]
     exact contains_range _ _ _ _ hn hb j hj
-  constructor <;> intro j hj
-  · have := h j (by omega); cases load <;> simp_all
-  · have := h (w.bits/8+j) (by omega); cases load <;> simp_all
+  have h1 : ∀ j, j < w.bits/8 → Contains a.dst a.cap (ptr (address s rn mode).1 j) :=
+    fun j hj => h j (by omega)
+  have h2 : ∀ j, j < w.bits/8 → Contains a.dst a.cap (ptr (address s rn mode).1 (w.bits/8+j)) :=
+    fun j hj => h _ (by omega)
+  cases load
+  · exact ⟨h1, h2⟩
+  · exact ⟨Or.inr h1, Or.inr h2⟩
 
 theorem storesIn_of_accessSafe {a : Args} {i : Instr} {s : State}
     (h : AccessSafe a i s) : StoresIn a i s := by

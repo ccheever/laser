@@ -5,7 +5,7 @@ import Lz4Spec.Spec
 This file declares a proposition, not a theorem that the words already satisfy.
 Like Utf8Lower.encoded_refines_spec it quantifies arbitrary entry scratch,
 records an exact run, return, ABI, legal PCs and access safety. Unlike UTF-8 it
-has no source padding, allows destination stores and overlap, compares every
+has no source padding, allows overlapping history copies and stores, compares every
 output byte, and frames memory outside capacity rather than all memory.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — word theorem boundary.
 -- @ref LLP 0002.003.003#3-the-specification-and-its-review — strict decode is the sole answer oracle.
@@ -40,22 +40,16 @@ def bytes (m : Mem) (base : Addr) (n : Nat) : ByteArray :=
 def Placed (base : Addr) (m : Mem) : Prop :=
   ∀ j : Fin Image.words.length, m.readLE (ptr base (4 * j.val)) 4 = Image.words[j]
 
-/-- [inferred] Permissions are explicit because the pinned machine's Mem is
-a total function. Only source readability and destination writability are
-entry requirements; no initialized destination or external slack is assumed. -/
-structure Entry (readable writable : Addr → Prop) (a : Args)
+/-- [inferred] Mem is total; AccessSafe states the exact buffer access claim.
+No initialized destination, padding, slack, or size-limit premise is assumed.
+Oversized calls must execute the image's resource-limit refusal. -/
+structure Entry (a : Args)
     (base ret : Addr) (s : Arm64.State) : Prop where
-  inputLimit : a.n ≤ Lz4Spec.maxBytes
-  capLimit : a.cap ≤ Lz4Spec.maxBytes
   srcNoWrap : NoWrap a.src a.n
   dstNoWrap : NoWrap a.dst a.cap
   imageNoWrap : NoWrap base 1000
-  sourceReadable : ∀ p, Contains a.src a.n p → readable p
-  outputWritable : ∀ p, Contains a.dst a.cap p → writable p
   dataDisjoint : Disjoint a.src a.n a.dst a.cap
-  sourceImageDisjoint : Disjoint a.src a.n base 1000
   outputImageDisjoint : Disjoint a.dst a.cap base 1000
-  imageReadable : ∀ p, Contains base 1000 p → readable p
   placed : Placed base s.mem
   codeAligned : base.toNat % 4 = 0
   returnAligned : ret.toNat % 4 = 0
@@ -71,6 +65,21 @@ structure Entry (readable writable : Addr → Prop) (a : Args)
 exact-capacity byte tails. A slice must pay for every step from this budget. -/
 def stepBound (a : Args) : Nat := 1024 * (a.n + a.cap + 1)
 
+/-- [observed] Even the longest oversized entry refusal (seven words) fits. -/
+theorem entry_refusal_budget (a : Args) : 7 ≤ stepBound a := by
+  unfold stepBound
+  omega
+
+/-- [observed] Removing the resource-limit premises does not truncate ABI sizes. -/
+theorem entry_sizes_faithful {a : Args} {base ret : Addr} {s : Arm64.State}
+    (h : Entry a base ret s) :
+    (BitVec.ofNat 64 a.n).toNat = a.n ∧ (BitVec.ofNat 64 a.cap).toNat = a.cap := by
+  have hn := h.srcNoWrap
+  have hc := h.dstNoWrap
+  unfold NoWrap at hn hc
+  simp only [BitVec.toNat_ofNat]
+  exact ⟨Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)⟩
+
 def ABIFrame (s t : Arm64.State) : Prop :=
   t.sp = s.sp ∧ (∀ r : Fin 31, 18 ≤ r.val → t.x r = s.x r) ∧
     (∀ r : Fin 32, 8 ≤ r.val → r.val < 16 → t.v r = s.v r)
@@ -79,9 +88,11 @@ def MemoryFrame (a : Args) (s t : Arm64.State) : Prop :=
   ∀ p, ¬ Contains a.dst a.cap p → t.mem p = s.mem p
 
 def AccessSafe (a : Args) (i : Arm64.Instr) (s : Arm64.State) : Prop :=
-  ∀ e ∈ accesses i s, ∀ j, j < e.bytes →
-    if e.load then Contains a.src a.n (ptr e.addr j) ∨ Contains a.dst a.cap (ptr e.addr j)
-    else Contains a.dst a.cap (ptr e.addr j)
+  ∀ e ∈ accesses i s,
+    if e.load then
+      (∀ j, j < e.bytes → Contains a.src a.n (ptr e.addr j)) ∨
+      (∀ j, j < e.bytes → Contains a.dst a.cap (ptr e.addr j))
+    else ∀ j, j < e.bytes → Contains a.dst a.cap (ptr e.addr j)
 
 /-- [inferred] The actual fetched instruction is in the image, has the static
 register footprint, and all its data bytes are inside the exact buffers.
@@ -116,8 +127,8 @@ def Observation (a : Args) (s t : Arm64.State) (answer : Option ByteArray) : Pro
 /-- [inferred] Frozen, unconditional target. All open implementation work must
 be supplied to the conditional assembly as explicit hypotheses. -/
 def Headline : Prop :=
-  ∀ (readable writable : Addr → Prop) (a : Args) (base ret : Addr) (s : Arm64.State),
-    Entry readable writable a base ret s →
+  ∀ (a : Args) (base ret : Addr) (s : Arm64.State),
+    Entry a base ret s →
     ∃ k t, k ≤ stepBound a ∧ Arm64.run k s = some t ∧ Returns ret s t k ∧
       Observation a s t (Lz4Spec.decode (bytes s.mem a.src a.n) a.cap) ∧
       SafeRun a base ret s k

@@ -1,7 +1,8 @@
 # LZ4 words: frozen statement and proof split
 
 [observed] Slice 1, 2026-10-31, lane `sc-lz4proof0`. All deliverables live in
-this package. The hand-written words and frozen `Lz4Spec` sources are unchanged.
+this package, with the review revision by lane `sc-lz4w-fix` below. The
+hand-written words and frozen `Lz4Spec` sources are unchanged.
 No unconditional word-refinement theorem is claimed. No commit was made.
 
 ## Boundary and orientation
@@ -18,13 +19,14 @@ needed for this bounded proof slice; hand-off is to the remaining word lanes.
 [inferred] `Lz4W.Headline`, in [Statement.lean](Lz4W/Statement.lean), is the
 frozen target. Read `Entry`, `Observation`, `Returns` and `SafeRun` alongside
 `Lz4Spec.decode`; these definitions are part of the statement, not later
-implementation choices. The target quantifies every permission predicate,
-argument tuple and machine state satisfying `Entry`:
+implementation choices. The target quantifies every argument tuple and machine state satisfying `Entry`:
 
-- `n, cap ≤ 2^30`, inclusively; arbitrary byte alignment and arbitrary scratch,
-  flags, SP, vector registers and initial destination contents.
-- Exact readable source and writable destination extents, disjoint from one
-  another and from the 1,000-byte image. Instruction bytes are readable.
+- Arbitrary representable `n` and `cap`, including sizes above `2^30`, with
+  arbitrary byte alignment, scratch, flags, SP, vectors and destination contents.
+  The first five words refuse sizes above the inclusive resource limits.
+- Exact source and destination extents, disjoint from one another; destination
+  is disjoint from the 1,000-byte image. Source may overlap immutable code.
+  `AccessSafe` confines each load wholly to one buffer and each store to capacity.
 - Representable one-past source/destination/image pointers, aligned code and
   return address, `pc = base`, x0–x3 equal the arguments, and x30 the return.
 - A positive number of actual `Arm64.step`s, at most
@@ -65,7 +67,8 @@ No fragment/lowering theorem is needed for these hand-written words.
 
 [observed] [Image.lean](Lz4W/Image.lean) contains the 250 words extracted from a
 new local assembly of `decode.s`. [check_image.py](check_image.py) parses the
-Mach-O section itself, rejects relocations, compares every byte, and checks
+Mach-O section and symbol table, checks the decoder in section 1 at value 0,
+rejects relocations, compares every byte, and checks
 SHA-256 `0804d1d0f3d95f276823c50eeb9252fc80d8aff5d47a5580a5c06b9933a1bc44`.
 The default is read-only except for ignored assembly output under `raw/`;
 `--generate` regenerates the Lean file from [image-template.txt](image-template.txt).
@@ -103,10 +106,12 @@ to refusal without physically performing every abstract read.
 [inferred] [Split/Statements.lean](Lz4W/Split/Statements.lean) freezes the shared
 `LoopInv c cut a s`. It carries once, at every checkpoint:
 
-1. Bounds on the input cursor, output length and previous match start.
+1. Established `n, cap ≤ maxBytes` limits, plus bounds on the input cursor,
+   output length and previous match start. Oversized calls exit before any cut.
 2. The cut's PC, abstract phase, live scalar values and guards learned before
    that cut. In particular the token cut requires `pos < n`; the shortcut cut
-   retains its 17-byte input and more-than-32-byte output margins.
+   retains its 17-byte input and more-than-32-byte output margins. The endCheck
+   cut requires `pos = n`, learned at the only incoming equality branch.
 3. The unchanged source snapshot and image, the initialized and correct
    logical output prefix, and the memory/ABI frames from the original entry.
 4. `Abstract.resume input cap a = Abstract.run input cap`: the remaining
@@ -182,11 +187,11 @@ proved by `Abstract.run_eq_decode`. Every field of `Slices` is listed here.
 | Slice | Frozen statements / work | Depends on | Price |
 |---|---|---|---:|
 | M | [observed] Complete: `Lz4W/Machine/`; placement/fetch through confined-store runs, scalar/Q/pair byte and footprint facts, capacity/source/image frames, ABI and run helpers, checked `refusal_exit` | exact image, statement | complete |
-| E | `EntrySlice`, `TokenParse`: size/zero cases, normal setup, token guards and all outgoing cuts | M | 1–2 |
+| E | `EntrySlice`, `TokenParse`: explicit ≤7-step oversize refusals, size/zero cases, setup, token guards and outgoing cuts. For cap ≤13, a nonextended literal nibble above cap makes `readLength` refuse: execute words 64–69 to reach refusal. | M | 1–2 |
 | X | `LiteralExtension`, `MatchExtension`: terminated extensions, remaining-capacity arithmetic, truncation and oversize branches | M | 1–2 |
 | S | `ShortRunShortcut`: 16 literal bytes, checked offset, 8+8+2 match, long/small departures | M; E/X interfaces | 1–2 |
 | L | `LiteralWildCopy`, `LiteralTailCopy`: wild32 and exact 16/8/4/2/1, final-vs-offset departure | M | 1–2 |
-| O | `OffsetCheck`: missing/zero/prehistory offset, short/long match departure | M | 1 |
+| O | `OffsetCheck`: missing/zero/prehistory offset, short/long match departure. For cap ≤17, a nonextended low nibble +4 above cap makes `readLength` refuse: execute words 136–138 before the refused cut. | M | 1 |
 | W | `MatchWideCopy`: offset≥16, sequential Q transfers, discard wild suffix | M | 1–2 |
 | P | `MatchSmallCopy`: 1/2/4 patterns, 3/5/6/7 phase-preserving seed, 8–15 transfers | M, W's reusable periodic-transfer fact | 2–3 |
 | T | `MatchTailCopy`: capacity guard, exact 16/8/byte copies, match-at-input-end refusal | M; periodic-transfer facts from W/P | 1–2 |
@@ -214,9 +219,10 @@ literal extension input/capacity, literal input/capacity, missing/zero/prehistor
 offset, match extension input/capacity, match capacity, match at input end,
 short final literals and last-match distance. They all reach the same two-word
 `Lfail` exit. Earlier paths prove the failed semantic condition and preserve
-the root answer while moving to its refused cut. Initial n/cap-above-limit
-branches are unreachable under `Entry`; `Abstract.run_eq_decode` still covers
-those logical inputs. The refusal lemma is uniformly quantified over the
+the root answer while moving to its refused cut. Initial n/cap-above-limit branches are covered by `EntrySlice` explicitly: at
+most seven instructions, a real RET, the refused observation and the same safety
+and frames. `LoopInv.limits` is established only after words 1–4.
+`entry_refusal_budget` proves seven steps fit `stepBound` for every argument. The refusal lemma is uniformly quantified over the
 reason rather than duplicating the same RET proof fifteen times.
 
 ## Shared machine helpers — slice M
@@ -306,9 +312,9 @@ using the Reproduction section's root-scoped isolated index, passes all budgets,
 22/22 caps tests, issue formatting, and LLP metadata/reference checks with zero
 errors or unchecked references. Both whitespace checks pass. A source scan
 finds no forbidden proof shortcuts in the new files. The longest new proof
-file has 243 lines. The four frozen Lean sources remain byte-for-byte equal to
-`HEAD`; no dependency source was changed, and no commit or real-index staging
-was performed. Logs: `raw/final-build.log` and `raw/final-check.log`.
+file has 243 lines. At the M delivery the four frozen Lean sources remained byte-for-byte equal
+to that delivery's `HEAD`. The review revision below supersedes their hashes.
+No dependency source was changed, and no commit or real-index staging was performed. Logs: `raw/final-build.log` and `raw/final-check.log`.
 
 ## Conditional assembly and trusted boundary
 
@@ -330,9 +336,95 @@ the listed fields. The checked axiom inventory contains only `propext`,
 [inferred] The trusted boundary is Lean's kernel/standard axioms, the pinned
 Arm64 decode/exec model and the frozen strict spec. The image-check script and
 assembler connect the proved data to `decode.s`; they are byte checks, not
-kernel proofs of the assembler. The Arm64 model has total byte memory; the
-explicit entry permissions and run footprints express the actual access
-contract. There is no claim about hardware faults, timing or caches.
+kernel proofs of the assembler. The Arm64 model has total byte memory; the exact-buffer run footprints express the actual access contract. There is no claim about hardware faults, timing or caches.
+
+## Review changes — 2026-10-31
+
+[observed] The three blind reviews are [Sol](raw/lz4w-stmt.sol.md),
+[Opus](raw/lz4w-stmt.opus.md), and [Grok](raw/lz4w-stmt.grok.md).
+The following revision supersedes the slice-1 freeze; the exact image and strict
+specification remain unchanged. The headline still requires the same actual
+RET, exact return value and successful output, ABI, capacity frame, bounded
+termination and per-step image/access safety.
+
+- [observed] **Sol High:** `CutFacts.endCheck` now requires `pos = n`.
+  The only physical incoming edge is word 107 (`b.eq Lfinal`), immediately
+  after word 106 compares x0 and x1. `Machine.ptr_injective` and the entry
+  `NoWrap` turn this cursor equality into `pos = n`. All exact-literal tails
+  merge at word 105;
+  the shortcut and wild32 literal paths go to offset/token, never directly to
+  endCheck. `Concrete.literalCopy_end_pos` checks the abstract incoming edge.
+- [observed] **Sol High counterexample:** with input `10`, cap 1, abstract
+  state `(pos=0, out=[], lastMatch=none, phase=endCheck 0)`, take `endWitness`
+  in `Concrete.lean`. Its cursors are x0=src, x1=src+1, x2=x4=x5=dst,
+  x3=dst+1, x16=src, x17=dst, and x7=0. The remaining entry memory and ABI
+  fields are unchanged. Position/capacity bounds hold, the empty history is
+  correct, source and image are unchanged, and both abstract answers are none.
+  These are all the old endCheck invariant facts: its cut guard was True.
+  Kernel lemmas `old_end_machine` and `old_end_abstract` show the discrepancy:
+  four actual steps `236 → 237 → 243 → 244 → ret` return zero, whereas the
+  abstract continuation refuses. No abstract successor can accept and no exit
+  observation can return zero for none. Thus the old `EndChecks` obligation was
+  false. The new guard excludes this witness.
+- [observed] **Opus #1:** `Entry.inputLimit` and `capLimit` are deleted;
+  `entry_sizes_faithful` derives faithful 64-bit sizes from `NoWrap`.
+  `LoopInv.limits` records the checks already passed. `EntrySlice` explicitly
+  requires oversized calls to return refusal within seven instructions (five
+  for an oversized input, seven for an oversized cap). `entry_refusal_budget`
+  proves the existing `stepBound` pays even for these early exits.
+- [observed] **Sol #2 / Opus #4:** permission predicates and their three entry
+  fields are deleted. The docstring now states the exact buffer-access claim.
+- [observed] **Sol #3 / Opus #5:** source/image disjointness is deleted.
+  `source_of_frame`, `placed_of_frame`, and `exec_preserves` derive immutability
+  from source/destination disjointness, destination/image disjointness, and
+  confined stores. No extra source/image separation is used.
+- [observed] **Grok Low:** `AccessSafe` now places the source/destination
+  disjunction outside the byte quantifier. Source load audit: word 19 and
+  extension words 55/127 test availability; words 26/30 have the shortcut's
+  17-byte margin; words 77/78 have 32 bytes of source margin after the checked
+  literal run; words 88/94/97/100/103 consume checked exact literal lengths;
+  word 111 has a two-byte offset guard; word 247 has n=1. History loads remain
+  inside destination capacity: shortcut 44/46/48 has 33 bytes of output margin,
+  wild Q transfers have 32, small seeds/wild8 have 16 after the logical end,
+  and exact 16/8/byte tails test their remaining length. No load straddles the
+  source end into another region. The shared M access lemmas use the tightened
+  whole-load alternatives.
+- [observed] **Opus #2:** `check_image.py` parses LC_SYMTAB and requires the
+  unique section symbol `_lz4_block_decode` in section 1 at value zero.
+  Harness `build.rs` hashes its own assembled `__text` against that script's
+  existing pin, and reruns if the pin changes. No npm or CI check is added.
+- [observed] **Opus #3:** `Concrete.entry_inhabited` and `cases_entry` are
+  kernel theorems. The executable check uses real sparse entry memories,
+  `Arm64.step` for each checked prefix, and `Arm64.run` for the final state.
+  It checks the actual source snapshot, spec return encoding and output bytes,
+  every one of the 64 sentinel bytes before and after each exact buffer,
+  `SafeStep` and tightened `AccessSafe` at every step, the final RET, stepBound,
+  and the full frozen ABI frame. The 69 cases include Sanity at 24/25/100,
+  four final literals at 24/25/100, zero offset, `00` at cap 0, `0f` at cap 1,
+  cap `maxBytes+1`, a 600-byte match, an exact-capacity tail, every offset 1–31,
+  and sequential wide copies at 16–31. Two-sequence blocks exercise the actual
+  shortcut at every offset 8–17 and check all 18 bytes of its 8+8+2 transfer.
+  Required-word assertions enforce shortcut, wild32, wide, and tail coverage.
+  `empty_machine` and `oversize_machine` prove small machine returns with
+  `decide +kernel`; `empty_checked` also kernel-checks the entire finite
+  executable checker for the cap-zero case. Executable evidence
+  is labelled separately from these kernel proofs.
+- [observed] **Opus #6:** `Machine.accesses_stores` equates all store entries
+  of `accesses` to `Conformance.stores`. `Machine.exec_access_congr` proves
+  equality of x registers, SP, PC, flags and vectors after `exec` when the
+  replacement memory agrees at every declared access byte, for every member
+  of `Image.instructions`. `access_readLE` supplies the load bridge;
+  `image_footprint_form` kernel-checks that the image has no pair or literal
+  forms. Both requested lemmas are proved, with no additional caller premise.
+- [observed] **Opus #7:** E and O above now explicitly own the cap ≤13 and
+  cap ≤17 nonextended-length refusal corners at words 64–69 and 136–138.
+
+[observed] The first concrete run had one coverage-fixture finding, retained
+in `raw/review-concrete4.log`: the near-capacity 34-byte match visited exact16
+and byte tails, but not required word 220 (exact8), because 34 = 16+16+2.
+The final fixture uses length 42 at exact capacity 64, exercising 16+16+8+2.
+This changes the test input, not its expectations or the claim. No return,
+output, sentinel, ABI, or safety discrepancy was found in that run.
 
 ## Reproduction
 
@@ -341,7 +433,7 @@ with one job/thread and the required guard. Both dependencies are path-only;
 no network, remote command, clone, agent, stash or commit is used.
 
 ```sh
-LAKE_JOBS=1 LEAN_NUM_THREADS=1 python3 ~/projects/laser-lanes/_orch/lean-guard.py raw/final-build.log lake build Lz4W
+LAKE_JOBS=1 LEAN_NUM_THREADS=1 python3 ~/projects/laser-lanes/_orch/lean-guard.py raw/review-full5.log lake build Lz4W
 python3 check_image.py
 ```
 
@@ -373,21 +465,51 @@ PYSETUP
   export GIT_OBJECT_DIRECTORY="$PWD/validator-lz4w/raw/check-objects"
   export GIT_ALTERNATE_OBJECT_DIRECTORIES=/Users/ccheever/projects/laser/.git/objects
   git read-tree HEAD
-  git add -- validator-lz4w/
+  git add -- validator-lz4w/ showcase/decomp/harness/build.rs
   git diff --cached --check
 )
-env -u GIT_INDEX_FILE -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES PATH="$PWD/validator-lz4w/raw/check-bin:$PATH" npm run check
+env -u GIT_INDEX_FILE -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES PATH="$PWD/validator-lz4w/raw/check-bin:$PATH" npm run check > validator-lz4w/raw/review-check.log 2>&1
 PATH="$PWD/validator-lz4w/raw/check-bin:$PATH" git diff --check
 PATH="$PWD/validator-lz4w/raw/check-bin:$PATH" git diff --cached --check
 ```
 
-[inferred] The final handoff reports the commands' observed results. The final
-Lean/axiom log is `raw/final-build.log`; repository output is
-`raw/final-check.log`. A literal all-source scan and the axiom inventory should
-be repeated after later word proofs replace hypotheses.
+[inferred] The final handoff reports the commands' observed results. The review
+revision's Lean/axiom log is `raw/review-full5.log`; repository output is
+`raw/review-check.log`. Repeat the source scan and axiom inventory when later
+word proofs replace hypotheses.
 
-[observed] Frozen source SHA-256 values at this handoff:
+[observed] Review revision validation:
 
-- `Lz4W/Statement.lean`: `1dcd69ce285899e5e18bd843d91068dfc433cff39d97baef9c42f87e00bd9fb3`
-- `Lz4W/Split/Statements.lean`: `beaca6ab156a2ab598d1beb85648b26446b48692e9a1867721b9c602e7c57cea`
+- Full guarded `lake build Lz4W`: PASS, 479 jobs, 11.0 seconds, peak 1.76 GB
+  (`raw/review-full5.log`). All 69 executable checks pass. The conditional
+  assembly is rebuilt against the new interfaces. New inventories contain
+  only `propext`, `Quot.sound`, and `Classical.choice`.
+- `python3 check_image.py`: PASS, unchanged 250 words / 1,000 bytes and SHA-256
+  `0804d1d0f3d95f276823c50eeb9252fc80d8aff5d47a5580a5c06b9933a1bc44`.
+  Injected wrong symbol value, wrong section, and changed text are rejected
+  (`raw/review-image-negative.log`).
+- Harness build: PASS (`raw/review-harness-build.log`, 8.35 seconds).
+  Release/offline harness tests: PASS, 8/8 tests, plus binary and doc tests
+  (`raw/review-harness-test.log`). The existing warm local Laser executable
+  is supplied through `LASER_BIN`, since this worktree has no root target cache.
+- Isolated-index `npm run check`: PASS, all budgets, 22/22 caps regressions,
+  issue formatting and LLP metadata/references; zero errors or unchecked refs
+  (`raw/review-check.log`). Worktree and isolated staged whitespace checks pass.
+  All package Lean sources are ≤1,500 lines and contain no forbidden proof
+  shortcuts; the observed axiom inventory uses only the three standard axioms.
+  No real-index staging, commit, network, remote command, clone, stash, or
+  agent was used.
+
+[observed] Exact additional commands, run from the repository root:
+
+```sh
+LASER_BIN=/Users/ccheever/projects/laser/target/debug/laser cargo build --manifest-path showcase/decomp/harness/Cargo.toml --release --offline > validator-lz4w/raw/review-harness-build.log 2>&1
+LASER_BIN=/Users/ccheever/projects/laser/target/debug/laser cargo test --manifest-path showcase/decomp/harness/Cargo.toml --release --offline > validator-lz4w/raw/review-harness-test.log 2>&1
+```
+
+[observed] Re-frozen source SHA-256 values after review:
+
+- `Lz4W/Statement.lean`: `4b7a8b31c6786c0ba24b8e2abe99960515b6db5aa9d55d97c381d6bf1384431d`
+- `Lz4W/Split/Statements.lean`: `6d4c0a0dec4043f895b912eb1129803bc6e23eebc97aa949308bbf00c7811249`
+- `Lz4W/Split/Assembly.lean`: `2a0f11b9291a8441ccf019863d3abaac93390983274c2e3b97140ae1ed19effe`
 - `Lz4W/Abstract.lean`: `ccb5932616463f559a3317beeb9eca2aaa94ffa3ea744421875c8d3f0fe006e7`

@@ -12,13 +12,11 @@ namespace Lz4W.Split
 open Validator
 
 structure Context where
-  readable : Addr → Prop
-  writable : Addr → Prop
   args : Args
   base : Addr
   ret : Addr
   entry : Arm64.State
-  contract : Entry readable writable args base ret entry
+  contract : Entry args base ret entry
 
 def Context.input (c : Context) : ByteArray := bytes c.entry.mem c.args.src c.args.n
 
@@ -105,6 +103,7 @@ def CutFacts (c : Context) (cut : Cut) (a : Abstract.State) (s : Arm64.State) : 
   | .shortcut =>
     ∃ token len, a.phase = .literalCopy token len ∧ len < 15 ∧
       a.pos + 17 ≤ c.args.n ∧ a.out.size + 33 ≤ c.args.cap
+  | .endCheck => a.pos = c.args.n
   | .matchCopy =>
     s.pc = pc c 152 → ∃ off len, a.phase = .matchCopy off len ∧
       off < 8 ∧ len ≤ 18 ∧ a.out.size + len ≤ c.args.cap
@@ -116,6 +115,7 @@ wild stores are permitted there, but no later valid offset may select it.
 `answer` carries the entire parse history once, by its remaining continuation.
 `historyBytes` is the initialized history supplied to every overlap proof. -/
 structure LoopInv (c : Context) (cut : Cut) (a : Abstract.State) (s : Arm64.State) : Prop where
+  limits : c.args.n ≤ Lz4Spec.maxBytes ∧ c.args.cap ≤ Lz4Spec.maxBytes
   position : a.pos ≤ c.args.n
   capacity : a.out.size ≤ c.args.cap
   lastBound : ∀ start, a.lastMatch = some start → 0 < start ∧ start ≤ a.out.size
@@ -216,13 +216,18 @@ def HeadResult (c : Context) (a : Abstract.State) (s : Arm64.State) : Prop :=
 def PathSlice (which : Route) : Prop :=
   ∀ c cut a s, LoopInv c cut a s → route c cut a s = which → PathResult c cut a s
 
-/-- [inferred] Includes size guards, empty source and canonical zero capacity.
+/-- [inferred] Size guards must refuse above-limit calls within seven steps.
+Includes empty source and canonical zero capacity.
 It must establish the shared history or finish the call; no initialization of
 caller scratch/destination is a premise. -/
 def EntrySlice : Prop :=
-  ∀ c, (∃ cut a s k, Segment c c.entry s k ∧ LoopInv c cut a s ∧
+  ∀ c,
+    ((c.args.n > Lz4Spec.maxBytes ∨ c.args.cap > Lz4Spec.maxBytes) →
+      ∃ t k, k ≤ 7 ∧ k ≤ stepBound c.args ∧ Exit c c.entry t k ∧
+        t.x 0 = 0x00000000ffffffff) ∧
+    ((∃ cut a s k, Segment c c.entry s k ∧ LoopInv c cut a s ∧
     k + credit c cut a ≤ stepBound c.args) ∨
-    (∃ t k, k ≤ stepBound c.args ∧ Exit c c.entry t k)
+    (∃ t k, k ≤ stepBound c.args ∧ Exit c c.entry t k))
 
 abbrev TokenParse := PathSlice .token
 abbrev ShortRunShortcut := PathSlice .shortcut
