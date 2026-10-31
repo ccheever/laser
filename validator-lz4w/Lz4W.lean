@@ -1,4 +1,5 @@
 import Lz4W.Axioms
+import Lz4W.Paths.E
 import Lz4W.Paths.S
 import Lz4W.Paths.X
 import Lz4W.Paths.T
