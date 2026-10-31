@@ -66,12 +66,16 @@ execution checks current source/configuration hashes, rebuilds the integration
 audit and replays its selected headline, literal, statement-pin and audit
 modules serially. Imported proof objects remain trusted by bounded replay.
 The proved modules and image constants are unchanged. Dscan's literal and
-decode checks now use the tracked export so a fresh checkout needs no
-untracked scan files. Their source inventory includes tracked files and unignored new sources, excluding ignored
+decode checks now use the tracked export, so dscan's own checks need no
+untracked scan files. [observed] Its imports still reach upstream route-(b)
+modules that read regenerated inputs (for example `SShape.Image`'s
+`raw/shape/shaped.bin`); on a fresh checkout run
+`showcase/lexer/regenerate-route-b.sh` first. Their source inventory includes tracked files and unignored new sources, excluding ignored
 scratch drivers and caches. See [AUDIT.md](../AUDIT.md) for current checks.
 
 ```sh
 # From the repository root; this may spawn Lean, so use the lane memory guard.
+showcase/lexer/regenerate-route-b.sh   # fresh checkout only
 ARM_D_IMAGE=dscan cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
 cargo run -q -p laser-cli -- audit dscan --check --human
 cargo run -q -p laser-cli -- audit s6 --check --human
