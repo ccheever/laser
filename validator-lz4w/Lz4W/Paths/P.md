@@ -1,4 +1,4 @@
-# Lane P: small-offset word proof
+# [observed] Lane P: small-offset word proof
 
 [observed] 2026-10-31, worktree `sc-lz4w-P`. Started at 10:15 UTC.
 Worked alone; no agent, network, remote command, clone, stash, or commit.

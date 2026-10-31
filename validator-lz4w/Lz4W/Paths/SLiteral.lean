@@ -3,7 +3,9 @@ import Lz4W.Paths.SData
 import Lz4W.Paths.SCommon
 
 /-! [observed] The shortcut's literal transfer and offset load are confined to
-exact buffers; later offset checks consume the copied logical history. -/
+exact buffers; later offset checks consume the copied logical history.
+-- @ref LLP 0002.003.003#2-the-word-shaped-prototype — loads confined wholly to one buffer.
+-/
 namespace Lz4W.Paths.S
 open Validator Arm64 Machine Split
 set_option backward.isDefEq.respectTransparency false

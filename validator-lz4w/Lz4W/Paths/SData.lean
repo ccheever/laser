@@ -1,6 +1,8 @@
 import Lz4W.Paths.SAbstract
 
-/-! [observed] Source bytes, literal prefixes, and the 8+8+2 periodic copy. -/
+/-! [observed] Source bytes, literal prefixes, and the 8+8+2 periodic copy.
+-- @ref LLP 0002.003.003#2-the-word-shaped-prototype — logical history, not a memmove snapshot.
+-/
 namespace Lz4W.Paths.S
 open Validator Arm64 Machine Split
 set_option maxRecDepth 16384

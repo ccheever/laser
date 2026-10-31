@@ -1,6 +1,8 @@
 import Lz4W.Paths.SData
 
-/-! [observed] Shared invariant restoration and credit for shortcut departures. -/
+/-! [observed] Shared invariant restoration and credit for shortcut departures.
+-- @ref LLP 0002.003.003#2-the-word-shaped-prototype — restore the frozen shared invariant.
+-/
 namespace Lz4W.Paths.S
 open Validator Arm64 Machine Split
 set_option maxRecDepth 16384

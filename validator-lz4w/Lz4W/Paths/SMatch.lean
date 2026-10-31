@@ -1,7 +1,9 @@
 import Lz4W.Paths.SExec
 import Lz4W.Paths.SData
 
-/-! [observed] Sequential 8+8+2 machine transfers and their confined accesses. -/
+/-! [observed] Sequential 8+8+2 machine transfers and their confined accesses.
+-- @ref LLP 0002.003.003#2-the-word-shaped-prototype — sequential 8+8+2 transfers at offsets 8-17.
+-/
 namespace Lz4W.Paths.S
 open Validator Arm64 Machine Split
 set_option backward.isDefEq.respectTransparency false

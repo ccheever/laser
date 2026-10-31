@@ -1,6 +1,8 @@
 import Lz4W.Paths.SInstructions
 
-/-! [observed] Local execution and scalar helpers for slice S. -/
+/-! [observed] Local execution and scalar helpers for slice S.
+-- @ref LLP 0002.003.003#2-the-word-shaped-prototype — exact words of the measured image.
+-/
 namespace Lz4W.Paths.S
 open Validator Arm64 Machine Split
 set_option maxRecDepth 16384

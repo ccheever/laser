@@ -1,4 +1,4 @@
-# Slice O — offset checks
+# [observed] Slice O — offset checks
 
 [observed] `Lz4W.Paths.O.offsetCheck : Lz4W.Split.OffsetCheck` is proved with
 exactly the frozen type and no additional hypotheses. `O.lean` imports the

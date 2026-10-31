@@ -1,6 +1,8 @@
 import Lz4W.Paths.SExec
 
-/-! [observed] The shortcut's checked offset and its long/small departures. -/
+/-! [observed] The shortcut's checked offset and its long/small departures.
+-- @ref LLP 0002.003.003#2-the-word-shaped-prototype — checked offset before the shortcut copy.
+-/
 namespace Lz4W.Paths.S
 open Validator Arm64 Machine Split
 set_option backward.isDefEq.respectTransparency false

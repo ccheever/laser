@@ -1,7 +1,9 @@
 import Lz4W.Paths.SWords
 import Lz4W.Paths.SAbstract
 
-/-! [observed] Machine effects of the shortcut's straight segments. -/
+/-! [observed] Machine effects of the shortcut's straight segments.
+-- @ref LLP 0002.003.003#2-the-word-shaped-prototype — word-level effects of the measured shortcut.
+-/
 namespace Lz4W.Paths.S
 open Validator Arm64 Machine Split
 set_option backward.isDefEq.respectTransparency false

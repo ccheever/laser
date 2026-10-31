@@ -1,6 +1,8 @@
 import Lz4W.Paths.SCheck
 
-/-! [observed] Safe actual runs through the shortcut's scalar-only blocks. -/
+/-! [observed] Safe actual runs through the shortcut's scalar-only blocks.
+-- @ref LLP 0002.003.003#2-the-word-shaped-prototype — exact words, no shadow execution.
+-/
 namespace Lz4W.Paths.S
 open Validator Arm64 Machine Split
 set_option backward.isDefEq.respectTransparency false
