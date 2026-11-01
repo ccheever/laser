@@ -5,6 +5,9 @@ Review-fix lane `sc-layoutpf2-fix` started with `date -u` at
 **15:58:03 UTC**; its two-hour stop is **17:58:03 UTC**, before 18:00 UTC.
 This delivers revised statements, falsity probes and a checked conditional
 assembly. **No universal slice or laid-out-image refinement is proved here.**
+[observed] Added later by the orchestrating agent: one slice, P-store
+(`IndirectSlice true`), was proved afterwards in commit 66148d2c
+(`Layout/Dscan/PStore/Proof.lean`). The laid-out image's refinement is still unproved.
 The target is now **v2**, payload SHA-256
 `90dbcda6de4ebf31b495964b1a0d35b2648b004b6da03bbf8305309ed2c3783b`,
 in `showcase/lexer/arm-d/image/dscan-layout-unproved/`; v1 remains under `v1/`.
@@ -15,10 +18,12 @@ in `showcase/lexer/arm-d/image/dscan-layout-unproved/`; v1 remains under `v1/`.
 reuse dscan's stronger access/stage proof objects to obtain old-run byte
 footprints, and reuse the pilot's instruction, link, pool and coordinate laws
 to replay a checked layout. Do not finish the fully generic checker-to-Transfer
-route for this assignment. The earlier **12–24 lane-hour forecast is withdrawn**. The table below
-prices the non-P-read/P-store work; the orchestrator owns those two prices
-after its separate spike. Opus's **25–45 lane-hours** is an external review
-estimate, not a newly proved upper bound or a funded total.
+route for this assignment. The earlier **12–24 lane-hour forecast is withdrawn**.
+[inferred] The current total is **19.5–37.5 lane-hours** (see the table), plus
+G's kernel-check contingency. The orchestrating agent added the P-read and
+P-store prices after a one-hour spike; P-store itself is proved in commit
+66148d2c (`Layout/Dscan/PStore/`). Opus's first-round **25–45 lane-hours** was
+an external review estimate made before that spike.
 
 [observed] The evidence is more precise than “P proves memory safety”:
 
@@ -235,7 +240,7 @@ descriptions in this table.
 | C | `StepSlice .flow`: B/conditions, complements, deleted jumps and inserted fallthrough jumps, with every administrative prefix safe/in-code. | `PCRelation`, `CheckedConditions`, `DeletedStep`, `InsertedStep`, `Paths`, partitions. Consume B's shared extraction and local checked control laws. | 1.5–3 |
 | L | `StepSlice .link`: BL/RET, live LR slots, internal resume trampolines and final external return. | `call_link`, `Resume`, `call_guard_checked`, `call_continuation`, `resume_checked`, `trampoline_step`, live save/restore rules. **Consume B**, including inserted BL continuations. A RET may emit **RET; B**. | 2–4 |
 | E | `EndpointSlice`: at `Related oldFuel oldFinal target`, target observes `run.observation` and satisfies full `ABIFrame` from the original target snapshot. | `SPromote.Observation.checked`, kept token/refusal bytes **and ghosts**, `Typing.terminal`, full vector/SP relation, old completion's ABI/link restoration. | 0.5–1 |
-| G | Prove the sibling literal `InstanceStatement`, instantiate the slice bundle, audit exact words and the canonical headline. | This checked assembly; staged finite checker reductions and byte-binding audit. | 1–2 |
+| G | Prove the sibling literal `InstanceStatement`, instantiate the slice bundle, audit exact words and the canonical headline. | This checked assembly; staged finite checker reductions and byte-binding audit. [observed] Three whole-image `decide +kernel` reductions have run out of memory at about 31.5 GB: two attempts at `check` on the identity candidate, and the P-store census. The staged reductions do not exist yet. Route: per-block `Layout.block` checks plus the partition chain, with chunk getters as in SPIKE-PSTORE.md. | 1–2, **contingency +2–6** |
 | F | Further refreeze/review after policy-spike integration. | Recheck changed signatures, assembly, falsifiers and frozen hashes. This completed fix round is elapsed work, excluded from remaining hours. | 0.5–1 |
 | **Non-P subtotal** | **14 Slices fields, including the shared adapter; G and F are separate.** | Sum of all numeric rows. | **17–32.5** |
 | **Total** | Non-P subtotal, P-read 2–4 and P-store 0.5–1. | Exact arithmetic; no hidden unpriced adapter/refreeze. | **19.5–37.5** |
@@ -278,8 +283,8 @@ No lane should add an extra global execution premise to `Slices`.
 | Same image base/extent or equal entry memories | No-wrap probe above; pairing permits fresh code and translated pools, while explicitly preserving fixed regions and bytes. Source and machine memories are transported separately. |
 | Terminal boundary is another interior origin node | `terminal_has_no_code_pc_premise` uses only the returned boundary. No local step is demanded after old completion, even if caller bytes decode. |
 | Empty-entry/pairing or initial relation has no witness | `EntryChecks.pairing` is concrete; `TraceSound.oldRun`, `typing` and `actual_related_zero` are kernel witnesses on the admitted Vacuity caller. Identity checker acceptance is separately evaluated, not kernel proved. |
-| Nonempty threshold and internal return never exercised | `NonemptyTrace.contract`, `artifactEntry` and `machineEntry` kernel-prove admission for ASCII `1e308` (`n=5`, capacity 11). `#eval report` reaches all six words 2335–2340 after **727 instructions**, and records matched BL **113**, RET **1251**, continuation **114**. The trace is evaluation evidence; no kernel replay or universal native-loop coverage is claimed. |
-| Frozen classifier/byte guards reject an actual admitted run | `actual_empty_typing` kernel-checks the exact classifier and exit tags on the existing 160-instruction image-4 trace. `actual_empty_accesses` kernel-checks old-side kept-byte/link-ready/pool demands there; `keptCheck_sound` connects the byte checker to the **exact** `KeptByte`. `AccessChecks.actual_empty_accessCheck_sound` kernel-checks `accessCheck = true → AccessAt` at every point in this trace; `accessCheck_sound_at_empty` exposes that implication at an actual reached/decoded cut, under the concrete identity policy. This is not general soundness for all pairings or traces. `ExampleStage4.completion` and `Vacuity` supply its admission and actual returning execution. |
+| Nonempty threshold and internal return never exercised | `NonemptyTrace.contract`, `artifactEntry` and `machineEntry` kernel-prove admission for ASCII `1e308` (`n=5`, capacity 11). `#eval report` reaches all six words 2335–2340 after **727 instructions**, and records matched BL **113**, RET **1251**, continuation **114**. **Reachability only** (Opus, round 2): `report` records visits, decodes and BL/RET pairing. It does not evaluate `siteCheck`/`siteAfter` or `accessCheck`/`AccessAt` on that path, and it stops before completion, so it cannot feed an `OldExecution`. The ADR pool tag, the indexed pool guard at 2338 and the history environment at the 2340 join remain untested even by evaluation; T, P-read and R own them. |
+| Frozen classifier/byte guards reject an actual admitted run | `actual_empty_typing` kernel-checks the exact classifier and exit tags on the existing 160-instruction image-4 trace. `actual_empty_accesses` kernel-checks old-side kept-byte/link-ready/pool demands there; `keptCheck_sound` connects the byte checker to the **exact** `KeptByte`. `AccessChecks.actual_empty_accessCheck_sound` kernel-checks `accessCheck = true → AccessAt` at every point in this trace; `accessCheck_sound_at_empty` exposes that implication at an actual reached/decoded cut, under the concrete identity policy. This is not general soundness for all pairings or traces. `ExampleStage4.completion` and `Vacuity` supply its admission and actual returning execution. [observed] Limits (Opus, round 2): `AccessPolicy oldRun typing` follows from these two facts but is not stated as a theorem. No kernel-checked tuple yet inhabits every premise of a `StepSlice`. The identity pairing uses one base and the identity map, so it exercises neither relocation nor a different base. |
 
 [observed] The original probes did **not** test functionality of `Related.pc`;
 Sol and Opus found a real falsification, repaired in review round 1 below.
@@ -347,8 +352,32 @@ row and the P prices below were added afterwards by the orchestrating agent.
 | Unbounded `Related.pc` makes the target split vacuous | Replaced only the local relation with bounded `CodeRel`. `CodeRel.functional_checked`, `OldExecution.code_offset` and `RelationChecks.related_pc_unique` cover all accepted candidates/interior cuts. `Probes.pilot_pc_is_not_functional` constructs the oversized `2^64` regression on a checked map whose code grows by one word; `oversized_code_offset_rejected` excludes its wrong target. The pilot's `PCRel` is unchanged. |
 | D/R/L also need control adapters | Added one named `Slices.adapters : AdapterSlice`, passed by assembly to **D/R/C/L**. B returns nonopaque block membership, both coordinates, decoded old word and `BlockFacts`. B has its own price and no global execution premise. |
 | Relation probes missed actual risks | Added the functional regression, concrete identity pairing/completed run/typing/initial relation, kernel empty-trace checker-to-AccessAt implication, and admitted nonempty threshold/internal-return evaluation. Coverage and proof/evaluation limits are stated above; no blanket reachable-state negative claim remains. |
-| 12–24 h underprices work, T lacks a route, adapters/refreeze omitted | Withdrew that forecast, priced B and F, supplied T's PC/predecessor route and an additive non-P subtotal. P-read/P-store descriptions are retained; their prices are reserved for the orchestrator's sibling spike. FrameScope through stages 1–4/native interiors remains open. |
+| 12–24 h underprices work, T lacks a route, adapters/refreeze omitted | Withdrew that forecast, priced B and F, supplied T's PC/predecessor route and an additive non-P subtotal. P-read/P-store descriptions are retained; their prices are reserved for the orchestrator's sibling spike. FrameScope through stages 1–4/native interiors remains open. [observed] Later, the orchestrating agent priced P-read at 2–4 h and recorded P-store as proved (0.5–1 h to trim); the total is 19.5–37.5. |
 | Grok, received after the lane: (1) the same unbounded `Related.pc`; (2) P-read/P-store dominate the price; (3) D and R must emit an inserted `B` after a store or ADR terminator; (4) the probes miss the 2^64 witness and words 2335–2340; (5) Low: SPLIT says holes are not executable, but the bitmap keeps them fetchable | (1) fixed by `CodeRel` above; Grok also asked for `n < 4*newCodeWords`, which `CodeRel.functional_checked` makes unnecessary. (2) [observed] A one-hour spike proved all of P-store (`IndirectSlice true`) in **0.25 lane-hours** by reusing dscan's stage-3 store scope plus an instrumented final Line replay; see [SPIKE-PSTORE.md](SPIKE-PSTORE.md). It builds against these refrozen statements with standard axioms only. [inferred] P-read is priced at 2–4 h from the spike's rate and the 136 read sites. (3) B's `inserted` field, consumed by D and R. (4) the regression probes and the nonempty trace above. (5) the wording in "Exact checker and headline" is corrected. |
+
+## Review round 2
+
+[observed] All three families re-reviewed commit 234f7dd6 (on main as 2d49b1ef) blind, after
+the fix round: Sol, Grok and Opus in the Claude seat.
+- Sol: "land the freeze", 0.92; no findings.
+- Grok: "land the freeze", 0.81.
+- Opus: "land the freeze", 0.75.
+
+All three confirm:
+- `CodeRel` closes the PC defect, and no other relation in `Related` shares it;
+- `AdapterSlice` is true as frozen;
+- the assembly consumes every field and adds no assumptions;
+- `PStore.proof` proves exactly the frozen `IndirectSlice true`.
+
+| Finding | Disposition |
+|---|---|
+| Grok, and Opus 3: this file's opening, route paragraph, round-1 row and handoff contradict the priced table | Each passage now matches the table, with the orchestrating agent's additions attributed. |
+| Opus 1: G and T have no working kernel route; three whole-image kernel reductions ran out of memory at about 31.5 GB | G's row now names the staged route and a 2–6 h contingency. The lanes for T and G are told to convert evaluations into chunked kernel checks. |
+| Opus 2: the nonempty trace tests reachability, not the relation | The falsity table now says "reachability only" and names what remains untested and which slices own it. |
+| Opus 4 (Low): `BlockFacts` leaves body-word facts and the `Resume` block to the lanes | Accepted without a refreeze. B may export a per-block form and body facts outside the bundle. L derives the `Resume` block itself. |
+| Opus 5 (Low): non-vacuity is not closed as a theorem | The limits are stated in the falsity table. |
+
+[observed] No statement file changed in round 2; the frozen hashes above stand.
 
 ## Verification of review round 1
 
@@ -469,8 +498,13 @@ git diff --check
 ```
 
 [observed] The headline and checker acceptance predicate are unchanged.
-All 14 universal slice fields, including B's shared adapter, remain open;
-the headline theorem is still conditional. The concrete witnesses and trace
-probes discharge no universal P-read/P-store obligation. Their prices remain
-with the orchestrator's spike, and the full numeric total remains pending
-those two inputs. Grok's pending review is not represented as received.
+At the end of this fix round, all 14 universal slice fields, including B's
+shared adapter, were open, and the headline theorem was still conditional.
+The concrete witnesses and trace probes discharge no universal P-read or
+P-store obligation. When this round ended, Grok's review had not been received.
+
+[observed] Added afterwards by the orchestrating agent:
+- Commit 66148d2c proves P-store (`Slices.indirectStores`), so **13 fields
+  remain open**.
+- The P prices and total are in the table. Grok's review is in the round-1
+  table, and round 2 is below.
