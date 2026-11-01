@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """[observed] Offline audit of the literal v2 checker inputs and handoff files."""
+# @ref LLP 0002.003#34-producers — bind the literal checker inputs to the hand-off files byte for byte.
 
 from pathlib import Path
 import hashlib

@@ -29,7 +29,9 @@ import Layout.Dscan.SliceG.Blocks27
 import Layout.Dscan.SliceG.Blocks28
 import Layout.Dscan.SliceG.Blocks29
 
-/-! [observed] All 940 local block certificates, including opaque holes. -/
+/-! [observed] All 940 local block certificates, including opaque holes.
+-- @ref LLP 0002.003#34-producers — staging composes proofs rather than trusting evaluated results.
+-/
 namespace Layout.Dscan.SliceG
 set_option autoImplicit false
 set_option Elab.async false

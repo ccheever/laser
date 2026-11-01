@@ -43,7 +43,11 @@ theorem slices_proved : Slices where
 theorem headline : Headline := headline_of_slices slices_proved
 
 /-- The measured v2 laid-out dscan image (payload SHA-256 `90dbcda6…`,
-`showcase/lexer/arm-d/image/dscan-layout-unproved/`) refines the S3 lexer. -/
+`showcase/lexer/arm-d/image/dscan-layout-unproved/`) refines the S3 lexer.
+[observed] The words and map are bound to the hand-off files by
+`SliceG/ByteBinding.py`. The measured executable `dscan-layout2` and its
+SHA-256 (`6ec55c74…`, named in the hand-off README) are not inputs to this
+theorem and are not re-checked here. -/
 theorem lexer_layout_dscan_refines :
     Refines lexerS3 (Candidate.image ⟨SliceG.words, SliceG.map⟩).toArtifact :=
   SliceG.lexer_layout_refines slices_proved

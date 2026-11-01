@@ -1,6 +1,8 @@
 import Layout.Dscan.SliceG.Searched
 
-/-! [observed] Kernel checks for literal block indices 288–319. -/
+/-! [observed] Kernel checks for literal block indices 288–319.
+-- @ref LLP 0002.003#34-producers — staging composes proofs rather than trusting evaluated results.
+-/
 namespace Layout.Dscan.SliceG
 set_option autoImplicit false
 set_option Elab.async false

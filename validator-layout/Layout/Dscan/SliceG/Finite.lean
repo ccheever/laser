@@ -1,6 +1,8 @@
 import Layout.Dscan.Checker
 
-/-! [inferred] Small finite certificates compose without evaluating them again. -/
+/-! [inferred] Small finite certificates compose without evaluating them again.
+-- @ref LLP 0002.003#34-producers — staging composes proofs rather than trusting evaluated results.
+-/
 namespace Layout.Dscan.SliceG.Finite
 set_option autoImplicit false
 set_option Elab.async false

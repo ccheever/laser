@@ -1,7 +1,9 @@
 import Layout.Dscan.SliceG.MapLookup
 
 /-! [inferred] Balanced finite hint; MapLookup proves correctness even if
-this hint is incomplete, because every miss falls back to the original rule. -/
+this hint is incomplete, because every miss falls back to the original rule.
+-- @ref LLP 0002.003#34-producers — staging composes proofs rather than trusting evaluated results.
+-/
 namespace Layout.Dscan.SliceG
 set_option autoImplicit false
 set_option Elab.async false

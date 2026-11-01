@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """[observed] Serial, guarded build of only the new Slice G proof modules."""
+# @ref LLP 0002.003#34-producers — build the staged checker proof serially, one Lean process at a time.
 
 from datetime import datetime, timezone
 from pathlib import Path
