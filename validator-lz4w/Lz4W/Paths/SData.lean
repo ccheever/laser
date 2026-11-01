@@ -54,7 +54,7 @@ theorem literal_store (m : Mem) (src dst : Addr) (n p len : Nat)
   have hinput : input.size = n := by rw [← hs]; simp
   have hlen : (input.extract p (p+len)).size = len := by
     simp [ByteArray.size_extract, hinput, Nat.min_eq_left (by omega : p+len ≤ n)]
-  apply bytes_of_prefix
+  apply bytes_of_prefix _ _ _
   intro j hj
   simp only [ByteArray.size_append, hlen] at hj
   by_cases old : j < history.size
@@ -130,7 +130,7 @@ theorem match18_take (m : Mem) (dst : Addr) (history : ByteArray) (off len : Nat
       (history ++ Lz4Spec.matchBytes history off len).size =
       history ++ Lz4Spec.matchBytes history off len := by
   have hx := match18_prefix m dst history off ho hh hb hp
-  apply bytes_of_prefix
+  apply bytes_of_prefix _ _ _
   intro j hj
   simp only [ByteArray.size_append, Lz4Spec.matchBytes_size] at hj
   rw [hx j (by omega)]

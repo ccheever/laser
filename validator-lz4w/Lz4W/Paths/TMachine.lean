@@ -2,7 +2,7 @@ import Lz4W.Paths.TTransfer
 import Validator.Lower.Conditions
 import Validator.Lower.Utf8LayerInstr
 
-/-! [inferred] Word-local control helpers. These may be hoisted after the lanes join.
+/-! [observed] Word-local control equations and shared path specializations.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — actual guarded steps and exact tails.
 -/
 namespace Lz4W.Paths.T
@@ -105,78 +105,34 @@ theorem ops_word : ∀ j ∈ [136,137,138,139,140,141,142,152,153,154,205,206,20
     operand, shift, BitVec.shiftLeft_zero, State.readX]
   try rfl
 
-@[simp↓] theorem condition_lo (a b : Addr) :
-    condition (addWithCarry a (~~~b) true).2 (3#4) = decide (a < b) :=
-  Lower.condition_sub .lo a b
-@[simp↓] theorem condition_hs (a b : Addr) :
-    condition (addWithCarry a (~~~b) true).2 (2#4) = decide (b ≤ a) := by
-  simp [condition, Lower.sub_carry]
-@[simp↓] theorem condition_hi (a b : Addr) :
-    condition (addWithCarry a (~~~b) true).2 (8#4) = decide (b < a) := by
-  simp [condition, Lower.sub_carry, Lower.sub_zero, BitVec.le_def, BitVec.lt_def]
-  apply Bool.eq_iff_iff.mpr
-  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true', beq_eq_false_iff_ne, ← BitVec.toNat_inj]
-  constructor
-  · rintro ⟨hle, hne⟩
-    have hne' : a.toNat ≠ b.toNat := fun he => hne (BitVec.eq_of_toNat_eq he)
-    omega
-  · intro h
-    refine ⟨by omega, ?_⟩
-    intro e
-    subst b
-    omega
-
-@[simp↓] theorem condition_lo32 (a b : BitVec 32) :
-    condition (addWithCarry a (~~~b) true).2 (3#4) = decide (a < b) :=
-  Lower.Utf8Layer.condition_sub32 .lo a b
-
 @[simp] theorem condition_rhs_hs (a b : Addr) :
     condition (addWithCarry a b true).2 (2#4) = decide ((~~~b) ≤ a) := by
   have h := condition_hs a (~~~b)
-  simpa only [BitVec.not_not] using h
+  simpa only [cmpFlags, BitVec.not_not, BitVec.lt_def, BitVec.le_def, BitVec.ofNat_eq_ofNat] using h
 @[simp] theorem condition_rhs_lo (a b : Addr) :
     condition (addWithCarry a b true).2 (3#4) = decide (a < (~~~b)) := by
   have h := condition_lo a (~~~b)
-  simpa only [BitVec.not_not] using h
+  simpa only [cmpFlags, BitVec.not_not, BitVec.lt_def, BitVec.le_def, BitVec.ofNat_eq_ofNat] using h
 @[simp] theorem condition_rhs_hi (a b : Addr) :
     condition (addWithCarry a b true).2 (8#4) = decide ((~~~b) < a) := by
   have h := condition_hi a (~~~b)
-  simpa only [BitVec.not_not] using h
+  simpa only [cmpFlags, BitVec.not_not, BitVec.lt_def, BitVec.le_def, BitVec.ofNat_eq_ofNat] using h
 @[simp] theorem condition_rhs_lo32 (a b : BitVec 32) :
     condition (addWithCarry a b true).2 (3#4) = decide (a < (~~~b)) := by
   have h := condition_lo32 a (~~~b)
-  simpa only [BitVec.not_not] using h
+  simpa only [cmpFlags, BitVec.not_not, BitVec.lt_def, BitVec.le_def, BitVec.ofNat_eq_ofNat] using h
 
 -- [inferred] Finite paths record the actual PC and access guard at every word.
-def execs : List Nat → State → State
-  | [], s => s
-  | j::js, s => execs js (exec (ops j) s)
+abbrev execs := Machine.execWords ops
 
-def Chain (c : Context) : List Nat → State → Prop
-  | [], _ => True
-  | j::js, s => Image.instructions[j]? = some (ops j) ∧ s.pc = pc c j ∧
-      AccessSafe c.args (ops j) s ∧ Chain c js (exec (ops j) s)
+abbrev Chain (c : Context) :=
+  Machine.WordsSafe ops (fun j s => Image.instructions[j]? = some (ops j) ∧ s.pc = pc c j ∧ AccessSafe c.args (ops j) s)
 
 theorem chain_segment (c : Context) (js : List Nat) (s : State)
     (hp : Placed c.base s.mem) (h : Chain c js s) :
-    Segment c s (execs js s) js.length := by
-  induction js generalizing s with
-  | nil => exact segment_refl c s
-  | cons j js ih =>
-    obtain ⟨hi, hpc, ha, hrest⟩ := h
-    have first := segment_step_at c s hp j (ops j) hi hpc ha
-    have hp' := placed_of_frame c.contract.imageNoWrap c.contract.outputImageDisjoint hp first.frame
-    simpa only [execs, List.length_cons, Nat.add_comm] using
-      segment_trans c s _ _ 1 js.length first (ih _ hp' hrest)
-
-theorem ptr_sub (base : Addr) {i j : Nat} (h : j ≤ i) :
-    ptr base i - ptr base j = BitVec.ofNat 64 (i-j) := by
-  have eq : i = j+(i-j) := by omega
-  conv => lhs; rw [eq]
-  rw [ptr, ptr, BitVec.ofNat_add]
-  rw [← BitVec.add_assoc]
-  rw [BitVec.add_comm]
-  exact BitVec.add_sub_cancel _ _
+    Segment c s (execs js s) js.length :=
+  Machine.words_segment ops id _ c js s
+    (fun j _ _ hj => ⟨hj.1, hj.2.1, hj.2.2⟩) hp h
 
 @[simp] theorem exec_bc (s : State) (cond : BitVec 4) (off : Addr) :
     exec (.branchCond cond off) s =

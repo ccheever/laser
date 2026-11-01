@@ -513,3 +513,107 @@ LASER_BIN=/Users/ccheever/projects/laser/target/debug/laser cargo test --manifes
 - `Lz4W/Split/Statements.lean`: `6d4c0a0dec4043f895b912eb1129803bc6e23eebc97aa949308bbf00c7811249`
 - `Lz4W/Split/Assembly.lean`: `2a0f11b9291a8441ccf019863d3abaac93390983274c2e3b97140ae1ed19effe`
 - `Lz4W/Abstract.lean`: `ccb5932616463f559a3317beeb9eca2aaa94ffa3ea744421875c8d3f0fe006e7`
+
+## [observed] Shared helper hoist — 2026-11-01
+
+[observed] Lane `sc-lz4h` hoisted the repeated helper proofs into
+`Lz4W.Machine`, retaining the slice-specific instruction tables. These locations
+supersede the local-helper listings in the dated `Paths/*.md` handoffs.
+
+| Shared module | Helpers | Previous copies / consumers |
+|---|---|---|
+| `Machine/Arithmetic.lean` | ordered pointer subtraction, unsigned flags and their conditions | `EExec`, `ESupport`, `EState`, `OMachine`, `LArithmetic`, `LPrologue`, `SWords`, `SCheck`, `XMachine`, `WMachine`, `PLoops`, `PScalar`, `TMachine`, `REnd`, `RFinal` |
+| `Machine/AbstractRank.lean` | phase rank, strict rank decrease, `walk_stable`, nonterminal resume | `EAbstract`, `LCommon`, `SAbstract`, removed `XResume` |
+| `Machine/Prefix.lean` | finite initialized `Prefix`, snapshot conversions, prefix restriction and writes/transfers | `SMemory`, `TTransfer` |
+| `Machine/Words.lean` | checked `Trace`, one `execWords` recursion, per-word checks, `Segment` composition and append | `ESupport`, `OMachine`, `LCommon`, `SWords`, `XTrace`, `WMachine`, `PWords`, `PBuilders`, `TMachine` |
+
+[observed] `walk_stable` permits any extra fuel `k`, so the old one-extra-step
+lemmas are its `k = 1` instances. Pointer cancellation needs ordered offsets
+but no address or offset no-wrap bound; the previous bounded statements are
+instances of that theorem. Fixed-width/constructed flag forms and the T store
+lemma use the shared facts directly. Slice execution names are abbreviations
+of `Machine.execWords` with their local instruction function. Their segment
+lemmas instantiate the shared composition proof; X keeps its stronger per-step
+placement checks, and O keeps explicit instruction/index pairs.
+
+[observed] Two related memory formulations remain separate. `PPeriodic.Prefix`
+uses an unbounded periodic `modelByte`, including speculative bytes beyond any
+fixed logical match length; it is not a direct instance of the finite-array
+`Machine.Prefix`. P's store/transfer lemmas also permit distances that are
+multiples of the original offset, rather than only the original offset.
+`WPeriodic` states snapshot equalities and takes arbitrary preserved/copied
+byte premises; its recurrence and suffix-discard lemmas are not direct
+instances of S/T's fixed-array transfer statements. Their strategy-specific
+proofs remain local. No stronger statement or conversion layer was introduced
+to identify them.
+
+[observed] The real-index `git add` attempt was rejected by the filesystem
+sandbox (`index.lock: Operation not permitted`). Repository checks therefore
+use the root-scoped isolated-index method from `validator-dscan/RESPLIT.md`;
+the real index remains unchanged. No commit, stash, agent, clone, network
+operation or remote command is used.
+
+[observed] Hoist reproduction uses these commands inside `validator-lz4w/`.
+The headline audit input is the ignored `raw/hoist-headline.lean`, containing
+`import Lz4W`, `#check (Lz4W.headline : Lz4W.Headline)` and
+`#print axioms Lz4W.headline`.
+
+```sh
+LAKE_JOBS=1 LEAN_NUM_THREADS=1 python3 ~/projects/laser-lanes/_orch/lean-guard.py raw/hoist-full-04.log lake build Lz4W
+LAKE_JOBS=1 LEAN_NUM_THREADS=1 python3 ~/projects/laser-lanes/_orch/lean-guard.py raw/hoist-headline.log lake env lean raw/hoist-headline.lean
+python3 check_image.py > raw/hoist-image.log 2>&1
+```
+
+[observed] The isolated Git adapter uses the earlier root-scoped reproduction
+with `hoist-check-bin`, `hoist-check-index` and `hoist-check-objects` in place of
+`check-bin`, `check-index` and `check-objects`. It redirects only Git calls made
+at this worktree's physical root, so caps fixture repositories keep their own
+indexes. Exact root commands for staging and repository validation:
+
+```sh
+(
+  export GIT_INDEX_FILE="$PWD/validator-lz4w/raw/hoist-check-index"
+  export GIT_OBJECT_DIRECTORY="$PWD/validator-lz4w/raw/hoist-check-objects"
+  export GIT_ALTERNATE_OBJECT_DIRECTORIES=/Users/ccheever/projects/laser/.git/objects
+  git read-tree HEAD
+  git add -A -- validator-lz4w issues/20261031-hoist-duplicated-lz4-word-proof-helpers.md issues/closed/20261031-hoist-duplicated-lz4-word-proof-helpers.md
+  git diff --cached --check
+)
+env -u GIT_INDEX_FILE -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES PATH="$PWD/validator-lz4w/raw/hoist-check-bin:$PATH" npm run check > validator-lz4w/raw/hoist-check-final.log 2>&1
+PATH="$PWD/validator-lz4w/raw/hoist-check-bin:$PATH" git diff --check
+PATH="$PWD/validator-lz4w/raw/hoist-check-bin:$PATH" git diff --cached --check
+wc -l validator-lz4w/Lz4W/**/*.lean | tail -1
+git diff --stat -- validator-lz4w/Lz4W/Statement.lean validator-lz4w/Lz4W/Split validator-lz4w/Lz4W/Image.lean validator-lz4w/Lz4W/Abstract.lean validator validator-lz4
+```
+
+[observed] The requested line-count command reported **14,535 before** and
+**14,136 after**. All 130 package Lean sources are at most 504 lines.
+The source scan found no `sorry`, `native_decide` or `bv_decide`. The exact
+protected-path `git diff --stat` command above prints nothing, and the image
+check passes at the unchanged 250 words / 1,000 bytes and SHA-256
+`0804d1d0f3d95f276823c50eeb9252fc80d8aff5d47a5580a5c06b9933a1bc44`.
+
+[observed] Full guarded `lake build Lz4W` passes: 590 jobs, 289.1 seconds,
+peak 3.36 GB (`raw/hoist-full-04.log`), including all 69 concrete checks.
+The separate guarded Lean audit passes in 0.4 seconds, peak 0.73 GB, and prints:
+
+```text
+Lz4W.headline : Lz4W.Headline
+'Lz4W.headline' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+[observed] The issue was closed with the scoped Git adapter, using this exact
+repository-root command (the output is `raw/hoist-issue-close.log`):
+
+```sh
+PATH="$PWD/validator-lz4w/raw/hoist-check-bin:$PATH" node scripts/issue.mjs close issues/20261031-hoist-duplicated-lz4-word-proof-helpers.md --resolution "[observed] Hoisted duplicated arithmetic, rank stability, finite prefixes and checked word paths into Lz4W.Machine; all slices and headline build with the standard axioms. Distinct P/W periodic statements remain local; see validator-lz4w/SPLIT.md."
+```
+
+[observed] The resulting file is
+`issues/closed/20261031-hoist-duplicated-lz4-word-proof-helpers.md`, with
+`Status: Closed`. No commit was made; the orchestrator owns the commit.
+
+[observed] The post-closure isolated-index `npm run check` passes all budgets,
+22/22 caps regressions, issue formatting, and LLP validation (132 documents,
+zero errors and zero unchecked references). Worktree and isolated staged
+whitespace checks pass. The real Git index's SHA-256 is unchanged.

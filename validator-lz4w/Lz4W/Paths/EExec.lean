@@ -32,14 +32,6 @@ theorem exec_i20 (s : State) (b : BitVec 8) (h : s.x 6 = b.setWidth 64) : exec i
     congrArg (fun v => (s.writeX 7 v).flags) (nibble_byte b),
     congrArg (fun v => (s.writeX 7 v).v) (nibble_byte b)⟩
 
-/-- [observed] Subtraction of two nonwrapping cursors is mathematical distance. -/
-theorem ptr_sub (base : Addr) (lo hi : Nat) (h : lo ≤ hi) (hh : hi < 2^64) :
-    ptr base hi - ptr base lo = BitVec.ofNat 64 (hi-lo) := by
-  apply BitVec.eq_of_toNat_eq
-  simp only [ptr, BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_ofNat]
-  have hb := base.isLt
-  omega
-
 /-- [observed] Unsigned cursor comparisons reduce to offsets inside a nonwrapping region. -/
 theorem ptr_le (base : Addr) (lo hi : Nat) (hl : base.toNat+lo < 2^64)
     (hh : base.toNat+hi < 2^64) : ptr base lo ≤ ptr base hi ↔ lo ≤ hi := by

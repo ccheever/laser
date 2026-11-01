@@ -20,11 +20,6 @@ theorem success_exec (s : State) :
   simp [successSub, execAdd, operand, shift, State.read, State.write,
     Width.bits, State.readX, BitVec.shiftLeft_zero, Lower.sub_value]
 
-/-- [observed] Cancellation needs no assumption about the base address. -/
-theorem ptr_sub_base (base : Addr) (n : Nat) :
-    ptr base n - base = BitVec.ofNat 64 n := by
-  simp [ptr, BitVec.add_comm base, BitVec.add_sub_cancel]
-
 theorem final_return_at (c : Context) (a : Abstract.State) (s : State)
     (h : LoopInv c .success a s) : ∃ t, Exit c s t 2 := by
   have hphase : a.phase = .accept := by

@@ -1,8 +1,7 @@
 import Lz4W.Paths.WPeriodic
 import Validator.Lower.Utf8LayerInstr
 
-/-! [inferred] Local scalar and sequential Q-transfer helpers, suitable for
-later hoisting into Machine after the slice join.
+/-! [observed] Scalar and sequential Q-transfer equations for the wide loop.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — execute the frozen wide loop.
 -/
 namespace Lz4W.Paths.W
@@ -29,24 +28,6 @@ theorem exec_cmp (s : State) (w : Width) (rn : Reg) (rhs : Operand) :
         (~~~operand s w rhs) true).2, pc := s.pc + 4} := by
   rw [Lower.exec_add]
   cases rhs <;> simp [execAdd, State.write, State.writeX]
-
-theorem condition_hi (a b : BitVec 64) :
-    condition (addWithCarry a (~~~b) true).2 8 = decide (b.toNat < a.toNat) := by
-  change ((addWithCarry a (~~~b) true).2.c && !(addWithCarry a (~~~b) true).2.z) = _
-  rw [Lower.sub_carry, Lower.sub_zero]
-  apply Bool.eq_iff_iff.mpr
-  simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq,
-    beq_eq_false_iff_ne, BitVec.le_def]
-  simp only [ne_eq, ← BitVec.toNat_inj]
-  omega
-
-theorem condition_lo (a b : BitVec 64) :
-    condition (addWithCarry a (~~~b) true).2 3 = decide (a.toNat < b.toNat) := by
-  simpa [Lower.condCode, BitVec.lt_def] using Lower.condition_sub .lo a b
-
-theorem condition_lo32 (a b : BitVec 32) :
-    condition (addWithCarry a (~~~b) true).2 3 = decide (a.toNat < b.toNat) := by
-  simpa [Lower.Utf8Layout.cc, BitVec.lt_def] using Lower.Utf8Layer.condition_sub32 .lo a b
 
 def code : Nat → Instr
   | 136 => .addSub .x64 true false 12 3 (.shifted 2 .lsl 0)
@@ -77,85 +58,73 @@ theorem code_word (j : Nat) (hj : j ∈ words) : Image.instructions[j]? = some (
   rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
-def execAt (j : Nat) (s : State) : State := exec (code j) s
+abbrev execs := Machine.execWords code
 
-def execs : List Nat → State → State
-  | [], s => s
-  | j :: js, s => execs js (execAt j s)
-
-def Trace (c : Context) : List Nat → State → Prop
-  | [], _ => True
-  | j :: js, s => j ∈ words ∧ s.pc = pc c j ∧ AccessSafe c.args (code j) s ∧ Trace c js (execAt j s)
+abbrev Trace (c : Context) :=
+  Machine.WordsSafe code (fun j s => j ∈ words ∧ s.pc = pc c j ∧ AccessSafe c.args (code j) s)
 
 theorem trace_segment (c : Context) (js : List Nat) (s : State)
     (hp : Placed c.base s.mem) (h : Trace c js s) :
-    Segment c s (execs js s) js.length := by
-  induction js generalizing s with
-  | nil => exact segment_refl c s
-  | cons j js ih =>
-    obtain ⟨hw, hpc, ha, ht⟩ := h
-    have first := segment_step_at c s hp j (code j) (code_word j hw) hpc ha
-    have second := ih (execAt j s)
-      (placed_of_frame c.contract.imageNoWrap c.contract.outputImageDisjoint hp first.frame) ht
-    simpa only [execs, List.length_cons, Nat.add_comm] using
-      segment_trans c s (execAt j s) (execs js (execAt j s)) 1 js.length first second
+    Segment c s (execs js s) js.length :=
+  Machine.words_segment code id _ c js s
+    (fun j _ _ hj => ⟨code_word j hj.1, hj.2.1, hj.2.2⟩) hp h
 
-@[simp] theorem at136 (s : State) : execAt 136 s =
+@[simp] theorem at136 (s : State) : exec (code 136) s =
     {s.writeX 12 (s.x 3 - s.x 2) with pc := s.pc + 4} := by
-  simp only [execAt, code]
+  simp only [code]
   rw [exec_sub]
   simp [State.readX]
-@[simp] theorem at137 (s : State) : execAt 137 s =
+@[simp] theorem at137 (s : State) : exec (code 137) s =
     {s with flags := (addWithCarry (s.x 7) (~~~s.x 12) true).2, pc := s.pc + 4} := by
-  simp only [execAt, code]
+  simp only [code]
   rw [exec_cmp]
   simp [State.read, State.readX, Width.bits, operand, shift]
-@[simp] theorem at138 (s : State) : execAt 138 s =
+@[simp] theorem at138 (s : State) : exec (code 138) s =
     {s with pc := if condition s.flags 8 then s.pc + 384 else s.pc + 4} := rfl
-@[simp] theorem at139 (s : State) : execAt 139 s =
+@[simp] theorem at139 (s : State) : exec (code 139) s =
     {s.writeX 10 (s.x 2 + s.x 7) with pc := s.pc + 4} := by
-  simp only [execAt, code]
+  simp only [code]
   rw [exec_add]
   simp [State.readX]
-@[simp] theorem at140 (s : State) : execAt 140 s =
+@[simp] theorem at140 (s : State) : exec (code 140) s =
     {s.writeX 12 (s.x 12 - s.x 7) with pc := s.pc + 4} := by
-  simp only [execAt, code]
+  simp only [code]
   rw [exec_sub]
   simp [State.readX]
-@[simp] theorem at141 (s : State) : execAt 141 s =
+@[simp] theorem at141 (s : State) : exec (code 141) s =
     {s with flags := (addWithCarry (s.x 12) (~~~32) true).2, pc := s.pc + 4} := by
-  simp only [execAt, code]
+  simp only [code]
   rw [exec_cmp]
   simp [State.read, State.readX, Width.bits, operand]
-@[simp] theorem at142 (s : State) : execAt 142 s =
+@[simp] theorem at142 (s : State) : exec (code 142) s =
     {s with pc := if condition s.flags 3 then s.pc + 252 else s.pc + 4} := rfl
-@[simp] theorem at143 (s : State) : execAt 143 s =
+@[simp] theorem at143 (s : State) : exec (code 143) s =
     {s with flags := (addWithCarry ((s.x 8).setWidth 32) (~~~16) true).2, pc := s.pc + 4} := by
-  simp only [execAt, code]
+  simp only [code]
   rw [exec_cmp]
   simp [State.read, State.readX, Width.bits, operand]
-@[simp] theorem at144 (s : State) : execAt 144 s =
+@[simp] theorem at144 (s : State) : exec (code 144) s =
     {s with pc := if condition s.flags 3 then s.pc + 32 else s.pc + 4} := rfl
-@[simp] theorem at149 (s : State) : execAt 149 s =
+@[simp] theorem at149 (s : State) : exec (code 149) s =
     {s with flags := (addWithCarry (s.x 2) (~~~s.x 10) true).2, pc := s.pc + 4} := by
-  simp only [execAt, code]
+  simp only [code]
   rw [exec_cmp]
   simp [State.read, State.readX, Width.bits, operand, shift]
-@[simp] theorem at150 (s : State) : execAt 150 s =
+@[simp] theorem at150 (s : State) : exec (code 150) s =
     {s with pc := if condition s.flags 3 then s.pc - 20 else s.pc + 4} := by
-  simp [execAt, code, Lower.exec_branchCond, BitVec.sub_eq_add_neg]
-@[simp] theorem at151 (s : State) : execAt 151 s = {s with pc := s.pc + 320} := rfl
-@[simp] theorem at231 (s : State) : execAt 231 s =
+  simp [code, Lower.exec_branchCond, BitVec.sub_eq_add_neg]
+@[simp] theorem at151 (s : State) : exec (code 151) s = {s with pc := s.pc + 320} := rfl
+@[simp] theorem at231 (s : State) : exec (code 231) s =
     {s.writeX 2 (s.x 10) with pc := s.pc + 4} := by
-  simp [execAt, code, execLogical, State.read, State.readX, State.write, Width.bits, operand, shift]
-@[simp] theorem at232 (s : State) : execAt 232 s =
+  simp [code, execLogical, State.read, State.readX, State.write, Width.bits, operand, shift]
+@[simp] theorem at232 (s : State) : exec (code 232) s =
     {s with flags := (addWithCarry (s.x 0) (~~~s.x 1) true).2, pc := s.pc + 4} := by
-  simp only [execAt, code]
+  simp only [code]
   rw [exec_cmp]
   simp [State.read, State.readX, Width.bits, operand, shift]
-@[simp] theorem at233 (s : State) : execAt 233 s =
+@[simp] theorem at233 (s : State) : exec (code 233) s =
     {s with pc := if condition s.flags 3 then s.pc - 856 else s.pc + 4} := by
-  simp [execAt, code, Lower.exec_branchCond, BitVec.sub_eq_add_neg]
+  simp [code, Lower.exec_branchCond, BitVec.sub_eq_add_neg]
 
 def qcopy (rt : Reg) (s : State) : State :=
   exec (.memory false .q rt 2 (.post 16)) (exec (.memory true .q rt 9 (.post 16)) s)
@@ -208,20 +177,5 @@ theorem qcopy_periodic (history : ByteArray) (distance done : Nat)
   rw [qcopy_mem, h2, h9]
   exact writeLE_periodic history distance done 16 s.mem base (by omega) hh hd hn hb
 
-
-theorem ofNat_sub (a b : Nat) (h : b ≤ a) :
-    BitVec.ofNat 64 a - BitVec.ofNat 64 b = BitVec.ofNat 64 (a-b) := by
-  apply (BitVec.sub_eq_iff_eq_add).mpr
-  rw [← BitVec.ofNat_add]
-  congr 1
-  omega
-
-theorem ptr_sub (base : Addr) (a b : Nat) (h : b ≤ a) :
-    ptr base a - ptr base b = BitVec.ofNat 64 (a-b) := by
-  apply (BitVec.sub_eq_iff_eq_add).mpr
-  simp only [ptr, ← BitVec.add_assoc]
-  rw [BitVec.add_comm (BitVec.ofNat 64 (a-b)) base, BitVec.add_assoc, ← BitVec.ofNat_add]
-  congr 2
-  omega
 
 end Lz4W.Paths.W

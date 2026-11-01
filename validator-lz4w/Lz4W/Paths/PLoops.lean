@@ -28,24 +28,24 @@ theorem chunk8_registers (s : State) :
       (chunk8 s).x 9 = s.x 9 + 8 ∧
       Kept s (chunk8 s) ∧ (chunk8 s).v = s.v := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · simp +decide +instances [chunk8, execWords, pword, execMemory, address, writeback,
+  · simp +decide +instances [chunk8, execWords, Machine.execWords, pword, execMemory, address, writeback,
       execAdd, operand, shift, State.read, State.write, Width.bits,
       State.readX, State.writeX]
-  · simp +decide +instances [chunk8, execWords, pword, execMemory, address, writeback,
+  · simp +decide +instances [chunk8, execWords, Machine.execWords, pword, execMemory, address, writeback,
       execAdd, operand, shift, State.read, State.write, Width.bits,
       State.readX, State.writeX]
   · intro r h2 h9 h12 h13 h14
-    simp +decide +instances [chunk8, execWords, pword, execMemory, address, writeback,
+    simp +decide +instances [chunk8, execWords, Machine.execWords, pword, execMemory, address, writeback,
       execAdd, operand, shift, State.read, State.write, Width.bits,
       State.readX, State.writeX, h2, h9, h12]
-  · simp +decide +instances [chunk8, execWords, pword, execMemory, address, writeback,
+  · simp +decide +instances [chunk8, execWords, Machine.execWords, pword, execMemory, address, writeback,
       execAdd, State.write, Width.bits, State.writeX]
 
 theorem chunk8_memory (s : State) :
     (chunk8 s).mem = s.mem.writeLE (s.x 2) 8 (s.mem.readLE (s.x 9) 8) := by
   have hm : ∀ t : State, (execWords [185,186] t).mem = t.mem := by
     intro t
-    simp +decide +instances [execWords, pword, execAdd, State.write, State.writeX, Width.bits]
+    simp +decide +instances [execWords, Machine.execWords, pword, execAdd, State.write, State.writeX, Width.bits]
   change (execWords [185,186] (execWords [183,184] s)).mem = _
   rw [hm]
   exact scalar_post_transfer_memory s .x (by decide)
@@ -68,6 +68,7 @@ theorem chunk8_segment (c : Context) (s : State) (source target : Nat)
     (hs : source + 8 ≤ c.args.cap) (ht : target + 8 ≤ c.args.cap) :
     Segment c s (chunk8 s) 4 := by
   apply segment_execWords c [183,184,185,186] s hp
+  simp only [WordTrace, Machine.WordsSafe, and_assoc]
   refine ⟨by decide, hpc, ?_, by decide, ?_, ?_, by decide, ?_, ?_, by decide, ?_, ?_, trivial⟩
   · apply access_memory_dst c.args s true .x 12 9 (.post 8) source
     · simpa [address, State.readX] using h9
@@ -83,18 +84,14 @@ theorem chunk8_segment (c : Context) (s : State) (source target : Nat)
   · simp +decide +instances [pword, hpc, pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
   · exact access_none rfl
 
-theorem condition_lo64 (a b : Addr) :
-    condition (addWithCarry a (~~~b) true).2 3 = decide (a.toNat < b.toNat) := by
-  simpa only [BitVec.lt_def, Lower.condCode] using Lower.condition_sub .lo a b
-
 theorem chunk8_pc (s : State) :
     (chunk8 s).pc = if (s.x 2 + 8).toNat < (s.x 10).toNat then s.pc else s.pc + 16 := by
-  simp +decide +instances [chunk8, execWords, pword, execMemory, address, writeback,
+  simp +decide +instances [chunk8, execWords, Machine.execWords, pword, execMemory, address, writeback,
     execAdd, operand, shift, State.read, State.write, Width.bits,
     State.readX, State.writeX, BitVec.add_assoc]
   change (if condition (addWithCarry (s.x 2 + 8) (~~~s.x 10) true).2 3 = true
     then s.pc else s.pc + 16) = _
-  rw [condition_lo64]
+  rw [Machine.condition_lo]
   simp [BitVec.toNat_add]
 
 theorem copy8_loop (c : Context) (history : ByteArray) (off len distance written : Nat)

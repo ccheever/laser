@@ -12,9 +12,9 @@ import Lz4W.Paths.WProof
 #print axioms Lz4W.Paths.W.exec_sub
 #print axioms Lz4W.Paths.W.exec_add
 #print axioms Lz4W.Paths.W.exec_cmp
-#print axioms Lz4W.Paths.W.condition_hi
-#print axioms Lz4W.Paths.W.condition_lo
-#print axioms Lz4W.Paths.W.condition_lo32
+#print axioms Lz4W.Machine.condition_hi
+#print axioms Lz4W.Machine.condition_lo
+#print axioms Lz4W.Machine.condition_lo32
 #print axioms Lz4W.Paths.W.code_word
 #print axioms Lz4W.Paths.W.trace_segment
 #print axioms Lz4W.Paths.W.at136
@@ -37,8 +37,8 @@ import Lz4W.Paths.WProof
 #print axioms Lz4W.Paths.W.qcopy_pc
 #print axioms Lz4W.Paths.W.qcopy_segment
 #print axioms Lz4W.Paths.W.qcopy_periodic
-#print axioms Lz4W.Paths.W.ofNat_sub
-#print axioms Lz4W.Paths.W.ptr_sub
+#print axioms Lz4W.Machine.ofNat_sub
+#print axioms Lz4W.Machine.ptr_sub_ptr
 #print axioms Lz4W.Paths.W.output_size
 #print axioms Lz4W.Paths.W.output_prefix
 #print axioms Lz4W.Paths.W.bytes_get

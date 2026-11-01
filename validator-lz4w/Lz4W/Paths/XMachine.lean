@@ -1,7 +1,7 @@
 import Lz4W.Paths.XSemantic
 import Validator.Lower.Conditions
 
-/-! [observed] Scalar and pointer helpers added locally for slice X.
+/-! [observed] Scalar execution and source-snapshot helpers for slice X.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — exact extension instructions.
 -/
 namespace Lz4W.Paths.X
@@ -56,31 +56,6 @@ set_option backward.isDefEq.respectTransparency false
       {s with flags := (addWithCarry ((s.x 12).setWidth 32) (~~~(255#32)) true).2, pc := s.pc+4} := by
   simp [execAdd, State.read, State.write, operand, Width.bits, State.writeX, State.readX]
 
-@[simp] theorem condition_hs (a b : Addr) :
-    condition (addWithCarry a (~~~b) true).2 (2#4) = decide (b.toNat ≤ a.toNat) := by
-  simpa [condition, BitVec.le_def] using Lower.sub_carry a b
-
-@[simp] theorem condition_hi (a b : Addr) :
-    condition (addWithCarry a (~~~b) true).2 (8#4) = decide (b.toNat < a.toNat) := by
-  simp [condition, Lower.sub_carry, Lower.sub_zero, BitVec.le_def]
-  apply Bool.eq_iff_iff.mpr
-  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true', beq_eq_false_iff_ne]
-  constructor
-  · rintro ⟨hle, hne⟩
-    have hn : a.toNat ≠ b.toNat := fun he => hne (BitVec.eq_of_toNat_eq he)
-    omega
-  · intro hlt
-    exact ⟨by omega, fun he => by rw [he] at hlt; omega⟩
-
-@[simp] theorem condition_eq32 (a b : BitVec 32) :
-    condition (addWithCarry a (~~~b) true).2 (0#4) = (a == b) := by
-  change ((addWithCarry a (~~~b) true).1 == 0) = _
-  have hv : (addWithCarry a (~~~b) true).1 = a-b := by
-    simp [addWithCarry, BitVec.setWidth_add, BitVec.setWidth_setWidth_of_le,
-      BitVec.sub_eq_add_neg, BitVec.neg_eq_not_add, BitVec.add_assoc]
-  rw [hv]
-  simp [BEq.beq, BitVec.sub_eq_iff_eq_add]
-
 @[simp] theorem exec_loadbyte (s : State) :
     exec (.memory true .b (12#5) (0#5) (.post (1#64))) s =
       { (s.writeX 12 ((s.mem (s.x 0)).setWidth 64)).writeX 0 (s.x 0+1) true
@@ -89,14 +64,6 @@ set_option backward.isDefEq.respectTransparency false
     exact BitVec.zero_width_append (0#0) b
   simp [execMemory, address, writeback, Size.bytes, State.readX, Mem.readLE, he]
 
-/-- [observed] Nat subtraction is legitimate only after the remaining bound is known. -/
-theorem ptr_sub_ptr (base : Addr) (hi lo : Nat) (hb : hi < 2^64) (hl : lo ≤ hi) :
-    ptr base hi - ptr base lo = BitVec.ofNat 64 (hi-lo) := by
-  apply BitVec.sub_eq_iff_eq_add.mpr
-  rw [ptr, ptr, ← BitVec.add_assoc, BitVec.add_comm (BitVec.ofNat 64 (hi-lo)) base,
-    BitVec.add_assoc, ← BitVec.ofNat_add, Nat.sub_add_cancel hl]
-
-
 theorem byte_widen (b : Byte) :
     b.setWidth 64 = BitVec.ofNat 64 b.toNat := by
   apply BitVec.eq_of_toNat_eq
@@ -104,7 +71,7 @@ theorem byte_widen (b : Byte) :
 
 @[simp] theorem condition_eq255 (a : BitVec 32) :
     condition (addWithCarry a (4294967040#32) true).2 (0#4) = (a == (255#32)) :=
-  condition_eq32 a (255#32)
+  Machine.condition_eq_sub a (255#32)
 
 @[simp] theorem fin31_seven : (7 : Fin 31).val = 7 := rfl
 @[simp] theorem fin31_twelve : (12 : Fin 31).val = 12 := rfl

@@ -1,4 +1,4 @@
-import Lz4W.Paths.XResume
+import Lz4W.Paths.XSemantic
 
 /-! [observed] Remaining-capacity parser refusals advance the same abstract state.
 -- @ref LLP 0002.003.003#3-the-specification-and-its-review — early refusal preserves the strict answer.
@@ -9,11 +9,11 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 1000000
 
 theorem advance_step (src : ByteArray) (cap : Nat) (a b : Abstract.State)
-    (h : Abstract.step src cap a = b) (hd : 0 < phaseDepth a.phase) :
+    (h : Abstract.step src cap a = b) (hd : 0 < Machine.phaseRank a.phase) :
     Abstract.Steps src cap a b ∧ Abstract.resume src cap b = Abstract.resume src cap a := by
   refine ⟨.cons a b b h (.refl b), ?_⟩
   rw [← h]
-  exact resume_step src cap a hd
+  exact Machine.resume_phase_step src cap a hd
 
 structure RefusedAdvance (src : ByteArray) (cap : Nat) (a b : Abstract.State) : Prop where
   phase : b.phase = .refuse
@@ -44,7 +44,7 @@ theorem literal_refused (src : ByteArray) (cap : Nat) (a : Abstract.State) (toke
     (hp : a.pos ≤ src.size)
     (hn : Lz4Spec.extension src (cap-a.out.size) a.pos 15 = none) :
     ∃ b, RefusedAdvance src cap a b := by
-  have hd : 0 < phaseDepth a.phase := by simp [hphase, phaseDepth]
+  have hd : 0 < Machine.phaseRank a.phase := by simp [hphase, Machine.phaseRank]
   cases he : Lz4Spec.readLength src cap (token/16) 0 a.pos with
   | none =>
     let b : Abstract.State := {a with phase := .refuse}
@@ -74,7 +74,7 @@ theorem literal_refused (src : ByteArray) (cap : Nat) (a : Abstract.State) (toke
           omega
         simp [Abstract.step, mid, b, past, hs, show a.out.size + len > cap by omega]
     obtain ⟨hsm, hrm⟩ := advance_step src cap a mid ham hd
-    obtain ⟨hsb, hrb⟩ := advance_step src cap mid b hmb (by simp [mid, phaseDepth])
+    obtain ⟨hsb, hrb⟩ := advance_step src cap mid b hmb (by simp [mid, Machine.phaseRank])
     exact ⟨b, rfl, by simp [b]; omega, rfl, rfl,
       steps_trans src cap a mid b hsm hsb, hrb.trans hrm⟩
 
@@ -82,7 +82,7 @@ theorem match_refused (src : ByteArray) (cap : Nat) (a : Abstract.State) (off : 
     (hphase : a.phase = .matchLength off 15) (hp : a.pos ≤ src.size)
     (hn : Lz4Spec.extension src (cap-a.out.size) a.pos 19 = none) :
     ∃ b, RefusedAdvance src cap a b := by
-  have hd : 0 < phaseDepth a.phase := by simp [hphase, phaseDepth]
+  have hd : 0 < Machine.phaseRank a.phase := by simp [hphase, Machine.phaseRank]
   cases he : Lz4Spec.readLength src cap 15 4 a.pos with
   | none =>
     let b : Abstract.State := {a with phase := .refuse}
@@ -107,7 +107,7 @@ theorem match_refused (src : ByteArray) (cap : Nat) (a : Abstract.State) (off : 
     have hmb : Abstract.step src cap mid = b := by
       simp [Abstract.step, mid, b, show a.out.size + len > cap by omega]
     obtain ⟨hsm, hrm⟩ := advance_step src cap a mid ham hd
-    obtain ⟨hsb, hrb⟩ := advance_step src cap mid b hmb (by simp [mid, phaseDepth])
+    obtain ⟨hsb, hrb⟩ := advance_step src cap mid b hmb (by simp [mid, Machine.phaseRank])
     exact ⟨b, rfl, by simp [b]; omega, rfl, rfl,
       steps_trans src cap a mid b hsm hsb, hrb.trans hrm⟩
 

@@ -91,27 +91,16 @@ theorem pword_image {j : Nat} (hj : j ∈ pindices) :
     Image.instructions[j]? = some (pword j) :=
   of_decide_eq_true (List.all_eq_true.mp pwords_checked j hj)
 
-def execWords : List Nat → State → State
-  | [], s => s
-  | j :: js, s => execWords js (exec (pword j) s)
+abbrev execWords := Machine.execWords pword
 
-def WordTrace (c : Context) : List Nat → State → Prop
-  | [], _ => True
-  | j :: js, s => j ∈ pindices ∧ s.pc = pc c j ∧
-      AccessSafe c.args (pword j) s ∧ WordTrace c js (exec (pword j) s)
+abbrev WordTrace (c : Context) :=
+  Machine.WordsSafe pword (fun j s => j ∈ pindices ∧ s.pc = pc c j ∧ AccessSafe c.args (pword j) s)
 
 theorem segment_execWords (c : Context) (js : List Nat) (s : State)
     (hp : Placed c.base s.mem) (ht : WordTrace c js s) :
-    Segment c s (execWords js s) js.length := by
-  induction js generalizing s with
-  | nil => exact segment_refl c s
-  | cons j js ih =>
-    obtain ⟨hj, hpc, ha, rest⟩ := ht
-    have first := segment_step_at c s hp j (pword j) (pword_image hj) hpc ha
-    have image := placed_of_frame c.contract.imageNoWrap c.contract.outputImageDisjoint hp first.frame
-    have tail := ih (exec (pword j) s) image rest
-    simpa only [execWords, List.length_cons, Nat.add_comm 1] using
-      segment_trans c s _ _ 1 js.length first tail
+    Segment c s (execWords js s) js.length :=
+  Machine.words_segment pword id _ c js s
+    (fun j _ _ hj => ⟨pword_image hj.1, hj.2.1, hj.2.2⟩) hp ht
 
 @[simp] theorem execWords_nil (s : State) : execWords [] s = s := rfl
 @[simp] theorem execWords_cons (j : Nat) (js : List Nat) (s : State) :

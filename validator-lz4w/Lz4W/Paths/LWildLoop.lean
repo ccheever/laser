@@ -17,13 +17,13 @@ def wildEnd (s : State) : State := execute [81,82] s
 theorem wildEnd_eq (s : State) : wildEnd s =
     {s with flags := cmpFlags (s.x 2) (s.x 10),
             pc := if (s.x 2).toNat < (s.x 10).toNat then s.pc+BitVec.ofInt 64 (-16) else s.pc+8} := by
-  simp only [wildEnd,execute,word_81,word_82,exec_cmp,Lower.exec_branchCond]
+  simp only [wildEnd,execute, Machine.execWords,word_81,word_82,exec_cmp,Lower.exec_branchCond]
   simp [operandSP,operand,shift,State.read,State.readX,State.writeX,Width.bits,BitVec.add_assoc]
 
 theorem wildEnd_segment (c : Context) (s : State)
     (hp : Placed c.base s.mem) (hpc : s.pc = pc c 81) : Segment c s (wildEnd s) 2 := by
   apply follows_segment c [81,82] s hp
-  simp [Follows,exec_cmp,hpc,AccessSafe,accesses,pc,ptr,BitVec.add_assoc]
+  simp [Follows, Machine.WordsSafe, and_assoc,exec_cmp,hpc,AccessSafe,accesses,pc,ptr,BitVec.add_assoc]
 
 theorem literal_wild_round (c : Context) (a : Abstract.State) (original s : State)
     (copied len : Nat) (h : LiteralState c a original s copied)
@@ -74,7 +74,7 @@ decreasing_by omega
 
 theorem wild_depart_eq (s : State) : execute [83,84,85] s =
     {(s.writeX 0 (s.x 11)).writeX 2 (s.x 10) with pc := s.pc+100} := by
-  simp only [execute,word_83,word_84,word_85,Lower.exec_logical,Lower.exec_branch]
+  simp only [execute, Machine.execWords,word_83,word_84,word_85,Lower.exec_logical,Lower.exec_branch]
   simp [execLogical,operand,shift,State.read,State.readX,State.write,State.writeX,Width.bits,
     BitVec.add_assoc]
 
@@ -86,7 +86,7 @@ theorem literal_wild_depart (c : Context) (a : Abstract.State) (original s : Sta
   let t := execute [83,84,85] s
   have hs : Segment c s t 3 := by
     apply follows_segment c [83,84,85] s h.image
-    simp [Follows,Lower.exec_logical,hpc,AccessSafe,accesses,pc,ptr,BitVec.add_assoc]
+    simp [Follows, Machine.WordsSafe, and_assoc,Lower.exec_logical,hpc,AccessSafe,accesses,pc,ptr,BitVec.add_assoc]
   have he := wild_depart_eq s
   refine ⟨t,hs,?_,?_⟩
   · refine ⟨frame_trans h.frame hs.frame,?_,?_,?_,?_⟩

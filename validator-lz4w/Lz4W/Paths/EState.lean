@@ -1,6 +1,6 @@
 import Lz4W.Paths.EExec
 
-/-! [inferred] Scalar-state helpers, kept in E for later hoisting.
+/-! [observed] Scalar invariant and instruction helpers for slice E.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — scalar paths preserve the common memory/history frame.
 -/
 namespace Lz4W.Paths.E
@@ -50,29 +50,6 @@ theorem scalar_inv (c : Context) (cut next : Cut) (a b : Abstract.State) (s t : 
   frame := frame_trans h.frame seg.frame
   abi := abi_trans h.abi seg.abi
   answer := ans.trans h.answer
-
-@[simp] theorem cmp64_eq (a b : BitVec 64) :
-    condition (addWithCarry a (~~~b) true).2 0 = (a == b) := by
-  rw [condition_eq, sub_zero]
-
-@[simp] theorem cmp64_hs (a b : BitVec 64) :
-    condition (addWithCarry a (~~~b) true).2 2 = decide (b.toNat ≤ a.toNat) := by
-  rw [condition_hs, sub_carry64]; rfl
-
-@[simp] theorem cmp64_ls (a b : BitVec 64) :
-    condition (addWithCarry a (~~~b) true).2 9 = decide (a.toNat ≤ b.toNat) :=
-  Lower.condition_sub .ls a b
-
-@[simp] theorem cmp64_hi (a b : BitVec 64) :
-    condition (addWithCarry a (~~~b) true).2 8 = decide (b.toNat < a.toNat) := by
-  have hs := cmp64_ls a b
-  have hc : condition (addWithCarry a (~~~b) true).2 8 =
-      !condition (addWithCarry a (~~~b) true).2 9 := by
-    simp only [condition_hi, condition_ls, Bool.not_not]
-  rw [hc, hs]
-  apply Bool.eq_iff_iff.mpr
-  simp only [Bool.not_eq_true', decide_eq_false_iff_not, decide_eq_true_eq]
-  omega
 
 theorem exec_ccmp (s : State) (w : Width) (rn : Reg) (rhs : Operand)
     (cond nzcv : BitVec 4) : exec (.condCompare w true rn rhs cond nzcv) s =

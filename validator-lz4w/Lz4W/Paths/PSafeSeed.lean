@@ -22,7 +22,7 @@ theorem seed_segment (c : Context) (s : State) (start off : Nat)
   have trace : WordTrace c seedWords s := by
     rcases ho with rfl | rfl | rfl | rfl
     all_goals
-      simp +decide [seedWords, seedControl, WordTrace, pword, AccessSafe, accesses,
+      simp +decide [seedWords, seedControl, WordTrace, Machine.WordsSafe, and_assoc, pword, AccessSafe, accesses,
         execMemory, address, writeback, execAdd, execMoveWide, operand, shift, extend,
         State.read, State.write, Width.bits, State.readX, State.writeX, Size.bytes,
         hpc, h2, h9, h8, condition, addWithCarry,

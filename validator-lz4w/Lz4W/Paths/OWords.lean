@@ -66,8 +66,8 @@ theorem input_execute (c : Context) (s : State) (pos : Nat)
     (hn : c.args.n < 2^64) : execute inputPath s = inputState c s pos := by
   have hrem : (BitVec.ofNat 64 (c.args.n-pos)).toNat = c.args.n-pos := by
     simp only [BitVec.toNat_ofNat]; omega
-  simp (disch := decide) only [execute, inputPath, exec_sub, exec_cmpi, Lower.exec_branchCond, cmp_lo, cmp_ls, cmp_eq]
-  simp +decide [inputState, cmp_lo, State.readX, State.writeX,
+  simp (disch := decide) only [execute, Machine.execWords, inputPath, exec_sub, exec_cmpi, Lower.exec_branchCond, Machine.cmp_lo, Machine.cmp_ls, Machine.cmp_eq]
+  simp +decide [inputState, Machine.cmp_lo, State.readX, State.writeX,
     hp, h0, h1, ptr_sub_ptr _ _ _ hb, hrem, Nat.mod_eq_of_lt (by omega : c.args.n-pos < 2^64)]
   split <;> simp +decide [pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
 
@@ -78,7 +78,7 @@ theorem input_segment (c : Context) (s : State) (pos : Nat)
     Segment c s (inputState c s pos) 3 := by
   rw [← input_execute c s pos hp h0 h1 hb hn]
   apply segment_of_checked c inputPath s input_listed hi
-  simp (disch := decide) only [checked, inputPath, exec_sub, exec_cmpi, Lower.exec_branchCond, cmp_lo, cmp_ls, cmp_eq]
+  simp (disch := decide) only [checked, Machine.WordsSafe, and_assoc, inputPath, exec_sub, exec_cmpi, Lower.exec_branchCond, Machine.cmp_lo, Machine.cmp_ls, Machine.cmp_eq]
   simp +decide [ AccessSafe, accesses, State.readX, State.writeX,
     hp, pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
 
@@ -107,12 +107,12 @@ theorem offset_execute (c : Context) (s : State) (pos out off : Nat)
   have hz : ((BitVec.ofNat 64 off) == (0#64)) = decide (off = 0) := by
     apply Bool.eq_iff_iff.mpr
     simp +decide [← BitVec.toNat_inj, ho]
-  simp only [execute, offsetPath, exec_sub, exec_cmp, exec_ccmp, Lower.exec_branchCond, exec_memory_eq, cmp_lo, cmp_ls, cmp_eq]
-  simp +decide [offsetState, cmp_ls, cmp_eq, execMemory, writeback, Size.bytes,
+  simp only [execute, Machine.execWords, offsetPath, exec_sub, exec_cmp, exec_ccmp, Lower.exec_branchCond, exec_memory_eq, Machine.cmp_lo, Machine.cmp_ls, Machine.cmp_eq]
+  simp +decide [offsetState, Machine.cmp_ls, Machine.cmp_eq, execMemory, writeback, Size.bytes,
     State.readX, State.writeX, State.write, hp, h0, h2, h4, hsub, hload,
     ho, hu, hz, Nat.mod_eq_of_lt hoff, Nat.mod_eq_of_lt hout]
   simp +decide [pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
-  split <;> split <;> simp_all +decide [condition, flagsOfBits, cmp_z, hz, Nat.not_lt_of_ge]
+  split <;> split <;> simp_all +decide [condition, flagsOfBits, Machine.cmp_z, hz, Nat.not_lt_of_ge]
 
 theorem offset_segment (c : Context) (s : State) (pos out off : Nat)
     (hi : Placed c.base s.mem) (hp : s.pc = pc c 111)
@@ -126,7 +126,7 @@ theorem offset_segment (c : Context) (s : State) (pos out off : Nat)
   have ha : AccessSafe c.args (.memory true .h 8 0 (.post 2)) s :=
     access_load_source c.args s .h 8 0 (.post 2) pos
       (by simp [State.readX, h0]) c.contract.srcNoWrap havail
-  simp only [checked, offsetPath, exec_sub, exec_cmp, exec_ccmp, Lower.exec_branchCond, exec_memory_eq, cmp_lo, cmp_ls, cmp_eq]
+  simp only [checked, Machine.WordsSafe, and_assoc, offsetPath, exec_sub, exec_cmp, exec_ccmp, Lower.exec_branchCond, exec_memory_eq, Machine.cmp_lo, Machine.cmp_ls, Machine.cmp_eq]
   simp +decide [ ha, AccessSafe, accesses, execMemory,
     writeback, State.readX, State.writeX, State.write, hp, Size.bytes,
     pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
@@ -168,8 +168,8 @@ theorem depart_execute (c : Context) (s : State) (out off token : Nat)
     simp only [beq_iff_eq, decide_eq_true_eq, ← BitVec.toNat_inj, BitVec.toNat_ofNat]
     have : token%16 < 16 := Nat.mod_lt _ (by decide)
     omega
-  simp (disch := decide) only [execute, departPath, exec_sub, exec_mov5, exec_nibble,
-    exec_cmp32i, Lower.exec_branchCond, cmp_eq]
+  simp (disch := decide) only [execute, Machine.execWords, departPath, exec_sub, exec_mov5, exec_nibble,
+    exec_cmp32i, Lower.exec_branchCond, Machine.cmp_eq]
   simp +decide [departState, State.readX, State.writeX, hp, h2, h8, h6, ptr_sub _ _ _ hb,
     low_nibble, low_nibble32, hz]
   split <;> simp +decide [pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
@@ -181,7 +181,7 @@ theorem depart_segment (c : Context) (s : State) (out off token : Nat)
     Segment c s (departState c s out off token) 5 := by
   rw [← depart_execute c s out off token hp h2 h8 h6 hb]
   apply segment_of_checked c departPath s depart_listed hi
-  simp (disch := decide) only [checked, departPath, exec_sub, exec_mov5, exec_nibble,
+  simp (disch := decide) only [checked, Machine.WordsSafe, and_assoc, departPath, exec_sub, exec_mov5, exec_nibble,
     exec_cmp32i, Lower.exec_branchCond]
   simp +decide [AccessSafe, accesses, State.readX, State.writeX, hp,
     pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
@@ -199,7 +199,7 @@ def shortState (c : Context) (s : State) (nibble : Nat) : State :=
 theorem short_execute (c : Context) (s : State) (nibble : Nat)
     (hp : s.pc = pc c 121) (h7 : s.x 7 = BitVec.ofNat 64 nibble) :
     execute shortPath s = shortState c s nibble := by
-  simp only [execute, shortPath, exec_add4, Lower.exec_branch]
+  simp only [execute, Machine.execWords, shortPath, exec_add4, Lower.exec_branch]
   simp +decide [shortState, State.readX, State.writeX, hp, h7,
     pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
 
@@ -209,7 +209,7 @@ theorem short_segment (c : Context) (s : State) (nibble : Nat)
     Segment c s (shortState c s nibble) 2 := by
   rw [← short_execute c s nibble hp h7]
   apply segment_of_checked c shortPath s short_listed hi
-  simp only [checked, shortPath, exec_add4, Lower.exec_branch]
+  simp only [checked, Machine.WordsSafe, and_assoc, shortPath, exec_add4, Lower.exec_branch]
   simp +decide [AccessSafe, accesses, State.readX, State.writeX, hp,
     pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
 
@@ -226,7 +226,7 @@ theorem capacity_execute (c : Context) (s : State) (out len : Nat)
   have hrem : (BitVec.ofNat 64 (c.args.cap-out)).toNat = c.args.cap-out := by
     simp only [BitVec.toNat_ofNat]; omega
   have hlen : (BitVec.ofNat 64 len).toNat = len := by simp [Nat.mod_eq_of_lt hl]
-  simp only [execute, capacityPath, exec_sub, exec_cmp, Lower.exec_branchCond, cmp_hi]
+  simp only [execute, Machine.execWords, capacityPath, exec_sub, exec_cmp, Lower.exec_branchCond, Machine.cmp_hi]
   simp +decide [capacityState, State.readX, State.writeX, hp, h2, h3, h7,
     ptr_sub_ptr _ _ _ hb, hrem, hlen, Nat.mod_eq_of_lt hl, Nat.mod_eq_of_lt (by omega : c.args.cap-out < 2^64)]
   split <;> simp +decide [pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
@@ -239,7 +239,7 @@ theorem capacity_segment (c : Context) (s : State) (out len : Nat)
     Segment c s (capacityState c s out len) 3 := by
   rw [← capacity_execute c s out len hp h2 h3 h7 hb hc hl]
   apply segment_of_checked c capacityPath s capacity_listed hi
-  simp only [checked, capacityPath, exec_sub, exec_cmp, Lower.exec_branchCond]
+  simp only [checked, Machine.WordsSafe, and_assoc, capacityPath, exec_sub, exec_cmp, Lower.exec_branchCond]
   simp +decide [AccessSafe, accesses, State.readX, State.writeX, hp,
     pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
 

@@ -26,33 +26,33 @@ theorem setup_run (c : Context) (mat : Bool) (pos out : Nat) (s : State)
   let u := execTrace (setupTrace mat) s
   have ht : TraceOk c (setupTrace mat) s := by
     cases mat <;> simp only [setupTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [TraceOk] <;>
+      simp only [TraceOk, Machine.WordsSafe, and_assoc] <;>
       simp [-BitVec.ofNat_eq_ofNat, xWords, xInstr, hpc, entryWord, himage,
         execMoveWide, State.write, Width.bits, State.writeX, AccessSafe, accesses,
         pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
   have hstable : ExtStable s u := by
     cases mat <;> simp only [u, setupTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [execTrace] <;>
+      simp only [execTrace, Machine.execWords] <;>
       simp +contextual [-BitVec.ofNat_eq_ofNat, xInstr, ExtStable, execMoveWide,
         State.write, Width.bits, State.writeX, State.readX]
-  have hsub := ptr_sub_ptr c.args.dst c.args.cap out hlimit hsize
+  have hsub := ptr_sub_ptr c.args.dst c.args.cap out hsize
   refine ⟨u, trace_segment c _ s ht, hstable, ?_⟩
   constructor
   · cases mat <;> simp only [u, setupTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [execTrace] <;>
+      simp only [execTrace, Machine.execWords] <;>
       simp [-BitVec.ofNat_eq_ofNat, xInstr, execMoveWide, State.write, Width.bits,
         State.writeX, hpc, entryWord, loopWord, pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
   · cases mat <;> simp only [u, setupTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [execTrace] <;>
+      simp only [execTrace, Machine.execWords] <;>
       simp [-BitVec.ofNat_eq_ofNat, xInstr, execMoveWide, State.write, Width.bits,
         State.writeX, hcur]
   · exact (hstable.2 1 (by decide) (by decide) (by decide) (by decide) (by decide)).trans hend
   · cases mat <;> simp only [u, setupTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [execTrace] <;>
+      simp only [execTrace, Machine.execWords] <;>
       simp [-BitVec.ofNat_eq_ofNat, xInstr, execMoveWide, State.write, Width.bits,
         State.writeX, initialTotal, hlit]
   · cases mat <;> simp only [u, setupTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [execTrace] <;>
+      simp only [execTrace, Machine.execWords] <;>
       simpa [-BitVec.ofNat_eq_ofNat, xInstr, execMoveWide, State.write, Width.bits,
         State.writeX, State.readX, hout, hcap] using hsub
   · rw [hstable.1]

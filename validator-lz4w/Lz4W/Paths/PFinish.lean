@@ -30,19 +30,20 @@ def doneWords (s : State) : State := execWords [231,232,233] s
 theorem done_registers (s : State) :
     (doneWords s).x 2 = s.x 10 ∧ (doneWords s).mem = s.mem ∧ Stable s (doneWords s) := by
   refine ⟨?_, ?_, ?_⟩
-  · simp +decide +instances [doneWords, execWords, pword, execLogical, execAdd,
+  · simp +decide +instances [doneWords, execWords, Machine.execWords, pword, execLogical, execAdd,
       operand, shift, State.read, State.write, Width.bits, State.readX, State.writeX]
-  · simp +decide +instances [doneWords, execWords, pword, execLogical, execAdd,
+  · simp +decide +instances [doneWords, execWords, Machine.execWords, pword, execLogical, execAdd,
       State.write, State.writeX, Width.bits]
   · intro r hr
     have h2 : r.val ≠ 2 := by omega
-    simp +decide +instances [doneWords, execWords, pword, execLogical, execAdd,
+    simp +decide +instances [doneWords, execWords, Machine.execWords, pword, execLogical, execAdd,
       State.write, State.writeX, Width.bits, h2]
 
 theorem done_segment (c : Context) (s : State)
     (hp : Placed c.base s.mem) (hpc : s.pc = pc c 231) :
     Segment c s (doneWords s) 3 := by
   apply segment_execWords c [231,232,233] s hp
+  simp only [WordTrace, Machine.WordsSafe, and_assoc]
   refine ⟨by decide, hpc, access_none rfl, by decide, ?_, access_none rfl,
     by decide, ?_, access_none rfl, trivial⟩ <;>
     simp +decide [pword, hpc, pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
@@ -50,12 +51,12 @@ theorem done_segment (c : Context) (s : State)
 theorem done_pc (s : State) :
     (doneWords s).pc = if (s.x 0).toNat < (s.x 1).toNat
       then s.pc + BitVec.ofInt 64 (-848) else s.pc + 12 := by
-  simp +decide +instances [doneWords, execWords, pword, execLogical, execAdd,
+  simp +decide +instances [doneWords, execWords, Machine.execWords, pword, execLogical, execAdd,
     operand, shift, State.read, State.write, Width.bits, State.readX, State.writeX,
     BitVec.add_assoc]
   change (if condition (addWithCarry (s.x 0) (~~~s.x 1) true).2 3 = true
     then s.pc + BitVec.ofInt 64 (-848) else s.pc + 12) = _
-  rw [condition_lo64]
+  rw [Machine.condition_lo]
   simp
 
 theorem match_done (c : Context) (a : Abstract.State) (s t : State) (off len k : Nat)

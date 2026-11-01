@@ -27,18 +27,18 @@ theorem small_dispatch (c : Context) (s : State) (off : Nat)
   have offsets : off = 1 ∨ off = 2 ∨ off = 3 ∨ off = 4 ∨ off = 5 ∨ off = 6 ∨ off = 7 := by omega
   have trace : WordTrace c (dispatchWords off) s := by
     rcases offsets with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp +decide [dispatchWords, WordTrace, hpc, h8, AccessSafe,
+      simp +decide [dispatchWords, WordTrace, Machine.WordsSafe, and_assoc, hpc, h8, AccessSafe,
         pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
   refine ⟨segment_execWords c _ s hp trace, ?_, ?_, ?_, ?_⟩
   · rcases offsets with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   · rcases offsets with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp +decide [dispatchWords, execWords, builderPC, hpc, h8,
+      simp +decide [dispatchWords, execWords, Machine.execWords, builderPC, hpc, h8,
         pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
   · rcases offsets with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp +decide [dispatchWords, execWords]
+      simp +decide [dispatchWords, execWords, Machine.execWords]
   · intro r
     rcases offsets with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp +decide [dispatchWords, execWords]
+      simp +decide [dispatchWords, execWords, Machine.execWords]
 
 def builderWords (off : Nat) : List Nat :=
   if off = 1 then [188,189,190] else if off = 2 then [191,192,193,194,195,196]
@@ -48,7 +48,7 @@ theorem builder_kept (off : Nat) (s : State) (ho : off = 1 ∨ off = 2 ∨ off =
     ∀ r : Fin 31, r.val ≠ 12 → (execWords (builderWords off) s).x r = s.x r := by
   intro r hr
   rcases ho with rfl | rfl | rfl <;>
-    simp +decide [builderWords, execWords, pword, execMemory, address, writeback,
+    simp +decide [builderWords, execWords, Machine.execWords, pword, execMemory, address, writeback,
       execVecDup, execLogical, operand, shift, State.read, State.write, Width.bits,
       State.readX, State.writeX, State.writeV, hr]
 
@@ -70,8 +70,8 @@ theorem pattern_builder (c : Context) (s : State) (history : ByteArray) (off : N
       · change history.size - 1 + 1 ≤ _
         omega
     have trace : WordTrace c (builderWords 1) s := by
-      refine ⟨by decide, hpc, ha, ?_⟩
-      simp +decide [builderWords, WordTrace, pword, AccessSafe, accesses, hpc, builderPC,
+      refine ⟨⟨by decide, hpc, ha⟩, ?_⟩
+      simp +decide [builderWords, WordTrace, Machine.WordsSafe, and_assoc, pword, AccessSafe, accesses, hpc, builderPC,
         pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
     obtain ⟨vector, mem, endPC⟩ := pattern1_builder s
     refine ⟨segment_execWords c _ s hp trace, by decide, ?_, mem, regs, ?_⟩
@@ -87,8 +87,8 @@ theorem pattern_builder (c : Context) (s : State) (history : ByteArray) (off : N
       · change history.size - 2 + 2 ≤ _
         omega
     have trace : WordTrace c (builderWords 2) s := by
-      refine ⟨by decide, hpc, ha, ?_⟩
-      simp +decide [builderWords, WordTrace, pword, AccessSafe, accesses, hpc, builderPC,
+      refine ⟨⟨by decide, hpc, ha⟩, ?_⟩
+      simp +decide [builderWords, WordTrace, Machine.WordsSafe, and_assoc, pword, AccessSafe, accesses, hpc, builderPC,
         pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
     obtain ⟨vector, mem, endPC⟩ := pattern2_builder s
     refine ⟨segment_execWords c _ s hp trace, by decide, ?_, mem, regs, ?_⟩
@@ -104,8 +104,8 @@ theorem pattern_builder (c : Context) (s : State) (history : ByteArray) (off : N
       · change history.size - 4 + 4 ≤ _
         omega
     have trace : WordTrace c (builderWords 4) s := by
-      refine ⟨by decide, hpc, ha, ?_⟩
-      simp +decide [builderWords, WordTrace, pword, AccessSafe, accesses, hpc, builderPC,
+      refine ⟨⟨by decide, hpc, ha⟩, ?_⟩
+      simp +decide [builderWords, WordTrace, Machine.WordsSafe, and_assoc, pword, AccessSafe, accesses, hpc, builderPC,
         pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
     obtain ⟨vector, mem, endPC⟩ := pattern4_builder s
     refine ⟨segment_execWords c _ s hp trace, by decide, ?_, mem, regs, ?_⟩
@@ -117,7 +117,7 @@ theorem pattern_builder (c : Context) (s : State) (history : ByteArray) (off : N
 
 theorem seed_kept (s : State) : Kept s (execWords seedWords s) := by
   intro r h2 h9 h12 h13 h14
-  simp +decide [seedWords, seedControl, execWords, pword, execMemory, address, writeback,
+  simp +decide [seedWords, seedControl, execWords, Machine.execWords, pword, execMemory, address, writeback,
     execAdd, execMoveWide, operand, shift, State.read, State.write, Width.bits,
     State.readX, State.writeX, h2, h9, h12, h13, h14]
 

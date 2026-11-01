@@ -7,9 +7,9 @@ namespace Lz4W.Paths.S
 
 #check shortRunShortcut
 
-#print axioms phaseRank_step
-#print axioms walk_stable
-#print axioms resume_step
+#print axioms Lz4W.Machine.phaseRank_step
+#print axioms Lz4W.Machine.walk_stable
+#print axioms Lz4W.Machine.resume_phase_step
 #print axioms steps_trans
 #print axioms steps_one
 #print axioms literal_size
@@ -18,8 +18,8 @@ namespace Lz4W.Paths.S
 #print axioms short_step
 #print axioms match_step
 #print axioms exec_condCompare
-#print axioms condition_zero
-#print axioms condition_three
+#print axioms Lz4W.Machine.condition_zero
+#print axioms Lz4W.Machine.condition_three
 #print axioms guard_unchanged
 #print axioms guard_pc
 #print axioms setup_mem
@@ -79,23 +79,23 @@ namespace Lz4W.Paths.S
 #print axioms match_pc
 #print axioms match_regs
 #print axioms match_segment
-#print axioms bytes_get
-#print axioms prefix_of_bytes
-#print axioms bytes_of_prefix
-#print axioms write_prefix
-#print axioms transfer_prefix
+#print axioms Lz4W.Machine.bytes_get
+#print axioms Lz4W.Machine.prefix_of_bytes
+#print axioms Lz4W.Machine.bytes_of_prefix
+#print axioms Lz4W.Machine.write_prefix
+#print axioms Lz4W.Machine.transfer_prefix
 #print axioms match_transfer
 #print axioms guard_segment
 #print axioms setup_segment
 #print axioms short_segment
 #print axioms shortRunShortcut
 #print axioms words_segment
-#print axioms execWords_append
+#print axioms Machine.execWords_append
 #print axioms pc_next
-#print axioms ptr_sub
-#print axioms ptr_sub_base
+#print axioms Lz4W.Machine.ptr_sub
+#print axioms Lz4W.Machine.ptr_sub_base
 #print axioms mask15
-#print axioms sub_z
-#print axioms sub_c32
+#print axioms Machine.sub_zero
+#print axioms Machine.sub_carry32
 
 end Lz4W.Paths.S

@@ -52,7 +52,7 @@ theorem invalid_match (src : ByteArray) (cap : Nat) (a : Abstract.State) (off ni
     ∃ b, Abstract.Steps src cap a b ∧ b.phase = .refuse ∧
       b.pos ≤ src.size ∧ a.pos ≤ b.pos ∧ b.out = a.out ∧ b.lastMatch = a.lastMatch ∧
       Abstract.resume src cap b = Abstract.resume src cap a := by
-  have r0 := resume_step src cap a (by simp [hp, phaseRank])
+  have r0 := resume_phase_step src cap a (by simp [hp, phaseRank])
   cases hl : Lz4Spec.readLength src cap nibble 4 a.pos with
   | none =>
     let b : Abstract.State := {a with phase := .refuse}
@@ -72,7 +72,7 @@ theorem invalid_match (src : ByteArray) (cap : Nat) (a : Abstract.State) (off ni
         · exact Or.inl hz
         · exact Or.inr (Or.inl hb)
       simp [Abstract.step, u, b, hinvalid]
-    have r1 := resume_step src cap u (by simp [u, phaseRank])
+    have r1 := resume_phase_step src cap u (by simp [u, phaseRank])
     refine ⟨b, .cons a u b he (.cons u b b hf (.refl b)), rfl, ?_, bounds.2.2.1,
       rfl, rfl, ?_⟩
     · dsimp [b, u]; omega

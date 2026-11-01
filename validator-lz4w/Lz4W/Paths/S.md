@@ -22,8 +22,9 @@ the orchestrator can hoist them later:
 - [observed] `SData.lean`: `snapshot_byte`, `snapshot_half`, `literal_store`,
   `match_initial`, `match18_prefix`, and `match18_take` connect snapshots,
   literal writes, and the shortcut's speculative match to logical bytes.
-- [observed] `SAbstract.lean`: `phaseRank_step`, `walk_stable`, `resume_step`,
-  `steps_trans`, and phase-specific step lemmas preserve the remaining answer.
+- [observed] `SAbstract.lean`: `steps_trans` and phase-specific step lemmas
+  preserve the remaining answer. `Machine/AbstractRank.lean` now supplies the
+  shared rank, `walk_stable`, and `resume_phase_step` (hoisted 2026-11-01).
 - [observed] `SWords.lean`: `words_segment` converts a locally checked instruction list
   into a frozen `Segment`; pointer and width-specific flag facts are also
   available there. `SCommon.lean` supplies `restore`, `shortcut_credit`, and

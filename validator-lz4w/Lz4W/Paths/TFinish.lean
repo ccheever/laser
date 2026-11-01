@@ -42,17 +42,17 @@ theorem departure (c : Context) (a : Abstract.State) (off len : Nat) (s : State)
     rw [hr.input,hr.inputEnd,pointer_lt c.args.src c.args.n _ _ c.contract.srcNoWrap hpos (by omega)]
   let t := execs [231,232,233] s
   have chain : Chain c [231,232,233] s := by
-    simp [-Lower.exec_add,-Lower.exec_logical,Chain,ops,State.readX,State.writeX,hpc,
+    simp [-Lower.exec_add,-Lower.exec_logical,Chain, Machine.WordsSafe, and_assoc,ops,State.readX,State.writeX,hpc,
       AccessSafe,accesses,pc,ptr,BitVec.add_assoc]
   have loc : t.pc = pc c (if a.pos < c.args.n then 19 else 234) := by
     by_cases more : a.pos < c.args.n <;>
-      simp [-Lower.exec_add,-Lower.exec_logical,t,execs,ops,State.readX,State.writeX,hpc,
+      simp [-Lower.exec_add,-Lower.exec_logical,t,execs, Machine.execWords,ops,State.readX,State.writeX,hpc,
         guard,more,pc,ptr,BitVec.add_assoc]
-  have mem : t.mem = s.mem := by simp [-Lower.exec_add,-Lower.exec_logical,t,execs,ops,State.writeX]
+  have mem : t.mem = s.mem := by simp [-Lower.exec_add,-Lower.exec_logical,t,execs, Machine.execWords,ops,State.writeX]
   refine ⟨t,chain_segment c _ s hp chain,?_,mem,loc⟩
   rcases hr with ⟨h0,h1,h2,h3,h4,h5,h8,h9,h10,h16,h17⟩
   constructor
-  all_goals simp [-Lower.exec_add,-Lower.exec_logical,t,execs,ops,State.readX,State.writeX,
+  all_goals simp [-Lower.exec_add,-Lower.exec_logical,t,execs, Machine.execWords,ops,State.readX,State.writeX,
     h0,h1,h2,h3,h4,h5,h8,h9,h10,h16,h17]
   all_goals intro bad; cases bad
 

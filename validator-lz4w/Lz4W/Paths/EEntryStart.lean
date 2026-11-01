@@ -37,7 +37,7 @@ theorem entry_first (c : Context) : Trace c c.entry (entry2 c) 2 := by
 theorem entry_n_test (c : Context) : condition (entry2 c).flags 8 =
     decide (Lz4Spec.maxBytes < c.args.n) := by
   change condition (addWithCarry (BitVec.ofNat 64 c.args.n) (~~~(0x40000000#64)) true).2 8 = _
-  rw [cmp64_hi]
+  rw [Machine.condition_hi]
   change decide (1073741824 < (BitVec.ofNat 64 c.args.n).toNat) = _
   rw [(entry_sizes_faithful c.contract).1]
   rfl
@@ -65,7 +65,7 @@ theorem entry_cap_step (c : Context) : Trace c (entry3 c) (entry4 c) 1 := by
 theorem entry_cap_test (c : Context) : condition (entry4 c).flags 8 =
     decide (Lz4Spec.maxBytes < c.args.cap) := by
   change condition (addWithCarry (BitVec.ofNat 64 c.args.cap) (~~~(0x40000000#64)) true).2 8 = _
-  rw [cmp64_hi]
+  rw [Machine.condition_hi]
   change decide (1073741824 < (BitVec.ofNat 64 c.args.cap).toNat) = _
   rw [(entry_sizes_faithful c.contract).2]
   rfl

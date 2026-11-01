@@ -20,7 +20,7 @@ def literalMem (s : State) : Mem :=
 @[simp] theorem fin_literal_val (n : Nat) : (OfNat.ofNat n : Fin 31).val = n%31 := rfl
 
 macro "s_effect" : tactic => `(tactic|
-  simp [execWords, exec_memory_eq, execMemory, execAdd, execLogical, State.read,
+  simp [execWords, Machine.execWords, exec_memory_eq, execMemory, execAdd, execLogical, State.read,
     State.write, State.readX, State.writeX, State.readV, State.writeV,
     writeback, address, operand, Width.bits, Size.bytes, shift,
     Lower.add_value, Lower.sub_value, BitVec.add_assoc, BitVec.shiftLeft_zero, Fin.isValue, Fin.instOfNat, Fin.ofNat])

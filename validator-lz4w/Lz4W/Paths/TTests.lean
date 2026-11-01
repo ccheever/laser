@@ -23,7 +23,7 @@ theorem chunk_test (c : Context) (a : Abstract.State) (off len k : Nat) (wide : 
     else [chunkWord wide-5,chunkWord wide-4]
   let t := execs js s
   have he : s.x 10 - s.x 2 = BitVec.ofNat 64 (len-k) := by
-    rw [hr.matchEnd,hr.output,ptr_sub _ (by omega)]
+    rw [hr.matchEnd,hr.output,ptr_sub_ptr _ _ _ (by omega)]
     congr 1; omega
   have hn : len-k < 2^64 := by
     have := c.contract.dstNoWrap
@@ -42,25 +42,25 @@ theorem chunk_test (c : Context) (a : Abstract.State) (off len k : Nat) (wide : 
   have chain : Chain c js s := by
     by_cases enough : chunkWidth wide ≤ off <;> cases wide <;>
       simp only [chunkWidth,chunkSize,Size.bytes,Bool.false_eq_true,ite_false,ite_true] at enough offGuard offLow ⊢ <;>
-      simp [-Lower.exec_add,js,Chain,ops,chunkWord,chunkWidth,chunkSize,Size.bytes,State.readX,State.writeX,hpc,hr.offset,
+      simp [-Lower.exec_add,js,Chain, Machine.WordsSafe, and_assoc,ops,chunkWord,chunkWidth,chunkSize,Size.bytes,State.readX,State.writeX,hpc,hr.offset,
         AccessSafe,accesses,pc,ptr,BitVec.add_assoc,he,enough,Nat.mod_eq_of_lt hoff,offLow]
   have preserve : ∀ r : Fin 31, r ≠ 7 → r ≠ 12 → t.x r = s.x r := by
     intro r h7 h12
     have h7' : r.val ≠ 7 := fun h => h7 (Fin.ext h)
     by_cases enough : chunkWidth wide ≤ off <;> cases wide <;>
       simp only [chunkWidth,chunkSize,Size.bytes,Bool.false_eq_true,ite_false,ite_true] at enough <;>
-      simp [-Lower.exec_add,t,js,execs,ops,chunkWord,chunkWidth,chunkSize,Size.bytes,
+      simp [-Lower.exec_add,t,js,execs, Machine.execWords,ops,chunkWord,chunkWidth,chunkSize,Size.bytes,
         State.readX,State.writeX,h7',enough]
   have mem : t.mem = s.mem := by
     by_cases enough : chunkWidth wide ≤ off <;> cases wide <;>
       simp only [chunkWidth,chunkSize,Size.bytes,Bool.false_eq_true,ite_false,ite_true] at enough <;>
-      simp [-Lower.exec_add,t,js,execs,ops,chunkWord,chunkWidth,chunkSize,Size.bytes,
+      simp [-Lower.exec_add,t,js,execs, Machine.execWords,ops,chunkWord,chunkWidth,chunkSize,Size.bytes,
         State.readX,State.writeX,enough]
   have loc : t.pc = pc c (if chunkWidth wide ≤ off ∧ k+chunkWidth wide ≤ len
       then chunkWord wide else chunkWord wide+5) := by
     by_cases enough : chunkWidth wide ≤ off <;> by_cases more : k+chunkWidth wide ≤ len <;> cases wide <;>
       simp only [chunkWidth,chunkSize,Size.bytes,Bool.false_eq_true,ite_false,ite_true] at enough more offGuard remGuard offLow remLow ⊢ <;>
-      simp [-Lower.exec_add,t,js,execs,ops,chunkWord,chunkWidth,chunkSize,Size.bytes,State.readX,State.writeX,
+      simp [-Lower.exec_add,t,js,execs, Machine.execWords,ops,chunkWord,chunkWidth,chunkSize,Size.bytes,State.readX,State.writeX,
         hpc,hr.offset,he,enough,more,pc,ptr,BitVec.add_assoc,Nat.mod_eq_of_lt hoff,Nat.mod_eq_of_lt hn,offLow,remLow]
   refine ⟨t,js.length,?_,?_,chain_segment c js s hp chain,copyRegs_congr hr preserve,mem,loc⟩
   · unfold js; split <;> simp only [List.length_cons,List.length_nil] <;> omega

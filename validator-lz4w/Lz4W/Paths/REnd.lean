@@ -11,15 +11,6 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 set_option backward.isDefEq.respectTransparency false
 
-/-- [observed] Subtracting two cursors gives their mathematical distance when
-the offsets are ordered. No base-address restriction is needed for cancellation. -/
-theorem ptr_sub_ptr (base : Addr) (i j : Nat) (h : j ≤ i) :
-    ptr base i - ptr base j = BitVec.ofNat 64 (i-j) := by
-  rw [BitVec.sub_eq_iff_eq_add]
-  simp only [ptr]
-  rw [← BitVec.add_assoc, BitVec.add_comm (BitVec.ofNat 64 (i-j)) base,
-    BitVec.add_assoc, ← BitVec.ofNat_add, Nat.sub_add_cancel h]
-
 theorem route_end_check_iff (c : Context) (cut : Cut) (a : Abstract.State) (s : State) :
     route c cut a s = .endCheck ↔ cut = .endCheck := by
   cases cut <;> simp [route]

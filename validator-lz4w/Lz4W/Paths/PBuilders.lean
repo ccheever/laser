@@ -10,17 +10,11 @@ set_option maxRecDepth 16384
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 4000000
 
-theorem execWords_append (xs ys : List Nat) (s : State) :
-    execWords (xs ++ ys) s = execWords ys (execWords xs s) := by
-  induction xs generalizing s with
-  | nil => rfl
-  | cons x xs ih => exact ih (exec (pword x) s)
-
 theorem pattern1_builder (s : State) :
     (execWords [188,189,190] s).v 0 = pattern1 (s.mem.readLE (s.x 9) 1) ∧
       (execWords [188,189,190] s).mem = s.mem ∧
       (execWords [188,189,190] s).pc = s.pc + 52 := by
-  simp +decide [execWords, pword, Size.bytes, execMemory, address, writeback,
+  simp +decide [execWords, Machine.execWords, pword, Size.bytes, execMemory, address, writeback,
     execVecDup, State.readX, State.writeX, State.readV, State.writeV, pattern1,
     BitVec.setWidth_setWidth_of_le, BitVec.add_assoc]
 
@@ -28,7 +22,7 @@ theorem pattern2_builder (s : State) :
     (execWords [191,192,193,194,195,196] s).v 0 = pattern2 (s.mem.readLE (s.x 9) 2) ∧
       (execWords [191,192,193,194,195,196] s).mem = s.mem ∧
       (execWords [191,192,193,194,195,196] s).pc = s.pc + 40 := by
-  simp +decide [execWords, pword, Size.bytes, execMemory, address, writeback,
+  simp +decide [execWords, Machine.execWords, pword, Size.bytes, execMemory, address, writeback,
     execLogical, operand, shift, State.read, State.write, Width.bits,
     State.readX, State.writeX, State.readV, State.writeV,
     BitVec.setWidth_setWidth_of_le, BitVec.add_assoc,
@@ -38,7 +32,7 @@ theorem pattern4_builder (s : State) :
     (execWords [197,198,199,200] s).v 0 = pattern4 (s.mem.readLE (s.x 9) 4) ∧
       (execWords [197,198,199,200] s).mem = s.mem ∧
       (execWords [197,198,199,200] s).pc = s.pc + 16 := by
-  simp +decide [execWords, pword, Size.bytes, execMemory, address, writeback,
+  simp +decide [execWords, Machine.execWords, pword, Size.bytes, execMemory, address, writeback,
     execLogical, operand, shift, State.read, State.write, Width.bits,
     State.readX, State.writeX, State.readV, State.writeV,
     BitVec.setWidth_setWidth_of_le, BitVec.add_assoc,
@@ -48,7 +42,7 @@ theorem seed_first_four_machine (s : State) (dst : Addr) (start off : Nat)
     (h2 : s.x 2 = ptr dst start) (h9 : s.x 9 = ptr dst (start - off)) :
     (execWords [163,164,165,166,167,168,169,170] s).mem =
       seedFirstFour s.mem dst start off := by
-  simp +decide [execWords, pword, Size.bytes, execMemory, address, writeback,
+  simp +decide [execWords, Machine.execWords, pword, Size.bytes, execMemory, address, writeback,
     State.readX, State.writeX, Size.bytes, h2, h9, seedFirstFour, transfer,
     BitVec.setWidth_setWidth_of_le, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
 
@@ -64,7 +58,7 @@ theorem seed_control_machine (s : State) (dst : Addr) (start off : Nat)
       (execWords seedControl s).x 9 = ptr dst (start - off + seedReadAdjust off) ∧
       (execWords seedControl s).pc = s.pc + 48 := by
   rcases ho with rfl | rfl | rfl | rfl <;>
-    simp +decide [seedControl, execWords, pword, execMemory, address, writeback,
+    simp +decide [seedControl, execWords, Machine.execWords, pword, execMemory, address, writeback,
       State.readX, State.writeX, State.read, State.write, Width.bits,
       execAdd, operand, shift, execMoveWide, condition,
       Lower.sub_value, Lower.add_value, Lower.Utf8Layer.sub_zero32,
@@ -86,11 +80,13 @@ theorem seed_machine (s : State) (dst : Addr) (history : ByteArray) (off : Nat)
       (execWords seedWords s).pc = s.pc + 80 := by
   let u := execWords [163,164,165,166,167,168,169,170] s
   have live : u.x 2 = s.x 2 ∧ u.x 9 = s.x 9 ∧ u.x 8 = s.x 8 ∧ u.pc = s.pc + 32 := by
-    simp +decide [u, execWords, pword, execMemory, address, writeback,
+    simp +decide [u, execWords, Machine.execWords, pword, execMemory, address, writeback,
       State.readX, State.writeX, BitVec.add_assoc]
   have ctl := seed_control_machine u dst history.size off ho
     (live.1.trans h2) (live.2.1.trans h9) (live.2.2.1.trans h8)
-  rw [seedWords, execWords_append]
+  rw [seedWords]
+  unfold execWords
+  rw [Machine.execWords_append]
   change Prefix dst history off 8 (execWords seedControl u).mem ∧ _
   refine ⟨?_, ctl.2.1, ?_, ?_⟩
   · rw [ctl.1]

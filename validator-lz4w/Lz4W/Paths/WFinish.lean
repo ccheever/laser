@@ -28,17 +28,17 @@ theorem finishCopy_properties (c : Context) (s : State) (pos : Nat)
     rw [hlo, h0, h1, ptr_toNat _ _ (by omega), ptr_toNat _ _ nw]
     simp only [Nat.add_lt_add_iff_left]
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · simp [Trace, words, code, AccessSafe, accesses, State.writeX, hpc,
+  · simp [Trace, Machine.WordsSafe, and_assoc, words, code, AccessSafe, accesses, State.writeX, hpc,
       pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
-  · simp [finishCopy, execs, State.writeX, hpc,
+  · simp [finishCopy, execs, Machine.execWords, State.writeX, hpc,
       pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
     by_cases more : pos < c.args.n <;>
       simp [more, BitVec.sub_eq_add_neg, BitVec.add_assoc, ← BitVec.ofNat_add]
     all_goals simp_all
-  · simp [finishCopy, execs]
-  · simp [finishCopy, execs, State.writeX]
+  · simp [finishCopy, execs, Machine.execWords]
+  · simp [finishCopy, execs, Machine.execWords, State.writeX]
   · intro r hr
-    simp [finishCopy, execs, State.writeX, hr]
+    simp [finishCopy, execs, Machine.execWords, State.writeX, hr]
 
 theorem finishCopy_segment (c : Context) (s : State) (hp : Placed c.base s.mem) (pos : Nat)
     (hpc : s.pc = pc c 151) (h0 : s.x 0 = ptr c.args.src pos)

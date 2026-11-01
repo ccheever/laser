@@ -69,13 +69,13 @@ theorem iteration_properties (c : Context) (history : ByteArray) (distance lengt
     rw [condition_lo, v2, v10, ptr_toNat _ _ (by omega), ptr_toNat _ _ (by omega)]
     simp only [Nat.add_lt_add_iff_left]
   have tr : Trace c [149,150] v := by
-    simp [Trace, words, code, AccessSafe, accesses, vpc, pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
+    simp [Trace, Machine.WordsSafe, and_assoc, words, code, AccessSafe, accesses, vpc, pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
   have vimage := placed_of_frame c.contract.imageNoWrap c.contract.outputImageDisjoint uimage second.frame
   have last := trace_segment c [149,150] v vimage tr
   have both := segment_trans c s u v 2 2 first second
   refine ⟨segment_trans c s v (iteration s) 4 2 both last, ?_, ?_, ?_, ?_, ?_⟩
   · change (execs [149,150] v).pc = _
-    simp only [execs, at149, at150]
+    simp only [execs, Machine.execWords, at149, at150]
     rw [compare, vpc]
     by_cases h : done+32 < length <;>
       simp [h, pc, ptr, BitVec.sub_eq_add_neg, BitVec.add_assoc, ← BitVec.ofNat_add]
@@ -84,7 +84,7 @@ theorem iteration_properties (c : Context) (history : ByteArray) (distance lengt
   · change v.x 9 = _
     exact v9
   · intro r hr2 hr9
-    simp [iteration, execs, qcopy_x, hr2, hr9]
+    simp [iteration, execs, Machine.execWords, qcopy_x, hr2, hr9]
   · change bytes v.mem _ _ = _
     exact vbytes
 

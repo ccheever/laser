@@ -25,7 +25,7 @@ theorem head_setup (c : Context) (s : State) (start len off : Nat)
       t.x 9 = s.x 9 ∧ t.x 8 = s.x 8 ∧ Stable s t := by
   have cap64 : c.args.cap < 2^64 := by unfold Lz4Spec.maxBytes at capacity; omega
   have len64 : len < 2^64 := by omega
-  have sub1 := ptr_sub c.args.dst start c.args.cap (by omega) cap64
+  have sub1 := ptr_sub_ptr c.args.dst c.args.cap start (by omega)
   have sub2 : BitVec.ofNat 64 (c.args.cap - start) - BitVec.ofNat 64 len =
       BitVec.ofNat 64 (c.args.cap - start - len) :=
     BitVec.ofNat_sub_ofNat_of_le _ _ len64 (by omega)
@@ -37,36 +37,36 @@ theorem head_setup (c : Context) (s : State) (start len off : Nat)
     simp [Nat.mod_eq_of_lt (show c.args.cap - start - len < 2^64 by omega)]
   have offNat : (BitVec.ofNat 32 off).toNat = off := by
     simp [Nat.mod_eq_of_lt (show off < 2^32 by omega)]
-  have guard1 : condition (flags64 (BitVec.ofNat 64 len) (BitVec.ofNat 64 (c.args.cap - start))) 8 = false := by
+  have guard1 : condition (Machine.cmpFlags (BitVec.ofNat 64 len) (BitVec.ofNat 64 (c.args.cap - start))) 8 = false := by
     simp only [BitVec.ofNat_eq_ofNat]
-    rw [flags64_hi, lenNat, spaceNat]
+    rw [Machine.cmp_hi, lenNat, spaceNat]
     exact decide_eq_false (by omega)
-  have guard2 : condition (flags64 (BitVec.ofNat 64 (c.args.cap - start - len)) 32) 3 = false := by
+  have guard2 : condition (Machine.cmpFlags (BitVec.ofNat 64 (c.args.cap - start - len)) 32) 3 = false := by
     simp only [BitVec.ofNat_eq_ofNat]
-    rw [flags64_lo, reserveNat]
+    rw [Machine.cmp_lo, reserveNat]
     exact decide_eq_false (by change ¬_ < 32; omega)
-  have guard3 : condition (flags32 ((BitVec.ofNat 64 off).setWidth 32) 16) 3 = true := by
+  have guard3 : condition (Machine.cmpFlags ((BitVec.ofNat 64 off).setWidth 32) 16) 3 = true := by
     simp only [BitVec.ofNat_eq_ofNat, BitVec.setWidth_ofNat_of_le (v := 32) (w := 64) (by decide)]
-    rw [flags32_lo, offNat]
+    rw [Machine.cmp_lo32, offNat]
     exact decide_eq_true (by exact small)
   simp only [BitVec.ofNat_eq_ofNat, BitVec.setWidth_ofNat_of_le (v := 32) (w := 64) (by decide)] at guard1 guard2 guard3
   have trace : WordTrace c headWords s := by
-    simp +decide [headWords, WordTrace, State.writeX, hpc, h2, h3, h7, h8,
+    simp +decide [headWords, WordTrace, Machine.WordsSafe, and_assoc, State.writeX, hpc, h2, h3, h7, h8,
       sub1, sub2, guard1, guard2, guard3, AccessSafe,
       pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
   refine ⟨segment_execWords c headWords s hp trace, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp +decide [headWords, execWords, State.writeX, hpc, h2, h3, h7, h8,
+  · simp +decide [headWords, execWords, Machine.execWords, State.writeX, hpc, h2, h3, h7, h8,
       sub1, sub2, guard1, guard2, guard3, pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add] <;> omega
-  · simp +decide [headWords, execWords, State.writeX]
-  · simp +decide [headWords, execWords, State.writeX, h2, h7,
+  · simp +decide [headWords, execWords, Machine.execWords, State.writeX]
+  · simp +decide [headWords, execWords, Machine.execWords, State.writeX, h2, h7,
       ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
-  · simp +decide [headWords, execWords, State.writeX]
-  · simp +decide [headWords, execWords, State.writeX]
-  · simp +decide [headWords, execWords, State.writeX]
+  · simp +decide [headWords, execWords, Machine.execWords, State.writeX]
+  · simp +decide [headWords, execWords, Machine.execWords, State.writeX]
+  · simp +decide [headWords, execWords, Machine.execWords, State.writeX]
   · intro r hr
     have r10 : r.val ≠ 10 := by omega
     have r12 : r.val ≠ 12 := by omega
-    simp +decide [headWords, execWords, State.writeX, r10, r12]
+    simp +decide [headWords, execWords, Machine.execWords, State.writeX, r10, r12]
 
 def smallTestWords : List Nat := [152,153,154,155,156]
 
@@ -79,30 +79,30 @@ theorem small_test (c : Context) (s : State) (start len off : Nat)
     Segment c s t 5 ∧ t.pc = pc c (if 8 ≤ off then 183 else 157) ∧ t.mem = s.mem ∧
       (∀ r : Fin 31, r.val ≠ 12 → t.x r = s.x r) := by
   have cap64 : c.args.cap < 2^64 := by unfold Lz4Spec.maxBytes at capacity; omega
-  have sub := ptr_sub c.args.dst (start + len) c.args.cap (by omega) cap64
+  have sub := ptr_sub_ptr c.args.dst c.args.cap (start + len) (by omega)
   simp only [ptr] at sub
   have reserveNat : (BitVec.ofNat 64 (c.args.cap - (start + len))).toNat = c.args.cap - (start + len) := by
     simp [Nat.mod_eq_of_lt (show c.args.cap - (start + len) < 2^64 by omega)]
   have offNat : (BitVec.ofNat 32 off).toNat = off := by
     simp [Nat.mod_eq_of_lt (show off < 2^32 by omega)]
-  have guard : condition (flags64 (BitVec.ofNat 64 (c.args.cap - (start + len))) 16) 3 = false := by
+  have guard : condition (Machine.cmpFlags (BitVec.ofNat 64 (c.args.cap - (start + len))) 16) 3 = false := by
     simp only [BitVec.ofNat_eq_ofNat]
-    rw [flags64_lo, reserveNat]
+    rw [Machine.cmp_lo, reserveNat]
     exact decide_eq_false (by change ¬_ < 16; omega)
-  have offsetGuard : condition (flags32 ((BitVec.ofNat 64 off).setWidth 32) 8) 2 = decide (8 ≤ off) := by
+  have offsetGuard : condition (Machine.cmpFlags ((BitVec.ofNat 64 off).setWidth 32) 8) 2 = decide (8 ≤ off) := by
     simp only [BitVec.ofNat_eq_ofNat, BitVec.setWidth_ofNat_of_le (v := 32) (w := 64) (by decide)]
-    rw [flags32_hs, offNat]
+    rw [Machine.cmp_hs32, offNat]
     rfl
   simp only [BitVec.ofNat_eq_ofNat, BitVec.setWidth_ofNat_of_le (v := 32) (w := 64) (by decide)] at guard offsetGuard
   have trace : WordTrace c smallTestWords s := by
-    simp +decide [smallTestWords, WordTrace, State.writeX, hpc, h3, h10, h8,
+    simp +decide [smallTestWords, WordTrace, Machine.WordsSafe, and_assoc, State.writeX, hpc, h3, h10, h8,
       sub, guard, AccessSafe, pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
   refine ⟨segment_execWords c smallTestWords s hp trace, ?_, ?_, ?_⟩
   · by_cases wide : 8 ≤ off <;>
-      simp +decide [smallTestWords, execWords, State.writeX, hpc, h3, h10, h8,
+      simp +decide [smallTestWords, execWords, Machine.execWords, State.writeX, hpc, h3, h10, h8,
         sub, guard, offsetGuard, wide, pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add] <;> omega
-  · simp +decide [smallTestWords, execWords, State.writeX]
+  · simp +decide [smallTestWords, execWords, Machine.execWords, State.writeX]
   · intro r hr
-    simp +decide [smallTestWords, execWords, State.writeX, hr]
+    simp +decide [smallTestWords, execWords, Machine.execWords, State.writeX, hr]
 
 end Lz4W.Paths.P

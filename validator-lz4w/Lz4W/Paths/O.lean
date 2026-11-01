@@ -8,19 +8,19 @@ namespace Lz4W.Paths.O
 
 #check (offsetCheck : Lz4W.Split.OffsetCheck)
 
-#print axioms sub_result
-#print axioms cmp_eq
-#print axioms cmp_z
-#print axioms cmp_lo
-#print axioms cmp_ls
-#print axioms cmp_hi
+#print axioms Lz4W.Machine.sub_result
+#print axioms Machine.cmp_eq
+#print axioms Machine.cmp_z
+#print axioms Machine.cmp_lo
+#print axioms Machine.cmp_ls
+#print axioms Machine.cmp_hi
 #print axioms exec_sub
 #print axioms exec_cmp
 #print axioms exec_cmpi
 #print axioms exec_cmp32i
 #print axioms segment_of_checked
-#print axioms ptr_sub_ptr
-#print axioms ptr_sub
+#print axioms Lz4W.Machine.ptr_sub_ptr
+#print axioms Lz4W.Machine.ptr_sub
 #print axioms input_listed
 #print axioms offset_listed
 #print axioms depart_listed

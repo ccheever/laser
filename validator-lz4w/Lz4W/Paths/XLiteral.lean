@@ -58,7 +58,7 @@ theorem literalExtension : LiteralExtension := by
       (by dsimp [rem]; omega)
     let b : Abstract.State := {a with pos := next, phase := .literalCopy token len}
     have hab : Abstract.step c.input c.args.cap a = b := by simp [Abstract.step, hphase, hread, b]
-    obtain ⟨habs, hans⟩ := advance_step c.input c.args.cap a b hab (by simp [hphase, phaseDepth])
+    obtain ⟨habs, hans⟩ := advance_step c.input c.args.cap a b hab (by simp [hphase, Machine.phaseRank])
     have hinv : LoopInv c .literalCopy b t := {
       limits := h.limits
       position := by simpa [b] using hnext

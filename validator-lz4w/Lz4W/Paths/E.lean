@@ -8,10 +8,10 @@ namespace Lz4W.Paths.E
 
 #print axioms entrySlice
 #print axioms tokenParse
-#print axioms Trace.segment
+#print axioms Lz4W.Machine.Trace.segment
 #print axioms exec_i19
 #print axioms exec_i20
-#print axioms ptr_sub
+#print axioms Machine.ptr_sub_ptr
 #print axioms ptr_le
 #print axioms ptr_lt
 #print axioms scalar_inv

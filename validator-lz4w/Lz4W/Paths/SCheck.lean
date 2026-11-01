@@ -17,8 +17,6 @@ set_option linter.unusedSimpArgs false
         (addWithCarry (s.read w rn) (if sub then ~~~(operand s w rhs) else operand s w rhs) sub).2
         else flagsOfBits nzcv, pc := s.pc+4} := rfl
 
-@[simp] theorem condition_zero (f : Flags) : condition f 0 = f.z := rfl
-@[simp] theorem condition_three (f : Flags) : condition f 3 = !f.c := rfl
 
 abbrev guardWords : List Nat := [32,33,34]
 def guardExec (s : State) : State := execWords guardWords s
@@ -46,7 +44,7 @@ theorem guard_pc (s : State) (off out : Nat) (h8 : s.x 8 = BitVec.ofNat 64 off)
       Nat.mod_eq_of_lt hout]
   rw [hls]
   by_cases hh : off ≤ out
-  · simp only [hh, decide_true, ite_true, sub_z]
+  · simp only [hh, decide_true, ite_true, Machine.sub_zero]
     have hz : (s.x 8 == (0#64)) = decide (off = 0) := by
       apply Bool.eq_iff_iff.mpr
       simp only [beq_iff_eq, decide_eq_true_eq]
@@ -91,7 +89,7 @@ theorem eq7_pc (s : State) :
     rw [instr_38]; rfl
   have hp : (exec (instr 38) s).pc = s.pc+4 := by rw [instr_38]; rfl
   rw [instr_39, Lower.exec_branchCond, hf, hp]
-  rw [condition_zero, sub_z]
+  rw [condition_zero, Machine.sub_zero]
   simp only [BitVec.add_assoc]
   rfl
 
@@ -146,7 +144,7 @@ theorem lo8_pc (s : State) :
       (addWithCarry ((s.x 8).setWidth 32) (~~~(8#32)) true).2 := by rw [instr_42]; rfl
   have hp : (exec (instr 42) s).pc = s.pc+4 := by rw [instr_42]; rfl
   rw [instr_43, Lower.exec_branchCond, hf, hp]
-  rw [condition_three, sub_c32]
+  rw [condition_three, Machine.sub_carry32]
   simp only [BitVec.add_assoc]
   rfl
 

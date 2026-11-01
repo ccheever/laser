@@ -33,9 +33,9 @@ theorem literal_ready (c : Context) (a : Abstract.State) (s : State) (token len 
   have hpos : a.pos < 2^64 := by have := h.position; omega
   have ho : a.out.size < 2^64 := by have := h.capacity; omega
   have hri : s.x 1-s.x 0 = BitVec.ofNat 64 (c.args.n-a.pos) := by
-    rw [hx1,hx0]; exact ptr_sub_ptr _ _ _ h.position hpos
+    rw [hx1,hx0]; exact ptr_sub_ptr _ _ _ h.position
   have hro : s.x 3-s.x 2 = BitVec.ofNat 64 (c.args.cap-a.out.size) := by
-    rw [hx3,hx2]; exact ptr_sub_ptr _ _ _ h.capacity ho
+    rw [hx3,hx2]; exact ptr_sub_ptr _ _ _ h.capacity
   have hle0 : (s.x 7).toNat ≤ (s.x 1-s.x 0).toNat := by
     rw [hregs.2.2.2,hri]
     simp only [BitVec.toNat_ofNat]

@@ -1,6 +1,7 @@
 # Hoist duplicated LZ4 word-proof helpers into Lz4W.Machine
 
-**Status:** Open
+**Status:** Closed
+**Resolution:** [observed] Hoisted duplicated arithmetic, rank stability, finite prefixes and checked word paths into Lz4W.Machine; all slices and headline build with the standard axioms. Distinct P/W periodic statements remain local; see validator-lz4w/SPLIT.md.
 **Systems:** Compiler
 **Author:** Charlie Cheever
 **Date:** 2026-10-31

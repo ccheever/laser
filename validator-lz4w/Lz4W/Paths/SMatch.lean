@@ -45,7 +45,7 @@ theorem match_segment (c : Context) (s : State) (n off : Nat)
     (hc : n+18 ≤ c.args.cap) : Segment c s (matchExec s) 8 := by
   apply words_segment c matchWords s hp
   change WordsSafe c [44,45,46,47,48,49,50,51] s
-  simp only [WordsSafe]
+  simp only [WordsSafe, Machine.WordsSafe, and_assoc]
   refine ⟨by decide, loc, ?_, by decide, ?_, ?_, by decide, ?_, ?_,
     by decide, ?_, ?_, by decide, ?_, ?_, by decide, ?_, ?_,
     by decide, ?_, ?_, by decide, ?_, ?_, trivial⟩

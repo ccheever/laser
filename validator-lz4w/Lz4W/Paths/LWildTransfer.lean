@@ -20,21 +20,21 @@ theorem wild32_mem (s : State) :
         (ptr (s.x 2) 16) 16 (s.mem.readLE (ptr (s.x 0) 16) 16) := by rfl
 
 @[simp] theorem wild32_pc (s : State) : (wild32 s).pc = s.pc+16 := by
-  simp [wild32,execute,BitVec.add_assoc]
+  simp [wild32,execute, Machine.execWords,BitVec.add_assoc]
 
 @[simp] theorem wild32_x0 (s : State) : (wild32 s).x 0 = ptr (s.x 0) 32 := by
-  simp [wild32,execute,execMemory,address,writeback,State.readX,State.writeX,State.writeV,
+  simp [wild32,execute, Machine.execWords,execMemory,address,writeback,State.readX,State.writeX,State.writeV,
     ptr,BitVec.add_assoc]
 
 @[simp] theorem wild32_x2 (s : State) : (wild32 s).x 2 = ptr (s.x 2) 32 := by
-  simp [wild32,execute,execMemory,address,writeback,State.readX,State.writeX,State.writeV,
+  simp [wild32,execute, Machine.execWords,execMemory,address,writeback,State.readX,State.writeX,State.writeV,
     ptr,BitVec.add_assoc]
 
 theorem wild32_other (s : State) (r : Fin 31) (h0 : r.val ≠ 0) (h2 : r.val ≠ 2) :
     (wild32 s).x r = s.x r := by
   have hr0 : r ≠ 0 := by intro he; exact h0 (congrArg Fin.val he)
   have hr2 : r ≠ 2 := by intro he; exact h2 (congrArg Fin.val he)
-  simp [wild32,execute,execMemory,address,writeback,State.readX,State.writeX,State.writeV,
+  simp [wild32,execute, Machine.execWords,execMemory,address,writeback,State.readX,State.writeX,State.writeV,
     h0,h2,hr0,hr2]
 
 theorem wild32_segment (c : Context) (a : Abstract.State) (original s : State)

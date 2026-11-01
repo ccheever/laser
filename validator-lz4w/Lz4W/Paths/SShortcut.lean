@@ -47,8 +47,8 @@ theorem shortRunShortcut : ShortRunShortcut := by
     have ht := h.lastBound start hs
     rw [bsize]
     omega
-  have ar0 := resume_step c.input c.args.cap a (by simp [hphase, phaseRank])
-  have ar1 := resume_step c.input c.args.cap l (by simp [l, literalState, phaseRank])
+  have ar0 := resume_phase_step c.input c.args.cap a (by simp [hphase, phaseRank])
+  have ar1 := resume_phase_step c.input c.args.cap l (by simp [l, literalState, phaseRank])
   rw [lstep] at ar0
   rw [bstep] at ar1
   have bans : Abstract.resume c.input c.args.cap b = Abstract.resume c.input c.args.cap a := ar1.trans ar0
@@ -116,7 +116,7 @@ theorem shortRunShortcut : ShortRunShortcut := by
     have w8 : w.x 8 = BitVec.ofNat 64 off := by rw [wother 8 (by decide) (by decide) (by decide),vx]; exact u8
     have w9v : w.x 9 = ptr c.args.dst (b.out.size-off) := by
       rw [w9,vx,u2,u8]
-      exact ptr_sub _ _ _ validOff.2 (by omega)
+      exact ptr_sub _ _ _ validOff.2
     have w7v : w.x 7 = BitVec.ofNat 64 (token%16) := by
       rw [w7,vx,uother 6 (by decide) (by decide) (by decide) (by decide),regs.2.2.1]
       exact mask15 token
@@ -156,7 +156,7 @@ theorem shortRunShortcut : ShortRunShortcut := by
       have dstep : Abstract.step c.input c.args.cap b = d :=
         short_step _ _ b off token bphase nibble (by omega)
       have dans : Abstract.resume c.input c.args.cap d = Abstract.resume c.input c.args.cap a := by
-        have he := resume_step c.input c.args.cap b (by simp [bphase,phaseRank])
+        have he := resume_phase_step c.input c.args.cap b (by simp [bphase,phaseRank])
         rw [dstep] at he
         exact he.trans bans
       have dsteps : Abstract.Steps c.input c.args.cap a d :=
@@ -221,7 +221,7 @@ theorem shortRunShortcut : ShortRunShortcut := by
           exact match18_take t.mem c.args.dst b.out off (token%16+4) (by omega) validOff.2 elen
             (by omega) thist
         have eans : Abstract.resume c.input c.args.cap e = Abstract.resume c.input c.args.cap a := by
-          have he := resume_step c.input c.args.cap d (by simp [d,shortState,phaseRank])
+          have he := resume_phase_step c.input c.args.cap d (by simp [d,shortState,phaseRank])
           rw [estep] at he
           exact he.trans dans
         have he : LoopInv c .token e q := by

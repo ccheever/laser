@@ -21,7 +21,7 @@ def marginState (s : State) : State :=
           pc := if condition (marginFlags s) 9#4 then s.pc+64 else s.pc+28}
 
 theorem margins_eq (s : State) : execute [70,71,72,73,74,75,76] s = marginState s := by
-  simp only [execute,word_70,word_71,word_72,word_73,word_74,word_75,word_76,
+  simp only [execute, Machine.execWords,word_70,word_71,word_72,word_73,word_74,word_75,word_76,
     exec_add,exec_sub,exec_cmp,exec_ccmp,Lower.exec_branchCond]
   simp [marginState,marginFlags,operandSP,operand,shift,State.read,State.readX,State.writeX,
     Width.bits,Fin.instOfNat,Fin.ofNat,BitVec.add_assoc]
@@ -36,11 +36,11 @@ theorem marginFlags_test (s : State) (input output len : Nat)
   have hro : output-len < 2^64 := by omega
   simp only [marginFlags,hi,ho,hl,
     BitVec.ofNat_sub_ofNat_of_le (w := 64) input len hbl hli,
-    BitVec.ofNat_sub_ofNat_of_le (w := 64) output len hbl hlo,cmpFlags_hi]
+    BitVec.ofNat_sub_ofNat_of_le (w := 64) output len hbl hlo,Machine.cmp_hi]
   simp only [BitVec.toNat_ofNat,Nat.mod_eq_of_lt hri,
     show (31 : Addr).toNat = 31 from rfl]
   by_cases hin : 31 < input-len
-  · simp only [hin,decide_true,↓reduceIte,cmpFlags_ls]
+  · simp only [hin,decide_true,↓reduceIte,Machine.cmp_ls]
     simp only [BitVec.toNat_ofNat,Nat.mod_eq_of_lt hro,
       show (31 : Addr).toNat = 31 from rfl]
     apply Bool.eq_iff_iff.mpr

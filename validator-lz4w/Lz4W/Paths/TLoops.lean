@@ -40,7 +40,7 @@ theorem chunk_control (c : Context) (a : Abstract.State) (off len k : Nat) (wide
   let js := [chunkWord wide+2, chunkWord wide+3, chunkWord wide+4]
   let t := execs js s
   have he : s.x 10 - s.x 2 = BitVec.ofNat 64 (len-k) := by
-    rw [hr.matchEnd, hr.output, ptr_sub _ (by omega)]
+    rw [hr.matchEnd, hr.output, ptr_sub_ptr _ _ _ (by omega)]
     congr 1; omega
   have hn : len-k < 2^64 := by
     have := c.contract.dstNoWrap
@@ -56,14 +56,14 @@ theorem chunk_control (c : Context) (a : Abstract.State) (off len k : Nat) (wide
         pc := pc c (if k+chunkWidth wide ≤ len then chunkWord wide else chunkWord wide+5)} := by
     by_cases more : k+chunkWidth wide ≤ len <;> cases wide <;>
       simp only [chunkWidth, chunkSize, Size.bytes, Bool.false_eq_true, ite_false, ite_true] at more guard ⊢ <;>
-      simp [-Lower.exec_add, -Lower.exec_logical, t, js, execs, ops, exec_sub64, exec_cmpImm64, exec_bc, condition_hs,
+      simp [-Lower.exec_add, -Lower.exec_logical, t, js, execs, Machine.execWords, ops, exec_sub64, exec_cmpImm64, exec_bc, condition_hs,
         State.readX, State.writeX, he, hpc, chunkWidth, chunkSize, chunkWord,
         guard, more, Size.bytes, pc, ptr, BitVec.add_assoc]
     all_goals apply Eq.trans (condition_rhs_hs _ _)
     all_goals simp_all only [BitVec.reduceNot, decide_eq_true_eq, decide_eq_false_iff_not, not_false_eq_true]
   have chain : Chain c js s := by
     cases wide <;>
-      simp [-Lower.exec_add, -Lower.exec_logical, js, Chain, ops, exec_sub64, exec_cmpImm64, exec_bc, condition_hs,
+      simp [-Lower.exec_add, -Lower.exec_logical, js, Chain, Machine.WordsSafe, and_assoc, ops, exec_sub64, exec_cmpImm64, exec_bc, condition_hs,
         State.readX, State.writeX, hpc, pc, ptr, BitVec.add_assoc,
         chunkWord, AccessSafe, accesses]
   refine ⟨t, chain_segment c js s hp chain, ?_, ?_, ?_⟩

@@ -40,7 +40,7 @@ theorem prepare_properties (c : Context) (s : State) (history length distance : 
   have limit64 : c.args.cap < 2^64 := by unfold Lz4Spec.maxBytes at limit; omega
   have limit32 : c.args.cap < 2^32 := by unfold Lz4Spec.maxBytes at limit; omega
   have sub : s.x 3 - s.x 2 = BitVec.ofNat 64 (c.args.cap-history) := by
-    rw [h3, h2, ptr_sub _ _ _ (by omega)]
+    rw [h3, h2, ptr_sub_ptr _ _ _ (by omega)]
   have rem : BitVec.ofNat 64 (c.args.cap-history) - s.x 7 =
       BitVec.ofNat 64 (c.args.cap-history-length) := by
     rw [h7, ofNat_sub _ _ (by omega)]
@@ -62,16 +62,19 @@ theorem prepare_properties (c : Context) (s : State) (history length distance : 
     change ¬ (distance < 16)
     omega
   have tr : Trace c [136,137,138,139,140,141,142,143,144] s := by
-    simp [Trace, words, code, AccessSafe, accesses, State.writeX, sub, rem, hpc, pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
-    simp_all [BitVec.add_assoc, ← BitVec.ofNat_add]
-  refine ⟨tr, ?_, ?_, ?_, ?_⟩
-  · simp [prepare, execs, State.writeX, sub, rem, hpc,
+    simp only [Trace, Machine.WordsSafe, at136, at137, at138, at139, at140,
+      at141, at142, at143, at144]
+    simp [words, code, AccessSafe, accesses, State.writeX, sub, rem, hpc,
       pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
     simp_all [BitVec.add_assoc, ← BitVec.ofNat_add]
-  · simp [prepare, execs]
-  · simp [prepare, execs, State.writeX, h2, h7, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
+  refine ⟨tr, ?_, ?_, ?_, ?_⟩
+  · simp [prepare, execs, Machine.execWords, State.writeX, sub, rem, hpc,
+      pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
+    simp_all [BitVec.add_assoc, ← BitVec.ofNat_add]
+  · simp [prepare, execs, Machine.execWords]
+  · simp [prepare, execs, Machine.execWords, State.writeX, h2, h7, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
   · intro r hr10 hr12
-    simp [prepare, execs, State.writeX, hr10, hr12]
+    simp [prepare, execs, Machine.execWords, State.writeX, hr10, hr12]
 
 theorem prepare_segment (c : Context) (s : State) (hp : Placed c.base s.mem)
     (history length distance : Nat)

@@ -24,12 +24,12 @@ theorem byte_control (c : Context) (a : Abstract.State) (off len k : Nat) (s : S
       flags := (addWithCarry (s.x 2) (~~~s.x 10) true).2,
       pc := pc c (if k < len then 227 else 231)} := by
     by_cases more : k < len <;>
-      simp [-Lower.exec_add, t, execs, ops, State.readX, hpc, guard, more,
+      simp [-Lower.exec_add, t, execs, Machine.execWords, ops, State.readX, hpc, guard, more,
         pc, ptr, BitVec.add_assoc]
     all_goals apply Eq.trans (condition_lo _ _)
     all_goals simp_all only [decide_eq_true_eq, decide_eq_false_iff_not, not_false_eq_true]
   have chain : Chain c [229,230] s := by
-    simp [-Lower.exec_add, Chain, ops, State.readX, hpc, pc, ptr,
+    simp [-Lower.exec_add, Chain, Machine.WordsSafe, and_assoc, ops, State.readX, hpc, pc, ptr,
       BitVec.add_assoc, AccessSafe, accesses]
   refine ⟨t, chain_segment c _ s hp chain, ?_, ?_, ?_⟩
   · apply copyRegs_congr hr
@@ -103,13 +103,13 @@ theorem byte_test (c : Context) (a : Abstract.State) (off len k : Nat) (s : Stat
       flags := (addWithCarry (s.x 2) (~~~s.x 10) true).2
       pc := pc c (if k < len then 227 else 231)} := by
     by_cases more : k < len <;>
-      simp [-Lower.exec_add,v,execs,ops,State.readX,hpc,guard,
+      simp [-Lower.exec_add,v,execs, Machine.execWords,ops,State.readX,hpc,guard,
         show (len ≤ k ↔ ¬ k < len) from Nat.not_lt.symm,more,pc,ptr,BitVec.add_assoc]
     all_goals apply Eq.trans (condition_hs _ _)
     all_goals simp_all only [decide_eq_true_eq, decide_eq_false_iff_not]
     all_goals omega
   have chain : Chain c [225,226] s := by
-    simp [-Lower.exec_add,Chain,ops,State.readX,hpc,pc,ptr,BitVec.add_assoc,AccessSafe,accesses]
+    simp [-Lower.exec_add,Chain, Machine.WordsSafe, and_assoc,ops,State.readX,hpc,pc,ptr,BitVec.add_assoc,AccessSafe,accesses]
   have first := chain_segment c _ s hp chain
   have vr : CopyRegs c a off len k v := copyRegs_congr hr (by intros; rw [effect])
   have vm : v.mem = s.mem := by rw [effect]

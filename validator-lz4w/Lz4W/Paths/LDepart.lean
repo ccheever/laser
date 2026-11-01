@@ -35,7 +35,7 @@ theorem literal_depart_eq (s : State) (token : Nat) (ht : token < 256)
       {s.writeX 7 (BitVec.ofNat 64 (token/16)) with
         flags := cmpFlags (s.x 0) (s.x 1),
         pc := if s.x 0 = s.x 1 then s.pc+524 else s.pc+12} := by
-  simp only [execute,literal_shift_eq s token ht hx6,word_106,word_107,exec_cmp,Lower.exec_branchCond]
+  simp only [execute, Machine.execWords,literal_shift_eq s token ht hx6,word_106,word_107,exec_cmp,Lower.exec_branchCond]
   simp [operandSP,operand,shift,State.read,State.readX,State.writeX,Width.bits,
     BitVec.add_assoc]
 
@@ -43,7 +43,7 @@ theorem literal_depart_segment (c : Context) (s : State)
     (hp : Placed c.base s.mem) (hpc : s.pc = pc c 105) :
     Segment c s (execute [105,106,107] s) 3 := by
   apply follows_segment c [105,106,107] s hp
-  simp [Follows,exec_cmp,Lower.exec_bitfield,hpc,AccessSafe,accesses,pc,ptr,BitVec.add_assoc]
+  simp [Follows, Machine.WordsSafe, and_assoc,exec_cmp,Lower.exec_bitfield,hpc,AccessSafe,accesses,pc,ptr,BitVec.add_assoc]
 
 theorem literal_exact_depart (c : Context) (a : Abstract.State) (original s : State)
     (len token : Nat) (h : LiteralState c a original s len)

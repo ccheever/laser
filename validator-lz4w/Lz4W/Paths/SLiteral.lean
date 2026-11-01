@@ -26,7 +26,7 @@ theorem literal_segment (c : Context) (a : Abstract.State) (s : State)
   have h7 := pr.2.2.2
   apply words_segment c literalWords s h.image
   change WordsSafe c [26,27,28,29,30,31] s
-  simp only [WordsSafe]
+  simp only [WordsSafe, Machine.WordsSafe, and_assoc]
   refine ⟨by decide, loc, ?_, by decide, ?_, ?_, by decide, ?_, ?_,
     by decide, ?_, ?_, by decide, ?_, ?_, by decide, ?_, ?_, trivial⟩
   · apply access_load_source c.args s .q 0 0 (.offset 0) a.pos

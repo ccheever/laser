@@ -9,7 +9,7 @@ namespace Lz4W.Paths.R
 #print axioms success_word
 #print axioms success_ret_word
 #print axioms success_exec
-#print axioms ptr_sub_base
+#print axioms Lz4W.Machine.ptr_sub_base
 #print axioms final_return_at
 #print axioms route_success_iff
 #print axioms finalReturn
@@ -42,7 +42,7 @@ namespace Lz4W.Paths.R
 #print axioms end_resume
 #print axioms end_terminal_inv
 #print axioms end_terminal_result
-#print axioms ptr_sub_ptr
+#print axioms Lz4W.Machine.ptr_sub_ptr
 #print axioms route_end_check_iff
 #print axioms endChecks
 #print axioms Lz4W.Machine.refusal_exit

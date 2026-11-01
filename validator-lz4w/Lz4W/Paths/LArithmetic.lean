@@ -25,41 +25,6 @@ set_option linter.unusedSimpArgs false
 @[simp] theorem fin31_16 : (16 : Fin 31).val = 16 := rfl
 @[simp] theorem fin31_17 : (17 : Fin 31).val = 17 := rfl
 
-@[simp] theorem condition_eq (a b : Addr) :
-    condition (addWithCarry a (~~~b) true).2 0#4 = (a == b) := by
-  simp [condition, Lower.sub_zero]
-
-@[simp] theorem condition_hs (a b : Addr) :
-    condition (addWithCarry a (~~~b) true).2 2#4 = decide (b.toNat ≤ a.toNat) := by
-  simp [condition, Lower.sub_carry, BitVec.le_def]
-
-@[simp] theorem condition_lo (a b : Addr) :
-    condition (addWithCarry a (~~~b) true).2 3#4 = decide (a.toNat < b.toNat) := by
-  simpa [Lower.condCode, BitVec.lt_def] using Lower.condition_sub .lo a b
-
-@[simp] theorem condition_hi (a b : Addr) :
-    condition (addWithCarry a (~~~b) true).2 8#4 = decide (b.toNat < a.toNat) := by
-  have he : condition (addWithCarry a (~~~b) true).2 8#4 =
-      !condition (addWithCarry a (~~~b) true).2 9#4 := by simp [condition]
-  rw [he, show condition (addWithCarry a (~~~b) true).2 9#4 = decide (a ≤ b) from
-    Lower.condition_sub .ls a b]
-  apply Bool.eq_iff_iff.mpr
-  simp only [Bool.not_eq_true', decide_eq_false_iff_not, decide_eq_true_eq, BitVec.le_def]
-  omega
-
-@[simp] theorem condition_ls (a b : Addr) :
-    condition (addWithCarry a (~~~b) true).2 9#4 = decide (a.toNat ≤ b.toNat) := by
-  simpa [Lower.condCode, BitVec.le_def] using Lower.condition_sub .ls a b
-
-theorem ptr_sub_ptr (base : Addr) (n p : Nat) (hp : p ≤ n) (hb : p < 2^64) :
-    ptr base n - ptr base p = BitVec.ofNat 64 (n-p) := by
-  rw [← BitVec.ofNat_sub_ofNat_of_le n p hb hp]
-  apply (BitVec.add_left_inj (ptr base p)).mp
-  rw [BitVec.sub_add_cancel]
-  simp only [ptr]
-  rw [BitVec.add_comm base (BitVec.ofNat 64 p), ← BitVec.add_assoc,
-    BitVec.sub_add_cancel, BitVec.add_comm]
-
 theorem ptr_lt_ptr (base : Addr) (n p q : Nat) (hn : NoWrap base n)
     (hp : p ≤ n) (hq : q ≤ n) :
     (ptr base p).toNat < (ptr base q).toNat ↔ p < q := by
@@ -80,8 +45,6 @@ theorem ptr_eq_ptr (base : Addr) (n p q : Nat) (hn : NoWrap base n)
 def operandSP : Operand → Bool
   | .shifted .. => false
   | _ => true
-
-def cmpFlags (a b : Addr) : Flags := (addWithCarry a (~~~b) true).2
 
 @[simp] theorem exec_cmp (s : State) (rn : Reg) (rhs : Operand) :
     exec (.addSub .x64 true true 31 rn rhs) s =

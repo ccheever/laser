@@ -15,7 +15,7 @@ theorem inputGuard_bad_eq (s : State)
     (hlt : (s.x 1-s.x 0).toNat < (s.x 7).toNat) :
     execute [64,65,66] s =
       {s.writeX 12 (s.x 1-s.x 0) with flags := cmpFlags (s.x 7) (s.x 1-s.x 0), pc := s.pc+680} := by
-  simp only [execute,word_64,word_65,word_66,exec_sub,exec_cmp,Lower.exec_branchCond]
+  simp only [execute, Machine.execWords,word_64,word_65,word_66,exec_sub,exec_cmp,Lower.exec_branchCond]
   simp [operandSP,operand,shift,State.read,State.readX,State.writeX,Width.bits,hlt,BitVec.add_assoc]
   simpa only [BitVec.toNat_sub] using hlt
 
@@ -23,7 +23,7 @@ theorem outputGuard_bad_eq (s : State)
     (hlt : (s.x 3-s.x 2).toNat < (s.x 7).toNat) :
     execute [67,68,69] s =
       {s.writeX 13 (s.x 3-s.x 2) with flags := cmpFlags (s.x 7) (s.x 3-s.x 2), pc := s.pc+668} := by
-  simp only [execute,word_67,word_68,word_69,exec_sub,exec_cmp,Lower.exec_branchCond]
+  simp only [execute, Machine.execWords,word_67,word_68,word_69,exec_sub,exec_cmp,Lower.exec_branchCond]
   simp [operandSP,operand,shift,State.read,State.readX,State.writeX,Width.bits,hlt,BitVec.add_assoc]
   simpa only [BitVec.toNat_sub] using hlt
 
@@ -65,9 +65,9 @@ theorem literal_guard_refusal (c : Context) (a : Abstract.State) (s : State) (to
   have hpos : a.pos < 2^64 := by have := h.position; omega
   have ho : a.out.size < 2^64 := by have := h.capacity; omega
   have hri : s.x 1-s.x 0 = BitVec.ofNat 64 (c.args.n-a.pos) := by
-    rw [h1,h0]; exact ptr_sub_ptr _ _ _ h.position hpos
+    rw [h1,h0]; exact ptr_sub_ptr _ _ _ h.position
   have hro : s.x 3-s.x 2 = BitVec.ofNat 64 (c.args.cap-a.out.size) := by
-    rw [h3,h2]; exact ptr_sub_ptr _ _ _ h.capacity ho
+    rw [h3,h2]; exact ptr_sub_ptr _ _ _ h.capacity
   have hsize : c.input.size = c.args.n := by simp [Context.input]
   have hposition := h.position
   have hcapacity := h.capacity

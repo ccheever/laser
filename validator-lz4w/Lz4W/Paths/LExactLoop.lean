@@ -40,7 +40,7 @@ theorem exact_start_eq (s : State) (rem : Nat) (hb : rem < 2^64)
   have hflag : condition (addWithCarry (BitVec.ofNat 64 rem)
       18446744073709551599#64 true).2 3#4 = decide (rem < 16) := by
     simpa [Nat.mod_eq_of_lt hb] using condition_lo (BitVec.ofNat 64 rem) 16
-  simp only [execute, word_86, word_87, exec_cmp, Lower.exec_branchCond]
+  simp only [execute, Machine.execWords, word_86, word_87, exec_cmp, Lower.exec_branchCond]
   simp [operandSP, cmpFlags, operand, State.read, State.readX, Width.bits, hx7,
     hflag, BitVec.add_assoc]
 
@@ -48,7 +48,7 @@ theorem exact_start_segment (c : Context) (s : State)
     (hp : Placed c.base s.mem) (hpc : s.pc = pc c 86) :
     Segment c s (execute [86,87] s) 2 := by
   apply follows_segment c [86,87] s hp
-  simp [Follows, exec_cmp, hpc, AccessSafe, accesses, pc, ptr, BitVec.add_assoc]
+  simp [Follows, Machine.WordsSafe, and_assoc, exec_cmp, hpc, AccessSafe, accesses, pc, ptr, BitVec.add_assoc]
 
 theorem literal_exact_copy (c : Context) (a : Abstract.State) (original s : State)
     (copied rem : Nat) (h : LiteralState c a original s copied)

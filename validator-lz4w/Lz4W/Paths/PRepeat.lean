@@ -19,19 +19,19 @@ def Pattern (history : ByteArray) (off : Nat) (v : BitVec 128) : Prop :=
 theorem chunk16_registers (s : State) :
     (chunk16 s).x 2 = s.x 2 + 16 ∧ Kept s (chunk16 s) ∧ (chunk16 s).v = s.v := by
   refine ⟨?_, ?_, ?_⟩
-  · simp +decide +instances [chunk16, execWords, pword, execMemory, address, writeback,
+  · simp +decide +instances [chunk16, execWords, Machine.execWords, pword, execMemory, address, writeback,
       execAdd, operand, shift, State.read, State.write, Width.bits,
       State.readX, State.writeX]
   · intro r h2 h9 h12 h13 h14
-    simp +decide +instances [chunk16, execWords, pword, execMemory, address, writeback,
+    simp +decide +instances [chunk16, execWords, Machine.execWords, pword, execMemory, address, writeback,
       execAdd, operand, shift, State.read, State.write, Width.bits,
       State.readX, State.writeX, h2]
-  · simp +decide +instances [chunk16, execWords, pword, execMemory, address, writeback,
+  · simp +decide +instances [chunk16, execWords, Machine.execWords, pword, execMemory, address, writeback,
       execAdd, State.write, Width.bits, State.writeX]
 
 theorem chunk16_memory (s : State) :
     (chunk16 s).mem = s.mem.writeLE (s.x 2) 16 (s.v 0) := by
-  simp +decide +instances [chunk16, execWords, pword, execMemory, address, writeback,
+  simp +decide +instances [chunk16, execWords, Machine.execWords, pword, execMemory, address, writeback,
     execAdd, State.write, State.writeX, Width.bits, State.readX, State.readV, Size.bytes]
 
 theorem chunk16_prefix (dst : Addr) (history : ByteArray) (off written : Nat) (s : State)
@@ -47,6 +47,7 @@ theorem chunk16_segment (c : Context) (s : State) (target : Nat)
     (h2 : s.x 2 = ptr c.args.dst target) (ht : target + 16 ≤ c.args.cap) :
     Segment c s (chunk16 s) 3 := by
   apply segment_execWords c [201,202,203] s hp
+  simp only [WordTrace, Machine.WordsSafe, and_assoc]
   refine ⟨by decide, hpc, ?_, by decide, ?_, ?_, by decide, ?_, ?_, trivial⟩
   · apply access_memory_dst c.args s false .q 0 2 (.post 16) target
     · simpa [address, State.readX] using h2
@@ -59,12 +60,12 @@ theorem chunk16_segment (c : Context) (s : State) (target : Nat)
 
 theorem chunk16_pc (s : State) :
     (chunk16 s).pc = if (s.x 2 + 16).toNat < (s.x 10).toNat then s.pc else s.pc + 12 := by
-  simp +decide +instances [chunk16, execWords, pword, execMemory, address, writeback,
+  simp +decide +instances [chunk16, execWords, Machine.execWords, pword, execMemory, address, writeback,
     execAdd, operand, shift, State.read, State.write, Width.bits,
     State.readX, State.writeX, BitVec.add_assoc]
   change (if condition (addWithCarry (s.x 2 + 16) (~~~s.x 10) true).2 3 = true
     then s.pc else s.pc + 12) = _
-  rw [condition_lo64]
+  rw [Machine.condition_lo]
   simp [BitVec.toNat_add]
 
 theorem repeat16_loop (c : Context) (history : ByteArray) (off len written : Nat)

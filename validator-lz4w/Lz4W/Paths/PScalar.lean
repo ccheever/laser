@@ -10,43 +10,15 @@ set_option maxRecDepth 16384
 set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 4000000
 
-def flags64 (a b : Addr) : Flags := (addWithCarry a (~~~b) true).2
-def flags32 (a b : BitVec 32) : Flags := (addWithCarry a (~~~b) true).2
-
-@[simp] theorem flags64_lo (a b : Addr) : condition (flags64 a b) (3#4) = decide (a.toNat < b.toNat) :=
-  condition_lo64 a b
-
-@[simp] theorem flags64_hi (a b : Addr) : condition (flags64 a b) (8#4) = decide (b.toNat < a.toNat) := by
-  have inv := Lower.condition_inverse (flags64 a b) .ls
-  change condition (flags64 a b) (8#4) = !(condition (flags64 a b) (9#4)) at inv
-  have comp : condition (flags64 a b) (9#4) = decide (a.toNat ≤ b.toNat) := by
-    simpa only [flags64, Lower.condCode, BitVec.le_def, BitVec.ofNat_eq_ofNat] using Lower.condition_sub .ls a b
-  rw [inv, comp]
-  by_cases h : a.toNat ≤ b.toNat
-  · simp [h, show ¬b.toNat < a.toNat by omega]
-  · simp [h, show b.toNat < a.toNat by omega]
-
-@[simp] theorem flags32_lo (a b : BitVec 32) :
-    condition (flags32 a b) (3#4) = decide (a.toNat < b.toNat) := by
-  simpa only [flags32, BitVec.lt_def, Lower.Utf8Layout.cc, BitVec.ofNat_eq_ofNat] using Lower.Utf8Layer.condition_sub32 .lo a b
-
-@[simp] theorem flags32_hs (a b : BitVec 32) :
-    condition (flags32 a b) (2#4) = decide (b.toNat ≤ a.toNat) := by
-  change (addWithCarry a (~~~b) true).2.c = _
-  simpa only [BitVec.le_def] using Lower.Utf8Layer.sub_carry32 a b
-
-@[simp] theorem flags32_eq (a b : BitVec 32) : condition (flags32 a b) (0#4) = (a == b) :=
-  Lower.Utf8Layer.sub_zero32 a b
-
 @[simp] theorem p136_exec (s : State) : exec (pword 136) s =
     {s.writeX 12 (s.x 3 - s.x 2) with pc := s.pc + 4} := by
   simp [pword, execAdd, operand, shift, State.read, State.write, Width.bits,
     State.readX, Lower.sub_value]
 
 @[simp] theorem p137_exec (s : State) : exec (pword 137) s =
-    {s with flags := flags64 (s.x 7) (s.x 12), pc := s.pc + 4} := by
+    {s with flags := Machine.cmpFlags (s.x 7) (s.x 12), pc := s.pc + 4} := by
   simp [pword, execAdd, operand, shift, State.read, State.write, Width.bits,
-    State.readX, State.writeX, flags64]
+    State.readX, State.writeX, Machine.cmpFlags]
 
 @[simp] theorem p139_exec (s : State) : exec (pword 139) s =
     {s.writeX 10 (s.x 2 + s.x 7) with pc := s.pc + 4} := by
@@ -59,14 +31,14 @@ def flags32 (a b : BitVec 32) : Flags := (addWithCarry a (~~~b) true).2
     State.readX, Lower.sub_value]
 
 @[simp] theorem p141_exec (s : State) : exec (pword 141) s =
-    {s with flags := flags64 (s.x 12) 32, pc := s.pc + 4} := by
+    {s with flags := Machine.cmpFlags (s.x 12) 32, pc := s.pc + 4} := by
   simp [pword, execAdd, operand, State.read, State.write, Width.bits,
-    State.readX, State.writeX, flags64]
+    State.readX, State.writeX, Machine.cmpFlags]
 
 @[simp] theorem p143_exec (s : State) : exec (pword 143) s =
-    {s with flags := flags32 ((s.x 8).setWidth 32) 16, pc := s.pc + 4} := by
+    {s with flags := Machine.cmpFlags ((s.x 8).setWidth 32) 16, pc := s.pc + 4} := by
   simp [pword, execAdd, operand, State.read, State.write, Width.bits,
-    State.readX, State.writeX, flags32]
+    State.readX, State.writeX, Machine.cmpFlags]
 
 @[simp] theorem p152_exec (s : State) : exec (pword 152) s =
     {s.writeX 12 (s.x 3 - s.x 10) with pc := s.pc + 4} := by
@@ -74,29 +46,29 @@ def flags32 (a b : BitVec 32) : Flags := (addWithCarry a (~~~b) true).2
     State.readX, Lower.sub_value]
 
 @[simp] theorem p153_exec (s : State) : exec (pword 153) s =
-    {s with flags := flags64 (s.x 12) 16, pc := s.pc + 4} := by
+    {s with flags := Machine.cmpFlags (s.x 12) 16, pc := s.pc + 4} := by
   simp [pword, execAdd, operand, State.read, State.write, Width.bits,
-    State.readX, State.writeX, flags64]
+    State.readX, State.writeX, Machine.cmpFlags]
 
 @[simp] theorem p155_exec (s : State) : exec (pword 155) s =
-    {s with flags := flags32 ((s.x 8).setWidth 32) 8, pc := s.pc + 4} := by
+    {s with flags := Machine.cmpFlags ((s.x 8).setWidth 32) 8, pc := s.pc + 4} := by
   simp [pword, execAdd, operand, State.read, State.write, Width.bits,
-    State.readX, State.writeX, flags32]
+    State.readX, State.writeX, Machine.cmpFlags]
 
 @[simp] theorem p157_exec (s : State) : exec (pword 157) s =
-    {s with flags := flags32 ((s.x 8).setWidth 32) 1, pc := s.pc + 4} := by
+    {s with flags := Machine.cmpFlags ((s.x 8).setWidth 32) 1, pc := s.pc + 4} := by
   simp [pword, execAdd, operand, State.read, State.write, Width.bits,
-    State.readX, State.writeX, flags32]
+    State.readX, State.writeX, Machine.cmpFlags]
 
 @[simp] theorem p159_exec (s : State) : exec (pword 159) s =
-    {s with flags := flags32 ((s.x 8).setWidth 32) 2, pc := s.pc + 4} := by
+    {s with flags := Machine.cmpFlags ((s.x 8).setWidth 32) 2, pc := s.pc + 4} := by
   simp [pword, execAdd, operand, State.read, State.write, Width.bits,
-    State.readX, State.writeX, flags32]
+    State.readX, State.writeX, Machine.cmpFlags]
 
 @[simp] theorem p161_exec (s : State) : exec (pword 161) s =
-    {s with flags := flags32 ((s.x 8).setWidth 32) 4, pc := s.pc + 4} := by
+    {s with flags := Machine.cmpFlags ((s.x 8).setWidth 32) 4, pc := s.pc + 4} := by
   simp [pword, execAdd, operand, State.read, State.write, Width.bits,
-    State.readX, State.writeX, flags32]
+    State.readX, State.writeX, Machine.cmpFlags]
 
 @[simp] theorem p138_exec (s : State) : exec (pword 138) s =
     {s with pc := if condition s.flags 8 then s.pc + 384 else s.pc + 4} := rfl
@@ -161,12 +133,5 @@ def flags32 (a b : BitVec 32) : Flags := (addWithCarry a (~~~b) true).2
 @[simp] theorem p161_accesses (s : State) : accesses (pword 161) s = [] := rfl
 
 @[simp] theorem p162_accesses (s : State) : accesses (pword 162) s = [] := rfl
-
-theorem ptr_sub (base : Addr) (small large : Nat) (hs : small ≤ large) (_hl : large < 2^64) :
-    ptr base large - ptr base small = BitVec.ofNat 64 (large - small) := by
-  apply (BitVec.sub_eq_iff_eq_add).mpr
-  rw [BitVec.add_comm (BitVec.ofNat 64 (large - small)) (ptr base small)]
-  simp only [ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
-  rw [show small + (large - small) = large by omega]
 
 end Lz4W.Paths.P

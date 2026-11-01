@@ -55,7 +55,7 @@ theorem exact16_update (s : State) (rem : Nat) (hr : 16 ≤ rem) (hb : rem < 2^6
   have hflag : condition (addWithCarry (BitVec.ofNat 64 (rem-16))
       18446744073709551599#64 true).2 2#4 = decide (16 ≤ rem-16) := by
     simpa [Nat.mod_eq_of_lt hd] using condition_hs (BitVec.ofNat 64 (rem-16)) 16
-  simp only [exact16Update, execute, word_90, word_91, word_92, exec_sub, exec_cmp, Lower.exec_branchCond]
+  simp only [exact16Update, execute, Machine.execWords, word_90, word_91, word_92, exec_sub, exec_cmp, Lower.exec_branchCond]
   simp [operandSP,
     cmpFlags, operand, State.read, State.readX, State.writeX, shift, Width.bits,
     hx7, h77, hflag, BitVec.ofNat_sub_ofNat_of_le (w := 64) rem 16 (by decide) hr,
@@ -65,7 +65,7 @@ theorem exact16_update_segment (c : Context) (s : State)
     (hp : Placed c.base s.mem) (hpc : s.pc = pc c 90) :
     Segment c s (exact16Update s) 3 := by
   apply follows_segment c [90,91,92] s hp
-  simp [Follows, exec_sub, exec_cmp, Lower.exec_branchCond, operandSP,
+  simp [Follows, Machine.WordsSafe, and_assoc, exec_sub, exec_cmp, Lower.exec_branchCond, operandSP,
     operand, State.read, State.readX, State.writeX, shift, Width.bits,
     hpc, AccessSafe, accesses, pc, ptr, BitVec.add_assoc]
 

@@ -1,6 +1,8 @@
 import Lz4W.Paths.XTrace
 
 /-! [observed] One extension iteration, including both early refusal edges.
+[observed] These symbolic traces retain explicit bit-vector literals; folding
+raw flags into the shared constructor keeps the comparison rules in that form.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — the literal and match instruction orders differ.
 -/
 namespace Lz4W.Paths.X
@@ -37,17 +39,17 @@ theorem iteration_truncated (c : Context) (mat : Bool) (total rem : Nat) (s : St
   let t := execTrace (truncTrace mat) s
   have ht : TraceOk c (truncTrace mat) s := by
     cases mat <;>
-      simp +contextual [-BitVec.ofNat_eq_ofNat, alu_cmpreg, alu_subreg, alu_addreg, alu_cmpbyte, memory_loadbyte, TraceOk, truncTrace, xWords, xInstr, h.location, loopWord,
+      simp +contextual [-BitVec.ofNat_eq_ofNat, ← Machine.cmpFlags_eq, alu_cmpreg, alu_subreg, alu_addreg, alu_cmpbyte, memory_loadbyte, TraceOk, Machine.WordsSafe, and_assoc, truncTrace, xWords, xInstr, h.location, loopWord,
         h.cursor, h.ending, h.image, exec_cmpreg, Lower.exec_branchCond,
         State.readX, AccessSafe, accesses, pc, ptr, BitVec.add_assoc,
         ← BitVec.ofNat_add] at *
   refine ⟨t, ?_, ?_, ?_⟩
   · cases mat <;> simpa [t, truncTrace] using trace_segment c (truncTrace _) s ht
   · cases mat <;>
-      simp +contextual [-BitVec.ofNat_eq_ofNat, alu_cmpreg, alu_subreg, alu_addreg, alu_cmpbyte, memory_loadbyte, t, truncTrace, execTrace, xInstr, ExtStable, State.readX,
+      simp +contextual [-BitVec.ofNat_eq_ofNat, ← Machine.cmpFlags_eq, alu_cmpreg, alu_subreg, alu_addreg, alu_cmpbyte, memory_loadbyte, t, truncTrace, execTrace, Machine.execWords, xInstr, ExtStable, State.readX,
         Lower.exec_branchCond]
   · cases mat <;>
-      simp +contextual [-BitVec.ofNat_eq_ofNat, alu_cmpreg, alu_subreg, alu_addreg, alu_cmpbyte, memory_loadbyte, t, truncTrace, execTrace, xInstr, Lower.exec_branchCond,
+      simp +contextual [-BitVec.ofNat_eq_ofNat, ← Machine.cmpFlags_eq, alu_cmpreg, alu_subreg, alu_addreg, alu_cmpbyte, memory_loadbyte, t, truncTrace, execTrace, Machine.execWords, xInstr, Lower.exec_branchCond,
         State.readX, h.cursor, h.ending, h.location, loopWord,
         pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add] at *
 
@@ -72,8 +74,8 @@ theorem iteration_over (c : Context) (mat : Bool) (pos total rem : Nat) (s : Sta
   let t := execTrace (overTrace mat) s
   have ht : TraceOk c (overTrace mat) s := by
     cases mat <;> simp only [overTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [TraceOk] <;>
-      simp +contextual [-BitVec.ofNat_eq_ofNat, xWords, xInstr,
+      simp only [TraceOk, Machine.WordsSafe, and_assoc] <;>
+      simp +contextual [-BitVec.ofNat_eq_ofNat, ← Machine.cmpFlags_eq, xWords, xInstr,
         h.location, loopWord, h.cursor, h.ending, h.total, h.remaining, h.image,
         State.readX, State.writeX, AccessSafe, accesses, address, Size.bytes,
         hsrc, hsrcNo, hsafe, BitVec.toNat_ofNat, Nat.mod_eq_of_lt htotal,
@@ -82,12 +84,12 @@ theorem iteration_over (c : Context) (mat : Bool) (pos total rem : Nat) (s : Sta
   · cases mat <;> decide
   · cases mat <;> decide
   · cases mat <;> simp only [t, overTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [execTrace] <;>
-      simp +contextual [-BitVec.ofNat_eq_ofNat, xInstr, ExtStable,
+      simp only [execTrace, Machine.execWords] <;>
+      simp +contextual [-BitVec.ofNat_eq_ofNat, ← Machine.cmpFlags_eq, xInstr, ExtStable,
         State.readX, State.writeX]
   · cases mat <;> simp only [t, overTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [execTrace] <;>
-      simp +contextual [-BitVec.ofNat_eq_ofNat, xInstr,
+      simp only [execTrace, Machine.execWords] <;>
+      simp +contextual [-BitVec.ofNat_eq_ofNat, ← Machine.cmpFlags_eq, xInstr,
         h.location, loopWord, h.cursor, h.ending, h.total, h.remaining,
         State.readX, State.writeX, hsrc, hsrcNo, BitVec.toNat_ofNat,
         Nat.mod_eq_of_lt htotal, Nat.mod_eq_of_lt hrem, hover,
@@ -112,8 +114,8 @@ theorem iteration_byte_over (c : Context) (mat : Bool) (pos total rem b : Nat) (
   let t := execTrace (byteOverTrace mat) s
   have ht : TraceOk c (byteOverTrace mat) s := by
     cases mat <;> simp only [byteOverTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [TraceOk] <;>
-      simp +contextual [-BitVec.ofNat_eq_ofNat, xWords, xInstr,
+      simp only [TraceOk, Machine.WordsSafe, and_assoc] <;>
+      simp +contextual [-BitVec.ofNat_eq_ofNat, ← Machine.cmpFlags_eq, xWords, xInstr,
         h.location, loopWord, h.cursor, h.ending, h.total, h.remaining, h.image,
         State.readX, State.writeX, AccessSafe, accesses, address, Size.bytes,
         hsrc, hsrcNo, hsafe, hbyte, hsub, hnot,
@@ -123,11 +125,11 @@ theorem iteration_byte_over (c : Context) (mat : Bool) (pos total rem b : Nat) (
   refine ⟨t, ?_, ?_, ?_⟩
   · cases mat <;> simpa [t, byteOverTrace] using trace_segment c (byteOverTrace _) s ht
   · cases mat <;> simp only [t, byteOverTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [execTrace] <;>
-      simp +contextual [-BitVec.ofNat_eq_ofNat, xInstr, ExtStable, State.readX, State.writeX]
+      simp only [execTrace, Machine.execWords] <;>
+      simp +contextual [-BitVec.ofNat_eq_ofNat, ← Machine.cmpFlags_eq, xInstr, ExtStable, State.readX, State.writeX]
   · cases mat <;> simp only [t, byteOverTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [execTrace] <;>
-      simp +contextual [-BitVec.ofNat_eq_ofNat, xInstr,
+      simp only [execTrace, Machine.execWords] <;>
+      simp +contextual [-BitVec.ofNat_eq_ofNat, ← Machine.cmpFlags_eq, xInstr,
         h.location, loopWord, h.cursor, h.ending, h.total, h.remaining,
         State.readX, State.writeX, hsrc, hsrcNo, hbyte, hsub, hnot,
         BitVec.toNat_ofNat, Nat.mod_eq_of_lt htlt, Nat.mod_eq_of_lt hrem,
@@ -157,8 +159,8 @@ theorem iteration_full (c : Context) (mat : Bool) (pos total rem b : Nat) (s : S
   let t := execTrace (fullTrace mat) s
   have ht : TraceOk c (fullTrace mat) s := by
     cases mat <;> simp only [fullTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [TraceOk] <;>
-      simp +contextual [-BitVec.ofNat_eq_ofNat, xWords, xInstr,
+      simp only [TraceOk, Machine.WordsSafe, and_assoc] <;>
+      simp +contextual [-BitVec.ofNat_eq_ofNat, ← Machine.cmpFlags_eq, xWords, xInstr,
         h.location, loopWord, h.cursor, h.ending, h.total, h.remaining, h.image,
         State.readX, State.writeX, AccessSafe, accesses, address, Size.bytes,
         hsrc, hsrcNo, hsafe, hbyte, hsub, hnot, hnbyte,
@@ -168,22 +170,22 @@ theorem iteration_full (c : Context) (mat : Bool) (pos total rem b : Nat) (s : S
   refine ⟨t, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · cases mat <;> simpa [t, fullTrace] using trace_segment c (fullTrace _) s ht
   · cases mat <;> simp only [t, fullTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [execTrace] <;>
-      simp +contextual [-BitVec.ofNat_eq_ofNat, xInstr, ExtStable, State.readX, State.writeX]
+      simp only [execTrace, Machine.execWords] <;>
+      simp +contextual [-BitVec.ofNat_eq_ofNat, ← Machine.cmpFlags_eq, xInstr, ExtStable, State.readX, State.writeX]
   · cases mat <;> simp only [t, fullTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [execTrace] <;>
-      simp [-BitVec.ofNat_eq_ofNat, xInstr, State.readX, State.writeX, h.cursor,
+      simp only [execTrace, Machine.execWords] <;>
+      simp [-BitVec.ofNat_eq_ofNat, ← Machine.cmpFlags_eq, xInstr, State.readX, State.writeX, h.cursor,
         ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
   · cases mat <;> simp only [t, fullTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [execTrace] <;>
-      simp [-BitVec.ofNat_eq_ofNat, xInstr, State.readX, State.writeX, h.total, h.cursor,
+      simp only [execTrace, Machine.execWords] <;>
+      simp [-BitVec.ofNat_eq_ofNat, ← Machine.cmpFlags_eq, xInstr, State.readX, State.writeX, h.total, h.cursor,
         hbyte, ptr, ← BitVec.ofNat_add]
   · cases mat <;> simp only [t, fullTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [execTrace] <;>
-      simp [-BitVec.ofNat_eq_ofNat, xInstr, State.readX, State.writeX, h.remaining]
+      simp only [execTrace, Machine.execWords] <;>
+      simp [-BitVec.ofNat_eq_ofNat, ← Machine.cmpFlags_eq, xInstr, State.readX, State.writeX, h.remaining]
   · cases mat <;> simp only [t, fullTrace, Bool.false_eq_true, Bool.true_eq, ↓reduceIte] <;>
-      simp only [execTrace] <;>
-      simp [-BitVec.ofNat_eq_ofNat, xInstr,
+      simp only [execTrace, Machine.execWords] <;>
+      simp [-BitVec.ofNat_eq_ofNat, ← Machine.cmpFlags_eq, xInstr,
         h.location, loopWord, readyWord, h.cursor, h.ending, h.total, h.remaining,
         State.readX, State.writeX, hsrc, hsrcNo, hbyte, hsub, hnot, hnbyte, byte_eq_255 b hb,
         BitVec.toNat_ofNat, Nat.mod_eq_of_lt htlt, Nat.mod_eq_of_lt hrem,

@@ -9,8 +9,8 @@ namespace Lz4W.Paths.T
 -- [observed] This assignment checks the public type without additional premises.
 example : Lz4W.Split.MatchTailCopy := matchTailCopy
 
-#print axioms prefix_of_bytes
-#print axioms bytes_of_prefix
+#print axioms Lz4W.Machine.prefix_of_bytes
+#print axioms Lz4W.Machine.bytes_of_prefix
 #print axioms prefix_append_match
 #print axioms periodic_read
 #print axioms prefix_write

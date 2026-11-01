@@ -3,7 +3,7 @@ import Lz4W.Paths.PSlice
 /-! [observed] Public lane-P definitions and theorem axiom inventory.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — kernel trust audit for the local word proof.
 -/
-#print axioms Lz4W.Paths.P.execWords_append
+#print axioms Lz4W.Machine.execWords_append
 #print axioms Lz4W.Paths.P.pattern1_builder
 #print axioms Lz4W.Paths.P.pattern2_builder
 #print axioms Lz4W.Paths.P.pattern4_builder
@@ -29,7 +29,7 @@ import Lz4W.Paths.PSlice
 #print axioms Lz4W.Paths.P.chunk8_memory
 #print axioms Lz4W.Paths.P.chunk8_prefix
 #print axioms Lz4W.Paths.P.chunk8_segment
-#print axioms Lz4W.Paths.P.condition_lo64
+#print axioms Lz4W.Machine.condition_lo
 #print axioms Lz4W.Paths.P.chunk8_pc
 #print axioms Lz4W.Paths.P.copy8_loop
 #print axioms Lz4W.Paths.P.pattern1
@@ -71,13 +71,13 @@ import Lz4W.Paths.PSlice
 #print axioms Lz4W.Paths.P.chunk16_pc
 #print axioms Lz4W.Paths.P.repeat16_loop
 #print axioms Lz4W.Paths.P.seed_segment
-#print axioms Lz4W.Paths.P.flags64
-#print axioms Lz4W.Paths.P.flags32
-#print axioms Lz4W.Paths.P.flags64_lo
-#print axioms Lz4W.Paths.P.flags64_hi
-#print axioms Lz4W.Paths.P.flags32_lo
-#print axioms Lz4W.Paths.P.flags32_hs
-#print axioms Lz4W.Paths.P.flags32_eq
+#print axioms Lz4W.Machine.cmpFlags
+#print axioms Lz4W.Machine.cmpFlags
+#print axioms Lz4W.Machine.condition_lo
+#print axioms Lz4W.Machine.condition_hi
+#print axioms Lz4W.Machine.condition_lo32
+#print axioms Lz4W.Machine.condition_hs32
+#print axioms Lz4W.Machine.condition_eq_sub
 #print axioms Lz4W.Paths.P.p136_exec
 #print axioms Lz4W.Paths.P.p137_exec
 #print axioms Lz4W.Paths.P.p139_exec
@@ -118,7 +118,7 @@ import Lz4W.Paths.PSlice
 #print axioms Lz4W.Paths.P.p160_accesses
 #print axioms Lz4W.Paths.P.p161_accesses
 #print axioms Lz4W.Paths.P.p162_accesses
-#print axioms Lz4W.Paths.P.ptr_sub
+#print axioms Lz4W.Machine.ptr_sub_ptr
 #print axioms Lz4W.Paths.P.transfer
 #print axioms Lz4W.Paths.P.seedFirstFour
 #print axioms Lz4W.Paths.P.seedLoadAdjust

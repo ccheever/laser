@@ -38,25 +38,19 @@ theorem xInstr_word (j : Nat) (h : j ∈ xWords) :
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
-def execTrace : List Nat → State → State
-  | [], s => s
-  | j :: rest, s => execTrace rest (exec (xInstr j) s)
+abbrev execTrace := Machine.execWords xInstr
 
-def TraceOk (c : Context) : List Nat → State → Prop
-  | [], _ => True
-  | j :: rest, s => j ∈ xWords ∧ Placed c.base s.mem ∧ s.pc = pc c j ∧
-      AccessSafe c.args (xInstr j) s ∧ TraceOk c rest (exec (xInstr j) s)
+abbrev TraceOk (c : Context) :=
+  Machine.WordsSafe xInstr (fun j s => j ∈ xWords ∧ Placed c.base s.mem ∧
+    s.pc = pc c j ∧ AccessSafe c.args (xInstr j) s)
 
 theorem trace_segment (c : Context) (js : List Nat) (s : State) (h : TraceOk c js s) :
     Segment c s (execTrace js s) js.length := by
-  induction js generalizing s with
+  cases js with
   | nil => exact segment_refl c s
-  | cons j rest ih =>
-    obtain ⟨hj, hp, hpc, ha, ht⟩ := h
-    simpa only [execTrace, List.length_cons, Nat.add_comm 1] using
-      segment_trans c s (exec (xInstr j) s) (execTrace rest (exec (xInstr j) s))
-        1 rest.length (segment_step_at c s hp j (xInstr j) (xInstr_word j hj) hpc ha)
-        (ih _ ht)
+  | cons j js =>
+    exact Machine.words_segment xInstr id _ c (j :: js) s
+      (fun k _ _ hk => ⟨xInstr_word k hk.1, hk.2.2.1, hk.2.2.2⟩) h.1.2.1 h
 
 @[simp] theorem trace_nil (s : State) : execTrace [] s = s := rfl
 

@@ -178,8 +178,9 @@ private theorem guard_segment (c : Context) (a : Abstract.State) (s : State)
       rw [exec_ccmp]
       simp [guard25, guard24, guard23, State.read, State.readX, operand, shift, BitVec.shiftLeft_zero, Width.bits,
         pc, ptr, BitVec.add_assoc, ← BitVec.ofNat_add]
-      exact congrArg (fun z => if condition (guard24 c s).flags 9 then
-        (addWithCarry ((parsed s).x 2) (~~~z) true).2 else flagsOfBits 2)
+      exact congrArg (fun z => if condition
+        (addWithCarry ((parsed s).x 0) (~~~(parsed s).x 16) true).2 (9#4) then
+          (addWithCarry ((parsed s).x 2) (~~~z) true).2 else flagsOfBits (2#4))
         (BitVec.shiftLeft_zero ((parsed s).x 17))
     refine .cons (guard25 c s) (guarded c s) _ 0 25 i25 word25 rfl (access_none rfl) ?_ (.nil _)
     simp only [i25, exec, guarded, show (guard25 c s).pc = pc c 25 from rfl]
@@ -193,7 +194,7 @@ private theorem guard_source (c : Context) (a : Abstract.State) (s : State)
   obtain ⟨h0,h1,h2,h3,h4,h5,h16,h17⟩ := hc
   change condition (addWithCarry ((parsed s).x 0) (~~~(parsed s).x 16) true).2 9 = _
   dsimp only [afterToken] at h0
-  rw [cmp64_ls, h0, h16]
+  rw [Machine.condition_ls, h0, h16]
   apply Bool.eq_iff_iff.mpr
   simp only [decide_eq_true_eq]
   have hn := c.contract.srcNoWrap
@@ -208,7 +209,7 @@ private theorem guard_dest (c : Context) (a : Abstract.State) (s : State)
       decide (c.args.cap ≤ a.out.size+32) := by
   have hc := parsed_cursors c a s h
   obtain ⟨h0,h1,h2,h3,h4,h5,h16,h17⟩ := hc
-  rw [cmp64_hs, h2, h17]
+  rw [Machine.condition_hs, h2, h17]
   have hn := c.contract.dstNoWrap
   unfold NoWrap at hn
   have hp := h.capacity
@@ -354,15 +355,14 @@ private theorem small_cap_refusal (c : Context) (a : Abstract.State) (s : State)
     unfold i64
     rw [exec_sub, operand_shift0]
     simp [State.read, Width.bits, State.readX, State.write, State.writeX, hv0, hv1]
-    exact ptr_sub c.args.src (a.pos+1) c.args.n (by omega)
-      (by have := h.limits.1; unfold Lz4Spec.maxBytes at this; omega)
+    exact ptr_sub_ptr c.args.src c.args.n (a.pos+1) (by omega)
   have hu7 : u.x 7 = BitVec.ofNat 64 len := by
     dsimp [u]; unfold i64; rw [exec_sub]
     simp [State.write, State.writeX, Width.bits, hv7]
   have htest : condition w.flags 8 = decide (c.args.n-(a.pos+1) < len) := by
     dsimp [w]; unfold i65; rw [exec_cmp, operand_shift0]
     change condition (addWithCarry (u.x 7) (~~~u.x 12) true).2 8 = _
-    rw [cmp64_hi, hu7, hu12]
+    rw [Machine.condition_hi, hu7, hu12]
     apply Bool.eq_iff_iff.mpr
     simp only [decide_eq_true_eq, BitVec.toNat_ofNat]
     have hn := h.limits.1
@@ -416,15 +416,14 @@ private theorem small_cap_refusal (c : Context) (a : Abstract.State) (s : State)
     have hp13 : p.x 13 = BitVec.ofNat 64 (c.args.cap-a.out.size) := by
       dsimp [p]; unfold i67; rw [exec_sub, operand_shift0]
       simp [State.read, Width.bits, State.readX, State.write, State.writeX, hz2, hz3, hv2, hv3]
-      exact ptr_sub c.args.dst a.out.size c.args.cap h.capacity
-        (by have := h.limits.2; unfold Lz4Spec.maxBytes at this; omega)
+      exact ptr_sub_ptr c.args.dst c.args.cap a.out.size h.capacity
     have hp7 : p.x 7 = BitVec.ofNat 64 len := by
       dsimp [p]; unfold i67; rw [exec_sub]
       simpa [State.write,State.writeX,Width.bits] using hz7
     have htest2 : condition q.flags 8 = true := by
       dsimp [q]; unfold i68; rw [exec_cmp, operand_shift0]
       change condition (addWithCarry (p.x 7) (~~~p.x 13) true).2 8 = _
-      rw [cmp64_hi, hp7, hp13]
+      rw [Machine.condition_hi, hp7, hp13]
       apply decide_eq_true
       simp only [BitVec.toNat_ofNat]
       omega

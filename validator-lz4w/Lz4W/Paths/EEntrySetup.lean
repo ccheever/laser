@@ -33,13 +33,13 @@ private theorem clamp (n k : Nat) (hk : k < 2^64) :
 
 private theorem entry11_test (c : Context) : condition (entry11 c).flags 2 = decide (17 ≤ c.args.n) := by
   change condition (addWithCarry (BitVec.ofNat 64 c.args.n) (~~~(17#64)) true).2 2 = _
-  rw [cmp64_hs]
+  rw [Machine.condition_hs]
   change decide (17 ≤ (BitVec.ofNat 64 c.args.n).toNat) = _
   rw [(entry_sizes_faithful c.contract).1]
 
 private theorem entry15_test (c : Context) : condition (entry15 c).flags 2 = decide (32 ≤ c.args.cap) := by
   change condition (addWithCarry (BitVec.ofNat 64 c.args.cap) (~~~(32#64)) true).2 2 = _
-  rw [cmp64_hs]
+  rw [Machine.condition_hs]
   change decide (32 ≤ (BitVec.ofNat 64 c.args.cap).toNat) = _
   rw [(entry_sizes_faithful c.contract).2]
 

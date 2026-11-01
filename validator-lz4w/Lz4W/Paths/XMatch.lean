@@ -59,7 +59,7 @@ theorem matchExtension : MatchExtension := by
       (by dsimp [rem]; omega)
     let b : Abstract.State := {a with pos := next, phase := .matchCopy off len}
     have hab : Abstract.step c.input c.args.cap a = b := by simp [Abstract.step, hphase, hread, b]
-    obtain ⟨habs, hans⟩ := advance_step c.input c.args.cap a b hab (by simp [hphase, phaseDepth])
+    obtain ⟨habs, hans⟩ := advance_step c.input c.args.cap a b hab (by simp [hphase, Machine.phaseRank])
     have notSmall : t.pc ≠ pc c 152 := by
       intro he
       exact pc_136_ne_152 c (hpc.symm.trans he)
