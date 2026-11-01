@@ -19,7 +19,7 @@ theorem setup_run (c : Context) (mat : Bool) (pos out : Nat) (s : State)
     (hpc : s.pc = pc c (entryWord mat)) (himage : Placed c.base s.mem)
     (hcur : s.x 0 = ptr c.args.src pos) (hend : s.x 1 = ptr c.args.src c.args.n)
     (hout : s.x 2 = ptr c.args.dst out) (hcap : s.x 3 = ptr c.args.dst c.args.cap)
-    (hsize : out ≤ c.args.cap) (hlimit : c.args.cap < 2^64)
+    (hsize : out ≤ c.args.cap)
     (hlit : mat = false → s.x 7 = 15) :
     ∃ u, Segment c s u (setupTrace mat).length ∧ ExtStable s u ∧
       ExtRegs c mat pos (initialTotal mat) (c.args.cap-out) u := by

@@ -39,8 +39,8 @@ reach the appropriate input/capacity refused cut before any literal transfer.
   composition, with a capacity frame, image preservation, initialized history,
   and live registers. This is an internal copy invariant, not a replacement
   for the frozen parse-loop relation.
-- [observed] `LCommon.follows_segment`, `follows_append`, `walk_stable`, and
-  `resume_literal_step`: actual execution-list composition and the abstract
+- [observed] `LCommon.follows_segment`, `follows_append` and
+  `resume_literal_step`, with `Machine/AbstractRank.walk_stable` (hoisted 2026-11-01): actual execution-list composition and the abstract
   continuation equality needed at a literal transition.
 - [observed] `LWildTransfer.wild32_segment` and `literalState_wild32`: the two-load
   literal wild transfer; its comparison with sequential exact transfers uses

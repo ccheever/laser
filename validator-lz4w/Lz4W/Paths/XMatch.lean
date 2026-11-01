@@ -32,7 +32,7 @@ theorem matchExtension : MatchExtension := by
     omega
   let rem := c.args.cap-a.out.size
   obtain ⟨u, hsetup, hsetupStable, hloop⟩ := setup_run c true a.pos a.out.size s
-    h.location h.image h0 h1 h2 h3 h.capacity cap64 (by intro he; cases he)
+    h.location h.image h0 h1 h2 h3 h.capacity (by intro he; cases he)
   have hsetup' : Segment c s u 2 := by simpa [setupTrace] using hsetup
   obtain ⟨t, k, hk, hbound, hrun, hloopStable, houtcome⟩ :=
     extension_run c true a.pos 19 rem u h.position (by decide) (by dsimp [rem]; omega) hloop

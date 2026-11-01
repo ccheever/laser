@@ -16,9 +16,10 @@ or assumed, and no other lane's frozen statement is proved here.
 [observed] Reusable helpers are under `Lz4W.Paths.S`, in new `Paths/` files so
 the orchestrator can hoist them later:
 
-- [observed] `SMemory.lean`: `Prefix`, `bytes_get`, `prefix_of_bytes`, `bytes_of_prefix`,
-  `write_prefix`, `transfer_prefix`, and `match_transfer` connect initialized
-  byte prefixes and sequential transfers to the periodic specification.
+- [observed] `SMemory.lean`: `match_transfer` connects sequential transfers to the
+  periodic specification. `Prefix`, `bytes_get`, `prefix_of_bytes`, `bytes_of_prefix`,
+  `write_prefix` and `transfer_prefix` now live in `Machine/Prefix.lean`
+  (hoisted 2026-11-01).
 - [observed] `SData.lean`: `snapshot_byte`, `snapshot_half`, `literal_store`,
   `match_initial`, `match18_prefix`, and `match18_take` connect snapshots,
   literal writes, and the shortcut's speculative match to logical bytes.

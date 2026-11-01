@@ -17,8 +17,8 @@ compositions use the extension-capacity tag for every parser refusal.
 - [observed] `XSemantic.lean`: `extension_relimit` preserves any result fitting
   another limit; `extension_none_or_over` characterizes early bounded refusal.
 - [observed] `XMachine.lean`: scalar add/sub/CMP and byte-load equations,
-  unsigned conditions, `ptr_sub_ptr`, `source_byte`, and `ExtStable` composition.
-  These are candidates for later hoisting; no Machine file was edited.
+  `source_byte` and `ExtStable` composition. The scalar, condition and
+  `ptr_sub_ptr` helpers now live in `Machine/Arithmetic.lean` (hoisted 2026-11-01).
 - [observed] `XTrace.lean`: `xInstr_word` certifies the extension words;
   `trace_segment` turns checked finite traces into actual safe segments.
 - [observed] `XIteration.lean`: exhaustion takes two instructions; accumulator
@@ -27,8 +27,8 @@ compositions use the extension-capacity tag for every parser refusal.
   All runs cost at most `11*(n-pos)+2`; a successful result at `next` also costs
   at most `11*(next-pos)`, which is enough for the frozen credit proof.
 - [observed] `Machine/AbstractRank.lean` now supplies `phaseRank_step`,
-  `walk_stable`, and `resume_phase_step` (hoisted 2026-11-01); the empty
-  `XResume.lean` module was removed.
+  `walk_stable`, and `resume_phase_step`, hoisted on 2026-11-01 from
+  `XResume.lean`, which was then removed.
 - [observed] `XAbstract.lean`: `literal_refused` and `match_refused` advance the
   same abstract history when parsing against remaining capacity refuses early.
 - [observed] `XSetup.lean` and `XResults.lean`: cut setup, preserved registers,
