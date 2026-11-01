@@ -5,6 +5,7 @@ integration audit in separate kernel processes. Imported proof objects remain
 trusted by this bounded replay, as on the original five-image path.
 -- @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — generate receipts only after source binding and bounded kernel replay.
 -/
+-- @ref LLP 0002.003.001#718-the-laid-out-dscan-image-proved — extend the existing receipt boundary to the proved v2 layout.
 namespace SInline.Integration
 open Lean Elab Term
 
@@ -119,7 +120,8 @@ def writeReceipt (selection : String) (owner : Name) (snapshot : String) (args :
   IO.print audit.stderr
   -- @ref LLP 0002.003.001#714-the-direct-scan-image-proved — replay the closed bridge headline rather than the older conditional assembly.
   let headline := if selection == "inline" then owner ++ `Complete
-    else if selection == "dscan" then owner ++ `Split.Bridge.Headline else owner ++ `Headline
+    else if selection == "dscan" then owner ++ `Split.Bridge.Headline
+    else if selection == "layout" then owner ++ `Proved else owner ++ `Headline
   for name in #[headline, owner ++ `Integration.Literal, owner ++ `Integration.StatementPins, target] do
     replayModule selection name
   checkCompiled selection snapshot

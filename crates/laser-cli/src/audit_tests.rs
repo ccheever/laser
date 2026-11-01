@@ -51,6 +51,12 @@ fn selected_audits_run_against_current_tree() {
             6105,
             "15c204c800f6576163a778ee6902a94d9857d850d7bc14ca60d85416a43ef806",
         ),
+        (
+            "layout",
+            "Layout.Dscan.lexer_layout_dscan_refines",
+            5948,
+            "90dbcda6de4ebf31b495964b1a0d35b2648b004b6da03bbf8305309ed2c3783b",
+        ),
     ] {
         let mut stdout = Vec::new();
         let mut stderr = Vec::new();
@@ -411,6 +417,7 @@ fn rejects_stale_receipts_and_nonstandard_axioms() {
     for (name, conditional) in [
         ("s4v2", "S4V2R.V2.lexer_shape_recipe_refines_of_rows"),
         ("dscan", "SDscan.Split.lexer_dscan_refines_of_rows"),
+        ("layout", "Layout.Dscan.lexer_layout_refines_of_instance"),
     ] {
         let root = repository_root().unwrap();
         let image = Image::select(name).unwrap();
@@ -437,6 +444,21 @@ fn rejects_stale_receipts_and_nonstandard_axioms() {
             format!("{} -> True", string(&receipt, "statement").unwrap()),
         );
         assert!(validate_receipt(&root, &image, &changed, &literal).is_err());
+        if name == "layout" {
+            // @ref LLP 0002.003.001#718-the-laid-out-dscan-image-proved — receipt text must retain the original literal candidate and universal axiom report.
+            changed = receipt.clone();
+            changed.set("statement", "Layout.Dscan.lexer_layout_dscan_refines : Validator.Showcase.FragmentV1.Refines Validator.Showcase.FragmentV1.lexerS3 Layout.Dscan.layoutImage.toArtifact");
+            assert!(validate_receipt(&root, &image, &changed, &literal).is_err());
+            let mut reports = array(&receipt, "axiomReports").unwrap().to_vec();
+            assert_eq!(
+                string(reports.last().unwrap(), "name").unwrap(),
+                "Layout.Dscan.headline"
+            );
+            reports.pop();
+            changed = receipt.clone();
+            changed.set("axiomReports", Json::Array(reports));
+            assert!(validate_receipt(&root, &image, &changed, &literal).is_err());
+        }
         changed = receipt;
         changed.set("headline", conditional);
         assert!(validate_receipt(&root, &image, &changed, &literal).is_err());
@@ -484,14 +506,14 @@ fn current_tree_check_rejects_a_changed_source_digest() {
 }
 
 #[test]
-fn all_eleven_selections_and_s6_instantiations_are_available() {
+fn all_twelve_selections_and_s6_instantiations_are_available() {
     let root = repository_root().unwrap();
     let receipt = json(&root, s6::RECEIPT).unwrap();
     let statements = array(&receipt, "statements").unwrap();
-    assert_eq!(statements.len(), 12);
+    assert_eq!(statements.len(), 13);
     for name in [
         "s3", "s4homes", "s4recipe", "s4lite", "s4v2", "inline", "promote", "clean", "tune",
-        "shape", "dscan",
+        "shape", "dscan", "layout",
     ] {
         let image = Image::select(name).unwrap();
         assert_eq!(image.name, name);
@@ -521,7 +543,7 @@ fn all_eleven_selections_and_s6_instantiations_are_available() {
     );
     assert_eq!(code, 0, "{}", String::from_utf8_lossy(&stderr));
     let text = String::from_utf8(stdout).unwrap();
-    assert_eq!(text.matches("#print axioms ").count(), 12);
+    assert_eq!(text.matches("#print axioms ").count(), 13);
     assert!(text.contains("104/104 normalization and mutation regressions passed"));
 }
 

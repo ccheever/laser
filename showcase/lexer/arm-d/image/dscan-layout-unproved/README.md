@@ -1,4 +1,14 @@
-# dscan layout experiment v2 — UNPROVED
+# dscan layout experiment v2 — historical handoff
+
+<!-- @ref LLP 0002.003.001#718-the-laid-out-dscan-image-proved — the proved measured v2 layout supersedes the unproved handoff. -->
+
+[observed] **The v2 unproved status is superseded.**
+[`Layout/Dscan/Proved.lean`](../../../../../validator-layout/Layout/Dscan/Proved.lean)
+proves the universal checker headline and the closed v2 refinement. The
+proved export and receipts now live in [`../layout/`](../layout/README.md),
+selected by `ARM_D_IMAGE=layout` and `laser audit layout`. This directory,
+its byte-identical handoff files and `v1/` are retained as historical evidence.
+The original handoff description below records the state before proof.
 
 [observed] These are measurement and proof-lane handoff artifacts, **without
 a layout theorem, receipt, audit selection or proved build route**. See

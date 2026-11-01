@@ -33,7 +33,7 @@ The bench tools accept this binary like the other arms. It adds no repository ga
 
 ## Select any audited image
 
-[observed] `ARM_D_IMAGE` and `laser audit` accept all eleven proved images:
+[observed] `ARM_D_IMAGE` and `laser audit` accept all twelve proved images:
 
 | Name | Receipt package | Receipt executable |
 |---|---|---|
@@ -48,23 +48,31 @@ The bench tools accept this binary like the other arms. It adds no repository ga
 | `tune` | `validator-tune` | `tune-receipt` |
 | `shape` | `validator-shape` | `shape-receipt` |
 | `dscan` | `validator-dscan` | `dscan-receipt` |
+| `layout` | `validator-layout` | `layout-receipt` |
 
-[observed] **Dscan is the fastest proved image**, at **0.986–1.001× arm (c)**
-in the [2026-10-30 Studio A record](../bench/recorded/2026-10-30-studio-a-dscan.md).
-Its complete 6,105 words (24,420 bytes), pool and padding included, equal
-those linked into that record's `dscan-all` binary, SHA-256
-`ce769a3df39b4ab008397a38db6435f2e49aa8d9210557a7514970e24075bd4c`.
-The proved/exported/linked LE image SHA-256 is
-`15c204c800f6576163a778ee6902a94d9857d850d7bc14ca60d85416a43ef806`;
-[the integration notes](../../../validator-dscan/SDscan/Integration/NOTES.md)
+<!-- @ref LLP 0002.003.001#718-the-laid-out-dscan-image-proved — the proved measured v2 layout supersedes the unproved handoff. -->
+
+[observed] **The laid-out dscan image (`layout`) is the fastest proved image**,
+at **0.809–0.835× arm (c)** in the
+[2026-11-01 Studio A v2 record](../bench/recorded/2026-11-01-studio-a-layout3.md#v2-the-checker-compatible-re-plan).
+All 5,948 words (23,792 bytes), pool and padding included, equal those linked
+into that record's `dscan-layout2` executable, SHA-256
+`6ec55c74d0f9c6bacefd40eb0e111a1354f8956a04053ad8fbe97190d4c62bf8`.
+The proved/exported/linked LE payload SHA-256 is
+`90dbcda6de4ebf31b495964b1a0d35b2648b004b6da03bbf8305309ed2c3783b`;
+[the integration notes](../../../validator-layout/Layout/Dscan/Integration/NOTES.md)
 give the binding and exact commands. No new timing is claimed.
+The proved export at [`image/layout/`](image/layout/README.md) is the source
+of truth; `image/dscan-layout-unproved/` remains historical evidence.
 
-[observed] The six route-(b) images use `image/<name>/` exports and receipts.
+[observed] The seven route-(b)/layout images use `image/<name>/` exports and receipts.
 Their new `Integration/Literal.lean` files pin every word and metadata field
 with kernel-checked equalities against the existing image constants. Receipt
 execution checks current source/configuration hashes, rebuilds the integration
 audit and replays its selected headline, literal, statement-pin and audit
-modules serially. Imported proof objects remain trusted by bounded replay.
+modules serially. Layout additionally pins and audits the universal checker
+headline and replays `Layout.Dscan.Proved`. Imported proof objects remain
+trusted by bounded replay.
 The proved modules and image constants are unchanged. Dscan's literal and
 decode checks now use the tracked export, so dscan's own checks need no
 untracked scan files. [observed] Its imports still reach upstream route-(b)
@@ -76,8 +84,8 @@ scratch drivers and caches. See [AUDIT.md](../AUDIT.md) for current checks.
 ```sh
 # From the repository root; this may spawn Lean, so use the lane memory guard.
 showcase/lexer/regenerate-route-b.sh   # fresh checkout only
-ARM_D_IMAGE=dscan cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
-cargo run -q -p laser-cli -- audit dscan --check --human
+ARM_D_IMAGE=layout cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
+cargo run -q -p laser-cli -- audit layout --check --human
 cargo run -q -p laser-cli -- audit s6 --check --human
 ```
 

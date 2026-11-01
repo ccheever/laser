@@ -5,6 +5,7 @@ import SInline.Integration.Literal
 then construct their canonical types without elaborating overloaded instances.
 -- @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — authenticate both sides of all eight exported equalities.
 -/
+-- @ref LLP 0002.003.001#718-the-laid-out-dscan-image-proved — extend the existing receipt boundary to the proved v2 layout.
 namespace SInline.Integration
 open Lean Elab Command
 
@@ -102,7 +103,7 @@ def checkLiteralPin (name : Name) (expected : Expr) : CommandElabM Unit := do
 
 
 def pinLiterals (selection : String) (owner image : Name) : CommandElabM Unit := do
-  let directory := (repositoryRoot / ("validator-" ++ selection) / owner.toString / "Integration").toString
+  let directory := (repositoryRoot / ("validator-" ++ selection) / (owner.toString.replace "." "/") / "Integration").toString
   for (name, expected) in ← imageLiteralPins owner directory image do
     checkLiteralPin name expected
   logInfo "Literal audit: exact canonical projections, numbers and instances for all eight fields"

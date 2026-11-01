@@ -3,6 +3,13 @@
  "packages":
  [{"type": "path",
    "scope": "",
+   "name": "«laser-layout»",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "../validator-layout",
+   "configFile": "lakefile.toml"},
+  {"type": "path",
+   "scope": "",
    "name": "«laser-dscan»",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
@@ -76,8 +83,7 @@
    "name": "«laser-s4shape»",
    "manifestFile": "lake-manifest.json",
    "inherited": true,
-   "dir":
-   "../validator-dscan/../validator-shape/../validator-tune/../validator-clean/../validator-promote/../validator-inline/../validator-s4shape",
+   "dir": "../validator-layout/../validator-s4v2r/../validator-s4shape",
    "configFile": "lakefile.toml"}],
  "name": "«laser-s6final»",
  "lakeDir": ".lake",

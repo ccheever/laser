@@ -48,6 +48,8 @@ fn main() {
         Some("shape") => Some(("shape", "validator-shape", "shape-receipt")),
         // @ref LLP 0002.003.001#714-the-direct-scan-image-proved — link the audited direct-scan words through the common harness.
         Some("dscan") => Some(("dscan", "validator-dscan", "dscan-receipt")),
+        // @ref LLP 0002.003.001#718-the-laid-out-dscan-image-proved — link the proved v2 layout through the audited path.
+        Some("layout") => Some(("layout", "validator-layout", "layout-receipt")),
         _ => None,
     };
     let (selected_name, package, receipt) =
@@ -57,7 +59,9 @@ fn main() {
         !experiment || (!named && selection.is_some() && words.is_some() && !force_standin),
         "ARM_D_UNPROVED_EXPERIMENT requires explicit experimental JSON and words paths"
     );
-    let route = ["inline", "promote", "clean", "tune", "shape", "dscan"];
+    let route = [
+        "inline", "promote", "clean", "tune", "shape", "dscan", "layout",
+    ];
     let v2r = !matches!(selected_name, "s3" | "s4homes" | "s4recipe");
     let (image, words, standin) = if named {
         assert!(
@@ -248,7 +252,8 @@ extern "C" {{
                 "clean" => "SClean",
                 "tune" => "STune",
                 "shape" => "SShape",
-                _ => "SDscan",
+                "dscan" => "SDscan",
+                _ => "Layout",
             };
             println!(
                 "cargo:rerun-if-changed={}",

@@ -1,5 +1,5 @@
 name = "laser-layout"
-defaultTargets = ["Layout.Audit", "Layout.Dscan.Audit"]
+defaultTargets = ["Layout.Audit", "Layout.Dscan.Audit", "Layout.Dscan.Integration.Axioms"]
 
 [[require]]
 name = "laser-validator"
@@ -17,3 +17,8 @@ path = "../validator-dscan"
 name = "Layout"
 precompileModules = false
 moreLeanArgs = ["-M", "30000"]
+
+[[lean_exe]]
+name = "layout-receipt"
+root = "Layout.Dscan.Integration.Receipt"
+needs = ["+Layout.Dscan.Integration.Axioms:olean"]

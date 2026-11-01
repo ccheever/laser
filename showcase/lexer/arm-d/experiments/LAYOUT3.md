@@ -1,8 +1,19 @@
-# Block layout on dscan: an unproved image, measured on Studio B
+# Block layout on dscan: historical experiment, v2 now proved
 
-**Status:** Unproved; unofficial Studio B measurements; no theorem or receipt
+**Status:** [observed] v2 proof and integration supersede the original unproved status; v1 remains unproved
 **Author:** Codex, lane sc-layout-dscan
 **Date:** 2026-11-01 UTC
+
+<!-- @ref LLP 0002.003.001#718-the-laid-out-dscan-image-proved — the proved measured v2 layout supersedes the unproved handoff. -->
+
+[observed] **Superseded status (2026-11-01).**
+[`Layout/Dscan/Proved.lean`](../../../../validator-layout/Layout/Dscan/Proved.lean)
+now proves both the universal checker headline and the closed v2 refinement,
+with standard axioms only. S6 and `laser audit layout` bind the
+[`image/layout/`](../image/layout/README.md) export to the measured v2 binary.
+The [Studio A v2 record](../../bench/recorded/2026-11-01-studio-a-layout3.md#v2-the-checker-compatible-re-plan)
+measures 0.809–0.835× arm (c). The text below retains the original experiment's
+status at measurement time; `image/dscan-layout-unproved/` is kept as history.
 
 [observed] The original report below records **v1**, now preserved under
 [`image/dscan-layout-unproved/v1/`](../image/dscan-layout-unproved/v1/README.md).
@@ -331,6 +342,11 @@ passes (exit 0). Grok's two wording findings, on the `insertJump` filler
 blocks and on `newStart` keys, are folded into the text above.
 
 ## v2: checker-compatible re-plan
+
+[observed] **Status superseded:** v2 is now the proved `layout` image in
+[`Layout/Dscan/Proved.lean`](../../../../validator-layout/Layout/Dscan/Proved.lean),
+with S6 and `laser audit layout` receipts. The evaluation-only account below
+records the original pre-proof checks; no measurement has been rerun.
 
 [observed] Lane sc-layout-dscan2, 2026-11-01: the frozen
 `validator-layout/Layout/Dscan/Checker.lean` permits opaque blocks only with

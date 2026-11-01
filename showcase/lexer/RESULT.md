@@ -14,21 +14,23 @@ for the bound lexer fragment.
 [observed] The core finds token spans and refusals. The run excludes file
 reading, input validation, buffer setup, value conversion and JSON projection;
 the theorem excludes value conversion and projection. The fastest proved image
-is now **dscan**: **0.986–1.001× arm (c)**, the same Laser lexer through C and
-`clang -O3`, across the development and held-out sessions in the
-[2026-10-30 Studio A record](bench/recorded/2026-10-30-studio-a-dscan.md).
-It takes 3.236–3.239 ms on development and 2.296–2.308 ms on held-out,
-1.86–1.93× the hand-written NEON Rust lexer, arm (b). That record measured
-`dscan-all` before its proof; the complete linked image is now bound to the
-proved constant, word for word, in the
-[integration notes](../../validator-dscan/SDscan/Integration/NOTES.md).
-No new timing run is included. Shape's earlier result was 1.37–1.41× arm (c).
+is now **the laid-out dscan image (`layout`)**: **0.809–0.835× arm (c)**,
+the same Laser lexer through C and `clang -O3`, across the development and
+held-out v2 sessions in the
+[2026-11-01 Studio A record](bench/recorded/2026-11-01-studio-a-layout3.md#v2-the-checker-compatible-re-plan).
+That record measured `dscan-layout2` before its proof; all 5,948 linked words,
+including pool and padding, now equal the proved SliceG constant and the
+[tracked export](arm-d/image/layout/lexer-image.words). The
+[integration notes](../../validator-layout/Layout/Dscan/Integration/NOTES.md)
+give the SHA-256 chain. No new timing run is included. The earlier proved
+`dscan` measured 0.986–1.001× arm (c).
 
-[inferred] This reaches the registered parity minimum with essentially zero
-margin. Studio A was busy during the recorded run; the evidence supports
-parity at that session's resolution, without a robust speed advantage over C.
-The plan and decisions are in
-[LLP 0002.003](../../llp/0002.003-validated-native-backend.rfc.md) §11 and
+<!-- @ref LLP 0002.003.001#718-the-laid-out-dscan-image-proved — the proved measured v2 layout supersedes the unproved handoff. -->
+
+[inferred] These sessions put the proved image about 17% ahead of arm (c)
+on this workload. The recorded shared-machine measurements do not establish
+confidence bounds or a result on other workloads. The plan and decisions are
+in [LLP 0002.003](../../llp/0002.003-validated-native-backend.rfc.md) §11 and
 [LLP 0002.003.001](../../llp/0002.003.001-s4-search-record.research.md).
 
 ## 1. What is proved
@@ -57,12 +59,12 @@ definitions in
 [`validator-s6final/S6Final/Headlines.lean`](../../validator-s6final/S6Final/Headlines.lean):
 
 ```lean
-theorem dscan_source_refines : S6.Root.SourceRefines SDscan.dscanImage.toArtifact
+theorem layout_source_refines : S6.Root.SourceRefines Layout.Dscan.layoutImage.toArtifact
 ```
 
 [observed] It applies `S6.source_refines` to this image's own theorem below. The shared
 S6 receipt records exactly `propext`, `Classical.choice` and `Quot.sound` for
-the generic theorem and all eleven instantiations, with zero admissions.
+the generic theorem and all twelve instantiations, with zero admissions.
 Its current declaration and source counts are captured in the
 [S6 receipt](arm-d/image/s6/audit-receipt.json); it finds no project execution
 overrides. The source inventory includes tracked and new unignored sources,
@@ -74,15 +76,17 @@ trap correspondence. Its definition is in
 [`S6/Root/Refinement.lean`](../../validator-s6/S6/Root/Refinement.lean).
 
 [observed] **The image theorem.** For the same image, in
-[`validator-dscan/SDscan/Split/Bridge/Headline.lean`](../../validator-dscan/SDscan/Split/Bridge/Headline.lean):
+[`validator-layout/Layout/Dscan/Proved.lean`](../../validator-layout/Layout/Dscan/Proved.lean):
 
 ```lean
-theorem SDscan.Split.Bridge.lexer_dscan_refines : Refines lexerS3 SDscan.dscanImage.toArtifact
+theorem Layout.Dscan.lexer_layout_dscan_refines :
+  Refines lexerS3 (Layout.Dscan.Candidate.image
+    ⟨Layout.Dscan.SliceG.words, Layout.Dscan.SliceG.map⟩).toArtifact
 ```
 
 [observed] `#print axioms` reports exactly `propext`, `Classical.choice` and
 `Quot.sound` for the headline; the new literal theorem uses only standard
-axioms. The [dscan receipt](arm-d/image/dscan/audit-receipt.json) records
+axioms. The [layout receipt](arm-d/image/layout/audit-receipt.json) records
 the literal report and the admission audit's declaration counts. It finds no
 `sorry` and no added axiom, and no project declaration with an
 `implemented_by` or `extern` override.
@@ -92,7 +96,7 @@ the literal report and the admission audit's declaration counts. It finds no
 [`RefinesAt`](../../validator/Validator/Showcase/FragmentV1Relation.lean)
 say the following. `Refines` places and enters whatever words the image
 contains (`ArtifactEntryFor`, `MachineEntry`). A separate literal theorem,
-`dscanImage_words_literal`, pins those words, and the audit checks the
+`Layout.Dscan.layoutImage_words_literal`, pins those words, and the audit checks the
 image file against it.
 
 For every input that meets `InputContract`, `MachineEntry` and
@@ -123,7 +127,7 @@ Along the way, the machine code:
 Termination on valid inputs is part of the statement. The theorem says
 nothing about inputs that violate the contract.
 
-[observed] **All eleven proved images.** Each refines the same frozen `lexerS3`;
+[observed] **All twelve proved images.** Each refines the same frozen `lexerS3`;
 `laser audit <name>` selects its corresponding source instantiation and literal receipt:
 
 | Image | Theorem | Words |
@@ -138,7 +142,8 @@ nothing about inputs that violate the contract.
 | clean | `SClean.lexer_clean_refines` | 6,105 |
 | tune | `STune.lexer_tuned_refines` | 6,105 |
 | shape | `SShape.lexer_shaped_refines` | 6,105 |
-| **dscan** | `SDscan.Split.Bridge.lexer_dscan_refines` | 6,105 |
+| dscan | `SDscan.Split.Bridge.lexer_dscan_refines` | 6,105 |
+| **layout** | `Layout.Dscan.lexer_layout_dscan_refines` | 5,948 |
 
 - **S3**, the first proved image, was produced by the generic verified
   lowering.
@@ -163,6 +168,14 @@ records the proof. S6 and `laser audit dscan` bind it to all 6,105 words,
 including the 309-byte pool and padding. The LE image SHA-256 is
 `15c204c800f6576163a778ee6902a94d9857d850d7bc14ca60d85416a43ef806`.
 
+[observed] `layout` reorders dscan's blocks, with checked branch/ADR
+relocation and unchanged pool/padding contents. `Layout.Dscan.headline`
+covers every candidate accepted by the frozen checker; its closed v2
+instance is the image theorem above. The integration alias `layoutImage`
+is structurally pinned to that theorem's literal words/map pair. The historical
+[`image/dscan-layout-unproved/`](arm-d/image/dscan-layout-unproved/README.md)
+is retained as evidence; the proved export is now `image/layout/`.
+
 ## 2. What is trusted
 
 [observed] `laser audit <image>` prints the trusted base, resolved to file
@@ -183,7 +196,7 @@ It follows LLP 0002.003 §3.1 after S6's exit criterion in §4:
    remain evidence.
 5. **The entry contract:** calling convention, buffer layout and padding.
 6. **The source meaning and independent source binding.** `S6.source_refines`
-   and the eleven `S6Final.*_source_refines` instantiations prove source completion
+   and the twelve `S6Final.*_source_refines` instantiations prove source completion
    and the same observation as each image. The surface syntax, arithmetic,
    permissions, control flow, declarations, literal-kind reconstruction, joint
    boundary and root entry/observation definitions express the trusted meaning.
@@ -223,15 +236,15 @@ not prove the OS, the harness or the benchmark.
 
 ## 3. Results
 
-[observed] **Fastest proved image (dscan).** The recorded `dscan-all`
-executable is SHA-256
-`ce769a3df39b4ab008397a38db6435f2e49aa8d9210557a7514970e24075bd4c`.
-Its complete symbol-backed image equals the proved export. The four recorded
-session ratios to arm (c) are **1.001, 0.990, 0.990, 0.986** (dev forward,
-dev reversed, held-out forward, held-out reversed). See the
-[record](bench/recorded/2026-10-30-studio-a-dscan.md) for load and noise;
-the older tables below retain their original images and measurements.
-
+[observed] **Fastest proved image (`layout`).** The measured v2
+`dscan-layout2` executable has SHA-256
+`6ec55c74d0f9c6bacefd40eb0e111a1354f8956a04053ad8fbe97190d4c62bf8`.
+Its complete symbol-backed image equals the proved export: 23,792 bytes,
+SHA-256 `90dbcda6de4ebf31b495964b1a0d35b2648b004b6da03bbf8305309ed2c3783b`.
+The four Studio A session ratios to arm (c) are **0.809, 0.823, 0.830, 0.835**
+(dev order 1, dev order 2, held-out order 1, held-out order 2). See the
+[v2 record](bench/recorded/2026-11-01-studio-a-layout3.md#v2-the-checker-compatible-re-plan)
+for load and method; the older tables below retain their dated measurements.
 
 [observed] **Inputs.** The corpus is the 620 `.contract` files of the exact2
 repository at `82556569`. They are split by the SHA-256 of their paths into
@@ -337,9 +350,9 @@ counts come back in x0–x2.
 ```sh
 showcase/lexer/regenerate-route-b.sh # Route (b) input replay and original hash pins; ~20s with warm Lean dependencies (Studio B).
 # The audit: trusted base, headline, axioms, admissions, image hash.
-cargo run -q -p laser-cli -- audit dscan --human
+cargo run -q -p laser-cli -- audit layout --human
 # The same, re-running Lean's audit and a bounded kernel replay.
-cargo run -q -p laser-cli -- audit dscan --check --human
+cargo run -q -p laser-cli -- audit layout --check --human
 # The shared S6 theorem/instantiation axiom audit, without image replay.
 cargo run -q -p laser-cli -- audit s6 --check --human
 # Full-closure kernel replay of V2's image theorem (S4V2R.Axioms). It does
@@ -349,10 +362,10 @@ cargo run -q -p laser-cli -- audit s6 --check --human
 (cd validator-s4v2r && lake build && LEAN_NUM_THREADS=1 lake env leanchecker --fresh S4V2R.Axioms)
 # Build the timed binary. The build runs the receipt and the independent
 # Python literal check.
-ARM_D_IMAGE=dscan RUSTFLAGS='-C target-cpu=native' \
-  CARGO_TARGET_DIR=showcase/lexer/arm-d/target/dscan \
+ARM_D_IMAGE=layout RUSTFLAGS='-C target-cpu=native' \
+  CARGO_TARGET_DIR=showcase/lexer/arm-d/target/layout \
   cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
-showcase/lexer/arm-d/target/dscan/release/arm-d --goldens ladder/02-lexer/fixtures
+showcase/lexer/arm-d/target/layout/release/arm-d --goldens ladder/02-lexer/fixtures
 ```
 
 [observed] **Corpus and timing.** Regenerating the corpus needs a clone of
@@ -400,10 +413,11 @@ arm (b) needs no port of it (LLP 0002.003.001 decision 13).
 
 ## 6. Limits
 
-- [observed] **Speed.** Dscan measures 0.986–1.001× arm (c) in the
-  [recorded Studio A sessions](bench/recorded/2026-10-30-studio-a-dscan.md).
-  Load was 3.66–4.46; the spread is wider than its margin. The image uses
-  cursor-local NEON scans over shape's scalar walker. The earlier shape
+- [observed] **Speed.** The laid-out image measures 0.809–0.835× arm (c) in the
+  [recorded Studio A v2 sessions](bench/recorded/2026-11-01-studio-a-layout3.md#v2-the-checker-compatible-re-plan).
+  The v2 run reports one-minute load 2.25–2.59. These are four session
+  ratios on one machine. The image uses block layout over dscan's
+  cursor-local NEON scans and shape's scalar walker. The earlier shape
   design and measurements remain evidence for the unchanged scalar work.
 - [observed] **Source meaning and binding are trusted.** S6 covers the bound
   closed lexer fragment, with the same entry contract and observation as the

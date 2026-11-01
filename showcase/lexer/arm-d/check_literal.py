@@ -63,6 +63,8 @@ ROUTE_IMAGES = {
     "shape": ("SShape", "shapedImage", "Image", "19a107f43d90f4a698555f82efd6f69f8974b2da8c0362fb749d348ef76a3480"),
     # @ref LLP 0002.003.001#714-the-direct-scan-image-proved — bind the complete direct-scan literal to the measured image.
     "dscan": ("SDscan", "dscanImage", "Image", "15c204c800f6576163a778ee6902a94d9857d850d7bc14ca60d85416a43ef806"),
+    # @ref LLP 0002.003.001#718-the-laid-out-dscan-image-proved — bind SliceG's complete measured v2 array.
+    "layout": ("Layout.Dscan", "layoutImage", "Integration.Image", "90dbcda6de4ebf31b495964b1a0d35b2648b004b6da03bbf8305309ed2c3783b"),
 }
 IMAGES = ("s3", "s4homes", "s4recipe", *V2R_IMAGES, *ROUTE_IMAGES)
 
@@ -239,7 +241,7 @@ def route_source_literals(image):
     fields = [(f"{image_name}_words_literal", "words"), (f"{image_name}_wordCount", "words.length")]
     fields += [(f"{image_name}_{field}_literal", field) for field in
                ("entryOffset", "codeWords", "codeBitmap", "poolOffsets", "frameBytes", "frameAlign")]
-    source = ROOT / f"validator-{image}/{namespace}/Integration/Literal.lean"
+    source = ROOT / f"validator-{image}/{namespace.replace('.', '/')}/Integration/Literal.lean"
     values = generated_declarations(source.read_text(), f"{namespace}.{module}", fields,
         [("maxRecDepth", "1000000"), ("maxHeartbeats", "0"), ("Elab.async", "false")],
         [f"{image_name}_words_literal"], namespace, image_name=image_name)

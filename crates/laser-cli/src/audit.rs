@@ -122,7 +122,15 @@ impl Image {
                 "SDscan.dscanImage_words_literal",
                 "SDscan/Integration/StatementPins.lean",
             ),
-            _ => return Err("audit image must be s3, s4homes, s4recipe, s4lite, s4v2, inline, promote, clean, tune, shape or dscan".into()),
+            // @ref LLP 0002.003.001#718-the-laid-out-dscan-image-proved — use the closed v2 instance and complete literal.
+            "layout" => (
+                "validator-layout",
+                "Layout.Dscan.Integration.Axioms",
+                "Layout.Dscan.lexer_layout_dscan_refines",
+                "Layout.Dscan.layoutImage_words_literal",
+                "Layout/Dscan/Integration/StatementPins.lean",
+            ),
+            _ => return Err("audit image must be s3, s4homes, s4recipe, s4lite, s4v2, inline, promote, clean, tune, shape, dscan or layout".into()),
         };
         let name = match name {
             "s3" => "s3",
@@ -136,6 +144,7 @@ impl Image {
             "tune" => "tune",
             "shape" => "shape",
             "dscan" => "dscan",
+            "layout" => "layout",
             _ => unreachable!("validated image selection"),
         };
         Ok(Self {
@@ -175,6 +184,7 @@ impl Image {
             "tune" => "validator-tune/STune/Headline.lean",
             "shape" => "validator-shape/SShape/Headline.lean",
             "dscan" => "validator-dscan/SDscan/Split/Bridge/Headline.lean",
+            "layout" => "validator-layout/Layout/Dscan/Proved.lean",
             _ => unreachable!("validated image selection"),
         }
     }
@@ -182,7 +192,7 @@ impl Image {
     pub fn source_audit_trace(&self) -> String {
         if matches!(
             self.name,
-            "inline" | "promote" | "clean" | "tune" | "shape" | "dscan"
+            "inline" | "promote" | "clean" | "tune" | "shape" | "dscan" | "layout"
         ) {
             "validator-inline/.lake/build/lib/lean/SInline/Integration/Context.trace".into()
         } else {
@@ -198,7 +208,7 @@ impl Image {
     pub fn replay_source(&self) -> String {
         if matches!(
             self.name,
-            "inline" | "promote" | "clean" | "tune" | "shape" | "dscan"
+            "inline" | "promote" | "clean" | "tune" | "shape" | "dscan" | "layout"
         ) {
             "validator-inline/SInline/Integration/Receipt.lean".into()
         } else {
@@ -219,6 +229,9 @@ impl Image {
             "Validator.Lower.FragmentV1.raw_run_of_completion",
             "Validator.Lower.FragmentV1.completed_run_abi",
         ];
+        if self.name == "layout" {
+            names.push("Layout.Dscan.headline");
+        }
         if self.name == "s3" {
             names.extend(["Validator.S3.lexer_arm64_run", "Validator.S3.lexer_abi"]);
         }
@@ -550,6 +563,15 @@ pub(crate) fn validate_receipt(
         image.headline,
         image.literal.strip_suffix("_words_literal").unwrap()
     );
+    // @ref LLP 0002.003.001#718-the-laid-out-dscan-image-proved — the original theorem names the literal candidate, not the integration alias.
+    let expected = if image.name == "layout" {
+        format!(
+            "{} : Validator.Showcase.FragmentV1.Refines Validator.Showcase.FragmentV1.lexerS3 (Layout.Dscan.Candidate.mk Layout.Dscan.SliceG.words Layout.Dscan.SliceG.map).image.toArtifact",
+            image.headline
+        )
+    } else {
+        expected
+    };
     let statement = string(receipt, "statement")?
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -807,6 +829,7 @@ fn report(root: &Path, image: &Image, fresh: bool) -> Result<String, String> {
         "tune" => "validator-tune/STune/Integration/Literal.lean",
         "shape" => "validator-shape/SShape/Integration/Literal.lean",
         "dscan" => "validator-dscan/SDscan/Integration/Literal.lean",
+        "layout" => "validator-layout/Layout/Dscan/Integration/Literal.lean",
         _ => unreachable!("validated image selection"),
     };
     file_line(root, literal_source, &mut text)?;

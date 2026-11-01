@@ -510,7 +510,7 @@ class RouteLiteralCheckTests(V2RecipeLiteralCheckTests):
         original = Path.read_text
         for image in self.images:
             namespace, name, _, _ = API["ROUTE_IMAGES"][image]
-            target = API["ROOT"] / f"validator-{image}/{namespace}/Integration/Literal.lean"
+            target = API["ROOT"] / f"validator-{image}/{namespace.replace('.', '/')}/Integration/Literal.lean"
             text = original(target)
             for changed in (text + "\ndef extra := 0\n",
                             text.replace(f"namespace {namespace}", f"namespace {namespace}.Decoy"),
@@ -529,7 +529,7 @@ class RouteLiteralCheckTests(V2RecipeLiteralCheckTests):
             for package in API["route_roots"](image):
                 if not package.startswith("validator-"): continue
                 namespace = {"validator-inline": "SInline", "validator-promote": "SPromote",
-                             "validator-clean": "SClean", "validator-tune": "STune", "validator-shape": "SShape", "validator-dscan": "SDscan"}.get(package)
+                             "validator-clean": "SClean", "validator-tune": "STune", "validator-shape": "SShape", "validator-dscan": "SDscan", "validator-layout": "Layout/Dscan"}.get(package)
                 if namespace:
                     sources += [f"{package}/{namespace}/Integration/Literal.lean",
                                 f"{package}/{namespace}/Integration/Axioms.lean"]

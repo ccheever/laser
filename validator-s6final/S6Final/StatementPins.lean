@@ -1,5 +1,6 @@
 import S6Final.Headlines
 import Lean
+import Layout.Dscan.Integration.StatementPins
 
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — reject changed canonical images and added source-completion premises.
 namespace S6Final.Audit
@@ -16,7 +17,8 @@ def imagePins : Array (Name × Name) := #[
   (``S6Final.clean_source_refines, ``SClean.cleanImage),
   (``S6Final.tune_source_refines, ``STune.tunedImage),
   (``S6Final.shape_source_refines, ``SShape.shapedImage),
-  (``S6Final.dscan_source_refines, ``SDscan.dscanImage)]
+  (``S6Final.dscan_source_refines, ``SDscan.dscanImage),
+  (``S6Final.layout_source_refines, ``Layout.Dscan.layoutImage)]
 
 private def genericType : Expr :=
   mkForall `image .default (mkConst ``Validator.Showcase.FragmentV1.FragmentV1Machine.Artifact)
@@ -41,7 +43,7 @@ private def imageAlias := S4V2R.V2.shapeRecipeImage
 def statementPins : CommandElabM Unit := do
   for (name, expected) in headlinePins do
     checkType (← getConstInfo name).type expected
-  logInfo "Statement audit: exact generic S6 type and eleven unconditional canonical image types"
+  logInfo "Statement audit: exact generic S6 type and twelve unconditional canonical image types"
 
 def statementPinRegressions : CommandElabM Unit := do
   for (_, expected) in headlinePins do

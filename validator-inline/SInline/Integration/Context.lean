@@ -2,10 +2,11 @@ import SInline.Integration.Sources
 import S4V2R.SourceAudit
 
 /-! [inferred] Route (b) extends the existing literal receipt scope by its
-prefix of the five optimization packages. All source bytes and configuration
+prefix of the optimization, direct-scan and layout packages. All source bytes and configuration
 are bound at compilation and compared again before and after replay.
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — keep receipt scope explicit and reject stale compiled drivers.
 -/
+-- @ref LLP 0002.003.001#718-the-laid-out-dscan-image-proved — extend the existing receipt boundary to the proved v2 layout.
 namespace SInline.Integration
 open Lean Elab Term
 
@@ -15,7 +16,7 @@ elab "route_repository_root%" : term => do
 
 def repositoryRoot : System.FilePath := System.FilePath.mk route_repository_root%
 -- @ref LLP 0002.003.001#713-route-b-integration-s6-and-laser-audit-cover-every-proved-image — dscan extends the same cumulative receipt scope.
-def selections : Array String := #["inline", "promote", "clean", "tune", "shape", "dscan"]
+def selections : Array String := #["inline", "promote", "clean", "tune", "shape", "dscan", "layout"]
 
 def packages (selection : String) : Array String :=
   #["validator", "validator-s4homes", "validator-s4shape", "validator-s4v2r"] ++

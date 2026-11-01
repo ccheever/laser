@@ -10,6 +10,8 @@ import SClean.Headline
 import STune.Headline
 import SShape.Headline
 import SDscan.Split.Bridge.Headline
+import Layout.Dscan.Proved
+import Layout.Dscan.Integration.Image
 
 -- @ref LLP 0002.003#4-sequence-gates-and-cost — instantiate S6 with each image's own unconditional headline.
 namespace S6Final
@@ -48,5 +50,9 @@ theorem shape_source_refines : S6.Root.SourceRefines SShape.shapedImage.toArtifa
 -- @ref LLP 0002.003.001#714-the-direct-scan-image-proved — compose the closed direct-scan headline with the existing source theorem.
 theorem dscan_source_refines : S6.Root.SourceRefines SDscan.dscanImage.toArtifact :=
   S6.source_refines _ SDscan.Split.Bridge.lexer_dscan_refines
+
+-- @ref LLP 0002.003.001#718-the-laid-out-dscan-image-proved — compose the measured layout image with S6 and pin its artifact boundary.
+theorem layout_source_refines : S6.Root.SourceRefines Layout.Dscan.layoutImage.toArtifact :=
+  S6.source_refines _ Layout.Dscan.lexer_layout_dscan_refines
 
 end S6Final

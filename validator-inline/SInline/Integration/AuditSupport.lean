@@ -6,6 +6,7 @@ all owned declarations and the reachable kernel declarations. Existing route
 proofs and their statement pins remain imported without changes.
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — the receipt must report actual kernel declarations and an empty admission set.
 -/
+-- @ref LLP 0002.003.001#718-the-laid-out-dscan-image-proved — extend the existing receipt boundary to the proved v2 layout.
 namespace SInline.Integration
 open Lean Elab Command
 
@@ -29,25 +30,28 @@ private partial def reachable (name : Name) : StateRefT NameSet CommandElabM Uni
 
 private def project (name : Name) : Bool :=
   #[`Validator, `LaserFragment, `S4Homes, `S4Shape, `S4V2R, `ShapeRewrite,
-    `SInline, `SPromote, `SClean, `STune, `SShape, `SDscan].contains name.getRoot
+    `SInline, `SPromote, `SClean, `STune, `SShape, `SDscan, `Layout].contains name.getRoot
 
 private def checkHeadlineType (actual expected : Expr) : CommandElabM Unit := do
   unless actual == expected do throwError "headline differs from exact unconditional canonical type"
 
-def pinHeadline (headline image : Name) : CommandElabM Unit := do
+def pinHeadlineExpr (headline : Name) (image : Expr) : CommandElabM Unit := do
   let expected := mkApp2 (mkConst ``Validator.Showcase.FragmentV1.Refines)
     (mkConst ``Validator.Showcase.FragmentV1.lexerS3)
-    (mkApp (mkConst ``Validator.Lower.FragmentV1.Image.toArtifact) (mkConst image))
+    (mkApp (mkConst ``Validator.Lower.FragmentV1.Image.toArtifact) image)
   checkHeadlineType (← getConstInfo headline).type expected
   let weakened := mkForall `premise .default (mkConst ``True) expected
   let rejected ← try checkHeadlineType weakened expected; pure false catch _ => pure true
   unless rejected do throwError "added-premise regression failed"
-  for target in #[image, ``Validator.Showcase.FragmentV1.lexerS3] do
-    let changed := expected.replace fun e => if e.isConstOf target then some (mkConst ``True) else none
+  for target in #[image, mkConst ``Validator.Showcase.FragmentV1.lexerS3] do
+    let changed := expected.replace fun e => if e == target then some (mkConst ``True) else none
     unless changed != expected do throwError "canonical substitution did not apply"
     let rejected ← try checkHeadlineType changed expected; pure false catch _ => pure true
     unless rejected do throwError "canonical constant substitution regression failed"
   logInfo "Statement audit: exact unconditional canonical headline; premise and constant substitutions rejected"
+
+def pinHeadline (headline image : Name) : CommandElabM Unit :=
+  pinHeadlineExpr headline (mkConst image)
 
 def audit (selection : String) (owner headline : Name) (literals : Array Name) : CommandElabM Unit := do
   S4V2R.Audit.checkKernelOptions (← getOptions)
@@ -75,7 +79,7 @@ def audit (selection : String) (owner headline : Name) (literals : Array Name) :
     let moduleName := match env.getModuleIdxFor? name with
       | some i => env.header.moduleNames[i.toNat]!
       | none => env.mainModule
-    if moduleName.getRoot == owner then
+    if owner.isPrefixOf moduleName then
       owned := owned+1
       if (expressions info).any (·.hasSorry) then throwError "owned admission: {name}"
       if let .axiomInfo _ := info then throwError "owned added axiom: {name}"

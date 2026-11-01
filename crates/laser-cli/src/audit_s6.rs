@@ -17,6 +17,7 @@ const ROOTS: &[&str] = &[
     "validator-tune",
     "validator-shape",
     "validator-dscan",
+    "validator-layout",
     "validator-s6",
     PACKAGE,
     "showcase/lexer/fragment/ir",
@@ -33,6 +34,7 @@ const PACKAGES: &[&str] = &[
     "validator-tune",
     "validator-shape",
     "validator-dscan",
+    "validator-layout",
     "validator-s6",
     PACKAGE,
 ];
@@ -80,6 +82,7 @@ const NAMES: &[&str] = &[
     "S6Final.tune_source_refines",
     "S6Final.shape_source_refines",
     "S6Final.dscan_source_refines",
+    "S6Final.layout_source_refines",
 ];
 const IMAGES: &[&str] = &[
     "Validator.Lower.FragmentV1Alloc.lexerImage",
@@ -93,6 +96,7 @@ const IMAGES: &[&str] = &[
     "STune.tunedImage",
     "SShape.shapedImage",
     "SDscan.dscanImage",
+    "Layout.Dscan.layoutImage",
 ];
 const ROUND_TRIPS: &str = "23/23 source round trips passed";
 const REGRESSIONS: &str = "104/104 normalization and mutation regressions passed";
@@ -206,7 +210,7 @@ pub(super) fn validate(root: &Path, receipt: &Json) -> Result<(), String> {
     let reports = array(receipt, "axiomReports")?;
     require(
         statements.len() == NAMES.len() && reports.len() == NAMES.len(),
-        "S6 receipt must bind the generic theorem and all eleven instantiations",
+        "S6 receipt must bind the generic theorem and all twelve instantiations",
     )?;
     for (index, name) in NAMES.iter().enumerate() {
         require(

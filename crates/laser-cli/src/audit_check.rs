@@ -284,6 +284,12 @@ pub(crate) fn fresh(root: &Path, image: &Image, refresh: bool) -> Result<(), Str
         "import {}\nimport Validator.Lower.FragmentV1.Refinement\nset_option pp.fullNames true\nset_option format.width 1000\n#eval IO.println \"LASER_STATEMENT_BEGIN\"\n#check @{}\n#eval IO.println \"LASER_STATEMENT_END\"\n",
         image.audit, image.headline
     );
+    if image.name == "layout" {
+        script = script.replace(
+            "set_option pp.fullNames true",
+            "set_option pp.fullNames true\nset_option pp.structureInstances false",
+        );
+    }
     for name in [image.headline, image.literal]
         .into_iter()
         .chain(image.supporting())

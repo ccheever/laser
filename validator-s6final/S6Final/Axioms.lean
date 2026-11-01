@@ -3,7 +3,7 @@ import S4V2R.SourceAudit
 import SInline.Integration.Sources
 
 /-!
-[inferred] Audit the exact empty admission set over all twelve headlines,
+[inferred] Audit the exact empty admission set over all thirteen headlines,
 including opaque bodies and inductive constructors. No proof is accepted from
 an executable override. Source API checks reuse the existing S4 scanner.
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — exact S6 statements, admissions and standard axioms only.
@@ -20,6 +20,7 @@ an executable override. Source API checks reuse the existing S4 scanner.
 #print axioms S6Final.tune_source_refines
 #print axioms S6Final.shape_source_refines
 #print axioms S6Final.dscan_source_refines
+#print axioms S6Final.layout_source_refines
 
 namespace S6Final.Audit
 open Lean Elab Command
@@ -57,7 +58,7 @@ private def checkExactAdmissions (actual : Array Name) : CommandElabM Unit := do
 
 private def projectModule (name : Name) : Bool :=
   #[`Validator, `LaserFragment, `S4Homes, `S4Shape, `S4V2R, `ShapeRewrite,
-    `SInline, `SPromote, `SClean, `STune, `SShape, `SDscan, `S6, `S6Final].contains name.getRoot
+    `SInline, `SPromote, `SClean, `STune, `SShape, `SDscan, `Layout, `S6, `S6Final].contains name.getRoot
 
 run_cmd do
   S4V2R.Audit.checkKernelOptions (← getOptions)
@@ -106,7 +107,7 @@ run_cmd do
   SInline.Integration.sourceInventoryRegressions
   let packages := #["validator", "validator-s4homes", "validator-s4shape", "validator-s4v2r",
     "validator-s6", "validator-s6final", "validator-inline", "validator-promote",
-    "validator-clean", "validator-tune", "validator-shape", "validator-dscan"]
+    "validator-clean", "validator-tune", "validator-shape", "validator-dscan", "validator-layout"]
   for package in packages do
     let config ← IO.FS.readFile (root / package / "lakefile.toml")
     let memory := if package == "validator-tune" then "55000" else "30000"
