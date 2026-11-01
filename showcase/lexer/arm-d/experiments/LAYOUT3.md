@@ -113,7 +113,10 @@ guarded Lean evaluation of this checkout's `Certificate.lean` and
 are **927 and 932**, containing the input's **17 zero words / UDF #0** at
 old word **4,359** and **4,376–4,391**. The pinned ISA decoder returns `none`
 for those words; the structural checker demands decoding even in these
-unvisited filler blocks. All other **938 blocks** pass; **NEON and the
+unvisited filler blocks. Both failing blocks are `insertJump` edits: each
+keeps its `udf` words and adds a `b` to the old fallthrough (blocks 928 and
+933), reachable only by falling through `udf`. An identity map fails the same
+way, since the words are already in the proved input. All other **938 blocks** pass; **NEON and the
 relocated ADR are accepted**. Nothing was changed to turn this into an
 acceptance. Sources: `structural-output.log`, `structural-guard.log`, and
 `Check.source.txt` under raw/layout3.
@@ -203,7 +206,9 @@ their suffixes.
 `Layout.Block ⟨oldStart, words, newStart, edit⟩`. `edit` is one of
 `unchanged`, `complement`, `deleteJump`, `insertJump`. The new length is
 respectively `words`, `words`, `words-1`, `words+1`. Deleting a lone jump
-can produce a zero-length new block, whose address equals its continuation.
+can produce a zero-length new block, whose address equals its continuation;
+41 blocks do. `newStart` is therefore not a unique key: look blocks up by
+`oldStart` or by walking `order`, never through a `newStart` dictionary.
 An inserted jump follows the retained original terminator and carries the
 old fallthrough; a complement swaps the condition and fallthrough successors.
 New partitions cover the new prefix without gaps. The suffix maps by
@@ -297,3 +302,25 @@ frozen/final-source hashes and both delivered file hashes pass. The real
 index is byte-identical before/after; the isolated index contains exactly
 the seven intended additions. `source-checks.json` records a largest new
 text file of **1,200 lines**, with zero cap violations.
+
+## Review fixes
+
+[observed] Two blind reviews
+([input](../../../../llp/reviews/0002.003.001-s4-search-record.layout3.review-input.md),
+[Sol](../../../../llp/reviews/0002.003.001-s4-search-record.layout3.sol.md),
+[Grok](../../../../llp/reviews/0002.003.001-s4-search-record.layout3.grok.md))
+each independently re-derived the image as layout-only and the Studio B
+ratios as stated. Both found the same checker gap (Medium):
+`layout3_check.py` asserted the declared entries but not that the old entry
+block sits at the new entry, so a map placing another block first could
+pass. Both also found that the tracked hand-off files were outside the check
+(Low). The orchestrator fixed both in one round:
+- `entry_maps` now requires the old entry block's `newStart` to equal
+  `newEntry`, and a built-in regression shows that a shifted entry block is
+  rejected;
+- `artifact()` now requires the tracked `block-map.json` and
+  `lexer-image.words` to equal the checked, timed payload byte for byte.
+
+A deliberately tampered hand-off now fails (exit 1), and the real one
+passes (exit 0). Grok's two wording findings, on the `insertJump` filler
+blocks and on `newStart` keys, are folded into the text above.

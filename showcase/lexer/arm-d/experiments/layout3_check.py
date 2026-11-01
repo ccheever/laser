@@ -61,8 +61,25 @@ def literal(path):
     return meta, [int(x, 0) for x in body.split()]
 
 
+HANDOFF = task.HERE.parent / 'image/dscan-layout-unproved'
+
+
+def entry_maps(c):
+    # The old entry block must lead the new image at the declared new entry (review fix: Sol and Grok, Medium).
+    starts = {b['oldStart']: b['newStart'] for b in c['blocks']}
+    return starts.get(c['oldEntry']) == c['newEntry']
+
+
 def artifact():
     c = task.read('block-map.json')
+    # The tracked hand-off must be the checked, timed payload byte for byte (review fix: Sol and Grok, Low).
+    assert (HANDOFF / 'block-map.json').read_bytes() == (RAW / 'block-map.json').read_bytes()
+    assert (HANDOFF / 'lexer-image.words').read_bytes() == (RAW / 'dscan-layout.words').read_bytes()
+    assert entry_maps(c), 'old entry block is not at the new entry'
+    moved = json.loads(json.dumps(c))
+    first = next(b for b in moved['blocks'] if b['oldStart'] == c['oldEntry'])
+    first['newStart'] += 4
+    assert not entry_maps(moved), 'entry regression: a relocated entry block must be rejected'
     om, old = literal(task.IMAGE / 'lexer-image.words')
     nm, new = literal(RAW / 'dscan-layout.words')
     old_bytes, new_bytes = task.pack(old), task.pack(new)
