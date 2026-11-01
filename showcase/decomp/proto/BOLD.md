@@ -13,6 +13,13 @@ about 1.0% / 1.1% faster than `d-words`. This is an unofficial Studio B parity
 result. `decode2.s` remains unproved; the official bold result also needs the
 orchestrator's Studio A held-out measurement.
 
+**Outcome, added by the orchestrator after the Studio A run.** [observed] On
+held-out, `d-words2` measured **1.008–1.009× fast and 0.998–1.001× HC9**, so
+the bold bar is missed
+([record](../bench/recorded/2026-11-01-studio-a-bold.md)). [inferred] The
+re-proof is **not funded**. See
+[the decision](#studio-a-held-out-result-and-decision) at the end.
+
 [observed] The boundary remains [CONTRACT.md](../CONTRACT.md), including
 zero input padding, exact advertised capacity, arbitrary alignment and initial
 output, increasing-byte matches, every strict refusal, and the same four-argument
@@ -329,3 +336,46 @@ is at most 1,500 lines (largest: a 1,400-line profile part). The
 HEAD and real index, unchanged original words and frozen proof sources, and
 matching frozen source/binary hashes. New files are staged only in the private
 index. No commit was made; the orchestrator owns staging and the commit.
+
+## Studio A held-out result and decision
+
+[observed] This section was added by the orchestrating agent on 2026-11-01,
+after the lane finished. The frozen binary `0164cc2b…` ran two valid sessions
+on Studio A, with median loads 2.79 and 2.63
+([record](../bench/recorded/2026-11-01-studio-a-bold.md)).
+
+| Set | Level | `d-words2` S1 | `d-words2` S2 | `d-words` S1 | `d-words` S2 |
+|---|---|---:|---:|---:|---:|
+| parity | fast | 0.993 | 0.994 | 1.003 | 1.000 |
+| parity | HC9 | 0.990 | 0.994 | 1.008 | 1.001 |
+| held-out | fast | **1.008** | **1.009** | 1.010 | 1.011 |
+| held-out | HC9 | **1.001** | 0.998 | 1.004 | 1.004 |
+
+[observed] Parity clears on Studio A as it did on Studio B. Held-out fast
+improves on the proved words by about 0.2% and stays above 1.00×. The
+whole-file held-out fast cells are 1.011–1.015×.
+
+[inferred] **The re-proof is not funded.** The orchestrating agent decided
+this at about 85% confidence, under the program's standing delegation. The
+reasons:
+- It would cost 5–9 lane-hours to prove words that still miss the bold bar.
+- Their measured gain over the proved words, at most 1.8% on parity and
+  0.2–0.6% on held-out, does not change §6's conclusion.
+- Further tuning would now be informed by held-out numbers. A new candidate
+  would need a fresh held-out corpus before any claim against the bar.
+
+Two blind reviews of commit d98f9c58, Sol and Grok, found no input on which
+`d-words2` and `d-words` differ. Both ran before the held-out numbers existed.
+- Sol said "do not fund" (0.94), because held-out was still unmet.
+- Grok said "fund the re-proof" (0.81). Its own finding 2 keeps the Studio A
+  held-out run as the gate, and the words then missed that gate.
+
+Their findings that a future re-proof should take up:
+- a guarded test that forces the early token load to read the last input
+  byte: literal length 14 with exactly 17 bytes left, which neither the
+  parity corpus nor the differential reaches (both reviewers);
+- an explicit migration of `Concrete.lean`'s word indices and extent.
+
+The reviews are in
+`llp/reviews/0002.003.003-decompressor-record.bold.*`.
+

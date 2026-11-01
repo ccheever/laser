@@ -1,0 +1,562 @@
+{
+  "session": "bold-2.jsonl",
+  "environment": {
+    "type": "environment",
+    "timestamp": "2026-11-01T15:48:01.801Z",
+    "unofficial": true,
+    "hostname": "MacStudio-Charlie-Apt101-A",
+    "release": "27.0.0",
+    "cpus": [
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra"
+    ],
+    "load": [
+      2.67626953125,
+      2.38671875,
+      2.72021484375
+    ],
+    "config": {
+      "bin": "/Users/ccheever/laser-bench/decomp/bin/decomp-harness-bold",
+      "out": "/Users/ccheever/laser-bench/decomp/out-bold/bold-2.jsonl",
+      "rounds": 9,
+      "iters": 3,
+      "warmup": 1,
+      "sets": [
+        "parity",
+        "heldout"
+      ],
+      "profile": false,
+      "arms": [
+        "b-safe",
+        "b-strict",
+        "d-words",
+        "d-words2"
+      ]
+    },
+    "binary_sha256": "0164cc2bebd51315f74cc89bd0a8ab3e8e1ae799e6afe91eb9b04e096c36e403",
+    "manifest_sha256": "6f9fa19902035b2e4a8dbadc591e0165b4220b92ee9a9be3158c6c6891ec6c37",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+    "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)\nTarget: arm64-apple-darwin27.0.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+    "node": "v24.21.0"
+  },
+  "loads": {
+    "min": 2.4521484375,
+    "max": 2.73583984375
+  },
+  "tables": [
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-safe",
+      "files": 12,
+      "ratio": 1,
+      "gb_s": 5.835117219230917,
+      "round_span_median": 1.0745096793912523
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-strict",
+      "files": 12,
+      "ratio": 1.958741986407319,
+      "gb_s": 2.9790126824889063,
+      "round_span_median": 1.0418079735016272
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "d-words",
+      "files": 12,
+      "ratio": 0.9999312647814274,
+      "gb_s": 5.83551832485846,
+      "round_span_median": 1.084329987003344
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "d-words2",
+      "files": 12,
+      "ratio": 0.9937045471392293,
+      "gb_s": 5.872084651347933,
+      "round_span_median": 1.0843907221071323
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 5.186143192023267,
+      "round_span_median": 1.09071654710205
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 1.9724070900680375,
+      "gb_s": 2.629347267173115,
+      "round_span_median": 1.0418079735016272
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "d-words",
+      "files": 6,
+      "ratio": 0.996590029888852,
+      "gb_s": 5.203888295572924,
+      "round_span_median": 1.0661484587278414
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "d-words2",
+      "files": 6,
+      "ratio": 0.9939082229754591,
+      "gb_s": 5.217929656017466,
+      "round_span_median": 1.0701380430369467
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 6.565301362009211,
+      "round_span_median": 1.0724692803290377
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 1.9451715564369347,
+      "gb_s": 3.375178575012269,
+      "round_span_median": 1.0411421932224796
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "d-words",
+      "files": 6,
+      "ratio": 1.0032837017232632,
+      "gb_s": 6.543813430570532,
+      "round_span_median": 1.084329987003344
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "d-words2",
+      "files": 6,
+      "ratio": 0.9935009130411051,
+      "gb_s": 6.608248946558922,
+      "round_span_median": 1.087751149842653
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-safe",
+      "files": 12,
+      "ratio": 1,
+      "gb_s": 6.886243158760705,
+      "round_span_median": 1.071333902373131
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-strict",
+      "files": 12,
+      "ratio": 1.962210517719966,
+      "gb_s": 3.5094313767935197,
+      "round_span_median": 1.0718943805745929
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "d-words",
+      "files": 12,
+      "ratio": 1.0011666101170809,
+      "gb_s": 6.878218958935712,
+      "round_span_median": 1.0739943661971831
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "d-words2",
+      "files": 12,
+      "ratio": 0.9941127127188378,
+      "gb_s": 6.9270245422445615,
+      "round_span_median": 1.0832693270996827
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 6.844363332037541,
+      "round_span_median": 1.0584245461146513
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 1.9660516630495652,
+      "gb_s": 3.4812733869979637,
+      "round_span_median": 1.0718943805745929
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "d-words",
+      "files": 6,
+      "ratio": 1.0071535437858723,
+      "gb_s": 6.795749639434023,
+      "round_span_median": 1.0598583027944328
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "d-words2",
+      "files": 6,
+      "ratio": 0.9983667302958902,
+      "gb_s": 6.8555603109981895,
+      "round_span_median": 1.090428234390173
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 6.928379243049591,
+      "round_span_median": 1.071333902373131
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 1.9583768769731407,
+      "gb_s": 3.537817120143935,
+      "round_span_median": 1.0597829719291183
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "d-words",
+      "files": 6,
+      "ratio": 0.995215265237085,
+      "gb_s": 6.961689078793499,
+      "round_span_median": 1.088093759701956
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "d-words2",
+      "files": 6,
+      "ratio": 0.9898768214124202,
+      "gb_s": 6.999233736136716,
+      "round_span_median": 1.0760115381616902
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-safe",
+      "files": 12,
+      "ratio": 1,
+      "gb_s": 6.510374757539781,
+      "round_span_median": 1.086875040642543
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-strict",
+      "files": 12,
+      "ratio": 1.9754460838446195,
+      "gb_s": 3.2956479099997855,
+      "round_span_median": 1.0868131753896197
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "all",
+      "arm": "d-words",
+      "files": 12,
+      "ratio": 1.0110777466800431,
+      "gb_s": 6.439044652023179,
+      "round_span_median": 1.1019969340550513
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "all",
+      "arm": "d-words2",
+      "files": 12,
+      "ratio": 1.0086035864543021,
+      "gb_s": 6.4548399836914045,
+      "round_span_median": 1.0833897148816942
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 5.3189848798856945,
+      "round_span_median": 1.0798481786640275
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 2.0016788339814338,
+      "gb_s": 2.6572618891642987,
+      "round_span_median": 1.0784910223542545
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "64k",
+      "arm": "d-words",
+      "files": 6,
+      "ratio": 1.0025503606121302,
+      "gb_s": 5.305454058824601,
+      "round_span_median": 1.0874499898896528
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "64k",
+      "arm": "d-words2",
+      "files": 6,
+      "ratio": 1.0059022756996379,
+      "gb_s": 5.287774974150612,
+      "round_span_median": 1.0833897148816942
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 7.968621915789688,
+      "round_span_median": 1.0917475915682353
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 1.9495571237145024,
+      "gb_s": 4.087401091693599,
+      "round_span_median": 1.0868131753896197
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "whole",
+      "arm": "d-words",
+      "files": 6,
+      "ratio": 1.0196776640800547,
+      "gb_s": 7.814844039933854,
+      "round_span_median": 1.1073657799274486
+    },
+    {
+      "set": "heldout",
+      "level": "fast",
+      "block": "whole",
+      "arm": "d-words2",
+      "files": 6,
+      "ratio": 1.0113121514720989,
+      "gb_s": 7.879487954525522,
+      "round_span_median": 1.06021700666532
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-safe",
+      "files": 12,
+      "ratio": 1,
+      "gb_s": 5.741041834092933,
+      "round_span_median": 1.0735599799230384
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-strict",
+      "files": 12,
+      "ratio": 2.0168726951349054,
+      "gb_s": 2.8465067963592627,
+      "round_span_median": 1.0709138954204456
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "all",
+      "arm": "d-words",
+      "files": 12,
+      "ratio": 1.0041411700243204,
+      "gb_s": 5.717365252491225,
+      "round_span_median": 1.072549816144283
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "all",
+      "arm": "d-words2",
+      "files": 12,
+      "ratio": 0.9983068866748299,
+      "gb_s": 5.750778553892629,
+      "round_span_median": 1.0848451996845199
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 5.801448636041943,
+      "round_span_median": 1.0963889720071875
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 2.019281240493536,
+      "gb_s": 2.87302655999716,
+      "round_span_median": 1.054868700543282
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "d-words",
+      "files": 6,
+      "ratio": 1.0068901867669466,
+      "gb_s": 5.761749108579541,
+      "round_span_median": 1.0765300068595534
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "d-words2",
+      "files": 6,
+      "ratio": 1.005796358396259,
+      "gb_s": 5.768015152980217,
+      "round_span_median": 1.0643371185376238
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 5.681264009827019,
+      "round_span_median": 1.0503809253922014
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-strict",
+      "files": 6,
+      "ratio": 2.0144670226255976,
+      "gb_s": 2.8202318260947377,
+      "round_span_median": 1.0709138954204456
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "d-words",
+      "files": 6,
+      "ratio": 1.0013996586612783,
+      "gb_s": 5.673323293740703,
+      "round_span_median": 1.0719558918140815
+    },
+    {
+      "set": "heldout",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "d-words2",
+      "files": 6,
+      "ratio": 0.9908731838833614,
+      "gb_s": 5.733593463051852,
+      "round_span_median": 1.0848451996845199
+    }
+  ]
+}
