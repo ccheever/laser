@@ -1,0 +1,301 @@
+[
+  {
+    "trial": "00",
+    "description": "identical-image control",
+    "session": "bench/recorded/2026-11-01-bold-pilot-00.jsonl",
+    "rounds": 3,
+    "source_sha256": "0b2848d891219fa7bee5de83b713e3ceca936e3d1652015c41f17e8237c3db93",
+    "binary_sha256": "872d7caa93ccc25bf4a838748f9917ad9705653051d94f51552b2346a179e22f",
+    "image_words": 250,
+    "image_sha256": "0804d1d0f3d95f276823c50eeb9252fc80d8aff5d47a5580a5c06b9933a1bc44",
+    "tables": {
+      "fast": {
+        "over_b-safe": 1.001594518811996,
+        "over_d-words": 1.0010583092366017
+      },
+      "hc9": {
+        "over_b-safe": 1.0090462152929607,
+        "over_d-words": 1.010846704702102
+      }
+    },
+    "load_min": 3.40087890625,
+    "load_max": 3.60888671875,
+    "patch_from_control": ""
+  },
+  {
+    "trial": "01",
+    "description": "16+2 shortcut at offsets >=16",
+    "session": "bench/recorded/2026-11-01-bold-pilot-01.jsonl",
+    "rounds": 3,
+    "source_sha256": "cf148bbaa1bb04e6685432c05212b7efeafe429abb8ed0d25a713aae8c58c292",
+    "binary_sha256": "6a9ed775dc7a18a6827248561d15923b43e88a56cd34266cae3086f6a7e82164",
+    "image_words": 258,
+    "image_sha256": "d9a692843ffc8f4c1c1da098d2ab40f71a0f5cadd4a4b4008cb3c7e298336d75",
+    "tables": {
+      "fast": {
+        "over_b-safe": 1.031724619787764,
+        "over_d-words": 1.0329211243945946
+      },
+      "hc9": {
+        "over_b-safe": 1.0112308494909745,
+        "over_d-words": 1.0169121598829138
+      }
+    },
+    "load_min": 4.4375,
+    "load_max": 4.88818359375,
+    "patch_from_control": "--- variant-00.s\n+++ variant-01.s\n@@ -54,9 +54,19 @@\n   b.eq Lmatch_long\n   add x7, x7, #4\n   add x10, x2, x7\n+  cmp w8, #16\n+  b.lo Lshortcut_narrow\n+  // Offset >=16 makes all lanes of the first Q load initialized history.\n+  ldr q0, [x9]\n+  str q0, [x2]\n+  ldrh w12, [x9, #16]\n+  strh w12, [x2, #16]\n+  mov x2, x10\n+  b Ltoken\n+Lshortcut_narrow:\n   cmp w8, #8\n   b.lo Lmatch_small\n-  // Each load follows the preceding store: offsets 8..17 generate history.\n+  // Each load follows the preceding store for offsets 8..15.\n   ldr x12, [x9]\n   str x12, [x2]\n   ldr x13, [x9, #8]\n"
+  },
+  {
+    "trial": "02",
+    "description": "offset-minus-one validity check",
+    "session": "bench/recorded/2026-11-01-bold-pilot-02.jsonl",
+    "rounds": 3,
+    "source_sha256": "d22278b030cbd8e58721e5447e9e64d16396ed93286b337a2430d9530f518814",
+    "binary_sha256": "19deda3e2d3999faf08ae33b066aa9ada2362739a14c732df21f8bb919c49374",
+    "image_words": 250,
+    "image_sha256": "035f7b60e65add71e3313d0d1e144f77b6832cbddaf324cd4c3c3ebc59b8271e",
+    "tables": {
+      "fast": {
+        "over_b-safe": 1.0160762313695408,
+        "over_d-words": 1.0176686852402954
+      },
+      "hc9": {
+        "over_b-safe": 1.0169475441232558,
+        "over_d-words": 1.010042706218486
+      }
+    },
+    "load_min": 3.705078125,
+    "load_max": 4.150390625,
+    "patch_from_control": "--- variant-00.s\n+++ variant-02.s\n@@ -44,9 +44,9 @@\n   add x2, x2, x7\n   ldrh w8, [x0], #2\n   sub x12, x2, x4\n-  cmp x8, x12\n-  ccmp x8, #0, #4, ls\n-  b.eq Lfail\n+  sub w13, w8, #1\n+  cmp x13, x12\n+  b.hs Lfail\n   sub x9, x2, x8\n   and x7, x6, #15\n   mov x5, x2\n@@ -140,9 +140,9 @@\n   b.lo Lfail\n   ldrh w8, [x0], #2\n   sub x12, x2, x4\n-  cmp x8, x12\n-  ccmp x8, #0, #4, ls\n-  b.eq Lfail\n+  sub w13, w8, #1\n+  cmp x13, x12\n+  b.hs Lfail\n   sub x9, x2, x8\n   mov x5, x2\n   and x7, x6, #15\n"
+  },
+  {
+    "trial": "03",
+    "description": "early output update, stores through x5",
+    "session": "bench/recorded/2026-11-01-bold-pilot-03.jsonl",
+    "rounds": 3,
+    "source_sha256": "b52a722b092a463a8cda005b86a767489d56979b386b7c6ad4867745d58b40ea",
+    "binary_sha256": "7cd833fed42c79ea6c2364a7a157b1681aca2c7c551d35c65fd67bc61536144c",
+    "image_words": 251,
+    "image_sha256": "a4d31e738f8b9af8b355d377ec2130777dc2ab4957980b7700eb53b306c54dc3",
+    "tables": {
+      "fast": {
+        "over_b-safe": 0.9975466269105154,
+        "over_d-words": 1.0010546390959196
+      },
+      "hc9": {
+        "over_b-safe": 0.9932602252169426,
+        "over_d-words": 0.9994911845245753
+      }
+    },
+    "load_min": 5.5673828125,
+    "load_max": 6.2158203125,
+    "patch_from_control": "--- variant-00.s\n+++ variant-03.s\n@@ -53,18 +53,20 @@\n   cmp w7, #15\n   b.eq Lmatch_long\n   add x7, x7, #4\n-  add x10, x2, x7\n   cmp w8, #8\n-  b.lo Lmatch_small\n+  b.lo Lshortcut_small\n+  add x2, x2, x7\n   // Each load follows the preceding store: offsets 8..17 generate history.\n   ldr x12, [x9]\n-  str x12, [x2]\n+  str x12, [x5]\n   ldr x13, [x9, #8]\n-  str x13, [x2, #8]\n+  str x13, [x5, #8]\n   ldrh w12, [x9, #16]\n-  strh w12, [x2, #16]\n-  mov x2, x10\n+  strh w12, [x5, #16]\n   b Ltoken\n+Lshortcut_small:\n+  add x10, x2, x7\n+  b Lmatch_small\n \n Llit_long:\n   sub x13, x3, x2\n"
+  },
+  {
+    "trial": "04",
+    "description": "bounded extension addition then one comparison",
+    "session": "bench/recorded/2026-11-01-bold-pilot-04.jsonl",
+    "rounds": 3,
+    "source_sha256": "cf8a28dbdb68e1a70a1dcec5b7da947db617fa7f9a8998cc671a67ad03b06a1b",
+    "binary_sha256": "5b87c5082b3e27bce96c3011aa73c2554f886e6e78c7a4aca237aacee85af6e3",
+    "image_words": 244,
+    "image_sha256": "6a161e0cd1586712e69e8dba5afca2b13810e6de2e124560225721c61bd50be4",
+    "tables": {
+      "fast": {
+        "over_b-safe": 1.0014292275927341,
+        "over_d-words": 1.0055857471213294
+      },
+      "hc9": {
+        "over_b-safe": 1.0022449163228666,
+        "over_d-words": 0.9949456152415551
+      }
+    },
+    "load_min": 6.72998046875,
+    "load_max": 7.400390625,
+    "patch_from_control": "--- variant-00.s\n+++ variant-04.s\n@@ -72,12 +72,11 @@\n   cmp x0, x1\n   b.hs Lfail\n   ldrb w12, [x0], #1\n-  sub x14, x13, x7\n+  // Each prior sum is <=cap<=2^30 (the initial nibble is <=19).\n+  // Adding one byte cannot wrap x7, so one capacity comparison suffices.\n+  add x7, x7, x12\n   cmp x7, x13\n   b.hi Lfail\n-  cmp x12, x14\n-  b.hi Lfail\n-  add x7, x7, x12\n   cmp w12, #255\n   b.eq Llit_ext\n Llit_safe:\n@@ -157,12 +156,11 @@\n   cmp x0, x1\n   b.hs Lfail\n   ldrb w12, [x0], #1\n+  // Each prior sum is <=cap<=2^30 (the initial nibble is <=19).\n+  // Adding one byte cannot wrap x7, so one capacity comparison suffices.\n+  add x7, x7, x12\n   cmp x7, x13\n   b.hi Lfail\n-  sub x14, x13, x7\n-  cmp x12, x14\n-  b.hi Lfail\n-  add x7, x7, x12\n   cmp w12, #255\n   b.eq Lmatch_ext\n Lmatch_ready:\n"
+  },
+  {
+    "trial": "05",
+    "description": "paired 16+2 shortcut at offsets >=16",
+    "session": "bench/recorded/2026-11-01-bold-pilot-05.jsonl",
+    "rounds": 3,
+    "source_sha256": "8cd2e81e0f0d0000d54b83f3adaa9b18505d868a9c7f94b210b06d6884dc9113",
+    "binary_sha256": "82f6f755c9ea30dfd6c8a106871d693110cc936a5bd802f851bff14e87976496",
+    "image_words": 258,
+    "image_sha256": "406b9d4a2c2aed2855e043433c99cc137800e936a9146bf17b1e3b5d4dda37e3",
+    "tables": {
+      "fast": {
+        "over_b-safe": 1.03647906609428,
+        "over_d-words": 1.0380471783850957
+      },
+      "hc9": {
+        "over_b-safe": 1.013991708004731,
+        "over_d-words": 1.0176044342629618
+      }
+    },
+    "load_min": 4.0380859375,
+    "load_max": 4.49609375,
+    "patch_from_control": "--- variant-00.s\n+++ variant-05.s\n@@ -54,9 +54,19 @@\n   b.eq Lmatch_long\n   add x7, x7, #4\n   add x10, x2, x7\n+  cmp w8, #16\n+  b.lo Lshortcut_narrow\n+  // Offset >=16 makes all lanes of the paired load initialized history.\n+  ldp x12, x13, [x9]\n+  stp x12, x13, [x2]\n+  ldrh w12, [x9, #16]\n+  strh w12, [x2, #16]\n+  mov x2, x10\n+  b Ltoken\n+Lshortcut_narrow:\n   cmp w8, #8\n   b.lo Lmatch_small\n-  // Each load follows the preceding store: offsets 8..17 generate history.\n+  // Each load follows the preceding store for offsets 8..15.\n   ldr x12, [x9]\n   str x12, [x2]\n   ldr x13, [x9, #8]\n"
+  },
+  {
+    "trial": "06",
+    "description": "next-token preload",
+    "session": "bench/recorded/2026-11-01-bold-pilot-06.jsonl",
+    "rounds": 9,
+    "source_sha256": "c8b960f273fd538277193c549304487677cd5bc34abddb06e0064be86336b656",
+    "binary_sha256": "7a04823cbeac50ca50b798650cfba689f91723d1ce5138ebe0e9d828f99f19ec",
+    "image_words": 251,
+    "image_sha256": "324d06b6192e99abe626d5b26bb5460748dd2f834b0847ffc31b57ca8e84d438",
+    "tables": {
+      "fast": {
+        "over_b-safe": 1.0052035591579949,
+        "over_d-words": 1.0030801315504934
+      },
+      "hc9": {
+        "over_b-safe": 0.9939376484659315,
+        "over_d-words": 0.9955061275133398
+      }
+    },
+    "load_min": 2.671875,
+    "load_max": 3.23583984375,
+    "patch_from_control": "--- variant-00.s\n+++ variant-06.s\n@@ -31,6 +31,7 @@\n   add x3, x2, x3\n Ltoken:\n   ldrb w6, [x0], #1\n+Ltoken_loaded:\n   lsr w7, w6, #4\n   cmp w7, #15\n   b.eq Llit_long\n@@ -56,6 +57,8 @@\n   add x10, x2, x7\n   cmp w8, #8\n   b.lo Lmatch_small\n+  // The shortcut margin leaves the next token inside the input.\n+  ldrb w6, [x0], #1\n   // Each load follows the preceding store: offsets 8..17 generate history.\n   ldr x12, [x9]\n   str x12, [x2]\n@@ -64,7 +67,7 @@\n   ldrh w12, [x9, #16]\n   strh w12, [x2, #16]\n   mov x2, x10\n-  b Ltoken\n+  b Ltoken_loaded\n \n Llit_long:\n   sub x13, x3, x2\n"
+  },
+  {
+    "trial": "07",
+    "description": "next-token preload/extract/compare",
+    "session": "bench/recorded/2026-11-01-bold-pilot-07.jsonl",
+    "rounds": 3,
+    "source_sha256": "80d5360447908f761339bd759c9613d0013557a8b8fea74b2c08991a6d023da6",
+    "binary_sha256": "f96e5f6dd4abcf0be564f4105ae03cb5eea2dac2a57d36dec4e10182c0421cb9",
+    "image_words": 253,
+    "image_sha256": "ca7e24c7c9b6c1522b03ee36da6cdc19f3ba7c7389b3ccf16cc6081cc408168c",
+    "tables": {
+      "fast": {
+        "over_b-safe": 0.9908596112382547,
+        "over_d-words": 0.9829000463713928
+      },
+      "hc9": {
+        "over_b-safe": 0.9909564871901975,
+        "over_d-words": 0.9917522246339492
+      }
+    },
+    "load_min": 1.8330078125,
+    "load_max": 1.9384765625,
+    "patch_from_control": "--- variant-00.s\n+++ variant-07.s\n@@ -31,8 +31,10 @@\n   add x3, x2, x3\n Ltoken:\n   ldrb w6, [x0], #1\n+Ltoken_loaded:\n   lsr w7, w6, #4\n   cmp w7, #15\n+Ltoken_compared:\n   b.eq Llit_long\n   cmp x0, x16\n   ccmp x2, x17, #2, ls\n@@ -56,6 +58,10 @@\n   add x10, x2, x7\n   cmp w8, #8\n   b.lo Lmatch_small\n+  // The shortcut margin leaves the next token inside the input.\n+  ldrb w6, [x0], #1\n+  lsr w7, w6, #4\n+  cmp w7, #15\n   // Each load follows the preceding store: offsets 8..17 generate history.\n   ldr x12, [x9]\n   str x12, [x2]\n@@ -64,7 +70,7 @@\n   ldrh w12, [x9, #16]\n   strh w12, [x2, #16]\n   mov x2, x10\n-  b Ltoken\n+  b Ltoken_compared\n \n Llit_long:\n   sub x13, x3, x2\n"
+  },
+  {
+    "trial": "08",
+    "description": "combine offset-history and >=8 guards",
+    "session": "bench/recorded/2026-11-01-bold-pilot-08.jsonl",
+    "rounds": 3,
+    "source_sha256": "e9f18f051d1f9fd2ce4effb9b180ec3aa314706b4825c429f8ce9a596a57f0cb",
+    "binary_sha256": "d12bd4ebcb29a8b35b9a1fff4fbec1436f227dfe1e3dcd34c7c5dad62b242d01",
+    "image_words": 259,
+    "image_sha256": "8f26b56fdcb37863481caab281d5137146929197e5f6e6e7840e4908a7071469",
+    "tables": {
+      "fast": {
+        "over_b-safe": 0.9966265609684236,
+        "over_d-words": 1.0089672973598696
+      },
+      "hc9": {
+        "over_b-safe": 0.9954423244806739,
+        "over_d-words": 0.9950932626920006
+      }
+    },
+    "load_min": 2.82470703125,
+    "load_max": 2.93115234375,
+    "patch_from_control": "--- variant-00.s\n+++ variant-08.s\n@@ -45,6 +45,28 @@\n   ldrh w8, [x0], #2\n   sub x12, x2, x4\n   cmp x8, x12\n+  ccmp w8, #8, #0, ls\n+  b.lo Lshortcut_offset_slow\n+  sub x9, x2, x8\n+  and x7, x6, #15\n+  mov x5, x2\n+  cmp w7, #15\n+  b.eq Lmatch_long\n+  add x7, x7, #4\n+  add x10, x2, x7\n+  // Each load follows the preceding store: offsets 8..17 generate history.\n+  ldr x12, [x9]\n+  str x12, [x2]\n+  ldr x13, [x9, #8]\n+  str x13, [x2, #8]\n+  ldrh w12, [x9, #16]\n+  strh w12, [x2, #16]\n+  mov x2, x10\n+  b Ltoken\n+\n+Lshortcut_offset_slow:\n+  // Short offsets and invalid history share one cold departure.\n+  cmp x8, x12\n   ccmp x8, #0, #4, ls\n   b.eq Lfail\n   sub x9, x2, x8\n@@ -54,17 +76,7 @@\n   b.eq Lmatch_long\n   add x7, x7, #4\n   add x10, x2, x7\n-  cmp w8, #8\n-  b.lo Lmatch_small\n-  // Each load follows the preceding store: offsets 8..17 generate history.\n-  ldr x12, [x9]\n-  str x12, [x2]\n-  ldr x13, [x9, #8]\n-  str x13, [x2, #8]\n-  ldrh w12, [x9, #16]\n-  strh w12, [x2, #16]\n-  mov x2, x10\n-  b Ltoken\n+  b Lmatch_small\n \n Llit_long:\n   sub x13, x3, x2\n"
+  },
+  {
+    "trial": "09",
+    "description": "combine all shortcut match guards",
+    "session": "bench/recorded/2026-11-01-bold-pilot-09.jsonl",
+    "rounds": 3,
+    "source_sha256": "166bffe827b5044af58434563d0687a00ae3a3811001dde413386b7529a7e1e0",
+    "binary_sha256": "5d97b39bd5fe0e8f9ed57d2aa40256ea3eb20749b723eed2a6d7b941c1fcd7d5",
+    "image_words": 257,
+    "image_sha256": "f20a25a8a22db34ffb4b60560006d7e43252a85c686520bafca0305485e66e07",
+    "tables": {
+      "fast": {
+        "over_b-safe": 1.0766816997409447,
+        "over_d-words": 1.0615553416586005
+      },
+      "hc9": {
+        "over_b-safe": 1.0261720528801446,
+        "over_d-words": 1.035690970346809
+      }
+    },
+    "load_min": 3.1103515625,
+    "load_max": 3.32666015625,
+    "patch_from_control": "--- variant-00.s\n+++ variant-09.s\n@@ -44,18 +44,15 @@\n   add x2, x2, x7\n   ldrh w8, [x0], #2\n   sub x12, x2, x4\n-  cmp x8, x12\n-  ccmp x8, #0, #4, ls\n-  b.eq Lfail\n+  and x7, x6, #15\n+  cmp w7, #15\n+  ccmp x8, x12, #2, lo\n+  ccmp w8, #8, #0, ls\n+  b.lo Lshortcut_slow\n   sub x9, x2, x8\n-  and x7, x6, #15\n   mov x5, x2\n-  cmp w7, #15\n-  b.eq Lmatch_long\n   add x7, x7, #4\n   add x10, x2, x7\n-  cmp w8, #8\n-  b.lo Lmatch_small\n   // Each load follows the preceding store: offsets 8..17 generate history.\n   ldr x12, [x9]\n   str x12, [x2]\n@@ -65,6 +62,19 @@\n   strh w12, [x2, #16]\n   mov x2, x10\n   b Ltoken\n+\n+Lshortcut_slow:\n+  // Extended lengths, short offsets and invalid history share a cold departure.\n+  cmp x8, x12\n+  ccmp x8, #0, #4, ls\n+  b.eq Lfail\n+  sub x9, x2, x8\n+  mov x5, x2\n+  cmp w7, #15\n+  b.eq Lmatch_long\n+  add x7, x7, #4\n+  add x10, x2, x7\n+  b Lmatch_small\n \n Llit_long:\n   sub x13, x3, x2\n"
+  },
+  {
+    "trial": "10",
+    "description": "paired scalar shortcut literals",
+    "session": "bench/recorded/2026-11-01-bold-pilot-10.jsonl",
+    "rounds": 3,
+    "source_sha256": "dc275d50493f288f304ebbd685282e7980bc91dffc43e0d9b016656770762fe3",
+    "binary_sha256": "f3abc6096df8f2b9ddeede920caf183e4e802fa017a9762642bd7ee083c45bba",
+    "image_words": 250,
+    "image_sha256": "9a5e96dd9ae00961b2cd87a8d85524d4a353f2d7eef6b6ba9e653bbf1ee3acdb",
+    "tables": {
+      "fast": {
+        "over_b-safe": 1.000336494460081,
+        "over_d-words": 0.9963602191285905
+      },
+      "hc9": {
+        "over_b-safe": 0.9879164943954714,
+        "over_d-words": 0.993244043300035
+      }
+    },
+    "load_min": 4.98681640625,
+    "load_max": 5.3486328125,
+    "patch_from_control": "--- variant-00.s\n+++ variant-10.s\n@@ -38,8 +38,8 @@\n   ccmp x2, x17, #2, ls\n   b.hs Llit_safe\n   // The combined margin admits 14 literals, an offset, and 18 match bytes.\n-  ldr q0, [x0]\n-  str q0, [x2]\n+  ldp x12, x13, [x0]\n+  stp x12, x13, [x2]\n   add x0, x0, x7\n   add x2, x2, x7\n   ldrh w8, [x0], #2\n"
+  },
+  {
+    "trial": "11",
+    "description": "preload/extract/compare plus paired literals",
+    "session": "bench/recorded/2026-11-01-bold-pilot-11.jsonl",
+    "rounds": 9,
+    "source_sha256": "3a9a5e07b7e1865dbaf8d6f192b412cce21d6e5c08439622cd4f0f2a8ea11fe5",
+    "binary_sha256": "981695bcbced043e7104d49c430f5fe3a4a48c888850f26b57d9203697faa862",
+    "image_words": 253,
+    "image_sha256": "ff592ebaf829550cee71caf2491f24aadc11f6fdd05b92f12fc5093634415661",
+    "tables": {
+      "fast": {
+        "over_b-safe": 0.9977840440634117,
+        "over_d-words": 0.9942640985506208
+      },
+      "hc9": {
+        "over_b-safe": 0.9877040969814379,
+        "over_d-words": 0.9875528641251254
+      }
+    },
+    "load_min": 3.06396484375,
+    "load_max": 3.37744140625,
+    "patch_from_control": "--- variant-00.s\n+++ variant-11.s\n@@ -31,15 +31,17 @@\n   add x3, x2, x3\n Ltoken:\n   ldrb w6, [x0], #1\n+Ltoken_loaded:\n   lsr w7, w6, #4\n   cmp w7, #15\n+Ltoken_compared:\n   b.eq Llit_long\n   cmp x0, x16\n   ccmp x2, x17, #2, ls\n   b.hs Llit_safe\n   // The combined margin admits 14 literals, an offset, and 18 match bytes.\n-  ldr q0, [x0]\n-  str q0, [x2]\n+  ldp x12, x13, [x0]\n+  stp x12, x13, [x2]\n   add x0, x0, x7\n   add x2, x2, x7\n   ldrh w8, [x0], #2\n@@ -56,6 +58,10 @@\n   add x10, x2, x7\n   cmp w8, #8\n   b.lo Lmatch_small\n+  // The shortcut margin leaves the next token inside the input.\n+  ldrb w6, [x0], #1\n+  lsr w7, w6, #4\n+  cmp w7, #15\n   // Each load follows the preceding store: offsets 8..17 generate history.\n   ldr x12, [x9]\n   str x12, [x2]\n@@ -64,7 +70,7 @@\n   ldrh w12, [x9, #16]\n   strh w12, [x2, #16]\n   mov x2, x10\n-  b Ltoken\n+  b Ltoken_compared\n \n Llit_long:\n   sub x13, x3, x2\n"
+  },
+  {
+    "trial": "12",
+    "description": "trial 11 plus early output update",
+    "session": "bench/recorded/2026-11-01-bold-pilot-12.jsonl",
+    "rounds": 9,
+    "source_sha256": "6fed068a663c5105a17281876a147efca4b10105c95a423c2b214890cd8cac53",
+    "binary_sha256": "0164cc2bebd51315f74cc89bd0a8ab3e8e1ae799e6afe91eb9b04e096c36e403",
+    "image_words": 254,
+    "image_sha256": "0ac8a50a51df8f0c01e8c6cd3d6f31232e3e4cd4f910127b24407d8a41e74496",
+    "tables": {
+      "fast": {
+        "over_b-safe": 0.9825039097616913,
+        "over_d-words": 0.9827744150497549
+      },
+      "hc9": {
+        "over_b-safe": 0.9768589127704463,
+        "over_d-words": 0.9842856126475258
+      }
+    },
+    "load_min": 2.9814453125,
+    "load_max": 7.3974609375,
+    "patch_from_control": "--- variant-00.s\n+++ variant-12.s\n@@ -31,15 +31,17 @@\n   add x3, x2, x3\n Ltoken:\n   ldrb w6, [x0], #1\n+Ltoken_loaded:\n   lsr w7, w6, #4\n   cmp w7, #15\n+Ltoken_compared:\n   b.eq Llit_long\n   cmp x0, x16\n   ccmp x2, x17, #2, ls\n   b.hs Llit_safe\n   // The combined margin admits 14 literals, an offset, and 18 match bytes.\n-  ldr q0, [x0]\n-  str q0, [x2]\n+  ldp x12, x13, [x0]\n+  stp x12, x13, [x2]\n   add x0, x0, x7\n   add x2, x2, x7\n   ldrh w8, [x0], #2\n@@ -53,18 +55,24 @@\n   cmp w7, #15\n   b.eq Lmatch_long\n   add x7, x7, #4\n-  add x10, x2, x7\n   cmp w8, #8\n-  b.lo Lmatch_small\n+  b.lo Lshortcut_small\n+  add x2, x2, x7\n+  // The shortcut margin leaves the next token inside the input.\n+  ldrb w6, [x0], #1\n+  lsr w7, w6, #4\n+  cmp w7, #15\n   // Each load follows the preceding store: offsets 8..17 generate history.\n   ldr x12, [x9]\n-  str x12, [x2]\n+  str x12, [x5]\n   ldr x13, [x9, #8]\n-  str x13, [x2, #8]\n+  str x13, [x5, #8]\n   ldrh w12, [x9, #16]\n-  strh w12, [x2, #16]\n-  mov x2, x10\n-  b Ltoken\n+  strh w12, [x5, #16]\n+  b Ltoken_compared\n+Lshortcut_small:\n+  add x10, x2, x7\n+  b Lmatch_small\n \n Llit_long:\n   sub x13, x3, x2\n"
+  }
+]

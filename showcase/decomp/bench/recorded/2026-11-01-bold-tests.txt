@@ -1,0 +1,28 @@
+   Compiling decomp-harness v0.1.0 (/Users/ccheever/projects/laser-lanes/sc-decomp-bold/showcase/decomp/harness)
+    Finished `release` profile [optimized + debuginfo] target(s) in 8.69s
+     Running unittests src/lib.rs (showcase/decomp/harness/target/release/deps/decomp_harness-28edc07fb294f67f)
+
+running 9 tests
+test decode::tests::exact_capacity_and_terminal_literals ... ok
+test decode::tests::zero_and_prehistory_offsets_refused ... ok
+test reference_tests::all_builds_copy_overlap_with_exact_capacity ... ok
+test reference_tests::raw_reference_permissiveness_is_not_silent ... ok
+test decode::tests::independent_blocks_and_overlap ... ok
+test reference_tests::guard_pages_with_zero_padding_and_slack ... ok
+test differential::words_tests::ending_conditions_with_spare_capacity ... ok
+test differential::words_tests::every_offset_and_length_with_capacity_edges ... ok
+test differential::words_tests::shortcut_next_token_covers_every_nibble_pair ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/main.rs (showcase/decomp/harness/target/release/deps/decomp_harness-4c532679ad7f54b9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests decomp_harness
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

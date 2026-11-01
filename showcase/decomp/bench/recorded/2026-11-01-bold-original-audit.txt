@@ -1,0 +1,2 @@
+250/250 words decode; 44 distinct forms; ABI audit passes
+showcase/decomp/bench/recorded/2026-11-01-bold-original-audit.json

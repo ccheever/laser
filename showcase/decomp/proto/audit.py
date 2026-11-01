@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """[inferred] Whole-image pinned decoder and ABI audit; no lake/build/network."""
+import argparse
 from collections import Counter
+import sys
 import hashlib
 import json
 import os
@@ -10,7 +12,6 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[3]
 HERE = ROOT / 'showcase/decomp'
-RAW = HERE / 'bench/raw/proto-audit'
 MODEL = Path(os.environ.get('DECOMP_MODEL_ROOT', '/Users/ccheever/projects/laser/validator'))
 PIN = (ROOT / 'validator/lean-toolchain').read_text().strip()
 LEAN = Path(os.environ.get('DECOMP_LEAN', str(Path.home() / '.elan/toolchains' /
@@ -87,8 +88,15 @@ def main (args : List String) : IO Unit := do
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--arm', choices=['d-words', 'd-words2'], default='d-words')
+    parser.add_argument('--binary', type=Path, default=HERE / 'harness/target/release/decomp-harness')
+    parser.add_argument('--out', type=Path)
+    args = parser.parse_args()
+    suffix = '2' if args.arm == 'd-words2' else ''
+    raw = HERE / f'bench/raw/proto-audit{suffix}'
     assert LEAN.is_file(), f'cached pinned Lean missing: {LEAN}'
-    RAW.mkdir(parents=True, exist_ok=True)
+    raw.mkdir(parents=True, exist_ok=True)
     pins = {}
     paths = sorted((ROOT / 'validator/Validator/Arm64').glob('*.lean'))
     paths += [ROOT / 'validator/Validator/Core.lean']
@@ -97,23 +105,25 @@ def main():
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         assert digest == hashlib.sha256((MODEL / relative).read_bytes()).hexdigest(), relative
         pins[str(relative)] = digest
-    source = HERE / 'proto/decode.s'
-    obj = RAW / 'decode.o'
+    source = HERE / f'proto/decode{suffix}.s'
+    obj = raw / 'decode.o'
     run(['clang', '-c', source, '-o', obj])
     assert not run(['otool', '-r', obj]).splitlines()[1:], 'unexpected relocation'
     words = [int(w, 16) for line in run(['otool', '-s', '__TEXT', '__text', obj]).splitlines()[2:]
              for w in line.split()[1:]]
-    wordfile = RAW / 'words.txt'
+    wordfile = raw / 'words.txt'
     wordfile.write_text(''.join(str(w) + '\n' for w in words))
-    driver = RAW / 'Audit.lean'
+    driver = raw / 'Audit.lean'
     driver.write_text(AUDIT_LEAN)
     try:
-        result = run([LEAN, '--run', driver, wordfile], cwd=ROOT / 'validator',
+        result = run([sys.executable, Path.home() / 'projects/laser-lanes/_orch/lean-guard.py',
+                      raw / 'lean-guard.log', LEAN, '--run', driver, wordfile], cwd=ROOT / 'validator',
                      env={**os.environ, 'LEAN_PATH': str(MODEL / '.lake/build/lib/lean'),
-                          'LEAN_NUM_THREADS': '1'})
+                          'LEAN_NUM_THREADS': '1', 'LAKE_JOBS': '1'})
     finally:
-        driver.rename(RAW / 'Audit.source.txt')
-    (RAW / 'decoder.log').write_text(result)
+        driver.rename(raw / 'Audit.source.txt')
+    result = (raw / 'lean-guard.log').read_text()
+    (raw / 'decoder.log').write_text(result)
     forms, reads, writes = Counter(), Counter(), Counter()
     rows = []
     assert len(result.splitlines()) == len(words)
@@ -125,16 +135,17 @@ def main():
         writes.update(w)
         rows.append(dict(pc=pc*4, word=f'{int(word):08x}', form=form, reads=r, writes=w))
     code = struct.pack('<'+'I'*len(words), *words)
-    binary = HERE / 'harness/target/release/decomp-harness'
+    binary = args.binary.resolve()
     linked = run(['otool', '-s', '__TEXT', '__text', binary]).splitlines()[2:]
     linked_words = [int(w, 16) for line in linked for w in line.split()[1:]]
     linked_code = struct.pack('<'+'I'*len(linked_words), *linked_words)
     assert linked_code.count(code) == 1, 'audited image differs from linked image'
     address = int(linked[0].split()[0], 16) + linked_code.index(code)
     symbol = next(line for line in run(['nm', '-n', binary]).splitlines()
-                  if line.endswith(' _lz4_block_decode'))
+                  if line.endswith(f' _lz4_block_decode{suffix}'))
     assert int(symbol.split()[0], 16) == address, 'entry differs from image start'
     report = dict(status='[observed] Exact-word decode and syntactic ABI audit; no proof',
+                  arm=args.arm, source=str(source.relative_to(ROOT)),
                   lean_toolchain=PIN, model_pins=pins,
                   source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
                   image_sha256=hashlib.sha256(code).hexdigest(),
@@ -142,10 +153,15 @@ def main():
                   linked_entry=f'{address:x}', linked_image_matches=True,
                   code_words=len(words), decoded=len(rows), distinct_forms=len(forms), forms=forms,
                   reads=reads, writes=writes, forbidden_accesses=0, calls=0, words=rows)
-    out = HERE / 'bench/recorded/2026-10-31-proto-audit.json'
-    out.write_text(json.dumps(report, indent=2) + '\n')
+    out = args.out or HERE / ('bench/recorded/2026-11-01-bold-audit.json' if suffix
+                            else 'bench/recorded/2026-10-31-proto-audit.json')
+    # Keep each word readable without turning a 250-word audit into 4,000 lines.
+    formatted = json.dumps({**report, 'words': []}, indent=2)
+    word_rows = ',\n    '.join(json.dumps(row) for row in rows)
+    formatted = formatted.replace('"words": []', '"words": [\n    ' + word_rows + '\n  ]')
+    out.write_text(formatted + '\n')
     print(f'{len(rows)}/{len(words)} words decode; {len(forms)} distinct forms; ABI audit passes')
-    print(out.relative_to(ROOT))
+    print(out)
 
 
 if __name__ == '__main__':

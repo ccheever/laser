@@ -80,6 +80,14 @@ fn main() {
         .arg(&words));
     assert_image_pin(&here, &out, &words);
     archive(&out, "decomp_words", &[words]);
+    println!("cargo:rerun-if-changed=../proto/decode2.s");
+    let words2 = out.join("decode-words2.o");
+    run(Command::new("clang")
+        .args(["-c", "-g"])
+        .arg(here.join("../proto/decode2.s"))
+        .arg("-o")
+        .arg(&words2));
+    archive(&out, "decomp_words2", &[words2]);
     let tar = here.join("../bench/raw/supplied/lz4-1.10.0.tar.gz");
     println!("cargo:rerun-if-changed={}", tar.display());
     let hash = run(Command::new("shasum").args(["-a", "256"]).arg(&tar));

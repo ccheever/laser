@@ -270,3 +270,23 @@ node showcase/decomp/bench/run.mjs --out showcase/decomp/bench/recorded/2026-10-
 node showcase/decomp/bench/run.mjs --out showcase/decomp/bench/recorded/2026-10-31-proto-parity-2.jsonl --sets parity --arms b-safe,b-strict,d-words --rounds 9 --iters 3 --warmup 1
 node showcase/decomp/bench/run.mjs --out showcase/decomp/bench/recorded/2026-10-31-proto-heldout-once.jsonl --sets heldout --arms b-safe,b-strict,d-words --rounds 9 --iters 3 --warmup 1
 ```
+
+## B1 bold candidate (parity only)
+
+[observed] [BOLD.md](../proto/BOLD.md) records `decode2.s`, its unproved
+`d-words2` arm, profile, rejected pilots, exact word changes and re-proof price.
+The existing `d-words` build pin remains enforced. `proto/audit.py --arm`
+selects either linked image, and wraps the cached Lean decoder in the local
+single-thread guard. Audit output for `d-words2` defaults to a separate file.
+The full differential and directed overlap tests exercise both word arms.
+
+[observed] The held-out corpus is reserved for the orchestrator. Use the
+parity list and explicit set/arms for B1; recording output names must be fresh:
+
+```sh
+showcase/decomp/harness/target/release/decomp-harness --differential showcase/decomp/bench/raw/generated/parity.txt
+python3 showcase/decomp/proto/audit.py --arm d-words2 --out showcase/decomp/bench/raw/bold/audit-fresh.json
+node showcase/decomp/bench/run.mjs --sets parity --arms b-safe,d-words,d-words2 --out showcase/decomp/bench/raw/bold/parity-fresh-1.jsonl --rounds 9 --iters 3 --warmup 1
+node showcase/decomp/bench/run.mjs --sets parity --arms b-safe,d-words,d-words2 --out showcase/decomp/bench/raw/bold/parity-fresh-2.jsonl --rounds 9 --iters 3 --warmup 1
+node showcase/decomp/bench/analyze.mjs showcase/decomp/bench/raw/bold/parity-fresh-1.jsonl showcase/decomp/bench/raw/bold/parity-fresh-2.jsonl
+```

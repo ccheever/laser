@@ -31,6 +31,7 @@ fn guards(src: &[u8], cap: usize, s: &mut Stats) -> Result<(), String> {
             Arm::O3,
             Arm::O0,
             Arm::Words,
+            Arm::Words2,
         ] {
             let mut dest = crate::guard::Guarded::new(&vec![0xa5; cap], at_end);
             let result = invoke(arm, source.bytes(), dest.bytes_mut(), 0);
@@ -83,6 +84,7 @@ fn one(src: &[u8], cap: usize, label: &str, patterns: usize, s: &mut Stats) -> R
             Arm::O3,
             Arm::O0,
             Arm::Words,
+            Arm::Words2,
         ] {
             let mut dest: Vec<u8> = (0..align + cap + 64).map(|i| pattern(slack, i)).collect();
             let sentinel = dest.clone();
@@ -396,6 +398,47 @@ mod words_tests {
     }
 
     #[test]
+    fn shortcut_next_token_covers_every_nibble_pair() {
+        // First match takes the shortcut. Every possible next token then tests
+        // the early load/extraction, including both saturated-nibble departures.
+        for token in 0u16..=255 {
+            let lit = (token >> 4) as usize;
+            let ml = (token & 15) as usize + 4;
+            let mut src = vec![0xee];
+            src.extend(0u8..14);
+            src.extend([8, 0, token as u8]);
+            if lit == 15 {
+                src.push(0);
+            }
+            src.extend((0..lit).map(|i| (i * 73 + 19) as u8));
+            src.extend([8, 0]);
+            if ml == 19 {
+                src.push(0);
+            }
+            src.push(0x80);
+            src.extend(b"lastLIT!");
+            let size = 14 + 18 + lit + ml + 8;
+            let mut expected = vec![0; size];
+            assert_eq!(decode::<15>(&src, &mut expected), Ok(size));
+            for cap in [size, size + 64, size - 1] {
+                for at_end in [false, true] {
+                    let source = crate::guard::Guarded::new(&src, at_end);
+                    for arm in [Arm::Words, Arm::Words2] {
+                        let mut out = crate::guard::Guarded::new(&vec![0xa5; cap], at_end);
+                        let n = invoke(arm, source.bytes(), out.bytes_mut(), 0);
+                        if cap >= size {
+                            assert_eq!(n, size as i32, "token={token},cap={cap}");
+                            assert_eq!(&out.bytes()[..size], expected);
+                        } else {
+                            assert_eq!(n, -1, "token={token},cap={cap}");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn every_offset_and_length_with_capacity_edges() {
         for off in 1..=64 {
             for len in 4..=80 {
@@ -403,16 +446,22 @@ mod words_tests {
                 let mut expected = vec![0; off + len + 8];
                 assert_eq!(decode::<15>(&src, &mut expected), Ok(off + len + 8));
                 for cap in [off + len + 8, off + len + 72, off + len, off + len - 1] {
-                    for fill in [0, 0xff, 0xa5, 0x73] {
-                        let mut out = vec![fill; cap + 32];
-                        let n = invoke(Arm::Words, &src, &mut out[..cap], 0);
-                        if cap >= expected.len() {
-                            assert_eq!(n, expected.len() as i32, "off={off},len={len},cap={cap}");
-                            assert_eq!(out[..expected.len()], expected);
-                        } else {
-                            assert_eq!(n, -1, "off={off},len={len},cap={cap}");
+                    for arm in [Arm::Words, Arm::Words2] {
+                        for fill in [0, 0xff, 0xa5, 0x73] {
+                            let mut out = vec![fill; cap + 32];
+                            let n = invoke(arm, &src, &mut out[..cap], 0);
+                            if cap >= expected.len() {
+                                assert_eq!(
+                                    n,
+                                    expected.len() as i32,
+                                    "off={off},len={len},cap={cap}"
+                                );
+                                assert_eq!(out[..expected.len()], expected);
+                            } else {
+                                assert_eq!(n, -1, "off={off},len={len},cap={cap}");
+                            }
+                            assert!(out[cap..].iter().all(|&x| x == fill));
                         }
-                        assert!(out[cap..].iter().all(|&x| x == fill));
                     }
                 }
             }

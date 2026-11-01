@@ -1,0 +1,260 @@
+{
+  "session": "showcase/decomp/bench/recorded/2026-11-01-bold-parity-1.jsonl",
+  "environment": {
+    "type": "environment",
+    "timestamp": "2026-11-01T15:38:55.217Z",
+    "unofficial": true,
+    "hostname": "macstudio-charlie-apt101-b",
+    "release": "27.0.0",
+    "cpus": [
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra",
+      "Apple M5 Ultra"
+    ],
+    "load": [
+      2.583984375,
+      2.70068359375,
+      3.09619140625
+    ],
+    "config": {
+      "bin": "/Users/ccheever/projects/laser-lanes/sc-decomp-bold/showcase/decomp/harness/target/release/decomp-harness",
+      "out": "/Users/ccheever/projects/laser-lanes/sc-decomp-bold/showcase/decomp/bench/recorded/2026-11-01-bold-parity-1.jsonl",
+      "rounds": 9,
+      "iters": 3,
+      "warmup": 1,
+      "sets": [
+        "parity"
+      ],
+      "profile": false,
+      "arms": [
+        "b-safe",
+        "d-words",
+        "d-words2"
+      ]
+    },
+    "binary_sha256": "0164cc2bebd51315f74cc89bd0a8ab3e8e1ae799e6afe91eb9b04e096c36e403",
+    "manifest_sha256": "9ca2c2edc732cf1be79ef3a5e3408da6799e167b6b32c6f5a64ccaf0745a4f0a",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: aarch64-apple-darwin\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)\nTarget: arm64-apple-darwin27.0.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+    "node": "v26.11.1"
+  },
+  "loads": {
+    "min": 2.1162109375,
+    "max": 2.583984375
+  },
+  "tables": [
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "b-safe",
+      "files": 12,
+      "ratio": 1,
+      "gb_s": 5.973318043776757,
+      "round_span_median": 1.0547591127507863
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "d-words",
+      "files": 12,
+      "ratio": 1.0021733870098304,
+      "gb_s": 5.960363866375717,
+      "round_span_median": 1.0661357391016135
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "all",
+      "arm": "d-words2",
+      "files": 12,
+      "ratio": 0.9913396046818785,
+      "gb_s": 6.025501266736537,
+      "round_span_median": 1.0444708997796686
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 5.299086153938955,
+      "round_span_median": 1.034054356537454
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "d-words",
+      "files": 6,
+      "ratio": 0.9998191751536228,
+      "gb_s": 5.30004453367755,
+      "round_span_median": 1.0387008330697036
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "64k",
+      "arm": "d-words2",
+      "files": 6,
+      "ratio": 0.9880617385845264,
+      "gb_s": 5.363112391671294,
+      "round_span_median": 1.0290595198141543
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 6.7333361669514815,
+      "round_span_median": 1.0782061917833052
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "d-words",
+      "files": 6,
+      "ratio": 1.0045331421818708,
+      "gb_s": 6.702950738217066,
+      "round_span_median": 1.0661357391016135
+    },
+    {
+      "set": "parity",
+      "level": "fast",
+      "block": "whole",
+      "arm": "d-words2",
+      "files": 6,
+      "ratio": 0.9946283450047296,
+      "gb_s": 6.7697006633361765,
+      "round_span_median": 1.080660009794653
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "b-safe",
+      "files": 12,
+      "ratio": 1,
+      "gb_s": 7.110275239432487,
+      "round_span_median": 1.0817641726915803
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "d-words",
+      "files": 12,
+      "ratio": 0.9957992625315659,
+      "gb_s": 7.140269637634017,
+      "round_span_median": 1.0581085819468445
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "all",
+      "arm": "d-words2",
+      "files": 12,
+      "ratio": 0.9847076444968891,
+      "gb_s": 7.220696700354449,
+      "round_span_median": 1.0535845175660397
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 7.070525265276546,
+      "round_span_median": 1.0664679139496618
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "d-words",
+      "files": 6,
+      "ratio": 0.9997312890334983,
+      "gb_s": 7.072425703622878,
+      "round_span_median": 1.0524720149253732
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "64k",
+      "arm": "d-words2",
+      "files": 6,
+      "ratio": 0.9854880563707565,
+      "gb_s": 7.174643284176447,
+      "round_span_median": 1.0263176638895901
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "b-safe",
+      "files": 6,
+      "ratio": 1,
+      "gb_s": 7.150248685025996,
+      "round_span_median": 1.0817641726915803
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "d-words",
+      "files": 6,
+      "ratio": 0.9918827010176573,
+      "gb_s": 7.2087643807982005,
+      "round_span_median": 1.0807052396324808
+    },
+    {
+      "set": "parity",
+      "level": "hc9",
+      "block": "whole",
+      "arm": "d-words2",
+      "files": 6,
+      "ratio": 0.9839278506342587,
+      "gb_s": 7.267045729437184,
+      "round_span_median": 1.056261075610849
+    }
+  ]
+}

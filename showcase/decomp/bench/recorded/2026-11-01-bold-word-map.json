@@ -1,0 +1,246 @@
+{
+  "indexing": "zero-based inclusive ranges; old 0..40 map unchanged indices; old 52..249 map to new 56..253; replacement hunks listed separately",
+  "old_words": 250,
+  "new_words": 254,
+  "old_image_sha256": "0804d1d0f3d95f276823c50eeb9252fc80d8aff5d47a5580a5c06b9933a1bc44",
+  "new_image_sha256": "0ac8a50a51df8f0c01e8c6cd3d6f31232e3e4cd4f910127b24407d8a41e74496",
+  "semantic_changes": [
+    {
+      "old_range": [
+        26,
+        27
+      ],
+      "new_range": [
+        26,
+        27
+      ],
+      "old": [
+        "ldr q0, [x0]",
+        "str q0, [x2]"
+      ],
+      "new": [
+        "ldp x12, x13, [x0]",
+        "stp x12, x13, [x2]"
+      ],
+      "old_hex": [
+        "3dc00000",
+        "3d800040"
+      ],
+      "new_hex": [
+        "a940340c",
+        "a900344c"
+      ]
+    },
+    {
+      "old_range": [
+        41,
+        51
+      ],
+      "new_range": [
+        41,
+        55
+      ],
+      "old": [
+        "add x10, x2, x7",
+        "cmp w8, #8",
+        "b.lo Lmatch_small",
+        "ldr x12, [x9]",
+        "str x12, [x2]",
+        "ldr x13, [x9, #8]",
+        "str x13, [x2, #8]",
+        "ldrh w12, [x9, #16]",
+        "strh w12, [x2, #16]",
+        "mov x2, x10",
+        "b Ltoken"
+      ],
+      "new": [
+        "cmp w8, #8",
+        "b.lo Lshortcut_small",
+        "add x2, x2, x7",
+        "ldrb w6, [x0], #1",
+        "lsr w7, w6, #4",
+        "cmp w7, #15",
+        "ldr x12, [x9]",
+        "str x12, [x5]",
+        "ldr x13, [x9, #8]",
+        "str x13, [x5, #8]",
+        "ldrh w12, [x9, #16]",
+        "strh w12, [x5, #16]",
+        "b Ltoken_compared",
+        "add x10, x2, x7",
+        "b Lmatch_small"
+      ],
+      "old_hex": [
+        "8b07004a",
+        "7100211f",
+        "54000da3",
+        "f940012c",
+        "f900004c",
+        "f940052d",
+        "f900044d",
+        "7940212c",
+        "7900204c",
+        "aa0a03e2",
+        "17ffffe0"
+      ],
+      "new_hex": [
+        "7100211f",
+        "54000183",
+        "8b070042",
+        "38401406",
+        "53047cc7",
+        "71003cff",
+        "f940012c",
+        "f90000ac",
+        "f940052d",
+        "f90004ad",
+        "7940212c",
+        "790020ac",
+        "17ffffe1",
+        "8b07004a",
+        "14000065"
+      ]
+    }
+  ],
+  "relocations": [
+    {
+      "old_word": 2,
+      "new_word": 2,
+      "instruction": "b.hi Lfail",
+      "old_hex": "54001d08",
+      "new_hex": "54001d88"
+    },
+    {
+      "old_word": 4,
+      "new_word": 4,
+      "instruction": "b.hi Lfail",
+      "old_hex": "54001cc8",
+      "new_hex": "54001d48"
+    },
+    {
+      "old_word": 5,
+      "new_word": 5,
+      "instruction": "cbz x1, Lfail",
+      "old_hex": "b4001ca1",
+      "new_hex": "b4001d21"
+    },
+    {
+      "old_word": 6,
+      "new_word": 6,
+      "instruction": "cbz x3, Lempty",
+      "old_hex": "b4001de3",
+      "new_hex": "b4001e63"
+    },
+    {
+      "old_word": 22,
+      "new_word": 22,
+      "instruction": "b.eq Llit_long",
+      "old_hex": "540003c0",
+      "new_hex": "54000440"
+    },
+    {
+      "old_word": 25,
+      "new_word": 25,
+      "instruction": "b.hs Llit_safe",
+      "old_hex": "540004e2",
+      "new_hex": "54000562"
+    },
+    {
+      "old_word": 34,
+      "new_word": 34,
+      "instruction": "b.eq Lfail",
+      "old_hex": "54001900",
+      "new_hex": "54001980"
+    },
+    {
+      "old_word": 39,
+      "new_word": 39,
+      "instruction": "b.eq Lmatch_long",
+      "old_hex": "54000a80",
+      "new_hex": "54000b00"
+    },
+    {
+      "old_word": 233,
+      "new_word": 237,
+      "instruction": "b.lo Ltoken",
+      "old_hex": "54ffe543",
+      "new_hex": "54ffe4c3"
+    }
+  ],
+  "old_labels": {
+    "_lz4_block_decode": 0,
+    "Ltoken": 19,
+    "Llit_long": 52,
+    "Llit_ext": 53,
+    "Llit_safe": 64,
+    "Llit_wild32": 77,
+    "Llit_exact": 86,
+    "Llit_exact16": 88,
+    "Llit_tail8": 93,
+    "Llit_tail4": 96,
+    "Llit_tail2": 99,
+    "Llit_tail1": 102,
+    "Llit_copied": 105,
+    "Loffset": 108,
+    "Lmatch_long": 123,
+    "Lmatch_ext": 125,
+    "Lmatch_ready": 136,
+    "Lmatch_wild32": 145,
+    "Lmatch_small": 152,
+    "Lmatch_wild8": 183,
+    "Lrepeat1": 188,
+    "Lrepeat2": 191,
+    "Lrepeat4": 197,
+    "Lrepeat16": 201,
+    "Lmatch_exact": 205,
+    "Lmatch_exact16": 210,
+    "Lmatch_exact8_test": 215,
+    "Lmatch_exact8": 220,
+    "Lmatch_bytes": 225,
+    "Lmatch_byte": 227,
+    "Lmatch_done": 231,
+    "Lfail": 234,
+    "Lfinal": 236,
+    "Lsuccess": 243,
+    "Lempty": 245
+  },
+  "new_labels": {
+    "_lz4_block_decode2": 0,
+    "Ltoken": 19,
+    "Ltoken_compared": 22,
+    "Lshortcut_small": 54,
+    "Llit_long": 56,
+    "Llit_ext": 57,
+    "Llit_safe": 68,
+    "Llit_wild32": 81,
+    "Llit_exact": 90,
+    "Llit_exact16": 92,
+    "Llit_tail8": 97,
+    "Llit_tail4": 100,
+    "Llit_tail2": 103,
+    "Llit_tail1": 106,
+    "Llit_copied": 109,
+    "Loffset": 112,
+    "Lmatch_long": 127,
+    "Lmatch_ext": 129,
+    "Lmatch_ready": 140,
+    "Lmatch_wild32": 149,
+    "Lmatch_small": 156,
+    "Lmatch_wild8": 187,
+    "Lrepeat1": 192,
+    "Lrepeat2": 195,
+    "Lrepeat4": 201,
+    "Lrepeat16": 205,
+    "Lmatch_exact": 209,
+    "Lmatch_exact16": 214,
+    "Lmatch_exact8_test": 219,
+    "Lmatch_exact8": 224,
+    "Lmatch_bytes": 229,
+    "Lmatch_byte": 231,
+    "Lmatch_done": 235,
+    "Lfail": 238,
+    "Lfinal": 240,
+    "Lsuccess": 247,
+    "Lempty": 249
+  }
+}

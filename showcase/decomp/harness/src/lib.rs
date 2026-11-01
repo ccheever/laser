@@ -8,6 +8,7 @@ use std::{fs, path::Path};
 
 pub const MAX_BYTES: usize = 1 << 30;
 unsafe extern "C" {
+    fn lz4_block_decode2(src: *const u8, n: usize, dst: *mut u8, cap: usize) -> i32;
     fn lz4_block_decode(src: *const u8, n: usize, dst: *mut u8, cap: usize) -> i32;
     fn LZ4_decompress_safe(src: *const u8, dst: *mut u8, n: i32, cap: i32) -> i32;
     fn LZ4_decompress_fast(src: *const u8, dst: *mut u8, original: i32) -> i32;
@@ -33,6 +34,7 @@ pub enum Arm {
     O3,
     O0,
     Words,
+    Words2,
     Parse,
     NoLit,
     NoSmall,
@@ -51,6 +53,7 @@ impl Arm {
             Self::O3 => "c-o3",
             Self::O0 => "c-o0",
             Self::Words => "d-words",
+            Self::Words2 => "d-words2",
             Self::Parse => "a-parse",
             Self::NoLit => "a-no-lit",
             Self::NoSmall => "a-no-small",
@@ -89,6 +92,7 @@ impl Arm {
             Self::O3,
             Self::O0,
             Self::Words,
+            Self::Words2,
             Self::Parse,
             Self::NoLit,
             Self::NoSmall,
@@ -211,6 +215,11 @@ pub unsafe fn run_validated(arm: Arm, src: &[u8], dst: &mut [u8], original: usiz
                 lz4_block_decode(src.as_ptr(), src.len(), dst.as_mut_ptr(), dst.len())
             };
         }
+        Arm::Words2 => {
+            return unsafe {
+                lz4_block_decode2(src.as_ptr(), src.len(), dst.as_mut_ptr(), dst.len())
+            };
+        }
         Arm::O0 => {
             return unsafe {
                 decomp_laser_o0(src.as_ptr(), src.len(), dst.as_mut_ptr(), dst.len())
@@ -306,7 +315,14 @@ mod reference_tests {
         let end = [0x10, 0, 1, 0, 0x50, b'a', b'b', b'c', b'd', b'e'];
         for src in [&zero[..], &end[..]] {
             assert_eq!(run(Arm::Safe, src, &mut dst, 0), 10);
-            for arm in [Arm::Rust, Arm::Strict, Arm::O3, Arm::O0, Arm::Words] {
+            for arm in [
+                Arm::Rust,
+                Arm::Strict,
+                Arm::O3,
+                Arm::O0,
+                Arm::Words,
+                Arm::Words2,
+            ] {
                 assert_eq!(run(arm, src, &mut dst, 0), -1);
             }
         }
@@ -323,6 +339,7 @@ mod reference_tests {
             Arm::RefMask(7),
             Arm::Exact,
             Arm::Words,
+            Arm::Words2,
         ] {
             let mut dst = [0xa5; 14];
             assert_eq!(run(arm, &src, &mut dst, 14), 14);
@@ -341,6 +358,7 @@ mod reference_tests {
                 Arm::O3,
                 Arm::O0,
                 Arm::Words,
+                Arm::Words2,
             ] {
                 let mut dst = crate::guard::Guarded::new(&[0; 5], at_end);
                 assert_eq!(run(arm, src.bytes(), dst.bytes_mut(), 5), 5);

@@ -1,0 +1,2 @@
+   Compiling decomp-harness v0.1.0 (/Users/ccheever/projects/laser-lanes/sc-decomp-bold/showcase/decomp/harness)
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.07s
