@@ -168,6 +168,12 @@ def artifact():
                 assert relocate(4*(ot+1)) == 4*(nt+1)
     assert old_nonbranch == new_nonbranch
     accounting = task.read('layout-accounting.json')
+    if task.V2:
+        holes = set(task.read('undecodable.json')['words'])
+        for b in blocks:
+            if holes.intersection(range(b['oldStart'], b['oldStart']+b['words'])):
+                assert b['edit'] == 'unchanged'
+                assert positions[b['id']]+1 == positions[b['id']+1]
     assert counts['deleteJump'] == accounting['removedStaticBranches']
     assert counts['insertJump'] == accounting['addedStaticBranches']
     assert counts['complement'] == accounting['invertedStaticBranches']
@@ -244,5 +250,13 @@ def structural():
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['artifact', 'structural'])
+    version = parser.add_mutually_exclusive_group()
+    version.add_argument('--v1', action='store_true', help='check the archived v1 handoff')
+    version.add_argument('--v2', action='store_true', help='check the current v2 handoff (default)')
     args = parser.parse_args()
+    if not args.v1:
+        task.V2, task.RAW = True, task.RAW / 'v2'
+        RAW = task.RAW
+    else:
+        HANDOFF = HANDOFF / 'v1'
     globals()[args.action]()

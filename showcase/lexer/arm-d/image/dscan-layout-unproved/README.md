@@ -1,4 +1,4 @@
-# dscan layout experiment — UNPROVED
+# dscan layout experiment v2 — UNPROVED
 
 [observed] These are measurement and proof-lane handoff artifacts, **without
 a layout theorem, receipt, audit selection or proved build route**. See
@@ -7,7 +7,7 @@ commands and unofficial Studio B timings.
 
 [observed] `lexer-image.words` is the `laser-arm64-words-v1` export. The
 SHA-256 of its **little-endian word payload**, including the entire suffix, is
-`2b1b38e8147741a42ee72152fb109e4d3f5b09f032a14fe66e081fd00b5a816c`.
+`90dbcda6de4ebf31b495964b1a0d35b2648b004b6da03bbf8305309ed2c3783b`.
 The old dscan payload SHA-256 is
 `15c204c800f6576163a778ee6902a94d9857d850d7bc14ca60d85416a43ef806`.
 
@@ -26,7 +26,14 @@ payload hashes above. Verify from this directory with:
 shasum -a 256 -c SHA256SUMS
 ```
 
-[observed] The current structural `Layout.check` rejects the two blocks
-containing the input image's 17 zero/UDF words. Partition checking passes;
-all other 938 blocks, including the NEON instructions and ADR, pass that
-structural check. This artifact remains unproved regardless of these results.
+[observed] V2 constrains the two blocks containing the input image's 17
+undecodable zero/UDF words to remain unchanged and immediately precede their
+old fallthrough successors. One literal-word/map evaluation of the frozen
+`Layout.Dscan.check` returns `true`; the same evaluation of [v1](v1/README.md)
+returns `false`, failing only blocks 927 and 932. These are evaluation results,
+not a kernel instance theorem or a refinement proof. V1's words, map and
+file hashes remain under `v1/`.
+
+[observed] The tested and timed executable is
+`../../experiments/raw/layout3/bin/dscan-layout2`, SHA-256
+`6ec55c74d0f9c6bacefd40eb0e111a1354f8956a04053ad8fbe97190d4c62bf8`.

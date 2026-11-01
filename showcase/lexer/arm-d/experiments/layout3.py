@@ -23,6 +23,7 @@ from instrument import object_text, relative_target
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 RAW = HERE / 'raw/layout3'
+V2 = False
 IMAGE = HERE.parent / 'image/dscan'
 WARM = Path('/Users/ccheever/projects/laser')
 CORPUS = WARM / 'showcase/lexer/bench/raw'
@@ -256,6 +257,93 @@ def profile():
     save('dev-counts.json', counts)
 
 
+def constrained_layout(blocks, text, starts, baseline, undecodable):
+    """Keep the pinned planner's flow weights and greedy rule; join holes first.
+
+    The frozen decoder supplies the holes, independently of LLVM's disassembly.
+    The dscan checker accepts them only as whole, unchanged opaque blocks.
+    """
+    assert undecodable['oldSha256'] == PIN
+    holes = set(undecodable['words'])
+    opaque = [b['id'] for b in blocks if holes.intersection(
+        range(b['oldStart'], b['oldStart']+b['words']))]
+    for n in opaque:
+        b = blocks[n]
+        assert set(range(b['oldStart'], b['oldStart']+b['words'])) <= holes
+        assert n+1 < len(blocks), 'opaque block needs its old fallthrough successor'
+    weights = {(e['source'], e['target']): e['visits'] for e in baseline['edges']}
+    chains = [[b['id']] for b in blocks]
+    chain_of = {b['id']: chain for b, chain in zip(blocks, chains)}
+
+    def join(source, target):
+        left, right = chain_of[source], chain_of[target]
+        if left is right or left[-1] != source or right[0] != target or right[0] == 0:
+            return False
+        left.extend(right)
+        for node in right:
+            chain_of[node] = left
+        chains.remove(right)
+        return True
+
+    for n in opaque:
+        assert join(n, n+1)
+    for (source, target), visits in sorted(weights.items(), key=lambda x: -x[1]):
+        if visits:
+            join(source, target)
+    entry = chain_of[0]
+    rest = sorted([c for c in chains if c is not entry],
+                  key=lambda c: (-sum(blocks[n]['visits'] for n in c), c[0]))
+    order = [n for c in [entry]+rest for n in c]
+    assert sorted(order) == list(range(len(blocks))) and order[0] == 0
+    assert all(order[order.index(n)+1] == n+1 for n in opaque)
+    changes = {**baseline, 'order': order, 'opaqueBlocks': opaque,
+               'removedStaticBranches': 0, 'addedStaticBranches': 0,
+               'invertedStaticBranches': 0, 'dynamicInstructionDelta': 0,
+               'takenBefore': 0, 'takenAfter': 0,
+               'chainHeads': sorted(c[0] for c in [entry]+rest
+                                    if blocks[c[0]]['visits'] >= 100000)}
+    labels = {label: b['id'] for b in blocks for ins in b['instructions']
+              for label in ins['labels']}
+    lines = []
+    for j, node in enumerate(order):
+        b = blocks[node]
+        following = order[j+1] if j+1 < len(order) else None
+        lines.append(f'Lpmu_layout_{node}:')
+        chunk = text[starts[node]:starts[node+1]]
+        last = b['instructions'][-1]['line']-starts[node]
+        mnemonic, *args = chunk[last].split(None, 1)
+        if mnemonic == 'b':
+            changes['takenBefore'] += b['visits']
+            changes['takenAfter'] += b['visits']
+            if labels[args[0].strip()] == following:
+                chunk[last] = ''
+                changes['removedStaticBranches'] += 1
+                changes['dynamicInstructionDelta'] -= b['visits']
+                changes['takenAfter'] -= b['visits']
+        elif mnemonic in INVERSE:
+            target = labels[args[0].rsplit(',', 1)[-1].strip()]
+            changes['takenBefore'] += weights[(node, target)]
+            changes['takenAfter'] += weights[(node, target)]
+            if following == target:
+                operands = args[0].rsplit(',', 1)
+                operands[-1] = f'Lpmu_layout_{node+1}'
+                chunk[last] = INVERSE[mnemonic]+' '+','.join(operands)
+                changes['invertedStaticBranches'] += 1
+                changes['takenAfter'] += weights[(node, node+1)]-weights[(node, target)]
+            elif following != node+1:
+                chunk.insert(last+1, f'b Lpmu_layout_{node+1}')
+                changes['addedStaticBranches'] += 1
+                changes['dynamicInstructionDelta'] += weights[(node, node+1)]
+                changes['takenAfter'] += weights[(node, node+1)]
+        elif mnemonic != 'ret' and following != node+1:
+            chunk.insert(last+1, f'b Lpmu_layout_{node+1}')
+            changes['addedStaticBranches'] += 1
+            changes['dynamicInstructionDelta'] += b['visits']
+            changes['takenAfter'] += b['visits']
+        lines.extend(chunk)
+    return lines, changes
+
+
 def layout():
     assert not (RAW / 'frozen.json').exists()
     spec = importlib.util.spec_from_file_location('layout2_planner', HERE / 'raw/pmu/experiments.py')
@@ -268,6 +356,10 @@ def layout():
     body, changes = planner.layout_function(blocks, source['lines'],
                          {int(k): v for k, v in source['starts'].items()}, INVERSE)
     assert changes['unresolvedEdgeWeights'] == 0, changes['unresolvedEdgeWeights']
+    if V2:
+        body, changes = constrained_layout(blocks, source['lines'],
+                         {int(k): v for k, v in source['starts'].items()},
+                         changes, read('undecodable.json'))
     # Emit all ordinary words literally, retaining only branch/ADR assembly.
     # Round-trip identity was checked before instrumentation or planning.
     old = words(json.loads((IMAGE / 'lexer-image.json').read_text()))
@@ -311,6 +403,8 @@ def layout():
         else:
             assert len(after) == len(before)
             edit = 'complement' if old_op != op(after[-1]) else 'unchanged'
+        if b['id'] in changes.get('opaqueBlocks', []):
+            assert edit == 'unchanged' and after == before
         rows.append(dict(id=b['id'], oldStart=b['oldStart'], words=b['words'],
                     newStart=labels[f'Lpmu_layout_{b["id"]}']//4, edit=edit,
                     terminatorBefore=before[-1], terminatorAfter=after[len(before)-1:]
@@ -330,6 +424,12 @@ def layout():
     save('layout-assembly.json', dict(labels=labels, blocks=actual))
     save('frozen.json', {name: sha(RAW / name) for name in
          ['dscan.words', 'dscan-layout.words', 'dscan-layout.bin', 'block-map.json']})
+    if V2:
+        save('freeze-context.json', dict(utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+             profileSha256=sha(RAW / 'dev-counts.json'),
+             decoderSha256=sha(RAW / 'undecodable.json'),
+             sourceSha256=sha(HERE / 'layout3.py'),
+             devAcceptedSha256=sha(CORPUS / 'dev-accepted.cat')))
     print(json.dumps({k: v for k, v in changes.items() if k not in ['edges', 'order', 'chainHeads']}, indent=2))
 
 
@@ -346,6 +446,8 @@ def build():
         shutil.copy2(RAW / 'd-target/release/arm-d', RAW / 'bin' / name)
         run([RAW / 'bin' / name, '--image-info'], 'image-info-' + name)
     control_build()
+    if V2:
+        shutil.copy2(RAW / 'bin/dscan-layout', RAW.parent / 'bin/dscan-layout2')
     save('binaries.json', hashes())
 
 
@@ -377,25 +479,27 @@ fn main() { lexer_common::harness_main("arm-c-O3", lex) }
 
 
 def hashes():
-    return {n: sha(RAW / 'bin' / n) for n in ['c', 'dscan', 'dscan-layout']}
+    names = ['c', 'dscan', 'dscan-layout'] + (['dscan-layout-v1'] if V2 else [])
+    return {n: sha(RAW / 'bin' / n) for n in names}
 
 
 def equality(split):
     assert read('binaries.json') == hashes()
     args = ['node', ROOT / 'showcase/lexer/bench/same-spans.mjs',
-            *[RAW / 'bin' / n for n in ['c', 'dscan', 'dscan-layout']]]
+            *[RAW / 'bin' / n for n in hashes()]]
     run([*args, '--split', split, '--corpus', CORPUS], 'equal-' + split)
     run([*args, '--input', CORPUS / (split + '.cat'), '--input',
          CORPUS / (split + '-accepted.cat')], 'equal-' + split + '-cats')
     if split == 'dev':
-        for n in ['dscan', 'dscan-layout']:
+        for n in [n for n in hashes() if n != 'c']:
             run([RAW / 'bin' / n, '--goldens', ROOT / 'ladder/02-lexer/fixtures'], 'goldens-' + n)
         fixtures = sorted((ROOT / 'ladder/02-lexer/fixtures').glob('*/*.exact'))
         assert len(fixtures) == 32
         run([*args, *[x for p in fixtures for x in ['--input', p]]], 'equal-goldens')
-        run(['node', ROOT / 'showcase/lexer/bench/same-spans.mjs',
-             RAW / 'bin/c', RAW / 'bin/dscan-count', '--input', CORPUS / 'dev-accepted.cat'],
-            'equal-profile-cat')
+        if not V2:
+            run(['node', ROOT / 'showcase/lexer/bench/same-spans.mjs',
+                 RAW / 'bin/c', RAW / 'bin/dscan-count', '--input', CORPUS / 'dev-accepted.cat'],
+                'equal-profile-cat')
     save('checked-' + split + '.json', hashes())
 
 
@@ -403,7 +507,7 @@ def bench(session):
     for split in ['dev', 'heldout']:
         assert read('checked-' + split + '.json') == hashes()
     assert read('binaries.json') == hashes()
-    names = ['c', 'dscan', 'dscan-layout']
+    names = ['c', 'dscan-layout-v1' if V2 else 'dscan', 'dscan-layout']
     if session == 2:
         names.reverse()
     out = RAW / f'session-{session}.jsonl'
@@ -416,10 +520,11 @@ def bench(session):
 
 def summary():
     result = {}
-    for session in [1, 2]:
+    base = 'dscan-layout-v1' if V2 else 'dscan'
+    for session in ([1] if V2 else [1, 2]):
         rows = [json.loads(s) for s in (RAW / f'session-{session}.jsonl').read_text().splitlines()]
         assert len(rows) == 54
-        names = ['c', 'dscan', 'dscan-layout'] if session == 1 else ['dscan-layout', 'dscan', 'c']
+        names = ['c', base, 'dscan-layout'] if session == 1 else ['dscan-layout', base, 'c']
         for i, row in enumerate(rows):
             assert 'error' not in row and row['official'] is False and row['batch'] == 1
             r = i//6
@@ -442,11 +547,11 @@ def summary():
             paired = [next(r['ns_median'] for r in group if r['round'] == k and
                            Path(r['binary']).name == 'dscan-layout') /
                       next(r['ns_median'] for r in group if r['round'] == k and
-                           Path(r['binary']).name == 'dscan') for k in range(1, 10)]
+                           Path(r['binary']).name == base) for k in range(1, 10)]
             table[split] = dict(mediansMs=med, minMaxMs={n: [min(v), max(v)] for n, v in ms.items()},
-                 baseOverC=med['dscan']/med['c'], layoutOverC=med['dscan-layout']/med['c'],
-                 layoutOverBase=med['dscan-layout']/med['dscan'], pairedLayoutOverBase=statistics.median(paired),
-                 reductionPercent=100*(1-med['dscan-layout']/med['dscan']),
+                 baseOverC=med[base]/med['c'], layoutOverC=med['dscan-layout']/med['c'],
+                 layoutOverBase=med['dscan-layout']/med[base], pairedLayoutOverBase=statistics.median(paired),
+                 reductionPercent=100*(1-med['dscan-layout']/med[base]),
                  tokens=group[0]['tokens'], consumed=group[0]['bytes_consumed'])
         result[str(session)] = dict(table=table, first=rows[0]['timestamp_utc'],
               last=rows[-1]['timestamp_utc'], load1MinMax=[min(r['load_avg'][0] for r in rows),
@@ -456,11 +561,17 @@ def summary():
 
 
 def main():
+    global RAW, V2
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['prepare', 'profile', 'layout', 'build', 'control', 'dev',
                                           'heldout', 'time', 'summary'])
     parser.add_argument('--session', type=int, choices=[1, 2])
+    version = parser.add_mutually_exclusive_group()
+    version.add_argument('--v1', action='store_true', help='replay the archived unconstrained experiment')
+    version.add_argument('--v2', action='store_true', help='use the current constrained experiment (default)')
     args = parser.parse_args()
+    if not args.v1:
+        V2, RAW = True, RAW / 'v2'
     if args.action == 'control':
         control_build()
         save('binaries.json', hashes())

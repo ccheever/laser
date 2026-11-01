@@ -4,6 +4,11 @@
 **Author:** Codex, lane sc-layout-dscan
 **Date:** 2026-11-01 UTC
 
+[observed] The original report below records **v1**, now preserved under
+[`image/dscan-layout-unproved/v1/`](../image/dscan-layout-unproved/v1/README.md).
+The current handoff and CLI defaults are **v2**, described in the final section.
+Use `--v1` for archived data; the historical commands below predate this selector.
+
 [observed] Layout reduces dscan's elapsed time by **16.91–19.62% on dev**
 and **17.94–18.65% on held-out**, across two interleaved sessions. The new
 image takes **0.802–0.819× arm (c)**. These are session medians on shared
@@ -324,3 +329,112 @@ pass. Both also found that the tracked hand-off files were outside the check
 A deliberately tampered hand-off now fails (exit 1), and the real one
 passes (exit 0). Grok's two wording findings, on the `insertJump` filler
 blocks and on `newStart` keys, are folded into the text above.
+
+## v2: checker-compatible re-plan
+
+[observed] Lane sc-layout-dscan2, 2026-11-01: the frozen
+`validator-layout/Layout/Dscan/Checker.lean` permits opaque blocks only with
+`edit = unchanged`. Its decoder identifies exactly old words 4,359 and
+4,376–4,391. `layout3.py layout --v2` reuses the pinned **dev-only** profile
+and flow weights, joins blocks **927→928** and **932→933** before the same
+greedy chain joins, then emits the same permitted layout edits. Without
+opaque constraints, its complete assembly and accounting equal the original
+planner (`raw/layout3/v2/planner-regression.log`). Words and map were frozen
+at **15:45:55 UTC**, before held-out checking; neither changed afterward.
+
+[observed] The result differs more than two filler moves. There are **770
+changed order positions, 798 changed map rows and 3,644 changed word
+positions**. Exactly four edit tags change: blocks **927/932** change
+`insertJump→unchanged`; blocks **7/710** change `deleteJump→unchanged`, retaining
+jumps that must skip the filler. Counts become **177 deletions, 20 insertions,
+121 complements, 622 unchanged**. The dev-weighted instruction reduction is
+2,044,317 instead of 2,098,657: 54,340 additional executed jumps. Profile
+weights and every original block's extent remain identical. The full
+differences are retained in [`differences.json`](raw/layout3/v2/differences.json),
+[`map-differences.json`](raw/layout3/v2/map-differences.json) (every changed
+field and both permutations/inverses), and
+[`word-differences.json`](raw/layout3/v2/word-differences.json) (every word).
+
+[observed] Size remains **5,948 words / 4,266 code words**. The full suffix,
+pool offset **23,480**, frame metadata and 3,571 non-branch instructions are
+preserved; the relocated ADR moves **3,270→3,289** and retains its data target.
+V2's word-payload SHA-256 is
+`90dbcda6de4ebf31b495964b1a0d35b2648b004b6da03bbf8305309ed2c3783b`.
+The handoff root now contains v2 words/map/`SHA256SUMS`; `v1/` preserves the
+original words/map/hash files byte for byte. The executable is
+`raw/layout3/bin/dscan-layout2`, SHA-256
+`6ec55c74d0f9c6bacefd40eb0e111a1354f8956a04053ad8fbe97190d4c62bf8`.
+
+[observed] `layout3_check.py artifact --v2` passes **940/940 blocks**.
+Span equality passes **310 dev + 310 held-out files and four concatenations**,
+comparing arm (c), original dscan, v1 and v2. Both layouts and original dscan
+pass **32/32 projected goldens**, with four-arm span equality on those fixtures.
+Sources: `raw/layout3/v2/artifact-checks.json`, `equal-*.log`, `goldens-*.log`.
+
+[observed] Following the design lane's `Layoutpf2Identity.lean` method,
+`CheckV1.lean` and `CheckV2.lean` import the **unchanged frozen checker**, supply
+literal words/maps, and each contain one `#eval check candidate`. Results:
+**v1 `false`, failing blocks `[927, 932]`; v2 `true`, failing blocks `[]`**.
+Guard results are **16.9 s / 3.13 GB** and **8.5 s / 3.13 GB**, respectively.
+The cached checker's source matches the frozen local source byte for byte.
+This is **evaluation evidence only**, with no kernel instance theorem or
+refinement claim. No proved package, audit selection or `build.rs` was edited.
+The invocations run serially inside `validator-layout/`, with
+`LAKE_JOBS=1 LEAN_NUM_THREADS=1 LEAN_GUARD_GB=30`, using:
+
+```sh
+python3 ~/projects/laser-lanes/_orch/lean-guard.py "$R/check-v1-output.log" \
+  lake env lean -M 28000 -j 1 "$R/CheckV1.lean"
+python3 ~/projects/laser-lanes/_orch/lean-guard.py "$R/check-v2-output.log" \
+  lake env lean -M 28000 -j 1 "$R/CheckV2.lean"
+```
+
+[observed] Here `R` is the absolute `experiments/raw/layout3/v2` path.
+`evaluate.py` enforces the v2 invocation's **1,800-second timeout** by terminating
+the guard, which kills its recorded child tree. The v1 invocation finished
+in 16.9 seconds. Logs, literal probes and exact v2 invocation are under `R`.
+
+[observed] One unofficial **Studio B** session, **15:47:47–15:47:54 UTC**,
+rotates arm (c), v1 and v2 for **nine rounds × two inputs**, 50 iterations
+and five warmups per row: **54 valid rows, zero failures**, load **2.02–2.11**.
+The table reports medians in milliseconds and elapsed-time ratios.
+
+| Input | arm (c) | v1 | v2 | v2/v1 | v2/(c) |
+|---|---:|---:|---:|---:|---:|
+| dev accepted, 1,451,061 bytes | 2.71613 | 2.23327 | 2.22323 | 0.99550 | 0.81853 |
+| held-out accepted, 1,094,188 bytes | 1.92325 | 1.59969 | 1.60325 | 1.00223 | 0.83362 |
+
+[inferred] The layouts tie within this session's variation. Paired-round
+median v2/v1 ratios are **0.99870 / 1.00892**; no confidence interval or
+hardware explanation is established. Sources: `raw/layout3/v2/results.json`,
+`session-1.jsonl`, `environment.json`, `binaries.json`.
+
+[observed] Exact post-freeze check/timing commands from the repository root:
+
+```sh
+E=showcase/lexer/arm-d/experiments
+export PYTHONDONTWRITEBYTECODE=1
+python3 "$E/layout3.py" build --v2
+python3 "$E/layout3_check.py" artifact --v2
+python3 "$E/layout3.py" dev --v2
+python3 "$E/layout3.py" heldout --v2
+python3 "$E/layout3.py" time --session 1 --v2
+python3 "$E/layout3.py" summary --v2
+```
+
+[observed] The repository gate uses a root-scoped isolated index containing
+exactly the **11 own changed/new files** (no `validator-layout/` additions).
+The exact command and Git shim are saved with its output:
+
+```sh
+sh showcase/lexer/arm-d/experiments/raw/layout3/v2/gate-command.sh \
+  > showcase/lexer/arm-d/experiments/raw/layout3/v2/npm-check.log 2>&1
+```
+
+[observed] **PASS:** seven budget categories, **22/22** caps regressions,
+issue formatting, **132 LLP documents / 10,581 references / 14,746 files**,
+zero reference errors/unchecked; **11.93 seconds**. Both Git whitespace checks
+pass. The real index is unchanged; all protected sources and frozen candidate
+hashes match, v1's words/map/hash files equal `HEAD` byte for byte, and every
+own text file stays within 1,500 lines. Exact final counts are in
+`raw/layout3/v2/npm-check.log`; source/hash checks in `source-checks.json`.

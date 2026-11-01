@@ -57,3 +57,31 @@ as §7.14 recorded. **No theorem covers the laid-out image.** These numbers
 price what a proved layout layer would buy.
 
 Raw records: `2026-11-01-studio-a-layout3-{dev,heldout}-{1,2}.jsonl`; start, end, hashes and span check: [env](2026-11-01-studio-a-layout3-env.txt); script: [run](2026-11-01-studio-a-layout3-run.sh).
+
+## v2: the checker-compatible re-plan
+
+[observed] The frozen layout-proof checker accepts undecodable filler only in
+unchanged blocks. v1 inserted jumps after its two filler blocks, so lane
+sc-layout-dscan2 re-planned the image to keep them unchanged
+([LAYOUT3.md](../../arm-d/experiments/LAYOUT3.md), v2 section). v1 remains in
+`image/dscan-layout-unproved/v1/`.
+
+[observed] **The run.** It was timed at 15:53 UTC under the same start rule
+(five-minute load 2.47), with one-minute load 2.25–2.59. All five arms are
+span-equal on both accepted concatenations. The v2 binary is
+`dscan-layout2`, SHA-256 `6ec55c74…`.
+
+| Session | dscan (ce769a3d) | v1 | **v2** | same-round v2 / v1, median [min–max] |
+|---|---:|---:|---:|---|
+| dev, order 1 | 0.982 | 0.804 | **0.809** | 1.006 [0.968–1.055] |
+| dev, order 2 | 1.024 | 0.826 | **0.823** | 0.996 [0.960–1.046] |
+| held-out, order 1 | 1.025 | 0.840 | **0.830** | 0.989 [0.931–1.051] |
+| held-out, order 2 | 1.016 | 0.834 | **0.835** | 1.006 [0.902–1.093] |
+
+The image columns are ratios to Studio A's arm (c), `c-O3`.
+
+[inferred] **v2 ties v1**, at 0.809–0.835× arm (c). v2 is the image the
+layout proof targets.
+
+Raw records: `2026-11-01-studio-a-layout3-v2-{dev,heldout}-{1,2}.jsonl` and
+[env](2026-11-01-studio-a-layout3-v2-env.txt).
