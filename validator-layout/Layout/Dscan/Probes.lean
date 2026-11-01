@@ -1,4 +1,4 @@
-import Layout.Dscan.Checker
+import Layout.Dscan.Relation
 import Layout.BoundsTests
 import Layout.Tests
 import Layout.SourceGuards
@@ -84,22 +84,47 @@ theorem trampoline_checked : Layout.check trampolineOld trampolineNew trampoline
 
 theorem raw_lr_needs_resume :
     AddressUse.Resume trampolineOld trampolineMap 0 0 256 12 8 ∧
-    ¬ PCRel trampolineMap 0 0 12 8 := by
+    ¬ CodeRel trampolineMap 0 0 12 8 := by
   constructor
   · exact Or.inr ⟨⟨1,2,0,.insertJump⟩,by simp [trampolineMap],12,by decide,by decide,by decide⟩
-  · rintro ⟨o,n,mapped,oldPC,newPC⟩
+  · rintro ⟨o,n,small,mapped,oldPC,newPC⟩
     have ho : o%2^64 = 12 := by simpa using congrArg BitVec.toNat oldPC.symm
     have hn : n%2^64 = 8 := by simpa using congrArg BitVec.toNat newPC.symm
-    -- Relocation of arbitrarily large naturals must also be ruled out.
-    by_cases small : o < 24
-    · have equal : o = 12 := by omega
-      subst o
-      have eq : n = 16 := Option.some.inj mapped.symm
-      subst n
-      contradiction
-    · have eq : n = 24+(o-24) := by
-        simpa [Certificate.relocate,Nat.not_lt.mpr (by omega : 24 ≤ o),trampolineMap] using mapped.symm
-      omega
+    change o < 24 at small
+    have equal : o = 12 := by omega
+    subst o
+    have eq : n = 16 := Option.some.inj mapped.symm
+    subst n
+    contradiction
+
+/-- [observed] Sol's regression changes code size by one inserted jump.
+The same entry PC has two pilot PCRel images, but only one CodeRel image. -/
+def growingOld : Array (BitVec 32) := #[0xaa0003e0,0xd65f03c0]
+def growingNew : Array (BitVec 32) := #[0xaa0003e0,0x14000001,0xd65f03c0]
+def growingMap : Layout.Certificate := {
+  oldCodeWords := 2, newCodeWords := 3, oldEntry := 0, newEntry := 0
+  blocks := #[⟨0,1,0,.insertJump⟩,⟨1,1,2,.unchanged⟩]
+  order := #[0,1], positions := #[0,1] }
+
+theorem growing_checked : Layout.check growingOld growingNew growingMap = true := by
+  decide +kernel
+
+theorem pilot_pc_is_not_functional (oldBase newBase : Addr) :
+    PCRel growingMap oldBase newBase oldBase newBase ∧
+    PCRel growingMap oldBase newBase oldBase (newBase+4) ∧ newBase ≠ newBase+4 := by
+  refine ⟨⟨0,0,by decide,by simp,by simp⟩,
+    ⟨2^64,2^64+4,by decide,by simp,by simp [BitVec.ofNat_add]⟩,?_⟩
+  intro equal
+  have cancelled := (BitVec.add_right_inj newBase).mp (by simpa using equal : newBase+0 = newBase+4)
+  exact (by decide : (0 : Addr) ≠ 4) cancelled
+
+theorem oversized_code_offset_rejected (oldBase newBase : Addr) :
+    ¬ CodeRel growingMap oldBase newBase oldBase (newBase+4) := by
+  intro falseRelated
+  have right : CodeRel growingMap oldBase newBase oldBase newBase :=
+    ⟨0,0,by decide,by decide,by simp,by simp⟩
+  exact (pilot_pc_is_not_functional oldBase newBase).2.2
+    (CodeRel.functional (by decide) right falseRelated)
 
 theorem trampoline_actual_returns :
     (Arm64.run 4 (Layout.Obstructions.initial trampolineOld)).map (fun s => (s.pc,s.x 30)) = some (12,12) ∧
@@ -124,6 +149,12 @@ theorem same_base_extent_is_not_valid :
 #print axioms hole_not_executable
 #print axioms trampoline_checked
 #print axioms raw_lr_needs_resume
+#print axioms CodeRel.functional
+#print axioms CodeRel.functional_checked
+#print axioms OldExecution.code_offset
+#print axioms growing_checked
+#print axioms pilot_pc_is_not_functional
+#print axioms oversized_code_offset_rejected
 #print axioms trampoline_actual_returns
 #print axioms pool_padding_is_not_readable
 #print axioms unaligned_slot_overlap_rejected

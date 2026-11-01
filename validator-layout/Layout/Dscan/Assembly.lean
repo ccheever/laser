@@ -42,10 +42,10 @@ theorem advance_of_slices (slices : Slices) (c : Candidate) (checked : check c =
   | none => simp [FragmentV1Machine.step,Arm64.step,decoded] at stepped
   | some i =>
     cases kind : stepClass i with
-    | data => exact slices.data c checked e p run typing policy k s t s' i before related decoded stepped kind
-    | address => exact slices.address c checked e p run typing policy k s t s' i before related decoded stepped kind
-    | flow => exact slices.flow c checked e p run typing policy k s t s' i before related decoded stepped kind
-    | link => exact slices.link c checked e p run typing policy k s t s' i before related decoded stepped kind
+    | data => exact slices.data slices.adapters c checked e p run typing policy k s t s' i before related decoded stepped kind
+    | address => exact slices.address slices.adapters c checked e p run typing policy k s t s' i before related decoded stepped kind
+    | flow => exact slices.flow slices.adapters c checked e p run typing policy k s t s' i before related decoded stepped kind
+    | link => exact slices.link slices.adapters c checked e p run typing policy k s t s' i before related decoded stepped kind
 
 /-- Finite old fuel makes deleted-jump cycles irrelevant to this terminating
 forward theorem. The bound also accounts for inserted fallthrough/RET jumps. -/

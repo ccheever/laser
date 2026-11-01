@@ -2,6 +2,9 @@ import Layout.Dscan.Assembly
 import Layout.Dscan.Probes
 import Layout.Dscan.RelationChecks
 import Layout.Dscan.TraceChecks
+import Layout.Dscan.AccessChecks
+import Layout.Dscan.TypingChecks
+import Layout.Dscan.NonemptyTrace
 
 /-! [observed] Design/freeze audit. The headline is conditional on all slices;
 the future literal instance additionally needs a kernel acceptance proof.
@@ -10,6 +13,9 @@ the future literal instance additionally needs a kernel acceptance proof.
 namespace Layout.Dscan
 #check Headline
 #check Related
+#print CodeRel
+#check BlockFacts
+#print AdapterSlice
 #check Slices
 #check InstanceStatement
 #print Headline

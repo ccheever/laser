@@ -36,10 +36,18 @@ theorem explicit_pool_translation (resume : Addr → Addr → Prop) (oldPool new
     AddressUse.value resume oldPool newPool .pool oldPool newPool :=
   ⟨0,by simp,by simp⟩
 
+theorem related_pc_unique {c : Candidate} {e : Entry c} {p : Pairing e}
+    {run : OldExecution p} {typing : Typing run} {k : Nat} {s t t' : MState}
+    (checked : check c = true) (before : k < run.fuel)
+    (left : Related run typing k s t) (right : Related run typing k s t') :
+    t.machine.pc = t'.machine.pc :=
+  CodeRel.functional_checked checked (left.pc before) (right.pc before)
+
 #print axioms restore_is_not_scalar
 #print axioms save_is_not_scalar
 #print axioms full_vectors
 #print axioms reject_vector_corruption
 #print axioms terminal_has_no_code_pc_premise
 #print axioms explicit_pool_translation
+#print axioms related_pc_unique
 end Layout.Dscan.RelationChecks

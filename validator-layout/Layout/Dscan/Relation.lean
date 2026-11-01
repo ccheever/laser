@@ -3,6 +3,7 @@ import Layout.Composition
 import Layout.LiveRules
 import Layout.IndexedRules
 import Layout.PCRelation
+import Layout.SafetyFrames
 import SPromote.Context
 import SPromote.ShiftedRegions
 import Validator.Lower.FragmentV1.Completion
@@ -17,8 +18,44 @@ open Validator Arm64 Showcase.FragmentV1 Lower.FragmentV1 FragmentV1Machine
 open Layout.AddressUse
 set_option autoImplicit false
 set_option Elab.async false
+set_option maxRecDepth 1000000
 
 abbrev MState := FragmentV1Machine.State
+
+/-- [inferred] Only old code offsets name replay cuts. Unbounded PCRel also
+admits suffix offsets congruent modulo 2^64, which can move a genuine code PC. -/
+def CodeRel (c : Layout.Certificate) (oldBase newBase a b : Addr) : Prop :=
+  ∃ o n : Nat, o < 4*c.oldCodeWords ∧ c.relocate o = some n ∧
+    a = oldBase+BitVec.ofNat 64 o ∧ b = newBase+BitVec.ofNat 64 n
+
+theorem CodeRel.functional {c : Layout.Certificate} {oldBase newBase a b b' : Addr}
+    (extent : 4*c.oldCodeWords ≤ 2^64)
+    (left : CodeRel c oldBase newBase a b) (right : CodeRel c oldBase newBase a b') : b = b' := by
+  obtain ⟨o,n,small,mapped,oldPC,newPC⟩ := left
+  obtain ⟨o',n',small',mapped',oldPC',newPC'⟩ := right
+  have offsets := (BitVec.add_right_inj oldBase).mp (oldPC.symm.trans oldPC')
+  have equal : o = o' := by
+    have nums := congrArg BitVec.toNat offsets
+    simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : o < 2^64),
+      Nat.mod_eq_of_lt (by omega : o' < 2^64)] at nums
+    exact nums
+  subst o'
+  have outputs := Option.some.inj (mapped.symm.trans mapped')
+  exact newPC.trans ((congrArg (fun k => newBase+BitVec.ofNat 64 k) outputs).trans newPC'.symm)
+
+theorem CodeRel.functional_checked {c : Candidate} (checked : check c = true)
+    {oldBase newBase a b b' : Addr}
+    (left : CodeRel c.map oldBase newBase a b) (right : CodeRel c.map oldBase newBase a b') : b = b' := by
+  have size : c.map.oldCodeWords = 4423 := by
+    have parts := checked
+    simp only [check, Bool.and_eq_true, beq_iff_eq] at parts
+    exact parts.1.1.1
+  exact left.functional (by rw [size]; decide) right
+
+theorem CodeRel.toPCRel {c : Layout.Certificate} {oldBase newBase a b : Addr}
+    (related : CodeRel c oldBase newBase a b) : PCRel c oldBase newBase a b := by
+  obtain ⟨o,n,_,mapped,oldPC,newPC⟩ := related
+  exact ⟨o,n,mapped,oldPC,newPC⟩
 
 def FixedByte (a : EntryInput) (address : Addr) : Prop :=
   ∃ region ∈ SPromote.ShiftedRegions.fixedRegions lexerS3 a, region.Contains address
@@ -90,6 +127,36 @@ structure OldExecution {c : Candidate} {e : Entry c} (p : Pairing e) where
   immutable : oldImage.machine.immutablePreserved p.a p.initial final
   abi : ABIFrame p.initial.machine final.machine
   reserved : ReservedConstant fuel p.initial
+
+/-- [observed] Existing old fetch validity supplies a bounded coordinate at
+every interior cut, independently of the new relation or any adapter. -/
+theorem OldExecution.code_offset {c : Candidate} {e : Entry c} {p : Pairing e}
+    (run : OldExecution p) (checked : check c = true) (k : Nat) (before : k < run.fuel)
+    (s : MState) (reached : FragmentV1Machine.run k p.initial = some s) :
+    ∃ o, o < 4*c.map.oldCodeWords ∧ o % 4 = 0 ∧
+      s.machine.pc = p.a.imageBase+BitVec.ofNat 64 o := by
+  have raw : Arm64.run k p.initial.machine = some s.machine := by
+    rw [← FragmentV1Machine.run_projection, reached]
+    rfl
+  have valid := run.fetched k before s.machine raw
+  have input : p.initial.entry.input = p.a := by rw [p.artifact.canonical]; rfl
+  rw [input] at valid
+  have coord := SafetyFrames.codePC_coordinate oldImage.words oldImage.codeBitmap p.a.imageBase
+    s.machine.pc p.artifact.aligned valid
+  have bitmap := valid.2.2
+  let word := (s.machine.pc.toNat-p.a.imageBase.toNat)/4
+  have inside : word < 4423 := by
+    change (List.replicate 4423 true ++ List.replicate 1682 false)[word]? = some true at bitmap
+    by_cases inside : word < 4423
+    · exact inside
+    · rw [List.getElem?_append_right (by simpa using (Nat.le_of_not_gt inside))] at bitmap
+      simp only [List.length_replicate, List.getElem?_replicate] at bitmap
+      split at bitmap <;> contradiction
+  have size : c.map.oldCodeWords = 4423 := by
+    have parts := checked
+    simp only [check, Bool.and_eq_true, beq_iff_eq] at parts
+    exact parts.1.1.1
+  exact ⟨4*word,by omega,by omega,coord⟩
 
 inductive Site where
   | normal (rule : Rule)
@@ -182,7 +249,7 @@ structure Related {c : Candidate} {e : Entry c} {p : Pairing e}
     s.initialized (p.policy.oldPool+BitVec.ofNat 64 j) = t.initialized (p.policy.newPool+BitVec.ofNat 64 j)
   oldPlaced : Placed oldImage.words p.a.imageBase s.machine.mem
   newPlaced : Placed c.artifact.words e.a.imageBase t.machine.mem
-  pc : k < run.fuel → PCRel c.map p.a.imageBase e.a.imageBase s.machine.pc t.machine.pc
+  pc : k < run.fuel → CodeRel c.map p.a.imageBase e.a.imageBase s.machine.pc t.machine.pc
   returned : k = run.fuel → t.machine.pc = e.initial.machine.x 30
 
 /-- Every interior target instruction supplies actual decode, safe access,
