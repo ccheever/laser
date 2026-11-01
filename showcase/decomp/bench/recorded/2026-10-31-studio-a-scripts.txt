@@ -1,0 +1,41 @@
+== run-a.sh
+#!/bin/sh
+# Studio A official decompressor timing (orchestrator, 2026-10-31): S0 arms + the proved words (d-words).
+set -eu
+cd ~/laser-bench/decomp
+for i in $(seq 1 60); do l=$(sysctl -n vm.loadavg | awk "{print \$2}"); awk "BEGIN{exit !($l < 4.0)}" && break; sleep 30; done
+mkdir -p out; test ! -e out/studio-a-1.jsonl
+{ date -u +%FT%TZ; uptime; echo "waited $i checks"; ps -Ao pid,pcpu,comm -r | head -6; } > out/start.txt
+node bench/run.mjs --bin $HOME/laser-bench/decomp/bin/decomp-harness --rounds 9 --iters 3 --warmup 1 --out out/studio-a-1.jsonl > out/s1.log 2>&1
+{ date -u +%FT%TZ; uptime; } > out/mid.txt
+node bench/run.mjs --bin $HOME/laser-bench/decomp/bin/decomp-harness --rounds 9 --iters 3 --warmup 1 --out out/studio-a-2.jsonl > out/s2.log 2>&1
+node bench/analyze.mjs out/studio-a-1.jsonl out/studio-a-2.jsonl > out/analysis.txt 2>&1
+{ date -u +%FT%TZ; uptime; ps -Ao pid,pcpu,comm -r | head -6; } > out/end.txt
+echo done
+== run-a3.sh
+#!/bin/sh
+# Session 3: replaces session 2 (median load 21.2 > 8, Spotlight) under the rule pre-registered at 18:31Z.
+set -eu
+cd ~/laser-bench/decomp
+for i in $(seq 1 240); do l=$(sysctl -n vm.loadavg | awk "{print \$3}"); awk "BEGIN{exit !($l < 6.0)}" && break; sleep 30; done
+test ! -e out/studio-a-3.jsonl
+{ date -u +%FT%TZ; uptime; echo "waited $i checks (5-min load < 6)"; ps -Ao pid,pcpu,comm -r | head -6; } > out/start3.txt
+node bench/run.mjs --bin $HOME/laser-bench/decomp/bin/decomp-harness --rounds 9 --iters 3 --warmup 1 --out out/studio-a-3.jsonl > out/s3.log 2>&1
+node bench/analyze.mjs out/studio-a-1.jsonl out/studio-a-3.jsonl > out/analysis-1-3.txt 2>&1
+{ date -u +%FT%TZ; uptime; ps -Ao pid,pcpu,comm -r | head -6; } > out/end3.txt
+echo done
+== run-a4.sh
+#!/bin/sh
+# Session 4: sessions 2 (median load 21.2) and 3 (15-27; run-a3 fell through its 2 h wait) fail the
+# pre-registered 18:31Z rule (median load > 8 -> re-run at load < 6). This loop ABORTS if never quiet.
+set -eu
+cd ~/laser-bench/decomp
+quiet=0
+for i in $(seq 1 1680); do l=$(sysctl -n vm.loadavg | awk "{print \$3}"); if awk "BEGIN{exit !($l < 6.0)}"; then quiet=1; break; fi; sleep 30; done
+if [ "$quiet" != 1 ]; then echo "ABORT: 5-min load never < 6 in 14 h"; exit 3; fi
+test ! -e out/studio-a-4.jsonl
+{ date -u +%FT%TZ; uptime; echo "waited $i checks (5-min load < 6)"; ps -Ao pid,pcpu,comm -r | head -6; } > out/start4.txt
+node bench/run.mjs --bin $HOME/laser-bench/decomp/bin/decomp-harness --rounds 9 --iters 3 --warmup 1 --out out/studio-a-4.jsonl > out/s4.log 2>&1
+node bench/analyze.mjs out/studio-a-1.jsonl out/studio-a-4.jsonl > out/analysis-1-4.txt 2>&1
+{ date -u +%FT%TZ; uptime; ps -Ao pid,pcpu,comm -r | head -6; } > out/end4.txt
+echo done
