@@ -6,7 +6,9 @@ import Layout.Dscan.SlicePR.Static4
 import Layout.Dscan.SlicePR.Static5
 import Layout.Dscan.SlicePR.Static6
 
-/-! [observed] Combine individually checked chunks into universal word facts. -/
+/-! [observed] Combine individually checked chunks into universal word facts.
+-- @ref LLP 0002.003.001#714-the-direct-scan-image-proved — kernel-check word facts without reducing the whole image at once.
+-/
 namespace Layout.Dscan.SlicePR.Static
 open Validator Arm64 Showcase.FragmentV1 Lower.FragmentV1 FragmentV1Machine
 open SDscan SDscan.Split SDscan.Split.Line

@@ -1,6 +1,8 @@
 import Layout.Dscan.SlicePR.StaticDefs
 
-/-! [observed] Kernel-checked final-image chunks. -/
+/-! [observed] Kernel-checked final-image chunks.
+-- @ref LLP 0002.003.001#714-the-direct-scan-image-proved — kernel-check word facts without reducing the whole image at once.
+-/
 namespace Layout.Dscan.SlicePR.Static
 set_option Elab.async false
 set_option maxRecDepth 100000
