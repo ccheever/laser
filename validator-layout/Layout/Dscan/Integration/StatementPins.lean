@@ -25,6 +25,12 @@ run_cmd do
   unless rejected do throwError "layout universal statement accepted an extra premise"
   logInfo "Layout statement audit: exact universal Headline and literal candidate image"
 
+-- [observed] Pin the universal statement's body, not only its name: a
+-- redefinition of `Headline` fails here (Grok, integration review).
+open Validator Showcase.FragmentV1 in
+example : Headline = (∀ c : Candidate, check c = true → Refines lexerS3 c.image.toArtifact) :=
+  rfl
+
 end Layout.Dscan.Integration
 
 run_cmd SInline.Integration.pinLiterals "layout" `Layout.Dscan `layoutImage

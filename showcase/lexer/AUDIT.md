@@ -68,7 +68,7 @@ serial kernel replay, and captures Lean's `#check` and `#print axioms` output.
 It compares those results with the audit receipt. `--refresh` performs the same
 checks and writes the audit receipt; the package executable may also refresh
 its literal receipt. Both modes also build `validator-s6final`'s
-`S6Final.Axioms`, capture all twelve exact statements and axiom reports, and
+`S6Final.Axioms`, capture all thirteen exact statements and axiom reports, and
 run `python3 validator-s6/check_source.py --self-test`, serially. The source
 test checks 23 round trips and 104 mutation/normalization regressions. S6
 results are compared with, or refreshed into, the shared S6 receipt. Its

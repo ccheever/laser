@@ -9,8 +9,11 @@
 [observed] **Superseded status (2026-11-01).**
 [`Layout/Dscan/Proved.lean`](../../../../validator-layout/Layout/Dscan/Proved.lean)
 now proves both the universal checker headline and the closed v2 refinement,
-with standard axioms only. S6 and `laser audit layout` bind the
-[`image/layout/`](../image/layout/README.md) export to the measured v2 binary.
+with standard axioms only. S6 and `laser audit layout` bind the proved
+constant to the [`image/layout/`](../image/layout/README.md) export. A separate,
+recorded comparison (`validator-layout/Layout/Dscan/Integration/NOTES.md`)
+shows the export equals the words in the measured v2 binary `dscan-layout2`;
+neither audit re-checks that executable.
 The [Studio A v2 record](../../bench/recorded/2026-11-01-studio-a-layout3.md#v2-the-checker-compatible-re-plan)
 measures 0.809–0.835× arm (c). The text below retains the original experiment's
 status at measurement time; `image/dscan-layout-unproved/` is kept as history.
