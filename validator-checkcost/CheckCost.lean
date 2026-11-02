@@ -25,3 +25,4 @@ import CheckCost.Lz4.TreeFactsTMachine
 import CheckCost.Lz4.TreeFactsWMachine
 import CheckCost.Lz4.TreeFactsXTrace
 import CheckCost.Mirror.Snapshots
+import CheckCost.Contract.Final
