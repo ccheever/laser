@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Classify replay time by transitive constant dependencies (analysis only).
-Usage: python3 showcase/checking/dependence.py lz4
+Usage: python3 showcase/checking/dependence.py lz4|s3|layout
 Requires PREFIX-deps.tsv.deps.tsv and derived.json from analyze.py. Seeds literal
 image constants plus literal instruction/path definitions in *Words modules.
 Writes raw/cc0/PREFIX-dependence.json and marginal/fixed selection files. The
@@ -25,6 +25,16 @@ def main():
         for d in prof['declarations']:
             if d['kind']=='def' and d['module'].startswith('Lz4W.Paths.') and d['module'].endswith('Words'):
                 seeds.add(d['name'])
+    elif prefix=='s3':
+        # A new lowering of the same source can change allocation, symbolic
+        # snapshots, labels, resolved chunks and the final image independently.
+        # Seeding only lexerImage would omit the upstream concrete certificates.
+        seeds={d['name'] for d in prof['declarations'] if d['kind']=='def' and
+               d['module'].startswith('Validator.Lower.FragmentV1Alloc.') and
+               d['name'].startswith('Validator.Lower.FragmentV1Alloc.lexer') and
+               d['name']!='Validator.Lower.FragmentV1Alloc.lexerCompilation'}
+        # The baked audit hash string changes without a stored term reference.
+        seeds.add('Validator.S3.Audit.checkedSourceHashes')
     else:
         seeds={n for n,d in nodes.items() if d['module'] in {
             'Layout.Dscan.SliceG.Words','Layout.Dscan.SliceG.Map','Layout.Dscan.SliceG.Hint'}}
@@ -42,7 +52,8 @@ def main():
             if x in seen: continue
             seen.add(x); q.extend(nodes.get(x,{}).get('deps',[]))
         return seen
-    headline='Lz4W.headline' if prefix=='lz4' else 'Layout.Dscan.lexer_layout_dscan_refines'
+    headline={'lz4':'Lz4W.headline','s3':'Validator.S3.lexer_encoded_refines'}.get(
+        prefix,'Layout.Dscan.lexer_layout_dscan_refines')
     needed=ancestors(headline)
     result={'seeds':sorted(seeds),'affected':sorted(affected),
             'kernel_seconds':{k:sum(d['seconds'] for d in v) for k,v in groups.items()},
