@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Real guarded cache trust runs; tiny oleans outside validator sources.
-Usage (repo root): python3 showcase/checking/cache-trust.py [--tag PREFIX]
-Default PREFIX has a UTC timestamp. Output: raw/ck1d/PREFIX-results.json and
+Usage (repo root): python3 showcase/checking/cache-trust.py [--tag PREFIX] [--mode process|shared]
+Default PREFIX has a UTC timestamp. Output: raw/ck1e/PREFIX-results.json and
 PREFIX-*/. Each suite uses its own cache. No lake build, network, or validator
 source writes. Intentional corruptions below never mint acceptance entries.
 Healthy entries come exclusively from the real replay driver's addDeclCore path.
@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-RAW = ROOT/'raw/ck1d'
+RAW = ROOT/'raw/ck1e'
 DRIVER = ROOT/'showcase/checking/replay-cache'
 BASE = '''prelude
 import Init.Prelude
@@ -35,8 +35,9 @@ end ReplayTrust
 
 
 class Suite:
-    def __init__(self, prefix):
+    def __init__(self, prefix, mode):
         self.prefix = prefix
+        self.mode = mode
         self.cache = RAW/(prefix+'-cache')
 
     def directory(self, tag):
@@ -55,10 +56,10 @@ class Suite:
         subprocess.run(command, cwd=ROOT/'validator', env=env, check=True)
         return directory
 
-    def run(self, tag, fixture, *args, expect=True):
+    def run(self, tag, fixture, *args, expect=True, driver=DRIVER):
         fulltag = self.prefix+'-'+tag
-        command = [sys.executable, str(DRIVER), fulltag, 'validator', 'CacheTrust', '-j', '4',
-                   '--cache', str(self.cache), '--root', 'ReplayTrust.leaf',
+        command = [sys.executable, str(driver), fulltag, 'validator', 'CacheTrust', '-j', '4',
+                   '--cache', str(self.cache), '--mode', self.mode, '--root', 'ReplayTrust.leaf',
                    '--root', 'ReplayTrust.label_eq', *args]
         env = {**os.environ, 'LEAN_PATH': str(fixture)}
         with (RAW/f'{fulltag}.driver.log').open('w') as out:
@@ -76,7 +77,9 @@ class Suite:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--tag', default='trust-'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S'))
-    suite = Suite(parser.parse_args().tag)
+    parser.add_argument('--mode', choices=['process', 'shared'], default='process')
+    args = parser.parse_args()
+    suite = Suite(args.tag, args.mode)
     results = {'start': datetime.datetime.now(datetime.timezone.utc).isoformat()}
     one = suite.compile('v1', 1)
     two = suite.compile('v2', 2)
@@ -112,8 +115,50 @@ def main():
     different = {n for n in g1 if g1[n]['key'] != g2[n]['key']}
     assert different == affected, (different, affected)
     assert changed['misses'] == len(affected)
+    assert changed['inventory']['reexported'] == [['CacheTrust', 0]], changed['inventory']
+    invdb = sqlite3.connect(suite.cache/'entries.sqlite3')
+    invkey, invrecord = None, None
+    # Choose the current fixture's authenticated export by its binding.
+    for k, r in invdb.execute('SELECT key, record FROM inventories'):
+        o = json.loads(r)
+        if o['binding']['module'] == 'CacheTrust' and o['run'].endswith('changed-dependency'):
+            invkey, invrecord = k, r
+    assert invkey
+    obj = json.loads(invrecord)
+    obj['constants']['ReplayTrust.dep']['content'] = '00'*32
+    invdb.execute('UPDATE inventories SET record=? WHERE key=?', (json.dumps(obj).encode(), invkey))
+    invdb.commit()
+    invtamper = suite.run('tamper-inventory', two)
+    assert invtamper['inventory']['rejected'] == [['CacheTrust', 0]]
+    assert invtamper['inventory']['reexported'] == [['CacheTrust', 0]] and invtamper['misses'] == 0
+    # A valid MAC under a different physical-part binding is still not a memo hit.
+    other_record = other_mac = None
+    for r, mac in invdb.execute('SELECT record, mac FROM inventories'):
+        if json.loads(r)['binding']['module'] == 'Init.Prelude':
+            other_record, other_mac = r, mac
+            break
+    assert other_record is not None
+    invdb.execute('UPDATE inventories SET record=?, mac=? WHERE key=?', (other_record, other_mac, invkey))
+    invdb.commit()
+    invwrong = suite.run('wrong-inventory-binding', two)
+    assert invwrong['inventory']['rejected'] == [['CacheTrust', 0]]
+    assert invwrong['inventory']['reexported'] == [['CacheTrust', 0]] and invwrong['misses'] == 0
+    # Execute a real source-hash change, retaining the same resolved repository
+    # root so only the tool identity changes, not the fixture or toolchain.
+    copydir = RAW/(suite.prefix+'-changed-tool-source')
+    copydir.mkdir()
+    copied_tool = copydir/'replay-cache'
+    copied_tool.write_text(DRIVER.read_text().replace(
+        'ROOT = Path(__file__).resolve().parents[2]', 'ROOT = Path('+repr(str(ROOT))+')') +
+        '\n# Actual tool source-hash perturbation for the trust suite.\n')
+    toolchange = suite.run('changed-tool', two, driver=copied_tool)
+    assert toolchange['identity']['tool_sha256'] != cold['identity']['tool_sha256']
+    assert toolchange['identity']['lean_binary_sha256'] == cold['identity']['lean_binary_sha256']
+    assert toolchange['hits'] == 0 and toolchange['inventory']['hits'] == 0
+    invdb.close()
     toolchain = suite.run('changed-toolchain', two, '--identity-salt', 'different-toolchain-test')
     assert toolchain['hits'] == 0 and toolchain['misses'] == cold['misses']
+    assert toolchain['inventory']['hits'] == 0
     audit0, audit1 = suite.audit('cold'), suite.audit('warm')
     assert audit0 == audit1 and audit1['closure_constants'] > 0
     probes = {
@@ -129,7 +174,11 @@ def main():
         report = suite.audit('audit-'+name)
         assert report['violations'] and rejected.get('cache_writes', 0) == 0
         probe_results[name] = {'violations': report['violations'], 'cache_writes': 0}
-    results.update(status='passed', cold_units=cold['misses'], warm_hits=warm['hits'],
+    results.update(status='passed', mode=suite.mode,
+                   inventory_tamper=invtamper['inventory'], changed_part=changed['inventory'],
+                   inventory_wrong_binding=invwrong['inventory'],
+                   tool_change={'hits': toolchange['hits'], 'inventory_hits': toolchange['inventory']['hits'],
+                                'actual_source_hash_changed': True, 'same_lean_binary': True}, cold_units=cold['misses'], warm_hits=warm['hits'],
                    tampered_record={'misses': tamper['misses'], 'reason': tamper['rejected_entries']},
                    wrong_key={'misses': wrong_key['misses'], 'reason': wrong_key['rejected_entries']},
                    changed_dependency={'misses': changed['misses'], 'affected': sorted(affected),

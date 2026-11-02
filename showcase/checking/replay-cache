@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Declaration replay with authenticated SHA-256 cache; no builds or network.
 Usage (repo root): python3 showcase/checking/replay-cache TAG PACKAGE TARGET -j N
-  [--cold | --invalidate SELECTION] [--cache raw/ck1d/cache] [--root CONSTANT]
+  [--cold | --invalidate SELECTION] [--mode process|shared] [--cache raw/ck1e/cache]
+  [--root CONSTANT] [--memory-budget-gb 88] [--deadline ISO_UTC]
 Example: python3 showcase/checking/replay-cache lz4-p1 validator-lz4w Lz4W.Headline -j 1 --cold
 Warm: add --invalidate showcase/checking/lz4-image.selection (or raw/cc0b/s3-marginal.selection).
-Every worker uses the external lean-guard.py, LAKE_JOBS=1, LEAN_NUM_THREADS=1,
-LEAN_GUARD_GB=90. No lake build is invoked. Raw output: raw/ck1d/TAG/.
+Every process uses the external lean-guard.py, LAKE_JOBS=1, LEAN_NUM_THREADS=1
+except shared checking (N threads, one immutable imported environment),
+LEAN_GUARD_GB=90. No lake build is invoked. Raw output: raw/ck1e/TAG/.
 --identity-salt is a trust-test perturbation of toolchain identity, recorded as such.
 The local authentication secret is outside the entry DB; protect both tool and
 secret from hostile writers. This is a local acceptance cache, not a proof format.
@@ -30,7 +32,7 @@ import time
 import threading
 
 ROOT = Path(__file__).resolve().parents[2]
-RAW = ROOT / 'raw/ck1d'
+RAW = ROOT / 'raw/ck1e'
 # @ref LLP 0010.002#2-choices — local prior-acceptance cache, never a gate.
 VERSION = 'replay-cache-v2'
 
@@ -93,7 +95,7 @@ class Memory:
 
 
 class Worker:
-    def __init__(self, number, package, target, directory, export):
+    def __init__(self, number, package, target, directory, count, mode, parent=None):
         self.number, self.directory = number, directory
         self.installed, self.buffer = set(), b''
         self.job, self.ready, self.peak, self.current_rss = None, None, 0, 0
@@ -103,12 +105,18 @@ class Worker:
         os.mkfifo(self.response, 0o600)
         self.input = os.open(self.request, os.O_RDWR | os.O_NONBLOCK)
         self.output = os.open(self.response, os.O_RDWR | os.O_NONBLOCK)
+        self.owns_process = parent is None
+        if parent is not None:
+            self.process, self.log = parent.process, None
+            return
         guard = ROOT.parent/'_orch/lean-guard.py'
         self.command = [sys.executable, str(guard), str(directory/f'w{number}.log'),
                         sys.executable, str(Path(__file__).resolve()), '--child',
-                        str(directory/f'w{number}.status.json'), 'lake', 'env', 'lean', '--run',
-                        str(ROOT/'showcase/checking/ReplayCache.lean'), target, str(export),
-                        str(self.request), str(self.response)]
+                        str(directory/f'w{number}.status.json'), 'lake', 'env', sys.executable,
+                        str(Path(__file__).resolve()), '--lean-exec', str(count if mode == 'shared' else 1),
+                        'lean', '--run',
+                        str(ROOT/'showcase/checking/ReplayCache.lean'), target, str(directory),
+                        str(count if mode == 'shared' else 1), mode, str(number)]
         self.log = (directory/f'w{number}.guard.log').open('w')
         env = {**os.environ, 'LAKE_JOBS': '1', 'LEAN_NUM_THREADS': '1', 'LEAN_GUARD_GB': '90'}
         env.pop('LEAN_GUARD_JOBS', None)
@@ -144,7 +152,8 @@ class Worker:
             self.process.wait(timeout=5)
         os.close(self.input)
         os.close(self.output)
-        self.log.close()
+        if self.log:
+            self.log.close()
 
 
 def inventory(path):
@@ -271,8 +280,8 @@ def audit(constants, roots):
     violations.extend([n, 'nonstandard axiom'] for n in sorted(axioms -
                       {'propext', 'Classical.choice', 'Quot.sound'}))
     return {'roots': roots, 'closure_constants': len(seen), 'axioms': sorted(axioms),
-            'violations': violations, 'import_flags': all_flags,
-            'closure_flags': [f for f in all_flags if f[0] in seen]}
+            'violations': violations, 'import_flags': sorted(all_flags),
+            'closure_flags': sorted(f for f in all_flags if f[0] in seen)}
 
 
 def is_toolchain(module):
@@ -329,18 +338,21 @@ class Cache:
 def selection(path, constants):
     if path is None:
         return set()
-    chosen = set()
+    exact, modules, prefixes = set(), set(), set()
     for line in path.read_text().splitlines():
         if not line or line.startswith('#'):
             continue
         op, value = line.split(' ', 1)
-        if op not in {'decl', 'module', 'prefix'}:
-            raise ValueError('bad selection: '+line)
-        for n, c in constants.items():
-            m = c['module']
-            if ((op == 'decl' and n == value) or (op == 'module' and m == value) or
-                    (op == 'prefix' and (m == value or m.startswith(value+'.')))):
-                chosen.add(n)
+        if op == 'decl': exact.add(value)
+        elif op == 'module': modules.add(value)
+        elif op == 'prefix': prefixes.add(value)
+        else: raise ValueError('bad selection: '+line)
+    chosen = exact & constants.keys()
+    for n, c in constants.items():
+        m = c['module']
+        parts = m.split('.')
+        if m in modules or any('.'.join(parts[:i]) in prefixes for i in range(1, len(parts)+1)):
+            chosen.add(n)
     return chosen
 
 
@@ -365,6 +377,8 @@ def historical_weights():
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == '--lean-exec':
+        os.execvpe(sys.argv[3], sys.argv[3:], {**os.environ, 'LEAN_NUM_THREADS': sys.argv[2]})
     if len(sys.argv) > 1 and sys.argv[1] == '--child':
         return child(sys.argv[2:])
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -376,17 +390,20 @@ def main():
     modes.add_argument('--invalidate', type=Path)
     p.add_argument('--root', action='append')
     p.add_argument('--identity-salt', default='')
-    p.add_argument('--memory-budget-gb', type=float, default=128)
-    p.add_argument('--deadline', default='2026-11-02T20:17:00+00:00')
+    p.add_argument('--mode', choices=['process', 'shared'], default='process')
+    p.add_argument('--tool-salt', default='', help='trust-test perturbation of tool hash')
+    p.add_argument('--memory-budget-gb', type=float, default=88)
+    p.add_argument('--deadline', default='2026-11-02T23:31:00+00:00')
     a = p.parse_args()
     if a.workers < 1:
         p.error('workers must be positive')
     directory = RAW/a.tag
     directory.mkdir(parents=True, exist_ok=False)
     start = time.monotonic()
+    start_ns = time.time_ns()
     deadline = datetime.datetime.fromisoformat(a.deadline).timestamp()
     meta = {'tag': a.tag, 'package': a.package, 'target': a.target, 'workers': a.workers,
-            'cold': a.cold, 'invalidate': str(a.invalidate), 'memory_budget_gb': a.memory_budget_gb,
+            'mode': a.mode, 'cold': a.cold, 'invalidate': str(a.invalidate), 'memory_budget_gb': a.memory_budget_gb,
             'start': snapshot(),
             'argv': sys.argv, 'pid': os.getpid(),
             'tool_sha256': filehash(__file__),
@@ -407,6 +424,8 @@ def main():
         while not sampling_done.is_set():
             rows, total = [], memory.rss(os.getpid())
             for w in list(workers):
+                if not w.owns_process:
+                    continue
                 rss = [memory.rss(pid) for pid in memory.tree(w.process.pid)]
                 w.current_rss = max(rss, default=0)
                 w.peak = max(w.peak, w.current_rss)
@@ -427,8 +446,8 @@ def main():
         for w in workers:
             if w.process.poll() is not None:
                 raise RuntimeError(f'worker {w.number} exited: {(directory/f"w{w.number}.log").read_text()[-4000:]}')
-        if sum(w.current_rss for w in workers) > a.memory_budget_gb*1.10e9:
-            raise MemoryError('aggregate worker RSS exceeded admission budget by 10%')
+        if total_peak > 90e9:
+            raise MemoryError('lane sampled total RSS exceeded 90 GB')
         found = []
         for key, _ in selector.select(timeout):
             w = key.data
@@ -442,8 +461,8 @@ def main():
     signal.signal(signal.SIGINT, stop_handler)
     try:
         for i in range(a.workers):
-            w = Worker(i, ROOT/a.package, a.target, directory,
-                       directory/'inventory.jsonl' if i == 0 else '-')
+            w = Worker(i, ROOT/a.package, a.target, directory, a.workers, a.mode,
+                       workers[0] if a.mode == 'shared' and i else None)
             workers.append(w)
             selector.register(w.output, selectors.EVENT_READ, w)
         while any(w.ready is None for w in workers):
@@ -451,9 +470,13 @@ def main():
                 if row[0] != 'ready':
                     raise RuntimeError(row)
                 w.ready = row
-        meta['import_export_seconds'] = time.monotonic()-start
-        constants, stats = inventory(directory/'inventory.jsonl')
-        version, binary = workers[0].ready[1:]
+        shared_baseline = workers[0].current_rss
+        meta['startup_seconds'] = time.monotonic()-start
+        manifest = json.loads((directory/'manifest.json').read_text())
+        version, binary, import_ns, modules, flags, flags_ns = manifest
+        meta['audit_flag_scan_seconds'] = flags_ns/1e9
+        meta['startup_other_seconds'] = meta['startup_seconds']-import_ns/1e9-flags_ns/1e9
+        meta['import_seconds'] = import_ns/1e9
         if meta['tool_sha256'] != filehash(__file__) or meta['lean_tool_sha256'] != filehash(
                 ROOT/'showcase/checking/ReplayCache.lean'):
             raise ValueError('tool source changed during startup; no entries written')
@@ -462,9 +485,91 @@ def main():
         identity = {'lean_version': version, 'lean_binary_sha256': filehash(binary),
                     'tool_sha256': meta['tool_sha256'],
                     'lean_tool_sha256': meta['lean_tool_sha256'],
-                    'identity_test_salt': a.identity_salt}
-        meta['identity'], meta['inventory'] = identity, stats
+                    'tool_test_salt': a.tool_salt, 'identity_test_salt': a.identity_salt}
+        cache = Cache(a.cache.resolve())
+        cache.db.execute('CREATE TABLE IF NOT EXISTS inventories (key TEXT PRIMARY KEY, record BLOB, mac TEXT)')
+        phase = time.monotonic()
+        bindings = []
+        for module, paths, keep in modules:
+            parts = []
+            for path in paths:
+                st = Path(path).stat()
+                if st.st_mtime_ns > start_ns or st.st_ctime_ns > start_ns:
+                    raise ValueError('olean changed after run launch: '+path)
+                parts.append({'path': path, 'sha256': filehash(path), 'size': st.st_size,
+                              'mtime_ns': st.st_mtime_ns, 'ctime_ns': st.st_ctime_ns})
+            bindings.append((module, parts, keep))
+        meta['olean_hash_seconds'] = time.monotonic()-phase
+        (directory/'olean-hashes.json').write_text(json.dumps(bindings))
+        phase = time.monotonic()
+        constants, pending, rejected_inventory = {}, [], []
+        used_parts = {}
+        for i, (module, parts, keep) in enumerate(bindings):
+            for partno, part in enumerate(parts):
+                # Compacted later parts refer into earlier sibling regions. Their
+                # binding includes that prefix, not merely the later file bytes.
+                binding = {'schema': 'inventory-v1', 'module': module, 'part': partno,
+                           'identity': identity, 'parts': [p['sha256'] for p in parts[:partno+1]]}
+                key = digest(binding)
+                row = cache.db.execute('SELECT record, mac FROM inventories WHERE key=?', (key,)).fetchone()
+                obj = None
+                if row:
+                    record, mac = row
+                    if hmac.compare_digest(hmac.new(cache.secret, record, 'sha256').hexdigest(), mac):
+                        try:
+                            candidate = json.loads(record)
+                            if candidate['binding'] == binding and candidate['writer'] == 'current-run-export':
+                                obj = candidate['constants']
+                        except (ValueError, KeyError, TypeError):
+                            pass
+                    if obj is None: rejected_inventory.append([module, partno])
+                if obj is None:
+                    pending.append((module, [p['path'] for p in parts], partno,
+                                    str(directory/f'export-{i}-{partno}.jsonl'), key, binding))
+                if partno == len(parts)-1:
+                    used_parts[(module, partno)] = (keep, obj)
+        meta['inventory_load_verify_seconds'] = time.monotonic()-phase
+        phase = time.monotonic()
+        workers[0].send(['export', [[m, paths, partno, path] for m, paths, partno, path, _, _ in pending]])
+        exported = False
+        while not exported:
+            for w, row in tick():
+                if w.number != 0 or row[0] != 'exported': raise RuntimeError(row)
+                meta['lean_export_seconds'] = row[1]/1e9
+                exported = True
+        for module, paths, partno, path, key, binding in pending:
+            obj, _ = inventory(Path(path))
+            record = canonical({'binding': binding, 'constants': obj, 'writer': 'current-run-export',
+                                'run': a.tag})
+            mac = hmac.new(cache.secret, record, 'sha256').hexdigest()
+            cache.db.execute('INSERT OR REPLACE INTO inventories VALUES (?, ?, ?)', (key, record, mac))
+            if (module, partno) in used_parts:
+                used_parts[(module, partno)] = (used_parts[(module, partno)][0], obj)
+        for _, parts, _ in bindings:
+            for part in parts:
+                st = Path(part['path']).stat()
+                if (st.st_size, st.st_mtime_ns, st.st_ctime_ns) != (part['size'], part['mtime_ns'], part['ctime_ns']):
+                    raise ValueError('olean changed during inventory verification: '+part['path'])
+        cache.db.commit()
+        meta['export_changed_seconds'] = time.monotonic()-phase
+        for keep, obj in used_parts.values():
+            for n, origin in keep:
+                if n in constants: raise ValueError('duplicate bound imported name')
+                constants[n] = obj[n]
+                constants[n]['module'] = origin
+        meta['inventory'] = {'modules': len(modules), 'parts': sum(len(p) for _, p, _ in bindings),
+                             'reexported': [[m, partno] for m, _, partno, _, _, _ in pending],
+                             'hits': sum(len(p) for _, p, _ in bindings)-len(pending),
+                             'rejected': rejected_inventory}
+
+        # Attributes are freshly scanned by Lean because another module can add one.
+        for c in constants.values(): c['implemented_by'], c['extern'] = None, False
+        for n, impl, ext in flags:
+            constants[n]['implemented_by'], constants[n]['extern'] = impl, ext
+        meta['identity'] = identity
+        phase = time.monotonic()
         units, owner, order, successors, constant_keys = graph(constants, identity)
+        meta['graph_key_seconds'] = time.monotonic()-phase
         roots = a.root
         if roots is None:
             # Audit every safe project declaration, including imported fixed proofs,
@@ -474,13 +579,17 @@ def main():
                            if not is_toolchain(c['module']) and not c['skip'])
             if not roots:
                 roots = [n for n, c in constants.items() if c['module'] == a.target and not c['skip']]
+        phase = time.monotonic()
         result = audit(constants, roots)
         (directory/'audit.json').write_text(json.dumps(result, indent=2))
         if result['violations']:
             raise ValueError('axiom/implementation audit failed: '+repr(result['violations'][:20]))
+        meta['audit_seconds'] = time.monotonic()-phase
+        phase = time.monotonic()
         selected = selection(a.invalidate, constants)
         invalidated = {owner[n] for n in selected if n in owner}
-        cache = Cache(a.cache.resolve())
+        meta['selection_seconds'] = time.monotonic()-phase
+        phase = time.monotonic()
         hits, rejected = set(), []
         for u in order:
             item = units[u]
@@ -492,13 +601,13 @@ def main():
         meta.update(units=len(units), constants=len(constants), hits=len(hits),
                     misses=len(units)-len(hits), selected_constants=len(selected),
                     invalidated_units=len(invalidated), rejected_entries=rejected,
-                    hash_audit_lookup_seconds=time.monotonic()-start-meta['import_export_seconds'])
+                    lookup_seconds=time.monotonic()-phase)
         # Keep keys and the exact DAG as reproducible raw evidence, not a reusable inventory cache.
         (directory/'graph.json').write_text(json.dumps({u: {'members': v['members'], 'deps': sorted(v['deps']),
             'key': v['key'], 'hit': u in hits} for u, v in units.items()}, separators=(',', ':')))
         (directory/'meta.json').write_text(json.dumps(meta, indent=2))
         print(json.dumps({'tag': a.tag, 'phase': 'replay', **{k: meta[k] for k in
-                          ['units', 'hits', 'misses', 'import_export_seconds', 'hash_audit_lookup_seconds']}}), flush=True)
+                          ['units', 'hits', 'misses', 'olean_hash_seconds', 'export_changed_seconds']}}), flush=True)
         accepted = set()
         degree = {u: len(units[u]['deps']) for u in order}
         weights = historical_weights()
@@ -522,6 +631,8 @@ def main():
         timings = {}
         active = 0
         schedule_start = time.monotonic()
+        meta['floor_seconds'] = schedule_start-start
+        shared_baseline = workers[0].current_rss
         while len(accepted) < len(units):
             for w in workers:
                 if w.job is not None or not ready:
@@ -535,8 +646,12 @@ def main():
                         reserve = 67e9
                     elif (module.startswith('Validator.') or module == 'ZContract') and weights.get(candidate, 0) > 1:
                         reserve = 28e9
-                    projected = max(w.current_rss, reserve) + sum(
-                        max(other.current_rss, other.reservation) for other in workers if other is not w)
+                    if a.mode == 'shared':
+                        projected = max(workers[0].current_rss, shared_baseline + reserve + sum(other.reservation for other in workers if other is not w))
+                    else:
+                        projected = max(w.current_rss, reserve) + sum(
+                            max(other.current_rss, other.reservation) for other in workers if other is not w)
+                    projected += memory.rss(os.getpid())
                     if projected <= a.memory_budget_gb*1e9:
                         chosen = candidate
                         w.reservation = reserve
@@ -550,7 +665,7 @@ def main():
                 installs, visiting = [], set()
 
                 def need(d):
-                    if d in w.installed or d in visiting:
+                    if (a.mode == 'process' and d in w.installed) or d in visiting:
                         return
                     if d not in accepted:
                         raise ValueError('attempt to install unaccepted dependency '+d)
@@ -565,7 +680,7 @@ def main():
                 events.write(json.dumps({'begin': u, 'worker': w.number,
                                          'seconds': time.monotonic()-start, 'installs': len(installs)})+'\n')
                 w.send(['task', [units[d]['members'] for d in installs], units[u]['members']])
-                w.installed.update(installs)
+                if a.mode == 'process': w.installed.update(installs)
                 active += 1
             if active == 0:
                 raise ValueError('scheduler deadlock')
@@ -582,7 +697,7 @@ def main():
                                          'seconds': time.monotonic()-start})+'\n')
                 events.flush()
                 accepted.add(u)
-                w.installed.add(u)
+                if a.mode == 'process': w.installed.add(u)
                 w.job = None
                 w.reservation = 0
                 active -= 1
@@ -607,18 +722,26 @@ def main():
                     critical_path=list(reversed(path)), scheduling_seconds=time.monotonic()-schedule_start,
                     cache_writes=cache.writes, status='passed')
     except BaseException as e:
+        if cache:
+            cache.db.rollback()  # A failed byte verification must never publish its memo.
         meta.update(status='failed', error=repr(e))
         print(repr(e), file=sys.stderr, flush=True)
     finally:
         if cache:
             cache.close()
+        processes = [w for w in workers if w.owns_process]
+        if any(w.job is not None for w in workers):
+            for w in processes:
+                if w.process.poll() is None: w.process.terminate()
+        else:
+            for w in workers:
+                if w.process.poll() is None: w.send(['quit'])
         for w in workers:
-            if w.job is not None and w.process.poll() is None:
-                w.process.terminate()
             w.stop()
         meta.update(wall_seconds=time.monotonic()-start, end=snapshot(), total_sampled_peak_bytes=total_peak)
         meta['worker_peak_bytes'] = {}
         for w in workers:
+            if not w.owns_process: continue
             status = directory/f'w{w.number}.status.json'
             wait4 = json.loads(status.read_text()).get('maxrss_bytes', 0) if status.exists() else 0
             meta['worker_peak_bytes'][str(w.number)] = max(w.peak, wait4)

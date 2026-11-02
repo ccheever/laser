@@ -1,10 +1,12 @@
 /-
 Usage: the guarded Python driver `python3 showcase/checking/replay-cache --help`.
 From a built package: lake env lean --run ../showcase/checking/ReplayCache.lean
-  TARGET EXPORT.jsonl|- REQUEST.fifo RESPONSE.fifo
-Every invocation MUST use lean-guard.py, LAKE_JOBS=1, LEAN_NUM_THREADS=1.
-EXPORT is a read-only inventory; '-' suppresses export in extra workers.
-Requests: ["install"|"check", [unit member names...]], or ["quit"].
+  TARGET RUN_DIRECTORY WORKERS MODE OFFSET
+Every invocation MUST use lean-guard.py and LAKE_JOBS=1. Only shared checking
+uses LEAN_NUM_THREADS=N; the child launcher sets it after the guard.
+The first process writes manifest.json, then accepts ["export", requests] once.
+Requests: ["task", [dependency member arrays...], [miss members...]], or ["quit"].
+Shared mode runs N dedicated IO tasks sharing the immutable imported environment.
 The driver sends install ONLY for authenticated hits or acceptances in this run.
 No cache is read or written here. Only successful checked responses authorize
 cache writes. Kernel environments start empty, never from the imported env.
@@ -115,22 +117,60 @@ def used (ci : ConstantInfo) : NameSet := Id.run do
   if let .quotInfo _ := ci then ns := ns.insert `Eq
   return ns
 
-def exportAll (env : Environment) (path : String) : IO Unit := do
+unsafe def exportPart (env : Environment) (_moduleName : String) (paths : Array String)
+    (part : Nat) (path : String) : IO Unit := do
+  let data ← readModuleDataParts (paths.map System.FilePath.mk)
+  let some selected := data[part]? | throw <| IO.userError "missing module part"
   let out ← IO.FS.Handle.mk path .write
   discard <| (do
-    for (n, ci) in env.constants.map₁.toList do
-      let moduleName := match env.getModuleIdxFor? n with
+    for ci in selected.1.constants do
+      let n := ci.name
+      let module := match env.getModuleIdxFor? n with
         | some i => env.header.moduleNames[i.toNat]!
         | none => .anonymous
       let descriptor ← cj out ci
       let deps := (used ci).toArray.qsort Name.lt
-      let row := arr [str "constant", str n.toString, str moduleName.toString,
+      out.putStrLn (arr [str "constant", str n.toString, str module.toString,
         descriptor, toJson (deps.map Name.toString), toJson ((family ci).map Name.toString),
-        toJson (ci.isUnsafe || ci.isPartial),
-        toJson (Compiler.getImplementedBy? env n |>.map Name.toString), toJson (isExtern env n)]
-      out.putStrLn row.compress
+        toJson (ci.isUnsafe || ci.isPartial), toJson (none : Option String), toJson false]).compress
     out.putStrLn (arr [str "complete", str Lean.versionString]).compress
     out.flush : E Unit).run' {}
+  -- Retain these regions until process exit; no live Expr is freed underneath
+  -- serialization. readModuleDataParts relocates objects shared by prefix parts.
+  pure ()
+
+unsafe def providers (env : Environment) : IO (Std.HashMap Name Nat) := do
+  let mut result := {}
+  for i in [:env.header.moduleData.size] do
+    for ci in env.header.moduleData[i]!.constants do
+      if ptrEq ci (env.constants.map₁[ci.name]!) then result := result.insert ci.name i
+  unless result.size == env.constants.map₁.size do
+    throw <| IO.userError "could not bind every imported constant to its physical module snapshot"
+  return result
+
+unsafe def manifest (env : Environment) (directory : String) (importNs : Nat) : IO Unit := do
+  let chosen ← providers env
+  let mut modules : Array Json := #[]
+  for i in [:env.header.moduleNames.size] do
+    let n := env.header.moduleNames[i]!
+    let main ← findOLean n
+    let mut paths := #[main.toString]
+    if env.header.moduleData[i]!.isModule then
+      paths := paths.push (main.toString ++ ".server") |>.push (main.toString ++ ".private")
+    let keep := env.header.moduleData[i]!.constNames.filter fun name => chosen[name]? == some i
+    modules := modules.push (arr [str n.toString, toJson paths, .arr (keep.map fun name => arr [str name.toString, str (match env.getModuleIdxFor? name with
+      | some idx => env.header.moduleNames[idx.toNat]!.toString
+      | none => "[anonymous]")])])
+  -- Attributes can be attached in later modules. Read them from this run's full
+  -- imported environment, never from a defining module's memo.
+  let flagsBegin ← IO.monoNanosNow
+  let mut flags : Array Json := #[]
+  for (n, _) in env.constants.map₁.toList do
+    let impl := Compiler.getImplementedBy? env n |>.map Name.toString
+    let ext := isExtern env n
+    if impl.isSome || ext then flags := flags.push (arr [str n.toString, toJson impl, toJson ext])
+  IO.FS.writeFile (directory ++ "/manifest.json") (arr [str Lean.versionString,
+    str (← IO.appPath).toString, num importNs, .arr modules, .arr flags, num ((← IO.monoNanosNow)-flagsBegin)]).compress
 
 def declaration (env : Environment) (members : Array Name) : IO Declaration := do
   let infos := members.map fun n => env.constants.map₁[n]!
@@ -190,13 +230,10 @@ def applyUnit (source : Environment) (index : Std.HashMap String Name)
     return (next, finish-begin)
   | .error ex => throw <| IO.userError (← ex.toMessageData {} |>.toString)
 
-unsafe def serve (source : Environment) (request response : String) : IO Unit := do
+unsafe def serve (source : Environment) (index : Std.HashMap String Name)
+    (request response : String) (shared leader : Bool) (_directory : String) : IO Unit := do
   let input ← IO.FS.Handle.mk request .read
   let out ← IO.FS.Handle.mk response .write
-  let mut index : Std.HashMap String Name := {}
-  for (n, _) in source.constants.map₁.toList do
-    if index.contains n.toString then throw <| IO.userError "ambiguous printed name"
-    index := index.insert n.toString n
   let mut env := (← mkEmptyEnvironment).toKernelEnv
   out.putStrLn (arr [str "ready", str Lean.versionString, str (← IO.appPath).toString]).compress
   out.flush
@@ -208,6 +245,17 @@ unsafe def serve (source : Environment) (request response : String) : IO Unit :=
     let op ← IO.ofExcept xs[0]!.getStr?
     if op == "quit" then break
     try
+      if op == "export" && leader then
+        let begin ← IO.monoNanosNow
+        for job in (← IO.ofExcept xs[1]!.getArr?) do
+          let pair ← IO.ofExcept job.getArr?
+          let paths ← (← IO.ofExcept pair[1]!.getArr?).mapM fun j => IO.ofExcept j.getStr?
+          exportPart source (← IO.ofExcept pair[0]!.getStr?) paths
+            (← IO.ofExcept pair[2]!.getNat?) (← IO.ofExcept pair[3]!.getStr?)
+        out.putStrLn (arr [str "exported", num ((← IO.monoNanosNow)-begin)]).compress
+        out.flush
+        continue
+      if shared then env := (← mkEmptyEnvironment).toKernelEnv
       unless op == "task" do throw <| IO.userError "unknown request"
       let installs ← IO.ofExcept xs[1]!.getArr?
       for members in installs do
@@ -220,10 +268,27 @@ unsafe def serve (source : Environment) (request response : String) : IO Unit :=
 end ReplayCache
 
 unsafe def main (args : List String) : IO UInt32 := do
-  let [target, output, request, response] := args
-    | throw <| IO.userError "expected TARGET EXPORT REQUEST RESPONSE"
+  let [target, directory, count, mode, offset] := args
+    | throw <| IO.userError "expected TARGET DIRECTORY WORKERS MODE OFFSET"
   initSearchPath (← findSysroot)
+  let begin ← IO.monoNanosNow
   Lean.withImportModules #[{module := target.toName}] {} fun env => do
-    if output != "-" then ReplayCache.exportAll env output
-    ReplayCache.serve env request response
+    let importNs := (← IO.monoNanosNow)-begin
+    if offset == "0" then ReplayCache.manifest env directory importNs
+    let mut index : Std.HashMap String Name := {}
+    for (n, _) in env.constants.map₁.toList do
+      if index.contains n.toString then throw <| IO.userError "ambiguous printed name"
+      index := index.insert n.toString n
+    let mut tasks := #[]
+    for i in [:count.toNat!] do
+      let n := i + offset.toNat!
+      let request := directory ++ s!"/w{n}.in"
+      let response := directory ++ s!"/w{n}.out"
+      if mode == "shared" then
+        tasks := tasks.push (← IO.asTask (ReplayCache.serve env index request response true (n == 0) directory) .dedicated)
+      else ReplayCache.serve env index request response false (n == 0) directory
+    for task in tasks do
+      match task.get with
+      | .ok _ => pure ()
+      | .error e => throw e
   return 0
