@@ -1,0 +1,635 @@
+#!/usr/bin/env python3
+"""Declaration replay with authenticated SHA-256 cache; no builds or network.
+Usage (repo root): python3 showcase/checking/replay-cache TAG PACKAGE TARGET -j N
+  [--cold | --invalidate SELECTION] [--cache raw/ck1d/cache] [--root CONSTANT]
+Example: python3 showcase/checking/replay-cache lz4-p1 validator-lz4w Lz4W.Headline -j 1 --cold
+Warm: add --invalidate showcase/checking/lz4-image.selection (or raw/cc0b/s3-marginal.selection).
+Every worker uses the external lean-guard.py, LAKE_JOBS=1, LEAN_NUM_THREADS=1,
+LEAN_GUARD_GB=90. No lake build is invoked. Raw output: raw/ck1d/TAG/.
+--identity-salt is a trust-test perturbation of toolchain identity, recorded as such.
+The local authentication secret is outside the entry DB; protect both tool and
+secret from hostile writers. This is a local acceptance cache, not a proof format.
+"""
+import argparse
+import collections
+import ctypes
+import datetime
+import hashlib
+import heapq
+import hmac
+import json
+import os
+from pathlib import Path
+import selectors
+import signal
+import sqlite3
+import struct
+import subprocess
+import sys
+import time
+import threading
+
+ROOT = Path(__file__).resolve().parents[2]
+RAW = ROOT / 'raw/ck1d'
+# @ref LLP 0010.002#2-choices — local prior-acceptance cache, never a gate.
+VERSION = 'replay-cache-v2'
+
+
+def canonical(value):
+    return json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(',', ':')).encode()
+
+
+def digest(value):
+    return hashlib.sha256(canonical(value)).hexdigest()
+
+
+def filehash(path):
+    with Path(path).open('rb') as f:
+        h = hashlib.sha256()
+        for chunk in iter(lambda: f.read(1048576), b''):
+            h.update(chunk)
+        return h.hexdigest()
+
+
+def snapshot():
+    progress = ROOT / 'raw/cc0b/progress.txt'
+    return {'utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            'uptime': subprocess.check_output(['uptime'], text=True).strip(),
+            'side_build_progress': progress.read_text() if progress.exists() else 'absent',
+            'side_build_log_tail': (ROOT/'raw/cc0b/validator-clean-2.log').read_text()[-800:]
+            if (ROOT/'raw/cc0b/validator-clean-2.log').exists() else 'absent'}
+
+
+def child(argv):
+    status, *cmd = argv
+    p = subprocess.Popen(cmd)
+    _, code, usage = os.wait4(p.pid, 0)
+    rc = os.waitstatus_to_exitcode(code)
+    Path(status).write_text(json.dumps({'rc': rc, 'maxrss_bytes': usage.ru_maxrss}))
+    return rc
+
+
+class Memory:
+    def __init__(self):
+        self.lib = ctypes.CDLL('/usr/lib/libproc.dylib', use_errno=True)
+
+    def tree(self, pid):
+        pending, found = [pid], []
+        while pending:
+            n = pending.pop()
+            if n in found:
+                continue
+            found.append(n)
+            buf = (ctypes.c_int * 2048)()
+            if self.lib.proc_listchildpids(n, buf, ctypes.sizeof(buf)) > 0:
+                pending.extend(p for p in buf if p > 0)
+        return found
+
+    def rss(self, pid):
+        buf = ctypes.create_string_buffer(4096)
+        if self.lib.proc_pid_rusage(pid, 2, buf) != 0:
+            return 0
+        return struct.unpack_from('Q', buf.raw, 64)[0]
+
+
+class Worker:
+    def __init__(self, number, package, target, directory, export):
+        self.number, self.directory = number, directory
+        self.installed, self.buffer = set(), b''
+        self.job, self.ready, self.peak, self.current_rss = None, None, 0, 0
+        self.reservation = 0
+        self.request, self.response = directory/f'w{number}.in', directory/f'w{number}.out'
+        os.mkfifo(self.request, 0o600)
+        os.mkfifo(self.response, 0o600)
+        self.input = os.open(self.request, os.O_RDWR | os.O_NONBLOCK)
+        self.output = os.open(self.response, os.O_RDWR | os.O_NONBLOCK)
+        guard = ROOT.parent/'_orch/lean-guard.py'
+        self.command = [sys.executable, str(guard), str(directory/f'w{number}.log'),
+                        sys.executable, str(Path(__file__).resolve()), '--child',
+                        str(directory/f'w{number}.status.json'), 'lake', 'env', 'lean', '--run',
+                        str(ROOT/'showcase/checking/ReplayCache.lean'), target, str(export),
+                        str(self.request), str(self.response)]
+        self.log = (directory/f'w{number}.guard.log').open('w')
+        env = {**os.environ, 'LAKE_JOBS': '1', 'LEAN_NUM_THREADS': '1', 'LEAN_GUARD_GB': '90'}
+        env.pop('LEAN_GUARD_JOBS', None)
+        self.process = subprocess.Popen(self.command, cwd=package, env=env, stdout=self.log,
+                                        stderr=subprocess.STDOUT)
+
+    def send(self, value):
+        data = canonical(value)+b'\n'
+        # FIFO backpressure is bounded by the number of already accepted dependencies.
+        os.set_blocking(self.input, True)
+        try:
+            while data:
+                n = os.write(self.input, data)
+                data = data[n:]
+        finally:
+            os.set_blocking(self.input, False)
+
+    def read(self):
+        self.buffer += os.read(self.output, 1048576)
+        rows = []
+        while b'\n' in self.buffer:
+            line, self.buffer = self.buffer.split(b'\n', 1)
+            rows.append(json.loads(line))
+        return rows
+
+    def stop(self):
+        if self.process.poll() is None:
+            self.send(['quit'])
+        try:
+            self.process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            self.process.terminate()  # guard kills only its own recorded process tree
+            self.process.wait(timeout=5)
+        os.close(self.input)
+        os.close(self.output)
+        self.log.close()
+
+
+def inventory(path):
+    hashes, constants, version = [], {}, None
+    string_nodes, has_string = bytearray(), [False]
+
+    def replace(value):
+        if isinstance(value, list):
+            if len(value) == 2 and value[0] == 'ref':
+                has_string[0] |= bool(string_nodes[value[1]])
+                return ['sha256', hashes[value[1]]]
+            return [replace(x) for x in value]
+        return value
+
+    with path.open() as f:
+        for line in f:
+            row = json.loads(line)
+            has_string[0] = False
+            if row[0] == 'expr':
+                if row[1] != len(hashes):
+                    raise ValueError('nonsequential expression inventory')
+                hashes.append(digest(['expr-v1', replace(row[2:])]))
+                string_nodes.append(has_string[0] or row[2] == 'string')
+            elif row[0] == 'constant':
+                _, name, module, desc, deps, family, skip, implementation, external = row
+                if name in constants:
+                    raise ValueError('duplicate constant')
+                content = digest(replace(desc))
+                # String literals expand through these names inside the kernel.
+                # FoldConsts reports only explicit constants, so add them here.
+                if has_string[0]:
+                    deps = sorted(set(deps) | {'String.ofList', 'Char.ofNat'})
+                constants[name] = {'module': module, 'kind': desc[0], 'content': content,
+                                   'deps': deps, 'family': family, 'skip': skip,
+                                   'implemented_by': implementation, 'extern': external}
+            elif row[0] == 'complete':
+                version = row[1]
+    if version is None:
+        raise ValueError('incomplete inventory')
+    return constants, {'version': version, 'expression_nodes': len(hashes)}
+
+
+def graph(constants, identity):
+    parent = {n: n for n, c in constants.items() if not c['skip']}
+
+    def find(n):
+        p = n
+        while parent[p] != p:
+            p = parent[p]
+        while parent[n] != n:
+            n, parent[n] = parent[n], p
+        return p
+
+    for n in parent:
+        for other in constants[n]['family']:
+            if other not in parent:
+                raise ValueError(f'orphan or unsafe family {n}: {other}')
+            a, b = find(n), find(other)
+            parent[max(a, b)] = min(a, b)
+    units = {}
+    owner = {n: find(n) for n in parent}
+    for n, u in owner.items():
+        units.setdefault(u, {'members': [], 'deps': set(), 'refs': set()})['members'].append(n)
+    for u, item in units.items():
+        item['members'].sort()
+        for n in item['members']:
+            for d in constants[n]['deps']:
+                if d not in owner:
+                    raise ValueError(f'safe declaration {n} references missing/unsafe {d}')
+                if owner[d] != u:
+                    item['deps'].add(owner[d])
+                    item['refs'].add(d)
+    successors = collections.defaultdict(list)
+    degree = {}
+    ready, order, constant_keys = [], [], {}
+    for u, item in units.items():
+        degree[u] = len(item['deps'])
+        if not degree[u]:
+            heapq.heappush(ready, u)
+        for d in item['deps']:
+            successors[d].append(u)
+    while ready:
+        u = heapq.heappop(ready)
+        item = units[u]
+        item['key'] = digest([VERSION, identity,
+                              [[n, constants[n]['content']] for n in item['members']],
+                              [[d, constant_keys[d]] for d in sorted(item['refs'])]])
+        for n in item['members']:
+            constant_keys[n] = digest(['member-v1', constants[n]['content'], item['key']])
+        order.append(u)
+        for s in successors[u]:
+            degree[s] -= 1
+            if not degree[s]:
+                heapq.heappush(ready, s)
+    if len(order) != len(units):
+        raise ValueError('cyclic declaration units: '+repr([u for u in units if degree[u]][:30]))
+    return units, owner, order, successors, constant_keys
+
+
+def audit(constants, roots):
+    # Every imported constant is scanned, and every reachable body/constructor/rule
+    # is traversed afresh. Native implementation flags are reported even for Lean.
+    all_flags = []
+    for n, c in constants.items():
+        for tag in ['implemented_by', 'extern']:
+            if c[tag]:
+                all_flags.append([n, tag, c[tag], c['module']])
+        if n in ['sorryAx', 'Lean.ofReduceBool']:
+            all_flags.append([n, 'forbidden_axiom_declaration', True, c['module']])
+    todo, seen, axioms, violations = list(roots), set(), set(), []
+    while todo:
+        n = todo.pop()
+        if n in seen:
+            continue
+        seen.add(n)
+        c = constants[n]
+        todo.extend(c['deps'])
+        if c['kind'] == 'axiom':
+            axioms.add(n)
+        if c['skip'] or n in ['sorryAx', 'Lean.ofReduceBool']:
+            violations.append([n, 'unsafe/partial/forbidden'])
+        if (c['implemented_by'] or c['extern']) and not is_toolchain(c['module']):
+            violations.append([n, 'project implementation override'])
+    violations.extend([n, 'nonstandard axiom'] for n in sorted(axioms -
+                      {'propext', 'Classical.choice', 'Quot.sound'}))
+    return {'roots': roots, 'closure_constants': len(seen), 'axioms': sorted(axioms),
+            'violations': violations, 'import_flags': all_flags,
+            'closure_flags': [f for f in all_flags if f[0] in seen]}
+
+
+def is_toolchain(module):
+    return module.split('.')[0] in {'Init', 'Std', 'Lean', 'Lake', 'LeanChecker'}
+
+
+class Cache:
+    def __init__(self, directory):
+        directory.mkdir(parents=True, exist_ok=True)
+        secret = directory.parent/'cache-auth.key'
+        try:
+            fd = os.open(secret, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            pass
+        else:
+            with os.fdopen(fd, 'wb') as f:
+                f.write(os.urandom(32))
+        self.secret = secret.read_bytes()
+        self.db = sqlite3.connect(directory/'entries.sqlite3')
+        self.db.execute('CREATE TABLE IF NOT EXISTS entries (key TEXT PRIMARY KEY, record BLOB, mac TEXT)')
+        self.writes = 0
+
+    def lookup(self, key, identity, members):
+        row = self.db.execute('SELECT record, mac FROM entries WHERE key=?', (key,)).fetchone()
+        if row is None:
+            return False, 'absent'
+        record, mac = row
+        if not hmac.compare_digest(hmac.new(self.secret, record, 'sha256').hexdigest(), mac):
+            return False, 'bad authentication'
+        try:
+            obj = json.loads(record)
+            valid = obj['key'] == key and obj['identity'] == identity and obj['members'] == members
+            valid = valid and obj['accepted_by'] == 'addDeclCore' and obj['schema'] == VERSION
+            valid = valid and bool(obj['run']) and bool(obj['utc'])
+        except (ValueError, KeyError, TypeError):
+            valid = False
+        return valid, 'hit' if valid else 'bad record'
+
+    def accepted(self, key, identity, members, run, worker, seconds):
+        record = canonical({'schema': VERSION, 'key': key, 'identity': identity, 'members': members,
+                            'run': run, 'utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                            'worker': worker, 'kernel_seconds': seconds, 'accepted_by': 'addDeclCore'})
+        mac = hmac.new(self.secret, record, 'sha256').hexdigest()
+        self.db.execute('INSERT OR REPLACE INTO entries VALUES (?, ?, ?)', (key, record, mac))
+        self.writes += 1
+        if self.writes % 128 == 0:
+            self.db.commit()
+
+    def close(self):
+        self.db.commit()
+        self.db.close()
+
+
+def selection(path, constants):
+    if path is None:
+        return set()
+    chosen = set()
+    for line in path.read_text().splitlines():
+        if not line or line.startswith('#'):
+            continue
+        op, value = line.split(' ', 1)
+        if op not in {'decl', 'module', 'prefix'}:
+            raise ValueError('bad selection: '+line)
+        for n, c in constants.items():
+            m = c['module']
+            if ((op == 'decl' and n == value) or (op == 'module' and m == value) or
+                    (op == 'prefix' and (m == value or m.startswith(value+'.')))):
+                chosen.add(n)
+    return chosen
+
+
+def priorities(units, order, successors, weights):
+    height = {}
+    for u in reversed(order):
+        height[u] = weights.get(u, 0.00001) + max((height[s] for s in successors[u]), default=0)
+    return height
+
+
+def historical_weights():
+    weights = {}
+    for filename in ['raw/cc0b/s3-project.tsv', 'raw/cc0/lz4-project.tsv',
+                     'raw/cc0b/s3-libraries.tsv']:
+        path = ROOT/filename
+        if path.exists():
+            for line in path.open():
+                c = line.rstrip().split('\t')
+                if c[0] == 'end':
+                    weights[c[3]] = int(c[5])/1e9
+    return weights
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == '--child':
+        return child(sys.argv[2:])
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('tag'); p.add_argument('package'); p.add_argument('target')
+    p.add_argument('-j', '--workers', type=int, default=1)
+    p.add_argument('--cache', type=Path, default=RAW/'cache')
+    modes = p.add_mutually_exclusive_group()
+    modes.add_argument('--cold', action='store_true')
+    modes.add_argument('--invalidate', type=Path)
+    p.add_argument('--root', action='append')
+    p.add_argument('--identity-salt', default='')
+    p.add_argument('--memory-budget-gb', type=float, default=128)
+    p.add_argument('--deadline', default='2026-11-02T20:17:00+00:00')
+    a = p.parse_args()
+    if a.workers < 1:
+        p.error('workers must be positive')
+    directory = RAW/a.tag
+    directory.mkdir(parents=True, exist_ok=False)
+    start = time.monotonic()
+    deadline = datetime.datetime.fromisoformat(a.deadline).timestamp()
+    meta = {'tag': a.tag, 'package': a.package, 'target': a.target, 'workers': a.workers,
+            'cold': a.cold, 'invalidate': str(a.invalidate), 'memory_budget_gb': a.memory_budget_gb,
+            'start': snapshot(),
+            'argv': sys.argv, 'pid': os.getpid(),
+            'tool_sha256': filehash(__file__),
+            'lean_tool_sha256': filehash(ROOT/'showcase/checking/ReplayCache.lean'),
+            'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'],
+                                                             cwd=ROOT, text=True).strip()}
+    (directory/'meta.json').write_text(json.dumps(meta, indent=2))
+    workers, cache = [], None
+    selector = selectors.DefaultSelector()
+    memory = Memory()
+    samples = (directory/'samples.jsonl').open('w')
+    events = (directory/'events.jsonl').open('w')
+    total_peak = 0
+    sampling_done = threading.Event()
+
+    def sample_memory():
+        nonlocal total_peak
+        while not sampling_done.is_set():
+            rows, total = [], memory.rss(os.getpid())
+            for w in list(workers):
+                rss = [memory.rss(pid) for pid in memory.tree(w.process.pid)]
+                w.current_rss = max(rss, default=0)
+                w.peak = max(w.peak, w.current_rss)
+                total += sum(rss)
+                rows.append({'worker': w.number, 'rss': w.current_rss, 'tree_rss': sum(rss), 'job': w.job})
+            total_peak = max(total_peak, total)
+            samples.write(json.dumps({'seconds': time.monotonic()-start, 'total_rss': total,
+                                      'workers': rows})+'\n')
+            samples.flush()
+            sampling_done.wait(0.25)
+
+    sampler = threading.Thread(target=sample_memory, name='replay-rss', daemon=True)
+    sampler.start()
+
+    def tick(timeout=0.1):
+        if time.time() >= deadline:
+            raise TimeoutError('lane deadline reached')
+        for w in workers:
+            if w.process.poll() is not None:
+                raise RuntimeError(f'worker {w.number} exited: {(directory/f"w{w.number}.log").read_text()[-4000:]}')
+        if sum(w.current_rss for w in workers) > a.memory_budget_gb*1.10e9:
+            raise MemoryError('aggregate worker RSS exceeded admission budget by 10%')
+        found = []
+        for key, _ in selector.select(timeout):
+            w = key.data
+            found.extend((w, row) for row in w.read())
+        return found
+
+    def stop_handler(sig, frame):
+        raise InterruptedError(f'signal {sig}')
+
+    signal.signal(signal.SIGTERM, stop_handler)
+    signal.signal(signal.SIGINT, stop_handler)
+    try:
+        for i in range(a.workers):
+            w = Worker(i, ROOT/a.package, a.target, directory,
+                       directory/'inventory.jsonl' if i == 0 else '-')
+            workers.append(w)
+            selector.register(w.output, selectors.EVENT_READ, w)
+        while any(w.ready is None for w in workers):
+            for w, row in tick():
+                if row[0] != 'ready':
+                    raise RuntimeError(row)
+                w.ready = row
+        meta['import_export_seconds'] = time.monotonic()-start
+        constants, stats = inventory(directory/'inventory.jsonl')
+        version, binary = workers[0].ready[1:]
+        if meta['tool_sha256'] != filehash(__file__) or meta['lean_tool_sha256'] != filehash(
+                ROOT/'showcase/checking/ReplayCache.lean'):
+            raise ValueError('tool source changed during startup; no entries written')
+        if any(w.ready[1:] != workers[0].ready[1:] for w in workers):
+            raise ValueError('workers disagree about toolchain')
+        identity = {'lean_version': version, 'lean_binary_sha256': filehash(binary),
+                    'tool_sha256': meta['tool_sha256'],
+                    'lean_tool_sha256': meta['lean_tool_sha256'],
+                    'identity_test_salt': a.identity_salt}
+        meta['identity'], meta['inventory'] = identity, stats
+        units, owner, order, successors, constant_keys = graph(constants, identity)
+        roots = a.root
+        if roots is None:
+            # Audit every safe project declaration, including imported fixed proofs,
+            # not just the selected headline. Unused toolchain axioms are inventory
+            # flags rather than assumptions; actual reachable axioms must be standard.
+            roots = sorted(n for n, c in constants.items()
+                           if not is_toolchain(c['module']) and not c['skip'])
+            if not roots:
+                roots = [n for n, c in constants.items() if c['module'] == a.target and not c['skip']]
+        result = audit(constants, roots)
+        (directory/'audit.json').write_text(json.dumps(result, indent=2))
+        if result['violations']:
+            raise ValueError('axiom/implementation audit failed: '+repr(result['violations'][:20]))
+        selected = selection(a.invalidate, constants)
+        invalidated = {owner[n] for n in selected if n in owner}
+        cache = Cache(a.cache.resolve())
+        hits, rejected = set(), []
+        for u in order:
+            item = units[u]
+            good, reason = cache.lookup(item['key'], identity, item['members'])
+            if not a.cold and u not in invalidated and good:
+                hits.add(u)
+            elif reason not in ['hit', 'absent']:
+                rejected.append([u, reason])
+        meta.update(units=len(units), constants=len(constants), hits=len(hits),
+                    misses=len(units)-len(hits), selected_constants=len(selected),
+                    invalidated_units=len(invalidated), rejected_entries=rejected,
+                    hash_audit_lookup_seconds=time.monotonic()-start-meta['import_export_seconds'])
+        # Keep keys and the exact DAG as reproducible raw evidence, not a reusable inventory cache.
+        (directory/'graph.json').write_text(json.dumps({u: {'members': v['members'], 'deps': sorted(v['deps']),
+            'key': v['key'], 'hit': u in hits} for u, v in units.items()}, separators=(',', ':')))
+        (directory/'meta.json').write_text(json.dumps(meta, indent=2))
+        print(json.dumps({'tag': a.tag, 'phase': 'replay', **{k: meta[k] for k in
+                          ['units', 'hits', 'misses', 'import_export_seconds', 'hash_audit_lookup_seconds']}}), flush=True)
+        accepted = set()
+        degree = {u: len(units[u]['deps']) for u in order}
+        weights = historical_weights()
+        height = priorities(units, order, successors, weights)
+        ready = []
+
+        def release(candidates):
+            pending = collections.deque(candidates)
+            while pending:
+                u = pending.popleft()
+                if u not in hits:
+                    heapq.heappush(ready, (-height[u], u))
+                    continue
+                accepted.add(u)
+                for s in successors[u]:
+                    degree[s] -= 1
+                    if degree[s] == 0:
+                        pending.append(s)
+
+        release([u for u in order if degree[u] == 0])
+        timings = {}
+        active = 0
+        schedule_start = time.monotonic()
+        while len(accepted) < len(units):
+            for w in workers:
+                if w.job is not None or not ready:
+                    continue
+                deferred, chosen = [], None
+                while ready:
+                    priority, candidate = heapq.heappop(ready)
+                    module = constants[units[candidate]['members'][0]]['module']
+                    reserve = 3e9
+                    if candidate == 'LaserFragment.program_contract._proof_1_1':
+                        reserve = 67e9
+                    elif (module.startswith('Validator.') or module == 'ZContract') and weights.get(candidate, 0) > 1:
+                        reserve = 28e9
+                    projected = max(w.current_rss, reserve) + sum(
+                        max(other.current_rss, other.reservation) for other in workers if other is not w)
+                    if projected <= a.memory_budget_gb*1e9:
+                        chosen = candidate
+                        w.reservation = reserve
+                        break
+                    deferred.append((priority, candidate))
+                for item in deferred:
+                    heapq.heappush(ready, item)
+                if chosen is None:
+                    continue
+                u = chosen
+                installs, visiting = [], set()
+
+                def need(d):
+                    if d in w.installed or d in visiting:
+                        return
+                    if d not in accepted:
+                        raise ValueError('attempt to install unaccepted dependency '+d)
+                    visiting.add(d)
+                    for dep in sorted(units[d]['deps']):
+                        need(dep)
+                    installs.append(d)
+
+                for d in sorted(units[u]['deps']):
+                    need(d)
+                w.job = u
+                events.write(json.dumps({'begin': u, 'worker': w.number,
+                                         'seconds': time.monotonic()-start, 'installs': len(installs)})+'\n')
+                w.send(['task', [units[d]['members'] for d in installs], units[u]['members']])
+                w.installed.update(installs)
+                active += 1
+            if active == 0:
+                raise ValueError('scheduler deadlock')
+            for w, row in tick(0.05):
+                if row[0] != 'accepted':
+                    raise RuntimeError(f'{w.job}: {row}')
+                u = w.job
+                seconds = row[1]/1e9
+                timings[u] = seconds
+                # This is the ONLY path to a cache write. Dependency readiness was
+                # asserted before sending the task; generated members were compared.
+                cache.accepted(units[u]['key'], identity, units[u]['members'], a.tag, w.number, seconds)
+                events.write(json.dumps({'end': u, 'worker': w.number, 'kernel_seconds': seconds,
+                                         'seconds': time.monotonic()-start})+'\n')
+                events.flush()
+                accepted.add(u)
+                w.installed.add(u)
+                w.job = None
+                w.reservation = 0
+                active -= 1
+                newly_ready = []
+                for s in successors[u]:
+                    degree[s] -= 1
+                    if degree[s] == 0:
+                        newly_ready.append(s)
+                release(newly_ready)
+        cp, predecessor = {}, {}
+        for u in order:
+            prev = max(units[u]['deps'], key=lambda d: cp[d], default=None)
+            cp[u] = timings.get(u, 0)+(cp[prev] if prev else 0)
+            predecessor[u] = prev
+        last = max(cp, key=cp.get)
+        path = []
+        while last is not None:
+            if last in timings:
+                path.append([last, timings[last]])
+            last = predecessor[last]
+        meta.update(kernel_seconds=sum(timings.values()), critical_path_seconds=max(cp.values(), default=0),
+                    critical_path=list(reversed(path)), scheduling_seconds=time.monotonic()-schedule_start,
+                    cache_writes=cache.writes, status='passed')
+    except BaseException as e:
+        meta.update(status='failed', error=repr(e))
+        print(repr(e), file=sys.stderr, flush=True)
+    finally:
+        if cache:
+            cache.close()
+        for w in workers:
+            if w.job is not None and w.process.poll() is None:
+                w.process.terminate()
+            w.stop()
+        meta.update(wall_seconds=time.monotonic()-start, end=snapshot(), total_sampled_peak_bytes=total_peak)
+        meta['worker_peak_bytes'] = {}
+        for w in workers:
+            status = directory/f'w{w.number}.status.json'
+            wait4 = json.loads(status.read_text()).get('maxrss_bytes', 0) if status.exists() else 0
+            meta['worker_peak_bytes'][str(w.number)] = max(w.peak, wait4)
+        sampling_done.set()
+        sampler.join(timeout=2)
+        samples.close(); events.close(); selector.close()
+        (directory/'meta.json').write_text(json.dumps(meta, indent=2))
+        print(json.dumps(meta), flush=True)
+    return 0 if meta['status'] == 'passed' else 1
+
+
+if __name__ == '__main__':
+    sys.setrecursionlimit(100000)
+    sys.exit(main())
