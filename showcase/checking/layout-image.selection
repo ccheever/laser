@@ -1,0 +1,6 @@
+# Conservative marginal layout: literal words/map, hints, finite reductions,
+# their helper lemmas, the applied theorem, and integration pins/receipts.
+# Includes generic helper declarations colocated in SliceG; report this overhead.
+prefix Layout.Dscan.SliceG
+decl Layout.Dscan.lexer_layout_dscan_refines
+prefix Layout.Dscan.Integration
