@@ -320,7 +320,8 @@ The position:
 - **Certification cost.** Kernel replays took 1.5–2.6 hours and about 67 GB
   (LLP 0002.003.001 §4). For T2 to be the default, checking must become
   10–100× cheaper, replay must become incremental, or both. It would run
-  asynchronously, per the 60-second rule.
+  asynchronously, per the 60-second rule. Started 2026-11-02 in
+  [LLP 0010.002](0010.002-cheap-checking.plan.md).
 
 ## 5. GPUs first class
 
