@@ -1,0 +1,17 @@
+name = "validator-checkcost"
+defaultTargets = ["CheckCost"]
+
+[[require]]
+name = "laser-validator"
+path = "../validator"
+
+[[require]]
+name = "lz4-spec"
+path = "../validator-lz4"
+
+[[require]]
+name = "lz4-words"
+path = "../validator-lz4w"
+
+[[lean_lib]]
+name = "CheckCost"

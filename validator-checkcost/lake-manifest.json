@@ -1,0 +1,36 @@
+{
+  "version": "1.2.0",
+  "packagesDir": ".lake/packages",
+  "packages": [
+    {
+      "type": "path",
+      "scope": "",
+      "name": "\u00ablz4-words\u00bb",
+      "manifestFile": "lake-manifest.json",
+      "inherited": false,
+      "dir": "../validator-lz4w",
+      "configFile": "lakefile.toml"
+    },
+    {
+      "type": "path",
+      "scope": "",
+      "name": "\u00ablz4-spec\u00bb",
+      "manifestFile": "lake-manifest.json",
+      "inherited": false,
+      "dir": "../validator-lz4",
+      "configFile": "lakefile.toml"
+    },
+    {
+      "type": "path",
+      "scope": "",
+      "name": "\u00ablaser-validator\u00bb",
+      "manifestFile": "lake-manifest.json",
+      "inherited": false,
+      "dir": "../validator",
+      "configFile": "lakefile.toml"
+    }
+  ],
+  "name": "\u00abvalidator-checkcost\u00bb",
+  "lakeDir": ".lake",
+  "fixedToolchain": false
+}
