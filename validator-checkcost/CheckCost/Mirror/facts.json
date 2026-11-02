@@ -1,0 +1,110 @@
+[
+  {
+    "original": "ConcreteCertificate.lowered00",
+    "replacement": "CheckCost.Mirror.lowered00",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F00.lean",
+    "statement_sha256": "d30bf03d581fe8c0c5555e2461c97c44ebe0fb6c1e366edf8443c85b573d073d"
+  },
+  {
+    "original": "ConcreteCertificate.lowered01",
+    "replacement": "CheckCost.Mirror.lowered01",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F01.lean",
+    "statement_sha256": "1e71a0c0a08c861f30b38494a8864e80c483e5c1b3b5d6f1b7bd194a593969c0"
+  },
+  {
+    "original": "ConcreteCertificate.lowered02",
+    "replacement": "CheckCost.Mirror.lowered02",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F02.lean",
+    "statement_sha256": "583ad3a4bc151fd1eae2adb2cd47af6ce6bb2950f07e26343acdfc32633d56c9"
+  },
+  {
+    "original": "ConcreteCertificate.lowered03",
+    "replacement": "CheckCost.Mirror.lowered03",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F03.lean",
+    "statement_sha256": "fa3e01db38ed61b34a52475c1066a7ab64f8d18a09d4a0f56ea838f085cd4769"
+  },
+  {
+    "original": "ConcreteCertificate.lowered04",
+    "replacement": "CheckCost.Mirror.lowered04",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F04.lean",
+    "statement_sha256": "e54978a7a421df79063fec299c1d4a3004b0d702381cddbdc9250de88e35f9d8"
+  },
+  {
+    "original": "ConcreteCertificate.lowered05",
+    "replacement": "CheckCost.Mirror.lowered05",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F05.lean",
+    "statement_sha256": "59b8301d233eb4818f343f20e564539fb16b9c556b6ec268c1f8183364e1440d"
+  },
+  {
+    "original": "ConcreteCertificate.lowered06",
+    "replacement": "CheckCost.Mirror.lowered06",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F06.lean",
+    "statement_sha256": "77abfd8a784178c5216cd4aa433827ec68b638156d56b2d45bd01ab0f5b1dc2b"
+  },
+  {
+    "original": "ConcreteCertificate.lowered07",
+    "replacement": "CheckCost.Mirror.lowered07",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F07.lean",
+    "statement_sha256": "e352426ecb8c49645e98cae604249b024e3ce31edd34ef8249b28a5e697941a2"
+  },
+  {
+    "original": "ConcreteCertificate.lowered08",
+    "replacement": "CheckCost.Mirror.lowered08",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F08.lean",
+    "statement_sha256": "46b058cc09f49e05d220e144041c8832f3d890178e59d0183eb3a332e0cbedb7"
+  },
+  {
+    "original": "ConcreteCertificate.lowered09",
+    "replacement": "CheckCost.Mirror.lowered09",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F09.lean",
+    "statement_sha256": "886a3606273dd27d7af28f94967dd13924e15e06fa6ac45f234f4ee525b06657"
+  },
+  {
+    "original": "ConcreteCertificate.lowered10",
+    "replacement": "CheckCost.Mirror.lowered10",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F10.lean",
+    "statement_sha256": "4c3c50e83c3ffc6b35403f9f39cdc934ef56cd6603a0bc9b9bfdd1fb4f184da5"
+  },
+  {
+    "original": "ConcreteCertificate.lowered11",
+    "replacement": "CheckCost.Mirror.lowered11",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F11.lean",
+    "statement_sha256": "1de44d6e51b268c3a218184dc0822da1934ca4b67099c22aeb483e4a355448af"
+  },
+  {
+    "original": "ConcreteCertificate.lowered12",
+    "replacement": "CheckCost.Mirror.lowered12",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F12.lean",
+    "statement_sha256": "b8eeda308c3001a07ee441966ab4511886b28dd0d68343c3c307b90d37be8245"
+  },
+  {
+    "original": "ConcreteCertificate.lowered13",
+    "replacement": "CheckCost.Mirror.lowered13",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F13.lean",
+    "statement_sha256": "e00f3999a995487419c9619fbcdb89a103ad2cc300d58f5b359b3b64ca7be8a3"
+  },
+  {
+    "original": "ConcreteCertificate.lowered14",
+    "replacement": "CheckCost.Mirror.lowered14",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F14.lean",
+    "statement_sha256": "66558794b213fb4aa54065b3daa1313a1234dde670a5d98bee4f7125f08edbcb"
+  },
+  {
+    "original": "ConcreteCertificate.lowered15",
+    "replacement": "CheckCost.Mirror.lowered15",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F15.lean",
+    "statement_sha256": "74542bd2d98249e3382cca89ecf0ae01a97fc53d46369e8853d23fdb1471e187"
+  },
+  {
+    "original": "ConcreteCertificate.lowered16",
+    "replacement": "CheckCost.Mirror.lowered16",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F16.lean",
+    "statement_sha256": "f3ded8ce153a58732f61b63a4729b21daf7dd7a94c7678fa96a8276ae3db88bf"
+  },
+  {
+    "original": "ConcreteCertificate.lowered17",
+    "replacement": "CheckCost.Mirror.lowered17",
+    "source": "validator/Validator/Lower/FragmentV1/CertificateLexerParts/F17.lean",
+    "statement_sha256": "7babea67286d612bc3d978f6724b08a2fc1c2442bdb08b77ffd47880b0396b58"
+  }
+]
