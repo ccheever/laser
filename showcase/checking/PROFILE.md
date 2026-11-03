@@ -16,6 +16,8 @@ bytes; cached-image columns are kernel s / command s / peak GB):
 | S3 lexer, 17,785 words | 2951.713 / 65.830 | 2.138 | 1687.891 / 1706.592 / 26.612 |
 | Layout-dscan, 5,948 words | Skipped: not built by 15:30:10 UTC | — | — |
 
+[observed] Stage 0b-warm's layout selections, control costs and graphs, and unfinished authenticated warm-cache bootstrap are in [PROFILE-LAYOUT.md](PROFILE-LAYOUT.md).
+
 [observed] S3's project replay passed at **2,947.529 s / 66.403 GB**.
 Its time split is **44.057 toolchain + 1,203.229 fixed + 1,722.803
 image-dependent kernel seconds**. Both targets' large memory event is
