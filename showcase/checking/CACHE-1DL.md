@@ -315,3 +315,49 @@ report. The real re-layout's sources and artifacts remain in ignored raw data,
 with all validator source diffs removed. Idle warm walls, complete warm RSS,
 and the warm-only T1 verdict remain unmeasured because the required machine
 state did not become available within the bounded wait.
+
+## Orchestrator continuation: the warm matrix
+
+[observed] The orchestrator ran the nine rows after the lane's box closed,
+2026-11-03 09:00–10:27Z. It used `raw/ck1dl/measure-orch.py`, a copy of the
+lane's `measure.py` queue with the same baseline driver
+(`raw/ck1dl/replay-cache-original`), cache, selections and row order. It
+differs from the lane's queue in four ways:
+
+- It installed the preserved B sources and artifacts before the real rows,
+  and restored A before the selection rows. The final install was A, and
+  `validator-layout` is clean in Git.
+- It gave N=4 rows a 120 GB admission budget, so that the baseline driver's
+  idle-memory deadlock could not fire.
+- It had no lane deadline.
+- It started at 09:00Z **while the `S6Final.Axioms` catch-up was still
+  running**: one `leanchecker` process, one core, 63–64 GB. The machine was
+  therefore not idle, and every row's start and end snapshots record this.
+
+Each real row restored the A-only acceptance database before it started.
+
+| Row | Status | Wall s | Floor s | Schedule s | Misses | Kernel s | CP s | Peak GB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| real, process, N=4 | passed | 183.3 | 32.5 | 149.9 | 2,055 | 545.7 | 17.9 | 33.2 |
+| real, process, N=1 | passed | 477.2 | 28.3 | 448.1 | 2,055 | 445.7 | 16.1 | 14.2 |
+| real, shared, N=4 | passed | 189.3 | 28.6 | 159.8 | 2,055 | 539.4 | 17.5 | 15.7 |
+| layout selection, process, N=4 | passed | 201.6 | 29.1 | 171.7 | 2,061 | 622.9 | 38.1 | 47.6 |
+| layout selection, shared, N=4 | passed | 212.4 | 29.1 | 182.5 | 2,061 | 617.4 | 37.4 | 34.7 |
+| layout selection, process, N=1 | passed | 555.1 | 28.5 | 525.8 | 2,061 | 523.4 | 33.8 | 21.6 |
+| dscan selection, process, N=4 | **failed**: the driver's 90 GB lane cap | 134.6 | 30.1 | — | 10,175 | — | — | 90.1 |
+| dscan selection, shared, N=4 | passed | 832.7 | 28.2 | 803.4 | 10,175 | 2,786.8 | 73.8 | 63.9 |
+| dscan selection, process, N=1 | passed | 2,431.2 | 27.8 | 2,402.5 | 10,175 | 2,398.7 | 62.5 | 29.2 |
+
+[inferred] What the rows show:
+
+- **Selection versus a real re-layout.** The real re-layout costs less than
+  forcing the selection, at N=1 445.7 s against 523.4 s. The difference is
+  mostly the two 36 s partition proofs, whose keys a real re-layout does not
+  change.
+- **Kernel time at N=4.** Summed kernel seconds rise by about 1.22× at N=4
+  compared with N=1, from contention.
+- **Overhead beyond the floor.** Wall − floor − kernel/4 is 14.4 s (process)
+  and 25.8 s (shared) for the 2,055-unit real transition.
+- **Memory.** Only shared mode keeps the real re-layout under 32 GB.
+- **A new dscan image.** At N=4 it needs shared mode just to finish, and then
+  takes 833 s at 64 GB.
