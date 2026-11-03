@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Real guarded cache trust runs; tiny oleans outside validator sources.
 Usage (repo root): python3 showcase/checking/cache-trust.py [--tag PREFIX] [--mode process|shared]
+  [--output-root raw/ck1e] [--deadline ISO_UTC]
 Default PREFIX has a UTC timestamp. Output: raw/ck1e/PREFIX-results.json and
 PREFIX-*/. Each suite uses its own cache. No lake build, network, or validator
 source writes. Intentional corruptions below never mint acceptance entries.
@@ -14,6 +15,8 @@ from pathlib import Path
 import sqlite3
 import subprocess
 import sys
+import importlib.machinery
+import types
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT/'raw/ck1e'
@@ -35,9 +38,10 @@ end ReplayTrust
 
 
 class Suite:
-    def __init__(self, prefix, mode):
+    def __init__(self, prefix, mode, deadline=None):
         self.prefix = prefix
         self.mode = mode
+        self.deadline = deadline
         self.cache = RAW/(prefix+'-cache')
 
     def directory(self, tag):
@@ -60,7 +64,9 @@ class Suite:
         fulltag = self.prefix+'-'+tag
         command = [sys.executable, str(driver), fulltag, 'validator', 'CacheTrust', '-j', '4',
                    '--cache', str(self.cache), '--mode', self.mode, '--root', 'ReplayTrust.leaf',
-                   '--root', 'ReplayTrust.label_eq', *args]
+                   '--root', 'ReplayTrust.label_eq', '--output-root', str(RAW), *args]
+        if self.deadline:
+            command.extend(['--deadline', self.deadline])
         env = {**os.environ, 'LEAN_PATH': str(fixture)}
         with (RAW/f'{fulltag}.driver.log').open('w') as out:
             result = subprocess.run(command, cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT)
@@ -74,15 +80,102 @@ class Suite:
         return json.loads((self.directory(tag)/'audit.json').read_text())
 
 
+def scheduler_regression(suite, fixture):
+    module = types.ModuleType('replay_scheduler_test')
+    module.__file__ = str(DRIVER)
+    importlib.machinery.SourceFileLoader(module.__name__, str(DRIVER)).exec_module(module)
+    workers = [types.SimpleNamespace(number=i, current_rss=25e9, baseline_rss=3e9,
+                                    reservation=0, job=None) for i in range(2)]
+    attempted = set()
+    assert all(module.admission_bytes(workers, w, 28e9, 'process', 0, 2e9) > 50e9 for w in workers)
+    recycled = []
+    while all(module.admission_bytes(workers, w, 28e9, 'process', 0, 2e9) > 50e9 for w in workers):
+        old = module.recycle_candidate(workers, attempted)
+        assert old is not None
+        attempted.add(old.number)
+        recycled.append(old.number)
+        old.current_rss = old.baseline_rss
+    assert len(recycled) == 1
+    attempted.update(w.number for w in workers)
+    assert module.recycle_candidate(workers, attempted) is None
+    # Busy workers cannot be recycled; newly imported workers cannot loop forever
+    # when even their baseline plus the task reservation exceeds the budget.
+    workers[0].job, workers[0].current_rss = 'busy', 27e9
+    workers[1].current_rss = workers[1].baseline_rss
+    assert module.recycle_candidate(workers, set()) is None
+    small = [types.SimpleNamespace(number=i, current_rss=3.001e9, baseline_rss=3e9,
+                                   reservation=0, job=None) for i in range(2)]
+    assert module.admission_bytes(small, small[0], 3e9, 'process', 0, 0) > 6.0015e9
+    reclaim = module.recycle_candidate(small, set())
+    assert reclaim is not None, 'small retained heaps can also block admission'
+    reclaim.current_rss = reclaim.baseline_rss
+    assert module.admission_bytes(small, small[0], 3e9, 'process', 0, 0) <= 6.0015e9
+
+    if suite.mode != 'process':
+        return {'policy': 'passed', 'integration': 'process mode only'}
+    harness = RAW/(suite.prefix+'-recycle-harness.py')
+    harness.write_text('''import importlib.machinery, json, sys, types
+m = types.ModuleType('recycle_driver')
+m.__file__ = DRIVER
+importlib.machinery.SourceFileLoader(m.__name__, DRIVER).exec_module(m)
+retained = {}
+rss, read = m.Memory.rss, m.Worker.read
+def retained_rss(self, pid):
+    return max(rss(self, pid), retained[pid]) if pid in retained else rss(self, pid)
+def completed(self):
+    rows = read(self)
+    if len(retained) < 2 and any(row[0] == 'accepted' for row in rows):
+        retained[self.process.pid] = (27 if self.number == 1 else 25)*1_000_000_000
+        self.current_rss = retained[self.process.pid]
+    # RESTART_IMPORT_PROBE
+    return rows
+m.Memory.rss, m.Worker.read = retained_rss, completed
+sys.setrecursionlimit(100000)
+sys.exit(m.main())
+'''.replace('DRIVER', repr(str(DRIVER))))
+    probe = Suite(suite.prefix+'-recycle', 'process', suite.deadline)
+    result = probe.run('cold', fixture, '--cold', '-j', '2', '--memory-budget-gb', '32', driver=harness)
+    assert result['worker_recycles'] and result['cache_writes'] == result['misses']
+    assert result['worker_recycles'][0]['worker'] == 1, 'exercise a nonzero logical slot'
+    events = [json.loads(line) for line in (probe.directory('cold')/'events.jsonl').read_text().splitlines()]
+    recycled_workers = set()
+    resent = False
+    for event in events:
+        if 'recycle' in event:
+            recycled_workers.add(event['recycle']['worker'])
+        if 'begin' in event and event['worker'] in recycled_workers and event['installs']:
+            resent = True
+    assert resent, 'restarted worker must receive dependencies again'
+    changed_import = RAW/(suite.prefix+'-changed-import-harness.py')
+    changed_import.write_text(harness.read_text().replace('    # RESTART_IMPORT_PROBE', '''    if self.directory.name.startswith('recycle-') and any(row[0] == 'ready' for row in rows):
+        path = self.directory/'manifest.json'
+        manifest = json.loads(path.read_text())
+        manifest[3].append(['Unexpected.Import', [], []])
+        path.write_text(json.dumps(manifest))'''))
+    rejected = probe.run('changed-import', fixture, '--cold', '-j', '2',
+                         '--memory-budget-gb', '32', driver=changed_import, expect=False)
+    assert 'recycled worker import manifest changed' in rejected['error']
+    return {'policy': 'passed', 'real_worker_restart': 'passed', 'dependencies_resent': resent,
+            'changed_restart_import_rejected': True, 'nonzero_logical_slot': True,
+            'recycles': len(result['worker_recycles']), 'synthetic_retained_gb': [25, 27],
+            'actual_large_allocation': False}
+
+
 def main():
+    global RAW
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--tag', default='trust-'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S'))
     parser.add_argument('--mode', choices=['process', 'shared'], default='process')
+    parser.add_argument('--output-root', type=Path, default=RAW)
+    parser.add_argument('--deadline')
     args = parser.parse_args()
-    suite = Suite(args.tag, args.mode)
+    RAW = args.output_root.resolve()
+    RAW.mkdir(parents=True, exist_ok=True)
+    suite = Suite(args.tag, args.mode, args.deadline)
     results = {'start': datetime.datetime.now(datetime.timezone.utc).isoformat()}
     one = suite.compile('v1', 1)
     two = suite.compile('v2', 2)
+    results['idle_memory_regression'] = scheduler_regression(suite, one)
     cold = suite.run('cold', one, '--cold')
     warm = suite.run('warm', one)
     assert warm['misses'] == 0 and warm['hits'] == cold['misses']

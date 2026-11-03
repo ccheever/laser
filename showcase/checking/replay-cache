@@ -3,11 +3,14 @@
 Usage (repo root): python3 showcase/checking/replay-cache TAG PACKAGE TARGET -j N
   [--cold | --invalidate SELECTION] [--mode process|shared] [--cache raw/ck1e/cache]
   [--root CONSTANT] [--memory-budget-gb 88] [--deadline ISO_UTC]
+  [--output-root raw/ck1e]
 Example: python3 showcase/checking/replay-cache lz4-p1 validator-lz4w Lz4W.Headline -j 1 --cold
 Warm: add --invalidate showcase/checking/lz4-image.selection (or raw/cc0b/s3-marginal.selection).
 Every process uses the external lean-guard.py, LAKE_JOBS=1, LEAN_NUM_THREADS=1
 except shared checking (N threads, one immutable imported environment),
 LEAN_GUARD_GB=90. No lake build is invoked. Raw output: raw/ck1e/TAG/.
+Idle process workers are restarted when retained RSS prevents admission;
+their accepted dependency installs are sent again after a clean import.
 --identity-salt is a trust-test perturbation of toolchain identity, recorded as such.
 The local authentication secret is outside the entry DB; protect both tool and
 secret from hostile writers. This is a local acceptance cache, not a proof format.
@@ -95,12 +98,17 @@ class Memory:
 
 
 class Worker:
-    def __init__(self, number, package, target, directory, count, mode, parent=None):
+    def __init__(self, number, package, target, directory, count, mode, parent=None, fresh_manifest=False):
         self.number, self.directory = number, directory
         self.installed, self.buffer = set(), b''
         self.job, self.ready, self.peak, self.current_rss = None, None, 0, 0
         self.reservation = 0
-        self.request, self.response = directory/f'w{number}.in', directory/f'w{number}.out'
+        self.baseline_rss = 0
+        # Each recycled process gets an isolated directory and transport slot 0,
+        # so the unchanged Lean CLI emits a fresh manifest for any logical slot.
+        offset = 0 if fresh_manifest else number
+        self.request, self.response = directory/f'w{offset}.in', directory/f'w{offset}.out'
+        self.log_path, self.status_path = directory/f'w{offset}.log', directory/f'w{offset}.status.json'
         os.mkfifo(self.request, 0o600)
         os.mkfifo(self.response, 0o600)
         self.input = os.open(self.request, os.O_RDWR | os.O_NONBLOCK)
@@ -110,14 +118,14 @@ class Worker:
             self.process, self.log = parent.process, None
             return
         guard = ROOT.parent/'_orch/lean-guard.py'
-        self.command = [sys.executable, str(guard), str(directory/f'w{number}.log'),
+        self.command = [sys.executable, str(guard), str(self.log_path),
                         sys.executable, str(Path(__file__).resolve()), '--child',
-                        str(directory/f'w{number}.status.json'), 'lake', 'env', sys.executable,
+                        str(self.status_path), 'lake', 'env', sys.executable,
                         str(Path(__file__).resolve()), '--lean-exec', str(count if mode == 'shared' else 1),
                         'lean', '--run',
                         str(ROOT/'showcase/checking/ReplayCache.lean'), target, str(directory),
-                        str(count if mode == 'shared' else 1), mode, str(number)]
-        self.log = (directory/f'w{number}.guard.log').open('w')
+                        str(count if mode == 'shared' else 1), mode, str(offset)]
+        self.log = (directory/f'w{offset}.guard.log').open('w')
         env = {**os.environ, 'LAKE_JOBS': '1', 'LEAN_NUM_THREADS': '1', 'LEAN_GUARD_GB': '90'}
         env.pop('LEAN_GUARD_JOBS', None)
         self.process = subprocess.Popen(self.command, cwd=package, env=env, stdout=self.log,
@@ -376,6 +384,22 @@ def historical_weights():
     return weights
 
 
+def admission_bytes(workers, worker, reserve, mode, shared_baseline, coordinator):
+    if mode == 'shared':
+        return coordinator + max(workers[0].current_rss, shared_baseline + reserve + sum(
+            other.reservation for other in workers if other is not worker))
+    return coordinator + max(worker.current_rss, reserve) + sum(
+        max(other.current_rss, other.reservation) for other in workers if other is not worker)
+
+
+def recycle_candidate(workers, attempted):
+    # Only called with no in-flight checks. A fresh import that still cannot
+    # fit is a budget error, not permission to ignore actual resident memory.
+    eligible = [w for w in workers if w.number not in attempted and w.job is None
+                and w.current_rss > w.baseline_rss]
+    return max(eligible, key=lambda w: w.current_rss-w.baseline_rss, default=None)
+
+
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == '--lean-exec':
         os.execvpe(sys.argv[3], sys.argv[3:], {**os.environ, 'LEAN_NUM_THREADS': sys.argv[2]})
@@ -393,15 +417,16 @@ def main():
     p.add_argument('--mode', choices=['process', 'shared'], default='process')
     p.add_argument('--tool-salt', default='', help='trust-test perturbation of tool hash')
     p.add_argument('--memory-budget-gb', type=float, default=88)
-    p.add_argument('--deadline', default='2026-11-02T23:31:00+00:00')
+    p.add_argument('--deadline', help='optional ISO UTC stop time, including worker shutdown')
+    p.add_argument('--output-root', type=Path, default=RAW)
     a = p.parse_args()
     if a.workers < 1:
         p.error('workers must be positive')
-    directory = RAW/a.tag
+    directory = a.output_root.resolve()/a.tag
     directory.mkdir(parents=True, exist_ok=False)
     start = time.monotonic()
     start_ns = time.time_ns()
-    deadline = datetime.datetime.fromisoformat(a.deadline).timestamp()
+    deadline = datetime.datetime.fromisoformat(a.deadline).timestamp() if a.deadline else float('inf')
     meta = {'tag': a.tag, 'package': a.package, 'target': a.target, 'workers': a.workers,
             'mode': a.mode, 'cold': a.cold, 'invalidate': str(a.invalidate), 'memory_budget_gb': a.memory_budget_gb,
             'start': snapshot(),
@@ -445,7 +470,7 @@ def main():
             raise TimeoutError('lane deadline reached')
         for w in workers:
             if w.process.poll() is not None:
-                raise RuntimeError(f'worker {w.number} exited: {(directory/f"w{w.number}.log").read_text()[-4000:]}')
+                raise RuntimeError(f'worker {w.number} exited: {w.log_path.read_text()[-4000:]}')
         if total_peak > 90e9:
             raise MemoryError('lane sampled total RSS exceeded 90 GB')
         found = []
@@ -470,6 +495,8 @@ def main():
                 if row[0] != 'ready':
                     raise RuntimeError(row)
                 w.ready = row
+                w.current_rss = max((memory.rss(pid) for pid in memory.tree(w.process.pid)), default=0)
+                w.baseline_rss = w.current_rss
         shared_baseline = workers[0].current_rss
         meta['startup_seconds'] = time.monotonic()-start
         manifest = json.loads((directory/'manifest.json').read_text())
@@ -633,6 +660,8 @@ def main():
         schedule_start = time.monotonic()
         meta['floor_seconds'] = schedule_start-start
         shared_baseline = workers[0].current_rss
+        recycle_attempted = set()
+        meta['worker_recycles'] = []
         while len(accepted) < len(units):
             for w in workers:
                 if w.job is not None or not ready:
@@ -646,12 +675,8 @@ def main():
                         reserve = 67e9
                     elif (module.startswith('Validator.') or module == 'ZContract') and weights.get(candidate, 0) > 1:
                         reserve = 28e9
-                    if a.mode == 'shared':
-                        projected = max(workers[0].current_rss, shared_baseline + reserve + sum(other.reservation for other in workers if other is not w))
-                    else:
-                        projected = max(w.current_rss, reserve) + sum(
-                            max(other.current_rss, other.reservation) for other in workers if other is not w)
-                    projected += memory.rss(os.getpid())
+                    projected = admission_bytes(workers, w, reserve, a.mode, shared_baseline,
+                                                memory.rss(os.getpid()))
                     if projected <= a.memory_budget_gb*1e9:
                         chosen = candidate
                         w.reservation = reserve
@@ -661,6 +686,7 @@ def main():
                     heapq.heappush(ready, item)
                 if chosen is None:
                     continue
+                recycle_attempted.clear()
                 u = chosen
                 installs, visiting = [], set()
 
@@ -683,7 +709,50 @@ def main():
                 if a.mode == 'process': w.installed.update(installs)
                 active += 1
             if active == 0:
-                raise ValueError('scheduler deadlock')
+                old = recycle_candidate(workers, recycle_attempted) if a.mode == 'process' and ready else None
+                if old is None:
+                    raise MemoryError('ready work cannot fit memory budget after idle-worker recycling')
+                recycle_attempted.add(old.number)
+                before = old.current_rss
+                selector.unregister(old.output)
+                old.stop()
+                status = old.status_path
+                lifetime = json.loads(status.read_text()).get('maxrss_bytes', 0) if status.exists() else 0
+                generation = directory/f'recycle-{len(meta["worker_recycles"]):04d}'
+                generation.mkdir()
+                new = Worker(old.number, ROOT/a.package, a.target, generation, a.workers, a.mode,
+                             fresh_manifest=True)
+                new.peak = max(old.peak, lifetime)
+                workers[old.number] = new
+                selector.register(new.output, selectors.EVENT_READ, new)
+                while new.ready is None:
+                    for w, row in tick():
+                        if w is not new or row != ['ready', version, binary]:
+                            raise RuntimeError('recycled worker disagrees with original import: '+repr(row))
+                        new.ready = row
+                fresh = json.loads((generation/'manifest.json').read_text())
+                if (fresh[0], fresh[1], fresh[3], fresh[4]) != (version, binary, modules, flags):
+                    raise ValueError('recycled worker import manifest changed')
+                # A recycled worker imports again. Check the original byte-bound
+                # inputs before allowing any new unchecked dependency installs.
+                for _, parts, _ in bindings:
+                    for part in parts:
+                        st = Path(part['path']).stat()
+                        if (st.st_size, st.st_mtime_ns, st.st_ctime_ns) != (part['size'], part['mtime_ns'], part['ctime_ns']):
+                            raise ValueError('olean changed before recycled import: '+part['path'])
+                if filehash(binary) != identity['lean_binary_sha256'] or filehash(__file__) != meta['tool_sha256'] or filehash(ROOT/'showcase/checking/ReplayCache.lean') != meta['lean_tool_sha256']:
+                    raise ValueError('tool changed before recycled import')
+                new.current_rss = max((memory.rss(pid) for pid in memory.tree(new.process.pid)), default=0)
+                new.baseline_rss = new.current_rss
+                event = {'worker': new.number, 'before_rss': before, 'after_rss': new.current_rss,
+                         'seconds': time.monotonic()-start, 'directory': str(generation),
+                         'old_guard_pid': old.process.pid, 'new_guard_pid': new.process.pid,
+                         'discarded_installed_units': len(old.installed),
+                         'manifest_sha256': filehash(generation/'manifest.json')}
+                meta['worker_recycles'].append(event)
+                events.write(json.dumps({'recycle': event})+'\n')
+                events.flush()
+                continue
             for w, row in tick(0.05):
                 if row[0] != 'accepted':
                     raise RuntimeError(f'{w.job}: {row}')
@@ -742,7 +811,7 @@ def main():
         meta['worker_peak_bytes'] = {}
         for w in workers:
             if not w.owns_process: continue
-            status = directory/f'w{w.number}.status.json'
+            status = w.status_path
             wait4 = json.loads(status.read_text()).get('maxrss_bytes', 0) if status.exists() else 0
             meta['worker_peak_bytes'][str(w.number)] = max(w.peak, wait4)
         sampling_done.set()
