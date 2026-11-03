@@ -1,0 +1,8 @@
+name = "validator-diag1k"
+
+[[require]]
+name = "laser-layout"
+path = "../validator-layout"
+
+[[lean_lib]]
+name = "Diag1k"
