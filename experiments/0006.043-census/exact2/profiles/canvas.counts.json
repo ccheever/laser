@@ -1,0 +1,11 @@
+{
+  "cpu_us": 24779482,
+  "samples": 24997,
+  "self_categories_us": {
+    "dependency/system": 14928125,
+    "allocator": 7054500,
+    "first-party": 2618831,
+    "unresolved application code": 178026
+  },
+  "direct_first_party_us": 3901845
+}

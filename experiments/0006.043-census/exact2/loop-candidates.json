@@ -1,0 +1,2057 @@
+[
+  {
+    "file": "kernel/src/kernel.rs",
+    "start": 279,
+    "end": 280,
+    "kind": "iterator map",
+    "text": "map(|c| self.arena.local_id(*c))             .collect()",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 10776,
+        "self_us": 2931,
+        "inclusive_pct": 0.043531883590184645,
+        "self_pct": 0.011840381477619821
+      },
+      "scaling": {
+        "inclusive_us": 12791634,
+        "self_us": 12092817,
+        "inclusive_pct": 50.55314236961831,
+        "self_pct": 47.79138454483145
+      }
+    },
+    "largest_pct": 50.55314236961831,
+    "largest_self_pct": 47.79138454483145
+  },
+  {
+    "file": "apps/markdown/parse/src/inline.rs",
+    "start": 435,
+    "end": 453,
+    "kind": "while",
+    "text": "while at < src.len() {",
+    "workloads": {
+      "markdown-corpus": {
+        "inclusive_us": 337605,
+        "self_us": 326028,
+        "inclusive_pct": 1.3735590303679395,
+        "self_pct": 1.3264575570646127
+      },
+      "markdown-dense": {
+        "inclusive_us": 4373392,
+        "self_us": 4317989,
+        "inclusive_pct": 17.685171267735196,
+        "self_pct": 17.46113199941753
+      }
+    },
+    "largest_pct": 17.685171267735196,
+    "largest_self_pct": 17.46113199941753
+  },
+  {
+    "file": "apps/markdown/parse/src/inline.rs",
+    "start": 266,
+    "end": 269,
+    "kind": "iterator position",
+    "text": "position(|c| {                             matches!(c, b'\\\\' | b'`' | b'!' | b'[' | b'<' | b'*' | b'_' | b'h')                         })                         .map_or(limit, |of",
+    "workloads": {
+      "markdown-corpus": {
+        "inclusive_us": 3793381,
+        "self_us": 3793381,
+        "inclusive_pct": 15.433517655769805,
+        "self_pct": 15.433517655769805
+      },
+      "markdown-dense": {
+        "inclusive_us": 1363383,
+        "self_us": 1363383,
+        "inclusive_pct": 5.513263356799165,
+        "self_pct": 5.513263356799165
+      }
+    },
+    "largest_pct": 15.433517655769805,
+    "largest_self_pct": 15.433517655769805
+  },
+  {
+    "file": "textflow/src/walker.rs",
+    "start": 735,
+    "end": 735,
+    "kind": "while",
+    "text": "while uax.next_if(|&b| b < at).is_some() {",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 3031274,
+        "self_us": 3031274,
+        "inclusive_pct": 12.134350626535847,
+        "self_pct": 12.134350626535847
+      }
+    },
+    "largest_pct": 12.134350626535847,
+    "largest_self_pct": 12.134350626535847
+  },
+  {
+    "file": "contract/lower/src/style_names.rs",
+    "start": 344,
+    "end": 345,
+    "kind": "iterator find",
+    "text": "find(|(n, ..)| *n == name)         .map(|(.., t)| t.clone())",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 3513826,
+        "self_us": 2577645,
+        "inclusive_pct": 14.194827801425774,
+        "self_pct": 10.41293077921506
+      }
+    },
+    "largest_pct": 14.194827801425774,
+    "largest_self_pct": 10.41293077921506
+  },
+  {
+    "file": "apps/markdown/parse/src/inline.rs",
+    "start": 493,
+    "end": 507,
+    "kind": "for",
+    "text": "for at in (0..src.len()).rev() {",
+    "workloads": {
+      "markdown-corpus": {
+        "inclusive_us": 1339960,
+        "self_us": 1317556,
+        "inclusive_pct": 5.451679205970955,
+        "self_pct": 5.360527663439407
+      },
+      "markdown-dense": {
+        "inclusive_us": 2281425,
+        "self_us": 2272497,
+        "inclusive_pct": 9.225651818884007,
+        "self_pct": 9.18954867306988
+      }
+    },
+    "largest_pct": 9.225651818884007,
+    "largest_self_pct": 9.18954867306988
+  },
+  {
+    "file": "textflow/src/walker.rs",
+    "start": 203,
+    "end": 300,
+    "kind": "for",
+    "text": "for end in opportunities(text, words) {",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 14076510,
+        "self_us": 1941973,
+        "inclusive_pct": 56.34901626772707,
+        "self_pct": 7.773820937752805
+      }
+    },
+    "largest_pct": 56.34901626772707,
+    "largest_self_pct": 7.773820937752805
+  },
+  {
+    "file": "textflow/src/walker.rs",
+    "start": 734,
+    "end": 760,
+    "kind": "for",
+    "text": "for (at, ch) in text.char_indices() {",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 6434357,
+        "self_us": 1228488,
+        "inclusive_pct": 25.75707240398107,
+        "self_pct": 4.917702633444476
+      }
+    },
+    "largest_pct": 25.75707240398107,
+    "largest_self_pct": 4.917702633444476
+  },
+  {
+    "file": "apps/markdown/parse/src/lib.rs",
+    "start": 165,
+    "end": 170,
+    "kind": "for",
+    "text": "for line in source.lines() {",
+    "workloads": {
+      "markdown-corpus": {
+        "inclusive_us": 1256227,
+        "self_us": 1180927,
+        "inclusive_pct": 5.111008249409889,
+        "self_pct": 4.804647280269308
+      },
+      "markdown-dense": {
+        "inclusive_us": 129599,
+        "self_us": 119876,
+        "inclusive_pct": 0.5240738792971711,
+        "self_pct": 0.4847559036306428
+      }
+    },
+    "largest_pct": 5.111008249409889,
+    "largest_self_pct": 4.804647280269308
+  },
+  {
+    "file": "apps/markdown/parse/src/inline.rs",
+    "start": 206,
+    "end": 274,
+    "kind": "loop",
+    "text": "loop {",
+    "workloads": {
+      "markdown-corpus": {
+        "inclusive_us": 16228844,
+        "self_us": 974810,
+        "inclusive_pct": 66.02768095446618,
+        "self_pct": 3.9660522752713114
+      },
+      "markdown-dense": {
+        "inclusive_us": 21448775,
+        "self_us": 1177802,
+        "inclusive_pct": 86.73479517914629,
+        "self_pct": 4.762808842537108
+      }
+    },
+    "largest_pct": 86.73479517914629,
+    "largest_self_pct": 4.762808842537108
+  },
+  {
+    "file": "apps/markdown/parse/src/inline.rs",
+    "start": 461,
+    "end": 486,
+    "kind": "while",
+    "text": "while end > 0 {",
+    "workloads": {
+      "markdown-corpus": {
+        "inclusive_us": 1015359,
+        "self_us": 961848,
+        "inclusive_pct": 4.131027453726576,
+        "self_pct": 3.913315875775957
+      },
+      "markdown-dense": {
+        "inclusive_us": 713054,
+        "self_us": 672289,
+        "inclusive_pct": 2.883455705123998,
+        "self_pct": 2.718609744201852
+      }
+    },
+    "largest_pct": 4.131027453726576,
+    "largest_self_pct": 3.913315875775957
+  },
+  {
+    "file": "textflow/src/walker.rs",
+    "start": 329,
+    "end": 446,
+    "kind": "for",
+    "text": "for i in start.segment..self.segments.len() {",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 851430,
+        "self_us": 751665,
+        "inclusive_pct": 3.4083194570835285,
+        "self_pct": 3.008954869700023
+      }
+    },
+    "largest_pct": 3.4083194570835285,
+    "largest_self_pct": 3.008954869700023
+  },
+  {
+    "file": "canvas/src/list.rs",
+    "start": 349,
+    "end": 370,
+    "kind": "while",
+    "text": "while at < bytes.len() {",
+    "workloads": {
+      "canvas": {
+        "inclusive_us": 2651180,
+        "self_us": 548652,
+        "inclusive_pct": 10.699093709868512,
+        "self_pct": 2.214138293932052
+      }
+    },
+    "largest_pct": 10.699093709868512,
+    "largest_self_pct": 2.214138293932052
+  },
+  {
+    "file": "apps/markdown/parse/src/inline.rs",
+    "start": 421,
+    "end": 421,
+    "kind": "iterator find",
+    "text": "find(['\"', '\\''])",
+    "workloads": {
+      "markdown-corpus": {
+        "inclusive_us": 17436,
+        "self_us": 17436,
+        "inclusive_pct": 0.07093904193805006,
+        "self_pct": 0.07093904193805006
+      },
+      "markdown-dense": {
+        "inclusive_us": 404913,
+        "self_us": 404913,
+        "inclusive_pct": 1.6373916981447034,
+        "self_pct": 1.6373916981447034
+      }
+    },
+    "largest_pct": 1.6373916981447034,
+    "largest_self_pct": 1.6373916981447034
+  },
+  {
+    "file": "apps/markdown/parse/src/lib.rs",
+    "start": 490,
+    "end": 505,
+    "kind": "for",
+    "text": "for (index, c) in trimmed.chars().enumerate() {",
+    "workloads": {
+      "markdown-corpus": {
+        "inclusive_us": 770515,
+        "self_us": 397636,
+        "inclusive_pct": 3.1348701479064376,
+        "self_pct": 1.6177974810781417
+      }
+    },
+    "largest_pct": 3.1348701479064376,
+    "largest_self_pct": 1.6177974810781417
+  },
+  {
+    "file": "textflow/src/walker.rs",
+    "start": 716,
+    "end": 716,
+    "kind": "iterator any",
+    "text": "any(starter)",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 745367,
+        "self_us": 357374,
+        "inclusive_pct": 2.983743641600576,
+        "self_pct": 1.4305870801542921
+      }
+    },
+    "largest_pct": 2.983743641600576,
+    "largest_self_pct": 1.4305870801542921
+  },
+  {
+    "file": "kernel/src/text.rs",
+    "start": 816,
+    "end": 835,
+    "kind": "for",
+    "text": "for ch in text.chars() {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 275451,
+        "self_us": 50725,
+        "inclusive_pct": 1.1127413573496614,
+        "self_pct": 0.20491414208538566
+      },
+      "scaling": {
+        "inclusive_us": 45530,
+        "self_us": 13796,
+        "inclusive_pct": 0.17993671270525105,
+        "self_pct": 0.054522444289076294
+      },
+      "flow": {
+        "inclusive_us": 1360907,
+        "self_us": 357287,
+        "inclusive_pct": 5.4477829150736685,
+        "self_pct": 1.4302388145390728
+      }
+    },
+    "largest_pct": 5.4477829150736685,
+    "largest_self_pct": 1.4302388145390728
+  },
+  {
+    "file": "textflow/src/walker.rs",
+    "start": 623,
+    "end": 623,
+    "kind": "iterator any",
+    "text": "any(|w| w.iter().all(|c| matches!(c, b' ' | b'\\t' | b'\\n' | b'\\r')))",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 352425,
+        "self_us": 352425,
+        "inclusive_pct": 1.4107759706172704,
+        "self_pct": 1.4107759706172704
+      }
+    },
+    "largest_pct": 1.4107759706172704,
+    "largest_self_pct": 1.4107759706172704
+  },
+  {
+    "file": "kernel/src/text.rs",
+    "start": 684,
+    "end": 684,
+    "kind": "iterator find",
+    "text": "find(|(end, _)| at < *end).map_or(0.0, |r| r.1)",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 320009,
+        "self_us": 320009,
+        "inclusive_pct": 1.2810130029971258,
+        "self_pct": 1.2810130029971258
+      }
+    },
+    "largest_pct": 1.2810130029971258,
+    "largest_self_pct": 1.2810130029971258
+  },
+  {
+    "file": "apps/markdown/parse/src/lib.rs",
+    "start": 534,
+    "end": 555,
+    "kind": "while",
+    "text": "while i < lines.len() {",
+    "workloads": {
+      "markdown-corpus": {
+        "inclusive_us": 2148455,
+        "self_us": 159034,
+        "inclusive_pct": 8.74107245624073,
+        "self_pct": 0.6470359942404138
+      },
+      "markdown-dense": {
+        "inclusive_us": 109650,
+        "self_us": 7899,
+        "inclusive_pct": 0.4434038909631618,
+        "self_pct": 0.03194206415611505
+      }
+    },
+    "largest_pct": 8.74107245624073,
+    "largest_self_pct": 0.6470359942404138
+  },
+  {
+    "file": "kernel/src/props.rs",
+    "start": 118,
+    "end": 118,
+    "kind": "iterator position",
+    "text": "position(id).ok().map(|i| &self.entries[i].1)",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 279960,
+        "self_us": 111991,
+        "inclusive_pct": 1.1309563966135943,
+        "self_pct": 0.45241083659506015
+      },
+      "scaling": {
+        "inclusive_us": 317529,
+        "self_us": 154871,
+        "inclusive_pct": 1.2548896210978622,
+        "self_pct": 0.6120575144602446
+      },
+      "flow": {
+        "inclusive_us": 20834,
+        "self_us": 991,
+        "inclusive_pct": 0.08339960721242877,
+        "self_pct": 0.003967025571062538
+      }
+    },
+    "largest_pct": 1.2548896210978622,
+    "largest_self_pct": 0.6120575144602446
+  },
+  {
+    "file": "apps/markdown/parse/src/lib.rs",
+    "start": 322,
+    "end": 328,
+    "kind": "for",
+    "text": "for c in text.chars() {",
+    "workloads": {
+      "markdown-corpus": {
+        "inclusive_us": 357165,
+        "self_us": 135009,
+        "inclusive_pct": 1.453139648646688,
+        "self_pct": 0.5492893503678712
+      }
+    },
+    "largest_pct": 1.453139648646688,
+    "largest_self_pct": 0.5492893503678712
+  },
+  {
+    "file": "runner/src/instance.rs",
+    "start": 956,
+    "end": 1131,
+    "kind": "for",
+    "text": "for i in order {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 1170751,
+        "self_us": 123445,
+        "inclusive_pct": 4.729491114058302,
+        "self_pct": 0.4986816415915315
+      },
+      "scaling": {
+        "inclusive_us": 1343814,
+        "self_us": 28486,
+        "inclusive_pct": 5.310816464908725,
+        "self_pct": 0.11257801884739252
+      }
+    },
+    "largest_pct": 5.310816464908725,
+    "largest_self_pct": 0.4986816415915315
+  },
+  {
+    "file": "canvas/vello/src/replay.rs",
+    "start": 211,
+    "end": 213,
+    "kind": "for",
+    "text": "for r in recs {",
+    "workloads": {
+      "canvas": {
+        "inclusive_us": 21845413,
+        "self_us": 115565,
+        "inclusive_pct": 88.15928032716745,
+        "self_pct": 0.4663737522842487
+      }
+    },
+    "largest_pct": 88.15928032716745,
+    "largest_self_pct": 0.4663737522842487
+  },
+  {
+    "file": "textflow/src/geometry.rs",
+    "start": 358,
+    "end": 361,
+    "kind": "iterator any",
+    "text": "any(|s| {             let (a, b, c, d) = s.bounds();             a < c && b < d && a < x1 && c > x0 && b < y1 && d > y0         })",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 1393255,
+        "self_us": 107374,
+        "inclusive_pct": 5.577273675086515,
+        "self_pct": 0.4298238180295348
+      }
+    },
+    "largest_pct": 5.577273675086515,
+    "largest_self_pct": 0.4298238180295348
+  },
+  {
+    "file": "runner/src/instance/region.rs",
+    "start": 241,
+    "end": 277,
+    "kind": "for",
+    "text": "for (position, (key_text, key, dup, mut frame)) in keyed.into_iter().enumerate() {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 1165159,
+        "self_us": 4904,
+        "inclusive_pct": 4.70690107201707,
+        "self_pct": 0.019810723564055818
+      },
+      "scaling": {
+        "inclusive_us": 2216653,
+        "self_us": 86887,
+        "inclusive_pct": 8.76031746163481,
+        "self_pct": 0.34338153210676803
+      }
+    },
+    "largest_pct": 8.76031746163481,
+    "largest_self_pct": 0.34338153210676803
+  },
+  {
+    "file": "textflow/src/flow.rs",
+    "start": 193,
+    "end": 215,
+    "kind": "for",
+    "text": "for read in start..end {",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 1131311,
+        "self_us": 80348,
+        "inclusive_pct": 4.528697947350485,
+        "self_pct": 0.3216373063408
+      }
+    },
+    "largest_pct": 4.528697947350485,
+    "largest_self_pct": 0.3216373063408
+  },
+  {
+    "file": "num/src/piece.rs",
+    "start": 108,
+    "end": 125,
+    "kind": "while",
+    "text": "while at < bytes.len() {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 68363,
+        "self_us": 6895,
+        "inclusive_pct": 0.27616649571972834,
+        "self_pct": 0.027853780378092344
+      },
+      "scaling": {
+        "inclusive_us": 652084,
+        "self_us": 78478,
+        "inclusive_pct": 2.5770667992025245,
+        "self_pct": 0.31014876652059503
+      }
+    },
+    "largest_pct": 2.5770667992025245,
+    "largest_self_pct": 0.31014876652059503
+  },
+  {
+    "file": "apps/markdown/parse/src/lib.rs",
+    "start": 172,
+    "end": 238,
+    "kind": "while",
+    "text": "while at < lines.len() {",
+    "workloads": {
+      "markdown-corpus": {
+        "inclusive_us": 21718056,
+        "self_us": 61035,
+        "inclusive_pct": 88.36075277568938,
+        "self_pct": 0.24832326363207652
+      },
+      "markdown-dense": {
+        "inclusive_us": 22048692,
+        "self_us": 3985,
+        "inclusive_pct": 89.16074622387906,
+        "self_pct": 0.016114587373353396
+      }
+    },
+    "largest_pct": 89.16074622387906,
+    "largest_self_pct": 0.24832326363207652
+  },
+  {
+    "file": "kernel/src/flow.rs",
+    "start": 321,
+    "end": 321,
+    "kind": "iterator extend",
+    "text": "extend(shapes)",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 608314,
+        "self_us": 58344,
+        "inclusive_pct": 2.4351132121446386,
+        "self_pct": 0.23355412706162737
+      }
+    },
+    "largest_pct": 2.4351132121446386,
+    "largest_self_pct": 0.23355412706162737
+  },
+  {
+    "file": "contract/syntax/src/lexer.rs",
+    "start": 216,
+    "end": 414,
+    "kind": "while",
+    "text": "while pos < bytes.len() {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 583784,
+        "self_us": 53104,
+        "inclusive_pct": 2.358316363197137,
+        "self_pct": 0.21452460524992253
+      }
+    },
+    "largest_pct": 2.358316363197137,
+    "largest_self_pct": 0.21452460524992253
+  },
+  {
+    "file": "textflow/src/flow.rs",
+    "start": 141,
+    "end": 219,
+    "kind": "for",
+    "text": "for _ in 0..guard {",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 1415693,
+        "self_us": 52995,
+        "inclusive_pct": 5.667094179388736,
+        "self_pct": 0.21214179630520605
+      }
+    },
+    "largest_pct": 5.667094179388736,
+    "largest_self_pct": 0.21214179630520605
+  },
+  {
+    "file": "kernel/src/layout/publication.rs",
+    "start": 77,
+    "end": 214,
+    "kind": "while",
+    "text": "while let Some((slot, ox, oy, hidden, full, parent_moved, shift)) = stack.pop() {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 11221,
+        "self_us": 0,
+        "inclusive_pct": 0.04532955324475333,
+        "self_pct": 0.0
+      },
+      "scaling": {
+        "inclusive_us": 98517,
+        "self_us": 13784,
+        "inclusive_pct": 0.3893438419851355,
+        "self_pct": 0.054475019721703946
+      },
+      "flow": {
+        "inclusive_us": 311725,
+        "self_us": 46584,
+        "inclusive_pct": 1.2478517115433598,
+        "self_pct": 0.18647822321127877
+      }
+    },
+    "largest_pct": 1.2478517115433598,
+    "largest_self_pct": 0.18647822321127877
+  },
+  {
+    "file": "apps/markdown/parse/src/lib.rs",
+    "start": 468,
+    "end": 481,
+    "kind": "for",
+    "text": "for (offset, line) in lines[at..at + rows].iter().enumerate() {",
+    "workloads": {
+      "markdown-corpus": {
+        "inclusive_us": 2238289,
+        "self_us": 41824,
+        "inclusive_pct": 9.106565567818086,
+        "self_pct": 0.1701625653829437
+      }
+    },
+    "largest_pct": 9.106565567818086,
+    "largest_self_pct": 0.1701625653829437
+  },
+  {
+    "file": "runner/src/vm.rs",
+    "start": 346,
+    "end": 355,
+    "kind": "for",
+    "text": "for (i, operand) in op.operands().iter().enumerate() {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 323943,
+        "self_us": 40170,
+        "inclusive_pct": 1.3086348335054923,
+        "self_pct": 0.16227503376185198
+      },
+      "scaling": {
+        "inclusive_us": 61211,
+        "self_us": 16538,
+        "inclusive_pct": 0.24190876611906703,
+        "self_pct": 0.06535895793365785
+      }
+    },
+    "largest_pct": 1.3086348335054923,
+    "largest_self_pct": 0.16227503376185198
+  },
+  {
+    "file": "contract/lower/src/values.rs",
+    "start": 360,
+    "end": 732,
+    "kind": "loop",
+    "text": "loop {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 571647,
+        "self_us": 38014,
+        "inclusive_pct": 2.3092864382589346,
+        "self_pct": 0.15356542527814393
+      }
+    },
+    "largest_pct": 2.3092864382589346,
+    "largest_self_pct": 0.15356542527814393
+  },
+  {
+    "file": "kernel/src/arena/defaults.rs",
+    "start": 238,
+    "end": 253,
+    "kind": "while",
+    "text": "while let Some(s) = cur {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 504603,
+        "self_us": 28741,
+        "inclusive_pct": 2.0384483161894895,
+        "self_pct": 0.11610522144260364
+      },
+      "scaling": {
+        "inclusive_us": 123170,
+        "self_us": 5890,
+        "inclusive_pct": 0.48677366360434376,
+        "self_pct": 0.023277558485260898
+      },
+      "flow": {
+        "inclusive_us": 551376,
+        "self_us": 37582,
+        "inclusive_pct": 2.2071873776692006,
+        "self_pct": 0.1504427396686905
+      }
+    },
+    "largest_pct": 2.2071873776692006,
+    "largest_self_pct": 0.1504427396686905
+  },
+  {
+    "file": "kernel/src/arena/defaults.rs",
+    "start": 354,
+    "end": 360,
+    "kind": "for",
+    "text": "for start in self.style_starts(p) {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 342872,
+        "self_us": 27449,
+        "inclusive_pct": 1.3851024489916286,
+        "self_pct": 0.11088591988372107
+      },
+      "scaling": {
+        "inclusive_us": 292583,
+        "self_us": 30249,
+        "inclusive_pct": 1.1563018496253124,
+        "self_pct": 0.11954547820384667
+      },
+      "flow": {
+        "inclusive_us": 217726,
+        "self_us": 36595,
+        "inclusive_pct": 0.8715687280374996,
+        "self_pct": 0.14649172630982196
+      }
+    },
+    "largest_pct": 1.3851024489916286,
+    "largest_self_pct": 0.14649172630982196
+  },
+  {
+    "file": "kernel/src/arena/defaults.rs",
+    "start": 337,
+    "end": 362,
+    "kind": "while",
+    "text": "while !pending.is_empty() {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 383957,
+        "self_us": 15232,
+        "inclusive_pct": 1.5510738147398409,
+        "self_pct": 0.06153281837840502
+      },
+      "scaling": {
+        "inclusive_us": 345357,
+        "self_us": 36570,
+        "inclusive_pct": 1.3648671928343377,
+        "self_pct": 0.14452636906723107
+      },
+      "flow": {
+        "inclusive_us": 251050,
+        "self_us": 21313,
+        "inclusive_pct": 1.0049664678256813,
+        "self_pct": 0.08531706962265981
+      }
+    },
+    "largest_pct": 1.5510738147398409,
+    "largest_self_pct": 0.14452636906723107
+  },
+  {
+    "file": "runner/src/instance/deps.rs",
+    "start": 460,
+    "end": 508,
+    "kind": "while",
+    "text": "while let Some(instruction) = code.next() {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 292738,
+        "self_us": 34756,
+        "inclusive_pct": 1.1825757737957936,
+        "self_pct": 0.14040405958244778
+      }
+    },
+    "largest_pct": 1.1825757737957936,
+    "largest_self_pct": 0.14040405958244778
+  },
+  {
+    "file": "apps/markdown/parse/src/lib.rs",
+    "start": 368,
+    "end": 387,
+    "kind": "while",
+    "text": "while i < lines.len() {",
+    "workloads": {
+      "markdown-corpus": {
+        "inclusive_us": 368085,
+        "self_us": 25636,
+        "inclusive_pct": 1.4975680919802226,
+        "self_pct": 0.10430105982586899
+      }
+    },
+    "largest_pct": 1.4975680919802226,
+    "largest_self_pct": 0.10430105982586899
+  },
+  {
+    "file": "runner/src/instance/region.rs",
+    "start": 163,
+    "end": 188,
+    "kind": "for",
+    "text": "for (index, item) in items.iter().enumerate() {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 14780,
+        "self_us": 976,
+        "inclusive_pct": 0.059706870774213903,
+        "self_pct": 0.003942754118784355
+      },
+      "scaling": {
+        "inclusive_us": 301514,
+        "self_us": 26329,
+        "inclusive_pct": 1.1915975838921824,
+        "self_pct": 0.10405345286221294
+      }
+    },
+    "largest_pct": 1.1915975838921824,
+    "largest_self_pct": 0.10405345286221294
+  },
+  {
+    "file": "contract/lower/src/vocab.rs",
+    "start": 211,
+    "end": 212,
+    "kind": "iterator filter_map",
+    "text": "filter_map(|n| tags::attr(n).map(|t| (n, t)))         .collect()",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 3376190,
+        "self_us": 24517,
+        "inclusive_pct": 13.638818676535402,
+        "self_pct": 0.09904149869901233
+      }
+    },
+    "largest_pct": 13.638818676535402,
+    "largest_self_pct": 0.09904149869901233
+  },
+  {
+    "file": "kernel/src/layout.rs",
+    "start": 1445,
+    "end": 1497,
+    "kind": "loop",
+    "text": "loop {",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 21503550,
+        "self_us": 24721,
+        "inclusive_pct": 86.0798513810513,
+        "self_pct": 0.0989594744119445
+      }
+    },
+    "largest_pct": 86.0798513810513,
+    "largest_self_pct": 0.0989594744119445
+  },
+  {
+    "file": "kernel/src/arena/defaults.rs",
+    "start": 271,
+    "end": 290,
+    "kind": "while",
+    "text": "while let Some(s) = cur {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 48472,
+        "self_us": 0,
+        "inclusive_pct": 0.19581268201405252,
+        "self_pct": 0.0
+      },
+      "scaling": {
+        "inclusive_us": 370795,
+        "self_us": 22313,
+        "inclusive_pct": 1.4653993715691536,
+        "self_pct": 0.08818203098160042
+      }
+    },
+    "largest_pct": 1.4653993715691536,
+    "largest_self_pct": 0.08818203098160042
+  },
+  {
+    "file": "kernel/src/flow.rs",
+    "start": 245,
+    "end": 306,
+    "kind": "while",
+    "text": "while let Some(&first) = remaining.first() {",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 3151743,
+        "self_us": 20681,
+        "inclusive_pct": 12.616594424235476,
+        "self_pct": 0.08278714009600842
+      }
+    },
+    "largest_pct": 12.616594424235476,
+    "largest_self_pct": 0.08278714009600842
+  },
+  {
+    "file": "kernel/src/flow.rs",
+    "start": 276,
+    "end": 305,
+    "kind": "while",
+    "text": "while let Some(slot) = stack.pop() {",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 2837189,
+        "self_us": 15882,
+        "inclusive_pct": 11.357418075617913,
+        "self_pct": 0.06357648851626158
+      }
+    },
+    "largest_pct": 11.357418075617913,
+    "largest_self_pct": 0.06357648851626158
+  },
+  {
+    "file": "canvas/vello/src/replay.rs",
+    "start": 226,
+    "end": 229,
+    "kind": "for",
+    "text": "for _ in 0..n.min(self.open.len()) {",
+    "workloads": {
+      "canvas": {
+        "inclusive_us": 356609,
+        "self_us": 14914,
+        "inclusive_pct": 1.4391301642221577,
+        "self_pct": 0.06018689171952828
+      }
+    },
+    "largest_pct": 1.4391301642221577,
+    "largest_self_pct": 0.06018689171952828
+  },
+  {
+    "file": "contract/syntax/src/parser.rs",
+    "start": 275,
+    "end": 287,
+    "kind": "loop",
+    "text": "loop {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 392609,
+        "self_us": 14375,
+        "inclusive_pct": 1.586025360473163,
+        "self_pct": 0.058070789403201956
+      }
+    },
+    "largest_pct": 1.586025360473163,
+    "largest_self_pct": 0.058070789403201956
+  },
+  {
+    "file": "kernel/src/txn.rs",
+    "start": 865,
+    "end": 867,
+    "kind": "iterator filter",
+    "text": "filter(|o| !retained.contains(o))                         .map(|o| (o, arena.computed_inherited(o), arena.default_context(o)))                         .collect()",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 2988,
+        "self_us": 19,
+        "inclusive_pct": 0.01207064478168817,
+        "self_pct": 7.675443468944953e-05
+      },
+      "scaling": {
+        "inclusive_us": 325752,
+        "self_us": 13881,
+        "inclusive_pct": 1.2873873058897638,
+        "self_pct": 0.054858368307963756
+      }
+    },
+    "largest_pct": 1.2873873058897638,
+    "largest_self_pct": 0.054858368307963756
+  },
+  {
+    "file": "runner/src/instance/deps.rs",
+    "start": 200,
+    "end": 209,
+    "kind": "for",
+    "text": "for reads in all {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 456175,
+        "self_us": 10910,
+        "inclusive_pct": 1.8428133812873497,
+        "self_pct": 0.04407320434009971
+      }
+    },
+    "largest_pct": 1.8428133812873497,
+    "largest_self_pct": 0.04407320434009971
+  },
+  {
+    "file": "kernel/src/arena/text_style.rs",
+    "start": 230,
+    "end": 241,
+    "kind": "while",
+    "text": "while let Some(s) = cur {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 170967,
+        "self_us": 10837,
+        "inclusive_pct": 0.6906566018711116,
+        "self_pct": 0.043778305722608664
+      },
+      "scaling": {
+        "inclusive_us": 289501,
+        "self_us": 10957,
+        "inclusive_pct": 1.144121639905181,
+        "self_pct": 0.043302582058234916
+      },
+      "flow": {
+        "inclusive_us": 23784,
+        "self_us": 0,
+        "inclusive_pct": 0.0952086137055009,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 1.144121639905181,
+    "largest_self_pct": 0.043778305722608664
+  },
+  {
+    "file": "kernel/src/txn.rs",
+    "start": 633,
+    "end": 972,
+    "kind": "for",
+    "text": "for (op_index, op) in ops.iter().enumerate() {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 1764384,
+        "self_us": 9950,
+        "inclusive_pct": 7.127594552374196,
+        "self_pct": 0.040195085534738044
+      },
+      "scaling": {
+        "inclusive_us": 2190761,
+        "self_us": 10873,
+        "inclusive_pct": 8.657991053434406,
+        "self_pct": 0.04297061008662848
+      },
+      "flow": {
+        "inclusive_us": 682338,
+        "self_us": 988,
+        "inclusive_pct": 2.7314352110067306,
+        "self_pct": 0.003955016411917041
+      }
+    },
+    "largest_pct": 8.657991053434406,
+    "largest_self_pct": 0.04297061008662848
+  },
+  {
+    "file": "apps/markdown/parse/src/lib.rs",
+    "start": 507,
+    "end": 507,
+    "kind": "iterator map",
+    "text": "map(|c| context.runs(c.trim())).collect()",
+    "workloads": {
+      "markdown-corpus": {
+        "inclusive_us": 1304019,
+        "self_us": 9840,
+        "inclusive_pct": 5.305451854153138,
+        "self_pct": 0.0400344214653827
+      }
+    },
+    "largest_pct": 5.305451854153138,
+    "largest_self_pct": 0.0400344214653827
+  },
+  {
+    "file": "contract/syntax/src/inline.rs",
+    "start": 478,
+    "end": 642,
+    "kind": "for",
+    "text": "for n in nodes {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 776958,
+        "self_us": 8627,
+        "inclusive_pct": 3.1386827403918596,
+        "self_pct": 0.03485055305609901
+      }
+    },
+    "largest_pct": 3.1386827403918596,
+    "largest_self_pct": 0.03485055305609901
+  },
+  {
+    "file": "kernel/src/txn.rs",
+    "start": 894,
+    "end": 898,
+    "kind": "iterator map",
+    "text": "map(|n| {                             let before = arena.computed_inherited(n);                             (n, before, arena.default_context(n))                         })        ",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 146607,
+        "self_us": 7874,
+        "inclusive_pct": 0.5922493371850593,
+        "self_pct": 0.03180865361814345
+      },
+      "scaling": {
+        "inclusive_us": 262724,
+        "self_us": 2988,
+        "inclusive_pct": 1.0382976698610669,
+        "self_pct": 0.011808717275714697
+      },
+      "flow": {
+        "inclusive_us": 30735,
+        "self_us": 981,
+        "inclusive_pct": 0.12303383544561766,
+        "self_pct": 0.003926995040577547
+      }
+    },
+    "largest_pct": 1.0382976698610669,
+    "largest_self_pct": 0.03180865361814345
+  },
+  {
+    "file": "runner/src/instance.rs",
+    "start": 775,
+    "end": 784,
+    "kind": "for",
+    "text": "for &(_, site) in children {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 1459764,
+        "self_us": 7069,
+        "inclusive_pct": 5.897018978947875,
+        "self_pct": 0.028556689411564147
+      },
+      "scaling": {
+        "inclusive_us": 940638,
+        "self_us": 7982,
+        "inclusive_pct": 3.7174458503325707,
+        "self_pct": 0.0315452413971736
+      }
+    },
+    "largest_pct": 5.897018978947875,
+    "largest_self_pct": 0.0315452413971736
+  },
+  {
+    "file": "kernel/src/flow.rs",
+    "start": 152,
+    "end": 163,
+    "kind": "while",
+    "text": "while let Some(parent) = arena.parent(at) {",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 404065,
+        "self_us": 6920,
+        "inclusive_pct": 1.6174936300417602,
+        "self_pct": 0.027701127095613284
+      }
+    },
+    "largest_pct": 1.6174936300417602,
+    "largest_self_pct": 0.027701127095613284
+  },
+  {
+    "file": "contract/types/src/checks.rs",
+    "start": 1121,
+    "end": 1249,
+    "kind": "for",
+    "text": "for n in nodes {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 638296,
+        "self_us": 6809,
+        "inclusive_pct": 2.578528876028257,
+        "self_pct": 0.02750636556844536
+      }
+    },
+    "largest_pct": 2.578528876028257,
+    "largest_self_pct": 0.02750636556844536
+  },
+  {
+    "file": "kernel/src/arena/text_style.rs",
+    "start": 228,
+    "end": 242,
+    "kind": "for",
+    "text": "for id in [StyleId::FontWeight, StyleId::LineHeight] {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 176945,
+        "self_us": 5978,
+        "inclusive_pct": 0.7148059708486657,
+        "self_pct": 0.024149368977554174
+      },
+      "scaling": {
+        "inclusive_us": 293392,
+        "self_us": 3891,
+        "inclusive_pct": 1.1594990558756648,
+        "self_pct": 0.015377415970483898
+      },
+      "flow": {
+        "inclusive_us": 23784,
+        "self_us": 0,
+        "inclusive_pct": 0.0952086137055009,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 1.1594990558756648,
+    "largest_self_pct": 0.024149368977554174
+  },
+  {
+    "file": "kernel/src/txn.rs",
+    "start": 941,
+    "end": 947,
+    "kind": "for",
+    "text": "for (orphan, before, context) in detached {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 8861,
+        "self_us": 0,
+        "inclusive_pct": 0.03579584451490591,
+        "self_pct": 0.0
+      },
+      "scaling": {
+        "inclusive_us": 310734,
+        "self_us": 5938,
+        "inclusive_pct": 1.22803545982327,
+        "self_pct": 0.023467256754750292
+      }
+    },
+    "largest_pct": 1.22803545982327,
+    "largest_self_pct": 0.023467256754750292
+  },
+  {
+    "file": "contract/syntax/src/lexer.rs",
+    "start": 423,
+    "end": 438,
+    "kind": "for",
+    "text": "for (i, raw) in src.lines().enumerate() {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 713143,
+        "self_us": 5748,
+        "inclusive_pct": 2.8808888325125324,
+        "self_pct": 0.023220236347102945
+      }
+    },
+    "largest_pct": 2.8808888325125324,
+    "largest_self_pct": 0.023220236347102945
+  },
+  {
+    "file": "contract/lower/src/nodes.rs",
+    "start": 502,
+    "end": 617,
+    "kind": "for",
+    "text": "for (index, a) in expanded.iter().enumerate() {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 1661284,
+        "self_us": 5221,
+        "inclusive_pct": 6.711100751506709,
+        "self_pct": 0.02109131071124295
+      }
+    },
+    "largest_pct": 6.711100751506709,
+    "largest_self_pct": 0.02109131071124295
+  },
+  {
+    "file": "contract/lower/src/vocab.rs",
+    "start": 211,
+    "end": 211,
+    "kind": "iterator map",
+    "text": "map(|t| (n, t))",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 3282895,
+        "self_us": 4314,
+        "inclusive_pct": 13.26193420367476,
+        "self_pct": 0.017427296381593963
+      }
+    },
+    "largest_pct": 13.26193420367476,
+    "largest_self_pct": 0.017427296381593963
+  },
+  {
+    "file": "host/web/src/element.rs",
+    "start": 1459,
+    "end": 1474,
+    "kind": "for",
+    "text": "for child in std::iter::once(id).chain(children).chain(texts) {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 14777,
+        "self_us": 0,
+        "inclusive_pct": 0.059694751652947145,
+        "self_pct": 0.0
+      },
+      "scaling": {
+        "inclusive_us": 11286994,
+        "self_us": 4090,
+        "inclusive_pct": 44.60673394869081,
+        "self_pct": 0.016163873379408673
+      }
+    },
+    "largest_pct": 44.60673394869081,
+    "largest_self_pct": 0.016163873379408673
+  },
+  {
+    "file": "kernel/src/txn/relative.rs",
+    "start": 88,
+    "end": 135,
+    "kind": "for",
+    "text": "for (_, slot) in slots {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 484509,
+        "self_us": 3924,
+        "inclusive_pct": 1.9572744419447634,
+        "self_pct": 0.01585181061691579
+      }
+    },
+    "largest_pct": 1.9572744419447634,
+    "largest_self_pct": 0.01585181061691579
+  },
+  {
+    "file": "kernel/src/txn.rs",
+    "start": 948,
+    "end": 956,
+    "kind": "for",
+    "text": "for (m, before, context) in moved {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 427424,
+        "self_us": 1975,
+        "inclusive_pct": 1.7266677627738567,
+        "self_pct": 0.007978421500613833
+      },
+      "scaling": {
+        "inclusive_us": 471998,
+        "self_us": 2943,
+        "inclusive_pct": 1.865358412551133,
+        "self_pct": 0.011630875148068391
+      },
+      "flow": {
+        "inclusive_us": 65207,
+        "self_us": 3934,
+        "inclusive_pct": 0.2610270801334762,
+        "self_pct": 0.015748010692795182
+      }
+    },
+    "largest_pct": 1.865358412551133,
+    "largest_self_pct": 0.015748010692795182
+  },
+  {
+    "file": "kernel/src/kernel.rs",
+    "start": 276,
+    "end": 280,
+    "kind": "iterator map/collect",
+    "text": "children(self.slot).iter().map(local_id).collect()",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 13723,
+        "self_us": 0,
+        "inclusive_pct": 0.05543690038122716,
+        "self_pct": 0.0
+      },
+      "scaling": {
+        "inclusive_us": 12810457,
+        "self_us": 3926,
+        "inclusive_pct": 50.62753175558911,
+        "self_pct": 0.015515737625319914
+      }
+    },
+    "largest_pct": 50.62753175558911,
+    "largest_self_pct": 0.015515737625319914
+  },
+  {
+    "file": "kernel/src/txn.rs",
+    "start": 1071,
+    "end": 1087,
+    "kind": "for",
+    "text": "for key in nodes {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 430588,
+        "self_us": 0,
+        "inclusive_pct": 1.7394493960031947,
+        "self_pct": 0.0
+      },
+      "scaling": {
+        "inclusive_us": 348412,
+        "self_us": 3003,
+        "inclusive_pct": 1.3769406972778813,
+        "self_pct": 0.011867997984930132
+      },
+      "flow": {
+        "inclusive_us": 62824,
+        "self_us": 0,
+        "inclusive_pct": 0.25148780471890303,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 1.7394493960031947,
+    "largest_self_pct": 0.011867997984930132
+  },
+  {
+    "file": "runner/src/instance.rs",
+    "start": 829,
+    "end": 844,
+    "kind": "for",
+    "text": "for c in children.iter_mut() {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 469197,
+        "self_us": 0,
+        "inclusive_pct": 1.895418446999245,
+        "self_pct": 0.0
+      },
+      "scaling": {
+        "inclusive_us": 2902215,
+        "self_us": 2973,
+        "inclusive_pct": 11.469690899711622,
+        "self_pct": 0.011749436566499263
+      }
+    },
+    "largest_pct": 11.469690899711622,
+    "largest_self_pct": 0.011749436566499263
+  },
+  {
+    "file": "kernel/src/txn.rs",
+    "start": 866,
+    "end": 867,
+    "kind": "iterator map",
+    "text": "map(|o| (o, arena.computed_inherited(o), arena.default_context(o)))                         .collect()",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 2988,
+        "self_us": 0,
+        "inclusive_pct": 0.01207064478168817,
+        "self_pct": 0.0
+      },
+      "scaling": {
+        "inclusive_us": 325752,
+        "self_us": 2887,
+        "inclusive_pct": 1.2873873058897638,
+        "self_pct": 0.011409560500330767
+      }
+    },
+    "largest_pct": 1.2873873058897638,
+    "largest_self_pct": 0.011409560500330767
+  },
+  {
+    "file": "kernel/src/txn.rs",
+    "start": 1220,
+    "end": 1224,
+    "kind": "for",
+    "text": "for (test_id, slot) in self.selectors.drain(..) {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 26691,
+        "self_us": 992,
+        "inclusive_pct": 0.10782382191032093,
+        "self_pct": 0.00400738943220705
+      },
+      "scaling": {
+        "inclusive_us": 786603,
+        "self_us": 1994,
+        "inclusive_pct": 3.1086922473992664,
+        "self_pct": 0.007880382278371857
+      }
+    },
+    "largest_pct": 3.1086922473992664,
+    "largest_self_pct": 0.007880382278371857
+  },
+  {
+    "file": "runner/src/machine.rs",
+    "start": 803,
+    "end": 807,
+    "kind": "loop",
+    "text": "loop {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 407441,
+        "self_us": 984,
+        "inclusive_pct": 1.6459422960160004,
+        "self_pct": 0.0039750717754957025
+      },
+      "scaling": {
+        "inclusive_us": 877782,
+        "self_us": 1825,
+        "inclusive_pct": 3.469035966436211,
+        "self_pct": 0.007212486287877953
+      }
+    },
+    "largest_pct": 3.469035966436211,
+    "largest_self_pct": 0.007212486287877953
+  },
+  {
+    "file": "contract/lower/src/lib.rs",
+    "start": 914,
+    "end": 918,
+    "kind": "for",
+    "text": "for (order, n) in nodes.iter().enumerate() {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 7357769,
+        "self_us": 1068,
+        "inclusive_pct": 29.723231587924023,
+        "self_pct": 0.0043144071709648475
+      }
+    },
+    "largest_pct": 29.723231587924023,
+    "largest_self_pct": 0.0043144071709648475
+  },
+  {
+    "file": "host/web/src/host.rs",
+    "start": 503,
+    "end": 505,
+    "kind": "for",
+    "text": "for id in &order {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 321470,
+        "self_us": 993,
+        "inclusive_pct": 1.298644637874597,
+        "self_pct": 0.0040114291392959675
+      },
+      "scaling": {
+        "inclusive_us": 451378,
+        "self_us": 0,
+        "inclusive_pct": 1.7838671976163147,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 1.7838671976163147,
+    "largest_self_pct": 0.0040114291392959675
+  },
+  {
+    "file": "contract/cli/src/sources.rs",
+    "start": 786,
+    "end": 871,
+    "kind": "for",
+    "text": "for u in &uses {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 620716,
+        "self_us": 990,
+        "inclusive_pct": 2.5075108254050713,
+        "self_pct": 0.0039993100180292125
+      }
+    },
+    "largest_pct": 2.5075108254050713,
+    "largest_self_pct": 0.0039993100180292125
+  },
+  {
+    "file": "contract/lower/src/buttons.rs",
+    "start": 82,
+    "end": 97,
+    "kind": "iterator find_map",
+    "text": "find_map(|a| {             rows(a)                 .into_iter()                 .find(|id| crate::fields::disables(*id))                 .map(|id| {                     let longhan",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 4263664,
+        "self_us": 985,
+        "inclusive_pct": 17.223953685566165,
+        "self_pct": 0.003979111482584621
+      }
+    },
+    "largest_pct": 17.223953685566165,
+    "largest_self_pct": 0.003979111482584621
+  },
+  {
+    "file": "contract/types/src/lib.rs",
+    "start": 1393,
+    "end": 1396,
+    "kind": "for",
+    "text": "for c in file.components.iter().skip(1) {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 277672,
+        "self_us": 975,
+        "inclusive_pct": 1.121713546794149,
+        "self_pct": 0.003938714411695437
+      }
+    },
+    "largest_pct": 1.121713546794149,
+    "largest_self_pct": 0.003938714411695437
+  },
+  {
+    "file": "contract/cli/src/lib.rs",
+    "start": 1281,
+    "end": 1291,
+    "kind": "for",
+    "text": "for root in &roots {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 984050,
+        "self_us": 0,
+        "inclusive_pct": 3.9752737608501483,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 3.9752737608501483,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "contract/cli/src/sources.rs",
+    "start": 1029,
+    "end": 1030,
+    "kind": "iterator map",
+    "text": "map(|unit| contract_syntax::scope::bindings(&mut unit.file.clone()))             .collect()",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 389784,
+        "self_us": 0,
+        "inclusive_pct": 1.5746131879469683,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 1.5746131879469683,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "contract/cli/src/sources.rs",
+    "start": 1034,
+    "end": 1035,
+    "kind": "iterator map",
+    "text": "map(|unit| contract_syntax::scope::calls(&mut unit.file.clone()))             .collect()",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 251333,
+        "self_us": 0,
+        "inclusive_pct": 1.0153117017791273,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 1.0153117017791273,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "contract/lower/src/buttons.rs",
+    "start": 85,
+    "end": 96,
+    "kind": "iterator find",
+    "text": "find(|id| crate::fields::disables(*id))                 .map(|id| {                     let longhand = crate::vocab::attrs()                         .into_iter()                   ",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 4210386,
+        "self_us": 0,
+        "inclusive_pct": 17.008726171282774,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 17.008726171282774,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "contract/lower/src/buttons.rs",
+    "start": 86,
+    "end": 96,
+    "kind": "iterator map",
+    "text": "map(|id| {                     let longhand = crate::vocab::attrs()                         .into_iter()                         .find_map(|(name, target)| {                       ",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 4210386,
+        "self_us": 0,
+        "inclusive_pct": 17.008726171282774,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 17.008726171282774,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "contract/syntax/src/inline.rs",
+    "start": 490,
+    "end": 490,
+    "kind": "iterator extend",
+    "text": "extend(use_node::inline_use(n, subst, ctx)?)",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 774124,
+        "self_us": 0,
+        "inclusive_pct": 3.127234210501865,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 3.127234210501865,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "contract/syntax/src/parser.rs",
+    "start": 325,
+    "end": 386,
+    "kind": "loop",
+    "text": "loop {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 498746,
+        "self_us": 0,
+        "inclusive_pct": 2.0147877517696946,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 2.0147877517696946,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "contract/syntax/src/parser/component.rs",
+    "start": 39,
+    "end": 204,
+    "kind": "loop",
+    "text": "loop {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 446817,
+        "self_us": 0,
+        "inclusive_pct": 1.8050098023492513,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 1.8050098023492513,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "contract/types/src/checks.rs",
+    "start": 1141,
+    "end": 1143,
+    "kind": "for",
+    "text": "for a in attrs {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 502168,
+        "self_us": 0,
+        "inclusive_pct": 2.0286116294279735,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 2.0286116294279735,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "host/web/src/host.rs",
+    "start": 595,
+    "end": 595,
+    "kind": "iterator map",
+    "text": "map(|e| format!(\"{e:?}\")).as_deref()",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 55212,
+        "self_us": 0,
+        "inclusive_pct": 0.2230403077933625,
+        "self_pct": 0.0
+      },
+      "scaling": {
+        "inclusive_us": 15542332,
+        "self_us": 0,
+        "inclusive_pct": 61.42403092145025,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 61.42403092145025,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "host/web/src/host.rs",
+    "start": 878,
+    "end": 945,
+    "kind": "for",
+    "text": "for t in receipts {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 31555,
+        "self_us": 0,
+        "inclusive_pct": 0.12747295719082,
+        "self_pct": 0.0
+      },
+      "scaling": {
+        "inclusive_us": 3852855,
+        "self_us": 0,
+        "inclusive_pct": 15.226665126949046,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 15.226665126949046,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "host/web/src/host.rs",
+    "start": 916,
+    "end": 921,
+    "kind": "for",
+    "text": "for key in &r.created {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 21712,
+        "self_us": 0,
+        "inclusive_pct": 0.08771012031459623,
+        "self_pct": 0.0
+      },
+      "scaling": {
+        "inclusive_us": 3316401,
+        "self_us": 0,
+        "inclusive_pct": 13.106573554851908,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 13.106573554851908,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "host/web/src/host.rs",
+    "start": 956,
+    "end": 958,
+    "kind": "for",
+    "text": "for id in refold {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 15755,
+        "self_us": 0,
+        "inclusive_pct": 0.06364558518590933,
+        "self_pct": 0.0
+      },
+      "scaling": {
+        "inclusive_us": 11314021,
+        "self_us": 0,
+        "inclusive_pct": 44.71354593055518,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 44.71354593055518,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "kernel/src/flow.rs",
+    "start": 286,
+    "end": 294,
+    "kind": "iterator filter",
+    "text": "filter(|shape| {                     meets(                         std::slice::from_ref(*shape),                         f.x,                         f.y,                         ",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 1393255,
+        "self_us": 0,
+        "inclusive_pct": 5.577273675086515,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 5.577273675086515,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "kernel/src/layout.rs",
+    "start": 910,
+    "end": 915,
+    "kind": "for",
+    "text": "for _ in 0..3 {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 3001753,
+        "self_us": 0,
+        "inclusive_pct": 12.126202873282065,
+        "self_pct": 0.0
+      },
+      "scaling": {
+        "inclusive_us": 1601982,
+        "self_us": 0,
+        "inclusive_pct": 6.331108607357423,
+        "self_pct": 0.0
+      },
+      "flow": {
+        "inclusive_us": 19953698,
+        "self_us": 0,
+        "inclusive_pct": 79.87571160772899,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 79.87571160772899,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "kernel/src/props.rs",
+    "start": 118,
+    "end": 118,
+    "kind": "iterator map",
+    "text": "map(|i| &self.entries[i].1)",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 279960,
+        "self_us": 0,
+        "inclusive_pct": 1.1309563966135943,
+        "self_pct": 0.0
+      },
+      "scaling": {
+        "inclusive_us": 317529,
+        "self_us": 0,
+        "inclusive_pct": 1.2548896210978622,
+        "self_pct": 0.0
+      },
+      "flow": {
+        "inclusive_us": 20834,
+        "self_us": 0,
+        "inclusive_pct": 0.08339960721242877,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 1.2548896210978622,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "kernel/src/text.rs",
+    "start": 682,
+    "end": 685,
+    "kind": "iterator map",
+    "text": "map(|(i, _)| {                     let at = range.start + i;                     ends.iter().find(|(end, _)| at < *end).map_or(0.0, |r| r.1)                 })",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 320009,
+        "self_us": 0,
+        "inclusive_pct": 1.2810130029971258,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 1.2810130029971258,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "kernel/src/text.rs",
+    "start": 810,
+    "end": 836,
+    "kind": "for",
+    "text": "for (index, run) in request.runs.iter().enumerate() {",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 275451,
+        "self_us": 0,
+        "inclusive_pct": 1.1127413573496614,
+        "self_pct": 0.0
+      },
+      "scaling": {
+        "inclusive_us": 46853,
+        "self_us": 0,
+        "inclusive_pct": 0.18516527125805243,
+        "self_pct": 0.0
+      },
+      "flow": {
+        "inclusive_us": 1360907,
+        "self_us": 0,
+        "inclusive_pct": 5.4477829150736685,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 5.4477829150736685,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "kernel/src/txn.rs",
+    "start": 893,
+    "end": 898,
+    "kind": "iterator filter",
+    "text": "filter(|n| arena.parent(*n) != Some(slot))                         .map(|n| {                             let before = arena.computed_inherited(n);                             (n, ",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 146607,
+        "self_us": 0,
+        "inclusive_pct": 0.5922493371850593,
+        "self_pct": 0.0
+      },
+      "scaling": {
+        "inclusive_us": 262724,
+        "self_us": 0,
+        "inclusive_pct": 1.0382976698610669,
+        "self_pct": 0.0
+      },
+      "flow": {
+        "inclusive_us": 30735,
+        "self_us": 0,
+        "inclusive_pct": 0.12303383544561766,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 1.0382976698610669,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "runner/src/instance/deps.rs",
+    "start": 273,
+    "end": 273,
+    "kind": "iterator map",
+    "text": "map(|b| scan(b.expr)).collect()",
+    "workloads": {
+      "caltrain": {
+        "inclusive_us": 375136,
+        "self_us": 0,
+        "inclusive_pct": 1.5154395585084917,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 1.5154395585084917,
+    "largest_self_pct": 0.0
+  },
+  {
+    "file": "textflow/src/walker.rs",
+    "start": 623,
+    "end": 623,
+    "kind": "iterator all",
+    "text": "all(|c| matches!(c, b' ' | b'\\t' | b'\\n' | b'\\r'))",
+    "workloads": {
+      "flow": {
+        "inclusive_us": 352425,
+        "self_us": 0,
+        "inclusive_pct": 1.4107759706172704,
+        "self_pct": 0.0
+      }
+    },
+    "largest_pct": 1.4107759706172704,
+    "largest_self_pct": 0.0
+  }
+]

@@ -1,0 +1,469 @@
+# caltrain
+
+[observed] samply 0.13.1; 1,000 Hz; release opt-level=3, thin LTO, debug=2, strip=false.
+[observed] 25080 positive-CPU samples; summed threadCPUDelta 24.754270 CPU seconds.
+[observed] Percentages use summed positive threadCPUDelta, not wall time. Inclusive rows overlap.
+[observed] Functions include exact-PC DWARF inline frames (atos + rustfilt).
+[observed] Self is the innermost inline frame; allocator rows include libsystem_malloc even when Apple supplies no symbol name.
+
+## Exclusive self categories
+  64.821%   16.045846s  dependency/system
+  16.117%    3.989559s  first-party
+  15.519%    3.841704s  allocator
+   3.477%    0.860687s  unresolved application code
+   0.067%    0.016474s  driver
+
+## Top functions by self time
+   8.302%    2.055151s  <core::ptr::non_null::NonNull<(&str, &str, contract_lower::tags::AttrTarget)> as core::cmp::PartialEq>::eq
+   6.470%    1.601611s  _platform_memcmp
+   4.302%    1.065019s  _platform_memmove
+   2.043%    0.505761s  <[u8] as core::cmp::PartialEq>::eq
+   1.815%    0.449325s  __getattrlist
+   1.772%    0.438632s  <&str as core::cmp::PartialEq>::eq
+   1.679%    0.415514s  census_metrics!0x8d9f8c
+   1.663%    0.411603s  <exact_plan::generated::Opcode>::operands
+   1.241%    0.307142s  <u8 as core::slice::cmp::SlicePartialEq<u8>>::equal_same_length
+   1.187%    0.293738s  __open
+   1.136%    0.281228s  <core::str::pattern::TwoWaySearcher>::maximal_suffix
+   1.042%    0.257982s  exact_kernel::style::metrics::column
+   0.881%    0.217991s  libsystem_malloc.dylib!0x3a990
+   0.775%    0.191873s  libsystem_malloc.dylib!0x3c878
+   0.753%    0.186279s  census_metrics!0x8d9f88
+   0.660%    0.163284s  contract_lower::tags::attr
+   0.619%    0.153255s  <[(exact_kernel::generated::PropId, exact_kernel::props::PropValue)]>::binary_search_by::<<[(exact_kernel::generated::PropId, exact_kernel::props::PropValue)]>::binary_search_by_key<exact_kernel::generated::PropId, <exact_kernel::props::PropList>::position::{closure#0}>::{closure#0}>
+   0.619%    0.153190s  <alloc::raw_vec::RawVecInner>::capacity
+   0.537%    0.132895s  taffy::compute::flexbox::determine_flex_base_size::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
+   0.513%    0.126967s  exact_runner::vm::decode
+   0.475%    0.117684s  <core::ptr::non_null::NonNull<&str> as core::cmp::PartialEq>::eq
+   0.463%    0.114626s  core::ptr::copy_nonoverlapping::<u8>
+   0.452%    0.111991s  <exact_kernel::props::PropList>::get
+   0.392%    0.097029s  <contract_syntax::lexer::Lexer>::tokenize_recovering::{closure#0}
+   0.384%    0.095170s  <alloc::raw_vec::RawVecInner>::non_null::<u8>
+   0.379%    0.093894s  libsystem_malloc.dylib!0x3f4fc
+   0.375%    0.092929s  libsystem_malloc.dylib!0x3a9ec
+   0.373%    0.092341s  <taffy::tree::cache::Cache>::get
+   0.366%    0.090587s  <taffy::geometry::Rect<taffy::style::dimension::LengthPercentage> as taffy::util::resolve::ResolveOrZero<core::option::Option<f32>, taffy::geometry::Rect<f32>>>::resolve_or_zero::<exact_kernel::style::handles::resolve_calc>
+   0.366%    0.090508s  census_metrics!0x8d9f80
+   0.359%    0.088949s  <core::ptr::non_null::NonNull<contract_syntax::ast::Attr> as core::cmp::PartialEq>::eq
+   0.346%    0.085685s  <core::slice::iter::Iter<(&str, &str, contract_lower::tags::AttrTarget)> as core::iter::traits::iterator::Iterator>::find::<contract_lower::style_names::lookup::{closure#0}>
+   0.345%    0.085408s  core::str::validations::run_utf8_validation
+   0.335%    0.082910s  taffy::compute::leaf::compute_leaf_layout::<<exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}::{closure#8}, taffy::style::Style, exact_kernel::style::handles::resolve_calc>
+   0.321%    0.079356s  <u32>::wrapping_add
+
+## Top functions by inclusive time
+ 100.000%   24.754270s  <&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   24.754270s  <fn() as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   24.754270s  census_metrics::census_once
+ 100.000%   24.754270s  census_metrics::main
+ 100.000%   24.754270s  main (in census_metrics) + 51
+ 100.000%   24.754270s  start
+ 100.000%   24.754270s  std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+ 100.000%   24.754270s  std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
+ 100.000%   24.754270s  std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe>
+ 100.000%   24.754270s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+ 100.000%   24.754270s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+ 100.000%   24.754270s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+ 100.000%   24.754270s  std::rt::lang_start::<()>::{closure#0}
+ 100.000%   24.754270s  std::rt::lang_start_internal
+ 100.000%   24.754270s  std::rt::lang_start_internal::{closure#0}
+ 100.000%   24.754270s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+  58.563%   14.496788s  census_metrics::repeat::<exact_plan::generated::Plan, census_metrics::census_once::{closure#7}>
+  58.527%   14.487884s  <&mut census_metrics::census_once::{closure#7} as core::ops::function::FnOnce<()>>::call_once
+  58.527%   14.487884s  caltrain::compile
+  58.527%   14.487884s  census_metrics::census_once::{closure#7}
+  58.527%   14.487884s  census_metrics::time::<exact_plan::generated::Plan, &mut census_metrics::census_once::{closure#7}>
+  58.527%   14.487884s  contract::compile_path
+  58.145%   14.393363s  contract::compile_path_source
+  58.141%   14.392385s  contract::compile_path_checked
+  58.141%   14.392385s  contract::compile_path_output
+  58.141%   14.392385s  contract::compile_path_warned
+  45.217%   11.193019s  <core::result::Result<(contract_syntax::ast::File, contract::sources::Sources), alloc::vec::Vec<contract::CompileError>>>::and_then::<(exact_plan::generated::Plan, core::option::Option<contract::map::SourceMap>), contract::compile_path_warned::{closure#0}>
+  45.217%   11.193019s  contract::compile_loaded
+  45.217%   11.193019s  contract::compile_path_warned::{closure#0}
+  42.958%   10.634033s  contract::compile_file_warned
+  33.132%    8.201701s  contract_lower::lower_all
+  33.132%    8.201701s  contract_lower::lower_with_sites
+  31.784%    7.867877s  contract_lower::lower_body
+  29.723%    7.357769s  <contract_lower::Lowerer>::node
+  29.723%    7.357769s  <contract_lower::Lowerer>::nodes
+
+## First-party source attribution in the physical leaf (includes its inlined std helpers)
+   8.691%    2.151516s  contract_lower::style_names::lookup
+   1.761%    0.435833s  contract_lower::style_names::lookup::{closure#0}
+   1.520%    0.376361s  contract_lower::tags::attr
+   1.141%    0.282470s  exact_kernel::style::metrics::column
+   0.844%    0.208940s  <contract_syntax::lexer::Lexer>::tokenize_recovering::{closure#0}
+   0.806%    0.199435s  <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}
+   0.683%    0.168960s  <exact_kernel::props::PropList>::position
+   0.653%    0.161558s  <exact_runner::instance::NodeInst>::emit_bindings
+   0.570%    0.141139s  exact_runner::vm::decode
+   0.452%    0.111991s  <exact_kernel::props::PropList>::get
+   0.438%    0.108511s  <exact_kernel::text::MonospaceMeasurer>::measure_lines
+   0.399%    0.098795s  <contract_syntax::ast::Expr as core::clone::Clone>::clone
+   0.393%    0.097352s  <exact_kernel::arena::NodeArena>::computed_source
+   0.337%    0.083325s  <contract_types::Scope>::lookup
+   0.312%    0.077292s  <exact_kernel::arena::NodeArena>::alert_context
+   0.307%    0.075989s  <exact_kernel::style::Dimension>::resolve
+   0.302%    0.074715s  <exact_kernel::arena::NodeArena>::copy_inherited::<&mut dyn for<'a> core::ops::function::FnMut<(&'a exact_kernel::generated::StyleProps, exact_kernel::generated::StyleMask), Output = ()>>
+   0.287%    0.071074s  <exact_kernel::arena::NodeArena>::structural_starts
+   0.283%    0.069984s  <exact_kernel::arena::NodeArena>::node_type
+   0.280%    0.069210s  contract_lower::values::style_value
+   0.275%    0.068074s  <exact_kernel::arena::NodeArena>::named_text_style
+   0.275%    0.068069s  <contract_lower::Lowerer>::prepare_element
+   0.272%    0.067250s  <exact_runner::instance::SiteIndex>::children
+   0.228%    0.056404s  <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}::{closure#8}
+   0.217%    0.053818s  <contract_lower::Lowerer>::attr
+   0.216%    0.053407s  exact_runner::instance::deps::scan
+   0.204%    0.050500s  contract_lower::expr::compile
+   0.195%    0.048194s  contract_syntax::parser::migration::parsed_with_edits
+   0.184%    0.045496s  <exact_plan::builder::PlanBuilder>::code
+   0.182%    0.045074s  contract_analyze::is_handler
+   0.182%    0.045065s  <exact_kernel::arena::NodeArena>::style
+   0.182%    0.044989s  contract_lower::native::is_module_tag
+   0.180%    0.044550s  <exact_plan::bytes::Reader>::position
+   0.172%    0.042690s  <exact_kernel::arena::NodeArena>::parent
+   0.165%    0.040948s  <exact_kernel::arena::NodeArena>::said_style_rows
+
+## Top first-party source locations
+   8.652%    2.141812s  ('contract/lower/src/style_names.rs', 344, 'contract_lower::style_names::lookup')
+   1.761%    0.435833s  ('contract/lower/src/style_names.rs', 344, 'contract_lower::style_names::lookup::{closure#0}')
+   0.977%    0.241750s  ('kernel/src/style/metrics.rs', 87, 'exact_kernel::style::metrics::column')
+   0.683%    0.168960s  ('kernel/src/props.rs', 113, '<exact_kernel::props::PropList>::position')
+   0.607%    0.150351s  ('kernel/src/layout.rs', 1077, '<exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}')
+   0.452%    0.111991s  ('kernel/src/props.rs', 118, '<exact_kernel::props::PropList>::get')
+   0.340%    0.084049s  ('contract/lower/src/tags.rs', 0, 'contract_lower::tags::attr')
+   0.283%    0.069984s  ('kernel/src/arena.rs', 378, '<exact_kernel::arena::NodeArena>::node_type')
+   0.267%    0.066101s  ('runner/src/instance.rs', 976, '<exact_runner::instance::NodeInst>::emit_bindings')
+   0.256%    0.063423s  ('runner/src/vm.rs', 362, 'exact_runner::vm::decode')
+   0.244%    0.060402s  ('runner/src/instance.rs', 704, '<exact_runner::instance::SiteIndex>::children')
+   0.238%    0.058947s  ('contract/syntax/src/ast.rs', 1329, '<contract_syntax::ast::Expr as core::clone::Clone>::clone')
+   0.195%    0.048194s  ('contract/syntax/src/parser/migration.rs', 114, 'contract_syntax::parser::migration::parsed_with_edits')
+   0.191%    0.047331s  ('kernel/src/arena/defaults.rs', 159, '<exact_kernel::arena::NodeArena>::structural_starts')
+   0.182%    0.045074s  ('contract/analyze/src/lib.rs', 469, 'contract_analyze::is_handler')
+   0.180%    0.044550s  ('plan/src/bytes.rs', 46, '<exact_plan::bytes::Reader>::position')
+   0.172%    0.042675s  ('kernel/src/arena.rs', 388, '<exact_kernel::arena::NodeArena>::parent')
+   0.164%    0.040720s  ('kernel/src/style/metrics.rs', 0, 'exact_kernel::style::metrics::column')
+   0.158%    0.039163s  ('kernel/src/arena/defaults.rs', 245, '<exact_kernel::arena::NodeArena>::computed_source')
+   0.153%    0.037981s  ('contract/types/src/lib.rs', 477, '<contract_types::Scope>::lookup')
+   0.152%    0.037679s  ('kernel/src/arena/text_style.rs', 64, '<exact_kernel::arena::NodeArena>::named_text_style')
+   0.152%    0.037568s  ('kernel/src/arena.rs', 398, '<exact_kernel::arena::NodeArena>::style')
+   0.151%    0.037412s  ('kernel/src/arena.rs', 422, '<exact_kernel::arena::NodeArena>::props')
+   0.147%    0.036459s  ('kernel/src/arena/alert.rs', 170, '<exact_kernel::arena::NodeArena>::neutral_alert')
+   0.147%    0.036442s  ('contract/analyze/src/arity.rs', 357, '<contract_analyze::arity::Graph>::nodes')
+   0.144%    0.035710s  ('contract/types/src/lib.rs', 478, '<contract_types::Scope>::lookup')
+   0.144%    0.035555s  ('kernel/src/style.rs', 167, '<exact_kernel::style::Dimension>::resolve')
+   0.141%    0.034862s  ('kernel/src/arena/defaults.rs', 0, "<exact_kernel::arena::NodeArena>::copy_inherited::<&mut dyn for<'a> core::ops::function::FnMut<(&'a exact_kernel::generated::StyleProps, exact_kernel::generated::StyleMask), Output = ()>>")
+   0.137%    0.033985s  ('plan/src/builder.rs', 142, '<exact_plan::builder::PlanBuilder>::code')
+   0.132%    0.032609s  ('contract/lower/src/svg.rs', 156, 'contract_lower::svg::is_length_prop')
+   0.129%    0.031823s  ('kernel/src/arena/defaults.rs', 164, '<exact_kernel::arena::NodeArena>::style_starts')
+   0.124%    0.030636s  ('runner/src/vm.rs', 340, 'exact_runner::vm::decode')
+   0.123%    0.030498s  ('contract/syntax/src/parser.rs', 169, '<contract_syntax::parser::Parser>::peek')
+   0.120%    0.029727s  ('plan/src/bytes.rs', 62, '<exact_plan::bytes::Reader>::bytes')
+   0.117%    0.029057s  ('kernel/src/arena/alert.rs', 193, '<exact_kernel::arena::NodeArena>::alert_context')
+
+## first-party: top functions by self
+   1.042%    0.257982s  exact_kernel::style::metrics::column
+   0.660%    0.163284s  contract_lower::tags::attr
+   0.513%    0.126967s  exact_runner::vm::decode
+   0.452%    0.111991s  <exact_kernel::props::PropList>::get
+   0.392%    0.097029s  <contract_syntax::lexer::Lexer>::tokenize_recovering::{closure#0}
+   0.320%    0.079288s  <exact_kernel::arena::NodeArena>::alert_context
+   0.307%    0.075989s  <exact_kernel::style::Dimension>::resolve
+   0.290%    0.071794s  <exact_runner::instance::NodeInst>::emit_bindings
+   0.275%    0.068074s  <exact_kernel::arena::NodeArena>::named_text_style
+   0.250%    0.061883s  <contract_syntax::ast::Expr as core::clone::Clone>::clone
+   0.243%    0.060157s  <exact_kernel::arena::NodeArena>::structural_starts
+   0.215%    0.053149s  <core::slice::iter::Iter<contract_syntax::ast::Attr> as core::iter::traits::iterator::Iterator>::next
+   0.210%    0.052055s  <exact_kernel::arena::NodeArena>::copy_inherited::<&mut dyn for<'a> core::ops::function::FnMut<(&'a exact_kernel::generated::StyleProps, exact_kernel::generated::StyleMask), Output = ()>>
+   0.191%    0.047250s  <contract_lower::Lowerer>::prepare_element
+   0.180%    0.044550s  <exact_plan::bytes::Reader>::position
+   0.160%    0.039522s  <exact_kernel::arena::NodeArena>::computed_source
+   0.155%    0.038442s  <exact_kernel::arena::NodeArena>::neutral_alert
+   0.154%    0.038029s  contract_lower::values::style_value
+   0.152%    0.037748s  contract_lower::expr::compile
+   0.150%    0.037152s  <exact_kernel::text::MonospaceMeasurer>::measure_lines
+   0.139%    0.034398s  <exact_kernel::arena::NodeArena>::alert_part
+   0.131%    0.032397s  <exact_kernel::arena::NodeArena>::node_type
+   0.130%    0.032246s  <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}
+   0.130%    0.032217s  <exact_kernel::arena::NodeArena>::is_neutral_header
+   0.117%    0.028871s  <exact_kernel::control::ControlKind>::of
+   0.116%    0.028653s  <exact_kernel::arena::NodeArena>::control_text_start
+   0.113%    0.028083s  <exact_plan::bytes::Reader>::remaining
+   0.110%    0.027285s  exact_runner::instance::deps::scan
+   0.106%    0.026280s  <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}::{closure#8}
+   0.103%    0.025403s  <contract_types::Ty as core::clone::Clone>::clone
+   0.102%    0.025147s  <contract_syntax::scope::Rewriter>::expr
+   0.096%    0.023883s  exact_runner::vm::instructions::{closure#0}
+   0.096%    0.023725s  contract_types::infer_unbounded
+   0.095%    0.023564s  <exact_runner::instance::SiteIndex>::children::{closure#0}
+   0.092%    0.022775s  <exact_plan::bytes::Reader>::u8
+
+## first-party: top functions by inclusive
+  58.527%   14.487884s  caltrain::compile
+  58.527%   14.487884s  contract::compile_path
+  58.145%   14.393363s  contract::compile_path_source
+  58.141%   14.392385s  contract::compile_path_checked
+  58.141%   14.392385s  contract::compile_path_output
+  58.141%   14.392385s  contract::compile_path_warned
+  45.217%   11.193019s  contract::compile_loaded
+  45.217%   11.193019s  contract::compile_path_warned::{closure#0}
+  42.958%   10.634033s  contract::compile_file_warned
+  33.132%    8.201701s  contract_lower::lower_all
+  33.132%    8.201701s  contract_lower::lower_with_sites
+  31.784%    7.867877s  contract_lower::lower_body
+  29.723%    7.357769s  <contract_lower::Lowerer>::node
+  29.723%    7.357769s  <contract_lower::Lowerer>::nodes
+  29.373%    7.271020s  <contract_lower::Lowerer>::prepare_element
+  17.470%    4.324657s  <contract_lower::Lowerer>::button_appearance
+  17.287%    4.279237s  contract_lower::tags::attr
+  17.224%    4.263664s  <contract_lower::Lowerer>::button_appearance::{closure#1}
+  17.009%    4.210386s  <contract_lower::Lowerer>::button_appearance::{closure#1}::{closure#1}
+  16.651%    4.121733s  contract_lower::vocab::attrs
+  16.063%    3.976327s  <exact_runner::runner::Runner<caltrain_data::Caltrain>>::boot_inner
+  14.195%    3.513826s  contract_lower::style_names::lookup
+  13.638%    3.376085s  <exact_runner::runner::Runner<caltrain_data::Caltrain>>::boot
+  13.262%    3.282895s  contract_lower::vocab::attrs::{closure#2}
+  12.832%    3.176402s  contract::sources::load_partial
+  12.715%    3.147580s  <exact_kernel::kernel::Kernel>::apply_document
+  12.668%    3.135790s  exact_kernel::txn::apply_document
+  12.552%    3.107263s  exact_kernel::txn::continue_document
+  12.431%    3.077256s  <exact_kernel::kernel::Kernel>::compute_layout
+  12.431%    3.077256s  <exact_kernel::kernel::Kernel>::compute_layout_presented
+  12.390%    3.066993s  <exact_runner::runner::Runner<caltrain_data::Caltrain>>::apply
+  12.387%    3.066430s  <exact_kernel::kernel::Kernel>::lay_out_roots
+  12.387%    3.066430s  exact_kernel::layout::publication::compute
+  12.126%    3.001753s  <exact_kernel::layout::LayoutTree>::compute
+  12.126%    3.001753s  <exact_kernel::layout::LayoutTree>::compute_mapped
+
+## dependency/system: top functions by self
+   8.302%    2.055151s  <core::ptr::non_null::NonNull<(&str, &str, contract_lower::tags::AttrTarget)> as core::cmp::PartialEq>::eq
+   6.470%    1.601611s  _platform_memcmp
+   4.302%    1.065019s  _platform_memmove
+   2.043%    0.505761s  <[u8] as core::cmp::PartialEq>::eq
+   1.815%    0.449325s  __getattrlist
+   1.772%    0.438632s  <&str as core::cmp::PartialEq>::eq
+   1.663%    0.411603s  <exact_plan::generated::Opcode>::operands
+   1.241%    0.307142s  <u8 as core::slice::cmp::SlicePartialEq<u8>>::equal_same_length
+   1.187%    0.293738s  __open
+   1.136%    0.281228s  <core::str::pattern::TwoWaySearcher>::maximal_suffix
+   0.619%    0.153255s  <[(exact_kernel::generated::PropId, exact_kernel::props::PropValue)]>::binary_search_by::<<[(exact_kernel::generated::PropId, exact_kernel::props::PropValue)]>::binary_search_by_key<exact_kernel::generated::PropId, <exact_kernel::props::PropList>::position::{closure#0}>::{closure#0}>
+   0.537%    0.132895s  taffy::compute::flexbox::determine_flex_base_size::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
+   0.475%    0.117684s  <core::ptr::non_null::NonNull<&str> as core::cmp::PartialEq>::eq
+   0.463%    0.114626s  core::ptr::copy_nonoverlapping::<u8>
+   0.373%    0.092341s  <taffy::tree::cache::Cache>::get
+   0.366%    0.090587s  <taffy::geometry::Rect<taffy::style::dimension::LengthPercentage> as taffy::util::resolve::ResolveOrZero<core::option::Option<f32>, taffy::geometry::Rect<f32>>>::resolve_or_zero::<exact_kernel::style::handles::resolve_calc>
+   0.359%    0.088949s  <core::ptr::non_null::NonNull<contract_syntax::ast::Attr> as core::cmp::PartialEq>::eq
+   0.346%    0.085685s  <core::slice::iter::Iter<(&str, &str, contract_lower::tags::AttrTarget)> as core::iter::traits::iterator::Iterator>::find::<contract_lower::style_names::lookup::{closure#0}>
+   0.345%    0.085408s  core::str::validations::run_utf8_validation
+   0.335%    0.082910s  taffy::compute::leaf::compute_leaf_layout::<<exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}::{closure#8}, taffy::style::Style, exact_kernel::style::handles::resolve_calc>
+   0.321%    0.079356s  <u32>::wrapping_add
+   0.300%    0.074232s  <exact_kernel::generated::PropId>::from_name
+   0.295%    0.072942s  <core::hash::sip::Hasher<core::hash::sip::Sip13Rounds> as core::hash::Hasher>::write
+   0.288%    0.071183s  core::core_arch::arm_shared::neon::generated::vreinterpret_u64_u8
+   0.283%    0.070122s  core::sync::atomic::atomic_load::<u8>
+   0.273%    0.067484s  <alloc::vec::Vec<u8>>::as_slice
+   0.265%    0.065661s  mach_absolute_time
+   0.257%    0.063619s  <exact_kernel::generated::StyleMask>::iter::{closure#0}
+   0.254%    0.062766s  <taffy::tree::cache::Cache>::store
+   0.235%    0.058221s  core::ptr::drop_glue::<contract_syntax::ast::Expr>
+   0.235%    0.058083s  core::slice::memchr::memchr_naive
+   0.233%    0.057699s  core::ptr::drop_glue::<contract_types::Ty>
+   0.224%    0.055461s  <alloc::vec::Vec<(usize, usize)>>::new
+   0.220%    0.054359s  <core::num::nonzero::NonZero<u64>>::trailing_zeros
+   0.219%    0.054248s  <exact_kernel::generated::StyleProps>::set_dynamic
+
+## dependency/system: top functions by inclusive
+ 100.000%   24.754270s  <&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   24.754270s  <fn() as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   24.754270s  main (in census_metrics) + 51
+ 100.000%   24.754270s  start
+ 100.000%   24.754270s  std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+ 100.000%   24.754270s  std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
+ 100.000%   24.754270s  std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe>
+ 100.000%   24.754270s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+ 100.000%   24.754270s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+ 100.000%   24.754270s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+ 100.000%   24.754270s  std::rt::lang_start::<()>::{closure#0}
+ 100.000%   24.754270s  std::rt::lang_start_internal
+ 100.000%   24.754270s  std::rt::lang_start_internal::{closure#0}
+ 100.000%   24.754270s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+  58.527%   14.487884s  <&mut census_metrics::census_once::{closure#7} as core::ops::function::FnOnce<()>>::call_once
+  45.217%   11.193019s  <core::result::Result<(contract_syntax::ast::File, contract::sources::Sources), alloc::vec::Vec<contract::CompileError>>>::and_then::<(exact_plan::generated::Plan, core::option::Option<contract::map::SourceMap>), contract::compile_path_warned::{closure#0}>
+  17.224%    4.263664s  <core::slice::iter::Iter<contract_syntax::ast::Attr> as core::iter::traits::iterator::Iterator>::find_map::<(alloc::string::String, alloc::string::String), <contract_lower::Lowerer>::button_appearance::{closure#1}>
+  17.009%    4.210386s  <core::option::Option<exact_kernel::generated::StyleId>>::map::<(alloc::string::String, alloc::string::String), <contract_lower::Lowerer>::button_appearance::{closure#1}::{closure#1}>
+  14.156%    3.504122s  <core::slice::iter::Iter<(&str, &str, contract_lower::tags::AttrTarget)> as core::iter::traits::iterator::Iterator>::find::<contract_lower::style_names::lookup::{closure#0}>
+  13.639%    3.376190s  <alloc::vec::Vec<(&str, contract_lower::tags::AttrTarget)> as alloc::vec::spec_from_iter::SpecFromIter<(&str, contract_lower::tags::AttrTarget), core::iter::adapters::filter_map::FilterMap<alloc::vec::into_iter::IntoIter<&str>, contract_lower::vocab::attrs::{closure#2}>>>::from_iter
+  13.639%    3.376190s  <alloc::vec::Vec<(&str, contract_lower::tags::AttrTarget)> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<(&str, contract_lower::tags::AttrTarget), core::iter::adapters::filter_map::FilterMap<alloc::vec::into_iter::IntoIter<&str>, contract_lower::vocab::attrs::{closure#2}>>>::from_iter
+  13.639%    3.376190s  <alloc::vec::Vec<(&str, contract_lower::tags::AttrTarget)> as core::iter::traits::collect::FromIterator<(&str, contract_lower::tags::AttrTarget)>>::from_iter::<core::iter::adapters::filter_map::FilterMap<alloc::vec::into_iter::IntoIter<&str>, contract_lower::vocab::attrs::{closure#2}>>
+  13.639%    3.376190s  <core::iter::adapters::filter_map::FilterMap<alloc::vec::into_iter::IntoIter<&str>, contract_lower::vocab::attrs::{closure#2}> as core::iter::traits::iterator::Iterator>::collect::<alloc::vec::Vec<(&str, contract_lower::tags::AttrTarget)>>
+  13.634%    3.374922s  <alloc::vec::Vec<(&str, contract_lower::tags::AttrTarget)> as alloc::vec::spec_extend::SpecExtend<(&str, contract_lower::tags::AttrTarget), core::iter::adapters::filter_map::FilterMap<alloc::vec::into_iter::IntoIter<&str>, contract_lower::vocab::attrs::{closure#2}>>>::spec_extend
+  13.634%    3.374922s  <alloc::vec::Vec<(&str, contract_lower::tags::AttrTarget)>>::extend_desugared::<core::iter::adapters::filter_map::FilterMap<alloc::vec::into_iter::IntoIter<&str>, contract_lower::vocab::attrs::{closure#2}>>
+  13.262%    3.282895s  <&mut contract_lower::vocab::attrs::{closure#2} as core::ops::function::FnMut<(&str,)>>::call_mut
+  13.262%    3.282895s  <alloc::vec::into_iter::IntoIter<&str> as core::iter::traits::iterator::Iterator>::find_map::<(&str, contract_lower::tags::AttrTarget), &mut contract_lower::vocab::attrs::{closure#2}>
+  13.262%    3.282895s  <alloc::vec::into_iter::IntoIter<&str> as core::iter::traits::iterator::Iterator>::try_fold::<(), core::iter::traits::iterator::Iterator::find_map::check<&str, (&str, contract_lower::tags::AttrTarget), &mut contract_lower::vocab::attrs::{closure#2}>::{closure#0}, core::ops::control_flow::ControlFlow<(&str, contract_lower::tags::AttrTarget)>>
+  13.262%    3.282895s  <core::iter::adapters::filter_map::FilterMap<alloc::vec::into_iter::IntoIter<&str>, contract_lower::vocab::attrs::{closure#2}> as core::iter::traits::iterator::Iterator>::next
+  13.262%    3.282895s  core::iter::traits::iterator::Iterator::find_map::check::<&str, (&str, contract_lower::tags::AttrTarget), &mut contract_lower::vocab::attrs::{closure#2}>::{closure#0}
+  12.080%    2.990306s  <taffy::tree::taffy_tree::TaffyTree<exact_kernel::layout::MeasureContext>>::compute_layout_with_measure::<&mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>
+  12.080%    2.990306s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}> as taffy::tree::traits::LayoutPartialTree>::compute_child_layout
+  12.080%    2.990306s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}> as taffy::tree::traits::LayoutPartialTreeExt>::perform_child_layout
+  12.080%    2.990306s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>::compute_child_layout
+  12.080%    2.990306s  taffy::compute::block::compute_block_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
+
+## allocator: top functions by self
+   0.881%    0.217991s  libsystem_malloc.dylib!0x3a990
+   0.775%    0.191873s  libsystem_malloc.dylib!0x3c878
+   0.619%    0.153190s  <alloc::raw_vec::RawVecInner>::capacity
+   0.384%    0.095170s  <alloc::raw_vec::RawVecInner>::non_null::<u8>
+   0.379%    0.093894s  libsystem_malloc.dylib!0x3f4fc
+   0.375%    0.092929s  libsystem_malloc.dylib!0x3a9ec
+   0.315%    0.077910s  libsystem_malloc.dylib!0x3a9e0
+   0.303%    0.075020s  libsystem_malloc.dylib!0x3aaf8
+   0.295%    0.072974s  <alloc::raw_vec::RawVecInner>::finish_grow
+   0.248%    0.061317s  libsystem_malloc.dylib!0x3c934
+   0.240%    0.059471s  libsystem_malloc.dylib!0x4015c
+   0.236%    0.058318s  libsystem_malloc.dylib!0x40110
+   0.235%    0.058133s  libsystem_malloc.dylib!0x3f51c
+   0.231%    0.057155s  libsystem_malloc.dylib!0x3aa94
+   0.227%    0.056276s  libsystem_malloc.dylib!0x3c8e0
+   0.209%    0.051806s  libsystem_malloc.dylib!0x3c99c
+   0.204%    0.050574s  libsystem_malloc.dylib!0x3c9f8
+   0.198%    0.049112s  libsystem_malloc.dylib!0x3f568
+   0.196%    0.048517s  libsystem_malloc.dylib!0x4011c
+   0.195%    0.048258s  libsystem_malloc.dylib!0x3aac4
+   0.193%    0.047744s  libsystem_malloc.dylib!0x3f540
+   0.179%    0.044430s  libsystem_malloc.dylib!0x3c918
+   0.177%    0.043843s  libsystem_malloc.dylib!0x387f8
+   0.176%    0.043628s  libsystem_malloc.dylib!0x3c948
+   0.166%    0.041126s  libsystem_malloc.dylib!0x3c97c
+   0.164%    0.040597s  libsystem_malloc.dylib!0x3ab6c
+   0.161%    0.039886s  libsystem_malloc.dylib!0x3c8fc
+   0.156%    0.038616s  libsystem_malloc.dylib!0x3c8cc
+   0.153%    0.037911s  libsystem_malloc.dylib!0x3c9c4
+   0.144%    0.035642s  libsystem_malloc.dylib!0x3aa4c
+   0.143%    0.035414s  libsystem_malloc.dylib!0x3aa50
+   0.127%    0.031439s  libsystem_malloc.dylib!0x4013c
+   0.120%    0.029741s  libsystem_malloc.dylib!0x3aa04
+   0.104%    0.025646s  libsystem_malloc.dylib!0x40134
+   0.100%    0.024752s  libsystem_malloc.dylib!0x3c9b0
+
+## allocator: top functions by inclusive
+   5.730%    1.418468s  alloc::alloc::dealloc_nonnull
+   5.694%    1.409591s  <alloc::alloc::Global as core::alloc::Allocator>::deallocate
+   5.694%    1.409591s  <alloc::alloc::Global>::deallocate_impl
+   5.694%    1.409591s  <alloc::alloc::Global>::deallocate_impl_runtime
+   5.549%    1.373570s  alloc::alloc::alloc
+   5.537%    1.370702s  <alloc::alloc::Global as core::alloc::Allocator>::allocate
+   5.537%    1.370702s  <alloc::alloc::Global>::alloc_impl
+   5.537%    1.370702s  <alloc::alloc::Global>::alloc_impl_runtime
+   5.147%    1.274169s  <alloc::raw_vec::RawVecInner>::finish_grow
+   4.993%    1.236061s  <alloc::raw_vec::RawVecInner>::deallocate
+   4.952%    1.225768s  <alloc::raw_vec::RawVecInner>::grow_amortized
+   4.272%    1.057478s  <[u8]>::to_vec_in::<alloc::alloc::Global>
+   4.272%    1.057478s  <u8 as <[_]>::to_vec_in::ConvertVec>::to_vec::<alloc::alloc::Global>
+   3.569%    0.883562s  alloc::alloc::realloc_nonnull
+   3.553%    0.879449s  <std::alloc::System as core::alloc::global::GlobalAlloc>::realloc
+   3.356%    0.830787s  <alloc::alloc::Global as core::alloc::Allocator>::grow
+   3.356%    0.830787s  <alloc::alloc::Global>::grow_impl
+   3.356%    0.830787s  <alloc::alloc::Global>::grow_impl_runtime
+   3.307%    0.818649s  <alloc::raw_vec::RawVecInner>::with_capacity_in
+   3.303%    0.817675s  <alloc::raw_vec::RawVecInner>::try_allocate_in
+   3.091%    0.765215s  <alloc::raw_vec::RawVecInner>::grow_one
+   2.758%    0.682602s  libsystem_malloc.dylib!0x40357
+   2.686%    0.664809s  <alloc::raw_vec::RawVec<u8> as core::ops::drop::Drop>::drop
+   2.686%    0.664809s  core::ptr::drop_glue::<alloc::raw_vec::RawVec<u8>>
+   2.490%    0.616407s  libsystem_malloc.dylib!0x3fb2b
+   2.281%    0.564534s  <alloc::raw_vec::RawVec<u8>>::with_capacity_in
+   2.169%    0.536954s  <alloc::raw_vec::RawVecInner>::reserve
+   1.965%    0.486447s  <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>
+   1.312%    0.324895s  <&str as core::slice::sort::shared::smallsort::UnstableSmallSortFreezeTypeImpl>::small_sort::<<&str as core::cmp::PartialOrd>::lt>
+   1.176%    0.291116s  <alloc::raw_vec::RawVec<u8>>::reserve
+   0.930%    0.230296s  <[contract_syntax::ast::Component]>::to_vec_in::<alloc::alloc::Global>
+   0.930%    0.230296s  <contract_syntax::ast::Component as <[_]>::to_vec_in::ConvertVec>::to_vec::<alloc::alloc::Global>
+   0.881%    0.217991s  libsystem_malloc.dylib!0x3a990
+   0.873%    0.216097s  <[contract_syntax::ast::Node]>::to_vec_in::<alloc::alloc::Global>
+   0.873%    0.216097s  <contract_syntax::ast::Node as <[_]>::to_vec_in::ConvertVec>::to_vec::<alloc::alloc::Global>
+
+## driver: top functions by self
+   0.029%    0.007286s  <census_metrics::MeasuredAllocator as core::alloc::global::GlobalAlloc>::alloc
+   0.020%    0.005054s  __rustc::__rust_alloc
+   0.004%    0.000990s  census_metrics::allocated
+   0.001%    0.000186s  <census_metrics::MeasuredAllocator as core::alloc::global::GlobalAlloc>::realloc
+
+## driver: top functions by inclusive
+ 100.000%   24.754270s  census_metrics::census_once
+ 100.000%   24.754270s  census_metrics::main
+  58.563%   14.496788s  census_metrics::repeat::<exact_plan::generated::Plan, census_metrics::census_once::{closure#7}>
+  58.527%   14.487884s  census_metrics::census_once::{closure#7}
+  58.527%   14.487884s  census_metrics::time::<exact_plan::generated::Plan, &mut census_metrics::census_once::{closure#7}>
+   8.456%    2.093206s  census_metrics::census_once::{closure#11}
+   8.456%    2.093206s  census_metrics::time::<exact_kernel::layout::LayoutReceipt, census_metrics::census_once::{closure#11}>
+   7.868%    1.947723s  census_metrics::census_once::{closure#8}
+   7.868%    1.947723s  census_metrics::repeat::<exact_plan::generated::Plan, census_metrics::census_once::{closure#8}>
+   7.868%    1.947723s  census_metrics::time::<exact_plan::generated::Plan, &mut census_metrics::census_once::{closure#8}>
+   5.882%    1.455958s  <census_metrics::MeasuredAllocator as core::alloc::global::GlobalAlloc>::dealloc
+   5.882%    1.455958s  __rustc::__rust_dealloc
+   5.605%    1.387472s  __rustc::__rust_alloc
+   5.585%    1.382587s  census_metrics::repeat::<exact_runner::runner::Runner<caltrain_data::Caltrain>, census_metrics::census_once::{closure#10}>
+   5.585%    1.382418s  <census_metrics::MeasuredAllocator as core::alloc::global::GlobalAlloc>::alloc
+   5.449%    1.348778s  census_metrics::census_once::{closure#10}
+   5.449%    1.348778s  census_metrics::time::<exact_runner::runner::Runner<caltrain_data::Caltrain>, &mut census_metrics::census_once::{closure#10}>
+   5.335%    1.320669s  census_metrics::repeat::<(exact_web::host::Host<caltrain_data::Caltrain>, alloc::string::String), census_metrics::census_once::{closure#15}>
+   5.299%    1.311779s  census_metrics::census_once::{closure#15}
+   5.299%    1.311779s  census_metrics::time::<(exact_web::host::Host<caltrain_data::Caltrain>, alloc::string::String), &mut census_metrics::census_once::{closure#15}>
+   5.234%    1.295725s  census_metrics::time::<exact_kernel::txn::CommitReceipt, census_metrics::census_once::{closure#12}>
+   5.226%    1.293765s  census_metrics::census_once::{closure#12}
+   3.569%    0.883562s  <census_metrics::MeasuredAllocator as core::alloc::global::GlobalAlloc>::realloc
+   3.569%    0.883562s  __rustc::__rust_realloc
+   1.600%    0.395998s  census_metrics::repeat::<exact_plan::generated::Plan, census_metrics::census_once::{closure#9}>
+   1.592%    0.394026s  census_metrics::census_once::{closure#9}
+   1.592%    0.394026s  census_metrics::time::<exact_plan::generated::Plan, &mut census_metrics::census_once::{closure#9}>
+   0.902%    0.223392s  census_metrics::census_once::{closure#14}
+   0.902%    0.223392s  census_metrics::repeat::<alloc::vec::Vec<exact_kernel::txn::CommitReceipt>, census_metrics::census_once::{closure#14}>
+   0.902%    0.223392s  census_metrics::time::<alloc::vec::Vec<exact_kernel::txn::CommitReceipt>, &mut census_metrics::census_once::{closure#14}>
+   0.599%    0.148287s  census_metrics::census_once::{closure#13}
+   0.599%    0.148287s  census_metrics::time::<exact_kernel::txn::CommitReceipt, census_metrics::census_once::{closure#13}>
+   0.336%    0.083061s  census_metrics::census_once::{closure#16}
+   0.336%    0.083061s  census_metrics::time::<alloc::string::String, census_metrics::census_once::{closure#16}>
+   0.188%    0.046624s  census_metrics::allocated
+
+## unresolved application code: top functions by self
+   1.679%    0.415514s  census_metrics!0x8d9f8c
+   0.753%    0.186279s  census_metrics!0x8d9f88
+   0.366%    0.090508s  census_metrics!0x8d9f80
+   0.288%    0.071272s  census_metrics!0x8d9f2c
+   0.222%    0.055001s  census_metrics!0x8d9f98
+   0.028%    0.006993s  census_metrics!0x8da0dc
+   0.024%    0.005926s  census_metrics!0x8d9fa4
+   0.020%    0.004934s  census_metrics!0x8d9f94
+   0.016%    0.003947s  census_metrics!0x8d9f84
+   0.016%    0.003938s  census_metrics!0x8d9fa0
+   0.013%    0.003333s  census_metrics!0x8d9f28
+   0.012%    0.002953s  census_metrics!0x8da0d8
+   0.008%    0.001980s  census_metrics!0x8d9f30
+   0.008%    0.001974s  census_metrics!0x8d9f9c
+   0.008%    0.001969s  census_metrics!0x8d9f7c
+   0.008%    0.001961s  census_metrics!0x8d9fb0
+   0.004%    0.000988s  census_metrics!0x8d9fac
+   0.004%    0.000981s  census_metrics!0x8d9fbc
+   0.001%    0.000236s  census_metrics!0x8d9f90
+
+## unresolved application code: top functions by inclusive
+   1.679%    0.415514s  census_metrics!0x8d9f8c
+   0.753%    0.186279s  census_metrics!0x8d9f88
+   0.366%    0.090508s  census_metrics!0x8d9f80
+   0.288%    0.071272s  census_metrics!0x8d9f2c
+   0.222%    0.055001s  census_metrics!0x8d9f98
+   0.028%    0.006993s  census_metrics!0x8da0dc
+   0.024%    0.005926s  census_metrics!0x8d9fa4
+   0.020%    0.004934s  census_metrics!0x8d9f94
+   0.016%    0.003947s  census_metrics!0x8d9f84
+   0.016%    0.003938s  census_metrics!0x8d9fa0
+   0.013%    0.003333s  census_metrics!0x8d9f28
+   0.012%    0.002953s  census_metrics!0x8da0d8
+   0.008%    0.001980s  census_metrics!0x8d9f30
+   0.008%    0.001974s  census_metrics!0x8d9f9c
+   0.008%    0.001969s  census_metrics!0x8d9f7c
+   0.008%    0.001961s  census_metrics!0x8d9fb0
+   0.004%    0.000988s  census_metrics!0x8d9fac
+   0.004%    0.000981s  census_metrics!0x8d9fbc
+   0.001%    0.000236s  census_metrics!0x8d9f90

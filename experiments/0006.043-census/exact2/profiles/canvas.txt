@@ -1,0 +1,408 @@
+# canvas
+
+[observed] samply 0.13.1; 1,000 Hz; release opt-level=3, thin LTO, debug=2, strip=false.
+[observed] 24997 positive-CPU samples; summed threadCPUDelta 24.779482 CPU seconds.
+[observed] Percentages use summed positive threadCPUDelta, not wall time. Inclusive rows overlap.
+[observed] Functions include exact-PC DWARF inline frames (atos + rustfilt).
+[observed] Self is the innermost inline frame; allocator rows include libsystem_malloc even when Apple supplies no symbol name.
+
+## Exclusive self categories
+  60.244%   14.928125s  dependency/system
+  28.469%    7.054500s  allocator
+  10.569%    2.618831s  first-party
+   0.718%    0.178026s  unresolved application code
+
+## Top functions by self time
+   6.620%    1.640289s  mach_absolute_time
+   3.985%    0.987391s  <kurbo::vec2::Vec2 as core::ops::arith::Add>::add
+   2.787%    0.690576s  _platform_memmove
+   2.511%    0.622140s  <alloc::raw_vec::RawVecInner>::capacity
+   2.288%    0.566887s  <kurbo::vec2::Vec2>::dot
+   2.197%    0.544517s  <core::slice::iter::Iter<f64> as core::iter::traits::iterator::Iterator>::next
+   2.082%    0.515899s  exact_canvas::list::each::<exact_canvas::list::records::{closure#0}>
+   1.617%    0.400634s  <exact_canvas_vello::replay::Replayer>::paint
+   1.613%    0.399815s  libsystem_malloc.dylib!0x3c878
+   1.553%    0.384713s  kurbo::cubicbez::arclen_rec
+   1.515%    0.375417s  <kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurveExtrema>::extrema::one_coord
+   1.491%    0.369369s  kurbo::common::solve_quadratic
+   1.453%    0.360056s  <f32 as core::slice::cmp::SlicePartialEq<f32>>::equal_same_length
+   1.416%    0.350991s  <arrayvec::arrayvec::ArrayVec<f64, 4> as arrayvec::arrayvec_impl::ArrayVecImpl>::try_push
+   1.389%    0.344117s  libsystem_malloc.dylib!0x3a990
+   1.306%    0.323689s  <vello_encoding::path::PathState as core::cmp::PartialEq>::eq
+   1.232%    0.305243s  <vello_encoding::path::PathEncoder>::finish
+   1.217%    0.301553s  <vello_encoding::path::PathEncoder>::close
+   1.139%    0.282174s  <kurbo::bezpath::PathSeg as kurbo::param_curve::ParamCurveExtrema>::extrema
+   1.078%    0.267072s  <kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>::step
+   1.076%    0.266750s  <exact_canvas_vello::replay::Replayer>::draw
+   1.054%    0.261125s  <exact_canvas::list::Op>::from_code
+   1.046%    0.259247s  <exact_canvas_vello::replay::Replayer>::record
+   0.970%    0.240288s  <kurbo::vec2::Vec2 as core::ops::arith::Mul<f64>>::mul
+   0.943%    0.233672s  <core::option::Option<&kurbo::bezpath::PathEl>>::copied
+   0.912%    0.226027s  kurbo::cubicbez::arclen_quadrature_core::{closure#0}
+   0.862%    0.213476s  <vello_encoding::path::PathEncoder>::is_zero_length_segment
+   0.860%    0.213217s  <vello_encoding::path::PathEncoder>::move_to
+   0.823%    0.203836s  <exact_canvas_vello::replay::Replayer>::apply
+   0.751%    0.185984s  <kurbo::bezpath::PathSeg as kurbo::param_curve::ParamCurve>::end
+   0.730%    0.180821s  <vello_encoding::encoding::Encoding>::encode_transform
+   0.716%    0.177464s  <alloc::raw_vec::RawVecInner>::finish_grow
+   0.709%    0.175757s  <&[kurbo::bezpath::PathEl] as kurbo::shape::Shape>::bounding_box
+   0.697%    0.172725s  <kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurve>::eval
+   0.697%    0.172620s  <exact_canvas::list::Op>::arity
+
+## Top functions by inclusive time
+ 100.000%   24.779482s  <&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   24.779482s  <fn() as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   24.779482s  main (in census_canvas) + 51
+ 100.000%   24.779482s  start
+ 100.000%   24.779482s  std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+ 100.000%   24.779482s  std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
+ 100.000%   24.779482s  std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe>
+ 100.000%   24.779482s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+ 100.000%   24.779482s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+ 100.000%   24.779482s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+ 100.000%   24.779482s  std::rt::lang_start::<()>::{closure#0}
+ 100.000%   24.779482s  std::rt::lang_start_internal
+ 100.000%   24.779482s  std::rt::lang_start_internal::{closure#0}
+ 100.000%   24.779482s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+  99.984%   24.775565s  census_canvas::main
+  99.697%   24.704357s  <exact_canvas_vello::replay::Replayer>::apply
+  86.803%   21.509391s  <exact_canvas_vello::replay::Replayer>::record
+  52.575%   13.027889s  <exact_canvas_vello::replay::Replayer>::paint
+  34.231%    8.482169s  <exact_canvas_vello::replay::Replayer>::draw
+  27.308%    6.766843s  <exact_canvas_vello::replay::Replayer>::stroke_user
+  23.837%    5.906703s  <vello::scene::Scene>::stroke::<&peniko::brush::Brush, kurbo::bezpath::BezPath>
+  21.940%    5.436582s  <vello::scene::Scene>::stroke_gpu_inner::<kurbo::bezpath::BezPath>
+  19.844%    4.917299s  <alloc::raw_vec::RawVecInner>::grow_amortized
+  19.468%    4.824003s  <alloc::raw_vec::RawVecInner>::finish_grow
+  19.409%    4.809327s  <alloc::vec::Vec<kurbo::bezpath::PathEl> as alloc::vec::spec_from_iter::SpecFromIter<kurbo::bezpath::PathEl, kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>>::from_iter
+  19.409%    4.809327s  <alloc::vec::Vec<kurbo::bezpath::PathEl> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<kurbo::bezpath::PathEl, kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>>::from_iter
+  19.409%    4.809327s  <alloc::vec::Vec<kurbo::bezpath::PathEl> as core::iter::traits::collect::FromIterator<kurbo::bezpath::PathEl>>::from_iter::<kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>
+  19.409%    4.809327s  <kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>> as core::iter::traits::iterator::Iterator>::collect::<alloc::vec::Vec<kurbo::bezpath::PathEl>>
+  16.751%    4.150705s  <alloc::alloc::Global as core::alloc::Allocator>::grow
+  16.751%    4.150705s  <alloc::alloc::Global>::grow_impl
+  16.751%    4.150705s  <alloc::alloc::Global>::grow_impl_runtime
+  16.751%    4.150705s  <std::alloc::System as core::alloc::global::GlobalAlloc>::realloc
+  16.751%    4.150705s  __rustc::__rdl_realloc
+  16.751%    4.150705s  alloc::alloc::realloc_nonnull
+  16.625%    4.119686s  <kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>> as core::iter::traits::iterator::Iterator>::next
+
+## First-party source attribution in the physical leaf (includes its inlined std helpers)
+   2.546%    0.630938s  <exact_canvas_vello::replay::Replayer>::record
+   2.266%    0.561561s  exact_canvas::list::each::<exact_canvas::list::records::{closure#0}>
+   1.884%    0.466927s  <exact_canvas_vello::replay::Replayer>::paint
+   1.653%    0.409671s  <exact_canvas_vello::replay::Replayer>::draw
+   1.169%    0.289613s  <exact_canvas_vello::replay::Replayer>::apply
+   1.054%    0.261125s  <exact_canvas::list::Op>::from_code
+   0.917%    0.227186s  <exact_canvas::list::Record>::at
+   0.843%    0.208768s  exact_canvas_vello::paint::bounds
+   0.697%    0.172620s  <exact_canvas::list::Op>::arity
+   0.625%    0.154857s  <exact_canvas_vello::replay::Replayer>::resolve
+   0.592%    0.146770s  exact_canvas::list::records::{closure#0}
+   0.232%    0.057472s  <exact_canvas_vello::replay::Replayer>::stroke_style
+   0.155%    0.038482s  exact_canvas_vello::replay::line_to
+   0.152%    0.037643s  <exact_canvas_vello::replay::State as core::clone::Clone>::clone
+   0.144%    0.035661s  <exact_canvas_vello::replay::Replayer>::device
+   0.112%    0.027852s  <exact_canvas_vello::replay::Replayer>::stroke_user
+   0.088%    0.021734s  <exact_canvas_vello::replay::Replayer>::covers
+   0.080%    0.019840s  exact_canvas_vello::replay::close
+   0.068%    0.016826s  <exact_canvas_vello::replay::Replayer>::clear
+   0.064%    0.015876s  <exact_canvas_vello::paint::Style as core::clone::Clone>::clone
+   0.060%    0.014914s  <exact_canvas_vello::replay::Replayer>::pop_clips
+   0.056%    0.013890s  exact_canvas_vello::replay::ensure_start
+   0.056%    0.013853s  exact_canvas::list::records
+   0.052%    0.012862s  exact_canvas_vello::paint::stops::{closure#0}
+   0.044%    0.010915s  <exact_canvas::list::Record>::len
+   0.036%    0.008935s  exact_canvas::list::each::<exact_canvas::list::records::{closure#0}>::{closure#1}
+   0.029%    0.007169s  exact_canvas_vello::paint::stops
+   0.020%    0.004994s  exact_canvas_vello::paint::blend
+   0.016%    0.003980s  <exact_canvas_vello::replay::Replayer>::base
+   0.016%    0.003953s  <exact_canvas_vello::replay::Replayer>::clipped
+   0.012%    0.002977s  <exact_canvas_vello::replay::Replayer>::restart
+   0.004%    0.000991s  <exact_canvas_vello::replay::Replayer>::record::{closure#2}
+   0.004%    0.000990s  exact_canvas_vello::paint::color
+
+## Top first-party source locations
+   1.042%    0.258165s  ('canvas/src/list.rs', 44, '<exact_canvas::list::Op>::from_code')
+   0.917%    0.227186s  ('canvas/src/list.rs', 271, '<exact_canvas::list::Record>::at')
+   0.715%    0.177247s  ('canvas/src/list.rs', 369, 'exact_canvas::list::each::<exact_canvas::list::records::{closure#0}>')
+   0.689%    0.170636s  ('canvas/vello/src/replay.rs', 260, '<exact_canvas_vello::replay::Replayer>::record')
+   0.679%    0.168136s  ('canvas/vello/src/replay.rs', 0, '<exact_canvas_vello::replay::Replayer>::apply')
+   0.665%    0.164710s  ('canvas/src/list.rs', 48, '<exact_canvas::list::Op>::arity')
+   0.596%    0.147675s  ('canvas/vello/src/paint.rs', 272, '<exact_canvas_vello::replay::Replayer>::paint')
+   0.592%    0.146770s  ('canvas/src/list.rs', 306, 'exact_canvas::list::records::{closure#0}')
+   0.516%    0.127905s  ('canvas/vello/src/replay.rs', 423, '<exact_canvas_vello::replay::Replayer>::record')
+   0.466%    0.115565s  ('canvas/vello/src/replay.rs', 211, '<exact_canvas_vello::replay::Replayer>::apply')
+   0.398%    0.098554s  ('canvas/src/list.rs', 360, 'exact_canvas::list::each::<exact_canvas::list::records::{closure#0}>')
+   0.366%    0.090621s  ('canvas/vello/src/paint.rs', 235, '<exact_canvas_vello::replay::Replayer>::draw')
+   0.355%    0.088088s  ('canvas/vello/src/paint.rs', 320, '<exact_canvas_vello::replay::Replayer>::paint')
+   0.354%    0.087778s  ('canvas/src/list.rs', 349, 'exact_canvas::list::each::<exact_canvas::list::records::{closure#0}>')
+   0.345%    0.085424s  ('canvas/src/list.rs', 350, 'exact_canvas::list::each::<exact_canvas::list::records::{closure#0}>')
+   0.309%    0.076636s  ('canvas/vello/src/paint.rs', 179, '<exact_canvas_vello::replay::Replayer>::resolve')
+   0.296%    0.073436s  ('canvas/vello/src/paint.rs', 109, 'exact_canvas_vello::paint::bounds')
+   0.263%    0.065104s  ('canvas/vello/src/paint.rs', 226, '<exact_canvas_vello::replay::Replayer>::draw')
+   0.224%    0.055474s  ('canvas/vello/src/paint.rs', 255, '<exact_canvas_vello::replay::Replayer>::draw')
+   0.219%    0.054195s  ('canvas/vello/src/paint.rs', 121, 'exact_canvas_vello::paint::bounds')
+   0.208%    0.051483s  ('canvas/vello/src/paint.rs', 260, '<exact_canvas_vello::replay::Replayer>::paint')
+   0.206%    0.051045s  ('canvas/vello/src/paint.rs', 259, '<exact_canvas_vello::replay::Replayer>::paint')
+   0.199%    0.049385s  ('canvas/vello/src/paint.rs', 0, '<exact_canvas_vello::replay::Replayer>::paint')
+   0.196%    0.048529s  ('canvas/vello/src/paint.rs', 133, '<exact_canvas_vello::replay::Replayer>::resolve')
+   0.184%    0.045662s  ('canvas/src/list.rs', 357, 'exact_canvas::list::each::<exact_canvas::list::records::{closure#0}>')
+   0.153%    0.037811s  ('canvas/vello/src/paint.rs', 239, '<exact_canvas_vello::replay::Replayer>::draw')
+   0.152%    0.037785s  ('canvas/vello/src/replay.rs', 362, '<exact_canvas_vello::replay::Replayer>::record')
+   0.152%    0.037762s  ('canvas/vello/src/replay.rs', 354, '<exact_canvas_vello::replay::Replayer>::record')
+   0.144%    0.035661s  ('canvas/vello/src/replay.rs', 170, '<exact_canvas_vello::replay::Replayer>::device')
+   0.136%    0.033655s  ('canvas/vello/src/paint.rs', 224, '<exact_canvas_vello::replay::Replayer>::draw')
+   0.125%    0.030887s  ('canvas/vello/src/paint.rs', 234, '<exact_canvas_vello::replay::Replayer>::draw')
+   0.120%    0.029748s  ('canvas/vello/src/replay.rs', 399, '<exact_canvas_vello::replay::Replayer>::record')
+   0.120%    0.029745s  ('canvas/vello/src/replay.rs', 262, '<exact_canvas_vello::replay::Replayer>::record')
+   0.120%    0.029699s  ('canvas/vello/src/paint.rs', 229, '<exact_canvas_vello::replay::Replayer>::draw')
+   0.114%    0.028251s  ('canvas/src/list.rs', 354, 'exact_canvas::list::each::<exact_canvas::list::records::{closure#0}>')
+
+## first-party: top functions by self
+   2.082%    0.515899s  exact_canvas::list::each::<exact_canvas::list::records::{closure#0}>
+   1.617%    0.400634s  <exact_canvas_vello::replay::Replayer>::paint
+   1.076%    0.266750s  <exact_canvas_vello::replay::Replayer>::draw
+   1.054%    0.261125s  <exact_canvas::list::Op>::from_code
+   1.046%    0.259247s  <exact_canvas_vello::replay::Replayer>::record
+   0.823%    0.203836s  <exact_canvas_vello::replay::Replayer>::apply
+   0.697%    0.172620s  <exact_canvas::list::Op>::arity
+   0.635%    0.157408s  <exact_canvas::list::Record>::at
+   0.551%    0.136537s  exact_canvas_vello::paint::bounds
+   0.323%    0.080146s  <exact_canvas_vello::replay::Replayer>::resolve
+   0.168%    0.041625s  <exact_canvas_vello::replay::Replayer>::stroke_style
+   0.112%    0.027852s  <exact_canvas_vello::replay::Replayer>::stroke_user
+   0.104%    0.025741s  <exact_canvas_vello::replay::State as core::clone::Clone>::clone
+   0.084%    0.020746s  <exact_canvas_vello::replay::Replayer>::covers
+   0.068%    0.016829s  <exact_canvas_vello::replay::Replayer>::device
+   0.064%    0.015876s  <exact_canvas_vello::paint::Style as core::clone::Clone>::clone
+   0.056%    0.013853s  exact_canvas::list::records
+   0.052%    0.012862s  exact_canvas_vello::paint::stops::{closure#0}
+   0.044%    0.010915s  <exact_canvas::list::Record>::len
+   0.020%    0.004994s  exact_canvas_vello::paint::blend
+   0.016%    0.003967s  exact_canvas_vello::replay::ensure_start
+   0.012%    0.002999s  <exact_canvas_vello::replay::Replayer>::base
+   0.012%    0.002977s  <exact_canvas_vello::replay::Replayer>::restart
+   0.004%    0.000994s  exact_canvas_vello::replay::line_to
+   0.004%    0.000991s  <exact_canvas_vello::replay::Replayer>::record::{closure#2}
+   0.004%    0.000990s  exact_canvas_vello::paint::color
+
+## first-party: top functions by inclusive
+  99.697%   24.704357s  <exact_canvas_vello::replay::Replayer>::apply
+  86.803%   21.509391s  <exact_canvas_vello::replay::Replayer>::record
+  52.575%   13.027889s  <exact_canvas_vello::replay::Replayer>::paint
+  34.231%    8.482169s  <exact_canvas_vello::replay::Replayer>::draw
+  27.308%    6.766843s  <exact_canvas_vello::replay::Replayer>::stroke_user
+  13.048%    3.233287s  exact_canvas_vello::paint::bounds
+  10.815%    2.679919s  exact_canvas::list::records
+  10.759%    2.666066s  exact_canvas::list::each::<exact_canvas::list::records::{closure#0}>
+   6.706%    1.661825s  exact_canvas::list::records::{closure#0}
+   2.397%    0.594016s  exact_canvas_vello::replay::close
+   1.439%    0.356609s  <exact_canvas_vello::replay::Replayer>::pop_clips
+   1.123%    0.278292s  <exact_canvas_vello::replay::Replayer>::resolve
+   1.054%    0.261125s  <exact_canvas::list::Op>::from_code
+   0.917%    0.227186s  <exact_canvas::list::Record>::at
+   0.697%    0.172620s  <exact_canvas::list::Op>::arity
+   0.655%    0.162374s  <exact_canvas_vello::replay::Replayer>::clear
+   0.556%    0.137855s  exact_canvas_vello::replay::line_to
+   0.552%    0.136861s  <exact_canvas_vello::replay::Replayer>::record::{closure#1}
+   0.311%    0.077104s  <exact_canvas_vello::replay::Replayer>::stroke_style
+   0.209%    0.051707s  exact_canvas_vello::paint::stops
+   0.152%    0.037643s  <exact_canvas_vello::replay::State as core::clone::Clone>::clone
+   0.144%    0.035661s  <exact_canvas_vello::replay::Replayer>::device
+   0.127%    0.031393s  <exact_canvas_vello::replay::Replayer>::record::{closure#0}
+   0.104%    0.025687s  <exact_canvas_vello::replay::Replayer>::covers
+   0.064%    0.015876s  <exact_canvas_vello::paint::Style as core::clone::Clone>::clone
+   0.056%    0.013890s  exact_canvas_vello::replay::ensure_start
+   0.054%    0.013349s  <exact_canvas_vello::replay::Replayer>::record::{closure#2}
+   0.052%    0.012862s  exact_canvas_vello::paint::stops::{closure#0}
+   0.044%    0.010915s  <exact_canvas::list::Record>::len
+   0.044%    0.010915s  <exact_canvas::list::Record>::operands
+   0.036%    0.008935s  exact_canvas::list::each::<exact_canvas::list::records::{closure#0}>::{closure#1}
+   0.020%    0.004994s  exact_canvas_vello::paint::blend
+   0.016%    0.003980s  <exact_canvas_vello::replay::Replayer>::base
+   0.016%    0.003972s  <exact_canvas_vello::replay::Replayer>::restart
+   0.016%    0.003953s  <exact_canvas_vello::replay::Replayer>::clipped
+
+## dependency/system: top functions by self
+   6.620%    1.640289s  mach_absolute_time
+   3.985%    0.987391s  <kurbo::vec2::Vec2 as core::ops::arith::Add>::add
+   2.787%    0.690576s  _platform_memmove
+   2.288%    0.566887s  <kurbo::vec2::Vec2>::dot
+   2.197%    0.544517s  <core::slice::iter::Iter<f64> as core::iter::traits::iterator::Iterator>::next
+   1.553%    0.384713s  kurbo::cubicbez::arclen_rec
+   1.515%    0.375417s  <kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurveExtrema>::extrema::one_coord
+   1.491%    0.369369s  kurbo::common::solve_quadratic
+   1.453%    0.360056s  <f32 as core::slice::cmp::SlicePartialEq<f32>>::equal_same_length
+   1.416%    0.350991s  <arrayvec::arrayvec::ArrayVec<f64, 4> as arrayvec::arrayvec_impl::ArrayVecImpl>::try_push
+   1.306%    0.323689s  <vello_encoding::path::PathState as core::cmp::PartialEq>::eq
+   1.232%    0.305243s  <vello_encoding::path::PathEncoder>::finish
+   1.217%    0.301553s  <vello_encoding::path::PathEncoder>::close
+   1.139%    0.282174s  <kurbo::bezpath::PathSeg as kurbo::param_curve::ParamCurveExtrema>::extrema
+   1.078%    0.267072s  <kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>::step
+   0.970%    0.240288s  <kurbo::vec2::Vec2 as core::ops::arith::Mul<f64>>::mul
+   0.943%    0.233672s  <core::option::Option<&kurbo::bezpath::PathEl>>::copied
+   0.912%    0.226027s  kurbo::cubicbez::arclen_quadrature_core::{closure#0}
+   0.862%    0.213476s  <vello_encoding::path::PathEncoder>::is_zero_length_segment
+   0.860%    0.213217s  <vello_encoding::path::PathEncoder>::move_to
+   0.751%    0.185984s  <kurbo::bezpath::PathSeg as kurbo::param_curve::ParamCurve>::end
+   0.730%    0.180821s  <vello_encoding::encoding::Encoding>::encode_transform
+   0.709%    0.175757s  <&[kurbo::bezpath::PathEl] as kurbo::shape::Shape>::bounding_box
+   0.697%    0.172725s  <kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurve>::eval
+   0.693%    0.171645s  <vello_encoding::path::PathEncoder>::line_to
+   0.623%    0.154259s  <kurbo::bezpath::PathSeg as kurbo::param_curve::ParamCurveArclen>::inv_arclen
+   0.615%    0.152439s  <kurbo::bezpath::Segments<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>> as core::iter::traits::iterator::Iterator>::next
+   0.586%    0.145144s  <vello_encoding::path::PathEncoder>::cubic_to
+   0.572%    0.141789s  <kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>> as core::iter::traits::iterator::Iterator>::next
+   0.537%    0.132964s  kurbo::cubicbez::arclen_rec::{closure#0}
+   0.528%    0.130768s  <kurbo::bezpath::PathSeg as kurbo::param_curve::ParamCurve>::subsegment
+   0.514%    0.127280s  <alloc::vec::Vec<u32>>::len
+   0.488%    0.120860s  core::f64::math::powi
+   0.423%    0.104745s  <kurbo::bezpath::Segments<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>::bounding_box
+   0.405%    0.100307s  <core::mem::manually_drop::ManuallyDrop<[f64; 6]>>::new
+
+## dependency/system: top functions by inclusive
+ 100.000%   24.779482s  <&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   24.779482s  <fn() as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   24.779482s  main (in census_canvas) + 51
+ 100.000%   24.779482s  start
+ 100.000%   24.779482s  std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+ 100.000%   24.779482s  std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
+ 100.000%   24.779482s  std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe>
+ 100.000%   24.779482s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+ 100.000%   24.779482s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+ 100.000%   24.779482s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+ 100.000%   24.779482s  std::rt::lang_start::<()>::{closure#0}
+ 100.000%   24.779482s  std::rt::lang_start_internal
+ 100.000%   24.779482s  std::rt::lang_start_internal::{closure#0}
+ 100.000%   24.779482s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+  23.837%    5.906703s  <vello::scene::Scene>::stroke::<&peniko::brush::Brush, kurbo::bezpath::BezPath>
+  21.940%    5.436582s  <vello::scene::Scene>::stroke_gpu_inner::<kurbo::bezpath::BezPath>
+  19.409%    4.809327s  <alloc::vec::Vec<kurbo::bezpath::PathEl> as alloc::vec::spec_from_iter::SpecFromIter<kurbo::bezpath::PathEl, kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>>::from_iter
+  19.409%    4.809327s  <alloc::vec::Vec<kurbo::bezpath::PathEl> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<kurbo::bezpath::PathEl, kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>>::from_iter
+  19.409%    4.809327s  <alloc::vec::Vec<kurbo::bezpath::PathEl> as core::iter::traits::collect::FromIterator<kurbo::bezpath::PathEl>>::from_iter::<kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>
+  19.409%    4.809327s  <kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>> as core::iter::traits::iterator::Iterator>::collect::<alloc::vec::Vec<kurbo::bezpath::PathEl>>
+  16.625%    4.119686s  <kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>> as core::iter::traits::iterator::Iterator>::next
+  16.392%    4.061752s  <alloc::vec::Vec<kurbo::bezpath::PathEl> as alloc::vec::spec_extend::SpecExtend<kurbo::bezpath::PathEl, kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>>::spec_extend
+  16.392%    4.061752s  <alloc::vec::Vec<kurbo::bezpath::PathEl>>::extend_desugared::<kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>
+  15.241%    3.776558s  <kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>::step
+  13.109%    3.248247s  <kurbo::bezpath::PathSeg as kurbo::param_curve::ParamCurveArclen>::inv_arclen
+  12.486%    3.093988s  <kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurveArclen>::inv_arclen
+  12.214%    3.026507s  <&kurbo::bezpath::BezPath as kurbo::shape::Shape>::bounding_box
+  12.210%    3.025509s  <kurbo::bezpath::BezPath as kurbo::shape::Shape>::bounding_box
+  11.994%    2.972072s  <&[kurbo::bezpath::PathEl] as kurbo::shape::Shape>::bounding_box
+  11.786%    2.920503s  kurbo::common::solve_itp::<<kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurveArclen>::inv_arclen::{closure#0}>
+  11.786%    2.920503s  kurbo::common::solve_itp_fallible::<core::convert::Infallible, kurbo::common::solve_itp<<kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurveArclen>::inv_arclen::{closure#0}>::{closure#0}>
+  11.285%    2.796315s  <kurbo::bezpath::Segments<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>::bounding_box
+  11.117%    2.754840s  <kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurveArclen>::inv_arclen::{closure#0}
+  11.117%    2.754840s  kurbo::common::solve_itp::<<kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurveArclen>::inv_arclen::{closure#0}>::{closure#0}
+  10.646%    2.638004s  <std::alloc::System as core::alloc::global::GlobalAlloc>::dealloc
+
+## allocator: top functions by self
+   2.511%    0.622140s  <alloc::raw_vec::RawVecInner>::capacity
+   1.613%    0.399815s  libsystem_malloc.dylib!0x3c878
+   1.389%    0.344117s  libsystem_malloc.dylib!0x3a990
+   0.716%    0.177464s  <alloc::raw_vec::RawVecInner>::finish_grow
+   0.565%    0.139998s  libsystem_malloc.dylib!0x3c97c
+   0.499%    0.123707s  libsystem_malloc.dylib!0x40110
+   0.470%    0.116387s  libsystem_malloc.dylib!0x37934
+   0.380%    0.094233s  libsystem_malloc.dylib!0x30028
+   0.342%    0.084643s  libsystem_malloc.dylib!0x401a4
+   0.293%    0.072499s  libsystem_malloc.dylib!0x40190
+   0.265%    0.065557s  <alloc::raw_vec::RawVecInner>::non_null::<kurbo::bezpath::PathEl>
+   0.260%    0.064465s  libsystem_malloc.dylib!0x3f4fc
+   0.253%    0.062638s  libsystem_malloc.dylib!0x3a9ec
+   0.249%    0.061815s  libsystem_malloc.dylib!0x3fb74
+   0.246%    0.060890s  libsystem_malloc.dylib!0x33b40
+   0.245%    0.060792s  libsystem_malloc.dylib!0x3fac8
+   0.245%    0.060596s  libsystem_malloc.dylib!0x32e54
+   0.243%    0.060094s  libsystem_malloc.dylib!0x33be0
+   0.234%    0.058026s  libsystem_malloc.dylib!0x303f4
+   0.226%    0.055900s  libsystem_malloc.dylib!0x3a9e0
+   0.200%    0.049567s  libsystem_malloc.dylib!0x33aa4
+   0.197%    0.048910s  libsystem_malloc.dylib!0x33cec
+   0.196%    0.048564s  libsystem_malloc.dylib!0x387f8
+   0.190%    0.047160s  libsystem_malloc.dylib!0x3aac4
+   0.185%    0.045847s  libsystem_malloc.dylib!0x30430
+   0.184%    0.045591s  libsystem_malloc.dylib!0x2f31c
+   0.175%    0.043315s  libsystem_malloc.dylib!0x301a0
+   0.172%    0.042531s  libsystem_malloc.dylib!0x33b58
+   0.169%    0.041804s  libsystem_malloc.dylib!0x3f51c
+   0.168%    0.041566s  libsystem_malloc.dylib!0x3c994
+   0.167%    0.041487s  libsystem_malloc.dylib!0x3cfc
+   0.167%    0.041456s  <alloc::raw_vec::RawVec<kurbo::bezpath::PathEl>>::grow_one
+   0.165%    0.040790s  libsystem_malloc.dylib!0x3781c
+   0.164%    0.040671s  libsystem_malloc.dylib!0x3aaf8
+   0.160%    0.039694s  libsystem_malloc.dylib!0x3794c
+
+## allocator: top functions by inclusive
+  19.844%    4.917299s  <alloc::raw_vec::RawVecInner>::grow_amortized
+  19.468%    4.824003s  <alloc::raw_vec::RawVecInner>::finish_grow
+  16.751%    4.150705s  <alloc::alloc::Global as core::alloc::Allocator>::grow
+  16.751%    4.150705s  <alloc::alloc::Global>::grow_impl
+  16.751%    4.150705s  <alloc::alloc::Global>::grow_impl_runtime
+  16.751%    4.150705s  <std::alloc::System as core::alloc::global::GlobalAlloc>::realloc
+  16.751%    4.150705s  __rustc::__rdl_realloc
+  16.751%    4.150705s  alloc::alloc::realloc_nonnull
+  14.570%    3.610308s  <alloc::raw_vec::RawVecInner>::grow_one
+  13.468%    3.337292s  libsystem_malloc.dylib!0x40357
+  12.238%    3.032609s  libsystem_malloc.dylib!0x3fb2b
+  10.690%    2.648918s  <alloc::raw_vec::RawVecInner>::deallocate
+  10.646%    2.638004s  <alloc::alloc::Global as core::alloc::Allocator>::deallocate
+  10.646%    2.638004s  <alloc::alloc::Global>::deallocate_impl
+  10.646%    2.638004s  <alloc::alloc::Global>::deallocate_impl_runtime
+  10.646%    2.638004s  __rustc::__rdl_dealloc
+  10.646%    2.638004s  alloc::alloc::dealloc_nonnull
+   9.531%    2.361633s  <alloc::raw_vec::RawVec<kurbo::bezpath::PathEl> as core::ops::drop::Drop>::drop
+   9.531%    2.361633s  core::ptr::drop_glue::<alloc::raw_vec::RawVec<kurbo::bezpath::PathEl>>
+   8.475%    2.100030s  <alloc::raw_vec::RawVec<kurbo::bezpath::PathEl>>::grow_one
+   6.590%    1.632963s  libsystem_malloc.dylib!0x3882b
+   6.149%    1.523797s  <alloc::raw_vec::RawVecInner>::reserve
+   6.114%    1.515055s  <alloc::raw_vec::RawVec<exact_canvas::list::Record>>::grow_one
+   5.536%    1.371905s  <alloc::raw_vec::RawVec<kurbo::bezpath::PathEl>>::reserve
+   5.456%    1.351916s  <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>
+   4.893%    1.212494s  alloc::alloc::alloc
+   4.870%    1.206782s  <alloc::alloc::Global as core::alloc::Allocator>::allocate
+   4.870%    1.206782s  <alloc::alloc::Global>::alloc_impl
+   4.870%    1.206782s  <alloc::alloc::Global>::alloc_impl_runtime
+   4.765%    1.180818s  __rustc::__rdl_alloc
+   4.115%    1.019756s  libsystem_malloc.dylib!0x30413
+   3.398%    0.841950s  <alloc::raw_vec::RawVecInner>::try_allocate_in
+   3.398%    0.841950s  <alloc::raw_vec::RawVecInner>::with_capacity_in
+   3.226%    0.799369s  <alloc::raw_vec::RawVec<kurbo::bezpath::PathEl>>::with_capacity_in
+   3.079%    0.763046s  libsystem_malloc.dylib!0x3038f
+
+## driver: top functions by self
+
+
+## driver: top functions by inclusive
+  99.984%   24.775565s  census_canvas::main
+
+## unresolved application code: top functions by self
+   0.184%    0.045527s  census_canvas!0x4932c
+   0.159%    0.039508s  census_canvas!0x492d8
+   0.128%    0.031657s  census_canvas!0x49488
+   0.100%    0.024733s  census_canvas!0x49344
+   0.040%    0.009892s  census_canvas!0x492d4
+   0.024%    0.005956s  census_canvas!0x49330
+   0.020%    0.004953s  census_canvas!0x49340
+   0.020%    0.004942s  census_canvas!0x49328
+   0.020%    0.004937s  census_canvas!0x49320
+   0.008%    0.001975s  census_canvas!0x49348
+   0.008%    0.001962s  census_canvas!0x492cc
+   0.004%    0.000992s  census_canvas!0x492c8
+   0.004%    0.000992s  census_canvas!0x4931c
+
+## unresolved application code: top functions by inclusive
+   0.184%    0.045527s  census_canvas!0x4932c
+   0.159%    0.039508s  census_canvas!0x492d8
+   0.128%    0.031657s  census_canvas!0x49488
+   0.100%    0.024733s  census_canvas!0x49344
+   0.040%    0.009892s  census_canvas!0x492d4
+   0.024%    0.005956s  census_canvas!0x49330
+   0.020%    0.004953s  census_canvas!0x49340
+   0.020%    0.004942s  census_canvas!0x49328
+   0.020%    0.004937s  census_canvas!0x49320
+   0.008%    0.001975s  census_canvas!0x49348
+   0.008%    0.001962s  census_canvas!0x492cc
+   0.004%    0.000992s  census_canvas!0x492c8
+   0.004%    0.000992s  census_canvas!0x4931c
