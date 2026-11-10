@@ -30,7 +30,9 @@
       "validator-lz4w/decode-family.selection": "b5174fc04edb46f7f1732839ac56d7826722873e21df7b17d017795b542c7774",
       "validator-lz4w/measure_port.py": "13dd9a2e7128617a8ea7c5e3c3229c7d7e4da41db2234f11a623462a832816b7",
       "validator-lz4w/tools/guard.py": "497fd54c7f623e8bd43a9027d68f4cd643ab05752ffb2c84bf391d63dad6e221"
-    }
+    },
+    "leanchecker_binary_sha256": "cfde41cb11dde58c84e9c60c551fd104bb2fc1104ad44dca932a923120272a35",
+    "leanchecker_mtime_ns": 1790271958000000000
   },
   "rows": [
     {
@@ -130,6 +132,546 @@
       "kernel_s": 3.466782748,
       "checked_units": 146,
       "trace_sha256": "3af867d9a86b08e2025f46dc51061b8d8acb0a28e90438e00d9df195764aed9a"
+    },
+    {
+      "tag": "family-before-2",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "--run",
+        "/Users/ccheever/projects/laser-lanes/c1-port1a/showcase/checking/ReplayProfile.lean",
+        "Lz4W.Headline",
+        "select:/Users/ccheever/projects/laser-lanes/c1-port1a/validator-lz4w/decode-family.selection",
+        "/Users/ccheever/projects/laser-lanes/c1-port1a/raw/port1a/family-before-2.tsv"
+      ],
+      "cwd": "raw/port1a/baseline",
+      "utc": "2026-11-10T06:47:40.487739+00:00",
+      "uptime_start": "22:47  up 18 days,  9:07, 1 user, load averages: 3.63 7.42 6.48",
+      "unofficial": true,
+      "heavy_lock": false,
+      "rc": 0,
+      "wall_s": 116.089790667,
+      "peak_bytes": 2530607104,
+      "wait4_maxrss_bytes": 2462253056,
+      "uptime_end": "22:49  up 18 days,  9:08, 1 user, load averages: 2.48 5.83 5.96",
+      "category": "primary",
+      "metadata_sha256": "0fc8406001bfb160444fb4f9979210aa3cdd813934d8b1c6862adf656c788925",
+      "kernel_s": 106.621039085,
+      "checked_units": 137,
+      "trace_sha256": "da910e616a36458ed6065692ad938730de5204b6f481c60906acadb0cbc35f74"
+    },
+    {
+      "tag": "family-after-2",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "--run",
+        "/Users/ccheever/projects/laser-lanes/c1-port1a/showcase/checking/ReplayProfile.lean",
+        "Lz4W.Headline",
+        "select:/Users/ccheever/projects/laser-lanes/c1-port1a/validator-lz4w/decode-family.selection",
+        "/Users/ccheever/projects/laser-lanes/c1-port1a/raw/port1a/family-after-2.tsv"
+      ],
+      "cwd": "validator-lz4w",
+      "utc": "2026-11-10T06:49:36.648062+00:00",
+      "uptime_start": "22:49  up 18 days,  9:08, 1 user, load averages: 2.48 5.83 5.96",
+      "unofficial": true,
+      "heavy_lock": false,
+      "rc": 0,
+      "wall_s": 11.96337175,
+      "peak_bytes": 2521759744,
+      "wait4_maxrss_bytes": 2452029440,
+      "uptime_end": "22:49  up 18 days,  9:09, 1 user, load averages: 2.48 5.72 5.92",
+      "category": "primary",
+      "metadata_sha256": "8d645b17514c3581de6dd65dd15929708eb9f0e837fa91a011ab789d69f54568",
+      "kernel_s": 2.868510135,
+      "checked_units": 146,
+      "trace_sha256": "0ae0ead25d604714f97df1300bf2fc42d27920ce714b5d20c18b69baee1a9bdf"
+    },
+    {
+      "tag": "family-before-3",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "--run",
+        "/Users/ccheever/projects/laser-lanes/c1-port1a/showcase/checking/ReplayProfile.lean",
+        "Lz4W.Headline",
+        "select:/Users/ccheever/projects/laser-lanes/c1-port1a/validator-lz4w/decode-family.selection",
+        "/Users/ccheever/projects/laser-lanes/c1-port1a/raw/port1a/family-before-3.tsv"
+      ],
+      "cwd": "raw/port1a/baseline",
+      "utc": "2026-11-10T06:49:48.660722+00:00",
+      "uptime_start": "22:49  up 18 days,  9:09, 1 user, load averages: 2.48 5.72 5.92",
+      "unofficial": true,
+      "heavy_lock": false,
+      "rc": 0,
+      "wall_s": 114.280738542,
+      "peak_bytes": 2528313344,
+      "wait4_maxrss_bytes": 2458157056,
+      "uptime_end": "22:51  up 18 days,  9:11, 1 user, load averages: 3.72 5.29 5.73",
+      "category": "primary",
+      "metadata_sha256": "63224e2ee46b7e314253e6826f0e7944a4aa7da044bbe3a4e3276a340cde4ad9",
+      "kernel_s": 104.641096952,
+      "checked_units": 137,
+      "trace_sha256": "7da5ca76d414fa39f52d5bf2e12b88ee7945ba83ec67b99eb346140066f78ffb"
+    },
+    {
+      "tag": "family-after-3",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "--run",
+        "/Users/ccheever/projects/laser-lanes/c1-port1a/showcase/checking/ReplayProfile.lean",
+        "Lz4W.Headline",
+        "select:/Users/ccheever/projects/laser-lanes/c1-port1a/validator-lz4w/decode-family.selection",
+        "/Users/ccheever/projects/laser-lanes/c1-port1a/raw/port1a/family-after-3.tsv"
+      ],
+      "cwd": "validator-lz4w",
+      "utc": "2026-11-10T06:51:42.989336+00:00",
+      "uptime_start": "22:51  up 18 days,  9:11, 1 user, load averages: 3.72 5.29 5.73",
+      "unofficial": true,
+      "heavy_lock": false,
+      "rc": 0,
+      "wall_s": 12.208573708,
+      "peak_bytes": 2523152384,
+      "wait4_maxrss_bytes": 2452291584,
+      "uptime_end": "22:51  up 18 days,  9:11, 1 user, load averages: 3.45 5.18 5.69",
+      "category": "primary",
+      "metadata_sha256": "d669916f0f2aaf34bdb16b4dadc6ef147799e631b830b11759db4d5d2a71fcf9",
+      "kernel_s": 2.862083166,
+      "checked_units": 146,
+      "trace_sha256": "5173c76f4c87b0795d9e967058c8d8b6835b3b033bc43cd02739cda94a8f302d"
+    },
+    {
+      "tag": "t1-before-1",
+      "command": [
+        "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+        "validator-lz4w/check_delta.py",
+        "t1-before-1",
+        "raw/port1a/baseline"
+      ],
+      "cwd": ".",
+      "utc": "2026-11-10T06:51:55.250541+00:00",
+      "uptime_start": "22:51  up 18 days,  9:11, 1 user, load averages: 3.45 5.18 5.69",
+      "unofficial": true,
+      "heavy_lock": false,
+      "rc": 0,
+      "wall_s": 68.367785625,
+      "peak_bytes": 11193810944,
+      "wait4_maxrss_bytes": 3236331520,
+      "uptime_end": "22:53  up 18 days,  9:12, 1 user, load averages: 5.74 5.50 5.77",
+      "category": "primary",
+      "metadata_sha256": "80f19a58e643ec32bf7f939b89f2d82a64223b5fb3a57442bae37c7281875e0a",
+      "scheduler": {
+        "status": "passed",
+        "workers": 4,
+        "mode": "process",
+        "cold": false,
+        "units": 124685,
+        "hits": 120115,
+        "misses": 4570,
+        "invalidated_units": 4570,
+        "kernel_seconds": 213.00835695799947,
+        "critical_path_seconds": 16.302352083000002,
+        "floor_seconds": 9.025021749999999,
+        "scheduling_seconds": 54.087082666,
+        "total_sampled_peak_bytes": 11182456832,
+        "wall_seconds": 63.262609250000004,
+        "inventory": {
+          "modules": 1331,
+          "parts": 3607,
+          "reexported": 0,
+          "hits": 3607,
+          "rejected": 0
+        },
+        "tool_sha256": "abe775a2280c9336cf18ed7075eac52cad52f5be6dd6f5116a54a4e6fe8397db",
+        "lean_tool_sha256": "82e6f9d5016846a66b4c6cfeb3cc0fbe2c66a2afc3433fc91216f59826c7144c"
+      },
+      "scheduler_metadata_sha256": "b37dcd16540a08d6a275a97141548bdeb4145a66ef7410ec085d339c8057efa4",
+      "audit_sha256": "5e946ec8d3a643cebcbc759bc7650ea4d8807b21eb12f2e2077b60af0fed1e1b",
+      "audit_summary": {
+        "closure_constants": 16353,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "violations": []
+      },
+      "audit_collection_counts": {
+        "roots": 11275,
+        "axioms": 3,
+        "violations": 0,
+        "import_flags": 824,
+        "closure_flags": 97
+      }
+    },
+    {
+      "tag": "t1-after-1",
+      "command": [
+        "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+        "validator-lz4w/check_delta.py",
+        "t1-after-1",
+        "validator-lz4w"
+      ],
+      "cwd": ".",
+      "utc": "2026-11-10T06:53:03.676273+00:00",
+      "uptime_start": "22:53  up 18 days,  9:12, 1 user, load averages: 5.74 5.50 5.77",
+      "unofficial": true,
+      "heavy_lock": false,
+      "rc": 0,
+      "wall_s": 33.883539,
+      "peak_bytes": 10947051520,
+      "wait4_maxrss_bytes": 3209461760,
+      "uptime_end": "22:53  up 18 days,  9:12, 1 user, load averages: 5.33 5.42 5.73",
+      "category": "primary",
+      "metadata_sha256": "b4426e9445402bc9fc697fb95c4e8d646859cb4468c5eea150022a431744186e",
+      "scheduler": {
+        "status": "passed",
+        "workers": 4,
+        "mode": "process",
+        "cold": false,
+        "units": 124683,
+        "hits": 120115,
+        "misses": 4568,
+        "invalidated_units": 4568,
+        "kernel_seconds": 81.06962837800023,
+        "critical_path_seconds": 15.608857540999999,
+        "floor_seconds": 8.329433416999999,
+        "scheduling_seconds": 20.750192333,
+        "total_sampled_peak_bytes": 10927603712,
+        "wall_seconds": 29.231021083,
+        "inventory": {
+          "modules": 1331,
+          "parts": 3607,
+          "reexported": 0,
+          "hits": 3607,
+          "rejected": 0
+        },
+        "tool_sha256": "abe775a2280c9336cf18ed7075eac52cad52f5be6dd6f5116a54a4e6fe8397db",
+        "lean_tool_sha256": "82e6f9d5016846a66b4c6cfeb3cc0fbe2c66a2afc3433fc91216f59826c7144c"
+      },
+      "scheduler_metadata_sha256": "2e2e2b113c47328690f97f35269db18aa2122f4f891dc92424ac12dad787f79c",
+      "audit_sha256": "02a31c3d4f3faba72ae49629f728a6482a0f9d7f339e95c803253eebe47cc4e7",
+      "audit_summary": {
+        "closure_constants": 16364,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "violations": []
+      },
+      "audit_collection_counts": {
+        "roots": 11273,
+        "axioms": 3,
+        "violations": 0,
+        "import_flags": 824,
+        "closure_flags": 97
+      }
+    },
+    {
+      "tag": "t1-before-2",
+      "command": [
+        "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+        "validator-lz4w/check_delta.py",
+        "t1-before-2",
+        "raw/port1a/baseline"
+      ],
+      "cwd": ".",
+      "utc": "2026-11-10T06:53:37.611799+00:00",
+      "uptime_start": "22:53  up 18 days,  9:12, 1 user, load averages: 5.33 5.42 5.73",
+      "unofficial": true,
+      "heavy_lock": false,
+      "rc": 0,
+      "wall_s": 64.63852375,
+      "peak_bytes": 11221319680,
+      "wait4_maxrss_bytes": 3226648576,
+      "uptime_end": "22:54  up 18 days,  9:14, 1 user, load averages: 4.88 5.28 5.65",
+      "category": "primary",
+      "metadata_sha256": "aa70c31c275d547afc0a11185f3330c56421e1bf14b65dc628ad275c2a7e4f44",
+      "scheduler": {
+        "status": "passed",
+        "workers": 4,
+        "mode": "process",
+        "cold": false,
+        "units": 124685,
+        "hits": 120115,
+        "misses": 4570,
+        "invalidated_units": 4570,
+        "kernel_seconds": 203.01237635200056,
+        "critical_path_seconds": 15.571038748,
+        "floor_seconds": 8.287626125,
+        "scheduling_seconds": 51.568947542000004,
+        "total_sampled_peak_bytes": 11194712064,
+        "wall_seconds": 60.008892625,
+        "inventory": {
+          "modules": 1331,
+          "parts": 3607,
+          "reexported": 0,
+          "hits": 3607,
+          "rejected": 0
+        },
+        "tool_sha256": "abe775a2280c9336cf18ed7075eac52cad52f5be6dd6f5116a54a4e6fe8397db",
+        "lean_tool_sha256": "82e6f9d5016846a66b4c6cfeb3cc0fbe2c66a2afc3433fc91216f59826c7144c"
+      },
+      "scheduler_metadata_sha256": "c358927a23ac847d7415fe1248b0b1e44d4de4da859bb447d24c0b2bc8966f88",
+      "audit_sha256": "5e946ec8d3a643cebcbc759bc7650ea4d8807b21eb12f2e2077b60af0fed1e1b",
+      "audit_summary": {
+        "closure_constants": 16353,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "violations": []
+      },
+      "audit_collection_counts": {
+        "roots": 11275,
+        "axioms": 3,
+        "violations": 0,
+        "import_flags": 824,
+        "closure_flags": 97
+      }
+    },
+    {
+      "tag": "t1-after-2",
+      "command": [
+        "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+        "validator-lz4w/check_delta.py",
+        "t1-after-2",
+        "validator-lz4w"
+      ],
+      "cwd": ".",
+      "utc": "2026-11-10T06:54:42.299281+00:00",
+      "uptime_start": "22:54  up 18 days,  9:14, 1 user, load averages: 4.88 5.28 5.65",
+      "unofficial": true,
+      "heavy_lock": false,
+      "rc": 0,
+      "wall_s": 34.151059,
+      "peak_bytes": 10999398400,
+      "wait4_maxrss_bytes": 3216408576,
+      "uptime_end": "22:55  up 18 days,  9:14, 1 user, load averages: 4.83 5.23 5.62",
+      "category": "primary",
+      "metadata_sha256": "7b52d6882a4811f61aba08ce4045348668b7f66c72924258b95e4cd56413bbef",
+      "scheduler": {
+        "status": "passed",
+        "workers": 4,
+        "mode": "process",
+        "cold": false,
+        "units": 124683,
+        "hits": 120115,
+        "misses": 4568,
+        "invalidated_units": 4568,
+        "kernel_seconds": 82.42855929200009,
+        "critical_path_seconds": 15.639502041,
+        "floor_seconds": 8.489785084,
+        "scheduling_seconds": 21.129654583,
+        "total_sampled_peak_bytes": 10961502208,
+        "wall_seconds": 29.771276834000002,
+        "inventory": {
+          "modules": 1331,
+          "parts": 3607,
+          "reexported": 0,
+          "hits": 3607,
+          "rejected": 0
+        },
+        "tool_sha256": "abe775a2280c9336cf18ed7075eac52cad52f5be6dd6f5116a54a4e6fe8397db",
+        "lean_tool_sha256": "82e6f9d5016846a66b4c6cfeb3cc0fbe2c66a2afc3433fc91216f59826c7144c"
+      },
+      "scheduler_metadata_sha256": "fa19504360722ed014efbae01937469165ce8bb94ac9eb91be208a689defde19",
+      "audit_sha256": "02a31c3d4f3faba72ae49629f728a6482a0f9d7f339e95c803253eebe47cc4e7",
+      "audit_summary": {
+        "closure_constants": 16364,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "violations": []
+      },
+      "audit_collection_counts": {
+        "roots": 11273,
+        "axioms": 3,
+        "violations": 0,
+        "import_flags": 824,
+        "closure_flags": 97
+      }
+    },
+    {
+      "tag": "t1-before-3",
+      "command": [
+        "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+        "validator-lz4w/check_delta.py",
+        "t1-before-3",
+        "raw/port1a/baseline"
+      ],
+      "cwd": ".",
+      "utc": "2026-11-10T06:55:16.483570+00:00",
+      "uptime_start": "22:55  up 18 days,  9:14, 1 user, load averages: 4.83 5.23 5.62",
+      "unofficial": true,
+      "heavy_lock": false,
+      "rc": 0,
+      "wall_s": 66.29543887499999,
+      "peak_bytes": 11222253568,
+      "wait4_maxrss_bytes": 3224584192,
+      "uptime_end": "22:56  up 18 days,  9:15, 1 user, load averages: 11.48 7.31 6.38",
+      "category": "primary",
+      "metadata_sha256": "f0d51fcd40c771efb3cd1dead533f703b2d280a35e946856d4a1cc2424e4409a",
+      "scheduler": {
+        "status": "passed",
+        "workers": 4,
+        "mode": "process",
+        "cold": false,
+        "units": 124685,
+        "hits": 120115,
+        "misses": 4570,
+        "invalidated_units": 4570,
+        "kernel_seconds": 208.02052235299962,
+        "critical_path_seconds": 15.878644748,
+        "floor_seconds": 8.571495042,
+        "scheduling_seconds": 52.832544291000005,
+        "total_sampled_peak_bytes": 11208163328,
+        "wall_seconds": 61.542585333,
+        "inventory": {
+          "modules": 1331,
+          "parts": 3607,
+          "reexported": 0,
+          "hits": 3607,
+          "rejected": 0
+        },
+        "tool_sha256": "abe775a2280c9336cf18ed7075eac52cad52f5be6dd6f5116a54a4e6fe8397db",
+        "lean_tool_sha256": "82e6f9d5016846a66b4c6cfeb3cc0fbe2c66a2afc3433fc91216f59826c7144c"
+      },
+      "scheduler_metadata_sha256": "75ea76c478288de3d7e018f9c3d61a464a247de6f1b8a152f7926a8dfd5c6faf",
+      "audit_sha256": "5e946ec8d3a643cebcbc759bc7650ea4d8807b21eb12f2e2077b60af0fed1e1b",
+      "audit_summary": {
+        "closure_constants": 16353,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "violations": []
+      },
+      "audit_collection_counts": {
+        "roots": 11275,
+        "axioms": 3,
+        "violations": 0,
+        "import_flags": 824,
+        "closure_flags": 97
+      }
+    },
+    {
+      "tag": "t1-after-3",
+      "command": [
+        "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+        "validator-lz4w/check_delta.py",
+        "t1-after-3",
+        "validator-lz4w"
+      ],
+      "cwd": ".",
+      "utc": "2026-11-10T06:56:22.820497+00:00",
+      "uptime_start": "22:56  up 18 days,  9:15, 1 user, load averages: 11.48 7.31 6.38",
+      "unofficial": true,
+      "heavy_lock": false,
+      "rc": 0,
+      "wall_s": 34.883655958,
+      "peak_bytes": 10995515392,
+      "wait4_maxrss_bytes": 3198943232,
+      "uptime_end": "22:56  up 18 days,  9:16, 1 user, load averages: 10.80 7.52 6.48",
+      "category": "primary",
+      "metadata_sha256": "2ce1a1e60c86fe7d24472d4f5b3ea4720ee3109a8174669e463e88b7e25e5104",
+      "scheduler": {
+        "status": "passed",
+        "workers": 4,
+        "mode": "process",
+        "cold": false,
+        "units": 124683,
+        "hits": 120115,
+        "misses": 4568,
+        "invalidated_units": 4568,
+        "kernel_seconds": 84.27841812699964,
+        "critical_path_seconds": 15.991774249999999,
+        "floor_seconds": 8.421006958,
+        "scheduling_seconds": 21.565328458000003,
+        "total_sampled_peak_bytes": 10970677248,
+        "wall_seconds": 30.129810708,
+        "inventory": {
+          "modules": 1331,
+          "parts": 3607,
+          "reexported": 0,
+          "hits": 3607,
+          "rejected": 0
+        },
+        "tool_sha256": "abe775a2280c9336cf18ed7075eac52cad52f5be6dd6f5116a54a4e6fe8397db",
+        "lean_tool_sha256": "82e6f9d5016846a66b4c6cfeb3cc0fbe2c66a2afc3433fc91216f59826c7144c"
+      },
+      "scheduler_metadata_sha256": "e5edf7fd801354a24700443139f4c01904d270cc6d2b52e95c99091c4ad6819a",
+      "audit_sha256": "02a31c3d4f3faba72ae49629f728a6482a0f9d7f339e95c803253eebe47cc4e7",
+      "audit_summary": {
+        "closure_constants": 16364,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "violations": []
+      },
+      "audit_collection_counts": {
+        "roots": 11273,
+        "axioms": 3,
+        "violations": 0,
+        "import_flags": 824,
+        "closure_flags": 97
+      }
+    },
+    {
+      "tag": "t2-before-1",
+      "command": [
+        "lake",
+        "env",
+        "leanchecker",
+        "--fresh",
+        "Lz4W.Headline"
+      ],
+      "cwd": "raw/port1a/baseline",
+      "utc": "2026-11-10T06:56:57.758110+00:00",
+      "uptime_start": "22:56  up 18 days,  9:16, 1 user, load averages: 10.80 7.52 6.48",
+      "unofficial": true,
+      "heavy_lock": true,
+      "rc": 0,
+      "wall_s": 404.86344170899997,
+      "peak_bytes": 64692699136,
+      "wait4_maxrss_bytes": 64621363200,
+      "uptime_end": "23:03  up 18 days,  9:23, 1 user, load averages: 7.06 4.94 5.43",
+      "category": "primary",
+      "metadata_sha256": "27f8ac400fe90393197f9a888df69411f79df4c84ec629a720427236df748b51"
+    },
+    {
+      "tag": "t2-after-1",
+      "command": [
+        "lake",
+        "env",
+        "leanchecker",
+        "--fresh",
+        "Lz4W.Headline"
+      ],
+      "cwd": "validator-lz4w",
+      "utc": "2026-11-10T07:03:42.661601+00:00",
+      "uptime_start": "23:03  up 18 days,  9:23, 1 user, load averages: 7.06 4.94 5.43",
+      "unofficial": true,
+      "heavy_lock": true,
+      "rc": 0,
+      "wall_s": 291.807139958,
+      "peak_bytes": 64692043776,
+      "wait4_maxrss_bytes": 64621346816,
+      "uptime_end": "23:08  up 18 days,  9:27, 1 user, load averages: 2.38 3.53 4.65",
+      "category": "primary",
+      "metadata_sha256": "b32c696d66c5be2ac2bc49414e73a35e5f5369a06d26eedc6b4959c8f9ff89ea"
     },
     {
       "tag": "baseline-build",
