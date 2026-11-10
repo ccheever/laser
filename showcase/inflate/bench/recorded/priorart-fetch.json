@@ -1,0 +1,124 @@
+[
+  {
+    "name": "coq-paper",
+    "url": "https://arxiv.org/html/1609.01220",
+    "final_url": "https://arxiv.org/html/1609.01220",
+    "bytes": 383958,
+    "sha256": "491f312b0a8d2676ae5dbb19283cd7ee5c0cac383b1f7255ce1151fc380d38ad",
+    "fetched_utc": "2026-11-10T06:12:59.637817+00:00"
+  },
+  {
+    "name": "lean-zip-readme",
+    "url": "https://raw.githubusercontent.com/kim-em/lean-zip/master/README.md",
+    "final_url": "https://raw.githubusercontent.com/kim-em/lean-zip/master/README.md",
+    "bytes": 11151,
+    "sha256": "f7af90b5148b226d7a6ae5ccc7ff268278ac0482274026b4f0f229379b8cb4ee",
+    "fetched_utc": "2026-11-10T06:12:59.846179+00:00"
+  },
+  {
+    "name": "lean-zip-benchmark-readme",
+    "url": "https://raw.githubusercontent.com/kim-em/lean-zip-benchmark/master/README.md",
+    "final_url": "https://raw.githubusercontent.com/kim-em/lean-zip-benchmark/master/README.md",
+    "bytes": 35579,
+    "sha256": "b282a8f0a2edf1ceb19d3ee2874056e92fb937c98aeb4f2312bd547015890673",
+    "fetched_utc": "2026-11-10T06:13:00.069098+00:00"
+  },
+  {
+    "name": "quickproof-zlib",
+    "url": "https://www.genproof.com/quickproof/proofs/zlib",
+    "final_url": "https://www.genproof.com/quickproof/proofs/zlib",
+    "bytes": 233877,
+    "sha256": "4903ff24409d04d69dc4192c16b7c2d0f2311499e0ad9c208d614c2dff8a1de6",
+    "fetched_utc": "2026-11-10T06:13:00.428944+00:00"
+  },
+  {
+    "name": "quickproof-decode",
+    "url": "https://www.genproof.com/quickproof/proofs/zlib/x-inflate-decode",
+    "final_url": "https://www.genproof.com/quickproof/proofs/zlib/x-inflate-decode",
+    "bytes": 769427,
+    "sha256": "9eb84307974997cc7e02f95c2085a143b9f47e6300881b68c946d28f85cc963c",
+    "fetched_utc": "2026-11-10T06:13:00.694929+00:00"
+  },
+  {
+    "name": "verified-tiff-readme",
+    "url": "https://raw.githubusercontent.com/JD-P/verified-tiff/main/README.md",
+    "final_url": "https://raw.githubusercontent.com/JD-P/verified-tiff/main/README.md",
+    "bytes": 9172,
+    "sha256": "59c037621ba190cbff1d96b443240f2e50ab1ab4c05846ebf85c29c727bc62ba",
+    "fetched_utc": "2026-11-10T06:13:00.946979+00:00"
+  },
+  {
+    "name": "everparse",
+    "url": "https://project-everest.github.io/everparse/",
+    "final_url": "https://project-everest.github.io/everparse/",
+    "bytes": 12280,
+    "sha256": "81d18abd1bae9f24b021b77133d6a81453b02e2602f39c9e6645694bb641653b",
+    "fetched_utc": "2026-11-10T06:13:01.166443+00:00"
+  },
+  {
+    "name": "hol-thesis",
+    "url": "https://odr.chalmers.se/server/api/core/bitstreams/6308a5d9-23e0-4b38-bb2c-7f8f28bc9803/content",
+    "final_url": "https://odr.chalmers.se/server/api/core/bitstreams/6308a5d9-23e0-4b38-bb2c-7f8f28bc9803/content",
+    "bytes": 1348529,
+    "sha256": "28cc86283513a52927f3488dde6d25f1044f7978515881210aea9eefdc071343",
+    "fetched_utc": "2026-11-10T06:13:03.289702+00:00"
+  },
+  {
+    "name": "rfc1951",
+    "url": "https://www.rfc-editor.org/rfc/rfc1951.html",
+    "final_url": "https://www.rfc-editor.org/rfc/rfc1951.html",
+    "bytes": 42266,
+    "sha256": "c9f66817477f02bff589f0afa05a654d730e979930f0e9c2a82644a3ebc7a3e4",
+    "fetched_utc": "2026-11-10T06:13:03.523178+00:00"
+  },
+  {
+    "name": "rfc1950",
+    "url": "https://www.rfc-editor.org/rfc/rfc1950.html",
+    "final_url": "https://www.rfc-editor.org/rfc/rfc1950.html",
+    "bytes": 24687,
+    "sha256": "d3c9d031292be13c93f0bacc854b71c1654f8995df4865eb119748592a6a1cc9",
+    "fetched_utc": "2026-11-10T06:13:03.772670+00:00"
+  },
+  {
+    "name": "JD-P-verified-tiff-tree.json",
+    "url": "https://api.github.com/repos/JD-P/verified-tiff/git/trees/main?recursive=1",
+    "bytes": 347237,
+    "sha256": "611e6af2c1cb8e7e0381531982a450dc954e68a14c570844092c7f5971458532",
+    "fetched_utc": "2026-11-10T06:16:18.443609+00:00"
+  },
+  {
+    "name": "kim-em-lean-zip-tree.json",
+    "url": "https://api.github.com/repos/kim-em/lean-zip/git/trees/master?recursive=1",
+    "bytes": 35171,
+    "sha256": "2affd0883bafeb8a85b109cca3a52cc3c47cb8b0c234e0e39030d2f509bcc183",
+    "fetched_utc": "2026-11-10T06:16:18.841881+00:00"
+  },
+  {
+    "name": "tiff-deflate-doc",
+    "url": "https://raw.githubusercontent.com/JD-P/verified-tiff/9a6464383f96f48789d5c3d7e28ab5a95ae9a2b2/docs/deflate.md",
+    "bytes": 11253,
+    "sha256": "a60b2f59aed1509994abc6458e93e58d2697775c275696e06583e770c1d77cfe",
+    "fetched_utc": "2026-11-10T06:16:31.753980+00:00"
+  },
+  {
+    "name": "tiff-deflate-source",
+    "url": "https://raw.githubusercontent.com/JD-P/verified-tiff/9a6464383f96f48789d5c3d7e28ab5a95ae9a2b2/src/deflate.rs",
+    "bytes": 21690,
+    "sha256": "a23a9f36872cd24cf5dfd551d3ca4b0cb17ed1e976001eb0a7e025e41e1f33de",
+    "fetched_utc": "2026-11-10T06:16:31.987373+00:00"
+  },
+  {
+    "name": "lean-inflate-correct",
+    "url": "https://raw.githubusercontent.com/kim-em/lean-zip/2f7a63f38195bc667a926881b55d10c9f8a88eeb/Zip/Spec/InflateCorrect.lean",
+    "bytes": 33657,
+    "sha256": "d167cd1eb25047e187a12adcd899716fe6ed2542afc5488789b261ba956f066d",
+    "fetched_utc": "2026-11-10T06:16:32.218508+00:00"
+  },
+  {
+    "name": "lean-inflate-fast",
+    "url": "https://raw.githubusercontent.com/kim-em/lean-zip/2f7a63f38195bc667a926881b55d10c9f8a88eeb/Zip/Native/InflateFast.lean",
+    "bytes": 44074,
+    "sha256": "76fdb6df7f9f04b3bee33bfdf7fb5792300f35b59f3a1ddfc691d83efdc65ad9",
+    "fetched_utc": "2026-11-10T06:16:32.427680+00:00"
+  }
+]

@@ -1,0 +1,45 @@
+{
+  "excluded_recordings": [
+    "pilot-parity-1",
+    "pilot-parity-2",
+    "main-parity-1",
+    "main-parity-2"
+  ],
+  "reasons": [
+    "initial two lacked the row8k diagnostic",
+    "all four used upstream Release flags -O2, which override CMAKE_C_FLAGS_RELEASE; discovered by reading actual flags.make before any held-out timing"
+  ],
+  "path": "_src/a0/build/pilots",
+  "files": {
+    "pilot-build.json": "f4783d1308f0bcf096d1f1b6da4cef4445c0837652fe580b60c318281d3077c8",
+    "pre-native-build.json": "13d116e9cbf88e5ceb341bdd8dfe0da673dfb2fd0d02f7c4e2b2318611cdc8a0",
+    "pilot-parity-1/canterbury-0.jsonl": "bdc41054bb9fab50a1ec8b1cba70eb6177245ca7eba20185111121127e0187af",
+    "pilot-parity-1/environment.jsonl": "1dea21703317f47998fc41a597a88959a0ddf053d46a9315f17b60aadcf0a32b",
+    "pilot-parity-1/canterbury-6.jsonl": "5c1cd0d60303912237a3b7ca2a82cd9a919026f2a4ffd410084f714c7a42d691",
+    "pilot-parity-1/canterbury-1.jsonl": "1de4893d45debf2117a9aceb72a0c248dc797d2df43e08b433dbb48941437d73",
+    "pilot-parity-1/archived-gzip-original.jsonl": "231e1176b6d522497acf2909916bbd45ec39e1377426e36e3e93ce5c81c66aaa",
+    "pilot-parity-1/png-original.jsonl": "74db32a7217c444b579b80148ce5ad62405cd87d3022b41d990afb63dd9afe2c",
+    "pilot-parity-1/canterbury-9.jsonl": "06dad6eaaf102c61f8bc867ef0077748e305b3b702818b01272285254df9ed56",
+    "main-parity-1/canterbury-0.jsonl": "d3f3a6bac1c6e8724891beda0f37d05020efd3a7e4673854b64090f7eb62868e",
+    "main-parity-1/canterbury-6.jsonl": "76c5d983a44f310a60727f145f36175f4325d937af785cdf5eaf22e8eae9fb53",
+    "main-parity-1/canterbury-1.jsonl": "8e988424492cb05d0910dc54272552c6e1457e14471682f31ae3c52290b3c176",
+    "main-parity-1/archived-gzip-original.jsonl": "fca8696b267efda48e7614d2c81788a759477f5cb11380db7e17d55ffa672167",
+    "main-parity-1/png-original.jsonl": "f0b6fc889e65f56b77caf90843ac1495684e782371aec2568af6c2efbdd95df5",
+    "main-parity-1/canterbury-9.jsonl": "4a784b00e858c30be745298198c69cdab5e770392c611361a31a52ee0c122038",
+    "main-parity-1/environment.json": "b5d604278451dd9674a0bee4d554c1bbcbc8bfee25a3588467764d77afdb4c12",
+    "pilot-parity-2/canterbury-0.jsonl": "f88a422371c89e6344bc2098cac86680acf48985bea17f9f175794fedd54b991",
+    "pilot-parity-2/environment.jsonl": "05ff5148358bf3eaecc4948112adae9a61a06336e4cbcfadb6283df86eea3280",
+    "pilot-parity-2/canterbury-6.jsonl": "f08bfb1a5850e2d7f7e265b0050fe11471f4997c7cfce225b00d4621dd80ae8a",
+    "pilot-parity-2/canterbury-1.jsonl": "f3af77a7e49d95d04c79cf281cf621d11b8b657a7d6b35dd53a4ae1f8a5f1d58",
+    "pilot-parity-2/archived-gzip-original.jsonl": "08972f02f282bf25d56d3b90086c8c2c6f935fa247ed7d938c93cfa0c252207c",
+    "pilot-parity-2/png-original.jsonl": "853c5553c12c10f8b512e9ca7eff28b46d30f710ea0ec95a263a5fd9644bd5b0",
+    "pilot-parity-2/canterbury-9.jsonl": "2023b1bc26b4772e8a58a43473e8955e24c64deff28b68226bb30be00c4e8fbc",
+    "main-parity-2/canterbury-0.jsonl": "5e0bff1d387b1e9e43c4b0427b2149285df48bc241fab0fe7747c6a0d1dad2ae",
+    "main-parity-2/canterbury-6.jsonl": "b9098742628457240e0e683773d952f44da51550b5266eaf84e94ffb8bb27b50",
+    "main-parity-2/canterbury-1.jsonl": "e31a509ef619952214435c3443660a8308cc4d3047a1c9376951aba8e6c36cea",
+    "main-parity-2/archived-gzip-original.jsonl": "1e43929717be3788d09178766139c6e562f74a556396d1ebdba2b38af18f4ae5",
+    "main-parity-2/png-original.jsonl": "2dabb1ca9bab2c233c3a94f7e9d1984d2a15dd2bd3fcd395995df14593430b0b",
+    "main-parity-2/canterbury-9.jsonl": "a7b55f763eac4867211e6cd99c3919440a18152c3c2ce6a6ad510b95573519a3",
+    "main-parity-2/environment.json": "1bb09fed8eaedad851c74782fe4b17d325f06c2e03845695ac40b846858861d9"
+  }
+}
