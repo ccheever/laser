@@ -59,7 +59,10 @@ equal to the CPU's by theorem. One independent review (GPT, 2026-11-09)
 is recorded and dispositioned in its §9; the revised RFC scopes the work
 to a library experiment first, starting with JSON stage 1. It is reached
 from here and is not linked in `llp/current/`, which is at its cap of 15.
-It allocates no work.
+It allocates no work by itself; ccheever then asked for its plan to be
+driven, and [LLP 0006.043.000](0006.043.000-derivation-program.plan.md)
+is that program's plan and record. The RFC was reconciled with LLP 0010,
+its covering document, on the same day.
 
 ## Language learnability and continuous construction — 2026-10-20
 
