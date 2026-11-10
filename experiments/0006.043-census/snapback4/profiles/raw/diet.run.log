@@ -1,0 +1,27 @@
+
+running 1 test
+test diet_hot_paths ... apply_4000_ms=[16.336666, 15.37775, 15.035333, 14.919584, 15.760875, 14.990041000000002, 14.572791]; cold_open_100000_ms=[267.00162500000005, 260.239875, 253.37408300000004, 257.090875, 258.986542, 256.954875, 259.901167]
+median N=7 apply_4000_ms=15.035 cold_open_100000_ms=258.987
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s
+
+Running iteration 2 of 3...
+
+running 1 test
+test diet_hot_paths ... apply_4000_ms=[16.321749999999998, 15.449458, 14.947541999999999, 14.940083, 15.343292, 14.369791999999999, 15.114083]; cold_open_100000_ms=[270.792292, 261.3765, 262.952083, 256.586417, 265.005375, 265.370791, 256.907708]
+median N=7 apply_4000_ms=15.114 cold_open_100000_ms=262.952
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s
+
+Running iteration 3 of 3...
+
+running 1 test
+test diet_hot_paths ... apply_4000_ms=[15.931833999999998, 15.593834000000001, 15.439958, 16.090667, 14.807458, 14.596667, 15.26]; cold_open_100000_ms=[279.30516700000004, 261.656333, 266.286541, 271.24075, 268.803791, 261.991625, 264.382458]
+median N=7 apply_4000_ms=15.440 cold_open_100000_ms=266.287
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.09s
+
+All tasks terminated.

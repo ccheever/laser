@@ -1,0 +1,2 @@
+21:41  up 18 days,  8:01, 1 user, load averages: 3.28 6.81 6.54
+21:42  up 18 days,  8:01, 1 user, load averages: 3.12 6.61 6.47

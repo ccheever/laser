@@ -1,0 +1,3 @@
+INPUT wire_bytes=613885 rows=4000
+CENSUS_WINDOW {"elapsed_ms":15008.532374999999,"end_unix_ms":1794289318280.928,"iterations":974,"start_unix_ms":1794289303272.311}
+Stopping profile.

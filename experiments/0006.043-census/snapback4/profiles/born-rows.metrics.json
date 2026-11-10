@@ -1,0 +1,15 @@
+{
+  "name": "born-rows",
+  "cpu_us": 8669846,
+  "positive_cpu_samples": 8956,
+  "categories_us": {
+    "system/other": 2094528,
+    "dependency/std": 4042217,
+    "allocator": 1635767,
+    "first-party": 725222,
+    "first-party-unlocated": 163955,
+    "fixture": 3969,
+    "unresolved": 4188
+  },
+  "window": null
+}
