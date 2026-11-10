@@ -43,6 +43,24 @@ integrated-plan revision reconciles those rules; an older proposal does not
 silently reinstate withdrawn enumeration, solved storage, general fuel, or
 spec-determined regeneration. Research candidates are not all M0 requirements.
 
+## Proved bulk derivations — 2026-11-09
+
+[confirmed] ccheever, 2026-11-09: asked for an idea in this project's
+direction for a language that is formally verified, fast to compile, fast
+to run and uses GPUs, with an opening against Rust, then asked for it as
+an LLP.
+
+[observed] [LLP 0006.043](0006.043-proved-bulk-derivations.rfc.md) is the
+Draft RFC. It develops [candidate 141](#141150-performance-properties-beyond-equivalent-function-variants)
+and P-F-04's bulk forms: the serial fold stays the definition, an agent
+derives a bulk form and proves it equal, proved operator laws license any
+reduction tree, and integer kernels of that kind run on a GPU with results
+equal to the CPU's by theorem. One independent review (GPT, 2026-11-09)
+is recorded and dispositioned in its §9; the revised RFC scopes the work
+to a library experiment first, starting with JSON stage 1. It is reached
+from here and is not linked in `llp/current/`, which is at its cap of 15.
+It allocates no work.
+
 ## Language learnability and continuous construction — 2026-10-20
 
 [confirmed] ccheever, 2026-10-20: asked whether Laser could be optimized for
