@@ -5,3 +5,6 @@ import Derive.Json.Reference
 import Derive.Json.Block
 import Derive.Json.Cert
 import Derive.Json.Statement
+import Derive.CertK
+import Derive.Proofs.Axioms
+import Derive.Json.Proofs.Axioms

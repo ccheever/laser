@@ -1,0 +1,20 @@
+[observed] UTC date log; wall time includes editing and Lean verification.
+2026-11-10T06:41:38Z lane start, read frozen context.
+[inferred] ~2026-11-10T06:42:00Z cheap obligations start (O1, O1', O2, O3, O6, O7, O8, O10).
+2026-11-10T06:44:41Z
+Cheap.lean passes: O1, O1', O2, O3, O6, O7, O8, O10. O5 start.
+2026-11-10T06:47:32Z
+O5 proved by six algebraic doubling steps and adjacent-lane bit equations. O4 start.
+2026-11-10T06:49:25Z
+O5 final Lean check passed (constant-mask simplification fixed). O4 measured attempt begins here.
+2026-11-10T06:52:29Z
+O4 passed; no induction. O9 start.
+[inferred] ~2026-11-10T06:55:00Z O9 reusable Stage list facts complete; no JSON-specific induction added.
+2026-11-10T06:59:52Z
+O9 both variants pass (with library hypotheses c,e,f,i,j and packed OR); headlines start.
+2026-11-10T07:01:16Z
+All obligations O1–O10 and both conditional headlines proved. Axiom audit complete.
+2026-11-10T07:04:03Z
+Diagnostic both bv_decide variants close, each with a separate native solver axiom. Separate process timings saved in .lake/diagnostic-times.json.
+2026-11-10T07:06:52Z
+Final validation passed: lake build; 45,322 generated differential cases with zero disagreements; root npm run check (4.96 s). Report and diagnostic complete.
