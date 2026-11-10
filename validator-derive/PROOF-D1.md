@@ -59,3 +59,35 @@ fast-path carry relation. These theorems cover the Lean block models;
 the stage-1 machine words still need their own refinement theorem.
 [observed] Both branches are parents of merge `3a5ed1c4`; all changes stay
 inside `validator-derive/`.
+
+## Corrections after review — 2026-11-10
+
+[observed] Two blind reviews of `d4cdb98b`
+([Claude](../llp/reviews/0006.043.000-derivation-program.d1-proof.opus.md),
+[xAI](../llp/reviews/0006.043.000-derivation-program.d1-proof.grok.md)) found the
+result sound and this record's costs understated. Added by the orchestrating agent;
+the text above is unchanged.
+
+- **Time.** 19.63 minutes is the per-kernel lane's time to its last proof
+  (06:41:38–07:01:16Z). `PROOF-KERN.log` runs on to the diagnostic at 07:04:03Z and
+  validation at 07:06:52Z, so the lane took about 25.2 minutes to validation. The
+  sentence above that puts the diagnostic "inside the kernel window" is wrong. The
+  79.11-minute total is authoring time. It leaves out the lanes' validation tails,
+  both review rounds and the orchestration. None of this approaches the 135-minute
+  cap.
+- **The frozen route was replaced, not proved.** `blockDerivation` in
+  `Derive/Json/Statement.lean` (O9 from (c), (e), (f), (i), (j)) is never proved. O9
+  needed the added statement (k) and five helpers nobody planned, three of them list
+  inductions over staged outputs. They are generic over `Stage` and were moved to
+  the library, but the per-kernel lane had to find them.
+- **(k)'s form.** `Derive/CertK.lean` is stated over `Bulk.pack`; a real kernel's
+  masks are built by algebra and needed the adapter in
+  `Derive/Json/Proofs/PackedOr.lean`. A second kernel would repeat that adapter
+  unless the `Needs.lean` form moves into the library.
+- **Stale names.** The audit block in `PROOF-KERN.md` still lists the `outs_*`
+  helpers under `Derive.Json.Proofs`; they now live in `Derive.Proofs`.
+- **What this does not show.** Reuse on a second kernel is unmeasured, and (h)'s
+  padding premise probably does not fit UTF-8. The monoid certificates and the
+  length bounds are on no headline's proof path. The 19.63 minutes exclude the
+  per-kernel design (stages, certificates, the block relation, O1–O10), which was
+  done in the 40-minute statement phase.
