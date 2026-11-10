@@ -20,19 +20,30 @@ for path in sorted(raw.glob('*.stacks.json.gz')):
     result={loop[0]:collections.Counter() for loop in loops}
     total=0
     first_party=0
+    coverage=collections.Counter()
     for us,stack in json.load(gzip.open(path)):
         total+=us
         leaf=stack[-1]
         leaf_first=category(leaf[0],leaf[1],leaf[3]).startswith('first-party')
         if leaf_first:first_party+=us
+        selected=False
+        bulk=False
         for id,file,start,end in loops:
             def match(frame):
                 return shortpath(frame[1])==file and frame[2] is not None and start<=frame[2]<=end
             if any(match(frame) for frame in stack):
+                selected=True
+                if id=='check-complete-image':bulk=True
                 result[id]['inclusive_us']+=us
                 if leaf_first:result[id]['first_party_under_us']+=us
             if leaf_first and match(leaf):result[id]['self_us']+=us
-    all_results[work]={'cpu_us':total,'first_party_us':first_party,'loops':result}
+        if selected:
+            coverage['all_cpu_us']+=us
+            if leaf_first:coverage['first_party_us']+=us
+        if bulk:
+            coverage['bulk_all_cpu_us']+=us
+            if leaf_first:coverage['bulk_first_party_us']+=us
+    all_results[work]={'cpu_us':total,'first_party_us':first_party,'loops':result,'coverage':coverage}
 (output/'loop-metrics.json').write_text(json.dumps(all_results,indent=2)+'\n')
 print('Loop: per-workload self/inclusive % of total sampled CPU (>=0.9% inclusive)')
 for id,*_ in sorted(loops,key=lambda loop:max(v['loops'][loop[0]]['inclusive_us']/v['cpu_us'] for v in all_results.values()),reverse=True):
