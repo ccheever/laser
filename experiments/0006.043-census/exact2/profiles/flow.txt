@@ -1,0 +1,406 @@
+# flow
+
+[observed] samply 0.13.1; 1,000 Hz; release opt-level=3, thin LTO, debug=2, strip=false.
+[observed] 25245 positive-CPU samples; summed threadCPUDelta 24.980933 CPU seconds.
+[observed] Percentages use summed positive threadCPUDelta, not wall time. Inclusive rows overlap.
+[observed] Functions include exact-PC DWARF inline frames (atos + rustfilt).
+[observed] Self is the innermost inline frame; allocator rows are separate from dependencies.
+
+## Exclusive self categories
+  64.260%   16.052685s  dependency/system
+  32.834%    8.202157s  first-party
+   2.893%    0.722738s  allocator
+   0.013%    0.003353s  driver
+
+## Top functions by self time
+   6.854%    1.712256s  unicode_linebreak::linebreaks::{closure#1}
+   5.105%    1.275389s  core::str::validations::next_code_point::<core::slice::iter::Iter<u8>>
+   4.819%    1.203892s  exact_textflow::walker::opportunities
+   4.267%    1.066035s  unicode_linebreak::break_property
+   3.815%    0.953056s  <exact_textflow::walker::Prepared>::next_line
+   2.970%    0.741955s  _platform_memmove
+   2.419%    0.604332s  <exact_textflow::geometry::FlowShape>::bounds
+   2.200%    0.549600s  <core::slice::iter::Iter<u8> as core::iter::traits::iterator::Iterator>::next
+   2.124%    0.530632s  <str>::is_char_boundary
+   2.092%    0.522653s  exact_textflow::walker::collapsed_advance
+   2.051%    0.512242s  <exact_textflow::walker::Prepared>::with_words
+   1.984%    0.495566s  exact_textflow::walker::hard_break
+   1.841%    0.459949s  exact_textflow::walker::space
+   1.546%    0.386279s  exact_textflow::walker::complex
+   1.334%    0.333220s  exact_textflow::walker::joins_previous
+   1.306%    0.326183s  <core::iter::adapters::peekable::Peekable<core::iter::adapters::map::Map<core::iter::adapters::filter_map::FilterMap<core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}>, unicode_linebreak::linebreaks::{closure#2}>, exact_textflow::walker::opportunities::{closure#2}>> as core::iter::traits::iterator::Iterator>::next
+   1.298%    0.324200s  mach_absolute_time
+   1.112%    0.277832s  <core::iter::adapters::peekable::Peekable<core::iter::adapters::map::Map<core::iter::adapters::filter_map::FilterMap<core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}>, unicode_linebreak::linebreaks::{closure#2}>, exact_textflow::walker::opportunities::{closure#2}>>>::next_if::<exact_textflow::walker::opportunities::{closure#4}>
+   1.111%    0.277598s  core::str::validations::next_code_point_reverse::<core::slice::iter::Iter<u8>>
+   0.982%    0.245351s  <core::ops::range::Range<usize> as core::slice::index::SliceIndex<str>>::get
+   0.980%    0.244838s  <f64>::clamp
+   0.938%    0.234267s  <exact_kernel::text::MonospaceMeasurer>::flow::{closure#0}::{closure#0}::{closure#0}
+   0.934%    0.233343s  exact_kernel::style::metrics::column
+   0.934%    0.233298s  <core::slice::iter::Iter<u8> as core::iter::traits::iterator::Iterator>::all::<exact_textflow::walker::collapsed_advance::{closure#0}::{closure#0}>
+   0.921%    0.230191s  exact_textflow::geometry::meets::{closure#0}
+   0.908%    0.226867s  <core::iter::adapters::peekable::Peekable<core::iter::adapters::copied::Copied<core::slice::iter::Iter<usize>>>>::next_if::<exact_textflow::walker::opportunities::{closure#5}>
+   0.822%    0.205451s  <exact_kernel::text::MonospaceMeasurer>::measure_lines
+   0.792%    0.197758s  exact_textflow::chrome::breaks
+   0.781%    0.195214s  <alloc::raw_vec::RawVecInner>::non_null::<u8>
+   0.729%    0.182105s  <core::slice::iter::Iter<f32> as core::iter::traits::iterator::Iterator>::all::<exact_textflow::geometry::valid::{closure#0}>
+   0.710%    0.177364s  exact_textflow::finite
+   0.672%    0.167772s  <alloc::raw_vec::RawVecInner>::capacity
+   0.598%    0.149355s  <str>::trim_start_matches::<<exact_textflow::walker::Prepared>::with_words::{closure#1}>
+   0.591%    0.147698s  <alloc::raw_vec::RawVecInner>::finish_grow
+   0.579%    0.144720s  exact_textflow::flow::flow
+
+## Top functions by inclusive time
+  99.984%   24.976966s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+  99.984%   24.976966s  std::rt::lang_start_internal::{closure#0}
+  99.984%   24.976966s  std::rt::lang_start::<()>::{closure#0}
+  99.984%   24.976966s  start
+  99.984%   24.976966s  std::rt::lang_start_internal
+  99.984%   24.976966s  census_metrics::main
+  99.984%   24.976966s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+  99.984%   24.976966s  main (in census_metrics) + 51
+  99.984%   24.976966s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+  99.984%   24.976966s  <fn() as core::ops::function::FnOnce<()>>::call_once
+  99.984%   24.976966s  <&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe as core::ops::function::FnOnce<()>>::call_once
+  99.984%   24.976966s  std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+  99.984%   24.976966s  std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
+  99.984%   24.976966s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+  99.984%   24.976966s  std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe>
+  99.980%   24.975973s  census_metrics::census_once
+  99.972%   24.973976s  census_metrics::flow_metrics
+  96.415%   24.085433s  <exact_kernel::kernel::Kernel>::compute_layout_presented
+  96.411%   24.084440s  census_metrics::flow_layout
+  96.411%   24.084440s  <exact_kernel::kernel::Kernel>::compute_layout
+  96.286%   24.053143s  <exact_kernel::kernel::Kernel>::lay_out_roots
+  96.270%   24.049202s  exact_kernel::layout::publication::compute
+  86.583%   21.629179s  <exact_kernel::layout::LayoutTree>::settle_flow
+  79.990%   19.982153s  <exact_kernel::layout::LayoutTree>::compute
+  79.979%   19.979398s  <exact_kernel::layout::LayoutTree>::compute_mapped
+  79.876%   19.953687s  <exact_kernel::layout::LayoutTree>::compute_pass
+  78.897%   19.709131s  taffy::compute::compute_root_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
+  78.897%   19.709131s  <taffy::tree::taffy_tree::TaffyTree<exact_kernel::layout::MeasureContext>>::compute_layout_with_measure::<&mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>
+  78.809%   19.687342s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}> as taffy::tree::traits::LayoutPartialTree>::compute_child_layout
+  78.809%   19.687342s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>::compute_child_layout
+  78.809%   19.687342s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}> as taffy::tree::traits::LayoutPartialTreeExt>::perform_child_layout
+  78.806%   19.686364s  taffy::compute::compute_cached_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>, <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>::compute_child_layout::{closure#0}>
+  78.774%   19.678445s  taffy::compute::block::compute_block_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
+  78.588%   19.631998s  taffy::compute::block::compute_inner::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
+  76.286%   19.056997s  taffy::compute::block::perform_final_layout_on_in_flow_children::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
+
+## First-party source attribution in the physical leaf (includes its inlined std helpers)
+  21.570%    5.388487s  exact_textflow::walker::opportunities
+   8.756%    2.187377s  <exact_textflow::walker::Prepared>::with_words
+   3.934%    0.982734s  <exact_textflow::walker::Prepared>::next_line
+   3.680%    0.919256s  <exact_kernel::text::MonospaceMeasurer>::flow::{closure#0}
+   2.419%    0.604332s  <exact_textflow::geometry::FlowShape>::bounds
+   2.369%    0.591712s  exact_textflow::walker::complex
+   2.062%    0.515192s  <exact_kernel::text::MonospaceMeasurer>::measure_lines
+   1.984%    0.495566s  exact_textflow::walker::hard_break
+   1.841%    0.459949s  exact_textflow::walker::space
+   1.678%    0.419234s  exact_textflow::finite
+   1.653%    0.413013s  exact_textflow::walker::collapsed_advance
+   1.553%    0.387993s  exact_textflow::walker::opportunities::{closure#0}
+   1.487%    0.371344s  exact_textflow::walker::joins_previous
+   0.981%    0.245120s  exact_kernel::style::metrics::column
+   0.965%    0.241041s  <exact_kernel::arena::NodeArena>::computed_source
+   0.938%    0.234267s  <exact_kernel::text::MonospaceMeasurer>::flow::{closure#0}::{closure#0}::{closure#0}
+   0.934%    0.233298s  exact_textflow::walker::collapsed_advance::{closure#0}
+   0.921%    0.230191s  exact_textflow::geometry::meets::{closure#0}
+   0.792%    0.197758s  exact_textflow::chrome::breaks
+   0.729%    0.182105s  exact_textflow::geometry::valid
+   0.656%    0.163984s  exact_textflow::walker::inside_cluster
+   0.645%    0.161088s  exact_textflow::flow::flow
+   0.583%    0.145533s  <exact_kernel::arena::NodeArena>::copy_inherited::<&mut dyn for<'a> core::ops::function::FnMut<(&'a exact_kernel::generated::StyleProps, exact_kernel::generated::StyleMask), Output = ()>>
+   0.572%    0.143005s  <<exact_kernel::text::MonospaceMeasurer>::flow::{closure#0} as exact_textflow::walker::Measure>::advance
+   0.496%    0.123929s  <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}
+   0.458%    0.114347s  exact_kernel::flow::resolve::<exact_kernel::layout::publication::publish::{closure#5}, exact_kernel::layout::publication::publish::{closure#6}>
+   0.423%    0.105638s  exact_textflow::bands::append_intervals::<exact_textflow::flow::Fragment>
+   0.400%    0.099985s  exact_kernel::layout::publication::publish
+   0.400%    0.099960s  exact_textflow::collapse::needs_collapse::<exact_kernel::text::TextRun>
+   0.370%    0.092482s  <exact_textflow::geometry::FlowShape>::extent
+   0.351%    0.087724s  <exact_kernel::text::MonospaceMeasurer>::flow::{closure#0}::{closure#0}
+   0.336%    0.083958s  <exact_kernel::arena::NodeArena>::effective_style
+   0.323%    0.080619s  <exact_kernel::arena::NodeArena>::node_type
+   0.316%    0.078857s  <exact_kernel::arena::NodeArena>::structural_starts
+   0.307%    0.076729s  <exact_textflow::geometry::FlowShape>::translate
+
+## Top first-party source locations
+  12.134%    3.031274s  ('textflow/src/walker.rs', 735, 'exact_textflow::walker::opportunities')
+   2.504%    0.625595s  ('textflow/src/walker.rs', 734, 'exact_textflow::walker::opportunities')
+   2.160%    0.539540s  ('textflow/src/walker.rs', 0, 'exact_textflow::walker::opportunities')
+   1.888%    0.471592s  ('kernel/src/text.rs', 686, '<exact_kernel::text::MonospaceMeasurer>::flow::{closure#0}')
+   1.792%    0.447664s  ('kernel/src/text.rs', 680, '<exact_kernel::text::MonospaceMeasurer>::flow::{closure#0}')
+   1.732%    0.432772s  ('textflow/src/walker.rs', 777, 'exact_textflow::walker::space')
+   1.650%    0.412213s  ('textflow/src/walker.rs', 241, '<exact_textflow::walker::Prepared>::with_words')
+   1.553%    0.387993s  ('textflow/src/walker.rs', 714, 'exact_textflow::walker::opportunities::{closure#0}')
+   1.431%    0.357374s  ('textflow/src/walker.rs', 716, 'exact_textflow::walker::opportunities')
+   1.251%    0.312521s  ('textflow/src/walker.rs', 203, '<exact_textflow::walker::Prepared>::with_words')
+   1.041%    0.260048s  ('textflow/src/walker.rs', 780, 'exact_textflow::walker::hard_break')
+   1.032%    0.257699s  ('textflow/src/lib.rs', 38, 'exact_textflow::finite')
+   0.943%    0.235518s  ('textflow/src/walker.rs', 0, 'exact_textflow::walker::hard_break')
+   0.938%    0.234267s  ('kernel/src/text.rs', 684, '<exact_kernel::text::MonospaceMeasurer>::flow::{closure#0}::{closure#0}::{closure#0}')
+   0.934%    0.233298s  ('textflow/src/walker.rs', 623, 'exact_textflow::walker::collapsed_advance::{closure#0}')
+   0.934%    0.233281s  ('textflow/src/walker.rs', 704, 'exact_textflow::walker::complex')
+   0.924%    0.230825s  ('textflow/src/walker.rs', 737, 'exact_textflow::walker::opportunities')
+   0.896%    0.223870s  ('textflow/src/geometry.rs', 251, '<exact_textflow::geometry::FlowShape>::bounds')
+   0.822%    0.205433s  ('textflow/src/walker.rs', 703, 'exact_textflow::walker::complex')
+   0.815%    0.203643s  ('kernel/src/style/metrics.rs', 87, 'exact_kernel::style::metrics::column')
+   0.798%    0.199265s  ('textflow/src/walker.rs', 619, 'exact_textflow::walker::collapsed_advance')
+   0.792%    0.197758s  ('textflow/src/chrome.rs', 55, 'exact_textflow::chrome::breaks')
+   0.770%    0.192436s  ('textflow/src/walker.rs', 747, 'exact_textflow::walker::opportunities')
+   0.763%    0.190484s  ('textflow/src/walker.rs', 288, '<exact_textflow::walker::Prepared>::with_words')
+   0.729%    0.182105s  ('textflow/src/geometry.rs', 327, 'exact_textflow::geometry::valid')
+   0.671%    0.167690s  ('textflow/src/walker.rs', 427, '<exact_textflow::walker::Prepared>::next_line')
+   0.646%    0.161452s  ('textflow/src/lib.rs', 35, 'exact_textflow::finite')
+   0.612%    0.152998s  ('textflow/src/walker.rs', 702, 'exact_textflow::walker::complex')
+   0.591%    0.147522s  ('kernel/src/text.rs', 818, '<exact_kernel::text::MonospaceMeasurer>::measure_lines')
+   0.576%    0.143990s  ('textflow/src/walker.rs', 0, 'exact_textflow::walker::joins_previous')
+   0.560%    0.139920s  ('textflow/src/walker.rs', 0, '<exact_textflow::walker::Prepared>::next_line')
+   0.557%    0.139027s  ('textflow/src/walker.rs', 26, '<<exact_kernel::text::MonospaceMeasurer>::flow::{closure#0} as exact_textflow::walker::Measure>::advance')
+   0.550%    0.137427s  ('textflow/src/walker.rs', 221, '<exact_textflow::walker::Prepared>::with_words')
+   0.531%    0.132621s  ('textflow/src/walker.rs', 351, '<exact_textflow::walker::Prepared>::next_line')
+   0.530%    0.132279s  ('textflow/src/geometry.rs', 175, '<exact_textflow::geometry::FlowShape>::bounds')
+
+## first-party: top functions by self
+   4.819%    1.203892s  exact_textflow::walker::opportunities
+   3.815%    0.953056s  <exact_textflow::walker::Prepared>::next_line
+   2.419%    0.604332s  <exact_textflow::geometry::FlowShape>::bounds
+   2.092%    0.522653s  exact_textflow::walker::collapsed_advance
+   2.051%    0.512242s  <exact_textflow::walker::Prepared>::with_words
+   1.984%    0.495566s  exact_textflow::walker::hard_break
+   1.841%    0.459949s  exact_textflow::walker::space
+   1.546%    0.386279s  exact_textflow::walker::complex
+   1.334%    0.333220s  exact_textflow::walker::joins_previous
+   0.938%    0.234267s  <exact_kernel::text::MonospaceMeasurer>::flow::{closure#0}::{closure#0}::{closure#0}
+   0.934%    0.233343s  exact_kernel::style::metrics::column
+   0.921%    0.230191s  exact_textflow::geometry::meets::{closure#0}
+   0.822%    0.205451s  <exact_kernel::text::MonospaceMeasurer>::measure_lines
+   0.792%    0.197758s  exact_textflow::chrome::breaks
+   0.710%    0.177364s  exact_textflow::finite
+   0.579%    0.144720s  exact_textflow::flow::flow
+   0.572%    0.143005s  <<exact_kernel::text::MonospaceMeasurer>::flow::{closure#0} as exact_textflow::walker::Measure>::advance
+   0.440%    0.109976s  <exact_kernel::arena::NodeArena>::computed_source
+   0.440%    0.109886s  <exact_kernel::arena::NodeArena>::copy_inherited::<&mut dyn for<'a> core::ops::function::FnMut<(&'a exact_kernel::generated::StyleProps, exact_kernel::generated::StyleMask), Output = ()>>
+   0.434%    0.108381s  exact_kernel::flow::visit::<exact_kernel::flow::resolve<exact_kernel::layout::publication::publish::{closure#5}, exact_kernel::layout::publication::publish::{closure#6}>::{closure#1}, exact_kernel::layout::publication::publish::{closure#6}, exact_kernel::flow::resolve<exact_kernel::layout::publication::publish::{closure#5}, exact_kernel::layout::publication::publish::{closure#6}>::{closure#2}>
+   0.400%    0.099960s  exact_textflow::collapse::needs_collapse::<exact_kernel::text::TextRun>
+   0.386%    0.096455s  <exact_textflow::geometry::FlowShape>::extent
+   0.307%    0.076729s  <exact_textflow::geometry::FlowShape>::translate
+   0.273%    0.068244s  exact_kernel::flow::visit::<<exact_kernel::layout::LayoutTree>::settle_flow::{closure#1}, exact_kernel::flow::targets<<exact_kernel::layout::LayoutTree>::settle_flow::{closure#1}, <exact_kernel::layout::LayoutTree>::settle_flow::{closure#2}>::{closure#0}, exact_kernel::flow::targets<<exact_kernel::layout::LayoutTree>::settle_flow::{closure#1}, <exact_kernel::layout::LayoutTree>::settle_flow::{closure#2}>::{closure#1}>
+   0.272%    0.067950s  <exact_kernel::arena::NodeArena>::structural_starts
+   0.269%    0.067109s  <exact_kernel::arena::NodeArena>::effective_style
+   0.266%    0.066399s  <exact_kernel::arena::NodeArena>::alert_context
+   0.254%    0.063383s  exact_textflow::bands::append_intervals::<exact_textflow::flow::Fragment>
+   0.223%    0.055624s  <exact_textflow::walker::Prepared>::with_words::{closure#0}
+   0.199%    0.049829s  <core::str::pattern::MultiCharEqSearcher<<exact_textflow::walker::Prepared>::with_words::{closure#1}> as core::str::pattern::ReverseSearcher>::next_back
+   0.197%    0.049187s  <exact_kernel::style::Dimension>::resolve
+   0.186%    0.046577s  exact_kernel::layout::publication::publish
+   0.143%    0.035789s  <exact_kernel::control::ControlKind>::of
+   0.138%    0.034498s  <exact_kernel::arena::NodeArena>::named_text_style
+   0.135%    0.033615s  <exact_textflow::shape::ShapeOutside>::resolve
+
+## first-party: top functions by inclusive
+  96.415%   24.085433s  <exact_kernel::kernel::Kernel>::compute_layout_presented
+  96.411%   24.084440s  <exact_kernel::kernel::Kernel>::compute_layout
+  96.286%   24.053143s  <exact_kernel::kernel::Kernel>::lay_out_roots
+  96.270%   24.049202s  exact_kernel::layout::publication::compute
+  86.583%   21.629179s  <exact_kernel::layout::LayoutTree>::settle_flow
+  79.990%   19.982153s  <exact_kernel::layout::LayoutTree>::compute
+  79.979%   19.979398s  <exact_kernel::layout::LayoutTree>::compute_mapped
+  79.876%   19.953687s  <exact_kernel::layout::LayoutTree>::compute_pass
+  78.809%   19.687342s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>::compute_child_layout
+  75.899%   18.960287s  <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}
+  75.031%   18.743440s  <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}::{closure#8}
+  72.452%   18.099087s  exact_kernel::layout::fields::text
+  72.436%   18.095124s  <exact_kernel::text::MonospaceMeasurer as exact_kernel::text::TextMeasurer>::measure
+  72.396%   18.085216s  <exact_kernel::text::MonospaceMeasurer>::measure_lines
+  64.782%   16.183236s  <exact_kernel::text::MonospaceMeasurer>::flow
+  57.433%   14.347198s  <exact_textflow::walker::Prepared>::with_words
+  57.421%   14.344224s  <exact_textflow::walker::Prepared>::new
+  31.966%    7.985311s  exact_textflow::walker::opportunities
+   9.268%    2.315241s  exact_kernel::flow::targets::<<exact_kernel::layout::LayoutTree>::settle_flow::{closure#1}, <exact_kernel::layout::LayoutTree>::settle_flow::{closure#2}>
+   9.268%    2.315241s  exact_kernel::flow::visit::<<exact_kernel::layout::LayoutTree>::settle_flow::{closure#1}, exact_kernel::flow::targets<<exact_kernel::layout::LayoutTree>::settle_flow::{closure#1}, <exact_kernel::layout::LayoutTree>::settle_flow::{closure#2}>::{closure#0}, exact_kernel::flow::targets<<exact_kernel::layout::LayoutTree>::settle_flow::{closure#1}, <exact_kernel::layout::LayoutTree>::settle_flow::{closure#2}>::{closure#1}>
+   8.062%    2.013931s  exact_textflow::walker::collapsed_advance
+   6.039%    1.508479s  exact_textflow::flow::flow
+   5.866%    1.465482s  exact_kernel::layout::publication::publish
+   5.577%    1.393255s  exact_textflow::geometry::meets
+   5.577%    1.393255s  exact_textflow::geometry::meets::{closure#0}
+   5.541%    1.384252s  <<exact_kernel::text::MonospaceMeasurer>::flow::{closure#0} as exact_textflow::walker::Measure>::advance
+   4.969%    1.241247s  <exact_kernel::text::MonospaceMeasurer>::flow::{closure#0}
+   4.751%    1.186834s  exact_kernel::flow::targets::<<exact_kernel::layout::LayoutTree>::settle_flow::{closure#1}, <exact_kernel::layout::LayoutTree>::settle_flow::{closure#2}>::{closure#1}
+   4.656%    1.163064s  <exact_textflow::geometry::FlowShape>::bounds
+   4.362%    1.089596s  <exact_textflow::walker::Prepared>::next_line
+   4.314%    1.077593s  exact_kernel::flow::resolve::<exact_kernel::layout::publication::publish::{closure#5}, exact_kernel::layout::publication::publish::{closure#6}>
+   4.064%    1.015214s  exact_kernel::flow::visit::<exact_kernel::flow::resolve<exact_kernel::layout::publication::publish::{closure#5}, exact_kernel::layout::publication::publish::{closure#6}>::{closure#1}, exact_kernel::layout::publication::publish::{closure#6}, exact_kernel::flow::resolve<exact_kernel::layout::publication::publish::{closure#5}, exact_kernel::layout::publication::publish::{closure#6}>::{closure#2}>
+   3.807%    0.951006s  exact_kernel::flow::visit::<<exact_kernel::layout::LayoutTree>::settle_flow::{closure#1}, exact_kernel::flow::targets<<exact_kernel::layout::LayoutTree>::settle_flow::{closure#1}, <exact_kernel::layout::LayoutTree>::settle_flow::{closure#2}>::{closure#0}, exact_kernel::flow::targets<<exact_kernel::layout::LayoutTree>::settle_flow::{closure#1}, <exact_kernel::layout::LayoutTree>::settle_flow::{closure#2}>::{closure#1}>::{closure#2}
+   3.334%    0.832876s  exact_kernel::flow::leaf_refusal
+   3.201%    0.799754s  exact_kernel::flow::in_flow
+
+## dependency/system: top functions by self
+   6.854%    1.712256s  unicode_linebreak::linebreaks::{closure#1}
+   5.105%    1.275389s  core::str::validations::next_code_point::<core::slice::iter::Iter<u8>>
+   4.267%    1.066035s  unicode_linebreak::break_property
+   2.970%    0.741955s  _platform_memmove
+   2.200%    0.549600s  <core::slice::iter::Iter<u8> as core::iter::traits::iterator::Iterator>::next
+   2.124%    0.530632s  <str>::is_char_boundary
+   1.306%    0.326183s  <core::iter::adapters::peekable::Peekable<core::iter::adapters::map::Map<core::iter::adapters::filter_map::FilterMap<core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}>, unicode_linebreak::linebreaks::{closure#2}>, exact_textflow::walker::opportunities::{closure#2}>> as core::iter::traits::iterator::Iterator>::next
+   1.298%    0.324200s  mach_absolute_time
+   1.112%    0.277832s  <core::iter::adapters::peekable::Peekable<core::iter::adapters::map::Map<core::iter::adapters::filter_map::FilterMap<core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}>, unicode_linebreak::linebreaks::{closure#2}>, exact_textflow::walker::opportunities::{closure#2}>>>::next_if::<exact_textflow::walker::opportunities::{closure#4}>
+   1.111%    0.277598s  core::str::validations::next_code_point_reverse::<core::slice::iter::Iter<u8>>
+   0.982%    0.245351s  <core::ops::range::Range<usize> as core::slice::index::SliceIndex<str>>::get
+   0.980%    0.244838s  <f64>::clamp
+   0.934%    0.233298s  <core::slice::iter::Iter<u8> as core::iter::traits::iterator::Iterator>::all::<exact_textflow::walker::collapsed_advance::{closure#0}::{closure#0}>
+   0.908%    0.226867s  <core::iter::adapters::peekable::Peekable<core::iter::adapters::copied::Copied<core::slice::iter::Iter<usize>>>>::next_if::<exact_textflow::walker::opportunities::{closure#5}>
+   0.729%    0.182105s  <core::slice::iter::Iter<f32> as core::iter::traits::iterator::Iterator>::all::<exact_textflow::geometry::valid::{closure#0}>
+   0.598%    0.149355s  <str>::trim_start_matches::<<exact_textflow::walker::Prepared>::with_words::{closure#1}>
+   0.546%    0.136507s  <core::str::iter::CharIndices as core::iter::traits::iterator::Iterator>::next
+   0.539%    0.134630s  0x3a990
+   0.465%    0.116038s  0x3c878
+   0.388%    0.096844s  <alloc::vec::Vec<exact_textflow::walker::Atom>>::len
+   0.387%    0.096677s  <alloc::vec::Vec<exact_textflow::walker::Segment>>::push_mut
+   0.385%    0.096060s  <taffy::geometry::Rect<taffy::style::dimension::LengthPercentage> as taffy::util::resolve::ResolveOrZero<core::option::Option<f32>, taffy::geometry::Rect<f32>>>::resolve_or_zero::<exact_kernel::style::handles::resolve_calc>
+   0.376%    0.093830s  <core::ops::range::Range<usize> as core::slice::index::SliceIndex<str>>::get_unchecked
+   0.366%    0.091362s  <core::slice::iter::Windows<u8> as core::iter::traits::iterator::Iterator>::try_fold::<(), core::iter::traits::iterator::Iterator::any::check<&[u8], exact_textflow::walker::collapsed_advance::{closure#0}>::{closure#0}, core::ops::control_flow::ControlFlow<()>>
+   0.315%    0.078708s  <core::option::Option<usize>>::as_ref
+   0.278%    0.069402s  <core::iter::adapters::chain::Chain<core::iter::adapters::chain::Chain<core::iter::adapters::flatten::Flatten<core::array::iter::IntoIter<core::option::Option<&exact_kernel::generated::StyleProps>, 2>>, core::option::IntoIter<&exact_kernel::generated::StyleProps>>, core::option::IntoIter<&exact_kernel::generated::StyleProps>>>::new
+   0.242%    0.060338s  <core::slice::iter::Iter<u8> as core::iter::traits::double_ended::DoubleEndedIterator>::next_back
+   0.226%    0.056359s  <alloc::vec::Vec<usize>>::push_mut
+   0.220%    0.055009s  <usize>::overflowing_mul
+   0.217%    0.054231s  <char>::is_whitespace
+   0.214%    0.053427s  core::intrinsics::unlikely
+   0.212%    0.052856s  taffy::compute::leaf::compute_leaf_layout::<<exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}::{closure#8}, taffy::style::Style, exact_kernel::style::handles::resolve_calc>
+   0.205%    0.051233s  <core::option::Option<&(usize, f32)>>::map_or::<f32, <exact_kernel::text::MonospaceMeasurer>::flow::{closure#0}::{closure#0}::{closure#1}>
+   0.202%    0.050505s  core::core_arch::arm_shared::neon::generated::vreinterpret_u64_u8
+   0.201%    0.050297s  core::ptr::write::<exact_textflow::walker::Segment>
+
+## dependency/system: top functions by inclusive
+  99.984%   24.976966s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+  99.984%   24.976966s  std::rt::lang_start_internal::{closure#0}
+  99.984%   24.976966s  std::rt::lang_start::<()>::{closure#0}
+  99.984%   24.976966s  start
+  99.984%   24.976966s  std::rt::lang_start_internal
+  99.984%   24.976966s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+  99.984%   24.976966s  main (in census_metrics) + 51
+  99.984%   24.976966s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+  99.984%   24.976966s  <fn() as core::ops::function::FnOnce<()>>::call_once
+  99.984%   24.976966s  <&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe as core::ops::function::FnOnce<()>>::call_once
+  99.984%   24.976966s  std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+  99.984%   24.976966s  std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
+  99.984%   24.976966s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+  99.984%   24.976966s  std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe>
+  78.897%   19.709131s  taffy::compute::compute_root_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
+  78.897%   19.709131s  <taffy::tree::taffy_tree::TaffyTree<exact_kernel::layout::MeasureContext>>::compute_layout_with_measure::<&mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>
+  78.809%   19.687342s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}> as taffy::tree::traits::LayoutPartialTree>::compute_child_layout
+  78.809%   19.687342s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}> as taffy::tree::traits::LayoutPartialTreeExt>::perform_child_layout
+  78.806%   19.686364s  taffy::compute::compute_cached_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>, <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>::compute_child_layout::{closure#0}>
+  78.774%   19.678445s  taffy::compute::block::compute_block_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
+  78.588%   19.631998s  taffy::compute::block::compute_inner::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
+  76.286%   19.056997s  taffy::compute::block::perform_final_layout_on_in_flow_children::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
+  76.251%   19.048293s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>::compute_child_layout::{closure#0}
+  75.935%   18.969180s  <&mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3} as core::ops::function::FnMut<(taffy::tree::layout::LayoutInput, taffy::tree::node::NodeId, core::option::Option<&mut exact_kernel::layout::MeasureContext>, &taffy::style::Style)>>::call_mut
+  75.563%   18.876251s  taffy::compute::leaf::compute_leaf_layout::<<exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}::{closure#8}, taffy::style::Style, exact_kernel::style::handles::resolve_calc>
+  12.134%    3.031274s  <core::iter::adapters::peekable::Peekable<core::iter::adapters::map::Map<core::iter::adapters::filter_map::FilterMap<core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}>, unicode_linebreak::linebreaks::{closure#2}>, exact_textflow::walker::opportunities::{closure#2}>>>::next_if::<exact_textflow::walker::opportunities::{closure#4}>
+  11.022%    2.753442s  <core::iter::adapters::peekable::Peekable<core::iter::adapters::map::Map<core::iter::adapters::filter_map::FilterMap<core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}>, unicode_linebreak::linebreaks::{closure#2}>, exact_textflow::walker::opportunities::{closure#2}>> as core::iter::traits::iterator::Iterator>::next
+   9.716%    2.427259s  <core::iter::adapters::map::Map<core::iter::adapters::filter_map::FilterMap<core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}>, unicode_linebreak::linebreaks::{closure#2}>, exact_textflow::walker::opportunities::{closure#2}> as core::iter::traits::iterator::Iterator>::next
+   9.716%    2.427259s  <core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}> as core::iter::traits::iterator::Iterator>::try_fold::<(), core::iter::traits::iterator::Iterator::find_map::check<(usize, bool, bool), (usize, unicode_linebreak::BreakOpportunity), &mut unicode_linebreak::linebreaks::{closure#2}>::{closure#0}, core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>>
+   9.716%    2.427259s  <core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>> as core::iter::traits::iterator::Iterator>::try_fold::<(), <core::iter::adapters::scan::Scan<_, _, _> as core::iter::traits::iterator::Iterator>::try_fold::scan<(usize, u8), (u8, bool), (usize, bool, bool), (), core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>, unicode_linebreak::linebreaks::{closure#1}, core::iter::traits::iterator::Iterator::find_map::check<(usize, bool, bool), (usize, unicode_linebreak::BreakOpportunity), &mut unicode_linebreak::linebreaks::{closure#2}>::{closure#0}>::{closure#0}, core::ops::control_flow::ControlFlow<core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>>>
+   9.716%    2.427259s  <core::iter::adapters::filter_map::FilterMap<core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}>, unicode_linebreak::linebreaks::{closure#2}> as core::iter::traits::iterator::Iterator>::next
+   9.716%    2.427259s  <core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}> as core::iter::traits::iterator::Iterator>::find_map::<(usize, unicode_linebreak::BreakOpportunity), &mut unicode_linebreak::linebreaks::{closure#2}>
+   9.539%    2.382827s  <core::str::iter::CharIndices as core::iter::traits::iterator::Iterator>::try_fold::<(), core::iter::adapters::map::map_try_fold<(usize, char), (usize, u8), (), core::ops::control_flow::ControlFlow<core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>>, unicode_linebreak::linebreaks::{closure#0}, &mut <core::iter::adapters::scan::Scan<_, _, _> as core::iter::traits::iterator::Iterator>::try_fold::scan<(usize, u8), (u8, bool), (usize, bool, bool), (), core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>, unicode_linebreak::linebreaks::{closure#1}, core::iter::traits::iterator::Iterator::find_map::check<(usize, bool, bool), (usize, unicode_linebreak::BreakOpportunity), &mut unicode_linebreak::linebreaks::{closure#2}>::{closure#0}>::{closure#0}>::{closure#0}, core::ops::control_flow::ControlFlow<core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>>>
+   9.539%    2.382827s  <core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}> as core::iter::traits::iterator::Iterator>::try_fold::<(), &mut <core::iter::adapters::scan::Scan<_, _, _> as core::iter::traits::iterator::Iterator>::try_fold::scan<(usize, u8), (u8, bool), (usize, bool, bool), (), core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>, unicode_linebreak::linebreaks::{closure#1}, core::iter::traits::iterator::Iterator::find_map::check<(usize, bool, bool), (usize, unicode_linebreak::BreakOpportunity), &mut unicode_linebreak::linebreaks::{closure#2}>::{closure#0}>::{closure#0}, core::ops::control_flow::ControlFlow<core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>>>
+   8.407%    2.100238s  core::iter::adapters::map::map_try_fold::<(usize, char), (usize, u8), (), core::ops::control_flow::ControlFlow<core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>>, unicode_linebreak::linebreaks::{closure#0}, &mut <core::iter::adapters::scan::Scan<_, _, _> as core::iter::traits::iterator::Iterator>::try_fold::scan<(usize, u8), (u8, bool), (usize, bool, bool), (), core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>, unicode_linebreak::linebreaks::{closure#1}, core::iter::traits::iterator::Iterator::find_map::check<(usize, bool, bool), (usize, unicode_linebreak::BreakOpportunity), &mut unicode_linebreak::linebreaks::{closure#2}>::{closure#0}>::{closure#0}>::{closure#0}
+
+## allocator: top functions by self
+   0.781%    0.195214s  <alloc::raw_vec::RawVecInner>::non_null::<u8>
+   0.672%    0.167772s  <alloc::raw_vec::RawVecInner>::capacity
+   0.591%    0.147698s  <alloc::raw_vec::RawVecInner>::finish_grow
+   0.113%    0.028115s  <alloc::raw_vec::RawVecInner>::grow_one
+   0.075%    0.018788s  <alloc::raw_vec::RawVec<f32>>::grow_one
+   0.067%    0.016811s  <alloc::alloc::Global>::alloc_impl_runtime
+   0.055%    0.013862s  <hashbrown::raw::RawTableInner>::resize_inner::<alloc::alloc::Global>
+   0.051%    0.012827s  <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>
+   0.051%    0.012716s  <alloc::raw_vec::RawVecInner>::non_null::<exact_textflow::flow::Fragment>
+   0.048%    0.011943s  <alloc::raw_vec::RawVecInner>::try_allocate_in
+   0.047%    0.011845s  <alloc::raw_vec::RawVec<usize>>::grow_one
+   0.040%    0.009899s  <alloc::raw_vec::RawVecInner>::non_null::<f32>
+   0.040%    0.009874s  <alloc::raw_vec::RawVecInner>::non_null::<u32>
+   0.032%    0.007946s  <alloc::raw_vec::RawVec<exact_textflow::flow::Fragment>>::grow_one
+   0.032%    0.007944s  <alloc::raw_vec::RawVecInner>::current_memory
+   0.024%    0.005955s  <alloc::raw_vec::RawVecInner>::reserve
+   0.020%    0.004936s  <alloc::raw_vec::RawVecInner>::non_null::<exact_textflow::walker::Segment>
+   0.020%    0.004934s  <hashbrown::raw::RawTableInner>::drop_inner_table::<(u32, alloc::vec::Vec<exact_textflow::geometry::FlowShape>), alloc::alloc::Global>
+   0.016%    0.003975s  <alloc::raw_vec::RawVecInner>::grow_amortized
+   0.016%    0.003963s  <hashbrown::raw::RawTableInner>::reserve_rehash_inner::<alloc::alloc::Global>
+   0.016%    0.003962s  <alloc::raw_vec::RawVec<u32>>::grow_one
+   0.012%    0.002977s  <alloc::raw_vec::RawVec<alloc::vec::Vec<alloc::string::String>>>::grow_one
+   0.012%    0.002943s  <alloc::raw_vec::RawVecInner>::set_ptr_and_cap
+   0.008%    0.001990s  alloc::raw_vec::min_non_zero_cap
+   0.008%    0.001986s  <alloc::raw_vec::RawVecInner>::non_null::<usize>
+   0.008%    0.001984s  <alloc::raw_vec::RawVecInner>::non_null::<exact_kernel::text::Token>
+   0.008%    0.001978s  <hashbrown::raw::RawTableInner>::fallible_with_capacity::<alloc::alloc::Global>
+   0.008%    0.001957s  <alloc::raw_vec::RawVecInner>::non_null::<(u32, f32, f32, bool, bool, bool, exact_kernel::layout::publication::Shift)>
+   0.004%    0.001003s  <alloc::raw_vec::RawVec<core::option::Option<u32>>>::grow_one
+   0.004%    0.000993s  <alloc::raw_vec::RawVecInner>::non_null::<exact_kernel::generated::NodeType>
+   0.004%    0.000993s  <alloc::raw_vec::RawVecInner>::non_null::<exact_kernel::id::NodeKey>
+   0.004%    0.000990s  <std::alloc::System as core::alloc::global::GlobalAlloc>::realloc
+   0.004%    0.000985s  <alloc::raw_vec::RawVecInner>::non_null::<exact_textflow::geometry::FlowShape>
+   0.004%    0.000980s  <alloc::raw_vec::RawVecInner>::non_null::<(u32, exact_kernel::kernel::cover::HostCover)>
+
+## allocator: top functions by inclusive
+  11.873%    2.966068s  <alloc::raw_vec::RawVecInner>::grow_amortized
+  11.644%    2.908670s  <alloc::raw_vec::RawVecInner>::finish_grow
+  10.816%    2.702015s  <alloc::raw_vec::RawVecInner>::grow_one
+   8.582%    2.143758s  <alloc::alloc::Global as core::alloc::Allocator>::grow
+   8.582%    2.143758s  <alloc::alloc::Global>::grow_impl
+   8.582%    2.143758s  <alloc::alloc::Global>::grow_impl_runtime
+   8.582%    2.143758s  alloc::alloc::realloc_nonnull
+   8.566%    2.139809s  <std::alloc::System as core::alloc::global::GlobalAlloc>::realloc
+   3.480%    0.869270s  <alloc::raw_vec::RawVec<exact_textflow::flow::Fragment>>::grow_one
+   3.422%    0.854866s  <alloc::raw_vec::RawVec<f32>>::grow_one
+   2.512%    0.627412s  <alloc::alloc::Global as core::alloc::Allocator>::allocate
+   2.512%    0.627412s  <alloc::alloc::Global>::alloc_impl
+   2.512%    0.627412s  <alloc::alloc::Global>::alloc_impl_runtime
+   2.444%    0.610601s  alloc::alloc::alloc
+   2.390%    0.596952s  <alloc::raw_vec::RawVec<usize>>::grow_one
+   1.909%    0.476767s  <alloc::alloc::Global>::deallocate_impl
+   1.909%    0.476767s  alloc::alloc::dealloc_nonnull
+   1.909%    0.476767s  <alloc::alloc::Global as core::alloc::Allocator>::deallocate
+   1.909%    0.476767s  <alloc::alloc::Global>::deallocate_impl_runtime
+   1.755%    0.438315s  <alloc::raw_vec::RawVecInner>::deallocate
+   1.280%    0.319878s  <alloc::raw_vec::RawVecInner>::reserve
+   1.221%    0.304995s  <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>
+   0.781%    0.195214s  <alloc::raw_vec::RawVec<u8>>::ptr
+   0.781%    0.195214s  <alloc::raw_vec::RawVecInner>::non_null::<u8>
+   0.781%    0.195214s  <alloc::raw_vec::RawVecInner>::ptr::<u8>
+   0.766%    0.191270s  <alloc::raw_vec::RawVec<alloc::vec::Vec<alloc::string::String>>>::grow_one
+   0.672%    0.167772s  <alloc::raw_vec::RawVecInner>::capacity
+   0.584%    0.146008s  <alloc::raw_vec::RawVec<u32>>::grow_one
+   0.424%    0.105835s  <hashbrown::raw::RawTableInner>::reserve_rehash_inner::<alloc::alloc::Global>
+   0.410%    0.102540s  alloc::raw_vec::layout_array
+   0.408%    0.101872s  <hashbrown::raw::RawTableInner>::resize_inner::<alloc::alloc::Global>
+   0.406%    0.101402s  <alloc::raw_vec::RawVec<u8>>::reserve
+   0.345%    0.086152s  <alloc::raw_vec::RawVecInner>::try_allocate_in
+   0.345%    0.086152s  <alloc::raw_vec::RawVecInner>::with_capacity_in
+   0.332%    0.082972s  core::ptr::drop_glue::<alloc::raw_vec::RawVec<u8>>
+
+## driver: top functions by self
+   0.008%    0.001979s  <census_metrics::MeasuredAllocator as core::alloc::global::GlobalAlloc>::alloc
+   0.008%    0.001970s  census_metrics::allocated
+   0.002%    0.000398s  census_metrics::flow_metrics::{closure#0}
+
+## driver: top functions by inclusive
+  99.984%   24.976966s  census_metrics::main
+  99.980%   24.975973s  census_metrics::census_once
+  99.972%   24.973976s  census_metrics::flow_metrics
+  96.411%   24.084440s  census_metrics::flow_layout
+  40.927%   10.223978s  census_metrics::time::<(usize, usize), census_metrics::flow_metrics::{closure#0}>
+  40.919%   10.222014s  census_metrics::flow_metrics::{closure#0}
+   8.582%    2.143758s  <census_metrics::MeasuredAllocator as core::alloc::global::GlobalAlloc>::realloc
+   8.582%    2.143758s  __rustc::__rust_realloc
+   3.373%    0.842720s  census_metrics::flow_page
+   2.757%    0.688778s  <census_metrics::MeasuredAllocator as core::alloc::global::GlobalAlloc>::dealloc
+   2.757%    0.688778s  __rustc::__rust_dealloc
+   2.444%    0.610601s  <census_metrics::MeasuredAllocator as core::alloc::global::GlobalAlloc>::alloc
+   2.444%    0.610601s  __rustc::__rust_alloc
+   0.139%    0.034619s  census_metrics::allocated
+   0.137%    0.034243s  census_metrics::flow_patch
+   0.004%    0.000985s  census_metrics::collection_memory
+   0.004%    0.000984s  census_metrics::flow_metrics::{closure#1}

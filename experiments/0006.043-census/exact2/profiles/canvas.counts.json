@@ -1,0 +1,10 @@
+{
+  "cpu_us": 24779482,
+  "samples": 24997,
+  "self_categories_us": {
+    "dependency/system": 21077036,
+    "allocator": 1083615,
+    "first-party": 2618831
+  },
+  "direct_first_party_us": 3901845
+}

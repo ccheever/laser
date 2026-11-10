@@ -1,0 +1,11 @@
+{
+  "cpu_us": 24980933,
+  "samples": 25245,
+  "self_categories_us": {
+    "dependency/system": 16052685,
+    "allocator": 722738,
+    "first-party": 8202157,
+    "driver": 3353
+  },
+  "direct_first_party_us": 19095929
+}
