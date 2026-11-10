@@ -1,8 +1,7 @@
 // @ref LLP 0010#12-direction-panel--2026-11-09 — measurement before the prototype gate.
-import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
-import { createInflateRaw, inflateRawSync } from 'node:zlib';
 
 async function main() {
   const external = resolve(process.argv[2] ?? '../_src/a0b');

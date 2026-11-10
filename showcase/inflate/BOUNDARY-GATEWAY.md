@@ -108,18 +108,21 @@ the table distinguishes an explicit DEFLATE decoder from a codec accepting PNG.
 
 | [observed] Surface | Decoder entry / scope |
 |---|---|
-| Rust PNG display | `host/linux/src/image/png.rs:492–570`: png 0.18.1/fdeflate 0.3.7, row decode in the shared painted host; includes Android's PNG path. `host/linux/Cargo.toml:75` and Cargo.lock pin it. |
+| Rust PNG display | `host/linux/src/image/png.rs:492–570`: png 0.18.1/fdeflate 0.3.7, row decode in the shared painted host; includes Windows and Android PNG paths. `host/linux/Cargo.toml:75` and Cargo.lock pin it. |
 | Terminal PNG display | `host/terminal/src/image.rs:67–75`: `png::Decoder`/`next_frame`; same pinned png dependency. |
 | Apple raster/canvas/snapshot/thumbnail | ImageIO at `host/apple/Sources/ExactKit/RasterImage.swift:423–428`, `AnimatedRaster.swift:173–177,227–228`, `AtomIcons.swift:120–123`, `Picker.swift:209–229`, `Mac/PictureInPictureWindowMac.swift:169–170`; `ExactSurfaces/Canvas2DImage.swift:166–167`; `ExactSnapshot/SnapshotLeaves.swift:386–409`; `host/ink/src/image/apple.rs:100–130`. PNG decoding is platform-owned. |
-| Image editing/uploads | `data/src/image/apple.rs:295–298,442,501` and `apple_transform.rs:179,268,781` use ImageIO. Android's `host/android/canvas/src/main/java/dev/exact/canvas/ImageCodec.kt:60–69` uses ImageDecoder. Windows `host/linux/src/image/windows.rs:36–39` uses WIC. Browser `host/web/storage-image.js` uses browser bitmap/canvas codecs. |
+| Image editing/uploads | `data/src/image/apple.rs:295–298,442,501` and `apple_transform.rs:179,268,781` use ImageIO. Android's `host/android/canvas/src/main/java/dev/exact/canvas/ImageCodec.kt:60–69` uses ImageDecoder. Browser `host/web/storage-image.js:236–242,287` uses browser bitmap/canvas codecs. |
 | App-owned photo editor | `apps/photo-editor/modules/apple/PhotoEditor.swift:281–290` uses ImageIO. |
-| Game bake (tool, not shipped gateway) | `game/bake/src/lib.rs:467–470` uses `image::ImageReader::decode`, with PNG enabled in `game/bake/Cargo.toml:10`; glTF texture imports also use image codecs. |
+| Game bake (tool, not shipped gateway) | `game/bake/src/lib.rs:467–470` uses `image::ImageReader::decode`, with PNG enabled in `game/bake/Cargo.toml:10`; `lib.rs:69`'s glTF import also decodes texture images. |
 | Vendored optional Vello debug layer | `vendor/vello/src/scene.rs:747` calls png::Decoder for a debug texture; not the gateway. |
 | Tooling/tests only | `scripts/png.mjs:25`, `host/web/tests/collection.mjs:236` inflate PNG IDAT; `host/render/tests/it/serve.rs:655`, `scripts/install-page.test.mjs:692`, `game/bench/feel.mjs:540–542` gunzip responses/recordings; fixture `world.test.ts:723–755` uses createInflate. Hermes installer/build support's `build_support.rs:2026,2264,2381` gunzips downloaded bundles. |
 
 [observed] The tracked explicit application DEFLATE call sites found are the
 gateway and Rust PNG paths above. Render/server gzip code is **encoding**
 (`host/render/src/encode.rs:133–138`, `stream.rs:146–149`, `host/web/serve.mjs:1129`).
+Windows' WIC entry `host/linux/src/image/windows.rs:36–39` handles the display
+path marked JPEG/GIF/WebP (`jpeg.rs:1–11`, `png.rs:476–477`); PNG takes the
+Rust path above, so WIC is not counted as another confirmed PNG inflate site.
 [inferred] Browser/OS HTTP stacks may transparently decode gzip bodies, as
 they may decode PNG internally; this source survey is not an audit of their
 untracked implementation or a promise that all transitively linked code was enumerated.

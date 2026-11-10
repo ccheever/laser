@@ -119,6 +119,12 @@ messages, never a partial-cell comparison disguised as full streaming coverage.
 [Full table](recorded/timing-table.md), [per-message values](recorded/timing-per-message.jsonl),
 [session medians](recorded/timing-session-medians.jsonl), [noise/sizes](recorded/timing-summary.json).
 
+[observed] [Additional artifact hashes](recorded/artifact-hashes.json) retain
+every generated input script/HBC, fetched archive and actual library flags.
+They supplement the build receipt without rewriting its hash in the accepted
+session environment records. The recorded harness source hashes name the
+exact C/JS callback/timer code used in those sessions.
+
 ## Reproduce on Studio A
 
 [observed] All commands run from the lane worktree except the explicitly
