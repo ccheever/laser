@@ -1,0 +1,9 @@
+name = "derive"
+defaultTargets = ["Derive", "derive-diff"]
+
+[[lean_lib]]
+name = "Derive"
+
+[[lean_exe]]
+name = "derive-diff"
+root = "Diff"
