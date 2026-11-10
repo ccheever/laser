@@ -58,8 +58,8 @@ Every row has start/end uptime in `measurements-port1a.json`; start load is belo
 | T1 wall 2 | 64.639 / 11.221 | 34.151 / 10.999 | 5.33 5.42 5.73 → 4.88 5.28 5.65 |
 | T1 wall 3 | 66.295 / 11.222 | 34.884 / 10.996 | 4.83 5.23 5.62 → 11.48 7.31 6.38 |
 | T2 fresh wall 1 | 404.863 / 64.693 | 291.807 / 64.692 | 10.80 7.52 6.48 → 7.06 4.94 5.43 |
-| T2 fresh wall 2 | pending | pending | pending → pending |
-| T2 fresh wall 3 | pending | pending | pending → pending |
+| T2 fresh wall 2 | 393.587 / 64.692 | 289.784 / 64.692 | 2.38 3.53 4.65 → 2.74 3.47 4.29 |
+| T2 fresh wall 3 | 390.309 / 64.691 | 312.796 / 64.692 | 5.71 4.42 4.40 → 2.34 2.94 3.65 |
 | Clean package build | 380.035 / 3.715 | 247.089 / 3.741 | 1.87 2.69 3.45 → 2.61 3.10 3.42 |
 
 [observed] The family median is 104.641 → 2.869 s
@@ -79,7 +79,9 @@ receipt checking, import/hash/audit/cache/scheduling/replay/writes and shutdown.
 
 [observed] T2 uses `lake env leanchecker --fresh Lz4W.Headline`, serial, including
 its full imported module closure. Historical reference: 413.606 s / 64.620 GB
-([PROFILE.md](../showcase/checking/PROFILE.md)). T2 repetitions are still running.
+([PROFILE.md](../showcase/checking/PROFILE.md)). T2 repetitions are complete.
+[observed] Current T2 medians are 393.587 → 291.807 s;
+the fresh-replay total peak remains approximately 64.7 GB.
 The cold bootstrap, cache populations and failed/stopped setup attempts are
 retained separately in the ledger and excluded from the primary comparison.
 
@@ -89,8 +91,9 @@ expanded argv, tool/selection hashes, UTC and uptime accompany every ledger row.
 Use fresh tags. Clean builds remove only package outputs, keeping dependencies
 warm; `lake --no-cache build Lz4W` uses one worker. T1 uses `check_delta.py TAG
 PACKAGE` and four workers. Fresh replays/builds hold the machine-wide heavy lock;
-all process outputs stay in this worktree. The working-port `npm run check` passed;
-final checks follow the measurements.
+all process outputs stay in this worktree. Final `npm run check`, exact pins/axioms,
+forbidden-construct scan and byte-for-byte image regeneration all pass;
+no proof source changed during replay.
 
 [inferred] Reviewer first checks `Image.decoded_eq`, its two transport lemmas,
 the unchanged `instructions`, and statement pins; then the full T1 composition

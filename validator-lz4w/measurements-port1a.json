@@ -1,7 +1,7 @@
 {
   "format": "lz4w-port1a-measurements-v1",
   "unofficial": true,
-  "status": "partial",
+  "status": "complete",
   "baseline": "fc016771110e239029adb1851521ba1087bb3282",
   "proof_source_commit": "8ddf1658ea08364a52efd188199131e2fabd5542",
   "method": {
@@ -29,7 +29,13 @@
       "showcase/checking/lz4-image.selection": "d7171fa0d642a56f259459e136df67dff8861bd312b281cdcf5b9667770e2f26",
       "validator-lz4w/decode-family.selection": "b5174fc04edb46f7f1732839ac56d7826722873e21df7b17d017795b542c7774",
       "validator-lz4w/measure_port.py": "13dd9a2e7128617a8ea7c5e3c3229c7d7e4da41db2234f11a623462a832816b7",
-      "validator-lz4w/tools/guard.py": "497fd54c7f623e8bd43a9027d68f4cd643ab05752ffb2c84bf391d63dad6e221"
+      "validator-lz4w/tools/guard.py": "497fd54c7f623e8bd43a9027d68f4cd643ab05752ffb2c84bf391d63dad6e221",
+      "validator-lz4w/check_delta.py": "adb96631d5ece5683142f142542c2572377e2ad5682d4364a4f4a4f30ddafc1f",
+      "validator-lz4w/check_port.py": "c2018525d2b93c0c4f9c847df75bea4281285390f834d9e332f862d49c255804",
+      "validator-lz4w/check_image.py": "383789bb290d93fa9769e6b3c42865bb767f316afa938606eae5de10ff0a5952",
+      "validator-lz4w/tools/PortPins.lean": "e1077fcab3fc26da4303dca6d92b92061197826c3775fbf4985faa9933f11ba2",
+      "validator-lz4w/tools/ExportTable.lean": "a22c3434bdba0df5dad7220b302a108439b0cade6abbc347519d3eabefb7390f",
+      "validator-lz4w/image-template.txt": "f3fbc1e61ba39dcdd9afc045480090faaf3fa39770fe4c84de108f23bdb64eb6"
     },
     "leanchecker_binary_sha256": "cfde41cb11dde58c84e9c60c551fd104bb2fc1104ad44dca932a923120272a35",
     "leanchecker_mtime_ns": 1790271958000000000
@@ -674,6 +680,94 @@
       "metadata_sha256": "b32c696d66c5be2ac2bc49414e73a35e5f5369a06d26eedc6b4959c8f9ff89ea"
     },
     {
+      "tag": "t2-before-2",
+      "command": [
+        "lake",
+        "env",
+        "leanchecker",
+        "--fresh",
+        "Lz4W.Headline"
+      ],
+      "cwd": "raw/port1a/baseline",
+      "utc": "2026-11-10T07:08:34.506785+00:00",
+      "uptime_start": "23:08  up 18 days,  9:27, 1 user, load averages: 2.38 3.53 4.65",
+      "unofficial": true,
+      "heavy_lock": true,
+      "rc": 0,
+      "wall_s": 393.587260667,
+      "peak_bytes": 64691552256,
+      "wait4_maxrss_bytes": 64620544000,
+      "uptime_end": "23:15  up 18 days,  9:34, 1 user, load averages: 2.74 3.47 4.29",
+      "category": "primary",
+      "metadata_sha256": "92c6f710d1ecce1c9cdc7e76097e9a30f59bbdd2a6463603faaec849e6878b81"
+    },
+    {
+      "tag": "t2-after-2",
+      "command": [
+        "lake",
+        "env",
+        "leanchecker",
+        "--fresh",
+        "Lz4W.Headline"
+      ],
+      "cwd": "validator-lz4w",
+      "utc": "2026-11-10T07:15:08.128983+00:00",
+      "uptime_start": "23:15  up 18 days,  9:34, 1 user, load averages: 2.74 3.47 4.29",
+      "unofficial": true,
+      "heavy_lock": true,
+      "rc": 0,
+      "wall_s": 289.78425258299995,
+      "peak_bytes": 64691896320,
+      "wait4_maxrss_bytes": 64620920832,
+      "uptime_end": "23:19  up 18 days,  9:39, 1 user, load averages: 5.71 4.42 4.40",
+      "category": "primary",
+      "metadata_sha256": "86a0222edcfb10e81bb50394b431bb144050bb77f0d2e08b85529508a32e0d0a"
+    },
+    {
+      "tag": "t2-before-3",
+      "command": [
+        "lake",
+        "env",
+        "leanchecker",
+        "--fresh",
+        "Lz4W.Headline"
+      ],
+      "cwd": "raw/port1a/baseline",
+      "utc": "2026-11-10T07:19:57.954535+00:00",
+      "uptime_start": "23:19  up 18 days,  9:39, 1 user, load averages: 5.71 4.42 4.40",
+      "unofficial": true,
+      "heavy_lock": true,
+      "rc": 0,
+      "wall_s": 390.309099667,
+      "peak_bytes": 64690585600,
+      "wait4_maxrss_bytes": 64619823104,
+      "uptime_end": "23:26  up 18 days,  9:45, 1 user, load averages: 2.34 2.94 3.65",
+      "category": "primary",
+      "metadata_sha256": "97eeb04b30274f58d6fe0a26da61bc58ee48021eef9bd14ac176808f8decfb83"
+    },
+    {
+      "tag": "t2-after-3",
+      "command": [
+        "lake",
+        "env",
+        "leanchecker",
+        "--fresh",
+        "Lz4W.Headline"
+      ],
+      "cwd": "validator-lz4w",
+      "utc": "2026-11-10T07:26:28.299749+00:00",
+      "uptime_start": "23:26  up 18 days,  9:45, 1 user, load averages: 2.34 2.94 3.65",
+      "unofficial": true,
+      "heavy_lock": true,
+      "rc": 0,
+      "wall_s": 312.795750541,
+      "peak_bytes": 64691617792,
+      "wait4_maxrss_bytes": 64620822528,
+      "uptime_end": "23:31  up 18 days,  9:51, 1 user, load averages: 5.80 5.38 4.59",
+      "category": "primary",
+      "metadata_sha256": "085f46af18f1ff7efdae1fd5398d4535b78fd62c221413afa3d4b79720f1bb03"
+    },
+    {
       "tag": "baseline-build",
       "command": [
         "lake",
@@ -1001,5 +1095,50 @@
       "before": "3be3b5b5ff587042535500c9173cb05d27c6bc8287d6a92cf6b48acda6954fa4",
       "after": "0bec0d0c644f06fca50e6f77f0718cfd130fa28819fce328cdfde2530b194c5f"
     }
-  ]
+  ],
+  "final_validation": {
+    "image_regeneration_sha256": "e42bf192e53fd78a85d79abc726449056a0e9f6fb3954ecc3ffbe678e7abd919",
+    "image_generation_byte_identical": true,
+    "pins_metadata": {
+      "tag": "final-pins",
+      "command": [
+        "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+        "validator-lz4w/check_port.py",
+        "--tag",
+        "final"
+      ],
+      "cwd": ".",
+      "utc": "2026-11-10T07:31:51.039047+00:00",
+      "uptime_start": "23:31  up 18 days,  9:51, 1 user, load averages: 5.22 5.27 4.56",
+      "unofficial": true,
+      "heavy_lock": false,
+      "rc": 0,
+      "wall_s": 7.555519833,
+      "peak_bytes": 2692988928,
+      "wait4_maxrss_bytes": 2570158080,
+      "uptime_end": "23:31  up 18 days,  9:51, 1 user, load averages: 5.20 5.26 4.56"
+    },
+    "proof_source_scan_files": 130,
+    "forbidden_constructs": [],
+    "npm_check": {
+      "tag": "final-caps",
+      "command": [
+        "npm",
+        "run",
+        "check"
+      ],
+      "cwd": ".",
+      "utc": "2026-11-10T07:31:58.762660+00:00",
+      "uptime_start": "23:31  up 18 days,  9:51, 1 user, load averages: 5.20 5.26 4.56",
+      "unofficial": true,
+      "heavy_lock": false,
+      "rc": 0,
+      "wall_s": 4.947959958,
+      "peak_bytes": 235552768,
+      "wait4_maxrss_bytes": 69107712,
+      "uptime_end": "23:32  up 18 days,  9:51, 1 user, load averages: 4.94 5.21 4.54"
+    },
+    "port_report_lines": 100,
+    "proof_sources_unchanged_since": "8ddf1658ea08364a52efd188199131e2fabd5542"
+  }
 }
