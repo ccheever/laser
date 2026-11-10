@@ -922,3 +922,74 @@ what ccheever proposed ("might need a tile compiler"), so the
 disagreement went to ccheever rather than to another round. [confirmed]
 ccheever, 2026-10-27: "let's build the tile compiler now". The deferral is
 overridden, and the panel's other findings stand (§5.7).
+
+## 12. Direction panel — 2026-11-09
+
+[confirmed] ccheever, 2026-11-09: "Should we re-ask the question again: What
+should we do from here that might be compelling if we care about (a) fast
+executing code (b) verfificable code (c) fast building code (d) leveraging
+GPUs ?" Then: "If there end up being 2 or 3 directions worth exploring in
+parallel we can do that, if we think they are plausibly high ROI".
+
+[observed] Three seats answered, mutually blind, in one pass, on a packet
+of the project's state at `fc016771`:
+[input](reviews/0010-faster-than-rust-cpu-and-gpu.direction.panel-input.md),
+[GPT](reviews/0010-faster-than-rust-cpu-and-gpu.direction.astra.md),
+[Claude](reviews/0010-faster-than-rust-cpu-and-gpu.direction.fable.md),
+[xAI](reviews/0010-faster-than-rust-cpu-and-gpu.direction.grok.md). Muse
+refused: its model was not found. The packet was written by the
+orchestrating session of [LLP 0006.043.000](0006.043.000-derivation-program.plan.md)
+(Claude Fable 5.2), not by this document's author session. It listed
+candidate directions without ranking them.
+
+[observed] **Direction: converged, three of three.** Fund first a proved
+decoder at the hand-tuned ceiling on a path a product runs. All three
+named DEFLATE for exact2 (PNG and the Excord gateway): strict, proved
+against a short declarative specification, behind a C ABI. Confidence:
+GPT 76, Claude 62, xAI 62.
+
+[observed] Agreed by all three seats:
+
+- **Prototype before proof.** Unproved words for the hot loop, timed
+  against a C decoder named in advance. Stop if they are worse than 1.10×,
+  if they need instruction forms the model lacks, or if no product
+  boundary qualifies. Box: 15–24 lane-hours.
+- **GPU inference second, and boxed.** Real weights, token agreement,
+  sixteen layers, quiet-machine timings. If the lead over MLX does not
+  survive, bind MLX and stop, as §5.7.5 says. xAI: retime the existing
+  layer on a quiet machine first. GPT: add no GPU compiler features until
+  that result exists.
+- **Cheap checking, narrowed.** Port the demonstrated levers for proofs
+  of LZ4's size. The 60-second bar for lexer images is not the campaign.
+- **The Rust floor stays at measurement.** Finish the profiles of phase
+  0; defer phase 1.
+- **Bulk derivations (LLP 0006.043):** one bounded certificate
+  experiment, and no framework or language change now.
+- **Stop:** further lexer images, and any certified-optimizer search.
+- **The frame.** Holding all four properties as one target is wrong for
+  the next result. xAI keeps this document's accepted headline (distance
+  to hand-tuned code, the proof tier, the lane-hours) on a path a product
+  runs. Claude: "where must the incumbent choose between safe and fast,
+  and can Laser refuse that choice?" GPT: "What useful computation can
+  agents deliver near the hardware ceiling, with an explicit correctness
+  guarantee, at a reproducible cost to produce and revise?"
+
+[observed] Two seats added the consequence: these are proved-kernel
+results, not language results. The words sit beside Laser, and
+source-level assurance of ordinary Laser code remains open.
+
+[inferred] Single-seat points. Claude asks that the result include a
+fresh replay within 10 minutes and 32 GB, "so a stranger can rerun it",
+and would accept the cached replay as the per-merge record
+(LLP 0010.002 §6, option (ii)). Claude also says it knows of no
+functionally verified DEFLATE at that speed, unchecked; the first lane
+checks that before anything is claimed. On validating clang's output
+(§4.4), xAI and Claude would not start and GPT would allow one bounded
+probe later.
+
+[inferred] This is the panel's advice and the orchestrating agent's
+reading of it, not a decision. ccheever's allowance for two or three
+parallel directions covers the exploratory first steps. They are tracked
+in LLP 0006.043.000 §6. Shipping into exact2, the per-merge record and
+the merge-check pipeline remain ccheever's to decide.
+
