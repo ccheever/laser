@@ -1,0 +1,320 @@
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 40.77325ms, 20,000 in 168.580459ms, growth 4.1x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.22s
+
+Running iteration 2 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 39.621ms, 20,000 in 152.800292ms, growth 3.9x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.21s
+
+Running iteration 3 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 42.969209ms, 20,000 in 167.9065ms, growth 3.9x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 4 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 41.800292ms, 20,000 in 174.502334ms, growth 4.2x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 5 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 42.3005ms, 20,000 in 169.895166ms, growth 4.0x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 6 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 40.037542ms, 20,000 in 174.3865ms, growth 4.4x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 7 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 38.567125ms, 20,000 in 166.113083ms, growth 4.3x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.22s
+
+Running iteration 8 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 41.574917ms, 20,000 in 184.029625ms, growth 4.4x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.24s
+
+Running iteration 9 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 41.964291ms, 20,000 in 172.922625ms, growth 4.1x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 10 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 41.132208ms, 20,000 in 173.550709ms, growth 4.2x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 11 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 40.507625ms, 20,000 in 166.537125ms, growth 4.1x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.22s
+
+Running iteration 12 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 40.212083ms, 20,000 in 168.879625ms, growth 4.2x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.22s
+
+Running iteration 13 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 41.071083ms, 20,000 in 166.270541ms, growth 4.0x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.22s
+
+Running iteration 14 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 39.932208ms, 20,000 in 167.180917ms, growth 4.2x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.22s
+
+Running iteration 15 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 40.823625ms, 20,000 in 169.894916ms, growth 4.2x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.22s
+
+Running iteration 16 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 40.194625ms, 20,000 in 165.352708ms, growth 4.1x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.22s
+
+Running iteration 17 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 42.92525ms, 20,000 in 165.150875ms, growth 3.8x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.22s
+
+Running iteration 18 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 42.350209ms, 20,000 in 160.051708ms, growth 3.8x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.22s
+
+Running iteration 19 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 42.5115ms, 20,000 in 171.588625ms, growth 4.0x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 20 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 41.090083ms, 20,000 in 171.41725ms, growth 4.2x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 21 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 40.069375ms, 20,000 in 172.752666ms, growth 4.3x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 22 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 41.481916ms, 20,000 in 178.515125ms, growth 4.3x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 23 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 41.28625ms, 20,000 in 177.74175ms, growth 4.3x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 24 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 41.199125ms, 20,000 in 174.719417ms, growth 4.2x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 25 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 40.510958ms, 20,000 in 175.427417ms, growth 4.3x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 26 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 42.603292ms, 20,000 in 172.146125ms, growth 4.0x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 27 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 42.540416ms, 20,000 in 176.646292ms, growth 4.2x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 28 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 41.750125ms, 20,000 in 177.222875ms, growth 4.2x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 29 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 41.48225ms, 20,000 in 143.52675ms, growth 3.5x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.20s
+
+Running iteration 30 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 30.0435ms, 20,000 in 173.98175ms, growth 5.8x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.22s
+
+Running iteration 31 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 42.5565ms, 20,000 in 173.17825ms, growth 4.1x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 32 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 42.946416ms, 20,000 in 175.143167ms, growth 4.1x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 33 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 42.065959ms, 20,000 in 167.358667ms, growth 4.0x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.22s
+
+Running iteration 34 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 41.942ms, 20,000 in 171.9565ms, growth 4.1x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 35 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 40.766042ms, 20,000 in 161.148541ms, growth 4.0x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.22s
+
+Running iteration 36 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 41.957167ms, 20,000 in 178.079167ms, growth 4.2x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 37 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 42.595083ms, 20,000 in 166.503084ms, growth 3.9x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.22s
+
+Running iteration 38 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 43.819166ms, 20,000 in 160.944792ms, growth 3.7x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.22s
+
+Running iteration 39 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 42.189792ms, 20,000 in 170.630208ms, growth 4.0x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+Running iteration 40 of 40...
+
+running 1 test
+test born_rows_in_one_commit_grow_linearly ... born rows: 5,000 in 42.280125ms, 20,000 in 172.320708ms, growth 4.1x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.23s
+
+All tasks terminated.
