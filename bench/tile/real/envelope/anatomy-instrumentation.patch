@@ -1,0 +1,129 @@
+diff -ru -x t laser-tile/src/layer_bound.rs /Users/ccheever/projects/laser-lanes/_src/b2/inst/crates/laser-tile/src/layer_bound.rs
+--- laser-tile/src/layer_bound.rs	2026-11-10 00:15:00
++++ /Users/ccheever/projects/laser-lanes/_src/b2/inst/crates/laser-tile/src/layer_bound.rs	2026-11-10 00:17:01
+@@ -49,6 +49,17 @@
+ }
+ 
+ const TINY: f64 = f32::MIN_POSITIVE as f64;
++pub(super) fn rep(name: &str, e: &Error) {
++    let mx = e.each.iter().copied().fold(0.0, f64::max);
++    let am = e.each.iter().position(|&v| v == mx).unwrap_or(0);
++    let lm = e.local.iter().copied().fold(0.0, f64::max);
++    eprintln!("ANAT {name}: max_each={mx:.6e} at {am} l2={:.6e} l2_each={:.6e} max_local={lm:.6e} l2_local={:.6e} n={}", e.l2, l2(&e.each), l2(&e.local), e.each.len());
++}
++pub(super) fn repv(name: &str, e: &[f64]) {
++    let mx = e.iter().copied().fold(0.0, f64::max);
++    let am = e.iter().position(|&v| v == mx).unwrap_or(0);
++    eprintln!("ANAT {name}: max={mx:.6e} at {am} l2={:.6e} n={}", l2(e), e.len());
++}
+ 
+ fn checked(reference: &[f32], e: Vec<f64>, name: &str) -> Result<Vec<f64>> {
+     if reference.len() != e.len()
+@@ -351,6 +362,11 @@
+                 * PAD
+                 / lower;
+             out[head * 64 + j] = numerical + propagated + (1.0 + vmax) * (PAD - 1.0);
++            if j == 0 || propagated > 1e-3 { if j==0 {
++            let smax = shifts.iter().copied().fold(0.0, f64::max);
++            let sapp = shifts[LEN];
++            eprintln!("ANAT_HEAD {head} products={products:.4e} vmax={vmax:.4e} eta={eta:.4e} numerical={numerical:.4e} propagated_j0={propagated:.4e} lower={lower:.6e} shift_max={smax:.4e} shift_append={sapp:.4e} p_append={:.4e} maxscore={maxscore:.4}", probs[LEN]);
++            }}
+         }
+     }
+     Ok(Error::new(checked(
+@@ -377,6 +393,7 @@
+         &zero,
+         floats(r, "norm1")?,
+     )?;
++    rep("norm1", &n1);
+     let qraw = floats(r, "qkv_raw")?;
+     let qkv = dot(
+         p(Stage::NormQkv),
+@@ -386,6 +403,7 @@
+         qraw,
+         false,
+     )?;
++    rep("qkv", &qkv);
+     let trig = floats(input, "trig")?;
+     let q = rotate(&qraw[..H], &qkv.each[..H], trig, floats(r, "q")?)?;
+     let mut kr = qraw[H..H + 512].to_vec();
+@@ -410,7 +428,9 @@
+             }
+         }
+     }
++    repv("q_rot", &q); repv("k_append", &ke); repv("v_append", &ve);
+     let a = attention(plan, r, &q, &ke, &ve)?;
++    rep("attn", &a);
+     let o = dot(
+         p(Stage::OutputResidual),
+         weights(input, "o")?,
+@@ -419,6 +439,7 @@
+         floats(r, "o_raw")?,
+         true,
+     )?;
++    rep("o", &o);
+     let resid = residual(
+         floats(r, "o_raw")?,
+         floats(input, "x")?,
+@@ -426,6 +447,7 @@
+         &zero,
+         floats(r, "resid")?,
+     )?;
++    rep("resid", &resid);
+     let n2 = norm(
+         p(Stage::NormGateUp),
+         floats(r, "resid")?,
+@@ -433,6 +455,7 @@
+         &resid,
+         floats(r, "norm2")?,
+     )?;
++    rep("norm2", &n2);
+     let gu = dot(
+         p(Stage::NormGateUp),
+         weights(input, "gu")?,
+@@ -441,7 +464,9 @@
+         floats(r, "gu_raw")?,
+         true,
+     )?;
++    rep("gu", &gu);
+     let ff = silu(floats(r, "gu_raw")?, &gu, floats(r, "ff")?)?;
++    rep("ff", &ff);
+     let d = dot(
+         p(Stage::DownResidual),
+         weights(input, "down")?,
+@@ -450,6 +475,7 @@
+         floats(r, "down_raw")?,
+         false,
+     )?;
++    rep("down", &d);
+     let out = residual(
+         floats(r, "down_raw")?,
+         floats(r, "resid")?,
+@@ -457,13 +483,16 @@
+         &resid,
+         floats(r, "out")?,
+     )?;
++    rep("out_forward", &out);
+     let linearized = ffn::propagate(input, r, &resid, &n2, &gu, &ff, &d, &out)?;
++    repv("out_affine", &linearized);
+     let out = out
+         .each
+         .iter()
+         .zip(linearized)
+         .map(|(&a, b)| a.min(b))
+         .collect::<Vec<_>>();
++    repv("out_final", &out);
+     Ok(out)
+ }
+ 
+diff -ru -x t laser-tile/src/layer_bound_ffn.rs /Users/ccheever/projects/laser-lanes/_src/b2/inst/crates/laser-tile/src/layer_bound_ffn.rs
+--- laser-tile/src/layer_bound_ffn.rs	2026-11-10 00:15:00
++++ /Users/ccheever/projects/laser-lanes/_src/b2/inst/crates/laser-tile/src/layer_bound_ffn.rs	2026-11-10 00:17:01
+@@ -108,6 +108,7 @@
+             remainder_factor = remainder_factor.max(w * (a + (a * a + 1.5625).sqrt()) / 2.0);
+         }
+         let nonlinear = (remainder_box * PAD).min(remainder_factor * gu.l2.powi(2) * PAD);
++        if i == 0 || i == 1301 || i == 1757 { eprintln!("ANAT_FFN row {i}: linear={linear:.4e} rownorm={rownorm:.4e} norm_extra={norm_extra:.4e} norm_rem={norm_remainder:.4e} numerical={:.4e} nonlinear={nonlinear:.4e} down_local={:.4e} out_local={:.4e} linear_box={:.4e} linear_l2={:.4e}", numerical*PAD, down.local[i], out.local[i], linear_box*PAD, (linear2*PAD).sqrt()*resid.l2*PAD); }
+         result[i] = linear
+             + rownorm * norm_extra
+             + numerical * PAD
