@@ -98,6 +98,23 @@ lets the end-of-input rule read only the last state.
    executable check fails for the fast step (sed mutation of `relB`, then
    `lake exe derive-diff`); with the guard it passes for both steps.
 
+## UTF-8 on paper
+
+[inferred] `validator/Validator/Utf8/Automaton.lean` fits as follows. The
+reference is a `Serial` over byte classes: state `Phase`, step
+`transition`, no emission, `accept q := q == 0`. The fast form is two stages:
+a window of three classes (rung 2, `WindowCert` with `k = 3`, padding the
+ASCII class) whose output is `errorClass p3 p2 p1 b != 0`, then an OR
+reduction (rung 3), with `clean p3 p2 p1` as the end-of-input rule.
+`local_step` and `local_eof` are per-kernel obligations of exactly the
+loop-free kind O1–O8 are. One gap: `scan_run` relates the two forms by
+a *relation* with an existential witness (`∃ q`, the phase is
+`feed q [p3, p2, p1]` and is not rejecting), not by a function of states,
+and only until rejection. Lemma (i) as stated is functional, so it does not
+cover UTF-8. A relational simulation "until the sticky flag is set" would
+cover both, and (h) already has that shape for blocks. I did not state it;
+it is question 7 below.
+
 ## Obligations
 
 [inferred] Domain, whether it is loop-free, and the closer I expect. The
@@ -131,11 +148,14 @@ cost is the open number.
 ## Differential
 
 [observed] `./diff.sh` (from `validator-derive/`) builds, lists tracked
-`*.json`/`*.jsonl` files of at most 1 MiB, assembles the words, and runs
-`derive-diff` twice. Generated families only (`lake exe derive-diff`):
+`*.json`/`*.jsonl` files of at most 256 KiB, assembles the words, dumps every
+case, runs the words on them, and runs `derive-diff --words` (3 min 5 s on
+Studio A; log in `.lake/diff-full.log`, not tracked). `lake exe derive-diff`
+alone runs the generated families and obligation checks in 6 s.
 
 | Family | Cases |
 |---|---:|
+| Tracked JSON files ≤ 256 KiB (3,407), each unchanged, 4 truncations, 3 byte flips (the harness's scheme) | 27,256 |
 | Harness directed, depth to 2048, long exponent, invalid UTF-8 in strings | 94 |
 | Harness truncations of both small fixtures | 54 |
 | Harness exhaustive byte substitutions of both fixtures | 13,824 |
@@ -147,10 +167,10 @@ cost is the open number.
 | Unterminated strings | 13 |
 | Bytes 0x00–0x20 in and out of strings at 60–66 | 924 |
 | Random lexical streams, lengths 0–299 | 20,000 |
-| **Total** | **45,322**: 21,316 accepted, 24,006 refused, **0 disagreements** |
+| **Total** | **72,578**: 42,828 accepted, 29,750 refused, **0 disagreements** |
 
 [observed] Reference, block model and fast-path block model agree on all
-45,322. Four mutations of the block model (no inside carry, no escape carry,
+72,578 (45,322 of them generated). Four mutations of the block model (no inside carry, no escape carry,
 no scalar carry in, scalar carry out forced false) each produce 172–2,472
 disagreements.
 
@@ -160,10 +180,9 @@ blocks with random valid counts, for both block steps. All pass.
 
 [observed] **The stage-1 words.** `words/words_index.c` calls
 `json_stage1_index` assembled from `showcase/json/proto/stage1.s`, with 64
-bytes of 0xFF padding, and checks the sentinel. Reference against the words,
-generated families: valid UTF-8, 16,115 cases, **0 disagreements**; other
-inputs, 29,207 cases, 1,189 disagreements, **every one containing 0xFF**.
-FILE-CORPUS-RESULT
+bytes of 0xFF padding, and checks the sentinel. Reference against the words
+on all 72,578 cases: valid UTF-8, 36,557 cases, **0 disagreements**; other
+inputs, 36,021 cases, 1,189 disagreements, **every one containing 0xFF**.
 
 [observed] **Finding: the words treat 0xFF as whitespace.** `Lwhitespace`
 in `stage1.s` ends in 255 at nibble 15, and the classifier tests
@@ -204,6 +223,8 @@ instead, which took about ten minutes.
    lemmas (a), (b), (d) are exercised by a real schedule?
 6. `valid` is trivial for this kernel. Does D1 still count as a test of the
    interface's length bounds, or does that need a second kernel?
+7. Should (i) be replaced by a relational simulation that holds until a
+   sticky failure flag is set, so that UTF-8's `scan_run` is an instance?
 
 ## Contradictions between the brief and the repository
 
@@ -215,4 +236,6 @@ instead, which took about ten minutes.
 
 ## Time
 
-WALL-CLOCK
+[observed] 21:30 to 22:10 PST on 2026-11-09 by `date`, about 40 minutes,
+of which the corpus run was 3 and an abandoned first corpus run (all cases
+held in memory, 12 GB resident) about 4.

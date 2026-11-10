@@ -53,9 +53,10 @@ def Tally.case (t : Tally) (label : String) (input : List Byte) (words : Option 
   match words with
   | none => t
   | some l =>
-    let agree := r == parseWords l
+    let w := parseWords l
+    let agree := r == w
     let t := if agree || t.wordsShown.size ≥ 5 then t else
-      { t with wordsShown := t.wordsShown.push s!"words: ref {repr r} words {l} input {hex (input.take 80)}" }
+      { t with wordsShown := t.wordsShown.push s!"words: ref {repr r} words {repr w} input {hex (input.take 80)}" }
     if (toBytes input).validateUTF8 then
       { t with wordsUtf8 := t.wordsUtf8 + 1, wordsUtf8Bad := t.wordsUtf8Bad + (if agree then 0 else 1) }
     else

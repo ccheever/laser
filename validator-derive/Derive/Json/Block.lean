@@ -7,7 +7,7 @@ import Derive.Bulk
 path (`json_stage1_index` in `stage1.s`): masks as `BitVec 64`, simdjson
 5.0.4's subtract/XOR escape calculation, the six-shift prefix XOR, the
 scalar-predecessor carry, space padding of the last partial block with a
-valid-position mask, and reverse/CLZ index extraction into 32-bit positions.
+valid-position mask; index extraction is `Bulk.extract` (reverse/CLZ).
 
 It models the algorithm, not the registers. Byte classification is by the
 reference's predicates; the words' nibble-table classifiers are a D3
