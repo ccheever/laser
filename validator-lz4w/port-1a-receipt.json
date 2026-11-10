@@ -151,11 +151,17 @@
     "validator-lz4w/Lz4W/Statement.lean": "4b7a8b31c6786c0ba24b8e2abe99960515b6db5aa9d55d97c381d6bf1384431d",
     "validator-lz4w/Lz4W.lean": "b75661f30de41c98cadc51e1fd6ec73bb58a5640974af2efd85a7be6c8a3cd9d"
   },
+  "configuration_sha256": {
+    "lakefile.toml": "b503a1a207a554b94969d314f6a5cd7afd318fcbee7810fb446febaaebf5694d",
+    "lake-manifest.json": "1128f88ac90a30ce4e3afcf41ebeb101fcd2d612e6fc83171fbfd3302e8a5ddc",
+    "lean-toolchain": "d5edba4e4b8faad9c1baeadb265716d20d03be4d1a2647dc5e35b0c0325bea7b"
+  },
   "evidence_sha256": {
-    "validator-lz4w/check_port.py": "49bd1bd2cfe884d1021c276e561c3c206f8cf09ee8d0bd430b5854df75fe7897",
+    "validator-lz4w/check_port.py": "c2018525d2b93c0c4f9c847df75bea4281285390f834d9e332f862d49c255804",
     "validator-lz4w/check_image.py": "383789bb290d93fa9769e6b3c42865bb767f316afa938606eae5de10ff0a5952",
     "validator-lz4w/tools/PortPins.lean": "e1077fcab3fc26da4303dca6d92b92061197826c3775fbf4985faa9933f11ba2",
     "validator-lz4w/tools/ExportTable.lean": "a22c3434bdba0df5dad7220b302a108439b0cade6abbc347519d3eabefb7390f",
+    "validator-lz4w/image-template.txt": "f3fbc1e61ba39dcdd9afc045480090faaf3fa39770fe4c84de108f23bdb64eb6",
     "validator-lz4w/statement-pins.json": "129292ad11dd1d7f5e6746a6462b64e1e6b1986833819924ec8bebd7ffe080e9"
   }
 }

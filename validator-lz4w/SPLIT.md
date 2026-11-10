@@ -1,5 +1,12 @@
 # LZ4 words: frozen statement and proof split
 
+[observed] The decode-once proof port (2026-11-09/10) is recorded in
+[PORT-1A.md](PORT-1A.md). It supersedes the per-word `decide` recipe below:
+literal lookups can use `rw [Image.lookup_eq]; rfl`, and whole-image facts
+reuse `Image.table_eq`. All original definitions and statement headers remain
+unchanged; the package's exact-expression pins and headline audit are checked by
+`python3 validator-lz4w/check_port.py` from the repository root.
+
 [observed] Slice 1, 2026-10-31, lane `sc-lz4proof0`. All deliverables live in
 this package, with the review revision by lane `sc-lz4w-fix` below. The
 hand-written words and frozen `Lz4Spec` sources are unchanged.

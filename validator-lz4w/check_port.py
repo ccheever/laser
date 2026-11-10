@@ -5,6 +5,7 @@ Run from the repository root: python3 validator-lz4w/check_port.py
 --capture saves the baseline pins before applying the port.
 --package selects a saved baseline package for interleaved measurements.
 --write-receipt records evidence only after all checks pass; it never blesses pins.
+--scratch-audit runs the existing 263-pair checker with only its LZ4 imports.
 """
 import argparse
 import hashlib
@@ -104,9 +105,28 @@ def main():
     parser.add_argument('--tag', default='current')
     parser.add_argument('--capture', action='store_true')
     parser.add_argument('--write-receipt', action='store_true')
+    parser.add_argument('--scratch-audit', action='store_true')
     args = parser.parse_args()
     package = args.package.resolve()
     RAW.mkdir(parents=True, exist_ok=True)
+    if args.scratch_audit:
+        scratch = ROOT / 'validator-checkcost'
+        imports = [line for line in (scratch/'CheckCost.lean').read_text().splitlines()
+                   if line.startswith('import CheckCost.Lz4.')]
+        modules = [line.split()[1] for line in imports]
+        subprocess.run(['lake', '--no-cache', 'build', *modules], cwd=scratch, check=True)
+        original = (scratch/'CheckCost/Lz4/Audit.lean').read_text()
+        scoped = original.replace('import CheckCost\n', '\n'.join(imports) + '\n', 1)
+        assert scoped.split('import Lean', 1)[1] == original.split('import Lean', 1)[1]
+        path = RAW/'scratch-lz4-audit.lean'
+        path.write_text(scoped)
+        result = subprocess.check_output(['lake', 'env', 'lean', str(path)], cwd=scratch, text=True)
+        print(result, end='')
+        assert 'exact statement expression matches: 263' in result
+        return 0
+    # Read-only preflight binds the imported artifacts to their current sources.
+    subprocess.run(['lake', '--no-cache', '--no-build', 'build', 'Lz4W.Headline'],
+                   cwd=package, check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     pinfile = HERE / 'statement-pins.json'
     pins = json.loads(pinfile.read_text()) if pinfile.exists() else None
     base = args.base or (pins['baseline'] if pins else 'main')
@@ -135,12 +155,14 @@ def main():
                 'ported_type_sha256': {name: sha(descriptors[name][2].encode()) for name in sorted(facts)}}
         pinfile.write_text(json.dumps(pins, indent=2) + '\n')
     assert pins is not None, 'capture statement pins from the baseline package first'
+    assert pins['format'] == 'lz4w-statement-pins-v1'
     assert pins['descriptor_sha256'] == sha(output.read_bytes()), 'compiled statement/definition descriptors differ'
+    descriptors = {row[0]: row for row in map(json.loads, output.read_text().splitlines())}
+    assert len(descriptors) == pins['descriptor_count']
+    assert {name: sha(descriptors[name][2].encode()) for name in sorted(facts)} == pins['ported_type_sha256']
     image = subprocess.check_output(['python3', str(HERE / 'check_image.py'),
                                      '--image', str(package / 'Lz4W/Image.lean')], env=env, text=True)
     print(image, end='')
-    print(f'PASS: {identity["definitions"]} source definitions, {identity["statements"]} statement headers; '
-          f'{len(facts)} ported statement pins and their definition closure are byte-identical')
     receipt = {'format': 'lz4w-port1a-v1', 'baseline': git('rev-parse', base).decode().strip(),
                'source_identity': identity, 'statement_descriptor_sha256': sha(output.read_bytes()),
                'headline_axioms': ['Classical.choice', 'Quot.sound', 'propext'],
@@ -148,14 +170,18 @@ def main():
                'source_sha256': {'validator-lz4w/' + str(p.relative_to(package)): sha(p.read_bytes())
                                  for p in sorted(package.rglob('*.lean'))
                                  if not {'.lake', 'raw', 'tools'}.intersection(p.relative_to(package).parts)},
+               'configuration_sha256': {name: sha((package/name).read_bytes()) for name in
+                                        ['lakefile.toml', 'lake-manifest.json', 'lean-toolchain']},
                'evidence_sha256': {str(p.relative_to(ROOT)): sha(p.read_bytes()) for p in [
                    HERE/'check_port.py', HERE/'check_image.py', HERE/'tools/PortPins.lean',
-                   HERE/'tools/ExportTable.lean', pinfile]}}
+                   HERE/'tools/ExportTable.lean', HERE/'image-template.txt', pinfile]}}
     receipt_path = package / 'port-1a-receipt.json'
     if args.write_receipt:
         receipt_path.write_text(json.dumps(receipt, indent=2) + '\n')
     elif not args.capture:
         assert json.loads(receipt_path.read_text()) == receipt, 'stale port receipt; review and refresh it'
+    print(f'PASS: {identity["definitions"]} source definitions, {identity["statements"]} statement headers; '
+          f'{len(facts)} ported statement pins and their definition closure are byte-identical')
     return 0
 
 

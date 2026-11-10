@@ -1,0 +1,463 @@
+{
+  "format": "lz4w-port1a-measurements-v1",
+  "unofficial": true,
+  "status": "partial",
+  "baseline": "fc016771110e239029adb1851521ba1087bb3282",
+  "proof_source_commit": "8ddf1658ea08364a52efd188199131e2fabd5542",
+  "method": {
+    "memory": "Concurrent aggregate RSS sampled every 0.25 s, also bounded below by wait4 lifetime maximum; GB = 10^9 bytes.",
+    "kernel": "ReplayProfile end-event addDeclCore nanoseconds; the entire Image module is selected, bridge included.",
+    "T1": "Full outer wall includes check_port.py and replay-cache, source/artifact freshness, exact pins, headline axiom walk, literal assembly/binding, fresh full-project audit, imports, hashing, scheduling, kernel checks, record writes and worker exit.",
+    "T2": "lake env leanchecker --fresh Lz4W.Headline, one thread; full imported module closure, including unused ZContract.",
+    "selection": "Unchanged stage-1d lz4-image.selection; forced misses of current declarations, no real second LZ4 image.",
+    "order": "Three before/after pairs per family, then T1, then T2, in one session; no rebuilds between repetitions.",
+    "build": "Clean package outputs and warm dependencies; one Lake worker. Cold bootstrap and failed/stopped setup attempts are separately retained."
+  },
+  "provenance": {
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "hardware": {
+      "machdep.cpu.brand_string": "Apple M5 Ultra",
+      "hw.ncpu": "36",
+      "hw.memsize": "274877906944"
+    },
+    "toolchain": "Lean (version 4.34.1, arm64-apple-darwin24.6.0, commit 5045d0056413266e57c625dcd7c365b10e377c52, Release)",
+    "lean_binary_sha256": "1b370cfcbf44e80d1b004ab1b1ab9a4c73951f9f7c242140bcff9bc577576554",
+    "sources": {
+      "showcase/checking/ReplayProfile.lean": "c9051e78d54c9c49fd57d4c721a1d56045ea844e5677a87fdff616139bff37d9",
+      "showcase/checking/replay-cache": "abe775a2280c9336cf18ed7075eac52cad52f5be6dd6f5116a54a4e6fe8397db",
+      "showcase/checking/ReplayCache.lean": "82e6f9d5016846a66b4c6cfeb3cc0fbe2c66a2afc3433fc91216f59826c7144c",
+      "showcase/checking/lz4-image.selection": "d7171fa0d642a56f259459e136df67dff8861bd312b281cdcf5b9667770e2f26",
+      "validator-lz4w/decode-family.selection": "b5174fc04edb46f7f1732839ac56d7826722873e21df7b17d017795b542c7774",
+      "validator-lz4w/measure_port.py": "13dd9a2e7128617a8ea7c5e3c3229c7d7e4da41db2234f11a623462a832816b7",
+      "validator-lz4w/tools/guard.py": "497fd54c7f623e8bd43a9027d68f4cd643ab05752ffb2c84bf391d63dad6e221"
+    }
+  },
+  "rows": [
+    {
+      "tag": "clean-before",
+      "command": [
+        "lake",
+        "--no-cache",
+        "build",
+        "Lz4W"
+      ],
+      "cwd": "raw/port1a/baseline",
+      "utc": "2026-11-10T06:27:54.240909+00:00",
+      "uptime_start": "22:27  up 18 days,  8:47, 1 user, load averages: 1.87 2.69 3.45",
+      "unofficial": true,
+      "heavy_lock": true,
+      "rc": 0,
+      "wall_s": 380.034897125,
+      "peak_bytes": 3714744320,
+      "wait4_maxrss_bytes": 3624140800,
+      "uptime_end": "22:34  up 18 days,  8:53, 1 user, load averages: 2.61 3.10 3.42",
+      "category": "primary",
+      "metadata_sha256": "1f0e9b1eff367718b91d1c38656936ddac86f53028ec02cd8f12f08aa83f55fc"
+    },
+    {
+      "tag": "clean-after",
+      "command": [
+        "lake",
+        "--no-cache",
+        "build",
+        "Lz4W"
+      ],
+      "cwd": "validator-lz4w",
+      "utc": "2026-11-10T06:34:14.412783+00:00",
+      "uptime_start": "22:34  up 18 days,  8:53, 1 user, load averages: 2.61 3.10 3.42",
+      "unofficial": true,
+      "heavy_lock": true,
+      "rc": 0,
+      "wall_s": 247.089381084,
+      "peak_bytes": 3741138944,
+      "wait4_maxrss_bytes": 3651747840,
+      "uptime_end": "22:38  up 18 days,  8:57, 1 user, load averages: 2.17 2.81 3.22",
+      "category": "primary",
+      "metadata_sha256": "b205c647636e2046f16f06eb3086b52b3a44294af75c664721305b81398879ca"
+    },
+    {
+      "tag": "family-before-1",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "--run",
+        "/Users/ccheever/projects/laser-lanes/c1-port1a/showcase/checking/ReplayProfile.lean",
+        "Lz4W.Headline",
+        "select:/Users/ccheever/projects/laser-lanes/c1-port1a/validator-lz4w/decode-family.selection",
+        "/Users/ccheever/projects/laser-lanes/c1-port1a/raw/port1a/family-before-1.tsv"
+      ],
+      "cwd": "raw/port1a/baseline",
+      "utc": "2026-11-10T06:45:32.924758+00:00",
+      "uptime_start": "22:45  up 18 days,  9:04, 1 user, load averages: 6.93 9.69 7.01",
+      "unofficial": true,
+      "heavy_lock": false,
+      "rc": 0,
+      "wall_s": 114.253560417,
+      "peak_bytes": 2523873280,
+      "wait4_maxrss_bytes": 2455339008,
+      "uptime_end": "22:47  up 18 days,  9:06, 1 user, load averages: 3.52 7.60 6.52",
+      "category": "primary",
+      "metadata_sha256": "196fe0e90d3db2c8e19a753e0de336ce6bfa41fceb366f37fec2e2ae97723383",
+      "kernel_s": 104.450054878,
+      "checked_units": 137,
+      "trace_sha256": "4eb87b1b950e1e649020ad343882372ab965bbf115bd60ce918de24bb3316872"
+    },
+    {
+      "tag": "family-after-1",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "--run",
+        "/Users/ccheever/projects/laser-lanes/c1-port1a/showcase/checking/ReplayProfile.lean",
+        "Lz4W.Headline",
+        "select:/Users/ccheever/projects/laser-lanes/c1-port1a/validator-lz4w/decode-family.selection",
+        "/Users/ccheever/projects/laser-lanes/c1-port1a/raw/port1a/family-after-1.tsv"
+      ],
+      "cwd": "validator-lz4w",
+      "utc": "2026-11-10T06:47:27.232388+00:00",
+      "uptime_start": "22:47  up 18 days,  9:06, 1 user, load averages: 3.52 7.60 6.52",
+      "unofficial": true,
+      "heavy_lock": false,
+      "rc": 0,
+      "wall_s": 13.222129083,
+      "peak_bytes": 2524708864,
+      "wait4_maxrss_bytes": 2455568384,
+      "uptime_end": "22:47  up 18 days,  9:07, 1 user, load averages: 3.63 7.42 6.48",
+      "category": "primary",
+      "metadata_sha256": "a4b602027fdb54a569d2c546d91305b3b9ca0e8dfcc47babc6010048e1ff580c",
+      "kernel_s": 3.466782748,
+      "checked_units": 146,
+      "trace_sha256": "3af867d9a86b08e2025f46dc51061b8d8acb0a28e90438e00d9df195764aed9a"
+    },
+    {
+      "tag": "baseline-build",
+      "command": [
+        "lake",
+        "--no-cache",
+        "build",
+        "Lz4W"
+      ],
+      "cwd": "validator-lz4w",
+      "utc": "2026-11-10T06:01:01.210161+00:00",
+      "uptime_start": "22:01  up 18 days,  8:20, 1 user, load averages: 3.17 5.46 5.33",
+      "unofficial": true,
+      "heavy_lock": true,
+      "rc": 0,
+      "wall_s": 733.004082625,
+      "peak_bytes": 64054018048,
+      "wait4_maxrss_bytes": 63924125696,
+      "uptime_end": "22:13  up 18 days,  8:32, 1 user, load averages: 2.57 3.77 4.36",
+      "category": "setup",
+      "metadata_sha256": "63c97cce034b581e8f8645d448c68a2f33de499010df1b50efebb9648347b08c"
+    },
+    {
+      "tag": "port-build",
+      "command": [
+        "lake",
+        "--no-cache",
+        "build",
+        "Lz4W"
+      ],
+      "cwd": "validator-lz4w",
+      "utc": "2026-11-10T06:14:24.697232+00:00",
+      "uptime_start": "22:14  up 18 days,  8:33, 1 user, load averages: 4.60 4.17 4.46",
+      "unofficial": true,
+      "heavy_lock": true,
+      "rc": 1,
+      "wall_s": 5.986923999999999,
+      "peak_bytes": 1475772416,
+      "wait4_maxrss_bytes": 1401716736,
+      "uptime_end": "22:14  up 18 days,  8:33, 1 user, load averages: 4.55 4.17 4.46",
+      "category": "setup",
+      "metadata_sha256": "43321e2af7fcea23f9cc3b4ed7c4fdf3deb7aefb5190a904007ccfdfb611fa8c"
+    },
+    {
+      "tag": "port-build2",
+      "command": [
+        "lake",
+        "--no-cache",
+        "build",
+        "Lz4W"
+      ],
+      "cwd": "validator-lz4w",
+      "utc": "2026-11-10T06:14:51.766206+00:00",
+      "uptime_start": "22:14  up 18 days,  8:34, 1 user, load averages: 4.06 4.08 4.42",
+      "unofficial": true,
+      "heavy_lock": true,
+      "rc": 0,
+      "wall_s": 262.452279333,
+      "peak_bytes": 3764420608,
+      "wait4_maxrss_bytes": 3676258304,
+      "uptime_end": "22:19  up 18 days,  8:38, 1 user, load averages: 5.12 4.04 4.27",
+      "category": "setup",
+      "metadata_sha256": "98fedefb85bf1777733e0cdd0b2488ad3a918d4bac5803d303a28a6edab3764c"
+    },
+    {
+      "tag": "scratch-audit",
+      "command": [
+        "lake",
+        "--no-cache",
+        "build",
+        "CheckCost.Lz4.Audit"
+      ],
+      "cwd": "validator-checkcost",
+      "utc": "2026-11-10T06:23:01.382974+00:00",
+      "uptime_start": "22:23  up 18 days,  8:42, 1 user, load averages: 2.06 3.23 3.87",
+      "unofficial": true,
+      "heavy_lock": true,
+      "rc": -15,
+      "wall_s": 144.971133292,
+      "peak_bytes": 20125433856,
+      "wait4_maxrss_bytes": 9942220800,
+      "uptime_end": "22:25  up 18 days,  8:44, 1 user, load averages: 3.65 3.19 3.74",
+      "category": "setup",
+      "metadata_sha256": "90524e3a85ad0b7396ca8798daed72ea0c55de65631f2efa928407264b8d8404"
+    },
+    {
+      "tag": "scratch-lz4-audit",
+      "command": [
+        "python3",
+        "validator-lz4w/check_port.py",
+        "--scratch-audit"
+      ],
+      "cwd": ".",
+      "utc": "2026-11-10T06:26:26.190740+00:00",
+      "uptime_start": "22:26  up 18 days,  8:45, 1 user, load averages: 2.66 2.99 3.63",
+      "unofficial": true,
+      "heavy_lock": true,
+      "rc": 0,
+      "wall_s": 2.348107249999998,
+      "peak_bytes": 1591721984,
+      "wait4_maxrss_bytes": 1506754560,
+      "uptime_end": "22:26  up 18 days,  8:45, 1 user, load averages: 2.69 2.99 3.62",
+      "category": "setup",
+      "metadata_sha256": "0244ca6a1acb77a27720ba31ac478145ae195f5796c560fb8bfbfa1ea33845bb"
+    },
+    {
+      "tag": "populate-before",
+      "command": [
+        "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+        "showcase/checking/replay-cache",
+        "populate-before",
+        "raw/port1a/baseline",
+        "Lz4W.Headline",
+        "-j",
+        "4",
+        "--cache",
+        "raw/port1a/cache",
+        "--output-root",
+        "raw/port1a/scheduler",
+        "--cold",
+        "--memory-budget-gb",
+        "88"
+      ],
+      "cwd": ".",
+      "utc": "2026-11-10T06:38:29.981894+00:00",
+      "uptime_start": "22:38  up 18 days,  8:57, 1 user, load averages: 2.15 2.78 3.20",
+      "unofficial": true,
+      "heavy_lock": true,
+      "rc": 0,
+      "wall_s": 394.471770875,
+      "peak_bytes": 76663898112,
+      "wait4_maxrss_bytes": 67272736768,
+      "uptime_end": "22:45  up 18 days,  9:04, 1 user, load averages: 5.57 9.79 6.95",
+      "category": "setup",
+      "metadata_sha256": "05800599783d9e126cebc46e6a120d9d76caad91973575d5f43a5ae86fff3a88",
+      "scheduler": {
+        "status": "passed",
+        "workers": 4,
+        "mode": "process",
+        "cold": true,
+        "units": 124685,
+        "hits": 0,
+        "misses": 124685,
+        "invalidated_units": 0,
+        "kernel_seconds": 439.07064693799606,
+        "critical_path_seconds": 178.77088700399997,
+        "floor_seconds": 154.8087,
+        "scheduling_seconds": 238.56927145800003,
+        "total_sampled_peak_bytes": 76658147328,
+        "wall_seconds": 394.112023583,
+        "inventory": {
+          "modules": 1331,
+          "parts": 3607,
+          "reexported": 3607,
+          "hits": 0,
+          "rejected": 0
+        },
+        "tool_sha256": "abe775a2280c9336cf18ed7075eac52cad52f5be6dd6f5116a54a4e6fe8397db",
+        "lean_tool_sha256": "82e6f9d5016846a66b4c6cfeb3cc0fbe2c66a2afc3433fc91216f59826c7144c"
+      },
+      "scheduler_metadata_sha256": "d8bcd670d4e3dcf5f6debec01afca7d2b5e687033c631812e66fb33bba1b35b2",
+      "audit_sha256": "5e946ec8d3a643cebcbc759bc7650ea4d8807b21eb12f2e2077b60af0fed1e1b",
+      "audit_summary": {
+        "closure_constants": 16353,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "violations": []
+      },
+      "audit_collection_counts": {
+        "roots": 11275,
+        "axioms": 3,
+        "violations": 0,
+        "import_flags": 824,
+        "closure_flags": 97
+      }
+    },
+    {
+      "tag": "populate-after",
+      "command": [
+        "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+        "showcase/checking/replay-cache",
+        "populate-after",
+        "validator-lz4w",
+        "Lz4W.Headline",
+        "-j",
+        "4",
+        "--cache",
+        "raw/port1a/cache",
+        "--output-root",
+        "raw/port1a/scheduler",
+        "--memory-budget-gb",
+        "32"
+      ],
+      "cwd": ".",
+      "utc": "2026-11-10T06:45:04.492782+00:00",
+      "uptime_start": "22:45  up 18 days,  9:04, 1 user, load averages: 5.57 9.79 6.95",
+      "unofficial": true,
+      "heavy_lock": true,
+      "rc": 0,
+      "wall_s": 28.397349792,
+      "peak_bytes": 9547890688,
+      "wait4_maxrss_bytes": 2302590976,
+      "uptime_end": "22:45  up 18 days,  9:04, 1 user, load averages: 6.93 9.69 7.01",
+      "category": "setup",
+      "metadata_sha256": "3cbc0df73ec34febca3e2e48c256a06c196b4dc1827ffa7016cb0d0b944f1e11",
+      "scheduler": {
+        "status": "passed",
+        "workers": 4,
+        "mode": "process",
+        "cold": false,
+        "units": 124683,
+        "hits": 124321,
+        "misses": 362,
+        "invalidated_units": 0,
+        "kernel_seconds": 50.18623824899998,
+        "critical_path_seconds": 5.734198083999999,
+        "floor_seconds": 12.2145715,
+        "scheduling_seconds": 15.518018416,
+        "total_sampled_peak_bytes": 9534619648,
+        "wall_seconds": 27.886340708000002,
+        "inventory": {
+          "modules": 1331,
+          "parts": 3607,
+          "reexported": 29,
+          "hits": 3578,
+          "rejected": 0
+        },
+        "tool_sha256": "abe775a2280c9336cf18ed7075eac52cad52f5be6dd6f5116a54a4e6fe8397db",
+        "lean_tool_sha256": "82e6f9d5016846a66b4c6cfeb3cc0fbe2c66a2afc3433fc91216f59826c7144c"
+      },
+      "scheduler_metadata_sha256": "babea65f6a1f7cb3a45d246ebd5d2c50cb076b80e0278ed2c737623e7c454ef8",
+      "audit_sha256": "02a31c3d4f3faba72ae49629f728a6482a0f9d7f339e95c803253eebe47cc4e7",
+      "audit_summary": {
+        "closure_constants": 16364,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "violations": []
+      },
+      "audit_collection_counts": {
+        "roots": 11273,
+        "axioms": 3,
+        "violations": 0,
+        "import_flags": 824,
+        "closure_flags": 97
+      }
+    }
+  ],
+  "changed_proof_source_hashes": [
+    {
+      "path": "validator-lz4w/Lz4W/Footprint.lean",
+      "before": "2886a4a76ced8bbd34bfc1ff31e28e2eebcd7d922036fd85d97bb7e0d20bd946",
+      "after": "a29dabbb567eb774f173f9498dd20cfccef61e90d69e592a56db4bb012376ab7"
+    },
+    {
+      "path": "validator-lz4w/Lz4W/Image.lean",
+      "before": "5d42b7d67a8a1e4a047d9c76fbdf07d61ae14b13a4677929fc5360b85940241e",
+      "after": "e42bf192e53fd78a85d79abc726449056a0e9f6fb3954ecc3ffbe678e7abd919"
+    },
+    {
+      "path": "validator-lz4w/Lz4W/Machine/ABI.lean",
+      "before": "6de84bcb43b36cfd2080889c62f31497c7a0c2cbd426d839ab452a1ebab47b90",
+      "after": "455bb37c182e7426e0e972b84f1ea03cc2bc11e588d93322ca24a7418f7c1a27"
+    },
+    {
+      "path": "validator-lz4w/Lz4W/Machine/Dependence.lean",
+      "before": "cd5dfe27c21f043bae394917da67b7ca42cde41a39647946731526fe0e9c01ca",
+      "after": "39d280d82c400c7ec8dd398b80aa2973a4c5eef30e243c84cfd108fb6c85cc4f"
+    },
+    {
+      "path": "validator-lz4w/Lz4W/Machine/Refusal.lean",
+      "before": "69dda43e3481358d10238ed3a01d09d7aea1787f1224c5ee40ebc29f97695bcf",
+      "after": "b7d78ce4af549c21933c2cb846a287911222952b0be2795fdcd8e2259fa7d1f4"
+    },
+    {
+      "path": "validator-lz4w/Lz4W/Paths/EWords.lean",
+      "before": "d32902cc0fce4665700f5906c495951b4297056daa13567a6637bc9de80c9239",
+      "after": "4ab2660b6c93289794d11f198050d78ca54d6bde845806751d3afe33c147cff8"
+    },
+    {
+      "path": "validator-lz4w/Lz4W/Paths/LWords.lean",
+      "before": "d05cb6104e95f087520fd99e008ceccd74f9444173de57f83d19c547b272f586",
+      "after": "f059a041cd0150cd2af2fcabde84c562b015973fc9fae10cfa21b1300060ccd5"
+    },
+    {
+      "path": "validator-lz4w/Lz4W/Paths/OWords.lean",
+      "before": "def7d89b18614d202a1a41223bea1652514d9a68ef342b6419fba97572701927",
+      "after": "802588971ece575969dc3a972bb7e422fc5165efee352bd6651bdd25c78a0d39"
+    },
+    {
+      "path": "validator-lz4w/Lz4W/Paths/PWords.lean",
+      "before": "9e496a4196a7251d9d6620155f45eace5bf6d965692282f0273d49139edadd56",
+      "after": "cabedfb84ddf418533ad611985dff6e13aa46e5122d95c68683000a8558a8e76"
+    },
+    {
+      "path": "validator-lz4w/Lz4W/Paths/RFinal.lean",
+      "before": "f16b777800b2ef6820c2f3204883bdeca8b8d6481ebe93379224e4aea1890e49",
+      "after": "4db2b09d61420ba7b13aae3dc8e9cc8af9e54a2837f72b98a2877fea5786f321"
+    },
+    {
+      "path": "validator-lz4w/Lz4W/Paths/RWords.lean",
+      "before": "f2fe36ff68d4ea57009f8d69f9dcc0c19f81d5a235bfec55a47b13adfdab2f7d",
+      "after": "ab9fa48796bdd65376579b48123d59d70b592fc0aa1f1c37af0fb70449d36517"
+    },
+    {
+      "path": "validator-lz4w/Lz4W/Paths/SInstructions.lean",
+      "before": "22a562e37d9e1fa29476c3bd2d5f0db41a79ce6932a14b3d03d329e41ecc80a1",
+      "after": "16d5aab85535658f186c2163b41e47cc4506dbf45d91c5ddd11dee1a4e361e30"
+    },
+    {
+      "path": "validator-lz4w/Lz4W/Paths/TMachine.lean",
+      "before": "3f3c80db943fdb8f8a7e8d6e2caf9a3466db4f7304953ea7058e349a9dab3989",
+      "after": "dfccf6c111c875a95e053fdd1612c85156bbfc1ac9afc284295959de0cc8a8c1"
+    },
+    {
+      "path": "validator-lz4w/Lz4W/Paths/WMachine.lean",
+      "before": "d4055ee7fbee254f3c09c4269cce47bc9073c906932f8505d538dfc45fa3ab6a",
+      "after": "0b746f093f207ace7a3d4fdacb68d16aa619373edb3e3f5285c1548926c63c17"
+    },
+    {
+      "path": "validator-lz4w/Lz4W/Paths/XTrace.lean",
+      "before": "3be3b5b5ff587042535500c9173cb05d27c6bc8287d6a92cf6b48acda6954fa4",
+      "after": "0bec0d0c644f06fca50e6f77f0718cfd130fa28819fce328cdfde2530b194c5f"
+    }
+  ]
+}
