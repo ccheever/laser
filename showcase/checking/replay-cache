@@ -117,7 +117,7 @@ class Worker:
         if parent is not None:
             self.process, self.log = parent.process, None
             return
-        guard = ROOT.parent/'_orch/lean-guard.py'
+        guard = Path(os.environ.get('LEAN_GUARD_PATH', ROOT.parent/'_orch/lean-guard.py'))
         self.command = [sys.executable, str(guard), str(self.log_path),
                         sys.executable, str(Path(__file__).resolve()), '--child',
                         str(self.status_path), 'lake', 'env', sys.executable,

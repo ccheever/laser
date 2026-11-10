@@ -1,5 +1,7 @@
 import Lz4W.Paths.XMachine
 
+-- @ref LLP 0010.002#2-choices — reuse Image.decoded_eq without changing statements.
+
 /-! [observed] Finite instruction traces for the two frozen extension loops.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — every trace uses actual fetched words.
 -/
@@ -34,9 +36,10 @@ def xWords : List Nat := [52,53,54,55,56,57,58,59,60,61,62,63,
 
 theorem xInstr_word (j : Nat) (h : j ∈ xWords) :
     Image.instructions[j]? = some (xInstr j) := by
+  rw [Image.lookup_eq]
   simp only [xWords, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at h
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 abbrev execTrace := Machine.execWords xInstr
 

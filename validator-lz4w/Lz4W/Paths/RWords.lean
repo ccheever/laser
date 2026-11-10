@@ -1,5 +1,7 @@
 import Lz4W.Paths.RFinal
 
+-- @ref LLP 0010.002#2-choices — reuse Image.decoded_eq without changing statements.
+
 /-! [observed] Scalar execution facts for words 236–242. These helpers are
 local to R so shared Machine files remain frozen.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — strict ending guards.
@@ -18,13 +20,27 @@ def distSub : Instr := .addSub .x64 true false 12 2 (.shifted 5 .lsl 0)
 def distCmp : Instr := .addSub .x64 true true 31 12 (.imm 12)
 def distBranch : Instr := .branchCond 3 (BitVec.ofInt 64 (-32))
 
-theorem end_cmp_word : Image.instructions[236]? = some endCmp := by decide
-theorem end_branch_word : Image.instructions[237]? = some endBranch := by decide
-theorem lit_cmp_word : Image.instructions[238]? = some litCmp := by decide
-theorem lit_branch_word : Image.instructions[239]? = some litBranch := by decide
-theorem dist_sub_word : Image.instructions[240]? = some distSub := by decide
-theorem dist_cmp_word : Image.instructions[241]? = some distCmp := by decide
-theorem dist_branch_word : Image.instructions[242]? = some distBranch := by decide
+theorem end_cmp_word : Image.instructions[236]? = some endCmp := by
+  rw [Image.lookup_eq]
+  rfl
+theorem end_branch_word : Image.instructions[237]? = some endBranch := by
+  rw [Image.lookup_eq]
+  rfl
+theorem lit_cmp_word : Image.instructions[238]? = some litCmp := by
+  rw [Image.lookup_eq]
+  rfl
+theorem lit_branch_word : Image.instructions[239]? = some litBranch := by
+  rw [Image.lookup_eq]
+  rfl
+theorem dist_sub_word : Image.instructions[240]? = some distSub := by
+  rw [Image.lookup_eq]
+  rfl
+theorem dist_cmp_word : Image.instructions[241]? = some distCmp := by
+  rw [Image.lookup_eq]
+  rfl
+theorem dist_branch_word : Image.instructions[242]? = some distBranch := by
+  rw [Image.lookup_eq]
+  rfl
 
 theorem end_cmp_exec (s : State) : exec endCmp s =
     {s with flags := (addWithCarry (s.x 5) (~~~s.x 4) true).2, pc := s.pc + 4} := by

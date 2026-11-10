@@ -1,6 +1,8 @@
 import Lz4W.Machine.Fetch
 import Lz4W.Machine.Memory
 
+-- @ref LLP 0010.002#2-choices — reuse Image.decoded_eq without changing statements.
+
 /-! [inferred] Execution preserves the ABI by its write destinations.
 NoForbidden controls reads too; it is a separate part of the image certificate.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — preserve SP, x18–x30 and all of v8–v15.
@@ -186,7 +188,9 @@ theorem exec_abi (i : Instr) (s : State) (h : FormABI i) : ABIFrame s (exec i s)
     change ABIFrame s (s.writeV d (((s.readV rm ++ s.readV rn) >>> (8*off)).setWidth 128))
     exact abi_writeV _ _ _ h
 
-theorem image_formABI : Image.instructions.all (fun i => decide (FormABI i)) = true := by decide
+theorem image_formABI : Image.instructions.all (fun i => decide (FormABI i)) = true := by
+  rw [← Image.table_eq]
+  decide
 
 theorem image_abi {j : Nat} {i : Instr} (hi : Image.instructions[j]? = some i) (s : State) :
     ABIFrame s (exec i s) := by

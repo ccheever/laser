@@ -1,5 +1,7 @@
 import Lz4W.Paths.OMachine
 
+-- @ref LLP 0010.002#2-choices — reuse Image.decoded_eq without changing statements.
+
 /-! [observed] Straight-line paths through words 108–122 and 136–138.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — offset checks before either match departure.
 -/
@@ -40,19 +42,24 @@ def capacityPath : List Word := [
   (138, .branchCond 8 384)]
 
 theorem input_listed : listed inputPath := by
-  simp only [listed, inputPath, List.forall_mem_cons, List.forall_mem_nil]
+  unfold listed
+  simp only [Image.lookup_eq]
   decide
 theorem offset_listed : listed offsetPath := by
-  simp only [listed, offsetPath, List.forall_mem_cons, List.forall_mem_nil]
+  unfold listed
+  simp only [Image.lookup_eq]
   decide
 theorem depart_listed : listed departPath := by
-  simp only [listed, departPath, List.forall_mem_cons, List.forall_mem_nil]
+  unfold listed
+  simp only [Image.lookup_eq]
   decide
 theorem short_listed : listed shortPath := by
-  simp only [listed, shortPath, List.forall_mem_cons, List.forall_mem_nil]
+  unfold listed
+  simp only [Image.lookup_eq]
   decide
 theorem capacity_listed : listed capacityPath := by
-  simp only [listed, capacityPath, List.forall_mem_cons, List.forall_mem_nil]
+  unfold listed
+  simp only [Image.lookup_eq]
   decide
 
 def inputState (c : Context) (s : State) (pos : Nat) : State :=

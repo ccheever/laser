@@ -1,6 +1,8 @@
 import Lz4W.Paths.WPeriodic
 import Validator.Lower.Utf8LayerInstr
 
+-- @ref LLP 0010.002#2-choices — reuse Image.decoded_eq without changing statements.
+
 /-! [observed] Scalar and sequential Q-transfer equations for the wide loop.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — execute the frozen wide loop.
 -/
@@ -54,9 +56,10 @@ def code : Nat → Instr
 def words : List Nat := [136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,231,232,233]
 
 theorem code_word (j : Nat) (hj : j ∈ words) : Image.instructions[j]? = some (code j) := by
+  rw [Image.lookup_eq]
   simp only [words, List.mem_cons, List.not_mem_nil, or_false] at hj
   rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 abbrev execs := Machine.execWords code
 
