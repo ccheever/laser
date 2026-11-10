@@ -4,12 +4,13 @@
 [observed] 25549 positive-CPU samples; summed threadCPUDelta 25.303341 CPU seconds.
 [observed] Percentages use summed positive threadCPUDelta, not wall time. Inclusive rows overlap.
 [observed] Functions include exact-PC DWARF inline frames (atos + rustfilt).
-[observed] Self is the innermost inline frame; allocator rows are separate from dependencies.
+[observed] Self is the innermost inline frame; allocator rows include libsystem_malloc even when Apple supplies no symbol name.
 
 ## Exclusive self categories
-  85.127%   21.539911s  dependency/system
+  77.544%   19.621208s  dependency/system
   13.927%    3.524078s  first-party
-   0.915%    0.231444s  allocator
+   7.733%    1.956796s  allocator
+   0.764%    0.193351s  unresolved application code
    0.031%    0.007908s  driver
 
 ## Top functions by self time
@@ -21,13 +22,13 @@
    1.347%    0.340910s  <alloc::vec::set_len_on_drop::SetLenOnDrop>::increment_len
    1.063%    0.268912s  mach_absolute_time
    0.893%    0.225917s  exact_kernel::style::metrics::column
-   0.814%    0.206055s  0x39ab0
-   0.741%    0.187599s  0x3a990
+   0.814%    0.206055s  libsystem_malloc.dylib!0x39ab0
+   0.741%    0.187599s  libsystem_malloc.dylib!0x3a990
    0.616%    0.155867s  <exact_kernel::props::PropList>::get
    0.614%    0.155242s  core::core_arch::arm_shared::neon::generated::vreinterpret_u64_u8
    0.551%    0.139525s  <exact_kernel::kernel::NodeRef>::facts
-   0.460%    0.116385s  0x3c878
-   0.372%    0.094218s  0x8d9f8c
+   0.460%    0.116385s  libsystem_malloc.dylib!0x3c878
+   0.372%    0.094218s  census_metrics!0x8d9f8c
    0.372%    0.094021s  <[(exact_kernel::generated::PropId, exact_kernel::props::PropValue)]>::binary_search_by::<<[(exact_kernel::generated::PropId, exact_kernel::props::PropValue)]>::binary_search_by_key<exact_kernel::generated::PropId, <exact_kernel::props::PropList>::position::{closure#0}>::{closure#0}>
    0.362%    0.091690s  <exact_kernel::arena::NodeArena>::alert_context
    0.351%    0.088912s  exact_num::piece::fill_into
@@ -50,28 +51,28 @@
    0.224%    0.056657s  exact_num::text::trimmed
 
 ## Top functions by inclusive time
- 100.000%   25.303341s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
- 100.000%   25.303341s  std::rt::lang_start_internal::{closure#0}
- 100.000%   25.303341s  std::rt::lang_start::<()>::{closure#0}
- 100.000%   25.303341s  start
- 100.000%   25.303341s  std::rt::lang_start_internal
- 100.000%   25.303341s  census_metrics::main
- 100.000%   25.303341s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
- 100.000%   25.303341s  main (in census_metrics) + 51
- 100.000%   25.303341s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
- 100.000%   25.303341s  <fn() as core::ops::function::FnOnce<()>>::call_once
  100.000%   25.303341s  <&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   25.303341s  <fn() as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   25.303341s  census_metrics::main
  100.000%   25.303341s  census_metrics::scaling
+ 100.000%   25.303341s  main (in census_metrics) + 51
+ 100.000%   25.303341s  start
  100.000%   25.303341s  std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
  100.000%   25.303341s  std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
- 100.000%   25.303341s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
  100.000%   25.303341s  std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe>
-  74.254%   18.788742s  census_metrics::scaling::{closure#2}
-  74.254%   18.788742s  census_metrics::time::<alloc::string::String, census_metrics::scaling::{closure#2}>
+ 100.000%   25.303341s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+ 100.000%   25.303341s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+ 100.000%   25.303341s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+ 100.000%   25.303341s  std::rt::lang_start::<()>::{closure#0}
+ 100.000%   25.303341s  std::rt::lang_start_internal
+ 100.000%   25.303341s  std::rt::lang_start_internal::{closure#0}
+ 100.000%   25.303341s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
   74.254%   18.788742s  <exact_web::host::Host<census_metrics::Rows>>::dispatch
   74.254%   18.788742s  <exact_web::host::Host<census_metrics::Rows>>::dispatch_at
-  61.424%   15.542332s  <exact_web::host::Host<census_metrics::Rows>>::batch_from
+  74.254%   18.788742s  census_metrics::scaling::{closure#2}
+  74.254%   18.788742s  census_metrics::time::<alloc::string::String, census_metrics::scaling::{closure#2}>
   61.424%   15.542332s  <exact_web::host::Host<census_metrics::Rows>>::batch_for
+  61.424%   15.542332s  <exact_web::host::Host<census_metrics::Rows>>::batch_from
   61.334%   15.519602s  <exact_web::host::Host<census_metrics::Rows>>::emit_receipts
   53.263%   13.477379s  exact_web::host::element::folded_css
   53.020%   13.415953s  exact_web::host::element::folded
@@ -82,9 +83,9 @@
   50.553%   12.791634s  <alloc::vec::Vec<u32> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<u32, core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>>::from_iter
   50.553%   12.791634s  <alloc::vec::Vec<u32> as core::iter::traits::collect::FromIterator<u32>>::from_iter::<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>
   50.553%   12.791634s  <core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}> as core::iter::traits::iterator::Iterator>::collect::<alloc::vec::Vec<u32>>
-  49.437%   12.509138s  <core::slice::iter::Iter<u32> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::adapters::map::map_fold<&u32, u32, (), <exact_kernel::kernel::NodeRef>::children::{closure#0}, core::iter::traits::iterator::Iterator::for_each::call<u32, <alloc::vec::Vec<u32>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>::{closure#0}>::{closure#0}>::{closure#0}>
+  49.437%   12.509138s  <alloc::vec::Vec<u32> as alloc::vec::spec_extend::SpecExtend<u32, core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>>::spec_extend
   49.437%   12.509138s  <alloc::vec::Vec<u32>>::extend_trusted::<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>
-  49.437%   12.509138s  <core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}> as core::iter::traits::iterator::Iterator>::for_each::<<alloc::vec::Vec<u32>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>::{closure#0}>
+  49.437%   12.509138s  <core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::traits::iterator::Iterator::for_each::call<u32, <alloc::vec::Vec<u32>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>::{closure#0}>::{closure#0}>
 
 ## First-party source attribution in the physical leaf (includes its inlined std helpers)
   47.826%   12.101587s  <exact_kernel::kernel::NodeRef>::children
@@ -200,8 +201,8 @@
 ## first-party: top functions by inclusive
   74.254%   18.788742s  <exact_web::host::Host<census_metrics::Rows>>::dispatch
   74.254%   18.788742s  <exact_web::host::Host<census_metrics::Rows>>::dispatch_at
-  61.424%   15.542332s  <exact_web::host::Host<census_metrics::Rows>>::batch_from
   61.424%   15.542332s  <exact_web::host::Host<census_metrics::Rows>>::batch_for
+  61.424%   15.542332s  <exact_web::host::Host<census_metrics::Rows>>::batch_from
   61.334%   15.519602s  <exact_web::host::Host<census_metrics::Rows>>::emit_receipts
   53.263%   13.477379s  exact_web::host::element::folded_css
   53.020%   13.415953s  exact_web::host::element::folded
@@ -209,10 +210,10 @@
   50.647%   12.815301s  <exact_kernel::kernel::NodeRef>::children
   44.693%   11.308798s  <exact_web::host::Host<census_metrics::Rows>>::refold
   44.491%   11.257675s  <exact_web::host::Host<census_metrics::Rows>>::view_css
-  27.339%    6.917580s  <exact_runner::runner::Runner<census_metrics::Rows>>::dispatch_event
   27.339%    6.917580s  <exact_runner::runner::Runner<census_metrics::Rows>>::arrived::<core::result::Result<exact_kernel::txn::CommitReceipt, exact_runner::runner::RunnerError>, <exact_runner::runner::Runner<census_metrics::Rows>>::dispatch::{closure#0}>
-  27.339%    6.917580s  <exact_runner::runner::Runner<census_metrics::Rows>>::dispatch::{closure#0}
   27.339%    6.917580s  <exact_runner::runner::Runner<census_metrics::Rows>>::dispatch
+  27.339%    6.917580s  <exact_runner::runner::Runner<census_metrics::Rows>>::dispatch::{closure#0}
+  27.339%    6.917580s  <exact_runner::runner::Runner<census_metrics::Rows>>::dispatch_event
   27.329%    6.915274s  <exact_runner::runner::Runner<census_metrics::Rows>>::dispatch_inner
   27.329%    6.915274s  <exact_runner::runner::Runner<census_metrics::Rows>>::run_action
   27.322%    6.913289s  <exact_runner::runner::Runner<census_metrics::Rows>>::run_action_inner
@@ -224,13 +225,13 @@
   15.629%    3.954723s  exact_kernel::txn::continue_document
   14.879%    3.764801s  <exact_web::host::Host<census_metrics::Rows>>::create
   12.830%    3.246410s  <exact_runner::runner::Runner<census_metrics::Rows>>::dispatch_at
-  11.836%    2.994812s  <exact_runner::instance::RegionInst>::update
   11.836%    2.994812s  <exact_runner::instance::RegionInst>::switch
+  11.836%    2.994812s  <exact_runner::instance::RegionInst>::update
   11.596%    2.934249s  <exact_runner::runner::Runner<census_metrics::Rows>>::update_ops::<<exact_runner::runner::Runner<census_metrics::Rows>>::update::{closure#0}>
   11.587%    2.931970s  <exact_runner::instance::Tree>::update
   11.587%    2.931970s  <exact_runner::runner::Runner<census_metrics::Rows>>::update::{closure#0}
-  11.470%    2.902215s  <exact_runner::instance::NodeInst>::update_children
   11.470%    2.902215s  <exact_runner::instance::NodeInst>::update
+  11.470%    2.902215s  <exact_runner::instance::NodeInst>::update_children
   11.470%    2.902215s  exact_runner::instance::update_all
    8.686%    2.197811s  exact_kernel::txn::continue_document::{closure#0}
 
@@ -242,11 +243,7 @@
    1.625%    0.411183s  <usize as core::slice::index::SliceIndex<[u32]>>::index
    1.347%    0.340910s  <alloc::vec::set_len_on_drop::SetLenOnDrop>::increment_len
    1.063%    0.268912s  mach_absolute_time
-   0.814%    0.206055s  0x39ab0
-   0.741%    0.187599s  0x3a990
    0.614%    0.155242s  core::core_arch::arm_shared::neon::generated::vreinterpret_u64_u8
-   0.460%    0.116385s  0x3c878
-   0.372%    0.094218s  0x8d9f8c
    0.372%    0.094021s  <[(exact_kernel::generated::PropId, exact_kernel::props::PropValue)]>::binary_search_by::<<[(exact_kernel::generated::PropId, exact_kernel::props::PropValue)]>::binary_search_by_key<exact_kernel::generated::PropId, <exact_kernel::props::PropList>::position::{closure#0}>::{closure#0}>
    0.346%    0.087676s  <exact_kernel::generated::InheritedStyle>::new
    0.298%    0.075410s  <alloc::vec::Vec<exact_kernel::generated::NodeType>>::as_slice
@@ -263,93 +260,97 @@
    0.208%    0.052577s  core::sync::atomic::atomic_load::<u8>
    0.202%    0.051137s  <taffy::geometry::Rect<taffy::style::dimension::LengthPercentage> as taffy::util::resolve::ResolveOrZero<core::option::Option<f32>, taffy::geometry::Rect<f32>>>::resolve_or_zero::<exact_kernel::style::handles::resolve_calc>
    0.201%    0.050888s  <alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut, alloc::string::String, alloc::vec::Vec<u32>, alloc::collections::btree::node::marker::LeafOrInternal>>::find_key_index::<str>
-   0.193%    0.048805s  0x3a9e0
    0.190%    0.048042s  <taffy::tree::cache::Cache>::get
    0.177%    0.044673s  <exact_plan::generated::Opcode>::operands
    0.170%    0.043119s  <alloc::vec::Vec<u32>>::as_slice
    0.169%    0.042855s  <[usize]>::binary_search_by::<<exact_runner::instance::RegionInst>::update::{closure#5}>
    0.169%    0.042686s  mach_vm_reclaim_try_enter
-   0.165%    0.041705s  0x38fa0
+   0.160%    0.040558s  taffy::compute::flexbox::determine_flex_base_size::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
+   0.150%    0.038017s  <hashbrown::raw::RawTable<(u32, taffy::tree::node::NodeId)>>::len
+   0.148%    0.037536s  core::ptr::drop_glue::<exact_plan::value::Value>
+   0.143%    0.036094s  <hashbrown::raw::ProbeSeq>::move_next
+   0.142%    0.036031s  <core::option::Option<exact_plan::value::Value> as core::clone::Clone>::clone
+   0.135%    0.034067s  <core::hash::sip::Hasher<core::hash::sip::Sip13Rounds> as core::hash::Hasher>::write
 
 ## dependency/system: top functions by inclusive
- 100.000%   25.303341s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
- 100.000%   25.303341s  std::rt::lang_start_internal::{closure#0}
- 100.000%   25.303341s  std::rt::lang_start::<()>::{closure#0}
- 100.000%   25.303341s  start
- 100.000%   25.303341s  std::rt::lang_start_internal
- 100.000%   25.303341s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
- 100.000%   25.303341s  main (in census_metrics) + 51
- 100.000%   25.303341s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
- 100.000%   25.303341s  <fn() as core::ops::function::FnOnce<()>>::call_once
  100.000%   25.303341s  <&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   25.303341s  <fn() as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   25.303341s  main (in census_metrics) + 51
+ 100.000%   25.303341s  start
  100.000%   25.303341s  std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
  100.000%   25.303341s  std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
- 100.000%   25.303341s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
  100.000%   25.303341s  std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe>
+ 100.000%   25.303341s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+ 100.000%   25.303341s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+ 100.000%   25.303341s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+ 100.000%   25.303341s  std::rt::lang_start::<()>::{closure#0}
+ 100.000%   25.303341s  std::rt::lang_start_internal
+ 100.000%   25.303341s  std::rt::lang_start_internal::{closure#0}
+ 100.000%   25.303341s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
   52.907%   13.387220s  <core::option::Option<exact_kernel::kernel::NodeRef>>::is_some_and::<exact_web::host::element::folded::{closure#1}>
   50.553%   12.791634s  <alloc::vec::Vec<u32> as alloc::vec::spec_from_iter::SpecFromIter<u32, core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>>::from_iter
   50.553%   12.791634s  <alloc::vec::Vec<u32> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<u32, core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>>::from_iter
   50.553%   12.791634s  <alloc::vec::Vec<u32> as core::iter::traits::collect::FromIterator<u32>>::from_iter::<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>
   50.553%   12.791634s  <core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}> as core::iter::traits::iterator::Iterator>::collect::<alloc::vec::Vec<u32>>
-  49.437%   12.509138s  <core::slice::iter::Iter<u32> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::adapters::map::map_fold<&u32, u32, (), <exact_kernel::kernel::NodeRef>::children::{closure#0}, core::iter::traits::iterator::Iterator::for_each::call<u32, <alloc::vec::Vec<u32>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>::{closure#0}>::{closure#0}>::{closure#0}>
-  49.437%   12.509138s  <alloc::vec::Vec<u32>>::extend_trusted::<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>
-  49.437%   12.509138s  <core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}> as core::iter::traits::iterator::Iterator>::for_each::<<alloc::vec::Vec<u32>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>::{closure#0}>
   49.437%   12.509138s  <alloc::vec::Vec<u32> as alloc::vec::spec_extend::SpecExtend<u32, core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>>::spec_extend
+  49.437%   12.509138s  <alloc::vec::Vec<u32>>::extend_trusted::<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>
   49.437%   12.509138s  <core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::traits::iterator::Iterator::for_each::call<u32, <alloc::vec::Vec<u32>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>::{closure#0}>::{closure#0}>
+  49.437%   12.509138s  <core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}> as core::iter::traits::iterator::Iterator>::for_each::<<alloc::vec::Vec<u32>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>::{closure#0}>
+  49.437%   12.509138s  <core::slice::iter::Iter<u32> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::adapters::map::map_fold<&u32, u32, (), <exact_kernel::kernel::NodeRef>::children::{closure#0}, core::iter::traits::iterator::Iterator::for_each::call<u32, <alloc::vec::Vec<u32>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>::{closure#0}>::{closure#0}>::{closure#0}>
   25.934%    6.562230s  core::iter::adapters::map::map_fold::<&u32, u32, (), <exact_kernel::kernel::NodeRef>::children::{closure#0}, core::iter::traits::iterator::Iterator::for_each::call<u32, <alloc::vec::Vec<u32>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>::{closure#0}>::{closure#0}>::{closure#0}
-  24.285%    6.144912s  core::iter::traits::iterator::Iterator::for_each::call::<u32, <alloc::vec::Vec<u32>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>::{closure#0}>::{closure#0}
   24.285%    6.144912s  <alloc::vec::Vec<u32>>::extend_trusted::<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>::{closure#0}
+  24.285%    6.144912s  core::iter::traits::iterator::Iterator::for_each::call::<u32, <alloc::vec::Vec<u32>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<u32>, <exact_kernel::kernel::NodeRef>::children::{closure#0}>>::{closure#0}>::{closure#0}
   22.938%    5.804002s  core::ptr::write::<u32>
+   6.288%    1.591128s  <taffy::tree::taffy_tree::TaffyTree<exact_kernel::layout::MeasureContext>>::compute_layout_with_measure::<&mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>
+   6.288%    1.591128s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}> as taffy::tree::traits::LayoutPartialTree>::compute_child_layout
+   6.288%    1.591128s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}> as taffy::tree::traits::LayoutPartialTreeExt>::perform_child_layout
+   6.288%    1.591128s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>::compute_child_layout
+   6.288%    1.591128s  taffy::compute::compute_cached_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>, <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>::compute_child_layout::{closure#0}>
    6.288%    1.591128s  taffy::compute::compute_root_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
    6.288%    1.591128s  taffy::compute::flexbox::compute_flexbox_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
-   6.288%    1.591128s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}> as taffy::tree::traits::LayoutPartialTree>::compute_child_layout
-   6.288%    1.591128s  taffy::compute::compute_cached_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>, <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>::compute_child_layout::{closure#0}>
-   6.288%    1.591128s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>::compute_child_layout
-   6.288%    1.591128s  <taffy::tree::taffy_tree::TaffyTree<exact_kernel::layout::MeasureContext>>::compute_layout_with_measure::<&mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>
-   6.288%    1.591128s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}> as taffy::tree::traits::LayoutPartialTreeExt>::perform_child_layout
 
 ## allocator: top functions by self
+   0.814%    0.206055s  libsystem_malloc.dylib!0x39ab0
+   0.741%    0.187599s  libsystem_malloc.dylib!0x3a990
+   0.460%    0.116385s  libsystem_malloc.dylib!0x3c878
    0.287%    0.072515s  <alloc::raw_vec::RawVecInner>::capacity
+   0.193%    0.048805s  libsystem_malloc.dylib!0x3a9e0
+   0.165%    0.041705s  libsystem_malloc.dylib!0x38fa0
    0.143%    0.036205s  <alloc::raw_vec::RawVecInner>::finish_grow
+   0.140%    0.035317s  libsystem_malloc.dylib!0x13188
+   0.128%    0.032460s  libsystem_malloc.dylib!0x3f4fc
+   0.123%    0.031060s  libsystem_malloc.dylib!0x387f8
+   0.113%    0.028498s  libsystem_malloc.dylib!0x40110
+   0.089%    0.022506s  libsystem_malloc.dylib!0x3c8e0
+   0.082%    0.020859s  libsystem_malloc.dylib!0x3c918
+   0.082%    0.020804s  libsystem_malloc.dylib!0x40134
+   0.080%    0.020294s  libsystem_malloc.dylib!0x38980
+   0.078%    0.019735s  libsystem_malloc.dylib!0x3f568
+   0.071%    0.017894s  libsystem_malloc.dylib!0x3f51c
+   0.070%    0.017739s  libsystem_malloc.dylib!0x3a9ec
+   0.067%    0.016919s  libsystem_malloc.dylib!0x3aa94
+   0.066%    0.016688s  libsystem_malloc.dylib!0x4015c
+   0.062%    0.015571s  libsystem_malloc.dylib!0x3aac4
+   0.059%    0.014843s  libsystem_malloc.dylib!0x3c948
+   0.057%    0.014520s  libsystem_malloc.dylib!0x386e4
+   0.055%    0.013858s  libsystem_malloc.dylib!0x15488
+   0.053%    0.013418s  libsystem_malloc.dylib!0x4017c
+   0.051%    0.012852s  libsystem_malloc.dylib!0x3aa50
+   0.050%    0.012664s  libsystem_malloc.dylib!0x3c99c
+   0.050%    0.012658s  libsystem_malloc.dylib!0x3f540
    0.049%    0.012377s  <hashbrown::raw::RawTableInner>::resize_inner::<alloc::alloc::Global>
+   0.048%    0.012189s  libsystem_malloc.dylib!0x3aaf8
    0.047%    0.011960s  <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>
-   0.031%    0.007931s  <alloc::raw_vec::RawVecInner>::non_null::<core::option::Option<u32>>
-   0.028%    0.007099s  <alloc::raw_vec::RawVecInner>::reserve
-   0.028%    0.006959s  <alloc::raw_vec::RawVecInner>::non_null::<u8>
-   0.027%    0.006893s  <alloc::raw_vec::RawVecInner>::current_memory
-   0.027%    0.006853s  <alloc::collections::btree::node::Handle<alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut, alloc::string::String, alloc::vec::Vec<u32>, alloc::collections::btree::node::marker::Leaf>, alloc::collections::btree::node::marker::KV>>::remove_leaf_kv::<<alloc::collections::btree::map::entry::OccupiedEntry<alloc::string::String, alloc::vec::Vec<u32>>>::remove_kv::{closure#0}, alloc::alloc::Global>
-   0.027%    0.006714s  <alloc::raw_vec::RawVecInner>::non_null::<exact_runner::instance::Child>
-   0.026%    0.006474s  <alloc::raw_vec::RawVecInner>::non_null::<u32>
-   0.020%    0.004964s  taffy::compute::flexbox::distribute_remaining_free_space::{closure#0}
-   0.019%    0.004699s  <alloc::raw_vec::RawVecInner>::non_null::<usize>
-   0.016%    0.003966s  <alloc::raw_vec::RawVecInner>::grow_one
-   0.015%    0.003778s  <alloc::alloc::Global>::alloc_impl_runtime
-   0.012%    0.002981s  taffy::compute::flexbox::distribute_remaining_free_space::{closure#1}
-   0.009%    0.002371s  alloc::raw_vec::min_non_zero_cap
-   0.009%    0.002159s  <alloc::raw_vec::RawVecInner>::non_null::<exact_kernel::text::TextRevisions>
-   0.008%    0.001978s  <core::slice::iter::Iter<taffy::compute::flexbox::FlexItem> as core::iter::traits::iterator::Iterator>::fold::<f32, core::iter::adapters::map::map_fold<&taffy::compute::flexbox::FlexItem, f32, f32, taffy::compute::flexbox::distribute_remaining_free_space::{closure#0}, <f32 as core::iter::traits::accum::Sum>::sum<core::iter::adapters::map::Map<core::slice::iter::Iter<taffy::compute::flexbox::FlexItem>, taffy::compute::flexbox::distribute_remaining_free_space::{closure#0}>>::{closure#0}>::{closure#0}>
-   0.008%    0.001972s  <alloc::raw_vec::RawVecInner>::try_allocate_in
-   0.008%    0.001968s  <hashbrown::raw::RawTableInner>::reserve_rehash_inner::<alloc::alloc::Global>
-   0.008%    0.001960s  <alloc::raw_vec::RawVec<f32>>::grow_one
-   0.007%    0.001811s  <alloc::raw_vec::RawVec<u32>>::grow_one
-   0.006%    0.001441s  <alloc::raw_vec::RawVecInner>::non_null::<(f32, f32)>
-   0.005%    0.001356s  <alloc::raw_vec::RawVec<alloc::vec::Vec<alloc::string::String>>>::grow_one
-   0.004%    0.000994s  <alloc::raw_vec::RawVec<core::option::Option<exact_kernel::style::calc::Node>>>::grow_one
-   0.004%    0.000994s  <alloc::raw_vec::RawVecInner>::non_null::<alloc::vec::Vec<u32>>
-   0.004%    0.000993s  <alloc::raw_vec::RawVecInner>::non_null::<exact_kernel::generated::NodeType>
-   0.004%    0.000992s  <alloc::collections::btree::node::Handle<alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut, (usize, u32), alloc::collections::btree::set_val::SetValZST, alloc::collections::btree::node::marker::Leaf>, alloc::collections::btree::node::marker::Edge>>::insert_recursing::<alloc::alloc::Global, <alloc::collections::btree::map::entry::VacantEntry<(usize, u32), alloc::collections::btree::set_val::SetValZST>>::insert_entry::{closure#0}>
-   0.004%    0.000991s  <hashbrown::raw::RawTableInner>::fallible_with_capacity::<alloc::alloc::Global>
-   0.004%    0.000991s  <alloc::collections::btree::node::BalancingContext<alloc::string::String, alloc::vec::Vec<u32>>>::do_merge::<<alloc::collections::btree::node::BalancingContext<alloc::string::String, alloc::vec::Vec<u32>>>::merge_tracking_child<alloc::alloc::Global>::{closure#0}, alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut, alloc::string::String, alloc::vec::Vec<u32>, alloc::collections::btree::node::marker::LeafOrInternal>, alloc::alloc::Global>
-   0.004%    0.000989s  <alloc::collections::btree::node::Handle<alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut, alloc::string::String, alloc::vec::Vec<u32>, alloc::collections::btree::node::marker::Leaf>, alloc::collections::btree::node::marker::Edge>>::insert_recursing::<alloc::alloc::Global, <alloc::collections::btree::map::entry::VacantEntry<alloc::string::String, alloc::vec::Vec<u32>>>::insert_entry::{closure#0}>
-   0.004%    0.000983s  <alloc::collections::btree::node::Handle<alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut, alloc::string::String, alloc::vec::Vec<u32>, alloc::collections::btree::node::marker::Leaf>, alloc::collections::btree::node::marker::Edge>>::insert::<alloc::alloc::Global>
-   0.004%    0.000983s  <alloc::raw_vec::RawVecInner>::non_null::<exact_kernel::props::PropList>
-   0.004%    0.000977s  <alloc::collections::btree::node::Handle<alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut, (usize, u32), alloc::collections::btree::set_val::SetValZST, alloc::collections::btree::node::marker::Leaf>, alloc::collections::btree::node::marker::Edge>>::insert::<alloc::alloc::Global>
+   0.047%    0.011900s  libsystem_malloc.dylib!0x3c9c4
+   0.047%    0.011885s  libsystem_malloc.dylib!0x3f4f0
+   0.047%    0.011807s  libsystem_malloc.dylib!0x3aa4c
+   0.043%    0.010896s  libsystem_malloc.dylib!0x40148
 
 ## allocator: top functions by inclusive
-   4.224%    1.068783s  <alloc::alloc::Global>::deallocate_impl
-   4.224%    1.068783s  alloc::alloc::dealloc_nonnull
    4.224%    1.068783s  <alloc::alloc::Global as core::alloc::Allocator>::deallocate
+   4.224%    1.068783s  <alloc::alloc::Global>::deallocate_impl
    4.224%    1.068783s  <alloc::alloc::Global>::deallocate_impl_runtime
+   4.224%    1.068783s  alloc::alloc::dealloc_nonnull
    3.975%    1.005859s  <alloc::raw_vec::RawVecInner>::deallocate
    3.258%    0.824322s  alloc::alloc::alloc
    3.184%    0.805635s  <alloc::alloc::Global>::alloc_impl
@@ -369,18 +370,18 @@
    1.455%    0.368043s  <alloc::alloc::Global>::grow_impl_runtime
    1.386%    0.350726s  <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>
    1.221%    0.309064s  <alloc::raw_vec::RawVec<u8>>::reserve
+   1.200%    0.303657s  libsystem_malloc.dylib!0x40357
    1.112%    0.281499s  <alloc::raw_vec::RawVec<u32>>::with_capacity_in
+   1.110%    0.280872s  libsystem_malloc.dylib!0x3fb2b
+   0.927%    0.234448s  libsystem_malloc.dylib!0x334ab
    0.841%    0.212778s  <alloc::raw_vec::RawVecInner>::grow_one
-   0.722%    0.182727s  core::ptr::drop_glue::<alloc::raw_vec::RawVec<u8>>
+   0.836%    0.211437s  libsystem_malloc.dylib!0x1392b
+   0.814%    0.206055s  libsystem_malloc.dylib!0x39ab0
+   0.751%    0.190079s  libsystem_malloc.dylib!0x15e23
+   0.741%    0.187599s  libsystem_malloc.dylib!0x3a990
+   0.741%    0.187575s  libsystem_malloc.dylib!0x13f9b
    0.722%    0.182727s  <alloc::raw_vec::RawVec<u8> as core::ops::drop::Drop>::drop
-   0.530%    0.134146s  <alloc::raw_vec::RawVecInner>::try_reserve_exact
-   0.530%    0.134146s  <alloc::raw_vec::RawVecInner>::reserve_exact
-   0.526%    0.133172s  <alloc::raw_vec::RawVecInner>::grow_exact
-   0.492%    0.124386s  <hashbrown::raw::RawTableInner>::reserve_rehash_inner::<alloc::alloc::Global>
-   0.476%    0.120423s  <hashbrown::raw::RawTableInner>::resize_inner::<alloc::alloc::Global>
-   0.381%    0.096430s  <u8 as <[_]>::to_vec_in::ConvertVec>::to_vec::<alloc::alloc::Global>
-   0.381%    0.096430s  <[u8]>::to_vec_in::<alloc::alloc::Global>
-   0.345%    0.087190s  <alloc::raw_vec::RawVec<u32>>::grow_one
+   0.722%    0.182727s  core::ptr::drop_glue::<alloc::raw_vec::RawVec<u8>>
 
 ## driver: top functions by self
    0.027%    0.006908s  <census_metrics::MeasuredAllocator as core::alloc::global::GlobalAlloc>::alloc
@@ -391,10 +392,10 @@
  100.000%   25.303341s  census_metrics::scaling
   74.254%   18.788742s  census_metrics::scaling::{closure#2}
   74.254%   18.788742s  census_metrics::time::<alloc::string::String, census_metrics::scaling::{closure#2}>
-  14.513%    3.672168s  census_metrics::time::<exact_kernel::txn::CommitReceipt, census_metrics::scaling::{closure#0}>
   14.513%    3.672168s  census_metrics::scaling::{closure#0}
-   6.946%    1.757641s  census_metrics::time::<exact_kernel::layout::LayoutReceipt, census_metrics::scaling::{closure#1}>
+  14.513%    3.672168s  census_metrics::time::<exact_kernel::txn::CommitReceipt, census_metrics::scaling::{closure#0}>
    6.946%    1.757641s  census_metrics::scaling::{closure#1}
+   6.946%    1.757641s  census_metrics::time::<exact_kernel::layout::LayoutReceipt, census_metrics::scaling::{closure#1}>
    4.301%    1.088408s  <census_metrics::MeasuredAllocator as core::alloc::global::GlobalAlloc>::dealloc
    4.301%    1.088408s  __rustc::__rust_dealloc
    3.258%    0.824322s  __rustc::__rust_alloc
@@ -407,3 +408,33 @@
    0.022%    0.005575s  <census_metrics::MeasuredAllocator as core::alloc::global::GlobalAlloc>::alloc_zeroed
    0.022%    0.005575s  __rustc::__rust_alloc_zeroed
    0.008%    0.001976s  census_metrics::view_of
+
+## unresolved application code: top functions by self
+   0.372%    0.094218s  census_metrics!0x8d9f8c
+   0.137%    0.034640s  census_metrics!0x8d9f98
+   0.081%    0.020438s  census_metrics!0x8d9f80
+   0.079%    0.020093s  census_metrics!0x8d9f2c
+   0.036%    0.008984s  census_metrics!0x8d9f88
+   0.012%    0.002973s  census_metrics!0x8d9fa4
+   0.008%    0.002138s  census_metrics!0x8d9f84
+   0.008%    0.001983s  census_metrics!0x8d9fa0
+   0.008%    0.001971s  census_metrics!0x8da0dc
+   0.008%    0.001968s  census_metrics!0x8d9f90
+   0.008%    0.001965s  census_metrics!0x8d9f7c
+   0.004%    0.000997s  census_metrics!0x8d9f9c
+   0.004%    0.000983s  census_metrics!0x8d9f94
+
+## unresolved application code: top functions by inclusive
+   0.372%    0.094218s  census_metrics!0x8d9f8c
+   0.137%    0.034640s  census_metrics!0x8d9f98
+   0.081%    0.020438s  census_metrics!0x8d9f80
+   0.079%    0.020093s  census_metrics!0x8d9f2c
+   0.036%    0.008984s  census_metrics!0x8d9f88
+   0.012%    0.002973s  census_metrics!0x8d9fa4
+   0.008%    0.002138s  census_metrics!0x8d9f84
+   0.008%    0.001983s  census_metrics!0x8d9fa0
+   0.008%    0.001971s  census_metrics!0x8da0dc
+   0.008%    0.001968s  census_metrics!0x8d9f90
+   0.008%    0.001965s  census_metrics!0x8d9f7c
+   0.004%    0.000997s  census_metrics!0x8d9f9c
+   0.004%    0.000983s  census_metrics!0x8d9f94

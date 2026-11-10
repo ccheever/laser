@@ -4,12 +4,13 @@
 [observed] 24997 positive-CPU samples; summed threadCPUDelta 24.779482 CPU seconds.
 [observed] Percentages use summed positive threadCPUDelta, not wall time. Inclusive rows overlap.
 [observed] Functions include exact-PC DWARF inline frames (atos + rustfilt).
-[observed] Self is the innermost inline frame; allocator rows are separate from dependencies.
+[observed] Self is the innermost inline frame; allocator rows include libsystem_malloc even when Apple supplies no symbol name.
 
 ## Exclusive self categories
-  85.058%   21.077036s  dependency/system
+  60.244%   14.928125s  dependency/system
+  28.469%    7.054500s  allocator
   10.569%    2.618831s  first-party
-   4.373%    1.083615s  allocator
+   0.718%    0.178026s  unresolved application code
 
 ## Top functions by self time
    6.620%    1.640289s  mach_absolute_time
@@ -20,13 +21,13 @@
    2.197%    0.544517s  <core::slice::iter::Iter<f64> as core::iter::traits::iterator::Iterator>::next
    2.082%    0.515899s  exact_canvas::list::each::<exact_canvas::list::records::{closure#0}>
    1.617%    0.400634s  <exact_canvas_vello::replay::Replayer>::paint
-   1.613%    0.399815s  0x3c878
+   1.613%    0.399815s  libsystem_malloc.dylib!0x3c878
    1.553%    0.384713s  kurbo::cubicbez::arclen_rec
    1.515%    0.375417s  <kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurveExtrema>::extrema::one_coord
    1.491%    0.369369s  kurbo::common::solve_quadratic
    1.453%    0.360056s  <f32 as core::slice::cmp::SlicePartialEq<f32>>::equal_same_length
    1.416%    0.350991s  <arrayvec::arrayvec::ArrayVec<f64, 4> as arrayvec::arrayvec_impl::ArrayVecImpl>::try_push
-   1.389%    0.344117s  0x3a990
+   1.389%    0.344117s  libsystem_malloc.dylib!0x3a990
    1.306%    0.323689s  <vello_encoding::path::PathState as core::cmp::PartialEq>::eq
    1.232%    0.305243s  <vello_encoding::path::PathEncoder>::finish
    1.217%    0.301553s  <vello_encoding::path::PathEncoder>::close
@@ -49,20 +50,20 @@
    0.697%    0.172620s  <exact_canvas::list::Op>::arity
 
 ## Top functions by inclusive time
- 100.000%   24.779482s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
- 100.000%   24.779482s  std::rt::lang_start_internal::{closure#0}
- 100.000%   24.779482s  std::rt::lang_start::<()>::{closure#0}
- 100.000%   24.779482s  start
- 100.000%   24.779482s  std::rt::lang_start_internal
- 100.000%   24.779482s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
- 100.000%   24.779482s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
- 100.000%   24.779482s  <fn() as core::ops::function::FnOnce<()>>::call_once
  100.000%   24.779482s  <&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   24.779482s  <fn() as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   24.779482s  main (in census_canvas) + 51
+ 100.000%   24.779482s  start
  100.000%   24.779482s  std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
  100.000%   24.779482s  std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
- 100.000%   24.779482s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
  100.000%   24.779482s  std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe>
- 100.000%   24.779482s  main (in census_canvas) + 51
+ 100.000%   24.779482s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+ 100.000%   24.779482s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+ 100.000%   24.779482s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+ 100.000%   24.779482s  std::rt::lang_start::<()>::{closure#0}
+ 100.000%   24.779482s  std::rt::lang_start_internal
+ 100.000%   24.779482s  std::rt::lang_start_internal::{closure#0}
+ 100.000%   24.779482s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
   99.984%   24.775565s  census_canvas::main
   99.697%   24.704357s  <exact_canvas_vello::replay::Replayer>::apply
   86.803%   21.509391s  <exact_canvas_vello::replay::Replayer>::record
@@ -73,14 +74,14 @@
   21.940%    5.436582s  <vello::scene::Scene>::stroke_gpu_inner::<kurbo::bezpath::BezPath>
   19.844%    4.917299s  <alloc::raw_vec::RawVecInner>::grow_amortized
   19.468%    4.824003s  <alloc::raw_vec::RawVecInner>::finish_grow
-  19.409%    4.809327s  <alloc::vec::Vec<kurbo::bezpath::PathEl> as core::iter::traits::collect::FromIterator<kurbo::bezpath::PathEl>>::from_iter::<kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>
   19.409%    4.809327s  <alloc::vec::Vec<kurbo::bezpath::PathEl> as alloc::vec::spec_from_iter::SpecFromIter<kurbo::bezpath::PathEl, kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>>::from_iter
   19.409%    4.809327s  <alloc::vec::Vec<kurbo::bezpath::PathEl> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<kurbo::bezpath::PathEl, kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>>::from_iter
+  19.409%    4.809327s  <alloc::vec::Vec<kurbo::bezpath::PathEl> as core::iter::traits::collect::FromIterator<kurbo::bezpath::PathEl>>::from_iter::<kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>
   19.409%    4.809327s  <kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>> as core::iter::traits::iterator::Iterator>::collect::<alloc::vec::Vec<kurbo::bezpath::PathEl>>
-  16.751%    4.150705s  <std::alloc::System as core::alloc::global::GlobalAlloc>::realloc
   16.751%    4.150705s  <alloc::alloc::Global as core::alloc::Allocator>::grow
   16.751%    4.150705s  <alloc::alloc::Global>::grow_impl
   16.751%    4.150705s  <alloc::alloc::Global>::grow_impl_runtime
+  16.751%    4.150705s  <std::alloc::System as core::alloc::global::GlobalAlloc>::realloc
   16.751%    4.150705s  __rustc::__rdl_realloc
   16.751%    4.150705s  alloc::alloc::realloc_nonnull
   16.625%    4.119686s  <kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>> as core::iter::traits::iterator::Iterator>::next
@@ -214,8 +215,8 @@
    0.056%    0.013890s  exact_canvas_vello::replay::ensure_start
    0.054%    0.013349s  <exact_canvas_vello::replay::Replayer>::record::{closure#2}
    0.052%    0.012862s  exact_canvas_vello::paint::stops::{closure#0}
-   0.044%    0.010915s  <exact_canvas::list::Record>::operands
    0.044%    0.010915s  <exact_canvas::list::Record>::len
+   0.044%    0.010915s  <exact_canvas::list::Record>::operands
    0.036%    0.008935s  exact_canvas::list::each::<exact_canvas::list::records::{closure#0}>::{closure#1}
    0.020%    0.004994s  exact_canvas_vello::paint::blend
    0.016%    0.003980s  <exact_canvas_vello::replay::Replayer>::base
@@ -228,13 +229,11 @@
    2.787%    0.690576s  _platform_memmove
    2.288%    0.566887s  <kurbo::vec2::Vec2>::dot
    2.197%    0.544517s  <core::slice::iter::Iter<f64> as core::iter::traits::iterator::Iterator>::next
-   1.613%    0.399815s  0x3c878
    1.553%    0.384713s  kurbo::cubicbez::arclen_rec
    1.515%    0.375417s  <kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurveExtrema>::extrema::one_coord
    1.491%    0.369369s  kurbo::common::solve_quadratic
    1.453%    0.360056s  <f32 as core::slice::cmp::SlicePartialEq<f32>>::equal_same_length
    1.416%    0.350991s  <arrayvec::arrayvec::ArrayVec<f64, 4> as arrayvec::arrayvec_impl::ArrayVecImpl>::try_push
-   1.389%    0.344117s  0x3a990
    1.306%    0.323689s  <vello_encoding::path::PathState as core::cmp::PartialEq>::eq
    1.232%    0.305243s  <vello_encoding::path::PathEncoder>::finish
    1.217%    0.301553s  <vello_encoding::path::PathEncoder>::close
@@ -254,93 +253,109 @@
    0.615%    0.152439s  <kurbo::bezpath::Segments<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>> as core::iter::traits::iterator::Iterator>::next
    0.586%    0.145144s  <vello_encoding::path::PathEncoder>::cubic_to
    0.572%    0.141789s  <kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>> as core::iter::traits::iterator::Iterator>::next
-   0.565%    0.139998s  0x3c97c
    0.537%    0.132964s  kurbo::cubicbez::arclen_rec::{closure#0}
    0.528%    0.130768s  <kurbo::bezpath::PathSeg as kurbo::param_curve::ParamCurve>::subsegment
    0.514%    0.127280s  <alloc::vec::Vec<u32>>::len
+   0.488%    0.120860s  core::f64::math::powi
+   0.423%    0.104745s  <kurbo::bezpath::Segments<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>::bounding_box
+   0.405%    0.100307s  <core::mem::manually_drop::ManuallyDrop<[f64; 6]>>::new
 
 ## dependency/system: top functions by inclusive
- 100.000%   24.779482s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
- 100.000%   24.779482s  std::rt::lang_start_internal::{closure#0}
- 100.000%   24.779482s  std::rt::lang_start::<()>::{closure#0}
- 100.000%   24.779482s  start
- 100.000%   24.779482s  std::rt::lang_start_internal
- 100.000%   24.779482s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
- 100.000%   24.779482s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
- 100.000%   24.779482s  <fn() as core::ops::function::FnOnce<()>>::call_once
  100.000%   24.779482s  <&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   24.779482s  <fn() as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   24.779482s  main (in census_canvas) + 51
+ 100.000%   24.779482s  start
  100.000%   24.779482s  std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
  100.000%   24.779482s  std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
- 100.000%   24.779482s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
  100.000%   24.779482s  std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe>
- 100.000%   24.779482s  main (in census_canvas) + 51
+ 100.000%   24.779482s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+ 100.000%   24.779482s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+ 100.000%   24.779482s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+ 100.000%   24.779482s  std::rt::lang_start::<()>::{closure#0}
+ 100.000%   24.779482s  std::rt::lang_start_internal
+ 100.000%   24.779482s  std::rt::lang_start_internal::{closure#0}
+ 100.000%   24.779482s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
   23.837%    5.906703s  <vello::scene::Scene>::stroke::<&peniko::brush::Brush, kurbo::bezpath::BezPath>
   21.940%    5.436582s  <vello::scene::Scene>::stroke_gpu_inner::<kurbo::bezpath::BezPath>
-  19.409%    4.809327s  <alloc::vec::Vec<kurbo::bezpath::PathEl> as core::iter::traits::collect::FromIterator<kurbo::bezpath::PathEl>>::from_iter::<kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>
   19.409%    4.809327s  <alloc::vec::Vec<kurbo::bezpath::PathEl> as alloc::vec::spec_from_iter::SpecFromIter<kurbo::bezpath::PathEl, kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>>::from_iter
   19.409%    4.809327s  <alloc::vec::Vec<kurbo::bezpath::PathEl> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<kurbo::bezpath::PathEl, kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>>::from_iter
+  19.409%    4.809327s  <alloc::vec::Vec<kurbo::bezpath::PathEl> as core::iter::traits::collect::FromIterator<kurbo::bezpath::PathEl>>::from_iter::<kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>
   19.409%    4.809327s  <kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>> as core::iter::traits::iterator::Iterator>::collect::<alloc::vec::Vec<kurbo::bezpath::PathEl>>
   16.625%    4.119686s  <kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>> as core::iter::traits::iterator::Iterator>::next
   16.392%    4.061752s  <alloc::vec::Vec<kurbo::bezpath::PathEl> as alloc::vec::spec_extend::SpecExtend<kurbo::bezpath::PathEl, kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>>::spec_extend
   16.392%    4.061752s  <alloc::vec::Vec<kurbo::bezpath::PathEl>>::extend_desugared::<kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>
   15.241%    3.776558s  <kurbo::stroke::DashIterator<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>::step
-  13.468%    3.337292s  0x40357
   13.109%    3.248247s  <kurbo::bezpath::PathSeg as kurbo::param_curve::ParamCurveArclen>::inv_arclen
   12.486%    3.093988s  <kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurveArclen>::inv_arclen
-  12.238%    3.032609s  0x3fb2b
   12.214%    3.026507s  <&kurbo::bezpath::BezPath as kurbo::shape::Shape>::bounding_box
   12.210%    3.025509s  <kurbo::bezpath::BezPath as kurbo::shape::Shape>::bounding_box
   11.994%    2.972072s  <&[kurbo::bezpath::PathEl] as kurbo::shape::Shape>::bounding_box
-  11.786%    2.920503s  kurbo::common::solve_itp_fallible::<core::convert::Infallible, kurbo::common::solve_itp<<kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurveArclen>::inv_arclen::{closure#0}>::{closure#0}>
   11.786%    2.920503s  kurbo::common::solve_itp::<<kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurveArclen>::inv_arclen::{closure#0}>
+  11.786%    2.920503s  kurbo::common::solve_itp_fallible::<core::convert::Infallible, kurbo::common::solve_itp<<kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurveArclen>::inv_arclen::{closure#0}>::{closure#0}>
   11.285%    2.796315s  <kurbo::bezpath::Segments<core::iter::adapters::copied::Copied<core::slice::iter::Iter<kurbo::bezpath::PathEl>>>>::bounding_box
+  11.117%    2.754840s  <kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurveArclen>::inv_arclen::{closure#0}
   11.117%    2.754840s  kurbo::common::solve_itp::<<kurbo::cubicbez::CubicBez as kurbo::param_curve::ParamCurveArclen>::inv_arclen::{closure#0}>::{closure#0}
+  10.646%    2.638004s  <std::alloc::System as core::alloc::global::GlobalAlloc>::dealloc
 
 ## allocator: top functions by self
    2.511%    0.622140s  <alloc::raw_vec::RawVecInner>::capacity
+   1.613%    0.399815s  libsystem_malloc.dylib!0x3c878
+   1.389%    0.344117s  libsystem_malloc.dylib!0x3a990
    0.716%    0.177464s  <alloc::raw_vec::RawVecInner>::finish_grow
+   0.565%    0.139998s  libsystem_malloc.dylib!0x3c97c
+   0.499%    0.123707s  libsystem_malloc.dylib!0x40110
+   0.470%    0.116387s  libsystem_malloc.dylib!0x37934
+   0.380%    0.094233s  libsystem_malloc.dylib!0x30028
+   0.342%    0.084643s  libsystem_malloc.dylib!0x401a4
+   0.293%    0.072499s  libsystem_malloc.dylib!0x40190
    0.265%    0.065557s  <alloc::raw_vec::RawVecInner>::non_null::<kurbo::bezpath::PathEl>
+   0.260%    0.064465s  libsystem_malloc.dylib!0x3f4fc
+   0.253%    0.062638s  libsystem_malloc.dylib!0x3a9ec
+   0.249%    0.061815s  libsystem_malloc.dylib!0x3fb74
+   0.246%    0.060890s  libsystem_malloc.dylib!0x33b40
+   0.245%    0.060792s  libsystem_malloc.dylib!0x3fac8
+   0.245%    0.060596s  libsystem_malloc.dylib!0x32e54
+   0.243%    0.060094s  libsystem_malloc.dylib!0x33be0
+   0.234%    0.058026s  libsystem_malloc.dylib!0x303f4
+   0.226%    0.055900s  libsystem_malloc.dylib!0x3a9e0
+   0.200%    0.049567s  libsystem_malloc.dylib!0x33aa4
+   0.197%    0.048910s  libsystem_malloc.dylib!0x33cec
+   0.196%    0.048564s  libsystem_malloc.dylib!0x387f8
+   0.190%    0.047160s  libsystem_malloc.dylib!0x3aac4
+   0.185%    0.045847s  libsystem_malloc.dylib!0x30430
+   0.184%    0.045591s  libsystem_malloc.dylib!0x2f31c
+   0.175%    0.043315s  libsystem_malloc.dylib!0x301a0
+   0.172%    0.042531s  libsystem_malloc.dylib!0x33b58
+   0.169%    0.041804s  libsystem_malloc.dylib!0x3f51c
+   0.168%    0.041566s  libsystem_malloc.dylib!0x3c994
+   0.167%    0.041487s  libsystem_malloc.dylib!0x3cfc
    0.167%    0.041456s  <alloc::raw_vec::RawVec<kurbo::bezpath::PathEl>>::grow_one
-   0.109%    0.026920s  <alloc::raw_vec::RawVecInner>::reserve
-   0.105%    0.026128s  <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>
-   0.080%    0.019757s  <alloc::raw_vec::RawVecInner>::non_null::<exact_canvas::list::Record>
-   0.076%    0.018797s  <alloc::raw_vec::RawVecInner>::grow_one
-   0.068%    0.016863s  <std::alloc::System as core::alloc::global::GlobalAlloc>::realloc
-   0.044%    0.010914s  <alloc::raw_vec::RawVecInner>::current_memory
-   0.044%    0.010845s  <alloc::raw_vec::RawVec<exact_canvas::list::Record>>::grow_one
-   0.040%    0.009953s  <alloc::raw_vec::RawVecInner>::non_null::<(f64, [f64; 4])>
-   0.024%    0.005947s  <alloc::raw_vec::RawVecInner>::grow_amortized
-   0.024%    0.005938s  alloc::raw_vec::min_non_zero_cap
-   0.020%    0.005000s  <alloc::alloc::Global>::alloc_impl_runtime
-   0.020%    0.004927s  <alloc::raw_vec::RawVecInner>::non_null::<vello_encoding::math::Transform>
-   0.013%    0.003129s  <alloc::raw_vec::RawVecInner>::non_null::<u8>
-   0.012%    0.002984s  <alloc::raw_vec::RawVecInner>::non_null::<vello_encoding::path::PathTag>
-   0.012%    0.002964s  <alloc::raw_vec::RawVecInner>::non_null::<vello_encoding::draw::DrawTag>
-   0.008%    0.001993s  <alloc::raw_vec::RawVecInner>::try_allocate_in
-   0.004%    0.000993s  <alloc::raw_vec::RawVecInner>::non_null::<peniko::gradient::ColorStop>
-   0.004%    0.000983s  __rustc::__rust_alloc (in census_canvas) + 0
-   0.004%    0.000982s  <alloc::raw_vec::RawVecInner>::set_ptr_and_cap
-   0.004%    0.000981s  <alloc::raw_vec::RawVecInner>::non_null::<vello_encoding::glyph::GlyphRun>
+   0.165%    0.040790s  libsystem_malloc.dylib!0x3781c
+   0.164%    0.040671s  libsystem_malloc.dylib!0x3aaf8
+   0.160%    0.039694s  libsystem_malloc.dylib!0x3794c
 
 ## allocator: top functions by inclusive
   19.844%    4.917299s  <alloc::raw_vec::RawVecInner>::grow_amortized
   19.468%    4.824003s  <alloc::raw_vec::RawVecInner>::finish_grow
-  16.751%    4.150705s  <std::alloc::System as core::alloc::global::GlobalAlloc>::realloc
   16.751%    4.150705s  <alloc::alloc::Global as core::alloc::Allocator>::grow
   16.751%    4.150705s  <alloc::alloc::Global>::grow_impl
   16.751%    4.150705s  <alloc::alloc::Global>::grow_impl_runtime
+  16.751%    4.150705s  <std::alloc::System as core::alloc::global::GlobalAlloc>::realloc
   16.751%    4.150705s  __rustc::__rdl_realloc
   16.751%    4.150705s  alloc::alloc::realloc_nonnull
   14.570%    3.610308s  <alloc::raw_vec::RawVecInner>::grow_one
+  13.468%    3.337292s  libsystem_malloc.dylib!0x40357
+  12.238%    3.032609s  libsystem_malloc.dylib!0x3fb2b
   10.690%    2.648918s  <alloc::raw_vec::RawVecInner>::deallocate
+  10.646%    2.638004s  <alloc::alloc::Global as core::alloc::Allocator>::deallocate
   10.646%    2.638004s  <alloc::alloc::Global>::deallocate_impl
+  10.646%    2.638004s  <alloc::alloc::Global>::deallocate_impl_runtime
   10.646%    2.638004s  __rustc::__rdl_dealloc
   10.646%    2.638004s  alloc::alloc::dealloc_nonnull
-  10.646%    2.638004s  <alloc::alloc::Global as core::alloc::Allocator>::deallocate
-  10.646%    2.638004s  <alloc::alloc::Global>::deallocate_impl_runtime
    9.531%    2.361633s  <alloc::raw_vec::RawVec<kurbo::bezpath::PathEl> as core::ops::drop::Drop>::drop
    9.531%    2.361633s  core::ptr::drop_glue::<alloc::raw_vec::RawVec<kurbo::bezpath::PathEl>>
    8.475%    2.100030s  <alloc::raw_vec::RawVec<kurbo::bezpath::PathEl>>::grow_one
+   6.590%    1.632963s  libsystem_malloc.dylib!0x3882b
    6.149%    1.523797s  <alloc::raw_vec::RawVecInner>::reserve
    6.114%    1.515055s  <alloc::raw_vec::RawVec<exact_canvas::list::Record>>::grow_one
    5.536%    1.371905s  <alloc::raw_vec::RawVec<kurbo::bezpath::PathEl>>::reserve
@@ -350,17 +365,44 @@
    4.870%    1.206782s  <alloc::alloc::Global>::alloc_impl
    4.870%    1.206782s  <alloc::alloc::Global>::alloc_impl_runtime
    4.765%    1.180818s  __rustc::__rdl_alloc
+   4.115%    1.019756s  libsystem_malloc.dylib!0x30413
    3.398%    0.841950s  <alloc::raw_vec::RawVecInner>::try_allocate_in
    3.398%    0.841950s  <alloc::raw_vec::RawVecInner>::with_capacity_in
    3.226%    0.799369s  <alloc::raw_vec::RawVec<kurbo::bezpath::PathEl>>::with_capacity_in
-   3.077%    0.762355s  <kurbo::bezpath::PathEl as <[_]>::to_vec_in::ConvertVec>::to_vec::<alloc::alloc::Global>
-   3.077%    0.762355s  <[kurbo::bezpath::PathEl]>::to_vec_in::<alloc::alloc::Global>
-   2.511%    0.622140s  <alloc::raw_vec::RawVecInner>::capacity
-   0.890%    0.220457s  <alloc::raw_vec::RawVec<exact_canvas::list::Record> as core::ops::drop::Drop>::drop
-   0.890%    0.220457s  core::ptr::drop_glue::<<alloc::vec::into_iter::IntoIter<_, _> as core::ops::drop::Drop>::drop::DropGuard<exact_canvas::list::Record, alloc::alloc::Global>>
+   3.079%    0.763046s  libsystem_malloc.dylib!0x3038f
 
 ## driver: top functions by self
 
 
 ## driver: top functions by inclusive
   99.984%   24.775565s  census_canvas::main
+
+## unresolved application code: top functions by self
+   0.184%    0.045527s  census_canvas!0x4932c
+   0.159%    0.039508s  census_canvas!0x492d8
+   0.128%    0.031657s  census_canvas!0x49488
+   0.100%    0.024733s  census_canvas!0x49344
+   0.040%    0.009892s  census_canvas!0x492d4
+   0.024%    0.005956s  census_canvas!0x49330
+   0.020%    0.004953s  census_canvas!0x49340
+   0.020%    0.004942s  census_canvas!0x49328
+   0.020%    0.004937s  census_canvas!0x49320
+   0.008%    0.001975s  census_canvas!0x49348
+   0.008%    0.001962s  census_canvas!0x492cc
+   0.004%    0.000992s  census_canvas!0x492c8
+   0.004%    0.000992s  census_canvas!0x4931c
+
+## unresolved application code: top functions by inclusive
+   0.184%    0.045527s  census_canvas!0x4932c
+   0.159%    0.039508s  census_canvas!0x492d8
+   0.128%    0.031657s  census_canvas!0x49488
+   0.100%    0.024733s  census_canvas!0x49344
+   0.040%    0.009892s  census_canvas!0x492d4
+   0.024%    0.005956s  census_canvas!0x49330
+   0.020%    0.004953s  census_canvas!0x49340
+   0.020%    0.004942s  census_canvas!0x49328
+   0.020%    0.004937s  census_canvas!0x49320
+   0.008%    0.001975s  census_canvas!0x49348
+   0.008%    0.001962s  census_canvas!0x492cc
+   0.004%    0.000992s  census_canvas!0x492c8
+   0.004%    0.000992s  census_canvas!0x4931c

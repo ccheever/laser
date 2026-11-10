@@ -4,12 +4,13 @@
 [observed] 24991 positive-CPU samples; summed threadCPUDelta 24.578849 CPU seconds.
 [observed] Percentages use summed positive threadCPUDelta, not wall time. Inclusive rows overlap.
 [observed] Functions include exact-PC DWARF inline frames (atos + rustfilt).
-[observed] Self is the innermost inline frame; allocator rows are separate from dependencies.
+[observed] Self is the innermost inline frame; allocator rows include libsystem_malloc even when Apple supplies no symbol name.
 
 ## Exclusive self categories
-  68.651%   16.873528s  dependency/system
+  43.011%   10.571634s  dependency/system
+  28.785%    7.075036s  allocator
   27.401%    6.734757s  first-party
-   3.949%    0.970564s  allocator
+   0.803%    0.197422s  unresolved application code
 
 ## Top functions by self time
    9.277%    2.280163s  _platform_memmove
@@ -29,50 +30,50 @@
    1.275%    0.313281s  markdown_parse::inline::matching
    1.106%    0.271792s  <alloc::raw_vec::RawVecInner>::capacity
    0.957%    0.235260s  <core::slice::iter::Iter<u8> as core::iter::traits::iterator::Iterator>::next
-   0.863%    0.212024s  0x3a990
+   0.863%    0.212024s  libsystem_malloc.dylib!0x3a990
    0.855%    0.210046s  <str>::is_char_boundary
    0.825%    0.202721s  <alloc::vec::Vec<u8>>::append_elements
    0.804%    0.197562s  <alloc::raw_vec::RawVecInner>::finish_grow
-   0.788%    0.193567s  0x3c99c
+   0.788%    0.193567s  libsystem_malloc.dylib!0x3c99c
    0.782%    0.192322s  core::slice::memchr::contains_zero_byte
    0.774%    0.190208s  <alloc::raw_vec::RawVecInner>::reserve
    0.711%    0.174722s  markdown_parse::cells_of
-   0.696%    0.171116s  0x3303c
+   0.696%    0.171116s  libsystem_malloc.dylib!0x3303c
    0.653%    0.160427s  <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>
    0.623%    0.153166s  core::str::validations::next_code_point::<core::slice::iter::Iter<u8>>
    0.539%    0.132589s  <char>::is_whitespace
-   0.536%    0.131861s  0x3c934
-   0.512%    0.125795s  0x3ab6c
+   0.536%    0.131861s  libsystem_malloc.dylib!0x3c934
+   0.512%    0.125795s  libsystem_malloc.dylib!0x3ab6c
    0.511%    0.125576s  <core::option::Option<alloc::vec::Vec<(usize, usize)>>>::get_or_insert_with::<<markdown_parse::inline::Parser>::code_span::{closure#0}>
    0.510%    0.125335s  <usize>::is_multiple_of
-   0.461%    0.113296s  0x3c950
+   0.461%    0.113296s  libsystem_malloc.dylib!0x3c950
    0.454%    0.111531s  <usize>::overflowing_mul
 
 ## Top functions by inclusive time
- 100.000%   24.578849s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
- 100.000%   24.578849s  std::rt::lang_start_internal::{closure#0}
- 100.000%   24.578849s  main (in census) + 51
- 100.000%   24.578849s  std::rt::lang_start::<()>::{closure#0}
- 100.000%   24.578849s  census::main
- 100.000%   24.578849s  start
- 100.000%   24.578849s  std::rt::lang_start_internal
- 100.000%   24.578849s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
- 100.000%   24.578849s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
- 100.000%   24.578849s  <fn() as core::ops::function::FnOnce<()>>::call_once
  100.000%   24.578849s  <&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   24.578849s  <fn() as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   24.578849s  census::main
+ 100.000%   24.578849s  main (in census) + 51
+ 100.000%   24.578849s  start
  100.000%   24.578849s  std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
  100.000%   24.578849s  std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
- 100.000%   24.578849s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
  100.000%   24.578849s  std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe>
+ 100.000%   24.578849s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+ 100.000%   24.578849s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+ 100.000%   24.578849s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+ 100.000%   24.578849s  std::rt::lang_start::<()>::{closure#0}
+ 100.000%   24.578849s  std::rt::lang_start_internal
+ 100.000%   24.578849s  std::rt::lang_start_internal::{closure#0}
+ 100.000%   24.578849s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
   93.500%   22.981120s  markdown_parse::parse
   93.500%   22.981120s  markdown_parse::parse_cancellable
   68.636%   16.869936s  <markdown_parse::Context>::runs
   68.562%   16.851641s  markdown_parse::inline::runs
   66.207%   16.272953s  <markdown_parse::inline::Parser>::run
   55.732%   13.698253s  markdown_parse::paragraph
-  22.023%    5.413018s  <alloc::vec::Vec<u8>>::append_elements
   22.023%    5.413018s  <alloc::string::String>::push_str
   22.023%    5.413018s  <alloc::vec::Vec<u8> as alloc::vec::spec_extend::SpecExtend<&u8, core::slice::iter::Iter<u8>>>::spec_extend
+  22.023%    5.413018s  <alloc::vec::Vec<u8>>::append_elements
   22.023%    5.413018s  <alloc::vec::Vec<u8>>::extend_from_slice
   19.640%    4.827369s  <alloc::raw_vec::RawVecInner>::grow_amortized
   19.567%    4.809327s  <alloc::raw_vec::RawVecInner>::finish_grow
@@ -82,8 +83,8 @@
   17.952%    4.412304s  <markdown_parse::inline::Parser>::code_span
   17.393%    4.275011s  markdown_parse::item
   17.320%    4.256946s  <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>
-  14.690%    3.610698s  <std::alloc::System as core::alloc::global::GlobalAlloc>::realloc
   14.690%    3.610698s  <alloc::alloc::Global as core::alloc::Allocator>::grow
+  14.690%    3.610698s  <alloc::alloc::Global>::grow_impl
 
 ## First-party source attribution in the physical leaf (includes its inlined std helpers)
   11.867%    2.916791s  markdown_parse::inline::tick_matches
@@ -191,8 +192,8 @@
    0.008%    0.002023s  <markdown_parse::inline::Parser>::code_span
    0.008%    0.001949s  markdown_parse::inline::emphasis_matches::{closure#0}
    0.008%    0.001934s  markdown_parse::image_of
-   0.004%    0.000993s  markdown_parse::inline::target
    0.004%    0.000993s  <markdown_parse::inline::Parser>::bracketed::{closure#0}
+   0.004%    0.000993s  markdown_parse::inline::target
    0.004%    0.000990s  <markdown_parse::inline::Parser>::bracketed
 
 ## first-party: top functions by inclusive
@@ -210,8 +211,8 @@
    9.092%    2.234661s  markdown_parse::cells_of
    8.478%    2.083872s  <markdown_parse::inline::Parser>::run::{closure#0}
    8.227%    2.022136s  <markdown_parse::inline::Parser>::emphasis
-   7.592%    1.866038s  markdown_parse::inline::emphasis_matches
    7.592%    1.866038s  <markdown_parse::inline::Parser>::emphasis::{closure#0}
+   7.592%    1.866038s  markdown_parse::inline::emphasis_matches
    5.183%    1.273987s  markdown_parse::cells_of::{closure#0}
    3.455%    0.849163s  markdown_parse::table_at
    3.012%    0.740419s  <markdown_parse::inline::Parser>::flush
@@ -244,85 +245,104 @@
    1.660%    0.408025s  core::ptr::write::<[usize; 2]>
    1.440%    0.353926s  mach_absolute_time
    0.957%    0.235260s  <core::slice::iter::Iter<u8> as core::iter::traits::iterator::Iterator>::next
-   0.863%    0.212024s  0x3a990
    0.855%    0.210046s  <str>::is_char_boundary
    0.825%    0.202721s  <alloc::vec::Vec<u8>>::append_elements
-   0.788%    0.193567s  0x3c99c
    0.782%    0.192322s  core::slice::memchr::contains_zero_byte
-   0.696%    0.171116s  0x3303c
    0.623%    0.153166s  core::str::validations::next_code_point::<core::slice::iter::Iter<u8>>
    0.539%    0.132589s  <char>::is_whitespace
-   0.536%    0.131861s  0x3c934
-   0.512%    0.125795s  0x3ab6c
    0.511%    0.125576s  <core::option::Option<alloc::vec::Vec<(usize, usize)>>>::get_or_insert_with::<<markdown_parse::inline::Parser>::code_span::{closure#0}>
    0.510%    0.125335s  <usize>::is_multiple_of
-   0.461%    0.113296s  0x3c950
    0.454%    0.111531s  <usize>::overflowing_mul
-   0.423%    0.104061s  0x3c878
    0.420%    0.103182s  <core::fmt::Formatter>::pad
-   0.414%    0.101689s  0x3aad0
-   0.382%    0.093978s  0x3a9e0
-   0.373%    0.091699s  0x3c994
    0.358%    0.087946s  <char>::is_alphanumeric
-   0.340%    0.083631s  0x33ba8
    0.311%    0.076319s  <core::cell::Cell<bool>>::get
-   0.309%    0.075976s  0x3c97c
    0.308%    0.075790s  <usize as core::cmp::Ord>::min
+   0.271%    0.066618s  <alloc::vec::Vec<markdown_parse::inline::Run>>::push_mut
+   0.243%    0.059817s  <u8 as core::slice::cmp::SlicePartialEq<u8>>::equal_same_length
+   0.224%    0.054936s  <alloc::vec::Vec<u8>>::set_len
+   0.217%    0.053439s  core::ptr::drop_glue::<alloc::vec::Vec<markdown_parse::inline::Run>>
+   0.209%    0.051429s  <core::ops::range::Range<usize> as core::iter::range::RangeIteratorImpl>::spec_next_back
+   0.192%    0.047291s  <usize as core::slice::index::SliceIndex<[[usize; 2]]>>::index_mut
+   0.183%    0.045085s  core::ptr::drop_glue::<markdown_parse::Block>
+   0.179%    0.043914s  <core::ops::range::Range<usize> as core::slice::index::SliceIndex<str>>::get
+   0.167%    0.041003s  <usize>::checked_sub
+   0.151%    0.036992s  core::ptr::write::<markdown_parse::inline::Run>
+   0.141%    0.034666s  <core::str::pattern::MultiCharEqSearcher<<char>::is_whitespace> as core::str::pattern::Searcher>::next
+   0.132%    0.032337s  <core::ops::range::Range<usize> as core::slice::index::SliceIndex<str>>::get_unchecked
 
 ## dependency/system: top functions by inclusive
- 100.000%   24.578849s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
- 100.000%   24.578849s  std::rt::lang_start_internal::{closure#0}
- 100.000%   24.578849s  main (in census) + 51
- 100.000%   24.578849s  std::rt::lang_start::<()>::{closure#0}
- 100.000%   24.578849s  start
- 100.000%   24.578849s  std::rt::lang_start_internal
- 100.000%   24.578849s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
- 100.000%   24.578849s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
- 100.000%   24.578849s  <fn() as core::ops::function::FnOnce<()>>::call_once
  100.000%   24.578849s  <&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   24.578849s  <fn() as core::ops::function::FnOnce<()>>::call_once
+ 100.000%   24.578849s  main (in census) + 51
+ 100.000%   24.578849s  start
  100.000%   24.578849s  std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
  100.000%   24.578849s  std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
- 100.000%   24.578849s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
  100.000%   24.578849s  std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe>
-  22.023%    5.413018s  <alloc::vec::Vec<u8>>::append_elements
+ 100.000%   24.578849s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+ 100.000%   24.578849s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+ 100.000%   24.578849s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+ 100.000%   24.578849s  std::rt::lang_start::<()>::{closure#0}
+ 100.000%   24.578849s  std::rt::lang_start_internal
+ 100.000%   24.578849s  std::rt::lang_start_internal::{closure#0}
+ 100.000%   24.578849s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
   22.023%    5.413018s  <alloc::string::String>::push_str
   22.023%    5.413018s  <alloc::vec::Vec<u8> as alloc::vec::spec_extend::SpecExtend<&u8, core::slice::iter::Iter<u8>>>::spec_extend
+  22.023%    5.413018s  <alloc::vec::Vec<u8>>::append_elements
   22.023%    5.413018s  <alloc::vec::Vec<u8>>::extend_from_slice
   19.091%    4.692340s  <alloc::vec::Vec<u8>>::reserve
   13.903%    3.417208s  <core::option::Option<alloc::vec::Vec<(usize, usize)>>>::get_or_insert_with::<<markdown_parse::inline::Parser>::code_span::{closure#0}>
-  12.191%    2.996310s  0x40357
-  11.342%    2.787720s  0x3fb2b
   10.983%    2.699540s  <core::slice::iter::Iter<u8> as core::iter::traits::iterator::Iterator>::position::<<markdown_parse::inline::Parser>::run::{closure#0}>
    9.277%    2.280163s  _platform_memmove
    8.797%    2.162249s  <std::alloc::System as core::alloc::global::GlobalAlloc>::dealloc
    7.608%    1.869984s  <core::option::Option<alloc::vec::Vec<[usize; 2]>>>::get_or_insert_with::<<markdown_parse::inline::Parser>::emphasis::{closure#0}>
    7.169%    1.762013s  core::ptr::copy_nonoverlapping::<u8>
-   6.490%    1.595124s  core::ptr::drop_glue::<markdown_parse::Document>
-   6.490%    1.595124s  core::ptr::drop_glue::<alloc::vec::Vec<markdown_parse::Block>>
-   6.490%    1.595124s  core::ptr::drop_in_place::<[markdown_parse::Block]>
-   6.490%    1.595124s  core::ptr::drop_glue::<[markdown_parse::Block]>
    6.490%    1.595124s  <alloc::vec::Vec<markdown_parse::Block> as core::ops::drop::Drop>::drop
+   6.490%    1.595124s  core::ptr::drop_glue::<[markdown_parse::Block]>
+   6.490%    1.595124s  core::ptr::drop_glue::<alloc::vec::Vec<markdown_parse::Block>>
+   6.490%    1.595124s  core::ptr::drop_glue::<markdown_parse::Document>
+   6.490%    1.595124s  core::ptr::drop_in_place::<[markdown_parse::Block]>
    6.478%    1.592135s  core::ptr::drop_glue::<markdown_parse::Block>
    5.923%    1.455895s  core::ptr::drop_glue::<alloc::vec::Vec<markdown_parse::inline::Run>>
    5.841%    1.435623s  core::slice::memchr::memchr
+   5.809%    1.427748s  core::slice::memchr::memchr_aligned
+   5.809%    1.427748s  core::slice::memchr::memchr_aligned::runtime
 
 ## allocator: top functions by self
    1.106%    0.271792s  <alloc::raw_vec::RawVecInner>::capacity
+   0.863%    0.212024s  libsystem_malloc.dylib!0x3a990
    0.804%    0.197562s  <alloc::raw_vec::RawVecInner>::finish_grow
+   0.788%    0.193567s  libsystem_malloc.dylib!0x3c99c
    0.774%    0.190208s  <alloc::raw_vec::RawVecInner>::reserve
+   0.696%    0.171116s  libsystem_malloc.dylib!0x3303c
    0.653%    0.160427s  <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>
-   0.159%    0.039126s  <alloc::alloc::Global>::alloc_impl_runtime
-   0.157%    0.038706s  <alloc::raw_vec::RawVecInner>::non_null::<u8>
-   0.088%    0.021674s  <alloc::raw_vec::RawVecInner>::non_null::<markdown_parse::inline::Run>
-   0.057%    0.014047s  <alloc::raw_vec::RawVecInner>::current_memory
-   0.054%    0.013235s  <std::alloc::System as core::alloc::global::GlobalAlloc>::realloc
-   0.032%    0.007910s  <alloc::raw_vec::RawVec<markdown_parse::inline::Run>>::grow_one
-   0.019%    0.004714s  <alloc::rc::Weak<str, &alloc::alloc::Global> as core::ops::drop::Drop>::drop
-   0.017%    0.004300s  __rustc::__rust_alloc (in census) + 0
-   0.012%    0.002942s  <alloc::raw_vec::RawVecInner>::grow_one
-   0.012%    0.002910s  <alloc::raw_vec::RawVecInner>::try_allocate_in
-   0.004%    0.000990s  <u8 as <[_]>::to_vec_in::ConvertVec>::to_vec::<alloc::alloc::Global>
-   0.000%    0.000021s  __rustc::__rust_alloc (in census) + 12
+   0.536%    0.131861s  libsystem_malloc.dylib!0x3c934
+   0.512%    0.125795s  libsystem_malloc.dylib!0x3ab6c
+   0.461%    0.113296s  libsystem_malloc.dylib!0x3c950
+   0.423%    0.104061s  libsystem_malloc.dylib!0x3c878
+   0.414%    0.101689s  libsystem_malloc.dylib!0x3aad0
+   0.382%    0.093978s  libsystem_malloc.dylib!0x3a9e0
+   0.373%    0.091699s  libsystem_malloc.dylib!0x3c994
+   0.340%    0.083631s  libsystem_malloc.dylib!0x33ba8
+   0.309%    0.075976s  libsystem_malloc.dylib!0x3c97c
+   0.288%    0.070721s  libsystem_malloc.dylib!0x387f8
+   0.283%    0.069481s  libsystem_malloc.dylib!0x3f4fc
+   0.260%    0.063813s  libsystem_malloc.dylib!0x32fbc
+   0.257%    0.063115s  libsystem_malloc.dylib!0x3c944
+   0.250%    0.061423s  libsystem_malloc.dylib!0x3789c
+   0.247%    0.060651s  libsystem_malloc.dylib!0x3cfc
+   0.247%    0.060626s  libsystem_malloc.dylib!0x4038c
+   0.237%    0.058295s  libsystem_malloc.dylib!0x3aac4
+   0.228%    0.055955s  libsystem_malloc.dylib!0x3c95c
+   0.218%    0.053667s  libsystem_malloc.dylib!0x386e4
+   0.203%    0.049951s  libsystem_malloc.dylib!0x3aa94
+   0.192%    0.047215s  libsystem_malloc.dylib!0x303f4
+   0.186%    0.045662s  libsystem_malloc.dylib!0x3aa4c
+   0.184%    0.045204s  libsystem_malloc.dylib!0x3fac8
+   0.171%    0.041953s  libsystem_malloc.dylib!0x3aaf8
+   0.170%    0.041818s  libsystem_malloc.dylib!0x32e54
+   0.170%    0.041817s  libsystem_malloc.dylib!0x30430
+   0.166%    0.040813s  libsystem_malloc.dylib!0x401a4
+   0.165%    0.040530s  libsystem_malloc.dylib!0x3a9ec
 
 ## allocator: top functions by inclusive
   19.640%    4.827369s  <alloc::raw_vec::RawVecInner>::grow_amortized
@@ -330,36 +350,36 @@
   19.087%    4.691373s  <alloc::raw_vec::RawVec<u8>>::reserve
   19.087%    4.691373s  <alloc::raw_vec::RawVecInner>::reserve
   17.320%    4.256946s  <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>
-  14.690%    3.610698s  <std::alloc::System as core::alloc::global::GlobalAlloc>::realloc
   14.690%    3.610698s  <alloc::alloc::Global as core::alloc::Allocator>::grow
   14.690%    3.610698s  <alloc::alloc::Global>::grow_impl
   14.690%    3.610698s  <alloc::alloc::Global>::grow_impl_runtime
+  14.690%    3.610698s  <std::alloc::System as core::alloc::global::GlobalAlloc>::realloc
   14.690%    3.610698s  __rustc::__rdl_realloc
   14.690%    3.610698s  alloc::alloc::realloc_nonnull
+  12.191%    2.996310s  libsystem_malloc.dylib!0x40357
+  11.342%    2.787720s  libsystem_malloc.dylib!0x3fb2b
+   8.797%    2.162249s  <alloc::alloc::Global as core::alloc::Allocator>::deallocate
    8.797%    2.162249s  <alloc::alloc::Global>::deallocate_impl
+   8.797%    2.162249s  <alloc::alloc::Global>::deallocate_impl_runtime
+   8.797%    2.162249s  <alloc::raw_vec::RawVecInner>::deallocate
    8.797%    2.162249s  __rustc::__rdl_dealloc
    8.797%    2.162249s  alloc::alloc::dealloc_nonnull
-   8.797%    2.162249s  <alloc::raw_vec::RawVecInner>::deallocate
-   8.797%    2.162249s  <alloc::alloc::Global as core::alloc::Allocator>::deallocate
-   8.797%    2.162249s  <alloc::alloc::Global>::deallocate_impl_runtime
    5.726%    1.407271s  <alloc::alloc::Global as core::alloc::Allocator>::allocate
    5.726%    1.407271s  <alloc::alloc::Global>::alloc_impl
    5.726%    1.407271s  <alloc::alloc::Global>::alloc_impl_runtime
    5.566%    1.368145s  alloc::alloc::alloc
-   5.500%    1.351954s  core::ptr::drop_glue::<alloc::raw_vec::RawVec<u8>>
    5.500%    1.351954s  <alloc::raw_vec::RawVec<u8> as core::ops::drop::Drop>::drop
+   5.500%    1.351954s  core::ptr::drop_glue::<alloc::raw_vec::RawVec<u8>>
    4.434%    1.089876s  __rustc::__rdl_alloc
+   3.532%    0.868042s  libsystem_malloc.dylib!0x3038f
    2.985%    0.733792s  <alloc::raw_vec::RawVecInner>::grow_one
    2.822%    0.693681s  <alloc::raw_vec::RawVec<markdown_parse::inline::Run>>::grow_one
    2.797%    0.687573s  <(usize, usize) as alloc::vec::spec_from_elem::SpecFromElem>::from_elem::<alloc::alloc::Global>
+   2.588%    0.636149s  libsystem_malloc.dylib!0x30413
+   2.521%    0.619722s  libsystem_malloc.dylib!0x303f3
    2.045%    0.502606s  <[usize; 2] as alloc::vec::spec_from_elem::SpecFromElem>::from_elem::<alloc::alloc::Global>
    1.867%    0.458826s  <usize as alloc::vec::spec_from_elem::SpecFromElem>::from_elem::<alloc::alloc::Global>
-   1.833%    0.450512s  <u8 as <[_]>::to_vec_in::ConvertVec>::to_vec::<alloc::alloc::Global>
    1.833%    0.450512s  <[u8]>::to_vec_in::<alloc::alloc::Global>
-   1.819%    0.447009s  <alloc::raw_vec::RawVecInner>::try_allocate_in
-   1.819%    0.447009s  <alloc::raw_vec::RawVecInner>::with_capacity_in
-   1.106%    0.271792s  <alloc::raw_vec::RawVecInner>::capacity
-   0.994%    0.244219s  <alloc::raw_vec::RawVecInner>::needs_to_grow
 
 ## driver: top functions by self
 
@@ -367,3 +387,25 @@
 ## driver: top functions by inclusive
  100.000%   24.578849s  census::main
    0.032%    0.007988s  census::main::{closure#0}
+
+## unresolved application code: top functions by self
+   0.305%    0.074943s  census!0x3ccb4
+   0.187%    0.045887s  census!0x3cc6c
+   0.145%    0.035726s  census!0x3cc9c
+   0.090%    0.022051s  census!0x3cdd4
+   0.029%    0.007005s  census!0x3cc68
+   0.024%    0.005800s  census!0x3ccb0
+   0.012%    0.003019s  census!0x3cc98
+   0.008%    0.001999s  census!0x3ccb8
+   0.004%    0.000992s  census!0x3cdd8
+
+## unresolved application code: top functions by inclusive
+   0.305%    0.074943s  census!0x3ccb4
+   0.187%    0.045887s  census!0x3cc6c
+   0.145%    0.035726s  census!0x3cc9c
+   0.090%    0.022051s  census!0x3cdd4
+   0.029%    0.007005s  census!0x3cc68
+   0.024%    0.005800s  census!0x3ccb0
+   0.012%    0.003019s  census!0x3cc98
+   0.008%    0.001999s  census!0x3ccb8
+   0.004%    0.000992s  census!0x3cdd8

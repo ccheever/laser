@@ -4,12 +4,13 @@
 [observed] 25245 positive-CPU samples; summed threadCPUDelta 24.980933 CPU seconds.
 [observed] Percentages use summed positive threadCPUDelta, not wall time. Inclusive rows overlap.
 [observed] Functions include exact-PC DWARF inline frames (atos + rustfilt).
-[observed] Self is the innermost inline frame; allocator rows are separate from dependencies.
+[observed] Self is the innermost inline frame; allocator rows include libsystem_malloc even when Apple supplies no symbol name.
 
 ## Exclusive self categories
-  64.260%   16.052685s  dependency/system
+  53.405%   13.341047s  dependency/system
   32.834%    8.202157s  first-party
-   2.893%    0.722738s  allocator
+  13.377%    3.341744s  allocator
+   0.371%    0.092632s  unresolved application code
    0.013%    0.003353s  driver
 
 ## Top functions by self time
@@ -50,37 +51,37 @@
    0.579%    0.144720s  exact_textflow::flow::flow
 
 ## Top functions by inclusive time
-  99.984%   24.976966s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
-  99.984%   24.976966s  std::rt::lang_start_internal::{closure#0}
-  99.984%   24.976966s  std::rt::lang_start::<()>::{closure#0}
-  99.984%   24.976966s  start
-  99.984%   24.976966s  std::rt::lang_start_internal
-  99.984%   24.976966s  census_metrics::main
-  99.984%   24.976966s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
-  99.984%   24.976966s  main (in census_metrics) + 51
-  99.984%   24.976966s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
-  99.984%   24.976966s  <fn() as core::ops::function::FnOnce<()>>::call_once
   99.984%   24.976966s  <&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe as core::ops::function::FnOnce<()>>::call_once
+  99.984%   24.976966s  <fn() as core::ops::function::FnOnce<()>>::call_once
+  99.984%   24.976966s  census_metrics::main
+  99.984%   24.976966s  main (in census_metrics) + 51
+  99.984%   24.976966s  start
   99.984%   24.976966s  std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
   99.984%   24.976966s  std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
-  99.984%   24.976966s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
   99.984%   24.976966s  std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe>
+  99.984%   24.976966s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+  99.984%   24.976966s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+  99.984%   24.976966s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+  99.984%   24.976966s  std::rt::lang_start::<()>::{closure#0}
+  99.984%   24.976966s  std::rt::lang_start_internal
+  99.984%   24.976966s  std::rt::lang_start_internal::{closure#0}
+  99.984%   24.976966s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
   99.980%   24.975973s  census_metrics::census_once
   99.972%   24.973976s  census_metrics::flow_metrics
   96.415%   24.085433s  <exact_kernel::kernel::Kernel>::compute_layout_presented
-  96.411%   24.084440s  census_metrics::flow_layout
   96.411%   24.084440s  <exact_kernel::kernel::Kernel>::compute_layout
+  96.411%   24.084440s  census_metrics::flow_layout
   96.286%   24.053143s  <exact_kernel::kernel::Kernel>::lay_out_roots
   96.270%   24.049202s  exact_kernel::layout::publication::compute
   86.583%   21.629179s  <exact_kernel::layout::LayoutTree>::settle_flow
   79.990%   19.982153s  <exact_kernel::layout::LayoutTree>::compute
   79.979%   19.979398s  <exact_kernel::layout::LayoutTree>::compute_mapped
   79.876%   19.953687s  <exact_kernel::layout::LayoutTree>::compute_pass
-  78.897%   19.709131s  taffy::compute::compute_root_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
   78.897%   19.709131s  <taffy::tree::taffy_tree::TaffyTree<exact_kernel::layout::MeasureContext>>::compute_layout_with_measure::<&mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>
+  78.897%   19.709131s  taffy::compute::compute_root_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
   78.809%   19.687342s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}> as taffy::tree::traits::LayoutPartialTree>::compute_child_layout
-  78.809%   19.687342s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>::compute_child_layout
   78.809%   19.687342s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}> as taffy::tree::traits::LayoutPartialTreeExt>::perform_child_layout
+  78.809%   19.687342s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>::compute_child_layout
   78.806%   19.686364s  taffy::compute::compute_cached_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>, <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>::compute_child_layout::{closure#0}>
   78.774%   19.678445s  taffy::compute::block::compute_block_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
   78.588%   19.631998s  taffy::compute::block::compute_inner::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
@@ -252,8 +253,6 @@
    0.729%    0.182105s  <core::slice::iter::Iter<f32> as core::iter::traits::iterator::Iterator>::all::<exact_textflow::geometry::valid::{closure#0}>
    0.598%    0.149355s  <str>::trim_start_matches::<<exact_textflow::walker::Prepared>::with_words::{closure#1}>
    0.546%    0.136507s  <core::str::iter::CharIndices as core::iter::traits::iterator::Iterator>::next
-   0.539%    0.134630s  0x3a990
-   0.465%    0.116038s  0x3c878
    0.388%    0.096844s  <alloc::vec::Vec<exact_textflow::walker::Atom>>::len
    0.387%    0.096677s  <alloc::vec::Vec<exact_textflow::walker::Segment>>::push_mut
    0.385%    0.096060s  <taffy::geometry::Rect<taffy::style::dimension::LengthPercentage> as taffy::util::resolve::ResolveOrZero<core::option::Option<f32>, taffy::geometry::Rect<f32>>>::resolve_or_zero::<exact_kernel::style::handles::resolve_calc>
@@ -270,24 +269,26 @@
    0.205%    0.051233s  <core::option::Option<&(usize, f32)>>::map_or::<f32, <exact_kernel::text::MonospaceMeasurer>::flow::{closure#0}::{closure#0}::{closure#1}>
    0.202%    0.050505s  core::core_arch::arm_shared::neon::generated::vreinterpret_u64_u8
    0.201%    0.050297s  core::ptr::write::<exact_textflow::walker::Segment>
+   0.201%    0.050167s  core::ptr::copy_nonoverlapping::<u8>
+   0.198%    0.049459s  <alloc::vec::Vec<exact_kernel::generated::NodeType>>::as_slice
 
 ## dependency/system: top functions by inclusive
-  99.984%   24.976966s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
-  99.984%   24.976966s  std::rt::lang_start_internal::{closure#0}
-  99.984%   24.976966s  std::rt::lang_start::<()>::{closure#0}
-  99.984%   24.976966s  start
-  99.984%   24.976966s  std::rt::lang_start_internal
-  99.984%   24.976966s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
-  99.984%   24.976966s  main (in census_metrics) + 51
-  99.984%   24.976966s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
-  99.984%   24.976966s  <fn() as core::ops::function::FnOnce<()>>::call_once
   99.984%   24.976966s  <&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe as core::ops::function::FnOnce<()>>::call_once
+  99.984%   24.976966s  <fn() as core::ops::function::FnOnce<()>>::call_once
+  99.984%   24.976966s  main (in census_metrics) + 51
+  99.984%   24.976966s  start
   99.984%   24.976966s  std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
   99.984%   24.976966s  std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
-  99.984%   24.976966s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
   99.984%   24.976966s  std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe>
-  78.897%   19.709131s  taffy::compute::compute_root_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
+  99.984%   24.976966s  std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+  99.984%   24.976966s  std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe, i32>
+  99.984%   24.976966s  std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+  99.984%   24.976966s  std::rt::lang_start::<()>::{closure#0}
+  99.984%   24.976966s  std::rt::lang_start_internal
+  99.984%   24.976966s  std::rt::lang_start_internal::{closure#0}
+  99.984%   24.976966s  std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
   78.897%   19.709131s  <taffy::tree::taffy_tree::TaffyTree<exact_kernel::layout::MeasureContext>>::compute_layout_with_measure::<&mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>
+  78.897%   19.709131s  taffy::compute::compute_root_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>
   78.809%   19.687342s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}> as taffy::tree::traits::LayoutPartialTree>::compute_child_layout
   78.809%   19.687342s  <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}> as taffy::tree::traits::LayoutPartialTreeExt>::perform_child_layout
   78.806%   19.686364s  taffy::compute::compute_cached_layout::<taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>, <taffy::tree::taffy_tree::TaffyView<exact_kernel::layout::MeasureContext, &mut <exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}>>::compute_child_layout::{closure#0}>
@@ -299,50 +300,51 @@
   75.563%   18.876251s  taffy::compute::leaf::compute_leaf_layout::<<exact_kernel::layout::LayoutTree>::compute_pass::{closure#3}::{closure#8}, taffy::style::Style, exact_kernel::style::handles::resolve_calc>
   12.134%    3.031274s  <core::iter::adapters::peekable::Peekable<core::iter::adapters::map::Map<core::iter::adapters::filter_map::FilterMap<core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}>, unicode_linebreak::linebreaks::{closure#2}>, exact_textflow::walker::opportunities::{closure#2}>>>::next_if::<exact_textflow::walker::opportunities::{closure#4}>
   11.022%    2.753442s  <core::iter::adapters::peekable::Peekable<core::iter::adapters::map::Map<core::iter::adapters::filter_map::FilterMap<core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}>, unicode_linebreak::linebreaks::{closure#2}>, exact_textflow::walker::opportunities::{closure#2}>> as core::iter::traits::iterator::Iterator>::next
-   9.716%    2.427259s  <core::iter::adapters::map::Map<core::iter::adapters::filter_map::FilterMap<core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}>, unicode_linebreak::linebreaks::{closure#2}>, exact_textflow::walker::opportunities::{closure#2}> as core::iter::traits::iterator::Iterator>::next
-   9.716%    2.427259s  <core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}> as core::iter::traits::iterator::Iterator>::try_fold::<(), core::iter::traits::iterator::Iterator::find_map::check<(usize, bool, bool), (usize, unicode_linebreak::BreakOpportunity), &mut unicode_linebreak::linebreaks::{closure#2}>::{closure#0}, core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>>
    9.716%    2.427259s  <core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>> as core::iter::traits::iterator::Iterator>::try_fold::<(), <core::iter::adapters::scan::Scan<_, _, _> as core::iter::traits::iterator::Iterator>::try_fold::scan<(usize, u8), (u8, bool), (usize, bool, bool), (), core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>, unicode_linebreak::linebreaks::{closure#1}, core::iter::traits::iterator::Iterator::find_map::check<(usize, bool, bool), (usize, unicode_linebreak::BreakOpportunity), &mut unicode_linebreak::linebreaks::{closure#2}>::{closure#0}>::{closure#0}, core::ops::control_flow::ControlFlow<core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>>>
    9.716%    2.427259s  <core::iter::adapters::filter_map::FilterMap<core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}>, unicode_linebreak::linebreaks::{closure#2}> as core::iter::traits::iterator::Iterator>::next
+   9.716%    2.427259s  <core::iter::adapters::map::Map<core::iter::adapters::filter_map::FilterMap<core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}>, unicode_linebreak::linebreaks::{closure#2}>, exact_textflow::walker::opportunities::{closure#2}> as core::iter::traits::iterator::Iterator>::next
    9.716%    2.427259s  <core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}> as core::iter::traits::iterator::Iterator>::find_map::<(usize, unicode_linebreak::BreakOpportunity), &mut unicode_linebreak::linebreaks::{closure#2}>
-   9.539%    2.382827s  <core::str::iter::CharIndices as core::iter::traits::iterator::Iterator>::try_fold::<(), core::iter::adapters::map::map_try_fold<(usize, char), (usize, u8), (), core::ops::control_flow::ControlFlow<core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>>, unicode_linebreak::linebreaks::{closure#0}, &mut <core::iter::adapters::scan::Scan<_, _, _> as core::iter::traits::iterator::Iterator>::try_fold::scan<(usize, u8), (u8, bool), (usize, bool, bool), (), core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>, unicode_linebreak::linebreaks::{closure#1}, core::iter::traits::iterator::Iterator::find_map::check<(usize, bool, bool), (usize, unicode_linebreak::BreakOpportunity), &mut unicode_linebreak::linebreaks::{closure#2}>::{closure#0}>::{closure#0}>::{closure#0}, core::ops::control_flow::ControlFlow<core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>>>
+   9.716%    2.427259s  <core::iter::adapters::scan::Scan<core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}>, core::iter::sources::once::Once<(usize, u8)>>, (u8, bool), unicode_linebreak::linebreaks::{closure#1}> as core::iter::traits::iterator::Iterator>::try_fold::<(), core::iter::traits::iterator::Iterator::find_map::check<(usize, bool, bool), (usize, unicode_linebreak::BreakOpportunity), &mut unicode_linebreak::linebreaks::{closure#2}>::{closure#0}, core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>>
    9.539%    2.382827s  <core::iter::adapters::map::Map<core::str::iter::CharIndices, unicode_linebreak::linebreaks::{closure#0}> as core::iter::traits::iterator::Iterator>::try_fold::<(), &mut <core::iter::adapters::scan::Scan<_, _, _> as core::iter::traits::iterator::Iterator>::try_fold::scan<(usize, u8), (u8, bool), (usize, bool, bool), (), core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>, unicode_linebreak::linebreaks::{closure#1}, core::iter::traits::iterator::Iterator::find_map::check<(usize, bool, bool), (usize, unicode_linebreak::BreakOpportunity), &mut unicode_linebreak::linebreaks::{closure#2}>::{closure#0}>::{closure#0}, core::ops::control_flow::ControlFlow<core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>>>
+   9.539%    2.382827s  <core::str::iter::CharIndices as core::iter::traits::iterator::Iterator>::try_fold::<(), core::iter::adapters::map::map_try_fold<(usize, char), (usize, u8), (), core::ops::control_flow::ControlFlow<core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>>, unicode_linebreak::linebreaks::{closure#0}, &mut <core::iter::adapters::scan::Scan<_, _, _> as core::iter::traits::iterator::Iterator>::try_fold::scan<(usize, u8), (u8, bool), (usize, bool, bool), (), core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>, unicode_linebreak::linebreaks::{closure#1}, core::iter::traits::iterator::Iterator::find_map::check<(usize, bool, bool), (usize, unicode_linebreak::BreakOpportunity), &mut unicode_linebreak::linebreaks::{closure#2}>::{closure#0}>::{closure#0}>::{closure#0}, core::ops::control_flow::ControlFlow<core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>>>
    8.407%    2.100238s  core::iter::adapters::map::map_try_fold::<(usize, char), (usize, u8), (), core::ops::control_flow::ControlFlow<core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>>, unicode_linebreak::linebreaks::{closure#0}, &mut <core::iter::adapters::scan::Scan<_, _, _> as core::iter::traits::iterator::Iterator>::try_fold::scan<(usize, u8), (u8, bool), (usize, bool, bool), (), core::ops::control_flow::ControlFlow<(usize, unicode_linebreak::BreakOpportunity)>, unicode_linebreak::linebreaks::{closure#1}, core::iter::traits::iterator::Iterator::find_map::check<(usize, bool, bool), (usize, unicode_linebreak::BreakOpportunity), &mut unicode_linebreak::linebreaks::{closure#2}>::{closure#0}>::{closure#0}>::{closure#0}
 
 ## allocator: top functions by self
    0.781%    0.195214s  <alloc::raw_vec::RawVecInner>::non_null::<u8>
    0.672%    0.167772s  <alloc::raw_vec::RawVecInner>::capacity
    0.591%    0.147698s  <alloc::raw_vec::RawVecInner>::finish_grow
+   0.539%    0.134630s  libsystem_malloc.dylib!0x3a990
+   0.465%    0.116038s  libsystem_malloc.dylib!0x3c878
+   0.166%    0.041432s  libsystem_malloc.dylib!0x3f4fc
+   0.154%    0.038493s  libsystem_malloc.dylib!0x32e54
+   0.152%    0.038036s  libsystem_malloc.dylib!0x3fac8
+   0.145%    0.036251s  libsystem_malloc.dylib!0x3a9e0
+   0.143%    0.035688s  libsystem_malloc.dylib!0x377c8
+   0.139%    0.034648s  libsystem_malloc.dylib!0x3a9ec
+   0.139%    0.034600s  libsystem_malloc.dylib!0x303f4
+   0.120%    0.030072s  libsystem_malloc.dylib!0x3c918
+   0.119%    0.029697s  libsystem_malloc.dylib!0x3c97c
+   0.115%    0.028773s  libsystem_malloc.dylib!0x3c948
    0.113%    0.028115s  <alloc::raw_vec::RawVecInner>::grow_one
-   0.075%    0.018788s  <alloc::raw_vec::RawVec<f32>>::grow_one
-   0.067%    0.016811s  <alloc::alloc::Global>::alloc_impl_runtime
-   0.055%    0.013862s  <hashbrown::raw::RawTableInner>::resize_inner::<alloc::alloc::Global>
-   0.051%    0.012827s  <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>
-   0.051%    0.012716s  <alloc::raw_vec::RawVecInner>::non_null::<exact_textflow::flow::Fragment>
-   0.048%    0.011943s  <alloc::raw_vec::RawVecInner>::try_allocate_in
-   0.047%    0.011845s  <alloc::raw_vec::RawVec<usize>>::grow_one
-   0.040%    0.009899s  <alloc::raw_vec::RawVecInner>::non_null::<f32>
-   0.040%    0.009874s  <alloc::raw_vec::RawVecInner>::non_null::<u32>
-   0.032%    0.007946s  <alloc::raw_vec::RawVec<exact_textflow::flow::Fragment>>::grow_one
-   0.032%    0.007944s  <alloc::raw_vec::RawVecInner>::current_memory
-   0.024%    0.005955s  <alloc::raw_vec::RawVecInner>::reserve
-   0.020%    0.004936s  <alloc::raw_vec::RawVecInner>::non_null::<exact_textflow::walker::Segment>
-   0.020%    0.004934s  <hashbrown::raw::RawTableInner>::drop_inner_table::<(u32, alloc::vec::Vec<exact_textflow::geometry::FlowShape>), alloc::alloc::Global>
-   0.016%    0.003975s  <alloc::raw_vec::RawVecInner>::grow_amortized
-   0.016%    0.003963s  <hashbrown::raw::RawTableInner>::reserve_rehash_inner::<alloc::alloc::Global>
-   0.016%    0.003962s  <alloc::raw_vec::RawVec<u32>>::grow_one
-   0.012%    0.002977s  <alloc::raw_vec::RawVec<alloc::vec::Vec<alloc::string::String>>>::grow_one
-   0.012%    0.002943s  <alloc::raw_vec::RawVecInner>::set_ptr_and_cap
-   0.008%    0.001990s  alloc::raw_vec::min_non_zero_cap
-   0.008%    0.001986s  <alloc::raw_vec::RawVecInner>::non_null::<usize>
-   0.008%    0.001984s  <alloc::raw_vec::RawVecInner>::non_null::<exact_kernel::text::Token>
-   0.008%    0.001978s  <hashbrown::raw::RawTableInner>::fallible_with_capacity::<alloc::alloc::Global>
-   0.008%    0.001957s  <alloc::raw_vec::RawVecInner>::non_null::<(u32, f32, f32, bool, bool, bool, exact_kernel::layout::publication::Shift)>
-   0.004%    0.001003s  <alloc::raw_vec::RawVec<core::option::Option<u32>>>::grow_one
-   0.004%    0.000993s  <alloc::raw_vec::RawVecInner>::non_null::<exact_kernel::generated::NodeType>
-   0.004%    0.000993s  <alloc::raw_vec::RawVecInner>::non_null::<exact_kernel::id::NodeKey>
-   0.004%    0.000990s  <std::alloc::System as core::alloc::global::GlobalAlloc>::realloc
-   0.004%    0.000985s  <alloc::raw_vec::RawVecInner>::non_null::<exact_textflow::geometry::FlowShape>
-   0.004%    0.000980s  <alloc::raw_vec::RawVecInner>::non_null::<(u32, exact_kernel::kernel::cover::HostCover)>
+   0.111%    0.027739s  libsystem_malloc.dylib!0x301a0
+   0.109%    0.027283s  libsystem_malloc.dylib!0x401a4
+   0.103%    0.025735s  libsystem_malloc.dylib!0x377fc
+   0.103%    0.025711s  libsystem_malloc.dylib!0x3f540
+   0.100%    0.024870s  libsystem_malloc.dylib!0x3aaf8
+   0.098%    0.024444s  libsystem_malloc.dylib!0x4015c
+   0.097%    0.024204s  libsystem_malloc.dylib!0x30028
+   0.095%    0.023790s  libsystem_malloc.dylib!0x3fb74
+   0.095%    0.023777s  libsystem_malloc.dylib!0x3fb28
+   0.095%    0.023722s  libsystem_malloc.dylib!0x37934
+   0.093%    0.023217s  libsystem_malloc.dylib!0x3aac4
+   0.091%    0.022794s  libsystem_malloc.dylib!0x3aa94
+   0.087%    0.021742s  libsystem_malloc.dylib!0x3c8cc
+   0.083%    0.020774s  libsystem_malloc.dylib!0x2f38c
+   0.083%    0.020764s  libsystem_malloc.dylib!0x2f4f4
+   0.083%    0.020761s  libsystem_malloc.dylib!0x3f4f0
+   0.083%    0.020738s  libsystem_malloc.dylib!0x3c9f8
+   0.081%    0.020317s  libsystem_malloc.dylib!0x3aa04
+   0.081%    0.020263s  libsystem_malloc.dylib!0x3f51c
 
 ## allocator: top functions by inclusive
   11.873%    2.966068s  <alloc::raw_vec::RawVecInner>::grow_amortized
@@ -353,33 +355,33 @@
    8.582%    2.143758s  <alloc::alloc::Global>::grow_impl_runtime
    8.582%    2.143758s  alloc::alloc::realloc_nonnull
    8.566%    2.139809s  <std::alloc::System as core::alloc::global::GlobalAlloc>::realloc
+   7.209%    1.800862s  libsystem_malloc.dylib!0x40357
+   6.585%    1.644999s  libsystem_malloc.dylib!0x3fb2b
    3.480%    0.869270s  <alloc::raw_vec::RawVec<exact_textflow::flow::Fragment>>::grow_one
    3.422%    0.854866s  <alloc::raw_vec::RawVec<f32>>::grow_one
    2.512%    0.627412s  <alloc::alloc::Global as core::alloc::Allocator>::allocate
    2.512%    0.627412s  <alloc::alloc::Global>::alloc_impl
    2.512%    0.627412s  <alloc::alloc::Global>::alloc_impl_runtime
    2.444%    0.610601s  alloc::alloc::alloc
+   2.439%    0.609283s  libsystem_malloc.dylib!0x30413
    2.390%    0.596952s  <alloc::raw_vec::RawVec<usize>>::grow_one
-   1.909%    0.476767s  <alloc::alloc::Global>::deallocate_impl
-   1.909%    0.476767s  alloc::alloc::dealloc_nonnull
    1.909%    0.476767s  <alloc::alloc::Global as core::alloc::Allocator>::deallocate
+   1.909%    0.476767s  <alloc::alloc::Global>::deallocate_impl
    1.909%    0.476767s  <alloc::alloc::Global>::deallocate_impl_runtime
+   1.909%    0.476767s  alloc::alloc::dealloc_nonnull
    1.755%    0.438315s  <alloc::raw_vec::RawVecInner>::deallocate
+   1.556%    0.388823s  libsystem_malloc.dylib!0x303f3
    1.280%    0.319878s  <alloc::raw_vec::RawVecInner>::reserve
+   1.229%    0.306925s  libsystem_malloc.dylib!0x3038f
    1.221%    0.304995s  <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>
+   1.080%    0.269778s  libsystem_malloc.dylib!0x3882b
    0.781%    0.195214s  <alloc::raw_vec::RawVec<u8>>::ptr
    0.781%    0.195214s  <alloc::raw_vec::RawVecInner>::non_null::<u8>
    0.781%    0.195214s  <alloc::raw_vec::RawVecInner>::ptr::<u8>
    0.766%    0.191270s  <alloc::raw_vec::RawVec<alloc::vec::Vec<alloc::string::String>>>::grow_one
+   0.707%    0.176566s  libsystem_malloc.dylib!0x4028b
    0.672%    0.167772s  <alloc::raw_vec::RawVecInner>::capacity
    0.584%    0.146008s  <alloc::raw_vec::RawVec<u32>>::grow_one
-   0.424%    0.105835s  <hashbrown::raw::RawTableInner>::reserve_rehash_inner::<alloc::alloc::Global>
-   0.410%    0.102540s  alloc::raw_vec::layout_array
-   0.408%    0.101872s  <hashbrown::raw::RawTableInner>::resize_inner::<alloc::alloc::Global>
-   0.406%    0.101402s  <alloc::raw_vec::RawVec<u8>>::reserve
-   0.345%    0.086152s  <alloc::raw_vec::RawVecInner>::try_allocate_in
-   0.345%    0.086152s  <alloc::raw_vec::RawVecInner>::with_capacity_in
-   0.332%    0.082972s  core::ptr::drop_glue::<alloc::raw_vec::RawVec<u8>>
 
 ## driver: top functions by self
    0.008%    0.001979s  <census_metrics::MeasuredAllocator as core::alloc::global::GlobalAlloc>::alloc
@@ -404,3 +406,23 @@
    0.137%    0.034243s  census_metrics::flow_patch
    0.004%    0.000985s  census_metrics::collection_memory
    0.004%    0.000984s  census_metrics::flow_metrics::{closure#1}
+
+## unresolved application code: top functions by self
+   0.131%    0.032671s  census_metrics!0x8d9f80
+   0.112%    0.027924s  census_metrics!0x8d9f2c
+   0.060%    0.014875s  census_metrics!0x8da0dc
+   0.045%    0.011218s  census_metrics!0x8d9f98
+   0.012%    0.002966s  census_metrics!0x8d9f84
+   0.004%    0.001003s  census_metrics!0x8d9f7c
+   0.004%    0.000991s  census_metrics!0x8d9f9c
+   0.004%    0.000984s  census_metrics!0x8da0d8
+
+## unresolved application code: top functions by inclusive
+   0.131%    0.032671s  census_metrics!0x8d9f80
+   0.112%    0.027924s  census_metrics!0x8d9f2c
+   0.060%    0.014875s  census_metrics!0x8da0dc
+   0.045%    0.011218s  census_metrics!0x8d9f98
+   0.012%    0.002966s  census_metrics!0x8d9f84
+   0.004%    0.001003s  census_metrics!0x8d9f7c
+   0.004%    0.000991s  census_metrics!0x8d9f9c
+   0.004%    0.000984s  census_metrics!0x8da0d8

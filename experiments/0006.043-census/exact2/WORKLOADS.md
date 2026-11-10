@@ -25,9 +25,9 @@ These are component/end-to-end CPU runs, not estimates of a person's session-tim
 
 | ID | Existing input and size | Work performed per repeated invocation | Observed repetitions |
 |---|---|---|---:|
-| caltrain | `apps/caltrain/app.contract`, imported product components and `caltrain-data`; plan 54,082 B, baked plan 59,441 B; boot 281 nodes / 146 text nodes | Unmodified `metrics.rs` main: 20 compiles, 5 bakes, 20 decodes, 10 boots, 10 first layouts at 390×844; navigation, inheritance, ticks, five web boots and web update/batch serialization | 170 in 25.082 s |
+| caltrain | `apps/caltrain/app.contract` (26,086 B), imported product components and `caltrain-data`; plan 54,082 B, baked plan 59,441 B; boot 281 nodes / 146 text nodes | Unmodified `metrics.rs` main: 20 compiles, 5 bakes, 20 decodes, 10 boots, 10 first layouts at 390×844; navigation, inheritance, ticks, five web boots and web update/batch serialization | 170 in 25.082 s |
 | scaling | Inline Contract in `apps/caltrain/web/src/bin/metrics.rs:451`; 300, 3,000 and 10,000 distinct numeric rows | `scaling()`: bump, reversal and topology removal/recreation; 44 updates per size/action, runner layout at 390×844 and web-host dispatch/batch on each update | 4 in 25.552 s |
-| flow | `FLOW_PROSE`, `metrics.rs:1052`, 8/32 paragraphs plus 8/32 rectangular exclusions; 400 px paragraph width, 800×2000 offer | `flow_metrics(22)`: cold, cached still, moved and plain still cases, including serial settlement; still phases do 100 layouts per sample; product assertions remain enabled | 61 in 25.246 s |
+| flow | `FLOW_PROSE` (374 ASCII chars / B, 70 words), `metrics.rs:1052`, 8/32 paragraphs plus 8/32 rectangular exclusions; 400 px paragraph width, 800×2000 offer | `flow_metrics(22)`: cold, cached still, moved and plain still cases, including serial settlement; still phases do 100 layouts per sample; product assertions remain enabled | 61 in 25.246 s |
 | markdown-corpus | `census-docs/corpus.md`, **2,556,440 B**, 38,936 lines | Actual `markdown_parse::parse` used by Markdown/LLP readers; link callback copies its target; parsed document is consumed and dropped each time; 6,840 output blocks | 2,174 in 25.004 s |
 | markdown-dense | `census-docs/dense-inline-1m.md`, **1,049,237 B**, 2,529 lines | Same parser, dense emphasis/code/link syntax, 1,265 output blocks | 2,729 in 25.001 s |
 | canvas | Eleven gallery geometry cells at 150×100 logical / 300×200 backing pixels, **20,480 B**, 733 records total | Production `list::records` validation and `Replayer::apply` into Vello scenes; reuse canvas state, reset frame scenes; no GPU/device creation or submission | 1,088,820 gallery sets in 25.000 s |
@@ -117,7 +117,8 @@ CoreText/Parley shaping, image decoding, browser DOM, live I/O and GPU execution
 The layout metrics use the product's monospace measurer, not a font stack.
 
 [inferred] A shipping UI session could weight these paths very differently.
-The corpus capture overlapped the tail of this lane's build (eight-job maximum);
-load was 22.00 at its start and declined to 2.95 by Canvas. CPU shares, not comparative
+The Markdown captures overlapped the tail of this lane's build (eight-job maximum);
+load was 22.00 at corpus start and declined to 2.95 by Canvas.
+The scaling/flow captures overlap by about 0.6 s at their boundary (raw profile meta.startTime and shutdown times). CPU shares, not comparative
 throughput claims, are the result. Each workload has one capture, so no confidence interval
 or product-wide frequency weighting is claimed. No speedup or derivation was attempted.
