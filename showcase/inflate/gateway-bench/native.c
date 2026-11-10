@@ -4,7 +4,9 @@
 #include <stdint.h>
 #include <string.h>
 #include <time.h>
-#if defined(ZNG)
+#if defined(GATEWAY_PROTO)
+#include "../proto/inflate_msg.h"
+#elif defined(ZNG)
 #include "zlib-ng.h"
 #define Stream zng_stream
 #define init(s) zng_inflateInit(s)
@@ -50,7 +52,9 @@ int main(int argc, char **argv) {
     }
     fclose(plan);
     if (reps < 1 || !count) fail("empty plan/reps");
-#if defined(LIBDEFLATE)
+#if defined(GATEWAY_PROTO)
+    GatewayState s; uint32_t tables[GATEWAY_TABLE_BYTES / 4];
+#elif defined(LIBDEFLATE)
     struct libdeflate_decompressor *s = libdeflate_alloc_decompressor();
     if (!s) fail("libdeflate allocation");
 #else
@@ -58,12 +62,20 @@ int main(int argc, char **argv) {
 #endif
     // Warm once; check every byte on every message outside its decoder timer.
     for (int rep = -1; rep < reps; rep++) {
-#if !defined(LIBDEFLATE)
+#if defined(GATEWAY_PROTO)
+        laser_gateway_reset(&s);
+#elif !defined(LIBDEFLATE)
         if (reset(&s) != Z_OK || validate(&s, checksum) != Z_OK) fail("reset/validate");
 #endif
         for (int i = 0; i < count; i++) {
             Message *m = &msgs[i]; size_t made;
-#if defined(LIBDEFLATE)
+#if defined(GATEWAY_PROTO)
+            uint64_t start = now();
+            int64_t status = laser_gateway_message(&s, m->wire, m->n, m->out, m->m + 1, tables, sizeof tables);
+            uint64_t elapsed = now() - start;
+            if (status < 0) fail("prototype refusal");
+            made = (size_t)status;
+#elif defined(LIBDEFLATE)
             if (!m->diag) continue;
             size_t used = 0; uint64_t start = now();
             int status = libdeflate_deflate_decompress_ex(s, m->diag, m->d, m->out, m->m + 1, &used, &made);
@@ -86,7 +98,9 @@ int main(int argc, char **argv) {
 #endif
         printf("{\"index\":%d,\"reps\":%d,\"ns\":%.6f,\"bytes\":%zu}\n", i, reps, (double)msgs[i].ns/reps, msgs[i].m);
     }
-#if defined(LIBDEFLATE)
+#if defined(GATEWAY_PROTO)
+    (void)checksum;
+#elif defined(LIBDEFLATE)
     libdeflate_free_decompressor(s);
 #else
     finish(&s);

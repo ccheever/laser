@@ -166,3 +166,23 @@ normally. It establishes the NEON hot loop, not per-cell causal costs.
 [ISA assessment](../ISA-GATEWAY.md). A model-restricted candidate, malformed
 refusal corpus, phone timings, 16 MB READY timing and host-binding overhead
 remain unmeasured; none is inferred from the output comparisons.
+
+## Fragment-shaped C candidate arm
+
+[observed] `native.c` also supports `-DGATEWAY_PROTO`, linked with
+`../proto/inflate_msg.c`. It uses the same whole-message timer, connection
+replay, capacity, warmup and post-timer byte comparisons as the native arms.
+The candidate includes its strict checks and history updates in the timer.
+`../proto/bench.py` builds both `-O3 -mcpu=native` and vectorization-off images
+under `_src/a1`, checks the frozen stock-image hashes, and runs **parity only**:
+
+```sh
+python3 showcase/inflate/proto/bench.py build
+python3 showcase/inflate/proto/bench.py run parity-1
+python3 showcase/inflate/proto/bench.py run parity-2
+python3 showcase/inflate/proto/bench.py analyze parity-1 parity-2
+```
+
+[observed] No command in this candidate runner can select heldout. The candidate
+correctness differential separately replays all 102 messages without timing.
+See [candidate record](../proto/PROTO-C.md) for final status and evidence.

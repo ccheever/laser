@@ -1,0 +1,24 @@
+{
+  "model_files": {
+    "Decode.lean": "89fcdd8902d5dafa50ec3b0103ec600ed233771b62fb57e640661f28b1c76ca5",
+    "Types.lean": "45f074ebc773084d4ab3cebd81aa3d4814355fe5e827fff0074c3bac68485d7d",
+    "ALU.lean": "723ce0c180c5e39aad164880e9f7633d02235bd06e285a7ae70419391becb960"
+  },
+  "lean": "Lean (version 4.34.1, arm64-apple-darwin24.6.0, commit 5045d0056413266e57c625dcd7c365b10e377c52, Release)",
+  "arms": {
+    "proto": {
+      "binary_sha256": "ffaaa9b507888f7a0d622fdd464c5fb98911bc3e08cb67480f74047874746cc8",
+      "static_words": 0,
+      "unsupported_sites": 0,
+      "forms": {},
+      "unsupported": []
+    },
+    "proto-novec": {
+      "binary_sha256": "31fd81cc13afbe7ffe774ce1c40eabee51e0e5a74bdcf35d9a82a64b2b4b5752",
+      "static_words": 0,
+      "unsupported_sites": 0,
+      "forms": {},
+      "unsupported": []
+    }
+  }
+}

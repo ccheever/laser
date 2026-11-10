@@ -1,0 +1,122 @@
+{
+  "frozen_messages": 102,
+  "frozen_connections": 6,
+  "frozen_candidate_calls": 1020,
+  "adversarial_inputs": 12241,
+  "candidate_calls_including_poison_retries": 18537,
+  "admission_tests": 3,
+  "classes": {
+    "valid-fixed": 1,
+    "final-block": 1,
+    "missing-sync-flush": 1,
+    "distance-beyond-history": 1,
+    "length-284-extra31": 1,
+    "output-cap": 1,
+    "trailing-byte": 1,
+    "header-CM": 1,
+    "header-CINFO": 1,
+    "header-FCHECK": 1,
+    "header-FDICT": 1,
+    "repeated-header": 1,
+    "reserved-block": 1,
+    "stored-mismatch": 1,
+    "nonzero-stored-padding": 1,
+    "reserved-length": 2,
+    "reserved-distance": 2,
+    "empty-distance-unused": 1,
+    "reserved-distance-unused": 2,
+    "one-symbol-invalid-slot": 1,
+    "oversubscribed-pre": 1,
+    "oversubscribed-literal": 1,
+    "oversubscribed-distance": 1,
+    "incomplete-pre": 1,
+    "incomplete-literal": 1,
+    "incomplete-distance": 1,
+    "missing-EOB": 1,
+    "repeat16-without-previous": 1,
+    "repeat-overflow": 1,
+    "invalid-HLIT": 1,
+    "empty-distance-used": 1,
+    "repeat-crosses-boundary": 1,
+    "multiple-flushes": 1,
+    "missing-final-flush-after-flush": 1,
+    "advertised-window": 1,
+    "overlap": 768,
+    "overlap-slack": 768,
+    "overlap-cap": 768,
+    "truncation": 2515,
+    "bit-flip": 7384
+  },
+  "strict_accepted": {
+    "valid-fixed": 1,
+    "length-284-extra31": 1,
+    "nonzero-stored-padding": 1,
+    "empty-distance-unused": 1,
+    "reserved-distance-unused": 2,
+    "repeat-crosses-boundary": 1,
+    "multiple-flushes": 1,
+    "overlap": 768,
+    "overlap-slack": 768,
+    "bit-flip": 5421
+  },
+  "strict_refused_stock_nonerror_full_extent": {
+    "final-block": {
+      "ng/nonerror-streaming-prefix": 1,
+      "system/nonerror-streaming-prefix": 1
+    },
+    "missing-sync-flush": {
+      "ng/nonerror-streaming-prefix": 1,
+      "system/nonerror-streaming-prefix": 1
+    },
+    "output-cap": {
+      "ng/block-boundary": 1,
+      "system/block-boundary": 1
+    },
+    "trailing-byte": {
+      "ng/nonerror-streaming-prefix": 1,
+      "system/nonerror-streaming-prefix": 1
+    },
+    "missing-final-flush-after-flush": {
+      "ng/nonerror-streaming-prefix": 1,
+      "system/nonerror-streaming-prefix": 1
+    },
+    "advertised-window": {
+      "ng/block-boundary": 1,
+      "system/block-boundary": 1
+    },
+    "overlap-cap": {
+      "ng/block-boundary": 768,
+      "system/block-boundary": 768
+    },
+    "truncation": {
+      "ng/nonerror-streaming-prefix": 2509,
+      "system/nonerror-streaming-prefix": 2509,
+      "ng/block-boundary": 2,
+      "system/block-boundary": 2
+    },
+    "bit-flip": {
+      "ng/nonerror-streaming-prefix": 113,
+      "system/nonerror-streaming-prefix": 113,
+      "ng/block-boundary": 2,
+      "system/block-boundary": 2
+    }
+  },
+  "contract_accepts_stock_refuses": {
+    "ng/reserved-distance-unused": 2,
+    "system/reserved-distance-unused": 2
+  },
+  "exception_example_hex_prefix": {
+    "final-block": "789c7304000000ffff",
+    "missing-sync-flush": "789c720400",
+    "output-cap": "789c7274721ef908000000ffff",
+    "trailing-byte": "789c7274721ef908000000ffff00",
+    "missing-final-flush-after-flush": "789c000000ffff720400",
+    "advertised-window": "0899727474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474",
+    "overlap-cap": "789c72040200000000ffff",
+    "truncation": "78",
+    "bit-flip": "789cab56ca2f50b23234d0514a51b2aa56ca484d2c2a494a4d2c89cfcc2b492d2a4bcc51b23231343235a8ad05000000ffff"
+  },
+  "unexpected_disagreements": 0,
+  "manifest_sha256": "32bf9568661e29e8188e85255478f93c0575f6d85dedb4182f97ae2ca9cf2a7e",
+  "candidate_sha256": "ffaaa9b507888f7a0d622fdd464c5fb98911bc3e08cb67480f74047874746cc8"
+}

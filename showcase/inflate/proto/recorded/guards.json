@@ -1,0 +1,9 @@
+{
+  "guard_calls": 4884,
+  "frozen_guard_calls": 204,
+  "endpoints": [
+    "exact-start",
+    "exact-end"
+  ],
+  "faults": 0
+}

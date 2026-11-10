@@ -1,0 +1,103 @@
+{
+  "utc": "2026-11-10T07:37:17.919490+00:00",
+  "commands": [
+    [
+      "clang",
+      "-O3",
+      "-g",
+      "-mcpu=native",
+      "-fno-builtin",
+      "-fno-lto",
+      "-DGATEWAY_PROTO",
+      "/Users/ccheever/projects/laser-lanes/a1-proto-c/showcase/inflate/gateway-bench/native.c",
+      "/Users/ccheever/projects/laser-lanes/a1-proto-c/showcase/inflate/proto/inflate_msg.c",
+      "-o",
+      "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-bench"
+    ],
+    [
+      "clang",
+      "-O3",
+      "-g",
+      "-mcpu=native",
+      "-fno-builtin",
+      "-fno-lto",
+      "-shared",
+      "/Users/ccheever/projects/laser-lanes/a1-proto-c/showcase/inflate/proto/inflate_msg.c",
+      "-o",
+      "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto.dylib"
+    ],
+    [
+      "clang",
+      "-O3",
+      "-g",
+      "-mcpu=native",
+      "-fno-builtin",
+      "-fno-lto",
+      "-fno-vectorize",
+      "-fno-slp-vectorize",
+      "-DGATEWAY_PROTO",
+      "/Users/ccheever/projects/laser-lanes/a1-proto-c/showcase/inflate/gateway-bench/native.c",
+      "/Users/ccheever/projects/laser-lanes/a1-proto-c/showcase/inflate/proto/inflate_msg.c",
+      "-o",
+      "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-novec-bench"
+    ],
+    [
+      "clang",
+      "-O3",
+      "-g",
+      "-mcpu=native",
+      "-fno-builtin",
+      "-fno-lto",
+      "-fno-vectorize",
+      "-fno-slp-vectorize",
+      "-shared",
+      "/Users/ccheever/projects/laser-lanes/a1-proto-c/showcase/inflate/proto/inflate_msg.c",
+      "-o",
+      "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-novec.dylib"
+    ],
+    [
+      "clang",
+      "-O3",
+      "-g",
+      "-mcpu=native",
+      "-fno-builtin",
+      "-fno-lto",
+      "-shared",
+      "/Users/ccheever/projects/laser-lanes/a1-proto-c/showcase/inflate/proto/oracle.c",
+      "-DZNG",
+      "-I/Users/ccheever/projects/laser-lanes/_src/a0b/build/zlib-ng",
+      "/Users/ccheever/projects/laser-lanes/_src/a0b/build/zlib-ng/libz-ng.a",
+      "-o",
+      "/Users/ccheever/projects/laser-lanes/_src/a1/build/oracle-ng.dylib"
+    ],
+    [
+      "clang",
+      "-O3",
+      "-g",
+      "-mcpu=native",
+      "-fno-builtin",
+      "-fno-lto",
+      "-shared",
+      "/Users/ccheever/projects/laser-lanes/a1-proto-c/showcase/inflate/proto/oracle.c",
+      "-lz",
+      "-o",
+      "/Users/ccheever/projects/laser-lanes/_src/a1/build/oracle-system.dylib"
+    ]
+  ],
+  "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)\nTarget: arm64-apple-darwin27.0.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+  "source_sha256": {
+    "showcase/inflate/gateway-bench/native.c": "ea23b60307eab78655a7a3971a70dcc3f82ae72bf2d98c1d8ef9920a4bb882b2",
+    "showcase/inflate/proto/inflate_msg.c": "d381b52ff1ac82ca4ad7c9ac11ddb0ab9948c80ef22589f14f1699ca7680d4d9",
+    "showcase/inflate/proto/inflate_msg.h": "60edd8ce34af1d77a90f63d8008fb70fc8f163a0d2a93a988b890a078d6f5c4f",
+    "showcase/inflate/proto/fixed_tables.h": "7d37bb038420502284e04794da1b170b8b94c857dd6e94c0f77dea6751d949bb"
+  },
+  "binary_sha256": {
+    "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-bench": "726019c3b540987d40496cb0f71179aeacc7961fe8ab95cff14749bca2d9d913",
+    "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-novec-bench": "803acd9ada57ce9ab259e19d8bf7448e7ce7f8551927e3802413575f87587018",
+    "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto.dylib": "ffaaa9b507888f7a0d622fdd464c5fb98911bc3e08cb67480f74047874746cc8",
+    "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-novec.dylib": "31fd81cc13afbe7ffe774ce1c40eabee51e0e5a74bdcf35d9a82a64b2b4b5752",
+    "/Users/ccheever/projects/laser-lanes/_src/a0b/build/zlib-ng-bench": "1f96cdb34ef272b1b18113c59a89efe3ba6782e524662ccead2bf28467a3234d",
+    "/Users/ccheever/projects/laser-lanes/_src/a0b/build/system-zlib-bench": "a211c0567493e675ff5bdf55284c2e80ff98b478012cd4738a88c2cb0cf05152"
+  },
+  "zlib_ng_pin": "425439062b114a0f6cf625022c41d929c7e879f9"
+}
