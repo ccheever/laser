@@ -6,9 +6,11 @@ Usage (repo root): python3 showcase/checking/replay-cache TAG PACKAGE TARGET -j 
   [--output-root raw/ck1e]
 Example: python3 showcase/checking/replay-cache lz4-p1 validator-lz4w Lz4W.Headline -j 1 --cold
 Warm: add --invalidate showcase/checking/lz4-image.selection (or raw/cc0b/s3-marginal.selection).
-Every process uses the external lean-guard.py, LAKE_JOBS=1, LEAN_NUM_THREADS=1
-except shared checking (N threads, one immutable imported environment),
-LEAN_GUARD_GB=90. No lake build is invoked. Raw output: raw/ck1e/TAG/.
+Workers launch through LEAN_GUARD_PATH (default: external _orch/lean-guard.py).
+Its resolved path and SHA-256 are recorded in run metadata and cache identity.
+Workers use LAKE_JOBS=1, LEAN_NUM_THREADS=1 except shared checking (N threads,
+one immutable imported environment), and request LEAN_GUARD_GB=90; enforcement
+depends on the selected guard. No lake build is invoked. Raw output: raw/ck1e/TAG/.
 Idle process workers are restarted when retained RSS prevents admission;
 their accepted dependency installs are sent again after a clean import.
 --identity-salt is a trust-test perturbation of toolchain identity, recorded as such.
@@ -98,7 +100,7 @@ class Memory:
 
 
 class Worker:
-    def __init__(self, number, package, target, directory, count, mode, parent=None, fresh_manifest=False):
+    def __init__(self, number, package, target, directory, count, mode, guard, parent=None, fresh_manifest=False):
         self.number, self.directory = number, directory
         self.installed, self.buffer = set(), b''
         self.job, self.ready, self.peak, self.current_rss = None, None, 0, 0
@@ -117,7 +119,6 @@ class Worker:
         if parent is not None:
             self.process, self.log = parent.process, None
             return
-        guard = ROOT.parent/'_orch/lean-guard.py'
         self.command = [sys.executable, str(guard), str(self.log_path),
                         sys.executable, str(Path(__file__).resolve()), '--child',
                         str(self.status_path), 'lake', 'env', sys.executable,
@@ -427,12 +428,14 @@ def main():
     start = time.monotonic()
     start_ns = time.time_ns()
     deadline = datetime.datetime.fromisoformat(a.deadline).timestamp() if a.deadline else float('inf')
+    guard = Path(os.environ.get('LEAN_GUARD_PATH', ROOT.parent/'_orch/lean-guard.py')).resolve()
     meta = {'tag': a.tag, 'package': a.package, 'target': a.target, 'workers': a.workers,
             'mode': a.mode, 'cold': a.cold, 'invalidate': str(a.invalidate), 'memory_budget_gb': a.memory_budget_gb,
             'start': snapshot(),
             'argv': sys.argv, 'pid': os.getpid(),
             'tool_sha256': filehash(__file__),
             'lean_tool_sha256': filehash(ROOT/'showcase/checking/ReplayCache.lean'),
+            'guard_path': str(guard), 'guard_sha256': filehash(guard),
             'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'],
                                                              cwd=ROOT, text=True).strip()}
     (directory/'meta.json').write_text(json.dumps(meta, indent=2))
@@ -486,7 +489,7 @@ def main():
     signal.signal(signal.SIGINT, stop_handler)
     try:
         for i in range(a.workers):
-            w = Worker(i, ROOT/a.package, a.target, directory, a.workers, a.mode,
+            w = Worker(i, ROOT/a.package, a.target, directory, a.workers, a.mode, guard,
                        workers[0] if a.mode == 'shared' and i else None)
             workers.append(w)
             selector.register(w.output, selectors.EVENT_READ, w)
@@ -505,13 +508,14 @@ def main():
         meta['startup_other_seconds'] = meta['startup_seconds']-import_ns/1e9-flags_ns/1e9
         meta['import_seconds'] = import_ns/1e9
         if meta['tool_sha256'] != filehash(__file__) or meta['lean_tool_sha256'] != filehash(
-                ROOT/'showcase/checking/ReplayCache.lean'):
+                ROOT/'showcase/checking/ReplayCache.lean') or meta['guard_sha256'] != filehash(guard):
             raise ValueError('tool source changed during startup; no entries written')
         if any(w.ready[1:] != workers[0].ready[1:] for w in workers):
             raise ValueError('workers disagree about toolchain')
         identity = {'lean_version': version, 'lean_binary_sha256': filehash(binary),
                     'tool_sha256': meta['tool_sha256'],
                     'lean_tool_sha256': meta['lean_tool_sha256'],
+                    'guard_path': meta['guard_path'], 'guard_sha256': meta['guard_sha256'],
                     'tool_test_salt': a.tool_salt, 'identity_test_salt': a.identity_salt}
         cache = Cache(a.cache.resolve())
         cache.db.execute('CREATE TABLE IF NOT EXISTS inventories (key TEXT PRIMARY KEY, record BLOB, mac TEXT)')
@@ -720,7 +724,7 @@ def main():
                 lifetime = json.loads(status.read_text()).get('maxrss_bytes', 0) if status.exists() else 0
                 generation = directory/f'recycle-{len(meta["worker_recycles"]):04d}'
                 generation.mkdir()
-                new = Worker(old.number, ROOT/a.package, a.target, generation, a.workers, a.mode,
+                new = Worker(old.number, ROOT/a.package, a.target, generation, a.workers, a.mode, guard,
                              fresh_manifest=True)
                 new.peak = max(old.peak, lifetime)
                 workers[old.number] = new
@@ -740,7 +744,7 @@ def main():
                         st = Path(part['path']).stat()
                         if (st.st_size, st.st_mtime_ns, st.st_ctime_ns) != (part['size'], part['mtime_ns'], part['ctime_ns']):
                             raise ValueError('olean changed before recycled import: '+part['path'])
-                if filehash(binary) != identity['lean_binary_sha256'] or filehash(__file__) != meta['tool_sha256'] or filehash(ROOT/'showcase/checking/ReplayCache.lean') != meta['lean_tool_sha256']:
+                if filehash(binary) != identity['lean_binary_sha256'] or filehash(__file__) != meta['tool_sha256'] or filehash(ROOT/'showcase/checking/ReplayCache.lean') != meta['lean_tool_sha256'] or filehash(guard) != meta['guard_sha256']:
                     raise ValueError('tool changed before recycled import')
                 new.current_rss = max((memory.rss(pid) for pid in memory.tree(new.process.pid)), default=0)
                 new.baseline_rss = new.current_rss

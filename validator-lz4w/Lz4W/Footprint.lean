@@ -1,6 +1,8 @@
 import Lz4W.Image
 import Validator.Arm64.Exec
 
+-- @ref LLP 0010.002#2-choices — reuse Image.decoded_eq without changing statements.
+
 /-! [inferred] Register footprints distinguish SP from the zero register.
 Memory footprints are evaluated on the current state, including writeback.
 [observed] The register case analysis follows the prototype audit, now checked
@@ -80,6 +82,7 @@ instance (i : Arm64.Instr) : Decidable (StaticABI i) := by
   unfold StaticABI; infer_instance
 
 theorem image_static : Image.instructions.all (fun i => decide (StaticABI i)) = true := by
+  rw [← Image.table_eq]
   decide
 
 structure Access where

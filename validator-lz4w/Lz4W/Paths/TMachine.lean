@@ -2,6 +2,8 @@ import Lz4W.Paths.TTransfer
 import Validator.Lower.Conditions
 import Validator.Lower.Utf8LayerInstr
 
+-- @ref LLP 0010.002#2-choices — reuse Image.decoded_eq without changing statements.
+
 /-! [observed] Word-local control equations and shared path specializations.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — actual guarded steps and exact tails.
 -/
@@ -63,7 +65,9 @@ def ops : Nat → Instr
 
 theorem ops_word : ∀ j ∈ [136,137,138,139,140,141,142,152,153,154,205,206,207,208,209,
     210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,
-    231,232,233], Image.instructions[j]? = some (ops j) := by decide
+    231,232,233], Image.instructions[j]? = some (ops j) := by
+  simp only [Image.lookup_eq]
+  decide
 
 @[simp] theorem exec_add64 (s : State) (rd rn rm : Reg) :
     exec (.addSub .x64 false false rd rn (.shifted rm .lsl 0)) s = {s.writeX rd (s.readX rn + s.readX rm) with pc := s.pc+4} := by

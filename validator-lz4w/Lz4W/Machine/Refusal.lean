@@ -1,5 +1,7 @@
 import Lz4W.Machine.Run
 
+-- @ref LLP 0010.002#2-choices — reuse Image.decoded_eq without changing statements.
+
 /-! [observed] Worked path: words 234–235, MOVN w0,#0 followed by RET x30.
 The proof consumes the frozen invariant and supplies its complete exit record.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — a real word path exercises the shared helpers.
@@ -12,8 +14,12 @@ set_option maxHeartbeats 8000000
 
 def failMove : Instr := .moveWide .w32 .movn 0 0 0
 
-theorem fail_word : Image.instructions[234]? = some failMove := by decide
-theorem fail_ret_word : Image.instructions[235]? = some (.branchReg 30 true) := by decide
+theorem fail_word : Image.instructions[234]? = some failMove := by
+  rw [Image.lookup_eq]
+  rfl
+theorem fail_ret_word : Image.instructions[235]? = some (.branchReg 30 true) := by
+  rw [Image.lookup_eq]
+  rfl
 
 theorem fail_exec (s : State) : exec failMove s = {s.writeX 0 0xffffffff with pc := s.pc+4} := rfl
 

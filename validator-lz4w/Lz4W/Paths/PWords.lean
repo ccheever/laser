@@ -2,6 +2,8 @@ import Lz4W.Paths.PTransfer
 import Validator.Lower.Conditions
 import Validator.Lower.Utf8LayerInstr
 
+-- @ref LLP 0010.002#2-choices — reuse Image.decoded_eq without changing statements.
+
 /-! [inferred] Exact decoded words used by P and a finite-trace composition
 helper. Every trace still supplies its actual PCs and buffer-access bounds.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — fetch each frozen word.
@@ -85,6 +87,7 @@ def pindices : List Nat :=
 
 private theorem pwords_checked :
     pindices.all (fun j => decide (Image.instructions[j]? = some (pword j))) = true := by
+  simp only [Image.lookup_eq]
   decide
 
 theorem pword_image {j : Nat} (hj : j ∈ pindices) :

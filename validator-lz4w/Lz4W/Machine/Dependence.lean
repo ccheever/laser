@@ -1,5 +1,7 @@
 import Lz4W.Machine.Access
 
+-- @ref LLP 0010.002#2-choices — reuse Image.decoded_eq without changing statements.
+
 /-! [inferred] Tie the hand-written dynamic footprint to executable semantics.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — exact dynamic loads and stores.
 -/
@@ -55,7 +57,9 @@ instance (i : Instr) : Decidable (FootprintForm i) := by
   cases i <;> unfold FootprintForm <;> infer_instance
 
 theorem image_footprint_form :
-    Image.instructions.all (fun i => decide (FootprintForm i)) = true := by decide
+    Image.instructions.all (fun i => decide (FootprintForm i)) = true := by
+  rw [← Image.table_eq]
+  decide
 
 @[simp] theorem size_q_iff (size : Size) : (size == Size.q) = true ↔ size = Size.q := by
   cases size <;> decide

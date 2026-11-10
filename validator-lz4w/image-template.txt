@@ -15,11 +15,44 @@ WORDS
 
 def instructions : List Arm64.Instr := words.filterMap Arm64.decode
 
+-- @ref LLP 0010.002#2-choices — decode once, then use bounded numeric lookups.
+-- [inferred] A list view of this single table also serves whole-image checks.
+def decodedWord (n : Nat) : Arm64.Instr :=
+  TABLE
+
+def decodedTable : List Arm64.Instr := (List.range 250).map decodedWord
+
+def decodedLookup (n : Nat) : Option Arm64.Instr :=
+  if n < 250 then some (decodedWord n) else none
+
+theorem decoded_eq : words.map Arm64.decode = decodedTable.map some := by decide
+
+theorem table_eq : decodedTable = instructions := by
+  have h := congrArg (List.filterMap id) decoded_eq
+  simpa only [List.filterMap_map, Function.comp_def, id_eq, List.filterMap_some,
+    instructions] using h.symm
+
+theorem lookup_eq (n : Nat) : instructions[n]? = decodedLookup n := by
+  rw [← table_eq, decodedTable, List.getElem?_map]
+  by_cases h : n < 250
+  · rw [List.getElem?_range h]
+    simp only [Option.map_some, decodedLookup, if_pos h]
+  · have hn : (List.range 250).length ≤ n := by simpa using Nat.le_of_not_gt h
+    rw [List.getElem?_eq_none hn]
+    simp only [Option.map_none, decodedLookup, if_neg h]
+
 theorem size_words : words.length = 250 := by decide
 
-theorem decodes : words.map Arm64.decode = instructions.map some := by decide
+theorem decodes : words.map Arm64.decode = instructions.map some := by
+  rw [← table_eq]
+  exact decoded_eq
 
-theorem size_instructions : instructions.length = 250 := by decide
+theorem size_instructions : instructions.length = 250 := by
+  rw [← table_eq]
+  rfl
 
+#print axioms decoded_eq
+#print axioms table_eq
+#print axioms lookup_eq
 #print axioms decodes
 end Lz4W.Image

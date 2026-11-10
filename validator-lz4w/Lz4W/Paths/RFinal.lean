@@ -1,6 +1,8 @@
 import Lz4W.Machine
 import Validator.Lower.Conditions
 
+-- @ref LLP 0010.002#2-choices — reuse Image.decoded_eq without changing statements.
+
 /-! [observed] R's successful return: exact logical length and a real RET x30.
 -- @ref LLP 0002.003.003#2-the-word-shaped-prototype — prove the frozen return words.
 -/
@@ -12,8 +14,12 @@ set_option backward.isDefEq.respectTransparency false
 
 def successSub : Instr := .addSub .x64 true false 0 2 (.shifted 4 .lsl 0)
 
-theorem success_word : Image.instructions[243]? = some successSub := by decide
-theorem success_ret_word : Image.instructions[244]? = some (.branchReg 30 true) := by decide
+theorem success_word : Image.instructions[243]? = some successSub := by
+  rw [Image.lookup_eq]
+  rfl
+theorem success_ret_word : Image.instructions[244]? = some (.branchReg 30 true) := by
+  rw [Image.lookup_eq]
+  rfl
 
 theorem success_exec (s : State) :
     exec successSub s = {s.writeX 0 (s.x 2 - s.x 4) with pc := s.pc + 4} := by

@@ -4,6 +4,7 @@
 """
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import re
 import struct
@@ -66,13 +67,33 @@ def assemble():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--generate', action='store_true')
+    parser.add_argument('--image', type=Path, help='verify an archived Image.lean against the same assembly')
     args = parser.parse_args()
     code = assemble()
-    path = HERE / 'Lz4W/Image.lean'
+    path = args.image or HERE / 'Lz4W/Image.lean'
     words = struct.unpack('<250I', code)
     if args.generate:
+        wordfile = HERE / 'raw/words.txt'
+        wordfile.write_text(''.join(str(w) + '\n' for w in words))
+        # This executable is an untrusted producer; decoded_eq checks every entry.
+        exported = subprocess.check_output(
+            ['lake', 'env', 'lean', '--run', 'tools/ExportTable.lean', str(wordfile)],
+            cwd=HERE, text=True,
+            env={**os.environ, 'LAKE_JOBS': '1', 'LEAN_NUM_THREADS': '1'})
+        items = re.split(r'\n(?=Validator.Arm64.Instr\.)', exported.strip())
+        items = [' '.join(item.split()).replace('Validator.Arm64.', 'Arm64.') for item in items]
+        assert len(items) == len(words), 'incomplete decoded candidate'
+
+        def tree(lo, hi, indent):
+            if hi - lo == 1:
+                return items[lo]
+            mid = (lo + hi) // 2
+            return (f'if n < {mid} then\n{indent}  ' + tree(lo, mid, indent + '  ') +
+                    f'\n{indent}else\n{indent}  ' + tree(mid, hi, indent + '  '))
+
         template = (HERE / 'image-template.txt').read_text()
-        path.write_text(template.replace('WORDS', '\n'.join(f'  0x{w:08x},' for w in words)))
+        path.write_text(template.replace('WORDS', '\n'.join(f'  0x{w:08x},' for w in words))
+                       .replace('TABLE', tree(0, len(items), '  ')))
     text = path.read_text().split('def words : List (BitVec 32) := [', 1)[1].split(']', 1)[0]
     lean_words = [int(w, 16) for w in re.findall(r'0x[0-9a-fA-F]+', text)]
     assert list(words) == lean_words, 'Lean image differs from assembled words'
