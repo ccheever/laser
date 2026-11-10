@@ -1,0 +1,78 @@
+{
+  "utc": "2026-11-10T07:55:31.874509+00:00",
+  "binary_sha256": "53fe8353921c8e64c013c5e1541f9e978a2fcd05243919d3e1944668ce73e0e2",
+  "cells": [
+    {
+      "cell": "control",
+      "pid": 90454,
+      "command": [
+        "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-profile",
+        "/Users/ccheever/projects/laser-lanes/_src/a0b",
+        "/Users/ccheever/projects/laser-lanes/_src/a1/build/profile-plan.tsv",
+        "control"
+      ],
+      "uptime": "23:55  up 18 days, 10:14, 1 user, load averages: 3.91 2.89 2.99",
+      "stdout": "29209 batches complete\n"
+    },
+    {
+      "cell": "dispatch",
+      "pid": 90466,
+      "command": [
+        "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-profile",
+        "/Users/ccheever/projects/laser-lanes/_src/a0b",
+        "/Users/ccheever/projects/laser-lanes/_src/a1/build/profile-plan.tsv",
+        "dispatch"
+      ],
+      "uptime": "23:55  up 18 days, 10:14, 1 user, load averages: 3.83 2.89 2.99",
+      "stdout": "2066 batches complete\n"
+    },
+    {
+      "cell": "ready-base",
+      "pid": 90475,
+      "command": [
+        "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-profile",
+        "/Users/ccheever/projects/laser-lanes/_src/a0b",
+        "/Users/ccheever/projects/laser-lanes/_src/a1/build/profile-plan.tsv",
+        "ready-base"
+      ],
+      "uptime": "23:55  up 18 days, 10:15, 1 user, load averages: 3.93 2.93 3.01",
+      "stdout": "12418 batches complete\n"
+    },
+    {
+      "cell": "ready1m",
+      "pid": 90487,
+      "command": [
+        "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-profile",
+        "/Users/ccheever/projects/laser-lanes/_src/a0b",
+        "/Users/ccheever/projects/laser-lanes/_src/a1/build/profile-plan.tsv",
+        "ready1m"
+      ],
+      "uptime": "23:55  up 18 days, 10:15, 1 user, load averages: 3.85 2.93 3.01",
+      "stdout": "246 batches complete\n"
+    },
+    {
+      "cell": "ready3m",
+      "pid": 90500,
+      "command": [
+        "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-profile",
+        "/Users/ccheever/projects/laser-lanes/_src/a0b",
+        "/Users/ccheever/projects/laser-lanes/_src/a1/build/profile-plan.tsv",
+        "ready3m"
+      ],
+      "uptime": "23:55  up 18 days, 10:15, 1 user, load averages: 3.70 2.91 3.00",
+      "stdout": "78 batches complete\n"
+    },
+    {
+      "cell": "dictionary-test",
+      "pid": 90513,
+      "command": [
+        "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-profile",
+        "/Users/ccheever/projects/laser-lanes/_src/a0b",
+        "/Users/ccheever/projects/laser-lanes/_src/a1/build/profile-plan.tsv",
+        "dictionary-test"
+      ],
+      "uptime": "23:55  up 18 days, 10:15, 1 user, load averages: 3.57 2.90 2.99",
+      "stdout": "2941 batches complete\n"
+    }
+  ]
+}

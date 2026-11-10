@@ -16,7 +16,8 @@ has a 32,768-byte ring and five 32-bit fields: available byte count, next ring
 index, advertised power-of-two window, header-seen, poisoned. It occupies 32,788
 bytes including the ring. No unbounded output counter, Huffman table, bit state
 or pending match crosses successful calls. Reset changes only the five fields;
-unavailable history bytes are never consulted. All negative returns poison the
+unavailable history bytes are never consulted. Zero output returns without
+output-pointer arithmetic or a history copy. All negative returns poison the
 state. Subsequent calls refuse until reset, including calls with empty buffers.
 
 [observed] State, exact input and output extents and scratch must be disjoint and
@@ -25,6 +26,13 @@ arbitrary. Scratch requires uint32_t alignment and at least 7,504 bytes; the
 public budget is 8,192 bytes, well below 32 KiB. There is no allocation, recursion,
 libc copy, intrinsic or indirect call in the decode path. All algorithm loops are
 structured. Immutable fixed tables belong to the image, not persistent state.
+
+[observed] A packed, aliasable struct with one uint64_t field expresses an
+unaligned scalar load/store on this little-endian target. These layout/alias
+attributes introduce no operation or intrinsic. The build uses `-fno-builtin`
+and `-fno-stack-protector`; the decoder object has no undefined external symbols
+(`recorded/no-external-symbols.json`). Clang's default stack-guard version and
+earlier pilots were superseded before the final sessions and retained privately.
 
 [observed] A ring avoids copying 32 KiB *into* a destination prefix on every tiny
 message and keeps the exact proposed ABI. If distance exceeds the current output
@@ -145,3 +153,14 @@ PC-relative image data (`adrp`/`add` are modeled). Compiler vectorization can
 choose unavailable forms anyway, which is why both normal and vectorization-off
 builds are reported. An eventual word image still needs an every-word audit,
 ABI/memory/termination proof and a fresh speed gate.
+
+[observed] `audit.py` passes every disassembled compiler word to the pinned Lean
+decoder. The normal C library has 99 unsupported static sites in 2,925 words;
+the vectorization-off library has 13 in 2,150 words. The latter are eight signed
+halfword loads (use adjusted bases), two Q-pair zero stores (use single Q stores),
+two MOVI.2D zero forms (use MOVI.16B), and EON (use EOR then MVN/ORN). The normal
+compiler also chooses Q pairs, wider broadcasts, bitfield insertion and some
+addressing variants. These are compiler choices, not a claim of audited words.
+The complete unsupported words/forms and unchanged model hashes are retained in
+`recorded/compiler-isa.json`. In particular, disabling vectorization alone does
+not make an image model-restricted.

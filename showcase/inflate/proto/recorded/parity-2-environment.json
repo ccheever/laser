@@ -1,0 +1,13 @@
+{
+  "session": "parity-2",
+  "split": "parity",
+  "rounds": 7,
+  "start_utc": "2026-11-10T07:55:28.097173+00:00",
+  "uptime": "23:55  up 18 days, 10:14, 1 user, load averages: 4.07 2.91 3.00",
+  "uname": "Darwin MacStudio-Charlie-Apt101-A 27.0.0 Darwin Kernel Version 27.0.0: Tue Aug 11 21:06:40 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T6050 arm64",
+  "cpu": "Apple M5 Ultra",
+  "build_sha256": "83565d6a72c50d836927fb212823cbc94a49d2ff228c0e0336cb7426a7a6e8da",
+  "manifest_sha256": "32bf9568661e29e8188e85255478f93c0575f6d85dedb4182f97ae2ca9cf2a7e",
+  "end_utc": "2026-11-10T07:55:31.596982+00:00",
+  "end_uptime": "23:55  up 18 days, 10:14, 1 user, load averages: 3.91 2.89 2.99"
+}

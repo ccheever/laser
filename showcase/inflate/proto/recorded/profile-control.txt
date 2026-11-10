@@ -1,0 +1,67 @@
+Analysis of sampling proto-profile (pid 90454) every 1 millisecond
+Process:         proto-profile [90454]
+Path:            /Users/USER/*/proto-profile
+Load Address:    0x100404000
+Identifier:      proto-profile
+Version:         ???
+Code Type:       ARM64
+Parent Process:  Python [90452]
+Target Type:     live task
+
+Date/Time:       2026-11-09 23:55:31.897 -0800
+Launch Time:     2026-11-09 23:55:31.879 -0800
+OS Version:      macOS 27.0.1 (26A434)
+Report Version:  7
+Analysis Tool:   /usr/bin/sample
+
+Physical footprint:         12.6M
+Physical footprint (peak):  12.6M
+Idle exit:                  untracked
+----
+
+Call graph:
+    2326 Thread_112550418   DispatchQueue_1: com.apple.main-thread  (serial)
+      2326 start  (in dyld) + 6688  [0x18254be80]
+        1820 main  (in proto-profile) + 672  [0x1004047a0]  profile.c:45
+        + 1818 _platform_memmove  (in libsystem_platform.dylib) + 88,104,...  [0x18292bdb8,0x18292bdc8,...]
+        + 2 DYLD-STUB$$memcpy  (in proto-profile) + 4  [0x1004078f0]
+        392 main  (in proto-profile) + 708  [0x1004047c4]  profile.c:46
+        + 338 laser_gateway_message  (in proto-profile) + 3720  [0x100405930]  inflate_msg.c:383
+        + ! 191 laser_gateway_message  (in proto-profile) + 3704,2468,...  [0x100405920,0x10040544c,...]  inflate_msg.c:383
+        + ! 69 symbol  (in proto-profile) + 0,12,...  [0x100406620,0x10040662c,...]  inflate_msg.c:164
+        + ! 38 symbol  (in proto-profile) + 236  [0x10040670c]  inflate_msg.c:168
+        + ! 27 symbol  (in proto-profile) + 176,180  [0x1004066d0,0x1004066d4]  inflate_msg.c:165
+        + ! 5 laser_gateway_message  (in proto-profile) + 5912,6112  [0x1004061c0,0x100406288]  inflate_msg.c:390
+        + ! 4 symbol  (in proto-profile) + 456  [0x1004067e8]  inflate_msg.c:177
+        + ! 2 laser_gateway_message  (in proto-profile) + 5312  [0x100405f68]  inflate_msg.c:389
+        + ! 1 laser_gateway_message  (in proto-profile) + 6496  [0x100406408]  inflate_msg.c:391
+        + ! 1 symbol  (in proto-profile) + 196  [0x1004066e4]  inflate_msg.c:166
+        + 46 main  (in proto-profile) + 708  [0x1004047c4]  profile.c:46
+        + ! 43 laser_gateway_message  (in proto-profile) + 5352,132,...  [0x100405f90,0x100404b2c,...]  inflate_msg.c:383
+        + ! 2 laser_gateway_message  (in proto-profile) + 5736  [0x100406110]  inflate_msg.c:0
+        + ! 1 laser_gateway_message  (in proto-profile) + 80  [0x100404af8]  inflate_msg.c:379
+        + 4 laser_gateway_message  (in proto-profile) + 5696,5692  [0x1004060e8,0x1004060e4]  inflate_msg.c:0
+        + 3 laser_gateway_message  (in proto-profile) + 44,5704  [0x100404ad4,0x1004060f0]  inflate_msg.c:395
+        + 1 laser_gateway_message  (in proto-profile) + 4  [0x100404aac]  inflate_msg.c:378
+        96 main  (in proto-profile) + 648  [0x100404788]  profile.c:44
+        + 77 _platform_strcmp$VARIANT$Base  (in libsystem_platform.dylib) + 0,28,...  [0x18292d0f0,0x18292d10c,...]
+        + 12 DYLD-STUB$$_platform_strcmp  (in libsystem_platform.dylib) + 8  [0x1829314c0]
+        + 7 DYLD-STUB$$strcmp  (in proto-profile) + 4  [0x100407914]
+        9 main  (in proto-profile) + 624  [0x100404770]  profile.c:43
+        4 main  (in proto-profile) + 600  [0x100404758]  profile.c:42
+        2 main  (in proto-profile) + 648  [0x100404788]  profile.c:44
+        2 main  (in proto-profile) + 672  [0x1004047a0]  profile.c:46
+        1 main  (in proto-profile) + 712  [0x1004047c8]  profile.c:47
+
+Total number in stack (recursive counted multiple, when >=5):
+
+Sort by top of stack, same collapsed (when >= 5):
+        _platform_memmove  (in libsystem_platform.dylib)        1818
+        laser_gateway_message  (in proto-profile)        253
+        symbol  (in proto-profile)        139
+        _platform_strcmp$VARIANT$Base  (in libsystem_platform.dylib)        77
+        main  (in proto-profile)        18
+        DYLD-STUB$$_platform_strcmp  (in libsystem_platform.dylib)        12
+        DYLD-STUB$$strcmp  (in proto-profile)        7
+
+Binary images description not available

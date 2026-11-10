@@ -1,0 +1,109 @@
+{
+  "utc": "2026-11-10T07:54:12.041390+00:00",
+  "commands": [
+    [
+      "clang",
+      "-O3",
+      "-g",
+      "-mcpu=native",
+      "-fno-builtin",
+      "-fno-lto",
+      "-fno-stack-protector",
+      "-DGATEWAY_PROTO",
+      "/Users/ccheever/projects/laser-lanes/a1-proto-c/showcase/inflate/gateway-bench/native.c",
+      "/Users/ccheever/projects/laser-lanes/a1-proto-c/showcase/inflate/proto/inflate_msg.c",
+      "-o",
+      "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-bench"
+    ],
+    [
+      "clang",
+      "-O3",
+      "-g",
+      "-mcpu=native",
+      "-fno-builtin",
+      "-fno-lto",
+      "-fno-stack-protector",
+      "-shared",
+      "/Users/ccheever/projects/laser-lanes/a1-proto-c/showcase/inflate/proto/inflate_msg.c",
+      "-o",
+      "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto.dylib"
+    ],
+    [
+      "clang",
+      "-O3",
+      "-g",
+      "-mcpu=native",
+      "-fno-builtin",
+      "-fno-lto",
+      "-fno-stack-protector",
+      "-fno-vectorize",
+      "-fno-slp-vectorize",
+      "-DGATEWAY_PROTO",
+      "/Users/ccheever/projects/laser-lanes/a1-proto-c/showcase/inflate/gateway-bench/native.c",
+      "/Users/ccheever/projects/laser-lanes/a1-proto-c/showcase/inflate/proto/inflate_msg.c",
+      "-o",
+      "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-novec-bench"
+    ],
+    [
+      "clang",
+      "-O3",
+      "-g",
+      "-mcpu=native",
+      "-fno-builtin",
+      "-fno-lto",
+      "-fno-stack-protector",
+      "-fno-vectorize",
+      "-fno-slp-vectorize",
+      "-shared",
+      "/Users/ccheever/projects/laser-lanes/a1-proto-c/showcase/inflate/proto/inflate_msg.c",
+      "-o",
+      "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-novec.dylib"
+    ],
+    [
+      "clang",
+      "-O3",
+      "-g",
+      "-mcpu=native",
+      "-fno-builtin",
+      "-fno-lto",
+      "-fno-stack-protector",
+      "-shared",
+      "/Users/ccheever/projects/laser-lanes/a1-proto-c/showcase/inflate/proto/oracle.c",
+      "-DZNG",
+      "-I/Users/ccheever/projects/laser-lanes/_src/a0b/build/zlib-ng",
+      "/Users/ccheever/projects/laser-lanes/_src/a0b/build/zlib-ng/libz-ng.a",
+      "-o",
+      "/Users/ccheever/projects/laser-lanes/_src/a1/build/oracle-ng.dylib"
+    ],
+    [
+      "clang",
+      "-O3",
+      "-g",
+      "-mcpu=native",
+      "-fno-builtin",
+      "-fno-lto",
+      "-fno-stack-protector",
+      "-shared",
+      "/Users/ccheever/projects/laser-lanes/a1-proto-c/showcase/inflate/proto/oracle.c",
+      "-lz",
+      "-o",
+      "/Users/ccheever/projects/laser-lanes/_src/a1/build/oracle-system.dylib"
+    ]
+  ],
+  "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)\nTarget: arm64-apple-darwin27.0.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+  "source_sha256": {
+    "showcase/inflate/gateway-bench/native.c": "ea23b60307eab78655a7a3971a70dcc3f82ae72bf2d98c1d8ef9920a4bb882b2",
+    "showcase/inflate/proto/inflate_msg.c": "f8a70da228e675805973b579f7cece31aa0243386fc4264526c79010ea68899d",
+    "showcase/inflate/proto/inflate_msg.h": "60edd8ce34af1d77a90f63d8008fb70fc8f163a0d2a93a988b890a078d6f5c4f",
+    "showcase/inflate/proto/fixed_tables.h": "7d37bb038420502284e04794da1b170b8b94c857dd6e94c0f77dea6751d949bb"
+  },
+  "binary_sha256": {
+    "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-bench": "592c46f17fe115322ab7bdce9f6f441e59d9944c2436377a70b1163b0c7c52fa",
+    "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-novec-bench": "71ec9bb93b55e79fdb153bd0506fc1064b4789cbb9709f249f8a5269c8f36760",
+    "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto.dylib": "4c21deaf6c068f68a454dce7f82b810e9a9d8298e61aa649d8d704b81597ec8d",
+    "/Users/ccheever/projects/laser-lanes/_src/a1/build/proto-novec.dylib": "46e8e328dbcd4c1b559279ce08307a9d95afa1dfbb99963bb4109a62aaed456f",
+    "/Users/ccheever/projects/laser-lanes/_src/a0b/build/zlib-ng-bench": "1f96cdb34ef272b1b18113c59a89efe3ba6782e524662ccead2bf28467a3234d",
+    "/Users/ccheever/projects/laser-lanes/_src/a0b/build/system-zlib-bench": "a211c0567493e675ff5bdf55284c2e80ff98b478012cd4738a88c2cb0cf05152"
+  },
+  "zlib_ng_pin": "425439062b114a0f6cf625022c41d929c7e879f9"
+}

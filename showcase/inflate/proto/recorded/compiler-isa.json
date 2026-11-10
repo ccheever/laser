@@ -7,18 +7,973 @@
   "lean": "Lean (version 4.34.1, arm64-apple-darwin24.6.0, commit 5045d0056413266e57c625dcd7c365b10e377c52, Release)",
   "arms": {
     "proto": {
-      "binary_sha256": "ffaaa9b507888f7a0d622fdd464c5fb98911bc3e08cb67480f74047874746cc8",
-      "static_words": 0,
-      "unsupported_sites": 0,
-      "forms": {},
-      "unsupported": []
+      "binary_sha256": "4c21deaf6c068f68a454dce7f82b810e9a9d8298e61aa649d8d704b81597ec8d",
+      "static_words": 2925,
+      "unsupported_sites": 99,
+      "forms": {
+        "adrp": 8,
+        "ldr.q.unsigned": 1,
+        "str.q.unsigned": 6,
+        "movz.w32": 143,
+        "str.w.register": 23,
+        "ret": 10,
+        "add.x64.imm": 83,
+        "ldr.w.unsigned": 75,
+        "cbz.w32": 41,
+        "movn.x64": 2,
+        "sub.x64.imm": 15,
+        "stp.x64.offset": 15,
+        "subs.x64.shift": 44,
+        "b.cond": 302,
+        "orr.x64.shift": 134,
+        "ubfm.x64": 44,
+        "subs.x64.imm": 40,
+        "str.x.unsigned": 61,
+        "stp.w32.offset": 12,
+        "add.x64.shift": 172,
+        "movn.w32": 14,
+        "subs.w32.imm": 127,
+        "sub.w32.shift": 108,
+        "ldp.x64.offset": 31,
+        "ldr.x.register": 24,
+        "lslv.x64": 32,
+        "add.w32.imm": 115,
+        "str.w.unsigned": 104,
+        "orr.w32.imm": 21,
+        "sub.w32.imm": 43,
+        "tbz": 10,
+        "b": 136,
+        "ldr.x.unsigned": 71,
+        "subs.w32.shift": 96,
+        "ldr.b.register": 38,
+        "tbnz": 14,
+        "ubfm.w32": 47,
+        "and.w32.imm": 44,
+        "lsrv.x64": 15,
+        "add.w32.shift": 80,
+        "csel.w32": 18,
+        "orr.w32.shift": 36,
+        "and.x64.imm": 33,
+        "UNSUPPORTED": 99,
+        "str.h.unsigned": 1,
+        "ldr.b.post": 7,
+        "str.h.register": 12,
+        "str.w.unscaled": 1,
+        "cbnz.w32": 19,
+        "bl": 8,
+        "ldr.w.unscaled": 1,
+        "ands.w32.imm": 5,
+        "ldr.h.register": 7,
+        "ldp.w32.offset": 18,
+        "and.w32.shift": 8,
+        "add.x64.extend": 10,
+        "ldr.h.unsigned": 9,
+        "lslv.w32": 18,
+        "orn.w32.shift": 3,
+        "ldr.w.register": 27,
+        "bic.w32.shift": 8,
+        "csneg.w32": 1,
+        "str.b.register": 20,
+        "movz.x64": 22,
+        "sub.x64.shift": 31,
+        "ldr.q.register": 4,
+        "str.q.register": 1,
+        "orn.x64.shift": 2,
+        "str.x.register": 7,
+        "ccmp.x64.reg": 10,
+        "csinc.w32": 13,
+        "adds.w32.imm": 1,
+        "cbnz.x64": 3,
+        "ldr.q.post": 5,
+        "str.q.post": 5,
+        "ands.x64.imm": 6,
+        "adds.x64.imm": 8,
+        "str.b.post": 5,
+        "ccmp.w32.imm": 2,
+        "cbz.x64": 21,
+        "ldr.b.unsigned": 1,
+        "and.x64.shift": 1,
+        "sub.x64.extend": 2,
+        "adds.w32.shift": 2,
+        "ldr.h.post": 1,
+        "lsrv.w32": 1,
+        "ands.w32.shift": 1
+      },
+      "unsupported": [
+        {
+          "address": "844",
+          "word": 1862329344,
+          "function": "_laser_gateway_message",
+          "asm": "movi.2d\tv0, #0000000000000000",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "c44",
+          "word": 1308757248,
+          "function": "_laser_gateway_message",
+          "asm": "dup.8h\tv0, w8",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "c50",
+          "word": 2902458816,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq0, q0, [x14]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "c54",
+          "word": 2902524352,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq0, q0, [x14, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "10ac",
+          "word": 3011175848,
+          "function": "_laser_gateway_message",
+          "asm": "bfi\tx8, x13, #6, #58",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "10c4",
+          "word": 2910782912,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq0, q1, [x14, #-0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "10c8",
+          "word": 2898398658,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq2, q3, [x14], #0x40",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "10cc",
+          "word": 2906588576,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq0, q1, [x13, #-0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "10d0",
+          "word": 2894204322,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq2, q3, [x13], #0x40",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "11d4",
+          "word": 2910815616,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq0, q1, [x12, #-0x10]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "11d8",
+          "word": 2906621376,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq0, q1, [x14, #-0x10]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "15c8",
+          "word": 1244266856,
+          "function": "_laser_gateway_message",
+          "asm": "eon\tw8, w11, w10",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "166c",
+          "word": 2910815232,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq0, q1, [x0, #-0x10]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1670",
+          "word": 2906620960,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq0, q1, [x1, #-0x10]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "175c",
+          "word": 2906653824,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq0, q1, [x4]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1760",
+          "word": 2906721410,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq2, q3, [x4, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1764",
+          "word": 2902459552,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq0, q1, [x5]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1768",
+          "word": 2902527138,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq2, q3, [x5, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "17a4",
+          "word": 2910782464,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq0, q1, [x0, #-0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "17a8",
+          "word": 2898398210,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq2, q3, [x0], #0x40",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "17ac",
+          "word": 2906588192,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq0, q1, [x1, #-0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "17b0",
+          "word": 2894203938,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq2, q3, [x1], #0x40",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "17ec",
+          "word": 4232087072,
+          "function": "_laser_gateway_message",
+          "asm": "ldr\td0, [x17], #0x8",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "17f0",
+          "word": 4227892736,
+          "function": "_laser_gateway_message",
+          "asm": "str\td0, [x16], #0x8",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1a90",
+          "word": 2910815712,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq0, q1, [x15, #-0x10]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1a94",
+          "word": 2906621440,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq0, q1, [x16, #-0x10]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1b4c",
+          "word": 2906653728,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq0, q1, [x1]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1b50",
+          "word": 2906721314,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq2, q3, [x1, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1b54",
+          "word": 2902459456,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq0, q1, [x2]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1b58",
+          "word": 2902527042,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq2, q3, [x2, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1be0",
+          "word": 2910782976,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq0, q1, [x16, #-0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1be4",
+          "word": 2898398722,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq2, q3, [x16], #0x40",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1be8",
+          "word": 2906588704,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq0, q1, [x17, #-0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1bec",
+          "word": 2894204450,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq2, q3, [x17], #0x40",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1c30",
+          "word": 4232087008,
+          "function": "_laser_gateway_message",
+          "asm": "ldr\td0, [x15], #0x8",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1c34",
+          "word": 4227892672,
+          "function": "_laser_gateway_message",
+          "asm": "str\td0, [x14], #0x8",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1cc4",
+          "word": 2910815744,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq0, q1, [x16, #-0x10]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1cc8",
+          "word": 2906621472,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq0, q1, [x17, #-0x10]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1dd0",
+          "word": 2906653696,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq0, q1, [x0]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1dd4",
+          "word": 2906721282,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq2, q3, [x0, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1dd8",
+          "word": 2902459424,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq0, q1, [x1]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1ddc",
+          "word": 2902527010,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq2, q3, [x1, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1e1c",
+          "word": 2910782944,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq0, q1, [x15, #-0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1e20",
+          "word": 2898398690,
+          "function": "_laser_gateway_message",
+          "asm": "ldp\tq2, q3, [x15], #0x40",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1e24",
+          "word": 2906588672,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq0, q1, [x16, #-0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1e28",
+          "word": 2894204418,
+          "function": "_laser_gateway_message",
+          "asm": "stp\tq2, q3, [x16], #0x40",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1e68",
+          "word": 4232086976,
+          "function": "_laser_gateway_message",
+          "asm": "ldr\td0, [x14], #0x8",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1e6c",
+          "word": 4227892640,
+          "function": "_laser_gateway_message",
+          "asm": "str\td0, [x13], #0x8",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "21dc",
+          "word": 2910815712,
+          "function": "_match",
+          "asm": "ldp\tq0, q1, [x15, #-0x10]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "21e0",
+          "word": 2906621440,
+          "function": "_match",
+          "asm": "stp\tq0, q1, [x16, #-0x10]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "22c8",
+          "word": 2906653888,
+          "function": "_match",
+          "asm": "ldp\tq0, q1, [x6]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "22cc",
+          "word": 2906721474,
+          "function": "_match",
+          "asm": "ldp\tq2, q3, [x6, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "22d0",
+          "word": 2902459616,
+          "function": "_match",
+          "asm": "stp\tq0, q1, [x7]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "22d4",
+          "word": 2902527202,
+          "function": "_match",
+          "asm": "stp\tq2, q3, [x7, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2310",
+          "word": 2910782976,
+          "function": "_match",
+          "asm": "ldp\tq0, q1, [x16, #-0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2314",
+          "word": 2898398722,
+          "function": "_match",
+          "asm": "ldp\tq2, q3, [x16], #0x40",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2318",
+          "word": 2906588704,
+          "function": "_match",
+          "asm": "stp\tq0, q1, [x17, #-0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "231c",
+          "word": 2894204450,
+          "function": "_match",
+          "asm": "stp\tq2, q3, [x17], #0x40",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2358",
+          "word": 4232087008,
+          "function": "_match",
+          "asm": "ldr\td0, [x15], #0x8",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "235c",
+          "word": 4227892672,
+          "function": "_match",
+          "asm": "str\td0, [x14], #0x8",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "23f4",
+          "word": 2910815744,
+          "function": "_match",
+          "asm": "ldp\tq0, q1, [x16, #-0x10]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "23f8",
+          "word": 2906621472,
+          "function": "_match",
+          "asm": "stp\tq0, q1, [x17, #-0x10]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "24ec",
+          "word": 2906653792,
+          "function": "_match",
+          "asm": "ldp\tq0, q1, [x3]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "24f0",
+          "word": 2906721378,
+          "function": "_match",
+          "asm": "ldp\tq2, q3, [x3, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "24f4",
+          "word": 2902459584,
+          "function": "_match",
+          "asm": "stp\tq0, q1, [x6]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "24f8",
+          "word": 2902527170,
+          "function": "_match",
+          "asm": "stp\tq2, q3, [x6, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2534",
+          "word": 2910782944,
+          "function": "_match",
+          "asm": "ldp\tq0, q1, [x15, #-0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2538",
+          "word": 2898398690,
+          "function": "_match",
+          "asm": "ldp\tq2, q3, [x15], #0x40",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "253c",
+          "word": 2906588672,
+          "function": "_match",
+          "asm": "stp\tq0, q1, [x16, #-0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2540",
+          "word": 2894204418,
+          "function": "_match",
+          "asm": "stp\tq2, q3, [x16], #0x40",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "257c",
+          "word": 4232086944,
+          "function": "_match",
+          "asm": "ldr\td0, [x13], #0x8",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2580",
+          "word": 4227892672,
+          "function": "_match",
+          "asm": "str\td0, [x14], #0x8",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2888",
+          "word": 2906654208,
+          "function": "_match",
+          "asm": "ldp\tq0, q1, [x16]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "288c",
+          "word": 2906721794,
+          "function": "_match",
+          "asm": "ldp\tq2, q3, [x16, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2890",
+          "word": 2902459872,
+          "function": "_match",
+          "asm": "stp\tq0, q1, [x15]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2894",
+          "word": 2902527458,
+          "function": "_match",
+          "asm": "stp\tq2, q3, [x15, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2954",
+          "word": 2906654208,
+          "function": "_match",
+          "asm": "ldp\tq0, q1, [x16]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2958",
+          "word": 2906721794,
+          "function": "_match",
+          "asm": "ldp\tq2, q3, [x16, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2960",
+          "word": 2902459904,
+          "function": "_match",
+          "asm": "stp\tq0, q1, [x16]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2964",
+          "word": 2902527490,
+          "function": "_match",
+          "asm": "stp\tq2, q3, [x16, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "29a0",
+          "word": 4235085856,
+          "function": "_match",
+          "asm": "ldr\td0, [x1, w14, uxtw]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "29a4",
+          "word": 4230498336,
+          "function": "_match",
+          "asm": "str\td0, [x1, w8, uxtw]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2a00",
+          "word": 2906654176,
+          "function": "_match",
+          "asm": "ldp\tq0, q1, [x15]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2a04",
+          "word": 2906721762,
+          "function": "_match",
+          "asm": "ldp\tq2, q3, [x15, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2a08",
+          "word": 2902459904,
+          "function": "_match",
+          "asm": "stp\tq0, q1, [x16]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2a0c",
+          "word": 2902527490,
+          "function": "_match",
+          "asm": "stp\tq2, q3, [x16, #0x20]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2a4c",
+          "word": 1862329344,
+          "function": "_build_table",
+          "asm": "movi.2d\tv0, #0000000000000000",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2a50",
+          "word": 2902623200,
+          "function": "_build_table",
+          "asm": "stp\tq0, q0, [sp, #0x50]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2a54",
+          "word": 2902688736,
+          "function": "_build_table",
+          "asm": "stp\tq0, q0, [sp, #0x70]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2a9c",
+          "word": 2019524942,
+          "function": "_build_table",
+          "asm": "ldurh\tw14, [x10, #-0x8]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2ab0",
+          "word": 2019533134,
+          "function": "_build_table",
+          "asm": "ldurh\tw14, [x10, #-0x6]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2ac4",
+          "word": 2019541326,
+          "function": "_build_table",
+          "asm": "ldurh\tw14, [x10, #-0x4]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2ad8",
+          "word": 2019549518,
+          "function": "_build_table",
+          "asm": "ldurh\tw14, [x10, #-0x2]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2e10",
+          "word": 2019525105,
+          "function": "_build_table",
+          "asm": "ldurh\tw17, [x15, #-0x8]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2e2c",
+          "word": 2019533297,
+          "function": "_build_table",
+          "asm": "ldurh\tw17, [x15, #-0x6]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2e48",
+          "word": 2019541489,
+          "function": "_build_table",
+          "asm": "ldurh\tw17, [x15, #-0x4]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2e64",
+          "word": 2019549681,
+          "function": "_build_table",
+          "asm": "ldurh\tw17, [x15, #-0x2]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "3144",
+          "word": 235146496,
+          "function": "_build_table",
+          "asm": "dup.2s\tv0, w8",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "3148",
+          "word": 4244635744,
+          "function": "_build_table",
+          "asm": "str\td0, [x3]",
+          "model_form": "UNSUPPORTED"
+        }
+      ]
     },
     "proto-novec": {
-      "binary_sha256": "31fd81cc13afbe7ffe774ce1c40eabee51e0e5a74bdcf35d9a82a64b2b4b5752",
-      "static_words": 0,
-      "unsupported_sites": 0,
-      "forms": {},
-      "unsupported": []
+      "binary_sha256": "46e8e328dbcd4c1b559279ce08307a9d95afa1dfbb99963bb4109a62aaed456f",
+      "static_words": 2150,
+      "unsupported_sites": 13,
+      "forms": {
+        "add.x64.imm": 63,
+        "movz.w32": 144,
+        "stp.x64.offset": 23,
+        "str.w.unsigned": 105,
+        "ret": 12,
+        "ldr.w.unsigned": 71,
+        "cbz.w32": 41,
+        "movn.x64": 2,
+        "sub.x64.imm": 14,
+        "subs.x64.shift": 14,
+        "b.cond": 192,
+        "orr.x64.shift": 94,
+        "ubfm.x64": 34,
+        "subs.x64.imm": 13,
+        "str.x.unsigned": 60,
+        "stp.w32.offset": 12,
+        "add.x64.shift": 53,
+        "movn.w32": 13,
+        "subs.w32.imm": 98,
+        "sub.w32.shift": 78,
+        "ldp.x64.offset": 40,
+        "ldr.x.register": 24,
+        "lslv.x64": 32,
+        "add.w32.imm": 83,
+        "orr.w32.imm": 16,
+        "sub.w32.imm": 40,
+        "tbz": 9,
+        "b": 95,
+        "ldr.x.unsigned": 50,
+        "subs.w32.shift": 77,
+        "ldr.b.register": 38,
+        "tbnz": 8,
+        "ubfm.w32": 33,
+        "and.w32.imm": 31,
+        "lsrv.x64": 15,
+        "add.w32.shift": 65,
+        "adrp": 7,
+        "csel.w32": 18,
+        "orr.w32.shift": 25,
+        "and.x64.imm": 13,
+        "UNSUPPORTED": 13,
+        "str.q.unsigned": 2,
+        "str.h.unsigned": 1,
+        "ldr.b.post": 7,
+        "str.h.register": 12,
+        "str.w.unscaled": 1,
+        "cbnz.w32": 19,
+        "bl": 8,
+        "ldr.w.unscaled": 1,
+        "ands.w32.imm": 5,
+        "ldr.h.register": 7,
+        "ldp.w32.offset": 19,
+        "and.w32.shift": 7,
+        "ldr.h.unsigned": 9,
+        "add.x64.extend": 6,
+        "lslv.w32": 18,
+        "orn.w32.shift": 2,
+        "ldr.w.register": 27,
+        "bic.w32.shift": 8,
+        "csneg.w32": 1,
+        "str.b.register": 20,
+        "movz.x64": 12,
+        "sub.x64.extend": 8,
+        "str.x.register": 7,
+        "csinc.w32": 5,
+        "adds.w32.imm": 1,
+        "cbnz.x64": 2,
+        "sub.x64.shift": 7,
+        "str.b.post": 5,
+        "ccmp.w32.imm": 2,
+        "cbz.x64": 21,
+        "ldr.b.unsigned": 1,
+        "adds.x64.imm": 2,
+        "and.x64.shift": 2,
+        "str.w.register": 22,
+        "ldr.h.post": 1,
+        "lsrv.w32": 1,
+        "adds.w32.shift": 1,
+        "ands.w32.shift": 1,
+        "movk.x64": 1
+      },
+      "unsupported": [
+        {
+          "address": "838",
+          "word": 1862329344,
+          "function": "_laser_gateway_message",
+          "asm": "movi.2d\tv0, #0000000000000000",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1410",
+          "word": 1244266856,
+          "function": "_laser_gateway_message",
+          "asm": "eon\tw8, w11, w10",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1e38",
+          "word": 1862329344,
+          "function": "_build_table",
+          "asm": "movi.2d\tv0, #0000000000000000",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1e3c",
+          "word": 2902623200,
+          "function": "_build_table",
+          "asm": "stp\tq0, q0, [sp, #0x50]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1e40",
+          "word": 2902688736,
+          "function": "_build_table",
+          "asm": "stp\tq0, q0, [sp, #0x70]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1e88",
+          "word": 2019524942,
+          "function": "_build_table",
+          "asm": "ldurh\tw14, [x10, #-0x8]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1e9c",
+          "word": 2019533134,
+          "function": "_build_table",
+          "asm": "ldurh\tw14, [x10, #-0x6]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1eb0",
+          "word": 2019541326,
+          "function": "_build_table",
+          "asm": "ldurh\tw14, [x10, #-0x4]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "1ec4",
+          "word": 2019549518,
+          "function": "_build_table",
+          "asm": "ldurh\tw14, [x10, #-0x2]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "21fc",
+          "word": 2019525105,
+          "function": "_build_table",
+          "asm": "ldurh\tw17, [x15, #-0x8]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2218",
+          "word": 2019533297,
+          "function": "_build_table",
+          "asm": "ldurh\tw17, [x15, #-0x6]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2234",
+          "word": 2019541489,
+          "function": "_build_table",
+          "asm": "ldurh\tw17, [x15, #-0x4]",
+          "model_form": "UNSUPPORTED"
+        },
+        {
+          "address": "2250",
+          "word": 2019549681,
+          "function": "_build_table",
+          "asm": "ldurh\tw17, [x15, #-0x2]",
+          "model_form": "UNSUPPORTED"
+        }
+      ]
     }
   }
 }

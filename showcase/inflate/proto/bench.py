@@ -28,7 +28,7 @@ def command(args):
 
 def build():
     BUILD.mkdir(parents=True,exist_ok=True)
-    flags = ['clang','-O3','-g','-mcpu=native','-fno-builtin','-fno-lto']
+    flags = ['clang','-O3','-g','-mcpu=native','-fno-builtin','-fno-lto','-fno-stack-protector']
     sources = [HARNESS/'native.c',HERE/'inflate_msg.c']
     commands = []
     for arm,extra in [('proto',[]),('proto-novec',['-fno-vectorize','-fno-slp-vectorize'])]:

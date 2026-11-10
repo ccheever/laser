@@ -33,11 +33,12 @@ class Candidate:
         else:
             c.memmove(c.byref(state),prior,len(prior))
         source = c.create_string_buffer(b'\xc7'*(32+offset)+wire+b'\xc7'*32)
-        output = c.create_string_buffer(b'\xd3'*(32+offset+cap+32))
+        original_source = source.raw
+        output = c.create_string_buffer(b'\xd3'*(32+offset)+bytes([fill])*cap+b'\xd3'*32)
         scratch = c.create_string_buffer(bytes([fill])*(8192+64))
         result = self.lib.laser_gateway_message(c.byref(state),c.addressof(source)+32+offset,len(wire),c.addressof(output)+32+offset,cap,c.addressof(scratch)+32,8192)
         self.calls += 1
-        assert source.raw[32+offset:32+offset+len(wire)] == wire
+        assert source.raw == original_source
         assert output.raw[:32+offset] == b'\xd3'*(32+offset)
         assert output.raw[32+offset+cap:32+offset+cap+32] == b'\xd3'*32
         assert scratch.raw[:32] == bytes([fill])*32 and scratch.raw[8224:8256] == bytes([fill])*32
@@ -102,6 +103,7 @@ def main():
             frozen += 1
     print('Frozen replay:',frozen,'messages; C/spec/zlib-ng/system output and history agree',flush=True)
     classes = Counter(); accepted = Counter(); exceptions = defaultdict(Counter)
+    refusal_reasons = Counter(); exception_reasons = defaultdict(Counter)
     examples = {}; stock_stricter = Counter(); rng = random.Random(146763)
     cases = []
     for cls,wire,cap in list(directed())+list(generated()):
@@ -125,8 +127,10 @@ def main():
         try:
             expected,expected_hist,_ = spec(wire,cap,hist,win,state is not None)
             good = True
-        except Refusal:
+        except Refusal as error:
             good = False
+            reason = str(error)
+            refusal_reasons[reason] += 1
         made,out,newhist,_ = cand.run(wire,cap,state,index%32,index%256)
         assert (made >= 0) == good,(cls,index,wire.hex()[:200],made,good)
         if good:
@@ -137,7 +141,8 @@ def main():
             for packet in prefix:
                 status,used,_,_,_ = stock.run(packet,16777216)
                 assert status == 0 and used == len(packet)
-            status,used,stock_out,_,boundary = stock.run(wire,cap+1)
+            stock_cap = cap+1 if good else cap
+            status,used,stock_out,_,boundary = stock.run(wire,stock_cap)
             full = status in [0,1] and used == len(wire)
             if good:
                 if cls == 'reserved-distance-unused':
@@ -146,8 +151,9 @@ def main():
                 else:
                     assert full and stock_out == expected,(cls,index,stock.name,status,used)
             elif full:
-                label = 'block-boundary' if boundary == 128 else 'nonerror-streaming-prefix'
+                label = 'completed-final-stream' if status == 1 else ('block-boundary' if boundary == 128 else 'nonerror-streaming-prefix')
                 exceptions[cls][stock.name+'/'+label] += 1
+                exception_reasons[reason][stock.name+'/'+label] += 1
                 examples.setdefault(cls,wire.hex()[:256])
         if index%1000 == 0:
             print('Adversarial',index,'/',len(cases),flush=True)
@@ -158,11 +164,19 @@ def main():
         cand.lib.laser_gateway_reset(c.byref(s))
         assert cand.lib.laser_gateway_message(c.byref(s),None,n,None,cap,scratch,tbytes) < 0 and s.poisoned
         admission += 1
+    cand.lib.laser_gateway_reset(c.byref(s))
+    empty = b'\x78\x9c\0\0\0\xff\xff'
+    assert cand.lib.laser_gateway_message(c.byref(s),empty,len(empty),None,0,scratch,8192) == 0 and not s.poisoned
+    assert cand.lib.laser_gateway_message(c.byref(s),empty[2:],len(empty)-2,None,0,scratch,8192) == 0 and not s.poisoned
     report = {'frozen_messages':frozen,'frozen_connections':6,'frozen_candidate_calls':1020,
       'adversarial_inputs':len(cases),'candidate_calls_including_poison_retries':cand.calls,
       'admission_tests':admission,'classes':dict(classes),'strict_accepted':dict(accepted),
+      'reset_recovery_calls':2,
       'strict_refused_stock_nonerror_full_extent':{k:dict(v) for k,v in exceptions.items()},
+      'strict_refusal_reasons':dict(refusal_reasons),
+      'stock_acceptance_exception_reasons':{k:dict(v) for k,v in exception_reasons.items()},
       'contract_accepts_stock_refuses':dict(stock_stricter),
+      'stock_capacity':'same cap on strict refusals; cap+1 for successful exact-output comparisons',
       'exception_example_hex_prefix':examples,'unexpected_disagreements':0,
       'manifest_sha256':freeze['manifest_sha256'],
       'candidate_sha256':hashlib.sha256((BUILD/'proto.dylib').read_bytes()).hexdigest()}

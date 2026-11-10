@@ -1,0 +1,92 @@
+[
+  {
+    "cell": "control",
+    "recognized_candidate_leaf_samples": 392,
+    "samples": {
+      "decode/control": 386,
+      "history update": 6
+    },
+    "percent": {
+      "decode/control": 98.46938775510205,
+      "history update": 1.530612244897959
+    }
+  },
+  {
+    "cell": "dispatch",
+    "recognized_candidate_leaf_samples": 1187,
+    "samples": {
+      "carried/exact matches": 298,
+      "decode/control": 498,
+      "history update": 22,
+      "tables": 369
+    },
+    "percent": {
+      "carried/exact matches": 25.10530749789385,
+      "decode/control": 41.954507160909856,
+      "history update": 1.8534119629317607,
+      "tables": 31.08677337826453
+    }
+  },
+  {
+    "cell": "ready-base",
+    "recognized_candidate_leaf_samples": 2125,
+    "samples": {
+      "decode/control": 1590,
+      "history update": 102,
+      "tables": 367,
+      "carried/exact matches": 66
+    },
+    "percent": {
+      "decode/control": 74.82352941176471,
+      "history update": 4.8,
+      "tables": 17.270588235294117,
+      "carried/exact matches": 3.1058823529411765
+    }
+  },
+  {
+    "cell": "ready1m",
+    "recognized_candidate_leaf_samples": 2322,
+    "samples": {
+      "decode/control": 2257,
+      "tables": 62,
+      "history update": 3
+    },
+    "percent": {
+      "decode/control": 97.20068906115418,
+      "tables": 2.670111972437554,
+      "history update": 0.12919896640826872
+    }
+  },
+  {
+    "cell": "ready3m",
+    "recognized_candidate_leaf_samples": 2316,
+    "samples": {
+      "decode/control": 2250,
+      "tables": 65,
+      "carried/exact matches": 1
+    },
+    "percent": {
+      "decode/control": 97.15025906735751,
+      "tables": 2.8065630397236614,
+      "carried/exact matches": 0.04317789291882556
+    }
+  },
+  {
+    "cell": "dictionary-test",
+    "recognized_candidate_leaf_samples": 2029,
+    "samples": {
+      "history update": 208,
+      "decode/control": 61,
+      "match/stored copies": 1457,
+      "tables": 254,
+      "carried/exact matches": 49
+    },
+    "percent": {
+      "history update": 10.251355347461804,
+      "decode/control": 3.0064070970921635,
+      "match/stored copies": 71.80877279448003,
+      "tables": 12.51848201084278,
+      "carried/exact matches": 2.4149827501232135
+    }
+  }
+]

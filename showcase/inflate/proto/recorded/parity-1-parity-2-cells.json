@@ -1,0 +1,506 @@
+[
+  {
+    "session": "parity-1",
+    "cell": "control",
+    "values": {
+      "proto": {
+        "ns": 675.816509,
+        "bytes": 153,
+        "messages": 6
+      },
+      "proto-novec": {
+        "ns": 671.570856,
+        "bytes": 153,
+        "messages": 6
+      },
+      "zlib-ng": {
+        "ns": 789.341914,
+        "bytes": 153,
+        "messages": 6
+      },
+      "system-zlib": {
+        "ns": 982.505627,
+        "bytes": 153,
+        "messages": 6
+      }
+    },
+    "MB_per_s": {
+      "proto": 226.39281219453017,
+      "proto-novec": 227.82406150156103,
+      "zlib-ng": 193.83235235117644,
+      "system-zlib": 155.72429897136863
+    },
+    "relative_time": {
+      "proto": {
+        "zlib-ng": 0.8561771483479085,
+        "system-zlib": 0.6878500137078604
+      },
+      "proto-novec": {
+        "zlib-ng": 0.850798423457341,
+        "system-zlib": 0.6835287631385749
+      }
+    }
+  },
+  {
+    "session": "parity-1",
+    "cell": "dispatch",
+    "values": {
+      "proto": {
+        "ns": 22814.519804000003,
+        "bytes": 28217,
+        "messages": 36
+      },
+      "proto-novec": {
+        "ns": 22748.207327,
+        "bytes": 28217,
+        "messages": 36
+      },
+      "zlib-ng": {
+        "ns": 20828.825637,
+        "bytes": 28217,
+        "messages": 36
+      },
+      "system-zlib": {
+        "ns": 21905.565324999996,
+        "bytes": 28217,
+        "messages": 36
+      }
+    },
+    "MB_per_s": {
+      "proto": 1236.8000835613816,
+      "proto-novec": 1240.4054347838237,
+      "zlib-ng": 1354.7091176314693,
+      "system-zlib": 1288.1201457876552
+    },
+    "relative_time": {
+      "proto": {
+        "zlib-ng": 1.0953339473672796,
+        "system-zlib": 1.041494226034087
+      },
+      "proto-novec": {
+        "zlib-ng": 1.092150259618595,
+        "system-zlib": 1.0384670283326736
+      }
+    }
+  },
+  {
+    "session": "parity-1",
+    "cell": "ready-base",
+    "values": {
+      "proto": {
+        "ns": 5867.204019,
+        "bytes": 16098,
+        "messages": 1
+      },
+      "proto-novec": {
+        "ns": 5968.822257,
+        "bytes": 16098,
+        "messages": 1
+      },
+      "zlib-ng": {
+        "ns": 6798.735703,
+        "bytes": 16098,
+        "messages": 1
+      },
+      "system-zlib": {
+        "ns": 5032.564142,
+        "bytes": 16098,
+        "messages": 1
+      }
+    },
+    "MB_per_s": {
+      "proto": 2743.72596348605,
+      "proto-novec": 2697.014470672317,
+      "zlib-ng": 2367.7931755600707,
+      "system-zlib": 3198.766979570471
+    },
+    "relative_time": {
+      "proto": {
+        "zlib-ng": 0.8629845717360429,
+        "system-zlib": 1.1658478368977736
+      },
+      "proto-novec": {
+        "zlib-ng": 0.8779312092344178,
+        "system-zlib": 1.1860399765571432
+      }
+    }
+  },
+  {
+    "session": "parity-1",
+    "cell": "ready1m",
+    "values": {
+      "proto": {
+        "ns": 324033.859375,
+        "bytes": 1048576,
+        "messages": 1
+      },
+      "proto-novec": {
+        "ns": 316876.21875,
+        "bytes": 1048576,
+        "messages": 1
+      },
+      "zlib-ng": {
+        "ns": 338321.59375,
+        "bytes": 1048576,
+        "messages": 1
+      },
+      "system-zlib": {
+        "ns": 226696.609375,
+        "bytes": 1048576,
+        "messages": 1
+      }
+    },
+    "MB_per_s": {
+      "proto": 3236.0075024952785,
+      "proto-novec": 3309.102854535372,
+      "zlib-ng": 3099.3469508624885,
+      "system-zlib": 4625.459564176598
+    },
+    "relative_time": {
+      "proto": {
+        "zlib-ng": 0.9577687778760058,
+        "system-zlib": 1.4293723239547238
+      },
+      "proto-novec": {
+        "zlib-ng": 0.9366124557339166,
+        "system-zlib": 1.3977986685536417
+      }
+    }
+  },
+  {
+    "session": "parity-1",
+    "cell": "ready3m",
+    "values": {
+      "proto": {
+        "ns": 989912.734375,
+        "bytes": 3145728,
+        "messages": 1
+      },
+      "proto-novec": {
+        "ns": 989836.515625,
+        "bytes": 3145728,
+        "messages": 1
+      },
+      "zlib-ng": {
+        "ns": 1046966.84375,
+        "bytes": 3145728,
+        "messages": 1
+      },
+      "system-zlib": {
+        "ns": 700315.734375,
+        "bytes": 3145728,
+        "messages": 1
+      }
+    },
+    "MB_per_s": {
+      "proto": 3177.783142658645,
+      "proto-novec": 3178.0278362571144,
+      "zlib-ng": 3004.6109089116035,
+      "system-zlib": 4491.871088413313
+    },
+    "relative_time": {
+      "proto": {
+        "zlib-ng": 0.9455053331291323,
+        "system-zlib": 1.4135234806032912
+      },
+      "proto-novec": {
+        "zlib-ng": 0.9454325335457884,
+        "system-zlib": 1.4134146457645766
+      }
+    }
+  },
+  {
+    "session": "parity-1",
+    "cell": "dictionary-test",
+    "values": {
+      "proto": {
+        "ns": 24067.886061,
+        "bytes": 234330,
+        "messages": 6
+      },
+      "proto-novec": {
+        "ns": 23741.657675000002,
+        "bytes": 234330,
+        "messages": 6
+      },
+      "zlib-ng": {
+        "ns": 24051.000604,
+        "bytes": 234330,
+        "messages": 6
+      },
+      "system-zlib": {
+        "ns": 30575.80098,
+        "bytes": 234330,
+        "messages": 6
+      }
+    },
+    "MB_per_s": {
+      "proto": 9736.210293088938,
+      "proto-novec": 9869.993208045866,
+      "zlib-ng": 9743.045782512176,
+      "system-zlib": 7663.903887694653
+    },
+    "relative_time": {
+      "proto": {
+        "zlib-ng": 1.0007020687944763,
+        "system-zlib": 0.7871547200592748
+      },
+      "proto-novec": {
+        "zlib-ng": 0.9871380432734034,
+        "system-zlib": 0.7764852240675463
+      }
+    }
+  },
+  {
+    "session": "parity-2",
+    "cell": "control",
+    "values": {
+      "proto": {
+        "ns": 661.253912,
+        "bytes": 153,
+        "messages": 6
+      },
+      "proto-novec": {
+        "ns": 668.970803,
+        "bytes": 153,
+        "messages": 6
+      },
+      "zlib-ng": {
+        "ns": 786.0069790000001,
+        "bytes": 153,
+        "messages": 6
+      },
+      "system-zlib": {
+        "ns": 989.348387,
+        "bytes": 153,
+        "messages": 6
+      }
+    },
+    "MB_per_s": {
+      "proto": 231.37859334131244,
+      "proto-novec": 228.7095330825671,
+      "zlib-ng": 194.65476018375148,
+      "system-zlib": 154.64724257947367
+    },
+    "relative_time": {
+      "proto": {
+        "zlib-ng": 0.841282494515866,
+        "system-zlib": 0.6683731642855552
+      },
+      "proto-novec": {
+        "zlib-ng": 0.851100334822854,
+        "system-zlib": 0.6761731375825248
+      }
+    }
+  },
+  {
+    "session": "parity-2",
+    "cell": "dispatch",
+    "values": {
+      "proto": {
+        "ns": 21848.388813,
+        "bytes": 28217,
+        "messages": 36
+      },
+      "proto-novec": {
+        "ns": 21851.061727,
+        "bytes": 28217,
+        "messages": 36
+      },
+      "zlib-ng": {
+        "ns": 21460.087471,
+        "bytes": 28217,
+        "messages": 36
+      },
+      "system-zlib": {
+        "ns": 22042.454115,
+        "bytes": 28217,
+        "messages": 36
+      }
+    },
+    "MB_per_s": {
+      "proto": 1291.4911136701583,
+      "proto-novec": 1291.333133031884,
+      "zlib-ng": 1314.8595054950697,
+      "system-zlib": 1280.1206187290275
+    },
+    "relative_time": {
+      "proto": {
+        "zlib-ng": 1.0180941173946627,
+        "system-zlib": 0.9911958395835817
+      },
+      "proto-novec": {
+        "zlib-ng": 1.018218670195466,
+        "system-zlib": 0.9913171016710994
+      }
+    }
+  },
+  {
+    "session": "parity-2",
+    "cell": "ready-base",
+    "values": {
+      "proto": {
+        "ns": 5874.945904,
+        "bytes": 16098,
+        "messages": 1
+      },
+      "proto-novec": {
+        "ns": 6045.353941,
+        "bytes": 16098,
+        "messages": 1
+      },
+      "zlib-ng": {
+        "ns": 6782.953632,
+        "bytes": 16098,
+        "messages": 1
+      },
+      "system-zlib": {
+        "ns": 5006.191654,
+        "bytes": 16098,
+        "messages": 1
+      }
+    },
+    "MB_per_s": {
+      "proto": 2740.1103368525587,
+      "proto-novec": 2662.8713814128023,
+      "zlib-ng": 2373.3023802572266,
+      "system-zlib": 3215.6180011880942
+    },
+    "relative_time": {
+      "proto": {
+        "zlib-ng": 0.866133873639312,
+        "system-zlib": 1.1735359550819147
+      },
+      "proto-novec": {
+        "zlib-ng": 0.8912568578502116,
+        "system-zlib": 1.2075754103760088
+      }
+    }
+  },
+  {
+    "session": "parity-2",
+    "cell": "ready1m",
+    "values": {
+      "proto": {
+        "ns": 317863.890625,
+        "bytes": 1048576,
+        "messages": 1
+      },
+      "proto-novec": {
+        "ns": 315365.1875,
+        "bytes": 1048576,
+        "messages": 1
+      },
+      "zlib-ng": {
+        "ns": 337870.484375,
+        "bytes": 1048576,
+        "messages": 1
+      },
+      "system-zlib": {
+        "ns": 226660.140625,
+        "bytes": 1048576,
+        "messages": 1
+      }
+    },
+    "MB_per_s": {
+      "proto": 3298.820756073416,
+      "proto-novec": 3324.9579901713155,
+      "zlib-ng": 3103.4850586007183,
+      "system-zlib": 4626.203782935203
+    },
+    "relative_time": {
+      "proto": {
+        "zlib-ng": 0.940786204551106,
+        "system-zlib": 1.4023810703924908
+      },
+      "proto-novec": {
+        "zlib-ng": 0.9333907579508439,
+        "system-zlib": 1.3913570627389618
+      }
+    }
+  },
+  {
+    "session": "parity-2",
+    "cell": "ready3m",
+    "values": {
+      "proto": {
+        "ns": 984704.40625,
+        "bytes": 3145728,
+        "messages": 1
+      },
+      "proto-novec": {
+        "ns": 985222.671875,
+        "bytes": 3145728,
+        "messages": 1
+      },
+      "zlib-ng": {
+        "ns": 1035903.59375,
+        "bytes": 3145728,
+        "messages": 1
+      },
+      "system-zlib": {
+        "ns": 695323.546875,
+        "bytes": 3145728,
+        "messages": 1
+      }
+    },
+    "MB_per_s": {
+      "proto": 3194.591168713987,
+      "proto-novec": 3192.9106889240506,
+      "zlib-ng": 3036.6995722182764,
+      "system-zlib": 4524.121201040693
+    },
+    "relative_time": {
+      "proto": {
+        "zlib-ng": 0.9505753355728235,
+        "system-zlib": 1.4161815901037258
+      },
+      "proto-novec": {
+        "zlib-ng": 0.9510756385239155,
+        "system-zlib": 1.4169269490482477
+      }
+    }
+  },
+  {
+    "session": "parity-2",
+    "cell": "dictionary-test",
+    "values": {
+      "proto": {
+        "ns": 23740.442958,
+        "bytes": 234330,
+        "messages": 6
+      },
+      "proto-novec": {
+        "ns": 23686.643668,
+        "bytes": 234330,
+        "messages": 6
+      },
+      "zlib-ng": {
+        "ns": 24084.864566999997,
+        "bytes": 234330,
+        "messages": 6
+      },
+      "system-zlib": {
+        "ns": 30492.274971,
+        "bytes": 234330,
+        "messages": 6
+      }
+    },
+    "MB_per_s": {
+      "proto": 9870.498221729094,
+      "proto-novec": 9892.917007763888,
+      "zlib-ng": 9729.346799859879,
+      "system-zlib": 7684.897247675421
+    },
+    "relative_time": {
+      "proto": {
+        "zlib-ng": 0.9856996659440673,
+        "system-zlib": 0.778572375481285
+      },
+      "proto-novec": {
+        "zlib-ng": 0.9834659274129521,
+        "system-zlib": 0.7768080174577802
+      }
+    }
+  }
+]

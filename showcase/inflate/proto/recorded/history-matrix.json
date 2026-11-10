@@ -1,0 +1,10 @@
+{
+  "inputs": 12150,
+  "strict_accepted": 6570,
+  "strict_refused": 5580,
+  "stock_output_and_history_comparisons": 13140,
+  "guard_calls": 714,
+  "candidate_calls_including_poison_retries": 17740,
+  "unexpected_disagreements": 0,
+  "candidate_sha256": "4c21deaf6c068f68a454dce7f82b810e9a9d8298e61aa649d8d704b81597ec8d"
+}

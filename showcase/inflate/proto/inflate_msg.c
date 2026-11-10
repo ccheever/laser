@@ -329,7 +329,7 @@ static int64_t message(GatewayState *s, Reader *r, uint8_t *dst,
             /* Return prefetched whole bytes to the exact stored-block cursor. */
             r->pos -= r->bits>>3; r->bits = 0; r->hold = 0;
             if (len > r->n-r->pos) return -1;
-            copy_bytes(dst+out,r->src+r->pos,len);
+            if (len) copy_bytes(dst+out,r->src+r->pos,len);
             r->pos += len; out += len; ended = len == 0;
         } else {
             const uint32_t *lt = fixed_lit, *dt = fixed_dist;
@@ -383,6 +383,7 @@ int64_t laser_gateway_message(GatewayState *s, const uint8_t *src,
     int64_t result = message(s,&r,dst,(uint32_t)cap,(Tables *)tables);
     if (result < 0) { s->poisoned = 1; return -1; }
     uint32_t made = (uint32_t)result;
+    if (!made) return result;
     uint32_t keep = made < s->window ? made : s->window;
     uint32_t start = made-keep, first = s->window-s->next;
     if (first > keep) first = keep;

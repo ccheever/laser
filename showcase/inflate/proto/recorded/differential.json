@@ -2,8 +2,8 @@
   "frozen_messages": 102,
   "frozen_connections": 6,
   "frozen_candidate_calls": 1020,
-  "adversarial_inputs": 12241,
-  "candidate_calls_including_poison_retries": 18537,
+  "adversarial_inputs": 14757,
+  "candidate_calls_including_poison_retries": 23225,
   "admission_tests": 3,
   "classes": {
     "valid-fixed": 1,
@@ -44,6 +44,11 @@
     "overlap": 768,
     "overlap-slack": 768,
     "overlap-cap": 768,
+    "generated-valid": 160,
+    "generated-slack": 160,
+    "generated-cap": 147,
+    "random-block-bytes": 2048,
+    "final-stream-with-trailer": 1,
     "truncation": 2515,
     "bit-flip": 7384
   },
@@ -57,20 +62,20 @@
     "multiple-flushes": 1,
     "overlap": 768,
     "overlap-slack": 768,
+    "generated-valid": 160,
+    "generated-slack": 160,
+    "random-block-bytes": 24,
     "bit-flip": 5421
   },
+  "reset_recovery_calls": 2,
   "strict_refused_stock_nonerror_full_extent": {
     "final-block": {
-      "ng/nonerror-streaming-prefix": 1,
-      "system/nonerror-streaming-prefix": 1
+      "ng/completed-final-stream": 1,
+      "system/completed-final-stream": 1
     },
     "missing-sync-flush": {
       "ng/nonerror-streaming-prefix": 1,
       "system/nonerror-streaming-prefix": 1
-    },
-    "output-cap": {
-      "ng/block-boundary": 1,
-      "system/block-boundary": 1
     },
     "trailing-byte": {
       "ng/nonerror-streaming-prefix": 1,
@@ -84,9 +89,15 @@
       "ng/block-boundary": 1,
       "system/block-boundary": 1
     },
-    "overlap-cap": {
-      "ng/block-boundary": 768,
-      "system/block-boundary": 768
+    "random-block-bytes": {
+      "ng/nonerror-streaming-prefix": 30,
+      "system/nonerror-streaming-prefix": 30,
+      "ng/completed-final-stream": 1,
+      "system/completed-final-stream": 1
+    },
+    "final-stream-with-trailer": {
+      "ng/completed-final-stream": 1,
+      "system/completed-final-stream": 1
     },
     "truncation": {
       "ng/nonerror-streaming-prefix": 2509,
@@ -95,28 +106,77 @@
       "system/block-boundary": 2
     },
     "bit-flip": {
-      "ng/nonerror-streaming-prefix": 113,
-      "system/nonerror-streaming-prefix": 113,
+      "ng/completed-final-stream": 5,
+      "system/completed-final-stream": 5,
+      "ng/nonerror-streaming-prefix": 108,
+      "system/nonerror-streaming-prefix": 108,
       "ng/block-boundary": 2,
       "system/block-boundary": 2
+    }
+  },
+  "strict_refusal_reasons": {
+    "final": 1083,
+    "truncation": 2628,
+    "distance": 1261,
+    "cap": 916,
+    "header": 20,
+    "stored length": 416,
+    "block type": 276,
+    "reserved length": 65,
+    "reserved distance": 28,
+    "invalid slot": 3,
+    "oversubscribed": 251,
+    "incomplete": 238,
+    "missing EOB": 78,
+    "repeat previous": 3,
+    "repeat overflow": 157,
+    "HLIT": 18,
+    "empty tree": 4,
+    "missing sync flush": 3
+  },
+  "stock_acceptance_exception_reasons": {
+    "final": {
+      "ng/completed-final-stream": 8,
+      "system/completed-final-stream": 8,
+      "ng/nonerror-streaming-prefix": 23,
+      "system/nonerror-streaming-prefix": 23
+    },
+    "truncation": {
+      "ng/nonerror-streaming-prefix": 2623,
+      "system/nonerror-streaming-prefix": 2623,
+      "ng/block-boundary": 1,
+      "system/block-boundary": 1
+    },
+    "distance": {
+      "ng/block-boundary": 1,
+      "system/block-boundary": 1
+    },
+    "empty tree": {
+      "ng/nonerror-streaming-prefix": 4,
+      "system/nonerror-streaming-prefix": 4
+    },
+    "missing sync flush": {
+      "ng/block-boundary": 3,
+      "system/block-boundary": 3
     }
   },
   "contract_accepts_stock_refuses": {
     "ng/reserved-distance-unused": 2,
     "system/reserved-distance-unused": 2
   },
+  "stock_capacity": "same cap on strict refusals; cap+1 for successful exact-output comparisons",
   "exception_example_hex_prefix": {
     "final-block": "789c7304000000ffff",
     "missing-sync-flush": "789c720400",
-    "output-cap": "789c7274721ef908000000ffff",
     "trailing-byte": "789c7274721ef908000000ffff00",
     "missing-final-flush-after-flush": "789c000000ffff720400",
     "advertised-window": "0899727474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474747474",
-    "overlap-cap": "789c72040200000000ffff",
+    "random-block-bytes": "789c3aa3cd000000ffff",
+    "final-stream-with-trailer": "789c4bcecf2dc8492d4955282e294a4dcc050030850606",
     "truncation": "78",
     "bit-flip": "789cab56ca2f50b23234d0514a51b2aa56ca484d2c2a494a4d2c89cfcc2b492d2a4bcc51b23231343235a8ad05000000ffff"
   },
   "unexpected_disagreements": 0,
   "manifest_sha256": "32bf9568661e29e8188e85255478f93c0575f6d85dedb4182f97ae2ca9cf2a7e",
-  "candidate_sha256": "ffaaa9b507888f7a0d622fdd464c5fb98911bc3e08cb67480f74047874746cc8"
+  "candidate_sha256": "4c21deaf6c068f68a454dce7f82b810e9a9d8298e61aa649d8d704b81597ec8d"
 }

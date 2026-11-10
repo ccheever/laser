@@ -1,0 +1,8 @@
+{
+  "command": "clang -O3 -g -mcpu=native -fno-builtin -fno-lto -fno-stack-protector -c showcase/inflate/proto/inflate_msg.c; xcrun llvm-nm --undefined-only",
+  "undefined_symbols": [],
+  "object_sha256": "440951256cf8845e740d6ccb3de7dab6a5c770cd761b82465ea967dd03af13ab",
+  "source_sha256": "f8a70da228e675805973b579f7cece31aa0243386fc4264526c79010ea68899d",
+  "system_zlib_runtime_version": "1.2.12",
+  "zlib_ng_runtime_version": "2.2.5"
+}

@@ -37,6 +37,9 @@ def main():
                 addr,octets,asm = m.groups()
                 words.append({'address':addr,'word':int.from_bytes(bytes.fromhex(octets),'little'),'function':current,'asm':asm})
         assert len(words) > 1000, 'No/partial disassembly parsed'
+        for name in {w['function'] for w in words}:
+            addresses = [int(w['address'],16) for w in words if w['function'] == name]
+            assert all(b-a == 4 for a,b in zip(addresses,addresses[1:])), 'Unparsed word'
         driver = BUILD/'AuditProto.lean'
         driver.write_text('import Validator.Arm64.Decode\nopen Validator.Arm64\nset_option maxRecDepth 20000\nset_option maxHeartbeats 0\ndef words : List Nat := [\n'+',\n'.join(str(w['word']) for w in words)+''']
 def main : IO Unit := do
