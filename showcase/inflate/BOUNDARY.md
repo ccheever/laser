@@ -90,3 +90,7 @@ one-shot IDAT kernel replacement. No production frequency or timing was measured
 It needs zlib semantics and currently needs incremental operation. Tier (ii)
 can serve bounded small images only after an explicit buffer-budget adapter;
 general replacement needs a resumable tier. This lane changes neither product.
+
+## Dated correction — 2026-11-10 UTC
+
+[observed] This survey used an old product branch. Fetched main `0b5ce1a6909ea7453915f05d98b82fdc9c982a65` includes the Excord gateway; see [BOUNDARY-GATEWAY.md](BOUNDARY-GATEWAY.md). The absence of Excord above applies only to the historical pin, not current main.
