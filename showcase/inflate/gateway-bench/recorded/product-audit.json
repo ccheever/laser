@@ -1,0 +1,160 @@
+{
+  "product_commit": "0b5ce1a6909ea7453915f05d98b82fdc9c982a65",
+  "source_files": {
+    "apps/excord/app.json": {
+      "sha256": "0ec5de80fb97d563b9450920f3b51e345d30fd8c6303310ef69c7bb87dd3d43f",
+      "lines": 54
+    },
+    "apps/excord/discord/client.ts": {
+      "sha256": "ff22e88880b6eb4e51c36e1ffc615d6d7949a159e73832cc08ba26fd5dd0f6de",
+      "lines": 209
+    },
+    "apps/excord/discord/gateway.ts": {
+      "sha256": "cdff95ac6b5823ca70579c55460e7bf185d2359a6850be193dd55f0b347502cb",
+      "lines": 443
+    },
+    "apps/excord/discord/gateway.test.ts": {
+      "sha256": "1ba660c67a4c7b9529c5a0892ca1965d187ffbd3edb6611ac5d1d1c3086f91d0",
+      "lines": 495
+    },
+    "apps/excord/live.ts": {
+      "sha256": "be370388338e79bdd59ea8f6d9c36a7bf4e36038257ef4d8a7b9c863a1a30185",
+      "lines": 635
+    },
+    "apps/excord/fixture/server.ts": {
+      "sha256": "1bec53732a236559138a2050321d070a569efa91c4f9681d64c774edf2f72bca",
+      "lines": 1246
+    },
+    "apps/excord/fixture/world.ts": {
+      "sha256": "aacd79b28ba8ed1d92c03621e1cce025822218c516695946e2f18d31c4d318c5",
+      "lines": 526
+    },
+    "apps/excord/fixture/transcript-world.ts": {
+      "sha256": "4a0f164ac7339111008de3e6a6f27f8010f2b04fe79922a0747e3e6019ccec2b",
+      "lines": 149
+    },
+    "apps/excord/modules/apple/Host.swift": {
+      "sha256": "a009863ad91316feff4a8f0f376e74819cddd78241ec436607ddfa28467a1d80",
+      "lines": 15
+    },
+    "apps/excord/windows/src/main.rs": {
+      "sha256": "205782aacdac7e5318752cc6fd9b1b052ddccb6bc80956b79d693f26ae953567",
+      "lines": 49
+    },
+    "apps/excord/android/src/lib.rs": {
+      "sha256": "c3be16ab45f7bbb28493a3e89de1806be135b8b3406d616584bc2a08202947db",
+      "lines": 46
+    },
+    "apps/excord/apple/Cargo.toml": {
+      "sha256": "0cfd40c25c58eb3d6bb268ee63d37abcd22a021cf067d14b5b282563b27676c0",
+      "lines": 20
+    },
+    "apps/excord/web/Cargo.toml": {
+      "sha256": "df047edf42814859c2da159f7462fab79638f779da13ff339db1d60e7a2cdf88",
+      "lines": 21
+    },
+    "js/Cargo.toml": {
+      "sha256": "77db3fd281de035100aee6c0f62d989f74529814aef39d0926fe77e98f0fd7ea",
+      "lines": 47
+    },
+    "js/src/prelude.js": {
+      "sha256": "547096d58f687c8eddccbfb6ef329613d3faa4974b6aa04bc842c4c70a857bf0",
+      "lines": 1499
+    },
+    "js/src/native.rs": {
+      "sha256": "d3362857b953b6104318b4bd3e747af9c6d86245f3a0b7d83d21714a2b54f1ee",
+      "lines": 74
+    },
+    "host/apple/Sources/ExactKit/NativeModule.swift": {
+      "sha256": "307943c050bdae66addf48265574cdb14237cd9af44de83e0bf71f29fa2fec39",
+      "lines": 1496
+    },
+    "host/apple/Sources/ExactKit/RasterImage.swift": {
+      "sha256": "cb70236a2b3b11f111395d24c62bf6cc137c95e15c6001eb955d296180efa338",
+      "lines": 641
+    },
+    "host/apple/Sources/ExactKit/AnimatedRaster.swift": {
+      "sha256": "bc60bc35d4b8e7d7c1467481167e7f6f8476bb30843dc652ee466ebb919fee70",
+      "lines": 284
+    },
+    "host/apple/Sources/ExactKit/AtomIcons.swift": {
+      "sha256": "d50544e7b93521adff1f7dce60ad3c1557951406bc5606c7e2af28a056543e62",
+      "lines": 152
+    },
+    "host/apple/Sources/ExactKit/Picker.swift": {
+      "sha256": "3205bd9b87e830e893893234df240fcffd6bd2cf2a7a8407f5fc981c4be4bec1",
+      "lines": 380
+    },
+    "host/apple/Sources/ExactKit/Mac/PictureInPictureWindowMac.swift": {
+      "sha256": "9a94395b32c1488f7f94d1696080d067256763de856d9f28c9ed6b85161e8af9",
+      "lines": 506
+    },
+    "host/apple/Sources/ExactSurfaces/Canvas2DImage.swift": {
+      "sha256": "094e32942ad843054d57c00fb1760fa1fe1aadef7d515150cb9bae3ba0726cd7",
+      "lines": 459
+    },
+    "host/apple/Sources/ExactSnapshot/SnapshotLeaves.swift": {
+      "sha256": "b179a34dc69a7e20168abb17247000a2662f8703dede38ba533a6cd466c7e7b9",
+      "lines": 493
+    },
+    "host/ink/src/image/apple.rs": {
+      "sha256": "94b6b73b328c77ad02687f6066d1ffc8732248043332334ed0978623a6a65c74",
+      "lines": 179
+    },
+    "data/src/image/apple.rs": {
+      "sha256": "b8d434ed6abf966c7dbf6c458684901177cbec05ba39e9aae61d4cd5def411d5",
+      "lines": 870
+    },
+    "data/src/image/apple_transform.rs": {
+      "sha256": "6648b5c55a9c3bdac6e55e74d90e9add874cbfa9fc75cb809f1c52ccfea9acab",
+      "lines": 877
+    },
+    "host/android/canvas/src/main/java/dev/exact/canvas/ImageCodec.kt": {
+      "sha256": "8afee67afe4e35e6bb45b53de118fe7d0870d5dac0ae0dc70608d0bc226debbc",
+      "lines": 232
+    },
+    "host/linux/src/image/png.rs": {
+      "sha256": "841398484655c0a778e5144a9188697a355a265d88798b4284b0d922a6c4726c",
+      "lines": 774
+    },
+    "host/linux/src/image/windows.rs": {
+      "sha256": "54e25ba42129e0e5e407d5d81ec55ef86a83c83fbb6bda14cc7f4f695b25ea23",
+      "lines": 130
+    },
+    "host/terminal/src/image.rs": {
+      "sha256": "714a04e53639144089e90b15612c9f1662a7f9ca04cfd31b94b0c34b633a051c",
+      "lines": 204
+    },
+    "host/web/storage-image.js": {
+      "sha256": "6f1d3ec385bfccbbd34c08c99f499d2242abd3f91a4cd6d19afc914aa50a82f0",
+      "lines": 365
+    },
+    "apps/photo-editor/modules/apple/PhotoEditor.swift": {
+      "sha256": "f32598124cefcaf3f5f0963b293a5077768c4ea5e78b2c1d3b8ead2937ebda8a",
+      "lines": 348
+    },
+    "game/bake/src/lib.rs": {
+      "sha256": "0575919c5978ab4d09b82251e8a24f420bc06c37fb9886fa89373991a9984d2e",
+      "lines": 809
+    },
+    "vendor/vello/src/scene.rs": {
+      "sha256": "2ad819824046055f8cc84ca5cb756ce9672acae67c716b65f2ed55bacd73e0f2",
+      "lines": 1258
+    },
+    "vendor/ibex/crates/ibex2/src/host.rs": {
+      "sha256": "c2474d75bd589bc334e539da9c0497271efe31b6fd795c3c8ddfbb254d2dc766",
+      "lines": 925
+    },
+    "vendor/ibex/crates/ibex2/src/transport/websocket.rs": {
+      "sha256": "546692f4d4f06e98d06c49e4e93f16ae1c506a6f14a1914c3744cfa8404e97dc",
+      "lines": 2909
+    },
+    "vendor/ibex/crates/ibex2/src/transport/darwin_websocket.rs": {
+      "sha256": "b2e578d52f9e9b3ed24ea03bb0ceacb97857b8174dd7bce8d97dca7e6f26a26a",
+      "lines": 472
+    }
+  },
+  "tracked_decode_search_sha256": "a30dbcc3e7182c61d9f51d8c12a1abd5a33cb83722d2697459f47a1ca66cbbc0",
+  "search_matches": 302,
+  "source_checkout_changed_tracked_files": []
+}

@@ -1,0 +1,102 @@
+{
+  "commands": "build.py; zlib-ng cmake command in README.md",
+  "zlib_ng_commit": "425439062b114a0f6cf625022c41d929c7e879f9",
+  "fflate_commit": "dcb3714a6c25db3a2748641019c5277413d09714",
+  "libdeflate_commit": "c8c56a20f8f621e6a966b716b31f1dedab6a41e3",
+  "hermes_receipt": {
+    "schema": "ibex/hermes-upstream-pinned-receipt/2",
+    "upstream": {
+      "artifact": "facebook/hermes",
+      "sourceCommit": "d412d3bd851278712c20cca25d094e32641a0465",
+      "sourceRef": "hermes-v260318099.0.4",
+      "sourceVersion": "260318099.0.4"
+    },
+    "patchSet": {
+      "digest": "sha256-e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "applied": [],
+      "verifiedAbsentSymbols": [
+        "ex_hermes_vm_current_package_id",
+        "ex_hermes_vm_collect_package_ids",
+        "ex_hermes_vm_disable_eval",
+        "ex_hermes_vm_set_pending_package_id"
+      ]
+    },
+    "target": "aarch64-apple-darwin",
+    "profile": "min-size-release",
+    "build": {
+      "flags": [
+        "-DHERMES_ENABLE_DEBUGGER=false",
+        "-DHERMES_BUILD_SHARED_JSI=false",
+        "-DHERMES_ENABLE_TEST_SUITE=false",
+        "-DHERMES_ENABLE_INTL=true",
+        "-DCMAKE_BUILD_TYPE=MinSizeRel",
+        "-DHERMES_APPLE_TARGET_PLATFORM=macosx",
+        "-DCMAKE_OSX_ARCHITECTURES=arm64",
+        "-DCMAKE_OSX_DEPLOYMENT_TARGET=12.0",
+        "-DHERMES_BUILD_APPLE_FRAMEWORK=false",
+        "-DHERMES_ENABLE_LIBFUZZER=false",
+        "-DHERMES_ENABLE_FUZZILLI=false",
+        "-DHERMES_ENABLE_BITCODE=false"
+      ]
+    },
+    "bytecode": {
+      "version": 99
+    },
+    "compiler": {
+      "binary": "bin/hermesc",
+      "digest": "sha256-e4955576b2319f49591e5780a3ff7dc1c52dbc308597e9538bb1193c9319b2b0"
+    },
+    "engine": {
+      "binary": "lib/libhermesvm_a.a",
+      "binaryDigest": "sha256-267175a006ff10ea80e8c4e0f99a8b16ff889f06f954a5a8c965da3863a95cff",
+      "variant": "release"
+    },
+    "archives": [
+      {
+        "path": "lib/libboost_context.a",
+        "digest": "sha256-73837cd5a980a870a9b49b459538ab9e6f326fc2209d0a6ba4cdc2eb9d9b870b"
+      },
+      {
+        "path": "lib/libhermesvm_a.a",
+        "digest": "sha256-267175a006ff10ea80e8c4e0f99a8b16ff889f06f954a5a8c965da3863a95cff"
+      },
+      {
+        "path": "lib/libhermesvmlean_a.a",
+        "digest": "sha256-c93bccc54ecf7655f4a2461b12bd9436a30914aed489e5aae7acdff38bd4023b"
+      },
+      {
+        "path": "lib/libjsi.a",
+        "digest": "sha256-f68ff6ba020f732ab82f27d5d47e16daef7f5b7526563dacb83af3d3a21561b6"
+      }
+    ],
+    "linkDirectives": [
+      "rustc-link-search=native=lib",
+      "rustc-link-lib=static=hermesvm_a",
+      "rustc-link-lib=static=jsi",
+      "rustc-link-lib=static=boost_context",
+      "rustc-link-lib=c++",
+      "rustc-link-lib=framework=CoreFoundation",
+      "rustc-link-lib=framework=Foundation"
+    ]
+  },
+  "sha256": {
+    "build/zlib-ng-bench": "1f96cdb34ef272b1b18113c59a89efe3ba6782e524662ccead2bf28467a3234d",
+    "build/system-zlib-bench": "a211c0567493e675ff5bdf55284c2e80ff98b478012cd4738a88c2cb0cf05152",
+    "build/libdeflate-bench": "b9c0bd0ab72b1a51507b3f90f7a9066864c02e3659e13d1d1faf7e41bdd92c4a",
+    "build/hermes-host": "54612a42495d43460c78aea4f3f57bcea7c8d9af470866089ad37d97511d002c",
+    "build/fflate-bundle.js": "43dbc6ff011f246f767e99d60e1f69da5e1a12928e48f50d80ccaffc1588f142",
+    "fflate-dcb3714a6c25db3a2748641019c5277413d09714/src/index.ts": "74515f941b5e06fa4df0ceedb0e68c0878a090a277264e907574b8717500d43b",
+    "fflate-package-0.8.3/esm/browser.js": "b7ca4450b19559a1d50eb381adcee94b82449674be4cd17789d9beba7e6122a1"
+  },
+  "product_sources_sha256": {
+    "apps/excord/discord/gateway.ts": "cdff95ac6b5823ca70579c55460e7bf185d2359a6850be193dd55f0b347502cb",
+    "apps/excord/discord/gateway.test.ts": "1ba660c67a4c7b9529c5a0892ca1965d187ffbd3edb6611ac5d1d1c3086f91d0",
+    "apps/excord/live.ts": "be370388338e79bdd59ea8f6d9c36a7bf4e36038257ef4d8a7b9c863a1a30185",
+    "apps/excord/fixture/server.ts": "1bec53732a236559138a2050321d070a569efa91c4f9681d64c774edf2f72bca",
+    "apps/excord/fixture/world.ts": "aacd79b28ba8ed1d92c03621e1cce025822218c516695946e2f18d31c4d318c5",
+    "apps/excord/fixture/transcript-world.ts": "4a0f164ac7339111008de3e6a6f27f8010f2b04fe79922a0747e3e6019ccec2b"
+  },
+  "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)\nTarget: arm64-apple-darwin27.0.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+  "node": "v24.21.0",
+  "bun": "1.4.2"
+}

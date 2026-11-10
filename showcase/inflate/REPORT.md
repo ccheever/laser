@@ -76,3 +76,12 @@ need an independent spec and may add cost, especially in tiny table-bound PNGs. 
 13 directed malformed/valid API witnesses recorded. Optional Laser decoder omitted to prioritize S0 evidence.
 No gateway traffic, end-to-end PNG timing, streaming replacement, word prototype, proof or product change.
 `npm run check` passed at the first checkpoint; final validation is recorded in `bench/recorded/check.txt`.
+
+## Dated correction — 2026-11-10 UTC
+
+[observed] The product pin above was an old branch, not current main. Main
+`0b5ce1a6909ea7453915f05d98b82fdc9c982a65` has the Excord gateway;
+[REPORT-GATEWAY.md](REPORT-GATEWAY.md) measures its persistent sync-flush
+fflate path against streaming native arms. The PNG measurements above remain
+historical evidence at their stated pin; the no-go recommendation does not
+cover the newly surveyed checksum-free gateway boundary.

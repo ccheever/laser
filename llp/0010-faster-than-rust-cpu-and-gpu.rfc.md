@@ -993,3 +993,9 @@ parallel directions covers the exploratory first steps. They are tracked
 in LLP 0006.043.000 §6. Shipping into exact2, the per-merge record and
 the merge-check pipeline remain ccheever's to decide.
 
+[confirmed] ccheever, 2026-11-09, asked "Which model should track B use
+for real weights?" with a recommendation of Llama 3.2 1B at 4-bit: "rec
+of llama is ok". [inferred] This names the model for §5.7.5's real-weights
+run, the class §5.7.6 fixed the tile shapes for. It was asked and answered
+as the benchmark model for that bar, not as a decision about which model
+Exposé ships.

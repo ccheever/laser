@@ -1,0 +1,8 @@
+{
+  "version": "1.2.12",
+  "library": "/usr/lib/libz.1.dylib",
+  "z_stream_size": 112,
+  "messages": 102,
+  "boundary": "data_type=128: last block ended, not final, zero unused bits",
+  "all_adler_without_validation": 1
+}

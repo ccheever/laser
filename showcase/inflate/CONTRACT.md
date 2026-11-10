@@ -134,3 +134,7 @@ its existing header and Adler work. `libdeflate-raw` is separately reported for
 tier (i); its data are the identical raw payloads with the zlib shell removed.
 No PNG parse/filter, disk I/O, allocator for output, or corpus decompression is
 inside the timed region. Details and limitations are in [bench/README.md](bench/README.md).
+
+## Dated correction — 2026-11-10 UTC
+
+[inferred] The newly observed gateway admits a narrower slice of tier (iii): complete byte-aligned sync-flush messages with a carried window, without arbitrary in-message suspension or an Adler trailer. [CONTRACT-GATEWAY.md](CONTRACT-GATEWAY.md) proposes that separate boundary; it does not weaken tier (ii).

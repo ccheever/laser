@@ -1,0 +1,92 @@
+{
+  "samples": 7623,
+  "per_session_messages": 1089,
+  "arms": [
+    "zlib-ng",
+    "system-zlib",
+    "fflate-hermes-app",
+    "fflate-node-app",
+    "zlib-ng-adler",
+    "fflate-hermes-whole",
+    "fflate-node-whole",
+    "libdeflate-diagnostic"
+  ],
+  "output_checked_message_calls": 912347,
+  "load_one_min_range": [
+    2.88,
+    5.97
+  ],
+  "round_max_min_median": 1.1471279544490085,
+  "round_max_min_worst": 37.61088407064478,
+  "parity_session_ratio_median": 1.0209747069710056,
+  "parity_session_ratio_worst": 3.4719717633801754,
+  "manifest_sha256": "32bf9568661e29e8188e85255478f93c0575f6d85dedb4182f97ae2ca9cf2a7e",
+  "size_ranges": {
+    "control": {
+      "messages": 12,
+      "wire": [
+        15,
+        50
+      ],
+      "plain": [
+        9,
+        42
+      ]
+    },
+    "dictionary-test": {
+      "messages": 12,
+      "wire": [
+        193,
+        235
+      ],
+      "plain": [
+        39055,
+        50655
+      ]
+    },
+    "dispatch": {
+      "messages": 72,
+      "wire": [
+        21,
+        626
+      ],
+      "plain": [
+        497,
+        2095
+      ]
+    },
+    "ready-base": {
+      "messages": 2,
+      "wire": [
+        1915,
+        2104
+      ],
+      "plain": [
+        10867,
+        16098
+      ]
+    },
+    "ready1m": {
+      "messages": 2,
+      "wire": [
+        108594,
+        132416
+      ],
+      "plain": [
+        1048576,
+        1048576
+      ]
+    },
+    "ready3m": {
+      "messages": 2,
+      "wire": [
+        322249,
+        406107
+      ],
+      "plain": [
+        3145728,
+        3145728
+      ]
+    }
+  }
+}
