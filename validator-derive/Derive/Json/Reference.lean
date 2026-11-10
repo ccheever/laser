@@ -1,3 +1,5 @@
+import Derive.Serial
+
 /-!
 [inferred] The serial reference for JSON tier (ii) structural indexing, without
 UTF-8 validation (UTF-8 is proved separately and runs as its own pass in the
@@ -5,8 +7,6 @@ UTF-8 validation (UTF-8 is proved separately and runs as its own pass in the
 that begins "More precisely, a quote is escaped when…", plus tier (ii)'s two
 lexical refusals and its nonempty-index rule. One byte at a time, five bits of
 state, at most one emitted position per byte.
-
--- @ref LLP 0006.043#33-the-certificate-a-small-object-to-find-finite-obligations-to-check — what qualifies: fixed-width state, loop-free step, bounded emission, finish
 -/
 namespace Derive.Json
 
@@ -64,16 +64,11 @@ def step (s : State) (b : Byte) : State :=
 (unbalanced unescaped quotes), or an empty index. -/
 def accept (s : State) : Bool := !s.failed && !s.inside && s.any
 
-/-- The fold, with the emitted positions accumulated in order. -/
-def scan : State → Nat → Array Nat → List Byte → State × Array Nat
-  | s, _, acc, [] => (s, acc)
-  | s, i, acc, b :: bs => scan (step s b) (i + 1) (if emit s b then acc.push i else acc) bs
+def serial : Serial State Byte := { init, step, emit, accept }
 
 /-- Tier (ii) without UTF-8: the ordered positions, or `none` for refusal.
 No end sentinel belongs to the result. -/
-def reference (input : List Byte) : Option (List Nat) :=
-  let (s, out) := scan init 0 #[] input
-  if accept s then some out.toList else none
+def reference (input : List Byte) : Option (List Nat) := serial.run input
 
 /-- The contract's input cap, 64 MiB. -/
 def maxLength : Nat := 64 * 1024 * 1024
