@@ -2,7 +2,12 @@
 """Measured T1 composition: exact pins + literal binding + four-worker cached replay.
 Usage, repository root: python3 validator-lz4w/check_delta.py TAG [PACKAGE]
 The cache must first be populated by successful kernel checks with replay-cache.
-This uses the gate's conservative selection; no second LZ4 image is claimed.
+This forces a re-check of the same image on showcase/checking/lz4-image.selection.
+Its timing meets 60 s / 32 GB unofficially on shared Studio A under load,
+without the heavy lock; the stage-3 record on a quiet machine is still owed.
+The pin step cannot pass a new image: the pinned descriptors include literal
+words, and check_image.py/check_port.py hard-code the image hash. A delta check
+that a new image could pass is still owed to the merge-check pipeline.
 """
 from pathlib import Path
 import subprocess

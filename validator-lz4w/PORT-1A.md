@@ -20,7 +20,9 @@ python3 validator-lz4w/measure_port.py scratch-check . heavy python3 validator-l
 [observed] The first checks all 346 existing source definitions and 975 statement
 headers against main `fc016771110e239029adb1851521ba1087bb3282`, plus **1,720 exact
 Lean descriptors** covering the headline, all 134 statement types and their
-transitive definitions (proof bodies excluded). The frozen Statement, Headline,
+transitive definitions (proof bodies excluded). These exact descriptors cover
+the headline, the 134 facts and what they mention; the other statement headers
+are compared as source text up to the first `:=`. The frozen Statement, Headline,
 Abstract and Split files, all validator/spec sources and **Refines** are unchanged.
 Its separate proof-body traversal finds exactly `propext`, `Classical.choice`,
 `Quot.sound`. The second runs the existing scratch Audit's unchanged 263-pair
@@ -43,8 +45,12 @@ Image.lean; its executable export is an untrusted candidate, never a proof.
 | Image.lean source | `5d42b7d67a8a1e4a047d9c76fbdf07d61ae14b13a4677929fc5360b85940241e` | `e42bf192e53fd78a85d79abc726449056a0e9f6fb3954ecc3ffbe678e7abd919` |
 | Assembled image pin | `0804d1d0f3d95f276823c50eeb9252fc80d8aff5d47a5580a5c06b9933a1bc44` | same |
 
+[observed] `showcase/decomp/bench/recorded/2026-11-01-bold-gate.json` still
+pins the old `Image.lean` source hash; nothing reads that historical record.
+
 [observed] Three alternating before/after repetitions per replay family in one
-session; no rebuilds between repetitions. Family time is kernel `addDeclCore`
+session; no rebuilds between repetitions. The clean-build comparison is **n=1**
+(one before/after pair). Family time is kernel `addDeclCore`
 only; T1/T2/build time is full wall time. GB = 10^9 bytes; memory is concurrent
 aggregate RSS sampled every 0.25 s, with wait4's lifetime maximum also recorded.
 Every row has start/end uptime in `measurements-port1a.json`; start load is below.
@@ -60,18 +66,25 @@ Every row has start/end uptime in `measurements-port1a.json`; start load is belo
 | T2 fresh wall 1 | 404.863 / 64.693 | 291.807 / 64.692 | 10.80 7.52 6.48 → 7.06 4.94 5.43 |
 | T2 fresh wall 2 | 393.587 / 64.692 | 289.784 / 64.692 | 2.38 3.53 4.65 → 2.74 3.47 4.29 |
 | T2 fresh wall 3 | 390.309 / 64.691 | 312.796 / 64.692 | 5.71 4.42 4.40 → 2.34 2.94 3.65 |
-| Clean package build | 380.035 / 3.715 | 247.089 / 3.741 | 1.87 2.69 3.45 → 2.61 3.10 3.42 |
+| Clean package build (n=1 pair) | 380.035 / 3.715 | 247.089 / 3.741 | 1.87 2.69 3.45 → 2.61 3.10 3.42 |
 
 [observed] The family median is 104.641 → 2.869 s
 (36.5×); worst paired factor 30.1×.
 Selections charge 137 before / 146 after additions: the 134 facts plus shared
 Image definitions, all bridge nodes and three generated equation helpers.
 
-[observed] **T1 is met in all three unofficial runs**: worst 34.884 s
-and peak 10.999 GB, against 60 s / 32 GB. The unchanged gate selection
+[observed] **The timing meets 60 s / 32 GB in all three unofficial runs on
+Studio A**, shared and under load, without the heavy lock: worst 34.884 s
+and peak 10.999 GB. The plan's stage-3 record on a quiet machine is still owed
+(Studio A replaces Studio B per the plan's 2026-11-09 decision).
+The unchanged gate selection
 `showcase/checking/lz4-image.selection` forces 4,570 before / 4,568 after misses
 (the elaborated helper set changes). No real second LZ4 image exists; these are
-forced-selection checks, exactly the gate's boundary. Every other unit is an
+forced re-checks of the same image on that named selection. The pin step as
+written cannot pass a new image: pinned descriptors include the literal `words`,
+and `check_image.py` and `check_port.py` hard-code the image hash. A delta check
+that a new image could pass is still owed to the merge-check pipeline.
+Every other unit is an
 authentic hit from kernel-populated cache entries. All six audits are fresh,
 standard-axiom-only and violation-free. Full T1 wall includes artifact freshness,
 source/statement pins, headline axiom traversal, fresh assembly/literal binding,
@@ -94,6 +107,25 @@ PACKAGE` and four workers. Fresh replays/builds hold the machine-wide heavy lock
 all process outputs stay in this worktree. Final `npm run check`, exact pins/axioms,
 forbidden-construct scan and byte-for-byte image regeneration all pass;
 no proof source changed during replay.
+
+[observed] The lane's `validator-lz4w/tools/guard.py` was used because the
+default machine guard at `../_orch/lean-guard.py` is absent in this worktree's
+environment. It logs output and forwards signals only to the process group it
+launches; it ignores `LEAN_GUARD_GB`, so the requested 90 GB guard cap is not
+enforced by it. The scheduler separately samples RSS and admits work against
+its memory budget. `replay-cache` now records the guard's resolved path and
+SHA-256 in run metadata and cache identity; cache hits still stand only for
+prior kernel acceptance under that identity, with the fresh audit unchanged.
+
+[observed] Fix-round verification, 2026-11-10: `check_port.py`, package
+`lake build`, and root `npm run check` pass. After repopulating the changed tool's
+cache under the heavy lock, `check_delta.py fix-round-t1` passes unofficially
+without the lock in 33.886 s / 10.992 GB (full outer wall / aggregate RSS).
+It has 120,115 hits and 4,568 forced misses; its fresh audit has no violations.
+`raw/port1a/scheduler/fix-round-t1/meta.json` records the resolved guard path
+`/Users/ccheever/projects/laser-lanes/c1-port1a/validator-lz4w/tools/guard.py`
+and SHA-256 `497fd54c7f623e8bd43a9027d68f4cd643ab05752ffb2c84bf391d63dad6e221`
+in both run metadata and cache identity. No Lean proof or statement was edited.
 
 [inferred] Reviewer first checks `Image.decoded_eq`, its two transport lemmas,
 the unchanged `instructions`, and statement pins; then the full T1 composition
