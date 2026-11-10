@@ -172,6 +172,48 @@ def report (t : Tally) : IO UInt32 := do
   for f in t.failures.toList.take 20 do IO.eprintln f
   return if t.failures.isEmpty then 0 else 1
 
+open Derive.Json.Cert Derive.Json.Block in
+/-- Executable checks of the obligations: exhaustive where the domain is a
+byte and a few Bools, sampled where it is a 64-bit word or a 64-byte block. -/
+def obligations : IO Bool := do
+  let finite := checkFinite && checkLanes && checkCerts && checkFinish
+  IO.println s!"obligations O1 O1' O2 O3 O7 O8 O10 (exhaustive): {finite}"
+  let mut s : UInt64 := 0x9e3779b97f4a7c15
+  let mut words := #[(0 : Derive.Bulk.Mask), BitVec.allOnes 64, 0xAAAAAAAAAAAAAAAA, 0x5555555555555555,
+    0x8000000000000000, 1, 0xC000000000000000, 0xFFFFFFFF00000000, 0x7FFFFFFFFFFFFFFF]
+  for _ in [0:100000] do
+    s := lcg s; let a := s
+    s := lcg s; let b := s
+    s := lcg s
+    -- sparse, dense and run-heavy words
+    let w := match s % 3 with
+      | 0 => a &&& b
+      | 1 => a ||| b
+      | _ => a
+    words := words.push (BitVec.ofNat 64 w.toNat)
+  let wordsOk := words.all fun w => checkWords w false && checkWords w true
+  IO.println s!"obligations O4 O5 O6 ({words.size} words x 2 carries): {wordsOk}"
+  let alphabet := [0x22, 0x5c, 0x5b, 0x3a, 0x2c, 0x20, 0x0a, 0x61, 0x31, 0x01, 0xff, 0x22, 0x5c]
+  let mut blocksOk := true
+  let mut tried := 0
+  for _ in [0:20000] do
+    s := lcg s
+    let r := ((s >>> 40) % 64).toNat + 1
+    let k := ((s >>> 20) % 32).toNat
+    let st : State := { escaped := k.testBit 0, inside := k.testBit 1, boundary := k.testBit 2,
+                        failed := false, any := k.testBit 4 }
+    let c : Carry := { escape := st.escaped, inside := st.inside,
+                       scalar := if st.inside then k.testBit 3 else !st.boundary }
+    let mut bytes := #[]
+    for i in [0:64] do
+      s := lcg s
+      bytes := bytes.push (if i < r then BitVec.ofNat 8 alphabet[((s >>> 33) % 13).toNat]! else space)
+    let blk : Vector Byte 64 := Vector.ofFn fun i => bytes.getD i.val space
+    tried := tried + 1
+    blocksOk := blocksOk && checkBlock blockStep c st blk r && checkBlock blockStepFast c st blk r
+  IO.println s!"obligation O9 ({tried} blocks, general and fast step): {blocksOk}"
+  return finite && wordsOk && blocksOk
+
 def args (xs : List String) (flag : String) : Option String :=
   match xs.dropWhile (· ≠ flag) with
   | _ :: v :: _ => some v
@@ -200,4 +242,5 @@ def main (argv : List String) : IO UInt32 := do
   t := t.family "random lexical streams" (lexical 20000)
   IO.println "reference vs block model and fast-path block model:"
   let code ← report t
-  return code
+  let ob ← obligations
+  return if code == 0 && ob then 0 else 1
