@@ -21,23 +21,46 @@ structure Tally where
   accepted : Nat := 0
   failures : Array String := #[]
   families : Array (String × Nat) := #[]
+  wordsUtf8 : Nat := 0
+  wordsUtf8Bad : Nat := 0
+  wordsOther : Nat := 0
+  wordsOtherBad : Nat := 0
+  wordsFF : Nat := 0
+  wordsShown : Array String := #[]
 
 def hex (xs : List Byte) : String :=
   let d := "0123456789abcdef".toList
   String.join (xs.map fun b => String.ofList [d[b.toNat / 16]!, d[b.toNat % 16]!])
 
-def Tally.case (t : Tally) (label : String) (input : List Byte) : Tally :=
+def toBytes (xs : List Byte) : ByteArray := ⟨(xs.map (·.toNat.toUInt8)).toArray⟩
+
+def parseWords (line : String) : Option (List Nat) :=
+  let line := (line.splitOn "\n").headD ""
+  if line == "-" then none else some ((line.splitOn ",").map String.toNat!)
+
+/-- One case: reference against the block model and its fast-path variant,
+and, when given a line of `words-index` output, against the stage-1 words,
+split by whether the input is valid UTF-8 (the only inputs the index-only
+words are called on) and whether it contains 0xFF. -/
+def Tally.case (t : Tally) (label : String) (input : List Byte) (words : Option String) : Tally :=
   let r := reference input
   let b := Block.blockModel input
   let f := Block.blockModelFast input
-  let bad := r != b || r != f
-  let msg := s!"{label}: len {input.length} ref {repr r} block {repr b} fast {repr f} input {hex (input.take 200)}"
-  { t with cases := t.cases + 1, accepted := t.accepted + (if r.isSome then 1 else 0),
-           failures := if bad then t.failures.push msg else t.failures }
-
-def Tally.family (t : Tally) (name : String) (inputs : List (List Byte)) : Tally :=
-  let t := inputs.foldl (fun t i => t.case name i) t
-  { t with families := t.families.push (name, inputs.length) }
+  let t := { t with cases := t.cases + 1, accepted := t.accepted + (if r.isSome then 1 else 0) }
+  let t := if r != b || r != f then
+      { t with failures := t.failures.push s!"{label}: len {input.length} ref {repr r} block {repr b} fast {repr f} input {hex (input.take 200)}" }
+    else t
+  match words with
+  | none => t
+  | some l =>
+    let agree := r == parseWords l
+    let t := if agree || t.wordsShown.size ≥ 5 then t else
+      { t with wordsShown := t.wordsShown.push s!"words: ref {repr r} words {l} input {hex (input.take 80)}" }
+    if (toBytes input).validateUTF8 then
+      { t with wordsUtf8 := t.wordsUtf8 + 1, wordsUtf8Bad := t.wordsUtf8Bad + (if agree then 0 else 1) }
+    else
+      { t with wordsOther := t.wordsOther + 1, wordsOtherBad := t.wordsOtherBad + (if agree then 0 else 1),
+               wordsFF := t.wordsFF + (if !agree && input.contains 0xFF then 1 else 0) }
 
 /-- The harness's LCG (`random` in differential.rs). -/
 def lcg (s : UInt64) : UInt64 := s * 6364136223846793005 + 1442695040888963407
@@ -166,11 +189,14 @@ def fileCases (path : System.FilePath) : IO (List (List Byte)) := do
 def readList (path : String) : IO (List String) := do
   return (← IO.FS.lines path).toList.filter (· ≠ "")
 
-def report (t : Tally) : IO UInt32 := do
+def report (t : Tally) (words : Bool) : IO Bool := do
   for (name, n) in t.families do IO.println s!"  {name}: {n}"
   IO.println s!"cases {t.cases}, accepted {t.accepted}, refused {t.cases - t.accepted}, disagreements {t.failures.size}"
   for f in t.failures.toList.take 20 do IO.eprintln f
-  return if t.failures.isEmpty then 0 else 1
+  if words then
+    for w in t.wordsShown do IO.eprintln w
+    IO.println s!"reference vs stage1.s json_stage1_index: valid UTF-8 {t.wordsUtf8} cases, {t.wordsUtf8Bad} disagreements; other {t.wordsOther} cases, {t.wordsOtherBad} disagreements ({t.wordsFF} contain 0xFF)"
+  return t.failures.isEmpty && t.wordsUtf8Bad == 0
 
 open Derive.Json.Cert Derive.Json.Block in
 /-- Executable checks of the obligations: exhaustive where the domain is a
@@ -219,28 +245,57 @@ def args (xs : List String) (flag : String) : Option String :=
   | _ :: v :: _ => some v
   | _ => none
 
+def writeCase (h : IO.FS.Handle) (c : List Byte) : IO Unit := do
+  let n := c.length
+  h.write ⟨#[n.toUInt8, (n >>> 8).toUInt8, (n >>> 16).toUInt8, (n >>> 24).toUInt8]⟩
+  h.write (toBytes c)
+
+/-- Files are read and checked one at a time, so memory stays per file. With
+`--dump FILE` the cases are written for `words-index` instead of checked;
+with `--words FILE` each case is also compared with that output, in order. -/
 def main (argv : List String) : IO UInt32 := do
   let (rb, rn, st) := harnessRandom
-  let mut t : Tally := {}
-  if let some list := args argv "--list" then
-    let paths ← readList list
-    let mut all := []
-    for p in paths do all := all ++ (← fileCases p)
-    t := t.family s!"files ({paths.length}, unchanged + 4 truncations + 3 flips)" all
-  t := t.family "harness directed, depth, long exponent, invalid UTF-8 in string" directed
-  t := t.family "harness all-small-truncations" truncations
-  t := t.family "harness exhaustive-small-byte-flip" substitutions
-  t := t.family "harness random-bytes" rb
-  t := t.family "harness random-number" rn
-  t := t.family "harness generated-structured" st
-  t := t.family "offsets 0-130 x 7 shapes" offsets
-  t := t.family "backslash runs 1-9 ending at 50-140" backslashRuns
-  t := t.family "quotes at 62-64, 127" quotes6364
-  t := t.family "exact multiples of 64" multiples
-  t := t.family "unterminated strings" unterminated
-  t := t.family "raw bytes 0x00-0x20 inside/outside strings at 60-66" controls
-  t := t.family "random lexical streams" (lexical 20000)
+  let dumpH ← (args argv "--dump").mapM (IO.FS.Handle.mk · .write)
+  let wordsH ← (args argv "--words").mapM (IO.FS.Handle.mk · .read)
+  let t ← IO.mkRef ({} : Tally)
+  let visit (label : String) (c : List Byte) : IO Unit := do
+    match dumpH with
+    | some h => writeCase h c
+    | none =>
+      let w ← wordsH.mapM (·.getLine)
+      t.modify (·.case label c w)
+  let paths ← match args argv "--list" with
+    | some list => readList list
+    | none => pure []
+  let mut fileCount := 0
+  for p in paths do
+    let cs ← fileCases p
+    fileCount := fileCount + cs.length
+    for c in cs do visit p c
+  let filesLabel := s!"tracked JSON files ({paths.length}, unchanged + 4 truncations + 3 flips)"
+  t.modify fun t => { t with families := t.families.push (filesLabel, fileCount) }
+  let fams : List (String × List (List Byte)) := [
+    ("harness directed, depth, long exponent, invalid UTF-8 in string", directed),
+    ("harness all-small-truncations", truncations),
+    ("harness exhaustive-small-byte-flip", substitutions),
+    ("harness random-bytes", rb),
+    ("harness random-number", rn),
+    ("harness generated-structured", st),
+    ("offsets 0-130 x 7 shapes", offsets),
+    ("backslash runs 1-9 ending at 50-140", backslashRuns),
+    ("quotes at 62-64, 127", quotes6364),
+    ("exact multiples of 64", multiples),
+    ("unterminated strings", unterminated),
+    ("raw bytes 0x00-0x20 inside/outside strings at 60-66", controls),
+    ("random lexical streams", lexical 20000)]
+  for (name, inputs) in fams do
+    for c in inputs do visit name c
+    t.modify fun t => { t with families := t.families.push (name, inputs.length) }
+  if let some h := dumpH then
+    h.flush
+    IO.println s!"wrote {(← t.get).families.foldl (· + ·.2) 0} cases"
+    return 0
   IO.println "reference vs block model and fast-path block model:"
-  let code ← report t
+  let ok ← report (← t.get) wordsH.isSome
   let ob ← obligations
-  return if code == 0 && ob then 0 else 1
+  return if ok && ob then 0 else 1

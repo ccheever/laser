@@ -23,6 +23,7 @@ def derivation : Prop :=
 /-- O9 from the word-level obligations and the library. -/
 def blockDerivation : Prop :=
   simulationStatement → composeStatement → packedScanStatement → packStatement →
+    validMaskStatement →
     O1_staging → O1_emit → O4_escape → O5_prefixXor → O6_predecessor → O7_lane → O9_block
 
 end Derive.Json

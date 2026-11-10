@@ -18,7 +18,7 @@ block algorithm's word-level facts; each is a loop-free statement about
 fixed-width values (a 64-bit word, a byte, a few Bools). O9 instantiates
 library lemma (h)'s hypotheses; it is the only obligation with a bounded loop
 (64 steps), and it should follow from O1 and O4–O7 with library lemmas (c),
-(e), (f) and (i), without induction over input. O2 and O3 are not used by
+(e), (f), (i) and (j), without induction over input. O2 and O3 are not used by
 this serial-across-blocks schedule; they are what a block-parallel schedule
 needs (lemmas (a), (b), (d)). NOTES.md classifies each.
 -/

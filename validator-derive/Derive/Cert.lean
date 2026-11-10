@@ -4,7 +4,7 @@ import Derive.Bulk
 /-!
 [inferred] The certificate interface of LLP 0006.043 §3.3 and its library
 lemma statements. Statements only: each lemma is a `def …Statement : Prop`
-for a later proof lane. (a)–(d) are the RFC's; (e)–(i) are what the JSON
+for a later proof lane. (a)–(d) are the RFC's; (e)–(j) are what the JSON
 block algorithm also needs, recorded as deviations in NOTES.md.
 
 -- @ref LLP 0006.043#33-the-certificate-a-small-object-to-find-finite-obligations-to-check — certificate parts, obligations, library lemmas
@@ -170,6 +170,10 @@ def extractStatement : Prop :=
     (Bulk.extract base m acc).toList.map BitVec.toNat =
       acc.toList.map BitVec.toNat ++
         ((List.range 64).filter (m.getLsbD ·)).map (base.toNat + ·)
+
+/-- (j) The valid-position mask has lane `i` set exactly below `r`. -/
+def validMaskStatement : Prop :=
+  ∀ r i, i < 64 → (Bulk.validMask r).getLsbD i = decide (i < r)
 
 /-- (i) Simulation: a map of states that commutes with one step commutes with
 the fold. It moves a reference onto its staged form (`Stage.compose`). -/
