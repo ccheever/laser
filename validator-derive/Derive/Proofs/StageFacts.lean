@@ -1,9 +1,9 @@
-import Derive.Json.Proofs.Cheap
+import Derive.Cert
+import Lean.Elab.Tactic.Omega
 
 /-! Generic list facts missing from the frozen Stage interface. These have
-no JSON-specific definitions or invariants. Their cost is charged to this lane. -/
-namespace Derive.Json.Proofs
-open Derive
+no JSON-specific definitions or invariants. Original kernel-lane cost is retained. -/
+namespace Derive.Proofs
 
 theorem outs_length {σ α β : Type} (S : Stage σ α β) (s : σ) (xs : List α) :
     (S.outs s xs).length = xs.length := by
@@ -45,4 +45,4 @@ theorem packed_fold (ps : packedScanStatement) {α : Type} {W : Nat}
     S.getLsbD i = (xs.take i).foldl step c := by
   rw [ps _ _ _ _ _ _ hs i hi, range_getD_take xs pad i (by omega)]
 
-end Derive.Json.Proofs
+end Derive.Proofs

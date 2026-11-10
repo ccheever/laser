@@ -1,11 +1,11 @@
 import Derive.Json.Proofs.Escape
 import Derive.Json.Proofs.Needs
-import Derive.Json.Proofs.StageFacts
+import Derive.Proofs.StageFacts
 
 -- @ref LLP 0006.043#33-the-certificate-a-small-object-to-find-finite-obligations-to-check — frozen D1 obligations
 
 namespace Derive.Json.Proofs
-open Derive Derive.Json Derive.Json.Block Derive.Json.Cert Derive.Bulk
+open Derive.Proofs Derive Derive.Json Derive.Json.Block Derive.Json.Cert Derive.Bulk
 set_option maxRecDepth 4096
 set_option maxHeartbeats 3000000
 
