@@ -1,0 +1,14 @@
+[
+  {
+    "crate": "fdeflate-0.3.7",
+    "archive_sha256_matches_exact2_lock": "1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c",
+    "all_extracted_files_match_archive": true,
+    "files_checked": 16
+  },
+  {
+    "crate": "simd-adler32-0.3.10",
+    "archive_sha256_matches_exact2_lock": "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea",
+    "all_extracted_files_match_archive": true,
+    "files_checked": 22
+  }
+]

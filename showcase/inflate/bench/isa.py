@@ -32,10 +32,13 @@ def main():
         match = re.match(r"^([0-9a-f]+):\s+((?:[0-9a-f]{2} ){3}[0-9a-f]{2})\s+(.*)$", line)
         if match:
             address, octets, text = match.groups()
-            selected.append({"address": "0x" + address, "word": "0x" + bytes.fromhex(octets).hex(),
+            selected.append({"address": "0x" + address, "word": f"0x{int.from_bytes(bytes.fromhex(octets), 'little'):08x}",
                              "word_int": int.from_bytes(bytes.fromhex(octets), "little"),
                              "function": current, "asm": text})
     assert all(any(r["function"] == kind for r in selected) for kind in FUNCTIONS.values())
+    for kind in FUNCTIONS.values():
+        addresses = [int(r["address"], 16) for r in selected if r["function"] == kind]
+        assert all(b - a == 4 for a, b in zip(addresses, addresses[1:])), "Unparsed machine word"
     # Oleans and generated inputs live outside the worktree; governing model sources are read-only.
     lib = EXT / "lean"
     (lib / "Validator/Arm64").mkdir(parents=True, exist_ok=True)

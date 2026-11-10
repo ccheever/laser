@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import struct
 import subprocess
+import sys
 import zlib
 
 HERE = Path(__file__).resolve().parent
@@ -77,8 +78,10 @@ def add(rows, split, family, name, level, framed, raw, origin, metadata):
 
 def main():
     manifest = HERE / "corpus.jsonl"
-    if manifest.exists():
+    replay = sys.argv[1:] == ["--replay"]
+    if manifest.exists() and not replay:
         raise SystemExit("Already frozen; do not silently overwrite the split or bytes.")
+    if replay and not manifest.exists(): raise SystemExit("Replay requires the frozen manifest")
     (EXT / "corpus").mkdir(exist_ok=True)
     rows = []
     for split, paths in PNG.items():
@@ -113,7 +116,12 @@ def main():
     # Different compression levels of the same source stay on the same side.
     hashes = {s: {r["output_sha256"] for r in rows if r["split"] == s} for s in PNG}
     assert not hashes["parity"] & hashes["heldout"], "Source leakage across split"
-    manifest.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))
+    encoded = "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows)
+    if replay:
+        assert encoded == manifest.read_text(), "Regenerated corpus differs from frozen manifest"
+        print("Replayed", len(rows), "byte-identical corpus entries; freeze receipt unchanged")
+        return
+    manifest.write_text(encoded)
     tracked = subprocess.check_output(["git", "-C", str(EXACT), "ls-tree", "-r", "--name-only", COMMIT], text=True).splitlines()
     inventory = []
     for path in tracked:
