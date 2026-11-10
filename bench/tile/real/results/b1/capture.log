@@ -1,0 +1,160 @@
+prefix Vcur-0 MUL_MAT 512 1023 1 1
+prefix Vcur-0 RESHAPE 64 8 1023 1
+prefix Kcur-0 ROPE 64 8 1023 1
+prefix Vcur-0 (view) VIEW 512 1023 1 1
+prefix l_out-0 ADD 2048 1023 1 1
+prefix Vcur-1 MUL_MAT 512 1023 1 1
+prefix Vcur-1 RESHAPE 64 8 1023 1
+prefix Kcur-1 ROPE 64 8 1023 1
+prefix Vcur-1 (view) VIEW 512 1023 1 1
+prefix l_out-1 ADD 2048 1023 1 1
+prefix Vcur-2 MUL_MAT 512 1023 1 1
+prefix Vcur-2 RESHAPE 64 8 1023 1
+prefix Kcur-2 ROPE 64 8 1023 1
+prefix Vcur-2 (view) VIEW 512 1023 1 1
+prefix l_out-2 ADD 2048 1023 1 1
+prefix Vcur-3 MUL_MAT 512 1023 1 1
+prefix Vcur-3 RESHAPE 64 8 1023 1
+prefix Kcur-3 ROPE 64 8 1023 1
+prefix Vcur-3 (view) VIEW 512 1023 1 1
+prefix l_out-3 ADD 2048 1023 1 1
+prefix Vcur-4 MUL_MAT 512 1023 1 1
+prefix Vcur-4 RESHAPE 64 8 1023 1
+prefix Kcur-4 ROPE 64 8 1023 1
+prefix Vcur-4 (view) VIEW 512 1023 1 1
+prefix l_out-4 ADD 2048 1023 1 1
+prefix Vcur-5 MUL_MAT 512 1023 1 1
+prefix Vcur-5 RESHAPE 64 8 1023 1
+prefix Kcur-5 ROPE 64 8 1023 1
+prefix Vcur-5 (view) VIEW 512 1023 1 1
+prefix l_out-5 ADD 2048 1023 1 1
+prefix Vcur-6 MUL_MAT 512 1023 1 1
+prefix Vcur-6 RESHAPE 64 8 1023 1
+prefix Kcur-6 ROPE 64 8 1023 1
+prefix Vcur-6 (view) VIEW 512 1023 1 1
+prefix l_out-6 ADD 2048 1023 1 1
+prefix Vcur-7 MUL_MAT 512 1023 1 1
+prefix Vcur-7 RESHAPE 64 8 1023 1
+prefix Kcur-7 ROPE 64 8 1023 1
+prefix Vcur-7 (view) VIEW 512 1023 1 1
+prefix l_out-7 ADD 2048 1023 1 1
+prefix Vcur-8 MUL_MAT 512 1023 1 1
+prefix Vcur-8 RESHAPE 64 8 1023 1
+prefix Kcur-8 ROPE 64 8 1023 1
+prefix Vcur-8 (view) VIEW 512 1023 1 1
+prefix l_out-8 ADD 2048 1023 1 1
+prefix Vcur-9 MUL_MAT 512 1023 1 1
+prefix Vcur-9 RESHAPE 64 8 1023 1
+prefix Kcur-9 ROPE 64 8 1023 1
+prefix Vcur-9 (view) VIEW 512 1023 1 1
+prefix l_out-9 ADD 2048 1023 1 1
+prefix Vcur-10 MUL_MAT 512 1023 1 1
+prefix Vcur-10 RESHAPE 64 8 1023 1
+prefix Kcur-10 ROPE 64 8 1023 1
+prefix Vcur-10 (view) VIEW 512 1023 1 1
+prefix l_out-10 ADD 2048 1023 1 1
+prefix Vcur-11 MUL_MAT 512 1023 1 1
+prefix Vcur-11 RESHAPE 64 8 1023 1
+prefix Kcur-11 ROPE 64 8 1023 1
+prefix Vcur-11 (view) VIEW 512 1023 1 1
+prefix l_out-11 ADD 2048 1023 1 1
+prefix Vcur-12 MUL_MAT 512 1023 1 1
+prefix Vcur-12 RESHAPE 64 8 1023 1
+prefix Kcur-12 ROPE 64 8 1023 1
+prefix Vcur-12 (view) VIEW 512 1023 1 1
+prefix l_out-12 ADD 2048 1023 1 1
+prefix Vcur-13 MUL_MAT 512 1023 1 1
+prefix Vcur-13 RESHAPE 64 8 1023 1
+prefix Kcur-13 ROPE 64 8 1023 1
+prefix Vcur-13 (view) VIEW 512 1023 1 1
+prefix l_out-13 ADD 2048 1023 1 1
+prefix Vcur-14 MUL_MAT 512 1023 1 1
+prefix Vcur-14 RESHAPE 64 8 1023 1
+prefix Kcur-14 ROPE 64 8 1023 1
+prefix Vcur-14 (view) VIEW 512 1023 1 1
+prefix l_out-14 ADD 2048 1023 1 1
+prefix Vcur-15 MUL_MAT 512 1023 1 1
+prefix Vcur-15 RESHAPE 64 8 1023 1
+prefix Kcur-15 ROPE 64 8 1023 1
+prefix Vcur-15 (view) VIEW 512 1023 1 1
+prefix l_out-15 ADD 2048 1 1 1
+decode Vcur-0 MUL_MAT 512 1 1 1
+decode Vcur-0 RESHAPE 64 8 1 1
+decode Kcur-0 ROPE 64 8 1 1
+decode Vcur-0 (view) VIEW 512 1 1 1
+decode l_out-0 ADD 2048 1 1 1
+decode Vcur-1 MUL_MAT 512 1 1 1
+decode Vcur-1 RESHAPE 64 8 1 1
+decode Kcur-1 ROPE 64 8 1 1
+decode Vcur-1 (view) VIEW 512 1 1 1
+decode l_out-1 ADD 2048 1 1 1
+decode Vcur-2 MUL_MAT 512 1 1 1
+decode Vcur-2 RESHAPE 64 8 1 1
+decode Kcur-2 ROPE 64 8 1 1
+decode Vcur-2 (view) VIEW 512 1 1 1
+decode l_out-2 ADD 2048 1 1 1
+decode Vcur-3 MUL_MAT 512 1 1 1
+decode Vcur-3 RESHAPE 64 8 1 1
+decode Kcur-3 ROPE 64 8 1 1
+decode Vcur-3 (view) VIEW 512 1 1 1
+decode l_out-3 ADD 2048 1 1 1
+decode Vcur-4 MUL_MAT 512 1 1 1
+decode Vcur-4 RESHAPE 64 8 1 1
+decode Kcur-4 ROPE 64 8 1 1
+decode Vcur-4 (view) VIEW 512 1 1 1
+decode l_out-4 ADD 2048 1 1 1
+decode Vcur-5 MUL_MAT 512 1 1 1
+decode Vcur-5 RESHAPE 64 8 1 1
+decode Kcur-5 ROPE 64 8 1 1
+decode Vcur-5 (view) VIEW 512 1 1 1
+decode l_out-5 ADD 2048 1 1 1
+decode Vcur-6 MUL_MAT 512 1 1 1
+decode Vcur-6 RESHAPE 64 8 1 1
+decode Kcur-6 ROPE 64 8 1 1
+decode Vcur-6 (view) VIEW 512 1 1 1
+decode l_out-6 ADD 2048 1 1 1
+decode Vcur-7 MUL_MAT 512 1 1 1
+decode Vcur-7 RESHAPE 64 8 1 1
+decode Kcur-7 ROPE 64 8 1 1
+decode Vcur-7 (view) VIEW 512 1 1 1
+decode l_out-7 ADD 2048 1 1 1
+decode Vcur-8 MUL_MAT 512 1 1 1
+decode Vcur-8 RESHAPE 64 8 1 1
+decode Kcur-8 ROPE 64 8 1 1
+decode Vcur-8 (view) VIEW 512 1 1 1
+decode l_out-8 ADD 2048 1 1 1
+decode Vcur-9 MUL_MAT 512 1 1 1
+decode Vcur-9 RESHAPE 64 8 1 1
+decode Kcur-9 ROPE 64 8 1 1
+decode Vcur-9 (view) VIEW 512 1 1 1
+decode l_out-9 ADD 2048 1 1 1
+decode Vcur-10 MUL_MAT 512 1 1 1
+decode Vcur-10 RESHAPE 64 8 1 1
+decode Kcur-10 ROPE 64 8 1 1
+decode Vcur-10 (view) VIEW 512 1 1 1
+decode l_out-10 ADD 2048 1 1 1
+decode Vcur-11 MUL_MAT 512 1 1 1
+decode Vcur-11 RESHAPE 64 8 1 1
+decode Kcur-11 ROPE 64 8 1 1
+decode Vcur-11 (view) VIEW 512 1 1 1
+decode l_out-11 ADD 2048 1 1 1
+decode Vcur-12 MUL_MAT 512 1 1 1
+decode Vcur-12 RESHAPE 64 8 1 1
+decode Kcur-12 ROPE 64 8 1 1
+decode Vcur-12 (view) VIEW 512 1 1 1
+decode l_out-12 ADD 2048 1 1 1
+decode Vcur-13 MUL_MAT 512 1 1 1
+decode Vcur-13 RESHAPE 64 8 1 1
+decode Kcur-13 ROPE 64 8 1 1
+decode Vcur-13 (view) VIEW 512 1 1 1
+decode l_out-13 ADD 2048 1 1 1
+decode Vcur-14 MUL_MAT 512 1 1 1
+decode Vcur-14 RESHAPE 64 8 1 1
+decode Kcur-14 ROPE 64 8 1 1
+decode Vcur-14 (view) VIEW 512 1 1 1
+decode l_out-14 ADD 2048 1 1 1
+decode Vcur-15 MUL_MAT 512 1 1 1
+decode Vcur-15 RESHAPE 64 8 1 1
+decode Kcur-15 ROPE 64 8 1 1
+decode Vcur-15 (view) VIEW 512 1 1 1
+decode l_out-15 ADD 2048 1 1 1

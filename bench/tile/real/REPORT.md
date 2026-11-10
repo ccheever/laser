@@ -80,3 +80,20 @@ embedding, formats/proofs, RoPE, norms, cache/stack, head, greedy sampling,
 corpus agreement and end-to-end timing. Generic IR/runtime gaps are explicit.
 [observed] Required verification: `cargo test -p laser-tile` passes 134 tests;
 `npm run check` passes after staging (logs under `results/`).
+
+## Correction — 2026-11-09 Pacific, b1-tile-fix
+
+[observed] The b0 results above computed the wrong RoPE function: GGUF Q/K
+rows were in adjacent-pair order, but the captures, all arms and both references
+used split-half rotation. In particular the claims of real layer-2 activations
+and real Llama layer agreement are withdrawn. Format value identity and the
+recorded measurements remain evidence for that incorrect function only.
+`ROPE.md` documents the lossless row correction and external model-path check;
+`REPORT-2.md` supersedes the real-function, agreement, envelope and timing claims.
+
+[observed] The original eight epochs were not exactly balanced; MLX ran fp16
+activations while tile and GGML ran fp32 (all use fp16 KV). The faster Studio A
+decode regime, despite matched prefill, is consistent with a cache-resident
+single-layer working set, but that cause was not measured by b0. The corrected
+run adds sixteen balanced epochs and distinct-layer rotation. No official timing
+or full-model throughput follows from either one-layer series.

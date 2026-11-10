@@ -74,3 +74,25 @@ with the GGUF's stored 32 frequency factors (Llama 3 scaling), rather than
 synthetic base 10000. `load_layer.py` supplies the real precomputed trig table
 and the GGML graph receives the same factors. Epsilon stays 1e-5.
 No tolerance or envelope was changed to accommodate the model.
+
+## Correction — 2026-11-09 Pacific, b1-tile-fix
+
+[observed] Copying Q/K projection rows unchanged preserved their dequantized
+values, but mismatched this harness's split-half RoPE. The b0 layer was not the
+Llama function, and the original MLX captures of layers 0/1 were also wrong.
+`load_layer2.py` now converts whole Q/K quantized rows from adjacent to split-half
+order, with an exact inverse-byte assertion for every converted tensor. This
+changes coordinate layout, without changing weight precision or values.
+`ROPE.md` gives the dot-product equivalence and the external model-path check.
+
+[observed] New fixtures use actual pinned llama.cpp fp32 hidden states and its
+fp16-represented K/V prefix. Only K's coordinates are permuted. The corrected
+MLX prefix is checked separately; its fp16 arithmetic is not treated as an exact
+activation oracle. Layers 2–15 are entirely Q4_0 and all have distinct resident
+weights in the rotating benchmark (`results/b1/inputs.json`). The existing
+Q4_0 theorem remains the same; the loader has acquired no proof.
+
+[observed] The corrected all-layer repack is checked exhaustively over
+851,443,712 weights, after Q/K row conversion, with zero difference against
+both the pinned upstream dequantizer and MLX fp32 dequantization
+(`format_check2.py`, `results/b1/format-check.json`).

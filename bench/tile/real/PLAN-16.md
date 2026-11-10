@@ -47,3 +47,45 @@ semantics and token agreement, plus decode and prefill tokens/s against native
 MLX and llama.cpp. Report full-model native-g64 versus GGUF quantization
 separately unless a common exact model conversion is established. Quiet-machine
 official timings remain separate from this shared-machine experiment.
+
+## Correction and revised scope — 2026-11-09 Pacific, b1-tile-fix
+
+[observed] The delivered b0 prefix and layer used the wrong Q/K coordinate
+pairing. Its assertion that real RoPE worked is withdrawn. `ROPE.md` corrects
+that function and checks it against llama.cpp's actual model graph. Agreement
+between our own bench graphs cannot serve as the external model-level check.
+The original 50–96 hours does not buy the checked sixteen-layer bar.
+
+[inferred] **First: a 2–4 lane-hour numerics research spike**, before resident
+stack engineering. Reproduce the unchanged envelope on the corrected real
+activation, identify its dominant terms, and test whether a sound, useful
+one-layer bound is attainable. Sketch propagation through sixteen distinct
+layers and the head; stop at the time limit and report evidence. Success is
+not promised. Failure leaves the checked bar unsized; it cannot be addressed
+by raising its limit or replacing it with empirical agreement.
+
+[inferred] A provisional **unchecked resident-stack budget is 55–104 lane-hours**:
+the original engineering rows, except replace the 8–16h formats/proofs row
+with 3–6h for explicitly trusted Q4_1/Q6_K bindings and remove the 8–18h
+numerical-guarantee row; then add these distinct items. These are planning
+ranges without measured implementation calibration, not delivery commitments.
+
+| Additional work | Lane-hours | Acceptance |
+|---|---:|---|
+| External model-level oracle | 4–8 | Actual pinned llama.cpp or mlx-lm/HF loader and model graph; same IDs, positions, intermediate states, caches and logits. First-divergence capture; never substitute our bench graphs. The b1 one-layer check is a starting point. |
+| Sixteen-layer incumbent arms | 12–24 | Build resident 16-layer, mixed-format, advancing-cache, embedding/head and greedy-output MLX and llama.cpp comparison paths; match synchronization/timing boundaries and document each activation precision. Existing single-layer graphs are insufficient. |
+| Token agreement rule and quantizer split | 2–4 | For a common GGUF numerical model require exact greedy token IDs against the external oracle; capture first divergence and logit margins. Declare differing-precision ties/divergences as failures to establish token agreement, not a new tolerance. Native MLX g64 remains a separate quantized-model comparison. |
+
+[inferred] The **checked bar is separately unsized research plus engineering**:
+useful sound bounds for every primitive and all sixteen layers/head; Q4_1/Q6_K
+semantics, proofs and checked lowering (or an explicitly limited trusted boundary);
+checked interlayer/cache plans; and external corpus token agreement. The old
+8–18h guarantee estimate and 8–16h formats-with-proofs estimate are withdrawn.
+The 2–4h spike buys a decision and evidence, not a checked implementation.
+
+[inferred] Revised sequence: numerics spike → external oracle and token rule →
+common formats and incumbent stack arms → unchecked resident stack with advancing
+cache/head → external intermediate/logit/token checks → matched timing. Progress
+on the unchecked stack must remain labeled unchecked until the separate bar is
+met. Warm repeated-layer timing must not be extrapolated into 16-layer throughput;
+include distinct-layer memory-regime evidence before making that estimate.
