@@ -1,0 +1,20 @@
+name = "laser-validator"
+defaultTargets = ["Validator", "Lz4Contract"]
+
+# LZ4-only view: original shared sources, local proof of the frozen contract.
+# @ref LLP 0010.002#2-choices — leave every lexer package input unchanged.
+[[lean_lib]]
+name = "Validator"
+srcDir = "../../validator"
+precompileModules = true
+
+[[lean_lib]]
+name = "LexerFrozen"
+srcDir = "../../showcase/lexer/fragment/ir"
+roots = ["Program"]
+globs = ["F0000", "F0001", "F0002", "F0003", "F0004", "F0005", "F0006", "F0007", "F0008", "F0009", "F0010", "F0011", "F0012", "F0013", "F0014", "F0015", "F0016P0000", "F0016Z", "F0017P0000", "F0017Z", "Program"]
+
+[[lean_lib]]
+name = "Lz4Contract"
+roots = ["ZContract"]
+globs = ["Lz4Contract.*", "ZContract"]

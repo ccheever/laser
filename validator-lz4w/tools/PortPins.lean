@@ -46,7 +46,7 @@ unsafe def main (args : List String) : IO Unit := do
   initSearchPath (← findSysroot)
   let env ← importModules #[{ module := `Lz4W }] {} 0
   let mut reachable : NameSet := {}
-  let mut proofTodo := #[`Lz4W.headline]
+  let mut proofTodo := #[`Lz4W.headline, `LaserFragment.program_contract]
   let mut axioms : Array String := #[]
   while !proofTodo.isEmpty do
     let n := proofTodo.back!

@@ -13,7 +13,7 @@
    "name": "«laser-validator»",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
-   "dir": "../validator",
+   "dir": "contract-validator",
    "configFile": "lakefile.toml"}],
  "name": "«lz4-words»",
  "lakeDir": ".lake",

@@ -3,7 +3,7 @@ defaultTargets = ["Lz4W"]
 
 [[require]]
 name = "laser-validator"
-path = "../validator"
+path = "contract-validator"
 
 [[require]]
 name = "lz4-spec"

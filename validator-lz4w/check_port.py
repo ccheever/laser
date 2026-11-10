@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Port-1a statement/definition pins, headline axiom audit, and literal binding.
+"""LZ4 and contract statement/definition pins, axiom audit, and literal binding.
 
 Run from the repository root: python3 validator-lz4w/check_port.py
 --capture saves the baseline pins before applying the port.
@@ -108,7 +108,7 @@ def main():
     parser.add_argument('--scratch-audit', action='store_true')
     args = parser.parse_args()
     package = args.package.resolve()
-    RAW.mkdir(parents=True, exist_ok=True)
+    (RAW / 'tmp').mkdir(parents=True, exist_ok=True)
     if args.scratch_audit:
         scratch = ROOT / 'validator-checkcost'
         imports = [line for line in (scratch/'CheckCost.lean').read_text().splitlines()
@@ -160,11 +160,24 @@ def main():
     descriptors = {row[0]: row for row in map(json.loads, output.read_text().splitlines())}
     assert len(descriptors) == pins['descriptor_count']
     assert {name: sha(descriptors[name][2].encode()) for name in sorted(facts)} == pins['ported_type_sha256']
+    # The private contract proof keeps the original type and every definition in it.
+    contract_pinfile = HERE / 'contract-statement-pins.json'
+    contract_pins = json.loads(contract_pinfile.read_text())
+    contract_names = RAW / 'contract-pin-names.txt'
+    contract_names.write_text('LaserFragment.program_contract\n')
+    contract_output = RAW / f'contract-pins-{args.tag}.jsonl'
+    command = ['lake', 'env', 'lean', '--run', str(HERE / 'tools/PortPins.lean'),
+               str(contract_names), str(contract_output)]
+    print(subprocess.check_output(command, cwd=package, env=env, text=True), end='')
+    contract_bytes = contract_output.read_bytes()
+    assert len(contract_bytes.splitlines()) == contract_pins['descriptor_count']
+    assert sha(contract_bytes) == contract_pins['descriptor_sha256'], 'contract statement/definitions differ'
     image = subprocess.check_output(['python3', str(HERE / 'check_image.py'),
                                      '--image', str(package / 'Lz4W/Image.lean')], env=env, text=True)
     print(image, end='')
     receipt = {'format': 'lz4w-port1a-v1', 'baseline': git('rev-parse', base).decode().strip(),
                'source_identity': identity, 'statement_descriptor_sha256': sha(output.read_bytes()),
+               'contract_descriptor_sha256': sha(contract_bytes),
                'headline_axioms': ['Classical.choice', 'Quot.sound', 'propext'],
                'image_sha256': '0804d1d0f3d95f276823c50eeb9252fc80d8aff5d47a5580a5c06b9933a1bc44',
                'source_sha256': {'validator-lz4w/' + str(p.relative_to(package)): sha(p.read_bytes())
@@ -174,7 +187,12 @@ def main():
                                         ['lakefile.toml', 'lake-manifest.json', 'lean-toolchain']},
                'evidence_sha256': {str(p.relative_to(ROOT)): sha(p.read_bytes()) for p in [
                    HERE/'check_port.py', HERE/'check_image.py', HERE/'tools/PortPins.lean',
-                   HERE/'tools/ExportTable.lean', HERE/'image-template.txt', pinfile]}}
+                   HERE/'tools/ExportTable.lean', HERE/'image-template.txt', pinfile, contract_pinfile]}}
+    private_config = package / 'contract-validator'
+    if private_config.exists():
+        receipt['configuration_sha256'].update({
+            'contract-validator/' + name: sha((private_config/name).read_bytes())
+            for name in ['lakefile.toml', 'lake-manifest.json', 'lean-toolchain']})
     receipt_path = package / 'port-1a-receipt.json'
     if args.write_receipt:
         receipt_path.write_text(json.dumps(receipt, indent=2) + '\n')
