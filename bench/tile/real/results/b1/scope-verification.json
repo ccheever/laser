@@ -1,0 +1,19 @@
+{
+  "branch": "b1-tile-fix",
+  "crate_diff_origin_main_empty": true,
+  "report_lines": 75,
+  "source_scope": "all changes under bench/tile/real/",
+  "weights_in_git": false,
+  "binaries_in_git": false,
+  "cargo_test": {
+    "command": "CARGO_TARGET_DIR=~/projects/laser-lanes/_src/b0/target cargo test -p laser-tile",
+    "cwd": "/Users/ccheever/projects/laser-lanes/b1-tile-fix",
+    "status": 0,
+    "passed": 134
+  },
+  "npm_check": {
+    "command": "npm run check",
+    "cwd": "/Users/ccheever/projects/laser-lanes/b1-tile-fix",
+    "status": 0
+  }
+}
