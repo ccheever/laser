@@ -1,0 +1,296 @@
+{
+  "calls": 812,
+  "binary_sha256": "46b48142b30a1fb44e7ff715e746729ab04a47f13cbd339373322c52334e2558",
+  "cases": [
+    {
+      "id": "parity-png-duo-lab-assets-alpine-water-original",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-png-messages-assets-tapbacks-heart-original",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-png-color-gallery-assets-srgb-ramp-original",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-png-color-gallery-assets-p3-16bit-ramp-original",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-png-llp-assets-monitor-original",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-png-caltrain-assets-caltrain-original",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-png-duo-lab-assets-ochre-dunes-original",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-png-messages-assets-tapbacks-laugh-original",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-png-color-gallery-assets-gray-gamma22-original",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-png-color-gallery-assets-srgb-16bit-original",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-png-llp-assets-sun-original",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-png-canvas-gallery-assets-tile-original",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-alice29.txt-0",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-alice29.txt-1",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-alice29.txt-6",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-alice29.txt-9",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-fields.c-0",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-fields.c-1",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-fields.c-6",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-fields.c-9",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-grammar.lsp-0",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-grammar.lsp-1",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-grammar.lsp-6",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-grammar.lsp-9",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-kennedy.xls-0",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-kennedy.xls-1",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-kennedy.xls-6",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-kennedy.xls-9",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-ptt5-0",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-ptt5-1",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-ptt5-6",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-ptt5-9",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-xargs.1-0",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-xargs.1-1",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-xargs.1-6",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-canterbury-xargs.1-9",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-asyoulik.txt-0",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-asyoulik.txt-1",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-asyoulik.txt-6",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-asyoulik.txt-9",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-cp.html-0",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-cp.html-1",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-cp.html-6",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-cp.html-9",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-lcet10.txt-0",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-lcet10.txt-1",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-lcet10.txt-6",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-lcet10.txt-9",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-plrabn12.txt-0",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-plrabn12.txt-1",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-plrabn12.txt-6",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-plrabn12.txt-9",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-sum-0",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-sum-1",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-sum-6",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-canterbury-sum-9",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "parity-archived-gzip-telemetry-original",
+      "guarded_calls": 14,
+      "ok": true
+    },
+    {
+      "id": "heldout-archived-gzip-telemetry-original",
+      "guarded_calls": 14,
+      "ok": true
+    }
+  ]
+}

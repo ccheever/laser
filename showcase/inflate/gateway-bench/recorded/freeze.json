@@ -1,0 +1,11 @@
+{
+  "frozen_utc": "2026-11-10T06:43:35.662Z",
+  "product_commit": "0b5ce1a6909ea7453915f05d98b82fdc9c982a65",
+  "manifest_sha256": "32bf9568661e29e8188e85255478f93c0575f6d85dedb4182f97ae2ca9cf2a7e",
+  "encoder": "Node createDeflate default; Z_SYNC_FLUSH once per JSON message; no finish",
+  "node": "v24.21.0",
+  "zlib": "1.2.12",
+  "connections": 6,
+  "messages": 102,
+  "split_rule": "Declared connection recipes/seeds before compression or timing; same fixture generators across splits, heldout-base uses transcript world"
+}

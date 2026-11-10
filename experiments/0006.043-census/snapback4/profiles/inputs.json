@@ -1,0 +1,47 @@
+[
+  {
+    "path": "snapback4/Cargo.toml",
+    "bytes": 1210,
+    "sha256": "90e30d2e334659c9c8b1fb22c313822e25294badb337f5b725d24a894ab2f750"
+  },
+  {
+    "path": "snapback4/Cargo.lock",
+    "bytes": 35405,
+    "sha256": "09d192b58a273475bbe01609b95368e7f3cc5bdf8a18489c11d405d1778ac74d"
+  },
+  {
+    "path": "snapback4/AGENTS.md",
+    "bytes": 20711,
+    "sha256": "14dae2e443189ed463581ce7238e884d6c6bae9128914cb0ea65fa628d7c7762"
+  },
+  {
+    "path": "snapback4/crates/snapback4-core/tests/born_perf.rs",
+    "bytes": 3549,
+    "sha256": "2b90fee267633e26ae0c8d88eb69dbd354cddab3b24036ca737907112ca04c21"
+  },
+  {
+    "path": "snapback4/crates/snapback4-device/tests/diet_timing.rs",
+    "bytes": 2663,
+    "sha256": "5874a67c1b5d19b1cf39923b0b48262617b34a7bd6d60bd62911a652ed08fc3b"
+  },
+  {
+    "path": "snapback4/crates/snapback4-device/tests/expiring_counts.rs",
+    "bytes": 20898,
+    "sha256": "dcd197dcffa1aef69d09ded112473d9e8fcc88b195f5e49b8720bf5cd35f7e0d"
+  },
+  {
+    "path": "snapback4/crates/snapback4-device/tests/common/mod.rs",
+    "bytes": 9944,
+    "sha256": "16777e5d39f7254a497c2669800f3ca0b78c32681e2793948a610ee673306aec"
+  },
+  {
+    "path": "snapback4/crates/snapback4-lang/tests/fixtures/expiring-counts.q",
+    "bytes": 1415,
+    "sha256": "b1fa2734ee11353482482dd6f98826e8475a79e506b7d49c9f2bec5d56211cbc"
+  },
+  {
+    "path": "snapback4/apps/chat/snapback/schema.q",
+    "bytes": 5819,
+    "sha256": "fa3c273c1a137f0ab23508eb1f054f86297bfc4563554f8296035d0aaecdba28"
+  }
+]

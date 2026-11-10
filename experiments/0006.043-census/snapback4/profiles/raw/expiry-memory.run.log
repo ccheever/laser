@@ -1,0 +1,80 @@
+
+running 1 test
+test scale_memory ... memory size=100 sweep rows=100 passes=2 elapsed_us=2222 simulated_tick_lag_ms=2000
+memory device after 300 expiries: complete=false examined=8193 data=Null
+memory size=10000 sweep rows=300 passes=4 elapsed_us=6770 simulated_tick_lag_ms=4000
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.66s
+
+Running iteration 2 of 8...
+
+running 1 test
+test scale_memory ... memory size=100 sweep rows=100 passes=2 elapsed_us=2328 simulated_tick_lag_ms=2000
+memory device after 300 expiries: complete=false examined=8193 data=Null
+memory size=10000 sweep rows=300 passes=4 elapsed_us=6666 simulated_tick_lag_ms=4000
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.65s
+
+Running iteration 3 of 8...
+
+running 1 test
+test scale_memory ... memory size=100 sweep rows=100 passes=2 elapsed_us=2354 simulated_tick_lag_ms=2000
+memory device after 300 expiries: complete=false examined=8193 data=Null
+memory size=10000 sweep rows=300 passes=4 elapsed_us=6709 simulated_tick_lag_ms=4000
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.66s
+
+Running iteration 4 of 8...
+
+running 1 test
+test scale_memory ... memory size=100 sweep rows=100 passes=2 elapsed_us=2444 simulated_tick_lag_ms=2000
+memory device after 300 expiries: complete=false examined=8193 data=Null
+memory size=10000 sweep rows=300 passes=4 elapsed_us=6792 simulated_tick_lag_ms=4000
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.66s
+
+Running iteration 5 of 8...
+
+running 1 test
+test scale_memory ... memory size=100 sweep rows=100 passes=2 elapsed_us=2363 simulated_tick_lag_ms=2000
+memory device after 300 expiries: complete=false examined=8193 data=Null
+memory size=10000 sweep rows=300 passes=4 elapsed_us=6721 simulated_tick_lag_ms=4000
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.65s
+
+Running iteration 6 of 8...
+
+running 1 test
+test scale_memory ... memory size=100 sweep rows=100 passes=2 elapsed_us=2384 simulated_tick_lag_ms=2000
+memory device after 300 expiries: complete=false examined=8193 data=Null
+memory size=10000 sweep rows=300 passes=4 elapsed_us=6742 simulated_tick_lag_ms=4000
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.65s
+
+Running iteration 7 of 8...
+
+running 1 test
+test scale_memory ... memory size=100 sweep rows=100 passes=2 elapsed_us=2379 simulated_tick_lag_ms=2000
+memory device after 300 expiries: complete=false examined=8193 data=Null
+memory size=10000 sweep rows=300 passes=4 elapsed_us=6752 simulated_tick_lag_ms=4000
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.65s
+
+Running iteration 8 of 8...
+
+running 1 test
+test scale_memory ... memory size=100 sweep rows=100 passes=2 elapsed_us=2400 simulated_tick_lag_ms=2000
+memory device after 300 expiries: complete=false examined=8193 data=Null
+memory size=10000 sweep rows=300 passes=4 elapsed_us=6754 simulated_tick_lag_ms=4000
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.65s
+
+Stopping profile.

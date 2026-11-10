@@ -1,0 +1,13 @@
+{
+  "name": "diet",
+  "cpu_us": 6122874,
+  "positive_cpu_samples": 6173,
+  "categories_us": {
+    "dependency/std": 2324207,
+    "system/other": 1403429,
+    "first-party": 378221,
+    "allocator": 1993103,
+    "first-party-unlocated": 23914
+  },
+  "window": null
+}
