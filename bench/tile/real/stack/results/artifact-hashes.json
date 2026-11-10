@@ -1,0 +1,35 @@
+{
+  "source_commit": "6451a299d1b013da77aeefc3d64c9a6d63607d3e",
+  "binaries": {
+    "/Users/ccheever/projects/laser-lanes/_src/b3/export": {
+      "bytes": 1384440,
+      "sha256": "5e40172dd83ef5599fb149f9fa29f51bf160c685d9647a4e24f75e5c8e8969be"
+    },
+    "/Users/ccheever/projects/laser-lanes/_src/b3/stack-tile": {
+      "bytes": 79304,
+      "sha256": "dce06eefe4b56cfe487c00e8c07161deda52b1bbed3dda8c4d130fe03cd75785"
+    },
+    "/Users/ccheever/projects/laser-lanes/_src/b3/target/release/examples/layer_export": {
+      "bytes": 1623360,
+      "sha256": "26f1b57019ef191064d75c46f63e51059e9e99204b1383232d6b5b5ef4f74bc3"
+    },
+    "/Users/ccheever/projects/laser-lanes/_src/b3/target/laser-tile/layer-driver-e65e31b978fa1da0": {
+      "bytes": 74680,
+      "sha256": "6af530572832b5e400abe788eb9d1197cd0a78da15428f2c344727313e73ebfa"
+    },
+    "/Users/ccheever/projects/laser-lanes/_src/b3/model": {
+      "bytes": 61912,
+      "sha256": "3e5b29c6b1c10e2af34e2f6481990374771fae39e40fcd7335a9700743f0c674"
+    },
+    "/Users/ccheever/projects/laser-lanes/_src/b3/bench-llama": {
+      "bytes": 1559704,
+      "sha256": "91d430bc56455bb29726ca005d218b1a1044768302dc2283602bfb2ea1cc63c1"
+    }
+  },
+  "sources": {
+    "bench/tile/real/stack/export.rs": "ec30e02d2434bda1d16958876c2bb95590c4a722a3bcde1aa2cd877b8c677a8d",
+    "bench/tile/real/stack/model.mm": "23b5fd0d8e499df8d789698ebcd693834c1967414becbec87530c7acb96d8913",
+    "bench/tile/real/stack/llama_bench.mm": "006429769404e12fb6d18a98c2e1933917816fcf24216c8e369c181da114a045",
+    "bench/tile/real/stack/stack_driver.mm": "1ee938702d0a324b7bf296e7cba7da5dbb52a728bcbe14601ec72c1a0f864a27"
+  }
+}

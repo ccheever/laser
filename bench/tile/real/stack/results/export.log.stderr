@@ -1,0 +1,2 @@
+canonical [CheckReport { work: 12353640, regions: 96, enumerated_threadgroups: true }, CheckReport { work: 255163, regions: 8, enumerated_threadgroups: false }, CheckReport { work: 985, regions: 1, enumerated_threadgroups: false }, CheckReport { work: 14393, regions: 1, enumerated_threadgroups: false }, CheckReport { work: 123089, regions: 1, enumerated_threadgroups: false }, CheckReport { work: 52793, regions: 1, enumerated_threadgroups: false }]
+dense CheckReport { work: 1042541, regions: 1, enumerated_threadgroups: false }

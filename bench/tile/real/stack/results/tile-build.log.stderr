@@ -1,0 +1,19 @@
+/Users/ccheever/projects/laser-lanes/b3-stack/bench/tile/real/stack/stack_driver.mm:15:23: warning: 'auto' deduced as 'id' in declaration of 'manifest' [-Wauto-var-id]
+   15 |     NSError*error=nil;auto manifest=[NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:@(argv[1])] options:0 error:&error];
+      |                       ^~~~~~~~~~~~~
+/Users/ccheever/projects/laser-lanes/b3-stack/bench/tile/real/stack/stack_driver.mm:33:9: warning: 'auto' deduced as 'id' in declaration of 'plan' [-Wauto-var-id]
+   33 |         auto plan=[NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:path] options:0 error:&error];
+      |         ^~~~~~~~~
+/Users/ccheever/projects/laser-lanes/b3-stack/bench/tile/real/stack/stack_driver.mm:41:32: warning: 'auto' deduced as 'id' in declaration of 'previous' [-Wauto-var-id]
+   41 |         if(chain&&banks.count){auto previous=banks.lastObject;auto source=previous[outputs[banks.count-1]];
+      |                                ^~~~~~~~~~~~~
+/Users/ccheever/projects/laser-lanes/b3-stack/bench/tile/real/stack/stack_driver.mm:41:63: warning: 'auto' deduced as 'id' in declaration of 'source' [-Wauto-var-id]
+   41 |         if(chain&&banks.count){auto previous=banks.lastObject;auto source=previous[outputs[banks.count-1]];
+      |                                                               ^~~~~~~~~~~
+/Users/ccheever/projects/laser-lanes/b3-stack/bench/tile/real/stack/stack_driver.mm:51:5: warning: 'auto' deduced as 'id' in declaration of 'tail' [-Wauto-var-id]
+   51 |     auto tail=plans.lastObject[@"overhead"];auto tailPipeline=compile(tail);
+      |     ^~~~~~~~~
+/Users/ccheever/projects/laser-lanes/b3-stack/bench/tile/real/stack/stack_driver.mm:63:47: warning: 'auto' deduced as 'id' in declaration of 'result' [-Wauto-var-id]
+   63 |     if(benchmark){for(bool norm:{false,true}){auto result=[measure([&](){return run(norm);},norm?97:96)mutableCopy];
+      |                                               ^~~~~~~~~~~
+6 warnings generated.

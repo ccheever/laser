@@ -1,0 +1,4 @@
+/Users/ccheever/projects/laser-lanes/b3-stack/bench/tile/real/stack/llama_bench.mm:61:5: warning: 'auto' deduced as 'id' in declaration of 'result' [-Wauto-var-id]
+   61 |     auto result=[measure(run)mutableCopy];NSMutableArray*layers=[NSMutableArray new],*c=[NSMutableArray new],*s=[NSMutableArray new];
+      |     ^~~~~~~~~~~
+1 warning generated.
