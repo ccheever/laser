@@ -79,7 +79,20 @@ pub(crate) fn check_call_args_and_facets(
             check_lock_conflict(f, al.clone(), &call_locks, diags);
             call_locks.push(al);
             if *mode == ParamMode::Move {
-                match f.locals[root.0 as usize].ty.ownership_in(records) {
+                let rl = &f.locals[root.0 as usize];
+                if rl.is_param && matches!(rl.mode, ParamMode::InOut | ParamMode::Out | ParamMode::In) {
+                    diags.push(Diagnostic {
+                        code: "LSR1012",
+                        severity: Severity::Error,
+                        span,
+                        message: format!(
+                            "cannot `move`-consume caller-owned parameter `{}` (mode `{:?}`)",
+                            rl.name, rl.mode
+                        ),
+                        hint: Some("Declare the parameter `move` to transfer ownership into this function.".into()),
+                    });
+                }
+                match rl.ty.ownership_in(records) {
                     OwnershipKind::LinearProtocol => {
                         if !live_linear.remove(&root) {
                             diags.push(Diagnostic {

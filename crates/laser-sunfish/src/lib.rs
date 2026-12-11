@@ -24,7 +24,7 @@ use std::process::Command;
 use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use laser_emit_c::{compile_c_to_object, emit_module, EmitOptions};
+use laser_emit_c::{c_param_passing, compile_c_to_object, emit_module, EmitOptions};
 use laser_ir::*;
 use laser_verify::verify_module;
 
@@ -214,7 +214,7 @@ impl SunfishCache {
     /// private edits produce the EXACT same `.lsri` BLAKE3 hash (early cutoff!).
     pub fn compute_lsri_bytes(module: &IrModule) -> Vec<u8> {
         let mut s = String::new();
-        let _ = writeln!(s, "sunfish:lsri:v1:mod={}", module.name);
+        let _ = writeln!(s, "sunfish:lsri:v2:mod={}", module.name);
         for c in &module.consts {
             if c.is_pub {
                 match &c.value {
@@ -259,7 +259,8 @@ impl SunfishCache {
                 let _ = write!(s, "fn:{}(", f.name);
                 for &pid in &f.params {
                     let l = &f.locals[pid.0 as usize];
-                    let _ = write!(s, "{:?}:{}:{:?},", l.mode, l.name, l.ty);
+                    let pass = c_param_passing(l.ty, l.mode, &module.records).tag();
+                    let _ = write!(s, "{:?}:{}:{:?}@{pass},", l.mode, l.name, l.ty);
                 }
                 let _ = writeln!(
                     s,
@@ -377,7 +378,7 @@ impl SunfishCache {
         );
         let trace_key = blake3_hex(
             format!(
-                "sunfish:obj:v3|{}|{}|{}",
+                "sunfish:obj:v4|{}|{}|{}",
                 self.compiler_ver, pre_ir_hash, effective_flags
             )
             .as_bytes(),
@@ -385,7 +386,7 @@ impl SunfishCache {
         let tpath = self.trace_path(&trace_key);
         if let Ok(cached_line) = fs::read_to_string(&tpath) {
             let parts: Vec<&str> = cached_line.trim().split(':').collect();
-            if parts.len() == 8 && parts[0] == "v3" {
+            if parts.len() == 8 && parts[0] == "v4" {
                 let cached_obj_hash = parts[1];
                 let elided = parts[2].parse::<u32>().unwrap_or(0);
                 let emitted = parts[3].parse::<u32>().unwrap_or(0);
@@ -447,7 +448,7 @@ impl SunfishCache {
         fs::write(
             &tpath,
             format!(
-                "v3:{obj_hash}:{}:{}:{}:{}:{residuals}:{cert_bit}",
+                "v4:{obj_hash}:{}:{}:{}:{}:{residuals}:{cert_bit}",
                 bundle.checks_elided,
                 bundle.checks_emitted,
                 rep.verified_fns,

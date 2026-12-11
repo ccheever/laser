@@ -19,7 +19,7 @@ fn rotr32(in x: u32, in n: u32) -> u32
   return (x >> s) | (x << inv)
 }
 
-fn sha256_compress(in h: FixedArray[u32, 8], in block: FixedArray[u8, 64]) -> FixedArray[u32, 8]
+fn sha256_compress(inout h: FixedArray[u32, 8], in block: FixedArray[u8, 64]) -> u32
   facets: fuel, no_gc
   certify: no_alloc, bounds_eliminated, no_trap
 {
@@ -86,16 +86,15 @@ fn sha256_compress(in h: FixedArray[u32, 8], in block: FixedArray[u8, 64]) -> Fi
     r = r +% 1
   }
 
-  var out_h: FixedArray[u32, 8] = fixed_new()
-  out_h.set(0, h.at(0) +% a)
-  out_h.set(1, h.at(1) +% b)
-  out_h.set(2, h.at(2) +% c)
-  out_h.set(3, h.at(3) +% d)
-  out_h.set(4, h.at(4) +% e)
-  out_h.set(5, h.at(5) +% f)
-  out_h.set(6, h.at(6) +% g)
-  out_h.set(7, h.at(7) +% hh)
-  return out_h
+  h.set(0, h.at(0) +% a)
+  h.set(1, h.at(1) +% b)
+  h.set(2, h.at(2) +% c)
+  h.set(3, h.at(3) +% d)
+  h.set(4, h.at(4) +% e)
+  h.set(5, h.at(5) +% f)
+  h.set(6, h.at(6) +% g)
+  h.set(7, h.at(7) +% hh)
+  return 0
 }
 
 fn sha256_init_state() -> FixedArray[u32, 8]
@@ -122,7 +121,7 @@ fn sha256_prefixed(in use_prefix: u32, in prefix64: FixedArray[u8, 64], in msg: 
   var h: FixedArray[u32, 8] = sha256_init_state()
   var total_bytes: u64 = as_u64(msg.len)
   if use_prefix != 0 {
-    h = sha256_compress(h: h, block: prefix64)
+    let _: u32 = sha256_compress(inout h: h, block: prefix64)
     total_bytes = total_bytes +% 64
   }
 
@@ -137,7 +136,7 @@ fn sha256_prefixed(in use_prefix: u32, in prefix64: FixedArray[u8, 64], in msg: 
       }
       k = k +% 1
     }
-    h = sha256_compress(h: h, block: blk)
+    let _: u32 = sha256_compress(inout h: h, block: blk)
     pos = pos +% 64
   }
 
@@ -160,7 +159,7 @@ fn sha256_prefixed(in use_prefix: u32, in prefix64: FixedArray[u8, 64], in msg: 
     blk.set(rem, 0x80)
   }
   if rem >= 56 {
-    h = sha256_compress(h: h, block: blk)
+    let _: u32 = sha256_compress(inout h: h, block: blk)
     var z: u32 = 0
     while z < 64 {
       blk.set(z, 0)
@@ -176,7 +175,7 @@ fn sha256_prefixed(in use_prefix: u32, in prefix64: FixedArray[u8, 64], in msg: 
   blk.set(61, as_u8((bit_len >> 16) & 0xFF))
   blk.set(62, as_u8((bit_len >> 8) & 0xFF))
   blk.set(63, as_u8(bit_len & 0xFF))
-  h = sha256_compress(h: h, block: blk)
+  let _: u32 = sha256_compress(inout h: h, block: blk)
 
   var digest: FixedArray[u8, 32] = fixed_new()
   var d: u32 = 0
@@ -200,7 +199,7 @@ fn sha256_outer_hmac(in opad: FixedArray[u8, 64], in inner32: FixedArray[u8, 32]
   certify: no_alloc, bounds_eliminated, no_trap
 {
   var h: FixedArray[u32, 8] = sha256_init_state()
-  h = sha256_compress(h: h, block: opad)
+  let _: u32 = sha256_compress(inout h: h, block: opad)
   var blk: FixedArray[u8, 64] = fixed_new()
   var i: u32 = 0
   while i < 32 {
@@ -211,7 +210,7 @@ fn sha256_outer_hmac(in opad: FixedArray[u8, 64], in inner32: FixedArray[u8, 32]
   // Total message length = 64 + 32 = 96 bytes = 768 bits = 0x0300
   blk.set(62, 0x03)
   blk.set(63, 0x00)
-  h = sha256_compress(h: h, block: blk)
+  let _: u32 = sha256_compress(inout h: h, block: blk)
 
   var digest: FixedArray[u8, 32] = fixed_new()
   var d: u32 = 0

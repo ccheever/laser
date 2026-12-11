@@ -19,8 +19,9 @@ use std::process::Command;
 
 use laser_ir::*;
 
-use crate::ffi::{c_param_ty, c_ty, collect_fixed_arrays, emit_c_header, emit_rust_ffi, is_large_in_record, scalar_tag};
 use crate::emit_expr::c_zero_init;
+use crate::ffi::{c_param_ty, c_ty, collect_fixed_arrays, emit_c_header, emit_rust_ffi, scalar_tag};
+use crate::param_passing::{c_param_passing, ParamPassing};
 use crate::rt_h::LASER_RT_H;
 
 #[derive(Copy, Clone, Debug)]
@@ -395,6 +396,22 @@ impl<'a> CEmitter<'a> {
             }
         }
 
+        // Zero-initialize `out` Copy pointer params at function entry so partial/trap paths
+        // never expose uninitialized bits (`LLP 0017.000 §1.1`).
+        for &pid in &f.params {
+            let l = &f.locals[pid.0 as usize];
+            if l.mode == laser_syntax::ParamMode::Out && self.param_passing(pid, f) == ParamPassing::MutPtr {
+                let _ = writeln!(self.c, "    memset(l_{}, 0, sizeof(*l_{}));", pid.0, pid.0);
+            }
+        }
+
+        // Byte-range disjointness entry guard on `@export_abi` functions under `force_all_checks`
+        // (ASan/UBSan Arm 2 — verifying Class-1 C-caller byte-range non-aliasing across all
+        // mutable pointers & slices, while keeping `-O3` bodies pure `0 LASER_TRAP_*`!).
+        if f.export_abi && self.opts.force_all_checks {
+            self.emit_export_disjointness_checks(f);
+        }
+
         // Entry `requires:` boundary checks (always emitted on exported entry points!).
         if f.export_abi || self.opts.force_all_checks {
             for req in &f.requires {
@@ -429,7 +446,11 @@ impl<'a> CEmitter<'a> {
                 } => {
                     let fname = &self.module.record(*record).fields[*field_idx as usize].name;
                     let tmp = self.emit_checked_expr(value, f, indent);
-                    let _ = writeln!(self.c, "{pad}l_{}.{fname} = {tmp};", base.0);
+                    if self.is_ptr_param(*base, f) {
+                        let _ = writeln!(self.c, "{pad}l_{}->{fname} = {tmp};", base.0);
+                    } else {
+                        let _ = writeln!(self.c, "{pad}l_{}.{fname} = {tmp};", base.0);
+                    }
                 }
                 IrStmt::SliceLoad {
                     dst,
@@ -487,7 +508,11 @@ impl<'a> CEmitter<'a> {
                         } else {
                             self.checks_elided += 1;
                         }
-                        let _ = writeln!(self.c, "{pad}l_{}.data[{idx_s}] = {val_s};", slice.0);
+                        if self.is_ptr_param(*slice, f) {
+                            let _ = writeln!(self.c, "{pad}l_{}->data[{idx_s}] = {val_s};", slice.0);
+                        } else {
+                            let _ = writeln!(self.c, "{pad}l_{}.data[{idx_s}] = {val_s};", slice.0);
+                        }
                     } else {
                         if !*unchecked || self.opts.force_all_checks {
                             self.checks_emitted += 1;
@@ -639,18 +664,19 @@ impl<'a> CEmitter<'a> {
                     dst, arena, value, ..
                 } => {
                     let vs = self.emit_checked_expr(value, f, indent);
+                    let aptr = self.addr_of_local(*arena, f);
                     let ety_ir = value.ty();
                     if ety_ir == Ty::Scalar(ScalarTy::U8) {
                         if let Some(d) = dst {
-                            let _ = writeln!(self.c, "{pad}l_{} = laser_arena_push_u8(&l_{}, (uint8_t)({vs}));", d.0, arena.0);
+                            let _ = writeln!(self.c, "{pad}l_{} = laser_arena_push_u8({aptr}, (uint8_t)({vs}));", d.0);
                         } else {
-                            let _ = writeln!(self.c, "{pad}(void)laser_arena_push_u8(&l_{}, (uint8_t)({vs}));", arena.0);
+                            let _ = writeln!(self.c, "{pad}(void)laser_arena_push_u8({aptr}, (uint8_t)({vs}));");
                         }
                     } else if ety_ir == Ty::Scalar(ScalarTy::U32) {
                         if let Some(d) = dst {
-                            let _ = writeln!(self.c, "{pad}l_{} = laser_arena_push_u32(&l_{}, (uint32_t)({vs}));", d.0, arena.0);
+                            let _ = writeln!(self.c, "{pad}l_{} = laser_arena_push_u32({aptr}, (uint32_t)({vs}));", d.0);
                         } else {
-                            let _ = writeln!(self.c, "{pad}(void)laser_arena_push_u32(&l_{}, (uint32_t)({vs}));", arena.0);
+                            let _ = writeln!(self.c, "{pad}(void)laser_arena_push_u32({aptr}, (uint32_t)({vs}));");
                         }
                     } else {
                         let ety = c_ty(ety_ir, self.module);
@@ -658,8 +684,7 @@ impl<'a> CEmitter<'a> {
                         let _ = writeln!(self.c, "{pad}{ety} _ap_{tid} = {vs};");
                         let _ = writeln!(
                             self.c,
-                            "{pad}void *_apr_{tid} = laser_arena_push(&l_{}, &_ap_{tid});",
-                            arena.0
+                            "{pad}void *_apr_{tid} = laser_arena_push({aptr}, &_ap_{tid});"
                         );
                         if let Some(d) = dst {
                             let _ = writeln!(self.c, "{pad}l_{} = (_apr_{tid} != NULL);", d.0);
@@ -729,12 +754,17 @@ impl<'a> CEmitter<'a> {
                 } => {
                     let idx_s = self.emit_checked_expr(index, f, indent);
                     let vs = self.emit_checked_expr(value, f, indent);
+                    let aptr = self.addr_of_local(*arena, f);
+                    let alen = if self.is_ptr_param(*arena, f) {
+                        format!("l_{}->len", arena.0)
+                    } else {
+                        format!("l_{}.len", arena.0)
+                    };
                     if !*unchecked || self.opts.force_all_checks {
                         self.checks_emitted += 1;
                         let _ = writeln!(
                             self.c,
-                            "{pad}if ((uint32_t)({idx_s}) >= l_{}.len) return LASER_TRAP_BOUNDS;",
-                            arena.0
+                            "{pad}if ((uint32_t)({idx_s}) >= {alen}) return LASER_TRAP_BOUNDS;"
                         );
                     } else {
                         self.checks_elided += 1;
@@ -744,8 +774,7 @@ impl<'a> CEmitter<'a> {
                     let _ = writeln!(self.c, "{pad}{ety} _asv_{tid} = {vs};");
                     let _ = writeln!(
                         self.c,
-                        "{pad}void *_as_{tid} = laser_arena_slot(&l_{}, (uint32_t)({idx_s}));",
-                        arena.0
+                        "{pad}void *_as_{tid} = laser_arena_slot({aptr}, (uint32_t)({idx_s}));"
                     );
                     let _ = writeln!(
                         self.c,
@@ -765,26 +794,27 @@ impl<'a> CEmitter<'a> {
                     dst, pool, value, ..
                 } => {
                     let vs = self.emit_checked_expr(value, f, indent);
+                    let pptr = self.addr_of_local(*pool, f);
                     let ety = c_ty(value.ty(), self.module);
                     let tid = self.next_tmp();
                     let _ = writeln!(self.c, "{pad}{ety} _piv_{tid} = {vs};");
                     let _ = writeln!(
                         self.c,
-                        "{pad}if (!laser_pool_insert(&l_{}, &_piv_{tid}, &l_{})) {{ l_{}.idx = UINT32_MAX; l_{}.gen = 0u; }}",
-                        pool.0, dst.0, dst.0, dst.0
+                        "{pad}if (!laser_pool_insert({pptr}, &_piv_{tid}, &l_{})) {{ l_{}.idx = UINT32_MAX; l_{}.gen = 0u; }}",
+                        dst.0, dst.0, dst.0
                     );
                 }
                 IrStmt::PoolGet {
                     dst, pool, handle, ..
                 } => {
                     let hs = self.emit_checked_expr(handle, f, indent);
+                    let pptr = self.addr_of_local(*pool, f);
                     let ety = c_ty(f.locals[dst.0 as usize].ty, self.module);
                     let tid = self.next_tmp();
                     self.checks_emitted += 1;
                     let _ = writeln!(
                         self.c,
-                        "{pad}void *_pg_{tid} = laser_pool_get_mut(&l_{}, {hs});",
-                        pool.0
+                        "{pad}void *_pg_{tid} = laser_pool_get_mut({pptr}, {hs});"
                     );
                     let _ = writeln!(
                         self.c,
@@ -800,13 +830,13 @@ impl<'a> CEmitter<'a> {
                 } => {
                     let hs = self.emit_checked_expr(handle, f, indent);
                     let vs = self.emit_checked_expr(value, f, indent);
+                    let pptr = self.addr_of_local(*pool, f);
                     let ety = c_ty(value.ty(), self.module);
                     let tid = self.next_tmp();
                     self.checks_emitted += 1;
                     let _ = writeln!(
                         self.c,
-                        "{pad}void *_pu_{tid} = laser_pool_get_mut(&l_{}, {hs});",
-                        pool.0
+                        "{pad}void *_pu_{tid} = laser_pool_get_mut({pptr}, {hs});"
                     );
                     let _ = writeln!(
                         self.c,
@@ -819,24 +849,26 @@ impl<'a> CEmitter<'a> {
                     dst, pool, handle, ..
                 } => {
                     let hs = self.emit_checked_expr(handle, f, indent);
+                    let pptr = self.addr_of_local(*pool, f);
                     if let Some(d) = dst {
                         let _ = writeln!(
                             self.c,
-                            "{pad}l_{} = laser_pool_remove(&l_{}, {hs});",
-                            d.0, pool.0
+                            "{pad}l_{} = laser_pool_remove({pptr}, {hs});",
+                            d.0
                         );
                     } else {
-                        let _ = writeln!(self.c, "{pad}(void)laser_pool_remove(&l_{}, {hs});", pool.0);
+                        let _ = writeln!(self.c, "{pad}(void)laser_pool_remove({pptr}, {hs});");
                     }
                 }
                 IrStmt::PoolIsLive {
                     dst, pool, handle, ..
                 } => {
                     let hs = self.emit_checked_expr(handle, f, indent);
+                    let pptr = self.addr_of_local(*pool, f);
                     let _ = writeln!(
                         self.c,
-                        "{pad}l_{} = (laser_pool_get_mut(&l_{}, {hs}) != NULL);",
-                        dst.0, pool.0
+                        "{pad}l_{} = (laser_pool_get_mut({pptr}, {hs}) != NULL);",
+                        dst.0
                     );
                 }
                 IrStmt::If {
@@ -964,11 +996,15 @@ impl<'a> CEmitter<'a> {
                     let cf = self.module.func(*callee);
                     let mut cargs = Vec::new();
                     for (idx, (_, a)) in args.iter().enumerate() {
-                        let pass_by_ptr = cf.params.get(idx).is_some_and(|pid| {
-                            let pl = &cf.locals[pid.0 as usize];
-                            is_large_in_record(pl.ty, pl.mode, self.module)
-                        });
-                        cargs.push(self.emit_call_arg(a, pass_by_ptr, f, indent));
+                        let passing = cf
+                            .params
+                            .get(idx)
+                            .map(|pid| {
+                                let pl = &cf.locals[pid.0 as usize];
+                                c_param_passing(pl.ty, pl.mode, &self.module.records)
+                            })
+                            .unwrap_or(ParamPassing::ByVal);
+                        cargs.push(self.emit_call_arg(a, passing, f, indent));
                     }
                     if let Some(d) = dst {
                         cargs.push(format!("&l_{}", d.0));
@@ -996,10 +1032,11 @@ impl<'a> CEmitter<'a> {
                         let imp_opt = self.module.imported_fns.iter().find(|im| im.name == target_fn);
                         let mut cargs = Vec::new();
                         for (idx, (_, a)) in args.iter().enumerate() {
-                            let pass_by_ptr = imp_opt.and_then(|im| im.params.get(idx)).is_some_and(
-                                |(_, m, t, _)| is_large_in_record(*t, *m, self.module),
-                            );
-                            cargs.push(self.emit_call_arg(a, pass_by_ptr, f, indent));
+                            let passing = imp_opt
+                                .and_then(|im| im.params.get(idx))
+                                .map(|(_, m, t, _)| c_param_passing(*t, *m, &self.module.records))
+                                .unwrap_or(ParamPassing::ByVal);
+                            cargs.push(self.emit_call_arg(a, passing, f, indent));
                         }
                         if let Some(d) = dst {
                             cargs.push(format!("&l_{}", d.0));

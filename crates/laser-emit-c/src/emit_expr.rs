@@ -8,29 +8,42 @@ use laser_ir::*;
 use laser_syntax::{BinOp, UnaryOp};
 
 use crate::emit::CEmitter;
-use crate::ffi::{c_ty, is_large_in_record};
+use crate::ffi::c_ty;
+use crate::param_passing::{c_param_passing, ParamPassing};
 
 impl<'a> CEmitter<'a> {
-    pub(crate) fn is_ptr_param(&self, lid: LocalId, f: &IrFunction) -> bool {
+    pub(crate) fn param_passing(&self, lid: LocalId, f: &IrFunction) -> ParamPassing {
         let l = &f.locals[lid.0 as usize];
-        l.is_param && is_large_in_record(l.ty, l.mode, self.module)
+        if !l.is_param {
+            return ParamPassing::ByVal;
+        }
+        c_param_passing(l.ty, l.mode, &self.module.records)
+    }
+
+    pub(crate) fn is_ptr_param(&self, lid: LocalId, f: &IrFunction) -> bool {
+        self.param_passing(lid, f).is_ptr()
+    }
+
+    pub(crate) fn addr_of_local(&self, lid: LocalId, f: &IrFunction) -> String {
+        if self.is_ptr_param(lid, f) {
+            format!("l_{}", lid.0)
+        } else {
+            format!("&l_{}", lid.0)
+        }
     }
 
     pub(crate) fn emit_call_arg(
         &mut self,
         arg: &PureExpr,
-        pass_by_ptr: bool,
+        passing: ParamPassing,
         f: &IrFunction,
         indent: usize,
     ) -> String {
-        if !pass_by_ptr {
+        if !passing.is_ptr() {
             return self.emit_checked_expr(arg, f, indent);
         }
         if let PureExpr::Local(lid, _, _) = arg {
-            if self.is_ptr_param(*lid, f) {
-                return format!("l_{}", lid.0);
-            }
-            return format!("&l_{}", lid.0);
+            return self.addr_of_local(*lid, f);
         }
         let pad = "    ".repeat(indent);
         let vs = self.emit_checked_expr(arg, f, indent);
@@ -44,6 +57,10 @@ impl<'a> CEmitter<'a> {
     pub(crate) fn emit_explicit_drops(&mut self, drops: &[LocalId], f: &IrFunction, indent: usize) {
         let pad = "    ".repeat(indent);
         for &local in drops {
+            // Never drop caller-owned `inout` / `in` pointer parameters!
+            if self.is_ptr_param(local, f) {
+                continue;
+            }
             match f.locals[local.0 as usize].ty {
                 Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => {
                     let _ = writeln!(self.c, "{pad}laser_arena_drop(&l_{});", local.0);
@@ -56,10 +73,72 @@ impl<'a> CEmitter<'a> {
         }
     }
 
+    /// Emit byte-range overlap checks across every mutable (`MutPtr` / `MutSlice`) parameter vs.
+    /// every other pointer/slice parameter (`MutPtr`, `ConstPtr`, `MutSlice`, `Slice`) on
+    /// `@export_abi` entry under `force_all_checks` (Arm 2 ASan/UBSan oracle — `LLP 0017.000 §1.1`).
+    pub(crate) fn emit_export_disjointness_checks(&mut self, f: &IrFunction) {
+        let mut regions: Vec<(bool, String, String)> = Vec::new();
+        for &pid in &f.params {
+            let l = &f.locals[pid.0 as usize];
+            match l.ty {
+                Ty::Slice { elem, writable } => {
+                    let ety = c_ty(Ty::Scalar(elem), self.module);
+                    regions.push((
+                        writable,
+                        format!("(uintptr_t)l_{}.ptr", pid.0),
+                        format!("((size_t)l_{}.len * sizeof({ety}))", pid.0),
+                    ));
+                }
+                Ty::SlabView(rid) => {
+                    let rname = &self.module.record(rid).name;
+                    regions.push((
+                        false,
+                        format!("(uintptr_t)l_{}.ptr", pid.0),
+                        format!("((size_t)l_{}.len * sizeof({rname}))", pid.0),
+                    ));
+                }
+                _ => match c_param_passing(l.ty, l.mode, &self.module.records) {
+                    ParamPassing::MutPtr => {
+                        regions.push((
+                            true,
+                            format!("(uintptr_t)l_{}", pid.0),
+                            format!("sizeof(*l_{})", pid.0),
+                        ));
+                    }
+                    ParamPassing::ConstPtr => {
+                        regions.push((
+                            false,
+                            format!("(uintptr_t)l_{}", pid.0),
+                            format!("sizeof(*l_{})", pid.0),
+                        ));
+                    }
+                    ParamPassing::ByVal => {}
+                },
+            }
+        }
+        for i in 0..regions.len() {
+            for j in (i + 1)..regions.len() {
+                if !regions[i].0 && !regions[j].0 {
+                    continue; // read/read overlap is always legal!
+                }
+                let (_, ref p1, ref s1) = regions[i];
+                let (_, ref p2, ref s2) = regions[j];
+                let _ = writeln!(
+                    self.c,
+                    "    if (({s1}) > 0u && ({s2}) > 0u && ({p1}) < ({p2}) + ({s2}) && ({p2}) < ({p1}) + ({s1})) return LASER_TRAP_CONTRACT;"
+                );
+            }
+        }
+    }
+
     pub(crate) fn emit_assign_pure(&mut self, dst: LocalId, value: &PureExpr, f: &IrFunction, indent: usize) {
         let pad = "    ".repeat(indent);
         let vs = self.emit_checked_expr(value, f, indent);
-        let _ = writeln!(self.c, "{pad}l_{} = {vs};", dst.0);
+        if self.param_passing(dst, f) == ParamPassing::MutPtr {
+            let _ = writeln!(self.c, "{pad}*l_{} = {vs};", dst.0);
+        } else {
+            let _ = writeln!(self.c, "{pad}l_{} = {vs};", dst.0);
+        }
     }
 
     pub(crate) fn emit_checked_expr(&mut self, expr: &PureExpr, f: &IrFunction, indent: usize) -> String {

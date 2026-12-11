@@ -574,6 +574,7 @@ static LASER_ALWAYS_INLINE void laser_pool_drop(LaserPool *p) {
 
 #endif /* LASER_RT_H */
 
+
 typedef struct {
     uint64_t id;
     uint32_t channel_id;

@@ -165,6 +165,24 @@ fn check_fn_laws(
 
     for &pid in &f.params {
         let l = &f.locals[pid.0 as usize];
+        // `out` parameter ownership restriction (`LLP 0017.000 §1.1`):
+        // forbid `out` on `AffineRaii`, `LinearProtocol`, and `Sum` (return by value/move instead!).
+        if l.mode == ParamMode::Out {
+            let bad_out = l.ty.ownership_in(records) != OwnershipKind::Copy
+                || matches!(l.ty, Ty::Sum(_));
+            if bad_out {
+                diags.push(Diagnostic {
+                    code: "LSR1011",
+                    severity: Severity::Error,
+                    span: l.span,
+                    message: format!(
+                        "`out` parameter `{}` cannot have owned container, linear, or `sum` type",
+                        l.name
+                    ),
+                    hint: Some("Return owned containers (`Arena`/`Pool`) and `sum` types by value instead of `out`.".into()),
+                });
+            }
+        }
         if l.mode == ParamMode::Move {
             match l.ty.ownership_in(records) {
                 OwnershipKind::LinearProtocol => {
@@ -243,6 +261,21 @@ fn check_stmts(
             }
             IrStmt::Assign { dst, value, span } => {
                 check_expr_reads(f, records, value, locks, live_linear, live_affine, *span, diags);
+                let dl = &f.locals[dst.0 as usize];
+                if dl.is_param
+                    && matches!(dl.ty, Ty::Slice { .. } | Ty::SlabView(_))
+                {
+                    diags.push(Diagnostic {
+                        code: "LSR1010",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: format!(
+                            "cannot rebind slice/view parameter descriptor `{}` inside callee (LLP 0017.000 §1.1)",
+                            dl.name
+                        ),
+                        hint: Some("Mutate elements via `.set(i, v)` or bind a fresh local `let` view instead.".into()),
+                    });
+                }
                 check_lock_conflict(
                     f,
                     ActiveLock {

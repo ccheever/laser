@@ -5,12 +5,14 @@
 pub mod emit;
 mod emit_expr;
 pub mod ffi;
+pub mod param_passing;
 pub mod rt_h;
 
 pub use emit::{
     compile_c_to_executable, compile_c_to_object, emit_module, EmitOptions, EmittedBundle,
 };
 pub use ffi::{emit_c_header, emit_rust_ffi};
+pub use param_passing::{c_param_passing, ParamPassing};
 pub use rt_h::LASER_RT_H;
 
 #[cfg(test)]
@@ -463,5 +465,260 @@ int main(void) {
         assert_eq!(String::from_utf8_lossy(&o1.stdout).trim(), format!("0 {expected}"));
         assert_eq!(o1.stdout, o2.stdout);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn step_0b_inout_out_mutptr_all_types_cross_module_havoc_and_negative_laws() {
+        // 1. Positive 3-arm parity across ALL mutable parameter types:
+        //    Scalar (inout/out), Record (inout/out), Sum (inout), FixedArray (inout/out),
+        //    Arena (inout), Pool (inout), AND cross-module .lsri ABI agreement!
+        let lib_src = r#"
+pub record Pair {
+  a: u32
+  b: u32
+}
+
+pub sum State {
+  Idle
+  Active(val: u32)
+}
+
+pub fn bump_scalar(inout x: u32, out y: u32) -> u32
+  facets: no_gc
+{
+  x = x +% 7
+  y = x +% 3
+  return y
+}
+
+pub fn bump_pair(inout p: Pair, out q: Pair) -> u32
+  facets: no_gc
+{
+  p.a = p.a +% 10
+  p.b = p.b +% 20
+  q = Pair(a: p.a +% 1, b: p.b +% 2)
+  return q.a +% q.b
+}
+
+pub fn flip_sum(inout st: State) -> u32
+  facets: no_gc
+{
+  match st {
+    State.Idle => {
+      st = State.Active(val: 99)
+      return 1
+    }
+    State.Active(v) => {
+      st = State.Active(val: v +% 1)
+      return v
+    }
+  }
+}
+
+pub fn bump_fixed(inout arr: FixedArray[u32, 4], out copy_out: FixedArray[u32, 4]) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var i: u32 = 0
+  while i < 4 {
+    let nv: u32 = arr.at(i) +% (i +% 1)
+    arr.set(i, nv)
+    copy_out.set(i, nv *% 2)
+    i = i +% 1
+  }
+  return arr.at(3)
+}
+
+pub fn push_arena_and_pool(inout ar: Arena[u32], inout pl: Pool[Pair]) -> u32
+  facets: no_gc
+{
+  let _: bool = ar.push(42)
+  let h: Handle[Pair] = pl.insert(Pair(a: 5, b: 6))
+  if pl.is_live(h) {
+    let got: Pair = pl.get(h)
+    return got.a +% got.b +% ar.len
+  }
+  return 0
+}
+"#;
+        let app_src = r#"
+use mutlib.{Pair, State, bump_scalar, bump_pair, flip_sum, bump_fixed, push_arena_and_pool}
+
+pub fn run_all_mutptr() -> u32
+  facets: fuel, no_gc
+{
+  var x: u32 = 5
+  var y: u32 = 999
+  let _: u32 = bump_scalar(inout x: x, out y: y)
+
+  var p: Pair = Pair(a: 1, b: 2)
+  var q: Pair = Pair(a: 0, b: 0)
+  let _: u32 = bump_pair(inout p: p, out q: q)
+
+  var st: State = State.Idle
+  let _: u32 = flip_sum(inout st: st)
+  let s_after: u32 = flip_sum(inout st: st)
+
+  var fa: FixedArray[u32, 4] = fixed_new()
+  var fb: FixedArray[u32, 4] = fixed_new()
+  fa.set(0, 10)
+  fa.set(3, 20)
+  let _: u32 = bump_fixed(inout arr: fa, out copy_out: fb)
+
+  var ar: Arena[u32] = arena_new(4096)
+  var pl: Pool[Pair] = pool_new(8)
+  let ap: u32 = push_arena_and_pool(inout ar: ar, inout pl: pl)
+
+  // Expected: x=12, y=15, p.a=11, p.b=22, q.a=12, q.b=24, s_after=99,
+  //           fa[0]=11, fa[3]=24, fb[3]=48, ap=5+6+1=12, ar.len=1, pl.len=1
+  // Sum = 12+15+11+22+12+24+99+11+24+48+12+1+1 = 292
+  return (((((((((((x +% y) +% p.a) +% p.b) +% q.a) +% q.b) +% s_after) +% fa.at(0)) +% fa.at(3)) +% fb.at(3)) +% ap) +% ar.len) +% pl.len
+}
+"#;
+        let mut srcs = std::collections::BTreeMap::new();
+        srcs.insert("mutlib".into(), lib_src.into());
+        srcs.insert("mutapp".into(), app_src.into());
+        let mut prog = laser_ir::elaborate_program(&srcs);
+        assert!(
+            !prog.has_errors(),
+            "mutptr errors: {:?} / {:?}",
+            prog.diagnostics,
+            prog.modules.iter().map(|m| &m.diagnostics).collect::<Vec<_>>()
+        );
+        let rep0 = verify_module(&mut prog.modules[0]);
+        assert!(rep0.repair_queue.is_empty(), "mutlib residuals: {:?}", rep0.repair_queue);
+        let _ = verify_module(&mut prog.modules[1]);
+
+        let b_lib = emit_module(&prog.modules[0], EmitOptions::default());
+        let b_app = emit_module(&prog.modules[1], EmitOptions::default());
+        let b_lib_ck = emit_module(
+            &prog.modules[0],
+            EmitOptions {
+                force_all_checks: true,
+                static_internal: true,
+                header_inline: false,
+            },
+        );
+        let b_app_ck = emit_module(
+            &prog.modules[1],
+            EmitOptions {
+                force_all_checks: true,
+                static_internal: true,
+                header_inline: false,
+            },
+        );
+        // Verify C header & C source agree on MutPtr (`*`) and NEVER emit `restrict`!
+        assert!(b_lib.c_header.contains("uint32_t * x, uint32_t * y"));
+        assert!(b_lib.c_header.contains("Pair * p, Pair * q"));
+        assert!(b_lib.c_header.contains("LaserArena * ar, LaserPool * pl"));
+        let body_after_rt = b_lib.c_source.split("#endif /* LASER_RT_H */").nth(1).unwrap();
+        assert!(!body_after_rt.contains("restrict"), "Phase 3.5 omits C11 restrict!");
+
+        // Compile & link both TUs (-O3 + ASan/UBSan) AND test `@export_abi` byte-range overlap trap!
+        let dir = std::env::temp_dir().join("laser_step0b_mutptr_test");
+        let _ = std::fs::create_dir_all(&dir);
+        let o_lib = dir.join("mutlib.o");
+        let o_app = dir.join("mutapp.o");
+        compile_c_to_object(&b_lib.c_source, &o_lib, "-O3", false).expect("mutlib O3");
+        compile_c_to_object(&b_app.c_source, &o_app, "-O3", false).expect("mutapp O3");
+        let o_lib_ck = dir.join("mutlib_ck.o");
+        let o_app_ck = dir.join("mutapp_ck.o");
+        compile_c_to_object(&b_lib_ck.c_source, &o_lib_ck, "-O1", true).expect("mutlib ASan");
+        compile_c_to_object(&b_app_ck.c_source, &o_app_ck, "-O1", true).expect("mutapp ASan");
+
+        let driver = r#"
+#include <stdio.h>
+#include <stdint.h>
+extern uint32_t laser_run_all_mutptr(uint32_t *out_ret);
+extern uint32_t laser_bump_scalar(uint32_t *x, uint32_t *y, uint32_t *out_ret);
+int main(void) {
+    uint32_t r = 0u;
+    uint32_t st = laser_run_all_mutptr(&r);
+    uint32_t aliased = 5u, out = 0u;
+    uint32_t st_alias = laser_bump_scalar(&aliased, &aliased, &out);
+    printf("%u %u %u\n", st, r, st_alias);
+    return (st == 0u && r == 292u) ? 0 : 1;
+}
+"#;
+        let drv = dir.join("driver.c");
+        std::fs::write(&drv, driver).unwrap();
+        let bin_fast = dir.join("fast");
+        let bin_asan = dir.join("asan");
+        assert!(Command::new("clang")
+            .args(["-std=c11", "-O3", "-fuse-ld=lld"])
+            .args([&drv, &o_lib, &o_app])
+            .arg("-o")
+            .arg(&bin_fast)
+            .status()
+            .unwrap()
+            .success());
+        assert!(Command::new("clang")
+            .args(["-std=c11", "-O1", "-fsanitize=address,undefined", "-fno-sanitize-recover=all"])
+            .args([&drv, &o_lib_ck, &o_app_ck])
+            .arg("-o")
+            .arg(&bin_asan)
+            .status()
+            .unwrap()
+            .success());
+        let out_fast = Command::new(&bin_fast).output().unwrap();
+        let out_asan = Command::new(&bin_asan).output().unwrap();
+        assert!(out_fast.status.success(), "{}", String::from_utf8_lossy(&out_fast.stderr));
+        assert!(out_asan.status.success(), "{}", String::from_utf8_lossy(&out_asan.stderr));
+        // Arm 1 (-O3): st=0, r=292; Arm 2 (ASan force_all_checks): catches aliased (&x, &x) -> LASER_TRAP_CONTRACT (4)!
+        assert_eq!(String::from_utf8_lossy(&out_fast.stdout).trim(), "0 292 0");
+        assert_eq!(String::from_utf8_lossy(&out_asan.stdout).trim(), "0 292 4");
+        let _ = std::fs::remove_dir_all(&dir);
+
+        // 2. Negative Tier-0 checks: `out Arena`, `out Sum`, `MutSlice` rebinding, `move` of `inout`,
+        //    and aliasing `f(inout x, inout x)` / `f(in rec.a, inout rec)` MUST be rejected!
+        let bad_src = r#"
+sum E { A, B }
+record R { a: u32, b: u32 }
+fn bad_out_arena(out ar: Arena[u32]) -> u32 { return 0 }
+fn bad_out_sum(out e: E) -> u32 { return 0 }
+fn bad_rebind_slice(inout s: MutSlice[u8], in t: MutSlice[u8]) -> u32 {
+  s = t
+  return 0
+}
+fn consume_arena(move a: Arena[u32]) -> u32 { return a.len }
+fn bad_move_inout(inout a: Arena[u32]) -> u32 {
+  return consume_arena(move a)
+}
+fn take_both(in v: u32, inout r: R) -> u32 { return v +% r.a }
+fn bad_alias() -> u32 {
+  var r: R = R(a: 1, b: 2)
+  return take_both(v: r.a, inout r: r)
+}
+"#;
+        let bad_ir = laser_ir::elaborate_source("bad_mut", bad_src);
+        let codes: Vec<&str> = bad_ir.diagnostics.iter().map(|d| d.code).collect();
+        assert!(codes.contains(&"LSR1011"), "expected LSR1011 for out Arena/Sum: {codes:?}");
+        assert!(codes.contains(&"LSR1010"), "expected LSR1010 for MutSlice rebinding: {codes:?}");
+        assert!(codes.contains(&"LSR1012"), "expected LSR1012 for moving inout param: {codes:?}");
+        assert!(codes.contains(&"LSR1003"), "expected LSR1003 for aliasing r.a and inout r: {codes:?}");
+
+        // 3. Negative Tier-1 `inout` havoc test: proving `idx < s.len` BEFORE calling `mut_idx(inout idx)`
+        //    MUST NOT delete the subsequent `s.at(idx)` bounds check!
+        let havoc_src = r#"
+fn mut_idx(inout i: u32) -> u32 {
+  i = 999999
+  return 0
+}
+pub fn bad_havoc(in s: Slice[u8]) -> u8 {
+  var idx: u32 = 0
+  if idx < s.len {
+    let _: u32 = mut_idx(inout i: idx)
+    return s.at(idx)
+  }
+  return 0
+}
+"#;
+        let mut havoc_ir = laser_ir::elaborate_source("havoc_test", havoc_src);
+        assert!(!havoc_ir.has_errors(), "{:?}", havoc_ir.diagnostics);
+        let havoc_rep = verify_module(&mut havoc_ir);
+        assert!(
+            !havoc_rep.repair_queue.is_empty(),
+            "verify_t1 MUST havoc `inout idx` so `s.at(idx)` keeps its bounds check!"
+        );
     }
 }

@@ -90,7 +90,10 @@ impl<'a> PilotState<'a> {
         let f = &self.module.functions[fn_id.0 as usize];
         let mut env: Vec<Val> = vec![Val::Unit; f.locals.len()];
         for (i, &pid) in f.params.iter().enumerate() {
-            if let Some(a) = args.get(i) {
+            let l = &f.locals[pid.0 as usize];
+            if l.mode == laser_syntax::ParamMode::Out && !matches!(l.ty, Ty::Slice { .. } | Ty::SlabView(_)) {
+                env[pid.0 as usize] = self.default_val_for_ty(l.ty);
+            } else if let Some(a) = args.get(i) {
                 env[pid.0 as usize] = a.clone();
             }
         }
@@ -118,10 +121,16 @@ impl<'a> PilotState<'a> {
             Err(t) => ExecOutcome::Trap(t),
         };
 
-        // Write back mutated `out`/`inout` params so callers observe slice/record mutations!
-        for (i, &pid) in f.params.iter().enumerate() {
-            if i < args.len() {
-                args[i] = env[pid.0 as usize].clone();
+        // Write back ONLY `out`/`inout` params on non-trap exits (step-terminal trap semantics,
+        // `LLP 0017.000 §1.1`).
+        if !matches!(res, ExecOutcome::Trap(_)) {
+            for (i, &pid) in f.params.iter().enumerate() {
+                let mode = f.locals[pid.0 as usize].mode;
+                if matches!(mode, laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out)
+                    && i < args.len()
+                {
+                    args[i] = env[pid.0 as usize].clone();
+                }
             }
         }
 
@@ -449,9 +458,11 @@ impl<'a> PilotState<'a> {
                     match self.eval_fn_id(*callee, &mut cvals) {
                         ExecOutcome::Return(rv) => {
                             // Propagate mutated `out`/`inout` args back into caller locals.
-                            for (i, (_, a)) in args.iter().enumerate() {
-                                if let PureExpr::Local(lid, _, _) = a {
-                                    env[lid.0 as usize] = cvals[i].clone();
+                            for (i, (m, a)) in args.iter().enumerate() {
+                                if matches!(m, laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out) {
+                                    if let PureExpr::Local(lid, _, _) = a {
+                                        env[lid.0 as usize] = cvals[i].clone();
+                                    }
                                 }
                             }
                             if let Some(d) = dst {
@@ -459,6 +470,13 @@ impl<'a> PilotState<'a> {
                             }
                         }
                         ExecOutcome::Fail(ev) => {
+                            for (i, (m, a)) in args.iter().enumerate() {
+                                if matches!(m, laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out) {
+                                    if let PureExpr::Local(lid, _, _) = a {
+                                        env[lid.0 as usize] = cvals[i].clone();
+                                    }
+                                }
+                            }
                             for &lid in on_err_drops {
                                 env[lid.0 as usize] = Val::Unit;
                             }
@@ -807,6 +825,30 @@ impl<'a> PilotState<'a> {
             }
         }
         Ok(Flow::Next)
+    }
+
+    fn default_val_for_ty(&self, ty: Ty) -> Val {
+        match ty {
+            Ty::Scalar(ScalarTy::Bool) => Val::Bool(false),
+            Ty::Scalar(ScalarTy::F32 | ScalarTy::F64) => Val::Float(0.0),
+            Ty::Scalar(ScalarTy::Unit) => Val::Unit,
+            Ty::Scalar(_) => Val::Int(0),
+            Ty::Record(rid) => {
+                let r = self.module.record(rid);
+                Val::Record(
+                    rid,
+                    r.fields.iter().map(|f| self.default_val_for_ty(f.ty)).collect(),
+                )
+            }
+            Ty::FixedArray { elem, len } => {
+                if elem == ScalarTy::U8 {
+                    Val::Bytes(vec![0u8; len as usize])
+                } else {
+                    Val::Slice(vec![self.default_val_for_ty(Ty::Scalar(elem)); len as usize])
+                }
+            }
+            _ => Val::Unit,
+        }
     }
 
     fn eval_int(&self, expr: &PureExpr, f: &IrFunction, env: &[Val]) -> Result<i128, PilotTrap> {

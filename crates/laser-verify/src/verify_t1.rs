@@ -565,7 +565,11 @@ impl<'a> FnVerifier<'a> {
                                 }
                                 if let Some(&lv) = self.vmap.len_var.get(lid) {
                                     oct.forget(lv);
-                                    oct.add_range(lv, 0, i32::MAX as i128);
+                                    if let Ty::FixedArray { len, .. } = self.locals[lid.0 as usize].ty {
+                                        oct.add_range(lv, len as i128, len as i128);
+                                    } else {
+                                        oct.add_range(lv, 0, i32::MAX as i128);
+                                    }
                                 }
                             }
                         }

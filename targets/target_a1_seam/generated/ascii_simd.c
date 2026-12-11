@@ -575,6 +575,7 @@ static LASER_ALWAYS_INLINE void laser_pool_drop(LaserPool *p) {
 #endif /* LASER_RT_H */
 
 
+
 uint32_t laser_is_ascii_simd(LaserSliceU8 l_0, bool *out_ret);
 uint32_t laser_test_ascii_simd_basic(bool *out_ret);
 

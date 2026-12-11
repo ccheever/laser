@@ -595,7 +595,7 @@ static const uint8_t laser_rom_hmac_sha256_SHA256_K_ROM[256] = {152u, 47u, 138u,
 static const uint8_t laser_rom_hmac_sha256_HEX_LOWER_ROM[16] = {48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u};
 
 static uint32_t laser_rotr32(uint32_t l_0, uint32_t l_1, uint32_t *out_ret);
-static uint32_t laser_sha256_compress(const LaserFixed_u32_8 * l_0, const LaserFixed_u8_64 * l_1, LaserFixed_u32_8 *out_ret);
+static uint32_t laser_sha256_compress(LaserFixed_u32_8 * l_0, const LaserFixed_u8_64 * l_1, uint32_t *out_ret);
 static uint32_t laser_sha256_init_state(LaserFixed_u32_8 *out_ret);
 static uint32_t laser_sha256_prefixed(uint32_t l_0, const LaserFixed_u8_64 * l_1, LaserSliceU8 l_2, LaserFixed_u8_32 *out_ret);
 static uint32_t laser_sha256_outer_hmac(const LaserFixed_u8_64 * l_0, const LaserFixed_u8_32 * l_1, LaserFixed_u8_32 *out_ret);
@@ -611,7 +611,7 @@ static uint32_t laser_rotr32(uint32_t l_0, uint32_t l_1, uint32_t *out_ret) {
     return LASER_OK;
 }
 
-static uint32_t laser_sha256_compress(const LaserFixed_u32_8 * l_0, const LaserFixed_u8_64 * l_1, LaserFixed_u32_8 *out_ret) {
+static uint32_t laser_sha256_compress(LaserFixed_u32_8 * l_0, const LaserFixed_u8_64 * l_1, uint32_t *out_ret) {
     LaserFixed_u32_64 l_2 = {0};
     uint32_t l_3 = 0;
     uint32_t l_4 = 0;
@@ -674,7 +674,7 @@ static uint32_t laser_sha256_compress(const LaserFixed_u32_8 * l_0, const LaserF
     uint32_t l_61 = 0;
     uint32_t l_62 = 0;
     uint32_t l_63 = 0;
-    LaserFixed_u32_8 l_64 = {0};
+    uint32_t l_64 = 0;
     uint32_t l_65 = 0;
     uint32_t l_66 = 0;
     uint32_t l_67 = 0;
@@ -682,7 +682,6 @@ static uint32_t laser_sha256_compress(const LaserFixed_u32_8 * l_0, const LaserF
     uint32_t l_69 = 0;
     uint32_t l_70 = 0;
     uint32_t l_71 = 0;
-    uint32_t l_72 = 0;
     l_2 = ((LaserFixed_u32_64){0});
     l_3 = 0u;
     while (((l_3) < (16u))) {
@@ -801,24 +800,23 @@ static uint32_t laser_sha256_compress(const LaserFixed_u32_8 * l_0, const LaserF
         l_31 = laser_u32_add_wrap(l_57, l_63);
         l_46 = laser_u32_add_wrap(l_46, 1u);
     }
-    l_64 = ((LaserFixed_u32_8){0});
-    l_65 = l_0->data[0u];
-    l_64.data[0u] = laser_u32_add_wrap(l_65, l_31);
-    l_66 = l_0->data[1u];
-    l_64.data[1u] = laser_u32_add_wrap(l_66, l_33);
-    l_67 = l_0->data[2u];
-    l_64.data[2u] = laser_u32_add_wrap(l_67, l_35);
-    l_68 = l_0->data[3u];
-    l_64.data[3u] = laser_u32_add_wrap(l_68, l_37);
-    l_69 = l_0->data[4u];
-    l_64.data[4u] = laser_u32_add_wrap(l_69, l_39);
-    l_70 = l_0->data[5u];
-    l_64.data[5u] = laser_u32_add_wrap(l_70, l_41);
-    l_71 = l_0->data[6u];
-    l_64.data[6u] = laser_u32_add_wrap(l_71, l_43);
-    l_72 = l_0->data[7u];
-    l_64.data[7u] = laser_u32_add_wrap(l_72, l_45);
-    *out_ret = l_64;
+    l_64 = l_0->data[0u];
+    l_0->data[0u] = laser_u32_add_wrap(l_64, l_31);
+    l_65 = l_0->data[1u];
+    l_0->data[1u] = laser_u32_add_wrap(l_65, l_33);
+    l_66 = l_0->data[2u];
+    l_0->data[2u] = laser_u32_add_wrap(l_66, l_35);
+    l_67 = l_0->data[3u];
+    l_0->data[3u] = laser_u32_add_wrap(l_67, l_37);
+    l_68 = l_0->data[4u];
+    l_0->data[4u] = laser_u32_add_wrap(l_68, l_39);
+    l_69 = l_0->data[5u];
+    l_0->data[5u] = laser_u32_add_wrap(l_69, l_41);
+    l_70 = l_0->data[6u];
+    l_0->data[6u] = laser_u32_add_wrap(l_70, l_43);
+    l_71 = l_0->data[7u];
+    l_0->data[7u] = laser_u32_add_wrap(l_71, l_45);
+    *out_ret = 0u;
     return LASER_OK;
 }
 
@@ -841,27 +839,31 @@ static uint32_t laser_sha256_prefixed(uint32_t l_0, const LaserFixed_u8_64 * l_1
     LaserFixed_u32_8 l_3 = {0};
     LaserFixed_u32_8 l_4 = {0};
     uint64_t l_5 = 0;
-    LaserFixed_u32_8 l_6 = {0};
-    LaserFixed_u8_64 l_7 = {0};
-    uint32_t l_8 = 0;
+    uint32_t l_6 = 0;
+    uint32_t l_7 = 0;
+    LaserFixed_u8_64 l_8 = {0};
     uint32_t l_9 = 0;
     uint32_t l_10 = 0;
-    uint8_t l_11 = 0;
-    LaserFixed_u32_8 l_12 = {0};
+    uint32_t l_11 = 0;
+    uint8_t l_12 = 0;
     uint32_t l_13 = 0;
     uint32_t l_14 = 0;
     uint32_t l_15 = 0;
     uint32_t l_16 = 0;
-    uint8_t l_17 = 0;
-    LaserFixed_u32_8 l_18 = {0};
-    uint32_t l_19 = 0;
-    uint64_t l_20 = 0;
-    LaserFixed_u32_8 l_21 = {0};
-    LaserFixed_u8_32 l_22 = {0};
-    uint32_t l_23 = 0;
+    uint32_t l_17 = 0;
+    uint32_t l_18 = 0;
+    uint8_t l_19 = 0;
+    uint32_t l_20 = 0;
+    uint32_t l_21 = 0;
+    uint32_t l_22 = 0;
+    uint64_t l_23 = 0;
     uint32_t l_24 = 0;
     uint32_t l_25 = 0;
-    uint32_t l_26 = 0;
+    LaserFixed_u8_32 l_26 = {0};
+    uint32_t l_27 = 0;
+    uint32_t l_28 = 0;
+    uint32_t l_29 = 0;
+    uint32_t l_30 = 0;
     uint32_t _st_10 = laser_sha256_init_state(&l_3);
     if (_st_10 != LASER_OK) {
         return _st_10;
@@ -873,103 +875,105 @@ static uint32_t laser_sha256_prefixed(uint32_t l_0, const LaserFixed_u8_64 * l_1
         if (_st_11 != LASER_OK) {
             return _st_11;
         }
-        l_4 = l_6;
+        l_7 = l_6;
         l_5 = laser_u64_add_wrap(l_5, UINT64_C(64));
     }
-    l_7 = ((LaserFixed_u8_64){0});
-    l_8 = 0u;
-    while (((laser_u32_sub_wrap(l_2.len, l_8)) >= (64u))) {
-        l_9 = 0u;
-        while (((l_9) < (64u))) {
-            l_10 = laser_u32_add_wrap(l_8, l_9);
-            if ((l_10) < (l_2.len)) {
-                l_11 = l_2.ptr[l_10];
-                l_7.data[l_9] = l_11;
+    l_8 = ((LaserFixed_u8_64){0});
+    l_9 = 0u;
+    while (((laser_u32_sub_wrap(l_2.len, l_9)) >= (64u))) {
+        l_10 = 0u;
+        while (((l_10) < (64u))) {
+            l_11 = laser_u32_add_wrap(l_9, l_10);
+            if ((l_11) < (l_2.len)) {
+                l_12 = l_2.ptr[l_11];
+                l_8.data[l_10] = l_12;
             }
-            l_9 = laser_u32_add_wrap(l_9, 1u);
+            l_10 = laser_u32_add_wrap(l_10, 1u);
         }
-        uint32_t _st_12 = laser_sha256_compress(&l_4, &l_7, &l_12);
+        uint32_t _st_12 = laser_sha256_compress(&l_4, &l_8, &l_13);
         if (_st_12 != LASER_OK) {
             return _st_12;
         }
-        l_4 = l_12;
-        l_8 = laser_u32_add_wrap(l_8, 64u);
+        l_14 = l_13;
+        l_9 = laser_u32_add_wrap(l_9, 64u);
     }
-    l_13 = laser_u32_sub_wrap(l_2.len, l_8);
-    l_14 = 0u;
-    while (((l_14) < (64u))) {
-        l_7.data[l_14] = (uint8_t)0u;
-        l_14 = laser_u32_add_wrap(l_14, 1u);
+    l_15 = laser_u32_sub_wrap(l_2.len, l_9);
+    l_16 = 0u;
+    while (((l_16) < (64u))) {
+        l_8.data[l_16] = (uint8_t)0u;
+        l_16 = laser_u32_add_wrap(l_16, 1u);
     }
-    l_15 = 0u;
-    while (((((l_15) < (l_13))) && (((l_15) < (64u))))) {
-        l_16 = laser_u32_add_wrap(l_8, l_15);
-        if ((l_16) < (l_2.len)) {
-            l_17 = l_2.ptr[l_16];
-            l_7.data[l_15] = l_17;
+    l_17 = 0u;
+    while (((((l_17) < (l_15))) && (((l_17) < (64u))))) {
+        l_18 = laser_u32_add_wrap(l_9, l_17);
+        if ((l_18) < (l_2.len)) {
+            l_19 = l_2.ptr[l_18];
+            l_8.data[l_17] = l_19;
         }
-        l_15 = laser_u32_add_wrap(l_15, 1u);
+        l_17 = laser_u32_add_wrap(l_17, 1u);
     }
-    if ((l_13) < (64u)) {
-        l_7.data[l_13] = (uint8_t)128u;
+    if ((l_15) < (64u)) {
+        l_8.data[l_15] = (uint8_t)128u;
     }
-    if ((l_13) >= (56u)) {
-        uint32_t _st_13 = laser_sha256_compress(&l_4, &l_7, &l_18);
+    if ((l_15) >= (56u)) {
+        uint32_t _st_13 = laser_sha256_compress(&l_4, &l_8, &l_20);
         if (_st_13 != LASER_OK) {
             return _st_13;
         }
-        l_4 = l_18;
-        l_19 = 0u;
-        while (((l_19) < (64u))) {
-            l_7.data[l_19] = (uint8_t)0u;
-            l_19 = laser_u32_add_wrap(l_19, 1u);
+        l_21 = l_20;
+        l_22 = 0u;
+        while (((l_22) < (64u))) {
+            l_8.data[l_22] = (uint8_t)0u;
+            l_22 = laser_u32_add_wrap(l_22, 1u);
         }
     }
-    l_20 = laser_u64_mul_wrap(l_5, UINT64_C(8));
-    l_7.data[56u] = ((uint8_t)(((((l_20) >> (UINT64_C(56)))) & (UINT64_C(255)))));
-    l_7.data[57u] = ((uint8_t)(((((l_20) >> (UINT64_C(48)))) & (UINT64_C(255)))));
-    l_7.data[58u] = ((uint8_t)(((((l_20) >> (UINT64_C(40)))) & (UINT64_C(255)))));
-    l_7.data[59u] = ((uint8_t)(((((l_20) >> (UINT64_C(32)))) & (UINT64_C(255)))));
-    l_7.data[60u] = ((uint8_t)(((((l_20) >> (UINT64_C(24)))) & (UINT64_C(255)))));
-    l_7.data[61u] = ((uint8_t)(((((l_20) >> (UINT64_C(16)))) & (UINT64_C(255)))));
-    l_7.data[62u] = ((uint8_t)(((((l_20) >> (UINT64_C(8)))) & (UINT64_C(255)))));
-    l_7.data[63u] = ((uint8_t)(((l_20) & (UINT64_C(255)))));
-    uint32_t _st_14 = laser_sha256_compress(&l_4, &l_7, &l_21);
+    l_23 = laser_u64_mul_wrap(l_5, UINT64_C(8));
+    l_8.data[56u] = ((uint8_t)(((((l_23) >> (UINT64_C(56)))) & (UINT64_C(255)))));
+    l_8.data[57u] = ((uint8_t)(((((l_23) >> (UINT64_C(48)))) & (UINT64_C(255)))));
+    l_8.data[58u] = ((uint8_t)(((((l_23) >> (UINT64_C(40)))) & (UINT64_C(255)))));
+    l_8.data[59u] = ((uint8_t)(((((l_23) >> (UINT64_C(32)))) & (UINT64_C(255)))));
+    l_8.data[60u] = ((uint8_t)(((((l_23) >> (UINT64_C(24)))) & (UINT64_C(255)))));
+    l_8.data[61u] = ((uint8_t)(((((l_23) >> (UINT64_C(16)))) & (UINT64_C(255)))));
+    l_8.data[62u] = ((uint8_t)(((((l_23) >> (UINT64_C(8)))) & (UINT64_C(255)))));
+    l_8.data[63u] = ((uint8_t)(((l_23) & (UINT64_C(255)))));
+    uint32_t _st_14 = laser_sha256_compress(&l_4, &l_8, &l_24);
     if (_st_14 != LASER_OK) {
         return _st_14;
     }
-    l_4 = l_21;
-    l_22 = ((LaserFixed_u8_32){0});
-    l_23 = 0u;
-    while (((l_23) < (8u))) {
-        l_24 = l_4.data[l_23];
-        l_25 = l_24;
-        l_26 = laser_u32_mul_wrap(l_23, 4u);
-        if ((l_26) <= (28u)) {
-            l_22.data[l_26] = ((uint8_t)(((((l_25) >> (24u))) & (255u))));
-            l_22.data[laser_u32_add_wrap(l_26, 1u)] = ((uint8_t)(((((l_25) >> (16u))) & (255u))));
-            l_22.data[laser_u32_add_wrap(l_26, 2u)] = ((uint8_t)(((((l_25) >> (8u))) & (255u))));
-            l_22.data[laser_u32_add_wrap(l_26, 3u)] = ((uint8_t)(((l_25) & (255u))));
+    l_25 = l_24;
+    l_26 = ((LaserFixed_u8_32){0});
+    l_27 = 0u;
+    while (((l_27) < (8u))) {
+        l_28 = l_4.data[l_27];
+        l_29 = l_28;
+        l_30 = laser_u32_mul_wrap(l_27, 4u);
+        if ((l_30) <= (28u)) {
+            l_26.data[l_30] = ((uint8_t)(((((l_29) >> (24u))) & (255u))));
+            l_26.data[laser_u32_add_wrap(l_30, 1u)] = ((uint8_t)(((((l_29) >> (16u))) & (255u))));
+            l_26.data[laser_u32_add_wrap(l_30, 2u)] = ((uint8_t)(((((l_29) >> (8u))) & (255u))));
+            l_26.data[laser_u32_add_wrap(l_30, 3u)] = ((uint8_t)(((l_29) & (255u))));
         }
-        l_23 = laser_u32_add_wrap(l_23, 1u);
+        l_27 = laser_u32_add_wrap(l_27, 1u);
     }
-    *out_ret = l_22;
+    *out_ret = l_26;
     return LASER_OK;
 }
 
 static uint32_t laser_sha256_outer_hmac(const LaserFixed_u8_64 * l_0, const LaserFixed_u8_32 * l_1, LaserFixed_u8_32 *out_ret) {
     LaserFixed_u32_8 l_2 = {0};
     LaserFixed_u32_8 l_3 = {0};
-    LaserFixed_u32_8 l_4 = {0};
-    LaserFixed_u8_64 l_5 = {0};
-    uint32_t l_6 = 0;
-    uint8_t l_7 = 0;
-    LaserFixed_u32_8 l_8 = {0};
-    LaserFixed_u8_32 l_9 = {0};
+    uint32_t l_4 = 0;
+    uint32_t l_5 = 0;
+    LaserFixed_u8_64 l_6 = {0};
+    uint32_t l_7 = 0;
+    uint8_t l_8 = 0;
+    uint32_t l_9 = 0;
     uint32_t l_10 = 0;
-    uint32_t l_11 = 0;
+    LaserFixed_u8_32 l_11 = {0};
     uint32_t l_12 = 0;
     uint32_t l_13 = 0;
+    uint32_t l_14 = 0;
+    uint32_t l_15 = 0;
     uint32_t _st_15 = laser_sha256_init_state(&l_2);
     if (_st_15 != LASER_OK) {
         return _st_15;
@@ -979,37 +983,37 @@ static uint32_t laser_sha256_outer_hmac(const LaserFixed_u8_64 * l_0, const Lase
     if (_st_16 != LASER_OK) {
         return _st_16;
     }
-    l_3 = l_4;
-    l_5 = ((LaserFixed_u8_64){0});
-    l_6 = 0u;
-    while (((l_6) < (32u))) {
-        l_7 = l_1->data[l_6];
-        l_5.data[l_6] = l_7;
-        l_6 = laser_u32_add_wrap(l_6, 1u);
+    l_5 = l_4;
+    l_6 = ((LaserFixed_u8_64){0});
+    l_7 = 0u;
+    while (((l_7) < (32u))) {
+        l_8 = l_1->data[l_7];
+        l_6.data[l_7] = l_8;
+        l_7 = laser_u32_add_wrap(l_7, 1u);
     }
-    l_5.data[32u] = (uint8_t)128u;
-    l_5.data[62u] = (uint8_t)3u;
-    l_5.data[63u] = (uint8_t)0u;
-    uint32_t _st_17 = laser_sha256_compress(&l_3, &l_5, &l_8);
+    l_6.data[32u] = (uint8_t)128u;
+    l_6.data[62u] = (uint8_t)3u;
+    l_6.data[63u] = (uint8_t)0u;
+    uint32_t _st_17 = laser_sha256_compress(&l_3, &l_6, &l_9);
     if (_st_17 != LASER_OK) {
         return _st_17;
     }
-    l_3 = l_8;
-    l_9 = ((LaserFixed_u8_32){0});
-    l_10 = 0u;
-    while (((l_10) < (8u))) {
-        l_11 = l_3.data[l_10];
-        l_12 = l_11;
-        l_13 = laser_u32_mul_wrap(l_10, 4u);
-        if ((l_13) <= (28u)) {
-            l_9.data[l_13] = ((uint8_t)(((((l_12) >> (24u))) & (255u))));
-            l_9.data[laser_u32_add_wrap(l_13, 1u)] = ((uint8_t)(((((l_12) >> (16u))) & (255u))));
-            l_9.data[laser_u32_add_wrap(l_13, 2u)] = ((uint8_t)(((((l_12) >> (8u))) & (255u))));
-            l_9.data[laser_u32_add_wrap(l_13, 3u)] = ((uint8_t)(((l_12) & (255u))));
+    l_10 = l_9;
+    l_11 = ((LaserFixed_u8_32){0});
+    l_12 = 0u;
+    while (((l_12) < (8u))) {
+        l_13 = l_3.data[l_12];
+        l_14 = l_13;
+        l_15 = laser_u32_mul_wrap(l_12, 4u);
+        if ((l_15) <= (28u)) {
+            l_11.data[l_15] = ((uint8_t)(((((l_14) >> (24u))) & (255u))));
+            l_11.data[laser_u32_add_wrap(l_15, 1u)] = ((uint8_t)(((((l_14) >> (16u))) & (255u))));
+            l_11.data[laser_u32_add_wrap(l_15, 2u)] = ((uint8_t)(((((l_14) >> (8u))) & (255u))));
+            l_11.data[laser_u32_add_wrap(l_15, 3u)] = ((uint8_t)(((l_14) & (255u))));
         }
-        l_10 = laser_u32_add_wrap(l_10, 1u);
+        l_12 = laser_u32_add_wrap(l_12, 1u);
     }
-    *out_ret = l_9;
+    *out_ret = l_11;
     return LASER_OK;
 }
 
