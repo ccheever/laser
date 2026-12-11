@@ -144,51 +144,33 @@ static inline uint32_t router_worker_drive_rx(RouterWorker *w, RouterConnSlot *s
         if (w->ops->assert_sometimes) {
             if (act.resp_id == 0u) w->ops->assert_sometimes(w->pctx, TB_COV_HEALTH_200);
             else if (act.resp_id == 1u) w->ops->assert_sometimes(w->pctx, TB_COV_NOT_FOUND_404);
+            else if (act.resp_id == 2u) w->ops->assert_sometimes(w->pctx, TB_COV_BAD_SIG_401);
+            else if (act.resp_id == 3u) w->ops->assert_sometimes(w->pctx, TB_COV_BAD_JSON_400);
         }
         if (act.action == 5u) {
             if (w->ops->assert_sometimes) w->ops->assert_sometimes(w->pctx, TB_COV_SHUTDOWN_DRAIN);
             w->ops->request_shutdown(w->pctx);
         }
-        if (w->ops->on_event) w->ops->on_event(w->pctx, w->worker_id, 1u, act.resp_id, 0u, 0u);
+        if (w->ops->on_event) {
+            uint32_t ev_kind = (act.resp_id == 2u || act.resp_id == 3u) ? 2u : 1u;
+            w->ops->on_event(w->pctx, w->worker_id, ev_kind, act.resp_id, 0u, 0u);
+        }
         w->reqs_served += 1u;
         return 1u;
     }
 
-    /* ACT_ACQUIRE_SLOT (2): valid `/webhook/<tenant>` request — run verified Beam auth + JSON! */
+    /* ACT_CALL_VM (3): `laser_step_conn_rx` already completed HTTP/1.1 framing, HMAC-SHA256, and
+       JSON parsing in ONE pure Beam step (zero C bounce-back round-trip, `LLP 0017.000 Gate 3.5b`)! */
     uint32_t body_off = slot->state.body_off;
     uint32_t body_len = slot->state.content_len;
-    uint32_t sig_off = slot->state.sig_off;
-    uint32_t sig_len = slot->state.sig_len;
     LaserSliceU8 body_sl = {
         slot->state.is_chunked ? slot->body_scratch : (slot->rx_buf + body_off),
         body_len
     };
-    LaserSliceU8 sig_sl = {
-        (sig_off + sig_len <= slot->rx_filled) ? (slot->rx_buf + sig_off) : slot->rx_buf,
-        (sig_off + sig_len <= slot->rx_filled) ? sig_len : 0u
-    };
-
-    StepAction auth_act = {0};
-    st = laser_step_webhook_auth_and_json(&slot->state, sec_sl, body_sl, sig_sl, tx_sl, &auth_act);
-    if (st != LASER_OK) {
-        slot->state.phase = 3u;
-        return 4u;
-    }
-    slot->state = auth_act.conn;
-    if (auth_act.action != 3u /* ACT_CALL_VM */) {
-        slot->rx_pos += act.consume_rx_bytes;
-        if (w->ops->assert_sometimes) {
-            if (auth_act.resp_id == 2u) w->ops->assert_sometimes(w->pctx, TB_COV_BAD_SIG_401);
-            else if (auth_act.resp_id == 3u) w->ops->assert_sometimes(w->pctx, TB_COV_BAD_JSON_400);
-        }
-        if (w->ops->on_event) w->ops->on_event(w->pctx, w->worker_id, 2u, auth_act.resp_id, 0u, 0u);
-        w->reqs_served += 1u;
-        return 1u;
-    }
 
     /* Shared-state CAS loop driven by Beam `laser_rate_limit_cas_step` over domain-agnostic `SharedI64`! */
     uint32_t rate_ok = 0u;
-    uint32_t slot_id = auth_act.cas_slot & 3u;
+    uint32_t slot_id = act.cas_slot & 3u;
     for (;;) {
         uint64_t cur = w->ops->shared_i64_load(w->pctx, slot_id);
         uint32_t allow_cas = 0u;

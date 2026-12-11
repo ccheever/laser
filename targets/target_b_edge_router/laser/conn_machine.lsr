@@ -28,7 +28,8 @@ use http1_parse.{
   parse_http1_head,
   decode_http1_chunked,
 }
-use hmac_sha256.{verify_hmac_sha256_hex}
+use std.sha256.{verify_hmac_sha256_hex}
+use std.fmt_bytes.{append_bytes}
 use webhook_json.{WebhookJsonRes, parse_webhook_json, format_webhook_http_200}
 
 // Pure I/O connection phases (`ConnPhase`, zero VM states!)
@@ -145,12 +146,7 @@ fn write_static_bytes(inout dst: MutSlice[u8], in src: Slice[u8]) -> u32
   facets: fuel, no_gc
   certify: no_alloc, bounds_eliminated, no_trap
 {
-  var i: u32 = 0
-  while (i < src.len) && (i < dst.len) {
-    dst.set(i, src.at(i))
-    i = i +% 1
-  }
-  return i
+  return append_bytes(inout dst: dst, pos: 0, src: src)
 }
 
 /// Format static HTTP/1.1 JSON responses (`200 /health`, `404`, `401`, `400`, `429`, `503`) into `dst`.
@@ -368,11 +364,77 @@ pub fn step_conn_rx(
       )
     }
 
-    // Valid `/webhook/{alpha,beta,gamma,delta}`: verify signature and parse JSON!
-    // NOTE: sub-slicing `rx_buf[body_off..total_need]` & `rx_buf[sig_off..sig_off+sig_len]` is
-    // passed directly by the thin C platform loop (or verified cleanly via `step_webhook_verify`!).
+    // Valid `/webhook/{alpha,beta,gamma,delta}`: perform HMAC-SHA256 verification and JSON parsing
+    // directly inside this single Beam step using 2-variable Octagon-provable lexical `tail`/`take`
+    // views — zero C bounce-back round-trip (`LLP 0017.000 Gate 3.5b`)!
+    var sig_ok: u32 = 0
+    var jr: WebhookJsonRes = WebhookJsonRes(ok: 0, event_code: 0, amount: 0, user_off: 0, user_len: 0)
+    let sig_off: u32 = c.sig_off
+    let sig_len: u32 = c.sig_len
+    let body_off: u32 = c.body_off
+    let content_len: u32 = c.content_len
+    if sig_off <= rx_buf.len {
+      let sig_tail: Slice[u8] = rx_buf.tail(sig_off)
+      if sig_len <= sig_tail.len {
+        let sig_view: Slice[u8] = sig_tail.take(sig_len)
+        if c.is_chunked != 0 {
+          if content_len <= body_scratch.len {
+            let body_view: Slice[u8] = body_scratch.take(content_len)
+            sig_ok = verify_hmac_sha256_hex(key: secret, msg: body_view, sig_hex: sig_view)
+            if sig_ok == 1 {
+              jr = parse_webhook_json(body: body_view)
+            }
+          }
+        } else {
+          if body_off <= rx_buf.len {
+            let body_tail: Slice[u8] = rx_buf.tail(body_off)
+            if content_len <= body_tail.len {
+              let body_view: Slice[u8] = body_tail.take(content_len)
+              sig_ok = verify_hmac_sha256_hex(key: secret, msg: body_view, sig_hex: sig_view)
+              if sig_ok == 1 {
+                jr = parse_webhook_json(body: body_view)
+              }
+            }
+          }
+        }
+      }
+    }
+    if sig_ok != 1 {
+      let n: u32 = format_static_http_resp(inout dst: tx_buf, resp_id: RESP_401_BAD_SIG, keep_alive: c.keep_alive)
+      c.phase = PHASE_WRITE_RESP
+      c.tx_len = n
+      c.tx_sent = 0
+      return StepAction(
+        action: ACT_WAIT_WRITE,
+        conn: c,
+        consume_rx_bytes: total_need,
+        resp_id: RESP_401_BAD_SIG,
+        cas_slot: 0,
+        cas_expected: 0,
+        cas_desired: 0,
+      )
+    }
+    if jr.ok != 1 {
+      let n: u32 = format_static_http_resp(inout dst: tx_buf, resp_id: RESP_400_BAD_JSON, keep_alive: c.keep_alive)
+      c.phase = PHASE_WRITE_RESP
+      c.tx_len = n
+      c.tx_sent = 0
+      return StepAction(
+        action: ACT_WAIT_WRITE,
+        conn: c,
+        consume_rx_bytes: total_need,
+        resp_id: RESP_400_BAD_JSON,
+        cas_slot: 0,
+        cas_expected: 0,
+        cas_desired: 0,
+      )
+    }
+    c.event_code = jr.event_code
+    c.amount = jr.amount
+    c.user_off = jr.user_off
+    c.user_len = jr.user_len
     return StepAction(
-      action: ACT_ACQUIRE_SLOT,
+      action: ACT_CALL_VM,
       conn: c,
       consume_rx_bytes: total_need,
       resp_id: 0,
@@ -388,67 +450,6 @@ pub fn step_conn_rx(
     consume_rx_bytes: 0,
     resp_id: 0,
     cas_slot: 0,
-    cas_expected: 0,
-    cas_desired: 0,
-  )
-}
-
-/// Complete webhook auth (HMAC-SHA256) + JSON parse on exact body/sig sub-slices!
-/// Returns `ACT_CALL_VM` if auth + JSON pass, or `ACT_WAIT_WRITE` with 401/400 already formatted in `tx_buf`.
-@export_abi
-pub fn step_webhook_auth_and_json(
-  in conn: ConnState,
-  in secret: Slice[u8],
-  in body: Slice[u8],
-  in sig_hex: Slice[u8],
-  inout tx_buf: MutSlice[u8],
-) -> StepAction
-  facets: fuel, no_gc
-  certify: no_alloc, bounds_eliminated, no_trap
-{
-  var c: ConnState = conn
-  let sig_ok: u32 = verify_hmac_sha256_hex(key: secret, msg: body, sig_hex: sig_hex)
-  if sig_ok != 1 {
-    let n: u32 = format_static_http_resp(inout dst: tx_buf, resp_id: RESP_401_BAD_SIG, keep_alive: c.keep_alive)
-    c.phase = PHASE_WRITE_RESP
-    c.tx_len = n
-    c.tx_sent = 0
-    return StepAction(
-      action: ACT_WAIT_WRITE,
-      conn: c,
-      consume_rx_bytes: 0,
-      resp_id: RESP_401_BAD_SIG,
-      cas_slot: 0,
-      cas_expected: 0,
-      cas_desired: 0,
-    )
-  }
-  let jr: WebhookJsonRes = parse_webhook_json(body)
-  if jr.ok != 1 {
-    let n: u32 = format_static_http_resp(inout dst: tx_buf, resp_id: RESP_400_BAD_JSON, keep_alive: c.keep_alive)
-    c.phase = PHASE_WRITE_RESP
-    c.tx_len = n
-    c.tx_sent = 0
-    return StepAction(
-      action: ACT_WAIT_WRITE,
-      conn: c,
-      consume_rx_bytes: 0,
-      resp_id: RESP_400_BAD_JSON,
-      cas_slot: 0,
-      cas_expected: 0,
-      cas_desired: 0,
-    )
-  }
-  c.event_code = jr.event_code
-  c.amount = jr.amount
-  c.user_off = jr.user_off
-  c.user_len = jr.user_len
-  return StepAction(
-    action: ACT_CALL_VM,
-    conn: c,
-    consume_rx_bytes: 0,
-    resp_id: 0,
-    cas_slot: as_u32(c.route),
     cas_expected: 0,
     cas_desired: 0,
   )

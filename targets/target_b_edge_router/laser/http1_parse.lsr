@@ -9,6 +9,8 @@
 //
 // @ref LLP 0016#gate-31--verified-tier-1-sans-io-kernels-http1_parse-hmac_sha256-webhook_json-passed-2026-12-11 — HTTP/1.1 parser
 
+use std.fmt_bytes.{eq_slice_exact, eq_slice_ci}
+
 pub const HTTP_NEED_MORE: u32 = 0
 pub const HTTP_COMPLETE: u32 = 1
 pub const HTTP_BAD_REQUEST: u32 = 2
@@ -41,64 +43,6 @@ pub record ChunkDecodeRes {
   status: u32
   body_len: u32
   consumed: u32
-}
-
-fn to_lower_ascii(in b: u8) -> u8
-  facets: no_gc
-  certify: no_alloc, bounds_eliminated, no_trap
-{
-  if (b >= 65) && (b <= 90) {
-    return as_u8(as_u32(b) +% 32)
-  }
-  return b
-}
-
-fn eq_slice_ci(in buf: Slice[u8], in start: u32, in end: u32, in pat: Slice[u8]) -> bool
-  facets: fuel, no_gc
-  certify: no_alloc, bounds_eliminated, no_trap
-{
-  if (start > end) || (end > buf.len) {
-    return false
-  }
-  if (end -% start) != pat.len {
-    return false
-  }
-  var i: u32 = 0
-  while (i < pat.len) && (i < (end -% start)) {
-    let idx: u32 = start +% i
-    if idx < buf.len {
-      let a: u8 = to_lower_ascii(buf.at(idx))
-      let b: u8 = pat.at(i)
-      if a != b {
-        return false
-      }
-    }
-    i = i +% 1
-  }
-  return true
-}
-
-fn eq_slice_exact(in buf: Slice[u8], in start: u32, in end: u32, in pat: Slice[u8]) -> bool
-  facets: fuel, no_gc
-  certify: no_alloc, bounds_eliminated, no_trap
-{
-  if (start > end) || (end > buf.len) {
-    return false
-  }
-  if (end -% start) != pat.len {
-    return false
-  }
-  var i: u32 = 0
-  while (i < pat.len) && (i < (end -% start)) {
-    let idx: u32 = start +% i
-    if idx < buf.len {
-      if buf.at(idx) != pat.at(i) {
-        return false
-      }
-    }
-    i = i +% 1
-  }
-  return true
 }
 
 fn match_route_spans(in buf: Slice[u8], in m_s: u32, in m_e: u32, in p_s: u32, in p_e: u32) -> i32

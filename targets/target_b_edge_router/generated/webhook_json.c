@@ -574,10 +574,6 @@ static LASER_ALWAYS_INLINE void laser_pool_drop(LaserPool *p) {
 
 #endif /* LASER_RT_H */
 
-#ifndef LASER_FIXED_TY_LaserFixed_u8_12
-#define LASER_FIXED_TY_LaserFixed_u8_12
-typedef struct { uint8_t data[12]; } LaserFixed_u8_12;
-#endif
 #ifndef LASER_FIXED_TY_LaserFixed_u8_256
 #define LASER_FIXED_TY_LaserFixed_u8_256
 typedef struct { uint8_t data[256]; } LaserFixed_u8_256;
@@ -592,14 +588,15 @@ typedef struct {
 } WebhookJsonRes;
 _Static_assert(sizeof(WebhookJsonRes) == 20u, "Laser layout size mismatch for WebhookJsonRes");
 
+extern uint32_t laser_append_bytes(LaserMutSliceU8 dst, uint32_t pos, LaserSliceU8 src, uint32_t *out_ret);
+extern uint32_t laser_append_i32_dec(LaserMutSliceU8 dst, uint32_t pos, int32_t val, uint32_t *out_ret);
+
 static uint32_t laser_is_ws(uint8_t l_0, bool *out_ret);
 static uint32_t laser_skip_ws(LaserSliceU8 l_0, uint32_t l_1, uint32_t *out_ret);
 static uint32_t laser_scan_json_string(LaserSliceU8 l_0, uint32_t l_1, uint32_t *out_ret);
 static uint32_t laser_key_eq(LaserSliceU8 l_0, uint32_t l_1, uint32_t l_2, LaserSliceU8 l_3, bool *out_ret);
 static uint32_t laser_skip_json_value(LaserSliceU8 l_0, uint32_t l_1, uint32_t *out_ret);
 uint32_t laser_parse_webhook_json(LaserSliceU8 l_0, WebhookJsonRes *out_ret);
-static uint32_t laser_append_bytes(LaserMutSliceU8 l_0, uint32_t l_1, LaserSliceU8 l_2, uint32_t *out_ret);
-static uint32_t laser_append_i32_dec(LaserMutSliceU8 l_0, uint32_t l_1, int32_t l_2, uint32_t *out_ret);
 uint32_t laser_format_webhook_http_200(LaserMutSliceU8 l_0, int32_t l_1, uint32_t l_2, int32_t l_3, LaserSliceU8 l_4, uint32_t l_5, uint32_t l_6, uint32_t l_7, uint32_t *out_ret);
 uint32_t laser_test_webhook_json_parse_and_format(bool *out_ret);
 
@@ -1131,243 +1128,141 @@ uint32_t laser_parse_webhook_json(LaserSliceU8 l_0, WebhookJsonRes *out_ret) {
     return LASER_OK;
 }
 
-static uint32_t laser_append_bytes(LaserMutSliceU8 l_0, uint32_t l_1, LaserSliceU8 l_2, uint32_t *out_ret) {
-    uint32_t l_3 = 0;
-    uint32_t l_4 = 0;
-    uint8_t l_5 = 0;
-    l_3 = l_1;
-    l_4 = 0u;
-    while (((((l_4) < (l_2.len))) && (((l_3) < (l_0.len))))) {
-        l_5 = l_2.ptr[l_4];
-        l_0.ptr[l_3] = l_5;
-        l_3 = laser_u32_add_wrap(l_3, 1u);
-        l_4 = laser_u32_add_wrap(l_4, 1u);
-    }
-    *out_ret = l_3;
-    return LASER_OK;
-}
-
-static uint32_t laser_append_i32_dec(LaserMutSliceU8 l_0, uint32_t l_1, int32_t l_2, uint32_t *out_ret) {
-    uint32_t l_3 = 0;
-    uint32_t l_4 = 0;
-    LaserFixed_u8_12 l_5 = {0};
-    uint32_t l_6 = 0;
-    uint32_t l_7 = 0;
-    uint32_t l_8 = 0;
-    uint8_t l_9 = 0;
-    l_3 = l_1;
-    l_4 = 0u;
-    if ((l_2) < (0)) {
-        if ((l_3) < (l_0.len)) {
-            l_0.ptr[l_3] = (uint8_t)45u;
-            l_3 = laser_u32_add_wrap(l_3, 1u);
-        }
-        l_4 = laser_u32_sub_wrap(0u, ((uint32_t)(l_2)));
-    } else {
-        l_4 = ((uint32_t)(l_2));
-    }
-    if ((l_4) == (0u)) {
-        if ((l_3) < (l_0.len)) {
-            l_0.ptr[l_3] = (uint8_t)48u;
-            l_3 = laser_u32_add_wrap(l_3, 1u);
-        }
-        *out_ret = l_3;
-        return LASER_OK;
-    }
-    l_5 = ((LaserFixed_u8_12){0});
-    l_6 = 0u;
-    while (((((l_4) > (0u))) && (((l_6) < (12u))))) {
-        l_7 = ((l_4) / (10u));
-        l_8 = laser_u32_sub_wrap(l_4, laser_u32_mul_wrap(l_7, 10u));
-        l_5.data[l_6] = ((uint8_t)(laser_u32_add_wrap(48u, l_8)));
-        l_6 = laser_u32_add_wrap(l_6, 1u);
-        l_4 = l_7;
-    }
-    while (((l_6) > (0u))) {
-        l_6 = laser_u32_sub_wrap(l_6, 1u);
-        if ((((l_6) < (12u))) && (((l_3) < (l_0.len)))) {
-            l_9 = l_5.data[l_6];
-            l_0.ptr[l_3] = l_9;
-            l_3 = laser_u32_add_wrap(l_3, 1u);
-        }
-    }
-    *out_ret = l_3;
-    return LASER_OK;
-}
-
 uint32_t laser_format_webhook_http_200(LaserMutSliceU8 l_0, int32_t l_1, uint32_t l_2, int32_t l_3, LaserSliceU8 l_4, uint32_t l_5, uint32_t l_6, uint32_t l_7, uint32_t *out_ret) {
     LaserFixed_u8_256 l_8 = {0};
     uint32_t l_9 = 0;
-    LaserSliceU8 l_10 = {0};
-    uint32_t l_11 = 0;
-    uint8_t l_12 = 0;
+    LaserMutSliceU8 l_10 = {0};
+    LaserMutSliceU8 l_11 = {0};
+    uint32_t l_12 = 0;
     uint32_t l_13 = 0;
-    LaserSliceU8 l_14 = {0};
-    uint8_t l_15 = 0;
-    LaserSliceU8 l_16 = {0};
-    uint8_t l_17 = 0;
-    LaserSliceU8 l_18 = {0};
-    uint8_t l_19 = 0;
-    uint32_t l_20 = 0;
-    LaserFixed_u8_12 l_21 = {0};
-    uint32_t l_22 = 0;
+    uint32_t l_14 = 0;
+    uint32_t l_15 = 0;
+    uint32_t l_16 = 0;
+    uint32_t l_17 = 0;
+    uint32_t l_18 = 0;
+    LaserSliceU8 l_19 = {0};
+    LaserSliceU8 l_20 = {0};
+    LaserSliceU8 l_21 = {0};
+    LaserSliceU8 l_22 = {0};
     uint32_t l_23 = 0;
     uint32_t l_24 = 0;
-    uint8_t l_25 = 0;
-    LaserSliceU8 l_26 = {0};
-    uint8_t l_27 = 0;
+    uint32_t l_25 = 0;
+    uint32_t l_26 = 0;
+    uint32_t l_27 = 0;
     uint32_t l_28 = 0;
     uint32_t l_29 = 0;
-    uint8_t l_30 = 0;
-    uint32_t l_31 = 0;
-    uint32_t l_32 = 0;
-    uint32_t l_33 = 0;
+    LaserSliceU8 l_30 = {0};
+    LaserSliceU8 l_31 = {0};
+    LaserSliceU8 l_32 = {0};
+    LaserSliceU8 l_33 = {0};
     uint32_t l_34 = 0;
-    uint32_t l_35 = 0;
-    uint32_t l_36 = 0;
-    uint8_t l_37 = 0;
     l_8 = ((LaserFixed_u8_256){0});
     l_9 = 0u;
-    static const uint8_t _bs_29[20] = {123u, 34u, 111u, 107u, 34u, 58u, 116u, 114u, 117u, 101u, 44u, 34u, 116u, 101u, 110u, 97u, 110u, 116u, 34u, 58u};
-    l_10 = ((LaserSliceU8){ _bs_29, 20u });
-    l_11 = 0u;
-    while (((((l_11) < (l_10.len))) && (((l_9) < (256u))))) {
-        l_12 = l_10.ptr[l_11];
-        l_8.data[l_9] = l_12;
-        l_9 = laser_u32_add_wrap(l_9, 1u);
-        l_11 = laser_u32_add_wrap(l_11, 1u);
-    }
-    l_13 = ((((uint32_t)(l_1))) & (7u));
-    if ((l_9) < (256u)) {
-        l_8.data[l_9] = ((uint8_t)(laser_u32_add_wrap(48u, l_13)));
-        l_9 = laser_u32_add_wrap(l_9, 1u);
-    }
-    static const uint8_t _bs_30[9] = {44u, 34u, 97u, 108u, 108u, 111u, 119u, 34u, 58u};
-    l_14 = ((LaserSliceU8){ _bs_30, 9u });
-    l_11 = 0u;
-    while (((((l_11) < (l_14.len))) && (((l_9) < (256u))))) {
-        l_15 = l_14.ptr[l_11];
-        l_8.data[l_9] = l_15;
-        l_9 = laser_u32_add_wrap(l_9, 1u);
-        l_11 = laser_u32_add_wrap(l_11, 1u);
-    }
-    if ((l_2) != (0u)) {
-        static const uint8_t _bs_31[11] = {116u, 114u, 117u, 101u, 44u, 34u, 102u, 101u, 101u, 34u, 58u};
-        l_16 = ((LaserSliceU8){ _bs_31, 11u });
-        l_11 = 0u;
-        while (((((l_11) < (l_16.len))) && (((l_9) < (256u))))) {
-            l_17 = l_16.ptr[l_11];
-            l_8.data[l_9] = l_17;
-            l_9 = laser_u32_add_wrap(l_9, 1u);
-            l_11 = laser_u32_add_wrap(l_11, 1u);
+    if (true) {
+        l_10 = (LaserMutSliceU8){ l_8.data, 256u };
+        l_11 = l_10;
+        static const uint8_t _bs_29[20] = {123u, 34u, 111u, 107u, 34u, 58u, 116u, 114u, 117u, 101u, 44u, 34u, 116u, 101u, 110u, 97u, 110u, 116u, 34u, 58u};
+        uint32_t _st_30 = laser_append_bytes(l_11, l_9, ((LaserSliceU8){ _bs_29, 20u }), &l_12);
+        if (_st_30 != LASER_OK) {
+            return _st_30;
         }
-    } else {
-        static const uint8_t _bs_32[12] = {102u, 97u, 108u, 115u, 101u, 44u, 34u, 102u, 101u, 101u, 34u, 58u};
-        l_18 = ((LaserSliceU8){ _bs_32, 12u });
-        l_11 = 0u;
-        while (((((l_11) < (l_18.len))) && (((l_9) < (256u))))) {
-            l_19 = l_18.ptr[l_11];
-            l_8.data[l_9] = l_19;
-            l_9 = laser_u32_add_wrap(l_9, 1u);
-            l_11 = laser_u32_add_wrap(l_11, 1u);
+        l_9 = l_12;
+        uint32_t _st_31 = laser_append_i32_dec(l_11, l_9, ((l_1) & (7)), &l_13);
+        if (_st_31 != LASER_OK) {
+            return _st_31;
         }
-    }
-    l_20 = 0u;
-    if ((l_3) < (0)) {
-        if ((l_9) < (256u)) {
-            l_8.data[l_9] = (uint8_t)45u;
-            l_9 = laser_u32_add_wrap(l_9, 1u);
+        l_9 = l_13;
+        static const uint8_t _bs_32[9] = {44u, 34u, 97u, 108u, 108u, 111u, 119u, 34u, 58u};
+        uint32_t _st_33 = laser_append_bytes(l_11, l_9, ((LaserSliceU8){ _bs_32, 9u }), &l_14);
+        if (_st_33 != LASER_OK) {
+            return _st_33;
         }
-        l_20 = laser_u32_sub_wrap(0u, ((uint32_t)(l_3)));
-    } else {
-        l_20 = ((uint32_t)(l_3));
-    }
-    if ((l_20) == (0u)) {
-        if ((l_9) < (256u)) {
-            l_8.data[l_9] = (uint8_t)48u;
-            l_9 = laser_u32_add_wrap(l_9, 1u);
-        }
-    } else {
-        l_21 = ((LaserFixed_u8_12){0});
-        l_22 = 0u;
-        while (((((l_20) > (0u))) && (((l_22) < (12u))))) {
-            l_23 = ((l_20) / (10u));
-            l_24 = laser_u32_sub_wrap(l_20, laser_u32_mul_wrap(l_23, 10u));
-            l_21.data[l_22] = ((uint8_t)(laser_u32_add_wrap(48u, l_24)));
-            l_22 = laser_u32_add_wrap(l_22, 1u);
-            l_20 = l_23;
-        }
-        while (((l_22) > (0u))) {
-            l_22 = laser_u32_sub_wrap(l_22, 1u);
-            if ((((l_22) < (12u))) && (((l_9) < (256u)))) {
-                l_25 = l_21.data[l_22];
-                l_8.data[l_9] = l_25;
-                l_9 = laser_u32_add_wrap(l_9, 1u);
+        l_9 = l_14;
+        if ((l_2) != (0u)) {
+            static const uint8_t _bs_34[11] = {116u, 114u, 117u, 101u, 44u, 34u, 102u, 101u, 101u, 34u, 58u};
+            uint32_t _st_35 = laser_append_bytes(l_11, l_9, ((LaserSliceU8){ _bs_34, 11u }), &l_15);
+            if (_st_35 != LASER_OK) {
+                return _st_35;
             }
+            l_9 = l_15;
+        } else {
+            static const uint8_t _bs_36[12] = {102u, 97u, 108u, 115u, 101u, 44u, 34u, 102u, 101u, 101u, 34u, 58u};
+            uint32_t _st_37 = laser_append_bytes(l_11, l_9, ((LaserSliceU8){ _bs_36, 12u }), &l_16);
+            if (_st_37 != LASER_OK) {
+                return _st_37;
+            }
+            l_9 = l_16;
         }
-    }
-    static const uint8_t _bs_33[9] = {44u, 34u, 117u, 115u, 101u, 114u, 34u, 58u, 34u};
-    l_26 = ((LaserSliceU8){ _bs_33, 9u });
-    l_11 = 0u;
-    while (((((l_11) < (l_26.len))) && (((l_9) < (256u))))) {
-        l_27 = l_26.ptr[l_11];
-        l_8.data[l_9] = l_27;
-        l_9 = laser_u32_add_wrap(l_9, 1u);
-        l_11 = laser_u32_add_wrap(l_11, 1u);
-    }
-    l_28 = 0u;
-    while (((((l_28) < (l_6))) && (((l_9) < (256u))))) {
-        l_29 = laser_u32_add_wrap(l_5, l_28);
-        if ((l_29) < (l_4.len)) {
-            l_30 = l_4.ptr[l_29];
-            l_8.data[l_9] = l_30;
-            l_9 = laser_u32_add_wrap(l_9, 1u);
-        }
-        l_28 = laser_u32_add_wrap(l_28, 1u);
-    }
-    if ((l_9) < (256u)) {
-        l_8.data[l_9] = (uint8_t)34u;
-        l_9 = laser_u32_add_wrap(l_9, 1u);
-    }
-    if ((l_9) < (256u)) {
-        l_8.data[l_9] = (uint8_t)125u;
-        l_9 = laser_u32_add_wrap(l_9, 1u);
-    }
-    l_31 = 0u;
-    static const uint8_t _bs_34[65] = {72u, 84u, 84u, 80u, 47u, 49u, 46u, 49u, 32u, 50u, 48u, 48u, 32u, 79u, 75u, 13u, 10u, 67u, 111u, 110u, 116u, 101u, 110u, 116u, 45u, 84u, 121u, 112u, 101u, 58u, 32u, 97u, 112u, 112u, 108u, 105u, 99u, 97u, 116u, 105u, 111u, 110u, 47u, 106u, 115u, 111u, 110u, 13u, 10u, 67u, 111u, 110u, 116u, 101u, 110u, 116u, 45u, 76u, 101u, 110u, 103u, 116u, 104u, 58u, 32u};
-    uint32_t _st_35 = laser_append_bytes(l_0, l_31, ((LaserSliceU8){ _bs_34, 65u }), &l_32);
-    if (_st_35 != LASER_OK) {
-        return _st_35;
-    }
-    l_31 = l_32;
-    uint32_t _st_36 = laser_append_i32_dec(l_0, l_31, ((int32_t)(l_9)), &l_33);
-    if (_st_36 != LASER_OK) {
-        return _st_36;
-    }
-    l_31 = l_33;
-    if ((l_7) != (0u)) {
-        static const uint8_t _bs_37[28] = {13u, 10u, 67u, 111u, 110u, 110u, 101u, 99u, 116u, 105u, 111u, 110u, 58u, 32u, 107u, 101u, 101u, 112u, 45u, 97u, 108u, 105u, 118u, 101u, 13u, 10u, 13u, 10u};
-        uint32_t _st_38 = laser_append_bytes(l_0, l_31, ((LaserSliceU8){ _bs_37, 28u }), &l_34);
+        uint32_t _st_38 = laser_append_i32_dec(l_11, l_9, l_3, &l_17);
         if (_st_38 != LASER_OK) {
             return _st_38;
         }
-        l_31 = l_34;
-    } else {
-        static const uint8_t _bs_39[23] = {13u, 10u, 67u, 111u, 110u, 110u, 101u, 99u, 116u, 105u, 111u, 110u, 58u, 32u, 99u, 108u, 111u, 115u, 101u, 13u, 10u, 13u, 10u};
-        uint32_t _st_40 = laser_append_bytes(l_0, l_31, ((LaserSliceU8){ _bs_39, 23u }), &l_35);
+        l_9 = l_17;
+        static const uint8_t _bs_39[9] = {44u, 34u, 117u, 115u, 101u, 114u, 34u, 58u, 34u};
+        uint32_t _st_40 = laser_append_bytes(l_11, l_9, ((LaserSliceU8){ _bs_39, 9u }), &l_18);
         if (_st_40 != LASER_OK) {
             return _st_40;
         }
-        l_31 = l_35;
+        l_9 = l_18;
+        if ((l_5) <= (l_4.len)) {
+            l_19 = (LaserSliceU8){ (uint32_t)(l_5) == 0u ? l_4.ptr : l_4.ptr + (uint32_t)(l_5), l_4.len - (uint32_t)(l_5) };
+            l_20 = l_19;
+            if ((l_6) <= (l_20.len)) {
+                l_21 = (LaserSliceU8){ l_20.ptr, (uint32_t)(l_6) };
+                l_22 = l_21;
+                uint32_t _st_41 = laser_append_bytes(l_11, l_9, l_22, &l_23);
+                if (_st_41 != LASER_OK) {
+                    return _st_41;
+                }
+                l_9 = l_23;
+            }
+        }
+        static const uint8_t _bs_42[2] = {34u, 125u};
+        uint32_t _st_43 = laser_append_bytes(l_11, l_9, ((LaserSliceU8){ _bs_42, 2u }), &l_24);
+        if (_st_43 != LASER_OK) {
+            return _st_43;
+        }
+        l_9 = l_24;
     }
-    l_36 = 0u;
-    while (((((((l_36) < (l_9))) && (((l_36) < (256u))))) && (((l_31) < (l_0.len))))) {
-        l_37 = l_8.data[l_36];
-        l_0.ptr[l_31] = l_37;
-        l_31 = laser_u32_add_wrap(l_31, 1u);
-        l_36 = laser_u32_add_wrap(l_36, 1u);
+    l_25 = 0u;
+    static const uint8_t _bs_44[65] = {72u, 84u, 84u, 80u, 47u, 49u, 46u, 49u, 32u, 50u, 48u, 48u, 32u, 79u, 75u, 13u, 10u, 67u, 111u, 110u, 116u, 101u, 110u, 116u, 45u, 84u, 121u, 112u, 101u, 58u, 32u, 97u, 112u, 112u, 108u, 105u, 99u, 97u, 116u, 105u, 111u, 110u, 47u, 106u, 115u, 111u, 110u, 13u, 10u, 67u, 111u, 110u, 116u, 101u, 110u, 116u, 45u, 76u, 101u, 110u, 103u, 116u, 104u, 58u, 32u};
+    uint32_t _st_45 = laser_append_bytes(l_0, l_25, ((LaserSliceU8){ _bs_44, 65u }), &l_26);
+    if (_st_45 != LASER_OK) {
+        return _st_45;
     }
-    *out_ret = l_31;
+    l_25 = l_26;
+    uint32_t _st_46 = laser_append_i32_dec(l_0, l_25, ((int32_t)(l_9)), &l_27);
+    if (_st_46 != LASER_OK) {
+        return _st_46;
+    }
+    l_25 = l_27;
+    if ((l_7) != (0u)) {
+        static const uint8_t _bs_47[28] = {13u, 10u, 67u, 111u, 110u, 110u, 101u, 99u, 116u, 105u, 111u, 110u, 58u, 32u, 107u, 101u, 101u, 112u, 45u, 97u, 108u, 105u, 118u, 101u, 13u, 10u, 13u, 10u};
+        uint32_t _st_48 = laser_append_bytes(l_0, l_25, ((LaserSliceU8){ _bs_47, 28u }), &l_28);
+        if (_st_48 != LASER_OK) {
+            return _st_48;
+        }
+        l_25 = l_28;
+    } else {
+        static const uint8_t _bs_49[23] = {13u, 10u, 67u, 111u, 110u, 110u, 101u, 99u, 116u, 105u, 111u, 110u, 58u, 32u, 99u, 108u, 111u, 115u, 101u, 13u, 10u, 13u, 10u};
+        uint32_t _st_50 = laser_append_bytes(l_0, l_25, ((LaserSliceU8){ _bs_49, 23u }), &l_29);
+        if (_st_50 != LASER_OK) {
+            return _st_50;
+        }
+        l_25 = l_29;
+    }
+    l_30 = (LaserSliceU8){ l_8.data, 256u };
+    l_31 = l_30;
+    if ((l_9) <= (l_31.len)) {
+        l_32 = (LaserSliceU8){ l_31.ptr, (uint32_t)(l_9) };
+        l_33 = l_32;
+        uint32_t _st_51 = laser_append_bytes(l_0, l_25, l_33, &l_34);
+        if (_st_51 != LASER_OK) {
+            return _st_51;
+        }
+        l_25 = l_34;
+    }
+    *out_ret = l_25;
     return LASER_OK;
 }
 
@@ -1381,31 +1276,31 @@ uint32_t laser_test_webhook_json_parse_and_format(bool *out_ret) {
     LaserSliceU8 l_6 = {0};
     WebhookJsonRes l_7 = {0};
     WebhookJsonRes l_8 = {0};
-    static const uint8_t _bs_41[51] = {123u, 34u, 101u, 118u, 101u, 110u, 116u, 34u, 58u, 34u, 99u, 104u, 97u, 114u, 103u, 101u, 34u, 44u, 34u, 97u, 109u, 111u, 117u, 110u, 116u, 34u, 58u, 49u, 50u, 53u, 48u, 48u, 44u, 34u, 117u, 115u, 101u, 114u, 34u, 58u, 34u, 97u, 108u, 105u, 99u, 101u, 95u, 52u, 50u, 34u, 125u};
-    l_0 = ((LaserSliceU8){ _bs_41, 51u });
-    uint32_t _st_42 = laser_parse_webhook_json(l_0, &l_1);
-    if (_st_42 != LASER_OK) {
-        return _st_42;
+    static const uint8_t _bs_52[51] = {123u, 34u, 101u, 118u, 101u, 110u, 116u, 34u, 58u, 34u, 99u, 104u, 97u, 114u, 103u, 101u, 34u, 44u, 34u, 97u, 109u, 111u, 117u, 110u, 116u, 34u, 58u, 49u, 50u, 53u, 48u, 48u, 44u, 34u, 117u, 115u, 101u, 114u, 34u, 58u, 34u, 97u, 108u, 105u, 99u, 101u, 95u, 52u, 50u, 34u, 125u};
+    l_0 = ((LaserSliceU8){ _bs_52, 51u });
+    uint32_t _st_53 = laser_parse_webhook_json(l_0, &l_1);
+    if (_st_53 != LASER_OK) {
+        return _st_53;
     }
     l_2 = l_1;
-    static const uint8_t _bs_43[68] = {123u, 34u, 117u, 115u, 101u, 114u, 34u, 58u, 34u, 98u, 111u, 98u, 34u, 44u, 34u, 101u, 120u, 116u, 114u, 97u, 34u, 58u, 91u, 49u, 44u, 123u, 34u, 97u, 34u, 58u, 116u, 114u, 117u, 101u, 125u, 93u, 44u, 34u, 97u, 109u, 111u, 117u, 110u, 116u, 34u, 58u, 45u, 53u, 48u, 48u, 44u, 34u, 101u, 118u, 101u, 110u, 116u, 34u, 58u, 34u, 114u, 101u, 102u, 117u, 110u, 100u, 34u, 125u};
-    l_3 = ((LaserSliceU8){ _bs_43, 68u });
-    uint32_t _st_44 = laser_parse_webhook_json(l_3, &l_4);
-    if (_st_44 != LASER_OK) {
-        return _st_44;
+    static const uint8_t _bs_54[68] = {123u, 34u, 117u, 115u, 101u, 114u, 34u, 58u, 34u, 98u, 111u, 98u, 34u, 44u, 34u, 101u, 120u, 116u, 114u, 97u, 34u, 58u, 91u, 49u, 44u, 123u, 34u, 97u, 34u, 58u, 116u, 114u, 117u, 101u, 125u, 93u, 44u, 34u, 97u, 109u, 111u, 117u, 110u, 116u, 34u, 58u, 45u, 53u, 48u, 48u, 44u, 34u, 101u, 118u, 101u, 110u, 116u, 34u, 58u, 34u, 114u, 101u, 102u, 117u, 110u, 100u, 34u, 125u};
+    l_3 = ((LaserSliceU8){ _bs_54, 68u });
+    uint32_t _st_55 = laser_parse_webhook_json(l_3, &l_4);
+    if (_st_55 != LASER_OK) {
+        return _st_55;
     }
     l_5 = l_4;
-    static const uint8_t _bs_45[31] = {123u, 34u, 101u, 118u, 101u, 110u, 116u, 34u, 58u, 34u, 99u, 104u, 97u, 114u, 103u, 101u, 34u, 44u, 34u, 97u, 109u, 111u, 117u, 110u, 116u, 34u, 58u, 49u, 48u, 48u, 125u};
-    l_6 = ((LaserSliceU8){ _bs_45, 31u });
-    uint32_t _st_46 = laser_parse_webhook_json(l_6, &l_7);
-    if (_st_46 != LASER_OK) {
-        return _st_46;
+    static const uint8_t _bs_56[31] = {123u, 34u, 101u, 118u, 101u, 110u, 116u, 34u, 58u, 34u, 99u, 104u, 97u, 114u, 103u, 101u, 34u, 44u, 34u, 97u, 109u, 111u, 117u, 110u, 116u, 34u, 58u, 49u, 48u, 48u, 125u};
+    l_6 = ((LaserSliceU8){ _bs_56, 31u });
+    uint32_t _st_57 = laser_parse_webhook_json(l_6, &l_7);
+    if (_st_57 != LASER_OK) {
+        return _st_57;
     }
     l_8 = l_7;
-    int32_t _ng_47 = 0;
-    uint32_t _ngs_47 = laser_i32_neg_checked(500, &_ng_47);
-    if (_ngs_47 != LASER_OK) return _ngs_47;
-    *out_ret = (((((((((((((((((((l_2).ok) == (1u))) && ((((l_2).event_code) == (1))))) && ((((l_2).amount) == (12500))))) && ((((l_2).user_len) == (8u))))) && ((((l_5).ok) == (1u))))) && ((((l_5).event_code) == (0))))) && ((((l_5).amount) == (_ng_47))))) && ((((l_5).user_len) == (3u))))) && ((((l_8).ok) == (0u))));
+    int32_t _ng_58 = 0;
+    uint32_t _ngs_58 = laser_i32_neg_checked(500, &_ng_58);
+    if (_ngs_58 != LASER_OK) return _ngs_58;
+    *out_ret = (((((((((((((((((((l_2).ok) == (1u))) && ((((l_2).event_code) == (1))))) && ((((l_2).amount) == (12500))))) && ((((l_2).user_len) == (8u))))) && ((((l_5).ok) == (1u))))) && ((((l_5).event_code) == (0))))) && ((((l_5).amount) == (_ng_58))))) && ((((l_5).user_len) == (3u))))) && ((((l_8).ok) == (0u))));
     return LASER_OK;
 }
 

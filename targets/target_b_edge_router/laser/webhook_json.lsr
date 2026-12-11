@@ -8,6 +8,8 @@
 //
 // @ref LLP 0016#gate-31--verified-tier-1-sans-io-kernels-http1_parse-hmac_sha256-webhook_json-passed-2026-12-11 — JSON parser & formatter
 
+use std.fmt_bytes.{append_bytes, append_i32_dec}
+
 @export_abi
 pub record WebhookJsonRes {
   ok: u32
@@ -330,63 +332,9 @@ pub fn parse_webhook_json(in body: Slice[u8]) -> WebhookJsonRes
   )
 }
 
-fn append_bytes(inout dst: MutSlice[u8], in pos: u32, in src: Slice[u8]) -> u32
-  facets: fuel, no_gc
-  certify: no_alloc, bounds_eliminated, no_trap
-{
-  var p: u32 = pos
-  var i: u32 = 0
-  while (i < src.len) && (p < dst.len) {
-    dst.set(p, src.at(i))
-    p = p +% 1
-    i = i +% 1
-  }
-  return p
-}
-
-fn append_i32_dec(inout dst: MutSlice[u8], in pos: u32, in val: i32) -> u32
-  facets: fuel, no_gc
-  certify: no_alloc, bounds_eliminated, no_trap
-{
-  var p: u32 = pos
-  var mag: u32 = 0
-  if val < 0 {
-    if p < dst.len {
-      dst.set(p, 45)
-      p = p +% 1
-    }
-    mag = 0 -% as_u32(val)
-  } else {
-    mag = as_u32(val)
-  }
-  if mag == 0 {
-    if p < dst.len {
-      dst.set(p, 48)
-      p = p +% 1
-    }
-    return p
-  }
-  var digs: FixedArray[u8, 12] = fixed_new()
-  var n: u32 = 0
-  while (mag > 0) && (n < 12) {
-    let q: u32 = mag / 10
-    let rem: u32 = mag -% (q *% 10)
-    digs.set(n, as_u8(48 +% rem))
-    n = n +% 1
-    mag = q
-  }
-  while n > 0 {
-    n = n -% 1
-    if (n < 12) && (p < dst.len) {
-      dst.set(p, digs.at(n))
-      p = p +% 1
-    }
-  }
-  return p
-}
-
 /// Format complete HTTP/1.1 200 OK JSON webhook response directly into `dst` (zero alloc!).
-/// Returns total HTTP response byte length written into `dst`.
+/// Uses `jbuf.as_mut_slice()` + `std.fmt_bytes.{append_bytes, append_i32_dec}` and lexical
+/// `tail`/`take` views — zero duplicated byte/integer formatters (`LLP 0017.000 Gate 3.5b`)!
 @export_abi
 pub fn format_webhook_http_200(
   inout dst: MutSlice[u8],
@@ -403,98 +351,26 @@ pub fn format_webhook_http_200(
 {
   var jbuf: FixedArray[u8, 256] = fixed_new()
   var jp: u32 = 0
-  let p1: Slice[u8] = b"{\"ok\":true,\"tenant\":"
-  var i: u32 = 0
-  while (i < p1.len) && (jp < 256) {
-    jbuf.set(jp, p1.at(i))
-    jp = jp +% 1
-    i = i +% 1
-  }
-  let tdig: u32 = as_u32(tenant_id) & 7
-  if jp < 256 {
-    jbuf.set(jp, as_u8(48 +% tdig))
-    jp = jp +% 1
-  }
-  let p2: Slice[u8] = b",\"allow\":"
-  i = 0
-  while (i < p2.len) && (jp < 256) {
-    jbuf.set(jp, p2.at(i))
-    jp = jp +% 1
-    i = i +% 1
-  }
-  if allow != 0 {
-    let pt: Slice[u8] = b"true,\"fee\":"
-    i = 0
-    while (i < pt.len) && (jp < 256) {
-      jbuf.set(jp, pt.at(i))
-      jp = jp +% 1
-      i = i +% 1
+  if true {
+    let jms: MutSlice[u8] = jbuf.as_mut_slice()
+    jp = append_bytes(inout dst: jms, pos: jp, src: b"{\"ok\":true,\"tenant\":")
+    jp = append_i32_dec(inout dst: jms, pos: jp, val: tenant_id & 7)
+    jp = append_bytes(inout dst: jms, pos: jp, src: b",\"allow\":")
+    if allow != 0 {
+      jp = append_bytes(inout dst: jms, pos: jp, src: b"true,\"fee\":")
+    } else {
+      jp = append_bytes(inout dst: jms, pos: jp, src: b"false,\"fee\":")
     }
-  } else {
-    let pf: Slice[u8] = b"false,\"fee\":"
-    i = 0
-    while (i < pf.len) && (jp < 256) {
-      jbuf.set(jp, pf.at(i))
-      jp = jp +% 1
-      i = i +% 1
-    }
-  }
-  var fmag: u32 = 0
-  if fee < 0 {
-    if jp < 256 {
-      jbuf.set(jp, 45)
-      jp = jp +% 1
-    }
-    fmag = 0 -% as_u32(fee)
-  } else {
-    fmag = as_u32(fee)
-  }
-  if fmag == 0 {
-    if jp < 256 {
-      jbuf.set(jp, 48)
-      jp = jp +% 1
-    }
-  } else {
-    var fdigs: FixedArray[u8, 12] = fixed_new()
-    var fn_cnt: u32 = 0
-    while (fmag > 0) && (fn_cnt < 12) {
-      let fq: u32 = fmag / 10
-      let fr: u32 = fmag -% (fq *% 10)
-      fdigs.set(fn_cnt, as_u8(48 +% fr))
-      fn_cnt = fn_cnt +% 1
-      fmag = fq
-    }
-    while fn_cnt > 0 {
-      fn_cnt = fn_cnt -% 1
-      if (fn_cnt < 12) && (jp < 256) {
-        jbuf.set(jp, fdigs.at(fn_cnt))
-        jp = jp +% 1
+    jp = append_i32_dec(inout dst: jms, pos: jp, val: fee)
+    jp = append_bytes(inout dst: jms, pos: jp, src: b",\"user\":\"")
+    if user_off <= body_src.len {
+      let utail: Slice[u8] = body_src.tail(user_off)
+      if user_len <= utail.len {
+        let uview: Slice[u8] = utail.take(user_len)
+        jp = append_bytes(inout dst: jms, pos: jp, src: uview)
       }
     }
-  }
-  let p3: Slice[u8] = b",\"user\":\""
-  i = 0
-  while (i < p3.len) && (jp < 256) {
-    jbuf.set(jp, p3.at(i))
-    jp = jp +% 1
-    i = i +% 1
-  }
-  var u: u32 = 0
-  while (u < user_len) && (jp < 256) {
-    let uidx: u32 = user_off +% u
-    if uidx < body_src.len {
-      jbuf.set(jp, body_src.at(uidx))
-      jp = jp +% 1
-    }
-    u = u +% 1
-  }
-  if jp < 256 {
-    jbuf.set(jp, 34)
-    jp = jp +% 1
-  }
-  if jp < 256 {
-    jbuf.set(jp, 125)
-    jp = jp +% 1
+    jp = append_bytes(inout dst: jms, pos: jp, src: b"\"}")
   }
 
   // Emit HTTP/1.1 response header + JSON body into `dst`
@@ -506,11 +382,10 @@ pub fn format_webhook_http_200(
   } else {
     p = append_bytes(inout dst: dst, pos: p, src: b"\r\nConnection: close\r\n\r\n")
   }
-  var b: u32 = 0
-  while (b < jp) && (b < 256) && (p < dst.len) {
-    dst.set(p, jbuf.at(b))
-    p = p +% 1
-    b = b +% 1
+  let jview: Slice[u8] = jbuf.as_slice()
+  if jp <= jview.len {
+    let jout: Slice[u8] = jview.take(jp)
+    p = append_bytes(inout dst: dst, pos: p, src: jout)
   }
   return p
 }

@@ -83,7 +83,6 @@ unsafe extern "C" {
     pub fn laser_rate_limit_cas_step(tenant_id: i32, cur_val: u64, out_ret: *mut u32) -> u32;
     pub fn laser_format_static_http_resp(dst: LaserMutSlice<u8>, resp_id: u32, keep_alive: u32, out_ret: *mut u32) -> u32;
     pub fn laser_step_conn_rx(conn: *const ConnState, rx_buf: LaserSlice<u8>, rx_filled: u32, secret: LaserSlice<u8>, body_scratch: LaserMutSlice<u8>, tx_buf: LaserMutSlice<u8>, out_ret: *mut StepAction) -> u32;
-    pub fn laser_step_webhook_auth_and_json(conn: *const ConnState, secret: LaserSlice<u8>, body: LaserSlice<u8>, sig_hex: LaserSlice<u8>, tx_buf: LaserMutSlice<u8>, out_ret: *mut StepAction) -> u32;
     pub fn laser_step_webhook_finish_policy(conn: *const ConnState, rate_ok: u32, vm_ok: u32, packed_res: i32, body: LaserSlice<u8>, tx_buf: LaserMutSlice<u8>, out_ret: *mut StepAction) -> u32;
     pub fn laser_step_conn_tx_done(conn: *const ConnState, bytes_written: u32, out_ret: *mut StepAction) -> u32;
     pub fn laser_test_conn_machine_transitions_and_rate_limit(out_ret: *mut bool) -> u32;
@@ -125,17 +124,6 @@ pub fn step_conn_rx(conn: &ConnState, rx_buf: &[u8], rx_filled: u32, secret: &[u
     let _len_tx_buf = u32::try_from(tx_buf.len()).map_err(|_| LaserError::OverflowTrap)?;
     let mut out_ret = <StepAction as Default>::default();
     let st = unsafe { laser_step_conn_rx(conn as *const _, LaserSlice { ptr: rx_buf.as_ptr(), len: _len_rx_buf }, rx_filled, LaserSlice { ptr: secret.as_ptr(), len: _len_secret }, LaserMutSlice { ptr: body_scratch.as_mut_ptr(), len: _len_body_scratch }, LaserMutSlice { ptr: tx_buf.as_mut_ptr(), len: _len_tx_buf }, &mut out_ret as *mut _) };
-    LaserError::from_status(st)?;
-    Ok(out_ret)
-}
-
-pub fn step_webhook_auth_and_json(conn: &ConnState, secret: &[u8], body: &[u8], sig_hex: &[u8], tx_buf: &mut [u8]) -> Result<StepAction, LaserError> {
-    let _len_secret = u32::try_from(secret.len()).map_err(|_| LaserError::OverflowTrap)?;
-    let _len_body = u32::try_from(body.len()).map_err(|_| LaserError::OverflowTrap)?;
-    let _len_sig_hex = u32::try_from(sig_hex.len()).map_err(|_| LaserError::OverflowTrap)?;
-    let _len_tx_buf = u32::try_from(tx_buf.len()).map_err(|_| LaserError::OverflowTrap)?;
-    let mut out_ret = <StepAction as Default>::default();
-    let st = unsafe { laser_step_webhook_auth_and_json(conn as *const _, LaserSlice { ptr: secret.as_ptr(), len: _len_secret }, LaserSlice { ptr: body.as_ptr(), len: _len_body }, LaserSlice { ptr: sig_hex.as_ptr(), len: _len_sig_hex }, LaserMutSlice { ptr: tx_buf.as_mut_ptr(), len: _len_tx_buf }, &mut out_ret as *mut _) };
     LaserError::from_status(st)?;
     Ok(out_ret)
 }
