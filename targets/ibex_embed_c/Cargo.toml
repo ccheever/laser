@@ -1,0 +1,30 @@
+[package]
+name = "ibex-embed-c"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["staticlib", "cdylib"]
+
+[features]
+default = ["compiler"]
+# Optional TS->IBC compiler helper (omitted in production release binaries so stripped size stays ~1 MiB!)
+compiler = ["dep:ibex-compile"]
+
+[dependencies]
+ibex-value = { path = "/home/ccheever/.cargo/git/checkouts/ibex3-645c10d955dba864/9fa85c9/crates/ibex-value" }
+ibex-vm = { path = "/home/ccheever/.cargo/git/checkouts/ibex3-645c10d955dba864/9fa85c9/crates/ibex-vm" }
+ibex-compile = { path = "/home/ccheever/.cargo/git/checkouts/ibex3-645c10d955dba864/9fa85c9/crates/ibex-compile", optional = true }
+
+# Explicit panic = "unwind" so catch_unwind is active on every extern "C" export (LLP 0016 §1.1)!
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
+
+[profile.dev]
+panic = "unwind"

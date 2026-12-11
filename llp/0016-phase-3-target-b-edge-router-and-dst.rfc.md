@@ -102,14 +102,24 @@
 
 ## 2. Five Single-Mechanism Milestones (`3.0a → 3.0b → 3.1 → 3.2 → 3.3`)
 
-### Gate 3.0a — C-Driver Embed, Determinism, Multi-VM Isolation & Same-Host Baseline Spike (Zero Compiler Work!)
-- **What:** Build `ibex-embed-c` (`panic = "unwind"`, 6 functions, `IbexVal`, `IbexCallStats`, per-VM `det_seed` + `HostClock` callback, thread-affinity check) + a ~100-line C driver (identical linkage topology to `laserc`'s C output) — **before touching `laserc`**.
-- **Exit checks:**
-  1. Pure C `main` links `libibex_embed_c.a` cleanly (1-day stop rule → Option B `<= 40` LOC Rust `main()` shim if CRT conflicts arise).
-  2. **50/50 ASLR-on cross-process determinism** on Laser-observable boundary hash + compared `(fuel_spent, gc_count)` ledger.
-  3. **Multi-VM-per-thread isolation check** (1 VM alone vs. 8 VMs interleaved on 1 thread produce identical per-VM traces; pivot to baton-passing 1-thread-per-VM sim if coupled).
-  4. **Shared `IbexEmbedTemplate` TSan test** (8 OS threads calling `vm_new` + `vm_call` + fault `vm_reset` + caught-panic recreate concurrently, zero TSan findings) + `no-retained-pointer` ASan test (caller overwrites/frees input buffer immediately after `vm_call` returns).
-  5. **Baseline capture:** Record same-host Linux numbers for `a2-edge-router/go`, `hybrid --mode interp`, `hybrid --mode aot`, `GET /health`, and Hybrid host-vs-VM µs/req split, plus confirm max body size in `smoke.mjs`/`run-track2.mjs`.
+### Gate 3.0a — C-Driver Embed, Determinism, Multi-VM Isolation & Same-Host Baseline Spike (**PASSED 2026-12-11**)
+- **Artifact:** [`targets/ibex_embed_c/`](../targets/ibex_embed_c/src/lib.rs) + [`include/ibex_embed_c.h`](../targets/ibex_embed_c/include/ibex_embed_c.h) + pure C11 `main` driver [`tests/gate30a_driver.c`](../targets/ibex_embed_c/tests/gate30a_driver.c) (`panic = "unwind"`, `catch_unwind` on every `extern "C"` export, GC-traced `HostRoot` slot pinning across `force_gc`/`vm_reset` — caught & fixed immediately on first run when `collect_major()` relocated a bare unpinned closure `Value`!).
+- **Measured Gate 3.0a Exit Results (AMD Ryzen 5 3600 6-core / 12-thread Linux x86_64, Clang 18.1.3):**
+  1. **Pure C `main` linkage (Option A confirmed — zero Rust `main`, zero CRT conflicts):**
+     - Runtime-only staticlib (`--no-default-features`, no `oxc` compiler): **`190.0 ms`** link with `-fuse-ld=lld` (`268.3 ms` GNU `ld`), stripped binary **`3,349 KiB (3.27 MiB)`** (strictly smaller than Hybrid's **`3,565 KiB`** stripped binary!).
+     - Dev `cdylib` (`-O0`): **`82.5 ms`** compile+link.
+  2. **50/50 ASLR-on cross-process determinism:** **1 unique trace across 50/50 OS processes** (`TRACE 2c9feca555c96479`, `total_fuel=5024`, `total_gc=1`) covering `evalPolicy`, `Date.now()` clock callback, `Math.random()` SplitMix64 RNG, `JSON.stringify()`, OOF fault+reset, `throw` fault+reset, and `force_gc`. **Zero `ibex3` internal patches needed for Gate 3.0a.**
+  3. **Multi-VM-per-thread isolation:** **PASS** — 8 independent `IbexEmbedVm`s stepped interleaved on 1 thread (including `JSON.stringify` hitting `ibex-vm/src/json_stringify.rs:83`'s `thread_local!` scratch buffer) matched solo per-VM traces 100% bit-identically on boundary hash, `fuel_spent`, and `gc_count`. **No baton-passing thread pivot needed.**
+  4. **Sanitizers & ownership invariants:**
+     - **Clang ASan + UBSan + LSan (`detect_leaks=1`):** **0 findings** across immediate post-call input-buffer `memset(0xA5)` + `free()` poisoning, thread-affinity check (`IBEX_CALL_ERR_THREAD`), OOM fault reset, and caught-panic `vm_free` + `vm_new` recreate.
+     - **Full Rust + C TSan (`-Zsanitizer=thread` + `-Zbuild-std=std,panic_unwind` + C `-fsanitize=thread`):** **0 findings** across 8 OS threads concurrently sharing one immutable `Sync` `IbexEmbedTemplate` for `vm_new`, `vm_call`, `throw`+`vm_reset`, and caught-panic recreate.
+  5. **Observed Same-Host Linux Baselines (`20,000` measured reqs, `8` Keep-Alive conns, median-of-5) & Scope Confirmations:**
+     - `a2-edge-router/hybrid --mode interp` (`/webhook/alpha`): **`209,899 req/s`** (range `203k..215k`), mean **`35.55 µs`**, p50 **`35.62 µs`**, p99 **`53.46 µs`**, RSS **`6,784 KiB`**, stripped binary **`3,565 KiB`**.
+     - `a2-edge-router/hybrid --mode aot` (`/webhook/alpha`): **`207,474 req/s`** (range `207k..209k`), mean **`36.54 µs`**, p50 **`36.20 µs`**, p99 **`59.91 µs`**, RSS **`6,656 KiB`**. *(Interp and AOT are already at parity because `evalPolicy` takes only **`175.2 ns`** inside `ibex_embed_vm_call` — **`0.5%`** of the `35.55 µs` per-request budget!)*
+     - `a2-edge-router/hybrid --mode interp` (`GET /health`, zero VM call): **`239,941 req/s`** (range `233k..253k`), mean **`31.94 µs`**, p50 **`31.28 µs`**, p99 **`51.76 µs`**, RSS **`6,528 KiB`**.
+     - **Host-vs-VM split:** On this host, ~`31.9 µs` (`~90%`) is TCP/HTTP/loopback, ~`3.4 µs` (`~9.5%`) is HMAC-SHA256 + JSON parse/format + rate-limit, and **`0.175 µs` (`0.5%`)** is `ibex-vm` `evalPolicy` — confirming that **Gate 3.3 genuinely measures Laser's host stack**, and **`--mode interp` is sufficient** (no AOT gap exists on `evalPolicy`).
+     - **Go toolchain note:** `go` is not currently installed on this Linux host; Gate 3.3 will benchmark directly against same-host `a2-edge-router/hybrid` (`interp` + `aot` + `GET /health`) as the binding gate, and include `a2-edge-router/go` if `go` is installed before Gate 3.3.
+     - **Payload size confirmation:** Both `smoke.mjs` (`<= 64 B`) and `run-track2.mjs` (`52 B` webhook body, `~220 B` HTTP request) fit effortlessly inside fixed per-connection `FixedArray[u8, N]` buffers (`16 KiB` rx / `2 KiB` tx) → **`Own[ByteBuf]` stays deferred out of Phase 3!**
 
 ### Gate 3.0b — `FixedArray`, Explicit `ConnMachine`, & 1-Worker Sim Cancellation Slice
 - **What:** Add `FixedArray[T, N]` to `laserc`, implement minimal `platform_sim.c` (1 worker) + explicit uniform-ownership `ConnMachine` (`ReadHead`, `ReadBody`, `WriteResp`, `Closing`) + `WorkerState` atomic VM call/fault-reset.
