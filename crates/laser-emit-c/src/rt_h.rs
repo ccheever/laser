@@ -264,7 +264,8 @@ static inline bool laser_mul_size_ok(size_t n, size_t elem_size, size_t *out) {
     return true;
 }
 
-/* Disjoint byte-range overlap check for sound runtime `restrict` entry guards. */
+/* Disjoint byte-range overlap check for sound runtime `restrict` entry guards
+ * (`LLP 0019.000 §1.2`: zero `uintptr_t` wraparound!). */
 static inline bool laser_ranges_disjoint(
     const void *a, size_t a_bytes,
     const void *b, size_t b_bytes
@@ -272,7 +273,8 @@ static inline bool laser_ranges_disjoint(
     if (a_bytes == 0u || b_bytes == 0u) return true;
     uintptr_t sa = (uintptr_t)a;
     uintptr_t sb = (uintptr_t)b;
-    return (sa + a_bytes <= sb) || (sb + b_bytes <= sa);
+    if (sa < sb) return (sb - sa) >= (uintptr_t)a_bytes;
+    return (sa - sb) >= (uintptr_t)b_bytes;
 }
 
 /* Canonical quiet-NaN f64 <-> u64 bitcasts (`LLP 0011.000 §6`) and JS ToInt32 / fmod. */

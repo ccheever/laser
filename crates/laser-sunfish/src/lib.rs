@@ -372,8 +372,11 @@ impl SunfishCache {
     /// On a warm `.o` cache hit with `use_lean = true`:
     /// 1. Serializes fresh `CheckIr` + witness from current `pre_ir`,
     /// 2. Replays `laser-lean-check` to compute `fresh_mask` and applies it fail-closed,
-    /// 3. Computes `post_verify_ir_hash = compute_normalized_ir_hash(masked_module, dep_lsri_hashes)`,
-    /// 4. Accepts the cached `.o` ONLY if `post_verify_ir_hash` matches the `v5` trace key!
+    /// Build or fetch cached `.o` for `module` using **Lean 4 Edge-2 verification** (`--lean`, `LLP 0019.000 §1.2`).
+    /// 1. Runs `build_module_lsrw` + `laser-lean-check` freshly (NEVER trusting cached `certify_ok`),
+    /// 2. Applies Lean's fail-closed `CheckMask` via `apply_lean_mask_fail_closed` (strict `SiteId` bijection!),
+    /// 3. Computes honest `certify_ok` post-mask via `evaluate_post_mask_certify` (NEVER hardcoding `true`!),
+    /// 4. Keys `v5` `.o` traces by `(compiler_ver, post_verify_ir_hash, effective_flags, header_inline=false)`.
     pub fn build_module_object_lean(
         &self,
         module: &mut IrModule,
@@ -382,22 +385,54 @@ impl SunfishCache {
         sanitize: bool,
         lean_bin: &Path,
     ) -> Result<(BuildArtifact, laser_verify::LeanCheckMask), String> {
+        self.build_module_object_lean_with_policy(
+            module,
+            dep_lsri_hashes,
+            opt_flag,
+            sanitize,
+            lean_bin,
+            BuildPolicy::default(),
+            false,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn build_module_object_lean_with_policy(
+        &self,
+        module: &mut IrModule,
+        dep_lsri_hashes: &[(String, String)],
+        opt_flag: &str,
+        sanitize: bool,
+        lean_bin: &Path,
+        policy: BuildPolicy,
+        header_inline: bool,
+    ) -> Result<(BuildArtifact, laser_verify::LeanCheckMask), String> {
         let lsri_bytes = Self::compute_lsri_bytes(module);
         let (lsri_hash, _) = self.put_blob(CachePartition::Core, &lsri_bytes)?;
         let pre_ir_hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);
         let spec_hash = blake3_hex(&lsri_bytes);
 
         // Always replay Lean witness verification freshly (even on warm `.o` hits!) so a cached
-        // `certify_ok` bit is NEVER trusted (`LLP 0018.000 §1.4`).
+        // `certify_ok` bit is NEVER trusted (`LLP 0018.000 §1.4`, `LLP 0019.000 §1.2`).
         let (lsrw, total_sites) = laser_verify::build_module_lsrw(module, &pre_ir_hash, &spec_hash);
         let (_lsrw_hash, lsrw_path) = self.put_blob(CachePartition::Core, lsrw.as_bytes())?;
         let mask = laser_verify::run_lean_check(lean_bin, &lsrw_path, total_sites, None)?;
         laser_verify::apply_lean_mask_fail_closed(module, &mask)?;
 
-        // Key the `v5` `.o` trace by `post_verify_ir_hash` (after applying Lean's fail-closed mask!).
+        // Compute honest obligation-specific `certify_ok` from the post-mask IR!
+        let certify_ok = laser_verify::evaluate_post_mask_certify(module, &mask);
+        let residuals = mask.total_sites.saturating_sub(mask.approved_sites);
+        if !certify_ok && !policy.allow_residuals {
+            return Err(format!(
+                "Lean certify gate failed on `{}` ({residuals} residual site(s))",
+                module.name
+            ));
+        }
+
+        // Key the `v5` `.o` trace by `post_verify_ir_hash` AND `header_inline` mode!
         let post_ir_hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);
         let effective_flags = format!(
-            "-std=c11|{opt_flag}|-fno-strict-aliasing|-ffp-contract=off|-fno-fast-math|-Werror=unknown-attributes|san={sanitize}"
+            "-std=c11|{opt_flag}|-fno-strict-aliasing|-ffp-contract=off|-fno-fast-math|-Werror=unknown-attributes|san={sanitize}|hdr_inline={header_inline}"
         );
         let trace_key = blake3_hex(
             format!(
@@ -425,8 +460,8 @@ impl SunfishCache {
                             cache_hit: true,
                             checks_elided: elided,
                             checks_emitted: emitted,
-                            certify_ok: true,
-                            residuals: mask.total_sites.saturating_sub(mask.approved_sites),
+                            certify_ok,
+                            residuals,
                         },
                         mask,
                     ));
@@ -440,7 +475,7 @@ impl SunfishCache {
             EmitOptions {
                 force_all_checks: sanitize,
                 static_internal: true,
-                header_inline: false,
+                header_inline,
                 ..EmitOptions::default()
             },
         );
@@ -451,10 +486,11 @@ impl SunfishCache {
         let obj_bytes = fs::read(&tmp_obj).map_err(|e| format!("read compiled obj: {e}"))?;
         let _ = fs::remove_file(&tmp_obj);
         let (obj_hash, obj_path) = self.put_blob(CachePartition::Core, &obj_bytes)?;
+        let cert_bit = if certify_ok { 1 } else { 0 };
         fs::write(
             &tpath,
             format!(
-                "v5:{obj_hash}:{post_ir_hash}:{}:{}:1",
+                "v5:{obj_hash}:{post_ir_hash}:{}:{}:{cert_bit}",
                 bundle.checks_elided, bundle.checks_emitted
             ),
         )
@@ -470,8 +506,8 @@ impl SunfishCache {
                 cache_hit: false,
                 checks_elided: bundle.checks_elided,
                 checks_emitted: bundle.checks_emitted,
-                certify_ok: true,
-                residuals: mask.total_sites.saturating_sub(mask.approved_sites),
+                certify_ok,
+                residuals,
             },
             mask,
         ))

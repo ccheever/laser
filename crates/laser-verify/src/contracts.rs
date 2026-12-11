@@ -328,14 +328,14 @@ fn subst_record_fields(
 
 /// Exhaustive post-verify IR scan computing exact local effects & remaining trap sites
 /// (`LLP 0018.000 §1.1`: zero `_ => {}` wildcard arms so any new IR variant forces a decision!).
-pub(crate) struct IrEffectSummary {
+pub struct IrEffectSummary {
     pub local_calls: Vec<FnId>,
     pub imp_calls: Vec<String>,
     pub has_alloc: bool,
     pub has_unchecked_trap_site: bool,
 }
 
-pub(crate) fn scan_fn_effects_exhaustive(f: &IrFunction, module: &IrModule) -> IrEffectSummary {
+pub fn scan_fn_effects_exhaustive(f: &IrFunction, module: &IrModule) -> IrEffectSummary {
     let mut sum = IrEffectSummary {
         local_calls: Vec::new(),
         imp_calls: Vec::new(),
@@ -344,6 +344,159 @@ pub(crate) fn scan_fn_effects_exhaustive(f: &IrFunction, module: &IrModule) -> I
     };
     scan_stmts_exhaustive(&f.body, module, &mut sum);
     sum
+}
+
+/// Evaluate obligation-specific `certify:` claims (`no_alloc`, `bounds_eliminated`, `no_trap`)
+/// directly on a post-Lean-masked `IrModule` (`LLP 0019.000 §1.2`).
+/// Never hardcodes `certify_ok = true` — inspects EVERY remaining `unchecked == false` trap site,
+/// allocation statement, and transitive local/imported callee effect!
+pub fn evaluate_post_mask_certify(module: &IrModule, mask: &crate::lean_mask::LeanCheckMask) -> bool {
+    let n = module.functions.len();
+    let mut trans_no_trap = Vec::with_capacity(n);
+    let mut trans_no_alloc = Vec::with_capacity(n);
+    let mut fn_local_bounds_ok = Vec::with_capacity(n);
+    let mut local_calls = Vec::with_capacity(n);
+    let mut imp_calls = Vec::with_capacity(n);
+
+    for f in &module.functions {
+        let eff = scan_fn_effects_exhaustive(f, module);
+        let cut_ok = mask
+            .fn_masks
+            .iter()
+            .find(|fm| fm.fn_id == f.id.0)
+            .is_some_and(|fm| fm.cutpoints_ok);
+        let has_bounds_trap = has_remaining_bounds_check(&f.body);
+        trans_no_trap.push(cut_ok && !eff.has_unchecked_trap_site);
+        trans_no_alloc.push(!eff.has_alloc);
+        fn_local_bounds_ok.push(cut_ok && !has_bounds_trap);
+        local_calls.push(eff.local_calls);
+        imp_calls.push(eff.imp_calls);
+    }
+
+    let imported_map: std::collections::BTreeMap<&str, CertifySet> = module
+        .imported_fns
+        .iter()
+        .map(|im| (im.name.as_str(), im.certify))
+        .collect();
+    for i in 0..n {
+        for imp_name in &imp_calls[i] {
+            let imp_cert = imported_map.get(imp_name.as_str()).copied().unwrap_or_default();
+            if !imp_cert.no_trap {
+                trans_no_trap[i] = false;
+            }
+            if !imp_cert.no_alloc {
+                trans_no_alloc[i] = false;
+            }
+        }
+    }
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for i in 0..n {
+            for &cid in &local_calls[i] {
+                let ci = cid.0 as usize;
+                if trans_no_trap[i] && !trans_no_trap[ci] {
+                    trans_no_trap[i] = false;
+                    changed = true;
+                }
+                if trans_no_alloc[i] && !trans_no_alloc[ci] {
+                    trans_no_alloc[i] = false;
+                    changed = true;
+                }
+            }
+        }
+    }
+    for (i, f) in module.functions.iter().enumerate() {
+        let c = f.certify;
+        if c.no_alloc && !trans_no_alloc[i] {
+            return false;
+        }
+        if c.bounds_eliminated && !fn_local_bounds_ok[i] {
+            return false;
+        }
+        if c.no_trap && !trans_no_trap[i] {
+            return false;
+        }
+    }
+    true
+}
+
+fn has_remaining_bounds_check(stmts: &[IrStmt]) -> bool {
+    for s in stmts {
+        match s {
+            IrStmt::SliceLoad { unchecked, .. }
+            | IrStmt::SliceStore { unchecked, .. }
+            | IrStmt::SliceEqAt { unchecked, .. }
+            | IrStmt::SliceReadLe { unchecked, .. }
+            | IrStmt::V128LoadU { unchecked, .. }
+            | IrStmt::SliceTail { unchecked, .. }
+            | IrStmt::SliceTake { unchecked, .. }
+            | IrStmt::ArenaGet { unchecked, .. }
+            | IrStmt::ArenaSet { unchecked, .. }
+            | IrStmt::CageLoad { unchecked, .. }
+            | IrStmt::CageStoreBarrier { unchecked, .. } => {
+                if !*unchecked {
+                    return true;
+                }
+            }
+            IrStmt::If { then_body, else_body, .. } => {
+                if has_remaining_bounds_check(then_body) || has_remaining_bounds_check(else_body) {
+                    return true;
+                }
+            }
+            IrStmt::ForCounted { body, .. } | IrStmt::While { body, .. } => {
+                if has_remaining_bounds_check(body) {
+                    return true;
+                }
+            }
+            IrStmt::WithLock { init_call, body, .. } => {
+                if let Some(ic) = init_call {
+                    if has_remaining_bounds_check(std::slice::from_ref(ic.as_ref())) {
+                        return true;
+                    }
+                }
+                if has_remaining_bounds_check(body) {
+                    return true;
+                }
+            }
+            IrStmt::Match { arms, .. } => {
+                if arms.iter().any(|a| has_remaining_bounds_check(&a.body)) {
+                    return true;
+                }
+            }
+            IrStmt::SwitchInt { arms, default, .. } => {
+                if arms.iter().any(|a| has_remaining_bounds_check(&a.body))
+                    || has_remaining_bounds_check(default)
+                {
+                    return true;
+                }
+            }
+            IrStmt::Let { .. }
+            | IrStmt::Assign { .. }
+            | IrStmt::FieldAssign { .. }
+            | IrStmt::FixedAsSlice { .. }
+            | IrStmt::V128Or { .. }
+            | IrStmt::V128AllAscii { .. }
+            | IrStmt::ArenaNew { .. }
+            | IrStmt::ArenaPush { .. }
+            | IrStmt::PoolNew { .. }
+            | IrStmt::PoolInsert { .. }
+            | IrStmt::PoolGet { .. }
+            | IrStmt::PoolUpdate { .. }
+            | IrStmt::PoolRemove { .. }
+            | IrStmt::PoolIsLive { .. }
+            | IrStmt::Call { .. }
+            | IrStmt::BuiltinCall { .. }
+            | IrStmt::Tailcall { .. }
+            | IrStmt::Return { .. }
+            | IrStmt::Give { .. }
+            | IrStmt::Fail { .. }
+            | IrStmt::DropLocal { .. }
+            | IrStmt::Break(_)
+            | IrStmt::Continue(_) => {}
+        }
+    }
+    false
 }
 
 fn scan_pure_traps_exhaustive(expr: &PureExpr, sum: &mut IrEffectSummary) {

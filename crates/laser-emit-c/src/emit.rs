@@ -562,12 +562,16 @@ impl<'a> CEmitter<'a> {
             self.emit_export_disjointness_checks(f);
         }
 
-        // Entry `requires:` boundary checks (fail-closed, ALWAYS emitted on exported entry points!).
+        // Entry `requires:` boundary checks (fail-closed, ISO C11 UB-free short-circuit lowering,
+        // ALWAYS emitted on exported entry points — `LLP 0019.000 §1.2`).
         if f.export_abi || self.opts.force_all_checks {
             for req in &f.requires {
-                let cond = self.emit_contract_expr(req, f, None);
+                let ok_id = self.next_tmp();
+                let ok_var = format!("_cok_{ok_id}");
+                let _ = writeln!(self.c, "    bool {ok_var} = true;");
+                let cond = self.emit_contract_expr_checked(req, f, None, &ok_var, 1);
                 let tr = self.emit_trap_return("LASER_TRAP_CONTRACT", f);
-                let _ = writeln!(self.c, "    if (!({cond})) {{ {tr} }}");
+                let _ = writeln!(self.c, "    if (!{ok_var} || !({cond})) {{ {tr} }}");
             }
         }
 
@@ -1284,17 +1288,22 @@ impl<'a> CEmitter<'a> {
                         cvals_by_val.push(val_expr);
                         clens.push(len_expr);
                     }
-                    // Modular call-site `requires:` guard (`LLP 0018.000 §1.1`) — runs BEFORE callee
-                    // and cleans up `on_err_drops` via `_laser_trap:` / explicit drops on failure!
+                    // Modular call-site `requires:` guard (`LLP 0019.000 §1.2`) — ISO C11 UB-free,
+                    // runs BEFORE callee and cleans up `on_err_drops` on failure!
                     if !cf.requires.is_empty() {
                         if let Some(trap) = self.check_trap_code(*requires_unchecked, "LASER_TRAP_CONTRACT") {
                             for req in &cf.requires {
-                                let cond = self.emit_contract_expr(
+                                let ok_id = self.next_tmp();
+                                let ok_var = format!("_cok_{ok_id}");
+                                let _ = writeln!(self.c, "{pad}bool {ok_var} = true;");
+                                let cond = self.emit_contract_expr_checked(
                                     req,
                                     f,
                                     Some((&cf.params, &cvals_by_val, &clens)),
+                                    &ok_var,
+                                    indent,
                                 );
-                                let _ = writeln!(self.c, "{pad}if (!({cond})) {{");
+                                let _ = writeln!(self.c, "{pad}if (!{ok_var} || !({cond})) {{");
                                 self.emit_explicit_drops(on_err_drops, f, indent + 1);
                                 let _ = writeln!(self.c, "{pad}    return {trap};");
                                 let _ = writeln!(self.c, "{pad}}}");
@@ -1368,12 +1377,17 @@ impl<'a> CEmitter<'a> {
                                 if let Some(trap) = self.check_trap_code(*requires_unchecked, "LASER_TRAP_CONTRACT") {
                                     let pids: Vec<LocalId> = (0..im.params.len() as u32).map(LocalId).collect();
                                     for req in &im.requires {
-                                        let cond = self.emit_contract_expr(
+                                        let ok_id = self.next_tmp();
+                                        let ok_var = format!("_cok_{ok_id}");
+                                        let _ = writeln!(self.c, "{pad}bool {ok_var} = true;");
+                                        let cond = self.emit_contract_expr_checked(
                                             req,
                                             f,
                                             Some((&pids, &cvals_by_val, &clens)),
+                                            &ok_var,
+                                            indent,
                                         );
-                                        let _ = writeln!(self.c, "{pad}if (!({cond})) {{");
+                                        let _ = writeln!(self.c, "{pad}if (!{ok_var} || !({cond})) {{");
                                         self.emit_explicit_drops(on_err_drops, f, indent + 1);
                                         let _ = writeln!(self.c, "{pad}    return {trap};");
                                         let _ = writeln!(self.c, "{pad}}}");

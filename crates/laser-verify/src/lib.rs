@@ -16,7 +16,9 @@ pub mod witness;
 mod witness_stmt;
 
 pub use cert_extract::{extract_proof_cert, ProofCert};
-pub use contracts::ClauseVerdict;
+pub use contracts::{
+    evaluate_post_mask_certify, scan_fn_effects_exhaustive, ClauseVerdict, IrEffectSummary,
+};
 pub use farkas::{prove_farkas, verify_farkas_cert, FarkasCert, LinIneq};
 pub use lean_mask::{
     apply_lean_mask_fail_closed, find_lean_check_bin, run_lean_check, LeanCheckMask, LeanFnMask,

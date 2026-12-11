@@ -75,7 +75,9 @@ impl<'a> CEmitter<'a> {
 
     /// Emit byte-range overlap checks across every mutable (`MutPtr` / `MutSlice`) parameter vs.
     /// every other pointer/slice parameter (`MutPtr`, `ConstPtr`, `MutSlice`, `Slice`) on
-    /// `@export_abi` entry under `force_all_checks` (Arm 2 ASan/UBSan oracle — `LLP 0017.000 §1.1`).
+    /// `@export_abi` entry under `force_all_checks` (Arm 2 ASan/UBSan oracle — `LLP 0017.000 §1.1`,
+    /// deduplicated onto overflow-safe `laser_mul_size_ok` + wrap-free `laser_ranges_disjoint`,
+    /// `LLP 0019.000 §1.2`).
     pub(crate) fn emit_export_disjointness_checks(&mut self, f: &IrFunction) {
         let mut regions: Vec<(bool, String, String)> = Vec::new();
         for &pid in &f.params {
@@ -83,32 +85,38 @@ impl<'a> CEmitter<'a> {
             match l.ty {
                 Ty::Slice { elem, writable } => {
                     let ety = c_ty(Ty::Scalar(elem), self.module);
-                    regions.push((
-                        writable,
-                        format!("(uintptr_t)l_{}.ptr", pid.0),
-                        format!("((size_t)l_{}.len * sizeof({ety}))", pid.0),
-                    ));
+                    let tid = self.next_tmp();
+                    let _ = writeln!(self.c, "    size_t _dsz_{tid} = 0u;");
+                    let _ = writeln!(
+                        self.c,
+                        "    if (!laser_mul_size_ok((size_t)l_{}.len, sizeof({ety}), &_dsz_{tid})) return LASER_TRAP_CONTRACT;",
+                        pid.0
+                    );
+                    regions.push((writable, format!("(const void *)l_{}.ptr", pid.0), format!("_dsz_{tid}")));
                 }
                 Ty::SlabView(rid) => {
                     let rname = &self.module.record(rid).name;
-                    regions.push((
-                        false,
-                        format!("(uintptr_t)l_{}.ptr", pid.0),
-                        format!("((size_t)l_{}.len * sizeof({rname}))", pid.0),
-                    ));
+                    let tid = self.next_tmp();
+                    let _ = writeln!(self.c, "    size_t _dsz_{tid} = 0u;");
+                    let _ = writeln!(
+                        self.c,
+                        "    if (!laser_mul_size_ok((size_t)l_{}.len, sizeof({rname}), &_dsz_{tid})) return LASER_TRAP_CONTRACT;",
+                        pid.0
+                    );
+                    regions.push((false, format!("(const void *)l_{}.ptr", pid.0), format!("_dsz_{tid}")));
                 }
                 _ => match c_param_passing(l.ty, l.mode, &self.module.records) {
                     ParamPassing::MutPtr => {
                         regions.push((
                             true,
-                            format!("(uintptr_t)l_{}", pid.0),
+                            format!("(const void *)l_{}", pid.0),
                             format!("sizeof(*l_{})", pid.0),
                         ));
                     }
                     ParamPassing::ConstPtr => {
                         regions.push((
                             false,
-                            format!("(uintptr_t)l_{}", pid.0),
+                            format!("(const void *)l_{}", pid.0),
                             format!("sizeof(*l_{})", pid.0),
                         ));
                     }
@@ -125,7 +133,7 @@ impl<'a> CEmitter<'a> {
                 let (_, ref p2, ref s2) = regions[j];
                 let _ = writeln!(
                     self.c,
-                    "    if (({s1}) > 0u && ({s2}) > 0u && ({p1}) < ({p2}) + ({s2}) && ({p2}) < ({p1}) + ({s1})) return LASER_TRAP_CONTRACT;"
+                    "    if (!laser_ranges_disjoint({p1}, {s1}, {p2}, {s2})) return LASER_TRAP_CONTRACT;"
                 );
             }
         }
@@ -221,24 +229,56 @@ impl<'a> CEmitter<'a> {
                 let b = self.emit_checked_expr(base, f, indent);
                 format!("({b}).{fname}")
             }
-            PureExpr::Unary { op, expr, ty, .. } => {
+            PureExpr::Unary { op, expr, ty, unchecked, .. } => {
                 let inner = self.emit_checked_expr(expr, f, indent);
                 match op {
                     UnaryOp::Neg if *ty == Ty::Scalar(ScalarTy::I32) => {
-                        let tid = self.next_tmp();
-                        let _ = writeln!(self.c, "{pad}int32_t _ng_{tid} = 0;");
-                        let _ = writeln!(self.c, "{pad}uint32_t _ngs_{tid} = laser_i32_neg_checked({inner}, &_ng_{tid});");
-                        let trap_stmt = self.emit_trap_return(&format!("_ngs_{tid}"), f);
-                        let _ = writeln!(self.c, "{pad}if (_ngs_{tid} != LASER_OK) {{ {trap_stmt} }}");
-                        format!("_ng_{tid}")
+                        if *unchecked && !self.opts.force_all_checks && !self.opts.audit_deleted_checks {
+                            self.checks_elided += 1;
+                            format!("(-({inner}))")
+                        } else {
+                            let is_audit_only = *unchecked && !self.opts.force_all_checks && self.opts.audit_deleted_checks;
+                            if is_audit_only {
+                                self.checks_elided += 1;
+                            } else {
+                                self.checks_emitted += 1;
+                            }
+                            let tid = self.next_tmp();
+                            let _ = writeln!(self.c, "{pad}int32_t _ng_{tid} = 0;");
+                            let _ = writeln!(self.c, "{pad}uint32_t _ngs_{tid} = laser_i32_neg_checked({inner}, &_ng_{tid});");
+                            let trap_code = if is_audit_only {
+                                "LASER_TRAP_UNSOUND_DELETION".to_string()
+                            } else {
+                                format!("_ngs_{tid}")
+                            };
+                            let trap_stmt = self.emit_trap_return(&trap_code, f);
+                            let _ = writeln!(self.c, "{pad}if (_ngs_{tid} != LASER_OK) {{ {trap_stmt} }}");
+                            format!("_ng_{tid}")
+                        }
                     }
                     UnaryOp::Neg if *ty == Ty::Scalar(ScalarTy::I64) => {
-                        let tid = self.next_tmp();
-                        let _ = writeln!(self.c, "{pad}int64_t _ng_{tid} = 0;");
-                        let _ = writeln!(self.c, "{pad}uint32_t _ngs_{tid} = laser_i64_neg_checked({inner}, &_ng_{tid});");
-                        let trap_stmt = self.emit_trap_return(&format!("_ngs_{tid}"), f);
-                        let _ = writeln!(self.c, "{pad}if (_ngs_{tid} != LASER_OK) {{ {trap_stmt} }}");
-                        format!("_ng_{tid}")
+                        if *unchecked && !self.opts.force_all_checks && !self.opts.audit_deleted_checks {
+                            self.checks_elided += 1;
+                            format!("(-({inner}))")
+                        } else {
+                            let is_audit_only = *unchecked && !self.opts.force_all_checks && self.opts.audit_deleted_checks;
+                            if is_audit_only {
+                                self.checks_elided += 1;
+                            } else {
+                                self.checks_emitted += 1;
+                            }
+                            let tid = self.next_tmp();
+                            let _ = writeln!(self.c, "{pad}int64_t _ng_{tid} = 0;");
+                            let _ = writeln!(self.c, "{pad}uint32_t _ngs_{tid} = laser_i64_neg_checked({inner}, &_ng_{tid});");
+                            let trap_code = if is_audit_only {
+                                "LASER_TRAP_UNSOUND_DELETION".to_string()
+                            } else {
+                                format!("_ngs_{tid}")
+                            };
+                            let trap_stmt = self.emit_trap_return(&trap_code, f);
+                            let _ = writeln!(self.c, "{pad}if (_ngs_{tid} != LASER_OK) {{ {trap_stmt} }}");
+                            format!("_ng_{tid}")
+                        }
                     }
                     UnaryOp::Neg => format!("(-({inner}))"),
                     UnaryOp::Not => format!("(!({inner}))"),
@@ -461,15 +501,20 @@ impl<'a> CEmitter<'a> {
         }
     }
 
-    /// Emit a fail-closed runtime `requires:` guard expression (`LLP 0018.000 §1.1`).
-    /// Handles pointer parameters (`*l_i` / `l_i->len`), casts, unary ops, field gets, and
-    /// container lengths cleanly; returns `false` (fail-closed trap!) for any unemittable form.
-    pub(crate) fn emit_contract_expr(
-        &self,
+    /// Emit an ISO C11 UB-free, short-circuit-safe contract expression (`LLP 0019.000 §1.2`).
+    /// Never emits GNU statement expressions (`({ ... })`) and NEVER triggers C11 signed overflow,
+    /// divide-by-zero, or out-of-range shift UB on adversarial boundary inputs! On any arithmetic
+    /// overflow / div-by-zero inside a contract expression, sets `*ok_var = false` (which causes
+    /// the enclosing contract guard to trap with `LASER_TRAP_CONTRACT` / fail closed!).
+    pub(crate) fn emit_contract_expr_checked(
+        &mut self,
         expr: &PureExpr,
         f: &IrFunction,
         param_override: Option<(&[LocalId], &[String], &[Option<String>])>,
+        ok_var: &str,
+        indent: usize,
     ) -> String {
+        let pad = "    ".repeat(indent);
         match expr {
             PureExpr::Int(n, ty, _) => match ty {
                 Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("UINT64_C({n})"),
@@ -520,52 +565,155 @@ impl<'a> CEmitter<'a> {
                     format!("l_{}.len", container.0)
                 }
             }
-            PureExpr::FieldGet {
-                base,
-                record,
-                field_idx,
-                ..
-            } => {
+            PureExpr::FieldGet { base, record, field_idx, .. } => {
                 let fname = &self.module.record(*record).fields[*field_idx as usize].name;
-                let b = self.emit_contract_expr(base, f, param_override);
+                let b = self.emit_contract_expr_checked(base, f, param_override, ok_var, indent);
                 format!("({b}).{fname}")
             }
             PureExpr::Cast { expr: inner, to, .. } => {
-                let v = self.emit_contract_expr(inner, f, param_override);
+                let v = self.emit_contract_expr_checked(inner, f, param_override, ok_var, indent);
                 format!("(({})({v}))", c_ty(Ty::Scalar(*to), self.module))
             }
-            PureExpr::Unary { op, expr: inner, .. } => {
-                let v = self.emit_contract_expr(inner, f, param_override);
+            PureExpr::Unary { op, expr: inner, ty, .. } => {
+                let v = self.emit_contract_expr_checked(inner, f, param_override, ok_var, indent);
                 match op {
                     UnaryOp::Not => format!("(!({v}))"),
+                    UnaryOp::BitNot => match ty {
+                        Ty::Scalar(ScalarTy::U8) => format!("((uint8_t)(~(uint8_t)({v})))"),
+                        Ty::Scalar(ScalarTy::U32) => format!("((uint32_t)(~(uint32_t)({v})))"),
+                        Ty::Scalar(ScalarTy::I32) => format!("((int32_t)(~(uint32_t)({v})))"),
+                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("((uint64_t)(~(uint64_t)({v})))"),
+                        Ty::Scalar(ScalarTy::I64) => format!("((int64_t)(~(uint64_t)({v})))"),
+                        _ => format!("(~({v}))"),
+                    },
+                    UnaryOp::Neg if *ty == Ty::Scalar(ScalarTy::I32) => {
+                        let tid = self.next_tmp();
+                        let _ = writeln!(self.c, "{pad}int32_t _cng_{tid} = 0;");
+                        let _ = writeln!(self.c, "{pad}if ({ok_var} && laser_i32_neg_checked({v}, &_cng_{tid}) != LASER_OK) {{ {ok_var} = false; }}");
+                        format!("_cng_{tid}")
+                    }
+                    UnaryOp::Neg if *ty == Ty::Scalar(ScalarTy::I64) => {
+                        let tid = self.next_tmp();
+                        let _ = writeln!(self.c, "{pad}int64_t _cng_{tid} = 0;");
+                        let _ = writeln!(self.c, "{pad}if ({ok_var} && laser_i64_neg_checked({v}, &_cng_{tid}) != LASER_OK) {{ {ok_var} = false; }}");
+                        format!("_cng_{tid}")
+                    }
                     UnaryOp::Neg => format!("(-({v}))"),
-                    UnaryOp::BitNot => format!("(~({v}))"),
                 }
             }
-            PureExpr::Binary { op, lhs, rhs, .. } => {
-                let l = self.emit_contract_expr(lhs, f, param_override);
-                let r = self.emit_contract_expr(rhs, f, param_override);
-                let sym = match op {
-                    BinOp::Add | BinOp::WrapAdd => "+",
-                    BinOp::Sub | BinOp::WrapSub => "-",
-                    BinOp::Mul | BinOp::WrapMul => "*",
-                    BinOp::Div => "/",
-                    BinOp::Rem => "%",
-                    BinOp::Eq => "==",
-                    BinOp::Ne => "!=",
-                    BinOp::Lt => "<",
-                    BinOp::Le => "<=",
-                    BinOp::Gt => ">",
-                    BinOp::Ge => ">=",
-                    BinOp::And => "&&",
-                    BinOp::Or => "||",
-                    BinOp::BitAnd => "&",
-                    BinOp::BitOr => "|",
-                    BinOp::BitXor => "^",
-                    BinOp::Shl => "<<",
-                    BinOp::Shr => ">>",
-                };
-                format!("(({l}) {sym} ({r}))")
+            PureExpr::Binary { op, lhs, rhs, ty, .. } => {
+                // Short-circuit `&&` / `||` in ISO C11 statements so guarded expressions like
+                // `d != 0 && (x / d) <= 10` NEVER evaluate `rhs` when `lhs` short-circuits!
+                if matches!(op, BinOp::And | BinOp::Or) {
+                    let l = self.emit_contract_expr_checked(lhs, f, param_override, ok_var, indent);
+                    let tid = self.next_tmp();
+                    let _ = writeln!(self.c, "{pad}bool _csc_{tid} = ({l});");
+                    if *op == BinOp::And {
+                        let _ = writeln!(self.c, "{pad}if ({ok_var} && _csc_{tid}) {{");
+                    } else {
+                        let _ = writeln!(self.c, "{pad}if ({ok_var} && !_csc_{tid}) {{");
+                    }
+                    let r = self.emit_contract_expr_checked(rhs, f, param_override, ok_var, indent + 1);
+                    let _ = writeln!(self.c, "{pad}    _csc_{tid} = ({r});");
+                    let _ = writeln!(self.c, "{pad}}}");
+                    return format!("_csc_{tid}");
+                }
+                let l = self.emit_contract_expr_checked(lhs, f, param_override, ok_var, indent);
+                let r = self.emit_contract_expr_checked(rhs, f, param_override, ok_var, indent);
+                match op {
+                    BinOp::WrapAdd => match ty {
+                        Ty::Scalar(ScalarTy::U8) => format!("laser_u8_add_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::I32) => format!("laser_i32_add_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("laser_u64_add_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::I64) => format!("laser_i64_add_wrap({l}, {r})"),
+                        _ => format!("laser_u32_add_wrap({l}, {r})"),
+                    },
+                    BinOp::WrapSub => match ty {
+                        Ty::Scalar(ScalarTy::U8) => format!("laser_u8_sub_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::I32) => format!("laser_i32_sub_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("laser_u64_sub_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::I64) => format!("laser_i64_sub_wrap({l}, {r})"),
+                        _ => format!("laser_u32_sub_wrap({l}, {r})"),
+                    },
+                    BinOp::WrapMul => match ty {
+                        Ty::Scalar(ScalarTy::U8) => format!("laser_u8_mul_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::I32) => format!("laser_i32_mul_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("laser_u64_mul_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::I64) => format!("laser_i64_mul_wrap({l}, {r})"),
+                        _ => format!("laser_u32_mul_wrap({l}, {r})"),
+                    },
+                    BinOp::Shl => match ty {
+                        Ty::Scalar(ScalarTy::U8) => format!("((uint8_t)((uint32_t)({l}) << ((uint32_t)({r}) & 7u)))"),
+                        Ty::Scalar(ScalarTy::U32) => format!("((uint32_t)({l}) << ((uint32_t)({r}) & 31u))"),
+                        Ty::Scalar(ScalarTy::I32) => format!("((int32_t)((uint32_t)({l}) << ((uint32_t)({r}) & 31u)))"),
+                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("((uint64_t)({l}) << ((uint32_t)({r}) & 63u))"),
+                        Ty::Scalar(ScalarTy::I64) => format!("((int64_t)((uint64_t)({l}) << ((uint32_t)({r}) & 63u)))"),
+                        _ => format!("((uint32_t)({l}) << ((uint32_t)({r}) & 31u))"),
+                    },
+                    BinOp::Shr => match ty {
+                        Ty::Scalar(ScalarTy::U8) => format!("((uint8_t)((uint32_t)({l}) >> ((uint32_t)({r}) & 7u)))"),
+                        Ty::Scalar(ScalarTy::U32) => format!("((uint32_t)({l}) >> ((uint32_t)({r}) & 31u))"),
+                        Ty::Scalar(ScalarTy::I32) => format!("((int32_t)((uint32_t)({l}) >> ((uint32_t)({r}) & 31u)))"),
+                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("((uint64_t)({l}) >> ((uint32_t)({r}) & 63u))"),
+                        Ty::Scalar(ScalarTy::I64) => format!("((int64_t)((uint64_t)({l}) >> ((uint32_t)({r}) & 63u)))"),
+                        _ => format!("((uint32_t)({l}) >> ((uint32_t)({r}) & 31u))"),
+                    },
+                    BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Rem if ty.is_int() => {
+                        let tid = self.next_tmp();
+                        let cty = c_ty(*ty, self.module);
+                        let helper = match (ty, op) {
+                            (Ty::Scalar(ScalarTy::U8), BinOp::Add) => "laser_u8_add_checked",
+                            (Ty::Scalar(ScalarTy::U8), BinOp::Sub) => "laser_u8_sub_checked",
+                            (Ty::Scalar(ScalarTy::U8), BinOp::Mul) => "laser_u8_mul_checked",
+                            (Ty::Scalar(ScalarTy::U8), BinOp::Div) => "laser_u8_div_checked",
+                            (Ty::Scalar(ScalarTy::U8), BinOp::Rem) => "laser_u8_rem_checked",
+                            (Ty::Scalar(ScalarTy::U32), BinOp::Add) => "laser_u32_add_checked",
+                            (Ty::Scalar(ScalarTy::U32), BinOp::Sub) => "laser_u32_sub_checked",
+                            (Ty::Scalar(ScalarTy::U32), BinOp::Mul) => "laser_u32_mul_checked",
+                            (Ty::Scalar(ScalarTy::U32), BinOp::Div) => "laser_u32_div_checked",
+                            (Ty::Scalar(ScalarTy::U32), BinOp::Rem) => "laser_u32_rem_checked",
+                            (Ty::Scalar(ScalarTy::I32), BinOp::Add) => "laser_i32_add_checked",
+                            (Ty::Scalar(ScalarTy::I32), BinOp::Sub) => "laser_i32_sub_checked",
+                            (Ty::Scalar(ScalarTy::I32), BinOp::Mul) => "laser_i32_mul_checked",
+                            (Ty::Scalar(ScalarTy::I32), BinOp::Div) => "laser_i32_div_checked",
+                            (Ty::Scalar(ScalarTy::I32), BinOp::Rem) => "laser_i32_rem_checked",
+                            (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Add) => "laser_u64_add_checked",
+                            (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Sub) => "laser_u64_sub_checked",
+                            (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Mul) => "laser_u64_mul_checked",
+                            (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Div) => "laser_u64_div_checked",
+                            (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Rem) => "laser_u64_rem_checked",
+                            (Ty::Scalar(ScalarTy::I64), BinOp::Add) => "laser_i64_add_checked",
+                            (Ty::Scalar(ScalarTy::I64), BinOp::Sub) => "laser_i64_sub_checked",
+                            (Ty::Scalar(ScalarTy::I64), BinOp::Mul) => "laser_i64_mul_checked",
+                            (Ty::Scalar(ScalarTy::I64), BinOp::Div) => "laser_i64_div_checked",
+                            (Ty::Scalar(ScalarTy::I64), BinOp::Rem) => "laser_i64_rem_checked",
+                            _ => "laser_u32_add_checked",
+                        };
+                        let _ = writeln!(self.c, "{pad}{cty} _cck_{tid} = 0;");
+                        let _ = writeln!(self.c, "{pad}if ({ok_var} && {helper}({l}, {r}, &_cck_{tid}) != LASER_OK) {{ {ok_var} = false; }}");
+                        format!("_cck_{tid}")
+                    }
+                    _ => {
+                        let sym = match op {
+                            BinOp::Add => "+",
+                            BinOp::Sub => "-",
+                            BinOp::Mul => "*",
+                            BinOp::Div => "/",
+                            BinOp::Rem => "%",
+                            BinOp::Eq => "==",
+                            BinOp::Ne => "!=",
+                            BinOp::Lt => "<",
+                            BinOp::Le => "<=",
+                            BinOp::Gt => ">",
+                            BinOp::Ge => ">=",
+                            BinOp::BitAnd => "&",
+                            BinOp::BitOr => "|",
+                            BinOp::BitXor => "^",
+                            _ => "==",
+                        };
+                        format!("(({l}) {sym} ({r}))")
+                    }
+                }
             }
             // Fail closed: any unemittable contract form traps rather than silently vanishing!
             _ => "false".into(),
