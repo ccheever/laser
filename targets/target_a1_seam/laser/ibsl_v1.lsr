@@ -50,22 +50,19 @@ fn validate_utf8_range(in bytes: Slice[u8], in start: u32, in end: u32) -> bool
   var i: u32 = start
   while i < end {
     invariant i <= end
-    // 16B portable SIMD ASCII fast-skip (`LLP 0022.000 §1.3`): beats Rust `str::from_utf8`
-    // SWAR on ASCII-heavy UTF-8 string pools while staying 100% Lean-certified (`47/47`)!
-    while (end - i) >= 16 {
-      invariant i <= end
-      let v: v128 = v128_load_u(bytes, i)
-      if !v128_all_ascii(v) {
-        break
-      }
-      i = i + 16
-    }
-    if i >= end {
-      return true
-    }
     let b0: u32 = as_u32(bytes.at(i))
     if b0 < 0x80 {
       i = i + 1
+      // Only run 16B portable SIMD ASCII skip when we are already on an ASCII run
+      // (zero wasted SIMD loads on dense multibyte UTF-8 text!).
+      while (end - i) >= 16 {
+        invariant i <= end
+        let v: v128 = v128_load_u(bytes, i)
+        if !v128_all_ascii(v) {
+          break
+        }
+        i = i + 16
+      }
     } else if (b0 >= 0xC2) && (b0 <= 0xDF) {
       if (end - i) < 2 {
         return false
