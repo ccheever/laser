@@ -9,3 +9,6 @@ laser-syntax = { path = "../laser-syntax" }
 laser-ir = { path = "../laser-ir" }
 laser-verify = { path = "../laser-verify" }
 laser-emit-c = { path = "../laser-emit-c" }
+
+[dev-dependencies]
+laser-pilot = { path = "../laser-pilot" }

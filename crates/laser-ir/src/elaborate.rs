@@ -502,11 +502,27 @@ impl<'a> Elaborator<'a> {
                 }
                 "Handle" => match args.first().map(|a| self.resolve_type(a, ParamMode::In)) {
                     Some(Ty::Record(rid)) => Ty::Handle(rid),
-                    _ => Ty::Hole,
+                    _ => {
+                        self.err(
+                            "LSR0102",
+                            *span,
+                            "`Handle[T]` currently requires a `record` element type `T`",
+                            Some("Wrap scalar elements in a `record` (e.g. `record Entry { val: u32 }`).".into()),
+                        );
+                        Ty::Hole
+                    }
                 },
                 "Pool" => match args.first().map(|a| self.resolve_type(a, ParamMode::In)) {
                     Some(Ty::Record(rid)) => Ty::Pool(rid),
-                    _ => Ty::Hole,
+                    _ => {
+                        self.err(
+                            "LSR0102",
+                            *span,
+                            "`Pool[T]` currently requires a `record` element type `T`",
+                            Some("Wrap scalar elements in a `record` (e.g. `record Entry { val: u32 }`).".into()),
+                        );
+                        Ty::Hole
+                    }
                 },
                 "Arena" => match args.first().map(|a| self.resolve_type(a, ParamMode::In)) {
                     Some(Ty::Record(rid)) => Ty::Arena(rid),
