@@ -64,7 +64,7 @@ pub fn check_tier0(module: &mut IrModule) {
         .collect();
 
     for f in &module.functions {
-        check_fn_laws(f, &fn_metas, &module.externs, &mut diags);
+        check_fn_laws(f, &module.records, &fn_metas, &module.externs, &mut diags);
         for req in &f.requires {
             lint_bms_expr(req, &mut diags);
         }
@@ -117,6 +117,7 @@ fn check_record_privilege_rules(module: &IrModule, diags: &mut Vec<Diagnostic>) 
 
 fn check_fn_laws(
     f: &IrFunction,
+    records: &[RecordDef],
     fn_metas: &[(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)],
     externs: &[(String, FacetSet)],
     diags: &mut Vec<Diagnostic>,
@@ -164,7 +165,7 @@ fn check_fn_laws(
     for &pid in &f.params {
         let l = &f.locals[pid.0 as usize];
         if l.mode == ParamMode::Move {
-            match l.ty.ownership() {
+            match l.ty.ownership_in(records) {
                 OwnershipKind::LinearProtocol => {
                     live_linear.insert(pid);
                 }
@@ -181,6 +182,7 @@ fn check_fn_laws(
 
     check_stmts(
         f,
+        records,
         &f.body,
         fn_metas,
         externs,
@@ -212,6 +214,7 @@ fn check_fn_laws(
 #[allow(clippy::too_many_arguments)]
 fn check_stmts(
     f: &IrFunction,
+    records: &[RecordDef],
     stmts: &[IrStmt],
     fn_metas: &[(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)],
     externs: &[(String, FacetSet)],
@@ -224,9 +227,9 @@ fn check_stmts(
     for stmt in stmts {
         match stmt {
             IrStmt::Let { dst, value, span } => {
-                check_expr_reads(f, value, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, value, locks, live_linear, live_affine, *span, diags);
                 let l = &f.locals[dst.0 as usize];
-                match l.ty.ownership() {
+                match l.ty.ownership_in(records) {
                     OwnershipKind::LinearProtocol => {
                         live_linear.insert(*dst);
                     }
@@ -240,7 +243,7 @@ fn check_stmts(
                 }
             }
             IrStmt::Assign { dst, value, span } => {
-                check_expr_reads(f, value, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, value, locks, live_linear, live_affine, *span, diags);
                 check_lock_conflict(
                     f,
                     ActiveLock {
@@ -260,7 +263,7 @@ fn check_stmts(
                 span,
                 ..
             } => {
-                check_expr_reads(f, value, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, value, locks, live_linear, live_affine, *span, diags);
                 check_lock_conflict(
                     f,
                     ActiveLock {
@@ -276,7 +279,7 @@ fn check_stmts(
             IrStmt::SliceLoad {
                 slice, index, span, ..
             } => {
-                check_expr_reads(f, index, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, index, locks, live_linear, live_affine, *span, diags);
                 check_lock_conflict(
                     f,
                     ActiveLock {
@@ -296,8 +299,8 @@ fn check_stmts(
                 span,
                 ..
             } => {
-                check_expr_reads(f, index, locks, live_linear, live_affine, *span, diags);
-                check_expr_reads(f, value, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, index, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, value, locks, live_linear, live_affine, *span, diags);
                 check_lock_conflict(
                     f,
                     ActiveLock {
@@ -313,7 +316,7 @@ fn check_stmts(
             IrStmt::SliceEqAt {
                 slice, index, span, ..
             } => {
-                check_expr_reads(f, index, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, index, locks, live_linear, live_affine, *span, diags);
                 check_lock_conflict(
                     f,
                     ActiveLock {
@@ -342,7 +345,7 @@ fn check_stmts(
                         hint: Some("Add `no_gc` to this function's facets or isolate cage ops in a `no_gc` helper.".into()),
                     });
                 }
-                check_expr_reads(f, offset, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, offset, locks, live_linear, live_affine, *span, diags);
                 let _ = cage;
                 if matches!(f.locals[dst.0 as usize].ty, Ty::Ptr32(_)) {
                     live_cage_ptrs.insert(*dst);
@@ -358,8 +361,8 @@ fn check_stmts(
                         hint: Some("Confine direct cage stores to `no_gc` scopes.".into()),
                     });
                 }
-                check_expr_reads(f, offset, locks, live_linear, live_affine, *span, diags);
-                check_expr_reads(f, value, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, offset, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, value, locks, live_linear, live_affine, *span, diags);
             }
             IrStmt::Call {
                 dst,
@@ -371,6 +374,7 @@ fn check_stmts(
                 let (cname, cfacets, _, _) = &fn_metas[callee.0 as usize];
                 check_call_args_and_facets(
                     f,
+                    records,
                     cname,
                     *cfacets,
                     args,
@@ -383,7 +387,7 @@ fn check_stmts(
                     diags,
                 );
                 if let Some(d) = dst {
-                    match f.locals[d.0 as usize].ty.ownership() {
+                    match f.locals[d.0 as usize].ty.ownership_in(records) {
                         OwnershipKind::LinearProtocol => {
                             live_linear.insert(*d);
                         }
@@ -404,6 +408,7 @@ fn check_stmts(
                 }
                 check_call_args_and_facets(
                     f,
+                    records,
                     name,
                     bf,
                     args,
@@ -416,7 +421,7 @@ fn check_stmts(
                     diags,
                 );
                 if let Some(d) = dst {
-                    match f.locals[d.0 as usize].ty.ownership() {
+                    match f.locals[d.0 as usize].ty.ownership_in(records) {
                         OwnershipKind::LinearProtocol => {
                             live_linear.insert(*d);
                         }
@@ -443,6 +448,7 @@ fn check_stmts(
                 tail_cf.may_gc = false;
                 check_call_args_and_facets(
                     f,
+                    records,
                     callee_name,
                     tail_cf,
                     args,
@@ -477,6 +483,7 @@ fn check_stmts(
                 if let Some(ic) = init_call {
                     check_stmts(
                         f,
+                        records,
                         std::slice::from_ref(ic.as_ref()),
                         fn_metas,
                         externs,
@@ -501,6 +508,7 @@ fn check_stmts(
                 locks.push(lock);
                 check_stmts(
                     f,
+                    records,
                     body,
                     fn_metas,
                     externs,
@@ -518,15 +526,15 @@ fn check_stmts(
                 else_body,
                 span,
             } => {
-                check_expr_reads(f, cond, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, cond, locks, live_linear, live_affine, *span, diags);
                 let mut lin_then = live_linear.clone();
                 let mut lin_else = live_linear.clone();
                 let mut aff_then = live_affine.clone();
                 let mut aff_else = live_affine.clone();
                 let mut ptr_then = live_cage_ptrs.clone();
                 let mut ptr_else = live_cage_ptrs.clone();
-                check_stmts(f, then_body, fn_metas, externs, locks, &mut lin_then, &mut aff_then, &mut ptr_then, diags);
-                check_stmts(f, else_body, fn_metas, externs, locks, &mut lin_else, &mut aff_else, &mut ptr_else, diags);
+                check_stmts(f, records, then_body, fn_metas, externs, locks, &mut lin_then, &mut aff_then, &mut ptr_then, diags);
+                check_stmts(f, records, else_body, fn_metas, externs, locks, &mut lin_else, &mut aff_else, &mut ptr_else, diags);
                 let then_term = block_always_terminates(then_body);
                 let else_term = block_always_terminates(else_body);
                 match (then_term, else_term) {
@@ -566,11 +574,11 @@ fn check_stmts(
                 span,
                 ..
             } => {
-                check_expr_reads(f, start, locks, live_linear, live_affine, *span, diags);
-                check_expr_reads(f, end, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, start, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, end, locks, live_linear, live_affine, *span, diags);
                 let before_lin = live_linear.clone();
                 let before_aff = live_affine.clone();
-                check_stmts(f, body, fn_metas, externs, locks, live_linear, live_affine, live_cage_ptrs, diags);
+                check_stmts(f, records, body, fn_metas, externs, locks, live_linear, live_affine, live_cage_ptrs, diags);
                 if *live_linear != before_lin || *live_affine != before_aff {
                     diags.push(Diagnostic {
                         code: "LSR1005",
@@ -597,10 +605,10 @@ fn check_stmts(
                         hint: Some("Add `decreases <expr>` to prove termination or `facets: fuel`.".into()),
                     });
                 }
-                check_expr_reads(f, cond, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, cond, locks, live_linear, live_affine, *span, diags);
                 let before_lin = live_linear.clone();
                 let before_aff = live_affine.clone();
-                check_stmts(f, body, fn_metas, externs, locks, live_linear, live_affine, live_cage_ptrs, diags);
+                check_stmts(f, records, body, fn_metas, externs, locks, live_linear, live_affine, live_cage_ptrs, diags);
                 if *live_linear != before_lin || *live_affine != before_aff {
                     diags.push(Diagnostic {
                         code: "LSR1005",
@@ -617,7 +625,7 @@ fn check_stmts(
                 span,
                 ..
             } => {
-                check_expr_reads(f, scrutinee, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, scrutinee, locks, live_linear, live_affine, *span, diags);
                 let mut survivors: Vec<BTreeSet<LocalId>> = Vec::new();
                 let mut aff_survivors: Vec<BTreeSet<LocalId>> = Vec::new();
                 for arm in arms {
@@ -625,7 +633,7 @@ fn check_stmts(
                     let mut af = live_affine.clone();
                     let mut ap = live_cage_ptrs.clone();
                     for &bid in &arm.bindings {
-                        match f.locals[bid.0 as usize].ty.ownership() {
+                        match f.locals[bid.0 as usize].ty.ownership_in(records) {
                             OwnershipKind::LinearProtocol => {
                                 al.insert(bid);
                             }
@@ -635,7 +643,7 @@ fn check_stmts(
                             OwnershipKind::Copy => {}
                         }
                     }
-                    check_stmts(f, &arm.body, fn_metas, externs, locks, &mut al, &mut af, &mut ap, diags);
+                    check_stmts(f, records, &arm.body, fn_metas, externs, locks, &mut al, &mut af, &mut ap, diags);
                     if !block_always_terminates(&arm.body) {
                         survivors.push(al);
                         aff_survivors.push(af);
@@ -668,13 +676,14 @@ fn check_stmts(
             }
             IrStmt::Return { value, span } => {
                 if let Some(v) = value {
-                    check_expr_reads(f, v, locks, live_linear, live_affine, *span, diags);
+                    check_expr_reads(f, records, v, locks, live_linear, live_affine, *span, diags);
                     if let PureExpr::Local(lid, _, _) = v {
                         live_linear.remove(lid);
                         live_affine.remove(lid);
                     }
                 }
-                // ONLY LinearProtocol tokens error if unconsumed at return; AffineRaii auto-drops!
+                // ONLY LinearProtocol tokens (and containers holding them!) error if unconsumed at return;
+                // pure AffineRaii containers auto-drop via explicit `DropLocal`!
                 for lid in live_linear.iter() {
                     let l = &f.locals[lid.0 as usize];
                     diags.push(Diagnostic {
@@ -682,10 +691,10 @@ fn check_stmts(
                         severity: Severity::Error,
                         span: *span,
                         message: format!(
-                            "linear protocol token `{}` is unconsumed at `return` (Law 4/5)",
+                            "linear protocol resource `{}` is unconsumed at `return` (Law 4/5, LLP 0014 §1.1)",
                             l.name
                         ),
-                        hint: Some("Consume it explicitly before returning.".into()),
+                        hint: Some("Consume it explicitly before returning (containers holding linear elements are linear on normal paths).".into()),
                     });
                 }
                 live_linear.clear();
@@ -701,7 +710,7 @@ fn check_stmts(
                         hint: Some("Return a scalar, POD record, `Span`, or `Handle[T]`.".into()),
                     });
                 }
-                check_expr_reads(f, value, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, value, locks, live_linear, live_affine, *span, diags);
             }
             IrStmt::Fail { value, span } => {
                 if f.facets.fail_sum.is_none() {
@@ -713,9 +722,9 @@ fn check_stmts(
                         hint: Some("Declare `facets: fail[YourErr]` in the function header.".into()),
                     });
                 }
-                check_expr_reads(f, value, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, value, locks, live_linear, live_affine, *span, diags);
                 // AffineRaii containers (`Arena`, `Pool`, `Own`) auto-drop cleanly on `fail`!
-                // ONLY LinearProtocol tokens (`FrameBuffer`, `HostArenaLease`) force explicit cleanup!
+                // ONLY LinearProtocol tokens (or containers holding them) force explicit cleanup!
                 for lid in live_linear.iter() {
                     let l = &f.locals[lid.0 as usize];
                     diags.push(Diagnostic {
@@ -723,14 +732,30 @@ fn check_stmts(
                         severity: Severity::Error,
                         span: *span,
                         message: format!(
-                            "linear protocol token `{}` is unconsumed on `fail` exit path (Law 4/5)",
+                            "linear protocol resource `{}` is unconsumed on `fail` exit path (Law 4/5, LLP 0014 §1.1)",
                             l.name
                         ),
-                        hint: Some("Discard or reclaim linear protocol tokens before `fail`.".into()),
+                        hint: Some("Explicitly drain or cancel linear protocol resources before `fail`.".into()),
                     });
                 }
                 live_linear.clear();
                 live_affine.clear();
+            }
+            IrStmt::DropLocal { local, span } => {
+                let l = &f.locals[local.0 as usize];
+                if l.ty.ownership_in(records) == OwnershipKind::LinearProtocol {
+                    diags.push(Diagnostic {
+                        code: "LSR1006",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: format!(
+                            "cannot implicitly `DropLocal` linear protocol resource `{}` on a normal path (LLP 0014 §1.1)",
+                            l.name
+                        ),
+                        hint: Some("Call an explicit drain or cancel consumer instead.".into()),
+                    });
+                }
+                live_affine.remove(local);
             }
             IrStmt::Break(_) | IrStmt::Continue(_) => {}
         }
@@ -740,6 +765,7 @@ fn check_stmts(
 #[allow(clippy::too_many_arguments)]
 fn check_call_args_and_facets(
     f: &IrFunction,
+    records: &[RecordDef],
     callee_name: &str,
     callee_facets: FacetSet,
     args: &[(ParamMode, PureExpr)],
@@ -790,7 +816,7 @@ fn check_call_args_and_facets(
     let mut call_locks: Vec<ActiveLock> = Vec::new();
     for (mode, expr) in args {
         if *mode != ParamMode::Move {
-            check_expr_reads(f, expr, locks, live_linear, live_affine, span, diags);
+            check_expr_reads(f, records, expr, locks, live_linear, live_affine, span, diags);
         }
         if let Some((root, field)) = expr_root_path(expr) {
             let kind = match mode {
@@ -807,7 +833,7 @@ fn check_call_args_and_facets(
             check_lock_conflict(f, al.clone(), &call_locks, diags);
             call_locks.push(al);
             if *mode == ParamMode::Move {
-                match f.locals[root.0 as usize].ty.ownership() {
+                match f.locals[root.0 as usize].ty.ownership_in(records) {
                     OwnershipKind::LinearProtocol => {
                         if !live_linear.remove(&root) {
                             diags.push(Diagnostic {
@@ -866,8 +892,10 @@ fn check_lock_conflict(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn check_expr_reads(
     f: &IrFunction,
+    records: &[RecordDef],
     expr: &PureExpr,
     locks: &[ActiveLock],
     live_linear: &BTreeSet<LocalId>,
@@ -879,7 +907,7 @@ fn check_expr_reads(
         PureExpr::Local(lid, ty, sp) => {
             let l = &f.locals[lid.0 as usize];
             if !l.is_param || l.mode == ParamMode::Move {
-                match ty.ownership() {
+                match ty.ownership_in(records) {
                     OwnershipKind::LinearProtocol if !live_linear.contains(lid) => {
                         diags.push(Diagnostic {
                             code: "LSR1005",
@@ -927,21 +955,21 @@ fn check_expr_reads(
                     diags,
                 );
             } else {
-                check_expr_reads(f, base, locks, live_linear, live_affine, span, diags);
+                check_expr_reads(f, records, base, locks, live_linear, live_affine, span, diags);
             }
         }
-        PureExpr::Unary { expr, .. } => check_expr_reads(f, expr, locks, live_linear, live_affine, span, diags),
+        PureExpr::Unary { expr, .. } => check_expr_reads(f, records, expr, locks, live_linear, live_affine, span, diags),
         PureExpr::Binary { lhs, rhs, .. } => {
-            check_expr_reads(f, lhs, locks, live_linear, live_affine, span, diags);
-            check_expr_reads(f, rhs, locks, live_linear, live_affine, span, diags);
+            check_expr_reads(f, records, lhs, locks, live_linear, live_affine, span, diags);
+            check_expr_reads(f, records, rhs, locks, live_linear, live_affine, span, diags);
         }
         PureExpr::RecordLit { fields, .. } | PureExpr::SumLit { fields, .. } => {
             for fe in fields {
-                check_expr_reads(f, fe, locks, live_linear, live_affine, span, diags);
+                check_expr_reads(f, records, fe, locks, live_linear, live_affine, span, diags);
             }
         }
         PureExpr::ErrorWrap { inner, .. } => {
-            check_expr_reads(f, inner, locks, live_linear, live_affine, span, diags);
+            check_expr_reads(f, records, inner, locks, live_linear, live_affine, span, diags);
         }
         _ => {}
     }

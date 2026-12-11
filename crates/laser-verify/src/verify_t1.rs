@@ -712,6 +712,9 @@ impl<'a> FnVerifier<'a> {
                     self.check_pure_expr(value, oct);
                     *oct = ClosedOctagon::bottom(self.vmap.n());
                 }
+                IrStmt::DropLocal { span, .. } => {
+                    self.record_line(*span, oct);
+                }
                 IrStmt::Break(_) => {
                     break_states.push(oct.clone());
                     *oct = ClosedOctagon::bottom(self.vmap.n());

@@ -3,6 +3,7 @@
 //!
 //! @ref LLP 0011.000#3-canonical-typedir--hazelnut-total-elaboration — TypedIR crate
 
+pub mod drops;
 pub mod elaborate;
 mod elaborate_expr;
 pub mod ir;
@@ -10,6 +11,7 @@ pub mod laws;
 pub mod module_graph;
 pub mod types;
 
+pub use drops::insert_explicit_drops;
 pub use elaborate::{elaborate_source, elaborate_source_with_imports};
 pub use ir::*;
 pub use laws::{check_tier0, summarize_locks_map};
@@ -163,6 +165,75 @@ fn affine_use_after_move(move buf: Own[ByteBuf], inout alloc: AllocCap) -> u32 {
         assert!(
             p.modules.iter().any(|m| m.diagnostics.iter().any(|d| d.code == "LSR0202")),
             "expected unused import error LSR0202"
+        );
+    }
+
+    #[test]
+    fn inserts_explicit_droplocal_with_uniform_move_and_compositional_linearity() {
+        // 1. Uniform-move rule (`LLP 0014 §1.1`): moving an AffineRaii local on only ONE branch
+        //    inserts an explicit `DropLocal` on the sibling non-moving branch (zero drop flags!),
+        //    and an early `fail` drops it before `Fail`!
+        let src = r#"sum E { Bad }
+
+fn branch_move(move buf: Own[ByteBuf], in take: bool, in abort: bool, inout alloc: AllocCap) -> u32
+  facets: fail[E]
+{
+  if abort {
+    fail E.Bad
+  }
+  if take {
+    free_buf(move buf, inout alloc)
+  } else {
+    let x: u32 = 1
+  }
+  return 0
+}
+"#;
+        let m = elaborate_source("drops_test", src);
+        assert!(!m.has_errors(), "unexpected errors: {:?}", m.diagnostics);
+        let f = &m.functions[0];
+        // First `if abort` must contain `DropLocal(buf)` right before `Fail`!
+        let IrStmt::If { then_body: abort_then, .. } = &f.body[0] else {
+            panic!("expected abort if");
+        };
+        assert!(
+            matches!(abort_then.as_slice(), [IrStmt::DropLocal { .. }, IrStmt::Fail { .. }]),
+            "expected DropLocal before Fail, got: {abort_then:?}"
+        );
+        // Second `if take` moves `buf` in `then`, so `else` MUST end with `DropLocal(buf)`!
+        let IrStmt::If { then_body, else_body, .. } = &f.body[1] else {
+            panic!("expected take if");
+        };
+        assert!(
+            !then_body.iter().any(|s| matches!(s, IrStmt::DropLocal { .. })),
+            "moving branch must not drop `buf`: {then_body:?}"
+        );
+        assert!(
+            matches!(else_body.last(), Some(IrStmt::DropLocal { .. })),
+            "non-moving branch must end with explicit DropLocal (zero drop flags): {else_body:?}"
+        );
+
+        // 2. Compositional linearity (`LLP 0014 §1.1 #3`): an `Arena[T]` whose element record `T`
+        //    holds a `LinearProtocol` field (`HostArenaLease`) is ITSELF `LinearProtocol` on
+        //    normal paths — letting it fall out of scope MUST fail Tier 0 (`LSR1005`) and MUST
+        //    NEVER silently elaborate a normal-path `DropLocal`!
+        let bad_lin_container = r#"record LeaseBox {
+  lease: HostArenaLease
+}
+
+fn leak_linear_arena(move boxes: Arena[LeaseBox]) -> u32 {
+  return 0
+}
+"#;
+        let m2 = elaborate_source("comp_lin", bad_lin_container);
+        assert!(
+            m2.diagnostics.iter().any(|d| d.code == "LSR1005"),
+            "expected LSR1005 for unconsumed Arena[LeaseBox], got: {:?}",
+            m2.diagnostics
+        );
+        assert!(
+            !m2.functions[0].body.iter().any(|s| matches!(s, IrStmt::DropLocal { .. })),
+            "must NEVER silently insert DropLocal on a container holding LinearProtocol!"
         );
     }
 }

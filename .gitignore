@@ -4,3 +4,4 @@ target/
 .kiln/
 .DS_Store
 /raw/
+/targets/*/target/

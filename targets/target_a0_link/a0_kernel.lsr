@@ -1,0 +1,53 @@
+// Milestone A0 (`LLP 0014 §2`): First-contact live Class-1 Laser kernel linked into `ibex3` via Cargo.
+// @ref LLP 0014#milestone-a0--thin-first-contact-live-link-into-ibex3 — A0 first-contact kernel
+
+@export_abi
+slab MessageRow {
+  id: u64
+  channel_id: u32
+  score: f64
+  author_off: u32
+  author_len: u32
+}
+
+@export_abi
+pub fn filter_messages(
+  in slab: SlabView[MessageRow],
+  in channel: u32,
+  in min_score: f64,
+  out out_ids: Slice[u64],
+) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+  requires: out_ids.len >= slab.len
+  ensures: result <= slab.len
+{
+  var count: u32 = 0
+  for i in 0 .. slab.len {
+    invariant count <= i
+    let row = slab.at(i)
+    if (row.channel_id == channel) && (row.score >= min_score) {
+      out_ids.set(count, row.id)
+      count += 1
+    }
+  }
+  return count
+}
+
+@export_abi
+pub fn check_ibsl_magic(in buf: Slice[u8]) -> bool
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if buf.len < 64 {
+    return false
+  }
+  return buf.eq_at(0, b"IBSL")
+}
+
+pub fn test_a0_ibsl_magic() -> bool {
+  let ok = check_ibsl_magic(b"IBSL0123456789abcdef0123456789abcdef0123456789abcdef0123456789ab")
+  let bad = check_ibsl_magic(b"NOPE0123456789abcdef0123456789abcdef0123456789abcdef0123456789ab")
+  let short = check_ibsl_magic(b"IBSL")
+  return ok && (!bad) && (!short)
+}

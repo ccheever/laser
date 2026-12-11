@@ -277,6 +277,13 @@ pub enum IrStmt {
         args: Vec<(ParamMode, PureExpr)>,
         span: Span,
     },
+    /// Explicit RAII drop inserted in `TypedIR` during elaboration (`LLP 0014 §1.1`).
+    /// Never synthesized ad-hoc in C codegen so Pilot, ASan/UBSan, Sunfish hashes, and
+    /// future lift-back checkers observe the exact same cleanup operations!
+    DropLocal {
+        local: LocalId,
+        span: Span,
+    },
     Break(Span),
     Continue(Span),
 }

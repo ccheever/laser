@@ -489,6 +489,9 @@ fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
             }
             out.push_str("});");
         }
+        IrStmt::DropLocal { local, .. } => {
+            let _ = write!(out, "drop(l{});", local.0);
+        }
         IrStmt::Return { value, .. } => {
             out.push_str("ret(");
             if let Some(v) = value {

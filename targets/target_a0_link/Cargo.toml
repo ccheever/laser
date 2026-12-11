@@ -1,0 +1,11 @@
+[package]
+name = "laser-target-a0"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+# Live link against real ibex3 `ibex-seam` (`9fa85c9`) to prove IBSL v1 constant & layout parity!
+ibex-seam = { path = "/home/ccheever/.cargo/git/checkouts/ibex3-645c10d955dba864/9fa85c9/crates/ibex-seam" }

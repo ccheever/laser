@@ -146,6 +146,44 @@ impl Ty {
         }
     }
 
+    /// Ownership of a type resolved compositionally against `records` (`LLP 0014 §1.1`).
+    ///
+    /// Rules:
+    /// - `FrameBuffer` / `HostArenaLease` are strictly `LinearProtocol`.
+    /// - A record containing any `LinearProtocol` field is `LinearProtocol`; else if it contains
+    ///   any `AffineRaii` field it is `AffineRaii`; else `Copy`.
+    /// - An `Arena[T]` / `Pool[T]` holding a `LinearProtocol` element `T` is ITSELF
+    ///   `LinearProtocol` on all normal paths (preventing silent cancellation via `DropLocal`!).
+    ///   Otherwise `Arena[T]`, `Pool[T]`, `Own[ByteBuf]` are `AffineRaii`.
+    pub fn ownership_in(self, records: &[RecordDef]) -> OwnershipKind {
+        match self {
+            Self::FrameBuffer(_) | Self::HostArenaLease => OwnershipKind::LinearProtocol,
+            Self::OwnByteBuf => OwnershipKind::AffineRaii,
+            Self::Arena(rid) | Self::Pool(rid) => {
+                if Self::Record(rid).ownership_in(records) == OwnershipKind::LinearProtocol {
+                    OwnershipKind::LinearProtocol
+                } else {
+                    OwnershipKind::AffineRaii
+                }
+            }
+            Self::Record(rid) => {
+                let Some(rec) = records.get(rid.0 as usize) else {
+                    return OwnershipKind::Copy;
+                };
+                let mut kind = OwnershipKind::Copy;
+                for f in &rec.fields {
+                    match f.ty.ownership_in(records) {
+                        OwnershipKind::LinearProtocol => return OwnershipKind::LinearProtocol,
+                        OwnershipKind::AffineRaii => kind = OwnershipKind::AffineRaii,
+                        OwnershipKind::Copy => {}
+                    }
+                }
+                kind
+            }
+            _ => OwnershipKind::Copy,
+        }
+    }
+
     pub const fn ownership(self) -> OwnershipKind {
         match self {
             Self::FrameBuffer(_) | Self::HostArenaLease => OwnershipKind::LinearProtocol,

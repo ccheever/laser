@@ -45,6 +45,7 @@ pub fn elaborate_source_with_imports(
     let mut module = elab.elaborate_file(&parsed.ast);
     let used = std::mem::take(&mut elab.used_imports);
     check_tier0(&mut module);
+    crate::drops::insert_explicit_drops(&mut module);
     (module, used)
 }
 

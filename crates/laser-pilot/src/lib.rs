@@ -393,6 +393,9 @@ impl<'a> PilotState<'a> {
                 IrStmt::Fail { value, .. } => {
                     return Ok(Flow::Fail(self.eval_pure(value, f, env, None)?));
                 }
+                IrStmt::DropLocal { local, .. } => {
+                    env[local.0 as usize] = Val::Unit;
+                }
                 IrStmt::Break(_) => return Ok(Flow::Break),
                 IrStmt::Continue(_) => return Ok(Flow::Continue),
                 _ => {}

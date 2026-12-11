@@ -225,7 +225,9 @@ fn cmd_verify(args: &[String], json: bool) -> i32 {
 
 fn cmd_build(args: &[String], json: bool) -> i32 {
     let Some(path) = first_positional(args) else {
-        eprintln!("usage: laser build <file.lsr> [--dev|--release] [--emit-abi <dir>] [--json]");
+        eprintln!(
+            "usage: laser build <file.lsr> [--dev|--release] [--emit-abi <dir>] [--static-lib <lib.a>] [--json]"
+        );
         return 2;
     };
     let release = args.iter().any(|a| a == "--release");
@@ -233,6 +235,10 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
     let emit_abi_dir = args
         .windows(2)
         .find(|w| w[0] == "--emit-abi")
+        .map(|w| PathBuf::from(&w[1]));
+    let static_lib_out = args
+        .windows(2)
+        .find(|w| w[0] == "--static-lib")
         .map(|w| PathBuf::from(&w[1]));
 
     let t0 = Instant::now();
@@ -264,6 +270,30 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
             return 1;
         }
     };
+    if let Some(lib_path) = &static_lib_out {
+        if let Some(parent) = lib_path.parent() {
+            if !parent.as_os_str().is_empty() {
+                let _ = fs::create_dir_all(parent);
+            }
+        }
+        let _ = fs::remove_file(lib_path);
+        let status = Command::new("ar")
+            .arg("rcsD")
+            .arg(lib_path)
+            .arg(&art.obj_path)
+            .status();
+        match status {
+            Ok(st) if st.success() => {}
+            Ok(st) => {
+                eprintln!("ar rcsD failed ({st})");
+                return 1;
+            }
+            Err(e) => {
+                eprintln!("failed to spawn ar: {e}");
+                return 1;
+            }
+        }
+    }
     if let Some(dir) = emit_abi_dir {
         let bundle = emit_module(&m, EmitOptions::default());
         let _ = fs::create_dir_all(&dir);
