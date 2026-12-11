@@ -7,6 +7,7 @@ mod emit_expr;
 pub mod ffi;
 pub mod param_passing;
 pub mod rt_h;
+pub mod wasm;
 
 pub use emit::{
     compile_c_to_executable, compile_c_to_object, emit_module, link_objects_with_c_driver,
@@ -15,6 +16,7 @@ pub use emit::{
 pub use ffi::{emit_c_header, emit_rust_ffi};
 pub use param_passing::{c_param_passing, ParamPassing};
 pub use rt_h::LASER_RT_H;
+pub use wasm::{compile_c_to_wasm32, find_wasm_clang};
 
 #[cfg(test)]
 mod tests {

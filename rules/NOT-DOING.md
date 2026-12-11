@@ -222,3 +222,16 @@ imports, and a general custom CPU backend (only considered if cached Clang `-O0`
 + `lld` misses the `< 150 ms` dev incremental budget on Target B). No blocking
 check is added.
 
+## Scope movement — freestanding Tier-1 C11→`wasm32` spike, 2026-12-11
+
+[confirmed] ccheever, 2026-12-11 ("yes and yes, let's go"): authorizes Step 5.3
+of [LLP 0019.000](../llp/0019.000-phase-5-big-step-soundness-real-consumer-and-edge3.rfc.md)
+— a bounded freestanding Tier-1 `--target=wasm32` spike routing Laser's existing
+ISO C11 output through system Clang (`clang --target=wasm32 -nostdlib -ffreestanding -DLASER_FREESTANDING`)
+into `.wasm` modules tested under Node.js `WebAssembly.instantiate` (`Native -O3 == ASan -O0 == Pilot == Wasm32`).
+**It unblocks** empirical validation of browser/WebAssembly portability and `.wasm`
+code-size budgets for verified Tier-1 kernels (`examples/slab_scan.lsr`, `std/sha256.lsr`).
+**It displaces** no Phase 5 priority (executed only after Steps 5.0–5.2 close).
+**It does not allocate** a custom Wasm compiler backend, WASI/Tier-2 allocator runtime,
+JavaScript emit, or Component Model bindings. No blocking check is added.
+

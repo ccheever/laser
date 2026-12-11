@@ -492,6 +492,12 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
     };
     let release = args.iter().any(|a| a == "--release");
     let opt_flag = if release { "-O3" } else { "-O0" };
+    let target_wasm32 = args.iter().any(|a| a == "--target=wasm32")
+        || args.windows(2).any(|w| w[0] == "--target" && w[1] == "wasm32");
+    let out_file = args
+        .windows(2)
+        .find(|w| w[0] == "-o" || w[0] == "--out")
+        .map(|w| PathBuf::from(&w[1]));
     let use_lean = args.iter().any(|a| a == "--lean");
     let lean_bin = if use_lean {
         match find_lean_check_bin() {
@@ -556,6 +562,75 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
             eprintln!("[{}] {}", d.code, d.message);
         }
         return 1;
+    }
+    if target_wasm32 {
+        let lean_info = if let Some(lb) = lean_bin.as_deref() {
+            let (lsrw, total_sites) = build_module_lsrw(&m, "wasm_ir", "wasm_spec");
+            let lsrw_tmp = env::temp_dir().join(format!("laser_wasm_{}.lsrw", process::id()));
+            if let Err(e) = fs::write(&lsrw_tmp, &lsrw) {
+                eprintln!("failed to write temp .lsrw: {e}");
+                return 2;
+            }
+            let mask = match run_lean_check(lb, &lsrw_tmp, total_sites, None) {
+                Ok(mk) => mk,
+                Err(e) => {
+                    let _ = fs::remove_file(&lsrw_tmp);
+                    eprintln!("{e}");
+                    return 1;
+                }
+            };
+            let _ = fs::remove_file(&lsrw_tmp);
+            if let Err(e) = apply_lean_mask_fail_closed(&mut m, &mask) {
+                eprintln!("SiteId bijection error: {e}");
+                return 1;
+            }
+            Some(mask)
+        } else {
+            let _ = verify_module(&mut m);
+            None
+        };
+        let bundle = emit_module(
+            &m,
+            EmitOptions {
+                force_all_checks: false,
+                static_internal: false,
+                header_inline: false,
+                ..EmitOptions::default()
+            },
+        );
+        let wasm_out = out_file.unwrap_or_else(|| PathBuf::from(format!("{name}.wasm")));
+        match laser_emit_c::compile_c_to_wasm32(&bundle.c_source, &wasm_out, opt_flag, release) {
+            Ok(nbytes) => {
+                let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+                let lean_tag = lean_info
+                    .as_ref()
+                    .map(|mk| format!(", LEAN {}/{}", mk.approved_sites, mk.total_sites))
+                    .unwrap_or_default();
+                if json {
+                    println!(
+                        "{{\"ok\":true,\"target\":\"wasm32\",\"module\":{},\"opt\":{},\"wasm_bytes\":{nbytes},\"out\":{},\"elapsed_ms\":{:.3}}}",
+                        jstr(&name),
+                        jstr(opt_flag),
+                        jstr(&wasm_out.display().to_string()),
+                        elapsed_ms,
+                    );
+                } else {
+                    println!(
+                        "built {} (wasm32 freestanding, {opt_flag}, {nbytes} bytes, {:.2} ms, elided={}, emitted={}{lean_tag})\n  wasm: {}",
+                        name,
+                        elapsed_ms,
+                        bundle.checks_elided,
+                        bundle.checks_emitted,
+                        wasm_out.display(),
+                    );
+                }
+                return 0;
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                return 1;
+            }
+        }
     }
     let (art, lean_info) = if let Some(lb) = lean_bin.as_deref() {
         match cache.build_module_object_lean(&mut m, &[], opt_flag, false, lb) {
