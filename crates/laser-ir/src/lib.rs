@@ -6,15 +6,18 @@
 pub mod drops;
 pub mod elaborate;
 mod elaborate_expr;
+mod elaborate_stmt;
 pub mod ir;
 pub mod laws;
+mod laws_audit;
 pub mod module_graph;
 pub mod types;
 
 pub use drops::insert_explicit_drops;
 pub use elaborate::{elaborate_source, elaborate_source_with_imports};
 pub use ir::*;
-pub use laws::{check_tier0, summarize_locks_map};
+pub use laws::check_tier0;
+pub use laws_audit::summarize_locks_map;
 pub use module_graph::{
     elaborate_program, extract_interface, load_program_from_disk, ExportedFn, ExportedRecord,
     ExportedSum, ModuleInterface, ProgramIr,

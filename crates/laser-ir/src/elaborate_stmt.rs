@@ -1,0 +1,732 @@
+//! Statement, block, `with`, `match`, and assignment lowering for `FnElab`.
+//!
+//! Split out of `elaborate.rs` (Step 0a, `LLP 0017.000 §2`) to stay well under the 1,500-line cap.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use laser_syntax::{AssignOp, BinOp, Block, CallArg, ElseBranch, Expr, ParamMode, Pattern, Span, Stmt};
+
+use crate::elaborate::FnElab;
+use crate::ir::*;
+use crate::types::*;
+
+impl<'a, 'b> FnElab<'a, 'b> {
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn alloc_local(
+        &mut self,
+        name: String,
+        ty: Ty,
+        is_mut: bool,
+        is_param: bool,
+        is_project: bool,
+        mode: ParamMode,
+        span: Span,
+    ) -> LocalId {
+        let id = LocalId(self.locals.len() as u32);
+        self.locals.push(LocalDecl {
+            id,
+            name: name.clone(),
+            ty,
+            is_mut,
+            is_param,
+            is_project,
+            mode,
+            span,
+        });
+        if let Some(top) = self.scopes.last_mut() {
+            top.insert(name, id);
+        }
+        id
+    }
+
+    pub(crate) fn fresh_tmp(&mut self, ty: Ty, span: Span) -> LocalId {
+        let name = format!("__t{}", self.tmp_counter);
+        self.tmp_counter += 1;
+        let id = LocalId(self.locals.len() as u32);
+        self.locals.push(LocalDecl {
+            id,
+            name,
+            ty,
+            is_mut: false,
+            is_param: false,
+            is_project: false,
+            mode: ParamMode::In,
+            span,
+        });
+        id
+    }
+
+    pub(crate) fn lookup(&self, name: &str) -> Option<LocalId> {
+        for scope in self.scopes.iter().rev() {
+            if let Some(&id) = scope.get(name) {
+                return Some(id);
+            }
+        }
+        None
+    }
+
+    pub(crate) fn lower_block(&mut self, block: &Block) -> Vec<IrStmt> {
+        self.scopes.push(BTreeMap::new());
+        let mut out = Vec::new();
+        for stmt in &block.stmts {
+            self.lower_stmt(stmt, &mut out);
+        }
+        self.scopes.pop();
+        out
+    }
+
+    fn lower_stmt(&mut self, stmt: &Stmt, out: &mut Vec<IrStmt>) {
+        match stmt {
+            Stmt::Binding {
+                is_mut,
+                name,
+                ty,
+                value,
+                span,
+            } => {
+                let expected = ty.as_ref().map(|t| self.elab.resolve_type(t, ParamMode::In));
+                // Special case: value-returning `with v = expr { ...; give val }`!
+                if let Expr::With {
+                    binding,
+                    expr,
+                    body,
+                    span: wspan,
+                } = value
+                {
+                    let dst_ty = expected.unwrap_or(Ty::Scalar(ScalarTy::U32));
+                    let dst = self.alloc_local(
+                        name.clone(),
+                        dst_ty,
+                        *is_mut,
+                        false,
+                        false,
+                        ParamMode::In,
+                        *span,
+                    );
+                    self.lower_with_block(binding, expr, body, Some(dst), *wspan, out);
+                    return;
+                }
+                // Direct `var a: Arena[T] = arena_new(budget)` / `var p: Pool[T] = pool_new(cap)`
+                // constructs directly into the named local (avoiding a double-ownership temp!).
+                if let Expr::Call { callee, args, span: cspan } = value {
+                    if let Expr::Ident(cname, _) = callee.as_ref() {
+                        if cname == "arena_new" {
+                            let budget = args
+                                .first()
+                                .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                                .unwrap_or(PureExpr::Int(0, Ty::Scalar(ScalarTy::U32), *cspan));
+                            let final_ty = expected.unwrap_or(Ty::ArenaScalar(ScalarTy::U32));
+                            let elem = match final_ty {
+                                Ty::Arena(rid) => Ty::Record(rid),
+                                Ty::ArenaScalar(sc) => Ty::Scalar(sc),
+                                Ty::ArenaHandle(rid) => Ty::Handle(rid),
+                                _ => Ty::Scalar(ScalarTy::U32),
+                            };
+                            let dst = self.alloc_local(
+                                name.clone(),
+                                final_ty,
+                                *is_mut,
+                                false,
+                                false,
+                                ParamMode::In,
+                                *span,
+                            );
+                            out.push(IrStmt::ArenaNew {
+                                dst,
+                                elem,
+                                budget_bytes: budget,
+                                span: *span,
+                            });
+                            return;
+                        }
+                        if cname == "pool_new" {
+                            let cap = args
+                                .first()
+                                .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                                .unwrap_or(PureExpr::Int(64, Ty::Scalar(ScalarTy::U32), *cspan));
+                            let final_ty = expected.unwrap_or(Ty::Hole);
+                            let rid = match final_ty {
+                                Ty::Pool(r) => r,
+                                _ => RecordId(0),
+                            };
+                            let dst = self.alloc_local(
+                                name.clone(),
+                                final_ty,
+                                *is_mut,
+                                false,
+                                false,
+                                ParamMode::In,
+                                *span,
+                            );
+                            out.push(IrStmt::PoolNew {
+                                dst,
+                                elem: rid,
+                                cap,
+                                span: *span,
+                            });
+                            return;
+                        }
+                    }
+                }
+                let pexpr = self.lower_expr_to_pure(value, expected, out);
+                let final_ty = expected.unwrap_or_else(|| pexpr.ty());
+                let checked = self.check_type(pexpr, final_ty);
+                let dst = self.alloc_local(
+                    name.clone(),
+                    final_ty,
+                    *is_mut,
+                    false,
+                    false,
+                    ParamMode::In,
+                    *span,
+                );
+                out.push(IrStmt::Let {
+                    dst,
+                    value: checked,
+                    span: *span,
+                });
+            }
+            Stmt::Assign {
+                target,
+                op,
+                value,
+                span,
+            } => {
+                match target {
+                    Expr::Ident(name, tsp) => {
+                        let Some(lid) = self.lookup(name) else {
+                            self.elab.err("LSR0102", *tsp, format!("unknown variable `{name}`"), None);
+                            return;
+                        };
+                        let decl = self.locals[lid.0 as usize].clone();
+                        if !decl.is_mut {
+                            self.elab.err(
+                                "LSR0103",
+                                *span,
+                                format!("cannot assign to immutable `let` binding `{name}`"),
+                                Some("Declare with `var` if mutation is intended."),
+                            );
+                        }
+                        let rhs = self.lower_expr_to_pure(value, Some(decl.ty), out);
+                        let val = self.apply_assign_op(
+                            PureExpr::Local(lid, decl.ty, *tsp),
+                            *op,
+                            rhs,
+                            decl.ty,
+                            *span,
+                        );
+                        out.push(IrStmt::Assign {
+                            dst: lid,
+                            value: val,
+                            span: *span,
+                        });
+                    }
+                    Expr::Field { base, field, .. } => {
+                        if let Expr::Ident(bname, bsp) = base.as_ref() {
+                            if let Some(bid) = self.lookup(bname) {
+                                let bty = self.locals[bid.0 as usize].ty;
+                                let rid_opt = match bty {
+                                    Ty::Record(r) => Some(r),
+                                    Ty::View { target, mutable: true } => Some(target),
+                                    Ty::View { mutable: false, .. } => {
+                                        self.elab.err("LSR0103", *span, "cannot mutate through read-only `View`", None);
+                                        None
+                                    }
+                                    _ => None,
+                                };
+                                if let Some(rid) = rid_opt {
+                                    if let Some((fidx, fty)) = self.find_field(rid, field) {
+                                        let rhs = self.lower_expr_to_pure(value, Some(fty), out);
+                                        let cur = PureExpr::FieldGet {
+                                            base: Box::new(PureExpr::Local(bid, bty, *bsp)),
+                                            record: rid,
+                                            field_idx: fidx,
+                                            ty: fty,
+                                            span: *span,
+                                        };
+                                        let val = self.apply_assign_op(cur, *op, rhs, fty, *span);
+                                        out.push(IrStmt::FieldAssign {
+                                            base: bid,
+                                            record: rid,
+                                            field_idx: fidx,
+                                            value: val,
+                                            span: *span,
+                                        });
+                                        return;
+                                    }
+                                }
+                            }
+                        }
+                        self.elab.err("LSR0104", *span, "invalid assignment target", None);
+                    }
+                    _ => self.elab.err("LSR0104", *span, "invalid assignment target", None),
+                }
+            }
+            Stmt::Expr { expr, .. } => {
+                let _ = self.lower_expr_to_pure(expr, None, out);
+            }
+            Stmt::If {
+                cond,
+                then_block,
+                else_branch,
+                span,
+            } => {
+                let c = self.lower_expr_to_pure(cond, Some(Ty::Scalar(ScalarTy::Bool)), out);
+                let then_body = self.lower_block(then_block);
+                let else_body = match else_branch {
+                    None => Vec::new(),
+                    Some(ElseBranch::Block(b)) => self.lower_block(b),
+                    Some(ElseBranch::ElseIf(elif)) => {
+                        let mut eb = Vec::new();
+                        self.lower_stmt(elif, &mut eb);
+                        eb
+                    }
+                };
+                out.push(IrStmt::If {
+                    cond: c,
+                    then_body,
+                    else_body,
+                    span: *span,
+                });
+            }
+            Stmt::For {
+                var,
+                start,
+                end,
+                invariants,
+                body,
+                span,
+            } => {
+                let s = self.lower_expr_to_pure(start, Some(Ty::Scalar(ScalarTy::U32)), out);
+                let e = self.lower_expr_to_pure(end, Some(Ty::Scalar(ScalarTy::U32)), out);
+                self.scopes.push(BTreeMap::new());
+                let iv = self.alloc_local(
+                    var.clone(),
+                    Ty::Scalar(ScalarTy::U32),
+                    false,
+                    false,
+                    false,
+                    ParamMode::In,
+                    *span,
+                );
+                let invs = invariants
+                    .iter()
+                    .map(|ie| self.lower_contract_expr(ie, false))
+                    .collect();
+                let mut lbody = Vec::new();
+                for bs in &body.stmts {
+                    self.lower_stmt(bs, &mut lbody);
+                }
+                self.scopes.pop();
+                out.push(IrStmt::ForCounted {
+                    iv,
+                    start: s,
+                    end: e,
+                    invariants: invs,
+                    body: lbody,
+                    span: *span,
+                });
+            }
+            Stmt::While {
+                cond,
+                invariants,
+                decreases,
+                body,
+                span,
+            } => {
+                let c = self.lower_expr_to_pure(cond, Some(Ty::Scalar(ScalarTy::Bool)), out);
+                let invs = invariants
+                    .iter()
+                    .map(|ie| self.lower_contract_expr(ie, false))
+                    .collect();
+                let dec = decreases.as_ref().map(|d| self.lower_contract_expr(d, false));
+                let lbody = self.lower_block(body);
+                out.push(IrStmt::While {
+                    cond: c,
+                    invariants: invs,
+                    decreases: dec,
+                    body: lbody,
+                    span: *span,
+                });
+            }
+            Stmt::With {
+                binding,
+                expr,
+                body,
+                span,
+            } => {
+                self.lower_with_block(binding, expr, body, None, *span, out);
+            }
+            Stmt::Match {
+                scrutinee,
+                arms,
+                span,
+            } => {
+                let sc = self.lower_expr_to_pure(scrutinee, None, out);
+                if sc.ty().is_int() {
+                    // Integer/byte `match` -> `IrStmt::SwitchInt` (`LLP 0015.000 §2`), rejecting
+                    // duplicate case values across literals, `|` alts, and named `const` aliases!
+                    let mut seen_vals = BTreeSet::<i128>::new();
+                    let mut int_arms = Vec::new();
+                    let mut default_body: Option<Vec<IrStmt>> = None;
+                    for arm in arms {
+                        if matches!(arm.pattern, Pattern::Wildcard(_)) {
+                            if default_body.is_some() {
+                                self.elab.err(
+                                    "LSR0115",
+                                    arm.span,
+                                    "duplicate `_` wildcard arm in integer `match`",
+                                    None,
+                                );
+                            }
+                            default_body = Some(self.lower_block(&arm.body));
+                        } else {
+                            let mut vals = Vec::new();
+                            self.collect_int_pat_values(&arm.pattern, &mut vals);
+                            for &v in &vals {
+                                if !seen_vals.insert(v) {
+                                    self.elab.err(
+                                        "LSR0115",
+                                        arm.span,
+                                        format!("duplicate integer `match` case value `{v}`"),
+                                        Some("Each integer case value must appear at most once.".into()),
+                                    );
+                                }
+                            }
+                            let abody = self.lower_block(&arm.body);
+                            int_arms.push(IrIntArm {
+                                values: vals,
+                                body: abody,
+                                span: arm.span,
+                            });
+                        }
+                    }
+                    if default_body.is_none() {
+                        self.elab.err(
+                            "LSR0116",
+                            *span,
+                            "integer `match` must include an exhaustive `_ => { ... }` arm",
+                            None,
+                        );
+                    }
+                    out.push(IrStmt::SwitchInt {
+                        scrutinee: sc,
+                        arms: int_arms,
+                        default: default_body.unwrap_or_default(),
+                        span: *span,
+                    });
+                    return;
+                }
+                let sid = match sc.ty() {
+                    Ty::Sum(s) => s,
+                    _ => SumId(0),
+                };
+                let mut ir_arms = Vec::new();
+                for arm in arms {
+                    self.scopes.push(BTreeMap::new());
+                    let (vidx, bindings) = self.lower_pattern(&arm.pattern, sid);
+                    let mut abody = Vec::new();
+                    for bs in &arm.body.stmts {
+                        self.lower_stmt(bs, &mut abody);
+                    }
+                    self.scopes.pop();
+                    ir_arms.push(IrMatchArm {
+                        variant: vidx,
+                        bindings,
+                        body: abody,
+                        span: arm.span,
+                    });
+                }
+                out.push(IrStmt::Match {
+                    scrutinee: sc,
+                    sum: sid,
+                    arms: ir_arms,
+                    span: *span,
+                });
+            }
+            Stmt::Return { value, span } => {
+                let v = value
+                    .as_ref()
+                    .map(|e| {
+                        let pe = self.lower_expr_to_pure(e, Some(self.ret_ty), out);
+                        self.check_type(pe, self.ret_ty)
+                    });
+                out.push(IrStmt::Return { value: v, span: *span });
+            }
+            Stmt::Give { value, span } => {
+                let v = self.lower_expr_to_pure(value, None, out);
+                out.push(IrStmt::Give { value: v, span: *span });
+            }
+            Stmt::Fail { value, span } => {
+                let v = self.lower_expr_to_pure(value, None, out);
+                out.push(IrStmt::Fail { value: v, span: *span });
+            }
+            Stmt::Tailcall { callee, args, span } => {
+                let callee_id = self.elab.fn_by_name.get(callee).copied();
+                let mut lowered_args = Vec::new();
+                if let Some(cid) = callee_id {
+                    self.check_named_arg_rule(callee, cid, args, *span);
+                    let sig_params = self.elab.fn_sigs[cid.0 as usize].params.clone();
+                    for (i, a) in args.iter().enumerate() {
+                        let exp = sig_params.get(i).map(|p| p.2);
+                        let mode = a.mode.or_else(|| sig_params.get(i).map(|p| p.1)).unwrap_or(ParamMode::In);
+                        let pe = self.lower_expr_to_pure(&a.value, exp, out);
+                        lowered_args.push((mode, pe));
+                    }
+                } else {
+                    for a in args {
+                        let pe = self.lower_expr_to_pure(&a.value, None, out);
+                        lowered_args.push((a.mode.unwrap_or(ParamMode::In), pe));
+                    }
+                }
+                out.push(IrStmt::Tailcall {
+                    callee_name: callee.clone(),
+                    callee_id,
+                    args: lowered_args,
+                    span: *span,
+                });
+            }
+            Stmt::Break(sp) => out.push(IrStmt::Break(*sp)),
+            Stmt::Continue(sp) => out.push(IrStmt::Continue(*sp)),
+            Stmt::Error(_) => {}
+        }
+    }
+
+    fn lower_with_block(
+        &mut self,
+        binding: &str,
+        expr: &Expr,
+        body: &Block,
+        out_dst: Option<LocalId>,
+        span: Span,
+        out: &mut Vec<IrStmt>,
+    ) {
+        // Unwrap optional `try` around projection call (`with node = try node_view(inout pool, h)`).
+        let (is_try, inner) = match expr {
+            Expr::Try { expr: e, .. } => (true, e.as_ref()),
+            other => (false, other),
+        };
+        let mut root_id = LocalId(0);
+        let mut mutable = true;
+        let mut view_ty = Ty::Hole;
+        let mut init_call = None;
+
+        if let Expr::Call { callee, args, span: csp } = inner {
+            match callee.as_ref() {
+                Expr::Field { base, field, .. } if field == "writable" => {
+                    if let Expr::Ident(rname, _) = base.as_ref() {
+                        if let Some(rid) = self.lookup(rname) {
+                            root_id = rid;
+                            if let Ty::FrameBuffer(elem) = self.locals[rid.0 as usize].ty {
+                                view_ty = Ty::Slice { elem, writable: true };
+                            }
+                        }
+                    }
+                }
+                Expr::Ident(fname, _) => {
+                    if let Some(&cid) = self.elab.fn_by_name.get(fname) {
+                        let sig_ret = self.elab.fn_sigs[cid.0 as usize].ret_ty;
+                        let sig_params = self.elab.fn_sigs[cid.0 as usize].params.clone();
+                        view_ty = sig_ret;
+                        mutable = matches!(sig_ret, Ty::View { mutable: true, .. } | Ty::Slice { writable: true, .. });
+                        let mut cargs = Vec::new();
+                        for (i, a) in args.iter().enumerate() {
+                            let exp = sig_params.get(i).map(|p| p.2);
+                            let pe = self.lower_expr_to_pure(&a.value, exp, out);
+                            if sig_params.get(i).is_some_and(|p| p.3) {
+                                if let PureExpr::Local(lid, _, _) = pe {
+                                    root_id = lid;
+                                }
+                            }
+                            cargs.push((a.mode.unwrap_or(ParamMode::In), pe));
+                        }
+                        self.scopes.push(BTreeMap::new());
+                        let bid = self.alloc_local(
+                            binding.to_string(),
+                            view_ty,
+                            mutable,
+                            false,
+                            false,
+                            if mutable { ParamMode::InOut } else { ParamMode::In },
+                            span,
+                        );
+                        init_call = Some(Box::new(IrStmt::Call {
+                            dst: Some(bid),
+                            callee: cid,
+                            args: cargs,
+                            is_try,
+                            on_err_drops: Vec::new(),
+                            span: *csp,
+                        }));
+                        let mut wbody = Vec::new();
+                        for bs in &body.stmts {
+                            self.lower_stmt(bs, &mut wbody);
+                        }
+                        self.scopes.pop();
+                        out.push(IrStmt::WithLock {
+                            root: root_id,
+                            mutable,
+                            binding: bid,
+                            init_call,
+                            out_dst,
+                            body: wbody,
+                            span,
+                        });
+                        return;
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        self.scopes.push(BTreeMap::new());
+        let bid = self.alloc_local(
+            binding.to_string(),
+            view_ty,
+            mutable,
+            false,
+            false,
+            if mutable { ParamMode::InOut } else { ParamMode::In },
+            span,
+        );
+        let mut wbody = Vec::new();
+        for bs in &body.stmts {
+            self.lower_stmt(bs, &mut wbody);
+        }
+        self.scopes.pop();
+        out.push(IrStmt::WithLock {
+            root: root_id,
+            mutable,
+            binding: bid,
+            init_call,
+            out_dst,
+            body: wbody,
+            span,
+        });
+    }
+
+    fn lower_pattern(&mut self, pat: &Pattern, sid: SumId) -> (Option<u32>, Vec<LocalId>) {
+        match pat {
+            Pattern::Wildcard(_) => (None, Vec::new()),
+            Pattern::Variant {
+                variant, bindings, span, ..
+            } => {
+                let mut vidx = None;
+                let mut ftypes = Vec::new();
+                if let Some(sdef) = self.elab.sums.get(sid.0 as usize) {
+                    if let Some(vdef) = sdef.variants.iter().find(|v| v.name == *variant) {
+                        vidx = Some(vdef.tag);
+                        ftypes = vdef.fields.iter().map(|(_, t)| *t).collect();
+                    }
+                }
+                let mut lids = Vec::new();
+                for (i, b) in bindings.iter().enumerate() {
+                    let bty = ftypes.get(i).copied().unwrap_or(Ty::Hole);
+                    let lid = self.alloc_local(
+                        b.clone(),
+                        bty,
+                        false,
+                        false,
+                        false,
+                        ParamMode::In,
+                        *span,
+                    );
+                    lids.push(lid);
+                }
+                (vidx, lids)
+            }
+            _ => (None, Vec::new()),
+        }
+    }
+
+    fn apply_assign_op(
+        &self,
+        lhs: PureExpr,
+        op: AssignOp,
+        rhs: PureExpr,
+        ty: Ty,
+        span: Span,
+    ) -> PureExpr {
+        let bin = match op {
+            AssignOp::Eq => return rhs,
+            AssignOp::PlusEq => BinOp::Add,
+            AssignOp::MinusEq => BinOp::Sub,
+            AssignOp::PlusPctEq => BinOp::WrapAdd,
+            AssignOp::MinusPctEq => BinOp::WrapSub,
+        };
+        PureExpr::Binary {
+            op: bin,
+            lhs: Box::new(lhs),
+            rhs: Box::new(rhs),
+            ty,
+            unchecked: false,
+            span,
+        }
+    }
+
+    fn check_type(&mut self, expr: PureExpr, expected: Ty) -> PureExpr {
+        let actual = expr.ty();
+        if expected.consistent_with(actual) {
+            return expr;
+        }
+        let sp = expr.span();
+        self.elab.err(
+            "LSR0105",
+            sp,
+            format!("type mismatch: expected `{expected:?}`, found `{actual:?}`"),
+            None,
+        );
+        PureExpr::ErrorWrap {
+            inner: Box::new(expr),
+            expected,
+            actual,
+            span: sp,
+        }
+    }
+
+    pub(crate) fn check_named_arg_rule(&mut self, callee: &str, cid: FnId, args: &[CallArg], span: Span) {
+        if !self.elab.fn_sigs[cid.0 as usize].requires_named_args {
+            return;
+        }
+        let param_names: Vec<String> = self.elab.fn_sigs[cid.0 as usize]
+            .params
+            .iter()
+            .map(|p| p.0.clone())
+            .collect();
+        for (i, a) in args.iter().enumerate() {
+            let expected_name = param_names.get(i).map(String::as_str);
+            match (&a.label, expected_name) {
+                (None, Some(en)) => {
+                    self.elab.err(
+                        "LSR0108",
+                        a.span,
+                        format!(
+                            "call to `{callee}` requires named arguments (>=4 params or adjacent same-type params; missing `{en}:`)"
+                        ),
+                        Some("Use `param: value` or punned `param:` shorthand."),
+                    );
+                }
+                (Some(got), Some(en)) if got != en => {
+                    self.elab.err(
+                        "LSR0109",
+                        a.span,
+                        format!("named argument `{got}:` does not match parameter `{en}` of `{callee}` (possible swapped arguments!)"),
+                        None,
+                    );
+                }
+                _ => {}
+            }
+        }
+        let _ = span;
+    }
+
+    pub(crate) fn find_field(&self, rid: RecordId, name: &str) -> Option<(u32, Ty)> {
+        self.elab.records[rid.0 as usize]
+            .fields
+            .iter()
+            .enumerate()
+            .find(|(_, f)| f.name == name)
+            .map(|(i, f)| (i as u32, f.ty))
+    }
+
+}

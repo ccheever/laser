@@ -3,6 +3,7 @@
 //! @ref LLP 0011.000#6-c11-codegen-portable-simd--runtime-contract — laser-emit-c
 
 pub mod emit;
+mod emit_expr;
 pub mod ffi;
 pub mod rt_h;
 
