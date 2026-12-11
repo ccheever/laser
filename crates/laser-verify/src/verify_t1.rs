@@ -430,6 +430,28 @@ impl<'a> FnVerifier<'a> {
                         }
                     }
                 }
+                IrStmt::V128LoadU {
+                    slice,
+                    index,
+                    unchecked,
+                    span,
+                    ..
+                } => {
+                    self.record_line(*span, oct);
+                    self.check_pure_expr(index, oct);
+                    if self.prove_in_bounds(*slice, index, 16, oct, *span, "v128_load_u") {
+                        *unchecked = true;
+                    }
+                }
+                IrStmt::V128Or { lhs, rhs, span, .. } => {
+                    self.record_line(*span, oct);
+                    self.check_pure_expr(lhs, oct);
+                    self.check_pure_expr(rhs, oct);
+                }
+                IrStmt::V128AllAscii { val, span, .. } => {
+                    self.record_line(*span, oct);
+                    self.check_pure_expr(val, oct);
+                }
                 IrStmt::ArenaNew { dst, budget_bytes, span, .. } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(budget_bytes, oct);

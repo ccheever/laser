@@ -40,6 +40,7 @@ pub(crate) fn c_ty(ty: Ty, module: &IrModule) -> String {
         Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => "LaserArena".into(),
         Ty::Pool(_) => "LaserPool".into(),
         Ty::Handle(_) => "LaserHandle".into(),
+        Ty::V128U8 => "LaserV128".into(),
         _ => "uint64_t".into(),
     }
 }

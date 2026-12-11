@@ -162,6 +162,7 @@ fn collect_bounds_indexed_locals(stmts: &[IrStmt], out: &mut BTreeSet<LocalId>) 
             | IrStmt::SliceStore { index, .. }
             | IrStmt::SliceEqAt { index, .. }
             | IrStmt::SliceReadLe { index, .. }
+            | IrStmt::V128LoadU { index, .. }
             | IrStmt::ArenaGet { index, .. }
             | IrStmt::ArenaSet { index, .. } => collect_expr_locals(index, out),
             IrStmt::If {

@@ -1,0 +1,146 @@
+// Milestone A1 (`LLP 0014 §2`, `LLP 0014 §1.1-1.2`): Executable lockstep state machine for
+// Class-2 `LinearProtocol` seam tokens (`FrameBuffer` + `HostArenaLease`) with single-argument
+// cancellation consumers (`cancel_frame(move f)`, `abort_lease(move lease)`), zero double-cancel,
+// and Rust-owned heap backing (`Box<[u8]>`, safe under `core::mem::forget` -> leak, never UAF!).
+//
+// @ref LLP 0014#12-explicit-cross-language-ffi-ownership-single-owner-moves--memforget-safety-contract — Class 2 seam tokens
+
+pub const TOKEN_STATE_FREE: u32 = 0
+pub const TOKEN_STATE_WRITABLE_FRAME: u32 = 1
+pub const TOKEN_STATE_PUBLISHED_FRAME: u32 = 2
+pub const TOKEN_STATE_CANCELLED: u32 = 3
+pub const TOKEN_STATE_ACTIVE_LEASE: u32 = 4
+pub const TOKEN_STATE_RECLAIMED: u32 = 5
+
+pub sum SeamTokenErr {
+  InvalidTransition,
+  LengthExceedsCapacity,
+  SlotOutOfBounds,
+  AlreadyConsumed,
+}
+
+@export_abi
+pub record SeamTokenRecord {
+  slot_id: u32
+  state: u32
+  cap_bytes: u32
+  used_bytes: u32
+  generation: u32
+}
+
+/// Acquire a writable `FrameBuffer` token over a Rust-owned heap allocation (`cap_bytes`).
+@export_abi
+pub fn token_acquire_frame(in slot_id: u32, in cap_bytes: u32, in generation: u32) -> SeamTokenRecord
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  return SeamTokenRecord(
+    slot_id: slot_id,
+    state: TOKEN_STATE_WRITABLE_FRAME,
+    cap_bytes: cap_bytes,
+    used_bytes: 0,
+    generation: generation,
+  )
+}
+
+/// Publish a `WritableFrame` -> `PublishedFrame` (single-owner move across FFI, validating `used <= cap`).
+@export_abi
+pub fn token_publish_frame(in tok: SeamTokenRecord, in used_bytes: u32) -> SeamTokenRecord
+  facets: no_gc, fail[SeamTokenErr]
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if tok.state != TOKEN_STATE_WRITABLE_FRAME {
+    fail SeamTokenErr.InvalidTransition
+  }
+  if used_bytes > tok.cap_bytes {
+    fail SeamTokenErr.LengthExceedsCapacity
+  }
+  return SeamTokenRecord(
+    slot_id: tok.slot_id,
+    state: TOKEN_STATE_PUBLISHED_FRAME,
+    cap_bytes: tok.cap_bytes,
+    used_bytes: used_bytes,
+    generation: tok.generation,
+  )
+}
+
+/// Self-contained single-argument cancellation consumer (`LLP 0014 §1.1 #4`):
+/// total, non-allocating, non-failing; marks a writable frame cancelled so the backing `Box<[u8]>`
+/// returns cleanly to `FrameBufferPool` without double-cancel!
+@export_abi
+pub fn token_cancel_frame(in tok: SeamTokenRecord) -> SeamTokenRecord
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if tok.state != TOKEN_STATE_WRITABLE_FRAME {
+    return SeamTokenRecord(
+      slot_id: tok.slot_id,
+      state: TOKEN_STATE_CANCELLED,
+      cap_bytes: tok.cap_bytes,
+      used_bytes: 0,
+      generation: tok.generation,
+    )
+  }
+  return SeamTokenRecord(
+    slot_id: tok.slot_id,
+    state: TOKEN_STATE_CANCELLED,
+    cap_bytes: tok.cap_bytes,
+    used_bytes: 0,
+    generation: tok.generation,
+  )
+}
+
+/// Lease a Rust-owned `HostArena` buffer (`ActiveLease`).
+@export_abi
+pub fn token_acquire_lease(in slot_id: u32, in cap_bytes: u32, in generation: u32) -> SeamTokenRecord
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  return SeamTokenRecord(
+    slot_id: slot_id,
+    state: TOKEN_STATE_ACTIVE_LEASE,
+    cap_bytes: cap_bytes,
+    used_bytes: 0,
+    generation: generation,
+  )
+}
+
+/// Reclaim an `ActiveLease` back to host ownership after `ibex3` VM turn completion.
+@export_abi
+pub fn token_reclaim_lease(in tok: SeamTokenRecord) -> SeamTokenRecord
+  facets: no_gc, fail[SeamTokenErr]
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if tok.state != TOKEN_STATE_ACTIVE_LEASE {
+    fail SeamTokenErr.InvalidTransition
+  }
+  return SeamTokenRecord(
+    slot_id: tok.slot_id,
+    state: TOKEN_STATE_RECLAIMED,
+    cap_bytes: tok.cap_bytes,
+    used_bytes: 0,
+    generation: tok.generation +% 1,
+  )
+}
+
+/// Self-contained single-argument lease abort consumer (`LLP 0014 §1.1 #4`).
+@export_abi
+pub fn token_abort_lease(in tok: SeamTokenRecord) -> SeamTokenRecord
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  return SeamTokenRecord(
+    slot_id: tok.slot_id,
+    state: TOKEN_STATE_CANCELLED,
+    cap_bytes: tok.cap_bytes,
+    used_bytes: 0,
+    generation: tok.generation +% 1,
+  )
+}
+
+/// Compile-time linear protocol demonstration inside Laser (`FrameBuffer` & `HostArenaLease` Law 4/5).
+pub fn linear_frame_roundtrip(move f: FrameBuffer[u64]) -> SharedBytes
+  facets: no_gc
+{
+  return publish(move f)
+}

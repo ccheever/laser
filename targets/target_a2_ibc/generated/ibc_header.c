@@ -12,6 +12,14 @@
 #include <stdint.h>
 #include <string.h>
 
+#if defined(__GNUC__) || defined(__clang__)
+#define LASER_NOINLINE __attribute__((noinline))
+#define LASER_ALWAYS_INLINE __attribute__((always_inline)) inline
+#else
+#define LASER_NOINLINE
+#define LASER_ALWAYS_INLINE inline
+#endif
+
 #define LASER_OK            0u
 #define LASER_TRAP_BOUNDS   1u
 #define LASER_TRAP_OVERFLOW 2u
@@ -34,6 +42,29 @@ typedef struct { double         *ptr; uint32_t len; } LaserMutSliceF64;
 static inline uint32_t laser_u32_add_wrap(uint32_t a, uint32_t b) { return a + b; }
 static inline uint32_t laser_u32_sub_wrap(uint32_t a, uint32_t b) { return a - b; }
 static inline uint32_t laser_u32_mul_wrap(uint32_t a, uint32_t b) { return a * b; }
+
+static inline uint64_t laser_u64_add_wrap(uint64_t a, uint64_t b) { return a + b; }
+static inline uint64_t laser_u64_sub_wrap(uint64_t a, uint64_t b) { return a - b; }
+static inline uint64_t laser_u64_mul_wrap(uint64_t a, uint64_t b) { return a * b; }
+
+static inline int64_t laser_i64_add_wrap(int64_t a, int64_t b) {
+    uint64_t r = (uint64_t)a + (uint64_t)b;
+    int64_t out;
+    memcpy(&out, &r, sizeof(out));
+    return out;
+}
+static inline int64_t laser_i64_sub_wrap(int64_t a, int64_t b) {
+    uint64_t r = (uint64_t)a - (uint64_t)b;
+    int64_t out;
+    memcpy(&out, &r, sizeof(out));
+    return out;
+}
+static inline int64_t laser_i64_mul_wrap(int64_t a, int64_t b) {
+    uint64_t r = (uint64_t)a * (uint64_t)b;
+    int64_t out;
+    memcpy(&out, &r, sizeof(out));
+    return out;
+}
 
 static inline int32_t laser_i32_add_wrap(int32_t a, int32_t b) {
     uint32_t r = (uint32_t)a + (uint32_t)b;
@@ -191,6 +222,49 @@ static inline uint64_t laser_read_u64_le(const uint8_t *ptr, uint32_t off) {
     return v;
 }
 
+/* Portable 128-bit SIMD primitives (`LLP 0014 §2 A1`): SSE2 on x86-64, NEON on AArch64,
+ * clean scalar fallback everywhere else — 100% bit-exact with Pilot! */
+#if defined(__SSE2__)
+#include <emmintrin.h>
+typedef __m128i LaserV128;
+static LASER_ALWAYS_INLINE LaserV128 laser_v128_load_u(const uint8_t *ptr, uint32_t off) {
+    return _mm_loadu_si128((const __m128i *)(const void *)(ptr + off));
+}
+static LASER_ALWAYS_INLINE LaserV128 laser_v128_or(LaserV128 a, LaserV128 b) {
+    return _mm_or_si128(a, b);
+}
+static LASER_ALWAYS_INLINE bool laser_v128_all_ascii(LaserV128 v) {
+    return _mm_movemask_epi8(v) == 0;
+}
+#elif defined(__ARM_NEON) || defined(__aarch64__)
+#include <arm_neon.h>
+typedef uint8x16_t LaserV128;
+static LASER_ALWAYS_INLINE LaserV128 laser_v128_load_u(const uint8_t *ptr, uint32_t off) {
+    return vld1q_u8(ptr + off);
+}
+static LASER_ALWAYS_INLINE LaserV128 laser_v128_or(LaserV128 a, LaserV128 b) {
+    return vorrq_u8(a, b);
+}
+static LASER_ALWAYS_INLINE bool laser_v128_all_ascii(LaserV128 v) {
+    return vmaxvq_u8(v) < 0x80u;
+}
+#else
+typedef struct { uint64_t lo; uint64_t hi; } LaserV128;
+static LASER_ALWAYS_INLINE LaserV128 laser_v128_load_u(const uint8_t *ptr, uint32_t off) {
+    LaserV128 v;
+    memcpy(&v.lo, ptr + off, 8u);
+    memcpy(&v.hi, ptr + off + 8u, 8u);
+    return v;
+}
+static LASER_ALWAYS_INLINE LaserV128 laser_v128_or(LaserV128 a, LaserV128 b) {
+    LaserV128 r = { a.lo | b.lo, a.hi | b.hi };
+    return r;
+}
+static LASER_ALWAYS_INLINE bool laser_v128_all_ascii(LaserV128 v) {
+    return ((v.lo | v.hi) & UINT64_C(0x8080808080808080)) == 0u;
+}
+#endif
+
 /* ============================================================================
  * Tier-2 Layout-Descriptor Generics Runtime (`LLP 0011 §3.2`, `LLP 0013.000`,
  * `LLP 0013.006`): single-compiled chunked `Arena` + generational `Pool`!
@@ -231,14 +305,6 @@ static inline void laser_arena_init(LaserArena *a, LaserLayoutDesc desc, size_t 
     a->bytes_budget = budget;
     a->bytes_used = 0u;
 }
-
-#if defined(__GNUC__) || defined(__clang__)
-#define LASER_NOINLINE __attribute__((noinline))
-#define LASER_ALWAYS_INLINE __attribute__((always_inline)) inline
-#else
-#define LASER_NOINLINE
-#define LASER_ALWAYS_INLINE inline
-#endif
 
 static LASER_NOINLINE void *laser_arena_push_slow(LaserArena *a, const void *elem, uint32_t sz, uint32_t stride) {
     /* Enforce runtime invariant `len <= INT32_MAX` matching Tier-1 seeding (`LLP 0015.001 §1`). */
@@ -507,14 +573,14 @@ uint32_t laser_check_table_bounds(uint32_t l_0, uint32_t l_1, uint32_t l_2, uint
     if ((((l_7) != (UINT64_C(0)))) && (((l_6) > (((4294967295u) / (l_7)))))) {
         return LASER_FAIL + 6u;
     }
-    l_8 = laser_u32_mul_wrap(l_6, l_7);
-    if ((l_8) > (laser_u32_sub_wrap(l_4, l_5))) {
+    l_8 = laser_u64_mul_wrap(l_6, l_7);
+    if ((l_8) > (laser_u64_sub_wrap(l_4, l_5))) {
         return LASER_FAIL + 7u;
     }
     if ((l_5) > (l_4)) {
         return LASER_FAIL + 7u;
     }
-    l_9 = laser_u32_add_wrap(l_5, l_8);
+    l_9 = laser_u64_add_wrap(l_5, l_8);
     if ((l_9) > (l_4)) {
         return LASER_FAIL + 7u;
     }

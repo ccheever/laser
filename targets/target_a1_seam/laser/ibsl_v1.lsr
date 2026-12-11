@@ -1,0 +1,273 @@
+// Milestone A1 (`LLP 0014 §2`): Complete `IBSL v1` 64-byte header + 24-byte row directory
+// validator + `row_rev` identity-skip batch scanner with 100% Tier-1 check elimination!
+//
+// @ref LLP 0014#milestone-a1-second--live-ibex-seam-core-trimmed-to-real-seam-needs — A1 IBSL v1 validator
+
+use ascii_simd.{is_ascii_simd}
+
+pub const SLAB_VERSION_V1: u32 = 1
+pub const SLAB_HEADER_BYTES: u32 = 64
+pub const SLAB_DIR_ENTRY_BYTES: u32 = 24
+pub const SLAB_FLAG_ASCII_ONLY: u32 = 1
+pub const DEFAULT_DECODE_BUDGET_BYTES: u32 = 0x0100_0000
+const ALIGN8_MASK: u32 = 7
+
+pub sum SlabErr {
+  BudgetExceeded,
+  TooShort,
+  BadMagic,
+  BadVersion,
+  TotalBytesMismatch,
+  BadStride,
+  UnalignedOffset,
+  SectionOverflow,
+  SectionOutOfBounds,
+  InvalidAscii,
+  InvalidUtf8,
+}
+
+@export_abi
+pub record SlabHeaderView {
+  schema_id: u64
+  slab_id: u64
+  row_count: u32
+  row_stride: u32
+  flags: u32
+  dir_offset: u32
+  rows_offset: u32
+  string_pool_offset: u32
+  string_pool_len: u32
+  string_pool_utf16_len: u32
+}
+
+/// Pure Beam UTF-8 validator over `bytes[start..end)` (strict RFC 3629, zero traps, zero `raw`!).
+fn validate_utf8_range(in bytes: Slice[u8], in start: u32, in end: u32) -> bool
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+  requires: end <= bytes.len
+{
+  var i: u32 = start
+  while i < end {
+    let b0: u32 = as_u32(bytes.at(i))
+    if b0 < 0x80 {
+      i = i +% 1
+    } else if (b0 >= 0xC2) && (b0 <= 0xDF) {
+      if (end -% i) < 2 {
+        return false
+      }
+      let b1: u32 = as_u32(bytes.at(i +% 1))
+      if (b1 & 0xC0) != 0x80 {
+        return false
+      }
+      i = i +% 2
+    } else if (b0 >= 0xE0) && (b0 <= 0xEF) {
+      if (end -% i) < 3 {
+        return false
+      }
+      let b1: u32 = as_u32(bytes.at(i +% 1))
+      let b2: u32 = as_u32(bytes.at(i +% 2))
+      if ((b1 & 0xC0) != 0x80) || ((b2 & 0xC0) != 0x80) {
+        return false
+      }
+      if (b0 == 0xE0) && (b1 < 0xA0) { return false }
+      if (b0 == 0xED) && (b1 >= 0xA0) { return false }
+      i = i +% 3
+    } else if (b0 >= 0xF0) && (b0 <= 0xF4) {
+      if (end -% i) < 4 {
+        return false
+      }
+      let b1: u32 = as_u32(bytes.at(i +% 1))
+      let b2: u32 = as_u32(bytes.at(i +% 2))
+      let b3: u32 = as_u32(bytes.at(i +% 3))
+      if ((b1 & 0xC0) != 0x80) || ((b2 & 0xC0) != 0x80) || ((b3 & 0xC0) != 0x80) {
+        return false
+      }
+      if (b0 == 0xF0) && (b1 < 0x90) { return false }
+      if (b0 == 0xF4) && (b1 >= 0x90) { return false }
+      i = i +% 4
+    } else {
+      return false
+    }
+  }
+  return true
+}
+
+/// Fast SIMD ASCII check over `bytes[start..end)` (64B unrolled `v128` + 16B + scalar tail).
+fn is_ascii_range_simd(in bytes: Slice[u8], in start: u32, in end: u32) -> bool
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+  requires: end <= bytes.len
+  requires: start <= end
+{
+  var i: u32 = start
+  if (end - start) >= 64 {
+    let lim64: u32 = end - 64
+    while i <= lim64 {
+      invariant i <= end
+      let v0: v128 = v128_load_u(bytes, i)
+      let v1: v128 = v128_load_u(bytes, i +% 16)
+      let v2: v128 = v128_load_u(bytes, i +% 32)
+      let v3: v128 = v128_load_u(bytes, i +% 48)
+      let acc: v128 = v128_or(v128_or(v0, v1), v128_or(v2, v3))
+      if !v128_all_ascii(acc) {
+        return false
+      }
+      i = i + 64
+    }
+  }
+  if (end - i) >= 16 {
+    let lim16: u32 = end - 16
+    while i <= lim16 {
+      invariant i <= end
+      let v: v128 = v128_load_u(bytes, i)
+      if !v128_all_ascii(v) {
+        return false
+      }
+      i = i + 16
+    }
+  }
+  while i < end {
+    if (as_u32(bytes.at(i)) & 0x80) != 0 {
+      return false
+    }
+    i = i +% 1
+  }
+  return true
+}
+
+/// Validate an `IBSL v1` 64-byte header, section alignment/bounds, and UTF-8/ASCII string pool,
+/// matching `ibex-seam::TypedSlab::from_shared_bytes` bit-for-bit with ZERO interior traps!
+@export_abi
+pub fn validate_ibsl_v1(in raw: Slice[u8], in max_bytes: u32) -> SlabHeaderView
+  facets: fuel, no_gc, fail[SlabErr]
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if raw.len > max_bytes {
+    fail SlabErr.BudgetExceeded
+  }
+  if raw.len < SLAB_HEADER_BYTES {
+    fail SlabErr.TooShort
+  }
+  if !raw.eq_at(0, b"IBSL") {
+    fail SlabErr.BadMagic
+  }
+  if raw.read_u32_le(4) != SLAB_VERSION_V1 {
+    fail SlabErr.BadVersion
+  }
+  let schema_id: u64 = raw.read_u64_le(8)
+  let slab_id: u64 = raw.read_u64_le(16)
+  let row_count: u32 = raw.read_u32_le(24)
+  let row_stride: u32 = raw.read_u32_le(28)
+  let flags: u32 = raw.read_u32_le(32)
+  let dir_offset: u32 = raw.read_u32_le(36)
+  let rows_offset: u32 = raw.read_u32_le(40)
+  let string_pool_offset: u32 = raw.read_u32_le(44)
+  let string_pool_len: u32 = raw.read_u32_le(48)
+  let string_pool_utf16_len: u32 = raw.read_u32_le(52)
+  let total_bytes: u64 = raw.read_u64_le(56)
+
+  if total_bytes != as_u64(raw.len) {
+    fail SlabErr.TotalBytesMismatch
+  }
+  if (row_stride == 0) || ((row_stride & ALIGN8_MASK) != 0) {
+    fail SlabErr.BadStride
+  }
+  if ((dir_offset & ALIGN8_MASK) != 0) || ((rows_offset & ALIGN8_MASK) != 0) || ((string_pool_offset & ALIGN8_MASK) != 0) {
+    fail SlabErr.UnalignedOffset
+  }
+
+  let dir_bytes: u64 = as_u64(row_count) *% as_u64(SLAB_DIR_ENTRY_BYTES)
+  let rows_bytes: u64 = as_u64(row_count) *% as_u64(row_stride)
+  let dir_end: u64 = as_u64(dir_offset) +% dir_bytes
+  let rows_end: u64 = as_u64(rows_offset) +% rows_bytes
+  let pool_end64: u64 = as_u64(string_pool_offset) +% as_u64(string_pool_len)
+
+  if (dir_offset < SLAB_HEADER_BYTES) || (dir_end > as_u64(rows_offset)) || (rows_end > as_u64(string_pool_offset)) || (pool_end64 > as_u64(raw.len)) {
+    fail SlabErr.SectionOutOfBounds
+  }
+
+  if (string_pool_offset > raw.len) || (string_pool_len > (raw.len -% string_pool_offset)) {
+    fail SlabErr.SectionOutOfBounds
+  }
+  let pool_end: u32 = string_pool_offset +% string_pool_len
+  if (pool_end < string_pool_offset) || (pool_end > raw.len) {
+    fail SlabErr.SectionOutOfBounds
+  }
+  if (flags & SLAB_FLAG_ASCII_ONLY) != 0 {
+    if !is_ascii_range_simd(bytes: raw, start: string_pool_offset, end: pool_end) {
+      fail SlabErr.InvalidAscii
+    }
+  } else {
+    if !validate_utf8_range(bytes: raw, start: string_pool_offset, end: pool_end) {
+      fail SlabErr.InvalidUtf8
+    }
+  }
+
+  return SlabHeaderView(
+    schema_id: schema_id,
+    slab_id: slab_id,
+    row_count: row_count,
+    row_stride: row_stride,
+    flags: flags,
+    dir_offset: dir_offset,
+    rows_offset: rows_offset,
+    string_pool_offset: string_pool_offset,
+    string_pool_len: string_pool_len,
+    string_pool_utf16_len: string_pool_utf16_len,
+  )
+}
+
+/// O(N) `row_rev` identity-skip batch scanner over the 24-byte `IBSL v1` row directory:
+/// compares each row's `(key_hash, row_rev)` against `prev_keys` / `prev_revs`, writing indices
+/// of changed rows into `out_changed` and returning `changed_count` (`0` interior bounds checks!).
+@export_abi
+pub fn scan_changed_rows_ibsl(
+  in raw: Slice[u8],
+  in hdr: SlabHeaderView,
+  in prev_keys: Slice[u64],
+  in prev_revs: Slice[u64],
+  out out_changed: Slice[u32],
+) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  let row_count: u32 = hdr.row_count
+  let dir_offset: u32 = hdr.dir_offset
+  if out_changed.len < row_count {
+    return 0
+  }
+  let max_dir_bytes: u64 = as_u64(row_count) *% as_u64(SLAB_DIR_ENTRY_BYTES)
+  if (as_u64(dir_offset) +% max_dir_bytes) > as_u64(raw.len) {
+    return 0
+  }
+  var changed: u32 = 0
+  for row in 0 .. row_count {
+    invariant changed <= row
+    let entry_off: u32 = dir_offset +% (row *% SLAB_DIR_ENTRY_BYTES)
+    if (entry_off > raw.len) || ((raw.len -% entry_off) < 16) {
+      return changed
+    }
+    let key_hash: u64 = raw.read_u64_le(entry_off)
+    let row_rev: u64 = raw.read_u64_le(entry_off +% 8)
+    var same: bool = false
+    if (row < prev_keys.len) && (row < prev_revs.len) {
+      if (prev_keys.at(row) == key_hash) && (prev_revs.at(row) == row_rev) {
+        same = true
+      }
+    }
+    if !same {
+      out_changed.set(changed, row)
+      changed = changed + 1
+    }
+  }
+  return changed
+}
+
+/// Touch `is_ascii_simd` export so unused-import hygiene stays 100% clean.
+@export_abi
+pub fn check_slab_ascii(in bytes: Slice[u8]) -> bool
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  return is_ascii_simd(bytes)
+}

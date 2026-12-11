@@ -36,6 +36,8 @@ pub enum Val {
     },
     /// Tier-2 generational handle `(idx, generation)`.
     Handle { idx: u32, generation: u32 },
+    /// Portable 128-bit SIMD vector (`v128` / `u8x16`).
+    V128([u8; 16]),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -482,6 +484,57 @@ impl<'a> PilotState<'a> {
                         }
                     };
                     env[dst.0 as usize] = Val::Int(val);
+                }
+                IrStmt::V128LoadU {
+                    dst, slice, index, ..
+                } => {
+                    let idx = self.eval_int(index, f, env)?;
+                    let vec16 = match &env[slice.0 as usize] {
+                        Val::Bytes(b) => {
+                            let end = idx.checked_add(16).unwrap_or(i128::MAX);
+                            if idx < 0 || end > b.len() as i128 {
+                                return Err(PilotTrap::Bounds {
+                                    detail: format!(
+                                        "v128_load_u({idx}) out of bounds (len={})",
+                                        b.len()
+                                    ),
+                                });
+                            }
+                            let mut arr = [0u8; 16];
+                            arr.copy_from_slice(&b[idx as usize..end as usize]);
+                            arr
+                        }
+                        other => {
+                            return Err(PilotTrap::Unsupported(format!(
+                                "v128_load_u on {other:?}"
+                            )));
+                        }
+                    };
+                    env[dst.0 as usize] = Val::V128(vec16);
+                }
+                IrStmt::V128Or { dst, lhs, rhs, .. } => {
+                    let lv = self.eval_pure(lhs, f, env, None)?;
+                    let rv = self.eval_pure(rhs, f, env, None)?;
+                    match (lv, rv) {
+                        (Val::V128(a), Val::V128(b)) => {
+                            let mut out = [0u8; 16];
+                            for i in 0..16 {
+                                out[i] = a[i] | b[i];
+                            }
+                            env[dst.0 as usize] = Val::V128(out);
+                        }
+                        _ => return Err(PilotTrap::Unsupported("v128_or type mismatch".into())),
+                    }
+                }
+                IrStmt::V128AllAscii { dst, val, .. } => {
+                    let vv = self.eval_pure(val, f, env, None)?;
+                    match vv {
+                        Val::V128(a) => {
+                            let all = a.iter().all(|&b| b < 0x80);
+                            env[dst.0 as usize] = Val::Bool(all);
+                        }
+                        _ => return Err(PilotTrap::Unsupported("v128_all_ascii type mismatch".into())),
+                    }
                 }
                 IrStmt::ArenaNew {
                     dst,

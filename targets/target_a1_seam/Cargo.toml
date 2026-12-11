@@ -1,0 +1,13 @@
+[package]
+name = "laser-target-a1"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+ibex-seam = { path = "/home/ccheever/.cargo/git/checkouts/ibex3-645c10d955dba864/9fa85c9/crates/ibex-seam" }
+ibex-vm = { path = "/home/ccheever/.cargo/git/checkouts/ibex3-645c10d955dba864/9fa85c9/crates/ibex-vm" }
+ibex-heap = { path = "/home/ccheever/.cargo/git/checkouts/ibex3-645c10d955dba864/9fa85c9/crates/ibex-heap" }
+ibex-value = { path = "/home/ccheever/.cargo/git/checkouts/ibex3-645c10d955dba864/9fa85c9/crates/ibex-value" }

@@ -549,6 +549,9 @@ fn stmt_span(s: &IrStmt) -> Span {
         | IrStmt::SliceStore { span, .. }
         | IrStmt::SliceEqAt { span, .. }
         | IrStmt::SliceReadLe { span, .. }
+        | IrStmt::V128LoadU { span, .. }
+        | IrStmt::V128Or { span, .. }
+        | IrStmt::V128AllAscii { span, .. }
         | IrStmt::ArenaNew { span, .. }
         | IrStmt::ArenaPush { span, .. }
         | IrStmt::ArenaGet { span, .. }

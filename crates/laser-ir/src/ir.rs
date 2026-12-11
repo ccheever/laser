@@ -236,6 +236,28 @@ pub enum IrStmt {
         unchecked: bool,
         span: Span,
     },
+    /// Portable 128-bit SIMD unaligned 16-byte load (`dst = v128_load_u(slice, off)`).
+    /// Tier-1 verifies `0 <= off && off + 16 <= slice.len`!
+    V128LoadU {
+        dst: LocalId,
+        slice: LocalId,
+        index: PureExpr,
+        unchecked: bool,
+        span: Span,
+    },
+    /// Portable 128-bit SIMD bitwise OR (`dst = v128_or(a, b)`).
+    V128Or {
+        dst: LocalId,
+        lhs: PureExpr,
+        rhs: PureExpr,
+        span: Span,
+    },
+    /// Portable 128-bit SIMD high-bit test (`dst = v128_all_ascii(v)`).
+    V128AllAscii {
+        dst: LocalId,
+        val: PureExpr,
+        span: Span,
+    },
     /// Tier-2 `Arena[T]` lifecycle & operations (`LLP 0014 §2 A2`).
     ArenaNew {
         dst: LocalId,

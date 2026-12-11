@@ -802,6 +802,41 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     span,
                 };
             }
+            if name == "v128_load_u" && args.len() == 2 {
+                let sl = self.lower_expr_to_pure(&args[0].value, None, out);
+                let off = self.lower_expr_to_pure(&args[1].value, Some(Ty::Scalar(ScalarTy::U32)), out);
+                let slid = match sl {
+                    PureExpr::Local(l, _, _) => l,
+                    _ => LocalId(0),
+                };
+                let dst = self.fresh_tmp(Ty::V128U8, span);
+                out.push(IrStmt::V128LoadU {
+                    dst,
+                    slice: slid,
+                    index: off,
+                    unchecked: false,
+                    span,
+                });
+                return PureExpr::Local(dst, Ty::V128U8, span);
+            }
+            if name == "v128_or" && args.len() == 2 {
+                let a = self.lower_expr_to_pure(&args[0].value, Some(Ty::V128U8), out);
+                let b = self.lower_expr_to_pure(&args[1].value, Some(Ty::V128U8), out);
+                let dst = self.fresh_tmp(Ty::V128U8, span);
+                out.push(IrStmt::V128Or {
+                    dst,
+                    lhs: a,
+                    rhs: b,
+                    span,
+                });
+                return PureExpr::Local(dst, Ty::V128U8, span);
+            }
+            if name == "v128_all_ascii" && args.len() == 1 {
+                let v = self.lower_expr_to_pure(&args[0].value, Some(Ty::V128U8), out);
+                let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
+                out.push(IrStmt::V128AllAscii { dst, val: v, span });
+                return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
+            }
             if name == "cage_load" && args.len() == 2 {
                 let cage = self.lower_expr_to_pure(&args[0].value, Some(Ty::Cage), out);
                 let off = self.lower_expr_to_pure(&args[1].value, Some(Ty::Scalar(ScalarTy::U32)), out);

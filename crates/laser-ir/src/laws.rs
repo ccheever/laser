@@ -318,6 +318,9 @@ fn check_stmts(
             }
             | IrStmt::SliceReadLe {
                 slice, index, span, ..
+            }
+            | IrStmt::V128LoadU {
+                slice, index, span, ..
             } => {
                 check_expr_reads(f, records, index, locks, live_linear, live_affine, *span, diags);
                 check_lock_conflict(
@@ -331,6 +334,13 @@ fn check_stmts(
                     locks,
                     diags,
                 );
+            }
+            IrStmt::V128Or { lhs, rhs, span, .. } => {
+                check_expr_reads(f, records, lhs, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, rhs, locks, live_linear, live_affine, *span, diags);
+            }
+            IrStmt::V128AllAscii { val, span, .. } => {
+                check_expr_reads(f, records, val, locks, live_linear, live_affine, *span, diags);
             }
             IrStmt::ArenaNew { dst, budget_bytes, span, .. } => {
                 check_expr_reads(f, records, budget_bytes, locks, live_linear, live_affine, *span, diags);

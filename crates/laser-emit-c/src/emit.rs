@@ -506,6 +506,39 @@ impl<'a> CEmitter<'a> {
                         dst.0, slice.0
                     );
                 }
+                IrStmt::V128LoadU {
+                    dst,
+                    slice,
+                    index,
+                    unchecked,
+                    ..
+                } => {
+                    let idx_s = self.emit_checked_expr(index, f, indent);
+                    if !*unchecked || self.opts.force_all_checks {
+                        self.checks_emitted += 1;
+                        let _ = writeln!(
+                            self.c,
+                            "{pad}if ((uint64_t)(uint32_t)({idx_s}) + 16u > (uint64_t)l_{}.len) return LASER_TRAP_BOUNDS;",
+                            slice.0
+                        );
+                    } else {
+                        self.checks_elided += 1;
+                    }
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}l_{} = laser_v128_load_u(l_{}.ptr, (uint32_t)({idx_s}));",
+                        dst.0, slice.0
+                    );
+                }
+                IrStmt::V128Or { dst, lhs, rhs, .. } => {
+                    let ls = self.emit_checked_expr(lhs, f, indent);
+                    let rs = self.emit_checked_expr(rhs, f, indent);
+                    let _ = writeln!(self.c, "{pad}l_{} = laser_v128_or({ls}, {rs});", dst.0);
+                }
+                IrStmt::V128AllAscii { dst, val, .. } => {
+                    let vs = self.emit_checked_expr(val, f, indent);
+                    let _ = writeln!(self.c, "{pad}l_{} = laser_v128_all_ascii({vs});", dst.0);
+                }
                 IrStmt::ArenaNew {
                     dst,
                     elem,
@@ -1094,14 +1127,20 @@ impl<'a> CEmitter<'a> {
                 match op {
                     BinOp::WrapAdd => match ty {
                         Ty::Scalar(ScalarTy::I32) => format!("laser_i32_add_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("laser_u64_add_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::I64) => format!("laser_i64_add_wrap({l}, {r})"),
                         _ => format!("laser_u32_add_wrap({l}, {r})"),
                     },
                     BinOp::WrapSub => match ty {
                         Ty::Scalar(ScalarTy::I32) => format!("laser_i32_sub_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("laser_u64_sub_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::I64) => format!("laser_i64_sub_wrap({l}, {r})"),
                         _ => format!("laser_u32_sub_wrap({l}, {r})"),
                     },
                     BinOp::WrapMul => match ty {
                         Ty::Scalar(ScalarTy::I32) => format!("laser_i32_mul_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("laser_u64_mul_wrap({l}, {r})"),
+                        Ty::Scalar(ScalarTy::I64) => format!("laser_i64_mul_wrap({l}, {r})"),
                         _ => format!("laser_u32_mul_wrap({l}, {r})"),
                     },
                     BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Rem if ty.is_int() => {
