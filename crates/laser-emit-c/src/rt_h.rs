@@ -446,6 +446,8 @@ typedef struct {
     uint32_t gen;
 } LaserHandle;
 
+#define LASER_POOL_SBO_BYTES 2048u
+
 typedef struct {
     LaserLayoutDesc desc;
     uint8_t        *data;
@@ -453,36 +455,17 @@ typedef struct {
     uint8_t        *live; /* byte-granular liveness (`Immix` — zero bit-RMW!) */
     uint32_t       *free_stack;
     uint32_t        free_top;
+    uint32_t        bump_next; /* lazy bump-before-freelist avoids O(cap) free_stack init! */
     uint32_t        cap;
     uint32_t        len;
+    _Alignas(8) uint8_t inline_buf[LASER_POOL_SBO_BYTES];
 } LaserPool;
 
-static inline bool laser_pool_init(LaserPool *p, LaserLayoutDesc desc, uint32_t cap) {
-    memset(p, 0, sizeof(*p));
-    /* Enforce runtime invariant `cap <= INT32_MAX` matching Tier-1 seeding (`LLP 0015.001 §1`). */
-    if (cap > (uint32_t)INT32_MAX) return false;
-    p->desc = desc;
-    p->cap = cap;
-    uint32_t sz = desc.elem_size ? desc.elem_size : 1u;
-    size_t data_bytes = 0u;
-    size_t gens_bytes = 0u;
-    size_t live_bytes = 0u;
-    size_t free_bytes = 0u;
-    size_t n = cap ? (size_t)cap : 1u;
-    if (!laser_mul_size_ok(n, (size_t)sz, &data_bytes)
-        || !laser_mul_size_ok(n, sizeof(uint32_t), &gens_bytes)
-        || !laser_mul_size_ok(n, 1u, &live_bytes)
-        || !laser_mul_size_ok(n, sizeof(uint32_t), &free_bytes)) {
-        return false;
-    }
-    /* Single coalesced allocation (4x fewer malloc/free calls per Pool!) aligned to 8 bytes. */
-    size_t off_gens = (data_bytes + 7u) & ~(size_t)7u;
-    size_t off_free = off_gens + gens_bytes;
-    size_t off_live = off_free + free_bytes;
-    size_t total = off_live + live_bytes;
+static LASER_NOINLINE bool laser_pool_init_heap(LaserPool *p, size_t total, size_t off_gens, size_t off_free, size_t off_live, size_t live_bytes) {
     uint8_t *block = (uint8_t *)malloc(total ? total : 1u);
     if (!block) {
-        memset(p, 0, sizeof(*p));
+        p->data = NULL;
+        p->cap = 0u;
         return false;
     }
     p->data = block;
@@ -490,17 +473,64 @@ static inline bool laser_pool_init(LaserPool *p, LaserLayoutDesc desc, uint32_t 
     p->free_stack = (uint32_t *)(block + off_free);
     p->live = block + off_live;
     memset(p->live, 0, live_bytes);
-    for (uint32_t i = 0u; i < cap; i++) {
-        p->gens[i] = 1u;
-        p->free_stack[i] = cap - 1u - i; /* address-ordered recycling (`Immix`) */
-    }
-    p->free_top = cap;
     return true;
 }
 
-static inline bool laser_pool_insert(LaserPool *p, const void *elem, LaserHandle *out_h) {
-    if (p->free_top == 0u) return false;
-    uint32_t idx = p->free_stack[--p->free_top];
+static LASER_ALWAYS_INLINE bool laser_pool_init(LaserPool *p, LaserLayoutDesc desc, uint32_t cap) {
+    /* Enforce runtime invariant `cap <= INT32_MAX` matching Tier-1 seeding (`LLP 0015.001 §1`). */
+    if (__builtin_expect(cap > (uint32_t)INT32_MAX, 0)) {
+        p->data = NULL;
+        p->cap = 0u;
+        p->len = 0u;
+        return false;
+    }
+    p->desc = desc;
+    p->cap = cap;
+    p->len = 0u;
+    p->free_top = 0u;
+    p->bump_next = 0u;
+    uint32_t sz = desc.elem_size ? desc.elem_size : 1u;
+    size_t data_bytes = 0u;
+    size_t gens_bytes = 0u;
+    size_t live_bytes = 0u;
+    size_t free_bytes = 0u;
+    size_t n = cap ? (size_t)cap : 1u;
+    if (__builtin_expect(
+            !laser_mul_size_ok(n, (size_t)sz, &data_bytes)
+            || !laser_mul_size_ok(n, sizeof(uint32_t), &gens_bytes)
+            || !laser_mul_size_ok(n, 1u, &live_bytes)
+            || !laser_mul_size_ok(n, sizeof(uint32_t), &free_bytes),
+            0)) {
+        p->data = NULL;
+        p->cap = 0u;
+        return false;
+    }
+    /* Single coalesced layout (data + gens + free_stack + live), 8B-aligned; stack SBO <= 2 KiB! */
+    size_t off_gens = (data_bytes + 7u) & ~(size_t)7u;
+    size_t off_free = off_gens + gens_bytes;
+    size_t off_live = off_free + free_bytes;
+    size_t total = off_live + live_bytes;
+    if (__builtin_expect(total <= LASER_POOL_SBO_BYTES, 1)) {
+        p->data = p->inline_buf;
+        p->gens = (uint32_t *)(p->inline_buf + off_gens);
+        p->free_stack = (uint32_t *)(p->inline_buf + off_free);
+        p->live = p->inline_buf + off_live;
+        memset(p->live, 0, live_bytes);
+        return true;
+    }
+    return laser_pool_init_heap(p, total, off_gens, off_free, off_live, live_bytes);
+}
+
+static LASER_ALWAYS_INLINE bool laser_pool_insert(LaserPool *p, const void *elem, LaserHandle *out_h) {
+    uint32_t idx;
+    if (__builtin_expect(p->free_top > 0u, 0)) {
+        idx = p->free_stack[--p->free_top];
+    } else if (__builtin_expect(p->bump_next < p->cap, 1)) {
+        idx = p->bump_next++;
+        p->gens[idx] = 1u;
+    } else {
+        return false;
+    }
     uint32_t sz = p->desc.elem_size ? p->desc.elem_size : 1u;
     memcpy(p->data + (size_t)idx * (size_t)sz, elem, (size_t)sz);
     p->live[idx] = 1u;
@@ -510,14 +540,14 @@ static inline bool laser_pool_insert(LaserPool *p, const void *elem, LaserHandle
     return true;
 }
 
-static inline void *laser_pool_get_mut(LaserPool *p, LaserHandle h) {
-    if (h.idx >= p->cap || !p->live[h.idx] || p->gens[h.idx] != h.gen) return NULL;
+static LASER_ALWAYS_INLINE void *laser_pool_get_mut(LaserPool *p, LaserHandle h) {
+    if (__builtin_expect(h.idx >= p->bump_next || !p->live[h.idx] || p->gens[h.idx] != h.gen, 0)) return NULL;
     uint32_t sz = p->desc.elem_size ? p->desc.elem_size : 1u;
     return p->data + (size_t)h.idx * (size_t)sz;
 }
 
 static inline bool laser_pool_remove(LaserPool *p, LaserHandle h) {
-    if (h.idx >= p->cap || !p->live[h.idx] || p->gens[h.idx] != h.gen) return false;
+    if (h.idx >= p->bump_next || !p->live[h.idx] || p->gens[h.idx] != h.gen) return false;
     uint32_t sz = p->desc.elem_size ? p->desc.elem_size : 1u;
     if (p->desc.drop_fn != NULL) {
         p->desc.drop_fn(p->data + (size_t)h.idx * (size_t)sz);
@@ -530,15 +560,27 @@ static inline bool laser_pool_remove(LaserPool *p, LaserHandle h) {
     return true;
 }
 
-static inline void laser_pool_drop(LaserPool *p) {
+static LASER_NOINLINE void laser_pool_drop_slow(LaserPool *p) {
     if (p->desc.drop_fn != NULL && p->live != NULL) {
         uint32_t sz = p->desc.elem_size ? p->desc.elem_size : 1u;
-        for (uint32_t i = 0u; i < p->cap; i++) {
+        for (uint32_t i = 0u; i < p->bump_next; i++) {
             if (p->live[i]) p->desc.drop_fn(p->data + (size_t)i * (size_t)sz);
         }
     }
-    free(p->data); /* single coalesced block owns data + gens + free_stack + live! */
-    memset(p, 0, sizeof(*p));
+    if (p->data != p->inline_buf) {
+        free(p->data); /* single coalesced block owns data + gens + free_stack + live! */
+    }
+}
+
+static LASER_ALWAYS_INLINE void laser_pool_drop(LaserPool *p) {
+    if (__builtin_expect(p->data != NULL && (p->data != p->inline_buf || p->desc.drop_fn != NULL), 0)) {
+        laser_pool_drop_slow(p);
+    }
+    p->data = NULL;
+    p->cap = 0u;
+    p->len = 0u;
+    p->bump_next = 0u;
+    p->free_top = 0u;
 }
 
 #endif /* LASER_RT_H */

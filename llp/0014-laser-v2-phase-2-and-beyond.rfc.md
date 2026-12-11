@@ -3,18 +3,18 @@
 # LLP 0014: Laser v2 Phase 2 Implementation Plan (Live `ibex3` Target A: A0 → A2 → A1 → A3) & Post-A2 Roadmap Sketches
 
 **Type:** RFC
-**Status:** Draft
+**Status:** Active
 **Systems:** Language, Compiler, Sunfish, Pilot, Interop, Verification, Runtime
 **Author:** Antigravity, requested by ccheever
 **Date:** 2026-12-11
-**Revision:** 2026-12-11, finalized after Pass 2 blind 3-family panel review (`Astra: Ready (85)`, `Fable: Ready with minor fixes (78)`, `Grok: Ready with minor fixes (74)`; §4.2): fixed compositional linearity (containers holding `LinearProtocol` elements are linear on normal paths; cancellation drops run only on abandonment), fixed cancellation-consumer arity (self-contained single-argument moved token `cancel(move tok)`), made Class 2 cross-FFI token ownership strictly single-owner move (zero double-cancel), tightened A2's zero-trap/residual gate + staged oracle + Tier-2 container exercise gate, split A1's deterministic corpus parity from `IBEX_GC_STRESS=1` survival testing, added an explicit Phase 2 `ibex3`-side change contract (portable generated `.c`/`.h` in A0, Rust-owned heap backing in A1, opt-in feature flag on a branch for A3), and fixed A3's stop rule to guard non-escaping `IbexDispatchCtx` scalar promotion on any `m-loop` regression.
+**Revision:** 2026-12-11, ratified into `llp/foundation/` at ccheever's request after completing all four Phase 2 milestones (A0–A3 green + opt-in `ibex3` branch `feat/laser-phase2-optin`; Phase 3 promoted to [LLP 0016](0016-phase-3-target-b-edge-router-and-dst.rfc.md)); previously finalized after Pass 2 blind 3-family panel review (`Astra: Ready (85)`, `Fable: Ready with minor fixes (78)`, `Grok: Ready with minor fixes (74)`; §4.2): fixed compositional linearity (containers holding `LinearProtocol` elements are linear on normal paths; cancellation drops run only on abandonment), fixed cancellation-consumer arity (self-contained single-argument moved token `cancel(move tok)`), made Class 2 cross-FFI token ownership strictly single-owner move (zero double-cancel), tightened A2's zero-trap/residual gate + staged oracle + Tier-2 container exercise gate, split A1's deterministic corpus parity from `IBEX_GC_STRESS=1` survival testing, added an explicit Phase 2 `ibex3`-side change contract (portable generated `.c`/`.h` in A0, Rust-owned heap backing in A1, opt-in feature flag on a branch for A3), and fixed A3's stop rule to guard non-escaping `IbexDispatchCtx` scalar promotion on any `m-loop` regression.
 **Related:** LLP 0011, LLP 0011.000, LLP 0012, LLP 0013, [NOT-DOING](../rules/NOT-DOING.md). Reviews: Pass 1 ([input](reviews/0014-laser-v2-phase-2-and-beyond.pass1.panel-input.md), [Astra](reviews/0014-laser-v2-phase-2-and-beyond.pass1.astra.md), [Fable](reviews/0014-laser-v2-phase-2-and-beyond.pass1.fable.md), [Grok](reviews/0014-laser-v2-phase-2-and-beyond.pass1.grok.md)); Pass 2 ([input](reviews/0014-laser-v2-phase-2-and-beyond.pass2.panel-input.md), [Astra](reviews/0014-laser-v2-phase-2-and-beyond.pass2.astra.md), [Fable](reviews/0014-laser-v2-phase-2-and-beyond.pass2.fable.md), [Grok](reviews/0014-laser-v2-phase-2-and-beyond.pass2.grok.md)).
 
 ## Summary
 
 [observed] Phase 0 ([LLP 0011.000](0011.000-laser-v2-core-spec.spec.md)), Phase 1 (`727e5872`), and Phase 2.0 hardening (`3b699518`) delivered a working zero-external-crate `laserc` vertical slice (`1.3 MiB` release binary, `0.21–3.33 ms` check+verify deleting `3/3` checks on `slab_scan.lsr` and `8/8` on `http_head.lsr`, `32.5 ms` cold / `0.32 ms` warm Sunfish builds, **4,000-execution 3-arm differential fuzzer green**, multi-module `.lsri` early cutoff + shallow `lld` linking green, and single-compiled layout-descriptor `LaserArena`/`LaserPool` green under Clang ASan/UBSan).
 
-[inferred] **Scope of this RFC:** This document specifies the **binding Phase 2 plan (Target A: live `ibex3` integration)** in exact technical detail with per-gate stop/pivot rules (§§1–2), and records **non-binding sketches for Phase 3 (Target B) and Phase 4 (TCB closure)** (§3) to be promoted into their own RFCs and re-reviewed by the panel *after* Target A2 passes.
+[confirmed] ccheever, 2026-12-11: **Scope of this RFC:** This document specifies the **binding Phase 2 plan (Target A: live `ibex3` integration)** in exact technical detail with per-gate stop/pivot rules (§§1–2; implemented & verified across `targets/target_a0_link`, `target_a1_seam`, `target_a2_ibc`, and `target_a3_dispatch`), and records historical sketches for Phase 3 (now promoted to [LLP 0016](0016-phase-3-target-b-edge-router-and-dst.rfc.md)) and Phase 4 (§3).
 
 ---
 
@@ -53,7 +53,7 @@ Phase 2 touches `ibex3` only under explicit, minimal, reversible boundaries (own
 
 ## 2. Phase 2 — Execution Order: A0 → A2 → A1 → A3
 
-[inferred] Per unanimous 3/3 panel convergence across Pass 1 and Pass 2, Phase 2 executes in strict risk-first order:
+[confirmed] ccheever, 2026-12-11: Per unanimous 3/3 panel convergence across Pass 1 and Pass 2, Phase 2 executes in strict risk-first order:
 
 ### Milestone A0 — Thin First-Contact Live Link into `ibex3`
 - **What:** Compile one existing Phase-1 Class-1 kernel (`examples/slab_scan.lsr` / minimal `IBSL v1` header check) via `laser build --emit-c --emit-abi` (and `--static-lib` for standalone linking), producing **portable C11 source + `.h` + safe Class-1 Rust wrapper `.rs`**. Wire a Cargo integration test crate alongside real `ibex3` that compiles the generated C via `build.rs` and tests the safe Rust wrapper end-to-end with zero handwritten `unsafe`.
@@ -95,7 +95,7 @@ Phase 2 touches `ibex3` only under explicit, minimal, reversible boundaries (own
 
 ### Milestone A1 (SECOND) — Live `ibex-seam` Core (Trimmed to Real Seam Needs)
 
-[inferred] Cut full 3-table `validate_utf8_simd` (`simdutf`) off A1's critical path (deferring the full 12+4 `v128` surface until a real UTF-8/JSON leaf demands it). Focus A1 strictly on live `ibex-seam` hot paths:
+[confirmed] ccheever, 2026-12-11: Cut full 3-table `validate_utf8_simd` (`simdutf`) off A1's critical path (deferring the full 12+4 `v128` surface until a real UTF-8/JSON leaf demands it). Focus A1 strictly on live `ibex-seam` hot paths:
 1. `ibsl_v1.lsr`: Complete `IBSL v1` 64-byte header + 24-byte row directory validator (`SLAB_MAGIC`, `SLAB_VERSION == 1`, `DEFAULT_DECODE_BUDGET_BYTES <= 16 MiB`, 8B alignment, overflow-safe strides) + `row_rev` identity-skip batch scanner.
 2. `ascii_simd.lsr`: Minimal portable `v128` subset (`v128_load_u`, `or`, `all_ascii` via `pmovmskb`/`umaxv` + scalar fallback) implementing **`is_ascii_simd`** (64-byte unrolled loop) — 3-arm Pilot-tested.
 3. `seam_tokens.lsr`: `LinearProtocol` `FrameBuffer` (with single-arg `cancel_frame(move f)`) and `HostArenaLease` (with single-arg `abort_lease(move lease)`), backed strictly by **Rust-owned heap storage** (`Class 2` single-owner FFI typestate wrappers safe under `mem::forget`, §1.2) + executable lockstep state machine.
@@ -125,7 +125,7 @@ Phase 2 touches `ibex3` only under explicit, minimal, reversible boundaries (own
 
 ## 3. Non-Binding Sketches for Post-A2 Phases (Re-Reviewed by Panel After A2 Passes)
 
-[inferred] Phases 3 and 4 are **explicitly non-binding roadmap sketches** — each will spin out into its own focused RFC after A2 passes and after the prerequisites below are measured.
+[observed] Phases 3 and 4 below are historical non-binding roadmap sketches; Phase 3 has since spun out into [LLP 0016](0016-phase-3-target-b-edge-router-and-dst.rfc.md).
 
 ### 3.1 Phase 3 Sketch — Target B (`a2-edge-router` + Unified DST)
 **Explicit prerequisites that MUST land before Phase 3 begins:**

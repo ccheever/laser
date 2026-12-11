@@ -1,1 +1,0 @@
-../0015-phase2-a0-a2-friction-and-cracks.research.md

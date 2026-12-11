@@ -3,18 +3,18 @@
 # LLP 0011: Laser v2 — An Agent-Native, Verifiable Systems Language Built to Pair with `ibex3`
 
 **Type:** RFC
-**Status:** Draft
+**Status:** Active
 **Systems:** Language, Compiler, Sunfish, Pilot, Interop, Verification
 **Author:** Antigravity, requested by ccheever
 **Date:** 2026-12-11
-**Revision:** 2026-12-11, finalized after two blind 3-family panel passes (Astra `gpt-6-astra max`, Fable `claude-fable-5-1 xhigh`, Grok `grok-4.7 xhigh`; §9) **and refined with empirical findings from the 10-language study ([LLP 0012](0012-laser-v2-prior-art-synthesis.research.md)) and 22-paper literature review ([LLP 0013](0013-laser-v2-foundational-papers-guide.research.md))**: formalized the 3-level privilege lattice + 6 ownership spec guards (`ViewBundle` strictly 2nd-class, `(in, inout)` conflict rules, no-CoW Tier-2, 2-word slices, `no_gc` as upper-bound privilege cap, `HostArenaLease` byte budgeting); added Flux strong/weak mode refinements + BMS `forall` linter + `SAT_A` lowering + Miné `UnclosedOctagon`/`ClosedOctagon` newtype packing; added Alive2 C11 emission rules (`-fno-strict-aliasing`, zero-init aggregates/padding, strict ANF `TypedIR`, TU bundling before ThinLTO, cooperating Core-C lift-back map); upgraded A3 `musttail` gate to require Clang ≥ 19 + `-Werror=unknown-attributes` + callee-saved prefix + strict `may_gc` `musttail` outlining + zero-stack-frame golden; specified CloudBuild→Cloud-Shake Sunfish with decoupled `.lsri`/`.o` and `GAP-11`-immune callee hashing; named flat Copy-and-Patch over `TypedIR` as the dev-backend escape hatch; added the exact 12 `v128` + 4 `u64` SIMD primitives, Immix chunked arenas, FDB `buggify`+swarm+`assert_sometimes!` DST, Hazelnut `Hole`/`ErrorWrap` total elaboration, and AutoVerus/AlphaVerus priority-ordered `RepairPacket` + termination/vacuity checks.
+**Revision:** 2026-12-11, ratified into `llp/foundation/` at ccheever's request after Phase 1 + Phase 2 (Target A0–A3) verification; previously finalized after two blind 3-family panel passes (Astra `gpt-6-astra max`, Fable `claude-fable-5-1 xhigh`, Grok `grok-4.7 xhigh`; §9) **and refined with empirical findings from the 10-language study ([LLP 0012](0012-laser-v2-prior-art-synthesis.research.md)) and 22-paper literature review ([LLP 0013](0013-laser-v2-foundational-papers-guide.research.md))**: formalized the 3-level privilege lattice + 6 ownership spec guards (`ViewBundle` strictly 2nd-class, `(in, inout)` conflict rules, no-CoW Tier-2, 2-word slices, `no_gc` as upper-bound privilege cap, `HostArenaLease` byte budgeting); added Flux strong/weak mode refinements + BMS `forall` linter + `SAT_A` lowering + Miné `UnclosedOctagon`/`ClosedOctagon` newtype packing; added Alive2 C11 emission rules (`-fno-strict-aliasing`, zero-init aggregates/padding, strict ANF `TypedIR`, TU bundling before ThinLTO, cooperating Core-C lift-back map); upgraded A3 `musttail` gate to require Clang ≥ 19 + `-Werror=unknown-attributes` + callee-saved prefix + strict `may_gc` `musttail` outlining + zero-stack-frame golden; specified CloudBuild→Cloud-Shake Sunfish with decoupled `.lsri`/`.o` and `GAP-11`-immune callee hashing; named flat Copy-and-Patch over `TypedIR` as the dev-backend escape hatch; added the exact 12 `v128` + 4 `u64` SIMD primitives, Immix chunked arenas, FDB `buggify`+swarm+`assert_sometimes!` DST, Hazelnut `Hole`/`ErrorWrap` total elaboration, and AutoVerus/AlphaVerus priority-ordered `RepairPacket` + termination/vacuity checks.
 **Related:** LLP 0000, LLP 0000.000, LLP 0001.017, LLP 0009, LLP 0010, LLP 0011.000, LLP 0012, LLP 0013, [NOT-DOING](../rules/NOT-DOING.md). Reviews: Pass 1 [input](reviews/0011-laser-v2-ibex3-systems-partner.pass1.panel-input.md), [Astra](reviews/0011-laser-v2-ibex3-systems-partner.pass1.astra.md), [Fable](reviews/0011-laser-v2-ibex3-systems-partner.pass1.fable.md), [Grok](reviews/0011-laser-v2-ibex3-systems-partner.pass1.grok.md); Pass 2 [input](reviews/0011-laser-v2-ibex3-systems-partner.pass2.panel-input.md), [Astra](reviews/0011-laser-v2-ibex3-systems-partner.pass2.astra.md), [Fable](reviews/0011-laser-v2-ibex3-systems-partner.pass2.fable.md), [Grok](reviews/0011-laser-v2-ibex3-systems-partner.pass2.grok.md).
 
 ## Summary
 
 [confirmed] ccheever, 2026-12-11: restart Laser from a clean slate around everything learned from `ibex3` and `.ibx.ts`, archiving v0 (`archive/v0-2026-12-11`) and clearing the old v0 working tree. Laser v2's goal is to be **the systems language built to pair with `ibex3`** — replacing Rust as the native lower half of our stack (`exact3`, `snapback6`, `ibex3` itself, and `Exposé`), while `ibex3` owns dynamic TypeScript/JavaScript, GC application logic, npm packages, and OTA modules.
 
-[inferred] Dropping the v0 goal of replacing TypeScript removes the central conflict of the old design ([LLP 0001.017](0001.017-remaining-design-weaknesses.research.md)): trying to unify a zero-overhead systems language and a GC'd browser language in one surface. Freed from that split, Laser v2 targets six concrete, honestly scoped properties:
+[confirmed] ccheever, 2026-12-11 (ratified into `llp/foundation/`): Dropping the v0 goal of replacing TypeScript removes the central conflict of the old design ([LLP 0001.017](0001.017-remaining-design-weaknesses.research.md)): trying to unify a zero-overhead systems language and a GC'd browser language in one surface. Freed from that split, Laser v2 targets six concrete, honestly scoped properties:
 
 1. **High runtime performance with verified safety:** Faster than idiomatic Rust on **Tier-1 flat kernels** (via proof-deleted bounds/overflow checks, sound `restrict` non-aliasing, SIMD, and arena/SoA defaults), and parity with Rust on **Tier-2 systems code** (explicitly accounting for generational-handle checks where not statically discharged) and `ibex3` VM dispatch (verified at LLVM-IR + pinned-triple disassembly for real tail calls and `preserve_none`).
 2. **Native, zero-glue data sharing with `ibex3`:** First-class support for `ibex3`'s four universal seam primitives (`SharedBytes`, `TypedSlab`, `FrameBuffer`, `OpaqueHandle`), GC-safe `no_gc`-scoped `Ptr32<T, Cage>` access, linear `HostArenaLease` tokens across resumable fuel suspension, and shared fuel/allocation budgets — emitting bindings for TS, Rust, Swift, Kotlin, and Wasm from one schema source.
@@ -34,20 +34,20 @@
 - **Where Rust is the operational drag:** in `ibex3`'s Track 2 hybrid benchmarks (`a1`–`a4`), Ibex Hybrid beat Go on `a2-edge-router` (`175k req/s` vs. `106k`, `70 µs` p99 vs. `172 µs`, `9.1 MiB` RSS vs. `19.6 MiB`), **but** the Rust host layer cost `~30 s` clean builds, `10–16 s` release incremental builds, ~700 LOC of manual seam/host glue, and tens of gigabytes of per-worktree `target/` sprawl. Inside `ibex3`, Rust also forced splitting the hot dispatch loop into `dispatch.c` with `static_assert` layout mirroring because Rust lacks guaranteed `musttail` + `preserve_none`.
 - **Where `.ibx.ts` stops:** staying valid Stock-Node TypeScript forces `no-alloc`, `no-indirect`, `as const` pseudo-enums, JS `i53`/bit-op quirks, and zero OS I/O, arenas, pools, or host embedding (confirmed by the 4/4 panel shelving of `snapback6` `LLP 5000.029`).
 
-[inferred] **Prior art synthesis:** Laser v2 combines `.ibx.ts`'s `TypedIR` + DBM/Farkas prover with **Hylo** (mutable value semantics & single-root projections), **Austral** (linear ownership & affine attenuable capabilities), **SPARK** (Silver-level default check deletion), **Go/Roc** (acyclic modules, no wildcard imports, layout-shared generics, swappable host platform), **Zig/TigerBeetle** (explicit allocators, SoA layouts, error return traces, deterministic simulation), and **BEAM/Midori** (isolated realms/arenas, abandonment over defensive unwinding, linear cross-boundary transfer).
+[confirmed] ccheever, 2026-12-11: **Prior art synthesis:** Laser v2 combines `.ibx.ts`'s `TypedIR` + DBM/Farkas prover with **Hylo** (mutable value semantics & single-root projections), **Austral** (linear ownership & affine attenuable capabilities), **SPARK** (Silver-level default check deletion), **Go/Roc** (acyclic modules, no wildcard imports, layout-shared generics, swappable host platform), **Zig/TigerBeetle** (explicit allocators, SoA layouts, error return traces, deterministic simulation), and **BEAM/Midori** (isolated realms/arenas, abandonment over defensive unwinding, linear cross-boundary transfer).
 
-[inferred] **Thesis:** Keep `ibex3` for JS/TS. **Fork and evolve `crates/ibex-ts`'s proven `TypedIR`, Tier-1 DBM/Farkas verifier, and C11 emitter** into **Laser v2** — a complete, agent-native systems language with real sum types, lexical-exclusivity Tier-2 arenas/pools, affine attenuable capabilities, and GC-sound `ibex3` seam and VM-hosting semantics.
+[confirmed] ccheever, 2026-12-11: **Thesis:** Keep `ibex3` for JS/TS. **Fork and evolve `crates/ibex-ts`'s proven `TypedIR`, Tier-1 DBM/Farkas verifier, and C11 emitter** into **Laser v2** — a complete, agent-native systems language with real sum types, lexical-exclusivity Tier-2 arenas/pools, affine attenuable capabilities, and GC-sound `ibex3` seam and VM-hosting semantics.
 
 ---
 
 ## 2. Core Semantic Architecture (Syntax-Independent)
 
-[inferred] All syntax candidates in §6 lower to **one canonical `TypedIR`**. Every load-bearing ownership, GC-safepoint, suspension, placement, and capability law is fixed here before writing any parser.
+[confirmed] ccheever, 2026-12-11: All syntax candidates in §6 lower to **one canonical `TypedIR`**. Every load-bearing ownership, GC-safepoint, suspension, placement, and capability law is fixed here before writing any parser.
 
 ### 2.1 Three-Tier Memory & Ownership Transition Model (Zero `'a` Lifetimes, Zero Tracing GC)
 
 [confirmed] ccheever, 2026-12-11: start from the 3-tier memory model (no Rust `'a` lifetime graphs, no general tracing GC).
-[inferred] Following Pass 1 and Pass 2 panel convergence, the three tiers are closed by **six non-negotiable Tier-0 ownership & invalidation laws**:
+[confirmed] ccheever, 2026-12-11: Following Pass 1 and Pass 2 panel convergence, the three tiers are closed by **six non-negotiable Tier-0 ownership & invalidation laws**:
 
 | Tier | Constructs | Ownership & Aliasing Rule | Verification & Runtime Cost | Typical Use |
 |---|---|---|---|---|
@@ -72,7 +72,7 @@
 
 ### 2.2 Affine Attenuable Capabilities & Unified Non-Blocking Execution Protocol
 
-[inferred] Incorporating Pass 1 (Astra #3, Fable #3, Grok #5) and Pass 2 (Fable #4, Grok #2), Laser v2 drops dynamic algebraic effect handlers **while keeping capabilities dynamically attenuable per tenant/request** (Austral model):
+[confirmed] ccheever, 2026-12-11: Incorporating Pass 1 (Astra #3, Fable #3, Grok #5) and Pass 2 (Fable #4, Grok #2), Laser v2 drops dynamic algebraic effect handlers **while keeping capabilities dynamically attenuable per tenant/request** (Austral model):
 
 1. **Capabilities as First-Class Affine Values (Rooted in `main`, Attenuable per Request):**
    - **Link-bound host platform (Roc/Zig model):** `main` receives the root capability bundle (`RootCaps { alloc, net, fs, clock, rng, env }`) from **the linked platform** — either the OS platform (`std::platform::os`) in production or the seeded deterministic simulator (`std::platform::sim`) in DST builds. **Zero ambient authority exists anywhere.**
@@ -90,7 +90,7 @@
 
 ### 2.3 First-Class `ibex3` Seam & GC-Sound VM-Hosting Protocol
 
-[inferred] Addressing Pass 2's unanimous P0 finding (Astra #1, Fable #3, Grok #1), `Ptr32<T, Cage>` is **never** a bare bounds-checked integer offset — it obeys a **strict GC-sound ownership & barrier protocol**:
+[confirmed] ccheever, 2026-12-11: Addressing Pass 2's unanimous P0 finding (Astra #1, Fable #3, Grok #1), `Ptr32<T, Cage>` is **never** a bare bounds-checked integer offset — it obeys a **strict GC-sound ownership & barrier protocol**:
 
 | Memory Domain | Representation | Lifetime, GC & Barrier Rule | Laser Type |
 |---|---|---|---|
@@ -464,7 +464,7 @@ fn publish_batch(
 
 ### 6.2 Fast, Ceiling-Weighted Syntax Trial (Phase 0)
 
-[inferred] Per Fable Pass 2 (preventing raw LLM prior familiarity from silently overriding long-term ceiling), Phase 0 runs a **fast, 2-day paper + lightweight-parser trial** scored primarily on **structural ceiling**, not zero-shot memorization:
+[observed] Per Fable Pass 2 (preventing raw LLM prior familiarity from silently overriding long-term ceiling), Phase 0 executed a **fast, ceiling-weighted trial** (results locked in [LLP 0011.000](0011.000-laser-v2-core-spec.spec.md)):
 
 1. **Part A — Compare all 4 requested families on 5 representative systems tasks** (`IBSL v1` slab scan, generational `Pool<Node>` + single-root view projection, `FrameBuffer` + `HostArenaLease` handoff, `no_gc` `tailcall` bytecode dispatch, sans-I/O HTTP keep-alive parser).
 2. **Primary Scoring (70% weight — Long-Term Structural Ceiling):**
