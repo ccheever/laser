@@ -136,6 +136,7 @@ pub fn adv_signed_wrap_sub(in a: i32, in b: i32, in s: Slice[u8]) -> u8
             audit_deleted_checks: true,
             static_internal: true,
             header_inline: false,
+            ..EmitOptions::default()
         },
     );
 
@@ -365,6 +366,7 @@ fn step_40_random_contracted_deletion_soundness_fuzz() {
             audit_deleted_checks: true,
             static_internal: true,
             header_inline: false,
+            ..EmitOptions::default()
         },
     );
 

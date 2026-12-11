@@ -159,7 +159,11 @@ pub fn emit_c_header(module: &IrModule) -> String {
                 if !first {
                     h.push_str(", ");
                 }
+                first = false;
                 let _ = write!(h, "{} *out_ret", c_ty(f.ret_ty, module));
+            }
+            if first {
+                h.push_str("void");
             }
             h.push_str(");\n");
         }

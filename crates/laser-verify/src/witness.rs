@@ -73,6 +73,11 @@ pub(crate) struct FnWitnessBuilder<'a> {
     pub(crate) f: &'a IrFunction,
     pub(crate) vmap: VarMap,
     pub(crate) next_cut: u32,
+    /// Next fresh `VarId` for untracked locals (past `vmap.n()` and param dummies) so a `VarMap`
+    /// miss (`MAX_PACK > 32`) NEVER aliases `VarId 0` or shares one sentinel across two locals!
+    pub(crate) next_sentinel_var: usize,
+    pub(crate) sentinel_len_vars: BTreeMap<LocalId, usize>,
+    pub(crate) sentinel_iv_vars: BTreeMap<LocalId, usize>,
     pub(crate) cutpoints: Vec<(u32, Vec<LinIneq>)>,
     pub(crate) site_certs: Vec<(u32, Vec<ProofCert>)>,
     pub(crate) cut_certs: Vec<((u32, u32), Vec<ProofCert>)>,
@@ -86,6 +91,37 @@ impl<'a> FnWitnessBuilder<'a> {
         let c = self.next_cut;
         self.next_cut += 1;
         c
+    }
+
+    /// Resolve a container/slice local to its tracked `len_var`, or allocate a **distinct per-local
+    /// fresh `VarId`** (`> vmap.n()`) so untracked slices NEVER conflate with `VarId 0` or each other
+    /// (`LLP 0020.000 §1.1`).
+    pub(crate) fn resolve_len_var(&mut self, lid: LocalId) -> (usize, bool) {
+        if let Some(&lv) = self.vmap.len_var.get(&lid) {
+            return (lv, true);
+        }
+        if let Some(&sv) = self.sentinel_len_vars.get(&lid) {
+            return (sv, false);
+        }
+        let sv = self.next_sentinel_var;
+        self.next_sentinel_var += 1;
+        self.sentinel_len_vars.insert(lid, sv);
+        (sv, false)
+    }
+
+    /// Resolve a loop IV local to its tracked `local_var`, or allocate a distinct per-local fresh
+    /// `VarId` (`> vmap.n()`) so untracked IVs NEVER alias `VarId 0`.
+    pub(crate) fn resolve_iv_var(&mut self, lid: LocalId) -> (usize, bool) {
+        if let Some(&v) = self.vmap.local_var.get(&lid) {
+            return (v, true);
+        }
+        if let Some(&sv) = self.sentinel_iv_vars.get(&lid) {
+            return (sv, false);
+        }
+        let sv = self.next_sentinel_var;
+        self.next_sentinel_var += 1;
+        self.sentinel_iv_vars.insert(lid, sv);
+        (sv, false)
     }
 
     pub(crate) fn linearize_exact(&self, e: &PureExpr) -> Option<LinExprLocal> {
@@ -141,7 +177,10 @@ impl<'a> FnWitnessBuilder<'a> {
                 let (slo, shi) = sc.bounds().unwrap_or((0, u32::MAX as i128));
                 slo >= lo && shi <= hi
             }
-            PureExpr::Cast { to, .. } => {
+            PureExpr::Cast { to, sign_ext_bits, .. } => {
+                if *sign_ext_bits != 0 {
+                    return false;
+                }
                 let (slo, shi) = to.bounds().unwrap_or((0, u32::MAX as i128));
                 slo >= lo && shi <= hi
             }
@@ -238,9 +277,21 @@ impl<'a> FnWitnessBuilder<'a> {
                     "(opaque u32)".into()
                 }
             }
-            PureExpr::Cast { expr, to, .. } => {
-                let inner = self.ser_cexpr(expr, hyps);
-                format!("(cast {inner} {})", scalar_tag_lean(*to))
+            PureExpr::Cast { expr, to, sign_ext_bits, .. } => {
+                let st = scalar_tag_lean(*to);
+                if *sign_ext_bits != 0 {
+                    // Fail closed on sign-extending casts (`LLP 0020.000 §1.1`) while preserving
+                    // every nested trap `SiteId` inside `expr` for 1-to-1 bijection!
+                    if expr_has_trap_site(expr) {
+                        let inner = self.ser_cexpr(expr, hyps);
+                        format!("(bin _ band (bin _ band {inner} (lit 0 {st}) {st}) (opaque {st}) {st})")
+                    } else {
+                        format!("(opaque {st})")
+                    }
+                } else {
+                    let inner = self.ser_cexpr(expr, hyps);
+                    format!("(cast {inner} {st})")
+                }
             }
             PureExpr::Unary { op: UnaryOp::Neg, expr, ty, site_id, .. } => {
                 let inner = self.ser_cexpr(expr, hyps);
@@ -816,6 +867,9 @@ pub fn build_module_lsrw(module: &IrModule, ir_hash: &str, spec_hash: &str) -> (
             f,
             vmap,
             next_cut: 0,
+            next_sentinel_var: next_dummy_var,
+            sentinel_len_vars: BTreeMap::new(),
+            sentinel_iv_vars: BTreeMap::new(),
             cutpoints: Vec::new(),
             site_certs: Vec::new(),
             cut_certs: Vec::new(),

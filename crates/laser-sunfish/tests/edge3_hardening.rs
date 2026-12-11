@@ -325,3 +325,185 @@ pub fn fake_no_trap(in s: Slice[u8], in idx: u32) -> u8
     let _ = LASER_RT_H;
     let _ = std::fs::remove_dir_all(&tmp);
 }
+
+#[test]
+fn step_60a_zero_warning_c11_dual_compiler_and_witness_bug_regressions() {
+    let tmp = std::env::temp_dir().join(format!("laser_step60a_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(&tmp).unwrap();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap();
+
+    // 1. Write standalone `laser_rt.h` so `external_rt_h: true` compiles with `#include "laser_rt.h"`.
+    std::fs::write(tmp.join("laser_rt.h"), LASER_RT_H).unwrap();
+
+    let lean_check = find_lean_check_bin().expect("laser-lean-check binary missing");
+    let corpus = [
+        ("examples/http_head.lsr", false),
+        ("examples/slab_scan.lsr", false),
+        ("std/fmt_bytes.lsr", false),
+        ("std/sha256.lsr", false),
+        ("targets/target_a0_link/a0_kernel.lsr", false),
+        ("targets/target_a1_seam/laser/ascii_simd.lsr", false),
+        ("targets/target_a1_seam/laser/ibsl_v1.lsr", false),
+        ("targets/target_a2_ibc/laser/ibc_decode.lsr", false),
+        ("targets/target_a2_ibc/laser/ibc_header.lsr", false),
+        ("targets/target_a2_ibc/laser/ibc_cfg.lsr", false),
+        ("targets/target_a3_dispatch/laser/dispatch_arith_laser.lsr", true),
+        ("targets/target_b_edge_router/laser/http1_parse.lsr", false),
+        ("targets/target_b_edge_router/laser/webhook_json.lsr", false),
+        ("targets/target_b_edge_router/laser/conn_machine.lsr", false),
+    ];
+
+    let mut compilers = vec![clang_bin()];
+    if Command::new("gcc").arg("--version").output().map(|o| o.status.success()).unwrap_or(false) {
+        compilers.push("gcc".to_string());
+    }
+    assert!(
+        compilers.len() >= 2,
+        "expected both clang and gcc available for Step 6.0a dual-compiler zero-warning gate"
+    );
+
+    let strict_flags = [
+        "-std=c11",
+        "-O3",
+        "-fno-strict-aliasing",
+        "-ffp-contract=off",
+        "-Wall",
+        "-Wextra",
+        "-Wshadow",
+        "-Wundef",
+        "-Wstrict-prototypes",
+        "-Werror",
+        "-Wno-unused-function",
+        "-Wno-unused-parameter",
+    ];
+
+    for (rel, is_inline_hdr) in corpus {
+        let std_dir = root.join("std");
+        let mut prog = laser_ir::load_program_from_disk_with_std(&root.join(rel), Some(std_dir.as_path()))
+            .unwrap_or_else(|e| panic!("load {rel} failed: {e}"));
+        for m in &mut prog.modules {
+            assert!(!m.has_errors(), "{rel} ({}) elaborate errors: {:?}", m.name, m.diagnostics);
+            let _ = verify_module(m);
+            // Apply Lean mask so zero-trap functions exercise omitted `_trap_code`!
+            let (lsrw, total_sites) = laser_verify::build_module_lsrw(m, "h", "s");
+            let lsrw_path = tmp.join(format!("{}.lsrw", m.name));
+            std::fs::write(&lsrw_path, &lsrw).unwrap();
+            let mask = laser_verify::run_lean_check(&lean_check, &lsrw_path, total_sites, None).unwrap();
+            let _ = laser_verify::apply_lean_mask_fail_closed(m, &mask);
+
+            let bundle = emit_module(
+                m,
+                EmitOptions {
+                    header_inline: is_inline_hdr,
+                    external_rt_h: true,
+                    ..EmitOptions::default()
+                },
+            );
+            assert!(
+                bundle.c_source.contains("#include \"laser_rt.h\"")
+                    && !bundle.c_source.contains("#define LASER_RT_H"),
+                "{} must include external laser_rt.h without duplicating LASER_RT_H body",
+                m.name
+            );
+            let src_path = if is_inline_hdr {
+                let hdr_path = tmp.join(format!("{}.h", m.name));
+                std::fs::write(&hdr_path, &bundle.c_source).unwrap();
+                let tu_path = tmp.join(format!("{}_tu.c", m.name));
+                std::fs::write(&tu_path, format!("#include \"{}.h\"\nint {}_dummy_tu(void) {{ return 0; }}\n", m.name, m.name)).unwrap();
+                tu_path
+            } else {
+                let c_path = tmp.join(format!("{}.c", m.name));
+                std::fs::write(&c_path, &bundle.c_source).unwrap();
+                let h_path = tmp.join(format!("{}.h", m.name));
+                std::fs::write(&h_path, &bundle.c_header).unwrap();
+                c_path
+            };
+
+            for cc in &compilers {
+                let obj = tmp.join(format!("{}_{}.o", m.name, cc.replace('/', "_")));
+                let out = Command::new(cc)
+                    .args(strict_flags)
+                    .arg("-I")
+                    .arg(&tmp)
+                    .arg("-c")
+                    .arg(&src_path)
+                    .arg("-o")
+                    .arg(&obj)
+                    .output()
+                    .expect("spawn C compiler");
+                assert!(
+                    out.status.success(),
+                    "Step 6.0a zero-warning C11 FAILED for {rel} ({}) under `{cc}`:\n{}",
+                    m.name,
+                    String::from_utf8_lossy(&out.stderr)
+                );
+            }
+        }
+    }
+
+    // 2. Regression test for MAX_PACK (> 32 containers) VarId aliasing bug (`witness.rs`/`witness_stmt.rs`):
+    //    Build a function with 34 Slice[u8] params where s0 has len >= 100 and s33 is unconstrained.
+    //    `s33.at(0)` MUST NOT alias `s0.len` (VarId 0) and MUST NOT be approved by Lean!
+    let mut overflow_src = String::from("@export_abi\npub fn max_pack_overflow(\n");
+    for i in 0..34 {
+        let comma = if i < 33 { "," } else { "" };
+        overflow_src.push_str(&format!("  in s{i}: Slice[u8]{comma}\n"));
+    }
+    overflow_src.push_str(") -> u8\n  facets: no_gc\n  requires: s0.len >= 100\n{\n  let a: u8 = s0.at(0)\n  let b: u8 = s33.at(0)\n  return a +% b\n}\n");
+    let mut m_ov = elaborate_source("max_pack_overflow", &overflow_src);
+    assert!(!m_ov.has_errors(), "{:?}", m_ov.diagnostics);
+    let _ = verify_module(&mut m_ov);
+    let (lsrw_ov, sites_ov) = laser_verify::build_module_lsrw(&m_ov, "h", "s");
+    let lsrw_ov_path = tmp.join("max_pack_overflow.lsrw");
+    std::fs::write(&lsrw_ov_path, &lsrw_ov).unwrap();
+    let mask_ov = laser_verify::run_lean_check(&lean_check, &lsrw_ov_path, sites_ov, None)
+        .expect("Lean checker must accept module even with >32 slices");
+    assert_eq!(
+        mask_ov.fn_masks[0].approved_sites.len(),
+        1,
+        "ONLY s0.at(0) may be approved; untracked s33.at(0) MUST NOT alias VarId 0! approved={:?}",
+        mask_ov.fn_masks[0].approved_sites
+    );
+
+    // 3. Regression test for `sign_ext_bits != 0` cast with an inner checked op:
+    //    Must preserve SiteId bijection with Lean checker AND fail-closed on the narrowed cast result!
+    //    `sext_i8_i32(x + y)` when `x == 100 && y == 100` evaluates to `-56` (NOT `200`!), so
+    //    `z >= 0` MUST NOT be falsely assumed; `z + 1` stays bounded ONLY if checked or guarded,
+    //    and `s.at(as_u32(z))` MUST NOT be approved (since `z` can be negative `-56`!).
+    let cast_src = r#"
+@export_abi
+pub fn sign_ext_inner_trap(in s: Slice[u8], in x: u32, in y: u32) -> i32
+  facets: no_gc
+  requires: x <= 100
+  requires: y <= 100
+  requires: s.len >= 300
+{
+  let z: i32 = sext_i8_i32(x + y)
+  let b: u8 = s.at(as_u32(z))
+  return z +% as_i32(b)
+}
+"#;
+    let mut m_cast = elaborate_source("sign_ext_cast", cast_src);
+    assert!(!m_cast.has_errors(), "{:?}", m_cast.diagnostics);
+    let _ = verify_module(&mut m_cast);
+    let (lsrw_cast, sites_cast) = laser_verify::build_module_lsrw(&m_cast, "h", "s");
+    let lsrw_cast_path = tmp.join("sign_ext_cast.lsrw");
+    std::fs::write(&lsrw_cast_path, &lsrw_cast).unwrap();
+    let mask_cast = laser_verify::run_lean_check(&lean_check, &lsrw_cast_path, sites_cast, None)
+        .expect("Lean checker must stay synchronized on sign_ext_bits casts with inner checked op");
+    // `x + y` (site 0) IS proved no-overflow because x <= 100 && y <= 100,
+    // while `s.at(as_u32(z))` (site 1) MUST NOT be approved because `sext_i8_i32(200) == -56`!
+    assert_eq!(
+        mask_cast.fn_masks[0].approved_sites,
+        vec![0],
+        "inner `x + y` site 0 must be approved while `s.at(as_u32(sext_i8_i32(...)))` site 1 MUST stay checked: {:?}\nlsrw:\n{lsrw_cast}",
+        mask_cast.fn_masks[0].approved_sites
+    );
+
+    let _ = std::fs::remove_dir_all(&tmp);
+}

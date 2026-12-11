@@ -2,17 +2,17 @@
 //!
 //! @ref LLP 0011.000#6-c11-codegen-portable-simd--runtime-contract — laser-emit-c
 
+pub mod cc_driver;
 pub mod emit;
 mod emit_expr;
+mod emit_stmt;
 pub mod ffi;
 pub mod param_passing;
 pub mod rt_h;
 pub mod wasm;
 
-pub use emit::{
-    compile_c_to_executable, compile_c_to_object, emit_module, link_objects_with_c_driver,
-    EmitOptions, EmittedBundle,
-};
+pub use cc_driver::{compile_c_to_executable, compile_c_to_object, link_objects_with_c_driver};
+pub use emit::{emit_module, EmitOptions, EmittedBundle};
 pub use ffi::{emit_c_header, emit_rust_ffi};
 pub use param_passing::{c_param_passing, ParamPassing};
 pub use rt_h::LASER_RT_H;

@@ -109,6 +109,9 @@ impl<'a> FnWitnessBuilder<'a> {
                                     oct.forget(dlv);
                                     oct.add_diff(dlv, slv, 0);
                                     oct.add_diff(slv, dlv, 0);
+                                } else {
+                                    let (lo, hi) = self.local_len_range(*dst);
+                                    self.emit_havoc_vars(&[(dlv, lo, hi)], hyps, oct, &mut out);
                                 }
                             }
                             _ => {
@@ -123,8 +126,10 @@ impl<'a> FnWitnessBuilder<'a> {
                 IrStmt::SliceLoad { dst, slice, index, site_id, .. } => {
                     let sid = *site_id;
                     let is = self.ser_cexpr(index, hyps);
-                    let lv = self.vmap.len_var.get(slice).copied().unwrap_or(0);
-                    self.prove_range(sid, hyps, index, 1, lv, false);
+                    let (lv, tracked) = self.resolve_len_var(*slice);
+                    if tracked {
+                        self.prove_range(sid, hyps, index, 1, lv, false);
+                    }
                     out.push(format!("(chk {sid} {is} 1 {lv} false)"));
                     if let Some(ie) = self.linearize_exact(index) {
                         hyps.push(LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: 0 }, &ie, 0));
@@ -146,8 +151,10 @@ impl<'a> FnWitnessBuilder<'a> {
                 IrStmt::SliceStore { slice, index, value, site_id, .. } => {
                     let sid = *site_id;
                     let is = self.ser_cexpr(index, hyps);
-                    let lv = self.vmap.len_var.get(slice).copied().unwrap_or(0);
-                    self.prove_range(sid, hyps, index, 1, lv, false);
+                    let (lv, tracked) = self.resolve_len_var(*slice);
+                    if tracked {
+                        self.prove_range(sid, hyps, index, 1, lv, false);
+                    }
                     out.push(format!("(chk {sid} {is} 1 {lv} false)"));
                     if let Some(ie) = self.linearize_exact(index) {
                         hyps.push(LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: 0 }, &ie, 0));
@@ -162,9 +169,11 @@ impl<'a> FnWitnessBuilder<'a> {
                 IrStmt::SliceEqAt { slice, index, needle, site_id, .. } => {
                     let sid = *site_id;
                     let is = self.ser_cexpr(index, hyps);
-                    let lv = self.vmap.len_var.get(slice).copied().unwrap_or(0);
+                    let (lv, tracked) = self.resolve_len_var(*slice);
                     let w = needle.len().max(1) as i128;
-                    self.prove_range(sid, hyps, index, w, lv, false);
+                    if tracked {
+                        self.prove_range(sid, hyps, index, w, lv, false);
+                    }
                     out.push(format!("(chk {sid} {is} {w} {lv} false)"));
                     if let Some(ie) = self.linearize_exact(index) {
                         hyps.push(LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: 0 }, &ie, 0));
@@ -178,9 +187,11 @@ impl<'a> FnWitnessBuilder<'a> {
                 IrStmt::SliceReadLe { dst, slice, index, width, site_id, .. } => {
                     let sid = *site_id;
                     let is = self.ser_cexpr(index, hyps);
-                    let lv = self.vmap.len_var.get(slice).copied().unwrap_or(0);
+                    let (lv, tracked) = self.resolve_len_var(*slice);
                     let w = *width as i128;
-                    self.prove_range(sid, hyps, index, w, lv, false);
+                    if tracked {
+                        self.prove_range(sid, hyps, index, w, lv, false);
+                    }
                     out.push(format!("(chk {sid} {is} {w} {lv} false)"));
                     if let Some(ie) = self.linearize_exact(index) {
                         hyps.push(LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: 0 }, &ie, 0));
@@ -202,8 +213,10 @@ impl<'a> FnWitnessBuilder<'a> {
                 IrStmt::V128LoadU { slice, index, site_id, .. } => {
                     let sid = *site_id;
                     let is = self.ser_cexpr(index, hyps);
-                    let lv = self.vmap.len_var.get(slice).copied().unwrap_or(0);
-                    self.prove_range(sid, hyps, index, 16, lv, false);
+                    let (lv, tracked) = self.resolve_len_var(*slice);
+                    if tracked {
+                        self.prove_range(sid, hyps, index, 16, lv, false);
+                    }
                     out.push(format!("(chk {sid} {is} 16 {lv} false)"));
                     if let Some(ie) = self.linearize_exact(index) {
                         hyps.push(LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: 0 }, &ie, 0));
@@ -217,9 +230,11 @@ impl<'a> FnWitnessBuilder<'a> {
                 IrStmt::SliceTail { dst, slice, off, site_id, .. } => {
                     let sid = *site_id;
                     let os = self.ser_cexpr(off, hyps);
-                    let slv = self.vmap.len_var.get(slice).copied().unwrap_or(0);
-                    let dlv = self.vmap.len_var.get(dst).copied().unwrap_or(0);
-                    self.prove_range(sid, hyps, off, 0, slv, true);
+                    let (slv, src_tracked) = self.resolve_len_var(*slice);
+                    let (dlv, dst_tracked) = self.resolve_len_var(*dst);
+                    if src_tracked {
+                        self.prove_range(sid, hyps, off, 0, slv, true);
+                    }
                     out.push(format!("(tail {sid} {dlv} {slv} {os})"));
                     let src_bounded = self.var_fits_range(hyps, slv, 0, u32::MAX as i128);
                     let off_mentions_dst = self.expr_mentions_var(off, dlv);
@@ -237,23 +252,27 @@ impl<'a> FnWitnessBuilder<'a> {
                             hyps.push(LinIneq::from_terms([(dlv, 1), (slv, -1)], 0));
                         }
                     }
-                    oct.forget(dlv);
-                    oct.add_range(dlv, 0, u32::MAX as i128);
-                    if dlv != slv {
-                        if let PureExpr::Int(k, _, _) = off {
-                            oct.add_diff(dlv, slv, -*k);
-                            oct.add_diff(slv, dlv, *k);
-                        } else {
-                            oct.add_diff(dlv, slv, 0);
+                    if dst_tracked {
+                        oct.forget(dlv);
+                        oct.add_range(dlv, 0, u32::MAX as i128);
+                        if dlv != slv && src_tracked {
+                            if let PureExpr::Int(k, _, _) = off {
+                                oct.add_diff(dlv, slv, -*k);
+                                oct.add_diff(slv, dlv, *k);
+                            } else {
+                                oct.add_diff(dlv, slv, 0);
+                            }
                         }
                     }
                 }
                 IrStmt::SliceTake { dst, slice, len, site_id, .. } => {
                     let sid = *site_id;
                     let ls = self.ser_cexpr(len, hyps);
-                    let slv = self.vmap.len_var.get(slice).copied().unwrap_or(0);
-                    let dlv = self.vmap.len_var.get(dst).copied().unwrap_or(0);
-                    self.prove_range(sid, hyps, len, 0, slv, true);
+                    let (slv, src_tracked) = self.resolve_len_var(*slice);
+                    let (dlv, dst_tracked) = self.resolve_len_var(*dst);
+                    if src_tracked {
+                        self.prove_range(sid, hyps, len, 0, slv, true);
+                    }
                     out.push(format!("(take {sid} {dlv} {slv} {ls})"));
                     let src_bounded = self.var_fits_range(hyps, slv, 0, u32::MAX as i128);
                     let len_mentions_dst = self.expr_mentions_var(len, dlv);
@@ -268,18 +287,20 @@ impl<'a> FnWitnessBuilder<'a> {
                             hyps.push(LinIneq::from_terms([(dlv, 1), (slv, -1)], 0));
                         }
                     }
-                    oct.forget(dlv);
-                    if let PureExpr::Int(k, _, _) = len {
-                        oct.add_range(dlv, *k, *k);
-                    } else if let PureExpr::Local(llid, _, _) = len {
-                        if let Some(&v) = self.vmap.local_var.get(llid) {
-                            oct.add_diff(dlv, v, 0);
-                            oct.add_diff(v, dlv, 0);
+                    if dst_tracked {
+                        oct.forget(dlv);
+                        if let PureExpr::Int(k, _, _) = len {
+                            oct.add_range(dlv, *k, *k);
+                        } else if let PureExpr::Local(llid, _, _) = len {
+                            if let Some(&v) = self.vmap.local_var.get(llid) {
+                                oct.add_diff(dlv, v, 0);
+                                oct.add_diff(v, dlv, 0);
+                            } else {
+                                oct.add_range(dlv, 0, u32::MAX as i128);
+                            }
                         } else {
                             oct.add_range(dlv, 0, u32::MAX as i128);
                         }
-                    } else {
-                        oct.add_range(dlv, 0, u32::MAX as i128);
                     }
                 }
                 IrStmt::FixedAsSlice { dst, array, .. } => {
@@ -363,8 +384,10 @@ impl<'a> FnWitnessBuilder<'a> {
                 IrStmt::ArenaGet { dst, arena, index, site_id, .. } => {
                     let sid = *site_id;
                     let is = self.ser_cexpr(index, hyps);
-                    let lv = self.vmap.len_var.get(arena).copied().unwrap_or(0);
-                    self.prove_range(sid, hyps, index, 1, lv, false);
+                    let (lv, tracked) = self.resolve_len_var(*arena);
+                    if tracked {
+                        self.prove_range(sid, hyps, index, 1, lv, false);
+                    }
                     out.push(format!("(chk {sid} {is} 1 {lv} false)"));
                     if let Some(ie) = self.linearize_exact(index) {
                         hyps.push(LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: 0 }, &ie, 0));
@@ -386,8 +409,10 @@ impl<'a> FnWitnessBuilder<'a> {
                 IrStmt::ArenaSet { arena, index, value, site_id, .. } => {
                     let sid = *site_id;
                     let is = self.ser_cexpr(index, hyps);
-                    let lv = self.vmap.len_var.get(arena).copied().unwrap_or(0);
-                    self.prove_range(sid, hyps, index, 1, lv, false);
+                    let (lv, tracked) = self.resolve_len_var(*arena);
+                    if tracked {
+                        self.prove_range(sid, hyps, index, 1, lv, false);
+                    }
                     out.push(format!("(chk {sid} {is} 1 {lv} false)"));
                     if let Some(ie) = self.linearize_exact(index) {
                         hyps.push(LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: 0 }, &ie, 0));
@@ -505,7 +530,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     out.push(format!("(if {cs} ({}) ({}) {jcut})", tb.join(" "), eb.join(" ")));
                 }
                 IrStmt::ForCounted { iv, start, end, invariants, body, .. } => {
-                    let iv_v = self.vmap.local_var.get(iv).copied().unwrap_or(0);
+                    let (iv_v, iv_tracked) = self.resolve_iv_var(*iv);
                     let iv_ty = match self.f.locals[iv.0 as usize].ty { Ty::Scalar(sc) => sc, _ => ScalarTy::U32 };
                     let ss = self.ser_cexpr(start, hyps);
                     let es = self.ser_cexpr(end, hyps);
@@ -514,9 +539,15 @@ impl<'a> FnWitnessBuilder<'a> {
 
                     let entry_hyps = self.apply_assign_hyps(hyps, iv_v, iv_ty, start, tag);
                     let mut entry_oct = oct.clone();
-                    self.step_oct_assign(iv_v, start, &mut entry_oct);
+                    if iv_tracked {
+                        self.step_oct_assign(iv_v, start, &mut entry_oct);
+                    }
 
-                    let loop_oct = self.compute_for_head_oct(&entry_oct, iv_v, start, end, invariants, body);
+                    let loop_oct = if iv_tracked {
+                        self.compute_for_head_oct(&entry_oct, iv_v, start, end, invariants, body)
+                    } else {
+                        entry_oct.clone()
+                    };
                     let mut head_invs = self.extract_cut_invs(&loop_oct);
                     head_invs.retain(|inv| extract_proof_cert(&entry_hyps, inv).is_some());
                     let guard_expr = PureExpr::Binary {
