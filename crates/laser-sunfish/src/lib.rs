@@ -675,6 +675,38 @@ fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
             hash_pure_canonical(value, out);
             out.push_str(");");
         }
+        IrStmt::SliceTail {
+            dst,
+            slice,
+            off,
+            writable,
+            unchecked,
+            ..
+        } => {
+            let _ = write!(out, "stail(l{},l{},w={writable},u={unchecked},", dst.0, slice.0);
+            hash_pure_canonical(off, out);
+            out.push_str(");");
+        }
+        IrStmt::SliceTake {
+            dst,
+            slice,
+            len,
+            writable,
+            unchecked,
+            ..
+        } => {
+            let _ = write!(out, "stake(l{},l{},w={writable},u={unchecked},", dst.0, slice.0);
+            hash_pure_canonical(len, out);
+            out.push_str(");");
+        }
+        IrStmt::FixedAsSlice {
+            dst,
+            array,
+            writable,
+            ..
+        } => {
+            let _ = write!(out, "fas(l{},l{},w={writable});", dst.0, array.0);
+        }
         IrStmt::If {
             cond,
             then_body,

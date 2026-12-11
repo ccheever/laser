@@ -166,6 +166,8 @@ fn collect_bounds_indexed_locals(stmts: &[IrStmt], out: &mut BTreeSet<LocalId>) 
             | IrStmt::V128LoadU { index, .. }
             | IrStmt::ArenaGet { index, .. }
             | IrStmt::ArenaSet { index, .. } => collect_expr_locals(index, out),
+            IrStmt::SliceTail { off, .. } => collect_expr_locals(off, out),
+            IrStmt::SliceTake { len, .. } => collect_expr_locals(len, out),
             IrStmt::If {
                 cond,
                 then_body,
@@ -247,7 +249,11 @@ pub(crate) fn collect_modified_vars(stmts: &[IrStmt], vmap: &VarMap) -> Vec<usiz
                         push_uniq(out, v);
                     }
                 }
-                IrStmt::ArenaNew { dst, .. } | IrStmt::PoolNew { dst, .. } => {
+                IrStmt::ArenaNew { dst, .. }
+                | IrStmt::PoolNew { dst, .. }
+                | IrStmt::SliceTail { dst, .. }
+                | IrStmt::SliceTake { dst, .. }
+                | IrStmt::FixedAsSlice { dst, .. } => {
                     if let Some(&v) = vmap.len_var.get(dst) {
                         push_uniq(out, v);
                     }

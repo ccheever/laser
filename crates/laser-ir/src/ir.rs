@@ -236,6 +236,31 @@ pub enum IrStmt {
         unchecked: bool,
         span: Span,
     },
+    /// `dst = slice.tail(off)` / `ms.tail_mut(off)`: 2-variable Octagon-provable (`0 <= off <= slice.len`).
+    SliceTail {
+        dst: LocalId,
+        slice: LocalId,
+        off: PureExpr,
+        writable: bool,
+        unchecked: bool,
+        span: Span,
+    },
+    /// `dst = slice.take(len)` / `ms.take_mut(len)`: 2-variable Octagon-provable (`0 <= len <= slice.len`).
+    SliceTake {
+        dst: LocalId,
+        slice: LocalId,
+        len: PureExpr,
+        writable: bool,
+        unchecked: bool,
+        span: Span,
+    },
+    /// `dst = fixed_arr.as_slice()` / `fixed_arr.as_mut_slice()`: zero-check lexical view (`dst.len == N`).
+    FixedAsSlice {
+        dst: LocalId,
+        array: LocalId,
+        writable: bool,
+        span: Span,
+    },
     /// `dst = slice.read_u16_le(off)` / `read_u32_le(off)` / `read_u64_le(off)` / `read_i16_le(off)` / `read_i32_le(off)`.
     /// Strict-aliasing-clean `memcpy` in C11; Tier-1 verifies `0 <= off && off + width <= slice.len`!
     SliceReadLe {

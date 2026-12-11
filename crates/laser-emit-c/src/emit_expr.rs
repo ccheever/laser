@@ -171,7 +171,10 @@ impl<'a> CEmitter<'a> {
                 name,
                 len,
                 ..
-            } => format!("((LaserSliceU8){{ laser_rom_{defining_mod}_{name}, {len}u }})"),
+            } => format!(
+                "((LaserSliceU8){{ laser_rom_{}_{name}, {len}u }})",
+                defining_mod.replace('.', "_")
+            ),
             PureExpr::Local(lid, _, _) => {
                 if self.is_ptr_param(*lid, f) {
                     format!("(*l_{})", lid.0)

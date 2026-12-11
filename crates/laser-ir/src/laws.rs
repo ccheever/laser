@@ -5,7 +5,7 @@
 //! @ref LLP 0011.000#4-privilege-lattice-ownership-laws-16--flux-mode-refinements — Laws 1-6
 //! @ref LLP 0013.002#3-bradley-manna--sipma--whats-decidable-about-arrays-vmcai-2006 — BMS linter
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use laser_syntax::{ParamMode, Span};
 
@@ -159,6 +159,7 @@ fn check_fn_laws(
     // affine RAII owned resources (use-after-move forbidden; auto-dropped on scope exit/fail!),
     // and live `Ptr32` cage pointers.
     let mut locks: Vec<ActiveLock> = Vec::new();
+    let mut view_parent: BTreeMap<LocalId, LocalId> = BTreeMap::new();
     let mut live_linear: BTreeSet<LocalId> = BTreeSet::new();
     let mut live_affine: BTreeSet<LocalId> = BTreeSet::new();
     let mut live_cage_ptrs: BTreeSet<LocalId> = BTreeSet::new();
@@ -206,6 +207,7 @@ fn check_fn_laws(
         fn_metas,
         externs,
         &mut locks,
+        &mut view_parent,
         &mut live_linear,
         &mut live_affine,
         &mut live_cage_ptrs,
@@ -229,6 +231,7 @@ fn check_fn_laws(
         }
     }
 }
+#[allow(clippy::too_many_arguments)]
 fn check_stmts(
     f: &IrFunction,
     records: &[RecordDef],
@@ -236,16 +239,59 @@ fn check_stmts(
     fn_metas: &[(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)],
     externs: &[(String, FacetSet)],
     locks: &mut Vec<ActiveLock>,
+    view_parent: &mut BTreeMap<LocalId, LocalId>,
     live_linear: &mut BTreeSet<LocalId>,
     live_affine: &mut BTreeSet<LocalId>,
     live_cage_ptrs: &mut BTreeSet<LocalId>,
     diags: &mut Vec<Diagnostic>,
 ) {
+    let lock_base = locks.len();
     for stmt in stmts {
         match stmt {
             IrStmt::Let { dst, value, span } => {
                 check_expr_reads(f, records, value, locks, live_linear, live_affine, *span, diags);
                 let l = &f.locals[dst.0 as usize];
+                // Disallow `var` mutable bindings of derived lexical views (`LLP 0017.000 §1.2`)
+                // and disallow copying an exclusive `MutSlice` local (`let m2 = m`).
+                if l.is_mut && matches!(l.ty, Ty::Slice { .. } | Ty::SlabView(_)) {
+                    diags.push(Diagnostic {
+                        code: "LSR1013",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: format!(
+                            "derived slice/view `{}` must be a non-rebindable `let` binding (not `var`)",
+                            l.name
+                        ),
+                        hint: Some("Use `let` so the view cannot escape an inner stack scope.".into()),
+                    });
+                }
+                if let PureExpr::Local(src, sty, _) = value {
+                    if matches!(sty, Ty::Slice { .. } | Ty::SlabView(_)) {
+                        if matches!(sty, Ty::Slice { writable: true, .. })
+                            && !f.locals[src.0 as usize].name.starts_with("__t")
+                        {
+                            diags.push(Diagnostic {
+                                code: "LSR1003",
+                                severity: Severity::Error,
+                                span: *span,
+                                message: format!(
+                                    "cannot alias exclusive `MutSlice` `{}` into `{}` (Law 1)",
+                                    f.locals[src.0 as usize].name, l.name
+                                ),
+                                hint: Some("Derive a lexically scoped child view with `.tail_mut()` / `.take_mut()`.".into()),
+                            });
+                        } else if f.locals[src.0 as usize].name.starts_with("__t") {
+                            // Transfer ownership of the derived temp's parent relationship to `dst`.
+                            if let Some(p) = view_parent.get(src).copied() {
+                                view_parent.insert(*dst, p);
+                            }
+                        } else {
+                            // Read-only `let s2 = s` inherits the lock root of `s`.
+                            let root = view_parent.get(src).copied().unwrap_or(*src);
+                            view_parent.insert(*dst, root);
+                        }
+                    }
+                }
                 match l.ty.ownership_in(records) {
                     OwnershipKind::LinearProtocol => {
                         live_linear.insert(*dst);
@@ -259,21 +305,98 @@ fn check_stmts(
                     live_cage_ptrs.insert(*dst);
                 }
             }
-            IrStmt::Assign { dst, value, span } => {
-                check_expr_reads(f, records, value, locks, live_linear, live_affine, *span, diags);
-                let dl = &f.locals[dst.0 as usize];
-                if dl.is_param
-                    && matches!(dl.ty, Ty::Slice { .. } | Ty::SlabView(_))
-                {
+            IrStmt::SliceTail {
+                dst,
+                slice,
+                off,
+                writable,
+                span,
+                ..
+            } => {
+                check_expr_reads(f, records, off, locks, live_linear, live_affine, *span, diags);
+                let lock = ActiveLock {
+                    root: *slice,
+                    field: None,
+                    kind: if *writable { LockKind::Exclusive } else { LockKind::Shared },
+                    span: *span,
+                };
+                check_lock_conflict(f, lock.clone(), locks, diags);
+                locks.push(lock);
+                view_parent.insert(*dst, *slice);
+            }
+            IrStmt::SliceTake {
+                dst,
+                slice,
+                len,
+                writable,
+                span,
+                ..
+            } => {
+                check_expr_reads(f, records, len, locks, live_linear, live_affine, *span, diags);
+                let lock = ActiveLock {
+                    root: *slice,
+                    field: None,
+                    kind: if *writable { LockKind::Exclusive } else { LockKind::Shared },
+                    span: *span,
+                };
+                check_lock_conflict(f, lock.clone(), locks, diags);
+                locks.push(lock);
+                view_parent.insert(*dst, *slice);
+            }
+            IrStmt::FixedAsSlice {
+                dst,
+                array,
+                writable,
+                span,
+                ..
+            } => {
+                let al = &f.locals[array.0 as usize];
+                if *writable && al.is_param && al.mode == ParamMode::In {
                     diags.push(Diagnostic {
-                        code: "LSR1010",
+                        code: "LSR1003",
                         severity: Severity::Error,
                         span: *span,
                         message: format!(
-                            "cannot rebind slice/view parameter descriptor `{}` inside callee (LLP 0017.000 §1.1)",
+                            "cannot take `.as_mut_slice()` from read-only `in` parameter `{}` (Law 1)",
+                            al.name
+                        ),
+                        hint: Some("Use `.as_slice()` for read-only access or declare the parameter `inout`.".into()),
+                    });
+                } else if *writable && !al.is_param && !al.is_mut {
+                    diags.push(Diagnostic {
+                        code: "LSR1003",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: format!(
+                            "cannot take `.as_mut_slice()` from immutable `let` array `{}` (Law 1)",
+                            al.name
+                        ),
+                        hint: Some("Declare the array `var` or use `.as_slice()`.".into()),
+                    });
+                }
+                let lock = ActiveLock {
+                    root: *array,
+                    field: None,
+                    kind: if *writable { LockKind::Exclusive } else { LockKind::Shared },
+                    span: *span,
+                };
+                check_lock_conflict(f, lock.clone(), locks, diags);
+                locks.push(lock);
+                view_parent.insert(*dst, *array);
+            }
+            IrStmt::Assign { dst, value, span } => {
+                check_expr_reads(f, records, value, locks, live_linear, live_affine, *span, diags);
+                let dl = &f.locals[dst.0 as usize];
+                if matches!(dl.ty, Ty::Slice { .. } | Ty::SlabView(_)) {
+                    diags.push(Diagnostic {
+                        code: if dl.is_param { "LSR1010" } else { "LSR1013" },
+                        severity: Severity::Error,
+                        span: *span,
+                        message: format!(
+                            "cannot rebind slice/view `{}` (prevents stack-view escape, LLP 0017.000 §1.1–1.2)",
                             dl.name
                         ),
-                        hint: Some("Mutate elements via `.set(i, v)` or bind a fresh local `let` view instead.".into()),
+                        hint: Some("Bind a fresh `let` view inside the owning scope instead.".into()),
                     });
                 }
                 check_lock_conflict(
@@ -659,6 +782,7 @@ fn check_stmts(
                         fn_metas,
                         externs,
                         locks,
+                        view_parent,
                         live_linear,
                         live_affine,
                         live_cage_ptrs,
@@ -684,6 +808,7 @@ fn check_stmts(
                     fn_metas,
                     externs,
                     locks,
+                    view_parent,
                     live_linear,
                     live_affine,
                     live_cage_ptrs,
@@ -704,8 +829,8 @@ fn check_stmts(
                 let mut aff_else = live_affine.clone();
                 let mut ptr_then = live_cage_ptrs.clone();
                 let mut ptr_else = live_cage_ptrs.clone();
-                check_stmts(f, records, then_body, fn_metas, externs, locks, &mut lin_then, &mut aff_then, &mut ptr_then, diags);
-                check_stmts(f, records, else_body, fn_metas, externs, locks, &mut lin_else, &mut aff_else, &mut ptr_else, diags);
+                check_stmts(f, records, then_body, fn_metas, externs, locks, view_parent, &mut lin_then, &mut aff_then, &mut ptr_then, diags);
+                check_stmts(f, records, else_body, fn_metas, externs, locks, view_parent, &mut lin_else, &mut aff_else, &mut ptr_else, diags);
                 let then_term = block_always_terminates(then_body);
                 let else_term = block_always_terminates(else_body);
                 match (then_term, else_term) {
@@ -749,7 +874,7 @@ fn check_stmts(
                 check_expr_reads(f, records, end, locks, live_linear, live_affine, *span, diags);
                 let before_lin = live_linear.clone();
                 let before_aff = live_affine.clone();
-                check_stmts(f, records, body, fn_metas, externs, locks, live_linear, live_affine, live_cage_ptrs, diags);
+                check_stmts(f, records, body, fn_metas, externs, locks, view_parent, live_linear, live_affine, live_cage_ptrs, diags);
                 if *live_linear != before_lin || *live_affine != before_aff {
                     diags.push(Diagnostic {
                         code: "LSR1005",
@@ -779,7 +904,7 @@ fn check_stmts(
                 check_expr_reads(f, records, cond, locks, live_linear, live_affine, *span, diags);
                 let before_lin = live_linear.clone();
                 let before_aff = live_affine.clone();
-                check_stmts(f, records, body, fn_metas, externs, locks, live_linear, live_affine, live_cage_ptrs, diags);
+                check_stmts(f, records, body, fn_metas, externs, locks, view_parent, live_linear, live_affine, live_cage_ptrs, diags);
                 if *live_linear != before_lin || *live_affine != before_aff {
                     diags.push(Diagnostic {
                         code: "LSR1005",
@@ -814,7 +939,7 @@ fn check_stmts(
                             OwnershipKind::Copy => {}
                         }
                     }
-                    check_stmts(f, records, &arm.body, fn_metas, externs, locks, &mut al, &mut af, &mut ap, diags);
+                    check_stmts(f, records, &arm.body, fn_metas, externs, locks, view_parent, &mut al, &mut af, &mut ap, diags);
                     if !block_always_terminates(&arm.body) {
                         survivors.push(al);
                         aff_survivors.push(af);
@@ -858,7 +983,7 @@ fn check_stmts(
                     let mut al = live_linear.clone();
                     let mut af = live_affine.clone();
                     let mut ap = live_cage_ptrs.clone();
-                    check_stmts(f, records, &arm.body, fn_metas, externs, locks, &mut al, &mut af, &mut ap, diags);
+                    check_stmts(f, records, &arm.body, fn_metas, externs, locks, view_parent, &mut al, &mut af, &mut ap, diags);
                     if !block_always_terminates(&arm.body) {
                         survivors.push(al);
                         aff_survivors.push(af);
@@ -867,7 +992,7 @@ fn check_stmts(
                 let mut dl = live_linear.clone();
                 let mut df = live_affine.clone();
                 let mut dp = live_cage_ptrs.clone();
-                check_stmts(f, records, default, fn_metas, externs, locks, &mut dl, &mut df, &mut dp, diags);
+                check_stmts(f, records, default, fn_metas, externs, locks, view_parent, &mut dl, &mut df, &mut dp, diags);
                 if !block_always_terminates(default) {
                     survivors.push(dl);
                     aff_survivors.push(df);
@@ -983,4 +1108,6 @@ fn check_stmts(
             IrStmt::Break(_) | IrStmt::Continue(_) => {}
         }
     }
+    // Release lexical view locks acquired inside this block (`LLP 0017.000 §1.2`).
+    locks.truncate(lock_base);
 }

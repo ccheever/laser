@@ -349,7 +349,8 @@ impl<'a> FnVerifier<'a> {
                         self.apply_var_assign(v, value, oct);
                     }
                     // Seed exact constant length for `Slice[u8]` locals initialized from a ROM
-                    // byte slice (`const OPCODE_ROM: Slice[u8] = b"..."`) or `ByteStr` literal!
+                    // byte slice (`const OPCODE_ROM: Slice[u8] = b"..."`), `ByteStr` literal,
+                    // or another `Slice` local (e.g. `let t = rx.tail(off)` -> temp local copy)!
                     if let Some(&lv) = self.vmap.len_var.get(dst) {
                         match value {
                             PureExpr::RomRef { len, .. } => {
@@ -360,6 +361,13 @@ impl<'a> FnVerifier<'a> {
                                 oct.forget(lv);
                                 let n = bs.len() as i128;
                                 oct.add_range(lv, n, n);
+                            }
+                            PureExpr::Local(src, _, _) => {
+                                if let Some(&slv) = self.vmap.len_var.get(src) {
+                                    oct.forget(lv);
+                                    oct.add_diff(lv, slv, 0);
+                                    oct.add_diff(slv, lv, 0);
+                                }
                             }
                             _ => {}
                         }
@@ -417,6 +425,77 @@ impl<'a> FnVerifier<'a> {
                     let width = needle.len().max(1) as i128;
                     if self.prove_in_bounds(*slice, index, width, oct, *span, "slice.eq_at") {
                         *unchecked = true;
+                    }
+                }
+                IrStmt::SliceTail {
+                    dst,
+                    slice,
+                    off,
+                    unchecked,
+                    span,
+                    ..
+                } => {
+                    self.record_line(*span, oct);
+                    self.check_pure_expr(off, oct);
+                    // 2-variable Octagon obligation: `0 <= off && off <= slice.len`!
+                    if self.prove_in_bounds(*slice, off, 0, oct, *span, "slice.tail") {
+                        *unchecked = true;
+                    }
+                    if let Some(&dlv) = self.vmap.len_var.get(dst) {
+                        oct.forget(dlv);
+                        oct.add_range(dlv, 0, i32::MAX as i128);
+                        if let Some(&slv) = self.vmap.len_var.get(slice) {
+                            if let PureExpr::Int(k, _, _) = off {
+                                // Exact relation `dst.len == slice.len - k`!
+                                oct.add_diff(dlv, slv, -*k);
+                                oct.add_diff(slv, dlv, *k);
+                            } else {
+                                oct.add_diff(dlv, slv, 0); // dst.len <= slice.len
+                                if let Some((Some(olo), Some(ohi))) = eval_interval(off, oct, &self.vmap) {
+                                    oct.add_diff(dlv, slv, -olo);
+                                    oct.add_diff(slv, dlv, ohi);
+                                }
+                            }
+                        }
+                    }
+                }
+                IrStmt::SliceTake {
+                    dst,
+                    slice,
+                    len,
+                    unchecked,
+                    span,
+                    ..
+                } => {
+                    self.record_line(*span, oct);
+                    self.check_pure_expr(len, oct);
+                    // 2-variable Octagon obligation: `0 <= len && len <= slice.len`!
+                    if self.prove_in_bounds(*slice, len, 0, oct, *span, "slice.take") {
+                        *unchecked = true;
+                    }
+                    if let Some(&dlv) = self.vmap.len_var.get(dst) {
+                        oct.forget(dlv);
+                        if let PureExpr::Int(k, _, _) = len {
+                            oct.add_range(dlv, *k, *k);
+                        } else if let PureExpr::Local(llid, _, _) = len {
+                            if let Some(&v) = self.vmap.local_var.get(llid) {
+                                oct.add_diff(dlv, v, 0);
+                                oct.add_diff(v, dlv, 0);
+                            } else {
+                                oct.add_range(dlv, 0, i32::MAX as i128);
+                            }
+                        } else {
+                            oct.add_range(dlv, 0, i32::MAX as i128);
+                        }
+                    }
+                }
+                IrStmt::FixedAsSlice { dst, array, span, .. } => {
+                    self.record_line(*span, oct);
+                    if let (Ty::FixedArray { len, .. }, Some(&dlv)) =
+                        (self.locals[array.0 as usize].ty, self.vmap.len_var.get(dst))
+                    {
+                        oct.forget(dlv);
+                        oct.add_range(dlv, len as i128, len as i128);
                     }
                 }
                 IrStmt::SliceReadLe {
@@ -581,7 +660,11 @@ impl<'a> FnVerifier<'a> {
                         }
                         if let Some(&lv) = self.vmap.len_var.get(d) {
                             oct.forget(lv);
-                            oct.add_range(lv, 0, i32::MAX as i128);
+                            if let Ty::FixedArray { len, .. } = self.locals[d.0 as usize].ty {
+                                oct.add_range(lv, len as i128, len as i128);
+                            } else {
+                                oct.add_range(lv, 0, i32::MAX as i128);
+                            }
                         }
                     }
                 }

@@ -360,6 +360,69 @@ impl<'a, 'b> FnElab<'a, 'b> {
             };
             if let PureExpr::Local(blid, bty, _) = base_p {
                 match (bty, field.as_str()) {
+                    (Ty::Slice { elem, writable }, "tail" | "tail_mut") => {
+                        let req_mut = field == "tail_mut";
+                        if req_mut && !writable {
+                            self.elab.err("LSR1003", span, "cannot `.tail_mut(...)` on read-only `Slice`", None);
+                        }
+                        let off = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let rty = Ty::Slice {
+                            elem,
+                            writable: req_mut && writable,
+                        };
+                        let dst = self.fresh_tmp(rty, span);
+                        out.push(IrStmt::SliceTail {
+                            dst,
+                            slice: blid,
+                            off,
+                            writable: req_mut && writable,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Local(dst, rty, span);
+                    }
+                    (Ty::Slice { elem, writable }, "take" | "take_mut") => {
+                        let req_mut = field == "take_mut";
+                        if req_mut && !writable {
+                            self.elab.err("LSR1003", span, "cannot `.take_mut(...)` on read-only `Slice`", None);
+                        }
+                        let len = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let rty = Ty::Slice {
+                            elem,
+                            writable: req_mut && writable,
+                        };
+                        let dst = self.fresh_tmp(rty, span);
+                        out.push(IrStmt::SliceTake {
+                            dst,
+                            slice: blid,
+                            len,
+                            writable: req_mut && writable,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Local(dst, rty, span);
+                    }
+                    (Ty::FixedArray { elem, .. }, "as_slice" | "as_mut_slice") => {
+                        let req_mut = field == "as_mut_slice";
+                        let rty = Ty::Slice {
+                            elem,
+                            writable: req_mut,
+                        };
+                        let dst = self.fresh_tmp(rty, span);
+                        out.push(IrStmt::FixedAsSlice {
+                            dst,
+                            array: blid,
+                            writable: req_mut,
+                            span,
+                        });
+                        return PureExpr::Local(dst, rty, span);
+                    }
                     (Ty::Slice { elem, .. }, "at") => {
                         let idx = args
                             .first()

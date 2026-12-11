@@ -20,7 +20,10 @@ use std::path::{Path, PathBuf};
 use std::process::{self, Command};
 use std::time::Instant;
 
-use laser_emit_c::{compile_c_to_executable, emit_module, EmitOptions};
+use laser_emit_c::{
+    compile_c_to_executable, compile_c_to_object, emit_module, link_objects_with_c_driver,
+    EmitOptions,
+};
 use laser_ir::*;
 use laser_pilot::{falsify_scalar_fn, ExecOutcome, PilotState, Val};
 use laser_sunfish::SunfishCache;
@@ -54,12 +57,12 @@ fn main() {
 
 fn print_help() {
     println!(
-        "laser v2 (Phase 1 vertical slice — Beam syntax + TypedIR + Octagon/Farkas + Pilot + C11 + Sunfish)\n\n\
+        "laser v2 (Beam syntax + TypedIR + Octagon/Farkas + Pilot + C11 + Sunfish)\n\n\
          Usage:\n\
-           laser check <file.lsr> [--json]\n\
-           laser verify <file.lsr> [--explain] [--json]\n\
-           laser build <file.lsr> [--dev|--release] [--emit-abi <dir>] [--json]\n\
-           laser test <file.lsr> [--json]\n\
+           laser check <file.lsr> [--std-dir <dir>] [--json]\n\
+           laser verify <file.lsr> [--std-dir <dir>] [--explain] [--json]\n\
+           laser build <file.lsr|dir> [--std-dir <dir>] [--dev|--release] [--emit-abi <dir>] [--static-lib <lib.a>] [--json]\n\
+           laser test <file.lsr> [--std-dir <dir>] [--json]\n\
            laser fmt <file.lsr> [--check] [--stdout]\n\
            laser query facts <file.lsr>:<line> [--json]\n\
            laser query layout <file.lsr> <Type> [--json]\n\
@@ -69,10 +72,37 @@ fn print_help() {
     );
 }
 
+fn std_dir_arg(args: &[String]) -> Option<PathBuf> {
+    args.windows(2)
+        .find(|w| w[0] == "--std-dir")
+        .map(|w| PathBuf::from(&w[1]))
+}
+
 fn first_positional(args: &[String]) -> Option<&str> {
-    args.iter()
-        .find(|a| !a.starts_with('-'))
-        .map(String::as_str)
+    let mut skip_next = false;
+    for a in args {
+        if skip_next {
+            skip_next = false;
+            continue;
+        }
+        if matches!(
+            a.as_str(),
+            "--std-dir" | "--emit-abi" | "--emit-inline-header" | "--static-lib"
+        ) {
+            skip_next = true;
+            continue;
+        }
+        if !a.starts_with('-') {
+            return Some(a.as_str());
+        }
+    }
+    None
+}
+
+fn file_has_imports(path: &Path) -> bool {
+    fs::read_to_string(path)
+        .map(|s| s.lines().any(|l| l.trim_start().starts_with("use ")))
+        .unwrap_or(false)
 }
 
 fn load_module(path: &str) -> Result<(String, String), String> {
@@ -87,10 +117,91 @@ fn load_module(path: &str) -> Result<(String, String), String> {
 
 fn cmd_check(args: &[String], json: bool) -> i32 {
     let Some(path) = first_positional(args) else {
-        eprintln!("usage: laser check <file.lsr> [--json]");
+        eprintln!("usage: laser check <file.lsr> [--std-dir <dir>] [--json]");
         return 2;
     };
+    let std_dir = std_dir_arg(args);
     let t0 = Instant::now();
+    let p = Path::new(path);
+    if p.is_dir() || file_has_imports(p) {
+        let mut prog = if p.is_dir() {
+            match load_program_dir_with_std(p, std_dir.as_deref()) {
+                Ok(pr) => pr,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return 2;
+                }
+            }
+        } else {
+            match load_program_from_disk_with_std(p, std_dir.as_deref()) {
+                Ok(pr) => pr,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return 2;
+                }
+            }
+        };
+        let mut all_diags = prog.diagnostics.clone();
+        let mut checks_deleted = 0u32;
+        let mut checks_total = 0u32;
+        let mut last_rep = None;
+        for m in &mut prog.modules {
+            let rep = verify_module(m);
+            let vac = audit_spec_vacuity(m);
+            checks_deleted += rep.functions.iter().map(|f| f.checks_deleted).sum::<u32>();
+            checks_total += rep.functions.iter().map(|f| f.checks_total).sum::<u32>();
+            all_diags.extend(m.diagnostics.clone());
+            all_diags.extend(vac);
+            last_rep = Some(rep);
+        }
+        let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        let ok = all_diags.iter().all(|d| d.severity != Severity::Error);
+        if json {
+            let dj: Vec<String> = all_diags
+                .iter()
+                .map(|d| {
+                    format!(
+                        "{{\"code\":{},\"severity\":{},\"span\":[{},{}],\"message\":{},\"hint\":{}}}",
+                        jstr(d.code),
+                        jstr(&format!("{:?}", d.severity)),
+                        d.span.start,
+                        d.span.end,
+                        jstr(&d.message),
+                        d.hint.as_deref().map(jstr).unwrap_or_else(|| "null".into()),
+                    )
+                })
+                .collect();
+            println!(
+                "{{\"file\":{},\"modules\":{},\"ok\":{},\"elapsed_ms\":{:.3},\"checks_deleted\":{},\"checks_total\":{},\"diagnostics\":[{}]}}",
+                jstr(path),
+                prog.modules.len(),
+                ok,
+                elapsed_ms,
+                checks_deleted,
+                checks_total,
+                dj.join(",")
+            );
+        } else {
+            let _ = last_rep;
+            println!(
+                "check {path} ({} modules): {} ({:.2} ms, {} diags, {checks_deleted}/{checks_total} checks deleted)",
+                prog.modules.len(),
+                if ok { "OK" } else { "FAILED" },
+                elapsed_ms,
+                all_diags.len(),
+            );
+            for d in &all_diags {
+                println!(
+                    "  [{}] {:?} {}..{}: {}",
+                    d.code, d.severity, d.span.start, d.span.end, d.message
+                );
+                if let Some(h) = &d.hint {
+                    println!("    hint: {h}");
+                }
+            }
+        }
+        return if ok { 0 } else { 1 };
+    }
     let (name, src) = match load_module(path) {
         Ok(v) => v,
         Err(e) => {
@@ -130,19 +241,39 @@ fn cmd_check(args: &[String], json: bool) -> i32 {
 
 fn cmd_verify(args: &[String], json: bool) -> i32 {
     let Some(path) = first_positional(args) else {
-        eprintln!("usage: laser verify <file.lsr> [--explain] [--json]");
+        eprintln!("usage: laser verify <file.lsr> [--std-dir <dir>] [--explain] [--json]");
         return 2;
     };
+    let std_dir = std_dir_arg(args);
     let explain = args.iter().any(|a| a == "--explain");
     let t0 = Instant::now();
-    let (name, src) = match load_module(path) {
-        Ok(v) => v,
-        Err(e) => {
-            eprintln!("{e}");
-            return 2;
+    let p = Path::new(path);
+    let mut m = if file_has_imports(p) {
+        let prog = match load_program_from_disk_with_std(p, std_dir.as_deref()) {
+            Ok(pr) => pr,
+            Err(e) => {
+                eprintln!("{e}");
+                return 2;
+            }
+        };
+        let entry_stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("module");
+        match prog.modules.into_iter().find(|m| m.name == entry_stem) {
+            Some(em) => em,
+            None => {
+                eprintln!("entry module `{entry_stem}` not found");
+                return 2;
+            }
         }
+    } else {
+        let (name, src) = match load_module(path) {
+            Ok(v) => v,
+            Err(e) => {
+                eprintln!("{e}");
+                return 2;
+            }
+        };
+        elaborate_source(&name, &src)
     };
-    let mut m = elaborate_source(&name, &src);
     let rep = verify_module(&mut m);
     let vac = audit_spec_vacuity(&m);
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
@@ -254,13 +385,20 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
         }
     };
 
+    let std_dir = std_dir_arg(args);
     let p = Path::new(path);
-    let is_multi = p.is_dir()
-        || fs::read_to_string(p)
-            .map(|s| s.lines().any(|l| l.trim_start().starts_with("use ")))
-            .unwrap_or(false);
+    let is_multi = p.is_dir() || file_has_imports(p);
     if is_multi {
-        return cmd_build_program(p, &cache, opt_flag, emit_abi_dir, static_lib_out, json, t0);
+        return cmd_build_program(
+            p,
+            std_dir.as_deref(),
+            &cache,
+            opt_flag,
+            emit_abi_dir,
+            static_lib_out,
+            json,
+            t0,
+        );
     }
 
     let (name, src) = match load_module(path) {
@@ -371,6 +509,7 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
 
 fn cmd_build_program(
     entry_or_dir: &Path,
+    std_dir: Option<&Path>,
     cache: &SunfishCache,
     opt_flag: &str,
     emit_abi_dir: Option<PathBuf>,
@@ -379,22 +518,15 @@ fn cmd_build_program(
     t0: Instant,
 ) -> i32 {
     let mut prog = if entry_or_dir.is_dir() {
-        let mut sources = std::collections::BTreeMap::new();
-        let Ok(rd) = fs::read_dir(entry_or_dir) else {
-            eprintln!("failed to read dir {}", entry_or_dir.display());
-            return 2;
-        };
-        for ent in rd.flatten() {
-            let fp = ent.path();
-            if fp.extension().and_then(|e| e.to_str()) == Some("lsr") {
-                if let (Some(stem), Ok(src)) = (fp.file_stem().and_then(|s| s.to_str()), fs::read_to_string(&fp)) {
-                    sources.insert(stem.to_string(), src);
-                }
+        match load_program_dir_with_std(entry_or_dir, std_dir) {
+            Ok(p) => p,
+            Err(e) => {
+                eprintln!("{e}");
+                return 2;
             }
         }
-        elaborate_program(&sources)
     } else {
-        match load_program_from_disk(entry_or_dir) {
+        match load_program_from_disk_with_std(entry_or_dir, std_dir) {
             Ok(p) => p,
             Err(e) => {
                 eprintln!("{e}");
@@ -495,30 +627,66 @@ fn cmd_build_program(
 }
 
 /// 3-arm differential test runner (`Native -O3` == `Native ASan/UBSan` == `Pilot`) over every
-/// zero-arg `test_*` function returning a scalar integer or `bool`!
+/// zero-arg `test_*` function returning a scalar integer or `bool` (single- or multi-module!).
 fn cmd_test(args: &[String], json: bool) -> i32 {
     let Some(path) = first_positional(args) else {
-        eprintln!("usage: laser test <file.lsr> [--json]");
+        eprintln!("usage: laser test <file.lsr> [--std-dir <dir>] [--json]");
         return 2;
     };
+    let std_dir = std_dir_arg(args);
     let t0 = Instant::now();
-    let (name, src) = match load_module(path) {
-        Ok(v) => v,
-        Err(e) => {
-            eprintln!("{e}");
-            return 2;
-        }
-    };
-    let mut m = elaborate_source(&name, &src);
-    if m.has_errors() {
-        for d in &m.diagnostics {
-            eprintln!("[{}] {}", d.code, d.message);
-        }
-        return 1;
-    }
-    let _rep = verify_module(&mut m);
+    let p = Path::new(path);
+    let is_multi = file_has_imports(p);
 
-    let test_fns: Vec<(String, Ty)> = m
+    let (mut modules, entry_idx) = if is_multi {
+        let prog = match load_program_from_disk_with_std(p, std_dir.as_deref()) {
+            Ok(pr) => pr,
+            Err(e) => {
+                eprintln!("{e}");
+                return 2;
+            }
+        };
+        if prog.has_errors() {
+            for d in &prog.diagnostics {
+                eprintln!("[{}] {}", d.code, d.message);
+            }
+            for m in &prog.modules {
+                for d in &m.diagnostics {
+                    eprintln!("{}: [{}] {}", m.name, d.code, d.message);
+                }
+            }
+            return 1;
+        }
+        let entry_stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("module");
+        let idx = prog
+            .modules
+            .iter()
+            .position(|m| m.name == entry_stem)
+            .unwrap_or(prog.modules.len().saturating_sub(1));
+        (prog.modules, idx)
+    } else {
+        let (name, src) = match load_module(path) {
+            Ok(v) => v,
+            Err(e) => {
+                eprintln!("{e}");
+                return 2;
+            }
+        };
+        let m = elaborate_source(&name, &src);
+        if m.has_errors() {
+            for d in &m.diagnostics {
+                eprintln!("[{}] {}", d.code, d.message);
+            }
+            return 1;
+        }
+        (vec![m], 0)
+    };
+
+    for m in &mut modules {
+        let _rep = verify_module(m);
+    }
+
+    let test_fns: Vec<(String, Ty)> = modules[entry_idx]
         .functions
         .iter()
         .filter(|f| f.name.starts_with("test_") && f.params.is_empty())
@@ -530,11 +698,15 @@ fn cmd_test(args: &[String], json: bool) -> i32 {
         return 0;
     }
 
-    // Arm 3: Pilot checked reference interpreter.
+    // Arm 3: Pilot checked reference interpreter (single- or multi-module!).
     let mut pilot_results = Vec::new();
     for (tf, _) in &test_fns {
-        let mut p = PilotState::new(&m, 1_000_000);
-        let out = p.eval_fn(tf, &mut []);
+        let mut pilot = if modules.len() > 1 {
+            PilotState::new_program(&modules[entry_idx], &modules, 5_000_000)
+        } else {
+            PilotState::new(&modules[entry_idx], 5_000_000)
+        };
+        let out = pilot.eval_fn(tf, &mut []);
         let val = match out {
             ExecOutcome::Return(Val::Bool(b)) => Ok(if b { 1i64 } else { 0i64 }),
             ExecOutcome::Return(Val::Int(n)) => Ok(n as i64),
@@ -544,7 +716,19 @@ fn cmd_test(args: &[String], json: bool) -> i32 {
     }
 
     // Build C driver calling every `test_*` function and printing `name status value`.
-    let mut driver = String::from("\n#include <stdio.h>\nint main(void) {\n");
+    let mut driver = String::from("\n#include <stdio.h>\n#include <stdint.h>\n#include <stdbool.h>\n");
+    if modules.len() > 1 {
+        for (tf, rty) in &test_fns {
+            use std::fmt::Write as _;
+            let c_ret = match rty {
+                Ty::Scalar(ScalarTy::Bool) => "bool",
+                Ty::Scalar(ScalarTy::I32) => "int32_t",
+                _ => "uint32_t",
+            };
+            let _ = writeln!(driver, "extern uint32_t laser_{tf}({c_ret} *out_ret);");
+        }
+    }
+    driver.push_str("int main(void) {\n");
     for (tf, rty) in &test_fns {
         use std::fmt::Write as _;
         match rty {
@@ -570,20 +754,92 @@ fn cmd_test(args: &[String], json: bool) -> i32 {
     }
     driver.push_str("    return 0;\n}\n");
 
-    let fast = emit_module(&m, EmitOptions { force_all_checks: false, static_internal: false, header_inline: false });
-    let checked = emit_module(&m, EmitOptions { force_all_checks: true, static_internal: false, header_inline: false });
     let tmp = env::temp_dir().join(format!("laser_3arm_{}", process::id()));
     let _ = fs::create_dir_all(&tmp);
     let bin_o3 = tmp.join("arm1_o3");
     let bin_ubsan = tmp.join("arm2_ubsan");
 
-    if let Err(e) = compile_c_to_executable(&format!("{}{driver}", fast.c_source), &bin_o3, "-O3", false) {
-        eprintln!("Arm 1 (-O3) compile error: {e}");
-        return 1;
-    }
-    if let Err(e) = compile_c_to_executable(&format!("{}{driver}", checked.c_source), &bin_ubsan, "-O0", true) {
-        eprintln!("Arm 2 (ASan/UBSan) compile error: {e}");
-        return 1;
+    if modules.len() == 1 {
+        let m = &modules[0];
+        let fast = emit_module(
+            m,
+            EmitOptions {
+                force_all_checks: false,
+                static_internal: false,
+                header_inline: false,
+            },
+        );
+        let checked = emit_module(
+            m,
+            EmitOptions {
+                force_all_checks: true,
+                static_internal: false,
+                header_inline: false,
+            },
+        );
+        if let Err(e) =
+            compile_c_to_executable(&format!("{}{driver}", fast.c_source), &bin_o3, "-O3", false)
+        {
+            eprintln!("Arm 1 (-O3) compile error: {e}");
+            let _ = fs::remove_dir_all(&tmp);
+            return 1;
+        }
+        if let Err(e) = compile_c_to_executable(
+            &format!("{}{driver}", checked.c_source),
+            &bin_ubsan,
+            "-O0",
+            true,
+        ) {
+            eprintln!("Arm 2 (ASan/UBSan) compile error: {e}");
+            let _ = fs::remove_dir_all(&tmp);
+            return 1;
+        }
+    } else {
+        let mut objs_o3 = Vec::with_capacity(modules.len());
+        let mut objs_san = Vec::with_capacity(modules.len());
+        for (idx, m) in modules.iter().enumerate() {
+            let is_entry = idx == entry_idx;
+            let fast = emit_module(
+                m,
+                EmitOptions {
+                    force_all_checks: false,
+                    static_internal: !is_entry,
+                    header_inline: false,
+                },
+            );
+            let checked = emit_module(
+                m,
+                EmitOptions {
+                    force_all_checks: true,
+                    static_internal: !is_entry,
+                    header_inline: false,
+                },
+            );
+            let o1 = tmp.join(format!("m_{idx}_o3.o"));
+            let o2 = tmp.join(format!("m_{idx}_san.o"));
+            if let Err(e) = compile_c_to_object(&fast.c_source, &o1, "-O3", false) {
+                eprintln!("Arm 1 (-O3) module `{}` compile error: {e}", m.name);
+                let _ = fs::remove_dir_all(&tmp);
+                return 1;
+            }
+            if let Err(e) = compile_c_to_object(&checked.c_source, &o2, "-O0", true) {
+                eprintln!("Arm 2 (ASan/UBSan) module `{}` compile error: {e}", m.name);
+                let _ = fs::remove_dir_all(&tmp);
+                return 1;
+            }
+            objs_o3.push(o1);
+            objs_san.push(o2);
+        }
+        if let Err(e) = link_objects_with_c_driver(&objs_o3, &driver, &bin_o3, "-O3", false) {
+            eprintln!("Arm 1 (-O3) link error: {e}");
+            let _ = fs::remove_dir_all(&tmp);
+            return 1;
+        }
+        if let Err(e) = link_objects_with_c_driver(&objs_san, &driver, &bin_ubsan, "-O0", true) {
+            eprintln!("Arm 2 (ASan/UBSan) link error: {e}");
+            let _ = fs::remove_dir_all(&tmp);
+            return 1;
+        }
     }
     let out_o3 = Command::new(&bin_o3).output().expect("run arm1");
     let out_ubsan = Command::new(&bin_ubsan).output().expect("run arm2");

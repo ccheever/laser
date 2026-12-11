@@ -1,0 +1,152 @@
+// Laser v2 standard library — `std.fmt_bytes` (`LLP 0017.000 §1.3`).
+// Verified Tier-1 byte-buffer formatting & slice comparison primitives
+// (`0` `raw` lines, `0 LASER_TRAP_*` sites, `certify: no_alloc, bounds_eliminated, no_trap`).
+//
+// @ref LLP 0017.000#14-decision-4--narrow-committed-std-stdsha256lsr--stdfmt_byteslsr — std/fmt_bytes.lsr
+
+pub fn to_lower_ascii(in b: u8) -> u8
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if (b >= 65) && (b <= 90) {
+    return as_u8(as_u32(b) +% 32)
+  }
+  return b
+}
+
+pub fn append_bytes(inout dst: MutSlice[u8], in pos: u32, in src: Slice[u8]) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var p: u32 = pos
+  var i: u32 = 0
+  while (i < src.len) && (p < dst.len) {
+    dst.set(p, src.at(i))
+    p = p +% 1
+    i = i +% 1
+  }
+  return p
+}
+
+pub fn append_u32_dec(inout dst: MutSlice[u8], in pos: u32, in val: u32) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var p: u32 = pos
+  if val == 0 {
+    if p < dst.len {
+      dst.set(p, 48)
+      p = p +% 1
+    }
+    return p
+  }
+  var digs: FixedArray[u8, 12] = fixed_new()
+  var mag: u32 = val
+  var n: u32 = 0
+  while (mag > 0) && (n < 12) {
+    let q: u32 = mag / 10
+    let rem: u32 = mag -% (q *% 10)
+    digs.set(n, as_u8(48 +% rem))
+    n = n +% 1
+    mag = q
+  }
+  while n > 0 {
+    n = n -% 1
+    if (n < 12) && (p < dst.len) {
+      dst.set(p, digs.at(n))
+      p = p +% 1
+    }
+  }
+  return p
+}
+
+pub fn append_i32_dec(inout dst: MutSlice[u8], in pos: u32, in val: i32) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var p: u32 = pos
+  var mag: u32 = 0
+  if val < 0 {
+    if p < dst.len {
+      dst.set(p, 45)
+      p = p +% 1
+    }
+    mag = 0 -% as_u32(val)
+  } else {
+    mag = as_u32(val)
+  }
+  return append_u32_dec(inout dst: dst, pos: p, val: mag)
+}
+
+pub fn eq_slice_exact(in buf: Slice[u8], in start: u32, in end: u32, in pat: Slice[u8]) -> bool
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if (start > end) || (end > buf.len) {
+    return false
+  }
+  if (end -% start) != pat.len {
+    return false
+  }
+  var i: u32 = 0
+  while (i < pat.len) && (i < (end -% start)) {
+    let idx: u32 = start +% i
+    if idx < buf.len {
+      if buf.at(idx) != pat.at(i) {
+        return false
+      }
+    }
+    i = i +% 1
+  }
+  return true
+}
+
+pub fn eq_slice_ci(in buf: Slice[u8], in start: u32, in end: u32, in pat: Slice[u8]) -> bool
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if (start > end) || (end > buf.len) {
+    return false
+  }
+  if (end -% start) != pat.len {
+    return false
+  }
+  var i: u32 = 0
+  while (i < pat.len) && (i < (end -% start)) {
+    let idx: u32 = start +% i
+    if idx < buf.len {
+      let a: u8 = to_lower_ascii(b: buf.at(idx))
+      let b: u8 = pat.at(i)
+      if a != b {
+        return false
+      }
+    }
+    i = i +% 1
+  }
+  return true
+}
+
+pub fn test_std_fmt_bytes_and_lexical_views() -> bool {
+  var buf: FixedArray[u8, 64] = fixed_new()
+  var pos: u32 = 0
+  if true {
+    let ms: MutSlice[u8] = buf.as_mut_slice()
+    pos = append_bytes(inout dst: ms, pos: pos, src: b"v=")
+    pos = append_i32_dec(inout dst: ms, pos: pos, val: -42)
+    pos = append_bytes(inout dst: ms, pos: pos, src: b",n=")
+    pos = append_u32_dec(inout dst: ms, pos: pos, val: 12345)
+  }
+  // Lexical lock on `buf` released at `if` exit; take read-only slice view + tail/take subview!
+  let view: Slice[u8] = buf.as_slice()
+  let eq_full: bool = eq_slice_exact(buf: view, start: 0, end: pos, pat: b"v=-42,n=12345")
+  let eq_ci: bool = eq_slice_ci(buf: b"Content-Length", start: 0, end: 14, pat: b"content-length")
+  var sub_ok: bool = false
+  if 2 <= view.len {
+    let tail: Slice[u8] = view.tail(2)
+    if 3 <= tail.len {
+      let sub: Slice[u8] = tail.take(3)
+      sub_ok = eq_slice_exact(buf: sub, start: 0, end: sub.len, pat: b"-42")
+    }
+  }
+  return eq_full && eq_ci && sub_ok && (pos == 13)
+}

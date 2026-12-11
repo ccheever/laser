@@ -8,8 +8,13 @@
 //!
 //! @ref LLP 0011.000#8-phase-1-hand-off-checklist — Pilot checked oracle & PBT falsifier
 
+mod eval_pure;
+
+use std::collections::BTreeMap;
+
 use laser_ir::*;
-use laser_syntax::{BinOp, UnaryOp};
+
+pub use eval_pure::{falsify_scalar_fn, FalsifyCounterexample};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Val {
@@ -68,13 +73,27 @@ enum Flow {
 
 pub struct PilotState<'a> {
     module: &'a IrModule,
+    /// Optional multi-module set (`ProgramIr.modules`) for cross-module `__modcall_*` execution.
+    program_modules: Option<&'a [IrModule]>,
     fuel_left: u64,
 }
+
+/// Mutable view alias provenance (`derived_local -> (root_local, byte/elem offset, len)`).
+type ViewAliasMap = BTreeMap<LocalId, (LocalId, usize, usize)>;
 
 impl<'a> PilotState<'a> {
     pub fn new(module: &'a IrModule, fuel_budget: u64) -> Self {
         Self {
             module,
+            program_modules: None,
+            fuel_left: fuel_budget,
+        }
+    }
+
+    pub fn new_program(module: &'a IrModule, modules: &'a [IrModule], fuel_budget: u64) -> Self {
+        Self {
+            module,
+            program_modules: Some(modules),
             fuel_left: fuel_budget,
         }
     }
@@ -83,15 +102,29 @@ impl<'a> PilotState<'a> {
         let Some(f) = self.module.functions.iter().find(|f| f.name == fn_name) else {
             return ExecOutcome::Trap(PilotTrap::Unsupported(format!("unknown fn `{fn_name}`")));
         };
-        self.eval_fn_id(f.id, args)
+        self.eval_fn_in_module(self.module, f.id, args)
     }
 
-    fn eval_fn_id(&mut self, fn_id: FnId, args: &mut [Val]) -> ExecOutcome {
-        let f = &self.module.functions[fn_id.0 as usize];
+    pub(crate) fn eval_fn_id(&mut self, fn_id: FnId, args: &mut [Val]) -> ExecOutcome {
+        self.eval_fn_in_module(self.module, fn_id, args)
+    }
+
+    fn eval_fn_in_module(
+        &mut self,
+        cur_mod: &'a IrModule,
+        fn_id: FnId,
+        args: &mut [Val],
+    ) -> ExecOutcome {
+        let prev_mod = self.module;
+        self.module = cur_mod;
+        let f = &cur_mod.functions[fn_id.0 as usize];
         let mut env: Vec<Val> = vec![Val::Unit; f.locals.len()];
+        let mut aliases: ViewAliasMap = BTreeMap::new();
         for (i, &pid) in f.params.iter().enumerate() {
             let l = &f.locals[pid.0 as usize];
-            if l.mode == laser_syntax::ParamMode::Out && !matches!(l.ty, Ty::Slice { .. } | Ty::SlabView(_)) {
+            if l.mode == laser_syntax::ParamMode::Out
+                && !matches!(l.ty, Ty::Slice { .. } | Ty::SlabView(_))
+            {
                 env[pid.0 as usize] = self.default_val_for_ty(l.ty);
             } else if let Some(a) = args.get(i) {
                 env[pid.0 as usize] = a.clone();
@@ -103,17 +136,21 @@ impl<'a> PilotState<'a> {
             match self.eval_pure(req, f, &env, None) {
                 Ok(Val::Bool(true)) => {}
                 Ok(Val::Bool(false)) => {
+                    self.module = prev_mod;
                     return ExecOutcome::Trap(PilotTrap::ContractViolation {
                         kind: "requires",
                         detail: format!("precondition failed on `{}`", f.name),
                     });
                 }
-                Err(t) => return ExecOutcome::Trap(t),
+                Err(t) => {
+                    self.module = prev_mod;
+                    return ExecOutcome::Trap(t);
+                }
                 _ => {}
             }
         }
 
-        let res = match self.exec_stmts(&f.body, f, &mut env) {
+        let res = match self.exec_stmts(&f.body, f, &mut env, &mut aliases) {
             Ok(Flow::Return(v)) => ExecOutcome::Return(v),
             Ok(Flow::Fail(v)) => ExecOutcome::Fail(v),
             Ok(Flow::Next) => ExecOutcome::Return(Val::Unit),
@@ -140,17 +177,42 @@ impl<'a> PilotState<'a> {
                 match self.eval_pure(ens, f, &env, Some(rv)) {
                     Ok(Val::Bool(true)) => {}
                     Ok(Val::Bool(false)) => {
+                        self.module = prev_mod;
                         return ExecOutcome::Trap(PilotTrap::ContractViolation {
                             kind: "ensures",
                             detail: format!("postcondition failed on `{}` for result={rv:?}", f.name),
                         });
                     }
-                    Err(t) => return ExecOutcome::Trap(t),
+                    Err(t) => {
+                        self.module = prev_mod;
+                        return ExecOutcome::Trap(t);
+                    }
                     _ => {}
                 }
             }
         }
+        self.module = prev_mod;
         res
+    }
+
+    /// Write back mutations from a derived mutable view `view_lid` into its ancestor chain in `env`.
+    fn sync_view_to_root(view_lid: LocalId, env: &mut [Val], aliases: &ViewAliasMap) {
+        let mut cur = view_lid;
+        while let Some(&(parent, off, len)) = aliases.get(&cur) {
+            let child_val = env[cur.0 as usize].clone();
+            match (&mut env[parent.0 as usize], child_val) {
+                (Val::Bytes(pb), Val::Bytes(cb)) if off + len <= pb.len() && cb.len() == len => {
+                    pb[off..off + len].copy_from_slice(&cb);
+                }
+                (Val::Slice(pv), Val::Slice(cv)) if off + len <= pv.len() && cv.len() == len => {
+                    for (i, item) in cv.into_iter().enumerate() {
+                        pv[off + i] = item;
+                    }
+                }
+                _ => break,
+            }
+            cur = parent;
+        }
     }
 
     fn charge_fuel(&mut self) -> Result<(), PilotTrap> {
@@ -166,11 +228,27 @@ impl<'a> PilotState<'a> {
         stmts: &[IrStmt],
         f: &IrFunction,
         env: &mut [Val],
+        aliases: &mut ViewAliasMap,
     ) -> Result<Flow, PilotTrap> {
         for s in stmts {
             match s {
                 IrStmt::Let { dst, value, .. } | IrStmt::Assign { dst, value, .. } => {
-                    env[dst.0 as usize] = self.eval_pure(value, f, env, None)?;
+                    let val = self.eval_pure(value, f, env, None)?;
+                    env[dst.0 as usize] = val;
+                    if let PureExpr::Local(src, Ty::Slice { writable: true, .. }, _) = value {
+                        if let Some(&alias) = aliases.get(src) {
+                            aliases.insert(*dst, alias);
+                        } else {
+                            let slen = match &env[dst.0 as usize] {
+                                Val::Bytes(b) => b.len(),
+                                Val::Slice(v) => v.len(),
+                                _ => 0,
+                            };
+                            aliases.insert(*dst, (*src, 0, slen));
+                        }
+                    } else {
+                        aliases.remove(dst);
+                    }
                 }
                 IrStmt::FieldAssign {
                     base,
@@ -244,6 +322,98 @@ impl<'a> PilotState<'a> {
                             return Err(PilotTrap::Unsupported(format!("slice store on {other:?}")));
                         }
                     }
+                    Self::sync_view_to_root(*slice, env, aliases);
+                }
+                IrStmt::SliceTail {
+                    dst,
+                    slice,
+                    off,
+                    writable,
+                    ..
+                } => {
+                    let o = self.eval_int(off, f, env)?;
+                    let (sub, new_len) = match &env[slice.0 as usize] {
+                        Val::Bytes(b) => {
+                            if o < 0 || (o as usize) > b.len() {
+                                return Err(PilotTrap::Bounds {
+                                    detail: format!("slice.tail({o}) out of bounds (len={})", b.len()),
+                                });
+                            }
+                            let sl = b[o as usize..].to_vec();
+                            let nl = sl.len();
+                            (Val::Bytes(sl), nl)
+                        }
+                        Val::Slice(v) => {
+                            if o < 0 || (o as usize) > v.len() {
+                                return Err(PilotTrap::Bounds {
+                                    detail: format!("slice.tail({o}) out of bounds (len={})", v.len()),
+                                });
+                            }
+                            let sl = v[o as usize..].to_vec();
+                            let nl = sl.len();
+                            (Val::Slice(sl), nl)
+                        }
+                        other => return Err(PilotTrap::Unsupported(format!("slice.tail on {other:?}"))),
+                    };
+                    env[dst.0 as usize] = sub;
+                    if *writable {
+                        aliases.insert(*dst, (*slice, o as usize, new_len));
+                    } else {
+                        aliases.remove(dst);
+                    }
+                }
+                IrStmt::SliceTake {
+                    dst,
+                    slice,
+                    len,
+                    writable,
+                    ..
+                } => {
+                    let l = self.eval_int(len, f, env)?;
+                    let sub = match &env[slice.0 as usize] {
+                        Val::Bytes(b) => {
+                            if l < 0 || (l as usize) > b.len() {
+                                return Err(PilotTrap::Bounds {
+                                    detail: format!("slice.take({l}) out of bounds (len={})", b.len()),
+                                });
+                            }
+                            Val::Bytes(b[..l as usize].to_vec())
+                        }
+                        Val::Slice(v) => {
+                            if l < 0 || (l as usize) > v.len() {
+                                return Err(PilotTrap::Bounds {
+                                    detail: format!("slice.take({l}) out of bounds (len={})", v.len()),
+                                });
+                            }
+                            Val::Slice(v[..l as usize].to_vec())
+                        }
+                        other => return Err(PilotTrap::Unsupported(format!("slice.take on {other:?}"))),
+                    };
+                    env[dst.0 as usize] = sub;
+                    if *writable {
+                        aliases.insert(*dst, (*slice, 0, l as usize));
+                    } else {
+                        aliases.remove(dst);
+                    }
+                }
+                IrStmt::FixedAsSlice {
+                    dst,
+                    array,
+                    writable,
+                    ..
+                } => {
+                    let v = env[array.0 as usize].clone();
+                    let len = match &v {
+                        Val::Bytes(b) => b.len(),
+                        Val::Slice(s) => s.len(),
+                        _ => 0,
+                    };
+                    env[dst.0 as usize] = v;
+                    if *writable {
+                        aliases.insert(*dst, (*array, 0, len));
+                    } else {
+                        aliases.remove(dst);
+                    }
                 }
                 IrStmt::SliceEqAt {
                     dst,
@@ -279,9 +449,9 @@ impl<'a> PilotState<'a> {
                 } => {
                     let b = matches!(self.eval_pure(cond, f, env, None)?, Val::Bool(true));
                     let flow = if b {
-                        self.exec_stmts(then_body, f, env)?
+                        self.exec_stmts(then_body, f, env, aliases)?
                     } else {
-                        self.exec_stmts(else_body, f, env)?
+                        self.exec_stmts(else_body, f, env, aliases)?
                     };
                     if !matches!(flow, Flow::Next) {
                         return Ok(flow);
@@ -309,7 +479,7 @@ impl<'a> PilotState<'a> {
                                 });
                             }
                         }
-                        match self.exec_stmts(body, f, env)? {
+                        match self.exec_stmts(body, f, env, aliases)? {
                             Flow::Next | Flow::Continue => {}
                             Flow::Break => break,
                             other => return Ok(other),
@@ -333,7 +503,7 @@ impl<'a> PilotState<'a> {
                                 });
                             }
                         }
-                        match self.exec_stmts(body, f, env)? {
+                        match self.exec_stmts(body, f, env, aliases)? {
                             Flow::Next | Flow::Continue => {}
                             Flow::Break => break,
                             other => return Ok(other),
@@ -342,7 +512,7 @@ impl<'a> PilotState<'a> {
                 }
                 IrStmt::WithLock {
                     out_dst, body, ..
-                } => match self.exec_stmts(body, f, env)? {
+                } => match self.exec_stmts(body, f, env, aliases)? {
                     Flow::Give(v) => {
                         if let Some(d) = out_dst {
                             env[d.0 as usize] = v;
@@ -369,7 +539,7 @@ impl<'a> PilotState<'a> {
                             _ => false,
                         };
                         if matched {
-                            let flow = self.exec_stmts(&arm.body, f, env)?;
+                            let flow = self.exec_stmts(&arm.body, f, env, aliases)?;
                             if !matches!(flow, Flow::Next) {
                                 return Ok(flow);
                             }
@@ -388,7 +558,7 @@ impl<'a> PilotState<'a> {
                     for arm in arms {
                         if arm.values.contains(&sv) {
                             matched = true;
-                            let flow = self.exec_stmts(&arm.body, f, env)?;
+                            let flow = self.exec_stmts(&arm.body, f, env, aliases)?;
                             if !matches!(flow, Flow::Next) {
                                 return Ok(flow);
                             }
@@ -396,51 +566,137 @@ impl<'a> PilotState<'a> {
                         }
                     }
                     if !matched {
-                        let flow = self.exec_stmts(default, f, env)?;
+                        let flow = self.exec_stmts(default, f, env, aliases)?;
                         if !matches!(flow, Flow::Next) {
                             return Ok(flow);
                         }
                     }
                 }
                 IrStmt::BuiltinCall {
-                    dst, name, args, ..
+                    dst,
+                    name,
+                    args,
+                    on_err_drops,
+                    ..
                 } => {
-                    let mut vals = Vec::with_capacity(args.len());
-                    for (_, a) in args {
-                        vals.push(self.eval_pure(a, f, env, None)?);
-                    }
-                    let res = match (name.as_str(), vals.as_slice()) {
-                        ("f64_to_bits", [Val::Float(v)]) => {
-                            let bits = if v.is_nan() {
-                                0x7ff8_0000_0000_0000u64
-                            } else {
-                                v.to_bits()
-                            };
-                            Some(Val::Int(bits as i128))
+                    if let Some(target_name) = name.strip_prefix("__modcall_") {
+                        self.charge_fuel()?;
+                        let Some(mods) = self.program_modules else {
+                            return Err(PilotTrap::Unsupported(format!(
+                                "cross-module call `{target_name}` requires PilotState::new_program"
+                            )));
+                        };
+                        let imp = self
+                            .module
+                            .imported_fns
+                            .iter()
+                            .find(|im| im.name == target_name)
+                            .ok_or_else(|| {
+                                PilotTrap::Unsupported(format!("missing imported fn `{target_name}`"))
+                            })?;
+                        let target_mod = mods
+                            .iter()
+                            .find(|m| m.name == imp.module)
+                            .ok_or_else(|| {
+                                PilotTrap::Unsupported(format!("missing module `{}`", imp.module))
+                            })?;
+                        let target_fn = target_mod
+                            .functions
+                            .iter()
+                            .find(|tf| tf.name == target_name)
+                            .ok_or_else(|| {
+                                PilotTrap::Unsupported(format!(
+                                    "missing fn `{target_name}` in module `{}`",
+                                    imp.module
+                                ))
+                            })?;
+                        let mut cvals = Vec::with_capacity(args.len());
+                        for (_, a) in args {
+                            cvals.push(self.eval_pure(a, f, env, None)?);
                         }
-                        ("f64_from_bits", [Val::Int(b)]) => Some(Val::Float(f64::from_bits(*b as u64))),
-                        ("i32_to_f64", [Val::Int(n)]) => Some(Val::Float((*n as i32) as f64)),
-                        ("u32_to_f64", [Val::Int(n)]) => Some(Val::Float((*n as u32) as f64)),
-                        ("f64_fmod", [Val::Float(a), Val::Float(b)]) => Some(Val::Float(*a % *b)),
-                        ("f64_to_js_i32", [Val::Float(d)]) => {
-                            let i = if *d >= -2147483648.0 && *d <= 2147483647.0 {
-                                *d as i32
-                            } else if !d.is_finite() || *d == 0.0 {
-                                0i32
-                            } else {
-                                let t = d.trunc();
-                                let mut m = t % 4294967296.0;
-                                if m < 0.0 {
-                                    m += 4294967296.0;
+                        match self.eval_fn_in_module(target_mod, target_fn.id, &mut cvals) {
+                            ExecOutcome::Return(rv) => {
+                                for (i, (m, a)) in args.iter().enumerate() {
+                                    if matches!(
+                                        m,
+                                        laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out
+                                    ) {
+                                        if let PureExpr::Local(lid, _, _) = a {
+                                            env[lid.0 as usize] = cvals[i].clone();
+                                            Self::sync_view_to_root(*lid, env, aliases);
+                                        }
+                                    }
                                 }
-                                (m as u32) as i32
-                            };
-                            Some(Val::Int(i as i128))
+                                if let Some(d) = dst {
+                                    env[d.0 as usize] = rv;
+                                }
+                            }
+                            ExecOutcome::Fail(ev) => {
+                                for (i, (m, a)) in args.iter().enumerate() {
+                                    if matches!(
+                                        m,
+                                        laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out
+                                    ) {
+                                        if let PureExpr::Local(lid, _, _) = a {
+                                            env[lid.0 as usize] = cvals[i].clone();
+                                            Self::sync_view_to_root(*lid, env, aliases);
+                                        }
+                                    }
+                                }
+                                for &lid in on_err_drops {
+                                    env[lid.0 as usize] = Val::Unit;
+                                }
+                                return Ok(Flow::Fail(ev));
+                            }
+                            ExecOutcome::Trap(t) => {
+                                for &lid in on_err_drops {
+                                    env[lid.0 as usize] = Val::Unit;
+                                }
+                                return Err(t);
+                            }
                         }
-                        _ => None,
-                    };
-                    if let (Some(d), Some(v)) = (dst, res) {
-                        env[d.0 as usize] = v;
+                    } else {
+                        let mut vals = Vec::with_capacity(args.len());
+                        for (_, a) in args {
+                            vals.push(self.eval_pure(a, f, env, None)?);
+                        }
+                        let res = match (name.as_str(), vals.as_slice()) {
+                            ("f64_to_bits", [Val::Float(v)]) => {
+                                let bits = if v.is_nan() {
+                                    0x7ff8_0000_0000_0000u64
+                                } else {
+                                    v.to_bits()
+                                };
+                                Some(Val::Int(bits as i128))
+                            }
+                            ("f64_from_bits", [Val::Int(b)]) => {
+                                Some(Val::Float(f64::from_bits(*b as u64)))
+                            }
+                            ("i32_to_f64", [Val::Int(n)]) => Some(Val::Float((*n as i32) as f64)),
+                            ("u32_to_f64", [Val::Int(n)]) => Some(Val::Float((*n as u32) as f64)),
+                            ("f64_fmod", [Val::Float(a), Val::Float(b)]) => {
+                                Some(Val::Float(*a % *b))
+                            }
+                            ("f64_to_js_i32", [Val::Float(d)]) => {
+                                let i = if *d >= -2147483648.0 && *d <= 2147483647.0 {
+                                    *d as i32
+                                } else if !d.is_finite() || *d == 0.0 {
+                                    0i32
+                                } else {
+                                    let t = d.trunc();
+                                    let mut m = t % 4294967296.0;
+                                    if m < 0.0 {
+                                        m += 4294967296.0;
+                                    }
+                                    (m as u32) as i32
+                                };
+                                Some(Val::Int(i as i128))
+                            }
+                            _ => None,
+                        };
+                        if let (Some(d), Some(v)) = (dst, res) {
+                            env[d.0 as usize] = v;
+                        }
                     }
                 }
                 IrStmt::Call {
@@ -457,11 +713,12 @@ impl<'a> PilotState<'a> {
                     }
                     match self.eval_fn_id(*callee, &mut cvals) {
                         ExecOutcome::Return(rv) => {
-                            // Propagate mutated `out`/`inout` args back into caller locals.
+                            // Propagate mutated `out`/`inout` args back into caller locals & view roots.
                             for (i, (m, a)) in args.iter().enumerate() {
                                 if matches!(m, laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out) {
                                     if let PureExpr::Local(lid, _, _) = a {
                                         env[lid.0 as usize] = cvals[i].clone();
+                                        Self::sync_view_to_root(*lid, env, aliases);
                                     }
                                 }
                             }
@@ -474,6 +731,7 @@ impl<'a> PilotState<'a> {
                                 if matches!(m, laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out) {
                                     if let PureExpr::Local(lid, _, _) = a {
                                         env[lid.0 as usize] = cvals[i].clone();
+                                        Self::sync_view_to_root(*lid, env, aliases);
                                     }
                                 }
                             }
@@ -865,322 +1123,8 @@ impl<'a> PilotState<'a> {
         env: &[Val],
         result_val: Option<&Val>,
     ) -> Result<Val, PilotTrap> {
-        match expr {
-            PureExpr::Int(n, _, _) => Ok(Val::Int(*n)),
-            PureExpr::Float(v, _, _) => Ok(Val::Float(*v)),
-            PureExpr::Bool(b, _) => Ok(Val::Bool(*b)),
-            PureExpr::Byte(b, _) => Ok(Val::Int(*b as i128)),
-            PureExpr::ByteStr(bs, _) => Ok(Val::Bytes(bs.clone())),
-            PureExpr::RomRef {
-                defining_mod, name, ..
-            } => {
-                if let Some(c) = self.module.consts.iter().find(|c| c.name == *name) {
-                    if let ConstVal::RomBytes(ref bs) = c.value {
-                        return Ok(Val::Bytes(bs.clone()));
-                    }
-                }
-                if let Some(r) = self
-                    .module
-                    .imported_roms
-                    .iter()
-                    .find(|r| r.defining_mod == *defining_mod && r.name == *name)
-                {
-                    return Ok(Val::Bytes(r.bytes.clone()));
-                }
-                Ok(Val::Bytes(Vec::new()))
-            }
-            PureExpr::Local(lid, _, _) => Ok(env[lid.0 as usize].clone()),
-            PureExpr::ResultVal(_, _) => Ok(result_val.cloned().unwrap_or(Val::Unit)),
-            PureExpr::SliceLen { slice, .. } => match &env[slice.0 as usize] {
-                Val::Slice(v) => Ok(Val::Int(v.len() as i128)),
-                Val::Bytes(b) => Ok(Val::Int(b.len() as i128)),
-                _ => Ok(Val::Int(0)),
-            },
-            PureExpr::ContainerLen { container, .. } => match &env[container.0 as usize] {
-                Val::Arena { items, .. } => Ok(Val::Int(items.len() as i128)),
-                Val::Pool { len, .. } => Ok(Val::Int(*len as i128)),
-                _ => Ok(Val::Int(0)),
-            },
-            PureExpr::Cast {
-                expr,
-                to,
-                sign_ext_bits,
-                ..
-            } => {
-                let n = self.eval_int(expr, f, env)?;
-                let out = if *sign_ext_bits == 8 {
-                    ((n as u8) as i8) as i128
-                } else if *sign_ext_bits == 16 {
-                    ((n as u16) as i16) as i128
-                } else {
-                    match to {
-                        ScalarTy::U8 => (n as u8) as i128,
-                        ScalarTy::U32 => (n as u32) as i128,
-                        ScalarTy::I32 => (n as i32) as i128,
-                        ScalarTy::U64 | ScalarTy::Usize => (n as u64) as i128,
-                        ScalarTy::I64 => (n as i64) as i128,
-                        _ => n,
-                    }
-                };
-                Ok(Val::Int(out))
-            }
-            PureExpr::FieldGet {
-                base, field_idx, ..
-            } => {
-                let bv = self.eval_pure(base, f, env, result_val)?;
-                if let Val::Record(_, fields) = bv {
-                    Ok(fields.get(*field_idx as usize).cloned().unwrap_or(Val::Unit))
-                } else {
-                    Ok(Val::Unit)
-                }
-            }
-            PureExpr::RecordLit { record, fields, .. } => {
-                let mut vs = Vec::with_capacity(fields.len());
-                for fe in fields {
-                    vs.push(self.eval_pure(fe, f, env, result_val)?);
-                }
-                Ok(Val::Record(*record, vs))
-            }
-            PureExpr::SumLit {
-                sum,
-                variant,
-                fields,
-                ..
-            } => {
-                let mut vs = Vec::with_capacity(fields.len());
-                for fe in fields {
-                    vs.push(self.eval_pure(fe, f, env, result_val)?);
-                }
-                Ok(Val::Sum(*sum, *variant, vs))
-            }
-            PureExpr::FixedZero { elem, len, .. } => {
-                if *elem == ScalarTy::U8 {
-                    Ok(Val::Bytes(vec![0u8; *len as usize]))
-                } else {
-                    let zero = match elem {
-                        ScalarTy::Bool => Val::Bool(false),
-                        ScalarTy::F32 | ScalarTy::F64 => Val::Float(0.0),
-                        _ => Val::Int(0),
-                    };
-                    Ok(Val::Slice(vec![zero; *len as usize]))
-                }
-            }
-            PureExpr::Unary { op, expr, ty, .. } => {
-                let v = self.eval_pure(expr, f, env, result_val)?;
-                match (op, v) {
-                    (UnaryOp::Not, Val::Bool(b)) => Ok(Val::Bool(!b)),
-                    (UnaryOp::Neg, Val::Int(n)) => check_int_bounds(-n, *ty).map(Val::Int),
-                    (UnaryOp::Neg, Val::Float(x)) => Ok(Val::Float(-x)),
-                    (UnaryOp::BitNot, Val::Int(n)) => {
-                        let res = match ty {
-                            Ty::Scalar(ScalarTy::U8) => (!(n as u8)) as i128,
-                            Ty::Scalar(ScalarTy::U32) => (!(n as u32)) as i128,
-                            Ty::Scalar(ScalarTy::I32) => (!(n as i32)) as i128,
-                            Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => (!(n as u64)) as i128,
-                            Ty::Scalar(ScalarTy::I64) => (!(n as i64)) as i128,
-                            _ => !n,
-                        };
-                        Ok(Val::Int(res))
-                    }
-                    _ => Err(PilotTrap::Unsupported("unary op mismatch".into())),
-                }
-            }
-            PureExpr::Binary {
-                op, lhs, rhs, ty, ..
-            } => {
-                // Short-circuit `&&` and `||` identically to Beam semantics!
-                if *op == BinOp::And {
-                    let l = matches!(self.eval_pure(lhs, f, env, result_val)?, Val::Bool(true));
-                    if !l {
-                        return Ok(Val::Bool(false));
-                    }
-                    return self.eval_pure(rhs, f, env, result_val);
-                }
-                if *op == BinOp::Or {
-                    let l = matches!(self.eval_pure(lhs, f, env, result_val)?, Val::Bool(true));
-                    if l {
-                        return Ok(Val::Bool(true));
-                    }
-                    return self.eval_pure(rhs, f, env, result_val);
-                }
-                let lv = self.eval_pure(lhs, f, env, result_val)?;
-                let rv = self.eval_pure(rhs, f, env, result_val)?;
-                eval_binop(*op, lv, rv, *ty)
-            }
-            PureExpr::WhenIs {
-                scrutinee,
-                variant,
-                bindings,
-                body,
-                ..
-            } => {
-                let sv = self.eval_pure(scrutinee, f, env, result_val)?;
-                if let Val::Sum(_, tag, fields) = sv {
-                    if tag == *variant {
-                        let mut env2 = env.to_vec();
-                        for (i, (bname, _)) in bindings.iter().enumerate() {
-                            if let Some(l) = f.locals.iter().rev().find(|l| l.name == *bname) {
-                                if let Some(fv) = fields.get(i) {
-                                    env2[l.id.0 as usize] = fv.clone();
-                                }
-                            }
-                        }
-                        return self.eval_pure(body, f, &env2, result_val);
-                    }
-                }
-                Ok(Val::Bool(true))
-            }
-            _ => Ok(Val::Unit),
-        }
+        eval_pure::eval_pure_expr(self.module, expr, f, env, result_val)
     }
-}
-
-fn check_int_bounds(val: i128, ty: Ty) -> Result<i128, PilotTrap> {
-    if let Ty::Scalar(s) = ty {
-        if let Some((lo, hi)) = s.bounds() {
-            if val < lo || val > hi {
-                return Err(PilotTrap::Overflow {
-                    detail: format!("integer overflow: {val} outside {ty:?} [{lo}, {hi}]"),
-                });
-            }
-        }
-    }
-    Ok(val)
-}
-
-fn wrap_int(val: i128, ty: Ty) -> i128 {
-    match ty {
-        Ty::Scalar(ScalarTy::U8) => (val as u8) as i128,
-        Ty::Scalar(ScalarTy::U32) => (val as u32) as i128,
-        Ty::Scalar(ScalarTy::I32) => (val as i32) as i128,
-        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => (val as u64) as i128,
-        Ty::Scalar(ScalarTy::I64) => (val as i64) as i128,
-        _ => val,
-    }
-}
-
-fn eval_binop(op: BinOp, lv: Val, rv: Val, ty: Ty) -> Result<Val, PilotTrap> {
-    match (lv, rv) {
-        (Val::Int(a), Val::Int(b)) => match op {
-            BinOp::Add => check_int_bounds(a + b, ty).map(Val::Int),
-            BinOp::Sub => check_int_bounds(a - b, ty).map(Val::Int),
-            BinOp::Mul => check_int_bounds(a.saturating_mul(b), ty).map(Val::Int),
-            BinOp::Div => {
-                if b == 0 {
-                    return Err(PilotTrap::DivByZero);
-                }
-                check_int_bounds(a / b, ty).map(Val::Int)
-            }
-            BinOp::Rem => {
-                if b == 0 {
-                    return Err(PilotTrap::DivByZero);
-                }
-                if ty == Ty::Scalar(ScalarTy::I32) && a == i32::MIN as i128 && b == -1 {
-                    return Err(PilotTrap::Overflow {
-                        detail: "i32::MIN % -1 overflow".into(),
-                    });
-                }
-                if ty == Ty::Scalar(ScalarTy::I64) && a == i64::MIN as i128 && b == -1 {
-                    return Err(PilotTrap::Overflow {
-                        detail: "i64::MIN % -1 overflow".into(),
-                    });
-                }
-                check_int_bounds(a % b, ty).map(Val::Int)
-            }
-            BinOp::WrapAdd => Ok(Val::Int(wrap_int(a.wrapping_add(b), ty))),
-            BinOp::WrapSub => Ok(Val::Int(wrap_int(a.wrapping_sub(b), ty))),
-            BinOp::WrapMul => Ok(Val::Int(wrap_int(a.wrapping_mul(b), ty))),
-            BinOp::Eq => Ok(Val::Bool(a == b)),
-            BinOp::Ne => Ok(Val::Bool(a != b)),
-            BinOp::Lt => Ok(Val::Bool(a < b)),
-            BinOp::Le => Ok(Val::Bool(a <= b)),
-            BinOp::Gt => Ok(Val::Bool(a > b)),
-            BinOp::Ge => Ok(Val::Bool(a >= b)),
-            BinOp::BitAnd => Ok(Val::Int(wrap_int(a & b, ty))),
-            BinOp::BitOr => Ok(Val::Int(wrap_int(a | b, ty))),
-            BinOp::BitXor => Ok(Val::Int(wrap_int(a ^ b, ty))),
-            BinOp::Shl => Ok(Val::Int(wrap_int(a << (b as u32 & 63), ty))),
-            BinOp::Shr => Ok(Val::Int(wrap_int(((a as u64) >> (b as u32 & 63)) as i128, ty))),
-            _ => Err(PilotTrap::Unsupported(format!("int op {op:?}"))),
-        },
-        (Val::Float(a), Val::Float(b)) => match op {
-            BinOp::Add => Ok(Val::Float(a + b)),
-            BinOp::Sub => Ok(Val::Float(a - b)),
-            BinOp::Mul => Ok(Val::Float(a * b)),
-            BinOp::Div => Ok(Val::Float(a / b)),
-            BinOp::Eq => Ok(Val::Bool(a == b)),
-            BinOp::Ne => Ok(Val::Bool(a != b)),
-            BinOp::Lt => Ok(Val::Bool(a < b)),
-            BinOp::Le => Ok(Val::Bool(a <= b)),
-            BinOp::Gt => Ok(Val::Bool(a > b)),
-            BinOp::Ge => Ok(Val::Bool(a >= b)),
-            _ => Err(PilotTrap::Unsupported(format!("float op {op:?}"))),
-        },
-        (Val::Bool(a), Val::Bool(b)) => match op {
-            BinOp::Eq => Ok(Val::Bool(a == b)),
-            BinOp::Ne => Ok(Val::Bool(a != b)),
-            _ => Err(PilotTrap::Unsupported(format!("bool op {op:?}"))),
-        },
-        _ => Err(PilotTrap::Unsupported("binary operand type mismatch".into())),
-    }
-}
-
-/// Fast deterministic `< 50 ms` property-based falsifier over scalar-input functions:
-/// probes boundary values (`0, 1, 2, u32::MAX, i32::MIN, i32::MAX`) + deterministic xorshift
-/// samples to catch wrong code or broken contracts before launching SMT/proof repair!
-#[derive(Clone, Debug)]
-pub struct FalsifyCounterexample {
-    pub fn_name: String,
-    pub inputs: Vec<Val>,
-    pub trap: PilotTrap,
-}
-
-pub fn falsify_scalar_fn(module: &IrModule, fn_name: &str, samples: u32) -> Option<FalsifyCounterexample> {
-    let f = module.functions.iter().find(|f| f.name == fn_name)?;
-    if !f.params.iter().all(|pid| f.locals[pid.0 as usize].ty.is_int()) {
-        return None;
-    }
-    let mut rng: u64 = 0x9e37_79b9_7f4a_7c15;
-    let boundary: [i128; 6] = [0, 1, 2, 16, i32::MAX as i128, u32::MAX as i128];
-    for trial in 0..samples {
-        let mut args = Vec::with_capacity(f.params.len());
-        for (pi, &pid) in f.params.iter().enumerate() {
-            let Ty::Scalar(s) = f.locals[pid.0 as usize].ty else {
-                return None;
-            };
-            let (lo, hi) = s.bounds().unwrap_or((0, 100));
-            let raw = if (trial as usize) < boundary.len() {
-                boundary[(trial as usize + pi) % boundary.len()].clamp(lo, hi)
-            } else {
-                rng ^= rng << 13;
-                rng ^= rng >> 7;
-                rng ^= rng << 17;
-                if lo >= 0 {
-                    (rng as i128) % (hi.min(1024) + 1)
-                } else {
-                    ((rng as i64) % 1024) as i128
-                }
-            };
-            args.push(Val::Int(raw));
-        }
-        let orig = args.clone();
-        let mut pilot = PilotState::new(module, 100_000);
-        match pilot.eval_fn_id(f.id, &mut args) {
-            ExecOutcome::Trap(PilotTrap::ContractViolation { kind: "requires", .. }) => {
-                // Input violated precondition — skip!
-                continue;
-            }
-            ExecOutcome::Trap(t) => {
-                return Some(FalsifyCounterexample {
-                    fn_name: f.name.clone(),
-                    inputs: orig,
-                    trap: t,
-                });
-            }
-            _ => {}
-        }
-    }
-    None
 }
 
 #[cfg(test)]

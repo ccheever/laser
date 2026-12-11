@@ -185,6 +185,60 @@ pub fn compile_c_to_executable(
     Ok(())
 }
 
+/// Link multiple compiled `.o` object files together with a C test/main driver into an executable.
+pub fn link_objects_with_c_driver(
+    objects: &[std::path::PathBuf],
+    driver_c: &str,
+    out_bin: &Path,
+    opt_flag: &str,
+    sanitize: bool,
+) -> Result<(), String> {
+    let mut cmd = Command::new("clang");
+    cmd.args([
+        "-std=c11",
+        opt_flag,
+        "-fno-strict-aliasing",
+        "-ffp-contract=off",
+        "-fno-fast-math",
+        "-Wall",
+        "-Wextra",
+        "-Werror=unknown-attributes",
+        "-fuse-ld=lld",
+    ]);
+    for obj in objects {
+        cmd.arg(obj);
+    }
+    cmd.args(["-x", "c", "-", "-lm", "-o"]).arg(out_bin);
+    if sanitize {
+        cmd.arg("-fsanitize=address,undefined");
+        cmd.arg("-fno-sanitize-recover=all");
+    }
+    use std::io::Write;
+    use std::process::Stdio;
+    let mut child = cmd
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("failed to spawn clang: {e}"))?;
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin
+            .write_all(driver_c.as_bytes())
+            .map_err(|e| format!("failed to pipe driver C to clang: {e}"))?;
+    }
+    let output = child
+        .wait_with_output()
+        .map_err(|e| format!("failed waiting for clang: {e}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "clang multi-module link failed ({}):\n{}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr)
+        ));
+    }
+    Ok(())
+}
+
 pub(crate) struct CEmitter<'a> {
     pub(crate) module: &'a IrModule,
     pub(crate) opts: EmitOptions,
@@ -202,7 +256,7 @@ impl<'a> CEmitter<'a> {
     }
 
     fn emit_c_unit(&mut self) {
-        let guard = format!("LASER_INLINE_{}_H", self.module.name.to_uppercase());
+        let guard = format!("LASER_INLINE_{}_H", self.module.name.replace('.', "_").to_uppercase());
         if self.opts.header_inline {
             let _ = writeln!(
                 self.c,
@@ -289,7 +343,7 @@ impl<'a> CEmitter<'a> {
                 let _ = writeln!(
                     self.c,
                     "{qual}const uint8_t laser_rom_{}_{}[{sz}] = {{{}}};",
-                    self.module.name,
+                    self.module.name.replace('.', "_"),
                     c.name,
                     if lits.is_empty() { "0u".into() } else { lits.join(", ") }
                 );
@@ -300,7 +354,8 @@ impl<'a> CEmitter<'a> {
             let _ = writeln!(
                 self.c,
                 "extern const uint8_t laser_rom_{}_{}[{sz}];",
-                r.defining_mod, r.name
+                r.defining_mod.replace('.', "_"),
+                r.name
             );
         }
         if !self.module.consts.is_empty() || !self.module.imported_roms.is_empty() {
@@ -342,7 +397,7 @@ impl<'a> CEmitter<'a> {
             self.emit_fn_def(f);
         }
         if self.opts.header_inline {
-            let guard = format!("LASER_INLINE_{}_H", self.module.name.to_uppercase());
+            let guard = format!("LASER_INLINE_{}_H", self.module.name.replace('.', "_").to_uppercase());
             let _ = writeln!(self.c, "#endif /* {guard} */");
         }
     }
@@ -526,6 +581,69 @@ impl<'a> CEmitter<'a> {
                         }
                         let _ = writeln!(self.c, "{pad}l_{}.ptr[{idx_s}] = {val_s};", slice.0);
                     }
+                }
+                IrStmt::SliceTail {
+                    dst,
+                    slice,
+                    off,
+                    unchecked,
+                    ..
+                } => {
+                    let off_s = self.emit_checked_expr(off, f, indent);
+                    if !*unchecked || self.opts.force_all_checks {
+                        self.checks_emitted += 1;
+                        let _ = writeln!(
+                            self.c,
+                            "{pad}if ((uint32_t)({off_s}) > l_{}.len) return LASER_TRAP_BOUNDS;",
+                            slice.0
+                        );
+                    } else {
+                        self.checks_elided += 1;
+                    }
+                    let dty = c_ty(f.locals[dst.0 as usize].ty, self.module);
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}l_{} = ({dty}){{ (uint32_t)({off_s}) == 0u ? l_{}.ptr : l_{}.ptr + (uint32_t)({off_s}), l_{}.len - (uint32_t)({off_s}) }};",
+                        dst.0, slice.0, slice.0, slice.0
+                    );
+                }
+                IrStmt::SliceTake {
+                    dst,
+                    slice,
+                    len,
+                    unchecked,
+                    ..
+                } => {
+                    let len_s = self.emit_checked_expr(len, f, indent);
+                    if !*unchecked || self.opts.force_all_checks {
+                        self.checks_emitted += 1;
+                        let _ = writeln!(
+                            self.c,
+                            "{pad}if ((uint32_t)({len_s}) > l_{}.len) return LASER_TRAP_BOUNDS;",
+                            slice.0
+                        );
+                    } else {
+                        self.checks_elided += 1;
+                    }
+                    let dty = c_ty(f.locals[dst.0 as usize].ty, self.module);
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}l_{} = ({dty}){{ l_{}.ptr, (uint32_t)({len_s}) }};",
+                        dst.0, slice.0
+                    );
+                }
+                IrStmt::FixedAsSlice { dst, array, .. } => {
+                    let dty = c_ty(f.locals[dst.0 as usize].ty, self.module);
+                    let len = match f.locals[array.0 as usize].ty {
+                        Ty::FixedArray { len, .. } => len,
+                        _ => 0,
+                    };
+                    let ptr_expr = if self.is_ptr_param(*array, f) {
+                        format!("l_{}->data", array.0)
+                    } else {
+                        format!("l_{}.data", array.0)
+                    };
+                    let _ = writeln!(self.c, "{pad}l_{} = ({dty}){{ {ptr_expr}, {len}u }};", dst.0);
                 }
                 IrStmt::SliceEqAt {
                     dst,

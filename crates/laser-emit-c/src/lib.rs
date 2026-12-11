@@ -9,7 +9,8 @@ pub mod param_passing;
 pub mod rt_h;
 
 pub use emit::{
-    compile_c_to_executable, compile_c_to_object, emit_module, EmitOptions, EmittedBundle,
+    compile_c_to_executable, compile_c_to_object, emit_module, link_objects_with_c_driver,
+    EmitOptions, EmittedBundle,
 };
 pub use ffi::{emit_c_header, emit_rust_ffi};
 pub use param_passing::{c_param_passing, ParamPassing};
@@ -719,6 +720,147 @@ pub fn bad_havoc(in s: Slice[u8]) -> u8 {
         assert!(
             !havoc_rep.repair_queue.is_empty(),
             "verify_t1 MUST havoc `inout idx` so `s.at(idx)` keeps its bounds check!"
+        );
+    }
+
+    #[test]
+    fn gate_35a_lexical_views_zero_traps_3arm_and_negative_laws() {
+        let src = r#"
+fn write_head(inout dst: MutSlice[u8], in a: u8, in b: u8) -> u32
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if dst.len >= 2 {
+    dst.set(0, a)
+    dst.set(1, b)
+    return 2
+  }
+  return 0
+}
+
+pub fn slice_window_sum(in rx: Slice[u8], in off: u32, in len: u32) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if off <= rx.len {
+    let t: Slice[u8] = rx.tail(off)
+    if len <= t.len {
+      let win: Slice[u8] = t.take(len)
+      var acc: u32 = 0
+      var i: u32 = 0
+      while i < win.len {
+        acc = acc +% as_u32(win.at(i))
+        i = i +% 1
+      }
+      return acc
+    }
+  }
+  return 0
+}
+
+pub fn test_views_and_as_mut_slice() -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var arr: FixedArray[u8, 8] = fixed_new()
+  arr.set(0, 10)
+  arr.set(1, 20)
+  arr.set(2, 30)
+  arr.set(3, 40)
+  if true {
+    let ms: MutSlice[u8] = arr.as_mut_slice()
+    let mt: MutSlice[u8] = ms.tail_mut(2)
+    let mw: MutSlice[u8] = mt.take_mut(2)
+    let _: u32 = write_head(inout dst: mw, a: 7, b: 9)
+  }
+  let ro: Slice[u8] = arr.as_slice()
+  let s1: u32 = slice_window_sum(rx: ro, off: 1, len: 3) // 20 + 7 + 9 = 36
+  let s2: u32 = slice_window_sum(rx: ro, off: 8, len: 0) // empty tail at exact end = 0 (no UB!)
+  return s1 +% s2
+}
+"#;
+        let mut ir = laser_ir::elaborate_source("views_test", src);
+        assert!(!ir.has_errors(), "{:?}", ir.diagnostics);
+        let rep = verify_module(&mut ir);
+        assert!(
+            rep.certify_ok && rep.repair_queue.is_empty(),
+            "2-var Octagon MUST delete ALL tail/take/at/set checks: {:?}",
+            rep.repair_queue
+        );
+
+        let fast = emit_module(&ir, EmitOptions::default());
+        let body_after_rt = fast.c_source.split("#endif /* LASER_RT_H */").nth(1).unwrap();
+        assert!(
+            !body_after_rt.contains("LASER_TRAP_"),
+            "zero LASER_TRAP_* allowed on certified lexical-view code:\n{body_after_rt}"
+        );
+
+        // 3-arm parity: Pilot == Arm 1 (-O3) == Arm 2 (ASan/UBSan + force_all_checks)
+        let mut pilot = laser_pilot::PilotState::new(&ir, 100_000);
+        let p_out = pilot.eval_fn("test_views_and_as_mut_slice", &mut []);
+        assert_eq!(p_out, laser_pilot::ExecOutcome::Return(laser_pilot::Val::Int(36)));
+
+        let driver = r#"
+#include <stdio.h>
+int main(void) {
+  uint32_t r = 0;
+  uint32_t st = laser_test_views_and_as_mut_slice(&r);
+  printf("%u %u\n", st, r);
+  return 0;
+}
+"#;
+        let checked = emit_module(
+            &ir,
+            EmitOptions {
+                force_all_checks: true,
+                ..EmitOptions::default()
+            },
+        );
+        let dir = std::env::temp_dir().join(format!("laser_views_test_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let b1 = dir.join("arm1");
+        let b2 = dir.join("arm2");
+        compile_c_to_executable(&format!("{}{driver}", fast.c_source), &b1, "-O3", false).unwrap();
+        compile_c_to_executable(&format!("{}{driver}", checked.c_source), &b2, "-O0", true).unwrap();
+        let o1 = Command::new(&b1).output().unwrap();
+        let o2 = Command::new(&b2).output().unwrap();
+        assert!(o1.status.success() && o2.status.success());
+        assert_eq!(String::from_utf8_lossy(&o1.stdout).trim(), "0 36");
+        assert_eq!(String::from_utf8_lossy(&o2.stdout).trim(), "0 36");
+        let _ = std::fs::remove_dir_all(&dir);
+
+        // Negative Law-1 & stack-escape tests:
+        // 1) `var` view binding (`LSR1013`), 2) `MutSlice` copy alias (`LSR1003`),
+        // 3) mutating parent while `as_mut_slice` is active (`LSR1003`),
+        // 4) `as_mut_slice` on immutable `let` array (`LSR1003`).
+        let bad = r#"
+fn bad_var_view(in s: Slice[u8]) -> u32 {
+  var v: Slice[u8] = s.tail(0)
+  return v.len
+}
+fn bad_mut_copy(inout s: MutSlice[u8]) -> u32 {
+  let c: MutSlice[u8] = s
+  return c.len
+}
+fn bad_parent_write_under_view() -> u32 {
+  var a: FixedArray[u8, 4] = fixed_new()
+  let m: MutSlice[u8] = a.as_mut_slice()
+  a.set(0, 1)
+  return m.len
+}
+fn bad_mut_from_let() -> u32 {
+  let a: FixedArray[u8, 4] = fixed_new()
+  let m: MutSlice[u8] = a.as_mut_slice()
+  return m.len
+}
+"#;
+        let bad_ir = laser_ir::elaborate_source("bad_views", bad);
+        let codes: Vec<&str> = bad_ir.diagnostics.iter().map(|d| d.code).collect();
+        assert!(codes.contains(&"LSR1013"), "expected LSR1013 for var view: {codes:?}");
+        assert!(
+            codes.iter().filter(|&&c| c == "LSR1003").count() >= 3,
+            "expected >= 3 LSR1003 aliasing errors: {:?}",
+            bad_ir.diagnostics
         );
     }
 }

@@ -19,8 +19,9 @@ pub use ir::*;
 pub use laws::check_tier0;
 pub use laws_audit::summarize_locks_map;
 pub use module_graph::{
-    elaborate_program, extract_interface, load_program_from_disk, ExportedFn, ExportedRecord,
-    ExportedSum, ModuleInterface, ProgramIr,
+    elaborate_program, extract_interface, load_program_dir_with_std, load_program_from_disk,
+    load_program_from_disk_with_std, resolve_std_dir, ExportedFn, ExportedRecord, ExportedSum,
+    ModuleInterface, ProgramIr,
 };
 pub use types::*;
 
