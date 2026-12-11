@@ -139,7 +139,7 @@ pub(crate) fn subst_contract_args(
     }
 }
 
-/// Return `true` iff `expr` is within the supported linear/octagonal contract fragment.
+/// Return `true` iff `expr` is within the supported linear/octagonal (or `WhenIs` sum-unfolding) contract fragment.
 pub(crate) fn is_octagonal_contract_expr(expr: &PureExpr) -> bool {
     match expr {
         PureExpr::Bool(_, _)
@@ -149,6 +149,11 @@ pub(crate) fn is_octagonal_contract_expr(expr: &PureExpr) -> bool {
         | PureExpr::SliceLen { .. }
         | PureExpr::ContainerLen { .. }
         | PureExpr::ResultVal(_, _) => true,
+        PureExpr::FieldGet { base, .. } => is_octagonal_contract_expr(base),
+        PureExpr::WhenIs { scrutinee, body, .. } => {
+            matches!(scrutinee.as_ref(), PureExpr::ResultVal(_, _))
+                && is_octagonal_contract_expr(body)
+        }
         PureExpr::Unary {
             op: UnaryOp::Not,
             expr: inner,
@@ -175,16 +180,143 @@ pub(crate) fn is_octagonal_contract_expr(expr: &PureExpr) -> bool {
         PureExpr::Float(_, _, _)
         | PureExpr::ByteStr(_, _)
         | PureExpr::RomRef { .. }
-        | PureExpr::FieldGet { .. }
         | PureExpr::Cast { .. }
         | PureExpr::Unary { .. }
         | PureExpr::RecordLit { .. }
         | PureExpr::SumLit { .. }
-        | PureExpr::WhenIs { .. }
         | PureExpr::Forall { .. }
         | PureExpr::FixedZero { .. }
         | PureExpr::Hole { .. }
         | PureExpr::ErrorWrap { .. } => false,
+    }
+}
+
+/// Unfold `PureExpr::WhenIs` (`when result is Sum.Variant(b) => body`) against a returned `value`
+/// and known local record bindings (`record_defs`: `LocalId -> PureExpr::RecordLit`).
+/// Returns `Some(None)` if the returned value is a DIFFERENT variant (vacuously satisfied!),
+/// `Some(Some(unfolded_expr))` if the variant matches and all field accesses unfold cleanly,
+/// or `None` if the returned value cannot be structurally matched (fail closed!).
+pub(crate) fn unfold_when_is_for_return(
+    ens: &PureExpr,
+    ret_val: Option<&PureExpr>,
+    locals: &[LocalDecl],
+    record_defs: &std::collections::BTreeMap<LocalId, PureExpr>,
+) -> Option<Option<PureExpr>> {
+    let PureExpr::WhenIs {
+        scrutinee,
+        sum,
+        variant,
+        bindings,
+        body,
+        ..
+    } = ens
+    else {
+        return None;
+    };
+    if !matches!(scrutinee.as_ref(), PureExpr::ResultVal(_, _)) {
+        return None;
+    }
+    let rv = ret_val?;
+    let resolved = match rv {
+        PureExpr::Local(lid, _, _) => record_defs.get(lid)?,
+        other => other,
+    };
+    let PureExpr::SumLit {
+        sum: rsum,
+        variant: rvar,
+        fields: rfields,
+        ..
+    } = resolved
+    else {
+        return None;
+    };
+    if *rsum != *sum {
+        return None;
+    }
+    if *rvar != *variant {
+        // Returning a different variant satisfies `when result is V => P` vacuously!
+        return Some(None);
+    }
+    if bindings.len() != rfields.len() {
+        return None;
+    }
+    let mut env: std::collections::BTreeMap<LocalId, PureExpr> = record_defs.clone();
+    // Look up locals by name for `WhenIs` pattern bindings, handling BOTH `Local` and `ByteStr`
+    // (because `lower_contract_expr` resolves bound vars in `WhenIs` to either `Local` or `ByteStr`)!
+    let mut name_env: std::collections::BTreeMap<String, PureExpr> = std::collections::BTreeMap::new();
+    for ((bname, _), fexpr) in bindings.iter().zip(rfields.iter()) {
+        let resolved_f = match fexpr {
+            PureExpr::Local(lid, _, _) => record_defs.get(lid).cloned().unwrap_or_else(|| fexpr.clone()),
+            other => other.clone(),
+        };
+        name_env.insert(bname.clone(), resolved_f.clone());
+        for l in locals {
+            if &l.name == bname {
+                env.insert(l.id, resolved_f.clone());
+            }
+        }
+    }
+    subst_record_fields(body, &env, &name_env).map(Some)
+}
+
+fn subst_record_fields(
+    expr: &PureExpr,
+    env: &std::collections::BTreeMap<LocalId, PureExpr>,
+    name_env: &std::collections::BTreeMap<String, PureExpr>,
+) -> Option<PureExpr> {
+    match expr {
+        PureExpr::Local(lid, _, _) => {
+            if let Some(sub) = env.get(lid) {
+                return subst_record_fields(sub, env, name_env);
+            }
+            Some(expr.clone())
+        }
+        PureExpr::ByteStr(bs, _) => {
+            if let Ok(s) = std::str::from_utf8(bs) {
+                if let Some(sub) = name_env.get(s) {
+                    return subst_record_fields(sub, env, name_env);
+                }
+            }
+            Some(expr.clone())
+        }
+        PureExpr::FieldGet { base, field_idx, .. } => {
+            let b_sub = subst_record_fields(base, env, name_env)?;
+            if let PureExpr::RecordLit { fields, .. } = b_sub {
+                let f = fields.get(*field_idx as usize)?;
+                subst_record_fields(f, env, name_env)
+            } else {
+                None
+            }
+        }
+        PureExpr::RecordLit { record, fields, span } => {
+            let mut nf = Vec::with_capacity(fields.len());
+            for fe in fields {
+                nf.push(subst_record_fields(fe, env, name_env)?);
+            }
+            Some(PureExpr::RecordLit { record: *record, fields: nf, span: *span })
+        }
+        PureExpr::Binary { op, lhs, rhs, ty, unchecked, span } => Some(PureExpr::Binary {
+            op: *op,
+            lhs: Box::new(subst_record_fields(lhs, env, name_env)?),
+            rhs: Box::new(subst_record_fields(rhs, env, name_env)?),
+            ty: *ty,
+            unchecked: *unchecked,
+            span: *span,
+        }),
+        PureExpr::Unary { op, expr: inner, ty, unchecked, span } => Some(PureExpr::Unary {
+            op: *op,
+            expr: Box::new(subst_record_fields(inner, env, name_env)?),
+            ty: *ty,
+            unchecked: *unchecked,
+            span: *span,
+        }),
+        PureExpr::Int(_, _, _)
+        | PureExpr::Byte(_, _)
+        | PureExpr::Bool(_, _)
+        | PureExpr::SliceLen { .. }
+        | PureExpr::ContainerLen { .. }
+        | PureExpr::ResultVal(_, _) => Some(expr.clone()),
+        _ => None,
     }
 }
 

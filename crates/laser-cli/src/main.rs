@@ -63,8 +63,8 @@ fn print_help() {
         "laser v2 (Beam syntax + TypedIR + Octagon/Farkas + Pilot + C11 + Sunfish)\n\n\
          Usage:\n\
            laser check <file.lsr> [--std-dir <dir>] [--json]\n\
-           laser verify <file.lsr> [--std-dir <dir>] [--explain] [--json]\n\
-           laser build <file.lsr|dir> [--std-dir <dir>] [--dev|--release] [--emit-abi <dir>] [--static-lib <lib.a>] [--json]\n\
+           laser verify <file.lsr> [--std-dir <dir>] [--lean] [--explain] [--json]\n\
+           laser build <file.lsr|dir> [--std-dir <dir>] [--dev|--release] [--lean] [--emit-abi <dir>] [--static-lib <lib.a>] [--json]\n\
            laser test <file.lsr> [--std-dir <dir>] [--json]\n\
            laser fmt <file.lsr> [--check] [--stdout]\n\
            laser query facts <file.lsr>:<line> [--json]\n\
@@ -346,11 +346,17 @@ fn cmd_verify(args: &[String], json: bool) -> i32 {
             Ok(mk) => mk,
             Err(e) => {
                 let _ = fs::remove_file(&lsrw_tmp);
+        if let Ok(dump_path) = env::var("LASER_DUMP_LSRW") {
+            let _ = fs::write(dump_path, &lsrw);
+        }
                 eprintln!("{e}");
                 return 1;
             }
         };
         let _ = fs::remove_file(&lsrw_tmp);
+        if let Ok(dump_path) = env::var("LASER_DUMP_LSRW") {
+            let _ = fs::write(dump_path, &lsrw);
+        }
         if let Err(e) = apply_lean_mask_fail_closed(&mut m, &mask) {
             eprintln!("SiteId bijection error: {e}");
             return 1;
@@ -423,6 +429,23 @@ fn cmd_verify(args: &[String], json: bool) -> i32 {
                 "  LEAN VERIFIED ({:.2} ms, {}/{} sites Lean-certified, fail-closed mask applied)",
                 lms, lmask.approved_sites, lmask.total_sites
             );
+            if explain {
+                for fm in &lmask.fn_masks {
+                    let fname = m
+                        .functions
+                        .iter()
+                        .find(|f| f.id.0 == fm.fn_id)
+                        .map(|f| f.name.as_str())
+                        .unwrap_or("?");
+                    println!(
+                        "    lean fn {fname} (id={}): cutpoints_ok={}, approved={}, certified_ens={:?}",
+                        fm.fn_id,
+                        fm.cutpoints_ok,
+                        fm.approved_sites.len(),
+                        fm.certified_ens
+                    );
+                }
+            }
         }
         for d in &m.diagnostics {
             println!(
@@ -469,6 +492,18 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
     };
     let release = args.iter().any(|a| a == "--release");
     let opt_flag = if release { "-O3" } else { "-O0" };
+    let use_lean = args.iter().any(|a| a == "--lean");
+    let lean_bin = if use_lean {
+        match find_lean_check_bin() {
+            Some(b) => Some(b),
+            None => {
+                eprintln!("error: `laser-lean-check` binary not found (build via `cd lean/LaserCheck && lake build`)");
+                return 2;
+            }
+        }
+    } else {
+        None
+    };
     let emit_abi_dir = args
         .windows(2)
         .find(|w| w[0] == "--emit-abi")
@@ -502,6 +537,7 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
             opt_flag,
             emit_abi_dir,
             static_lib_out,
+            lean_bin.as_deref(),
             json,
             t0,
         );
@@ -521,11 +557,21 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
         }
         return 1;
     }
-    let art = match cache.build_module_object(&mut m, &[], opt_flag, false) {
-        Ok(a) => a,
-        Err(e) => {
-            eprintln!("{e}");
-            return 1;
+    let (art, lean_info) = if let Some(lb) = lean_bin.as_deref() {
+        match cache.build_module_object_lean(&mut m, &[], opt_flag, false, lb) {
+            Ok((a, mk)) => (a, Some(mk)),
+            Err(e) => {
+                eprintln!("{e}");
+                return 1;
+            }
+        }
+    } else {
+        match cache.build_module_object(&mut m, &[], opt_flag, false) {
+            Ok(a) => (a, None),
+            Err(e) => {
+                eprintln!("{e}");
+                return 1;
+            }
         }
     };
     if let Some(lib_path) = &static_lib_out {
@@ -553,7 +599,7 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
         }
     }
     if let Some(hdr_path) = emit_inline_hdr {
-        if art.cache_hit {
+        if art.cache_hit && lean_info.is_none() {
             let _ = verify_module(&mut m);
         }
         let bundle = emit_module(
@@ -573,7 +619,7 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
         let _ = fs::write(&hdr_path, &bundle.c_source);
     }
     if let Some(dir) = emit_abi_dir {
-        if art.cache_hit {
+        if art.cache_hit && lean_info.is_none() {
             let _ = verify_module(&mut m);
         }
         let bundle = emit_module(&m, EmitOptions::default());
@@ -585,8 +631,12 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
     }
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
     if json {
+        let lean_json = lean_info
+            .as_ref()
+            .map(|mk| format!(",\"lean_approved\":{},\"lean_total\":{}", mk.approved_sites, mk.total_sites))
+            .unwrap_or_default();
         println!(
-            "{{\"ok\":true,\"module\":{},\"opt\":{},\"cache_hit\":{},\"elapsed_ms\":{:.3},\"lsri_hash\":{},\"ir_hash\":{},\"obj_hash\":{},\"obj_path\":{},\"checks_elided\":{},\"checks_emitted\":{},\"cache_bytes\":{}}}",
+            "{{\"ok\":true,\"module\":{},\"opt\":{},\"cache_hit\":{},\"elapsed_ms\":{:.3},\"lsri_hash\":{},\"ir_hash\":{},\"obj_hash\":{},\"obj_path\":{},\"checks_elided\":{},\"checks_emitted\":{},\"cache_bytes\":{}{lean_json}}}",
             jstr(&art.module_name),
             jstr(opt_flag),
             art.cache_hit,
@@ -600,8 +650,12 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
             cache.total_cache_bytes(),
         );
     } else {
+        let lean_tag = lean_info
+            .as_ref()
+            .map(|mk| format!(", LEAN {}/{}", mk.approved_sites, mk.total_sites))
+            .unwrap_or_default();
         println!(
-            "built {} ({opt_flag}, {}, {:.2} ms, elided={}, emitted={}, cache={} KiB)\n  obj: {}",
+            "built {} ({opt_flag}, {}, {:.2} ms, elided={}, emitted={}, cache={} KiB{lean_tag})\n  obj: {}",
             art.module_name,
             if art.cache_hit { "CAS HIT" } else { "compiled" },
             elapsed_ms,
@@ -621,6 +675,7 @@ fn cmd_build_program(
     opt_flag: &str,
     emit_abi_dir: Option<PathBuf>,
     static_lib_out: Option<PathBuf>,
+    lean_bin: Option<&Path>,
     json: bool,
     t0: Instant,
 ) -> i32 {
@@ -652,11 +707,42 @@ fn cmd_build_program(
         }
         return 1;
     }
-    let arts = match cache.build_program(&mut prog, opt_flag, false) {
-        Ok(a) => a,
-        Err(e) => {
-            eprintln!("{e}");
-            return 1;
+    let mut lean_approved_total = 0u32;
+    let mut lean_sites_total = 0u32;
+    let arts = if let Some(lb) = lean_bin {
+        let mut lsri_map: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+        let mut out = Vec::with_capacity(prog.modules.len());
+        for m in &mut prog.modules {
+            let mut dep_hashes: Vec<(String, String)> = m
+                .imported_fns
+                .iter()
+                .map(|im| im.module.clone())
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .filter_map(|mp| lsri_map.get(&mp).map(|h| (mp, h.clone())))
+                .collect();
+            dep_hashes.sort();
+            match cache.build_module_object_lean(m, &dep_hashes, opt_flag, false, lb) {
+                Ok((a, mk)) => {
+                    lsri_map.insert(m.name.clone(), a.lsri_hash.clone());
+                    lean_approved_total += mk.approved_sites;
+                    lean_sites_total += mk.total_sites;
+                    out.push(a);
+                }
+                Err(e) => {
+                    eprintln!("{e}");
+                    return 1;
+                }
+            }
+        }
+        out
+    } else {
+        match cache.build_program(&mut prog, opt_flag, false) {
+            Ok(a) => a,
+            Err(e) => {
+                eprintln!("{e}");
+                return 1;
+            }
         }
     };
     if let Some(lib_path) = &static_lib_out {
@@ -687,7 +773,7 @@ fn cmd_build_program(
         let _ = fs::create_dir_all(&out_dir);
         let _ = fs::write(out_dir.join("laser_rt.h"), laser_emit_c::LASER_RT_H);
         for (m, a) in prog.modules.iter_mut().zip(arts.iter()) {
-            if a.cache_hit {
+            if a.cache_hit && lean_bin.is_none() {
                 let _ = verify_module(m);
             }
             let bundle = emit_module(m, EmitOptions::default());
@@ -701,8 +787,13 @@ fn cmd_build_program(
     let elided: u32 = arts.iter().map(|a| a.checks_elided).sum();
     let emitted: u32 = arts.iter().map(|a| a.checks_emitted).sum();
     if json {
+        let lean_json = if lean_bin.is_some() {
+            format!(",\"lean_approved\":{lean_approved_total},\"lean_total\":{lean_sites_total}")
+        } else {
+            String::new()
+        };
         println!(
-            "{{\"ok\":true,\"modules\":{},\"cache_hits\":{},\"opt\":{},\"elapsed_ms\":{:.3},\"checks_elided\":{},\"checks_emitted\":{},\"cache_bytes\":{}}}",
+            "{{\"ok\":true,\"modules\":{},\"cache_hits\":{},\"opt\":{},\"elapsed_ms\":{:.3},\"checks_elided\":{},\"checks_emitted\":{},\"cache_bytes\":{}{lean_json}}}",
             arts.len(),
             hits,
             jstr(opt_flag),
@@ -712,8 +803,13 @@ fn cmd_build_program(
             cache.total_cache_bytes(),
         );
     } else {
+        let lean_tag = if lean_bin.is_some() {
+            format!(", LEAN {lean_approved_total}/{lean_sites_total}")
+        } else {
+            String::new()
+        };
         println!(
-            "built {} modules ({opt_flag}, {hits}/{} CAS hits, {:.2} ms, elided={elided}, emitted={emitted}, cache={} KiB)",
+            "built {} modules ({opt_flag}, {hits}/{} CAS hits, {:.2} ms, elided={elided}, emitted={emitted}, cache={} KiB{lean_tag})",
             arts.len(),
             arts.len(),
             elapsed_ms,

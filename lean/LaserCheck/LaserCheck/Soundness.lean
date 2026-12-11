@@ -606,8 +606,35 @@ theorem condHyps_sound {ρ : Env} {cond : Cond} {wt : Bool}
                           rcases hm with rfl | rfl
                           · rw [mkLe_holds_iff]; omega
                           · rw [mkLe_holds_iff]; omega
-  | ne _ _ =>
-      simp only [condHyps]; intro _ hm; cases hm
+  | ne l r =>
+      simp only [evalCond] at hEval
+      cases hel : evalExpr ρ l with
+      | trap _ _ => simp [hel] at hEval
+      | ok vl =>
+          cases her : evalExpr ρ r with
+          | trap _ _ => simp [hel, her] at hEval
+          | ok vr =>
+              simp only [hel, her, Option.some.injEq, Sum.inr.injEq] at hEval
+              cases wt with
+              | true => simp only [condHyps]; intro _ hm; cases hm
+              | false =>
+                  have heq : vl = vr := by
+                    simp only [bne_eq_false_iff_eq] at hEval
+                    exact hEval
+                  simp only [condHyps]
+                  cases hl : linearizeExact l with
+                  | none => intro _ hm; cases hm
+                  | some a =>
+                      cases hr : linearizeExact r with
+                      | none => intro _ hm; cases hm
+                      | some b =>
+                          have h1 := evalExpr_linearizeExact hl hel
+                          have h2 := evalExpr_linearizeExact hr her
+                          intro h hm
+                          simp only [List.mem_cons, List.mem_nil_iff, or_false] at hm
+                          rcases hm with rfl | rfl
+                          · rw [mkLe_holds_iff]; omega
+                          · rw [mkLe_holds_iff]; omega
 
 /-- Soundness of `applyAssignHyps`: if `hypsHold ρ hyps` and `evalExpr ρ rhs = .ok v`,
     then `hypsHold (envUpdate ρ dst (wrapTy ty v)) (applyAssignHyps hyps w dst ty rhs tag)`! -/

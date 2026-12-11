@@ -94,10 +94,24 @@ pub fn prove_farkas(hyps: &[LinIneq], goal: &LinIneq) -> Option<FarkasCert> {
             }
         }
     }
-    // 2. Pairwise positive combinations (`h_i + h_j <= goal`).
-    let n = hyps.len().min(64);
-    for i in 0..n {
-        for j in i..n {
+    // 2. Focused pairwise & 3-hypothesis combinations (`h_i + h_j (+ h_k) <= goal`) over
+    //    hypotheses sharing at least one variable with `goal` (including extra multi-var facts!).
+    let mut rel: Vec<usize> = Vec::new();
+    // Prioritize multi-var (>2) hypotheses first (from `extra_lin_invs`), then remaining relevant hyps!
+    for (idx, h) in hyps.iter().enumerate() {
+        if h.coeffs.len() > 2 && h.coeffs.keys().any(|v| goal.coeffs.contains_key(v)) {
+            rel.push(idx);
+        }
+    }
+    for (idx, h) in hyps.iter().enumerate() {
+        if h.coeffs.len() <= 2 && h.coeffs.keys().any(|v| goal.coeffs.contains_key(v)) {
+            rel.push(idx);
+        }
+    }
+    rel.truncate(128);
+    for a in 0..rel.len() {
+        let i = rel[a];
+        for &j in &rel[a..] {
             let sum = add_ineq(&hyps[i], &hyps[j]);
             if sum.coeffs == goal.coeffs && sum.rhs <= goal.rhs {
                 let mults = if i == j { vec![(i, 2)] } else { vec![(i, 1), (j, 1)] };
@@ -112,12 +126,13 @@ pub fn prove_farkas(hyps: &[LinIneq], goal: &LinIneq) -> Option<FarkasCert> {
             }
         }
     }
-    // 3. 3-hypothesis combinations (`h_i + h_j + h_k <= goal`) covering `a + b <= c` chains.
-    let m = hyps.len().min(32);
-    for i in 0..m {
-        for j in i..m {
+    let rel3 = &rel[..rel.len().min(64)];
+    for a in 0..rel3.len() {
+        let i = rel3[a];
+        for b in a..rel3.len() {
+            let j = rel3[b];
             let ij = add_ineq(&hyps[i], &hyps[j]);
-            for k in j..m {
+            for &k in &rel3[b..] {
                 let ijk = add_ineq(&ij, &hyps[k]);
                 if ijk.coeffs == goal.coeffs && ijk.rhs <= goal.rhs {
                     let mut counts: BTreeMap<usize, u64> = BTreeMap::new();

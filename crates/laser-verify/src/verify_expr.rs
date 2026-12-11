@@ -369,7 +369,16 @@ impl<'a> FnVerifier<'a> {
             if self.ensures_verdicts[ei] == ClauseVerdict::Unsupported {
                 continue;
             }
-            if !self.entails_cond(&exit_oct, ens) {
+            let ok = if matches!(ens, PureExpr::WhenIs { .. }) {
+                match crate::contracts::unfold_when_is_for_return(ens, ret_val, self.locals, &self.record_defs) {
+                    Some(None) => true, // Different sum variant returned -> vacuously holds!
+                    Some(Some(unfolded)) => self.entails_cond(&exit_oct, &unfolded),
+                    None => false, // Non-literal return -> fail closed!
+                }
+            } else {
+                self.entails_cond(&exit_oct, ens)
+            };
+            if !ok {
                 self.ensures_verdicts[ei] = ClauseVerdict::Unproved;
                 self.residuals.push(ResidualObligation {
                     fn_name: self.fn_name.clone(),
@@ -384,6 +393,88 @@ impl<'a> FnVerifier<'a> {
         }
     }
 
+    pub(crate) fn collect_extra_lin_cond(&mut self, cond: &PureExpr) {
+        match cond {
+            PureExpr::Binary { op: BinOp::And, lhs, rhs, .. } => {
+                self.collect_extra_lin_cond(lhs);
+                self.collect_extra_lin_cond(rhs);
+            }
+            _ => {
+                if let Some(ineq) = self.cond_as_lin_ineq(cond) {
+                    if ineq.coeffs.len() > 2 && !self.extra_lin_invs.contains(&ineq) {
+                        self.extra_lin_invs.push(ineq);
+                    }
+                }
+            }
+        }
+    }
+
+    fn cond_as_lin_ineq(&self, cond: &PureExpr) -> Option<LinIneq> {
+        let PureExpr::Binary { op, lhs, rhs, .. } = cond else { return None };
+        let (lt, lc) = eval_linear_form(lhs, &self.vmap)?;
+        let (rt, rc) = eval_linear_form(rhs, &self.vmap)?;
+        let build = |mut a: Vec<(usize, i128)>, b: Vec<(usize, i128)>, rhs_c: i128| {
+            for (v, k) in b { a.push((v, -k)); }
+            LinIneq::from_terms(a, rhs_c)
+        };
+        match op {
+            BinOp::Le => Some(build(lt, rt, rc - lc)),
+            BinOp::Lt => Some(build(lt, rt, rc - lc - 1)),
+            BinOp::Ge => Some(build(rt, lt, lc - rc)),
+            BinOp::Gt => Some(build(rt, lt, lc - rc - 1)),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn shift_extra_lin(&mut self, v: usize, delta: i128) {
+        for h in &mut self.extra_lin_invs {
+            if let Some(&cv) = h.coeffs.get(&v) {
+                h.rhs = h.rhs.saturating_add(cv.saturating_mul(delta));
+            }
+        }
+    }
+
+    pub(crate) fn update_extra_lin_assign(&mut self, dst: usize, rhs: &PureExpr, oct: &ClosedOctagon) {
+        if let Some((v, c)) = eval_var_plus_const(rhs, &self.vmap) {
+            if v == dst {
+                self.shift_extra_lin(dst, c);
+                return;
+            }
+        }
+        // Drop any multi-var invariant mentioning `dst`, and synthesize exact equality if `rhs`
+        // is a linear expression not mentioning `dst` (e.g. `path_len = pos - path_off` -> `path_off + path_len <= pos`)!
+        self.extra_lin_invs.retain(|h| h.coeffs.get(&dst).copied().unwrap_or(0) == 0);
+        if let Some((terms, c)) = eval_linear_form(rhs, &self.vmap) {
+            if terms.len() >= 2 && terms.iter().all(|&(u, k)| u != dst || k == 0) {
+                let mut t1 = vec![(dst, 1)];
+                for &(u, k) in &terms { t1.push((u, -k)); }
+                let eq_le = LinIneq::from_terms(t1, c);
+                if eq_le.coeffs.len() > 2 {
+                    self.extra_lin_invs.push(eq_le);
+                }
+            }
+        }
+        // Also: if `dst` is set to a constant `k` (e.g. `path_len = 0`), preserve any 2-var
+        // `other - pos <= d` bound lifted to 3-var `other + dst - pos <= d + k`? No, that's already
+        // entailed directly from `oct` (`path_off <= pos + 1` + `path_len <= 0` => `path_off + path_len <= pos + 1`)!
+        let _ = oct;
+    }
+
+    pub(crate) fn entails_lin_ineq(
+        &self,
+        oct: &ClosedOctagon,
+        extra: &[LinIneq],
+        goal: &LinIneq,
+    ) -> bool {
+        if oct.is_bottom() {
+            return true;
+        }
+        let mut hyps = self.vmap.collect_lin_hyps(oct);
+        hyps.extend(extra.iter().cloned());
+        crate::cert_extract::extract_proof_cert(&hyps, goal).is_some()
+            || prove_farkas(&hyps, goal).is_some()
+    }
+
     pub(crate) fn entails_cond(&self, oct: &ClosedOctagon, cond: &PureExpr) -> bool {
         match cond {
             PureExpr::Binary {
@@ -395,7 +486,13 @@ impl<'a> FnVerifier<'a> {
             _ => {
                 let mut neg = oct.clone();
                 assume_cond(&mut neg, cond, false, &self.vmap);
-                neg.is_bottom()
+                if neg.is_bottom() {
+                    return true;
+                }
+                if let Some(goal) = self.cond_as_lin_ineq(cond) {
+                    return self.entails_lin_ineq(oct, &self.extra_lin_invs, &goal);
+                }
+                false
             }
         }
     }

@@ -29,7 +29,7 @@ pub fn parse_http_head(in rx_buf: Slice[u8], in filled: u32) -> ParseRes
   var path_len: u32 = 0
 
   for pos in 0 .. filled {
-    invariant (method_len <= pos) && (path_off <= pos)
+    invariant (method_len <= pos) && (path_off <= pos) && (path_off + path_len <= pos)
     let b = rx_buf.at(pos)
     if b == b'\n' {
       if pos == 0 {
@@ -46,6 +46,7 @@ pub fn parse_http_head(in rx_buf: Slice[u8], in filled: u32) -> ParseRes
       }
       method_len = pos
       path_off = pos + 1
+      path_len = 0
       stage = 1
     } else if (stage == 1) && (b == b' ') {
       path_len = pos - path_off

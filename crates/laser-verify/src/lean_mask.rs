@@ -4,11 +4,119 @@
 //! Split out of `witness.rs` to stay cleanly under the 1,500-LOC source cap.
 
 use std::collections::BTreeSet;
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use laser_ir::*;
 use laser_syntax::{BinOp, UnaryOp};
+
+use crate::cert_extract::ProofCert;
+use crate::farkas::LinIneq;
+
+pub(crate) fn scalar_tag_lean(s: ScalarTy) -> &'static str {
+    match s {
+        ScalarTy::U8 => "u8",
+        ScalarTy::U32 => "u32",
+        ScalarTy::I32 => "i32",
+        ScalarTy::U64 | ScalarTy::Usize => "u64",
+        ScalarTy::I64 => "i64",
+        _ => "u32",
+    }
+}
+
+pub(crate) fn binop_tag_lean(op: BinOp) -> &'static str {
+    match op {
+        BinOp::Add => "add",
+        BinOp::Sub => "sub",
+        BinOp::Mul => "mul",
+        BinOp::Div => "div",
+        BinOp::Rem => "rem",
+        BinOp::WrapAdd => "wadd",
+        BinOp::WrapSub => "wsub",
+        BinOp::WrapMul => "wmul",
+        BinOp::Eq => "eq",
+        BinOp::Ne => "ne",
+        BinOp::Lt => "lt",
+        BinOp::Le => "le",
+        BinOp::Gt => "gt",
+        BinOp::Ge => "ge",
+        BinOp::BitAnd => "band",
+        BinOp::BitOr => "bor",
+        BinOp::BitXor => "bxor",
+        BinOp::Shl => "shl",
+        BinOp::Shr => "shr",
+        BinOp::And | BinOp::Or => "band",
+    }
+}
+
+pub(crate) fn fmt_ineq(h: &LinIneq) -> String {
+    let mut s = String::from("(le (");
+    for (i, (&v, &c)) in h.coeffs.iter().enumerate() {
+        if i > 0 {
+            s.push(' ');
+        }
+        let _ = write!(s, "({v} {c})");
+    }
+    let _ = write!(s, ") {})", h.rhs);
+    s
+}
+
+pub(crate) fn fmt_cert(c: &ProofCert) -> String {
+    match c {
+        ProofCert::Trivial => "triv".to_string(),
+        ProofCert::Contradiction(pf) => format!("(bot {})", fmt_cert(pf)),
+        ProofCert::HaveCut { lemma, pf, rest } => {
+            format!("(have {} {} {})", fmt_ineq(lemma), fmt_cert(pf), fmt_cert(rest))
+        }
+        ProofCert::FarkasCG { mults, div } => {
+            let mut s = String::from("(fcg (");
+            for (i, &(idx, k)) in mults.iter().enumerate() {
+                if i > 0 {
+                    s.push(' ');
+                }
+                let _ = write!(s, "({idx} {k})");
+            }
+            let _ = write!(s, ") {div})");
+            s
+        }
+    }
+}
+
+pub(crate) fn mentions_var(v: usize, h: &LinIneq) -> bool {
+    h.coeffs.get(&v).copied().unwrap_or(0) != 0
+}
+
+pub(crate) fn drop_var(v: usize, hyps: &[LinIneq]) -> Vec<LinIneq> {
+    hyps.iter().filter(|h| !mentions_var(v, h)).cloned().collect()
+}
+
+pub(crate) fn shift_var_in_ineq(v: usize, delta: i128, h: &LinIneq) -> LinIneq {
+    let cv = h.coeffs.get(&v).copied().unwrap_or(0);
+    if cv == 0 {
+        h.clone()
+    } else {
+        LinIneq {
+            coeffs: h.coeffs.clone(),
+            rhs: h.rhs.saturating_add(cv.saturating_mul(delta)),
+        }
+    }
+}
+
+pub(crate) fn var_range_hyps(v: usize, ty: ScalarTy) -> Vec<LinIneq> {
+    let (lo, hi) = ty.bounds().unwrap_or((0, u32::MAX as i128));
+    vec![
+        LinIneq::from_terms([(v, -1)], -lo),
+        LinIneq::from_terms([(v, 1)], hi),
+    ]
+}
+
+pub(crate) fn len_range_hyps(v: usize, max_len: i128) -> Vec<LinIneq> {
+    vec![
+        LinIneq::from_terms([(v, -1)], 0),
+        LinIneq::from_terms([(v, 1)], max_len),
+    ]
+}
 
 /// Output of `laser-lean-check` for one function.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -270,8 +378,25 @@ fn apply_stmts_mask(stmts: &mut [IrStmt], approved: &BTreeSet<u32>, next_site: &
             IrStmt::BuiltinCall { requires_unchecked, .. } => {
                 *requires_unchecked = false;
             }
+            IrStmt::Match { scrutinee, arms, .. } => {
+                apply_expr_mask(scrutinee, approved, next_site);
+                for arm in arms {
+                    apply_stmts_mask(&mut arm.body, approved, next_site);
+                }
+            }
+            IrStmt::SwitchInt { scrutinee, arms, default, .. } => {
+                apply_expr_mask(scrutinee, approved, next_site);
+                for arm in arms {
+                    apply_stmts_mask(&mut arm.body, approved, next_site);
+                }
+                apply_stmts_mask(default, approved, next_site);
+            }
+            IrStmt::FieldAssign { value, .. }
+            | IrStmt::Give { value, .. }
+            | IrStmt::Fail { value, .. } => {
+                apply_expr_mask(value, approved, next_site);
+            }
             IrStmt::FixedAsSlice { .. }
-            | IrStmt::FieldAssign { .. }
             | IrStmt::V128Or { .. }
             | IrStmt::V128AllAscii { .. }
             | IrStmt::ArenaNew { .. }
@@ -283,10 +408,6 @@ fn apply_stmts_mask(stmts: &mut [IrStmt], approved: &BTreeSet<u32>, next_site: &
             | IrStmt::PoolRemove { .. }
             | IrStmt::PoolIsLive { .. }
             | IrStmt::Tailcall { .. }
-            | IrStmt::Match { .. }
-            | IrStmt::SwitchInt { .. }
-            | IrStmt::Give { .. }
-            | IrStmt::Fail { .. }
             | IrStmt::DropLocal { .. }
             | IrStmt::Break(_)
             | IrStmt::Continue(_) => {}

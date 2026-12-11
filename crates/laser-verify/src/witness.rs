@@ -12,7 +12,6 @@
 //! @ref LLP 0018.000#13-step-42--narrow-mechanized-lean-4-vertical-slice--provenance-producer-leanlasercheck — witness & mask
 
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
 
 use laser_ir::*;
 use laser_syntax::{BinOp, UnaryOp};
@@ -20,6 +19,10 @@ use laser_syntax::{BinOp, UnaryOp};
 use crate::cert_extract::{extract_proof_cert, ProofCert};
 use crate::domain_ops::{assume_cond, collect_modified_vars, eval_interval, eval_var_plus_const, expr_as_var, reseed_var_type_bounds, VarMap};
 use crate::farkas::LinIneq;
+use crate::lean_mask::{
+    binop_tag_lean, drop_var, fmt_cert, fmt_ineq, len_range_hyps, scalar_tag_lean,
+    shift_var_in_ineq, var_range_hyps,
+};
 use crate::octagon::{ClosedOctagon, UnclosedOctagon};
 
 #[derive(Clone, Debug)]
@@ -45,112 +48,6 @@ impl LinExprLocal {
         let d = a.sub(b);
         LinIneq::from_terms(d.terms, off - d.c)
     }
-}
-
-fn scalar_tag_lean(s: ScalarTy) -> &'static str {
-    match s {
-        ScalarTy::U8 => "u8",
-        ScalarTy::U32 => "u32",
-        ScalarTy::I32 => "i32",
-        ScalarTy::U64 | ScalarTy::Usize => "u64",
-        ScalarTy::I64 => "i64",
-        _ => "u32",
-    }
-}
-
-fn binop_tag_lean(op: BinOp) -> &'static str {
-    match op {
-        BinOp::Add => "add",
-        BinOp::Sub => "sub",
-        BinOp::Mul => "mul",
-        BinOp::Div => "div",
-        BinOp::Rem => "rem",
-        BinOp::WrapAdd => "wadd",
-        BinOp::WrapSub => "wsub",
-        BinOp::WrapMul => "wmul",
-        BinOp::Eq => "eq",
-        BinOp::Ne => "ne",
-        BinOp::Lt => "lt",
-        BinOp::Le => "le",
-        BinOp::Gt => "gt",
-        BinOp::Ge => "ge",
-        BinOp::BitAnd => "band",
-        BinOp::BitOr => "bor",
-        BinOp::BitXor => "bxor",
-        BinOp::Shl => "shl",
-        BinOp::Shr => "shr",
-        BinOp::And | BinOp::Or => "band",
-    }
-}
-
-fn fmt_ineq(h: &LinIneq) -> String {
-    let mut s = String::from("(le (");
-    for (i, (&v, &c)) in h.coeffs.iter().enumerate() {
-        if i > 0 {
-            s.push(' ');
-        }
-        let _ = write!(s, "({v} {c})");
-    }
-    let _ = write!(s, ") {})", h.rhs);
-    s
-}
-
-fn fmt_cert(c: &ProofCert) -> String {
-    match c {
-        ProofCert::Trivial => "triv".to_string(),
-        ProofCert::Contradiction(pf) => format!("(bot {})", fmt_cert(pf)),
-        ProofCert::HaveCut { lemma, pf, rest } => {
-            format!("(have {} {} {})", fmt_ineq(lemma), fmt_cert(pf), fmt_cert(rest))
-        }
-        ProofCert::FarkasCG { mults, div } => {
-            let mut s = String::from("(fcg (");
-            for (i, &(idx, k)) in mults.iter().enumerate() {
-                if i > 0 {
-                    s.push(' ');
-                }
-                let _ = write!(s, "({idx} {k})");
-            }
-            let _ = write!(s, ") {div})");
-            s
-        }
-    }
-}
-
-/// Mirror `LaserCheck.Checker.shiftVarInIneq` + `applyAssignHyps` on the Rust producer side
-/// so the producer's hypothesis table matches `Checker.lean`'s hypothesis indices 1-to-1!
-fn mentions_var(v: usize, h: &LinIneq) -> bool {
-    h.coeffs.get(&v).copied().unwrap_or(0) != 0
-}
-
-fn drop_var(v: usize, hyps: &[LinIneq]) -> Vec<LinIneq> {
-    hyps.iter().filter(|h| !mentions_var(v, h)).cloned().collect()
-}
-
-fn shift_var_in_ineq(v: usize, delta: i128, h: &LinIneq) -> LinIneq {
-    let cv = h.coeffs.get(&v).copied().unwrap_or(0);
-    if cv == 0 {
-        h.clone()
-    } else {
-        LinIneq {
-            coeffs: h.coeffs.clone(),
-            rhs: h.rhs.saturating_add(cv.saturating_mul(delta)),
-        }
-    }
-}
-
-fn var_range_hyps(v: usize, ty: ScalarTy) -> Vec<LinIneq> {
-    let (lo, hi) = ty.bounds().unwrap_or((0, u32::MAX as i128));
-    vec![
-        LinIneq::from_terms([(v, -1)], -lo),
-        LinIneq::from_terms([(v, 1)], hi),
-    ]
-}
-
-fn len_range_hyps(v: usize, max_len: i128) -> Vec<LinIneq> {
-    vec![
-        LinIneq::from_terms([(v, -1)], 0),
-        LinIneq::from_terms([(v, 1)], max_len),
-    ]
 }
 
 struct FnWitnessBuilder<'a> {
@@ -306,6 +203,22 @@ impl<'a> FnWitnessBuilder<'a> {
                     format!("(bin _ {} {ls} {rs} {})", binop_tag_lean(*op), scalar_tag_lean(st))
                 }
             }
+            PureExpr::FieldGet { base, .. } => {
+                let _ = self.ser_cexpr(base, hyps);
+                let st = match e.ty() { Ty::Scalar(s) => scalar_tag_lean(s), _ => "u32" };
+                format!("(opaque {st})")
+            }
+            PureExpr::RecordLit { fields, .. } | PureExpr::SumLit { fields, .. } => {
+                for fe in fields {
+                    let _ = self.ser_cexpr(fe, hyps);
+                }
+                "(opaque u32)".into()
+            }
+            PureExpr::Unary { expr, .. } => {
+                let _ = self.ser_cexpr(expr, hyps);
+                let st = match e.ty() { Ty::Scalar(s) => scalar_tag_lean(s), _ => "u32" };
+                format!("(opaque {st})")
+            }
             _ => {
                 let st = match e.ty() { Ty::Scalar(s) => scalar_tag_lean(s), _ => "u32" };
                 format!("(opaque {st})")
@@ -395,7 +308,8 @@ impl<'a> FnWitnessBuilder<'a> {
                     vec![LinExprLocal::mk_le(&b, &a, 0)]
                 } else { vec![] }
             }
-            (PureExpr::Binary { op: BinOp::Eq, lhs, rhs, .. }, true) => {
+            (PureExpr::Binary { op: BinOp::Eq, lhs, rhs, .. }, true)
+            | (PureExpr::Binary { op: BinOp::Ne, lhs, rhs, .. }, false) => {
                 if let (Some(a), Some(b)) = (self.linearize_exact(lhs), self.linearize_exact(rhs)) {
                     vec![LinExprLocal::mk_le(&a, &b, 0), LinExprLocal::mk_le(&b, &a, 0)]
                 } else { vec![] }
@@ -545,6 +459,26 @@ impl<'a> FnWitnessBuilder<'a> {
         out
     }
 
+    /// Always keep declared scalar & length type-range invariants (`MIN_T <= v <= MAX_T`) as
+    /// fallback candidates at cutpoints so downstream unsigned variables never lose `0 <= v`!
+    fn all_type_range_invs(&self) -> Vec<LinIneq> {
+        let mut out = Vec::new();
+        for (&lid, &v) in &self.vmap.local_var {
+            if let Ty::Scalar(sc) = self.f.locals[lid.0 as usize].ty {
+                out.extend(var_range_hyps(v, sc));
+            }
+        }
+        for (&lid, &lv) in &self.vmap.len_var {
+            let max_len = match self.f.locals[lid.0 as usize].ty {
+                Ty::FixedArray { len, .. } => len as i128,
+                Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => i32::MAX as i128,
+                _ => u32::MAX as i128,
+            };
+            out.extend(len_range_hyps(lv, max_len));
+        }
+        out
+    }
+
     fn ser_stmts(
         &mut self,
         stmts: &[IrStmt],
@@ -670,6 +604,10 @@ impl<'a> FnWitnessBuilder<'a> {
                     let w = needle.len().max(1) as i128;
                     self.prove_range(sid, hyps, index, w, lv, false);
                     out.push(format!("(chk {sid} {is} {w} {lv} false)"));
+                    if let Some(ie) = self.linearize_exact(index) {
+                        hyps.push(LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: 0 }, &ie, 0));
+                        hyps.push(LinExprLocal::mk_le(&ie.add(&LinExprLocal { terms: vec![], c: w }), &LinExprLocal { terms: vec![(lv, 1)], c: 0 }, 0));
+                    }
                 }
                 IrStmt::SliceReadLe { dst, slice, index, width, .. } => {
                     let sid = self.alloc_site();
@@ -678,6 +616,10 @@ impl<'a> FnWitnessBuilder<'a> {
                     let w = *width as i128;
                     self.prove_range(sid, hyps, index, w, lv, false);
                     out.push(format!("(chk {sid} {is} {w} {lv} false)"));
+                    if let Some(ie) = self.linearize_exact(index) {
+                        hyps.push(LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: 0 }, &ie, 0));
+                        hyps.push(LinExprLocal::mk_le(&ie.add(&LinExprLocal { terms: vec![], c: w }), &LinExprLocal { terms: vec![(lv, 1)], c: 0 }, 0));
+                    }
                     if let Some(&dv) = self.vmap.local_var.get(dst) {
                         let st = match self.f.locals[dst.0 as usize].ty { Ty::Scalar(sc) => sc, _ => ScalarTy::U32 };
                         out.push(format!("(assign {dv} {} (opaque {}))", scalar_tag_lean(st), scalar_tag_lean(st)));
@@ -693,6 +635,10 @@ impl<'a> FnWitnessBuilder<'a> {
                     let lv = self.vmap.len_var.get(slice).copied().unwrap_or(0);
                     self.prove_range(sid, hyps, index, 16, lv, false);
                     out.push(format!("(chk {sid} {is} 16 {lv} false)"));
+                    if let Some(ie) = self.linearize_exact(index) {
+                        hyps.push(LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: 0 }, &ie, 0));
+                        hyps.push(LinExprLocal::mk_le(&ie.add(&LinExprLocal { terms: vec![], c: 16 }), &LinExprLocal { terms: vec![(lv, 1)], c: 0 }, 0));
+                    }
                 }
                 IrStmt::SliceTail { dst, slice, off, .. } => {
                     let sid = self.alloc_site();
@@ -768,6 +714,10 @@ impl<'a> FnWitnessBuilder<'a> {
                     let lv = self.vmap.len_var.get(arena).copied().unwrap_or(0);
                     self.prove_range(sid, hyps, index, 1, lv, false);
                     out.push(format!("(chk {sid} {is} 1 {lv} false)"));
+                    if let Some(ie) = self.linearize_exact(index) {
+                        hyps.push(LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: 0 }, &ie, 0));
+                        hyps.push(LinExprLocal::mk_le(&ie.add(&LinExprLocal { terms: vec![], c: 1 }), &LinExprLocal { terms: vec![(lv, 1)], c: 0 }, 0));
+                    }
                     if let Some(&dv) = self.vmap.local_var.get(dst) {
                         let st = match self.f.locals[dst.0 as usize].ty { Ty::Scalar(sc) => sc, _ => ScalarTy::U32 };
                         out.push(format!("(assign {dv} {} (opaque {}))", scalar_tag_lean(st), scalar_tag_lean(st)));
@@ -784,6 +734,10 @@ impl<'a> FnWitnessBuilder<'a> {
                     let lv = self.vmap.len_var.get(arena).copied().unwrap_or(0);
                     self.prove_range(sid, hyps, index, 1, lv, false);
                     out.push(format!("(chk {sid} {is} 1 {lv} false)"));
+                    if let Some(ie) = self.linearize_exact(index) {
+                        hyps.push(LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: 0 }, &ie, 0));
+                        hyps.push(LinExprLocal::mk_le(&ie.add(&LinExprLocal { terms: vec![], c: 1 }), &LinExprLocal { terms: vec![(lv, 1)], c: 0 }, 0));
+                    }
                 }
                 IrStmt::If { cond, then_body, else_body, .. } => {
                     let cs = self.ser_cond(cond, hyps);
@@ -792,16 +746,19 @@ impl<'a> FnWitnessBuilder<'a> {
                     h_t.extend(self.cond_to_hyps(cond, true));
                     let mut o_t = oct.clone();
                     assume_cond(&mut o_t, cond, true, &self.vmap);
-                    let tb = self.ser_stmts_with_breaks(then_body, &mut h_t, &mut o_t, break_cut, cont_cut, tag + 10, break_hyps_out);
+                    let tb = self.ser_stmts_with_breaks(then_body, &mut h_t, &mut o_t, break_cut, cont_cut, jcut * 100_000 + 10_000, break_hyps_out);
 
                     let mut h_e = hyps.clone();
                     h_e.extend(self.cond_to_hyps(cond, false));
                     let mut o_e = oct.clone();
                     assume_cond(&mut o_e, cond, false, &self.vmap);
-                    let eb = self.ser_stmts_with_breaks(else_body, &mut h_e, &mut o_e, break_cut, cont_cut, tag + 20, break_hyps_out);
+                    let eb = self.ser_stmts_with_breaks(else_body, &mut h_e, &mut o_e, break_cut, cont_cut, jcut * 100_000 + 50_000, break_hyps_out);
 
                     let joined_oct = o_t.join(&o_e);
-                    let join_invs = self.extract_cut_invs(&joined_oct);
+                    let mut join_invs = self.extract_cut_invs(&joined_oct);
+                    if join_invs.is_empty() {
+                        join_invs = self.all_type_range_invs();
+                    }
                     // Keep ONLY cutpoint invariants provable from BOTH branches!
                     let mut kept = Vec::new();
                     let mut ct = Vec::new();
@@ -849,31 +806,49 @@ impl<'a> FnWitnessBuilder<'a> {
                     };
                     let guard_hyps = self.cond_to_hyps(&guard_expr, true);
 
-                    let mut body_hyps = head_invs.clone();
-                    body_hyps.extend(guard_hyps.clone());
-                    let mut body_oct = loop_oct.clone();
-                    assume_cond(&mut body_oct, &guard_expr, true, &self.vmap);
-                    let b_stmts = self.ser_stmts(body, &mut body_hyps, &mut body_oct, Some(ecut), Some(hcut), tag + 30);
-
-                    let mut back_hyps: Vec<LinIneq> = body_hyps.iter().map(|h| shift_var_in_ineq(iv_v, 1, h)).collect();
-                    back_hyps.extend(var_range_hyps(iv_v, iv_ty));
-                    let mut kept_head = Vec::new();
-                    let mut c_entry = Vec::new();
-                    let mut c_back = Vec::new();
-                    for inv in &head_invs {
-                        if let (Some(pe), Some(pb)) =
-                            (extract_proof_cert(&entry_hyps, inv), extract_proof_cert(&back_hyps, inv))
-                        {
-                            kept_head.push(inv.clone());
-                            c_entry.push(pe);
-                            c_back.push(pb);
+                    let mut kept_head = head_invs;
+                    let mut saved_break_hyps = Vec::new();
+                    let (b_stmts, c_entry, c_back) = loop {
+                        let (ss0, sc0, cp0, sct0, cct0, ec0, wc0) = (
+                            self.next_site, self.next_cut, self.cutpoints.len(),
+                            self.site_certs.len(), self.cut_certs.len(), self.ens_certs.len(), self.wrap_certs.len(),
+                        );
+                        saved_break_hyps.clear();
+                        let mut body_hyps = kept_head.clone();
+                        body_hyps.extend(guard_hyps.clone());
+                        let mut body_oct = loop_oct.clone();
+                        assume_cond(&mut body_oct, &guard_expr, true, &self.vmap);
+                        let bs = self.ser_stmts_with_breaks(
+                            body, &mut body_hyps, &mut body_oct, Some(ecut), Some(hcut), hcut * 100_000 + 10_000, &mut saved_break_hyps,
+                        );
+                        let mut back_hyps: Vec<LinIneq> = body_hyps.iter().map(|h| shift_var_in_ineq(iv_v, 1, h)).collect();
+                        back_hyps.extend(var_range_hyps(iv_v, iv_ty));
+                        let (mut next_kept, mut ce, mut cb) = (Vec::new(), Vec::new(), Vec::new());
+                        for inv in &kept_head {
+                            if let (Some(pe), Some(pb)) = (extract_proof_cert(&entry_hyps, inv), extract_proof_cert(&back_hyps, inv)) {
+                                next_kept.push(inv.clone()); ce.push(pe); cb.push(pb);
+                            }
                         }
-                    }
-                    // Exit cutpoint = normal exit (`head ∧ iv ≥ end`).
+                        if next_kept.len() == kept_head.len() { break (bs, ce, cb); }
+                        self.next_site = ss0; self.next_cut = sc0; self.cutpoints.truncate(cp0);
+                        self.site_certs.truncate(sct0); self.cut_certs.truncate(cct0);
+                        self.ens_certs.truncate(ec0); self.wrap_certs.truncate(wc0);
+                        kept_head = next_kept;
+                    };
                     let mut norm_exit = kept_head.clone();
                     norm_exit.extend(self.cond_to_hyps(&guard_expr, false));
-                    let exit_invs = kept_head.clone();
-                    let c_exit = self.prove_goals(&norm_exit, &exit_invs);
+                    let mut exit_invs = Vec::new();
+                    let mut c_exit = Vec::new();
+                    for inv in &kept_head {
+                        if let Some(pn) = extract_proof_cert(&norm_exit, inv) {
+                            if saved_break_hyps.iter().all(|bh| extract_proof_cert(bh, inv).is_some()) {
+                                exit_invs.push(inv.clone()); c_exit.push(pn);
+                            }
+                        }
+                    }
+                    if saved_break_hyps.len() > 1 { exit_invs.clear(); c_exit.clear(); }
+                    let c_brk = saved_break_hyps.first().map(|bh0| self.prove_goals(bh0, &exit_invs)).unwrap_or_default();
+                    self.cut_certs.push(((ecut, 1), c_brk));
 
                     self.cutpoints.push((hcut, kept_head));
                     self.cut_certs.push(((hcut, 0), c_entry));
@@ -896,65 +871,42 @@ impl<'a> FnWitnessBuilder<'a> {
                     // Compute initial loop-head cutpoint from entry + converged bounds, THEN
                     // re-check body with ONLY the surviving jointly-inductive cutpoint!
                     let mut head_invs = self.extract_cut_invs(&loop_oct);
+                    for tr in self.all_type_range_invs() {
+                        if !head_invs.contains(&tr) {
+                            head_invs.push(tr);
+                        }
+                    }
                     head_invs.retain(|inv| extract_proof_cert(hyps, inv).is_some());
 
-                    let cs = self.ser_cond(cond, &head_invs);
                     let mut saved_break_hyps = Vec::new();
                     let mut kept_head = head_invs;
-                    let mut c_entry;
-                    let mut c_back;
-                    let mut b_stmts;
-                    // Run up to 3 joint-inductiveness pruning rounds (with rollback of emitted
-                    // sites/cuts on retry!) so every `head_invs` fact Lean sees at `headCut` is
-                    // guaranteed 100% jointly inductive AND matches the body's hypothesis indices!
-                    loop {
-                        let snap_site = self.next_site;
-                        let snap_cut = self.next_cut;
-                        let snap_cp = self.cutpoints.len();
-                        let snap_sc = self.site_certs.len();
-                        let snap_cc = self.cut_certs.len();
-                        let snap_ec = self.ens_certs.len();
-                        let snap_wc = self.wrap_certs.len();
+                    let mut cs;
+                    let (b_stmts, c_entry, c_back) = loop {
+                        let (ss0, sc0, cp0, sct0, cct0, ec0, wc0) = (
+                            self.next_site, self.next_cut, self.cutpoints.len(),
+                            self.site_certs.len(), self.cut_certs.len(), self.ens_certs.len(), self.wrap_certs.len(),
+                        );
                         saved_break_hyps.clear();
-
+                        cs = self.ser_cond(cond, &kept_head);
                         let mut body_hyps = kept_head.clone();
                         body_hyps.extend(self.cond_to_hyps(cond, true));
                         let mut body_oct = loop_oct.clone();
                         assume_cond(&mut body_oct, cond, true, &self.vmap);
-                        b_stmts = self.ser_stmts_with_breaks(
-                            body,
-                            &mut body_hyps,
-                            &mut body_oct,
-                            Some(ecut),
-                            Some(hcut),
-                            tag + 40,
-                            &mut saved_break_hyps,
+                        let bs = self.ser_stmts_with_breaks(
+                            body, &mut body_hyps, &mut body_oct, Some(ecut), Some(hcut), hcut * 100_000 + 10_000, &mut saved_break_hyps,
                         );
-                        let mut next_kept = Vec::new();
-                        c_entry = Vec::new();
-                        c_back = Vec::new();
+                        let (mut next_kept, mut ce, mut cb) = (Vec::new(), Vec::new(), Vec::new());
                         for inv in &kept_head {
-                            if let (Some(pe), Some(pb)) =
-                                (extract_proof_cert(hyps, inv), extract_proof_cert(&body_hyps, inv))
-                            {
-                                next_kept.push(inv.clone());
-                                c_entry.push(pe);
-                                c_back.push(pb);
+                            if let (Some(pe), Some(pb)) = (extract_proof_cert(hyps, inv), extract_proof_cert(&body_hyps, inv)) {
+                                next_kept.push(inv.clone()); ce.push(pe); cb.push(pb);
                             }
                         }
-                        if next_kept.len() == kept_head.len() {
-                            break;
-                        }
-                        // Rollback witness state and re-run body with the smaller jointly-inductive `next_kept`!
-                        self.next_site = snap_site;
-                        self.next_cut = snap_cut;
-                        self.cutpoints.truncate(snap_cp);
-                        self.site_certs.truncate(snap_sc);
-                        self.cut_certs.truncate(snap_cc);
-                        self.ens_certs.truncate(snap_ec);
-                        self.wrap_certs.truncate(snap_wc);
+                        if next_kept.len() == kept_head.len() { break (bs, ce, cb); }
+                        self.next_site = ss0; self.next_cut = sc0; self.cutpoints.truncate(cp0);
+                        self.site_certs.truncate(sct0); self.cut_certs.truncate(cct0);
+                        self.ens_certs.truncate(ec0); self.wrap_certs.truncate(wc0);
                         kept_head = next_kept;
-                    }
+                    };
                     // Exit cutpoint MUST be provable from BOTH normal exit (`head ∧ ¬cond`) AND every `break`!
                     let mut norm_exit = kept_head.clone();
                     norm_exit.extend(self.cond_to_hyps(cond, false));
@@ -971,12 +923,25 @@ impl<'a> FnWitnessBuilder<'a> {
                             }
                         }
                     }
-                    // When multiple breaks exist, keep ONLY exit_invs provable with one uniform cert or empty!
                     if saved_break_hyps.len() > 1 {
-                        exit_invs.clear();
-                        c_exit_norm.clear();
-                    }
-                    if let Some(bh0) = saved_break_hyps.first() {
+                        // Multiple `break` exits: `Checker.lean` checks every break with the same `(ecut, 1)` cert!
+                        // Keep any `inv` whose `extract_proof_cert(bh0, inv)` ALSO verifies on ALL other breaks!
+                        let mut uniform_invs = Vec::new();
+                        let mut uniform_norm = Vec::new();
+                        let mut uniform_brk = Vec::new();
+                        for (inv, pn) in exit_invs.into_iter().zip(c_exit_norm.into_iter()) {
+                            if let Some(pb0) = extract_proof_cert(&saved_break_hyps[0], &inv) {
+                                if saved_break_hyps[1..].iter().all(|bh| pb0.verify(bh, &inv)) {
+                                    uniform_invs.push(inv);
+                                    uniform_norm.push(pn);
+                                    uniform_brk.push(pb0);
+                                }
+                            }
+                        }
+                        exit_invs = uniform_invs;
+                        c_exit_norm = uniform_norm;
+                        self.cut_certs.push(((ecut, 1), uniform_brk));
+                    } else if let Some(bh0) = saved_break_hyps.first() {
                         let c_brk = self.prove_goals(bh0, &exit_invs);
                         self.cut_certs.push(((ecut, 1), c_brk));
                     } else {
@@ -1128,8 +1093,62 @@ impl<'a> FnWitnessBuilder<'a> {
                     let inner = self.ser_stmts_with_breaks(body, hyps, oct, break_cut, cont_cut, tag + 60, break_hyps_out);
                     out.extend(inner);
                 }
-                IrStmt::FieldAssign { .. }
-                | IrStmt::V128Or { .. }
+                IrStmt::Match { scrutinee, arms, .. } => {
+                    let _ = self.ser_cexpr(scrutinee, hyps);
+                    for arm in arms {
+                        let (mut ah, mut ao) = (hyps.clone(), oct.clone());
+                        let _ = self.ser_stmts_with_breaks(&arm.body, &mut ah, &mut ao, break_cut, cont_cut, tag + 70, break_hyps_out);
+                    }
+                }
+                IrStmt::SwitchInt { scrutinee, arms, default, .. } => {
+                    let _ = self.ser_cexpr(scrutinee, hyps);
+                    // Lower `SwitchInt` in EXACT forward arm order (`arms[0], arms[1], ..., default`)
+                    // matching `lean_mask.rs`'s `SiteId` traversal 1-to-1!
+                    let mut arm_parts: Vec<(String, Vec<String>, u32)> = Vec::with_capacity(arms.len());
+                    let mut joined_oct = oct.clone();
+                    for arm in arms {
+                        let jcut = self.alloc_cut();
+                        let cond_s = if let [val] = arm.values.as_slice() {
+                            let ss = self.ser_cexpr(scrutinee, hyps);
+                            let st = match scrutinee.ty() { Ty::Scalar(sc) => scalar_tag_lean(sc), _ => "u32" };
+                            format!("(eq {ss} (lit {val} {st}))")
+                        } else {
+                            "opaque".into()
+                        };
+                        let (mut ah, mut ao) = (hyps.clone(), oct.clone());
+                        if let ([val], Some(sv)) = (arm.values.as_slice(), expr_as_var(scrutinee, &self.vmap)) {
+                            ah.push(LinIneq::from_terms([(sv, 1)], *val));
+                            ah.push(LinIneq::from_terms([(sv, -1)], -*val));
+                            ao.add_range(sv, *val, *val);
+                        }
+                        let ab = self.ser_stmts_with_breaks(&arm.body, &mut ah, &mut ao, break_cut, cont_cut, jcut * 100_000 + 10_000, break_hyps_out);
+                        self.cutpoints.push((jcut, vec![]));
+                        self.cut_certs.push(((jcut, 0), vec![]));
+                        self.cut_certs.push(((jcut, 1), vec![]));
+                        joined_oct = joined_oct.join(&ao);
+                        arm_parts.push((cond_s, ab, jcut));
+                    }
+                    let (mut dh, mut do_) = (hyps.clone(), oct.clone());
+                    let def_tag = arm_parts.last().map(|p| p.2 * 100_000 + 50_000).unwrap_or(tag + 80);
+                    let mut nested = self.ser_stmts_with_breaks(default, &mut dh, &mut do_, break_cut, cont_cut, def_tag, break_hyps_out);
+                    joined_oct = joined_oct.join(&do_);
+                    for (cond_s, ab, jcut) in arm_parts.into_iter().rev() {
+                        nested = vec![format!("(if {cond_s} ({}) ({}) {jcut})", ab.join(" "), nested.join(" "))];
+                    }
+                    out.extend(nested);
+                    *hyps = vec![];
+                    *oct = joined_oct;
+                }
+                IrStmt::FieldAssign { value, .. } | IrStmt::Give { value, .. } => {
+                    let _ = self.ser_cexpr(value, hyps);
+                }
+                IrStmt::Fail { value, .. } => {
+                    let _ = self.ser_cexpr(value, hyps);
+                    *hyps = vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }];
+                    *oct = ClosedOctagon::bottom(self.vmap.n());
+                    out.push("(ret _)".into());
+                }
+                IrStmt::V128Or { .. }
                 | IrStmt::V128AllAscii { .. }
                 | IrStmt::ArenaNew { .. }
                 | IrStmt::ArenaPush { .. }
@@ -1143,10 +1162,6 @@ impl<'a> FnWitnessBuilder<'a> {
                 | IrStmt::CageStoreBarrier { .. }
                 | IrStmt::BuiltinCall { .. }
                 | IrStmt::Tailcall { .. }
-                | IrStmt::Match { .. }
-                | IrStmt::SwitchInt { .. }
-                | IrStmt::Give { .. }
-                | IrStmt::Fail { .. }
                 | IrStmt::DropLocal { .. } => {}
             }
             // Track exact emitted Lean stmt count so `tag` stays 100% aligned with `Checker.lean`'s

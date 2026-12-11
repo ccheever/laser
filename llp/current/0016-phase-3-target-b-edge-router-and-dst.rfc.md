@@ -1,1 +1,0 @@
-../0016-phase-3-target-b-edge-router-and-dst.rfc.md

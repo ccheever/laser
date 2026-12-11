@@ -232,6 +232,10 @@ pub(crate) struct FnVerifier<'a> {
     pub(crate) residuals: Vec<ResidualObligation>,
     pub(crate) ensures_verdicts: Vec<ClauseVerdict>,
     pub(crate) facts_by_line: BTreeMap<u32, Vec<String>>,
+    /// Maps local `RecordLit`/`SumLit` bindings for sound `WhenIs` postcondition unfolding (`LLP 0018.000 §1.4`).
+    pub(crate) record_defs: BTreeMap<LocalId, PureExpr>,
+    /// Linear multi-variable invariants proved alongside the Octagon (e.g. `path_off + path_len <= pos`).
+    pub(crate) extra_lin_invs: Vec<crate::farkas::LinIneq>,
 }
 
 fn verify_function(
@@ -304,6 +308,8 @@ fn verify_function(
         residuals: Vec::new(),
         ensures_verdicts: init_verdicts,
         facts_by_line: BTreeMap::new(),
+        record_defs: BTreeMap::new(),
+        extra_lin_invs: Vec::new(),
     };
 
     // Flag any non-octagonal `ensures:` clauses honestly as `Unsupported` (`LLP 0018.000 §1.1`)!
@@ -377,8 +383,14 @@ impl<'a> FnVerifier<'a> {
                 IrStmt::Let { dst, value, span } | IrStmt::Assign { dst, value, span } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(value, oct);
+                    if matches!(value, PureExpr::RecordLit { .. } | PureExpr::SumLit { .. }) {
+                        self.record_defs.insert(*dst, value.clone());
+                    } else {
+                        self.record_defs.remove(dst);
+                    }
                     if let Some(&v) = self.vmap.local_var.get(dst) {
                         self.apply_var_assign(v, value, oct);
+                        self.update_extra_lin_assign(v, value, oct);
                     }
                     // Seed exact constant length for `Slice[u8]` locals initialized from a ROM
                     // byte slice (`const OPCODE_ROM: Slice[u8] = b"..."`), `ByteStr` literal,
@@ -765,12 +777,43 @@ impl<'a> FnVerifier<'a> {
                 } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(cond, oct);
+                    let saved_lin = self.extra_lin_invs.clone();
+                    let saved_rec = self.record_defs.clone();
                     let mut then_oct = oct.clone();
                     let mut else_oct = oct.clone();
                     assume_cond(&mut then_oct, cond, true, &self.vmap);
                     assume_cond(&mut else_oct, cond, false, &self.vmap);
                     self.exec_stmts_flow(then_body, &mut then_oct, break_states, cont_states);
+                    let then_lin = self.extra_lin_invs.clone();
+                    self.extra_lin_invs = saved_lin;
+                    self.record_defs = saved_rec.clone();
                     self.exec_stmts_flow(else_body, &mut else_oct, break_states, cont_states);
+                    let else_lin = self.extra_lin_invs.clone();
+                    // Join `extra_lin_invs`: keep any invariant (including weakened `+1` shift candidates
+                    // like `path_off + path_len <= pos + 1`!) entailed by BOTH reachable branches!
+                    let mut candidates: Vec<crate::farkas::LinIneq> = Vec::new();
+                    for inv in then_lin.iter().chain(else_lin.iter()) {
+                        if !candidates.contains(inv) {
+                            candidates.push(inv.clone());
+                        }
+                        let mut relaxed = inv.clone();
+                        relaxed.rhs = relaxed.rhs.saturating_add(1);
+                        if !candidates.contains(&relaxed) {
+                            candidates.push(relaxed);
+                        }
+                    }
+                    let mut joined_lin = Vec::new();
+                    for inv in candidates {
+                        let ok_t = then_oct.is_bottom()
+                            || self.entails_lin_ineq(&then_oct, &then_lin, &inv);
+                        let ok_e = else_oct.is_bottom()
+                            || self.entails_lin_ineq(&else_oct, &else_lin, &inv);
+                        if ok_t && ok_e && !joined_lin.contains(&inv) {
+                            joined_lin.push(inv);
+                        }
+                    }
+                    self.extra_lin_invs = joined_lin;
+                    self.record_defs = saved_rec;
                     *oct = then_oct.join(&else_oct);
                 }
                 IrStmt::ForCounted {
@@ -878,12 +921,15 @@ impl<'a> FnVerifier<'a> {
 
                     // Jointly-inductive preservation fixed point (`LLP 0018.000 §1.1`, Astra Pass 2 #1):
                     // drop any failing invariant and re-check the surviving set until jointly inductive!
+                    let saved_outer_lin = self.extra_lin_invs.clone();
                     let mut surviving = entry_valid;
                     while !surviving.is_empty() {
                         let mut check_oct = loop_head.clone();
                         assume_lt_expr(&mut check_oct, iv_v, end, &self.vmap);
+                        self.extra_lin_invs.clear();
                         for &ii in &surviving {
                             assume_cond(&mut check_oct, &invariants[ii], true, &self.vmap);
+                            self.collect_extra_lin_cond(&invariants[ii]);
                         }
                         let mut dry = body.clone();
                         let saved_tot = self.checks_total;
@@ -899,6 +945,7 @@ impl<'a> FnVerifier<'a> {
                             check_oct = check_oct.join(&cs);
                         }
                         check_oct.assign_increment(iv_v, 1);
+                        self.shift_extra_lin(iv_v, 1);
                         let mut next_surv = Vec::new();
                         for &ii in &surviving {
                             if self.entails_cond(&check_oct, &invariants[ii]) {
@@ -922,8 +969,10 @@ impl<'a> FnVerifier<'a> {
                     }
 
                     // Final check pass on real `body` — ONLY assumes jointly-inductive `surviving` invariants!
+                    self.extra_lin_invs.clear();
                     for &ii in &surviving {
                         assume_cond(&mut loop_head, &invariants[ii], true, &self.vmap);
+                        self.collect_extra_lin_cond(&invariants[ii]);
                     }
                     let mut body_oct = loop_head.clone();
                     assume_lt_expr(&mut body_oct, iv_v, end, &self.vmap);
@@ -931,6 +980,7 @@ impl<'a> FnVerifier<'a> {
                     let mut final_conts = Vec::new();
                     self.exec_stmts_flow(body, &mut body_oct, &mut final_breaks, &mut final_conts);
                     loop_breaks.extend(final_breaks);
+                    self.extra_lin_invs = saved_outer_lin;
 
                     // Sound loop exit state = normal exit (`iv >= end`) JOIN all `break` states!
                     let mut normal_exit = loop_head;

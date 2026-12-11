@@ -286,14 +286,18 @@ fn step_43_corpus_coverage_curve_and_8_adversarial_witness_mutations() {
     let tmp = std::env::temp_dir().join(format!("laser_lean_43_{}", std::process::id()));
     let _ = std::fs::create_dir_all(&tmp);
 
-    // 1. Measure & publish Lean-certified deletion coverage across `examples/`, `std/`, and Target B!
+    // 1. Measure & publish Lean-certified deletion coverage across `examples/`, `std/`, Target A, and Target B!
     let corpus_files = [
         "examples/slab_scan.lsr",
+        "examples/http_head.lsr",
         "std/fmt_bytes.lsr",
         "std/sha256.lsr",
         "targets/target_b_edge_router/laser/http1_parse.lsr",
         "targets/target_b_edge_router/laser/webhook_json.lsr",
         "targets/target_b_edge_router/laser/conn_machine.lsr",
+        "targets/target_a1_seam/laser/ascii_simd.lsr",
+        "targets/target_a1_seam/laser/ibsl_v1.lsr",
+        "targets/target_a3_dispatch/laser/dispatch_arith_laser.lsr",
     ];
     let mut grand_approved = 0u32;
     let mut grand_total = 0u32;
@@ -323,6 +327,22 @@ fn step_43_corpus_coverage_curve_and_8_adversarial_witness_mutations() {
             ms
         );
         assert!(ms < 200.0, "Lean check exceeded latency budget on {rel}: {ms:.1} ms");
+        // Hard regression gates: `slab_scan`, `std/fmt_bytes`, `std/sha256`, and all 3 Target B modules MUST be 100%!
+        if matches!(
+            rel,
+            "examples/slab_scan.lsr"
+                | "std/fmt_bytes.lsr"
+                | "std/sha256.lsr"
+                | "targets/target_b_edge_router/laser/http1_parse.lsr"
+                | "targets/target_b_edge_router/laser/webhook_json.lsr"
+                | "targets/target_b_edge_router/laser/conn_machine.lsr"
+                | "targets/target_a3_dispatch/laser/dispatch_arith_laser.lsr"
+        ) {
+            assert_eq!(
+                mask.approved_sites, mask.total_sites,
+                "{rel} MUST stay at 100% Lean-certified site coverage!"
+            );
+        }
         grand_approved += mask.approved_sites;
         grand_total += mask.total_sites;
     }

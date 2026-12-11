@@ -106,7 +106,17 @@ def condHyps (cond : Cond) (wantTrue : Bool) : List LinIneq :=
       match linearizeExact l, linearizeExact r with
       | some a, some b => [mkLe b a 0]
       | _, _ => []
+  | .eq l r, false =>
+      -- Sound inequality sharpening for unsigned/bounded vars: if `l == c` is false and we know
+      -- `c ≤ l` (or `l ≤ c`), `l ≠ c` is NOT a single linear inequality; handled via `ne` / `if`.
+      -- However, for `x == 0` false when `x : u32` (`x ≥ 0`), `x ≠ 0` implies `x ≥ 1` ONLY WITH `x ≥ 0`!
+      -- Sound purely local rule: `condHyps` must hold for ANY `ρ` satisfying `evalCond ρ cond = false`!
+      []
   | .eq l r, true =>
+      match linearizeExact l, linearizeExact r with
+      | some a, some b => [mkLe a b 0, mkLe b a 0]
+      | _, _ => []
+  | .ne l r, false =>
       match linearizeExact l, linearizeExact r with
       | some a, some b => [mkLe a b 0, mkLe b a 0]
       | _, _ => []
@@ -345,8 +355,8 @@ def checkOneStmt (callees : List (FnIr × List Nat)) (fn : FnIr) (w : FnWitness)
       { cutsOk := true, postHyps := post, sites := [], ensOk := ensAlive }
   | .ifElse cond tb eb joinCut =>
       let cs := checkCondSites hyps w cond
-      let rT := checkStmts callees fn w breakCut contCut (hyps ++ condHyps cond true) tb ensAlive (tagBase + 10)
-      let rE := checkStmts callees fn w breakCut contCut (hyps ++ condHyps cond false) eb rT.ensOk (tagBase + 20)
+      let rT := checkStmts callees fn w breakCut contCut (hyps ++ condHyps cond true) tb ensAlive (joinCut * 100000 + 10000)
+      let rE := checkStmts callees fn w breakCut contCut (hyps ++ condHyps cond false) eb rT.ensOk (joinCut * 100000 + 50000)
       let joinInv := lookupCut w joinCut
       let okT := checkAllGoals rT.postHyps joinInv (lookupCutCerts w joinCut 0)
       let okE := checkAllGoals rE.postHyps joinInv (lookupCutCerts w joinCut 1)
@@ -360,7 +370,7 @@ def checkOneStmt (callees : List (FnIr × List Nat)) (fn : FnIr) (w : FnWitness)
       let headInv := lookupCut w headCut
       let entryOk := checkAllGoals entryHyps headInv (lookupCutCerts w headCut 0)
       let guardHyps := condHyps (.lt (.var iv ivTy) endE) true
-      let rB := checkStmts callees fn w (some exitCut) (some headCut) (headInv ++ guardHyps) body ensAlive (tagBase + 30)
+      let rB := checkStmts callees fn w (some exitCut) (some headCut) (headInv ++ guardHyps) body ensAlive (headCut * 100000 + 10000)
       let backHyps := rB.postHyps.map (shiftVarInIneq iv 1) ++ varRangeHyps iv ivTy
       let backOk := checkAllGoals backHyps headInv (lookupCutCerts w headCut 1)
       let exitInv := lookupCut w exitCut
@@ -374,7 +384,7 @@ def checkOneStmt (callees : List (FnIr × List Nat)) (fn : FnIr) (w : FnWitness)
       let headInv := lookupCut w headCut
       let entryOk := checkAllGoals hyps headInv (lookupCutCerts w headCut 0)
       let cs := checkCondSites headInv w cond
-      let rB := checkStmts callees fn w (some exitCut) (some headCut) (headInv ++ condHyps cond true) body ensAlive (tagBase + 40)
+      let rB := checkStmts callees fn w (some exitCut) (some headCut) (headInv ++ condHyps cond true) body ensAlive (headCut * 100000 + 10000)
       let backOk := checkAllGoals rB.postHyps headInv (lookupCutCerts w headCut 1)
       let exitInv := lookupCut w exitCut
       let exitOk := checkAllGoals (headInv ++ condHyps cond false) exitInv (lookupCutCerts w exitCut 0)
