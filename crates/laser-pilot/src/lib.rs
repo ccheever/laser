@@ -9,12 +9,14 @@
 //! @ref LLP 0011.000#8-phase-1-hand-off-checklist — Pilot checked oracle & PBT falsifier
 
 mod eval_pure;
+mod trace_sched;
 
 use std::collections::BTreeMap;
 
 use laser_ir::*;
 
 pub use eval_pure::{falsify_scalar_fn, FalsifyCounterexample};
+pub use trace_sched::{PilotTraceFnSpec, PilotTraceSchedule};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Val {
@@ -79,6 +81,10 @@ pub struct PilotState<'a> {
     /// Optional Lean `Oracle` trace recorder (`I <int>` / `B 0|1` lines matching `Semantics.lean`
     /// opaque loads, opaque branches, and havocked post-states for `--eval-trace` 4th-arm parity!).
     trace: Option<Vec<String>>,
+    /// Optional `witness.rs`-computed tracked-variable schedule (`LLP 0020.000 §1.3`).
+    pub(crate) trace_schedule: Option<PilotTraceSchedule>,
+    /// Intrinsic `SiteId` of the last trapping check (when available), for Oracle B SiteId parity!
+    last_trap_site: Option<u32>,
 }
 
 /// Mutable view alias provenance (`derived_local -> (root_local, byte/elem offset, len)`).
@@ -91,6 +97,8 @@ impl<'a> PilotState<'a> {
             program_modules: None,
             fuel_left: fuel_budget,
             trace: None,
+            trace_schedule: None,
+            last_trap_site: None,
         }
     }
 
@@ -100,6 +108,8 @@ impl<'a> PilotState<'a> {
             program_modules: Some(modules),
             fuel_left: fuel_budget,
             trace: None,
+            trace_schedule: None,
+            last_trap_site: None,
         }
     }
 
@@ -108,132 +118,42 @@ impl<'a> PilotState<'a> {
     /// programs (`LLP 0019.000 §1.1 Stage 5.0c`).
     pub fn eval_fn_with_trace(&mut self, fn_name: &str, args: &mut [Val]) -> (ExecOutcome, String) {
         self.trace = Some(Vec::new());
+        self.last_trap_site = None;
         let out = self.eval_fn(fn_name, args);
         let lines = self.trace.take().unwrap_or_default();
         (out, lines.join("\n"))
     }
 
-    fn record_int(&mut self, v: i128) {
+    /// Execute `fn_name` driven by `witness.rs`'s exact `VarMap` trace schedule (`LLP 0020.000 §1.3`).
+    /// Returns `(ExecOutcome, trace_text, last_trap_site_id)`.
+    pub fn eval_fn_with_schedule(
+        &mut self,
+        fn_name: &str,
+        args: &mut [Val],
+        schedule: PilotTraceSchedule,
+    ) -> (ExecOutcome, String, Option<u32>) {
+        self.trace_schedule = Some(schedule);
+        self.trace = Some(Vec::new());
+        self.last_trap_site = None;
+        let out = self.eval_fn(fn_name, args);
+        let lines = self.trace.take().unwrap_or_default();
+        self.trace_schedule = None;
+        (out, lines.join("\n"), self.last_trap_site)
+    }
+
+    pub fn last_trap_site(&self) -> Option<u32> {
+        self.last_trap_site
+    }
+
+    pub(crate) fn record_int(&mut self, v: i128) {
         if let Some(t) = &mut self.trace {
             t.push(format!("I {v}"));
         }
     }
 
-    fn record_bool(&mut self, b: bool) {
+    pub(crate) fn record_bool(&mut self, b: bool) {
         if let Some(t) = &mut self.trace {
             t.push(if b { "B 1".into() } else { "B 0".into() });
-        }
-    }
-
-    fn cond_is_opaque_in_check_ir(c: &PureExpr) -> bool {
-        match c {
-            PureExpr::Bool(_, _) => false,
-            PureExpr::Unary { op: laser_syntax::UnaryOp::Not, expr, .. } => {
-                Self::cond_is_opaque_in_check_ir(expr)
-            }
-            PureExpr::Binary {
-                op: laser_syntax::BinOp::And | laser_syntax::BinOp::Or,
-                lhs,
-                rhs,
-                ..
-            } => Self::cond_is_opaque_in_check_ir(lhs) || Self::cond_is_opaque_in_check_ir(rhs),
-            PureExpr::Binary {
-                op:
-                    laser_syntax::BinOp::Le
-                    | laser_syntax::BinOp::Lt
-                    | laser_syntax::BinOp::Ge
-                    | laser_syntax::BinOp::Gt
-                    | laser_syntax::BinOp::Eq
-                    | laser_syntax::BinOp::Ne,
-                lhs,
-                rhs,
-                ..
-            } => {
-                !lhs.ty().is_int() || !rhs.ty().is_int()
-            }
-            _ => true,
-        }
-    }
-
-    fn record_cond_trace(&mut self, cond: &PureExpr, f: &IrFunction, env: &[Val]) -> Result<bool, PilotTrap> {
-        match cond {
-            PureExpr::Unary { op: laser_syntax::UnaryOp::Not, expr, .. } => {
-                Ok(!self.record_cond_trace(expr, f, env)?)
-            }
-            PureExpr::Binary { op: laser_syntax::BinOp::And, lhs, rhs, .. } => {
-                let l = self.record_cond_trace(lhs, f, env)?;
-                if !l {
-                    return Ok(false);
-                }
-                self.record_cond_trace(rhs, f, env)
-            }
-            PureExpr::Binary { op: laser_syntax::BinOp::Or, lhs, rhs, .. } => {
-                let l = self.record_cond_trace(lhs, f, env)?;
-                if l {
-                    return Ok(true);
-                }
-                self.record_cond_trace(rhs, f, env)
-            }
-            PureExpr::Binary {
-                op:
-                    laser_syntax::BinOp::Le
-                    | laser_syntax::BinOp::Lt
-                    | laser_syntax::BinOp::Ge
-                    | laser_syntax::BinOp::Gt
-                    | laser_syntax::BinOp::Eq
-                    | laser_syntax::BinOp::Ne,
-                lhs,
-                rhs,
-                ..
-            } => {
-                let lv = self.eval_pure(lhs, f, env, None)?;
-                let rv = self.eval_pure(rhs, f, env, None)?;
-                let res = matches!(self.eval_pure(cond, f, env, None)?, Val::Bool(true));
-                // In `witness.rs`, `FieldGet` or float operands become `(opaque ty)` in `CheckIr`!
-                // Record exact operand values if either side lowers to `(opaque ...)`:
-                if self.trace.is_some() {
-                    let record_side = |e: &PureExpr, v: &Val, t: &mut Vec<String>| {
-                        if matches!(e, PureExpr::FieldGet { .. } | PureExpr::Float(_, _, _)) {
-                            match v {
-                                Val::Int(n) => t.push(format!("I {n}")),
-                                Val::Float(x) => t.push(format!("I {}", x.to_bits() as i128)),
-                                _ => t.push("I 0".into()),
-                            }
-                        } else if let PureExpr::Local(_, ty, _) = e {
-                            if !ty.is_int() {
-                                match v {
-                                    Val::Float(x) => t.push(format!("I {}", x.to_bits() as i128)),
-                                    _ => t.push("I 0".into()),
-                                }
-                            }
-                        }
-                    };
-                    if let Some(t) = &mut self.trace {
-                        // Note `Ge` / `Gt` swap `lhs` and `rhs` in `ser_cond`!
-                        if matches!(
-                            cond,
-                            PureExpr::Binary {
-                                op: laser_syntax::BinOp::Ge | laser_syntax::BinOp::Gt,
-                                ..
-                            }
-                        ) {
-                            record_side(rhs, &rv, t);
-                            record_side(lhs, &lv, t);
-                        } else {
-                            record_side(lhs, &lv, t);
-                            record_side(rhs, &rv, t);
-                        }
-                    }
-                }
-                Ok(res)
-            }
-            _ => {
-                let res = matches!(self.eval_pure(cond, f, env, None)?, Val::Bool(true));
-                if Self::cond_is_opaque_in_check_ir(cond) {
-                    self.record_bool(res);
-                }
-                Ok(res)
-            }
         }
     }
 
@@ -372,17 +292,35 @@ impl<'a> PilotState<'a> {
         for s in stmts {
             match s {
                 IrStmt::Let { dst, value, .. } | IrStmt::Assign { dst, value, .. } => {
-                    let val = self.eval_pure(value, f, env, None)?;
-                    if let Val::Int(n) = &val {
-                        let rhs_is_untracked_tmp = matches!(
-                            value,
-                            PureExpr::Local(src, _, _) if f.locals[src.0 as usize].name.starts_with("__t")
-                        );
-                        if (matches!(value, PureExpr::FieldGet { .. }) || rhs_is_untracked_tmp)
-                            && f.locals[dst.0 as usize].ty.is_int()
-                            && !f.locals[dst.0 as usize].name.starts_with("__t")
-                        {
-                            self.record_int(*n);
+                    let tracked_dst = self.is_tracked_local(f, *dst);
+                    let tracked_len_dst = self.is_tracked_len(f, *dst);
+                    let val = if self.trace.is_some()
+                        && (tracked_dst || trace_sched::expr_has_trap_site(value))
+                    {
+                        self.eval_pure_traced(value, f, env)?
+                    } else {
+                        self.eval_pure(value, f, env, None)?
+                    };
+                    // Match `witness_stmt.rs`: when `dst` is a tracked len_var assigned from a
+                    // non-Local/non-ROM/non-ByteStr/non-FixedZero or untracked Local, `witness_stmt.rs`
+                    // emits `(havoc ((dlv lo hi)))` -> record its resulting length!
+                    if self.trace.is_some() && !tracked_dst && tracked_len_dst {
+                        let emits_havoc = match value {
+                            PureExpr::RomRef { .. }
+                            | PureExpr::ByteStr(_, _)
+                            | PureExpr::FixedZero { .. } => false,
+                            PureExpr::Local(src, _, _) => !self.is_tracked_len(f, *src),
+                            _ => true,
+                        };
+                        if emits_havoc {
+                            let n = match &val {
+                                Val::Bytes(b) => b.len() as i128,
+                                Val::Slice(v) => v.len() as i128,
+                                Val::Arena { items, .. } => items.len() as i128,
+                                Val::Pool { len, .. } => *len as i128,
+                                _ => 0,
+                            };
+                            self.record_int(n);
                         }
                     }
                     env[dst.0 as usize] = val;
@@ -407,7 +345,11 @@ impl<'a> PilotState<'a> {
                     value,
                     ..
                 } => {
-                    let v = self.eval_pure(value, f, env, None)?;
+                    let v = if self.trace.is_some() && trace_sched::expr_has_trap_site(value) {
+                        self.eval_pure_traced(value, f, env)?
+                    } else {
+                        self.eval_pure(value, f, env, None)?
+                    };
                     if let Val::Record(_, fields) = &mut env[base.0 as usize] {
                         if let Some(slot) = fields.get_mut(*field_idx as usize) {
                             *slot = v;
@@ -415,13 +357,18 @@ impl<'a> PilotState<'a> {
                     }
                 }
                 IrStmt::SliceLoad {
-                    dst, slice, index, ..
+                    dst,
+                    slice,
+                    index,
+                    site_id,
+                    ..
                 } => {
                     // ALWAYS check bounds regardless of `unchecked` flag!
-                    let idx = self.eval_int(index, f, env)?;
+                    let idx = self.eval_int_traced(index, f, env)?;
                     let val = match &env[slice.0 as usize] {
                         Val::Slice(v) => {
                             if idx < 0 || (idx as usize) >= v.len() {
+                                self.last_trap_site = Some(*site_id);
                                 return Err(PilotTrap::Bounds {
                                     detail: format!("slice.at({idx}) out of bounds (len={})", v.len()),
                                 });
@@ -430,6 +377,7 @@ impl<'a> PilotState<'a> {
                         }
                         Val::Bytes(b) => {
                             if idx < 0 || (idx as usize) >= b.len() {
+                                self.last_trap_site = Some(*site_id);
                                 return Err(PilotTrap::Bounds {
                                     detail: format!("bytes.at({idx}) out of bounds (len={})", b.len()),
                                 });
@@ -440,9 +388,8 @@ impl<'a> PilotState<'a> {
                             return Err(PilotTrap::Unsupported(format!("slice load on {other:?}")));
                         }
                     };
-                    if let Val::Int(n) = &val {
-                        let dst_name = &f.locals[dst.0 as usize].name;
-                        if f.locals[dst.0 as usize].ty.is_int() && !dst_name.starts_with("__t") {
+                    if self.is_tracked_local(f, *dst) {
+                        if let Val::Int(n) = &val {
                             self.record_int(*n);
                         }
                     }
@@ -452,32 +399,41 @@ impl<'a> PilotState<'a> {
                     slice,
                     index,
                     value,
+                    site_id,
                     ..
                 } => {
-                    let idx = self.eval_int(index, f, env)?;
-                    let v = self.eval_pure(value, f, env, None)?;
-                    match &mut env[slice.0 as usize] {
-                        Val::Slice(arr) => {
-                            if idx < 0 || (idx as usize) >= arr.len() {
-                                return Err(PilotTrap::Bounds {
-                                    detail: format!("slice.set({idx}) out of bounds (len={})", arr.len()),
-                                });
-                            }
-                            arr[idx as usize] = v;
+                    let idx = self.eval_int_traced(index, f, env)?;
+                    match &env[slice.0 as usize] {
+                        Val::Slice(arr) if idx < 0 || (idx as usize) >= arr.len() => {
+                            self.last_trap_site = Some(*site_id);
+                            return Err(PilotTrap::Bounds {
+                                detail: format!("slice.set({idx}) out of bounds (len={})", arr.len()),
+                            });
                         }
+                        Val::Bytes(arr) if idx < 0 || (idx as usize) >= arr.len() => {
+                            self.last_trap_site = Some(*site_id);
+                            return Err(PilotTrap::Bounds {
+                                detail: format!("bytes.set({idx}) out of bounds (len={})", arr.len()),
+                            });
+                        }
+                        Val::Slice(_) | Val::Bytes(_) => {}
+                        other => {
+                            return Err(PilotTrap::Unsupported(format!("slice store on {other:?}")));
+                        }
+                    }
+                    let v = if self.trace.is_some() && trace_sched::expr_has_trap_site(value) {
+                        self.eval_pure_traced(value, f, env)?
+                    } else {
+                        self.eval_pure(value, f, env, None)?
+                    };
+                    match &mut env[slice.0 as usize] {
+                        Val::Slice(arr) => arr[idx as usize] = v,
                         Val::Bytes(arr) => {
-                            if idx < 0 || (idx as usize) >= arr.len() {
-                                return Err(PilotTrap::Bounds {
-                                    detail: format!("bytes.set({idx}) out of bounds (len={})", arr.len()),
-                                });
-                            }
                             if let Val::Int(n) = v {
                                 arr[idx as usize] = n as u8;
                             }
                         }
-                        other => {
-                            return Err(PilotTrap::Unsupported(format!("slice store on {other:?}")));
-                        }
+                        _ => unreachable!(),
                     }
                     Self::sync_view_to_root(*slice, env, aliases);
                 }
@@ -486,12 +442,14 @@ impl<'a> PilotState<'a> {
                     slice,
                     off,
                     writable,
+                    site_id,
                     ..
                 } => {
-                    let o = self.eval_int(off, f, env)?;
+                    let o = self.eval_int_traced(off, f, env)?;
                     let (sub, new_len) = match &env[slice.0 as usize] {
                         Val::Bytes(b) => {
                             if o < 0 || (o as usize) > b.len() {
+                                self.last_trap_site = Some(*site_id);
                                 return Err(PilotTrap::Bounds {
                                     detail: format!("slice.tail({o}) out of bounds (len={})", b.len()),
                                 });
@@ -502,6 +460,7 @@ impl<'a> PilotState<'a> {
                         }
                         Val::Slice(v) => {
                             if o < 0 || (o as usize) > v.len() {
+                                self.last_trap_site = Some(*site_id);
                                 return Err(PilotTrap::Bounds {
                                     detail: format!("slice.tail({o}) out of bounds (len={})", v.len()),
                                 });
@@ -524,12 +483,14 @@ impl<'a> PilotState<'a> {
                     slice,
                     len,
                     writable,
+                    site_id,
                     ..
                 } => {
-                    let l = self.eval_int(len, f, env)?;
+                    let l = self.eval_int_traced(len, f, env)?;
                     let sub = match &env[slice.0 as usize] {
                         Val::Bytes(b) => {
                             if l < 0 || (l as usize) > b.len() {
+                                self.last_trap_site = Some(*site_id);
                                 return Err(PilotTrap::Bounds {
                                     detail: format!("slice.take({l}) out of bounds (len={})", b.len()),
                                 });
@@ -538,6 +499,7 @@ impl<'a> PilotState<'a> {
                         }
                         Val::Slice(v) => {
                             if l < 0 || (l as usize) > v.len() {
+                                self.last_trap_site = Some(*site_id);
                                 return Err(PilotTrap::Bounds {
                                     detail: format!("slice.take({l}) out of bounds (len={})", v.len()),
                                 });
@@ -577,13 +539,15 @@ impl<'a> PilotState<'a> {
                     slice,
                     index,
                     needle,
+                    site_id,
                     ..
                 } => {
-                    let idx = self.eval_int(index, f, env)?;
+                    let idx = self.eval_int_traced(index, f, env)?;
                     let eq = match &env[slice.0 as usize] {
                         Val::Bytes(b) => {
                             let end = idx.checked_add(needle.len() as i128).unwrap_or(i128::MAX);
                             if idx < 0 || end > b.len() as i128 {
+                                self.last_trap_site = Some(*site_id);
                                 return Err(PilotTrap::Bounds {
                                     detail: format!(
                                         "slice.eq_at({idx}, len={}) out of bounds (slice len={})",
@@ -604,11 +568,7 @@ impl<'a> PilotState<'a> {
                     else_body,
                     ..
                 } => {
-                    let b = if self.trace.is_some() {
-                        self.record_cond_trace(cond, f, env)?
-                    } else {
-                        matches!(self.eval_pure(cond, f, env, None)?, Val::Bool(true))
-                    };
+                    let b = self.eval_cond_traced(cond, f, env)?;
                     let flow = if b {
                         self.exec_stmts(then_body, f, env, aliases)?
                     } else {
@@ -626,8 +586,8 @@ impl<'a> PilotState<'a> {
                     body,
                     ..
                 } => {
-                    let s_val = self.eval_int(start, f, env)?;
-                    let e_val = self.eval_int(end, f, env)?;
+                    let s_val = self.eval_int_traced(start, f, env)?;
+                    let e_val = self.eval_int_traced(end, f, env)?;
                     let mut i = s_val;
                     while i < e_val {
                         self.charge_fuel()?;
@@ -655,11 +615,7 @@ impl<'a> PilotState<'a> {
                     ..
                 } => {
                     loop {
-                        let b = if self.trace.is_some() {
-                            self.record_cond_trace(cond, f, env)?
-                        } else {
-                            matches!(self.eval_pure(cond, f, env, None)?, Val::Bool(true))
-                        };
+                        let b = self.eval_cond_traced(cond, f, env)?;
                         if !b {
                             break;
                         }
@@ -722,11 +678,24 @@ impl<'a> PilotState<'a> {
                     default,
                     ..
                 } => {
-                    let sv = self.eval_int(scrutinee, f, env)?;
+                    let scrut_has_sites = trace_sched::expr_has_trap_site(scrutinee);
+                    let sv = if self.trace.is_some() && scrut_has_sites {
+                        match self.eval_pure_traced(scrutinee, f, env)? {
+                            Val::Int(n) => n,
+                            other => return Err(PilotTrap::Unsupported(format!("expected int, got {other:?}"))),
+                        }
+                    } else {
+                        self.eval_int(scrutinee, f, env)?
+                    };
                     let mut matched = false;
                     for arm in arms {
                         let is_match = arm.values.contains(&sv);
-                        if arm.values.len() != 1 {
+                        if !scrut_has_sites && arm.values.len() == 1 {
+                            // `witness_stmt.rs` emits `(eq <ser_cexpr(scrutinee)> (lit val ty))`!
+                            if self.trace.is_some() {
+                                let _ = self.eval_pure_traced(scrutinee, f, env)?;
+                            }
+                        } else {
                             self.record_bool(is_match);
                         }
                         if is_match {
@@ -877,33 +846,74 @@ impl<'a> PilotState<'a> {
                     callee,
                     args,
                     on_err_drops,
+                    site_id,
                     ..
                 } => {
                     self.charge_fuel()?;
                     let mut cvals = Vec::with_capacity(args.len());
                     for (_, a) in args {
-                        cvals.push(self.eval_pure(a, f, env, None)?);
+                        // In `witness_stmt.rs`, a slice/container arg lowers to `(var lv u32)` (no opaque),
+                        // while other args lower through `ser_cexpr`!
+                        let is_tracked_len_arg = matches!(a, PureExpr::Local(lid, _, _) if self.is_tracked_len(f, *lid));
+                        if self.trace.is_some() && !is_tracked_len_arg {
+                            cvals.push(self.eval_pure_traced(a, f, env)?);
+                        } else {
+                            cvals.push(self.eval_pure(a, f, env, None)?);
+                        }
                     }
+                    let prev_site = self.last_trap_site;
                     match self.eval_fn_id(*callee, &mut cvals) {
                         ExecOutcome::Return(rv) => {
                             // Propagate mutated `out`/`inout` args back into caller locals & view roots.
                             for (i, (m, a)) in args.iter().enumerate() {
-                                if matches!(m, laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out) {
+                                if matches!(
+                                    m,
+                                    laser_syntax::ParamMode::InOut
+                                        | laser_syntax::ParamMode::Out
+                                        | laser_syntax::ParamMode::Move
+                                ) {
                                     if let PureExpr::Local(lid, _, _) = a {
-                                        env[lid.0 as usize] = cvals[i].clone();
-                                        Self::sync_view_to_root(*lid, env, aliases);
-                                        match &cvals[i] {
-                                            Val::Int(n) => self.record_int(*n),
-                                            Val::Bytes(b) => self.record_int(b.len() as i128),
-                                            Val::Slice(s) => self.record_int(s.len() as i128),
-                                            Val::Arena { items, .. } => self.record_int(items.len() as i128),
-                                            Val::Pool { len, .. } => self.record_int(*len as i128),
-                                            _ => {}
+                                        if matches!(
+                                            m,
+                                            laser_syntax::ParamMode::InOut
+                                                | laser_syntax::ParamMode::Out
+                                        ) {
+                                            env[lid.0 as usize] = cvals[i].clone();
+                                            Self::sync_view_to_root(*lid, env, aliases);
+                                        }
+                                        if self.is_tracked_local(f, *lid) {
+                                            if let Val::Int(n) = &cvals[i] {
+                                                self.record_int(*n);
+                                            }
+                                        }
+                                        if self.is_tracked_len(f, *lid) {
+                                            match &cvals[i] {
+                                                Val::Bytes(b) => self.record_int(b.len() as i128),
+                                                Val::Slice(s) => self.record_int(s.len() as i128),
+                                                Val::Arena { items, .. } => {
+                                                    self.record_int(items.len() as i128)
+                                                }
+                                                Val::Pool { len, .. } => {
+                                                    self.record_int(*len as i128)
+                                                }
+                                                _ => self.record_int(0),
+                                            }
                                         }
                                     }
                                 }
                             }
                             if let Some(d) = dst {
+                                if !self.is_tracked_local(f, *d) && self.is_tracked_len(f, *d) {
+                                    match &rv {
+                                        Val::Bytes(b) => self.record_int(b.len() as i128),
+                                        Val::Slice(s) => self.record_int(s.len() as i128),
+                                        Val::Arena { items, .. } => {
+                                            self.record_int(items.len() as i128)
+                                        }
+                                        Val::Pool { len, .. } => self.record_int(*len as i128),
+                                        _ => self.record_int(0),
+                                    }
+                                }
                                 env[d.0 as usize] = rv;
                             }
                         }
@@ -922,6 +932,11 @@ impl<'a> PilotState<'a> {
                             return Ok(Flow::Fail(ev));
                         }
                         ExecOutcome::Trap(t) => {
+                            if matches!(t, PilotTrap::ContractViolation { kind: "requires", .. })
+                                && self.last_trap_site == prev_site
+                            {
+                                self.last_trap_site = Some(*site_id);
+                            }
                             for &lid in on_err_drops {
                                 env[lid.0 as usize] = Val::Unit;
                             }
@@ -931,7 +946,7 @@ impl<'a> PilotState<'a> {
                 }
                 IrStmt::Return { value, .. } => {
                     let v = match value {
-                        Some(e) => self.eval_pure(e, f, env, None)?,
+                        Some(e) => self.eval_pure_traced(e, f, env)?,
                         None => Val::Unit,
                     };
                     return Ok(Flow::Return(v));
@@ -948,14 +963,16 @@ impl<'a> PilotState<'a> {
                     index,
                     width,
                     signed,
+                    site_id,
                     ..
                 } => {
-                    let idx = self.eval_int(index, f, env)?;
+                    let idx = self.eval_int_traced(index, f, env)?;
                     let w = *width as i128;
                     let val = match &env[slice.0 as usize] {
                         Val::Bytes(b) => {
                             let end = idx.checked_add(w).unwrap_or(i128::MAX);
                             if idx < 0 || end > b.len() as i128 {
+                                self.last_trap_site = Some(*site_id);
                                 return Err(PilotTrap::Bounds {
                                     detail: format!(
                                         "slice.read_le({idx}, w={width}) out of bounds (len={})",
@@ -981,7 +998,7 @@ impl<'a> PilotState<'a> {
                             )));
                         }
                     };
-                    if f.locals[dst.0 as usize].ty.is_int() && !f.locals[dst.0 as usize].name.starts_with("__t") {
+                    if self.is_tracked_local(f, *dst) {
                         self.record_int(val);
                     }
                     env[dst.0 as usize] = Val::Int(val);
@@ -1054,7 +1071,11 @@ impl<'a> PilotState<'a> {
                 IrStmt::ArenaPush {
                     dst, arena, value, ..
                 } => {
-                    let v = self.eval_pure(value, f, env, None)?;
+                    let v = if self.trace.is_some() && trace_sched::expr_has_trap_site(value) {
+                        self.eval_pure_traced(value, f, env)?
+                    } else {
+                        self.eval_pure(value, f, env, None)?
+                    };
                     let mut new_arena_len = None;
                     let ok = match &mut env[arena.0 as usize] {
                         Val::Arena {
@@ -1076,20 +1097,27 @@ impl<'a> PilotState<'a> {
                         }
                         _ => false,
                     };
-                    if let Some(nl) = new_arena_len {
-                        self.record_int(nl);
+                    if self.is_tracked_len(f, *arena) {
+                        if let Some(nl) = new_arena_len {
+                            self.record_int(nl);
+                        }
                     }
                     if let Some(d) = dst {
                         env[d.0 as usize] = Val::Bool(ok);
                     }
                 }
                 IrStmt::ArenaGet {
-                    dst, arena, index, ..
+                    dst,
+                    arena,
+                    index,
+                    site_id,
+                    ..
                 } => {
-                    let idx = self.eval_int(index, f, env)?;
+                    let idx = self.eval_int_traced(index, f, env)?;
                     let v = match &env[arena.0 as usize] {
                         Val::Arena { items, .. } => {
                             if idx < 0 || (idx as usize) >= items.len() {
+                                self.last_trap_site = Some(*site_id);
                                 return Err(PilotTrap::Bounds {
                                     detail: format!("arena.get({idx}) out of bounds (len={})", items.len()),
                                 });
@@ -1098,8 +1126,8 @@ impl<'a> PilotState<'a> {
                         }
                         _ => return Err(PilotTrap::Unsupported("arena.get on non-arena".into())),
                     };
-                    if let Val::Int(n) = &v {
-                        if f.locals[dst.0 as usize].ty.is_int() {
+                    if self.is_tracked_local(f, *dst) {
+                        if let Val::Int(n) = &v {
                             self.record_int(*n);
                         }
                     }
@@ -1109,20 +1137,27 @@ impl<'a> PilotState<'a> {
                     arena,
                     index,
                     value,
+                    site_id,
                     ..
                 } => {
-                    let idx = self.eval_int(index, f, env)?;
-                    let v = self.eval_pure(value, f, env, None)?;
-                    match &mut env[arena.0 as usize] {
-                        Val::Arena { items, .. } => {
-                            if idx < 0 || (idx as usize) >= items.len() {
-                                return Err(PilotTrap::Bounds {
-                                    detail: format!("arena.set({idx}) out of bounds (len={})", items.len()),
-                                });
-                            }
-                            items[idx as usize] = v;
+                    let idx = self.eval_int_traced(index, f, env)?;
+                    match &env[arena.0 as usize] {
+                        Val::Arena { items, .. } if idx < 0 || (idx as usize) >= items.len() => {
+                            self.last_trap_site = Some(*site_id);
+                            return Err(PilotTrap::Bounds {
+                                detail: format!("arena.set({idx}) out of bounds (len={})", items.len()),
+                            });
                         }
+                        Val::Arena { .. } => {}
                         _ => return Err(PilotTrap::Unsupported("arena.set on non-arena".into())),
+                    }
+                    let v = if self.trace.is_some() && trace_sched::expr_has_trap_site(value) {
+                        self.eval_pure_traced(value, f, env)?
+                    } else {
+                        self.eval_pure(value, f, env, None)?
+                    };
+                    if let Val::Arena { items, .. } = &mut env[arena.0 as usize] {
+                        items[idx as usize] = v;
                     }
                 }
                 IrStmt::PoolNew { dst, cap, .. } => {
@@ -1309,21 +1344,45 @@ impl<'a> PilotState<'a> {
         }
     }
 
-    fn eval_int(&self, expr: &PureExpr, f: &IrFunction, env: &[Val]) -> Result<i128, PilotTrap> {
+    fn eval_int(&mut self, expr: &PureExpr, f: &IrFunction, env: &[Val]) -> Result<i128, PilotTrap> {
         match self.eval_pure(expr, f, env, None)? {
             Val::Int(n) => Ok(n),
             other => Err(PilotTrap::Unsupported(format!("expected int, got {other:?}"))),
         }
     }
 
-    fn eval_pure(
-        &self,
+    fn eval_int_traced(
+        &mut self,
+        expr: &PureExpr,
+        f: &IrFunction,
+        env: &[Val],
+    ) -> Result<i128, PilotTrap> {
+        match self.eval_pure_traced(expr, f, env)? {
+            Val::Int(n) => Ok(n),
+            other => Err(PilotTrap::Unsupported(format!("expected int, got {other:?}"))),
+        }
+    }
+
+    pub(crate) fn eval_pure(
+        &mut self,
         expr: &PureExpr,
         f: &IrFunction,
         env: &[Val],
         result_val: Option<&Val>,
     ) -> Result<Val, PilotTrap> {
-        eval_pure::eval_pure_expr(self.module, expr, f, env, result_val)
+        let mut trap_site = None;
+        let res = eval_pure::eval_pure_expr_with_site(
+            self.module,
+            expr,
+            f,
+            env,
+            result_val,
+            &mut trap_site,
+        );
+        if trap_site.is_some() {
+            self.last_trap_site = trap_site;
+        }
+        res
     }
 }
 

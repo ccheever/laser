@@ -1054,6 +1054,33 @@ pub(crate) fn expr_has_trap_site(e: &PureExpr) -> bool {
     }
 }
 
+/// Public `VarMap` / opaque-lowering summary per function so `Pilot` trace recording is
+/// driven directly from `witness.rs` (single source of truth, `LLP 0020.000 §1.3`),
+/// rather than duplicating heuristic `!name.starts_with("__t")` guesses!
+#[derive(Clone, Debug, Default)]
+pub struct FnTraceSchedule {
+    pub tracked_locals: BTreeSet<LocalId>,
+    pub tracked_lens: BTreeSet<LocalId>,
+}
+
+/// Compute the exact per-function `FnTraceSchedule` matching `build_module_lsrw`.
+pub fn build_module_trace_schedules(module: &IrModule) -> BTreeMap<FnId, FnTraceSchedule> {
+    module
+        .functions
+        .iter()
+        .map(|f| {
+            let vmap = VarMap::build(f);
+            (
+                f.id,
+                FnTraceSchedule {
+                    tracked_locals: vmap.local_var.keys().copied().collect(),
+                    tracked_lens: vmap.len_var.keys().copied().collect(),
+                },
+            )
+        })
+        .collect()
+}
+
 /// Serialize `module` + synthesized cutpoint witnesses into canonical `.lsrw v1` S-expression text.
 /// Returns `(lsrw_text, total_intrinsic_sites)` using module-unique `SiteId`s on `TypedIR`.
 pub fn build_module_lsrw(module: &IrModule, ir_hash: &str, spec_hash: &str) -> (String, u32) {

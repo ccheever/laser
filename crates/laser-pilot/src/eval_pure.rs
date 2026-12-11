@@ -112,12 +112,13 @@ pub(crate) fn eval_binop(op: BinOp, lv: Val, rv: Val, ty: Ty) -> Result<Val, Pil
     }
 }
 
-pub(crate) fn eval_pure_expr(
+pub(crate) fn eval_pure_expr_with_site(
     module: &IrModule,
     expr: &PureExpr,
     f: &IrFunction,
     env: &[Val],
     result_val: Option<&Val>,
+    trap_site: &mut Option<u32>,
 ) -> Result<Val, PilotTrap> {
     match expr {
         PureExpr::Int(n, _, _) => Ok(Val::Int(*n)),
@@ -160,7 +161,7 @@ pub(crate) fn eval_pure_expr(
             sign_ext_bits,
             ..
         } => {
-            let n = match eval_pure_expr(module, expr, f, env, None)? {
+            let n = match eval_pure_expr_with_site(module, expr, f, env, None, trap_site)? {
                 Val::Int(n) => n,
                 other => return Err(PilotTrap::Unsupported(format!("expected int, got {other:?}"))),
             };
@@ -183,7 +184,7 @@ pub(crate) fn eval_pure_expr(
         PureExpr::FieldGet {
             base, field_idx, ..
         } => {
-            let bv = eval_pure_expr(module, base, f, env, result_val)?;
+            let bv = eval_pure_expr_with_site(module, base, f, env, result_val, trap_site)?;
             if let Val::Record(_, fields) = bv {
                 Ok(fields.get(*field_idx as usize).cloned().unwrap_or(Val::Unit))
             } else {
@@ -193,7 +194,7 @@ pub(crate) fn eval_pure_expr(
         PureExpr::RecordLit { record, fields, .. } => {
             let mut vs = Vec::with_capacity(fields.len());
             for fe in fields {
-                vs.push(eval_pure_expr(module, fe, f, env, result_val)?);
+                vs.push(eval_pure_expr_with_site(module, fe, f, env, result_val, trap_site)?);
             }
             Ok(Val::Record(*record, vs))
         }
@@ -205,7 +206,7 @@ pub(crate) fn eval_pure_expr(
         } => {
             let mut vs = Vec::with_capacity(fields.len());
             for fe in fields {
-                vs.push(eval_pure_expr(module, fe, f, env, result_val)?);
+                vs.push(eval_pure_expr_with_site(module, fe, f, env, result_val, trap_site)?);
             }
             Ok(Val::Sum(*sum, *variant, vs))
         }
@@ -221,11 +222,20 @@ pub(crate) fn eval_pure_expr(
                 Ok(Val::Slice(vec![zero; *len as usize]))
             }
         }
-        PureExpr::Unary { op, expr, ty, .. } => {
-            let v = eval_pure_expr(module, expr, f, env, result_val)?;
+        PureExpr::Unary {
+            op,
+            expr,
+            ty,
+            site_id,
+            ..
+        } => {
+            let v = eval_pure_expr_with_site(module, expr, f, env, result_val, trap_site)?;
             match (op, v) {
                 (UnaryOp::Not, Val::Bool(b)) => Ok(Val::Bool(!b)),
-                (UnaryOp::Neg, Val::Int(n)) => check_int_bounds(-n, *ty).map(Val::Int),
+                (UnaryOp::Neg, Val::Int(n)) => check_int_bounds(-n, *ty).map(Val::Int).map_err(|t| {
+                    *trap_site = Some(*site_id);
+                    t
+                }),
                 (UnaryOp::Neg, Val::Float(x)) => Ok(Val::Float(-x)),
                 (UnaryOp::BitNot, Val::Int(n)) => {
                     let res = match ty {
@@ -242,31 +252,39 @@ pub(crate) fn eval_pure_expr(
             }
         }
         PureExpr::Binary {
-            op, lhs, rhs, ty, ..
+            op,
+            lhs,
+            rhs,
+            ty,
+            site_id,
+            ..
         } => {
             if *op == BinOp::And {
                 let l = matches!(
-                    eval_pure_expr(module, lhs, f, env, result_val)?,
+                    eval_pure_expr_with_site(module, lhs, f, env, result_val, trap_site)?,
                     Val::Bool(true)
                 );
                 if !l {
                     return Ok(Val::Bool(false));
                 }
-                return eval_pure_expr(module, rhs, f, env, result_val);
+                return eval_pure_expr_with_site(module, rhs, f, env, result_val, trap_site);
             }
             if *op == BinOp::Or {
                 let l = matches!(
-                    eval_pure_expr(module, lhs, f, env, result_val)?,
+                    eval_pure_expr_with_site(module, lhs, f, env, result_val, trap_site)?,
                     Val::Bool(true)
                 );
                 if l {
                     return Ok(Val::Bool(true));
                 }
-                return eval_pure_expr(module, rhs, f, env, result_val);
+                return eval_pure_expr_with_site(module, rhs, f, env, result_val, trap_site);
             }
-            let lv = eval_pure_expr(module, lhs, f, env, result_val)?;
-            let rv = eval_pure_expr(module, rhs, f, env, result_val)?;
-            eval_binop(*op, lv, rv, *ty)
+            let lv = eval_pure_expr_with_site(module, lhs, f, env, result_val, trap_site)?;
+            let rv = eval_pure_expr_with_site(module, rhs, f, env, result_val, trap_site)?;
+            eval_binop(*op, lv, rv, *ty).map_err(|t| {
+                *trap_site = Some(*site_id);
+                t
+            })
         }
         PureExpr::WhenIs {
             scrutinee,
@@ -275,7 +293,7 @@ pub(crate) fn eval_pure_expr(
             body,
             ..
         } => {
-            let sv = eval_pure_expr(module, scrutinee, f, env, result_val)?;
+            let sv = eval_pure_expr_with_site(module, scrutinee, f, env, result_val, trap_site)?;
             if let Val::Sum(_, tag, fields) = sv {
                 if tag == *variant {
                     let mut env2 = env.to_vec();
@@ -286,7 +304,9 @@ pub(crate) fn eval_pure_expr(
                             }
                         }
                     }
-                    return eval_pure_expr(module, body, f, &env2, result_val);
+                    return eval_pure_expr_with_site(
+                        module, body, f, &env2, result_val, trap_site,
+                    );
                 }
             }
             Ok(Val::Bool(true))

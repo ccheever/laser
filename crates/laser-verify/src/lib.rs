@@ -33,7 +33,9 @@ pub use spec_audit::{audit_spec_vacuity, compute_spec_lock, stable_hex_hash};
 pub use verify_t1::{
     verify_module, FailurePriority, FnVerifyReport, ResidualObligation, VerifyReport,
 };
-pub use witness::{build_module_lsrw, build_module_lsrw_with_diags};
+pub use witness::{
+    build_module_lsrw, build_module_lsrw_with_diags, build_module_trace_schedules, FnTraceSchedule,
+};
 
 #[cfg(test)]
 mod tests {
