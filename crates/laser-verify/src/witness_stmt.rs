@@ -12,6 +12,7 @@ use crate::domain_ops::{
     reseed_var_type_bounds,
 };
 use crate::farkas::LinIneq;
+use crate::lean_diag::{format_lin_ineq, summarize_hyps, LeanRejectReason};
 use crate::lean_mask::{
     drop_var, len_range_hyps, range_hyps, scalar_tag_lean, shift_var_in_ineq, var_range_hyps,
 };
@@ -123,12 +124,18 @@ impl<'a> FnWitnessBuilder<'a> {
                         self.emit_eval_if_needed(value, hyps, &mut out);
                     }
                 }
-                IrStmt::SliceLoad { dst, slice, index, site_id, .. } => {
+                IrStmt::SliceLoad { dst, slice, index, site_id, span, .. } => {
                     let sid = *site_id;
                     let is = self.ser_cexpr(index, hyps);
                     let (lv, tracked) = self.resolve_len_var(*slice);
                     if tracked {
-                        self.prove_range(sid, hyps, index, 1, lv, false);
+                        self.prove_range(sid, "bounds_check", *span, hyps, index, 1, lv, false);
+                    } else {
+                        self.record_site_diag(
+                            sid, "bounds_check", *span, false, Some(LeanRejectReason::ConservativeOp),
+                            "slice length untracked (exceeded VarMap MAX_PACK = 32)".into(),
+                            "Reduce the number of live tracked locals/containers in this function or split into helper functions.".into(),
+                        );
                     }
                     out.push(format!("(chk {sid} {is} 1 {lv} false)"));
                     if let Some(ie) = self.linearize_exact(index) {
@@ -148,12 +155,18 @@ impl<'a> FnWitnessBuilder<'a> {
                         reseed_var_type_bounds(oct, dv, &self.f.locals, &self.vmap);
                     }
                 }
-                IrStmt::SliceStore { slice, index, value, site_id, .. } => {
+                IrStmt::SliceStore { slice, index, value, site_id, span, .. } => {
                     let sid = *site_id;
                     let is = self.ser_cexpr(index, hyps);
                     let (lv, tracked) = self.resolve_len_var(*slice);
                     if tracked {
-                        self.prove_range(sid, hyps, index, 1, lv, false);
+                        self.prove_range(sid, "bounds_check", *span, hyps, index, 1, lv, false);
+                    } else {
+                        self.record_site_diag(
+                            sid, "bounds_check", *span, false, Some(LeanRejectReason::ConservativeOp),
+                            "slice length untracked (exceeded VarMap MAX_PACK = 32)".into(),
+                            "Reduce the number of live tracked locals/containers in this function or split into helper functions.".into(),
+                        );
                     }
                     out.push(format!("(chk {sid} {is} 1 {lv} false)"));
                     if let Some(ie) = self.linearize_exact(index) {
@@ -166,13 +179,19 @@ impl<'a> FnWitnessBuilder<'a> {
                     }
                     self.emit_eval_if_needed(value, hyps, &mut out);
                 }
-                IrStmt::SliceEqAt { slice, index, needle, site_id, .. } => {
+                IrStmt::SliceEqAt { slice, index, needle, site_id, span, .. } => {
                     let sid = *site_id;
                     let is = self.ser_cexpr(index, hyps);
                     let (lv, tracked) = self.resolve_len_var(*slice);
                     let w = needle.len().max(1) as i128;
                     if tracked {
-                        self.prove_range(sid, hyps, index, w, lv, false);
+                        self.prove_range(sid, "bounds_check", *span, hyps, index, w, lv, false);
+                    } else {
+                        self.record_site_diag(
+                            sid, "bounds_check", *span, false, Some(LeanRejectReason::ConservativeOp),
+                            "slice length untracked (exceeded VarMap MAX_PACK = 32)".into(),
+                            "Reduce the number of live tracked locals/containers in this function or split into helper functions.".into(),
+                        );
                     }
                     out.push(format!("(chk {sid} {is} {w} {lv} false)"));
                     if let Some(ie) = self.linearize_exact(index) {
@@ -184,13 +203,19 @@ impl<'a> FnWitnessBuilder<'a> {
                         ));
                     }
                 }
-                IrStmt::SliceReadLe { dst, slice, index, width, site_id, .. } => {
+                IrStmt::SliceReadLe { dst, slice, index, width, site_id, span, .. } => {
                     let sid = *site_id;
                     let is = self.ser_cexpr(index, hyps);
                     let (lv, tracked) = self.resolve_len_var(*slice);
                     let w = *width as i128;
                     if tracked {
-                        self.prove_range(sid, hyps, index, w, lv, false);
+                        self.prove_range(sid, "bounds_check", *span, hyps, index, w, lv, false);
+                    } else {
+                        self.record_site_diag(
+                            sid, "bounds_check", *span, false, Some(LeanRejectReason::ConservativeOp),
+                            "slice length untracked (exceeded VarMap MAX_PACK = 32)".into(),
+                            "Reduce the number of live tracked locals/containers in this function or split into helper functions.".into(),
+                        );
                     }
                     out.push(format!("(chk {sid} {is} {w} {lv} false)"));
                     if let Some(ie) = self.linearize_exact(index) {
@@ -210,12 +235,18 @@ impl<'a> FnWitnessBuilder<'a> {
                         reseed_var_type_bounds(oct, dv, &self.f.locals, &self.vmap);
                     }
                 }
-                IrStmt::V128LoadU { slice, index, site_id, .. } => {
+                IrStmt::V128LoadU { slice, index, site_id, span, .. } => {
                     let sid = *site_id;
                     let is = self.ser_cexpr(index, hyps);
                     let (lv, tracked) = self.resolve_len_var(*slice);
                     if tracked {
-                        self.prove_range(sid, hyps, index, 16, lv, false);
+                        self.prove_range(sid, "bounds_check", *span, hyps, index, 16, lv, false);
+                    } else {
+                        self.record_site_diag(
+                            sid, "bounds_check", *span, false, Some(LeanRejectReason::ConservativeOp),
+                            "slice length untracked (exceeded VarMap MAX_PACK = 32)".into(),
+                            "Reduce the number of live tracked locals/containers in this function or split into helper functions.".into(),
+                        );
                     }
                     out.push(format!("(chk {sid} {is} 16 {lv} false)"));
                     if let Some(ie) = self.linearize_exact(index) {
@@ -227,13 +258,19 @@ impl<'a> FnWitnessBuilder<'a> {
                         ));
                     }
                 }
-                IrStmt::SliceTail { dst, slice, off, site_id, .. } => {
+                IrStmt::SliceTail { dst, slice, off, site_id, span, .. } => {
                     let sid = *site_id;
                     let os = self.ser_cexpr(off, hyps);
                     let (slv, src_tracked) = self.resolve_len_var(*slice);
                     let (dlv, dst_tracked) = self.resolve_len_var(*dst);
                     if src_tracked {
-                        self.prove_range(sid, hyps, off, 0, slv, true);
+                        self.prove_range(sid, "slice_tail", *span, hyps, off, 0, slv, true);
+                    } else {
+                        self.record_site_diag(
+                            sid, "slice_tail", *span, false, Some(LeanRejectReason::ConservativeOp),
+                            "source slice length untracked (exceeded VarMap MAX_PACK = 32)".into(),
+                            "Reduce the number of live tracked locals/containers or split into helper functions.".into(),
+                        );
                     }
                     out.push(format!("(tail {sid} {dlv} {slv} {os})"));
                     let src_bounded = self.var_fits_range(hyps, slv, 0, u32::MAX as i128);
@@ -265,13 +302,19 @@ impl<'a> FnWitnessBuilder<'a> {
                         }
                     }
                 }
-                IrStmt::SliceTake { dst, slice, len, site_id, .. } => {
+                IrStmt::SliceTake { dst, slice, len, site_id, span, .. } => {
                     let sid = *site_id;
                     let ls = self.ser_cexpr(len, hyps);
                     let (slv, src_tracked) = self.resolve_len_var(*slice);
                     let (dlv, dst_tracked) = self.resolve_len_var(*dst);
                     if src_tracked {
-                        self.prove_range(sid, hyps, len, 0, slv, true);
+                        self.prove_range(sid, "slice_take", *span, hyps, len, 0, slv, true);
+                    } else {
+                        self.record_site_diag(
+                            sid, "slice_take", *span, false, Some(LeanRejectReason::ConservativeOp),
+                            "source slice length untracked (exceeded VarMap MAX_PACK = 32)".into(),
+                            "Reduce the number of live tracked locals/containers or split into helper functions.".into(),
+                        );
                     }
                     out.push(format!("(take {sid} {dlv} {slv} {ls})"));
                     let src_bounded = self.var_fits_range(hyps, slv, 0, u32::MAX as i128);
@@ -381,12 +424,18 @@ impl<'a> FnWitnessBuilder<'a> {
                 IrStmt::PoolIsLive { handle, .. } => {
                     self.emit_eval_if_needed(handle, hyps, &mut out);
                 }
-                IrStmt::ArenaGet { dst, arena, index, site_id, .. } => {
+                IrStmt::ArenaGet { dst, arena, index, site_id, span, .. } => {
                     let sid = *site_id;
                     let is = self.ser_cexpr(index, hyps);
                     let (lv, tracked) = self.resolve_len_var(*arena);
                     if tracked {
-                        self.prove_range(sid, hyps, index, 1, lv, false);
+                        self.prove_range(sid, "bounds_check", *span, hyps, index, 1, lv, false);
+                    } else {
+                        self.record_site_diag(
+                            sid, "bounds_check", *span, false, Some(LeanRejectReason::ConservativeOp),
+                            "arena length untracked (exceeded VarMap MAX_PACK = 32)".into(),
+                            "Reduce the number of live tracked locals/containers or split into helper functions.".into(),
+                        );
                     }
                     out.push(format!("(chk {sid} {is} 1 {lv} false)"));
                     if let Some(ie) = self.linearize_exact(index) {
@@ -406,12 +455,18 @@ impl<'a> FnWitnessBuilder<'a> {
                         reseed_var_type_bounds(oct, dv, &self.f.locals, &self.vmap);
                     }
                 }
-                IrStmt::ArenaSet { arena, index, value, site_id, .. } => {
+                IrStmt::ArenaSet { arena, index, value, site_id, span, .. } => {
                     let sid = *site_id;
                     let is = self.ser_cexpr(index, hyps);
                     let (lv, tracked) = self.resolve_len_var(*arena);
                     if tracked {
-                        self.prove_range(sid, hyps, index, 1, lv, false);
+                        self.prove_range(sid, "bounds_check", *span, hyps, index, 1, lv, false);
+                    } else {
+                        self.record_site_diag(
+                            sid, "bounds_check", *span, false, Some(LeanRejectReason::ConservativeOp),
+                            "arena length untracked (exceeded VarMap MAX_PACK = 32)".into(),
+                            "Reduce the number of live tracked locals/containers or split into helper functions.".into(),
+                        );
                     }
                     out.push(format!("(chk {sid} {is} 1 {lv} false)"));
                     if let Some(ie) = self.linearize_exact(index) {
@@ -424,11 +479,16 @@ impl<'a> FnWitnessBuilder<'a> {
                     }
                     self.emit_eval_if_needed(value, hyps, &mut out);
                 }
-                IrStmt::CageLoad { dst, offset, site_id, .. } => {
+                IrStmt::CageLoad { dst, offset, site_id, span, .. } => {
                     // Emit unprovable conservative `(chk sid offset 1 0 false)` so intrinsic `site_id`
                     // stays in 1-to-1 bijection while NEVER being approved, then havoc `dst`!
                     let sid = *site_id;
                     let os = self.ser_cexpr(offset, hyps);
+                    self.record_site_diag(
+                        sid, "bounds_check", *span, false, Some(LeanRejectReason::ConservativeOp),
+                        "Tier-2 CageLoad is conservatively kept runtime-checked in Lean CheckIr".into(),
+                        "Keep CageLoad runtime-checked or lower to a Tier-1 Slice/SlabView if static bounds elimination is needed.".into(),
+                    );
                     out.push(format!("(chk {sid} {os} 1 0 false)"));
                     if let Some(&dv) = self.vmap.local_var.get(dst) {
                         let (lo, hi) = match self.f.locals[dst.0 as usize].ty {
@@ -438,9 +498,14 @@ impl<'a> FnWitnessBuilder<'a> {
                         self.emit_havoc_vars(&[(dv, lo, hi)], hyps, oct, &mut out);
                     }
                 }
-                IrStmt::CageStoreBarrier { offset, value, site_id, .. } => {
+                IrStmt::CageStoreBarrier { offset, value, site_id, span, .. } => {
                     let sid = *site_id;
                     let os = self.ser_cexpr(offset, hyps);
+                    self.record_site_diag(
+                        sid, "bounds_check", *span, false, Some(LeanRejectReason::ConservativeOp),
+                        "Tier-2 CageStoreBarrier is conservatively kept runtime-checked in Lean CheckIr".into(),
+                        "Keep CageStoreBarrier runtime-checked or lower to a Tier-1 MutSlice.".into(),
+                    );
                     out.push(format!("(chk {sid} {os} 1 0 false)"));
                     self.emit_eval_if_needed(value, hyps, &mut out);
                 }
@@ -484,6 +549,8 @@ impl<'a> FnWitnessBuilder<'a> {
                 }
                 IrStmt::If { cond, then_body, else_body, .. } => {
                     let cs = self.ser_cond(cond, hyps);
+                    let prev_guard_hint = self.nonlinear_guard_hint.clone();
+                    self.detect_nonlinear_guard(cond);
                     let jcut = self.alloc_cut();
                     let mut h_t = hyps.clone();
                     h_t.extend(self.cond_to_hyps(cond, true));
@@ -525,11 +592,18 @@ impl<'a> FnWitnessBuilder<'a> {
                     self.cutpoints.push((jcut, kept.clone()));
                     self.cut_certs.push(((jcut, 0), ct));
                     self.cut_certs.push(((jcut, 1), ce));
+                    // If one branch unconditionally terminates (early-return / break / continue guard!),
+                    // preserve any non-linear guard hint for subsequent statements that depended on the guard!
+                    let one_branch_exits = h_t.iter().any(|h| h.coeffs.is_empty() && h.rhs < 0)
+                        || h_e.iter().any(|h| h.coeffs.is_empty() && h.rhs < 0);
+                    if !one_branch_exits {
+                        self.nonlinear_guard_hint = prev_guard_hint;
+                    }
                     *hyps = kept;
                     *oct = joined_oct;
                     out.push(format!("(if {cs} ({}) ({}) {jcut})", tb.join(" "), eb.join(" ")));
                 }
-                IrStmt::ForCounted { iv, start, end, invariants, body, .. } => {
+                IrStmt::ForCounted { iv, start, end, invariants, body, span, .. } => {
                     let (iv_v, iv_tracked) = self.resolve_iv_var(*iv);
                     let iv_ty = match self.f.locals[iv.0 as usize].ty { Ty::Scalar(sc) => sc, _ => ScalarTy::U32 };
                     let ss = self.ser_cexpr(start, hyps);
@@ -549,7 +623,23 @@ impl<'a> FnWitnessBuilder<'a> {
                         entry_oct.clone()
                     };
                     let mut head_invs = self.extract_cut_invs(&loop_oct);
+                    let mut dropped_user_invs = Vec::new();
+                    for inv_expr in invariants {
+                        for ih in self.cond_to_hyps(inv_expr, true) {
+                            if extract_proof_cert(&entry_hyps, &ih).is_none() {
+                                dropped_user_invs.push(format_lin_ineq(&ih, &self.vmap, &self.local_names));
+                            }
+                        }
+                    }
                     head_invs.retain(|inv| extract_proof_cert(&entry_hyps, inv).is_some());
+                    if !dropped_user_invs.is_empty() {
+                        self.record_fn_note(
+                            *span,
+                            LeanRejectReason::CutpointFail,
+                            format!("`for` loop invariant not proved on entry: {}", dropped_user_invs.join(", ")),
+                            "Ensure every `invariant` holds immediately on loop entry (before iteration 0).".into(),
+                        );
+                    }
                     let guard_expr = PureExpr::Binary {
                         op: BinOp::Lt,
                         lhs: Box::new(PureExpr::Local(*iv, Ty::Scalar(iv_ty), start.span())),
@@ -565,9 +655,10 @@ impl<'a> FnWitnessBuilder<'a> {
                     let mut saved_break_hyps = Vec::new();
                     let mut saved_cont_hyps = Vec::new();
                     let (b_stmts, c_entry, c_back, c_cont) = loop {
-                        let (sc0, cp0, sct0, cct0, ec0, wc0) = (
+                        let (sc0, cp0, sct0, cct0, ec0, wc0, dn0) = (
                             self.next_cut, self.cutpoints.len(), self.site_certs.len(),
                             self.cut_certs.len(), self.ens_certs.len(), self.wrap_certs.len(),
+                            self.diag_notes.len(),
                         );
                         saved_break_hyps.clear();
                         saved_cont_hyps.clear();
@@ -598,8 +689,21 @@ impl<'a> FnWitnessBuilder<'a> {
                         self.next_cut = sc0; self.cutpoints.truncate(cp0);
                         self.site_certs.truncate(sct0); self.cut_certs.truncate(cct0);
                         self.ens_certs.truncate(ec0); self.wrap_certs.truncate(wc0);
+                        self.diag_notes.truncate(dn0);
                         kept_head = next_kept;
                     };
+                    for inv_expr in invariants {
+                        for ih in self.cond_to_hyps(inv_expr, true) {
+                            if !kept_head.contains(&ih) && extract_proof_cert(&entry_hyps, &ih).is_some() {
+                                self.record_fn_note(
+                                    *span,
+                                    LeanRejectReason::CutpointFail,
+                                    format!("`for` loop invariant `{}` not inductive across back-edge/continue", format_lin_ineq(&ih, &self.vmap, &self.local_names)),
+                                    "Ensure the invariant is preserved by every path through the loop body (and any `continue`).".into(),
+                                );
+                            }
+                        }
+                    }
                     let mut norm_exit = kept_head.clone();
                     norm_exit.extend(self.cond_to_hyps(&guard_expr, false));
                     let mut exit_invs = Vec::new();
@@ -644,9 +748,11 @@ impl<'a> FnWitnessBuilder<'a> {
                         b_stmts.join(" ")
                     ));
                 }
-                IrStmt::While { cond, invariants, body, .. } => {
+                IrStmt::While { cond, invariants, body, span, .. } => {
                     let hcut = self.alloc_cut();
                     let ecut = self.alloc_cut();
+                    let prev_guard_hint = self.nonlinear_guard_hint.clone();
+                    self.detect_nonlinear_guard(cond);
                     let loop_oct = self.compute_while_head_oct(oct, cond, invariants, body);
                     let mut head_invs = self.extract_cut_invs(&loop_oct);
                     for tr in self.all_type_range_invs() {
@@ -654,16 +760,33 @@ impl<'a> FnWitnessBuilder<'a> {
                             head_invs.push(tr);
                         }
                     }
+                    let mut dropped_entry_invs = Vec::new();
+                    for inv_expr in invariants {
+                        for ih in self.cond_to_hyps(inv_expr, true) {
+                            if extract_proof_cert(hyps, &ih).is_none() {
+                                dropped_entry_invs.push(format_lin_ineq(&ih, &self.vmap, &self.local_names));
+                            }
+                        }
+                    }
                     head_invs.retain(|inv| extract_proof_cert(hyps, inv).is_some());
+                    if !dropped_entry_invs.is_empty() {
+                        self.record_fn_note(
+                            *span,
+                            LeanRejectReason::CutpointFail,
+                            format!("`while` loop invariant not proved on entry: {}", dropped_entry_invs.join(", ")),
+                            "Ensure every `invariant` holds before entering the `while` loop.".into(),
+                        );
+                    }
 
                     let mut saved_break_hyps = Vec::new();
                     let mut saved_cont_hyps = Vec::new();
                     let mut kept_head = head_invs;
                     let mut cs;
                     let (b_stmts, c_entry, c_back, c_cont) = loop {
-                        let (sc0, cp0, sct0, cct0, ec0, wc0) = (
+                        let (sc0, cp0, sct0, cct0, ec0, wc0, dn0) = (
                             self.next_cut, self.cutpoints.len(), self.site_certs.len(),
                             self.cut_certs.len(), self.ens_certs.len(), self.wrap_certs.len(),
+                            self.diag_notes.len(),
                         );
                         saved_break_hyps.clear();
                         saved_cont_hyps.clear();
@@ -693,8 +816,22 @@ impl<'a> FnWitnessBuilder<'a> {
                         self.next_cut = sc0; self.cutpoints.truncate(cp0);
                         self.site_certs.truncate(sct0); self.cut_certs.truncate(cct0);
                         self.ens_certs.truncate(ec0); self.wrap_certs.truncate(wc0);
+                        self.diag_notes.truncate(dn0);
                         kept_head = next_kept;
                     };
+                    for inv_expr in invariants {
+                        for ih in self.cond_to_hyps(inv_expr, true) {
+                            if !kept_head.contains(&ih) && extract_proof_cert(hyps, &ih).is_some() {
+                                self.record_fn_note(
+                                    *span,
+                                    LeanRejectReason::CutpointFail,
+                                    format!("`while` loop invariant `{}` not inductive across back-edge/continue", format_lin_ineq(&ih, &self.vmap, &self.local_names)),
+                                    "Strengthen or fix the `while` loop `invariant` so it holds after every iteration and `continue`.".into(),
+                                );
+                            }
+                        }
+                    }
+                    self.nonlinear_guard_hint = prev_guard_hint;
                     let mut norm_exit = kept_head.clone();
                     norm_exit.extend(self.cond_to_hyps(cond, false));
                     let mut exit_invs = Vec::new();
@@ -741,7 +878,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     assume_cond(oct, cond, false, &self.vmap);
                     out.push(format!("(while {cs} {hcut} ({}) {ecut})", b_stmts.join(" ")));
                 }
-                IrStmt::Call { dst, callee, args, site_id, .. } => {
+                IrStmt::Call { dst, callee, args, site_id, span, .. } => {
                     let sid = *site_id;
                     let pcut = self.alloc_cut();
                     let arg_strs: Vec<String> = args
@@ -756,6 +893,7 @@ impl<'a> FnWitnessBuilder<'a> {
                         })
                         .collect();
                     let mut callee_is_known = self.callee_meta.contains_key(callee);
+                    let mut missing_call_goal: Option<String> = None;
                     if let Some(meta) = self.callee_meta.get(callee) {
                         // Also check that `callee` appears BEFORE `self.f` in topological order!
                         if callee.0 >= self.f.id.0 {
@@ -777,6 +915,9 @@ impl<'a> FnWitnessBuilder<'a> {
                                         if let Some(pf) = extract_proof_cert(hyps, &g) {
                                             req_certs.push(pf);
                                         } else {
+                                            if missing_call_goal.is_none() {
+                                                missing_call_goal = Some(format_lin_ineq(&g, &self.vmap, &self.local_names));
+                                            }
                                             all_ok = false;
                                         }
                                     } else {
@@ -795,6 +936,9 @@ impl<'a> FnWitnessBuilder<'a> {
                                     if let Some(pf) = extract_proof_cert(hyps, &g) {
                                         req_certs.push(pf);
                                     } else {
+                                        if missing_call_goal.is_none() {
+                                            missing_call_goal = Some(format_lin_ineq(&g, &self.vmap, &self.local_names));
+                                        }
                                         all_ok = false;
                                     }
                                 }
@@ -802,8 +946,47 @@ impl<'a> FnWitnessBuilder<'a> {
                                 all_ok = false;
                             }
                         }
-                        if all_ok {
+                        if callee_is_known && all_ok {
                             self.site_certs.push((sid, req_certs));
+                            self.record_site_diag(
+                                sid, "call_requires", *span, true, None,
+                                "callee preconditions proved".into(), String::new(),
+                            );
+                        } else if callee_is_known {
+                            let goal_s = missing_call_goal.unwrap_or_else(|| "callee requires clause".into());
+                            let facts_s = summarize_hyps(hyps, &self.vmap, &self.local_names, 6);
+                            self.record_site_diag(
+                                sid, "call_requires", *span, false, Some(LeanRejectReason::CertMissing),
+                                format!("cannot prove callee precondition `{goal_s}` from cutpoint facts: {facts_s}"),
+                                format!("Establish `{goal_s}` before this call."),
+                            );
+                        }
+                    }
+                    if !callee_is_known {
+                        if *callee == self.f.id {
+                            self.record_fn_note(
+                                *span,
+                                LeanRejectReason::RecursiveOrForwardCall,
+                                format!("function `{}` makes a direct recursive call (rejected fail-closed by Lean acyclic call checker)", self.f.name),
+                                "Rewrite recursion as a bounded `for`/`while` loop so Lean can certify sites.".into(),
+                            );
+                            self.record_site_diag(
+                                sid, "call_requires", *span, false, Some(LeanRejectReason::RecursiveOrForwardCall),
+                                format!("recursive call in `{}` rejected fail-closed by Lean acyclic checker", self.f.name),
+                                "Eliminate recursion (use a bounded loop) so Lean can certify this function.".into(),
+                            );
+                        } else if self.callee_meta.contains_key(callee) {
+                            self.record_site_diag(
+                                sid, "call_requires", *span, false, Some(LeanRejectReason::RecursiveOrForwardCall),
+                                "forward intra-module call (callee declared after caller) is conservative in Lean topological order".into(),
+                                "Define helper callee earlier in the module so Lean checks it bottom-up before callers.".into(),
+                            );
+                        } else {
+                            self.record_site_diag(
+                                sid, "call_requires", *span, false, Some(LeanRejectReason::ConservativeOp),
+                                "cross-module call is checked conservatively in single-module Lean verification".into(),
+                                "Keep cross-module call boundary checked or inline small verified helpers into the module.".into(),
+                            );
                         }
                     }
                     let mut havocs = Vec::new();

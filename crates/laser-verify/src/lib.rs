@@ -7,6 +7,7 @@ pub mod cert_extract;
 pub mod contracts;
 pub mod domain_ops;
 pub mod farkas;
+pub mod lean_diag;
 pub mod lean_mask;
 pub mod octagon;
 pub mod spec_audit;
@@ -20,6 +21,10 @@ pub use contracts::{
     evaluate_post_mask_certify, scan_fn_effects_exhaustive, ClauseVerdict, IrEffectSummary,
 };
 pub use farkas::{prove_farkas, verify_farkas_cert, FarkasCert, LinIneq};
+pub use lean_diag::{
+    reconcile_lean_residuals, LeanFnNote, LeanRejectReason, LeanResidualDiag, LeanSiteRecord,
+    WitnessDiagTable,
+};
 pub use lean_mask::{
     apply_lean_mask_fail_closed, find_lean_check_bin, run_lean_check, LeanCheckMask, LeanFnMask,
 };
@@ -28,7 +33,7 @@ pub use spec_audit::{audit_spec_vacuity, compute_spec_lock, stable_hex_hash};
 pub use verify_t1::{
     verify_module, FailurePriority, FnVerifyReport, ResidualObligation, VerifyReport,
 };
-pub use witness::build_module_lsrw;
+pub use witness::{build_module_lsrw, build_module_lsrw_with_diags};
 
 #[cfg(test)]
 mod tests {

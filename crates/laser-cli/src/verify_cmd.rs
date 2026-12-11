@@ -10,8 +10,9 @@ use std::time::Instant;
 use laser_ir::{elaborate_source, load_program_from_disk_with_std};
 use laser_pilot::falsify_scalar_fn;
 use laser_verify::{
-    apply_lean_mask_fail_closed, audit_spec_vacuity, build_module_lsrw, compute_spec_lock,
-    find_lean_check_bin, run_lean_check, verify_module,
+    apply_lean_mask_fail_closed, audit_spec_vacuity, build_module_lsrw,
+    build_module_lsrw_with_diags, compute_spec_lock, find_lean_check_bin, reconcile_lean_residuals,
+    run_lean_check, verify_module,
 };
 
 use crate::{
@@ -58,13 +59,14 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
     let rep = verify_module(&mut m);
     let vac = audit_spec_vacuity(&m);
 
-    // Optional Phase-4 Lean 4 Edge-2 cutpoint witness verification (`laser verify --lean`, `LLP 0018.000 §1.3`).
+    // Optional Phase-4/6 Lean 4 Edge-2 cutpoint witness verification (`laser verify --lean`, `LLP 0020.000 §1.2`).
     let lean_summary = if use_lean {
         let Some(lean_bin) = find_lean_check_bin() else {
             eprintln!("error: `laser-lean-check` binary not found (build via `cd lean/LaserCheck && lake build`)");
             return 2;
         };
-        let (lsrw, total_sites) = build_module_lsrw(&m, "cli_ir", "cli_spec");
+        let (lsrw, total_sites, diag_table) =
+            build_module_lsrw_with_diags(&m, "cli_ir", "cli_spec");
         let lsrw_tmp = env::temp_dir().join(format!("laser_cli_{}.lsrw", process::id()));
         if let Err(e) = fs::write(&lsrw_tmp, &lsrw) {
             eprintln!("failed to write temp .lsrw: {e}");
@@ -75,9 +77,9 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
             Ok(mk) => mk,
             Err(e) => {
                 let _ = fs::remove_file(&lsrw_tmp);
-        if let Ok(dump_path) = env::var("LASER_DUMP_LSRW") {
-            let _ = fs::write(dump_path, &lsrw);
-        }
+                if let Ok(dump_path) = env::var("LASER_DUMP_LSRW") {
+                    let _ = fs::write(dump_path, &lsrw);
+                }
                 eprintln!("{e}");
                 return 1;
             }
@@ -90,7 +92,8 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
             eprintln!("SiteId bijection error: {e}");
             return 1;
         }
-        Some((mask, lt0.elapsed().as_secs_f64() * 1000.0))
+        let lean_residuals = reconcile_lean_residuals(&m, &diag_table, &mask);
+        Some((mask, lean_residuals, lt0.elapsed().as_secs_f64() * 1000.0))
     } else {
         None
     };
@@ -109,8 +112,41 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
 
     let ok = !m.has_errors() && vac.is_empty() && rep.repair_queue.is_empty();
     if json {
+        let lean_json = if let Some((ref lmask, ref lres, lms)) = lean_summary {
+            let lr_items: Vec<String> = lres
+                .iter()
+                .map(|r| {
+                    let loc = format_span_loc(Some(&m.source), r.span);
+                    let site_json = match r.site_id {
+                        Some(sid) => sid.to_string(),
+                        None => "null".to_string(),
+                    };
+                    format!(
+                        "{{\"fn\":{},\"loc\":{},\"span\":[{},{}],\"site_id\":{},\"site_kind\":{},\"reason_code\":{},\"detail\":{},\"hint\":{}}}",
+                        jstr(&r.fn_name),
+                        jstr(&loc),
+                        r.span.start,
+                        r.span.end,
+                        site_json,
+                        jstr(r.site_kind),
+                        jstr(r.reason.code()),
+                        jstr(&r.detail),
+                        jstr(&r.hint),
+                    )
+                })
+                .collect();
+            format!(
+                ",\"lean_ms\":{:.3},\"lean_approved_sites\":{},\"lean_total_sites\":{},\"lean_residuals\":[{}]",
+                lms,
+                lmask.approved_sites,
+                lmask.total_sites,
+                lr_items.join(","),
+            )
+        } else {
+            String::new()
+        };
         println!(
-            "{{\"ok\":{},\"elapsed_ms\":{:.3},\"verified_fns\":{},\"total_fns\":{},\"errors\":{},\"warnings\":{},\"progress_score\":{:.4},\"repair_queue\":[{}],\"counterexamples\":{}}}",
+            "{{\"ok\":{},\"elapsed_ms\":{:.3},\"verified_fns\":{},\"total_fns\":{},\"errors\":{},\"warnings\":{},\"progress_score\":{:.4},\"repair_queue\":[{}],\"counterexamples\":{}{}}}",
             ok,
             elapsed_ms,
             rep.verified_fns,
@@ -132,7 +168,8 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
                 ))
                 .collect::<Vec<_>>()
                 .join(","),
-            cex_notes.len()
+            cex_notes.len(),
+            lean_json,
         );
     } else {
         println!(
@@ -153,11 +190,30 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
                 f.residuals.len()
             );
         }
-        if let Some((ref lmask, lms)) = lean_summary {
+        if let Some((ref lmask, ref lres, lms)) = lean_summary {
             println!(
                 "  LEAN VERIFIED ({:.2} ms, {}/{} sites Lean-certified, fail-closed mask applied)",
                 lms, lmask.approved_sites, lmask.total_sites
             );
+            for lr in lres {
+                let loc = format_span_loc(Some(&m.source), lr.span);
+                let sid_s = lr
+                    .site_id
+                    .map(|s| format!(" site #{s}"))
+                    .unwrap_or_default();
+                println!(
+                    "    [{}] {} ({}){} [{}]: {}",
+                    lr.reason.code(),
+                    lr.fn_name,
+                    loc,
+                    sid_s,
+                    lr.site_kind,
+                    lr.detail
+                );
+                if !lr.hint.is_empty() {
+                    println!("      hint: {}", lr.hint);
+                }
+            }
             if explain {
                 for fm in &lmask.fn_masks {
                     let fname = m

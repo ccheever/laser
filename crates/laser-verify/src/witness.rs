@@ -21,6 +21,9 @@ use laser_syntax::{BinOp, UnaryOp};
 use crate::cert_extract::{extract_proof_cert, ProofCert};
 use crate::domain_ops::{assume_cond, VarMap};
 use crate::farkas::LinIneq;
+use crate::lean_diag::{
+    format_lin_ineq, summarize_hyps, LeanFnNote, LeanRejectReason, LeanSiteRecord, WitnessDiagTable,
+};
 use crate::lean_mask::{
     binop_tag_lean, drop_var, fmt_cert, fmt_ineq, len_range_hyps, range_hyps, scalar_tag_lean,
     shift_var_in_ineq, var_range_hyps,
@@ -84,6 +87,11 @@ pub(crate) struct FnWitnessBuilder<'a> {
     pub(crate) ens_certs: Vec<(u32, Vec<ProofCert>)>,
     pub(crate) wrap_certs: Vec<(u32, (ProofCert, ProofCert))>,
     pub(crate) callee_meta: &'a BTreeMap<FnId, CalleeMeta>,
+    pub(crate) local_names: BTreeMap<LocalId, String>,
+    pub(crate) diag_sites: BTreeMap<u32, LeanSiteRecord>,
+    pub(crate) diag_notes: Vec<LeanFnNote>,
+    /// Tracks whether a non-linear / wrapping guard was dropped by `cond_to_hyps` in this function.
+    pub(crate) nonlinear_guard_hint: Option<String>,
 }
 
 impl<'a> FnWitnessBuilder<'a> {
@@ -122,6 +130,151 @@ impl<'a> FnWitnessBuilder<'a> {
         self.next_sentinel_var += 1;
         self.sentinel_iv_vars.insert(lid, sv);
         (sv, false)
+    }
+
+    pub(crate) fn record_site_diag(
+        &mut self,
+        sid: u32,
+        site_kind: &'static str,
+        span: laser_syntax::Span,
+        cert_emitted: bool,
+        reason: Option<LeanRejectReason>,
+        detail: String,
+        hint: String,
+    ) {
+        self.diag_sites.insert(
+            sid,
+            LeanSiteRecord {
+                fn_id: self.f.id.0,
+                fn_name: self.f.name.clone(),
+                site_id: sid,
+                site_kind,
+                span,
+                cert_emitted,
+                reason,
+                detail,
+                hint,
+            },
+        );
+    }
+
+    pub(crate) fn record_fn_note(
+        &mut self,
+        span: laser_syntax::Span,
+        reason: LeanRejectReason,
+        detail: String,
+        hint: String,
+    ) {
+        self.diag_notes.push(LeanFnNote {
+            fn_id: self.f.id.0,
+            fn_name: self.f.name.clone(),
+            span,
+            reason,
+            detail,
+            hint,
+        });
+    }
+
+    pub(crate) fn explain_non_linear_expr(e: &PureExpr) -> (LeanRejectReason, &'static str, &'static str) {
+        match e {
+            PureExpr::Binary { op: BinOp::WrapSub, .. } => (
+                LeanRejectReason::NonlinearOrWrap,
+                "wrapping subtraction (`-%`) is non-linear in Lean CheckIr",
+                "Guard `lhs >= rhs` first and replace `lhs -% rhs` with checked linear `lhs - rhs`.",
+            ),
+            PureExpr::Binary { op: BinOp::WrapAdd, .. } => (
+                LeanRejectReason::NonlinearOrWrap,
+                "wrapping addition (`+%`) could not be proved non-wrapping",
+                "Prove `lhs + rhs <= MAX` or replace `+%` with checked linear `+` inside bounds.",
+            ),
+            PureExpr::Binary { op: BinOp::WrapMul | BinOp::Mul | BinOp::Div | BinOp::Rem, .. } => (
+                LeanRejectReason::NonlinearOrWrap,
+                "multiplicative/divisive expression is non-linear in Lean CheckIr",
+                "Introduce a bounded linear intermediate or check/guard the scaled index before indexing.",
+            ),
+            PureExpr::Binary { op: BinOp::Shl | BinOp::Shr | BinOp::BitAnd | BinOp::BitOr | BinOp::BitXor, .. } => (
+                LeanRejectReason::NonlinearOrWrap,
+                "bitwise/shift expression is non-linear in Lean CheckIr",
+                "Bind the shifted/masked value with a linear range check (`if idx < len`) before use.",
+            ),
+            PureExpr::Cast { sign_ext_bits, .. } if *sign_ext_bits != 0 => (
+                LeanRejectReason::NonlinearOrWrap,
+                "sign-extending cast (`sext_*`) is opaque in Lean CheckIr",
+                "Guard the sign-extended value linearly (`if v >= 0 && v < len`) before indexing.",
+            ),
+            PureExpr::Cast { .. } => (
+                LeanRejectReason::NonlinearOrWrap,
+                "integer cast is not directly linearized in Lean CheckIr",
+                "Keep index arithmetic in `u32` or add an explicit linear guard after the cast.",
+            ),
+            PureExpr::Binary { lhs, rhs, .. } => {
+                if Self::expr_contains_wrap_or_nonlin(lhs) {
+                    Self::explain_non_linear_expr(lhs)
+                } else if Self::expr_contains_wrap_or_nonlin(rhs) {
+                    Self::explain_non_linear_expr(rhs)
+                } else {
+                    (
+                        LeanRejectReason::NonlinearOrWrap,
+                        "expression contains an untracked or non-linear subexpression",
+                        "Rewrite index/guard expression using linear `u32` addition/subtraction on tracked locals.",
+                    )
+                }
+            }
+            _ => (
+                LeanRejectReason::NonlinearOrWrap,
+                "expression is not directly linearizable in Lean CheckIr (opaque/untracked variable or cast)",
+                "Bind the value in a tracked scalar local and guard it linearly before use.",
+            ),
+        }
+    }
+
+    pub(crate) fn expr_contains_wrap_or_nonlin(e: &PureExpr) -> bool {
+        match e {
+            PureExpr::Binary { op, lhs, rhs, .. } => {
+                matches!(
+                    op,
+                    BinOp::WrapSub
+                        | BinOp::WrapAdd
+                        | BinOp::WrapMul
+                        | BinOp::Mul
+                        | BinOp::Div
+                        | BinOp::Rem
+                        | BinOp::Shl
+                        | BinOp::Shr
+                        | BinOp::BitAnd
+                        | BinOp::BitOr
+                        | BinOp::BitXor
+                ) || Self::expr_contains_wrap_or_nonlin(lhs)
+                    || Self::expr_contains_wrap_or_nonlin(rhs)
+            }
+            PureExpr::Cast { .. } | PureExpr::FieldGet { .. } => true,
+            PureExpr::Unary { expr, .. } => Self::expr_contains_wrap_or_nonlin(expr),
+            _ => false,
+        }
+    }
+
+    pub(crate) fn detect_nonlinear_guard(&mut self, c: &PureExpr) {
+        match c {
+            PureExpr::Binary { op: BinOp::And | BinOp::Or, lhs, rhs, .. } => {
+                self.detect_nonlinear_guard(lhs);
+                self.detect_nonlinear_guard(rhs);
+            }
+            PureExpr::Unary { op: UnaryOp::Not, expr, .. } => {
+                self.detect_nonlinear_guard(expr);
+            }
+            PureExpr::Binary { op: BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge | BinOp::Eq | BinOp::Ne, lhs, rhs, .. } => {
+                if self.linearize_exact(lhs).is_none() || self.linearize_exact(rhs).is_none() {
+                    let bad = if self.linearize_exact(lhs).is_none() { lhs } else { rhs };
+                    if matches!(bad.as_ref(), PureExpr::Binary { op: BinOp::WrapSub, .. })
+                        || Self::expr_contains_wrap_or_nonlin(bad)
+                    {
+                        let (_, why, hint) = Self::explain_non_linear_expr(bad);
+                        self.nonlinear_guard_hint = Some(format!("{why}; {hint}"));
+                    }
+                }
+            }
+            _ => {}
+        }
     }
 
     pub(crate) fn linearize_exact(&self, e: &PureExpr) -> Option<LinExprLocal> {
@@ -293,7 +446,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     format!("(cast {inner} {st})")
                 }
             }
-            PureExpr::Unary { op: UnaryOp::Neg, expr, ty, site_id, .. } => {
+            PureExpr::Unary { op: UnaryOp::Neg, expr, ty, site_id, span, .. } => {
                 let inner = self.ser_cexpr(expr, hyps);
                 let st = match ty { Ty::Scalar(s) => *s, _ => ScalarTy::I32 };
                 if matches!(st, ScalarTy::I32 | ScalarTy::I64) {
@@ -302,14 +455,33 @@ impl<'a> FnWitnessBuilder<'a> {
                         let g = LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: lo + 1 }, &ie, 0);
                         if let Some(pf) = extract_proof_cert(hyps, &g) {
                             self.site_certs.push((sid, vec![pf]));
+                            self.record_site_diag(
+                                sid, "neg_overflow", *span, true, None,
+                                format_lin_ineq(&g, &self.vmap, &self.local_names),
+                                String::new(),
+                            );
+                        } else {
+                            let goal_s = format_lin_ineq(&g, &self.vmap, &self.local_names);
+                            let facts_s = summarize_hyps(hyps, &self.vmap, &self.local_names, 6);
+                            self.record_site_diag(
+                                sid, "neg_overflow", *span, false, Some(LeanRejectReason::CertMissing),
+                                format!("cannot prove `{goal_s}` from cutpoint facts: {facts_s}"),
+                                format!("Guard operand away from MIN (require `{goal_s}`) before unary `-`."),
+                            );
                         }
+                    } else {
+                        let (reason, why, hint) = Self::explain_non_linear_expr(expr);
+                        self.record_site_diag(
+                            sid, "neg_overflow", *span, false, Some(reason),
+                            why.into(), hint.into(),
+                        );
                     }
                     format!("(neg {sid} {inner} {})", scalar_tag_lean(st))
                 } else {
                     format!("(neg _ {inner} {})", scalar_tag_lean(st))
                 }
             }
-            PureExpr::Binary { op, lhs, rhs, ty, site_id, .. } => {
+            PureExpr::Binary { op, lhs, rhs, ty, site_id, span, .. } => {
                 let ls = self.ser_cexpr(lhs, hyps);
                 let rs = self.ser_cexpr(rhs, hyps);
                 let st = match ty { Ty::Scalar(s) => *s, _ => ScalarTy::U32 };
@@ -323,17 +495,85 @@ impl<'a> FnWitnessBuilder<'a> {
                             let s = if *op == BinOp::Add { a.add(&b) } else { a.sub(&b) };
                             let g_lo = LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: tlo }, &s, 0);
                             let g_hi = LinExprLocal::mk_le(&s, &LinExprLocal { terms: vec![], c: thi }, 0);
-                            if let (Some(p1), Some(p2)) = (extract_proof_cert(hyps, &g_lo), extract_proof_cert(hyps, &g_hi)) {
+                            let p1 = extract_proof_cert(hyps, &g_lo);
+                            let p2 = extract_proof_cert(hyps, &g_hi);
+                            if let (Some(p1), Some(p2)) = (p1, p2) {
                                 self.site_certs.push((sid, vec![p1, p2]));
+                                self.record_site_diag(
+                                    sid, "arith_overflow", *span, true, None,
+                                    format!("{} && {}", format_lin_ineq(&g_lo, &self.vmap, &self.local_names), format_lin_ineq(&g_hi, &self.vmap, &self.local_names)),
+                                    String::new(),
+                                );
+                            } else {
+                                let missing = if extract_proof_cert(hyps, &g_lo).is_none() { &g_lo } else { &g_hi };
+                                let goal_s = format_lin_ineq(missing, &self.vmap, &self.local_names);
+                                let facts_s = summarize_hyps(hyps, &self.vmap, &self.local_names, 6);
+                                let (reason, hint) = if let Some(ref gh) = self.nonlinear_guard_hint {
+                                    (LeanRejectReason::NonlinearOrWrap, gh.clone())
+                                } else {
+                                    (
+                                        LeanRejectReason::CertMissing,
+                                        format!("Add a `requires:`, `invariant`, or branch guard establishing `{goal_s}` (or use wrapping `+%`/`-%` if wraparound is intended)."),
+                                    )
+                                };
+                                self.record_site_diag(
+                                    sid, "arith_overflow", *span, false, Some(reason),
+                                    format!("cannot prove `{goal_s}` from cutpoint facts: {facts_s}"),
+                                    hint,
+                                );
                             }
+                        } else {
+                            let bad = if self.linearize_exact(lhs).is_none() { lhs } else { rhs };
+                            let (reason, why, hint) = Self::explain_non_linear_expr(bad);
+                            self.record_site_diag(
+                                sid, "arith_overflow", *span, false, Some(reason),
+                                why.into(), hint.into(),
+                            );
                         }
                     } else if matches!(op, BinOp::Div | BinOp::Rem) && !st.is_signed() {
                         if let Some(b) = self.linearize_exact(rhs) {
                             let g_pos = LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: 1 }, &b, 0);
                             if let Some(p1) = extract_proof_cert(hyps, &g_pos) {
                                 self.site_certs.push((sid, vec![p1]));
+                                self.record_site_diag(
+                                    sid, "div_zero", *span, true, None,
+                                    format_lin_ineq(&g_pos, &self.vmap, &self.local_names),
+                                    String::new(),
+                                );
+                            } else {
+                                let goal_s = format_lin_ineq(&g_pos, &self.vmap, &self.local_names);
+                                let facts_s = summarize_hyps(hyps, &self.vmap, &self.local_names, 6);
+                                self.record_site_diag(
+                                    sid, "div_zero", *span, false, Some(LeanRejectReason::CertMissing),
+                                    format!("cannot prove non-zero divisor `{goal_s}` from cutpoint facts: {facts_s}"),
+                                    format!("Guard divisor (`{goal_s}`) before division/remainder."),
+                                );
                             }
+                        } else {
+                            let (reason, why, hint) = Self::explain_non_linear_expr(rhs);
+                            self.record_site_diag(
+                                sid, "div_zero", *span, false, Some(reason),
+                                why.into(), hint.into(),
+                            );
                         }
+                    } else {
+                        let (kind, msg, hint) = if matches!(op, BinOp::Mul) {
+                            (
+                                "arith_overflow",
+                                "checked integer multiplication (`*`) is non-linear in Lean CheckIr",
+                                "Use wrapping `*%` if intentional or keep runtime overflow check.",
+                            )
+                        } else {
+                            (
+                                "div_zero",
+                                "signed division/remainder overflow/zero proof is non-linear in Lean CheckIr",
+                                "Use unsigned division with a `d >= 1` guard or keep the runtime check.",
+                            )
+                        };
+                        self.record_site_diag(
+                            sid, kind, *span, false, Some(LeanRejectReason::NonlinearOrWrap),
+                            msg.into(), hint.into(),
+                        );
                     }
                     format!("(bin {sid} {} {ls} {rs} {})", binop_tag_lean(*op), scalar_tag_lean(st))
                 } else {
@@ -595,7 +835,17 @@ impl<'a> FnWitnessBuilder<'a> {
             .collect()
     }
 
-    pub(crate) fn prove_range(&mut self, sid: u32, hyps: &[LinIneq], idx: &PureExpr, width: i128, len_v: usize, incl: bool) {
+    pub(crate) fn prove_range(
+        &mut self,
+        sid: u32,
+        site_kind: &'static str,
+        span: laser_syntax::Span,
+        hyps: &[LinIneq],
+        idx: &PureExpr,
+        width: i128,
+        len_v: usize,
+        incl: bool,
+    ) {
         if let PureExpr::Binary {
             op: BinOp::WrapAdd,
             lhs,
@@ -624,6 +874,11 @@ impl<'a> FnWitnessBuilder<'a> {
                     extract_proof_cert(hyps, &w_hi),
                 ) {
                     self.site_certs.push((sid, vec![p1, p2, w1, w2]));
+                    self.record_site_diag(
+                        sid, site_kind, span, true, None,
+                        format_lin_ineq(&g_hi, &self.vmap, &self.local_names),
+                        String::new(),
+                    );
                     return;
                 }
             }
@@ -636,9 +891,44 @@ impl<'a> FnWitnessBuilder<'a> {
             } else {
                 LinExprLocal::mk_le(&ie.add(&LinExprLocal { terms: vec![], c: width }), &lv, 0)
             };
-            if let (Some(p1), Some(p2)) = (extract_proof_cert(hyps, &g_lo), extract_proof_cert(hyps, &g_hi)) {
+            let p1 = extract_proof_cert(hyps, &g_lo);
+            let p2 = extract_proof_cert(hyps, &g_hi);
+            if let (Some(p1), Some(p2)) = (p1, p2) {
                 self.site_certs.push((sid, vec![p1, p2]));
+                self.record_site_diag(
+                    sid, site_kind, span, true, None,
+                    format_lin_ineq(&g_hi, &self.vmap, &self.local_names),
+                    String::new(),
+                );
+            } else {
+                let missing = if extract_proof_cert(hyps, &g_hi).is_none() { &g_hi } else { &g_lo };
+                let goal_s = format_lin_ineq(missing, &self.vmap, &self.local_names);
+                let facts_s = summarize_hyps(hyps, &self.vmap, &self.local_names, 6);
+                let (reason, hint) = if let Some(ref gh) = self.nonlinear_guard_hint {
+                    (LeanRejectReason::NonlinearOrWrap, gh.clone())
+                } else {
+                    (
+                        LeanRejectReason::CertMissing,
+                        format!("Establish `{goal_s}` via a `requires:`, loop `invariant`, or linear guard before this access."),
+                    )
+                };
+                self.record_site_diag(
+                    sid, site_kind, span, false, Some(reason),
+                    format!("cannot prove `{goal_s}` from cutpoint facts: {facts_s}"),
+                    hint,
+                );
             }
+        } else {
+            let (reason, why, hint) = Self::explain_non_linear_expr(idx);
+            let final_hint = if let Some(ref gh) = self.nonlinear_guard_hint {
+                format!("{hint} (enclosing guard note: {gh})")
+            } else {
+                hint.to_string()
+            };
+            self.record_site_diag(
+                sid, site_kind, span, false, Some(reason),
+                why.into(), final_hint,
+            );
         }
     }
 
@@ -767,6 +1057,18 @@ pub(crate) fn expr_has_trap_site(e: &PureExpr) -> bool {
 /// Serialize `module` + synthesized cutpoint witnesses into canonical `.lsrw v1` S-expression text.
 /// Returns `(lsrw_text, total_intrinsic_sites)` using module-unique `SiteId`s on `TypedIR`.
 pub fn build_module_lsrw(module: &IrModule, ir_hash: &str, spec_hash: &str) -> (String, u32) {
+    let (lsrw, total_sites, _) = build_module_lsrw_with_diags(module, ir_hash, spec_hash);
+    (lsrw, total_sites)
+}
+
+/// Serialize `module` + synthesized cutpoint witnesses into canonical `.lsrw v1` S-expression text
+/// AND populate a Rust-side `WitnessDiagTable` explaining every uncertified site/cutpoint
+/// without touching `Checker.lean` or any Lean soundness proof (`LLP 0020.000 §1.2`).
+pub fn build_module_lsrw_with_diags(
+    module: &IrModule,
+    ir_hash: &str,
+    spec_hash: &str,
+) -> (String, u32, WitnessDiagTable) {
     let callee_meta: BTreeMap<FnId, CalleeMeta> = module
         .functions
         .iter()
@@ -804,6 +1106,7 @@ pub fn build_module_lsrw(module: &IrModule, ir_hash: &str, spec_hash: &str) -> (
 
     let mut fn_irs = Vec::new();
     let mut fn_wits = Vec::new();
+    let mut diag_table = WitnessDiagTable::default();
 
     for f in &module.functions {
         let vmap = VarMap::build(f);
@@ -863,6 +1166,11 @@ pub fn build_module_lsrw(module: &IrModule, ir_hash: &str, spec_hash: &str) -> (
             assume_cond(&mut oct, req, true, &vmap);
         }
 
+        let local_names: BTreeMap<LocalId, String> = f
+            .locals
+            .iter()
+            .map(|l| (l.id, l.name.clone()))
+            .collect();
         let mut b = FnWitnessBuilder {
             f,
             vmap,
@@ -876,6 +1184,10 @@ pub fn build_module_lsrw(module: &IrModule, ir_hash: &str, spec_hash: &str) -> (
             ens_certs: Vec::new(),
             wrap_certs: Vec::new(),
             callee_meta: &callee_meta,
+            local_names,
+            diag_sites: BTreeMap::new(),
+            diag_notes: Vec::new(),
+            nonlinear_guard_hint: None,
         };
         let mut reqs_s = Vec::new();
         for req in &f.requires {
@@ -968,6 +1280,10 @@ pub fn build_module_lsrw(module: &IrModule, ir_hash: &str, spec_hash: &str) -> (
             ecs_s.join(" "),
             wcs_s.join(" "),
         ));
+        for (sid, rec) in b.diag_sites {
+            diag_table.sites.insert((f.id.0, sid), rec);
+        }
+        diag_table.fn_notes.extend(b.diag_notes);
     }
 
     let lsrw = format!(
@@ -976,5 +1292,5 @@ pub fn build_module_lsrw(module: &IrModule, ir_hash: &str, spec_hash: &str) -> (
         fn_irs.join(" "),
         fn_wits.join(" "),
     );
-    (lsrw, total_sites)
+    (lsrw, total_sites, diag_table)
 }
