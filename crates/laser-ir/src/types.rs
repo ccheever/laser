@@ -1,0 +1,296 @@
+//! Core `TypedIR` types, 3-level privilege lattice, layout solver, and diagnostics.
+//!
+//! @ref LLP 0011.000#3-canonical-typedir--hazelnut-total-elaboration — TypedIR and Hazelnut holes
+//! @ref LLP 0011.000#4-privilege-lattice-ownership-laws-16--flux-mode-refinements — 3-level privilege lattice
+
+use laser_syntax::Span;
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
+pub struct RecordId(pub u32);
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
+pub struct SumId(pub u32);
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
+pub struct FnId(pub u32);
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
+pub struct LocalId(pub u32);
+
+/// Osvald 3-level privilege lattice (`LLP 0013.000` / `LLP 0011.000 §4.1`).
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
+pub enum Privilege {
+    /// Owned values, POD records, sums, `Span`, `Handle`, `HostArenaLease`, `Shared*`, capabilities.
+    FirstClass = 0,
+    /// Read-only lexical views (`in Slice[T]`, `SlabView[T]`, `View[T]`, `in Cage`).
+    SecondClassShared = 1,
+    /// Exclusive mutable lexical views (`out`/`inout Slice[T]`, `MutView[T]`, `Ptr32`, `ViewBundle`).
+    SecondClassExclusive = 2,
+}
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
+pub enum ScalarTy {
+    Unit,
+    Bool,
+    U8,
+    I32,
+    U32,
+    I64,
+    U64,
+    Usize,
+    F32,
+    F64,
+}
+
+impl ScalarTy {
+    pub const fn is_int(self) -> bool {
+        matches!(
+            self,
+            Self::U8 | Self::I32 | Self::U32 | Self::I64 | Self::U64 | Self::Usize
+        )
+    }
+
+    pub const fn is_signed(self) -> bool {
+        matches!(self, Self::I32 | Self::I64)
+    }
+
+    pub const fn bounds(self) -> Option<(i128, i128)> {
+        match self {
+            Self::U8 => Some((0, 255)),
+            Self::I32 => Some((i32::MIN as i128, i32::MAX as i128)),
+            Self::U32 => Some((0, u32::MAX as i128)),
+            Self::I64 => Some((i64::MIN as i128, i64::MAX as i128)),
+            Self::U64 | Self::Usize => Some((0, u64::MAX as i128)),
+            _ => None,
+        }
+    }
+
+    pub const fn size_align(self) -> (u32, u32) {
+        match self {
+            Self::Unit => (0, 1),
+            Self::Bool | Self::U8 => (1, 1),
+            Self::I32 | Self::U32 | Self::F32 => (4, 4),
+            Self::I64 | Self::U64 | Self::Usize | Self::F64 => (8, 8),
+        }
+    }
+}
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
+pub enum Ty {
+    Scalar(ScalarTy),
+    Record(RecordId),
+    Sum(SumId),
+    /// Read-only or writable contiguous 2-word slice `(ptr, len)` (Cyclone `0013.000`).
+    Slice { elem: ScalarTy, writable: bool },
+    /// Read-only `IBSL v1` `TypedSlab` view over a `slab` record.
+    SlabView(RecordId),
+    /// Single-root lexical view of a record (`View[T]` or `MutView[T]`).
+    View { target: RecordId, mutable: bool },
+    /// Linear single-writer `FrameBuffer[elem]` (Law 4).
+    FrameBuffer(ScalarTy),
+    /// Linear `HostArenaLease` token safe across fuel suspension (Law 5).
+    HostArenaLease,
+    /// Immutable refcounted `SharedBytes` (Tier 3, `Sync`).
+    SharedBytes,
+    /// Tier-2 generational handle `Handle[T]` = `(idx: u32, gen: u32)`.
+    Handle(RecordId),
+    /// Tier-2 generational pool `Pool[T]`.
+    Pool(RecordId),
+    /// Tier-2 chunked arena `Arena[T]`.
+    Arena(RecordId),
+    /// Owned heap buffer `Own[ByteBuf]`.
+    OwnByteBuf,
+    /// First-class affine capability (`AllocCap`, `NetCap`, etc.).
+    AllocCap,
+    /// `ibex3` VM realm handle (`!Send`, `!Sync`).
+    IbexRealm,
+    /// `ibex3` GC cage view (`SecondClassShared`, `no_gc` only).
+    Cage,
+    /// Cage-resident compressed pointer (`SecondClassExclusive`, invalidated on `may_gc`).
+    Ptr32(RecordId),
+    /// Traced VM root slot surviving `may_gc`.
+    RootSlot(RecordId),
+    /// Portable 128-bit SIMD vector (`u8x16`).
+    V128U8,
+    /// Strictly `SecondClassExclusive` bundle of views (`LLP 0013.000` Trap A).
+    ViewBundle,
+    /// Hazelnut gradual hole type (`~` consistent with every type for total elaboration).
+    Hole,
+}
+
+impl Ty {
+    pub const fn privilege(self) -> Privilege {
+        match self {
+            Self::Slice { writable: false, .. }
+            | Self::SlabView(_)
+            | Self::View { mutable: false, .. }
+            | Self::Cage => Privilege::SecondClassShared,
+            Self::Slice { writable: true, .. }
+            | Self::View { mutable: true, .. }
+            | Self::Ptr32(_)
+            | Self::ViewBundle => Privilege::SecondClassExclusive,
+            _ => Privilege::FirstClass,
+        }
+    }
+
+    pub const fn is_linear(self) -> bool {
+        matches!(
+            self,
+            Self::FrameBuffer(_) | Self::HostArenaLease | Self::OwnByteBuf
+        )
+    }
+
+    /// Hazelnut gradual consistency `τ ~ τ'` (`LLP 0013.007 §1`).
+    pub fn consistent_with(self, other: Self) -> bool {
+        if matches!(self, Self::Hole) || matches!(other, Self::Hole) {
+            return true;
+        }
+        // Read-only Slice[T] accepts writable Slice[T] when passed `in` (covariance on `in`).
+        if let (
+            Self::Slice { elem: e1, writable: false },
+            Self::Slice { elem: e2, writable: true },
+        ) = (self, other)
+        {
+            return e1 == e2;
+        }
+        self == other
+    }
+
+    pub fn is_int(self) -> bool {
+        matches!(self, Self::Scalar(s) if s.is_int())
+    }
+}
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub enum LayoutKind {
+    Default,
+    SlabIbslV1,
+    ReprC,
+}
+
+#[derive(Clone, Debug)]
+pub struct FieldLayout {
+    pub name: String,
+    pub ty: Ty,
+    pub offset: u32,
+    pub size: u32,
+    pub align: u32,
+}
+
+#[derive(Clone, Debug)]
+pub struct RecordDef {
+    pub id: RecordId,
+    pub name: String,
+    pub is_pub: bool,
+    pub export_abi: bool,
+    pub layout_kind: LayoutKind,
+    pub fields: Vec<FieldLayout>,
+    pub size: u32,
+    pub align: u32,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug)]
+pub struct VariantDef {
+    pub tag: u32,
+    pub name: String,
+    pub fields: Vec<(String, Ty)>,
+}
+
+#[derive(Clone, Debug)]
+pub struct SumDef {
+    pub id: SumId,
+    pub name: String,
+    pub is_pub: bool,
+    pub variants: Vec<VariantDef>,
+    pub span: Span,
+}
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Default)]
+pub struct FacetSet {
+    pub fuel: bool,
+    pub no_gc: bool,
+    pub may_gc: bool,
+    pub raw: bool,
+    pub fail_sum: Option<SumId>,
+    pub must_tail: bool,
+    pub preserve_none: bool,
+}
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Default)]
+pub struct CertifySet {
+    pub no_alloc: bool,
+    pub bounds_eliminated: bool,
+    pub no_trap: bool,
+    pub no_indirect: bool,
+    pub bit_exact: bool,
+}
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub enum Severity {
+    Error,
+    Warning,
+}
+
+#[derive(Clone, Debug)]
+pub struct Diagnostic {
+    pub code: &'static str,
+    pub severity: Severity,
+    pub span: Span,
+    pub message: String,
+    pub hint: Option<String>,
+}
+
+/// Compute deterministic natural-alignment layout (8-byte stride rounding for `SlabIbslV1`).
+pub fn solve_record_layout(
+    fields: &[(String, Ty)],
+    records: &[RecordDef],
+    kind: LayoutKind,
+) -> (Vec<FieldLayout>, u32, u32) {
+    let mut off = 0u32;
+    let mut max_align = if kind == LayoutKind::SlabIbslV1 { 8 } else { 1 };
+    let mut out = Vec::with_capacity(fields.len());
+    for (name, ty) in fields {
+        let (sz, al) = ty_size_align(*ty, records);
+        max_align = max_align.max(al);
+        off = align_up(off, al);
+        out.push(FieldLayout {
+            name: name.clone(),
+            ty: *ty,
+            offset: off,
+            size: sz,
+            align: al,
+        });
+        off = off.saturating_add(sz);
+    }
+    let total = align_up(off, max_align);
+    (out, total, max_align)
+}
+
+pub fn ty_size_align(ty: Ty, records: &[RecordDef]) -> (u32, u32) {
+    match ty {
+        Ty::Scalar(s) => s.size_align(),
+        Ty::Record(rid) => records
+            .get(rid.0 as usize)
+            .map(|r| (r.size, r.align))
+            .unwrap_or((8, 8)),
+        Ty::Handle(_) => (8, 4), // (idx: u32, gen: u32)
+        Ty::Ptr32(_) | Ty::RootSlot(_) => (4, 4),
+        Ty::V128U8 => (16, 16),
+        Ty::Slice { .. } | Ty::SlabView(_) | Ty::SharedBytes => (16, 8), // 2-word (ptr, len)
+        _ => (8, 8),
+    }
+}
+
+#[inline]
+pub const fn align_up(v: u32, align: u32) -> u32 {
+    if align <= 1 {
+        return v;
+    }
+    let rem = v % align;
+    if rem == 0 {
+        v
+    } else {
+        v.saturating_add(align - rem)
+    }
+}

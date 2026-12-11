@@ -1,6 +1,6 @@
 node_modules/
 target/
+.laser/
 .kiln/
 .DS_Store
 /raw/
-/showcase/lexer/arm-d/raw/

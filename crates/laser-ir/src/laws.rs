@@ -1,0 +1,1055 @@
+//! Tier-0 checkers:
+//! 1. Laws 1–6 ownership, field-path lexical locks, linear token consumption, `no_gc` privilege cap.
+//! 2. Bradley–Manna–Sipma (VMCAI 2006) `forall` decidability linter with concrete rewrite hints.
+//!
+//! @ref LLP 0011.000#4-privilege-lattice-ownership-laws-16--flux-mode-refinements — Laws 1-6
+//! @ref LLP 0013.002#3-bradley-manna--sipma--whats-decidable-about-arrays-vmcai-2006 — BMS linter
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use laser_syntax::{BinOp, ParamMode, Span};
+
+use crate::ir::*;
+use crate::types::*;
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+enum LockKind {
+    Shared,
+    Exclusive,
+}
+
+#[derive(Clone, Debug)]
+struct ActiveLock {
+    root: LocalId,
+    field: Option<u32>,
+    kind: LockKind,
+    span: Span,
+}
+
+impl ActiveLock {
+    fn conflicts_with(&self, other: &Self) -> bool {
+        if self.root != other.root {
+            return false;
+        }
+        // Distinct fields of the same root do NOT conflict (field-path lock granularity!).
+        if let (Some(f1), Some(f2)) = (self.field, other.field) {
+            if f1 != f2 {
+                return false;
+            }
+        }
+        // `(in, in)` shared overlap is allowed; any exclusive participant conflicts.
+        self.kind == LockKind::Exclusive || other.kind == LockKind::Exclusive
+    }
+}
+
+/// Run Tier-0 ownership (Laws 1–6), `no_gc` privilege cap, and BMS `forall` linting over `module`.
+pub fn check_tier0(module: &mut IrModule) {
+    let mut diags = Vec::new();
+    check_record_privilege_rules(module, &mut diags);
+
+    let fn_metas: Vec<(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)> = module
+        .functions
+        .iter()
+        .map(|f| {
+            let ps = f
+                .params
+                .iter()
+                .map(|pid| {
+                    let l = &f.locals[pid.0 as usize];
+                    (l.mode, l.ty)
+                })
+                .collect();
+            (f.name.clone(), f.facets, ps, f.ret_ty)
+        })
+        .collect();
+
+    for f in &module.functions {
+        check_fn_laws(f, &fn_metas, &module.externs, &mut diags);
+        for req in &f.requires {
+            lint_bms_expr(req, &mut diags);
+        }
+        for ens in &f.ensures {
+            lint_bms_expr(ens, &mut diags);
+        }
+        lint_bms_stmts(&f.body, &mut diags);
+    }
+
+    module.diagnostics.extend(diags);
+}
+
+/// Law 1a / Osvald Rule 1: no `FirstClass` record or sum may store any `SecondClass*` view.
+fn check_record_privilege_rules(module: &IrModule, diags: &mut Vec<Diagnostic>) {
+    for r in &module.records {
+        for f in &r.fields {
+            if f.ty.privilege() != Privilege::FirstClass {
+                diags.push(Diagnostic {
+                    code: "LSR1001",
+                    severity: Severity::Error,
+                    span: r.span,
+                    message: format!(
+                        "record `{}` field `{}` stores a second-class view type (violates Law 1/2)",
+                        r.name, f.name
+                    ),
+                    hint: Some("Store a value `Span` cursor or `Handle[T]` instead of a view.".into()),
+                });
+            }
+        }
+    }
+    for s in &module.sums {
+        for v in &s.variants {
+            for (fname, ty) in &v.fields {
+                if ty.privilege() != Privilege::FirstClass {
+                    diags.push(Diagnostic {
+                        code: "LSR1001",
+                        severity: Severity::Error,
+                        span: s.span,
+                        message: format!(
+                            "sum `{}.{}` field `{}` stores a second-class view type (violates Law 1/2)",
+                            s.name, v.name, fname
+                        ),
+                        hint: Some("Store a value `Span` cursor or `Handle[T]` instead of a view.".into()),
+                    });
+                }
+            }
+        }
+    }
+}
+
+fn check_fn_laws(
+    f: &IrFunction,
+    fn_metas: &[(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)],
+    externs: &[(String, FacetSet)],
+    diags: &mut Vec<Diagnostic>,
+) {
+    // Law 1a: returning a View/MutView requires EXACTLY ONE `project` parameter.
+    let project_count = f
+        .params
+        .iter()
+        .filter(|pid| f.locals[pid.0 as usize].is_project)
+        .count();
+    if f.ret_ty.privilege() != Privilege::FirstClass {
+        if project_count != 1 {
+            diags.push(Diagnostic {
+                code: "LSR1002",
+                severity: Severity::Error,
+                span: f.header_span,
+                message: format!(
+                    "function `{}` returns a second-class view without exactly one `project` root parameter (found {project_count}; Law 1a)",
+                    f.name
+                ),
+                hint: Some("Mark exactly one `in`/`inout` parameter `project`, or return a value `Span`/`Handle[T]`.".into()),
+            });
+        }
+    } else if project_count > 0 {
+        diags.push(Diagnostic {
+            code: "LSR1002",
+            severity: Severity::Warning,
+            span: f.header_span,
+            message: format!(
+                "function `{}` declares `project` parameter but returns a first-class value",
+                f.name
+            ),
+            hint: None,
+        });
+    }
+
+    // Track active lexical locks and linear-resource consumption state.
+    let mut locks: Vec<ActiveLock> = Vec::new();
+    let mut live_linear: BTreeSet<LocalId> = BTreeSet::new();
+    let mut live_cage_ptrs: BTreeSet<LocalId> = BTreeSet::new();
+
+    for &pid in &f.params {
+        let l = &f.locals[pid.0 as usize];
+        if l.ty.is_linear() && l.mode == ParamMode::Move {
+            live_linear.insert(pid);
+        }
+        if matches!(l.ty, Ty::Ptr32(_)) {
+            live_cage_ptrs.insert(pid);
+        }
+    }
+
+    check_stmts(
+        f,
+        &f.body,
+        fn_metas,
+        externs,
+        &mut locks,
+        &mut live_linear,
+        &mut live_cage_ptrs,
+        diags,
+    );
+
+    // Check unconsumed linear locals at implicit fallthrough (non-returning void fns).
+    if f.ret_ty == Ty::Scalar(ScalarTy::Unit) && !live_linear.is_empty() {
+        for lid in &live_linear {
+            let l = &f.locals[lid.0 as usize];
+            diags.push(Diagnostic {
+                code: "LSR1005",
+                severity: Severity::Error,
+                span: l.span,
+                message: format!(
+                    "linear value `{}` is not consumed before function `{}` exits (Law 4/5)",
+                    l.name, f.name
+                ),
+                hint: Some("Consume it via `publish(move ...)`, `reclaim(move ...)`, or `discard(move ...)`.".into()),
+            });
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn check_stmts(
+    f: &IrFunction,
+    stmts: &[IrStmt],
+    fn_metas: &[(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)],
+    externs: &[(String, FacetSet)],
+    locks: &mut Vec<ActiveLock>,
+    live_linear: &mut BTreeSet<LocalId>,
+    live_cage_ptrs: &mut BTreeSet<LocalId>,
+    diags: &mut Vec<Diagnostic>,
+) {
+    for stmt in stmts {
+        match stmt {
+            IrStmt::Let { dst, value, span } => {
+                check_expr_reads(f, value, locks, live_linear, *span, diags);
+                let l = &f.locals[dst.0 as usize];
+                if l.ty.is_linear() {
+                    live_linear.insert(*dst);
+                }
+                if matches!(l.ty, Ty::Ptr32(_)) {
+                    live_cage_ptrs.insert(*dst);
+                }
+            }
+            IrStmt::Assign { dst, value, span } => {
+                check_expr_reads(f, value, locks, live_linear, *span, diags);
+                check_lock_conflict(
+                    f,
+                    ActiveLock {
+                        root: *dst,
+                        field: None,
+                        kind: LockKind::Exclusive,
+                        span: *span,
+                    },
+                    locks,
+                    diags,
+                );
+            }
+            IrStmt::FieldAssign {
+                base,
+                field_idx,
+                value,
+                span,
+                ..
+            } => {
+                check_expr_reads(f, value, locks, live_linear, *span, diags);
+                check_lock_conflict(
+                    f,
+                    ActiveLock {
+                        root: *base,
+                        field: Some(*field_idx),
+                        kind: LockKind::Exclusive,
+                        span: *span,
+                    },
+                    locks,
+                    diags,
+                );
+            }
+            IrStmt::SliceLoad {
+                slice, index, span, ..
+            } => {
+                check_expr_reads(f, index, locks, live_linear, *span, diags);
+                check_lock_conflict(
+                    f,
+                    ActiveLock {
+                        root: *slice,
+                        field: None,
+                        kind: LockKind::Shared,
+                        span: *span,
+                    },
+                    locks,
+                    diags,
+                );
+            }
+            IrStmt::SliceStore {
+                slice,
+                index,
+                value,
+                span,
+                ..
+            } => {
+                check_expr_reads(f, index, locks, live_linear, *span, diags);
+                check_expr_reads(f, value, locks, live_linear, *span, diags);
+                check_lock_conflict(
+                    f,
+                    ActiveLock {
+                        root: *slice,
+                        field: None,
+                        kind: LockKind::Exclusive,
+                        span: *span,
+                    },
+                    locks,
+                    diags,
+                );
+            }
+            IrStmt::SliceEqAt {
+                slice, index, span, ..
+            } => {
+                check_expr_reads(f, index, locks, live_linear, *span, diags);
+                check_lock_conflict(
+                    f,
+                    ActiveLock {
+                        root: *slice,
+                        field: None,
+                        kind: LockKind::Shared,
+                        span: *span,
+                    },
+                    locks,
+                    diags,
+                );
+            }
+            IrStmt::CageLoad {
+                dst,
+                cage,
+                offset,
+                span,
+                ..
+            } => {
+                if !f.facets.no_gc {
+                    diags.push(Diagnostic {
+                        code: "LSR1006",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: "`cage_load` requires `facets: no_gc` (Law 3)".into(),
+                        hint: Some("Add `no_gc` to this function's facets or isolate cage ops in a `no_gc` helper.".into()),
+                    });
+                }
+                check_expr_reads(f, offset, locks, live_linear, *span, diags);
+                let _ = cage;
+                if matches!(f.locals[dst.0 as usize].ty, Ty::Ptr32(_)) {
+                    live_cage_ptrs.insert(*dst);
+                }
+            }
+            IrStmt::CageStoreBarrier { offset, value, span, .. } => {
+                if !f.facets.no_gc {
+                    diags.push(Diagnostic {
+                        code: "LSR1006",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: "`cage_store_barrier` requires `facets: no_gc` (Law 3)".into(),
+                        hint: Some("Confine direct cage stores to `no_gc` scopes.".into()),
+                    });
+                }
+                check_expr_reads(f, offset, locks, live_linear, *span, diags);
+                check_expr_reads(f, value, locks, live_linear, *span, diags);
+            }
+            IrStmt::Call {
+                dst,
+                callee,
+                args,
+                is_try,
+                span,
+            } => {
+                let (cname, cfacets, _, _) = &fn_metas[callee.0 as usize];
+                check_call_args_and_facets(
+                    f,
+                    cname,
+                    *cfacets,
+                    args,
+                    *is_try,
+                    *span,
+                    locks,
+                    live_linear,
+                    live_cage_ptrs,
+                    diags,
+                );
+                if let Some(d) = dst {
+                    if f.locals[d.0 as usize].ty.is_linear() {
+                        live_linear.insert(*d);
+                    }
+                    if matches!(f.locals[d.0 as usize].ty, Ty::Ptr32(_)) {
+                        live_cage_ptrs.insert(*d);
+                    }
+                }
+            }
+            IrStmt::BuiltinCall { dst, name, args, span } => {
+                let mut bf = FacetSet::default();
+                if matches!(name.as_str(), "eval_turn" | "reclaim" | "lease_arena") {
+                    bf.may_gc = true;
+                }
+                check_call_args_and_facets(
+                    f,
+                    name,
+                    bf,
+                    args,
+                    false,
+                    *span,
+                    locks,
+                    live_linear,
+                    live_cage_ptrs,
+                    diags,
+                );
+                if let Some(d) = dst {
+                    if f.locals[d.0 as usize].ty.is_linear() {
+                        live_linear.insert(*d);
+                    }
+                }
+            }
+            IrStmt::Tailcall {
+                callee_name,
+                callee_id,
+                args,
+                span,
+            } => {
+                // `tailcall` terminates the current frame cleanly — must not hold unconsumed linear tokens.
+                let mut cf = FacetSet::default();
+                if let Some(cid) = callee_id {
+                    cf = fn_metas[cid.0 as usize].1;
+                } else if let Some((_, ef)) = externs.iter().find(|(n, _)| n == callee_name) {
+                    cf = *ef;
+                }
+                // Note: a `no_gc` fast-path handler IS allowed to *tailcall* a `may_gc` slow-path
+                // handler (Deegen §8.2 outlining!), because the `no_gc` frame exits immediately!
+                let mut tail_cf = cf;
+                tail_cf.may_gc = false;
+                check_call_args_and_facets(
+                    f,
+                    callee_name,
+                    tail_cf,
+                    args,
+                    false,
+                    *span,
+                    locks,
+                    live_linear,
+                    live_cage_ptrs,
+                    diags,
+                );
+                if !live_linear.is_empty() {
+                    diags.push(Diagnostic {
+                        code: "LSR1005",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: "cannot `tailcall` with unconsumed linear resources in scope".into(),
+                        hint: None,
+                    });
+                }
+                live_linear.clear();
+            }
+            IrStmt::WithLock {
+                root,
+                mutable,
+                init_call,
+                body,
+                span,
+                ..
+            } => {
+                if let Some(ic) = init_call {
+                    check_stmts(
+                        f,
+                        std::slice::from_ref(ic.as_ref()),
+                        fn_metas,
+                        externs,
+                        locks,
+                        live_linear,
+                        live_cage_ptrs,
+                        diags,
+                    );
+                }
+                let lock = ActiveLock {
+                    root: *root,
+                    field: None,
+                    kind: if *mutable {
+                        LockKind::Exclusive
+                    } else {
+                        LockKind::Shared
+                    },
+                    span: *span,
+                };
+                check_lock_conflict(f, lock.clone(), locks, diags);
+                locks.push(lock);
+                check_stmts(f, body, fn_metas, externs, locks, live_linear, live_cage_ptrs, diags);
+                locks.pop();
+            }
+            IrStmt::If {
+                cond,
+                then_body,
+                else_body,
+                span,
+            } => {
+                check_expr_reads(f, cond, locks, live_linear, *span, diags);
+                let mut lin_then = live_linear.clone();
+                let mut lin_else = live_linear.clone();
+                let mut ptr_then = live_cage_ptrs.clone();
+                let mut ptr_else = live_cage_ptrs.clone();
+                check_stmts(f, then_body, fn_metas, externs, locks, &mut lin_then, &mut ptr_then, diags);
+                check_stmts(f, else_body, fn_metas, externs, locks, &mut lin_else, &mut ptr_else, diags);
+                let then_term = block_always_terminates(then_body);
+                let else_term = block_always_terminates(else_body);
+                match (then_term, else_term) {
+                    (true, true) => live_linear.clear(),
+                    (true, false) => *live_linear = lin_else,
+                    (false, true) => *live_linear = lin_then,
+                    (false, false) => {
+                        if lin_then != lin_else {
+                            diags.push(Diagnostic {
+                                code: "LSR1005",
+                                severity: Severity::Error,
+                                span: *span,
+                                message: "linear variables must be consumed identically across `if`/`else` branches (Law 4/5)".into(),
+                                hint: Some("Consume or discard linear values consistently on both branches.".into()),
+                            });
+                        }
+                        *live_linear = lin_then;
+                    }
+                }
+            }
+            IrStmt::ForCounted {
+                start,
+                end,
+                body,
+                span,
+                ..
+            } => {
+                check_expr_reads(f, start, locks, live_linear, *span, diags);
+                check_expr_reads(f, end, locks, live_linear, *span, diags);
+                let before_lin = live_linear.clone();
+                check_stmts(f, body, fn_metas, externs, locks, live_linear, live_cage_ptrs, diags);
+                if *live_linear != before_lin {
+                    diags.push(Diagnostic {
+                        code: "LSR1005",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: "cannot consume outer linear value inside a loop body".into(),
+                        hint: None,
+                    });
+                }
+            }
+            IrStmt::While {
+                cond,
+                decreases,
+                body,
+                span,
+                ..
+            } => {
+                // Closing AlphaVerus's infinite-loop exploit (`LLP 0013.007`): certified loops
+                // must carry either `facets: fuel` or an explicit `decreases` measure!
+                if (f.certify.no_trap || !f.ensures.is_empty()) && !f.facets.fuel && decreases.is_none() {
+                    diags.push(Diagnostic {
+                        code: "LSR1009",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: "`while` loop in a contracted/certified function requires `facets: fuel` or an explicit `decreases` measure".into(),
+                        hint: Some("Add `decreases <expr>` to prove termination or `facets: fuel`.".into()),
+                    });
+                }
+                check_expr_reads(f, cond, locks, live_linear, *span, diags);
+                let before_lin = live_linear.clone();
+                check_stmts(f, body, fn_metas, externs, locks, live_linear, live_cage_ptrs, diags);
+                if *live_linear != before_lin {
+                    diags.push(Diagnostic {
+                        code: "LSR1005",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: "cannot consume outer linear value inside a `while` loop".into(),
+                        hint: None,
+                    });
+                }
+            }
+            IrStmt::Match {
+                scrutinee,
+                arms,
+                span,
+                ..
+            } => {
+                check_expr_reads(f, scrutinee, locks, live_linear, *span, diags);
+                let mut survivors: Vec<BTreeSet<LocalId>> = Vec::new();
+                for arm in arms {
+                    let mut al = live_linear.clone();
+                    let mut ap = live_cage_ptrs.clone();
+                    for &bid in &arm.bindings {
+                        if f.locals[bid.0 as usize].ty.is_linear() {
+                            al.insert(bid);
+                        }
+                    }
+                    check_stmts(f, &arm.body, fn_metas, externs, locks, &mut al, &mut ap, diags);
+                    if !block_always_terminates(&arm.body) {
+                        survivors.push(al);
+                    }
+                }
+                if let Some(first) = survivors.first() {
+                    for other in &survivors[1..] {
+                        if other != first {
+                            diags.push(Diagnostic {
+                                code: "LSR1005",
+                                severity: Severity::Error,
+                                span: *span,
+                                message: "linear variables must be consumed identically across `match` arms".into(),
+                                hint: None,
+                            });
+                        }
+                    }
+                    *live_linear = first.clone();
+                } else {
+                    live_linear.clear();
+                }
+            }
+            IrStmt::Return { value, span } => {
+                if let Some(v) = value {
+                    check_expr_reads(f, v, locks, live_linear, *span, diags);
+                    if let PureExpr::Local(lid, _, _) = v {
+                        live_linear.remove(lid);
+                    }
+                }
+                for lid in live_linear.iter() {
+                    let l = &f.locals[lid.0 as usize];
+                    diags.push(Diagnostic {
+                        code: "LSR1005",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: format!(
+                            "linear value `{}` is unconsumed at `return` (Law 4/5)",
+                            l.name
+                        ),
+                        hint: Some("Consume it explicitly before returning.".into()),
+                    });
+                }
+                live_linear.clear();
+            }
+            IrStmt::Give { value, span } => {
+                if value.ty().privilege() != Privilege::FirstClass {
+                    diags.push(Diagnostic {
+                        code: "LSR1001",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: "`give` cannot return a second-class view out of a `with` block (Law 1/2)".into(),
+                        hint: Some("Return a scalar, POD record, `Span`, or `Handle[T]`.".into()),
+                    });
+                }
+                check_expr_reads(f, value, locks, live_linear, *span, diags);
+            }
+            IrStmt::Fail { value, span } => {
+                if f.facets.fail_sum.is_none() {
+                    diags.push(Diagnostic {
+                        code: "LSR1007",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: "`fail` used in a function without `facets: fail[Err]`".into(),
+                        hint: Some("Declare `facets: fail[YourErr]` in the function header.".into()),
+                    });
+                }
+                check_expr_reads(f, value, locks, live_linear, *span, diags);
+                for lid in live_linear.iter() {
+                    let l = &f.locals[lid.0 as usize];
+                    diags.push(Diagnostic {
+                        code: "LSR1005",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: format!(
+                            "linear value `{}` is unconsumed on `fail` exit path (Law 4/5)",
+                            l.name
+                        ),
+                        hint: Some("Discard or reclaim linear resources before `fail`.".into()),
+                    });
+                }
+                live_linear.clear();
+            }
+            IrStmt::Break(_) | IrStmt::Continue(_) => {}
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn check_call_args_and_facets(
+    f: &IrFunction,
+    callee_name: &str,
+    callee_facets: FacetSet,
+    args: &[(ParamMode, PureExpr)],
+    is_try: bool,
+    span: Span,
+    locks: &[ActiveLock],
+    live_linear: &mut BTreeSet<LocalId>,
+    live_cage_ptrs: &mut BTreeSet<LocalId>,
+    diags: &mut Vec<Diagnostic>,
+) {
+    // Law 3 `no_gc` privilege cap: a `no_gc` function may NOT call a `may_gc` callee!
+    if f.facets.no_gc && callee_facets.may_gc {
+        diags.push(Diagnostic {
+            code: "LSR1006",
+            severity: Severity::Error,
+            span,
+            message: format!(
+                "`no_gc` function `{}` cannot call `may_gc` function `{callee_name}` (Law 3)",
+                f.name
+            ),
+            hint: Some("Outline slow paths via `tailcall` or remove `no_gc` and reload `Ptr32` from `RootSlot`.".into()),
+        });
+    }
+    if callee_facets.may_gc && !live_cage_ptrs.is_empty() {
+        diags.push(Diagnostic {
+            code: "LSR1006",
+            severity: Severity::Error,
+            span,
+            message: format!(
+                "calling `may_gc` `{callee_name}` invalidates live `Ptr32` cage pointers (Law 3)"
+            ),
+            hint: Some("Reload `Ptr32` from a traced `RootSlot` inside a fresh `no_gc` scope.".into()),
+        });
+        live_cage_ptrs.clear();
+    }
+    if callee_facets.fail_sum.is_some() && !is_try {
+        diags.push(Diagnostic {
+            code: "LSR1007",
+            severity: Severity::Error,
+            span,
+            message: format!(
+                "call to fallible function `{callee_name}` must be marked with explicit `try`"
+            ),
+            hint: Some(format!("Write `try {callee_name}(...)` (zero hidden control flow).")),
+        });
+    }
+
+    // Check pairwise call-argument lock conflicts (Racordon `⊆` + `(in, inout)` conflict!).
+    let mut call_locks: Vec<ActiveLock> = Vec::new();
+    for (mode, expr) in args {
+        check_expr_reads(f, expr, locks, live_linear, span, diags);
+        if let Some((root, field)) = expr_root_path(expr) {
+            let kind = match mode {
+                ParamMode::In => LockKind::Shared,
+                ParamMode::Out | ParamMode::InOut | ParamMode::Move => LockKind::Exclusive,
+            };
+            let al = ActiveLock {
+                root,
+                field,
+                kind,
+                span,
+            };
+            check_lock_conflict(f, al.clone(), locks, diags);
+            check_lock_conflict(f, al.clone(), &call_locks, diags);
+            call_locks.push(al);
+            if *mode == ParamMode::Move && f.locals[root.0 as usize].ty.is_linear() {
+                if !live_linear.remove(&root) {
+                    diags.push(Diagnostic {
+                        code: "LSR1005",
+                        severity: Severity::Error,
+                        span,
+                        message: format!(
+                            "linear value `{}` was already moved/consumed (use-after-move, Law 4/5)",
+                            f.locals[root.0 as usize].name
+                        ),
+                        hint: None,
+                    });
+                }
+            }
+        }
+    }
+}
+
+fn check_lock_conflict(
+    f: &IrFunction,
+    candidate: ActiveLock,
+    existing: &[ActiveLock],
+    diags: &mut Vec<Diagnostic>,
+) {
+    for ex in existing {
+        if candidate.conflicts_with(ex) {
+            diags.push(Diagnostic {
+                code: "LSR1003",
+                severity: Severity::Error,
+                span: candidate.span,
+                message: format!(
+                    "aliasing conflict on `{}`: cannot acquire {:?} access while {:?} lock is active (Law 1)",
+                    f.locals[candidate.root.0 as usize].name, candidate.kind, ex.kind
+                ),
+                hint: Some("Close the `with` lock block before mutating/moving the owner, or split disjoint fields.".into()),
+            });
+            break;
+        }
+    }
+}
+
+fn check_expr_reads(
+    f: &IrFunction,
+    expr: &PureExpr,
+    locks: &[ActiveLock],
+    live_linear: &BTreeSet<LocalId>,
+    span: Span,
+    diags: &mut Vec<Diagnostic>,
+) {
+    match expr {
+        PureExpr::Local(lid, ty, sp) => {
+            if ty.is_linear() && !live_linear.contains(lid) {
+                let l = &f.locals[lid.0 as usize];
+                // Only flag use-after-move for linear params/locals that were owned.
+                if !l.is_param || l.mode == ParamMode::Move {
+                    diags.push(Diagnostic {
+                        code: "LSR1005",
+                        severity: Severity::Error,
+                        span: *sp,
+                        message: format!("use of already-moved linear value `{}`", l.name),
+                        hint: None,
+                    });
+                }
+            }
+            check_lock_conflict(
+                f,
+                ActiveLock {
+                    root: *lid,
+                    field: None,
+                    kind: LockKind::Shared,
+                    span: *sp,
+                },
+                locks,
+                diags,
+            );
+        }
+        PureExpr::FieldGet { base, field_idx, span: sp, .. } => {
+            if let PureExpr::Local(lid, _, _) = base.as_ref() {
+                check_lock_conflict(
+                    f,
+                    ActiveLock {
+                        root: *lid,
+                        field: Some(*field_idx),
+                        kind: LockKind::Shared,
+                        span: *sp,
+                    },
+                    locks,
+                    diags,
+                );
+            } else {
+                check_expr_reads(f, base, locks, live_linear, span, diags);
+            }
+        }
+        PureExpr::Unary { expr, .. } => check_expr_reads(f, expr, locks, live_linear, span, diags),
+        PureExpr::Binary { lhs, rhs, .. } => {
+            check_expr_reads(f, lhs, locks, live_linear, span, diags);
+            check_expr_reads(f, rhs, locks, live_linear, span, diags);
+        }
+        PureExpr::RecordLit { fields, .. } | PureExpr::SumLit { fields, .. } => {
+            for fe in fields {
+                check_expr_reads(f, fe, locks, live_linear, span, diags);
+            }
+        }
+        PureExpr::ErrorWrap { inner, .. } => {
+            check_expr_reads(f, inner, locks, live_linear, span, diags);
+        }
+        _ => {}
+    }
+}
+
+fn expr_root_path(expr: &PureExpr) -> Option<(LocalId, Option<u32>)> {
+    match expr {
+        PureExpr::Local(id, _, _) => Some((*id, None)),
+        PureExpr::FieldGet {
+            base, field_idx, ..
+        } => {
+            if let PureExpr::Local(id, _, _) = base.as_ref() {
+                Some((*id, Some(*field_idx)))
+            } else {
+                expr_root_path(base).map(|(r, _)| (r, None))
+            }
+        }
+        _ => None,
+    }
+}
+
+fn block_always_terminates(stmts: &[IrStmt]) -> bool {
+    stmts.last().is_some_and(|s| {
+        matches!(
+            s,
+            IrStmt::Return { .. } | IrStmt::Fail { .. } | IrStmt::Tailcall { .. }
+        )
+    })
+}
+
+/// Bradley–Manna–Sipma (VMCAI 2006) Array Property Fragment linter (`LLP 0013.002 §3`).
+/// Rejects undecidable `a[i + 1]`, `a[b[i]]`, arithmetic on quantified `uvar`s in guards,
+/// and nested quantifiers — emitting concrete auto-rewrite hints!
+fn lint_bms_stmts(stmts: &[IrStmt], diags: &mut Vec<Diagnostic>) {
+    for s in stmts {
+        match s {
+            IrStmt::ForCounted { invariants, body, .. } => {
+                for inv in invariants {
+                    lint_bms_expr(inv, diags);
+                }
+                lint_bms_stmts(body, diags);
+            }
+            IrStmt::While { invariants, body, .. } => {
+                for inv in invariants {
+                    lint_bms_expr(inv, diags);
+                }
+                lint_bms_stmts(body, diags);
+            }
+            IrStmt::If {
+                then_body,
+                else_body,
+                ..
+            } => {
+                lint_bms_stmts(then_body, diags);
+                lint_bms_stmts(else_body, diags);
+            }
+            IrStmt::WithLock { body, .. } => lint_bms_stmts(body, diags),
+            IrStmt::Match { arms, .. } => {
+                for a in arms {
+                    lint_bms_stmts(&a.body, diags);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+fn lint_bms_expr(expr: &PureExpr, diags: &mut Vec<Diagnostic>) {
+    match expr {
+        PureExpr::Forall {
+            vars,
+            guard,
+            body,
+            span,
+        } => {
+            let uvars: BTreeSet<&str> = vars.iter().map(String::as_str).collect();
+            if vars.len() > 2 {
+                diags.push(Diagnostic {
+                    code: "LSR2010",
+                    severity: Severity::Error,
+                    span: *span,
+                    message: format!(
+                        "`forall` quantifier height {} exceeds decidable BMS cap of 2",
+                        vars.len()
+                    ),
+                    hint: Some("Keep `forall` to at most 2 quantified indices for quadratic `|I|^2` instantiation.".into()),
+                });
+            }
+            check_bms_guard(guard, &uvars, diags);
+            check_bms_body(body, &uvars, diags);
+        }
+        PureExpr::Binary { lhs, rhs, .. } => {
+            lint_bms_expr(lhs, diags);
+            lint_bms_expr(rhs, diags);
+        }
+        PureExpr::Unary { expr, .. } => lint_bms_expr(expr, diags),
+        PureExpr::WhenIs { body, .. } => lint_bms_expr(body, diags),
+        _ => {}
+    }
+}
+
+fn check_bms_guard(expr: &PureExpr, uvars: &BTreeSet<&str>, diags: &mut Vec<Diagnostic>) {
+    match expr {
+        PureExpr::Unary {
+            op: laser_syntax::UnaryOp::Not,
+            span,
+            ..
+        } => {
+            diags.push(Diagnostic {
+                code: "LSR2011",
+                severity: Severity::Error,
+                span: *span,
+                message: "negation `!` is forbidden in a BMS `forall` index guard (undecidable)".into(),
+                hint: Some("Use positive `&&`/`||` over `<=` and `==` only.".into()),
+            });
+        }
+        PureExpr::Binary {
+            op, lhs, rhs, span, ..
+        } => match op {
+            BinOp::And | BinOp::Or => {
+                check_bms_guard(lhs, uvars, diags);
+                check_bms_guard(rhs, uvars, diags);
+            }
+            BinOp::Le | BinOp::Ge | BinOp::Eq | BinOp::Lt | BinOp::Gt => {
+                // Arithmetic on a quantified variable inside an index guard is undecidable (Thm 4.3)!
+                if expr_has_uvar_arith(lhs, uvars) || expr_has_uvar_arith(rhs, uvars) {
+                    diags.push(Diagnostic {
+                        code: "LSR2012",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: "arithmetic on quantified index inside `forall` guard is undecidable (Bradley–Manna–Sipma Thm 4.3)".into(),
+                        hint: Some("Move arithmetic onto program variables (`i <= n - 2`), or rewrite sortedness to height-2 `forall i, j where (0 <= i) && (i <= j) && (j <= n - 1) => ...`.".into()),
+                    });
+                }
+            }
+            _ => {}
+        },
+        _ => {}
+    }
+}
+
+fn check_bms_body(expr: &PureExpr, uvars: &BTreeSet<&str>, diags: &mut Vec<Diagnostic>) {
+    match expr {
+        PureExpr::Forall { span, .. } => {
+            diags.push(Diagnostic {
+                code: "LSR2013",
+                severity: Severity::Error,
+                span: *span,
+                message: "nested `forall` inside `forall` body breaks BMS quantifier alternation (Thm 3)".into(),
+                hint: Some("Flatten into a single height-2 `forall i, j where ... => ...`.".into()),
+            });
+        }
+        PureExpr::Binary {
+            op, lhs, rhs, span, ..
+        } => {
+            if matches!(
+                op,
+                BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::WrapAdd | BinOp::WrapSub
+            ) && (expr_mentions_uvar_name(lhs, uvars) || expr_mentions_uvar_name(rhs, uvars))
+            {
+                diags.push(Diagnostic {
+                    code: "LSR2014",
+                    severity: Severity::Error,
+                    span: *span,
+                    message: "arithmetic on quantified variable `i` (e.g. `a[i + 1]`) inside `forall` body is undecidable (BMS Thm 4.3)".into(),
+                    hint: Some("Rewrite adjacent `a[i] <= a[i + 1]` into decidable pairwise `forall i, j where (0 <= i) && (i <= j) && (j <= n - 1) => a.at(i) <= a.at(j)`.".into()),
+                });
+            }
+            check_bms_body(lhs, uvars, diags);
+            check_bms_body(rhs, uvars, diags);
+        }
+        PureExpr::Unary { expr, .. } => check_bms_body(expr, uvars, diags),
+        _ => {}
+    }
+}
+
+fn expr_has_uvar_arith(expr: &PureExpr, uvars: &BTreeSet<&str>) -> bool {
+    match expr {
+        PureExpr::Binary { op, lhs, rhs, .. } => {
+            let is_arith = matches!(
+                op,
+                BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::WrapAdd | BinOp::WrapSub
+            );
+            if is_arith
+                && (expr_mentions_uvar_name(lhs, uvars) || expr_mentions_uvar_name(rhs, uvars))
+            {
+                return true;
+            }
+            expr_has_uvar_arith(lhs, uvars) || expr_has_uvar_arith(rhs, uvars)
+        }
+        _ => false,
+    }
+}
+
+fn expr_mentions_uvar_name(expr: &PureExpr, uvars: &BTreeSet<&str>) -> bool {
+    match expr {
+        PureExpr::Binary { lhs, rhs, .. } => {
+            expr_mentions_uvar_name(lhs, uvars) || expr_mentions_uvar_name(rhs, uvars)
+        }
+        PureExpr::Unary { expr, .. } => expr_mentions_uvar_name(expr, uvars),
+        PureExpr::Hole { .. } => false,
+        PureExpr::FieldGet { base, .. } => expr_mentions_uvar_name(base, uvars),
+        PureExpr::ErrorWrap { inner, .. } => expr_mentions_uvar_name(inner, uvars),
+        // Quantified variable names stored in `Local` via synthetic IDs or `RecordLit` placeholders:
+        PureExpr::ByteStr(b, _) => {
+            let s = std::str::from_utf8(b).unwrap_or("");
+            uvars.contains(s)
+        }
+        _ => false,
+    }
+}
+
+/// Public lookup helper for `laser query facts` / layout inspection.
+pub fn summarize_locks_map(f: &IrFunction) -> BTreeMap<String, String> {
+    let mut m = BTreeMap::new();
+    for l in &f.locals {
+        m.insert(
+            l.name.clone(),
+            format!("{:?}/{:?}", l.mode, l.ty.privilege()),
+        );
+    }
+    m
+}

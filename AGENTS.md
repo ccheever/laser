@@ -11,10 +11,14 @@ apparatus need explicit human authorization under the rules.
 
 Laser v0 was archived on 2026-12-11 (git tag `archive/v0-2026-12-11`, working
 tree cleared) to restart Laser from scratch around lessons from `ibex3` and
-`.ibx.ts`. The active design direction is [LLP 0011](llp/0011-laser-v2-ibex3-systems-partner.rfc.md):
-an agent-native, cheaply verifiable systems language built to pair with `ibex3`
-(replacing Rust as the native lower half of our stack). No Laser v2 compiler
-code exists yet; only implemented specs bind.
+`.ibx.ts`. The active design is [LLP 0011](llp/0011-laser-v2-ibex3-systems-partner.rfc.md)
+and [LLP 0011.000](llp/0011.000-laser-v2-core-spec.spec.md): an agent-native,
+cheaply verifiable systems language (Beam syntax) built to pair with `ibex3`
+(replacing Rust as the native lower half of our stack). Phase 1 (`laserc`,
+zero external crates) is implemented in `crates/laser-*`: build with
+`cargo build --release --bin laser`, test with `cargo test --workspace`, and
+try `./target/release/laser test examples/http_head.lsr`. Only implemented
+specs bind.
 
 Run `npm run check` before handing off changes (Node.js 24+ and Python 3).
 It runs caps, their regression tests, issue formatting, and LLP reference and

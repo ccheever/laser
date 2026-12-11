@@ -1,0 +1,17 @@
+[package]
+name = "laser-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "laser"
+path = "src/main.rs"
+
+[dependencies]
+laser-syntax = { path = "../laser-syntax" }
+laser-ir = { path = "../laser-ir" }
+laser-verify = { path = "../laser-verify" }
+laser-pilot = { path = "../laser-pilot" }
+laser-emit-c = { path = "../laser-emit-c" }
+laser-sunfish = { path = "../laser-sunfish" }

@@ -1,0 +1,552 @@
+//! Expression, call, and contract lowering for Laser v2 ANF `TypedIR`.
+//!
+//! Split from `elaborate.rs` to stay cleanly under the 1,500-line file cap (`rules/RULES.md`).
+
+use std::collections::BTreeMap;
+
+use laser_syntax::{BinOp, Expr, ParamMode, Pattern, Span, UnaryOp};
+
+use crate::elaborate::FnElab;
+use crate::ir::*;
+use crate::types::*;
+
+impl<'a, 'b> FnElab<'a, 'b> {
+    /// Lower an arbitrary AST expression into ANF: effectful sub-operations emit statements into
+    /// `out` and return a pure `PureExpr::Local(tmp)` referencing the result.
+    pub(crate) fn lower_expr_to_pure(
+        &mut self,
+        expr: &Expr,
+        expected: Option<Ty>,
+        out: &mut Vec<IrStmt>,
+    ) -> PureExpr {
+        match expr {
+            Expr::Int(v, sp) => {
+                let ty = match expected {
+                    Some(t) if t.is_int() => t,
+                    _ => Ty::Scalar(ScalarTy::U32),
+                };
+                PureExpr::Int(*v, ty, *sp)
+            }
+            Expr::Float(v, sp) => {
+                let ty = match expected {
+                    Some(Ty::Scalar(ScalarTy::F32)) => Ty::Scalar(ScalarTy::F32),
+                    _ => Ty::Scalar(ScalarTy::F64),
+                };
+                PureExpr::Float(*v, ty, *sp)
+            }
+            Expr::Bool(b, sp) => PureExpr::Bool(*b, *sp),
+            Expr::Byte(b, sp) => PureExpr::Byte(*b, *sp),
+            Expr::ByteStr(bs, sp) => PureExpr::ByteStr(bs.clone(), *sp),
+            Expr::Str(s, sp) => PureExpr::ByteStr(s.as_bytes().to_vec(), *sp),
+            Expr::Paren(inner, _) => self.lower_expr_to_pure(inner, expected, out),
+            Expr::Ident(name, sp) => {
+                if let Some(lid) = self.lookup(name) {
+                    PureExpr::Local(lid, self.locals[lid.0 as usize].ty, *sp)
+                } else {
+                    self.elab.err("LSR0102", *sp, format!("unknown identifier `{name}`"), None);
+                    PureExpr::Hole {
+                        expected: expected.unwrap_or(Ty::Hole),
+                        span: *sp,
+                    }
+                }
+            }
+            Expr::Unary { op, expr, span } => {
+                let inner = self.lower_expr_to_pure(expr, expected, out);
+                let ty = match op {
+                    UnaryOp::Not => Ty::Scalar(ScalarTy::Bool),
+                    UnaryOp::Neg => inner.ty(),
+                };
+                PureExpr::Unary {
+                    op: *op,
+                    expr: Box::new(inner),
+                    ty,
+                    span: *span,
+                }
+            }
+            Expr::Binary { op, lhs, rhs, span } => {
+                let is_cmp_or_log = matches!(
+                    op,
+                    BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge | BinOp::And | BinOp::Or
+                );
+                let op_exp = if is_cmp_or_log { None } else { expected };
+                let l = self.lower_expr_to_pure(lhs, op_exp, out);
+                let r = self.lower_expr_to_pure(rhs, Some(l.ty()), out);
+                let ty = if is_cmp_or_log {
+                    Ty::Scalar(ScalarTy::Bool)
+                } else {
+                    l.ty()
+                };
+                PureExpr::Binary {
+                    op: *op,
+                    lhs: Box::new(l),
+                    rhs: Box::new(r),
+                    ty,
+                    unchecked: false,
+                    span: *span,
+                }
+            }
+            Expr::Field { base, field, span } => {
+                // Check unit sum variant `SumName.Variant`!
+                if let Expr::Ident(sname, _) = base.as_ref() {
+                    if let Some(&sid) = self.elab.sum_by_name.get(sname) {
+                        if let Some(vdef) = self.elab.sums[sid.0 as usize]
+                            .variants
+                            .iter()
+                            .find(|v| v.name == *field)
+                        {
+                            return PureExpr::SumLit {
+                                sum: sid,
+                                variant: vdef.tag,
+                                fields: Vec::new(),
+                                span: *span,
+                            };
+                        }
+                    }
+                }
+                let b = self.lower_expr_to_pure(base, None, out);
+                match b.ty() {
+                    Ty::Slice { .. } | Ty::SlabView(_) if field == "len" => {
+                        if let PureExpr::Local(lid, _, _) = b {
+                            PureExpr::SliceLen { slice: lid, span: *span }
+                        } else {
+                            PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span: *span }
+                        }
+                    }
+                    Ty::FrameBuffer(_) if field == "cap" => {
+                        if let PureExpr::Local(lid, _, _) = b {
+                            PureExpr::SliceLen { slice: lid, span: *span }
+                        } else {
+                            PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span: *span }
+                        }
+                    }
+                    Ty::Record(rid) | Ty::View { target: rid, .. } => {
+                        if let Some((fidx, fty)) = self.find_field(rid, field) {
+                            PureExpr::FieldGet {
+                                base: Box::new(b),
+                                record: rid,
+                                field_idx: fidx,
+                                ty: fty,
+                                span: *span,
+                            }
+                        } else {
+                            self.elab.err(
+                                "LSR0106",
+                                *span,
+                                format!("no field `{field}` on record `{}`", self.elab.records[rid.0 as usize].name),
+                                None,
+                            );
+                            PureExpr::Hole { expected: expected.unwrap_or(Ty::Hole), span: *span }
+                        }
+                    }
+                    _ => PureExpr::Hole {
+                        expected: expected.unwrap_or(Ty::Hole),
+                        span: *span,
+                    },
+                }
+            }
+            Expr::Try { expr: inner, span } => {
+                self.lower_call_expr(inner, true, expected, *span, out)
+            }
+            Expr::Call { .. } => self.lower_call_expr(expr, false, expected, expr.span(), out),
+            Expr::Hole(sp) => PureExpr::Hole {
+                expected: expected.unwrap_or(Ty::Hole),
+                span: *sp,
+            },
+            _ => PureExpr::Hole {
+                expected: expected.unwrap_or(Ty::Hole),
+                span: expr.span(),
+            },
+        }
+    }
+
+    fn lower_call_expr(
+        &mut self,
+        expr: &Expr,
+        is_try: bool,
+        expected: Option<Ty>,
+        span: Span,
+        out: &mut Vec<IrStmt>,
+    ) -> PureExpr {
+        let Expr::Call { callee, args, .. } = expr else {
+            return self.lower_expr_to_pure(expr, expected, out);
+        };
+
+        // 1. Method calls on slices/slabs (`slice.at(i)`, `slice.set(i, v)`, `slice.eq_at(i, b"...")`)
+        //    and sum variant constructors (`Sum.Variant(a: x)`).
+        if let Expr::Field { base, field, .. } = callee.as_ref() {
+            if let Expr::Ident(sname, _) = base.as_ref() {
+                if let Some(&sid) = self.elab.sum_by_name.get(sname) {
+                    let vinfo = self.elab.sums[sid.0 as usize]
+                        .variants
+                        .iter()
+                        .find(|v| v.name == *field)
+                        .map(|v| (v.tag, v.fields.clone()));
+                    if let Some((tag, vfields)) = vinfo {
+                        let mut fexprs = Vec::new();
+                        for (i, a) in args.iter().enumerate() {
+                            let fty = vfields.get(i).map(|(_, t)| *t);
+                            fexprs.push(self.lower_expr_to_pure(&a.value, fty, out));
+                        }
+                        return PureExpr::SumLit {
+                            sum: sid,
+                            variant: tag,
+                            fields: fexprs,
+                            span,
+                        };
+                    }
+                }
+            }
+
+            let base_p = self.lower_expr_to_pure(base, None, out);
+            if let PureExpr::Local(blid, bty, _) = base_p {
+                match (bty, field.as_str()) {
+                    (Ty::Slice { elem, .. }, "at") => {
+                        let idx = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let dst = self.fresh_tmp(Ty::Scalar(elem), span);
+                        out.push(IrStmt::SliceLoad {
+                            dst,
+                            slice: blid,
+                            index: idx,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Local(dst, Ty::Scalar(elem), span);
+                    }
+                    (Ty::SlabView(rid), "at") => {
+                        let idx = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let dst = self.fresh_tmp(Ty::Record(rid), span);
+                        out.push(IrStmt::SliceLoad {
+                            dst,
+                            slice: blid,
+                            index: idx,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Local(dst, Ty::Record(rid), span);
+                    }
+                    (Ty::Slice { elem, writable }, "set") => {
+                        if !writable {
+                            self.elab.err("LSR1003", span, "cannot `.set(...)` on read-only `in Slice`", None);
+                        }
+                        let idx = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let val = args
+                            .get(1)
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(elem)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(elem), span });
+                        out.push(IrStmt::SliceStore {
+                            slice: blid,
+                            index: idx,
+                            value: val,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Bool(true, span);
+                    }
+                    (Ty::Slice { elem: ScalarTy::U8, .. }, "eq_at") => {
+                        let idx = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let needle = match args.get(1).map(|a| &a.value) {
+                            Some(Expr::ByteStr(bs, _)) => bs.clone(),
+                            _ => Vec::new(),
+                        };
+                        let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
+                        out.push(IrStmt::SliceEqAt {
+                            dst,
+                            slice: blid,
+                            index: idx,
+                            needle,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
+                    }
+                    _ => {
+                        // Builtin container/capability method (e.g. `pool.is_live(h)`, `root_alloc.sub_budget(...)`).
+                        let mut cargs = vec![(ParamMode::In, PureExpr::Local(blid, bty, span))];
+                        for a in args {
+                            let pe = self.lower_expr_to_pure(&a.value, None, out);
+                            cargs.push((a.mode.unwrap_or(ParamMode::In), pe));
+                        }
+                        let rty = expected.unwrap_or(match field.as_str() {
+                            "is_live" => Ty::Scalar(ScalarTy::Bool),
+                            "sub_budget" => Ty::AllocCap,
+                            _ => Ty::Hole,
+                        });
+                        let dst = self.fresh_tmp(rty, span);
+                        out.push(IrStmt::BuiltinCall {
+                            dst: Some(dst),
+                            name: field.clone(),
+                            args: cargs,
+                            span,
+                        });
+                        return PureExpr::Local(dst, rty, span);
+                    }
+                }
+            }
+        }
+
+        // 2. Direct identifier call: Record constructor, user function, or builtin (`cage_load`, `publish`, ...).
+        if let Expr::Ident(name, _) = callee.as_ref() {
+            if let Some(&rid) = self.elab.record_by_name.get(name) {
+                let fields = self.elab.records[rid.0 as usize].fields.clone();
+                let mut fexprs = Vec::new();
+                for (i, a) in args.iter().enumerate() {
+                    let fty = fields.get(i).map(|f| f.ty);
+                    fexprs.push(self.lower_expr_to_pure(&a.value, fty, out));
+                }
+                return PureExpr::RecordLit {
+                    record: rid,
+                    fields: fexprs,
+                    span,
+                };
+            }
+            if let Some(&cid) = self.elab.fn_by_name.get(name) {
+                self.check_named_arg_rule(name, cid, args, span);
+                let sig_params = self.elab.fn_sigs[cid.0 as usize].params.clone();
+                let sig_ret = self.elab.fn_sigs[cid.0 as usize].ret_ty;
+                let mut cargs = Vec::new();
+                for (i, a) in args.iter().enumerate() {
+                    let exp = sig_params.get(i).map(|p| p.2);
+                    let mode = a.mode.or_else(|| sig_params.get(i).map(|p| p.1)).unwrap_or(ParamMode::In);
+                    let pe = self.lower_expr_to_pure(&a.value, exp, out);
+                    cargs.push((mode, pe));
+                }
+                let dst = if sig_ret == Ty::Scalar(ScalarTy::Unit) {
+                    None
+                } else {
+                    Some(self.fresh_tmp(sig_ret, span))
+                };
+                out.push(IrStmt::Call {
+                    dst,
+                    callee: cid,
+                    args: cargs,
+                    is_try,
+                    span,
+                });
+                return match dst {
+                    Some(d) => PureExpr::Local(d, sig_ret, span),
+                    None => PureExpr::Bool(true, span),
+                };
+            }
+            if name == "cage_load" && args.len() == 2 {
+                let cage = self.lower_expr_to_pure(&args[0].value, Some(Ty::Cage), out);
+                let off = self.lower_expr_to_pure(&args[1].value, Some(Ty::Scalar(ScalarTy::U32)), out);
+                let clid = match cage {
+                    PureExpr::Local(l, _, _) => l,
+                    _ => LocalId(0),
+                };
+                let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::U64), span);
+                out.push(IrStmt::CageLoad {
+                    dst,
+                    cage: clid,
+                    offset: off,
+                    unchecked: false,
+                    span,
+                });
+                return PureExpr::Local(dst, Ty::Scalar(ScalarTy::U64), span);
+            }
+            if name == "cage_store_barrier" && args.len() == 3 {
+                let cage = self.lower_expr_to_pure(&args[0].value, Some(Ty::Cage), out);
+                let off = self.lower_expr_to_pure(&args[1].value, Some(Ty::Scalar(ScalarTy::U32)), out);
+                let val = self.lower_expr_to_pure(&args[2].value, Some(Ty::Scalar(ScalarTy::U64)), out);
+                let clid = match cage {
+                    PureExpr::Local(l, _, _) => l,
+                    _ => LocalId(0),
+                };
+                out.push(IrStmt::CageStoreBarrier {
+                    cage: clid,
+                    offset: off,
+                    value: val,
+                    unchecked: false,
+                    span,
+                });
+                return PureExpr::Bool(true, span);
+            }
+            // Generic builtin (`publish`, `discard`, `lease_arena`, `eval_turn`, `reclaim`, `f64_from_bits`, `f64_to_bits`, etc.)
+            let mut cargs = Vec::new();
+            for a in args {
+                let pe = self.lower_expr_to_pure(&a.value, None, out);
+                cargs.push((a.mode.unwrap_or(ParamMode::In), pe));
+            }
+            let rty = expected.unwrap_or(match name.as_str() {
+                "publish" => Ty::SharedBytes,
+                "lease_arena" => Ty::HostArenaLease,
+                "f64_from_bits" => Ty::Scalar(ScalarTy::F64),
+                "f64_to_bits" => Ty::Scalar(ScalarTy::U64),
+                "discard" | "free_buf" => Ty::Scalar(ScalarTy::Unit),
+                _ => Ty::Hole,
+            });
+            let dst = if rty == Ty::Scalar(ScalarTy::Unit) {
+                None
+            } else {
+                Some(self.fresh_tmp(rty, span))
+            };
+            out.push(IrStmt::BuiltinCall {
+                dst,
+                name: name.clone(),
+                args: cargs,
+                span,
+            });
+            return match dst {
+                Some(d) => PureExpr::Local(d, rty, span),
+                None => PureExpr::Bool(true, span),
+            };
+        }
+
+        PureExpr::Hole {
+            expected: expected.unwrap_or(Ty::Hole),
+            span,
+        }
+    }
+
+    /// Lower a pure contract expression (`requires`, `ensures`, `invariant`, `forall`, `when is`).
+    pub(crate) fn lower_contract_expr(&mut self, expr: &Expr, allow_result: bool) -> PureExpr {
+        match expr {
+            Expr::Ident(name, sp) if allow_result && name == "result" => {
+                PureExpr::ResultVal(self.ret_ty, *sp)
+            }
+            Expr::Ident(name, sp) => {
+                if let Some(lid) = self.lookup(name) {
+                    PureExpr::Local(lid, self.locals[lid.0 as usize].ty, *sp)
+                } else {
+                    // Quantified `forall` index var or `when` pattern binding: carry symbol bytes
+                    // so the BMS linter can check arithmetic on quantified variables cleanly.
+                    PureExpr::ByteStr(name.as_bytes().to_vec(), *sp)
+                }
+            }
+            Expr::WhenIs {
+                scrutinee,
+                pattern,
+                body,
+                span,
+            } => {
+                let sc = self.lower_contract_expr(scrutinee, allow_result);
+                let sid = match sc.ty() {
+                    Ty::Sum(s) => s,
+                    _ => SumId(0),
+                };
+                let (vtag, bindings) = match pattern {
+                    Pattern::Variant { variant, bindings, .. } => {
+                        let vdef = self.elab.sums.get(sid.0 as usize).and_then(|s| {
+                            s.variants.iter().find(|v| v.name == *variant)
+                        });
+                        let tag = vdef.map(|v| v.tag).unwrap_or(0);
+                        let bs = bindings
+                            .iter()
+                            .enumerate()
+                            .map(|(i, b)| {
+                                let t = vdef
+                                    .and_then(|v| v.fields.get(i))
+                                    .map(|(_, t)| *t)
+                                    .unwrap_or(Ty::Hole);
+                                (b.clone(), t)
+                            })
+                            .collect();
+                        (tag, bs)
+                    }
+                    _ => (0, Vec::new()),
+                };
+                self.scopes.push(BTreeMap::new());
+                for (bname, bty) in &bindings {
+                    self.alloc_local(bname.clone(), *bty, false, false, false, ParamMode::In, *span);
+                }
+                let b = self.lower_contract_expr(body, allow_result);
+                self.scopes.pop();
+                PureExpr::WhenIs {
+                    scrutinee: Box::new(sc),
+                    sum: sid,
+                    variant: vtag,
+                    bindings,
+                    body: Box::new(b),
+                    span: *span,
+                }
+            }
+            Expr::Forall {
+                vars,
+                guard,
+                body,
+                span,
+            } => {
+                let g = self.lower_contract_expr(guard, allow_result);
+                let b = self.lower_contract_expr(body, allow_result);
+                PureExpr::Forall {
+                    vars: vars.clone(),
+                    guard: Box::new(g),
+                    body: Box::new(b),
+                    span: *span,
+                }
+            }
+            Expr::Paren(inner, _) => self.lower_contract_expr(inner, allow_result),
+            Expr::Binary { op, lhs, rhs, span } => {
+                let l = self.lower_contract_expr(lhs, allow_result);
+                let r = self.lower_contract_expr(rhs, allow_result);
+                let ty = match op {
+                    BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge | BinOp::And | BinOp::Or => {
+                        Ty::Scalar(ScalarTy::Bool)
+                    }
+                    _ => l.ty(),
+                };
+                PureExpr::Binary {
+                    op: *op,
+                    lhs: Box::new(l),
+                    rhs: Box::new(r),
+                    ty,
+                    unchecked: false,
+                    span: *span,
+                }
+            }
+            Expr::Unary { op, expr, span } => {
+                let e = self.lower_contract_expr(expr, allow_result);
+                let ty = if *op == UnaryOp::Not {
+                    Ty::Scalar(ScalarTy::Bool)
+                } else {
+                    e.ty()
+                };
+                PureExpr::Unary {
+                    op: *op,
+                    expr: Box::new(e),
+                    ty,
+                    span: *span,
+                }
+            }
+            Expr::Call { callee, args, span } => {
+                // Allow pure `a.at(i)` reads in `forall` contracts while preserving BMS structure.
+                let mut dummy = Vec::new();
+                if let Expr::Field { field, .. } = callee.as_ref() {
+                    if field == "at" {
+                        if let Some(a0) = args.first() {
+                            return self.lower_contract_expr(&a0.value, allow_result);
+                        }
+                    }
+                }
+                self.lower_expr_to_pure(expr, None, &mut dummy)
+                    .into_span_fallback(*span)
+            }
+            _ => {
+                let mut dummy = Vec::new();
+                self.lower_expr_to_pure(expr, None, &mut dummy)
+            }
+        }
+    }
+}
+
+trait PureSpanExt {
+    fn into_span_fallback(self, _sp: Span) -> Self;
+}
+
+impl PureSpanExt for PureExpr {
+    fn into_span_fallback(self, _sp: Span) -> Self {
+        self
+    }
+}

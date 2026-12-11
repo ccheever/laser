@@ -1,0 +1,340 @@
+//! Stratified ANF `TypedIR` for Laser v2 (`LLP 0011.000 §3`).
+//!
+//! Every effectful or trapping operation (memory load/store, cage op, checked arithmetic, call,
+//! lexical lock) is a top-level statement; expressions inside `PureExpr` are strictly pure and
+//! side-effect free (Low* §3.2 stratification).
+//!
+//! @ref LLP 0011.000#3-canonical-typedir--hazelnut-total-elaboration — ANF TypedIR
+
+use laser_syntax::{BinOp, ParamMode, Span, UnaryOp};
+
+use crate::types::{CertifySet, Diagnostic, FacetSet, FnId, LocalId, RecordDef, RecordId, SumDef, SumId, Ty};
+
+#[derive(Clone, Debug)]
+pub struct LocalDecl {
+    pub id: LocalId,
+    pub name: String,
+    pub ty: Ty,
+    pub is_mut: bool,
+    pub is_param: bool,
+    pub is_project: bool,
+    pub mode: ParamMode,
+    pub span: Span,
+}
+
+/// Pure, side-effect-free value expression (never reads mutable memory, never traps, never calls).
+#[derive(Clone, Debug)]
+pub enum PureExpr {
+    Int(i128, Ty, Span),
+    Float(f64, Ty, Span),
+    Bool(bool, Span),
+    Byte(u8, Span),
+    ByteStr(Vec<u8>, Span),
+    Local(LocalId, Ty, Span),
+    FieldGet {
+        base: Box<PureExpr>,
+        record: RecordId,
+        field_idx: u32,
+        ty: Ty,
+        span: Span,
+    },
+    SliceLen {
+        slice: LocalId,
+        span: Span,
+    },
+    Unary {
+        op: UnaryOp,
+        expr: Box<PureExpr>,
+        ty: Ty,
+        span: Span,
+    },
+    Binary {
+        op: BinOp,
+        lhs: Box<PureExpr>,
+        rhs: Box<PureExpr>,
+        ty: Ty,
+        /// Filled by `laser-verify` Tier-1 DBM/Octagons when no-overflow/no-div-zero is proved.
+        unchecked: bool,
+        span: Span,
+    },
+    RecordLit {
+        record: RecordId,
+        fields: Vec<PureExpr>,
+        span: Span,
+    },
+    SumLit {
+        sum: SumId,
+        variant: u32,
+        fields: Vec<PureExpr>,
+        span: Span,
+    },
+    /// Contract-only: `result` value inside `ensures:`.
+    ResultVal(Ty, Span),
+    /// Contract-only: `when result is Sum.Variant(b) => cond`.
+    WhenIs {
+        scrutinee: Box<PureExpr>,
+        sum: SumId,
+        variant: u32,
+        bindings: Vec<(String, Ty)>,
+        body: Box<PureExpr>,
+        span: Span,
+    },
+    /// Contract-only: validated BMS array-property `forall`.
+    Forall {
+        vars: Vec<String>,
+        guard: Box<PureExpr>,
+        body: Box<PureExpr>,
+        span: Span,
+    },
+    /// Hazelnut empty/recovered hole (total elaboration, zero fail-fast).
+    Hole {
+        expected: Ty,
+        span: Span,
+    },
+    /// Hazelnut non-empty error hole wrapping a type-mismatched subexpression.
+    ErrorWrap {
+        inner: Box<PureExpr>,
+        expected: Ty,
+        actual: Ty,
+        span: Span,
+    },
+}
+
+impl PureExpr {
+    pub fn ty(&self) -> Ty {
+        match self {
+            Self::Int(_, t, _)
+            | Self::Float(_, t, _)
+            | Self::Local(_, t, _)
+            | Self::FieldGet { ty: t, .. }
+            | Self::Unary { ty: t, .. }
+            | Self::Binary { ty: t, .. }
+            | Self::ResultVal(t, _) => *t,
+            Self::Bool(_, _) | Self::WhenIs { .. } | Self::Forall { .. } => {
+                Ty::Scalar(crate::types::ScalarTy::Bool)
+            }
+            Self::Byte(_, _) => Ty::Scalar(crate::types::ScalarTy::U8),
+            Self::ByteStr(_, _) => Ty::Slice {
+                elem: crate::types::ScalarTy::U8,
+                writable: false,
+            },
+            Self::SliceLen { .. } => Ty::Scalar(crate::types::ScalarTy::U32),
+            Self::RecordLit { record, .. } => Ty::Record(*record),
+            Self::SumLit { sum, .. } => Ty::Sum(*sum),
+            Self::Hole { expected, .. } => *expected,
+            Self::ErrorWrap { .. } => Ty::Hole,
+        }
+    }
+
+    pub fn span(&self) -> Span {
+        match self {
+            Self::Int(_, _, s)
+            | Self::Float(_, _, s)
+            | Self::Bool(_, s)
+            | Self::Byte(_, s)
+            | Self::ByteStr(_, s)
+            | Self::Local(_, _, s)
+            | Self::FieldGet { span: s, .. }
+            | Self::SliceLen { span: s, .. }
+            | Self::Unary { span: s, .. }
+            | Self::Binary { span: s, .. }
+            | Self::RecordLit { span: s, .. }
+            | Self::SumLit { span: s, .. }
+            | Self::ResultVal(_, s)
+            | Self::WhenIs { span: s, .. }
+            | Self::Forall { span: s, .. }
+            | Self::Hole { span: s, .. }
+            | Self::ErrorWrap { span: s, .. } => *s,
+        }
+    }
+}
+
+/// Stratified effectful statement in `TypedIR`.
+#[derive(Clone, Debug)]
+pub enum IrStmt {
+    Let {
+        dst: LocalId,
+        value: PureExpr,
+        span: Span,
+    },
+    Assign {
+        dst: LocalId,
+        value: PureExpr,
+        span: Span,
+    },
+    FieldAssign {
+        base: LocalId,
+        record: RecordId,
+        field_idx: u32,
+        value: PureExpr,
+        span: Span,
+    },
+    /// `dst = slice.at(index)` (or `slab.at(index)`).
+    SliceLoad {
+        dst: LocalId,
+        slice: LocalId,
+        index: PureExpr,
+        unchecked: bool,
+        span: Span,
+    },
+    /// `slice.set(index, value)`.
+    SliceStore {
+        slice: LocalId,
+        index: PureExpr,
+        value: PureExpr,
+        unchecked: bool,
+        span: Span,
+    },
+    /// `dst = slice.eq_at(index, literal_bytes)` (zero-alloc byte window compare).
+    SliceEqAt {
+        dst: LocalId,
+        slice: LocalId,
+        index: PureExpr,
+        needle: Vec<u8>,
+        unchecked: bool,
+        span: Span,
+    },
+    /// `dst = cage_load(in cage, offset)` (`no_gc` only).
+    CageLoad {
+        dst: LocalId,
+        cage: LocalId,
+        offset: PureExpr,
+        unchecked: bool,
+        span: Span,
+    },
+    /// `cage_store_barrier(in cage, offset, value)` (`no_gc` only; emits write barrier).
+    CageStoreBarrier {
+        cage: LocalId,
+        offset: PureExpr,
+        value: PureExpr,
+        unchecked: bool,
+        span: Span,
+    },
+    Call {
+        dst: Option<LocalId>,
+        callee: FnId,
+        args: Vec<(ParamMode, PureExpr)>,
+        is_try: bool,
+        span: Span,
+    },
+    BuiltinCall {
+        dst: Option<LocalId>,
+        name: String,
+        args: Vec<(ParamMode, PureExpr)>,
+        span: Span,
+    },
+    If {
+        cond: PureExpr,
+        then_body: Vec<IrStmt>,
+        else_body: Vec<IrStmt>,
+        span: Span,
+    },
+    ForCounted {
+        iv: LocalId,
+        start: PureExpr,
+        end: PureExpr,
+        invariants: Vec<PureExpr>,
+        body: Vec<IrStmt>,
+        span: Span,
+    },
+    While {
+        cond: PureExpr,
+        invariants: Vec<PureExpr>,
+        decreases: Option<PureExpr>,
+        body: Vec<IrStmt>,
+        span: Span,
+    },
+    WithLock {
+        root: LocalId,
+        mutable: bool,
+        binding: LocalId,
+        init_call: Option<Box<IrStmt>>,
+        out_dst: Option<LocalId>,
+        body: Vec<IrStmt>,
+        span: Span,
+    },
+    Match {
+        scrutinee: PureExpr,
+        sum: SumId,
+        arms: Vec<IrMatchArm>,
+        span: Span,
+    },
+    Return {
+        value: Option<PureExpr>,
+        span: Span,
+    },
+    Give {
+        value: PureExpr,
+        span: Span,
+    },
+    Fail {
+        value: PureExpr,
+        span: Span,
+    },
+    Tailcall {
+        callee_name: String,
+        callee_id: Option<FnId>,
+        args: Vec<(ParamMode, PureExpr)>,
+        span: Span,
+    },
+    Break(Span),
+    Continue(Span),
+}
+
+#[derive(Clone, Debug)]
+pub struct IrMatchArm {
+    pub variant: Option<u32>,
+    pub bindings: Vec<LocalId>,
+    pub body: Vec<IrStmt>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug)]
+pub struct IrFunction {
+    pub id: FnId,
+    pub name: String,
+    pub is_pub: bool,
+    pub export_abi: bool,
+    pub params: Vec<LocalId>,
+    pub ret_ty: Ty,
+    pub facets: FacetSet,
+    pub certify: CertifySet,
+    pub requires: Vec<PureExpr>,
+    pub ensures: Vec<PureExpr>,
+    pub locals: Vec<LocalDecl>,
+    pub body: Vec<IrStmt>,
+    pub header_span: Span,
+    pub span: Span,
+}
+
+/// Complete checked `TypedIR` module produced by total elaboration (`laser-ir`).
+#[derive(Clone, Debug)]
+pub struct IrModule {
+    pub name: String,
+    pub source: String,
+    pub records: Vec<RecordDef>,
+    pub sums: Vec<SumDef>,
+    pub functions: Vec<IrFunction>,
+    pub externs: Vec<(String, FacetSet)>,
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+impl IrModule {
+    pub fn has_errors(&self) -> bool {
+        self.diagnostics
+            .iter()
+            .any(|d| d.severity == crate::types::Severity::Error)
+    }
+
+    pub fn record(&self, id: RecordId) -> &RecordDef {
+        &self.records[id.0 as usize]
+    }
+
+    pub fn sum(&self, id: SumId) -> &SumDef {
+        &self.sums[id.0 as usize]
+    }
+
+    pub fn func(&self, id: FnId) -> &IrFunction {
+        &self.functions[id.0 as usize]
+    }
+}

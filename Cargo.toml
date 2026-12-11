@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/laser-syntax",
+    "crates/laser-ir",
+    "crates/laser-verify",
+    "crates/laser-pilot",
+    "crates/laser-emit-c",
+    "crates/laser-sunfish",
+    "crates/laser-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[profile.dev]
+# Keep inner-loop compile times fast and deterministic
+opt-level = 0
+debug = 1
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

@@ -1,0 +1,8 @@
+[package]
+name = "laser-ir"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+laser-syntax = { path = "../laser-syntax" }

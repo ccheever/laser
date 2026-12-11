@@ -1,0 +1,54 @@
+// Laser v2 Phase 1 vertical-slice example: IBSL v1 slab scan + 3-arm parity tests.
+
+slab MessageRow {
+  id: u64
+  channel_id: u32
+  score: f64
+  author_off: u32
+  author_len: u32
+}
+
+pub fn filter_messages(
+  in slab: SlabView[MessageRow],
+  in channel: u32,
+  in min_score: f64,
+  out out_ids: Slice[u64],
+) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+  requires: out_ids.len >= slab.len
+  ensures: result <= slab.len
+{
+  var count: u32 = 0
+  for i in 0 .. slab.len {
+    invariant count <= i
+    let row = slab.at(i)
+    if (row.channel_id == channel) && (row.score >= min_score) {
+      out_ids.set(count, row.id)
+      count += 1
+    }
+  }
+  return count
+}
+
+pub fn sum_prefix(in n: u32) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, no_trap
+  requires: n <= 1000
+{
+  var acc: u32 = 0
+  for i in 0 .. n {
+    acc = acc +% i
+  }
+  return acc
+}
+
+pub fn test_sum_prefix() -> bool {
+  let s = sum_prefix(10)
+  return s == 45
+}
+
+pub fn test_sum_zero() -> bool {
+  let s = sum_prefix(0)
+  return s == 0
+}

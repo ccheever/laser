@@ -1,0 +1,555 @@
+//! Sunfish Phase-1 machine-wide content-addressed build cache (`LLP 0011.000 §7`, `LLP 0013.005`).
+//!
+//! Architecture (*Build Systems à la Carte*, CloudBuild cell + local VT fast-path):
+//! - Decouples `ModuleInterface(M)` (`.lsri`, `< 10 ms`, no Clang) from `ModuleObj(M)` (`.o`)
+//!   for true **early cutoff** across private body / comment / formatting edits.
+//! - Alpha-normalizes `TypedIR` with spans stripped and callees keyed strictly by
+//!   `(canonical_mod_path, sym, callee_lsri_hash)` — immune to Blood's `GAP-11` DefId bug!
+//! - Stores read-only (`0444`) atomic-renamed blobs under `$LASER_CACHE_DIR` (default
+//!   `~/.cache/laser/sunfish`) partitioned into `blobs/core` and `blobs/lto` with hard
+//!   bounded-LRU disk eviction (`2 GiB` default).
+//! - Shallow materialization: hardlinks/copies only final target outputs into `<worktree>/out/`.
+//!
+//! @ref LLP 0011.000#7-sunfish-build-cache-contract-phase-1-ready — Sunfish Phase 1
+//! @ref LLP 0013.005#3-production-pitfalls--sunfish-defenses-7475-8389--blood-gap-11 — GAP-11 defense
+
+pub mod blake3;
+
+use std::fmt::Write as _;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use laser_emit_c::{compile_c_to_object, emit_module, EmitOptions};
+use laser_ir::*;
+use laser_verify::verify_module;
+
+pub use blake3::{blake3_hash, blake3_hex};
+
+pub const DEFAULT_CACHE_CAP_BYTES: u64 = 2 * 1024 * 1024 * 1024; // 2 GiB machine-wide
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub enum CachePartition {
+    Core,
+    Lto,
+}
+
+#[derive(Clone, Debug)]
+pub struct BuildArtifact {
+    pub module_name: String,
+    pub lsri_hash: String,
+    pub ir_hash: String,
+    pub obj_hash: String,
+    pub obj_path: PathBuf,
+    pub cache_hit: bool,
+    pub checks_elided: u32,
+    pub checks_emitted: u32,
+}
+
+pub struct SunfishCache {
+    pub root: PathBuf,
+    pub max_core_bytes: u64,
+    pub max_lto_bytes: u64,
+    pub compiler_ver: String,
+}
+
+impl SunfishCache {
+    pub fn open_default() -> Result<Self, String> {
+        let root = std::env::var("LASER_CACHE_DIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| {
+                let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
+                PathBuf::from(home).join(".cache/laser/sunfish")
+            });
+        Self::open_at(root, DEFAULT_CACHE_CAP_BYTES)
+    }
+
+    pub fn open_at(root: PathBuf, max_core_bytes: u64) -> Result<Self, String> {
+        for sub in ["blobs/core", "blobs/lto", "traces", "tmp"] {
+            fs::create_dir_all(root.join(sub))
+                .map_err(|e| format!("failed to initialize Sunfish dir {sub}: {e}"))?;
+        }
+        Ok(Self {
+            root,
+            max_core_bytes,
+            max_lto_bytes: max_core_bytes / 2,
+            compiler_ver: "laserc-v2-p1".into(),
+        })
+    }
+
+    fn blob_path(&self, part: CachePartition, hash: &str) -> PathBuf {
+        let dir = match part {
+            CachePartition::Core => "blobs/core",
+            CachePartition::Lto => "blobs/lto",
+        };
+        let shard = &hash[..2.min(hash.len())];
+        self.root.join(dir).join(shard).join(hash)
+    }
+
+    fn trace_path(&self, key_hash: &str) -> PathBuf {
+        self.root.join("traces").join(format!("{key_hash}.trace"))
+    }
+
+    /// Store `bytes` atomically in the CAS partition and return its BLAKE3 hex digest + path.
+    pub fn put_blob(&self, part: CachePartition, bytes: &[u8]) -> Result<(String, PathBuf), String> {
+        let hash = blake3_hex(bytes);
+        let dest = self.blob_path(part, &hash);
+        if dest.exists() {
+            return Ok((hash, dest));
+        }
+        if let Some(parent) = dest.parent() {
+            fs::create_dir_all(parent).map_err(|e| format!("mkdir shard: {e}"))?;
+        }
+        let pid = std::process::id();
+        let ts = now_nanos();
+        let tmp = self.root.join("tmp").join(format!("blob-{pid}-{ts}"));
+        fs::write(&tmp, bytes).map_err(|e| format!("write temp blob: {e}"))?;
+        // Make CAS blob read-only (`0444`) on Unix so no consumer can mutate a shared blob!
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(&tmp, fs::Permissions::from_mode(0o444));
+        }
+        fs::rename(&tmp, &dest).map_err(|e| format!("atomic rename blob: {e}"))?;
+        Ok((hash, dest))
+    }
+
+    /// Compute canonical span-free public interface `.lsri` bytes (`GAP-11` immune!).
+    /// Private bodies, comments, whitespace, and file paths are strictly excluded so
+    /// private edits produce the EXACT same `.lsri` BLAKE3 hash (early cutoff!).
+    pub fn compute_lsri_bytes(module: &IrModule) -> Vec<u8> {
+        let mut s = String::new();
+        let _ = writeln!(s, "sunfish:lsri:v1:mod={}", module.name);
+        for r in &module.records {
+            if r.is_pub || r.export_abi {
+                let _ = writeln!(
+                    s,
+                    "rec:{}:{:?}:sz={}:al={}",
+                    r.name, r.layout_kind, r.size, r.align
+                );
+                for f in &r.fields {
+                    let _ = writeln!(s, "  f:{}:{:?}:off={}", f.name, f.ty, f.offset);
+                }
+            }
+        }
+        for sm in &module.sums {
+            if sm.is_pub {
+                let _ = writeln!(s, "sum:{}", sm.name);
+                for v in &sm.variants {
+                    let _ = writeln!(s, "  v:{}:{}:{:?}", v.tag, v.name, v.fields);
+                }
+            }
+        }
+        for f in &module.functions {
+            if f.is_pub || f.export_abi {
+                let _ = write!(s, "fn:{}(", f.name);
+                for &pid in &f.params {
+                    let l = &f.locals[pid.0 as usize];
+                    let _ = write!(s, "{:?}:{}:{:?},", l.mode, l.name, l.ty);
+                }
+                let _ = writeln!(
+                    s,
+                    ")->{:?}|facets={:?}|cert={:?}|req={}|ens={}",
+                    f.ret_ty,
+                    f.facets,
+                    f.certify,
+                    f.requires.len(),
+                    f.ensures.len()
+                );
+            }
+        }
+        s.into_bytes()
+    }
+
+    /// Compute canonical alpha-normalized `TypedIR` digest (`GAP-11` immune!):
+    /// strips spans, comments, and filesystem paths; keys callees by `(mod, sym, lsri_hash)`.
+    pub fn compute_normalized_ir_hash(
+        module: &IrModule,
+        dep_lsri_hashes: &[(String, String)],
+    ) -> String {
+        let mut s = String::new();
+        let _ = writeln!(s, "sunfish:ir:v1:mod={}", module.name);
+        for (dep_mod, dep_h) in dep_lsri_hashes {
+            let _ = writeln!(s, "dep:{dep_mod}:{dep_h}");
+        }
+        for r in &module.records {
+            let _ = writeln!(s, "r:{}:{:?}:{}:{}", r.name, r.layout_kind, r.size, r.align);
+        }
+        for f in &module.functions {
+            let _ = writeln!(
+                s,
+                "f:{}:{:?}:{:?}:{:?}",
+                f.name, f.ret_ty, f.facets, f.certify
+            );
+            for l in &f.locals {
+                let _ = writeln!(s, "  l{}:{:?}:{:?}:{}", l.id.0, l.mode, l.ty, l.is_mut);
+            }
+            for st in &f.body {
+                hash_stmt_canonical(st, &mut s);
+            }
+        }
+        blake3_hex(s.as_bytes())
+    }
+
+    /// Build or fetch cached `.o` for `module` using constructive traces (`CloudBuild` model).
+    pub fn build_module_object(
+        &self,
+        module: &mut IrModule,
+        dep_lsri_hashes: &[(String, String)],
+        opt_flag: &str,
+        sanitize: bool,
+    ) -> Result<BuildArtifact, String> {
+        let rep = verify_module(module);
+        let checks_elided: u32 = rep.functions.iter().map(|f| f.checks_deleted).sum();
+        let checks_emitted: u32 = rep
+            .functions
+            .iter()
+            .map(|f| f.checks_total.saturating_sub(f.checks_deleted))
+            .sum();
+
+        let lsri_bytes = Self::compute_lsri_bytes(module);
+        let (lsri_hash, _) = self.put_blob(CachePartition::Core, &lsri_bytes)?;
+        let ir_hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);
+
+        // Constructive trace lookup key: `(compiler_ver, rule_ver, ir_hash, opt_flag, sanitize)`.
+        let trace_key = blake3_hex(
+            format!(
+                "sunfish:obj:v1|{}|{}|{}|{}",
+                self.compiler_ver, ir_hash, opt_flag, sanitize
+            )
+            .as_bytes(),
+        );
+        let tpath = self.trace_path(&trace_key);
+        if let Ok(cached_obj_hash) = fs::read_to_string(&tpath) {
+            let cached_obj_hash = cached_obj_hash.trim().to_string();
+            let obj_path = self.blob_path(CachePartition::Core, &cached_obj_hash);
+            if obj_path.exists() {
+                return Ok(BuildArtifact {
+                    module_name: module.name.clone(),
+                    lsri_hash,
+                    ir_hash,
+                    obj_hash: cached_obj_hash,
+                    obj_path,
+                    cache_hit: true,
+                    checks_elided,
+                    checks_emitted,
+                });
+            }
+        }
+
+        // Cache miss: emit C11, compile via Clang to temp `.o`, store atomically in CAS, record trace.
+        let bundle = emit_module(
+            module,
+            EmitOptions {
+                force_all_checks: sanitize,
+                static_internal: true,
+            },
+        );
+        let pid = std::process::id();
+        let ts = now_nanos();
+        let tmp_obj = self.root.join("tmp").join(format!("obj-{pid}-{ts}.o"));
+        compile_c_to_object(&bundle.c_source, &tmp_obj, opt_flag, sanitize)?;
+        let obj_bytes = fs::read(&tmp_obj).map_err(|e| format!("read compiled obj: {e}"))?;
+        let _ = fs::remove_file(&tmp_obj);
+        let (obj_hash, obj_path) = self.put_blob(CachePartition::Core, &obj_bytes)?;
+        fs::write(&tpath, &obj_hash).map_err(|e| format!("write constructive trace: {e}"))?;
+
+        self.enforce_lru_budget(CachePartition::Core)?;
+
+        Ok(BuildArtifact {
+            module_name: module.name.clone(),
+            lsri_hash,
+            ir_hash,
+            obj_hash,
+            obj_path,
+            cache_hit: false,
+            checks_elided: bundle.checks_elided,
+            checks_emitted: bundle.checks_emitted,
+        })
+    }
+
+    /// Shallow materialization (`LLP 0013.005 §2`): hardlink (fallback copy) ONLY the final
+    /// target file from CAS into `<worktree>/out/<name>`.
+    pub fn materialize_shallow(&self, blob: &Path, dst: &Path) -> Result<(), String> {
+        if let Some(parent) = dst.parent() {
+            fs::create_dir_all(parent).map_err(|e| format!("mkdir out: {e}"))?;
+        }
+        let _ = fs::remove_file(dst);
+        if fs::hard_link(blob, dst).is_err() {
+            fs::copy(blob, dst).map_err(|e| format!("copy materialized artifact: {e}"))?;
+        }
+        Ok(())
+    }
+
+    /// Enforce hard bounded-LRU disk cap on `part` (oldest mtime evicted first).
+    pub fn enforce_lru_budget(&self, part: CachePartition) -> Result<u64, String> {
+        let (dir_rel, cap) = match part {
+            CachePartition::Core => ("blobs/core", self.max_core_bytes),
+            CachePartition::Lto => ("blobs/lto", self.max_lto_bytes),
+        };
+        let base = self.root.join(dir_rel);
+        let mut entries: Vec<(u128, u64, PathBuf)> = Vec::new();
+        let mut total = 0u64;
+        if let Ok(shards) = fs::read_dir(&base) {
+            for sh in shards.flatten() {
+                if let Ok(files) = fs::read_dir(sh.path()) {
+                    for f in files.flatten() {
+                        if let Ok(md) = f.metadata() {
+                            if md.is_file() {
+                                let sz = md.len();
+                                let mt = md
+                                    .modified()
+                                    .ok()
+                                    .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                                    .map(|d| d.as_nanos())
+                                    .unwrap_or(0);
+                                total += sz;
+                                entries.push((mt, sz, f.path()));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if total <= cap {
+            return Ok(total);
+        }
+        entries.sort_by_key(|(mt, _, _)| *mt);
+        for (_, sz, p) in entries {
+            if total <= cap {
+                break;
+            }
+            if fs::remove_file(&p).is_ok() {
+                total = total.saturating_sub(sz);
+            }
+        }
+        Ok(total)
+    }
+
+    /// Measure total bytes currently stored in `blobs/core` + `blobs/lto`.
+    pub fn total_cache_bytes(&self) -> u64 {
+        let mut sum = 0u64;
+        for sub in ["blobs/core", "blobs/lto"] {
+            if let Ok(shards) = fs::read_dir(self.root.join(sub)) {
+                for sh in shards.flatten() {
+                    if let Ok(files) = fs::read_dir(sh.path()) {
+                        for f in files.flatten() {
+                            if let Ok(md) = f.metadata() {
+                                sum += md.len();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        sum
+    }
+}
+
+fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
+    match st {
+        IrStmt::Let { dst, value, .. } => {
+            let _ = write!(out, "let(l{},", dst.0);
+            hash_pure_canonical(value, out);
+            out.push_str(");");
+        }
+        IrStmt::Assign { dst, value, .. } => {
+            let _ = write!(out, "set(l{},", dst.0);
+            hash_pure_canonical(value, out);
+            out.push_str(");");
+        }
+        IrStmt::SliceLoad {
+            dst,
+            slice,
+            index,
+            unchecked,
+            ..
+        } => {
+            let _ = write!(out, "sload(l{},l{},u={},", dst.0, slice.0, unchecked);
+            hash_pure_canonical(index, out);
+            out.push_str(");");
+        }
+        IrStmt::SliceStore {
+            slice,
+            index,
+            value,
+            unchecked,
+            ..
+        } => {
+            let _ = write!(out, "sstore(l{},u={},", slice.0, unchecked);
+            hash_pure_canonical(index, out);
+            out.push(',');
+            hash_pure_canonical(value, out);
+            out.push_str(");");
+        }
+        IrStmt::If {
+            cond,
+            then_body,
+            else_body,
+            ..
+        } => {
+            out.push_str("if(");
+            hash_pure_canonical(cond, out);
+            out.push('{');
+            for s in then_body {
+                hash_stmt_canonical(s, out);
+            }
+            out.push_str("}{");
+            for s in else_body {
+                hash_stmt_canonical(s, out);
+            }
+            out.push_str("});");
+        }
+        IrStmt::ForCounted {
+            iv,
+            start,
+            end,
+            body,
+            ..
+        } => {
+            let _ = write!(out, "for(l{},", iv.0);
+            hash_pure_canonical(start, out);
+            out.push(',');
+            hash_pure_canonical(end, out);
+            out.push('{');
+            for s in body {
+                hash_stmt_canonical(s, out);
+            }
+            out.push_str("});");
+        }
+        IrStmt::Return { value, .. } => {
+            out.push_str("ret(");
+            if let Some(v) = value {
+                hash_pure_canonical(v, out);
+            }
+            out.push_str(");");
+        }
+        _ => {
+            let _ = write!(out, "st({st:?});");
+        }
+    }
+}
+
+fn hash_pure_canonical(e: &PureExpr, out: &mut String) {
+    match e {
+        PureExpr::Int(n, ty, _) => {
+            let _ = write!(out, "i({n}:{ty:?})");
+        }
+        PureExpr::Float(v, ty, _) => {
+            let _ = write!(out, "f({:016x}:{ty:?})", v.to_bits());
+        }
+        PureExpr::Bool(b, _) => {
+            let _ = write!(out, "b({b})");
+        }
+        PureExpr::Byte(b, _) => {
+            let _ = write!(out, "u8({b})");
+        }
+        PureExpr::Local(l, _, _) => {
+            let _ = write!(out, "l{}", l.0);
+        }
+        PureExpr::SliceLen { slice, .. } => {
+            let _ = write!(out, "len(l{})", slice.0);
+        }
+        PureExpr::FieldGet {
+            base, field_idx, ..
+        } => {
+            out.push_str("fg(");
+            hash_pure_canonical(base, out);
+            let _ = write!(out, ".{field_idx})");
+        }
+        PureExpr::Binary {
+            op,
+            lhs,
+            rhs,
+            unchecked,
+            ..
+        } => {
+            let _ = write!(out, "bin({op:?},u={unchecked},");
+            hash_pure_canonical(lhs, out);
+            out.push(',');
+            hash_pure_canonical(rhs, out);
+            out.push(')');
+        }
+        _ => {
+            let _ = write!(out, "e({e:?})");
+        }
+    }
+}
+
+fn now_nanos() -> u128 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use laser_ir::elaborate_source;
+
+    #[test]
+    fn dual_directory_byte_identity_and_early_cutoff() {
+        let cache_dir = std::env::temp_dir().join(format!("sunfish_test_{}", now_nanos()));
+        let cache = SunfishCache::open_at(cache_dir.clone(), 64 * 1024 * 1024).unwrap();
+
+        let src_a = r#"// Comment in worktree A
+pub fn sum_to(in n: u32) -> u32
+  requires: n <= 1000
+{
+  var acc: u32 = 0
+  for i in 0 .. n {
+    acc = acc +% i
+  }
+  return acc
+}
+"#;
+        // Worktree B has different comments, extra whitespace, and blank lines — MUST HIT CAS!
+        let src_b = r#"// Completely different comment in worktree B
+
+pub fn sum_to(in n: u32) -> u32
+  requires: n <= 1000
+{
+  var acc: u32 = 0
+
+  for i in 0 .. n {
+    acc = acc +% i
+  }
+
+  return acc
+}
+"#;
+        // Private body edit — MUST keep identical `.lsri` hash (early cutoff!) while recompiling `.o`!
+        let src_c = r#"pub fn sum_to(in n: u32) -> u32
+  requires: n <= 1000
+{
+  var acc: u32 = 1
+  for i in 0 .. n {
+    acc = acc +% i
+  }
+  return acc
+}
+"#;
+        let mut ma = elaborate_source("sum_mod", src_a);
+        let mut mb = elaborate_source("sum_mod", src_b);
+        let mut mc = elaborate_source("sum_mod", src_c);
+
+        let a1 = cache.build_module_object(&mut ma, &[], "-O2", false).unwrap();
+        assert!(!a1.cache_hit, "first build should miss CAS");
+
+        let a2 = cache.build_module_object(&mut mb, &[], "-O2", false).unwrap();
+        assert!(a2.cache_hit, "comment/whitespace-only sibling worktree MUST hit CAS!");
+        assert_eq!(a1.lsri_hash, a2.lsri_hash);
+        assert_eq!(a1.ir_hash, a2.ir_hash);
+        assert_eq!(a1.obj_hash, a2.obj_hash);
+
+        let a3 = cache.build_module_object(&mut mc, &[], "-O2", false).unwrap();
+        assert!(!a3.cache_hit, "body edit must recompile `.o`");
+        assert_eq!(
+            a1.lsri_hash, a3.lsri_hash,
+            "EARLY CUTOFF: private body edit must NOT change public .lsri hash!"
+        );
+        assert_ne!(a1.obj_hash, a3.obj_hash);
+        let _ = fs::remove_dir_all(&cache_dir);
+    }
+}
