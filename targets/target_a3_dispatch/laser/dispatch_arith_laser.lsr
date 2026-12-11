@@ -120,9 +120,17 @@ pub fn arith_binop_fast(in op: u32, in a: u64, in b: u64) -> ArithFastResult
         return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(as_i32(ia << sh))))
       }
       ARITH_SHR => {
+        // Explicit arithmetic right shift (`a >> b` in JS / `i32`):
+        // Laser `>>` on `i32` is logical (unsigned-cast) shift (`LLP 0019.000` C11/Lean lockstep),
+        // so sign-extend when `ia < 0` using pure unsigned bit ops (`0` signed-shift UB)!
         let ia: i32 = f64_to_js_i32(da)
+        let ua: u32 = as_u32(ia)
         let sh: u32 = as_u32(f64_to_js_i32(db)) & 31
-        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(ia >> as_i32(sh))))
+        var res: u32 = ua >> sh
+        if (ia < 0) && (sh > 0) {
+          res = res | (0xFFFF_FFFF << (32 -% sh))
+        }
+        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(as_i32(res))))
       }
       ARITH_USHR => {
         let ia: u32 = as_u32(f64_to_js_i32(da))
@@ -175,8 +183,13 @@ pub fn arith_imm_fast(in op: u32, in a: u64, in imm: i32) -> ArithFastResult
       }
       3 => {
         let ia: i32 = f64_to_js_i32(da)
-        let sh: i32 = as_i32(as_u32(imm) & 31)
-        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(ia >> sh)))
+        let ua: u32 = as_u32(ia)
+        let sh: u32 = as_u32(imm) & 31
+        var res: u32 = ua >> sh
+        if (ia < 0) && (sh > 0) {
+          res = res | (0xFFFF_FFFF << (32 -% sh))
+        }
+        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(as_i32(res))))
       }
       4 => {
         let ua: u32 = as_u32(f64_to_js_i32(da))
@@ -246,6 +259,8 @@ pub fn test_a3_arith_and_inc_jless_parity() -> bool {
   let r4: ArithFastResult = cmp_fast(op: CMP_LT, a: f64_to_bits(3.0), b: f64_to_bits(5.0))
   let r5: IncJLessResult = inc_and_jless_n_fast(a: f64_to_bits(9.0), b: f64_to_bits(10.0), fuel_left: 100)
   let r6: IncJLessResult = inc_and_jless_n_fast(a: f64_to_bits(8.0), b: f64_to_bits(10.0), fuel_left: 1)
+  let r7: ArithFastResult = arith_binop_fast(op: ARITH_SHR, a: f64_to_bits(-8.0), b: f64_to_bits(1.0))
+  let r8: ArithFastResult = arith_binop_fast(op: ARITH_SHR, a: f64_to_bits(-1.0), b: f64_to_bits(0.0))
   return (r1.handled == 1)
     && (r1.value == f64_to_bits(42.0))
     && (r2.value == f64_to_bits(240.0))
@@ -255,4 +270,6 @@ pub fn test_a3_arith_and_inc_jless_parity() -> bool {
     && (r5.take_branch == 0)
     && (r6.status == DISPATCH_OUT_OF_FUEL)
     && (r6.take_branch == 1)
+    && (r7.value == f64_to_bits(-4.0))
+    && (r8.value == f64_to_bits(-1.0))
 }
