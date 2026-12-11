@@ -27,6 +27,7 @@
 #define LASER_TRAP_CONTRACT 4u
 #define LASER_TRAP_FUEL     5u
 #define LASER_FAIL          6u
+#define LASER_TRAP_UNSOUND_DELETION 99u
 
 typedef struct { const uint8_t  *ptr; uint32_t len; } LaserSliceU8;
 typedef struct { uint8_t        *ptr; uint32_t len; } LaserMutSliceU8;
@@ -700,7 +701,11 @@ uint32_t laser_eq_slice_ci(LaserSliceU8 l_0, uint32_t l_1, uint32_t l_2, LaserSl
 uint32_t laser_test_std_fmt_bytes_and_lexical_views(bool *out_ret);
 
 uint32_t laser_to_lower_ascii(uint8_t l_0, uint8_t *out_ret) {
-    if ((((l_0) >= ((uint8_t)65u))) && (((l_0) <= ((uint8_t)90u)))) {
+    bool _sc_0 = (((l_0) >= ((uint8_t)65u)));
+    if (_sc_0) {
+        _sc_0 = (((l_0) <= ((uint8_t)90u)));
+    }
+    if (_sc_0) {
         *out_ret = ((uint8_t)(laser_u32_add_wrap(((uint32_t)(l_0)), 32u)));
         return LASER_OK;
     }
@@ -714,9 +719,14 @@ uint32_t laser_append_bytes(LaserMutSliceU8 l_0, uint32_t l_1, LaserSliceU8 l_2,
     uint8_t l_5 = 0;
     l_3 = l_1;
     l_4 = 0u;
-    while (((((l_4) < (l_2.len))) && (((l_3) < (l_0.len))))) {
-        l_5 = l_2.ptr[l_4];
-        l_0.ptr[l_3] = l_5;
+    while (1) {
+        bool _sc_1 = (((l_4) < (l_2.len)));
+        if (_sc_1) {
+            _sc_1 = (((l_3) < (l_0.len)));
+        }
+        if (!(_sc_1)) break;
+        l_5 = l_2.ptr[(size_t)(l_4)];
+        l_0.ptr[(size_t)(l_3)] = l_5;
         l_3 = laser_u32_add_wrap(l_3, 1u);
         l_4 = laser_u32_add_wrap(l_4, 1u);
     }
@@ -735,7 +745,7 @@ uint32_t laser_append_u32_dec(LaserMutSliceU8 l_0, uint32_t l_1, uint32_t l_2, u
     l_3 = l_1;
     if ((l_2) == (0u)) {
         if ((l_3) < (l_0.len)) {
-            l_0.ptr[l_3] = (uint8_t)48u;
+            l_0.ptr[(size_t)(l_3)] = (uint8_t)48u;
             l_3 = laser_u32_add_wrap(l_3, 1u);
         }
         *out_ret = l_3;
@@ -744,18 +754,28 @@ uint32_t laser_append_u32_dec(LaserMutSliceU8 l_0, uint32_t l_1, uint32_t l_2, u
     l_4 = ((LaserFixed_u8_12){0});
     l_5 = l_2;
     l_6 = 0u;
-    while (((((l_5) > (0u))) && (((l_6) < (12u))))) {
+    while (1) {
+        bool _sc_2 = (((l_5) > (0u)));
+        if (_sc_2) {
+            _sc_2 = (((l_6) < (12u)));
+        }
+        if (!(_sc_2)) break;
         l_7 = ((l_5) / (10u));
         l_8 = laser_u32_sub_wrap(l_5, laser_u32_mul_wrap(l_7, 10u));
-        l_4.data[l_6] = ((uint8_t)(laser_u32_add_wrap(48u, l_8)));
+        l_4.data[(size_t)(l_6)] = ((uint8_t)(laser_u32_add_wrap(48u, l_8)));
         l_6 = laser_u32_add_wrap(l_6, 1u);
         l_5 = l_7;
     }
-    while (((l_6) > (0u))) {
+    while (1) {
+        if (!(((l_6) > (0u)))) break;
         l_6 = laser_u32_sub_wrap(l_6, 1u);
-        if ((((l_6) < (12u))) && (((l_3) < (l_0.len)))) {
-            l_9 = l_4.data[l_6];
-            l_0.ptr[l_3] = l_9;
+        bool _sc_3 = (((l_6) < (12u)));
+        if (_sc_3) {
+            _sc_3 = (((l_3) < (l_0.len)));
+        }
+        if (_sc_3) {
+            l_9 = l_4.data[(size_t)(l_6)];
+            l_0.ptr[(size_t)(l_3)] = l_9;
             l_3 = laser_u32_add_wrap(l_3, 1u);
         }
     }
@@ -771,16 +791,19 @@ uint32_t laser_append_i32_dec(LaserMutSliceU8 l_0, uint32_t l_1, int32_t l_2, ui
     l_4 = 0u;
     if ((l_2) < (0)) {
         if ((l_3) < (l_0.len)) {
-            l_0.ptr[l_3] = (uint8_t)45u;
+            l_0.ptr[(size_t)(l_3)] = (uint8_t)45u;
             l_3 = laser_u32_add_wrap(l_3, 1u);
         }
         l_4 = laser_u32_sub_wrap(0u, ((uint32_t)(l_2)));
     } else {
         l_4 = ((uint32_t)(l_2));
     }
-    uint32_t _st_0 = laser_append_u32_dec(l_0, l_3, l_4, &l_5);
-    if (_st_0 != LASER_OK) {
-        return _st_0;
+    LaserMutSliceU8 _ca_4 = l_0;
+    uint32_t _ca_5 = l_3;
+    uint32_t _ca_6 = l_4;
+    uint32_t _st_7 = laser_append_u32_dec(_ca_4, _ca_5, _ca_6, &l_5);
+    if (_st_7 != LASER_OK) {
+        return _st_7;
     }
     *out_ret = l_5;
     return LASER_OK;
@@ -791,7 +814,11 @@ uint32_t laser_eq_slice_exact(LaserSliceU8 l_0, uint32_t l_1, uint32_t l_2, Lase
     uint32_t l_5 = 0;
     uint8_t l_6 = 0;
     uint8_t l_7 = 0;
-    if ((((l_1) > (l_2))) || (((l_2) > (l_0.len)))) {
+    bool _sc_8 = (((l_1) > (l_2)));
+    if (!_sc_8) {
+        _sc_8 = (((l_2) > (l_0.len)));
+    }
+    if (_sc_8) {
         *out_ret = false;
         return LASER_OK;
     }
@@ -800,11 +827,16 @@ uint32_t laser_eq_slice_exact(LaserSliceU8 l_0, uint32_t l_1, uint32_t l_2, Lase
         return LASER_OK;
     }
     l_4 = 0u;
-    while (((((l_4) < (l_3.len))) && (((l_4) < (laser_u32_sub_wrap(l_2, l_1)))))) {
+    while (1) {
+        bool _sc_9 = (((l_4) < (l_3.len)));
+        if (_sc_9) {
+            _sc_9 = (((l_4) < (laser_u32_sub_wrap(l_2, l_1))));
+        }
+        if (!(_sc_9)) break;
         l_5 = laser_u32_add_wrap(l_1, l_4);
         if ((l_5) < (l_0.len)) {
-            l_6 = l_0.ptr[l_5];
-            l_7 = l_3.ptr[l_4];
+            l_6 = l_0.ptr[(size_t)(l_5)];
+            l_7 = l_3.ptr[(size_t)(l_4)];
             if ((l_6) != (l_7)) {
                 *out_ret = false;
                 return LASER_OK;
@@ -824,7 +856,11 @@ uint32_t laser_eq_slice_ci(LaserSliceU8 l_0, uint32_t l_1, uint32_t l_2, LaserSl
     uint8_t l_8 = 0;
     uint8_t l_9 = 0;
     uint8_t l_10 = 0;
-    if ((((l_1) > (l_2))) || (((l_2) > (l_0.len)))) {
+    bool _sc_10 = (((l_1) > (l_2)));
+    if (!_sc_10) {
+        _sc_10 = (((l_2) > (l_0.len)));
+    }
+    if (_sc_10) {
         *out_ret = false;
         return LASER_OK;
     }
@@ -833,16 +869,22 @@ uint32_t laser_eq_slice_ci(LaserSliceU8 l_0, uint32_t l_1, uint32_t l_2, LaserSl
         return LASER_OK;
     }
     l_4 = 0u;
-    while (((((l_4) < (l_3.len))) && (((l_4) < (laser_u32_sub_wrap(l_2, l_1)))))) {
+    while (1) {
+        bool _sc_11 = (((l_4) < (l_3.len)));
+        if (_sc_11) {
+            _sc_11 = (((l_4) < (laser_u32_sub_wrap(l_2, l_1))));
+        }
+        if (!(_sc_11)) break;
         l_5 = laser_u32_add_wrap(l_1, l_4);
         if ((l_5) < (l_0.len)) {
-            l_6 = l_0.ptr[l_5];
-            uint32_t _st_1 = laser_to_lower_ascii(l_6, &l_7);
-            if (_st_1 != LASER_OK) {
-                return _st_1;
+            l_6 = l_0.ptr[(size_t)(l_5)];
+            uint8_t _ca_12 = l_6;
+            uint32_t _st_13 = laser_to_lower_ascii(_ca_12, &l_7);
+            if (_st_13 != LASER_OK) {
+                return _st_13;
             }
             l_8 = l_7;
-            l_9 = l_3.ptr[l_4];
+            l_9 = l_3.ptr[(size_t)(l_4)];
             l_10 = l_9;
             if ((l_8) != (l_10)) {
                 *out_ret = false;
@@ -881,45 +923,65 @@ uint32_t laser_test_std_fmt_bytes_and_lexical_views(bool *out_ret) {
     if (true) {
         l_2 = (LaserMutSliceU8){ l_0.data, 64u };
         l_3 = l_2;
-        static const uint8_t _bs_2[2] = {118u, 61u};
-        uint32_t _st_3 = laser_append_bytes(l_3, l_1, ((LaserSliceU8){ _bs_2, 2u }), &l_4);
-        if (_st_3 != LASER_OK) {
-            return _st_3;
+        LaserMutSliceU8 _ca_14 = l_3;
+        uint32_t _ca_15 = l_1;
+        static const uint8_t _bs_16[2] = {118u, 61u};
+        LaserSliceU8 _ca_17 = ((LaserSliceU8){ _bs_16, 2u });
+        uint32_t _st_18 = laser_append_bytes(_ca_14, _ca_15, _ca_17, &l_4);
+        if (_st_18 != LASER_OK) {
+            return _st_18;
         }
         l_1 = l_4;
-        int32_t _ng_4 = 0;
-        uint32_t _ngs_4 = laser_i32_neg_checked(42, &_ng_4);
-        if (_ngs_4 != LASER_OK) return _ngs_4;
-        uint32_t _st_5 = laser_append_i32_dec(l_3, l_1, _ng_4, &l_5);
-        if (_st_5 != LASER_OK) {
-            return _st_5;
+        LaserMutSliceU8 _ca_19 = l_3;
+        uint32_t _ca_20 = l_1;
+        int32_t _ng_21 = 0;
+        uint32_t _ngs_21 = laser_i32_neg_checked(42, &_ng_21);
+        if (_ngs_21 != LASER_OK) { return _ngs_21; }
+        int32_t _ca_22 = _ng_21;
+        uint32_t _st_23 = laser_append_i32_dec(_ca_19, _ca_20, _ca_22, &l_5);
+        if (_st_23 != LASER_OK) {
+            return _st_23;
         }
         l_1 = l_5;
-        static const uint8_t _bs_6[3] = {44u, 110u, 61u};
-        uint32_t _st_7 = laser_append_bytes(l_3, l_1, ((LaserSliceU8){ _bs_6, 3u }), &l_6);
-        if (_st_7 != LASER_OK) {
-            return _st_7;
+        LaserMutSliceU8 _ca_24 = l_3;
+        uint32_t _ca_25 = l_1;
+        static const uint8_t _bs_26[3] = {44u, 110u, 61u};
+        LaserSliceU8 _ca_27 = ((LaserSliceU8){ _bs_26, 3u });
+        uint32_t _st_28 = laser_append_bytes(_ca_24, _ca_25, _ca_27, &l_6);
+        if (_st_28 != LASER_OK) {
+            return _st_28;
         }
         l_1 = l_6;
-        uint32_t _st_8 = laser_append_u32_dec(l_3, l_1, 12345u, &l_7);
-        if (_st_8 != LASER_OK) {
-            return _st_8;
+        LaserMutSliceU8 _ca_29 = l_3;
+        uint32_t _ca_30 = l_1;
+        uint32_t _ca_31 = 12345u;
+        uint32_t _st_32 = laser_append_u32_dec(_ca_29, _ca_30, _ca_31, &l_7);
+        if (_st_32 != LASER_OK) {
+            return _st_32;
         }
         l_1 = l_7;
     }
     l_8 = (LaserSliceU8){ l_0.data, 64u };
     l_9 = l_8;
-    static const uint8_t _bs_9[13] = {118u, 61u, 45u, 52u, 50u, 44u, 110u, 61u, 49u, 50u, 51u, 52u, 53u};
-    uint32_t _st_10 = laser_eq_slice_exact(l_9, 0u, l_1, ((LaserSliceU8){ _bs_9, 13u }), &l_10);
-    if (_st_10 != LASER_OK) {
-        return _st_10;
+    LaserSliceU8 _ca_33 = l_9;
+    uint32_t _ca_34 = 0u;
+    uint32_t _ca_35 = l_1;
+    static const uint8_t _bs_36[13] = {118u, 61u, 45u, 52u, 50u, 44u, 110u, 61u, 49u, 50u, 51u, 52u, 53u};
+    LaserSliceU8 _ca_37 = ((LaserSliceU8){ _bs_36, 13u });
+    uint32_t _st_38 = laser_eq_slice_exact(_ca_33, _ca_34, _ca_35, _ca_37, &l_10);
+    if (_st_38 != LASER_OK) {
+        return _st_38;
     }
     l_11 = l_10;
-    static const uint8_t _bs_11[14] = {67u, 111u, 110u, 116u, 101u, 110u, 116u, 45u, 76u, 101u, 110u, 103u, 116u, 104u};
-    static const uint8_t _bs_12[14] = {99u, 111u, 110u, 116u, 101u, 110u, 116u, 45u, 108u, 101u, 110u, 103u, 116u, 104u};
-    uint32_t _st_13 = laser_eq_slice_ci(((LaserSliceU8){ _bs_11, 14u }), 0u, 14u, ((LaserSliceU8){ _bs_12, 14u }), &l_12);
-    if (_st_13 != LASER_OK) {
-        return _st_13;
+    static const uint8_t _bs_39[14] = {67u, 111u, 110u, 116u, 101u, 110u, 116u, 45u, 76u, 101u, 110u, 103u, 116u, 104u};
+    LaserSliceU8 _ca_40 = ((LaserSliceU8){ _bs_39, 14u });
+    uint32_t _ca_41 = 0u;
+    uint32_t _ca_42 = 14u;
+    static const uint8_t _bs_43[14] = {99u, 111u, 110u, 116u, 101u, 110u, 116u, 45u, 108u, 101u, 110u, 103u, 116u, 104u};
+    LaserSliceU8 _ca_44 = ((LaserSliceU8){ _bs_43, 14u });
+    uint32_t _st_45 = laser_eq_slice_ci(_ca_40, _ca_41, _ca_42, _ca_44, &l_12);
+    if (_st_45 != LASER_OK) {
+        return _st_45;
     }
     l_13 = l_12;
     l_14 = false;
@@ -929,15 +991,31 @@ uint32_t laser_test_std_fmt_bytes_and_lexical_views(bool *out_ret) {
         if ((3u) <= (l_16.len)) {
             l_17 = (LaserSliceU8){ l_16.ptr, (uint32_t)(3u) };
             l_18 = l_17;
-            static const uint8_t _bs_14[3] = {45u, 52u, 50u};
-            uint32_t _st_15 = laser_eq_slice_exact(l_18, 0u, l_18.len, ((LaserSliceU8){ _bs_14, 3u }), &l_19);
-            if (_st_15 != LASER_OK) {
-                return _st_15;
+            LaserSliceU8 _ca_46 = l_18;
+            uint32_t _ca_47 = 0u;
+            uint32_t _ca_48 = l_18.len;
+            static const uint8_t _bs_49[3] = {45u, 52u, 50u};
+            LaserSliceU8 _ca_50 = ((LaserSliceU8){ _bs_49, 3u });
+            uint32_t _st_51 = laser_eq_slice_exact(_ca_46, _ca_47, _ca_48, _ca_50, &l_19);
+            if (_st_51 != LASER_OK) {
+                return _st_51;
             }
             l_14 = l_19;
         }
     }
-    *out_ret = ((((((l_11) && (l_13))) && (l_14))) && (((l_1) == (13u))));
+    bool _sc_52 = (l_11);
+    if (_sc_52) {
+        _sc_52 = (l_13);
+    }
+    bool _sc_53 = (_sc_52);
+    if (_sc_53) {
+        _sc_53 = (l_14);
+    }
+    bool _sc_54 = (_sc_53);
+    if (_sc_54) {
+        _sc_54 = (((l_1) == (13u)));
+    }
+    *out_ret = _sc_54;
     return LASER_OK;
 }
 

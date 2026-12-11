@@ -262,15 +262,23 @@ impl SunfishCache {
                     let pass = c_param_passing(l.ty, l.mode, &module.records).tag();
                     let _ = write!(s, "{:?}:{}:{:?}@{pass},", l.mode, l.name, l.ty);
                 }
-                let _ = writeln!(
+                let _ = write!(
                     s,
-                    ")->{:?}|facets={:?}|cert={:?}|req={}|ens={}",
+                    ")->{:?}|facets={:?}|cert={:?}|req=[",
                     f.ret_ty,
                     f.facets,
                     f.certify,
-                    f.requires.len(),
-                    f.ensures.len()
                 );
+                for req in &f.requires {
+                    hash_pure_canonical(req, &mut s);
+                    s.push(';');
+                }
+                s.push_str("]|ens=[");
+                for ens in &f.ensures {
+                    hash_pure_canonical(ens, &mut s);
+                    s.push(';');
+                }
+                s.push_str("]\n");
             }
         }
         s.into_bytes()
@@ -435,6 +443,7 @@ impl SunfishCache {
                 force_all_checks: sanitize,
                 static_internal: true,
                 header_inline: false,
+                ..EmitOptions::default()
             },
         );
         let pid = std::process::id();
@@ -729,6 +738,7 @@ fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
             iv,
             start,
             end,
+            invariants,
             body,
             ..
         } => {
@@ -736,21 +746,286 @@ fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
             hash_pure_canonical(start, out);
             out.push(',');
             hash_pure_canonical(end, out);
+            out.push_str(",inv[");
+            for inv in invariants {
+                hash_pure_canonical(inv, out);
+                out.push(';');
+            }
+            out.push_str("]{");
+            for s in body {
+                hash_stmt_canonical(s, out);
+            }
+            out.push_str("});");
+        }
+        IrStmt::While {
+            cond,
+            invariants,
+            decreases,
+            body,
+            ..
+        } => {
+            out.push_str("while(");
+            hash_pure_canonical(cond, out);
+            out.push_str(",inv[");
+            for inv in invariants {
+                hash_pure_canonical(inv, out);
+                out.push(';');
+            }
+            out.push_str("],dec[");
+            if let Some(d) = decreases {
+                hash_pure_canonical(d, out);
+            }
+            out.push_str("]{");
+            for s in body {
+                hash_stmt_canonical(s, out);
+            }
+            out.push_str("});");
+        }
+        IrStmt::FieldAssign {
+            base,
+            record,
+            field_idx,
+            value,
+            ..
+        } => {
+            let _ = write!(out, "fset(l{},r{}.{},", base.0, record.0, field_idx);
+            hash_pure_canonical(value, out);
+            out.push_str(");");
+        }
+        IrStmt::SliceEqAt {
+            dst,
+            slice,
+            index,
+            needle,
+            unchecked,
+            ..
+        } => {
+            let _ = write!(out, "seq(l{},l{},u={unchecked},n={needle:?},", dst.0, slice.0);
+            hash_pure_canonical(index, out);
+            out.push_str(");");
+        }
+        IrStmt::SliceReadLe {
+            dst,
+            slice,
+            index,
+            width,
+            signed,
+            unchecked,
+            ..
+        } => {
+            let _ = write!(out, "srle(l{},l{},w={width},s={signed},u={unchecked},", dst.0, slice.0);
+            hash_pure_canonical(index, out);
+            out.push_str(");");
+        }
+        IrStmt::V128LoadU {
+            dst,
+            slice,
+            index,
+            unchecked,
+            ..
+        } => {
+            let _ = write!(out, "vload(l{},l{},u={unchecked},", dst.0, slice.0);
+            hash_pure_canonical(index, out);
+            out.push_str(");");
+        }
+        IrStmt::V128Or { dst, lhs, rhs, .. } => {
+            let _ = write!(out, "vor(l{},", dst.0);
+            hash_pure_canonical(lhs, out);
+            out.push(',');
+            hash_pure_canonical(rhs, out);
+            out.push_str(");");
+        }
+        IrStmt::V128AllAscii { dst, val, .. } => {
+            let _ = write!(out, "vascii(l{},", dst.0);
+            hash_pure_canonical(val, out);
+            out.push_str(");");
+        }
+        IrStmt::ArenaNew {
+            dst,
+            elem,
+            budget_bytes,
+            ..
+        } => {
+            let _ = write!(out, "anew(l{},{elem:?},", dst.0);
+            hash_pure_canonical(budget_bytes, out);
+            out.push_str(");");
+        }
+        IrStmt::ArenaPush {
+            dst, arena, value, ..
+        } => {
+            let _ = write!(out, "apush({dst:?},l{},", arena.0);
+            hash_pure_canonical(value, out);
+            out.push_str(");");
+        }
+        IrStmt::ArenaGet {
+            dst,
+            arena,
+            index,
+            unchecked,
+            ..
+        } => {
+            let _ = write!(out, "aget(l{},l{},u={unchecked},", dst.0, arena.0);
+            hash_pure_canonical(index, out);
+            out.push_str(");");
+        }
+        IrStmt::ArenaSet {
+            arena,
+            index,
+            value,
+            unchecked,
+            ..
+        } => {
+            let _ = write!(out, "aset(l{},u={unchecked},", arena.0);
+            hash_pure_canonical(index, out);
+            out.push(',');
+            hash_pure_canonical(value, out);
+            out.push_str(");");
+        }
+        IrStmt::PoolNew { dst, elem, cap, .. } => {
+            let _ = write!(out, "pnew(l{},r{},", dst.0, elem.0);
+            hash_pure_canonical(cap, out);
+            out.push_str(");");
+        }
+        IrStmt::PoolInsert {
+            dst, pool, value, ..
+        } => {
+            let _ = write!(out, "pins(l{},l{},", dst.0, pool.0);
+            hash_pure_canonical(value, out);
+            out.push_str(");");
+        }
+        IrStmt::PoolGet {
+            dst, pool, handle, ..
+        } => {
+            let _ = write!(out, "pget(l{},l{},", dst.0, pool.0);
+            hash_pure_canonical(handle, out);
+            out.push_str(");");
+        }
+        IrStmt::PoolUpdate {
+            pool,
+            handle,
+            value,
+            ..
+        } => {
+            let _ = write!(out, "pupd(l{},", pool.0);
+            hash_pure_canonical(handle, out);
+            out.push(',');
+            hash_pure_canonical(value, out);
+            out.push_str(");");
+        }
+        IrStmt::PoolRemove {
+            dst, pool, handle, ..
+        } => {
+            let _ = write!(out, "prem({dst:?},l{},", pool.0);
+            hash_pure_canonical(handle, out);
+            out.push_str(");");
+        }
+        IrStmt::PoolIsLive {
+            dst, pool, handle, ..
+        } => {
+            let _ = write!(out, "plive(l{},l{},", dst.0, pool.0);
+            hash_pure_canonical(handle, out);
+            out.push_str(");");
+        }
+        IrStmt::CageLoad {
+            dst,
+            cage,
+            offset,
+            unchecked,
+            ..
+        } => {
+            let _ = write!(out, "cload(l{},l{},u={unchecked},", dst.0, cage.0);
+            hash_pure_canonical(offset, out);
+            out.push_str(");");
+        }
+        IrStmt::CageStoreBarrier {
+            cage,
+            offset,
+            value,
+            unchecked,
+            ..
+        } => {
+            let _ = write!(out, "cstore(l{},u={unchecked},", cage.0);
+            hash_pure_canonical(offset, out);
+            out.push(',');
+            hash_pure_canonical(value, out);
+            out.push_str(");");
+        }
+        IrStmt::WithLock {
+            root,
+            mutable,
+            binding,
+            init_call,
+            out_dst,
+            body,
+            ..
+        } => {
+            let _ = write!(out, "with(l{},m={mutable},b=l{},o={out_dst:?},", root.0, binding.0);
+            if let Some(ic) = init_call {
+                hash_stmt_canonical(ic, out);
+            }
             out.push('{');
             for s in body {
                 hash_stmt_canonical(s, out);
             }
             out.push_str("});");
         }
+        IrStmt::Match {
+            scrutinee,
+            sum,
+            arms,
+            ..
+        } => {
+            let _ = write!(out, "match(s{},", sum.0);
+            hash_pure_canonical(scrutinee, out);
+            out.push('{');
+            for a in arms {
+                let _ = write!(out, "arm({:?},{:?}):", a.variant, a.bindings);
+                for s in &a.body {
+                    hash_stmt_canonical(s, out);
+                }
+            }
+            out.push_str("});");
+        }
+        IrStmt::Tailcall {
+            callee_name,
+            callee_id,
+            args,
+            ..
+        } => {
+            let _ = write!(out, "tcall({callee_name},{callee_id:?},");
+            for (m, a) in args {
+                let _ = write!(out, "{m:?}:");
+                hash_pure_canonical(a, out);
+                out.push(',');
+            }
+            out.push_str(");");
+        }
+        IrStmt::Give { value, .. } => {
+            out.push_str("give(");
+            hash_pure_canonical(value, out);
+            out.push_str(");");
+        }
+        IrStmt::Fail { value, .. } => {
+            out.push_str("fail(");
+            hash_pure_canonical(value, out);
+            out.push_str(");");
+        }
+        IrStmt::Break(_) => out.push_str("brk;"),
+        IrStmt::Continue(_) => out.push_str("cont;"),
         IrStmt::Call {
             dst,
             callee,
             args,
             is_try,
             on_err_drops,
+            requires_unchecked,
             ..
         } => {
-            let _ = write!(out, "call({dst:?},f{},try={is_try},drops={on_err_drops:?},", callee.0);
+            let _ = write!(
+                out,
+                "call({dst:?},f{},try={is_try},ru={requires_unchecked},drops={on_err_drops:?},",
+                callee.0
+            );
             for (m, a) in args {
                 let _ = write!(out, "{m:?}:");
                 hash_pure_canonical(a, out);
@@ -763,9 +1038,13 @@ fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
             name,
             args,
             on_err_drops,
+            requires_unchecked,
             ..
         } => {
-            let _ = write!(out, "bcall({dst:?},{name},drops={on_err_drops:?},");
+            let _ = write!(
+                out,
+                "bcall({dst:?},{name},ru={requires_unchecked},drops={on_err_drops:?},"
+            );
             for (m, a) in args {
                 let _ = write!(out, "{m:?}:");
                 hash_pure_canonical(a, out);
@@ -803,9 +1082,6 @@ fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
                 hash_pure_canonical(v, out);
             }
             out.push_str(");");
-        }
-        _ => {
-            let _ = write!(out, "st({st:?});");
         }
     }
 }

@@ -3,12 +3,15 @@
 //!
 //! @ref LLP 0011.000#5-verification-engine-spec-verify_t0-verify_t1-verify_t2--anti-reward-hacking — verify crate
 
+pub mod contracts;
 pub mod domain_ops;
 pub mod farkas;
 pub mod octagon;
 pub mod spec_audit;
+mod verify_expr;
 pub mod verify_t1;
 
+pub use contracts::ClauseVerdict;
 pub use farkas::{prove_farkas, verify_farkas_cert, FarkasCert, LinIneq};
 pub use octagon::{ClosedOctagon, UnclosedOctagon};
 pub use spec_audit::{audit_spec_vacuity, compute_spec_lock, stable_hex_hash};

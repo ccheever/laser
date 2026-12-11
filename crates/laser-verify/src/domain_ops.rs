@@ -19,6 +19,8 @@ pub(crate) struct VarMap {
     pub(crate) local_var: BTreeMap<LocalId, usize>,
     /// Map `LocalId` (slice/slab/frame/arena/pool) -> octagon var index for its `.len` / `.cap`.
     pub(crate) len_var: BTreeMap<LocalId, usize>,
+    /// Dedicated octagon var for scalar `result` when checking `ensures:` at `Return` (`LLP 0018.000 §1.1`).
+    pub(crate) result_var: Option<usize>,
     names: Vec<String>,
 }
 
@@ -74,9 +76,16 @@ impl VarMap {
                 names.push(l.name.clone());
             }
         }
+        let mut result_var = None;
+        if f.ret_ty.is_int() && !f.ensures.is_empty() && names.len() < MAX_PACK {
+            let idx = names.len();
+            result_var = Some(idx);
+            names.push("result".to_string());
+        }
         Self {
             local_var,
             len_var,
+            result_var,
             names,
         }
     }
@@ -344,9 +353,19 @@ pub(crate) fn reseed_var_type_bounds(
             return;
         }
     }
-    for &idx in vmap.len_var.values() {
+    for (&lid, &idx) in &vmap.len_var {
         if idx == v {
-            oct.add_range(v, 0, i32::MAX as i128);
+            let ty = locals[lid.0 as usize].ty;
+            match ty {
+                Ty::FixedArray { len, .. } => oct.add_range(v, len as i128, len as i128),
+                Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => {
+                    oct.add_range(v, 0, i32::MAX as i128);
+                }
+                _ => {
+                    // Uniform `[0, u32::MAX]` length invariant for `Slice` / `SlabView` (`LLP 0018.000 §1.1`).
+                    oct.add_range(v, 0, u32::MAX as i128);
+                }
+            }
             return;
         }
     }
@@ -424,6 +443,15 @@ pub(crate) fn assume_le(
             }
         }
         (None, None) => {
+            if let (Some((Some(llo), _)), Some((_, Some(rhi)))) =
+                (eval_interval(lhs, oct, vmap), eval_interval(rhs, oct, vmap))
+            {
+                // Pure constant contradiction (e.g. `10 - 1000 <= -1` false when negating `10 <= 1000`!).
+                if llo - rhi > off {
+                    *oct = ClosedOctagon::bottom(oct.vars());
+                    return;
+                }
+            }
             if let PureExpr::Binary {
                 op: BinOp::Add,
                 lhs: a,
@@ -439,15 +467,18 @@ pub(crate) fn assume_le(
             }
         }
     }
-    if let Some((av, bv, is_wrap)) = extract_var_diff(lhs, vmap) {
-        if !is_wrap || oct.diff_upper(bv, av).is_some_and(|d| d <= 0) {
+    if let Some((av, bv, is_wrap, is_signed)) = extract_var_diff(lhs, vmap) {
+        // Soundness (`LLP 0018.000 §1.1`): unsigned `a -% b` does not wrap iff `b <= a`;
+        // signed `a -% b` can wrap even when `b <= a` (e.g. `INT_MAX -% (-1)`), so never
+        // promote signed `WrapSub` to mathematical subtraction here!
+        if !is_wrap || (!is_signed && oct.diff_upper(bv, av).is_some_and(|d| d <= 0)) {
             if let Some((_, Some(rhi))) = eval_interval(rhs, oct, vmap) {
                 oct.add_diff(av, bv, rhi + off);
             }
         }
     }
-    if let Some((av, bv, is_wrap)) = extract_var_diff(rhs, vmap) {
-        if !is_wrap || oct.diff_upper(bv, av).is_some_and(|d| d <= 0) {
+    if let Some((av, bv, is_wrap, is_signed)) = extract_var_diff(rhs, vmap) {
+        if !is_wrap || (!is_signed && oct.diff_upper(bv, av).is_some_and(|d| d <= 0)) {
             if let Some((Some(llo), _)) = eval_interval(lhs, oct, vmap) {
                 oct.add_diff(bv, av, off - llo);
             }
@@ -455,16 +486,16 @@ pub(crate) fn assume_le(
     }
     // Also handle constant-minus-var (`(K -% x) >= c` or `(K -% x) < c`) when `x <= K` is known!
     // e.g. `if (rom_off <= 1024) && ((1024 -% rom_off) >= 4)` -> `rom_off <= 1020`!
-    if let Some((k, xv, is_wrap)) = extract_const_minus_var(lhs, vmap) {
-        if !is_wrap || oct.bounds(xv).1.is_some_and(|hi| hi <= k) {
+    if let Some((k, xv, is_wrap, is_signed)) = extract_const_minus_var(lhs, vmap) {
+        if !is_wrap || (!is_signed && oct.bounds(xv).1.is_some_and(|hi| hi <= k)) {
             if let Some((_, Some(rhi))) = eval_interval(rhs, oct, vmap) {
                 // (k - xv) - rhi <= off  <==>  xv >= k - rhi - off
                 oct.add_lower(xv, k - rhi - off);
             }
         }
     }
-    if let Some((k, xv, is_wrap)) = extract_const_minus_var(rhs, vmap) {
-        if !is_wrap || oct.bounds(xv).1.is_some_and(|hi| hi <= k) {
+    if let Some((k, xv, is_wrap, is_signed)) = extract_const_minus_var(rhs, vmap) {
+        if !is_wrap || (!is_signed && oct.bounds(xv).1.is_some_and(|hi| hi <= k)) {
             if let Some((Some(llo), _)) = eval_interval(lhs, oct, vmap) {
                 // llo - (k - xv) <= off  <==>  xv <= k - llo + off
                 oct.add_upper(xv, k - llo + off);
@@ -473,22 +504,24 @@ pub(crate) fn assume_le(
     }
 }
 
-fn extract_const_minus_var(expr: &PureExpr, vmap: &VarMap) -> Option<(i128, usize, bool)> {
-    if let PureExpr::Binary { op, lhs, rhs, .. } = expr {
+fn extract_const_minus_var(expr: &PureExpr, vmap: &VarMap) -> Option<(i128, usize, bool, bool)> {
+    if let PureExpr::Binary { op, lhs, rhs, ty, .. } = expr {
         if matches!(op, BinOp::Sub | BinOp::WrapSub) {
             if let (PureExpr::Int(k, _, _), Some(xv)) = (lhs.as_ref(), expr_as_var(rhs, vmap)) {
-                return Some((*k, xv, *op == BinOp::WrapSub));
+                let is_signed = matches!(ty, Ty::Scalar(s) if s.is_signed());
+                return Some((*k, xv, *op == BinOp::WrapSub, is_signed));
             }
         }
     }
     None
 }
 
-fn extract_var_diff(expr: &PureExpr, vmap: &VarMap) -> Option<(usize, usize, bool)> {
-    if let PureExpr::Binary { op, lhs, rhs, .. } = expr {
+fn extract_var_diff(expr: &PureExpr, vmap: &VarMap) -> Option<(usize, usize, bool, bool)> {
+    if let PureExpr::Binary { op, lhs, rhs, ty, .. } = expr {
         if matches!(op, BinOp::Sub | BinOp::WrapSub) {
             if let (Some(av), Some(bv)) = (expr_as_var(lhs, vmap), expr_as_var(rhs, vmap)) {
-                return Some((av, bv, *op == BinOp::WrapSub));
+                let is_signed = matches!(ty, Ty::Scalar(s) if s.is_signed());
+                return Some((av, bv, *op == BinOp::WrapSub, is_signed));
             }
         }
     }
@@ -508,6 +541,7 @@ pub(crate) fn expr_as_var(expr: &PureExpr, vmap: &VarMap) -> Option<usize> {
         PureExpr::Local(lid, _, _) => vmap.local_var.get(lid).copied(),
         PureExpr::SliceLen { slice, .. } => vmap.len_var.get(slice).copied(),
         PureExpr::ContainerLen { container, .. } => vmap.len_var.get(container).copied(),
+        PureExpr::ResultVal(_, _) => vmap.result_var,
         _ => None,
     }
 }
@@ -579,6 +613,15 @@ pub(crate) fn eval_interval(
         PureExpr::Byte(b, _) => Some((Some(*b as i128), Some(*b as i128))),
         PureExpr::Local(lid, ty, _) => {
             if let Some(&v) = vmap.local_var.get(lid) {
+                Some(oct.bounds(v))
+            } else if let Ty::Scalar(s) = ty {
+                s.bounds().map(|(lo, hi)| (Some(lo), Some(hi)))
+            } else {
+                None
+            }
+        }
+        PureExpr::ResultVal(ty, _) => {
+            if let Some(v) = vmap.result_var {
                 Some(oct.bounds(v))
             } else if let Ty::Scalar(s) = ty {
                 s.bounds().map(|(lo, hi)| (Some(lo), Some(hi)))

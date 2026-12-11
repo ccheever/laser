@@ -116,6 +116,7 @@ fn rewrite_block(
                 callee,
                 args,
                 is_try,
+                requires_unchecked,
                 span,
                 ..
             } => {
@@ -130,6 +131,7 @@ fn rewrite_block(
                     args,
                     is_try,
                     on_err_drops,
+                    requires_unchecked,
                     span,
                 });
                 if let Some(d) = dst {
@@ -144,6 +146,7 @@ fn rewrite_block(
                 dst,
                 name,
                 args,
+                requires_unchecked,
                 span,
                 ..
             } => {
@@ -154,6 +157,7 @@ fn rewrite_block(
                     name,
                     args,
                     on_err_drops,
+                    requires_unchecked,
                     span,
                 });
                 if let Some(d) = dst {

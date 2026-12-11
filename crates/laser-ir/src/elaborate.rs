@@ -206,6 +206,8 @@ impl<'a> Elaborator<'a> {
                         ret_ty,
                         facets: f.facets,
                         certify: f.certify,
+                        requires: f.requires.clone(),
+                        ensures: f.ensures.clone(),
                     });
                 }
             }

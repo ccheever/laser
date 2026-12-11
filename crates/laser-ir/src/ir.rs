@@ -71,6 +71,8 @@ pub enum PureExpr {
         op: UnaryOp,
         expr: Box<PureExpr>,
         ty: Ty,
+        /// Filled by `laser-verify` when signed `UnaryOp::Neg` is proved `> INT_MIN`.
+        unchecked: bool,
         span: Span,
     },
     Binary {
@@ -382,6 +384,9 @@ pub enum IrStmt {
         /// Explicit RAII drops executed in reverse lexical order if this call propagates an
         /// error/trap (`LLP 0015.001 §2` — populated by `drops.rs`, never synthesized in C emit!).
         on_err_drops: Vec<LocalId>,
+        /// Filled by `laser-verify` when ALL callee `requires:` clauses are proved at this call site!
+        /// When `false` and the callee has non-empty `requires:`, `emit.rs` emits call-site guards.
+        requires_unchecked: bool,
         span: Span,
     },
     BuiltinCall {
@@ -390,6 +395,8 @@ pub enum IrStmt {
         args: Vec<(ParamMode, PureExpr)>,
         /// Explicit RAII drops executed in reverse lexical order if this call propagates an error.
         on_err_drops: Vec<LocalId>,
+        /// Filled by `laser-verify` when ALL imported callee `requires:` clauses are proved here!
+        requires_unchecked: bool,
         span: Span,
     },
     If {
@@ -533,6 +540,9 @@ pub struct ImportedFnMeta {
     pub ret_ty: Ty,
     pub facets: FacetSet,
     pub certify: CertifySet,
+    /// Parameter-indexed (`LocalId(param_idx)`) canonical preconditions & postconditions (`LLP 0018.000 §1.1`).
+    pub requires: Vec<PureExpr>,
+    pub ensures: Vec<PureExpr>,
 }
 
 /// Complete checked `TypedIR` module produced by total elaboration (`laser-ir`).

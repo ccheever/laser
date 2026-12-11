@@ -556,6 +556,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             args: cargs,
                             is_try,
                             on_err_drops: Vec::new(),
+                            requires_unchecked: false,
                             span: *csp,
                         }));
                         let mut wbody = Vec::new();

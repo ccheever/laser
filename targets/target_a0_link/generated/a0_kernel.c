@@ -27,6 +27,7 @@
 #define LASER_TRAP_CONTRACT 4u
 #define LASER_TRAP_FUEL     5u
 #define LASER_FAIL          6u
+#define LASER_TRAP_UNSOUND_DELETION 99u
 
 typedef struct { const uint8_t  *ptr; uint32_t len; } LaserSliceU8;
 typedef struct { uint8_t        *ptr; uint32_t len; } LaserMutSliceU8;
@@ -702,14 +703,18 @@ uint32_t laser_filter_messages(SlabView_MessageRow l_0, uint32_t l_1, double l_2
     uint32_t l_5 = 0;
     MessageRow l_6 = {0};
     MessageRow l_7 = {0};
-    if (!(((l_3.len) >= (l_0.len)))) return LASER_TRAP_CONTRACT;
+    if (!(((l_3.len) >= (l_0.len)))) { return LASER_TRAP_CONTRACT; }
     l_4 = 0u;
     uint32_t _end_0 = (uint32_t)(l_0.len);
     for (l_5 = (uint32_t)(0u); l_5 < _end_0; l_5++) {
-        l_6 = l_0.ptr[l_5];
+        l_6 = l_0.ptr[(size_t)(l_5)];
         l_7 = l_6;
-        if (((((l_7).channel_id) == (l_1))) && ((((l_7).score) >= (l_2)))) {
-            l_3.ptr[l_4] = (l_7).id;
+        bool _sc_1 = ((((l_7).channel_id) == (l_1)));
+        if (_sc_1) {
+            _sc_1 = ((((l_7).score) >= (l_2)));
+        }
+        if (_sc_1) {
+            l_3.ptr[(size_t)(l_4)] = (l_7).id;
             l_4 = ((l_4) + (1u));
         }
     }
@@ -723,8 +728,8 @@ uint32_t laser_check_ibsl_magic(LaserSliceU8 l_0, bool *out_ret) {
         *out_ret = false;
         return LASER_OK;
     }
-    static const uint8_t _ndl_1[4] = {73u, 66u, 83u, 76u};
-    l_1 = laser_bytes_eq_at(l_0.ptr, (uint32_t)(0u), _ndl_1, 4u);
+    static const uint8_t _ndl_2[4] = {73u, 66u, 83u, 76u};
+    l_1 = laser_bytes_eq_at(l_0.ptr, (uint32_t)(0u), _ndl_2, 4u);
     *out_ret = l_1;
     return LASER_OK;
 }
@@ -736,25 +741,36 @@ uint32_t laser_test_a0_ibsl_magic(bool *out_ret) {
     bool l_3 = false;
     bool l_4 = false;
     bool l_5 = false;
-    static const uint8_t _bs_2[64] = {73u, 66u, 83u, 76u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u};
-    uint32_t _st_3 = laser_check_ibsl_magic(((LaserSliceU8){ _bs_2, 64u }), &l_0);
-    if (_st_3 != LASER_OK) {
-        return _st_3;
-    }
-    l_1 = l_0;
-    static const uint8_t _bs_4[64] = {78u, 79u, 80u, 69u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u};
-    uint32_t _st_5 = laser_check_ibsl_magic(((LaserSliceU8){ _bs_4, 64u }), &l_2);
+    static const uint8_t _bs_3[64] = {73u, 66u, 83u, 76u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u};
+    LaserSliceU8 _ca_4 = ((LaserSliceU8){ _bs_3, 64u });
+    uint32_t _st_5 = laser_check_ibsl_magic(_ca_4, &l_0);
     if (_st_5 != LASER_OK) {
         return _st_5;
     }
+    l_1 = l_0;
+    static const uint8_t _bs_6[64] = {78u, 79u, 80u, 69u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u};
+    LaserSliceU8 _ca_7 = ((LaserSliceU8){ _bs_6, 64u });
+    uint32_t _st_8 = laser_check_ibsl_magic(_ca_7, &l_2);
+    if (_st_8 != LASER_OK) {
+        return _st_8;
+    }
     l_3 = l_2;
-    static const uint8_t _bs_6[4] = {73u, 66u, 83u, 76u};
-    uint32_t _st_7 = laser_check_ibsl_magic(((LaserSliceU8){ _bs_6, 4u }), &l_4);
-    if (_st_7 != LASER_OK) {
-        return _st_7;
+    static const uint8_t _bs_9[4] = {73u, 66u, 83u, 76u};
+    LaserSliceU8 _ca_10 = ((LaserSliceU8){ _bs_9, 4u });
+    uint32_t _st_11 = laser_check_ibsl_magic(_ca_10, &l_4);
+    if (_st_11 != LASER_OK) {
+        return _st_11;
     }
     l_5 = l_4;
-    *out_ret = ((((l_1) && ((!(l_3))))) && ((!(l_5))));
+    bool _sc_12 = (l_1);
+    if (_sc_12) {
+        _sc_12 = ((!(l_3)));
+    }
+    bool _sc_13 = (_sc_12);
+    if (_sc_13) {
+        _sc_13 = ((!(l_5)));
+    }
+    *out_ret = _sc_13;
     return LASER_OK;
 }
 

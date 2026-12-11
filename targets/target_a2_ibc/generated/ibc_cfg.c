@@ -27,6 +27,7 @@
 #define LASER_TRAP_CONTRACT 4u
 #define LASER_TRAP_FUEL     5u
 #define LASER_FAIL          6u
+#define LASER_TRAP_UNSOUND_DELETION 99u
 
 typedef struct { const uint8_t  *ptr; uint32_t len; } LaserSliceU8;
 typedef struct { uint8_t        *ptr; uint32_t len; } LaserMutSliceU8;
@@ -754,7 +755,7 @@ static uint32_t laser_bit64(uint32_t l_0, uint64_t *out_ret) {
         *out_ret = UINT64_C(0);
         return LASER_OK;
     }
-    *out_ret = ((((uint64_t)(1u))) << (((uint64_t)(l_0))));
+    *out_ret = ((uint64_t)(((uint64_t)(1u))) << ((uint32_t)(((uint64_t)(l_0))) & 63u));
     return LASER_OK;
 }
 
@@ -762,19 +763,20 @@ static uint32_t laser_clear_reg_type(const BlockState * l_0, uint32_t l_1, Block
     uint64_t l_2 = 0;
     uint64_t l_3 = 0;
     uint64_t l_4 = 0;
-    uint32_t _st_0 = laser_bit64(l_1, &l_2);
-    if (_st_0 != LASER_OK) {
-        return _st_0;
+    uint32_t _ca_0 = l_1;
+    uint32_t _st_1 = laser_bit64(_ca_0, &l_2);
+    if (_st_1 != LASER_OK) {
+        return _st_1;
     }
     l_3 = l_2;
     l_4 = ((uint64_t)(~(uint64_t)(l_3)));
-    BlockState _rec_1 = {0};
-    _rec_1.visited = (l_0->visited);
-    _rec_1.cell_mask = (((l_0->cell_mask)) & (l_4));
-    _rec_1.obj_mask = (((l_0->obj_mask)) & (l_4));
-    _rec_1.closure_mask = (((l_0->closure_mask)) & (l_4));
-    _rec_1.conflict_mask = (((l_0->conflict_mask)) & (l_4));
-    *out_ret = _rec_1;
+    BlockState _rec_2 = {0};
+    _rec_2.visited = (l_0->visited);
+    _rec_2.cell_mask = (((l_0->cell_mask)) & (l_4));
+    _rec_2.obj_mask = (((l_0->obj_mask)) & (l_4));
+    _rec_2.closure_mask = (((l_0->closure_mask)) & (l_4));
+    _rec_2.conflict_mask = (((l_0->conflict_mask)) & (l_4));
+    *out_ret = _rec_2;
     return LASER_OK;
 }
 
@@ -782,22 +784,24 @@ static uint32_t laser_set_reg_cell(const BlockState * l_0, uint32_t l_1, BlockSt
     BlockState l_2 = {0};
     BlockState l_3 = {0};
     uint64_t l_4 = 0;
-    uint32_t _st_2 = laser_clear_reg_type(l_0, l_1, &l_2);
-    if (_st_2 != LASER_OK) {
-        return _st_2;
+    uint32_t _ca_3 = l_1;
+    uint32_t _st_4 = laser_clear_reg_type(l_0, _ca_3, &l_2);
+    if (_st_4 != LASER_OK) {
+        return _st_4;
     }
     l_3 = l_2;
-    uint32_t _st_3 = laser_bit64(l_1, &l_4);
-    if (_st_3 != LASER_OK) {
-        return _st_3;
+    uint32_t _ca_5 = l_1;
+    uint32_t _st_6 = laser_bit64(_ca_5, &l_4);
+    if (_st_6 != LASER_OK) {
+        return _st_6;
     }
-    BlockState _rec_4 = {0};
-    _rec_4.visited = (l_3).visited;
-    _rec_4.cell_mask = (((l_3).cell_mask) | (l_4));
-    _rec_4.obj_mask = (l_3).obj_mask;
-    _rec_4.closure_mask = (l_3).closure_mask;
-    _rec_4.conflict_mask = (l_3).conflict_mask;
-    *out_ret = _rec_4;
+    BlockState _rec_7 = {0};
+    _rec_7.visited = (l_3).visited;
+    _rec_7.cell_mask = (((l_3).cell_mask) | (l_4));
+    _rec_7.obj_mask = (l_3).obj_mask;
+    _rec_7.closure_mask = (l_3).closure_mask;
+    _rec_7.conflict_mask = (l_3).conflict_mask;
+    *out_ret = _rec_7;
     return LASER_OK;
 }
 
@@ -805,22 +809,24 @@ static uint32_t laser_set_reg_obj(const BlockState * l_0, uint32_t l_1, BlockSta
     BlockState l_2 = {0};
     BlockState l_3 = {0};
     uint64_t l_4 = 0;
-    uint32_t _st_5 = laser_clear_reg_type(l_0, l_1, &l_2);
-    if (_st_5 != LASER_OK) {
-        return _st_5;
+    uint32_t _ca_8 = l_1;
+    uint32_t _st_9 = laser_clear_reg_type(l_0, _ca_8, &l_2);
+    if (_st_9 != LASER_OK) {
+        return _st_9;
     }
     l_3 = l_2;
-    uint32_t _st_6 = laser_bit64(l_1, &l_4);
-    if (_st_6 != LASER_OK) {
-        return _st_6;
+    uint32_t _ca_10 = l_1;
+    uint32_t _st_11 = laser_bit64(_ca_10, &l_4);
+    if (_st_11 != LASER_OK) {
+        return _st_11;
     }
-    BlockState _rec_7 = {0};
-    _rec_7.visited = (l_3).visited;
-    _rec_7.cell_mask = (l_3).cell_mask;
-    _rec_7.obj_mask = (((l_3).obj_mask) | (l_4));
-    _rec_7.closure_mask = (l_3).closure_mask;
-    _rec_7.conflict_mask = (l_3).conflict_mask;
-    *out_ret = _rec_7;
+    BlockState _rec_12 = {0};
+    _rec_12.visited = (l_3).visited;
+    _rec_12.cell_mask = (l_3).cell_mask;
+    _rec_12.obj_mask = (((l_3).obj_mask) | (l_4));
+    _rec_12.closure_mask = (l_3).closure_mask;
+    _rec_12.conflict_mask = (l_3).conflict_mask;
+    *out_ret = _rec_12;
     return LASER_OK;
 }
 
@@ -828,22 +834,24 @@ static uint32_t laser_set_reg_closure(const BlockState * l_0, uint32_t l_1, Bloc
     BlockState l_2 = {0};
     BlockState l_3 = {0};
     uint64_t l_4 = 0;
-    uint32_t _st_8 = laser_clear_reg_type(l_0, l_1, &l_2);
-    if (_st_8 != LASER_OK) {
-        return _st_8;
+    uint32_t _ca_13 = l_1;
+    uint32_t _st_14 = laser_clear_reg_type(l_0, _ca_13, &l_2);
+    if (_st_14 != LASER_OK) {
+        return _st_14;
     }
     l_3 = l_2;
-    uint32_t _st_9 = laser_bit64(l_1, &l_4);
-    if (_st_9 != LASER_OK) {
-        return _st_9;
+    uint32_t _ca_15 = l_1;
+    uint32_t _st_16 = laser_bit64(_ca_15, &l_4);
+    if (_st_16 != LASER_OK) {
+        return _st_16;
     }
-    BlockState _rec_10 = {0};
-    _rec_10.visited = (l_3).visited;
-    _rec_10.cell_mask = (l_3).cell_mask;
-    _rec_10.obj_mask = (l_3).obj_mask;
-    _rec_10.closure_mask = (((l_3).closure_mask) | (l_4));
-    _rec_10.conflict_mask = (l_3).conflict_mask;
-    *out_ret = _rec_10;
+    BlockState _rec_17 = {0};
+    _rec_17.visited = (l_3).visited;
+    _rec_17.cell_mask = (l_3).cell_mask;
+    _rec_17.obj_mask = (l_3).obj_mask;
+    _rec_17.closure_mask = (((l_3).closure_mask) | (l_4));
+    _rec_17.conflict_mask = (l_3).conflict_mask;
+    *out_ret = _rec_17;
     return LASER_OK;
 }
 
@@ -852,30 +860,46 @@ static uint32_t laser_join_block_state(const BlockState * l_0, const BlockState 
     uint64_t l_3 = 0;
     uint64_t l_4 = 0;
     if (((l_0->visited)) == (0u)) {
-        BlockState _rec_11 = {0};
-        _rec_11.visited = 1u;
-        _rec_11.cell_mask = (l_1->cell_mask);
-        _rec_11.obj_mask = (l_1->obj_mask);
-        _rec_11.closure_mask = (l_1->closure_mask);
-        _rec_11.conflict_mask = (l_1->conflict_mask);
-        *out_ret = _rec_11;
+        BlockState _rec_18 = {0};
+        _rec_18.visited = 1u;
+        _rec_18.cell_mask = (l_1->cell_mask);
+        _rec_18.obj_mask = (l_1->obj_mask);
+        _rec_18.closure_mask = (l_1->closure_mask);
+        _rec_18.conflict_mask = (l_1->conflict_mask);
+        *out_ret = _rec_18;
         return LASER_OK;
     }
     l_2 = (((l_0->cell_mask)) ^ ((l_1->cell_mask)));
     l_3 = (((((l_0->conflict_mask)) | ((l_1->conflict_mask)))) | (l_2));
     l_4 = ((uint64_t)(~(uint64_t)(l_3)));
-    BlockState _rec_12 = {0};
-    _rec_12.visited = 1u;
-    _rec_12.cell_mask = (((((l_0->cell_mask)) & ((l_1->cell_mask)))) & (l_4));
-    _rec_12.obj_mask = (((((l_0->obj_mask)) & ((l_1->obj_mask)))) & (l_4));
-    _rec_12.closure_mask = (((((l_0->closure_mask)) & ((l_1->closure_mask)))) & (l_4));
-    _rec_12.conflict_mask = l_3;
-    *out_ret = _rec_12;
+    BlockState _rec_19 = {0};
+    _rec_19.visited = 1u;
+    _rec_19.cell_mask = (((((l_0->cell_mask)) & ((l_1->cell_mask)))) & (l_4));
+    _rec_19.obj_mask = (((((l_0->obj_mask)) & ((l_1->obj_mask)))) & (l_4));
+    _rec_19.closure_mask = (((((l_0->closure_mask)) & ((l_1->closure_mask)))) & (l_4));
+    _rec_19.conflict_mask = l_3;
+    *out_ret = _rec_19;
     return LASER_OK;
 }
 
 static uint32_t laser_block_state_changed(const BlockState * l_0, const BlockState * l_1, bool *out_ret) {
-    *out_ret = (((((((((((l_0->visited)) != ((l_1->visited)))) || ((((l_0->cell_mask)) != ((l_1->cell_mask)))))) || ((((l_0->obj_mask)) != ((l_1->obj_mask)))))) || ((((l_0->closure_mask)) != ((l_1->closure_mask)))))) || ((((l_0->conflict_mask)) != ((l_1->conflict_mask)))));
+    bool _sc_20 = ((((l_0->visited)) != ((l_1->visited))));
+    if (!_sc_20) {
+        _sc_20 = ((((l_0->cell_mask)) != ((l_1->cell_mask))));
+    }
+    bool _sc_21 = (_sc_20);
+    if (!_sc_21) {
+        _sc_21 = ((((l_0->obj_mask)) != ((l_1->obj_mask))));
+    }
+    bool _sc_22 = (_sc_21);
+    if (!_sc_22) {
+        _sc_22 = ((((l_0->closure_mask)) != ((l_1->closure_mask))));
+    }
+    bool _sc_23 = (_sc_22);
+    if (!_sc_23) {
+        _sc_23 = ((((l_0->conflict_mask)) != ((l_1->conflict_mask))));
+    }
+    *out_ret = _sc_23;
     return LASER_OK;
 }
 
@@ -890,12 +914,16 @@ static uint32_t laser_read_jump_rel(LaserSliceU8 l_0, uint32_t l_1, uint32_t l_2
             *out_ret = 0;
             return LASER_OK;
         }
-        l_5 = l_0.ptr[l_4];
+        l_5 = l_0.ptr[(size_t)(l_4)];
         *out_ret = ((int32_t)(int8_t)(uint8_t)(l_5));
         return LASER_OK;
     }
     if ((l_2) == (16u)) {
-        if ((((l_4) > (l_0.len))) || (((laser_u32_sub_wrap(l_0.len, l_4)) < (2u)))) {
+        bool _sc_24 = (((l_4) > (l_0.len)));
+        if (!_sc_24) {
+            _sc_24 = (((laser_u32_sub_wrap(l_0.len, l_4)) < (2u)));
+        }
+        if (_sc_24) {
             *out_ret = 0;
             return LASER_OK;
         }
@@ -903,7 +931,11 @@ static uint32_t laser_read_jump_rel(LaserSliceU8 l_0, uint32_t l_1, uint32_t l_2
         *out_ret = l_6;
         return LASER_OK;
     }
-    if ((((l_4) > (l_0.len))) || (((laser_u32_sub_wrap(l_0.len, l_4)) < (4u)))) {
+    bool _sc_25 = (((l_4) > (l_0.len)));
+    if (!_sc_25) {
+        _sc_25 = (((laser_u32_sub_wrap(l_0.len, l_4)) < (4u)));
+    }
+    if (_sc_25) {
         *out_ret = 0;
         return LASER_OK;
     }
@@ -913,6 +945,7 @@ static uint32_t laser_read_jump_rel(LaserSliceU8 l_0, uint32_t l_1, uint32_t l_2
 }
 
 uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l_1, uint32_t l_2, uint32_t *out_ret) {
+    uint32_t _trap_code = LASER_OK;
     uint32_t l_3 = 0;
     uint32_t l_4 = 0;
     uint32_t l_5 = 0;
@@ -921,9 +954,9 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
     FuncMetaView l_8 = {0};
     uint32_t l_9 = 0;
     uint32_t l_10 = 0;
-    LaserPool l_11 = {0};
-    LaserArena l_12; l_12.data = NULL; l_12.len = 0u; l_12.cap = 0u;
-    LaserArena l_13; l_13.data = NULL; l_13.len = 0u; l_13.cap = 0u;
+    LaserPool l_11; l_11.heap_block = NULL; l_11.len = 0u; l_11.cap = 0u; l_11.bump_next = 0u; l_11.free_top = 0u; l_11.desc.drop_fn = NULL;
+    LaserArena l_12; l_12.data = NULL; l_12.len = 0u; l_12.cap = 0u; l_12.desc.drop_fn = NULL;
+    LaserArena l_13; l_13.data = NULL; l_13.len = 0u; l_13.cap = 0u; l_13.desc.drop_fn = NULL;
     uint32_t l_14 = 0;
     BlockState l_15 = {0};
     LaserHandle l_16 = {0};
@@ -1041,24 +1074,32 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
     bool l_128 = false;
     bool l_129 = false;
     bool l_130 = false;
-    uint32_t _st_13 = laser_verify_function_stage2a(l_0, l_1, l_2, &l_3);
-    if (_st_13 != LASER_OK) {
-        return _st_13;
+    LaserSliceU8 _ca_26 = l_0;
+    uint32_t _ca_27 = l_2;
+    uint32_t _st_28 = laser_verify_function_stage2a(_ca_26, l_1, _ca_27, &l_3);
+    if (_st_28 != LASER_OK) {
+        return _st_28;
     }
     l_4 = l_3;
     l_5 = ((l_4) & (2147483647u));
-    l_6 = ((l_4) >> (31u));
+    l_6 = ((uint32_t)(l_4) >> ((uint32_t)(31u) & 31u));
     if ((l_6) == (0u)) {
         *out_ret = l_5;
         return LASER_OK;
     }
-    uint32_t _st_14 = laser_decode_func_meta(l_0, l_1, l_2, &l_7);
-    if (_st_14 != LASER_OK) {
-        return _st_14;
+    LaserSliceU8 _ca_29 = l_0;
+    uint32_t _ca_30 = l_2;
+    uint32_t _st_31 = laser_decode_func_meta(_ca_29, l_1, _ca_30, &l_7);
+    if (_st_31 != LASER_OK) {
+        return _st_31;
     }
     l_8 = l_7;
     l_9 = laser_u32_add_wrap((l_1->code_off), (l_8).code_off);
-    if ((((l_9) > (l_0.len))) || ((((l_8).code_len) > (laser_u32_sub_wrap(l_0.len, l_9))))) {
+    bool _sc_32 = (((l_9) > (l_0.len)));
+    if (!_sc_32) {
+        _sc_32 = ((((l_8).code_len) > (laser_u32_sub_wrap(l_0.len, l_9))));
+    }
+    if (_sc_32) {
         return LASER_FAIL + 29u;
     }
     l_10 = (l_8).code_len;
@@ -1069,16 +1110,17 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
     laser_arena_init(&l_12, (LaserLayoutDesc){ (uint32_t)sizeof(LaserHandle), (uint32_t)_Alignof(LaserHandle), NULL }, (size_t)(4194304u));
     laser_arena_init(&l_13, (LaserLayoutDesc){ (uint32_t)sizeof(uint32_t), (uint32_t)_Alignof(uint32_t), NULL }, (size_t)(4194304u));
     l_14 = 0u;
-    BlockState _rec_15 = {0};
-    _rec_15.visited = 0u;
-    _rec_15.cell_mask = UINT64_C(0);
-    _rec_15.obj_mask = UINT64_C(0);
-    _rec_15.closure_mask = UINT64_C(0);
-    _rec_15.conflict_mask = UINT64_C(0);
-    l_15 = _rec_15;
-    while (((l_14) < ((l_8).code_len))) {
-        BlockState _piv_16 = l_15;
-        if (!laser_pool_insert(&l_11, &_piv_16, &l_16)) { l_16.idx = UINT32_MAX; l_16.gen = 0u; }
+    BlockState _rec_33 = {0};
+    _rec_33.visited = 0u;
+    _rec_33.cell_mask = UINT64_C(0);
+    _rec_33.obj_mask = UINT64_C(0);
+    _rec_33.closure_mask = UINT64_C(0);
+    _rec_33.conflict_mask = UINT64_C(0);
+    l_15 = _rec_33;
+    while (1) {
+        if (!(((l_14) < ((l_8).code_len)))) break;
+        BlockState _piv_34 = l_15;
+        if (!laser_pool_insert(&l_11, &_piv_34, &l_16)) { l_16.idx = UINT32_MAX; l_16.gen = 0u; }
         l_17 = l_16;
         l_18 = (laser_pool_get_mut(&l_11, l_17) != NULL);
         if (!(l_18)) {
@@ -1087,9 +1129,9 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
             laser_pool_drop(&l_11);
             return LASER_FAIL + 49u;
         }
-        LaserHandle _ap_17 = l_17;
-        void *_apr_17 = laser_arena_push(&l_12, &_ap_17);
-        l_19 = (_apr_17 != NULL);
+        LaserHandle _ap_35 = l_17;
+        void *_apr_35 = laser_arena_push(&l_12, &_ap_35);
+        l_19 = (_apr_35 != NULL);
         l_20 = l_19;
         if (!(l_20)) {
             laser_arena_drop(&l_13);
@@ -1106,19 +1148,19 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
         *out_ret = l_5;
         return LASER_OK;
     }
-    const void *_ag_18 = laser_arena_slot_const(&l_12, (uint32_t)(0u));
-    memcpy(&l_21, _ag_18, sizeof(LaserHandle));
+    const void *_ag_36 = laser_arena_slot_const(&l_12, (uint32_t)(0u));
+    memcpy(&l_21, _ag_36, sizeof(LaserHandle));
     l_22 = l_21;
-    BlockState _rec_19 = {0};
-    _rec_19.visited = 1u;
-    _rec_19.cell_mask = UINT64_C(0);
-    _rec_19.obj_mask = UINT64_C(0);
-    _rec_19.closure_mask = UINT64_C(0);
-    _rec_19.conflict_mask = UINT64_C(0);
-    void *_pu_20 = laser_pool_get_mut(&l_11, l_22);
-    if (_pu_20 == NULL) return LASER_TRAP_BOUNDS;
-    BlockState _puv_20 = _rec_19;
-    memcpy(_pu_20, &_puv_20, sizeof(BlockState));
+    BlockState _rec_37 = {0};
+    _rec_37.visited = 1u;
+    _rec_37.cell_mask = UINT64_C(0);
+    _rec_37.obj_mask = UINT64_C(0);
+    _rec_37.closure_mask = UINT64_C(0);
+    _rec_37.conflict_mask = UINT64_C(0);
+    void *_pu_38 = laser_pool_get_mut(&l_11, l_22);
+    if (_pu_38 == NULL) { _trap_code = LASER_TRAP_BOUNDS; goto _laser_trap; }
+    BlockState _puv_38 = _rec_37;
+    memcpy(_pu_38, &_puv_38, sizeof(BlockState));
     l_23 = laser_arena_push_u32(&l_13, (uint32_t)(0u));
     l_24 = l_23;
     if (!(l_24)) {
@@ -1129,7 +1171,8 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
     }
     l_25 = 0u;
     l_26 = 0u;
-    while (((l_25) < (l_13.len))) {
+    while (1) {
+        if (!(((l_25) < (l_13.len)))) break;
         l_27 = laser_arena_get_u32(&l_13, (uint32_t)(l_25));
         l_28 = l_27;
         l_25 = laser_u32_add_wrap(l_25, 1u);
@@ -1139,16 +1182,21 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
             laser_pool_drop(&l_11);
             return LASER_FAIL + 46u;
         }
-        const void *_ag_21 = laser_arena_slot_const(&l_12, (uint32_t)(l_28));
-        memcpy(&l_29, _ag_21, sizeof(LaserHandle));
+        const void *_ag_39 = laser_arena_slot_const(&l_12, (uint32_t)(l_28));
+        memcpy(&l_29, _ag_39, sizeof(LaserHandle));
         l_30 = l_29;
-        void *_pg_22 = laser_pool_get_mut(&l_11, l_30);
-        if (_pg_22 == NULL) return LASER_TRAP_BOUNDS;
-        memcpy(&l_31, _pg_22, sizeof(BlockState));
+        void *_pg_40 = laser_pool_get_mut(&l_11, l_30);
+        if (_pg_40 == NULL) { _trap_code = LASER_TRAP_BOUNDS; goto _laser_trap; }
+        memcpy(&l_31, _pg_40, sizeof(BlockState));
         l_32 = l_31;
         l_33 = l_28;
         l_34 = true;
-        while (((l_34) && (((l_33) < ((l_8).code_len))))) {
+        while (1) {
+            bool _sc_41 = (l_34);
+            if (_sc_41) {
+                _sc_41 = (((l_33) < ((l_8).code_len)));
+            }
+            if (!(_sc_41)) break;
             l_26 = laser_u32_add_wrap(l_26, 1u);
             if ((l_26) > (1000000u)) {
                 laser_arena_drop(&l_13);
@@ -1163,24 +1211,33 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                 laser_pool_drop(&l_11);
                 return LASER_FAIL + 32u;
             }
-            l_36 = l_0.ptr[l_35];
+            l_36 = l_0.ptr[(size_t)(l_35)];
             l_37 = ((uint32_t)(l_36));
-            uint32_t _st_23 = laser_lookup_opcode_desc(l_37, &l_38);
-            if (_st_23 != LASER_OK) {
+            uint32_t _ca_42 = l_37;
+            uint32_t _st_43 = laser_lookup_opcode_desc(_ca_42, &l_38);
+            if (_st_43 != LASER_OK) {
                 laser_arena_drop(&l_13);
                 laser_arena_drop(&l_12);
                 laser_pool_drop(&l_11);
-                return _st_23;
+                return _st_43;
             }
             l_39 = l_38;
             l_40 = ((l_39) & (15u));
-            if ((((((l_40) == (0u))) || (((l_40) > (laser_u32_sub_wrap((l_8).code_len, l_33)))))) || (((l_40) > (laser_u32_sub_wrap(l_0.len, l_35))))) {
+            bool _sc_44 = (((l_40) == (0u)));
+            if (!_sc_44) {
+                _sc_44 = (((l_40) > (laser_u32_sub_wrap((l_8).code_len, l_33))));
+            }
+            bool _sc_45 = (_sc_44);
+            if (!_sc_45) {
+                _sc_45 = (((l_40) > (laser_u32_sub_wrap(l_0.len, l_35))));
+            }
+            if (_sc_45) {
                 laser_arena_drop(&l_13);
                 laser_arena_drop(&l_12);
                 laser_pool_drop(&l_11);
                 return LASER_FAIL + 32u;
             }
-            l_41 = ((((l_39) >> (4u))) & (1u));
+            l_41 = ((((uint32_t)(l_39) >> ((uint32_t)(4u) & 31u))) & (1u));
             switch (l_37) {
             case 84u:
             {
@@ -1190,16 +1247,17 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                     laser_pool_drop(&l_11);
                     return LASER_FAIL + 32u;
                 }
-                l_42 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_42 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 1u))];
                 l_43 = ((uint32_t)(l_42));
-                l_44 = l_0.ptr[laser_u32_add_wrap(l_35, 2u)];
+                l_44 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 2u))];
                 l_45 = ((uint32_t)(l_44));
-                uint32_t _st_24 = laser_bit64(l_45, &l_46);
-                if (_st_24 != LASER_OK) {
+                uint32_t _ca_46 = l_45;
+                uint32_t _st_47 = laser_bit64(_ca_46, &l_46);
+                if (_st_47 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_24;
+                    return _st_47;
                 }
                 if (((((l_32).cell_mask) & (l_46))) == (UINT64_C(0))) {
                     laser_arena_drop(&l_13);
@@ -1207,12 +1265,13 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                     laser_pool_drop(&l_11);
                     return LASER_FAIL + 48u;
                 }
-                uint32_t _st_25 = laser_clear_reg_type(&l_32, l_43, &l_47);
-                if (_st_25 != LASER_OK) {
+                uint32_t _ca_48 = l_43;
+                uint32_t _st_49 = laser_clear_reg_type(&l_32, _ca_48, &l_47);
+                if (_st_49 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_25;
+                    return _st_49;
                 }
                 l_32 = l_47;
                 break;
@@ -1225,16 +1284,17 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                     laser_pool_drop(&l_11);
                     return LASER_FAIL + 32u;
                 }
-                l_48 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_48 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 1u))];
                 l_49 = ((uint32_t)(l_48));
-                l_50 = l_0.ptr[laser_u32_add_wrap(l_35, 2u)];
+                l_50 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 2u))];
                 l_51 = ((uint32_t)(l_50));
-                uint32_t _st_26 = laser_bit64(l_49, &l_52);
-                if (_st_26 != LASER_OK) {
+                uint32_t _ca_50 = l_49;
+                uint32_t _st_51 = laser_bit64(_ca_50, &l_52);
+                if (_st_51 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_26;
+                    return _st_51;
                 }
                 if (((((l_32).cell_mask) & (l_52))) == (UINT64_C(0))) {
                     laser_arena_drop(&l_13);
@@ -1242,12 +1302,13 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                     laser_pool_drop(&l_11);
                     return LASER_FAIL + 48u;
                 }
-                uint32_t _st_27 = laser_bit64(l_51, &l_53);
-                if (_st_27 != LASER_OK) {
+                uint32_t _ca_52 = l_51;
+                uint32_t _st_53 = laser_bit64(_ca_52, &l_53);
+                if (_st_53 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_27;
+                    return _st_53;
                 }
                 if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_53))) != (UINT64_C(0))) {
                     laser_arena_drop(&l_13);
@@ -1265,16 +1326,17 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                     laser_pool_drop(&l_11);
                     return LASER_FAIL + 32u;
                 }
-                l_54 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_54 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 1u))];
                 l_55 = ((uint32_t)(l_54));
-                l_56 = l_0.ptr[laser_u32_add_wrap(l_35, 2u)];
+                l_56 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 2u))];
                 l_57 = ((uint32_t)(l_56));
-                uint32_t _st_28 = laser_bit64(l_57, &l_58);
-                if (_st_28 != LASER_OK) {
+                uint32_t _ca_54 = l_57;
+                uint32_t _st_55 = laser_bit64(_ca_54, &l_58);
+                if (_st_55 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_28;
+                    return _st_55;
                 }
                 if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_58))) != (UINT64_C(0))) {
                     laser_arena_drop(&l_13);
@@ -1282,12 +1344,13 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                     laser_pool_drop(&l_11);
                     return LASER_FAIL + 48u;
                 }
-                uint32_t _st_29 = laser_set_reg_cell(&l_32, l_55, &l_59);
-                if (_st_29 != LASER_OK) {
+                uint32_t _ca_56 = l_55;
+                uint32_t _st_57 = laser_set_reg_cell(&l_32, _ca_56, &l_59);
+                if (_st_57 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_29;
+                    return _st_57;
                 }
                 l_32 = l_59;
                 break;
@@ -1300,16 +1363,17 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                     laser_pool_drop(&l_11);
                     return LASER_FAIL + 32u;
                 }
-                l_60 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_60 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 1u))];
                 l_61 = ((uint32_t)(l_60));
-                l_62 = l_0.ptr[laser_u32_add_wrap(l_35, 3u)];
+                l_62 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 3u))];
                 l_63 = ((uint32_t)(l_62));
-                uint32_t _st_30 = laser_bit64(l_61, &l_64);
-                if (_st_30 != LASER_OK) {
+                uint32_t _ca_58 = l_61;
+                uint32_t _st_59 = laser_bit64(_ca_58, &l_64);
+                if (_st_59 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_30;
+                    return _st_59;
                 }
                 if (((((l_32).obj_mask) & (l_64))) == (UINT64_C(0))) {
                     laser_arena_drop(&l_13);
@@ -1317,12 +1381,13 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                     laser_pool_drop(&l_11);
                     return LASER_FAIL + 48u;
                 }
-                uint32_t _st_31 = laser_bit64(l_63, &l_65);
-                if (_st_31 != LASER_OK) {
+                uint32_t _ca_60 = l_63;
+                uint32_t _st_61 = laser_bit64(_ca_60, &l_65);
+                if (_st_61 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_31;
+                    return _st_61;
                 }
                 if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_65))) != (UINT64_C(0))) {
                     laser_arena_drop(&l_13);
@@ -1340,14 +1405,15 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                     laser_pool_drop(&l_11);
                     return LASER_FAIL + 32u;
                 }
-                l_66 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_66 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 1u))];
                 l_67 = ((uint32_t)(l_66));
-                uint32_t _st_32 = laser_bit64(l_67, &l_68);
-                if (_st_32 != LASER_OK) {
+                uint32_t _ca_62 = l_67;
+                uint32_t _st_63 = laser_bit64(_ca_62, &l_68);
+                if (_st_63 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_32;
+                    return _st_63;
                 }
                 if (((((l_32).closure_mask) & (l_68))) == (UINT64_C(0))) {
                     laser_arena_drop(&l_13);
@@ -1368,14 +1434,15 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                     laser_pool_drop(&l_11);
                     return LASER_FAIL + 32u;
                 }
-                l_69 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_69 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 1u))];
                 l_70 = ((uint32_t)(l_69));
-                uint32_t _st_33 = laser_set_reg_obj(&l_32, l_70, &l_71);
-                if (_st_33 != LASER_OK) {
+                uint32_t _ca_64 = l_70;
+                uint32_t _st_65 = laser_set_reg_obj(&l_32, _ca_64, &l_71);
+                if (_st_65 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_33;
+                    return _st_65;
                 }
                 l_32 = l_71;
                 break;
@@ -1393,14 +1460,15 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                     laser_pool_drop(&l_11);
                     return LASER_FAIL + 32u;
                 }
-                l_72 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_72 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 1u))];
                 l_73 = ((uint32_t)(l_72));
-                uint32_t _st_34 = laser_set_reg_closure(&l_32, l_73, &l_74);
-                if (_st_34 != LASER_OK) {
+                uint32_t _ca_66 = l_73;
+                uint32_t _st_67 = laser_set_reg_closure(&l_32, _ca_66, &l_74);
+                if (_st_67 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_34;
+                    return _st_67;
                 }
                 l_32 = l_74;
                 break;
@@ -1413,71 +1481,77 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                     laser_pool_drop(&l_11);
                     return LASER_FAIL + 32u;
                 }
-                l_75 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_75 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 1u))];
                 l_76 = ((uint32_t)(l_75));
-                l_77 = l_0.ptr[laser_u32_add_wrap(l_35, 2u)];
+                l_77 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 2u))];
                 l_78 = ((uint32_t)(l_77));
-                uint32_t _st_35 = laser_bit64(l_78, &l_79);
-                if (_st_35 != LASER_OK) {
+                uint32_t _ca_68 = l_78;
+                uint32_t _st_69 = laser_bit64(_ca_68, &l_79);
+                if (_st_69 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_35;
+                    return _st_69;
                 }
                 l_80 = l_79;
-                uint32_t _st_36 = laser_clear_reg_type(&l_32, l_76, &l_81);
-                if (_st_36 != LASER_OK) {
+                uint32_t _ca_70 = l_76;
+                uint32_t _st_71 = laser_clear_reg_type(&l_32, _ca_70, &l_81);
+                if (_st_71 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_36;
+                    return _st_71;
                 }
                 l_32 = l_81;
                 if (((((l_32).cell_mask) & (l_80))) != (UINT64_C(0))) {
-                    uint32_t _st_37 = laser_set_reg_cell(&l_32, l_76, &l_82);
-                    if (_st_37 != LASER_OK) {
+                    uint32_t _ca_72 = l_76;
+                    uint32_t _st_73 = laser_set_reg_cell(&l_32, _ca_72, &l_82);
+                    if (_st_73 != LASER_OK) {
                         laser_arena_drop(&l_13);
                         laser_arena_drop(&l_12);
                         laser_pool_drop(&l_11);
-                        return _st_37;
+                        return _st_73;
                     }
                     l_32 = l_82;
                 } else {
                     if (((((l_32).obj_mask) & (l_80))) != (UINT64_C(0))) {
-                        uint32_t _st_38 = laser_set_reg_obj(&l_32, l_76, &l_83);
-                        if (_st_38 != LASER_OK) {
+                        uint32_t _ca_74 = l_76;
+                        uint32_t _st_75 = laser_set_reg_obj(&l_32, _ca_74, &l_83);
+                        if (_st_75 != LASER_OK) {
                             laser_arena_drop(&l_13);
                             laser_arena_drop(&l_12);
                             laser_pool_drop(&l_11);
-                            return _st_38;
+                            return _st_75;
                         }
                         l_32 = l_83;
                     } else {
                         if (((((l_32).closure_mask) & (l_80))) != (UINT64_C(0))) {
-                            uint32_t _st_39 = laser_set_reg_closure(&l_32, l_76, &l_84);
-                            if (_st_39 != LASER_OK) {
+                            uint32_t _ca_76 = l_76;
+                            uint32_t _st_77 = laser_set_reg_closure(&l_32, _ca_76, &l_84);
+                            if (_st_77 != LASER_OK) {
                                 laser_arena_drop(&l_13);
                                 laser_arena_drop(&l_12);
                                 laser_pool_drop(&l_11);
-                                return _st_39;
+                                return _st_77;
                             }
                             l_32 = l_84;
                         } else {
                             if (((((l_32).conflict_mask) & (l_80))) != (UINT64_C(0))) {
-                                uint32_t _st_40 = laser_bit64(l_76, &l_85);
-                                if (_st_40 != LASER_OK) {
+                                uint32_t _ca_78 = l_76;
+                                uint32_t _st_79 = laser_bit64(_ca_78, &l_85);
+                                if (_st_79 != LASER_OK) {
                                     laser_arena_drop(&l_13);
                                     laser_arena_drop(&l_12);
                                     laser_pool_drop(&l_11);
-                                    return _st_40;
+                                    return _st_79;
                                 }
-                                BlockState _rec_41 = {0};
-                                _rec_41.visited = (l_32).visited;
-                                _rec_41.cell_mask = (l_32).cell_mask;
-                                _rec_41.obj_mask = (l_32).obj_mask;
-                                _rec_41.closure_mask = (l_32).closure_mask;
-                                _rec_41.conflict_mask = (((l_32).conflict_mask) | (l_85));
-                                l_32 = _rec_41;
+                                BlockState _rec_80 = {0};
+                                _rec_80.visited = (l_32).visited;
+                                _rec_80.cell_mask = (l_32).cell_mask;
+                                _rec_80.obj_mask = (l_32).obj_mask;
+                                _rec_80.closure_mask = (l_32).closure_mask;
+                                _rec_80.conflict_mask = (((l_32).conflict_mask) | (l_85));
+                                l_32 = _rec_80;
                             }
                         }
                     }
@@ -1493,14 +1567,15 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                     laser_pool_drop(&l_11);
                     return LASER_FAIL + 32u;
                 }
-                l_86 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_86 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 1u))];
                 l_87 = ((uint32_t)(l_86));
-                uint32_t _st_42 = laser_bit64(l_87, &l_88);
-                if (_st_42 != LASER_OK) {
+                uint32_t _ca_81 = l_87;
+                uint32_t _st_82 = laser_bit64(_ca_81, &l_88);
+                if (_st_82 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_42;
+                    return _st_82;
                 }
                 if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_88))) != (UINT64_C(0))) {
                     laser_arena_drop(&l_13);
@@ -1511,7 +1586,7 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                 break;
             }
             default: {
-                l_89 = ((((l_39) >> (5u))) & (63u));
+                l_89 = ((((uint32_t)(l_39) >> ((uint32_t)(5u) & 31u))) & (63u));
                 if ((((l_89) & (2u))) != (0u)) {
                     if ((laser_u32_sub_wrap(l_0.len, l_35)) < (3u)) {
                         laser_arena_drop(&l_13);
@@ -1519,14 +1594,15 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                         laser_pool_drop(&l_11);
                         return LASER_FAIL + 32u;
                     }
-                    l_90 = l_0.ptr[laser_u32_add_wrap(l_35, 2u)];
+                    l_90 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 2u))];
                     l_91 = ((uint32_t)(l_90));
-                    uint32_t _st_43 = laser_bit64(l_91, &l_92);
-                    if (_st_43 != LASER_OK) {
+                    uint32_t _ca_83 = l_91;
+                    uint32_t _st_84 = laser_bit64(_ca_83, &l_92);
+                    if (_st_84 != LASER_OK) {
                         laser_arena_drop(&l_13);
                         laser_arena_drop(&l_12);
                         laser_pool_drop(&l_11);
-                        return _st_43;
+                        return _st_84;
                     }
                     if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_92))) != (UINT64_C(0))) {
                         laser_arena_drop(&l_13);
@@ -1542,14 +1618,15 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                         laser_pool_drop(&l_11);
                         return LASER_FAIL + 32u;
                     }
-                    l_93 = l_0.ptr[laser_u32_add_wrap(l_35, 3u)];
+                    l_93 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 3u))];
                     l_94 = ((uint32_t)(l_93));
-                    uint32_t _st_44 = laser_bit64(l_94, &l_95);
-                    if (_st_44 != LASER_OK) {
+                    uint32_t _ca_85 = l_94;
+                    uint32_t _st_86 = laser_bit64(_ca_85, &l_95);
+                    if (_st_86 != LASER_OK) {
                         laser_arena_drop(&l_13);
                         laser_arena_drop(&l_12);
                         laser_pool_drop(&l_11);
-                        return _st_44;
+                        return _st_86;
                     }
                     if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_95))) != (UINT64_C(0))) {
                         laser_arena_drop(&l_13);
@@ -1565,15 +1642,20 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                         laser_pool_drop(&l_11);
                         return LASER_FAIL + 32u;
                     }
-                    l_96 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                    l_96 = l_0.ptr[(size_t)(laser_u32_add_wrap(l_35, 1u))];
                     l_97 = ((uint32_t)(l_96));
-                    if ((((l_37) >= (50u))) && (((l_37) <= (59u)))) {
-                        uint32_t _st_45 = laser_bit64(l_97, &l_98);
-                        if (_st_45 != LASER_OK) {
+                    bool _sc_87 = (((l_37) >= (50u)));
+                    if (_sc_87) {
+                        _sc_87 = (((l_37) <= (59u)));
+                    }
+                    if (_sc_87) {
+                        uint32_t _ca_88 = l_97;
+                        uint32_t _st_89 = laser_bit64(_ca_88, &l_98);
+                        if (_st_89 != LASER_OK) {
                             laser_arena_drop(&l_13);
                             laser_arena_drop(&l_12);
                             laser_pool_drop(&l_11);
-                            return _st_45;
+                            return _st_89;
                         }
                         if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_98))) != (UINT64_C(0))) {
                             laser_arena_drop(&l_13);
@@ -1582,12 +1664,13 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                             return LASER_FAIL + 48u;
                         }
                     } else {
-                        uint32_t _st_46 = laser_clear_reg_type(&l_32, l_97, &l_99);
-                        if (_st_46 != LASER_OK) {
+                        uint32_t _ca_90 = l_97;
+                        uint32_t _st_91 = laser_clear_reg_type(&l_32, _ca_90, &l_99);
+                        if (_st_91 != LASER_OK) {
                             laser_arena_drop(&l_13);
                             laser_arena_drop(&l_12);
                             laser_pool_drop(&l_11);
-                            return _st_46;
+                            return _st_91;
                         }
                         l_32 = l_99;
                     }
@@ -1595,46 +1678,68 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                 break;
             }
             }
-            l_100 = ((((l_39) >> (11u))) & (31u));
-            l_101 = ((((l_39) >> (16u))) & (7u));
-            l_102 = ((((l_39) >> (19u))) & (31u));
-            l_103 = ((((l_39) >> (24u))) & (7u));
+            l_100 = ((((uint32_t)(l_39) >> ((uint32_t)(11u) & 31u))) & (31u));
+            l_101 = ((((uint32_t)(l_39) >> ((uint32_t)(16u) & 31u))) & (7u));
+            l_102 = ((((uint32_t)(l_39) >> ((uint32_t)(19u) & 31u))) & (31u));
+            l_103 = ((((uint32_t)(l_39) >> ((uint32_t)(24u) & 31u))) & (7u));
             l_104 = false;
             l_105 = 0u;
-            if ((((l_100) >= (15u))) && (((l_100) <= (17u)))) {
-                uint32_t _st_47 = laser_read_jump_rel(l_0, l_35, l_100, l_101, &l_106);
-                if (_st_47 != LASER_OK) {
+            bool _sc_92 = (((l_100) >= (15u)));
+            if (_sc_92) {
+                _sc_92 = (((l_100) <= (17u)));
+            }
+            if (_sc_92) {
+                LaserSliceU8 _ca_93 = l_0;
+                uint32_t _ca_94 = l_35;
+                uint32_t _ca_95 = l_100;
+                uint32_t _ca_96 = l_101;
+                uint32_t _st_97 = laser_read_jump_rel(_ca_93, _ca_94, _ca_95, _ca_96, &l_106);
+                if (_st_97 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_47;
+                    return _st_97;
                 }
                 l_107 = l_106;
-                uint32_t _st_48 = laser_check_jump_target(l_33, l_107, (l_8).code_len, &l_108);
-                if (_st_48 != LASER_OK) {
+                uint32_t _ca_98 = l_33;
+                int32_t _ca_99 = l_107;
+                uint32_t _ca_100 = (l_8).code_len;
+                uint32_t _st_101 = laser_check_jump_target(_ca_98, _ca_99, _ca_100, &l_108);
+                if (_st_101 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_48;
+                    return _st_101;
                 }
                 l_105 = l_108;
                 l_104 = true;
             } else {
-                if ((((l_102) >= (15u))) && (((l_102) <= (17u)))) {
-                    uint32_t _st_49 = laser_read_jump_rel(l_0, l_35, l_102, l_103, &l_109);
-                    if (_st_49 != LASER_OK) {
+                bool _sc_102 = (((l_102) >= (15u)));
+                if (_sc_102) {
+                    _sc_102 = (((l_102) <= (17u)));
+                }
+                if (_sc_102) {
+                    LaserSliceU8 _ca_103 = l_0;
+                    uint32_t _ca_104 = l_35;
+                    uint32_t _ca_105 = l_102;
+                    uint32_t _ca_106 = l_103;
+                    uint32_t _st_107 = laser_read_jump_rel(_ca_103, _ca_104, _ca_105, _ca_106, &l_109);
+                    if (_st_107 != LASER_OK) {
                         laser_arena_drop(&l_13);
                         laser_arena_drop(&l_12);
                         laser_pool_drop(&l_11);
-                        return _st_49;
+                        return _st_107;
                     }
                     l_110 = l_109;
-                    uint32_t _st_50 = laser_check_jump_target(l_33, l_110, (l_8).code_len, &l_111);
-                    if (_st_50 != LASER_OK) {
+                    uint32_t _ca_108 = l_33;
+                    int32_t _ca_109 = l_110;
+                    uint32_t _ca_110 = (l_8).code_len;
+                    uint32_t _st_111 = laser_check_jump_target(_ca_108, _ca_109, _ca_110, &l_111);
+                    if (_st_111 != LASER_OK) {
                         laser_arena_drop(&l_13);
                         laser_arena_drop(&l_12);
                         laser_pool_drop(&l_11);
-                        return _st_50;
+                        return _st_111;
                     }
                     l_105 = l_111;
                     l_104 = true;
@@ -1647,33 +1752,33 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                     laser_pool_drop(&l_11);
                     return LASER_FAIL + 46u;
                 }
-                const void *_ag_51 = laser_arena_slot_const(&l_12, (uint32_t)(l_105));
-                memcpy(&l_112, _ag_51, sizeof(LaserHandle));
+                const void *_ag_112 = laser_arena_slot_const(&l_12, (uint32_t)(l_105));
+                memcpy(&l_112, _ag_112, sizeof(LaserHandle));
                 l_113 = l_112;
-                void *_pg_52 = laser_pool_get_mut(&l_11, l_113);
-                if (_pg_52 == NULL) return LASER_TRAP_BOUNDS;
-                memcpy(&l_114, _pg_52, sizeof(BlockState));
+                void *_pg_113 = laser_pool_get_mut(&l_11, l_113);
+                if (_pg_113 == NULL) { _trap_code = LASER_TRAP_BOUNDS; goto _laser_trap; }
+                memcpy(&l_114, _pg_113, sizeof(BlockState));
                 l_115 = l_114;
-                uint32_t _st_53 = laser_join_block_state(&l_115, &l_32, &l_116);
-                if (_st_53 != LASER_OK) {
+                uint32_t _st_114 = laser_join_block_state(&l_115, &l_32, &l_116);
+                if (_st_114 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_53;
+                    return _st_114;
                 }
                 l_117 = l_116;
-                uint32_t _st_54 = laser_block_state_changed(&l_115, &l_117, &l_118);
-                if (_st_54 != LASER_OK) {
+                uint32_t _st_115 = laser_block_state_changed(&l_115, &l_117, &l_118);
+                if (_st_115 != LASER_OK) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
-                    return _st_54;
+                    return _st_115;
                 }
                 if (l_118) {
-                    void *_pu_55 = laser_pool_get_mut(&l_11, l_113);
-                    if (_pu_55 == NULL) return LASER_TRAP_BOUNDS;
-                    BlockState _puv_55 = l_117;
-                    memcpy(_pu_55, &_puv_55, sizeof(BlockState));
+                    void *_pu_116 = laser_pool_get_mut(&l_11, l_113);
+                    if (_pu_116 == NULL) { _trap_code = LASER_TRAP_BOUNDS; goto _laser_trap; }
+                    BlockState _puv_116 = l_117;
+                    memcpy(_pu_116, &_puv_116, sizeof(BlockState));
                     l_119 = laser_arena_push_u32(&l_13, (uint32_t)(l_105));
                     l_120 = l_119;
                     if (!(l_120)) {
@@ -1688,34 +1793,38 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                 l_34 = false;
             } else {
                 l_121 = laser_u32_add_wrap(l_33, l_40);
-                if ((l_104) && (((l_121) < (l_12.len)))) {
-                    const void *_ag_56 = laser_arena_slot_const(&l_12, (uint32_t)(l_121));
-                    memcpy(&l_122, _ag_56, sizeof(LaserHandle));
+                bool _sc_117 = (l_104);
+                if (_sc_117) {
+                    _sc_117 = (((l_121) < (l_12.len)));
+                }
+                if (_sc_117) {
+                    const void *_ag_118 = laser_arena_slot_const(&l_12, (uint32_t)(l_121));
+                    memcpy(&l_122, _ag_118, sizeof(LaserHandle));
                     l_123 = l_122;
-                    void *_pg_57 = laser_pool_get_mut(&l_11, l_123);
-                    if (_pg_57 == NULL) return LASER_TRAP_BOUNDS;
-                    memcpy(&l_124, _pg_57, sizeof(BlockState));
+                    void *_pg_119 = laser_pool_get_mut(&l_11, l_123);
+                    if (_pg_119 == NULL) { _trap_code = LASER_TRAP_BOUNDS; goto _laser_trap; }
+                    memcpy(&l_124, _pg_119, sizeof(BlockState));
                     l_125 = l_124;
-                    uint32_t _st_58 = laser_join_block_state(&l_125, &l_32, &l_126);
-                    if (_st_58 != LASER_OK) {
+                    uint32_t _st_120 = laser_join_block_state(&l_125, &l_32, &l_126);
+                    if (_st_120 != LASER_OK) {
                         laser_arena_drop(&l_13);
                         laser_arena_drop(&l_12);
                         laser_pool_drop(&l_11);
-                        return _st_58;
+                        return _st_120;
                     }
                     l_127 = l_126;
-                    uint32_t _st_59 = laser_block_state_changed(&l_125, &l_127, &l_128);
-                    if (_st_59 != LASER_OK) {
+                    uint32_t _st_121 = laser_block_state_changed(&l_125, &l_127, &l_128);
+                    if (_st_121 != LASER_OK) {
                         laser_arena_drop(&l_13);
                         laser_arena_drop(&l_12);
                         laser_pool_drop(&l_11);
-                        return _st_59;
+                        return _st_121;
                     }
                     if (l_128) {
-                        void *_pu_60 = laser_pool_get_mut(&l_11, l_123);
-                        if (_pu_60 == NULL) return LASER_TRAP_BOUNDS;
-                        BlockState _puv_60 = l_127;
-                        memcpy(_pu_60, &_puv_60, sizeof(BlockState));
+                        void *_pu_122 = laser_pool_get_mut(&l_11, l_123);
+                        if (_pu_122 == NULL) { _trap_code = LASER_TRAP_BOUNDS; goto _laser_trap; }
+                        BlockState _puv_122 = l_127;
+                        memcpy(_pu_122, &_puv_122, sizeof(BlockState));
                         l_129 = laser_arena_push_u32(&l_13, (uint32_t)(l_121));
                         l_130 = l_129;
                         if (!(l_130)) {
@@ -1737,6 +1846,11 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
     laser_pool_drop(&l_11);
     *out_ret = l_26;
     return LASER_OK;
+_laser_trap:
+    laser_arena_drop(&l_13);
+    laser_arena_drop(&l_12);
+    laser_pool_drop(&l_11);
+    return _trap_code;
 }
 
 uint32_t laser_verify_ibc_module_full(LaserSliceU8 l_0, uint32_t *out_ret) {
@@ -1746,17 +1860,21 @@ uint32_t laser_verify_ibc_module_full(LaserSliceU8 l_0, uint32_t *out_ret) {
     uint32_t l_4 = 0;
     uint32_t l_5 = 0;
     uint32_t l_6 = 0;
-    uint32_t _st_61 = laser_verify_ibc_header(l_0, &l_1);
-    if (_st_61 != LASER_OK) {
-        return _st_61;
+    LaserSliceU8 _ca_123 = l_0;
+    uint32_t _st_124 = laser_verify_ibc_header(_ca_123, &l_1);
+    if (_st_124 != LASER_OK) {
+        return _st_124;
     }
     l_2 = l_1;
     l_3 = 0u;
     l_4 = 0u;
-    while (((l_3) < ((l_2).num_functions))) {
-        uint32_t _st_62 = laser_verify_function_stage2b(l_0, &l_2, l_3, &l_5);
-        if (_st_62 != LASER_OK) {
-            return _st_62;
+    while (1) {
+        if (!(((l_3) < ((l_2).num_functions)))) break;
+        LaserSliceU8 _ca_125 = l_0;
+        uint32_t _ca_126 = l_3;
+        uint32_t _st_127 = laser_verify_function_stage2b(_ca_125, &l_2, _ca_126, &l_5);
+        if (_st_127 != LASER_OK) {
+            return _st_127;
         }
         l_6 = l_5;
         l_4 = laser_u32_add_wrap(l_4, l_6);

@@ -186,6 +186,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     op: *op,
                     expr: Box::new(inner),
                     ty,
+                    unchecked: false,
                     span: *span,
                 }
             }
@@ -833,6 +834,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             name: field.clone(),
                             args: cargs,
                             on_err_drops: Vec::new(),
+                            requires_unchecked: false,
                             span,
                         });
                         return PureExpr::Local(dst, rty, span);
@@ -879,6 +881,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     args: cargs,
                     is_try,
                     on_err_drops: Vec::new(),
+                    requires_unchecked: false,
                     span,
                 });
                 return match dst {
@@ -1052,6 +1055,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     name: format!("__modcall_{}", imp.name),
                     args: cargs,
                     on_err_drops: Vec::new(),
+                    requires_unchecked: false,
                     span,
                 });
                 return match dst {
@@ -1084,6 +1088,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 name: name.clone(),
                 args: cargs,
                 on_err_drops: Vec::new(),
+                requires_unchecked: false,
                 span,
             });
             return match dst {
@@ -1214,6 +1219,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     op: *op,
                     expr: Box::new(e),
                     ty,
+                    unchecked: false,
                     span: *span,
                 }
             }

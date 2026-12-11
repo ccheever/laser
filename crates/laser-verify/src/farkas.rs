@@ -54,7 +54,11 @@ pub fn verify_farkas_cert(cert: &FarkasCert) -> bool {
         let h = &cert.hyps[idx];
         for (&v, &c) in &h.coeffs {
             let e = acc.entry(v).or_insert(0);
-            *e = match e.checked_add(m.saturating_mul(c)) {
+            let prod = match m.checked_mul(c) {
+                Some(v) => v,
+                None => return false,
+            };
+            *e = match e.checked_add(prod) {
                 Some(v) => v,
                 None => return false,
             };
@@ -62,7 +66,11 @@ pub fn verify_farkas_cert(cert: &FarkasCert) -> bool {
                 acc.remove(&v);
             }
         }
-        rhs_sum = match rhs_sum.checked_add(m.saturating_mul(h.rhs)) {
+        let rhs_prod = match m.checked_mul(h.rhs) {
+            Some(v) => v,
+            None => return false,
+        };
+        rhs_sum = match rhs_sum.checked_add(rhs_prod) {
             Some(v) => v,
             None => return false,
         };

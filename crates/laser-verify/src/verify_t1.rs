@@ -6,13 +6,16 @@
 use std::collections::BTreeMap;
 
 use laser_ir::*;
-use laser_syntax::{BinOp, Span};
+use laser_syntax::Span;
 
-use crate::domain_ops::{
-    assume_cond, assume_lt_expr, collect_modified_vars, eval_interval, eval_linear_form,
-    eval_var_plus_const, expr_as_var, line_starts, offset_to_line, reseed_var_type_bounds, VarMap,
+use crate::contracts::{
+    is_octagonal_contract_expr, scan_fn_effects_exhaustive, subst_contract_args, ClauseVerdict,
 };
-use crate::farkas::{prove_farkas, FarkasCert, LinIneq};
+use crate::domain_ops::{
+    assume_cond, assume_lt_expr, collect_modified_vars, eval_interval, eval_var_plus_const,
+    expr_as_var, line_starts, offset_to_line, reseed_var_type_bounds, VarMap,
+};
+use crate::farkas::FarkasCert;
 use crate::octagon::{ClosedOctagon, UnclosedOctagon};
 
 /// AutoVerus-style priority classes (`type -> bounds/overflow -> loop-entry -> preservation -> post`).
@@ -47,6 +50,7 @@ pub struct FnVerifyReport {
     pub certified_no_trap: bool,
     pub certified_no_alloc: bool,
     pub certify_ok: bool,
+    pub ensures_verdicts: Vec<ClauseVerdict>,
     pub facts_by_line: BTreeMap<u32, Vec<String>>,
 }
 
@@ -82,25 +86,47 @@ pub fn verify_module(module: &mut IrModule) -> VerifyReport {
 
     let src_lines = line_starts(&module.source);
 
-    // Pass 1: run per-function Tier-1 verification and collect local residuals + call/alloc effects.
+    // Snapshot callee signatures & `requires:` so `verify_function` can prove call-site `requires:`!
+    let local_callee_reqs: Vec<(Vec<LocalId>, Vec<PureExpr>)> = module
+        .functions
+        .iter()
+        .map(|f| (f.params.clone(), f.requires.clone()))
+        .collect();
+    let imp_callee_reqs: BTreeMap<String, (Vec<LocalId>, Vec<PureExpr>)> = module
+        .imported_fns
+        .iter()
+        .map(|im| {
+            let pids: Vec<LocalId> = (0..im.params.len() as u32).map(LocalId).collect();
+            (im.name.clone(), (pids, im.requires.clone()))
+        })
+        .collect();
+
+    // Pass 1: run per-function Tier-1 verification (updating `unchecked` & `requires_unchecked`).
+    for f in &mut module.functions {
+        let rep = verify_function(f, &local_callee_reqs, &imp_callee_reqs, &src_lines);
+        reports.push(rep);
+    }
+
+    // Pass 1b: Exhaustive post-verify IR scan computing exact local trap-freedom & alloc effects
+    // directly from the verified IR (NEVER from `residuals.is_empty()`, `LLP 0018.000 §1.1`)!
     let mut fn_local_no_trap = Vec::with_capacity(module.functions.len());
     let mut fn_local_no_alloc = Vec::with_capacity(module.functions.len());
     let mut fn_calls_local: Vec<Vec<FnId>> = Vec::with_capacity(module.functions.len());
     let mut fn_calls_imported: Vec<Vec<String>> = Vec::with_capacity(module.functions.len());
 
-    for f in &mut module.functions {
-        let rep = verify_function(f, &src_lines);
-        let mut local_calls = Vec::new();
-        let mut imp_calls = Vec::new();
-        let mut has_alloc = false;
-        let mut has_pool_trap = false;
-        collect_fn_effects(&f.body, &mut local_calls, &mut imp_calls, &mut has_alloc, &mut has_pool_trap);
-        let local_trap_free = rep.residuals.is_empty() && !has_pool_trap;
+    for (i, f) in module.functions.iter().enumerate() {
+        let eff = scan_fn_effects_exhaustive(f, module);
+        let has_loop_or_dec_res = reports[i].residuals.iter().any(|r| {
+            matches!(
+                r.kind,
+                "loop_invariant_entry" | "loop_invariant_preservation" | "decreases_measure"
+            )
+        });
+        let local_trap_free = !eff.has_unchecked_trap_site && !has_loop_or_dec_res;
         fn_local_no_trap.push(local_trap_free);
-        fn_local_no_alloc.push(!has_alloc);
-        fn_calls_local.push(local_calls);
-        fn_calls_imported.push(imp_calls);
-        reports.push(rep);
+        fn_local_no_alloc.push(!eff.has_alloc);
+        fn_calls_local.push(eff.local_calls);
+        fn_calls_imported.push(eff.imp_calls);
     }
 
     // Pass 2: monotone fixpoint computing transitive `no_trap` and `no_alloc` across local & imported callees!
@@ -144,7 +170,13 @@ pub fn verify_module(module: &mut IrModule) -> VerifyReport {
     let mut module_certify_ok = true;
     for (i, rep) in reports.iter_mut().enumerate() {
         let cert = module.functions[i].certify;
-        let bounds_ok = !rep.residuals.iter().any(|r| r.kind == "bounds_check");
+        // Gate `bounds_eliminated` on zero bounds residuals AND zero loop-invariant residuals (`LLP 0018.000 §1.1`).
+        let bounds_ok = !rep.residuals.iter().any(|r| {
+            matches!(
+                r.kind,
+                "bounds_check" | "loop_invariant_entry" | "loop_invariant_preservation"
+            )
+        });
         rep.certified_bounds_eliminated = bounds_ok;
         rep.certified_no_trap = trans_no_trap[i];
         rep.certified_no_alloc = trans_no_alloc[i];
@@ -186,77 +218,33 @@ pub fn verify_module(module: &mut IrModule) -> VerifyReport {
     }
 }
 
-fn collect_fn_effects(
-    stmts: &[IrStmt],
-    local_calls: &mut Vec<FnId>,
-    imp_calls: &mut Vec<String>,
-    has_alloc: &mut bool,
-    has_pool_trap: &mut bool,
-) {
-    for s in stmts {
-        match s {
-            IrStmt::ArenaNew { .. } | IrStmt::PoolNew { .. } => {
-                *has_alloc = true;
-            }
-            IrStmt::PoolGet { .. } | IrStmt::PoolUpdate { .. } => {
-                *has_pool_trap = true;
-            }
-            IrStmt::Call { callee, .. } => {
-                if !local_calls.contains(callee) {
-                    local_calls.push(*callee);
-                }
-            }
-            IrStmt::BuiltinCall { name, .. } => {
-                if let Some(target) = name.strip_prefix("__modcall_") {
-                    imp_calls.push(target.to_string());
-                }
-            }
-            IrStmt::If {
-                then_body,
-                else_body,
-                ..
-            } => {
-                collect_fn_effects(then_body, local_calls, imp_calls, has_alloc, has_pool_trap);
-                collect_fn_effects(else_body, local_calls, imp_calls, has_alloc, has_pool_trap);
-            }
-            IrStmt::ForCounted { body, .. }
-            | IrStmt::While { body, .. }
-            | IrStmt::WithLock { body, .. } => {
-                collect_fn_effects(body, local_calls, imp_calls, has_alloc, has_pool_trap);
-            }
-            IrStmt::Match { arms, .. } => {
-                for a in arms {
-                    collect_fn_effects(&a.body, local_calls, imp_calls, has_alloc, has_pool_trap);
-                }
-            }
-            IrStmt::SwitchInt { arms, default, .. } => {
-                for a in arms {
-                    collect_fn_effects(&a.body, local_calls, imp_calls, has_alloc, has_pool_trap);
-                }
-                collect_fn_effects(default, local_calls, imp_calls, has_alloc, has_pool_trap);
-            }
-            _ => {}
-        }
-    }
+pub(crate) struct FnVerifier<'a> {
+    pub(crate) fn_name: String,
+    pub(crate) locals: &'a [LocalDecl],
+    pub(crate) ensures: &'a [PureExpr],
+    pub(crate) local_callee_reqs: &'a [(Vec<LocalId>, Vec<PureExpr>)],
+    pub(crate) imp_callee_reqs: &'a BTreeMap<String, (Vec<LocalId>, Vec<PureExpr>)>,
+    pub(crate) vmap: VarMap,
+    pub(crate) src_lines: &'a [u32],
+    pub(crate) checks_total: u32,
+    pub(crate) checks_deleted: u32,
+    pub(crate) farkas_certs: Vec<FarkasCert>,
+    pub(crate) residuals: Vec<ResidualObligation>,
+    pub(crate) ensures_verdicts: Vec<ClauseVerdict>,
+    pub(crate) facts_by_line: BTreeMap<u32, Vec<String>>,
 }
 
-struct FnVerifier<'a> {
-    fn_name: String,
-    locals: &'a [LocalDecl],
-    vmap: VarMap,
-    src_lines: &'a [u32],
-    checks_total: u32,
-    checks_deleted: u32,
-    farkas_certs: Vec<FarkasCert>,
-    residuals: Vec<ResidualObligation>,
-    facts_by_line: BTreeMap<u32, Vec<String>>,
-}
-
-fn verify_function(f: &mut IrFunction, src_lines: &[u32]) -> FnVerifyReport {
+fn verify_function(
+    f: &mut IrFunction,
+    local_callee_reqs: &[(Vec<LocalId>, Vec<PureExpr>)],
+    imp_callee_reqs: &BTreeMap<String, (Vec<LocalId>, Vec<PureExpr>)>,
+    src_lines: &[u32],
+) -> FnVerifyReport {
     let vmap = VarMap::build(f);
     let mut oct = ClosedOctagon::top(vmap.n());
 
-    // Seed type ranges for parameters & non-negative slice lengths (`0 <= len <= i32::MAX`).
+    // Seed type ranges for parameters & exact container length bounds (`LLP 0018.000 §1.1`):
+    // `Slice`/`SlabView` -> `[0, u32::MAX]`, `Arena`/`Pool` -> `[0, i32::MAX]`, `FixedArray` -> `[N, N]`.
     for &pid in &f.params {
         let l = &f.locals[pid.0 as usize];
         if let Some(&v) = vmap.local_var.get(&pid) {
@@ -267,10 +255,12 @@ fn verify_function(f: &mut IrFunction, src_lines: &[u32]) -> FnVerifyReport {
             }
         }
         if let Some(&lv) = vmap.len_var.get(&pid) {
-            if let Ty::FixedArray { len, .. } = l.ty {
-                oct.add_range(lv, len as i128, len as i128);
-            } else {
-                oct.add_range(lv, 0, i32::MAX as i128);
+            match l.ty {
+                Ty::FixedArray { len, .. } => oct.add_range(lv, len as i128, len as i128),
+                Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => {
+                    oct.add_range(lv, 0, i32::MAX as i128);
+                }
+                _ => oct.add_range(lv, 0, u32::MAX as i128),
             }
         }
     }
@@ -288,22 +278,63 @@ fn verify_function(f: &mut IrFunction, src_lines: &[u32]) -> FnVerifyReport {
         assume_cond(&mut oct, req, true, &vmap);
     }
 
+    let init_verdicts: Vec<ClauseVerdict> = f
+        .ensures
+        .iter()
+        .map(|e| {
+            if is_octagonal_contract_expr(e) {
+                ClauseVerdict::Proved
+            } else {
+                ClauseVerdict::Unsupported
+            }
+        })
+        .collect();
+
     let mut verifier = FnVerifier {
         fn_name: f.name.clone(),
         locals: &f.locals,
+        ensures: &f.ensures,
+        local_callee_reqs,
+        imp_callee_reqs,
         vmap,
         src_lines,
         checks_total: 0,
         checks_deleted: 0,
         farkas_certs: Vec::new(),
         residuals: Vec::new(),
+        ensures_verdicts: init_verdicts,
         facts_by_line: BTreeMap::new(),
     };
 
+    // Flag any non-octagonal `ensures:` clauses honestly as `Unsupported` (`LLP 0018.000 §1.1`)!
+    for (ei, ens) in f.ensures.iter().enumerate() {
+        if verifier.ensures_verdicts[ei] == ClauseVerdict::Unsupported {
+            verifier.residuals.push(ResidualObligation {
+                fn_name: verifier.fn_name.clone(),
+                priority: FailurePriority::Postcondition,
+                kind: "postcondition_unsupported",
+                span: ens.span(),
+                detail: "ensures clause outside Tier-1 octagonal fragment (not yet proved)".into(),
+                known_facts: Vec::new(),
+                hint: "Non-octagonal / sum-unfolding postconditions will be certified in Step 4.3.".into(),
+            });
+        }
+    }
+
     verifier.exec_stmts(&mut f.body, &mut oct);
 
+    // For void functions reaching fallthrough, check any octagonal `ensures:` here too!
+    if !oct.is_bottom() && !verifier.ensures.is_empty() {
+        verifier.check_ensures_at_exit(None, &oct, f.span);
+    }
+
     let all_deleted = verifier.residuals.is_empty();
-    let bounds_ok = !verifier.residuals.iter().any(|r| r.kind == "bounds_check");
+    let bounds_ok = !verifier.residuals.iter().any(|r| {
+        matches!(
+            r.kind,
+            "bounds_check" | "loop_invariant_entry" | "loop_invariant_preservation"
+        )
+    });
     FnVerifyReport {
         fn_name: verifier.fn_name,
         checks_total: verifier.checks_total,
@@ -314,6 +345,7 @@ fn verify_function(f: &mut IrFunction, src_lines: &[u32]) -> FnVerifyReport {
         certified_no_trap: all_deleted,
         certified_no_alloc: true,
         certify_ok: all_deleted,
+        ensures_verdicts: verifier.ensures_verdicts,
         facts_by_line: verifier.facts_by_line,
     }
 }
@@ -443,7 +475,7 @@ impl<'a> FnVerifier<'a> {
                     }
                     if let Some(&dlv) = self.vmap.len_var.get(dst) {
                         oct.forget(dlv);
-                        oct.add_range(dlv, 0, i32::MAX as i128);
+                        oct.add_range(dlv, 0, u32::MAX as i128);
                         if let Some(&slv) = self.vmap.len_var.get(slice) {
                             if let PureExpr::Int(k, _, _) = off {
                                 // Exact relation `dst.len == slice.len - k`!
@@ -482,10 +514,10 @@ impl<'a> FnVerifier<'a> {
                                 oct.add_diff(dlv, v, 0);
                                 oct.add_diff(v, dlv, 0);
                             } else {
-                                oct.add_range(dlv, 0, i32::MAX as i128);
+                                oct.add_range(dlv, 0, u32::MAX as i128);
                             }
                         } else {
-                            oct.add_range(dlv, 0, i32::MAX as i128);
+                            oct.add_range(dlv, 0, u32::MAX as i128);
                         }
                     }
                 }
@@ -625,48 +657,98 @@ impl<'a> FnVerifier<'a> {
                     self.check_pure_expr(offset, oct);
                     self.check_pure_expr(value, oct);
                 }
-                IrStmt::Call { dst, args, span, .. }
-                | IrStmt::BuiltinCall { dst, args, span, .. } => {
+                IrStmt::Call {
+                    dst,
+                    callee,
+                    args,
+                    requires_unchecked,
+                    span,
+                    ..
+                } => {
                     self.record_line(*span, oct);
-                    for (mode, a) in args.iter_mut() {
+                    for (_, a) in args.iter_mut() {
                         self.check_pure_expr(a, oct);
-                        // Sound havoc of any scalar OR container passed `out`/`inout`/`move` to a callee!
-                        if matches!(
-                            mode,
-                            laser_syntax::ParamMode::Out
-                                | laser_syntax::ParamMode::InOut
-                                | laser_syntax::ParamMode::Move
-                        ) {
-                            if let PureExpr::Local(lid, _, _) = a {
-                                if let Some(&v) = self.vmap.local_var.get(lid) {
-                                    oct.forget(v);
-                                    reseed_var_type_bounds(oct, v, self.locals, &self.vmap);
+                    }
+                    // Modular call-site `requires:` check BEFORE havocing `inout`/`out` (`LLP 0018.000 §1.1`)!
+                    if let Some((cparams, creqs)) = self.local_callee_reqs.get(callee.0 as usize) {
+                        if creqs.is_empty() {
+                            *requires_unchecked = true;
+                        } else {
+                            let mut all_ok = true;
+                            for req in creqs {
+                                self.checks_total += 1;
+                                let proved = subst_contract_args(req, cparams, args)
+                                    .is_some_and(|sub| {
+                                        is_octagonal_contract_expr(&sub) && self.entails_cond(oct, &sub)
+                                    });
+                                if proved {
+                                    self.checks_deleted += 1;
+                                } else {
+                                    all_ok = false;
+                                    self.residuals.push(ResidualObligation {
+                                        fn_name: self.fn_name.clone(),
+                                        priority: FailurePriority::BoundsOrOverflow,
+                                        kind: "callee_requires",
+                                        span: *span,
+                                        detail: "could not prove callee `requires:` precondition at call site".into(),
+                                        known_facts: self.vmap.format_facts(oct),
+                                        hint: "Establish the callee's `requires:` before calling it.".into(),
+                                    });
                                 }
-                                if let Some(&lv) = self.vmap.len_var.get(lid) {
-                                    oct.forget(lv);
-                                    if let Ty::FixedArray { len, .. } = self.locals[lid.0 as usize].ty {
-                                        oct.add_range(lv, len as i128, len as i128);
+                            }
+                            *requires_unchecked = all_ok;
+                        }
+                    }
+                    self.havoc_call_outputs(args, *dst, oct);
+                }
+                IrStmt::BuiltinCall {
+                    dst,
+                    name,
+                    args,
+                    requires_unchecked,
+                    span,
+                    ..
+                } => {
+                    self.record_line(*span, oct);
+                    for (_, a) in args.iter_mut() {
+                        self.check_pure_expr(a, oct);
+                    }
+                    if let Some(target) = name.strip_prefix("__modcall_") {
+                        if let Some((cparams, creqs)) = self.imp_callee_reqs.get(target) {
+                            if creqs.is_empty() {
+                                *requires_unchecked = true;
+                            } else {
+                                let mut all_ok = true;
+                                for req in creqs {
+                                    self.checks_total += 1;
+                                    let proved = subst_contract_args(req, cparams, args)
+                                        .is_some_and(|sub| {
+                                            is_octagonal_contract_expr(&sub) && self.entails_cond(oct, &sub)
+                                        });
+                                    if proved {
+                                        self.checks_deleted += 1;
                                     } else {
-                                        oct.add_range(lv, 0, i32::MAX as i128);
+                                        all_ok = false;
+                                        self.residuals.push(ResidualObligation {
+                                            fn_name: self.fn_name.clone(),
+                                            priority: FailurePriority::BoundsOrOverflow,
+                                            kind: "callee_requires",
+                                            span: *span,
+                                            detail: format!("could not prove imported `{target}` `requires:` at call site"),
+                                            known_facts: self.vmap.format_facts(oct),
+                                            hint: format!("Establish `{target}`'s `requires:` before calling it."),
+                                        });
                                     }
                                 }
+                                *requires_unchecked = all_ok;
                             }
+                        } else {
+                            *requires_unchecked = true;
                         }
+                    } else {
+                        *requires_unchecked = true;
                     }
-                    if let Some(d) = dst {
-                        if let Some(&v) = self.vmap.local_var.get(d) {
-                            oct.forget(v);
-                            reseed_var_type_bounds(oct, v, self.locals, &self.vmap);
-                        }
-                        if let Some(&lv) = self.vmap.len_var.get(d) {
-                            oct.forget(lv);
-                            if let Ty::FixedArray { len, .. } = self.locals[d.0 as usize].ty {
-                                oct.add_range(lv, len as i128, len as i128);
-                            } else {
-                                oct.add_range(lv, 0, i32::MAX as i128);
-                            }
-                        }
-                    }
+                    self.havoc_call_outputs(args, *dst, oct);
                 }
                 IrStmt::Tailcall { args, span, .. } => {
                     self.record_line(*span, oct);
@@ -716,10 +798,11 @@ impl<'a> FnVerifier<'a> {
                     self.apply_var_assign(iv_v, start, &mut entry);
 
                     // Check invariants hold on loop entry (`LoopEntry` priority!).
-                    let mut entry_invs_ok = true;
-                    for inv in invariants.iter() {
-                        if !self.entails_cond(&entry, inv) {
-                            entry_invs_ok = false;
+                    let mut entry_valid: Vec<usize> = Vec::new();
+                    for (idx, inv) in invariants.iter().enumerate() {
+                        if self.entails_cond(&entry, inv) {
+                            entry_valid.push(idx);
+                        } else {
                             self.residuals.push(ResidualObligation {
                                 fn_name: self.fn_name.clone(),
                                 priority: FailurePriority::LoopEntry,
@@ -732,7 +815,8 @@ impl<'a> FnVerifier<'a> {
                         }
                     }
 
-                    // Sound fixpoint iteration using `UnclosedOctagon` (Miné Thm 8.2).
+                    // Sound fixpoint iteration using `UnclosedOctagon` (Miné Thm 8.2):
+                    // NEVER assume unproved user `invariants` inside widening (`LLP 0018.000 §1.1`)!
                     let mut widened = UnclosedOctagon::from_closed(entry.clone());
                     let mut loop_head = entry.clone();
                     let mut converged = false;
@@ -740,11 +824,6 @@ impl<'a> FnVerifier<'a> {
                     for iter in 0..8 {
                         let mut body_state = loop_head.clone();
                         assume_lt_expr(&mut body_state, iv_v, end, &self.vmap);
-                        if entry_invs_ok {
-                            for inv in invariants.iter() {
-                                assume_cond(&mut body_state, inv, true, &self.vmap);
-                            }
-                        }
                         let mut dry = body.clone();
                         let saved_tot = self.checks_total;
                         let saved_del = self.checks_deleted;
@@ -775,7 +854,6 @@ impl<'a> FnVerifier<'a> {
                             if let Some((Some(slo), _)) = eval_interval(start, oct, &self.vmap) {
                                 loop_head.add_lower(iv_v, slo);
                             }
-                            // Only apply `iv <= end` threshold if entry satisfied `start <= end`!
                             if let Some(ev) = expr_as_var(end, &self.vmap) {
                                 if entry.diff_upper(iv_v, ev).is_some_and(|d| d <= 0) {
                                     loop_head.add_diff(iv_v, ev, 0);
@@ -784,8 +862,7 @@ impl<'a> FnVerifier<'a> {
                         }
                     }
 
-                    // Sound fallback if widening did not stabilize in 8 iterations: havoc all
-                    // loop-modified variables (keeping `iv >= start` & type ranges).
+                    // Sound fallback if widening did not stabilize in 8 iterations.
                     if !converged {
                         loop_head = entry.clone();
                         for &mv in &modified_vars {
@@ -799,13 +876,14 @@ impl<'a> FnVerifier<'a> {
                         }
                     }
 
-                    // First check invariant preservation on a dry clone BEFORE allowing `unchecked = true`!
-                    let mut invs_sound = entry_invs_ok;
-                    if entry_invs_ok && !invariants.is_empty() {
+                    // Jointly-inductive preservation fixed point (`LLP 0018.000 §1.1`, Astra Pass 2 #1):
+                    // drop any failing invariant and re-check the surviving set until jointly inductive!
+                    let mut surviving = entry_valid;
+                    while !surviving.is_empty() {
                         let mut check_oct = loop_head.clone();
                         assume_lt_expr(&mut check_oct, iv_v, end, &self.vmap);
-                        for inv in invariants.iter() {
-                            assume_cond(&mut check_oct, inv, true, &self.vmap);
+                        for &ii in &surviving {
+                            assume_cond(&mut check_oct, &invariants[ii], true, &self.vmap);
                         }
                         let mut dry = body.clone();
                         let saved_tot = self.checks_total;
@@ -821,30 +899,34 @@ impl<'a> FnVerifier<'a> {
                             check_oct = check_oct.join(&cs);
                         }
                         check_oct.assign_increment(iv_v, 1);
-                        for inv in invariants.iter() {
-                            if !self.entails_cond(&check_oct, inv) {
-                                invs_sound = false;
+                        let mut next_surv = Vec::new();
+                        for &ii in &surviving {
+                            if self.entails_cond(&check_oct, &invariants[ii]) {
+                                next_surv.push(ii);
+                            } else {
                                 self.residuals.push(ResidualObligation {
                                     fn_name: self.fn_name.clone(),
                                     priority: FailurePriority::LoopPreservation,
                                     kind: "loop_invariant_preservation",
-                                    span: inv.span(),
+                                    span: invariants[ii].span(),
                                     detail: "loop invariant not preserved at back-edge".into(),
                                     known_facts: self.vmap.format_facts(&check_oct),
                                     hint: "Strengthen invariant or check counter increment.".into(),
                                 });
                             }
                         }
+                        if next_surv.len() == surviving.len() {
+                            break;
+                        }
+                        surviving = next_surv;
                     }
 
-                    // Final check pass on real `body` — ONLY assumes proved-sound invariants!
+                    // Final check pass on real `body` — ONLY assumes jointly-inductive `surviving` invariants!
+                    for &ii in &surviving {
+                        assume_cond(&mut loop_head, &invariants[ii], true, &self.vmap);
+                    }
                     let mut body_oct = loop_head.clone();
                     assume_lt_expr(&mut body_oct, iv_v, end, &self.vmap);
-                    if invs_sound {
-                        for inv in invariants.iter() {
-                            assume_cond(&mut body_oct, inv, true, &self.vmap);
-                        }
-                    }
                     let mut final_breaks = Vec::new();
                     let mut final_conts = Vec::new();
                     self.exec_stmts_flow(body, &mut body_oct, &mut final_breaks, &mut final_conts);
@@ -865,18 +947,19 @@ impl<'a> FnVerifier<'a> {
                 IrStmt::While {
                     cond,
                     invariants,
+                    decreases,
                     body,
                     span,
-                    ..
                 } => {
                     self.record_line(*span, oct);
                     let modified_vars = collect_modified_vars(body, &self.vmap);
 
-                    // Check invariants on entry.
-                    let mut entry_invs_ok = true;
-                    for inv in invariants.iter() {
-                        if !self.entails_cond(oct, inv) {
-                            entry_invs_ok = false;
+                    // Check invariants on entry (`LoopEntry`).
+                    let mut entry_valid: Vec<usize> = Vec::new();
+                    for (idx, inv) in invariants.iter().enumerate() {
+                        if self.entails_cond(oct, inv) {
+                            entry_valid.push(idx);
+                        } else {
                             self.residuals.push(ResidualObligation {
                                 fn_name: self.fn_name.clone(),
                                 priority: FailurePriority::LoopEntry,
@@ -889,7 +972,7 @@ impl<'a> FnVerifier<'a> {
                         }
                     }
 
-                    // Sound widening fixpoint for `while` loops!
+                    // Sound widening fixpoint for `while` loops — NEVER assumes unproved invariants!
                     let entry = oct.clone();
                     let mut widened = UnclosedOctagon::from_closed(entry.clone());
                     let mut loop_head = entry.clone();
@@ -897,11 +980,6 @@ impl<'a> FnVerifier<'a> {
                     for iter in 0..8 {
                         let mut body_state = loop_head.clone();
                         assume_cond(&mut body_state, cond, true, &self.vmap);
-                        if entry_invs_ok {
-                            for inv in invariants.iter() {
-                                assume_cond(&mut body_state, inv, true, &self.vmap);
-                            }
-                        }
                         let mut dry = body.clone();
                         let saved_tot = self.checks_total;
                         let saved_del = self.checks_deleted;
@@ -929,10 +1007,103 @@ impl<'a> FnVerifier<'a> {
                         }
                     }
                     if !converged {
-                        loop_head = entry;
+                        loop_head = entry.clone();
                         for &mv in &modified_vars {
                             loop_head.forget(mv);
                             reseed_var_type_bounds(&mut loop_head, mv, self.locals, &self.vmap);
+                        }
+                    }
+
+                    // Jointly-inductive preservation fixed point for `while` invariants (`LLP 0018.000 §1.1`)!
+                    let mut surviving = entry_valid;
+                    while !surviving.is_empty() {
+                        let mut check_oct = loop_head.clone();
+                        assume_cond(&mut check_oct, cond, true, &self.vmap);
+                        for &ii in &surviving {
+                            assume_cond(&mut check_oct, &invariants[ii], true, &self.vmap);
+                        }
+                        let mut dry = body.clone();
+                        let saved_tot = self.checks_total;
+                        let saved_del = self.checks_deleted;
+                        let saved_res = self.residuals.len();
+                        let mut br = Vec::new();
+                        let mut cn = Vec::new();
+                        self.exec_stmts_flow(&mut dry, &mut check_oct, &mut br, &mut cn);
+                        self.checks_total = saved_tot;
+                        self.checks_deleted = saved_del;
+                        self.residuals.truncate(saved_res);
+                        for cs in cn {
+                            check_oct = check_oct.join(&cs);
+                        }
+                        let mut next_surv = Vec::new();
+                        for &ii in &surviving {
+                            if self.entails_cond(&check_oct, &invariants[ii]) {
+                                next_surv.push(ii);
+                            } else {
+                                self.residuals.push(ResidualObligation {
+                                    fn_name: self.fn_name.clone(),
+                                    priority: FailurePriority::LoopPreservation,
+                                    kind: "loop_invariant_preservation",
+                                    span: invariants[ii].span(),
+                                    detail: "while invariant not preserved at back-edge".into(),
+                                    known_facts: self.vmap.format_facts(&check_oct),
+                                    hint: "Ensure the loop body preserves the invariant on every iteration.".into(),
+                                });
+                            }
+                        }
+                        if next_surv.len() == surviving.len() {
+                            break;
+                        }
+                        surviving = next_surv;
+                    }
+                    for &ii in &surviving {
+                        assume_cond(&mut loop_head, &invariants[ii], true, &self.vmap);
+                    }
+
+                    // Verify `decreases:` termination measure when present (`m >= 0` & strictly decreases)!
+                    if let Some(dec) = decreases {
+                        let nonneg = eval_interval(dec, &loop_head, &self.vmap)
+                            .and_then(|(lo, _)| lo)
+                            .is_some_and(|lo| lo >= 0);
+                        let mut dec_ok = false;
+                        if nonneg {
+                            if let Some((dv, _)) = eval_var_plus_const(dec, &self.vmap) {
+                                // Check that `body` strictly decreases `dv` by comparing before/after!
+                                let mut dec_before = loop_head.clone();
+                                assume_cond(&mut dec_before, cond, true, &self.vmap);
+                                let before_hi = dec_before.bounds(dv).1;
+                                let mut dry = body.clone();
+                                let saved_tot = self.checks_total;
+                                let saved_del = self.checks_deleted;
+                                let saved_res = self.residuals.len();
+                                let mut br = Vec::new();
+                                let mut cn = Vec::new();
+                                self.exec_stmts_flow(&mut dry, &mut dec_before, &mut br, &mut cn);
+                                self.checks_total = saved_tot;
+                                self.checks_deleted = saved_del;
+                                self.residuals.truncate(saved_res);
+                                for cs in cn {
+                                    dec_before = dec_before.join(&cs);
+                                }
+                                // Check direct monotonic decrease (`after_hi < before_hi` or simple decrement stmt).
+                                let after_hi = dec_before.bounds(dv).1;
+                                if let (Some(bh), Some(ah)) = (before_hi, after_hi) {
+                                    if ah < bh {
+                                        dec_ok = true;
+                                    }
+                                }
+                            }
+                        }
+                        if !dec_ok {
+                            self.residuals.push(ResidualObligation {
+                                fn_name: self.fn_name.clone(),
+                                priority: FailurePriority::LoopPreservation,
+                                kind: "decreases_measure",
+                                span: dec.span(),
+                                detail: "could not prove `decreases` measure is non-negative and strictly decreasing".into(),
+                                known_facts: self.vmap.format_facts(&loop_head),
+                                hint: "Prove the measure decreases strictly every iteration or declare `facets: fuel`.".into(),
+                            });
                         }
                     }
 
@@ -998,6 +1169,7 @@ impl<'a> FnVerifier<'a> {
                     if let Some(v) = value {
                         self.check_pure_expr(v, oct);
                     }
+                    self.check_ensures_at_exit(value.as_ref(), oct, *span);
                     *oct = ClosedOctagon::bottom(self.vmap.n());
                 }
                 IrStmt::Give { value, span } => {
@@ -1020,260 +1192,6 @@ impl<'a> FnVerifier<'a> {
                     cont_states.push(oct.clone());
                     *oct = ClosedOctagon::bottom(self.vmap.n());
                 }
-            }
-        }
-    }
-
-    fn check_pure_expr(&mut self, expr: &mut PureExpr, oct: &ClosedOctagon) {
-        match expr {
-            PureExpr::Binary {
-                op,
-                lhs,
-                rhs,
-                ty,
-                unchecked,
-                span,
-            } => {
-                if *op == BinOp::And {
-                    self.check_pure_expr(lhs, oct);
-                    let mut rhs_oct = oct.clone();
-                    assume_cond(&mut rhs_oct, lhs, true, &self.vmap);
-                    if !rhs_oct.is_bottom() {
-                        self.check_pure_expr(rhs, &rhs_oct);
-                    }
-                    return;
-                }
-                if *op == BinOp::Or {
-                    self.check_pure_expr(lhs, oct);
-                    let mut rhs_oct = oct.clone();
-                    assume_cond(&mut rhs_oct, lhs, false, &self.vmap);
-                    if !rhs_oct.is_bottom() {
-                        self.check_pure_expr(rhs, &rhs_oct);
-                    }
-                    return;
-                }
-                self.check_pure_expr(lhs, oct);
-                self.check_pure_expr(rhs, oct);
-                let is_trapping_arith = matches!(
-                    op,
-                    BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Rem
-                );
-                if is_trapping_arith && ty.is_int() {
-                    self.checks_total += 1;
-                    if self.prove_arith_no_trap(*op, lhs, rhs, *ty, oct) {
-                        *unchecked = true;
-                        self.checks_deleted += 1;
-                    } else {
-                        self.residuals.push(ResidualObligation {
-                            fn_name: self.fn_name.clone(),
-                            priority: FailurePriority::BoundsOrOverflow,
-                            kind: "arith_overflow",
-                            span: *span,
-                            detail: format!("cannot prove `{op:?}` does not overflow/trap on `{ty:?}`"),
-                            known_facts: self.vmap.format_facts(oct),
-                            hint: "Add an upper/lower bound in `requires:`/`invariant`, or use explicit wrapping (`+%`, `-%`, `*%`).".into(),
-                        });
-                    }
-                }
-            }
-            PureExpr::Unary { expr: inner, .. } => self.check_pure_expr(inner, oct),
-            PureExpr::FieldGet { base, .. } => self.check_pure_expr(base, oct),
-            PureExpr::RecordLit { fields, .. } | PureExpr::SumLit { fields, .. } => {
-                for fe in fields {
-                    self.check_pure_expr(fe, oct);
-                }
-            }
-            _ => {}
-        }
-    }
-
-    fn prove_arith_no_trap(
-        &mut self,
-        op: BinOp,
-        lhs: &PureExpr,
-        rhs: &PureExpr,
-        ty: Ty,
-        oct: &ClosedOctagon,
-    ) -> bool {
-        let Ty::Scalar(s) = ty else { return false };
-        let Some((tlo, thi)) = s.bounds() else {
-            return false;
-        };
-        let (Some((Some(alo), Some(ahi))), Some((Some(blo), Some(bhi)))) = (
-            eval_interval(lhs, oct, &self.vmap),
-            eval_interval(rhs, oct, &self.vmap),
-        ) else {
-            return false;
-        };
-        match op {
-            BinOp::Add => alo.checked_add(blo).is_some_and(|v| v >= tlo)
-                && ahi.checked_add(bhi).is_some_and(|v| v <= thi),
-            BinOp::Sub => {
-                // Also handle relational `a >= b` for unsigned `a - b`!
-                if alo.checked_sub(bhi).is_some_and(|v| v >= tlo)
-                    && ahi.checked_sub(blo).is_some_and(|v| v <= thi)
-                {
-                    return true;
-                }
-                if !s.is_signed() {
-                    if let (Some(av), Some(bv)) = (expr_as_var(lhs, &self.vmap), expr_as_var(rhs, &self.vmap)) {
-                        if oct.diff_upper(bv, av).is_some_and(|d| d <= 0) && ahi <= thi {
-                            return true;
-                        }
-                    }
-                }
-                false
-            }
-            BinOp::Mul => {
-                let prods = [
-                    alo.checked_mul(blo),
-                    alo.checked_mul(bhi),
-                    ahi.checked_mul(blo),
-                    ahi.checked_mul(bhi),
-                ];
-                prods
-                    .iter()
-                    .all(|p| p.is_some_and(|v| v >= tlo && v <= thi))
-            }
-            BinOp::Div | BinOp::Rem => {
-                let nonzero = blo > 0 || bhi < 0;
-                let no_min_div_neg1 = !s.is_signed() || alo > tlo || blo > -1 || bhi < -1;
-                nonzero && no_min_div_neg1
-            }
-            _ => true,
-        }
-    }
-
-    fn prove_in_bounds(
-        &mut self,
-        slice: LocalId,
-        index: &PureExpr,
-        width: i128,
-        oct: &ClosedOctagon,
-        span: Span,
-        op_name: &str,
-    ) -> bool {
-        self.checks_total += 1;
-        let Some(&len_v) = self.vmap.len_var.get(&slice) else {
-            self.residuals.push(ResidualObligation {
-                fn_name: self.fn_name.clone(),
-                priority: FailurePriority::BoundsOrOverflow,
-                kind: "bounds_check",
-                span,
-                detail: format!("{op_name}: slice length not tracked in octagon pack"),
-                known_facts: self.vmap.format_facts(oct),
-                hint: "Keep hot slices within the first 24 variables or hoist length.".into(),
-            });
-            return false;
-        };
-
-        // 1. Direct octagon check for `idx` = `var + c`: prove `var + c >= 0` and `var - len <= -(c + width)`.
-        if let Some((iv, c)) = eval_var_plus_const(index, &self.vmap) {
-            let nonneg = oct.bounds(iv).0.is_some_and(|lo| lo + c >= 0);
-            let upper = oct.diff_upper(iv, len_v).is_some_and(|d| d <= -(c + width));
-            if nonneg && upper {
-                self.checks_deleted += 1;
-                return true;
-            }
-        }
-        // 1b. Handle wrapping `var +% c` when `var >= 0` and `var <= len - (c + width)` (no u32 wrap!).
-        if let PureExpr::Binary {
-            op: BinOp::WrapAdd,
-            lhs,
-            rhs,
-            ..
-        } = index
-        {
-            if let (Some(iv), PureExpr::Int(c, _, _)) = (expr_as_var(lhs, &self.vmap), rhs.as_ref())
-            {
-                let nonneg = oct.bounds(iv).0.is_some_and(|lo| lo >= 0) && *c >= 0;
-                let upper = oct.diff_upper(iv, len_v).is_some_and(|d| d <= -(*c + width));
-                if nonneg && upper {
-                    self.checks_deleted += 1;
-                    return true;
-                }
-            }
-        }
-        // 2. Constant index check `0 <= k` and `k + width <= len`.
-        if let Some((Some(lo), Some(hi))) = eval_interval(index, oct, &self.vmap) {
-            if lo >= 0 {
-                if let Some(len_lo) = oct.bounds(len_v).0 {
-                    if hi + width <= len_lo {
-                        self.checks_deleted += 1;
-                        return true;
-                    }
-                }
-            }
-        }
-        // 3. Farkas linear-combination fallback (`sum(c_i * x_i) - len <= -width`).
-        if let Some((terms, c)) = eval_linear_form(index, &self.vmap) {
-            let mut goal_terms = terms;
-            goal_terms.push((len_v, -1));
-            let goal = LinIneq::from_terms(goal_terms, -(c + width));
-            let hyps = self.vmap.collect_lin_hyps(oct);
-            if let Some(cert) = prove_farkas(&hyps, &goal) {
-                let nonneg = eval_interval(index, oct, &self.vmap)
-                    .and_then(|(lo, _)| lo)
-                    .is_some_and(|lo| lo >= 0);
-                if nonneg {
-                    self.farkas_certs.push(cert);
-                    self.checks_deleted += 1;
-                    return true;
-                }
-            }
-        }
-
-        let sname = &self.locals[slice.0 as usize].name;
-        self.residuals.push(ResidualObligation {
-            fn_name: self.fn_name.clone(),
-            priority: FailurePriority::BoundsOrOverflow,
-            kind: "bounds_check",
-            span,
-            detail: format!("{op_name}: could not prove `0 <= idx` and `idx + {width} <= {sname}.len`"),
-            known_facts: self.vmap.format_facts(oct),
-            hint: format!("Add `requires: {sname}.len >= ...` or a loop `invariant` bounding the index."),
-        });
-        false
-    }
-
-    fn apply_var_assign(&self, dst_v: usize, value: &PureExpr, oct: &mut ClosedOctagon) {
-        // Fast path: invertible `x <- x + c` preserves tight closure in `O(N)`!
-        if let Some((v, c)) = eval_var_plus_const(value, &self.vmap) {
-            if v == dst_v {
-                oct.assign_increment(dst_v, c);
-                return;
-            }
-            // Non-invertible `x <- y + c`: `oct` is already tightly closed, so forget then relate.
-            oct.forget(dst_v);
-            oct.add_eq_offset(dst_v, v, c);
-            return;
-        }
-        // Constant or general interval assignment — clamp to declared scalar type bounds!
-        let iv = eval_interval(value, oct, &self.vmap);
-        oct.forget(dst_v);
-        reseed_var_type_bounds(oct, dst_v, self.locals, &self.vmap);
-        if let Some((lo, hi)) = iv {
-            if let Some(l) = lo {
-                oct.add_lower(dst_v, l);
-            }
-            if let Some(h) = hi {
-                oct.add_upper(dst_v, h);
-            }
-        }
-    }
-
-    fn entails_cond(&self, oct: &ClosedOctagon, cond: &PureExpr) -> bool {
-        match cond {
-            PureExpr::Binary {
-                op: BinOp::And,
-                lhs,
-                rhs,
-                ..
-            } => self.entails_cond(oct, lhs) && self.entails_cond(oct, rhs),
-            _ => {
-                let mut neg = oct.clone();
-                assume_cond(&mut neg, cond, false, &self.vmap);
-                neg.is_bottom()
             }
         }
     }

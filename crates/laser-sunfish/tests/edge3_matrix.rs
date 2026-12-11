@@ -329,6 +329,7 @@ int main(void) {
                 force_all_checks: true,
                 static_internal: idx != caller_idx,
                 header_inline: false,
+                ..EmitOptions::default()
             },
         );
         let obj = tmp.join(format!("san_{idx}.o"));

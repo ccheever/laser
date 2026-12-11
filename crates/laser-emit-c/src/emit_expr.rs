@@ -228,14 +228,16 @@ impl<'a> CEmitter<'a> {
                         let tid = self.next_tmp();
                         let _ = writeln!(self.c, "{pad}int32_t _ng_{tid} = 0;");
                         let _ = writeln!(self.c, "{pad}uint32_t _ngs_{tid} = laser_i32_neg_checked({inner}, &_ng_{tid});");
-                        let _ = writeln!(self.c, "{pad}if (_ngs_{tid} != LASER_OK) return _ngs_{tid};");
+                        let trap_stmt = self.emit_trap_return(&format!("_ngs_{tid}"), f);
+                        let _ = writeln!(self.c, "{pad}if (_ngs_{tid} != LASER_OK) {{ {trap_stmt} }}");
                         format!("_ng_{tid}")
                     }
                     UnaryOp::Neg if *ty == Ty::Scalar(ScalarTy::I64) => {
                         let tid = self.next_tmp();
                         let _ = writeln!(self.c, "{pad}int64_t _ng_{tid} = 0;");
                         let _ = writeln!(self.c, "{pad}uint32_t _ngs_{tid} = laser_i64_neg_checked({inner}, &_ng_{tid});");
-                        let _ = writeln!(self.c, "{pad}if (_ngs_{tid} != LASER_OK) return _ngs_{tid};");
+                        let trap_stmt = self.emit_trap_return(&format!("_ngs_{tid}"), f);
+                        let _ = writeln!(self.c, "{pad}if (_ngs_{tid} != LASER_OK) {{ {trap_stmt} }}");
                         format!("_ng_{tid}")
                     }
                     UnaryOp::Neg => format!("(-({inner}))"),
@@ -260,6 +262,26 @@ impl<'a> CEmitter<'a> {
                 unchecked,
                 ..
             } => {
+                // Short-circuit `&&` / `||` MUST evaluate `rhs` ONLY when `lhs` permits it so
+                // checked arithmetic / div-by-zero inside `rhs` never traps eagerly (`LLP 0018.000 §1.1`)!
+                if matches!(op, BinOp::And | BinOp::Or) {
+                    let l = self.emit_checked_expr(lhs, f, indent);
+                    let tid = self.next_tmp();
+                    if *op == BinOp::And {
+                        let _ = writeln!(self.c, "{pad}bool _sc_{tid} = ({l});");
+                        let _ = writeln!(self.c, "{pad}if (_sc_{tid}) {{");
+                        let r = self.emit_checked_expr(rhs, f, indent + 1);
+                        let _ = writeln!(self.c, "{pad}    _sc_{tid} = ({r});");
+                        let _ = writeln!(self.c, "{pad}}}");
+                    } else {
+                        let _ = writeln!(self.c, "{pad}bool _sc_{tid} = ({l});");
+                        let _ = writeln!(self.c, "{pad}if (!_sc_{tid}) {{");
+                        let r = self.emit_checked_expr(rhs, f, indent + 1);
+                        let _ = writeln!(self.c, "{pad}    _sc_{tid} = ({r});");
+                        let _ = writeln!(self.c, "{pad}}}");
+                    }
+                    return format!("_sc_{tid}");
+                }
                 let l = self.emit_checked_expr(lhs, f, indent);
                 let r = self.emit_checked_expr(rhs, f, indent);
                 match op {
@@ -284,8 +306,24 @@ impl<'a> CEmitter<'a> {
                         Ty::Scalar(ScalarTy::I64) => format!("laser_i64_mul_wrap({l}, {r})"),
                         _ => format!("laser_u32_mul_wrap({l}, {r})"),
                     },
+                    BinOp::Shl => match ty {
+                        Ty::Scalar(ScalarTy::U8) => format!("((uint8_t)((uint32_t)({l}) << ((uint32_t)({r}) & 7u)))"),
+                        Ty::Scalar(ScalarTy::U32) => format!("((uint32_t)({l}) << ((uint32_t)({r}) & 31u))"),
+                        Ty::Scalar(ScalarTy::I32) => format!("((int32_t)((uint32_t)({l}) << ((uint32_t)({r}) & 31u)))"),
+                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("((uint64_t)({l}) << ((uint32_t)({r}) & 63u))"),
+                        Ty::Scalar(ScalarTy::I64) => format!("((int64_t)((uint64_t)({l}) << ((uint32_t)({r}) & 63u)))"),
+                        _ => format!("((uint32_t)({l}) << ((uint32_t)({r}) & 31u))"),
+                    },
+                    BinOp::Shr => match ty {
+                        Ty::Scalar(ScalarTy::U8) => format!("((uint8_t)((uint32_t)({l}) >> ((uint32_t)({r}) & 7u)))"),
+                        Ty::Scalar(ScalarTy::U32) => format!("((uint32_t)({l}) >> ((uint32_t)({r}) & 31u))"),
+                        Ty::Scalar(ScalarTy::I32) => format!("((int32_t)((uint32_t)({l}) >> ((uint32_t)({r}) & 31u)))"),
+                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("((uint64_t)({l}) >> ((uint32_t)({r}) & 63u))"),
+                        Ty::Scalar(ScalarTy::I64) => format!("((int64_t)((uint64_t)({l}) >> ((uint32_t)({r}) & 63u)))"),
+                        _ => format!("((uint32_t)({l}) >> ((uint32_t)({r}) & 31u))"),
+                    },
                     BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Rem if ty.is_int() => {
-                        if *unchecked && !self.opts.force_all_checks {
+                        if *unchecked && !self.opts.force_all_checks && !self.opts.audit_deleted_checks {
                             self.checks_elided += 1;
                             let sym = match op {
                                 BinOp::Add => "+",
@@ -297,7 +335,12 @@ impl<'a> CEmitter<'a> {
                             };
                             format!("(({l}) {sym} ({r}))")
                         } else {
-                            self.checks_emitted += 1;
+                            let is_audit_only = *unchecked && !self.opts.force_all_checks && self.opts.audit_deleted_checks;
+                            if is_audit_only {
+                                self.checks_elided += 1;
+                            } else {
+                                self.checks_emitted += 1;
+                            }
                             let tid = self.next_tmp();
                             let cty = c_ty(*ty, self.module);
                             let helper = match (ty, op) {
@@ -333,9 +376,15 @@ impl<'a> CEmitter<'a> {
                                 self.c,
                                 "{pad}uint32_t _cks_{tid} = {helper}({l}, {r}, &_ck_{tid});"
                             );
+                            let trap_code = if is_audit_only {
+                                "LASER_TRAP_UNSOUND_DELETION".to_string()
+                            } else {
+                                format!("_cks_{tid}")
+                            };
+                            let trap_stmt = self.emit_trap_return(&trap_code, f);
                             let _ = writeln!(
                                 self.c,
-                                "{pad}if (_cks_{tid} != LASER_OK) return _cks_{tid};"
+                                "{pad}if (_cks_{tid} != LASER_OK) {{ {trap_stmt} }}"
                             );
                             format!("_ck_{tid}")
                         }
@@ -412,18 +461,96 @@ impl<'a> CEmitter<'a> {
         }
     }
 
-    pub(crate) fn emit_pure_expr(&self, expr: &PureExpr, f: &IrFunction) -> Option<String> {
+    /// Emit a fail-closed runtime `requires:` guard expression (`LLP 0018.000 §1.1`).
+    /// Handles pointer parameters (`*l_i` / `l_i->len`), casts, unary ops, field gets, and
+    /// container lengths cleanly; returns `false` (fail-closed trap!) for any unemittable form.
+    pub(crate) fn emit_contract_expr(
+        &self,
+        expr: &PureExpr,
+        f: &IrFunction,
+        param_override: Option<(&[LocalId], &[String], &[Option<String>])>,
+    ) -> String {
         match expr {
-            PureExpr::Int(n, _, _) => Some(format!("{n}")),
-            PureExpr::Bool(b, _) => Some(if *b { "true" } else { "false" }.into()),
-            PureExpr::Local(lid, _, _) => Some(format!("l_{}", lid.0)),
-            PureExpr::SliceLen { slice, .. } => Some(format!("l_{}.len", slice.0)),
+            PureExpr::Int(n, ty, _) => match ty {
+                Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => format!("UINT64_C({n})"),
+                Ty::Scalar(ScalarTy::I64) => format!("INT64_C({n})"),
+                Ty::Scalar(ScalarTy::U32) => format!("{n}u"),
+                Ty::Scalar(ScalarTy::U8) => format!("(uint8_t){n}u"),
+                _ => format!("{n}"),
+            },
+            PureExpr::Bool(b, _) => if *b { "true" } else { "false" }.into(),
+            PureExpr::Byte(b, _) => format!("(uint8_t){b}u"),
+            PureExpr::Local(lid, _, _) => {
+                if let Some((cparams, cvals, _)) = param_override {
+                    if let Some(pos) = cparams.iter().position(|&p| p == *lid) {
+                        return cvals[pos].clone();
+                    }
+                }
+                if self.is_ptr_param(*lid, f) {
+                    format!("(*l_{})", lid.0)
+                } else {
+                    format!("l_{}", lid.0)
+                }
+            }
+            PureExpr::SliceLen { slice, .. } => {
+                if let Some((cparams, _, clens)) = param_override {
+                    if let Some(pos) = cparams.iter().position(|&p| p == *slice) {
+                        if let Some(ref le) = clens[pos] {
+                            return le.clone();
+                        }
+                    }
+                }
+                if let Ty::FixedArray { len, .. } = f.locals[slice.0 as usize].ty {
+                    format!("{len}u")
+                } else {
+                    format!("l_{}.len", slice.0)
+                }
+            }
+            PureExpr::ContainerLen { container, .. } => {
+                if let Some((cparams, _, clens)) = param_override {
+                    if let Some(pos) = cparams.iter().position(|&p| p == *container) {
+                        if let Some(ref le) = clens[pos] {
+                            return le.clone();
+                        }
+                    }
+                }
+                if self.is_ptr_param(*container, f) {
+                    format!("l_{}->len", container.0)
+                } else {
+                    format!("l_{}.len", container.0)
+                }
+            }
+            PureExpr::FieldGet {
+                base,
+                record,
+                field_idx,
+                ..
+            } => {
+                let fname = &self.module.record(*record).fields[*field_idx as usize].name;
+                let b = self.emit_contract_expr(base, f, param_override);
+                format!("({b}).{fname}")
+            }
+            PureExpr::Cast { expr: inner, to, .. } => {
+                let v = self.emit_contract_expr(inner, f, param_override);
+                format!("(({})({v}))", c_ty(Ty::Scalar(*to), self.module))
+            }
+            PureExpr::Unary { op, expr: inner, .. } => {
+                let v = self.emit_contract_expr(inner, f, param_override);
+                match op {
+                    UnaryOp::Not => format!("(!({v}))"),
+                    UnaryOp::Neg => format!("(-({v}))"),
+                    UnaryOp::BitNot => format!("(~({v}))"),
+                }
+            }
             PureExpr::Binary { op, lhs, rhs, .. } => {
-                let l = self.emit_pure_expr(lhs, f)?;
-                let r = self.emit_pure_expr(rhs, f)?;
+                let l = self.emit_contract_expr(lhs, f, param_override);
+                let r = self.emit_contract_expr(rhs, f, param_override);
                 let sym = match op {
-                    BinOp::Add => "+",
-                    BinOp::Sub => "-",
+                    BinOp::Add | BinOp::WrapAdd => "+",
+                    BinOp::Sub | BinOp::WrapSub => "-",
+                    BinOp::Mul | BinOp::WrapMul => "*",
+                    BinOp::Div => "/",
+                    BinOp::Rem => "%",
                     BinOp::Eq => "==",
                     BinOp::Ne => "!=",
                     BinOp::Lt => "<",
@@ -432,11 +559,16 @@ impl<'a> CEmitter<'a> {
                     BinOp::Ge => ">=",
                     BinOp::And => "&&",
                     BinOp::Or => "||",
-                    _ => return None,
+                    BinOp::BitAnd => "&",
+                    BinOp::BitOr => "|",
+                    BinOp::BitXor => "^",
+                    BinOp::Shl => "<<",
+                    BinOp::Shr => ">>",
                 };
-                Some(format!("(({l}) {sym} ({r}))"))
+                format!("(({l}) {sym} ({r}))")
             }
-            _ => None,
+            // Fail closed: any unemittable contract form traps rather than silently vanishing!
+            _ => "false".into(),
         }
     }
 }

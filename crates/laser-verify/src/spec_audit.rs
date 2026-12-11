@@ -65,7 +65,13 @@ pub fn audit_spec_vacuity(module: &IrModule) -> Vec<Diagnostic> {
                 }
             }
             if let Some(&lv) = vmap.len_var.get(&pid) {
-                oct.add_range(lv, 0, i32::MAX as i128);
+                match l.ty {
+                    Ty::FixedArray { len, .. } => oct.add_range(lv, len as i128, len as i128),
+                    Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => {
+                        oct.add_range(lv, 0, i32::MAX as i128);
+                    }
+                    _ => oct.add_range(lv, 0, u32::MAX as i128),
+                }
             }
         }
         for req in &f.requires {

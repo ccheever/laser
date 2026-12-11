@@ -56,6 +56,8 @@ pub struct ExportedFn {
     pub ret_ty: Ty,
     pub facets: FacetSet,
     pub certify: CertifySet,
+    pub requires: Vec<crate::ir::PureExpr>,
+    pub ensures: Vec<crate::ir::PureExpr>,
 }
 
 /// Complete multi-module elaborated program in strict topological order (deps before dependents).
@@ -142,6 +144,8 @@ pub fn extract_interface(m: &IrModule) -> ModuleInterface {
                     ret_ty: f.ret_ty,
                     facets: f.facets,
                     certify: f.certify,
+                    requires: f.requires.clone(),
+                    ensures: f.ensures.clone(),
                 },
             );
         }

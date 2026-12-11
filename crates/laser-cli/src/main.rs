@@ -520,6 +520,7 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
                 force_all_checks: false,
                 static_internal: true,
                 header_inline: true,
+                ..EmitOptions::default()
             },
         );
         if let Some(parent) = hdr_path.parent() {
@@ -831,6 +832,7 @@ fn cmd_test(args: &[String], json: bool) -> i32 {
                 force_all_checks: false,
                 static_internal: false,
                 header_inline: false,
+                ..EmitOptions::default()
             },
         );
         let checked = emit_module(
@@ -839,6 +841,7 @@ fn cmd_test(args: &[String], json: bool) -> i32 {
                 force_all_checks: true,
                 static_internal: false,
                 header_inline: false,
+                ..EmitOptions::default()
             },
         );
         if let Err(e) =
@@ -869,6 +872,7 @@ fn cmd_test(args: &[String], json: bool) -> i32 {
                     force_all_checks: false,
                     static_internal: !is_entry,
                     header_inline: false,
+                    ..EmitOptions::default()
                 },
             );
             let checked = emit_module(
@@ -877,6 +881,7 @@ fn cmd_test(args: &[String], json: bool) -> i32 {
                     force_all_checks: true,
                     static_internal: !is_entry,
                     header_inline: false,
+                    ..EmitOptions::default()
                 },
             );
             let o1 = tmp.join(format!("m_{idx}_o3.o"));

@@ -73,6 +73,7 @@ pub fn filter_messages(
                 force_all_checks: true,
                 static_internal: true,
                 header_inline: false,
+                ..EmitOptions::default()
             },
         );
         assert!(checked.checks_emitted >= 3);
@@ -244,6 +245,7 @@ pub fn test_tier2_smoke() -> bool {
                 force_all_checks: true,
                 static_internal: true,
                 header_inline: false,
+                ..EmitOptions::default()
             },
         );
         let driver = r#"
@@ -454,6 +456,7 @@ int main(void) {
                 force_all_checks: true,
                 static_internal: true,
                 header_inline: false,
+                ..EmitOptions::default()
             },
         );
         compile_c_to_executable(&format!("{}{driver}", fast.c_source), &fast_bin, "-O3", false)
@@ -598,6 +601,7 @@ pub fn run_all_mutptr() -> u32
                 force_all_checks: true,
                 static_internal: true,
                 header_inline: false,
+                ..EmitOptions::default()
             },
         );
         let b_app_ck = emit_module(
@@ -606,6 +610,7 @@ pub fn run_all_mutptr() -> u32
                 force_all_checks: true,
                 static_internal: true,
                 header_inline: false,
+                ..EmitOptions::default()
             },
         );
         // Verify C header & C source agree on MutPtr (`*`) and NEVER emit `restrict`!
