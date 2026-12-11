@@ -189,6 +189,13 @@ def parseCStmt (fuel : Nat) (s : SExp) : Option CStmt :=
           return .sliceTake (← parseNat ss) (← parseNat ds) (← parseNat srcS) (← parseCExpr fuel' lenS)
       | .list [.atom "flen", ds, ns] => do
           return .fixedLen (← parseNat ds) (← parseInt ns)
+      | .list [.atom "havoc", .list vs] => do
+          let hv ← vs.mapM (fun h => match h with
+            | .list [vS, loS, hiS] => do return (← parseNat vS, ← parseInt loS, ← parseInt hiS)
+            | _ => none)
+          return .havoc hv
+      | .list [.atom "eval", es] => do
+          return .evalOnly (← parseCExpr fuel' es)
       | .list [.atom "if", cs, .list tb, .list eb, js] => do
           return .ifElse (← parseCond fuel' cs)
             (← tb.mapM (parseCStmt fuel')) (← eb.mapM (parseCStmt fuel')) (← parseNat js)
@@ -202,7 +209,7 @@ def parseCStmt (fuel : Nat) (s : SExp) : Option CStmt :=
       | .list [.atom "call", ss, cs, .list as, ds, .list hs, pcs] => do
           let dst ← match ds with | .atom "_" => some none | x => (parseNat x).map some
           let havocs ← hs.mapM (fun h => match h with
-            | .list [vs, ts] => do return (← parseNat vs, ← parseScalarTy ts)
+            | .list [vs, loS, hiS] => do return (← parseNat vs, ← parseInt loS, ← parseInt hiS)
             | _ => none)
           return .call (← parseNat ss) (← parseNat cs) (← as.mapM (parseCExpr fuel')) dst havocs (← parseNat pcs)
       | .list [.atom "ret", vs] => do
@@ -323,6 +330,10 @@ def emitCStmt : CStmt → String
   | .sliceTail s d sl o => s!"(CStmt.sliceTail {s} {d} {sl} {emitCExpr o})"
   | .sliceTake s d sl l => s!"(CStmt.sliceTake {s} {d} {sl} {emitCExpr l})"
   | .fixedLen d n => s!"(CStmt.fixedLen {d} {emitIntLit n})"
+  | .havoc vs =>
+      let vsStr := emitList (vs.map (fun (v, lo, hi) => s!"({v}, {emitIntLit lo}, {emitIntLit hi})"))
+      s!"(CStmt.havoc {vsStr})"
+  | .evalOnly e => s!"(CStmt.evalOnly {emitCExpr e})"
   | .ifElse c tb eb jc =>
       s!"(CStmt.ifElse {emitCond c} {emitList (tb.map emitCStmt)} {emitList (eb.map emitCStmt)} {jc})"
   | .forCounted iv ty st en hc b ec =>
@@ -330,7 +341,7 @@ def emitCStmt : CStmt → String
   | .whileLoop c hc b ec =>
       s!"(CStmt.whileLoop {emitCond c} {hc} {emitList (b.map emitCStmt)} {ec})"
   | .call s cid as dst hs pc =>
-      let hsStr := emitList (hs.map (fun (v, ty) => s!"({v}, {emitScalarTy ty})"))
+      let hsStr := emitList (hs.map (fun (v, lo, hi) => s!"({v}, {emitIntLit lo}, {emitIntLit hi})"))
       s!"(CStmt.call {s} {cid} {emitList (as.map emitCExpr)} {emitOptNat dst} {hsStr} {pc})"
   | .ret none => "(CStmt.ret none)"
   | .ret (some v) => s!"(CStmt.ret (some {emitCExpr v}))"
@@ -366,7 +377,7 @@ def emitKernelReplayLean (mod : ModIr) (w : ModWitness) (mask : CheckMask) : Str
   s!"def checkedWitness : ModWitness := \{ irHash := {repr w.irHash}, specHash := {repr w.specHash}, fnWitnesses := {fwsStr} }\n\n" ++
   s!"def expectedMask : CheckMask := {maskStr}\n\n" ++
   "theorem kernel_replay_mask_ok : checkModuleMask checkedMod checkedWitness = expectedMask := by decide\n\n" ++
-  "#print axioms checkModuleMask_sound\n" ++
+  "#print axioms checkModuleMask_bigstep_sound\n" ++
   "#print axioms kernel_replay_mask_ok\n"
 
 end LaserCheck

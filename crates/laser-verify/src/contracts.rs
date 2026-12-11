@@ -105,12 +105,14 @@ pub(crate) fn subst_contract_args(
             expr: inner,
             ty,
             unchecked,
+            site_id,
             span,
         } => Some(PureExpr::Unary {
             op: *op,
             expr: Box::new(subst_contract_args(inner, callee_params, actual_args)?),
             ty: *ty,
             unchecked: *unchecked,
+            site_id: *site_id,
             span: *span,
         }),
         PureExpr::Binary {
@@ -119,6 +121,7 @@ pub(crate) fn subst_contract_args(
             rhs,
             ty,
             unchecked,
+            site_id,
             span,
         } => Some(PureExpr::Binary {
             op: *op,
@@ -126,6 +129,7 @@ pub(crate) fn subst_contract_args(
             rhs: Box::new(subst_contract_args(rhs, callee_params, actual_args)?),
             ty: *ty,
             unchecked: *unchecked,
+            site_id: *site_id,
             span: *span,
         }),
         PureExpr::ResultVal(t, s) => Some(PureExpr::ResultVal(*t, *s)),
@@ -295,19 +299,21 @@ fn subst_record_fields(
             }
             Some(PureExpr::RecordLit { record: *record, fields: nf, span: *span })
         }
-        PureExpr::Binary { op, lhs, rhs, ty, unchecked, span } => Some(PureExpr::Binary {
+        PureExpr::Binary { op, lhs, rhs, ty, unchecked, site_id, span } => Some(PureExpr::Binary {
             op: *op,
             lhs: Box::new(subst_record_fields(lhs, env, name_env)?),
             rhs: Box::new(subst_record_fields(rhs, env, name_env)?),
             ty: *ty,
             unchecked: *unchecked,
+            site_id: *site_id,
             span: *span,
         }),
-        PureExpr::Unary { op, expr: inner, ty, unchecked, span } => Some(PureExpr::Unary {
+        PureExpr::Unary { op, expr: inner, ty, unchecked, site_id, span } => Some(PureExpr::Unary {
             op: *op,
             expr: Box::new(subst_record_fields(inner, env, name_env)?),
             ty: *ty,
             unchecked: *unchecked,
+            site_id: *site_id,
             span: *span,
         }),
         PureExpr::Int(_, _, _)

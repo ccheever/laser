@@ -70,8 +70,24 @@ pub(crate) fn eval_binop(op: BinOp, lv: Val, rv: Val, ty: Ty) -> Result<Val, Pil
             BinOp::BitAnd => Ok(Val::Int(wrap_int(a & b, ty))),
             BinOp::BitOr => Ok(Val::Int(wrap_int(a | b, ty))),
             BinOp::BitXor => Ok(Val::Int(wrap_int(a ^ b, ty))),
-            BinOp::Shl => Ok(Val::Int(wrap_int(a << (b as u32 & 63), ty))),
-            BinOp::Shr => Ok(Val::Int(wrap_int(((a as u64) >> (b as u32 & 63)) as i128, ty))),
+            BinOp::Shl => {
+                let (mask, ua) = match ty {
+                    Ty::Scalar(ScalarTy::U8) => (7u32, (a as u8) as u64),
+                    Ty::Scalar(ScalarTy::U32 | ScalarTy::I32) => (31u32, (a as u32) as u64),
+                    _ => (63u32, a as u64),
+                };
+                let sh = (b as u32) & mask;
+                Ok(Val::Int(wrap_int((ua.wrapping_shl(sh)) as i128, ty)))
+            }
+            BinOp::Shr => {
+                let (mask, ua) = match ty {
+                    Ty::Scalar(ScalarTy::U8) => (7u32, (a as u8) as u64),
+                    Ty::Scalar(ScalarTy::U32 | ScalarTy::I32) => (31u32, (a as u32) as u64),
+                    _ => (63u32, a as u64),
+                };
+                let sh = (b as u32) & mask;
+                Ok(Val::Int(wrap_int((ua >> sh) as i128, ty)))
+            }
             _ => Err(PilotTrap::Unsupported(format!("int op {op:?}"))),
         },
         (Val::Float(a), Val::Float(b)) => match op {

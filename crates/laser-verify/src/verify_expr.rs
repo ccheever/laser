@@ -25,6 +25,7 @@ impl<'a> FnVerifier<'a> {
                 ty,
                 unchecked,
                 span,
+                ..
             } => {
                 if *op == BinOp::And {
                     self.check_pure_expr(lhs, oct);
@@ -74,6 +75,7 @@ impl<'a> FnVerifier<'a> {
                 ty,
                 unchecked,
                 span,
+                ..
             } => {
                 self.check_pure_expr(inner, oct);
                 if *op == laser_syntax::UnaryOp::Neg

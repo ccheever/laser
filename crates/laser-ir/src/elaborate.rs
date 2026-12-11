@@ -43,6 +43,7 @@ pub fn elaborate_source_with_imports(
     let used = std::mem::take(&mut elab.used_imports);
     check_tier0(&mut module);
     crate::drops::insert_explicit_drops(&mut module);
+    crate::site_ids::assign_site_ids(&mut module);
     (module, used)
 }
 

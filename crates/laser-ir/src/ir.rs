@@ -73,6 +73,8 @@ pub enum PureExpr {
         ty: Ty,
         /// Filled by `laser-verify` when signed `UnaryOp::Neg` is proved `> INT_MIN`.
         unchecked: bool,
+        /// Module-unique intrinsic `SiteId` assigned once after elaboration (`LLP 0019.000 §1.1`).
+        site_id: u32,
         span: Span,
     },
     Binary {
@@ -82,6 +84,8 @@ pub enum PureExpr {
         ty: Ty,
         /// Filled by `laser-verify` Tier-1 DBM/Octagons when no-overflow/no-div-zero is proved.
         unchecked: bool,
+        /// Module-unique intrinsic `SiteId` assigned once after elaboration (`LLP 0019.000 §1.1`).
+        site_id: u32,
         span: Span,
     },
     RecordLit {
@@ -219,6 +223,7 @@ pub enum IrStmt {
         slice: LocalId,
         index: PureExpr,
         unchecked: bool,
+        site_id: u32,
         span: Span,
     },
     /// `slice.set(index, value)`.
@@ -227,6 +232,7 @@ pub enum IrStmt {
         index: PureExpr,
         value: PureExpr,
         unchecked: bool,
+        site_id: u32,
         span: Span,
     },
     /// `dst = slice.eq_at(index, literal_bytes)` (zero-alloc byte window compare).
@@ -236,6 +242,7 @@ pub enum IrStmt {
         index: PureExpr,
         needle: Vec<u8>,
         unchecked: bool,
+        site_id: u32,
         span: Span,
     },
     /// `dst = slice.tail(off)` / `ms.tail_mut(off)`: 2-variable Octagon-provable (`0 <= off <= slice.len`).
@@ -245,6 +252,7 @@ pub enum IrStmt {
         off: PureExpr,
         writable: bool,
         unchecked: bool,
+        site_id: u32,
         span: Span,
     },
     /// `dst = slice.take(len)` / `ms.take_mut(len)`: 2-variable Octagon-provable (`0 <= len <= slice.len`).
@@ -254,6 +262,7 @@ pub enum IrStmt {
         len: PureExpr,
         writable: bool,
         unchecked: bool,
+        site_id: u32,
         span: Span,
     },
     /// `dst = fixed_arr.as_slice()` / `fixed_arr.as_mut_slice()`: zero-check lexical view (`dst.len == N`).
@@ -272,6 +281,7 @@ pub enum IrStmt {
         width: u8,
         signed: bool,
         unchecked: bool,
+        site_id: u32,
         span: Span,
     },
     /// Portable 128-bit SIMD unaligned 16-byte load (`dst = v128_load_u(slice, off)`).
@@ -281,6 +291,7 @@ pub enum IrStmt {
         slice: LocalId,
         index: PureExpr,
         unchecked: bool,
+        site_id: u32,
         span: Span,
     },
     /// Portable 128-bit SIMD bitwise OR (`dst = v128_or(a, b)`).
@@ -314,6 +325,7 @@ pub enum IrStmt {
         arena: LocalId,
         index: PureExpr,
         unchecked: bool,
+        site_id: u32,
         span: Span,
     },
     ArenaSet {
@@ -321,6 +333,7 @@ pub enum IrStmt {
         index: PureExpr,
         value: PureExpr,
         unchecked: bool,
+        site_id: u32,
         span: Span,
     },
     /// Tier-2 generational `Pool[T]` lifecycle & operations (`LLP 0014 §2 A2`).
@@ -366,6 +379,7 @@ pub enum IrStmt {
         cage: LocalId,
         offset: PureExpr,
         unchecked: bool,
+        site_id: u32,
         span: Span,
     },
     /// `cage_store_barrier(in cage, offset, value)` (`no_gc` only; emits write barrier).
@@ -374,6 +388,7 @@ pub enum IrStmt {
         offset: PureExpr,
         value: PureExpr,
         unchecked: bool,
+        site_id: u32,
         span: Span,
     },
     Call {
@@ -387,6 +402,7 @@ pub enum IrStmt {
         /// Filled by `laser-verify` when ALL callee `requires:` clauses are proved at this call site!
         /// When `false` and the callee has non-empty `requires:`, `emit.rs` emits call-site guards.
         requires_unchecked: bool,
+        site_id: u32,
         span: Span,
     },
     BuiltinCall {
@@ -397,6 +413,7 @@ pub enum IrStmt {
         on_err_drops: Vec<LocalId>,
         /// Filled by `laser-verify` when ALL imported callee `requires:` clauses are proved here!
         requires_unchecked: bool,
+        site_id: u32,
         span: Span,
     },
     If {

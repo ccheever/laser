@@ -76,6 +76,9 @@ pub struct PilotState<'a> {
     /// Optional multi-module set (`ProgramIr.modules`) for cross-module `__modcall_*` execution.
     program_modules: Option<&'a [IrModule]>,
     fuel_left: u64,
+    /// Optional Lean `Oracle` trace recorder (`I <int>` / `B 0|1` lines matching `Semantics.lean`
+    /// opaque loads, opaque branches, and havocked post-states for `--eval-trace` 4th-arm parity!).
+    trace: Option<Vec<String>>,
 }
 
 /// Mutable view alias provenance (`derived_local -> (root_local, byte/elem offset, len)`).
@@ -87,6 +90,7 @@ impl<'a> PilotState<'a> {
             module,
             program_modules: None,
             fuel_left: fuel_budget,
+            trace: None,
         }
     }
 
@@ -95,6 +99,141 @@ impl<'a> PilotState<'a> {
             module,
             program_modules: Some(modules),
             fuel_left: fuel_budget,
+            trace: None,
+        }
+    }
+
+    /// Execute `fn_name` while recording an `Oracle` trace (`I <int>` / `B 0|1` lines) that
+    /// `laser-lean-check --eval-trace` replays to assert 4th-arm parity on real slice/container/branch
+    /// programs (`LLP 0019.000 §1.1 Stage 5.0c`).
+    pub fn eval_fn_with_trace(&mut self, fn_name: &str, args: &mut [Val]) -> (ExecOutcome, String) {
+        self.trace = Some(Vec::new());
+        let out = self.eval_fn(fn_name, args);
+        let lines = self.trace.take().unwrap_or_default();
+        (out, lines.join("\n"))
+    }
+
+    fn record_int(&mut self, v: i128) {
+        if let Some(t) = &mut self.trace {
+            t.push(format!("I {v}"));
+        }
+    }
+
+    fn record_bool(&mut self, b: bool) {
+        if let Some(t) = &mut self.trace {
+            t.push(if b { "B 1".into() } else { "B 0".into() });
+        }
+    }
+
+    fn cond_is_opaque_in_check_ir(c: &PureExpr) -> bool {
+        match c {
+            PureExpr::Bool(_, _) => false,
+            PureExpr::Unary { op: laser_syntax::UnaryOp::Not, expr, .. } => {
+                Self::cond_is_opaque_in_check_ir(expr)
+            }
+            PureExpr::Binary {
+                op: laser_syntax::BinOp::And | laser_syntax::BinOp::Or,
+                lhs,
+                rhs,
+                ..
+            } => Self::cond_is_opaque_in_check_ir(lhs) || Self::cond_is_opaque_in_check_ir(rhs),
+            PureExpr::Binary {
+                op:
+                    laser_syntax::BinOp::Le
+                    | laser_syntax::BinOp::Lt
+                    | laser_syntax::BinOp::Ge
+                    | laser_syntax::BinOp::Gt
+                    | laser_syntax::BinOp::Eq
+                    | laser_syntax::BinOp::Ne,
+                lhs,
+                rhs,
+                ..
+            } => {
+                !lhs.ty().is_int() || !rhs.ty().is_int()
+            }
+            _ => true,
+        }
+    }
+
+    fn record_cond_trace(&mut self, cond: &PureExpr, f: &IrFunction, env: &[Val]) -> Result<bool, PilotTrap> {
+        match cond {
+            PureExpr::Unary { op: laser_syntax::UnaryOp::Not, expr, .. } => {
+                Ok(!self.record_cond_trace(expr, f, env)?)
+            }
+            PureExpr::Binary { op: laser_syntax::BinOp::And, lhs, rhs, .. } => {
+                let l = self.record_cond_trace(lhs, f, env)?;
+                if !l {
+                    return Ok(false);
+                }
+                self.record_cond_trace(rhs, f, env)
+            }
+            PureExpr::Binary { op: laser_syntax::BinOp::Or, lhs, rhs, .. } => {
+                let l = self.record_cond_trace(lhs, f, env)?;
+                if l {
+                    return Ok(true);
+                }
+                self.record_cond_trace(rhs, f, env)
+            }
+            PureExpr::Binary {
+                op:
+                    laser_syntax::BinOp::Le
+                    | laser_syntax::BinOp::Lt
+                    | laser_syntax::BinOp::Ge
+                    | laser_syntax::BinOp::Gt
+                    | laser_syntax::BinOp::Eq
+                    | laser_syntax::BinOp::Ne,
+                lhs,
+                rhs,
+                ..
+            } => {
+                let lv = self.eval_pure(lhs, f, env, None)?;
+                let rv = self.eval_pure(rhs, f, env, None)?;
+                let res = matches!(self.eval_pure(cond, f, env, None)?, Val::Bool(true));
+                // In `witness.rs`, `FieldGet` or float operands become `(opaque ty)` in `CheckIr`!
+                // Record exact operand values if either side lowers to `(opaque ...)`:
+                if self.trace.is_some() {
+                    let record_side = |e: &PureExpr, v: &Val, t: &mut Vec<String>| {
+                        if matches!(e, PureExpr::FieldGet { .. } | PureExpr::Float(_, _, _)) {
+                            match v {
+                                Val::Int(n) => t.push(format!("I {n}")),
+                                Val::Float(x) => t.push(format!("I {}", x.to_bits() as i128)),
+                                _ => t.push("I 0".into()),
+                            }
+                        } else if let PureExpr::Local(_, ty, _) = e {
+                            if !ty.is_int() {
+                                match v {
+                                    Val::Float(x) => t.push(format!("I {}", x.to_bits() as i128)),
+                                    _ => t.push("I 0".into()),
+                                }
+                            }
+                        }
+                    };
+                    if let Some(t) = &mut self.trace {
+                        // Note `Ge` / `Gt` swap `lhs` and `rhs` in `ser_cond`!
+                        if matches!(
+                            cond,
+                            PureExpr::Binary {
+                                op: laser_syntax::BinOp::Ge | laser_syntax::BinOp::Gt,
+                                ..
+                            }
+                        ) {
+                            record_side(rhs, &rv, t);
+                            record_side(lhs, &lv, t);
+                        } else {
+                            record_side(lhs, &lv, t);
+                            record_side(rhs, &rv, t);
+                        }
+                    }
+                }
+                Ok(res)
+            }
+            _ => {
+                let res = matches!(self.eval_pure(cond, f, env, None)?, Val::Bool(true));
+                if Self::cond_is_opaque_in_check_ir(cond) {
+                    self.record_bool(res);
+                }
+                Ok(res)
+            }
         }
     }
 
@@ -234,6 +373,18 @@ impl<'a> PilotState<'a> {
             match s {
                 IrStmt::Let { dst, value, .. } | IrStmt::Assign { dst, value, .. } => {
                     let val = self.eval_pure(value, f, env, None)?;
+                    if let Val::Int(n) = &val {
+                        let rhs_is_untracked_tmp = matches!(
+                            value,
+                            PureExpr::Local(src, _, _) if f.locals[src.0 as usize].name.starts_with("__t")
+                        );
+                        if (matches!(value, PureExpr::FieldGet { .. }) || rhs_is_untracked_tmp)
+                            && f.locals[dst.0 as usize].ty.is_int()
+                            && !f.locals[dst.0 as usize].name.starts_with("__t")
+                        {
+                            self.record_int(*n);
+                        }
+                    }
                     env[dst.0 as usize] = val;
                     if let PureExpr::Local(src, Ty::Slice { writable: true, .. }, _) = value {
                         if let Some(&alias) = aliases.get(src) {
@@ -289,6 +440,12 @@ impl<'a> PilotState<'a> {
                             return Err(PilotTrap::Unsupported(format!("slice load on {other:?}")));
                         }
                     };
+                    if let Val::Int(n) = &val {
+                        let dst_name = &f.locals[dst.0 as usize].name;
+                        if f.locals[dst.0 as usize].ty.is_int() && !dst_name.starts_with("__t") {
+                            self.record_int(*n);
+                        }
+                    }
                     env[dst.0 as usize] = val;
                 }
                 IrStmt::SliceStore {
@@ -447,7 +604,11 @@ impl<'a> PilotState<'a> {
                     else_body,
                     ..
                 } => {
-                    let b = matches!(self.eval_pure(cond, f, env, None)?, Val::Bool(true));
+                    let b = if self.trace.is_some() {
+                        self.record_cond_trace(cond, f, env)?
+                    } else {
+                        matches!(self.eval_pure(cond, f, env, None)?, Val::Bool(true))
+                    };
                     let flow = if b {
                         self.exec_stmts(then_body, f, env, aliases)?
                     } else {
@@ -493,7 +654,15 @@ impl<'a> PilotState<'a> {
                     body,
                     ..
                 } => {
-                    while matches!(self.eval_pure(cond, f, env, None)?, Val::Bool(true)) {
+                    loop {
+                        let b = if self.trace.is_some() {
+                            self.record_cond_trace(cond, f, env)?
+                        } else {
+                            matches!(self.eval_pure(cond, f, env, None)?, Val::Bool(true))
+                        };
+                        if !b {
+                            break;
+                        }
                         self.charge_fuel()?;
                         for inv in invariants {
                             if !matches!(self.eval_pure(inv, f, env, None)?, Val::Bool(true)) {
@@ -556,7 +725,11 @@ impl<'a> PilotState<'a> {
                     let sv = self.eval_int(scrutinee, f, env)?;
                     let mut matched = false;
                     for arm in arms {
-                        if arm.values.contains(&sv) {
+                        let is_match = arm.values.contains(&sv);
+                        if arm.values.len() != 1 {
+                            self.record_bool(is_match);
+                        }
+                        if is_match {
                             matched = true;
                             let flow = self.exec_stmts(&arm.body, f, env, aliases)?;
                             if !matches!(flow, Flow::Next) {
@@ -719,6 +892,14 @@ impl<'a> PilotState<'a> {
                                     if let PureExpr::Local(lid, _, _) = a {
                                         env[lid.0 as usize] = cvals[i].clone();
                                         Self::sync_view_to_root(*lid, env, aliases);
+                                        match &cvals[i] {
+                                            Val::Int(n) => self.record_int(*n),
+                                            Val::Bytes(b) => self.record_int(b.len() as i128),
+                                            Val::Slice(s) => self.record_int(s.len() as i128),
+                                            Val::Arena { items, .. } => self.record_int(items.len() as i128),
+                                            Val::Pool { len, .. } => self.record_int(*len as i128),
+                                            _ => {}
+                                        }
                                     }
                                 }
                             }
@@ -800,6 +981,9 @@ impl<'a> PilotState<'a> {
                             )));
                         }
                     };
+                    if f.locals[dst.0 as usize].ty.is_int() && !f.locals[dst.0 as usize].name.starts_with("__t") {
+                        self.record_int(val);
+                    }
                     env[dst.0 as usize] = Val::Int(val);
                 }
                 IrStmt::V128LoadU {
@@ -871,6 +1055,7 @@ impl<'a> PilotState<'a> {
                     dst, arena, value, ..
                 } => {
                     let v = self.eval_pure(value, f, env, None)?;
+                    let mut new_arena_len = None;
                     let ok = match &mut env[arena.0 as usize] {
                         Val::Arena {
                             items,
@@ -881,14 +1066,19 @@ impl<'a> PilotState<'a> {
                             if next_len > (i32::MAX as usize)
                                 || (*budget_bytes != 0 && next_len * *elem_bytes > *budget_bytes)
                             {
+                                new_arena_len = Some(items.len() as i128);
                                 false
                             } else {
                                 items.push(v);
+                                new_arena_len = Some(items.len() as i128);
                                 true
                             }
                         }
                         _ => false,
                     };
+                    if let Some(nl) = new_arena_len {
+                        self.record_int(nl);
+                    }
                     if let Some(d) = dst {
                         env[d.0 as usize] = Val::Bool(ok);
                     }
@@ -908,6 +1098,11 @@ impl<'a> PilotState<'a> {
                         }
                         _ => return Err(PilotTrap::Unsupported("arena.get on non-arena".into())),
                     };
+                    if let Val::Int(n) = &v {
+                        if f.locals[dst.0 as usize].ty.is_int() {
+                            self.record_int(*n);
+                        }
+                    }
                     env[dst.0 as usize] = v;
                 }
                 IrStmt::ArenaSet {
@@ -997,6 +1192,11 @@ impl<'a> PilotState<'a> {
                         }
                         _ => return Err(PilotTrap::Unsupported("pool.get on non-pool".into())),
                     };
+                    if let Val::Int(n) = &v {
+                        if f.locals[dst.0 as usize].ty.is_int() {
+                            self.record_int(*n);
+                        }
+                    }
                     env[dst.0 as usize] = v;
                 }
                 IrStmt::PoolUpdate {

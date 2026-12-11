@@ -557,6 +557,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             is_try,
                             on_err_drops: Vec::new(),
                             requires_unchecked: false,
+                            site_id: 0,
                             span: *csp,
                         }));
                         let mut wbody = Vec::new();
@@ -661,6 +662,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
             rhs: Box::new(rhs),
             ty,
             unchecked: false,
+            site_id: 0,
             span,
         }
     }

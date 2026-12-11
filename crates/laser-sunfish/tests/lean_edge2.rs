@@ -519,6 +519,50 @@ pub fn false_ens(in x: u32) -> u32
     let m8 = run_lean_check(&lean_check, &p8, fe_sites, None).unwrap();
     assert!(m8.fn_masks[0].certified_ens.is_empty(), "Mut 8 (false ensures) must NOT certify");
 
+    // Mutation 9 (`LLP 0019.000 Stage 5.0d`): `continue` inside `ForCounted` violating loop
+    // invariant `acc <= i` -> MUST NOT approve OOB `s.at(acc)`!
+    let cont_for_src = r#"
+pub fn bad_for_continue(in s: Slice[u8]) -> u8
+  facets: fuel, no_gc
+{
+  var acc: u32 = 0
+  for i in 0 .. s.len {
+    invariant acc <= i
+    if i == 0 {
+      acc = acc +% 100
+      continue
+    }
+    return s.at(acc)
+  }
+  return 0
+}
+"#;
+    let cf_ir = elaborate_source("cf_mut", cont_for_src);
+    let (cf_lsrw, cf_sites) = build_module_lsrw(&cf_ir, "ir_cf", "spec_cf");
+    let p9 = tmp.join("mut9.lsrw");
+    std::fs::write(&p9, &cf_lsrw).unwrap();
+    let m9 = run_lean_check(&lean_check, &p9, cf_sites, None).unwrap();
+    assert_eq!(m9.approved_sites, 0, "Mut 9 (continue-in-for violating invariant) must NOT approve OOB");
+
+    // Mutation 10 (`LLP 0019.000 Stage 5.0d`): `ArenaPush` mutating `a.len` — stale pre-push
+    // upper bound `a.len <= 0` MUST be havocked so a false post-push proof is rejected!
+    let arena_push_src = r#"
+pub fn arena_push_havoc(in x: u32) -> u32
+  facets: no_gc
+  ensures: result == 0
+{
+  var a: Arena[u32] = arena_new(4096)
+  let _ok: bool = a.push(x)
+  return a.len
+}
+"#;
+    let ap_ir = elaborate_source("ap_mut", arena_push_src);
+    let (ap_lsrw, ap_sites) = build_module_lsrw(&ap_ir, "ir_ap", "spec_ap");
+    let p10 = tmp.join("mut10.lsrw");
+    std::fs::write(&p10, &ap_lsrw).unwrap();
+    let m10 = run_lean_check(&lean_check, &p10, ap_sites, None).unwrap();
+    assert!(m10.fn_masks[0].certified_ens.is_empty(), "Mut 10 (ArenaPush must havoc a.len!) must NOT certify a.len == 0");
+
     // 4. Verify Sunfish `v5` post-verify `ir_hash` cold + warm Edge-2 replay!
     let sf_cache = laser_sunfish::SunfishCache::open_at(tmp.join("sf_v5"), 32 * 1024 * 1024).unwrap();
     let slab_src = std::fs::read_to_string(root.join("examples/slab_scan.lsr")).unwrap();
@@ -537,6 +581,269 @@ pub fn false_ens(in x: u32) -> u32
     assert_eq!(a_cold.ir_hash, a_warm.ir_hash);
     assert_eq!(a_cold.obj_hash, a_warm.obj_hash);
     assert_eq!(mk_warm.approved_sites, mk_warm.total_sites);
+
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
+#[test]
+fn step_50_bigstep_soundness_verifiers_and_trace_replay_4th_arm() {
+    let lean_check = find_lean_check_bin()
+        .expect("laser-lean-check binary missing — run `cd lean/LaserCheck && lake build`");
+    let root = repo_root();
+    let lean_dir = root.join("lean/LaserCheck");
+    let lean_lib = lean_dir.join(".lake/build/lib/lean");
+    let bin_dir = lean_bin_dir();
+    let tmp = std::env::temp_dir().join(format!("laser_step50_{}", std::process::id()));
+    let _ = std::fs::create_dir_all(&tmp);
+
+    // 1. Verify EVERY `.lean` file in `lean/LaserCheck` is `<= 800` LOC and contains ZERO
+    //    `sorry`, `admit`, `native_decide`, `@[extern`, `@[implemented_by`, `axiom`, `unsafe`!
+    let mut lean_files = vec![lean_dir.join("Main.lean"), lean_dir.join("LaserCheck.lean")];
+    for entry in std::fs::read_dir(lean_dir.join("LaserCheck")).unwrap() {
+        let p = entry.unwrap().path();
+        if p.extension().is_some_and(|e| e == "lean") {
+            lean_files.push(p);
+        }
+    }
+    for p in &lean_files {
+        let text = std::fs::read_to_string(p).unwrap();
+        let loc = text.lines().count();
+        assert!(loc <= 800, "{} has {loc} LOC (exceeds 800-LOC Step 5.0 cap)", p.display());
+        let mut in_block_comment = false;
+        for (idx, line) in text.lines().enumerate() {
+            let mut stripped = String::new();
+            let bytes = line.as_bytes();
+            let mut k = 0;
+            while k < bytes.len() {
+                if !in_block_comment && k + 1 < bytes.len() && bytes[k] == b'-' && bytes[k + 1] == b'-' {
+                    break;
+                }
+                if !in_block_comment && k + 1 < bytes.len() && bytes[k] == b'/' && bytes[k + 1] == b'-' {
+                    in_block_comment = true;
+                    k += 2;
+                    continue;
+                }
+                if in_block_comment && k + 1 < bytes.len() && bytes[k] == b'-' && bytes[k + 1] == b'/' {
+                    in_block_comment = false;
+                    k += 2;
+                    continue;
+                }
+                if !in_block_comment {
+                    stripped.push(bytes[k] as char);
+                }
+                k += 1;
+            }
+            for banned in ["sorry", "admit", "native_decide", "@[extern", "@[implemented_by", "axiom ", "unsafe "] {
+                assert!(
+                    !stripped.contains(banned),
+                    "forbidden token `{banned}` in {}:{}: {line}",
+                    p.display(),
+                    idx + 1
+                );
+            }
+        }
+    }
+
+    // 2. Axiom audit (`#print axioms checkModuleMask_bigstep_sound`) == standard 3 axioms ONLY!
+    let axiom_file = tmp.join("AxiomAudit.lean");
+    std::fs::write(
+        &axiom_file,
+        "import LaserCheck.ModuleSoundness\n#print axioms LaserCheck.checkModuleMask_bigstep_sound\n#print axioms LaserCheck.checkModuleMask_fail_closed\n",
+    )
+    .unwrap();
+    let aout = Command::new(bin_dir.join("lean"))
+        .arg(&axiom_file)
+        .env("LEAN_PATH", &lean_lib)
+        .output()
+        .expect("run lean axiom audit");
+    assert!(aout.status.success(), "axiom audit failed: {}", String::from_utf8_lossy(&aout.stderr));
+    let astdout = String::from_utf8_lossy(&aout.stdout);
+    assert!(
+        astdout.contains("'LaserCheck.checkModuleMask_bigstep_sound' depends on axioms: [propext, Classical.choice, Quot.sound]"),
+        "unexpected axioms on checkModuleMask_bigstep_sound:\n{astdout}"
+    );
+    assert!(
+        !astdout.contains("sorryAx") && !astdout.contains("ofReduceBool"),
+        "forbidden axiom detected:\n{astdout}"
+    );
+
+    // 3. Independent external kernel verification: `leanchecker`, `leanchecker-paranoid`, AND `leanexport` + `nanoda_bin`!
+    let path_with_lean = format!(
+        "{}:{}",
+        bin_dir.display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    for checker_name in ["leanchecker", "leanchecker-paranoid"] {
+        let out = Command::new(bin_dir.join(checker_name))
+            .arg("LaserCheck.ModuleSoundness")
+            .env("LEAN_PATH", &lean_lib)
+            .env("PATH", &path_with_lean)
+            .output()
+            .unwrap_or_else(|e| panic!("failed to run {checker_name}: {e}"));
+        assert!(
+            out.status.success(),
+            "{checker_name} FAILED:\n{}\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    let ndjson_path = tmp.join("bigstep_export.ndjson");
+    let exp_out = Command::new(bin_dir.join("leanexport"))
+        .args(["LaserCheck.ModuleSoundness", "--", "LaserCheck.checkModuleMask_bigstep_sound"])
+        .env("LEAN_PATH", &lean_lib)
+        .env("PATH", &path_with_lean)
+        .output()
+        .expect("run leanexport");
+    assert!(exp_out.status.success(), "leanexport failed: {}", String::from_utf8_lossy(&exp_out.stderr));
+    std::fs::write(&ndjson_path, &exp_out.stdout).unwrap();
+    let nanoda_cfg = tmp.join("nanoda_cfg.json");
+    std::fs::write(
+        &nanoda_cfg,
+        format!(
+            "{{\"export_file_path\":\"{}\",\"use_stdin\":false,\"permitted_axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"unpermitted_axiom_hard_error\":true,\"nat_extension\":true,\"string_extension\":true,\"print_success_message\":true}}\n",
+            ndjson_path.display()
+        ),
+    )
+    .unwrap();
+    let nan_out = Command::new(bin_dir.join("nanoda_bin"))
+        .arg(&nanoda_cfg)
+        .output()
+        .expect("run nanoda_bin");
+    let nan_stdout = String::from_utf8_lossy(&nan_out.stdout);
+    assert!(
+        nan_out.status.success() && nan_stdout.contains("with no typechecker errors"),
+        "nanoda_bin FAILED:\n{nan_stdout}\n{}",
+        String::from_utf8_lossy(&nan_out.stderr)
+    );
+
+    // 4. Pilot Trace-Replay 4th Differential Arm (`--eval-trace`) across `SliceLoad` + `SwitchInt` +
+    //    `Call`/`inout` + `ForCounted`/`continue` + `ArenaPush` + shift-mask parity!
+    let trace_prog_src = r#"
+fn bump_inout(inout x: u32, in delta: u32) -> u32
+  facets: no_gc
+{
+  x = x +% delta
+  return x
+}
+
+pub fn trace_suite(in buf: Slice[u8], in tag: u32) -> u32
+  facets: fuel, no_gc
+{
+  var acc: u32 = 0
+  for i in 0 .. buf.len {
+    let b: u8 = buf.at(i)
+    if (b & 1) == 1 {
+      continue
+    }
+    let r: u32 = bump_inout(x: acc, delta: as_u32(b))
+    acc = r
+  }
+  match tag {
+    0 => { acc = acc +% (tag << 33) }
+    1 | 2 => { acc = acc +% 7 }
+    _ => { acc = acc +% (acc >> 35) }
+  }
+  var a: Arena[u32] = arena_new(1024)
+  let _ok: bool = a.push(acc)
+  return acc +% a.len
+}
+"#;
+    let trace_ir = elaborate_source("trace_suite", trace_prog_src);
+    assert!(!trace_ir.has_errors(), "{:?}", trace_ir.diagnostics);
+    let (trace_lsrw, _) = build_module_lsrw(&trace_ir, "ir_tr", "spec_tr");
+    let trace_lsrw_path = tmp.join("trace_suite.lsrw");
+    std::fs::write(&trace_lsrw_path, &trace_lsrw).unwrap();
+
+    for (case_idx, (bytes, tag)) in [
+        (vec![2u8, 3, 4, 6, 7, 8], 0u32),
+        (vec![10u8, 20, 30], 2u32),
+        (vec![1u8, 3, 5, 16], 9u32),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut pilot = PilotState::new(&trace_ir, 100_000);
+        let blen = bytes.len();
+        let (p_out, trace_str) =
+            pilot.eval_fn_with_trace("trace_suite", &mut [Val::Bytes(bytes), Val::Int(tag as i128)]);
+        let trace_file = tmp.join(format!("trace_{case_idx}.txt"));
+        std::fs::write(&trace_file, &trace_str).unwrap();
+        let lean_out = Command::new(&lean_check)
+            .args([
+                trace_lsrw_path.to_str().unwrap(),
+                "--eval-trace",
+                trace_file.to_str().unwrap(),
+                "1",
+                &blen.to_string(),
+                &tag.to_string(),
+            ])
+            .output()
+            .expect("run laser-lean-check --eval-trace");
+        assert!(lean_out.status.success(), "{}", String::from_utf8_lossy(&lean_out.stderr));
+        let lstr = String::from_utf8_lossy(&lean_out.stdout).trim().to_string();
+        match p_out {
+            ExecOutcome::Return(Val::Int(v)) => {
+                assert_eq!(lstr, format!("OK {v}"), "Pilot vs Lean --eval-trace mismatch on case {case_idx}!\ntrace:\n{trace_str}\nlsrw:\n{trace_lsrw}");
+            }
+            other => panic!("unexpected Pilot outcome on trace case {case_idx}: {other:?}"),
+        }
+    }
+
+    // Also run Pilot trace-replay on real `examples/slab_scan.lsr` (`sum_prefix` + `filter_messages`)
+    // AND `std/sha256.lsr` (`sha256_init_state` / `sha256_compress` / `rotr32`)!
+    let slab_src = std::fs::read_to_string(root.join("examples/slab_scan.lsr")).unwrap();
+    let slab_ir = elaborate_source("slab_trace", &slab_src);
+    let (slab_lsrw, _) = build_module_lsrw(&slab_ir, "ir_st", "spec_st");
+    let slab_lsrw_path = tmp.join("slab_trace.lsrw");
+    std::fs::write(&slab_lsrw_path, &slab_lsrw).unwrap();
+    let mut pilot = PilotState::new(&slab_ir, 100_000);
+    let (p_out, trace_str) = pilot.eval_fn_with_trace("sum_prefix", &mut [Val::Int(10)]);
+    let slab_trace_file = tmp.join("slab_sum_prefix.trace");
+    std::fs::write(&slab_trace_file, &trace_str).unwrap();
+    let sum_fid = slab_ir.functions.iter().find(|f| f.name == "sum_prefix").unwrap().id.0;
+    let lean_out = Command::new(&lean_check)
+        .args([
+            slab_lsrw_path.to_str().unwrap(),
+            "--eval-trace",
+            slab_trace_file.to_str().unwrap(),
+            &sum_fid.to_string(),
+            "10",
+        ])
+        .output()
+        .expect("run --eval-trace on slab_scan.sum_prefix");
+    assert!(lean_out.status.success());
+    let lstr = String::from_utf8_lossy(&lean_out.stdout).trim().to_string();
+    assert_eq!(p_out, ExecOutcome::Return(Val::Int(45)));
+    assert_eq!(lstr, "OK 45", "slab_scan.sum_prefix Lean trace replay mismatch! trace={trace_str}");
+
+    // Real `std/sha256.lsr` bitwise + shift-mask + `ForCounted` + `SliceLoad` trace-replay!
+    let sha_src = std::fs::read_to_string(root.join("std/sha256.lsr")).unwrap();
+    let sha_ir = elaborate_source("sha256_trace", &sha_src);
+    let (sha_lsrw, _) = build_module_lsrw(&sha_ir, "ir_sha", "spec_sha");
+    let sha_lsrw_path = tmp.join("sha256_trace.lsrw");
+    std::fs::write(&sha_lsrw_path, &sha_lsrw).unwrap();
+    let mut sha_pilot = PilotState::new(&sha_ir, 1_000_000);
+    let (sha_p_out, sha_trace) =
+        sha_pilot.eval_fn_with_trace("rotr32", &mut [Val::Int(0x1234_5678), Val::Int(7)]);
+    let sha_trace_file = tmp.join("sha_rotr32.trace");
+    std::fs::write(&sha_trace_file, &sha_trace).unwrap();
+    let rotr_fid = sha_ir.functions.iter().find(|f| f.name == "rotr32").unwrap().id.0;
+    let sha_lean_out = Command::new(&lean_check)
+        .args([
+            sha_lsrw_path.to_str().unwrap(),
+            "--eval-trace",
+            sha_trace_file.to_str().unwrap(),
+            &rotr_fid.to_string(),
+            &0x1234_5678u32.to_string(),
+            "7",
+        ])
+        .output()
+        .expect("run --eval-trace on sha256.rotr32");
+    assert!(sha_lean_out.status.success());
+    let sha_lstr = String::from_utf8_lossy(&sha_lean_out.stdout).trim().to_string();
+    let expected_rotr = 0x1234_5678u32.rotate_right(7) as i128;
+    assert_eq!(sha_p_out, ExecOutcome::Return(Val::Int(expected_rotr)));
+    assert_eq!(sha_lstr, format!("OK {expected_rotr}"));
 
     let _ = std::fs::remove_dir_all(&tmp);
 }

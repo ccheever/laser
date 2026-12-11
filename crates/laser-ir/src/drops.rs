@@ -132,6 +132,7 @@ fn rewrite_block(
                     is_try,
                     on_err_drops,
                     requires_unchecked,
+                    site_id: 0,
                     span,
                 });
                 if let Some(d) = dst {
@@ -158,6 +159,7 @@ fn rewrite_block(
                     args,
                     on_err_drops,
                     requires_unchecked,
+                    site_id: 0,
                     span,
                 });
                 if let Some(d) = dst {

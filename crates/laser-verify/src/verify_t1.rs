@@ -427,6 +427,7 @@ impl<'a> FnVerifier<'a> {
                     index,
                     unchecked,
                     span,
+                    ..
                 } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(index, oct);
@@ -448,6 +449,7 @@ impl<'a> FnVerifier<'a> {
                     value,
                     unchecked,
                     span,
+                    ..
                 } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(index, oct);
@@ -604,7 +606,7 @@ impl<'a> FnVerifier<'a> {
                         oct.add_range(lv, 0, i32::MAX as i128);
                     }
                 }
-                IrStmt::ArenaGet { dst, arena, index, unchecked, span } => {
+                IrStmt::ArenaGet { dst, arena, index, unchecked, span, ..  } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(index, oct);
                     if self.prove_in_bounds(*arena, index, 1, oct, *span, "arena.get") {
@@ -619,7 +621,7 @@ impl<'a> FnVerifier<'a> {
                         }
                     }
                 }
-                IrStmt::ArenaSet { arena, index, value, unchecked, span } => {
+                IrStmt::ArenaSet { arena, index, value, unchecked, span, ..  } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(index, oct);
                     self.check_pure_expr(value, oct);

@@ -11,6 +11,7 @@ pub mod ir;
 pub mod laws;
 mod laws_audit;
 pub mod module_graph;
+pub mod site_ids;
 pub mod types;
 
 pub use drops::insert_explicit_drops;
@@ -23,6 +24,7 @@ pub use module_graph::{
     load_program_from_disk_with_std, resolve_std_dir, ExportedFn, ExportedRecord, ExportedSum,
     ModuleInterface, ProgramIr,
 };
+pub use site_ids::{assign_site_ids, collect_module_site_ids};
 pub use types::*;
 
 #[cfg(test)]

@@ -187,6 +187,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     expr: Box::new(inner),
                     ty,
                     unchecked: false,
+                    site_id: 0,
                     span: *span,
                 }
             }
@@ -209,6 +210,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     rhs: Box::new(r),
                     ty,
                     unchecked: false,
+                    site_id: 0,
                     span: *span,
                 }
             }
@@ -381,6 +383,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             off,
                             writable: req_mut && writable,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Local(dst, rty, span);
@@ -405,6 +408,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             len,
                             writable: req_mut && writable,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Local(dst, rty, span);
@@ -435,6 +439,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             slice: blid,
                             index: idx,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Local(dst, Ty::Scalar(elem), span);
@@ -450,6 +455,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             slice: blid,
                             index: idx,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Local(dst, Ty::Scalar(elem), span);
@@ -468,6 +474,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             index: idx,
                             value: val,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Bool(true, span);
@@ -488,6 +495,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             index: idx,
                             needle,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
@@ -515,6 +523,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             width,
                             signed,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Local(dst, rty, span);
@@ -530,6 +539,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             slice: blid,
                             index: idx,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Local(dst, Ty::Record(rid), span);
@@ -551,6 +561,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             index: idx,
                             value: val,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Bool(true, span);
@@ -571,6 +582,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             index: idx,
                             needle,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
@@ -598,6 +610,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             width,
                             signed,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Local(dst, rty, span);
@@ -641,6 +654,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             arena: blid,
                             index: idx,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Local(dst, Ty::Record(rid), span);
@@ -656,6 +670,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             arena: blid,
                             index: idx,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Local(dst, Ty::Scalar(sc), span);
@@ -674,6 +689,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             index: idx,
                             value: val,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Bool(true, span);
@@ -692,6 +708,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             index: idx,
                             value: val,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Bool(true, span);
@@ -721,6 +738,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             arena: blid,
                             index: idx,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Local(dst, Ty::Handle(rid), span);
@@ -739,6 +757,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             index: idx,
                             value: val,
                             unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Bool(true, span);
@@ -835,6 +854,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             args: cargs,
                             on_err_drops: Vec::new(),
                             requires_unchecked: false,
+                            site_id: 0,
                             span,
                         });
                         return PureExpr::Local(dst, rty, span);
@@ -882,6 +902,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     is_try,
                     on_err_drops: Vec::new(),
                     requires_unchecked: false,
+                    site_id: 0,
                     span,
                 });
                 return match dst {
@@ -971,6 +992,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     slice: slid,
                     index: off,
                     unchecked: false,
+                    site_id: 0,
                     span,
                 });
                 return PureExpr::Local(dst, Ty::V128U8, span);
@@ -1006,6 +1028,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     cage: clid,
                     offset: off,
                     unchecked: false,
+                    site_id: 0,
                     span,
                 });
                 return PureExpr::Local(dst, Ty::Scalar(ScalarTy::U64), span);
@@ -1023,6 +1046,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     offset: off,
                     value: val,
                     unchecked: false,
+                    site_id: 0,
                     span,
                 });
                 return PureExpr::Bool(true, span);
@@ -1056,6 +1080,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     args: cargs,
                     on_err_drops: Vec::new(),
                     requires_unchecked: false,
+                    site_id: 0,
                     span,
                 });
                 return match dst {
@@ -1089,6 +1114,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 args: cargs,
                 on_err_drops: Vec::new(),
                 requires_unchecked: false,
+                site_id: 0,
                 span,
             });
             return match dst {
@@ -1205,6 +1231,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     rhs: Box::new(r),
                     ty,
                     unchecked: false,
+                    site_id: 0,
                     span: *span,
                 }
             }
@@ -1220,6 +1247,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     expr: Box::new(e),
                     ty,
                     unchecked: false,
+                    site_id: 0,
                     span: *span,
                 }
             }

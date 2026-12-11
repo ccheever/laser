@@ -13,6 +13,7 @@ pub mod spec_audit;
 mod verify_expr;
 pub mod verify_t1;
 pub mod witness;
+mod witness_stmt;
 
 pub use cert_extract::{extract_proof_cert, ProofCert};
 pub use contracts::ClauseVerdict;
