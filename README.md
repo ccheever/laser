@@ -51,6 +51,7 @@ TypeScript/JavaScript, GC application logic, npm packages, and OTA modules:
 ## Start here
 
 - [LLP 0011: Laser v2 — An Agent-Native, Verifiable Systems Language Built to Pair with `ibex3`](llp/0011-laser-v2-ibex3-systems-partner.rfc.md) (active v2 RFC, Pass 1 & Pass 2 panel-reviewed)
+- [LLP 0011.000: Laser v2 Core Language, Canonical Syntax (Beam), & `TypedIR` Spec](llp/0011.000-laser-v2-core-spec.spec.md) (Phase 0 syntax trial winner + Phase 1 implementation spec)
 - [LLP 0012: Prior Art Synthesis for Laser v2](llp/0012-laser-v2-prior-art-synthesis.research.md) (10 focused language studies: Go, Zig/TigerBeetle, Erlang/BEAM/Gleam, Blood, Austral, Hylo, SPARK/Ada, Midori/Singularity, Pony, Odin/Roc)
 - [LLP 0013: Foundational Papers Synthesis & Engineering Guide for Laser v2](llp/0013-laser-v2-foundational-papers-guide.research.md) (8 thematic literature clusters covering 22+ primary academic & industry papers)
 - [LLP 0000: Project overview and design status](llp/0000-fire.explainer.md)
