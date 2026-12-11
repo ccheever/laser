@@ -268,6 +268,78 @@ impl SunfishCache {
         })
     }
 
+    /// Build a complete multi-module `ProgramIr` in topological order, passing each module's
+    /// `.lsri` BLAKE3 hash to its dependents for true cross-module early cutoff (`LLP 0013.005`)!
+    pub fn build_program(
+        &self,
+        program: &mut ProgramIr,
+        opt_flag: &str,
+        sanitize: bool,
+    ) -> Result<Vec<BuildArtifact>, String> {
+        let mut lsri_by_mod = std::collections::BTreeMap::new();
+        let mut artifacts = Vec::with_capacity(program.modules.len());
+        for (idx, m) in program.modules.iter_mut().enumerate() {
+            let dep_hashes: Vec<(String, String)> = program.direct_deps[idx]
+                .iter()
+                .filter_map(|d| lsri_by_mod.get(d).map(|h: &String| (d.clone(), h.clone())))
+                .collect();
+            let art = self.build_module_object(m, &dep_hashes, opt_flag, sanitize)?;
+            lsri_by_mod.insert(m.name.clone(), art.lsri_hash.clone());
+            artifacts.push(art);
+        }
+        Ok(artifacts)
+    }
+
+    /// Link multiple CAS `.o` object files (plus optional C main driver) directly from read-only
+    /// Sunfish CAS paths via `clang -fuse-ld=lld` (shallow build — zero `.o` copies!).
+    pub fn link_objects_with_driver(
+        &self,
+        objects: &[PathBuf],
+        driver_c: &str,
+        out_bin: &Path,
+    ) -> Result<(), String> {
+        use std::io::Write;
+        use std::process::{Command, Stdio};
+        let mut cmd = Command::new("clang");
+        cmd.args([
+            "-x",
+            "c",
+            "-std=c11",
+            "-O2",
+            "-fno-strict-aliasing",
+            "-ffp-contract=off",
+            "-fuse-ld=lld",
+            "-",
+            "-x",
+            "none",
+        ]);
+        for obj in objects {
+            cmd.arg(obj);
+        }
+        cmd.arg("-o").arg(out_bin);
+        let mut child = cmd
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| format!("spawn clang linker: {e}"))?;
+        if let Some(mut stdin) = child.stdin.take() {
+            stdin
+                .write_all(driver_c.as_bytes())
+                .map_err(|e| format!("pipe driver: {e}"))?;
+        }
+        let out = child
+            .wait_with_output()
+            .map_err(|e| format!("wait linker: {e}"))?;
+        if !out.status.success() {
+            return Err(format!(
+                "multi-object link failed:\n{}",
+                String::from_utf8_lossy(&out.stderr)
+            ));
+        }
+        Ok(())
+    }
+
     /// Shallow materialization (`LLP 0013.005 §2`): hardlink (fallback copy) ONLY the final
     /// target file from CAS into `<worktree>/out/<name>`.
     pub fn materialize_shallow(&self, blob: &Path, dst: &Path) -> Result<(), String> {
@@ -550,6 +622,74 @@ pub fn sum_to(in n: u32) -> u32
             "EARLY CUTOFF: private body edit must NOT change public .lsri hash!"
         );
         assert_ne!(a1.obj_hash, a3.obj_hash);
+        let _ = fs::remove_dir_all(&cache_dir);
+    }
+
+    #[test]
+    fn multi_module_cross_file_early_cutoff_and_link() {
+        use std::collections::BTreeMap;
+        let cache_dir = std::env::temp_dir().join(format!("sunfish_multimod_{}", now_nanos()));
+        let cache = SunfishCache::open_at(cache_dir.clone(), 64 * 1024 * 1024).unwrap();
+
+        let math_v1 = r#"pub fn add_bonus(in x: u32) -> u32
+  requires: x <= 1000
+{
+  return x + 10
+}
+"#;
+        // Private body change in `math` (+10 -> +20) with IDENTICAL public interface!
+        let math_v2 = r#"pub fn add_bonus(in x: u32) -> u32
+  requires: x <= 1000
+{
+  return x + 20
+}
+"#;
+        let app_src = r#"use math.{add_bonus}
+
+pub fn run_app(in v: u32) -> u32
+  requires: v <= 500
+{
+  let b = add_bonus(v)
+  return b +% 1
+}
+"#;
+        let mut s1 = BTreeMap::new();
+        s1.insert("math".into(), math_v1.into());
+        s1.insert("app".into(), app_src.into());
+        let mut p1 = elaborate_program(&s1);
+        assert!(!p1.has_errors(), "{:?}", p1.diagnostics);
+        let arts1 = cache.build_program(&mut p1, "-O2", false).unwrap();
+        assert_eq!(arts1.len(), 2);
+        assert!(!arts1[0].cache_hit && !arts1[1].cache_hit);
+
+        // Rebuild with `math_v2`: `math.o` recompiles, `app.o` MUST BE A 100% CAS HIT (early cutoff)!
+        let mut s2 = BTreeMap::new();
+        s2.insert("math".into(), math_v2.into());
+        s2.insert("app".into(), app_src.into());
+        let mut p2 = elaborate_program(&s2);
+        assert!(!p2.has_errors());
+        let arts2 = cache.build_program(&mut p2, "-O2", false).unwrap();
+        assert!(!arts2[0].cache_hit, "edited leaf `math` must recompile");
+        assert!(arts2[1].cache_hit, "EARLY CUTOFF: unchanged `app` MUST hit CAS when `math.lsri` is unchanged!");
+
+        // Link `math_v2.o` + cached `app.o` straight from CAS and verify updated output (5 + 20 + 1 = 26)!
+        let bin = cache_dir.join("linked_app");
+        let driver = r#"
+#include <stdint.h>
+#include <stdio.h>
+extern uint32_t laser_run_app(uint32_t v, uint32_t *out_ret);
+int main(void) {
+    uint32_t r = 0;
+    uint32_t st = laser_run_app(5u, &r);
+    printf("%u %u\n", st, r);
+    return 0;
+}
+"#;
+        let objs = vec![arts2[0].obj_path.clone(), arts2[1].obj_path.clone()];
+        cache.link_objects_with_driver(&objs, driver, &bin).unwrap();
+        let out = std::process::Command::new(&bin).output().unwrap();
+        assert!(out.status.success());
+        assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "0 26");
         let _ = fs::remove_dir_all(&cache_dir);
     }
 }

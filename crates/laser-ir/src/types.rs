@@ -28,6 +28,19 @@ pub enum Privilege {
     SecondClassExclusive = 2,
 }
 
+/// Ownership discipline separating copyable values, affine RAII containers (`Arena`/`Pool`/`Own`),
+/// and strictly linear protocol tokens (`FrameBuffer`/`HostArenaLease`) (`LLP 0011` Phase 2.0).
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub enum OwnershipKind {
+    /// Freely copyable POD values, scalars, `Span`, `Handle[T]`, `Shared*`.
+    Copy,
+    /// Single-owner `move` (use-after-move is an error), automatically dropped at lexical scope
+    /// exit and on every early `return`/`fail` path (`Arena[T]`, `Pool[T]`, `Own[ByteBuf]`).
+    AffineRaii,
+    /// Must be explicitly consumed (`publish`/`discard`/`reclaim`) on EVERY `return`/`fail` path!
+    LinearProtocol,
+}
+
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
 pub enum ScalarTy {
     Unit,
@@ -133,11 +146,22 @@ impl Ty {
         }
     }
 
+    pub const fn ownership(self) -> OwnershipKind {
+        match self {
+            Self::FrameBuffer(_) | Self::HostArenaLease => OwnershipKind::LinearProtocol,
+            Self::Arena(_) | Self::Pool(_) | Self::OwnByteBuf => OwnershipKind::AffineRaii,
+            _ => OwnershipKind::Copy,
+        }
+    }
+
+    /// True for single-owner resources (`LinearProtocol` or `AffineRaii`) that forbid use-after-move.
+    pub const fn is_owned_move(self) -> bool {
+        !matches!(self.ownership(), OwnershipKind::Copy)
+    }
+
+    /// True strictly for protocol tokens that MUST be explicitly consumed on every exit path.
     pub const fn is_linear(self) -> bool {
-        matches!(
-            self,
-            Self::FrameBuffer(_) | Self::HostArenaLease | Self::OwnByteBuf
-        )
+        matches!(self.ownership(), OwnershipKind::LinearProtocol)
     }
 
     /// Hazelnut gradual consistency `τ ~ τ'` (`LLP 0013.007 §1`).

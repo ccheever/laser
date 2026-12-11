@@ -307,6 +307,15 @@ pub struct IrFunction {
     pub span: Span,
 }
 
+#[derive(Clone, Debug)]
+pub struct ImportedFnMeta {
+    pub module: String,
+    pub name: String,
+    pub params: Vec<(String, ParamMode, Ty, bool)>,
+    pub ret_ty: Ty,
+    pub facets: FacetSet,
+}
+
 /// Complete checked `TypedIR` module produced by total elaboration (`laser-ir`).
 #[derive(Clone, Debug)]
 pub struct IrModule {
@@ -315,6 +324,7 @@ pub struct IrModule {
     pub records: Vec<RecordDef>,
     pub sums: Vec<SumDef>,
     pub functions: Vec<IrFunction>,
+    pub imported_fns: Vec<ImportedFnMeta>,
     pub externs: Vec<(String, FacetSet)>,
     pub diagnostics: Vec<Diagnostic>,
 }

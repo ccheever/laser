@@ -272,6 +272,18 @@ impl<'a> FnVerifier<'a> {
     }
 
     fn exec_stmts(&mut self, stmts: &mut [IrStmt], oct: &mut ClosedOctagon) {
+        let mut breaks = Vec::new();
+        let mut continues = Vec::new();
+        self.exec_stmts_flow(stmts, oct, &mut breaks, &mut continues);
+    }
+
+    fn exec_stmts_flow(
+        &mut self,
+        stmts: &mut [IrStmt],
+        oct: &mut ClosedOctagon,
+        break_states: &mut Vec<ClosedOctagon>,
+        cont_states: &mut Vec<ClosedOctagon>,
+    ) {
         for s in stmts.iter_mut() {
             if oct.is_bottom() {
                 break;
@@ -289,16 +301,24 @@ impl<'a> FnVerifier<'a> {
                     self.check_pure_expr(value, oct);
                 }
                 IrStmt::SliceLoad {
+                    dst,
                     slice,
                     index,
                     unchecked,
                     span,
-                    ..
                 } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(index, oct);
                     if self.prove_in_bounds(*slice, index, 1, oct, *span, "slice.at") {
                         *unchecked = true;
+                    }
+                    if let Some(&v) = self.vmap.local_var.get(dst) {
+                        oct.forget(v);
+                        if let Ty::Scalar(sc) = self.locals[dst.0 as usize].ty {
+                            if let Some((lo, hi)) = sc.bounds() {
+                                oct.add_range(v, lo, hi);
+                            }
+                        }
                     }
                 }
                 IrStmt::SliceStore {
@@ -330,9 +350,12 @@ impl<'a> FnVerifier<'a> {
                         *unchecked = true;
                     }
                 }
-                IrStmt::CageLoad { offset, span, .. } => {
+                IrStmt::CageLoad { dst, offset, span, .. } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(offset, oct);
+                    if let Some(&v) = self.vmap.local_var.get(dst) {
+                        oct.forget(v);
+                    }
                 }
                 IrStmt::CageStoreBarrier {
                     offset, value, span, ..
@@ -341,13 +364,42 @@ impl<'a> FnVerifier<'a> {
                     self.check_pure_expr(offset, oct);
                     self.check_pure_expr(value, oct);
                 }
-                IrStmt::Call { args, span, .. }
-                | IrStmt::BuiltinCall { args, span, .. }
-                | IrStmt::Tailcall { args, span, .. } => {
+                IrStmt::Call { dst, args, span, .. }
+                | IrStmt::BuiltinCall { dst, args, span, .. } => {
+                    self.record_line(*span, oct);
+                    for (mode, a) in args.iter_mut() {
+                        self.check_pure_expr(a, oct);
+                        // Sound havoc of any scalar passed `out`/`inout` to a callee!
+                        if matches!(mode, laser_syntax::ParamMode::Out | laser_syntax::ParamMode::InOut) {
+                            if let PureExpr::Local(lid, _, _) = a {
+                                if let Some(&v) = self.vmap.local_var.get(lid) {
+                                    oct.forget(v);
+                                    if let Ty::Scalar(sc) = self.locals[lid.0 as usize].ty {
+                                        if let Some((lo, hi)) = sc.bounds() {
+                                            oct.add_range(v, lo, hi);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if let Some(d) = dst {
+                        if let Some(&v) = self.vmap.local_var.get(d) {
+                            oct.forget(v);
+                            if let Ty::Scalar(sc) = self.locals[d.0 as usize].ty {
+                                if let Some((lo, hi)) = sc.bounds() {
+                                    oct.add_range(v, lo, hi);
+                                }
+                            }
+                        }
+                    }
+                }
+                IrStmt::Tailcall { args, span, .. } => {
                     self.record_line(*span, oct);
                     for (_, a) in args.iter_mut() {
                         self.check_pure_expr(a, oct);
                     }
+                    *oct = ClosedOctagon::bottom(self.vmap.n());
                 }
                 IrStmt::If {
                     cond,
@@ -361,8 +413,8 @@ impl<'a> FnVerifier<'a> {
                     let mut else_oct = oct.clone();
                     assume_cond(&mut then_oct, cond, true, &self.vmap);
                     assume_cond(&mut else_oct, cond, false, &self.vmap);
-                    self.exec_stmts(then_body, &mut then_oct);
-                    self.exec_stmts(else_body, &mut else_oct);
+                    self.exec_stmts_flow(then_body, &mut then_oct, break_states, cont_states);
+                    self.exec_stmts_flow(else_body, &mut else_oct, break_states, cont_states);
                     *oct = then_oct.join(&else_oct);
                 }
                 IrStmt::ForCounted {
@@ -376,7 +428,11 @@ impl<'a> FnVerifier<'a> {
                     self.record_line(*span, oct);
                     self.check_pure_expr(start, oct);
                     self.check_pure_expr(end, oct);
+                    let modified_vars = collect_modified_vars(body, &self.vmap);
                     let Some(&iv_v) = self.vmap.local_var.get(iv) else {
+                        for &mv in &modified_vars {
+                            oct.forget(mv);
+                        }
                         self.exec_stmts(body, oct);
                         continue;
                     };
@@ -386,8 +442,10 @@ impl<'a> FnVerifier<'a> {
                     self.apply_var_assign(iv_v, start, &mut entry);
 
                     // Check invariants hold on loop entry (`LoopEntry` priority!).
+                    let mut entry_invs_ok = true;
                     for inv in invariants.iter() {
                         if !self.entails_cond(&entry, inv) {
+                            entry_invs_ok = false;
                             self.residuals.push(ResidualObligation {
                                 fn_name: self.fn_name.clone(),
                                 priority: FailurePriority::LoopEntry,
@@ -400,30 +458,38 @@ impl<'a> FnVerifier<'a> {
                         }
                     }
 
-                    // Fixpoint iteration using `UnclosedOctagon` (Miné Thm 8.2: NEVER close widened iterate!).
+                    // Sound fixpoint iteration using `UnclosedOctagon` (Miné Thm 8.2).
                     let mut widened = UnclosedOctagon::from_closed(entry.clone());
-                    let mut loop_head = entry;
-                    for iter in 0..6 {
+                    let mut loop_head = entry.clone();
+                    let mut converged = false;
+                    let mut loop_breaks: Vec<ClosedOctagon> = Vec::new();
+                    for iter in 0..8 {
                         let mut body_state = loop_head.clone();
-                        // Assume `iv < end` and declared invariants.
                         assume_lt_expr(&mut body_state, iv_v, end, &self.vmap);
-                        for inv in invariants.iter() {
-                            assume_cond(&mut body_state, inv, true, &self.vmap);
+                        if entry_invs_ok {
+                            for inv in invariants.iter() {
+                                assume_cond(&mut body_state, inv, true, &self.vmap);
+                            }
                         }
-                        // Run body on a dry clone during fixpoint convergence.
                         let mut dry = body.clone();
                         let saved_tot = self.checks_total;
                         let saved_del = self.checks_deleted;
                         let saved_res = self.residuals.len();
-                        self.exec_stmts(&mut dry, &mut body_state);
+                        let mut iter_breaks = Vec::new();
+                        let mut iter_conts = Vec::new();
+                        self.exec_stmts_flow(&mut dry, &mut body_state, &mut iter_breaks, &mut iter_conts);
                         self.checks_total = saved_tot;
                         self.checks_deleted = saved_del;
                         self.residuals.truncate(saved_res);
 
-                        // Advance `iv += 1` (`O(N)` closure-preserving increment!).
+                        for cs in iter_conts {
+                            body_state = body_state.join(&cs);
+                        }
                         body_state.assign_increment(iv_v, 1);
                         let joined = loop_head.join(&body_state);
                         if joined.is_included_in(&loop_head) {
+                            converged = true;
+                            loop_breaks = iter_breaks;
                             break;
                         }
                         if iter < 2 {
@@ -432,42 +498,95 @@ impl<'a> FnVerifier<'a> {
                         } else {
                             widened = widened.widen(&joined);
                             loop_head = widened.close_copy();
-                            // Re-conjoin lower bound `iv >= start` & `iv <= end` (threshold widening).
                             if let Some((Some(slo), _)) = eval_interval(start, oct, &self.vmap) {
                                 loop_head.add_lower(iv_v, slo);
                             }
+                            // Only apply `iv <= end` threshold if entry satisfied `start <= end`!
                             if let Some(ev) = expr_as_var(end, &self.vmap) {
-                                loop_head.add_diff(iv_v, ev, 0);
+                                if entry.diff_upper(iv_v, ev).is_some_and(|d| d <= 0) {
+                                    loop_head.add_diff(iv_v, ev, 0);
+                                }
                             }
                         }
                     }
 
-                    // Final check pass on real `body` using converged `loop_head` + `iv < end` + invariants!
-                    let mut body_oct = loop_head.clone();
-                    assume_lt_expr(&mut body_oct, iv_v, end, &self.vmap);
-                    for inv in invariants.iter() {
-                        assume_cond(&mut body_oct, inv, true, &self.vmap);
-                    }
-                    self.exec_stmts(body, &mut body_oct);
-                    body_oct.assign_increment(iv_v, 1);
-                    for inv in invariants.iter() {
-                        if !self.entails_cond(&body_oct, inv) {
-                            self.residuals.push(ResidualObligation {
-                                fn_name: self.fn_name.clone(),
-                                priority: FailurePriority::LoopPreservation,
-                                kind: "loop_invariant_preservation",
-                                span: inv.span(),
-                                detail: "loop invariant not preserved at back-edge".into(),
-                                known_facts: self.vmap.format_facts(&body_oct),
-                                hint: "Strengthen invariant or check counter increment.".into(),
-                            });
+                    // Sound fallback if widening did not stabilize in 8 iterations: havoc all
+                    // loop-modified variables (keeping `iv >= start` & type ranges).
+                    if !converged {
+                        loop_head = entry.clone();
+                        for &mv in &modified_vars {
+                            loop_head.forget(mv);
+                            reseed_var_type_bounds(&mut loop_head, mv, self.locals, &self.vmap);
+                        }
+                        loop_head.forget(iv_v);
+                        reseed_var_type_bounds(&mut loop_head, iv_v, self.locals, &self.vmap);
+                        if let Some((Some(slo), _)) = eval_interval(start, oct, &self.vmap) {
+                            loop_head.add_lower(iv_v, slo);
                         }
                     }
-                    // Loop exit state: `loop_head` with `iv >= end`.
-                    *oct = loop_head;
-                    if let Some(ev) = expr_as_var(end, &self.vmap) {
-                        oct.add_diff(ev, iv_v, 0);
+
+                    // First check invariant preservation on a dry clone BEFORE allowing `unchecked = true`!
+                    let mut invs_sound = entry_invs_ok;
+                    if entry_invs_ok && !invariants.is_empty() {
+                        let mut check_oct = loop_head.clone();
+                        assume_lt_expr(&mut check_oct, iv_v, end, &self.vmap);
+                        for inv in invariants.iter() {
+                            assume_cond(&mut check_oct, inv, true, &self.vmap);
+                        }
+                        let mut dry = body.clone();
+                        let saved_tot = self.checks_total;
+                        let saved_del = self.checks_deleted;
+                        let saved_res = self.residuals.len();
+                        let mut br = Vec::new();
+                        let mut cn = Vec::new();
+                        self.exec_stmts_flow(&mut dry, &mut check_oct, &mut br, &mut cn);
+                        self.checks_total = saved_tot;
+                        self.checks_deleted = saved_del;
+                        self.residuals.truncate(saved_res);
+                        for cs in cn {
+                            check_oct = check_oct.join(&cs);
+                        }
+                        check_oct.assign_increment(iv_v, 1);
+                        for inv in invariants.iter() {
+                            if !self.entails_cond(&check_oct, inv) {
+                                invs_sound = false;
+                                self.residuals.push(ResidualObligation {
+                                    fn_name: self.fn_name.clone(),
+                                    priority: FailurePriority::LoopPreservation,
+                                    kind: "loop_invariant_preservation",
+                                    span: inv.span(),
+                                    detail: "loop invariant not preserved at back-edge".into(),
+                                    known_facts: self.vmap.format_facts(&check_oct),
+                                    hint: "Strengthen invariant or check counter increment.".into(),
+                                });
+                            }
+                        }
                     }
+
+                    // Final check pass on real `body` — ONLY assumes proved-sound invariants!
+                    let mut body_oct = loop_head.clone();
+                    assume_lt_expr(&mut body_oct, iv_v, end, &self.vmap);
+                    if invs_sound {
+                        for inv in invariants.iter() {
+                            assume_cond(&mut body_oct, inv, true, &self.vmap);
+                        }
+                    }
+                    let mut final_breaks = Vec::new();
+                    let mut final_conts = Vec::new();
+                    self.exec_stmts_flow(body, &mut body_oct, &mut final_breaks, &mut final_conts);
+                    loop_breaks.extend(final_breaks);
+
+                    // Sound loop exit state = normal exit (`iv >= end`) JOIN all `break` states!
+                    let mut normal_exit = loop_head;
+                    if let Some(ev) = expr_as_var(end, &self.vmap) {
+                        normal_exit.add_diff(ev, iv_v, 0);
+                    } else if let Some((Some(elo), _)) = eval_interval(end, oct, &self.vmap) {
+                        normal_exit.add_lower(iv_v, elo);
+                    }
+                    for bs in loop_breaks {
+                        normal_exit = normal_exit.join(&bs);
+                    }
+                    *oct = normal_exit;
                 }
                 IrStmt::While {
                     cond,
@@ -477,18 +596,89 @@ impl<'a> FnVerifier<'a> {
                     ..
                 } => {
                     self.record_line(*span, oct);
-                    self.check_pure_expr(cond, oct);
-                    let mut body_oct = oct.clone();
-                    assume_cond(&mut body_oct, cond, true, &self.vmap);
+                    let modified_vars = collect_modified_vars(body, &self.vmap);
+
+                    // Check invariants on entry.
+                    let mut entry_invs_ok = true;
                     for inv in invariants.iter() {
-                        assume_cond(&mut body_oct, inv, true, &self.vmap);
+                        if !self.entails_cond(oct, inv) {
+                            entry_invs_ok = false;
+                            self.residuals.push(ResidualObligation {
+                                fn_name: self.fn_name.clone(),
+                                priority: FailurePriority::LoopEntry,
+                                kind: "loop_invariant_entry",
+                                span: inv.span(),
+                                detail: "while invariant not proved on entry".into(),
+                                known_facts: self.vmap.format_facts(oct),
+                                hint: "Ensure entry state establishes the loop invariant.".into(),
+                            });
+                        }
                     }
-                    self.exec_stmts(body, &mut body_oct);
-                    assume_cond(oct, cond, false, &self.vmap);
+
+                    // Sound widening fixpoint for `while` loops!
+                    let entry = oct.clone();
+                    let mut widened = UnclosedOctagon::from_closed(entry.clone());
+                    let mut loop_head = entry.clone();
+                    let mut converged = false;
+                    for iter in 0..8 {
+                        let mut body_state = loop_head.clone();
+                        assume_cond(&mut body_state, cond, true, &self.vmap);
+                        if entry_invs_ok {
+                            for inv in invariants.iter() {
+                                assume_cond(&mut body_state, inv, true, &self.vmap);
+                            }
+                        }
+                        let mut dry = body.clone();
+                        let saved_tot = self.checks_total;
+                        let saved_del = self.checks_deleted;
+                        let saved_res = self.residuals.len();
+                        let mut br = Vec::new();
+                        let mut cn = Vec::new();
+                        self.exec_stmts_flow(&mut dry, &mut body_state, &mut br, &mut cn);
+                        self.checks_total = saved_tot;
+                        self.checks_deleted = saved_del;
+                        self.residuals.truncate(saved_res);
+                        for cs in cn {
+                            body_state = body_state.join(&cs);
+                        }
+                        let joined = loop_head.join(&body_state);
+                        if joined.is_included_in(&loop_head) {
+                            converged = true;
+                            break;
+                        }
+                        if iter < 2 {
+                            loop_head = joined;
+                            widened = UnclosedOctagon::from_closed(loop_head.clone());
+                        } else {
+                            widened = widened.widen(&joined);
+                            loop_head = widened.close_copy();
+                        }
+                    }
+                    if !converged {
+                        loop_head = entry;
+                        for &mv in &modified_vars {
+                            loop_head.forget(mv);
+                            reseed_var_type_bounds(&mut loop_head, mv, self.locals, &self.vmap);
+                        }
+                    }
+
+                    // Verify `cond` at the converged `loop_head` and run final body pass.
+                    self.check_pure_expr(cond, &loop_head);
+                    let mut body_oct = loop_head.clone();
+                    assume_cond(&mut body_oct, cond, true, &self.vmap);
+                    let mut final_breaks = Vec::new();
+                    let mut final_conts = Vec::new();
+                    self.exec_stmts_flow(body, &mut body_oct, &mut final_breaks, &mut final_conts);
+                    let mut exit = loop_head;
+                    assume_cond(&mut exit, cond, false, &self.vmap);
+                    for bs in final_breaks {
+                        exit = exit.join(&bs);
+                    }
+                    *oct = exit;
                 }
                 IrStmt::WithLock { body, span, .. } => {
                     self.record_line(*span, oct);
-                    self.exec_stmts(body, oct);
+                    self.exec_stmts_flow(body, oct, break_states, cont_states);
                 }
                 IrStmt::Match {
                     scrutinee,
@@ -501,7 +691,7 @@ impl<'a> FnVerifier<'a> {
                     let mut exit = ClosedOctagon::bottom(self.vmap.n());
                     for arm in arms.iter_mut() {
                         let mut ao = oct.clone();
-                        self.exec_stmts(&mut arm.body, &mut ao);
+                        self.exec_stmts_flow(&mut arm.body, &mut ao, break_states, cont_states);
                         exit = exit.join(&ao);
                     }
                     *oct = exit;
@@ -522,7 +712,14 @@ impl<'a> FnVerifier<'a> {
                     self.check_pure_expr(value, oct);
                     *oct = ClosedOctagon::bottom(self.vmap.n());
                 }
-                IrStmt::Break(_) | IrStmt::Continue(_) => {}
+                IrStmt::Break(_) => {
+                    break_states.push(oct.clone());
+                    *oct = ClosedOctagon::bottom(self.vmap.n());
+                }
+                IrStmt::Continue(_) => {
+                    cont_states.push(oct.clone());
+                    *oct = ClosedOctagon::bottom(self.vmap.n());
+                }
             }
         }
     }
@@ -741,6 +938,80 @@ impl<'a> FnVerifier<'a> {
                 assume_cond(&mut neg, cond, false, &self.vmap);
                 neg.is_bottom()
             }
+        }
+    }
+}
+
+fn collect_modified_vars(stmts: &[IrStmt], vmap: &VarMap) -> Vec<usize> {
+    let mut out = Vec::new();
+    fn walk(stmts: &[IrStmt], vmap: &VarMap, out: &mut Vec<usize>) {
+        for s in stmts {
+            match s {
+                IrStmt::Let { dst, .. }
+                | IrStmt::Assign { dst, .. }
+                | IrStmt::SliceLoad { dst, .. }
+                | IrStmt::CageLoad { dst, .. } => {
+                    if let Some(&v) = vmap.local_var.get(dst) {
+                        if !out.contains(&v) {
+                            out.push(v);
+                        }
+                    }
+                }
+                IrStmt::Call { dst, args, .. } | IrStmt::BuiltinCall { dst, args, .. } => {
+                    if let Some(d) = dst {
+                        if let Some(&v) = vmap.local_var.get(d) {
+                            if !out.contains(&v) {
+                                out.push(v);
+                            }
+                        }
+                    }
+                    for (m, a) in args {
+                        if matches!(m, laser_syntax::ParamMode::Out | laser_syntax::ParamMode::InOut) {
+                            if let PureExpr::Local(l, _, _) = a {
+                                if let Some(&v) = vmap.local_var.get(l) {
+                                    if !out.contains(&v) {
+                                        out.push(v);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                IrStmt::If { then_body, else_body, .. } => {
+                    walk(then_body, vmap, out);
+                    walk(else_body, vmap, out);
+                }
+                IrStmt::ForCounted { iv, body, .. } => {
+                    if let Some(&v) = vmap.local_var.get(iv) {
+                        if !out.contains(&v) {
+                            out.push(v);
+                        }
+                    }
+                    walk(body, vmap, out);
+                }
+                IrStmt::While { body, .. } | IrStmt::WithLock { body, .. } => walk(body, vmap, out),
+                IrStmt::Match { arms, .. } => {
+                    for a in arms {
+                        walk(&a.body, vmap, out);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    walk(stmts, vmap, &mut out);
+    out
+}
+
+fn reseed_var_type_bounds(oct: &mut ClosedOctagon, v: usize, locals: &[LocalDecl], vmap: &VarMap) {
+    for (&lid, &idx) in &vmap.local_var {
+        if idx == v {
+            if let Ty::Scalar(s) = locals[lid.0 as usize].ty {
+                if let Some((lo, hi)) = s.bounds() {
+                    oct.add_range(v, lo, hi);
+                }
+            }
+            break;
         }
     }
 }

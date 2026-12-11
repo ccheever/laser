@@ -7,11 +7,16 @@ pub mod elaborate;
 mod elaborate_expr;
 pub mod ir;
 pub mod laws;
+pub mod module_graph;
 pub mod types;
 
-pub use elaborate::elaborate_source;
+pub use elaborate::{elaborate_source, elaborate_source_with_imports};
 pub use ir::*;
 pub use laws::{check_tier0, summarize_locks_map};
+pub use module_graph::{
+    elaborate_program, extract_interface, load_program_from_disk, ExportedFn, ExportedRecord,
+    ExportedSum, ModuleInterface, ProgramIr,
+};
 pub use types::*;
 
 #[cfg(test)]
@@ -112,5 +117,52 @@ fn caller() -> u32 {
         let codes: Vec<&str> = m.diagnostics.iter().map(|d| d.code).collect();
         assert!(codes.contains(&"LSR0108"), "expected missing named arg: {codes:?}");
         assert!(codes.contains(&"LSR0109"), "expected swapped named arg: {codes:?}");
+    }
+
+    #[test]
+    fn distinguishes_linear_protocol_tokens_from_affine_raii_and_enforces_dag_hygiene() {
+        use std::collections::BTreeMap;
+        // 1. Affine RAII (`Own[ByteBuf]`, `Arena[T]`) auto-drops on early `fail`, while
+        //    linear protocol token (`FrameBuffer`) MUST still be explicitly consumed!
+        let src = r#"sum E { Bad }
+
+fn affine_auto_drops(move buf: Own[ByteBuf], in flag: bool) -> u32
+  facets: fail[E]
+{
+  if flag {
+    fail E.Bad
+  }
+  return 1
+}
+
+fn affine_use_after_move(move buf: Own[ByteBuf], inout alloc: AllocCap) -> u32 {
+  free_buf(move buf, inout alloc)
+  free_buf(move buf, inout alloc)
+  return 0
+}
+"#;
+        let m = elaborate_source("raii", src);
+        // `affine_auto_drops` must have ZERO errors; `affine_use_after_move` must fire LSR1005!
+        let errs: Vec<(&str, &str)> = m
+            .diagnostics
+            .iter()
+            .map(|d| (d.code, d.message.as_str()))
+            .collect();
+        assert_eq!(errs.len(), 1, "expected only use-after-move error, got: {errs:?}");
+        assert_eq!(errs[0].0, "LSR1005");
+
+        // 2. Cyclic imports (`LSR0201`) and unused imports (`LSR0202`) caught in `elaborate_program`!
+        let mut cyc = BTreeMap::new();
+        cyc.insert("a".into(), "use b.{B}\npub record A { x: u32 }\n".into());
+        cyc.insert("b".into(), "use a.{A}\npub record B { y: u32 }\n".into());
+        let p = elaborate_program(&cyc);
+        assert!(
+            p.diagnostics.iter().any(|d| d.code == "LSR0201"),
+            "expected cyclic import error LSR0201"
+        );
+        assert!(
+            p.modules.iter().any(|m| m.diagnostics.iter().any(|d| d.code == "LSR0202")),
+            "expected unused import error LSR0202"
+        );
     }
 }

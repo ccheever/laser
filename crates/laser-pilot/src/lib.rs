@@ -556,6 +556,16 @@ fn eval_binop(op: BinOp, lv: Val, rv: Val, ty: Ty) -> Result<Val, PilotTrap> {
                 if b == 0 {
                     return Err(PilotTrap::DivByZero);
                 }
+                if ty == Ty::Scalar(ScalarTy::I32) && a == i32::MIN as i128 && b == -1 {
+                    return Err(PilotTrap::Overflow {
+                        detail: "i32::MIN % -1 overflow".into(),
+                    });
+                }
+                if ty == Ty::Scalar(ScalarTy::I64) && a == i64::MIN as i128 && b == -1 {
+                    return Err(PilotTrap::Overflow {
+                        detail: "i64::MIN % -1 overflow".into(),
+                    });
+                }
                 check_int_bounds(a % b, ty).map(Val::Int)
             }
             BinOp::WrapAdd => Ok(Val::Int(wrap_int(a.wrapping_add(b), ty))),

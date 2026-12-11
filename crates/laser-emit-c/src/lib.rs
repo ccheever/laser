@@ -105,4 +105,61 @@ int main(void) {
         assert_eq!(String::from_utf8_lossy(&out1.stdout).trim(), "0 2 101 103");
         assert_eq!(out1.stdout, out2.stdout, "Arm 1 (-O3) and Arm 2 (ASan/UBSan) must agree!");
     }
+
+    #[test]
+    fn tier2_layout_descriptor_arena_and_pool_pass_asan_ubsan() {
+        // Test the single-compiled layout-descriptor `LaserArena` + generational `LaserPool`
+        // runtime in `LASER_RT_H` under Clang ASan + UBSan (stale handle detection + budget OOM)!
+        let driver = format!(
+            "{}\n{}",
+            LASER_RT_H,
+            r#"
+#include <stdio.h>
+typedef struct { uint32_t weight; uint32_t flags; } Node;
+int main(void) {
+    LaserLayoutDesc desc = { (uint32_t)sizeof(Node), (uint32_t)_Alignof(Node), NULL };
+    LaserArena arena;
+    laser_arena_init(&arena, desc, 65536u);
+    for (uint32_t i = 0u; i < 64u; i++) {
+        Node n = { i * 10u, i };
+        if (laser_arena_push(&arena, &n) == NULL) return 2;
+    }
+    laser_arena_drop(&arena);
+
+    LaserPool pool;
+    if (!laser_pool_init(&pool, desc, 4u)) return 3;
+    Node a = { 42u, 1u };
+    Node b = { 99u, 2u };
+    LaserHandle ha = {0}, hb = {0};
+    if (!laser_pool_insert(&pool, &a, &ha)) return 4;
+    if (!laser_pool_insert(&pool, &b, &hb)) return 5;
+    Node *pa = (Node *)laser_pool_get_mut(&pool, ha);
+    if (!pa || pa->weight != 42u) return 6;
+    if (!laser_pool_remove(&pool, ha)) return 7;
+    /* Re-inserting reuses slot 0 with bumped generation — old `ha` MUST fail! */
+    LaserHandle ha2 = {0};
+    if (!laser_pool_insert(&pool, &b, &ha2)) return 8;
+    if (ha2.idx != ha.idx || ha2.gen == ha.gen) return 9;
+    if (laser_pool_get_mut(&pool, ha) != NULL) return 10; /* stale handle rejected! */
+    Node *pa2 = (Node *)laser_pool_get_mut(&pool, ha2);
+    if (!pa2 || pa2->weight != 99u) return 11;
+    laser_pool_drop(&pool);
+    printf("TIER2_OK %u %u\n", ha.gen, ha2.gen);
+    return 0;
+}
+"#
+        );
+        let dir = std::env::temp_dir().join("laser_tier2_rt_test");
+        let _ = std::fs::create_dir_all(&dir);
+        let bin = dir.join("tier2_ubsan");
+        compile_c_to_executable(&driver, &bin, "-O2", true).expect("compile tier2 asan/ubsan");
+        let out = Command::new(&bin).output().expect("run tier2");
+        assert!(
+            out.status.success(),
+            "tier2 runtime failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "TIER2_OK 1 2");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

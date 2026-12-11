@@ -8,3 +8,6 @@ license.workspace = true
 laser-syntax = { path = "../laser-syntax" }
 laser-ir = { path = "../laser-ir" }
 laser-verify = { path = "../laser-verify" }
+
+[dev-dependencies]
+laser-pilot = { path = "../laser-pilot" }

@@ -3,7 +3,7 @@
 //!
 //! @ref LLP 0011.000#3-canonical-typedir--hazelnut-total-elaboration — total elaboration
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use laser_syntax::{
     AssignOp, BinOp, Block, CallArg, ElseBranch, Expr, FacetItem, FileAst, FnDecl, Item,
@@ -12,11 +12,21 @@ use laser_syntax::{
 
 use crate::ir::*;
 use crate::laws::check_tier0;
+use crate::module_graph::ModuleInterface;
 use crate::types::*;
 
-/// Elaborate Beam source text into a checked `IrModule` (never fails fast; collects all
-/// syntax, type, named-arg, Laws 1–6, `no_gc`, and BMS `forall` diagnostics in one pass).
+/// Elaborate a standalone Beam source string into a checked `IrModule`.
 pub fn elaborate_source(module_name: &str, src: &str) -> IrModule {
+    elaborate_source_with_imports(module_name, src, &[]).0
+}
+
+/// Elaborate a Beam module against imported `.lsri` interfaces, returning the checked `IrModule`
+/// plus the set of actually referenced imported symbol names (for unused-import enforcement).
+pub fn elaborate_source_with_imports(
+    module_name: &str,
+    src: &str,
+    imports: &[(ModuleInterface, Vec<String>, Span)],
+) -> (IrModule, BTreeSet<String>) {
     let parsed = laser_syntax::parse(src);
     let mut diags: Vec<Diagnostic> = parsed
         .errors
@@ -31,9 +41,11 @@ pub fn elaborate_source(module_name: &str, src: &str) -> IrModule {
         .collect();
 
     let mut elab = Elaborator::new(module_name, src, &mut diags);
+    elab.seed_imports(imports);
     let mut module = elab.elaborate_file(&parsed.ast);
+    let used = std::mem::take(&mut elab.used_imports);
     check_tier0(&mut module);
-    module
+    (module, used)
 }
 
 pub(crate) struct FnSigInfo {
@@ -53,6 +65,9 @@ pub(crate) struct Elaborator<'a> {
     pub(crate) sum_by_name: BTreeMap<String, SumId>,
     pub(crate) fn_sigs: Vec<FnSigInfo>,
     pub(crate) fn_by_name: BTreeMap<String, FnId>,
+    pub(crate) imported_fns: Vec<ImportedFnMeta>,
+    pub(crate) imported_fn_by_name: BTreeMap<String, usize>,
+    pub(crate) used_imports: BTreeSet<String>,
     type_aliases: BTreeMap<String, FacetSet>,
     externs: Vec<(String, FacetSet)>,
 }
@@ -69,8 +84,64 @@ impl<'a> Elaborator<'a> {
             sum_by_name: BTreeMap::new(),
             fn_sigs: Vec::new(),
             fn_by_name: BTreeMap::new(),
+            imported_fns: Vec::new(),
+            imported_fn_by_name: BTreeMap::new(),
+            used_imports: BTreeSet::new(),
             type_aliases: BTreeMap::new(),
             externs: Vec::new(),
+        }
+    }
+
+    fn seed_imports(&mut self, imports: &[(ModuleInterface, Vec<String>, Span)]) {
+        for (iface, syms, sp) in imports {
+            for sym in syms {
+                if let Some(rec) = iface.records.get(sym) {
+                    let id = RecordId(self.records.len() as u32);
+                    self.record_by_name.insert(sym.clone(), id);
+                    let (fields, size, align) =
+                        solve_record_layout(&rec.fields, &self.records, rec.layout_kind);
+                    self.records.push(RecordDef {
+                        id,
+                        name: rec.name.clone(),
+                        is_pub: false,
+                        export_abi: false,
+                        layout_kind: rec.layout_kind,
+                        fields,
+                        size,
+                        align,
+                        span: *sp,
+                    });
+                } else if let Some(sm) = iface.sums.get(sym) {
+                    let id = SumId(self.sums.len() as u32);
+                    self.sum_by_name.insert(sym.clone(), id);
+                    let variants = sm
+                        .variants
+                        .iter()
+                        .map(|(tag, vname, vf)| VariantDef {
+                            tag: *tag,
+                            name: vname.clone(),
+                            fields: vf.clone(),
+                        })
+                        .collect();
+                    self.sums.push(SumDef {
+                        id,
+                        name: sm.name.clone(),
+                        is_pub: false,
+                        variants,
+                        span: *sp,
+                    });
+                } else if let Some(f) = iface.functions.get(sym) {
+                    let idx = self.imported_fns.len();
+                    self.imported_fn_by_name.insert(sym.clone(), idx);
+                    self.imported_fns.push(ImportedFnMeta {
+                        module: iface.name.clone(),
+                        name: f.name.clone(),
+                        params: f.params.clone(),
+                        ret_ty: f.ret_ty,
+                        facets: f.facets,
+                    });
+                }
+            }
         }
     }
 
@@ -215,6 +286,7 @@ impl<'a> Elaborator<'a> {
             records: std::mem::take(&mut self.records),
             sums: std::mem::take(&mut self.sums),
             functions,
+            imported_fns: std::mem::take(&mut self.imported_fns),
             externs: std::mem::take(&mut self.externs),
             diagnostics: std::mem::take(self.diags),
         }
@@ -366,8 +438,10 @@ impl<'a> Elaborator<'a> {
                 "ViewBundle" => Ty::ViewBundle,
                 other => {
                     if let Some(&rid) = self.record_by_name.get(other) {
+                        self.used_imports.insert(other.to_string());
                         Ty::Record(rid)
                     } else if let Some(&sid) = self.sum_by_name.get(other) {
+                        self.used_imports.insert(other.to_string());
                         Ty::Sum(sid)
                     } else {
                         self.err("LSR0101", *span, format!("unknown type `{other}`"), None);

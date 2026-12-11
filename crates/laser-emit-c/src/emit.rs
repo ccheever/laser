@@ -250,6 +250,29 @@ impl<'a> CEmitter<'a> {
             let _ = writeln!(self.c, "}} {};\n", s.name);
         }
 
+        // 2b. Emit external prototypes for imported functions from sibling `.lsri` modules.
+        for imp in &self.module.imported_fns {
+            let _ = write!(self.c, "extern uint32_t laser_{}(", imp.name);
+            let mut first = true;
+            for (pname, pmode, pty, _) in &imp.params {
+                if !first {
+                    self.c.push_str(", ");
+                }
+                first = false;
+                let _ = write!(self.c, "{} {pname}", c_param_ty(*pty, *pmode, self.module));
+            }
+            if imp.ret_ty != Ty::Scalar(ScalarTy::Unit) {
+                if !first {
+                    self.c.push_str(", ");
+                }
+                let _ = write!(self.c, "{} *out_ret", c_ty(imp.ret_ty, self.module));
+            }
+            self.c.push_str(");\n");
+        }
+        if !self.module.imported_fns.is_empty() {
+            self.c.push('\n');
+        }
+
         // 3. Emit forward prototypes for all functions.
         for f in &self.module.functions {
             self.emit_fn_sig(f);
@@ -512,6 +535,24 @@ impl<'a> CEmitter<'a> {
                     );
                     let _ = writeln!(self.c, "{pad}if (_st_{st} != LASER_OK) return _st_{st};");
                 }
+                IrStmt::BuiltinCall { dst, name, args, .. } => {
+                    if let Some(target_fn) = name.strip_prefix("__modcall_") {
+                        let mut cargs = Vec::new();
+                        for (_, a) in args {
+                            cargs.push(self.emit_checked_expr(a, f, indent));
+                        }
+                        if let Some(d) = dst {
+                            cargs.push(format!("&l_{}", d.0));
+                        }
+                        let st = self.next_tmp();
+                        let _ = writeln!(
+                            self.c,
+                            "{pad}uint32_t _st_{st} = laser_{target_fn}({});",
+                            cargs.join(", ")
+                        );
+                        let _ = writeln!(self.c, "{pad}if (_st_{st} != LASER_OK) return _st_{st};");
+                    }
+                }
                 IrStmt::Return { value, .. } => {
                     if let Some(v) = value {
                         let vs = self.emit_checked_expr(v, f, indent);
@@ -576,9 +617,16 @@ impl<'a> CEmitter<'a> {
                 let fname = &self.module.record(*record).fields[*field_idx as usize].name;
                 format!("({b}).{fname}")
             }
-            PureExpr::Unary { op, expr, .. } => {
+            PureExpr::Unary { op, expr, ty, .. } => {
                 let inner = self.emit_checked_expr(expr, f, indent);
                 match op {
+                    UnaryOp::Neg if *ty == Ty::Scalar(ScalarTy::I32) => {
+                        let tid = self.next_tmp();
+                        let _ = writeln!(self.c, "{pad}int32_t _ng_{tid} = 0;");
+                        let _ = writeln!(self.c, "{pad}uint32_t _ngs_{tid} = laser_i32_neg_checked({inner}, &_ng_{tid});");
+                        let _ = writeln!(self.c, "{pad}if (_ngs_{tid} != LASER_OK) return _ngs_{tid};");
+                        format!("_ng_{tid}")
+                    }
                     UnaryOp::Neg => format!("(-({inner}))"),
                     UnaryOp::Not => format!("(!({inner}))"),
                 }
@@ -606,7 +654,7 @@ impl<'a> CEmitter<'a> {
                         Ty::Scalar(ScalarTy::I32) => format!("laser_i32_mul_wrap({l}, {r})"),
                         _ => format!("laser_u32_mul_wrap({l}, {r})"),
                     },
-                    BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div if ty.is_int() => {
+                    BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Rem if ty.is_int() => {
                         if *unchecked && !self.opts.force_all_checks {
                             self.checks_elided += 1;
                             let sym = match op {
@@ -614,6 +662,7 @@ impl<'a> CEmitter<'a> {
                                 BinOp::Sub => "-",
                                 BinOp::Mul => "*",
                                 BinOp::Div => "/",
+                                BinOp::Rem => "%",
                                 _ => "+",
                             };
                             format!("(({l}) {sym} ({r}))")
@@ -626,10 +675,12 @@ impl<'a> CEmitter<'a> {
                                 (Ty::Scalar(ScalarTy::U32), BinOp::Sub) => "laser_u32_sub_checked",
                                 (Ty::Scalar(ScalarTy::U32), BinOp::Mul) => "laser_u32_mul_checked",
                                 (Ty::Scalar(ScalarTy::U32), BinOp::Div) => "laser_u32_div_checked",
+                                (Ty::Scalar(ScalarTy::U32), BinOp::Rem) => "laser_u32_rem_checked",
                                 (Ty::Scalar(ScalarTy::I32), BinOp::Add) => "laser_i32_add_checked",
                                 (Ty::Scalar(ScalarTy::I32), BinOp::Sub) => "laser_i32_sub_checked",
                                 (Ty::Scalar(ScalarTy::I32), BinOp::Mul) => "laser_i32_mul_checked",
                                 (Ty::Scalar(ScalarTy::I32), BinOp::Div) => "laser_i32_div_checked",
+                                (Ty::Scalar(ScalarTy::I32), BinOp::Rem) => "laser_i32_rem_checked",
                                 (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Add) => "laser_u64_add_checked",
                                 (Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize), BinOp::Sub) => "laser_u64_sub_checked",
                                 _ => return format!("(({l}) + ({r}))"),

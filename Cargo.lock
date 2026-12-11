@@ -19,6 +19,7 @@ name = "laser-emit-c"
 version = "0.1.0"
 dependencies = [
  "laser-ir",
+ "laser-pilot",
  "laser-syntax",
  "laser-verify",
 ]

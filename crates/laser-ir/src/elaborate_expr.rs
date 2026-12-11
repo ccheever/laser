@@ -299,6 +299,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
         // 2. Direct identifier call: Record constructor, user function, or builtin (`cage_load`, `publish`, ...).
         if let Expr::Ident(name, _) = callee.as_ref() {
             if let Some(&rid) = self.elab.record_by_name.get(name) {
+                self.elab.used_imports.insert(name.clone());
                 let fields = self.elab.records[rid.0 as usize].fields.clone();
                 let mut fexprs = Vec::new();
                 for (i, a) in args.iter().enumerate() {
@@ -372,6 +373,32 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     span,
                 });
                 return PureExpr::Bool(true, span);
+            }
+            if let Some(&imp_idx) = self.elab.imported_fn_by_name.get(name) {
+                self.elab.used_imports.insert(name.clone());
+                let imp = self.elab.imported_fns[imp_idx].clone();
+                let mut cargs = Vec::new();
+                for (i, a) in args.iter().enumerate() {
+                    let exp = imp.params.get(i).map(|p| p.2);
+                    let mode = a.mode.or_else(|| imp.params.get(i).map(|p| p.1)).unwrap_or(ParamMode::In);
+                    let pe = self.lower_expr_to_pure(&a.value, exp, out);
+                    cargs.push((mode, pe));
+                }
+                let dst = if imp.ret_ty == Ty::Scalar(ScalarTy::Unit) {
+                    None
+                } else {
+                    Some(self.fresh_tmp(imp.ret_ty, span))
+                };
+                out.push(IrStmt::BuiltinCall {
+                    dst,
+                    name: format!("__modcall_{}", imp.name),
+                    args: cargs,
+                    span,
+                });
+                return match dst {
+                    Some(d) => PureExpr::Local(d, imp.ret_ty, span),
+                    None => PureExpr::Bool(true, span),
+                };
             }
             // Generic builtin (`publish`, `discard`, `lease_arena`, `eval_turn`, `reclaim`, `f64_from_bits`, `f64_to_bits`, etc.)
             let mut cargs = Vec::new();
