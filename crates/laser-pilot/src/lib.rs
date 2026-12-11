@@ -9,6 +9,7 @@
 //! @ref LLP 0011.000#8-phase-1-hand-off-checklist — Pilot checked oracle & PBT falsifier
 
 mod eval_pure;
+mod exec_containers;
 mod trace_sched;
 
 use std::collections::BTreeMap;
@@ -1003,311 +1004,20 @@ impl<'a> PilotState<'a> {
                     }
                     env[dst.0 as usize] = Val::Int(val);
                 }
-                IrStmt::V128LoadU {
-                    dst, slice, index, ..
-                } => {
-                    let idx = self.eval_int(index, f, env)?;
-                    let vec16 = match &env[slice.0 as usize] {
-                        Val::Bytes(b) => {
-                            let end = idx.checked_add(16).unwrap_or(i128::MAX);
-                            if idx < 0 || end > b.len() as i128 {
-                                return Err(PilotTrap::Bounds {
-                                    detail: format!(
-                                        "v128_load_u({idx}) out of bounds (len={})",
-                                        b.len()
-                                    ),
-                                });
-                            }
-                            let mut arr = [0u8; 16];
-                            arr.copy_from_slice(&b[idx as usize..end as usize]);
-                            arr
-                        }
-                        other => {
-                            return Err(PilotTrap::Unsupported(format!(
-                                "v128_load_u on {other:?}"
-                            )));
-                        }
-                    };
-                    env[dst.0 as usize] = Val::V128(vec16);
-                }
-                IrStmt::V128Or { dst, lhs, rhs, .. } => {
-                    let lv = self.eval_pure(lhs, f, env, None)?;
-                    let rv = self.eval_pure(rhs, f, env, None)?;
-                    match (lv, rv) {
-                        (Val::V128(a), Val::V128(b)) => {
-                            let mut out = [0u8; 16];
-                            for i in 0..16 {
-                                out[i] = a[i] | b[i];
-                            }
-                            env[dst.0 as usize] = Val::V128(out);
-                        }
-                        _ => return Err(PilotTrap::Unsupported("v128_or type mismatch".into())),
-                    }
-                }
-                IrStmt::V128AllAscii { dst, val, .. } => {
-                    let vv = self.eval_pure(val, f, env, None)?;
-                    match vv {
-                        Val::V128(a) => {
-                            let all = a.iter().all(|&b| b < 0x80);
-                            env[dst.0 as usize] = Val::Bool(all);
-                        }
-                        _ => return Err(PilotTrap::Unsupported("v128_all_ascii type mismatch".into())),
-                    }
-                }
-                IrStmt::ArenaNew {
-                    dst,
-                    elem,
-                    budget_bytes,
-                    ..
-                } => {
-                    let budget = self.eval_int(budget_bytes, f, env)?.max(0) as usize;
-                    let (sz, _) = ty_size_align(*elem, &self.module.records);
-                    env[dst.0 as usize] = Val::Arena {
-                        items: Vec::new(),
-                        budget_bytes: budget,
-                        elem_bytes: (sz as usize).max(1),
-                    };
-                }
-                IrStmt::ArenaPush {
-                    dst, arena, value, ..
-                } => {
-                    let v = if self.trace.is_some() && trace_sched::expr_has_trap_site(value) {
-                        self.eval_pure_traced(value, f, env)?
-                    } else {
-                        self.eval_pure(value, f, env, None)?
-                    };
-                    let mut new_arena_len = None;
-                    let ok = match &mut env[arena.0 as usize] {
-                        Val::Arena {
-                            items,
-                            budget_bytes,
-                            elem_bytes,
-                        } => {
-                            let next_len = items.len() + 1;
-                            if next_len > (i32::MAX as usize)
-                                || (*budget_bytes != 0 && next_len * *elem_bytes > *budget_bytes)
-                            {
-                                new_arena_len = Some(items.len() as i128);
-                                false
-                            } else {
-                                items.push(v);
-                                new_arena_len = Some(items.len() as i128);
-                                true
-                            }
-                        }
-                        _ => false,
-                    };
-                    if self.is_tracked_len(f, *arena) {
-                        if let Some(nl) = new_arena_len {
-                            self.record_int(nl);
-                        }
-                    }
-                    if let Some(d) = dst {
-                        env[d.0 as usize] = Val::Bool(ok);
-                    }
-                }
-                IrStmt::ArenaGet {
-                    dst,
-                    arena,
-                    index,
-                    site_id,
-                    ..
-                } => {
-                    let idx = self.eval_int_traced(index, f, env)?;
-                    let v = match &env[arena.0 as usize] {
-                        Val::Arena { items, .. } => {
-                            if idx < 0 || (idx as usize) >= items.len() {
-                                self.last_trap_site = Some(*site_id);
-                                return Err(PilotTrap::Bounds {
-                                    detail: format!("arena.get({idx}) out of bounds (len={})", items.len()),
-                                });
-                            }
-                            items[idx as usize].clone()
-                        }
-                        _ => return Err(PilotTrap::Unsupported("arena.get on non-arena".into())),
-                    };
-                    if self.is_tracked_local(f, *dst) {
-                        if let Val::Int(n) = &v {
-                            self.record_int(*n);
-                        }
-                    }
-                    env[dst.0 as usize] = v;
-                }
-                IrStmt::ArenaSet {
-                    arena,
-                    index,
-                    value,
-                    site_id,
-                    ..
-                } => {
-                    let idx = self.eval_int_traced(index, f, env)?;
-                    match &env[arena.0 as usize] {
-                        Val::Arena { items, .. } if idx < 0 || (idx as usize) >= items.len() => {
-                            self.last_trap_site = Some(*site_id);
-                            return Err(PilotTrap::Bounds {
-                                detail: format!("arena.set({idx}) out of bounds (len={})", items.len()),
-                            });
-                        }
-                        Val::Arena { .. } => {}
-                        _ => return Err(PilotTrap::Unsupported("arena.set on non-arena".into())),
-                    }
-                    let v = if self.trace.is_some() && trace_sched::expr_has_trap_site(value) {
-                        self.eval_pure_traced(value, f, env)?
-                    } else {
-                        self.eval_pure(value, f, env, None)?
-                    };
-                    if let Val::Arena { items, .. } = &mut env[arena.0 as usize] {
-                        items[idx as usize] = v;
-                    }
-                }
-                IrStmt::PoolNew { dst, cap, .. } => {
-                    let raw_c = self.eval_int(cap, f, env)?.max(0);
-                    let c = if raw_c > i32::MAX as i128 { 0usize } else { raw_c as usize };
-                    let mut free_stack = Vec::with_capacity(c);
-                    for i in 0..c {
-                        free_stack.push((c - 1 - i) as u32);
-                    }
-                    env[dst.0 as usize] = Val::Pool {
-                        slots: vec![None; c],
-                        gens: vec![1u32; c],
-                        free_stack,
-                        len: 0,
-                    };
-                }
-                IrStmt::PoolInsert {
-                    dst, pool, value, ..
-                } => {
-                    let v = self.eval_pure(value, f, env, None)?;
-                    let h = match &mut env[pool.0 as usize] {
-                        Val::Pool {
-                            slots,
-                            gens,
-                            free_stack,
-                            len,
-                        } => {
-                            if let Some(idx) = free_stack.pop() {
-                                slots[idx as usize] = Some(v);
-                                *len += 1;
-                                Val::Handle {
-                                    idx,
-                                    generation: gens[idx as usize],
-                                }
-                            } else {
-                                Val::Handle { idx: u32::MAX, generation: 0 }
-                            }
-                        }
-                        _ => return Err(PilotTrap::Unsupported("pool.insert on non-pool".into())),
-                    };
-                    env[dst.0 as usize] = h;
-                }
-                IrStmt::PoolGet {
-                    dst, pool, handle, ..
-                } => {
-                    let hv = self.eval_pure(handle, f, env, None)?;
-                    let Val::Handle { idx, generation } = hv else {
-                        return Err(PilotTrap::Bounds {
-                            detail: "pool.get invalid handle".into(),
-                        });
-                    };
-                    let v = match &env[pool.0 as usize] {
-                        Val::Pool { slots, gens, .. } => {
-                            if (idx as usize) >= slots.len() || gens[idx as usize] != generation {
-                                return Err(PilotTrap::Bounds {
-                                    detail: format!("pool.get stale handle ({idx}, gen={generation})"),
-                                });
-                            }
-                            match &slots[idx as usize] {
-                                Some(val) => val.clone(),
-                                None => {
-                                    return Err(PilotTrap::Bounds {
-                                        detail: format!("pool.get freed slot ({idx})"),
-                                    });
-                                }
-                            }
-                        }
-                        _ => return Err(PilotTrap::Unsupported("pool.get on non-pool".into())),
-                    };
-                    if let Val::Int(n) = &v {
-                        if f.locals[dst.0 as usize].ty.is_int() {
-                            self.record_int(*n);
-                        }
-                    }
-                    env[dst.0 as usize] = v;
-                }
-                IrStmt::PoolUpdate {
-                    pool,
-                    handle,
-                    value,
-                    ..
-                } => {
-                    let hv = self.eval_pure(handle, f, env, None)?;
-                    let v = self.eval_pure(value, f, env, None)?;
-                    let Val::Handle { idx, generation } = hv else {
-                        return Err(PilotTrap::Bounds {
-                            detail: "pool.update invalid handle".into(),
-                        });
-                    };
-                    match &mut env[pool.0 as usize] {
-                        Val::Pool { slots, gens, .. } => {
-                            if (idx as usize) >= slots.len()
-                                || gens[idx as usize] != generation
-                                || slots[idx as usize].is_none()
-                            {
-                                return Err(PilotTrap::Bounds {
-                                    detail: format!("pool.update stale handle ({idx}, gen={generation})"),
-                                });
-                            }
-                            slots[idx as usize] = Some(v);
-                        }
-                        _ => return Err(PilotTrap::Unsupported("pool.update on non-pool".into())),
-                    }
-                }
-                IrStmt::PoolRemove {
-                    dst, pool, handle, ..
-                } => {
-                    let hv = self.eval_pure(handle, f, env, None)?;
-                    let ok = match (hv, &mut env[pool.0 as usize]) {
-                        (
-                            Val::Handle { idx, generation },
-                            Val::Pool {
-                                slots,
-                                gens,
-                                free_stack,
-                                len,
-                            },
-                        ) => {
-                            if (idx as usize) < slots.len()
-                                && gens[idx as usize] == generation
-                                && slots[idx as usize].is_some()
-                            {
-                                slots[idx as usize] = None;
-                                gens[idx as usize] = gens[idx as usize].wrapping_add(1).max(1);
-                                free_stack.push(idx);
-                                *len -= 1;
-                                true
-                            } else {
-                                false
-                            }
-                        }
-                        _ => false,
-                    };
-                    if let Some(d) = dst {
-                        env[d.0 as usize] = Val::Bool(ok);
-                    }
-                }
-                IrStmt::PoolIsLive {
-                    dst, pool, handle, ..
-                } => {
-                    let hv = self.eval_pure(handle, f, env, None)?;
-                    let live = match (hv, &env[pool.0 as usize]) {
-                        (Val::Handle { idx, generation }, Val::Pool { slots, gens, .. }) => {
-                            (idx as usize) < slots.len()
-                                && gens[idx as usize] == generation
-                                && slots[idx as usize].is_some()
-                        }
-                        _ => false,
-                    };
-                    env[dst.0 as usize] = Val::Bool(live);
+                IrStmt::V128LoadU { .. }
+                | IrStmt::V128Or { .. }
+                | IrStmt::V128AllAscii { .. }
+                | IrStmt::ArenaNew { .. }
+                | IrStmt::ArenaPush { .. }
+                | IrStmt::ArenaGet { .. }
+                | IrStmt::ArenaSet { .. }
+                | IrStmt::PoolNew { .. }
+                | IrStmt::PoolInsert { .. }
+                | IrStmt::PoolGet { .. }
+                | IrStmt::PoolUpdate { .. }
+                | IrStmt::PoolRemove { .. }
+                | IrStmt::PoolIsLive { .. } => {
+                    let _ = self.exec_container_or_simd_stmt(s, f, env)?;
                 }
                 IrStmt::DropLocal { local, .. } => {
                     env[local.0 as usize] = Val::Unit;
@@ -1344,14 +1054,14 @@ impl<'a> PilotState<'a> {
         }
     }
 
-    fn eval_int(&mut self, expr: &PureExpr, f: &IrFunction, env: &[Val]) -> Result<i128, PilotTrap> {
+    pub(crate) fn eval_int(&mut self, expr: &PureExpr, f: &IrFunction, env: &[Val]) -> Result<i128, PilotTrap> {
         match self.eval_pure(expr, f, env, None)? {
             Val::Int(n) => Ok(n),
             other => Err(PilotTrap::Unsupported(format!("expected int, got {other:?}"))),
         }
     }
 
-    fn eval_int_traced(
+    pub(crate) fn eval_int_traced(
         &mut self,
         expr: &PureExpr,
         f: &IrFunction,

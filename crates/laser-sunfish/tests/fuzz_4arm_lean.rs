@@ -190,6 +190,9 @@ fn gen_template_fn(
                  {{\n\
                    var pos: u32 = 0\n\
                    var acc: u32 = 0\n\
+                   let signed_probe: i32 = as_i32(x) -% 50\n\
+                   let ar_s: i32 = shr_arith(signed_probe, y)\n\
+                   acc = as_u32(ar_s)\n\
                    match x + y {{\n\
                      0 => {{\n\
                        pos = 1\n\

@@ -38,7 +38,18 @@ impl<'a> Elaborator<'a> {
                     _ => None,
                 }
             }
-            Expr::Binary { op, lhs, rhs, .. } => {
+            Expr::Binary { op, lhs, rhs, span } => {
+                if *op == BinOp::Shr
+                    && matches!(expected_ty, Ty::Scalar(ScalarTy::I32 | ScalarTy::I64))
+                {
+                    self.err(
+                        "LSR0117",
+                        *span,
+                        "`>>` is unsigned logical right shift and is forbidden on signed integers (`i32`/`i64`)",
+                        Some("Use `shr_arith(x, sh)` for signed arithmetic right shift, or `as_u32(x) >> sh` / `as_u64(x) >> sh` for logical shift.".into()),
+                    );
+                    return None;
+                }
                 let lv = self.eval_const_expr(lhs, expected_ty)?;
                 let rv = self.eval_const_expr(rhs, expected_ty)?;
                 match (lv, rv) {
@@ -199,6 +210,14 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 let op_exp = if is_cmp_or_log { None } else { expected };
                 let l = self.lower_expr_to_pure(lhs, op_exp, out);
                 let r = self.lower_expr_to_pure(rhs, Some(l.ty()), out);
+                if *op == BinOp::Shr && matches!(l.ty(), Ty::Scalar(ScalarTy::I32 | ScalarTy::I64)) {
+                    self.elab.err(
+                        "LSR0117",
+                        *span,
+                        "`>>` is unsigned logical right shift and is forbidden on signed integers (`i32`/`i64`)",
+                        Some("Use `shr_arith(x, sh)` for signed arithmetic right shift, or `as_u32(x) >> sh` / `as_u64(x) >> sh` for logical shift.".into()),
+                    );
+                }
                 let ty = if is_cmp_or_log {
                     Ty::Scalar(ScalarTy::Bool)
                 } else {
@@ -957,6 +976,149 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 });
                 return PureExpr::Local(dst, rty, span);
             }
+            if name == "shr_arith" {
+                if args.len() != 2 {
+                    self.elab.err(
+                        "LSR0106",
+                        span,
+                        format!("`shr_arith` expects 2 arguments (value, shift), found {}", args.len()),
+                        None,
+                    );
+                    return PureExpr::Hole {
+                        expected: expected.unwrap_or(Ty::Scalar(ScalarTy::I32)),
+                        span,
+                    };
+                }
+                let val_exp = match expected {
+                    Some(Ty::Scalar(ScalarTy::I64)) => Some(Ty::Scalar(ScalarTy::I64)),
+                    Some(Ty::Scalar(ScalarTy::I32)) => Some(Ty::Scalar(ScalarTy::I32)),
+                    _ => None,
+                };
+                let xv = self.lower_expr_to_pure(&args[0].value, val_exp, out);
+                let shv = self.lower_expr_to_pure(&args[1].value, Some(Ty::Scalar(ScalarTy::U32)), out);
+                let (signed_sc, unsigned_sc, shift_bits, shift_mask) = match xv.ty() {
+                    Ty::Scalar(ScalarTy::I32) => (ScalarTy::I32, ScalarTy::U32, 31i128, 31i128),
+                    Ty::Scalar(ScalarTy::I64) => (ScalarTy::I64, ScalarTy::U64, 63i128, 63i128),
+                    other => {
+                        self.elab.err(
+                            "LSR0105",
+                            args[0].value.span(),
+                            format!("`shr_arith` first argument must be `i32` or `i64`, found `{other:?}`"),
+                            None,
+                        );
+                        return PureExpr::Hole {
+                            expected: expected.unwrap_or(Ty::Scalar(ScalarTy::I32)),
+                            span,
+                        };
+                    }
+                };
+                if shv.ty() != Ty::Scalar(ScalarTy::U32) {
+                    self.elab.err(
+                        "LSR0105",
+                        args[1].value.span(),
+                        format!("`shr_arith` shift count must be `u32`, found `{:?}`", shv.ty()),
+                        None,
+                    );
+                }
+                // Pure two's-complement bit desugaring (`LLP 0022.000 §1.2`):
+                //   ua = as_uW(x)
+                //   sh_m = as_uW(sh) & (W - 1)
+                //   s = 0 -% (ua >> (W - 1))         // 0 if x >= 0, all-ones if x < 0
+                //   res = as_iW(((ua ^ s) >> sh_m) ^ s)
+                // Zero branches, zero UB, zero `LASER_RT_H` / Pilot / Lean proof churn, and
+                // exact non-vacuous bit-level evaluation in `Semantics.lean`!
+                let uty = Ty::Scalar(unsigned_sc);
+                let ua_tmp = self.fresh_tmp(uty, span);
+                out.push(IrStmt::Let {
+                    dst: ua_tmp,
+                    value: PureExpr::Cast {
+                        expr: Box::new(xv),
+                        to: unsigned_sc,
+                        sign_ext_bits: 0,
+                        span,
+                    },
+                    span,
+                });
+                let ua_ref = || PureExpr::Local(ua_tmp, uty, span);
+                let sh_u = if unsigned_sc == ScalarTy::U32 {
+                    shv
+                } else {
+                    PureExpr::Cast {
+                        expr: Box::new(shv),
+                        to: ScalarTy::U64,
+                        sign_ext_bits: 0,
+                        span,
+                    }
+                };
+                let shm_tmp = self.fresh_tmp(uty, span);
+                out.push(IrStmt::Let {
+                    dst: shm_tmp,
+                    value: PureExpr::Binary {
+                        op: BinOp::BitAnd,
+                        lhs: Box::new(sh_u),
+                        rhs: Box::new(PureExpr::Int(shift_mask, uty, span)),
+                        ty: uty,
+                        unchecked: true,
+                        site_id: 0,
+                        span,
+                    },
+                    span,
+                });
+                let s_tmp = self.fresh_tmp(uty, span);
+                out.push(IrStmt::Let {
+                    dst: s_tmp,
+                    value: PureExpr::Binary {
+                        op: BinOp::WrapSub,
+                        lhs: Box::new(PureExpr::Int(0, uty, span)),
+                        rhs: Box::new(PureExpr::Binary {
+                            op: BinOp::Shr,
+                            lhs: Box::new(ua_ref()),
+                            rhs: Box::new(PureExpr::Int(shift_bits, uty, span)),
+                            ty: uty,
+                            unchecked: true,
+                            site_id: 0,
+                            span,
+                        }),
+                        ty: uty,
+                        unchecked: true,
+                        site_id: 0,
+                        span,
+                    },
+                    span,
+                });
+                let s_ref = || PureExpr::Local(s_tmp, uty, span);
+                let shifted = PureExpr::Binary {
+                    op: BinOp::BitXor,
+                    lhs: Box::new(PureExpr::Binary {
+                        op: BinOp::Shr,
+                        lhs: Box::new(PureExpr::Binary {
+                            op: BinOp::BitXor,
+                            lhs: Box::new(ua_ref()),
+                            rhs: Box::new(s_ref()),
+                            ty: uty,
+                            unchecked: true,
+                            site_id: 0,
+                            span,
+                        }),
+                        rhs: Box::new(PureExpr::Local(shm_tmp, uty, span)),
+                        ty: uty,
+                        unchecked: true,
+                        site_id: 0,
+                        span,
+                    }),
+                    rhs: Box::new(s_ref()),
+                    ty: uty,
+                    unchecked: true,
+                    site_id: 0,
+                    span,
+                };
+                return PureExpr::Cast {
+                    expr: Box::new(shifted),
+                    to: signed_sc,
+                    sign_ext_bits: 0,
+                    span,
+                };
+            }
             if matches!(
                 name.as_str(),
                 "as_u8" | "as_u32" | "as_i32" | "as_u64" | "as_i64" | "sext_i8_i32" | "sext_i16_i32"
@@ -1219,6 +1381,14 @@ impl<'a, 'b> FnElab<'a, 'b> {
             Expr::Binary { op, lhs, rhs, span } => {
                 let l = self.lower_contract_expr(lhs, allow_result);
                 let r = self.lower_contract_expr(rhs, allow_result);
+                if *op == BinOp::Shr && matches!(l.ty(), Ty::Scalar(ScalarTy::I32 | ScalarTy::I64)) {
+                    self.elab.err(
+                        "LSR0117",
+                        *span,
+                        "`>>` is unsigned logical right shift and is forbidden on signed integers (`i32`/`i64`)",
+                        Some("Use `shr_arith(x, sh)` for signed arithmetic right shift, or `as_u32(x) >> sh` / `as_u64(x) >> sh` for logical shift.".into()),
+                    );
+                }
                 let ty = match op {
                     BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge | BinOp::And | BinOp::Or => {
                         Ty::Scalar(ScalarTy::Bool)

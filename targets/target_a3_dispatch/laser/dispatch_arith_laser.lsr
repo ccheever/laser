@@ -120,17 +120,9 @@ pub fn arith_binop_fast(in op: u32, in a: u64, in b: u64) -> ArithFastResult
         return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(as_i32(ia << sh))))
       }
       ARITH_SHR => {
-        // Explicit arithmetic right shift (`a >> b` in JS / `i32`):
-        // Laser `>>` on `i32` is logical (unsigned-cast) shift (`LLP 0019.000` C11/Lean lockstep),
-        // so sign-extend when `ia < 0` using pure unsigned bit ops (`0` signed-shift UB)!
         let ia: i32 = f64_to_js_i32(da)
-        let ua: u32 = as_u32(ia)
         let sh: u32 = as_u32(f64_to_js_i32(db)) & 31
-        var res: u32 = ua >> sh
-        if (ia < 0) && (sh > 0) {
-          res = res | (0xFFFF_FFFF << (32 -% sh))
-        }
-        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(as_i32(res))))
+        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(shr_arith(ia, sh))))
       }
       ARITH_USHR => {
         let ia: u32 = as_u32(f64_to_js_i32(da))
@@ -183,13 +175,8 @@ pub fn arith_imm_fast(in op: u32, in a: u64, in imm: i32) -> ArithFastResult
       }
       3 => {
         let ia: i32 = f64_to_js_i32(da)
-        let ua: u32 = as_u32(ia)
         let sh: u32 = as_u32(imm) & 31
-        var res: u32 = ua >> sh
-        if (ia < 0) && (sh > 0) {
-          res = res | (0xFFFF_FFFF << (32 -% sh))
-        }
-        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(as_i32(res))))
+        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(shr_arith(ia, sh))))
       }
       4 => {
         let ua: u32 = as_u32(f64_to_js_i32(da))

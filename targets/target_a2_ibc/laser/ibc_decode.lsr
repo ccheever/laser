@@ -287,6 +287,107 @@ fn extract_jump_rel(in bytes: Slice[u8], in ins_abs: u32, in kind: u32, in off: 
   return bytes.read_i32_le(p)
 }
 
+fn verify_func_exc_handlers(
+  in bytes: Slice[u8],
+  in hdr: IbcHeaderView,
+  in meta: FuncMetaView,
+  in func_id: u32,
+  in pc_valid: Arena[u8],
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  let base: u32 = hdr.exc_off
+  if (base > bytes.len) || ((bytes.len - base) < 8) {
+    fail IbcErr.FuncExc
+  }
+  let num_exc_funcs: u32 = bytes.read_u32_le(base)
+  let stream_len: u32 = bytes.read_u32_le(base +% 4)
+  let dir_off: u32 = base +% 8
+  let stream_off: u32 = dir_off +% (num_exc_funcs *% 8)
+  let stream_end: u32 = stream_off +% stream_len
+  if (stream_off > bytes.len) || (stream_len > (bytes.len - stream_off)) {
+    fail IbcErr.FuncExc
+  }
+
+  // Binary search sorted `(func_id, stream_off)` directory.
+  var lo: u32 = 0
+  var hi: u32 = num_exc_funcs
+  while lo < hi {
+    let mid: u32 = lo +% ((hi -% lo) / 2)
+    let ep: u32 = dir_off +% (mid *% 8)
+    if (ep > bytes.len) || ((bytes.len - ep) < 8) {
+      fail IbcErr.FuncExc
+    }
+    let mfid: u32 = bytes.read_u32_le(ep)
+    if mfid < func_id {
+      lo = mid +% 1
+    } else {
+      hi = mid
+    }
+  }
+  if lo >= num_exc_funcs {
+    return 0
+  }
+  let found_ep: u32 = dir_off +% (lo *% 8)
+  if (found_ep > bytes.len) || ((bytes.len - found_ep) < 8) {
+    fail IbcErr.FuncExc
+  }
+  if bytes.read_u32_le(found_ep) != func_id {
+    return 0
+  }
+  let rel: u32 = bytes.read_u32_le(found_ep +% 4)
+  if rel > stream_len {
+    fail IbcErr.FuncExc
+  }
+  var cur: u32 = stream_off +% rel
+  let p_cnt: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
+  if p_cnt == U64_MAX {
+    fail IbcErr.FuncExc
+  }
+  let cnt: u32 = as_u32(p_cnt >> 32)
+  cur = as_u32(p_cnt)
+  var i: u32 = 0
+  while i < cnt {
+    let p1: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
+    if p1 == U64_MAX { fail IbcErr.FuncExc }
+    let try_start: u32 = as_u32(p1 >> 32)
+    cur = as_u32(p1)
+    let p2: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
+    if p2 == U64_MAX { fail IbcErr.FuncExc }
+    let try_len: u32 = as_u32(p2 >> 32)
+    cur = as_u32(p2)
+    let p3: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
+    if p3 == U64_MAX { fail IbcErr.FuncExc }
+    let handler_pc: u32 = as_u32(p3 >> 32)
+    cur = as_u32(p3)
+    let p4: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
+    if p4 == U64_MAX { fail IbcErr.FuncExc }
+    let exc_reg: u32 = as_u32(p4 >> 32)
+    cur = as_u32(p4)
+
+    let try_end: u32 = try_start +% try_len
+    if (exc_reg >= meta.num_regs) || (try_start >= try_end) || (try_end > meta.code_len) || (handler_pc >= meta.code_len) {
+      fail IbcErr.FuncExc
+    }
+    if (try_start >= pc_valid.len) || (handler_pc >= pc_valid.len) {
+      fail IbcErr.FuncExc
+    }
+    if pc_valid.get(try_start) == 0 {
+      fail IbcErr.FuncExc
+    }
+    if (try_end < meta.code_len) && (try_end < pc_valid.len) {
+      if pc_valid.get(try_end) == 0 {
+        fail IbcErr.FuncExc
+      }
+    }
+    if pc_valid.get(handler_pc) == 0 {
+      fail IbcErr.FuncExc
+    }
+    i = i +% 1
+  }
+  return 0
+}
+
 /// Stage 2a: Decode and structurally verify function `func_id` using Tier-2 `Arena[InstrMeta]`,
 /// `Arena[u32]` (`pc_to_idx` map), and `Arena[JumpFixup]` — auto-dropped on both ok & fail via `DropLocal`!
 /// Returns `(needs_type_analysis << 31) | inst_count` on success (matching `ibex-bc` LLP 0007.011 fast-path!).
@@ -517,105 +618,4 @@ pub fn verify_function_stage2a(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
   }
 
   return n_insts | (needs_types << 31)
-}
-
-fn verify_func_exc_handlers(
-  in bytes: Slice[u8],
-  in hdr: IbcHeaderView,
-  in meta: FuncMetaView,
-  in func_id: u32,
-  in pc_valid: Arena[u8],
-) -> u32
-  facets: fuel, no_gc, fail[IbcErr]
-{
-  let base: u32 = hdr.exc_off
-  if (base > bytes.len) || ((bytes.len - base) < 8) {
-    fail IbcErr.FuncExc
-  }
-  let num_exc_funcs: u32 = bytes.read_u32_le(base)
-  let stream_len: u32 = bytes.read_u32_le(base +% 4)
-  let dir_off: u32 = base +% 8
-  let stream_off: u32 = dir_off +% (num_exc_funcs *% 8)
-  let stream_end: u32 = stream_off +% stream_len
-  if (stream_off > bytes.len) || (stream_len > (bytes.len - stream_off)) {
-    fail IbcErr.FuncExc
-  }
-
-  // Binary search sorted `(func_id, stream_off)` directory.
-  var lo: u32 = 0
-  var hi: u32 = num_exc_funcs
-  while lo < hi {
-    let mid: u32 = lo +% ((hi -% lo) / 2)
-    let ep: u32 = dir_off +% (mid *% 8)
-    if (ep > bytes.len) || ((bytes.len - ep) < 8) {
-      fail IbcErr.FuncExc
-    }
-    let mfid: u32 = bytes.read_u32_le(ep)
-    if mfid < func_id {
-      lo = mid +% 1
-    } else {
-      hi = mid
-    }
-  }
-  if lo >= num_exc_funcs {
-    return 0
-  }
-  let found_ep: u32 = dir_off +% (lo *% 8)
-  if (found_ep > bytes.len) || ((bytes.len - found_ep) < 8) {
-    fail IbcErr.FuncExc
-  }
-  if bytes.read_u32_le(found_ep) != func_id {
-    return 0
-  }
-  let rel: u32 = bytes.read_u32_le(found_ep +% 4)
-  if rel > stream_len {
-    fail IbcErr.FuncExc
-  }
-  var cur: u32 = stream_off +% rel
-  let p_cnt: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
-  if p_cnt == U64_MAX {
-    fail IbcErr.FuncExc
-  }
-  let cnt: u32 = as_u32(p_cnt >> 32)
-  cur = as_u32(p_cnt)
-  var i: u32 = 0
-  while i < cnt {
-    let p1: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
-    if p1 == U64_MAX { fail IbcErr.FuncExc }
-    let try_start: u32 = as_u32(p1 >> 32)
-    cur = as_u32(p1)
-    let p2: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
-    if p2 == U64_MAX { fail IbcErr.FuncExc }
-    let try_len: u32 = as_u32(p2 >> 32)
-    cur = as_u32(p2)
-    let p3: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
-    if p3 == U64_MAX { fail IbcErr.FuncExc }
-    let handler_pc: u32 = as_u32(p3 >> 32)
-    cur = as_u32(p3)
-    let p4: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
-    if p4 == U64_MAX { fail IbcErr.FuncExc }
-    let exc_reg: u32 = as_u32(p4 >> 32)
-    cur = as_u32(p4)
-
-    let try_end: u32 = try_start +% try_len
-    if (exc_reg >= meta.num_regs) || (try_start >= try_end) || (try_end > meta.code_len) || (handler_pc >= meta.code_len) {
-      fail IbcErr.FuncExc
-    }
-    if (try_start >= pc_valid.len) || (handler_pc >= pc_valid.len) {
-      fail IbcErr.FuncExc
-    }
-    if pc_valid.get(try_start) == 0 {
-      fail IbcErr.FuncExc
-    }
-    if (try_end < meta.code_len) && (try_end < pc_valid.len) {
-      if pc_valid.get(try_end) == 0 {
-        fail IbcErr.FuncExc
-      }
-    }
-    if pc_valid.get(handler_pc) == 0 {
-      fail IbcErr.FuncExc
-    }
-    i = i +% 1
-  }
-  return 0
 }

@@ -119,7 +119,7 @@ pub fn check_table_bounds(in total: u32, in off: u32, in count: u32, in stride: 
   let off64: u64 = as_u64(off)
   let count64: u64 = as_u64(count)
   let stride64: u64 = as_u64(stride)
-  if (stride64 != 0) && (count64 > (U32_MAX / stride64)) {
+  if (stride64 >= 1) && (count64 > (U32_MAX / stride64)) {
     fail IbcErr.HeaderOverflow
   }
   let span64: u64 = count64 *% stride64

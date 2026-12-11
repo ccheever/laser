@@ -500,7 +500,7 @@ pub fn step_webhook_finish_policy(
     )
   }
   let allow: u32 = as_u32(packed_res) & 1
-  let fee: i32 = packed_res >> 1
+  let fee: i32 = shr_arith(packed_res, 1)
   let n: u32 = format_webhook_http_200(
     inout dst: tx_buf,
     tenant_id: c.route,
