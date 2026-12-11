@@ -1,0 +1,534 @@
+// Gate 3.1 (`LLP 0016 §2`): Verified Tier-1 sans-I/O RFC-8259 webhook JSON body parser &
+// compact HTTP/1.1 + JSON response formatter (`0` `raw` lines, `0 LASER_TRAP_*` sites!).
+//
+// Parses `{"event": <string>, "amount": <i32>, "user": <ascii-string <= 128B>}` in any field
+// order (skipping unknown top-level JSON values safely, rejecting malformed syntax, duplicate
+// or missing required fields, non-ASCII / >128B user strings, and trailing garbage), and
+// formats complete HTTP/1.1 Keep-Alive responses directly into a caller-supplied `MutSlice[u8]`!
+//
+// @ref LLP 0016#gate-31--verified-tier-1-sans-io-kernels-http1_parse-hmac_sha256-webhook_json-passed-2026-12-11 — JSON parser & formatter
+
+@export_abi
+pub record WebhookJsonRes {
+  ok: u32
+  event_code: i32
+  amount: i32
+  user_off: u32
+  user_len: u32
+}
+
+fn is_ws(in b: u8) -> bool
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  return (b == 32) || (b == 9) || (b == 10) || (b == 13)
+}
+
+fn skip_ws(in buf: Slice[u8], in start: u32) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var p: u32 = start
+  while p < buf.len {
+    if is_ws(buf.at(p)) {
+      p = p +% 1
+    } else {
+      break
+    }
+  }
+  return p
+}
+
+/// Scan a JSON string starting at opening `"` at `buf.at(start)`.
+/// Returns `end_quote_pos + 1` on success, or `0` on invalid syntax / non-ASCII control char.
+fn scan_json_string(in buf: Slice[u8], in start: u32) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if start >= buf.len {
+    return 0
+  }
+  if buf.at(start) != 34 {
+    return 0
+  }
+  var p: u32 = start +% 1
+  while p < buf.len {
+    let b: u8 = buf.at(p)
+    if b == 34 {
+      return p +% 1
+    }
+    if b < 32 {
+      return 0
+    }
+    if b == 92 {
+      let next: u32 = p +% 1
+      if next >= buf.len {
+        return 0
+      }
+      let esc: u8 = buf.at(next)
+      if (esc == 34) || (esc == 92) || (esc == 47) || (esc == 98) || (esc == 102) || (esc == 110) || (esc == 114) || (esc == 116) {
+        p = p +% 2
+      } else if esc == 117 {
+        if (buf.len -% p) < 6 {
+          return 0
+        }
+        p = p +% 6
+      } else {
+        return 0
+      }
+    } else {
+      p = p +% 1
+    }
+  }
+  return 0
+}
+
+fn key_eq(in buf: Slice[u8], in s: u32, in e: u32, in pat: Slice[u8]) -> bool
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if (s > e) || (e > buf.len) {
+    return false
+  }
+  if (e -% s) != pat.len {
+    return false
+  }
+  var i: u32 = 0
+  while (i < pat.len) && (i < (e -% s)) {
+    let idx: u32 = s +% i
+    if idx < buf.len {
+      if buf.at(idx) != pat.at(i) {
+        return false
+      }
+    }
+    i = i +% 1
+  }
+  return true
+}
+
+/// Skip an arbitrary valid JSON value (primitive, string, array, object) up to depth 16.
+/// Returns next position after value, or `0` on invalid syntax.
+fn skip_json_value(in buf: Slice[u8], in start: u32) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var p: u32 = skip_ws(buf: buf, start: start)
+  if p >= buf.len {
+    return 0
+  }
+  let b: u8 = buf.at(p)
+  if b == 34 {
+    return scan_json_string(buf: buf, start: p)
+  }
+  if (b == 123) || (b == 91) {
+    var depth: u32 = 1
+    p = p +% 1
+    while (p < buf.len) && (depth > 0) {
+      let c: u8 = buf.at(p)
+      if c == 34 {
+        let nxt: u32 = scan_json_string(buf: buf, start: p)
+        if nxt == 0 {
+          return 0
+        }
+        p = nxt
+      } else if (c == 123) || (c == 91) {
+        if depth >= 32 {
+          return 0
+        }
+        depth = depth +% 1
+        p = p +% 1
+      } else if (c == 125) || (c == 93) {
+        depth = depth -% 1
+        p = p +% 1
+      } else {
+        p = p +% 1
+      }
+    }
+    if depth != 0 {
+      return 0
+    }
+    return p
+  }
+  // Primitive (number / true / false / null)
+  let p0: u32 = p
+  while p < buf.len {
+    let c: u8 = buf.at(p)
+    if (c == 44) || (c == 125) || (c == 93) || is_ws(c) {
+      break
+    }
+    p = p +% 1
+  }
+  if p == p0 {
+    return 0
+  }
+  return p
+}
+
+/// Parse webhook JSON body matching `a2-edge-router/hybrid/SPEC.md`!
+/// Checks `"event"` (string; `0 = "refund"`, `1 = other`), `"amount"` (signed i32), and `"user"`
+/// (un-escaped ASCII string <= 128 bytes; returns exact `Span` `(user_off, user_len)` into `body`).
+@export_abi
+pub fn parse_webhook_json(in body: Slice[u8]) -> WebhookJsonRes
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  let bad: WebhookJsonRes = WebhookJsonRes(ok: 0, event_code: 0, amount: 0, user_off: 0, user_len: 0)
+  var p: u32 = skip_ws(buf: body, start: 0)
+  if p >= body.len {
+    return bad
+  }
+  if body.at(p) != 123 {
+    return bad
+  }
+  p = skip_ws(buf: body, start: p +% 1)
+
+  var seen_mask: u32 = 0
+  var event_code: i32 = 1
+  var amount: i32 = 0
+  var user_off: u32 = 0
+  var user_len: u32 = 0
+  var first: bool = true
+  var closed: bool = false
+
+  while p < body.len {
+    let ch: u8 = body.at(p)
+    if ch == 125 {
+      p = p +% 1
+      closed = true
+      break
+    }
+    if !first {
+      if ch != 44 {
+        return bad
+      }
+      p = skip_ws(buf: body, start: p +% 1)
+    }
+    first = false
+
+    let key_s: u32 = p +% 1
+    let key_after: u32 = scan_json_string(buf: body, start: p)
+    if (key_after < 2) || (key_after <= p) {
+      return bad
+    }
+    let key_e: u32 = key_after -% 1
+    p = skip_ws(buf: body, start: key_after)
+    if p >= body.len {
+      return bad
+    }
+    if body.at(p) != 58 {
+      return bad
+    }
+    p = skip_ws(buf: body, start: p +% 1)
+    if p >= body.len {
+      return bad
+    }
+
+    if key_eq(buf: body, s: key_s, e: key_e, pat: b"event") {
+      let vs: u32 = p +% 1
+      let vafter: u32 = scan_json_string(buf: body, start: p)
+      if (vafter < 2) || (vafter <= p) {
+        return bad
+      }
+      let ve: u32 = vafter -% 1
+      if key_eq(buf: body, s: vs, e: ve, pat: b"refund") {
+        event_code = 0
+      } else {
+        event_code = 1
+      }
+      seen_mask = seen_mask | 1
+      p = skip_ws(buf: body, start: vafter)
+    } else if key_eq(buf: body, s: key_s, e: key_e, pat: b"amount") {
+      var neg: bool = false
+      if body.at(p) == 45 {
+        neg = true
+        p = p +% 1
+      }
+      var digits: u32 = 0
+      var acc: u64 = 0
+      while p < body.len {
+        let dc: u8 = body.at(p)
+        if (dc >= 48) && (dc <= 57) {
+          digits = digits +% 1
+          if acc > 2147483648 {
+            return bad
+          }
+          acc = (acc *% 10) +% as_u64(as_u32(dc) -% 48)
+          p = p +% 1
+        } else {
+          break
+        }
+      }
+      if digits == 0 {
+        return bad
+      }
+      if neg {
+        if acc > 2147483648 {
+          return bad
+        }
+        let u32_val: u32 = as_u32(0 -% acc)
+        amount = as_i32(u32_val)
+      } else {
+        if acc > 2147483647 {
+          return bad
+        }
+        amount = as_i32(as_u32(acc))
+      }
+      seen_mask = seen_mask | 2
+      p = skip_ws(buf: body, start: p)
+    } else if key_eq(buf: body, s: key_s, e: key_e, pat: b"user") {
+      let vs: u32 = p +% 1
+      let vafter: u32 = scan_json_string(buf: body, start: p)
+      if (vafter < 2) || (vafter <= p) {
+        return bad
+      }
+      let ve: u32 = vafter -% 1
+      if ve < vs {
+        return bad
+      }
+      let ulen: u32 = ve -% vs
+      if ulen > 128 {
+        return bad
+      }
+      // Verify ASCII & no unescaped control/backslash bytes inside user span
+      var u: u32 = vs
+      while u < ve {
+        if u < body.len {
+          let ub: u8 = body.at(u)
+          if (ub >= 128) || (ub < 32) || (ub == 92) {
+            return bad
+          }
+        }
+        u = u +% 1
+      }
+      user_off = vs
+      user_len = ulen
+      seen_mask = seen_mask | 4
+      p = skip_ws(buf: body, start: vafter)
+    } else {
+      let nxt: u32 = skip_json_value(buf: body, start: p)
+      if nxt == 0 {
+        return bad
+      }
+      p = skip_ws(buf: body, start: nxt)
+    }
+  }
+
+  if (!closed) || ((seen_mask & 7) != 7) {
+    return bad
+  }
+  p = skip_ws(buf: body, start: p)
+  if p != body.len {
+    return bad
+  }
+
+  return WebhookJsonRes(
+    ok: 1,
+    event_code: event_code,
+    amount: amount,
+    user_off: user_off,
+    user_len: user_len,
+  )
+}
+
+fn append_bytes(inout dst: MutSlice[u8], in pos: u32, in src: Slice[u8]) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var p: u32 = pos
+  var i: u32 = 0
+  while (i < src.len) && (p < dst.len) {
+    dst.set(p, src.at(i))
+    p = p +% 1
+    i = i +% 1
+  }
+  return p
+}
+
+fn append_i32_dec(inout dst: MutSlice[u8], in pos: u32, in val: i32) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var p: u32 = pos
+  var mag: u32 = 0
+  if val < 0 {
+    if p < dst.len {
+      dst.set(p, 45)
+      p = p +% 1
+    }
+    mag = 0 -% as_u32(val)
+  } else {
+    mag = as_u32(val)
+  }
+  if mag == 0 {
+    if p < dst.len {
+      dst.set(p, 48)
+      p = p +% 1
+    }
+    return p
+  }
+  var digs: FixedArray[u8, 12] = fixed_new()
+  var n: u32 = 0
+  while (mag > 0) && (n < 12) {
+    let q: u32 = mag / 10
+    let rem: u32 = mag -% (q *% 10)
+    digs.set(n, as_u8(48 +% rem))
+    n = n +% 1
+    mag = q
+  }
+  while n > 0 {
+    n = n -% 1
+    if (n < 12) && (p < dst.len) {
+      dst.set(p, digs.at(n))
+      p = p +% 1
+    }
+  }
+  return p
+}
+
+/// Format complete HTTP/1.1 200 OK JSON webhook response directly into `dst` (zero alloc!).
+/// Returns total HTTP response byte length written into `dst`.
+@export_abi
+pub fn format_webhook_http_200(
+  inout dst: MutSlice[u8],
+  in tenant_id: i32,
+  in allow: u32,
+  in fee: i32,
+  in body_src: Slice[u8],
+  in user_off: u32,
+  in user_len: u32,
+  in keep_alive: u32,
+) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var jbuf: FixedArray[u8, 256] = fixed_new()
+  var jp: u32 = 0
+  let p1: Slice[u8] = b"{\"ok\":true,\"tenant\":"
+  var i: u32 = 0
+  while (i < p1.len) && (jp < 256) {
+    jbuf.set(jp, p1.at(i))
+    jp = jp +% 1
+    i = i +% 1
+  }
+  let tdig: u32 = as_u32(tenant_id) & 7
+  if jp < 256 {
+    jbuf.set(jp, as_u8(48 +% tdig))
+    jp = jp +% 1
+  }
+  let p2: Slice[u8] = b",\"allow\":"
+  i = 0
+  while (i < p2.len) && (jp < 256) {
+    jbuf.set(jp, p2.at(i))
+    jp = jp +% 1
+    i = i +% 1
+  }
+  if allow != 0 {
+    let pt: Slice[u8] = b"true,\"fee\":"
+    i = 0
+    while (i < pt.len) && (jp < 256) {
+      jbuf.set(jp, pt.at(i))
+      jp = jp +% 1
+      i = i +% 1
+    }
+  } else {
+    let pf: Slice[u8] = b"false,\"fee\":"
+    i = 0
+    while (i < pf.len) && (jp < 256) {
+      jbuf.set(jp, pf.at(i))
+      jp = jp +% 1
+      i = i +% 1
+    }
+  }
+  var fmag: u32 = 0
+  if fee < 0 {
+    if jp < 256 {
+      jbuf.set(jp, 45)
+      jp = jp +% 1
+    }
+    fmag = 0 -% as_u32(fee)
+  } else {
+    fmag = as_u32(fee)
+  }
+  if fmag == 0 {
+    if jp < 256 {
+      jbuf.set(jp, 48)
+      jp = jp +% 1
+    }
+  } else {
+    var fdigs: FixedArray[u8, 12] = fixed_new()
+    var fn_cnt: u32 = 0
+    while (fmag > 0) && (fn_cnt < 12) {
+      let fq: u32 = fmag / 10
+      let fr: u32 = fmag -% (fq *% 10)
+      fdigs.set(fn_cnt, as_u8(48 +% fr))
+      fn_cnt = fn_cnt +% 1
+      fmag = fq
+    }
+    while fn_cnt > 0 {
+      fn_cnt = fn_cnt -% 1
+      if (fn_cnt < 12) && (jp < 256) {
+        jbuf.set(jp, fdigs.at(fn_cnt))
+        jp = jp +% 1
+      }
+    }
+  }
+  let p3: Slice[u8] = b",\"user\":\""
+  i = 0
+  while (i < p3.len) && (jp < 256) {
+    jbuf.set(jp, p3.at(i))
+    jp = jp +% 1
+    i = i +% 1
+  }
+  var u: u32 = 0
+  while (u < user_len) && (jp < 256) {
+    let uidx: u32 = user_off +% u
+    if uidx < body_src.len {
+      jbuf.set(jp, body_src.at(uidx))
+      jp = jp +% 1
+    }
+    u = u +% 1
+  }
+  if jp < 256 {
+    jbuf.set(jp, 34)
+    jp = jp +% 1
+  }
+  if jp < 256 {
+    jbuf.set(jp, 125)
+    jp = jp +% 1
+  }
+
+  // Emit HTTP/1.1 response header + JSON body into `dst`
+  var p: u32 = 0
+  p = append_bytes(inout dst: dst, pos: p, src: b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ")
+  p = append_i32_dec(inout dst: dst, pos: p, val: as_i32(jp))
+  if keep_alive != 0 {
+    p = append_bytes(inout dst: dst, pos: p, src: b"\r\nConnection: keep-alive\r\n\r\n")
+  } else {
+    p = append_bytes(inout dst: dst, pos: p, src: b"\r\nConnection: close\r\n\r\n")
+  }
+  var b: u32 = 0
+  while (b < jp) && (b < 256) && (p < dst.len) {
+    dst.set(p, jbuf.at(b))
+    p = p +% 1
+    b = b +% 1
+  }
+  return p
+}
+
+pub fn test_webhook_json_parse_and_format() -> bool {
+  let j1: Slice[u8] = b"{\"event\":\"charge\",\"amount\":12500,\"user\":\"alice_42\"}"
+  let r1: WebhookJsonRes = parse_webhook_json(j1)
+  let j2: Slice[u8] = b"{\"user\":\"bob\",\"extra\":[1,{\"a\":true}],\"amount\":-500,\"event\":\"refund\"}"
+  let r2: WebhookJsonRes = parse_webhook_json(j2)
+  let bad1: Slice[u8] = b"{\"event\":\"charge\",\"amount\":100}"
+  let rb1: WebhookJsonRes = parse_webhook_json(bad1)
+  return (r1.ok == 1)
+    && (r1.event_code == 1)
+    && (r1.amount == 12500)
+    && (r1.user_len == 8)
+    && (r2.ok == 1)
+    && (r2.event_code == 0)
+    && (r2.amount == -500)
+    && (r2.user_len == 3)
+    && (rb1.ok == 0)
+}

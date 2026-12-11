@@ -45,6 +45,7 @@ impl VarMap {
                     | Ty::ArenaScalar(_)
                     | Ty::ArenaHandle(_)
                     | Ty::Pool(_)
+                    | Ty::FixedArray { .. }
             ) {
                 let idx = names.len();
                 len_var.insert(l.id, idx);

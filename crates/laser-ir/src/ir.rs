@@ -111,6 +111,12 @@ pub enum PureExpr {
         body: Box<PureExpr>,
         span: Span,
     },
+    /// Zero-initialized inline fixed array `fixed_new()` (`FixedArray[T, N]`).
+    FixedZero {
+        elem: ScalarTy,
+        len: u32,
+        span: Span,
+    },
     /// Hazelnut empty/recovered hole (total elaboration, zero fail-fast).
     Hole {
         expected: Ty,
@@ -149,6 +155,10 @@ impl PureExpr {
             Self::Cast { to, .. } => Ty::Scalar(*to),
             Self::RecordLit { record, .. } => Ty::Record(*record),
             Self::SumLit { sum, .. } => Ty::Sum(*sum),
+            Self::FixedZero { elem, len, .. } => Ty::FixedArray {
+                elem: *elem,
+                len: *len,
+            },
             Self::Hole { expected, .. } => *expected,
             Self::ErrorWrap { .. } => Ty::Hole,
         }
@@ -171,6 +181,7 @@ impl PureExpr {
             | Self::Binary { span: s, .. }
             | Self::RecordLit { span: s, .. }
             | Self::SumLit { span: s, .. }
+            | Self::FixedZero { span: s, .. }
             | Self::ResultVal(_, s)
             | Self::WhenIs { span: s, .. }
             | Self::Forall { span: s, .. }

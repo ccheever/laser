@@ -433,7 +433,7 @@ impl<'a> Elaborator<'a> {
     fn resolve_type(&mut self, te: &TypeExpr, mode: ParamMode) -> Ty {
         match te {
             TypeExpr::Refined { base, .. } => self.resolve_type(base, mode),
-            TypeExpr::Error(_) => Ty::Hole,
+            TypeExpr::IntLit { .. } | TypeExpr::Error(_) => Ty::Hole,
             TypeExpr::Named { name, args, span } => match name.as_str() {
                 "unit" | "void" => Ty::Scalar(ScalarTy::Unit),
                 "bool" => Ty::Scalar(ScalarTy::Bool),
@@ -532,6 +532,32 @@ impl<'a> Elaborator<'a> {
                 "IbexRealm" => Ty::IbexRealm,
                 "Cage" => Ty::Cage,
                 "v128" | "u8x16" => Ty::V128U8,
+                "FixedArray" => {
+                    let elem = args
+                        .first()
+                        .and_then(|a| match self.resolve_type(a, ParamMode::In) {
+                            Ty::Scalar(s) => Some(s),
+                            _ => None,
+                        })
+                        .unwrap_or(ScalarTy::U8);
+                    let len = match args.get(1) {
+                        Some(TypeExpr::IntLit { val, .. }) if *val > 0 && *val <= (1 << 20) => *val,
+                        Some(TypeExpr::Named { name: cname, .. }) => {
+                            if let Some((_, _, ConstVal::Int(n), _)) = self.const_by_name.get(cname)
+                            {
+                                (*n as u32).clamp(1, 1 << 20)
+                            } else {
+                                self.err("LSR0102", *span, format!("FixedArray length `{cname}` must be a positive const integer"), None);
+                                1
+                            }
+                        }
+                        _ => {
+                            self.err("LSR0102", *span, "FixedArray[T, N] requires positive integer length N <= 1048576", None);
+                            1
+                        }
+                    };
+                    Ty::FixedArray { elem, len }
+                }
                 "ViewBundle" => Ty::ViewBundle,
                 other => {
                     if let Some(&rid) = self.record_by_name.get(other) {

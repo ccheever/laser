@@ -1,0 +1,321 @@
+// Gate 3.1 (`LLP 0016 §2`): Verified Tier-1 FIPS-180-4 SHA-256 + RFC 4231 HMAC-SHA256 +
+// constant-time hex verification in pure Beam (`0` `raw` lines, `0 LASER_TRAP_*` sites!).
+//
+// Uses `FixedArray[u32, 64]` message schedule + `FixedArray[u8, 64]` key pads (zero heap alloc,
+// `certify: no_alloc, bounds_eliminated, no_trap`).
+//
+// @ref LLP 0016#gate-31--verified-tier-1-sans-io-kernels-http1_parse-hmac_sha256-webhook_json-passed-2026-12-11 — HMAC-SHA256 kernel
+
+const SHA256_K_ROM: Slice[u8] = b"\x98\x2f\x8a\x42\x91\x44\x37\x71\xcf\xfb\xc0\xb5\xa5\xdb\xb5\xe9\x5b\xc2\x56\x39\xf1\x11\xf1\x59\xa4\x82\x3f\x92\xd5\x5e\x1c\xab\x98\xaa\x07\xd8\x01\x5b\x83\x12\xbe\x85\x31\x24\xc3\x7d\x0c\x55\x74\x5d\xbe\x72\xfe\xb1\xde\x80\xa7\x06\xdc\x9b\x74\xf1\x9b\xc1\xc1\x69\x9b\xe4\x86\x47\xbe\xef\xc6\x9d\xc1\x0f\xcc\xa1\x0c\x24\x6f\x2c\xe9\x2d\xaa\x84\x74\x4a\xdc\xa9\xb0\x5c\xda\x88\xf9\x76\x52\x51\x3e\x98\x6d\xc6\x31\xa8\xc8\x27\x03\xb0\xc7\x7f\x59\xbf\xf3\x0b\xe0\xc6\x47\x91\xa7\xd5\x51\x63\xca\x06\x67\x29\x29\x14\x85\x0a\xb7\x27\x38\x21\x1b\x2e\xfc\x6d\x2c\x4d\x13\x0d\x38\x53\x54\x73\x0a\x65\xbb\x0a\x6a\x76\x2e\xc9\xc2\x81\x85\x2c\x72\x92\xa1\xe8\xbf\xa2\x4b\x66\x1a\xa8\x70\x8b\x4b\xc2\xa3\x51\x6c\xc7\x19\xe8\x92\xd1\x24\x06\x99\xd6\x85\x35\x0e\xf4\x70\xa0\x6a\x10\x16\xc1\xa4\x19\x08\x6c\x37\x1e\x4c\x77\x48\x27\xb5\xbc\xb0\x34\xb3\x0c\x1c\x39\x4a\xaa\xd8\x4e\x4f\xca\x9c\x5b\xf3\x6f\x2e\x68\xee\x82\x8f\x74\x6f\x63\xa5\x78\x14\x78\xc8\x84\x08\x02\xc7\x8c\xfa\xff\xbe\x90\xeb\x6c\x50\xa4\xf7\xa3\xf9\xbe\xf2\x78\x71\xc6"
+
+const HEX_LOWER_ROM: Slice[u8] = b"0123456789abcdef"
+
+fn rotr32(in x: u32, in n: u32) -> u32
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  let s: u32 = n & 31
+  let inv: u32 = (32 -% s) & 31
+  return (x >> s) | (x << inv)
+}
+
+fn sha256_compress(in h: FixedArray[u32, 8], in block: FixedArray[u8, 64]) -> FixedArray[u32, 8]
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var w: FixedArray[u32, 64] = fixed_new()
+  var i: u32 = 0
+  while i < 16 {
+    let off: u32 = i *% 4
+    if off <= 60 {
+      let b0: u32 = as_u32(block.at(off))
+      let b1: u32 = as_u32(block.at(off +% 1))
+      let b2: u32 = as_u32(block.at(off +% 2))
+      let b3: u32 = as_u32(block.at(off +% 3))
+      w.set(i, (b0 << 24) | (b1 << 16) | (b2 << 8) | b3)
+    }
+    i = i +% 1
+  }
+  while i < 64 {
+    if (i >= 16) && (i < 64) {
+      let i15: u32 = i - 15
+      let i2: u32 = i - 2
+      let i16: u32 = i - 16
+      let i7: u32 = i - 7
+      let w15: u32 = w.at(i15)
+      let w2: u32 = w.at(i2)
+      let s0: u32 = (rotr32(x: w15, n: 7) ^ rotr32(x: w15, n: 18)) ^ (w15 >> 3)
+      let s1: u32 = (rotr32(x: w2, n: 17) ^ rotr32(x: w2, n: 19)) ^ (w2 >> 10)
+      let sum: u32 = ((w.at(i16) +% s0) +% w.at(i7)) +% s1
+      w.set(i, sum)
+    }
+    i = i +% 1
+  }
+
+  var a: u32 = h.at(0)
+  var b: u32 = h.at(1)
+  var c: u32 = h.at(2)
+  var d: u32 = h.at(3)
+  var e: u32 = h.at(4)
+  var f: u32 = h.at(5)
+  var g: u32 = h.at(6)
+  var hh: u32 = h.at(7)
+
+  var r: u32 = 0
+  while r < 64 {
+    let koff: u32 = r *% 4
+    var kr: u32 = 0
+    if koff <= 252 {
+      kr = SHA256_K_ROM.read_u32_le(koff)
+    }
+    let s1: u32 = (rotr32(x: e, n: 6) ^ rotr32(x: e, n: 11)) ^ rotr32(x: e, n: 25)
+    let ch: u32 = (e & f) ^ ((~e) & g)
+    let temp1: u32 = (((hh +% s1) +% ch) +% kr) +% w.at(r)
+    let s0: u32 = (rotr32(x: a, n: 2) ^ rotr32(x: a, n: 13)) ^ rotr32(x: a, n: 22)
+    let maj: u32 = ((a & b) ^ (a & c)) ^ (b & c)
+    let temp2: u32 = s0 +% maj
+
+    hh = g
+    g = f
+    f = e
+    e = d +% temp1
+    d = c
+    c = b
+    b = a
+    a = temp1 +% temp2
+    r = r +% 1
+  }
+
+  var out_h: FixedArray[u32, 8] = fixed_new()
+  out_h.set(0, h.at(0) +% a)
+  out_h.set(1, h.at(1) +% b)
+  out_h.set(2, h.at(2) +% c)
+  out_h.set(3, h.at(3) +% d)
+  out_h.set(4, h.at(4) +% e)
+  out_h.set(5, h.at(5) +% f)
+  out_h.set(6, h.at(6) +% g)
+  out_h.set(7, h.at(7) +% hh)
+  return out_h
+}
+
+fn sha256_init_state() -> FixedArray[u32, 8]
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var h: FixedArray[u32, 8] = fixed_new()
+  h.set(0, 0x6A09_E667)
+  h.set(1, 0xBB67_AE85)
+  h.set(2, 0x3C6E_F372)
+  h.set(3, 0xA54F_F53A)
+  h.set(4, 0x510E_527F)
+  h.set(5, 0x9B05_688C)
+  h.set(6, 0x1F83_D9AB)
+  h.set(7, 0x5BE0_CD19)
+  return h
+}
+
+/// Compute SHA-256 of `prefix64 (optional: use_prefix=1) || msg` into a 32-byte `FixedArray[u8, 32]`.
+fn sha256_prefixed(in use_prefix: u32, in prefix64: FixedArray[u8, 64], in msg: Slice[u8]) -> FixedArray[u8, 32]
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var h: FixedArray[u32, 8] = sha256_init_state()
+  var total_bytes: u64 = as_u64(msg.len)
+  if use_prefix != 0 {
+    h = sha256_compress(h: h, block: prefix64)
+    total_bytes = total_bytes +% 64
+  }
+
+  var blk: FixedArray[u8, 64] = fixed_new()
+  var pos: u32 = 0
+  while (msg.len -% pos) >= 64 {
+    var k: u32 = 0
+    while k < 64 {
+      let idx: u32 = pos +% k
+      if idx < msg.len {
+        blk.set(k, msg.at(idx))
+      }
+      k = k +% 1
+    }
+    h = sha256_compress(h: h, block: blk)
+    pos = pos +% 64
+  }
+
+  // Final padding block(s)
+  var rem: u32 = msg.len -% pos
+  var p: u32 = 0
+  while p < 64 {
+    blk.set(p, 0)
+    p = p +% 1
+  }
+  var c: u32 = 0
+  while (c < rem) && (c < 64) {
+    let idx: u32 = pos +% c
+    if idx < msg.len {
+      blk.set(c, msg.at(idx))
+    }
+    c = c +% 1
+  }
+  if rem < 64 {
+    blk.set(rem, 0x80)
+  }
+  if rem >= 56 {
+    h = sha256_compress(h: h, block: blk)
+    var z: u32 = 0
+    while z < 64 {
+      blk.set(z, 0)
+      z = z +% 1
+    }
+  }
+  let bit_len: u64 = total_bytes *% 8
+  blk.set(56, as_u8((bit_len >> 56) & 0xFF))
+  blk.set(57, as_u8((bit_len >> 48) & 0xFF))
+  blk.set(58, as_u8((bit_len >> 40) & 0xFF))
+  blk.set(59, as_u8((bit_len >> 32) & 0xFF))
+  blk.set(60, as_u8((bit_len >> 24) & 0xFF))
+  blk.set(61, as_u8((bit_len >> 16) & 0xFF))
+  blk.set(62, as_u8((bit_len >> 8) & 0xFF))
+  blk.set(63, as_u8(bit_len & 0xFF))
+  h = sha256_compress(h: h, block: blk)
+
+  var digest: FixedArray[u8, 32] = fixed_new()
+  var d: u32 = 0
+  while d < 8 {
+    let word: u32 = h.at(d)
+    let o: u32 = d *% 4
+    if o <= 28 {
+      digest.set(o, as_u8((word >> 24) & 0xFF))
+      digest.set(o +% 1, as_u8((word >> 16) & 0xFF))
+      digest.set(o +% 2, as_u8((word >> 8) & 0xFF))
+      digest.set(o +% 3, as_u8(word & 0xFF))
+    }
+    d = d +% 1
+  }
+  return digest
+}
+
+/// Compute SHA-256 of `prefix64 || inner32` (used for HMAC outer hash — zero extra slice!).
+fn sha256_outer_hmac(in opad: FixedArray[u8, 64], in inner32: FixedArray[u8, 32]) -> FixedArray[u8, 32]
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var h: FixedArray[u32, 8] = sha256_init_state()
+  h = sha256_compress(h: h, block: opad)
+  var blk: FixedArray[u8, 64] = fixed_new()
+  var i: u32 = 0
+  while i < 32 {
+    blk.set(i, inner32.at(i))
+    i = i +% 1
+  }
+  blk.set(32, 0x80)
+  // Total message length = 64 + 32 = 96 bytes = 768 bits = 0x0300
+  blk.set(62, 0x03)
+  blk.set(63, 0x00)
+  h = sha256_compress(h: h, block: blk)
+
+  var digest: FixedArray[u8, 32] = fixed_new()
+  var d: u32 = 0
+  while d < 8 {
+    let word: u32 = h.at(d)
+    let o: u32 = d *% 4
+    if o <= 28 {
+      digest.set(o, as_u8((word >> 24) & 0xFF))
+      digest.set(o +% 1, as_u8((word >> 16) & 0xFF))
+      digest.set(o +% 2, as_u8((word >> 8) & 0xFF))
+      digest.set(o +% 3, as_u8(word & 0xFF))
+    }
+    d = d +% 1
+  }
+  return digest
+}
+
+/// Compute HMAC-SHA256(key, msg) into `out_hex` (64 lowercase hex ASCII bytes) and compare in
+/// constant time against `sig_hex` (`1` = valid, `0` = invalid).
+@export_abi
+pub fn verify_hmac_sha256_hex(in key: Slice[u8], in msg: Slice[u8], in sig_hex: Slice[u8]) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if sig_hex.len != 64 {
+    return 0
+  }
+  var kblock: FixedArray[u8, 64] = fixed_new()
+  if key.len > 64 {
+    let zero_p: FixedArray[u8, 64] = fixed_new()
+    let kh: FixedArray[u8, 32] = sha256_prefixed(use_prefix: 0, prefix64: zero_p, msg: key)
+    var i: u32 = 0
+    while i < 32 {
+      kblock.set(i, kh.at(i))
+      i = i +% 1
+    }
+  } else {
+    var i: u32 = 0
+    while (i < key.len) && (i < 64) {
+      kblock.set(i, key.at(i))
+      i = i +% 1
+    }
+  }
+
+  var ipad: FixedArray[u8, 64] = fixed_new()
+  var opad: FixedArray[u8, 64] = fixed_new()
+  var j: u32 = 0
+  while j < 64 {
+    let kb: u32 = as_u32(kblock.at(j))
+    ipad.set(j, as_u8(kb ^ 0x36))
+    opad.set(j, as_u8(kb ^ 0x5C))
+    j = j +% 1
+  }
+
+  let inner: FixedArray[u8, 32] = sha256_prefixed(use_prefix: 1, prefix64: ipad, msg: msg)
+  let mac: FixedArray[u8, 32] = sha256_outer_hmac(opad: opad, inner32: inner)
+
+  // Constant-time hex compare across all 64 nibbles (no early exit!).
+  var diff: u32 = 0
+  var m: u32 = 0
+  while m < 32 {
+    let b: u32 = as_u32(mac.at(m))
+    let nib_hi: u32 = (b >> 4) & 15
+    let nib_lo: u32 = b & 15
+    var hi: u32 = 0
+    var lo: u32 = 0
+    if nib_hi < 16 {
+      hi = as_u32(HEX_LOWER_ROM.at(nib_hi))
+    }
+    if nib_lo < 16 {
+      lo = as_u32(HEX_LOWER_ROM.at(nib_lo))
+    }
+    let o: u32 = m *% 2
+    if o <= 62 {
+      let s0: u32 = as_u32(sig_hex.at(o))
+      let s1: u32 = as_u32(sig_hex.at(o +% 1))
+      diff = (diff | (hi ^ s0)) | (lo ^ s1)
+    }
+    m = m +% 1
+  }
+  if diff == 0 {
+    return 1
+  }
+  return 0
+}
+
+pub fn test_hmac_sha256_rfc4231_and_webhook_vector() -> bool {
+  // RFC 4231 Test Case 2: key = "Jefe", data = "what do ya want for nothing?"
+  let r1: u32 = verify_hmac_sha256_hex(
+    key: b"Jefe",
+    msg: b"what do ya want for nothing?",
+    sig_hex: b"5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843",
+  )
+  // Tampered 1-bit signature MUST return 0!
+  let r2: u32 = verify_hmac_sha256_hex(
+    key: b"Jefe",
+    msg: b"what do ya want for nothing?",
+    sig_hex: b"5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3842",
+  )
+  // RFC 4231 Test Case 1: key = 20 bytes of 0x0b, data = "Hi There"
+  let r3: u32 = verify_hmac_sha256_hex(
+    key: b"\x0b\x0b\x0b\x0b\x0b\x0b\x0b\x0b\x0b\x0b\x0b\x0b\x0b\x0b\x0b\x0b\x0b\x0b\x0b\x0b",
+    msg: b"Hi There",
+    sig_hex: b"b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7",
+  )
+  return (r1 == 1) && (r2 == 0) && (r3 == 1)
+}

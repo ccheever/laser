@@ -221,6 +221,11 @@ pub enum TypeExpr {
         args: Vec<TypeExpr>,
         span: Span,
     },
+    /// Compile-time unsigned integer literal inside type arguments (e.g., `FixedArray[u8, 64]`).
+    IntLit {
+        val: u32,
+        span: Span,
+    },
     Refined {
         base: Box<TypeExpr>,
         binder: String,
@@ -233,7 +238,10 @@ pub enum TypeExpr {
 impl TypeExpr {
     pub fn span(&self) -> Span {
         match self {
-            Self::Named { span, .. } | Self::Refined { span, .. } | Self::Error(span) => *span,
+            Self::Named { span, .. }
+            | Self::IntLit { span, .. }
+            | Self::Refined { span, .. }
+            | Self::Error(span) => *span,
         }
     }
 }

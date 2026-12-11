@@ -309,6 +309,9 @@ impl Formatter {
                 self.format_expr(pred);
                 self.out.push('}');
             }
+            TypeExpr::IntLit { val, .. } => {
+                let _ = write!(self.out, "{val}");
+            }
             TypeExpr::Error(_) => self.out.push('_'),
         }
     }

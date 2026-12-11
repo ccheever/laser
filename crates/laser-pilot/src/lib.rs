@@ -911,6 +911,18 @@ impl<'a> PilotState<'a> {
                 }
                 Ok(Val::Sum(*sum, *variant, vs))
             }
+            PureExpr::FixedZero { elem, len, .. } => {
+                if *elem == ScalarTy::U8 {
+                    Ok(Val::Bytes(vec![0u8; *len as usize]))
+                } else {
+                    let zero = match elem {
+                        ScalarTy::Bool => Val::Bool(false),
+                        ScalarTy::F32 | ScalarTy::F64 => Val::Float(0.0),
+                        _ => Val::Int(0),
+                    };
+                    Ok(Val::Slice(vec![zero; *len as usize]))
+                }
+            }
             PureExpr::Unary { op, expr, ty, .. } => {
                 let v = self.eval_pure(expr, f, env, result_val)?;
                 match (op, v) {

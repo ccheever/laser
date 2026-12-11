@@ -41,7 +41,7 @@ pub enum OwnershipKind {
     LinearProtocol,
 }
 
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
 pub enum ScalarTy {
     Unit,
     Bool,
@@ -129,6 +129,8 @@ pub enum Ty {
     RootSlot(RecordId),
     /// Portable 128-bit SIMD vector (`u8x16`).
     V128U8,
+    /// Inline fixed-size scalar array `FixedArray[T, N]` (`LLP 0016 §1.5`, zero heap alloc).
+    FixedArray { elem: ScalarTy, len: u32 },
     /// Strictly `SecondClassExclusive` bundle of views (`LLP 0013.000` Trap A).
     ViewBundle,
     /// Hazelnut gradual hole type (`~` consistent with every type for total elaboration).
@@ -349,6 +351,10 @@ pub fn ty_size_align(ty: Ty, records: &[RecordDef]) -> (u32, u32) {
         Ty::Handle(_) => (8, 4), // (idx: u32, gen: u32)
         Ty::Ptr32(_) | Ty::RootSlot(_) => (4, 4),
         Ty::V128U8 => (16, 16),
+        Ty::FixedArray { elem, len } => {
+            let (sz, al) = elem.size_align();
+            (sz.saturating_mul(len.max(1)), al)
+        }
         Ty::Slice { .. } | Ty::SlabView(_) | Ty::SharedBytes => (16, 8), // 2-word (ptr, len)
         _ => (8, 8),
     }

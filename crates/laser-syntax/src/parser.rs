@@ -683,6 +683,16 @@ impl<'a> Parser<'a> {
     }
 
     pub(crate) fn parse_type_expr(&mut self) -> TypeExpr {
+        if self.peek() == TokenKind::IntLit {
+            let t = self.bump();
+            let raw = t.text(self.src).replace('_', "");
+            let val = if let Some(hex) = raw.strip_prefix("0x").or_else(|| raw.strip_prefix("0X")) {
+                u32::from_str_radix(hex, 16).unwrap_or(0)
+            } else {
+                raw.parse::<u32>().unwrap_or(0)
+            };
+            return TypeExpr::IntLit { val, span: t.span };
+        }
         if self.peek() != TokenKind::Ident {
             let sp = self.peek_span();
             let got = self.peek_text().to_string();

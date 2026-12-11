@@ -240,6 +240,9 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span: *span }
                         }
                     }
+                    Ty::FixedArray { len, .. } if field == "len" => {
+                        PureExpr::Int(len as i128, Ty::Scalar(ScalarTy::U32), *span)
+                    }
                     Ty::FrameBuffer(_) if field == "cap" => {
                         if let PureExpr::Local(lid, _, _) = b {
                             PureExpr::SliceLen { slice: lid, span: *span }
@@ -371,6 +374,86 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             span,
                         });
                         return PureExpr::Local(dst, Ty::Scalar(elem), span);
+                    }
+                    (Ty::FixedArray { elem, .. }, "at") => {
+                        let idx = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let dst = self.fresh_tmp(Ty::Scalar(elem), span);
+                        out.push(IrStmt::SliceLoad {
+                            dst,
+                            slice: blid,
+                            index: idx,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Local(dst, Ty::Scalar(elem), span);
+                    }
+                    (Ty::FixedArray { elem, .. }, "set") => {
+                        let idx = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let val = args
+                            .get(1)
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(elem)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(elem), span });
+                        out.push(IrStmt::SliceStore {
+                            slice: blid,
+                            index: idx,
+                            value: val,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Bool(true, span);
+                    }
+                    (Ty::FixedArray { elem: ScalarTy::U8, .. }, "eq_at") => {
+                        let idx = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let needle = match args.get(1).map(|a| &a.value) {
+                            Some(Expr::ByteStr(bs, _)) => bs.clone(),
+                            _ => Vec::new(),
+                        };
+                        let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
+                        out.push(IrStmt::SliceEqAt {
+                            dst,
+                            slice: blid,
+                            index: idx,
+                            needle,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
+                    }
+                    (
+                        Ty::FixedArray { elem: ScalarTy::U8, .. },
+                        "read_u16_le" | "read_i16_le" | "read_u32_le" | "read_i32_le" | "read_u64_le",
+                    ) => {
+                        let (width, signed, rty) = match field.as_str() {
+                            "read_u16_le" => (2u8, false, Ty::Scalar(ScalarTy::U32)),
+                            "read_i16_le" => (2u8, true, Ty::Scalar(ScalarTy::I32)),
+                            "read_u32_le" => (4u8, false, Ty::Scalar(ScalarTy::U32)),
+                            "read_i32_le" => (4u8, true, Ty::Scalar(ScalarTy::I32)),
+                            _ => (8u8, false, Ty::Scalar(ScalarTy::U64)),
+                        };
+                        let idx = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let dst = self.fresh_tmp(rty, span);
+                        out.push(IrStmt::SliceReadLe {
+                            dst,
+                            slice: blid,
+                            index: idx,
+                            width,
+                            signed,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Local(dst, rty, span);
                     }
                     (Ty::SlabView(rid), "at") => {
                         let idx = args
@@ -739,6 +822,13 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     Some(d) => PureExpr::Local(d, sig_ret, span),
                     None => PureExpr::Bool(true, span),
                 };
+            }
+            if name == "fixed_new" {
+                let (elem, len) = match expected {
+                    Some(Ty::FixedArray { elem, len }) => (elem, len),
+                    _ => (ScalarTy::U8, 1),
+                };
+                return PureExpr::FixedZero { elem, len, span };
             }
             if name == "arena_new" {
                 let budget = args

@@ -267,7 +267,19 @@ fn verify_function(f: &mut IrFunction, src_lines: &[u32]) -> FnVerifyReport {
             }
         }
         if let Some(&lv) = vmap.len_var.get(&pid) {
-            oct.add_range(lv, 0, i32::MAX as i128);
+            if let Ty::FixedArray { len, .. } = l.ty {
+                oct.add_range(lv, len as i128, len as i128);
+            } else {
+                oct.add_range(lv, 0, i32::MAX as i128);
+            }
+        }
+    }
+    // Seed exact compile-time lengths for all local `FixedArray[T, N]` variables!
+    for l in &f.locals {
+        if let Ty::FixedArray { len, .. } = l.ty {
+            if let Some(&lv) = vmap.len_var.get(&l.id) {
+                oct.add_range(lv, len as i128, len as i128);
+            }
         }
     }
 

@@ -1,0 +1,560 @@
+// Gate 3.1 (`LLP 0016 §2`): Verified Tier-1 sans-I/O HTTP/1.1 Keep-Alive request head parser
+// with strict anti-smuggling checks (`0` `raw` lines, `0 LASER_TRAP_*` sites!).
+//
+// Strong-prefix across 1-byte TCP splits: returns `HTTP_NEED_MORE (0)` until full `\r\n\r\n`
+// arrives, `HTTP_BAD_REQUEST (2)` on malformed framing or smuggling (dual Content-Length,
+// Transfer-Encoding + Content-Length, non-digit Content-Length, header > 64 KiB, body > 16 MiB),
+// and `HTTP_COMPLETE (1)` with exact `Span` cursors (`body_off`, `content_len`, `route`,
+// `sig_off`/`sig_len`, `keep_alive`)!
+//
+// @ref LLP 0016#gate-31--verified-tier-1-sans-io-kernels-http1_parse-hmac_sha256-webhook_json-passed-2026-12-11 — HTTP/1.1 parser
+
+pub const HTTP_NEED_MORE: u32 = 0
+pub const HTTP_COMPLETE: u32 = 1
+pub const HTTP_BAD_REQUEST: u32 = 2
+
+pub const ROUTE_NOT_FOUND: i32 = -1
+pub const ROUTE_ALPHA: i32 = 0
+pub const ROUTE_BETA: i32 = 1
+pub const ROUTE_GAMMA: i32 = 2
+pub const ROUTE_DELTA: i32 = 3
+pub const ROUTE_HEALTH: i32 = 10
+pub const ROUTE_SHUTDOWN: i32 = 11
+
+const MAX_HEADER_BYTES: u32 = 65536
+const MAX_BODY_BYTES: u32 = 16777216
+
+@export_abi
+pub record HttpHeadRes {
+  status: u32
+  route: i32
+  body_off: u32
+  content_len: u32
+  is_chunked: u32
+  sig_off: u32
+  sig_len: u32
+  keep_alive: u32
+}
+
+@export_abi
+pub record ChunkDecodeRes {
+  status: u32
+  body_len: u32
+  consumed: u32
+}
+
+fn to_lower_ascii(in b: u8) -> u8
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if (b >= 65) && (b <= 90) {
+    return as_u8(as_u32(b) +% 32)
+  }
+  return b
+}
+
+fn eq_slice_ci(in buf: Slice[u8], in start: u32, in end: u32, in pat: Slice[u8]) -> bool
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if (start > end) || (end > buf.len) {
+    return false
+  }
+  if (end -% start) != pat.len {
+    return false
+  }
+  var i: u32 = 0
+  while (i < pat.len) && (i < (end -% start)) {
+    let idx: u32 = start +% i
+    if idx < buf.len {
+      let a: u8 = to_lower_ascii(buf.at(idx))
+      let b: u8 = pat.at(i)
+      if a != b {
+        return false
+      }
+    }
+    i = i +% 1
+  }
+  return true
+}
+
+fn eq_slice_exact(in buf: Slice[u8], in start: u32, in end: u32, in pat: Slice[u8]) -> bool
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if (start > end) || (end > buf.len) {
+    return false
+  }
+  if (end -% start) != pat.len {
+    return false
+  }
+  var i: u32 = 0
+  while (i < pat.len) && (i < (end -% start)) {
+    let idx: u32 = start +% i
+    if idx < buf.len {
+      if buf.at(idx) != pat.at(i) {
+        return false
+      }
+    }
+    i = i +% 1
+  }
+  return true
+}
+
+fn match_route_spans(in buf: Slice[u8], in m_s: u32, in m_e: u32, in p_s: u32, in p_e: u32) -> i32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if eq_slice_exact(buf: buf, start: m_s, end: m_e, pat: b"GET") {
+    if eq_slice_exact(buf: buf, start: p_s, end: p_e, pat: b"/health") {
+      return ROUTE_HEALTH
+    }
+    return ROUTE_NOT_FOUND
+  }
+  if eq_slice_exact(buf: buf, start: m_s, end: m_e, pat: b"POST") {
+    if eq_slice_exact(buf: buf, start: p_s, end: p_e, pat: b"/webhook/alpha") {
+      return ROUTE_ALPHA
+    }
+    if eq_slice_exact(buf: buf, start: p_s, end: p_e, pat: b"/webhook/beta") {
+      return ROUTE_BETA
+    }
+    if eq_slice_exact(buf: buf, start: p_s, end: p_e, pat: b"/webhook/gamma") {
+      return ROUTE_GAMMA
+    }
+    if eq_slice_exact(buf: buf, start: p_s, end: p_e, pat: b"/webhook/delta") {
+      return ROUTE_DELTA
+    }
+    if eq_slice_exact(buf: buf, start: p_s, end: p_e, pat: b"/__shutdown") {
+      return ROUTE_SHUTDOWN
+    }
+  }
+  return ROUTE_NOT_FOUND
+}
+
+/// Parse an HTTP/1.1 request head inside `buf[0..filled]` with strict anti-smuggling checks.
+@export_abi
+pub fn parse_http1_head(in buf: Slice[u8], in filled: u32) -> HttpHeadRes
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  let bad: HttpHeadRes = HttpHeadRes(
+    status: HTTP_BAD_REQUEST,
+    route: ROUTE_NOT_FOUND,
+    body_off: 0,
+    content_len: 0,
+    is_chunked: 0,
+    sig_off: 0,
+    sig_len: 0,
+    keep_alive: 0,
+  )
+  let need_more: HttpHeadRes = HttpHeadRes(
+    status: HTTP_NEED_MORE,
+    route: ROUTE_NOT_FOUND,
+    body_off: 0,
+    content_len: 0,
+    is_chunked: 0,
+    sig_off: 0,
+    sig_len: 0,
+    keep_alive: 0,
+  )
+
+  var n: u32 = filled
+  if n > buf.len {
+    n = buf.len
+  }
+  if n < 4 {
+    return need_more
+  }
+
+  // 1. Scan for `\r\n\r\n` terminator within `MAX_HEADER_BYTES`.
+  var hdr_end: u32 = 0
+  var found_end: bool = false
+  var i: u32 = 0
+  while (i +% 3) < n {
+    let i1: u32 = i +% 1
+    let i2: u32 = i +% 2
+    let i3: u32 = i +% 3
+    if (i < buf.len) && (i1 < buf.len) && (i2 < buf.len) && (i3 < buf.len) {
+      if (buf.at(i) == 13) && (buf.at(i1) == 10) && (buf.at(i2) == 13) && (buf.at(i3) == 10) {
+        hdr_end = i
+        found_end = true
+        break
+      }
+    }
+    i = i +% 1
+    if i > MAX_HEADER_BYTES {
+      return bad
+    }
+  }
+  if !found_end {
+    if n > MAX_HEADER_BYTES {
+      return bad
+    }
+    return need_more
+  }
+
+  // 2. Parse request line: `<METHOD> <PATH>[?query] <VERSION>\r\n`
+  var rl_end: u32 = hdr_end
+  var r: u32 = 0
+  while (r +% 1) < hdr_end {
+    let r1: u32 = r +% 1
+    if (r < buf.len) && (r1 < buf.len) {
+      if (buf.at(r) == 13) && (buf.at(r1) == 10) {
+        rl_end = r
+        break
+      }
+    }
+    r = r +% 1
+  }
+
+  var sp1: u32 = rl_end
+  var p: u32 = 0
+  while p < rl_end {
+    if p < buf.len {
+      if buf.at(p) == 32 {
+        sp1 = p
+        break
+      }
+    }
+    p = p +% 1
+  }
+  if (sp1 == 0) || (sp1 >= rl_end) {
+    return bad
+  }
+
+  var sp2: u32 = rl_end
+  var q: u32 = sp1 +% 1
+  while q < rl_end {
+    if q < buf.len {
+      if buf.at(q) == 32 {
+        sp2 = q
+        break
+      }
+    }
+    q = q +% 1
+  }
+  if (sp2 <= (sp1 +% 1)) || (sp2 >= rl_end) {
+    return bad
+  }
+
+  // Strip optional `?query` from request target
+  var path_end: u32 = sp2
+  var t: u32 = sp1 +% 1
+  while t < sp2 {
+    if t < buf.len {
+      if buf.at(t) == 63 {
+        path_end = t
+        break
+      }
+    }
+    t = t +% 1
+  }
+
+  let ver_s: u32 = sp2 +% 1
+  let is_http11: bool = eq_slice_exact(buf: buf, start: ver_s, end: rl_end, pat: b"HTTP/1.1")
+  let is_http10: bool = eq_slice_exact(buf: buf, start: ver_s, end: rl_end, pat: b"HTTP/1.0")
+  if (!is_http11) && (!is_http10) {
+    return bad
+  }
+
+  let route: i32 = match_route_spans(buf: buf, m_s: 0, m_e: sp1, p_s: sp1 +% 1, p_e: path_end)
+
+  // 3. Parse header lines cleanly (reject duplicate Content-Length and Transfer-Encoding+CL smuggling!)
+  var seen_cl: bool = false
+  var content_len: u32 = 0
+  var seen_te: bool = false
+  var conn_close: bool = false
+  var conn_ka: bool = false
+  var sig_off: u32 = 0
+  var sig_len: u32 = 0
+
+  var hpos: u32 = rl_end +% 2
+  while hpos < hdr_end {
+    var line_end: u32 = hdr_end
+    var k: u32 = hpos
+    while (k +% 1) < hdr_end {
+      let k1: u32 = k +% 1
+      if (k < buf.len) && (k1 < buf.len) {
+        if (buf.at(k) == 13) && (buf.at(k1) == 10) {
+          line_end = k
+          break
+        }
+      }
+      k = k +% 1
+    }
+    // Find ':' separator
+    var colon: u32 = line_end
+    var c: u32 = hpos
+    while c < line_end {
+      if c < buf.len {
+        if buf.at(c) == 58 {
+          colon = c
+          break
+        }
+      }
+      c = c +% 1
+    }
+    if (colon == hpos) || (colon >= line_end) {
+      return bad
+    }
+    // Trim OWS (`' '` / `'\t'`) around header name and value
+    var ns: u32 = hpos
+    var ne: u32 = colon
+    while (ns < ne) && (ns < buf.len) {
+      let ch: u8 = buf.at(ns)
+      if (ch == 32) || (ch == 9) {
+        ns = ns +% 1
+      } else {
+        break
+      }
+    }
+    while ne > ns {
+      let idx_ne: u32 = ne -% 1
+      if idx_ne < buf.len {
+        let ch: u8 = buf.at(idx_ne)
+        if (ch == 32) || (ch == 9) {
+          ne = idx_ne
+        } else {
+          break
+        }
+      } else {
+        break
+      }
+    }
+    var vs: u32 = colon +% 1
+    var ve: u32 = line_end
+    while (vs < ve) && (vs < buf.len) {
+      let ch: u8 = buf.at(vs)
+      if (ch == 32) || (ch == 9) {
+        vs = vs +% 1
+      } else {
+        break
+      }
+    }
+    while ve > vs {
+      let idx_ve: u32 = ve -% 1
+      if idx_ve < buf.len {
+        let ch: u8 = buf.at(idx_ve)
+        if (ch == 32) || (ch == 9) {
+          ve = idx_ve
+        } else {
+          break
+        }
+      } else {
+        break
+      }
+    }
+
+    if eq_slice_ci(buf: buf, start: ns, end: ne, pat: b"content-length") {
+      if seen_cl || seen_te || (vs >= ve) {
+        return bad
+      }
+      seen_cl = true
+      var acc: u32 = 0
+      var d: u32 = vs
+      while d < ve {
+        if d < buf.len {
+          let ch: u8 = buf.at(d)
+          if (ch < 48) || (ch > 57) {
+            return bad
+          }
+          let digit: u32 = as_u32(ch) -% 48
+          if acc > 1677721 {
+            return bad
+          }
+          acc = (acc *% 10) +% digit
+          if acc > MAX_BODY_BYTES {
+            return bad
+          }
+        }
+        d = d +% 1
+      }
+      content_len = acc
+    } else if eq_slice_ci(buf: buf, start: ns, end: ne, pat: b"transfer-encoding") {
+      // Anti-smuggling: reject Transfer-Encoding + Content-Length OR duplicate/non-chunked TE!
+      if seen_cl || seen_te {
+        return bad
+      }
+      if !eq_slice_ci(buf: buf, start: vs, end: ve, pat: b"chunked") {
+        return bad
+      }
+      seen_te = true
+    } else if eq_slice_ci(buf: buf, start: ns, end: ne, pat: b"x-signature") {
+      sig_off = vs
+      sig_len = ve -% vs
+    } else if eq_slice_ci(buf: buf, start: ns, end: ne, pat: b"connection") {
+      if eq_slice_ci(buf: buf, start: vs, end: ve, pat: b"close") {
+        conn_close = true
+      } else if eq_slice_ci(buf: buf, start: vs, end: ve, pat: b"keep-alive") {
+        conn_ka = true
+      }
+    }
+
+    if (line_end +% 2) <= hdr_end {
+      hpos = line_end +% 2
+    } else {
+      hpos = hdr_end
+    }
+  }
+
+  var keep_alive: u32 = 1
+  if route == ROUTE_SHUTDOWN {
+    keep_alive = 0
+  } else if is_http10 {
+    if (!conn_ka) || conn_close {
+      keep_alive = 0
+    }
+  } else if conn_close {
+    keep_alive = 0
+  }
+
+  var chunked_u32: u32 = 0
+  if seen_te {
+    chunked_u32 = 1
+  }
+  return HttpHeadRes(
+    status: HTTP_COMPLETE,
+    route: route,
+    body_off: hdr_end +% 4,
+    content_len: content_len,
+    is_chunked: chunked_u32,
+    sig_off: sig_off,
+    sig_len: sig_len,
+    keep_alive: keep_alive,
+  )
+}
+
+/// Verified Tier-1 RFC 9112 chunked body decoder (`Transfer-Encoding: chunked`) into `dst`!
+/// Strong-prefix across 1-byte splits: returns `HTTP_NEED_MORE (0)`, `HTTP_COMPLETE (1)` with
+/// decoded `body_len` and total wire `consumed` bytes, or `HTTP_BAD_REQUEST (2)`.
+@export_abi
+pub fn decode_http1_chunked(
+  in buf: Slice[u8],
+  in start: u32,
+  in filled: u32,
+  inout dst: MutSlice[u8],
+) -> ChunkDecodeRes
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  let need: ChunkDecodeRes = ChunkDecodeRes(status: HTTP_NEED_MORE, body_len: 0, consumed: 0)
+  let bad: ChunkDecodeRes = ChunkDecodeRes(status: HTTP_BAD_REQUEST, body_len: 0, consumed: 0)
+  var n: u32 = filled
+  if n > buf.len {
+    n = buf.len
+  }
+  var p: u32 = start
+  var out_len: u32 = 0
+  while p < n {
+    // 1. Find CRLF ending chunk-size hex line
+    var line_end: u32 = n
+    var found: bool = false
+    var k: u32 = p
+    while (k +% 1) < n {
+      let k1: u32 = k +% 1
+      if (k < buf.len) && (k1 < buf.len) {
+        if (buf.at(k) == 13) && (buf.at(k1) == 10) {
+          line_end = k
+          found = true
+          break
+        }
+      }
+      k = k +% 1
+    }
+    if !found {
+      return need
+    }
+    // Parse hex chunk length up to optional `;` extension
+    var clen: u32 = 0
+    var digs: u32 = 0
+    var q: u32 = p
+    while q < line_end {
+      if q < buf.len {
+        let ch: u8 = buf.at(q)
+        if (ch == 59) || (ch == 32) || (ch == 9) {
+          break
+        }
+        var nib: u32 = 99
+        if (ch >= 48) && (ch <= 57) {
+          nib = as_u32(ch) -% 48
+        } else if (ch >= 97) && (ch <= 102) {
+          nib = (as_u32(ch) -% 97) +% 10
+        } else if (ch >= 65) && (ch <= 70) {
+          nib = (as_u32(ch) -% 65) +% 10
+        } else {
+          return bad
+        }
+        if clen > 1048576 {
+          return bad
+        }
+        clen = (clen *% 16) +% nib
+        digs = digs +% 1
+      }
+      q = q +% 1
+    }
+    if digs == 0 {
+      return bad
+    }
+    p = line_end +% 2
+    if clen == 0 {
+      // Terminating `0\r\n\r\n` (empty trailer line)
+      if (p +% 2) > n {
+        return need
+      }
+      let p1: u32 = p +% 1
+      if (p < buf.len) && (p1 < buf.len) {
+        if (buf.at(p) == 13) && (buf.at(p1) == 10) {
+          return ChunkDecodeRes(status: HTTP_COMPLETE, body_len: out_len, consumed: (p +% 2) -% start)
+        }
+      }
+      return bad
+    }
+    let after_data: u32 = p +% clen
+    let after_crlf: u32 = after_data +% 2
+    if (after_data < p) || (after_crlf < after_data) || (after_crlf > n) {
+      return need
+    }
+    if (out_len +% clen) > dst.len {
+      return bad
+    }
+    var c: u32 = 0
+    while c < clen {
+      let src_i: u32 = p +% c
+      if (src_i < buf.len) && (out_len < dst.len) {
+        dst.set(out_len, buf.at(src_i))
+        out_len = out_len +% 1
+      }
+      c = c +% 1
+    }
+    let cr_i: u32 = after_data
+    let lf_i: u32 = after_data +% 1
+    if (cr_i < buf.len) && (lf_i < buf.len) {
+      if (buf.at(cr_i) != 13) || (buf.at(lf_i) != 10) {
+        return bad
+      }
+    } else {
+      return bad
+    }
+    p = after_crlf
+  }
+  return need
+}
+
+pub fn test_http1_parse_keepalive_and_smuggling() -> bool {
+  let req: Slice[u8] = b"POST /webhook/alpha HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: keep-alive\r\nX-Signature: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\r\nContent-Length: 42\r\n\r\n"
+  let r1: HttpHeadRes = parse_http1_head(buf: req, filled: req.len)
+  let r_part: HttpHeadRes = parse_http1_head(buf: req, filled: 20)
+  let smuggle: Slice[u8] = b"POST /webhook/alpha HTTP/1.1\r\nContent-Length: 10\r\nContent-Length: 20\r\n\r\n"
+  let r_smug: HttpHeadRes = parse_http1_head(buf: smuggle, filled: smuggle.len)
+  let health: Slice[u8] = b"GET /health HTTP/1.1\r\nHost: x\r\n\r\n"
+  let r_h: HttpHeadRes = parse_http1_head(buf: health, filled: health.len)
+  return (r1.status == HTTP_COMPLETE)
+    && (r1.route == ROUTE_ALPHA)
+    && (r1.content_len == 42)
+    && (r1.sig_len == 64)
+    && (r1.keep_alive == 1)
+    && (r_part.status == HTTP_NEED_MORE)
+    && (r_smug.status == HTTP_BAD_REQUEST)
+    && (r_h.status == HTTP_COMPLETE)
+    && (r_h.route == ROUTE_HEALTH)
+}

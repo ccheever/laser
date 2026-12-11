@@ -389,4 +389,78 @@ int main(void) {
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "31 245 40");
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn fixed_array_zero_check_deletion_and_3arm_parity() {
+        let src = r#"
+pub fn xor_fold_fixed(in src: Slice[u8]) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var buf: FixedArray[u8, 64] = fixed_new()
+  var i: u32 = 0
+  while (i < 64) && (i < src.len) {
+    buf.set(i, src.at(i))
+    i = i +% 1
+  }
+  var acc: u32 = 0
+  var j: u32 = 0
+  while j < 64 {
+    acc = (acc +% as_u32(buf.at(j))) ^ j
+    j = j +% 1
+  }
+  return acc
+}
+"#;
+        let mut ir = laser_ir::elaborate_source("fixed_test", src);
+        assert!(ir.diagnostics.is_empty(), "{:?}", ir.diagnostics);
+        let rep = verify_module(&mut ir);
+        assert!(rep.repair_queue.is_empty(), "residual checks: {:?}", rep.repair_queue);
+        assert!(rep.certify_ok, "FixedArray loop MUST certify zero bounds/traps!");
+        let fast = emit_module(&ir, EmitOptions::default());
+        assert_eq!(fast.checks_emitted, 0, "expected 0 runtime bounds checks");
+        assert!(fast.checks_elided >= 3);
+
+        // Pilot parity
+        let mut pilot = laser_pilot::PilotState::new(&ir, 100_000);
+        let input = vec![10u8, 20, 30, 40, 50];
+        let p_out = pilot.eval_fn("xor_fold_fixed", &mut [laser_pilot::Val::Bytes(input.clone())]);
+        let laser_pilot::ExecOutcome::Return(laser_pilot::Val::Int(expected)) = p_out else {
+            panic!("pilot failed: {p_out:?}");
+        };
+
+        // Native -O3 & ASan/UBSan parity
+        let driver = r#"
+#include <stdio.h>
+int main(void) {
+    static const uint8_t inp[5] = { 10u, 20u, 30u, 40u, 50u };
+    uint32_t out = 0u;
+    uint32_t st = laser_xor_fold_fixed((LaserSliceU8){ inp, 5u }, &out);
+    printf("%u %u\n", st, out);
+    return st == 0u ? 0 : 1;
+}
+"#;
+        let dir = std::env::temp_dir().join("laser_fixed_arr_test");
+        let _ = std::fs::create_dir_all(&dir);
+        let fast_bin = dir.join("fast");
+        let ubsan_bin = dir.join("ubsan");
+        let checked = emit_module(
+            &ir,
+            EmitOptions {
+                force_all_checks: true,
+                static_internal: true,
+                header_inline: false,
+            },
+        );
+        compile_c_to_executable(&format!("{}{driver}", fast.c_source), &fast_bin, "-O3", false)
+            .expect("compile fast");
+        compile_c_to_executable(&format!("{}{driver}", checked.c_source), &ubsan_bin, "-O1", true)
+            .expect("compile ubsan");
+        let o1 = Command::new(&fast_bin).output().expect("run fast");
+        let o2 = Command::new(&ubsan_bin).output().expect("run ubsan");
+        assert!(o1.status.success() && o2.status.success());
+        assert_eq!(String::from_utf8_lossy(&o1.stdout).trim(), format!("0 {expected}"));
+        assert_eq!(o1.stdout, o2.stdout);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

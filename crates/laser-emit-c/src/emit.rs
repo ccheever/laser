@@ -20,7 +20,7 @@ use std::process::Command;
 use laser_ir::*;
 use laser_syntax::{BinOp, UnaryOp};
 
-use crate::ffi::{c_param_ty, c_ty, emit_c_header, emit_rust_ffi, is_large_in_record};
+use crate::ffi::{c_param_ty, c_ty, collect_fixed_arrays, emit_c_header, emit_rust_ffi, is_large_in_record, scalar_tag};
 use crate::rt_h::LASER_RT_H;
 
 #[derive(Copy, Clone, Debug)]
@@ -211,6 +211,17 @@ impl<'a> CEmitter<'a> {
             let _ = writeln!(self.c, "#ifndef {guard}\n#define {guard}\n");
         }
         self.c.push_str(LASER_RT_H);
+        self.c.push('\n');
+
+        // 0. Emit inline `FixedArray[T, N]` wrapper structs (`LLP 0016 §1.5`, zero heap alloc).
+        for (elem, len) in collect_fixed_arrays(self.module) {
+            let name = format!("LaserFixed_{}_{}", scalar_tag(elem), len);
+            let ety = c_ty(Ty::Scalar(elem), self.module);
+            let _ = writeln!(
+                self.c,
+                "#ifndef LASER_FIXED_TY_{name}\n#define LASER_FIXED_TY_{name}\ntypedef struct {{ {ety} data[{len}]; }} {name};\n#endif"
+            );
+        }
         self.c.push('\n');
 
         // 1. Emit record & slab structs + `_Static_assert` layout parity checks.
@@ -428,17 +439,34 @@ impl<'a> CEmitter<'a> {
                     ..
                 } => {
                     let idx_s = self.emit_checked_expr(index, f, indent);
-                    if !*unchecked || self.opts.force_all_checks {
-                        self.checks_emitted += 1;
-                        let _ = writeln!(
-                            self.c,
-                            "{pad}if ((uint32_t)({idx_s}) >= l_{}.len) return LASER_TRAP_BOUNDS;",
-                            slice.0
-                        );
+                    if let Ty::FixedArray { len, .. } = f.locals[slice.0 as usize].ty {
+                        if !*unchecked || self.opts.force_all_checks {
+                            self.checks_emitted += 1;
+                            let _ = writeln!(
+                                self.c,
+                                "{pad}if ((uint32_t)({idx_s}) >= {len}u) return LASER_TRAP_BOUNDS;"
+                            );
+                        } else {
+                            self.checks_elided += 1;
+                        }
+                        if self.is_ptr_param(*slice, f) {
+                            let _ = writeln!(self.c, "{pad}l_{} = l_{}->data[{idx_s}];", dst.0, slice.0);
+                        } else {
+                            let _ = writeln!(self.c, "{pad}l_{} = l_{}.data[{idx_s}];", dst.0, slice.0);
+                        }
                     } else {
-                        self.checks_elided += 1;
+                        if !*unchecked || self.opts.force_all_checks {
+                            self.checks_emitted += 1;
+                            let _ = writeln!(
+                                self.c,
+                                "{pad}if ((uint32_t)({idx_s}) >= l_{}.len) return LASER_TRAP_BOUNDS;",
+                                slice.0
+                            );
+                        } else {
+                            self.checks_elided += 1;
+                        }
+                        let _ = writeln!(self.c, "{pad}l_{} = l_{}.ptr[{idx_s}];", dst.0, slice.0);
                     }
-                    let _ = writeln!(self.c, "{pad}l_{} = l_{}.ptr[{idx_s}];", dst.0, slice.0);
                 }
                 IrStmt::SliceStore {
                     slice,
@@ -449,17 +477,30 @@ impl<'a> CEmitter<'a> {
                 } => {
                     let idx_s = self.emit_checked_expr(index, f, indent);
                     let val_s = self.emit_checked_expr(value, f, indent);
-                    if !*unchecked || self.opts.force_all_checks {
-                        self.checks_emitted += 1;
-                        let _ = writeln!(
-                            self.c,
-                            "{pad}if ((uint32_t)({idx_s}) >= l_{}.len) return LASER_TRAP_BOUNDS;",
-                            slice.0
-                        );
+                    if let Ty::FixedArray { len, .. } = f.locals[slice.0 as usize].ty {
+                        if !*unchecked || self.opts.force_all_checks {
+                            self.checks_emitted += 1;
+                            let _ = writeln!(
+                                self.c,
+                                "{pad}if ((uint32_t)({idx_s}) >= {len}u) return LASER_TRAP_BOUNDS;"
+                            );
+                        } else {
+                            self.checks_elided += 1;
+                        }
+                        let _ = writeln!(self.c, "{pad}l_{}.data[{idx_s}] = {val_s};", slice.0);
                     } else {
-                        self.checks_elided += 1;
+                        if !*unchecked || self.opts.force_all_checks {
+                            self.checks_emitted += 1;
+                            let _ = writeln!(
+                                self.c,
+                                "{pad}if ((uint32_t)({idx_s}) >= l_{}.len) return LASER_TRAP_BOUNDS;",
+                                slice.0
+                            );
+                        } else {
+                            self.checks_elided += 1;
+                        }
+                        let _ = writeln!(self.c, "{pad}l_{}.ptr[{idx_s}] = {val_s};", slice.0);
                     }
-                    let _ = writeln!(self.c, "{pad}l_{}.ptr[{idx_s}] = {val_s};", slice.0);
                 }
                 IrStmt::SliceEqAt {
                     dst,
@@ -471,12 +512,22 @@ impl<'a> CEmitter<'a> {
                 } => {
                     let idx_s = self.emit_checked_expr(index, f, indent);
                     let nlen = needle.len() as u32;
+                    let (len_expr, ptr_expr) = match f.locals[slice.0 as usize].ty {
+                        Ty::FixedArray { len, .. } => {
+                            let p = if self.is_ptr_param(*slice, f) {
+                                format!("l_{}->data", slice.0)
+                            } else {
+                                format!("l_{}.data", slice.0)
+                            };
+                            (format!("{len}u"), p)
+                        }
+                        _ => (format!("l_{}.len", slice.0), format!("l_{}.ptr", slice.0)),
+                    };
                     if !*unchecked || self.opts.force_all_checks {
                         self.checks_emitted += 1;
                         let _ = writeln!(
                             self.c,
-                            "{pad}if ((uint64_t)(uint32_t)({idx_s}) + {nlen}u > (uint64_t)l_{}.len) return LASER_TRAP_BOUNDS;",
-                            slice.0
+                            "{pad}if ((uint64_t)(uint32_t)({idx_s}) + {nlen}u > (uint64_t){len_expr}) return LASER_TRAP_BOUNDS;"
                         );
                     } else {
                         self.checks_elided += 1;
@@ -490,8 +541,8 @@ impl<'a> CEmitter<'a> {
                     );
                     let _ = writeln!(
                         self.c,
-                        "{pad}l_{} = laser_bytes_eq_at(l_{}.ptr, (uint32_t)({idx_s}), _ndl_{arr_id}, {nlen}u);",
-                        dst.0, slice.0
+                        "{pad}l_{} = laser_bytes_eq_at({ptr_expr}, (uint32_t)({idx_s}), _ndl_{arr_id}, {nlen}u);",
+                        dst.0
                     );
                 }
                 IrStmt::SliceReadLe {
@@ -504,12 +555,22 @@ impl<'a> CEmitter<'a> {
                     ..
                 } => {
                     let idx_s = self.emit_checked_expr(index, f, indent);
+                    let (len_expr, ptr_expr) = match f.locals[slice.0 as usize].ty {
+                        Ty::FixedArray { len, .. } => {
+                            let p = if self.is_ptr_param(*slice, f) {
+                                format!("l_{}->data", slice.0)
+                            } else {
+                                format!("l_{}.data", slice.0)
+                            };
+                            (format!("{len}u"), p)
+                        }
+                        _ => (format!("l_{}.len", slice.0), format!("l_{}.ptr", slice.0)),
+                    };
                     if !*unchecked || self.opts.force_all_checks {
                         self.checks_emitted += 1;
                         let _ = writeln!(
                             self.c,
-                            "{pad}if ((uint64_t)(uint32_t)({idx_s}) + {width}u > (uint64_t)l_{}.len) return LASER_TRAP_BOUNDS;",
-                            slice.0
+                            "{pad}if ((uint64_t)(uint32_t)({idx_s}) + {width}u > (uint64_t){len_expr}) return LASER_TRAP_BOUNDS;"
                         );
                     } else {
                         self.checks_elided += 1;
@@ -523,8 +584,8 @@ impl<'a> CEmitter<'a> {
                     };
                     let _ = writeln!(
                         self.c,
-                        "{pad}l_{} = {helper}(l_{}.ptr, (uint32_t)({idx_s}));",
-                        dst.0, slice.0
+                        "{pad}l_{} = {helper}({ptr_expr}, (uint32_t)({idx_s}));",
+                        dst.0
                     );
                 }
                 IrStmt::V128LoadU {
@@ -1295,6 +1356,16 @@ impl<'a> CEmitter<'a> {
                     );
                 }
                 format!("_sum_{tid}")
+            }
+            PureExpr::FixedZero { elem, len, .. } => {
+                let ty_s = c_ty(
+                    Ty::FixedArray {
+                        elem: *elem,
+                        len: *len,
+                    },
+                    self.module,
+                );
+                format!("(({ty_s}){{0}})")
             }
             _ => "0".to_string(),
         }

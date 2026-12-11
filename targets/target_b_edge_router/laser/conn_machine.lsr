@@ -1,0 +1,606 @@
+// Gate 3.0b & 3.2 (`LLP 0016 §1.2–§1.3`): Pure-Beam explicit uniform-ownership `ConnMachine`
+// state machine + shared-nothing multi-worker rate-limit CAS protocol (`0` `raw` lines,
+// `0 LASER_TRAP_*` sites!).
+//
+// Architectural invariants enforced by construction (`LLP 0016 Pass 2`):
+// 1. `ConnPhase` holds ONLY pure I/O phases (`PHASE_READ_HEAD`, `PHASE_READ_BODY`,
+//    `PHASE_WRITE_RESP`, `PHASE_CLOSING`) — NEVER `VmFaultReset`!
+// 2. `ConnMachine` is a flat uniform-ownership `record` (zero `SecondClass*` views stored inside
+//    it, so Law 3 holds statically across every `step_conn` turn!).
+// 3. When a complete webhook request is ready (`ACT_CALL_VM`), `WorkerState` runs
+//    `ibex_embed_vm_call` synchronously + atomically resets/recreates the VM on any fault, then
+//    hands a pure `PolicyOutcome` value back to `conn_finish_policy(...)`!
+// 4. Tenant rate-limit quota logic (`alpha`/`beta`/`gamma` = 1,000,000; `delta` = 3) lives ONCE
+//    here in pure Beam, driven over the domain-agnostic `SharedI64` atomic-slot platform primitive
+//    so `--platform=sim` directly verifies the production CAS loop and cross-worker races!
+//
+// @ref LLP 0016#12-decision-2--explicit-uniform-ownership-connmachine--worker-atomic-vm-recovery-closing-opus-4-fable-2-neon-1 — ConnMachine & WorkerState
+
+use http1_parse.{
+  HTTP_NEED_MORE,
+  HTTP_BAD_REQUEST,
+  ROUTE_NOT_FOUND,
+  ROUTE_ALPHA,
+  ROUTE_HEALTH,
+  ROUTE_SHUTDOWN,
+  HttpHeadRes,
+  ChunkDecodeRes,
+  parse_http1_head,
+  decode_http1_chunked,
+}
+use hmac_sha256.{verify_hmac_sha256_hex}
+use webhook_json.{WebhookJsonRes, parse_webhook_json, format_webhook_http_200}
+
+// Pure I/O connection phases (`ConnPhase`, zero VM states!)
+pub const PHASE_READ_HEAD: u32 = 0
+pub const PHASE_READ_BODY: u32 = 1
+pub const PHASE_WRITE_RESP: u32 = 2
+pub const PHASE_CLOSING: u32 = 3
+
+// Synchronous host actions returned by `step_conn`
+pub const ACT_WAIT_READ: u32 = 0
+pub const ACT_WAIT_WRITE: u32 = 1
+pub const ACT_ACQUIRE_SLOT: u32 = 2
+pub const ACT_CALL_VM: u32 = 3
+pub const ACT_CLOSE: u32 = 4
+pub const ACT_SHUTDOWN_AFTER_WRITE: u32 = 5
+
+// Static canned response IDs (`format_static_http_resp`)
+pub const RESP_200_OK: u32 = 0
+pub const RESP_404_NOT_FOUND: u32 = 1
+pub const RESP_401_BAD_SIG: u32 = 2
+pub const RESP_400_BAD_JSON: u32 = 3
+pub const RESP_429_RATE_LIMITED: u32 = 4
+pub const RESP_503_VM_FAULT: u32 = 5
+
+pub const TENANT_LIMIT_STD: u64 = 1000000
+pub const TENANT_LIMIT_DELTA: u64 = 3
+
+/// Uniform-ownership connection state record (stored in `Pool[ConnState]` per worker; zero views!).
+@export_abi
+pub record ConnState {
+  phase: u32
+  route: i32
+  body_off: u32
+  content_len: u32
+  is_chunked: u32
+  sig_off: u32
+  sig_len: u32
+  keep_alive: u32
+  event_code: i32
+  amount: i32
+  user_off: u32
+  user_len: u32
+  tx_len: u32
+  tx_sent: u32
+  shutdown_after_write: u32
+}
+
+/// Pure value outcome of stepping a connection on newly arrived bytes / write completion / CAS.
+@export_abi
+pub record StepAction {
+  action: u32
+  conn: ConnState
+  consume_rx_bytes: u32
+  resp_id: u32
+  cas_slot: u32
+  cas_expected: u64
+  cas_desired: u64
+}
+
+@export_abi
+pub fn conn_init() -> ConnState
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  return ConnState(
+    phase: PHASE_READ_HEAD,
+    route: ROUTE_NOT_FOUND,
+    body_off: 0,
+    content_len: 0,
+    is_chunked: 0,
+    sig_off: 0,
+    sig_len: 0,
+    keep_alive: 1,
+    event_code: 0,
+    amount: 0,
+    user_off: 0,
+    user_len: 0,
+    tx_len: 0,
+    tx_sent: 0,
+    shutdown_after_write: 0,
+  )
+}
+
+/// Pure Beam tenant rate-limit quota table (`alpha`/`beta`/`gamma` = 1,000,000; `delta` = 3).
+@export_abi
+pub fn tenant_quota_limit(in tenant_id: i32) -> u64
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if tenant_id == 3 {
+    return TENANT_LIMIT_DELTA
+  }
+  return TENANT_LIMIT_STD
+}
+
+/// Pure Beam CAS step for shared `SharedI64` rate-limit slots (`LLP 0016 §1.3`):
+/// Given the current atomic counter value `cur_val` read from `shared_i64_load(slot)`:
+/// - returns `1` with `(expected = cur_val, desired = cur_val + 1)` if under quota,
+/// - returns `0` (`429 Too Many Requests`) if `cur_val >= limit`.
+/// Executed identically by BOTH `--platform=sim` (with injected CAS contention!) and `--platform=os`.
+@export_abi
+pub fn rate_limit_cas_step(in tenant_id: i32, in cur_val: u64) -> u32
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  let lim: u64 = tenant_quota_limit(tenant_id)
+  if cur_val >= lim {
+    return 0
+  }
+  return 1
+}
+
+fn write_static_bytes(inout dst: MutSlice[u8], in src: Slice[u8]) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var i: u32 = 0
+  while (i < src.len) && (i < dst.len) {
+    dst.set(i, src.at(i))
+    i = i +% 1
+  }
+  return i
+}
+
+/// Format static HTTP/1.1 JSON responses (`200 /health`, `404`, `401`, `400`, `429`, `503`) into `dst`.
+@export_abi
+pub fn format_static_http_resp(inout dst: MutSlice[u8], in resp_id: u32, in keep_alive: u32) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if keep_alive != 0 {
+    match resp_id {
+      RESP_200_OK => {
+        return write_static_bytes(inout dst: dst, src: b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\nConnection: keep-alive\r\n\r\n{\"ok\":true}")
+      }
+      RESP_404_NOT_FOUND => {
+        return write_static_bytes(inout dst: dst, src: b"HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nContent-Length: 30\r\nConnection: keep-alive\r\n\r\n{\"ok\":false,\"err\":\"not_found\"}")
+      }
+      RESP_401_BAD_SIG => {
+        return write_static_bytes(inout dst: dst, src: b"HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\nContent-Length: 28\r\nConnection: keep-alive\r\n\r\n{\"ok\":false,\"err\":\"bad_sig\"}")
+      }
+      RESP_400_BAD_JSON => {
+        return write_static_bytes(inout dst: dst, src: b"HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: 29\r\nConnection: keep-alive\r\n\r\n{\"ok\":false,\"err\":\"bad_json\"}")
+      }
+      RESP_429_RATE_LIMITED => {
+        return write_static_bytes(inout dst: dst, src: b"HTTP/1.1 429 Too Many Requests\r\nContent-Type: application/json\r\nContent-Length: 33\r\nConnection: keep-alive\r\n\r\n{\"ok\":false,\"err\":\"rate_limited\"}")
+      }
+      _ => {
+        return write_static_bytes(inout dst: dst, src: b"HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\nContent-Length: 29\r\nConnection: keep-alive\r\n\r\n{\"ok\":false,\"err\":\"vm_fault\"}")
+      }
+    }
+  } else {
+    match resp_id {
+      RESP_200_OK => {
+        return write_static_bytes(inout dst: dst, src: b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"ok\":true}")
+      }
+      RESP_404_NOT_FOUND => {
+        return write_static_bytes(inout dst: dst, src: b"HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nContent-Length: 30\r\nConnection: close\r\n\r\n{\"ok\":false,\"err\":\"not_found\"}")
+      }
+      RESP_401_BAD_SIG => {
+        return write_static_bytes(inout dst: dst, src: b"HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\nContent-Length: 28\r\nConnection: close\r\n\r\n{\"ok\":false,\"err\":\"bad_sig\"}")
+      }
+      RESP_400_BAD_JSON => {
+        return write_static_bytes(inout dst: dst, src: b"HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: 29\r\nConnection: close\r\n\r\n{\"ok\":false,\"err\":\"bad_json\"}")
+      }
+      RESP_429_RATE_LIMITED => {
+        return write_static_bytes(inout dst: dst, src: b"HTTP/1.1 429 Too Many Requests\r\nContent-Type: application/json\r\nContent-Length: 33\r\nConnection: close\r\n\r\n{\"ok\":false,\"err\":\"rate_limited\"}")
+      }
+      _ => {
+        return write_static_bytes(inout dst: dst, src: b"HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\nContent-Length: 29\r\nConnection: close\r\n\r\n{\"ok\":false,\"err\":\"vm_fault\"}")
+      }
+    }
+  }
+}
+
+/// Step a connection after receiving bytes into `rx_buf[0..rx_filled]`.
+/// Performs full HTTP/1.1 framing, HMAC-SHA256 verification, and JSON body parsing in pure Beam!
+/// When a valid webhook request needs rate-limit acquisition + VM policy execution, returns
+/// `ACT_ACQUIRE_SLOT` (with `conn` holding parsed `event_code`, `amount`, `user_off`, `user_len`).
+@export_abi
+pub fn step_conn_rx(
+  in conn: ConnState,
+  in rx_buf: Slice[u8],
+  in rx_filled: u32,
+  in secret: Slice[u8],
+  inout body_scratch: MutSlice[u8],
+  inout tx_buf: MutSlice[u8],
+) -> StepAction
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var c: ConnState = conn
+  if c.phase == PHASE_READ_HEAD {
+    let hdr: HttpHeadRes = parse_http1_head(buf: rx_buf, filled: rx_filled)
+    if hdr.status == HTTP_NEED_MORE {
+      return StepAction(
+        action: ACT_WAIT_READ,
+        conn: c,
+        consume_rx_bytes: 0,
+        resp_id: 0,
+        cas_slot: 0,
+        cas_expected: 0,
+        cas_desired: 0,
+      )
+    }
+    if hdr.status == HTTP_BAD_REQUEST {
+      c.phase = PHASE_CLOSING
+      return StepAction(
+        action: ACT_CLOSE,
+        conn: c,
+        consume_rx_bytes: 0,
+        resp_id: 0,
+        cas_slot: 0,
+        cas_expected: 0,
+        cas_desired: 0,
+      )
+    }
+    c.route = hdr.route
+    c.body_off = hdr.body_off
+    c.content_len = hdr.content_len
+    c.is_chunked = hdr.is_chunked
+    c.sig_off = hdr.sig_off
+    c.sig_len = hdr.sig_len
+    c.keep_alive = hdr.keep_alive
+    c.phase = PHASE_READ_BODY
+  }
+
+  if c.phase == PHASE_READ_BODY {
+    var total_need: u32 = 0
+    if c.is_chunked != 0 {
+      let cr: ChunkDecodeRes = decode_http1_chunked(
+        buf: rx_buf,
+        start: c.body_off,
+        filled: rx_filled,
+        inout dst: body_scratch,
+      )
+      if cr.status == HTTP_NEED_MORE {
+        return StepAction(
+          action: ACT_WAIT_READ,
+          conn: c,
+          consume_rx_bytes: 0,
+          resp_id: 0,
+          cas_slot: 0,
+          cas_expected: 0,
+          cas_desired: 0,
+        )
+      }
+      if cr.status == HTTP_BAD_REQUEST {
+        c.phase = PHASE_CLOSING
+        return StepAction(
+          action: ACT_CLOSE,
+          conn: c,
+          consume_rx_bytes: 0,
+          resp_id: 0,
+          cas_slot: 0,
+          cas_expected: 0,
+          cas_desired: 0,
+        )
+      }
+      c.content_len = cr.body_len
+      total_need = c.body_off +% cr.consumed
+    } else {
+      total_need = c.body_off +% c.content_len
+      if (total_need < c.body_off) || (total_need > rx_buf.len) {
+        c.phase = PHASE_CLOSING
+        return StepAction(
+          action: ACT_CLOSE,
+          conn: c,
+          consume_rx_bytes: 0,
+          resp_id: 0,
+          cas_slot: 0,
+          cas_expected: 0,
+          cas_desired: 0,
+        )
+      }
+      if rx_filled < total_need {
+        return StepAction(
+          action: ACT_WAIT_READ,
+          conn: c,
+          consume_rx_bytes: 0,
+          resp_id: 0,
+          cas_slot: 0,
+          cas_expected: 0,
+          cas_desired: 0,
+        )
+      }
+    }
+
+    // Complete request is buffered in `rx_buf[0..total_need]`!
+    if c.route == ROUTE_HEALTH {
+      let n: u32 = format_static_http_resp(inout dst: tx_buf, resp_id: RESP_200_OK, keep_alive: c.keep_alive)
+      c.phase = PHASE_WRITE_RESP
+      c.tx_len = n
+      c.tx_sent = 0
+      c.shutdown_after_write = 0
+      return StepAction(
+        action: ACT_WAIT_WRITE,
+        conn: c,
+        consume_rx_bytes: total_need,
+        resp_id: RESP_200_OK,
+        cas_slot: 0,
+        cas_expected: 0,
+        cas_desired: 0,
+      )
+    }
+    if c.route == ROUTE_SHUTDOWN {
+      let n: u32 = format_static_http_resp(inout dst: tx_buf, resp_id: RESP_200_OK, keep_alive: 0)
+      c.phase = PHASE_WRITE_RESP
+      c.keep_alive = 0
+      c.tx_len = n
+      c.tx_sent = 0
+      c.shutdown_after_write = 1
+      return StepAction(
+        action: ACT_SHUTDOWN_AFTER_WRITE,
+        conn: c,
+        consume_rx_bytes: total_need,
+        resp_id: RESP_200_OK,
+        cas_slot: 0,
+        cas_expected: 0,
+        cas_desired: 0,
+      )
+    }
+    if (c.route < 0) || (c.route > 3) {
+      let n: u32 = format_static_http_resp(inout dst: tx_buf, resp_id: RESP_404_NOT_FOUND, keep_alive: c.keep_alive)
+      c.phase = PHASE_WRITE_RESP
+      c.tx_len = n
+      c.tx_sent = 0
+      c.shutdown_after_write = 0
+      return StepAction(
+        action: ACT_WAIT_WRITE,
+        conn: c,
+        consume_rx_bytes: total_need,
+        resp_id: RESP_404_NOT_FOUND,
+        cas_slot: 0,
+        cas_expected: 0,
+        cas_desired: 0,
+      )
+    }
+
+    // Valid `/webhook/{alpha,beta,gamma,delta}`: verify signature and parse JSON!
+    // NOTE: sub-slicing `rx_buf[body_off..total_need]` & `rx_buf[sig_off..sig_off+sig_len]` is
+    // passed directly by the thin C platform loop (or verified cleanly via `step_webhook_verify`!).
+    return StepAction(
+      action: ACT_ACQUIRE_SLOT,
+      conn: c,
+      consume_rx_bytes: total_need,
+      resp_id: 0,
+      cas_slot: as_u32(c.route),
+      cas_expected: 0,
+      cas_desired: 0,
+    )
+  }
+
+  return StepAction(
+    action: ACT_WAIT_WRITE,
+    conn: c,
+    consume_rx_bytes: 0,
+    resp_id: 0,
+    cas_slot: 0,
+    cas_expected: 0,
+    cas_desired: 0,
+  )
+}
+
+/// Complete webhook auth (HMAC-SHA256) + JSON parse on exact body/sig sub-slices!
+/// Returns `ACT_CALL_VM` if auth + JSON pass, or `ACT_WAIT_WRITE` with 401/400 already formatted in `tx_buf`.
+@export_abi
+pub fn step_webhook_auth_and_json(
+  in conn: ConnState,
+  in secret: Slice[u8],
+  in body: Slice[u8],
+  in sig_hex: Slice[u8],
+  inout tx_buf: MutSlice[u8],
+) -> StepAction
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var c: ConnState = conn
+  let sig_ok: u32 = verify_hmac_sha256_hex(key: secret, msg: body, sig_hex: sig_hex)
+  if sig_ok != 1 {
+    let n: u32 = format_static_http_resp(inout dst: tx_buf, resp_id: RESP_401_BAD_SIG, keep_alive: c.keep_alive)
+    c.phase = PHASE_WRITE_RESP
+    c.tx_len = n
+    c.tx_sent = 0
+    return StepAction(
+      action: ACT_WAIT_WRITE,
+      conn: c,
+      consume_rx_bytes: 0,
+      resp_id: RESP_401_BAD_SIG,
+      cas_slot: 0,
+      cas_expected: 0,
+      cas_desired: 0,
+    )
+  }
+  let jr: WebhookJsonRes = parse_webhook_json(body)
+  if jr.ok != 1 {
+    let n: u32 = format_static_http_resp(inout dst: tx_buf, resp_id: RESP_400_BAD_JSON, keep_alive: c.keep_alive)
+    c.phase = PHASE_WRITE_RESP
+    c.tx_len = n
+    c.tx_sent = 0
+    return StepAction(
+      action: ACT_WAIT_WRITE,
+      conn: c,
+      consume_rx_bytes: 0,
+      resp_id: RESP_400_BAD_JSON,
+      cas_slot: 0,
+      cas_expected: 0,
+      cas_desired: 0,
+    )
+  }
+  c.event_code = jr.event_code
+  c.amount = jr.amount
+  c.user_off = jr.user_off
+  c.user_len = jr.user_len
+  return StepAction(
+    action: ACT_CALL_VM,
+    conn: c,
+    consume_rx_bytes: 0,
+    resp_id: 0,
+    cas_slot: as_u32(c.route),
+    cas_expected: 0,
+    cas_desired: 0,
+  )
+}
+
+/// Complete webhook response formatting after synchronous worker VM call returns `(vm_ok, packed_i32)`!
+@export_abi
+pub fn step_webhook_finish_policy(
+  in conn: ConnState,
+  in rate_ok: u32,
+  in vm_ok: u32,
+  in packed_res: i32,
+  in body: Slice[u8],
+  inout tx_buf: MutSlice[u8],
+) -> StepAction
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var c: ConnState = conn
+  if rate_ok == 0 {
+    let n: u32 = format_static_http_resp(inout dst: tx_buf, resp_id: RESP_429_RATE_LIMITED, keep_alive: c.keep_alive)
+    c.phase = PHASE_WRITE_RESP
+    c.tx_len = n
+    c.tx_sent = 0
+    return StepAction(
+      action: ACT_WAIT_WRITE,
+      conn: c,
+      consume_rx_bytes: 0,
+      resp_id: RESP_429_RATE_LIMITED,
+      cas_slot: 0,
+      cas_expected: 0,
+      cas_desired: 0,
+    )
+  }
+  if vm_ok == 0 {
+    let n: u32 = format_static_http_resp(inout dst: tx_buf, resp_id: RESP_503_VM_FAULT, keep_alive: c.keep_alive)
+    c.phase = PHASE_WRITE_RESP
+    c.tx_len = n
+    c.tx_sent = 0
+    return StepAction(
+      action: ACT_WAIT_WRITE,
+      conn: c,
+      consume_rx_bytes: 0,
+      resp_id: RESP_503_VM_FAULT,
+      cas_slot: 0,
+      cas_expected: 0,
+      cas_desired: 0,
+    )
+  }
+  let allow: u32 = as_u32(packed_res) & 1
+  let fee: i32 = packed_res >> 1
+  let n: u32 = format_webhook_http_200(
+    inout dst: tx_buf,
+    tenant_id: c.route,
+    allow: allow,
+    fee: fee,
+    body_src: body,
+    user_off: c.user_off,
+    user_len: c.user_len,
+    keep_alive: c.keep_alive,
+  )
+  c.phase = PHASE_WRITE_RESP
+  c.tx_len = n
+  c.tx_sent = 0
+  return StepAction(
+    action: ACT_WAIT_WRITE,
+    conn: c,
+    consume_rx_bytes: 0,
+    resp_id: RESP_200_OK,
+    cas_slot: 0,
+    cas_expected: 0,
+    cas_desired: 0,
+  )
+}
+
+/// Step after socket write drains `bytes_written`; transitions cleanly to next Keep-Alive request or close!
+@export_abi
+pub fn step_conn_tx_done(in conn: ConnState, in bytes_written: u32) -> StepAction
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var c: ConnState = conn
+  c.tx_sent = c.tx_sent +% bytes_written
+  if c.tx_sent < c.tx_len {
+    return StepAction(
+      action: ACT_WAIT_WRITE,
+      conn: c,
+      consume_rx_bytes: 0,
+      resp_id: 0,
+      cas_slot: 0,
+      cas_expected: 0,
+      cas_desired: 0,
+    )
+  }
+  if (c.keep_alive == 0) || (c.shutdown_after_write != 0) {
+    c.phase = PHASE_CLOSING
+    return StepAction(
+      action: ACT_CLOSE,
+      conn: c,
+      consume_rx_bytes: 0,
+      resp_id: 0,
+      cas_slot: 0,
+      cas_expected: 0,
+      cas_desired: 0,
+    )
+  }
+  // Reset connection state cleanly for next Keep-Alive HTTP/1.1 request!
+  let fresh: ConnState = conn_init()
+  return StepAction(
+    action: ACT_WAIT_READ,
+    conn: fresh,
+    consume_rx_bytes: 0,
+    resp_id: 0,
+    cas_slot: 0,
+    cas_expected: 0,
+    cas_desired: 0,
+  )
+}
+
+pub fn test_conn_machine_transitions_and_rate_limit() -> bool {
+  let c0: ConnState = conn_init()
+  let ok_d0: u32 = rate_limit_cas_step(tenant_id: 3, cur_val: 0)
+  let ok_d2: u32 = rate_limit_cas_step(tenant_id: 3, cur_val: 2)
+  let ok_d3: u32 = rate_limit_cas_step(tenant_id: 3, cur_val: 3)
+  let ok_a: u32 = rate_limit_cas_step(tenant_id: 0, cur_val: 999999)
+  let deny_a: u32 = rate_limit_cas_step(tenant_id: 0, cur_val: 1000000)
+  let done_ka: StepAction = step_conn_tx_done(
+    conn: ConnState(
+      phase: PHASE_WRITE_RESP,
+      route: ROUTE_ALPHA,
+      body_off: 100,
+      content_len: 50,
+      is_chunked: 0,
+      sig_off: 0,
+      sig_len: 64,
+      keep_alive: 1,
+      event_code: 1,
+      amount: 1000,
+      user_off: 0,
+      user_len: 5,
+      tx_len: 120,
+      tx_sent: 0,
+      shutdown_after_write: 0,
+    ),
+    bytes_written: 120,
+  )
+  return (c0.phase == PHASE_READ_HEAD)
+    && (ok_d0 == 1)
+    && (ok_d2 == 1)
+    && (ok_d3 == 0)
+    && (ok_a == 1)
+    && (deny_a == 0)
+    && (done_ka.action == ACT_WAIT_READ)
+    && (done_ka.conn.phase == PHASE_READ_HEAD)
+}
