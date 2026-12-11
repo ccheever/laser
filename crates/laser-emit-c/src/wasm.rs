@@ -1,14 +1,30 @@
-//! Freestanding Tier-1 C11 -> `wasm32` compilation helper (`LLP 0019.000 §1.4`).
+//! Freestanding Tier-1 C11 -> `wasm32` compilation helper (`LLP 0019.000 §1.4`, `LLP 0020.000 §1.5`).
 //!
 //! Routes Laser's existing ISO C11 output (with `#define LASER_FREESTANDING`) through the
-//! system Clang (`--target=wasm32 -nostdlib -ffreestanding -Wl,--no-entry -Wl,--export-all`)
-//! into a standalone `.wasm` module with zero libc/WASI imports! No custom Wasm backend.
+//! system Clang (`--target=wasm32 -nostdlib -ffreestanding -Wl,--no-entry`) into a standalone
+//! `.wasm` module with ZERO libc/WASI imports (fail-closed: `-Wl,--allow-undefined` is NEVER passed!).
+//! Supports generic freestanding options: explicit `--wasm-export <sym>`, generic `--wasm-ld-arg <arg>`,
+//! `-Oz` size optimization, optional C ABI shim concatenation, and validated custom sections.
 //!
 //! @ref LLP 0019.000#14-step-53--detached-1-day-spike-freestanding-tier-1---targetwasm32-proof-point — wasm32 driver
+//! @ref LLP 0020.000#15-step-63--conditional-second-consumer-exact3-dual-target-native--wasm32-drawer-target_c_exact_drawer — generic freestanding wasm options
 
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
+
+/// Generic freestanding Wasm32 link/build options (`LLP 0020.000 §1.5`).
+#[derive(Clone, Debug, Default)]
+pub struct WasmBuildOptions {
+    /// Explicit Wasm export symbols (`-Wl,--export=<sym>`). When empty, falls back to `-Wl,--export-all`.
+    pub exports: Vec<String>,
+    /// Generic linker passthrough arguments (`-Wl,<arg>`, e.g. `--initial-memory=...`, `--max-memory=...`).
+    pub ld_args: Vec<String>,
+    /// Strip debug/name/producer sections (`-Wl,--strip-all`).
+    pub strip: bool,
+    /// Validated custom sections `(name, payload_bytes)` appended after linking/stripping.
+    pub custom_sections: Vec<(String, Vec<u8>)>,
+}
 
 /// Locate a Clang binary with freestanding `wasm32` headers (`LASER_WASM_CC`, `/usr/bin/clang`, or `clang`).
 pub fn find_wasm_clang() -> String {
@@ -21,14 +37,74 @@ pub fn find_wasm_clang() -> String {
     "clang".to_string()
 }
 
-/// Compile freestanding ISO C11 source (optionally concatenated with a thin scalar-pair
-/// `(ptr, len)` wasm-export C harness) into a standalone stripped `.wasm` module!
+/// Encode an unsigned integer as WebAssembly ULEB128.
+pub fn push_uleb128(out: &mut Vec<u8>, mut val: usize) {
+    loop {
+        let mut byte = (val & 0x7f) as u8;
+        val >>= 7;
+        if val != 0 {
+            byte |= 0x80;
+        }
+        out.push(byte);
+        if val == 0 {
+            break;
+        }
+    }
+}
+
+/// Append a standard WebAssembly custom section (section id = 0) with validated non-empty UTF-8 `name`.
+pub fn append_wasm_custom_section(wasm: &mut Vec<u8>, name: &str, payload: &[u8]) -> Result<(), String> {
+    if name.is_empty() {
+        return Err("wasm custom section name must be non-empty UTF-8".into());
+    }
+    let name_bytes = name.as_bytes();
+    let mut body = Vec::with_capacity(5 + name_bytes.len() + payload.len());
+    push_uleb128(&mut body, name_bytes.len());
+    body.extend_from_slice(name_bytes);
+    body.extend_from_slice(payload);
+    wasm.push(0x00); // Custom section ID
+    push_uleb128(wasm, body.len());
+    wasm.extend_from_slice(&body);
+    Ok(())
+}
+
+/// Compile freestanding ISO C11 source with default `--export-all` options (zero imports, fail-closed!).
 pub fn compile_c_to_wasm32(
     c_source: &str,
     out_wasm: &Path,
     opt_flag: &str,
     strip: bool,
 ) -> Result<usize, String> {
+    compile_c_to_wasm32_with_opts(
+        c_source,
+        out_wasm,
+        opt_flag,
+        &WasmBuildOptions {
+            strip,
+            ..WasmBuildOptions::default()
+        },
+    )
+}
+
+/// Compile freestanding ISO C11 source (optionally concatenated with a consumer C ABI shim)
+/// into a standalone zero-import `.wasm` module (`LLP 0020.000 §1.5`).
+///
+/// Fail-closed invariants:
+/// - NEVER passes `-Wl,--allow-undefined` (any unresolved extern fails link immediately!).
+/// - When `opts.exports` is non-empty, passes `-fvisibility=hidden -ffunction-sections -fdata-sections
+///   -Wl,--gc-sections` and explicit `-Wl,--export=<sym>` (so internal helpers and weak
+///   `memcpy`/`memset`/`memcmp` are never exported or retained if unused!).
+pub fn compile_c_to_wasm32_with_opts(
+    c_source: &str,
+    out_wasm: &Path,
+    opt_flag: &str,
+    opts: &WasmBuildOptions,
+) -> Result<usize, String> {
+    for (name, _) in &opts.custom_sections {
+        if name.is_empty() {
+            return Err("wasm custom section name must be non-empty".into());
+        }
+    }
     if let Some(parent) = out_wasm.parent() {
         if !parent.as_os_str().is_empty() {
             let _ = std::fs::create_dir_all(parent);
@@ -53,10 +129,27 @@ pub fn compile_c_to_wasm32(
         "-Wno-unused-function",
         "-Wno-unused-parameter",
         "-Wl,--no-entry",
-        "-Wl,--export-all",
-        "-Wl,--allow-undefined",
     ]);
-    if strip {
+    if opts.exports.is_empty() {
+        cmd.arg("-Wl,--export-all");
+    } else {
+        cmd.args([
+            "-fvisibility=hidden",
+            "-ffunction-sections",
+            "-fdata-sections",
+            "-Wl,--gc-sections",
+        ]);
+        for sym in &opts.exports {
+            if sym.is_empty() {
+                return Err("--wasm-export symbol name must be non-empty".into());
+            }
+            cmd.arg(format!("-Wl,--export={sym}"));
+        }
+    }
+    for arg in &opts.ld_args {
+        cmd.arg(format!("-Wl,{arg}"));
+    }
+    if opts.strip {
         cmd.arg("-Wl,--strip-all");
     }
     cmd.args(["-", "-o"]).arg(out_wasm);
@@ -80,6 +173,16 @@ pub fn compile_c_to_wasm32(
             output.status,
             String::from_utf8_lossy(&output.stderr)
         ));
+    }
+    if !opts.custom_sections.is_empty() {
+        let mut wasm_bytes = std::fs::read(out_wasm)
+            .map_err(|e| format!("read {}: {e}", out_wasm.display()))?;
+        for (name, payload) in &opts.custom_sections {
+            append_wasm_custom_section(&mut wasm_bytes, name, payload)?;
+        }
+        std::fs::write(out_wasm, &wasm_bytes)
+            .map_err(|e| format!("write {}: {e}", out_wasm.display()))?;
+        return Ok(wasm_bytes.len());
     }
     let bytes = std::fs::metadata(out_wasm)
         .map_err(|e| format!("stat {}: {e}", out_wasm.display()))?

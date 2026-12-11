@@ -1,0 +1,333 @@
+// Step 6.3 (`target_c_exact_drawer`): Exact3 Caltrain Map Dual-Target Native + Wasm32 Drawer
+// (`LLP 0020.000 §1.5`).
+//
+// 100% pure Tier-1 safe Laser (`0 raw`, `0 unsafe`, `no_alloc`, `no_gc`, `100%` Lean-certified):
+// - Decodes `exact3`'s exact Version 3 binary `Args` frame (`width`, `height`, `scale`,
+//   `a0: List<Station>`, `a1: Text` (`selected`), `a2: List<Departure>`, `a3: now`, `a4: em`);
+// - Enforces strict alignment & bounds checks matching `exact3/web/tests/caltrain-home/drawer.rs`
+//   (`List::get` alignment/bounds, `Text::get` strict RFC-3629 UTF-8 validation!);
+// - Computes bit-exact IEEE-754 rectangle geometry matching `exact3/web/tests/caltrain-home/map-body.rs`;
+// - Writes 1..=3 40-byte `Rectangle` records directly into 8B-aligned `out rects: MutSlice[u64]`
+//   (5 × `u64` per rect: `x, y, w, h` via `f64_to_bits`, and `rgba | (fill << 32)`).
+//
+// @ref LLP 0020.000#15-step-63--conditional-second-consumer-exact3-dual-target-native--wasm32-drawer-target_c_exact_drawer — caltrain_map.lsr
+
+pub sum DrawerErr {
+  Truncated
+  BadAlign
+  InvalidUtf8
+}
+
+/// Strict RFC-3629 UTF-8 validation over `data[off .. end]` (`0 raw`, `100%` Lean-certified!).
+fn validate_utf8_span(in data: Slice[u8], in off: u32, in end: u32) -> u32
+  facets: fuel, no_gc, fail[DrawerErr]
+  requires: off <= end
+  requires: end <= data.len
+{
+  var i: u32 = off
+  while i < end {
+    invariant i >= off
+    invariant i <= end
+    invariant end <= data.len
+    let b0: u8 = data.at(i)
+    if b0 < 0x80 {
+      i = i + 1
+    } else if (b0 >= 0xC2) && (b0 <= 0xDF) {
+      if (end - i) < 2 {
+        fail DrawerErr.InvalidUtf8
+      }
+      let b1: u8 = data.at(i + 1)
+      if (b1 < 0x80) || (b1 > 0xBF) {
+        fail DrawerErr.InvalidUtf8
+      }
+      i = i + 2
+    } else if (b0 >= 0xE0) && (b0 <= 0xEF) {
+      if (end - i) < 3 {
+        fail DrawerErr.InvalidUtf8
+      }
+      let b1: u8 = data.at(i + 1)
+      let b2: u8 = data.at(i + 2)
+      if (b2 < 0x80) || (b2 > 0xBF) {
+        fail DrawerErr.InvalidUtf8
+      }
+      if b0 == 0xE0 {
+        if (b1 < 0xA0) || (b1 > 0xBF) {
+          fail DrawerErr.InvalidUtf8
+        }
+      } else if b0 == 0xED {
+        if (b1 < 0x80) || (b1 > 0x9F) {
+          fail DrawerErr.InvalidUtf8
+        }
+      } else if (b1 < 0x80) || (b1 > 0xBF) {
+        fail DrawerErr.InvalidUtf8
+      }
+      i = i + 3
+    } else if (b0 >= 0xF0) && (b0 <= 0xF4) {
+      if (end - i) < 4 {
+        fail DrawerErr.InvalidUtf8
+      }
+      let b1: u8 = data.at(i + 1)
+      let b2: u8 = data.at(i + 2)
+      let b3: u8 = data.at(i + 3)
+      if (b2 < 0x80) || (b2 > 0xBF) || (b3 < 0x80) || (b3 > 0xBF) {
+        fail DrawerErr.InvalidUtf8
+      }
+      if b0 == 0xF0 {
+        if (b1 < 0x90) || (b1 > 0xBF) {
+          fail DrawerErr.InvalidUtf8
+        }
+      } else if b0 == 0xF4 {
+        if (b1 < 0x80) || (b1 > 0x8F) {
+          fail DrawerErr.InvalidUtf8
+        }
+      } else if (b1 < 0x80) || (b1 > 0xBF) {
+        fail DrawerErr.InvalidUtf8
+      }
+      i = i + 4
+    } else {
+      fail DrawerErr.InvalidUtf8
+    }
+  }
+  return 0
+}
+
+/// Byte-exact equality between `data[a_off .. a_end]` and `data[b_off .. b_end]`.
+fn span_bytes_eq(in data: Slice[u8], in a_off: u32, in a_end: u32, in b_off: u32, in b_end: u32) -> u32
+  facets: fuel, no_gc
+  requires: a_off <= a_end
+  requires: a_end <= data.len
+  requires: b_off <= b_end
+  requires: b_end <= data.len
+{
+  var pa: u32 = a_off
+  var pb: u32 = b_off
+  while (pa < a_end) && (pb < b_end) {
+    invariant pa <= a_end
+    invariant a_end <= data.len
+    invariant pb <= b_end
+    invariant b_end <= data.len
+    let ba: u8 = data.at(pa)
+    let bb: u8 = data.at(pb)
+    if ba != bb {
+      return 0
+    }
+    pa = pa + 1
+    pb = pb + 1
+  }
+  if (pa == a_end) && (pb == b_end) {
+    return 1
+  }
+  return 0
+}
+
+/// Find index of first station whose `id` equals `data[sel_off .. sel_end]` (validating each visited
+/// station's `id` UTF-8 lazily, matching `drawer.rs`), returning `st_cnt` if not found.
+fn find_selected_station(
+  in data: Slice[u8],
+  in st_off: u32,
+  in st_cnt: u32,
+  in sel_off: u32,
+  in sel_end: u32,
+) -> u32
+  facets: fuel, no_gc, fail[DrawerErr]
+  requires: st_off <= data.len
+  requires: sel_off <= sel_end
+  requires: sel_end <= data.len
+  ensures: result <= st_cnt
+{
+  var cur_st: u32 = st_off
+  var si: u32 = 0
+  let sel_len: u32 = sel_end - sel_off
+  while si < st_cnt {
+    invariant si <= st_cnt
+    invariant cur_st <= data.len
+    invariant sel_off <= sel_end
+    invariant sel_end <= data.len
+    if (data.len - cur_st) < 32 {
+      fail DrawerErr.Truncated
+    }
+    let id_off: u32 = data.read_u32_le(cur_st)
+    let id_len: u32 = data.read_u32_le(cur_st + 4)
+    if id_off > data.len {
+      fail DrawerErr.Truncated
+    }
+    if id_len > (data.len - id_off) {
+      fail DrawerErr.Truncated
+    }
+    let id_end: u32 = id_off +% id_len
+    if (id_end < id_off) || (id_end > data.len) {
+      fail DrawerErr.Truncated
+    }
+    let _u_id: u32 = try validate_utf8_span(data: data, off: id_off, end: id_end)
+    if id_len == sel_len {
+      let eq: u32 = span_bytes_eq(data: data, a_off: id_off, a_end: id_end, b_off: sel_off, b_end: sel_end)
+      if eq == 1 {
+        return si
+      }
+    }
+    cur_st = cur_st + 32
+    si = si + 1
+  }
+  return st_cnt
+}
+
+/// Find first departure with `at >= now` (returning `at` bits in `out dep_bits`, `1` if found else `0`).
+fn find_next_departure(
+  in data: Slice[u8],
+  in dep_off: u32,
+  in dep_cnt: u32,
+  in now: f64,
+  out dep_bits: u64,
+) -> u32
+  facets: fuel, no_gc, fail[DrawerErr]
+  requires: dep_off <= data.len
+{
+  dep_bits = 0
+  var cur_dep: u32 = dep_off
+  var di: u32 = 0
+  while di < dep_cnt {
+    invariant di <= dep_cnt
+    invariant cur_dep <= data.len
+    if (data.len - cur_dep) < 40 {
+      fail DrawerErr.Truncated
+    }
+    let raw_at: u64 = data.read_u64_le(cur_dep + 32)
+    let at_v: f64 = f64_from_bits(raw_at)
+    if at_v >= now {
+      dep_bits = raw_at
+      return 1
+    }
+    cur_dep = cur_dep + 40
+    di = di + 1
+  }
+  return 0
+}
+
+/// Exact3 Caltrain Map Drawer (`Args` frame -> `1..=3` `Rectangle` records in `out rects: MutSlice[u64]`).
+/// Matches `exact3/web/tests/caltrain-home/{drawer.rs,map-body.rs}` bit-for-bit!
+@export_abi
+pub fn draw_caltrain_map(in data: Slice[u8], out rects: MutSlice[u64]) -> u32
+  facets: fuel, no_gc, fail[DrawerErr]
+  requires: rects.len >= 15
+{
+  if data.len < 64 {
+    fail DrawerErr.Truncated
+  }
+
+  let w: f64 = f64_from_bits(data.read_u64_le(0))
+  let h: f64 = f64_from_bits(data.read_u64_le(8))
+  // scale is at offset 16 (unused by map-body.rs; presence guaranteed by 64B header check)
+  let st_off: u32 = data.read_u32_le(24)
+  let st_cnt: u32 = data.read_u32_le(28)
+  let sel_off: u32 = data.read_u32_le(32)
+  let sel_len: u32 = data.read_u32_le(36)
+  let dep_off: u32 = data.read_u32_le(40)
+  let dep_cnt: u32 = data.read_u32_le(44)
+  let now: f64 = f64_from_bits(data.read_u64_le(48))
+  let em: f64 = f64_from_bits(data.read_u64_le(56))
+
+  // 1. Validate `a0: List<Station>` (`sizeof = 32`, `align = 8`), `a1: Text` (`align = 1`, UTF-8),
+  //    and `a2: List<Departure>` (`sizeof = 40`, `align = 8`) eagerly — matching `drawer.rs`!
+  if (st_off > data.len) || ((st_off & 7) != 0) {
+    fail DrawerErr.BadAlign
+  }
+  if st_cnt > ((data.len - st_off) >> 5) {
+    fail DrawerErr.Truncated
+  }
+
+  if sel_off > data.len {
+    fail DrawerErr.Truncated
+  }
+  if sel_len > (data.len - sel_off) {
+    fail DrawerErr.Truncated
+  }
+  let sel_end: u32 = sel_off +% sel_len
+  if (sel_end < sel_off) || (sel_end > data.len) {
+    fail DrawerErr.Truncated
+  }
+  let _u_sel: u32 = try validate_utf8_span(data: data, off: sel_off, end: sel_end)
+
+  if (dep_off > data.len) || ((dep_off & 7) != 0) {
+    fail DrawerErr.BadAlign
+  }
+  if dep_cnt > ((data.len - dep_off) / 40) {
+    fail DrawerErr.Truncated
+  }
+
+  // Rect 0: clear canvas `[0.0, 0.0, w, h], rgba=0, fill=false`
+  rects.set(0, f64_to_bits(0.0))
+  rects.set(1, f64_to_bits(0.0))
+  rects.set(2, f64_to_bits(w))
+  rects.set(3, f64_to_bits(h))
+  rects.set(4, 0)
+  if st_cnt == 0 {
+    return 1
+  }
+
+  // Geometry constants matching `map-body.rs` bit-for-bit:
+  let k: f64 = em / 16.0
+  let x: f64 = 0.5 * w
+  let top: f64 = 16.0 + (0.625 * em)
+  let bottom: f64 = (h - 16.0) - (0.625 * em)
+
+  // Rect 1: vertical track line `[x - 1.5*k, top, 3.0*k, bottom - top], rgba=0xbfbfbfff, fill=true`
+  rects.set(5, f64_to_bits(x - (1.5 * k)))
+  rects.set(6, f64_to_bits(top))
+  rects.set(7, f64_to_bits(3.0 * k))
+  rects.set(8, f64_to_bits(bottom - top))
+  rects.set(9, 0x00000001bfbfbfff)
+
+  // Match Rust tuple `(stations.position(|id| id == selected), departures.find(|&at| at >= now))`!
+  let sel_idx: u32 = try find_selected_station(
+    data: data,
+    st_off: st_off,
+    st_cnt: st_cnt,
+    sel_off: sel_off,
+    sel_end: sel_end,
+  )
+  var dep_bits: u64 = 0
+  let found_dep: u32 = try find_next_departure(
+    data: data,
+    dep_off: dep_off,
+    dep_cnt: dep_cnt,
+    now: now,
+    out dep_bits: dep_bits,
+  )
+
+  if (sel_idx < st_cnt) && (found_dep == 1) {
+    let dep_at: f64 = f64_from_bits(dep_bits)
+    let raw_p: f64 = (dep_at - now) / 60000.0
+    var clamped0: f64 = raw_p
+    if clamped0 < 0.0 {
+      clamped0 = 0.0
+    }
+    var frac: f64 = clamped0 / 20.0
+    if frac > 1.0 {
+      frac = 1.0
+    }
+    let progress: f64 = 1.0 - frac
+    let last_i: u32 = st_cnt - 1
+    var from_i: u32 = sel_idx + 1
+    if from_i > last_i {
+      from_i = last_i
+    }
+    var denom_n: u32 = st_cnt
+    if denom_n < 2 {
+      denom_n = 2
+    }
+    let denom: f64 = u32_to_f64(denom_n - 1)
+    let span_y: f64 = bottom - top
+    let y_from: f64 = top + (span_y * (u32_to_f64(from_i) / denom))
+    let y_sel: f64 = top + (span_y * (u32_to_f64(sel_idx) / denom))
+    let y: f64 = y_from + ((y_sel - y_from) * progress)
+    // Rect 2: train indicator `[x - 23*k, y - 5*k, 10*k, 10*k], rgba=0x2980e6ff, fill=true`
+    rects.set(10, f64_to_bits(x - (23.0 * k)))
+    rects.set(11, f64_to_bits(y - (5.0 * k)))
+    rects.set(12, f64_to_bits(10.0 * k))
+    rects.set(13, f64_to_bits(10.0 * k))
+    rects.set(14, 0x000000012980e6ff)
+    return 3
+  }
+
+  return 2
+}

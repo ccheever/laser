@@ -146,6 +146,55 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
         return 1;
     }
     if target_wasm32 {
+        let wasm_opt_size = args.iter().any(|a| a == "--wasm-opt-size");
+        let wasm_opt_flag = if wasm_opt_size { "-Oz" } else { opt_flag };
+        let mut wasm_exports: Vec<String> = Vec::new();
+        let mut wasm_ld_args: Vec<String> = Vec::new();
+        let mut wasm_shim_path: Option<PathBuf> = None;
+        let mut wasm_custom_sections: Vec<(String, Vec<u8>)> = Vec::new();
+        let mut i = 0usize;
+        while i < args.len() {
+            match args[i].as_str() {
+                "--wasm-export" if i + 1 < args.len() => {
+                    let sym = args[i + 1].clone();
+                    if sym.is_empty() {
+                        eprintln!("error: --wasm-export requires a non-empty symbol name");
+                        return 2;
+                    }
+                    wasm_exports.push(sym);
+                    i += 2;
+                }
+                "--wasm-ld-arg" if i + 1 < args.len() => {
+                    wasm_ld_args.push(args[i + 1].clone());
+                    i += 2;
+                }
+                "--wasm-shim" if i + 1 < args.len() => {
+                    wasm_shim_path = Some(PathBuf::from(&args[i + 1]));
+                    i += 2;
+                }
+                "--wasm-custom-section" if i + 1 < args.len() => {
+                    let spec = &args[i + 1];
+                    let Some((sec_name, sec_file)) = spec.split_once('=') else {
+                        eprintln!("error: --wasm-custom-section expects <name>=<path>");
+                        return 2;
+                    };
+                    if sec_name.is_empty() {
+                        eprintln!("error: --wasm-custom-section name must be non-empty UTF-8");
+                        return 2;
+                    }
+                    let payload = match fs::read(sec_file) {
+                        Ok(b) => b,
+                        Err(e) => {
+                            eprintln!("error: failed reading custom section `{sec_file}`: {e}");
+                            return 2;
+                        }
+                    };
+                    wasm_custom_sections.push((sec_name.to_string(), payload));
+                    i += 2;
+                }
+                _ => i += 1,
+            }
+        }
         let lean_info = if let Some(lb) = lean_bin.as_deref() {
             let (lsrw, total_sites) = build_module_lsrw(&m, "wasm_ir", "wasm_spec");
             let lsrw_tmp = env::temp_dir().join(format!("laser_wasm_{}.lsrw", process::id()));
@@ -171,34 +220,64 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
             let _ = verify_module(&mut m);
             None
         };
+        let has_explicit_exports = !wasm_exports.is_empty();
         let bundle = emit_module(
             &m,
             EmitOptions {
                 force_all_checks: false,
-                static_internal: false,
+                static_internal: has_explicit_exports,
                 header_inline: false,
                 ..EmitOptions::default()
             },
         );
+        let mut combined_c = bundle.c_source.clone();
+        if let Some(ref sp) = wasm_shim_path {
+            match fs::read_to_string(sp) {
+                Ok(shim_src) => {
+                    combined_c.push('\n');
+                    combined_c.push_str(&shim_src);
+                    combined_c.push('\n');
+                }
+                Err(e) => {
+                    eprintln!("error: failed reading --wasm-shim `{}`: {e}", sp.display());
+                    return 2;
+                }
+            }
+        }
         let wasm_out = out_file.unwrap_or_else(|| PathBuf::from(format!("{name}.wasm")));
-        match laser_emit_c::compile_c_to_wasm32(&bundle.c_source, &wasm_out, opt_flag, release) {
+        let wasm_opts = laser_emit_c::WasmBuildOptions {
+            exports: wasm_exports,
+            ld_args: wasm_ld_args,
+            strip: release || wasm_opt_size,
+            custom_sections: wasm_custom_sections,
+        };
+        match laser_emit_c::compile_c_to_wasm32_with_opts(
+            &combined_c,
+            &wasm_out,
+            wasm_opt_flag,
+            &wasm_opts,
+        ) {
             Ok(nbytes) => {
                 let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
                 let lean_tag = lean_info
                     .as_ref()
                     .map(|mk| format!(", LEAN {}/{}", mk.approved_sites, mk.total_sites))
                     .unwrap_or_default();
+                let lean_json = lean_info
+                    .as_ref()
+                    .map(|mk| format!(",\"lean_approved\":{},\"lean_total\":{}", mk.approved_sites, mk.total_sites))
+                    .unwrap_or_default();
                 if json {
                     println!(
-                        "{{\"ok\":true,\"target\":\"wasm32\",\"module\":{},\"opt\":{},\"wasm_bytes\":{nbytes},\"out\":{},\"elapsed_ms\":{:.3}}}",
+                        "{{\"ok\":true,\"target\":\"wasm32\",\"module\":{},\"opt\":{},\"wasm_bytes\":{nbytes},\"out\":{},\"elapsed_ms\":{:.3}{lean_json}}}",
                         jstr(&name),
-                        jstr(opt_flag),
+                        jstr(wasm_opt_flag),
                         jstr(&wasm_out.display().to_string()),
                         elapsed_ms,
                     );
                 } else {
                     println!(
-                        "built {} (wasm32 freestanding, {opt_flag}, {nbytes} bytes, {:.2} ms, elided={}, emitted={}{lean_tag})\n  wasm: {}",
+                        "built {} (wasm32 freestanding, {wasm_opt_flag}, {nbytes} bytes, {:.2} ms, elided={}, emitted={}{lean_tag})\n  wasm: {}",
                         name,
                         elapsed_ms,
                         bundle.checks_elided,

@@ -16,7 +16,10 @@ pub use emit::{emit_module, EmitOptions, EmittedBundle};
 pub use ffi::{emit_c_header, emit_rust_ffi};
 pub use param_passing::{c_param_passing, ParamPassing};
 pub use rt_h::LASER_RT_H;
-pub use wasm::{compile_c_to_wasm32, find_wasm_clang};
+pub use wasm::{
+    append_wasm_custom_section, compile_c_to_wasm32, compile_c_to_wasm32_with_opts,
+    find_wasm_clang, WasmBuildOptions,
+};
 
 #[cfg(test)]
 mod tests {

@@ -235,3 +235,17 @@ code-size budgets for verified Tier-1 kernels (`examples/slab_scan.lsr`, `std/sh
 **It does not allocate** a custom Wasm compiler backend, WASI/Tier-2 allocator runtime,
 JavaScript emit, or Component Model bindings. No blocking check is added.
 
+## Scope movement — generic freestanding Wasm CLI flags & `target_c_exact_drawer`, 2026-12-11
+
+[confirmed] ccheever, 2026-12-11 ("2. authorized"): authorizes Step 6.3 of
+[LLP 0020.000](../llp/0020.000-phase-6-consumers-lean-repair-and-4arm-fuzz.rfc.md) —
+minimal generic freestanding `--target=wasm32` CLI options (`--wasm-export`, `--wasm-ld-arg`,
+`--wasm-opt-size`, `--wasm-shim`, `--wasm-custom-section`, and dropping `-Wl,--allow-undefined`)
+plus a dual-target Native + Wasm32 benchmark drawer in `targets/target_c_exact_drawer` gated by
+the Stage 6.3a Brotli `<= 2,048 B` feasibility spike.
+**It unblocks** a second real consumer proof point (browser-safe zero-import Wasm + native parity
+against `exact3`'s Caltrain rectangle drawer ABI).
+**It displaces** no Phase 6 soundness or `ibex3` deliverable (executed after Steps 6.0a–6.2 close).
+**It does not allocate** a custom Wasm backend, any `exact3`-specific mode inside `laserc`,
+WASI/Tier-2 heap runtime, or JavaScript emit. No blocking check is added.
+

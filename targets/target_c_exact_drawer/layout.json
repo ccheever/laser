@@ -1,0 +1,1 @@
+{"version":3,"args":[{"List":{"Record":[["id","Text"],["name","Text"],["zone","Number"],["distance","Number"]]}},{"Scalar":"Text"},{"List":{"Record":[["id","Text"],["train","Number"],["service","Text"],["headsign","Text"],["at","Number"]]}},{"Scalar":"Number"},{"Scalar":"Number"}]}
