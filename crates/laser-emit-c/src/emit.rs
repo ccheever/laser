@@ -775,7 +775,11 @@ impl<'a> CEmitter<'a> {
                     let _ = writeln!(self.c, "{pad}}}");
                 }
                 IrStmt::Call {
-                    dst, callee, args, ..
+                    dst,
+                    callee,
+                    args,
+                    on_err_drops,
+                    ..
                 } => {
                     let cf = self.module.func(*callee);
                     let mut cargs = Vec::new();
@@ -797,11 +801,17 @@ impl<'a> CEmitter<'a> {
                         cargs.join(", ")
                     );
                     let _ = writeln!(self.c, "{pad}if (_st_{st} != LASER_OK) {{");
-                    self.emit_live_container_cleanup(f, indent + 1);
+                    self.emit_explicit_drops(on_err_drops, f, indent + 1);
                     let _ = writeln!(self.c, "{pad}    return _st_{st};");
                     let _ = writeln!(self.c, "{pad}}}");
                 }
-                IrStmt::BuiltinCall { dst, name, args, .. } => {
+                IrStmt::BuiltinCall {
+                    dst,
+                    name,
+                    args,
+                    on_err_drops,
+                    ..
+                } => {
                     if let Some(target_fn) = name.strip_prefix("__modcall_") {
                         let imp_opt = self.module.imported_fns.iter().find(|im| im.name == target_fn);
                         let mut cargs = Vec::new();
@@ -821,22 +831,13 @@ impl<'a> CEmitter<'a> {
                             cargs.join(", ")
                         );
                         let _ = writeln!(self.c, "{pad}if (_st_{st} != LASER_OK) {{");
-                        self.emit_live_container_cleanup(f, indent + 1);
+                        self.emit_explicit_drops(on_err_drops, f, indent + 1);
                         let _ = writeln!(self.c, "{pad}    return _st_{st};");
                         let _ = writeln!(self.c, "{pad}}}");
                     }
                 }
                 IrStmt::DropLocal { local, .. } => {
-                    let ty = f.locals[local.0 as usize].ty;
-                    match ty {
-                        Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => {
-                            let _ = writeln!(self.c, "{pad}laser_arena_drop(&l_{});", local.0);
-                        }
-                        Ty::Pool(_) => {
-                            let _ = writeln!(self.c, "{pad}laser_pool_drop(&l_{});", local.0);
-                        }
-                        _ => {}
-                    }
+                    self.emit_explicit_drops(&[*local], f, indent);
                 }
                 IrStmt::Return { value, .. } => {
                     if let Some(v) = value {
@@ -892,18 +893,16 @@ impl<'a> CEmitter<'a> {
         format!("&_arg_{tid}")
     }
 
-    fn emit_live_container_cleanup(&mut self, f: &IrFunction, indent: usize) {
+    /// Emit ONLY the explicit `TypedIR` drops recorded by `laser-ir/src/drops.rs` (`LLP 0015.001 §2`).
+    fn emit_explicit_drops(&mut self, drops: &[LocalId], f: &IrFunction, indent: usize) {
         let pad = "    ".repeat(indent);
-        for l in f.locals.iter().rev() {
-            if l.is_param {
-                continue;
-            }
-            match l.ty {
+        for &local in drops {
+            match f.locals[local.0 as usize].ty {
                 Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => {
-                    let _ = writeln!(self.c, "{pad}laser_arena_drop(&l_{});", l.id.0);
+                    let _ = writeln!(self.c, "{pad}laser_arena_drop(&l_{});", local.0);
                 }
                 Ty::Pool(_) => {
-                    let _ = writeln!(self.c, "{pad}laser_pool_drop(&l_{});", l.id.0);
+                    let _ = writeln!(self.c, "{pad}laser_pool_drop(&l_{});", local.0);
                 }
                 _ => {}
             }

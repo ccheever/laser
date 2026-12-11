@@ -235,5 +235,49 @@ fn leak_linear_arena(move boxes: Arena[LeaseBox]) -> u32 {
             !m2.functions[0].body.iter().any(|s| matches!(s, IrStmt::DropLocal { .. })),
             "must NEVER silently insert DropLocal on a container holding LinearProtocol!"
         );
+
+        // 3. `LLP 0015.001 §2` (Fable Pass 2 #3): a live `LinearProtocol` resource CANNOT remain
+        //    live across a propagating fallible `try` call (`LSR1005`), while an `AffineRaii`
+        //    arena populates `on_err_drops` explicitly on the `IrStmt::Call`!
+        let lin_try = r#"sum E { Bad }
+fn may_fail(in x: u32) -> u32
+  facets: fail[E]
+{
+  if x == 0 { fail E.Bad }
+  return x
+}
+
+fn bad_lin_across_try(move f: FrameBuffer[u64], in x: u32) -> u32
+  facets: fail[E]
+{
+  let v: u32 = try may_fail(x)
+  discard(move f)
+  return v
+}
+
+fn ok_arena_across_try(in x: u32) -> u32
+  facets: fail[E]
+{
+  var a: Arena[u32] = arena_new(4096)
+  let _ok: bool = a.push(1)
+  let v: u32 = try may_fail(x)
+  return v +% a.len
+}
+"#;
+        let m3 = elaborate_source("lin_try_test", lin_try);
+        assert!(
+            m3.diagnostics
+                .iter()
+                .any(|d| d.code == "LSR1005" && d.message.contains("fallible `try` call")),
+            "expected LSR1005 for linear token live across `try`, got: {:?}",
+            m3.diagnostics
+        );
+        // Verify `ok_arena_across_try` populated `on_err_drops = [a]` on the `try may_fail(x)` Call!
+        let ok_fn = m3.functions.iter().find(|f| f.name == "ok_arena_across_try").unwrap();
+        let has_err_drop = ok_fn.body.iter().any(|s| match s {
+            IrStmt::Call { on_err_drops, .. } => !on_err_drops.is_empty(),
+            _ => false,
+        });
+        assert!(has_err_drop, "expected explicit on_err_drops on try Call in TypedIR!");
     }
 }

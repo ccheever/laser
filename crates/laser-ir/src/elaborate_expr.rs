@@ -543,6 +543,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             dst: Some(dst),
                             name: field.clone(),
                             args: cargs,
+                            on_err_drops: Vec::new(),
                             span,
                         });
                         return PureExpr::Local(dst, rty, span);
@@ -588,6 +589,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     callee: cid,
                     args: cargs,
                     is_try,
+                    on_err_drops: Vec::new(),
                     span,
                 });
                 return match dst {
@@ -710,6 +712,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     dst,
                     name: format!("__modcall_{}", imp.name),
                     args: cargs,
+                    on_err_drops: Vec::new(),
                     span,
                 });
                 return match dst {
@@ -740,6 +743,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 dst,
                 name: name.clone(),
                 args: cargs,
+                on_err_drops: Vec::new(),
                 span,
             });
             return match dst {

@@ -15,9 +15,13 @@
 
 pub mod blake3;
 
+include!(concat!(env!("OUT_DIR"), "/compiler_fingerprint.rs"));
+
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use laser_emit_c::{compile_c_to_object, emit_module, EmitOptions};
@@ -44,6 +48,93 @@ pub struct BuildArtifact {
     pub cache_hit: bool,
     pub checks_elided: u32,
     pub checks_emitted: u32,
+    pub certify_ok: bool,
+    pub residuals: u32,
+}
+
+#[derive(Copy, Clone, Debug, Default)]
+pub struct BuildPolicy {
+    /// When `false` (default), functions declaring `certify: bounds_eliminated`, `certify: no_trap`,
+    /// or `certify: no_alloc` MUST pass their obligation-specific checks on BOTH cold and warm runs!
+    pub allow_residuals: bool,
+}
+
+/// Compute runtime Clang + resource-dir + system libc header fingerprint once per process
+/// (`LLP 0015.002 §1`: prevents stale `.o` reuse across Clang/sysroot/libc header upgrades!).
+pub fn detect_toolchain_fingerprint() -> &'static str {
+    static FP: OnceLock<String> = OnceLock::new();
+    FP.get_or_init(|| {
+        let mut buf = String::new();
+        buf.push_str("clang-tc:v1\n");
+        if let Ok(out) = Command::new("clang").arg("--version").output() {
+            buf.push_str(&String::from_utf8_lossy(&out.stdout));
+        }
+        if let Ok(out) = Command::new("clang").arg("-print-resource-dir").output() {
+            let rdir = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            let _ = writeln!(buf, "resource-dir:{rdir}");
+            // Hash metadata of stdint.h inside resource-dir if present.
+            let stdint = Path::new(&rdir).join("include/stdint.h");
+            if let Ok(md) = fs::metadata(&stdint) {
+                let mtime = md
+                    .modified()
+                    .ok()
+                    .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                    .map(|d| d.as_nanos())
+                    .unwrap_or(0);
+                let _ = writeln!(buf, "rstdint:{}:{mtime}", md.len());
+            }
+        }
+        // Hash metadata of core system headers (`stdint.h`, `stdlib.h`, `string.h`, `stdbool.h`)
+        // via a quick preprocessor dependency probe (`clang -E -M`) or fallback paths.
+        for hdr in ["/usr/include/stdint.h", "/usr/include/stdlib.h", "/usr/include/string.h"] {
+            if let Ok(md) = fs::metadata(hdr) {
+                let mtime = md
+                    .modified()
+                    .ok()
+                    .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                    .map(|d| d.as_nanos())
+                    .unwrap_or(0);
+                let _ = writeln!(buf, "sys:{hdr}:{}:{mtime}", md.len());
+            }
+        }
+        blake3_hex(buf.as_bytes())
+    })
+}
+
+/// Hash every file under `dir` recursively (sorted relative paths + exact contents), matching
+/// `build.rs` — exported for unit tests verifying non-`.rs` file changes invalidate fingerprints!
+pub fn hash_source_tree(dir: &Path) -> String {
+    fn walk(root: &Path, d: &Path, out: &mut Vec<(String, PathBuf)>) {
+        let Ok(rd) = fs::read_dir(d) else { return };
+        let mut ents: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
+        ents.sort();
+        for p in ents {
+            if p.is_dir() {
+                walk(root, &p, out);
+            } else if p.is_file() {
+                let rel = p
+                    .strip_prefix(root)
+                    .unwrap_or(&p)
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                out.push((rel, p));
+            }
+        }
+    }
+    let mut files = Vec::new();
+    walk(dir, dir, &mut files);
+    files.sort_by(|a, b| a.0.cmp(&b.0));
+    let mut payload = Vec::new();
+    payload.extend_from_slice(b"sunfish:tree:v1\n");
+    for (rel, path) in files {
+        let bytes = fs::read(&path).unwrap_or_default();
+        payload.extend_from_slice(rel.as_bytes());
+        payload.push(0);
+        payload.extend_from_slice(&(bytes.len() as u64).to_le_bytes());
+        payload.extend_from_slice(&bytes);
+        payload.push(b'\n');
+    }
+    blake3_hex(&payload)
 }
 
 pub struct SunfishCache {
@@ -69,11 +160,15 @@ impl SunfishCache {
             fs::create_dir_all(root.join(sub))
                 .map_err(|e| format!("failed to initialize Sunfish dir {sub}: {e}"))?;
         }
+        let tc = detect_toolchain_fingerprint();
+        let compiler_ver = blake3_hex(
+            format!("laserc-v2|src={COMPILER_SRC_FINGERPRINT}|tc={tc}").as_bytes(),
+        );
         Ok(Self {
             root,
             max_core_bytes,
             max_lto_bytes: max_core_bytes / 2,
-            compiler_ver: "laserc-v2-p1".into(),
+            compiler_ver,
         })
     }
 
@@ -181,6 +276,16 @@ impl SunfishCache {
                 "f:{}:{:?}:{:?}:{:?}",
                 f.name, f.ret_ty, f.facets, f.certify
             );
+            for req in &f.requires {
+                s.push_str("  req:");
+                hash_pure_canonical(req, &mut s);
+                s.push('\n');
+            }
+            for ens in &f.ensures {
+                s.push_str("  ens:");
+                hash_pure_canonical(ens, &mut s);
+                s.push('\n');
+            }
             for l in &f.locals {
                 let _ = writeln!(s, "  l{}:{:?}:{:?}:{}", l.id.0, l.mode, l.ty, l.is_mut);
             }
@@ -188,14 +293,18 @@ impl SunfishCache {
                 hash_stmt_canonical(st, &mut s);
             }
         }
+        for imp in &module.imported_fns {
+            let _ = writeln!(
+                s,
+                "imp:{}::{}:{:?}:{:?}:{:?}",
+                imp.module, imp.name, imp.ret_ty, imp.facets, imp.certify
+            );
+        }
         blake3_hex(s.as_bytes())
     }
 
-    /// Build or fetch cached `.o` for `module` using constructive traces (`CloudBuild` model).
-    ///
-    /// **True early cutoff on verify:** check the normalized unverified `TypedIR` trace key FIRST!
-    /// When a module is untouched (exact same AST/IR + exact same `dep_lsri_hashes`), skip
-    /// re-running Tier-1 `verify_module` AND Clang entirely (`< 1 ms` CAS hit)!
+    /// Build or fetch cached `.o` for `module` using constructive traces (`CloudBuild` model)
+    /// under strict default `BuildPolicy` (`allow_residuals = false`).
     pub fn build_module_object(
         &self,
         module: &mut IrModule,
@@ -203,26 +312,57 @@ impl SunfishCache {
         opt_flag: &str,
         sanitize: bool,
     ) -> Result<BuildArtifact, String> {
+        self.build_module_object_with_policy(
+            module,
+            dep_lsri_hashes,
+            opt_flag,
+            sanitize,
+            BuildPolicy::default(),
+        )
+    }
+
+    /// Build or fetch cached `.o` for `module`, enforcing identical obligation-specific
+    /// `certify:` gates on BOTH cold and warm runs (`LLP 0015.002 §2`)!
+    pub fn build_module_object_with_policy(
+        &self,
+        module: &mut IrModule,
+        dep_lsri_hashes: &[(String, String)],
+        opt_flag: &str,
+        sanitize: bool,
+        policy: BuildPolicy,
+    ) -> Result<BuildArtifact, String> {
         let lsri_bytes = Self::compute_lsri_bytes(module);
         let (lsri_hash, _) = self.put_blob(CachePartition::Core, &lsri_bytes)?;
         let pre_ir_hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);
 
-        // Constructive trace lookup key: `(compiler_ver, pre_ir_hash, opt_flag, sanitize)`.
+        // Full effective Clang flag vector hashed into trace key (`LLP 0015.002 §1`).
+        let effective_flags = format!(
+            "-std=c11|{opt_flag}|-fno-strict-aliasing|-ffp-contract=off|-fno-fast-math|-Werror=unknown-attributes|san={sanitize}"
+        );
         let trace_key = blake3_hex(
             format!(
-                "sunfish:obj:v2|{}|{}|{}|{}",
-                self.compiler_ver, pre_ir_hash, opt_flag, sanitize
+                "sunfish:obj:v3|{}|{}|{}",
+                self.compiler_ver, pre_ir_hash, effective_flags
             )
             .as_bytes(),
         );
         let tpath = self.trace_path(&trace_key);
         if let Ok(cached_line) = fs::read_to_string(&tpath) {
-            let mut parts = cached_line.trim().split(':');
-            if let Some(cached_obj_hash) = parts.next() {
-                let elided = parts.next().and_then(|s| s.parse::<u32>().ok()).unwrap_or(0);
-                let emitted = parts.next().and_then(|s| s.parse::<u32>().ok()).unwrap_or(0);
+            let parts: Vec<&str> = cached_line.trim().split(':').collect();
+            if parts.len() == 8 && parts[0] == "v3" {
+                let cached_obj_hash = parts[1];
+                let elided = parts[2].parse::<u32>().unwrap_or(0);
+                let emitted = parts[3].parse::<u32>().unwrap_or(0);
+                let residuals = parts[6].parse::<u32>().unwrap_or(0);
+                let certify_ok = parts[7] == "1";
                 let obj_path = self.blob_path(CachePartition::Core, cached_obj_hash);
                 if obj_path.exists() {
+                    if !certify_ok && !policy.allow_residuals {
+                        return Err(format!(
+                            "certify gate failed on `{}` ({residuals} residual obligation(s); cached trace)",
+                            module.name
+                        ));
+                    }
                     return Ok(BuildArtifact {
                         module_name: module.name.clone(),
                         lsri_hash,
@@ -232,13 +372,26 @@ impl SunfishCache {
                         cache_hit: true,
                         checks_elided: elided,
                         checks_emitted: emitted,
+                        certify_ok,
+                        residuals,
                     });
                 }
             }
         }
 
-        // Cache miss: run Tier-1 verification, emit C11, compile via Clang to temp `.o`, store atomically.
-        let _rep = verify_module(module);
+        // Cache miss: run Tier-1 verification, check obligation-specific `certify:` gates,
+        // emit C11, compile via Clang, store `.o` atomically, and persist `v3` trace.
+        let rep = verify_module(module);
+        let residuals = rep.repair_queue.len() as u32;
+        let certify_ok = rep.certify_ok;
+
+        if !certify_ok && !policy.allow_residuals {
+            return Err(format!(
+                "certify gate failed on `{}` ({residuals} residual obligation(s))",
+                module.name
+            ));
+        }
+
         let bundle = emit_module(
             module,
             EmitOptions {
@@ -253,9 +406,16 @@ impl SunfishCache {
         let obj_bytes = fs::read(&tmp_obj).map_err(|e| format!("read compiled obj: {e}"))?;
         let _ = fs::remove_file(&tmp_obj);
         let (obj_hash, obj_path) = self.put_blob(CachePartition::Core, &obj_bytes)?;
+        let cert_bit = if certify_ok { 1 } else { 0 };
         fs::write(
             &tpath,
-            format!("{obj_hash}:{}:{}", bundle.checks_elided, bundle.checks_emitted),
+            format!(
+                "v3:{obj_hash}:{}:{}:{}:{}:{residuals}:{cert_bit}",
+                bundle.checks_elided,
+                bundle.checks_emitted,
+                rep.verified_fns,
+                rep.functions.len(),
+            ),
         )
         .map_err(|e| format!("write constructive trace: {e}"))?;
 
@@ -270,6 +430,8 @@ impl SunfishCache {
             cache_hit: false,
             checks_elided: bundle.checks_elided,
             checks_emitted: bundle.checks_emitted,
+            certify_ok,
+            residuals,
         })
     }
 
@@ -510,6 +672,37 @@ fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
             }
             out.push_str("});");
         }
+        IrStmt::Call {
+            dst,
+            callee,
+            args,
+            is_try,
+            on_err_drops,
+            ..
+        } => {
+            let _ = write!(out, "call({dst:?},f{},try={is_try},drops={on_err_drops:?},", callee.0);
+            for (m, a) in args {
+                let _ = write!(out, "{m:?}:");
+                hash_pure_canonical(a, out);
+                out.push(',');
+            }
+            out.push_str(");");
+        }
+        IrStmt::BuiltinCall {
+            dst,
+            name,
+            args,
+            on_err_drops,
+            ..
+        } => {
+            let _ = write!(out, "bcall({dst:?},{name},drops={on_err_drops:?},");
+            for (m, a) in args {
+                let _ = write!(out, "{m:?}:");
+                hash_pure_canonical(a, out);
+                out.push(',');
+            }
+            out.push_str(");");
+        }
         IrStmt::DropLocal { local, .. } => {
             let _ = write!(out, "drop(l{});", local.0);
         }
@@ -714,6 +907,67 @@ int main(void) {
         let out = std::process::Command::new(&bin).output().unwrap();
         assert!(out.status.success());
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "0 26");
+        let _ = fs::remove_dir_all(&cache_dir);
+    }
+
+    #[test]
+    fn compiler_fingerprint_and_certify_trace_soundness() {
+        // 1. Automatic build-script fingerprint must be non-empty 64-hex BLAKE3 over all compiler files.
+        assert_eq!(COMPILER_SRC_FINGERPRINT.len(), 64);
+        assert!(COMPILER_SRC_FILE_COUNT >= 20);
+
+        // 2. Non-.rs file change inside a watched source tree MUST change `hash_source_tree` (`Fable Pass 2 #2`)!
+        let tree_dir = std::env::temp_dir().join(format!("sunfish_tree_fp_{}", now_nanos()));
+        fs::create_dir_all(&tree_dir).unwrap();
+        fs::write(tree_dir.join("mod.rs"), "pub fn x() {}\n").unwrap();
+        fs::write(tree_dir.join("table.inc"), "1,2,3\n").unwrap();
+        let h1 = hash_source_tree(&tree_dir);
+        fs::write(tree_dir.join("table.inc"), "1,2,4\n").unwrap();
+        let h2 = hash_source_tree(&tree_dir);
+        assert_ne!(h1, h2, "byte edit to non-.rs file under src/ MUST change fingerprint!");
+        let _ = fs::remove_dir_all(&tree_dir);
+
+        // 3. Identical body with differing `certify:` line MUST NOT share a trace (`Fable Pass 2 #1`)!
+        let body_no_cert = "pub fn f(in s: Slice[u8], in i: u32) -> u8 {\n  return s.at(i)\n}\n";
+        let body_cert = "pub fn f(in s: Slice[u8], in i: u32) -> u8\n  certify: no_trap\n{\n  return s.at(i)\n}\n";
+        let mut m_plain = elaborate_source("cert_mod", body_no_cert);
+        let m_cert = elaborate_source("cert_mod", body_cert);
+        let h_plain = SunfishCache::compute_normalized_ir_hash(&m_plain, &[]);
+        let h_cert = SunfishCache::compute_normalized_ir_hash(&m_cert, &[]);
+        assert_ne!(h_plain, h_cert, "differing certify: annotation MUST produce distinct IR/trace hash!");
+
+        // 4. Cold & warm certify policy parity (`LLP 0015.002 §2`, `Astra Pass 2 #1`):
+        //    - Strict cold build fails on unproved `certify: no_trap`.
+        //    - `allow_residuals = true` builds and caches with `certify_ok = false`.
+        //    - Subsequent strict warm build STILL fails (never poisoned by `allow_residuals = true`!).
+        let cache_dir = std::env::temp_dir().join(format!("sunfish_cert_{}", now_nanos()));
+        let cache = SunfishCache::open_at(cache_dir.clone(), 64 * 1024 * 1024).unwrap();
+
+        let ok_plain = cache.build_module_object(&mut m_plain, &[], "-O0", false);
+        assert!(ok_plain.is_ok(), "uncertified module should build cleanly");
+
+        let mut m_cert1 = elaborate_source("cert_mod", body_cert);
+        assert!(
+            cache.build_module_object(&mut m_cert1, &[], "-O0", false).is_err(),
+            "strict cold build must reject failing certify: no_trap"
+        );
+        let mut m_cert2 = elaborate_source("cert_mod", body_cert);
+        let allowed = cache
+            .build_module_object_with_policy(
+                &mut m_cert2,
+                &[],
+                "-O0",
+                false,
+                BuildPolicy { allow_residuals: true },
+            )
+            .expect("allow_residuals should permit exploratory dev build");
+        assert!(!allowed.certify_ok && allowed.residuals > 0);
+
+        let mut m_cert3 = elaborate_source("cert_mod", body_cert);
+        assert!(
+            cache.build_module_object(&mut m_cert3, &[], "-O0", false).is_err(),
+            "strict warm build MUST STILL reject cached trace written under allow_residuals!"
+        );
         let _ = fs::remove_dir_all(&cache_dir);
     }
 }

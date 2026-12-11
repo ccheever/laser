@@ -117,13 +117,19 @@ fn rewrite_block(
                 args,
                 is_try,
                 span,
+                ..
             } => {
                 consume_moved_args(&args, live);
+                // Populate explicit `on_err_drops` in reverse lexical order for ALL currently-live
+                // AffineRaii locals so propagating errors/traps drop strictly initialized locals
+                // in BOTH Pilot and C11 (zero ad-hoc C-emitter cleanup!).
+                let on_err_drops: Vec<LocalId> = live.iter().rev().copied().collect();
                 out.push(IrStmt::Call {
                     dst,
                     callee,
                     args,
                     is_try,
+                    on_err_drops,
                     span,
                 });
                 if let Some(d) = dst {
@@ -139,12 +145,15 @@ fn rewrite_block(
                 name,
                 args,
                 span,
+                ..
             } => {
                 consume_moved_args(&args, live);
+                let on_err_drops: Vec<LocalId> = live.iter().rev().copied().collect();
                 out.push(IrStmt::BuiltinCall {
                     dst,
                     name,
                     args,
+                    on_err_drops,
                     span,
                 });
                 if let Some(d) = dst {

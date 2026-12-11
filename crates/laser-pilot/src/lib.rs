@@ -370,7 +370,7 @@ impl<'a> PilotState<'a> {
                     dst,
                     callee,
                     args,
-                    is_try,
+                    on_err_drops,
                     ..
                 } => {
                     self.charge_fuel()?;
@@ -390,9 +390,18 @@ impl<'a> PilotState<'a> {
                                 env[d.0 as usize] = rv;
                             }
                         }
-                        ExecOutcome::Fail(ev) if *is_try => return Ok(Flow::Fail(ev)),
-                        ExecOutcome::Fail(ev) => return Ok(Flow::Fail(ev)),
-                        ExecOutcome::Trap(t) => return Err(t),
+                        ExecOutcome::Fail(ev) => {
+                            for &lid in on_err_drops {
+                                env[lid.0 as usize] = Val::Unit;
+                            }
+                            return Ok(Flow::Fail(ev));
+                        }
+                        ExecOutcome::Trap(t) => {
+                            for &lid in on_err_drops {
+                                env[lid.0 as usize] = Val::Unit;
+                            }
+                            return Err(t);
+                        }
                     }
                 }
                 IrStmt::Return { value, .. } => {
@@ -474,7 +483,9 @@ impl<'a> PilotState<'a> {
                             elem_bytes,
                         } => {
                             let next_len = items.len() + 1;
-                            if *budget_bytes != 0 && next_len * *elem_bytes > *budget_bytes {
+                            if next_len > (i32::MAX as usize)
+                                || (*budget_bytes != 0 && next_len * *elem_bytes > *budget_bytes)
+                            {
                                 false
                             } else {
                                 items.push(v);
@@ -525,7 +536,8 @@ impl<'a> PilotState<'a> {
                     }
                 }
                 IrStmt::PoolNew { dst, cap, .. } => {
-                    let c = self.eval_int(cap, f, env)?.max(0) as usize;
+                    let raw_c = self.eval_int(cap, f, env)?.max(0);
+                    let c = if raw_c > i32::MAX as i128 { 0usize } else { raw_c as usize };
                     let mut free_stack = Vec::with_capacity(c);
                     for i in 0..c {
                         free_stack.push((c - 1 - i) as u32);

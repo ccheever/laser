@@ -311,12 +311,17 @@ pub enum IrStmt {
         callee: FnId,
         args: Vec<(ParamMode, PureExpr)>,
         is_try: bool,
+        /// Explicit RAII drops executed in reverse lexical order if this call propagates an
+        /// error/trap (`LLP 0015.001 §2` — populated by `drops.rs`, never synthesized in C emit!).
+        on_err_drops: Vec<LocalId>,
         span: Span,
     },
     BuiltinCall {
         dst: Option<LocalId>,
         name: String,
         args: Vec<(ParamMode, PureExpr)>,
+        /// Explicit RAII drops executed in reverse lexical order if this call propagates an error.
+        on_err_drops: Vec<LocalId>,
         span: Span,
     },
     If {
@@ -417,6 +422,7 @@ pub struct ImportedFnMeta {
     pub params: Vec<(String, ParamMode, Ty, bool)>,
     pub ret_ty: Ty,
     pub facets: FacetSet,
+    pub certify: CertifySet,
 }
 
 /// Complete checked `TypedIR` module produced by total elaboration (`laser-ir`).

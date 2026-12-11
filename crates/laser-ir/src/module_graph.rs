@@ -11,7 +11,7 @@ use laser_syntax::{Item, ParamMode, Span};
 
 use crate::elaborate::elaborate_source_with_imports;
 use crate::ir::IrModule;
-use crate::types::{Diagnostic, FacetSet, LayoutKind, Severity, Ty};
+use crate::types::{CertifySet, Diagnostic, FacetSet, LayoutKind, Severity, Ty};
 
 /// Public exported interface of a compiled module (`.lsri` in-memory view).
 #[derive(Clone, Debug, Default)]
@@ -46,6 +46,7 @@ pub struct ExportedFn {
     pub params: Vec<(String, ParamMode, Ty, bool)>,
     pub ret_ty: Ty,
     pub facets: FacetSet,
+    pub certify: CertifySet,
 }
 
 /// Complete multi-module elaborated program in strict topological order (deps before dependents).
@@ -118,6 +119,7 @@ pub fn extract_interface(m: &IrModule) -> ModuleInterface {
                         .collect(),
                     ret_ty: f.ret_ty,
                     facets: f.facets,
+                    certify: f.certify,
                 },
             );
         }

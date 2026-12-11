@@ -498,6 +498,7 @@ fn check_stmts(
                 args,
                 is_try,
                 span,
+                ..
             } => {
                 let (cname, cfacets, _, _) = &fn_metas[callee.0 as usize];
                 check_call_args_and_facets(
@@ -529,7 +530,7 @@ fn check_stmts(
                     }
                 }
             }
-            IrStmt::BuiltinCall { dst, name, args, span } => {
+            IrStmt::BuiltinCall { dst, name, args, span, .. } => {
                 let mut bf = FacetSet::default();
                 if matches!(name.as_str(), "eval_turn" | "reclaim" | "lease_arena") {
                     bf.may_gc = true;
@@ -940,7 +941,6 @@ fn check_call_args_and_facets(
             hint: Some(format!("Write `try {callee_name}(...)` (zero hidden control flow).")),
         });
     }
-
     let mut call_locks: Vec<ActiveLock> = Vec::new();
     for (mode, expr) in args {
         if *mode != ParamMode::Move {
@@ -993,6 +993,24 @@ fn check_call_args_and_facets(
                     OwnershipKind::Copy => {}
                 }
             }
+        }
+    }
+    // Tier-0 linear-at-propagating-call check (`LLP 0015.001 §2`): after moving args, if this
+    // call can propagate `fail` (`is_try` or fallible callee) while any `LinearProtocol` local
+    // remains live in the caller frame, reject statically (`LSR1005`)!
+    if (is_try || callee_facets.fail_sum.is_some()) && !live_linear.is_empty() {
+        for lid in live_linear.iter() {
+            let l = &f.locals[lid.0 as usize];
+            diags.push(Diagnostic {
+                code: "LSR1005",
+                severity: Severity::Error,
+                span,
+                message: format!(
+                    "linear protocol resource `{}` cannot remain live across fallible `try` call `{callee_name}` (LLP 0015.001 §2)",
+                    l.name
+                ),
+                hint: Some("Consume or cancel linear protocol resources before propagating `try` calls.".into()),
+            });
         }
     }
 }

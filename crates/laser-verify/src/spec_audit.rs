@@ -9,8 +9,8 @@ use std::fmt::Write as _;
 
 use laser_ir::*;
 
+use crate::domain_ops::{assume_cond, VarMap};
 use crate::octagon::ClosedOctagon;
-use crate::verify_t1::{assume_cond, VarMap};
 
 /// Deterministic 256-bit hex hash of every function's public spec header
 /// (`--spec-lock`, `LLP 0011.000 §5`) — strictly hashes everything above `{`.

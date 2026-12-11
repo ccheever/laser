@@ -403,13 +403,98 @@ mod tests {
         assert!(accepted > 0 && rejected > 5000);
     }
 
+    /// Build a Bucket 2 corpus of real `ibex-bc` modules where EVERY function triggers Stage 2b
+    /// (`needs_types == 1`: `NewCell`/`LoadCell`/`StoreCell`, `NewObject`/`PutOwnBySlot`, and
+    /// multi-block diamond/loop CFG joins) — exercising `Pool[BlockState]` + `Arena[u32]` head-to-head
+    /// against Rust `ibex-bc`'s `verify_types.rs` Pass 4 (`LLP 0015.003 §2`)!
+    fn build_bucket2_cfg_lattice_corpus() -> Vec<(&'static str, Vec<u8>)> {
+        let mut out = Vec::new();
+
+        // 1. Cell create + diamond CFG join + LoadCell + StoreCell
+        let mut e = Emitter::new();
+        e.emit_u8_i8(Opcode::LoadI8, 0, 1); // pc 0 (3B)
+        e.emit_u8_u8(Opcode::NewCell, 1, 0); // pc 3 (3B): r1 = Cell
+        e.emit_u8_u16(Opcode::JFalse, 0, 10u16); // pc 6 (4B) -> pc 16
+        e.emit_u8_u8(Opcode::LoadCell, 2, 1); // pc 10 (3B)
+        let jmp6 = 6i16.to_le_bytes();
+        e.emit_raw(&[Opcode::Jmp as u8, jmp6[0], jmp6[1]]); // pc 13 (3B) -> pc 19
+        e.emit_u8_i8(Opcode::LoadI8, 2, 7); // pc 16 (3B)
+        e.emit_u8_u8(Opcode::StoreCell, 1, 2); // pc 19 (3B): r1 still Cell across join!
+        e.emit_u8_u8(Opcode::LoadCell, 3, 1); // pc 22 (3B)
+        e.emit_u8(Opcode::Ret, 3); // pc 25 (2B)
+        out.push(("cell_diamond_join", build_single_fn(4, e.finish(), vec![])));
+
+        // 2. Object + PutOwnBySlot across branch join
+        let mut e = Emitter::new();
+        e.emit_u8_u8(Opcode::NewObject, 0, 4); // pc 0 (3B): r0 = Object
+        e.emit_u8_i8(Opcode::LoadI8, 1, 10); // pc 3 (3B)
+        e.emit_u8_u16(Opcode::JFalse, 1, 11u16); // pc 6 (4B) -> pc 17
+        e.emit_u8_u8_u8(Opcode::PutOwnBySlot, 0, 0, 1); // pc 10 (4B)
+        let jmp7 = 7i16.to_le_bytes();
+        e.emit_raw(&[Opcode::Jmp as u8, jmp7[0], jmp7[1]]); // pc 14 (3B) -> pc 21
+        e.emit_u8_u8_u8(Opcode::PutOwnBySlot, 0, 1, 1); // pc 17 (4B)
+        e.emit_u8_u8_u8(Opcode::PutOwnBySlot, 0, 2, 1); // pc 21 (4B): r0 still Object across join!
+        e.emit_u8(Opcode::Ret, 0); // pc 25 (2B)
+        out.push(("obj_slot_diamond", build_single_fn(4, e.finish(), vec![])));
+
+        // 3. Loop CFG with Cell + Object live across back-edge (forces worklist fixpoint!)
+        let mut e = Emitter::new();
+        e.emit_u8_i8(Opcode::LoadI8, 0, 0); // pc 0 (3B)
+        e.emit_u8_i8(Opcode::LoadI8, 1, 10); // pc 3 (3B)
+        e.emit_u8_u8(Opcode::NewCell, 2, 0); // pc 6 (3B): r2 = Cell
+        e.emit_u8_u8(Opcode::NewObject, 3, 4); // pc 9 (3B): r3 = Object
+        // Loop header at pc 12:
+        e.emit_u8_u8(Opcode::LoadCell, 4, 2); // pc 12 (3B)
+        e.emit_u8_u8_u8(Opcode::Add, 4, 4, 0); // pc 15 (4B)
+        e.emit_u8_u8(Opcode::StoreCell, 2, 4); // pc 19 (3B)
+        e.emit_u8_u8_u8(Opcode::PutOwnBySlot, 3, 0, 4); // pc 22 (4B)
+        let back = (-14i16).to_le_bytes();
+        e.emit_raw(&[Opcode::IncAndJLessN as u8, 0, 1, back[0], back[1]]); // pc 26 (5B) -> pc 12!
+        e.emit_u8_u8(Opcode::LoadCell, 5, 2); // pc 31 (3B)
+        e.emit_u8(Opcode::Ret, 5); // pc 34 (2B)
+        out.push(("cell_obj_loop_fixpoint", build_single_fn(6, e.finish(), vec![])));
+
+        // 4. Multi-chain Mov propagation + Cell/Object interleaved in a 60-byte function
+        let mut e = Emitter::new();
+        e.emit_u8_i8(Opcode::LoadI8, 0, 5);
+        e.emit_u8_u8(Opcode::NewCell, 1, 0);
+        e.emit_u8_u8(Opcode::Mov, 2, 1);
+        e.emit_u8_u8(Opcode::Mov, 3, 2);
+        e.emit_u8_u8(Opcode::NewObject, 4, 8);
+        e.emit_u8_u8(Opcode::Mov, 5, 4);
+        e.emit_u8_u8(Opcode::LoadCell, 6, 3);
+        e.emit_u8_u8_u8(Opcode::PutOwnBySlot, 5, 0, 6);
+        e.emit_u8_u8_u8(Opcode::PutOwnBySlot, 5, 1, 6);
+        e.emit_u8_u8(Opcode::StoreCell, 2, 6);
+        e.emit_u8_u8(Opcode::LoadCell, 7, 1);
+        e.emit_u8_u8_u8(Opcode::Add, 7, 7, 6);
+        e.emit_u8(Opcode::Ret, 7);
+        out.push(("mov_chain_cell_obj", build_single_fn(8, e.finish(), vec![])));
+
+        // Verify every single Bucket 2 module passes both Rust `ibex-bc::verify` and Laser A2!
+        for (name, b) in &out {
+            let v = verify_module_header(b).unwrap_or_else(|e| panic!("B2 rust hdr {name}: {e}"));
+            for fid in 0..v.header.num_functions {
+                verify_function(&v, fid).unwrap_or_else(|e| panic!("B2 rust fn {name}: {e}"));
+            }
+            ibc_cfg::verify_ibc_module_full(b)
+                .unwrap_or_else(|e| panic!("B2 laser {name}: {e:?}"));
+        }
+        out
+    }
+
+    fn median_and_range(mut vals: Vec<f64>) -> (f64, f64, f64) {
+        vals.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        (vals[vals.len() / 2], vals[0], *vals.last().unwrap())
+    }
+
     #[test]
     fn a2_runtime_benchmark_laser_vs_rust_on_real_compiled_corpus() {
-        let corpus = build_real_compiled_ibc_corpus();
-        let iters = 2_000usize;
+        let bucket1 = build_real_compiled_ibc_corpus();
+        let bucket2 = build_bucket2_cfg_lattice_corpus();
 
-        // Warmup
-        for (_, b) in &corpus {
+        // Warmup both buckets
+        for (_, b) in bucket1.iter().chain(bucket2.iter()) {
             let v = verify_module_header(b).unwrap();
             for fid in 0..v.header.num_functions {
                 verify_function(&v, fid).unwrap();
@@ -417,56 +502,78 @@ mod tests {
             ibc_cfg::verify_ibc_module_full(b).unwrap();
         }
 
-        let t_rust = Instant::now();
-        let mut rust_acc = 0u64;
-        for _ in 0..iters {
-            for (_, b) in &corpus {
-                let v = verify_module_header(b).unwrap();
-                for fid in 0..v.header.num_functions {
-                    verify_function(&v, fid).unwrap();
-                    rust_acc += 1;
+        // Low-jitter median-of-5 (`>= 100 ms` per trial) — Bucket 1 (Leaf / Stage 1 + Stage 2a Arena)
+        let b1_iters = 15_000usize;
+        let mut b1_ratios = Vec::new();
+        let mut b1_rust_ms = Vec::new();
+        let mut b1_laser_ms = Vec::new();
+        for _ in 0..5 {
+            let tr = Instant::now();
+            for _ in 0..b1_iters {
+                for (_, b) in &bucket1 {
+                    let v = verify_module_header(b).unwrap();
+                    for fid in 0..v.header.num_functions {
+                        std::hint::black_box(verify_function(&v, fid).unwrap());
+                    }
                 }
             }
-        }
-        let rust_ns = t_rust.elapsed().as_nanos() as f64;
+            let rms = tr.elapsed().as_secs_f64() * 1000.0;
 
-        let t_laser = Instant::now();
-        let mut laser_acc = 0u64;
-        for _ in 0..iters {
-            for (_, b) in &corpus {
-                laser_acc += ibc_cfg::verify_ibc_module_full(b).unwrap() as u64;
+            let tl = Instant::now();
+            for _ in 0..b1_iters {
+                for (_, b) in &bucket1 {
+                    std::hint::black_box(ibc_cfg::verify_ibc_module_full(b).unwrap());
+                }
             }
+            let lms = tl.elapsed().as_secs_f64() * 1000.0;
+            b1_rust_ms.push(rms);
+            b1_laser_ms.push(lms);
+            b1_ratios.push(lms / rms);
         }
-        let laser_ns = t_laser.elapsed().as_nanos() as f64;
+        let (r1_med, r1_min, r1_max) = median_and_range(b1_ratios);
+        let (rust1_med, _, _) = median_and_range(b1_rust_ms);
+        let (laser1_med, _, _) = median_and_range(b1_laser_ms);
 
-        let t_s1_rust = Instant::now();
-        for _ in 0..iters {
-            for (_, b) in &corpus {
-                std::hint::black_box(verify_module_header(b).unwrap());
+        // Low-jitter median-of-5 (`>= 100 ms` per trial) — Bucket 2 (Stage 2b Pool + Arena CFG worklist)
+        let b2_iters = 30_000usize;
+        let mut b2_ratios = Vec::new();
+        let mut b2_rust_ms = Vec::new();
+        let mut b2_laser_ms = Vec::new();
+        for _ in 0..5 {
+            let tr = Instant::now();
+            for _ in 0..b2_iters {
+                for (_, b) in &bucket2 {
+                    let v = verify_module_header(b).unwrap();
+                    for fid in 0..v.header.num_functions {
+                        std::hint::black_box(verify_function(&v, fid).unwrap());
+                    }
+                }
             }
-        }
-        let s1_rust_ms = t_s1_rust.elapsed().as_secs_f64() * 1000.0;
+            let rms = tr.elapsed().as_secs_f64() * 1000.0;
 
-        let t_s1_laser = Instant::now();
-        for _ in 0..iters {
-            for (_, b) in &corpus {
-                std::hint::black_box(super::ibc_header::verify_ibc_header(b).unwrap());
+            let tl = Instant::now();
+            for _ in 0..b2_iters {
+                for (_, b) in &bucket2 {
+                    std::hint::black_box(ibc_cfg::verify_ibc_module_full(b).unwrap());
+                }
             }
+            let lms = tl.elapsed().as_secs_f64() * 1000.0;
+            b2_rust_ms.push(rms);
+            b2_laser_ms.push(lms);
+            b2_ratios.push(lms / rms);
         }
-        let s1_laser_ms = t_s1_laser.elapsed().as_secs_f64() * 1000.0;
+        let (r2_med, r2_min, r2_max) = median_and_range(b2_ratios);
+        let (rust2_med, _, _) = median_and_range(b2_rust_ms);
+        let (laser2_med, _, _) = median_and_range(b2_laser_ms);
 
-        let ratio = laser_ns / rust_ns;
         eprintln!(
-            "A2 Benchmark ({iters}x {} real modules): Rust = {:.2} ms (S1={:.2} ms), Laser = {:.2} ms (S1={:.2} ms), ratio = {:.3}x (S1={:.3}x)",
-            corpus.len(),
-            rust_ns / 1e6,
-            s1_rust_ms,
-            laser_ns / 1e6,
-            s1_laser_ms,
-            ratio,
-            s1_laser_ms / s1_rust_ms,
+            "A2 Bucket 1 (Leaf/Arena, 5x {b1_iters}x {} mods): Rust med={rust1_med:.2} ms, Laser med={laser1_med:.2} ms, ratio med={r1_med:.3}x (range {r1_min:.3}x..{r1_max:.3}x)",
+            bucket1.len()
         );
-        assert!(rust_acc > 0 && laser_acc > 0);
+        eprintln!(
+            "A2 Bucket 2 (Stage 2b Pool+CFG, 5x {b2_iters}x {} mods): Rust med={rust2_med:.2} ms, Laser med={laser2_med:.2} ms, ratio med={r2_med:.3}x (range {r2_min:.3}x..{r2_max:.3}x)",
+            bucket2.len()
+        );
     }
 
     #[test]

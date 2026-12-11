@@ -3,6 +3,7 @@
 //!
 //! @ref LLP 0011.000#5-verification-engine-spec-verify_t0-verify_t1-verify_t2--anti-reward-hacking — verify crate
 
+pub mod domain_ops;
 pub mod farkas;
 pub mod octagon;
 pub mod spec_audit;
@@ -86,5 +87,145 @@ pub fn filter_messages(
         let l3 = compute_spec_lock(&elaborate_source("m", v3));
         assert_eq!(l1["f"], l2["f"], "body edit must NOT change spec-lock hash");
         assert_ne!(l1["f"], l3["f"], "spec edit MUST change spec-lock hash");
+    }
+
+    #[test]
+    fn arena_len_positive_and_negative_soundness_regressions() {
+        // Positive Pattern A: `in Arena[u8]` param + negated-`||` guard (`LLP 0015.001 §1`).
+        let pat_a = r#"sum E { Bad }
+pub fn read_two(in arr: Arena[u8], in a: u32, in b: u32) -> u32
+  facets: no_gc, fail[E]
+{
+  if (a >= arr.len) || (b >= arr.len) {
+    fail E.Bad
+  }
+  let x: u32 = as_u32(arr.get(a))
+  let y: u32 = as_u32(arr.get(b))
+  return x +% y
+}
+"#;
+        let mut ma = elaborate_source("pat_a", pat_a);
+        assert!(!ma.has_errors(), "{:?}", ma.diagnostics);
+        let ra = verify_module(&mut ma);
+        assert!(ra.repair_queue.is_empty(), "Pattern A failed: {:?}", ra.repair_queue);
+        assert_eq!(ra.functions[0].checks_deleted, 2);
+
+        // Positive Pattern B: earlier loop pushes into `jumps`, second loop reads `jumps.get(ji)`
+        // without mutating `jumps` (`while ji < jumps.len`).
+        let pat_b = r#"sum E { Oom }
+pub fn scan_jumps(in n: u32) -> u32
+  facets: fuel, no_gc, fail[E]
+{
+  var jumps: Arena[u32] = arena_new(4096)
+  var i: u32 = 0
+  while i < n {
+    let ok: bool = jumps.push(i)
+    if !ok { fail E.Oom }
+    i = i +% 1
+  }
+  var acc: u32 = 0
+  var ji: u32 = 0
+  while ji < jumps.len {
+    let v: u32 = jumps.get(ji)
+    acc = acc +% v
+    ji = ji +% 1
+  }
+  return acc
+}
+"#;
+        let mut mb = elaborate_source("pat_b", pat_b);
+        assert!(!mb.has_errors(), "{:?}", mb.diagnostics);
+        let rb = verify_module(&mut mb);
+        assert!(rb.repair_queue.is_empty(), "Pattern B failed: {:?}", rb.repair_queue);
+
+        // Positive Pattern C: mutating loop followed by `if tgt >= arr.len { fail ... }; arr.get(tgt)`.
+        let pat_c = r#"sum E { Oom, Bad }
+pub fn lookup_after_fill(in n: u32, in tgt: u32) -> u32
+  facets: fuel, no_gc, fail[E]
+{
+  var arr: Arena[u32] = arena_new(4096)
+  var i: u32 = 0
+  while i < n {
+    let ok: bool = arr.push(i)
+    if !ok { fail E.Oom }
+    i = i +% 1
+  }
+  if tgt >= arr.len {
+    fail E.Bad
+  }
+  return arr.get(tgt)
+}
+"#;
+        let mut mc = elaborate_source("pat_c", pat_c);
+        assert!(!mc.has_errors(), "{:?}", mc.diagnostics);
+        let rc = verify_module(&mut mc);
+        assert!(rc.repair_queue.is_empty(), "Pattern C failed: {:?}", rc.repair_queue);
+
+        // Negative Regression 1 (Astra Pass 2 #2): off-by-one guard `idx > arr.len` MUST NOT delete!
+        let neg_off_by_one = r#"sum E { Bad }
+pub fn bad_guard(in arr: Arena[u8], in idx: u32) -> u8
+  facets: no_gc, fail[E]
+{
+  if idx > arr.len {
+    fail E.Bad
+  }
+  return arr.get(idx)
+}
+"#;
+        let mut mn1 = elaborate_source("neg1", neg_off_by_one);
+        let rn1 = verify_module(&mut mn1);
+        assert_eq!(rn1.functions[0].checks_deleted, 0, "off-by-one guard MUST NOT delete check!");
+        assert_eq!(rn1.repair_queue.len(), 1);
+
+        // Negative Regression 2 (Astra Pass 2 #2 / Fable Pass 2 #3): mutating container via `inout`
+        // call MUST havoc `arr.len` so prior bound `idx < arr.len` does NOT falsely survive!
+        let neg_havoc = r#"sum E { Bad }
+fn shrink_helper(inout arr: Arena[u8]) -> u32 {
+  return 0
+}
+pub fn bad_after_inout_mut(in idx: u32) -> u8
+  facets: fuel, no_gc, fail[E]
+{
+  var arr: Arena[u8] = arena_new(4096)
+  let _ok: bool = arr.push(1)
+  if idx >= arr.len {
+    fail E.Bad
+  }
+  let _r: u32 = shrink_helper(inout arr)
+  return arr.get(idx)
+}
+"#;
+        let mut mn2 = elaborate_source("neg2", neg_havoc);
+        let rn2 = verify_module(&mut mn2);
+        assert_eq!(rn2.functions[0].checks_deleted, 0, "inout call MUST havoc arr.len!");
+        assert_eq!(rn2.repair_queue.len(), 1);
+    }
+
+    #[test]
+    fn certify_obligations_distinguish_bounds_eliminated_from_no_trap_and_callee_traps() {
+        let src = r#"fn may_div_zero(in s: Slice[u8], in a: u32, in b: u32) -> u32
+  certify: bounds_eliminated
+  requires: s.len >= 4
+{
+  let x: u32 = as_u32(s.at(0))
+  return (x +% a) / b
+}
+
+fn caller_claims_no_trap(in s: Slice[u8], in a: u32, in b: u32) -> u32
+  certify: no_trap
+  requires: s.len >= 4
+{
+  return may_div_zero(s: s, a: a, b: b)
+}
+"#;
+        let mut m = elaborate_source("cert_split", src);
+        assert!(!m.has_errors(), "{:?}", m.diagnostics);
+        let rep = verify_module(&mut m);
+        assert!(rep.functions[0].certified_bounds_eliminated);
+        assert!(!rep.functions[0].certified_no_trap);
+        assert!(rep.functions[0].certify_ok, "bounds_eliminated alone must pass despite arith residual");
+        assert!(!rep.functions[1].certified_no_trap, "caller of trapping callee cannot be certified no_trap");
+        assert!(!rep.functions[1].certify_ok);
+        assert!(!rep.certify_ok);
     }
 }

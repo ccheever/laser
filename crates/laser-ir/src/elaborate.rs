@@ -189,6 +189,7 @@ impl<'a> Elaborator<'a> {
                         params,
                         ret_ty,
                         facets: f.facets,
+                        certify: f.certify,
                     });
                 }
             }
@@ -1080,6 +1081,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             callee: cid,
                             args: cargs,
                             is_try,
+                            on_err_drops: Vec::new(),
                             span: *csp,
                         }));
                         let mut wbody = Vec::new();
