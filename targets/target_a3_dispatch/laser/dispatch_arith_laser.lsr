@@ -1,0 +1,258 @@
+// Milestone A3 (`LLP 0014 §2`): `no_gc` arithmetic, bitwise, comparison, and `IncAndJLessN`
+// fast-path handlers for `ibex-vm/src/dispatch.c` emitted as `static LASER_ALWAYS_INLINE` C11
+// functions in `dispatch_arith_laser.h`!
+//
+// Zero escaping context pointers (`Fable Pass 2 #5`): handlers take value-passed register operands
+// and return a compact `ArithFastResult` (`handled: u32, value: u64`) or `IncJLessResult`
+// (`status: u32, next_a: u64, take_branch: u32`) so Clang SROA keeps `ip`, `regs`, and `budget`
+// 100% pinned in hardware registers across the computed-goto loop!
+//
+// Zero residual checks (`certify: no_alloc, bounds_eliminated, no_trap`), zero `raw`, and
+// statically guaranteed `no_gc` (Law 3: zero `may_gc` calls, zero stale `Ptr32`).
+//
+// @ref LLP 0014#milestone-a3-last--scoped-cleanly--header-inlined-no_gc-arithmetic-dispatch-slice-for-ibex-vm — A3 inline dispatch handlers
+
+// Exact NaN-boxing constants matching `crates/ibex-vm/src/dispatch_abi.h` & `crates/ibex-value`
+pub const FIRST_TAG_BITS: u64 = 0xFFF9_0000_0000_0000
+pub const ETAG_UNDEFINED: u64 = 0xFFF9_8000_0000_0000
+pub const ETAG_NULL: u64 = 0xFFFA_0000_0000_0000
+pub const ETAG_BOOL: u64 = 0xFFFA_8000_0000_0000
+pub const ETAG_FALSE: u64 = 0xFFFA_8000_0000_0000
+pub const ETAG_TRUE: u64 = 0xFFFA_8000_0000_0001
+
+// Compact arithmetic opcode tags (`OP_ADD_N` .. `OP_USHR`)
+pub const ARITH_ADD: u32 = 0
+pub const ARITH_SUB: u32 = 1
+pub const ARITH_MUL: u32 = 2
+pub const ARITH_DIV: u32 = 3
+pub const ARITH_MOD: u32 = 4
+pub const ARITH_BIT_AND: u32 = 5
+pub const ARITH_BIT_OR: u32 = 6
+pub const ARITH_BIT_XOR: u32 = 7
+pub const ARITH_SHL: u32 = 8
+pub const ARITH_SHR: u32 = 9
+pub const ARITH_USHR: u32 = 10
+
+// Comparison opcode tags (`OP_LT` .. `OP_GE`, `OP_STRICT_EQ`, `OP_STRICT_NEQ`)
+pub const CMP_LT: u32 = 0
+pub const CMP_LE: u32 = 1
+pub const CMP_GT: u32 = 2
+pub const CMP_GE: u32 = 3
+pub const CMP_STRICT_EQ: u32 = 4
+pub const CMP_STRICT_NEQ: u32 = 5
+
+// Return status codes (`0 = SLOW_PATH`, `1 = NEXT`, `2 = OUT_OF_FUEL`)
+pub const DISPATCH_SLOW: u32 = 0
+pub const DISPATCH_NEXT: u32 = 1
+pub const DISPATCH_OUT_OF_FUEL: u32 = 2
+
+@export_abi
+pub record ArithFastResult {
+  handled: u32
+  value: u64
+}
+
+@export_abi
+pub record IncJLessResult {
+  status: u32
+  next_a: u64
+  take_branch: u32
+}
+
+/// Pure `no_gc` primitive-to-f64 conversion matching `dispatch_fast_inline.h::inline_prim_to_f64`:
+/// handles IEEE-754 doubles, `null` (0.0), `false` (0.0), `true` (1.0), and `undefined` (NaN).
+/// Returns `(handled, f64_bits)` without ever triggering GC or allocations!
+@export_abi
+pub fn prim_to_f64(in v: u64) -> ArithFastResult
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if v < FIRST_TAG_BITS {
+    return ArithFastResult(handled: DISPATCH_NEXT, value: v)
+  }
+  if (v == ETAG_NULL) || (v == ETAG_FALSE) {
+    return ArithFastResult(handled: DISPATCH_NEXT, value: 0)
+  }
+  if v == ETAG_TRUE {
+    return ArithFastResult(handled: DISPATCH_NEXT, value: 0x3FF0_0000_0000_0000)
+  }
+  if v == ETAG_UNDEFINED {
+    return ArithFastResult(handled: DISPATCH_NEXT, value: 0x7FF8_0000_0000_0000)
+  }
+  return ArithFastResult(handled: DISPATCH_SLOW, value: 0)
+}
+
+/// Pure `no_gc` numeric binary op handler (`OP_ADD_N`, `OP_SUB`, `OP_MUL`, `OP_DIV`, `OP_MOD`,
+/// `OP_BIT_AND`, `OP_BIT_OR`, `OP_BIT_XOR`, `OP_SHL`, `OP_SHR`, `OP_USHR`).
+/// Uses single-check bitwise `(a | b)` / `&&` tag test matching `dispatch.c` (`(a < FIRST_TAG) & (b < FIRST_TAG)`).
+@export_abi
+pub fn arith_binop_fast(in op: u32, in a: u64, in b: u64) -> ArithFastResult
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if (a < FIRST_TAG_BITS) && (b < FIRST_TAG_BITS) {
+    let da: f64 = f64_from_bits(a)
+    let db: f64 = f64_from_bits(b)
+    match op {
+      ARITH_ADD => { return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(da + db)) }
+      ARITH_SUB => { return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(da - db)) }
+      ARITH_MUL => { return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(da * db)) }
+      ARITH_DIV => { return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(da / db)) }
+      ARITH_MOD => { return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(f64_fmod(da, db))) }
+      ARITH_BIT_AND => {
+        let ia: i32 = f64_to_js_i32(da)
+        let ib: i32 = f64_to_js_i32(db)
+        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(ia & ib)))
+      }
+      ARITH_BIT_OR => {
+        let ia: i32 = f64_to_js_i32(da)
+        let ib: i32 = f64_to_js_i32(db)
+        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(ia | ib)))
+      }
+      ARITH_BIT_XOR => {
+        let ia: i32 = f64_to_js_i32(da)
+        let ib: i32 = f64_to_js_i32(db)
+        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(ia ^ ib)))
+      }
+      ARITH_SHL => {
+        let ia: u32 = as_u32(f64_to_js_i32(da))
+        let sh: u32 = as_u32(f64_to_js_i32(db)) & 31
+        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(as_i32(ia << sh))))
+      }
+      ARITH_SHR => {
+        let ia: i32 = f64_to_js_i32(da)
+        let sh: u32 = as_u32(f64_to_js_i32(db)) & 31
+        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(ia >> as_i32(sh))))
+      }
+      ARITH_USHR => {
+        let ia: u32 = as_u32(f64_to_js_i32(da))
+        let sh: u32 = as_u32(f64_to_js_i32(db)) & 31
+        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(u32_to_f64(ia >> sh)))
+      }
+      _ => {
+        return ArithFastResult(handled: DISPATCH_SLOW, value: 0)
+      }
+    }
+  }
+  return ArithFastResult(handled: DISPATCH_SLOW, value: 0)
+}
+
+/// Pure `no_gc` numeric unary op (`0 = OP_NEG`, `1 = OP_BIT_NOT`).
+@export_abi
+pub fn arith_unop_fast(in op: u32, in a: u64) -> ArithFastResult
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if a < FIRST_TAG_BITS {
+    let da: f64 = f64_from_bits(a)
+    match op {
+      0 => { return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(-da)) }
+      1 => {
+        let ia: i32 = f64_to_js_i32(da)
+        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(~ia)))
+      }
+      _ => { return ArithFastResult(handled: DISPATCH_SLOW, value: 0) }
+    }
+  }
+  return ArithFastResult(handled: DISPATCH_SLOW, value: 0)
+}
+
+/// Pure `no_gc` immediate-operand fast paths (`OP_ADD_I8_N`, `OP_BIT_AND_I8_N`, `OP_SHL_I8`, `OP_SHR_I8`, `OP_USHR_I8`, `OP_BIT_AND_U16_N`).
+@export_abi
+pub fn arith_imm_fast(in op: u32, in a: u64, in imm: i32) -> ArithFastResult
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if a < FIRST_TAG_BITS {
+    let da: f64 = f64_from_bits(a)
+    match op {
+      0 => { return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(da + i32_to_f64(imm))) }
+      1 => { return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(f64_to_js_i32(da) & imm))) }
+      2 => {
+        let ua: u32 = as_u32(f64_to_js_i32(da))
+        let sh: u32 = as_u32(imm) & 31
+        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(as_i32(ua << sh))))
+      }
+      3 => {
+        let ia: i32 = f64_to_js_i32(da)
+        let sh: i32 = as_i32(as_u32(imm) & 31)
+        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(i32_to_f64(ia >> sh)))
+      }
+      4 => {
+        let ua: u32 = as_u32(f64_to_js_i32(da))
+        let sh: u32 = as_u32(imm) & 31
+        return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(u32_to_f64(ua >> sh)))
+      }
+      _ => { return ArithFastResult(handled: DISPATCH_SLOW, value: 0) }
+    }
+  }
+  return ArithFastResult(handled: DISPATCH_SLOW, value: 0)
+}
+
+/// Pure `no_gc` numeric comparison fast paths (`OP_LT`, `OP_LE`, `OP_GT`, `OP_GE`, `OP_STRICT_EQ`, `OP_STRICT_NEQ`).
+@export_abi
+pub fn cmp_fast(in op: u32, in a: u64, in b: u64) -> ArithFastResult
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if (a < FIRST_TAG_BITS) && (b < FIRST_TAG_BITS) {
+    let da: f64 = f64_from_bits(a)
+    let db: f64 = f64_from_bits(b)
+    var ok: bool = false
+    match op {
+      CMP_LT => { ok = da < db }
+      CMP_LE => { ok = da <= db }
+      CMP_GT => { ok = da > db }
+      CMP_GE => { ok = da >= db }
+      CMP_STRICT_EQ => { ok = da == db }
+      CMP_STRICT_NEQ => { ok = da != db }
+      _ => { return ArithFastResult(handled: DISPATCH_SLOW, value: 0) }
+    }
+    var tag: u64 = ETAG_FALSE
+    if ok {
+      tag = ETAG_TRUE
+    }
+    return ArithFastResult(handled: DISPATCH_NEXT, value: tag)
+  }
+  return ArithFastResult(handled: DISPATCH_SLOW, value: 0)
+}
+
+/// Pure `no_gc` fused loop-counter fast path (`OP_INC_AND_JLESS_N` / `OP_INC_AND_JLESS_N8`):
+/// increments `a` by `1.0`, compares against `b`, and returns `(status, next_a, take_branch)`
+/// with explicit fuel check (`fuel_left == 1 => DISPATCH_OUT_OF_FUEL`)!
+@export_abi
+pub fn inc_and_jless_n_fast(in a: u64, in b: u64, in fuel_left: u32) -> IncJLessResult
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if (a < FIRST_TAG_BITS) && (b < FIRST_TAG_BITS) {
+    let next_d: f64 = f64_from_bits(a) + 1.0
+    let next_bits: u64 = f64_to_bits(next_d)
+    if next_d < f64_from_bits(b) {
+      if fuel_left <= 1 {
+        return IncJLessResult(status: DISPATCH_OUT_OF_FUEL, next_a: next_bits, take_branch: 1)
+      }
+      return IncJLessResult(status: DISPATCH_NEXT, next_a: next_bits, take_branch: 1)
+    }
+    return IncJLessResult(status: DISPATCH_NEXT, next_a: next_bits, take_branch: 0)
+  }
+  return IncJLessResult(status: DISPATCH_SLOW, next_a: a, take_branch: 0)
+}
+
+pub fn test_a3_arith_and_inc_jless_parity() -> bool {
+  let r1: ArithFastResult = arith_binop_fast(op: ARITH_ADD, a: f64_to_bits(13.5), b: f64_to_bits(28.5))
+  let r2: ArithFastResult = arith_binop_fast(op: ARITH_BIT_XOR, a: f64_to_bits(255.0), b: f64_to_bits(15.0))
+  let r3: ArithFastResult = arith_unop_fast(op: 1, a: f64_to_bits(0.0))
+  let r4: ArithFastResult = cmp_fast(op: CMP_LT, a: f64_to_bits(3.0), b: f64_to_bits(5.0))
+  let r5: IncJLessResult = inc_and_jless_n_fast(a: f64_to_bits(9.0), b: f64_to_bits(10.0), fuel_left: 100)
+  let r6: IncJLessResult = inc_and_jless_n_fast(a: f64_to_bits(8.0), b: f64_to_bits(10.0), fuel_left: 1)
+  return (r1.handled == 1)
+    && (r1.value == f64_to_bits(42.0))
+    && (r2.value == f64_to_bits(240.0))
+    && (r3.value == f64_to_bits(-1.0))
+    && (r4.value == ETAG_TRUE)
+    && (r5.status == DISPATCH_NEXT)
+    && (r5.take_branch == 0)
+    && (r6.status == DISPATCH_OUT_OF_FUEL)
+    && (r6.take_branch == 1)
+}

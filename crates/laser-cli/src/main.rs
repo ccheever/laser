@@ -236,6 +236,10 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
         .windows(2)
         .find(|w| w[0] == "--emit-abi")
         .map(|w| PathBuf::from(&w[1]));
+    let emit_inline_hdr = args
+        .windows(2)
+        .find(|w| w[0] == "--emit-inline-header")
+        .map(|w| PathBuf::from(&w[1]));
     let static_lib_out = args
         .windows(2)
         .find(|w| w[0] == "--static-lib")
@@ -303,6 +307,25 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
                 return 1;
             }
         }
+    }
+    if let Some(hdr_path) = emit_inline_hdr {
+        if art.cache_hit {
+            let _ = verify_module(&mut m);
+        }
+        let bundle = emit_module(
+            &m,
+            EmitOptions {
+                force_all_checks: false,
+                static_internal: true,
+                header_inline: true,
+            },
+        );
+        if let Some(parent) = hdr_path.parent() {
+            if !parent.as_os_str().is_empty() {
+                let _ = fs::create_dir_all(parent);
+            }
+        }
+        let _ = fs::write(&hdr_path, &bundle.c_source);
     }
     if let Some(dir) = emit_abi_dir {
         if art.cache_hit {
@@ -547,8 +570,8 @@ fn cmd_test(args: &[String], json: bool) -> i32 {
     }
     driver.push_str("    return 0;\n}\n");
 
-    let fast = emit_module(&m, EmitOptions { force_all_checks: false, static_internal: false });
-    let checked = emit_module(&m, EmitOptions { force_all_checks: true, static_internal: false });
+    let fast = emit_module(&m, EmitOptions { force_all_checks: false, static_internal: false, header_inline: false });
+    let checked = emit_module(&m, EmitOptions { force_all_checks: true, static_internal: false, header_inline: false });
     let tmp = env::temp_dir().join(format!("laser_3arm_{}", process::id()));
     let _ = fs::create_dir_all(&tmp);
     let bin_o3 = tmp.join("arm1_o3");

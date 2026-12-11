@@ -433,6 +433,7 @@ impl SunfishCache {
             EmitOptions {
                 force_all_checks: sanitize,
                 static_internal: true,
+                header_inline: false,
             },
         );
         let pid = std::process::id();

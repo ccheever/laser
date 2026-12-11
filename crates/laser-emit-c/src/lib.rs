@@ -68,6 +68,7 @@ pub fn filter_messages(
             EmitOptions {
                 force_all_checks: true,
                 static_internal: true,
+                header_inline: false,
             },
         );
         assert!(checked.checks_emitted >= 3);
@@ -238,6 +239,7 @@ pub fn test_tier2_smoke() -> bool {
             EmitOptions {
                 force_all_checks: true,
                 static_internal: true,
+                header_inline: false,
             },
         );
         let driver = r#"

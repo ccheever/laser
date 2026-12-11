@@ -393,6 +393,47 @@ impl<'a> PilotState<'a> {
                         }
                     }
                 }
+                IrStmt::BuiltinCall {
+                    dst, name, args, ..
+                } => {
+                    let mut vals = Vec::with_capacity(args.len());
+                    for (_, a) in args {
+                        vals.push(self.eval_pure(a, f, env, None)?);
+                    }
+                    let res = match (name.as_str(), vals.as_slice()) {
+                        ("f64_to_bits", [Val::Float(v)]) => {
+                            let bits = if v.is_nan() {
+                                0x7ff8_0000_0000_0000u64
+                            } else {
+                                v.to_bits()
+                            };
+                            Some(Val::Int(bits as i128))
+                        }
+                        ("f64_from_bits", [Val::Int(b)]) => Some(Val::Float(f64::from_bits(*b as u64))),
+                        ("i32_to_f64", [Val::Int(n)]) => Some(Val::Float((*n as i32) as f64)),
+                        ("u32_to_f64", [Val::Int(n)]) => Some(Val::Float((*n as u32) as f64)),
+                        ("f64_fmod", [Val::Float(a), Val::Float(b)]) => Some(Val::Float(*a % *b)),
+                        ("f64_to_js_i32", [Val::Float(d)]) => {
+                            let i = if *d >= -2147483648.0 && *d <= 2147483647.0 {
+                                *d as i32
+                            } else if !d.is_finite() || *d == 0.0 {
+                                0i32
+                            } else {
+                                let t = d.trunc();
+                                let mut m = t % 4294967296.0;
+                                if m < 0.0 {
+                                    m += 4294967296.0;
+                                }
+                                (m as u32) as i32
+                            };
+                            Some(Val::Int(i as i128))
+                        }
+                        _ => None,
+                    };
+                    if let (Some(d), Some(v)) = (dst, res) {
+                        env[d.0 as usize] = v;
+                    }
+                }
                 IrStmt::Call {
                     dst,
                     callee,

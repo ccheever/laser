@@ -907,8 +907,9 @@ impl<'a, 'b> FnElab<'a, 'b> {
             let rty = expected.unwrap_or(match name.as_str() {
                 "publish" => Ty::SharedBytes,
                 "lease_arena" => Ty::HostArenaLease,
-                "f64_from_bits" => Ty::Scalar(ScalarTy::F64),
+                "f64_from_bits" | "i32_to_f64" | "u32_to_f64" | "f64_fmod" => Ty::Scalar(ScalarTy::F64),
                 "f64_to_bits" => Ty::Scalar(ScalarTy::U64),
+                "f64_to_js_i32" => Ty::Scalar(ScalarTy::I32),
                 "discard" | "free_buf" => Ty::Scalar(ScalarTy::Unit),
                 _ => Ty::Hole,
             });

@@ -203,8 +203,8 @@ fn fuzz_1000_functions_3arm_differential_parity() {
         );
         let _rep = verify_module(&mut m);
 
-        let fast = emit_module(&m, EmitOptions { force_all_checks: false, static_internal: true });
-        let checked = emit_module(&m, EmitOptions { force_all_checks: true, static_internal: true });
+        let fast = emit_module(&m, EmitOptions { force_all_checks: false, static_internal: true, header_inline: false });
+        let checked = emit_module(&m, EmitOptions { force_all_checks: true, static_internal: true, header_inline: false });
         total_checks_elided += fast.checks_elided as u64;
         total_checks_emitted += fast.checks_emitted as u64;
 

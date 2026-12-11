@@ -177,7 +177,8 @@ static inline bool laser_ranges_disjoint(
     return (sa + a_bytes <= sb) || (sb + b_bytes <= sa);
 }
 
-/* Canonical quiet-NaN f64 <-> u64 bitcasts (`LLP 0011.000 §6`). */
+/* Canonical quiet-NaN f64 <-> u64 bitcasts (`LLP 0011.000 §6`) and JS ToInt32 / fmod. */
+#include <math.h>
 static inline uint64_t laser_f64_to_bits(double v) {
     if (v != v) return UINT64_C(0x7ff8000000000000);
     uint64_t bits = 0u;
@@ -188,6 +189,27 @@ static inline double laser_f64_from_bits(uint64_t bits) {
     double v = 0.0;
     memcpy(&v, &bits, sizeof(v));
     return v;
+}
+/* ECMAScript ToInt32 (`ibex-vm/src/dispatch_abi.h` `js_to_i32` exact lockstep):
+ * outline cold non-i32 `trunc`/`fmod` slow path so inlined dispatch loops stay compact & spill-free! */
+static LASER_NOINLINE int32_t laser_f64_to_js_i32_slow(double d) {
+    if (!isfinite(d) || d == 0.0) return 0;
+    double t = trunc(d);
+    double m = fmod(t, 4294967296.0);
+    if (m < 0.0) m += 4294967296.0;
+    uint32_t u = (uint32_t)m;
+    int32_t out = 0;
+    memcpy(&out, &u, sizeof(out));
+    return out;
+}
+static LASER_ALWAYS_INLINE int32_t laser_f64_to_js_i32(double d) {
+    if (__builtin_expect(d >= -2147483648.0 && d <= 2147483647.0, 1)) {
+        return (int32_t)d;
+    }
+    return laser_f64_to_js_i32_slow(d);
+}
+static inline double laser_f64_fmod(double a, double b) {
+    return fmod(a, b);
 }
 
 /* Zero-alloc fixed-window byte comparison (`rx_buf.eq_at(off, b"...")`). */
