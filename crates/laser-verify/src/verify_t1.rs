@@ -4,7 +4,6 @@
 //! @ref LLP 0011.000#5-verification-engine-spec-verify_t0-verify_t1-verify_t2--anti-reward-hacking — verify_t1
 
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
 
 use laser_ir::*;
 use laser_syntax::{BinOp, Span};
@@ -108,33 +107,49 @@ pub fn verify_module(module: &mut IrModule) -> VerifyReport {
     }
 }
 
-struct VarMap {
+pub(crate) struct VarMap {
     /// Map `LocalId` (scalar integer) -> octagon var index.
-    local_var: BTreeMap<LocalId, usize>,
+    pub(crate) local_var: BTreeMap<LocalId, usize>,
     /// Map `LocalId` (slice/slab/frame) -> octagon var index for its `.len` / `.cap`.
-    len_var: BTreeMap<LocalId, usize>,
+    pub(crate) len_var: BTreeMap<LocalId, usize>,
     names: Vec<String>,
 }
 
 impl VarMap {
-    fn build(f: &IrFunction) -> Self {
+    pub(crate) fn build(f: &IrFunction) -> Self {
         let mut local_var = BTreeMap::new();
         let mut len_var = BTreeMap::new();
         let mut names = Vec::new();
-        // Keep pack compact (`k <= 24` per Miné/Astrée packing, `LLP 0013.002 §4.1`).
+        // Pack only slices/containers + user-named integer variables (skipping ephemeral `__t*`
+        // ANF temporaries!) so octagon dimension stays tight (`k <= 24`, keeping closure < 1 ms!).
         const MAX_PACK: usize = 24;
         for l in &f.locals {
             if names.len() >= MAX_PACK {
                 break;
             }
-            if l.ty.is_int() {
-                let idx = names.len();
-                local_var.insert(l.id, idx);
-                names.push(l.name.clone());
-            } else if matches!(l.ty, Ty::Slice { .. } | Ty::SlabView(_) | Ty::FrameBuffer(_)) {
+            if matches!(
+                l.ty,
+                Ty::Slice { .. }
+                    | Ty::SlabView(_)
+                    | Ty::FrameBuffer(_)
+                    | Ty::Arena(_)
+                    | Ty::ArenaScalar(_)
+                    | Ty::ArenaHandle(_)
+                    | Ty::Pool(_)
+            ) {
                 let idx = names.len();
                 len_var.insert(l.id, idx);
                 names.push(format!("{}.len", l.name));
+            }
+        }
+        for l in &f.locals {
+            if names.len() >= MAX_PACK {
+                break;
+            }
+            if l.ty.is_int() && !l.name.starts_with("__t") {
+                let idx = names.len();
+                local_var.insert(l.id, idx);
+                names.push(l.name.clone());
             }
         }
         Self {
@@ -144,7 +159,7 @@ impl VarMap {
         }
     }
 
-    fn n(&self) -> usize {
+    pub(crate) fn n(&self) -> usize {
         self.names.len()
     }
 
@@ -349,6 +364,95 @@ impl<'a> FnVerifier<'a> {
                     if self.prove_in_bounds(*slice, index, width, oct, *span, "slice.eq_at") {
                         *unchecked = true;
                     }
+                }
+                IrStmt::SliceReadLe {
+                    dst,
+                    slice,
+                    index,
+                    width,
+                    unchecked,
+                    span,
+                    ..
+                } => {
+                    self.record_line(*span, oct);
+                    self.check_pure_expr(index, oct);
+                    if self.prove_in_bounds(*slice, index, *width as i128, oct, *span, "slice.read_le") {
+                        *unchecked = true;
+                    }
+                    if let Some(&v) = self.vmap.local_var.get(dst) {
+                        oct.forget(v);
+                        if let Ty::Scalar(sc) = self.locals[dst.0 as usize].ty {
+                            if let Some((lo, hi)) = sc.bounds() {
+                                oct.add_range(v, lo, hi);
+                            }
+                        }
+                    }
+                }
+                IrStmt::ArenaNew { dst, budget_bytes, span, .. } => {
+                    self.record_line(*span, oct);
+                    self.check_pure_expr(budget_bytes, oct);
+                    if let Some(&lv) = self.vmap.len_var.get(dst) {
+                        oct.forget(lv);
+                        oct.add_range(lv, 0, 0);
+                    }
+                }
+                IrStmt::ArenaPush { arena, value, span, .. } => {
+                    self.record_line(*span, oct);
+                    self.check_pure_expr(value, oct);
+                    if let Some(&lv) = self.vmap.len_var.get(arena) {
+                        oct.forget(lv);
+                        oct.add_range(lv, 0, u32::MAX as i128);
+                    }
+                }
+                IrStmt::ArenaGet { dst, arena, index, unchecked, span } => {
+                    self.record_line(*span, oct);
+                    self.check_pure_expr(index, oct);
+                    if self.prove_in_bounds(*arena, index, 1, oct, *span, "arena.get") {
+                        *unchecked = true;
+                    }
+                    if let Some(&v) = self.vmap.local_var.get(dst) {
+                        oct.forget(v);
+                        if let Ty::Scalar(sc) = self.locals[dst.0 as usize].ty {
+                            if let Some((lo, hi)) = sc.bounds() {
+                                oct.add_range(v, lo, hi);
+                            }
+                        }
+                    }
+                }
+                IrStmt::ArenaSet { arena, index, value, unchecked, span } => {
+                    self.record_line(*span, oct);
+                    self.check_pure_expr(index, oct);
+                    self.check_pure_expr(value, oct);
+                    if self.prove_in_bounds(*arena, index, 1, oct, *span, "arena.set") {
+                        *unchecked = true;
+                    }
+                }
+                IrStmt::PoolNew { dst, cap, span, .. } => {
+                    self.record_line(*span, oct);
+                    self.check_pure_expr(cap, oct);
+                    if let Some(&lv) = self.vmap.len_var.get(dst) {
+                        oct.forget(lv);
+                        oct.add_range(lv, 0, 0);
+                    }
+                }
+                IrStmt::PoolInsert { pool, value, span, .. } => {
+                    self.record_line(*span, oct);
+                    self.check_pure_expr(value, oct);
+                    if let Some(&lv) = self.vmap.len_var.get(pool) {
+                        oct.forget(lv);
+                        oct.add_range(lv, 0, u32::MAX as i128);
+                    }
+                }
+                IrStmt::PoolGet { handle, span, .. }
+                | IrStmt::PoolIsLive { handle, span, .. }
+                | IrStmt::PoolRemove { handle, span, .. } => {
+                    self.record_line(*span, oct);
+                    self.check_pure_expr(handle, oct);
+                }
+                IrStmt::PoolUpdate { handle, value, span, .. } => {
+                    self.record_line(*span, oct);
+                    self.check_pure_expr(handle, oct);
+                    self.check_pure_expr(value, oct);
                 }
                 IrStmt::CageLoad { dst, offset, span, .. } => {
                     self.record_line(*span, oct);
@@ -737,6 +841,24 @@ impl<'a> FnVerifier<'a> {
                 unchecked,
                 span,
             } => {
+                if *op == BinOp::And {
+                    self.check_pure_expr(lhs, oct);
+                    let mut rhs_oct = oct.clone();
+                    assume_cond(&mut rhs_oct, lhs, true, &self.vmap);
+                    if !rhs_oct.is_bottom() {
+                        self.check_pure_expr(rhs, &rhs_oct);
+                    }
+                    return;
+                }
+                if *op == BinOp::Or {
+                    self.check_pure_expr(lhs, oct);
+                    let mut rhs_oct = oct.clone();
+                    assume_cond(&mut rhs_oct, lhs, false, &self.vmap);
+                    if !rhs_oct.is_bottom() {
+                        self.check_pure_expr(rhs, &rhs_oct);
+                    }
+                    return;
+                }
                 self.check_pure_expr(lhs, oct);
                 self.check_pure_expr(rhs, oct);
                 let is_trapping_arith = matches!(
@@ -861,6 +983,24 @@ impl<'a> FnVerifier<'a> {
                 return true;
             }
         }
+        // 1b. Handle wrapping `var +% c` when `var >= 0` and `var <= len - (c + width)` (no u32 wrap!).
+        if let PureExpr::Binary {
+            op: BinOp::WrapAdd,
+            lhs,
+            rhs,
+            ..
+        } = index
+        {
+            if let (Some(iv), PureExpr::Int(c, _, _)) = (expr_as_var(lhs, &self.vmap), rhs.as_ref())
+            {
+                let nonneg = oct.bounds(iv).0.is_some_and(|lo| lo >= 0) && *c >= 0;
+                let upper = oct.diff_upper(iv, len_v).is_some_and(|d| d <= -(*c + width));
+                if nonneg && upper {
+                    self.checks_deleted += 1;
+                    return true;
+                }
+            }
+        }
         // 2. Constant index check `0 <= k` and `k + width <= len`.
         if let Some((Some(lo), Some(hi))) = eval_interval(index, oct, &self.vmap) {
             if lo >= 0 {
@@ -915,9 +1055,10 @@ impl<'a> FnVerifier<'a> {
             oct.add_eq_offset(dst_v, v, c);
             return;
         }
-        // Constant or general interval assignment.
+        // Constant or general interval assignment — clamp to declared scalar type bounds!
         let iv = eval_interval(value, oct, &self.vmap);
         oct.forget(dst_v);
+        reseed_var_type_bounds(oct, dst_v, self.locals, &self.vmap);
         if let Some((lo, hi)) = iv {
             if let Some(l) = lo {
                 oct.add_lower(dst_v, l);
@@ -953,8 +1094,24 @@ fn collect_modified_vars(stmts: &[IrStmt], vmap: &VarMap) -> Vec<usize> {
                 IrStmt::Let { dst, .. }
                 | IrStmt::Assign { dst, .. }
                 | IrStmt::SliceLoad { dst, .. }
+                | IrStmt::SliceReadLe { dst, .. }
+                | IrStmt::ArenaGet { dst, .. }
                 | IrStmt::CageLoad { dst, .. } => {
                     if let Some(&v) = vmap.local_var.get(dst) {
+                        if !out.contains(&v) {
+                            out.push(v);
+                        }
+                    }
+                }
+                IrStmt::ArenaPush { arena, .. } => {
+                    if let Some(&v) = vmap.len_var.get(arena) {
+                        if !out.contains(&v) {
+                            out.push(v);
+                        }
+                    }
+                }
+                IrStmt::PoolInsert { pool, .. } | IrStmt::PoolRemove { pool, .. } => {
+                    if let Some(&v) = vmap.len_var.get(pool) {
                         if !out.contains(&v) {
                             out.push(v);
                         }
@@ -1019,7 +1176,7 @@ fn reseed_var_type_bounds(oct: &mut ClosedOctagon, v: usize, locals: &[LocalDecl
     }
 }
 
-fn assume_cond(oct: &mut ClosedOctagon, cond: &PureExpr, want_true: bool, vmap: &VarMap) {
+pub(crate) fn assume_cond(oct: &mut ClosedOctagon, cond: &PureExpr, want_true: bool, vmap: &VarMap) {
     match cond {
         PureExpr::Bool(b, _) => {
             if *b != want_true {
@@ -1102,6 +1259,33 @@ fn assume_le(oct: &mut ClosedOctagon, lhs: &PureExpr, rhs: &PureExpr, off: i128,
             }
         }
     }
+    // Also propagate difference-vs-constant forms (`a - b <= c` and `c <= a - b`),
+    // including wrapping `a -% b` when `b <= a` is already proved in `oct`!
+    if let Some((av, bv, is_wrap)) = extract_var_diff(lhs, vmap) {
+        if !is_wrap || oct.diff_upper(bv, av).is_some_and(|d| d <= 0) {
+            if let Some((_, Some(rhi))) = eval_interval(rhs, oct, vmap) {
+                oct.add_diff(av, bv, rhi + off);
+            }
+        }
+    }
+    if let Some((av, bv, is_wrap)) = extract_var_diff(rhs, vmap) {
+        if !is_wrap || oct.diff_upper(bv, av).is_some_and(|d| d <= 0) {
+            if let Some((Some(llo), _)) = eval_interval(lhs, oct, vmap) {
+                oct.add_diff(bv, av, off - llo);
+            }
+        }
+    }
+}
+
+fn extract_var_diff(expr: &PureExpr, vmap: &VarMap) -> Option<(usize, usize, bool)> {
+    if let PureExpr::Binary { op, lhs, rhs, .. } = expr {
+        if matches!(op, BinOp::Sub | BinOp::WrapSub) {
+            if let (Some(av), Some(bv)) = (expr_as_var(lhs, vmap), expr_as_var(rhs, vmap)) {
+                return Some((av, bv, *op == BinOp::WrapSub));
+            }
+        }
+    }
+    None
 }
 
 fn assume_lt_expr(oct: &mut ClosedOctagon, lhs_v: usize, rhs: &PureExpr, vmap: &VarMap) {
@@ -1116,6 +1300,7 @@ fn expr_as_var(expr: &PureExpr, vmap: &VarMap) -> Option<usize> {
     match expr {
         PureExpr::Local(lid, _, _) => vmap.local_var.get(lid).copied(),
         PureExpr::SliceLen { slice, .. } => vmap.len_var.get(slice).copied(),
+        PureExpr::ContainerLen { container, .. } => vmap.len_var.get(container).copied(),
         _ => None,
     }
 }
@@ -1195,6 +1380,10 @@ fn eval_interval(
             }
         }
         PureExpr::SliceLen { slice, .. } => vmap.len_var.get(slice).map(|&v| oct.bounds(v)),
+        PureExpr::ContainerLen { container, .. } => {
+            vmap.len_var.get(container).map(|&v| oct.bounds(v))
+        }
+        PureExpr::Cast { to, .. } => to.bounds().map(|(lo, hi)| (Some(lo), Some(hi))),
         PureExpr::Binary { op, lhs, rhs, .. } => {
             let (Some((alo, ahi)), Some((blo, bhi))) =
                 (eval_interval(lhs, oct, vmap), eval_interval(rhs, oct, vmap))
@@ -1232,104 +1421,4 @@ fn offset_to_line(starts: &[u32], off: u32) -> u32 {
         Ok(i) => (i + 1) as u32,
         Err(i) => i.max(1) as u32,
     }
-}
-
-/// Deterministic FNV-1a/SHA-like 128-bit hex hash of every function's public spec header
-/// (`--spec-lock`, `LLP 0011.000 §5`) — strictly hashes everything above `{`!
-pub fn compute_spec_lock(module: &IrModule) -> BTreeMap<String, String> {
-    let mut locks = BTreeMap::new();
-    for f in &module.functions {
-        let mut canon = String::new();
-        let _ = write!(canon, "fn {}(", f.name);
-        for &pid in &f.params {
-            let l = &f.locals[pid.0 as usize];
-            let _ = write!(canon, "{:?}:{}:{:?},", l.mode, l.name, l.ty);
-        }
-        let _ = write!(
-            canon,
-            ")->{:?}|facets:{:?}|certify:{:?}|req:{}|ens:{}",
-            f.ret_ty,
-            f.facets,
-            f.certify,
-            f.requires.len(),
-            f.ensures.len()
-        );
-        // Include normalized header slice text stripped of comments/whitespace for exact contract lock.
-        let s = f.header_span.start as usize;
-        let e = (f.header_span.end as usize).min(module.source.len());
-        if s <= e {
-            for tok in module.source[s..e].split_whitespace() {
-                canon.push('|');
-                canon.push_str(tok);
-            }
-        }
-        locks.insert(f.name.clone(), stable_hex_hash(canon.as_bytes()));
-    }
-    locks
-}
-
-/// Automated vacuity check (`laser spec-audit`): flags any function whose `requires:` clauses
-/// collapse the entry octagon to `bottom` (impossible precondition = vacuous proof!).
-pub fn audit_spec_vacuity(module: &IrModule) -> Vec<Diagnostic> {
-    let mut out = Vec::new();
-    for f in &module.functions {
-        if f.requires.is_empty() {
-            continue;
-        }
-        let vmap = VarMap::build(f);
-        let mut oct = ClosedOctagon::top(vmap.n());
-        for &pid in &f.params {
-            let l = &f.locals[pid.0 as usize];
-            if let Some(&v) = vmap.local_var.get(&pid) {
-                if let Ty::Scalar(s) = l.ty {
-                    if let Some((lo, hi)) = s.bounds() {
-                        oct.add_range(v, lo, hi);
-                    }
-                }
-            }
-            if let Some(&lv) = vmap.len_var.get(&pid) {
-                oct.add_range(lv, 0, i32::MAX as i128);
-            }
-        }
-        for req in &f.requires {
-            assume_cond(&mut oct, req, true, &vmap);
-        }
-        if oct.is_bottom() {
-            out.push(Diagnostic {
-                code: "LSR4002",
-                severity: Severity::Error,
-                span: f.header_span,
-                message: format!(
-                    "vacuous `requires:` on `{}`: preconditions are unsatisfiable (AlphaVerus anti-gaming check)",
-                    f.name
-                ),
-                hint: Some("Relax contradictory `requires:` constraints so valid inputs exist.".into()),
-            });
-        }
-    }
-    out
-}
-
-pub fn stable_hex_hash(bytes: &[u8]) -> String {
-    // 256-bit deterministic hash using four domain-separated FNV/Sip-style mixing lanes
-    // (zero external dependencies in Phase 1; Sunfish upgrades to full BLAKE3 below).
-    let mut h = [
-        0x6a09e667f3bcc908u64,
-        0xbb67ae8584caa73bu64,
-        0x3c6ef372fe94f82bu64,
-        0xa54ff53a5f1d36f1u64,
-    ];
-    for (i, &b) in bytes.iter().enumerate() {
-        let lane = i & 3;
-        h[lane] ^= b as u64;
-        h[lane] = h[lane].wrapping_mul(0x100000001b3).rotate_left(13);
-        h[(lane + 1) & 3] ^= h[lane].rotate_right(7);
-    }
-    for _ in 0..4 {
-        for lane in 0..4 {
-            h[lane] = h[lane].wrapping_add(h[(lane + 1) & 3]).rotate_left(17);
-            h[lane] ^= h[(lane + 2) & 3].wrapping_mul(0x9e3779b97f4a7c15);
-        }
-    }
-    format!("{:016x}{:016x}{:016x}{:016x}", h[0], h[1], h[2], h[3])
 }

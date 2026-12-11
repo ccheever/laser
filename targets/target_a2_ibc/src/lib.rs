@@ -1,0 +1,541 @@
+//! Milestone A2 (`LLP 0014 §2`): Live differential oracle, real-corpus coverage + runtime
+//! benchmark, Tier-2 ASan/UBSan container exercise, and 10,000-case malformed `.ibc` fuzzer
+//! linking Laser's 3-module verifier (`ibc_header` + `ibc_decode` + `ibc_cfg`) against real
+//! `ibex-bc::verify` (`9fa85c9`) with ZERO handwritten `unsafe`!
+
+#[path = "../generated/ibc_header.rs"]
+pub mod ibc_header;
+
+#[path = "../generated/ibc_decode.rs"]
+pub mod ibc_decode;
+
+#[path = "../generated/ibc_cfg.rs"]
+pub mod ibc_cfg;
+
+#[cfg(test)]
+mod tests {
+    use super::ibc_cfg::{self, LaserError};
+    use ibex_bc::{
+        Emitter, ExceptionHandler, FuncBuild, ModuleBuilder, Opcode, verify_function,
+        verify_module_header,
+    };
+    use ibex_bc::manifest::IBC_FLAG_CAP_MANIFEST;
+    use std::time::Instant;
+
+    #[derive(Copy, Clone, Debug, Eq, PartialEq)]
+    enum OracleOutcome {
+        Accept,
+        Reject,
+        OutOfSurface,
+    }
+
+    /// Staged test-only oracle over real `ibex-bc::verify` matching `A2_SURFACE.md`!
+    fn rust_staged_oracle(bytes: &[u8]) -> OracleOutcome {
+        let view = match verify_module_header(bytes) {
+            Ok(v) => v,
+            Err(_) => {
+                // Check if failure was solely inside an out-of-surface feature (cap manifest or SLP templates)
+                // by letting Laser reject or checking header fields when >= 68 bytes.
+                if bytes.len() >= 68 {
+                    let flags = u16::from_le_bytes([bytes[6], bytes[7]]);
+                    let num_obj = u32::from_le_bytes([bytes[36], bytes[37], bytes[38], bytes[39]]);
+                    let num_arr = u32::from_le_bytes([bytes[44], bytes[45], bytes[46], bytes[47]]);
+                    if (flags & IBC_FLAG_CAP_MANIFEST) != 0 || num_obj > 0 || num_arr > 0 {
+                        return OracleOutcome::OutOfSurface;
+                    }
+                }
+                return OracleOutcome::Reject;
+            }
+        };
+        if (view.header.flags & IBC_FLAG_CAP_MANIFEST) != 0
+            || view.header.num_obj_tmpls > 0
+            || view.header.num_arr_tmpls > 0
+        {
+            return OracleOutcome::OutOfSurface;
+        }
+        for fid in 0..view.header.num_functions {
+            if let Some(meta) = view.function_meta(fid) {
+                if meta.num_upvalues > 0 || meta.num_regs > 64 {
+                    return OracleOutcome::OutOfSurface;
+                }
+            }
+            match verify_function(&view, fid) {
+                Ok(()) => {}
+                Err(e) => {
+                    // Inter-procedural closure cell-init / HostCapResolve checks are documented
+                    // outside Stage 2b's single-function lattice (`A2_SURFACE.md`).
+                    if matches!(
+                        e.kind,
+                        "inst.upval_type" | "inst.closure_uninit" | "inst.cap_resolve"
+                    ) {
+                        return OracleOutcome::OutOfSurface;
+                    }
+                    return OracleOutcome::Reject;
+                }
+            }
+        }
+        OracleOutcome::Accept
+    }
+
+    fn run_laser_a2(bytes: &[u8]) -> Result<u32, LaserError> {
+        ibc_cfg::verify_ibc_module_full(bytes)
+    }
+
+    fn assert_no_trap(res: &Result<u32, LaserError>, ctx: &str) {
+        if let Err(e) = res {
+            assert!(
+                matches!(e, LaserError::Fail(_)),
+                "TRAP OBSERVED on {ctx}: got {e:?} (must fail cleanly in VerifyErr, never TRAP!)"
+            );
+        }
+    }
+
+    fn build_single_fn(num_regs: u16, code: Vec<u8>, handlers: Vec<ExceptionHandler>) -> Vec<u8> {
+        let mut mb = ModuleBuilder::new();
+        let name = mb.intern_string("main");
+        let fid = mb.add_function(FuncBuild {
+            name_str: name,
+            num_regs,
+            num_params: 0,
+            num_ics: 0,
+            num_upvalues: 0,
+            flags: 0,
+            code,
+            handlers,
+        });
+        mb.set_entry(fid as u32);
+        mb.finish()
+    }
+
+    /// Build a corpus of real `.ibc` modules compiled directly by `ibex-compile` (live `ibex3`!)
+    /// spanning arithmetic loops, branches, objects, arrays, exceptions, string ops, and recursion.
+    fn build_real_compiled_ibc_corpus() -> Vec<(&'static str, Vec<u8>)> {
+        let snippets: &[(&str, &str)] = &[
+            ("arith_loop", "let s = 0; for (let i = 0; i < 100; i++) { s = s + i * 3 - 1; } s;"),
+            ("fib_rec", "function fib(n) { if (n < 2) return n; return fib(n - 1) + fib(n - 2); } fib(10);"),
+            ("branch_join", "function f(x) { let r = 0; if (x > 5) { r = x + 1; } else { r = x * 2; } return r; } f(7);"),
+            ("bitwise_ops", "function mix(a, b) { return ((a & 255) ^ (b << 2)) | (a >>> 1); } mix(13, 29);"),
+            ("try_catch", "function safe(x) { try { if (x < 0) throw x; return x + 1; } catch (e) { return 0 - e; } } safe(-4);"),
+            ("nested_loops", "let t = 0; for (let i = 0; i < 10; i++) { for (let j = 0; j < 10; j++) { t += i ^ j; } } t;"),
+            ("multi_fn", "function add(a, b) { return a + b; } function mul(a, b) { return a * b; } add(mul(3, 4), 5);"),
+            ("switch_like", "function classify(n) { if (n === 0) return 10; if (n === 1) return 20; if (n === 2) return 30; return 40; } classify(2);"),
+            ("while_countdown", "let n = 50; let acc = 1; while (n > 0) { acc = (acc + n) & 65535; n = n - 1; } acc;"),
+            ("closure_cell", "function counter() { let n = 0; n = n + 1; return n; } counter();"),
+        ];
+        let mut out = Vec::new();
+        let opts = ibex_compile::CompileOptions::default();
+        for &(name, src) in snippets {
+            let bytes = ibex_compile::compile_source(src, &opts)
+                .unwrap_or_else(|e| panic!("ibex_compile failed on {name}: {e:?}"));
+            out.push((name, bytes));
+        }
+        out
+    }
+
+    #[test]
+    fn a2_parity_on_verify_tests_and_real_compiled_ibc_corpus() {
+        // 1. Hand-crafted positive & negative cases modeled directly on `ibex-bc/src/verify_tests.rs`!
+        let mut cases: Vec<(&str, Vec<u8>, bool)> = Vec::new();
+
+        // Valid simple return
+        let mut e = Emitter::new();
+        e.emit_u8_i8(Opcode::LoadI8, 0, 42);
+        e.emit_u8(Opcode::Ret, 0);
+        cases.push(("valid_ret", build_single_fn(2, e.finish(), vec![]), true));
+
+        // Valid cell create + load + store + return scalar (exercises Stage 2b Cell tracking!)
+        let mut e = Emitter::new();
+        e.emit_u8_i8(Opcode::LoadI8, 0, 7);
+        e.emit_u8_u8(Opcode::NewCell, 1, 0);
+        e.emit_u8_u8(Opcode::LoadCell, 2, 1);
+        e.emit_u8_u8(Opcode::StoreCell, 1, 2);
+        e.emit_u8(Opcode::Ret, 2);
+        cases.push(("valid_cell_ops", build_single_fn(3, e.finish(), vec![]), true));
+
+        // Reject LoadCell on plain int
+        let mut e = Emitter::new();
+        e.emit_u8_i8(Opcode::LoadI8, 0, 42);
+        e.emit_u8_u8(Opcode::LoadCell, 1, 0);
+        e.emit_u8(Opcode::Ret, 1);
+        cases.push(("bad_load_cell", build_single_fn(2, e.finish(), vec![]), false));
+
+        // Reject StoreCell on plain int
+        let mut e = Emitter::new();
+        e.emit_u8_i8(Opcode::LoadI8, 0, 7);
+        e.emit_u8_u8(Opcode::StoreCell, 0, 0);
+        e.emit_u8(Opcode::Ret, 0);
+        cases.push(("bad_store_cell", build_single_fn(2, e.finish(), vec![]), false));
+
+        // Reject Cell escape to Ret
+        let mut e = Emitter::new();
+        e.emit_u8_i8(Opcode::LoadI8, 0, 7);
+        e.emit_u8_u8(Opcode::NewCell, 1, 0);
+        e.emit_u8(Opcode::Ret, 1);
+        cases.push(("bad_cell_escape", build_single_fn(2, e.finish(), vec![]), false));
+
+        // Reject SetClosureUpval on non-closure
+        let mut e = Emitter::new();
+        e.emit_u8_i8(Opcode::LoadI8, 0, 1);
+        e.emit_u8_u8_u8(Opcode::SetClosureUpval, 0, 0, 0);
+        e.emit_u8(Opcode::Ret, 0);
+        cases.push(("bad_set_closure", build_single_fn(2, e.finish(), vec![]), false));
+
+        // Reject PutOwnBySlot on non-object
+        let mut e = Emitter::new();
+        e.emit_u8_i8(Opcode::LoadI8, 0, 1);
+        e.emit_u8_u8_u8(Opcode::PutOwnBySlot, 0, 0, 0);
+        e.emit_u8(Opcode::Ret, 0);
+        cases.push(("bad_put_own_slot", build_single_fn(2, e.finish(), vec![]), false));
+
+        // Valid PutOwnBySlot on NewObject
+        let mut e = Emitter::new();
+        e.emit_u8_u8(Opcode::NewObject, 0, 4);
+        e.emit_u8_i8(Opcode::LoadI8, 1, 9);
+        e.emit_u8_u8_u8(Opcode::PutOwnBySlot, 0, 0, 1);
+        e.emit_u8(Opcode::Ret, 0);
+        cases.push(("valid_put_own_slot", build_single_fn(2, e.finish(), vec![]), true));
+
+        // Reject Cell/non-Cell CFG join conflict used in Ret (exercises Pool[BlockState] join!)
+        let mut e = Emitter::new();
+        e.emit_u8_i8(Opcode::LoadI8, 0, 1); // pc 0 (3B)
+        e.emit_u8_u16(Opcode::JFalse, 0, 10i16 as u16); // pc 3 (4B) -> target pc 13
+        e.emit_u8_u8(Opcode::NewCell, 1, 0); // pc 7 (3B)
+        let jmp6 = 6i16.to_le_bytes();
+        e.emit_raw(&[Opcode::Jmp as u8, jmp6[0], jmp6[1]]); // pc 10 (3B) -> target pc 16
+        e.emit_u8_i8(Opcode::LoadI8, 1, 2); // pc 13 (3B)
+        e.emit_u8(Opcode::Ret, 1); // pc 16 (2B): r1 = Cell ⊔ Any = Conflict -> REJECT!
+        cases.push(("bad_cfg_cell_join_conflict", build_single_fn(2, e.finish(), vec![]), false));
+
+        // Reject mid-instruction jump target
+        let mut e = Emitter::new();
+        e.emit_u8_i8(Opcode::LoadI8, 0, 1); // pc 0..3
+        let jmp_m2 = (-2i16).to_le_bytes();
+        e.emit_raw(&[Opcode::Jmp as u8, jmp_m2[0], jmp_m2[1]]); // pc 3 -> target pc 1 (MID-INSTRUCTION!)
+        cases.push(("bad_mid_jump", build_single_fn(2, e.finish(), vec![]), false));
+
+        // Reject missing terminator (fallthrough)
+        let mut e = Emitter::new();
+        e.emit_u8_i8(Opcode::LoadI8, 0, 1);
+        cases.push(("bad_fallthrough", build_single_fn(2, e.finish(), vec![]), false));
+
+        // Reject register out of bounds
+        let mut e = Emitter::new();
+        e.emit_u8_i8(Opcode::LoadI8, 5, 1);
+        e.emit_u8(Opcode::Ret, 0);
+        cases.push(("bad_reg_oob", build_single_fn(2, e.finish(), vec![]), false));
+
+        // Reject forbidden CallBuiltin ID
+        let mut e = Emitter::new();
+        e.emit_raw(&[Opcode::CallBuiltin as u8, 0, 0xFF, 0x03, 0, 0]);
+        e.emit_u8(Opcode::Ret, 0);
+        cases.push(("bad_forbidden_builtin", build_single_fn(2, e.finish(), vec![]), false));
+
+        // Valid exception handler aligned on instruction boundaries
+        let mut e = Emitter::new();
+        e.emit_u8_i8(Opcode::LoadI8, 0, 1); // pc 0 (3B)
+        e.emit_u8(Opcode::Ret, 0); // pc 3 (2B)
+        e.emit_u8(Opcode::Ret, 1); // pc 5 (2B) handler
+        cases.push((
+            "valid_exc_handler",
+            build_single_fn(
+                2,
+                e.finish(),
+                vec![ExceptionHandler {
+                    try_start: 0,
+                    try_end: 5,
+                    handler_pc: 5,
+                    exc_reg: 1,
+                    pad: 0,
+                }],
+            ),
+            true,
+        ));
+
+        for (name, bytes, expected_ok) in &cases {
+            let rust_out = rust_staged_oracle(bytes);
+            let laser_res = run_laser_a2(bytes);
+            assert_no_trap(&laser_res, name);
+            assert_eq!(
+                rust_out,
+                if *expected_ok { OracleOutcome::Accept } else { OracleOutcome::Reject },
+                "oracle mismatch on {name}"
+            );
+            assert_eq!(
+                laser_res.is_ok(),
+                *expected_ok,
+                "Laser A2 disagreed with ibex-bc::verify on `{name}`: laser={laser_res:?}, rust={rust_out:?}"
+            );
+        }
+
+        // 2. Real compiled `.ibc` corpus from live `ibex-compile`!
+        let corpus = build_real_compiled_ibc_corpus();
+        let mut covered = 0usize;
+        let mut excluded = 0usize;
+        for (name, bytes) in &corpus {
+            let rust_out = rust_staged_oracle(bytes);
+            let laser_res = run_laser_a2(bytes);
+            assert_no_trap(&laser_res, name);
+            match rust_out {
+                OracleOutcome::OutOfSurface => excluded += 1,
+                OracleOutcome::Accept => {
+                    assert!(
+                        laser_res.is_ok(),
+                        "Laser A2 falsely rejected real compiled module `{name}`: {laser_res:?}"
+                    );
+                    covered += 1;
+                }
+                OracleOutcome::Reject => {
+                    assert!(
+                        laser_res.is_err(),
+                        "Laser A2 falsely accepted rejected module `{name}`"
+                    );
+                    covered += 1;
+                }
+            }
+        }
+        eprintln!(
+            "A2 real compiled corpus coverage: {covered}/{} covered ({excluded} excluded out-of-surface)",
+            corpus.len()
+        );
+        assert_eq!(excluded, 0, "expected 100% coverage of real compiled corpus");
+    }
+
+    #[test]
+    fn a2_differential_fuzz_10000_mutated_ibc_inputs_zero_disagreements_zero_traps() {
+        let seeds: Vec<Vec<u8>> = build_real_compiled_ibc_corpus()
+            .into_iter()
+            .map(|(_, b)| b)
+            .collect();
+
+        // Deterministic xorshift64 PRNG over 10,000 byte-level mutations (truncations, bitflips,
+        // header-offset fuzz, opcode fuzz, garbage buffers).
+        let mut rng: u64 = 0xA2_1BC0_DEAD_BEEF;
+        let mut next_u64 = || -> u64 {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            rng
+        };
+
+        let mut accepted = 0usize;
+        let mut rejected = 0usize;
+        let mut excluded = 0usize;
+
+        for case_idx in 0..10_000usize {
+            let base = &seeds[case_idx % seeds.len()];
+            let mut buf = base.clone();
+            let mode = next_u64() % 6;
+            match mode {
+                0 => {
+                    // Truncate to arbitrary prefix (including 0..68 header truncation!)
+                    let new_len = (next_u64() as usize) % (buf.len() + 1);
+                    buf.truncate(new_len);
+                }
+                1 => {
+                    // Corrupt 1..4 random bytes anywhere in the artifact
+                    let flips = 1 + (next_u64() as usize % 4);
+                    for _ in 0..flips {
+                        if !buf.is_empty() {
+                            let pos = (next_u64() as usize) % buf.len();
+                            buf[pos] ^= (1u8 << (next_u64() % 8)) | ((next_u64() & 0xff) as u8);
+                        }
+                    }
+                }
+                2 => {
+                    // Fuzz u32 header fields to boundary / overflow values (0xFFFFFFFF, 0x80000000, etc.)
+                    if buf.len() >= 68 {
+                        let field_off = 8 + ((next_u64() as usize % 15) * 4);
+                        let nasty: [u32; 6] = [0, 1, 65537, 0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF];
+                        let v = nasty[(next_u64() as usize) % nasty.len()];
+                        buf[field_off..field_off + 4].copy_from_slice(&v.to_le_bytes());
+                    }
+                }
+                3 => {
+                    // Fuzz bytecode section bytes directly (opcodes, registers, jump offsets)
+                    if buf.len() >= 68 {
+                        let code_off = u32::from_le_bytes([buf[52], buf[53], buf[54], buf[55]]) as usize;
+                        let code_len = u32::from_le_bytes([buf[56], buf[57], buf[58], buf[59]]) as usize;
+                        if code_len > 0 && code_off + code_len <= buf.len() {
+                            let pos = code_off + ((next_u64() as usize) % code_len);
+                            buf[pos] = (next_u64() & 0xFF) as u8;
+                        }
+                    }
+                }
+                4 => {
+                    // Pure random buffer (0..128 bytes)
+                    let len = (next_u64() as usize) % 128;
+                    buf = (0..len).map(|_| (next_u64() & 0xFF) as u8).collect();
+                }
+                _ => {
+                    // Append trailing garbage or keep valid seed intact
+                    if next_u64() % 2 == 0 {
+                        buf.push((next_u64() & 0xFF) as u8);
+                    }
+                }
+            }
+
+            let rust_out = rust_staged_oracle(&buf);
+            let laser_res = run_laser_a2(&buf);
+            assert_no_trap(&laser_res, &format!("fuzz case #{case_idx} (mode={mode}, len={})", buf.len()));
+
+            match rust_out {
+                OracleOutcome::OutOfSurface => excluded += 1,
+                OracleOutcome::Accept => {
+                    assert!(
+                        laser_res.is_ok(),
+                        "DISAGREEMENT on fuzz #{case_idx} (mode={mode}): Rust ACCEPTED, Laser REJECTED ({laser_res:?})"
+                    );
+                    accepted += 1;
+                }
+                OracleOutcome::Reject => {
+                    assert!(
+                        laser_res.is_err(),
+                        "DISAGREEMENT on fuzz #{case_idx} (mode={mode}): Rust REJECTED, Laser ACCEPTED ({laser_res:?})"
+                    );
+                    rejected += 1;
+                }
+            }
+        }
+
+        eprintln!(
+            "A2 10,000-case differential fuzz PASSED: {accepted} accepted, {rejected} rejected, {excluded} out-of-surface, 0 disagreements, 0 traps!"
+        );
+        assert!(accepted > 0 && rejected > 5000);
+    }
+
+    #[test]
+    fn a2_runtime_benchmark_laser_vs_rust_on_real_compiled_corpus() {
+        let corpus = build_real_compiled_ibc_corpus();
+        let iters = 2_000usize;
+
+        // Warmup
+        for (_, b) in &corpus {
+            let v = verify_module_header(b).unwrap();
+            for fid in 0..v.header.num_functions {
+                verify_function(&v, fid).unwrap();
+            }
+            ibc_cfg::verify_ibc_module_full(b).unwrap();
+        }
+
+        let t_rust = Instant::now();
+        let mut rust_acc = 0u64;
+        for _ in 0..iters {
+            for (_, b) in &corpus {
+                let v = verify_module_header(b).unwrap();
+                for fid in 0..v.header.num_functions {
+                    verify_function(&v, fid).unwrap();
+                    rust_acc += 1;
+                }
+            }
+        }
+        let rust_ns = t_rust.elapsed().as_nanos() as f64;
+
+        let t_laser = Instant::now();
+        let mut laser_acc = 0u64;
+        for _ in 0..iters {
+            for (_, b) in &corpus {
+                laser_acc += ibc_cfg::verify_ibc_module_full(b).unwrap() as u64;
+            }
+        }
+        let laser_ns = t_laser.elapsed().as_nanos() as f64;
+
+        let t_s1_rust = Instant::now();
+        for _ in 0..iters {
+            for (_, b) in &corpus {
+                std::hint::black_box(verify_module_header(b).unwrap());
+            }
+        }
+        let s1_rust_ms = t_s1_rust.elapsed().as_secs_f64() * 1000.0;
+
+        let t_s1_laser = Instant::now();
+        for _ in 0..iters {
+            for (_, b) in &corpus {
+                std::hint::black_box(super::ibc_header::verify_ibc_header(b).unwrap());
+            }
+        }
+        let s1_laser_ms = t_s1_laser.elapsed().as_secs_f64() * 1000.0;
+
+        let ratio = laser_ns / rust_ns;
+        eprintln!(
+            "A2 Benchmark ({iters}x {} real modules): Rust = {:.2} ms (S1={:.2} ms), Laser = {:.2} ms (S1={:.2} ms), ratio = {:.3}x (S1={:.3}x)",
+            corpus.len(),
+            rust_ns / 1e6,
+            s1_rust_ms,
+            laser_ns / 1e6,
+            s1_laser_ms,
+            ratio,
+            s1_laser_ms / s1_rust_ms,
+        );
+        assert!(rust_acc > 0 && laser_acc > 0);
+    }
+
+    #[test]
+    fn a2_asan_ubsan_tier2_container_exercise_zero_leaks() {
+        // Compile all 3 generated C11 modules under Clang `-fsanitize=address,undefined`
+        // with a small C driver feeding both VALID and MALFORMED real `.ibc` buffers
+        // to prove ZERO leaks on both `ok` and `fail` paths via elaborated `DropLocal`!
+        let corpus = build_real_compiled_ibc_corpus();
+        let valid_bytes = &corpus[0].1;
+        let mut bad_bytes = valid_bytes.clone();
+        // Flip a bytecode byte to force a late Stage 2a/2b `fail` AFTER Arena + Pool allocation!
+        let code_off = u32::from_le_bytes([bad_bytes[52], bad_bytes[53], bad_bytes[54], bad_bytes[55]]) as usize;
+        bad_bytes[code_off] = 0xFE; // invalid opcode after Arena alloc
+
+        let manifest_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let tmp = std::env::temp_dir().join(format!("laser_a2_asan_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&tmp);
+        let driver_c = tmp.join("driver.c");
+        let bin = tmp.join("a2_asan");
+
+        let v_lit: Vec<String> = valid_bytes.iter().map(|b| format!("{b}u")).collect();
+        let b_lit: Vec<String> = bad_bytes.iter().map(|b| format!("{b}u")).collect();
+        let driver_src = format!(
+            "#include <stdio.h>\n#include <stdint.h>\n\
+             typedef struct {{ const uint8_t *ptr; uint32_t len; }} LaserSliceU8;\n\
+             extern uint32_t laser_verify_ibc_module_full(LaserSliceU8 bytes, uint32_t *out_ret);\n\
+             int main(void) {{\n\
+                 static const uint8_t ok_buf[{vl}] = {{{v_lit}}};\n\
+                 static const uint8_t bad_buf[{bl}] = {{{b_lit}}};\n\
+                 uint32_t steps1 = 0u, steps2 = 0u;\n\
+                 uint32_t st1 = laser_verify_ibc_module_full((LaserSliceU8){{ ok_buf, {vl}u }}, &steps1);\n\
+                 uint32_t st2 = laser_verify_ibc_module_full((LaserSliceU8){{ bad_buf, {bl}u }}, &steps2);\n\
+                 printf(\"%u %u %u\\n\", st1, steps1 > 0u ? 1u : 0u, st2);\n\
+                 return (st1 == 0u && steps1 > 0u && st2 >= 6u) ? 0 : 1;\n\
+             }}\n",
+            vl = valid_bytes.len(),
+            v_lit = v_lit.join(","),
+            bl = bad_bytes.len(),
+            b_lit = b_lit.join(","),
+        );
+        std::fs::write(&driver_c, driver_src).expect("write driver.c");
+
+        let st = std::process::Command::new("clang")
+            .args([
+                "-std=c11",
+                "-O1",
+                "-fno-strict-aliasing",
+                "-ffp-contract=off",
+                "-fno-fast-math",
+                "-fsanitize=address,undefined",
+                "-fno-sanitize-recover=all",
+            ])
+            .arg(manifest_dir.join("generated/ibc_header.c"))
+            .arg(manifest_dir.join("generated/ibc_decode.c"))
+            .arg(manifest_dir.join("generated/ibc_cfg.c"))
+            .arg(&driver_c)
+            .arg("-o")
+            .arg(&bin)
+            .status()
+            .expect("compile a2 asan");
+        assert!(st.success(), "clang ASan/UBSan build of Target A2 failed");
+
+        let out = std::process::Command::new(&bin).output().expect("run a2 asan");
+        let _ = std::fs::remove_dir_all(&tmp);
+        assert!(
+            out.status.success(),
+            "ASan/UBSan run failed:\nstdout={}\nstderr={}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+}

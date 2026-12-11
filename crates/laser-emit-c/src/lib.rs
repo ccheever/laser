@@ -3,12 +3,13 @@
 //! @ref LLP 0011.000#6-c11-codegen-portable-simd--runtime-contract — laser-emit-c
 
 pub mod emit;
+pub mod ffi;
 pub mod rt_h;
 
 pub use emit::{
-    compile_c_to_executable, compile_c_to_object, emit_c_header, emit_module, emit_rust_ffi,
-    EmitOptions, EmittedBundle,
+    compile_c_to_executable, compile_c_to_object, emit_module, EmitOptions, EmittedBundle,
 };
+pub use ffi::{emit_c_header, emit_rust_ffi};
 pub use rt_h::LASER_RT_H;
 
 #[cfg(test)]
@@ -160,6 +161,112 @@ int main(void) {
             String::from_utf8_lossy(&out.stderr)
         );
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "TIER2_OK 1 2");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tier2_beam_arena_pool_and_read_le_pass_3arm_parity_and_asan_ubsan() {
+        let src = r#"sum Err { Bad }
+
+record Node {
+  pc: u32
+  state: u32
+}
+
+pub fn run_tier2_smoke(in bytes: Slice[u8]) -> u32
+  facets: fuel, no_gc, fail[Err]
+{
+  if bytes.len < 8 {
+    fail Err.Bad
+  }
+  let magic = bytes.read_u32_le(0)
+  let ver = bytes.read_u16_le(4)
+  if magic != 809714249 {
+    fail Err.Bad
+  }
+  var insts: Arena[Node] = arena_new(65536)
+  var work: Arena[u32] = arena_new(65536)
+  var blocks: Pool[Node] = pool_new(8)
+
+  let ok1 = insts.push(Node(pc: 0, state: ver))
+  let ok2 = work.push(ver)
+  if (!ok1) || (!ok2) {
+    fail Err.Bad
+  }
+  let h0 = blocks.insert(Node(pc: 10, state: 42))
+  let h1 = blocks.insert(Node(pc: 20, state: 99))
+  let live0 = blocks.is_live(h0)
+  let b0 = blocks.get(h0)
+  blocks.update(h0, Node(pc: 10, state: b0.state + 1))
+  let b0_new = blocks.get(h0)
+  let rem = blocks.remove(h1)
+  let stale1 = blocks.is_live(h1)
+  let n0 = insts.get(0)
+  let w0 = work.get(0)
+  if (!live0) || (!rem) || stale1 {
+    fail Err.Bad
+  }
+  return n0.state + w0 + b0_new.state
+}
+
+pub fn test_tier2_smoke() -> bool {
+  let r = try run_tier2_smoke(b"IBC0\x02\x00\x00\x00")
+  return r == 47
+}
+"#;
+        let mut m = elaborate_source("tier2_smoke", src);
+        assert!(!m.has_errors(), "unexpected errors: {:?}", m.diagnostics);
+        let _rep = verify_module(&mut m);
+
+        // Verify Pilot (Arm 3) directly on `run_tier2_smoke` for both ok and early `fail` (DropLocal!)
+        let mut pilot = laser_pilot::PilotState::new(&m, 100_000);
+        let ok_out = pilot.eval_fn(
+            "run_tier2_smoke",
+            &mut [laser_pilot::Val::Bytes(b"IBC0\x02\x00\x00\x00".to_vec())],
+        );
+        assert_eq!(ok_out, laser_pilot::ExecOutcome::Return(laser_pilot::Val::Int(47)));
+        let fail_out = pilot.eval_fn(
+            "run_tier2_smoke",
+            &mut [laser_pilot::Val::Bytes(b"BAD!".to_vec())],
+        );
+        assert!(matches!(fail_out, laser_pilot::ExecOutcome::Fail(_)));
+
+        // Verify Arm 1 (-O3) AND Arm 2 (ASan+UBSan, checking ZERO memory leaks on both ok and fail!)
+        let fast = emit_module(&m, EmitOptions::default());
+        let checked = emit_module(
+            &m,
+            EmitOptions {
+                force_all_checks: true,
+                static_internal: true,
+            },
+        );
+        let driver = r#"
+#include <stdio.h>
+int main(void) {
+    const uint8_t good[8] = { 'I','B','C','0', 2u, 0u, 0u, 0u };
+    const uint8_t bad[8]  = { 'N','O','P','E', 2u, 0u, 0u, 0u };
+    uint32_t out = 0u;
+    uint32_t st1 = laser_run_tier2_smoke((LaserSliceU8){ good, 8u }, &out);
+    uint32_t out2 = 0u;
+    uint32_t st2 = laser_run_tier2_smoke((LaserSliceU8){ bad, 8u }, &out2);
+    printf("%u %u %u\n", st1, out, st2);
+    return 0;
+}
+"#;
+        let dir = std::env::temp_dir().join("laser_tier2_beam_test");
+        let _ = std::fs::create_dir_all(&dir);
+        let bin_o3 = dir.join("o3");
+        let bin_asan = dir.join("asan");
+        compile_c_to_executable(&format!("{}{driver}", fast.c_source), &bin_o3, "-O3", false)
+            .expect("compile o3");
+        compile_c_to_executable(&format!("{}{driver}", checked.c_source), &bin_asan, "-O0", true)
+            .expect("compile asan");
+        let o1 = Command::new(&bin_o3).output().expect("run o3");
+        let o2 = Command::new(&bin_asan).output().expect("run asan");
+        assert!(o1.status.success(), "o3 failed: {}", String::from_utf8_lossy(&o1.stderr));
+        assert!(o2.status.success(), "asan failed: {}", String::from_utf8_lossy(&o2.stderr));
+        assert_eq!(String::from_utf8_lossy(&o1.stdout).trim(), "0 47 6");
+        assert_eq!(o1.stdout, o2.stdout);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

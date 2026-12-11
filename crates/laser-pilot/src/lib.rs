@@ -21,6 +21,21 @@ pub enum Val {
     Sum(SumId, u32, Vec<Val>),
     Slice(Vec<Val>),
     Bytes(Vec<u8>),
+    /// Tier-2 `Arena[T]` model (`items`, `budget_bytes`, `elem_bytes`).
+    Arena {
+        items: Vec<Val>,
+        budget_bytes: usize,
+        elem_bytes: usize,
+    },
+    /// Tier-2 generational `Pool[T]` model (`slots: Option<Val>`, `gens`, `free_stack`).
+    Pool {
+        slots: Vec<Option<Val>>,
+        gens: Vec<u32>,
+        free_stack: Vec<u32>,
+        len: u32,
+    },
+    /// Tier-2 generational handle `(idx, generation)`.
+    Handle { idx: u32, generation: u32 },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -393,6 +408,265 @@ impl<'a> PilotState<'a> {
                 IrStmt::Fail { value, .. } => {
                     return Ok(Flow::Fail(self.eval_pure(value, f, env, None)?));
                 }
+                IrStmt::SliceReadLe {
+                    dst,
+                    slice,
+                    index,
+                    width,
+                    signed,
+                    ..
+                } => {
+                    let idx = self.eval_int(index, f, env)?;
+                    let w = *width as i128;
+                    let val = match &env[slice.0 as usize] {
+                        Val::Bytes(b) => {
+                            let end = idx.checked_add(w).unwrap_or(i128::MAX);
+                            if idx < 0 || end > b.len() as i128 {
+                                return Err(PilotTrap::Bounds {
+                                    detail: format!(
+                                        "slice.read_le({idx}, w={width}) out of bounds (len={})",
+                                        b.len()
+                                    ),
+                                });
+                            }
+                            let s = &b[idx as usize..end as usize];
+                            match (*width, *signed) {
+                                (2, false) => u16::from_le_bytes([s[0], s[1]]) as i128,
+                                (2, true) => i16::from_le_bytes([s[0], s[1]]) as i128,
+                                (4, false) => u32::from_le_bytes([s[0], s[1], s[2], s[3]]) as i128,
+                                (4, true) => i32::from_le_bytes([s[0], s[1], s[2], s[3]]) as i128,
+                                (8, false) => u64::from_le_bytes([
+                                    s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7],
+                                ]) as i128,
+                                _ => 0,
+                            }
+                        }
+                        other => {
+                            return Err(PilotTrap::Unsupported(format!(
+                                "slice.read_le on {other:?}"
+                            )));
+                        }
+                    };
+                    env[dst.0 as usize] = Val::Int(val);
+                }
+                IrStmt::ArenaNew {
+                    dst,
+                    elem,
+                    budget_bytes,
+                    ..
+                } => {
+                    let budget = self.eval_int(budget_bytes, f, env)?.max(0) as usize;
+                    let (sz, _) = ty_size_align(*elem, &self.module.records);
+                    env[dst.0 as usize] = Val::Arena {
+                        items: Vec::new(),
+                        budget_bytes: budget,
+                        elem_bytes: (sz as usize).max(1),
+                    };
+                }
+                IrStmt::ArenaPush {
+                    dst, arena, value, ..
+                } => {
+                    let v = self.eval_pure(value, f, env, None)?;
+                    let ok = match &mut env[arena.0 as usize] {
+                        Val::Arena {
+                            items,
+                            budget_bytes,
+                            elem_bytes,
+                        } => {
+                            let next_len = items.len() + 1;
+                            if *budget_bytes != 0 && next_len * *elem_bytes > *budget_bytes {
+                                false
+                            } else {
+                                items.push(v);
+                                true
+                            }
+                        }
+                        _ => false,
+                    };
+                    if let Some(d) = dst {
+                        env[d.0 as usize] = Val::Bool(ok);
+                    }
+                }
+                IrStmt::ArenaGet {
+                    dst, arena, index, ..
+                } => {
+                    let idx = self.eval_int(index, f, env)?;
+                    let v = match &env[arena.0 as usize] {
+                        Val::Arena { items, .. } => {
+                            if idx < 0 || (idx as usize) >= items.len() {
+                                return Err(PilotTrap::Bounds {
+                                    detail: format!("arena.get({idx}) out of bounds (len={})", items.len()),
+                                });
+                            }
+                            items[idx as usize].clone()
+                        }
+                        _ => return Err(PilotTrap::Unsupported("arena.get on non-arena".into())),
+                    };
+                    env[dst.0 as usize] = v;
+                }
+                IrStmt::ArenaSet {
+                    arena,
+                    index,
+                    value,
+                    ..
+                } => {
+                    let idx = self.eval_int(index, f, env)?;
+                    let v = self.eval_pure(value, f, env, None)?;
+                    match &mut env[arena.0 as usize] {
+                        Val::Arena { items, .. } => {
+                            if idx < 0 || (idx as usize) >= items.len() {
+                                return Err(PilotTrap::Bounds {
+                                    detail: format!("arena.set({idx}) out of bounds (len={})", items.len()),
+                                });
+                            }
+                            items[idx as usize] = v;
+                        }
+                        _ => return Err(PilotTrap::Unsupported("arena.set on non-arena".into())),
+                    }
+                }
+                IrStmt::PoolNew { dst, cap, .. } => {
+                    let c = self.eval_int(cap, f, env)?.max(0) as usize;
+                    let mut free_stack = Vec::with_capacity(c);
+                    for i in 0..c {
+                        free_stack.push((c - 1 - i) as u32);
+                    }
+                    env[dst.0 as usize] = Val::Pool {
+                        slots: vec![None; c],
+                        gens: vec![1u32; c],
+                        free_stack,
+                        len: 0,
+                    };
+                }
+                IrStmt::PoolInsert {
+                    dst, pool, value, ..
+                } => {
+                    let v = self.eval_pure(value, f, env, None)?;
+                    let h = match &mut env[pool.0 as usize] {
+                        Val::Pool {
+                            slots,
+                            gens,
+                            free_stack,
+                            len,
+                        } => {
+                            if let Some(idx) = free_stack.pop() {
+                                slots[idx as usize] = Some(v);
+                                *len += 1;
+                                Val::Handle {
+                                    idx,
+                                    generation: gens[idx as usize],
+                                }
+                            } else {
+                                Val::Handle { idx: u32::MAX, generation: 0 }
+                            }
+                        }
+                        _ => return Err(PilotTrap::Unsupported("pool.insert on non-pool".into())),
+                    };
+                    env[dst.0 as usize] = h;
+                }
+                IrStmt::PoolGet {
+                    dst, pool, handle, ..
+                } => {
+                    let hv = self.eval_pure(handle, f, env, None)?;
+                    let Val::Handle { idx, generation } = hv else {
+                        return Err(PilotTrap::Bounds {
+                            detail: "pool.get invalid handle".into(),
+                        });
+                    };
+                    let v = match &env[pool.0 as usize] {
+                        Val::Pool { slots, gens, .. } => {
+                            if (idx as usize) >= slots.len() || gens[idx as usize] != generation {
+                                return Err(PilotTrap::Bounds {
+                                    detail: format!("pool.get stale handle ({idx}, gen={generation})"),
+                                });
+                            }
+                            match &slots[idx as usize] {
+                                Some(val) => val.clone(),
+                                None => {
+                                    return Err(PilotTrap::Bounds {
+                                        detail: format!("pool.get freed slot ({idx})"),
+                                    });
+                                }
+                            }
+                        }
+                        _ => return Err(PilotTrap::Unsupported("pool.get on non-pool".into())),
+                    };
+                    env[dst.0 as usize] = v;
+                }
+                IrStmt::PoolUpdate {
+                    pool,
+                    handle,
+                    value,
+                    ..
+                } => {
+                    let hv = self.eval_pure(handle, f, env, None)?;
+                    let v = self.eval_pure(value, f, env, None)?;
+                    let Val::Handle { idx, generation } = hv else {
+                        return Err(PilotTrap::Bounds {
+                            detail: "pool.update invalid handle".into(),
+                        });
+                    };
+                    match &mut env[pool.0 as usize] {
+                        Val::Pool { slots, gens, .. } => {
+                            if (idx as usize) >= slots.len()
+                                || gens[idx as usize] != generation
+                                || slots[idx as usize].is_none()
+                            {
+                                return Err(PilotTrap::Bounds {
+                                    detail: format!("pool.update stale handle ({idx}, gen={generation})"),
+                                });
+                            }
+                            slots[idx as usize] = Some(v);
+                        }
+                        _ => return Err(PilotTrap::Unsupported("pool.update on non-pool".into())),
+                    }
+                }
+                IrStmt::PoolRemove {
+                    dst, pool, handle, ..
+                } => {
+                    let hv = self.eval_pure(handle, f, env, None)?;
+                    let ok = match (hv, &mut env[pool.0 as usize]) {
+                        (
+                            Val::Handle { idx, generation },
+                            Val::Pool {
+                                slots,
+                                gens,
+                                free_stack,
+                                len,
+                            },
+                        ) => {
+                            if (idx as usize) < slots.len()
+                                && gens[idx as usize] == generation
+                                && slots[idx as usize].is_some()
+                            {
+                                slots[idx as usize] = None;
+                                gens[idx as usize] = gens[idx as usize].wrapping_add(1).max(1);
+                                free_stack.push(idx);
+                                *len -= 1;
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        _ => false,
+                    };
+                    if let Some(d) = dst {
+                        env[d.0 as usize] = Val::Bool(ok);
+                    }
+                }
+                IrStmt::PoolIsLive {
+                    dst, pool, handle, ..
+                } => {
+                    let hv = self.eval_pure(handle, f, env, None)?;
+                    let live = match (hv, &env[pool.0 as usize]) {
+                        (Val::Handle { idx, generation }, Val::Pool { slots, gens, .. }) => {
+                            (idx as usize) < slots.len()
+                                && gens[idx as usize] == generation
+                                && slots[idx as usize].is_some()
+                        }
+                        _ => false,
+                    };
+                    env[dst.0 as usize] = Val::Bool(live);
+                }
                 IrStmt::DropLocal { local, .. } => {
                     env[local.0 as usize] = Val::Unit;
                 }
@@ -431,6 +705,34 @@ impl<'a> PilotState<'a> {
                 Val::Bytes(b) => Ok(Val::Int(b.len() as i128)),
                 _ => Ok(Val::Int(0)),
             },
+            PureExpr::ContainerLen { container, .. } => match &env[container.0 as usize] {
+                Val::Arena { items, .. } => Ok(Val::Int(items.len() as i128)),
+                Val::Pool { len, .. } => Ok(Val::Int(*len as i128)),
+                _ => Ok(Val::Int(0)),
+            },
+            PureExpr::Cast {
+                expr,
+                to,
+                sign_ext_bits,
+                ..
+            } => {
+                let n = self.eval_int(expr, f, env)?;
+                let out = if *sign_ext_bits == 8 {
+                    ((n as u8) as i8) as i128
+                } else if *sign_ext_bits == 16 {
+                    ((n as u16) as i16) as i128
+                } else {
+                    match to {
+                        ScalarTy::U8 => (n as u8) as i128,
+                        ScalarTy::U32 => (n as u32) as i128,
+                        ScalarTy::I32 => (n as i32) as i128,
+                        ScalarTy::U64 | ScalarTy::Usize => (n as u64) as i128,
+                        ScalarTy::I64 => (n as i64) as i128,
+                        _ => n,
+                    }
+                };
+                Ok(Val::Int(out))
+            }
             PureExpr::FieldGet {
                 base, field_idx, ..
             } => {

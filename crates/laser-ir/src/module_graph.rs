@@ -17,6 +17,8 @@ use crate::types::{Diagnostic, FacetSet, LayoutKind, Severity, Ty};
 #[derive(Clone, Debug, Default)]
 pub struct ModuleInterface {
     pub name: String,
+    pub record_names: Vec<String>,
+    pub sum_names: Vec<String>,
     pub records: BTreeMap<String, ExportedRecord>,
     pub sums: BTreeMap<String, ExportedSum>,
     pub functions: BTreeMap<String, ExportedFn>,
@@ -66,6 +68,8 @@ impl ProgramIr {
 pub fn extract_interface(m: &IrModule) -> ModuleInterface {
     let mut iface = ModuleInterface {
         name: m.name.clone(),
+        record_names: m.records.iter().map(|r| r.name.clone()).collect(),
+        sum_names: m.sums.iter().map(|s| s.name.clone()).collect(),
         ..Default::default()
     };
     for r in &m.records {

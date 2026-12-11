@@ -111,6 +111,10 @@ pub enum Ty {
     Pool(RecordId),
     /// Tier-2 chunked arena `Arena[T]`.
     Arena(RecordId),
+    /// Tier-2 scalar arena `Arena[u32]` (for flat worklists / PC tables in A2!).
+    ArenaScalar(ScalarTy),
+    /// Tier-2 handle arena `Arena[Handle[T]]` (for PC -> Pool handle maps in A2!).
+    ArenaHandle(RecordId),
     /// Owned heap buffer `Own[ByteBuf]`.
     OwnByteBuf,
     /// First-class affine capability (`AllocCap`, `NetCap`, etc.).
@@ -158,7 +162,9 @@ impl Ty {
     pub fn ownership_in(self, records: &[RecordDef]) -> OwnershipKind {
         match self {
             Self::FrameBuffer(_) | Self::HostArenaLease => OwnershipKind::LinearProtocol,
-            Self::OwnByteBuf => OwnershipKind::AffineRaii,
+            Self::OwnByteBuf | Self::ArenaScalar(_) | Self::ArenaHandle(_) => {
+                OwnershipKind::AffineRaii
+            }
             Self::Arena(rid) | Self::Pool(rid) => {
                 if Self::Record(rid).ownership_in(records) == OwnershipKind::LinearProtocol {
                     OwnershipKind::LinearProtocol
@@ -187,7 +193,11 @@ impl Ty {
     pub const fn ownership(self) -> OwnershipKind {
         match self {
             Self::FrameBuffer(_) | Self::HostArenaLease => OwnershipKind::LinearProtocol,
-            Self::Arena(_) | Self::Pool(_) | Self::OwnByteBuf => OwnershipKind::AffineRaii,
+            Self::Arena(_)
+            | Self::ArenaScalar(_)
+            | Self::ArenaHandle(_)
+            | Self::Pool(_)
+            | Self::OwnByteBuf => OwnershipKind::AffineRaii,
             _ => OwnershipKind::Copy,
         }
     }

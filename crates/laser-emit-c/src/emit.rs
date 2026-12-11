@@ -18,8 +18,9 @@ use std::path::Path;
 use std::process::Command;
 
 use laser_ir::*;
-use laser_syntax::{BinOp, ParamMode, UnaryOp};
+use laser_syntax::{BinOp, UnaryOp};
 
+use crate::ffi::{c_param_ty, c_ty, emit_c_header, emit_rust_ffi, is_large_in_record};
 use crate::rt_h::LASER_RT_H;
 
 #[derive(Copy, Clone, Debug)]
@@ -315,7 +316,9 @@ impl<'a> CEmitter<'a> {
         self.emit_fn_sig(f);
         self.c.push_str(" {\n");
 
-        // Zero-initialize all non-param locals at function scope (Alive2 `undef`-free rule!).
+        // Zero-initialize non-param locals (Alive2 `undef`-free rule!).
+        // For `LaserArena` (which owns a 1 KiB SBO inline buffer), initialize ONLY its header
+        // fields so `DropLocal` before `arena_new` is safe WITHOUT memsetting 1 KiB on entry!
         for l in &f.locals {
             if l.is_param {
                 continue;
@@ -324,7 +327,11 @@ impl<'a> CEmitter<'a> {
             if ty_s == "void" {
                 continue;
             }
-            let _ = writeln!(self.c, "    {ty_s} l_{} = {init};", l.id.0, init = c_zero_init(l.ty));
+            if matches!(l.ty, Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_)) {
+                let _ = writeln!(self.c, "    {ty_s} l_{}; l_{}.data = NULL; l_{}.len = 0u; l_{}.cap = 0u;", l.id.0, l.id.0, l.id.0, l.id.0);
+            } else {
+                let _ = writeln!(self.c, "    {ty_s} l_{} = {};", l.id.0, c_zero_init(l.ty));
+            }
         }
 
         // Entry `requires:` boundary checks (always emitted on exported entry points!).
@@ -437,6 +444,257 @@ impl<'a> CEmitter<'a> {
                         dst.0, slice.0
                     );
                 }
+                IrStmt::SliceReadLe {
+                    dst,
+                    slice,
+                    index,
+                    width,
+                    signed,
+                    unchecked,
+                    ..
+                } => {
+                    let idx_s = self.emit_checked_expr(index, f, indent);
+                    if !*unchecked || self.opts.force_all_checks {
+                        self.checks_emitted += 1;
+                        let _ = writeln!(
+                            self.c,
+                            "{pad}if ((uint64_t)(uint32_t)({idx_s}) + {width}u > (uint64_t)l_{}.len) return LASER_TRAP_BOUNDS;",
+                            slice.0
+                        );
+                    } else {
+                        self.checks_elided += 1;
+                    }
+                    let helper = match (*width, *signed) {
+                        (2, false) => "laser_read_u16_le",
+                        (2, true) => "laser_read_i16_le",
+                        (4, false) => "laser_read_u32_le",
+                        (4, true) => "laser_read_i32_le",
+                        _ => "laser_read_u64_le",
+                    };
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}l_{} = {helper}(l_{}.ptr, (uint32_t)({idx_s}));",
+                        dst.0, slice.0
+                    );
+                }
+                IrStmt::ArenaNew {
+                    dst,
+                    elem,
+                    budget_bytes,
+                    ..
+                } => {
+                    let b_s = self.emit_checked_expr(budget_bytes, f, indent);
+                    let ety = c_ty(*elem, self.module);
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}laser_arena_init(&l_{}, (LaserLayoutDesc){{ (uint32_t)sizeof({ety}), (uint32_t)_Alignof({ety}), NULL }}, (size_t)({b_s}));",
+                        dst.0
+                    );
+                }
+                IrStmt::ArenaPush {
+                    dst, arena, value, ..
+                } => {
+                    let vs = self.emit_checked_expr(value, f, indent);
+                    let ety_ir = value.ty();
+                    if ety_ir == Ty::Scalar(ScalarTy::U8) {
+                        if let Some(d) = dst {
+                            let _ = writeln!(self.c, "{pad}l_{} = laser_arena_push_u8(&l_{}, (uint8_t)({vs}));", d.0, arena.0);
+                        } else {
+                            let _ = writeln!(self.c, "{pad}(void)laser_arena_push_u8(&l_{}, (uint8_t)({vs}));", arena.0);
+                        }
+                    } else if ety_ir == Ty::Scalar(ScalarTy::U32) {
+                        if let Some(d) = dst {
+                            let _ = writeln!(self.c, "{pad}l_{} = laser_arena_push_u32(&l_{}, (uint32_t)({vs}));", d.0, arena.0);
+                        } else {
+                            let _ = writeln!(self.c, "{pad}(void)laser_arena_push_u32(&l_{}, (uint32_t)({vs}));", arena.0);
+                        }
+                    } else {
+                        let ety = c_ty(ety_ir, self.module);
+                        let tid = self.next_tmp();
+                        let _ = writeln!(self.c, "{pad}{ety} _ap_{tid} = {vs};");
+                        let _ = writeln!(
+                            self.c,
+                            "{pad}void *_apr_{tid} = laser_arena_push(&l_{}, &_ap_{tid});",
+                            arena.0
+                        );
+                        if let Some(d) = dst {
+                            let _ = writeln!(self.c, "{pad}l_{} = (_apr_{tid} != NULL);", d.0);
+                        }
+                    }
+                }
+                IrStmt::ArenaGet {
+                    dst,
+                    arena,
+                    index,
+                    unchecked,
+                    ..
+                } => {
+                    let idx_s = self.emit_checked_expr(index, f, indent);
+                    let arena_ptr = if self.is_ptr_param(*arena, f) {
+                        format!("l_{}", arena.0)
+                    } else {
+                        format!("&l_{}", arena.0)
+                    };
+                    let arena_len = if self.is_ptr_param(*arena, f) {
+                        format!("l_{}->len", arena.0)
+                    } else {
+                        format!("l_{}.len", arena.0)
+                    };
+                    if !*unchecked || self.opts.force_all_checks {
+                        self.checks_emitted += 1;
+                        let _ = writeln!(
+                            self.c,
+                            "{pad}if ((uint32_t)({idx_s}) >= {arena_len}) return LASER_TRAP_BOUNDS;"
+                        );
+                    } else {
+                        self.checks_elided += 1;
+                    }
+                    let dty = f.locals[dst.0 as usize].ty;
+                    if dty == Ty::Scalar(ScalarTy::U8) {
+                        let _ = writeln!(
+                            self.c,
+                            "{pad}l_{} = laser_arena_get_u8({arena_ptr}, (uint32_t)({idx_s}));",
+                            dst.0
+                        );
+                    } else if dty == Ty::Scalar(ScalarTy::U32) {
+                        let _ = writeln!(
+                            self.c,
+                            "{pad}l_{} = laser_arena_get_u32({arena_ptr}, (uint32_t)({idx_s}));",
+                            dst.0
+                        );
+                    } else {
+                        let ety = c_ty(dty, self.module);
+                        let tid = self.next_tmp();
+                        let _ = writeln!(
+                            self.c,
+                            "{pad}const void *_ag_{tid} = laser_arena_slot_const({arena_ptr}, (uint32_t)({idx_s}));"
+                        );
+                        let _ = writeln!(
+                            self.c,
+                            "{pad}memcpy(&l_{}, _ag_{tid}, sizeof({ety}));",
+                            dst.0
+                        );
+                    }
+                }
+                IrStmt::ArenaSet {
+                    arena,
+                    index,
+                    value,
+                    unchecked,
+                    ..
+                } => {
+                    let idx_s = self.emit_checked_expr(index, f, indent);
+                    let vs = self.emit_checked_expr(value, f, indent);
+                    if !*unchecked || self.opts.force_all_checks {
+                        self.checks_emitted += 1;
+                        let _ = writeln!(
+                            self.c,
+                            "{pad}if ((uint32_t)({idx_s}) >= l_{}.len) return LASER_TRAP_BOUNDS;",
+                            arena.0
+                        );
+                    } else {
+                        self.checks_elided += 1;
+                    }
+                    let ety = c_ty(value.ty(), self.module);
+                    let tid = self.next_tmp();
+                    let _ = writeln!(self.c, "{pad}{ety} _asv_{tid} = {vs};");
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}void *_as_{tid} = laser_arena_slot(&l_{}, (uint32_t)({idx_s}));",
+                        arena.0
+                    );
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}memcpy(_as_{tid}, &_asv_{tid}, sizeof({ety}));"
+                    );
+                }
+                IrStmt::PoolNew { dst, elem, cap, .. } => {
+                    let cap_s = self.emit_checked_expr(cap, f, indent);
+                    let ety = self.module.record(*elem).name.clone();
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}(void)laser_pool_init(&l_{}, (LaserLayoutDesc){{ (uint32_t)sizeof({ety}), (uint32_t)_Alignof({ety}), NULL }}, (uint32_t)({cap_s}));",
+                        dst.0
+                    );
+                }
+                IrStmt::PoolInsert {
+                    dst, pool, value, ..
+                } => {
+                    let vs = self.emit_checked_expr(value, f, indent);
+                    let ety = c_ty(value.ty(), self.module);
+                    let tid = self.next_tmp();
+                    let _ = writeln!(self.c, "{pad}{ety} _piv_{tid} = {vs};");
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}if (!laser_pool_insert(&l_{}, &_piv_{tid}, &l_{})) {{ l_{}.idx = UINT32_MAX; l_{}.gen = 0u; }}",
+                        pool.0, dst.0, dst.0, dst.0
+                    );
+                }
+                IrStmt::PoolGet {
+                    dst, pool, handle, ..
+                } => {
+                    let hs = self.emit_checked_expr(handle, f, indent);
+                    let ety = c_ty(f.locals[dst.0 as usize].ty, self.module);
+                    let tid = self.next_tmp();
+                    self.checks_emitted += 1;
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}void *_pg_{tid} = laser_pool_get_mut(&l_{}, {hs});",
+                        pool.0
+                    );
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}if (_pg_{tid} == NULL) return LASER_TRAP_BOUNDS;"
+                    );
+                    let _ = writeln!(self.c, "{pad}memcpy(&l_{}, _pg_{tid}, sizeof({ety}));", dst.0);
+                }
+                IrStmt::PoolUpdate {
+                    pool,
+                    handle,
+                    value,
+                    ..
+                } => {
+                    let hs = self.emit_checked_expr(handle, f, indent);
+                    let vs = self.emit_checked_expr(value, f, indent);
+                    let ety = c_ty(value.ty(), self.module);
+                    let tid = self.next_tmp();
+                    self.checks_emitted += 1;
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}void *_pu_{tid} = laser_pool_get_mut(&l_{}, {hs});",
+                        pool.0
+                    );
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}if (_pu_{tid} == NULL) return LASER_TRAP_BOUNDS;"
+                    );
+                    let _ = writeln!(self.c, "{pad}{ety} _puv_{tid} = {vs};");
+                    let _ = writeln!(self.c, "{pad}memcpy(_pu_{tid}, &_puv_{tid}, sizeof({ety}));");
+                }
+                IrStmt::PoolRemove {
+                    dst, pool, handle, ..
+                } => {
+                    let hs = self.emit_checked_expr(handle, f, indent);
+                    if let Some(d) = dst {
+                        let _ = writeln!(
+                            self.c,
+                            "{pad}l_{} = laser_pool_remove(&l_{}, {hs});",
+                            d.0, pool.0
+                        );
+                    } else {
+                        let _ = writeln!(self.c, "{pad}(void)laser_pool_remove(&l_{}, {hs});", pool.0);
+                    }
+                }
+                IrStmt::PoolIsLive {
+                    dst, pool, handle, ..
+                } => {
+                    let hs = self.emit_checked_expr(handle, f, indent);
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}l_{} = (laser_pool_get_mut(&l_{}, {hs}) != NULL);",
+                        dst.0, pool.0
+                    );
+                }
                 IrStmt::If {
                     cond,
                     then_body,
@@ -444,7 +702,8 @@ impl<'a> CEmitter<'a> {
                     ..
                 } => {
                     let cond_s = self.emit_checked_expr(cond, f, indent);
-                    let _ = writeln!(self.c, "{pad}if ({cond_s}) {{");
+                    let cond_trim = cond_s.strip_prefix('(').and_then(|s| s.strip_suffix(')')).unwrap_or(&cond_s);
+                    let _ = writeln!(self.c, "{pad}if ({cond_trim}) {{");
                     self.emit_stmts(then_body, f, indent + 1);
                     if !else_body.is_empty() {
                         let _ = writeln!(self.c, "{pad}}} else {{");
@@ -520,8 +779,12 @@ impl<'a> CEmitter<'a> {
                 } => {
                     let cf = self.module.func(*callee);
                     let mut cargs = Vec::new();
-                    for (_, a) in args {
-                        cargs.push(self.emit_checked_expr(a, f, indent));
+                    for (idx, (_, a)) in args.iter().enumerate() {
+                        let pass_by_ptr = cf.params.get(idx).is_some_and(|pid| {
+                            let pl = &cf.locals[pid.0 as usize];
+                            is_large_in_record(pl.ty, pl.mode, self.module)
+                        });
+                        cargs.push(self.emit_call_arg(a, pass_by_ptr, f, indent));
                     }
                     if let Some(d) = dst {
                         cargs.push(format!("&l_{}", d.0));
@@ -533,13 +796,20 @@ impl<'a> CEmitter<'a> {
                         cf.name,
                         cargs.join(", ")
                     );
-                    let _ = writeln!(self.c, "{pad}if (_st_{st} != LASER_OK) return _st_{st};");
+                    let _ = writeln!(self.c, "{pad}if (_st_{st} != LASER_OK) {{");
+                    self.emit_live_container_cleanup(f, indent + 1);
+                    let _ = writeln!(self.c, "{pad}    return _st_{st};");
+                    let _ = writeln!(self.c, "{pad}}}");
                 }
                 IrStmt::BuiltinCall { dst, name, args, .. } => {
                     if let Some(target_fn) = name.strip_prefix("__modcall_") {
+                        let imp_opt = self.module.imported_fns.iter().find(|im| im.name == target_fn);
                         let mut cargs = Vec::new();
-                        for (_, a) in args {
-                            cargs.push(self.emit_checked_expr(a, f, indent));
+                        for (idx, (_, a)) in args.iter().enumerate() {
+                            let pass_by_ptr = imp_opt.and_then(|im| im.params.get(idx)).is_some_and(
+                                |(_, m, t, _)| is_large_in_record(*t, *m, self.module),
+                            );
+                            cargs.push(self.emit_call_arg(a, pass_by_ptr, f, indent));
                         }
                         if let Some(d) = dst {
                             cargs.push(format!("&l_{}", d.0));
@@ -550,13 +820,16 @@ impl<'a> CEmitter<'a> {
                             "{pad}uint32_t _st_{st} = laser_{target_fn}({});",
                             cargs.join(", ")
                         );
-                        let _ = writeln!(self.c, "{pad}if (_st_{st} != LASER_OK) return _st_{st};");
+                        let _ = writeln!(self.c, "{pad}if (_st_{st} != LASER_OK) {{");
+                        self.emit_live_container_cleanup(f, indent + 1);
+                        let _ = writeln!(self.c, "{pad}    return _st_{st};");
+                        let _ = writeln!(self.c, "{pad}}}");
                     }
                 }
                 IrStmt::DropLocal { local, .. } => {
                     let ty = f.locals[local.0 as usize].ty;
                     match ty {
-                        Ty::Arena(_) => {
+                        Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => {
                             let _ = writeln!(self.c, "{pad}laser_arena_drop(&l_{});", local.0);
                         }
                         Ty::Pool(_) => {
@@ -584,6 +857,53 @@ impl<'a> CEmitter<'a> {
                 }
                 IrStmt::Continue(_) => {
                     let _ = writeln!(self.c, "{pad}continue;");
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn is_ptr_param(&self, lid: LocalId, f: &IrFunction) -> bool {
+        let l = &f.locals[lid.0 as usize];
+        l.is_param && is_large_in_record(l.ty, l.mode, self.module)
+    }
+
+    fn emit_call_arg(
+        &mut self,
+        arg: &PureExpr,
+        pass_by_ptr: bool,
+        f: &IrFunction,
+        indent: usize,
+    ) -> String {
+        if !pass_by_ptr {
+            return self.emit_checked_expr(arg, f, indent);
+        }
+        if let PureExpr::Local(lid, _, _) = arg {
+            if self.is_ptr_param(*lid, f) {
+                return format!("l_{}", lid.0);
+            }
+            return format!("&l_{}", lid.0);
+        }
+        let pad = "    ".repeat(indent);
+        let vs = self.emit_checked_expr(arg, f, indent);
+        let ty = c_ty(arg.ty(), self.module);
+        let tid = self.next_tmp();
+        let _ = writeln!(self.c, "{pad}{ty} _arg_{tid} = {vs};");
+        format!("&_arg_{tid}")
+    }
+
+    fn emit_live_container_cleanup(&mut self, f: &IrFunction, indent: usize) {
+        let pad = "    ".repeat(indent);
+        for l in f.locals.iter().rev() {
+            if l.is_param {
+                continue;
+            }
+            match l.ty {
+                Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => {
+                    let _ = writeln!(self.c, "{pad}laser_arena_drop(&l_{});", l.id.0);
+                }
+                Ty::Pool(_) => {
+                    let _ = writeln!(self.c, "{pad}laser_pool_drop(&l_{});", l.id.0);
                 }
                 _ => {}
             }
@@ -621,16 +941,50 @@ impl<'a> CEmitter<'a> {
                 );
                 format!("((LaserSliceU8){{ _bs_{tid}, {n}u }})")
             }
-            PureExpr::Local(lid, _, _) => format!("l_{}", lid.0),
+            PureExpr::Local(lid, _, _) => {
+                if self.is_ptr_param(*lid, f) {
+                    format!("(*l_{})", lid.0)
+                } else {
+                    format!("l_{}", lid.0)
+                }
+            }
             PureExpr::SliceLen { slice, .. } => format!("l_{}.len", slice.0),
+            PureExpr::ContainerLen { container, .. } => {
+                if self.is_ptr_param(*container, f) {
+                    format!("l_{}->len", container.0)
+                } else {
+                    format!("l_{}.len", container.0)
+                }
+            }
+            PureExpr::Cast {
+                expr,
+                to,
+                sign_ext_bits,
+                ..
+            } => {
+                let inner = self.emit_checked_expr(expr, f, indent);
+                if *sign_ext_bits == 8 {
+                    format!("((int32_t)(int8_t)(uint8_t)({inner}))")
+                } else if *sign_ext_bits == 16 {
+                    format!("((int32_t)(int16_t)(uint16_t)({inner}))")
+                } else {
+                    let ct = c_ty(Ty::Scalar(*to), self.module);
+                    format!("(({ct})({inner}))")
+                }
+            }
             PureExpr::FieldGet {
                 base,
                 record,
                 field_idx,
                 ..
             } => {
-                let b = self.emit_checked_expr(base, f, indent);
                 let fname = &self.module.record(*record).fields[*field_idx as usize].name;
+                if let PureExpr::Local(lid, _, _) = base.as_ref() {
+                    if self.is_ptr_param(*lid, f) {
+                        return format!("(l_{}->{fname})", lid.0);
+                    }
+                }
+                let b = self.emit_checked_expr(base, f, indent);
                 format!("({b}).{fname}")
             }
             PureExpr::Unary { op, expr, ty, .. } => {
@@ -804,367 +1158,11 @@ impl<'a> CEmitter<'a> {
     }
 }
 
-fn c_ty(ty: Ty, module: &IrModule) -> String {
-    match ty {
-        Ty::Scalar(ScalarTy::Unit) => "void".into(),
-        Ty::Scalar(ScalarTy::Bool) => "bool".into(),
-        Ty::Scalar(ScalarTy::U8) => "uint8_t".into(),
-        Ty::Scalar(ScalarTy::I32) => "int32_t".into(),
-        Ty::Scalar(ScalarTy::U32) => "uint32_t".into(),
-        Ty::Scalar(ScalarTy::I64) => "int64_t".into(),
-        Ty::Scalar(ScalarTy::U64) => "uint64_t".into(),
-        Ty::Scalar(ScalarTy::Usize) => "size_t".into(),
-        Ty::Scalar(ScalarTy::F32) => "float".into(),
-        Ty::Scalar(ScalarTy::F64) => "double".into(),
-        Ty::Record(rid) => module.record(rid).name.clone(),
-        Ty::Sum(sid) => module.sum(sid).name.clone(),
-        Ty::Slice { elem, writable } => match (elem, writable) {
-            (ScalarTy::U8, false) => "LaserSliceU8".into(),
-            (ScalarTy::U8, true) => "LaserMutSliceU8".into(),
-            (ScalarTy::U32, false) => "LaserSliceU32".into(),
-            (ScalarTy::U32, true) => "LaserMutSliceU32".into(),
-            (ScalarTy::I32, false) => "LaserSliceI32".into(),
-            (ScalarTy::I32, true) => "LaserMutSliceI32".into(),
-            (ScalarTy::U64, false) => "LaserSliceU64".into(),
-            (ScalarTy::U64, true) => "LaserMutSliceU64".into(),
-            (ScalarTy::F64, false) => "LaserSliceF64".into(),
-            (ScalarTy::F64, true) => "LaserMutSliceF64".into(),
-            _ => "LaserSliceU8".into(),
-        },
-        Ty::SlabView(rid) => format!("SlabView_{}", module.record(rid).name),
-        Ty::Arena(_) => "LaserArena".into(),
-        Ty::Pool(_) => "LaserPool".into(),
-        Ty::Handle(_) => "LaserHandle".into(),
-        _ => "uint64_t".into(),
-    }
-}
-
-fn c_param_ty(ty: Ty, _mode: ParamMode, module: &IrModule) -> String {
-    c_ty(ty, module)
-}
-
 fn c_zero_init(ty: Ty) -> &'static str {
     match ty {
         Ty::Scalar(ScalarTy::Bool) => "false",
         Ty::Scalar(ScalarTy::F32 | ScalarTy::F64) => "0.0",
         Ty::Scalar(_) => "0",
         _ => "{0}",
-    }
-}
-
-/// Emit public `@export_abi` C11 `.h` header from one single schema source (`LLP 0011.000 §6`).
-pub fn emit_c_header(module: &IrModule) -> String {
-    let mut h = String::new();
-    let guard = format!("LASER_MOD_{}_H", module.name.to_uppercase());
-    let _ = writeln!(h, "/* @generated by laserc — C11 ABI header for `{}` */", module.name);
-    let _ = writeln!(h, "#ifndef {guard}\n#define {guard}\n#include \"laser_rt.h\"\n");
-    for r in &module.records {
-        if r.export_abi || r.is_pub {
-            let _ = writeln!(h, "typedef struct {{");
-            for f in &r.fields {
-                let _ = writeln!(h, "    {} {};", c_ty(f.ty, module), f.name);
-            }
-            let _ = writeln!(h, "}} {};", r.name);
-            if r.layout_kind == LayoutKind::SlabIbslV1 {
-                let _ = writeln!(
-                    h,
-                    "#define {}_IBSL_STRIDE {}u\ntypedef struct {{ const {} *ptr; uint32_t len; }} SlabView_{};",
-                    r.name.to_uppercase(),
-                    r.size,
-                    r.name,
-                    r.name
-                );
-            }
-            h.push('\n');
-        }
-    }
-    for f in &module.functions {
-        if f.export_abi {
-            let _ = write!(h, "uint32_t laser_{}(", f.name);
-            let mut first = true;
-            for &pid in &f.params {
-                if !first {
-                    h.push_str(", ");
-                }
-                first = false;
-                let l = &f.locals[pid.0 as usize];
-                let _ = write!(h, "{} {}", c_param_ty(l.ty, l.mode, module), l.name);
-            }
-            if f.ret_ty != Ty::Scalar(ScalarTy::Unit) {
-                if !first {
-                    h.push_str(", ");
-                }
-                let _ = write!(h, "{} *out_ret", c_ty(f.ret_ty, module));
-            }
-            h.push_str(");\n");
-        }
-    }
-    let _ = writeln!(h, "\n#endif /* {guard} */");
-    h
-}
-
-/// Emit matching Rust `#[repr(C)]` + Class-1 safe FFI wrapper bindings (`.rs`) from the exact
-/// same `TypedIR` schema (`LLP 0011.000 §6`, `LLP 0014 §1.2`).
-///
-/// Class-1 exports (synchronous, non-retaining, zero callbacks, `no_gc` or pure scalar/slice)
-/// receive sound safe Rust wrappers (`&[T]`, `&mut [T]`, `Result<Ret, LaserError>`). Any
-/// `@export_abi` function whose signature cannot be enforced soundly in safe Rust (e.g., raw
-/// pointer or unmodeled Class-2 handle) emits an explicit `unsafe fn` wrapper — never a dishonest
-/// safe wrapper!
-pub fn emit_rust_ffi(module: &IrModule) -> String {
-    let mut rs = String::new();
-    let _ = writeln!(
-        rs,
-        "// @generated by laserc — Rust FFI bindings for `{}` (LLP 0011.000 §6, LLP 0014 §1.2)",
-        module.name
-    );
-    rs.push_str("#[allow(dead_code, non_camel_case_types, clippy::too_many_arguments)]\n");
-    rs.push_str("pub mod ffi {\n\n");
-    rs.push_str(
-        "#[derive(Copy, Clone, Debug, Eq, PartialEq)]\n\
-         pub enum LaserError {\n\
-             BoundsTrap,\n\
-             OverflowTrap,\n\
-             DivZeroTrap,\n\
-             ContractViolation,\n\
-             FuelExhausted,\n\
-             Fail(u32),\n\
-             UnknownStatus(u32),\n\
-         }\n\n\
-         impl LaserError {\n\
-             #[inline]\n\
-             pub fn from_status(st: u32) -> Result<(), Self> {\n\
-                 match st {\n\
-                     0 => Ok(()),\n\
-                     1 => Err(Self::BoundsTrap),\n\
-                     2 => Err(Self::OverflowTrap),\n\
-                     3 => Err(Self::DivZeroTrap),\n\
-                     4 => Err(Self::ContractViolation),\n\
-                     5 => Err(Self::FuelExhausted),\n\
-                     other if other >= 6 => Err(Self::Fail(other - 6)),\n\
-                     other => Err(Self::UnknownStatus(other)),\n\
-                 }\n\
-             }\n\
-         }\n\n\
-         #[repr(C)]\n\
-         #[derive(Copy, Clone, Debug)]\n\
-         pub struct LaserSlice<T> {\n\
-             pub ptr: *const T,\n\
-             pub len: u32,\n\
-         }\n\n\
-         #[repr(C)]\n\
-         #[derive(Copy, Clone, Debug)]\n\
-         pub struct LaserMutSlice<T> {\n\
-             pub ptr: *mut T,\n\
-             pub len: u32,\n\
-         }\n\n",
-    );
-
-    for r in &module.records {
-        if r.export_abi || r.is_pub {
-            let _ = writeln!(
-                rs,
-                "#[repr(C)]\n#[derive(Copy, Clone, Debug, Default, PartialEq)]\npub struct {} {{",
-                r.name
-            );
-            for f in &r.fields {
-                let _ = writeln!(rs, "    pub {}: {},", f.name, rust_abi_ty(f.ty, module));
-            }
-            rs.push_str("}\n");
-            if r.layout_kind == LayoutKind::SlabIbslV1 {
-                let _ = writeln!(
-                    rs,
-                    "pub const {}_IBSL_STRIDE: usize = {};",
-                    r.name.to_uppercase(),
-                    r.size
-                );
-            }
-            if r.size > 0 {
-                let _ = writeln!(
-                    rs,
-                    "const _: () = assert!(core::mem::size_of::<{}>() == {});\n",
-                    r.name, r.size
-                );
-            } else {
-                rs.push('\n');
-            }
-        }
-    }
-
-    for s in &module.sums {
-        if s.is_pub && s.variants.iter().all(|v| v.fields.is_empty()) {
-            let _ = writeln!(rs, "#[repr(u32)]\n#[derive(Copy, Clone, Debug, Eq, PartialEq)]\npub enum {} {{", s.name);
-            for v in &s.variants {
-                let _ = writeln!(rs, "    {} = {},", v.name, v.tag);
-            }
-            rs.push_str("}\n\n");
-        }
-    }
-
-    rs.push_str("unsafe extern \"C\" {\n");
-    for f in &module.functions {
-        if f.export_abi {
-            let _ = write!(rs, "    pub fn laser_{}(", f.name);
-            let mut first = true;
-            for &pid in &f.params {
-                if !first {
-                    rs.push_str(", ");
-                }
-                first = false;
-                let l = &f.locals[pid.0 as usize];
-                let _ = write!(rs, "{}: {}", l.name, rust_abi_ty(l.ty, module));
-            }
-            if f.ret_ty != Ty::Scalar(ScalarTy::Unit) {
-                if !first {
-                    rs.push_str(", ");
-                }
-                let _ = write!(rs, "out_ret: *mut {}", rust_abi_ty(f.ret_ty, module));
-            }
-            rs.push_str(") -> u32;\n");
-        }
-    }
-    rs.push_str("}\n\n");
-
-    // Emit safe Class-1 Rust wrappers (`LLP 0014 §1.2`) for every synchronous non-retaining export.
-    for f in &module.functions {
-        if !f.export_abi {
-            continue;
-        }
-        let class1_safe = is_class1_safe_export(f, module);
-        let qual = if class1_safe { "pub fn" } else { "pub unsafe fn" };
-        let _ = write!(rs, "{qual} {}(", f.name);
-        let mut first = true;
-        for &pid in &f.params {
-            if !first {
-                rs.push_str(", ");
-            }
-            first = false;
-            let l = &f.locals[pid.0 as usize];
-            let _ = write!(rs, "{}: {}", l.name, rust_safe_param_ty(l.ty, module));
-        }
-        let ret_rust = if f.ret_ty == Ty::Scalar(ScalarTy::Unit) {
-            "()".to_string()
-        } else {
-            rust_abi_ty(f.ret_ty, module)
-        };
-        let _ = writeln!(rs, ") -> Result<{ret_rust}, LaserError> {{");
-
-        let mut call_args = Vec::new();
-        for &pid in &f.params {
-            let l = &f.locals[pid.0 as usize];
-            match l.ty {
-                Ty::Slice { writable: false, .. } | Ty::SlabView(_) => {
-                    let _ = writeln!(
-                        rs,
-                        "    let _len_{0} = u32::try_from({0}.len()).map_err(|_| LaserError::OverflowTrap)?;",
-                        l.name
-                    );
-                    call_args.push(format!(
-                        "LaserSlice {{ ptr: {0}.as_ptr(), len: _len_{0} }}",
-                        l.name
-                    ));
-                }
-                Ty::Slice { writable: true, .. } => {
-                    let _ = writeln!(
-                        rs,
-                        "    let _len_{0} = u32::try_from({0}.len()).map_err(|_| LaserError::OverflowTrap)?;",
-                        l.name
-                    );
-                    call_args.push(format!(
-                        "LaserMutSlice {{ ptr: {0}.as_mut_ptr(), len: _len_{0} }}",
-                        l.name
-                    ));
-                }
-                _ => call_args.push(l.name.clone()),
-            }
-        }
-
-        if f.ret_ty != Ty::Scalar(ScalarTy::Unit) {
-            let _ = writeln!(rs, "    let mut out_ret = <{ret_rust} as Default>::default();");
-            call_args.push("&mut out_ret as *mut _".into());
-        }
-        let _ = writeln!(
-            rs,
-            "    let st = unsafe {{ laser_{}({}) }};",
-            f.name,
-            call_args.join(", ")
-        );
-        rs.push_str("    LaserError::from_status(st)?;\n");
-        if f.ret_ty != Ty::Scalar(ScalarTy::Unit) {
-            rs.push_str("    Ok(out_ret)\n");
-        } else {
-            rs.push_str("    Ok(())\n");
-        }
-        rs.push_str("}\n\n");
-    }
-
-    rs.push_str("} // mod ffi\npub use ffi::*;\n");
-    rs
-}
-
-fn is_class1_safe_export(f: &IrFunction, module: &IrModule) -> bool {
-    if f.facets.may_gc || f.facets.raw {
-        return false;
-    }
-    let param_ok = f.params.iter().all(|pid| {
-        let ty = f.locals[pid.0 as usize].ty;
-        is_class1_param_ty(ty, &module.records)
-    });
-    let ret_ok = is_class1_ret_ty(f.ret_ty, &module.records);
-    param_ok && ret_ok
-}
-
-fn is_class1_param_ty(ty: Ty, records: &[RecordDef]) -> bool {
-    match ty {
-        Ty::Scalar(_) | Ty::Slice { .. } | Ty::SlabView(_) => true,
-        Ty::Record(_) => ty.ownership_in(records) == OwnershipKind::Copy,
-        _ => false,
-    }
-}
-
-fn is_class1_ret_ty(ty: Ty, records: &[RecordDef]) -> bool {
-    match ty {
-        Ty::Scalar(_) => true,
-        Ty::Record(_) => ty.ownership_in(records) == OwnershipKind::Copy,
-        _ => false,
-    }
-}
-
-fn rust_safe_param_ty(ty: Ty, module: &IrModule) -> String {
-    match ty {
-        Ty::Slice { elem, writable: false } => {
-            format!("&[{}]", rust_abi_ty(Ty::Scalar(elem), module))
-        }
-        Ty::Slice { elem, writable: true } => {
-            format!("&mut [{}]", rust_abi_ty(Ty::Scalar(elem), module))
-        }
-        Ty::SlabView(rid) => format!("&[{}]", module.record(rid).name),
-        other => rust_abi_ty(other, module),
-    }
-}
-
-fn rust_abi_ty(ty: Ty, module: &IrModule) -> String {
-    match ty {
-        Ty::Scalar(ScalarTy::Bool) => "bool".into(),
-        Ty::Scalar(ScalarTy::U8) => "u8".into(),
-        Ty::Scalar(ScalarTy::I32) => "i32".into(),
-        Ty::Scalar(ScalarTy::U32) => "u32".into(),
-        Ty::Scalar(ScalarTy::I64) => "i64".into(),
-        Ty::Scalar(ScalarTy::U64) => "u64".into(),
-        Ty::Scalar(ScalarTy::Usize) => "usize".into(),
-        Ty::Scalar(ScalarTy::F32) => "f32".into(),
-        Ty::Scalar(ScalarTy::F64) => "f64".into(),
-        Ty::Record(rid) => module.record(rid).name.clone(),
-        Ty::Sum(sid) => module.sum(sid).name.clone(),
-        Ty::Slice { elem, writable } => {
-            let e = rust_abi_ty(Ty::Scalar(elem), module);
-            if writable {
-                format!("LaserMutSlice<{e}>")
-            } else {
-                format!("LaserSlice<{e}>")
-            }
-        }
-        Ty::SlabView(rid) => format!("LaserSlice<{}>", module.record(rid).name),
-        _ => "u64".into(),
     }
 }

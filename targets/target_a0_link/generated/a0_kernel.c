@@ -164,6 +164,33 @@ static inline bool laser_bytes_eq_at(const uint8_t *ptr, uint32_t off, const uin
     return memcmp(ptr + off, needle, (size_t)nlen) == 0;
 }
 
+/* Strict-aliasing-clean little-endian slice reads (`LLP 0014 §2 A2`). */
+static inline uint32_t laser_read_u16_le(const uint8_t *ptr, uint32_t off) {
+    uint16_t v = 0u;
+    memcpy(&v, ptr + off, sizeof(v));
+    return (uint32_t)v;
+}
+static inline int32_t laser_read_i16_le(const uint8_t *ptr, uint32_t off) {
+    int16_t v = 0;
+    memcpy(&v, ptr + off, sizeof(v));
+    return (int32_t)v;
+}
+static inline uint32_t laser_read_u32_le(const uint8_t *ptr, uint32_t off) {
+    uint32_t v = 0u;
+    memcpy(&v, ptr + off, sizeof(v));
+    return v;
+}
+static inline int32_t laser_read_i32_le(const uint8_t *ptr, uint32_t off) {
+    int32_t v = 0;
+    memcpy(&v, ptr + off, sizeof(v));
+    return v;
+}
+static inline uint64_t laser_read_u64_le(const uint8_t *ptr, uint32_t off) {
+    uint64_t v = 0u;
+    memcpy(&v, ptr + off, sizeof(v));
+    return v;
+}
+
 /* ============================================================================
  * Tier-2 Layout-Descriptor Generics Runtime (`LLP 0011 §3.2`, `LLP 0013.000`,
  * `LLP 0013.006`): single-compiled chunked `Arena` + generational `Pool`!
@@ -179,72 +206,136 @@ typedef struct {
     LaserDropFn drop_fn; /* NULL for trivial/POD types -> O(1) bulk free! */
 } LaserLayoutDesc;
 
-typedef struct LaserArenaChunk {
-    struct LaserArenaChunk *next;
-    uint32_t used;
-    uint32_t cap;
-    uint8_t  data[];
-} LaserArenaChunk;
-
 typedef struct {
-    LaserLayoutDesc  desc;
-    LaserArenaChunk *head;
-    uint32_t         len;
-    size_t           bytes_budget;
-    size_t           bytes_used;
+    LaserLayoutDesc desc;
+    uint8_t        *data;
+    uint32_t        len;
+    uint32_t        cap;
+    size_t          bytes_budget;
+    size_t          bytes_used;
+    _Alignas(16) uint8_t inline_buf[1024]; /* zero-malloc SBO for small/medium arenas! */
 } LaserArena;
+
+static inline uint32_t laser_arena_stride(LaserLayoutDesc desc) {
+    uint32_t sz = desc.elem_size == 0u ? 1u : desc.elem_size;
+    uint32_t al = desc.elem_align == 0u ? 1u : desc.elem_align;
+    return (sz + al - 1u) & ~(al - 1u);
+}
 
 static inline void laser_arena_init(LaserArena *a, LaserLayoutDesc desc, size_t budget) {
     a->desc = desc;
-    a->head = NULL;
+    uint32_t stride = laser_arena_stride(desc);
+    a->data = a->inline_buf;
     a->len = 0u;
+    a->cap = stride <= sizeof(a->inline_buf) ? (uint32_t)(sizeof(a->inline_buf) / stride) : 0u;
     a->bytes_budget = budget;
     a->bytes_used = 0u;
 }
 
-static inline void *laser_arena_push(LaserArena *a, const void *elem) {
-    const uint32_t chunk_bytes = 16384u; /* 16 KiB Immix/Cyclone chunk */
-    uint32_t sz = a->desc.elem_size == 0u ? 1u : a->desc.elem_size;
-    uint32_t al = a->desc.elem_align == 0u ? 1u : a->desc.elem_align;
-    uint32_t stride = (sz + al - 1u) & ~(al - 1u);
-    if (a->head == NULL || a->head->used + stride > a->head->cap) {
-        uint32_t cap = stride > chunk_bytes ? stride : chunk_bytes;
-        size_t alloc_sz = sizeof(LaserArenaChunk) + (size_t)cap;
-        if (a->bytes_budget != 0u && a->bytes_used + alloc_sz > a->bytes_budget) {
-            return NULL; /* budget-capped OOM! */
-        }
-        LaserArenaChunk *ch = (LaserArenaChunk *)calloc(1u, alloc_sz);
-        if (ch == NULL) return NULL;
-        ch->next = a->head;
-        ch->used = 0u;
-        ch->cap = cap;
-        a->head = ch;
-        a->bytes_used += alloc_sz;
+#if defined(__GNUC__) || defined(__clang__)
+#define LASER_NOINLINE __attribute__((noinline))
+#define LASER_ALWAYS_INLINE __attribute__((always_inline)) inline
+#else
+#define LASER_NOINLINE
+#define LASER_ALWAYS_INLINE inline
+#endif
+
+static LASER_NOINLINE void *laser_arena_push_slow(LaserArena *a, const void *elem, uint32_t sz, uint32_t stride) {
+    uint32_t new_cap = a->cap < 64u ? 64u : (a->cap <= UINT32_MAX / 2u ? a->cap * 2u : 0u);
+    if (new_cap == 0u) return NULL;
+    size_t alloc_sz = 0u;
+    if (!laser_mul_size_ok((size_t)new_cap, (size_t)stride, &alloc_sz)) return NULL;
+    if (a->bytes_budget != 0u && alloc_sz > a->bytes_budget) {
+        return NULL; /* budget-capped OOM! */
     }
-    void *slot = a->head->data + a->head->used;
+    uint8_t *next = NULL;
+    if (a->data == a->inline_buf) {
+        next = (uint8_t *)malloc(alloc_sz);
+        if (next == NULL) return NULL;
+        if (a->len > 0u) {
+            memcpy(next, a->inline_buf, (size_t)a->len * (size_t)stride);
+        }
+    } else {
+        next = (uint8_t *)realloc(a->data, alloc_sz);
+        if (next == NULL) return NULL;
+    }
+    a->data = next;
+    a->cap = new_cap;
+    a->bytes_used = alloc_sz;
+    void *slot = a->data + (size_t)a->len * (size_t)stride;
     memcpy(slot, elem, (size_t)sz);
-    a->head->used += stride;
     a->len += 1u;
     return slot;
 }
 
-static inline void laser_arena_drop(LaserArena *a) {
-    LaserArenaChunk *ch = a->head;
+static LASER_ALWAYS_INLINE void *laser_arena_push(LaserArena *a, const void *elem) {
     uint32_t sz = a->desc.elem_size == 0u ? 1u : a->desc.elem_size;
-    uint32_t al = a->desc.elem_align == 0u ? 1u : a->desc.elem_align;
-    uint32_t stride = (sz + al - 1u) & ~(al - 1u);
-    while (ch != NULL) {
-        LaserArenaChunk *nxt = ch->next;
-        if (a->desc.drop_fn != NULL) {
-            for (uint32_t off = 0u; off + stride <= ch->used; off += stride) {
-                a->desc.drop_fn(ch->data + off);
-            }
-        }
-        free(ch);
-        ch = nxt;
+    uint32_t stride = laser_arena_stride(a->desc);
+    if (__builtin_expect(a->len >= a->cap, 0)) {
+        return laser_arena_push_slow(a, elem, sz, stride);
     }
-    a->head = NULL;
+    void *slot = a->data + (size_t)a->len * (size_t)stride;
+    memcpy(slot, elem, (size_t)sz);
+    a->len += 1u;
+    return slot;
+}
+
+/* Fast typed scalar push/get avoiding dynamic stride math when element size/align is statically known! */
+static LASER_ALWAYS_INLINE bool laser_arena_push_u8(LaserArena *a, uint8_t v) {
+    if (__builtin_expect(a->len >= a->cap, 0)) {
+        return laser_arena_push_slow(a, &v, 1u, 1u) != NULL;
+    }
+    a->data[a->len++] = v;
+    return true;
+}
+static LASER_ALWAYS_INLINE bool laser_arena_push_u32(LaserArena *a, uint32_t v) {
+    if (__builtin_expect(a->len >= a->cap, 0)) {
+        return laser_arena_push_slow(a, &v, 4u, 4u) != NULL;
+    }
+    memcpy(a->data + (size_t)a->len * 4u, &v, 4u);
+    a->len += 1u;
+    return true;
+}
+static LASER_ALWAYS_INLINE uint8_t laser_arena_get_u8(const LaserArena *a, uint32_t idx) {
+    return a->data[idx];
+}
+static LASER_ALWAYS_INLINE uint32_t laser_arena_get_u32(const LaserArena *a, uint32_t idx) {
+    uint32_t v = 0u;
+    memcpy(&v, a->data + (size_t)idx * 4u, 4u);
+    return v;
+}
+
+static inline void *laser_arena_slot(LaserArena *a, uint32_t idx) {
+    if (idx >= a->len) return NULL;
+    uint32_t stride = laser_arena_stride(a->desc);
+    return a->data + (size_t)idx * (size_t)stride;
+}
+
+static inline const void *laser_arena_slot_const(const LaserArena *a, uint32_t idx) {
+    if (idx >= a->len) return NULL;
+    uint32_t stride = laser_arena_stride(a->desc);
+    return a->data + (size_t)idx * (size_t)stride;
+}
+
+static LASER_NOINLINE void laser_arena_drop_slow(LaserArena *a) {
+    if (a->desc.drop_fn != NULL) {
+        uint32_t stride = laser_arena_stride(a->desc);
+        for (uint32_t i = 0u; i < a->len; i++) {
+            a->desc.drop_fn(a->data + (size_t)i * (size_t)stride);
+        }
+    }
+    if (a->data != a->inline_buf) {
+        free(a->data);
+    }
+}
+
+static LASER_ALWAYS_INLINE void laser_arena_drop(LaserArena *a) {
+    if (__builtin_expect(a->data != NULL && (a->data != a->inline_buf || a->desc.drop_fn != NULL), 0)) {
+        laser_arena_drop_slow(a);
+    }
+    a->data = NULL;
     a->len = 0u;
+    a->cap = 0u;
     a->bytes_used = 0u;
 }
 
@@ -363,7 +454,7 @@ uint32_t laser_filter_messages(SlabView_MessageRow l_0, uint32_t l_1, double l_2
     for (l_5 = (uint32_t)(0u); l_5 < _end_0; l_5++) {
         l_6 = l_0.ptr[l_5];
         l_7 = l_6;
-        if ((((((l_7).channel_id) == (l_1))) && ((((l_7).score) >= (l_2))))) {
+        if (((((l_7).channel_id) == (l_1))) && ((((l_7).score) >= (l_2)))) {
             l_3.ptr[l_4] = (l_7).id;
             l_4 = ((l_4) + (1u));
         }
@@ -374,7 +465,7 @@ uint32_t laser_filter_messages(SlabView_MessageRow l_0, uint32_t l_1, double l_2
 
 uint32_t laser_check_ibsl_magic(LaserSliceU8 l_0, bool *out_ret) {
     bool l_1 = false;
-    if (((l_0.len) < (64u))) {
+    if ((l_0.len) < (64u)) {
         *out_ret = false;
         return LASER_OK;
     }
@@ -393,15 +484,21 @@ uint32_t laser_test_a0_ibsl_magic(bool *out_ret) {
     bool l_5 = false;
     static const uint8_t _bs_2[64] = {73u, 66u, 83u, 76u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u};
     uint32_t _st_3 = laser_check_ibsl_magic(((LaserSliceU8){ _bs_2, 64u }), &l_0);
-    if (_st_3 != LASER_OK) return _st_3;
+    if (_st_3 != LASER_OK) {
+        return _st_3;
+    }
     l_1 = l_0;
     static const uint8_t _bs_4[64] = {78u, 79u, 80u, 69u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u, 99u, 100u, 101u, 102u, 48u, 49u, 50u, 51u, 52u, 53u, 54u, 55u, 56u, 57u, 97u, 98u};
     uint32_t _st_5 = laser_check_ibsl_magic(((LaserSliceU8){ _bs_4, 64u }), &l_2);
-    if (_st_5 != LASER_OK) return _st_5;
+    if (_st_5 != LASER_OK) {
+        return _st_5;
+    }
     l_3 = l_2;
     static const uint8_t _bs_6[4] = {73u, 66u, 83u, 76u};
     uint32_t _st_7 = laser_check_ibsl_magic(((LaserSliceU8){ _bs_6, 4u }), &l_4);
-    if (_st_7 != LASER_OK) return _st_7;
+    if (_st_7 != LASER_OK) {
+        return _st_7;
+    }
     l_5 = l_4;
     *out_ret = ((((l_1) && ((!(l_3))))) && ((!(l_5))));
     return LASER_OK;

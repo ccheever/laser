@@ -132,13 +132,62 @@ impl<'a> Elaborator<'a> {
                         span: *sp,
                     });
                 } else if let Some(f) = iface.functions.get(sym) {
+                    let remap_ty = |ty: Ty, rmap: &BTreeMap<String, RecordId>, smap: &BTreeMap<String, SumId>| -> Ty {
+                        match ty {
+                            Ty::Record(rid) => iface
+                                .record_names
+                                .get(rid.0 as usize)
+                                .and_then(|n| rmap.get(n).copied())
+                                .map(Ty::Record)
+                                .unwrap_or(ty),
+                            Ty::Sum(sid) => iface
+                                .sum_names
+                                .get(sid.0 as usize)
+                                .and_then(|n| smap.get(n).copied())
+                                .map(Ty::Sum)
+                                .unwrap_or(ty),
+                            Ty::SlabView(rid) => iface
+                                .record_names
+                                .get(rid.0 as usize)
+                                .and_then(|n| rmap.get(n).copied())
+                                .map(Ty::SlabView)
+                                .unwrap_or(ty),
+                            Ty::Handle(rid) => iface
+                                .record_names
+                                .get(rid.0 as usize)
+                                .and_then(|n| rmap.get(n).copied())
+                                .map(Ty::Handle)
+                                .unwrap_or(ty),
+                            Ty::Arena(rid) => iface
+                                .record_names
+                                .get(rid.0 as usize)
+                                .and_then(|n| rmap.get(n).copied())
+                                .map(Ty::Arena)
+                                .unwrap_or(ty),
+                            Ty::Pool(rid) => iface
+                                .record_names
+                                .get(rid.0 as usize)
+                                .and_then(|n| rmap.get(n).copied())
+                                .map(Ty::Pool)
+                                .unwrap_or(ty),
+                            other => other,
+                        }
+                    };
                     let idx = self.imported_fns.len();
                     self.imported_fn_by_name.insert(sym.clone(), idx);
+                    let params = f
+                        .params
+                        .iter()
+                        .map(|(n, m, t, p)| {
+                            (n.clone(), *m, remap_ty(*t, &self.record_by_name, &self.sum_by_name), *p)
+                        })
+                        .collect();
+                    let ret_ty = remap_ty(f.ret_ty, &self.record_by_name, &self.sum_by_name);
                     self.imported_fns.push(ImportedFnMeta {
                         module: iface.name.clone(),
                         name: f.name.clone(),
-                        params: f.params.clone(),
-                        ret_ty: f.ret_ty,
+                        params,
+                        ret_ty,
                         facets: f.facets,
                     });
                 }
@@ -419,6 +468,8 @@ impl<'a> Elaborator<'a> {
                 },
                 "Arena" => match args.first().map(|a| self.resolve_type(a, ParamMode::In)) {
                     Some(Ty::Record(rid)) => Ty::Arena(rid),
+                    Some(Ty::Scalar(s)) => Ty::ArenaScalar(s),
+                    Some(Ty::Handle(rid)) => Ty::ArenaHandle(rid),
                     _ => Ty::Hole,
                 },
                 "Ptr32" => match args.first().map(|a| self.resolve_type(a, ParamMode::In)) {
@@ -633,6 +684,68 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     );
                     self.lower_with_block(binding, expr, body, Some(dst), *wspan, out);
                     return;
+                }
+                // Direct `var a: Arena[T] = arena_new(budget)` / `var p: Pool[T] = pool_new(cap)`
+                // constructs directly into the named local (avoiding a double-ownership temp!).
+                if let Expr::Call { callee, args, span: cspan } = value {
+                    if let Expr::Ident(cname, _) = callee.as_ref() {
+                        if cname == "arena_new" {
+                            let budget = args
+                                .first()
+                                .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                                .unwrap_or(PureExpr::Int(0, Ty::Scalar(ScalarTy::U32), *cspan));
+                            let final_ty = expected.unwrap_or(Ty::ArenaScalar(ScalarTy::U32));
+                            let elem = match final_ty {
+                                Ty::Arena(rid) => Ty::Record(rid),
+                                Ty::ArenaScalar(sc) => Ty::Scalar(sc),
+                                Ty::ArenaHandle(rid) => Ty::Handle(rid),
+                                _ => Ty::Scalar(ScalarTy::U32),
+                            };
+                            let dst = self.alloc_local(
+                                name.clone(),
+                                final_ty,
+                                *is_mut,
+                                false,
+                                false,
+                                ParamMode::In,
+                                *span,
+                            );
+                            out.push(IrStmt::ArenaNew {
+                                dst,
+                                elem,
+                                budget_bytes: budget,
+                                span: *span,
+                            });
+                            return;
+                        }
+                        if cname == "pool_new" {
+                            let cap = args
+                                .first()
+                                .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                                .unwrap_or(PureExpr::Int(64, Ty::Scalar(ScalarTy::U32), *cspan));
+                            let final_ty = expected.unwrap_or(Ty::Hole);
+                            let rid = match final_ty {
+                                Ty::Pool(r) => r,
+                                _ => RecordId(0),
+                            };
+                            let dst = self.alloc_local(
+                                name.clone(),
+                                final_ty,
+                                *is_mut,
+                                false,
+                                false,
+                                ParamMode::In,
+                                *span,
+                            );
+                            out.push(IrStmt::PoolNew {
+                                dst,
+                                elem: rid,
+                                cap,
+                                span: *span,
+                            });
+                            return;
+                        }
+                    }
                 }
                 let pexpr = self.lower_expr_to_pure(value, expected, out);
                 let final_ty = expected.unwrap_or_else(|| pexpr.ty());

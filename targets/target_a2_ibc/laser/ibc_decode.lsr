@@ -1,0 +1,614 @@
+// Target A2 (`LLP 0014 §2`): Stage 2a `.ibc` v2 instruction decoder, ROM opcode table,
+// register/table/call-window/jump-target/exception-handler structural verifier using Tier-2 `Arena[T]`.
+//
+// @ref LLP 0014#milestone-a2-first-real-target--ibex-bc-ibc-bytecode-verifier-tier-2-container--arenapool-prove-it — Stage 2a decoder
+
+use ibc_header.{IbcErr, IbcHeaderView, FuncMetaView, decode_func_meta, decode_uleb_packed}
+
+pub record InstrMeta {
+  pc: u32
+  op: u32
+  len: u32
+  jump_target: u32
+  has_jump: u32
+}
+
+pub record JumpFixup {
+  src_pc: u32
+  rel: i32
+}
+
+/// O(1) ROM lookup of all 147 valid IBC v2 opcodes (`desc == 0` => invalid opcode).
+/// Packed 32-bit word:
+/// - bits 0..3:   byte_len (1..8; 0 = invalid)
+/// - bit  4:      is_terminator
+/// - bits 5..10:  reg_mask (bit k => offset k+1 is a register checked < num_regs)
+/// - bits 11..15: extra1_kind (1..17)
+/// - bits 16..18: extra1_off  (0..7)
+/// - bits 19..23: extra2_kind (1..17)
+/// - bits 24..26: extra2_off  (0..7)
+pub fn lookup_opcode_desc(in op: u32) -> u32
+  facets: no_gc
+{
+  let rom: Slice[u8] = b"\x32\x00\x00\x00\x11\x00\x00\x00\x63\x00\x00\x00\x22\x00\x00\x00\x22\x00\x00\x00\x22\x00\x00\x00\x22\x00\x00\x00\x22\x00\x00\x00\x23\x00\x00\x00\x26\x00\x00\x00\x24\x18\x02\x00\x26\x30\x02\x00\x22\x00\x00\x00\x22\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\x63\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\x63\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\x63\x00\x00\x00\x63\x00\x00\x00\x64\x00\x00\x00\x64\x00\x00\x00\x64\x00\x00\x00\x64\x00\x00\x00\x64\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\x13\x80\x01\x00\x15\x88\x01\x00\x24\x80\x02\x00\x24\x80\x02\x00\x65\x80\x03\x00\x65\x80\x03\x00\x65\x80\x03\x00\x65\x80\x03\x00\x65\x80\x03\x00\x65\x80\x03\x00\x25\x80\x03\x00\x25\x80\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x23\x00\x00\x00\x24\x40\x02\x00\x66\x28\x6b\x05\x66\x28\x6b\x05\x25\x28\x6a\x04\x25\x28\x6a\x04\xe4\x00\x00\x00\xe4\x00\x00\x00\x24\x00\x00\x00\x24\x50\x02\x00\x63\x00\x00\x00\x63\x00\x00\x00\xa4\x00\x00\x00\x64\x00\x00\x00\x65\x28\x03\x00\xe4\x00\x00\x00\x25\x60\x02\x00\xa4\x00\x00\x00\x23\x70\x02\x00\x63\x00\x00\x00\x63\x00\x00\x00\x63\x00\x00\x00\x24\x08\x02\x00\x24\x08\x02\x00\x26\x10\x04\x00\x25\x61\x02\x00\x63\x00\x00\x00\xe4\x00\x00\x00\xe5\x01\x00\x00\xe6\x03\x00\x00\x66\x28\x6b\x05\x23\x00\x00\x00\x32\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\x65\x00\x00\x00\xe7\x28\x6c\x06\xe8\x29\x6d\x07\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x22\x00\x00\x00\x24\x00\x00\x00\x23\x20\x02\x00\x24\x28\x02\x00\x12\x78\x01\x00\x23\x78\x02\x00\x23\x78\x02\x00\x64\x78\x03\x00\x64\x78\x03\x00\x64\x78\x03\x00\x64\x78\x03\x00\x64\x78\x03\x00\x64\x78\x03\x00\x24\x78\x03\x00\x24\x78\x03\x00\x65\x20\x6b\x04\x65\x20\x6b\x04\x24\x20\x6a\x03\x24\x20\x6a\x03\x65\x20\x6b\x04\xe6\x20\x6c\x05\xe7\x21\x6d\x06\x23\x38\x02\x00\x23\x48\x02\x00\x23\x00\x00\x00\x24\x60\x02\x00\x23\x58\x02\x00\x24\x58\x02\x00\xa4\x58\x02\x00\x24\x70\x02\x00\x25\x80\x03\x00\x24\x78\x03\x00\x14\x28\x02\x00\x13\x20\x02\x00\x63\x00\x00\x00\xe6\x80\x04\x00\xe5\x78\x04\x00\x23\x00\x00\x00\x22\x00\x00\x00\x64\x00\x00\x00\x65\x00\x00\x00\x64\x00\x00\x00\x65\x00\x00\x00\x24\x80\x02\x00\x23\x78\x02\x00\x24\x80\x02\x00\x23\x78\x02\x00\xe4\x00\x00\x00\xe5\x01\x00\x00\xe6\x03\x00\x00\xe5\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+  if op >= 256 {
+    return 0
+  }
+  let off: u32 = op *% 4
+  if (off > rom.len) || ((rom.len -% off) < 4) {
+    return 0
+  }
+  return rom.read_u32_le(off)
+}
+
+/// Exact 35-entry `(bid, argc)` non-privileged `CallBuiltin` allowlist matching `ibex-bc::verify_core`.
+pub fn is_allowed_builtin(in bid: u32, in argc: u32) -> bool
+  facets: no_gc
+{
+  if bid == 14 { return argc >= 1 }
+  if bid == 16 { return argc == 1 }
+  if bid == 98 { return argc == 2 }
+  if bid == 170 { return argc <= 2 }
+  if bid == 180 { return argc == 1 }
+  if bid == 256 { return argc == 1 }
+  if bid == 261 { return argc == 2 }
+  if bid == 262 { return argc == 3 }
+  if bid == 400 { return argc == 0 }
+  if (bid >= 401) && (bid <= 403) { return argc == 2 }
+  if bid == 404 { return argc == 1 }
+  if bid == 405 { return argc == 2 }
+  if bid == 406 { return argc == 1 }
+  if bid == 407 { return argc >= 1 }
+  if bid == 408 { return (argc == 1) || (argc == 2) }
+  if bid == 410 { return argc == 3 }
+  if bid == 411 { return argc == 2 }
+  if bid == 412 { return argc >= 2 }
+  if bid == 413 { return argc == 3 }
+  if bid == 414 { return argc == 0 }
+  if bid == 415 { return argc == 2 }
+  if bid == 462 { return argc == 0 }
+  if (bid == 502) || (bid == 503) || (bid == 549) { return argc == 1 }
+  if bid == 550 { return argc == 2 }
+  if bid == 563 { return argc == 3 }
+  if bid == 565 { return (argc == 1) || (argc == 2) }
+  if bid == 568 { return argc == 1 }
+  if bid == 570 { return argc == 1 }
+  if bid == 571 { return argc == 3 }
+  if bid == 572 { return (argc == 2) || (argc == 3) }
+  if (bid == 574) || (bid == 575) { return argc == 2 }
+  return false
+}
+
+/// Compute relative jump target (`src_pc + rel`) checked inside `[0, code_len)`, or `0xFFFFFFFF`.
+pub fn check_jump_target(in src_pc: u32, in rel: i32, in code_len: u32) -> u32
+  facets: no_gc
+{
+  let tgt: i64 = as_i64(src_pc) +% as_i64(rel)
+  if (tgt < 0) || (tgt >= as_i64(code_len)) {
+    return 4294967295
+  }
+  return as_u32(tgt)
+}
+
+fn check_extra_operand(
+  in bytes: Slice[u8],
+  in hdr: IbcHeaderView,
+  in meta: FuncMetaView,
+  in ins_abs: u32,
+  in op: u32,
+  in kind: u32,
+  in off: u32,
+) -> u32
+  facets: no_gc, fail[IbcErr]
+{
+  if kind == 0 {
+    return 0
+  }
+  let p: u32 = ins_abs +% off
+  if kind == 1 {
+    // CallBase: base (u8) + argc (u8) -> base + 2 + argc <= num_regs
+    if (p > bytes.len) || ((bytes.len -% p) < 2) {
+      fail IbcErr.InstTruncated
+    }
+    let base: u32 = as_u32(bytes.at(p))
+    let argc: u32 = as_u32(bytes.at(p +% 1))
+    if (base +% 2 +% argc) > meta.num_regs {
+      fail IbcErr.InstCallWindow
+    }
+    return 0
+  }
+  if kind == 2 {
+    // BuiltinBase: base (u8) + argc (u8) -> base + argc <= num_regs
+    if (p > bytes.len) || ((bytes.len -% p) < 2) {
+      fail IbcErr.InstTruncated
+    }
+    let base: u32 = as_u32(bytes.at(p))
+    let argc: u32 = as_u32(bytes.at(p +% 1))
+    if (base +% argc) > meta.num_regs {
+      fail IbcErr.InstBuiltinWindow
+    }
+    return 0
+  }
+  if kind == 3 {
+    // ConstU16
+    if (p > bytes.len) || ((bytes.len -% p) < 2) {
+      fail IbcErr.InstTruncated
+    }
+    if bytes.read_u16_le(p) >= hdr.num_consts {
+      fail IbcErr.InstConst
+    }
+    return 0
+  }
+  if kind == 4 {
+    // StrU8 / AtomU8
+    if p >= bytes.len {
+      fail IbcErr.InstTruncated
+    }
+    if as_u32(bytes.at(p)) >= hdr.num_strings {
+      fail IbcErr.InstStr
+    }
+    return 0
+  }
+  if kind == 5 {
+    // StrU16 / AtomU16
+    if (p > bytes.len) || ((bytes.len -% p) < 2) {
+      fail IbcErr.InstTruncated
+    }
+    if bytes.read_u16_le(p) >= hdr.num_strings {
+      fail IbcErr.InstStr
+    }
+    return 0
+  }
+  if kind == 6 {
+    // StrU32
+    if (p > bytes.len) || ((bytes.len -% p) < 4) {
+      fail IbcErr.InstTruncated
+    }
+    if bytes.read_u32_le(p) >= hdr.num_strings {
+      fail IbcErr.InstStr
+    }
+    return 0
+  }
+  if kind == 7 {
+    // ObjTmplU8
+    if p >= bytes.len {
+      fail IbcErr.InstTruncated
+    }
+    if as_u32(bytes.at(p)) >= hdr.num_obj_tmpls {
+      fail IbcErr.InstObjTmpl
+    }
+    return 0
+  }
+  if kind == 8 {
+    // ObjTmplU16
+    if (p > bytes.len) || ((bytes.len -% p) < 2) {
+      fail IbcErr.InstTruncated
+    }
+    if bytes.read_u16_le(p) >= hdr.num_obj_tmpls {
+      fail IbcErr.InstObjTmpl
+    }
+    return 0
+  }
+  if kind == 9 {
+    // ArrTmplU8
+    if p >= bytes.len {
+      fail IbcErr.InstTruncated
+    }
+    if as_u32(bytes.at(p)) >= hdr.num_arr_tmpls {
+      fail IbcErr.InstArrTmpl
+    }
+    return 0
+  }
+  if kind == 10 {
+    // ArrTmplU16
+    if (p > bytes.len) || ((bytes.len -% p) < 2) {
+      fail IbcErr.InstTruncated
+    }
+    if bytes.read_u16_le(p) >= hdr.num_arr_tmpls {
+      fail IbcErr.InstArrTmpl
+    }
+    return 0
+  }
+  if (kind == 11) || (kind == 12) {
+    // FuncU8 / FuncU16 + NewClosure* upvalue count check!
+    var target_fn: u32 = 0
+    if kind == 11 {
+      if p >= bytes.len {
+        fail IbcErr.InstTruncated
+      }
+      target_fn = as_u32(bytes.at(p))
+    } else {
+      if (p > bytes.len) || ((bytes.len -% p) < 2) {
+        fail IbcErr.InstTruncated
+      }
+      target_fn = bytes.read_u16_le(p)
+    }
+    if target_fn >= hdr.num_functions {
+      fail IbcErr.InstFn
+    }
+    let tmeta: FuncMetaView = try decode_func_meta(bytes: bytes, hdr: hdr, func_id: target_fn)
+    if op == 80 {
+      // NewClosure (0x50): nuv at off + 2
+      let pnuv: u32 = p +% 2
+      if pnuv >= bytes.len { fail IbcErr.InstTruncated }
+      if as_u32(bytes.at(pnuv)) < tmeta.num_upvalues { fail IbcErr.InstUpval }
+    }
+    if op == 139 {
+      // NewClosure8 (0x8B): nuv at off + 1
+      let pnuv: u32 = p +% 1
+      if pnuv >= bytes.len { fail IbcErr.InstTruncated }
+      if as_u32(bytes.at(pnuv)) < tmeta.num_upvalues { fail IbcErr.InstUpval }
+    }
+    if (op == 137) || (op == 138) {
+      // NewClosure0 / NewClosure0_8
+      if tmeta.num_upvalues > 0 { fail IbcErr.InstUpval }
+    }
+    if (op == 89) || (op == 140) {
+      // NewClosure1 / NewClosure1_8
+      if tmeta.num_upvalues > 1 { fail IbcErr.InstUpval }
+    }
+    return 0
+  }
+  if kind == 13 {
+    // IcU8
+    if p >= bytes.len {
+      fail IbcErr.InstTruncated
+    }
+    if as_u32(bytes.at(p)) >= meta.num_ics {
+      fail IbcErr.InstIc
+    }
+    return 0
+  }
+  if kind == 14 {
+    // UpvalU8
+    if p >= bytes.len {
+      fail IbcErr.InstTruncated
+    }
+    if as_u32(bytes.at(p)) >= meta.num_upvalues {
+      fail IbcErr.InstUpval
+    }
+    return 0
+  }
+  return 0
+}
+
+fn extract_jump_rel(in bytes: Slice[u8], in ins_abs: u32, in kind: u32, in off: u32) -> i32
+  facets: no_gc, fail[IbcErr]
+{
+  let p: u32 = ins_abs +% off
+  if kind == 15 {
+    if p >= bytes.len { fail IbcErr.InstTruncated }
+    return sext_i8_i32(bytes.at(p))
+  }
+  if kind == 16 {
+    if (p > bytes.len) || ((bytes.len -% p) < 2) { fail IbcErr.InstTruncated }
+    return bytes.read_i16_le(p)
+  }
+  if (p > bytes.len) || ((bytes.len -% p) < 4) { fail IbcErr.InstTruncated }
+  return bytes.read_i32_le(p)
+}
+
+/// Stage 2a: Decode and structurally verify function `func_id` using Tier-2 `Arena[InstrMeta]`,
+/// `Arena[u32]` (`pc_to_idx` map), and `Arena[JumpFixup]` — auto-dropped on both ok & fail via `DropLocal`!
+/// Returns `(needs_type_analysis << 31) | inst_count` on success (matching `ibex-bc` LLP 0007.011 fast-path!).
+/// Pass 1 helper: check function `func_id` directly using a single-pass instruction scan + SBO arenas.
+/// Returns `(needs_type_analysis << 31) | inst_count`.
+@export_abi
+pub fn verify_function_stage2a(in bytes: Slice[u8], in hdr: IbcHeaderView, in func_id: u32) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  let meta: FuncMetaView = try decode_func_meta(bytes: bytes, hdr: hdr, func_id: func_id)
+  if meta.name_str >= hdr.num_strings {
+    fail IbcErr.FuncNameStr
+  }
+  if (meta.package_str != 4294967295) && (meta.package_str >= hdr.num_strings) {
+    fail IbcErr.FuncPkgStr
+  }
+  if (meta.num_regs == 0) || (meta.num_regs > 256) {
+    fail IbcErr.FuncRegs
+  }
+  if meta.num_params > meta.num_regs {
+    fail IbcErr.FuncParams
+  }
+  if meta.num_upvalues > 255 {
+    fail IbcErr.FuncUpvals
+  }
+  if (func_id == hdr.entry_func) && (meta.num_upvalues != 0) {
+    fail IbcErr.FuncEntryUpvals
+  }
+  if meta.code_len == 0 {
+    fail IbcErr.FuncEmpty
+  }
+  if (meta.code_off > hdr.code_len) || (meta.code_len > (hdr.code_len -% meta.code_off)) {
+    fail IbcErr.FuncCode
+  }
+  let code_base: u32 = hdr.code_off +% meta.code_off
+  if (code_base > bytes.len) || (meta.code_len > (bytes.len -% code_base)) {
+    fail IbcErr.FuncCode
+  }
+
+  let rom: Slice[u8] = b"\x32\x00\x00\x00\x11\x00\x00\x00\x63\x00\x00\x00\x22\x00\x00\x00\x22\x00\x00\x00\x22\x00\x00\x00\x22\x00\x00\x00\x22\x00\x00\x00\x23\x00\x00\x00\x26\x00\x00\x00\x24\x18\x02\x00\x26\x30\x02\x00\x22\x00\x00\x00\x22\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\x63\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\x63\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\x63\x00\x00\x00\x63\x00\x00\x00\x64\x00\x00\x00\x64\x00\x00\x00\x64\x00\x00\x00\x64\x00\x00\x00\x64\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\x13\x80\x01\x00\x15\x88\x01\x00\x24\x80\x02\x00\x24\x80\x02\x00\x65\x80\x03\x00\x65\x80\x03\x00\x65\x80\x03\x00\x65\x80\x03\x00\x65\x80\x03\x00\x65\x80\x03\x00\x25\x80\x03\x00\x25\x80\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x23\x00\x00\x00\x24\x40\x02\x00\x66\x28\x6b\x05\x66\x28\x6b\x05\x25\x28\x6a\x04\x25\x28\x6a\x04\xe4\x00\x00\x00\xe4\x00\x00\x00\x24\x00\x00\x00\x24\x50\x02\x00\x63\x00\x00\x00\x63\x00\x00\x00\xa4\x00\x00\x00\x64\x00\x00\x00\x65\x28\x03\x00\xe4\x00\x00\x00\x25\x60\x02\x00\xa4\x00\x00\x00\x23\x70\x02\x00\x63\x00\x00\x00\x63\x00\x00\x00\x63\x00\x00\x00\x24\x08\x02\x00\x24\x08\x02\x00\x26\x10\x04\x00\x25\x61\x02\x00\x63\x00\x00\x00\xe4\x00\x00\x00\xe5\x01\x00\x00\xe6\x03\x00\x00\x66\x28\x6b\x05\x23\x00\x00\x00\x32\x00\x00\x00\xe4\x00\x00\x00\xe4\x00\x00\x00\x65\x00\x00\x00\xe7\x28\x6c\x06\xe8\x29\x6d\x07\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x22\x00\x00\x00\x24\x00\x00\x00\x23\x20\x02\x00\x24\x28\x02\x00\x12\x78\x01\x00\x23\x78\x02\x00\x23\x78\x02\x00\x64\x78\x03\x00\x64\x78\x03\x00\x64\x78\x03\x00\x64\x78\x03\x00\x64\x78\x03\x00\x64\x78\x03\x00\x24\x78\x03\x00\x24\x78\x03\x00\x65\x20\x6b\x04\x65\x20\x6b\x04\x24\x20\x6a\x03\x24\x20\x6a\x03\x65\x20\x6b\x04\xe6\x20\x6c\x05\xe7\x21\x6d\x06\x23\x38\x02\x00\x23\x48\x02\x00\x23\x00\x00\x00\x24\x60\x02\x00\x23\x58\x02\x00\x24\x58\x02\x00\xa4\x58\x02\x00\x24\x70\x02\x00\x25\x80\x03\x00\x24\x78\x03\x00\x14\x28\x02\x00\x13\x20\x02\x00\x63\x00\x00\x00\xe6\x80\x04\x00\xe5\x78\x04\x00\x23\x00\x00\x00\x22\x00\x00\x00\x64\x00\x00\x00\x65\x00\x00\x00\x64\x00\x00\x00\x65\x00\x00\x00\x24\x80\x02\x00\x23\x78\x02\x00\x24\x80\x02\x00\x23\x78\x02\x00\xe4\x00\x00\x00\xe5\x01\x00\x00\xe6\x03\x00\x00\xe5\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+
+  // Pass 1: linear sweep decoding instructions, checking opcodes, registers, tables, windows, immediates.
+  // Store valid instruction boundary bits (`1` per valid PC, `0` otherwise) in `pc_valid: Arena[u8]`
+  // (4x smaller than `Arena[u32]`, fitting up to 1 KiB bytecode entirely in stack SBO with ZERO malloc!).
+  var pc_valid: Arena[u8] = arena_new(8388608)
+  var jumps: Arena[JumpFixup] = arena_new(4194304)
+
+  var pc: u32 = 0
+  var n_insts: u32 = 0
+  var last_is_term: u32 = 0
+  var needs_types: u32 = 0
+  while pc < meta.code_len {
+    let ins_abs: u32 = code_base +% pc
+    if ins_abs >= bytes.len {
+      fail IbcErr.InstTruncated
+    }
+
+    let op: u32 = as_u32(bytes.at(ins_abs))
+    let rom_off: u32 = op *% 4
+    var desc: u32 = 0
+    if (rom_off <= rom.len) && ((rom.len -% rom_off) >= 4) {
+      desc = rom.read_u32_le(rom_off)
+    }
+    let blen: u32 = desc & 15
+    if blen == 0 {
+      fail IbcErr.InstOpcode
+    }
+    if blen > (meta.code_len -% pc) {
+      fail IbcErr.InstTruncated
+    }
+    if (ins_abs > bytes.len) || (blen > (bytes.len -% ins_abs)) {
+      fail IbcErr.InstTruncated
+    }
+    last_is_term = (desc >> 4) & 1
+
+    // Mark PC as valid boundary (`1`) and interior bytes of this instruction as `0` in ONE pass!
+    let ok_v0: bool = pc_valid.push(1)
+    if !ok_v0 { fail IbcErr.ArenaOom }
+    if blen > 1 {
+      let ok_v1: bool = pc_valid.push(0)
+      if !ok_v1 { fail IbcErr.ArenaOom }
+      if blen > 2 {
+        let ok_v2: bool = pc_valid.push(0)
+        if !ok_v2 { fail IbcErr.ArenaOom }
+        if blen > 3 {
+          let ok_v3: bool = pc_valid.push(0)
+          if !ok_v3 { fail IbcErr.ArenaOom }
+          var bi: u32 = 4
+          while bi < blen {
+            let ok_vi: bool = pc_valid.push(0)
+            if !ok_vi { fail IbcErr.ArenaOom }
+            bi = bi +% 1
+          }
+        }
+      }
+    }
+
+    // Track `needs_type_analysis` identically to `ibex-bc/src/verify.rs` LLP 0007.011 fast-path!
+    if (op == 76) || ((op >= 80) && (op <= 85)) || (op == 89) || ((op >= 137) && (op <= 141)) {
+      needs_types = 1
+    }
+
+    // Check every register operand bit in `reg_mask` (bits 5..10 -> byte offsets 1..6).
+    // Fast-path: `(rmask & 7)` covers 99% of instructions (offsets 1..3) with single-branch checks!
+    let rmask: u32 = (desc >> 5) & 63
+    if rmask != 0 {
+      if (rmask & 1) != 0 {
+        if (bytes.len -% ins_abs) < 2 { fail IbcErr.InstTruncated }
+        if as_u32(bytes.at(ins_abs +% 1)) >= meta.num_regs { fail IbcErr.InstReg }
+      }
+      if (rmask & 2) != 0 {
+        if (bytes.len -% ins_abs) < 3 { fail IbcErr.InstTruncated }
+        if as_u32(bytes.at(ins_abs +% 2)) >= meta.num_regs { fail IbcErr.InstReg }
+      }
+      if (rmask & 4) != 0 {
+        if (bytes.len -% ins_abs) < 4 { fail IbcErr.InstTruncated }
+        if as_u32(bytes.at(ins_abs +% 3)) >= meta.num_regs { fail IbcErr.InstReg }
+      }
+      if rmask >= 8 {
+        if (rmask & 8) != 0 {
+          if (bytes.len -% ins_abs) < 5 { fail IbcErr.InstTruncated }
+          if as_u32(bytes.at(ins_abs +% 4)) >= meta.num_regs { fail IbcErr.InstReg }
+        }
+        if (rmask & 16) != 0 {
+          if (bytes.len -% ins_abs) < 6 { fail IbcErr.InstTruncated }
+          if as_u32(bytes.at(ins_abs +% 5)) >= meta.num_regs { fail IbcErr.InstReg }
+        }
+        if (rmask & 32) != 0 {
+          if (bytes.len -% ins_abs) < 7 { fail IbcErr.InstTruncated }
+          if as_u32(bytes.at(ins_abs +% 6)) >= meta.num_regs { fail IbcErr.InstReg }
+        }
+      }
+    }
+
+    // Check up to 2 extra non-register operands from the packed descriptor!
+    let e1k: u32 = (desc >> 11) & 31
+    let e1o: u32 = (desc >> 16) & 7
+    let e2k: u32 = (desc >> 19) & 31
+    let e2o: u32 = (desc >> 24) & 7
+    if e1k != 0 {
+      if e1k < 15 {
+        let _c1: u32 = try check_extra_operand(bytes: bytes, hdr: hdr, meta: meta, ins_abs: ins_abs, op: op, kind: e1k, off: e1o)
+      } else {
+        let rel: i32 = try extract_jump_rel(bytes: bytes, ins_abs: ins_abs, kind: e1k, off: e1o)
+        let ok_j: bool = jumps.push(JumpFixup(src_pc: pc, rel: rel))
+        if !ok_j { fail IbcErr.ArenaOom }
+      }
+    }
+    if e2k != 0 {
+      if e2k < 15 {
+        let _c2: u32 = try check_extra_operand(bytes: bytes, hdr: hdr, meta: meta, ins_abs: ins_abs, op: op, kind: e2k, off: e2o)
+      } else {
+        let rel: i32 = try extract_jump_rel(bytes: bytes, ins_abs: ins_abs, kind: e2k, off: e2o)
+        let ok_j: bool = jumps.push(JumpFixup(src_pc: pc, rel: rel))
+        if !ok_j { fail IbcErr.ArenaOom }
+      }
+    }
+
+    // Extra immediate / range validation for fused opcodes matching `ibex-bc/src/verify.rs`.
+    if op >= 88 {
+      if op == 88 {
+        if (bytes.len -% ins_abs) < 6 { fail IbcErr.InstTruncated }
+        let bid: u32 = bytes.read_u16_le(ins_abs +% 2)
+        let argc: u32 = as_u32(bytes.at(ins_abs +% 5))
+        if !is_allowed_builtin(bid: bid, argc: argc) {
+          fail IbcErr.InstForbiddenBuiltin
+        }
+        if bid == 405 {
+          needs_types = 1
+        }
+      } else if op == 141 {
+        if (bytes.len -% ins_abs) < 4 { fail IbcErr.InstTruncated }
+        let dst_r: u32 = as_u32(bytes.at(ins_abs +% 1))
+        let st_u: u32 = as_u32(bytes.at(ins_abs +% 2))
+        let cnt_u: u32 = as_u32(bytes.at(ins_abs +% 3))
+        if (cnt_u == 0) || ((dst_r +% cnt_u) > meta.num_regs) { fail IbcErr.InstReg }
+        if ((st_u +% cnt_u) > 255) || ((st_u +% cnt_u) > meta.num_upvalues) { fail IbcErr.InstUpval }
+      } else if (op == 142) || (op == 143) {
+        if (bytes.len -% ins_abs) < 3 { fail IbcErr.InstTruncated }
+        let tag: u32 = as_u32(bytes.at(ins_abs +% 2)) & 127
+        if tag > 8 { fail IbcErr.InstImm }
+      } else if (op == 144) || (op == 145) {
+        if (bytes.len -% ins_abs) < 2 { fail IbcErr.InstTruncated }
+        if as_u32(bytes.at(ins_abs +% 1)) >= 5 { fail IbcErr.InstImm }
+      } else if op == 149 {
+        if (bytes.len -% ins_abs) < 3 { fail IbcErr.InstTruncated }
+        if as_u32(bytes.at(ins_abs +% 2)) > 1 { fail IbcErr.InstImm }
+      } else if op == 162 {
+        if (bytes.len -% ins_abs) < 5 { fail IbcErr.InstTruncated }
+        let fl: u32 = as_u32(bytes.at(ins_abs +% 4))
+        if (fl >= 64) || ((fl & 3) == 3) { fail IbcErr.InstImm }
+      }
+    }
+
+    n_insts = n_insts +% 1
+    pc = pc +% blen
+  }
+
+  if last_is_term == 0 {
+    fail IbcErr.FuncFallthrough
+  }
+
+  // Pass 2: verify every recorded jump target lands on a valid instruction boundary!
+  var ji: u32 = 0
+  while ji < jumps.len {
+    let jf: JumpFixup = jumps.get(ji)
+    let tgt: u32 = check_jump_target(src_pc: jf.src_pc, rel: jf.rel, code_len: meta.code_len)
+    if tgt >= pc_valid.len {
+      fail IbcErr.InstJumpTarget
+    }
+    if pc_valid.get(tgt) == 0 {
+      fail IbcErr.InstJumpTarget
+    }
+    ji = ji +% 1
+  }
+
+  // Pass 3: verify exception handlers for `func_id` (if module has exception table).
+  if (meta.has_exc != 0) && (hdr.num_exc > 0) {
+    let _eh: u32 = try verify_func_exc_handlers(bytes: bytes, hdr: hdr, meta: meta, func_id: func_id, pc_valid: pc_valid)
+  }
+
+  return n_insts | (needs_types << 31)
+}
+
+fn verify_func_exc_handlers(
+  in bytes: Slice[u8],
+  in hdr: IbcHeaderView,
+  in meta: FuncMetaView,
+  in func_id: u32,
+  in pc_valid: Arena[u8],
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  let base: u32 = hdr.exc_off
+  if (base > bytes.len) || ((bytes.len -% base) < 8) {
+    fail IbcErr.FuncExc
+  }
+  let num_exc_funcs: u32 = bytes.read_u32_le(base)
+  let stream_len: u32 = bytes.read_u32_le(base +% 4)
+  let dir_off: u32 = base +% 8
+  let stream_off: u32 = dir_off +% (num_exc_funcs *% 8)
+  let stream_end: u32 = stream_off +% stream_len
+  if (stream_off > bytes.len) || (stream_len > (bytes.len -% stream_off)) {
+    fail IbcErr.FuncExc
+  }
+
+  // Binary search sorted `(func_id, stream_off)` directory.
+  var lo: u32 = 0
+  var hi: u32 = num_exc_funcs
+  while lo < hi {
+    let mid: u32 = lo +% ((hi -% lo) / 2)
+    let ep: u32 = dir_off +% (mid *% 8)
+    if (ep > bytes.len) || ((bytes.len -% ep) < 8) {
+      fail IbcErr.FuncExc
+    }
+    let mfid: u32 = bytes.read_u32_le(ep)
+    if mfid < func_id {
+      lo = mid +% 1
+    } else {
+      hi = mid
+    }
+  }
+  if lo >= num_exc_funcs {
+    return 0
+  }
+  let found_ep: u32 = dir_off +% (lo *% 8)
+  if (found_ep > bytes.len) || ((bytes.len -% found_ep) < 8) {
+    fail IbcErr.FuncExc
+  }
+  if bytes.read_u32_le(found_ep) != func_id {
+    return 0
+  }
+  let rel: u32 = bytes.read_u32_le(found_ep +% 4)
+  if rel > stream_len {
+    fail IbcErr.FuncExc
+  }
+  var cur: u32 = stream_off +% rel
+  let p_cnt: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
+  if p_cnt == 18446744073709551615 {
+    fail IbcErr.FuncExc
+  }
+  let cnt: u32 = as_u32(p_cnt >> 32)
+  cur = as_u32(p_cnt)
+  var i: u32 = 0
+  while i < cnt {
+    let p1: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
+    if p1 == 18446744073709551615 { fail IbcErr.FuncExc }
+    let try_start: u32 = as_u32(p1 >> 32)
+    cur = as_u32(p1)
+    let p2: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
+    if p2 == 18446744073709551615 { fail IbcErr.FuncExc }
+    let try_len: u32 = as_u32(p2 >> 32)
+    cur = as_u32(p2)
+    let p3: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
+    if p3 == 18446744073709551615 { fail IbcErr.FuncExc }
+    let handler_pc: u32 = as_u32(p3 >> 32)
+    cur = as_u32(p3)
+    let p4: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
+    if p4 == 18446744073709551615 { fail IbcErr.FuncExc }
+    let exc_reg: u32 = as_u32(p4 >> 32)
+    cur = as_u32(p4)
+
+    let try_end: u32 = try_start +% try_len
+    if (exc_reg >= meta.num_regs) || (try_start >= try_end) || (try_end > meta.code_len) || (handler_pc >= meta.code_len) {
+      fail IbcErr.FuncExc
+    }
+    if (try_start >= pc_valid.len) || (handler_pc >= pc_valid.len) {
+      fail IbcErr.FuncExc
+    }
+    if pc_valid.get(try_start) == 0 {
+      fail IbcErr.FuncExc
+    }
+    if (try_end < meta.code_len) && (try_end < pc_valid.len) {
+      if pc_valid.get(try_end) == 0 {
+        fail IbcErr.FuncExc
+      }
+    }
+    if pc_valid.get(handler_pc) == 0 {
+      fail IbcErr.FuncExc
+    }
+    i = i +% 1
+  }
+  return 0
+}

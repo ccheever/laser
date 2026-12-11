@@ -5,13 +5,14 @@
 
 pub mod farkas;
 pub mod octagon;
+pub mod spec_audit;
 pub mod verify_t1;
 
 pub use farkas::{prove_farkas, verify_farkas_cert, FarkasCert, LinIneq};
 pub use octagon::{ClosedOctagon, UnclosedOctagon};
+pub use spec_audit::{audit_spec_vacuity, compute_spec_lock, stable_hex_hash};
 pub use verify_t1::{
-    audit_spec_vacuity, compute_spec_lock, stable_hex_hash, verify_module, FailurePriority,
-    FnVerifyReport, ResidualObligation, VerifyReport,
+    verify_module, FailurePriority, FnVerifyReport, ResidualObligation, VerifyReport,
 };
 
 #[cfg(test)]

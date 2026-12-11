@@ -1,0 +1,569 @@
+// Target A2 (`LLP 0014 §2`): Stage 1 `.ibc` v2 module header, strings, consts, code,
+// exception table, function metadata table, and debug section structural verifier.
+//
+// Zero `LASER_TRAP_*` sites: every slice read is preceded by an explicit bounds/overflow check
+// returning `fail IbcErr.*` that Tier-1 Octagons prove and delete!
+//
+// @ref LLP 0014#milestone-a2-first-real-target--ibex-bc-ibc-bytecode-verifier-tier-2-container--arenapool-prove-it — Stage 1 header verifier
+
+pub sum IbcErr {
+  HeaderTruncated,
+  HeaderMagic,
+  HeaderVersion,
+  HeaderFlags,
+  HeaderEntry,
+  HeaderPoolLimit,
+  HeaderOverflow,
+  HeaderBounds,
+  StringsEntry,
+  StringsUtf16Align,
+  ExcFuncId,
+  ExcOrder,
+  ExcDecode,
+  ExcCount,
+  ExcReg,
+  ExcOverflow,
+  ExcTotal,
+  FuncsOverflowIdx,
+  DebugTruncated,
+  DebugBounds,
+  DebugSourceFile,
+  DebugFuncSourceFile,
+  FuncId,
+  FuncNameStr,
+  FuncPkgStr,
+  FuncRegs,
+  FuncParams,
+  FuncUpvals,
+  FuncEntryUpvals,
+  FuncCode,
+  FuncEmpty,
+  InstOpcode,
+  InstTruncated,
+  InstReg,
+  InstCallWindow,
+  InstBuiltinWindow,
+  InstConst,
+  InstStr,
+  InstObjTmpl,
+  InstArrTmpl,
+  InstFn,
+  InstIc,
+  InstUpval,
+  InstImm,
+  InstForbiddenBuiltin,
+  FuncFallthrough,
+  InstJumpTarget,
+  FuncExc,
+  CfgTypeConflict,
+  ArenaOom,
+}
+
+@export_abi
+pub record IbcHeaderView {
+  flags: u32
+  num_functions: u32
+  entry_func: u32
+  strings_off: u32
+  num_strings: u32
+  consts_off: u32
+  num_consts: u32
+  obj_tmpls_off: u32
+  num_obj_tmpls: u32
+  arr_tmpls_off: u32
+  num_arr_tmpls: u32
+  funcs_off: u32
+  code_off: u32
+  code_len: u32
+  exc_off: u32
+  num_exc: u32
+  funcs_end: u32
+}
+
+@export_abi
+pub record FuncMetaView {
+  code_off: u32
+  code_len: u32
+  name_str: u32
+  num_regs: u32
+  num_params: u32
+  num_ics: u32
+  num_upvalues: u32
+  flags: u32
+  has_exc: u32
+  package_str: u32
+}
+
+/// Overflow-safe table range check: `off + count * stride <= total`.
+pub fn check_table_bounds(in total: u32, in off: u32, in count: u32, in stride: u32) -> u32
+  facets: no_gc, fail[IbcErr]
+{
+  let total64: u64 = as_u64(total)
+  let off64: u64 = as_u64(off)
+  let count64: u64 = as_u64(count)
+  let stride64: u64 = as_u64(stride)
+  if (stride64 != 0) && (count64 > (4294967295 / stride64)) {
+    fail IbcErr.HeaderOverflow
+  }
+  let span64: u64 = count64 *% stride64
+  if span64 > (total64 -% off64) {
+    fail IbcErr.HeaderBounds
+  }
+  if off64 > total64 {
+    fail IbcErr.HeaderBounds
+  }
+  let end64: u64 = off64 +% span64
+  if end64 > total64 {
+    fail IbcErr.HeaderBounds
+  }
+  return as_u32(end64)
+}
+
+/// Decode a ULEB128 varint at `pos` inside `[base, limit)`, returning `(val << 32) | next_pos`
+/// or `0xFFFFFFFF_FFFFFFFF` on truncation/overflow.
+pub fn decode_uleb_packed(in bytes: Slice[u8], in pos: u32, in limit: u32) -> u64
+  facets: fuel, no_gc
+{
+  var lim: u32 = limit
+  if lim > bytes.len {
+    lim = bytes.len
+  }
+  var cur: u32 = pos
+  var result: u32 = 0
+  var shift: u32 = 0
+  while cur < lim {
+    let b: u32 = as_u32(bytes.at(cur))
+    cur = cur +% 1
+    if (shift >= 32) || ((shift == 28) && ((b & 112) != 0)) {
+      return 18446744073709551615
+    }
+    let part: u32 = (b & 127) << shift
+    result = result | part
+    if (b & 128) == 0 {
+      return (as_u64(result) << 32) | as_u64(cur)
+    }
+    shift = shift +% 7
+  }
+  return 18446744073709551615
+}
+
+fn verify_strings_section(in bytes: Slice[u8], in strings_off: u32, in num_strings: u32) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  if num_strings == 0 {
+    return 0
+  }
+  if (strings_off > bytes.len) || ((bytes.len -% strings_off) < 8) {
+    fail IbcErr.HeaderBounds
+  }
+  let ov_count: u32 = bytes.read_u32_le(strings_off)
+  let data_len: u32 = bytes.read_u32_le(strings_off +% 4)
+  let dir_off: u32 = strings_off +% 8
+  let ov_off: u32 = try check_table_bounds(total: bytes.len, off: dir_off, count: num_strings, stride: 4)
+  let data_off: u32 = try check_table_bounds(total: bytes.len, off: ov_off, count: ov_count, stride: 8)
+  let _data_end: u32 = try check_table_bounds(total: bytes.len, off: data_off, count: data_len, stride: 1)
+
+  var sid: u32 = 0
+  while sid < num_strings {
+    let entry_off: u32 = dir_off +% (sid *% 4)
+    if (entry_off > bytes.len) || ((bytes.len -% entry_off) < 4) {
+      fail IbcErr.HeaderBounds
+    }
+    let w: u32 = bytes.read_u32_le(entry_off)
+    let is_two_byte: u32 = w & 1
+    let len_field: u32 = w >> 24
+    var rel_off: u32 = 0
+    var byte_len: u32 = 0
+    if len_field == 255 {
+      let ov_idx: u32 = (w >> 1) & 8388607
+      if ov_idx >= ov_count {
+        fail IbcErr.StringsEntry
+      }
+      let e_off: u32 = ov_off +% (ov_idx *% 8)
+      if (e_off > bytes.len) || ((bytes.len -% e_off) < 8) {
+        fail IbcErr.HeaderBounds
+      }
+      rel_off = bytes.read_u32_le(e_off)
+      byte_len = bytes.read_u32_le(e_off +% 4)
+    } else {
+      rel_off = (w >> 1) & 8388607
+      byte_len = len_field
+    }
+    if (rel_off > data_len) || (byte_len > (data_len -% rel_off)) {
+      fail IbcErr.StringsEntry
+    }
+    if (is_two_byte != 0) && ((byte_len & 1) != 0) {
+      fail IbcErr.StringsUtf16Align
+    }
+    sid = sid +% 1
+  }
+  return 0
+}
+
+fn verify_exc_section(in bytes: Slice[u8], in exc_off: u32, in num_exc: u32, in num_functions: u32) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  if num_exc == 0 {
+    return 0
+  }
+  if (exc_off > bytes.len) || ((bytes.len -% exc_off) < 8) {
+    fail IbcErr.HeaderBounds
+  }
+  let num_exc_funcs: u32 = bytes.read_u32_le(exc_off)
+  let stream_len: u32 = bytes.read_u32_le(exc_off +% 4)
+  let dir_off: u32 = exc_off +% 8
+  let stream_off: u32 = try check_table_bounds(total: bytes.len, off: dir_off, count: num_exc_funcs, stride: 8)
+  let stream_end: u32 = try check_table_bounds(total: bytes.len, off: stream_off, count: stream_len, stride: 1)
+
+  var has_prev: bool = false
+  var prev_fid: u32 = 0
+  var counted: u32 = 0
+  var i: u32 = 0
+  while i < num_exc_funcs {
+    let e_off: u32 = dir_off +% (i *% 8)
+    if (e_off > bytes.len) || ((bytes.len -% e_off) < 8) {
+      fail IbcErr.HeaderBounds
+    }
+    let fid: u32 = bytes.read_u32_le(e_off)
+    let rel: u32 = bytes.read_u32_le(e_off +% 4)
+    if fid >= num_functions {
+      fail IbcErr.ExcFuncId
+    }
+    if has_prev && (fid <= prev_fid) {
+      fail IbcErr.ExcOrder
+    }
+    has_prev = true
+    prev_fid = fid
+    if rel > stream_len {
+      fail IbcErr.ExcDecode
+    }
+    var cur: u32 = stream_off +% rel
+    let p_cnt: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
+    if p_cnt == 18446744073709551615 {
+      fail IbcErr.ExcDecode
+    }
+    let cnt: u32 = as_u32(p_cnt >> 32)
+    cur = as_u32(p_cnt)
+    if cnt > 65535 {
+      fail IbcErr.ExcCount
+    }
+    var j: u32 = 0
+    while j < cnt {
+      let p1: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
+      if p1 == 18446744073709551615 {
+        fail IbcErr.ExcDecode
+      }
+      cur = as_u32(p1)
+      let p2: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
+      if p2 == 18446744073709551615 {
+        fail IbcErr.ExcDecode
+      }
+      cur = as_u32(p2)
+      let p3: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
+      if p3 == 18446744073709551615 {
+        fail IbcErr.ExcDecode
+      }
+      cur = as_u32(p3)
+      let p4: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
+      if p4 == 18446744073709551615 {
+        fail IbcErr.ExcDecode
+      }
+      let er: u32 = as_u32(p4 >> 32)
+      cur = as_u32(p4)
+      if er > 65535 {
+        fail IbcErr.ExcReg
+      }
+      j = j +% 1
+    }
+    if cnt > (4294967295 -% counted) {
+      fail IbcErr.ExcOverflow
+    }
+    counted = counted +% cnt
+    i = i +% 1
+  }
+  if counted != num_exc {
+    fail IbcErr.ExcTotal
+  }
+  return 0
+}
+
+fn verify_funcs_section(in bytes: Slice[u8], in funcs_off: u32, in num_functions: u32, in flags: u32) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  let ov_hdr_off: u32 = try check_table_bounds(total: bytes.len, off: funcs_off, count: num_functions, stride: 12)
+  if (ov_hdr_off > bytes.len) || ((bytes.len -% ov_hdr_off) < 4) {
+    fail IbcErr.HeaderBounds
+  }
+  let ov_count: u32 = bytes.read_u32_le(ov_hdr_off)
+  let ov_off: u32 = ov_hdr_off +% 4
+  let ov_end: u32 = try check_table_bounds(total: bytes.len, off: ov_off, count: ov_count, stride: 28)
+  var end: u32 = ov_end
+  if (flags & 8) != 0 {
+    end = try check_table_bounds(total: bytes.len, off: ov_end, count: num_functions, stride: 4)
+  }
+  var i: u32 = 0
+  while i < num_functions {
+    let e_off: u32 = funcs_off +% (i *% 12)
+    if (e_off > bytes.len) || ((bytes.len -% e_off) < 4) {
+      fail IbcErr.HeaderBounds
+    }
+    let w0: u32 = bytes.read_u32_le(e_off)
+    if (w0 & 2147483648) != 0 {
+      let ov_idx: u32 = w0 & 2147483647
+      if ov_idx >= ov_count {
+        fail IbcErr.FuncsOverflowIdx
+      }
+    }
+    i = i +% 1
+  }
+  return end
+}
+
+fn verify_debug_section(in bytes: Slice[u8], in debug_off: u32, in num_functions: u32, in num_strings: u32, in flags: u32) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  if (debug_off > bytes.len) || ((bytes.len -% debug_off) < 8) {
+    fail IbcErr.DebugTruncated
+  }
+  let src_id: u32 = bytes.read_u32_le(debug_off)
+  let raw_slen: u32 = bytes.read_u32_le(debug_off +% 4)
+  let wide: bool = (raw_slen & 2147483648) != 0
+  let stream_len: u32 = raw_slen & 2147483647
+  var stride: u32 = 2
+  if wide {
+    stride = 4
+  }
+  let offs_off: u32 = debug_off +% 8
+  var cur: u32 = offs_off
+  if stream_len > 0 {
+    let n_offs: u32 = num_functions +% 1
+    if n_offs == 0 {
+      fail IbcErr.DebugBounds
+    }
+    cur = try check_table_bounds(total: bytes.len, off: cur, count: n_offs, stride: stride)
+  }
+  let func_files_off: u32 = cur
+  let has_ff: bool = (flags & 2) != 0
+  if has_ff {
+    cur = try check_table_bounds(total: bytes.len, off: cur, count: num_functions, stride: 4)
+  }
+  let debug_end: u32 = try check_table_bounds(total: bytes.len, off: cur, count: stream_len, stride: 1)
+
+  if (src_id != 4294967295) && (src_id >= num_strings) {
+    fail IbcErr.DebugSourceFile
+  }
+  if stream_len > 0 {
+    var prev: u32 = 0
+    var i: u32 = 0
+    let limit_i: u32 = num_functions +% 1
+    while i < limit_i {
+      let p: u32 = offs_off +% (i *% stride)
+      var o: u32 = 0
+      if wide {
+        if (p > bytes.len) || ((bytes.len -% p) < 4) {
+          fail IbcErr.DebugBounds
+        }
+        o = bytes.read_u32_le(p)
+      } else {
+        if (p > bytes.len) || ((bytes.len -% p) < 2) {
+          fail IbcErr.DebugBounds
+        }
+        o = bytes.read_u16_le(p)
+      }
+      if (o < prev) || (o > stream_len) {
+        fail IbcErr.DebugBounds
+      }
+      prev = o
+      i = i +% 1
+    }
+  }
+  if has_ff {
+    var j: u32 = 0
+    while j < num_functions {
+      let fp: u32 = func_files_off +% (j *% 4)
+      if (fp > bytes.len) || ((bytes.len -% fp) < 4) {
+        fail IbcErr.DebugBounds
+      }
+      let raw_src: u32 = bytes.read_u32_le(fp)
+      if raw_src > num_strings {
+        fail IbcErr.DebugFuncSourceFile
+      }
+      j = j +% 1
+    }
+  }
+  return debug_end
+}
+
+/// Stage 1: Verify `.ibc` v2 module header and section tables (zero traps on any input).
+@export_abi
+pub fn verify_ibc_header(in bytes: Slice[u8]) -> IbcHeaderView
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  if bytes.len < 68 {
+    fail IbcErr.HeaderTruncated
+  }
+  if !bytes.eq_at(0, b"IBC0") {
+    fail IbcErr.HeaderMagic
+  }
+  let version: u32 = bytes.read_u16_le(4)
+  if version != 2 {
+    fail IbcErr.HeaderVersion
+  }
+  let flags: u32 = bytes.read_u16_le(6)
+  let num_functions: u32 = bytes.read_u32_le(8)
+  let entry_func: u32 = bytes.read_u32_le(12)
+  let strings_off: u32 = bytes.read_u32_le(16)
+  let num_strings: u32 = bytes.read_u32_le(20)
+  let consts_off: u32 = bytes.read_u32_le(24)
+  let num_consts: u32 = bytes.read_u32_le(28)
+  let obj_tmpls_off: u32 = bytes.read_u32_le(32)
+  let num_obj_tmpls: u32 = bytes.read_u32_le(36)
+  let arr_tmpls_off: u32 = bytes.read_u32_le(40)
+  let num_arr_tmpls: u32 = bytes.read_u32_le(44)
+  let funcs_off: u32 = bytes.read_u32_le(48)
+  let code_off: u32 = bytes.read_u32_le(52)
+  let code_len: u32 = bytes.read_u32_le(56)
+  let exc_off: u32 = bytes.read_u32_le(60)
+  let num_exc: u32 = bytes.read_u32_le(64)
+
+  // Known flags: HAS_DEBUG(1) | DEBUG_FUNC_FILE(2) | CAP_MANIFEST(4) | FUNC_PACKAGES(8) = 15
+  if (flags & 65520) != 0 {
+    fail IbcErr.HeaderFlags
+  }
+  if (num_functions == 0) || (entry_func >= num_functions) {
+    fail IbcErr.HeaderEntry
+  }
+  if (num_consts > 65536) || (num_obj_tmpls > 65536) || (num_arr_tmpls > 65536) {
+    fail IbcErr.HeaderPoolLimit
+  }
+  let _s: u32 = try verify_strings_section(bytes: bytes, strings_off: strings_off, num_strings: num_strings)
+  let _c: u32 = try check_table_bounds(total: bytes.len, off: consts_off, count: num_consts, stride: 8)
+  let _k: u32 = try check_table_bounds(total: bytes.len, off: code_off, count: code_len, stride: 1)
+  let _e: u32 = try verify_exc_section(bytes: bytes, exc_off: exc_off, num_exc: num_exc, num_functions: num_functions)
+  let funcs_end: u32 = try verify_funcs_section(bytes: bytes, funcs_off: funcs_off, num_functions: num_functions, flags: flags)
+
+  let has_debug: bool = (flags & 1) != 0
+  let has_func_file: bool = (flags & 2) != 0
+  if has_func_file && (!has_debug) {
+    fail IbcErr.DebugBounds
+  }
+  if has_debug {
+    let _dbg_end: u32 = try verify_debug_section(bytes: bytes, debug_off: funcs_end, num_functions: num_functions, num_strings: num_strings, flags: flags)
+  }
+
+  return IbcHeaderView(
+    flags: flags,
+    num_functions: num_functions,
+    entry_func: entry_func,
+    strings_off: strings_off,
+    num_strings: num_strings,
+    consts_off: consts_off,
+    num_consts: num_consts,
+    obj_tmpls_off: obj_tmpls_off,
+    num_obj_tmpls: num_obj_tmpls,
+    arr_tmpls_off: arr_tmpls_off,
+    num_arr_tmpls: num_arr_tmpls,
+    funcs_off: funcs_off,
+    code_off: code_off,
+    code_len: code_len,
+    exc_off: exc_off,
+    num_exc: num_exc,
+    funcs_end: funcs_end,
+  )
+}
+
+/// Decode compact 12-byte or 28-byte overflow `FunctionMeta` for `func_id`.
+pub fn decode_func_meta(in bytes: Slice[u8], in hdr: IbcHeaderView, in func_id: u32) -> FuncMetaView
+  facets: no_gc, fail[IbcErr]
+{
+  if func_id >= hdr.num_functions {
+    fail IbcErr.FuncId
+  }
+  let small_off: u32 = hdr.funcs_off +% (func_id *% 12)
+  if (small_off > bytes.len) || ((bytes.len -% small_off) < 12) {
+    fail IbcErr.FuncId
+  }
+  let w0: u32 = bytes.read_u32_le(small_off)
+  let w1: u32 = bytes.read_u32_le(small_off +% 4)
+  let w2: u32 = bytes.read_u32_le(small_off +% 8)
+  let is_ov: bool = (w0 & 2147483648) != 0
+  let has_pkgs: bool = (hdr.flags & 8) != 0
+
+  var ov_hdr_off: u32 = 0
+  var ov_count: u32 = 0
+  if is_ov || has_pkgs {
+    ov_hdr_off = hdr.funcs_off +% (hdr.num_functions *% 12)
+    if (ov_hdr_off > bytes.len) || ((bytes.len -% ov_hdr_off) < 4) {
+      fail IbcErr.FuncId
+    }
+    ov_count = bytes.read_u32_le(ov_hdr_off)
+  }
+
+  var pkg_str: u32 = 4294967295
+  if has_pkgs {
+    let pkg_off: u32 = (ov_hdr_off +% 4) +% (ov_count *% 28) +% (func_id *% 4)
+    if (pkg_off > bytes.len) || ((bytes.len -% pkg_off) < 4) {
+      fail IbcErr.FuncId
+    }
+    pkg_str = bytes.read_u32_le(pkg_off)
+  }
+
+  if is_ov {
+    let ov_idx: u32 = w0 & 2147483647
+    if ov_idx >= ov_count {
+      fail IbcErr.FuncsOverflowIdx
+    }
+    let off: u32 = (ov_hdr_off +% 4) +% (ov_idx *% 28)
+    if (off > bytes.len) || ((bytes.len -% off) < 24) {
+      fail IbcErr.FuncId
+    }
+    let c_off: u32 = bytes.read_u32_le(off)
+    let c_len: u32 = bytes.read_u32_le(off +% 4)
+    let n_str: u32 = bytes.read_u32_le(off +% 8)
+    let n_regs: u32 = bytes.read_u16_le(off +% 12)
+    let n_params: u32 = bytes.read_u16_le(off +% 14)
+    let n_ics: u32 = bytes.read_u16_le(off +% 16)
+    let n_upvals: u32 = bytes.read_u16_le(off +% 18)
+    let f_flags: u32 = bytes.read_u16_le(off +% 20)
+    var h_exc: u32 = 0
+    if bytes.read_u16_le(off +% 22) != 0 {
+      h_exc = 1
+    }
+    return FuncMetaView(
+      code_off: c_off,
+      code_len: c_len,
+      name_str: n_str,
+      num_regs: n_regs,
+      num_params: n_params,
+      num_ics: n_ics,
+      num_upvalues: n_upvals,
+      flags: f_flags,
+      has_exc: h_exc,
+      package_str: pkg_str,
+    )
+  } else {
+    let c_off: u32 = w0 & 4194303
+    let n_regs: u32 = ((w0 >> 22) & 255) +% 1
+    let h_exc: u32 = (w0 >> 30) & 1
+    let c_len: u32 = w1 & 16383
+    let n_str: u32 = (w1 >> 14) & 65535
+    let n_ics: u32 = w2 & 255
+    let n_params: u32 = (w2 >> 8) & 63
+    let n_upvals: u32 = (w2 >> 14) & 63
+    let flags_lo: u32 = (w2 >> 20) & 127
+    let spec_len: u32 = (w2 >> 27) & 31
+    let f_flags: u32 = flags_lo | (spec_len << 8)
+    return FuncMetaView(
+      code_off: c_off,
+      code_len: c_len,
+      name_str: n_str,
+      num_regs: n_regs,
+      num_params: n_params,
+      num_ics: n_ics,
+      num_upvalues: n_upvals,
+      flags: f_flags,
+      has_exc: h_exc,
+      package_str: pkg_str,
+    )
+  }
+}

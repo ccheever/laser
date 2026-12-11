@@ -42,7 +42,7 @@ fn insert_drops_in_fn(f: &mut IrFunction, records: &[RecordDef]) {
     }
     let fn_end = Span::new(f.span.end, f.span.end);
     let body = std::mem::take(&mut f.body);
-    let mut out = rewrite_block(body, &f.locals, records, &mut live_affine, &[]);
+    let mut out = rewrite_block(body, &mut f.locals, records, &mut live_affine, &[]);
     if !block_terminates(&out) {
         for lid in live_affine.into_iter().rev() {
             out.push(IrStmt::DropLocal {
@@ -60,7 +60,7 @@ fn insert_drops_in_fn(f: &mut IrFunction, records: &[RecordDef]) {
 /// emit `DropLocal` for all affine locals declared inside the enclosing loop scope.
 fn rewrite_block(
     stmts: Vec<IrStmt>,
-    locals: &[LocalDecl],
+    locals: &mut Vec<LocalDecl>,
     records: &[RecordDef],
     live: &mut Vec<LocalId>,
     loop_scope_depth: &[usize],
@@ -70,6 +70,40 @@ fn rewrite_block(
 
     for stmt in stmts {
         match stmt {
+            IrStmt::ArenaNew {
+                dst,
+                elem,
+                budget_bytes,
+                span,
+            } => {
+                let is_aff = locals[dst.0 as usize].ty.ownership_in(records) == OwnershipKind::AffineRaii;
+                out.push(IrStmt::ArenaNew {
+                    dst,
+                    elem,
+                    budget_bytes,
+                    span,
+                });
+                if is_aff && !live.contains(&dst) {
+                    live.push(dst);
+                }
+            }
+            IrStmt::PoolNew {
+                dst,
+                elem,
+                cap,
+                span,
+            } => {
+                let is_aff = locals[dst.0 as usize].ty.ownership_in(records) == OwnershipKind::AffineRaii;
+                out.push(IrStmt::PoolNew {
+                    dst,
+                    elem,
+                    cap,
+                    span,
+                });
+                if is_aff && !live.contains(&dst) {
+                    live.push(dst);
+                }
+            }
             IrStmt::Let { dst, value, span } => {
                 let is_aff = locals[dst.0 as usize].ty.ownership_in(records) == OwnershipKind::AffineRaii;
                 out.push(IrStmt::Let { dst, value, span });
@@ -289,16 +323,49 @@ fn rewrite_block(
                 });
             }
             IrStmt::Return { value, span } => {
+                // Evaluate return expression BEFORE dropping affine locals whenever it references
+                // a live container (e.g. `return insts.len | (needs_types << 31)` -> `let __ret = ...;
+                // DropLocal(insts); return __ret;`)!
                 let returned_local = match &value {
                     Some(PureExpr::Local(lid, _, _)) => Some(*lid),
                     _ => None,
+                };
+                let final_value = match value {
+                    Some(val_expr)
+                        if returned_local.is_none()
+                            && !live.is_empty()
+                            && expr_mentions_any(&val_expr, live) =>
+                    {
+                        let rty = val_expr.ty();
+                        let tmp_id = LocalId(locals.len() as u32);
+                        locals.push(LocalDecl {
+                            id: tmp_id,
+                            name: format!("__ret{}", tmp_id.0),
+                            ty: rty,
+                            is_mut: false,
+                            is_param: false,
+                            is_project: false,
+                            mode: ParamMode::In,
+                            span,
+                        });
+                        out.push(IrStmt::Let {
+                            dst: tmp_id,
+                            value: val_expr,
+                            span,
+                        });
+                        Some(PureExpr::Local(tmp_id, rty, span))
+                    }
+                    other => other,
                 };
                 for lid in live.drain(..).rev() {
                     if Some(lid) != returned_local {
                         out.push(IrStmt::DropLocal { local: lid, span });
                     }
                 }
-                out.push(IrStmt::Return { value, span });
+                out.push(IrStmt::Return {
+                    value: final_value,
+                    span,
+                });
                 break;
             }
             IrStmt::Fail { value, span } => {
@@ -365,6 +432,24 @@ fn rewrite_block(
     out
 }
 
+fn expr_mentions_any(expr: &PureExpr, live: &[LocalId]) -> bool {
+    match expr {
+        PureExpr::Local(lid, _, _)
+        | PureExpr::SliceLen { slice: lid, .. }
+        | PureExpr::ContainerLen { container: lid, .. } => live.contains(lid),
+        PureExpr::FieldGet { base, .. } => expr_mentions_any(base, live),
+        PureExpr::Unary { expr, .. } | PureExpr::Cast { expr, .. } => expr_mentions_any(expr, live),
+        PureExpr::Binary { lhs, rhs, .. } => {
+            expr_mentions_any(lhs, live) || expr_mentions_any(rhs, live)
+        }
+        PureExpr::RecordLit { fields, .. } | PureExpr::SumLit { fields, .. } => {
+            fields.iter().any(|f| expr_mentions_any(f, live))
+        }
+        PureExpr::ErrorWrap { inner, .. } => expr_mentions_any(inner, live),
+        _ => false,
+    }
+}
+
 fn consume_moved_args(args: &[(ParamMode, PureExpr)], live: &mut Vec<LocalId>) {
     for (mode, expr) in args {
         if *mode == ParamMode::Move {
@@ -396,6 +481,17 @@ fn stmt_span(s: &IrStmt) -> Span {
         | IrStmt::SliceLoad { span, .. }
         | IrStmt::SliceStore { span, .. }
         | IrStmt::SliceEqAt { span, .. }
+        | IrStmt::SliceReadLe { span, .. }
+        | IrStmt::ArenaNew { span, .. }
+        | IrStmt::ArenaPush { span, .. }
+        | IrStmt::ArenaGet { span, .. }
+        | IrStmt::ArenaSet { span, .. }
+        | IrStmt::PoolNew { span, .. }
+        | IrStmt::PoolInsert { span, .. }
+        | IrStmt::PoolGet { span, .. }
+        | IrStmt::PoolUpdate { span, .. }
+        | IrStmt::PoolRemove { span, .. }
+        | IrStmt::PoolIsLive { span, .. }
         | IrStmt::CageLoad { span, .. }
         | IrStmt::CageStoreBarrier { span, .. }
         | IrStmt::Call { span, .. }

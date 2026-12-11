@@ -125,15 +125,97 @@ impl ClosedOctagon {
     }
 
     #[inline]
-    fn set_coherent(&mut self, i: usize, j: usize, c: i128) {
+    fn set_coherent(&mut self, i: usize, j: usize, c: i128) -> bool {
         let c = c.clamp(-BOUND_CLAMP, BOUND_CLAMP);
         let a = self.idx(i, j);
         let b = self.idx(j ^ 1, i ^ 1);
+        let mut changed = false;
         if c < self.m[a] {
             self.m[a] = c;
+            changed = true;
         }
         if c < self.m[b] {
             self.m[b] = c;
+            changed = true;
+        }
+        changed
+    }
+
+    /// Incremental `O(N^2)` shortest-path + tightening closure after tightening edge `(p, q)` and
+    /// its coherent dual `(q^1, p^1)` on an ALREADY tightly closed octagon (Miné Fig. 8)!
+    fn incremental_tight_close(&mut self, p: usize, q: usize) {
+        let dim = 2 * self.n;
+        let edges = [(p, q), (q ^ 1, p ^ 1)];
+        for (u, v) in edges {
+            let w_uv = self.m[u * dim + v];
+            if w_uv >= INF_HALF {
+                continue;
+            }
+            // Any shortest path improved by edge (u -> v) has form i -> u -> v -> j.
+            for i in 0..dim {
+                let d_iu = self.m[i * dim + u];
+                if d_iu >= INF_HALF {
+                    continue;
+                }
+                let base = d_iu + w_uv;
+                let row_i = i * dim;
+                let row_v = v * dim;
+                for j in 0..dim {
+                    let d_vj = self.m[row_v + j];
+                    if d_vj < INF_HALF {
+                        let cand = base + d_vj;
+                        if cand < self.m[row_i + j] {
+                            self.m[row_i + j] = cand;
+                        }
+                    }
+                }
+            }
+        }
+        // Check negative cycles + integer tightening (`m[i, i^1] = 2 * floor(m[i, i^1] / 2)`) + strengthening!
+        for i in 0..dim {
+            if self.m[i * dim + i] < 0 {
+                self.bottom = true;
+                self.m.clear();
+                return;
+            }
+        }
+        for i in 0..dim {
+            let ii_bar = i * dim + (i ^ 1);
+            let v = self.m[ii_bar];
+            if v < INF_HALF {
+                self.m[ii_bar] = v.div_euclid(2) * 2;
+            }
+        }
+        // Single O(N^2) strengthening sweep (`m[i, j] = min(m[i, j], (m[i, i^1] + m[j^1, j]) / 2)`).
+        for i in 0..dim {
+            let mi = self.m[i * dim + (i ^ 1)];
+            if mi >= INF_HALF {
+                continue;
+            }
+            let row_i = i * dim;
+            for j in 0..dim {
+                let mj = self.m[(j ^ 1) * dim + j];
+                if mj < INF_HALF {
+                    let s = (mi + mj).div_euclid(2);
+                    if s < self.m[row_i + j] {
+                        self.m[row_i + j] = s;
+                    }
+                }
+            }
+        }
+        for i in 0..dim {
+            if self.m[i * dim + i] < 0 {
+                self.bottom = true;
+                self.m.clear();
+                return;
+            }
+            let opp = self.m[i * dim + (i ^ 1)];
+            let opp2 = self.m[(i ^ 1) * dim + i];
+            if opp < INF_HALF && opp2 < INF_HALF && opp + opp2 < 0 {
+                self.bottom = true;
+                self.m.clear();
+                return;
+            }
         }
     }
 
@@ -174,8 +256,9 @@ impl ClosedOctagon {
         if self.bottom || x >= self.n {
             return;
         }
-        self.set_coherent(2 * x + 1, 2 * x, c.saturating_mul(2));
-        self.tight_close();
+        if self.set_coherent(2 * x + 1, 2 * x, c.saturating_mul(2)) {
+            self.incremental_tight_close(2 * x + 1, 2 * x);
+        }
     }
 
     /// Conjoin `x >= c`.
@@ -183,8 +266,9 @@ impl ClosedOctagon {
         if self.bottom || x >= self.n {
             return;
         }
-        self.set_coherent(2 * x, 2 * x + 1, (-c).saturating_mul(2));
-        self.tight_close();
+        if self.set_coherent(2 * x, 2 * x + 1, (-c).saturating_mul(2)) {
+            self.incremental_tight_close(2 * x, 2 * x + 1);
+        }
     }
 
     /// Conjoin `lo <= x <= hi`.
@@ -192,9 +276,12 @@ impl ClosedOctagon {
         if self.bottom || x >= self.n {
             return;
         }
-        self.set_coherent(2 * x, 2 * x + 1, (-lo).saturating_mul(2));
-        self.set_coherent(2 * x + 1, 2 * x, hi.saturating_mul(2));
-        self.tight_close();
+        if self.set_coherent(2 * x, 2 * x + 1, (-lo).saturating_mul(2)) {
+            self.incremental_tight_close(2 * x, 2 * x + 1);
+        }
+        if !self.bottom && self.set_coherent(2 * x + 1, 2 * x, hi.saturating_mul(2)) {
+            self.incremental_tight_close(2 * x + 1, 2 * x);
+        }
     }
 
     /// Conjoin `x - y <= c` (`(+x) - (+y) <= c`).
@@ -209,8 +296,9 @@ impl ClosedOctagon {
             }
             return;
         }
-        self.set_coherent(2 * y, 2 * x, c);
-        self.tight_close();
+        if self.set_coherent(2 * y, 2 * x, c) {
+            self.incremental_tight_close(2 * y, 2 * x);
+        }
     }
 
     /// Conjoin `x + y <= c` (`(+x) - (-y) <= c`).
@@ -222,8 +310,9 @@ impl ClosedOctagon {
             self.add_upper(x, c.div_euclid(2));
             return;
         }
-        self.set_coherent(2 * y + 1, 2 * x, c);
-        self.tight_close();
+        if self.set_coherent(2 * y + 1, 2 * x, c) {
+            self.incremental_tight_close(2 * y + 1, 2 * x);
+        }
     }
 
     /// Conjoin `x == y + c`.
@@ -231,9 +320,12 @@ impl ClosedOctagon {
         if self.bottom || x >= self.n || y >= self.n {
             return;
         }
-        self.set_coherent(2 * y, 2 * x, c);
-        self.set_coherent(2 * x, 2 * y, -c);
-        self.tight_close();
+        if self.set_coherent(2 * y, 2 * x, c) {
+            self.incremental_tight_close(2 * y, 2 * x);
+        }
+        if !self.bottom && self.set_coherent(2 * x, 2 * y, -c) {
+            self.incremental_tight_close(2 * x, 2 * y);
+        }
     }
 
     /// Exact `O(N)` invertible increment `x <- x + c` (preserves tight closure!).

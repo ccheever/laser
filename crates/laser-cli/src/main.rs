@@ -226,7 +226,7 @@ fn cmd_verify(args: &[String], json: bool) -> i32 {
 fn cmd_build(args: &[String], json: bool) -> i32 {
     let Some(path) = first_positional(args) else {
         eprintln!(
-            "usage: laser build <file.lsr> [--dev|--release] [--emit-abi <dir>] [--static-lib <lib.a>] [--json]"
+            "usage: laser build <file.lsr|dir> [--dev|--release] [--emit-abi <dir>] [--static-lib <lib.a>] [--json]"
         );
         return 2;
     };
@@ -242,6 +242,23 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
         .map(|w| PathBuf::from(&w[1]));
 
     let t0 = Instant::now();
+    let cache = match SunfishCache::open_default() {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("{e}");
+            return 2;
+        }
+    };
+
+    let p = Path::new(path);
+    let is_multi = p.is_dir()
+        || fs::read_to_string(p)
+            .map(|s| s.lines().any(|l| l.trim_start().starts_with("use ")))
+            .unwrap_or(false);
+    if is_multi {
+        return cmd_build_program(p, &cache, opt_flag, emit_abi_dir, static_lib_out, json, t0);
+    }
+
     let (name, src) = match load_module(path) {
         Ok(v) => v,
         Err(e) => {
@@ -256,13 +273,6 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
         }
         return 1;
     }
-    let cache = match SunfishCache::open_default() {
-        Ok(c) => c,
-        Err(e) => {
-            eprintln!("{e}");
-            return 2;
-        }
-    };
     let art = match cache.build_module_object(&mut m, &[], opt_flag, false) {
         Ok(a) => a,
         Err(e) => {
@@ -295,6 +305,9 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
         }
     }
     if let Some(dir) = emit_abi_dir {
+        if art.cache_hit {
+            let _ = verify_module(&mut m);
+        }
         let bundle = emit_module(&m, EmitOptions::default());
         let _ = fs::create_dir_all(&dir);
         let _ = fs::write(dir.join("laser_rt.h"), laser_emit_c::LASER_RT_H);
@@ -329,6 +342,131 @@ fn cmd_build(args: &[String], json: bool) -> i32 {
             cache.total_cache_bytes() / 1024,
             art.obj_path.display()
         );
+    }
+    0
+}
+
+fn cmd_build_program(
+    entry_or_dir: &Path,
+    cache: &SunfishCache,
+    opt_flag: &str,
+    emit_abi_dir: Option<PathBuf>,
+    static_lib_out: Option<PathBuf>,
+    json: bool,
+    t0: Instant,
+) -> i32 {
+    let mut prog = if entry_or_dir.is_dir() {
+        let mut sources = std::collections::BTreeMap::new();
+        let Ok(rd) = fs::read_dir(entry_or_dir) else {
+            eprintln!("failed to read dir {}", entry_or_dir.display());
+            return 2;
+        };
+        for ent in rd.flatten() {
+            let fp = ent.path();
+            if fp.extension().and_then(|e| e.to_str()) == Some("lsr") {
+                if let (Some(stem), Ok(src)) = (fp.file_stem().and_then(|s| s.to_str()), fs::read_to_string(&fp)) {
+                    sources.insert(stem.to_string(), src);
+                }
+            }
+        }
+        elaborate_program(&sources)
+    } else {
+        match load_program_from_disk(entry_or_dir) {
+            Ok(p) => p,
+            Err(e) => {
+                eprintln!("{e}");
+                return 2;
+            }
+        }
+    };
+    if prog.has_errors() {
+        for d in &prog.diagnostics {
+            eprintln!("[{}] {}", d.code, d.message);
+        }
+        for m in &prog.modules {
+            for d in &m.diagnostics {
+                eprintln!("{}: [{}] {}", m.name, d.code, d.message);
+            }
+        }
+        return 1;
+    }
+    let arts = match cache.build_program(&mut prog, opt_flag, false) {
+        Ok(a) => a,
+        Err(e) => {
+            eprintln!("{e}");
+            return 1;
+        }
+    };
+    if let Some(lib_path) = &static_lib_out {
+        if let Some(parent) = lib_path.parent() {
+            if !parent.as_os_str().is_empty() {
+                let _ = fs::create_dir_all(parent);
+            }
+        }
+        let _ = fs::remove_file(lib_path);
+        let mut cmd = Command::new("ar");
+        cmd.arg("rcsD").arg(lib_path);
+        for a in &arts {
+            cmd.arg(&a.obj_path);
+        }
+        match cmd.status() {
+            Ok(st) if st.success() => {}
+            Ok(st) => {
+                eprintln!("ar rcsD failed ({st})");
+                return 1;
+            }
+            Err(e) => {
+                eprintln!("failed to spawn ar: {e}");
+                return 1;
+            }
+        }
+    }
+    if let Some(out_dir) = emit_abi_dir {
+        let _ = fs::create_dir_all(&out_dir);
+        let _ = fs::write(out_dir.join("laser_rt.h"), laser_emit_c::LASER_RT_H);
+        for (m, a) in prog.modules.iter_mut().zip(arts.iter()) {
+            if a.cache_hit {
+                let _ = verify_module(m);
+            }
+            let bundle = emit_module(m, EmitOptions::default());
+            let _ = fs::write(out_dir.join(format!("{}.h", m.name)), &bundle.c_header);
+            let _ = fs::write(out_dir.join(format!("{}.rs", m.name)), &bundle.rust_ffi);
+            let _ = fs::write(out_dir.join(format!("{}.c", m.name)), &bundle.c_source);
+        }
+    }
+    let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    let hits = arts.iter().filter(|a| a.cache_hit).count();
+    let elided: u32 = arts.iter().map(|a| a.checks_elided).sum();
+    let emitted: u32 = arts.iter().map(|a| a.checks_emitted).sum();
+    if json {
+        println!(
+            "{{\"ok\":true,\"modules\":{},\"cache_hits\":{},\"opt\":{},\"elapsed_ms\":{:.3},\"checks_elided\":{},\"checks_emitted\":{},\"cache_bytes\":{}}}",
+            arts.len(),
+            hits,
+            jstr(opt_flag),
+            elapsed_ms,
+            elided,
+            emitted,
+            cache.total_cache_bytes(),
+        );
+    } else {
+        println!(
+            "built {} modules ({opt_flag}, {hits}/{} CAS hits, {:.2} ms, elided={elided}, emitted={emitted}, cache={} KiB)",
+            arts.len(),
+            arts.len(),
+            elapsed_ms,
+            cache.total_cache_bytes() / 1024,
+        );
+        for a in &arts {
+            println!(
+                "  {}: {} (lsri={}.., elided={}, emitted={})",
+                a.module_name,
+                if a.cache_hit { "CAS HIT" } else { "compiled" },
+                &a.lsri_hash[..12],
+                a.checks_elided,
+                a.checks_emitted,
+            );
+        }
     }
     0
 }

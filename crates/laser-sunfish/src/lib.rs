@@ -192,6 +192,10 @@ impl SunfishCache {
     }
 
     /// Build or fetch cached `.o` for `module` using constructive traces (`CloudBuild` model).
+    ///
+    /// **True early cutoff on verify:** check the normalized unverified `TypedIR` trace key FIRST!
+    /// When a module is untouched (exact same AST/IR + exact same `dep_lsri_hashes`), skip
+    /// re-running Tier-1 `verify_module` AND Clang entirely (`< 1 ms` CAS hit)!
     pub fn build_module_object(
         &self,
         module: &mut IrModule,
@@ -199,45 +203,42 @@ impl SunfishCache {
         opt_flag: &str,
         sanitize: bool,
     ) -> Result<BuildArtifact, String> {
-        let rep = verify_module(module);
-        let checks_elided: u32 = rep.functions.iter().map(|f| f.checks_deleted).sum();
-        let checks_emitted: u32 = rep
-            .functions
-            .iter()
-            .map(|f| f.checks_total.saturating_sub(f.checks_deleted))
-            .sum();
-
         let lsri_bytes = Self::compute_lsri_bytes(module);
         let (lsri_hash, _) = self.put_blob(CachePartition::Core, &lsri_bytes)?;
-        let ir_hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);
+        let pre_ir_hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);
 
-        // Constructive trace lookup key: `(compiler_ver, rule_ver, ir_hash, opt_flag, sanitize)`.
+        // Constructive trace lookup key: `(compiler_ver, pre_ir_hash, opt_flag, sanitize)`.
         let trace_key = blake3_hex(
             format!(
-                "sunfish:obj:v1|{}|{}|{}|{}",
-                self.compiler_ver, ir_hash, opt_flag, sanitize
+                "sunfish:obj:v2|{}|{}|{}|{}",
+                self.compiler_ver, pre_ir_hash, opt_flag, sanitize
             )
             .as_bytes(),
         );
         let tpath = self.trace_path(&trace_key);
-        if let Ok(cached_obj_hash) = fs::read_to_string(&tpath) {
-            let cached_obj_hash = cached_obj_hash.trim().to_string();
-            let obj_path = self.blob_path(CachePartition::Core, &cached_obj_hash);
-            if obj_path.exists() {
-                return Ok(BuildArtifact {
-                    module_name: module.name.clone(),
-                    lsri_hash,
-                    ir_hash,
-                    obj_hash: cached_obj_hash,
-                    obj_path,
-                    cache_hit: true,
-                    checks_elided,
-                    checks_emitted,
-                });
+        if let Ok(cached_line) = fs::read_to_string(&tpath) {
+            let mut parts = cached_line.trim().split(':');
+            if let Some(cached_obj_hash) = parts.next() {
+                let elided = parts.next().and_then(|s| s.parse::<u32>().ok()).unwrap_or(0);
+                let emitted = parts.next().and_then(|s| s.parse::<u32>().ok()).unwrap_or(0);
+                let obj_path = self.blob_path(CachePartition::Core, cached_obj_hash);
+                if obj_path.exists() {
+                    return Ok(BuildArtifact {
+                        module_name: module.name.clone(),
+                        lsri_hash,
+                        ir_hash: pre_ir_hash,
+                        obj_hash: cached_obj_hash.to_string(),
+                        obj_path,
+                        cache_hit: true,
+                        checks_elided: elided,
+                        checks_emitted: emitted,
+                    });
+                }
             }
         }
 
-        // Cache miss: emit C11, compile via Clang to temp `.o`, store atomically in CAS, record trace.
+        // Cache miss: run Tier-1 verification, emit C11, compile via Clang to temp `.o`, store atomically.
+        let _rep = verify_module(module);
         let bundle = emit_module(
             module,
             EmitOptions {
@@ -252,14 +253,18 @@ impl SunfishCache {
         let obj_bytes = fs::read(&tmp_obj).map_err(|e| format!("read compiled obj: {e}"))?;
         let _ = fs::remove_file(&tmp_obj);
         let (obj_hash, obj_path) = self.put_blob(CachePartition::Core, &obj_bytes)?;
-        fs::write(&tpath, &obj_hash).map_err(|e| format!("write constructive trace: {e}"))?;
+        fs::write(
+            &tpath,
+            format!("{obj_hash}:{}:{}", bundle.checks_elided, bundle.checks_emitted),
+        )
+        .map_err(|e| format!("write constructive trace: {e}"))?;
 
         self.enforce_lru_budget(CachePartition::Core)?;
 
         Ok(BuildArtifact {
             module_name: module.name.clone(),
             lsri_hash,
-            ir_hash,
+            ir_hash: pre_ir_hash,
             obj_hash,
             obj_path,
             cache_hit: false,
@@ -268,8 +273,8 @@ impl SunfishCache {
         })
     }
 
-    /// Build a complete multi-module `ProgramIr` in topological order, passing each module's
-    /// `.lsri` BLAKE3 hash to its dependents for true cross-module early cutoff (`LLP 0013.005`)!
+    /// Build a complete multi-module `ProgramIr`, computing `.lsri` early-cutoff hashes in
+    /// topological order and compiling all cache-miss modules **in parallel** via `std::thread::scope`!
     pub fn build_program(
         &self,
         program: &mut ProgramIr,
@@ -277,17 +282,33 @@ impl SunfishCache {
         sanitize: bool,
     ) -> Result<Vec<BuildArtifact>, String> {
         let mut lsri_by_mod = std::collections::BTreeMap::new();
-        let mut artifacts = Vec::with_capacity(program.modules.len());
-        for (idx, m) in program.modules.iter_mut().enumerate() {
+        let mut dep_hashes_per_mod: Vec<Vec<(String, String)>> =
+            Vec::with_capacity(program.modules.len());
+        for (idx, m) in program.modules.iter().enumerate() {
+            let lsri_bytes = Self::compute_lsri_bytes(m);
+            let (lsri_hash, _) = self.put_blob(CachePartition::Core, &lsri_bytes)?;
             let dep_hashes: Vec<(String, String)> = program.direct_deps[idx]
                 .iter()
                 .filter_map(|d| lsri_by_mod.get(d).map(|h: &String| (d.clone(), h.clone())))
                 .collect();
-            let art = self.build_module_object(m, &dep_hashes, opt_flag, sanitize)?;
-            lsri_by_mod.insert(m.name.clone(), art.lsri_hash.clone());
-            artifacts.push(art);
+            lsri_by_mod.insert(m.name.clone(), lsri_hash);
+            dep_hashes_per_mod.push(dep_hashes);
         }
-        Ok(artifacts)
+        std::thread::scope(|scope| {
+            let handles: Vec<_> = program
+                .modules
+                .iter_mut()
+                .zip(dep_hashes_per_mod.iter())
+                .map(|(m, dh)| {
+                    scope.spawn(move || self.build_module_object(m, dh, opt_flag, sanitize))
+                })
+                .collect();
+            let mut artifacts = Vec::with_capacity(handles.len());
+            for h in handles {
+                artifacts.push(h.join().map_err(|_| "sunfish worker panicked".to_string())??);
+            }
+            Ok(artifacts)
+        })
     }
 
     /// Link multiple CAS `.o` object files (plus optional C main driver) directly from read-only

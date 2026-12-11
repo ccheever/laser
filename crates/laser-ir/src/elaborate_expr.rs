@@ -119,6 +119,20 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span: *span }
                         }
                     }
+                    Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_)
+                        if field == "len" => {
+                        if let PureExpr::Local(lid, _, _) = b {
+                            PureExpr::ContainerLen {
+                                container: lid,
+                                span: *span,
+                            }
+                        } else {
+                            PureExpr::Hole {
+                                expected: Ty::Scalar(ScalarTy::U32),
+                                span: *span,
+                            }
+                        }
+                    }
                     Ty::Record(rid) | Ty::View { target: rid, .. } => {
                         if let Some((fidx, fty)) = self.find_field(rid, field) {
                             PureExpr::FieldGet {
@@ -271,6 +285,247 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         });
                         return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
                     }
+                    (
+                        Ty::Slice { elem: ScalarTy::U8, .. },
+                        "read_u16_le" | "read_i16_le" | "read_u32_le" | "read_i32_le" | "read_u64_le",
+                    ) => {
+                        let (width, signed, rty) = match field.as_str() {
+                            "read_u16_le" => (2u8, false, Ty::Scalar(ScalarTy::U32)),
+                            "read_i16_le" => (2u8, true, Ty::Scalar(ScalarTy::I32)),
+                            "read_u32_le" => (4u8, false, Ty::Scalar(ScalarTy::U32)),
+                            "read_i32_le" => (4u8, true, Ty::Scalar(ScalarTy::I32)),
+                            _ => (8u8, false, Ty::Scalar(ScalarTy::U64)),
+                        };
+                        let idx = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let dst = self.fresh_tmp(rty, span);
+                        out.push(IrStmt::SliceReadLe {
+                            dst,
+                            slice: blid,
+                            index: idx,
+                            width,
+                            signed,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Local(dst, rty, span);
+                    }
+                    (Ty::Arena(rid), "push") => {
+                        let val = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Record(rid)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Record(rid), span });
+                        let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
+                        out.push(IrStmt::ArenaPush {
+                            dst: Some(dst),
+                            arena: blid,
+                            value: val,
+                            span,
+                        });
+                        return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
+                    }
+                    (Ty::ArenaScalar(sc), "push") => {
+                        let val = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(sc)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(sc), span });
+                        let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
+                        out.push(IrStmt::ArenaPush {
+                            dst: Some(dst),
+                            arena: blid,
+                            value: val,
+                            span,
+                        });
+                        return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
+                    }
+                    (Ty::Arena(rid), "get" | "at") => {
+                        let idx = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let dst = self.fresh_tmp(Ty::Record(rid), span);
+                        out.push(IrStmt::ArenaGet {
+                            dst,
+                            arena: blid,
+                            index: idx,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Local(dst, Ty::Record(rid), span);
+                    }
+                    (Ty::ArenaScalar(sc), "get" | "at") => {
+                        let idx = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let dst = self.fresh_tmp(Ty::Scalar(sc), span);
+                        out.push(IrStmt::ArenaGet {
+                            dst,
+                            arena: blid,
+                            index: idx,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Local(dst, Ty::Scalar(sc), span);
+                    }
+                    (Ty::Arena(rid), "set") => {
+                        let idx = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let val = args
+                            .get(1)
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Record(rid)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Record(rid), span });
+                        out.push(IrStmt::ArenaSet {
+                            arena: blid,
+                            index: idx,
+                            value: val,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Bool(true, span);
+                    }
+                    (Ty::ArenaScalar(sc), "set") => {
+                        let idx = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let val = args
+                            .get(1)
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(sc)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(sc), span });
+                        out.push(IrStmt::ArenaSet {
+                            arena: blid,
+                            index: idx,
+                            value: val,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Bool(true, span);
+                    }
+                    (Ty::ArenaHandle(rid), "push") => {
+                        let val = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Handle(rid)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Handle(rid), span });
+                        let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
+                        out.push(IrStmt::ArenaPush {
+                            dst: Some(dst),
+                            arena: blid,
+                            value: val,
+                            span,
+                        });
+                        return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
+                    }
+                    (Ty::ArenaHandle(rid), "get" | "at") => {
+                        let idx = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let dst = self.fresh_tmp(Ty::Handle(rid), span);
+                        out.push(IrStmt::ArenaGet {
+                            dst,
+                            arena: blid,
+                            index: idx,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Local(dst, Ty::Handle(rid), span);
+                    }
+                    (Ty::ArenaHandle(rid), "set") => {
+                        let idx = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let val = args
+                            .get(1)
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Handle(rid)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Handle(rid), span });
+                        out.push(IrStmt::ArenaSet {
+                            arena: blid,
+                            index: idx,
+                            value: val,
+                            unchecked: false,
+                            span,
+                        });
+                        return PureExpr::Bool(true, span);
+                    }
+                    (Ty::Pool(rid), "insert") => {
+                        let val = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Record(rid)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Record(rid), span });
+                        let dst = self.fresh_tmp(Ty::Handle(rid), span);
+                        out.push(IrStmt::PoolInsert {
+                            dst,
+                            pool: blid,
+                            value: val,
+                            span,
+                        });
+                        return PureExpr::Local(dst, Ty::Handle(rid), span);
+                    }
+                    (Ty::Pool(rid), "get") => {
+                        let h = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Handle(rid)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Handle(rid), span });
+                        let dst = self.fresh_tmp(Ty::Record(rid), span);
+                        out.push(IrStmt::PoolGet {
+                            dst,
+                            pool: blid,
+                            handle: h,
+                            span,
+                        });
+                        return PureExpr::Local(dst, Ty::Record(rid), span);
+                    }
+                    (Ty::Pool(rid), "set" | "update") => {
+                        let h = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Handle(rid)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Handle(rid), span });
+                        let val = args
+                            .get(1)
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Record(rid)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Record(rid), span });
+                        out.push(IrStmt::PoolUpdate {
+                            pool: blid,
+                            handle: h,
+                            value: val,
+                            span,
+                        });
+                        return PureExpr::Bool(true, span);
+                    }
+                    (Ty::Pool(rid), "remove") => {
+                        let h = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Handle(rid)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Handle(rid), span });
+                        let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
+                        out.push(IrStmt::PoolRemove {
+                            dst: Some(dst),
+                            pool: blid,
+                            handle: h,
+                            span,
+                        });
+                        return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
+                    }
+                    (Ty::Pool(rid), "is_live") => {
+                        let h = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Handle(rid)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Handle(rid), span });
+                        let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
+                        out.push(IrStmt::PoolIsLive {
+                            dst,
+                            pool: blid,
+                            handle: h,
+                            span,
+                        });
+                        return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
+                    }
                     _ => {
                         // Builtin container/capability method (e.g. `pool.is_live(h)`, `root_alloc.sub_budget(...)`).
                         let mut cargs = vec![(ParamMode::In, PureExpr::Local(blid, bty, span))];
@@ -338,6 +593,68 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 return match dst {
                     Some(d) => PureExpr::Local(d, sig_ret, span),
                     None => PureExpr::Bool(true, span),
+                };
+            }
+            if name == "arena_new" {
+                let budget = args
+                    .first()
+                    .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                    .unwrap_or(PureExpr::Int(0, Ty::Scalar(ScalarTy::U32), span));
+                let rty = expected.unwrap_or(Ty::ArenaScalar(ScalarTy::U32));
+                let elem = match rty {
+                    Ty::Arena(rid) => Ty::Record(rid),
+                    Ty::ArenaScalar(sc) => Ty::Scalar(sc),
+                    Ty::ArenaHandle(rid) => Ty::Handle(rid),
+                    _ => Ty::Scalar(ScalarTy::U32),
+                };
+                let dst = self.fresh_tmp(rty, span);
+                out.push(IrStmt::ArenaNew {
+                    dst,
+                    elem,
+                    budget_bytes: budget,
+                    span,
+                });
+                return PureExpr::Local(dst, rty, span);
+            }
+            if name == "pool_new" {
+                let cap = args
+                    .first()
+                    .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                    .unwrap_or(PureExpr::Int(64, Ty::Scalar(ScalarTy::U32), span));
+                let rty = expected.unwrap_or(Ty::Hole);
+                let rid = match rty {
+                    Ty::Pool(r) => r,
+                    _ => RecordId(0),
+                };
+                let dst = self.fresh_tmp(rty, span);
+                out.push(IrStmt::PoolNew {
+                    dst,
+                    elem: rid,
+                    cap,
+                    span,
+                });
+                return PureExpr::Local(dst, rty, span);
+            }
+            if matches!(
+                name.as_str(),
+                "as_u8" | "as_u32" | "as_i32" | "as_u64" | "as_i64" | "sext_i8_i32" | "sext_i16_i32"
+            ) && args.len() == 1
+            {
+                let inner = self.lower_expr_to_pure(&args[0].value, None, out);
+                let (to, sext) = match name.as_str() {
+                    "as_u8" => (ScalarTy::U8, 0),
+                    "as_u32" => (ScalarTy::U32, 0),
+                    "as_i32" => (ScalarTy::I32, 0),
+                    "as_u64" => (ScalarTy::U64, 0),
+                    "as_i64" => (ScalarTy::I64, 0),
+                    "sext_i8_i32" => (ScalarTy::I32, 8),
+                    _ => (ScalarTy::I32, 16),
+                };
+                return PureExpr::Cast {
+                    expr: Box::new(inner),
+                    to,
+                    sign_ext_bits: sext,
+                    span,
                 };
             }
             if name == "cage_load" && args.len() == 2 {

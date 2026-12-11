@@ -8,7 +8,10 @@
 
 use laser_syntax::{BinOp, ParamMode, Span, UnaryOp};
 
-use crate::types::{CertifySet, Diagnostic, FacetSet, FnId, LocalId, RecordDef, RecordId, SumDef, SumId, Ty};
+use crate::types::{
+    CertifySet, Diagnostic, FacetSet, FnId, LocalId, RecordDef, RecordId, ScalarTy, SumDef, SumId,
+    Ty,
+};
 
 #[derive(Clone, Debug)]
 pub struct LocalDecl {
@@ -40,6 +43,19 @@ pub enum PureExpr {
     },
     SliceLen {
         slice: LocalId,
+        span: Span,
+    },
+    /// `arena.len` or `pool.len` (pure `u32` container length).
+    ContainerLen {
+        container: LocalId,
+        span: Span,
+    },
+    /// Pure integer cast (`as_u32`, `as_i32`, `as_u64`, `as_i64`, `as_u8`, `as_i8_to_i32`).
+    Cast {
+        expr: Box<PureExpr>,
+        to: ScalarTy,
+        /// When true, sign-extend from low 8 bits (`u8 -> i8 -> i32`) or low 16 bits (`u16 -> i16 -> i32`).
+        sign_ext_bits: u8,
         span: Span,
     },
     Unary {
@@ -118,7 +134,10 @@ impl PureExpr {
                 elem: crate::types::ScalarTy::U8,
                 writable: false,
             },
-            Self::SliceLen { .. } => Ty::Scalar(crate::types::ScalarTy::U32),
+            Self::SliceLen { .. } | Self::ContainerLen { .. } => {
+                Ty::Scalar(crate::types::ScalarTy::U32)
+            }
+            Self::Cast { to, .. } => Ty::Scalar(*to),
             Self::RecordLit { record, .. } => Ty::Record(*record),
             Self::SumLit { sum, .. } => Ty::Sum(*sum),
             Self::Hole { expected, .. } => *expected,
@@ -136,6 +155,8 @@ impl PureExpr {
             | Self::Local(_, _, s)
             | Self::FieldGet { span: s, .. }
             | Self::SliceLen { span: s, .. }
+            | Self::ContainerLen { span: s, .. }
+            | Self::Cast { span: s, .. }
             | Self::Unary { span: s, .. }
             | Self::Binary { span: s, .. }
             | Self::RecordLit { span: s, .. }
@@ -192,6 +213,81 @@ pub enum IrStmt {
         index: PureExpr,
         needle: Vec<u8>,
         unchecked: bool,
+        span: Span,
+    },
+    /// `dst = slice.read_u16_le(off)` / `read_u32_le(off)` / `read_u64_le(off)` / `read_i16_le(off)` / `read_i32_le(off)`.
+    /// Strict-aliasing-clean `memcpy` in C11; Tier-1 verifies `0 <= off && off + width <= slice.len`!
+    SliceReadLe {
+        dst: LocalId,
+        slice: LocalId,
+        index: PureExpr,
+        width: u8,
+        signed: bool,
+        unchecked: bool,
+        span: Span,
+    },
+    /// Tier-2 `Arena[T]` lifecycle & operations (`LLP 0014 §2 A2`).
+    ArenaNew {
+        dst: LocalId,
+        elem: Ty,
+        budget_bytes: PureExpr,
+        span: Span,
+    },
+    ArenaPush {
+        dst: Option<LocalId>,
+        arena: LocalId,
+        value: PureExpr,
+        span: Span,
+    },
+    ArenaGet {
+        dst: LocalId,
+        arena: LocalId,
+        index: PureExpr,
+        unchecked: bool,
+        span: Span,
+    },
+    ArenaSet {
+        arena: LocalId,
+        index: PureExpr,
+        value: PureExpr,
+        unchecked: bool,
+        span: Span,
+    },
+    /// Tier-2 generational `Pool[T]` lifecycle & operations (`LLP 0014 §2 A2`).
+    PoolNew {
+        dst: LocalId,
+        elem: RecordId,
+        cap: PureExpr,
+        span: Span,
+    },
+    PoolInsert {
+        dst: LocalId,
+        pool: LocalId,
+        value: PureExpr,
+        span: Span,
+    },
+    PoolGet {
+        dst: LocalId,
+        pool: LocalId,
+        handle: PureExpr,
+        span: Span,
+    },
+    PoolUpdate {
+        pool: LocalId,
+        handle: PureExpr,
+        value: PureExpr,
+        span: Span,
+    },
+    PoolRemove {
+        dst: Option<LocalId>,
+        pool: LocalId,
+        handle: PureExpr,
+        span: Span,
+    },
+    PoolIsLive {
+        dst: LocalId,
+        pool: LocalId,
+        handle: PureExpr,
         span: Span,
     },
     /// `dst = cage_load(in cage, offset)` (`no_gc` only).

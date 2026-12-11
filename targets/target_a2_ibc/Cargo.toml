@@ -1,0 +1,11 @@
+[package]
+name = "laser-target-a2"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+ibex-bc = { path = "/home/ccheever/.cargo/git/checkouts/ibex3-645c10d955dba864/9fa85c9/crates/ibex-bc" }
+ibex-compile = { path = "/home/ccheever/.cargo/git/checkouts/ibex3-645c10d955dba864/9fa85c9/crates/ibex-compile" }

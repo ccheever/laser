@@ -315,6 +315,9 @@ fn check_stmts(
             }
             IrStmt::SliceEqAt {
                 slice, index, span, ..
+            }
+            | IrStmt::SliceReadLe {
+                slice, index, span, ..
             } => {
                 check_expr_reads(f, records, index, locks, live_linear, live_affine, *span, diags);
                 check_lock_conflict(
@@ -323,6 +326,131 @@ fn check_stmts(
                         root: *slice,
                         field: None,
                         kind: LockKind::Shared,
+                        span: *span,
+                    },
+                    locks,
+                    diags,
+                );
+            }
+            IrStmt::ArenaNew { dst, budget_bytes, span, .. } => {
+                check_expr_reads(f, records, budget_bytes, locks, live_linear, live_affine, *span, diags);
+                match f.locals[dst.0 as usize].ty.ownership_in(records) {
+                    OwnershipKind::LinearProtocol => {
+                        live_linear.insert(*dst);
+                    }
+                    OwnershipKind::AffineRaii => {
+                        live_affine.insert(*dst);
+                    }
+                    OwnershipKind::Copy => {}
+                }
+            }
+            IrStmt::PoolNew { dst, cap, span, .. } => {
+                check_expr_reads(f, records, cap, locks, live_linear, live_affine, *span, diags);
+                match f.locals[dst.0 as usize].ty.ownership_in(records) {
+                    OwnershipKind::LinearProtocol => {
+                        live_linear.insert(*dst);
+                    }
+                    OwnershipKind::AffineRaii => {
+                        live_affine.insert(*dst);
+                    }
+                    OwnershipKind::Copy => {}
+                }
+            }
+            IrStmt::ArenaPush { arena, value, span, .. } => {
+                check_expr_reads(f, records, value, locks, live_linear, live_affine, *span, diags);
+                check_lock_conflict(
+                    f,
+                    ActiveLock {
+                        root: *arena,
+                        field: None,
+                        kind: LockKind::Exclusive,
+                        span: *span,
+                    },
+                    locks,
+                    diags,
+                );
+            }
+            IrStmt::ArenaGet { arena, index, span, .. } => {
+                check_expr_reads(f, records, index, locks, live_linear, live_affine, *span, diags);
+                check_lock_conflict(
+                    f,
+                    ActiveLock {
+                        root: *arena,
+                        field: None,
+                        kind: LockKind::Shared,
+                        span: *span,
+                    },
+                    locks,
+                    diags,
+                );
+            }
+            IrStmt::ArenaSet { arena, index, value, span, .. } => {
+                check_expr_reads(f, records, index, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, value, locks, live_linear, live_affine, *span, diags);
+                check_lock_conflict(
+                    f,
+                    ActiveLock {
+                        root: *arena,
+                        field: None,
+                        kind: LockKind::Exclusive,
+                        span: *span,
+                    },
+                    locks,
+                    diags,
+                );
+            }
+            IrStmt::PoolInsert { pool, value, span, .. } => {
+                check_expr_reads(f, records, value, locks, live_linear, live_affine, *span, diags);
+                check_lock_conflict(
+                    f,
+                    ActiveLock {
+                        root: *pool,
+                        field: None,
+                        kind: LockKind::Exclusive,
+                        span: *span,
+                    },
+                    locks,
+                    diags,
+                );
+            }
+            IrStmt::PoolGet { pool, handle, span, .. }
+            | IrStmt::PoolIsLive { pool, handle, span, .. } => {
+                check_expr_reads(f, records, handle, locks, live_linear, live_affine, *span, diags);
+                check_lock_conflict(
+                    f,
+                    ActiveLock {
+                        root: *pool,
+                        field: None,
+                        kind: LockKind::Shared,
+                        span: *span,
+                    },
+                    locks,
+                    diags,
+                );
+            }
+            IrStmt::PoolUpdate { pool, handle, value, span } => {
+                check_expr_reads(f, records, handle, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, value, locks, live_linear, live_affine, *span, diags);
+                check_lock_conflict(
+                    f,
+                    ActiveLock {
+                        root: *pool,
+                        field: None,
+                        kind: LockKind::Exclusive,
+                        span: *span,
+                    },
+                    locks,
+                    diags,
+                );
+            }
+            IrStmt::PoolRemove { pool, handle, span, .. } => {
+                check_expr_reads(f, records, handle, locks, live_linear, live_affine, *span, diags);
+                check_lock_conflict(
+                    f,
+                    ActiveLock {
+                        root: *pool,
+                        field: None,
+                        kind: LockKind::Exclusive,
                         span: *span,
                     },
                     locks,
@@ -958,7 +1086,9 @@ fn check_expr_reads(
                 check_expr_reads(f, records, base, locks, live_linear, live_affine, span, diags);
             }
         }
-        PureExpr::Unary { expr, .. } => check_expr_reads(f, records, expr, locks, live_linear, live_affine, span, diags),
+        PureExpr::Cast { expr, .. } | PureExpr::Unary { expr, .. } => {
+            check_expr_reads(f, records, expr, locks, live_linear, live_affine, span, diags)
+        }
         PureExpr::Binary { lhs, rhs, .. } => {
             check_expr_reads(f, records, lhs, locks, live_linear, live_affine, span, diags);
             check_expr_reads(f, records, rhs, locks, live_linear, live_affine, span, diags);
