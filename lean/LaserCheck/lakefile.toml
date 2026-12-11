@@ -1,0 +1,10 @@
+name = "LaserCheck"
+version = "0.1.0"
+defaultTargets = ["laser-lean-check"]
+
+[[lean_lib]]
+name = "LaserCheck"
+
+[[lean_exe]]
+name = "laser-lean-check"
+root = "Main"

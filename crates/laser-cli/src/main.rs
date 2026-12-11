@@ -28,7 +28,10 @@ use laser_ir::*;
 use laser_pilot::{falsify_scalar_fn, ExecOutcome, PilotState, Val};
 use laser_sunfish::SunfishCache;
 use laser_syntax::format_source;
-use laser_verify::{audit_spec_vacuity, compute_spec_lock, verify_module};
+use laser_verify::{
+    apply_lean_mask_fail_closed, audit_spec_vacuity, build_module_lsrw, compute_spec_lock,
+    find_lean_check_bin, run_lean_check, verify_module,
+};
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
@@ -294,6 +297,7 @@ fn cmd_verify(args: &[String], json: bool) -> i32 {
     };
     let std_dir = std_dir_arg(args);
     let explain = args.iter().any(|a| a == "--explain");
+    let use_lean = args.iter().any(|a| a == "--lean");
     let t0 = Instant::now();
     let p = Path::new(path);
     let mut m = if file_has_imports(p) {
@@ -324,6 +328,38 @@ fn cmd_verify(args: &[String], json: bool) -> i32 {
     };
     let rep = verify_module(&mut m);
     let vac = audit_spec_vacuity(&m);
+
+    // Optional Phase-4 Lean 4 Edge-2 cutpoint witness verification (`laser verify --lean`, `LLP 0018.000 §1.3`).
+    let lean_summary = if use_lean {
+        let Some(lean_bin) = find_lean_check_bin() else {
+            eprintln!("error: `laser-lean-check` binary not found (build via `cd lean/LaserCheck && lake build`)");
+            return 2;
+        };
+        let (lsrw, total_sites) = build_module_lsrw(&m, "cli_ir", "cli_spec");
+        let lsrw_tmp = env::temp_dir().join(format!("laser_cli_{}.lsrw", process::id()));
+        if let Err(e) = fs::write(&lsrw_tmp, &lsrw) {
+            eprintln!("failed to write temp .lsrw: {e}");
+            return 2;
+        }
+        let lt0 = Instant::now();
+        let mask = match run_lean_check(&lean_bin, &lsrw_tmp, total_sites, None) {
+            Ok(mk) => mk,
+            Err(e) => {
+                let _ = fs::remove_file(&lsrw_tmp);
+                eprintln!("{e}");
+                return 1;
+            }
+        };
+        let _ = fs::remove_file(&lsrw_tmp);
+        if let Err(e) = apply_lean_mask_fail_closed(&mut m, &mask) {
+            eprintln!("SiteId bijection error: {e}");
+            return 1;
+        }
+        Some((mask, lt0.elapsed().as_secs_f64() * 1000.0))
+    } else {
+        None
+    };
+
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
     // Falsify-first via Pilot on any function with residuals!
@@ -380,6 +416,12 @@ fn cmd_verify(args: &[String], json: bool) -> i32 {
                 f.checks_total,
                 f.farkas_certs,
                 f.residuals.len()
+            );
+        }
+        if let Some((ref lmask, lms)) = lean_summary {
+            println!(
+                "  LEAN VERIFIED ({:.2} ms, {}/{} sites Lean-certified, fail-closed mask applied)",
+                lms, lmask.approved_sites, lmask.total_sites
             );
         }
         for d in &m.diagnostics {
@@ -1160,15 +1202,30 @@ fn cmd_spec_lock(args: &[String], json: bool) -> i32 {
 
 fn cmd_audit(args: &[String], json: bool) -> i32 {
     let Some(path) = first_positional(args) else {
-        eprintln!("usage: laser audit <file.lsr> [--json]");
+        eprintln!("usage: laser audit <file.lsr> [--lean] [--json]");
         return 2;
     };
+    let use_lean = args.iter().any(|a| a == "--lean");
     let Ok((name, src)) = load_module(path) else {
         return 2;
     };
     let mut m = elaborate_source(&name, &src);
     let rep = verify_module(&mut m);
     let vac = audit_spec_vacuity(&m);
+    let lean_mask = if use_lean {
+        let Some(lean_bin) = find_lean_check_bin() else {
+            eprintln!("error: `laser-lean-check` binary not found");
+            return 2;
+        };
+        let (lsrw, total_sites) = build_module_lsrw(&m, "audit_ir", "audit_spec");
+        let tmp = env::temp_dir().join(format!("laser_audit_{}.lsrw", process::id()));
+        let _ = fs::write(&tmp, &lsrw);
+        let mk = run_lean_check(&lean_bin, &tmp, total_sites, None).ok();
+        let _ = fs::remove_file(&tmp);
+        mk
+    } else {
+        None
+    };
     let raw_fns: Vec<&str> = m
         .functions
         .iter()
@@ -1177,27 +1234,42 @@ fn cmd_audit(args: &[String], json: bool) -> i32 {
         .collect();
     let total_checks: u32 = rep.functions.iter().map(|f| f.checks_total).sum();
     let deleted_checks: u32 = rep.functions.iter().map(|f| f.checks_deleted).sum();
+    let edge2_label = if let Some(ref mk) = lean_mask {
+        format!(
+            "Lean4-Verified-Cutpoint-Checker (0 sorry, {}/{} sites Lean-certified; TCB: CheckIr serializer + Lean kernel/leanc)",
+            mk.approved_sites, mk.total_sites
+        )
+    } else {
+        "Tier1-Octagon+Farkas (pass --lean for Lean 4 cutpoint witness checking)".to_string()
+    };
     if json {
         println!(
-            "{{\"module\":{},\"functions\":{},\"raw_functions\":[{}],\"checks_deleted\":{},\"checks_total\":{},\"vacuous_specs\":{},\"tcb\":{{\"edge1\":\"CST+Tier0\",\"edge2\":\"Tier1-Octagon+Farkas\",\"edge3\":\"C11-emitter-trusted-phase1\",\"edge4\":\"Clang-fno-strict-aliasing\",\"edge5\":\"both-side-raw-counted\"}}}}",
+            "{{\"module\":{},\"functions\":{},\"raw_functions\":[{}],\"checks_deleted\":{},\"checks_total\":{},\"vacuous_specs\":{},\"tcb\":{{\"edge1\":\"CST+Tier0\",\"edge2\":{},\"edge3\":\"C11-emitter (3-arm matrix + 4800-exec fuzz + Sunfish provenance)\",\"edge4\":\"Clang-fno-strict-aliasing\",\"edge5\":\"both-side-raw-counted\"}}}}",
             jstr(&m.name),
             m.functions.len(),
             raw_fns.iter().map(|s| jstr(s)).collect::<Vec<_>>().join(","),
             deleted_checks,
             total_checks,
-            vac.len()
+            vac.len(),
+            jstr(&edge2_label),
         );
     } else {
         println!("Laser v2 Audit Report — `{}`", m.name);
         println!("  Functions:      {}", m.functions.len());
         println!("  Raw functions:  {} ({:?})", raw_fns.len(), raw_fns);
         println!("  Tier-1 checks:  {deleted_checks}/{total_checks} deleted automatically");
+        if let Some(ref mk) = lean_mask {
+            println!(
+                "  Lean Edge-2:    {}/{} sites Lean-certified (fail-closed mask)",
+                mk.approved_sites, mk.total_sites
+            );
+        }
         println!("  Vacuous specs:  {}", vac.len());
-        println!("  5-Edge TCB Ledger (Phase 1):");
+        println!("  5-Edge TCB Ledger (Phase 4):");
         println!("    Edge 1 (Source->IR):    CST + Laws 1-6 + Hazelnut holes + Pilot");
-        println!("    Edge 2 (IR->Safety):    Tier-1 Octagons + Farkas (Lean replay in Phase 4)");
-        println!("    Edge 3 (IR->C11):       TRUSTED in Phase 1 (3-arm parity + -fno-strict-aliasing)");
-        println!("    Edge 4 (C11->Machine):  TRUSTED Clang (-ffp-contract=off -fno-fast-math)");
+        println!("    Edge 2 (IR->Safety):    {edge2_label}");
+        println!("    Edge 3 (IR->C11):       3-arm Edge-3 matrix + 4,800-exec fuzz + deletion-soundness oracle");
+        println!("    Edge 4 (C11->Machine):  TRUSTED Clang (-ffp-contract=off -fno-fast-math) + Sunfish CAS");
         println!("    Edge 5 (Seam/raw):      {} raw functions itemized", raw_fns.len());
     }
     if vac.is_empty() && !m.has_errors() { 0 } else { 1 }

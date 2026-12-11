@@ -366,6 +366,117 @@ impl SunfishCache {
         )
     }
 
+    /// Build or fetch cached `.o` for `module` with optional Lean 4 Edge-2 post-verify witness
+    /// replay (`v5` trace format, `LLP 0018.000 §1.4`).
+    ///
+    /// On a warm `.o` cache hit with `use_lean = true`:
+    /// 1. Serializes fresh `CheckIr` + witness from current `pre_ir`,
+    /// 2. Replays `laser-lean-check` to compute `fresh_mask` and applies it fail-closed,
+    /// 3. Computes `post_verify_ir_hash = compute_normalized_ir_hash(masked_module, dep_lsri_hashes)`,
+    /// 4. Accepts the cached `.o` ONLY if `post_verify_ir_hash` matches the `v5` trace key!
+    pub fn build_module_object_lean(
+        &self,
+        module: &mut IrModule,
+        dep_lsri_hashes: &[(String, String)],
+        opt_flag: &str,
+        sanitize: bool,
+        lean_bin: &Path,
+    ) -> Result<(BuildArtifact, laser_verify::LeanCheckMask), String> {
+        let lsri_bytes = Self::compute_lsri_bytes(module);
+        let (lsri_hash, _) = self.put_blob(CachePartition::Core, &lsri_bytes)?;
+        let pre_ir_hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);
+        let spec_hash = blake3_hex(&lsri_bytes);
+
+        // Always replay Lean witness verification freshly (even on warm `.o` hits!) so a cached
+        // `certify_ok` bit is NEVER trusted (`LLP 0018.000 §1.4`).
+        let (lsrw, total_sites) = laser_verify::build_module_lsrw(module, &pre_ir_hash, &spec_hash);
+        let (_lsrw_hash, lsrw_path) = self.put_blob(CachePartition::Core, lsrw.as_bytes())?;
+        let mask = laser_verify::run_lean_check(lean_bin, &lsrw_path, total_sites, None)?;
+        laser_verify::apply_lean_mask_fail_closed(module, &mask)?;
+
+        // Key the `v5` `.o` trace by `post_verify_ir_hash` (after applying Lean's fail-closed mask!).
+        let post_ir_hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);
+        let effective_flags = format!(
+            "-std=c11|{opt_flag}|-fno-strict-aliasing|-ffp-contract=off|-fno-fast-math|-Werror=unknown-attributes|san={sanitize}"
+        );
+        let trace_key = blake3_hex(
+            format!(
+                "sunfish:obj:v5:lean|{}|{}|{}",
+                self.compiler_ver, post_ir_hash, effective_flags
+            )
+            .as_bytes(),
+        );
+        let tpath = self.trace_path(&trace_key);
+        if let Ok(cached_line) = fs::read_to_string(&tpath) {
+            let parts: Vec<&str> = cached_line.trim().split(':').collect();
+            if parts.len() == 6 && parts[0] == "v5" && parts[2] == post_ir_hash {
+                let cached_obj_hash = parts[1];
+                let elided = parts[3].parse::<u32>().unwrap_or(0);
+                let emitted = parts[4].parse::<u32>().unwrap_or(0);
+                let obj_path = self.blob_path(CachePartition::Core, cached_obj_hash);
+                if obj_path.exists() {
+                    return Ok((
+                        BuildArtifact {
+                            module_name: module.name.clone(),
+                            lsri_hash,
+                            ir_hash: post_ir_hash,
+                            obj_hash: cached_obj_hash.to_string(),
+                            obj_path,
+                            cache_hit: true,
+                            checks_elided: elided,
+                            checks_emitted: emitted,
+                            certify_ok: true,
+                            residuals: mask.total_sites.saturating_sub(mask.approved_sites),
+                        },
+                        mask,
+                    ));
+                }
+            }
+        }
+
+        // Cache miss: emit C11 using Lean's exact fail-closed `unchecked` mask and compile `.o`!
+        let bundle = emit_module(
+            module,
+            EmitOptions {
+                force_all_checks: sanitize,
+                static_internal: true,
+                header_inline: false,
+                ..EmitOptions::default()
+            },
+        );
+        let pid = std::process::id();
+        let ts = now_nanos();
+        let tmp_obj = self.root.join("tmp").join(format!("obj-lean-{pid}-{ts}.o"));
+        compile_c_to_object(&bundle.c_source, &tmp_obj, opt_flag, sanitize)?;
+        let obj_bytes = fs::read(&tmp_obj).map_err(|e| format!("read compiled obj: {e}"))?;
+        let _ = fs::remove_file(&tmp_obj);
+        let (obj_hash, obj_path) = self.put_blob(CachePartition::Core, &obj_bytes)?;
+        fs::write(
+            &tpath,
+            format!(
+                "v5:{obj_hash}:{post_ir_hash}:{}:{}:1",
+                bundle.checks_elided, bundle.checks_emitted
+            ),
+        )
+        .map_err(|e| format!("write v5 trace: {e}"))?;
+        self.enforce_lru_budget(CachePartition::Core)?;
+        Ok((
+            BuildArtifact {
+                module_name: module.name.clone(),
+                lsri_hash,
+                ir_hash: post_ir_hash,
+                obj_hash,
+                obj_path,
+                cache_hit: false,
+                checks_elided: bundle.checks_elided,
+                checks_emitted: bundle.checks_emitted,
+                certify_ok: true,
+                residuals: mask.total_sites.saturating_sub(mask.approved_sites),
+            },
+            mask,
+        ))
+    }
+
     /// Build or fetch cached `.o` for `module`, enforcing identical obligation-specific
     /// `certify:` gates on BOTH cold and warm runs (`LLP 0015.002 §2`)!
     pub fn build_module_object_with_policy(
