@@ -138,11 +138,11 @@ Phase 2 touches `ibex3` only under explicit, minimal, reversible boundaries (own
    - **Plaintext HTTP/1.1 + HMAC-SHA256 only** (TLS stays in `NOT-DOING`).
    - **Mandatory Phase-3.0 Gate:** Build ONE live request that enters `ibex3`, parks on a host I/O op, resumes with bytes, and survives cancellation + fuel exhaustion + OOM cleanly under *both* `std::platform::os` and `std::platform::sim` **before** building keep-alive, HMAC, or running the same-host Go/Rust-Ibex-Hybrid bakeoff (requiring the measured hot path to enter `ibex3` on every request).
 
-### 3.2 Phase 4 Sketch — Honest TCB Reduction & Tier-2 SMT
+### 3.2 Phase 4 Sketch — Honest TCB Reduction & Tier-2 SMT *(Updated per [LLP 0017.000](0017.000-phase-35-soundness-extern-std-and-bakeoff.rfc.md))*
 - **Never overclaim "removing `laser-verify` and Z3 from the entire TCB":**
-  1. **Tier-1 Witness Checker:** Ship a tiny, auditable C/Laser checker verifying **Farkas certificates + octagon edge preservation** over a frozen VC format bound to `TypedIR` + `--spec-lock` BLAKE3 hashes (Lean 4 offline to prove the tiny checker sound). Explicitly keep **VCGen in the TCB** until a mechanized `TypedIR` semantics exists.
-  2. **Tier-2 `SAT_A`/`SAT_M` SMT (`forall` contracts) & Alive2:** Label both honestly as **cached bug-finding / assurance checks** (SMT remains trusted for `forall` contracts it discharges; Alive2 remains bounded middle-end checking).
-  3. **Edge 3 Lift-Back Pilot (bounded scope):** Start with a **single real function pilot** alongside A2 (scalar Tier-1 kernel + one A3 context-struct handler) over an explicit Core-C subset before committing to broad lift-back validation or LOC estimates.
+  1. **Tier-1 Witness Checker (Priority 1 — unblocked immediately after Phase 3.5 Step 0a splits):** Ship an independent, Lean-proved Farkas + Octagon witness checker bound to `TypedIR` + `--spec-lock` BLAKE3 hashes, checking artifact-bound witnesses against fresh VCs on **every** build (including warm Sunfish cache hits). Explicitly state the reduced TCB: **VC encoder + Lean-verified checker** (VCGen remains in the TCB until mechanized `TypedIR` semantics exist).
+  2. **Edge 3 Lowering Matrix & Structured Generator (Phase 3.5 Gate 3.5c) + Deferred Formal Translation Validation:** Cover lowering-table rows (`op × width × ParamMode × type × single/multi-module × cold/warm Sunfish`) plus structured well-typed random differential generation (control flow, drops, trap unwinding, aliasing, deleted-check boundary inputs) and `.lsri`/header ABI consistency first; revisit formal Core-C / LLVM-IR+Alive2 validation only after that regime stops finding bugs.
+  3. **Tier-2 `SAT_A`/`SAT_M` SMT (`forall` contracts) & Alive2:** Strictly opt-in / secondary, labeled honestly as **cached bug-finding / assurance checks**.
 
 ---
 
