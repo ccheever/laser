@@ -1,2 +1,0 @@
-t = `hello ${name} and ${f("}")} and ${`inner ${x}`} done`
-u = `plain`

@@ -1,5 +1,0 @@
-// Structural equality includes both endpoints and the inclusive flag.
-test "identical ranges" { assert (0..3) == (0..3) }
-test "different starts" { assert (0..3) != (1..3) }
-test "different ends" { assert (0..3) != (0..5) }
-test "inclusive endpoints" { assert (0..=3) != (0..3) }

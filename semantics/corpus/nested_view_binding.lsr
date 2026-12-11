@@ -1,7 +1,0 @@
-// Pilot/checker and verify: E_VIEW_STORED, aggregate storage of views is forbidden.
-test "inferred aggregate containing a view" {
-  let xs = [1, 2]
-  let v = (xs[0..1], 7)
-  let (_, n) = v
-  assert n == 7
-}

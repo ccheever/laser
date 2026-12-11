@@ -1,1 +1,0 @@
-{"output": "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-reviewed/original-29.json", "status": "checked", "wall_seconds": 0.8430171670000001, "goals": {"bitvector": {"G01": "proved", "G02": "proved", "G03": "proved", "G04": "proved"}, "arithmetic": {"G01": "proved", "G02": "proved", "G03": "proved", "G04": "proved"}}}

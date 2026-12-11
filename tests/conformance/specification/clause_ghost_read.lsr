@@ -1,8 +1,0 @@
-//! mode: check
-//! expect: error E_UNSUPPORTED
-//! note: [observed] Round 3 clause purity and condition-exit regression.
-
-test "runtime clause cannot read ghost" {
-  ghost let bound = 1
-  while false invariant bound == 1 {}
-}

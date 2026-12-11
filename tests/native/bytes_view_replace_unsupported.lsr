@@ -1,8 +1,0 @@
-// Native: E_UNSUPPORTED replacing buffer view backing
-// Pilot: passed
-test "bytes view survives replacing its owner" {
-  let mut b = "abcdefgh".concat("ijklmnop").bytes()
-  let v = b.view()
-  b = b"zz"
-  assert v[0] == 97 as u8
-}

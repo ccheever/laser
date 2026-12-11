@@ -1,4 +1,0 @@
-test "only test" {
-  let g = Guard { n: 1 }
-  assert g.n == 2
-}

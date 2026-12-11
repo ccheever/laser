@@ -1,8 +1,0 @@
-// Validate at explicit conversion or print, rather than normalizing a lexeme.
-test "a leading zero traps on conversion" { let _ = Number {lexeme: "01"}.to_f64() }
-test "trailing input traps on conversion" { let _ = Number {lexeme: "1\0"}.to_f64() }
-test "an incomplete exponent traps on print" {
-  let mut out: List<u8> = []
-  json.print(Value.Number(Number {lexeme: "1e+"}), out)
-}
-test "nonfinite text is not a JSON number" { let _ = Number {lexeme: "NaN"}.to_f64() }

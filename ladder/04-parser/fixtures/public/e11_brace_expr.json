@@ -1,1 +1,0 @@
-{"error":"syntax-expected-expression","message":"expected an expression, found `{`; Contract has no `{…}`: a handler names an action (`press=add`, `press=add(item)`) and a value is written directly (`width=10`)","line":1,"col":27}

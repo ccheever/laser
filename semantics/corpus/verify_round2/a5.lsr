@@ -1,5 +1,0 @@
-type N = i53 where self > 0
-test "number assert" { assert Number.from_i53(1) == Number.from_i53(2) }
-test "number eq" { assert Number.from_i53(1) == Number.from_i53(1) }
-test "refined assert" { assert N.new(1) == N.new(2) }
-test "refine trap" { let n = N.new(0) }

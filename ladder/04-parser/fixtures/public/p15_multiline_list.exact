@@ -1,5 +1,0 @@
-fn f(a: number): number[] = [
-  a,
-  a + 1,
-  [a, a]
-]

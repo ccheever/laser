@@ -1,9 +1,0 @@
-import SDscan.Split.HelperIdent.AlphaCases.G0
-import SDscan.Split.HelperIdent.AlphaCases.G1
-import SDscan.Split.HelperIdent.AlphaCases.G2
-import SDscan.Split.HelperIdent.AlphaCases.G3
-import SDscan.Split.HelperIdent.AlphaCases.G4
-import SDscan.Split.HelperIdent.AlphaCases.G5
-import SDscan.Split.HelperIdent.AlphaCases.G6
-import SDscan.Split.HelperIdent.AlphaCases.G7
-import SDscan.Split.HelperIdent.AlphaCases.G8

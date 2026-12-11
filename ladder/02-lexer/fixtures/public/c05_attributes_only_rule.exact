@@ -1,6 +1,0 @@
-component A
-  child
-      aria-label = "x"
-      font-size = 3
-    grand
-      y = 1

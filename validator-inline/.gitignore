@@ -1,4 +1,0 @@
-# @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — keep compiler caches and measured binary evidence out of tracked source.
-.lake/
-raw/
-__pycache__/

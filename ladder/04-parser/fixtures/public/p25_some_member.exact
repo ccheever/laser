@@ -1,1 +1,0 @@
-fn f(o: option<number>): option<number> = some(o.x).toString()

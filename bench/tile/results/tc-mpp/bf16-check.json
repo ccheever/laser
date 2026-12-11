@@ -1,1 +1,0 @@
-{"kind":"tile","revision":"sha256:ec52847442b4c2fe7b12422b85bb4bee3e2449265160deb9f82721ee07cfa70b","command":"check","kernel":"gemm","parameters":{"BK":32,"BM":64,"BN":64,"K":73,"M":67,"N":71},"status":"valid","text":"gemm: valid; grid [2, 2]"}

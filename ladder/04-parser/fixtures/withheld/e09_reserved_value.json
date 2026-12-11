@@ -1,1 +1,0 @@
-{"error":"syntax-keyword-as-value","message":"`when` is reserved in Contract (it shapes an expression), so it is not a value","line":1,"col":27}

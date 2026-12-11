@@ -1,1 +1,0 @@
-PASS decomp: 1 checked/printed functions; outside: main; Program.entry remains lexer-shaped, no decompressor lowering/proof

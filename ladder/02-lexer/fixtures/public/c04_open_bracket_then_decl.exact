@@ -1,6 +1,0 @@
-component A
-  items = [1, 2,
-    3]
-  more = f(
-component B
-  x = 1

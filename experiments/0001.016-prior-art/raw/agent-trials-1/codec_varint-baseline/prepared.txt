@@ -1,3 +1,0 @@
-query: {"diagnostics": [], "identities": [{"kind": "def", "line": 1, "name": "decode_u64"}], "revision": "1e3a9aed5db6732d24216641dffcc9b157b48fd4c96e2071b924fc2508b87480", "signatures": {"items": [{"declaration": "def decode_u64(blob, offset=0):", "line": 1, "name": "decode_u64"}], "status": "known"}, "status": "parsed"}
-inspection: {"observation": [[0, 2], [129, 2]], "pid": 82930, "returncode": 0, "stderr": "", "stdout": "[[0, 2], [129, 2]]\n", "timed_out": false}
-scope: "Python AST syntax and declarations; public observation, no type/effect inference"

@@ -1,8 +1,0 @@
-Collecting mlx
-  Downloading mlx-0.29.3-cp39-cp39-macosx_15_0_arm64.whl (549 kB)
-Collecting mlx-metal==0.29.3
-  Downloading mlx_metal-0.29.3-py3-none-macosx_15_0_arm64.whl (36.5 MB)
-Installing collected packages: mlx-metal, mlx
-Successfully installed mlx-0.29.3 mlx-metal-0.29.3
-WARNING: You are using pip version 21.2.4; however, version 26.0.1 is available.
-You should consider upgrading via the '/Users/ccheever/projects/laser-lanes/tc-pins/bench/tile/.venv/bin/python -m pip install --upgrade pip' command.

@@ -1,8 +1,0 @@
-{
-  "objective": "achieve a trustworthy proof of the complete integer-codec branch by doing your 3 things",
-  "status": "active",
-  "tokens_used_reported": 1666070,
-  "time_used_seconds_reported": 2696,
-  "updated_at_unix": 1792794391,
-  "scope": "Goal-service aggregate checkpoint before publication completion, not per-route cost or billed tokens. External CLI reviewer usage is recorded separately; overlap/inclusion is not assumed."
-}

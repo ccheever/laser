@@ -1,7 +1,0 @@
-{
-  "status": "[observed] Gate preflight passed with root-scoped Git adapter; real index unchanged",
-  "exit": 0,
-  "real_index_before_sha256": "4b4feab12a1cfd91eff0211569794bdf26eb3d66fb3c142faae459c051ba8045",
-  "real_index_after_sha256": "4b4feab12a1cfd91eff0211569794bdf26eb3d66fb3c142faae459c051ba8045",
-  "private_index_sha256": "55b4b29bc1b6af95ba58a5a04206f2ab571c47db338ad26ad78662a522add154"
-}

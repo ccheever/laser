@@ -1,1 +1,0 @@
-{"error":"syntax-bad-escape","message":"a `\\` ends the line, escaping nothing; a string accepts \\n \\t \\\" \\\\ \\` \\$","line":1,"col":5}

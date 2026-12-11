@@ -1,3 +1,0 @@
-fn f(a: number, b: number): number = total(a,
-  b,
-  a * b)

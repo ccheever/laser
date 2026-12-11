@@ -1,2 +1,0 @@
-fn f(a: number): text = a > 0 ? "x"
-  : "y"

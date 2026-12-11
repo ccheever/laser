@@ -1,1 +1,0 @@
-{"kind":"prefill_fixture","M":512,"reference":"ascending fp32 FMA; exact q4b32; full causal stable softmax","weights":"identical decode fixture seed and generation order"}

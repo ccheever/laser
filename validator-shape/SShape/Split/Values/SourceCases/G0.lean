@@ -1,9 +1,0 @@
-import SShape.Split.Values.SourceCases.B00
-import SShape.Split.Values.SourceCases.B01
-import SShape.Split.Values.SourceCases.B02
-import SShape.Split.Values.SourceCases.B03
-import SShape.Split.Values.SourceCases.B04
-import SShape.Split.Values.SourceCases.B05
-import SShape.Split.Values.SourceCases.B06
-import SShape.Split.Values.SourceCases.B07
-import SShape.Split.Values.SourceCases.B08

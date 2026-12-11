@@ -1,8 +1,0 @@
-// [observed] Pilot verdict and round 2 disposition: LLP 0002.001.
-resource Guard { fn close(own self) }
-impl Guard { fn close(own self) {} }
-fn close(g: Guard) { assert false }
-test "free function close must run" {
-  using g = Guard {}
-  close(g)
-}

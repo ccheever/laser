@@ -1,1 +1,0 @@
-fn f(a: number, b: number, c: number): boolean = a + b * c > a * b + c && a - b - c == a - (b - c)

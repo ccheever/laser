@@ -1,1 +1,0 @@
-{"output": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/extra_append.proof.json", "status": "checked", "goals": {"G01": "counterexample", "G02": "proved", "G03": "dependency-unproved", "G04": "dependency-unproved", "G05": "proved", "G06": "dependency-unproved", "G07": "proved"}}

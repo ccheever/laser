@@ -1,1 +1,0 @@
-fn f(xs: number[]): number = reduce(xs, (acc, x) => acc + x, 0)

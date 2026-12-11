@@ -1,6 +1,0 @@
-// [observed] Failed operands retain exact bits; messages retain Display,
-// including signed zero and shortest decimal digits (LLP 0002.001).
-test "signed zero evidence" { assert (0.0 * -1.0, 1) == (0.0, 2) }
-test "shortest digits evidence" {
-  assert (618970019642690137449562112.0, 0.00000005960464477539063, 0.1 + 0.2, 1) == (0.0, 0.0, 0.0, 2)
-}

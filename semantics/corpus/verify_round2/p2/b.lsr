@@ -1,6 +1,0 @@
-resource Guard { n: i53, fn close(own self) }
-impl Guard {
-  fn close(own self) {
-    let k = self.n - 1
-  }
-}

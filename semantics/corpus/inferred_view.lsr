@@ -1,7 +1,0 @@
-// Pilot: passed. Verify: E_UNSUPPORTED, stored view binding.
-// The live inferred view must not become an independent list snapshot.
-test "inferred stored view" {
-  let xs = [1, 2]
-  let v = xs[0..1]
-  assert v.len() == 1
-}

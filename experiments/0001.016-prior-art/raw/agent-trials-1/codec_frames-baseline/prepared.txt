@@ -1,3 +1,0 @@
-query: {"diagnostics": [], "identities": [{"kind": "def", "line": 1, "name": "encode_frames"}], "revision": "351740dd83cc83640a1bf9546a8f545447cec482fec48374f107fd39122c7d17", "signatures": {"items": [{"declaration": "def encode_frames(items):", "line": 1, "name": "encode_frames"}], "status": "known"}, "status": "parsed"}
-inspection: {"observation": "0701004100", "pid": 76159, "returncode": 0, "stderr": "", "stdout": "\"0701004100\"\n", "timed_out": false}
-scope: "Python AST syntax and declarations; public observation, no type/effect inference"

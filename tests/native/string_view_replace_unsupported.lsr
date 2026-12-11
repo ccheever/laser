@@ -1,9 +1,0 @@
-// Native: E_UNSUPPORTED replacing buffer view backing
-// Pilot: passed
-fn lend(s: string) -> []u8 @s { s.view() }
-test "native refuses replacing retained string backing" {
-  let mut s = "a".concat("b")
-  let v = lend(s)
-  s = "other"
-  assert v[0] == 97 as u8
-}

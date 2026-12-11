@@ -1,9 +1,0 @@
-//! mode: run
-//! expect: failed
-//! note: [observed] B4: main Err plus a property failure is an execution failure (exit 1).
-//! ghost: true
-
-#[id("a34d573368c9")]
-property "false" { assert 1 > 2 }
-#[id("49bc1da21aca")]
-fn main(caps: Caps) -> Result<(), i53> { Err(1) }

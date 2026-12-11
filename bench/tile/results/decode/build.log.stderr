@@ -1,7 +1,0 @@
-bench/tile/decode_bench.mm:214:9: warning: 'auto' deduced as 'id' in declaration of 'result' [-Wauto-var-id]
-  214 |         auto result=[timing(q,enc,6)mutableCopy];a.validate("fused");result[@"kind"]=@"layer_tune";
-      |         ^~~~~~~~~~~
-bench/tile/decode_bench.mm:227:13: warning: 'auto' deduced as 'id' in declaration of 'result' [-Wauto-var-id]
-  227 |             auto result=[timing(q,encode,name=="attention"?2:1)mutableCopy];
-      |             ^~~~~~~~~~~
-2 warnings generated.

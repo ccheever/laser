@@ -1,1 +1,0 @@
-fn f(name: text, n: number): text = `hi ${name}! you have ${n + 1} items, "quoted" and ${`nested ${n}`}` 

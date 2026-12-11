@@ -1,3 +1,0 @@
-   Compiling codec-bridge v0.1.0 (/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.16s
-     Running unittests src/main.rs (experiments/0002.000-verification/bridge/target/debug/deps/codec_bridge-7fcead696ed41e08)

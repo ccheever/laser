@@ -1,9 +1,0 @@
-//! mode: check
-//! expect: error E_SPEC_RECURSION
-//! note: [observed] A specification or ghost call must not re-enter its owning function, even transitively.
-
-#[id("c15d0a5554a6")]
-fn owner(n: i53) -> i53 {
-  while false invariant owner(n) == n {}
-  n
-}

@@ -1,3 +1,0 @@
-   Compiling complete-pilot-oracle v0.1.0 (/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.64s
-     Running unittests src/main.rs (experiments/0002.000-verification/complete/pilot/target/debug/deps/complete_pilot_oracle-206876317ff7c3f7)

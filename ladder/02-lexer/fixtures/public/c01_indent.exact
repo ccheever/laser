@@ -1,5 +1,0 @@
-component A
-  width = 10
-  // note
-  child
-    x = 1

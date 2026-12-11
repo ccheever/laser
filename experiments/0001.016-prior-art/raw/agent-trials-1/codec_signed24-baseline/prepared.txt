@@ -1,3 +1,0 @@
-query: {"diagnostics": [], "identities": [{"kind": "def", "line": 1, "name": "encode_i24"}, {"kind": "def", "line": 6, "name": "decode_i24"}], "revision": "f4cc792ff4877dd990057deb1255052fdd5724fea30ceff99b980cc8d6b17796", "signatures": {"items": [{"declaration": "def encode_i24(value):", "line": 1, "name": "encode_i24"}, {"declaration": "def decode_i24(blob, offset=0):", "line": 6, "name": "decode_i24"}], "status": "known"}, "status": "parsed"}
-inspection: {"observation": [8388608, 3], "pid": 87976, "returncode": 0, "stderr": "", "stdout": "[8388608, 3]\n", "timed_out": false}
-scope: "Python AST syntax and declarations; public observation, no type/effect inference"

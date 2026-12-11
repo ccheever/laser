@@ -1,8 +1,0 @@
-name = "validator-checkcost-layout"
-
-[[require]]
-name = "laser-layout"
-path = "../validator-layout"
-
-[[lean_lib]]
-name = "CheckCostLayout"

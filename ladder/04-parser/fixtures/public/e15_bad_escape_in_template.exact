@@ -1,1 +1,0 @@
-fn f(a: number): text = `x \q y`

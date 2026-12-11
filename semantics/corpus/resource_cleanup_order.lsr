@@ -1,9 +1,0 @@
-// [observed] Pilot verdict and round 2 disposition: LLP 0002.001.
-// [observed] Checker: E_RESOURCE_UNCLOSED for mid; Pilot: incomplete.
-resource Guard { n: i53, fn close(own self) }
-impl Guard { fn close(own self) {} }
-test "mixed resource bindings clean up in reverse declaration order" {
-  using a = Guard { n: 1 }
-  let mid = Guard { n: 2 }
-  using b = Guard { n: 3 }
-}

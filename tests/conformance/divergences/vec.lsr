@@ -1,6 +1,0 @@
-//! mode: check
-//! expect: error E_UNRESOLVED_NAME
-//! note: Rust Vec is rejected with divergence D020 and the Laser List spelling.
-
-#[id("87a3f62f0c9e")]
-fn invalid(xs: Vec<i53>) {}

@@ -1,9 +1,0 @@
-#[profile(systems)]
-
-test "invalid parent traps before outer index can repair it" {
-  let mut xs: List<List<u8>> = []
-  assert xs[0][{
-    xs = [[9]]
-    0
-  }] == 9
-}

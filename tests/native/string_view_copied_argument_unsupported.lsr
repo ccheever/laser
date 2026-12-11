@@ -1,8 +1,0 @@
-// Native: E_UNSUPPORTED view backing copied for a later argument
-// Pilot: passed
-fn head(s: string, n: size) -> []u8 @s { s.view() }
-test "view through copied argument" {
-  let s = "a".concat("bcdefghij")
-  let v = head(s, s.byte_len())
-  assert v[0] == 97 as u8
-}

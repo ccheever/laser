@@ -1,9 +1,0 @@
-// @ref LLP 0002.003#36-benchmark-discipline — retain the decoder in C emission
-#[id("d40000000001")]
-fn main(caps: Caps) ! {io, trap, alloc} {
-  let mut dst: List<u8> = [0, 0, 0, 0, 0]
-  let out = decomp(b"\x50hello".view(), 6, dst, 5)
-  if out.valid {
-    caps.console.print("valid\n")
-  }
-}

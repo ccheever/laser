@@ -1,9 +1,0 @@
-// Pilot: remainder passes; quotient traps E_OVERFLOW. Verify: equal.
-test "minimum i64 remainder fits" {
-  let n: i64 = -9223372036854775808
-  assert n % -1 == 0
-}
-test "minimum i64 quotient overflows" {
-  let n: i64 = -9223372036854775808
-  assert n / -1 == 0
-}

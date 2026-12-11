@@ -1,6 +1,0 @@
-name = "laser-tile-validator"
-defaultTargets = ["Tile.Audit"]
-
-[[lean_lib]]
-name = "Tile"
-precompileModules = false

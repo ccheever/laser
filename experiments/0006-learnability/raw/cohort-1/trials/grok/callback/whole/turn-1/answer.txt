@@ -1,1 +1,0 @@
-{"expr":{"op":"map","xs":{"op":"filter","xs":{"op":"var","name":"x"},"body":{"op":"lt","left":{"op":"lit","value":-1},"right":{"op":"var","name":"it"}}},"body":{"op":"mul","left":{"op":"var","name":"it"},"right":{"op":"lit","value":2}}}}

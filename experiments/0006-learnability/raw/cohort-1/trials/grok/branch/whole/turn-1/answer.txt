@@ -1,1 +1,0 @@
-{"expr":{"op":"release","value":{"op":"let","value":{"op":"read"},"body":{"op":"if","cond":{"op":"lt","left":{"op":"var","name":"v"},"right":{"op":"lit","value":0}},"then":{"op":"lit","value":1},"else":{"op":"if","cond":{"op":"eq","left":{"op":"var","name":"v"},"right":{"op":"lit","value":0}},"then":{"op":"lit","value":0},"else":{"op":"lit","value":2}}}}}}

@@ -1,1 +1,0 @@
-fn f(xs: number[]): number[] = xs.map(x => x + 1).map((x, y) => x * y).filter(z => z > 0)

@@ -1,1 +1,0 @@
-fn f(a: number): number = (((a + 1) * (a - 1)) / ((a) + (2)))

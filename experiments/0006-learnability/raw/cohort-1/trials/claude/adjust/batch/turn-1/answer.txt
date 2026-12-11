@@ -1,1 +1,0 @@
-{"actions":[{"revision":"02ed3789f2daddfde56c3319d12013701580517d144b2cd6aae6d78e2420f43e","path":["left"],"expr":{"op":"mul","left":{"op":"lit","value":2},"right":{"op":"var","name":"x"}}}]}

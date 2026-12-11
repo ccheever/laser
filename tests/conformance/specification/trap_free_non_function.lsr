@@ -1,9 +1,0 @@
-//! mode: check
-//! expect: error E_UNSUPPORTED
-//! note: [observed] Round 2 specification regression.
-
-#[id("b3654ed82b15")]
-#[trap_free]
-value type Item = {
-  n: i53,
-}

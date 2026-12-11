@@ -1,5 +1,0 @@
-test "temporary indexing preserves bounds traps" { let _ = ["only"][1] }
-test "repeat preserves Pilot length overflow" {
-  let text = "x".repeat(2048)
-  let _ = text.repeat(9007199254740991)
-}

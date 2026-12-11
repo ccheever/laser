@@ -1,1 +1,0 @@
-{"output": "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/final-handoff/original-43.json", "status": "checked", "wall_seconds": 0.798475584, "goals": {"arithmetic": {"G01": "proved", "G02": "proved", "G03": "proved", "G04": "proved"}, "bitvector": {"G01": "proved", "G02": "proved", "G03": "proved", "G04": "proved"}}}

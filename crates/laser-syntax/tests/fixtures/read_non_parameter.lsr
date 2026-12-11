@@ -1,5 +1,0 @@
-//! expect: error E_UNEXPECTED_TOKEN@3:8
-fn bad() {
-  read state: Graph
-}
-fn after() {}

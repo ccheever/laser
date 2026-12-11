@@ -1,9 +1,0 @@
-TC3 [CheckReport { work: 12353640, regions: 96, enumerated_threadgroups: true }, CheckReport { work: 255163, regions: 8, enumerated_threadgroups: false }, CheckReport { work: 985, regions: 1, enumerated_threadgroups: false }, CheckReport { work: 14393, regions: 1, enumerated_threadgroups: false }, CheckReport { work: 123089, regions: 1, enumerated_threadgroups: false }, CheckReport { work: 52793, regions: 1, enumerated_threadgroups: false }]
-C++ reference q: maximum absolute difference 0
-C++ reference attn: maximum absolute difference 0
-C++ reference resid: maximum absolute difference 0
-C++ reference norm1: maximum absolute difference 0
-C++ reference norm2: maximum absolute difference 0
-C++ reference ff: maximum absolute difference 0
-C++ reference out: maximum absolute difference 0
-Error: Diagnostic { code: "E_ENVELOPE", message: "B_final exceeds useful envelope limit max(2^-10, ||R||_inf)=0.5659606456756592; maximum bound=28.80157950301011" }

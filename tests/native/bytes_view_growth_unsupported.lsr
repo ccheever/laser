@@ -1,8 +1,0 @@
-// Native: E_UNSUPPORTED list.push with buffer view backing
-// Pilot: passed
-test "bytes view across list growth" {
-  let mut bs = ["abcdefgh".concat("ijklmnop").bytes()]
-  let v = bs[0].view()
-  bs.push(b"cd")
-  assert v[0] == 97 as u8
-}

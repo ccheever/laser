@@ -1,3 +1,0 @@
-   Compiling laser-tile v0.0.1 (/Users/ccheever/projects/laser-lanes/tc-attn/crates/laser-tile)
-    Finished `dev` profile [optimized + debuginfo] target(s) in 0.61s
-     Running `target/debug/examples/attention_export /Users/ccheever/projects/laser-lanes/tc-attn/bench/tile/.build/tc-attn 8 256`

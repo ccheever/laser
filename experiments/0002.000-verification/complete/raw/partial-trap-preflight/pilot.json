@@ -1,1 +1,0 @@
-{"schema":"laser-codec-pilot-branch-oracle-v1","source":{"path":"/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/raw/partial-trap-preflight/codec.lsr","bytes":2729},"cases":[{"status":"Trap","trap":"E_OVERFLOW","offset":null,"output":[19,255,2,128,0,0],"input":null,"span":[603,613]}]}

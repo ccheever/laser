@@ -1,7 +1,0 @@
-tile tune: waiting for shared GPU timing lock (retry in 15s)
-tile tune: waiting for shared GPU timing lock (retry in 15s)
-tile tune: waiting for shared GPU timing lock (retry in 15s)
-tile tune: waiting for shared GPU timing lock (retry in 15s)
-tile tune: waiting for shared GPU timing lock (retry in 15s)
-tile tune: waiting for shared GPU timing lock (retry in 15s)
-{"kind":"tile-tune","revision":"schedule-v1","status":"agreement","replay":{"status":"agreement","schedule":{"parameters":{"BN":256,"N":65536},"threads":32,"matmul":"simdgroup","gemv":null},"evidence":{"msl_sha256":["905a1c478a235696dd8c0287069f07169e20cd699601ec4c2e6ce7891e04ade5"],"input_sha256":{"A":"f71a16a8cbc062404bb457bcc02f70f361f918f721b5ef6bffb5dcefc55a31d7","B":"5aff5af01206648f0555a94e65cb9d46154e33d727f5ab200a00683f3713c26a"},"reference_sha256":{"C":"2ebda40d8ecf1514c9c67f4508687106b61550f8e267a28d5beecaab8b575049"},"envelopes":{"C":{"kind":"bit-exact"}},"stages":[{"entry":"tile_vector_add","grid":[1,256],"threads":32,"threadgroup_bytes":3072,"matrix_operations":0}],"schedule":{"parameters":{"BN":256,"N":65536},"threads":32,"matmul":"simdgroup","gemv":null}},"comparison":{"elements":65536,"maximum_absolute_error":0},"timing":"correctness launch only; not a benchmark"},"text":"exact schedule rechecked and device output revalidated; correctness run only"}

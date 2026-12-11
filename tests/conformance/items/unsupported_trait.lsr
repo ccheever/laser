@@ -1,9 +1,0 @@
-//! mode: check
-//! expect: ok
-//! note: LLP 0001.019 §4 (P29): a user trait whose methods all take self first is eligible for Trait.of and checks; until the third iteration it was E_UNSUPPORTED.
-
-#[id("ff087dfa1e3d")]
-trait UserTrait {
-  #[id("3c1d6b41221b")]
-  fn value(self) -> i53
-}

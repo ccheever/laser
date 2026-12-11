@@ -1,1 +1,0 @@
-{"fn":"f","params":[{"name":"a","type":"number","line":1,"col":6,"end_col":7}],"ret":"text","body":{"k":"template","parts":[{"text":"plain text with no holes"}],"line":1,"col":25,"end_col":51},"resolve":[]}

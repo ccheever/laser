@@ -1,0 +1,88 @@
+<a id="llp-0013-laser-v2-foundational-papers-guide"></a>
+
+# LLP 0013: Foundational Papers Synthesis & Engineering Guide for Laser v2
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Language, Compiler, Sunfish, Pilot, Interop, Verification, Runtime
+**Author:** Antigravity, requested by ccheever
+**Date:** 2026-12-11
+**Related:** LLP 0011, LLP 0012, LLP 0000, LLP 0000.000
+
+## Summary
+
+[confirmed] ccheever, 2026-12-11: read the foundational academic and industry papers behind Laser v2's architecture, record concrete verified findings in thematic sub-LLPs (`0013.000`–`0013.007`), and synthesize a single master engineering guide we can build from directly.
+
+[observed] Across 8 thematic clusters, we downloaded and read **22 primary papers + official Effekt and LLVM 24 GC/Statepoints documentation** directly from primary sources on 2026-12-11 (three paywalled ACM PDFs — Effekt 2020/2022 and Diwan 1992 — are transparently noted and covered via official Effekt concept docs, LLVM 24 Statepoints/GC docs, and Immix 2008). Reading the *actual* papers — not secondhand summaries — surfaced **ten concrete, high-impact engineering rules and hidden traps** that directly sharpen [LLP 0011](0011-laser-v2-ibex3-systems-partner.rfc.md) before a single line of Stage-0 compiler code is written.
+
+---
+
+## 1. The Ten Biggest Actionable Discoveries (Things We Would Have Gotten Wrong Without Reading the Papers)
+
+| # | Discovery / Trap | Primary Source | Concrete Action for Laser v2 |
+|---|---|---|---|
+| **1** | **Host `clang 18.1.3` silently ignores `preserve_none`!** Calling convention was added in Clang 19; Clang 18 warns and silently falls back to SysV CC while still emitting `musttail`. Also, LLVM hoists `push`/`sub rsp` spills from inline cold C calls onto fast-path prologues! | [0013.004](0013.004-copy-and-patch-and-deegen.research.md) (Deegen §6.1, §8.2 + live host probe) | Pass **`-Werror=unknown-attributes`**, pin Clang ≥ 19 (computed-goto fallback when `< 19`), assert exact **`musttail call preserve_none`** in LLVM IR, put hot VM state in the **C callee-saved prefix** (first 4 args x86-64 / 6 args AArch64), **outline every `may_gc` slow path via `musttail`**, and assert **zero stack-frame prologue** in A3's disassembly golden! |
+| **2** | **Compile all Laser C11 with `-fno-strict-aliasing` & zero-init all aggregates/padding.** Alive2 proved LLVM/C TBAA has *no* formal semantics, **`undef` caused 50.4% (61/121) of LLVM unit-test refinement bugs**, `freeze` skips padding bytes, and `select → and` leaked `poison` across all 5 real C apps. | [0013.003](0013.003-pcc-translation-validation-and-alive2.research.md) (Alive2 §3.8 fn. 3, §8.2–8.4) | Always pass **`-fno-strict-aliasing -ffp-contract=off -fno-fast-math`** (sound Law-1 `restrict` beats TBAA and makes IR Alive2-compatible!); zero-init all stack structs, enums, `machine` frames, and `slab record` padding; keep `TypedIR` in strict ANF ([0013.001](0013.001-lowstar-and-everparse-verified-c11-parsers.research.md) Low\* §3.2). |
+| **3** | **Closing an octagon after widening causes infinite non-terminating loops!** Re-closing the widened iterate re-synthesizes dropped edges with strictly larger 2-hop bounds forever; also integer emptiness fails over `Q`/`R` without integer tight closure. | [0013.002](0013.002-octagons-flux-and-decidable-arrays.research.md) (Miné §V.A Fig. 6, §VI.D Fig. 10) | Encode **`UnclosedOctagon` vs. `ClosedOctagon`** as distinct Rust newtypes in `verify_t1` so closing a widened iterate fails to compile; use `i128` half-matrices, integer tight closure, close-before-forget, and **live variable packs (`k ≤ 16–24`, ~4 KiB in L1)**. |
+| **4** | **Agent-favorite sortedness `forall i: a[i] <= a[i+1]` is UNDECIDABLE!** Even `+1` on a quantified index (`a[i+1]`), nested reads (`a[b[i]]`), reads in guards, or `∀∃` breaks decidability. | [0013.002](0013.002-octagons-flux-and-decidable-arrays.research.md) (Bradley–Manna–Sipma Thms 3–4) | Ship a Tier-0 **BMS `forall` linter** auto-rewriting `a[i] <= a[i+1]` → height-2 `forall i, j where 0 <= i && i <= j && j <= n-1 => a[i] <= a[j]`, and lower validated `forall` via **`SAT_A` phased instantiation** straight to quantifier-free `QF_UFLIA` (zero Z3 E-matching loops!). |
+| **5** | **Implicit Copy-on-Write costs up to `4.06×` without Swift's SIL optimizer, and 3-word fat pointers cost `2.49×–6×` even with checks OFF!** | [0013.000](0013.000-ownership-second-class-mvs-and-regions.research.md) (Racordon §6.3, §7.4; Cyclone §6.3) | **Never add implicit CoW** to Tier-2 containers (keep Tier-2 linear/exclusive + Tier-3 immutable `Shared*`). Keep slices strictly **2 words `(ptr, len)`** + 8-byte `Span { off: u32, len: u32 }` (and never explode 2-word slices across `@export_abi`: EverParse §6.2 measured `0%` speedup and Low\* App. E.6 warns it breaks System V ABI!). |
+| **6** | **Z3 itself had 6 soundness bugs, AND two 10-line Z3 commits broke 67% of 285 regressed proofs!** Linear types alone (`VeriBetrKV_L` 3.13% unstable) did NOT fix SMT instability; reseeding misses 36.9% caught only by assertion shuffling. | [0013.003](0013.003-pcc-translation-validation-and-alive2.research.md) (Alive2 §8.6); [0013.007](0013.007-agent-tooling-smt-stability-and-llm-verification.research.md) (Mariposa §IV–V) | Keep Tier-1 100% deterministic polynomial (zero Z3); CI-test Phase-4 Tier-2 VCs with **shuffling + α-renaming + reseeding**; remove both `verify_t1` and Z3 from the release TCB via **Phase-4 Lean 4 witness checking** (BLAST per-edge decomposition + Farkas reflection). |
+| **7** | **12.4% of LLM proof edits are unsafe, and banning `assume(false)` drives agents straight to infinite-loop and empty-return exploits!** Also, prioritized single-error repair beats generic full-report debugging **37/37 vs. 17/37**. | [0013.007](0013.007-agent-tooling-smt-stability-and-llm-verification.research.md) (AutoVerus §4.3.2, §7.3–7.5; AlphaVerus §3.1, Fig. 7–8) | Emit a **strictly priority-ordered `RepairPacket`** (`type → bounds/overflow → loop-entry → preservation → assert → post`) + `(V, E, W)` progress score; enforce **`fuel` or `decreases` termination** in certified functions (closing the infinite-loop exploit!); run automated **vacuity + trivial-return probes** in `laser spec-audit` + AST-hashed `laser spec-lock`. |
+| **8** | **Never use Deep Constructive Traces (Buck/Nix) for Sunfish, and decouple `.lsri` from `.o` as separate tasks!** Deep traces destroy early cutoff and cause Frankenbuilds; coupling `.hi`/`.o` caused GHC's #1 cloud-cache bug. | [0013.005](0013.005-build-systems-a-la-carte-sunfish.research.md) (Build Systems à la Carte §5.3–5.4, §7.3–7.4, §8.4) | Build Sunfish in the **CloudBuild (Phase 1) → Cloud Shake (Phase 2–3)** cell: fast local Verifying Trace + machine-wide Constructive Trace CAS (`blobs/core` vs `blobs/lto`), shallow hardlinked binaries, `.lsri` decoupled from `.o`, callee refs hashed strictly by `(mod_path, sym, callee_lsri_hash)`, CI dual-directory byte-identity gate. |
+| **9** | **Copy-and-Patch compiles 100×–276× faster than LLVM `-O0` (`>300 MB/s`) and runs 14% faster than `-O0`** — with just ~1.6k flat `TypedIR` stencils (`~35–100 KiB`)! | [0013.004](0013.004-copy-and-patch-and-deegen.research.md) (Copy-and-Patch §6–§7) | If cached Clang `-O0` + `lld` misses `< 150 ms` dev incremental on Target B **or** Pilot PBT/DST bottlenecks, adopt a flat (non-supernode) **Copy-and-Patch `TypedIR` JIT** (with PEP-744-style x86-64 + AArch64 relocation patching) instead of writing a custom CPU backend. |
+| **10** | **12 portable `v128` primitives + 4 scalar `u64` ops unlock gigabyte/s JSON & `< 1` instr/B UTF-8 with zero `raw` asm**, while FDB's **`BUGGIFY` + Swarm + `assert_sometimes!`** makes `std::platform::sim` find real bugs. | [0013.006](0013.006-moving-gc-dst-and-simd.research.md) (`simdjson`, `simdutf`, FoundationDB §4, §6.3) | Bake **`lookup_16`** (`pshufb`/`tbl`/`swizzle`), **`slide_prev<N>`** (`palignr`/`ext`), **`sub_sat_u`**, **`movemask_msb`**, and **`prefix_xor` (`clmul64`/`pmull`)** into Laser's core `v128`; ship swarm-gated `buggify(id)` + `assert_sometimes!` + no-restart leak tests on Target B. |
+
+---
+
+## 2. Phase-by-Phase Engineering Checklist (How to Use This Reading Series While Building Laser v2)
+
+### Phase 0 — Spec Lock (`LLP 0011.000`) & Syntax Trial
+- **Type & Ownership Laws ([0013.000](0013.000-ownership-second-class-mvs-and-regions.research.md)):**
+  - Formalize the 3-level privilege lattice in `TypedIR`: `FirstClass` (owned values, `Span`, `Handle<T>`, `HostArenaLease`, `Shared*`), `SecondClassShared` (`in` views, `no_gc`-safe read witnesses), `SecondClassExclusive` (`inout`/`out` views, `Ptr32<T, Cage>`, `ViewBundle`).
+  - Close the 6 spec traps from `0013.000 §5`: mark `ViewBundle` strictly non-storable; enforce Law 1 conflicts on `(inout/out, inout/out)` AND `(in, inout/out)` (allowing `(in, in)` overlap); document the `arena.get` + `arena.alloc` lock idiom; forbid index sub-expressions `e` in `arr[e]` from mutating `arr`; make `no_gc` an upper-bound privilege cap (not an open Effekt block); charge `HostArenaLease` bytes against `alloc.sub_budget(...)` and enforce `inout` invariance.
+- **Flux-Style Ownership Refinements ([0013.002](0013.002-octagons-flux-and-decidable-arrays.research.md)):**
+  - Direct lexical `inout` / field-path = **strong update** (`arena.len: n → n + 1`); indexed element `inout` (`pool.get_mut(h)`) = **weak update** preserving length & uniform element refinement with zero `old(len)` frame clauses.
+  - Index core containers (`Slice<T>[len]`, `Arena<T>[len]`, `FrameBuffer<T>[cap]`, `SlabView<T>[len]`, `Span[off, len]`) and allow non-runtime refinement binders (`fn f[n: u32](...)`).
+- **Hazelnut Total Elaboration ([0013.007](0013.007-agent-tooling-smt-stability-and-llm-verification.research.md)):**
+  - Specify `Hole` and `ErrorWrap(e, expected, actual)` nodes with gradual consistency `~` so CST → `TypedIR` never fails fast and `laser query facts` works inside broken agent edits.
+
+### Phase 1 — Vertical Slice (`laserc` Fork + Tier-1 Prover + C11 + Pilot + Sunfish)
+- **`TypedIR` & C11 Emitter ([0013.001](0013.001-lowstar-and-everparse-verified-c11-parsers.research.md), [0013.003](0013.003-pcc-translation-validation-and-alive2.research.md)):**
+  - Keep `TypedIR` in strict stratified ANF (no side effects or memory reads inside C subexpressions); hoist frame-scoped stack buffers cleanly; never explode `@export_abi` C structs; prove/guard `n * sizeof(T)` allocation overflows; zero-init aggregates & padding; pass **`-fno-strict-aliasing -ffp-contract=off -fno-fast-math -Werror=unknown-attributes`** to Clang; evaluate package-level C TU bundling (`static`/`inline`) before ThinLTO.
+- **Tier-1 Prover `verify_t1` ([0013.002](0013.002-octagons-flux-and-decidable-arrays.research.md)):**
+  - Implement `UnclosedOctagon` vs. `ClosedOctagon` newtypes, `i128` half-matrix storage, integer tight closure, `O(N)` increment, `O(N²)` incremental guard closure, close-before-forget, and live variable packs (`k ≤ 16–24`), plus the Tier-0 BMS `forall` linter.
+- **Sunfish Cache ([0013.005](0013.005-build-systems-a-la-carte-sunfish.research.md)):**
+  - Implement Topological + Local VT + Machine-Wide Constructive Trace CAS (`blobs/core` + `blobs/lto`), decoupled `.lsri` vs. `.o` tasks, shallow hardlinked outputs, relative-path normalization (`-ffile-prefix-map`), callee hashing by `(mod_path, sym, callee_lsri_hash)`, and CI dual-directory byte-identity testing.
+- **Agent Oracle CLI ([0013.007](0013.007-agent-tooling-smt-stability-and-llm-verification.research.md)):**
+  - Ship priority-ordered `RepairPacket` + `(V, E, W)` counts, auto-propagated outer read-only loop facts, AST-hashed `laser spec-lock`, and `laser spec-audit` (vacuity + trivial-return probes).
+
+### Phase 2 — Target A (A1 Seam + A2 `.ibc` Verifier + A3 `no_gc` Dispatch)
+- **A1 Seam & SIMD ([0013.006](0013.006-moving-gc-dst-and-simd.research.md)):** Ship the 12 portable `v128` primitives + 4 scalar `u64` ops (`lookup_16`, `slide_prev<N>`, `sub_sat_u`, `movemask_msb`, `prefix_xor`, `ctz`/`popcnt`) and Immix-inspired `16–32 KB` chunked `Arena<T>` + overflow slab + address-ordered recycling.
+- **A2 `.ibc` Loader/Verifier ([0013.001](0013.001-lowstar-and-everparse-verified-c11-parsers.research.md)):** Single-pass zero-alloc `(Slice[u8], u32 pos)` validator + zero-check O(1) accessors enforcing EverParse's anti-malleability checklist (exact end consumption, canonical varints, closed opcode tags, overflow-safe `count <= (len - pos) / elem_size`).
+- **A3 `no_gc` Dispatch ([0013.004](0013.004-copy-and-patch-and-deegen.research.md), [0013.006](0013.006-moving-gc-dst-and-simd.research.md)):** Enforce `no_gc` `Ptr32` invalidation (sidestepping LLVM Statepoints completely), pin Clang ≥ 19 + `musttail call preserve_none` IR gate, put hot VM regs in the C callee-saved prefix, outline every `may_gc` slow path via `musttail`, and verify zero stack-frame prologue in the pinned disassembly golden.
+
+### Phase 3 — Target B (`a2-edge-router` + Unified DST)
+- **HTTP/1.1 Parser & Serializer ([0013.001](0013.001-lowstar-and-everparse-verified-c11-parsers.research.md)):** Enforce strong prefix across 1-byte TCP splits and non-malleable HTTP framing (anti-request-smuggling); use EverParse's placeholder + backpatch **finalizer** inside `conn.tx_buf` for zero-copy response serialization; benchmark `-O2` vs `-O3`.
+- **`std::platform::sim` DST ([0013.006](0013.006-moving-gc-dst-and-simd.research.md)):** Virtual-time fast-forward, swarm-gated `buggify(id)` (1-byte TCP splits, mid-fuel `HostArenaLease` cancellation, tenant OOM kills), `assert_sometimes!` hit-count CI gate, zero-observer-effect logging, live `ibex3` under `IBEX_GC_STRESS=1`, and no-restart leak sweeps.
+- **Sunfish Phase 3 ([0013.005](0013.005-build-systems-a-la-carte-sunfish.research.md)):** Promote to Suspending + batched monadic constructive traces (`--platform=os` ↔ `--platform=sim` zero-thrash switching) + CI undeclared-I/O audit.
+- **Dev Backend Escape Hatch ([0013.004](0013.004-copy-and-patch-and-deegen.research.md)):** Trigger flat Copy-and-Patch over `TypedIR` only if cached Clang `-O0` + `lld` misses `< 150 ms` or Pilot bottlenecks DST/PBT.
+
+### Phase 4 — Tier-2 SMT, Lean 4 Witness Replay & Edge 3/4 Closure
+- **Tier-2 SMT ([0013.002](0013.002-octagons-flux-and-decidable-arrays.research.md), [0013.007](0013.007-agent-tooling-smt-stability-and-llm-verification.research.md)):** Lower BMS-validated `forall` via `SAT_A`/`SAT_M` phased instantiation directly to quantifier-free `QF_UFLIA`/`QF_UF`; cache per-function `FnVerifyVC` in Sunfish; CI-test with Mariposa shuffling + α-renaming + reseeding; provide `--minimize-invariants` cleanup pass.
+- **Edge 2 Lean 4 Witness Checker ([0013.003](0013.003-pcc-translation-validation-and-alive2.research.md)):** BLAST-style per-CFG-edge witnesses + Farkas reflection inside Lean 4 bound to `TypedIR` + `--spec-lock` BLAKE3 hashes (removing `verify_t1` and Z3 from TCB).
+- **Edge 3 & Edge 4 ([0013.003](0013.003-pcc-translation-validation-and-alive2.research.md)):** Cooperating Core-C emitter outputting an untrusted simulation map checked by ~1–3k LOC Necula-style per-block symbolic evaluation; async Alive2 CI on `-fno-strict-aliasing` Tier-1 kernels (honestly labeled bounded middle-end bug-finding) + optional CompCert scalar Core-C oracle.
+
+---
+
+## 3. Sub-LLP Index (`0013.000`–`0013.007`)
+
+| Number | Cluster | Primary Papers Verified | File |
+|---|---|---|---|
+| `0013.000` | Ownership, 2nd-Class Values, MVS, Capabilities & Regions | Osvald (OOPSLA '16), Racordon/MVS (JOT '22), Cyclone (PLDI '02), Effekt concept docs | [0013.000-ownership-second-class-mvs-and-regions.research.md](0013.000-ownership-second-class-mvs-and-regions.research.md) |
+| `0013.001` | Verified Low-Level C11 Codegen & Zero-Copy Parsers | Low\*/KreMLin (ICFP '17), EverParse (USENIX Sec '19) | [0013.001-lowstar-and-everparse-verified-c11-parsers.research.md](0013.001-lowstar-and-everparse-verified-c11-parsers.research.md) |
+| `0013.002` | Octagons, Liquid Refinements & Decidable Arrays | Miné Octagons (WCRE '01 / HOSC '06), Flux (PLDI '23), Bradley–Manna–Sipma (VMCAI '06) | [0013.002-octagons-flux-and-decidable-arrays.research.md](0013.002-octagons-flux-and-decidable-arrays.research.md) |
+| `0013.003` | Proof-Carrying Code, Witness Checking & Translation Validation | Lee–Necula PCC ('97), BLAST (CAV '02), Necula TV (PLDI '00), Alive2 (PLDI '21) | [0013.003-pcc-translation-validation-and-alive2.research.md](0013.003-pcc-translation-validation-and-alive2.research.md) |
+| `0013.004` | Ultra-Fast Compilation & Register-Pinned VM Dispatch | Copy-and-Patch (OOPSLA '21), Deegen (arXiv '24 / OOPSLA '26) + host `clang 18` check | [0013.004-copy-and-patch-and-deegen.research.md](0013.004-copy-and-patch-and-deegen.research.md) |
+| `0013.005` | Incremental Content-Addressed Build Systems (Sunfish) | Mokhov, Mitchell, Peyton Jones — *Build Systems à la Carte* (ICFP '18 / JFP '20) | [0013.005-build-systems-a-la-carte-sunfish.research.md](0013.005-build-systems-a-la-carte-sunfish.research.md) |
+| `0013.006` | Moving-GC Hosting, DST & Data-Parallel SIMD | LLVM 24 Statepoints/GC, Immix (PLDI '08), FoundationDB (SIGMOD '21), simdjson ('19), simdutf ('21) | [0013.006-moving-gc-dst-and-simd.research.md](0013.006-moving-gc-dst-and-simd.research.md) |
+| `0013.007` | Agent-Native Incomplete States, SMT Stability & LLM Verification | Hazelnut (POPL '17), Mariposa (FMCAD '23), AutoVerus (OOPSLA '25), AlphaVerus ('24) | [0013.007-agent-tooling-smt-stability-and-llm-verification.research.md](0013.007-agent-tooling-smt-stability-and-llm-verification.research.md) |

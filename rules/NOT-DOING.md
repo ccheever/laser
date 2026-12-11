@@ -207,3 +207,18 @@ host driver it reuses. **It does not allocate** other GPU targets, SIMT
 kernels, a heuristic GPU optimizer, MLIR, or a general CPU backend. No
 blocking check is added. Tests outside the 60-second gate run
 asynchronously.
+
+## Scope reset — Laser v2 clean-slate restart, 2026-12-11
+
+[confirmed] ccheever, 2026-12-11: archived Laser v0 (`archive/v0-2026-12-11`,
+working tree cleared) and restarted Laser around lessons from `ibex3` and
+`.ibx.ts` ([LLP 0011](../llp/0011-laser-v2-ibex3-systems-partner.rfc.md)).
+Laser v2 pairs with `ibex3` (replacing Rust as the native lower half of our
+stack rather than replacing TypeScript). Permanent v2 non-goals until measured
+evidence forces them: general tracing GC or cycle collector, Rust-style `'a`
+lifetime parameter graphs, proc-macros / arbitrary `build.rs` execution, dynamic
+mid-program algebraic effect handlers / multi-shot continuations, wildcard
+imports, and a general custom CPU backend (only considered if cached Clang `-O0`
++ `lld` misses the `< 150 ms` dev incremental budget on Target B). No blocking
+check is added.
+

@@ -1,9 +1,0 @@
-fn never(n: i53) -> i53 {
-  n - 1
-}
-fn maybe(k: i53) -> i53 {
-  if k == 1 { never(k) } else { 0 }
-}
-test "b calls maybe" {
-  assert maybe(0) == 0
-}

@@ -1,7 +1,0 @@
-//! mode: test
-//! expect: trap E_UNWRAP_ERR
-//! note: String slicing returns the existing UTF-8 error and unwrap uses the existing result trap.
-
-test "invalid string slice unwrap uses the existing result trap" {
-  let _ = "é".slice(1, 2).unwrap()
-}

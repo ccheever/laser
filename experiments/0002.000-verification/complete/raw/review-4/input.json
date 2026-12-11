@@ -1,8 +1,0 @@
-{
-  "scope": "bounded validation of final Option-dispatch narrowing, not another broad review",
-  "files": {
-    "experiments/0002.000-verification/complete/reuse/prove.py": "9071a1aa208e773526ebabd31de00467117fd18388762ff1fcf14e2f7c6f40a6",
-    "experiments/0002.000-verification/complete/reuse/run.py": "97b196248f852c34cbcdf194f731899ea551a89ce1005fa60243c98da3eda84a",
-    "experiments/0002.000-verification/complete/reuse/bridge/src/main.rs": "902cbce9cb7f281999eadd7d2a8d282c0beb3bad0f81842a0dcf2eaa445513a5"
-  }
-}

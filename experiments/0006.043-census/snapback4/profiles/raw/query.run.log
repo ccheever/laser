@@ -1,3 +1,0 @@
-INPUT rows=7200 expiring=300 snapshot_wire_bytes=1196519
-CENSUS_WINDOW {"elapsed_ms":15002.088167,"end_unix_ms":1794289334217.143,"iterations":2037,"start_unix_ms":1794289319214.969}
-All tasks terminated.

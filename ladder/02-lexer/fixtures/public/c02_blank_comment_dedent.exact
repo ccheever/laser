@@ -1,8 +1,0 @@
-style Button
-  color = "red"
-  size = 12.5
-
-  // comment line
-  hover
-    color = #1f9d62
-  padding = 4

@@ -1,1 +1,0 @@
-{"fields":{"applied":["and",["not",["get","closed"]],["eq",["get","event_version"],["get","current_version"]]],"payload":["if",["and",["not",["get","closed"]],["eq",["get","event_version"],["get","current_version"]]],["get","event_payload"],["get","current_payload"]]}}

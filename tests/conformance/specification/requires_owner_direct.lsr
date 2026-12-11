@@ -1,6 +1,0 @@
-//! mode: check
-//! expect: error E_SPEC_RECURSION
-//! note: [observed] P63 prevents owner re-entry from function-level requires on every call.
-
-#[id("a0b123456780")]
-fn owner(n: i53) -> i53 requires owner(n) == n { n }

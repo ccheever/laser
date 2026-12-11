@@ -1,9 +1,0 @@
-//! mode: test
-//! expect: error E_UNEXPECTED_TOKEN
-//! expect: error E_UNEXPECTED_TOKEN
-//! ghost: true
-//! note: [observed] Recovery retains the property and following test.
-
-fn broken( {
-property "p" { assert true }
-test "t" {}

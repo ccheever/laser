@@ -1,2 +1,0 @@
-[observed] Offline regeneration from retained raw profiles and address maps reproduced every workload metric, complete function table, and loop/coverage counter exactly.
-[observed] No product binary or DWARF server was needed for this regeneration.

@@ -1,5 +1,0 @@
-component A
-  child
-    x = 1
-  // comment at outer level
-  y = 2

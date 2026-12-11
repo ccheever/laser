@@ -1,8 +1,0 @@
-value type Pair = { number: i53, text: string }
-enum Choice { Empty, One(i53) }
-test "integer result" { 17 }
-test "record result" { Pair { number: 17, text: "result" } }
-test "variant result" { Choice.One(17) }
-test "range result" { 2..=7 }
-test "tuple result" { (17, true, [1, 2]) }
-test "signed zero result" { -0.0 }

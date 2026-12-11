@@ -1,8 +1,0 @@
-{
-  "pid_started_here": 12518,
-  "utc": "2026-11-10T06:58:07.513733+00:00",
-  "uptime": "22:58  up 18 days,  9:17, 1 user, load averages: 5.35 6.59 6.22",
-  "sample_status": 0,
-  "sample_output": "Sampling process 12518 for 2 seconds with 1 millisecond of run time between samples\nSampling completed, processing symbols...\nSample analysis of process 12518 written to file /Users/ccheever/projects/laser-lanes/_src/a0b/build/native-profile.txt\n",
-  "decoder_status": 0
-}

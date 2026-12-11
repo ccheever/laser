@@ -1,6 +1,0 @@
-// Lockstep: native verdicts must equal Pilot's (laser-cli native.rs).
-fn add(a: i53, b: i53) -> i53 { a + b }
-test "ok" { assert add(1, 2) == 3 }
-test "no" { assert add(1, 2) == 4 }
-test "trap" { let big: i53 = 9007199254740991
-    assert add(big, 1) > 0 }

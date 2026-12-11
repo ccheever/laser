@@ -1,1 +1,0 @@
-fn f(o: option<number>): number = match o { case some(v) => v * 2, case none => 0 }

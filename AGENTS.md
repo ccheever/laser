@@ -9,20 +9,12 @@ before making substantial changes. This repo uses
 the initial rules, checks, skills, and LLP scaffold. Future additions of process
 apparatus need explicit human authorization under the rules.
 
-Laser v0 exists: a Rust workspace at the repo root (zero external crates)
-builds the `laser` executable, which checks, formats, runs, tests, and queries
-Laser programs under Pilot: the subscription slice of LLP 0001 §8.2, the
-2026-10-21 amendments of LLP 0001.018, and LLP 0001.019's composition
-improvements ([LLP 0007](llp/0007-v0-implementation.plan.md) records each
-iteration, its policy decisions P1–P66, and its status).
-A first native path lowers the key encoder's subset, `value` and `object`
-records, methods, and contracts to C or Rust for the system compiler:
-`laser test <pkg> --target native --emitter c|rust`, and `laser build <pkg>
---target native` for a standalone `fn main(caps: Caps)`.
-Build with `cargo build --workspace`; test with `cargo test --workspace`;
-try it with `./target/debug/laser test examples/key_encoder`. Everything outside
-the v0 subset is rejected with `E_UNSUPPORTED`; the specs stay Draft and only
-the implemented subset binds.
+Laser v0 was archived on 2026-12-11 (git tag `archive/v0-2026-12-11`, working
+tree cleared) to restart Laser from scratch around lessons from `ibex3` and
+`.ibx.ts`. The active design direction is [LLP 0011](llp/0011-laser-v2-ibex3-systems-partner.rfc.md):
+an agent-native, cheaply verifiable systems language built to pair with `ibex3`
+(replacing Rust as the native lower half of our stack). No Laser v2 compiler
+code exists yet; only implemented specs bind.
 
 Run `npm run check` before handing off changes (Node.js 24+ and Python 3).
 It runs caps, their regression tests, issue formatting, and LLP reference and

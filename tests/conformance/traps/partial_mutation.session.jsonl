@@ -1,7 +1,0 @@
-{"id":1,"op":"load","files":["tests/conformance/traps/partial_mutation.lsr"]}
-{"id":2,"op":"trace","on":true}
-{"id":3,"op":"eval","module":"partial_mutation","expr":"main()"}
-{"id":4,"op":"eval","module":"partial_mutation","expr":"read_state(State { n: 0 })"}
-{"id":5,"op":"state","path":"last"}
-{"id":6,"op":"reset"}
-{"id":7,"op":"eval","module":"partial_mutation","expr":"1 + 2"}

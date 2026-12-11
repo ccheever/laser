@@ -1,7 +1,0 @@
-{
-  "command": "npm run check",
-  "exit": 1,
-  "seconds": 6.25,
-  "failure": "lifecycle reference used a missing P067 heading",
-  "resolution": "Use the actual \u00a74.15 heading slug in the comment; HTML anchor attempt was unsupported by the checker"
-}

@@ -1,8 +1,0 @@
-// Pilot/checker and verify: E_UNSUPPORTED, scoped aggregate results are deferred.
-fn head(xs: List<i53>) -> ([]i53, i53) @xs {
-  (xs[0..1], 7)
-}
-test "aggregate view result" {
-  let xs = [1, 2]
-  head(xs)
-}

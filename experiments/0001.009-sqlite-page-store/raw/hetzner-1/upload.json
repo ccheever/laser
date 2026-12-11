@@ -1,9 +1,0 @@
-{
-  "argv": [
-    "scp",
-    "experiments/0001.009-sqlite-page-store/raw/hetzner-1/source.tar.gz",
-    "expo-build-1000:/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/source-r1.tar.gz"
-  ],
-  "pid": 14620,
-  "exit": 0
-}

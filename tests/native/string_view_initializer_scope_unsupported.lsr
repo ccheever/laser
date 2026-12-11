@@ -1,7 +1,0 @@
-// Native: E_UNSUPPORTED a view outliving its block or iteration backing
-// Pilot: passed
-test "view initializer outlives its block-scoped owner" {
-  let v = { let s = "abcdefgh".concat("ijklmnop")
-    s.view() }
-  assert v[0] == 97 as u8
-}

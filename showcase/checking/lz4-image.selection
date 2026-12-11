@@ -1,9 +1,0 @@
-# Conservative bound: all word proof modules except the image-independent Abstract.
-# Includes generic helpers colocated under Machine; report this conservative overhead.
-module Lz4W.Image
-module Lz4W.Footprint
-module Lz4W.Statement
-prefix Lz4W.Machine
-prefix Lz4W.Paths
-prefix Lz4W.Split
-module Lz4W.Headline

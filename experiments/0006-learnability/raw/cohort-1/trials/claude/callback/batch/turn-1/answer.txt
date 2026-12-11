@@ -1,5 +1,0 @@
-{"actions":[{"revision":"8b8cd299b3f944f405fb1ffb5d3554ccf78423ce963b848973865a62f959d2fa","path":[],"expr":{"op":"map","xs":{"op":"filter","xs":{"op":"var","name":"x"},"body":{"op":"lt","left":{"op":"var","name":"it"},"right":{"op":"lit","value":0}}},"body":{"op":"mul","left":{"op":"var","name":"it"},"right":{"op":"lit","value":2}}}}]}
-
-Wait — the filter above keeps negatives; correcting: the filter body should keep entries that are not strictly negative, i.e. `-1 < it`.
-
-{"actions":[{"revision":"8b8cd299b3f944f405fb1ffb5d3554ccf78423ce963b848973865a62f959d2fa","path":[],"expr":{"op":"map","xs":{"op":"filter","xs":{"op":"var","name":"x"},"body":{"op":"lt","left":{"op":"lit","value":-1},"right":{"op":"var","name":"it"}}},"body":{"op":"mul","left":{"op":"var","name":"it"},"right":{"op":"lit","value":2}}}}]}

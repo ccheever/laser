@@ -1,6 +1,0 @@
-// Native: E_UNSUPPORTED the type JsonError
-// Pilot: passed
-// Q2 lowers JSON values and printing, leaving the bounded parser and codecs refused.
-test "JSON parsing remains outside the native slice" {
-  assert json.parse(b"null", json.limits()).is_ok()
-}

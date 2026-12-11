@@ -1,1 +1,0 @@
-{"atol":0.002,"kind":"fixture","path":"bench\/tile\/.build\/decode-fixture","reference":"serial fp32 std::fma; all intermediates and outputs","rtol":0.00050000000000000001,"seed":"0xcafef00d"}

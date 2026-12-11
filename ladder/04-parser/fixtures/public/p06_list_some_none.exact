@@ -1,1 +1,0 @@
-fn f(a: number): number[] = [1, 2.5, "x", true, false, none, some(a), [a, [a]]]

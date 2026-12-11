@@ -1,6 +1,0 @@
-carry=1, totals=[].
-Row [3,2]: subtotal=0. number 3: (3+1)%2=0 → subtotal=3*1=3. number 2: (2+1)%2=1 → carry=2. append 3.
-Row [1,4,2]: subtotal=0. 1: (1+2)%2=1 → carry=3. 4: (4+3)%2=1 → carry=4. 2: (2+4)%2=0 → subtotal=8. append 8.
-Row [5]: 5+4=9%2=1 → carry=5. append 0.
-
-{"out":[[5,[3,8,0]]]}

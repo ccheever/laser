@@ -1,1 +1,0 @@
-{"error":"syntax-refused-idiom","message":"`some(x)` makes an option; `some` is refused (LLP 1017.003: lists have `map`, `filter`, `join`, `concat`, `slice`, `includes` and `indexOf`): write `xs.map(x => …).includes(true)`, or compute it in the data source and hand the view the result","line":1,"col":41}

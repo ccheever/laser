@@ -1,9 +1,0 @@
-//! mode: check
-//! expect: error E_RESOURCE_UNCLOSED
-//! note: LLP 0007 item 12; LLP 0001.002 §8.8: a resource needs a close owner.
-//! note: P12: main takes Caps and may return unit.
-
-#[id("8f3ef86ec836")]
-fn main(caps: Caps) {
-  let scope = Scope.new()
-}

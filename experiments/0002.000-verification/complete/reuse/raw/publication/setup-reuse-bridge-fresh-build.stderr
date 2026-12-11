@@ -1,8 +1,0 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on shared package cache
-   Compiling laser-core v0.0.1 (/private/tmp/laser-verification-publish-20261023/crates/laser-core)
-   Compiling laser-syntax v0.0.1 (/private/tmp/laser-verification-publish-20261023/crates/laser-syntax)
-   Compiling laser-sema v0.0.1 (/private/tmp/laser-verification-publish-20261023/crates/laser-sema)
-   Compiling reuse-bridge v0.1.0 (/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/reuse/bridge)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.25s

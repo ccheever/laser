@@ -1,1 +1,0 @@
-fn f(xs: number[]): number[] = [...xs, 1]

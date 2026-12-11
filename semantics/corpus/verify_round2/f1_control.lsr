@@ -1,5 +1,0 @@
-// Same value returned as the final result: bits are compared and the tools disagree.
-test "nan sign as result" {
-  let z = 0.0
-  -(z / z) + 1.0
-}

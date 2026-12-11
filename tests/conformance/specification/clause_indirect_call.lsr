@@ -1,8 +1,0 @@
-//! mode: check
-//! expect: error E_UNSUPPORTED
-//! note: [observed] Indirect calls cannot bypass clause purity.
-
-test "clause indirect" {
-  let holds = || true
-  while false invariant holds() {}
-}

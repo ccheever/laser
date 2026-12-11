@@ -1,6 +1,0 @@
-//! mode: test
-//! expect: trap E_UNWRAP_NONE
-//! note: Option absence is a value until unwrap traps.
-
-test "none unwrap" { let x: Option<i53> = None
-  let _ = x.unwrap() }

@@ -1,8 +1,0 @@
-{"query": "structure.arbitrary-prefix-and-suffix", "status": "proved", "wall_seconds": 0.04360562500000001}
-{"query": "structure.prefix-shorter-than-atom", "status": "proved", "wall_seconds": 0.0007360419999999923}
-{"query": "structure.atom-below-prefix-end", "status": "proved", "wall_seconds": 0.001672291999999992}
-{"query": "structure.suffix-loop-capacity", "status": "proved", "wall_seconds": 0.0012659169999999775}
-{"query": "structure.suffix-loop-termination", "status": "proved", "wall_seconds": 0.001004250000000012}
-{"query": "structure.suffix-loop-invariant-entry", "status": "proved", "wall_seconds": 0.0002447919999999937}
-{"query": "structure.suffix-loop-invariant-step", "status": "proved", "wall_seconds": 0.0013526670000000018}
-{"query": "structure.suffix-loop-exact-exit", "status": "proved", "wall_seconds": 0.0009729159999999903}

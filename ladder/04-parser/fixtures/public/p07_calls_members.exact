@@ -1,1 +1,0 @@
-fn f(xs: number[], s: text): number = xs.at(0).length + s.trim().length + max(a, 2) + xs.map(x => x * 2).filter(x => x > 1).length

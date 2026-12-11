@@ -1,9 +1,0 @@
-// [observed] Pilot verdict and round 2 disposition: LLP 0002.001.
-// [observed] Checker: E_USE_AFTER_MOVE on the second close; Pilot: incomplete.
-resource R { fn close(own self) -> Result<(), string> }
-impl R { fn close(own self) -> Result<(), string> { Ok(()) } }
-test "double close preserves success type" {
-  let r = R {}
-  let _ = r.close()
-  assert r.close().is_ok()
-}

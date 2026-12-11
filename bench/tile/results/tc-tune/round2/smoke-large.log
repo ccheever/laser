@@ -1,6 +1,0 @@
-tile tune: candidate 0 lower/check/validate
-tile tune: candidate 1 lower/check/validate
-tile tune: epoch 1/3 (2 candidates)
-tile tune: epoch 2/3 (2 candidates)
-tile tune: epoch 3/3 (2 candidates)
-{"kind":"tile-tune","revision":"schedule-v1","journal":"/Users/ccheever/projects/laser-lanes/tc-tune/bench/tile/results/tc-tune/round2/smoke-large.jsonl","winner":0,"unofficial":true,"machine":"Studio B, shared","status":"selected","schedule":"bench/tile/results/tc-tune/round2/smoke-large.json","text":"selected candidate 0; schedule bench/tile/results/tc-tune/round2/smoke-large.json; journal /Users/ccheever/projects/laser-lanes/tc-tune/bench/tile/results/tc-tune/round2/smoke-large.jsonl (unofficial, Studio B shared)"}
