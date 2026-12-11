@@ -54,7 +54,7 @@ pub fn lookup_opcode_desc(in op: u32) -> u32
     return 0
   }
   let off: u32 = op *% 4
-  if (off > OPCODE_ROM.len) || ((OPCODE_ROM.len -% off) < 4) {
+  if (off > OPCODE_ROM.len) || ((OPCODE_ROM.len - off) < 4) {
     return 0
   }
   return OPCODE_ROM.read_u32_le(off)
@@ -106,7 +106,7 @@ fn check_extra_operand(
   let p: u32 = ins_abs +% off
   if kind == 1 {
     // CallBase: base (u8) + argc (u8) -> base + 2 + argc <= num_regs
-    if (p > bytes.len) || ((bytes.len -% p) < 2) {
+    if (p > bytes.len) || ((bytes.len - p) < 2) {
       fail IbcErr.InstTruncated
     }
     let base: u32 = as_u32(bytes.at(p))
@@ -118,7 +118,7 @@ fn check_extra_operand(
   }
   if kind == 2 {
     // BuiltinBase: base (u8) + argc (u8) -> base + argc <= num_regs
-    if (p > bytes.len) || ((bytes.len -% p) < 2) {
+    if (p > bytes.len) || ((bytes.len - p) < 2) {
       fail IbcErr.InstTruncated
     }
     let base: u32 = as_u32(bytes.at(p))
@@ -130,7 +130,7 @@ fn check_extra_operand(
   }
   if kind == 3 {
     // ConstU16
-    if (p > bytes.len) || ((bytes.len -% p) < 2) {
+    if (p > bytes.len) || ((bytes.len - p) < 2) {
       fail IbcErr.InstTruncated
     }
     if bytes.read_u16_le(p) >= hdr.num_consts {
@@ -150,7 +150,7 @@ fn check_extra_operand(
   }
   if kind == 5 {
     // StrU16 / AtomU16
-    if (p > bytes.len) || ((bytes.len -% p) < 2) {
+    if (p > bytes.len) || ((bytes.len - p) < 2) {
       fail IbcErr.InstTruncated
     }
     if bytes.read_u16_le(p) >= hdr.num_strings {
@@ -160,7 +160,7 @@ fn check_extra_operand(
   }
   if kind == 6 {
     // StrU32
-    if (p > bytes.len) || ((bytes.len -% p) < 4) {
+    if (p > bytes.len) || ((bytes.len - p) < 4) {
       fail IbcErr.InstTruncated
     }
     if bytes.read_u32_le(p) >= hdr.num_strings {
@@ -180,7 +180,7 @@ fn check_extra_operand(
   }
   if kind == 8 {
     // ObjTmplU16
-    if (p > bytes.len) || ((bytes.len -% p) < 2) {
+    if (p > bytes.len) || ((bytes.len - p) < 2) {
       fail IbcErr.InstTruncated
     }
     if bytes.read_u16_le(p) >= hdr.num_obj_tmpls {
@@ -200,7 +200,7 @@ fn check_extra_operand(
   }
   if kind == 10 {
     // ArrTmplU16
-    if (p > bytes.len) || ((bytes.len -% p) < 2) {
+    if (p > bytes.len) || ((bytes.len - p) < 2) {
       fail IbcErr.InstTruncated
     }
     if bytes.read_u16_le(p) >= hdr.num_arr_tmpls {
@@ -217,7 +217,7 @@ fn check_extra_operand(
       }
       target_fn = as_u32(bytes.at(p))
     } else {
-      if (p > bytes.len) || ((bytes.len -% p) < 2) {
+      if (p > bytes.len) || ((bytes.len - p) < 2) {
         fail IbcErr.InstTruncated
       }
       target_fn = bytes.read_u16_le(p)
@@ -280,10 +280,10 @@ fn extract_jump_rel(in bytes: Slice[u8], in ins_abs: u32, in kind: u32, in off: 
     return sext_i8_i32(bytes.at(p))
   }
   if kind == 16 {
-    if (p > bytes.len) || ((bytes.len -% p) < 2) { fail IbcErr.InstTruncated }
+    if (p > bytes.len) || ((bytes.len - p) < 2) { fail IbcErr.InstTruncated }
     return bytes.read_i16_le(p)
   }
-  if (p > bytes.len) || ((bytes.len -% p) < 4) { fail IbcErr.InstTruncated }
+  if (p > bytes.len) || ((bytes.len - p) < 4) { fail IbcErr.InstTruncated }
   return bytes.read_i32_le(p)
 }
 
@@ -322,7 +322,7 @@ pub fn verify_function_stage2a(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
     fail IbcErr.FuncCode
   }
   let code_base: u32 = hdr.code_off +% meta.code_off
-  if (code_base > bytes.len) || (meta.code_len > (bytes.len -% code_base)) {
+  if (code_base > bytes.len) || (meta.code_len > (bytes.len - code_base)) {
     fail IbcErr.FuncCode
   }
 
@@ -346,7 +346,7 @@ pub fn verify_function_stage2a(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
     let op: u32 = as_u32(bytes.at(ins_abs))
     let rom_off: u32 = op *% 4
     var desc: u32 = 0
-    if (rom_off <= OPCODE_ROM.len) && ((OPCODE_ROM.len -% rom_off) >= 4) {
+    if (rom_off <= OPCODE_ROM.len) && ((OPCODE_ROM.len - rom_off) >= 4) {
       desc = OPCODE_ROM.read_u32_le(rom_off)
     }
     let blen: u32 = desc & 15
@@ -356,7 +356,10 @@ pub fn verify_function_stage2a(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
     if blen > (meta.code_len -% pc) {
       fail IbcErr.InstTruncated
     }
-    if (ins_abs > bytes.len) || (blen > (bytes.len -% ins_abs)) {
+    if ins_abs > bytes.len {
+      fail IbcErr.InstTruncated
+    }
+    if blen > (bytes.len - ins_abs) {
       fail IbcErr.InstTruncated
     }
     last_is_term = (desc >> 4) & 1
@@ -393,28 +396,28 @@ pub fn verify_function_stage2a(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
     let rmask: u32 = (desc >> 5) & 63
     if rmask != 0 {
       if (rmask & 1) != 0 {
-        if (bytes.len -% ins_abs) < 2 { fail IbcErr.InstTruncated }
+        if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
         if as_u32(bytes.at(ins_abs +% 1)) >= meta.num_regs { fail IbcErr.InstReg }
       }
       if (rmask & 2) != 0 {
-        if (bytes.len -% ins_abs) < 3 { fail IbcErr.InstTruncated }
+        if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
         if as_u32(bytes.at(ins_abs +% 2)) >= meta.num_regs { fail IbcErr.InstReg }
       }
       if (rmask & 4) != 0 {
-        if (bytes.len -% ins_abs) < 4 { fail IbcErr.InstTruncated }
+        if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
         if as_u32(bytes.at(ins_abs +% 3)) >= meta.num_regs { fail IbcErr.InstReg }
       }
       if rmask >= 8 {
         if (rmask & 8) != 0 {
-          if (bytes.len -% ins_abs) < 5 { fail IbcErr.InstTruncated }
+          if (bytes.len - ins_abs) < 5 { fail IbcErr.InstTruncated }
           if as_u32(bytes.at(ins_abs +% 4)) >= meta.num_regs { fail IbcErr.InstReg }
         }
         if (rmask & 16) != 0 {
-          if (bytes.len -% ins_abs) < 6 { fail IbcErr.InstTruncated }
+          if (bytes.len - ins_abs) < 6 { fail IbcErr.InstTruncated }
           if as_u32(bytes.at(ins_abs +% 5)) >= meta.num_regs { fail IbcErr.InstReg }
         }
         if (rmask & 32) != 0 {
-          if (bytes.len -% ins_abs) < 7 { fail IbcErr.InstTruncated }
+          if (bytes.len - ins_abs) < 7 { fail IbcErr.InstTruncated }
           if as_u32(bytes.at(ins_abs +% 6)) >= meta.num_regs { fail IbcErr.InstReg }
         }
       }
@@ -447,7 +450,7 @@ pub fn verify_function_stage2a(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
     // Extra immediate / range validation via integer `match` -> C11 `switch` (`LLP 0015.000 §2`).
     match op {
       OP_CALL_BUILTIN => {
-        if (bytes.len -% ins_abs) < 6 { fail IbcErr.InstTruncated }
+        if (bytes.len - ins_abs) < 6 { fail IbcErr.InstTruncated }
         let bid: u32 = bytes.read_u16_le(ins_abs +% 2)
         let argc: u32 = as_u32(bytes.at(ins_abs +% 5))
         if !is_allowed_builtin(bid: bid, argc: argc) {
@@ -458,7 +461,7 @@ pub fn verify_function_stage2a(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
         }
       }
       OP_GET_UPVALS => {
-        if (bytes.len -% ins_abs) < 4 { fail IbcErr.InstTruncated }
+        if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
         let dst_r: u32 = as_u32(bytes.at(ins_abs +% 1))
         let st_u: u32 = as_u32(bytes.at(ins_abs +% 2))
         let cnt_u: u32 = as_u32(bytes.at(ins_abs +% 3))
@@ -466,20 +469,20 @@ pub fn verify_function_stage2a(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
         if ((st_u +% cnt_u) > 255) || ((st_u +% cnt_u) > meta.num_upvalues) { fail IbcErr.InstUpval }
       }
       OP_JTYPEOF | OP_JTYPEOF8 => {
-        if (bytes.len -% ins_abs) < 3 { fail IbcErr.InstTruncated }
+        if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
         let tag: u32 = as_u32(bytes.at(ins_abs +% 2)) & 127
         if tag > 8 { fail IbcErr.InstImm }
       }
       OP_THROW_ERROR | OP_THROW_ERROR8 => {
-        if (bytes.len -% ins_abs) < 2 { fail IbcErr.InstTruncated }
+        if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
         if as_u32(bytes.at(ins_abs +% 1)) >= 5 { fail IbcErr.InstImm }
       }
       OP_ITER_CLOSE => {
-        if (bytes.len -% ins_abs) < 3 { fail IbcErr.InstTruncated }
+        if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
         if as_u32(bytes.at(ins_abs +% 2)) > 1 { fail IbcErr.InstImm }
       }
       OP_DEFINE_OWN => {
-        if (bytes.len -% ins_abs) < 5 { fail IbcErr.InstTruncated }
+        if (bytes.len - ins_abs) < 5 { fail IbcErr.InstTruncated }
         let fl: u32 = as_u32(bytes.at(ins_abs +% 4))
         if (fl >= 64) || ((fl & 3) == 3) { fail IbcErr.InstImm }
       }
@@ -526,7 +529,7 @@ fn verify_func_exc_handlers(
   facets: fuel, no_gc, fail[IbcErr]
 {
   let base: u32 = hdr.exc_off
-  if (base > bytes.len) || ((bytes.len -% base) < 8) {
+  if (base > bytes.len) || ((bytes.len - base) < 8) {
     fail IbcErr.FuncExc
   }
   let num_exc_funcs: u32 = bytes.read_u32_le(base)
@@ -534,7 +537,7 @@ fn verify_func_exc_handlers(
   let dir_off: u32 = base +% 8
   let stream_off: u32 = dir_off +% (num_exc_funcs *% 8)
   let stream_end: u32 = stream_off +% stream_len
-  if (stream_off > bytes.len) || (stream_len > (bytes.len -% stream_off)) {
+  if (stream_off > bytes.len) || (stream_len > (bytes.len - stream_off)) {
     fail IbcErr.FuncExc
   }
 
@@ -544,7 +547,7 @@ fn verify_func_exc_handlers(
   while lo < hi {
     let mid: u32 = lo +% ((hi -% lo) / 2)
     let ep: u32 = dir_off +% (mid *% 8)
-    if (ep > bytes.len) || ((bytes.len -% ep) < 8) {
+    if (ep > bytes.len) || ((bytes.len - ep) < 8) {
       fail IbcErr.FuncExc
     }
     let mfid: u32 = bytes.read_u32_le(ep)
@@ -558,7 +561,7 @@ fn verify_func_exc_handlers(
     return 0
   }
   let found_ep: u32 = dir_off +% (lo *% 8)
-  if (found_ep > bytes.len) || ((bytes.len -% found_ep) < 8) {
+  if (found_ep > bytes.len) || ((bytes.len - found_ep) < 8) {
     fail IbcErr.FuncExc
   }
   if bytes.read_u32_le(found_ep) != func_id {

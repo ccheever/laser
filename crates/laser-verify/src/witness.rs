@@ -48,7 +48,18 @@ impl LinExprLocal {
     }
     pub(crate) fn mk_le(a: &Self, b: &Self, off: i128) -> LinIneq {
         let d = a.sub(b);
-        LinIneq::from_terms(d.terms, off - d.c)
+        let mut combined: BTreeMap<usize, i128> = BTreeMap::new();
+        for (v, k) in d.terms {
+            let e = combined.entry(v).or_insert(0);
+            *e += k;
+            if *e == 0 {
+                combined.remove(&v);
+            }
+        }
+        LinIneq {
+            coeffs: combined,
+            rhs: off - d.c,
+        }
     }
 }
 

@@ -480,8 +480,10 @@ impl<'a> FnWitnessBuilder<'a> {
 
                     let joined_oct = o_t.join(&o_e);
                     let mut join_invs = self.extract_cut_invs(&joined_oct);
-                    if join_invs.is_empty() {
-                        join_invs = self.all_type_range_invs();
+                    for tr in self.all_type_range_invs() {
+                        if !join_invs.contains(&tr) {
+                            join_invs.push(tr);
+                        }
                     }
                     let mut kept = Vec::new();
                     let mut ct = Vec::new();
@@ -972,8 +974,9 @@ impl<'a> FnWitnessBuilder<'a> {
                 }
                 IrStmt::SwitchInt { scrutinee, arms, default, .. } => {
                     self.emit_eval_if_needed(scrutinee, hyps, &mut out);
-                    let mut arm_parts: Vec<(String, Vec<String>, u32)> = Vec::with_capacity(arms.len());
-                    let mut joined_oct = oct.clone();
+                    let mut arm_parts: Vec<(String, Vec<String>, u32, Vec<LinIneq>)> =
+                        Vec::with_capacity(arms.len());
+                    let mut joined_oct = ClosedOctagon::bottom(self.vmap.n());
                     let scrut_has_sites = expr_has_trap_site(scrutinee);
                     for arm in arms {
                         let jcut = self.alloc_cut();
@@ -1001,11 +1004,8 @@ impl<'a> FnWitnessBuilder<'a> {
                             &arm.body, &mut ah, &mut ao, break_cut, cont_cut, cont_shift,
                             jcut * 100_000 + 10_000, break_hyps_out, cont_hyps_out,
                         );
-                        self.cutpoints.push((jcut, vec![]));
-                        self.cut_certs.push(((jcut, 0), vec![]));
-                        self.cut_certs.push(((jcut, 1), vec![]));
                         joined_oct = joined_oct.join(&ao);
-                        arm_parts.push((cond_s, ab, jcut));
+                        arm_parts.push((cond_s, ab, jcut, ah));
                     }
                     let (mut dh, mut do_) = (hyps.clone(), oct.clone());
                     let def_tag = arm_parts.last().map(|p| p.2 * 100_000 + 50_000).unwrap_or(tag + 80);
@@ -1014,11 +1014,35 @@ impl<'a> FnWitnessBuilder<'a> {
                         def_tag, break_hyps_out, cont_hyps_out,
                     );
                     joined_oct = joined_oct.join(&do_);
-                    for (cond_s, ab, jcut) in arm_parts.into_iter().rev() {
+                    // Synthesize bottom-up join cutpoints preserving all shared invariants (e.g. `bytes.len <= u32::MAX`)!
+                    let mut candidates = self.extract_cut_invs(&joined_oct);
+                    for tr in self.all_type_range_invs() {
+                        if !candidates.contains(&tr) {
+                            candidates.push(tr);
+                        }
+                    }
+                    let mut cur_else_hyps = dh;
+                    for (cond_s, ab, jcut, ah) in arm_parts.into_iter().rev() {
+                        let mut kept = Vec::new();
+                        let mut ct = Vec::new();
+                        let mut ce = Vec::new();
+                        for inv in &candidates {
+                            if let (Some(pt), Some(pe)) =
+                                (extract_proof_cert(&ah, inv), extract_proof_cert(&cur_else_hyps, inv))
+                            {
+                                kept.push(inv.clone());
+                                ct.push(pt);
+                                ce.push(pe);
+                            }
+                        }
+                        self.cutpoints.push((jcut, kept.clone()));
+                        self.cut_certs.push(((jcut, 0), ct));
+                        self.cut_certs.push(((jcut, 1), ce));
+                        cur_else_hyps = kept;
                         nested = vec![format!("(if {cond_s} ({}) ({}) {jcut})", ab.join(" "), nested.join(" "))];
                     }
                     out.extend(nested);
-                    *hyps = vec![];
+                    *hyps = cur_else_hyps;
                     *oct = joined_oct;
                 }
                 IrStmt::FieldAssign { value, .. } | IrStmt::Give { value, .. } => {

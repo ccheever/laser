@@ -288,9 +288,13 @@ fn tally_mults(hyp_indices: &[usize], hyps: &[LinIneq]) -> Vec<(usize, u64)> {
 /// - Chained strengthening (`HaveCut(x <= a)` + `HaveCut(-y <= b)` -> `x - y <= a + b`),
 /// - Contradictory/dead contexts (`0 <= -1` -> `ProofCert::Contradiction`)!
 pub fn extract_proof_cert(hyps: &[LinIneq], goal: &LinIneq) -> Option<ProofCert> {
-    // 0. Trivial `0 <= c` (`c >= 0`)!
+    // 0. Trivial `0 <= c` (`c >= 0`)! Emit `(fcg () 1)` instead of `triv` so Lean `checkFarkasCG`
+    //    accepts un-cancelled zero-sum pairs like `[(0, 1), (0, -1)]` (`bytes.len - 16 + 16 <= bytes.len`)!
     if goal.coeffs.values().all(|&c| c == 0) && goal.rhs >= 0 {
-        return Some(ProofCert::Trivial);
+        return Some(ProofCert::FarkasCG {
+            mults: vec![],
+            div: 1,
+        });
     }
     // 0b. Explicit contradiction hypothesis `0 <= -k` (`k > 0`)!
     for (i, h) in hyps.iter().enumerate() {

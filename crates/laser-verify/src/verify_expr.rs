@@ -148,6 +148,15 @@ impl<'a> FnVerifier<'a> {
         let Some((tlo, thi)) = s.bounds() else {
             return false;
         };
+        if matches!(op, BinOp::Div | BinOp::Rem) && !s.is_signed() {
+            // Unsigned `a / b` / `a % b` cannot overflow — only `b != 0` (`blo > 0`) is required,
+            // even when `lhs` is an arbitrary non-linear wrapping subexpression like `(hi -% lo) / 2`!
+            if let Some((Some(blo), _)) = eval_interval(rhs, oct, &self.vmap) {
+                if blo > 0 {
+                    return true;
+                }
+            }
+        }
         let (Some((Some(alo), Some(ahi))), Some((Some(blo), Some(bhi)))) = (
             eval_interval(lhs, oct, &self.vmap),
             eval_interval(rhs, oct, &self.vmap),

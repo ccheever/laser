@@ -170,7 +170,7 @@ fn verify_strings_section(in bytes: Slice[u8], in strings_off: u32, in num_strin
   if num_strings == 0 {
     return 0
   }
-  if (strings_off > bytes.len) || ((bytes.len -% strings_off) < 8) {
+  if (strings_off > bytes.len) || ((bytes.len - strings_off) < 8) {
     fail IbcErr.HeaderBounds
   }
   let ov_count: u32 = bytes.read_u32_le(strings_off)
@@ -183,7 +183,7 @@ fn verify_strings_section(in bytes: Slice[u8], in strings_off: u32, in num_strin
   var sid: u32 = 0
   while sid < num_strings {
     let entry_off: u32 = dir_off +% (sid *% 4)
-    if (entry_off > bytes.len) || ((bytes.len -% entry_off) < 4) {
+    if (entry_off > bytes.len) || ((bytes.len - entry_off) < 4) {
       fail IbcErr.HeaderBounds
     }
     let w: u32 = bytes.read_u32_le(entry_off)
@@ -197,7 +197,7 @@ fn verify_strings_section(in bytes: Slice[u8], in strings_off: u32, in num_strin
         fail IbcErr.StringsEntry
       }
       let e_off: u32 = ov_off +% (ov_idx *% 8)
-      if (e_off > bytes.len) || ((bytes.len -% e_off) < 8) {
+      if (e_off > bytes.len) || ((bytes.len - e_off) < 8) {
         fail IbcErr.HeaderBounds
       }
       rel_off = bytes.read_u32_le(e_off)
@@ -223,7 +223,7 @@ fn verify_exc_section(in bytes: Slice[u8], in exc_off: u32, in num_exc: u32, in 
   if num_exc == 0 {
     return 0
   }
-  if (exc_off > bytes.len) || ((bytes.len -% exc_off) < 8) {
+  if (exc_off > bytes.len) || ((bytes.len - exc_off) < 8) {
     fail IbcErr.HeaderBounds
   }
   let num_exc_funcs: u32 = bytes.read_u32_le(exc_off)
@@ -238,7 +238,7 @@ fn verify_exc_section(in bytes: Slice[u8], in exc_off: u32, in num_exc: u32, in 
   var i: u32 = 0
   while i < num_exc_funcs {
     let e_off: u32 = dir_off +% (i *% 8)
-    if (e_off > bytes.len) || ((bytes.len -% e_off) < 8) {
+    if (e_off > bytes.len) || ((bytes.len - e_off) < 8) {
       fail IbcErr.HeaderBounds
     }
     let fid: u32 = bytes.read_u32_le(e_off)
@@ -308,7 +308,7 @@ fn verify_funcs_section(in bytes: Slice[u8], in funcs_off: u32, in num_functions
   facets: fuel, no_gc, fail[IbcErr]
 {
   let ov_hdr_off: u32 = try check_table_bounds(total: bytes.len, off: funcs_off, count: num_functions, stride: 12)
-  if (ov_hdr_off > bytes.len) || ((bytes.len -% ov_hdr_off) < 4) {
+  if (ov_hdr_off > bytes.len) || ((bytes.len - ov_hdr_off) < 4) {
     fail IbcErr.HeaderBounds
   }
   let ov_count: u32 = bytes.read_u32_le(ov_hdr_off)
@@ -321,7 +321,7 @@ fn verify_funcs_section(in bytes: Slice[u8], in funcs_off: u32, in num_functions
   var i: u32 = 0
   while i < num_functions {
     let e_off: u32 = funcs_off +% (i *% 12)
-    if (e_off > bytes.len) || ((bytes.len -% e_off) < 4) {
+    if (e_off > bytes.len) || ((bytes.len - e_off) < 4) {
       fail IbcErr.HeaderBounds
     }
     let w0: u32 = bytes.read_u32_le(e_off)
@@ -339,7 +339,7 @@ fn verify_funcs_section(in bytes: Slice[u8], in funcs_off: u32, in num_functions
 fn verify_debug_section(in bytes: Slice[u8], in debug_off: u32, in num_functions: u32, in num_strings: u32, in flags: u32) -> u32
   facets: fuel, no_gc, fail[IbcErr]
 {
-  if (debug_off > bytes.len) || ((bytes.len -% debug_off) < 8) {
+  if (debug_off > bytes.len) || ((bytes.len - debug_off) < 8) {
     fail IbcErr.DebugTruncated
   }
   let src_id: u32 = bytes.read_u32_le(debug_off)
@@ -377,12 +377,12 @@ fn verify_debug_section(in bytes: Slice[u8], in debug_off: u32, in num_functions
       let p: u32 = offs_off +% (i *% stride)
       var o: u32 = 0
       if wide {
-        if (p > bytes.len) || ((bytes.len -% p) < 4) {
+        if (p > bytes.len) || ((bytes.len - p) < 4) {
           fail IbcErr.DebugBounds
         }
         o = bytes.read_u32_le(p)
       } else {
-        if (p > bytes.len) || ((bytes.len -% p) < 2) {
+        if (p > bytes.len) || ((bytes.len - p) < 2) {
           fail IbcErr.DebugBounds
         }
         o = bytes.read_u16_le(p)
@@ -398,7 +398,7 @@ fn verify_debug_section(in bytes: Slice[u8], in debug_off: u32, in num_functions
     var j: u32 = 0
     while j < num_functions {
       let fp: u32 = func_files_off +% (j *% 4)
-      if (fp > bytes.len) || ((bytes.len -% fp) < 4) {
+      if (fp > bytes.len) || ((bytes.len - fp) < 4) {
         fail IbcErr.DebugBounds
       }
       let raw_src: u32 = bytes.read_u32_le(fp)
@@ -497,7 +497,7 @@ pub fn decode_func_meta(in bytes: Slice[u8], in hdr: IbcHeaderView, in func_id: 
     fail IbcErr.FuncId
   }
   let small_off: u32 = hdr.funcs_off +% (func_id *% 12)
-  if (small_off > bytes.len) || ((bytes.len -% small_off) < 12) {
+  if (small_off > bytes.len) || ((bytes.len - small_off) < 12) {
     fail IbcErr.FuncId
   }
   let w0: u32 = bytes.read_u32_le(small_off)
@@ -510,7 +510,7 @@ pub fn decode_func_meta(in bytes: Slice[u8], in hdr: IbcHeaderView, in func_id: 
   var ov_count: u32 = 0
   if is_ov || has_pkgs {
     ov_hdr_off = hdr.funcs_off +% (hdr.num_functions *% 12)
-    if (ov_hdr_off > bytes.len) || ((bytes.len -% ov_hdr_off) < 4) {
+    if (ov_hdr_off > bytes.len) || ((bytes.len - ov_hdr_off) < 4) {
       fail IbcErr.FuncId
     }
     ov_count = bytes.read_u32_le(ov_hdr_off)
@@ -519,7 +519,7 @@ pub fn decode_func_meta(in bytes: Slice[u8], in hdr: IbcHeaderView, in func_id: 
   var pkg_str: u32 = U32_MAX
   if has_pkgs {
     let pkg_off: u32 = (ov_hdr_off +% 4) +% (ov_count *% 28) +% (func_id *% 4)
-    if (pkg_off > bytes.len) || ((bytes.len -% pkg_off) < 4) {
+    if (pkg_off > bytes.len) || ((bytes.len - pkg_off) < 4) {
       fail IbcErr.FuncId
     }
     pkg_str = bytes.read_u32_le(pkg_off)
@@ -531,7 +531,7 @@ pub fn decode_func_meta(in bytes: Slice[u8], in hdr: IbcHeaderView, in func_id: 
       fail IbcErr.FuncsOverflowIdx
     }
     let off: u32 = (ov_hdr_off +% 4) +% (ov_idx *% 28)
-    if (off > bytes.len) || ((bytes.len -% off) < 24) {
+    if (off > bytes.len) || ((bytes.len - off) < 24) {
       fail IbcErr.FuncId
     }
     let c_off: u32 = bytes.read_u32_le(off)

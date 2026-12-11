@@ -151,10 +151,10 @@ fn read_jump_rel(in bytes: Slice[u8], in ins_abs: u32, in kind: u32, in off: u32
     return sext_i8_i32(bytes.at(p))
   }
   if kind == 16 {
-    if (p > bytes.len) || ((bytes.len -% p) < 2) { return 0 }
+    if (p > bytes.len) || ((bytes.len - p) < 2) { return 0 }
     return bytes.read_i16_le(p)
   }
-  if (p > bytes.len) || ((bytes.len -% p) < 4) { return 0 }
+  if (p > bytes.len) || ((bytes.len - p) < 4) { return 0 }
   return bytes.read_i32_le(p)
 }
 
@@ -174,7 +174,7 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
   }
   let meta: FuncMetaView = try decode_func_meta(bytes: bytes, hdr: hdr, func_id: func_id)
   let code_base: u32 = hdr.code_off +% meta.code_off
-  if (code_base > bytes.len) || (meta.code_len > (bytes.len -% code_base)) {
+  if (code_base > bytes.len) || (meta.code_len > (bytes.len - code_base)) {
     fail IbcErr.FuncCode
   }
 
@@ -242,7 +242,7 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
       let op: u32 = as_u32(bytes.at(ins_abs))
       let desc: u32 = lookup_opcode_desc(op)
       let blen: u32 = desc & 15
-      if (blen == 0) || (blen > (meta.code_len -% pc)) || (blen > (bytes.len -% ins_abs)) {
+      if (blen == 0) || (blen > (meta.code_len -% pc)) || (blen > (bytes.len - ins_abs)) {
         fail IbcErr.InstTruncated
       }
       let is_term: u32 = (desc >> 4) & 1
@@ -250,7 +250,7 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
       // Transfer & check heap-operand register lattice via integer `match op` -> C11 `switch`!
       match op {
         OP_LOAD_CELL => {
-          if (bytes.len -% ins_abs) < 3 { fail IbcErr.InstTruncated }
+          if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
           let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
           let cell_r: u32 = as_u32(bytes.at(ins_abs +% 2))
           if (st.cell_mask & bit64(cell_r)) == 0 {
@@ -259,7 +259,7 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
           st = clear_reg_type(st: st, reg: dst)
         }
         OP_STORE_CELL => {
-          if (bytes.len -% ins_abs) < 3 { fail IbcErr.InstTruncated }
+          if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
           let cell_r: u32 = as_u32(bytes.at(ins_abs +% 1))
           let val_r: u32 = as_u32(bytes.at(ins_abs +% 2))
           if (st.cell_mask & bit64(cell_r)) == 0 {
@@ -270,7 +270,7 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
           }
         }
         OP_NEW_CELL => {
-          if (bytes.len -% ins_abs) < 3 { fail IbcErr.InstTruncated }
+          if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
           let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
           let src: u32 = as_u32(bytes.at(ins_abs +% 2))
           if ((st.cell_mask | st.conflict_mask) & bit64(src)) != 0 {
@@ -279,7 +279,7 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
           st = set_reg_cell(st: st, reg: dst)
         }
         OP_PUT_OWN_BY_SLOT => {
-          if (bytes.len -% ins_abs) < 4 { fail IbcErr.InstTruncated }
+          if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
           let obj_r: u32 = as_u32(bytes.at(ins_abs +% 1))
           let val_r: u32 = as_u32(bytes.at(ins_abs +% 3))
           if (st.obj_mask & bit64(obj_r)) == 0 {
@@ -290,24 +290,24 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
           }
         }
         OP_SET_CLOSURE_UPVAL => {
-          if (bytes.len -% ins_abs) < 4 { fail IbcErr.InstTruncated }
+          if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
           let cl_r: u32 = as_u32(bytes.at(ins_abs +% 1))
           if (st.closure_mask & bit64(cl_r)) == 0 {
             fail IbcErr.CfgTypeConflict
           }
         }
         OP_NEW_OBJECT | OP_NEW_OBJECT_BUF | OP_NEW_OBJECT_PROTO | OP_NEW_OBJECT_BUF8 => {
-          if (bytes.len -% ins_abs) < 2 { fail IbcErr.InstTruncated }
+          if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
           let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
           st = set_reg_obj(st: st, reg: dst)
         }
         OP_NEW_CLOSURE | OP_NEW_CLOSURE1 | OP_NEW_CLOSURE0 | OP_NEW_CLOSURE0_8 | OP_NEW_CLOSURE8 | OP_NEW_CLOSURE1_8 => {
-          if (bytes.len -% ins_abs) < 2 { fail IbcErr.InstTruncated }
+          if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
           let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
           st = set_reg_closure(st: st, reg: dst)
         }
         OP_MOV => {
-          if (bytes.len -% ins_abs) < 3 { fail IbcErr.InstTruncated }
+          if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
           let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
           let src: u32 = as_u32(bytes.at(ins_abs +% 2))
           let sb: u64 = bit64(src)
@@ -323,7 +323,7 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
           }
         }
         OP_RET | OP_THROW => {
-          if (bytes.len -% ins_abs) < 2 { fail IbcErr.InstTruncated }
+          if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
           let val_r: u32 = as_u32(bytes.at(ins_abs +% 1))
           if ((st.cell_mask | st.conflict_mask) & bit64(val_r)) != 0 {
             fail IbcErr.CfgTypeConflict
@@ -332,17 +332,17 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
         _ => {
           let rmask: u32 = (desc >> 5) & 63
           if (rmask & 2) != 0 {
-            if (bytes.len -% ins_abs) < 3 { fail IbcErr.InstTruncated }
+            if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
             let r2: u32 = as_u32(bytes.at(ins_abs +% 2))
             if ((st.cell_mask | st.conflict_mask) & bit64(r2)) != 0 { fail IbcErr.CfgTypeConflict }
           }
           if (rmask & 4) != 0 {
-            if (bytes.len -% ins_abs) < 4 { fail IbcErr.InstTruncated }
+            if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
             let r3: u32 = as_u32(bytes.at(ins_abs +% 3))
             if ((st.cell_mask | st.conflict_mask) & bit64(r3)) != 0 { fail IbcErr.CfgTypeConflict }
           }
           if (rmask & 1) != 0 {
-            if (bytes.len -% ins_abs) < 2 { fail IbcErr.InstTruncated }
+            if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
             let r1: u32 = as_u32(bytes.at(ins_abs +% 1))
             if (op >= 50) && (op <= 59) {
               if ((st.cell_mask | st.conflict_mask) & bit64(r1)) != 0 { fail IbcErr.CfgTypeConflict }
