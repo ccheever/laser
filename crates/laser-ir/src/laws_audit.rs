@@ -159,10 +159,14 @@ pub(crate) fn check_lock_conflict(
                 severity: Severity::Error,
                 span: candidate.span,
                 message: format!(
-                    "aliasing conflict on `{}`: cannot acquire {:?} access while {:?} lock is active (Law 1)",
-                    f.locals[candidate.root.0 as usize].name, candidate.kind, ex.kind
+                    "aliasing conflict on `{}`: cannot acquire {:?} access while {:?} lock (from {}..{}) is active (Law 1)",
+                    f.locals[candidate.root.0 as usize].name,
+                    candidate.kind,
+                    ex.kind,
+                    ex.span.start,
+                    ex.span.end
                 ),
-                hint: Some("Close the `with` lock block before mutating/moving the owner, or split disjoint fields.".into()),
+                hint: Some("Scope derived slice views inside a sub-block (`if true { let v = ... }`) or close the `with` lock block before mutating the owner.".into()),
             });
             break;
         }

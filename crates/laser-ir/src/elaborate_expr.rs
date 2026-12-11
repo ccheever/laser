@@ -1027,11 +1027,19 @@ impl<'a, 'b> FnElab<'a, 'b> {
             if let Some(&imp_idx) = self.elab.imported_fn_by_name.get(name) {
                 self.elab.used_imports.insert(name.clone());
                 let imp = self.elab.imported_fns[imp_idx].clone();
+                let req_named = imp.params.len() >= 4
+                    || imp.params.windows(2).any(|w| w[0].2 == w[1].2);
+                self.check_call_signature(name, &imp.params, req_named, args, span);
                 let mut cargs = Vec::new();
                 for (i, a) in args.iter().enumerate() {
                     let exp = imp.params.get(i).map(|p| p.2);
                     let mode = a.mode.or_else(|| imp.params.get(i).map(|p| p.1)).unwrap_or(ParamMode::In);
                     let pe = self.lower_expr_to_pure(&a.value, exp, out);
+                    let pe = if let Some(ety) = exp {
+                        self.check_type(pe, ety)
+                    } else {
+                        pe
+                    };
                     cargs.push((mode, pe));
                 }
                 let dst = if imp.ret_ty == Ty::Scalar(ScalarTy::Unit) {

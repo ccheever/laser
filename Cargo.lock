@@ -45,6 +45,7 @@ version = "0.1.0"
 dependencies = [
  "laser-emit-c",
  "laser-ir",
+ "laser-pilot",
  "laser-syntax",
  "laser-verify",
 ]

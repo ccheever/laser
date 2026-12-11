@@ -105,6 +105,33 @@ fn file_has_imports(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
+fn byte_offset_to_line_col(src: &str, byte_off: u32) -> (usize, usize) {
+    let idx = (byte_off as usize).min(src.len());
+    let mut line = 1usize;
+    let mut col = 1usize;
+    for (i, b) in src.bytes().enumerate() {
+        if i >= idx {
+            break;
+        }
+        if b == b'\n' {
+            line += 1;
+            col = 1;
+        } else {
+            col += 1;
+        }
+    }
+    (line, col)
+}
+
+fn format_span_loc(src: Option<&str>, span: laser_syntax::Span) -> String {
+    if let Some(s) = src {
+        let (line, col) = byte_offset_to_line_col(s, span.start);
+        format!("line {line}:{col} ({}..{})", span.start, span.end)
+    } else {
+        format!("{}..{}", span.start, span.end)
+    }
+}
+
 fn load_module(path: &str) -> Result<(String, String), String> {
     let src = fs::read_to_string(path).map_err(|e| format!("failed to read `{path}`: {e}"))?;
     let name = Path::new(path)
@@ -141,29 +168,42 @@ fn cmd_check(args: &[String], json: bool) -> i32 {
                 }
             }
         };
-        let mut all_diags = prog.diagnostics.clone();
+        let mut all_diags: Vec<(Option<String>, Diagnostic)> = prog
+            .diagnostics
+            .iter()
+            .cloned()
+            .map(|d| (None, d))
+            .collect();
         let mut checks_deleted = 0u32;
         let mut checks_total = 0u32;
-        let mut last_rep = None;
         for m in &mut prog.modules {
             let rep = verify_module(m);
             let vac = audit_spec_vacuity(m);
             checks_deleted += rep.functions.iter().map(|f| f.checks_deleted).sum::<u32>();
             checks_total += rep.functions.iter().map(|f| f.checks_total).sum::<u32>();
-            all_diags.extend(m.diagnostics.clone());
-            all_diags.extend(vac);
-            last_rep = Some(rep);
+            for d in &m.diagnostics {
+                all_diags.push((Some(m.source.clone()), d.clone()));
+            }
+            for d in vac {
+                all_diags.push((Some(m.source.clone()), d));
+            }
         }
         let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
-        let ok = all_diags.iter().all(|d| d.severity != Severity::Error);
+        let ok = all_diags.iter().all(|(_, d)| d.severity != Severity::Error);
         if json {
             let dj: Vec<String> = all_diags
                 .iter()
-                .map(|d| {
+                .map(|(src_opt, d)| {
+                    let (line, col) = src_opt
+                        .as_deref()
+                        .map(|s| byte_offset_to_line_col(s, d.span.start))
+                        .unwrap_or((0, 0));
                     format!(
-                        "{{\"code\":{},\"severity\":{},\"span\":[{},{}],\"message\":{},\"hint\":{}}}",
+                        "{{\"code\":{},\"severity\":{},\"line\":{},\"col\":{},\"span\":[{},{}],\"message\":{},\"hint\":{}}}",
                         jstr(d.code),
                         jstr(&format!("{:?}", d.severity)),
+                        line,
+                        col,
                         d.span.start,
                         d.span.end,
                         jstr(&d.message),
@@ -182,7 +222,6 @@ fn cmd_check(args: &[String], json: bool) -> i32 {
                 dj.join(",")
             );
         } else {
-            let _ = last_rep;
             println!(
                 "check {path} ({} modules): {} ({:.2} ms, {} diags, {checks_deleted}/{checks_total} checks deleted)",
                 prog.modules.len(),
@@ -190,10 +229,13 @@ fn cmd_check(args: &[String], json: bool) -> i32 {
                 elapsed_ms,
                 all_diags.len(),
             );
-            for d in &all_diags {
+            for (src_opt, d) in &all_diags {
                 println!(
-                    "  [{}] {:?} {}..{}: {}",
-                    d.code, d.severity, d.span.start, d.span.end, d.message
+                    "  [{}] {:?} {}: {}",
+                    d.code,
+                    d.severity,
+                    format_span_loc(src_opt.as_deref(), d.span),
+                    d.message
                 );
                 if let Some(h) = &d.hint {
                     println!("    hint: {h}");
@@ -230,7 +272,13 @@ fn cmd_check(args: &[String], json: bool) -> i32 {
             rep.functions.iter().map(|f| f.checks_total).sum::<u32>(),
         );
         for d in &all_diags {
-            println!("  [{}] {:?} {}..{}: {}", d.code, d.severity, d.span.start, d.span.end, d.message);
+            println!(
+                "  [{}] {:?} {}: {}",
+                d.code,
+                d.severity,
+                format_span_loc(Some(&src), d.span),
+                d.message
+            );
             if let Some(h) = &d.hint {
                 println!("    hint: {h}");
             }
@@ -334,11 +382,27 @@ fn cmd_verify(args: &[String], json: bool) -> i32 {
                 f.residuals.len()
             );
         }
+        for d in &m.diagnostics {
+            println!(
+                "  [{}] {:?} {}: {}",
+                d.code,
+                d.severity,
+                format_span_loc(Some(&m.source), d.span),
+                d.message
+            );
+            if let Some(h) = &d.hint {
+                println!("    hint: {h}");
+            }
+        }
         if explain {
             for (idx, r) in rep.repair_queue.iter().enumerate() {
                 println!(
-                    "  repair #{idx} [P{} {}] {} ({}..{}): {}",
-                    r.priority as u32, r.kind, r.fn_name, r.span.start, r.span.end, r.detail
+                    "  repair #{idx} [P{} {}] {} ({}): {}",
+                    r.priority as u32,
+                    r.kind,
+                    r.fn_name,
+                    format_span_loc(Some(&m.source), r.span),
+                    r.detail
                 );
                 println!("    facts: {}", r.known_facts.join("; "));
                 println!("    hint:  {}", r.hint);

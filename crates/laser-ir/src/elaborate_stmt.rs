@@ -664,7 +664,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
         }
     }
 
-    fn check_type(&mut self, expr: PureExpr, expected: Ty) -> PureExpr {
+    pub(crate) fn check_type(&mut self, expr: PureExpr, expected: Ty) -> PureExpr {
         let actual = expr.ty();
         if expected.consistent_with(actual) {
             return expr;
@@ -684,19 +684,50 @@ impl<'a, 'b> FnElab<'a, 'b> {
         }
     }
 
-    pub(crate) fn check_named_arg_rule(&mut self, callee: &str, cid: FnId, args: &[CallArg], span: Span) {
-        if !self.elab.fn_sigs[cid.0 as usize].requires_named_args {
-            return;
+    pub(crate) fn check_call_signature(
+        &mut self,
+        callee: &str,
+        params: &[(String, ParamMode, Ty, bool)],
+        requires_named_args: bool,
+        args: &[CallArg],
+        span: Span,
+    ) {
+        if args.len() != params.len() {
+            let sig_str = params
+                .iter()
+                .map(|(n, m, t, _)| format!("{:?} {n}: {t:?}", m).to_lowercase())
+                .collect::<Vec<_>>()
+                .join(", ");
+            self.elab.err(
+                "LSR0106",
+                span,
+                format!(
+                    "call to `{callee}` has {} argument(s), expected {}",
+                    args.len(),
+                    params.len()
+                ),
+                Some(&format!("Expected signature: `{callee}({sig_str})`")),
+            );
         }
-        let param_names: Vec<String> = self.elab.fn_sigs[cid.0 as usize]
-            .params
-            .iter()
-            .map(|p| p.0.clone())
-            .collect();
         for (i, a) in args.iter().enumerate() {
-            let expected_name = param_names.get(i).map(String::as_str);
-            match (&a.label, expected_name) {
-                (None, Some(en)) => {
+            let Some((en, emode, _, _)) = params.get(i) else {
+                break;
+            };
+            // Check parameter mode compatibility (`inout`/`out`/`move` must match!).
+            if let Some(got_mode) = a.mode {
+                if got_mode != *emode {
+                    self.elab.err(
+                        "LSR0107",
+                        a.span,
+                        format!(
+                            "parameter mode mismatch for `{en}` of `{callee}`: passed `{got_mode:?}`, expected `{emode:?}`"
+                        ),
+                        Some(&format!("Pass parameter `{en}` using `{emode:?}` mode.")),
+                    );
+                }
+            }
+            match &a.label {
+                None if requires_named_args => {
                     self.elab.err(
                         "LSR0108",
                         a.span,
@@ -706,18 +737,25 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         Some("Use `param: value` or punned `param:` shorthand."),
                     );
                 }
-                (Some(got), Some(en)) if got != en => {
+                Some(got) if got != en => {
                     self.elab.err(
                         "LSR0109",
                         a.span,
-                        format!("named argument `{got}:` does not match parameter `{en}` of `{callee}` (possible swapped arguments!)"),
+                        format!(
+                            "named argument `{got}:` does not match parameter `{en}` of `{callee}` (possible swapped arguments!)"
+                        ),
                         None,
                     );
                 }
                 _ => {}
             }
         }
-        let _ = span;
+    }
+
+    pub(crate) fn check_named_arg_rule(&mut self, callee: &str, cid: FnId, args: &[CallArg], span: Span) {
+        let params = self.elab.fn_sigs[cid.0 as usize].params.clone();
+        let req = self.elab.fn_sigs[cid.0 as usize].requires_named_args;
+        self.check_call_signature(callee, &params, req, args, span);
     }
 
     pub(crate) fn find_field(&self, rid: RecordId, name: &str) -> Option<(u32, Ty)> {

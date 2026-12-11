@@ -123,6 +123,45 @@ fn caller() -> u32 {
         let codes: Vec<&str> = m.diagnostics.iter().map(|d| d.code).collect();
         assert!(codes.contains(&"LSR0108"), "expected missing named arg: {codes:?}");
         assert!(codes.contains(&"LSR0109"), "expected swapped named arg: {codes:?}");
+
+        // Imported-module calls MUST also enforce arity (`LSR0106`), mode (`LSR0107`),
+        // labels (`LSR0109`), and argument types (`LSR0105`), and call-scoped temp `.as_slice()`
+        // MUST release its Shared lock after a first-class-returning call (`LLP 0017.001`).
+        let mut sources = std::collections::BTreeMap::new();
+        sources.insert(
+            "lib".to_string(),
+            "pub fn helper(inout dst: MutSlice[u8], in pos: u32, in src: Slice[u8]) -> u32 { return pos }\n"
+                .to_string(),
+        );
+        sources.insert(
+            "app".to_string(),
+            r#"use lib.{helper}
+fn consume(in s: Slice[u8]) -> u32 { return s.len }
+fn ok_temp_as_slice() -> u32 {
+  var a: FixedArray[u8, 4] = fixed_new()
+  let n: u32 = consume(a.as_slice())
+  a.set(0, 1)
+  return n
+}
+fn bad_imported_calls(inout buf: MutSlice[u8]) -> u32 {
+  var p: u32 = 0
+  let r1: u32 = helper(inout buf: buf, inout pos: p)
+  return r1
+}
+"#
+            .to_string(),
+        );
+        let prog = elaborate_program(&sources);
+        let app = prog.modules.iter().find(|m| m.name == "app").unwrap();
+        let app_codes: Vec<&str> = app.diagnostics.iter().map(|d| d.code).collect();
+        assert!(app_codes.contains(&"LSR0106"), "missing arity check LSR0106: {app_codes:?}");
+        assert!(app_codes.contains(&"LSR0107"), "missing mode check LSR0107: {app_codes:?}");
+        assert!(app_codes.contains(&"LSR0109"), "missing label check LSR0109: {app_codes:?}");
+        assert!(
+            !app_codes.contains(&"LSR1003"),
+            "call-scoped temp as_slice must release lock: {:?}",
+            app.diagnostics
+        );
     }
 
     #[test]

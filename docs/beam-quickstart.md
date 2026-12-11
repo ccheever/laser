@@ -1,0 +1,134 @@
+# Laser v2 (Beam Syntax) Quickstart Card
+
+This 2-page card summarizes Laser v2's Beam syntax, type system, ownership/verification rules, and CLI workflow. It is frozen before running blind authoring trials.
+
+---
+
+## 1. CLI Commands (`laser`)
+
+```bash
+laser check <file.lsr> [--std-dir <dir>] [--json]        # Parse + Tier-0 ownership + Tier-1 verify
+laser verify <file.lsr> [--explain] [--json]             # Full Tier-1 check deletion + repair queue
+laser test <file.lsr> [--std-dir <dir>] [--json]         # 3-arm parity (Native -O3 == ASan/UBSan == Pilot)
+laser build <file.lsr|dir> [--release] [--emit-abi <dir>]
+laser fmt <file.lsr> [--check]
+```
+
+**Test convention (`laser test`):** Every zero-argument `pub fn test_<name>() -> bool` (returns `true` to pass) or `pub fn test_<name>() -> u32` (returns `0` to pass) runs across all 3 arms (`-O3`, `ASan/UBSan` with all checks forced, and `Pilot`).
+
+---
+
+## 2. Syntax & Types
+
+- **No semicolons** (newline-terminated statements). Comments use `// ...`.
+- **Scalars:** `u8`, `u32`, `i32`, `u64`, `i64`, `usize`, `f64`, `bool`, `unit`.
+- **Casts:** `as_u8(x)`, `as_u32(x)`, `as_i32(x)`, `as_u64(x)`, `as_i64(x)`.
+- **Checked vs. wrapping integer arithmetic:**
+  - `+`, `-`, `*`, `/`, `%` are **checked** (trap on overflow/underflow/div-by-zero unless Tier-1 proves them safe).
+  - `+%`, `-%`, `*%` are **explicit wrapping** (two's complement, never trap).
+  - Bitwise: `&`, `|`, `^`, `<<`, `>>`, `~x`.
+- **Strict explicit parenthesization (`LSR0012`):** Do NOT mix different binary operator families without parentheses — e.g. write `(a +% b) & 0xFF`, `(x < n) && (y < m)`, `(a << 8) | b`.
+- **`if` is a statement, NOT an expression (`LSR0013`):** Initialize a `var` before `if` and assign inside branches.
+- **Reserved keywords (do NOT use as variable names):** `fn`, `pub`, `let`, `var`, `in`, `out`, `inout`, `move`, `project`, `record`, `slab`, `sum`, `const`, `use`, `if`, `else`, `for`, `while`, `match`, `return`, `fail`, `try`, `give`, `with`, `break`, `continue`, `true`, `false`, `facets`, `requires`, `ensures`, `invariant`, `decreases`, `certify`, `tailcall`.
+- **Bindings:**
+  - `let x: T = expr` (immutable; required for derived slice views).
+  - `var x: T = expr` (mutable scalar, record, sum, `FixedArray`, `Arena`, or `Pool`). Mutable record fields can be updated in place (`var s: Session = ...; s.tokens = ...`).
+  - Discard unused return values with `let _: T = call(...)`.
+- **Literals:** `123`, `0xFF`, `true`, `false`, byte literals `b"hello\x00"` (type `Slice[u8]`).
+- **Module-scope constants:** `const NAME: u32 = 16`, `const LUT: Slice[u8] = b"..."` (ROM byte table).
+
+---
+
+## 3. Records, Sums, Fixed Arrays, Containers, & Imports
+
+```beam
+use std.fmt_bytes.{append_bytes, append_u32_dec, append_i32_dec, eq_slice_exact, eq_slice_ci}
+use std.sha256.{sha256_digest, verify_hmac_sha256_hex}
+```
+
+**Committed `std/` signatures:**
+- `std.fmt_bytes`:
+  - `to_lower_ascii(in b: u8) -> u8`
+  - `append_bytes(inout dst: MutSlice[u8], in pos: u32, in src: Slice[u8]) -> u32` (returns new `pos`)
+  - `append_u32_dec(inout dst: MutSlice[u8], in pos: u32, in val: u32) -> u32` (returns new `pos`)
+  - `append_i32_dec(inout dst: MutSlice[u8], in pos: u32, in val: i32) -> u32` (returns new `pos`)
+  - `eq_slice_exact(in buf: Slice[u8], in start: u32, in end: u32, in pat: Slice[u8]) -> bool`
+  - `eq_slice_ci(in buf: Slice[u8], in start: u32, in end: u32, in pat: Slice[u8]) -> bool`
+- `std.sha256`:
+  - `sha256_compress(inout h: FixedArray[u32, 8], in block: FixedArray[u8, 64]) -> u32`
+  - `sha256_digest(in msg: Slice[u8]) -> FixedArray[u8, 32]`
+  - `verify_hmac_sha256_hex(in key: Slice[u8], in msg: Slice[u8], in sig_hex: Slice[u8]) -> u32` (`1` = valid, `0` = invalid)
+
+```beam
+pub record Session {
+  tokens: u32
+  last_ts: u32
+  active: u32
+}
+
+pub sum ParseRes {
+  Ok(val: u32)
+  Err(code: u32)
+}
+```
+
+- **Named fields & arguments:**
+  - Record/sum construction: `Session(tokens: 10, last_ts: 0, active: 1)`, `ParseRes.Ok(val: 5)`.
+  - Calls with **2+ arguments require explicit parameter labels** (`foo(a: 1, b: 2)`); `inout`/`out`/`move` arguments must repeat the mode keyword (`foo(inout x: x, out y: y)`). Single-argument `in` calls may omit the label (`foo(x)`).
+- **`FixedArray[T, N]`** (zero-heap stack array of scalar `T`, `1 <= N <= 1048576`):
+  - `var buf: FixedArray[u8, 64] = fixed_new()`
+  - Methods: `buf.len`, `buf.at(i)`, `buf.set(i, v)`, `buf.read_u16_le(off)`, `buf.read_u32_le(off)`, `buf.as_slice() -> Slice[T]`, `buf.as_mut_slice() -> MutSlice[T]`.
+- **`Slice[T]` / `MutSlice[T]`** (second-class lexical views; cannot be stored in records/sums or `var`):
+  - Methods: `s.len`, `s.at(i)`, `s.set(i, v)` (on `MutSlice`), `s.read_u16_le(off)`, `s.read_u32_le(off)`, `s.eq_at(off, b"...")`.
+  - **Lexical sub-slicing (`tail` / `take`):**
+    - `if off <= s.len { let t: Slice[u8] = s.tail(off); if len <= t.len { let sub: Slice[u8] = t.take(len); ... } }`
+    - Mutable equivalents: `ms.tail_mut(off)`, `ms.take_mut(len)`.
+    - **Scope lock rule:** Deriving a named `let m: MutSlice[u8] = arr.as_mut_slice()` locks `arr` until the end of the enclosing lexical block (`if true { let m = arr.as_mut_slice(); ... }` releases the lock at `}`). Unnamed temporary views passed directly to a value-returning call (`validate(arr.as_slice())`) release their lock immediately upon return.
+- **`Arena[T]`** (contiguous bump array of scalar `T`, record `T`, or `Handle[R]`):
+  - `var ar: Arena[u32] = arena_new(4096)` (byte budget; `0` = unbounded).
+  - `ar.len`, `let ok: bool = ar.push(v)`, `ar.get(i)`, `ar.set(i, v)`. Auto-dropped at scope exit.
+- **`Pool[R]` & `Handle[R]`** (generational slab; **`R` MUST be a `record` type**):
+  - `var pool: Pool[Session] = pool_new(64)` (capacity).
+  - `let h: Handle[Session] = pool.insert(Session(...))` (returns invalid handle if full; check `pool.is_live(h)`).
+  - `pool.len`, `pool.is_live(h) -> bool`, `pool.get(h) -> R`, `pool.update(h, val)`, `pool.remove(h) -> bool`. Auto-dropped at scope exit.
+
+---
+
+## 4. Functions, Control Flow, Modes, & Verification (`verify_t1`)
+
+```beam
+pub fn parse_tlv(in buf: Slice[u8], out total: u32) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var pos: u32 = 0
+  var sum: u32 = 0
+  while pos < buf.len {
+    let b: u8 = buf.at(pos)
+    sum = sum +% as_u32(b)
+    pos = pos +% 1
+  }
+  total = sum
+  return pos
+}
+```
+
+- **Parameter modes:**
+  - `in x: T` — read-only (immutable).
+  - `inout x: T` — mutable in-place (works for scalars, records, sums, `FixedArray`, `MutSlice`, `Arena`, `Pool`).
+  - `out x: T` — write-only output (scalars, Copy records, `FixedArray`, `MutSlice`; NOT `Arena`/`Pool`/`Sum`).
+  - `move x: T` — transfers ownership of `Arena`/`Pool` into callee.
+- **Facets & `certify:`:**
+  - Add `facets: fuel` on functions with `while` loops (or `decreases <expr>`).
+  - Add `facets: no_gc` on pure/non-GC functions.
+  - `certify: no_alloc, bounds_eliminated, no_trap` enforces 0 heap allocations, 0 residual bounds checks, and 0 trapping ops (`Pool.get`/`Pool.update` have a runtime handle-liveness check, so functions calling `pool.get`/`pool.update` omit `no_trap`).
+- **Control flow:**
+  - `if cond { ... } else { ... }`
+  - `for i in 0 .. n { invariant ...; ... }`
+  - `while cond { ... }` (`break` and `continue` supported)
+  - `match x { ParseRes.Ok(v) => { ... } ParseRes.Err(c) => { ... } }` or integer `match code { 0 => { ... } _ => { ... } }`
+- **Tier-1 Octagon verification tips (to achieve 0 residual checks):**
+  - Octagons track **2-variable linear inequalities** (`x <= y + c`, `x >= c`).
+  - When indexing OR doing guarded checked arithmetic (`-`, `/`) with a record field (`s.max_tokens`, `c.off`), hoist it into a local (`let max_tok: u32 = s.max_tokens; if cur < max_tok { let room: u32 = max_tok - cur ... }`).
+  - Use explicit wrapping `+%`, `-%`, `*%` for bit twiddling, hashes/CRCs, and loop counters whose bounds are already guarded by the `while` condition (`while i < n { ... i = i +% 1 }`).
+  - Guard `read_u16_le(off)` with `if (off <= s.len) && ...` or better: slice `let t = s.tail(off)` then `if t.len >= 2 { t.read_u16_le(0) }` so the proof is purely 2-variable!

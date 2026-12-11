@@ -694,6 +694,15 @@ fn check_stmts(
                         live_cage_ptrs.insert(*d);
                     }
                 }
+                // Call-scoped temporary view cleanup (`LLP 0017.001` friction fix):
+                // if a call returns a `FirstClass` value (not a view!), any unnamed `__t*` temp view
+                // derived solely to pass as an argument dies at call return — release its lock now!
+                if f.locals.get(dst.map(|d| d.0 as usize).unwrap_or(usize::MAX))
+                    .map(|l| l.ty.privilege() == Privilege::FirstClass)
+                    .unwrap_or(true)
+                {
+                    release_temp_arg_view_locks(f, args, locks, view_parent);
+                }
             }
             IrStmt::BuiltinCall { dst, name, args, span, .. } => {
                 let mut bf = FacetSet::default();
@@ -724,6 +733,12 @@ fn check_stmts(
                         }
                         OwnershipKind::Copy => {}
                     }
+                }
+                if f.locals.get(dst.map(|d| d.0 as usize).unwrap_or(usize::MAX))
+                    .map(|l| l.ty.privilege() == Privilege::FirstClass)
+                    .unwrap_or(true)
+                {
+                    release_temp_arg_view_locks(f, args, locks, view_parent);
                 }
             }
             IrStmt::Tailcall {
@@ -1110,4 +1125,34 @@ fn check_stmts(
     }
     // Release lexical view locks acquired inside this block (`LLP 0017.000 §1.2`).
     locks.truncate(lock_base);
+}
+
+/// Pop locks owned solely by unnamed `__t*` temporary slice views passed directly into a
+/// first-class-returning call (e.g. `validate(arr.as_slice())`), since the temp cannot be
+/// referenced again after the call completes (`LLP 0017.001`).
+fn release_temp_arg_view_locks(
+    f: &IrFunction,
+    args: &[(ParamMode, PureExpr)],
+    locks: &mut Vec<ActiveLock>,
+    view_parent: &mut BTreeMap<LocalId, LocalId>,
+) {
+    for (_, arg) in args {
+        if let PureExpr::Local(lid, ty, _) = arg {
+            if matches!(ty, Ty::Slice { .. } | Ty::SlabView(_))
+                && f.locals[lid.0 as usize].name.starts_with("__t")
+            {
+                let mut cur = *lid;
+                while let Some(parent) = view_parent.remove(&cur) {
+                    if let Some(pos) = locks.iter().rposition(|l| l.root == parent) {
+                        locks.remove(pos);
+                    }
+                    if f.locals[parent.0 as usize].name.starts_with("__t") {
+                        cur = parent;
+                    } else {
+                        break;
+                    }
+                }
+            }
+        }
+    }
 }
