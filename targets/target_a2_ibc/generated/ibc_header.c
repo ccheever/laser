@@ -483,6 +483,7 @@ typedef struct {
     uint32_t tag;
 } IbcErr;
 
+
 uint32_t laser_check_table_bounds(uint32_t l_0, uint32_t l_1, uint32_t l_2, uint32_t l_3, uint32_t *out_ret);
 uint32_t laser_decode_uleb_packed(LaserSliceU8 l_0, uint32_t l_1, uint32_t l_2, uint64_t *out_ret);
 static uint32_t laser_verify_strings_section(LaserSliceU8 l_0, uint32_t l_1, uint32_t l_2, uint32_t *out_ret);
@@ -503,7 +504,7 @@ uint32_t laser_check_table_bounds(uint32_t l_0, uint32_t l_1, uint32_t l_2, uint
     l_5 = ((uint64_t)(l_1));
     l_6 = ((uint64_t)(l_2));
     l_7 = ((uint64_t)(l_3));
-    if ((((l_7) != (UINT64_C(0)))) && (((l_6) > (((UINT64_C(4294967295)) / (l_7)))))) {
+    if ((((l_7) != (UINT64_C(0)))) && (((l_6) > (((4294967295u) / (l_7)))))) {
         return LASER_FAIL + 6u;
     }
     l_8 = laser_u32_mul_wrap(l_6, l_7);
@@ -1069,7 +1070,7 @@ uint32_t laser_verify_ibc_header(LaserSliceU8 l_0, IbcHeaderView *out_ret) {
     l_33 = l_32;
     l_34 = laser_read_u32_le(l_0.ptr, (uint32_t)(64u));
     l_35 = l_34;
-    if ((((l_5) & (65520u))) != (0u)) {
+    if ((((l_5) & (((((uint32_t)(~(uint32_t)(15u)))) & (65535u))))) != (0u)) {
         return LASER_FAIL + 3u;
     }
     if ((((l_7) == (0u))) || (((l_9) >= (l_7)))) {

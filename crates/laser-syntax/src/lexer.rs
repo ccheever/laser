@@ -70,6 +70,7 @@ pub enum TokenKind {
     KwBreak,
     KwContinue,
     KwComptime,
+    KwConst,
 
     // Boolean literals
     KwTrue,
@@ -126,6 +127,7 @@ pub enum TokenKind {
     Amp,
     Pipe,
     Caret,
+    Tilde,
     Shl,
     Shr,
 
@@ -519,6 +521,10 @@ fn scan_punct(bytes: &[u8], i: &mut usize) -> TokenKind {
             *i += 1;
             TokenKind::Caret
         }
+        (b'~', _, _) => {
+            *i += 1;
+            TokenKind::Tilde
+        }
         _ => {
             // Advance by one UTF-8 scalar so spans always stay on char boundaries.
             let mut step = 1usize;
@@ -563,6 +569,7 @@ fn keyword_or_ident(s: &str) -> TokenKind {
         "break" => TokenKind::KwBreak,
         "continue" => TokenKind::KwContinue,
         "comptime" => TokenKind::KwComptime,
+        "const" => TokenKind::KwConst,
         "true" => TokenKind::KwTrue,
         "false" => TokenKind::KwFalse,
         _ => TokenKind::Ident,

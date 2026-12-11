@@ -229,6 +229,12 @@ fn collect_fn_effects(
                     collect_fn_effects(&a.body, local_calls, imp_calls, has_alloc, has_pool_trap);
                 }
             }
+            IrStmt::SwitchInt { arms, default, .. } => {
+                for a in arms {
+                    collect_fn_effects(&a.body, local_calls, imp_calls, has_alloc, has_pool_trap);
+                }
+                collect_fn_effects(default, local_calls, imp_calls, has_alloc, has_pool_trap);
+            }
             _ => {}
         }
     }
@@ -329,6 +335,22 @@ impl<'a> FnVerifier<'a> {
                     self.check_pure_expr(value, oct);
                     if let Some(&v) = self.vmap.local_var.get(dst) {
                         self.apply_var_assign(v, value, oct);
+                    }
+                    // Seed exact constant length for `Slice[u8]` locals initialized from a ROM
+                    // byte slice (`const OPCODE_ROM: Slice[u8] = b"..."`) or `ByteStr` literal!
+                    if let Some(&lv) = self.vmap.len_var.get(dst) {
+                        match value {
+                            PureExpr::RomRef { len, .. } => {
+                                oct.forget(lv);
+                                oct.add_range(lv, *len as i128, *len as i128);
+                            }
+                            PureExpr::ByteStr(bs, _) => {
+                                oct.forget(lv);
+                                let n = bs.len() as i128;
+                                oct.add_range(lv, n, n);
+                            }
+                            _ => {}
+                        }
                     }
                 }
                 IrStmt::FieldAssign { value, span, .. } => {
@@ -825,6 +847,29 @@ impl<'a> FnVerifier<'a> {
                         self.exec_stmts_flow(&mut arm.body, &mut ao, break_states, cont_states);
                         exit = exit.join(&ao);
                     }
+                    *oct = exit;
+                }
+                IrStmt::SwitchInt {
+                    scrutinee,
+                    arms,
+                    default,
+                    span,
+                } => {
+                    self.record_line(*span, oct);
+                    self.check_pure_expr(scrutinee, oct);
+                    let mut exit = ClosedOctagon::bottom(self.vmap.n());
+                    let sv = expr_as_var(scrutinee, &self.vmap);
+                    for arm in arms.iter_mut() {
+                        let mut ao = oct.clone();
+                        if let (Some(v), [val]) = (sv, arm.values.as_slice()) {
+                            ao.add_range(v, *val, *val);
+                        }
+                        self.exec_stmts_flow(&mut arm.body, &mut ao, break_states, cont_states);
+                        exit = exit.join(&ao);
+                    }
+                    let mut def_o = oct.clone();
+                    self.exec_stmts_flow(default, &mut def_o, break_states, cont_states);
+                    exit = exit.join(&def_o);
                     *oct = exit;
                 }
                 IrStmt::Return { value, span } => {

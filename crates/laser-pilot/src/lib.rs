@@ -366,6 +366,31 @@ impl<'a> PilotState<'a> {
                         }
                     }
                 }
+                IrStmt::SwitchInt {
+                    scrutinee,
+                    arms,
+                    default,
+                    ..
+                } => {
+                    let sv = self.eval_int(scrutinee, f, env)?;
+                    let mut matched = false;
+                    for arm in arms {
+                        if arm.values.contains(&sv) {
+                            matched = true;
+                            let flow = self.exec_stmts(&arm.body, f, env)?;
+                            if !matches!(flow, Flow::Next) {
+                                return Ok(flow);
+                            }
+                            break;
+                        }
+                    }
+                    if !matched {
+                        let flow = self.exec_stmts(default, f, env)?;
+                        if !matches!(flow, Flow::Next) {
+                            return Ok(flow);
+                        }
+                    }
+                }
                 IrStmt::Call {
                     dst,
                     callee,
@@ -710,6 +735,24 @@ impl<'a> PilotState<'a> {
             PureExpr::Bool(b, _) => Ok(Val::Bool(*b)),
             PureExpr::Byte(b, _) => Ok(Val::Int(*b as i128)),
             PureExpr::ByteStr(bs, _) => Ok(Val::Bytes(bs.clone())),
+            PureExpr::RomRef {
+                defining_mod, name, ..
+            } => {
+                if let Some(c) = self.module.consts.iter().find(|c| c.name == *name) {
+                    if let ConstVal::RomBytes(ref bs) = c.value {
+                        return Ok(Val::Bytes(bs.clone()));
+                    }
+                }
+                if let Some(r) = self
+                    .module
+                    .imported_roms
+                    .iter()
+                    .find(|r| r.defining_mod == *defining_mod && r.name == *name)
+                {
+                    return Ok(Val::Bytes(r.bytes.clone()));
+                }
+                Ok(Val::Bytes(Vec::new()))
+            }
             PureExpr::Local(lid, _, _) => Ok(env[lid.0 as usize].clone()),
             PureExpr::ResultVal(_, _) => Ok(result_val.cloned().unwrap_or(Val::Unit)),
             PureExpr::SliceLen { slice, .. } => match &env[slice.0 as usize] {
@@ -780,6 +823,17 @@ impl<'a> PilotState<'a> {
                     (UnaryOp::Not, Val::Bool(b)) => Ok(Val::Bool(!b)),
                     (UnaryOp::Neg, Val::Int(n)) => check_int_bounds(-n, *ty).map(Val::Int),
                     (UnaryOp::Neg, Val::Float(x)) => Ok(Val::Float(-x)),
+                    (UnaryOp::BitNot, Val::Int(n)) => {
+                        let res = match ty {
+                            Ty::Scalar(ScalarTy::U8) => (!(n as u8)) as i128,
+                            Ty::Scalar(ScalarTy::U32) => (!(n as u32)) as i128,
+                            Ty::Scalar(ScalarTy::I32) => (!(n as i32)) as i128,
+                            Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => (!(n as u64)) as i128,
+                            Ty::Scalar(ScalarTy::I64) => (!(n as i64)) as i128,
+                            _ => !n,
+                        };
+                        Ok(Val::Int(res))
+                    }
                     _ => Err(PilotTrap::Unsupported("unary op mismatch".into())),
                 }
             }

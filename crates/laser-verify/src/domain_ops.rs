@@ -200,6 +200,12 @@ fn collect_bounds_indexed_locals(stmts: &[IrStmt], out: &mut BTreeSet<LocalId>) 
                     collect_bounds_indexed_locals(&a.body, out);
                 }
             }
+            IrStmt::SwitchInt { arms, default, .. } => {
+                for a in arms {
+                    collect_bounds_indexed_locals(&a.body, out);
+                }
+                collect_bounds_indexed_locals(default, out);
+            }
             _ => {}
         }
     }
@@ -297,6 +303,12 @@ pub(crate) fn collect_modified_vars(stmts: &[IrStmt], vmap: &VarMap) -> Vec<usiz
                     for a in arms {
                         walk(&a.body, vmap, out);
                     }
+                }
+                IrStmt::SwitchInt { arms, default, .. } => {
+                    for a in arms {
+                        walk(&a.body, vmap, out);
+                    }
+                    walk(default, vmap, out);
                 }
                 _ => {}
             }
@@ -433,6 +445,35 @@ pub(crate) fn assume_le(
             }
         }
     }
+    // Also handle constant-minus-var (`(K -% x) >= c` or `(K -% x) < c`) when `x <= K` is known!
+    // e.g. `if (rom_off <= 1024) && ((1024 -% rom_off) >= 4)` -> `rom_off <= 1020`!
+    if let Some((k, xv, is_wrap)) = extract_const_minus_var(lhs, vmap) {
+        if !is_wrap || oct.bounds(xv).1.is_some_and(|hi| hi <= k) {
+            if let Some((_, Some(rhi))) = eval_interval(rhs, oct, vmap) {
+                // (k - xv) - rhi <= off  <==>  xv >= k - rhi - off
+                oct.add_lower(xv, k - rhi - off);
+            }
+        }
+    }
+    if let Some((k, xv, is_wrap)) = extract_const_minus_var(rhs, vmap) {
+        if !is_wrap || oct.bounds(xv).1.is_some_and(|hi| hi <= k) {
+            if let Some((Some(llo), _)) = eval_interval(lhs, oct, vmap) {
+                // llo - (k - xv) <= off  <==>  xv <= k - llo + off
+                oct.add_upper(xv, k - llo + off);
+            }
+        }
+    }
+}
+
+fn extract_const_minus_var(expr: &PureExpr, vmap: &VarMap) -> Option<(i128, usize, bool)> {
+    if let PureExpr::Binary { op, lhs, rhs, .. } = expr {
+        if matches!(op, BinOp::Sub | BinOp::WrapSub) {
+            if let (PureExpr::Int(k, _, _), Some(xv)) = (lhs.as_ref(), expr_as_var(rhs, vmap)) {
+                return Some((*k, xv, *op == BinOp::WrapSub));
+            }
+        }
+    }
+    None
 }
 
 fn extract_var_diff(expr: &PureExpr, vmap: &VarMap) -> Option<(usize, usize, bool)> {

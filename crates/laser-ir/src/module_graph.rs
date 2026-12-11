@@ -10,7 +10,7 @@ use std::path::Path;
 use laser_syntax::{Item, ParamMode, Span};
 
 use crate::elaborate::elaborate_source_with_imports;
-use crate::ir::IrModule;
+use crate::ir::{ConstVal, IrModule};
 use crate::types::{CertifySet, Diagnostic, FacetSet, LayoutKind, Severity, Ty};
 
 /// Public exported interface of a compiled module (`.lsri` in-memory view).
@@ -19,9 +19,18 @@ pub struct ModuleInterface {
     pub name: String,
     pub record_names: Vec<String>,
     pub sum_names: Vec<String>,
+    pub consts: BTreeMap<String, ExportedConst>,
     pub records: BTreeMap<String, ExportedRecord>,
     pub sums: BTreeMap<String, ExportedSum>,
     pub functions: BTreeMap<String, ExportedFn>,
+}
+
+#[derive(Clone, Debug)]
+pub struct ExportedConst {
+    pub defining_mod: String,
+    pub name: String,
+    pub ty: Ty,
+    pub value: ConstVal,
 }
 
 #[derive(Clone, Debug)]
@@ -73,6 +82,19 @@ pub fn extract_interface(m: &IrModule) -> ModuleInterface {
         sum_names: m.sums.iter().map(|s| s.name.clone()).collect(),
         ..Default::default()
     };
+    for c in &m.consts {
+        if c.is_pub {
+            iface.consts.insert(
+                c.name.clone(),
+                ExportedConst {
+                    defining_mod: m.name.clone(),
+                    name: c.name.clone(),
+                    ty: c.ty,
+                    value: c.value.clone(),
+                },
+            );
+        }
+    }
     for r in &m.records {
         if r.is_pub || r.export_abi {
             iface.records.insert(
@@ -258,7 +280,8 @@ pub fn elaborate_program(sources: &BTreeMap<String, String>) -> ProgramIr {
                     dep_names.push(dep.clone());
                     // Verify every explicitly listed symbol is actually exported by `dep`!
                     for sym in syms {
-                        let exists = iface.records.contains_key(sym)
+                        let exists = iface.consts.contains_key(sym)
+                            || iface.records.contains_key(sym)
                             || iface.sums.contains_key(sym)
                             || iface.functions.contains_key(sym);
                         if !exists {

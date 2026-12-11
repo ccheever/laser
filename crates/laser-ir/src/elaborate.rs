@@ -57,9 +57,12 @@ pub(crate) struct FnSigInfo {
 }
 
 pub(crate) struct Elaborator<'a> {
-    module_name: &'a str,
+    pub(crate) module_name: &'a str,
     src: &'a str,
     diags: &'a mut Vec<Diagnostic>,
+    pub(crate) consts: Vec<ConstDef>,
+    pub(crate) const_by_name: BTreeMap<String, (String, Ty, ConstVal, bool)>,
+    pub(crate) imported_roms: Vec<ImportedRomMeta>,
     pub(crate) records: Vec<RecordDef>,
     pub(crate) record_by_name: BTreeMap<String, RecordId>,
     pub(crate) sums: Vec<SumDef>,
@@ -79,6 +82,9 @@ impl<'a> Elaborator<'a> {
             module_name,
             src,
             diags,
+            consts: Vec::new(),
+            const_by_name: BTreeMap::new(),
+            imported_roms: Vec::new(),
             records: Vec::new(),
             record_by_name: BTreeMap::new(),
             sums: Vec::new(),
@@ -96,7 +102,20 @@ impl<'a> Elaborator<'a> {
     fn seed_imports(&mut self, imports: &[(ModuleInterface, Vec<String>, Span)]) {
         for (iface, syms, sp) in imports {
             for sym in syms {
-                if let Some(rec) = iface.records.get(sym) {
+                if let Some(c) = iface.consts.get(sym) {
+                    if let ConstVal::RomBytes(ref bytes) = c.value {
+                        self.imported_roms.push(ImportedRomMeta {
+                            defining_mod: c.defining_mod.clone(),
+                            name: c.name.clone(),
+                            len: bytes.len() as u32,
+                            bytes: bytes.clone(),
+                        });
+                    }
+                    self.const_by_name.insert(
+                        sym.clone(),
+                        (c.defining_mod.clone(), c.ty, c.value.clone(), true),
+                    );
+                } else if let Some(rec) = iface.records.get(sym) {
                     let id = RecordId(self.records.len() as u32);
                     self.record_by_name.insert(sym.clone(), id);
                     let (fields, size, align) =
@@ -294,6 +313,29 @@ impl<'a> Elaborator<'a> {
                     }
                     self.externs.push((e.name.clone(), fs));
                 }
+                Item::Const(c) => {
+                    let ty = self.resolve_type(&c.ty, ParamMode::In);
+                    if let Some(val) = self.eval_const_expr(&c.value, ty) {
+                        self.const_by_name.insert(
+                            c.name.clone(),
+                            (self.module_name.to_string(), ty, val.clone(), false),
+                        );
+                        self.consts.push(ConstDef {
+                            name: c.name.clone(),
+                            is_pub: c.is_pub,
+                            ty,
+                            value: val,
+                            span: c.span,
+                        });
+                    } else {
+                        self.err(
+                            "LSR0114",
+                            c.span,
+                            format!("const `{}` initializer is not a valid constant expression", c.name),
+                            Some("Use scalar literals, arithmetic/bitwise ops over prior consts, or a byte-string literal `b\"...\"`.".into()),
+                        );
+                    }
+                }
                 Item::Fn(f) => {
                     let id = FnId(self.fn_sigs.len() as u32);
                     let params: Vec<(String, ParamMode, Ty, bool)> = f
@@ -334,6 +376,8 @@ impl<'a> Elaborator<'a> {
         IrModule {
             name: self.module_name.to_string(),
             source: self.src.to_string(),
+            consts: std::mem::take(&mut self.consts),
+            imported_roms: std::mem::take(&mut self.imported_roms),
             records: std::mem::take(&mut self.records),
             sums: std::mem::take(&mut self.sums),
             functions,
@@ -943,6 +987,60 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 span,
             } => {
                 let sc = self.lower_expr_to_pure(scrutinee, None, out);
+                if sc.ty().is_int() {
+                    // Integer/byte `match` -> `IrStmt::SwitchInt` (`LLP 0015.000 §2`), rejecting
+                    // duplicate case values across literals, `|` alts, and named `const` aliases!
+                    let mut seen_vals = BTreeSet::<i128>::new();
+                    let mut int_arms = Vec::new();
+                    let mut default_body: Option<Vec<IrStmt>> = None;
+                    for arm in arms {
+                        if matches!(arm.pattern, Pattern::Wildcard(_)) {
+                            if default_body.is_some() {
+                                self.elab.err(
+                                    "LSR0115",
+                                    arm.span,
+                                    "duplicate `_` wildcard arm in integer `match`",
+                                    None,
+                                );
+                            }
+                            default_body = Some(self.lower_block(&arm.body));
+                        } else {
+                            let mut vals = Vec::new();
+                            self.collect_int_pat_values(&arm.pattern, &mut vals);
+                            for &v in &vals {
+                                if !seen_vals.insert(v) {
+                                    self.elab.err(
+                                        "LSR0115",
+                                        arm.span,
+                                        format!("duplicate integer `match` case value `{v}`"),
+                                        Some("Each integer case value must appear at most once.".into()),
+                                    );
+                                }
+                            }
+                            let abody = self.lower_block(&arm.body);
+                            int_arms.push(IrIntArm {
+                                values: vals,
+                                body: abody,
+                                span: arm.span,
+                            });
+                        }
+                    }
+                    if default_body.is_none() {
+                        self.elab.err(
+                            "LSR0116",
+                            *span,
+                            "integer `match` must include an exhaustive `_ => { ... }` arm",
+                            None,
+                        );
+                    }
+                    out.push(IrStmt::SwitchInt {
+                        scrutinee: sc,
+                        arms: int_arms,
+                        default: default_body.unwrap_or_default(),
+                        span: *span,
+                    });
+                    return;
+                }
                 let sid = match sc.ty() {
                     Ty::Sum(s) => s,
                     _ => SumId(0),

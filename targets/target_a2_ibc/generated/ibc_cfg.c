@@ -492,6 +492,7 @@ typedef struct {
     uint32_t tag;
 } IbcErr;
 
+
 extern uint32_t laser_verify_ibc_header(LaserSliceU8 bytes, IbcHeaderView *out_ret);
 extern uint32_t laser_decode_func_meta(LaserSliceU8 bytes, const IbcHeaderView * hdr, uint32_t func_id, FuncMetaView *out_ret);
 extern uint32_t laser_lookup_opcode_desc(uint32_t op, uint32_t *out_ret);
@@ -527,7 +528,7 @@ static uint32_t laser_clear_reg_type(const BlockState * l_0, uint32_t l_1, Block
         return _st_0;
     }
     l_3 = l_2;
-    l_4 = ((l_3) ^ (UINT64_C(18446744073709551615)));
+    l_4 = ((uint64_t)(~(uint64_t)(l_3)));
     BlockState _rec_1 = {0};
     _rec_1.visited = (l_0->visited);
     _rec_1.cell_mask = (((l_0->cell_mask)) & (l_4));
@@ -623,7 +624,7 @@ static uint32_t laser_join_block_state(const BlockState * l_0, const BlockState 
     }
     l_2 = (((l_0->cell_mask)) ^ ((l_1->cell_mask)));
     l_3 = (((((l_0->conflict_mask)) | ((l_1->conflict_mask)))) | (l_2));
-    l_4 = ((l_3) ^ (UINT64_C(18446744073709551615)));
+    l_4 = ((uint64_t)(~(uint64_t)(l_3)));
     BlockState _rec_12 = {0};
     _rec_12.visited = 1u;
     _rec_12.cell_mask = (((((l_0->cell_mask)) & ((l_1->cell_mask)))) & (l_4));
@@ -941,390 +942,419 @@ uint32_t laser_verify_function_stage2b(LaserSliceU8 l_0, const IbcHeaderView * l
                 return LASER_FAIL + 32u;
             }
             l_41 = ((((l_39) >> (4u))) & (1u));
-            if ((((l_37) == (84u))) || (((l_37) == (85u)))) {
+            switch (l_37) {
+            case 84u:
+            {
                 if ((laser_u32_sub_wrap(l_0.len, l_35)) < (3u)) {
                     laser_arena_drop(&l_13);
                     laser_arena_drop(&l_12);
                     laser_pool_drop(&l_11);
                     return LASER_FAIL + 32u;
                 }
-                if ((l_37) == (84u)) {
-                    l_42 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
-                    l_43 = ((uint32_t)(l_42));
-                    l_44 = l_0.ptr[laser_u32_add_wrap(l_35, 2u)];
-                    l_45 = ((uint32_t)(l_44));
-                    uint32_t _st_24 = laser_bit64(l_45, &l_46);
-                    if (_st_24 != LASER_OK) {
+                l_42 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_43 = ((uint32_t)(l_42));
+                l_44 = l_0.ptr[laser_u32_add_wrap(l_35, 2u)];
+                l_45 = ((uint32_t)(l_44));
+                uint32_t _st_24 = laser_bit64(l_45, &l_46);
+                if (_st_24 != LASER_OK) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return _st_24;
+                }
+                if (((((l_32).cell_mask) & (l_46))) == (UINT64_C(0))) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return LASER_FAIL + 48u;
+                }
+                uint32_t _st_25 = laser_clear_reg_type(&l_32, l_43, &l_47);
+                if (_st_25 != LASER_OK) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return _st_25;
+                }
+                l_32 = l_47;
+                break;
+            }
+            case 85u:
+            {
+                if ((laser_u32_sub_wrap(l_0.len, l_35)) < (3u)) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return LASER_FAIL + 32u;
+                }
+                l_48 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_49 = ((uint32_t)(l_48));
+                l_50 = l_0.ptr[laser_u32_add_wrap(l_35, 2u)];
+                l_51 = ((uint32_t)(l_50));
+                uint32_t _st_26 = laser_bit64(l_49, &l_52);
+                if (_st_26 != LASER_OK) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return _st_26;
+                }
+                if (((((l_32).cell_mask) & (l_52))) == (UINT64_C(0))) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return LASER_FAIL + 48u;
+                }
+                uint32_t _st_27 = laser_bit64(l_51, &l_53);
+                if (_st_27 != LASER_OK) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return _st_27;
+                }
+                if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_53))) != (UINT64_C(0))) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return LASER_FAIL + 48u;
+                }
+                break;
+            }
+            case 83u:
+            {
+                if ((laser_u32_sub_wrap(l_0.len, l_35)) < (3u)) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return LASER_FAIL + 32u;
+                }
+                l_54 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_55 = ((uint32_t)(l_54));
+                l_56 = l_0.ptr[laser_u32_add_wrap(l_35, 2u)];
+                l_57 = ((uint32_t)(l_56));
+                uint32_t _st_28 = laser_bit64(l_57, &l_58);
+                if (_st_28 != LASER_OK) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return _st_28;
+                }
+                if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_58))) != (UINT64_C(0))) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return LASER_FAIL + 48u;
+                }
+                uint32_t _st_29 = laser_set_reg_cell(&l_32, l_55, &l_59);
+                if (_st_29 != LASER_OK) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return _st_29;
+                }
+                l_32 = l_59;
+                break;
+            }
+            case 76u:
+            {
+                if ((laser_u32_sub_wrap(l_0.len, l_35)) < (4u)) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return LASER_FAIL + 32u;
+                }
+                l_60 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_61 = ((uint32_t)(l_60));
+                l_62 = l_0.ptr[laser_u32_add_wrap(l_35, 3u)];
+                l_63 = ((uint32_t)(l_62));
+                uint32_t _st_30 = laser_bit64(l_61, &l_64);
+                if (_st_30 != LASER_OK) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return _st_30;
+                }
+                if (((((l_32).obj_mask) & (l_64))) == (UINT64_C(0))) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return LASER_FAIL + 48u;
+                }
+                uint32_t _st_31 = laser_bit64(l_63, &l_65);
+                if (_st_31 != LASER_OK) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return _st_31;
+                }
+                if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_65))) != (UINT64_C(0))) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return LASER_FAIL + 48u;
+                }
+                break;
+            }
+            case 81u:
+            {
+                if ((laser_u32_sub_wrap(l_0.len, l_35)) < (4u)) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return LASER_FAIL + 32u;
+                }
+                l_66 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_67 = ((uint32_t)(l_66));
+                uint32_t _st_32 = laser_bit64(l_67, &l_68);
+                if (_st_32 != LASER_OK) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return _st_32;
+                }
+                if (((((l_32).closure_mask) & (l_68))) == (UINT64_C(0))) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return LASER_FAIL + 48u;
+                }
+                break;
+            }
+            case 64u:
+            case 65u:
+            case 77u:
+            case 134u:
+            {
+                if ((laser_u32_sub_wrap(l_0.len, l_35)) < (2u)) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return LASER_FAIL + 32u;
+                }
+                l_69 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_70 = ((uint32_t)(l_69));
+                uint32_t _st_33 = laser_set_reg_obj(&l_32, l_70, &l_71);
+                if (_st_33 != LASER_OK) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return _st_33;
+                }
+                l_32 = l_71;
+                break;
+            }
+            case 80u:
+            case 89u:
+            case 137u:
+            case 138u:
+            case 139u:
+            case 140u:
+            {
+                if ((laser_u32_sub_wrap(l_0.len, l_35)) < (2u)) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return LASER_FAIL + 32u;
+                }
+                l_72 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_73 = ((uint32_t)(l_72));
+                uint32_t _st_34 = laser_set_reg_closure(&l_32, l_73, &l_74);
+                if (_st_34 != LASER_OK) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return _st_34;
+                }
+                l_32 = l_74;
+                break;
+            }
+            case 2u:
+            {
+                if ((laser_u32_sub_wrap(l_0.len, l_35)) < (3u)) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return LASER_FAIL + 32u;
+                }
+                l_75 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_76 = ((uint32_t)(l_75));
+                l_77 = l_0.ptr[laser_u32_add_wrap(l_35, 2u)];
+                l_78 = ((uint32_t)(l_77));
+                uint32_t _st_35 = laser_bit64(l_78, &l_79);
+                if (_st_35 != LASER_OK) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return _st_35;
+                }
+                l_80 = l_79;
+                uint32_t _st_36 = laser_clear_reg_type(&l_32, l_76, &l_81);
+                if (_st_36 != LASER_OK) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return _st_36;
+                }
+                l_32 = l_81;
+                if (((((l_32).cell_mask) & (l_80))) != (UINT64_C(0))) {
+                    uint32_t _st_37 = laser_set_reg_cell(&l_32, l_76, &l_82);
+                    if (_st_37 != LASER_OK) {
                         laser_arena_drop(&l_13);
                         laser_arena_drop(&l_12);
                         laser_pool_drop(&l_11);
-                        return _st_24;
+                        return _st_37;
                     }
-                    if (((((l_32).cell_mask) & (l_46))) == (UINT64_C(0))) {
-                        laser_arena_drop(&l_13);
-                        laser_arena_drop(&l_12);
-                        laser_pool_drop(&l_11);
-                        return LASER_FAIL + 48u;
-                    }
-                    uint32_t _st_25 = laser_clear_reg_type(&l_32, l_43, &l_47);
-                    if (_st_25 != LASER_OK) {
-                        laser_arena_drop(&l_13);
-                        laser_arena_drop(&l_12);
-                        laser_pool_drop(&l_11);
-                        return _st_25;
-                    }
-                    l_32 = l_47;
+                    l_32 = l_82;
                 } else {
-                    l_48 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
-                    l_49 = ((uint32_t)(l_48));
-                    l_50 = l_0.ptr[laser_u32_add_wrap(l_35, 2u)];
-                    l_51 = ((uint32_t)(l_50));
-                    uint32_t _st_26 = laser_bit64(l_49, &l_52);
-                    if (_st_26 != LASER_OK) {
-                        laser_arena_drop(&l_13);
-                        laser_arena_drop(&l_12);
-                        laser_pool_drop(&l_11);
-                        return _st_26;
-                    }
-                    if (((((l_32).cell_mask) & (l_52))) == (UINT64_C(0))) {
-                        laser_arena_drop(&l_13);
-                        laser_arena_drop(&l_12);
-                        laser_pool_drop(&l_11);
-                        return LASER_FAIL + 48u;
-                    }
-                    uint32_t _st_27 = laser_bit64(l_51, &l_53);
-                    if (_st_27 != LASER_OK) {
-                        laser_arena_drop(&l_13);
-                        laser_arena_drop(&l_12);
-                        laser_pool_drop(&l_11);
-                        return _st_27;
-                    }
-                    if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_53))) != (UINT64_C(0))) {
-                        laser_arena_drop(&l_13);
-                        laser_arena_drop(&l_12);
-                        laser_pool_drop(&l_11);
-                        return LASER_FAIL + 48u;
+                    if (((((l_32).obj_mask) & (l_80))) != (UINT64_C(0))) {
+                        uint32_t _st_38 = laser_set_reg_obj(&l_32, l_76, &l_83);
+                        if (_st_38 != LASER_OK) {
+                            laser_arena_drop(&l_13);
+                            laser_arena_drop(&l_12);
+                            laser_pool_drop(&l_11);
+                            return _st_38;
+                        }
+                        l_32 = l_83;
+                    } else {
+                        if (((((l_32).closure_mask) & (l_80))) != (UINT64_C(0))) {
+                            uint32_t _st_39 = laser_set_reg_closure(&l_32, l_76, &l_84);
+                            if (_st_39 != LASER_OK) {
+                                laser_arena_drop(&l_13);
+                                laser_arena_drop(&l_12);
+                                laser_pool_drop(&l_11);
+                                return _st_39;
+                            }
+                            l_32 = l_84;
+                        } else {
+                            if (((((l_32).conflict_mask) & (l_80))) != (UINT64_C(0))) {
+                                uint32_t _st_40 = laser_bit64(l_76, &l_85);
+                                if (_st_40 != LASER_OK) {
+                                    laser_arena_drop(&l_13);
+                                    laser_arena_drop(&l_12);
+                                    laser_pool_drop(&l_11);
+                                    return _st_40;
+                                }
+                                BlockState _rec_41 = {0};
+                                _rec_41.visited = (l_32).visited;
+                                _rec_41.cell_mask = (l_32).cell_mask;
+                                _rec_41.obj_mask = (l_32).obj_mask;
+                                _rec_41.closure_mask = (l_32).closure_mask;
+                                _rec_41.conflict_mask = (((l_32).conflict_mask) | (l_85));
+                                l_32 = _rec_41;
+                            }
+                        }
                     }
                 }
-            } else {
-                if ((l_37) == (83u)) {
+                break;
+            }
+            case 0u:
+            case 96u:
+            {
+                if ((laser_u32_sub_wrap(l_0.len, l_35)) < (2u)) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return LASER_FAIL + 32u;
+                }
+                l_86 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                l_87 = ((uint32_t)(l_86));
+                uint32_t _st_42 = laser_bit64(l_87, &l_88);
+                if (_st_42 != LASER_OK) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return _st_42;
+                }
+                if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_88))) != (UINT64_C(0))) {
+                    laser_arena_drop(&l_13);
+                    laser_arena_drop(&l_12);
+                    laser_pool_drop(&l_11);
+                    return LASER_FAIL + 48u;
+                }
+                break;
+            }
+            default: {
+                l_89 = ((((l_39) >> (5u))) & (63u));
+                if ((((l_89) & (2u))) != (0u)) {
                     if ((laser_u32_sub_wrap(l_0.len, l_35)) < (3u)) {
                         laser_arena_drop(&l_13);
                         laser_arena_drop(&l_12);
                         laser_pool_drop(&l_11);
                         return LASER_FAIL + 32u;
                     }
-                    l_54 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
-                    l_55 = ((uint32_t)(l_54));
-                    l_56 = l_0.ptr[laser_u32_add_wrap(l_35, 2u)];
-                    l_57 = ((uint32_t)(l_56));
-                    uint32_t _st_28 = laser_bit64(l_57, &l_58);
-                    if (_st_28 != LASER_OK) {
+                    l_90 = l_0.ptr[laser_u32_add_wrap(l_35, 2u)];
+                    l_91 = ((uint32_t)(l_90));
+                    uint32_t _st_43 = laser_bit64(l_91, &l_92);
+                    if (_st_43 != LASER_OK) {
                         laser_arena_drop(&l_13);
                         laser_arena_drop(&l_12);
                         laser_pool_drop(&l_11);
-                        return _st_28;
+                        return _st_43;
                     }
-                    if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_58))) != (UINT64_C(0))) {
+                    if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_92))) != (UINT64_C(0))) {
                         laser_arena_drop(&l_13);
                         laser_arena_drop(&l_12);
                         laser_pool_drop(&l_11);
                         return LASER_FAIL + 48u;
                     }
-                    uint32_t _st_29 = laser_set_reg_cell(&l_32, l_55, &l_59);
-                    if (_st_29 != LASER_OK) {
+                }
+                if ((((l_89) & (4u))) != (0u)) {
+                    if ((laser_u32_sub_wrap(l_0.len, l_35)) < (4u)) {
                         laser_arena_drop(&l_13);
                         laser_arena_drop(&l_12);
                         laser_pool_drop(&l_11);
-                        return _st_29;
+                        return LASER_FAIL + 32u;
                     }
-                    l_32 = l_59;
-                } else {
-                    if ((l_37) == (76u)) {
-                        if ((laser_u32_sub_wrap(l_0.len, l_35)) < (4u)) {
+                    l_93 = l_0.ptr[laser_u32_add_wrap(l_35, 3u)];
+                    l_94 = ((uint32_t)(l_93));
+                    uint32_t _st_44 = laser_bit64(l_94, &l_95);
+                    if (_st_44 != LASER_OK) {
+                        laser_arena_drop(&l_13);
+                        laser_arena_drop(&l_12);
+                        laser_pool_drop(&l_11);
+                        return _st_44;
+                    }
+                    if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_95))) != (UINT64_C(0))) {
+                        laser_arena_drop(&l_13);
+                        laser_arena_drop(&l_12);
+                        laser_pool_drop(&l_11);
+                        return LASER_FAIL + 48u;
+                    }
+                }
+                if ((((l_89) & (1u))) != (0u)) {
+                    if ((laser_u32_sub_wrap(l_0.len, l_35)) < (2u)) {
+                        laser_arena_drop(&l_13);
+                        laser_arena_drop(&l_12);
+                        laser_pool_drop(&l_11);
+                        return LASER_FAIL + 32u;
+                    }
+                    l_96 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
+                    l_97 = ((uint32_t)(l_96));
+                    if ((((l_37) >= (50u))) && (((l_37) <= (59u)))) {
+                        uint32_t _st_45 = laser_bit64(l_97, &l_98);
+                        if (_st_45 != LASER_OK) {
                             laser_arena_drop(&l_13);
                             laser_arena_drop(&l_12);
                             laser_pool_drop(&l_11);
-                            return LASER_FAIL + 32u;
+                            return _st_45;
                         }
-                        l_60 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
-                        l_61 = ((uint32_t)(l_60));
-                        l_62 = l_0.ptr[laser_u32_add_wrap(l_35, 3u)];
-                        l_63 = ((uint32_t)(l_62));
-                        uint32_t _st_30 = laser_bit64(l_61, &l_64);
-                        if (_st_30 != LASER_OK) {
-                            laser_arena_drop(&l_13);
-                            laser_arena_drop(&l_12);
-                            laser_pool_drop(&l_11);
-                            return _st_30;
-                        }
-                        if (((((l_32).obj_mask) & (l_64))) == (UINT64_C(0))) {
-                            laser_arena_drop(&l_13);
-                            laser_arena_drop(&l_12);
-                            laser_pool_drop(&l_11);
-                            return LASER_FAIL + 48u;
-                        }
-                        uint32_t _st_31 = laser_bit64(l_63, &l_65);
-                        if (_st_31 != LASER_OK) {
-                            laser_arena_drop(&l_13);
-                            laser_arena_drop(&l_12);
-                            laser_pool_drop(&l_11);
-                            return _st_31;
-                        }
-                        if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_65))) != (UINT64_C(0))) {
+                        if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_98))) != (UINT64_C(0))) {
                             laser_arena_drop(&l_13);
                             laser_arena_drop(&l_12);
                             laser_pool_drop(&l_11);
                             return LASER_FAIL + 48u;
                         }
                     } else {
-                        if ((l_37) == (81u)) {
-                            if ((laser_u32_sub_wrap(l_0.len, l_35)) < (4u)) {
-                                laser_arena_drop(&l_13);
-                                laser_arena_drop(&l_12);
-                                laser_pool_drop(&l_11);
-                                return LASER_FAIL + 32u;
-                            }
-                            l_66 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
-                            l_67 = ((uint32_t)(l_66));
-                            uint32_t _st_32 = laser_bit64(l_67, &l_68);
-                            if (_st_32 != LASER_OK) {
-                                laser_arena_drop(&l_13);
-                                laser_arena_drop(&l_12);
-                                laser_pool_drop(&l_11);
-                                return _st_32;
-                            }
-                            if (((((l_32).closure_mask) & (l_68))) == (UINT64_C(0))) {
-                                laser_arena_drop(&l_13);
-                                laser_arena_drop(&l_12);
-                                laser_pool_drop(&l_11);
-                                return LASER_FAIL + 48u;
-                            }
-                        } else {
-                            if ((((((((l_37) == (64u))) || (((l_37) == (65u))))) || (((l_37) == (77u))))) || (((l_37) == (134u)))) {
-                                if ((laser_u32_sub_wrap(l_0.len, l_35)) < (2u)) {
-                                    laser_arena_drop(&l_13);
-                                    laser_arena_drop(&l_12);
-                                    laser_pool_drop(&l_11);
-                                    return LASER_FAIL + 32u;
-                                }
-                                l_69 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
-                                l_70 = ((uint32_t)(l_69));
-                                uint32_t _st_33 = laser_set_reg_obj(&l_32, l_70, &l_71);
-                                if (_st_33 != LASER_OK) {
-                                    laser_arena_drop(&l_13);
-                                    laser_arena_drop(&l_12);
-                                    laser_pool_drop(&l_11);
-                                    return _st_33;
-                                }
-                                l_32 = l_71;
-                            } else {
-                                if ((((((((((((l_37) == (80u))) || (((l_37) == (89u))))) || (((l_37) == (137u))))) || (((l_37) == (138u))))) || (((l_37) == (139u))))) || (((l_37) == (140u)))) {
-                                    if ((laser_u32_sub_wrap(l_0.len, l_35)) < (2u)) {
-                                        laser_arena_drop(&l_13);
-                                        laser_arena_drop(&l_12);
-                                        laser_pool_drop(&l_11);
-                                        return LASER_FAIL + 32u;
-                                    }
-                                    l_72 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
-                                    l_73 = ((uint32_t)(l_72));
-                                    uint32_t _st_34 = laser_set_reg_closure(&l_32, l_73, &l_74);
-                                    if (_st_34 != LASER_OK) {
-                                        laser_arena_drop(&l_13);
-                                        laser_arena_drop(&l_12);
-                                        laser_pool_drop(&l_11);
-                                        return _st_34;
-                                    }
-                                    l_32 = l_74;
-                                } else {
-                                    if ((l_37) == (2u)) {
-                                        if ((laser_u32_sub_wrap(l_0.len, l_35)) < (3u)) {
-                                            laser_arena_drop(&l_13);
-                                            laser_arena_drop(&l_12);
-                                            laser_pool_drop(&l_11);
-                                            return LASER_FAIL + 32u;
-                                        }
-                                        l_75 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
-                                        l_76 = ((uint32_t)(l_75));
-                                        l_77 = l_0.ptr[laser_u32_add_wrap(l_35, 2u)];
-                                        l_78 = ((uint32_t)(l_77));
-                                        uint32_t _st_35 = laser_bit64(l_78, &l_79);
-                                        if (_st_35 != LASER_OK) {
-                                            laser_arena_drop(&l_13);
-                                            laser_arena_drop(&l_12);
-                                            laser_pool_drop(&l_11);
-                                            return _st_35;
-                                        }
-                                        l_80 = l_79;
-                                        uint32_t _st_36 = laser_clear_reg_type(&l_32, l_76, &l_81);
-                                        if (_st_36 != LASER_OK) {
-                                            laser_arena_drop(&l_13);
-                                            laser_arena_drop(&l_12);
-                                            laser_pool_drop(&l_11);
-                                            return _st_36;
-                                        }
-                                        l_32 = l_81;
-                                        if (((((l_32).cell_mask) & (l_80))) != (UINT64_C(0))) {
-                                            uint32_t _st_37 = laser_set_reg_cell(&l_32, l_76, &l_82);
-                                            if (_st_37 != LASER_OK) {
-                                                laser_arena_drop(&l_13);
-                                                laser_arena_drop(&l_12);
-                                                laser_pool_drop(&l_11);
-                                                return _st_37;
-                                            }
-                                            l_32 = l_82;
-                                        } else {
-                                            if (((((l_32).obj_mask) & (l_80))) != (UINT64_C(0))) {
-                                                uint32_t _st_38 = laser_set_reg_obj(&l_32, l_76, &l_83);
-                                                if (_st_38 != LASER_OK) {
-                                                    laser_arena_drop(&l_13);
-                                                    laser_arena_drop(&l_12);
-                                                    laser_pool_drop(&l_11);
-                                                    return _st_38;
-                                                }
-                                                l_32 = l_83;
-                                            } else {
-                                                if (((((l_32).closure_mask) & (l_80))) != (UINT64_C(0))) {
-                                                    uint32_t _st_39 = laser_set_reg_closure(&l_32, l_76, &l_84);
-                                                    if (_st_39 != LASER_OK) {
-                                                        laser_arena_drop(&l_13);
-                                                        laser_arena_drop(&l_12);
-                                                        laser_pool_drop(&l_11);
-                                                        return _st_39;
-                                                    }
-                                                    l_32 = l_84;
-                                                } else {
-                                                    if (((((l_32).conflict_mask) & (l_80))) != (UINT64_C(0))) {
-                                                        uint32_t _st_40 = laser_bit64(l_76, &l_85);
-                                                        if (_st_40 != LASER_OK) {
-                                                            laser_arena_drop(&l_13);
-                                                            laser_arena_drop(&l_12);
-                                                            laser_pool_drop(&l_11);
-                                                            return _st_40;
-                                                        }
-                                                        BlockState _rec_41 = {0};
-                                                        _rec_41.visited = (l_32).visited;
-                                                        _rec_41.cell_mask = (l_32).cell_mask;
-                                                        _rec_41.obj_mask = (l_32).obj_mask;
-                                                        _rec_41.closure_mask = (l_32).closure_mask;
-                                                        _rec_41.conflict_mask = (((l_32).conflict_mask) | (l_85));
-                                                        l_32 = _rec_41;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    } else {
-                                        if ((((l_37) == (0u))) || (((l_37) == (96u)))) {
-                                            if ((laser_u32_sub_wrap(l_0.len, l_35)) < (2u)) {
-                                                laser_arena_drop(&l_13);
-                                                laser_arena_drop(&l_12);
-                                                laser_pool_drop(&l_11);
-                                                return LASER_FAIL + 32u;
-                                            }
-                                            l_86 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
-                                            l_87 = ((uint32_t)(l_86));
-                                            uint32_t _st_42 = laser_bit64(l_87, &l_88);
-                                            if (_st_42 != LASER_OK) {
-                                                laser_arena_drop(&l_13);
-                                                laser_arena_drop(&l_12);
-                                                laser_pool_drop(&l_11);
-                                                return _st_42;
-                                            }
-                                            if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_88))) != (UINT64_C(0))) {
-                                                laser_arena_drop(&l_13);
-                                                laser_arena_drop(&l_12);
-                                                laser_pool_drop(&l_11);
-                                                return LASER_FAIL + 48u;
-                                            }
-                                        } else {
-                                            l_89 = ((((l_39) >> (5u))) & (63u));
-                                            if ((((l_89) & (2u))) != (0u)) {
-                                                if ((laser_u32_sub_wrap(l_0.len, l_35)) < (3u)) {
-                                                    laser_arena_drop(&l_13);
-                                                    laser_arena_drop(&l_12);
-                                                    laser_pool_drop(&l_11);
-                                                    return LASER_FAIL + 32u;
-                                                }
-                                                l_90 = l_0.ptr[laser_u32_add_wrap(l_35, 2u)];
-                                                l_91 = ((uint32_t)(l_90));
-                                                uint32_t _st_43 = laser_bit64(l_91, &l_92);
-                                                if (_st_43 != LASER_OK) {
-                                                    laser_arena_drop(&l_13);
-                                                    laser_arena_drop(&l_12);
-                                                    laser_pool_drop(&l_11);
-                                                    return _st_43;
-                                                }
-                                                if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_92))) != (UINT64_C(0))) {
-                                                    laser_arena_drop(&l_13);
-                                                    laser_arena_drop(&l_12);
-                                                    laser_pool_drop(&l_11);
-                                                    return LASER_FAIL + 48u;
-                                                }
-                                            }
-                                            if ((((l_89) & (4u))) != (0u)) {
-                                                if ((laser_u32_sub_wrap(l_0.len, l_35)) < (4u)) {
-                                                    laser_arena_drop(&l_13);
-                                                    laser_arena_drop(&l_12);
-                                                    laser_pool_drop(&l_11);
-                                                    return LASER_FAIL + 32u;
-                                                }
-                                                l_93 = l_0.ptr[laser_u32_add_wrap(l_35, 3u)];
-                                                l_94 = ((uint32_t)(l_93));
-                                                uint32_t _st_44 = laser_bit64(l_94, &l_95);
-                                                if (_st_44 != LASER_OK) {
-                                                    laser_arena_drop(&l_13);
-                                                    laser_arena_drop(&l_12);
-                                                    laser_pool_drop(&l_11);
-                                                    return _st_44;
-                                                }
-                                                if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_95))) != (UINT64_C(0))) {
-                                                    laser_arena_drop(&l_13);
-                                                    laser_arena_drop(&l_12);
-                                                    laser_pool_drop(&l_11);
-                                                    return LASER_FAIL + 48u;
-                                                }
-                                            }
-                                            if ((((l_89) & (1u))) != (0u)) {
-                                                if ((laser_u32_sub_wrap(l_0.len, l_35)) < (2u)) {
-                                                    laser_arena_drop(&l_13);
-                                                    laser_arena_drop(&l_12);
-                                                    laser_pool_drop(&l_11);
-                                                    return LASER_FAIL + 32u;
-                                                }
-                                                l_96 = l_0.ptr[laser_u32_add_wrap(l_35, 1u)];
-                                                l_97 = ((uint32_t)(l_96));
-                                                if ((((l_37) >= (50u))) && (((l_37) <= (59u)))) {
-                                                    uint32_t _st_45 = laser_bit64(l_97, &l_98);
-                                                    if (_st_45 != LASER_OK) {
-                                                        laser_arena_drop(&l_13);
-                                                        laser_arena_drop(&l_12);
-                                                        laser_pool_drop(&l_11);
-                                                        return _st_45;
-                                                    }
-                                                    if (((((((l_32).cell_mask) | ((l_32).conflict_mask))) & (l_98))) != (UINT64_C(0))) {
-                                                        laser_arena_drop(&l_13);
-                                                        laser_arena_drop(&l_12);
-                                                        laser_pool_drop(&l_11);
-                                                        return LASER_FAIL + 48u;
-                                                    }
-                                                } else {
-                                                    uint32_t _st_46 = laser_clear_reg_type(&l_32, l_97, &l_99);
-                                                    if (_st_46 != LASER_OK) {
-                                                        laser_arena_drop(&l_13);
-                                                        laser_arena_drop(&l_12);
-                                                        laser_pool_drop(&l_11);
-                                                        return _st_46;
-                                                    }
-                                                    l_32 = l_99;
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                        uint32_t _st_46 = laser_clear_reg_type(&l_32, l_97, &l_99);
+                        if (_st_46 != LASER_OK) {
+                            laser_arena_drop(&l_13);
+                            laser_arena_drop(&l_12);
+                            laser_pool_drop(&l_11);
+                            return _st_46;
                         }
+                        l_32 = l_99;
                     }
                 }
+                break;
+            }
             }
             l_100 = ((((l_39) >> (11u))) & (31u));
             l_101 = ((((l_39) >> (16u))) & (7u));

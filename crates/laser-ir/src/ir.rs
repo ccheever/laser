@@ -33,6 +33,15 @@ pub enum PureExpr {
     Bool(bool, Span),
     Byte(u8, Span),
     ByteStr(Vec<u8>, Span),
+    /// Reference to a module-level `const` ROM byte slice (`const OPCODE_ROM: Slice[u8] = b"..."`).
+    /// Emitted once per module (`static const` if private; non-static + `extern` if `pub const`!).
+    RomRef {
+        defining_mod: String,
+        name: String,
+        len: u32,
+        is_extern: bool,
+        span: Span,
+    },
     Local(LocalId, Ty, Span),
     FieldGet {
         base: Box<PureExpr>,
@@ -130,7 +139,7 @@ impl PureExpr {
                 Ty::Scalar(crate::types::ScalarTy::Bool)
             }
             Self::Byte(_, _) => Ty::Scalar(crate::types::ScalarTy::U8),
-            Self::ByteStr(_, _) => Ty::Slice {
+            Self::ByteStr(_, _) | Self::RomRef { .. } => Ty::Slice {
                 elem: crate::types::ScalarTy::U8,
                 writable: false,
             },
@@ -152,6 +161,7 @@ impl PureExpr {
             | Self::Bool(_, s)
             | Self::Byte(_, s)
             | Self::ByteStr(_, s)
+            | Self::RomRef { span: s, .. }
             | Self::Local(_, _, s)
             | Self::FieldGet { span: s, .. }
             | Self::SliceLen { span: s, .. }
@@ -360,6 +370,14 @@ pub enum IrStmt {
         arms: Vec<IrMatchArm>,
         span: Span,
     },
+    /// Exhaustive integer/byte `match` lowered directly to ISO C11 `switch` (`LLP 0015.000 §2`).
+    /// Duplicate case values are rejected during elaboration (`LSR0115`).
+    SwitchInt {
+        scrutinee: PureExpr,
+        arms: Vec<IrIntArm>,
+        default: Vec<IrStmt>,
+        span: Span,
+    },
     Return {
         value: Option<PureExpr>,
         span: Span,
@@ -398,6 +416,40 @@ pub struct IrMatchArm {
 }
 
 #[derive(Clone, Debug)]
+pub struct IrIntArm {
+    pub values: Vec<i128>,
+    pub body: Vec<IrStmt>,
+    pub span: Span,
+}
+
+/// Top-level `const` item (`LLP 0015.000 §1`): scalar constants fold directly to `TypedIR`
+/// immediates; ROM byte slices emit a single module-scope `const uint8_t[]` symbol!
+#[derive(Clone, Debug)]
+pub enum ConstVal {
+    Int(i128),
+    Bool(bool),
+    Byte(u8),
+    RomBytes(Vec<u8>),
+}
+
+#[derive(Clone, Debug)]
+pub struct ConstDef {
+    pub name: String,
+    pub is_pub: bool,
+    pub ty: Ty,
+    pub value: ConstVal,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug)]
+pub struct ImportedRomMeta {
+    pub defining_mod: String,
+    pub name: String,
+    pub len: u32,
+    pub bytes: Vec<u8>,
+}
+
+#[derive(Clone, Debug)]
 pub struct IrFunction {
     pub id: FnId,
     pub name: String,
@@ -430,6 +482,8 @@ pub struct ImportedFnMeta {
 pub struct IrModule {
     pub name: String,
     pub source: String,
+    pub consts: Vec<ConstDef>,
+    pub imported_roms: Vec<ImportedRomMeta>,
     pub records: Vec<RecordDef>,
     pub sums: Vec<SumDef>,
     pub functions: Vec<IrFunction>,

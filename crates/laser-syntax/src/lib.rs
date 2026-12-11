@@ -6,6 +6,7 @@ pub mod ast;
 pub mod fmt;
 pub mod lexer;
 pub mod parser;
+mod parser_stmt;
 
 pub use ast::*;
 pub use fmt::format_source;

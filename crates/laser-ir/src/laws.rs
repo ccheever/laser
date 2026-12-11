@@ -803,6 +803,58 @@ fn check_stmts(
                     live_affine.clear();
                 }
             }
+            IrStmt::SwitchInt {
+                scrutinee,
+                arms,
+                default,
+                span,
+            } => {
+                check_expr_reads(f, records, scrutinee, locks, live_linear, live_affine, *span, diags);
+                let mut survivors: Vec<BTreeSet<LocalId>> = Vec::new();
+                let mut aff_survivors: Vec<BTreeSet<LocalId>> = Vec::new();
+                for arm in arms {
+                    let mut al = live_linear.clone();
+                    let mut af = live_affine.clone();
+                    let mut ap = live_cage_ptrs.clone();
+                    check_stmts(f, records, &arm.body, fn_metas, externs, locks, &mut al, &mut af, &mut ap, diags);
+                    if !block_always_terminates(&arm.body) {
+                        survivors.push(al);
+                        aff_survivors.push(af);
+                    }
+                }
+                let mut dl = live_linear.clone();
+                let mut df = live_affine.clone();
+                let mut dp = live_cage_ptrs.clone();
+                check_stmts(f, records, default, fn_metas, externs, locks, &mut dl, &mut df, &mut dp, diags);
+                if !block_always_terminates(default) {
+                    survivors.push(dl);
+                    aff_survivors.push(df);
+                }
+                if let Some(first) = survivors.first() {
+                    for other in &survivors[1..] {
+                        if other != first {
+                            diags.push(Diagnostic {
+                                code: "LSR1005",
+                                severity: Severity::Error,
+                                span: *span,
+                                message: "linear protocol tokens must be consumed identically across integer `match` arms".into(),
+                                hint: None,
+                            });
+                        }
+                    }
+                    *live_linear = first.clone();
+                    if let Some(af0) = aff_survivors.first() {
+                        let mut inter = af0.clone();
+                        for o in &aff_survivors[1..] {
+                            inter = inter.intersection(o).copied().collect();
+                        }
+                        *live_affine = inter;
+                    }
+                } else {
+                    live_linear.clear();
+                    live_affine.clear();
+                }
+            }
             IrStmt::Return { value, span } => {
                 if let Some(v) = value {
                     check_expr_reads(f, records, v, locks, live_linear, live_affine, *span, diags);
@@ -1179,6 +1231,12 @@ fn lint_bms_stmts(stmts: &[IrStmt], diags: &mut Vec<Diagnostic>) {
                 for a in arms {
                     lint_bms_stmts(&a.body, diags);
                 }
+            }
+            IrStmt::SwitchInt { arms, default, .. } => {
+                for a in arms {
+                    lint_bms_stmts(&a.body, diags);
+                }
+                lint_bms_stmts(default, diags);
             }
             _ => {}
         }

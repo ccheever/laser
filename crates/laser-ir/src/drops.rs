@@ -269,6 +269,64 @@ fn rewrite_block(
                     span,
                 });
             }
+            IrStmt::SwitchInt {
+                scrutinee,
+                arms,
+                default,
+                span,
+            } => {
+                let mut new_arms = Vec::with_capacity(arms.len());
+                let mut branch_lives: Vec<(Option<usize>, Vec<LocalId>)> = Vec::new();
+                for arm in arms {
+                    let mut al = live.clone();
+                    let nb = rewrite_block(arm.body, locals, records, &mut al, loop_scope_depth);
+                    let idx = new_arms.len();
+                    if !block_terminates(&nb) {
+                        branch_lives.push((Some(idx), al));
+                    }
+                    new_arms.push(IrIntArm {
+                        values: arm.values,
+                        body: nb,
+                        span: arm.span,
+                    });
+                }
+                let mut dl = live.clone();
+                let mut new_def = rewrite_block(default, locals, records, &mut dl, loop_scope_depth);
+                if !block_terminates(&new_def) {
+                    branch_lives.push((None, dl));
+                }
+                if branch_lives.is_empty() {
+                    live.clear();
+                } else {
+                    let mut common: BTreeSet<LocalId> =
+                        branch_lives[0].1.iter().copied().collect();
+                    for (_, bl) in &branch_lives[1..] {
+                        let s: BTreeSet<LocalId> = bl.iter().copied().collect();
+                        common = common.intersection(&s).copied().collect();
+                    }
+                    for (opt_idx, bl) in &branch_lives {
+                        for &lid in bl.iter().rev() {
+                            if !common.contains(&lid) {
+                                if let Some(idx) = opt_idx {
+                                    new_arms[*idx].body.push(IrStmt::DropLocal {
+                                        local: lid,
+                                        span,
+                                    });
+                                } else {
+                                    new_def.push(IrStmt::DropLocal { local: lid, span });
+                                }
+                            }
+                        }
+                    }
+                    live.retain(|id| common.contains(id));
+                }
+                out.push(IrStmt::SwitchInt {
+                    scrutinee,
+                    arms: new_arms,
+                    default: new_def,
+                    span,
+                });
+            }
             IrStmt::ForCounted {
                 iv,
                 start,
@@ -510,6 +568,7 @@ fn stmt_span(s: &IrStmt) -> Span {
         | IrStmt::While { span, .. }
         | IrStmt::WithLock { span, .. }
         | IrStmt::Match { span, .. }
+        | IrStmt::SwitchInt { span, .. }
         | IrStmt::Return { span, .. }
         | IrStmt::Give { span, .. }
         | IrStmt::Fail { span, .. }

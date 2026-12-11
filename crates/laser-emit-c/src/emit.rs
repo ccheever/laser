@@ -251,6 +251,35 @@ impl<'a> CEmitter<'a> {
             let _ = writeln!(self.c, "}} {};\n", s.name);
         }
 
+        // 2a. Emit module-scope ROM byte arrays (`LLP 0015.000 §1`, Fable Pass 2 #4):
+        //     private `const` -> `static const uint8_t`, `pub const` -> non-static `const uint8_t`
+        //     + `extern const uint8_t` in importing modules!
+        for c in &self.module.consts {
+            if let ConstVal::RomBytes(ref bs) = c.value {
+                let qual = if c.is_pub { "" } else { "static " };
+                let sz = bs.len().max(1);
+                let lits: Vec<String> = bs.iter().map(|b| format!("{b}u")).collect();
+                let _ = writeln!(
+                    self.c,
+                    "{qual}const uint8_t laser_rom_{}_{}[{sz}] = {{{}}};",
+                    self.module.name,
+                    c.name,
+                    if lits.is_empty() { "0u".into() } else { lits.join(", ") }
+                );
+            }
+        }
+        for r in &self.module.imported_roms {
+            let sz = (r.len as usize).max(1);
+            let _ = writeln!(
+                self.c,
+                "extern const uint8_t laser_rom_{}_{}[{sz}];",
+                r.defining_mod, r.name
+            );
+        }
+        if !self.module.consts.is_empty() || !self.module.imported_roms.is_empty() {
+            self.c.push('\n');
+        }
+
         // 2b. Emit external prototypes for imported functions from sibling `.lsri` modules.
         for imp in &self.module.imported_fns {
             let _ = write!(self.c, "extern uint32_t laser_{}(", imp.name);
@@ -774,6 +803,42 @@ impl<'a> CEmitter<'a> {
                     }
                     let _ = writeln!(self.c, "{pad}}}");
                 }
+                IrStmt::SwitchInt {
+                    scrutinee,
+                    arms,
+                    default,
+                    ..
+                } => {
+                    let sc = self.emit_checked_expr(scrutinee, f, indent);
+                    let _ = writeln!(self.c, "{pad}switch ({sc}) {{");
+                    for arm in arms {
+                        for &v in &arm.values {
+                            match scrutinee.ty() {
+                                Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => {
+                                    let _ = writeln!(self.c, "{pad}case UINT64_C({v}):");
+                                }
+                                Ty::Scalar(ScalarTy::I64) => {
+                                    let _ = writeln!(self.c, "{pad}case INT64_C({v}):");
+                                }
+                                Ty::Scalar(ScalarTy::U32 | ScalarTy::U8) => {
+                                    let _ = writeln!(self.c, "{pad}case {v}u:");
+                                }
+                                _ => {
+                                    let _ = writeln!(self.c, "{pad}case {v}:");
+                                }
+                            }
+                        }
+                        let _ = writeln!(self.c, "{pad}{{");
+                        self.emit_stmts(&arm.body, f, indent + 1);
+                        let _ = writeln!(self.c, "{pad}    break;");
+                        let _ = writeln!(self.c, "{pad}}}");
+                    }
+                    let _ = writeln!(self.c, "{pad}default: {{");
+                    self.emit_stmts(default, f, indent + 1);
+                    let _ = writeln!(self.c, "{pad}    break;");
+                    let _ = writeln!(self.c, "{pad}}}");
+                    let _ = writeln!(self.c, "{pad}}}");
+                }
                 IrStmt::Call {
                     dst,
                     callee,
@@ -940,6 +1005,12 @@ impl<'a> CEmitter<'a> {
                 );
                 format!("((LaserSliceU8){{ _bs_{tid}, {n}u }})")
             }
+            PureExpr::RomRef {
+                defining_mod,
+                name,
+                len,
+                ..
+            } => format!("((LaserSliceU8){{ laser_rom_{defining_mod}_{name}, {len}u }})"),
             PureExpr::Local(lid, _, _) => {
                 if self.is_ptr_param(*lid, f) {
                     format!("(*l_{})", lid.0)
@@ -998,6 +1069,16 @@ impl<'a> CEmitter<'a> {
                     }
                     UnaryOp::Neg => format!("(-({inner}))"),
                     UnaryOp::Not => format!("(!({inner}))"),
+                    UnaryOp::BitNot => match ty {
+                        Ty::Scalar(ScalarTy::U8) => format!("((uint8_t)(~(uint8_t)({inner})))"),
+                        Ty::Scalar(ScalarTy::U32) => format!("((uint32_t)(~(uint32_t)({inner})))"),
+                        Ty::Scalar(ScalarTy::I32) => format!("((int32_t)(~(uint32_t)({inner})))"),
+                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => {
+                            format!("((uint64_t)(~(uint64_t)({inner})))")
+                        }
+                        Ty::Scalar(ScalarTy::I64) => format!("((int64_t)(~(uint64_t)({inner})))"),
+                        _ => format!("(~({inner}))"),
+                    },
                 }
             }
             PureExpr::Binary {

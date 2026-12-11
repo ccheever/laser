@@ -6,11 +6,112 @@ use std::collections::BTreeMap;
 
 use laser_syntax::{BinOp, Expr, ParamMode, Pattern, Span, UnaryOp};
 
-use crate::elaborate::FnElab;
+use crate::elaborate::{Elaborator, FnElab};
 use crate::ir::*;
 use crate::types::*;
 
+impl<'a> Elaborator<'a> {
+    /// Evaluate a compile-time `const` initializer (`LLP 0015.000 §1`): strictly scalar literals,
+    /// unary/binary ops over prior `const`s, and immutable ROM byte-string literals!
+    pub(crate) fn eval_const_expr(&mut self, expr: &Expr, expected_ty: Ty) -> Option<ConstVal> {
+        match expr {
+            Expr::ByteStr(bs, _) => Some(ConstVal::RomBytes(bs.clone())),
+            Expr::Bool(b, _) => Some(ConstVal::Bool(*b)),
+            Expr::Byte(b, _) => Some(ConstVal::Byte(*b)),
+            Expr::Int(n, _) => Some(ConstVal::Int(mask_const_int(*n, expected_ty))),
+            Expr::Paren(inner, _) => self.eval_const_expr(inner, expected_ty),
+            Expr::Ident(name, _) => {
+                if let Some((_, _, val, _)) = self.const_by_name.get(name) {
+                    self.used_imports.insert(name.clone());
+                    Some(val.clone())
+                } else {
+                    None
+                }
+            }
+            Expr::Unary { op, expr: inner, .. } => {
+                let v = self.eval_const_expr(inner, expected_ty)?;
+                match (op, v) {
+                    (UnaryOp::Not, ConstVal::Bool(b)) => Some(ConstVal::Bool(!b)),
+                    (UnaryOp::Neg, ConstVal::Int(n)) => Some(ConstVal::Int(mask_const_int(-n, expected_ty))),
+                    (UnaryOp::BitNot, ConstVal::Int(n)) => Some(ConstVal::Int(mask_const_int(!n, expected_ty))),
+                    (UnaryOp::BitNot, ConstVal::Byte(b)) => Some(ConstVal::Byte(!b)),
+                    _ => None,
+                }
+            }
+            Expr::Binary { op, lhs, rhs, .. } => {
+                let lv = self.eval_const_expr(lhs, expected_ty)?;
+                let rv = self.eval_const_expr(rhs, expected_ty)?;
+                match (lv, rv) {
+                    (ConstVal::Int(a), ConstVal::Int(b)) => {
+                        let res = match op {
+                            BinOp::Add | BinOp::WrapAdd => a.wrapping_add(b),
+                            BinOp::Sub | BinOp::WrapSub => a.wrapping_sub(b),
+                            BinOp::Mul | BinOp::WrapMul => a.wrapping_mul(b),
+                            BinOp::Div if b != 0 => a / b,
+                            BinOp::Rem if b != 0 => a % b,
+                            BinOp::BitAnd => a & b,
+                            BinOp::BitOr => a | b,
+                            BinOp::BitXor => a ^ b,
+                            BinOp::Shl => a << (b as u32 & 63),
+                            BinOp::Shr => ((a as u64) >> (b as u32 & 63)) as i128,
+                            _ => return None,
+                        };
+                        Some(ConstVal::Int(mask_const_int(res, expected_ty)))
+                    }
+                    (ConstVal::Bool(a), ConstVal::Bool(b)) => match op {
+                        BinOp::And => Some(ConstVal::Bool(a && b)),
+                        BinOp::Or => Some(ConstVal::Bool(a || b)),
+                        _ => None,
+                    },
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
+    }
+}
+
+fn mask_const_int(n: i128, ty: Ty) -> i128 {
+    match ty {
+        Ty::Scalar(ScalarTy::U8) => (n as u8) as i128,
+        Ty::Scalar(ScalarTy::U32) => (n as u32) as i128,
+        Ty::Scalar(ScalarTy::I32) => (n as i32) as i128,
+        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => (n as u64) as i128,
+        Ty::Scalar(ScalarTy::I64) => (n as i64) as i128,
+        _ => n,
+    }
+}
+
 impl<'a, 'b> FnElab<'a, 'b> {
+    pub(crate) fn collect_int_pat_values(&mut self, pat: &Pattern, out: &mut Vec<i128>) {
+        match pat {
+            Pattern::Int(n, _) => out.push(*n),
+            Pattern::ConstIdent(name, sp) => {
+                if let Some((_, _, ConstVal::Int(n), _)) = self.elab.const_by_name.get(name) {
+                    let v = *n;
+                    self.elab.used_imports.insert(name.clone());
+                    out.push(v);
+                } else if let Some((_, _, ConstVal::Byte(b), _)) = self.elab.const_by_name.get(name) {
+                    let v = *b as i128;
+                    self.elab.used_imports.insert(name.clone());
+                    out.push(v);
+                } else {
+                    self.elab.err(
+                        "LSR0102",
+                        *sp,
+                        format!("unknown integer constant `{name}` in `match` pattern"),
+                        None,
+                    );
+                }
+            }
+            Pattern::Or(alts, _) => {
+                for a in alts {
+                    self.collect_int_pat_values(a, out);
+                }
+            }
+            _ => {}
+        }
+    }
     /// Lower an arbitrary AST expression into ANF: effectful sub-operations emit statements into
     /// `out` and return a pure `PureExpr::Local(tmp)` referencing the result.
     pub(crate) fn lower_expr_to_pure(
@@ -42,6 +143,31 @@ impl<'a, 'b> FnElab<'a, 'b> {
             Expr::Ident(name, sp) => {
                 if let Some(lid) = self.lookup(name) {
                     PureExpr::Local(lid, self.locals[lid.0 as usize].ty, *sp)
+                } else if let Some((def_mod, cty, cval, is_ext)) = self.elab.const_by_name.get(name).cloned() {
+                    // Fold scalar `const` directly into a `TypedIR` immediate (`LLP 0015.000 §1`,
+                    // Grok Pass 2 #2) so Tier-1 Octagons see the exact same singleton point as raw literals!
+                    self.elab.used_imports.insert(name.clone());
+                    match cval {
+                        ConstVal::Int(n) => {
+                            let ty = match expected {
+                                Some(t) if t.is_int() && cty == Ty::Hole => t,
+                                _ => cty,
+                            };
+                            PureExpr::Int(n, ty, *sp)
+                        }
+                        ConstVal::Bool(b) => PureExpr::Bool(b, *sp),
+                        ConstVal::Byte(b) => PureExpr::Byte(b, *sp),
+                        ConstVal::RomBytes(bs) => {
+                            let rom_len = bs.len() as u32;
+                            PureExpr::RomRef {
+                                defining_mod: def_mod,
+                                name: name.clone(),
+                                len: rom_len,
+                                is_extern: is_ext,
+                                span: *sp,
+                            }
+                        }
+                    }
                 } else {
                     self.elab.err("LSR0102", *sp, format!("unknown identifier `{name}`"), None);
                     PureExpr::Hole {
@@ -54,7 +180,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 let inner = self.lower_expr_to_pure(expr, expected, out);
                 let ty = match op {
                     UnaryOp::Not => Ty::Scalar(ScalarTy::Bool),
-                    UnaryOp::Neg => inner.ty(),
+                    UnaryOp::Neg | UnaryOp::BitNot => inner.ty(),
                 };
                 PureExpr::Unary {
                     op: *op,
@@ -108,6 +234,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     Ty::Slice { .. } | Ty::SlabView(_) if field == "len" => {
                         if let PureExpr::Local(lid, _, _) = b {
                             PureExpr::SliceLen { slice: lid, span: *span }
+                        } else if let PureExpr::RomRef { len, .. } = b {
+                            PureExpr::Int(len as i128, Ty::Scalar(ScalarTy::U32), *span)
                         } else {
                             PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span: *span }
                         }
@@ -212,6 +340,21 @@ impl<'a, 'b> FnElab<'a, 'b> {
             }
 
             let base_p = self.lower_expr_to_pure(base, None, out);
+            // If method is called directly on a module-level ROM `const` (`OPCODE_ROM.read_u32_le(off)`),
+            // bind it to a fresh `Slice[u8]` temp local so Tier-1 Octagons see its exact `len`!
+            let base_p = match base_p {
+                PureExpr::RomRef { .. } => {
+                    let rty = base_p.ty();
+                    let tmp = self.fresh_tmp(rty, span);
+                    out.push(IrStmt::Let {
+                        dst: tmp,
+                        value: base_p,
+                        span,
+                    });
+                    PureExpr::Local(tmp, rty, span)
+                }
+                other => other,
+            };
             if let PureExpr::Local(blid, bty, _) = base_p {
                 match (bty, field.as_str()) {
                     (Ty::Slice { elem, .. }, "at") => {
@@ -767,6 +910,15 @@ impl<'a, 'b> FnElab<'a, 'b> {
             Expr::Ident(name, sp) => {
                 if let Some(lid) = self.lookup(name) {
                     PureExpr::Local(lid, self.locals[lid.0 as usize].ty, *sp)
+                } else if let Some((_, cty, ConstVal::Int(n), _)) = self.elab.const_by_name.get(name) {
+                    let ty = *cty;
+                    let v = *n;
+                    self.elab.used_imports.insert(name.clone());
+                    PureExpr::Int(v, ty, *sp)
+                } else if let Some((_, _, ConstVal::Bool(b), _)) = self.elab.const_by_name.get(name) {
+                    let v = *b;
+                    self.elab.used_imports.insert(name.clone());
+                    PureExpr::Bool(v, *sp)
                 } else {
                     // Quantified `forall` index var or `when` pattern binding: carry symbol bytes
                     // so the BMS linter can check arithmetic on quantified variables cleanly.

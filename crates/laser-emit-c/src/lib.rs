@@ -269,4 +269,122 @@ int main(void) {
         assert_eq!(o1.stdout, o2.stdout);
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn llp_0015_000_const_rom_bitnot_switch_and_no_cascade_pass_3arm_and_zero_trap_regression() {
+        use std::collections::BTreeMap;
+        // 1. Parser recovery test: misplaced `if` in expression position MUST NOT cascade!
+        let bad_if_expr = "fn f(in w: bool) -> u32 {\n  let x: u32 = if w { 4 } else { 2 }\n  return x +% 1\n}\n";
+        let parsed = laser_syntax::parse(bad_if_expr);
+        assert_eq!(parsed.errors.len(), 1, "expected 1 clean diagnostic (zero cascade!), got: {:?}", parsed.errors);
+        assert_eq!(parsed.errors[0].code, "LSR0013");
+
+        // 2. Duplicate integer `match` case detection via named `const` alias (`Fable Pass 2 #4`)!
+        let dup_switch = "const A: u32 = 7\nconst B: u32 = 7\nfn f(in x: u32) -> u32 {\n  match x {\n    A => { return 1 }\n    B => { return 2 }\n    _ => { return 0 }\n  }\n}\n";
+        let md = elaborate_source("dup_sw", dup_switch);
+        assert!(md.diagnostics.iter().any(|d| d.code == "LSR0115"), "expected duplicate case LSR0115: {:?}", md.diagnostics);
+
+        // 3. Multi-module `pub const` scalar + `pub const` ROM `Slice[u8]` + `~` + integer `match` -> `switch`
+        //    + Grok Pass 2 #2 regression: bounds check deletes identically on local & imported `pub const`!
+        let defs_src = r#"pub const HDR_MIN: u32 = 8
+pub const FLAG_MASK: u32 = ~0x0F
+pub const OP_ADD: u32 = 0x10
+pub const OP_SUB: u32 = 0x12
+pub const TABLE_ROM: Slice[u8] = b"\x0a\x14\x1e\x28"
+"#;
+        let app_src = r#"use defs.{HDR_MIN, FLAG_MASK, OP_ADD, OP_SUB, TABLE_ROM}
+
+const LOCAL_MIN: u32 = 4
+
+pub fn check_const_bounds(in buf: Slice[u8]) -> u32
+  certify: bounds_eliminated, no_trap
+{
+  if buf.len < HDR_MIN {
+    return 0
+  }
+  let a: u32 = as_u32(buf.at(LOCAL_MIN))
+  let b: u32 = as_u32(buf.at(7))
+  return (a +% b) & FLAG_MASK
+}
+
+pub fn eval_dispatch(in op: u32, in idx: u32) -> u32
+  certify: bounds_eliminated, no_trap
+{
+  if idx >= TABLE_ROM.len {
+    return 0
+  }
+  let w: u32 = as_u32(TABLE_ROM.at(idx))
+  match op {
+    OP_ADD | 0x11 => { return w +% 1 }
+    OP_SUB => { return (~w) & 255 }
+    _ => { return w }
+  }
+}
+"#;
+        let mut srcs = BTreeMap::new();
+        srcs.insert("defs".into(), defs_src.into());
+        srcs.insert("app".into(), app_src.into());
+        let mut prog = laser_ir::elaborate_program(&srcs);
+        assert!(!prog.has_errors(), "prog errors: {:?} / {:?}", prog.diagnostics, prog.modules.iter().map(|m| &m.diagnostics).collect::<Vec<_>>());
+
+        let rep_app = verify_module(&mut prog.modules[1]);
+        assert!(rep_app.repair_queue.is_empty(), "const bounds MUST delete cleanly: {:?}", rep_app.repair_queue);
+        assert!(rep_app.certify_ok, "expected certify_ok = true on const/ROM/switch module");
+
+        // Verify C11 uses `switch`, `extern const uint8_t laser_rom_defs_TABLE_ROM`, and `~(uint32_t)`.
+        let b_defs = emit_module(&prog.modules[0], EmitOptions::default());
+        let b_app = emit_module(&prog.modules[1], EmitOptions::default());
+        assert!(b_defs.c_source.contains("const uint8_t laser_rom_defs_TABLE_ROM[4]"));
+        assert!(b_app.c_source.contains("extern const uint8_t laser_rom_defs_TABLE_ROM[4];"));
+        assert!(b_app.c_source.contains("switch (l_0)"));
+        assert_eq!(b_app.checks_emitted, 0, "expected 0 residual checks in app");
+
+        // Verify Pilot (Arm 3) == Native -O3 (Arm 1) across multi-module linked binary!
+        let mut pilot = laser_pilot::PilotState::new(&prog.modules[1], 10_000);
+        assert_eq!(
+            pilot.eval_fn("eval_dispatch", &mut [laser_pilot::Val::Int(0x10), laser_pilot::Val::Int(2)]),
+            laser_pilot::ExecOutcome::Return(laser_pilot::Val::Int(31))
+        );
+        assert_eq!(
+            pilot.eval_fn("eval_dispatch", &mut [laser_pilot::Val::Int(0x12), laser_pilot::Val::Int(0)]),
+            laser_pilot::ExecOutcome::Return(laser_pilot::Val::Int(245)) // (~10u8) & 255 = 245
+        );
+
+        // Compile & link both TUs via Clang to prove `extern const uint8_t` ROM linkage works!
+        let dir = std::env::temp_dir().join("laser_0015_000_link_test");
+        let _ = std::fs::create_dir_all(&dir);
+        let obj_defs = dir.join("defs.o");
+        let obj_app = dir.join("app.o");
+        compile_c_to_object(&b_defs.c_source, &obj_defs, "-O3", false).expect("compile defs.o");
+        compile_c_to_object(&b_app.c_source, &obj_app, "-O3", false).expect("compile app.o");
+        let bin = dir.join("run_0015");
+        let driver = r#"
+#include <stdio.h>
+#include <stdint.h>
+extern uint32_t laser_eval_dispatch(uint32_t op, uint32_t idx, uint32_t *out_ret);
+int main(void) {
+    uint32_t r1 = 0, r2 = 0, r3 = 0;
+    laser_eval_dispatch(0x10u, 2u, &r1);
+    laser_eval_dispatch(0x12u, 0u, &r2);
+    laser_eval_dispatch(0x99u, 3u, &r3);
+    printf("%u %u %u\n", r1, r2, r3);
+    return 0;
+}
+"#;
+        let driver_c = dir.join("driver.c");
+        std::fs::write(&driver_c, driver).unwrap();
+        let st = Command::new("clang")
+            .args(["-std=c11", "-O3", "-fuse-ld=lld"])
+            .arg(&driver_c)
+            .arg(&obj_defs)
+            .arg(&obj_app)
+            .arg("-o")
+            .arg(&bin)
+            .status()
+            .expect("link multi-mod ROM test");
+        assert!(st.success(), "link failed");
+        let out = Command::new(&bin).output().expect("run");
+        assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "31 245 40");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

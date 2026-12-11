@@ -79,6 +79,17 @@ impl Formatter {
                 }
                 self.out.push('\n');
             }
+            Item::Const(c) => {
+                self.format_attrs(&c.attrs);
+                if c.is_pub {
+                    self.out.push_str("pub ");
+                }
+                let _ = write!(self.out, "const {}: ", c.name);
+                self.format_type(&c.ty);
+                self.out.push_str(" = ");
+                self.format_expr(&c.value);
+                self.out.push('\n');
+            }
             Item::Record(r) => {
                 self.format_attrs(&r.attrs);
                 if r.is_pub {
@@ -489,6 +500,17 @@ impl Formatter {
             Pattern::Int(n, _) => {
                 let _ = write!(self.out, "{n}");
             }
+            Pattern::ConstIdent(name, _) => {
+                self.out.push_str(name);
+            }
+            Pattern::Or(alts, _) => {
+                for (i, a) in alts.iter().enumerate() {
+                    if i > 0 {
+                        self.out.push_str(" | ");
+                    }
+                    self.format_pattern(a);
+                }
+            }
             Pattern::Variant {
                 enum_name,
                 variant,
@@ -586,6 +608,7 @@ impl Formatter {
                 self.out.push(match op {
                     UnaryOp::Neg => '-',
                     UnaryOp::Not => '!',
+                    UnaryOp::BitNot => '~',
                 });
                 self.format_expr(expr);
             }

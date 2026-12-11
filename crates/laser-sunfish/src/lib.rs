@@ -215,6 +215,25 @@ impl SunfishCache {
     pub fn compute_lsri_bytes(module: &IrModule) -> Vec<u8> {
         let mut s = String::new();
         let _ = writeln!(s, "sunfish:lsri:v1:mod={}", module.name);
+        for c in &module.consts {
+            if c.is_pub {
+                match &c.value {
+                    ConstVal::Int(n) => {
+                        let _ = writeln!(s, "const:{}:{:?}:i={n}", c.name, c.ty);
+                    }
+                    ConstVal::Bool(b) => {
+                        let _ = writeln!(s, "const:{}:{:?}:b={b}", c.name, c.ty);
+                    }
+                    ConstVal::Byte(b) => {
+                        let _ = writeln!(s, "const:{}:{:?}:u8={b}", c.name, c.ty);
+                    }
+                    ConstVal::RomBytes(bs) => {
+                        let h = blake3_hex(bs);
+                        let _ = writeln!(s, "const:{}:rom:len={}:h={h}", c.name, bs.len());
+                    }
+                }
+            }
+        }
         for r in &module.records {
             if r.is_pub || r.export_abi {
                 let _ = writeln!(
@@ -266,6 +285,23 @@ impl SunfishCache {
         let _ = writeln!(s, "sunfish:ir:v1:mod={}", module.name);
         for (dep_mod, dep_h) in dep_lsri_hashes {
             let _ = writeln!(s, "dep:{dep_mod}:{dep_h}");
+        }
+        for c in &module.consts {
+            match &c.value {
+                ConstVal::RomBytes(bs) => {
+                    let h = blake3_hex(bs);
+                    let _ = writeln!(s, "rom:{}:pub={}:len={}:h={h}", c.name, c.is_pub, bs.len());
+                }
+                ConstVal::Int(n) => {
+                    let _ = writeln!(s, "c:{}:pub={}:{:?}:i={n}", c.name, c.is_pub, c.ty);
+                }
+                ConstVal::Bool(b) => {
+                    let _ = writeln!(s, "c:{}:pub={}:{:?}:b={b}", c.name, c.is_pub, c.ty);
+                }
+                ConstVal::Byte(b) => {
+                    let _ = writeln!(s, "c:{}:pub={}:{:?}:u8={b}", c.name, c.is_pub, c.ty);
+                }
+            }
         }
         for r in &module.records {
             let _ = writeln!(s, "r:{}:{:?}:{}:{}", r.name, r.layout_kind, r.size, r.align);
@@ -703,6 +739,27 @@ fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
             }
             out.push_str(");");
         }
+        IrStmt::SwitchInt {
+            scrutinee,
+            arms,
+            default,
+            ..
+        } => {
+            out.push_str("switch(");
+            hash_pure_canonical(scrutinee, out);
+            out.push('{');
+            for a in arms {
+                let _ = write!(out, "case({:?}):", a.values);
+                for st in &a.body {
+                    hash_stmt_canonical(st, out);
+                }
+            }
+            out.push_str("def:");
+            for st in default {
+                hash_stmt_canonical(st, out);
+            }
+            out.push_str("});");
+        }
         IrStmt::DropLocal { local, .. } => {
             let _ = write!(out, "drop(l{});", local.0);
         }
@@ -732,6 +789,14 @@ fn hash_pure_canonical(e: &PureExpr, out: &mut String) {
         }
         PureExpr::Byte(b, _) => {
             let _ = write!(out, "u8({b})");
+        }
+        PureExpr::RomRef {
+            defining_mod,
+            name,
+            len,
+            ..
+        } => {
+            let _ = write!(out, "rom({defining_mod}::{name}:{len})");
         }
         PureExpr::Local(l, _, _) => {
             let _ = write!(out, "l{}", l.0);

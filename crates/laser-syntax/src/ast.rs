@@ -22,6 +22,7 @@ pub enum SyntaxKind {
     SumDecl,
     TypeAliasDecl,
     ExternDecl,
+    ConstDecl,
     FnDecl,
     Attr,
     Block,
@@ -77,6 +78,7 @@ pub enum Item {
     Sum(SumDecl),
     TypeAlias(TypeAliasDecl),
     Extern(ExternDecl),
+    Const(ConstDecl),
     Fn(FnDecl),
     /// Recovered invalid top-level tokens (Hazelnut-style total parse).
     Error(Span),
@@ -181,6 +183,16 @@ pub struct ExternDecl {
     pub is_pub: bool,
     pub name: String,
     pub ty: TypeExpr,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug)]
+pub struct ConstDecl {
+    pub attrs: Vec<Attr>,
+    pub is_pub: bool,
+    pub name: String,
+    pub ty: TypeExpr,
+    pub value: Expr,
     pub span: Span,
 }
 
@@ -337,6 +349,10 @@ pub enum Pattern {
         span: Span,
     },
     Int(i128, Span),
+    /// Named scalar constant pattern in integer `match` (`OP_ADD => ...`).
+    ConstIdent(String, Span),
+    /// Multi-value integer/const alternative pattern (`0x40 | 0x41 | OP_FOO => ...`).
+    Or(Vec<Pattern>, Span),
     Bool(bool, Span),
 }
 
@@ -354,6 +370,7 @@ pub struct CallArg {
 pub enum UnaryOp {
     Neg,
     Not,
+    BitNot,
 }
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]

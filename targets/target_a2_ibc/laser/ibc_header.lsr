@@ -6,6 +6,23 @@
 //
 // @ref LLP 0014#milestone-a2-first-real-target--ibex-bc-ibc-bytecode-verifier-tier-2-container--arenapool-prove-it — Stage 1 header verifier
 
+pub const U32_MAX: u32 = 0xFFFF_FFFF
+pub const U64_MAX: u64 = 0xFFFF_FFFF_FFFF_FFFF
+pub const U32_SIGN_BIT: u32 = 0x8000_0000
+pub const U32_LOW31_MASK: u32 = 0x7FFF_FFFF
+pub const U16_MAX: u32 = 0xFFFF
+pub const POOL_MAX_COUNT: u32 = 0x1_0000
+pub const IBC_HEADER_SIZE: u32 = 68
+pub const IBC_VERSION_V2: u32 = 2
+pub const IBC_FLAG_HAS_DEBUG: u32 = 1
+pub const IBC_FLAG_DEBUG_FUNC_FILE: u32 = 2
+pub const IBC_FLAG_CAP_MANIFEST: u32 = 4
+pub const IBC_FLAG_FUNC_PACKAGES: u32 = 8
+pub const IBC_KNOWN_FLAGS_MASK: u32 = 15
+const SMALL_STR_OFF_MASK: u32 = 0x007F_FFFF
+const SMALL_CODE_OFF_MASK: u32 = 0x003F_FFFF
+const SMALL_CODE_LEN_MASK: u32 = 0x3FFF
+
 pub sum IbcErr {
   HeaderTruncated,
   HeaderMagic,
@@ -102,7 +119,7 @@ pub fn check_table_bounds(in total: u32, in off: u32, in count: u32, in stride: 
   let off64: u64 = as_u64(off)
   let count64: u64 = as_u64(count)
   let stride64: u64 = as_u64(stride)
-  if (stride64 != 0) && (count64 > (4294967295 / stride64)) {
+  if (stride64 != 0) && (count64 > (U32_MAX / stride64)) {
     fail IbcErr.HeaderOverflow
   }
   let span64: u64 = count64 *% stride64
@@ -135,7 +152,7 @@ pub fn decode_uleb_packed(in bytes: Slice[u8], in pos: u32, in limit: u32) -> u6
     let b: u32 = as_u32(bytes.at(cur))
     cur = cur +% 1
     if (shift >= 32) || ((shift == 28) && ((b & 112) != 0)) {
-      return 18446744073709551615
+      return U64_MAX
     }
     let part: u32 = (b & 127) << shift
     result = result | part
@@ -144,7 +161,7 @@ pub fn decode_uleb_packed(in bytes: Slice[u8], in pos: u32, in limit: u32) -> u6
     }
     shift = shift +% 7
   }
-  return 18446744073709551615
+  return U64_MAX
 }
 
 fn verify_strings_section(in bytes: Slice[u8], in strings_off: u32, in num_strings: u32) -> u32
@@ -175,7 +192,7 @@ fn verify_strings_section(in bytes: Slice[u8], in strings_off: u32, in num_strin
     var rel_off: u32 = 0
     var byte_len: u32 = 0
     if len_field == 255 {
-      let ov_idx: u32 = (w >> 1) & 8388607
+      let ov_idx: u32 = (w >> 1) & SMALL_STR_OFF_MASK
       if ov_idx >= ov_count {
         fail IbcErr.StringsEntry
       }
@@ -186,7 +203,7 @@ fn verify_strings_section(in bytes: Slice[u8], in strings_off: u32, in num_strin
       rel_off = bytes.read_u32_le(e_off)
       byte_len = bytes.read_u32_le(e_off +% 4)
     } else {
-      rel_off = (w >> 1) & 8388607
+      rel_off = (w >> 1) & SMALL_STR_OFF_MASK
       byte_len = len_field
     }
     if (rel_off > data_len) || (byte_len > (data_len -% rel_off)) {
@@ -239,43 +256,43 @@ fn verify_exc_section(in bytes: Slice[u8], in exc_off: u32, in num_exc: u32, in 
     }
     var cur: u32 = stream_off +% rel
     let p_cnt: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
-    if p_cnt == 18446744073709551615 {
+    if p_cnt == U64_MAX {
       fail IbcErr.ExcDecode
     }
     let cnt: u32 = as_u32(p_cnt >> 32)
     cur = as_u32(p_cnt)
-    if cnt > 65535 {
+    if cnt > U16_MAX {
       fail IbcErr.ExcCount
     }
     var j: u32 = 0
     while j < cnt {
       let p1: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
-      if p1 == 18446744073709551615 {
+      if p1 == U64_MAX {
         fail IbcErr.ExcDecode
       }
       cur = as_u32(p1)
       let p2: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
-      if p2 == 18446744073709551615 {
+      if p2 == U64_MAX {
         fail IbcErr.ExcDecode
       }
       cur = as_u32(p2)
       let p3: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
-      if p3 == 18446744073709551615 {
+      if p3 == U64_MAX {
         fail IbcErr.ExcDecode
       }
       cur = as_u32(p3)
       let p4: u64 = decode_uleb_packed(bytes: bytes, pos: cur, limit: stream_end)
-      if p4 == 18446744073709551615 {
+      if p4 == U64_MAX {
         fail IbcErr.ExcDecode
       }
       let er: u32 = as_u32(p4 >> 32)
       cur = as_u32(p4)
-      if er > 65535 {
+      if er > U16_MAX {
         fail IbcErr.ExcReg
       }
       j = j +% 1
     }
-    if cnt > (4294967295 -% counted) {
+    if cnt > (U32_MAX -% counted) {
       fail IbcErr.ExcOverflow
     }
     counted = counted +% cnt
@@ -308,8 +325,8 @@ fn verify_funcs_section(in bytes: Slice[u8], in funcs_off: u32, in num_functions
       fail IbcErr.HeaderBounds
     }
     let w0: u32 = bytes.read_u32_le(e_off)
-    if (w0 & 2147483648) != 0 {
-      let ov_idx: u32 = w0 & 2147483647
+    if (w0 & U32_SIGN_BIT) != 0 {
+      let ov_idx: u32 = w0 & U32_LOW31_MASK
       if ov_idx >= ov_count {
         fail IbcErr.FuncsOverflowIdx
       }
@@ -327,8 +344,8 @@ fn verify_debug_section(in bytes: Slice[u8], in debug_off: u32, in num_functions
   }
   let src_id: u32 = bytes.read_u32_le(debug_off)
   let raw_slen: u32 = bytes.read_u32_le(debug_off +% 4)
-  let wide: bool = (raw_slen & 2147483648) != 0
-  let stream_len: u32 = raw_slen & 2147483647
+  let wide: bool = (raw_slen & U32_SIGN_BIT) != 0
+  let stream_len: u32 = raw_slen & U32_LOW31_MASK
   var stride: u32 = 2
   if wide {
     stride = 4
@@ -349,7 +366,7 @@ fn verify_debug_section(in bytes: Slice[u8], in debug_off: u32, in num_functions
   }
   let debug_end: u32 = try check_table_bounds(total: bytes.len, off: cur, count: stream_len, stride: 1)
 
-  if (src_id != 4294967295) && (src_id >= num_strings) {
+  if (src_id != U32_MAX) && (src_id >= num_strings) {
     fail IbcErr.DebugSourceFile
   }
   if stream_len > 0 {
@@ -399,14 +416,14 @@ fn verify_debug_section(in bytes: Slice[u8], in debug_off: u32, in num_functions
 pub fn verify_ibc_header(in bytes: Slice[u8]) -> IbcHeaderView
   facets: fuel, no_gc, fail[IbcErr]
 {
-  if bytes.len < 68 {
+  if bytes.len < IBC_HEADER_SIZE {
     fail IbcErr.HeaderTruncated
   }
   if !bytes.eq_at(0, b"IBC0") {
     fail IbcErr.HeaderMagic
   }
   let version: u32 = bytes.read_u16_le(4)
-  if version != 2 {
+  if version != IBC_VERSION_V2 {
     fail IbcErr.HeaderVersion
   }
   let flags: u32 = bytes.read_u16_le(6)
@@ -427,13 +444,13 @@ pub fn verify_ibc_header(in bytes: Slice[u8]) -> IbcHeaderView
   let num_exc: u32 = bytes.read_u32_le(64)
 
   // Known flags: HAS_DEBUG(1) | DEBUG_FUNC_FILE(2) | CAP_MANIFEST(4) | FUNC_PACKAGES(8) = 15
-  if (flags & 65520) != 0 {
+  if (flags & (~IBC_KNOWN_FLAGS_MASK & U16_MAX)) != 0 {
     fail IbcErr.HeaderFlags
   }
   if (num_functions == 0) || (entry_func >= num_functions) {
     fail IbcErr.HeaderEntry
   }
-  if (num_consts > 65536) || (num_obj_tmpls > 65536) || (num_arr_tmpls > 65536) {
+  if (num_consts > POOL_MAX_COUNT) || (num_obj_tmpls > POOL_MAX_COUNT) || (num_arr_tmpls > POOL_MAX_COUNT) {
     fail IbcErr.HeaderPoolLimit
   }
   let _s: u32 = try verify_strings_section(bytes: bytes, strings_off: strings_off, num_strings: num_strings)
@@ -486,7 +503,7 @@ pub fn decode_func_meta(in bytes: Slice[u8], in hdr: IbcHeaderView, in func_id: 
   let w0: u32 = bytes.read_u32_le(small_off)
   let w1: u32 = bytes.read_u32_le(small_off +% 4)
   let w2: u32 = bytes.read_u32_le(small_off +% 8)
-  let is_ov: bool = (w0 & 2147483648) != 0
+  let is_ov: bool = (w0 & U32_SIGN_BIT) != 0
   let has_pkgs: bool = (hdr.flags & 8) != 0
 
   var ov_hdr_off: u32 = 0
@@ -499,7 +516,7 @@ pub fn decode_func_meta(in bytes: Slice[u8], in hdr: IbcHeaderView, in func_id: 
     ov_count = bytes.read_u32_le(ov_hdr_off)
   }
 
-  var pkg_str: u32 = 4294967295
+  var pkg_str: u32 = U32_MAX
   if has_pkgs {
     let pkg_off: u32 = (ov_hdr_off +% 4) +% (ov_count *% 28) +% (func_id *% 4)
     if (pkg_off > bytes.len) || ((bytes.len -% pkg_off) < 4) {
@@ -509,7 +526,7 @@ pub fn decode_func_meta(in bytes: Slice[u8], in hdr: IbcHeaderView, in func_id: 
   }
 
   if is_ov {
-    let ov_idx: u32 = w0 & 2147483647
+    let ov_idx: u32 = w0 & U32_LOW31_MASK
     if ov_idx >= ov_count {
       fail IbcErr.FuncsOverflowIdx
     }
@@ -542,11 +559,11 @@ pub fn decode_func_meta(in bytes: Slice[u8], in hdr: IbcHeaderView, in func_id: 
       package_str: pkg_str,
     )
   } else {
-    let c_off: u32 = w0 & 4194303
+    let c_off: u32 = w0 & SMALL_CODE_OFF_MASK
     let n_regs: u32 = ((w0 >> 22) & 255) +% 1
     let h_exc: u32 = (w0 >> 30) & 1
-    let c_len: u32 = w1 & 16383
-    let n_str: u32 = (w1 >> 14) & 65535
+    let c_len: u32 = w1 & SMALL_CODE_LEN_MASK
+    let n_str: u32 = (w1 >> 14) & U16_MAX
     let n_ics: u32 = w2 & 255
     let n_params: u32 = (w2 >> 8) & 63
     let n_upvals: u32 = (w2 >> 14) & 63
