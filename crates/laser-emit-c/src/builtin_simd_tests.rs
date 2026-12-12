@@ -508,6 +508,24 @@ pub fn test_v256_all_highbit_raw(in bytes: Slice[u8]) -> bool
 {
   return v256_all_highbit(v256_load_u(bytes, 0))
 }
+
+@export_abi
+pub fn test_v128_movemask_raw(in bytes: Slice[u8]) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+  requires: bytes.len >= 16
+{
+  return v128_movemask_msb(v128_load_u(bytes, 0))
+}
+
+@export_abi
+pub fn test_v256_movemask_raw(in bytes: Slice[u8]) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+  requires: bytes.len >= 32
+{
+  return v256_movemask_msb(v256_load_u(bytes, 0))
+}
 "#;
     let mut m = laser_ir::elaborate_source("v256_pos_test", pos_src);
     assert!(!m.has_errors(), "{:?}", m.diagnostics);
@@ -630,6 +648,50 @@ pub fn test_v256_all_highbit_raw(in bytes: Slice[u8]) -> bool
             pilot.eval_fn("test_v256_all_highbit_raw", &mut [Val::Bytes(drop7f)]),
             ExecOutcome::Return(Val::Bool(false))
         );
+        // Pilot + 4th-arm trace parity on `v128_movemask_msb` & `v256_movemask_msb`!
+        let mut pat16 = vec![0x00u8; 16];
+        let mut pat32 = vec![0x00u8; 32];
+        let mut want16 = 0u32;
+        let mut want32 = 0u32;
+        for i in 0..16 {
+            if (i % 3 == 0) || i == 15 {
+                pat16[i] = 0x80 | (i as u8);
+                want16 |= 1u32 << i;
+            } else {
+                pat16[i] = 0x7F;
+            }
+        }
+        for i in 0..32 {
+            if (i % 5 == 0) || i == 16 || i == 31 {
+                pat32[i] = 0x80 | (i as u8);
+                want32 |= 1u32 << i;
+            } else {
+                pat32[i] = 0x7F;
+            }
+        }
+        assert_eq!(
+            pilot.eval_fn("test_v128_movemask_raw", &mut [Val::Bytes(pat16)]),
+            ExecOutcome::Return(Val::Int(want16 as i128))
+        );
+        let fid5 = m.functions[5].id.0;
+        let (o5, tr5, _) = pilot.eval_fn_with_schedule(
+            "test_v256_movemask_raw",
+            &mut [Val::Bytes(pat32)],
+            sched_map.clone(),
+        );
+        assert_eq!(o5, ExecOutcome::Return(Val::Int(want32 as i128)));
+        let tr5_path = dir.join("tr5.txt");
+        fs::write(&tr5_path, &tr5).unwrap();
+        let r5 = Command::new(&lean_bin)
+            .args([lsrw_path.to_str().unwrap(), "--eval-trace", tr5_path.to_str().unwrap(), &fid5.to_string(), "32"])
+            .output()
+            .unwrap();
+        assert!(
+            r5.status.success() && String::from_utf8_lossy(&r5.stdout).trim() == format!("OK {want32}"),
+            "4th-arm trace replay failed on test_v256_movemask_raw: out={} err={}",
+            String::from_utf8_lossy(&r5.stdout),
+            String::from_utf8_lossy(&r5.stderr)
+        );
     }
 
     // 4. Exhaustive C11 execution across baseline SSE2, -mavx2, ASan/UBSan, forced-scalar!
@@ -683,6 +745,28 @@ int main(void) {
             if (laser_test_v256_all_highbit_raw((LaserSliceU8){ hb, 32u }, &eq) != LASER_OK || eq) return 9;
             hb[b] = 0x80u;
         }
+        /* Exhaustive per-lane bit check for v128_movemask_msb and v256_movemask_msb! */
+        uint8_t m16[16], m32[32];
+        memset(m16, 0x7F, sizeof(m16));
+        uint32_t mm = 0u;
+        if (laser_test_v128_movemask_raw((LaserSliceU8){ m16, 16u }, &mm) != LASER_OK || mm != 0u) return 10;
+        for (uint32_t i = 0u; i < 16u; i++) {
+            m16[i] = 0x80u;
+            if (laser_test_v128_movemask_raw((LaserSliceU8){ m16, 16u }, &mm) != LASER_OK || mm != (1u << i)) return 11;
+            m16[i] = 0x7Fu;
+        }
+        memset(m16, 0xFF, sizeof(m16));
+        if (laser_test_v128_movemask_raw((LaserSliceU8){ m16, 16u }, &mm) != LASER_OK || mm != 0xFFFFu) return 12;
+
+        memset(m32, 0x7F, sizeof(m32));
+        if (laser_test_v256_movemask_raw((LaserSliceU8){ m32, 32u }, &mm) != LASER_OK || mm != 0u) return 13;
+        for (uint32_t i = 0u; i < 32u; i++) {
+            m32[i] = 0x80u;
+            if (laser_test_v256_movemask_raw((LaserSliceU8){ m32, 32u }, &mm) != LASER_OK || mm != (1u << i)) return 14;
+            m32[i] = 0x7Fu;
+        }
+        memset(m32, 0xFF, sizeof(m32));
+        if (laser_test_v256_movemask_raw((LaserSliceU8){ m32, 32u }, &mm) != LASER_OK || mm != 0xFFFFFFFFu) return 15;
     }
     return 0;
 }

@@ -40,8 +40,8 @@ laser audit <file.lsr> [--std-dir <dir>] [--lean] [--json]     # Fail-closed TCB
 - **Literals:** `123`, `0xFF`, `0x8080_8080`, `true`, `false`, byte chars `b'\0'`, `b'\r'`, `b'\x1b'` (`u8`), byte-slice literals `b"hello\x00"` (`Slice[u8]`, readonly ROM).
 - **Module-scope constants:** `const NAME: u32 = 16`, `const LUT: Slice[u8] = b"..."` (ROM byte table).
 - **Portable SIMD builtins (`v128` & `v256`, zero Lean IR extensions):**
-  - `v128_load_u(slice, off)`, `v128_splat_u8`, `v128_splat_u16_le`, `v128_or`, `v128_and`, `v128_cmpeq_u8`, `v128_cmpeq_u16_le`, `v128_le_u8`, `v128_zext_lo_u8_u16`, `v128_zext_hi_u8_u16`, `v128_all_ascii`, `v128_all_highbit`, `v128_first_msb_u8` (`0..=16`).
-  - `v256_load_u(slice, off)`, `v256_splat_u8`, `v256_splat_u16_le`, `v256_or`, `v256_and`, `v256_cmpeq_u8`, `v256_cmpeq_u16_le`, `v256_le_u8`, `v256_zext_u8_u16(v128)`, `v256_all_ascii`, `v256_all_highbit`, `v256_first_msb_u8` (`0..=32`).
+  - `v128_load_u(slice, off)`, `v128_splat_u8`, `v128_splat_u16_le`, `v128_or`, `v128_and`, `v128_cmpeq_u8`, `v128_cmpeq_u16_le`, `v128_le_u8`, `v128_zext_lo_u8_u16`, `v128_zext_hi_u8_u16`, `v128_all_ascii`, `v128_all_highbit`, `v128_first_msb_u8` (`0..=16`), `v128_movemask_msb` (`0..=65535`).
+  - `v256_load_u(slice, off)`, `v256_splat_u8`, `v256_splat_u16_le`, `v256_or`, `v256_and`, `v256_cmpeq_u8`, `v256_cmpeq_u16_le`, `v256_le_u8`, `v256_zext_u8_u16(v128)`, `v256_all_ascii`, `v256_all_highbit`, `v256_first_msb_u8` (`0..=32`), `v256_movemask_msb`.
 
 ---
 

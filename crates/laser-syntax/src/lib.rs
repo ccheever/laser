@@ -213,6 +213,8 @@ pub fn demo(
             "targets/target_b_edge_router/laser/http1_parse.lsr",
             "targets/target_b_edge_router/laser/webhook_json.lsr",
             "targets/target_c_exact_drawer/laser/caltrain_map.lsr",
+            "targets/target_d_levenshtein/laser/levenshtein_wf.lsr",
+            "targets/target_d_levenshtein/laser/levenshtein_myers.lsr",
         ] {
             let src = std::fs::read_to_string(root.join(rel)).unwrap();
             let formatted = format_source(&src)
@@ -222,6 +224,6 @@ pub fn demo(
             assert_eq!(formatted, again, "non-idempotent on {rel}");
             checked += 1;
         }
-        assert_eq!(checked, 21);
+        assert_eq!(checked, 23);
     }
 }

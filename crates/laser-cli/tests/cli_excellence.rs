@@ -223,13 +223,14 @@ fn step_172_fmt_preserves_exact_normalized_ir_hash_on_all_21_repo_lsr_files() {
         assert_eq!(h1, h2, "formatting changed normalized TypedIR hash of {rel}!");
     }
 
-    // 2. All 10 remaining multi-file target modules across Target A1, Target A2, and Target B!
+    // 2. All remaining multi-file target modules across Target A1, Target A2, Target B, and Target D!
     //    Format EVERY `.lsr` file in each program directory into a temp copy, load both programs
     //    through `load_program_dir_with_std`, and assert bit-identical `.lsri` + normalized IR hashes!
     for (tag, dir_rel) in [
         ("a1", "targets/target_a1_seam/laser"),
         ("a2", "targets/target_a2_ibc/laser"),
         ("b", "targets/target_b_edge_router/laser"),
+        ("d", "targets/target_d_levenshtein/laser"),
     ] {
         let orig_dir = root.join(dir_rel);
         let tmp_dir = std::env::temp_dir().join(format!("laser-fmt-ir-{tag}-{}", std::process::id()));

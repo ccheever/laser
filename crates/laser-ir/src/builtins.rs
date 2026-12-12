@@ -104,6 +104,12 @@ pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
         ret: U32,
         int_bounds: Some((0, 16)),
     },
+    PureBuiltinSpec {
+        name: "v128_movemask_msb",
+        params: &[V128],
+        ret: U32,
+        int_bounds: Some((0, 65535)),
+    },
     // Portable 256-bit SIMD pure value ops (`LLP 0030.000` Step 15.1 — zero Lean IR nodes!).
     PureBuiltinSpec {
         name: "v256_splat_u8",
@@ -170,6 +176,12 @@ pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
         params: &[V256],
         ret: U32,
         int_bounds: Some((0, 32)),
+    },
+    PureBuiltinSpec {
+        name: "v256_movemask_msb",
+        params: &[V256],
+        ret: U32,
+        int_bounds: None,
     },
     // Existing IEEE-754 / JS numeric builtins (kept typed alongside the new intrinsics!).
     PureBuiltinSpec {

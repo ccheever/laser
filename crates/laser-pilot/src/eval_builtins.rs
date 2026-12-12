@@ -74,6 +74,15 @@ pub(crate) fn eval_pure_builtin(name: &str, vals: &[Val]) -> Option<Val> {
             let idx = a.iter().position(|&b| (b & 0x80) != 0).unwrap_or(16);
             Some(Val::Int(idx as i128))
         }
+        ("v128_movemask_msb", [Val::V128(a)]) => {
+            let mut m = 0u32;
+            for (i, &b) in a.iter().enumerate() {
+                if (b & 0x80) != 0 {
+                    m |= 1u32 << i;
+                }
+            }
+            Some(Val::Int(m as i128))
+        }
         ("v256_splat_u8", [Val::Int(b)]) => Some(Val::V256([*b as u8; 32])),
         ("v256_splat_u16_le", [Val::Int(u)]) => {
             let [lo, hi] = (*u as u16).to_le_bytes();
@@ -135,6 +144,15 @@ pub(crate) fn eval_pure_builtin(name: &str, vals: &[Val]) -> Option<Val> {
         ("v256_first_msb_u8", [Val::V256(a)]) => {
             let idx = a.iter().position(|&b| (b & 0x80) != 0).unwrap_or(32);
             Some(Val::Int(idx as i128))
+        }
+        ("v256_movemask_msb", [Val::V256(a)]) => {
+            let mut m = 0u32;
+            for (i, &b) in a.iter().enumerate() {
+                if (b & 0x80) != 0 {
+                    m |= 1u32 << i;
+                }
+            }
+            Some(Val::Int(m as i128))
         }
         ("f64_to_bits", [Val::Float(v)]) => {
             let bits = if v.is_nan() {

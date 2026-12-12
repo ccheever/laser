@@ -1024,10 +1024,12 @@ impl<'a> CEmitter<'a> {
                             | "v128_zext_hi_u8_u16"
                             | "v128_all_highbit"
                             | "v128_first_msb_u8"
+                            | "v128_movemask_msb"
                             | "v256_all_ascii"
                             | "v256_all_highbit"
                             | "v256_zext_u8_u16"
                             | "v256_first_msb_u8"
+                            | "v256_movemask_msb"
                     ) && args.len() == 1
                     {
                         let a = self.emit_checked_expr(&args[0].1, f, indent);

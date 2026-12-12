@@ -26,16 +26,20 @@ TypeScript/JavaScript, GC application logic, npm packages, and OTA modules:
   `v256` SIMD, compositional aggregate ownership (`AffineRaii` /
   `LinearProtocol` recursive RAII drop), and zero-copy `IBSL v1` slab layouts.
 - **100.0% Lean 4 certification across the repository:** Every single `.lsr`
-  module (`21/21` files across `examples/`, `std/`, and Targets `A0–A4`, `B`,
-  and `C` — `1,497/1,497` proof sites, `0` residual runtime checks emitted) is
-  mechanically certified by `lean/LaserCheck` (`BigStepSoundness.lean` + 4-arm
-  `--eval-trace` differential oracle, fail-closed SiteId mask).
+  module (`23/23` files across `examples/`, `std/`, and Targets `A0–A4`, `B`,
+  `C`, and `D` — `1,779/1,779` proof sites, `0` residual runtime checks emitted)
+  is mechanically certified by `lean/LaserCheck` (`BigStepSoundness.lean` +
+  4-arm `--eval-trace` differential oracle, fail-closed SiteId mask).
 - **Production `expo/ibex` graduation & portable targets:** **15 merged PRs**
   into `expo/ibex` (all CI green; `0` handwritten SIMD intrinsics remaining
   across `ibex-seam`, `ibex-bc`, and `ibex-vm`), Target B multi-worker
   deterministic simulation (`1,000` seeds, `56,094` requests, `11/11` fault
-  coverage) + `epoll` OS runtime, and freestanding zero-import `--target=wasm32`
-  (Target C Caltrain drawer: `74/74` Lean, `1,273 B` Brotli).
+  coverage) + `epoll` OS runtime, freestanding zero-import `--target=wasm32`
+  (Target C Caltrain drawer: `74/74` Lean, `1,273 B` Brotli), and Target D
+  (`bddicken/languages` Levenshtein benchmark: **`35.48 ms` strict classic WF**
+  — `2.25×` faster than C / `1.53×` faster than Rust — and **`1.785 ms` Two-TU
+  AVX2 bit-parallel Myers WF** — `44.7×` faster than C / `30.5×` faster than
+  Rust, `282/282` Lean; see [LLP 0033](llp/0033-target-d-levenshtein-benchmark-and-simd-movemask.research.md)).
 - **Fast compilation & tiny disk footprint:** Zero external Cargo dependencies
   in `laserc`, acyclic explicit-import modules, and a machine-wide bounded-LRU
   BLAKE3 **Sunfish** cache delivering `137 ms` dev / `188 ms` release 1-line
