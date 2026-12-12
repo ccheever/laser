@@ -1,22 +1,30 @@
-// Target A2 (`LLP 0014 §2`): Stage 2b CFG reachability & register-type lattice verifier
-// exercising BOTH Tier-2 `Pool[BlockState]` + generational `Handle[BlockState]` AND `Arena[u32]`
-// worklist, auto-dropped on both ok and fail exits via explicit `TypedIR` `DropLocal`!
+// Target A2 (`LLP 0014 §2`, `LLP 0023.000 Step 8.2`): Stage 2b intraprocedural CFG reachability
+// & full 256-register type lattice verifier exercising BOTH Tier-2 `Pool[BlockState]` +
+// generational `Handle[BlockState]` AND `Arena[T]` worklist/handlers, auto-dropped on both ok
+// and fail exits via explicit `TypedIR` `DropLocal`!
 //
-// Enumerated Stage 2b lattice (`A2_SURFACE.md`):
-// - Tracks per-block 64-bit bitmasks for the first 64 registers (`cell_mask`, `obj_mask`,
-//   `closure_mask`, `conflict_mask`) + CFG reachability across unconditional/conditional jumps
-//   and fallthrough edges.
-// - Enforces `ibex-bc` heap-operand invariants on reachable paths:
+// Enumerated Stage 2b intraprocedural lattice (`LLP 0023.000 §1 Step 8.2`):
+// - Tracks full 256-register bitmasks (`Mask256`: `r0..r255`, zero silent drops above r63!) for
+//   `cell_mask`, `obj_mask`, `closure_mask`, and `conflict_mask` across unconditional jumps,
+//   conditional branches (including `IterNext`/`IterNext8` done-branch cell preservation!),
+//   fallthrough edges, and catchable exception-handler CFG edges (`op_can_throw_catchable`).
+// - Enforces `ibex-bc` intraprocedural heap-operand invariants on all reachable paths:
 //   * `LoadCell` (0x54) / `StoreCell` (0x55): cell operand MUST be `Cell` (never non-cell or Conflict)
-//   * `PutOwnBySlot` (0x4C): object operand MUST be `Object` (`NewObject` / `NewObjectWithBuffer` / `NewObjectWithProto`)
-//   * `SetClosureUpval` (0x51): closure operand MUST be `Closure`
-//   * `Ret` (0x00) / `Throw` (0x60) / general JS-value ops: MUST NEVER leak a `Cell` or `Conflict`!
-// - Merges predecessor register states via monotone lattice join at CFG join leaders inside
-//   `Pool[BlockState]`, iterating an `Arena[u32]` worklist to fixpoint!
+//   * `PutOwnBySlot` (0x4C): object operand MUST be `Object` (`NewObject` / `NewObjectWithBuffer*` / `NewObjectWithProto`)
+//   * `SetClosureUpval` (0x51): closure operand MUST be `Closure`; captured val MUST NOT be `Conflict`
+//   * `NewRestArray` (0x5F): frame slice `start..num_regs` MUST NOT leak `Cell` or `Conflict`
+//   * `Call` (0x56) / `Construct` (0x57): call window `base..base+2+argc` MUST NOT leak `Cell` or `Conflict`
+//   * `CallBuiltin` (0x58): arg window `base..base+argc` (and `0..num_regs` for `bid == 415`) MUST NOT leak `Cell` or `Conflict`
+//   * `IterNext` (0x93) / `IterNext8` (0x94): taken `done` branch preserves pre-write `dst` (never clears `Cell`!); fallthrough clears `dst`
+//   * General JS-value ops: uses exact `OPCODE_ROM` bit 27 (`DST_WRITE`) & bit 28 (`DST_READ`) across all 148 opcodes (zero silent drops!)
+// - Deferred explicitly to Phase 9+ (`LLP 0023.000 §2`): inter-procedural `UpvalDemands`
+//   (`inst.upval_type` / cross-fn `inst.cell_type`), per-closure `nuv` / `inst.closure_uninit`,
+//   and `CallBuiltin(405)` `ConstStr` `inst.cap_resolve`.
 //
 // @ref LLP 0014#milestone-a2-first-real-target--ibex-bc-ibc-bytecode-verifier-tier-2-container--arenapool-prove-it — Stage 2b CFG verifier
 
 use ibc_header.{IbcErr, IbcHeaderView, FuncMetaView, U32_LOW31_MASK, verify_ibc_header, decode_func_meta}
+use ibc_decode.{ExcHandler, lookup_opcode_desc, check_jump_target, collect_func_exc_handlers, verify_function_stage2a}
 
 const OP_RET: u32 = 0x00
 const OP_MOV: u32 = 0x02
@@ -29,44 +37,152 @@ const OP_SET_CLOSURE_UPVAL: u32 = 0x51
 const OP_NEW_CELL: u32 = 0x53
 const OP_LOAD_CELL: u32 = 0x54
 const OP_STORE_CELL: u32 = 0x55
+const OP_CALL: u32 = 0x56
+const OP_CONSTRUCT: u32 = 0x57
+const OP_CALL_BUILTIN: u32 = 0x58
 const OP_NEW_CLOSURE1: u32 = 0x59
+const OP_NEW_REST_ARRAY: u32 = 0x5F
 const OP_THROW: u32 = 0x60
 const OP_NEW_OBJECT_BUF8: u32 = 0x86
 const OP_NEW_CLOSURE0: u32 = 0x89
 const OP_NEW_CLOSURE0_8: u32 = 0x8A
 const OP_NEW_CLOSURE8: u32 = 0x8B
 const OP_NEW_CLOSURE1_8: u32 = 0x8C
+const OP_GET_UPVALS: u32 = 0x8D
+const OP_ITER_NEXT: u32 = 0x93
+const OP_ITER_NEXT8: u32 = 0x94
 const CFG_ARENA_BUDGET: u32 = 0x0040_0000
-use ibc_decode.{lookup_opcode_desc, check_jump_target, verify_function_stage2a}
+
+/// Full 256-bit register bitset covering every `.ibc` frame register `r0..r255`.
+pub record Mask256 {
+  w0: u64
+  w1: u64
+  w2: u64
+  w3: u64
+}
 
 pub record BlockState {
   visited: u32
-  cell_mask: u64
-  obj_mask: u64
-  closure_mask: u64
-  conflict_mask: u64
+  cell_mask: Mask256
+  obj_mask: Mask256
+  closure_mask: Mask256
+  conflict_mask: Mask256
 }
 
-fn bit64(in reg: u32) -> u64
+fn mask256_zero() -> Mask256
   facets: no_gc
 {
-  if reg >= 64 {
-    return 0
+  return Mask256(w0: 0, w1: 0, w2: 0, w3: 0)
+}
+
+fn mask256_test(in m: Mask256, in reg: u32) -> bool
+  facets: no_gc
+{
+  if reg >= 256 {
+    return false
   }
-  return as_u64(1) << as_u64(reg)
+  let sh: u64 = as_u64(reg & 63)
+  let bit: u64 = as_u64(1) << sh
+  let word: u32 = reg >> 6
+  if word == 0 {
+    return (m.w0 & bit) != 0
+  }
+  if word == 1 {
+    return (m.w1 & bit) != 0
+  }
+  if word == 2 {
+    return (m.w2 & bit) != 0
+  }
+  return (m.w3 & bit) != 0
+}
+
+fn mask256_set(in m: Mask256, in reg: u32) -> Mask256
+  facets: no_gc
+{
+  if reg >= 256 {
+    return m
+  }
+  let sh: u64 = as_u64(reg & 63)
+  let bit: u64 = as_u64(1) << sh
+  let word: u32 = reg >> 6
+  if word == 0 {
+    return Mask256(w0: m.w0 | bit, w1: m.w1, w2: m.w2, w3: m.w3)
+  }
+  if word == 1 {
+    return Mask256(w0: m.w0, w1: m.w1 | bit, w2: m.w2, w3: m.w3)
+  }
+  if word == 2 {
+    return Mask256(w0: m.w0, w1: m.w1, w2: m.w2 | bit, w3: m.w3)
+  }
+  return Mask256(w0: m.w0, w1: m.w1, w2: m.w2, w3: m.w3 | bit)
+}
+
+fn mask256_clear(in m: Mask256, in reg: u32) -> Mask256
+  facets: no_gc
+{
+  if reg >= 256 {
+    return m
+  }
+  let sh: u64 = as_u64(reg & 63)
+  let nbit: u64 = ~(as_u64(1) << sh)
+  let word: u32 = reg >> 6
+  if word == 0 {
+    return Mask256(w0: m.w0 & nbit, w1: m.w1, w2: m.w2, w3: m.w3)
+  }
+  if word == 1 {
+    return Mask256(w0: m.w0, w1: m.w1 & nbit, w2: m.w2, w3: m.w3)
+  }
+  if word == 2 {
+    return Mask256(w0: m.w0, w1: m.w1, w2: m.w2 & nbit, w3: m.w3)
+  }
+  return Mask256(w0: m.w0, w1: m.w1, w2: m.w2, w3: m.w3 & nbit)
+}
+
+fn mask256_or(in a: Mask256, in b: Mask256) -> Mask256
+  facets: no_gc
+{
+  return Mask256(w0: a.w0 | b.w0, w1: a.w1 | b.w1, w2: a.w2 | b.w2, w3: a.w3 | b.w3)
+}
+
+fn mask256_and(in a: Mask256, in b: Mask256) -> Mask256
+  facets: no_gc
+{
+  return Mask256(w0: a.w0 & b.w0, w1: a.w1 & b.w1, w2: a.w2 & b.w2, w3: a.w3 & b.w3)
+}
+
+fn mask256_xor(in a: Mask256, in b: Mask256) -> Mask256
+  facets: no_gc
+{
+  return Mask256(w0: a.w0 ^ b.w0, w1: a.w1 ^ b.w1, w2: a.w2 ^ b.w2, w3: a.w3 ^ b.w3)
+}
+
+fn mask256_not(in a: Mask256) -> Mask256
+  facets: no_gc
+{
+  return Mask256(w0: ~a.w0, w1: ~a.w1, w2: ~a.w2, w3: ~a.w3)
+}
+
+fn mask256_ne(in a: Mask256, in b: Mask256) -> bool
+  facets: no_gc
+{
+  return (a.w0 != b.w0) || (a.w1 != b.w1) || (a.w2 != b.w2) || (a.w3 != b.w3)
+}
+
+fn is_reg_cell_or_conflict(in st: BlockState, in reg: u32) -> bool
+  facets: no_gc
+{
+  return mask256_test(m: st.cell_mask, reg: reg) || mask256_test(m: st.conflict_mask, reg: reg)
 }
 
 fn clear_reg_type(in st: BlockState, in reg: u32) -> BlockState
   facets: no_gc
 {
-  let b: u64 = bit64(reg)
-  let nb: u64 = ~b
   return BlockState(
     visited: st.visited,
-    cell_mask: st.cell_mask & nb,
-    obj_mask: st.obj_mask & nb,
-    closure_mask: st.closure_mask & nb,
-    conflict_mask: st.conflict_mask & nb,
+    cell_mask: mask256_clear(m: st.cell_mask, reg: reg),
+    obj_mask: mask256_clear(m: st.obj_mask, reg: reg),
+    closure_mask: mask256_clear(m: st.closure_mask, reg: reg),
+    conflict_mask: mask256_clear(m: st.conflict_mask, reg: reg),
   )
 }
 
@@ -76,7 +192,7 @@ fn set_reg_cell(in st: BlockState, in reg: u32) -> BlockState
   let c: BlockState = clear_reg_type(st: st, reg: reg)
   return BlockState(
     visited: c.visited,
-    cell_mask: c.cell_mask | bit64(reg),
+    cell_mask: mask256_set(m: c.cell_mask, reg: reg),
     obj_mask: c.obj_mask,
     closure_mask: c.closure_mask,
     conflict_mask: c.conflict_mask,
@@ -90,7 +206,7 @@ fn set_reg_obj(in st: BlockState, in reg: u32) -> BlockState
   return BlockState(
     visited: c.visited,
     cell_mask: c.cell_mask,
-    obj_mask: c.obj_mask | bit64(reg),
+    obj_mask: mask256_set(m: c.obj_mask, reg: reg),
     closure_mask: c.closure_mask,
     conflict_mask: c.conflict_mask,
   )
@@ -104,12 +220,25 @@ fn set_reg_closure(in st: BlockState, in reg: u32) -> BlockState
     visited: c.visited,
     cell_mask: c.cell_mask,
     obj_mask: c.obj_mask,
-    closure_mask: c.closure_mask | bit64(reg),
+    closure_mask: mask256_set(m: c.closure_mask, reg: reg),
     conflict_mask: c.conflict_mask,
   )
 }
 
-/// Monotone CFG join of two abstract `BlockState`s:
+fn set_reg_conflict(in st: BlockState, in reg: u32) -> BlockState
+  facets: no_gc
+{
+  let c: BlockState = clear_reg_type(st: st, reg: reg)
+  return BlockState(
+    visited: c.visited,
+    cell_mask: c.cell_mask,
+    obj_mask: c.obj_mask,
+    closure_mask: c.closure_mask,
+    conflict_mask: mask256_set(m: c.conflict_mask, reg: reg),
+  )
+}
+
+/// Monotone CFG join of two abstract 256-register `BlockState`s:
 /// - `Cell` merged with any non-`Cell` enters absorbing `Conflict`!
 /// - `Object` / `Closure` preserved iff BOTH predecessors agree (otherwise degrades to `Any`).
 fn join_block_state(in prev: BlockState, in inc: BlockState) -> BlockState
@@ -124,14 +253,14 @@ fn join_block_state(in prev: BlockState, in inc: BlockState) -> BlockState
       conflict_mask: inc.conflict_mask,
     )
   }
-  let cell_disagree: u64 = prev.cell_mask ^ inc.cell_mask
-  let new_conflict: u64 = prev.conflict_mask | inc.conflict_mask | cell_disagree
-  let not_conf: u64 = ~new_conflict
+  let cell_disagree: Mask256 = mask256_xor(a: prev.cell_mask, b: inc.cell_mask)
+  let new_conflict: Mask256 = mask256_or(a: mask256_or(a: prev.conflict_mask, b: inc.conflict_mask), b: cell_disagree)
+  let not_conf: Mask256 = mask256_not(a: new_conflict)
   return BlockState(
     visited: 1,
-    cell_mask: (prev.cell_mask & inc.cell_mask) & not_conf,
-    obj_mask: (prev.obj_mask & inc.obj_mask) & not_conf,
-    closure_mask: (prev.closure_mask & inc.closure_mask) & not_conf,
+    cell_mask: mask256_and(a: mask256_and(a: prev.cell_mask, b: inc.cell_mask), b: not_conf),
+    obj_mask: mask256_and(a: mask256_and(a: prev.obj_mask, b: inc.obj_mask), b: not_conf),
+    closure_mask: mask256_and(a: mask256_and(a: prev.closure_mask, b: inc.closure_mask), b: not_conf),
     conflict_mask: new_conflict,
   )
 }
@@ -139,7 +268,7 @@ fn join_block_state(in prev: BlockState, in inc: BlockState) -> BlockState
 fn block_state_changed(in a: BlockState, in b: BlockState) -> bool
   facets: no_gc
 {
-  return (a.visited != b.visited) || (a.cell_mask != b.cell_mask) || (a.obj_mask != b.obj_mask) || (a.closure_mask != b.closure_mask) || (a.conflict_mask != b.conflict_mask)
+  return (a.visited != b.visited) || mask256_ne(a: a.cell_mask, b: b.cell_mask) || mask256_ne(a: a.obj_mask, b: b.obj_mask) || mask256_ne(a: a.closure_mask, b: b.closure_mask) || mask256_ne(a: a.conflict_mask, b: b.conflict_mask)
 }
 
 fn read_jump_rel(in bytes: Slice[u8], in ins_abs: u32, in kind: u32, in off: u32) -> i32
@@ -158,7 +287,46 @@ fn read_jump_rel(in bytes: Slice[u8], in ins_abs: u32, in kind: u32, in off: u32
   return bytes.read_i32_le(p)
 }
 
-/// Stage 2b: Verify function `func_id` CFG reachability & heap-operand register lattice
+/// Check that no register in `[lo, hi)` holds `Cell` or `Conflict` (used for frame windows:
+/// `NewRestArray`, `Call`, `Construct`, `CallBuiltin`, and `CallBuiltin(415)` `CallSuperForward`).
+fn check_js_val_range(in st: BlockState, in lo: u32, in hi: u32) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  var r: u32 = lo
+  while r < hi {
+    if is_reg_cell_or_conflict(st: st, reg: r) {
+      fail IbcErr.CfgTypeConflict
+    }
+    r = r +% 1
+  }
+  return 0
+}
+
+/// Join `inc` into the pooled `BlockState` at `tgt_pc` and enqueue `tgt_pc` on change.
+fn join_and_enqueue(
+  inout states: Pool[BlockState],
+  in pc_handles: Arena[Handle[BlockState]],
+  inout worklist: Arena[u32],
+  in tgt_pc: u32,
+  in inc: BlockState,
+) -> u32
+  facets: no_gc, fail[IbcErr]
+{
+  if tgt_pc >= pc_handles.len {
+    fail IbcErr.InstJumpTarget
+  }
+  let th: Handle[BlockState] = pc_handles.get(tgt_pc)
+  let prev_t: BlockState = states.get(th)
+  let joined_t: BlockState = join_block_state(prev: prev_t, inc: inc)
+  if block_state_changed(a: prev_t, b: joined_t) {
+    states.update(th, joined_t)
+    let ok_p: bool = worklist.push(tgt_pc)
+    if !ok_p { fail IbcErr.ArenaOom }
+  }
+  return 0
+}
+
+/// Stage 2b: Verify function `func_id` CFG reachability & full 256-register heap-operand lattice
 /// using Tier-2 `Pool[BlockState]` + generational `Handle[BlockState]` + `Arena[u32]` worklist!
 /// Returns number of reachable CFG states processed on success.
 @export_abi
@@ -178,9 +346,8 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
     fail IbcErr.FuncCode
   }
 
-  // Allocate Tier-2 generational `Pool[BlockState]` (one pooled state per bytecode offset <= 4096)
-  // plus `Arena[Handle[BlockState]]` index map and `Arena[u32]` CFG worklist!
-  // All three containers auto-drop via elaborated `TypedIR` `DropLocal` on EVERY ok/fail exit!
+  // Allocate Tier-2 generational `Pool[BlockState]`, `Arena[Handle[BlockState]]`,
+  // `Arena[u32]` CFG worklist, and `Arena[ExcHandler]` — auto-dropped on EVERY ok/fail exit!
   var pool_cap: u32 = meta.code_len
   if pool_cap < 16 {
     pool_cap = 16
@@ -188,11 +355,19 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
   var states: Pool[BlockState] = pool_new(pool_cap)
   var pc_handles: Arena[Handle[BlockState]] = arena_new(CFG_ARENA_BUDGET)
   var worklist: Arena[u32] = arena_new(CFG_ARENA_BUDGET)
+  var handlers: Arena[ExcHandler] = arena_new(CFG_ARENA_BUDGET)
 
-  // Fast-path: if `meta.code_len > 4096` or function has upvalues/complex closures, skip fine-grained
-  // 64-reg lattice and return structural count (documented in `A2_SURFACE.md`).
+  let _nh: u32 = try collect_func_exc_handlers(
+    bytes: bytes,
+    hdr: hdr,
+    meta: meta,
+    func_id: func_id,
+    out_handlers: handlers,
+  )
+
   var pc_init: u32 = 0
-  let empty_st: BlockState = BlockState(visited: 0, cell_mask: 0, obj_mask: 0, closure_mask: 0, conflict_mask: 0)
+  let z: Mask256 = mask256_zero()
+  let empty_st: BlockState = BlockState(visited: 0, cell_mask: z, obj_mask: z, closure_mask: z, conflict_mask: z)
   while pc_init < meta.code_len {
     let h: Handle[BlockState] = states.insert(empty_st)
     if !states.is_live(h) {
@@ -206,11 +381,12 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
   }
 
   // Seed entry block (pc = 0) into Pool[BlockState] and Arena[u32] worklist!
-  if pc_handles.len == 0 {
+  let entry_pc: u32 = 0
+  if entry_pc >= pc_handles.len {
     return n_insts
   }
-  let entry_h: Handle[BlockState] = pc_handles.get(0)
-  states.update(entry_h, BlockState(visited: 1, cell_mask: 0, obj_mask: 0, closure_mask: 0, conflict_mask: 0))
+  let entry_h: Handle[BlockState] = pc_handles.get(entry_pc)
+  states.update(entry_h, BlockState(visited: 1, cell_mask: z, obj_mask: z, closure_mask: z, conflict_mask: z))
   let ok_w0: bool = worklist.push(0)
   if !ok_w0 {
     fail IbcErr.ArenaOom
@@ -246,6 +422,30 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
         fail IbcErr.InstTruncated
       }
       let is_term: u32 = (desc >> 4) & 1
+      let can_throw: u32 = (desc >> 29) & 1
+
+      // Propagate exception-handler CFG edges from pre-instruction state for catchable throwing ops!
+      if (handlers.len > 0) && (can_throw != 0) {
+        var hi: u32 = 0
+        while hi < handlers.len {
+          let eh: ExcHandler = handlers.get(hi)
+          if (pc >= eh.try_start) && (pc < eh.try_end) {
+            let exc_st: BlockState = clear_reg_type(st: st, reg: eh.exc_reg)
+            let _je: u32 = try join_and_enqueue(
+              states: states,
+              pc_handles: pc_handles,
+              worklist: worklist,
+              tgt_pc: eh.handler_pc,
+              inc: exc_st,
+            )
+          }
+          hi = hi +% 1
+        }
+      }
+
+      // Preserve pre-write state for `IterNext`/`IterNext8` taken (`done`) edge!
+      var pre_write_st: BlockState = st
+      var preserve_taken_state: bool = false
 
       // Transfer & check heap-operand register lattice via integer `match op` -> C11 `switch`!
       match op {
@@ -253,7 +453,7 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
           if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
           let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
           let cell_r: u32 = as_u32(bytes.at(ins_abs +% 2))
-          if (st.cell_mask & bit64(cell_r)) == 0 {
+          if !mask256_test(m: st.cell_mask, reg: cell_r) {
             fail IbcErr.CfgTypeConflict
           }
           st = clear_reg_type(st: st, reg: dst)
@@ -262,10 +462,10 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
           if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
           let cell_r: u32 = as_u32(bytes.at(ins_abs +% 1))
           let val_r: u32 = as_u32(bytes.at(ins_abs +% 2))
-          if (st.cell_mask & bit64(cell_r)) == 0 {
+          if !mask256_test(m: st.cell_mask, reg: cell_r) {
             fail IbcErr.CfgTypeConflict
           }
-          if ((st.cell_mask | st.conflict_mask) & bit64(val_r)) != 0 {
+          if is_reg_cell_or_conflict(st: st, reg: val_r) {
             fail IbcErr.CfgTypeConflict
           }
         }
@@ -273,7 +473,7 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
           if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
           let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
           let src: u32 = as_u32(bytes.at(ins_abs +% 2))
-          if ((st.cell_mask | st.conflict_mask) & bit64(src)) != 0 {
+          if is_reg_cell_or_conflict(st: st, reg: src) {
             fail IbcErr.CfgTypeConflict
           }
           st = set_reg_cell(st: st, reg: dst)
@@ -282,71 +482,181 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
           if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
           let obj_r: u32 = as_u32(bytes.at(ins_abs +% 1))
           let val_r: u32 = as_u32(bytes.at(ins_abs +% 3))
-          if (st.obj_mask & bit64(obj_r)) == 0 {
+          if !mask256_test(m: st.obj_mask, reg: obj_r) {
             fail IbcErr.CfgTypeConflict
           }
-          if ((st.cell_mask | st.conflict_mask) & bit64(val_r)) != 0 {
-            fail IbcErr.CfgTypeConflict
-          }
-        }
-        OP_SET_CLOSURE_UPVAL => {
-          if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
-          let cl_r: u32 = as_u32(bytes.at(ins_abs +% 1))
-          if (st.closure_mask & bit64(cl_r)) == 0 {
+          if is_reg_cell_or_conflict(st: st, reg: val_r) {
             fail IbcErr.CfgTypeConflict
           }
         }
-        OP_NEW_OBJECT | OP_NEW_OBJECT_BUF | OP_NEW_OBJECT_PROTO | OP_NEW_OBJECT_BUF8 => {
+        OP_NEW_OBJECT_PROTO => {
+          if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
+          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+          let proto_r: u32 = as_u32(bytes.at(ins_abs +% 2))
+          if is_reg_cell_or_conflict(st: st, reg: proto_r) {
+            fail IbcErr.CfgTypeConflict
+          }
+          st = set_reg_obj(st: st, reg: dst)
+        }
+        OP_NEW_OBJECT | OP_NEW_OBJECT_BUF | OP_NEW_OBJECT_BUF8 => {
           if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
           let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
           st = set_reg_obj(st: st, reg: dst)
         }
-        OP_NEW_CLOSURE | OP_NEW_CLOSURE1 | OP_NEW_CLOSURE0 | OP_NEW_CLOSURE0_8 | OP_NEW_CLOSURE8 | OP_NEW_CLOSURE1_8 => {
+        OP_SET_CLOSURE_UPVAL => {
+          if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
+          let cl_r: u32 = as_u32(bytes.at(ins_abs +% 1))
+          let val_r: u32 = as_u32(bytes.at(ins_abs +% 3))
+          if !mask256_test(m: st.closure_mask, reg: cl_r) {
+            fail IbcErr.CfgTypeConflict
+          }
+          if mask256_test(m: st.conflict_mask, reg: val_r) {
+            fail IbcErr.CfgTypeConflict
+          }
+        }
+        OP_NEW_CLOSURE1 => {
+          if (bytes.len - ins_abs) < 5 { fail IbcErr.InstTruncated }
+          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+          let uv_r: u32 = as_u32(bytes.at(ins_abs +% 4))
+          if mask256_test(m: st.conflict_mask, reg: uv_r) {
+            fail IbcErr.CfgTypeConflict
+          }
+          st = set_reg_closure(st: st, reg: dst)
+        }
+        OP_NEW_CLOSURE1_8 => {
+          if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
+          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+          let uv_r: u32 = as_u32(bytes.at(ins_abs +% 3))
+          if mask256_test(m: st.conflict_mask, reg: uv_r) {
+            fail IbcErr.CfgTypeConflict
+          }
+          st = set_reg_closure(st: st, reg: dst)
+        }
+        OP_NEW_CLOSURE | OP_NEW_CLOSURE0 | OP_NEW_CLOSURE0_8 | OP_NEW_CLOSURE8 => {
           if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
           let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
           st = set_reg_closure(st: st, reg: dst)
+        }
+        OP_GET_UPVALS => {
+          if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
+          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+          let cnt: u32 = as_u32(bytes.at(ins_abs +% 3))
+          var ui: u32 = 0
+          while ui < cnt {
+            st = clear_reg_type(st: st, reg: dst +% ui)
+            ui = ui +% 1
+          }
+        }
+        OP_NEW_REST_ARRAY => {
+          if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
+          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+          var start_r: u32 = as_u32(bytes.at(ins_abs +% 2))
+          if start_r > meta.num_regs {
+            start_r = meta.num_regs
+          }
+          let _cr: u32 = try check_js_val_range(st: st, lo: start_r, hi: meta.num_regs)
+          st = clear_reg_type(st: st, reg: dst)
+        }
+        OP_CALL | OP_CONSTRUCT => {
+          if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
+          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+          let base_r: u32 = as_u32(bytes.at(ins_abs +% 2))
+          let argc: u32 = as_u32(bytes.at(ins_abs +% 3))
+          let _cc: u32 = try check_js_val_range(st: st, lo: base_r, hi: base_r +% 2 +% argc)
+          st = clear_reg_type(st: st, reg: dst)
+        }
+        OP_CALL_BUILTIN => {
+          if (bytes.len - ins_abs) < 6 { fail IbcErr.InstTruncated }
+          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+          let bid: u32 = bytes.read_u16_le(ins_abs +% 2)
+          let base_r: u32 = as_u32(bytes.at(ins_abs +% 4))
+          let argc: u32 = as_u32(bytes.at(ins_abs +% 5))
+          if bid == 415 {
+            // CallSuperForward reads fp->regs[0..fp->argc]: prove no Cell/Conflict in any frame reg!
+            let _c415: u32 = try check_js_val_range(st: st, lo: 0, hi: meta.num_regs)
+          }
+          let _cb: u32 = try check_js_val_range(st: st, lo: base_r, hi: base_r +% argc)
+          st = clear_reg_type(st: st, reg: dst)
+        }
+        OP_ITER_NEXT | OP_ITER_NEXT8 => {
+          if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
+          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+          let iter_r: u32 = as_u32(bytes.at(ins_abs +% 2))
+          let next_r: u32 = as_u32(bytes.at(ins_abs +% 3))
+          if is_reg_cell_or_conflict(st: st, reg: iter_r) {
+            fail IbcErr.CfgTypeConflict
+          }
+          if is_reg_cell_or_conflict(st: st, reg: next_r) {
+            fail IbcErr.CfgTypeConflict
+          }
+          // Taken (`done`) branch does NOT write `dst` -> preserve pre-write state for jump target!
+          pre_write_st = st
+          preserve_taken_state = true
+          // Fallthrough (`not done`) writes JS value into `dst` -> clear `dst`!
+          st = clear_reg_type(st: st, reg: dst)
         }
         OP_MOV => {
           if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
           let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
           let src: u32 = as_u32(bytes.at(ins_abs +% 2))
-          let sb: u64 = bit64(src)
+          let is_cell: bool = mask256_test(m: st.cell_mask, reg: src)
+          let is_obj: bool = mask256_test(m: st.obj_mask, reg: src)
+          let is_cl: bool = mask256_test(m: st.closure_mask, reg: src)
+          let is_conf: bool = mask256_test(m: st.conflict_mask, reg: src)
           st = clear_reg_type(st: st, reg: dst)
-          if (st.cell_mask & sb) != 0 {
+          if is_cell {
             st = set_reg_cell(st: st, reg: dst)
-          } else if (st.obj_mask & sb) != 0 {
+          } else if is_obj {
             st = set_reg_obj(st: st, reg: dst)
-          } else if (st.closure_mask & sb) != 0 {
+          } else if is_cl {
             st = set_reg_closure(st: st, reg: dst)
-          } else if (st.conflict_mask & sb) != 0 {
-            st = BlockState(visited: st.visited, cell_mask: st.cell_mask, obj_mask: st.obj_mask, closure_mask: st.closure_mask, conflict_mask: st.conflict_mask | bit64(dst))
+          } else if is_conf {
+            st = set_reg_conflict(st: st, reg: dst)
           }
         }
         OP_RET | OP_THROW => {
           if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
           let val_r: u32 = as_u32(bytes.at(ins_abs +% 1))
-          if ((st.cell_mask | st.conflict_mask) & bit64(val_r)) != 0 {
+          if is_reg_cell_or_conflict(st: st, reg: val_r) {
             fail IbcErr.CfgTypeConflict
           }
         }
         _ => {
           let rmask: u32 = (desc >> 5) & 63
+          let dst_write: u32 = (desc >> 27) & 1
+          let dst_read: u32 = (desc >> 28) & 1
           if (rmask & 2) != 0 {
             if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
             let r2: u32 = as_u32(bytes.at(ins_abs +% 2))
-            if ((st.cell_mask | st.conflict_mask) & bit64(r2)) != 0 { fail IbcErr.CfgTypeConflict }
+            if is_reg_cell_or_conflict(st: st, reg: r2) { fail IbcErr.CfgTypeConflict }
           }
           if (rmask & 4) != 0 {
             if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
             let r3: u32 = as_u32(bytes.at(ins_abs +% 3))
-            if ((st.cell_mask | st.conflict_mask) & bit64(r3)) != 0 { fail IbcErr.CfgTypeConflict }
+            if is_reg_cell_or_conflict(st: st, reg: r3) { fail IbcErr.CfgTypeConflict }
+          }
+          if (rmask & 8) != 0 {
+            if (bytes.len - ins_abs) < 5 { fail IbcErr.InstTruncated }
+            let r4: u32 = as_u32(bytes.at(ins_abs +% 4))
+            if is_reg_cell_or_conflict(st: st, reg: r4) { fail IbcErr.CfgTypeConflict }
+          }
+          if (rmask & 16) != 0 {
+            if (bytes.len - ins_abs) < 6 { fail IbcErr.InstTruncated }
+            let r5: u32 = as_u32(bytes.at(ins_abs +% 5))
+            if is_reg_cell_or_conflict(st: st, reg: r5) { fail IbcErr.CfgTypeConflict }
+          }
+          if (rmask & 32) != 0 {
+            if (bytes.len - ins_abs) < 7 { fail IbcErr.InstTruncated }
+            let r6: u32 = as_u32(bytes.at(ins_abs +% 6))
+            if is_reg_cell_or_conflict(st: st, reg: r6) { fail IbcErr.CfgTypeConflict }
           }
           if (rmask & 1) != 0 {
             if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
             let r1: u32 = as_u32(bytes.at(ins_abs +% 1))
-            if (op >= 50) && (op <= 59) {
-              if ((st.cell_mask | st.conflict_mask) & bit64(r1)) != 0 { fail IbcErr.CfgTypeConflict }
-            } else {
+            if dst_read != 0 {
+              if is_reg_cell_or_conflict(st: st, reg: r1) { fail IbcErr.CfgTypeConflict }
+            }
+            if dst_write != 0 {
               st = clear_reg_type(st: st, reg: r1)
             }
           }
@@ -371,17 +681,17 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
       }
 
       if has_jmp {
-        if jmp_tgt >= pc_handles.len {
-          fail IbcErr.InstJumpTarget
+        var jmp_st: BlockState = st
+        if preserve_taken_state {
+          jmp_st = pre_write_st
         }
-        let th: Handle[BlockState] = pc_handles.get(jmp_tgt)
-        let prev_t: BlockState = states.get(th)
-        let joined_t: BlockState = join_block_state(prev: prev_t, inc: st)
-        if block_state_changed(a: prev_t, b: joined_t) {
-          states.update(th, joined_t)
-          let ok_p: bool = worklist.push(jmp_tgt)
-          if !ok_p { fail IbcErr.ArenaOom }
-        }
+        let _jj: u32 = try join_and_enqueue(
+          states: states,
+          pc_handles: pc_handles,
+          worklist: worklist,
+          tgt_pc: jmp_tgt,
+          inc: jmp_st,
+        )
       }
 
       if is_term != 0 {
@@ -390,14 +700,13 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
         let next_pc: u32 = pc +% blen
         if has_jmp && (next_pc < pc_handles.len) {
           // Conditional branch fallthrough joins into `next_pc` via Pool!
-          let nh: Handle[BlockState] = pc_handles.get(next_pc)
-          let prev_n: BlockState = states.get(nh)
-          let joined_n: BlockState = join_block_state(prev: prev_n, inc: st)
-          if block_state_changed(a: prev_n, b: joined_n) {
-            states.update(nh, joined_n)
-            let ok_n: bool = worklist.push(next_pc)
-            if !ok_n { fail IbcErr.ArenaOom }
-          }
+          let _jn: u32 = try join_and_enqueue(
+            states: states,
+            pc_handles: pc_handles,
+            worklist: worklist,
+            tgt_pc: next_pc,
+            inc: st,
+          )
           keep_going = false
         } else {
           pc = next_pc
