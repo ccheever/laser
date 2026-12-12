@@ -1,0 +1,815 @@
+// Target A2 (`LLP 0026.000 Step 11.1` — `9.2b`): 256-bit upvalue mask (`Mask256`), per-function
+// `UpvalDemands` (cell + value masks), compact 8-byte `RegSlot` (`mask_lo`/`mask_hi` -> immutable
+// side `Arena[Mask256]`, `0 = EMPTY`), semantic `slot_eq`, exact `verify_core.rs::join_reg_type_core`
+// lattice join, and 3-way operand checkers (`check_cell`, `check_js_val`, `check_not_uninit`)!
+//
+// Strict DAG position: `std.utf8 -> ibc_manifest -> ibc_header -> ibc_decode -> ibc_types -> ibc_cfg`
+// (zero circular imports, every file comfortably under 1,500 LOC, `100%` Lean-certified!).
+//
+// @ref LLP 0026.000#summary — Step 11.1 9.2b UpvalDemands & inst.closure_uninit lattice
+
+use ibc_header.{IbcErr, IbcHeaderView, U32_MAX, U32_LOW31_MASK}
+
+pub const TAG_ANY: u8 = 0
+pub const TAG_CELL: u8 = 1
+pub const TAG_OBJECT: u8 = 2
+pub const TAG_CLOSURE: u8 = 3
+pub const TAG_CONFLICT: u8 = 4
+pub const TAG_CONST_STR: u8 = 5
+pub const TAG_UPVAL: u8 = 6
+pub const TAG_MAYBE_UPVALS: u8 = 7
+pub const TAG_UNINIT_CLOSURE: u8 = 8
+
+pub const MAX_MASK_ARENA_SLOTS: u32 = 65535
+pub const MAX_SCC_TARGETS: u32 = 4096
+
+/// Directed dependency edge (`dep_fn` depends on `child_fn`'s demands).
+pub record DepEdge {
+  child_fn: u32
+  dep_fn: u32
+}
+
+/// Compact 8-byte per-register abstract type slot:
+/// - `TAG_CLOSURE`: `aux = fn_id`, `nuv = upval slot count`, `(mask_hi << 8) | mask_lo` = `cell_init` mask_id (`0 = EMPTY`)
+/// - `TAG_UPVAL`: `aux = upval_idx` (`0..=255`)
+/// - `TAG_MAYBE_UPVALS`: `(mask_hi << 8) | mask_lo` = non-empty `Mask256` mask_id (`1..=65535`)
+/// - `TAG_CONST_STR`: `aux = sid`
+/// - `TAG_UNINIT_CLOSURE`: absorbing top taint element
+pub record RegSlot {
+  tag: u8
+  nuv: u8
+  mask_lo: u8
+  mask_hi: u8
+  aux: u32
+}
+
+/// 256-bit upvalue bitset (`0..=255`) matching `ibex-bc/src/verify_core.rs::UpvalMask`.
+pub record Mask256 {
+  w0: u64
+  w1: u64
+  w2: u64
+  w3: u64
+}
+
+/// Per-function upvalue demand entry (`cell` vs `value` 256-bit masks) keyed by `fn_id`.
+pub record DemandEntry {
+  fn_id: u32
+  pad: u32
+  cell_w0: u64
+  cell_w1: u64
+  cell_w2: u64
+  cell_w3: u64
+  val_w0: u64
+  val_w1: u64
+  val_w2: u64
+  val_w3: u64
+}
+
+pub fn mask_empty() -> Mask256
+  facets: no_gc
+{
+  return Mask256(w0: 0, w1: 0, w2: 0, w3: 0)
+}
+
+pub fn mask_is_empty(in m: Mask256) -> bool
+  facets: no_gc
+{
+  return (m.w0 | m.w1 | m.w2 | m.w3) == 0
+}
+
+pub fn mask_eq(in a: Mask256, in b: Mask256) -> bool
+  facets: no_gc
+{
+  return (a.w0 == b.w0) && (a.w1 == b.w1) && (a.w2 == b.w2) && (a.w3 == b.w3)
+}
+
+pub fn mask_bitand(in a: Mask256, in b: Mask256) -> Mask256
+  facets: no_gc
+{
+  return Mask256(w0: a.w0 & b.w0, w1: a.w1 & b.w1, w2: a.w2 & b.w2, w3: a.w3 & b.w3)
+}
+
+pub fn mask_bitor(in a: Mask256, in b: Mask256) -> Mask256
+  facets: no_gc
+{
+  return Mask256(w0: a.w0 | b.w0, w1: a.w1 | b.w1, w2: a.w2 | b.w2, w3: a.w3 | b.w3)
+}
+
+pub fn mask_is_subset_of(in sub: Mask256, in sup: Mask256) -> bool
+  facets: no_gc
+{
+  let d0: u64 = sub.w0 & (~sup.w0)
+  let d1: u64 = sub.w1 & (~sup.w1)
+  let d2: u64 = sub.w2 & (~sup.w2)
+  let d3: u64 = sub.w3 & (~sup.w3)
+  return (d0 | d1 | d2 | d3) == 0
+}
+
+pub fn mask_contains(in m: Mask256, in idx: u32) -> bool
+  facets: no_gc
+{
+  let word: u32 = (idx >> 6) & 3
+  let bit: u64 = as_u64(1) << as_u64(idx & 63)
+  if word == 0 {
+    return (m.w0 & bit) != 0
+  }
+  if word == 1 {
+    return (m.w1 & bit) != 0
+  }
+  if word == 2 {
+    return (m.w2 & bit) != 0
+  }
+  return (m.w3 & bit) != 0
+}
+
+pub fn mask_with_bit(in m: Mask256, in idx: u32) -> Mask256
+  facets: no_gc
+{
+  let word: u32 = (idx >> 6) & 3
+  let bit: u64 = as_u64(1) << as_u64(idx & 63)
+  if word == 0 {
+    return Mask256(w0: m.w0 | bit, w1: m.w1, w2: m.w2, w3: m.w3)
+  }
+  if word == 1 {
+    return Mask256(w0: m.w0, w1: m.w1 | bit, w2: m.w2, w3: m.w3)
+  }
+  if word == 2 {
+    return Mask256(w0: m.w0, w1: m.w1, w2: m.w2 | bit, w3: m.w3)
+  }
+  return Mask256(w0: m.w0, w1: m.w1, w2: m.w2, w3: m.w3 | bit)
+}
+
+pub fn mask_singleton(in idx: u32) -> Mask256
+  facets: no_gc
+{
+  return mask_with_bit(m: mask_empty(), idx: idx)
+}
+
+pub fn demand_empty(in fn_id: u32) -> DemandEntry
+  facets: no_gc
+{
+  return DemandEntry(
+    fn_id: fn_id,
+    pad: 0,
+    cell_w0: 0,
+    cell_w1: 0,
+    cell_w2: 0,
+    cell_w3: 0,
+    val_w0: 0,
+    val_w1: 0,
+    val_w2: 0,
+    val_w3: 0,
+  )
+}
+
+pub fn demand_cell_mask(in d: DemandEntry) -> Mask256
+  facets: no_gc
+{
+  return Mask256(w0: d.cell_w0, w1: d.cell_w1, w2: d.cell_w2, w3: d.cell_w3)
+}
+
+pub fn demand_val_mask(in d: DemandEntry) -> Mask256
+  facets: no_gc
+{
+  return Mask256(w0: d.val_w0, w1: d.val_w1, w2: d.val_w2, w3: d.val_w3)
+}
+
+pub fn demand_from_masks(in fn_id: u32, in cell: Mask256, in val: Mask256) -> DemandEntry
+  facets: no_gc
+{
+  return DemandEntry(
+    fn_id: fn_id,
+    pad: 0,
+    cell_w0: cell.w0,
+    cell_w1: cell.w1,
+    cell_w2: cell.w2,
+    cell_w3: cell.w3,
+    val_w0: val.w0,
+    val_w1: val.w1,
+    val_w2: val.w2,
+    val_w3: val.w3,
+  )
+}
+
+pub fn demand_union(in a: DemandEntry, in b: DemandEntry) -> DemandEntry
+  facets: no_gc
+{
+  return DemandEntry(
+    fn_id: a.fn_id,
+    pad: 0,
+    cell_w0: a.cell_w0 | b.cell_w0,
+    cell_w1: a.cell_w1 | b.cell_w1,
+    cell_w2: a.cell_w2 | b.cell_w2,
+    cell_w3: a.cell_w3 | b.cell_w3,
+    val_w0: a.val_w0 | b.val_w0,
+    val_w1: a.val_w1 | b.val_w1,
+    val_w2: a.val_w2 | b.val_w2,
+    val_w3: a.val_w3 | b.val_w3,
+  )
+}
+
+pub fn demand_eq(in a: DemandEntry, in b: DemandEntry) -> bool
+  facets: no_gc
+{
+  return (a.cell_w0 == b.cell_w0)
+    && (a.cell_w1 == b.cell_w1)
+    && (a.cell_w2 == b.cell_w2)
+    && (a.cell_w3 == b.cell_w3)
+    && (a.val_w0 == b.val_w0)
+    && (a.val_w1 == b.val_w1)
+    && (a.val_w2 == b.val_w2)
+    && (a.val_w3 == b.val_w3)
+}
+
+pub fn demand_has_conflict(in d: DemandEntry) -> bool
+  facets: no_gc
+{
+  let c0: u64 = d.cell_w0 & d.val_w0
+  let c1: u64 = d.cell_w1 & d.val_w1
+  let c2: u64 = d.cell_w2 & d.val_w2
+  let c3: u64 = d.cell_w3 & d.val_w3
+  return (c0 | c1 | c2 | c3) != 0
+}
+
+/// Look up `DemandEntry` for `fn_id` inside `child_demands`, returning empty demands if absent.
+pub fn lookup_child_demand(in child_demands: Arena[DemandEntry], in fn_id: u32) -> DemandEntry
+  facets: fuel, no_gc
+{
+  var i: u32 = 0
+  while i < child_demands.len {
+    let e: DemandEntry = child_demands.get(i)
+    if e.fn_id == fn_id {
+      return e
+    }
+    i = i +% 1
+  }
+  return demand_empty(fn_id)
+}
+
+pub fn slot_any() -> RegSlot
+  facets: no_gc
+{
+  return RegSlot(tag: TAG_ANY, nuv: 0, mask_lo: 0, mask_hi: 0, aux: 0)
+}
+
+pub fn slot_cell() -> RegSlot
+  facets: no_gc
+{
+  return RegSlot(tag: TAG_CELL, nuv: 0, mask_lo: 0, mask_hi: 0, aux: 0)
+}
+
+pub fn slot_obj() -> RegSlot
+  facets: no_gc
+{
+  return RegSlot(tag: TAG_OBJECT, nuv: 0, mask_lo: 0, mask_hi: 0, aux: 0)
+}
+
+pub fn slot_conflict() -> RegSlot
+  facets: no_gc
+{
+  return RegSlot(tag: TAG_CONFLICT, nuv: 0, mask_lo: 0, mask_hi: 0, aux: 0)
+}
+
+pub fn slot_uninit_closure() -> RegSlot
+  facets: no_gc
+{
+  return RegSlot(tag: TAG_UNINIT_CLOSURE, nuv: 0, mask_lo: 0, mask_hi: 0, aux: 0)
+}
+
+pub fn slot_const_str(in sid: u32) -> RegSlot
+  facets: no_gc
+{
+  return RegSlot(tag: TAG_CONST_STR, nuv: 0, mask_lo: 0, mask_hi: 0, aux: sid)
+}
+
+pub fn slot_upval(in uv_idx: u32) -> RegSlot
+  facets: no_gc
+{
+  return RegSlot(tag: TAG_UPVAL, nuv: 0, mask_lo: 0, mask_hi: 0, aux: uv_idx & 255)
+}
+
+pub fn slot_mask_id(in s: RegSlot) -> u32
+  facets: no_gc
+{
+  return as_u32(s.mask_lo) | (as_u32(s.mask_hi) << 8)
+}
+
+pub fn slot_closure_with_mask_id(in fn_id: u32, in nuv: u8, in mask_id: u32) -> RegSlot
+  facets: no_gc
+{
+  let lo: u8 = as_u8(mask_id & 255)
+  let hi: u8 = as_u8((mask_id >> 8) & 255)
+  return RegSlot(tag: TAG_CLOSURE, nuv: nuv, mask_lo: lo, mask_hi: hi, aux: fn_id)
+}
+
+pub fn slot_maybe_upvals_with_mask_id(in mask_id: u32) -> RegSlot
+  facets: no_gc
+{
+  let lo: u8 = as_u8(mask_id & 255)
+  let hi: u8 = as_u8((mask_id >> 8) & 255)
+  return RegSlot(tag: TAG_MAYBE_UPVALS, nuv: 0, mask_lo: lo, mask_hi: hi, aux: 0)
+}
+
+/// Read the immutable `Mask256` referenced by `mask_id` (`0` = `Mask256::EMPTY`, `1..=len` -> `masks[id - 1]`).
+pub fn load_mask(in masks: Arena[Mask256], in mask_id: u32) -> Mask256
+  facets: no_gc
+{
+  if mask_id == 0 {
+    return mask_empty()
+  }
+  let idx: u32 = mask_id -% 1
+  if idx >= masks.len {
+    return mask_empty()
+  }
+  return masks.get(idx)
+}
+
+/// Push a new immutable `Mask256` into `masks`, returning `0` if empty without allocating!
+pub fn store_mask(inout masks: Arena[Mask256], in m: Mask256) -> u32
+  facets: no_gc, fail[IbcErr]
+{
+  if mask_is_empty(m) {
+    return 0
+  }
+  if masks.len >= MAX_MASK_ARENA_SLOTS {
+    fail IbcErr.FuncTooLarge
+  }
+  let ok_p: bool = masks.push(m)
+  if !ok_p {
+    fail IbcErr.ArenaOom
+  }
+  return masks.len
+}
+
+/// Semantic equality over `RegSlot` comparing `Mask256` contents (NEVER raw arena indices!).
+pub fn slot_eq_sem(in a: RegSlot, in b: RegSlot, in masks: Arena[Mask256]) -> bool
+  facets: no_gc
+{
+  if a.tag != b.tag {
+    return false
+  }
+  if a.tag == TAG_CLOSURE {
+    if (a.aux != b.aux) || (a.nuv != b.nuv) {
+      return false
+    }
+    let ma: u32 = slot_mask_id(a)
+    let mb: u32 = slot_mask_id(b)
+    if ma == mb {
+      return true
+    }
+    return mask_eq(a: load_mask(masks: masks, mask_id: ma), b: load_mask(masks: masks, mask_id: mb))
+  }
+  if a.tag == TAG_MAYBE_UPVALS {
+    let ma: u32 = slot_mask_id(a)
+    let mb: u32 = slot_mask_id(b)
+    if ma == mb {
+      return true
+    }
+    return mask_eq(a: load_mask(masks: masks, mask_id: ma), b: load_mask(masks: masks, mask_id: mb))
+  }
+  return (a.nuv == b.nuv) && (a.aux == b.aux)
+}
+
+/// True iff closure `s` has initialized every `cell` upvalue required by `child_demands[s.aux]`.
+pub fn is_closure_slot_initialized(
+  in s: RegSlot,
+  in masks: Arena[Mask256],
+  in child_demands: Arena[DemandEntry],
+) -> bool
+  facets: fuel, no_gc
+{
+  if s.tag != TAG_CLOSURE {
+    return true
+  }
+  let req_d: DemandEntry = lookup_child_demand(child_demands: child_demands, fn_id: s.aux)
+  let req_cell: Mask256 = demand_cell_mask(req_d)
+  if mask_is_empty(req_cell) {
+    return true
+  }
+  let ci: Mask256 = load_mask(masks: masks, mask_id: slot_mask_id(s))
+  return mask_is_subset_of(sub: req_cell, sup: ci)
+}
+
+/// Helper for `(initialized Closure, other)` / `(other, initialized Closure)` join arm (`verify_core.rs:903-926`).
+fn join_init_closure_with_other(in other: RegSlot, inout masks: Arena[Mask256]) -> RegSlot
+  facets: no_gc, fail[IbcErr]
+{
+  if (other.tag == TAG_CELL) || (other.tag == TAG_CONFLICT) {
+    return slot_conflict()
+  }
+  if other.tag == TAG_UPVAL {
+    let mid: u32 = try store_mask(masks: masks, m: mask_singleton(other.aux))
+    return slot_maybe_upvals_with_mask_id(mid)
+  }
+  if other.tag == TAG_MAYBE_UPVALS {
+    return other
+  }
+  return slot_any()
+}
+
+/// Monotone lattice join pinned 1-to-1 to `ibex-bc/src/verify_types.rs::join_reg_type` +
+/// `ibex-bc/src/verify_core.rs::join_reg_type_core` (lines 872-960)!
+/// Preserves the `a == b` equality shortcut FIRST (so identical uninit closures stay `Closure`),
+/// and avoids allocating a new `Mask256` whenever the resulting mask equals `a` or `b` or `EMPTY`.
+pub fn join_reg_slot_92b(
+  in a: RegSlot,
+  in b: RegSlot,
+  inout masks: Arena[Mask256],
+  in child_demands: Arena[DemandEntry],
+) -> RegSlot
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  if slot_eq_sem(a: a, b: b, masks: masks) {
+    return a
+  }
+  if (a.tag == TAG_UNINIT_CLOSURE) || (b.tag == TAG_UNINIT_CLOSURE) {
+    return slot_uninit_closure()
+  }
+  if (a.tag == TAG_CLOSURE) && (b.tag == TAG_CLOSURE) {
+    if (a.aux == b.aux) && (a.nuv == b.nuv) {
+      let c1: Mask256 = load_mask(masks: masks, mask_id: slot_mask_id(a))
+      let c2: Mask256 = load_mask(masks: masks, mask_id: slot_mask_id(b))
+      let inter: Mask256 = mask_bitand(a: c1, b: c2)
+      if mask_eq(a: inter, b: c1) {
+        return a
+      }
+      if mask_eq(a: inter, b: c2) {
+        return b
+      }
+      let mid: u32 = try store_mask(masks: masks, m: inter)
+      return slot_closure_with_mask_id(fn_id: a.aux, nuv: a.nuv, mask_id: mid)
+    }
+    let a_init: bool = is_closure_slot_initialized(s: a, masks: masks, child_demands: child_demands)
+    let b_init: bool = is_closure_slot_initialized(s: b, masks: masks, child_demands: child_demands)
+    if a_init && b_init {
+      return slot_any()
+    }
+    return slot_uninit_closure()
+  }
+  if a.tag == TAG_CLOSURE {
+    let a_init: bool = is_closure_slot_initialized(s: a, masks: masks, child_demands: child_demands)
+    if !a_init {
+      return slot_uninit_closure()
+    }
+    return try join_init_closure_with_other(other: b, masks: masks)
+  }
+  if b.tag == TAG_CLOSURE {
+    let b_init: bool = is_closure_slot_initialized(s: b, masks: masks, child_demands: child_demands)
+    if !b_init {
+      return slot_uninit_closure()
+    }
+    return try join_init_closure_with_other(other: a, masks: masks)
+  }
+  if (a.tag == TAG_CONFLICT) || (b.tag == TAG_CONFLICT) {
+    return slot_conflict()
+  }
+  if (a.tag == TAG_CELL) && (b.tag == TAG_CELL) {
+    return slot_cell()
+  }
+  if (a.tag == TAG_CELL) || (b.tag == TAG_CELL) {
+    return slot_conflict()
+  }
+  if (a.tag == TAG_UPVAL) && (b.tag == TAG_UPVAL) {
+    if a.aux == b.aux {
+      return a
+    }
+    let m: Mask256 = mask_with_bit(m: mask_singleton(a.aux), idx: b.aux)
+    let mid: u32 = try store_mask(masks: masks, m: m)
+    return slot_maybe_upvals_with_mask_id(mid)
+  }
+  if (a.tag == TAG_MAYBE_UPVALS) && (b.tag == TAG_MAYBE_UPVALS) {
+    let m1: Mask256 = load_mask(masks: masks, mask_id: slot_mask_id(a))
+    let m2: Mask256 = load_mask(masks: masks, mask_id: slot_mask_id(b))
+    let uni: Mask256 = mask_bitor(a: m1, b: m2)
+    if mask_eq(a: uni, b: m1) {
+      return a
+    }
+    if mask_eq(a: uni, b: m2) {
+      return b
+    }
+    let mid: u32 = try store_mask(masks: masks, m: uni)
+    return slot_maybe_upvals_with_mask_id(mid)
+  }
+  if (a.tag == TAG_MAYBE_UPVALS) && (b.tag == TAG_UPVAL) {
+    let m1: Mask256 = load_mask(masks: masks, mask_id: slot_mask_id(a))
+    if mask_contains(m: m1, idx: b.aux) {
+      return a
+    }
+    let mid: u32 = try store_mask(masks: masks, m: mask_with_bit(m: m1, idx: b.aux))
+    return slot_maybe_upvals_with_mask_id(mid)
+  }
+  if (a.tag == TAG_UPVAL) && (b.tag == TAG_MAYBE_UPVALS) {
+    let m2: Mask256 = load_mask(masks: masks, mask_id: slot_mask_id(b))
+    if mask_contains(m: m2, idx: a.aux) {
+      return b
+    }
+    let mid: u32 = try store_mask(masks: masks, m: mask_with_bit(m: m2, idx: a.aux))
+    return slot_maybe_upvals_with_mask_id(mid)
+  }
+  if a.tag == TAG_UPVAL {
+    let mid: u32 = try store_mask(masks: masks, m: mask_singleton(a.aux))
+    return slot_maybe_upvals_with_mask_id(mid)
+  }
+  if b.tag == TAG_UPVAL {
+    let mid: u32 = try store_mask(masks: masks, m: mask_singleton(b.aux))
+    return slot_maybe_upvals_with_mask_id(mid)
+  }
+  if a.tag == TAG_MAYBE_UPVALS {
+    return a
+  }
+  if b.tag == TAG_MAYBE_UPVALS {
+    return b
+  }
+  if (a.tag == TAG_OBJECT) && (b.tag == TAG_OBJECT) {
+    return slot_obj()
+  }
+  if (a.tag == TAG_CONST_STR) && (b.tag == TAG_CONST_STR) {
+    if a.aux == b.aux {
+      return a
+    }
+    return slot_any()
+  }
+  return slot_any()
+}
+
+/// `check_js_val` pinned 1-to-1 to `verify_types.rs:382-424` + `verify_core.rs:744-776`.
+/// Updates `my_demands` in place (accumulating `value` demands and rejecting `cell & value` conflicts).
+pub fn check_js_val_slot(
+  in s: RegSlot,
+  in masks: Arena[Mask256],
+  in child_demands: Arena[DemandEntry],
+  in enforce_complete: bool,
+  inout my_demands: DemandEntry,
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  if (s.tag == TAG_ANY) || (s.tag == TAG_OBJECT) || (s.tag == TAG_CONST_STR) {
+    return 0
+  }
+  if s.tag == TAG_UPVAL {
+    let c_mask: Mask256 = demand_cell_mask(my_demands)
+    if mask_contains(m: c_mask, idx: s.aux) {
+      fail IbcErr.InstUpvalType
+    }
+    let next_v: Mask256 = mask_with_bit(m: demand_val_mask(my_demands), idx: s.aux)
+    my_demands = demand_from_masks(fn_id: my_demands.fn_id, cell: c_mask, val: next_v)
+    return 0
+  }
+  if s.tag == TAG_MAYBE_UPVALS {
+    let c_mask: Mask256 = demand_cell_mask(my_demands)
+    let sm: Mask256 = load_mask(masks: masks, mask_id: slot_mask_id(s))
+    if !mask_is_empty(mask_bitand(a: c_mask, b: sm)) {
+      fail IbcErr.InstUpvalType
+    }
+    let next_v: Mask256 = mask_bitor(a: demand_val_mask(my_demands), b: sm)
+    my_demands = demand_from_masks(fn_id: my_demands.fn_id, cell: c_mask, val: next_v)
+    return 0
+  }
+  if (s.tag == TAG_CELL) || (s.tag == TAG_CONFLICT) {
+    fail IbcErr.InstCellEscape
+  }
+  if s.tag == TAG_UNINIT_CLOSURE {
+    fail IbcErr.InstClosureUninit
+  }
+  if s.tag == TAG_CLOSURE {
+    if enforce_complete && (!is_closure_slot_initialized(s: s, masks: masks, child_demands: child_demands)) {
+      fail IbcErr.InstClosureUninit
+    }
+    return 0
+  }
+  return 0
+}
+
+/// `check_cell` pinned 1-to-1 to `verify_types.rs:426-442` + `verify_core.rs::check_cell_operand_kind`.
+pub fn check_cell_slot(in s: RegSlot, inout my_demands: DemandEntry) -> u32
+  facets: no_gc, fail[IbcErr]
+{
+  if s.tag == TAG_CELL {
+    return 0
+  }
+  if s.tag == TAG_UPVAL {
+    let v_mask: Mask256 = demand_val_mask(my_demands)
+    if mask_contains(m: v_mask, idx: s.aux) {
+      fail IbcErr.InstUpvalType
+    }
+    let next_c: Mask256 = mask_with_bit(m: demand_cell_mask(my_demands), idx: s.aux)
+    my_demands = demand_from_masks(fn_id: my_demands.fn_id, cell: next_c, val: v_mask)
+    return 0
+  }
+  fail IbcErr.InstCellType
+}
+
+/// `check_not_uninit` pinned 1-to-1 to `verify_types.rs:444-470` (used for un-demanded closure slots!).
+pub fn check_not_uninit_slot(
+  in s: RegSlot,
+  in masks: Arena[Mask256],
+  in child_demands: Arena[DemandEntry],
+  in enforce_complete: bool,
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  if s.tag == TAG_CONFLICT {
+    fail IbcErr.InstCellEscape
+  }
+  if s.tag == TAG_UNINIT_CLOSURE {
+    fail IbcErr.InstClosureUninit
+  }
+  if s.tag == TAG_CLOSURE {
+    if enforce_complete && (!is_closure_slot_initialized(s: s, masks: masks, child_demands: child_demands)) {
+      fail IbcErr.InstClosureUninit
+    }
+  }
+  return 0
+}
+
+/// Apply the 3-way closure capture rule (`verify_types.rs:768-780, 808-819`) for slot `uv_idx`
+/// of closure `target_fn` receiving `val_s`, returning the updated `cell_init` `mask_id` (immutable!).
+pub fn apply_closure_capture(
+  in target_fn: u32,
+  in uv_idx: u32,
+  in prev_mask_id: u32,
+  in val_s: RegSlot,
+  inout masks: Arena[Mask256],
+  in child_demands: Arena[DemandEntry],
+  in enforce_complete: bool,
+  inout my_demands: DemandEntry,
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  let req: DemandEntry = lookup_child_demand(child_demands: child_demands, fn_id: target_fn)
+  let req_c: Mask256 = demand_cell_mask(req)
+  let req_v: Mask256 = demand_val_mask(req)
+  var should_set: bool = false
+  if mask_contains(m: req_c, idx: uv_idx) {
+    let _cc: u32 = try check_cell_slot(s: val_s, my_demands: my_demands)
+    should_set = true
+  } else if mask_contains(m: req_v, idx: uv_idx) {
+    let _cj: u32 = try check_js_val_slot(
+      s: val_s,
+      masks: masks,
+      child_demands: child_demands,
+      enforce_complete: enforce_complete,
+      my_demands: my_demands,
+    )
+  } else {
+    let _cn: u32 = try check_not_uninit_slot(
+      s: val_s,
+      masks: masks,
+      child_demands: child_demands,
+      enforce_complete: enforce_complete,
+    )
+    if val_s.tag == TAG_CELL {
+      should_set = true
+    }
+  }
+  if !should_set {
+    return prev_mask_id
+  }
+  let cur_m: Mask256 = load_mask(masks: masks, mask_id: prev_mask_id)
+  if mask_contains(m: cur_m, idx: uv_idx) {
+    return prev_mask_id
+  }
+  return try store_mask(masks: masks, m: mask_with_bit(m: cur_m, idx: uv_idx))
+}
+
+pub fn find_u32_in_arena(in arr: Arena[u32], in needle: u32) -> u32
+  facets: fuel, no_gc
+{
+  var i: u32 = 0
+  while i < arr.len {
+    if arr.get(i) == needle {
+      return i
+    }
+    i = i +% 1
+  }
+  return U32_MAX
+}
+
+pub fn find_demand_idx(in arr: Arena[DemandEntry], in fn_id: u32) -> u32
+  facets: fuel, no_gc
+{
+  var i: u32 = 0
+  while i < arr.len {
+    let e: DemandEntry = arr.get(i)
+    if e.fn_id == fn_id {
+      return i
+    }
+    i = i +% 1
+  }
+  return U32_MAX
+}
+
+pub fn upsert_demand(inout arr: Arena[DemandEntry], in entry: DemandEntry) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  let idx: u32 = find_demand_idx(arr: arr, fn_id: entry.fn_id)
+  if idx < arr.len {
+    arr.set(idx, entry)
+    return idx
+  }
+  let ok_p: bool = arr.push(entry)
+  if !ok_p { fail IbcErr.ArenaOom }
+  return arr.len -% 1
+}
+
+/// Sort `arr` in descending `u32` order (`verify_types.rs:157`: inner closures first -> 1 pass on DAGs!).
+pub fn sort_u32_desc(inout arr: Arena[u32]) -> u32
+  facets: fuel, no_gc
+{
+  var i: u32 = 1
+  while i < arr.len {
+    let key: u32 = arr.get(i)
+    var j: u32 = i
+    while j > 0 {
+      let prev_idx: u32 = j -% 1
+      if prev_idx >= arr.len { break }
+      let prev_v: u32 = arr.get(prev_idx)
+      if prev_v >= key { break }
+      if j < arr.len {
+        arr.set(j, prev_v)
+      }
+      j = prev_idx
+    }
+    if j < arr.len {
+      arr.set(j, key)
+    }
+    i = i +% 1
+  }
+  return 0
+}
+
+pub fn fn_has_upvalues(in bytes: Slice[u8], in hdr: IbcHeaderView, in fn_id: u32) -> bool
+  facets: no_gc
+{
+  if fn_id >= hdr.num_functions {
+    return false
+  }
+  let small_off: u32 = hdr.funcs_off +% (fn_id *% 12)
+  if (small_off > bytes.len) || ((bytes.len - small_off) < 12) {
+    return false
+  }
+  let w0: u32 = bytes.read_u32_le(small_off)
+  let w2: u32 = bytes.read_u32_le(small_off +% 8)
+  if (w0 & 0x8000_0000) == 0 {
+    return ((w2 >> 14) & 63) > 0
+  }
+  let ov_hdr_off: u32 = hdr.funcs_off +% (hdr.num_functions *% 12)
+  if (ov_hdr_off > bytes.len) || ((bytes.len - ov_hdr_off) < 4) {
+    return false
+  }
+  let ov_count: u32 = bytes.read_u32_le(ov_hdr_off)
+  let ov_idx: u32 = w0 & U32_LOW31_MASK
+  if ov_idx >= ov_count {
+    return false
+  }
+  let off: u32 = (ov_hdr_off +% 4) +% (ov_idx *% 28)
+  if (off > bytes.len) || ((bytes.len - off) < 20) {
+    return false
+  }
+  return bytes.read_u16_le(off +% 18) > 0
+}
+
+pub fn enqueue_scc_node(
+  in fn_id: u32,
+  inout wl_nodes: Arena[u32],
+  inout wl_in: Arena[u8],
+  inout wl_queue: Arena[u32],
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  let idx: u32 = find_u32_in_arena(arr: wl_nodes, needle: fn_id)
+  if idx < wl_in.len {
+    if wl_in.get(idx) == 0 {
+      wl_in.set(idx, 1)
+      let ok_q: bool = wl_queue.push(fn_id)
+      if !ok_q { fail IbcErr.ArenaOom }
+    }
+    return 0
+  }
+  if wl_nodes.len >= MAX_SCC_TARGETS {
+    fail IbcErr.FuncTooLarge
+  }
+  let ok_n: bool = wl_nodes.push(fn_id)
+  let ok_i: bool = wl_in.push(1)
+  let ok_q: bool = wl_queue.push(fn_id)
+  if (!ok_n) || (!ok_i) || (!ok_q) { fail IbcErr.ArenaOom }
+  return 0
+}
+
+pub fn mark_scc_dequeued(in fn_id: u32, in wl_nodes: Arena[u32], inout wl_in: Arena[u8]) -> u32
+  facets: fuel, no_gc
+{
+  let idx: u32 = find_u32_in_arena(arr: wl_nodes, needle: fn_id)
+  if idx < wl_in.len {
+    wl_in.set(idx, 0)
+  }
+  return 0
+}
+
+pub fn push_dep_edge(inout dep_edges: Arena[DepEdge], in child_fn: u32, in dep_fn: u32) -> u32
+  facets: no_gc, fail[IbcErr]
+{
+  let ok_e: bool = dep_edges.push(DepEdge(child_fn: child_fn, dep_fn: dep_fn))
+  if !ok_e { fail IbcErr.ArenaOom }
+  return 0
+}

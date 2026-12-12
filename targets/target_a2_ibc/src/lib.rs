@@ -641,6 +641,7 @@ mod tests {
             .arg(manifest_dir.join("generated/ibc_manifest.c"))
             .arg(manifest_dir.join("generated/ibc_header.c"))
             .arg(manifest_dir.join("generated/ibc_decode.c"))
+            .arg(manifest_dir.join("generated/ibc_types.c"))
             .arg(manifest_dir.join("generated/ibc_cfg.c"))
             .arg(&driver_c)
             .arg("-o")

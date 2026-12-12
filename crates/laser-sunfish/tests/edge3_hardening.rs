@@ -353,6 +353,7 @@ fn step_60a_zero_warning_c11_dual_compiler_and_witness_bug_regressions() {
         ("targets/target_a2_ibc/laser/ibc_manifest.lsr", false),
         ("targets/target_a2_ibc/laser/ibc_decode.lsr", false),
         ("targets/target_a2_ibc/laser/ibc_header.lsr", false),
+        ("targets/target_a2_ibc/laser/ibc_types.lsr", false),
         ("targets/target_a2_ibc/laser/ibc_cfg.lsr", false),
         ("targets/target_a3_dispatch/laser/dispatch_arith_laser.lsr", true),
         ("targets/target_b_edge_router/laser/http1_parse.lsr", false),
@@ -680,6 +681,7 @@ fn step_80_generated_a1_and_a2_artifacts_match_lean_masked_sources_and_hide_test
         ("targets/target_a2_ibc/generated/ibc_manifest.h", "ibex_bc_"),
         ("targets/target_a2_ibc/generated/ibc_header.h", "ibex_bc_"),
         ("targets/target_a2_ibc/generated/ibc_decode.h", "ibex_bc_"),
+        ("targets/target_a2_ibc/generated/ibc_types.h", "ibex_bc_"),
         ("targets/target_a2_ibc/generated/ibc_cfg.h", "ibex_bc_"),
         ("targets/target_a3_dispatch/generated/dispatch_arith_laser.h", "laser_"),
         ("targets/target_b_edge_router/generated/std.fmt_bytes.h", "laser_"),
@@ -921,7 +923,12 @@ fn step_101_multi_consumer_symbol_prefix_cas_isolation_whole_archive_link_and_he
     let a1_gen = root.join("targets/target_a1_seam/generated");
     let a2_gen = root.join("targets/target_a2_ibc/generated");
     let lib_a1 = build_archive(&a1_gen, &["std.utf8", "ascii_simd", "ibsl_v1", "seam_tokens"], "a1_seam", "ibex_seam_");
-    let lib_a2 = build_archive(&a2_gen, &["std.utf8", "ibc_manifest", "ibc_header", "ibc_decode", "ibc_cfg"], "a2_bc", "ibex_bc_");
+    let lib_a2 = build_archive(
+        &a2_gen,
+        &["std.utf8", "ibc_manifest", "ibc_header", "ibc_decode", "ibc_types", "ibc_cfg"],
+        "a2_bc",
+        "ibex_bc_",
+    );
 
     // ------------------------------------------------------------------
     // 3. Co-include BOTH `a1/std.utf8.h` + `a1/ibsl_v1.h` AND `a2/std.utf8.h` + `a2/ibc_header.h`

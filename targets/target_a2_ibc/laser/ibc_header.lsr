@@ -91,6 +91,12 @@ pub sum IbcErr {
   DebugFlags,
   ManifestTruncated,
   ObjTmplKey,
+  InstCellType,
+  InstCellEscape,
+  InstUpvalType,
+  InstClosureUninit,
+  InstClosureType,
+  InstObjectType,
 }
 
 @export_abi
