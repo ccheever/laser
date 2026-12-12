@@ -3,7 +3,9 @@
 //!
 //! @ref LLP 0011.000#3-canonical-typedir--hazelnut-total-elaboration — TypedIR crate
 
+pub mod aggregates;
 pub mod builtins;
+mod constructors;
 pub mod drops;
 pub mod elaborate;
 mod elaborate_calls;
@@ -13,9 +15,14 @@ pub mod ir;
 pub mod laws;
 mod laws_audit;
 pub mod module_graph;
+mod moves;
 pub mod site_ids;
 pub mod types;
 
+#[cfg(test)]
+mod ownership_tests;
+
+pub use aggregates::{Aggregate, TypeDefs};
 pub use builtins::{lookup_pure_builtin, pure_builtin_int_bounds, PureBuiltinSpec, PURE_BUILTINS};
 pub use drops::insert_explicit_drops;
 pub use elaborate::{elaborate_source, elaborate_source_with_imports};

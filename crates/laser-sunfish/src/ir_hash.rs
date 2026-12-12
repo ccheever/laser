@@ -5,6 +5,37 @@ use std::fmt::Write as _;
 
 use laser_ir::*;
 
+/// Hash aggregate layouts AND compositional ownership kinds so any payload/ownership edit
+/// invalidates Sunfish CAS even when byte size is unchanged (`LLP 0031.000` Step 16.2).
+pub(crate) fn hash_aggregates(module: &IrModule, public_only: bool, out: &mut String) {
+    for r in &module.records {
+        if public_only && !r.is_pub && !r.export_abi {
+            continue;
+        }
+        let _ = writeln!(
+            out,
+            "rec:{}:{:?}:sz={}:al={}:{:?}",
+            r.name, r.layout_kind, r.size, r.align, r.ownership
+        );
+        for f in &r.fields {
+            let _ = writeln!(out, "  f:{}:{:?}:off={}", f.name, f.ty, f.offset);
+        }
+    }
+    for s in &module.sums {
+        if public_only && !s.is_pub {
+            continue;
+        }
+        let _ = writeln!(
+            out,
+            "sum:{}:sz={}:al={}:{:?}",
+            s.name, s.size, s.align, s.ownership
+        );
+        for v in &s.variants {
+            let _ = writeln!(out, "  v:{}:{}:{:?}", v.tag, v.name, v.fields);
+        }
+    }
+}
+
 pub(crate) fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
     match st {
         IrStmt::Let { dst, value, .. } => {
@@ -488,6 +519,17 @@ pub(crate) fn hash_pure_canonical(e: &PureExpr, out: &mut String) {
         }
         PureExpr::SliceLen { slice, .. } => {
             let _ = write!(out, "len(l{})", slice.0);
+        }
+        PureExpr::RecordLit { fields, .. } | PureExpr::SumLit { fields, .. } => {
+            let _ = write!(out, "ctor({:?}", e.ty());
+            if let PureExpr::SumLit { variant, .. } = e {
+                let _ = write!(out, ".{variant}");
+            }
+            for field in fields {
+                out.push(',');
+                hash_pure_canonical(field, out);
+            }
+            out.push(')');
         }
         PureExpr::FieldGet {
             base, field_idx, ..

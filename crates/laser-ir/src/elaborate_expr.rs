@@ -237,14 +237,25 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 // Check unit sum variant `SumName.Variant`!
                 if let Expr::Ident(sname, _) = base.as_ref() {
                     if let Some(&sid) = self.elab.sum_by_name.get(sname) {
-                        if let Some(vdef) = self.elab.sums[sid.0 as usize]
+                        if let Some((tag, arity)) = self.elab.sums[sid.0 as usize]
                             .variants
                             .iter()
                             .find(|v| v.name == *field)
+                            .map(|v| (v.tag, v.fields.len()))
                         {
+                            if arity != 0 {
+                                self.elab.err(
+                                    "LSR0106",
+                                    *span,
+                                    format!(
+                                        "variant `{sname}.{field}` expects {arity} argument(s)"
+                                    ),
+                                    None,
+                                );
+                            }
                             return PureExpr::SumLit {
                                 sum: sid,
-                                variant: vdef.tag,
+                                variant: tag,
                                 fields: Vec::new(),
                                 span: *span,
                             };
@@ -269,7 +280,20 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         if let PureExpr::Local(lid, _, _) = b {
                             PureExpr::SliceLen { slice: lid, span: *span }
                         } else {
-                            PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span: *span }
+                            // Keep nested `t.writer.cap` rooted through a `BuiltinCall` so Tier-0
+                            // `check_expr_reads` checks liveness of `t` (preventing silent `Ty::Hole`
+                            // bypass of use-after-move on nested owned fields!).
+                            let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::U32), *span);
+                            out.push(IrStmt::BuiltinCall {
+                                dst: Some(dst),
+                                name: "__frame_cap".to_owned(),
+                                args: vec![(ParamMode::In, b)],
+                                on_err_drops: Vec::new(),
+                                requires_unchecked: false,
+                                site_id: 0,
+                                span: *span,
+                            });
+                            PureExpr::Local(dst, Ty::Scalar(ScalarTy::U32), *span)
                         }
                     }
                     Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_)

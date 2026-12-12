@@ -122,6 +122,9 @@ pub fn emit_c_header_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
         );
     }
     for r in &module.records {
+        if r.ownership != OwnershipKind::Copy {
+            continue;
+        }
         // Emit every record referenced in exported function signatures (including imported records!),
         // not just locally `pub` records, so multi-module `.rs` bindings compile standalone!
         let used_in_export = module.functions.iter().any(|f| {
@@ -250,6 +253,9 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
     );
 
     for r in &module.records {
+        if r.ownership != OwnershipKind::Copy {
+            continue;
+        }
         // Emit every record referenced in exported function signatures (including imported records!),
         // not just locally `pub` records, so multi-module `.rs` bindings compile standalone!
         let used_in_export = module.functions.iter().any(|f| {
@@ -317,9 +323,24 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
         }
     }
 
+    // Only skip Rust FFI generation for functions whose signature directly passes or returns
+    // an owned `Record` or `Sum` (which has no `#[derive(Copy)]` Rust struct mirror). Bare
+    // `Arena`/`Pool` `inout` params map to `*mut u64` inside `pub unsafe fn` as on `main`!
+    let needs_owned_aggregate_mirror = |f: &IrFunction| {
+        let defs = module.type_defs();
+        let is_owned_agg = |ty: Ty| {
+            matches!(ty, Ty::Record(_) | Ty::Sum(_))
+                && defs.ownership(ty) != OwnershipKind::Copy
+        };
+        is_owned_agg(f.ret_ty)
+            || f.params
+                .iter()
+                .any(|id| is_owned_agg(f.locals[id.0 as usize].ty))
+    };
+
     rs.push_str("unsafe extern \"C\" {\n");
     for f in &module.functions {
-        if f.export_abi {
+        if f.export_abi && !needs_owned_aggregate_mirror(f) {
             let _ = write!(rs, "    pub fn {symbol_prefix}{}(", f.name);
             let mut first = true;
             for &pid in &f.params {
@@ -352,7 +373,7 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
     rs.push_str("}\n\n");
 
     for f in &module.functions {
-        if !f.export_abi {
+        if !f.export_abi || needs_owned_aggregate_mirror(f) {
             continue;
         }
         let class1_safe = is_class1_safe_export(f, module);
@@ -446,26 +467,27 @@ fn is_class1_safe_export(f: &IrFunction, module: &IrModule) -> bool {
     if f.facets.may_gc || f.facets.raw {
         return false;
     }
+    let defs = module.type_defs();
     let param_ok = f.params.iter().all(|pid| {
         let ty = f.locals[pid.0 as usize].ty;
-        is_class1_param_ty(ty, &module.records)
+        is_class1_param_ty(ty, defs)
     });
-    let ret_ok = is_class1_ret_ty(f.ret_ty, &module.records);
+    let ret_ok = is_class1_ret_ty(f.ret_ty, defs);
     param_ok && ret_ok
 }
 
-fn is_class1_param_ty(ty: Ty, records: &[RecordDef]) -> bool {
+fn is_class1_param_ty(ty: Ty, defs: TypeDefs<'_>) -> bool {
     match ty {
         Ty::Scalar(_) | Ty::Slice { .. } | Ty::SlabView(_) => true,
-        Ty::Record(_) => ty.ownership_in(records) == OwnershipKind::Copy,
+        Ty::Record(_) => defs.ownership(ty) == OwnershipKind::Copy,
         _ => false,
     }
 }
 
-fn is_class1_ret_ty(ty: Ty, records: &[RecordDef]) -> bool {
+fn is_class1_ret_ty(ty: Ty, defs: TypeDefs<'_>) -> bool {
     match ty {
         Ty::Scalar(_) => true,
-        Ty::Record(_) => ty.ownership_in(records) == OwnershipKind::Copy,
+        Ty::Record(_) => defs.ownership(ty) == OwnershipKind::Copy,
         _ => false,
     }
 }
@@ -506,5 +528,128 @@ fn rust_abi_ty(ty: Ty, module: &IrModule) -> String {
         }
         Ty::SlabView(rid) => format!("LaserSlice<{}>", module.record(rid).name),
         _ => "u64".into(),
+    }
+}
+
+/// Emit record, slab, and sum declarations in topological dependency order (`aggregate_order`)
+/// so mutually nested `record`-in-`sum` and `sum`-in-`record` compile cleanly in ISO C11.
+///
+/// `_Static_assert(sizeof(T) == N)` is emitted ONLY on fixed-width, non-empty aggregates
+/// (`!defs.has_target_dependent_size(ty)`) so 32-bit and `wasm32` targets never fail assertions
+/// on `Arena`/`Pool`/`SharedBytes`/`Slice` descriptors (`LLP 0031.000` D7).
+pub(crate) fn emit_aggregates(
+    out: &mut String,
+    m: &IrModule,
+    pfx_upper: &str,
+    guard_types: bool,
+    header_only: bool,
+) {
+    use std::collections::HashSet;
+    let defs = m.type_defs();
+    let mut visible = HashSet::new();
+    if header_only {
+        for f in m.functions.iter().filter(|f| f.export_abi) {
+            visible.insert(f.ret_ty);
+            for &p in &f.params {
+                visible.insert(f.locals[p.0 as usize].ty);
+            }
+        }
+        for &node in m.aggregate_order.iter().rev() {
+            match node {
+                Aggregate::Record(id) => {
+                    let r = m.record(id);
+                    if r.is_pub
+                        || r.export_abi
+                        || visible.contains(&Ty::Record(id))
+                        || visible.contains(&Ty::SlabView(id))
+                    {
+                        visible.insert(Ty::Record(id));
+                        visible.extend(r.fields.iter().map(|f| f.ty));
+                    }
+                }
+                Aggregate::Sum(id) => {
+                    let s = m.sum(id);
+                    if s.is_pub || visible.contains(&Ty::Sum(id)) {
+                        visible.insert(Ty::Sum(id));
+                        visible.extend(s.variants.iter().flat_map(|v| &v.fields).map(|p| p.1));
+                    }
+                }
+            }
+        }
+    }
+    for &node in &m.aggregate_order {
+        match node {
+            Aggregate::Record(id) => {
+                if header_only && !visible.contains(&Ty::Record(id)) {
+                    continue;
+                }
+                let r = m.record(id);
+                let ty_guard = format!("{pfx_upper}TY_{}", r.name);
+                if guard_types {
+                    let _ = writeln!(out, "#ifndef {ty_guard}\n#define {ty_guard}");
+                }
+                out.push_str("typedef struct {\n");
+                for f in &r.fields {
+                    let _ = writeln!(out, "    {} {};", c_ty(f.ty, m), f.name);
+                }
+                if r.fields.is_empty() {
+                    out.push_str("    uint8_t _empty;\n");
+                }
+                let _ = writeln!(out, "}} {};", r.name);
+                if r.layout_kind == LayoutKind::SlabIbslV1 {
+                    if header_only {
+                        let _ = writeln!(
+                            out,
+                            "#define {}_IBSL_STRIDE {}u",
+                            r.name.to_uppercase(),
+                            r.size
+                        );
+                    }
+                    let _ = writeln!(
+                        out,
+                        "typedef struct {{ const {} *ptr; uint32_t len; }} SlabView_{};",
+                        r.name, r.name
+                    );
+                }
+                if !header_only && r.size > 0 && !defs.has_target_dependent_size(Ty::Record(id)) {
+                    let _ = writeln!(
+                        out,
+                        "_Static_assert(sizeof({}) == {}u, \"Laser layout size mismatch for {}\");",
+                        r.name, r.size, r.name
+                    );
+                }
+                if guard_types {
+                    let _ = writeln!(out, "#endif /* {ty_guard} */");
+                }
+                out.push('\n');
+            }
+            Aggregate::Sum(id) => {
+                if header_only && !visible.contains(&Ty::Sum(id)) {
+                    continue;
+                }
+                let s = m.sum(id);
+                let ty_guard = format!("{pfx_upper}TY_{}", s.name);
+                if guard_types {
+                    let _ = writeln!(out, "#ifndef {ty_guard}\n#define {ty_guard}");
+                }
+                out.push_str("typedef struct {\n    uint32_t tag;\n");
+                if s.variants.iter().any(|v| !v.fields.is_empty()) {
+                    out.push_str("    union {\n");
+                    for v in s.variants.iter().filter(|v| !v.fields.is_empty()) {
+                        out.push_str("        struct {\n");
+                        for (name, ty) in &v.fields {
+                            let _ = writeln!(out, "            {} {};", c_ty(*ty, m), name);
+                        }
+                        let _ = writeln!(out, "        }} v_{};", v.tag);
+                    }
+                    out.push_str("    } u;\n");
+                }
+                let _ = writeln!(out, "}} {};", s.name);
+                if guard_types {
+                    let _ = writeln!(out, "#endif /* {ty_guard} */");
+                }
+                out.push('\n');
+            }
+        }
     }
 }

@@ -226,73 +226,15 @@ impl<'a> CEmitter<'a> {
         }
         self.c.push('\n');
 
-        // 1. Emit record & slab structs + `_Static_assert` layout parity checks.
-        for r in &self.module.records {
-            let ty_guard = format!("{pfx_upper}TY_{}", r.name);
-            if self.opts.header_inline {
-                let _ = writeln!(self.c, "#ifndef {ty_guard}\n#define {ty_guard}");
-            }
-            let _ = writeln!(self.c, "typedef struct {{");
-            for f in &r.fields {
-                let _ = writeln!(self.c, "    {} {};", c_ty(f.ty, self.module), f.name);
-            }
-            if r.fields.is_empty() {
-                self.c.push_str("    uint8_t _empty;\n");
-            }
-            let _ = writeln!(self.c, "}} {};", r.name);
-            if r.layout_kind == LayoutKind::SlabIbslV1 {
-                let _ = writeln!(
-                    self.c,
-                    "typedef struct {{ const {} *ptr; uint32_t len; }} SlabView_{};",
-                    r.name, r.name
-                );
-            }
-            if r.size > 0 {
-                let _ = writeln!(
-                    self.c,
-                    "_Static_assert(sizeof({}) == {}u, \"Laser layout size mismatch for {}\");",
-                    r.name, r.size, r.name
-                );
-            }
-            if self.opts.header_inline {
-                let _ = writeln!(self.c, "#endif /* {ty_guard} */");
-            }
-            self.c.push('\n');
-        }
-
-        // 2. Emit algebraic sum types as flat tagged unions (zero heap allocation).
-        for s in &self.module.sums {
-            let ty_guard = format!("{pfx_upper}TY_{}", s.name);
-            if self.opts.header_inline {
-                let _ = writeln!(self.c, "#ifndef {ty_guard}\n#define {ty_guard}");
-            }
-            let _ = writeln!(self.c, "typedef struct {{");
-            self.c.push_str("    uint32_t tag;\n");
-            let has_payload = s.variants.iter().any(|v| !v.fields.is_empty());
-            if has_payload {
-                self.c.push_str("    union {\n");
-                for v in &s.variants {
-                    if !v.fields.is_empty() {
-                        self.c.push_str("        struct {\n");
-                        for (fname, fty) in &v.fields {
-                            let _ = writeln!(
-                                self.c,
-                                "            {} {};",
-                                c_ty(*fty, self.module),
-                                fname
-                            );
-                        }
-                        let _ = writeln!(self.c, "        }} v_{};", v.tag);
-                    }
-                }
-                self.c.push_str("    } u;\n");
-            }
-            let _ = writeln!(self.c, "}} {};", s.name);
-            if self.opts.header_inline {
-                let _ = writeln!(self.c, "#endif /* {ty_guard} */");
-            }
-            self.c.push('\n');
-        }
+        // 1. Emit record, slab, and sum declarations in topological dependency order (`aggregate_order`)
+        //    so mutually nested `record`-in-`sum` and `sum`-in-`record` compile in strict C11!
+        crate::ffi::emit_aggregates(
+            &mut self.c,
+            self.module,
+            &pfx_upper,
+            self.opts.header_inline,
+            false,
+        );
 
         // 2a. Emit module-scope ROM byte arrays (`LLP 0015.000 §1`, Fable Pass 2 #4):
         //     private `const` -> `static const uint8_t`, `pub const` -> non-static `const uint8_t`
@@ -409,16 +351,15 @@ impl<'a> CEmitter<'a> {
         self.emit_fn_sig(f);
         self.c.push_str(" {\n");
 
-        // Track live `AffineRaii` locals owned by this frame so trap exits clean them up cleanly!
+        // Track live `AffineRaii` locals with droppable C storage (`Arena*`/`Pool`, directly or
+        // nested inside `Record`/`Sum`) so trap exits clean them up cleanly!
+        let defs = self.module.type_defs();
         let owned_affine: Vec<LocalId> = f
             .locals
             .iter()
             .filter(|l| {
                 (!l.is_param || l.mode == laser_syntax::ParamMode::Move)
-                    && matches!(
-                        l.ty,
-                        Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_)
-                    )
+                    && defs.has_droppable_storage(l.ty)
             })
             .map(|l| l.id)
             .collect();

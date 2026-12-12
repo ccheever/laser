@@ -262,8 +262,24 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     _ => self.elab.err("LSR0104", *span, "invalid assignment target", None),
                 }
             }
-            Stmt::Expr { expr, .. } => {
-                let _ = self.lower_expr_to_pure(expr, None, out);
+            Stmt::Expr { expr, span } => {
+                let value = self.lower_expr_to_pure(expr, None, out);
+                // Even a discarded field/ident read must observe use-after-move.
+                if matches!(
+                    expr,
+                    Expr::Ident(..)
+                        | Expr::Field { .. }
+                        | Expr::Paren(..)
+                        | Expr::Binary { .. }
+                        | Expr::Unary { .. }
+                ) {
+                    let dst = self.fresh_tmp(value.ty(), *span);
+                    out.push(IrStmt::Let {
+                        dst,
+                        value,
+                        span: *span,
+                    });
+                }
             }
             Stmt::If {
                 cond,
@@ -419,12 +435,15 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 }
                 let sid = match sc.ty() {
                     Ty::Sum(s) => s,
-                    _ => SumId(0),
+                    _ => {
+                        self.elab.err("LSR0105", *span, "expected a sum or integer to match", None);
+                        return;
+                    }
                 };
                 let mut ir_arms = Vec::new();
                 for arm in arms {
                     self.scopes.push(BTreeMap::new());
-                    let (vidx, bindings) = self.lower_pattern(&arm.pattern, sid);
+                    let (vidx, bindings) = self.lower_pattern(&arm.pattern, sid, arm.span);
                     let mut abody = Vec::new();
                     for bs in &arm.body.stmts {
                         self.lower_stmt(bs, &mut abody);
@@ -437,6 +456,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         span: arm.span,
                     });
                 }
+                self.check_patterns(sid, &ir_arms, *span);
                 out.push(IrStmt::Match {
                     scrutinee: sc,
                     sum: sid,
@@ -471,7 +491,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         let exp = sig_params.get(i).map(|p| p.2);
                         let mode = a.mode.or_else(|| sig_params.get(i).map(|p| p.1)).unwrap_or(ParamMode::In);
                         let pe = self.lower_expr_to_pure(&a.value, exp, out);
-                        lowered_args.push((mode, pe));
+                        lowered_args.push((mode, self.check_owner_arg(pe, exp)));
                     }
                 } else {
                     for a in args {
@@ -538,7 +558,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                                     root_id = lid;
                                 }
                             }
-                            cargs.push((a.mode.unwrap_or(ParamMode::In), pe));
+                            cargs.push((a.mode.unwrap_or(ParamMode::In), self.check_owner_arg(pe, exp)));
                         }
                         self.scopes.push(BTreeMap::new());
                         let bid = self.alloc_local(
@@ -607,23 +627,64 @@ impl<'a, 'b> FnElab<'a, 'b> {
         });
     }
 
-    fn lower_pattern(&mut self, pat: &Pattern, sid: SumId) -> (Option<u32>, Vec<LocalId>) {
+    fn lower_pattern(
+        &mut self,
+        pat: &Pattern,
+        sid: SumId,
+        arm_span: Span,
+    ) -> (Option<u32>, Vec<LocalId>) {
         match pat {
             Pattern::Wildcard(_) => (None, Vec::new()),
             Pattern::Variant {
-                variant, bindings, span, ..
+                enum_name,
+                variant,
+                bindings,
+                span,
             } => {
                 let mut vidx = None;
                 let mut ftypes = Vec::new();
                 if let Some(sdef) = self.elab.sums.get(sid.0 as usize) {
-                    if let Some(vdef) = sdef.variants.iter().find(|v| v.name == *variant) {
+                    if let Some(vdef) = sdef
+                        .variants
+                        .iter()
+                        .find(|v| sdef.name == *enum_name && v.name == *variant)
+                    {
                         vidx = Some(vdef.tag);
                         ftypes = vdef.fields.iter().map(|(_, t)| *t).collect();
                     }
                 }
+                if vidx.is_none() {
+                    self.elab.err(
+                        "LSR0106",
+                        *span,
+                        format!("invalid variant `{enum_name}.{variant}` for this match"),
+                        None,
+                    );
+                } else if bindings.len() > ftypes.len()
+                    || ftypes[bindings.len()..]
+                        .iter()
+                        .any(|&ty| self.elab.type_defs().ownership(ty) != OwnershipKind::Copy)
+                {
+                    self.elab.err(
+                        "LSR1005",
+                        *span,
+                        "match arm must bind every owned payload",
+                        None,
+                    );
+                }
                 let mut lids = Vec::new();
                 for (i, b) in bindings.iter().enumerate() {
                     let bty = ftypes.get(i).copied().unwrap_or(Ty::Hole);
+                    if (b == "_" && self.elab.type_defs().ownership(bty) != OwnershipKind::Copy)
+                        || (b != "_" && bindings[..i].contains(b))
+                    {
+                        self.elab.err(
+                            "LSR1005",
+                            *span,
+                            "owned and named pattern bindings must be distinct and visible",
+                            None,
+                        );
+                    }
                     let lid = self.alloc_local(
                         b.clone(),
                         bty,
@@ -637,7 +698,15 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 }
                 (vidx, lids)
             }
-            _ => (None, Vec::new()),
+            _ => {
+                self.elab.err(
+                    "LSR0106",
+                    arm_span,
+                    "expected a sum variant or wildcard",
+                    None,
+                );
+                (None, Vec::new())
+            }
         }
     }
 
@@ -667,9 +736,25 @@ impl<'a, 'b> FnElab<'a, 'b> {
         }
     }
 
+    pub(crate) fn check_owner_arg(&mut self, expr: PureExpr, expected: Option<Ty>) -> PureExpr {
+        if let Some(ty) = expected {
+            let defs = self.elab.type_defs();
+            if defs.ownership(ty) != OwnershipKind::Copy
+                || defs.ownership(expr.ty()) != OwnershipKind::Copy
+            {
+                return self.check_type(expr, ty);
+            }
+        }
+        expr
+    }
+
     pub(crate) fn check_type(&mut self, expr: PureExpr, expected: Ty) -> PureExpr {
         let actual = expr.ty();
-        if expected.consistent_with(actual) {
+        if expected == actual
+            || (expected.consistent_with(actual)
+                && self.elab.type_defs().ownership(expected) == OwnershipKind::Copy
+                && self.elab.type_defs().ownership(actual) == OwnershipKind::Copy)
+        {
             return expr;
         }
         let sp = expr.span();
@@ -717,6 +802,14 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 break;
             };
             // Check parameter mode compatibility (`inout`/`out`/`move` must match!).
+            if *emode == ParamMode::Move && a.mode.is_none() {
+                self.elab.err(
+                    "LSR0107",
+                    a.span,
+                    format!("parameter `{en}` of `{callee}` requires explicit `move`"),
+                    None,
+                );
+            }
             if let Some(got_mode) = a.mode {
                 if got_mode != *emode {
                     self.elab.err(

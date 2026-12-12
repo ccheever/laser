@@ -30,7 +30,7 @@ pub enum Privilege {
 
 /// Ownership discipline separating copyable values, affine RAII containers (`Arena`/`Pool`/`Own`),
 /// and strictly linear protocol tokens (`FrameBuffer`/`HostArenaLease`) (`LLP 0011` Phase 2.0).
-#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub enum OwnershipKind {
     /// Freely copyable POD values, scalars, `Span`, `Handle[T]`, `Shared*`.
     Copy,
@@ -253,8 +253,21 @@ pub struct FieldLayout {
     pub align: u32,
 }
 
+impl FieldLayout {
+    pub(crate) fn pending(name: &str, ty: Ty) -> Self {
+        Self {
+            name: name.to_owned(),
+            ty,
+            offset: 0,
+            size: 0,
+            align: 1,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct RecordDef {
+    pub ownership: OwnershipKind,
     pub id: RecordId,
     pub name: String,
     pub is_pub: bool,
@@ -275,6 +288,9 @@ pub struct VariantDef {
 
 #[derive(Clone, Debug)]
 pub struct SumDef {
+    pub ownership: OwnershipKind,
+    pub size: u32,
+    pub align: u32,
     pub id: SumId,
     pub name: String,
     pub is_pub: bool,
@@ -350,6 +366,10 @@ pub fn ty_size_align(ty: Ty, records: &[RecordDef]) -> (u32, u32) {
             .get(rid.0 as usize)
             .map(|r| (r.size, r.align))
             .unwrap_or((8, 8)),
+        // 64-bit native descriptor sizes (used for param-passing heuristics; _Static_assert is
+        // suppressed on aggregates with target-dependent sizes so 32-bit/wasm32 stay sound!).
+        Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => (48 + 1024, 16),
+        Ty::Pool(_) => (64 + 2048, 8),
         Ty::Handle(_) => (8, 4), // (idx: u32, gen: u32)
         Ty::Ptr32(_) | Ty::RootSlot(_) => (4, 4),
         Ty::V128U8 => (16, 16),

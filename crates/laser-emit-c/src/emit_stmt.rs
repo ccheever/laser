@@ -12,10 +12,10 @@ use crate::param_passing::{c_param_passing, ParamPassing};
 impl<'a> CEmitter<'a> {
     fn is_droppable_local(&self, local: LocalId, f: &IrFunction) -> bool {
         !self.is_ptr_param(local, f)
-            && matches!(
-                f.locals[local.0 as usize].ty,
-                Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_)
-            )
+            && self
+                .module
+                .type_defs()
+                .has_droppable_storage(f.locals[local.0 as usize].ty)
     }
 
     // @ref LLP 0027.000#summary — factor explicit failures, propagated call exits, and
@@ -55,9 +55,10 @@ impl<'a> CEmitter<'a> {
         let _ = writeln!(self.c, "{pad}}}");
     }
 
-    /// Clear caller-owned `Arena`/`Pool` storage fields immediately before transferring ownership
-    /// by value to a callee (`ParamMode::Move`) so a later `_laser_trap:` in the caller can NEVER
-    /// double-free a spilled moved container (`LLP 0027.000` Step 12.0a).
+    /// Clear caller-owned `AffineRaii` storage slots (bare `Arena`/`Pool` OR nested `Record`/`Sum`)
+    /// immediately before transferring ownership by value to a callee (`ParamMode::Move`) so a
+    /// later `_laser_trap:` in the caller can NEVER double-free transferred heap pointers
+    /// (`LLP 0027.000` Step 12.0a, `LLP 0031.000` Step 16.2).
     fn emit_clear_moved_containers(
         &mut self,
         args: &[(laser_syntax::ParamMode, PureExpr)],
@@ -65,30 +66,8 @@ impl<'a> CEmitter<'a> {
         pad: &str,
     ) {
         for (mode, a) in args {
-            if *mode != laser_syntax::ParamMode::Move {
-                continue;
-            }
-            if let PureExpr::Local(lid, _, _) = a {
-                if self.is_ptr_param(*lid, f) {
-                    continue;
-                }
-                match f.locals[lid.0 as usize].ty {
-                    Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => {
-                        let _ = writeln!(
-                            self.c,
-                            "{pad}l_{}.data = NULL; l_{}.len = 0u; l_{}.cap = 0u; l_{}.desc.drop_fn = NULL;",
-                            lid.0, lid.0, lid.0, lid.0
-                        );
-                    }
-                    Ty::Pool(_) => {
-                        let _ = writeln!(
-                            self.c,
-                            "{pad}l_{}.heap_block = NULL; l_{}.len = 0u; l_{}.cap = 0u; l_{}.bump_next = 0u; l_{}.free_top = 0u; l_{}.desc.drop_fn = NULL;",
-                            lid.0, lid.0, lid.0, lid.0, lid.0, lid.0
-                        );
-                    }
-                    _ => {}
-                }
+            if *mode == laser_syntax::ParamMode::Move {
+                self.clear_transferred(a, f, pad);
             }
         }
     }
@@ -101,6 +80,7 @@ impl<'a> CEmitter<'a> {
             match s {
                 IrStmt::Let { dst, value, .. } | IrStmt::Assign { dst, value, .. } => {
                     self.emit_assign_pure(*dst, value, f, indent);
+                    self.clear_transferred(value, f, &pad);
                 }
                 IrStmt::FieldAssign {
                     base,
@@ -750,7 +730,9 @@ impl<'a> CEmitter<'a> {
                     let stmp = self.next_tmp();
                     let sdef = self.module.sum(*sum);
                     let _ = writeln!(self.c, "{pad}{} _ms_{stmp} = {sc};", sdef.name);
+                    self.clear_transferred(scrutinee, f, &pad);
                     let _ = writeln!(self.c, "{pad}switch (_ms_{stmp}.tag) {{");
+                    let mut has_default = false;
                     for arm in arms {
                         if let Some(tag) = arm.variant {
                             let _ = writeln!(self.c, "{pad}case {tag}u: {{");
@@ -765,11 +747,18 @@ impl<'a> CEmitter<'a> {
                                 }
                             }
                         } else {
+                            has_default = true;
                             let _ = writeln!(self.c, "{pad}default: {{");
                         }
                         self.emit_stmts(&arm.body, f, indent + 1);
                         let _ = writeln!(self.c, "{pad}    break;");
                         let _ = writeln!(self.c, "{pad}}}");
+                    }
+                    if !has_default && sdef.ownership != OwnershipKind::Copy {
+                        // Foreign/corrupt sum tag cannot reach post-match code without binding
+                        // its owned payload; trap cleanly (zero-descriptor sum invariant, LLP 0031.000 D7).
+                        let tr = self.emit_trap_return("LASER_TRAP_CONTRACT", f);
+                        let _ = writeln!(self.c, "{pad}default: {{ {tr} }}");
                     }
                     let _ = writeln!(self.c, "{pad}}}");
                 }
@@ -876,7 +865,12 @@ impl<'a> CEmitter<'a> {
                                     indent,
                                 );
                                 let _ = writeln!(self.c, "{pad}if (!{ok_var} || !({cond})) {{");
-                                self.emit_error_return(on_err_drops, trap, f, &format!("{pad}    "));
+                                // @ref LLP 0031.000#4-panel-review-dispositions — D7 (`requires:` trap
+                                // runs BEFORE `emit_clear_moved_containers`, so route through
+                                // `emit_trap_return` (`_laser_trap:`) to drop BOTH non-moved locals
+                                // AND still-live `move`-passed spilled `Arena`/`Pool` arguments!).
+                                let tr = self.emit_trap_return(trap, f);
+                                let _ = writeln!(self.c, "{pad}    {tr}");
                                 let _ = writeln!(self.c, "{pad}}}");
                             }
                         }
@@ -958,7 +952,9 @@ impl<'a> CEmitter<'a> {
                                             indent,
                                         );
                                         let _ = writeln!(self.c, "{pad}if (!{ok_var} || !({cond})) {{");
-                                        self.emit_error_return(on_err_drops, trap, f, &format!("{pad}    "));
+                                        // @ref LLP 0031.000#4-panel-review-dispositions — D7 (drop still-live moved args on `requires:` trap).
+                                        let tr = self.emit_trap_return(trap, f);
+                                        let _ = writeln!(self.c, "{pad}    {tr}");
                                         let _ = writeln!(self.c, "{pad}}}");
                                     }
                                 }

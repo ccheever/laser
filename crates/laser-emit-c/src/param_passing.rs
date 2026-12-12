@@ -62,7 +62,10 @@ pub fn c_param_passing(ty: Ty, mode: ParamMode, records: &[RecordDef]) -> ParamP
             }
             ParamMode::InOut => ParamPassing::MutPtr,
             ParamMode::Out => {
-                if ty.ownership_in(records) == OwnershipKind::Copy {
+                if records
+                    .get(rid.0 as usize)
+                    .is_some_and(|r| r.ownership == OwnershipKind::Copy)
+                {
                     ParamPassing::MutPtr
                 } else {
                     ParamPassing::ByVal // Tier-0 error LSR1011

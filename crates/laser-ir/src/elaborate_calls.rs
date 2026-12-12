@@ -25,23 +25,13 @@ impl<'a, 'b> FnElab<'a, 'b> {
         if let Expr::Field { base, field, .. } = callee.as_ref() {
             if let Expr::Ident(sname, _) = base.as_ref() {
                 if let Some(&sid) = self.elab.sum_by_name.get(sname) {
-                    let vinfo = self.elab.sums[sid.0 as usize]
+                    let vtag = self.elab.sums[sid.0 as usize]
                         .variants
                         .iter()
                         .find(|v| v.name == *field)
-                        .map(|v| (v.tag, v.fields.clone()));
-                    if let Some((tag, vfields)) = vinfo {
-                        let mut fexprs = Vec::new();
-                        for (i, a) in args.iter().enumerate() {
-                            let fty = vfields.get(i).map(|(_, t)| *t);
-                            fexprs.push(self.lower_expr_to_pure(&a.value, fty, out));
-                        }
-                        return PureExpr::SumLit {
-                            sum: sid,
-                            variant: tag,
-                            fields: fexprs,
-                            span,
-                        };
+                        .map(|v| v.tag);
+                    if let Some(tag) = vtag {
+                        return self.lower_constructor(Ty::Sum(sid), Some(tag), args, span, out);
                     }
                 }
             }
@@ -343,7 +333,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                                 Some("Declare the arena with `var` or pass it as `inout`.".into()),
                             );
                         }
-                        if bty.ownership_in(&self.elab.records) == OwnershipKind::LinearProtocol {
+                        if self.elab.type_defs().ownership(bty) == OwnershipKind::LinearProtocol {
                             self.elab.err(
                                 "LSR1006",
                                 span,
@@ -373,7 +363,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                                 Some("Declare the arena with `var` or pass it as `inout`.".into()),
                             );
                         }
-                        if elem_ty.ownership_in(&self.elab.records) != OwnershipKind::Copy {
+                        if self.elab.type_defs().ownership(elem_ty) != OwnershipKind::Copy {
                             self.elab.err(
                                 "LSR1014",
                                 span,
@@ -637,17 +627,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
         if let Expr::Ident(name, _) = callee.as_ref() {
             if let Some(&rid) = self.elab.record_by_name.get(name) {
                 self.elab.used_imports.insert(name.clone());
-                let fields = self.elab.records[rid.0 as usize].fields.clone();
-                let mut fexprs = Vec::new();
-                for (i, a) in args.iter().enumerate() {
-                    let fty = fields.get(i).map(|f| f.ty);
-                    fexprs.push(self.lower_expr_to_pure(&a.value, fty, out));
-                }
-                return PureExpr::RecordLit {
-                    record: rid,
-                    fields: fexprs,
-                    span,
-                };
+                return self.lower_constructor(Ty::Record(rid), None, args, span, out);
             }
             if let Some(&cid) = self.elab.fn_by_name.get(name) {
                 self.check_named_arg_rule(name, cid, args, span);
@@ -658,6 +638,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     let exp = sig_params.get(i).map(|p| p.2);
                     let mode = a.mode.or_else(|| sig_params.get(i).map(|p| p.1)).unwrap_or(ParamMode::In);
                     let pe = self.lower_expr_to_pure(&a.value, exp, out);
+                    let pe = self.check_owner_arg(pe, exp);
                     cargs.push((mode, pe));
                 }
                 let dst = if sig_ret == Ty::Scalar(ScalarTy::Unit) {

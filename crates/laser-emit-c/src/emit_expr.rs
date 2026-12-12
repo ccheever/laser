@@ -53,7 +53,8 @@ impl<'a> CEmitter<'a> {
         format!("&_arg_{tid}")
     }
 
-    /// Emit ONLY the explicit `TypedIR` drops recorded by `laser-ir/src/drops.rs` (`LLP 0015.001 §2`).
+    /// Emit ONLY the explicit `TypedIR` drops recorded by `laser-ir/src/drops.rs` (`LLP 0015.001 §2`,
+    /// generalized recursively to `Record` / `Sum` aggregates in `LLP 0031.000` Step 16.2).
     pub(crate) fn emit_explicit_drops(&mut self, drops: &[LocalId], f: &IrFunction, indent: usize) {
         let pad = "    ".repeat(indent);
         for &local in drops {
@@ -61,14 +62,105 @@ impl<'a> CEmitter<'a> {
             if self.is_ptr_param(local, f) {
                 continue;
             }
-            match f.locals[local.0 as usize].ty {
+            self.drop_value(f.locals[local.0 as usize].ty, &format!("l_{}", local.0), &pad);
+        }
+    }
+
+    /// Recursively emit C11 drops for `AffineRaii` storage (`Arena*` / `Pool`, directly or nested
+    /// inside `Record` / `Sum`).
+    ///
+    /// **Zero-descriptor sum invariant (`LLP 0031.000` D7):** a zero-initialized or
+    /// `memset`-cleared `Sum` local has `tag == 0`, so trap cleanup enters variant 0's branch;
+    /// this is sound because `laser_arena_drop` and `laser_pool_drop` are no-ops on all-zero
+    /// descriptors (`data == NULL`, `heap_block == NULL`, `len == 0`, `drop_fn == NULL`).
+    fn drop_value(&mut self, ty: Ty, place: &str, pad: &str) {
+        let defs = self.module.type_defs();
+        if !defs.has_droppable_storage(ty) {
+            return;
+        }
+        match ty {
+            Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => {
+                let _ = writeln!(self.c, "{pad}laser_arena_drop(&{place});");
+            }
+            Ty::Pool(_) => {
+                let _ = writeln!(self.c, "{pad}laser_pool_drop(&{place});");
+            }
+            Ty::Record(r) => {
+                let fields: Vec<(String, Ty)> = self
+                    .module
+                    .record(r)
+                    .fields
+                    .iter()
+                    .rev()
+                    .map(|f| (f.name.clone(), f.ty))
+                    .collect();
+                for (fname, fty) in fields {
+                    self.drop_value(fty, &format!("{place}.{fname}"), pad);
+                }
+            }
+            Ty::Sum(s) => {
+                let variants: Vec<(u32, Vec<(String, Ty)>)> = self
+                    .module
+                    .sum(s)
+                    .variants
+                    .iter()
+                    .filter(|v| v.fields.iter().any(|&(_, fty)| defs.has_droppable_storage(fty)))
+                    .map(|v| (v.tag, v.fields.clone()))
+                    .collect();
+                for (tag, fields) in variants {
+                    let _ = writeln!(self.c, "{pad}if ({place}.tag == {tag}u) {{");
+                    for (fname, fty) in fields.into_iter().rev() {
+                        self.drop_value(
+                            fty,
+                            &format!("{place}.u.v_{tag}.{fname}"),
+                            &format!("{pad}    "),
+                        );
+                    }
+                    let _ = writeln!(self.c, "{pad}}}");
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Invalidate moved caller-owned `AffineRaii` storage slots immediately after value transfer
+    /// (in `Let`/`Assign`/`Match` and before `Call`/`BuiltinCall`) so any later `_laser_trap:`
+    /// cleanup can NEVER double-free transferred heap pointers (`LLP 0027.000` Step 12.0a,
+    /// generalized to aggregates in `LLP 0031.000` Step 16.2).
+    ///
+    /// Preserves the fast header-field clear for bare `Arena`/`Pool` locals (avoiding 1–2 KiB
+    /// `memset` of inline SBO buffers) and uses `memset(&l_N, 0, sizeof(l_N))` for `Record`/`Sum`
+    /// aggregates (establishing the zero-descriptor sum invariant).
+    pub(crate) fn clear_transferred(&mut self, value: &PureExpr, f: &IrFunction, pad: &str) {
+        let defs = self.module.type_defs();
+        let mut to_clear = Vec::new();
+        defs.moved_affine(value, |id| to_clear.push(id));
+        for id in to_clear {
+            if self.is_ptr_param(id, f) {
+                continue;
+            }
+            let ty = f.locals[id.0 as usize].ty;
+            if !defs.has_droppable_storage(ty) {
+                continue;
+            }
+            match ty {
                 Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => {
-                    let _ = writeln!(self.c, "{pad}laser_arena_drop(&l_{});", local.0);
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}l_{}.data = NULL; l_{}.len = 0u; l_{}.cap = 0u; l_{}.desc.drop_fn = NULL;",
+                        id.0, id.0, id.0, id.0
+                    );
                 }
                 Ty::Pool(_) => {
-                    let _ = writeln!(self.c, "{pad}laser_pool_drop(&l_{});", local.0);
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}l_{}.heap_block = NULL; l_{}.len = 0u; l_{}.cap = 0u; l_{}.bump_next = 0u; l_{}.free_top = 0u; l_{}.desc.drop_fn = NULL;",
+                        id.0, id.0, id.0, id.0, id.0, id.0
+                    );
                 }
-                _ => {}
+                _ => {
+                    let _ = writeln!(self.c, "{pad}memset(&l_{0}, 0, sizeof(l_{0}));", id.0);
+                }
             }
         }
     }

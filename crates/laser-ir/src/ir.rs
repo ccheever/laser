@@ -587,6 +587,7 @@ pub struct IrModule {
     pub imported_roms: Vec<ImportedRomMeta>,
     pub records: Vec<RecordDef>,
     pub sums: Vec<SumDef>,
+    pub aggregate_order: Vec<crate::aggregates::Aggregate>,
     pub functions: Vec<IrFunction>,
     pub imported_fns: Vec<ImportedFnMeta>,
     pub externs: Vec<(String, FacetSet)>,
@@ -610,5 +611,12 @@ impl IrModule {
 
     pub fn func(&self, id: FnId) -> &IrFunction {
         &self.functions[id.0 as usize]
+    }
+
+    pub fn type_defs(&self) -> crate::aggregates::TypeDefs<'_> {
+        crate::aggregates::TypeDefs {
+            records: &self.records,
+            sums: &self.sums,
+        }
     }
 }

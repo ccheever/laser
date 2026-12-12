@@ -17,7 +17,7 @@ pub mod blake3;
 mod ir_hash;
 mod program;
 
-use crate::ir_hash::{hash_pure_canonical, hash_stmt_canonical};
+use crate::ir_hash::{hash_aggregates, hash_pure_canonical, hash_stmt_canonical};
 
 include!(concat!(env!("OUT_DIR"), "/compiler_fingerprint.rs"));
 
@@ -295,26 +295,7 @@ impl SunfishCache {
                 }
             }
         }
-        for r in &module.records {
-            if r.is_pub || r.export_abi {
-                let _ = writeln!(
-                    s,
-                    "rec:{}:{:?}:sz={}:al={}",
-                    r.name, r.layout_kind, r.size, r.align
-                );
-                for f in &r.fields {
-                    let _ = writeln!(s, "  f:{}:{:?}:off={}", f.name, f.ty, f.offset);
-                }
-            }
-        }
-        for sm in &module.sums {
-            if sm.is_pub {
-                let _ = writeln!(s, "sum:{}", sm.name);
-                for v in &sm.variants {
-                    let _ = writeln!(s, "  v:{}:{}:{:?}", v.tag, v.name, v.fields);
-                }
-            }
-        }
+        hash_aggregates(module, true, &mut s);
         for f in &module.functions {
             if f.is_pub || f.export_abi {
                 let _ = write!(s, "fn:{}(", f.name);
@@ -373,9 +354,7 @@ impl SunfishCache {
                 }
             }
         }
-        for r in &module.records {
-            let _ = writeln!(s, "r:{}:{:?}:{}:{}", r.name, r.layout_kind, r.size, r.align);
-        }
+        hash_aggregates(module, false, &mut s);
         for f in &module.functions {
             let _ = writeln!(
                 s,
