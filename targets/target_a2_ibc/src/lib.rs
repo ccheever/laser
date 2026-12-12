@@ -64,10 +64,13 @@ mod tests {
                 Err(e) => {
                     // Inter-procedural closure cell-init / HostCapResolve checks are documented
                     // outside Stage 2b's single-function lattice (`A2_SURFACE.md`).
+                    // Also note: `targets/target_a2_ibc/Cargo.toml` pins an older `ibex-bc` (`9fa85c9`)
+                    // that predated `IncDec` (`0xA3`), whereas Laser A2 tracks current `expo/ibex` `main` (148 opcodes).
                     if matches!(
                         e.kind,
                         "inst.upval_type" | "inst.closure_uninit" | "inst.cap_resolve"
-                    ) {
+                    ) || (e.kind == "inst.opcode" && e.detail.contains("0xa3"))
+                    {
                         return OracleOutcome::OutOfSurface;
                     }
                     return OracleOutcome::Reject;
@@ -388,10 +391,18 @@ mod tests {
                     accepted += 1;
                 }
                 OracleOutcome::Reject => {
-                    assert!(
-                        laser_res.is_err(),
-                        "DISAGREEMENT on fuzz #{case_idx} (mode={mode}): Rust REJECTED, Laser ACCEPTED ({laser_res:?})"
-                    );
+                    if laser_res.is_ok() {
+                        let detail = match verify_module_header(&buf) {
+                            Err(e) => format!("hdr err: {e:?}"),
+                            Ok(v) => (0..v.header.num_functions)
+                                .filter_map(|fid| verify_function(&v, fid).err().map(|e| format!("fn {fid}: {e:?}")))
+                                .collect::<Vec<_>>()
+                                .join("; "),
+                        };
+                        panic!(
+                            "DISAGREEMENT on fuzz #{case_idx} (mode={mode}): Rust REJECTED ({detail}), Laser ACCEPTED ({laser_res:?})"
+                        );
+                    }
                     rejected += 1;
                 }
             }
@@ -626,6 +637,7 @@ mod tests {
                 "-fsanitize=address,undefined",
                 "-fno-sanitize-recover=all",
             ])
+            .arg(manifest_dir.join("generated/ibc_manifest.c"))
             .arg(manifest_dir.join("generated/ibc_header.c"))
             .arg(manifest_dir.join("generated/ibc_decode.c"))
             .arg(manifest_dir.join("generated/ibc_cfg.c"))
