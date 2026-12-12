@@ -5,6 +5,7 @@
 
 pub mod drops;
 pub mod elaborate;
+mod elaborate_calls;
 mod elaborate_expr;
 mod elaborate_stmt;
 pub mod ir;

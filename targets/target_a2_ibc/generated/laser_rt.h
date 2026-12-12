@@ -5,19 +5,56 @@
 #if defined(__FAST_MATH__)
 #error "Laser v2 C11 runtime forbids -ffast-math"
 #endif
+#if defined(__clang__)
 #pragma STDC FP_CONTRACT OFF
+#endif
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#ifdef LASER_FREESTANDING
+static inline void *laser_memcpy_impl(void *dst, const void *src, size_t n) {
+    uint8_t *d = (uint8_t *)dst;
+    const uint8_t *s = (const uint8_t *)src;
+    for (size_t i = 0u; i < n; i++) d[i] = s[i];
+    return dst;
+}
+static inline void *laser_memset_impl(void *dst, int c, size_t n) {
+    uint8_t *d = (uint8_t *)dst;
+    for (size_t i = 0u; i < n; i++) d[i] = (uint8_t)c;
+    return dst;
+}
+static inline int laser_memcmp_impl(const void *a, const void *b, size_t n) {
+    const uint8_t *pa = (const uint8_t *)a;
+    const uint8_t *pb = (const uint8_t *)b;
+    for (size_t i = 0u; i < n; i++) {
+        if (pa[i] != pb[i]) return pa[i] < pb[i] ? -1 : 1;
+    }
+    return 0;
+}
+#ifdef __wasm__
+__attribute__((weak)) void *memcpy(void *dst, const void *src, size_t n) { return laser_memcpy_impl(dst, src, n); }
+__attribute__((weak)) void *memset(void *dst, int c, size_t n) { return laser_memset_impl(dst, c, n); }
+__attribute__((weak)) int memcmp(const void *a, const void *b, size_t n) { return laser_memcmp_impl(a, b, n); }
+#else
+#define memcpy laser_memcpy_impl
+#define memset laser_memset_impl
+#define memcmp laser_memcmp_impl
+#endif
+#else
 #include <string.h>
+#endif
 
 #if defined(__GNUC__) || defined(__clang__)
 #define LASER_NOINLINE __attribute__((noinline))
 #define LASER_ALWAYS_INLINE __attribute__((always_inline)) inline
+#define LASER_LIKELY(x)   __builtin_expect(!!(x), 1)
+#define LASER_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #else
 #define LASER_NOINLINE
 #define LASER_ALWAYS_INLINE inline
+#define LASER_LIKELY(x)   (x)
+#define LASER_UNLIKELY(x) (x)
 #endif
 
 #define LASER_OK            0u
@@ -253,7 +290,8 @@ static inline bool laser_mul_size_ok(size_t n, size_t elem_size, size_t *out) {
     return true;
 }
 
-/* Disjoint byte-range overlap check for sound runtime `restrict` entry guards. */
+/* Disjoint byte-range overlap check for sound runtime `restrict` entry guards
+ * (`LLP 0019.000 §1.2`: zero `uintptr_t` wraparound!). */
 static inline bool laser_ranges_disjoint(
     const void *a, size_t a_bytes,
     const void *b, size_t b_bytes
@@ -261,11 +299,14 @@ static inline bool laser_ranges_disjoint(
     if (a_bytes == 0u || b_bytes == 0u) return true;
     uintptr_t sa = (uintptr_t)a;
     uintptr_t sb = (uintptr_t)b;
-    return (sa + a_bytes <= sb) || (sb + b_bytes <= sa);
+    if (sa < sb) return (sb - sa) >= (uintptr_t)a_bytes;
+    return (sa - sb) >= (uintptr_t)b_bytes;
 }
 
 /* Canonical quiet-NaN f64 <-> u64 bitcasts (`LLP 0011.000 §6`) and JS ToInt32 / fmod. */
+#ifndef LASER_FREESTANDING
 #include <math.h>
+#endif
 static inline uint64_t laser_f64_to_bits(double v) {
     if (v != v) return UINT64_C(0x7ff8000000000000);
     uint64_t bits = 0u;
@@ -277,6 +318,7 @@ static inline double laser_f64_from_bits(uint64_t bits) {
     memcpy(&v, &bits, sizeof(v));
     return v;
 }
+#ifndef LASER_FREESTANDING
 /* ECMAScript ToInt32 (`ibex-vm/src/dispatch_abi.h` `js_to_i32` exact lockstep):
  * outline cold non-i32 `trunc`/`fmod` slow path so inlined dispatch loops stay compact & spill-free! */
 static LASER_NOINLINE int32_t laser_f64_to_js_i32_slow(double d) {
@@ -290,7 +332,7 @@ static LASER_NOINLINE int32_t laser_f64_to_js_i32_slow(double d) {
     return out;
 }
 static LASER_ALWAYS_INLINE int32_t laser_f64_to_js_i32(double d) {
-    if (__builtin_expect(d >= -2147483648.0 && d <= 2147483647.0, 1)) {
+    if (LASER_LIKELY(d >= -2147483648.0 && d <= 2147483647.0)) {
         return (int32_t)d;
     }
     return laser_f64_to_js_i32_slow(d);
@@ -298,6 +340,7 @@ static LASER_ALWAYS_INLINE int32_t laser_f64_to_js_i32(double d) {
 static inline double laser_f64_fmod(double a, double b) {
     return fmod(a, b);
 }
+#endif
 
 /* Zero-alloc fixed-window byte comparison (`rx_buf.eq_at(off, b"...")`). */
 static inline bool laser_bytes_eq_at(const uint8_t *ptr, uint32_t off, const uint8_t *needle, uint32_t nlen) {
@@ -333,7 +376,7 @@ static inline uint64_t laser_read_u64_le(const uint8_t *ptr, uint32_t off) {
 
 /* Portable 128-bit SIMD primitives (`LLP 0014 §2 A1`): SSE2 on x86-64, NEON on AArch64,
  * clean scalar fallback everywhere else — 100% bit-exact with Pilot! */
-#if defined(__SSE2__)
+#if defined(__SSE2__) && (!defined(__has_include) || __has_include(<emmintrin.h>))
 #include <emmintrin.h>
 typedef __m128i LaserV128;
 static LASER_ALWAYS_INLINE LaserV128 laser_v128_load_u(const uint8_t *ptr, uint32_t off) {
@@ -378,7 +421,9 @@ static LASER_ALWAYS_INLINE bool laser_v128_all_ascii(LaserV128 v) {
  * Tier-2 Layout-Descriptor Generics Runtime (`LLP 0011 §3.2`, `LLP 0013.000`,
  * `LLP 0013.006`): single-compiled chunked `Arena` + generational `Pool`!
  * Compiled ONCE per program regardless of how many distinct element types T use them.
+ * Gated out under `LASER_FREESTANDING` (`--target=wasm32`, `LLP 0019.000 §1.4`).
  * ============================================================================ */
+#ifndef LASER_FREESTANDING
 #include <stdlib.h>
 
 typedef void (*LaserDropFn)(void *elem);
@@ -455,7 +500,7 @@ static LASER_NOINLINE void *laser_arena_push_slow(LaserArena *a, const void *ele
 static LASER_ALWAYS_INLINE void *laser_arena_push(LaserArena *a, const void *elem) {
     uint32_t sz = a->desc.elem_size == 0u ? 1u : a->desc.elem_size;
     uint32_t stride = laser_arena_stride(a->desc);
-    if (__builtin_expect(a->len >= a->cap, 0)) {
+    if (LASER_UNLIKELY(a->len >= a->cap)) {
         return laser_arena_push_slow(a, elem, sz, stride);
     }
     void *slot = laser_arena_buf(a) + (size_t)a->len * (size_t)stride;
@@ -466,14 +511,14 @@ static LASER_ALWAYS_INLINE void *laser_arena_push(LaserArena *a, const void *ele
 
 /* Fast typed scalar push/get avoiding dynamic stride math when element size/align is statically known! */
 static LASER_ALWAYS_INLINE bool laser_arena_push_u8(LaserArena *a, uint8_t v) {
-    if (__builtin_expect(a->len >= a->cap, 0)) {
+    if (LASER_UNLIKELY(a->len >= a->cap)) {
         return laser_arena_push_slow(a, &v, 1u, 1u) != NULL;
     }
     laser_arena_buf(a)[a->len++] = v;
     return true;
 }
 static LASER_ALWAYS_INLINE bool laser_arena_push_u32(LaserArena *a, uint32_t v) {
-    if (__builtin_expect(a->len >= a->cap, 0)) {
+    if (LASER_UNLIKELY(a->len >= a->cap)) {
         return laser_arena_push_slow(a, &v, 4u, 4u) != NULL;
     }
     memcpy(laser_arena_buf(a) + (size_t)a->len * 4u, &v, 4u);
@@ -515,7 +560,7 @@ static LASER_NOINLINE void laser_arena_drop_slow(LaserArena *a) {
 }
 
 static LASER_ALWAYS_INLINE void laser_arena_drop(LaserArena *a) {
-    if (__builtin_expect(a->data != NULL || (a->len > 0u && a->desc.drop_fn != NULL), 0)) {
+    if (LASER_UNLIKELY(a->data != NULL || (a->len > 0u && a->desc.drop_fn != NULL))) {
         laser_arena_drop_slow(a);
     }
     a->data = NULL;
@@ -563,7 +608,7 @@ static LASER_NOINLINE bool laser_pool_init_heap(LaserPool *p, size_t total, size
 
 static LASER_ALWAYS_INLINE bool laser_pool_init(LaserPool *p, LaserLayoutDesc desc, uint32_t cap) {
     /* Enforce runtime invariant `cap <= INT32_MAX` matching Tier-1 seeding (`LLP 0015.001 §1`). */
-    if (__builtin_expect(cap > (uint32_t)INT32_MAX, 0)) {
+    if (LASER_UNLIKELY(cap > (uint32_t)INT32_MAX)) {
         p->heap_block = NULL;
         p->cap = 0u;
         p->len = 0u;
@@ -580,12 +625,11 @@ static LASER_ALWAYS_INLINE bool laser_pool_init(LaserPool *p, LaserLayoutDesc de
     size_t live_bytes = 0u;
     size_t free_bytes = 0u;
     size_t n = cap ? (size_t)cap : 1u;
-    if (__builtin_expect(
+    if (LASER_UNLIKELY(
             !laser_mul_size_ok(n, (size_t)sz, &data_bytes)
             || !laser_mul_size_ok(n, sizeof(uint32_t), &gens_bytes)
             || !laser_mul_size_ok(n, 1u, &live_bytes)
-            || !laser_mul_size_ok(n, sizeof(uint32_t), &free_bytes),
-            0)) {
+            || !laser_mul_size_ok(n, sizeof(uint32_t), &free_bytes))) {
         p->heap_block = NULL;
         p->cap = 0u;
         return false;
@@ -598,7 +642,7 @@ static LASER_ALWAYS_INLINE bool laser_pool_init(LaserPool *p, LaserLayoutDesc de
     p->off_gens = off_gens;
     p->off_free = off_free;
     p->off_live = off_live;
-    if (__builtin_expect(total <= LASER_POOL_SBO_BYTES, 1)) {
+    if (LASER_LIKELY(total <= LASER_POOL_SBO_BYTES)) {
         p->heap_block = NULL;
         memset(p->inline_buf + off_live, 0, live_bytes);
         return true;
@@ -612,9 +656,9 @@ static LASER_ALWAYS_INLINE bool laser_pool_insert(LaserPool *p, const void *elem
     uint32_t *free_stack = (uint32_t *)(base + p->off_free);
     uint8_t *live = base + p->off_live;
     uint32_t idx;
-    if (__builtin_expect(p->free_top > 0u, 0)) {
+    if (LASER_UNLIKELY(p->free_top > 0u)) {
         idx = free_stack[--p->free_top];
-    } else if (__builtin_expect(p->bump_next < p->cap, 1)) {
+    } else if (LASER_LIKELY(p->bump_next < p->cap)) {
         idx = p->bump_next++;
         gens[idx] = 1u;
     } else {
@@ -633,7 +677,7 @@ static LASER_ALWAYS_INLINE void *laser_pool_get_mut(LaserPool *p, LaserHandle h)
     uint8_t *base = laser_pool_base(p);
     uint32_t *gens = (uint32_t *)(base + p->off_gens);
     uint8_t *live = base + p->off_live;
-    if (__builtin_expect(h.idx >= p->bump_next || !live[h.idx] || gens[h.idx] != h.gen, 0)) return NULL;
+    if (LASER_UNLIKELY(h.idx >= p->bump_next || !live[h.idx] || gens[h.idx] != h.gen)) return NULL;
     uint32_t sz = p->desc.elem_size ? p->desc.elem_size : 1u;
     return base + (size_t)h.idx * (size_t)sz;
 }
@@ -671,7 +715,7 @@ static LASER_NOINLINE void laser_pool_drop_slow(LaserPool *p) {
 }
 
 static LASER_ALWAYS_INLINE void laser_pool_drop(LaserPool *p) {
-    if (__builtin_expect(p->heap_block != NULL || (p->bump_next > 0u && p->desc.drop_fn != NULL), 0)) {
+    if (LASER_UNLIKELY(p->heap_block != NULL || (p->bump_next > 0u && p->desc.drop_fn != NULL))) {
         laser_pool_drop_slow(p);
     }
     p->heap_block = NULL;
@@ -681,4 +725,5 @@ static LASER_ALWAYS_INLINE void laser_pool_drop(LaserPool *p) {
     p->free_top = 0u;
 }
 
+#endif /* !LASER_FREESTANDING */
 #endif /* LASER_RT_H */

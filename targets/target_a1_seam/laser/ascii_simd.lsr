@@ -72,7 +72,7 @@ pub fn is_ascii_simd(in bytes: Slice[u8]) -> bool
   return true
 }
 
-pub fn test_ascii_simd_basic() -> bool {
+fn test_ascii_simd_basic() -> bool {
   let ok1: bool = is_ascii_simd(b"Hello, Laser v2 portable v128 SIMD world! 0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
   let ok2: bool = is_ascii_simd(b"short")
   let ok3: bool = is_ascii_simd(b"")
