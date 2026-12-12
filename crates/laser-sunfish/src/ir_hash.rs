@@ -551,8 +551,74 @@ pub(crate) fn hash_pure_canonical(e: &PureExpr, out: &mut String) {
             hash_pure_canonical(rhs, out);
             out.push(')');
         }
-        _ => {
-            let _ = write!(out, "e({e:?})");
+        PureExpr::ByteStr(bs, _) => {
+            let _ = write!(out, "bs({bs:?})");
+        }
+        PureExpr::ContainerLen { container, .. } => {
+            let _ = write!(out, "clen(l{})", container.0);
+        }
+        PureExpr::Unary {
+            op,
+            expr,
+            ty,
+            unchecked,
+            ..
+        } => {
+            let _ = write!(out, "un({op:?}:{ty:?},u={unchecked},");
+            hash_pure_canonical(expr, out);
+            out.push(')');
+        }
+        PureExpr::Cast {
+            expr,
+            to,
+            sign_ext_bits,
+            ..
+        } => {
+            let _ = write!(out, "cast({to:?},sext={sign_ext_bits},");
+            hash_pure_canonical(expr, out);
+            out.push(')');
+        }
+        PureExpr::ResultVal(ty, _) => {
+            let _ = write!(out, "res({ty:?})");
+        }
+        PureExpr::WhenIs {
+            scrutinee,
+            sum,
+            variant,
+            bindings,
+            body,
+            ..
+        } => {
+            let _ = write!(out, "when(s{}.v{}:{bindings:?},", sum.0, variant);
+            hash_pure_canonical(scrutinee, out);
+            out.push(',');
+            hash_pure_canonical(body, out);
+            out.push(')');
+        }
+        PureExpr::Forall {
+            vars, guard, body, ..
+        } => {
+            let _ = write!(out, "forall({vars:?},");
+            hash_pure_canonical(guard, out);
+            out.push(',');
+            hash_pure_canonical(body, out);
+            out.push(')');
+        }
+        PureExpr::FixedZero { elem, len, .. } => {
+            let _ = write!(out, "fzero({elem:?},{len})");
+        }
+        PureExpr::Hole { expected, .. } => {
+            let _ = write!(out, "hole({expected:?})");
+        }
+        PureExpr::ErrorWrap {
+            inner,
+            expected,
+            actual,
+            ..
+        } => {
+            let _ = write!(out, "err({expected:?}!={actual:?},");
+            hash_pure_canonical(inner, out);
+            out.push(')');
         }
     }
 }

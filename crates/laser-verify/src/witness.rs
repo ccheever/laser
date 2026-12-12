@@ -103,6 +103,10 @@ pub(crate) struct FnWitnessBuilder<'a> {
     /// Tight `(lo, hi)` bounds for untracked `__tN` temporaries returned by bounded pure builtins
     /// (`ctz32`, `ctz64`, `v128_first_msb_u8`), lowered to Lean `(havoc ((dv lo hi)))` on `Let`/`Assign`!
     pub(crate) builtin_tmp_bounds: BTreeMap<LocalId, (i128, i128)>,
+    /// Active multi-variable user loop invariants (and their `iv`-shifted back-edge forms) carried
+    /// across inner `If` joins inside loops so Lean proves 3-var invariants like `path_off + path_len <= pos`
+    /// without weakening user specs (`LLP 0032.000` Step 17.1 D1).
+    pub(crate) active_user_invs: Vec<LinIneq>,
 }
 
 impl<'a> FnWitnessBuilder<'a> {
@@ -440,6 +444,9 @@ impl<'a> FnWitnessBuilder<'a> {
                 }
             }
         }
+        for inv in &self.active_user_invs {
+            add(inv.clone());
+        }
         out
     }
 
@@ -730,6 +737,7 @@ pub fn build_module_lsrw_with_diags(
             diag_notes: Vec::new(),
             nonlinear_guard_hint: None,
             builtin_tmp_bounds: BTreeMap::new(),
+            active_user_invs: Vec::new(),
         };
         let mut reqs_s = Vec::new();
         for req in &f.requires {

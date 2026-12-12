@@ -409,16 +409,23 @@ pub(crate) fn assume_cond(oct: &mut ClosedOctagon, cond: &PureExpr, want_true: b
                 assume_le(oct, rhs, lhs, 0, vmap);
             }
             (BinOp::Ne, true) | (BinOp::Eq, false) => {
-                if let (Some(v), Some((Some(c), Some(c2)))) =
+                let pair = if let (Some(v), Some((Some(c), Some(c2)))) =
                     (expr_as_var(lhs, vmap), eval_interval(rhs, oct, vmap))
                 {
-                    if c == c2 {
-                        let (lo, hi) = oct.bounds(v);
-                        if lo == Some(c) {
-                            oct.add_lower(v, c + 1);
-                        } else if hi == Some(c) {
-                            oct.add_upper(v, c - 1);
-                        }
+                    if c == c2 { Some((v, c)) } else { None }
+                } else if let (Some(v), Some((Some(c), Some(c2)))) =
+                    (expr_as_var(rhs, vmap), eval_interval(lhs, oct, vmap))
+                {
+                    if c == c2 { Some((v, c)) } else { None }
+                } else {
+                    None
+                };
+                if let Some((v, c)) = pair {
+                    let (lo, hi) = oct.bounds(v);
+                    if lo == Some(c) {
+                        oct.add_lower(v, c + 1);
+                    } else if hi == Some(c) {
+                        oct.add_upper(v, c - 1);
                     }
                 }
             }

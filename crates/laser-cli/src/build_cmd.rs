@@ -254,6 +254,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
             }
         }
         let lean_info = if let Some(lb) = lean_bin.as_deref() {
+            let _ = verify_module(&mut m);
             let (lsrw, total_sites) = build_module_lsrw(&m, "wasm_ir", "wasm_spec");
             let lsrw_tmp = env::temp_dir().join(format!("laser_wasm_{}.lsrw", process::id()));
             if let Err(e) = fs::write(&lsrw_tmp, &lsrw) {
@@ -273,9 +274,23 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
                 eprintln!("SiteId bijection error: {e}");
                 return 1;
             }
+            // Fail closed on wasm32 --lean certify gates (`LLP 0032.000` Step 17.3 D3)!
+            let lean_cert_ok = laser_verify::evaluate_post_mask_certify(&m, &mask)
+                && mask.fn_masks.iter().all(|fm| fm.cutpoints_ok);
+            if !lean_cert_ok {
+                eprintln!(
+                    "error: wasm32 --lean certify gate failed ({}/{} sites Lean-certified)",
+                    mask.approved_sites, mask.total_sites
+                );
+                return 1;
+            }
             Some(mask)
         } else {
-            let _ = verify_module(&mut m);
+            let rep = verify_module(&mut m);
+            if !rep.certify_ok {
+                eprintln!("error: wasm32 certify gate failed (Tier-1 verification residuals)");
+                return 1;
+            }
             None
         };
         let has_explicit_exports = !wasm_exports.is_empty();

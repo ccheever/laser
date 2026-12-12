@@ -1,5 +1,8 @@
 //! `laser verify`, `laser query`, `laser spec-lock`, and `laser audit` subcommands
-//! (`LLP 0020.000 §1.1`). Split out of `main.rs` to stay cleanly under 1,050 LOC.
+//! (`LLP 0020.000 §1.1`, hardened for multi-file imports & fail-closed `--lean` in
+//! `LLP 0032.000` Step 17.3). Split out of `main.rs` to stay cleanly under 1,050 LOC.
+//!
+//! @ref LLP 0032.000#1-summary — Step 17.3 uniform fail-closed CLI & multi-file queries
 
 use std::env;
 use std::fs;
@@ -7,59 +10,76 @@ use std::path::Path;
 use std::process;
 use std::time::Instant;
 
-use laser_ir::{elaborate_source, load_program_from_disk_with_std};
+use laser_ir::{elaborate_source, load_program_from_disk_with_std, IrModule};
 use laser_pilot::falsify_scalar_fn;
 use laser_verify::{
     apply_lean_mask_fail_closed, audit_spec_vacuity, build_module_lsrw,
-    build_module_lsrw_with_diags, compute_spec_lock, find_lean_check_bin, reconcile_lean_residuals,
-    run_lean_check, verify_module,
+    build_module_lsrw_with_diags, compute_spec_lock, evaluate_post_mask_certify,
+    find_lean_check_bin, reconcile_lean_residuals, run_lean_check, verify_module,
 };
 
 use crate::{
-    file_has_imports, first_positional, format_span_loc, jstr,
-    load_module, std_dir_arg,
+    file_has_imports, first_positional, format_span_loc, jstr, load_module, std_dir_arg,
 };
+
+/// Shared fail-closed single-file OR multi-file entry module loader (`LLP 0032.000` Step 17.3 D3).
+/// Returns `(entry_module, dep_error_messages)` so callers NEVER silently discard `prog.diagnostics`
+/// or dependency errors when loading a module with `use` imports!
+fn load_entry_module(
+    path: &str,
+    std_dir: Option<&Path>,
+) -> Result<(IrModule, Vec<String>), String> {
+    let p = Path::new(path);
+    if file_has_imports(p) {
+        let prog = load_program_from_disk_with_std(p, std_dir)?;
+        let entry_stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("module");
+        let mut dep_errors = Vec::new();
+        for d in &prog.diagnostics {
+            if d.severity == laser_ir::Severity::Error {
+                dep_errors.push(format!("[{}] {}", d.code, d.message));
+            }
+        }
+        for dm in &prog.modules {
+            if dm.name != entry_stem {
+                for d in &dm.diagnostics {
+                    if d.severity == laser_ir::Severity::Error {
+                        dep_errors.push(format!("{}: [{}] {}", dm.name, d.code, d.message));
+                    }
+                }
+            }
+        }
+        let em = prog
+            .modules
+            .into_iter()
+            .find(|m| m.name == entry_stem)
+            .ok_or_else(|| format!("entry module `{entry_stem}` not found"))?;
+        Ok((em, dep_errors))
+    } else {
+        let (name, src) = load_module(path)?;
+        Ok((elaborate_source(&name, &src), Vec::new()))
+    }
+}
 
 pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
     let Some(path) = first_positional(args) else {
-        eprintln!("usage: laser verify <file.lsr> [--std-dir <dir>] [--explain] [--json]");
+        eprintln!("usage: laser verify <file.lsr> [--std-dir <dir>] [--lean] [--explain] [--json]");
         return 2;
     };
     let std_dir = std_dir_arg(args);
     let explain = args.iter().any(|a| a == "--explain");
     let use_lean = args.iter().any(|a| a == "--lean");
     let t0 = Instant::now();
-    let p = Path::new(path);
-    let mut m = if file_has_imports(p) {
-        let prog = match load_program_from_disk_with_std(p, std_dir.as_deref()) {
-            Ok(pr) => pr,
-            Err(e) => {
-                eprintln!("{e}");
-                return 2;
-            }
-        };
-        let entry_stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("module");
-        match prog.modules.into_iter().find(|m| m.name == entry_stem) {
-            Some(em) => em,
-            None => {
-                eprintln!("entry module `{entry_stem}` not found");
-                return 2;
-            }
+    let (mut m, dep_errors) = match load_entry_module(path, std_dir.as_deref()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("{e}");
+            return 2;
         }
-    } else {
-        let (name, src) = match load_module(path) {
-            Ok(v) => v,
-            Err(e) => {
-                eprintln!("{e}");
-                return 2;
-            }
-        };
-        elaborate_source(&name, &src)
     };
     let rep = verify_module(&mut m);
     let vac = audit_spec_vacuity(&m);
 
-    // Optional Phase-4/6 Lean 4 Edge-2 cutpoint witness verification (`laser verify --lean`, `LLP 0020.000 §1.2`).
+    // Optional Phase-4/6/17 Lean 4 Edge-2 cutpoint witness verification (`laser verify --lean`).
     let lean_summary = if use_lean {
         let Some(lean_bin) = find_lean_check_bin() else {
             eprintln!("error: `laser-lean-check` binary not found (build via `cd lean/LaserCheck && lake build`)");
@@ -93,7 +113,14 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
             return 1;
         }
         let lean_residuals = reconcile_lean_residuals(&m, &diag_table, &mask);
-        Some((mask, lean_residuals, lt0.elapsed().as_secs_f64() * 1000.0))
+        let lean_certify_ok = evaluate_post_mask_certify(&m, &mask)
+            && mask.fn_masks.iter().all(|fm| fm.cutpoints_ok);
+        Some((
+            mask,
+            lean_residuals,
+            lean_certify_ok,
+            lt0.elapsed().as_secs_f64() * 1000.0,
+        ))
     } else {
         None
     };
@@ -110,9 +137,19 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
         }
     }
 
-    let ok = !m.has_errors() && vac.is_empty() && rep.repair_queue.is_empty();
+    // Fail-closed gate (`LLP 0032.000` Step 17.3 D3): check dep errors, entry errors, vacuity,
+    // Tier-1 repair queue & `certify_ok`, AND Lean `evaluate_post_mask_certify` + `cutpoints_ok`!
+    let lean_ok = lean_summary
+        .as_ref()
+        .is_none_or(|(_, _, lcert, _)| *lcert);
+    let ok = dep_errors.is_empty()
+        && !m.has_errors()
+        && vac.is_empty()
+        && rep.repair_queue.is_empty()
+        && rep.certify_ok
+        && lean_ok;
     if json {
-        let lean_json = if let Some((ref lmask, ref lres, lms)) = lean_summary {
+        let lean_json = if let Some((ref lmask, ref lres, lcert, lms)) = lean_summary {
             let lr_items: Vec<String> = lres
                 .iter()
                 .map(|r| {
@@ -136,22 +173,24 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
                 })
                 .collect();
             format!(
-                ",\"lean_ms\":{:.3},\"lean_approved_sites\":{},\"lean_total_sites\":{},\"lean_residuals\":[{}]",
+                ",\"lean_ms\":{:.3},\"lean_approved_sites\":{},\"lean_total_sites\":{},\"lean_certify_ok\":{},\"lean_residuals\":[{}]",
                 lms,
                 lmask.approved_sites,
                 lmask.total_sites,
+                lcert,
                 lr_items.join(","),
             )
         } else {
             String::new()
         };
         println!(
-            "{{\"ok\":{},\"elapsed_ms\":{:.3},\"verified_fns\":{},\"total_fns\":{},\"errors\":{},\"warnings\":{},\"progress_score\":{:.4},\"repair_queue\":[{}],\"counterexamples\":{}{}}}",
+            "{{\"ok\":{},\"certify_ok\":{},\"elapsed_ms\":{:.3},\"verified_fns\":{},\"total_fns\":{},\"errors\":{},\"warnings\":{},\"progress_score\":{:.4},\"repair_queue\":[{}],\"counterexamples\":{}{}}}",
             ok,
+            rep.certify_ok && lean_ok,
             elapsed_ms,
             rep.verified_fns,
             rep.functions.len(),
-            rep.total_errors,
+            rep.total_errors + dep_errors.len() as u32,
             rep.total_warnings,
             rep.progress_score(),
             rep.repair_queue
@@ -180,6 +219,9 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
             rep.functions.len(),
             rep.progress_score(),
         );
+        for de in &dep_errors {
+            println!("  dependency error: {de}");
+        }
         for f in &rep.functions {
             println!(
                 "  fn {}: {}/{} checks deleted, {} farkas certs, {} residuals",
@@ -190,10 +232,13 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
                 f.residuals.len()
             );
         }
-        if let Some((ref lmask, ref lres, lms)) = lean_summary {
+        if let Some((ref lmask, ref lres, lcert, lms)) = lean_summary {
             println!(
-                "  LEAN VERIFIED ({:.2} ms, {}/{} sites Lean-certified, fail-closed mask applied)",
-                lms, lmask.approved_sites, lmask.total_sites
+                "  LEAN {} ({:.2} ms, {}/{} sites Lean-certified, fail-closed mask applied)",
+                if lcert { "VERIFIED" } else { "CERTIFY_FAILED" },
+                lms,
+                lmask.approved_sites,
+                lmask.total_sites
             );
             for lr in lres {
                 let loc = format_span_loc(Some(&m.source), lr.span);
@@ -268,24 +313,55 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
     if ok { 0 } else { 1 }
 }
 
+fn query_positionals(args: &[String]) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut skip_next = false;
+    for a in args {
+        if skip_next {
+            skip_next = false;
+            continue;
+        }
+        if a == "--std-dir" {
+            skip_next = true;
+            continue;
+        }
+        if !a.starts_with('-') {
+            out.push(a.as_str());
+        }
+    }
+    out
+}
 
 pub(crate) fn cmd_query(args: &[String], json: bool) -> i32 {
     if args.len() < 2 {
-        eprintln!("usage: laser query <facts|layout|checks> ...");
+        eprintln!("usage: laser query <facts|layout|checks> ... [--std-dir <dir>] [--json]");
         return 2;
     }
+    let std_dir = std_dir_arg(args);
+    let pos = query_positionals(&args[1..]);
     match args[0].as_str() {
         "facts" => {
-            let spec = &args[1];
-            let (path, line_num) = match spec.rsplit_once(':') {
-                Some((p, l)) => (p, l.parse::<u32>().unwrap_or(1)),
-                None => (spec.as_str(), 1),
-            };
-            let Ok((name, src)) = load_module(path) else {
-                eprintln!("failed to read `{path}`");
+            let Some(&spec) = pos.first() else {
+                eprintln!("usage: laser query facts <file.lsr>:<line> [--std-dir <dir>] [--json]");
                 return 2;
             };
-            let mut m = elaborate_source(&name, &src);
+            let (path, line_num) = match spec.rsplit_once(':') {
+                Some((p, l)) => (p, l.parse::<u32>().unwrap_or(1)),
+                None => (spec, 1),
+            };
+            let (mut m, dep_errors) = match load_entry_module(path, std_dir.as_deref()) {
+                Ok(v) => v,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return 2;
+                }
+            };
+            if !dep_errors.is_empty() {
+                for de in &dep_errors {
+                    eprintln!("dependency error: {de}");
+                }
+                return 1;
+            }
             let rep = verify_module(&mut m);
             let mut found = Vec::new();
             for f in &rep.functions {
@@ -316,64 +392,119 @@ pub(crate) fn cmd_query(args: &[String], json: bool) -> i32 {
             0
         }
         "layout" => {
-            if args.len() < 3 {
-                eprintln!("usage: laser query layout <file.lsr> <Type>");
+            if pos.len() < 2 {
+                eprintln!("usage: laser query layout <file.lsr> <Type> [--std-dir <dir>] [--json]");
                 return 2;
             }
-            let Ok((name, src)) = load_module(&args[1]) else {
-                return 2;
-            };
-            let m = elaborate_source(&name, &src);
-            let target = &args[2];
-            let Some(r) = m.records.iter().find(|r| r.name == *target) else {
-                eprintln!("record `{target}` not found");
-                return 1;
-            };
-            if json {
-                let fjson: Vec<String> = r
-                    .fields
-                    .iter()
-                    .map(|f| {
-                        format!(
-                            "{{\"name\":{},\"offset\":{},\"size\":{},\"align\":{}}}",
-                            jstr(&f.name),
-                            f.offset,
-                            f.size,
-                            f.align
-                        )
-                    })
-                    .collect();
-                println!(
-                    "{{\"name\":{},\"layout\":{},\"size\":{},\"align\":{},\"fields\":[{}]}}",
-                    jstr(&r.name),
-                    jstr(&format!("{:?}", r.layout_kind)),
-                    r.size,
-                    r.align,
-                    fjson.join(",")
-                );
-            } else {
-                println!(
-                    "{} ({:?}): sizeof={} align={}",
-                    r.name, r.layout_kind, r.size, r.align
-                );
-                for f in &r.fields {
-                    println!("  +{:3} {:16} size={} align={}", f.offset, f.name, f.size, f.align);
+            let (m, dep_errors) = match load_entry_module(pos[0], std_dir.as_deref()) {
+                Ok(v) => v,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return 2;
                 }
+            };
+            if !dep_errors.is_empty() {
+                for de in &dep_errors {
+                    eprintln!("dependency error: {de}");
+                }
+                return 1;
             }
-            0
+            let target = pos[1];
+            if let Some(r) = m.records.iter().find(|r| r.name == target) {
+                if json {
+                    let fjson: Vec<String> = r
+                        .fields
+                        .iter()
+                        .map(|f| {
+                            format!(
+                                "{{\"name\":{},\"offset\":{},\"size\":{},\"align\":{}}}",
+                                jstr(&f.name),
+                                f.offset,
+                                f.size,
+                                f.align
+                            )
+                        })
+                        .collect();
+                    println!(
+                        "{{\"kind\":\"record\",\"name\":{},\"layout\":{},\"ownership\":{},\"size\":{},\"align\":{},\"fields\":[{}]}}",
+                        jstr(&r.name),
+                        jstr(&format!("{:?}", r.layout_kind)),
+                        jstr(&format!("{:?}", r.ownership)),
+                        r.size,
+                        r.align,
+                        fjson.join(",")
+                    );
+                } else {
+                    println!(
+                        "record {} ({:?}, {:?}): sizeof={} align={}",
+                        r.name, r.layout_kind, r.ownership, r.size, r.align
+                    );
+                    for f in &r.fields {
+                        println!(
+                            "  +{:3} {:16} size={} align={}",
+                            f.offset, f.name, f.size, f.align
+                        );
+                    }
+                }
+                return 0;
+            }
+            if let Some(s) = m.sums.iter().find(|s| s.name == target) {
+                if json {
+                    let vjson: Vec<String> = s
+                        .variants
+                        .iter()
+                        .map(|v| {
+                            format!(
+                                "{{\"tag\":{},\"name\":{},\"fields\":{}}}",
+                                v.tag,
+                                jstr(&v.name),
+                                v.fields.len()
+                            )
+                        })
+                        .collect();
+                    println!(
+                        "{{\"kind\":\"sum\",\"name\":{},\"ownership\":{},\"size\":{},\"align\":{},\"variants\":[{}]}}",
+                        jstr(&s.name),
+                        jstr(&format!("{:?}", s.ownership)),
+                        s.size,
+                        s.align,
+                        vjson.join(",")
+                    );
+                } else {
+                    println!(
+                        "sum {} ({:?}): sizeof={} align={}",
+                        s.name, s.ownership, s.size, s.align
+                    );
+                    for v in &s.variants {
+                        println!("  tag={:<3} {:16} ({} field(s))", v.tag, v.name, v.fields.len());
+                    }
+                }
+                return 0;
+            }
+            eprintln!("type `{target}` not found in records or sums");
+            1
         }
         "checks" => {
-            if args.len() < 3 {
-                eprintln!("usage: laser query checks <file.lsr> <fn>");
+            if pos.len() < 2 {
+                eprintln!("usage: laser query checks <file.lsr> <fn> [--std-dir <dir>] [--json]");
                 return 2;
             }
-            let Ok((name, src)) = load_module(&args[1]) else {
-                return 2;
+            let (mut m, dep_errors) = match load_entry_module(pos[0], std_dir.as_deref()) {
+                Ok(v) => v,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return 2;
+                }
             };
-            let mut m = elaborate_source(&name, &src);
+            if !dep_errors.is_empty() {
+                for de in &dep_errors {
+                    eprintln!("dependency error: {de}");
+                }
+                return 1;
+            }
             let rep = verify_module(&mut m);
-            let Some(fr) = rep.functions.iter().find(|f| f.fn_name == args[2]) else {
-                eprintln!("function `{}` not found", args[2]);
+            let Some(fr) = rep.functions.iter().find(|f| f.fn_name == pos[1]) else {
+                eprintln!("function `{}` not found", pos[1]);
                 return 1;
             };
             if json {
@@ -403,13 +534,23 @@ pub(crate) fn cmd_query(args: &[String], json: bool) -> i32 {
 
 pub(crate) fn cmd_spec_lock(args: &[String], json: bool) -> i32 {
     let Some(path) = first_positional(args) else {
-        eprintln!("usage: laser spec-lock <file.lsr> [--json]");
+        eprintln!("usage: laser spec-lock <file.lsr> [--std-dir <dir>] [--json]");
         return 2;
     };
-    let Ok((name, src)) = load_module(path) else {
-        return 2;
+    let std_dir = std_dir_arg(args);
+    let (m, dep_errors) = match load_entry_module(path, std_dir.as_deref()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("{e}");
+            return 2;
+        }
     };
-    let m = elaborate_source(&name, &src);
+    if !dep_errors.is_empty() {
+        for de in &dep_errors {
+            eprintln!("dependency error: {de}");
+        }
+        return 1;
+    }
     let locks = compute_spec_lock(&m);
     if json {
         let entries: Vec<String> = locks
@@ -427,29 +568,49 @@ pub(crate) fn cmd_spec_lock(args: &[String], json: bool) -> i32 {
 
 pub(crate) fn cmd_audit(args: &[String], json: bool) -> i32 {
     let Some(path) = first_positional(args) else {
-        eprintln!("usage: laser audit <file.lsr> [--lean] [--json]");
+        eprintln!("usage: laser audit <file.lsr> [--std-dir <dir>] [--lean] [--json]");
         return 2;
     };
+    let std_dir = std_dir_arg(args);
     let use_lean = args.iter().any(|a| a == "--lean");
-    let Ok((name, src)) = load_module(path) else {
-        return 2;
+    let (mut m, dep_errors) = match load_entry_module(path, std_dir.as_deref()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("{e}");
+            return 2;
+        }
     };
-    let mut m = elaborate_source(&name, &src);
     let rep = verify_module(&mut m);
     let vac = audit_spec_vacuity(&m);
-    let lean_mask = if use_lean {
+    let (lean_mask, lean_cert_ok) = if use_lean {
         let Some(lean_bin) = find_lean_check_bin() else {
             eprintln!("error: `laser-lean-check` binary not found");
             return 2;
         };
         let (lsrw, total_sites) = build_module_lsrw(&m, "audit_ir", "audit_spec");
         let tmp = env::temp_dir().join(format!("laser_audit_{}.lsrw", process::id()));
-        let _ = fs::write(&tmp, &lsrw);
-        let mk = run_lean_check(&lean_bin, &tmp, total_sites, None).ok();
+        if let Err(e) = fs::write(&tmp, &lsrw) {
+            eprintln!("failed to write temp .lsrw: {e}");
+            return 2;
+        }
+        let mk = match run_lean_check(&lean_bin, &tmp, total_sites, None) {
+            Ok(mk) => mk,
+            Err(e) => {
+                let _ = fs::remove_file(&tmp);
+                eprintln!("{e}");
+                return 1;
+            }
+        };
         let _ = fs::remove_file(&tmp);
-        mk
+        if let Err(e) = apply_lean_mask_fail_closed(&mut m, &mk) {
+            eprintln!("SiteId bijection error: {e}");
+            return 1;
+        }
+        let lcert = evaluate_post_mask_certify(&m, &mk)
+            && mk.fn_masks.iter().all(|fm| fm.cutpoints_ok);
+        (Some(mk), lcert)
     } else {
-        None
+        (None, true)
     };
     let raw_fns: Vec<&str> = m
         .functions
@@ -467,25 +628,35 @@ pub(crate) fn cmd_audit(args: &[String], json: bool) -> i32 {
     } else {
         "Tier1-Octagon+Farkas (pass --lean for Lean 4 cutpoint witness checking)".to_string()
     };
+    let ok = dep_errors.is_empty()
+        && vac.is_empty()
+        && !m.has_errors()
+        && rep.certify_ok
+        && lean_cert_ok;
     if json {
         println!(
-            "{{\"module\":{},\"functions\":{},\"raw_functions\":[{}],\"checks_deleted\":{},\"checks_total\":{},\"vacuous_specs\":{},\"tcb\":{{\"edge1\":\"CST+Tier0\",\"edge2\":{},\"edge3\":\"C11-emitter (3-arm matrix + 4800-exec fuzz + Sunfish provenance)\",\"edge4\":\"Clang-fno-strict-aliasing\",\"edge5\":\"both-side-raw-counted\"}}}}",
+            "{{\"ok\":{},\"module\":{},\"functions\":{},\"raw_functions\":[{}],\"checks_deleted\":{},\"checks_total\":{},\"vacuous_specs\":{},\"certify_ok\":{},\"tcb\":{{\"edge1\":\"CST+Tier0\",\"edge2\":{},\"edge3\":\"C11-emitter (3-arm matrix + 4800-exec fuzz + Sunfish provenance)\",\"edge4\":\"Clang-fno-strict-aliasing\",\"edge5\":\"both-side-raw-counted\"}}}}",
+            ok,
             jstr(&m.name),
             m.functions.len(),
             raw_fns.iter().map(|s| jstr(s)).collect::<Vec<_>>().join(","),
             deleted_checks,
             total_checks,
             vac.len(),
+            rep.certify_ok && lean_cert_ok,
             jstr(&edge2_label),
         );
     } else {
         println!("Laser v2 Audit Report — `{}`", m.name);
+        for de in &dep_errors {
+            println!("  Dependency err: {de}");
+        }
         println!("  Functions:      {}", m.functions.len());
         println!("  Raw functions:  {} ({:?})", raw_fns.len(), raw_fns);
         println!("  Tier-1 checks:  {deleted_checks}/{total_checks} deleted automatically");
         if let Some(ref mk) = lean_mask {
             println!(
-                "  Lean Edge-2:    {}/{} sites Lean-certified (fail-closed mask)",
+                "  Lean Edge-2:    {}/{} sites Lean-certified (fail-closed mask, certify_ok={lean_cert_ok})",
                 mk.approved_sites, mk.total_sites
             );
         }
@@ -497,6 +668,5 @@ pub(crate) fn cmd_audit(args: &[String], json: bool) -> i32 {
         println!("    Edge 4 (C11->Machine):  TRUSTED Clang (-ffp-contract=off -fno-fast-math) + Sunfish CAS");
         println!("    Edge 5 (Seam/raw):      {} raw functions itemized", raw_fns.len());
     }
-    if vac.is_empty() && !m.has_errors() { 0 } else { 1 }
+    if ok { 0 } else { 1 }
 }
-

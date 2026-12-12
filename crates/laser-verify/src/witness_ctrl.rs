@@ -56,10 +56,16 @@ impl<'a> FnWitnessBuilder<'a> {
         let mut head_invs = self.extract_cut_invs(&loop_oct);
         let mut prove_entry = Prover::new(&entry_hyps);
         let mut dropped_user_invs = Vec::new();
+        let mut user_loop_invs = Vec::new();
         for inv_expr in invariants {
             for ih in self.cond_to_hyps(inv_expr, true) {
                 if prove_entry.prove(&ih).is_none() {
                     dropped_user_invs.push(format_lin_ineq(&ih, &self.vmap, &self.local_names));
+                } else {
+                    if !head_invs.contains(&ih) {
+                        head_invs.push(ih.clone());
+                    }
+                    user_loop_invs.push(ih);
                 }
             }
         }
@@ -71,6 +77,20 @@ impl<'a> FnWitnessBuilder<'a> {
                 format!("`for` loop invariant not proved on entry: {}", dropped_user_invs.join(", ")),
                 "Ensure every `invariant` holds immediately on loop entry (before iteration 0).".into(),
             );
+        }
+        // Carry declared multi-variable loop invariants (and their `iv`-shifted back-edge forms,
+        // e.g. `path_off + path_len <= pos + 1`) across inner `If` joins (`LLP 0032.000` Step 17.1 D1)!
+        let prev_user_invs_len = self.active_user_invs.len();
+        for uinv in &user_loop_invs {
+            if !self.active_user_invs.contains(uinv) {
+                self.active_user_invs.push(uinv.clone());
+            }
+            if iv_tracked {
+                let shifted = shift_var_in_ineq(iv_v, -1, uinv);
+                if !self.active_user_invs.contains(&shifted) {
+                    self.active_user_invs.push(shifted);
+                }
+            }
         }
         let guard_expr = PureExpr::Binary {
             op: BinOp::Lt,
@@ -125,6 +145,7 @@ impl<'a> FnWitnessBuilder<'a> {
             self.diag_notes.truncate(dn0);
             kept_head = next_kept;
         };
+        self.active_user_invs.truncate(prev_user_invs_len);
         for inv_expr in invariants {
             for ih in self.cond_to_hyps(inv_expr, true) {
                 if !kept_head.contains(&ih) && prove_entry.prove(&ih).is_some() {
@@ -204,10 +225,16 @@ impl<'a> FnWitnessBuilder<'a> {
         let mut head_invs = self.cut_candidates(&loop_oct);
         let mut prove_entry = Prover::new(hyps);
         let mut dropped_entry_invs = Vec::new();
+        let mut user_loop_invs = Vec::new();
         for inv_expr in invariants {
             for ih in self.cond_to_hyps(inv_expr, true) {
                 if prove_entry.prove(&ih).is_none() {
                     dropped_entry_invs.push(format_lin_ineq(&ih, &self.vmap, &self.local_names));
+                } else {
+                    if !head_invs.contains(&ih) {
+                        head_invs.push(ih.clone());
+                    }
+                    user_loop_invs.push(ih);
                 }
             }
         }
@@ -219,6 +246,12 @@ impl<'a> FnWitnessBuilder<'a> {
                 format!("`while` loop invariant not proved on entry: {}", dropped_entry_invs.join(", ")),
                 "Ensure every `invariant` holds before entering the `while` loop.".into(),
             );
+        }
+        let prev_user_invs_len = self.active_user_invs.len();
+        for uinv in &user_loop_invs {
+            if !self.active_user_invs.contains(uinv) {
+                self.active_user_invs.push(uinv.clone());
+            }
         }
 
         let mut saved_break_hyps = Vec::new();
@@ -235,7 +268,7 @@ impl<'a> FnWitnessBuilder<'a> {
             saved_cont_hyps.clear();
             cs = self.ser_cond(cond, &kept_head);
             let mut body_hyps = kept_head.clone();
-            body_hyps.extend(self.cond_to_hyps(cond, true));
+            body_hyps.extend(self.cond_to_hyps_in(cond, true, &kept_head));
             let mut body_oct = loop_oct.clone();
             assume_cond(&mut body_oct, cond, true, &self.vmap);
             let bs = self.ser_stmts_with_exits(
@@ -263,6 +296,7 @@ impl<'a> FnWitnessBuilder<'a> {
             self.diag_notes.truncate(dn0);
             kept_head = next_kept;
         };
+        self.active_user_invs.truncate(prev_user_invs_len);
         for inv_expr in invariants {
             for ih in self.cond_to_hyps(inv_expr, true) {
                 if !kept_head.contains(&ih) && prove_entry.prove(&ih).is_some() {
@@ -277,7 +311,7 @@ impl<'a> FnWitnessBuilder<'a> {
         }
         self.nonlinear_guard_hint = prev_guard_hint;
         let mut norm_exit = kept_head.clone();
-        norm_exit.extend(self.cond_to_hyps(cond, false));
+        norm_exit.extend(self.cond_to_hyps_in(cond, false, &kept_head));
         let mut exit_invs = Vec::new();
         let mut c_exit_norm = Vec::new();
         let mut prove_exit = Prover::new(&norm_exit);

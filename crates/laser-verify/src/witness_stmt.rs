@@ -591,7 +591,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     self.detect_nonlinear_guard(cond);
                     let jcut = self.alloc_cut();
                     let mut h_t = hyps.clone();
-                    h_t.extend(self.cond_to_hyps(cond, true));
+                    h_t.extend(self.cond_to_hyps_in(cond, true, hyps));
                     let mut o_t = oct.clone();
                     assume_cond(&mut o_t, cond, true, &self.vmap);
                     let tb = self.ser_stmts_with_exits(
@@ -600,7 +600,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     );
 
                     let mut h_e = hyps.clone();
-                    h_e.extend(self.cond_to_hyps(cond, false));
+                    h_e.extend(self.cond_to_hyps_in(cond, false, hyps));
                     let mut o_e = oct.clone();
                     assume_cond(&mut o_e, cond, false, &self.vmap);
                     let eb = self.ser_stmts_with_exits(

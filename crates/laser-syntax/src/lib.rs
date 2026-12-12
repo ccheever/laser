@@ -103,4 +103,125 @@ fn bad(in a: u32, in b: u32) -> bool {
         assert!(codes.contains(&"LSR0004"), "expected wildcard error, got {codes:?}");
         assert!(codes.contains(&"LSR0010"), "expected mixed-precedence error, got {codes:?}");
     }
+
+    #[test]
+    fn fmt_preserves_comments_hex_bytes_trailing_and_eof_and_is_idempotent_across_all_repo_lsr() {
+        // 1. Adversarial comment torture test: file header, doc comment, trailing comments on
+        //    items/fields/variants/params/clauses/invariants/stmts/match arms, comments inside
+        //    2-param list and call args, empty block comment, hex literals, b'\0', b'\xff', EOF!
+        let torture = r#"// File header comment   
+// @ref LLP 0032.000#1-summary — torture test
+
+// Doc comment on const
+const MASK: u64 = 0x8080_8080_8080_8080 // trailing const comment
+
+// Record doc
+record Pair { // brace trailing
+  // Field a doc
+  a: u32 // trailing field a
+  b: u8
+  // Dangling record comment
+} // after record
+
+sum Choice {
+  // Variant 0 doc
+  One(x: u32) // trailing variant
+  // Variant 1 doc
+  None
+}
+
+@export_abi // attr trailing
+// Comment between attr and fn
+pub fn demo(
+  // param 1 doc
+  in buf: Slice[u8], // trailing param 1
+  in n: u32, // trailing param 2
+) -> u32
+  // before facets
+  facets: fuel, no_gc // trailing facets
+  // before requires
+  requires: n <= buf.len // trailing requires
+{
+  // inside fn start
+  var acc: u32 = 0 // trailing binding
+  for i in 0 .. n {
+    // before invariant
+    invariant acc <= i // trailing invariant
+    let b: u8 = buf.at(i)
+    if (b == b'\0') || (b == b'\xff') {
+      // empty-ish branch comment
+      acc = acc +% 1
+    } else {
+      // dangling only comment in else
+    }
+  }
+  let p = Pair(
+    // arg 1 comment
+    a: acc, // trailing arg 1
+    b: b'\0',
+  )
+  match Choice.One(x: p.a) {
+    // arm 1
+    Choice.One(v) => {
+      return v
+    } // after arm 1
+    _ => {
+      return 0
+    }
+    // dangling match comment
+  }
+}
+// EOF comment without trailing newline"#;
+
+        let f1 = format_source(torture).expect("torture fmt1");
+        let f2 = format_source(&f1).expect("torture fmt2");
+        assert_eq!(f1, f2, "torture fmt must be strictly idempotent");
+        assert!(f1.contains("0x8080_8080_8080_8080"), "hex literal must be preserved:\n{f1}");
+        assert!(f1.contains("b'\\0'"), "b'\\0' must be preserved:\n{f1}");
+        assert!(f1.contains("b'\\xff'"), "b'\\xff' must be preserved:\n{f1}");
+        assert!(f1.contains("// EOF comment without trailing newline"), "EOF comment preserved:\n{f1}");
+        assert!(f1.contains("// trailing param 1"), "param comment preserved:\n{f1}");
+        assert!(f1.contains("// arg 1 comment"), "call arg comment preserved:\n{f1}");
+
+        // 2. Every single `.lsr` file in the repository (`examples/`, `std/`, `targets/`) MUST
+        //    pass self-verifying `format_source` (0 parse errors, exact comment multiset, idempotent)!
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap();
+        let mut checked = 0usize;
+        for rel in [
+            "examples/http_head.lsr",
+            "examples/slab_scan.lsr",
+            "std/fmt_bytes.lsr",
+            "std/sha256.lsr",
+            "std/utf8.lsr",
+            "targets/target_a0_link/a0_kernel.lsr",
+            "targets/target_a1_seam/laser/ascii_simd.lsr",
+            "targets/target_a1_seam/laser/ibsl_v1.lsr",
+            "targets/target_a1_seam/laser/seam_tokens.lsr",
+            "targets/target_a2_ibc/laser/ibc_cfg.lsr",
+            "targets/target_a2_ibc/laser/ibc_decode.lsr",
+            "targets/target_a2_ibc/laser/ibc_header.lsr",
+            "targets/target_a2_ibc/laser/ibc_manifest.lsr",
+            "targets/target_a2_ibc/laser/ibc_types.lsr",
+            "targets/target_a2_ibc/laser/ibc_upvals.lsr",
+            "targets/target_a3_dispatch/laser/dispatch_arith_laser.lsr",
+            "targets/target_a4_vm_simd/laser/vm_simd.lsr",
+            "targets/target_b_edge_router/laser/conn_machine.lsr",
+            "targets/target_b_edge_router/laser/http1_parse.lsr",
+            "targets/target_b_edge_router/laser/webhook_json.lsr",
+            "targets/target_c_exact_drawer/laser/caltrain_map.lsr",
+        ] {
+            let src = std::fs::read_to_string(root.join(rel)).unwrap();
+            let formatted = format_source(&src)
+                .unwrap_or_else(|e| panic!("format_source failed on {rel}: {e:?}"));
+            let again = format_source(&formatted)
+                .unwrap_or_else(|e| panic!("second pass failed on {rel}: {e:?}"));
+            assert_eq!(formatted, again, "non-idempotent on {rel}");
+            checked += 1;
+        }
+        assert_eq!(checked, 21);
+    }
 }

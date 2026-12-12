@@ -208,8 +208,30 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge | BinOp::And | BinOp::Or
                 );
                 let op_exp = if is_cmp_or_log { None } else { expected };
-                let l = self.lower_expr_to_pure(lhs, op_exp, out);
-                let r = self.lower_expr_to_pure(rhs, Some(l.ty()), out);
+                // When comparing a literal `0` on the left (`0 == x`, `0 < x`) against a typed
+                // RHS, infer LHS literal type from RHS so `0 == signed_x` doesn't default `0` to `u32`!
+                let (l, r) = if is_cmp_or_log && matches!(lhs.as_ref(), Expr::Int(_, _)) {
+                    let r = self.lower_expr_to_pure(rhs, None, out);
+                    let l = self.lower_expr_to_pure(lhs, Some(r.ty()), out);
+                    (l, r)
+                } else {
+                    let l = self.lower_expr_to_pure(lhs, op_exp, out);
+                    let r = self.lower_expr_to_pure(rhs, Some(l.ty()), out);
+                    (l, r)
+                };
+                // Enforce signed/unsigned consistency on binary operands (except shift count RHS,
+                // which may be `u32` on a `u64`/`i64` LHS!).
+                let r = if matches!(op, BinOp::Shl | BinOp::Shr) {
+                    r
+                } else if let (Ty::Scalar(ls), Ty::Scalar(rs)) = (l.ty(), r.ty()) {
+                    if ls.is_int() && rs.is_int() && ls.is_signed() != rs.is_signed() {
+                        self.check_type(r, l.ty())
+                    } else {
+                        r
+                    }
+                } else {
+                    r
+                };
                 if *op == BinOp::Shr && matches!(l.ty(), Ty::Scalar(ScalarTy::I32 | ScalarTy::I64)) {
                     self.elab.err(
                         "LSR0117",

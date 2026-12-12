@@ -14,6 +14,7 @@ mod elaborate_stmt;
 pub mod ir;
 pub mod laws;
 mod laws_audit;
+mod laws_ctrl;
 pub mod module_graph;
 mod moves;
 pub mod site_ids;

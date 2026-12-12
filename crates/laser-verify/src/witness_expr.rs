@@ -533,6 +533,64 @@ impl<'a> FnWitnessBuilder<'a> {
         }
     }
 
+    /// Single shared Edge-2 serializer guard (`LLP 0032.000` Step 17.1 D2) deciding when
+    /// `x == 0` / `0 == x` / `x != 0` / `0 != x` may be normalized to `(le x 0)` / `(not (le x 0))`.
+    ///
+    /// **Explicit Edge-2 TCB invariant:** ONLY fires when:
+    /// 1. `x` is strictly a tracked unsigned `PureExpr::Local` (checking `f.locals[lid].ty` directly!),
+    ///    tracked `SliceLen`, or tracked `ContainerLen` (zero nested arithmetic, casts, opaques, or traps);
+    /// 2. the emitted CheckIr scalar tag is unsigned (`u8|u32|u64`);
+    /// 3. the other operand is literal `0`;
+    /// 4. `0 <= v` is explicitly entailed by `hyps` (`var_is_nonneg(hyps, v)`).
+    ///
+    /// Both `ser_cond` and `cond_to_hyps_checked` call this exact helper so Lean's `condHyps`
+    /// hypothesis count/order and Rust's `hyps` vector can NEVER desynchronize!
+    pub(crate) fn nonneg_zero_cmp_var<'b>(
+        &self,
+        op: BinOp,
+        lhs: &'b PureExpr,
+        rhs: &'b PureExpr,
+        hyps: &[LinIneq],
+    ) -> Option<(&'b PureExpr, usize, bool)> {
+        if !matches!(op, BinOp::Eq | BinOp::Ne) {
+            return None;
+        }
+        let is_zero_lit = |e: &PureExpr| matches!(e, PureExpr::Int(0, _, _) | PureExpr::Byte(0, _));
+        let candidate = if is_zero_lit(rhs) && !is_zero_lit(lhs) {
+            lhs
+        } else if is_zero_lit(lhs) && !is_zero_lit(rhs) {
+            rhs
+        } else {
+            return None;
+        };
+        let v = match candidate {
+            PureExpr::Local(lid, _, _) => {
+                let Ty::Scalar(sc) = self.f.locals[lid.0 as usize].ty else {
+                    return None;
+                };
+                if !sc.is_int() || sc.is_signed() {
+                    return None;
+                }
+                *self.vmap.local_var.get(lid)?
+            }
+            PureExpr::SliceLen { slice, .. } => *self.vmap.len_var.get(slice)?,
+            PureExpr::ContainerLen { container, .. } => *self.vmap.len_var.get(container)?,
+            _ => return None,
+        };
+        if !self.var_is_nonneg(hyps, v) {
+            return None;
+        }
+        Some((candidate, v, op == BinOp::Ne))
+    }
+
+    fn var_is_nonneg(&self, hyps: &[LinIneq], v: usize) -> bool {
+        if hyps.iter().any(|h| h.coeffs.len() == 1 && h.coeffs.get(&v) == Some(&-1) && h.rhs <= 0) {
+            return true;
+        }
+        let goal = LinIneq::from_terms([(v, -1)], 0);
+        crate::cert_extract::extract_proof_cert(hyps, &goal).is_some()
+    }
+
     pub(crate) fn ser_cond(&mut self, c: &PureExpr, hyps: &[LinIneq]) -> String {
         match c {
             PureExpr::Bool(b, _) => format!("(bool {b})"),
@@ -542,14 +600,14 @@ impl<'a> FnWitnessBuilder<'a> {
             PureExpr::Binary { op: BinOp::And, lhs, rhs, .. } => {
                 let ls = self.ser_cond(lhs, hyps);
                 let mut h2 = hyps.to_vec();
-                h2.extend(self.cond_to_hyps(lhs, true));
+                h2.extend(self.cond_to_hyps_in(lhs, true, hyps));
                 let rs = self.ser_cond(rhs, &h2);
                 format!("(and {ls} {rs})")
             }
             PureExpr::Binary { op: BinOp::Or, lhs, rhs, .. } => {
                 let ls = self.ser_cond(lhs, hyps);
                 let mut h2 = hyps.to_vec();
-                h2.extend(self.cond_to_hyps(lhs, false));
+                h2.extend(self.cond_to_hyps_in(lhs, false, hyps));
                 let rs = self.ser_cond(rhs, &h2);
                 format!("(or {ls} {rs})")
             }
@@ -565,11 +623,23 @@ impl<'a> FnWitnessBuilder<'a> {
             PureExpr::Binary { op: BinOp::Gt, lhs, rhs, .. } => {
                 format!("(lt {} {})", self.ser_cexpr(rhs, hyps), self.ser_cexpr(lhs, hyps))
             }
-            PureExpr::Binary { op: BinOp::Eq, lhs, rhs, .. } => {
-                format!("(eq {} {})", self.ser_cexpr(lhs, hyps), self.ser_cexpr(rhs, hyps))
-            }
-            PureExpr::Binary { op: BinOp::Ne, lhs, rhs, .. } => {
-                format!("(ne {} {})", self.ser_cexpr(lhs, hyps), self.ser_cexpr(rhs, hyps))
+            PureExpr::Binary { op: op @ (BinOp::Eq | BinOp::Ne), lhs, rhs, .. } => {
+                if let Some((var_expr, _, is_ne)) = self.nonneg_zero_cmp_var(*op, lhs, rhs, hyps) {
+                    let vs = self.ser_cexpr(var_expr, hyps);
+                    let ty_tag = match var_expr.ty() {
+                        Ty::Scalar(sc) => scalar_tag_lean(sc),
+                        _ => "u32",
+                    };
+                    if is_ne {
+                        format!("(not (le {vs} (lit 0 {ty_tag})))")
+                    } else {
+                        format!("(le {vs} (lit 0 {ty_tag}))")
+                    }
+                } else if *op == BinOp::Eq {
+                    format!("(eq {} {})", self.ser_cexpr(lhs, hyps), self.ser_cexpr(rhs, hyps))
+                } else {
+                    format!("(ne {} {})", self.ser_cexpr(lhs, hyps), self.ser_cexpr(rhs, hyps))
+                }
             }
             _ => {
                 if expr_has_trap_site(c) {
@@ -579,6 +649,53 @@ impl<'a> FnWitnessBuilder<'a> {
                     "opaque".into()
                 }
             }
+        }
+    }
+
+    /// Extract Lean-exact `condHyps` for `c` when serialized against `hyps` (matching `ser_cond`'s
+    /// guarded unsigned zero normalization 1-for-1 so Farkas hypothesis indices stay aligned!).
+    pub(crate) fn cond_to_hyps_in(&self, c: &PureExpr, want_true: bool, hyps: &[LinIneq]) -> Vec<LinIneq> {
+        match (c, want_true) {
+            (PureExpr::Bool(b, _), wt) => {
+                if *b == wt { vec![] } else { vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }] }
+            }
+            (PureExpr::Unary { op: UnaryOp::Not, expr, .. }, wt) => self.cond_to_hyps_in(expr, !wt, hyps),
+            (PureExpr::Binary { op: BinOp::And, lhs, rhs, .. }, true) => {
+                let mut v = self.cond_to_hyps_in(lhs, true, hyps);
+                let mut h2 = hyps.to_vec();
+                h2.extend(v.iter().cloned());
+                v.extend(self.cond_to_hyps_in(rhs, true, &h2));
+                v
+            }
+            (PureExpr::Binary { op: BinOp::Or, lhs, rhs, .. }, false) => {
+                let mut v = self.cond_to_hyps_in(lhs, false, hyps);
+                let mut h2 = hyps.to_vec();
+                h2.extend(v.iter().cloned());
+                v.extend(self.cond_to_hyps_in(rhs, false, &h2));
+                v
+            }
+            (PureExpr::Binary { op: op @ (BinOp::Eq | BinOp::Ne), lhs, rhs, .. }, wt) => {
+                if let Some((_, v, is_ne)) = self.nonneg_zero_cmp_var(*op, lhs, rhs, hyps) {
+                    // `(le v 0)` when `le_true`, `(not (le v 0))` when `!le_true`!
+                    let le_true = wt ^ is_ne;
+                    let ve = LinExprLocal { terms: vec![(v, 1)], c: 0 };
+                    let z = LinExprLocal { terms: vec![], c: 0 };
+                    if le_true {
+                        vec![LinExprLocal::mk_le(&ve, &z, 0)]
+                    } else {
+                        vec![LinExprLocal::mk_le(&z, &ve, -1)]
+                    }
+                } else if (*op == BinOp::Eq && wt) || (*op == BinOp::Ne && !wt) {
+                    if let (Some(a), Some(b)) = (self.linearize_exact(lhs), self.linearize_exact(rhs)) {
+                        vec![LinExprLocal::mk_le(&a, &b, 0), LinExprLocal::mk_le(&b, &a, 0)]
+                    } else {
+                        vec![]
+                    }
+                } else {
+                    vec![]
+                }
+            }
+            _ => self.cond_to_hyps(c, want_true),
         }
     }
 
