@@ -19,7 +19,10 @@ use std::fmt::Write as _;
 use laser_ir::*;
 
 use crate::emit_expr::c_zero_init;
-use crate::ffi::{c_param_ty, c_ty, collect_fixed_arrays, emit_c_header, emit_rust_ffi, scalar_tag};
+use crate::ffi::{
+    c_param_ty, c_ty, collect_fixed_arrays, emit_c_header_with_prefix,
+    emit_rust_ffi_with_prefix, scalar_tag,
+};
 use crate::param_passing::ParamPassing;
 use crate::rt_h::LASER_RT_H;
 
@@ -27,7 +30,19 @@ pub use crate::cc_driver::{
     compile_c_to_executable, compile_c_to_object, link_objects_with_c_driver,
 };
 
-#[derive(Copy, Clone, Debug)]
+/// Validate a C symbol prefix (`[A-Za-z_][A-Za-z0-9_]*`, non-empty ASCII).
+pub fn is_valid_symbol_prefix(pfx: &str) -> bool {
+    let mut chars = pfx.bytes();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    if !(first.is_ascii_alphabetic() || first == b'_') {
+        return false;
+    }
+    chars.all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+#[derive(Clone, Debug)]
 pub struct EmitOptions {
     /// When `true` (Arm 2 ASan/UBSan oracle), ignore `unchecked = true` and emit EVERY check!
     pub force_all_checks: bool,
@@ -44,6 +59,9 @@ pub struct EmitOptions {
     /// When `true` (`LLP 0020.000 §1.1`), emit `#include "laser_rt.h"` instead of inlining the
     /// full 700-line `LASER_RT_H` into the generated `.c` file (used by multi-file `--emit-abi`).
     pub external_rt_h: bool,
+    /// Symbol prefix applied to Laser-owned C function/ROM symbols and header guards (`LLP 0025.000 Step 10.1`).
+    /// Defaults to `"laser_"`. Does NOT rename `static` runtime helpers in `laser_rt.h` or safe Rust wrappers.
+    pub symbol_prefix: String,
 }
 
 impl Default for EmitOptions {
@@ -54,6 +72,7 @@ impl Default for EmitOptions {
             static_internal: true,
             header_inline: false,
             external_rt_h: false,
+            symbol_prefix: "laser_".to_string(),
         }
     }
 }
@@ -66,7 +85,8 @@ pub struct EmittedBundle {
     pub checks_elided: u32,
 }
 
-pub fn emit_module(module: &IrModule, opts: EmitOptions) -> EmittedBundle {
+/// Emit ONLY the C11 source unit + check counts (skipping unused `.h`/`.rs` generation inside `SunfishCache`, `LLP 0025.000 Step 10.0`).
+pub fn emit_c_source_only(module: &IrModule, opts: EmitOptions) -> (String, u32, u32) {
     let mut e = CEmitter {
         module,
         opts,
@@ -78,14 +98,20 @@ pub fn emit_module(module: &IrModule, opts: EmitOptions) -> EmittedBundle {
         fn_used_trap_label: false,
     };
     e.emit_c_unit();
-    let c_header = emit_c_header(module);
-    let rust_ffi = emit_rust_ffi(module);
+    (e.c, e.checks_elided, e.checks_emitted)
+}
+
+pub fn emit_module(module: &IrModule, opts: EmitOptions) -> EmittedBundle {
+    let pfx = opts.symbol_prefix.clone();
+    let (c_source, checks_elided, checks_emitted) = emit_c_source_only(module, opts);
+    let c_header = emit_c_header_with_prefix(module, &pfx);
+    let rust_ffi = emit_rust_ffi_with_prefix(module, &pfx);
     EmittedBundle {
-        c_source: e.c,
+        c_source,
         c_header,
         rust_ffi,
-        checks_emitted: e.checks_emitted,
-        checks_elided: e.checks_elided,
+        checks_emitted,
+        checks_elided,
     }
 }
 
@@ -164,7 +190,12 @@ impl<'a> CEmitter<'a> {
     }
 
     fn emit_c_unit(&mut self) {
-        let guard = format!("LASER_INLINE_{}_H", self.module.name.replace('.', "_").to_uppercase());
+        let pfx = self.opts.symbol_prefix.clone();
+        let pfx_upper = pfx.to_uppercase();
+        let guard = format!(
+            "{pfx_upper}INLINE_{}_H",
+            self.module.name.replace('.', "_").to_uppercase()
+        );
         if self.opts.header_inline {
             let _ = writeln!(
                 self.c,
@@ -193,6 +224,10 @@ impl<'a> CEmitter<'a> {
 
         // 1. Emit record & slab structs + `_Static_assert` layout parity checks.
         for r in &self.module.records {
+            let ty_guard = format!("{pfx_upper}TY_{}", r.name);
+            if self.opts.header_inline {
+                let _ = writeln!(self.c, "#ifndef {ty_guard}\n#define {ty_guard}");
+            }
             let _ = writeln!(self.c, "typedef struct {{");
             for f in &r.fields {
                 let _ = writeln!(self.c, "    {} {};", c_ty(f.ty, self.module), f.name);
@@ -215,11 +250,18 @@ impl<'a> CEmitter<'a> {
                     r.name, r.size, r.name
                 );
             }
+            if self.opts.header_inline {
+                let _ = writeln!(self.c, "#endif /* {ty_guard} */");
+            }
             self.c.push('\n');
         }
 
         // 2. Emit algebraic sum types as flat tagged unions (zero heap allocation).
         for s in &self.module.sums {
+            let ty_guard = format!("{pfx_upper}TY_{}", s.name);
+            if self.opts.header_inline {
+                let _ = writeln!(self.c, "#ifndef {ty_guard}\n#define {ty_guard}");
+            }
             let _ = writeln!(self.c, "typedef struct {{");
             self.c.push_str("    uint32_t tag;\n");
             let has_payload = s.variants.iter().any(|v| !v.fields.is_empty());
@@ -241,7 +283,11 @@ impl<'a> CEmitter<'a> {
                 }
                 self.c.push_str("    } u;\n");
             }
-            let _ = writeln!(self.c, "}} {};\n", s.name);
+            let _ = writeln!(self.c, "}} {};", s.name);
+            if self.opts.header_inline {
+                let _ = writeln!(self.c, "#endif /* {ty_guard} */");
+            }
+            self.c.push('\n');
         }
 
         // 2a. Emit module-scope ROM byte arrays (`LLP 0015.000 §1`, Fable Pass 2 #4):
@@ -254,7 +300,7 @@ impl<'a> CEmitter<'a> {
                 let lits: Vec<String> = bs.iter().map(|b| format!("{b}u")).collect();
                 let _ = writeln!(
                     self.c,
-                    "{qual}const uint8_t laser_rom_{}_{}[{sz}] = {{{}}};",
+                    "{qual}const uint8_t {pfx}rom_{}_{}[{sz}] = {{{}}};",
                     self.module.name.replace('.', "_"),
                     c.name,
                     if lits.is_empty() { "0u".into() } else { lits.join(", ") }
@@ -265,7 +311,7 @@ impl<'a> CEmitter<'a> {
             let sz = (r.len as usize).max(1);
             let _ = writeln!(
                 self.c,
-                "extern const uint8_t laser_rom_{}_{}[{sz}];",
+                "extern const uint8_t {pfx}rom_{}_{}[{sz}];",
                 r.defining_mod.replace('.', "_"),
                 r.name
             );
@@ -276,7 +322,7 @@ impl<'a> CEmitter<'a> {
 
         // 2b. Emit external prototypes for imported functions from sibling `.lsri` modules.
         for imp in &self.module.imported_fns {
-            let _ = write!(self.c, "extern uint32_t laser_{}(", imp.name);
+            let _ = write!(self.c, "extern uint32_t {pfx}{}(", imp.name);
             let mut first = true;
             for (pname, pmode, pty, _) in &imp.params {
                 if !first {
@@ -319,7 +365,6 @@ impl<'a> CEmitter<'a> {
             self.emit_fn_def(f);
         }
         if self.opts.header_inline {
-            let guard = format!("LASER_INLINE_{}_H", self.module.name.replace('.', "_").to_uppercase());
             let _ = writeln!(self.c, "#endif /* {guard} */");
         }
     }
@@ -332,7 +377,8 @@ impl<'a> CEmitter<'a> {
         } else {
             "static "
         };
-        let _ = write!(self.c, "{linkage}uint32_t laser_{}(", f.name);
+        let pfx = &self.opts.symbol_prefix;
+        let _ = write!(self.c, "{linkage}uint32_t {pfx}{}(", f.name);
         let mut first = true;
         for &pid in &f.params {
             if !first {

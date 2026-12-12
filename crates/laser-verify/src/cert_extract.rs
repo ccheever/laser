@@ -204,8 +204,9 @@ fn bellman_ford_path(
     let mut parent: Vec<Option<(usize, usize)>> = vec![None; n_nodes];
     dist[src] = 0;
 
+    let mut changed = true;
     for _ in 0..n_nodes.saturating_sub(1) {
-        let mut changed = false;
+        changed = false;
         for e in edges {
             if dist[e.from] < BIG / 2 {
                 let cand = dist[e.from] + e.weight;
@@ -220,27 +221,33 @@ fn bellman_ford_path(
             break;
         }
     }
-    // Check for negative cycle reachable from `src`!
-    for e in edges {
-        if dist[e.from] < BIG / 2 && dist[e.from] + e.weight < dist[e.to] {
-            // Walk back `n_nodes` times to enter the cycle cleanly, then trace the cycle edges!
-            let mut cur = e.from;
-            for _ in 0..n_nodes {
-                if let Some((p, _)) = parent[cur] {
-                    cur = p;
+    // Check for negative cycle reachable from `src` ONLY if the final pass changed distances
+    // (or zero passes executed, e.g. `n_nodes == 1` with a negative self-loop — LLP 0025.000 Step 10.0).
+    if changed {
+        for e in edges {
+            if dist[e.from] < BIG / 2 && dist[e.from] + e.weight < dist[e.to] {
+                if e.from == e.to {
+                    return Err(vec![e.hyp_idx]);
                 }
-            }
-            let start = cur;
-            let mut cyc = Vec::new();
-            for _ in 0..=n_nodes {
-                if let Some((p, hi)) = parent[cur] {
-                    cyc.push(hi);
-                    cur = p;
-                    if cur == start {
-                        return Err(cyc);
+                // Walk back `n_nodes` times to enter the cycle cleanly, then trace the cycle edges!
+                let mut cur = e.from;
+                for _ in 0..n_nodes {
+                    if let Some((p, _)) = parent[cur] {
+                        cur = p;
                     }
-                } else {
-                    break;
+                }
+                let start = cur;
+                let mut cyc = Vec::new();
+                for _ in 0..=n_nodes {
+                    if let Some((p, hi)) = parent[cur] {
+                        cyc.push(hi);
+                        cur = p;
+                        if cur == start {
+                            return Err(cyc);
+                        }
+                    } else {
+                        break;
+                    }
                 }
             }
         }
@@ -506,4 +513,34 @@ pub fn extract_proof_cert(hyps: &[LinIneq], goal: &LinIneq) -> Option<ProofCert>
     }
 
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn step_100_bellman_ford_conditional_cycle_scan_edges() {
+        // 1. V == 1 negative self-loop (0 relaxation passes execute; MUST still detect negative cycle!).
+        let self_loop = [OctEdge { from: 0, to: 0, weight: -1, hyp_idx: 7 }];
+        let r1 = bellman_ford_path(1, &self_loop, 0, 0);
+        assert_eq!(r1, Err(vec![7]), "V=1 negative self-loop must return Err");
+
+        // 2. Unchanged early exit on acyclic shortest path (2 nodes, 1 edge -> pass 1 relaxes, no cycle).
+        let dag = [
+            OctEdge { from: 0, to: 1, weight: 3, hyp_idx: 1 },
+            OctEdge { from: 1, to: 2, weight: 4, hyp_idx: 2 },
+        ];
+        let r2 = bellman_ford_path(3, &dag, 0, 2).expect("no negative cycle");
+        assert_eq!(r2, Some((7, vec![2, 1])));
+
+        // 3. Last-pass change leading into negative 3-cycle (V=3, 2 passes, both change -> scan catches cycle).
+        let neg3 = [
+            OctEdge { from: 0, to: 1, weight: 1, hyp_idx: 10 },
+            OctEdge { from: 1, to: 2, weight: 1, hyp_idx: 11 },
+            OctEdge { from: 2, to: 0, weight: -3, hyp_idx: 12 },
+        ];
+        let r3 = bellman_ford_path(3, &neg3, 0, 2);
+        assert!(r3.is_err(), "reachable negative 3-cycle must return Err");
+    }
 }

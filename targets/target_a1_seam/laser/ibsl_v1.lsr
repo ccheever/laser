@@ -4,6 +4,7 @@
 // @ref LLP 0014#milestone-a1-second--live-ibex-seam-core-trimmed-to-real-seam-needs — A1 IBSL v1 validator
 
 use ascii_simd.{is_ascii_simd}
+use std.utf8.{validate_utf8_range}
 
 pub const SLAB_VERSION_V1: u32 = 1
 pub const SLAB_HEADER_BYTES: u32 = 64
@@ -38,89 +39,6 @@ pub record SlabHeaderView {
   string_pool_offset: u32
   string_pool_len: u32
   string_pool_utf16_len: u32
-}
-
-/// Pure Beam UTF-8 validator over `bytes[start..end)` (strict RFC 3629, zero traps, zero `raw`!).
-/// Uses 16B portable `v128` SIMD + 8B `read_u64_le` SWAR + scalar ASCII run skip (avoiding
-/// repeated failed SIMD loads on short ASCII runs!) and branch-folded multibyte range checks
-/// (`LLP 0023.000 §1.2`).
-fn validate_utf8_range(in bytes: Slice[u8], in start: u32, in end: u32) -> bool
-  facets: fuel, no_gc
-  certify: no_alloc, bounds_eliminated, no_trap
-  requires: start <= end
-  requires: end <= bytes.len
-{
-  var i: u32 = start
-  while i < end {
-    invariant i <= end
-    let b0: u32 = as_u32(bytes.at(i))
-    if b0 < 0x80 {
-      i = i + 1
-      // Fast-skip long ASCII runs with 16B v128 SIMD, then 8B SWAR, then tight scalar
-      // straight up to the next non-ASCII byte (zero wasted SIMD probes on 8-14 B runs!).
-      while (end - i) >= 16 {
-        invariant i <= end
-        let v: v128 = v128_load_u(bytes, i)
-        if !v128_all_ascii(v) {
-          break
-        }
-        i = i + 16
-      }
-      while (end - i) >= 8 {
-        invariant i <= end
-        if (bytes.read_u64_le(i) & 0x8080_8080_8080_8080) != 0 {
-          break
-        }
-        i = i + 8
-      }
-      while i < end {
-        invariant i <= end
-        if as_u32(bytes.at(i)) >= 0x80 {
-          break
-        }
-        i = i + 1
-      }
-    } else if (b0 -% 0xC2) <= 29 {
-      if (end - i) < 2 {
-        return false
-      }
-      let b1: u32 = as_u32(bytes.at(i + 1))
-      if (b1 & 0xC0) != 0x80 {
-        return false
-      }
-      i = i + 2
-    } else if (b0 -% 0xE0) <= 15 {
-      if (end - i) < 3 {
-        return false
-      }
-      let b1: u32 = as_u32(bytes.at(i + 1))
-      let b2: u32 = as_u32(bytes.at(i + 2))
-      if (((b1 & 0xC0) ^ 0x80) | ((b2 & 0xC0) ^ 0x80)) != 0 {
-        return false
-      }
-      if ((b0 == 0xE0) && (b1 < 0xA0)) || ((b0 == 0xED) && (b1 >= 0xA0)) {
-        return false
-      }
-      i = i + 3
-    } else if (b0 -% 0xF0) <= 4 {
-      if (end - i) < 4 {
-        return false
-      }
-      let b1: u32 = as_u32(bytes.at(i + 1))
-      let b2: u32 = as_u32(bytes.at(i + 2))
-      let b3: u32 = as_u32(bytes.at(i + 3))
-      if (((b1 & 0xC0) ^ 0x80) | ((b2 & 0xC0) ^ 0x80) | ((b3 & 0xC0) ^ 0x80)) != 0 {
-        return false
-      }
-      if ((b0 == 0xF0) && (b1 < 0x90)) || ((b0 == 0xF4) && (b1 >= 0x90)) {
-        return false
-      }
-      i = i + 4
-    } else {
-      return false
-    }
-  }
-  return true
 }
 
 /// Fast SIMD ASCII check over `bytes[start..end)` (64B unrolled `v128` + 16B + scalar tail).

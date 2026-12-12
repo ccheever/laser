@@ -27,7 +27,9 @@ use std::process::Command;
 use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use laser_emit_c::{c_param_passing, compile_c_to_object, emit_module, EmitOptions};
+use laser_emit_c::{
+    c_param_passing, compile_c_to_object, emit_c_source_only, EmitOptions,
+};
 use laser_ir::*;
 use laser_verify::verify_module;
 
@@ -62,43 +64,54 @@ pub struct BuildPolicy {
     pub allow_residuals: bool,
 }
 
+/// Single Clang identity probe (`clang -v -print-resource-dir`) avoiding duplicate forks
+/// (`LLP 0025.000 Step 10.0`, ported from `laser3@8d9a9a86`).
+fn clang_identity() -> (String, String) {
+    if let Ok(out) = Command::new("clang")
+        .args(["-v", "-print-resource-dir"])
+        .output()
+    {
+        let version = String::from_utf8_lossy(&out.stderr);
+        let root = String::from_utf8_lossy(&out.stdout);
+        if out.status.success() && version.contains("clang version") && !root.trim().is_empty() {
+            return (version.into_owned(), root.trim().to_owned());
+        }
+    }
+    let probe = |flag: &str| {
+        Command::new("clang")
+            .arg(flag)
+            .output()
+            .ok()
+            .filter(|out| out.status.success())
+            .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned())
+            .unwrap_or_default()
+    };
+    (probe("--version"), probe("-print-resource-dir"))
+}
+
 /// Compute runtime Clang + resource-dir + system libc header fingerprint once per process
 /// (`LLP 0015.002 §1`: prevents stale `.o` reuse across Clang/sysroot/libc header upgrades!).
 pub fn detect_toolchain_fingerprint() -> &'static str {
     static FP: OnceLock<String> = OnceLock::new();
     FP.get_or_init(|| {
-        let mut buf = String::new();
-        buf.push_str("clang-tc:v1\n");
-        if let Ok(out) = Command::new("clang").arg("--version").output() {
-            buf.push_str(&String::from_utf8_lossy(&out.stdout));
-        }
-        if let Ok(out) = Command::new("clang").arg("-print-resource-dir").output() {
-            let rdir = String::from_utf8_lossy(&out.stdout).trim().to_string();
-            let _ = writeln!(buf, "resource-dir:{rdir}");
-            // Hash metadata of stdint.h inside resource-dir if present.
-            let stdint = Path::new(&rdir).join("include/stdint.h");
-            if let Ok(md) = fs::metadata(&stdint) {
+        let (version, rdir) = clang_identity();
+        let mut buf = format!("clang-tc:v2\n{version}\nresource-dir:{rdir}\n");
+        let mut add_hdr = |path: &Path| {
+            if let Ok(md) = fs::metadata(path) {
                 let mtime = md
                     .modified()
                     .ok()
                     .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
                     .map(|d| d.as_nanos())
                     .unwrap_or(0);
-                let _ = writeln!(buf, "rstdint:{}:{mtime}", md.len());
+                let _ = writeln!(buf, "{}:{}:{mtime}", path.display(), md.len());
             }
+        };
+        if !rdir.is_empty() {
+            add_hdr(&Path::new(&rdir).join("include/stdint.h"));
         }
-        // Hash metadata of core system headers (`stdint.h`, `stdlib.h`, `string.h`, `stdbool.h`)
-        // via a quick preprocessor dependency probe (`clang -E -M`) or fallback paths.
         for hdr in ["/usr/include/stdint.h", "/usr/include/stdlib.h", "/usr/include/string.h"] {
-            if let Ok(md) = fs::metadata(hdr) {
-                let mtime = md
-                    .modified()
-                    .ok()
-                    .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-                    .map(|d| d.as_nanos())
-                    .unwrap_or(0);
-                let _ = writeln!(buf, "sys:{hdr}:{}:{mtime}", md.len());
-            }
+            add_hdr(Path::new(hdr));
         }
         blake3_hex(buf.as_bytes())
     })
@@ -410,6 +423,30 @@ impl SunfishCache {
         policy: BuildPolicy,
         header_inline: bool,
     ) -> Result<(BuildArtifact, laser_verify::LeanCheckMask), String> {
+        self.build_module_object_lean_with_prefix(
+            module,
+            dep_lsri_hashes,
+            opt_flag,
+            sanitize,
+            lean_bin,
+            policy,
+            header_inline,
+            "laser_",
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn build_module_object_lean_with_prefix(
+        &self,
+        module: &mut IrModule,
+        dep_lsri_hashes: &[(String, String)],
+        opt_flag: &str,
+        sanitize: bool,
+        lean_bin: &Path,
+        policy: BuildPolicy,
+        header_inline: bool,
+        symbol_prefix: &str,
+    ) -> Result<(BuildArtifact, laser_verify::LeanCheckMask), String> {
         let lsri_bytes = Self::compute_lsri_bytes(module);
         let (lsri_hash, _) = self.put_blob(CachePartition::Core, &lsri_bytes)?;
         let pre_ir_hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);
@@ -432,10 +469,10 @@ impl SunfishCache {
             ));
         }
 
-        // Key the `v5` `.o` trace by `post_verify_ir_hash` AND `header_inline` mode!
+        // Key the `v5` `.o` trace by `post_verify_ir_hash`, `header_inline`, and `symbol_prefix` (`LLP 0025.000 Step 10.1`)!
         let post_ir_hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);
         let effective_flags = format!(
-            "-std=c11|{opt_flag}|-fno-strict-aliasing|-ffp-contract=off|-fno-fast-math|-Werror=unknown-attributes|san={sanitize}|hdr_inline={header_inline}"
+            "-std=c11|{opt_flag}|-fno-strict-aliasing|-ffp-contract=off|-fno-fast-math|-Werror=unknown-attributes|san={sanitize}|hdr_inline={header_inline}|sym_pfx={symbol_prefix}"
         );
         let trace_key = blake3_hex(
             format!(
@@ -472,20 +509,22 @@ impl SunfishCache {
             }
         }
 
-        // Cache miss: emit C11 using Lean's exact fail-closed `unchecked` mask and compile `.o`!
-        let bundle = emit_module(
+        // Cache miss: emit ONLY C11 source (skipping unused `.h`/`.rs` formatting, Step 10.0)
+        // using Lean's exact fail-closed `unchecked` mask and compile `.o`!
+        let (c_source, checks_elided, checks_emitted) = emit_c_source_only(
             module,
             EmitOptions {
                 force_all_checks: sanitize,
                 static_internal: true,
                 header_inline,
+                symbol_prefix: symbol_prefix.to_string(),
                 ..EmitOptions::default()
             },
         );
         let pid = std::process::id();
         let ts = now_nanos();
         let tmp_obj = self.root.join("tmp").join(format!("obj-lean-{pid}-{ts}.o"));
-        compile_c_to_object(&bundle.c_source, &tmp_obj, opt_flag, sanitize)?;
+        compile_c_to_object(&c_source, &tmp_obj, opt_flag, sanitize)?;
         let obj_bytes = fs::read(&tmp_obj).map_err(|e| format!("read compiled obj: {e}"))?;
         let _ = fs::remove_file(&tmp_obj);
         let (obj_hash, obj_path) = self.put_blob(CachePartition::Core, &obj_bytes)?;
@@ -493,8 +532,7 @@ impl SunfishCache {
         fs::write(
             &tpath,
             format!(
-                "v5:{obj_hash}:{post_ir_hash}:{}:{}:{cert_bit}",
-                bundle.checks_elided, bundle.checks_emitted
+                "v5:{obj_hash}:{post_ir_hash}:{checks_elided}:{checks_emitted}:{cert_bit}"
             ),
         )
         .map_err(|e| format!("write v5 trace: {e}"))?;
@@ -507,8 +545,8 @@ impl SunfishCache {
                 obj_hash,
                 obj_path,
                 cache_hit: false,
-                checks_elided: bundle.checks_elided,
-                checks_emitted: bundle.checks_emitted,
+                checks_elided,
+                checks_emitted,
                 certify_ok,
                 residuals,
             },
@@ -526,13 +564,33 @@ impl SunfishCache {
         sanitize: bool,
         policy: BuildPolicy,
     ) -> Result<BuildArtifact, String> {
+        self.build_module_object_with_prefix(
+            module,
+            dep_lsri_hashes,
+            opt_flag,
+            sanitize,
+            policy,
+            "laser_",
+        )
+    }
+
+    /// Build or fetch cached `.o` for `module` with configurable symbol prefix (`LLP 0025.000 Step 10.1`).
+    pub fn build_module_object_with_prefix(
+        &self,
+        module: &mut IrModule,
+        dep_lsri_hashes: &[(String, String)],
+        opt_flag: &str,
+        sanitize: bool,
+        policy: BuildPolicy,
+        symbol_prefix: &str,
+    ) -> Result<BuildArtifact, String> {
         let lsri_bytes = Self::compute_lsri_bytes(module);
         let (lsri_hash, _) = self.put_blob(CachePartition::Core, &lsri_bytes)?;
         let pre_ir_hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);
 
-        // Full effective Clang flag vector hashed into trace key (`LLP 0015.002 §1`).
+        // Full effective Clang flag vector + symbol prefix hashed into trace key (`LLP 0015.002 §1`, `LLP 0025.000 Step 10.1`).
         let effective_flags = format!(
-            "-std=c11|{opt_flag}|-fno-strict-aliasing|-ffp-contract=off|-fno-fast-math|-Werror=unknown-attributes|san={sanitize}"
+            "-std=c11|{opt_flag}|-fno-strict-aliasing|-ffp-contract=off|-fno-fast-math|-Werror=unknown-attributes|san={sanitize}|sym_pfx={symbol_prefix}"
         );
         let trace_key = blake3_hex(
             format!(
@@ -575,7 +633,7 @@ impl SunfishCache {
         }
 
         // Cache miss: run Tier-1 verification, check obligation-specific `certify:` gates,
-        // emit C11, compile via Clang, store `.o` atomically, and persist `v3` trace.
+        // emit C11 source only (Step 10.0), compile via Clang, store `.o` atomically, and persist `v4` trace.
         let rep = verify_module(module);
         let residuals = rep.repair_queue.len() as u32;
         let certify_ok = rep.certify_ok;
@@ -587,19 +645,20 @@ impl SunfishCache {
             ));
         }
 
-        let bundle = emit_module(
+        let (c_source, checks_elided, checks_emitted) = emit_c_source_only(
             module,
             EmitOptions {
                 force_all_checks: sanitize,
                 static_internal: true,
                 header_inline: false,
+                symbol_prefix: symbol_prefix.to_string(),
                 ..EmitOptions::default()
             },
         );
         let pid = std::process::id();
         let ts = now_nanos();
         let tmp_obj = self.root.join("tmp").join(format!("obj-{pid}-{ts}.o"));
-        compile_c_to_object(&bundle.c_source, &tmp_obj, opt_flag, sanitize)?;
+        compile_c_to_object(&c_source, &tmp_obj, opt_flag, sanitize)?;
         let obj_bytes = fs::read(&tmp_obj).map_err(|e| format!("read compiled obj: {e}"))?;
         let _ = fs::remove_file(&tmp_obj);
         let (obj_hash, obj_path) = self.put_blob(CachePartition::Core, &obj_bytes)?;
@@ -607,9 +666,7 @@ impl SunfishCache {
         fs::write(
             &tpath,
             format!(
-                "v4:{obj_hash}:{}:{}:{}:{}:{residuals}:{cert_bit}",
-                bundle.checks_elided,
-                bundle.checks_emitted,
+                "v4:{obj_hash}:{checks_elided}:{checks_emitted}:{}:{}:{residuals}:{cert_bit}",
                 rep.verified_fns,
                 rep.functions.len(),
             ),
@@ -625,8 +682,8 @@ impl SunfishCache {
             obj_hash,
             obj_path,
             cache_hit: false,
-            checks_elided: bundle.checks_elided,
-            checks_emitted: bundle.checks_emitted,
+            checks_elided,
+            checks_emitted,
             certify_ok,
             residuals,
         })
@@ -639,6 +696,17 @@ impl SunfishCache {
         program: &mut ProgramIr,
         opt_flag: &str,
         sanitize: bool,
+    ) -> Result<Vec<BuildArtifact>, String> {
+        self.build_program_with_prefix(program, opt_flag, sanitize, "laser_")
+    }
+
+    /// Build a complete multi-module `ProgramIr` with configurable symbol prefix (`LLP 0025.000 Step 10.1`).
+    pub fn build_program_with_prefix(
+        &self,
+        program: &mut ProgramIr,
+        opt_flag: &str,
+        sanitize: bool,
+        symbol_prefix: &str,
     ) -> Result<Vec<BuildArtifact>, String> {
         let mut lsri_by_mod = std::collections::BTreeMap::new();
         let mut dep_hashes_per_mod: Vec<Vec<(String, String)>> =
@@ -659,7 +727,16 @@ impl SunfishCache {
                 .iter_mut()
                 .zip(dep_hashes_per_mod.iter())
                 .map(|(m, dh)| {
-                    scope.spawn(move || self.build_module_object(m, dh, opt_flag, sanitize))
+                    scope.spawn(move || {
+                        self.build_module_object_with_prefix(
+                            m,
+                            dh,
+                            opt_flag,
+                            sanitize,
+                            BuildPolicy::default(),
+                            symbol_prefix,
+                        )
+                    })
                 })
                 .collect();
             let mut artifacts = Vec::with_capacity(handles.len());

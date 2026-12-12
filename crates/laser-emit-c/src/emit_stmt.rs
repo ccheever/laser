@@ -734,9 +734,10 @@ impl<'a> CEmitter<'a> {
                         cargs.push(format!("&l_{}", d.0));
                     }
                     let st = self.next_tmp();
+                    let pfx = &self.opts.symbol_prefix;
                     let _ = writeln!(
                         self.c,
-                        "{pad}uint32_t _st_{st} = laser_{}({});",
+                        "{pad}uint32_t _st_{st} = {pfx}{}({});",
                         cf.name,
                         cargs.join(", ")
                     );
@@ -819,9 +820,10 @@ impl<'a> CEmitter<'a> {
                             cargs.push(format!("&l_{}", d.0));
                         }
                         let st = self.next_tmp();
+                        let pfx = &self.opts.symbol_prefix;
                         let _ = writeln!(
                             self.c,
-                            "{pad}uint32_t _st_{st} = laser_{target_fn}({});",
+                            "{pad}uint32_t _st_{st} = {pfx}{target_fn}({});",
                             cargs.join(", ")
                         );
                         let _ = writeln!(self.c, "{pad}if (_st_{st} != LASER_OK) {{");

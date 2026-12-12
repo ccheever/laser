@@ -7,9 +7,9 @@ use std::path::{Path, PathBuf};
 use std::process::{self, Command};
 use std::time::Instant;
 
-use laser_emit_c::{emit_module, EmitOptions};
+use laser_emit_c::{emit_module, is_valid_symbol_prefix, EmitOptions};
 use laser_ir::{elaborate_source, load_program_dir_with_std, load_program_from_disk_with_std};
-use laser_sunfish::SunfishCache;
+use laser_sunfish::{BuildPolicy, SunfishCache};
 use laser_verify::{
     apply_lean_mask_fail_closed, build_module_lsrw, find_lean_check_bin, run_lean_check,
     verify_module,
@@ -65,12 +65,60 @@ fn rs_provenance_banner(
     )
 }
 
+fn parse_symbol_prefix(args: &[String]) -> Result<(String, bool), String> {
+    let mut found: Option<String> = None;
+    let mut i = 0usize;
+    while i < args.len() {
+        if args[i] == "--symbol-prefix" {
+            if i + 1 >= args.len() {
+                return Err("error: `--symbol-prefix` requires a prefix argument".into());
+            }
+            if found.is_some() {
+                return Err("error: `--symbol-prefix` specified more than once".into());
+            }
+            found = Some(args[i + 1].clone());
+            i += 2;
+            continue;
+        }
+        if let Some(rest) = args[i].strip_prefix("--symbol-prefix=") {
+            if found.is_some() {
+                return Err("error: `--symbol-prefix` specified more than once".into());
+            }
+            found = Some(rest.to_string());
+        }
+        i += 1;
+    }
+    match found {
+        Some(pfx) => {
+            if !is_valid_symbol_prefix(&pfx) {
+                return Err(format!(
+                    "error: invalid `--symbol-prefix` `{pfx}` (must match non-empty ASCII `[A-Za-z_][A-Za-z0-9_]*`)"
+                ));
+            }
+            Ok((pfx, true))
+        }
+        None => Ok(("laser_".to_string(), false)),
+    }
+}
+
 pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
     let Some(path) = first_positional(args) else {
         eprintln!(
-            "usage: laser build <file.lsr|dir> [--dev|--release] [--emit-abi <dir>] [--static-lib <lib.a>] [--json]"
+            "usage: laser build <file.lsr|dir> [--dev|--release] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--static-lib <lib.a>] [--json]"
         );
         return 2;
+    };
+    let (symbol_prefix, explicit_prefix) = match parse_symbol_prefix(args) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("{e}");
+            return 2;
+        }
+    };
+    let pfx_cmd_flag = if explicit_prefix {
+        format!(" --symbol-prefix {symbol_prefix}")
+    } else {
+        String::new()
     };
     let release = args.iter().any(|a| a == "--release");
     let opt_flag = if release { "-O3" } else { "-O0" };
@@ -118,11 +166,21 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
     let p = Path::new(path);
     let is_multi = p.is_dir() || file_has_imports(p);
     if is_multi {
+        if emit_inline_hdr.is_some() {
+            eprintln!("error: `--emit-inline-header` is only supported on single-module builds");
+            return 2;
+        }
+        if target_wasm32 {
+            eprintln!("error: `--target=wasm32` is only supported on single-module builds");
+            return 2;
+        }
         return cmd_build_program(
             p,
             std_dir.as_deref(),
             &cache,
             opt_flag,
+            &symbol_prefix,
+            &pfx_cmd_flag,
             emit_abi_dir,
             static_lib_out,
             lean_bin.as_deref(),
@@ -221,12 +279,17 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
             None
         };
         let has_explicit_exports = !wasm_exports.is_empty();
+        if explicit_prefix && has_explicit_exports {
+            eprintln!("error: `--symbol-prefix` cannot be combined with `--wasm-export`");
+            return 2;
+        }
         let bundle = emit_module(
             &m,
             EmitOptions {
                 force_all_checks: false,
                 static_internal: has_explicit_exports,
                 header_inline: false,
+                symbol_prefix: symbol_prefix.clone(),
                 ..EmitOptions::default()
             },
         );
@@ -294,7 +357,16 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
         }
     }
     let (art, lean_info) = if let Some(lb) = lean_bin.as_deref() {
-        match cache.build_module_object_lean(&mut m, &[], opt_flag, false, lb) {
+        match cache.build_module_object_lean_with_prefix(
+            &mut m,
+            &[],
+            opt_flag,
+            false,
+            lb,
+            BuildPolicy::default(),
+            false,
+            &symbol_prefix,
+        ) {
             Ok((a, mk)) => (a, Some(mk)),
             Err(e) => {
                 eprintln!("{e}");
@@ -302,7 +374,14 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
             }
         }
     } else {
-        match cache.build_module_object(&mut m, &[], opt_flag, false) {
+        match cache.build_module_object_with_prefix(
+            &mut m,
+            &[],
+            opt_flag,
+            false,
+            BuildPolicy::default(),
+            &symbol_prefix,
+        ) {
             Ok(a) => (a, None),
             Err(e) => {
                 eprintln!("{e}");
@@ -344,6 +423,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
                 force_all_checks: false,
                 static_internal: true,
                 header_inline: true,
+                symbol_prefix: symbol_prefix.clone(),
                 ..EmitOptions::default()
             },
         );
@@ -356,7 +436,10 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
             &name,
             &art.lsri_hash,
             lean_info.as_ref().map(|mk| (mk.approved_sites, mk.total_sites)),
-            &format!("laser build {path} --release{} --emit-inline-header", if use_lean { " --lean" } else { "" }),
+            &format!(
+                "laser build {path} --release{}{pfx_cmd_flag} --emit-inline-header",
+                if use_lean { " --lean" } else { "" }
+            ),
         );
         let _ = fs::write(&hdr_path, format!("{banner}{}", bundle.c_source));
     }
@@ -368,21 +451,26 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
             &m,
             EmitOptions {
                 external_rt_h: true,
+                symbol_prefix: symbol_prefix.clone(),
                 ..EmitOptions::default()
             },
         );
         let _ = fs::create_dir_all(&dir);
+        let cmd_s = format!(
+            "laser build {path} --release{}{pfx_cmd_flag} --emit-abi",
+            if use_lean { " --lean" } else { "" }
+        );
         let c_ban = c_provenance_banner(
             &name,
             &art.lsri_hash,
             lean_info.as_ref().map(|mk| (mk.approved_sites, mk.total_sites)),
-            &format!("laser build {path} --release{} --emit-abi", if use_lean { " --lean" } else { "" }),
+            &cmd_s,
         );
         let rs_ban = rs_provenance_banner(
             &name,
             &art.lsri_hash,
             lean_info.as_ref().map(|mk| (mk.approved_sites, mk.total_sites)),
-            &format!("laser build {path} --release{} --emit-abi", if use_lean { " --lean" } else { "" }),
+            &cmd_s,
         );
         let _ = fs::write(dir.join("laser_rt.h"), laser_emit_c::LASER_RT_H);
         let _ = fs::write(dir.join(format!("{name}.h")), format!("{c_ban}{}", bundle.c_header));
@@ -428,11 +516,14 @@ pub(crate) fn cmd_build(args: &[String], json: bool) -> i32 {
     0
 }
 
+#[allow(clippy::too_many_arguments)]
 fn cmd_build_program(
     entry_or_dir: &Path,
     std_dir: Option<&Path>,
     cache: &SunfishCache,
     opt_flag: &str,
+    symbol_prefix: &str,
+    pfx_cmd_flag: &str,
     emit_abi_dir: Option<PathBuf>,
     static_lib_out: Option<PathBuf>,
     lean_bin: Option<&Path>,
@@ -483,7 +574,16 @@ fn cmd_build_program(
                 .filter_map(|mp| lsri_map.get(&mp).map(|h| (mp, h.clone())))
                 .collect();
             dep_hashes.sort();
-            match cache.build_module_object_lean(m, &dep_hashes, opt_flag, false, lb) {
+            match cache.build_module_object_lean_with_prefix(
+                m,
+                &dep_hashes,
+                opt_flag,
+                false,
+                lb,
+                BuildPolicy::default(),
+                false,
+                symbol_prefix,
+            ) {
                 Ok((a, mk)) => {
                     lsri_map.insert(m.name.clone(), a.lsri_hash.clone());
                     lean_approved_total += mk.approved_sites;
@@ -499,7 +599,7 @@ fn cmd_build_program(
         }
         out
     } else {
-        match cache.build_program(&mut prog, opt_flag, false) {
+        match cache.build_program_with_prefix(&mut prog, opt_flag, false, symbol_prefix) {
             Ok(a) => {
                 per_mod_lean.resize(a.len(), None);
                 a
@@ -545,11 +645,12 @@ fn cmd_build_program(
                 m,
                 EmitOptions {
                     external_rt_h: true,
+                    symbol_prefix: symbol_prefix.to_string(),
                     ..EmitOptions::default()
                 },
             );
             let cmd_s = format!(
-                "laser build {} --release{} --emit-abi",
+                "laser build {} --release{}{pfx_cmd_flag} --emit-abi",
                 entry_or_dir.display(),
                 if lean_bin.is_some() { " --lean" } else { "" }
             );

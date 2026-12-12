@@ -180,7 +180,8 @@ impl<'a> CEmitter<'a> {
                 len,
                 ..
             } => format!(
-                "((LaserSliceU8){{ laser_rom_{}_{name}, {len}u }})",
+                "((LaserSliceU8){{ {}rom_{}_{name}, {len}u }})",
+                self.opts.symbol_prefix,
                 defining_mod.replace('.', "_")
             ),
             PureExpr::Local(lid, _, _) => {

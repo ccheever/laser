@@ -7,12 +7,16 @@ use std::path::PathBuf;
 use std::process::Command;
 
 fn main() {
-    let mods = ["ibc_manifest", "ibc_header", "ibc_decode", "ibc_cfg"];
+    let mods = ["std.utf8", "ibc_manifest", "ibc_header", "ibc_decode", "ibc_cfg"];
+    println!("cargo:rerun-if-changed=../../std/utf8.lsr");
+    println!("cargo:rerun-if-changed=generated/laser_rt.h");
     for m in mods {
         println!("cargo:rerun-if-changed=generated/{m}.c");
         println!("cargo:rerun-if-changed=generated/{m}.h");
         println!("cargo:rerun-if-changed=generated/{m}.rs");
-        println!("cargo:rerun-if-changed=laser/{m}.lsr");
+        if !m.starts_with("std.") {
+            println!("cargo:rerun-if-changed=laser/{m}.lsr");
+        }
     }
 
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));

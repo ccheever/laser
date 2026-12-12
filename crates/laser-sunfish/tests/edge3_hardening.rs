@@ -346,6 +346,7 @@ fn step_60a_zero_warning_c11_dual_compiler_and_witness_bug_regressions() {
         ("examples/slab_scan.lsr", false),
         ("std/fmt_bytes.lsr", false),
         ("std/sha256.lsr", false),
+        ("std/utf8.lsr", false),
         ("targets/target_a0_link/a0_kernel.lsr", false),
         ("targets/target_a1_seam/laser/ascii_simd.lsr", false),
         ("targets/target_a1_seam/laser/ibsl_v1.lsr", false),
@@ -542,11 +543,19 @@ fn step_80_generated_a1_and_a2_artifacts_match_lean_masked_sources_and_hide_test
     };
 
     let targets = [
-        ("targets/target_a1_seam/laser/ibsl_v1.lsr", "targets/target_a1_seam/generated"),
-        ("targets/target_a2_ibc/laser/ibc_cfg.lsr", "targets/target_a2_ibc/generated"),
+        (
+            "targets/target_a1_seam/laser/ibsl_v1.lsr",
+            "targets/target_a1_seam/generated",
+            "ibex_seam_",
+        ),
+        (
+            "targets/target_a2_ibc/laser/ibc_cfg.lsr",
+            "targets/target_a2_ibc/generated",
+            "ibex_bc_",
+        ),
     ];
 
-    for (entry_rel, gen_rel) in targets {
+    for (entry_rel, gen_rel, sym_prefix) in targets {
         let std_dir = root.join("std");
         let mut prog = laser_ir::load_program_from_disk_with_std(
             &root.join(entry_rel),
@@ -559,7 +568,7 @@ fn step_80_generated_a1_and_a2_artifacts_match_lean_masked_sources_and_hide_test
             .unwrap_or_else(|e| panic!("missing {gen_rel}/laser_rt.h: {e}"));
         assert_eq!(
             tracked_rt, LASER_RT_H,
-            "{gen_rel}/laser_rt.h is stale — regenerate with `laser build --release --lean --emit-abi`"
+            "{gen_rel}/laser_rt.h is stale — regenerate with `laser build --release --lean --symbol-prefix {sym_prefix} --emit-abi`"
         );
 
         for m in &mut prog.modules {
@@ -576,6 +585,7 @@ fn step_80_generated_a1_and_a2_artifacts_match_lean_masked_sources_and_hide_test
                 m,
                 EmitOptions {
                     external_rt_h: true,
+                    symbol_prefix: sym_prefix.to_string(),
                     ..EmitOptions::default()
                 },
             );
@@ -649,9 +659,9 @@ fn step_80_generated_a1_and_a2_artifacts_match_lean_masked_sources_and_hide_test
         );
     }
 
-    // Verify Step 8.0 + Step 9.0 symbol hygiene across A1, A2, A3, and std/ headers:
+    // Verify Step 8.0 + Step 9.0 + Step 10.1 symbol hygiene across A1, A2, A3, and std/ headers:
     // - `test_ascii_simd_basic` absent from `.h`/`.rs`, internal `static` in `.c`
-    // - Zero `laser_test_` symbols in A1/A2/A3 generated headers AND std.{fmt_bytes,sha256} headers!
+    // - Zero `<pfx>test_` symbols in A1/A2/A3 generated headers AND std.{utf8,fmt_bytes,sha256} headers!
     let a1_dir = root.join("targets/target_a1_seam/generated");
     let h = std::fs::read_to_string(a1_dir.join("ascii_simd.h")).unwrap();
     let rs = std::fs::read_to_string(a1_dir.join("ascii_simd.rs")).unwrap();
@@ -659,27 +669,388 @@ fn step_80_generated_a1_and_a2_artifacts_match_lean_masked_sources_and_hide_test
     assert!(!h.contains("test_ascii_simd_basic"), "test helper leaked into ascii_simd.h");
     assert!(!rs.contains("test_ascii_simd_basic"), "test helper leaked into ascii_simd.rs");
     assert!(
-        c.contains("static uint32_t laser_test_ascii_simd_basic("),
-        "test_ascii_simd_basic must have internal `static` linkage in ascii_simd.c"
+        c.contains("static uint32_t ibex_seam_test_ascii_simd_basic("),
+        "test_ascii_simd_basic must have internal `static` linkage with `ibex_seam_` prefix in ascii_simd.c"
     );
-    for rel in [
-        "targets/target_a1_seam/generated/ascii_simd.h",
-        "targets/target_a1_seam/generated/ibsl_v1.h",
-        "targets/target_a2_ibc/generated/ibc_manifest.h",
-        "targets/target_a2_ibc/generated/ibc_header.h",
-        "targets/target_a2_ibc/generated/ibc_decode.h",
-        "targets/target_a2_ibc/generated/ibc_cfg.h",
-        "targets/target_a3_dispatch/generated/dispatch_arith_laser.h",
-        "targets/target_b_edge_router/generated/std.fmt_bytes.h",
-        "targets/target_b_edge_router/generated/std.sha256.h",
+    for (rel, pfx) in [
+        ("targets/target_a1_seam/generated/std.utf8.h", "ibex_seam_"),
+        ("targets/target_a1_seam/generated/ascii_simd.h", "ibex_seam_"),
+        ("targets/target_a1_seam/generated/ibsl_v1.h", "ibex_seam_"),
+        ("targets/target_a2_ibc/generated/std.utf8.h", "ibex_bc_"),
+        ("targets/target_a2_ibc/generated/ibc_manifest.h", "ibex_bc_"),
+        ("targets/target_a2_ibc/generated/ibc_header.h", "ibex_bc_"),
+        ("targets/target_a2_ibc/generated/ibc_decode.h", "ibex_bc_"),
+        ("targets/target_a2_ibc/generated/ibc_cfg.h", "ibex_bc_"),
+        ("targets/target_a3_dispatch/generated/dispatch_arith_laser.h", "laser_"),
+        ("targets/target_b_edge_router/generated/std.fmt_bytes.h", "laser_"),
+        ("targets/target_b_edge_router/generated/std.sha256.h", "laser_"),
     ] {
         let text = std::fs::read_to_string(root.join(rel))
             .unwrap_or_else(|e| panic!("read {rel}: {e}"));
         assert!(
-            !text.contains("laser_test_"),
-            "test symbol `laser_test_` leaked into {rel}!"
+            !text.contains(&format!("{pfx}test_")) && !text.contains("laser_test_"),
+            "test symbol leaked into {rel}!"
         );
     }
+
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
+fn find_nm_tool() -> String {
+    for candidate in ["nm", "llvm-nm"] {
+        if Command::new(candidate)
+            .arg("--version")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+        {
+            return candidate.to_string();
+        }
+    }
+    panic!("Step 10.1 requires `nm` or `llvm-nm` on PATH for object/archive symbol audits!");
+}
+
+fn defined_global_symbols(nm_tool: &str, obj_or_archive: &std::path::Path) -> Vec<String> {
+    let out = Command::new(nm_tool)
+        .args(["--defined-only", "--extern-only", "-P"])
+        .arg(obj_or_archive)
+        .output()
+        .expect("run nm");
+    assert!(
+        out.status.success(),
+        "{nm_tool} failed on {}:\n{}",
+        obj_or_archive.display(),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let mut syms = Vec::new();
+    for line in String::from_utf8_lossy(&out.stdout).lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.ends_with(':') {
+            continue;
+        }
+        let mut parts = trimmed.split_whitespace();
+        let Some(sym) = parts.next() else { continue };
+        let Some(kind) = parts.next() else { continue };
+        // Global defined text/rodata/data symbols (`T`, `R`, `D`, `B`, `W`).
+        if matches!(kind, "T" | "R" | "D" | "B" | "W") {
+            let norm = sym.strip_prefix('_').unwrap_or(sym);
+            syms.push(norm.to_string());
+        }
+    }
+    syms
+}
+
+#[test]
+fn step_101_multi_consumer_symbol_prefix_cas_isolation_whole_archive_link_and_header_co_inclusion() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap();
+    let lean_check = find_lean_check_bin().expect("laser-lean-check binary missing");
+    let nm_tool = find_nm_tool();
+    let cc = clang_bin();
+    let tmp = std::env::temp_dir().join(format!("laser_step101_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(&tmp).unwrap();
+
+    // ------------------------------------------------------------------
+    // 1. Sunfish CAS `A -> B -> A` prefix isolation (`v4` & `v5`) on shared `std/utf8.lsr`
+    //    AND ROM symbols (`pub const` byte table): byte-identical `.lsrw` & `CheckMask`,
+    //    distinct `.o` hashes & defined global symbol names, 3rd build hits CAS (`cache_hit = true`)!
+    // ------------------------------------------------------------------
+    let sf = laser_sunfish::SunfishCache::open_at(tmp.join("sf_101"), 32 * 1024 * 1024).unwrap();
+    let utf8_src = std::fs::read_to_string(root.join("std/utf8.lsr")).unwrap();
+
+    // `v5` (--lean) `A -> B -> A`
+    let mut m_a1 = elaborate_source("std.utf8", &utf8_src);
+    let (art_a1, mask_a1) = sf
+        .build_module_object_lean_with_prefix(
+            &mut m_a1,
+            &[],
+            "-O3",
+            false,
+            &lean_check,
+            laser_sunfish::BuildPolicy::default(),
+            false,
+            "ibex_seam_",
+        )
+        .unwrap();
+    assert!(!art_a1.cache_hit, "first A build must miss CAS");
+
+    let mut m_b = elaborate_source("std.utf8", &utf8_src);
+    let (art_b, mask_b) = sf
+        .build_module_object_lean_with_prefix(
+            &mut m_b,
+            &[],
+            "-O3",
+            false,
+            &lean_check,
+            laser_sunfish::BuildPolicy::default(),
+            false,
+            "ibex_bc_",
+        )
+        .unwrap();
+    assert!(!art_b.cache_hit, "B build with distinct prefix MUST miss A's CAS entry");
+    assert_ne!(art_a1.obj_hash, art_b.obj_hash, "distinct prefixes must produce distinct `.o` hashes");
+    assert_eq!(mask_a1.approved_sites, mask_b.approved_sites);
+    assert_eq!(mask_a1.total_sites, mask_b.total_sites);
+
+    let mut m_a2 = elaborate_source("std.utf8", &utf8_src);
+    let (art_a2, _) = sf
+        .build_module_object_lean_with_prefix(
+            &mut m_a2,
+            &[],
+            "-O3",
+            false,
+            &lean_check,
+            laser_sunfish::BuildPolicy::default(),
+            false,
+            "ibex_seam_",
+        )
+        .unwrap();
+    assert!(art_a2.cache_hit, "repeat A build MUST hit CAS after B build");
+    assert_eq!(art_a1.obj_hash, art_a2.obj_hash);
+
+    let syms_a = defined_global_symbols(&nm_tool, &art_a1.obj_path);
+    let syms_b = defined_global_symbols(&nm_tool, &art_b.obj_path);
+    assert!(syms_a.iter().any(|s| s == "ibex_seam_validate_utf8_range"), "A symbols: {syms_a:?}");
+    assert!(syms_b.iter().any(|s| s == "ibex_bc_validate_utf8_range"), "B symbols: {syms_b:?}");
+    assert!(syms_a.iter().all(|s| s.starts_with("ibex_seam_")), "unprefixed symbol in A: {syms_a:?}");
+    assert!(syms_b.iter().all(|s| s.starts_with("ibex_bc_")), "unprefixed symbol in B: {syms_b:?}");
+
+    // `v4` (Tier-1) `A -> B -> A` with exported `pub const` ROM symbol (`{pfx}rom_<mod>_<name>`)!
+    let rom_src = "pub const LUT: Slice[u8] = b\"ABCD\"\n@export_abi\npub fn lut_at(in i: u32) -> u8\n  facets: no_gc\n  requires: i < 4\n{\n  return LUT.at(i)\n}\n";
+    let mut r_a1 = elaborate_source("rom_mod", rom_src);
+    let ra1 = sf
+        .build_module_object_with_prefix(
+            &mut r_a1,
+            &[],
+            "-O2",
+            false,
+            laser_sunfish::BuildPolicy::default(),
+            "alpha_",
+        )
+        .unwrap();
+    let mut r_b = elaborate_source("rom_mod", rom_src);
+    let rb = sf
+        .build_module_object_with_prefix(
+            &mut r_b,
+            &[],
+            "-O2",
+            false,
+            laser_sunfish::BuildPolicy::default(),
+            "beta_",
+        )
+        .unwrap();
+    let mut r_a2 = elaborate_source("rom_mod", rom_src);
+    let ra2 = sf
+        .build_module_object_with_prefix(
+            &mut r_a2,
+            &[],
+            "-O2",
+            false,
+            laser_sunfish::BuildPolicy::default(),
+            "alpha_",
+        )
+        .unwrap();
+    assert!(!ra1.cache_hit && !rb.cache_hit && ra2.cache_hit);
+    assert_eq!(ra1.obj_hash, ra2.obj_hash);
+    assert_ne!(ra1.obj_hash, rb.obj_hash);
+    let rsyms_a = defined_global_symbols(&nm_tool, &ra1.obj_path);
+    let rsyms_b = defined_global_symbols(&nm_tool, &rb.obj_path);
+    assert!(rsyms_a.iter().any(|s| s == "alpha_rom_rom_mod_LUT"), "alpha ROM syms: {rsyms_a:?}");
+    assert!(rsyms_b.iter().any(|s| s == "beta_rom_rom_mod_LUT"), "beta ROM syms: {rsyms_b:?}");
+
+    // ------------------------------------------------------------------
+    // 2. Compile BOTH full A1 (`ibex_seam_`) and A2 (`ibex_bc_`) static archives,
+    //    audit EVERY global symbol via `nm`, link BOTH archives under `-Wl,--whole-archive`
+    //    in BOTH link orders (`A B` and `B A`), and execute a C driver calling both consumers!
+    // ------------------------------------------------------------------
+    let build_archive = |gen_dir: &std::path::Path, mods: &[&str], lib_name: &str, pfx: &str| {
+        let mut objs = Vec::new();
+        for m in mods {
+            let obj = tmp.join(format!("{lib_name}_{m}.o"));
+            let out = Command::new(&cc)
+                .args([
+                    "-std=c11",
+                    "-O2",
+                    "-fno-strict-aliasing",
+                    "-ffp-contract=off",
+                    "-Wall",
+                    "-Wextra",
+                    "-Werror",
+                    "-Wno-unused-function",
+                    "-Wno-unused-parameter",
+                    "-c",
+                ])
+                .arg(gen_dir.join(format!("{m}.c")))
+                .arg("-o")
+                .arg(&obj)
+                .output()
+                .expect("compile archive obj");
+            assert!(
+                out.status.success(),
+                "compile {m}.c for {lib_name} failed:\n{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            objs.push(obj);
+        }
+        let lib = tmp.join(format!("lib{lib_name}.a"));
+        let mut ar = Command::new("ar");
+        ar.arg("rcsD").arg(&lib);
+        for o in &objs {
+            ar.arg(o);
+        }
+        assert!(ar.status().expect("ar").success(), "ar failed for {lib_name}");
+        let syms = defined_global_symbols(&nm_tool, &lib);
+        assert!(!syms.is_empty(), "archive {lib_name} has no global symbols");
+        for s in &syms {
+            assert!(
+                s.starts_with(pfx),
+                "archive {lib_name} exported symbol `{s}` outside prefix `{pfx}`!"
+            );
+            assert!(
+                !s.contains("_test_"),
+                "archive {lib_name} leaked test symbol `{s}`!"
+            );
+        }
+        lib
+    };
+
+    let a1_gen = root.join("targets/target_a1_seam/generated");
+    let a2_gen = root.join("targets/target_a2_ibc/generated");
+    let lib_a1 = build_archive(&a1_gen, &["std.utf8", "ascii_simd", "ibsl_v1", "seam_tokens"], "a1_seam", "ibex_seam_");
+    let lib_a2 = build_archive(&a2_gen, &["std.utf8", "ibc_manifest", "ibc_header", "ibc_decode", "ibc_cfg"], "a2_bc", "ibex_bc_");
+
+    // ------------------------------------------------------------------
+    // 3. Co-include BOTH `a1/std.utf8.h` + `a1/ibsl_v1.h` AND `a2/std.utf8.h` + `a2/ibc_header.h`
+    //    in ONE C translation unit and link in BOTH whole-archive orders (`A1 A2` & `A2 A1`)!
+    // ------------------------------------------------------------------
+    let driver_c = tmp.join("co_include_driver.c");
+    std::fs::write(
+        &driver_c,
+        format!(
+            "#include <assert.h>\n\
+             #include <stdint.h>\n\
+             #include <stdbool.h>\n\
+             #include \"{a1}/std.utf8.h\"\n\
+             #include \"{a1}/ascii_simd.h\"\n\
+             #include \"{a1}/ibsl_v1.h\"\n\
+             #include \"{a2}/std.utf8.h\"\n\
+             #include \"{a2}/ibc_header.h\"\n\
+             int main(void) {{\n\
+                 static const uint8_t ok_utf8[6] = {{ 'h', 'i', 0xC3u, 0xA9u, '!', '\\n' }};\n\
+                 bool r1 = false, r2 = false;\n\
+                 assert(ibex_seam_validate_utf8_range((LaserSliceU8){{ ok_utf8, 6u }}, 0u, 6u, &r1) == LASER_OK && r1);\n\
+                 assert(ibex_bc_validate_utf8_range((LaserSliceU8){{ ok_utf8, 6u }}, 0u, 6u, &r2) == LASER_OK && r2);\n\
+                 IbcHeaderView hv = {{0}};\n\
+                 assert(ibex_bc_verify_ibc_header((LaserSliceU8){{ ok_utf8, 6u }}, &hv) >= 6u);\n\
+                 SlabHeaderView sv = {{0}};\n\
+                 assert(ibex_seam_validate_ibsl_v1((LaserSliceU8){{ ok_utf8, 6u }}, 1024u, &sv) >= 6u);\n\
+                 return 0;\n\
+             }}\n",
+            a1 = a1_gen.display(),
+            a2 = a2_gen.display(),
+        ),
+    )
+    .unwrap();
+
+    for (tag, first, second) in [("a1_a2", &lib_a1, &lib_a2), ("a2_a1", &lib_a2, &lib_a1)] {
+        let bin = tmp.join(format!("linked_{tag}"));
+        let out = Command::new(&cc)
+            .args([
+                "-std=c11",
+                "-O2",
+                "-Wall",
+                "-Wextra",
+                "-Werror",
+                "-Wno-unused-function",
+                "-Wno-unused-parameter",
+            ])
+            .arg("-I")
+            .arg(&a1_gen)
+            .arg(&driver_c)
+            .arg("-Wl,--whole-archive")
+            .arg(first)
+            .arg(second)
+            .arg("-Wl,--no-whole-archive")
+            .arg("-o")
+            .arg(&bin)
+            .output()
+            .expect("whole-archive link");
+        assert!(
+            out.status.success(),
+            "whole-archive link ({tag}) FAILED:\n{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let run = Command::new(&bin).output().expect("run whole-archive linked binary");
+        assert!(run.status.success(), "whole-archive binary ({tag}) failed");
+    }
+
+    // ------------------------------------------------------------------
+    // 4. Negative typedef-guard test: two DIFFERENT prefixes defining incompatible `record Foo`
+    //    MUST fail to compile when co-included (never silently shadow one layout with another!).
+    // ------------------------------------------------------------------
+    let m_foo_a = elaborate_source(
+        "foo_a",
+        "@export_abi\npub record Foo { a: u32 }\n@export_abi\npub fn mk_a() -> Foo { return Foo(a: 1) }\n",
+    );
+    let m_foo_b = elaborate_source(
+        "foo_b",
+        "@export_abi\npub record Foo { a: u64, b: u64 }\n@export_abi\npub fn mk_b() -> Foo { return Foo(a: 1, b: 2) }\n",
+    );
+    let ba = emit_module(
+        &m_foo_a,
+        EmitOptions {
+            external_rt_h: true,
+            symbol_prefix: "pfx_a_".into(),
+            ..EmitOptions::default()
+        },
+    );
+    let bb = emit_module(
+        &m_foo_b,
+        EmitOptions {
+            external_rt_h: true,
+            symbol_prefix: "pfx_b_".into(),
+            ..EmitOptions::default()
+        },
+    );
+    std::fs::write(tmp.join("laser_rt.h"), LASER_RT_H).unwrap();
+    std::fs::write(tmp.join("foo_a.h"), &ba.c_header).unwrap();
+    std::fs::write(tmp.join("foo_b.h"), &bb.c_header).unwrap();
+    let neg_c = tmp.join("neg_conflict.c");
+    std::fs::write(
+        &neg_c,
+        "#include \"foo_a.h\"\n#include \"foo_b.h\"\nint x(void) { return 0; }\n",
+    )
+    .unwrap();
+    let neg_out = Command::new(&cc)
+        .args(["-std=c11", "-I"])
+        .arg(&tmp)
+        .args(["-c"])
+        .arg(&neg_c)
+        .args(["-o"])
+        .arg(tmp.join("neg_conflict.o"))
+        .output()
+        .expect("compile negative typedef guard test");
+    assert!(
+        !neg_out.status.success(),
+        "conflicting `record Foo` across distinct prefixes MUST fail to compile instead of silently shadowing!"
+    );
+
+    // ------------------------------------------------------------------
+    // 5. Verify generated `from_tag` / `TryFrom<u32>` on `pub sum IbcErr` and `SlabErr`!
+    // ------------------------------------------------------------------
+    let ibc_hdr_rs = std::fs::read_to_string(a2_gen.join("ibc_header.rs")).unwrap();
+    assert!(
+        ibc_hdr_rs.contains("pub const fn from_tag(tag: u32) -> Option<Self>")
+            && ibc_hdr_rs.contains("impl core::convert::TryFrom<u32> for IbcErr")
+            && ibc_hdr_rs.contains("DebugFlags = ")
+            && ibc_hdr_rs.contains("ManifestTruncated = ")
+            && ibc_hdr_rs.contains("ObjTmplKey = "),
+        "generated ibc_header.rs must expose exhaustive from_tag + TryFrom<u32> and Step 10.2 IbcErr variants"
+    );
 
     let _ = std::fs::remove_dir_all(&tmp);
 }

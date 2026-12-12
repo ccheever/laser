@@ -610,13 +610,13 @@ mod tests {
         let driver_src = format!(
             "#include <stdio.h>\n#include <stdint.h>\n\
              typedef struct {{ const uint8_t *ptr; uint32_t len; }} LaserSliceU8;\n\
-             extern uint32_t laser_verify_ibc_module_full(LaserSliceU8 bytes, uint32_t *out_ret);\n\
+             extern uint32_t ibex_bc_verify_ibc_module_full(LaserSliceU8 bytes, uint32_t *out_ret);\n\
              int main(void) {{\n\
                  static const uint8_t ok_buf[{vl}] = {{{v_lit}}};\n\
                  static const uint8_t bad_buf[{bl}] = {{{b_lit}}};\n\
                  uint32_t steps1 = 0u, steps2 = 0u;\n\
-                 uint32_t st1 = laser_verify_ibc_module_full((LaserSliceU8){{ ok_buf, {vl}u }}, &steps1);\n\
-                 uint32_t st2 = laser_verify_ibc_module_full((LaserSliceU8){{ bad_buf, {bl}u }}, &steps2);\n\
+                 uint32_t st1 = ibex_bc_verify_ibc_module_full((LaserSliceU8){{ ok_buf, {vl}u }}, &steps1);\n\
+                 uint32_t st2 = ibex_bc_verify_ibc_module_full((LaserSliceU8){{ bad_buf, {bl}u }}, &steps2);\n\
                  printf(\"%u %u %u\\n\", st1, steps1 > 0u ? 1u : 0u, st2);\n\
                  return (st1 == 0u && steps1 > 0u && st2 >= 6u) ? 0 : 1;\n\
              }}\n",
@@ -637,6 +637,7 @@ mod tests {
                 "-fsanitize=address,undefined",
                 "-fno-sanitize-recover=all",
             ])
+            .arg(manifest_dir.join("generated/std.utf8.c"))
             .arg(manifest_dir.join("generated/ibc_manifest.c"))
             .arg(manifest_dir.join("generated/ibc_header.c"))
             .arg(manifest_dir.join("generated/ibc_decode.c"))

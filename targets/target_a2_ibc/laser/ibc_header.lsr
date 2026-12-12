@@ -88,6 +88,9 @@ pub sum IbcErr {
   CapUndeclared,
   FuncTooLarge,
   CfgFuelExhausted,
+  DebugFlags,
+  ManifestTruncated,
+  ObjTmplKey,
 }
 
 @export_abi
@@ -134,14 +137,14 @@ pub fn check_table_bounds(in total: u32, in off: u32, in count: u32, in stride: 
   let off64: u64 = as_u64(off)
   let count64: u64 = as_u64(count)
   let stride64: u64 = as_u64(stride)
-  if (stride64 >= 1) && (count64 > (U32_MAX / stride64)) {
+  let span64: u64 = count64 *% stride64
+  if span64 > as_u64(U32_MAX) {
     fail IbcErr.HeaderOverflow
   }
-  let span64: u64 = count64 *% stride64
-  if span64 > (total64 -% off64) {
+  if off64 > total64 {
     fail IbcErr.HeaderBounds
   }
-  if off64 > total64 {
+  if span64 > (total64 -% off64) {
     fail IbcErr.HeaderBounds
   }
   let end64: u64 = off64 +% span64
@@ -351,6 +354,32 @@ fn verify_funcs_section(in bytes: Slice[u8], in funcs_off: u32, in num_functions
   return end
 }
 
+/// Overflow-safe table range check for the debug section: `off + count * stride <= total`,
+/// failing strictly with `IbcErr.DebugBounds` (`LLP 0025.000 Step 10.2`, matching `pack_meta.rs::verify_debug`).
+fn check_debug_bounds(in total: u32, in off: u32, in count: u32, in stride: u32) -> u32
+  facets: no_gc, fail[IbcErr]
+{
+  let total64: u64 = as_u64(total)
+  let off64: u64 = as_u64(off)
+  let count64: u64 = as_u64(count)
+  let stride64: u64 = as_u64(stride)
+  let span64: u64 = count64 *% stride64
+  if span64 > as_u64(U32_MAX) {
+    fail IbcErr.DebugBounds
+  }
+  if off64 > total64 {
+    fail IbcErr.DebugBounds
+  }
+  if span64 > (total64 -% off64) {
+    fail IbcErr.DebugBounds
+  }
+  let end64: u64 = off64 +% span64
+  if end64 > total64 {
+    fail IbcErr.DebugBounds
+  }
+  return as_u32(end64)
+}
+
 fn verify_debug_section(in bytes: Slice[u8], in debug_off: u32, in num_functions: u32, in num_strings: u32, in flags: u32) -> u32
   facets: fuel, no_gc, fail[IbcErr]
 {
@@ -372,14 +401,14 @@ fn verify_debug_section(in bytes: Slice[u8], in debug_off: u32, in num_functions
     if n_offs == 0 {
       fail IbcErr.DebugBounds
     }
-    cur = try check_table_bounds(total: bytes.len, off: cur, count: n_offs, stride: stride)
+    cur = try check_debug_bounds(total: bytes.len, off: cur, count: n_offs, stride: stride)
   }
   let func_files_off: u32 = cur
   let has_ff: bool = (flags & 2) != 0
   if has_ff {
-    cur = try check_table_bounds(total: bytes.len, off: cur, count: num_functions, stride: 4)
+    cur = try check_debug_bounds(total: bytes.len, off: cur, count: num_functions, stride: 4)
   }
-  let debug_end: u32 = try check_table_bounds(total: bytes.len, off: cur, count: stream_len, stride: 1)
+  let debug_end: u32 = try check_debug_bounds(total: bytes.len, off: cur, count: stream_len, stride: 1)
 
   if (src_id != U32_MAX) && (src_id >= num_strings) {
     fail IbcErr.DebugSourceFile
@@ -478,7 +507,7 @@ pub fn verify_ibc_header(in bytes: Slice[u8]) -> IbcHeaderView
   let has_func_file: bool = (flags & 2) != 0
   let has_cap_manifest: bool = (flags & 4) != 0
   if has_func_file && (!has_debug) {
-    fail IbcErr.DebugBounds
+    fail IbcErr.DebugFlags
   }
   var section_end: u32 = funcs_end
   if has_debug {
@@ -487,17 +516,23 @@ pub fn verify_ibc_header(in bytes: Slice[u8]) -> IbcHeaderView
   var cap_manifest_off: u32 = U32_MAX
   if has_cap_manifest {
     let mrc: u32 = verify_cap_manifest_section(bytes: bytes, off: section_end)
+    if mrc == 4 { fail IbcErr.ManifestTruncated }
     if mrc == 1 { fail IbcErr.ManifestBounds }
     if mrc == 2 { fail IbcErr.ManifestProfile }
     if mrc != 0 { fail IbcErr.ManifestUtf8 }
     cap_manifest_off = section_end
   }
-  let orc: u32 = verify_obj_tmpls_section(bytes: bytes, obj_tmpls_off: obj_tmpls_off, num_obj_tmpls: num_obj_tmpls, num_strings: num_strings)
-  if orc == 1 { fail IbcErr.ObjTmplEntry }
-  if orc != 0 { fail IbcErr.ObjTmplStr }
-  let arc: u32 = verify_arr_tmpls_section(bytes: bytes, arr_tmpls_off: arr_tmpls_off, num_arr_tmpls: num_arr_tmpls, num_strings: num_strings)
-  if arc == 1 { fail IbcErr.ArrTmplEntry }
-  if arc != 0 { fail IbcErr.ArrTmplStr }
+  if num_obj_tmpls != 0 {
+    let orc: u32 = verify_obj_tmpls_section(bytes: bytes, obj_tmpls_off: obj_tmpls_off, num_obj_tmpls: num_obj_tmpls, num_strings: num_strings)
+    if orc == 1 { fail IbcErr.ObjTmplEntry }
+    if orc == 3 { fail IbcErr.ObjTmplKey }
+    if orc != 0 { fail IbcErr.ObjTmplStr }
+  }
+  if num_arr_tmpls != 0 {
+    let arc: u32 = verify_arr_tmpls_section(bytes: bytes, arr_tmpls_off: arr_tmpls_off, num_arr_tmpls: num_arr_tmpls, num_strings: num_strings)
+    if arc == 1 { fail IbcErr.ArrTmplEntry }
+    if arc != 0 { fail IbcErr.ArrTmplStr }
+  }
 
   return IbcHeaderView(
     flags: flags,

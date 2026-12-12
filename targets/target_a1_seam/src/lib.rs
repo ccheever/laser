@@ -500,20 +500,20 @@ mod tests {
              typedef struct {{ const uint8_t *ptr; uint32_t len; }} LaserSliceU8;\n\
              typedef struct {{ uint64_t a; uint64_t b; uint32_t c; uint32_t d; uint32_t e; uint32_t f; uint32_t g; uint32_t h; uint32_t i; uint32_t j; }} SlabHeaderView;\n\
              typedef struct {{ uint32_t slot_id; uint32_t state; uint32_t cap_bytes; uint32_t used_bytes; uint32_t generation; }} SeamTokenRecord;\n\
-             extern uint32_t laser_is_ascii_simd(LaserSliceU8 bytes, bool *out_ret);\n\
-             extern uint32_t laser_validate_ibsl_v1(LaserSliceU8 raw, uint32_t max_bytes, SlabHeaderView *out_ret);\n\
-             extern uint32_t laser_token_acquire_frame(uint32_t s, uint32_t cap, uint32_t g, SeamTokenRecord *out);\n\
-             extern uint32_t laser_token_cancel_frame(const SeamTokenRecord *tok, SeamTokenRecord *out);\n\
+             extern uint32_t ibex_seam_is_ascii_simd(LaserSliceU8 bytes, bool *out_ret);\n\
+             extern uint32_t ibex_seam_validate_ibsl_v1(LaserSliceU8 raw, uint32_t max_bytes, SlabHeaderView *out_ret);\n\
+             extern uint32_t ibex_seam_token_acquire_frame(uint32_t s, uint32_t cap, uint32_t g, SeamTokenRecord *out);\n\
+             extern uint32_t ibex_seam_token_cancel_frame(const SeamTokenRecord *tok, SeamTokenRecord *out);\n\
              int main(void) {{\n\
                  static const uint8_t slab_buf[{n}] = {{{lit}}};\n\
                  bool asc = false;\n\
-                 if (laser_is_ascii_simd((LaserSliceU8){{ slab_buf, {n}u }}, &asc) != 0u) return 1;\n\
+                 if (ibex_seam_is_ascii_simd((LaserSliceU8){{ slab_buf, {n}u }}, &asc) != 0u) return 1;\n\
                  SlabHeaderView hdr = {{0}};\n\
-                 if (laser_validate_ibsl_v1((LaserSliceU8){{ slab_buf, {n}u }}, 16777216u, &hdr) != 0u) return 2;\n\
+                 if (ibex_seam_validate_ibsl_v1((LaserSliceU8){{ slab_buf, {n}u }}, 16777216u, &hdr) != 0u) return 2;\n\
                  if (hdr.c != 16u) return 3;\n\
                  SeamTokenRecord t = {{0}}, tc = {{0}};\n\
-                 if (laser_token_acquire_frame(1u, 1024u, 1u, &t) != 0u) return 4;\n\
-                 if (laser_token_cancel_frame(&t, &tc) != 0u) return 5;\n\
+                 if (ibex_seam_token_acquire_frame(1u, 1024u, 1u, &t) != 0u) return 4;\n\
+                 if (ibex_seam_token_cancel_frame(&t, &tc) != 0u) return 5;\n\
                  return tc.state == 3u ? 0 : 6;\n\
              }}\n",
             n = raw.len(),
@@ -531,6 +531,7 @@ mod tests {
                 "-fsanitize=address,undefined",
                 "-fno-sanitize-recover=all",
             ])
+            .arg(manifest_dir.join("generated/std.utf8.c"))
             .arg(manifest_dir.join("generated/ascii_simd.c"))
             .arg(manifest_dir.join("generated/ibsl_v1.c"))
             .arg(manifest_dir.join("generated/seam_tokens.c"))

@@ -63,7 +63,7 @@ fn print_help() {
          Usage:\n\
            laser check <file.lsr> [--std-dir <dir>] [--json]\n\
            laser verify <file.lsr> [--std-dir <dir>] [--lean] [--explain] [--json]\n\
-           laser build <file.lsr|dir> [--std-dir <dir>] [--dev|--release] [--lean] [--emit-abi <dir>] [--static-lib <lib.a>] [--json]\n\
+           laser build <file.lsr|dir> [--std-dir <dir>] [--dev|--release] [--lean] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--static-lib <lib.a>] [--json]\n\
            laser test <file.lsr> [--std-dir <dir>] [--json]\n\
            laser fmt <file.lsr> [--check] [--stdout]\n\
            laser query facts <file.lsr>:<line> [--json]\n\
@@ -89,7 +89,18 @@ pub(crate) fn first_positional(args: &[String]) -> Option<&str> {
         }
         if matches!(
             a.as_str(),
-            "--std-dir" | "--emit-abi" | "--emit-inline-header" | "--static-lib"
+            "--std-dir"
+                | "--emit-abi"
+                | "--emit-inline-header"
+                | "--static-lib"
+                | "--symbol-prefix"
+                | "-o"
+                | "--out"
+                | "--target"
+                | "--wasm-export"
+                | "--wasm-ld-arg"
+                | "--wasm-shim"
+                | "--wasm-custom-section"
         ) {
             skip_next = true;
             continue;
@@ -290,6 +301,10 @@ fn cmd_check(args: &[String], json: bool) -> i32 {
 }
 
 fn cmd_test(args: &[String], json: bool) -> i32 {
+    if args.iter().any(|a| a == "--symbol-prefix" || a.starts_with("--symbol-prefix=")) {
+        eprintln!("error: `--symbol-prefix` is only supported on `laser build` (not `laser test`)");
+        return 2;
+    }
     let Some(path) = first_positional(args) else {
         eprintln!("usage: laser test <file.lsr> [--std-dir <dir>] [--json]");
         return 2;

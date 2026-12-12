@@ -1,0 +1,134 @@
+// Laser Standard Library: `std.utf8` — strict RFC 3629 UTF-8 range validator (`LLP 0025.000 Step 10.1`).
+//
+// Total public API (`0` `requires:` clauses, `100%` Lean-certified, `0` checks emitted):
+// out-of-range `(start, end)` returns `false` rather than trapping so cross-module callers
+// (`ibsl_v1`, `ibc_manifest`, etc.) preserve `certify: no_trap` without unchecked call-site
+// obligations!
+//
+// Hot path uses 16-byte portable `v128` SIMD + 8-byte `read_u64_le` SWAR + tight scalar ASCII
+// run skipping and branch-folded multibyte range checks (`LLP 0023.000 §1.2`).
+//
+// @ref LLP 0025.000#summary — shared total std.utf8
+
+@export_abi
+pub fn validate_utf8_range(in bytes: Slice[u8], in start: u32, in end: u32) -> bool
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if (start > end) || (end > bytes.len) {
+    return false
+  }
+  var i: u32 = start
+  while i < end {
+    invariant i <= end
+    let b0: u32 = as_u32(bytes.at(i))
+    if b0 < 0x80 {
+      i = i + 1
+      // Fast-skip long ASCII runs with 64B unrolled v128 SIMD, then 16B v128, then 8B SWAR,
+      // then tight scalar straight up to the next non-ASCII byte!
+      while (end - i) >= 64 {
+        invariant i <= end
+        let v0: v128 = v128_load_u(bytes, i)
+        let v1: v128 = v128_load_u(bytes, i +% 16)
+        let v2: v128 = v128_load_u(bytes, i +% 32)
+        let v3: v128 = v128_load_u(bytes, i +% 48)
+        let acc: v128 = v128_or(v128_or(v0, v1), v128_or(v2, v3))
+        if !v128_all_ascii(acc) {
+          break
+        }
+        i = i + 64
+      }
+      while (end - i) >= 16 {
+        invariant i <= end
+        let v: v128 = v128_load_u(bytes, i)
+        if !v128_all_ascii(v) {
+          break
+        }
+        i = i + 16
+      }
+      while (end - i) >= 8 {
+        invariant i <= end
+        if (bytes.read_u64_le(i) & 0x8080_8080_8080_8080) != 0 {
+          break
+        }
+        i = i + 8
+      }
+      while i < end {
+        invariant i <= end
+        if as_u32(bytes.at(i)) >= 0x80 {
+          break
+        }
+        i = i + 1
+      }
+    } else if (b0 -% 0xC2) <= 29 {
+      if (end - i) < 2 {
+        return false
+      }
+      let b1: u32 = as_u32(bytes.at(i + 1))
+      if (b1 & 0xC0) != 0x80 {
+        return false
+      }
+      i = i + 2
+    } else if (b0 -% 0xE0) <= 15 {
+      if (end - i) < 3 {
+        return false
+      }
+      let b1: u32 = as_u32(bytes.at(i + 1))
+      let b2: u32 = as_u32(bytes.at(i + 2))
+      if (((b1 & 0xC0) ^ 0x80) | ((b2 & 0xC0) ^ 0x80)) != 0 {
+        return false
+      }
+      if ((b0 == 0xE0) && (b1 < 0xA0)) || ((b0 == 0xED) && (b1 >= 0xA0)) {
+        return false
+      }
+      i = i + 3
+    } else if (b0 -% 0xF0) <= 4 {
+      if (end - i) < 4 {
+        return false
+      }
+      let b1: u32 = as_u32(bytes.at(i + 1))
+      let b2: u32 = as_u32(bytes.at(i + 2))
+      let b3: u32 = as_u32(bytes.at(i + 3))
+      if (((b1 & 0xC0) ^ 0x80) | ((b2 & 0xC0) ^ 0x80) | ((b3 & 0xC0) ^ 0x80)) != 0 {
+        return false
+      }
+      if ((b0 == 0xF0) && (b1 < 0x90)) || ((b0 == 0xF4) && (b1 >= 0x90)) {
+        return false
+      }
+      i = i + 4
+    } else {
+      return false
+    }
+  }
+  return true
+}
+
+fn test_std_utf8_range() -> bool {
+  let ascii_long = b"Hello, Laser v2 std.utf8 portable v128 + SWAR ASCII fast-path validator 0123456789!"
+  let ok_empty: bool = validate_utf8_range(bytes: ascii_long, start: 5, end: 5)
+  let ok_ascii: bool = validate_utf8_range(bytes: ascii_long, start: 0, end: ascii_long.len)
+  let ok_sub: bool = validate_utf8_range(bytes: ascii_long, start: 7, end: 32)
+  // Valid 2-byte (é = C3 A9), 3-byte (中 = E4 B8 AD), 4-byte (😀 = F0 9F 98 80)
+  let utf8_mix = b"prefix-0123456789\xc3\xa9-mid-\xe4\xb8\xad-\xf0\x9f\x98\x80-tail"
+  let ok_mix: bool = validate_utf8_range(bytes: utf8_mix, start: 0, end: utf8_mix.len)
+  // Out-of-bounds / inverted ranges return false (total, zero traps)
+  let bad_inv: bool = validate_utf8_range(bytes: ascii_long, start: 10, end: 5)
+  let bad_oob: bool = validate_utf8_range(bytes: ascii_long, start: 0, end: ascii_long.len +% 1)
+  // Invalid RFC 3629 sequences: overlong 2B (C0 80), surrogate (ED A0 80), > U+10FFFF (F4 90 80 80), truncated 3B
+  let bad_overlong: bool = validate_utf8_range(bytes: b"\xc0\x80", start: 0, end: 2)
+  let bad_surr: bool = validate_utf8_range(bytes: b"\xed\xa0\x80", start: 0, end: 3)
+  let bad_hi: bool = validate_utf8_range(bytes: b"\xf4\x90\x80\x80", start: 0, end: 4)
+  let bad_trunc: bool = validate_utf8_range(bytes: b"\xe4\xb8", start: 0, end: 2)
+  let bad_cont: bool = validate_utf8_range(bytes: b"\x80", start: 0, end: 1)
+  return ok_empty
+    && ok_ascii
+    && ok_sub
+    && ok_mix
+    && (!bad_inv)
+    && (!bad_oob)
+    && (!bad_overlong)
+    && (!bad_surr)
+    && (!bad_hi)
+    && (!bad_trunc)
+    && (!bad_cont)
+}
