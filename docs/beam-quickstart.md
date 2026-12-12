@@ -1,30 +1,33 @@
 # Laser v2 (Beam Syntax) Quickstart Card
 
-This 2-page card summarizes Laser v2's Beam syntax, type system, ownership/verification rules, and CLI workflow. It is frozen before running blind authoring trials.
+This compact card summarizes Laser v2's Beam syntax, type/ownership rules, SIMD builtins, `std/` library, and CLI workflow (updated through Phase 18; the original Phase 3.5 blind-trial snapshot is archived in git history per `LLP 0017.001`).
 
 ---
 
 ## 1. CLI Commands (`laser`)
 
 ```bash
-laser check <file.lsr> [--std-dir <dir>] [--json]        # Parse + Tier-0 ownership + Tier-1 verify
-laser verify <file.lsr> [--explain] [--json]             # Full Tier-1 check deletion + repair queue
-laser test <file.lsr> [--std-dir <dir>] [--json]         # 3-arm parity (Native -O3 == ASan/UBSan == Pilot)
-laser build <file.lsr|dir> [--release] [--emit-abi <dir>]
-laser fmt <file.lsr> [--check]
+laser check <file.lsr|dir> [--std-dir <dir>] [--json]          # Parse + Tier-0 ownership + Tier-1 verify
+laser verify <file.lsr> [--std-dir <dir>] [--lean] [--explain] [--json]  # Fail-closed Tier-1 + Lean 4
+laser test <file.lsr> [--std-dir <dir>] [--json]               # 3-arm parity (Native -O3 == ASan/UBSan == Pilot)
+laser build <file.lsr|dir> [--std-dir <dir>] [--dev|--release] [--lean] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--emit-inline-header <file.h>] [--target=wasm32 ...]
+laser fmt <file.lsr> [--check] [--stdout]                      # Self-verifying, comment- & hex-preserving CST fmt
+laser query facts <file.lsr>:<line> | layout <file.lsr> <Type> | checks <file.lsr> <fn> [--std-dir <dir>] [--json]
+laser spec-lock <file.lsr> [--std-dir <dir>] [--json]          # Public spec-header hash (above `{`)
+laser audit <file.lsr> [--std-dir <dir>] [--lean] [--json]     # Fail-closed TCB, vacuity & Lean audit
 ```
 
-**Test convention (`laser test`):** Every zero-argument `pub fn test_<name>() -> bool` (returns `true` to pass) or `pub fn test_<name>() -> u32` (returns `0` to pass) runs across all 3 arms (`-O3`, `ASan/UBSan` with all checks forced, and `Pilot`).
+**Test convention (`laser test`):** Every zero-argument `fn test_<name>() -> bool` (returns `true` to pass) or `fn test_<name>() -> u32` (returns `0` to pass) runs across all 3 arms (`-O3`, `ASan/UBSan` with all checks forced, and `Pilot`).
 
 ---
 
-## 2. Syntax & Types
+## 2. Syntax, Types, & Builtins
 
-- **No semicolons** (newline-terminated statements). Comments use `// ...`.
-- **Scalars:** `u8`, `u32`, `i32`, `u64`, `i64`, `usize`, `f64`, `bool`, `unit`.
-- **Casts:** `as_u8(x)`, `as_u32(x)`, `as_i32(x)`, `as_u64(x)`, `as_i64(x)`.
+- **No semicolons** (newline-terminated statements). Comments use `// ...` (preserved verbatim by `laser fmt`).
+- **Scalars & SIMD values:** `u8`, `u32`, `i32`, `u64`, `i64`, `usize`, `f64`, `bool`, `unit`, `v128` (16-byte portable SIMD), `v256` (32-byte portable / Two-TU AVX2 SIMD).
+- **Casts & bit ops:** `as_u8(x)`, `as_u32(x)`, `as_i32(x)`, `as_u64(x)`, `as_i64(x)`, `ctz32(x)` (returns `0..=32`), `ctz64(x)` (returns `0..=64`), `shr_arith(x, sh)` (UB-free signed arithmetic right shift on `i32`/`i64`; `>>` is unsigned logical right shift only).
 - **Checked vs. wrapping integer arithmetic:**
-  - `+`, `-`, `*`, `/`, `%` are **checked** (trap on overflow/underflow/div-by-zero unless Tier-1 proves them safe).
+  - `+`, `-`, `*`, `/`, `%` are **checked** (trap on overflow/underflow/div-by-zero unless Tier-1 / Lean 4 proves them safe). Binary operands must match signedness (`LSR0105`).
   - `+%`, `-%`, `*%` are **explicit wrapping** (two's complement, never trap).
   - Bitwise: `&`, `|`, `^`, `<<`, `>>`, `~x`.
 - **Strict explicit parenthesization (`LSR0012`):** Do NOT mix different binary operator families without parentheses — e.g. write `(a +% b) & 0xFF`, `(x < n) && (y < m)`, `(a << 8) | b`.
@@ -34,19 +37,23 @@ laser fmt <file.lsr> [--check]
   - `let x: T = expr` (immutable; required for derived slice views).
   - `var x: T = expr` (mutable scalar, record, sum, `FixedArray`, `Arena`, or `Pool`). Mutable record fields can be updated in place (`var s: Session = ...; s.tokens = ...`).
   - Discard unused return values with `let _: T = call(...)`.
-- **Literals:** `123`, `0xFF`, `true`, `false`, byte literals `b"hello\x00"` (type `Slice[u8]`).
+- **Literals:** `123`, `0xFF`, `0x8080_8080`, `true`, `false`, byte chars `b'\0'`, `b'\r'`, `b'\x1b'` (`u8`), byte-slice literals `b"hello\x00"` (`Slice[u8]`, readonly ROM).
 - **Module-scope constants:** `const NAME: u32 = 16`, `const LUT: Slice[u8] = b"..."` (ROM byte table).
+- **Portable SIMD builtins (`v128` & `v256`, zero Lean IR extensions):**
+  - `v128_load_u(slice, off)`, `v128_splat_u8`, `v128_splat_u16_le`, `v128_or`, `v128_and`, `v128_cmpeq_u8`, `v128_cmpeq_u16_le`, `v128_le_u8`, `v128_zext_lo_u8_u16`, `v128_zext_hi_u8_u16`, `v128_all_ascii`, `v128_all_highbit`, `v128_first_msb_u8` (`0..=16`).
+  - `v256_load_u(slice, off)`, `v256_splat_u8`, `v256_splat_u16_le`, `v256_or`, `v256_and`, `v256_cmpeq_u8`, `v256_cmpeq_u16_le`, `v256_le_u8`, `v256_zext_u8_u16(v128)`, `v256_all_ascii`, `v256_all_highbit`, `v256_first_msb_u8` (`0..=32`).
 
 ---
 
-## 3. Records, Sums, Fixed Arrays, Containers, & Imports
+## 3. Records, Sums, Fixed Arrays, Containers, & `std/`
 
 ```beam
 use std.fmt_bytes.{append_bytes, append_u32_dec, append_i32_dec, eq_slice_exact, eq_slice_ci}
 use std.sha256.{sha256_digest, verify_hmac_sha256_hex}
+use std.utf8.{validate_utf8_range}
 ```
 
-**Committed `std/` signatures:**
+**Committed `std/` signatures (all 100% Lean-certified):**
 - `std.fmt_bytes`:
   - `to_lower_ascii(in b: u8) -> u8`
   - `append_bytes(inout dst: MutSlice[u8], in pos: u32, in src: Slice[u8]) -> u32` (returns new `pos`)
@@ -58,6 +65,8 @@ use std.sha256.{sha256_digest, verify_hmac_sha256_hex}
   - `sha256_compress(inout h: FixedArray[u32, 8], in block: FixedArray[u8, 64]) -> u32`
   - `sha256_digest(in msg: Slice[u8]) -> FixedArray[u8, 32]`
   - `verify_hmac_sha256_hex(in key: Slice[u8], in msg: Slice[u8], in sig_hex: Slice[u8]) -> u32` (`1` = valid, `0` = invalid)
+- `std.utf8`:
+  - `validate_utf8_range(in bytes: Slice[u8], in start: u32, in end: u32) -> bool` (total RFC 3629 validator using `v128` + `u64` SWAR)
 
 ```beam
 pub record Session {
@@ -84,13 +93,16 @@ pub sum ParseRes {
     - `if off <= s.len { let t: Slice[u8] = s.tail(off); if len <= t.len { let sub: Slice[u8] = t.take(len); ... } }`
     - Mutable equivalents: `ms.tail_mut(off)`, `ms.take_mut(len)`.
     - **Scope lock rule:** Deriving a named `let m: MutSlice[u8] = arr.as_mut_slice()` locks `arr` until the end of the enclosing lexical block (`if true { let m = arr.as_mut_slice(); ... }` releases the lock at `}`). Unnamed temporary views passed directly to a value-returning call (`validate(arr.as_slice())`) release their lock immediately upon return.
-- **`Arena[T]`** (contiguous bump array of scalar `T`, record `T`, or `Handle[R]`):
+- **`Arena[T]`** (contiguous bump array of `Copy` scalar `T`, `Copy` record `T`, or `Handle[R]`):
   - `var ar: Arena[u32] = arena_new(4096)` (byte budget; `0` = unbounded).
-  - `ar.len`, `let ok: bool = ar.push(v)`, `ar.get(i)`, `ar.set(i, v)`. Auto-dropped at scope exit.
-- **`Pool[R]` & `Handle[R]`** (generational slab; **`R` MUST be a `record` type**):
+  - `ar.len`, `let ok: bool = ar.push(v)`, `ar.get(i)`, `ar.set(i, v)`, `ar.clear()` (keeps capacity, sets `len = 0`), `let ok: bool = ar.fill(count, val)` (bulk fill). Auto-dropped at scope exit.
+- **`Pool[R]` & `Handle[R]`** (generational slab; **`R` MUST be a `Copy` `record` type**):
   - `var pool: Pool[Session] = pool_new(64)` (capacity).
   - `let h: Handle[Session] = pool.insert(Session(...))` (returns invalid handle if full; check `pool.is_live(h)`).
   - `pool.len`, `pool.is_live(h) -> bool`, `pool.get(h) -> R`, `pool.update(h, val)`, `pool.remove(h) -> bool`. Auto-dropped at scope exit.
+- **Compositional Aggregate Ownership (`Copy` / `AffineRaii` / `LinearProtocol`):**
+  - `record` and `sum` types may hold `Arena[T]`, `Pool[R]`, `FrameBuffer[T]`, or `HostArenaLease` fields (or nested owned aggregates); ownership is derived recursively (`laser query layout` reports `ownership`).
+  - Owned values are passed by explicit `move x` (use-after-move is rejected statically) and `AffineRaii` aggregates auto-drop recursively on normal exit, `fail`, and traps. `LinearProtocol` aggregates must be consumed on every exit path.
 
 ---
 

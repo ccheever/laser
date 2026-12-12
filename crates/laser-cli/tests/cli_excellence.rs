@@ -194,8 +194,11 @@ fn step_173_cli_multifile_queries_sum_layout_and_fail_closed_verify_audit_wasm()
 }
 
 #[test]
-fn step_172_fmt_preserves_exact_normalized_ir_hash_on_all_standalone_lsr_files() {
+fn step_172_fmt_preserves_exact_normalized_ir_hash_on_all_21_repo_lsr_files() {
     let root = repo_root();
+    let std_dir = root.join("std");
+
+    // 1. All 11 standalone `.lsr` files (direct single-module elaboration)
     for rel in [
         "examples/http_head.lsr",
         "examples/slab_scan.lsr",
@@ -218,5 +221,38 @@ fn step_172_fmt_preserves_exact_normalized_ir_hash_on_all_standalone_lsr_files()
         let h1 = SunfishCache::compute_normalized_ir_hash(&m1, &[]);
         let h2 = SunfishCache::compute_normalized_ir_hash(&m2, &[]);
         assert_eq!(h1, h2, "formatting changed normalized TypedIR hash of {rel}!");
+    }
+
+    // 2. All 10 remaining multi-file target modules across Target A1, Target A2, and Target B!
+    //    Format EVERY `.lsr` file in each program directory into a temp copy, load both programs
+    //    through `load_program_dir_with_std`, and assert bit-identical `.lsri` + normalized IR hashes!
+    for (tag, dir_rel) in [
+        ("a1", "targets/target_a1_seam/laser"),
+        ("a2", "targets/target_a2_ibc/laser"),
+        ("b", "targets/target_b_edge_router/laser"),
+    ] {
+        let orig_dir = root.join(dir_rel);
+        let tmp_dir = std::env::temp_dir().join(format!("laser-fmt-ir-{tag}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp_dir);
+        fs::create_dir_all(&tmp_dir).unwrap();
+        for ent in fs::read_dir(&orig_dir).unwrap() {
+            let p = ent.unwrap().path();
+            if p.extension().and_then(|e| e.to_str()) == Some("lsr") {
+                let src = fs::read_to_string(&p).unwrap();
+                let formatted = format_source(&src).unwrap_or_else(|e| panic!("fmt {}: {e:?}", p.display()));
+                fs::write(tmp_dir.join(p.file_name().unwrap()), formatted).unwrap();
+            }
+        }
+        let p1 = laser_ir::load_program_dir_with_std(&orig_dir, Some(&std_dir)).unwrap();
+        let p2 = laser_ir::load_program_dir_with_std(&tmp_dir, Some(&std_dir)).unwrap();
+        assert!(!p1.has_errors() && !p2.has_errors(), "{dir_rel}: {:?} vs {:?}", p1.diagnostics, p2.diagnostics);
+        assert_eq!(p1.modules.len(), p2.modules.len());
+        for (m1, m2) in p1.modules.iter().zip(p2.modules.iter()) {
+            assert_eq!(m1.name, m2.name);
+            let h1 = SunfishCache::compute_normalized_ir_hash(m1, &[]);
+            let h2 = SunfishCache::compute_normalized_ir_hash(m2, &[]);
+            assert_eq!(h1, h2, "formatting changed normalized TypedIR hash of multi-file module `{}`!", m1.name);
+        }
+        let _ = fs::remove_dir_all(&tmp_dir);
     }
 }
