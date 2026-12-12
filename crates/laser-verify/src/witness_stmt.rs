@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use laser_ir::*;
 use laser_syntax::{BinOp, ParamMode};
 
-use crate::cert_extract::extract_proof_cert;
+use crate::cert_extract::{extract_proof_cert, Prover};
 use crate::domain_ops::{
     assume_cond, collect_modified_vars, eval_interval, eval_var_plus_const, expr_as_var,
     reseed_var_type_bounds,
@@ -286,6 +286,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     }
                     out.push(format!("(tail {sid} {dlv} {slv} {os})"));
                     let src_bounded = self.var_fits_range(hyps, slv, 0, u32::MAX as i128);
+                    self.needs_full_ranges |= !src_bounded;
                     let off_mentions_dst = self.expr_mentions_var(off, dlv);
                     *hyps = drop_var(dlv, hyps);
                     hyps.extend(len_range_hyps(dlv, u32::MAX as i128));
@@ -330,6 +331,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     }
                     out.push(format!("(take {sid} {dlv} {slv} {ls})"));
                     let src_bounded = self.var_fits_range(hyps, slv, 0, u32::MAX as i128);
+                    self.needs_full_ranges |= !src_bounded;
                     let len_mentions_dst = self.expr_mentions_var(len, dlv);
                     *hyps = drop_var(dlv, hyps);
                     hyps.extend(len_range_hyps(dlv, u32::MAX as i128));
@@ -587,18 +589,15 @@ impl<'a> FnWitnessBuilder<'a> {
                     );
 
                     let joined_oct = o_t.join(&o_e);
-                    let mut join_invs = self.extract_cut_invs(&joined_oct);
-                    for tr in self.all_type_range_invs() {
-                        if !join_invs.contains(&tr) {
-                            join_invs.push(tr);
-                        }
-                    }
+                    let join_invs = self.cut_candidates(&joined_oct);
                     let mut kept = Vec::new();
                     let mut ct = Vec::new();
                     let mut ce = Vec::new();
+                    let mut prove_then = Prover::new(&h_t);
+                    let mut prove_else = Prover::new(&h_e);
                     for inv in join_invs {
                         if let (Some(pt), Some(pe)) =
-                            (extract_proof_cert(&h_t, &inv), extract_proof_cert(&h_e, &inv))
+                            (prove_then.prove(&inv), prove_else.prove(&inv))
                         {
                             kept.push(inv);
                             ct.push(pt);
@@ -620,6 +619,8 @@ impl<'a> FnWitnessBuilder<'a> {
                     out.push(format!("(if {cs} ({}) ({}) {jcut})", tb.join(" "), eb.join(" ")));
                 }
                 IrStmt::ForCounted { iv, start, end, invariants, body, span, .. } => {
+                    // Lean checks `exprValueFitsTy hyps ivTy endE` on `ForCounted`.
+                    self.needs_full_ranges = true;
                     let (iv_v, iv_tracked) = self.resolve_iv_var(*iv);
                     let iv_ty = match self.f.locals[iv.0 as usize].ty { Ty::Scalar(sc) => sc, _ => ScalarTy::U32 };
                     let ss = self.ser_cexpr(start, hyps);
@@ -639,15 +640,16 @@ impl<'a> FnWitnessBuilder<'a> {
                         entry_oct.clone()
                     };
                     let mut head_invs = self.extract_cut_invs(&loop_oct);
+                    let mut prove_entry = Prover::new(&entry_hyps);
                     let mut dropped_user_invs = Vec::new();
                     for inv_expr in invariants {
                         for ih in self.cond_to_hyps(inv_expr, true) {
-                            if extract_proof_cert(&entry_hyps, &ih).is_none() {
+                            if prove_entry.prove(&ih).is_none() {
                                 dropped_user_invs.push(format_lin_ineq(&ih, &self.vmap, &self.local_names));
                             }
                         }
                     }
-                    head_invs.retain(|inv| extract_proof_cert(&entry_hyps, inv).is_some());
+                    head_invs.retain(|inv| prove_entry.prove(inv).is_some());
                     if !dropped_user_invs.is_empty() {
                         self.record_fn_note(
                             *span,
@@ -690,8 +692,9 @@ impl<'a> FnWitnessBuilder<'a> {
                         let mut back_hyps: Vec<LinIneq> = body_hyps.iter().map(|h| shift_var_in_ineq(iv_v, 1, h)).collect();
                         back_hyps.extend(var_range_hyps(iv_v, iv_ty));
                         let (mut next_kept, mut ce, mut cb, mut cc_certs) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+                        let mut prove_back = Prover::new(&back_hyps);
                         for inv in &kept_head {
-                            if let (Some(pe), Some(pb)) = (extract_proof_cert(&entry_hyps, inv), extract_proof_cert(&back_hyps, inv)) {
+                            if let (Some(pe), Some(pb)) = (prove_entry.prove(inv), prove_back.prove(inv)) {
                                 if saved_cont_hyps.is_empty() {
                                     next_kept.push(inv.clone()); ce.push(pe); cb.push(pb);
                                 } else if let Some(pc0) = extract_proof_cert(&saved_cont_hyps[0], inv) {
@@ -710,7 +713,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     };
                     for inv_expr in invariants {
                         for ih in self.cond_to_hyps(inv_expr, true) {
-                            if !kept_head.contains(&ih) && extract_proof_cert(&entry_hyps, &ih).is_some() {
+                            if !kept_head.contains(&ih) && prove_entry.prove(&ih).is_some() {
                                 self.record_fn_note(
                                     *span,
                                     LeanRejectReason::CutpointFail,
@@ -724,9 +727,11 @@ impl<'a> FnWitnessBuilder<'a> {
                     norm_exit.extend(self.cond_to_hyps(&guard_expr, false));
                     let mut exit_invs = Vec::new();
                     let mut c_exit = Vec::new();
+                    let mut prove_exit = Prover::new(&norm_exit);
+                    let mut prove_breaks: Vec<Prover<'_>> = saved_break_hyps.iter().map(|bh| Prover::new(bh)).collect();
                     for inv in &kept_head {
-                        if let Some(pn) = extract_proof_cert(&norm_exit, inv) {
-                            if saved_break_hyps.iter().all(|bh| extract_proof_cert(bh, inv).is_some()) {
+                        if let Some(pn) = prove_exit.prove(inv) {
+                            if prove_breaks.iter_mut().all(|pb| pb.prove(inv).is_some()) {
                                 exit_invs.push(inv.clone()); c_exit.push(pn);
                             }
                         }
@@ -765,26 +770,23 @@ impl<'a> FnWitnessBuilder<'a> {
                     ));
                 }
                 IrStmt::While { cond, invariants, body, span, .. } => {
+                    self.needs_full_ranges |= !invariants.is_empty();
                     let hcut = self.alloc_cut();
                     let ecut = self.alloc_cut();
                     let prev_guard_hint = self.nonlinear_guard_hint.clone();
                     self.detect_nonlinear_guard(cond);
                     let loop_oct = self.compute_while_head_oct(oct, cond, invariants, body);
-                    let mut head_invs = self.extract_cut_invs(&loop_oct);
-                    for tr in self.all_type_range_invs() {
-                        if !head_invs.contains(&tr) {
-                            head_invs.push(tr);
-                        }
-                    }
+                    let mut head_invs = self.cut_candidates(&loop_oct);
+                    let mut prove_entry = Prover::new(hyps);
                     let mut dropped_entry_invs = Vec::new();
                     for inv_expr in invariants {
                         for ih in self.cond_to_hyps(inv_expr, true) {
-                            if extract_proof_cert(hyps, &ih).is_none() {
+                            if prove_entry.prove(&ih).is_none() {
                                 dropped_entry_invs.push(format_lin_ineq(&ih, &self.vmap, &self.local_names));
                             }
                         }
                     }
-                    head_invs.retain(|inv| extract_proof_cert(hyps, inv).is_some());
+                    head_invs.retain(|inv| prove_entry.prove(inv).is_some());
                     if !dropped_entry_invs.is_empty() {
                         self.record_fn_note(
                             *span,
@@ -817,8 +819,9 @@ impl<'a> FnWitnessBuilder<'a> {
                             &mut saved_break_hyps, &mut saved_cont_hyps,
                         );
                         let (mut next_kept, mut ce, mut cb, mut cc_certs) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+                        let mut prove_body = Prover::new(&body_hyps);
                         for inv in &kept_head {
-                            if let (Some(pe), Some(pb)) = (extract_proof_cert(hyps, inv), extract_proof_cert(&body_hyps, inv)) {
+                            if let (Some(pe), Some(pb)) = (prove_entry.prove(inv), prove_body.prove(inv)) {
                                 if saved_cont_hyps.is_empty() {
                                     next_kept.push(inv.clone()); ce.push(pe); cb.push(pb);
                                 } else if let Some(pc0) = extract_proof_cert(&saved_cont_hyps[0], inv) {
@@ -837,7 +840,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     };
                     for inv_expr in invariants {
                         for ih in self.cond_to_hyps(inv_expr, true) {
-                            if !kept_head.contains(&ih) && extract_proof_cert(hyps, &ih).is_some() {
+                            if !kept_head.contains(&ih) && prove_entry.prove(&ih).is_some() {
                                 self.record_fn_note(
                                     *span,
                                     LeanRejectReason::CutpointFail,
@@ -852,9 +855,11 @@ impl<'a> FnWitnessBuilder<'a> {
                     norm_exit.extend(self.cond_to_hyps(cond, false));
                     let mut exit_invs = Vec::new();
                     let mut c_exit_norm = Vec::new();
+                    let mut prove_exit = Prover::new(&norm_exit);
+                    let mut prove_breaks: Vec<Prover<'_>> = saved_break_hyps.iter().map(|bh| Prover::new(bh)).collect();
                     for inv in &kept_head {
-                        if let Some(pn) = extract_proof_cert(&norm_exit, inv) {
-                            if saved_break_hyps.iter().all(|bh| extract_proof_cert(bh, inv).is_some()) {
+                        if let Some(pn) = prove_exit.prove(inv) {
+                            if prove_breaks.iter_mut().all(|pb| pb.prove(inv).is_some()) {
                                 exit_invs.push(inv.clone());
                                 c_exit_norm.push(pn);
                             }
@@ -911,6 +916,12 @@ impl<'a> FnWitnessBuilder<'a> {
                     let mut callee_is_known = self.callee_meta.contains_key(callee);
                     let mut missing_call_goal: Option<String> = None;
                     if let Some(meta) = self.callee_meta.get(callee) {
+                        // Mirror `Checker.lean:358,394-404,540-554` (`substIneq` + `calleeLenParamGoals`):
+                        // callees with contracts OR constrained container params (`Arena`/`Pool`/`FixedArray`)
+                        // check argument range hyps in Lean!
+                        self.needs_full_ranges |= !meta.requires.is_empty()
+                            || meta.has_ensures
+                            || meta.len_max_by_idx.iter().any(|&(_, ml)| ml < u32::MAX as i128);
                         // Also check that `callee` appears BEFORE `self.f` in topological order!
                         if callee.0 >= self.f.id.0 {
                             callee_is_known = false;
@@ -1245,20 +1256,17 @@ impl<'a> FnWitnessBuilder<'a> {
                     );
                     joined_oct = joined_oct.join(&do_);
                     // Synthesize bottom-up join cutpoints preserving all shared invariants (e.g. `bytes.len <= u32::MAX`)!
-                    let mut candidates = self.extract_cut_invs(&joined_oct);
-                    for tr in self.all_type_range_invs() {
-                        if !candidates.contains(&tr) {
-                            candidates.push(tr);
-                        }
-                    }
+                    let candidates = self.cut_candidates(&joined_oct);
                     let mut cur_else_hyps = dh;
                     for (cond_s, ab, jcut, ah) in arm_parts.into_iter().rev() {
                         let mut kept = Vec::new();
                         let mut ct = Vec::new();
                         let mut ce = Vec::new();
+                        let mut prove_arm = Prover::new(&ah);
+                        let mut prove_else = Prover::new(&cur_else_hyps);
                         for inv in &candidates {
                             if let (Some(pt), Some(pe)) =
-                                (extract_proof_cert(&ah, inv), extract_proof_cert(&cur_else_hyps, inv))
+                                (prove_arm.prove(inv), prove_else.prove(inv))
                             {
                                 kept.push(inv.clone());
                                 ct.push(pt);

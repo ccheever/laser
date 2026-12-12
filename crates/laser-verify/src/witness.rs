@@ -70,11 +70,18 @@ pub(crate) struct CalleeMeta {
     pub(crate) params: Vec<LocalId>,
     pub(crate) len_max_by_idx: Vec<(usize, i128)>,
     pub(crate) requires: Vec<PureExpr>,
+    pub(crate) has_ensures: bool,
 }
 
+#[derive(Clone)]
 pub(crate) struct FnWitnessBuilder<'a> {
     pub(crate) f: &'a IrFunction,
     pub(crate) vmap: VarMap,
+    /// Prefix of `VarMap` variables included in inferred cutpoint candidates (`index_vars` during
+    /// projected trial, `vmap.n()` on full pass — `LLP 0028.000` Step 13.0).
+    pub(crate) cut_vars: usize,
+    /// Set when any Lean `exprValueFitsTy` / contract / loop requirement needs full variable ranges.
+    pub(crate) needs_full_ranges: bool,
     pub(crate) next_cut: u32,
     /// Next fresh `VarId` for untracked locals (past `vmap.n()` and param dummies) so a `VarMap`
     /// miss (`MAX_PACK > 32`) NEVER aliases `VarId 0` or shares one sentinel across two locals!
@@ -453,22 +460,34 @@ impl<'a> FnWitnessBuilder<'a> {
                 let inner = self.ser_cexpr(expr, hyps);
                 let st = match ty { Ty::Scalar(s) => *s, _ => ScalarTy::I32 };
                 if matches!(st, ScalarTy::I32 | ScalarTy::I64) {
+                    let fits = self.expr_value_fits_ty(hyps, st, expr);
+                    self.needs_full_ranges |= !fits;
                     let sid = *site_id;
                     if let (Some(ie), Some((lo, _))) = (self.linearize_exact(expr), st.bounds()) {
                         let g = LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: lo + 1 }, &ie, 0);
-                        if let Some(pf) = extract_proof_cert(hyps, &g) {
-                            self.site_certs.push((sid, vec![pf]));
-                            self.record_site_diag(
-                                sid, "neg_overflow", *span, true, None,
-                                format_lin_ineq(&g, &self.vmap, &self.local_names),
-                                String::new(),
-                            );
+                        if fits {
+                            if let Some(pf) = extract_proof_cert(hyps, &g) {
+                                self.site_certs.push((sid, vec![pf]));
+                                self.record_site_diag(
+                                    sid, "neg_overflow", *span, true, None,
+                                    format_lin_ineq(&g, &self.vmap, &self.local_names),
+                                    String::new(),
+                                );
+                            } else {
+                                let goal_s = format_lin_ineq(&g, &self.vmap, &self.local_names);
+                                let facts_s = summarize_hyps(hyps, &self.vmap, &self.local_names, 6);
+                                self.record_site_diag(
+                                    sid, "neg_overflow", *span, false, Some(LeanRejectReason::CertMissing),
+                                    format!("cannot prove `{goal_s}` from cutpoint facts: {facts_s}"),
+                                    format!("Guard operand away from MIN (require `{goal_s}`) before unary `-`."),
+                                );
+                            }
                         } else {
                             let goal_s = format_lin_ineq(&g, &self.vmap, &self.local_names);
                             let facts_s = summarize_hyps(hyps, &self.vmap, &self.local_names, 6);
                             self.record_site_diag(
                                 sid, "neg_overflow", *span, false, Some(LeanRejectReason::CertMissing),
-                                format!("cannot prove `{goal_s}` from cutpoint facts: {facts_s}"),
+                                format!("operand range hyp missing for `{goal_s}` in cutpoint facts: {facts_s}"),
                                 format!("Guard operand away from MIN (require `{goal_s}`) before unary `-`."),
                             );
                         }
@@ -534,21 +553,35 @@ impl<'a> FnWitnessBuilder<'a> {
                             );
                         }
                     } else if matches!(op, BinOp::Div | BinOp::Rem) && !st.is_signed() {
+                        // Mirror `Checker.lean:293,301` (`exprValueFitsTy` on dividend, and divisor for rem)!
+                        let fits = self.expr_value_fits_ty(hyps, st, lhs)
+                            && (*op != BinOp::Rem || self.expr_value_fits_ty(hyps, st, rhs));
+                        self.needs_full_ranges |= !fits;
                         if let Some(b) = self.linearize_exact(rhs) {
                             let g_pos = LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: 1 }, &b, 0);
-                            if let Some(p1) = extract_proof_cert(hyps, &g_pos) {
-                                self.site_certs.push((sid, vec![p1]));
-                                self.record_site_diag(
-                                    sid, "div_zero", *span, true, None,
-                                    format_lin_ineq(&g_pos, &self.vmap, &self.local_names),
-                                    String::new(),
-                                );
+                            if fits {
+                                if let Some(p1) = extract_proof_cert(hyps, &g_pos) {
+                                    self.site_certs.push((sid, vec![p1]));
+                                    self.record_site_diag(
+                                        sid, "div_zero", *span, true, None,
+                                        format_lin_ineq(&g_pos, &self.vmap, &self.local_names),
+                                        String::new(),
+                                    );
+                                } else {
+                                    let goal_s = format_lin_ineq(&g_pos, &self.vmap, &self.local_names);
+                                    let facts_s = summarize_hyps(hyps, &self.vmap, &self.local_names, 6);
+                                    self.record_site_diag(
+                                        sid, "div_zero", *span, false, Some(LeanRejectReason::CertMissing),
+                                        format!("cannot prove non-zero divisor `{goal_s}` from cutpoint facts: {facts_s}"),
+                                        format!("Guard divisor (`{goal_s}`) before division/remainder."),
+                                    );
+                                }
                             } else {
                                 let goal_s = format_lin_ineq(&g_pos, &self.vmap, &self.local_names);
                                 let facts_s = summarize_hyps(hyps, &self.vmap, &self.local_names, 6);
                                 self.record_site_diag(
                                     sid, "div_zero", *span, false, Some(LeanRejectReason::CertMissing),
-                                    format!("cannot prove non-zero divisor `{goal_s}` from cutpoint facts: {facts_s}"),
+                                    format!("operand range hyp missing for `{goal_s}` in cutpoint facts: {facts_s}"),
                                     format!("Guard divisor (`{goal_s}`) before division/remainder."),
                                 );
                             }
@@ -808,6 +841,17 @@ impl<'a> FnWitnessBuilder<'a> {
                 if self.expr_value_fits_ty(hyps, ty, rhs) {
                     self.linearize_exact(rhs)
                 } else {
+                    // Mirror `Checker.lean:114` (`linearizeForAssign`): if a linearizable non-index
+                    // rhs had its range hyp projected away, flag full-range fallback!
+                    if self.cut_vars < self.vmap.n() && self.linearize_exact(rhs).is_some() {
+                        if let (Ty::Scalar(rhs_sc), Some((dlo, dhi))) = (rhs.ty(), ty.bounds()) {
+                            if let Some((rlo, rhi)) = rhs_sc.bounds() {
+                                if rlo >= dlo && rhi <= dhi {
+                                    self.needs_full_ranges = true;
+                                }
+                            }
+                        }
+                    }
                     None
                 }
             }
@@ -832,10 +876,8 @@ impl<'a> FnWitnessBuilder<'a> {
     }
 
     pub(crate) fn prove_goals(&self, hyps: &[LinIneq], target: &[LinIneq]) -> Vec<ProofCert> {
-        target
-            .iter()
-            .filter_map(|g| extract_proof_cert(hyps, g))
-            .collect()
+        let mut prover = crate::cert_extract::Prover::new(hyps);
+        target.iter().filter_map(|g| prover.prove(g)).collect()
     }
 
     pub(crate) fn prove_range(
@@ -935,19 +977,19 @@ impl<'a> FnWitnessBuilder<'a> {
         }
     }
 
-    /// Extract non-redundant linear invariants from `oct` (`LLP 0026.000 Step 11.0`):
-    /// skips pairwise `diff_upper(i, j)` / `sum_upper(i, j)` relations already implied by the
-    /// unary box bounds (`hi_i - lo_j <= d` or `hi_i + hi_j <= s`, conservative on overflow).
+    /// Extract non-redundant linear invariants from `oct` (`LLP 0026.000 Step 11.0`,
+    /// `LLP 0028.000 Step 13.0`): skips pairwise `diff_upper`/`sum_upper` relations already implied
+    /// by unary box bounds, and limits candidates to `[0..vars)` when projecting cutpoints.
     pub(crate) fn extract_cut_invs(&self, oct: &ClosedOctagon) -> Vec<LinIneq> {
         debug_assert_eq!(oct.vars(), self.vmap.n());
-        Self::extract_cut_invs_from_oct(oct)
+        Self::extract_cut_invs_prefix(oct, oct.vars())
     }
 
-    pub(crate) fn extract_cut_invs_from_oct(oct: &ClosedOctagon) -> Vec<LinIneq> {
+    pub(crate) fn extract_cut_invs_prefix(oct: &ClosedOctagon, vars: usize) -> Vec<LinIneq> {
         if oct.is_bottom() {
             return vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }];
         }
-        let n = oct.vars();
+        let n = vars.min(oct.vars());
         let bounds: Vec<(Option<i128>, Option<i128>)> = (0..n).map(|i| oct.bounds(i)).collect();
         let mut out = Vec::new();
         for (i, &(lo, hi)) in bounds.iter().enumerate() {
@@ -987,22 +1029,123 @@ impl<'a> FnWitnessBuilder<'a> {
         out
     }
 
-    pub(crate) fn all_type_range_invs(&self) -> Vec<LinIneq> {
-        let mut out = Vec::new();
+    // @ref LLP 0028.000#summary — Step 13.0 projected cutpoint candidates (restricts only inferred
+    // cutpoint invariants to `[0..self.cut_vars)`; octagon transfers keep full `vmap.n()` and VarIds).
+    pub(crate) fn cut_candidates(&self, oct: &ClosedOctagon) -> Vec<LinIneq> {
+        debug_assert_eq!(oct.vars(), self.vmap.n());
+        let mut out = Self::extract_cut_invs_prefix(oct, self.cut_vars);
+        let mut add = |fact: LinIneq| {
+            if !out.contains(&fact) {
+                out.push(fact);
+            }
+        };
         for (&lid, &v) in &self.vmap.local_var {
-            if let Ty::Scalar(sc) = self.f.locals[lid.0 as usize].ty {
-                out.extend(var_range_hyps(v, sc));
+            if v < self.cut_vars {
+                if let Ty::Scalar(sc) = self.f.locals[lid.0 as usize].ty {
+                    for f in var_range_hyps(v, sc) {
+                        add(f);
+                    }
+                }
             }
         }
         for (&lid, &lv) in &self.vmap.len_var {
-            let max_len = match self.f.locals[lid.0 as usize].ty {
-                Ty::FixedArray { len, .. } => len as i128,
-                Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => i32::MAX as i128,
-                _ => u32::MAX as i128,
-            };
-            out.extend(len_range_hyps(lv, max_len));
+            if lv < self.cut_vars {
+                let (_, max_len) = self.local_len_range(lid);
+                for f in len_range_hyps(lv, max_len) {
+                    add(f);
+                }
+            }
         }
         out
+    }
+
+    fn fn_can_project(&self) -> bool {
+        fn has_unprojectable_stmt(stmts: &[IrStmt], callee_meta: &BTreeMap<FnId, CalleeMeta>) -> bool {
+            for s in stmts {
+                match s {
+                    IrStmt::ForCounted { .. } => return true,
+                    IrStmt::While { invariants, body, .. } => {
+                        if !invariants.is_empty() || has_unprojectable_stmt(body, callee_meta) {
+                            return true;
+                        }
+                    }
+                    IrStmt::If { then_body, else_body, .. } => {
+                        if has_unprojectable_stmt(then_body, callee_meta)
+                            || has_unprojectable_stmt(else_body, callee_meta)
+                        {
+                            return true;
+                        }
+                    }
+                    IrStmt::Match { arms, .. } => {
+                        if arms.iter().any(|a| has_unprojectable_stmt(&a.body, callee_meta)) {
+                            return true;
+                        }
+                    }
+                    IrStmt::SwitchInt { arms, default, .. } => {
+                        if arms.iter().any(|a| has_unprojectable_stmt(&a.body, callee_meta))
+                            || has_unprojectable_stmt(default, callee_meta)
+                        {
+                            return true;
+                        }
+                    }
+                    IrStmt::WithLock { body, .. } => {
+                        if has_unprojectable_stmt(body, callee_meta) {
+                            return true;
+                        }
+                    }
+                    IrStmt::Call { callee, .. } => {
+                        if let Some(meta) = callee_meta.get(callee) {
+                            if !meta.requires.is_empty()
+                                || meta.has_ensures
+                                || meta.len_max_by_idx.iter().any(|&(_, ml)| ml < u32::MAX as i128)
+                            {
+                                return true;
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            false
+        }
+        self.f.requires.is_empty()
+            && self.f.ensures.is_empty()
+            && self.vmap.index_vars > 0
+            && self.vmap.index_vars < self.cut_vars
+            && !has_unprojectable_stmt(&self.f.body, self.callee_meta)
+    }
+
+    // @ref LLP 0028.000#summary — try projected `[0..index_vars)` cutpoint inference on a fresh
+    // clone; fall back cleanly to full `[0..vmap.n())` if any site cert is missing, any cutpoint
+    // note fired, or any Lean `exprValueFitsTy` requirement needs full ranges.
+    fn serialize_body(
+        mut self,
+        mut hyps: Vec<LinIneq>,
+        mut oct: ClosedOctagon,
+        tag: u32,
+        diag_table: &mut WitnessDiagTable,
+    ) -> (Self, Vec<String>) {
+        if self.fn_can_project() {
+            diag_table.projected += 1;
+            let mut projected = self.clone();
+            projected.cut_vars = self.vmap.index_vars;
+            let mut p_hyps = hyps.clone();
+            let mut p_oct = oct.clone();
+            let body = projected.ser_stmts(&self.f.body, &mut p_hyps, &mut p_oct, None, None, None, tag);
+            let missing = projected.diag_sites.values().any(|site| {
+                !site.cert_emitted
+                    && !matches!(
+                        site.reason,
+                        Some(LeanRejectReason::ConservativeOp | LeanRejectReason::RecursiveOrForwardCall)
+                    )
+            });
+            if !missing && !projected.needs_full_ranges && projected.diag_notes.is_empty() {
+                return (projected, body);
+            }
+            diag_table.retries += 1;
+        }
+        let body = self.ser_stmts(&self.f.body, &mut hyps, &mut oct, None, None, None, tag);
+        (self, body)
     }
 
     pub(crate) fn local_len_range(&self, lid: LocalId) -> (i128, i128) {
@@ -1143,6 +1286,7 @@ pub fn build_module_lsrw_with_diags(
                     params: f.params.clone(),
                     len_max_by_idx,
                     requires: f.requires.clone(),
+                    has_ensures: !f.ensures.is_empty(),
                 },
             )
         })
@@ -1220,9 +1364,12 @@ pub fn build_module_lsrw_with_diags(
             .iter()
             .map(|l| (l.id, l.name.clone()))
             .collect();
-        let mut b = FnWitnessBuilder {
+        let cut_vars = vmap.n();
+        let b = FnWitnessBuilder {
             f,
             vmap,
+            cut_vars,
+            needs_full_ranges: false,
             next_cut: 0,
             next_sentinel_var: next_dummy_var,
             sentinel_len_vars: BTreeMap::new(),
@@ -1266,7 +1413,8 @@ pub fn build_module_lsrw_with_diags(
             }
         }
         let init_tag = (body_stmts.len() as u32) * 100;
-        body_stmts.extend(b.ser_stmts(&f.body, &mut entry_hyps, &mut oct, None, None, None, init_tag));
+        let (b, body) = b.serialize_body(entry_hyps, oct, init_tag, &mut diag_table);
+        body_stmts.extend(body);
 
         let ret_ty_s = match f.ret_ty {
             Ty::Scalar(sc) if sc != ScalarTy::Unit && sc != ScalarTy::Bool => scalar_tag_lean(sc),
@@ -1346,55 +1494,5 @@ pub fn build_module_lsrw_with_diags(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn step_110_cut_candidates_prune_box_implied_and_preserve_tightening_and_overflow_safety() {
-        let extract = FnWitnessBuilder::extract_cut_invs_from_oct;
-
-        // 1. Independent box: diff_upper(0,1)=6 == 7-1 and sum_upper(0,1)=12 == 7+5 -> pruned!
-        let mut oct = ClosedOctagon::top(3);
-        oct.add_range(0, -2, 7);
-        oct.add_range(1, 1, 5);
-        assert_eq!(oct.diff_upper(0, 1), Some(6));
-        assert_eq!(oct.sum_upper(0, 1), Some(12));
-        let independent = extract(&oct);
-        assert_eq!(independent.len(), 4);
-        assert!(independent.iter().all(|ineq| ineq.coeffs.len() == 1));
-
-        // 2. Tightening relations MUST be kept!
-        oct.add_diff(0, 1, 4);
-        oct.add_sum_upper(0, 1, 11);
-        oct.add_diff(1, 2, 3);
-        let linked = extract(&oct);
-        for inv in [
-            LinIneq::from_terms([(0, 1), (1, -1)], 4),
-            LinIneq::from_terms([(0, 1), (1, 1)], 11),
-            LinIneq::from_terms([(1, 1), (2, -1)], 3),
-        ] {
-            assert!(linked.contains(&inv), "missing tightening invariant {inv:?}");
-        }
-
-        // 3. Unbounded pair + derived bound
-        let mut unbounded = ClosedOctagon::top(2);
-        unbounded.add_diff(1, 0, -3);
-        unbounded.add_sum_upper(0, 1, 9);
-        assert_eq!(extract(&unbounded).len(), 3);
-
-        // 4. Bottom octagon
-        let bottom = extract(&ClosedOctagon::bottom(2));
-        assert_eq!(bottom, [LinIneq::from_terms([], -1)]);
-
-        // 5. Extreme i128 bounds near clamp (checked_sub / checked_add overflow safety):
-        let mut hi_oct = ClosedOctagon::top(2);
-        hi_oct.add_range(0, 0, 100_000_000_000_000_000_000_000_000_000i128);
-        hi_oct.add_range(1, -100_000_000_000_000_000_000_000_000_000i128, 100_000_000_000_000_000_000_000_000_000i128);
-        hi_oct.add_diff(0, 1, 0);
-        let hi_invs = extract(&hi_oct);
-        assert!(
-            hi_invs.contains(&LinIneq::from_terms([(0, 1), (1, -1)], 0)),
-            "x - y <= 0 must be retained when box bounds are huge!"
-        );
-    }
-}
+#[path = "witness_tests.rs"]
+mod tests;

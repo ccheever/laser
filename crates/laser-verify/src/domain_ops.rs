@@ -14,6 +14,7 @@ use laser_syntax::{BinOp, ParamMode};
 use crate::farkas::LinIneq;
 use crate::octagon::ClosedOctagon;
 
+#[derive(Clone)]
 pub(crate) struct VarMap {
     /// Map `LocalId` (scalar integer) -> octagon var index.
     pub(crate) local_var: BTreeMap<LocalId, usize>,
@@ -21,6 +22,9 @@ pub(crate) struct VarMap {
     pub(crate) len_var: BTreeMap<LocalId, usize>,
     /// Dedicated octagon var for scalar `result` when checking `ensures:` at `Return` (`LLP 0018.000 §1.1`).
     pub(crate) result_var: Option<usize>,
+    /// End of the prefix `[0..index_vars)` holding container lengths, indices, and length-guard vars
+    /// (`LLP 0028.000` Step 13.0 projected cutpoint candidates).
+    pub(crate) index_vars: usize,
     names: Vec<String>,
 }
 
@@ -66,6 +70,7 @@ impl VarMap {
                 names.push(l.name.clone());
             }
         }
+        let index_vars = names.len();
         for l in &f.locals {
             if names.len() >= MAX_PACK {
                 break;
@@ -86,6 +91,7 @@ impl VarMap {
             local_var,
             len_var,
             result_var,
+            index_vars,
             names,
         }
     }

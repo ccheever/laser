@@ -295,6 +295,38 @@ fn tally_mults(hyp_indices: &[usize], hyps: &[LinIneq]) -> Vec<(usize, u64)> {
 /// - Chained strengthening (`HaveCut(x <= a)` + `HaveCut(-y <= b)` -> `x - y <= a + b`),
 /// - Contradictory/dead contexts (`0 <= -1` -> `ProofCert::Contradiction`)!
 pub fn extract_proof_cert(hyps: &[LinIneq], goal: &LinIneq) -> Option<ProofCert> {
+    Prover::new(hyps).prove(goal)
+}
+
+// @ref LLP 0028.000#summary — Step 13.0 shared-graph `Prover` borrowing one incoming cutpoint's
+// hypothesis slice so the 2N-node Octagon graph and failed negative-cycle contradiction sweep are
+// built/run at most once per edge rather than per candidate invariant (exact proof identity!).
+pub(crate) struct Prover<'a> {
+    hyps: &'a [LinIneq],
+    graph: Option<OctGraph>,
+}
+
+impl<'a> Prover<'a> {
+    pub(crate) fn new(hyps: &'a [LinIneq]) -> Self {
+        Self { hyps, graph: None }
+    }
+
+    pub(crate) fn prove(&mut self, goal: &LinIneq) -> Option<ProofCert> {
+        prove_with_graph(self.hyps, goal, &mut self.graph)
+    }
+}
+
+struct OctGraph {
+    vars: usize,
+    edges: Vec<OctEdge>,
+    checked_vars: Option<usize>,
+}
+
+fn prove_with_graph(
+    hyps: &[LinIneq],
+    goal: &LinIneq,
+    graph: &mut Option<OctGraph>,
+) -> Option<ProofCert> {
     // 0. Trivial `0 <= c` (`c >= 0`)! Emit `(fcg () 1)` instead of `triv` so Lean `checkFarkasCG`
     //    accepts un-cancelled zero-sum pairs like `[(0, 1), (0, -1)]` (`bytes.len - 16 + 16 <= bytes.len`)!
     if goal.coeffs.values().all(|&c| c == 0) && goal.rhs >= 0 {
@@ -349,20 +381,24 @@ pub fn extract_proof_cert(hyps: &[LinIneq], goal: &LinIneq) -> Option<ProofCert>
     }
 
     // 2. Build `2N`-node Octagon constraint graph from `hyps` and extract shortest-path + CG certs!
-    let mut max_v = 0usize;
-    for h in hyps {
-        for &v in h.coeffs.keys() {
-            max_v = max_v.max(v + 1);
+    let graph = graph.get_or_insert_with(|| {
+        let mut edges = Vec::new();
+        let mut vars = 0usize;
+        for (i, h) in hyps.iter().enumerate() {
+            vars = vars.max(h.coeffs.keys().next_back().map_or(0, |v| v + 1));
+            ineq_to_oct_edges(h, i, &mut edges);
         }
-    }
-    for &v in goal.coeffs.keys() {
-        max_v = max_v.max(v + 1);
-    }
+        OctGraph {
+            vars,
+            edges,
+            checked_vars: None,
+        }
+    });
+    let max_v = graph
+        .vars
+        .max(goal.coeffs.keys().next_back().map_or(0, |v| v + 1));
     let n_nodes = (2 * max_v).max(2);
-    let mut edges = Vec::new();
-    for (i, h) in hyps.iter().enumerate() {
-        ineq_to_oct_edges(h, i, &mut edges);
-    }
+    let edges = graph.edges.as_slice();
 
     let nz: Vec<(usize, i128)> = goal
         .coeffs
@@ -378,7 +414,7 @@ pub fn extract_proof_cert(hyps: &[LinIneq], goal: &LinIneq) -> Option<ProofCert>
         } else {
             (2 * x, 2 * x + 1)
         };
-        match bellman_ford_path(n_nodes, &edges, src, dst) {
+        match bellman_ford_path(n_nodes, edges, src, dst) {
             Err(cyc) => {
                 let bot_pf = ProofCert::FarkasCG {
                     mults: tally_mults(&cyc, hyps),
@@ -416,7 +452,7 @@ pub fn extract_proof_cert(hyps: &[LinIneq], goal: &LinIneq) -> Option<ProofCert>
             // Try direct shortest path in potential graph (`(-sx*x) -> (sy*y)`)!
             let from = if *sx == 1 { 2 * x + 1 } else { 2 * x };
             let to = if *sy == 1 { 2 * y } else { 2 * y + 1 };
-            match bellman_ford_path(n_nodes, &edges, from, to) {
+            match bellman_ford_path(n_nodes, edges, from, to) {
                 Err(cyc) => {
                     let contra = ProofCert::Contradiction(Box::new(ProofCert::FarkasCG {
                         mults: tally_mults(&cyc, hyps),
@@ -480,6 +516,10 @@ pub fn extract_proof_cert(hyps: &[LinIneq], goal: &LinIneq) -> Option<ProofCert>
     }
 
     // 4. General contradiction check: check if ANY variable has conflicting unary bounds (`x <= hi` & `-x <= -lo` with `hi < lo`)!
+    // Once a full sweep over `0..max_v` proves no contradiction on this immutable graph, skip repeat sweeps!
+    if graph.checked_vars == Some(max_v) {
+        return None;
+    }
     for v in 0..max_v {
         match (derive_unary(v, 1), derive_unary(v, -1)) {
             (Err(c), _) | (_, Err(c)) => {
@@ -512,6 +552,7 @@ pub fn extract_proof_cert(hyps: &[LinIneq], goal: &LinIneq) -> Option<ProofCert>
         }
     }
 
+    graph.checked_vars = Some(max_v);
     None
 }
 
@@ -542,5 +583,31 @@ mod tests {
         ];
         let r3 = bellman_ford_path(3, &neg3, 0, 2);
         assert!(r3.is_err(), "reachable negative 3-cycle must return Err");
+    }
+
+    #[test]
+    fn shared_graph_agrees_with_independent_search_including_dead_edges() {
+        let edge = |i, j, c| LinIneq::from_terms([(i, 1), (j, -1)], c);
+        let mut hyps = vec![edge(0, 1, 2), edge(1, 2, 3), edge(2, 3, 4)];
+        for dead in [false, true] {
+            if dead {
+                hyps.push(edge(3, 0, -10));
+            }
+            let mut shared = Prover::new(&hyps);
+            for (goal, valid) in [
+                (edge(0, 3, 8), false),
+                (edge(0, 3, 9), true),
+                (edge(0, 6, 9), false),
+                (edge(2, 0, 0), false),
+                (edge(0, 2, 5), true),
+            ] {
+                let proof = shared.prove(&goal);
+                assert_eq!(proof, extract_proof_cert(&hyps, &goal));
+                assert_eq!(proof.is_some(), valid || dead);
+                if let Some(cert) = proof {
+                    assert!(cert.verify(&hyps, &goal));
+                }
+            }
+        }
     }
 }

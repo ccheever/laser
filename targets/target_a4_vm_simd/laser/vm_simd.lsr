@@ -414,9 +414,138 @@ pub fn find_u16_line_term_le(in bytes: Slice[u8]) -> u32
   return U32_NOT_FOUND
 }
 
+/// Result of single-pass `scan_json_string_ascii` (`LLP 0028.000 Step 13.1b`):
+/// `pos` is the byte offset of the first JSON special byte (`< 0x20`, `"`, `\`) or `bytes.len`;
+/// `all_ascii` is `1` iff every byte strictly before `pos` has bit 7 == `0`, else `0`.
+@export_abi
+pub record JsonScanResult {
+  pos: u32
+  all_ascii: u32
+}
+
+fn json_scan_res(in pos: u32, in ok: bool) -> JsonScanResult
+  facets: no_gc
+{
+  if ok {
+    return JsonScanResult(pos: pos, all_ascii: 1)
+  }
+  return JsonScanResult(pos: pos, all_ascii: 0)
+}
+
+/// Single-pass 16B-first + 64B-unrolled `v128` JSON string scanner finding the first special byte
+/// (`< 0x20`, `"` `0x22`, `\` `0x5C`) while simultaneously tracking whether every preceding byte is
+/// 7-bit ASCII (`< 0x80`). Zero scalar prefix loop on cold match exit (`v128_first_msb_u8(xk) >= tz`!),
+/// zero new `v128` builtins, 100% Lean-certified (`0` checks emitted).
+@export_abi
+pub fn scan_json_string_ascii(in bytes: Slice[u8]) -> JsonScanResult
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  var i: u32 = 0
+  if bytes.len >= 16 {
+    let v1f: v128 = v128_splat_u8(0x1F)
+    let vq: v128 = v128_splat_u8(0x22)
+    let vb: v128 = v128_splat_u8(0x5C)
+
+    // Peel ONE 16B vector first (`LLP 0028.000` Astra #2): short JSON string values inside large
+    // documents exit immediately without paying for 3 speculative extra vector loads!
+    let x_first: v128 = v128_load_u(bytes, 0)
+    let m_first: v128 = v128_or(v128_le_u8(x_first, v1f), v128_or(v128_cmpeq_u8(x_first, vq), v128_cmpeq_u8(x_first, vb)))
+    if !v128_all_ascii(m_first) {
+      let tz: u32 = v128_first_msb_u8(m_first)
+      return json_scan_res(tz, v128_first_msb_u8(x_first) >= tz)
+    }
+    var hi_acc: v128 = x_first
+    i = 16
+
+    if bytes.len >= 80 {
+      let lim64: u32 = bytes.len - 64
+      while i <= lim64 {
+        invariant i <= bytes.len
+        let x0: v128 = v128_load_u(bytes, i)
+        let m0: v128 = v128_or(v128_le_u8(x0, v1f), v128_or(v128_cmpeq_u8(x0, vq), v128_cmpeq_u8(x0, vb)))
+        let x1: v128 = v128_load_u(bytes, i +% 16)
+        let m1: v128 = v128_or(v128_le_u8(x1, v1f), v128_or(v128_cmpeq_u8(x1, vq), v128_cmpeq_u8(x1, vb)))
+        let x2: v128 = v128_load_u(bytes, i +% 32)
+        let m2: v128 = v128_or(v128_le_u8(x2, v1f), v128_or(v128_cmpeq_u8(x2, vq), v128_cmpeq_u8(x2, vb)))
+        let x3: v128 = v128_load_u(bytes, i +% 48)
+        let m3: v128 = v128_or(v128_le_u8(x3, v1f), v128_or(v128_cmpeq_u8(x3, vq), v128_cmpeq_u8(x3, vb)))
+        let any: v128 = v128_or(v128_or(m0, m1), v128_or(m2, m3))
+        if !v128_all_ascii(any) {
+          if !v128_all_ascii(m0) {
+            let tz: u32 = v128_first_msb_u8(m0)
+            let ok: bool = v128_all_ascii(hi_acc) && (v128_first_msb_u8(x0) >= tz)
+            return json_scan_res(i +% tz, ok)
+          }
+          hi_acc = v128_or(hi_acc, x0)
+          if !v128_all_ascii(m1) {
+            let tz: u32 = v128_first_msb_u8(m1)
+            let ok: bool = v128_all_ascii(hi_acc) && (v128_first_msb_u8(x1) >= tz)
+            return json_scan_res((i +% 16) +% tz, ok)
+          }
+          hi_acc = v128_or(hi_acc, x1)
+          if !v128_all_ascii(m2) {
+            let tz: u32 = v128_first_msb_u8(m2)
+            let ok: bool = v128_all_ascii(hi_acc) && (v128_first_msb_u8(x2) >= tz)
+            return json_scan_res((i +% 32) +% tz, ok)
+          }
+          hi_acc = v128_or(hi_acc, x2)
+          let tz: u32 = v128_first_msb_u8(m3)
+          let ok: bool = v128_all_ascii(hi_acc) && (v128_first_msb_u8(x3) >= tz)
+          return json_scan_res((i +% 48) +% tz, ok)
+        }
+        hi_acc = v128_or(hi_acc, v128_or(v128_or(x0, x1), v128_or(x2, x3)))
+        i = i + 64
+      }
+    }
+
+    let lim16: u32 = bytes.len - 16
+    while i <= lim16 {
+      invariant i <= bytes.len
+      let x: v128 = v128_load_u(bytes, i)
+      let m: v128 = v128_or(v128_le_u8(x, v1f), v128_or(v128_cmpeq_u8(x, vq), v128_cmpeq_u8(x, vb)))
+      if !v128_all_ascii(m) {
+        let tz: u32 = v128_first_msb_u8(m)
+        let ok: bool = v128_all_ascii(hi_acc) && (v128_first_msb_u8(x) >= tz)
+        return json_scan_res(i +% tz, ok)
+      }
+      hi_acc = v128_or(hi_acc, x)
+      i = i + 16
+    }
+
+    var prefix_ascii: u32 = 0
+    if v128_all_ascii(hi_acc) {
+      prefix_ascii = 1
+    }
+    while i < bytes.len {
+      let b: u32 = as_u32(bytes.at(i))
+      if (b < 0x20) || (b == 0x22) || (b == 0x5C) {
+        return JsonScanResult(pos: i, all_ascii: prefix_ascii)
+      }
+      if (b & 0x80) != 0 {
+        prefix_ascii = 0
+      }
+      i = i +% 1
+    }
+    return JsonScanResult(pos: bytes.len, all_ascii: prefix_ascii)
+  }
+
+  var hi: u32 = 0
+  while i < bytes.len {
+    let b: u32 = as_u32(bytes.at(i))
+    if (b < 0x20) || (b == 0x22) || (b == 0x5C) {
+      return json_scan_res(i, (hi & 0x80) == 0)
+    }
+    hi = hi | b
+    i = i +% 1
+  }
+  return json_scan_res(bytes.len, (hi & 0x80) == 0)
+}
+
 /// Vectorized cross-width equality between 1-byte Latin-1 slice `one` and little-endian UTF-16
-/// byte slice `two_le` (`two_le.len == one.len * 2`). Uses composable `v128_zext_lo/hi_u8_u16`,
-/// `v128_cmpeq_u16_le`, `v128_and`, and `v128_all_highbit` (100% parity with `simd.rs` SSE2+NEON!).
+/// byte slice `two_le` (`two_le.len == one.len * 2`). Uses single-IV `j2 = i + i` (`LLP 0028.000
+/// Step 13.1b`) + composable `v128_zext_lo/hi_u8_u16`, `v128_cmpeq_u16_le`, `v128_and`, and
+/// `v128_all_highbit` (100% parity with `simd.rs` SSE2+NEON!).
 @export_abi
 pub fn equal_u8_u16_le(in one: Slice[u8], in two_le: Slice[u8]) -> bool
   facets: fuel, no_gc
@@ -430,56 +559,59 @@ pub fn equal_u8_u16_le(in one: Slice[u8], in two_le: Slice[u8]) -> bool
     return false
   }
   var i: u32 = 0
-  var j: u32 = 0
   if (one.len >= 64) && (two_le.len >= 128) {
     let lim64: u32 = one.len - 64
     let lim128_two: u32 = two_le.len - 128
-    while (i <= lim64) && (j <= lim128_two) {
+    while i <= lim64 {
       invariant i <= one.len
-      invariant j <= two_le.len
+      let j2: u32 = i + i
+      if j2 > lim128_two {
+        return false
+      }
       let b0: v128 = v128_load_u(one, i)
       let b1: v128 = v128_load_u(one, i +% 16)
       let b2: v128 = v128_load_u(one, i +% 32)
       let b3: v128 = v128_load_u(one, i +% 48)
       let e0: v128 = v128_and(
-        v128_cmpeq_u16_le(v128_zext_lo_u8_u16(b0), v128_load_u(two_le, j)),
-        v128_cmpeq_u16_le(v128_zext_hi_u8_u16(b0), v128_load_u(two_le, j +% 16)),
+        v128_cmpeq_u16_le(v128_zext_lo_u8_u16(b0), v128_load_u(two_le, j2)),
+        v128_cmpeq_u16_le(v128_zext_hi_u8_u16(b0), v128_load_u(two_le, j2 +% 16)),
       )
       let e1: v128 = v128_and(
-        v128_cmpeq_u16_le(v128_zext_lo_u8_u16(b1), v128_load_u(two_le, j +% 32)),
-        v128_cmpeq_u16_le(v128_zext_hi_u8_u16(b1), v128_load_u(two_le, j +% 48)),
+        v128_cmpeq_u16_le(v128_zext_lo_u8_u16(b1), v128_load_u(two_le, j2 +% 32)),
+        v128_cmpeq_u16_le(v128_zext_hi_u8_u16(b1), v128_load_u(two_le, j2 +% 48)),
       )
       let e2: v128 = v128_and(
-        v128_cmpeq_u16_le(v128_zext_lo_u8_u16(b2), v128_load_u(two_le, j +% 64)),
-        v128_cmpeq_u16_le(v128_zext_hi_u8_u16(b2), v128_load_u(two_le, j +% 80)),
+        v128_cmpeq_u16_le(v128_zext_lo_u8_u16(b2), v128_load_u(two_le, j2 +% 64)),
+        v128_cmpeq_u16_le(v128_zext_hi_u8_u16(b2), v128_load_u(two_le, j2 +% 80)),
       )
       let e3: v128 = v128_and(
-        v128_cmpeq_u16_le(v128_zext_lo_u8_u16(b3), v128_load_u(two_le, j +% 96)),
-        v128_cmpeq_u16_le(v128_zext_hi_u8_u16(b3), v128_load_u(two_le, j +% 112)),
+        v128_cmpeq_u16_le(v128_zext_lo_u8_u16(b3), v128_load_u(two_le, j2 +% 96)),
+        v128_cmpeq_u16_le(v128_zext_hi_u8_u16(b3), v128_load_u(two_le, j2 +% 112)),
       )
       if !v128_all_highbit(v128_and(v128_and(e0, e1), v128_and(e2, e3))) {
         return false
       }
       i = i + 64
-      j = j + 128
     }
   }
   if (one.len >= 16) && (two_le.len >= 32) {
     let lim16: u32 = one.len - 16
     let lim32_two: u32 = two_le.len - 32
-    while (i <= lim16) && (j <= lim32_two) {
+    while i <= lim16 {
       invariant i <= one.len
-      invariant j <= two_le.len
+      let j2: u32 = i + i
+      if j2 > lim32_two {
+        return false
+      }
       let b: v128 = v128_load_u(one, i)
       let eq: v128 = v128_and(
-        v128_cmpeq_u16_le(v128_zext_lo_u8_u16(b), v128_load_u(two_le, j)),
-        v128_cmpeq_u16_le(v128_zext_hi_u8_u16(b), v128_load_u(two_le, j +% 16)),
+        v128_cmpeq_u16_le(v128_zext_lo_u8_u16(b), v128_load_u(two_le, j2)),
+        v128_cmpeq_u16_le(v128_zext_hi_u8_u16(b), v128_load_u(two_le, j2 +% 16)),
       )
       if !v128_all_highbit(eq) {
         return false
       }
       i = i + 16
-      j = j + 32
     }
     if i < one.len {
       let t1: u32 = one.len - 16
@@ -495,14 +627,16 @@ pub fn equal_u8_u16_le(in one: Slice[u8], in two_le: Slice[u8]) -> bool
   }
   if two_le.len >= 2 {
     let lim2_two: u32 = two_le.len - 2
-    while (i < one.len) && (j <= lim2_two) {
+    while i < one.len {
       invariant i <= one.len
-      invariant j <= two_le.len
-      if as_u32(one.at(i)) != two_le.read_u16_le(j) {
+      let j2: u32 = i + i
+      if j2 > lim2_two {
+        return false
+      }
+      if as_u32(one.at(i)) != two_le.read_u16_le(j2) {
         return false
       }
       i = i + 1
-      j = j + 2
     }
   }
   return true
@@ -515,6 +649,9 @@ fn test_vm_simd_smoke() -> bool {
   let b2: u32 = find_byte2(haystack: b"0123456789abcdef\r\n", b1: 0x0A, b2: 0x0D)
   let u1: u32 = find_u16_le(bytes: b"A\x00B\x00\x28\x20C\x00D\x00E\x00F\x00G\x00H\x00X", needle: 0x2028)
   let lt1: u32 = find_u16_line_term_le(b"A\x00B\x00C\x00\x29\x20E\x00F\x00G\x00H\x00I\x00")
+  let s1: JsonScanResult = scan_json_string_ascii(b"0123456789abcdef0123456789abcdef\"\xff")
+  let s2: JsonScanResult = scan_json_string_ascii(b"0123456789abcdef\xc3\xa9\"after")
   let eq1: bool = equal_u8_u16_le(one: b"hello", two_le: b"h\x00e\x00l\x00l\x00o\x00")
-  return (j1 == 32) && a1 && (b1 == 16) && (b2 == 16) && (u1 == 2) && (lt1 == 3) && eq1
+  return (j1 == 32) && a1 && (b1 == 16) && (b2 == 16) && (u1 == 2) && (lt1 == 3)
+    && (s1.pos == 32) && (s1.all_ascii == 1) && (s2.pos == 18) && (s2.all_ascii == 0) && eq1
 }

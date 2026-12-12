@@ -80,6 +80,10 @@ pub struct LeanFnNote {
 pub struct WitnessDiagTable {
     pub sites: BTreeMap<(u32, u32), LeanSiteRecord>,
     pub fn_notes: Vec<LeanFnNote>,
+    /// Functions attempted with projected `[0..index_vars)` cutpoint candidates (`LLP 0028.000` Step 13.0).
+    pub projected: usize,
+    /// Projected functions that fell back to full `[0..vmap.n())` cutpoint inference.
+    pub retries: usize,
 }
 
 /// Final reconciled `--lean` residual diagnostic surfaced to humans and `--json` consumers.
