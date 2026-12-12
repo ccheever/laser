@@ -126,7 +126,7 @@ pub fn eq_slice_ci(in buf: Slice[u8], in start: u32, in end: u32, in pat: Slice[
   return true
 }
 
-pub fn test_std_fmt_bytes_and_lexical_views() -> bool {
+fn test_std_fmt_bytes_and_lexical_views() -> bool {
   var buf: FixedArray[u8, 64] = fixed_new()
   var pos: u32 = 0
   if true {

@@ -239,7 +239,25 @@ pub fn inc_and_jless_n_fast(in a: u64, in b: u64, in fuel_left: u32) -> IncJLess
   return IncJLessResult(status: DISPATCH_SLOW, next_a: a, take_branch: 0)
 }
 
-pub fn test_a3_arith_and_inc_jless_parity() -> bool {
+/// Pure `no_gc` `OP_INC_DEC` fast path (`LLP 0024.000 Step 9.1`):
+/// when `a < FIRST_TAG_BITS`, `delta == 0` preserves `-0.0` verbatim (ECMAScript unary `+`),
+/// and non-zero `delta` computes `f64_to_bits(f64_from_bits(a) + i32_to_f64(delta))`.
+/// Non-numbers (BigInt/bool/null/undefined/object/string) return `DISPATCH_SLOW` without mutating state.
+@export_abi
+pub fn inc_dec_fast(in a: u64, in delta: i32) -> ArithFastResult
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if a < FIRST_TAG_BITS {
+    if delta == 0 {
+      return ArithFastResult(handled: DISPATCH_NEXT, value: a)
+    }
+    return ArithFastResult(handled: DISPATCH_NEXT, value: f64_to_bits(f64_from_bits(a) + i32_to_f64(delta)))
+  }
+  return ArithFastResult(handled: DISPATCH_SLOW, value: 0)
+}
+
+fn test_a3_arith_and_inc_jless_parity() -> bool {
   let r1: ArithFastResult = arith_binop_fast(op: ARITH_ADD, a: f64_to_bits(13.5), b: f64_to_bits(28.5))
   let r2: ArithFastResult = arith_binop_fast(op: ARITH_BIT_XOR, a: f64_to_bits(255.0), b: f64_to_bits(15.0))
   let r3: ArithFastResult = arith_unop_fast(op: 1, a: f64_to_bits(0.0))
@@ -248,6 +266,10 @@ pub fn test_a3_arith_and_inc_jless_parity() -> bool {
   let r6: IncJLessResult = inc_and_jless_n_fast(a: f64_to_bits(8.0), b: f64_to_bits(10.0), fuel_left: 1)
   let r7: ArithFastResult = arith_binop_fast(op: ARITH_SHR, a: f64_to_bits(-8.0), b: f64_to_bits(1.0))
   let r8: ArithFastResult = arith_binop_fast(op: ARITH_SHR, a: f64_to_bits(-1.0), b: f64_to_bits(0.0))
+  let neg_zero_bits: u64 = 0x8000_0000_0000_0000
+  let r9: ArithFastResult = inc_dec_fast(a: neg_zero_bits, delta: 0)
+  let r10: ArithFastResult = inc_dec_fast(a: f64_to_bits(41.0), delta: 1)
+  let r11: ArithFastResult = inc_dec_fast(a: ETAG_TRUE, delta: 0)
   return (r1.handled == 1)
     && (r1.value == f64_to_bits(42.0))
     && (r2.value == f64_to_bits(240.0))
@@ -259,4 +281,9 @@ pub fn test_a3_arith_and_inc_jless_parity() -> bool {
     && (r6.take_branch == 1)
     && (r7.value == f64_to_bits(-4.0))
     && (r8.value == f64_to_bits(-1.0))
+    && (r9.handled == DISPATCH_NEXT)
+    && (r9.value == neg_zero_bits)
+    && (r10.handled == DISPATCH_NEXT)
+    && (r10.value == f64_to_bits(42.0))
+    && (r11.handled == DISPATCH_SLOW)
 }

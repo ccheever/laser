@@ -303,7 +303,7 @@ pub fn verify_hmac_sha256_hex(in key: Slice[u8], in msg: Slice[u8], in sig_hex: 
   return 0
 }
 
-pub fn test_std_sha256_and_hmac_vectors() -> bool {
+fn test_std_sha256_and_hmac_vectors() -> bool {
   // FIPS 180-4 SHA-256("abc") = ba7816bf 8f01cfea ...
   let d: FixedArray[u8, 32] = sha256_digest(msg: b"abc")
   let sha_ok: bool = (d.at(0) == 0xba) && (d.at(1) == 0x78) && (d.at(2) == 0x16) && (d.at(3) == 0xbf) && (d.at(31) == 0xad)

@@ -301,15 +301,21 @@ impl<'a> CEmitter<'a> {
             self.c.push('\n');
         }
 
-        // 3. Emit forward prototypes for all functions.
+        // 3. Emit forward prototypes for all functions (omitting private `test_*` in header-inline mode).
         for f in &self.module.functions {
+            if self.opts.header_inline && !f.export_abi && f.name.starts_with("test_") {
+                continue;
+            }
             self.emit_fn_sig(f);
             self.c.push_str(";\n");
         }
         self.c.push('\n');
 
-        // 4. Emit function definitions.
+        // 4. Emit function definitions (matching prototype filter).
         for f in &self.module.functions {
+            if self.opts.header_inline && !f.export_abi && f.name.starts_with("test_") {
+                continue;
+            }
             self.emit_fn_def(f);
         }
         if self.opts.header_inline {

@@ -271,8 +271,34 @@ pub fn op_f64_add_bits(in ab: u64, in bb: u64) -> u64 {
     // 3. IEEE-754 & Node 24 JavaScript External Oracle (32-bit ToInt32 / >> / % / NaN / -0.0)
     // -------------------------------------------------------------------------
     let f64_edges: &[f64] = &[
-        0.0, -0.0, 1.0, -1.5, 42.9, -2147483648.0, 2147483647.0,
-        4294967296.0 + 42.0, -4294967296.0 - 7.0, 1e20, f64::INFINITY, f64::NEG_INFINITY, f64::NAN,
+        0.0,
+        -0.0,
+        1.0,
+        -1.5,
+        42.9,
+        -2147483648.0,
+        2147483647.0,
+        2147483648.0,
+        4294967295.0,
+        4294967295.75,
+        -4294967295.75,
+        4294967296.0 + 42.0,
+        -4294967296.0 - 7.0,
+        9007199254740991.0,              // 2^53 - 1
+        -9007199254740991.0,             // -(2^53 - 1)
+        9223372036854774784.0,           // 2^63 - 1024 -> -1024
+        -9223372036854774784.0,          // -(2^63 - 1024) -> 1024
+        9223372036854775808.0,           // 2^63 -> 0
+        -9223372036854775808.0,          // -2^63 -> 0
+        9223372036854777856.0,           // 2^63 + 2048 -> 2048 (nonzero slow path!)
+        -9223372036854777856.0,          // -(2^63 + 2048) -> -2048 (nonzero slow path!)
+        19342813113834064647815168.0,    // 2^84 - 2^31 -> -2147483648 (nonzero slow path!)
+        -19342813113834064647815168.0,   // -(2^84 - 2^31) -> -2147483648
+        19342813113834066795298816.0,    // 2^84 -> 0
+        1e20,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
     ];
     let canon_bits = |v: f64| -> u64 {
         if v.is_nan() { 0x7ff8_0000_0000_0000u64 } else { v.to_bits() }
@@ -342,6 +368,165 @@ pub fn op_f64_add_bits(in ab: u64, in bb: u64) -> u64 {
     let fast_rows = run_c(&c_fast, "op_fast", "-O3", false);
     let san_rows = run_c(&c_san, "op_san", "-O0", true);
     assert_eq!(fast_rows, san_rows, "Native -O3 vs ASan/UBSan -O0 diverged!");
+    // Step 9.0: also run GCC -O3 AND Clang -O3 -fsanitize=undefined,float-cast-overflow on exact same driver!
+    let full_src = format!("{c_fast}\n{driver}");
+    let full_c_path = tmp.join("op_full.c");
+    std::fs::write(&full_c_path, &full_src).unwrap();
+    for (cc, extra, name) in [
+        ("gcc", vec!["-O3", "-fno-fast-math", "-ffp-contract=off"], "op_gcc_o3"),
+        (
+            "clang",
+            vec![
+                "-O3",
+                "-fno-fast-math",
+                "-ffp-contract=off",
+                "-fsanitize=undefined,float-cast-overflow",
+                "-fno-sanitize-recover=undefined,float-cast-overflow",
+            ],
+            "op_clang_o3_ubsan",
+        ),
+    ] {
+        let bin = tmp.join(name);
+        let st = Command::new(cc)
+            .arg("-std=c11")
+            .args(&extra)
+            .arg(&full_c_path)
+            .arg("-o")
+            .arg(&bin)
+            .arg("-lm")
+            .output()
+            .unwrap_or_else(|e| panic!("invoke {cc}: {e}"));
+        assert!(
+            st.status.success(),
+            "{name} compile failed:\n{}",
+            String::from_utf8_lossy(&st.stderr)
+        );
+        let out = Command::new(&bin).output().unwrap();
+        assert!(
+            out.status.success(),
+            "{name} runtime/UBSan failed:\n{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let rows: Vec<String> = String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .map(|l| l.to_string())
+            .collect();
+        assert_eq!(rows, fast_rows, "{name} diverged from Clang -O3!");
+    }
+    // Step 9.0: Verify ARM64 FJCVTZS cross-target codegen (macOS Apple Silicon emits `fjcvtzs`,
+    // generic ARMv8.0 `aarch64-linux-gnu` does NOT) + freestanding Wasm zero-`libm` link!
+    let jcvt_probe_c = tmp.join("jcvt_probe.c");
+    std::fs::write(
+        &jcvt_probe_c,
+        format!(
+            "#define LASER_FREESTANDING 1\n{}\nint32_t probe_to_i32(double d) {{ return laser_f64_to_js_i32(d); }}\n",
+            laser_emit_c::LASER_RT_H
+        ),
+    )
+    .unwrap();
+    let arm_apple = Command::new("clang")
+        .args([
+            "-std=c11",
+            "-ffreestanding",
+            "-O3",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "--target=aarch64-apple-macos11",
+            "-S",
+            "-o",
+            "-",
+        ])
+        .arg(&jcvt_probe_c)
+        .output()
+        .expect("clang aarch64-apple-macos11 -S");
+    assert!(
+        arm_apple.status.success(),
+        "aarch64-apple-macos11 asm failed: {}",
+        String::from_utf8_lossy(&arm_apple.stderr)
+    );
+    let arm_apple_s = String::from_utf8_lossy(&arm_apple.stdout);
+    assert!(
+        arm_apple_s.contains("fjcvtzs"),
+        "Apple Silicon ARM64 build MUST emit fjcvtzs! Got:\n{arm_apple_s}"
+    );
+    let arm_base = Command::new("clang")
+        .args([
+            "-std=c11",
+            "-ffreestanding",
+            "-O3",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "--target=aarch64-linux-gnu",
+            "-march=armv8-a",
+            "-S",
+            "-o",
+            "-",
+        ])
+        .arg(&jcvt_probe_c)
+        .output()
+        .expect("clang aarch64-linux-gnu -S");
+    assert!(
+        arm_base.status.success(),
+        "aarch64-linux-gnu asm failed: {}",
+        String::from_utf8_lossy(&arm_base.stderr)
+    );
+    let arm_base_s = String::from_utf8_lossy(&arm_base.stdout);
+    assert!(
+        !arm_base_s.contains("fjcvtzs"),
+        "Baseline ARMv8.0 build must NOT emit illegal fjcvtzs! Got:\n{arm_base_s}"
+    );
+    // Freestanding wasm32 link with exported `probe_to_i32`: MUST link with ZERO `libm` imports!
+    let wasm_probe_c = tmp.join("wasm_to_i32.c");
+    let wasm_out = tmp.join("wasm_to_i32.wasm");
+    std::fs::write(
+        &wasm_probe_c,
+        format!(
+            "#define LASER_FREESTANDING 1\n{}\n__attribute__((export_name(\"probe_to_i32\"))) int32_t probe_to_i32(double d) {{ return laser_f64_to_js_i32(d); }}\n",
+            laser_emit_c::LASER_RT_H
+        ),
+    )
+    .unwrap();
+    let wasm_st = Command::new("clang")
+        .args([
+            "--target=wasm32-unknown-unknown",
+            "-std=c11",
+            "-O3",
+            "-nostdlib",
+            "-fno-builtin",
+            "-fno-fast-math",
+            "-Wl,--no-entry",
+            "-Wl,--export=probe_to_i32",
+            "-Wl,--allow-undefined",
+        ])
+        .arg(&wasm_probe_c)
+        .arg("-o")
+        .arg(&wasm_out)
+        .output()
+        .expect("clang wasm32 probe_to_i32");
+    assert!(
+        wasm_st.status.success(),
+        "freestanding wasm32 probe_to_i32 link failed: {}",
+        String::from_utf8_lossy(&wasm_st.stderr)
+    );
+    // Verify via Node 24 WebAssembly.Module.imports that there are ZERO imports (0 libm!) and exact JS parity!
+    let wasm_check = format!(
+        "const fs=require('fs'), assert=require('assert');\
+         const bytes=fs.readFileSync({:?});\
+         const mod=new WebAssembly.Module(bytes);\
+         assert.deepStrictEqual(WebAssembly.Module.imports(mod), [], 'freestanding wasm32 must have zero libm imports!');\
+         const inst=new WebAssembly.Instance(mod);\
+         const f=inst.exports.probe_to_i32;\
+         for (const x of [0, -0, 1.9, -1.9, 2147483647, -2147483648, 2147483648, 4294967295.75, -4294967295.75, 9223372036854774784, 9223372036854775808, 9223372036854777856, -9223372036854777856, 19342813113834064647815168, 19342813113834066795298816, Infinity, -Infinity, NaN]) {{\
+           assert.strictEqual(f(x), x | 0, 'wasm32 ToInt32 mismatch for ' + x);\
+         }}",
+        wasm_out.to_str().unwrap()
+    );
+    let wasm_node = Command::new("node").args(["-e", &wasm_check]).output().unwrap();
+    assert!(
+        wasm_node.status.success(),
+        "wasm32 ToInt32 zero-libm check FAILED:\n{}",
+        String::from_utf8_lossy(&wasm_node.stderr)
+    );
     assert_eq!(fast_rows.len(), expected_rows.len());
 
     for (line, (tag, exp)) in fast_rows.iter().zip(expected_rows.iter()) {

@@ -606,8 +606,51 @@ fn step_80_generated_a1_and_a2_artifacts_match_lean_masked_sources_and_hide_test
         }
     }
 
-    // Verify Step 8.0 symbol hygiene: private `fn test_ascii_simd_basic` MUST NOT appear in
-    // exported `.h`/`.rs` AND MUST be `static` in `.c` (not exported in staticlib symbol table)!
+    // Verify Step 9.0 A3 (`dispatch_arith_laser.h`) freshness via `--lean --emit-inline-header`
+    // AND assert private `test_a3_arith_and_inc_jless_parity` is completely ABSENT from the header!
+    {
+        let std_dir = root.join("std");
+        let mut prog_a3 = laser_ir::load_program_from_disk_with_std(
+            &root.join("targets/target_a3_dispatch/laser/dispatch_arith_laser.lsr"),
+            Some(std_dir.as_path()),
+        )
+        .expect("load target_a3_dispatch");
+        assert_eq!(prog_a3.modules.len(), 1);
+        let m = &mut prog_a3.modules[0];
+        assert!(!m.has_errors(), "{}: {:?}", m.name, m.diagnostics);
+        let _ = verify_module(m);
+        let (lsrw, total_sites) = laser_verify::build_module_lsrw(m, "h", "s");
+        let lsrw_path = tmp.join("dispatch_arith_laser.lsrw");
+        std::fs::write(&lsrw_path, &lsrw).unwrap();
+        let mask = laser_verify::run_lean_check(&lean_check, &lsrw_path, total_sites, None)
+            .expect("lean check failed on dispatch_arith_laser");
+        laser_verify::apply_lean_mask_fail_closed(m, &mask).unwrap();
+        let bundle = emit_module(
+            m,
+            EmitOptions {
+                header_inline: true,
+                external_rt_h: false,
+                ..EmitOptions::default()
+            },
+        );
+        let tracked_a3 = std::fs::read_to_string(
+            root.join("targets/target_a3_dispatch/generated/dispatch_arith_laser.h"),
+        )
+        .expect("missing targets/target_a3_dispatch/generated/dispatch_arith_laser.h");
+        assert_eq!(
+            strip_c_banner(&tracked_a3),
+            bundle.c_source,
+            "targets/target_a3_dispatch/generated/dispatch_arith_laser.h is STALE vs Lean-masked .lsr source!"
+        );
+        assert!(
+            !tracked_a3.contains("laser_test_"),
+            "test helper leaked into dispatch_arith_laser.h!"
+        );
+    }
+
+    // Verify Step 8.0 + Step 9.0 symbol hygiene across A1, A2, A3, and std/ headers:
+    // - `test_ascii_simd_basic` absent from `.h`/`.rs`, internal `static` in `.c`
+    // - Zero `laser_test_` symbols in A1/A2/A3 generated headers AND std.{fmt_bytes,sha256} headers!
     let a1_dir = root.join("targets/target_a1_seam/generated");
     let h = std::fs::read_to_string(a1_dir.join("ascii_simd.h")).unwrap();
     let rs = std::fs::read_to_string(a1_dir.join("ascii_simd.rs")).unwrap();
@@ -618,6 +661,23 @@ fn step_80_generated_a1_and_a2_artifacts_match_lean_masked_sources_and_hide_test
         c.contains("static uint32_t laser_test_ascii_simd_basic("),
         "test_ascii_simd_basic must have internal `static` linkage in ascii_simd.c"
     );
+    for rel in [
+        "targets/target_a1_seam/generated/ascii_simd.h",
+        "targets/target_a1_seam/generated/ibsl_v1.h",
+        "targets/target_a2_ibc/generated/ibc_header.h",
+        "targets/target_a2_ibc/generated/ibc_decode.h",
+        "targets/target_a2_ibc/generated/ibc_cfg.h",
+        "targets/target_a3_dispatch/generated/dispatch_arith_laser.h",
+        "targets/target_b_edge_router/generated/std.fmt_bytes.h",
+        "targets/target_b_edge_router/generated/std.sha256.h",
+    ] {
+        let text = std::fs::read_to_string(root.join(rel))
+            .unwrap_or_else(|e| panic!("read {rel}: {e}"));
+        assert!(
+            !text.contains("laser_test_"),
+            "test symbol `laser_test_` leaked into {rel}!"
+        );
+    }
 
     let _ = std::fs::remove_dir_all(&tmp);
 }
