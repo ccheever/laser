@@ -86,7 +86,7 @@ pub fn c_param_passing(ty: Ty, mode: ParamMode, records: &[RecordDef]) -> ParamP
             ParamMode::InOut => ParamPassing::MutPtr,
             _ => ParamPassing::ByVal, // `out Sum` is Tier-0 error LSR1011
         },
-        Ty::Scalar(_) | Ty::Handle(_) | Ty::V128U8 => match mode {
+        Ty::Scalar(_) | Ty::Handle(_) | Ty::V128U8 | Ty::V256U8 => match mode {
             ParamMode::InOut | ParamMode::Out => ParamPassing::MutPtr,
             ParamMode::In | ParamMode::Move => ParamPassing::ByVal,
         },

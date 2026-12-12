@@ -892,23 +892,29 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     span,
                 };
             }
-            if name == "v128_load_u" && args.len() == 2 {
+            if (name == "v128_load_u" || name == "v256_load_u") && args.len() == 2 {
+                let (width, vty) = if name == "v256_load_u" {
+                    (32u8, Ty::V256U8)
+                } else {
+                    (16u8, Ty::V128U8)
+                };
                 let sl = self.lower_expr_to_pure(&args[0].value, None, out);
                 let off = self.lower_expr_to_pure(&args[1].value, Some(Ty::Scalar(ScalarTy::U32)), out);
                 let slid = match sl {
                     PureExpr::Local(l, _, _) => l,
                     _ => LocalId(0),
                 };
-                let dst = self.fresh_tmp(Ty::V128U8, span);
+                let dst = self.fresh_tmp(vty, span);
                 out.push(IrStmt::V128LoadU {
                     dst,
                     slice: slid,
                     index: off,
+                    width,
                     unchecked: false,
                     site_id: 0,
                     span,
                 });
-                return PureExpr::Local(dst, Ty::V128U8, span);
+                return PureExpr::Local(dst, vty, span);
             }
             if name == "v128_or" && args.len() == 2 {
                 let a = self.lower_expr_to_pure(&args[0].value, Some(Ty::V128U8), out);

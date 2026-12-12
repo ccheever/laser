@@ -27,6 +27,7 @@ const U64: Ty = Ty::Scalar(ScalarTy::U64);
 const F64: Ty = Ty::Scalar(ScalarTy::F64);
 const BOOL: Ty = Ty::Scalar(ScalarTy::Bool);
 const V128: Ty = Ty::V128U8;
+const V256: Ty = Ty::V256U8;
 
 pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
     // Scalar bit-scan intrinsics (`LLP 0027.000` Step 12.0c): total (`ctz32(0) == 32`, `ctz64(0) == 64`).
@@ -102,6 +103,61 @@ pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
         params: &[V128],
         ret: U32,
         int_bounds: Some((0, 16)),
+    },
+    // Portable 256-bit SIMD pure value ops (`LLP 0030.000` Step 15.1 — zero Lean IR nodes!).
+    PureBuiltinSpec {
+        name: "v256_splat_u8",
+        params: &[U8],
+        ret: V256,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "v256_splat_u16_le",
+        params: &[U32],
+        ret: V256,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "v256_or",
+        params: &[V256, V256],
+        ret: V256,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "v256_and",
+        params: &[V256, V256],
+        ret: V256,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "v256_cmpeq_u8",
+        params: &[V256, V256],
+        ret: V256,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "v256_cmpeq_u16_le",
+        params: &[V256, V256],
+        ret: V256,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "v256_le_u8",
+        params: &[V256, V256],
+        ret: V256,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "v256_all_ascii",
+        params: &[V256],
+        ret: BOOL,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "v256_first_msb_u8",
+        params: &[V256],
+        ret: U32,
+        int_bounds: Some((0, 32)),
     },
     // Existing IEEE-754 / JS numeric builtins (kept typed alongside the new intrinsics!).
     PureBuiltinSpec {

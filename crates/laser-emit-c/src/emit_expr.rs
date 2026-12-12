@@ -727,6 +727,8 @@ pub(crate) fn c_zero_init(ty: Ty) -> &'static str {
         Ty::Scalar(ScalarTy::Bool) => "false",
         Ty::Scalar(ScalarTy::F32 | ScalarTy::F64) => "0.0",
         Ty::Scalar(_) => "0",
+        Ty::V128U8 => "laser_v128_zero()",
+        Ty::V256U8 => "laser_v256_zero()",
         _ => "{0}",
     }
 }

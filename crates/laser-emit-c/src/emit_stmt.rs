@@ -365,17 +365,20 @@ impl<'a> CEmitter<'a> {
                     dst,
                     slice,
                     index,
+                    width,
                     unchecked,
                     ..
                 } => {
                     let idx_s = self.emit_checked_expr(index, f, indent);
+                    let w = *width as u32;
+                    let helper = if *width == 32 { "laser_v256_load_u" } else { "laser_v128_load_u" };
                     if let Some(trap) = self.check_trap_code(*unchecked, "LASER_TRAP_BOUNDS") {
                         if !*unchecked || self.opts.force_all_checks {
                             self.checks_emitted += 1;
                         } else {
                             self.checks_elided += 1;
                         }
-                        let fail = self.bounds_fail_cond(index, &idx_s, 16, &format!("l_{}.len", slice.0), false);
+                        let fail = self.bounds_fail_cond(index, &idx_s, w, &format!("l_{}.len", slice.0), false);
                         let tr = self.emit_trap_return(trap, f);
                         let _ = writeln!(self.c, "{pad}if ({fail}) {{ {tr} }}");
                     } else {
@@ -383,7 +386,7 @@ impl<'a> CEmitter<'a> {
                     }
                     let _ = writeln!(
                         self.c,
-                        "{pad}l_{} = laser_v128_load_u(l_{}.ptr, (uint32_t)({idx_s}));",
+                        "{pad}l_{} = {helper}(l_{}.ptr, (uint32_t)({idx_s}));",
                         dst.0, slice.0
                     );
                 }
@@ -983,59 +986,55 @@ impl<'a> CEmitter<'a> {
                         if let Some(d) = dst {
                             let _ = writeln!(self.c, "{pad}l_{} = laser_ctz64((uint64_t)({a}));", d.0);
                         }
-                    } else if name == "v128_splat_u8" && args.len() == 1 {
+                    } else if matches!(
+                        name.as_str(),
+                        "v128_splat_u8" | "v256_splat_u8"
+                    ) && args.len() == 1
+                    {
                         let a = self.emit_checked_expr(&args[0].1, f, indent);
                         if let Some(d) = dst {
-                            let _ = writeln!(self.c, "{pad}l_{} = laser_v128_splat_u8((uint8_t)({a}));", d.0);
+                            let _ = writeln!(self.c, "{pad}l_{} = laser_{name}((uint8_t)({a}));", d.0);
                         }
-                    } else if name == "v128_splat_u16_le" && args.len() == 1 {
+                    } else if matches!(
+                        name.as_str(),
+                        "v128_splat_u16_le" | "v256_splat_u16_le"
+                    ) && args.len() == 1
+                    {
                         let a = self.emit_checked_expr(&args[0].1, f, indent);
                         if let Some(d) = dst {
-                            let _ = writeln!(self.c, "{pad}l_{} = laser_v128_splat_u16_le((uint16_t)({a}));", d.0);
+                            let _ = writeln!(self.c, "{pad}l_{} = laser_{name}((uint16_t)({a}));", d.0);
                         }
-                    } else if name == "v128_and" && args.len() == 2 {
+                    } else if matches!(
+                        name.as_str(),
+                        "v128_and"
+                            | "v128_cmpeq_u8"
+                            | "v128_cmpeq_u16_le"
+                            | "v128_le_u8"
+                            | "v256_or"
+                            | "v256_and"
+                            | "v256_cmpeq_u8"
+                            | "v256_cmpeq_u16_le"
+                            | "v256_le_u8"
+                    ) && args.len() == 2
+                    {
                         let a = self.emit_checked_expr(&args[0].1, f, indent);
                         let b = self.emit_checked_expr(&args[1].1, f, indent);
                         if let Some(d) = dst {
-                            let _ = writeln!(self.c, "{pad}l_{} = laser_v128_and({a}, {b});", d.0);
+                            let _ = writeln!(self.c, "{pad}l_{} = laser_{name}({a}, {b});", d.0);
                         }
-                    } else if name == "v128_cmpeq_u8" && args.len() == 2 {
-                        let a = self.emit_checked_expr(&args[0].1, f, indent);
-                        let b = self.emit_checked_expr(&args[1].1, f, indent);
-                        if let Some(d) = dst {
-                            let _ = writeln!(self.c, "{pad}l_{} = laser_v128_cmpeq_u8({a}, {b});", d.0);
-                        }
-                    } else if name == "v128_cmpeq_u16_le" && args.len() == 2 {
-                        let a = self.emit_checked_expr(&args[0].1, f, indent);
-                        let b = self.emit_checked_expr(&args[1].1, f, indent);
-                        if let Some(d) = dst {
-                            let _ = writeln!(self.c, "{pad}l_{} = laser_v128_cmpeq_u16_le({a}, {b});", d.0);
-                        }
-                    } else if name == "v128_le_u8" && args.len() == 2 {
-                        let a = self.emit_checked_expr(&args[0].1, f, indent);
-                        let b = self.emit_checked_expr(&args[1].1, f, indent);
-                        if let Some(d) = dst {
-                            let _ = writeln!(self.c, "{pad}l_{} = laser_v128_le_u8({a}, {b});", d.0);
-                        }
-                    } else if name == "v128_zext_lo_u8_u16" && args.len() == 1 {
+                    } else if matches!(
+                        name.as_str(),
+                        "v128_zext_lo_u8_u16"
+                            | "v128_zext_hi_u8_u16"
+                            | "v128_all_highbit"
+                            | "v128_first_msb_u8"
+                            | "v256_all_ascii"
+                            | "v256_first_msb_u8"
+                    ) && args.len() == 1
+                    {
                         let a = self.emit_checked_expr(&args[0].1, f, indent);
                         if let Some(d) = dst {
-                            let _ = writeln!(self.c, "{pad}l_{} = laser_v128_zext_lo_u8_u16({a});", d.0);
-                        }
-                    } else if name == "v128_zext_hi_u8_u16" && args.len() == 1 {
-                        let a = self.emit_checked_expr(&args[0].1, f, indent);
-                        if let Some(d) = dst {
-                            let _ = writeln!(self.c, "{pad}l_{} = laser_v128_zext_hi_u8_u16({a});", d.0);
-                        }
-                    } else if name == "v128_all_highbit" && args.len() == 1 {
-                        let a = self.emit_checked_expr(&args[0].1, f, indent);
-                        if let Some(d) = dst {
-                            let _ = writeln!(self.c, "{pad}l_{} = laser_v128_all_highbit({a});", d.0);
-                        }
-                    } else if name == "v128_first_msb_u8" && args.len() == 1 {
-                        let a = self.emit_checked_expr(&args[0].1, f, indent);
-                        if let Some(d) = dst {
-                            let _ = writeln!(self.c, "{pad}l_{} = laser_v128_first_msb_u8({a});", d.0);
+                            let _ = writeln!(self.c, "{pad}l_{} = laser_{name}({a});", d.0);
                         }
                     } else if name == "f64_to_bits" && args.len() == 1 {
                         let a = self.emit_checked_expr(&args[0].1, f, indent);

@@ -284,12 +284,14 @@ pub enum IrStmt {
         site_id: u32,
         span: Span,
     },
-    /// Portable 128-bit SIMD unaligned 16-byte load (`dst = v128_load_u(slice, off)`).
-    /// Tier-1 verifies `0 <= off && off + 16 <= slice.len`!
+    /// Portable SIMD unaligned byte-slice load (`width = 16` for `v128_load_u`, `width = 32` for
+    /// `v256_load_u`, `LLP 0030.000` Step 15.1 — zero new `IrStmt` variants, `0` lines in `lean/`).
+    /// Tier-1 & Lean verify `0 <= off && off + width <= slice.len`!
     V128LoadU {
         dst: LocalId,
         slice: LocalId,
         index: PureExpr,
+        width: u8,
         unchecked: bool,
         site_id: u32,
         span: Span,

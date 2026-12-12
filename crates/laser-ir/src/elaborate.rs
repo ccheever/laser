@@ -274,7 +274,18 @@ impl<'a> Elaborator<'a> {
                     let fields_ty: Vec<(String, Ty)> = r
                         .fields
                         .iter()
-                        .map(|f| (f.name.clone(), self.resolve_type(&f.ty, ParamMode::In)))
+                        .map(|f| {
+                            let fty = self.resolve_type(&f.ty, ParamMode::In);
+                            if matches!(fty, Ty::V128U8 | Ty::V256U8) {
+                                self.err(
+                                    "LSR0102",
+                                    f.span,
+                                    format!("SIMD vector type cannot be stored in record `{}` field `{}`", r.name, f.name),
+                                    Some("Keep `v128`/`v256` values as function locals.".into()),
+                                );
+                            }
+                            (f.name.clone(), fty)
+                        })
                         .collect();
                     let kind = self.records[id.0 as usize].layout_kind;
                     let (fields, size, align) = solve_record_layout(&fields_ty, &self.records, kind);
@@ -290,7 +301,18 @@ impl<'a> Elaborator<'a> {
                         let vfields = v
                             .fields
                             .iter()
-                            .map(|f| (f.name.clone(), self.resolve_type(&f.ty, ParamMode::In)))
+                            .map(|f| {
+                                let fty = self.resolve_type(&f.ty, ParamMode::In);
+                                if matches!(fty, Ty::V128U8 | Ty::V256U8) {
+                                    self.err(
+                                        "LSR0102",
+                                        f.span,
+                                        format!("SIMD vector type cannot be stored in sum `{}` variant `{}`", s.name, v.name),
+                                        Some("Keep `v128`/`v256` values as function locals.".into()),
+                                    );
+                                }
+                                (f.name.clone(), fty)
+                            })
                             .collect();
                         variants.push(VariantDef {
                             tag: tag as u32,
@@ -548,11 +570,21 @@ impl<'a> Elaborator<'a> {
                 "IbexRealm" => Ty::IbexRealm,
                 "Cage" => Ty::Cage,
                 "v128" | "u8x16" => Ty::V128U8,
+                "v256" | "u8x32" => Ty::V256U8,
                 "FixedArray" => {
                     let elem = args
                         .first()
                         .and_then(|a| match self.resolve_type(a, ParamMode::In) {
                             Ty::Scalar(s) => Some(s),
+                            Ty::V128U8 | Ty::V256U8 => {
+                                self.err(
+                                    "LSR0102",
+                                    *span,
+                                    "FixedArray element type cannot be a SIMD vector (`v128`/`v256`)",
+                                    Some("Use scalar elements (`u8`, `u32`, `u64`, ...) in `FixedArray[T, N]`.".into()),
+                                );
+                                None
+                            }
                             _ => None,
                         })
                         .unwrap_or(ScalarTy::U8);
@@ -597,6 +629,15 @@ impl<'a> Elaborator<'a> {
         let facets = self.fn_sigs[fn_id.0 as usize].facets;
         let certify = Self::resolve_certify(&f.certify);
         let export_abi = f.attrs.iter().any(|a| a.name == "export_abi") || f.is_pub;
+        let has_explicit_export_abi = f.attrs.iter().any(|a| a.name == "export_abi");
+        if has_explicit_export_abi && matches!(ret_ty, Ty::V128U8 | Ty::V256U8) {
+            self.err(
+                "LSR0105",
+                f.header_span,
+                format!("`@export_abi` function `{}` cannot return a SIMD vector (`v128`/`v256`)", f.name),
+                Some("Return a scalar or Copy record from `@export_abi` functions.".into()),
+            );
+        }
 
         let mut fctx = FnElab {
             elab: self,
@@ -609,6 +650,14 @@ impl<'a> Elaborator<'a> {
         let mut param_ids = Vec::new();
         for p in &f.params {
             let ty = fctx.elab.resolve_type(&p.ty, p.mode);
+            if has_explicit_export_abi && matches!(ty, Ty::V128U8 | Ty::V256U8) {
+                fctx.elab.err(
+                    "LSR0105",
+                    p.span,
+                    format!("`@export_abi` function `{}` parameter `{}` cannot have SIMD vector type", f.name, p.name),
+                    Some("Pass byte slices (`Slice[u8]`) across `@export_abi` boundaries.".into()),
+                );
+            }
             let lid = fctx.alloc_local(
                 p.name.clone(),
                 ty,

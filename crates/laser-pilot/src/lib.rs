@@ -46,6 +46,7 @@ pub enum Val {
     Handle { idx: u32, generation: u32 },
     /// Portable 128-bit SIMD vector (`v128` / `u8x16`).
     V128([u8; 16]),
+    V256([u8; 32]),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -881,6 +882,64 @@ impl<'a> PilotState<'a> {
                                     .unwrap_or(16);
                                 Some(Val::Int(idx as i128))
                             }
+                            ("v256_splat_u8", [Val::Int(b)]) => Some(Val::V256([*b as u8; 32])),
+                            ("v256_splat_u16_le", [Val::Int(u)]) => {
+                                let [lo, hi] = (*u as u16).to_le_bytes();
+                                let mut out = [0u8; 32];
+                                for i in 0..16 {
+                                    out[i * 2] = lo;
+                                    out[i * 2 + 1] = hi;
+                                }
+                                Some(Val::V256(out))
+                            }
+                            ("v256_or", [Val::V256(a), Val::V256(b)]) => {
+                                let mut out = [0u8; 32];
+                                for i in 0..32 {
+                                    out[i] = a[i] | b[i];
+                                }
+                                Some(Val::V256(out))
+                            }
+                            ("v256_and", [Val::V256(a), Val::V256(b)]) => {
+                                let mut out = [0u8; 32];
+                                for i in 0..32 {
+                                    out[i] = a[i] & b[i];
+                                }
+                                Some(Val::V256(out))
+                            }
+                            ("v256_cmpeq_u8", [Val::V256(a), Val::V256(b)]) => {
+                                let mut out = [0u8; 32];
+                                for i in 0..32 {
+                                    out[i] = if a[i] == b[i] { 0xFF } else { 0x00 };
+                                }
+                                Some(Val::V256(out))
+                            }
+                            ("v256_cmpeq_u16_le", [Val::V256(a), Val::V256(b)]) => {
+                                let mut out = [0u8; 32];
+                                for i in 0..16 {
+                                    let eq = a[i * 2] == b[i * 2] && a[i * 2 + 1] == b[i * 2 + 1];
+                                    let fill = if eq { 0xFF } else { 0x00 };
+                                    out[i * 2] = fill;
+                                    out[i * 2 + 1] = fill;
+                                }
+                                Some(Val::V256(out))
+                            }
+                            ("v256_le_u8", [Val::V256(a), Val::V256(b)]) => {
+                                let mut out = [0u8; 32];
+                                for i in 0..32 {
+                                    out[i] = if a[i] <= b[i] { 0xFF } else { 0x00 };
+                                }
+                                Some(Val::V256(out))
+                            }
+                            ("v256_all_ascii", [Val::V256(a)]) => {
+                                Some(Val::Bool(a.iter().all(|&b| (b & 0x80) == 0)))
+                            }
+                            ("v256_first_msb_u8", [Val::V256(a)]) => {
+                                let idx = a
+                                    .iter()
+                                    .position(|&b| (b & 0x80) != 0)
+                                    .unwrap_or(32);
+                                Some(Val::Int(idx as i128))
+                            }
                             ("f64_to_bits", [Val::Float(v)]) => {
                                 let bits = if v.is_nan() {
                                     0x7ff8_0000_0000_0000u64
@@ -1162,6 +1221,8 @@ impl<'a> PilotState<'a> {
                     Val::Slice(vec![self.default_val_for_ty(Ty::Scalar(elem)); len as usize])
                 }
             }
+            Ty::V128U8 => Val::V128([0u8; 16]),
+            Ty::V256U8 => Val::V256([0u8; 32]),
             _ => Val::Unit,
         }
     }

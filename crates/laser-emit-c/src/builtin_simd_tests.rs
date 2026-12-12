@@ -364,3 +364,331 @@ pub fn test_v128_first_msb_arbitrary(in buf: Slice[u8]) -> u32
     }
     let _ = fs::remove_dir_all(dir);
 }
+
+// @ref LLP 0030.000#summary — Step 15.1 portable `v256` SIMD:
+// 1. Negative elaboration: forbid `v128`/`v256` in records, `FixedArray`, and `@export_abi` signatures.
+// 2. Negative Lean certification: 31B slice for `v256_load_u`, and unguarded `v256_first_msb_u8` on len 32.
+// 3. Positive 3-arm + 4th-arm `--eval-trace` + ASan/UBSan + forced-scalar + baseline SSE2 (0 %ymm/VEX!)
+//    + `-mavx2` (real %ymm + vzeroupper!) on BOTH Clang and GCC + freestanding wasm32 compilation!
+#[test]
+fn portable_v256_builtins_pass_negative_certs_4arm_trace_dual_cc_avx2_and_freestanding() {
+    // 1. Negative elaboration diagnostics
+    let bad_src = r#"
+record BadRec { v: v256 }
+record BadRec128 { v: v128 }
+pub fn bad_fixed() -> u32 {
+  var a: FixedArray[v256, 2] = fixed_new()
+  return a.len
+}
+@export_abi
+pub fn bad_export_param(in x: v256) -> u32 {
+  return 0
+}
+@export_abi
+pub fn bad_export_ret(in b: Slice[u8]) -> v256
+  requires: b.len >= 32
+{
+  return v256_load_u(b, 0)
+}
+"#;
+    let bad_m = laser_ir::elaborate_source("bad_v256_types", bad_src);
+    let codes: Vec<&str> = bad_m.diagnostics.iter().map(|d| d.code).collect();
+    assert!(
+        codes.iter().filter(|&&c| c == "LSR0102").count() >= 3,
+        "expected >= 3 LSR0102 errors for v128/v256 in records/FixedArray: {:?}",
+        bad_m.diagnostics
+    );
+    assert!(
+        codes.iter().filter(|&&c| c == "LSR0105").count() >= 2,
+        "expected >= 2 LSR0105 errors for v256 in @export_abi param/ret: {:?}",
+        bad_m.diagnostics
+    );
+
+    // 2. Negative Lean certification tests:
+    //    (a) 32-byte `v256_load_u` with only 31 bytes remaining MUST NOT certify!
+    //    (b) unguarded `bytes.at(v256_first_msb_u8(m))` with `bytes.len >= 32` MUST NOT certify (result can be 32)!
+    let neg_src = r#"
+pub fn load_31_bytes(in bytes: Slice[u8]) -> u32
+  facets: no_gc
+  requires: bytes.len >= 31
+{
+  let v: v256 = v256_load_u(bytes, 0)
+  return v256_first_msb_u8(v)
+}
+
+pub fn unguarded_first_msb_32(in bytes: Slice[u8]) -> u8
+  facets: no_gc
+  requires: bytes.len >= 32
+{
+  let v: v256 = v256_load_u(bytes, 0)
+  let idx: u32 = v256_first_msb_u8(v)
+  return bytes.at(idx)
+}
+"#;
+    let mut neg_m = laser_ir::elaborate_source("neg_v256_cert", neg_src);
+    assert!(!neg_m.has_errors(), "{:?}", neg_m.diagnostics);
+    let neg_rep = laser_verify::verify_module(&mut neg_m);
+    assert!(
+        !neg_rep.functions[0].certified_bounds_eliminated,
+        "32-byte load on 31-byte slice MUST NOT certify!"
+    );
+    assert!(
+        !neg_rep.functions[1].certified_bounds_eliminated,
+        "unguarded v256_first_msb_u8 in [0, 32] on 32-byte slice MUST NOT certify!"
+    );
+    if let Some(lean_bin) = laser_verify::find_lean_check_bin() {
+        let dir_n = std::env::temp_dir().join(format!("laser-v256-neg-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir_n);
+        fs::create_dir_all(&dir_n).unwrap();
+        let (lsrw, total_sites) = laser_verify::build_module_lsrw(&neg_m, "nv256", "sp");
+        let p = dir_n.join("neg.lsrw");
+        fs::write(&p, &lsrw).unwrap();
+        let mask = laser_verify::run_lean_check(&lean_bin, &p, total_sites, None)
+            .expect("lean check neg_v256_cert");
+        // fn 0 has 1 site (rejected), fn 1 has 2 sites (v256_load_u approved, bytes.at(idx) rejected -> total 1/3)
+        assert_eq!(
+            mask.approved_sites, 1,
+            "only valid v256_load_u(32) in fn 1 may be approved; 31B load and unguarded idx=32 MUST be rejected: {mask:?}"
+        );
+        let _ = fs::remove_dir_all(&dir_n);
+    }
+
+    // 3. Positive 100%-Lean v256 kernel exercising ALL 9 pure builtins + v256_load_u + bounded [0,32] indexing!
+    let pos_src = r#"
+@export_abi
+pub fn test_v256_find_json(in bytes: Slice[u8]) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  if bytes.len >= 32 {
+    let v1f: v256 = v256_splat_u8(0x1F)
+    let vq: v256 = v256_splat_u8(0x22)
+    let vb: v256 = v256_splat_u8(0x5C)
+    let x: v256 = v256_load_u(bytes, 0)
+    let m: v256 = v256_or(v256_le_u8(x, v1f), v256_or(v256_cmpeq_u8(x, vq), v256_cmpeq_u8(x, vb)))
+    if !v256_all_ascii(m) {
+      return v256_first_msb_u8(m)
+    }
+    return 32
+  }
+  return 99
+}
+
+@export_abi
+pub fn test_v256_u16_and_bounded_index(in bytes: Slice[u8], in needle: u32) -> u32
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+  requires: bytes.len >= 33
+{
+  let vn: v256 = v256_splat_u16_le(needle)
+  let x: v256 = v256_load_u(bytes, 0)
+  let m: v256 = v256_and(v256_cmpeq_u16_le(x, vn), v256_splat_u8(0xFF))
+  let idx: u32 = v256_first_msb_u8(m)
+  let _b: u8 = bytes.at(idx)
+  return idx
+}
+"#;
+    let mut m = laser_ir::elaborate_source("v256_pos_test", pos_src);
+    assert!(!m.has_errors(), "{:?}", m.diagnostics);
+    let rep = laser_verify::verify_module(&mut m);
+    assert!(rep.functions.iter().all(|f| f.certify_ok), "v256_pos_test must certify: {rep:?}");
+    let (lsrw, total_sites) = laser_verify::build_module_lsrw(&m, "v256_ir", "v256_sp");
+    let dir = std::env::temp_dir().join(format!("laser-v256-pos-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+
+    if let Some(lean_bin) = laser_verify::find_lean_check_bin() {
+        let lsrw_path = dir.join("pos.lsrw");
+        fs::write(&lsrw_path, &lsrw).unwrap();
+        let mask = laser_verify::run_lean_check(&lean_bin, &lsrw_path, total_sites, None)
+            .expect("lean check v256_pos_test");
+        assert_eq!(
+            mask.approved_sites, mask.total_sites,
+            "v256_pos_test must pass 100% Lean: {mask:?}"
+        );
+        laser_verify::apply_lean_mask_fail_closed(&mut m, &mask).unwrap();
+
+        // 4th-arm `--eval-trace` replay on BOTH functions!
+        let scheds = laser_verify::build_module_trace_schedules(&m);
+        let sched_map: PilotTraceSchedule = scheds
+            .into_iter()
+            .map(|(fid, s)| {
+                (
+                    fid,
+                    PilotTraceFnSpec {
+                        tracked_locals: s.tracked_locals,
+                        tracked_lens: s.tracked_lens,
+                    },
+                )
+            })
+            .collect();
+        let mut pilot = PilotState::new(&m, 10_000);
+        let mut buf33 = vec![b'x'; 33];
+        buf33[29] = b'"';
+        let fid0 = m.functions[0].id.0;
+        let (o0, tr0, _) = pilot.eval_fn_with_schedule(
+            "test_v256_find_json",
+            &mut [Val::Bytes(buf33.clone())],
+            sched_map.clone(),
+        );
+        assert_eq!(o0, ExecOutcome::Return(Val::Int(29)));
+        let tr0_path = dir.join("tr0.txt");
+        fs::write(&tr0_path, &tr0).unwrap();
+        let r0 = Command::new(&lean_bin)
+            .args([lsrw_path.to_str().unwrap(), "--eval-trace", tr0_path.to_str().unwrap(), &fid0.to_string(), "33"])
+            .output()
+            .unwrap();
+        assert!(
+            r0.status.success() && String::from_utf8_lossy(&r0.stdout).trim() == "OK 29",
+            "4th-arm trace replay failed on test_v256_find_json: out={} err={}",
+            String::from_utf8_lossy(&r0.stdout),
+            String::from_utf8_lossy(&r0.stderr)
+        );
+
+        let mut u16buf = vec![0x41u8; 33];
+        u16buf[26] = 0x28;
+        u16buf[27] = 0x20; // 0x2028 at byte offset 26
+        let fid1 = m.functions[1].id.0;
+        let (o1, tr1, _) = pilot.eval_fn_with_schedule(
+            "test_v256_u16_and_bounded_index",
+            &mut [Val::Bytes(u16buf), Val::Int(0x2028)],
+            sched_map,
+        );
+        assert_eq!(o1, ExecOutcome::Return(Val::Int(26)));
+        let tr1_path = dir.join("tr1.txt");
+        fs::write(&tr1_path, &tr1).unwrap();
+        let r1 = Command::new(&lean_bin)
+            .args([lsrw_path.to_str().unwrap(), "--eval-trace", tr1_path.to_str().unwrap(), &fid1.to_string(), "33", "8232"])
+            .output()
+            .unwrap();
+        assert!(
+            r1.status.success() && String::from_utf8_lossy(&r1.stdout).trim() == "OK 26",
+            "4th-arm trace replay failed on test_v256_u16_and_bounded_index: out={} err={}",
+            String::from_utf8_lossy(&r1.stdout),
+            String::from_utf8_lossy(&r1.stderr)
+        );
+    }
+
+    // 4. Exhaustive C11 execution across baseline SSE2, -mavx2, ASan/UBSan, forced-scalar!
+    let emitted = emit_module(&m, EmitOptions::default());
+    assert_eq!(emitted.checks_emitted, 0, "v256_pos_test must emit 0 checks");
+    let driver = r#"
+int main(void) {
+    uint8_t buf[33];
+    for (uint32_t lane = 0u; lane < 32u; lane++) {
+        for (uint32_t b = 0u; b < 256u; b++) {
+            memset(buf, 'a', sizeof(buf));
+            buf[lane] = (uint8_t)b;
+            uint32_t res = 999u;
+            if (laser_test_v256_find_json((LaserSliceU8){ buf, 32u }, &res) != LASER_OK) return 1;
+            uint32_t want = (b < 0x20u || b == '"' || b == '\\') ? lane : 32u;
+            if (res != want) return 2;
+        }
+    }
+    for (uint32_t u = 0u; u < 16u; u++) {
+        memset(buf, 0x30, sizeof(buf));
+        buf[u * 2u] = 0x28u;
+        buf[u * 2u + 1u] = 0x20u;
+        uint32_t res = 999u;
+        if (laser_test_v256_u16_and_bounded_index((LaserSliceU8){ buf, 33u }, 0x2028u, &res) != LASER_OK) return 3;
+        if (res != u * 2u) return 4;
+    }
+    /* No-match -> returns 32 and reads buf[32] safely! */
+    memset(buf, 0x30, sizeof(buf));
+    uint32_t miss = 0u;
+    if (laser_test_v256_u16_and_bounded_index((LaserSliceU8){ buf, 33u }, 0x2028u, &miss) != LASER_OK || miss != 32u) return 5;
+    return 0;
+}
+"#;
+    let c_path = dir.join("v256_mod.c");
+    fs::write(&c_path, &emitted.c_source).unwrap();
+
+    // Whole-object disassembly gate on BOTH Clang and GCC:
+    // - Baseline `.o` MUST contain 0 `%ymm` and 0 `vzeroupper` / VEX `vp*` instructions!
+    // - `-mavx2` `.o` MUST contain real `%ymm` + `vzeroupper` instructions!
+    #[cfg(target_arch = "x86_64")]
+    for cc in ["clang", "gcc"] {
+        let base_o = dir.join(format!("base_{cc}.o"));
+        let st_b = Command::new(cc)
+            .args(["-std=c11", "-O3", "-Wall", "-Wextra", "-Wshadow", "-Wundef", "-Wno-unused-function", "-c"])
+            .arg(&c_path)
+            .arg("-o")
+            .arg(&base_o)
+            .status()
+            .unwrap();
+        assert!(st_b.success(), "{cc} baseline compile failed");
+        let dis_b = String::from_utf8_lossy(
+            &Command::new("objdump").args(["-d"]).arg(&base_o).output().unwrap().stdout,
+        )
+        .to_string();
+        assert!(
+            !dis_b.contains("%ymm") && !dis_b.contains("vzeroupper") && !dis_b.contains("vpcmpeq"),
+            "baseline {cc} object MUST NOT contain AVX/AVX2 instructions!\n{dis_b}"
+        );
+
+        let avx_o = dir.join(format!("avx2_{cc}.o"));
+        let st_a = Command::new(cc)
+            .args(["-std=c11", "-O3", "-mavx2", "-Wall", "-Wextra", "-Wshadow", "-Wundef", "-Wno-unused-function", "-c"])
+            .arg(&c_path)
+            .arg("-o")
+            .arg(&avx_o)
+            .status()
+            .unwrap();
+        assert!(st_a.success(), "{cc} -mavx2 compile failed");
+        let dis_a = String::from_utf8_lossy(
+            &Command::new("objdump").args(["-d"]).arg(&avx_o).output().unwrap().stdout,
+        )
+        .to_string();
+        assert!(
+            dis_a.contains("%ymm") && dis_a.contains("vzeroupper"),
+            "-mavx2 {cc} object MUST emit true 256-bit %ymm + vzeroupper!\n{dis_a}"
+        );
+    }
+
+    // Run baseline, -mavx2 (if host supports AVX2), ASan/UBSan, and forced-scalar executables!
+    let full_src = format!("{}{driver}", emitted.c_source);
+    for (tag, extra_flags, defines) in [
+        ("o3_base", vec!["-O3"], ""),
+        ("o3_scalar", vec!["-O3"], "#define LASER_FORCE_SCALAR_V128 1\n#define LASER_FORCE_SCALAR_V256 1\n"),
+        ("asan_base", vec!["-O0", "-fsanitize=address,undefined", "-fno-sanitize-recover=all"], ""),
+        #[cfg(target_arch = "x86_64")]
+        ("o3_avx2", vec!["-O3", "-mavx2"], ""),
+    ] {
+        #[cfg(target_arch = "x86_64")]
+        if tag == "o3_avx2" && !std::arch::is_x86_feature_detected!("avx2") {
+            continue;
+        }
+        let src_f = dir.join(format!("{tag}.c"));
+        let bin_f = dir.join(tag);
+        fs::write(&src_f, format!("{defines}{full_src}")).unwrap();
+        let st = Command::new("clang")
+            .arg("-std=c11")
+            .args(&extra_flags)
+            .arg(&src_f)
+            .arg("-o")
+            .arg(&bin_f)
+            .status()
+            .unwrap();
+        assert!(st.success(), "compile {tag} failed");
+        let out = Command::new(&bin_f).output().unwrap();
+        assert!(
+            out.status.success(),
+            "run {tag} failed ({}): {}",
+            out.status,
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    // 5. Freestanding `-DLASER_FREESTANDING` compilation check (simulates wasm32/bare-metal header hygiene!)
+    let fs_o = dir.join("freestanding.o");
+    let st_fs = Command::new("clang")
+        .args(["-std=c11", "-O2", "-DLASER_FREESTANDING", "-DLASER_FORCE_SCALAR_V128", "-DLASER_FORCE_SCALAR_V256", "-Wall", "-Wextra", "-Wno-unused-function", "-Werror", "-c"])
+        .arg(&c_path)
+        .arg("-o")
+        .arg(&fs_o)
+        .status()
+        .unwrap();
+    assert!(st_fs.success(), "freestanding v256 compile failed");
+
+    let _ = fs::remove_dir_all(&dir);
+}

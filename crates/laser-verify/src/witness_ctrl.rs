@@ -1,0 +1,607 @@
+//! Loop (`ForCounted`, `While`) and `Call` witness lowering split cleanly out of
+//! `witness_stmt.rs` (`LLP 0030.000` Step 15.0, zero behavioral change).
+//!
+//! @ref LLP 0030.000#summary — Step 15.0 witness_ctrl.rs split
+
+use laser_ir::*;
+use laser_syntax::{BinOp, ParamMode, Span};
+
+use crate::cert_extract::{extract_proof_cert, Prover};
+use crate::domain_ops::{
+    assume_cond, collect_modified_vars, eval_interval, expr_as_var, reseed_var_type_bounds,
+};
+use crate::farkas::LinIneq;
+use crate::lean_diag::{format_lin_ineq, summarize_hyps, LeanRejectReason};
+use crate::lean_mask::{
+    drop_var, range_hyps, scalar_tag_lean, shift_var_in_ineq, var_range_hyps,
+};
+use crate::octagon::{ClosedOctagon, UnclosedOctagon};
+use crate::witness::{FnWitnessBuilder, LinExprLocal};
+
+impl<'a> FnWitnessBuilder<'a> {
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn ser_for_counted(
+        &mut self,
+        iv: LocalId,
+        start: &PureExpr,
+        end: &PureExpr,
+        invariants: &[PureExpr],
+        body: &[IrStmt],
+        span: Span,
+        hyps: &mut Vec<LinIneq>,
+        oct: &mut ClosedOctagon,
+        tag: u32,
+        out: &mut Vec<String>,
+    ) {
+        // Lean checks `exprValueFitsTy hyps ivTy endE` on `ForCounted`.
+        self.needs_full_ranges = true;
+        let (iv_v, iv_tracked) = self.resolve_iv_var(iv);
+        let iv_ty = match self.f.locals[iv.0 as usize].ty { Ty::Scalar(sc) => sc, _ => ScalarTy::U32 };
+        let ss = self.ser_cexpr(start, hyps);
+        let es = self.ser_cexpr(end, hyps);
+        let hcut = self.alloc_cut();
+        let ecut = self.alloc_cut();
+
+        let entry_hyps = self.apply_assign_hyps(hyps, iv_v, iv_ty, start, tag);
+        let mut entry_oct = oct.clone();
+        if iv_tracked {
+            self.step_oct_assign(iv_v, start, &mut entry_oct);
+        }
+
+        let loop_oct = if iv_tracked {
+            self.compute_for_head_oct(&entry_oct, iv_v, start, end, invariants, body)
+        } else {
+            entry_oct.clone()
+        };
+        let mut head_invs = self.extract_cut_invs(&loop_oct);
+        let mut prove_entry = Prover::new(&entry_hyps);
+        let mut dropped_user_invs = Vec::new();
+        for inv_expr in invariants {
+            for ih in self.cond_to_hyps(inv_expr, true) {
+                if prove_entry.prove(&ih).is_none() {
+                    dropped_user_invs.push(format_lin_ineq(&ih, &self.vmap, &self.local_names));
+                }
+            }
+        }
+        head_invs.retain(|inv| prove_entry.prove(inv).is_some());
+        if !dropped_user_invs.is_empty() {
+            self.record_fn_note(
+                span,
+                LeanRejectReason::CutpointFail,
+                format!("`for` loop invariant not proved on entry: {}", dropped_user_invs.join(", ")),
+                "Ensure every `invariant` holds immediately on loop entry (before iteration 0).".into(),
+            );
+        }
+        let guard_expr = PureExpr::Binary {
+            op: BinOp::Lt,
+            lhs: Box::new(PureExpr::Local(iv, Ty::Scalar(iv_ty), start.span())),
+            rhs: Box::new(end.clone()),
+            ty: Ty::Scalar(ScalarTy::Bool),
+            unchecked: false,
+            site_id: 0,
+            span: start.span(),
+        };
+        let guard_hyps = self.cond_to_hyps(&guard_expr, true);
+
+        let mut kept_head = head_invs;
+        let mut saved_break_hyps = Vec::new();
+        let mut saved_cont_hyps = Vec::new();
+        let (b_stmts, c_entry, c_back, c_cont) = loop {
+            let (sc0, cp0, sct0, cct0, ec0, wc0, dn0) = (
+                self.next_cut, self.cutpoints.len(), self.site_certs.len(),
+                self.cut_certs.len(), self.ens_certs.len(), self.wrap_certs.len(),
+                self.diag_notes.len(),
+            );
+            saved_break_hyps.clear();
+            saved_cont_hyps.clear();
+            let mut body_hyps = kept_head.clone();
+            body_hyps.extend(guard_hyps.clone());
+            let mut body_oct = loop_oct.clone();
+            assume_cond(&mut body_oct, &guard_expr, true, &self.vmap);
+            let bs = self.ser_stmts_with_exits(
+                body, &mut body_hyps, &mut body_oct, Some(ecut), Some(hcut),
+                Some((iv_v, iv_ty, 1)), hcut * 100_000 + 10_000,
+                &mut saved_break_hyps, &mut saved_cont_hyps,
+            );
+            let mut back_hyps: Vec<LinIneq> = body_hyps.iter().map(|h| shift_var_in_ineq(iv_v, 1, h)).collect();
+            back_hyps.extend(var_range_hyps(iv_v, iv_ty));
+            let (mut next_kept, mut ce, mut cb, mut cc_certs) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+            let mut prove_back = Prover::new(&back_hyps);
+            for inv in &kept_head {
+                if let (Some(pe), Some(pb)) = (prove_entry.prove(inv), prove_back.prove(inv)) {
+                    if saved_cont_hyps.is_empty() {
+                        next_kept.push(inv.clone()); ce.push(pe); cb.push(pb);
+                    } else if let Some(pc0) = extract_proof_cert(&saved_cont_hyps[0], inv) {
+                        if saved_cont_hyps[1..].iter().all(|ch| pc0.verify(ch, inv)) {
+                            next_kept.push(inv.clone()); ce.push(pe); cb.push(pb); cc_certs.push(pc0);
+                        }
+                    }
+                }
+            }
+            if next_kept.len() == kept_head.len() { break (bs, ce, cb, cc_certs); }
+            self.next_cut = sc0; self.cutpoints.truncate(cp0);
+            self.site_certs.truncate(sct0); self.cut_certs.truncate(cct0);
+            self.ens_certs.truncate(ec0); self.wrap_certs.truncate(wc0);
+            self.diag_notes.truncate(dn0);
+            kept_head = next_kept;
+        };
+        for inv_expr in invariants {
+            for ih in self.cond_to_hyps(inv_expr, true) {
+                if !kept_head.contains(&ih) && prove_entry.prove(&ih).is_some() {
+                    self.record_fn_note(
+                        span,
+                        LeanRejectReason::CutpointFail,
+                        format!("`for` loop invariant `{}` not inductive across back-edge/continue", format_lin_ineq(&ih, &self.vmap, &self.local_names)),
+                        "Ensure the invariant is preserved by every path through the loop body (and any `continue`).".into(),
+                    );
+                }
+            }
+        }
+        let mut norm_exit = kept_head.clone();
+        norm_exit.extend(self.cond_to_hyps(&guard_expr, false));
+        let mut exit_invs = Vec::new();
+        let mut c_exit = Vec::new();
+        let mut prove_exit = Prover::new(&norm_exit);
+        let mut prove_breaks: Vec<Prover<'_>> = saved_break_hyps.iter().map(|bh| Prover::new(bh)).collect();
+        for inv in &kept_head {
+            if let Some(pn) = prove_exit.prove(inv) {
+                if prove_breaks.iter_mut().all(|pb| pb.prove(inv).is_some()) {
+                    exit_invs.push(inv.clone()); c_exit.push(pn);
+                }
+            }
+        }
+        let c_brk = if saved_break_hyps.len() > 1 {
+            let mut u_invs = Vec::new();
+            let mut u_norm = Vec::new();
+            let mut u_brk = Vec::new();
+            for (inv, pn) in exit_invs.into_iter().zip(c_exit.into_iter()) {
+                if let Some(pb0) = extract_proof_cert(&saved_break_hyps[0], &inv) {
+                    if saved_break_hyps[1..].iter().all(|bh| pb0.verify(bh, &inv)) {
+                        u_invs.push(inv); u_norm.push(pn); u_brk.push(pb0);
+                    }
+                }
+            }
+            exit_invs = u_invs; c_exit = u_norm; u_brk
+        } else if let Some(bh0) = saved_break_hyps.first() {
+            self.prove_goals(bh0, &exit_invs)
+        } else {
+            vec![]
+        };
+        self.cutpoints.push((hcut, kept_head));
+        self.cut_certs.push(((hcut, 0), c_entry));
+        self.cut_certs.push(((hcut, 1), c_back));
+        self.cut_certs.push(((hcut, 2), c_cont));
+        self.cutpoints.push((ecut, exit_invs.clone()));
+        self.cut_certs.push(((ecut, 0), c_exit));
+        self.cut_certs.push(((ecut, 1), c_brk));
+        *hyps = exit_invs;
+        *oct = loop_oct;
+        assume_cond(oct, &guard_expr, false, &self.vmap);
+        out.push(format!(
+            "(for {iv_v} {} {ss} {es} {hcut} ({}) {ecut})",
+            scalar_tag_lean(iv_ty),
+            b_stmts.join(" ")
+        ));
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn ser_while(
+        &mut self,
+        cond: &PureExpr,
+        invariants: &[PureExpr],
+        body: &[IrStmt],
+        span: Span,
+        hyps: &mut Vec<LinIneq>,
+        oct: &mut ClosedOctagon,
+        out: &mut Vec<String>,
+    ) {
+        self.needs_full_ranges |= !invariants.is_empty();
+        let hcut = self.alloc_cut();
+        let ecut = self.alloc_cut();
+        let prev_guard_hint = self.nonlinear_guard_hint.clone();
+        self.detect_nonlinear_guard(cond);
+        let loop_oct = self.compute_while_head_oct(oct, cond, invariants, body);
+        let mut head_invs = self.cut_candidates(&loop_oct);
+        let mut prove_entry = Prover::new(hyps);
+        let mut dropped_entry_invs = Vec::new();
+        for inv_expr in invariants {
+            for ih in self.cond_to_hyps(inv_expr, true) {
+                if prove_entry.prove(&ih).is_none() {
+                    dropped_entry_invs.push(format_lin_ineq(&ih, &self.vmap, &self.local_names));
+                }
+            }
+        }
+        head_invs.retain(|inv| prove_entry.prove(inv).is_some());
+        if !dropped_entry_invs.is_empty() {
+            self.record_fn_note(
+                span,
+                LeanRejectReason::CutpointFail,
+                format!("`while` loop invariant not proved on entry: {}", dropped_entry_invs.join(", ")),
+                "Ensure every `invariant` holds before entering the `while` loop.".into(),
+            );
+        }
+
+        let mut saved_break_hyps = Vec::new();
+        let mut saved_cont_hyps = Vec::new();
+        let mut kept_head = head_invs;
+        let mut cs;
+        let (b_stmts, c_entry, c_back, c_cont) = loop {
+            let (sc0, cp0, sct0, cct0, ec0, wc0, dn0) = (
+                self.next_cut, self.cutpoints.len(), self.site_certs.len(),
+                self.cut_certs.len(), self.ens_certs.len(), self.wrap_certs.len(),
+                self.diag_notes.len(),
+            );
+            saved_break_hyps.clear();
+            saved_cont_hyps.clear();
+            cs = self.ser_cond(cond, &kept_head);
+            let mut body_hyps = kept_head.clone();
+            body_hyps.extend(self.cond_to_hyps(cond, true));
+            let mut body_oct = loop_oct.clone();
+            assume_cond(&mut body_oct, cond, true, &self.vmap);
+            let bs = self.ser_stmts_with_exits(
+                body, &mut body_hyps, &mut body_oct, Some(ecut), Some(hcut),
+                None, hcut * 100_000 + 10_000,
+                &mut saved_break_hyps, &mut saved_cont_hyps,
+            );
+            let (mut next_kept, mut ce, mut cb, mut cc_certs) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+            let mut prove_body = Prover::new(&body_hyps);
+            for inv in &kept_head {
+                if let (Some(pe), Some(pb)) = (prove_entry.prove(inv), prove_body.prove(inv)) {
+                    if saved_cont_hyps.is_empty() {
+                        next_kept.push(inv.clone()); ce.push(pe); cb.push(pb);
+                    } else if let Some(pc0) = extract_proof_cert(&saved_cont_hyps[0], inv) {
+                        if saved_cont_hyps[1..].iter().all(|ch| pc0.verify(ch, inv)) {
+                            next_kept.push(inv.clone()); ce.push(pe); cb.push(pb); cc_certs.push(pc0);
+                        }
+                    }
+                }
+            }
+            if next_kept.len() == kept_head.len() { break (bs, ce, cb, cc_certs); }
+            self.next_cut = sc0; self.cutpoints.truncate(cp0);
+            self.site_certs.truncate(sct0); self.cut_certs.truncate(cct0);
+            self.ens_certs.truncate(ec0); self.wrap_certs.truncate(wc0);
+            self.diag_notes.truncate(dn0);
+            kept_head = next_kept;
+        };
+        for inv_expr in invariants {
+            for ih in self.cond_to_hyps(inv_expr, true) {
+                if !kept_head.contains(&ih) && prove_entry.prove(&ih).is_some() {
+                    self.record_fn_note(
+                        span,
+                        LeanRejectReason::CutpointFail,
+                        format!("`while` loop invariant `{}` not inductive across back-edge/continue", format_lin_ineq(&ih, &self.vmap, &self.local_names)),
+                        "Strengthen or fix the `while` loop `invariant` so it holds after every iteration and `continue`.".into(),
+                    );
+                }
+            }
+        }
+        self.nonlinear_guard_hint = prev_guard_hint;
+        let mut norm_exit = kept_head.clone();
+        norm_exit.extend(self.cond_to_hyps(cond, false));
+        let mut exit_invs = Vec::new();
+        let mut c_exit_norm = Vec::new();
+        let mut prove_exit = Prover::new(&norm_exit);
+        let mut prove_breaks: Vec<Prover<'_>> = saved_break_hyps.iter().map(|bh| Prover::new(bh)).collect();
+        for inv in &kept_head {
+            if let Some(pn) = prove_exit.prove(inv) {
+                if prove_breaks.iter_mut().all(|pb| pb.prove(inv).is_some()) {
+                    exit_invs.push(inv.clone());
+                    c_exit_norm.push(pn);
+                }
+            }
+        }
+        let c_brk = if saved_break_hyps.len() > 1 {
+            let mut uniform_invs = Vec::new();
+            let mut uniform_norm = Vec::new();
+            let mut uniform_brk = Vec::new();
+            for (inv, pn) in exit_invs.into_iter().zip(c_exit_norm.into_iter()) {
+                if let Some(pb0) = extract_proof_cert(&saved_break_hyps[0], &inv) {
+                    if saved_break_hyps[1..].iter().all(|bh| pb0.verify(bh, &inv)) {
+                        uniform_invs.push(inv);
+                        uniform_norm.push(pn);
+                        uniform_brk.push(pb0);
+                    }
+                }
+            }
+            exit_invs = uniform_invs;
+            c_exit_norm = uniform_norm;
+            uniform_brk
+        } else if let Some(bh0) = saved_break_hyps.first() {
+            self.prove_goals(bh0, &exit_invs)
+        } else {
+            vec![]
+        };
+
+        self.cutpoints.push((hcut, kept_head));
+        self.cut_certs.push(((hcut, 0), c_entry));
+        self.cut_certs.push(((hcut, 1), c_back));
+        self.cut_certs.push(((hcut, 2), c_cont));
+        self.cutpoints.push((ecut, exit_invs.clone()));
+        self.cut_certs.push(((ecut, 0), c_exit_norm));
+        self.cut_certs.push(((ecut, 1), c_brk));
+        *hyps = exit_invs;
+        *oct = loop_oct;
+        assume_cond(oct, cond, false, &self.vmap);
+        out.push(format!("(while {cs} {hcut} ({}) {ecut})", b_stmts.join(" ")));
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn ser_call(
+        &mut self,
+        dst: Option<LocalId>,
+        callee: FnId,
+        args: &[(ParamMode, PureExpr)],
+        sid: u32,
+        span: Span,
+        hyps: &mut Vec<LinIneq>,
+        oct: &mut ClosedOctagon,
+        out: &mut Vec<String>,
+    ) {
+        let pcut = self.alloc_cut();
+        let arg_strs: Vec<String> = args
+            .iter()
+            .map(|(_, a)| {
+                if let PureExpr::Local(lid, _, _) = a {
+                    if let Some(&lv) = self.vmap.len_var.get(lid) {
+                        return format!("(var {lv} u32)");
+                    }
+                }
+                self.ser_cexpr(a, hyps)
+            })
+            .collect();
+        let mut callee_is_known = self.callee_meta.contains_key(&callee);
+        let mut missing_call_goal: Option<String> = None;
+        if let Some(meta) = self.callee_meta.get(&callee) {
+            // Mirror `Checker.lean:358,394-404,540-554` (`substIneq` + `calleeLenParamGoals`):
+            // callees with contracts OR constrained container params (`Arena`/`Pool`/`FixedArray`)
+            // check argument range hyps in Lean!
+            self.needs_full_ranges |= !meta.requires.is_empty()
+                || meta.has_ensures
+                || meta.len_max_by_idx.iter().any(|&(_, ml)| ml < u32::MAX as i128);
+            // Also check that `callee` appears BEFORE `self.f` in topological order!
+            if callee.0 >= self.f.id.0 {
+                callee_is_known = false;
+            }
+            let mut req_certs = Vec::new();
+            let mut all_ok = true;
+            // 1. Prove `calleeLenParamGoals` (for any `maxLen < u32::MAX`) FIRST!
+            for &(p_idx, max_len) in &meta.len_max_by_idx {
+                if max_len < u32::MAX as i128 {
+                    if let Some((_, a)) = args.get(p_idx) {
+                        let arg_lin = if let PureExpr::Local(lid, _, _) = a {
+                            self.vmap.len_var.get(lid).map(|&lv| LinExprLocal { terms: vec![(lv, 1)], c: 0 })
+                        } else {
+                            self.linearize_exact(a)
+                        };
+                        if let Some(al) = arg_lin {
+                            let g = LinExprLocal::mk_le(&al, &LinExprLocal { terms: vec![], c: max_len }, 0);
+                            if let Some(pf) = extract_proof_cert(hyps, &g) {
+                                req_certs.push(pf);
+                            } else {
+                                if missing_call_goal.is_none() {
+                                    missing_call_goal = Some(format_lin_ineq(&g, &self.vmap, &self.local_names));
+                                }
+                                all_ok = false;
+                            }
+                        } else {
+                            all_ok = false;
+                        }
+                    } else {
+                        all_ok = false;
+                    }
+                }
+            }
+            // 2. Prove substituted callee `requires:`!
+            for req in &meta.requires {
+                if let Some(sub) = crate::contracts::subst_contract_args(req, &meta.params, args) {
+                    let goals = self.cond_to_hyps(&sub, true);
+                    for g in goals {
+                        if let Some(pf) = extract_proof_cert(hyps, &g) {
+                            req_certs.push(pf);
+                        } else {
+                            if missing_call_goal.is_none() {
+                                missing_call_goal = Some(format_lin_ineq(&g, &self.vmap, &self.local_names));
+                            }
+                            all_ok = false;
+                        }
+                    }
+                } else {
+                    all_ok = false;
+                }
+            }
+            if callee_is_known && all_ok {
+                self.site_certs.push((sid, req_certs));
+                self.record_site_diag(
+                    sid, "call_requires", span, true, None,
+                    "callee preconditions proved".into(), String::new(),
+                );
+            } else if callee_is_known {
+                let goal_s = missing_call_goal.unwrap_or_else(|| "callee requires clause".into());
+                let facts_s = summarize_hyps(hyps, &self.vmap, &self.local_names, 6);
+                self.record_site_diag(
+                    sid, "call_requires", span, false, Some(LeanRejectReason::CertMissing),
+                    format!("cannot prove callee precondition `{goal_s}` from cutpoint facts: {facts_s}"),
+                    format!("Establish `{goal_s}` before this call."),
+                );
+            }
+        }
+        if !callee_is_known {
+            if callee == self.f.id {
+                self.record_fn_note(
+                    span,
+                    LeanRejectReason::RecursiveOrForwardCall,
+                    format!("function `{}` makes a direct recursive call (rejected fail-closed by Lean acyclic call checker)", self.f.name),
+                    "Rewrite recursion as a bounded `for`/`while` loop so Lean can certify sites.".into(),
+                );
+                self.record_site_diag(
+                    sid, "call_requires", span, false, Some(LeanRejectReason::RecursiveOrForwardCall),
+                    format!("recursive call in `{}` rejected fail-closed by Lean acyclic checker", self.f.name),
+                    "Eliminate recursion (use a bounded loop) so Lean can certify this function.".into(),
+                );
+            } else if self.callee_meta.contains_key(&callee) {
+                self.record_site_diag(
+                    sid, "call_requires", span, false, Some(LeanRejectReason::RecursiveOrForwardCall),
+                    "forward intra-module call (callee declared after caller) is conservative in Lean topological order".into(),
+                    "Define helper callee earlier in the module so Lean checks it bottom-up before callers.".into(),
+                );
+            } else {
+                self.record_site_diag(
+                    sid, "call_requires", span, false, Some(LeanRejectReason::ConservativeOp),
+                    "cross-module call is checked conservatively in single-module Lean verification".into(),
+                    "Keep cross-module call boundary checked or inline small verified helpers into the module.".into(),
+                );
+            }
+        }
+        let mut havocs = Vec::new();
+        let mut after_hyps = hyps.clone();
+        for (m, a) in args {
+            if matches!(m, ParamMode::InOut | ParamMode::Out | ParamMode::Move) {
+                if let PureExpr::Local(lid, _, _) = a {
+                    if let Some(&v) = self.vmap.local_var.get(lid) {
+                        let (lo, hi) = match self.f.locals[lid.0 as usize].ty {
+                            Ty::Scalar(sc) => sc.bounds().unwrap_or((0, u32::MAX as i128)),
+                            _ => (0, u32::MAX as i128),
+                        };
+                        havocs.push(format!("({v} {lo} {hi})"));
+                        after_hyps = drop_var(v, &after_hyps);
+                        after_hyps.extend(range_hyps(v, lo, hi));
+                        oct.forget(v);
+                        reseed_var_type_bounds(oct, v, &self.f.locals, &self.vmap);
+                    }
+                    if let Some(&lv) = self.vmap.len_var.get(lid) {
+                        let (lo, hi) = self.local_len_range(*lid);
+                        havocs.push(format!("({lv} {lo} {hi})"));
+                        after_hyps = drop_var(lv, &after_hyps);
+                        after_hyps.extend(range_hyps(lv, lo, hi));
+                        oct.forget(lv);
+                        reseed_var_type_bounds(oct, lv, &self.f.locals, &self.vmap);
+                    }
+                }
+            }
+        }
+        let dst_s = if let Some(d) = dst {
+            if let Some(&dv) = self.vmap.local_var.get(&d) {
+                let sc = match self.f.locals[d.0 as usize].ty { Ty::Scalar(s) => s, _ => ScalarTy::U32 };
+                let (lo, hi) = sc.bounds().unwrap_or((0, u32::MAX as i128));
+                if callee_is_known {
+                    after_hyps = drop_var(dv, &after_hyps);
+                    after_hyps.extend(var_range_hyps(dv, sc));
+                    oct.forget(dv);
+                    reseed_var_type_bounds(oct, dv, &self.f.locals, &self.vmap);
+                    format!("{dv}")
+                } else {
+                    havocs.push(format!("({dv} {lo} {hi})"));
+                    after_hyps = drop_var(dv, &after_hyps);
+                    after_hyps.extend(range_hyps(dv, lo, hi));
+                    oct.forget(dv);
+                    reseed_var_type_bounds(oct, dv, &self.f.locals, &self.vmap);
+                    "_".into()
+                }
+            } else {
+                if let Some(&dlv) = self.vmap.len_var.get(&d) {
+                    let (lo, hi) = self.local_len_range(d);
+                    havocs.push(format!("({dlv} {lo} {hi})"));
+                    after_hyps = drop_var(dlv, &after_hyps);
+                    after_hyps.extend(range_hyps(dlv, lo, hi));
+                    oct.forget(dlv);
+                    reseed_var_type_bounds(oct, dlv, &self.f.locals, &self.vmap);
+                }
+                "_".into()
+            }
+        } else { "_".into() };
+        let post_certs = self.prove_goals(&after_hyps, &after_hyps);
+        self.cutpoints.push((pcut, after_hyps.clone()));
+        self.cut_certs.push(((pcut, 0), post_certs));
+        *hyps = after_hyps;
+        if callee_is_known {
+            out.push(format!(
+                "(call {sid} {} ({}) {dst_s} ({}) {pcut})",
+                callee.0,
+                arg_strs.join(" "),
+                havocs.join(" ")
+            ));
+        } else if callee == self.f.id {
+            // Self-recursive call: keep `(call ...)` so `Checker.lean`'s `allAcyclic`
+            // rejects the recursive SCC fail-closed (`Mut 7`)!
+            out.push(format!(
+                "(call {sid} {} ({}) {dst_s} ({}) {pcut})",
+                callee.0,
+                arg_strs.join(" "),
+                havocs.join(" ")
+            ));
+        } else {
+            // Cross-module / forward callee: emit unprovable conservative check at `sid`
+            // + evaluate args + havoc dst/mut vars!
+            out.push(format!("(chk {sid} (opaque u32) 1 0 false)"));
+            for (_, a) in args {
+                self.emit_eval_if_needed(a, hyps, out);
+            }
+            if !havocs.is_empty() {
+                out.push(format!("(havoc ({}))", havocs.join(" ")));
+            }
+        }
+        if let Some(d) = dst {
+            if let (Ty::FixedArray { len, .. }, Some(&dlv)) =
+                (self.f.locals[d.0 as usize].ty, self.vmap.len_var.get(&d))
+            {
+                out.push(format!("(flen {dlv} {len})"));
+                *hyps = drop_var(dlv, hyps);
+                hyps.push(LinIneq::from_terms([(dlv, 1)], len as i128));
+                hyps.push(LinIneq::from_terms([(dlv, -1)], -(len as i128)));
+                oct.forget(dlv);
+                oct.add_range(dlv, len as i128, len as i128);
+            }
+        }
+    }
+
+    pub(crate) fn compute_for_head_oct(
+        &self,
+        entry: &ClosedOctagon,
+        iv_v: usize,
+        start: &PureExpr,
+        end: &PureExpr,
+        invariants: &[PureExpr],
+        body: &[IrStmt],
+    ) -> ClosedOctagon {
+        let modified = collect_modified_vars(body, &self.vmap);
+        let mut head = entry.clone();
+        for &mv in &modified {
+            head.forget(mv);
+            reseed_var_type_bounds(&mut head, mv, &self.f.locals, &self.vmap);
+        }
+        head.forget(iv_v);
+        reseed_var_type_bounds(&mut head, iv_v, &self.f.locals, &self.vmap);
+        if let Some((Some(slo), _)) = eval_interval(start, entry, &self.vmap) {
+            head.add_lower(iv_v, slo);
+        }
+        if let Some(ev) = expr_as_var(end, &self.vmap) {
+            if entry.diff_upper(iv_v, ev).is_some_and(|d| d <= 0) {
+                head.add_diff(iv_v, ev, 0);
+            }
+        }
+        for inv in invariants {
+            assume_cond(&mut head, inv, true, &self.vmap);
+        }
+        head
+    }
+
+    pub(crate) fn compute_while_head_oct(
+        &self,
+        entry: &ClosedOctagon,
+        cond: &PureExpr,
+        invariants: &[PureExpr],
+        body: &[IrStmt],
+    ) -> ClosedOctagon {
+        let modified = collect_modified_vars(body, &self.vmap);
+        let mut head = entry.clone();
+        for &mv in &modified {
+            head.forget(mv);
+            reseed_var_type_bounds(&mut head, mv, &self.f.locals, &self.vmap);
+        }
+        let _ = (cond, UnclosedOctagon::from_closed(entry.clone()));
+        for inv in invariants {
+            assume_cond(&mut head, inv, true, &self.vmap);
+        }
+        head
+    }
+}

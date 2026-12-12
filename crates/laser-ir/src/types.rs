@@ -129,6 +129,8 @@ pub enum Ty {
     RootSlot(RecordId),
     /// Portable 128-bit SIMD vector (`u8x16`).
     V128U8,
+    /// Portable 256-bit SIMD vector (`u8x32`, `LLP 0030.000` Step 15.1 — internal value type).
+    V256U8,
     /// Inline fixed-size scalar array `FixedArray[T, N]` (`LLP 0016 §1.5`, zero heap alloc).
     FixedArray { elem: ScalarTy, len: u32 },
     /// Strictly `SecondClassExclusive` bundle of views (`LLP 0013.000` Trap A).
@@ -351,6 +353,7 @@ pub fn ty_size_align(ty: Ty, records: &[RecordDef]) -> (u32, u32) {
         Ty::Handle(_) => (8, 4), // (idx: u32, gen: u32)
         Ty::Ptr32(_) | Ty::RootSlot(_) => (4, 4),
         Ty::V128U8 => (16, 16),
+        Ty::V256U8 => (32, 16),
         Ty::FixedArray { elem, len } => {
             let (sz, al) = elem.size_align();
             (sz.saturating_mul(len.max(1)), al)

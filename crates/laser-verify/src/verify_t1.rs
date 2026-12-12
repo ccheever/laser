@@ -580,13 +580,16 @@ impl<'a> FnVerifier<'a> {
                 IrStmt::V128LoadU {
                     slice,
                     index,
+                    width,
                     unchecked,
                     span,
                     ..
                 } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(index, oct);
-                    if self.prove_in_bounds(*slice, index, 16, oct, *span, "v128_load_u") {
+                    let w = *width as i128;
+                    let op_name = if *width == 32 { "v256_load_u" } else { "v128_load_u" };
+                    if self.prove_in_bounds(*slice, index, w, oct, *span, op_name) {
                         *unchecked = true;
                     }
                 }

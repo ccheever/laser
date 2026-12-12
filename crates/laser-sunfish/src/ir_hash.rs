@@ -178,10 +178,12 @@ pub(crate) fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
             dst,
             slice,
             index,
+            width,
             unchecked,
             ..
         } => {
-            let _ = write!(out, "vload(l{},l{},u={unchecked},", dst.0, slice.0);
+            let tag = if *width == 32 { "v256load" } else { "vload" };
+            let _ = write!(out, "{tag}(l{},l{},u={unchecked},", dst.0, slice.0);
             hash_pure_canonical(index, out);
             out.push_str(");");
         }

@@ -14,6 +14,7 @@ pub mod spec_audit;
 mod verify_expr;
 pub mod verify_t1;
 pub mod witness;
+mod witness_ctrl;
 mod witness_expr;
 mod witness_stmt;
 

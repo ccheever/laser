@@ -14,31 +14,42 @@ impl<'a> PilotState<'a> {
     ) -> Result<bool, PilotTrap> {
         match s {
             IrStmt::V128LoadU {
-                dst, slice, index, ..
+                dst,
+                slice,
+                index,
+                width,
+                site_id,
+                ..
             } => {
-                let idx = self.eval_int(index, f, env)?;
-                let vec16 = match &env[slice.0 as usize] {
+                // @ref LLP 0030.000#summary — Step 15.1: trace index expression & record trap site
+                // cleanly for both 16B (`v128_load_u`) and 32B (`v256_load_u`) loads!
+                let idx = self.eval_int_traced(index, f, env)?;
+                let w = *width as i128;
+                let op_name = if *width == 32 { "v256_load_u" } else { "v128_load_u" };
+                let out_val = match &env[slice.0 as usize] {
                     Val::Bytes(b) => {
-                        let end = idx.checked_add(16).unwrap_or(i128::MAX);
+                        let end = idx.checked_add(w).unwrap_or(i128::MAX);
                         if idx < 0 || end > b.len() as i128 {
+                            self.last_trap_site = Some(*site_id);
                             return Err(PilotTrap::Bounds {
-                                detail: format!(
-                                    "v128_load_u({idx}) out of bounds (len={})",
-                                    b.len()
-                                ),
+                                detail: format!("{op_name}({idx}) out of bounds (len={})", b.len()),
                             });
                         }
-                        let mut arr = [0u8; 16];
-                        arr.copy_from_slice(&b[idx as usize..end as usize]);
-                        arr
+                        if *width == 32 {
+                            let mut arr = [0u8; 32];
+                            arr.copy_from_slice(&b[idx as usize..end as usize]);
+                            Val::V256(arr)
+                        } else {
+                            let mut arr = [0u8; 16];
+                            arr.copy_from_slice(&b[idx as usize..end as usize]);
+                            Val::V128(arr)
+                        }
                     }
                     other => {
-                        return Err(PilotTrap::Unsupported(format!(
-                            "v128_load_u on {other:?}"
-                        )));
+                        return Err(PilotTrap::Unsupported(format!("{op_name} on {other:?}")));
                     }
                 };
-                env[dst.0 as usize] = Val::V128(vec16);
+                env[dst.0 as usize] = out_val;
                 Ok(true)
             }
             IrStmt::V128Or { dst, lhs, rhs, .. } => {

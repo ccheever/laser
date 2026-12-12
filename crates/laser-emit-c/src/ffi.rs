@@ -43,6 +43,7 @@ pub(crate) fn c_ty(ty: Ty, module: &IrModule) -> String {
         Ty::Pool(_) => "LaserPool".into(),
         Ty::Handle(_) => "LaserHandle".into(),
         Ty::V128U8 => "LaserV128".into(),
+        Ty::V256U8 => "LaserV256".into(),
         Ty::FixedArray { elem, len } => format!("LaserFixed_{}_{}", scalar_tag(elem), len),
         _ => "uint64_t".into(),
     }
@@ -356,6 +357,7 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
         }
         let class1_safe = is_class1_safe_export(f, module);
         let qual = if class1_safe { "pub fn" } else { "pub unsafe fn" };
+        rs.push_str("#[inline]\n");
         let _ = write!(rs, "{qual} {}(", f.name);
         let mut first = true;
         for &pid in &f.params {
