@@ -214,6 +214,22 @@ pub(crate) fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
             hash_pure_canonical(value, out);
             out.push_str(");");
         }
+        IrStmt::ArenaClear { arena, .. } => {
+            let _ = write!(out, "aclear(l{});", arena.0);
+        }
+        IrStmt::ArenaFill {
+            dst,
+            arena,
+            count,
+            value,
+            ..
+        } => {
+            let _ = write!(out, "afill({dst:?},l{},", arena.0);
+            hash_pure_canonical(count, out);
+            out.push(',');
+            hash_pure_canonical(value, out);
+            out.push_str(");");
+        }
         IrStmt::ArenaGet {
             dst,
             arena,

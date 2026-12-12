@@ -247,12 +247,9 @@ fn discover_leaders(
 ) -> u32
   facets: fuel, no_gc, fail[IbcErr]
 {
-  var init_i: u32 = 0
-  while init_i < code_len {
-    let ok_p: bool = pc_to_leader.push(U32_MAX)
-    if !ok_p { fail IbcErr.ArenaOom }
-    init_i = init_i +% 1
-  }
+  // @ref LLP 0029.000#summary — Step 14.1b bulk fill `pc_to_leader` with `U32_MAX` (zero push loop!)
+  let ok_p: bool = pc_to_leader.fill(code_len, U32_MAX)
+  if !ok_p { fail IbcErr.ArenaOom }
   if pc_to_leader.len == 0 {
     return 0
   }
@@ -974,29 +971,12 @@ fn init_cfg_arenas(
   }
   let total_slots: u32 = as_u32(total_slots64)
   let any_s: RegSlot = local_slot_any()
-  var si: u32 = 0
-  while si < total_slots {
-    let ok_s: bool = leader_regs.push(any_s)
-    if !ok_s { fail IbcErr.ArenaOom }
-    si = si +% 1
-  }
+  if !leader_regs.fill(total_slots, any_s) { fail IbcErr.ArenaOom }
   let zero_m: Mask256 = local_mask_zero()
-  var li: u32 = 0
-  while li < num_leaders {
-    let ok_m: bool = leader_non_any.push(zero_m)
-    if !ok_m { fail IbcErr.ArenaOom }
-    let ok_v: bool = leader_visited.push(0)
-    if !ok_v { fail IbcErr.ArenaOom }
-    let ok_q: bool = in_worklist.push(0)
-    if !ok_q { fail IbcErr.ArenaOom }
-    li = li +% 1
-  }
-  var ri: u32 = 0
-  while ri < num_regs {
-    let ok_r: bool = cur_regs.push(any_s)
-    if !ok_r { fail IbcErr.ArenaOom }
-    ri = ri +% 1
-  }
+  if !leader_non_any.fill(num_leaders, zero_m) { fail IbcErr.ArenaOom }
+  if !leader_visited.fill(num_leaders, 0) { fail IbcErr.ArenaOom }
+  if !in_worklist.fill(num_leaders, 0) { fail IbcErr.ArenaOom }
+  if !cur_regs.fill(num_regs, any_s) { fail IbcErr.ArenaOom }
   return total_slots
 }
 
@@ -1015,13 +995,7 @@ fn analyze_single_block_92b(
 {
   var cur_regs: Arena[RegSlot] = arena_new(CFG_ARENA_BUDGET)
   var cur_non_any: Mask256 = local_mask_zero()
-  let any_s: RegSlot = local_slot_any()
-  var ri: u32 = 0
-  while ri < meta.num_regs {
-    let ok_r: bool = cur_regs.push(any_s)
-    if !ok_r { fail IbcErr.ArenaOom }
-    ri = ri +% 1
-  }
+  if !cur_regs.fill(meta.num_regs, local_slot_any()) { fail IbcErr.ArenaOom }
   var masks: Arena[Mask256] = arena_new(MASK_ARENA_BUDGET)
   var pc: u32 = 0
   var steps: u32 = 0

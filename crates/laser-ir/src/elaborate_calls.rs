@@ -330,6 +330,75 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         });
                         return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
                     }
+                    (Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_), "clear") => {
+                        if !args.is_empty() {
+                            self.elab.err("LSR0107", span, "`Arena.clear()` takes 0 arguments", None);
+                        }
+                        let loc = &self.locals[blid.0 as usize];
+                        if (loc.is_param && loc.mode == ParamMode::In) || (!loc.is_param && !loc.is_mut) {
+                            self.elab.err(
+                                "LSR1003",
+                                span,
+                                format!("cannot `.clear()` on read-only `Arena` `{}`", loc.name),
+                                Some("Declare the arena with `var` or pass it as `inout`.".into()),
+                            );
+                        }
+                        if bty.ownership_in(&self.elab.records) == OwnershipKind::LinearProtocol {
+                            self.elab.err(
+                                "LSR1006",
+                                span,
+                                format!("cannot `.clear()` linear protocol `Arena` `{}`", loc.name),
+                                Some("Linear protocol elements must be explicitly consumed, not bulk-cleared.".into()),
+                            );
+                        }
+                        out.push(IrStmt::ArenaClear { arena: blid, span });
+                        return PureExpr::Bool(true, span);
+                    }
+                    (Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_), "fill") => {
+                        let elem_ty = match bty {
+                            Ty::Arena(rid) => Ty::Record(rid),
+                            Ty::ArenaScalar(sc) => Ty::Scalar(sc),
+                            Ty::ArenaHandle(rid) => Ty::Handle(rid),
+                            _ => unreachable!(),
+                        };
+                        if args.len() != 2 {
+                            self.elab.err("LSR0107", span, "`Arena.fill(count, value)` requires exactly 2 arguments", None);
+                        }
+                        let loc = &self.locals[blid.0 as usize];
+                        if (loc.is_param && loc.mode == ParamMode::In) || (!loc.is_param && !loc.is_mut) {
+                            self.elab.err(
+                                "LSR1003",
+                                span,
+                                format!("cannot `.fill(...)` on read-only `Arena` `{}`", loc.name),
+                                Some("Declare the arena with `var` or pass it as `inout`.".into()),
+                            );
+                        }
+                        if elem_ty.ownership_in(&self.elab.records) != OwnershipKind::Copy {
+                            self.elab.err(
+                                "LSR1014",
+                                span,
+                                format!("`Arena.fill(...)` requires a `Copy` element type (found non-Copy element in `{}`)", loc.name),
+                                Some("Only Copy scalars, Copy records, and handles can be bulk-filled.".into()),
+                            );
+                        }
+                        let cnt = args
+                            .first()
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
+                            .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let val = args
+                            .get(1)
+                            .map(|a| self.lower_expr_to_pure(&a.value, Some(elem_ty), out))
+                            .unwrap_or(PureExpr::Hole { expected: elem_ty, span });
+                        let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
+                        out.push(IrStmt::ArenaFill {
+                            dst: Some(dst),
+                            arena: blid,
+                            count: cnt,
+                            value: val,
+                            span,
+                        });
+                        return PureExpr::Local(dst, Ty::Scalar(ScalarTy::Bool), span);
+                    }
                     (Ty::ArenaScalar(sc), "push") => {
                         let val = args
                             .first()

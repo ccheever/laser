@@ -400,6 +400,26 @@ impl<'a> FnWitnessBuilder<'a> {
                         self.emit_havoc_vars(&[(alv, 0, i32::MAX as i128)], hyps, oct, &mut out);
                     }
                 }
+                // @ref LLP 0029.000#summary — Step 14.0b: exact `(flen lv 0)` for `Arena::clear()` (0 oracle steps)
+                // and `(havoc ((lv 0 2147483647)))` for `Arena::fill(count, value)` (`0` lines in `lean/`).
+                // Note: match `Checker.lean:469-471` exact hyp order (`+1 <= 0`, then `-1 <= 0`), NOT `range_hyps`!
+                IrStmt::ArenaClear { arena, .. } => {
+                    if let Some(&alv) = self.vmap.len_var.get(arena) {
+                        out.push(format!("(flen {alv} 0)"));
+                        *hyps = drop_var(alv, hyps);
+                        hyps.push(LinIneq::from_terms([(alv, 1)], 0));
+                        hyps.push(LinIneq::from_terms([(alv, -1)], 0));
+                        oct.forget(alv);
+                        oct.add_range(alv, 0, 0);
+                    }
+                }
+                IrStmt::ArenaFill { arena, count, value, .. } => {
+                    self.emit_eval_if_needed(count, hyps, &mut out);
+                    self.emit_eval_if_needed(value, hyps, &mut out);
+                    if let Some(&alv) = self.vmap.len_var.get(arena) {
+                        self.emit_havoc_vars(&[(alv, 0, i32::MAX as i128)], hyps, oct, &mut out);
+                    }
+                }
                 IrStmt::PoolInsert { dst, pool, value, .. } => {
                     self.emit_eval_if_needed(value, hyps, &mut out);
                     let mut hv = Vec::new();

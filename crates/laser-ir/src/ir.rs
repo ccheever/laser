@@ -320,6 +320,20 @@ pub enum IrStmt {
         value: PureExpr,
         span: Span,
     },
+    /// Reset `arena.len = 0` while retaining allocated capacity (`LLP 0029.000` Step 14.0b).
+    ArenaClear {
+        arena: LocalId,
+        span: Span,
+    },
+    /// Destructively overwrite slots `[0..count)` of `arena` with `Copy` `value`, growing once if
+    /// needed under unified `bytes_budget` + `INT32_MAX` checks (`LLP 0029.000` Step 14.0b).
+    ArenaFill {
+        dst: Option<LocalId>,
+        arena: LocalId,
+        count: PureExpr,
+        value: PureExpr,
+        span: Span,
+    },
     ArenaGet {
         dst: LocalId,
         arena: LocalId,

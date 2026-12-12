@@ -441,6 +441,60 @@ impl<'a> CEmitter<'a> {
                         }
                     }
                 }
+                IrStmt::ArenaClear { arena, .. } => {
+                    let aptr = self.addr_of_local(*arena, f);
+                    let _ = writeln!(self.c, "{pad}laser_arena_clear({aptr});");
+                }
+                IrStmt::ArenaFill {
+                    dst,
+                    arena,
+                    count,
+                    value,
+                    ..
+                } => {
+                    let cs = self.emit_checked_expr(count, f, indent);
+                    let vs = self.emit_checked_expr(value, f, indent);
+                    let aptr = self.addr_of_local(*arena, f);
+                    let ety_ir = value.ty();
+                    if ety_ir == Ty::Scalar(ScalarTy::U8) {
+                        if let Some(d) = dst {
+                            let _ = writeln!(
+                                self.c,
+                                "{pad}l_{} = laser_arena_fill_u8({aptr}, (uint32_t)({cs}), (uint8_t)({vs}));",
+                                d.0
+                            );
+                        } else {
+                            let _ = writeln!(
+                                self.c,
+                                "{pad}(void)laser_arena_fill_u8({aptr}, (uint32_t)({cs}), (uint8_t)({vs}));"
+                            );
+                        }
+                    } else if ety_ir == Ty::Scalar(ScalarTy::U32) {
+                        if let Some(d) = dst {
+                            let _ = writeln!(
+                                self.c,
+                                "{pad}l_{} = laser_arena_fill_u32({aptr}, (uint32_t)({cs}), (uint32_t)({vs}));",
+                                d.0
+                            );
+                        } else {
+                            let _ = writeln!(
+                                self.c,
+                                "{pad}(void)laser_arena_fill_u32({aptr}, (uint32_t)({cs}), (uint32_t)({vs}));"
+                            );
+                        }
+                    } else {
+                        let ety = c_ty(ety_ir, self.module);
+                        let tid = self.next_tmp();
+                        let _ = writeln!(self.c, "{pad}{ety} _af_{tid} = {vs};");
+                        let _ = writeln!(
+                            self.c,
+                            "{pad}bool _afo_{tid} = laser_arena_fill_sized({aptr}, (uint32_t)({cs}), &_af_{tid}, (uint32_t)sizeof({ety}));"
+                        );
+                        if let Some(d) = dst {
+                            let _ = writeln!(self.c, "{pad}l_{} = _afo_{tid};", d.0);
+                        }
+                    }
+                }
                 IrStmt::ArenaGet {
                     dst,
                     arena,

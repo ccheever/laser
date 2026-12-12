@@ -621,6 +621,14 @@ fn collect_read_locals_stmts(stmts: &[IrStmt], out: &mut BTreeSet<LocalId>) {
                 out.insert(*arena);
                 collect_read_locals_expr(value, out);
             }
+            IrStmt::ArenaClear { arena, .. } => {
+                out.insert(*arena);
+            }
+            IrStmt::ArenaFill { arena, count, value, .. } => {
+                out.insert(*arena);
+                collect_read_locals_expr(count, out);
+                collect_read_locals_expr(value, out);
+            }
             IrStmt::ArenaGet { arena, index, .. } => {
                 out.insert(*arena);
                 collect_read_locals_expr(index, out);

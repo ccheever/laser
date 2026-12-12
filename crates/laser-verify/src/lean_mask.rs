@@ -373,6 +373,11 @@ fn apply_stmts_mask(
             | IrStmt::PoolInsert { value, .. } => {
                 apply_expr_mask(value, approved, seen)?;
             }
+            IrStmt::ArenaClear { .. } => {}
+            IrStmt::ArenaFill { count, value, .. } => {
+                apply_expr_mask(count, approved, seen)?;
+                apply_expr_mask(value, approved, seen)?;
+            }
             IrStmt::SliceLoad { index, unchecked, site_id, .. }
             | IrStmt::SliceEqAt { index, unchecked, site_id, .. }
             | IrStmt::SliceReadLe { index, unchecked, site_id, .. }

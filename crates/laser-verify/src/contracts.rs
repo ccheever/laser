@@ -479,6 +479,8 @@ fn has_remaining_bounds_check(stmts: &[IrStmt]) -> bool {
             | IrStmt::V128AllAscii { .. }
             | IrStmt::ArenaNew { .. }
             | IrStmt::ArenaPush { .. }
+            | IrStmt::ArenaClear { .. }
+            | IrStmt::ArenaFill { .. }
             | IrStmt::PoolNew { .. }
             | IrStmt::PoolInsert { .. }
             | IrStmt::PoolGet { .. }
@@ -646,6 +648,12 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
                 scan_pure_traps_exhaustive(budget_bytes, sum);
             }
             IrStmt::ArenaPush { value, .. } => scan_pure_traps_exhaustive(value, sum),
+            IrStmt::ArenaClear { .. } => {}
+            IrStmt::ArenaFill { count, value, .. } => {
+                sum.has_alloc = true;
+                scan_pure_traps_exhaustive(count, sum);
+                scan_pure_traps_exhaustive(value, sum);
+            }
             IrStmt::PoolNew { cap, .. } => {
                 sum.has_alloc = true;
                 scan_pure_traps_exhaustive(cap, sum);

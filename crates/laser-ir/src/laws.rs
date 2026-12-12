@@ -535,6 +535,69 @@ fn check_stmts(
                     diags,
                 );
             }
+            IrStmt::ArenaClear { arena, span } => {
+                let loc = &f.locals[arena.0 as usize];
+                if (loc.is_param && loc.mode == ParamMode::In) || (!loc.is_param && !loc.is_mut) {
+                    diags.push(Diagnostic {
+                        code: "LSR1003",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: format!("cannot `.clear()` on read-only `Arena` `{}`", loc.name),
+                        hint: Some("Declare the arena with `var` or pass it as `inout`.".into()),
+                    });
+                }
+                if loc.ty.ownership_in(records) == OwnershipKind::LinearProtocol {
+                    diags.push(Diagnostic {
+                        code: "LSR1006",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: format!("cannot `.clear()` linear protocol `Arena` `{}`", loc.name),
+                        hint: Some("Linear protocol elements must be explicitly consumed.".into()),
+                    });
+                }
+                check_lock_conflict(
+                    f,
+                    ActiveLock {
+                        root: *arena,
+                        field: None,
+                        kind: LockKind::Exclusive,
+                        span: *span,
+                    },
+                    locks,
+                    diags,
+                );
+            }
+            IrStmt::ArenaFill {
+                arena,
+                count,
+                value,
+                span,
+                ..
+            } => {
+                check_expr_reads(f, records, count, locks, live_linear, live_affine, *span, diags);
+                check_expr_reads(f, records, value, locks, live_linear, live_affine, *span, diags);
+                let loc = &f.locals[arena.0 as usize];
+                if (loc.is_param && loc.mode == ParamMode::In) || (!loc.is_param && !loc.is_mut) {
+                    diags.push(Diagnostic {
+                        code: "LSR1003",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: format!("cannot `.fill(...)` on read-only `Arena` `{}`", loc.name),
+                        hint: Some("Declare the arena with `var` or pass it as `inout`.".into()),
+                    });
+                }
+                check_lock_conflict(
+                    f,
+                    ActiveLock {
+                        root: *arena,
+                        field: None,
+                        kind: LockKind::Exclusive,
+                        span: *span,
+                    },
+                    locks,
+                    diags,
+                );
+            }
             IrStmt::ArenaGet { arena, index, span, .. } => {
                 check_expr_reads(f, records, index, locks, live_linear, live_affine, *span, diags);
                 check_lock_conflict(

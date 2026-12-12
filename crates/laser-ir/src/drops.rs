@@ -563,6 +563,8 @@ fn stmt_span(s: &IrStmt) -> Span {
         | IrStmt::V128AllAscii { span, .. }
         | IrStmt::ArenaNew { span, .. }
         | IrStmt::ArenaPush { span, .. }
+        | IrStmt::ArenaClear { span, .. }
+        | IrStmt::ArenaFill { span, .. }
         | IrStmt::ArenaGet { span, .. }
         | IrStmt::ArenaSet { span, .. }
         | IrStmt::PoolNew { span, .. }

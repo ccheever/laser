@@ -616,6 +616,23 @@ impl<'a> FnVerifier<'a> {
                         oct.add_range(lv, 0, i32::MAX as i128);
                     }
                 }
+                IrStmt::ArenaClear { arena, span } => {
+                    self.record_line(*span, oct);
+                    if let Some(&lv) = self.vmap.len_var.get(arena) {
+                        oct.forget(lv);
+                        oct.add_range(lv, 0, 0);
+                    }
+                }
+                IrStmt::ArenaFill { arena, count, value, span, .. } => {
+                    self.record_line(*span, oct);
+                    self.check_pure_expr(count, oct);
+                    self.check_pure_expr(value, oct);
+                    if let Some(&lv) = self.vmap.len_var.get(arena) {
+                        oct.forget(lv);
+                        // Runtime invariant (`rt_h.rs`): `LaserArena.len <= INT32_MAX`!
+                        oct.add_range(lv, 0, i32::MAX as i128);
+                    }
+                }
                 IrStmt::ArenaGet { dst, arena, index, unchecked, span, ..  } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(index, oct);

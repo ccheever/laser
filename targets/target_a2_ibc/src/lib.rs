@@ -113,6 +113,190 @@ mod tests {
         mb.finish()
     }
 
+    // @ref LLP 0029.000#summary — Step 14.1a: distinguish span overflow from valid span ending
+    // past buffer, preserving HeaderOverflow-before-HeaderBounds ordering even for zero stride.
+    #[test]
+    fn table_spans_preserve_overflow_and_bounds_errors() {
+        use super::ibc_header::{check_table_bounds, IbcErr, LaserError::Fail};
+        let limits = [0, 1, 2, 65535, 65536, u32::MAX - 1, u32::MAX];
+        for count in limits {
+            for stride in limits {
+                for off in limits {
+                    for total in limits {
+                        let span = u128::from(count) * u128::from(stride);
+                        let end = u128::from(off) + span;
+                        let expected = if span > u128::from(u32::MAX) {
+                            Err(Fail(IbcErr::HeaderOverflow as u32))
+                        } else if end > u128::from(total) {
+                            Err(Fail(IbcErr::HeaderBounds as u32))
+                        } else {
+                            Ok(end as u32)
+                        };
+                        assert_eq!(
+                            check_table_bounds(total, off, count, stride),
+                            expected,
+                            "total={total} off={off} count={count} stride={stride}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    fn check_boundary_case(code: Vec<u8>, handlers: Vec<ExceptionHandler>, valid: bool) {
+        let bytes = build_single_fn(2, code, handlers);
+        let expected = if valid { OracleOutcome::Accept } else { OracleOutcome::Reject };
+        assert_eq!(rust_staged_oracle(&bytes), expected);
+        let actual = run_laser_a2(&bytes);
+        assert_no_trap(&actual, "instruction boundary");
+        assert_eq!(actual.is_ok(), valid, "{actual:?}");
+    }
+
+    // @ref LLP 0029.000#summary — Step 14.1a packed 1-bit `pc_valid`: test starts and interior
+    // operand bytes across 31/32, 63/64, 8191/8192 boundaries, straddling last-inst interior jumps,
+    // exception-only functions, `try_end == code_len`, and all 3 packed Stage 2a flag bits!
+    #[test]
+    fn jumps_exception_handlers_and_stage2a_flag_bits() {
+        for pc in [30u16, 31, 32, 33, 63, 64, 8191, 8192] {
+            let mut prefix = vec![];
+            while prefix.len() % 3 != usize::from(pc) % 3 {
+                prefix.extend([Opcode::Ret as u8, 0]);
+            }
+            while prefix.len() < usize::from(pc) - 3 {
+                prefix.extend([Opcode::LoadI8 as u8, 0, 1]);
+            }
+            for delta in 0..=2 {
+                let target = pc + delta;
+                let [lo, hi] = target.to_le_bytes();
+                let mut code = vec![Opcode::Jmp as u8, lo, hi];
+                code.extend_from_slice(&prefix);
+                code.extend([Opcode::LoadI8 as u8, 0, 1, Opcode::Ret as u8, 0]);
+                check_boundary_case(code.clone(), vec![], delta == 0);
+
+                // Backwards jump from the final instruction.
+                code.truncate(usize::from(pc) + 3);
+                let [lo, hi] = (delta as i16 - 3).to_le_bytes();
+                code.extend([Opcode::Jmp as u8, lo, hi]);
+                code[1..3].copy_from_slice(&pc.to_le_bytes());
+                check_boundary_case(code, vec![], delta == 0);
+            }
+
+            let mut code = prefix;
+            code.extend([Opcode::LoadI8 as u8, 0, 1, Opcode::LoadI8 as u8, 0, 1]);
+            code.extend([Opcode::Ret as u8, 0]);
+            let at = u32::from(pc);
+            let end_pc = code.len() as u32;
+            for (try_start, try_end, handler_pc, valid) in [
+                (0, at, at, true),
+                (at, end_pc, at + 3, true), // try_end == code_len
+                (at + 1, at + 3, at + 3, false),
+                (0, at + 1, at + 3, false),
+                (0, at, at + 2, false),
+            ] {
+                let handler = ExceptionHandler { try_start, try_end, handler_pc, exc_reg: 1, pad: 0 };
+                check_boundary_case(code.clone(), vec![handler], valid);
+            }
+        }
+
+        // Straddling last instruction: `last_pc = 30` (word 0), 3-byte `Jmp` -> `code_len = 33` (word 1)!
+        // Jumping to interior byte `32` (word 1 >= pc_valid.len) MUST be rejected!
+        {
+            let mut code = Vec::new();
+            for _ in 0..10 {
+                code.extend([Opcode::LoadI8 as u8, 0, 1]); // 30 bytes
+            }
+            // pc = 30: Jmp +2 -> target 32 (interior byte of this Jmp instruction in word 1!)
+            code.extend([Opcode::Jmp as u8, 2, 0]);
+            assert_eq!(code.len(), 33);
+            check_boundary_case(code, vec![], false);
+        }
+
+        // Verify all 3 packed Stage 2a bits (`has_jumps` bit 29, `has_closures` bit 30, `needs_types` bit 31)
+        // survive BOTH early-return (straight-line) and normal-return paths!
+        {
+            let mut mb = ModuleBuilder::new();
+            let n0 = mb.intern_string("main");
+            let n1 = mb.intern_string("child");
+            // fn 1: straight-line leaf (no jumps, no closures, no types)
+            let f1 = mb.add_function(FuncBuild {
+                name_str: n1,
+                num_regs: 2,
+                num_params: 0,
+                num_ics: 0,
+                num_upvalues: 0,
+                flags: 0,
+                code: vec![Opcode::RetUndef as u8],
+                handlers: vec![],
+            });
+            // fn 0: straight-line with NewClosure0_8 -> MUST set has_closures (bit 30) & needs_types (bit 31), has_jumps=0!
+            let f0 = mb.add_function(FuncBuild {
+                name_str: n0,
+                num_regs: 2,
+                num_params: 0,
+                num_ics: 0,
+                num_upvalues: 0,
+                flags: 0,
+                code: vec![Opcode::NewClosure0_8 as u8, 0, f1 as u8, Opcode::RetUndef as u8],
+                handlers: vec![],
+            });
+            // fn 2: jumps + NewCell -> MUST set has_jumps (bit 29) & needs_types (bit 31), has_closures=0!
+            let f2 = mb.add_function(FuncBuild {
+                name_str: n1,
+                num_regs: 2,
+                num_params: 0,
+                num_ics: 0,
+                num_upvalues: 0,
+                flags: 0,
+                code: vec![
+                    Opcode::NewCell as u8, 0, 1,
+                    Opcode::Jmp8 as u8, 2,
+                    Opcode::RetUndef as u8,
+                ],
+                handlers: vec![],
+            });
+            mb.set_entry(f0 as u32);
+            let bytes = mb.finish();
+            let hdr_h = super::ibc_header::verify_ibc_header(&bytes).unwrap();
+            let hdr = super::ibc_decode::IbcHeaderView {
+                flags: hdr_h.flags,
+                num_strings: hdr_h.num_strings,
+                num_consts: hdr_h.num_consts,
+                num_functions: hdr_h.num_functions,
+                num_exc: hdr_h.num_exc,
+                num_obj_tmpls: hdr_h.num_obj_tmpls,
+                num_arr_tmpls: hdr_h.num_arr_tmpls,
+                entry_func: hdr_h.entry_func,
+                strings_off: hdr_h.strings_off,
+                consts_off: hdr_h.consts_off,
+                funcs_off: hdr_h.funcs_off,
+                code_off: hdr_h.code_off,
+                code_len: hdr_h.code_len,
+                exc_off: hdr_h.exc_off,
+                obj_tmpls_off: hdr_h.obj_tmpls_off,
+                arr_tmpls_off: hdr_h.arr_tmpls_off,
+                funcs_end: hdr_h.funcs_end,
+                cap_manifest_off: hdr_h.cap_manifest_off,
+            };
+            let p0 = super::ibc_decode::verify_function_stage2a(&bytes, &hdr, f0 as u32).unwrap();
+            let p1 = super::ibc_decode::verify_function_stage2a(&bytes, &hdr, f1 as u32).unwrap();
+            let p2 = super::ibc_decode::verify_function_stage2a(&bytes, &hdr, f2 as u32).unwrap();
+            assert_eq!(((p0 >> 29) & 7), 0b110, "straight-line closure must preserve has_closures+needs_types: {p0:#x}");
+            assert_eq!(((p1 >> 29) & 7), 0b000, "plain leaf must have 0 flags: {p1:#x}");
+            assert_eq!(((p2 >> 29) & 7), 0b101, "jump+cell must preserve has_jumps+needs_types: {p2:#x}");
+        }
+    }
+
+    #[test]
+    fn decoder_checks_both_extra_operands_in_order() {
+        use super::ibc_header::IbcErr;
+        for (atom, error) in [(0, IbcErr::InstIc), (1, IbcErr::InstStr)] {
+            let code = vec![Opcode::GetById8 as u8, 0, 1, atom, 0, Opcode::Ret as u8, 0];
+            let bytes = build_single_fn(2, code, vec![]);
+            assert_eq!(rust_staged_oracle(&bytes), OracleOutcome::Reject);
+            assert_eq!(run_laser_a2(&bytes), Err(LaserError::Fail(error as u32)));
+        }
+    }
+
     /// Build a corpus of real `.ibc` modules compiled directly by `ibex-compile` (live `ibex3`!)
     /// spanning arithmetic loops, branches, objects, arrays, exceptions, string ops, and recursion.
     fn build_real_compiled_ibc_corpus() -> Vec<(&'static str, Vec<u8>)> {

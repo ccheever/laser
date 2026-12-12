@@ -74,11 +74,14 @@ impl<'a> PilotState<'a> {
                 ..
             } => {
                 let budget = self.eval_int(budget_bytes, f, env)?.max(0) as usize;
-                let (sz, _) = ty_size_align(*elem, &self.module.records);
+                let (sz, al) = ty_size_align(*elem, &self.module.records);
+                let sz = (sz as usize).max(1);
+                let al = (al as usize).max(1);
+                let stride = (sz + al - 1) & !(al - 1);
                 env[dst.0 as usize] = Val::Arena {
                     items: Vec::new(),
                     budget_bytes: budget,
-                    elem_bytes: (sz as usize).max(1),
+                    elem_bytes: stride,
                 };
                 Ok(true)
             }
@@ -108,6 +111,75 @@ impl<'a> PilotState<'a> {
                             new_arena_len = Some(items.len() as i128);
                             true
                         }
+                    }
+                    _ => false,
+                };
+                if self.is_tracked_len(f, *arena) {
+                    if let Some(nl) = new_arena_len {
+                        self.record_int(nl);
+                    }
+                }
+                if let Some(d) = dst {
+                    env[d.0 as usize] = Val::Bool(ok);
+                }
+                Ok(true)
+            }
+            IrStmt::ArenaClear { arena, .. } => {
+                if let Val::Arena { items, .. } = &mut env[arena.0 as usize] {
+                    items.clear();
+                }
+                // `ArenaClear` lowers to Lean `(flen lv 0)` which consumes zero oracle steps!
+                Ok(true)
+            }
+            IrStmt::ArenaFill {
+                dst,
+                arena,
+                count,
+                value,
+                ..
+            } => {
+                let n_i = if self.trace.is_some() && trace_sched::expr_has_trap_site(count) {
+                    self.eval_int_traced(count, f, env)?
+                } else {
+                    self.eval_int(count, f, env)?
+                };
+                let v = if self.trace.is_some() && trace_sched::expr_has_trap_site(value) {
+                    self.eval_pure_traced(value, f, env)?
+                } else {
+                    self.eval_pure(value, f, env, None)?
+                };
+                let mut new_arena_len = None;
+                let ok = match &mut env[arena.0 as usize] {
+                    Val::Arena {
+                        items,
+                        budget_bytes,
+                        elem_bytes,
+                    } => {
+                        let ok = if n_i < 0 || n_i > (i32::MAX as i128) {
+                            false
+                        } else {
+                            let n = n_i as usize;
+                            match n.checked_mul(*elem_bytes) {
+                                None => false,
+                                Some(need_bytes)
+                                    if *budget_bytes != 0 && need_bytes > *budget_bytes =>
+                                {
+                                    false
+                                }
+                                Some(_) => {
+                                    let mut next = Vec::new();
+                                    if next.try_reserve_exact(n).is_err() {
+                                        false
+                                    } else {
+                                        next.resize(n, v);
+                                        *items = next;
+                                        true
+                                    }
+                                }
+                            }
+                        };
+                        new_arena_len = Some(items.len() as i128);
+                        ok
                     }
                     _ => false,
                 };

@@ -136,25 +136,16 @@ pub record FuncMetaView {
 }
 
 /// Overflow-safe table range check: `off + count * stride <= total`.
+/// @ref LLP 0029.000#summary — Step 14.1a simplified table-bounds check preserving overflow-before-bounds order
 pub fn check_table_bounds(in total: u32, in off: u32, in count: u32, in stride: u32) -> u32
   facets: no_gc, fail[IbcErr]
 {
-  let total64: u64 = as_u64(total)
-  let off64: u64 = as_u64(off)
-  let count64: u64 = as_u64(count)
-  let stride64: u64 = as_u64(stride)
-  let span64: u64 = count64 *% stride64
+  let span64: u64 = as_u64(count) *% as_u64(stride)
   if span64 > as_u64(U32_MAX) {
     fail IbcErr.HeaderOverflow
   }
-  if off64 > total64 {
-    fail IbcErr.HeaderBounds
-  }
-  if span64 > (total64 -% off64) {
-    fail IbcErr.HeaderBounds
-  }
-  let end64: u64 = off64 +% span64
-  if end64 > total64 {
+  let end64: u64 = as_u64(off) +% span64
+  if end64 > as_u64(total) {
     fail IbcErr.HeaderBounds
   }
   return as_u32(end64)

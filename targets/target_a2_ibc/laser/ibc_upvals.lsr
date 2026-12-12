@@ -5,7 +5,7 @@
 // Strict acyclic 7-module DAG:
 //   `std.utf8 -> ibc_manifest -> ibc_header -> ibc_decode -> ibc_types -> ibc_cfg -> ibc_upvals`
 //
-// @ref LLP 0027.000#summary — Step 12.0c ibc_upvals split keeping every A2 module < 1,200 LOC
+// @ref LLP 0027.000#summary — Step 12.0c ibc_upvals split keeping every A2 module under the 1,500-LOC cap
 
 use ibc_header.{IbcErr, IbcHeaderView, FuncMetaView, U32_MAX, verify_ibc_header, decode_func_meta}
 use ibc_decode.{OPCODE_ROM, verify_function_stage2a}

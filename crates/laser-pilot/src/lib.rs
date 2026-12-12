@@ -1119,6 +1119,8 @@ impl<'a> PilotState<'a> {
                 | IrStmt::V128AllAscii { .. }
                 | IrStmt::ArenaNew { .. }
                 | IrStmt::ArenaPush { .. }
+                | IrStmt::ArenaClear { .. }
+                | IrStmt::ArenaFill { .. }
                 | IrStmt::ArenaGet { .. }
                 | IrStmt::ArenaSet { .. }
                 | IrStmt::PoolNew { .. }

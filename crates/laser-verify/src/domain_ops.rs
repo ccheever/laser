@@ -273,7 +273,9 @@ pub(crate) fn collect_modified_vars(stmts: &[IrStmt], vmap: &VarMap) -> Vec<usiz
                         push_uniq(out, v);
                     }
                 }
-                IrStmt::ArenaPush { arena, .. } => {
+                IrStmt::ArenaPush { arena, .. }
+                | IrStmt::ArenaClear { arena, .. }
+                | IrStmt::ArenaFill { arena, .. } => {
                     if let Some(&v) = vmap.len_var.get(arena) {
                         push_uniq(out, v);
                     }
