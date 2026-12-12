@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 fn main() {
-    let mods = ["ibc_header", "ibc_decode", "ibc_cfg"];
+    let mods = ["ibc_manifest", "ibc_header", "ibc_decode", "ibc_cfg"];
     for m in mods {
         println!("cargo:rerun-if-changed=generated/{m}.c");
         println!("cargo:rerun-if-changed=generated/{m}.h");

@@ -1,33 +1,36 @@
-// Target A2 (`LLP 0014 §2`, `LLP 0023.000 Step 8.2`): Stage 2b intraprocedural CFG reachability
-// & full 256-register type lattice verifier exercising BOTH Tier-2 `Pool[BlockState]` +
-// generational `Handle[BlockState]` AND `Arena[T]` worklist/handlers, auto-dropped on both ok
-// and fail exits via explicit `TypedIR` `DropLocal`!
+// Target A2 (`LLP 0014 §2`, `LLP 0024.000 Step 9.2a`): Stage 2b intraprocedural CFG reachability
+// & bounded leader-indexed full-256-register type lattice verifier!
 //
-// Enumerated Stage 2b intraprocedural lattice (`LLP 0023.000 §1 Step 8.2`):
-// - Tracks full 256-register bitmasks (`Mask256`: `r0..r255`, zero silent drops above r63!) for
-//   `cell_mask`, `obj_mask`, `closure_mask`, and `conflict_mask` across unconditional jumps,
-//   conditional branches (including `IterNext`/`IterNext8` done-branch cell preservation!),
-//   fallthrough edges, and catchable exception-handler CFG edges (`op_can_throw_catchable`).
-// - Enforces `ibex-bc` intraprocedural heap-operand invariants on all reachable paths:
-//   * `LoadCell` (0x54) / `StoreCell` (0x55): cell operand MUST be `Cell` (never non-cell or Conflict)
-//   * `PutOwnBySlot` (0x4C): object operand MUST be `Object` (`NewObject` / `NewObjectWithBuffer*` / `NewObjectWithProto`)
-//   * `SetClosureUpval` (0x51): closure operand MUST be `Closure`; captured val MUST NOT be `Conflict`
-//   * `NewRestArray` (0x5F): frame slice `start..num_regs` MUST NOT leak `Cell` or `Conflict`
-//   * `Call` (0x56) / `Construct` (0x57): call window `base..base+2+argc` MUST NOT leak `Cell` or `Conflict`
-//   * `CallBuiltin` (0x58): arg window `base..base+argc` (and `0..num_regs` for `bid == 415`) MUST NOT leak `Cell` or `Conflict`
-//   * `IterNext` (0x93) / `IterNext8` (0x94): taken `done` branch preserves pre-write `dst` (never clears `Cell`!); fallthrough clears `dst`
-//   * General JS-value ops: uses exact `OPCODE_ROM` bit 27 (`DST_WRITE`) & bit 28 (`DST_READ`) across all 148 opcodes (zero silent drops!)
-// - Deferred explicitly to Phase 9+ (`LLP 0023.000 §2`): inter-procedural `UpvalDemands`
-//   (`inst.upval_type` / cross-fn `inst.cell_type`), per-closure `nuv` / `inst.closure_uninit`,
-//   and `CallBuiltin(405)` `ConstStr` `inst.cap_resolve`.
+// Architecture (`LLP 0024.000 Step 9.2a`):
+// - Replaces the Phase 8 per-bytecode-byte `Pool[BlockState]` with basic-block-leader-indexed
+//   flat `Arena[RegSlot]` (`num_leaders * meta.num_regs <= 524_288` slots = `4 MiB` max, checked
+//   PRE-ALLOCATION with explicit `IbcErr.FuncTooLarge`!).
+// - Compact 8-byte `RegSlot { tag: u8, nuv: u8, pad0: u8, pad1: u8, aux: u32 }` per register:
+//   * `TAG_ANY` (0)
+//   * `TAG_CELL` (1)
+//   * `TAG_OBJECT` (2)
+//   * `TAG_CLOSURE` (3): `nuv` = allocated closure upval slots, `aux` = `fn_id`
+//   * `TAG_CONFLICT` (4)
+//   * `TAG_CONST_STR` (5): `aux` = string pool `sid` (pinned 1-to-1 to `verify_core.rs::join_reg_type_core`)
+// - Enforces all intraprocedural invariants across all 256 registers (`r0..r255`):
+//   * `LoadCell` / `StoreCell` (`Cell`), `PutOwnBySlot` (`Object`), `SetClosureUpval` (`Closure` + `uv_idx < nuv`!)
+//   * `CallBuiltin(405)` (`HostCapResolve`): `ConstStr` operands + `package_str` match + surrogate-aware UTF-16LE<->UTF-8 `CapManifest` lookup!
+//   * `NewRestArray` (`start..num_regs`), `Call`/`Construct` (`base..base+2+argc`), `CallBuiltin` (`base..base+argc`, incl. `415` `0..num_regs`)
+//   * `IterNext`/`IterNext8` taken `done` branch preserves pre-write `dst` (never clears `Cell`!)
+//   * Pre-write exception-handler CFG edges (`op_can_throw_catchable`, `exc_reg` cleared on handler entry)
+//   * Exact `OPCODE_ROM` bit 27 (`DST_WRITE`), bit 28 (`DST_READ`), bit 29 (`CAN_THROW`) across all 148 opcodes
+// - Deferred explicitly to Phase 10 (`9.2b`): `inst.closure_uninit` (`cell_init` bitset) and
+//   inter-procedural `UpvalDemands` (`inst.upval_type` / cross-fn `inst.cell_type`).
 //
 // @ref LLP 0014#milestone-a2-first-real-target--ibex-bc-ibc-bytecode-verifier-tier-2-container--arenapool-prove-it — Stage 2b CFG verifier
 
-use ibc_header.{IbcErr, IbcHeaderView, FuncMetaView, U32_LOW31_MASK, verify_ibc_header, decode_func_meta}
+use ibc_manifest.{cap_manifest_contains}
+use ibc_header.{IbcErr, IbcHeaderView, FuncMetaView, U32_MAX, U32_LOW31_MASK, verify_ibc_header, decode_func_meta}
 use ibc_decode.{ExcHandler, lookup_opcode_desc, check_jump_target, collect_func_exc_handlers, verify_function_stage2a}
 
 const OP_RET: u32 = 0x00
 const OP_MOV: u32 = 0x02
+const OP_LOAD_STR: u32 = 0x0B
 const OP_NEW_OBJECT: u32 = 0x40
 const OP_NEW_OBJECT_BUF: u32 = 0x41
 const OP_PUT_OWN_BY_SLOT: u32 = 0x4C
@@ -43,6 +46,8 @@ const OP_CALL_BUILTIN: u32 = 0x58
 const OP_NEW_CLOSURE1: u32 = 0x59
 const OP_NEW_REST_ARRAY: u32 = 0x5F
 const OP_THROW: u32 = 0x60
+const OP_LOAD_STR8: u32 = 0x72
+const OP_LOAD_STR16: u32 = 0x73
 const OP_NEW_OBJECT_BUF8: u32 = 0x86
 const OP_NEW_CLOSURE0: u32 = 0x89
 const OP_NEW_CLOSURE0_8: u32 = 0x8A
@@ -51,224 +56,104 @@ const OP_NEW_CLOSURE1_8: u32 = 0x8C
 const OP_GET_UPVALS: u32 = 0x8D
 const OP_ITER_NEXT: u32 = 0x93
 const OP_ITER_NEXT8: u32 = 0x94
+
+const TAG_ANY: u8 = 0
+const TAG_CELL: u8 = 1
+const TAG_OBJECT: u8 = 2
+const TAG_CLOSURE: u8 = 3
+const TAG_CONFLICT: u8 = 4
+const TAG_CONST_STR: u8 = 5
+
 const CFG_ARENA_BUDGET: u32 = 0x0040_0000
+const MAX_LEADER_REG_SLOTS: u32 = 524288
+const MAX_CFG_STEPS: u32 = 1000000
 
-/// Full 256-bit register bitset covering every `.ibc` frame register `r0..r255`.
-pub record Mask256 {
-  w0: u64
-  w1: u64
-  w2: u64
-  w3: u64
+/// Compact 8-byte per-register abstract type slot (exact layout: `tag@0, nuv@1, pad0@2, pad1@3, aux@4..8`).
+pub record RegSlot {
+  tag: u8
+  nuv: u8
+  pad0: u8
+  pad1: u8
+  aux: u32
 }
 
-pub record BlockState {
-  visited: u32
-  cell_mask: Mask256
-  obj_mask: Mask256
-  closure_mask: Mask256
-  conflict_mask: Mask256
-}
-
-fn mask256_zero() -> Mask256
+fn slot_any() -> RegSlot
   facets: no_gc
 {
-  return Mask256(w0: 0, w1: 0, w2: 0, w3: 0)
+  return RegSlot(tag: TAG_ANY, nuv: 0, pad0: 0, pad1: 0, aux: 0)
 }
 
-fn mask256_test(in m: Mask256, in reg: u32) -> bool
+fn slot_cell() -> RegSlot
   facets: no_gc
 {
-  if reg >= 256 {
-    return false
+  return RegSlot(tag: TAG_CELL, nuv: 0, pad0: 0, pad1: 0, aux: 0)
+}
+
+fn slot_obj() -> RegSlot
+  facets: no_gc
+{
+  return RegSlot(tag: TAG_OBJECT, nuv: 0, pad0: 0, pad1: 0, aux: 0)
+}
+
+fn slot_conflict() -> RegSlot
+  facets: no_gc
+{
+  return RegSlot(tag: TAG_CONFLICT, nuv: 0, pad0: 0, pad1: 0, aux: 0)
+}
+
+fn slot_const_str(in sid: u32) -> RegSlot
+  facets: no_gc
+{
+  return RegSlot(tag: TAG_CONST_STR, nuv: 0, pad0: 0, pad1: 0, aux: sid)
+}
+
+fn slot_closure(in fn_id: u32, in nuv: u8) -> RegSlot
+  facets: no_gc
+{
+  return RegSlot(tag: TAG_CLOSURE, nuv: nuv, pad0: 0, pad1: 0, aux: fn_id)
+}
+
+fn slot_is_cell_or_conflict(in s: RegSlot) -> bool
+  facets: no_gc
+{
+  return (s.tag == TAG_CELL) || (s.tag == TAG_CONFLICT)
+}
+
+fn slot_eq(in a: RegSlot, in b: RegSlot) -> bool
+  facets: no_gc
+{
+  return (a.tag == b.tag) && (a.nuv == b.nuv) && (a.aux == b.aux)
+}
+
+/// Monotone lattice join pinned 1-to-1 to `ibex-bc/src/verify_core.rs::join_reg_type_core` (lines 872-960).
+fn join_reg_slot(in a: RegSlot, in b: RegSlot) -> RegSlot
+  facets: no_gc
+{
+  if (a.tag == TAG_CONFLICT) || (b.tag == TAG_CONFLICT) {
+    return slot_conflict()
   }
-  let sh: u64 = as_u64(reg & 63)
-  let bit: u64 = as_u64(1) << sh
-  let word: u32 = reg >> 6
-  if word == 0 {
-    return (m.w0 & bit) != 0
+  if (a.tag == TAG_CELL) && (b.tag == TAG_CELL) {
+    return slot_cell()
   }
-  if word == 1 {
-    return (m.w1 & bit) != 0
+  if (a.tag == TAG_CELL) || (b.tag == TAG_CELL) {
+    return slot_conflict()
   }
-  if word == 2 {
-    return (m.w2 & bit) != 0
+  if (a.tag == TAG_CLOSURE) && (b.tag == TAG_CLOSURE) {
+    if (a.aux == b.aux) && (a.nuv == b.nuv) {
+      return a
+    }
+    return slot_any()
   }
-  return (m.w3 & bit) != 0
-}
-
-fn mask256_set(in m: Mask256, in reg: u32) -> Mask256
-  facets: no_gc
-{
-  if reg >= 256 {
-    return m
+  if (a.tag == TAG_OBJECT) && (b.tag == TAG_OBJECT) {
+    return slot_obj()
   }
-  let sh: u64 = as_u64(reg & 63)
-  let bit: u64 = as_u64(1) << sh
-  let word: u32 = reg >> 6
-  if word == 0 {
-    return Mask256(w0: m.w0 | bit, w1: m.w1, w2: m.w2, w3: m.w3)
+  if (a.tag == TAG_CONST_STR) && (b.tag == TAG_CONST_STR) {
+    if a.aux == b.aux {
+      return a
+    }
+    return slot_any()
   }
-  if word == 1 {
-    return Mask256(w0: m.w0, w1: m.w1 | bit, w2: m.w2, w3: m.w3)
-  }
-  if word == 2 {
-    return Mask256(w0: m.w0, w1: m.w1, w2: m.w2 | bit, w3: m.w3)
-  }
-  return Mask256(w0: m.w0, w1: m.w1, w2: m.w2, w3: m.w3 | bit)
-}
-
-fn mask256_clear(in m: Mask256, in reg: u32) -> Mask256
-  facets: no_gc
-{
-  if reg >= 256 {
-    return m
-  }
-  let sh: u64 = as_u64(reg & 63)
-  let nbit: u64 = ~(as_u64(1) << sh)
-  let word: u32 = reg >> 6
-  if word == 0 {
-    return Mask256(w0: m.w0 & nbit, w1: m.w1, w2: m.w2, w3: m.w3)
-  }
-  if word == 1 {
-    return Mask256(w0: m.w0, w1: m.w1 & nbit, w2: m.w2, w3: m.w3)
-  }
-  if word == 2 {
-    return Mask256(w0: m.w0, w1: m.w1, w2: m.w2 & nbit, w3: m.w3)
-  }
-  return Mask256(w0: m.w0, w1: m.w1, w2: m.w2, w3: m.w3 & nbit)
-}
-
-fn mask256_or(in a: Mask256, in b: Mask256) -> Mask256
-  facets: no_gc
-{
-  return Mask256(w0: a.w0 | b.w0, w1: a.w1 | b.w1, w2: a.w2 | b.w2, w3: a.w3 | b.w3)
-}
-
-fn mask256_and(in a: Mask256, in b: Mask256) -> Mask256
-  facets: no_gc
-{
-  return Mask256(w0: a.w0 & b.w0, w1: a.w1 & b.w1, w2: a.w2 & b.w2, w3: a.w3 & b.w3)
-}
-
-fn mask256_xor(in a: Mask256, in b: Mask256) -> Mask256
-  facets: no_gc
-{
-  return Mask256(w0: a.w0 ^ b.w0, w1: a.w1 ^ b.w1, w2: a.w2 ^ b.w2, w3: a.w3 ^ b.w3)
-}
-
-fn mask256_not(in a: Mask256) -> Mask256
-  facets: no_gc
-{
-  return Mask256(w0: ~a.w0, w1: ~a.w1, w2: ~a.w2, w3: ~a.w3)
-}
-
-fn mask256_ne(in a: Mask256, in b: Mask256) -> bool
-  facets: no_gc
-{
-  return (a.w0 != b.w0) || (a.w1 != b.w1) || (a.w2 != b.w2) || (a.w3 != b.w3)
-}
-
-fn is_reg_cell_or_conflict(in st: BlockState, in reg: u32) -> bool
-  facets: no_gc
-{
-  return mask256_test(m: st.cell_mask, reg: reg) || mask256_test(m: st.conflict_mask, reg: reg)
-}
-
-fn clear_reg_type(in st: BlockState, in reg: u32) -> BlockState
-  facets: no_gc
-{
-  return BlockState(
-    visited: st.visited,
-    cell_mask: mask256_clear(m: st.cell_mask, reg: reg),
-    obj_mask: mask256_clear(m: st.obj_mask, reg: reg),
-    closure_mask: mask256_clear(m: st.closure_mask, reg: reg),
-    conflict_mask: mask256_clear(m: st.conflict_mask, reg: reg),
-  )
-}
-
-fn set_reg_cell(in st: BlockState, in reg: u32) -> BlockState
-  facets: no_gc
-{
-  let c: BlockState = clear_reg_type(st: st, reg: reg)
-  return BlockState(
-    visited: c.visited,
-    cell_mask: mask256_set(m: c.cell_mask, reg: reg),
-    obj_mask: c.obj_mask,
-    closure_mask: c.closure_mask,
-    conflict_mask: c.conflict_mask,
-  )
-}
-
-fn set_reg_obj(in st: BlockState, in reg: u32) -> BlockState
-  facets: no_gc
-{
-  let c: BlockState = clear_reg_type(st: st, reg: reg)
-  return BlockState(
-    visited: c.visited,
-    cell_mask: c.cell_mask,
-    obj_mask: mask256_set(m: c.obj_mask, reg: reg),
-    closure_mask: c.closure_mask,
-    conflict_mask: c.conflict_mask,
-  )
-}
-
-fn set_reg_closure(in st: BlockState, in reg: u32) -> BlockState
-  facets: no_gc
-{
-  let c: BlockState = clear_reg_type(st: st, reg: reg)
-  return BlockState(
-    visited: c.visited,
-    cell_mask: c.cell_mask,
-    obj_mask: c.obj_mask,
-    closure_mask: mask256_set(m: c.closure_mask, reg: reg),
-    conflict_mask: c.conflict_mask,
-  )
-}
-
-fn set_reg_conflict(in st: BlockState, in reg: u32) -> BlockState
-  facets: no_gc
-{
-  let c: BlockState = clear_reg_type(st: st, reg: reg)
-  return BlockState(
-    visited: c.visited,
-    cell_mask: c.cell_mask,
-    obj_mask: c.obj_mask,
-    closure_mask: c.closure_mask,
-    conflict_mask: mask256_set(m: c.conflict_mask, reg: reg),
-  )
-}
-
-/// Monotone CFG join of two abstract 256-register `BlockState`s:
-/// - `Cell` merged with any non-`Cell` enters absorbing `Conflict`!
-/// - `Object` / `Closure` preserved iff BOTH predecessors agree (otherwise degrades to `Any`).
-fn join_block_state(in prev: BlockState, in inc: BlockState) -> BlockState
-  facets: no_gc
-{
-  if prev.visited == 0 {
-    return BlockState(
-      visited: 1,
-      cell_mask: inc.cell_mask,
-      obj_mask: inc.obj_mask,
-      closure_mask: inc.closure_mask,
-      conflict_mask: inc.conflict_mask,
-    )
-  }
-  let cell_disagree: Mask256 = mask256_xor(a: prev.cell_mask, b: inc.cell_mask)
-  let new_conflict: Mask256 = mask256_or(a: mask256_or(a: prev.conflict_mask, b: inc.conflict_mask), b: cell_disagree)
-  let not_conf: Mask256 = mask256_not(a: new_conflict)
-  return BlockState(
-    visited: 1,
-    cell_mask: mask256_and(a: mask256_and(a: prev.cell_mask, b: inc.cell_mask), b: not_conf),
-    obj_mask: mask256_and(a: mask256_and(a: prev.obj_mask, b: inc.obj_mask), b: not_conf),
-    closure_mask: mask256_and(a: mask256_and(a: prev.closure_mask, b: inc.closure_mask), b: not_conf),
-    conflict_mask: new_conflict,
-  )
-}
-
-fn block_state_changed(in a: BlockState, in b: BlockState) -> bool
-  facets: no_gc
-{
-  return (a.visited != b.visited) || mask256_ne(a: a.cell_mask, b: b.cell_mask) || mask256_ne(a: a.obj_mask, b: b.obj_mask) || mask256_ne(a: a.closure_mask, b: b.closure_mask) || mask256_ne(a: a.conflict_mask, b: b.conflict_mask)
+  return slot_any()
 }
 
 fn read_jump_rel(in bytes: Slice[u8], in ins_abs: u32, in kind: u32, in off: u32) -> i32
@@ -287,14 +172,34 @@ fn read_jump_rel(in bytes: Slice[u8], in ins_abs: u32, in kind: u32, in off: u32
   return bytes.read_i32_le(p)
 }
 
-/// Check that no register in `[lo, hi)` holds `Cell` or `Conflict` (used for frame windows:
-/// `NewRestArray`, `Call`, `Construct`, `CallBuiltin`, and `CallBuiltin(415)` `CallSuperForward`).
-fn check_js_val_range(in st: BlockState, in lo: u32, in hi: u32) -> u32
+fn get_cur_reg(in cur_regs: Arena[RegSlot], in r: u32) -> RegSlot
+  facets: no_gc, fail[IbcErr]
+{
+  if r >= cur_regs.len {
+    fail IbcErr.InstReg
+  }
+  return cur_regs.get(r)
+}
+
+fn set_cur_reg(inout cur_regs: Arena[RegSlot], in r: u32, in val: RegSlot) -> u32
+  facets: no_gc, fail[IbcErr]
+{
+  if r >= cur_regs.len {
+    fail IbcErr.InstReg
+  }
+  cur_regs.set(r, val)
+  return 0
+}
+
+fn check_js_val_range_slots(in cur_regs: Arena[RegSlot], in lo: u32, in hi: u32) -> u32
   facets: fuel, no_gc, fail[IbcErr]
 {
   var r: u32 = lo
   while r < hi {
-    if is_reg_cell_or_conflict(st: st, reg: r) {
+    if r >= cur_regs.len {
+      fail IbcErr.InstReg
+    }
+    if slot_is_cell_or_conflict(cur_regs.get(r)) {
       fail IbcErr.CfgTypeConflict
     }
     r = r +% 1
@@ -302,33 +207,568 @@ fn check_js_val_range(in st: BlockState, in lo: u32, in hi: u32) -> u32
   return 0
 }
 
-/// Join `inc` into the pooled `BlockState` at `tgt_pc` and enqueue `tgt_pc` on change.
-fn join_and_enqueue(
-  inout states: Pool[BlockState],
-  in pc_handles: Arena[Handle[BlockState]],
-  inout worklist: Arena[u32],
-  in tgt_pc: u32,
-  in inc: BlockState,
+/// Mark `pc` as a basic-block leader inside `pc_to_leader` if not yet marked; returns updated `num_leaders`.
+fn mark_leader_pc(
+  inout pc_to_leader: Arena[u32],
+  in pc: u32,
+  in num_leaders: u32,
 ) -> u32
   facets: no_gc, fail[IbcErr]
 {
-  if tgt_pc >= pc_handles.len {
+  if pc >= pc_to_leader.len {
     fail IbcErr.InstJumpTarget
   }
-  let th: Handle[BlockState] = pc_handles.get(tgt_pc)
-  let prev_t: BlockState = states.get(th)
-  let joined_t: BlockState = join_block_state(prev: prev_t, inc: inc)
-  if block_state_changed(a: prev_t, b: joined_t) {
-    states.update(th, joined_t)
-    let ok_p: bool = worklist.push(tgt_pc)
+  if pc_to_leader.get(pc) == U32_MAX {
+    pc_to_leader.set(pc, num_leaders)
+    return num_leaders +% 1
+  }
+  return num_leaders
+}
+
+/// Compute basic-block leaders (`pc == 0`, jump targets, exception handler PCs, and branch fallthroughs).
+/// Returns `num_leaders`.
+fn discover_leaders(
+  in bytes: Slice[u8],
+  in code_base: u32,
+  in code_len: u32,
+  in handlers: Arena[ExcHandler],
+  inout pc_to_leader: Arena[u32],
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  var init_i: u32 = 0
+  while init_i < code_len {
+    let ok_p: bool = pc_to_leader.push(U32_MAX)
     if !ok_p { fail IbcErr.ArenaOom }
+    init_i = init_i +% 1
+  }
+  if pc_to_leader.len == 0 {
+    return 0
+  }
+  var num_leaders: u32 = try mark_leader_pc(pc_to_leader: pc_to_leader, pc: 0, num_leaders: 0)
+
+  var pc: u32 = 0
+  while pc < code_len {
+    let ins_abs: u32 = code_base +% pc
+    if ins_abs >= bytes.len { fail IbcErr.InstTruncated }
+    let op: u32 = as_u32(bytes.at(ins_abs))
+    let desc: u32 = lookup_opcode_desc(op)
+    let blen: u32 = desc & 15
+    if (blen == 0) || (blen > (code_len -% pc)) || (blen > (bytes.len - ins_abs)) {
+      fail IbcErr.InstTruncated
+    }
+    let e1k: u32 = (desc >> 11) & 31
+    let e1o: u32 = (desc >> 16) & 7
+    let e2k: u32 = (desc >> 19) & 31
+    let e2o: u32 = (desc >> 24) & 7
+    var has_jmp: bool = false
+    var jmp_tgt: u32 = 0
+    if (e1k >= 15) && (e1k <= 17) {
+      let rel: i32 = read_jump_rel(bytes: bytes, ins_abs: ins_abs, kind: e1k, off: e1o)
+      jmp_tgt = check_jump_target(src_pc: pc, rel: rel, code_len: code_len)
+      has_jmp = true
+    } else if (e2k >= 15) && (e2k <= 17) {
+      let rel: i32 = read_jump_rel(bytes: bytes, ins_abs: ins_abs, kind: e2k, off: e2o)
+      jmp_tgt = check_jump_target(src_pc: pc, rel: rel, code_len: code_len)
+      has_jmp = true
+    }
+    if has_jmp {
+      num_leaders = try mark_leader_pc(pc_to_leader: pc_to_leader, pc: jmp_tgt, num_leaders: num_leaders)
+      let next_pc: u32 = pc +% blen
+      let is_term: u32 = (desc >> 4) & 1
+      if (is_term == 0) && (next_pc < code_len) {
+        num_leaders = try mark_leader_pc(pc_to_leader: pc_to_leader, pc: next_pc, num_leaders: num_leaders)
+      }
+    }
+    pc = pc +% blen
+  }
+
+  var hi: u32 = 0
+  while hi < handlers.len {
+    let eh: ExcHandler = handlers.get(hi)
+    num_leaders = try mark_leader_pc(pc_to_leader: pc_to_leader, pc: eh.handler_pc, num_leaders: num_leaders)
+    hi = hi +% 1
+  }
+  return num_leaders
+}
+
+/// Join `cur_regs` into leader at `tgt_pc` inside flat `leader_regs` (`num_leaders * num_regs`)
+/// and enqueue `tgt_pc` into `worklist` iff state changed and not already queued.
+fn join_into_leader(
+  in tgt_pc: u32,
+  in num_regs: u32,
+  in pc_to_leader: Arena[u32],
+  in cur_regs: Arena[RegSlot],
+  inout leader_regs: Arena[RegSlot],
+  inout leader_visited: Arena[u8],
+  inout in_worklist: Arena[u8],
+  inout worklist: Arena[u32],
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  if tgt_pc >= pc_to_leader.len {
+    fail IbcErr.InstJumpTarget
+  }
+  let lid: u32 = pc_to_leader.get(tgt_pc)
+  if (lid >= leader_visited.len) || (lid >= in_worklist.len) {
+    fail IbcErr.InstJumpTarget
+  }
+  let base: u32 = lid *% num_regs
+  if (base > leader_regs.len) || (num_regs > (leader_regs.len - base)) || (num_regs > cur_regs.len) {
+    fail IbcErr.ArenaOom
+  }
+  var changed: bool = false
+  if leader_visited.get(lid) == 0 {
+    leader_visited.set(lid, 1)
+    var r: u32 = 0
+    while r < num_regs {
+      let dst_idx: u32 = base +% r
+      if (dst_idx < leader_regs.len) && (r < cur_regs.len) {
+        leader_regs.set(dst_idx, cur_regs.get(r))
+      }
+      r = r +% 1
+    }
+    changed = true
+  } else {
+    var r: u32 = 0
+    while r < num_regs {
+      let dst_idx: u32 = base +% r
+      if (dst_idx < leader_regs.len) && (r < cur_regs.len) {
+        let prev_s: RegSlot = leader_regs.get(dst_idx)
+        let inc_s: RegSlot = cur_regs.get(r)
+        let joined_s: RegSlot = join_reg_slot(a: prev_s, b: inc_s)
+        if !slot_eq(a: prev_s, b: joined_s) {
+          leader_regs.set(dst_idx, joined_s)
+          changed = true
+        }
+      }
+      r = r +% 1
+    }
+  }
+  if changed && (in_worklist.get(lid) == 0) {
+    in_worklist.set(lid, 1)
+    let ok_w: bool = worklist.push(tgt_pc)
+    if !ok_w { fail IbcErr.ArenaOom }
   }
   return 0
 }
 
-/// Stage 2b: Verify function `func_id` CFG reachability & full 256-register heap-operand lattice
-/// using Tier-2 `Pool[BlockState]` + generational `Handle[BlockState]` + `Arena[u32]` worklist!
-/// Returns number of reachable CFG states processed on success.
+fn load_leader_state(
+  in lid: u32,
+  in num_regs: u32,
+  in leader_regs: Arena[RegSlot],
+  inout cur_regs: Arena[RegSlot],
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  let base: u32 = lid *% num_regs
+  if (base > leader_regs.len) || (num_regs > (leader_regs.len - base)) || (num_regs > cur_regs.len) {
+    fail IbcErr.ArenaOom
+  }
+  var r: u32 = 0
+  while r < num_regs {
+    let src_idx: u32 = base +% r
+    if (src_idx < leader_regs.len) && (r < cur_regs.len) {
+      cur_regs.set(r, leader_regs.get(src_idx))
+    }
+    r = r +% 1
+  }
+  return 0
+}
+
+/// Propagate pre-write state to every covering exception handler (with `exc_reg` temporarily cleared to `Any`).
+fn propagate_exc_edges(
+  in pc: u32,
+  in num_regs: u32,
+  in handlers: Arena[ExcHandler],
+  in pc_to_leader: Arena[u32],
+  inout cur_regs: Arena[RegSlot],
+  inout leader_regs: Arena[RegSlot],
+  inout leader_visited: Arena[u8],
+  inout in_worklist: Arena[u8],
+  inout worklist: Arena[u32],
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  var hi: u32 = 0
+  while hi < handlers.len {
+    let eh: ExcHandler = handlers.get(hi)
+    if (pc >= eh.try_start) && (pc < eh.try_end) {
+      let saved: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: eh.exc_reg)
+      let _cl: u32 = try set_cur_reg(cur_regs: cur_regs, r: eh.exc_reg, val: slot_any())
+      let _je: u32 = try join_into_leader(
+        tgt_pc: eh.handler_pc,
+        num_regs: num_regs,
+        pc_to_leader: pc_to_leader,
+        cur_regs: cur_regs,
+        leader_regs: leader_regs,
+        leader_visited: leader_visited,
+        in_worklist: in_worklist,
+        worklist: worklist,
+      )
+      let _rs: u32 = try set_cur_reg(cur_regs: cur_regs, r: eh.exc_reg, val: saved)
+    }
+    hi = hi +% 1
+  }
+  return 0
+}
+
+/// Verify `CallBuiltin(405)` (`HostCapResolve(pkg_sid, cap_sid)`) matching `ibex-bc/src/verify_types.rs:880-919`.
+fn verify_cap_resolve_405(
+  in bytes: Slice[u8],
+  in hdr: IbcHeaderView,
+  in meta: FuncMetaView,
+  in cur_regs: Arena[RegSlot],
+  in base_r: u32,
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  let pkg_slot: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: base_r)
+  let cap_slot: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: base_r +% 1)
+  if (pkg_slot.tag != TAG_CONST_STR) || (cap_slot.tag != TAG_CONST_STR) {
+    fail IbcErr.CapOperand
+  }
+  let pkg_sid: u32 = pkg_slot.aux
+  let cap_sid: u32 = cap_slot.aux
+  if (meta.package_str != U32_MAX) && (pkg_sid != meta.package_str) {
+    fail IbcErr.CapPackage
+  }
+  if (pkg_sid >= hdr.num_strings) || (cap_sid >= hdr.num_strings) {
+    fail IbcErr.CapOperand
+  }
+  if !cap_manifest_contains(
+    bytes: bytes,
+    strings_off: hdr.strings_off,
+    num_strings: hdr.num_strings,
+    cap_manifest_off: hdr.cap_manifest_off,
+    pkg_sid: pkg_sid,
+    cap_sid: cap_sid,
+  ) {
+    fail IbcErr.CapUndeclared
+  }
+  return 0
+}
+
+/// Execute single instruction's abstract transfer on `cur_regs`.
+/// Returns `1` if `IterNext`/`IterNext8` (caller must join taken branch BEFORE clearing `dst`), else `0`.
+fn step_instruction(
+  in bytes: Slice[u8],
+  in hdr: IbcHeaderView,
+  in meta: FuncMetaView,
+  in ins_abs: u32,
+  in op: u32,
+  in desc: u32,
+  inout cur_regs: Arena[RegSlot],
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  if ins_abs >= bytes.len { fail IbcErr.InstTruncated }
+  match op {
+    OP_LOAD_STR => {
+      if (bytes.len - ins_abs) < 6 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let sid: u32 = bytes.read_u32_le(ins_abs +% 2)
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: slot_const_str(sid))
+      return 0
+    }
+    OP_LOAD_STR16 => {
+      if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let sid: u32 = bytes.read_u16_le(ins_abs +% 2)
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: slot_const_str(sid))
+      return 0
+    }
+    OP_LOAD_STR8 => {
+      if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let sid: u32 = as_u32(bytes.at(ins_abs +% 2))
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: slot_const_str(sid))
+      return 0
+    }
+    OP_LOAD_CELL => {
+      if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let cell_r: u32 = as_u32(bytes.at(ins_abs +% 2))
+      let cs: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: cell_r)
+      if cs.tag != TAG_CELL { fail IbcErr.CfgTypeConflict }
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: slot_any())
+      return 0
+    }
+    OP_STORE_CELL => {
+      if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
+      let cell_r: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let val_r: u32 = as_u32(bytes.at(ins_abs +% 2))
+      let cs: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: cell_r)
+      let vs: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: val_r)
+      if cs.tag != TAG_CELL { fail IbcErr.CfgTypeConflict }
+      if slot_is_cell_or_conflict(vs) { fail IbcErr.CfgTypeConflict }
+      return 0
+    }
+    OP_NEW_CELL => {
+      if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let src: u32 = as_u32(bytes.at(ins_abs +% 2))
+      let ss: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: src)
+      if slot_is_cell_or_conflict(ss) { fail IbcErr.CfgTypeConflict }
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: slot_cell())
+      return 0
+    }
+    OP_PUT_OWN_BY_SLOT => {
+      if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
+      let obj_r: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let val_r: u32 = as_u32(bytes.at(ins_abs +% 3))
+      let os: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: obj_r)
+      let vs: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: val_r)
+      if os.tag != TAG_OBJECT { fail IbcErr.CfgTypeConflict }
+      if slot_is_cell_or_conflict(vs) { fail IbcErr.CfgTypeConflict }
+      return 0
+    }
+    OP_NEW_OBJECT_PROTO => {
+      if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let proto_r: u32 = as_u32(bytes.at(ins_abs +% 2))
+      let ps: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: proto_r)
+      if slot_is_cell_or_conflict(ps) { fail IbcErr.CfgTypeConflict }
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: slot_obj())
+      return 0
+    }
+    OP_NEW_OBJECT | OP_NEW_OBJECT_BUF | OP_NEW_OBJECT_BUF8 => {
+      if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: slot_obj())
+      return 0
+    }
+    OP_SET_CLOSURE_UPVAL => {
+      if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
+      let cl_r: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let uv_idx: u8 = bytes.at(ins_abs +% 2)
+      let val_r: u32 = as_u32(bytes.at(ins_abs +% 3))
+      let cls: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: cl_r)
+      let vs: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: val_r)
+      if cls.tag != TAG_CLOSURE { fail IbcErr.CfgTypeConflict }
+      if uv_idx >= cls.nuv { fail IbcErr.InstUpval }
+      if vs.tag == TAG_CONFLICT { fail IbcErr.CfgTypeConflict }
+      return 0
+    }
+    OP_NEW_CLOSURE => {
+      if (bytes.len - ins_abs) < 5 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let fid: u32 = bytes.read_u16_le(ins_abs +% 2)
+      let nuv: u8 = bytes.at(ins_abs +% 4)
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: slot_closure(fn_id: fid, nuv: nuv))
+      return 0
+    }
+    OP_NEW_CLOSURE8 => {
+      if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let fid: u32 = as_u32(bytes.at(ins_abs +% 2))
+      let nuv: u8 = bytes.at(ins_abs +% 3)
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: slot_closure(fn_id: fid, nuv: nuv))
+      return 0
+    }
+    OP_NEW_CLOSURE0 => {
+      if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let fid: u32 = bytes.read_u16_le(ins_abs +% 2)
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: slot_closure(fn_id: fid, nuv: 0))
+      return 0
+    }
+    OP_NEW_CLOSURE0_8 => {
+      if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let fid: u32 = as_u32(bytes.at(ins_abs +% 2))
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: slot_closure(fn_id: fid, nuv: 0))
+      return 0
+    }
+    OP_NEW_CLOSURE1 => {
+      if (bytes.len - ins_abs) < 5 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let fid: u32 = bytes.read_u16_le(ins_abs +% 2)
+      let uv_r: u32 = as_u32(bytes.at(ins_abs +% 4))
+      let uvs: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: uv_r)
+      if uvs.tag == TAG_CONFLICT { fail IbcErr.CfgTypeConflict }
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: slot_closure(fn_id: fid, nuv: 1))
+      return 0
+    }
+    OP_NEW_CLOSURE1_8 => {
+      if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let fid: u32 = as_u32(bytes.at(ins_abs +% 2))
+      let uv_r: u32 = as_u32(bytes.at(ins_abs +% 3))
+      let uvs: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: uv_r)
+      if uvs.tag == TAG_CONFLICT { fail IbcErr.CfgTypeConflict }
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: slot_closure(fn_id: fid, nuv: 1))
+      return 0
+    }
+    OP_GET_UPVALS => {
+      if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let cnt: u32 = as_u32(bytes.at(ins_abs +% 3))
+      var ui: u32 = 0
+      while ui < cnt {
+        let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst +% ui, val: slot_any())
+        ui = ui +% 1
+      }
+      return 0
+    }
+    OP_NEW_REST_ARRAY => {
+      if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      var start_r: u32 = as_u32(bytes.at(ins_abs +% 2))
+      if start_r > meta.num_regs { start_r = meta.num_regs }
+      let _cr: u32 = try check_js_val_range_slots(cur_regs: cur_regs, lo: start_r, hi: meta.num_regs)
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: slot_any())
+      return 0
+    }
+    OP_CALL | OP_CONSTRUCT => {
+      if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let base_r: u32 = as_u32(bytes.at(ins_abs +% 2))
+      let argc: u32 = as_u32(bytes.at(ins_abs +% 3))
+      let _cc: u32 = try check_js_val_range_slots(cur_regs: cur_regs, lo: base_r, hi: base_r +% 2 +% argc)
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: slot_any())
+      return 0
+    }
+    OP_CALL_BUILTIN => {
+      if (bytes.len - ins_abs) < 6 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let bid: u32 = bytes.read_u16_le(ins_abs +% 2)
+      let base_r: u32 = as_u32(bytes.at(ins_abs +% 4))
+      let argc: u32 = as_u32(bytes.at(ins_abs +% 5))
+      if bid == 405 {
+        let _c405: u32 = try verify_cap_resolve_405(bytes: bytes, hdr: hdr, meta: meta, cur_regs: cur_regs, base_r: base_r)
+      }
+      if bid == 415 {
+        let _c415: u32 = try check_js_val_range_slots(cur_regs: cur_regs, lo: 0, hi: meta.num_regs)
+      }
+      let _cb: u32 = try check_js_val_range_slots(cur_regs: cur_regs, lo: base_r, hi: base_r +% argc)
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: slot_any())
+      return 0
+    }
+    OP_ITER_NEXT | OP_ITER_NEXT8 => {
+      if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
+      let iter_r: u32 = as_u32(bytes.at(ins_abs +% 2))
+      let next_r: u32 = as_u32(bytes.at(ins_abs +% 3))
+      let is_s: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: iter_r)
+      let ns_s: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: next_r)
+      if slot_is_cell_or_conflict(is_s) || slot_is_cell_or_conflict(ns_s) {
+        fail IbcErr.CfgTypeConflict
+      }
+      // Return 1 so caller joins pre-write `cur_regs` to taken (`done`) edge, THEN clears `dst` for fallthrough!
+      return 1
+    }
+    OP_MOV => {
+      if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
+      let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let src: u32 = as_u32(bytes.at(ins_abs +% 2))
+      let ss: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: src)
+      let _s: u32 = try set_cur_reg(cur_regs: cur_regs, r: dst, val: ss)
+      return 0
+    }
+    OP_RET | OP_THROW => {
+      if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
+      let val_r: u32 = as_u32(bytes.at(ins_abs +% 1))
+      let vs: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: val_r)
+      if slot_is_cell_or_conflict(vs) { fail IbcErr.CfgTypeConflict }
+      return 0
+    }
+    _ => {
+      let rmask: u32 = (desc >> 5) & 63
+      let dst_write: u32 = (desc >> 27) & 1
+      let dst_read: u32 = (desc >> 28) & 1
+      if (rmask & 2) != 0 {
+        if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
+        let s2: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: as_u32(bytes.at(ins_abs +% 2)))
+        if slot_is_cell_or_conflict(s2) { fail IbcErr.CfgTypeConflict }
+      }
+      if (rmask & 4) != 0 {
+        if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
+        let s3: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: as_u32(bytes.at(ins_abs +% 3)))
+        if slot_is_cell_or_conflict(s3) { fail IbcErr.CfgTypeConflict }
+      }
+      if (rmask & 8) != 0 {
+        if (bytes.len - ins_abs) < 5 { fail IbcErr.InstTruncated }
+        let s4: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: as_u32(bytes.at(ins_abs +% 4)))
+        if slot_is_cell_or_conflict(s4) { fail IbcErr.CfgTypeConflict }
+      }
+      if (rmask & 16) != 0 {
+        if (bytes.len - ins_abs) < 6 { fail IbcErr.InstTruncated }
+        let s5: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: as_u32(bytes.at(ins_abs +% 5)))
+        if slot_is_cell_or_conflict(s5) { fail IbcErr.CfgTypeConflict }
+      }
+      if (rmask & 32) != 0 {
+        if (bytes.len - ins_abs) < 7 { fail IbcErr.InstTruncated }
+        let s6: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: as_u32(bytes.at(ins_abs +% 6)))
+        if slot_is_cell_or_conflict(s6) { fail IbcErr.CfgTypeConflict }
+      }
+      if (rmask & 1) != 0 {
+        if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
+        let r1: u32 = as_u32(bytes.at(ins_abs +% 1))
+        if dst_read != 0 {
+          let s1: RegSlot = try get_cur_reg(cur_regs: cur_regs, r: r1)
+          if slot_is_cell_or_conflict(s1) { fail IbcErr.CfgTypeConflict }
+        }
+        if dst_write != 0 {
+          let _cl: u32 = try set_cur_reg(cur_regs: cur_regs, r: r1, val: slot_any())
+        }
+      }
+      return 0
+    }
+  }
+}
+
+fn pc_is_leader(in pc_to_leader: Arena[u32], in pc: u32) -> bool
+  facets: no_gc
+{
+  if pc >= pc_to_leader.len {
+    return false
+  }
+  return pc_to_leader.get(pc) != U32_MAX
+}
+
+/// Initialize leader-indexed arenas (`leader_regs`, `leader_visited`, `in_worklist`, `cur_regs`)
+/// with pre-allocation `num_leaders * num_regs <= MAX_LEADER_REG_SLOTS` check (`IbcErr.FuncTooLarge`).
+fn init_cfg_arenas(
+  in num_leaders: u32,
+  in num_regs: u32,
+  inout leader_regs: Arena[RegSlot],
+  inout leader_visited: Arena[u8],
+  inout in_worklist: Arena[u8],
+  inout cur_regs: Arena[RegSlot],
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  let total_slots64: u64 = as_u64(num_leaders) *% as_u64(num_regs)
+  if total_slots64 > as_u64(MAX_LEADER_REG_SLOTS) {
+    fail IbcErr.FuncTooLarge
+  }
+  let total_slots: u32 = as_u32(total_slots64)
+  let any_s: RegSlot = slot_any()
+  var si: u32 = 0
+  while si < total_slots {
+    let ok_s: bool = leader_regs.push(any_s)
+    if !ok_s { fail IbcErr.ArenaOom }
+    si = si +% 1
+  }
+  var li: u32 = 0
+  while li < num_leaders {
+    let ok_v: bool = leader_visited.push(0)
+    if !ok_v { fail IbcErr.ArenaOom }
+    let ok_q: bool = in_worklist.push(0)
+    if !ok_q { fail IbcErr.ArenaOom }
+    li = li +% 1
+  }
+  var ri: u32 = 0
+  while ri < num_regs {
+    let ok_r: bool = cur_regs.push(any_s)
+    if !ok_r { fail IbcErr.ArenaOom }
+    ri = ri +% 1
+  }
+  return total_slots
+}
+
+/// Stage 2b: Verify function `func_id` CFG reachability & full 256-register leader-indexed lattice!
+/// Returns number of reachable CFG instruction steps processed on success.
 @export_abi
 pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in func_id: u32) -> u32
   facets: fuel, no_gc, fail[IbcErr]
@@ -336,7 +776,6 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
   let s2a_packed: u32 = try verify_function_stage2a(bytes: bytes, hdr: hdr, func_id: func_id)
   let n_insts: u32 = s2a_packed & U32_LOW31_MASK
   let needs_types: u32 = s2a_packed >> 31
-  // Matching `ibex-bc` LLP 0007.011 fast-path: skip CFG type lattice allocation on pure leaf functions!
   if needs_types == 0 {
     return n_insts
   }
@@ -346,17 +785,7 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
     fail IbcErr.FuncCode
   }
 
-  // Allocate Tier-2 generational `Pool[BlockState]`, `Arena[Handle[BlockState]]`,
-  // `Arena[u32]` CFG worklist, and `Arena[ExcHandler]` — auto-dropped on EVERY ok/fail exit!
-  var pool_cap: u32 = meta.code_len
-  if pool_cap < 16 {
-    pool_cap = 16
-  }
-  var states: Pool[BlockState] = pool_new(pool_cap)
-  var pc_handles: Arena[Handle[BlockState]] = arena_new(CFG_ARENA_BUDGET)
-  var worklist: Arena[u32] = arena_new(CFG_ARENA_BUDGET)
   var handlers: Arena[ExcHandler] = arena_new(CFG_ARENA_BUDGET)
-
   let _nh: u32 = try collect_func_exc_handlers(
     bytes: bytes,
     hdr: hdr,
@@ -365,56 +794,59 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
     out_handlers: handlers,
   )
 
-  var pc_init: u32 = 0
-  let z: Mask256 = mask256_zero()
-  let empty_st: BlockState = BlockState(visited: 0, cell_mask: z, obj_mask: z, closure_mask: z, conflict_mask: z)
-  while pc_init < meta.code_len {
-    let h: Handle[BlockState] = states.insert(empty_st)
-    if !states.is_live(h) {
-      fail IbcErr.ArenaOom
-    }
-    let ok_h: bool = pc_handles.push(h)
-    if !ok_h {
-      fail IbcErr.ArenaOom
-    }
-    pc_init = pc_init +% 1
-  }
-
-  // Seed entry block (pc = 0) into Pool[BlockState] and Arena[u32] worklist!
-  let entry_pc: u32 = 0
-  if entry_pc >= pc_handles.len {
+  var pc_to_leader: Arena[u32] = arena_new(CFG_ARENA_BUDGET)
+  let num_leaders: u32 = try discover_leaders(
+    bytes: bytes,
+    code_base: code_base,
+    code_len: meta.code_len,
+    handlers: handlers,
+    pc_to_leader: pc_to_leader,
+  )
+  if num_leaders == 0 {
     return n_insts
   }
-  let entry_h: Handle[BlockState] = pc_handles.get(entry_pc)
-  states.update(entry_h, BlockState(visited: 1, cell_mask: z, obj_mask: z, closure_mask: z, conflict_mask: z))
-  let ok_w0: bool = worklist.push(0)
-  if !ok_w0 {
-    fail IbcErr.ArenaOom
+
+  var leader_regs: Arena[RegSlot] = arena_new(CFG_ARENA_BUDGET)
+  var leader_visited: Arena[u8] = arena_new(CFG_ARENA_BUDGET)
+  var in_worklist: Arena[u8] = arena_new(CFG_ARENA_BUDGET)
+  var cur_regs: Arena[RegSlot] = arena_new(CFG_ARENA_BUDGET)
+  let _ts: u32 = try init_cfg_arenas(
+    num_leaders: num_leaders,
+    num_regs: meta.num_regs,
+    leader_regs: leader_regs,
+    leader_visited: leader_visited,
+    in_worklist: in_worklist,
+    cur_regs: cur_regs,
+  )
+
+  var worklist: Arena[u32] = arena_new(CFG_ARENA_BUDGET)
+  if (leader_visited.len > 0) && (in_worklist.len > 0) {
+    leader_visited.set(0, 1)
+    in_worklist.set(0, 1)
   }
+  let ok_w0: bool = worklist.push(0)
+  if !ok_w0 { fail IbcErr.ArenaOom }
 
   var w_head: u32 = 0
   var steps: u32 = 0
   while w_head < worklist.len {
     let start_pc: u32 = worklist.get(w_head)
     w_head = w_head +% 1
-    if start_pc >= pc_handles.len {
-      fail IbcErr.InstJumpTarget
-    }
-    let sh: Handle[BlockState] = pc_handles.get(start_pc)
-    var st: BlockState = states.get(sh)
+    if start_pc >= pc_to_leader.len { fail IbcErr.InstJumpTarget }
+    let start_lid: u32 = pc_to_leader.get(start_pc)
+    if start_lid >= in_worklist.len { fail IbcErr.InstJumpTarget }
+    in_worklist.set(start_lid, 0)
+    let _ld: u32 = try load_leader_state(lid: start_lid, num_regs: meta.num_regs, leader_regs: leader_regs, cur_regs: cur_regs)
 
-    // Walk straight-line basic block starting at `start_pc` until terminator or jump!
     var pc: u32 = start_pc
     var keep_going: bool = true
     while keep_going && (pc < meta.code_len) {
       steps = steps +% 1
-      if steps > 1000000 {
-        fail IbcErr.ArenaOom
+      if steps > MAX_CFG_STEPS {
+        fail IbcErr.CfgFuelExhausted
       }
       let ins_abs: u32 = code_base +% pc
-      if ins_abs >= bytes.len {
-        fail IbcErr.InstTruncated
-      }
+      if ins_abs >= bytes.len { fail IbcErr.InstTruncated }
       let op: u32 = as_u32(bytes.at(ins_abs))
       let desc: u32 = lookup_opcode_desc(op)
       let blen: u32 = desc & 15
@@ -424,246 +856,32 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
       let is_term: u32 = (desc >> 4) & 1
       let can_throw: u32 = (desc >> 29) & 1
 
-      // Propagate exception-handler CFG edges from pre-instruction state for catchable throwing ops!
+      // Pre-write exception-handler CFG edge propagation!
       if (handlers.len > 0) && (can_throw != 0) {
-        var hi: u32 = 0
-        while hi < handlers.len {
-          let eh: ExcHandler = handlers.get(hi)
-          if (pc >= eh.try_start) && (pc < eh.try_end) {
-            let exc_st: BlockState = clear_reg_type(st: st, reg: eh.exc_reg)
-            let _je: u32 = try join_and_enqueue(
-              states: states,
-              pc_handles: pc_handles,
-              worklist: worklist,
-              tgt_pc: eh.handler_pc,
-              inc: exc_st,
-            )
-          }
-          hi = hi +% 1
-        }
+        let _pe: u32 = try propagate_exc_edges(
+          pc: pc,
+          num_regs: meta.num_regs,
+          handlers: handlers,
+          pc_to_leader: pc_to_leader,
+          cur_regs: cur_regs,
+          leader_regs: leader_regs,
+          leader_visited: leader_visited,
+          in_worklist: in_worklist,
+          worklist: worklist,
+        )
       }
 
-      // Preserve pre-write state for `IterNext`/`IterNext8` taken (`done`) edge!
-      var pre_write_st: BlockState = st
-      var preserve_taken_state: bool = false
+      let is_iter_next: u32 = try step_instruction(
+        bytes: bytes,
+        hdr: hdr,
+        meta: meta,
+        ins_abs: ins_abs,
+        op: op,
+        desc: desc,
+        cur_regs: cur_regs,
+      )
 
-      // Transfer & check heap-operand register lattice via integer `match op` -> C11 `switch`!
-      match op {
-        OP_LOAD_CELL => {
-          if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
-          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
-          let cell_r: u32 = as_u32(bytes.at(ins_abs +% 2))
-          if !mask256_test(m: st.cell_mask, reg: cell_r) {
-            fail IbcErr.CfgTypeConflict
-          }
-          st = clear_reg_type(st: st, reg: dst)
-        }
-        OP_STORE_CELL => {
-          if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
-          let cell_r: u32 = as_u32(bytes.at(ins_abs +% 1))
-          let val_r: u32 = as_u32(bytes.at(ins_abs +% 2))
-          if !mask256_test(m: st.cell_mask, reg: cell_r) {
-            fail IbcErr.CfgTypeConflict
-          }
-          if is_reg_cell_or_conflict(st: st, reg: val_r) {
-            fail IbcErr.CfgTypeConflict
-          }
-        }
-        OP_NEW_CELL => {
-          if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
-          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
-          let src: u32 = as_u32(bytes.at(ins_abs +% 2))
-          if is_reg_cell_or_conflict(st: st, reg: src) {
-            fail IbcErr.CfgTypeConflict
-          }
-          st = set_reg_cell(st: st, reg: dst)
-        }
-        OP_PUT_OWN_BY_SLOT => {
-          if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
-          let obj_r: u32 = as_u32(bytes.at(ins_abs +% 1))
-          let val_r: u32 = as_u32(bytes.at(ins_abs +% 3))
-          if !mask256_test(m: st.obj_mask, reg: obj_r) {
-            fail IbcErr.CfgTypeConflict
-          }
-          if is_reg_cell_or_conflict(st: st, reg: val_r) {
-            fail IbcErr.CfgTypeConflict
-          }
-        }
-        OP_NEW_OBJECT_PROTO => {
-          if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
-          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
-          let proto_r: u32 = as_u32(bytes.at(ins_abs +% 2))
-          if is_reg_cell_or_conflict(st: st, reg: proto_r) {
-            fail IbcErr.CfgTypeConflict
-          }
-          st = set_reg_obj(st: st, reg: dst)
-        }
-        OP_NEW_OBJECT | OP_NEW_OBJECT_BUF | OP_NEW_OBJECT_BUF8 => {
-          if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
-          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
-          st = set_reg_obj(st: st, reg: dst)
-        }
-        OP_SET_CLOSURE_UPVAL => {
-          if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
-          let cl_r: u32 = as_u32(bytes.at(ins_abs +% 1))
-          let val_r: u32 = as_u32(bytes.at(ins_abs +% 3))
-          if !mask256_test(m: st.closure_mask, reg: cl_r) {
-            fail IbcErr.CfgTypeConflict
-          }
-          if mask256_test(m: st.conflict_mask, reg: val_r) {
-            fail IbcErr.CfgTypeConflict
-          }
-        }
-        OP_NEW_CLOSURE1 => {
-          if (bytes.len - ins_abs) < 5 { fail IbcErr.InstTruncated }
-          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
-          let uv_r: u32 = as_u32(bytes.at(ins_abs +% 4))
-          if mask256_test(m: st.conflict_mask, reg: uv_r) {
-            fail IbcErr.CfgTypeConflict
-          }
-          st = set_reg_closure(st: st, reg: dst)
-        }
-        OP_NEW_CLOSURE1_8 => {
-          if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
-          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
-          let uv_r: u32 = as_u32(bytes.at(ins_abs +% 3))
-          if mask256_test(m: st.conflict_mask, reg: uv_r) {
-            fail IbcErr.CfgTypeConflict
-          }
-          st = set_reg_closure(st: st, reg: dst)
-        }
-        OP_NEW_CLOSURE | OP_NEW_CLOSURE0 | OP_NEW_CLOSURE0_8 | OP_NEW_CLOSURE8 => {
-          if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
-          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
-          st = set_reg_closure(st: st, reg: dst)
-        }
-        OP_GET_UPVALS => {
-          if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
-          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
-          let cnt: u32 = as_u32(bytes.at(ins_abs +% 3))
-          var ui: u32 = 0
-          while ui < cnt {
-            st = clear_reg_type(st: st, reg: dst +% ui)
-            ui = ui +% 1
-          }
-        }
-        OP_NEW_REST_ARRAY => {
-          if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
-          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
-          var start_r: u32 = as_u32(bytes.at(ins_abs +% 2))
-          if start_r > meta.num_regs {
-            start_r = meta.num_regs
-          }
-          let _cr: u32 = try check_js_val_range(st: st, lo: start_r, hi: meta.num_regs)
-          st = clear_reg_type(st: st, reg: dst)
-        }
-        OP_CALL | OP_CONSTRUCT => {
-          if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
-          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
-          let base_r: u32 = as_u32(bytes.at(ins_abs +% 2))
-          let argc: u32 = as_u32(bytes.at(ins_abs +% 3))
-          let _cc: u32 = try check_js_val_range(st: st, lo: base_r, hi: base_r +% 2 +% argc)
-          st = clear_reg_type(st: st, reg: dst)
-        }
-        OP_CALL_BUILTIN => {
-          if (bytes.len - ins_abs) < 6 { fail IbcErr.InstTruncated }
-          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
-          let bid: u32 = bytes.read_u16_le(ins_abs +% 2)
-          let base_r: u32 = as_u32(bytes.at(ins_abs +% 4))
-          let argc: u32 = as_u32(bytes.at(ins_abs +% 5))
-          if bid == 415 {
-            // CallSuperForward reads fp->regs[0..fp->argc]: prove no Cell/Conflict in any frame reg!
-            let _c415: u32 = try check_js_val_range(st: st, lo: 0, hi: meta.num_regs)
-          }
-          let _cb: u32 = try check_js_val_range(st: st, lo: base_r, hi: base_r +% argc)
-          st = clear_reg_type(st: st, reg: dst)
-        }
-        OP_ITER_NEXT | OP_ITER_NEXT8 => {
-          if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
-          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
-          let iter_r: u32 = as_u32(bytes.at(ins_abs +% 2))
-          let next_r: u32 = as_u32(bytes.at(ins_abs +% 3))
-          if is_reg_cell_or_conflict(st: st, reg: iter_r) {
-            fail IbcErr.CfgTypeConflict
-          }
-          if is_reg_cell_or_conflict(st: st, reg: next_r) {
-            fail IbcErr.CfgTypeConflict
-          }
-          // Taken (`done`) branch does NOT write `dst` -> preserve pre-write state for jump target!
-          pre_write_st = st
-          preserve_taken_state = true
-          // Fallthrough (`not done`) writes JS value into `dst` -> clear `dst`!
-          st = clear_reg_type(st: st, reg: dst)
-        }
-        OP_MOV => {
-          if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
-          let dst: u32 = as_u32(bytes.at(ins_abs +% 1))
-          let src: u32 = as_u32(bytes.at(ins_abs +% 2))
-          let is_cell: bool = mask256_test(m: st.cell_mask, reg: src)
-          let is_obj: bool = mask256_test(m: st.obj_mask, reg: src)
-          let is_cl: bool = mask256_test(m: st.closure_mask, reg: src)
-          let is_conf: bool = mask256_test(m: st.conflict_mask, reg: src)
-          st = clear_reg_type(st: st, reg: dst)
-          if is_cell {
-            st = set_reg_cell(st: st, reg: dst)
-          } else if is_obj {
-            st = set_reg_obj(st: st, reg: dst)
-          } else if is_cl {
-            st = set_reg_closure(st: st, reg: dst)
-          } else if is_conf {
-            st = set_reg_conflict(st: st, reg: dst)
-          }
-        }
-        OP_RET | OP_THROW => {
-          if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
-          let val_r: u32 = as_u32(bytes.at(ins_abs +% 1))
-          if is_reg_cell_or_conflict(st: st, reg: val_r) {
-            fail IbcErr.CfgTypeConflict
-          }
-        }
-        _ => {
-          let rmask: u32 = (desc >> 5) & 63
-          let dst_write: u32 = (desc >> 27) & 1
-          let dst_read: u32 = (desc >> 28) & 1
-          if (rmask & 2) != 0 {
-            if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
-            let r2: u32 = as_u32(bytes.at(ins_abs +% 2))
-            if is_reg_cell_or_conflict(st: st, reg: r2) { fail IbcErr.CfgTypeConflict }
-          }
-          if (rmask & 4) != 0 {
-            if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
-            let r3: u32 = as_u32(bytes.at(ins_abs +% 3))
-            if is_reg_cell_or_conflict(st: st, reg: r3) { fail IbcErr.CfgTypeConflict }
-          }
-          if (rmask & 8) != 0 {
-            if (bytes.len - ins_abs) < 5 { fail IbcErr.InstTruncated }
-            let r4: u32 = as_u32(bytes.at(ins_abs +% 4))
-            if is_reg_cell_or_conflict(st: st, reg: r4) { fail IbcErr.CfgTypeConflict }
-          }
-          if (rmask & 16) != 0 {
-            if (bytes.len - ins_abs) < 6 { fail IbcErr.InstTruncated }
-            let r5: u32 = as_u32(bytes.at(ins_abs +% 5))
-            if is_reg_cell_or_conflict(st: st, reg: r5) { fail IbcErr.CfgTypeConflict }
-          }
-          if (rmask & 32) != 0 {
-            if (bytes.len - ins_abs) < 7 { fail IbcErr.InstTruncated }
-            let r6: u32 = as_u32(bytes.at(ins_abs +% 6))
-            if is_reg_cell_or_conflict(st: st, reg: r6) { fail IbcErr.CfgTypeConflict }
-          }
-          if (rmask & 1) != 0 {
-            if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
-            let r1: u32 = as_u32(bytes.at(ins_abs +% 1))
-            if dst_read != 0 {
-              if is_reg_cell_or_conflict(st: st, reg: r1) { fail IbcErr.CfgTypeConflict }
-            }
-            if dst_write != 0 {
-              st = clear_reg_type(st: st, reg: r1)
-            }
-          }
-        }
-      }
-
-      // Propagate across any jump edge (`e1k` or `e2k` in 15..=17) into `Pool[BlockState]`!
+      // Decode jump target if any (`e1k` or `e2k` in 15..=17)
       let e1k: u32 = (desc >> 11) & 31
       let e1o: u32 = (desc >> 16) & 7
       let e2k: u32 = (desc >> 19) & 31
@@ -681,31 +899,40 @@ pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in fu
       }
 
       if has_jmp {
-        var jmp_st: BlockState = st
-        if preserve_taken_state {
-          jmp_st = pre_write_st
-        }
-        let _jj: u32 = try join_and_enqueue(
-          states: states,
-          pc_handles: pc_handles,
-          worklist: worklist,
+        // For `IterNext`/`IterNext8`, `cur_regs` is still pre-write so `dst` keeps its Cell on the taken `done` branch!
+        let _jj: u32 = try join_into_leader(
           tgt_pc: jmp_tgt,
-          inc: jmp_st,
+          num_regs: meta.num_regs,
+          pc_to_leader: pc_to_leader,
+          cur_regs: cur_regs,
+          leader_regs: leader_regs,
+          leader_visited: leader_visited,
+          in_worklist: in_worklist,
+          worklist: worklist,
         )
+      }
+      if is_iter_next != 0 {
+        if (bytes.len - ins_abs) < 2 { fail IbcErr.InstTruncated }
+        let iter_dst: u32 = as_u32(bytes.at(ins_abs +% 1))
+        let _cl_it: u32 = try set_cur_reg(cur_regs: cur_regs, r: iter_dst, val: slot_any())
       }
 
       if is_term != 0 {
         keep_going = false
       } else {
         let next_pc: u32 = pc +% blen
-        if has_jmp && (next_pc < pc_handles.len) {
-          // Conditional branch fallthrough joins into `next_pc` via Pool!
-          let _jn: u32 = try join_and_enqueue(
-            states: states,
-            pc_handles: pc_handles,
-            worklist: worklist,
+        if next_pc >= meta.code_len {
+          keep_going = false
+        } else if pc_is_leader(pc_to_leader: pc_to_leader, pc: next_pc) {
+          let _jn: u32 = try join_into_leader(
             tgt_pc: next_pc,
-            inc: st,
+            num_regs: meta.num_regs,
+            pc_to_leader: pc_to_leader,
+            cur_regs: cur_regs,
+            leader_regs: leader_regs,
+            leader_visited: leader_visited,
+            in_worklist: in_worklist,
+            worklist: worklist,
           )
           keep_going = false
         } else {

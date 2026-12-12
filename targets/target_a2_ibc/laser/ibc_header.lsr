@@ -6,6 +6,8 @@
 //
 // @ref LLP 0014#milestone-a2-first-real-target--ibex-bc-ibc-bytecode-verifier-tier-2-container--arenapool-prove-it — Stage 1 header verifier
 
+use ibc_manifest.{verify_cap_manifest_section, verify_obj_tmpls_section, verify_arr_tmpls_section}
+
 pub const U32_MAX: u32 = 0xFFFF_FFFF
 pub const U64_MAX: u64 = 0xFFFF_FFFF_FFFF_FFFF
 pub const U32_SIGN_BIT: u32 = 0x8000_0000
@@ -74,6 +76,18 @@ pub sum IbcErr {
   FuncExc,
   CfgTypeConflict,
   ArenaOom,
+  ManifestBounds,
+  ManifestProfile,
+  ManifestUtf8,
+  ObjTmplEntry,
+  ObjTmplStr,
+  ArrTmplEntry,
+  ArrTmplStr,
+  CapOperand,
+  CapPackage,
+  CapUndeclared,
+  FuncTooLarge,
+  CfgFuelExhausted,
 }
 
 @export_abi
@@ -95,6 +109,7 @@ pub record IbcHeaderView {
   exc_off: u32
   num_exc: u32
   funcs_end: u32
+  cap_manifest_off: u32
 }
 
 @export_abi
@@ -461,12 +476,28 @@ pub fn verify_ibc_header(in bytes: Slice[u8]) -> IbcHeaderView
 
   let has_debug: bool = (flags & 1) != 0
   let has_func_file: bool = (flags & 2) != 0
+  let has_cap_manifest: bool = (flags & 4) != 0
   if has_func_file && (!has_debug) {
     fail IbcErr.DebugBounds
   }
+  var section_end: u32 = funcs_end
   if has_debug {
-    let _dbg_end: u32 = try verify_debug_section(bytes: bytes, debug_off: funcs_end, num_functions: num_functions, num_strings: num_strings, flags: flags)
+    section_end = try verify_debug_section(bytes: bytes, debug_off: funcs_end, num_functions: num_functions, num_strings: num_strings, flags: flags)
   }
+  var cap_manifest_off: u32 = U32_MAX
+  if has_cap_manifest {
+    let mrc: u32 = verify_cap_manifest_section(bytes: bytes, off: section_end)
+    if mrc == 1 { fail IbcErr.ManifestBounds }
+    if mrc == 2 { fail IbcErr.ManifestProfile }
+    if mrc != 0 { fail IbcErr.ManifestUtf8 }
+    cap_manifest_off = section_end
+  }
+  let orc: u32 = verify_obj_tmpls_section(bytes: bytes, obj_tmpls_off: obj_tmpls_off, num_obj_tmpls: num_obj_tmpls, num_strings: num_strings)
+  if orc == 1 { fail IbcErr.ObjTmplEntry }
+  if orc != 0 { fail IbcErr.ObjTmplStr }
+  let arc: u32 = verify_arr_tmpls_section(bytes: bytes, arr_tmpls_off: arr_tmpls_off, num_arr_tmpls: num_arr_tmpls, num_strings: num_strings)
+  if arc == 1 { fail IbcErr.ArrTmplEntry }
+  if arc != 0 { fail IbcErr.ArrTmplStr }
 
   return IbcHeaderView(
     flags: flags,
@@ -486,6 +517,7 @@ pub fn verify_ibc_header(in bytes: Slice[u8]) -> IbcHeaderView
     exc_off: exc_off,
     num_exc: num_exc,
     funcs_end: funcs_end,
+    cap_manifest_off: cap_manifest_off,
   )
 }
 

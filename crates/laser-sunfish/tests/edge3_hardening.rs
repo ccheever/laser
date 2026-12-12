@@ -349,6 +349,7 @@ fn step_60a_zero_warning_c11_dual_compiler_and_witness_bug_regressions() {
         ("targets/target_a0_link/a0_kernel.lsr", false),
         ("targets/target_a1_seam/laser/ascii_simd.lsr", false),
         ("targets/target_a1_seam/laser/ibsl_v1.lsr", false),
+        ("targets/target_a2_ibc/laser/ibc_manifest.lsr", false),
         ("targets/target_a2_ibc/laser/ibc_decode.lsr", false),
         ("targets/target_a2_ibc/laser/ibc_header.lsr", false),
         ("targets/target_a2_ibc/laser/ibc_cfg.lsr", false),
@@ -664,6 +665,7 @@ fn step_80_generated_a1_and_a2_artifacts_match_lean_masked_sources_and_hide_test
     for rel in [
         "targets/target_a1_seam/generated/ascii_simd.h",
         "targets/target_a1_seam/generated/ibsl_v1.h",
+        "targets/target_a2_ibc/generated/ibc_manifest.h",
         "targets/target_a2_ibc/generated/ibc_header.h",
         "targets/target_a2_ibc/generated/ibc_decode.h",
         "targets/target_a2_ibc/generated/ibc_cfg.h",

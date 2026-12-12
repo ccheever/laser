@@ -1,0 +1,632 @@
+// Target A2 (`LLP 0024.000 Step 9.2a`): Leaf Stage 1 `CapManifest` & SLP object/array template
+// structural verifier, plus surrogate-aware UTF-16LE <-> UTF-8 `HostCapResolve` (CallBuiltin 405)
+// capability matching!
+//
+// Strict leaf module (zero imports from `ibc_header`/`ibc_decode`/`ibc_cfg`) so both `ibc_header`
+// (Stage 1 eager validation) and `ibc_cfg` (Stage 2b CallBuiltin 405 matching) import it cleanly
+// in a strict acyclic DAG.
+//
+// @ref LLP 0014#milestone-a2-first-real-target--ibex-bc-ibc-bytecode-verifier-tier-2-container--arenapool-prove-it — Stage 1 manifest & templates
+
+const M_U32_MAX: u32 = 0xFFFF_FFFF
+const M_U64_MAX: u64 = 0xFFFF_FFFF_FFFF_FFFF
+const M_WIDE_BIT: u32 = 0x8000_0000
+const M_LOW31_MASK: u32 = 0x7FFF_FFFF
+const M_SMALL_STR_OFF_MASK: u32 = 0x007F_FFFF
+// PROFILE_WEB_CORE..PROFILE_WS (bits 0..6 = 0x7F) matching `ibex-bc/src/manifest.rs`
+const M_PROFILE_ALL_KNOWN: u32 = 0x7F
+
+/// Strict UTF-8 range validator for `CapManifest` package_id & cap_spec strings (`100%` Lean).
+pub fn is_valid_utf8_range(in bytes: Slice[u8], in start: u32, in end: u32) -> bool
+  facets: fuel, no_gc
+{
+  if (start > end) || (end > bytes.len) {
+    return false
+  }
+  var i: u32 = start
+  while i < end {
+    let b0: u32 = as_u32(bytes.at(i))
+    if b0 < 128 {
+      i = i +% 1
+    } else if (b0 >= 194) && (b0 <= 223) {
+      if (end - i) < 2 { return false }
+      let b1: u32 = as_u32(bytes.at(i +% 1))
+      if (b1 & 192) != 128 { return false }
+      i = i +% 2
+    } else if (b0 >= 224) && (b0 <= 239) {
+      if (end - i) < 3 { return false }
+      let b1: u32 = as_u32(bytes.at(i +% 1))
+      let b2: u32 = as_u32(bytes.at(i +% 2))
+      if ((b1 & 192) != 128) || ((b2 & 192) != 128) { return false }
+      if (b0 == 224) && (b1 < 160) { return false }
+      if (b0 == 237) && (b1 >= 160) { return false }
+      i = i +% 3
+    } else if (b0 >= 240) && (b0 <= 244) {
+      if (end - i) < 4 { return false }
+      let b1: u32 = as_u32(bytes.at(i +% 1))
+      let b2: u32 = as_u32(bytes.at(i +% 2))
+      let b3: u32 = as_u32(bytes.at(i +% 3))
+      if ((b1 & 192) != 128) || ((b2 & 192) != 128) || ((b3 & 192) != 128) { return false }
+      if (b0 == 240) && (b1 < 144) { return false }
+      if (b0 == 244) && (b1 >= 144) { return false }
+      i = i +% 4
+    } else {
+      return false
+    }
+  }
+  return true
+}
+
+fn leaf_decode_uleb(in bytes: Slice[u8], in pos: u32, in limit: u32) -> u64
+  facets: fuel, no_gc
+{
+  var lim: u32 = limit
+  if lim > bytes.len {
+    lim = bytes.len
+  }
+  var cur: u32 = pos
+  var result: u32 = 0
+  var shift: u32 = 0
+  while cur < lim {
+    let b: u32 = as_u32(bytes.at(cur))
+    cur = cur +% 1
+    if (shift >= 32) || ((shift == 28) && ((b & 112) != 0)) {
+      return M_U64_MAX
+    }
+    let part: u32 = (b & 127) << shift
+    result = result | part
+    if (b & 128) == 0 {
+      return (as_u64(result) << 32) | as_u64(cur)
+    }
+    shift = shift +% 7
+  }
+  return M_U64_MAX
+}
+
+fn leaf_add_checked(in a: u32, in b: u32) -> u64
+  facets: no_gc
+{
+  let s: u64 = as_u64(a) +% as_u64(b)
+  if s > as_u64(M_U32_MAX) {
+    return M_U64_MAX
+  }
+  return s
+}
+
+fn leaf_mul_checked(in a: u32, in b: u32) -> u64
+  facets: no_gc
+{
+  let p: u64 = as_u64(a) *% as_u64(b)
+  if p > as_u64(M_U32_MAX) {
+    return M_U64_MAX
+  }
+  return p
+}
+
+/// Verify trailing `.ibc` `CapManifest` section starting at `off`.
+/// Returns error code: `0` = ok, `1` = truncated/bounds/overflow, `2` = unknown profile bits, `3` = invalid UTF-8.
+pub fn verify_cap_manifest_section(in bytes: Slice[u8], in off: u32) -> u32
+  facets: fuel, no_gc
+{
+  if (off > bytes.len) || ((bytes.len - off) < 8) {
+    return 1
+  }
+  let req_profiles: u32 = bytes.read_u32_le(off)
+  if (req_profiles & (~M_PROFILE_ALL_KNOWN)) != 0 {
+    return 2
+  }
+  let num_caps: u32 = bytes.read_u32_le(off +% 4)
+  var pos: u32 = off +% 8
+  var i: u32 = 0
+  while i < num_caps {
+    if (pos > bytes.len) || ((bytes.len - pos) < 4) {
+      return 1
+    }
+    let pkg_len: u32 = bytes.read_u32_le(pos)
+    pos = pos +% 4
+    if (pos > bytes.len) || (pkg_len > (bytes.len - pos)) {
+      return 1
+    }
+    let pkg_end: u32 = pos +% pkg_len
+    if !is_valid_utf8_range(bytes: bytes, start: pos, end: pkg_end) {
+      return 3
+    }
+    pos = pkg_end
+
+    if (pos > bytes.len) || ((bytes.len - pos) < 4) {
+      return 1
+    }
+    let cap_len: u32 = bytes.read_u32_le(pos)
+    pos = pos +% 4
+    if (pos > bytes.len) || (cap_len > (bytes.len - pos)) {
+      return 1
+    }
+    let cap_end: u32 = pos +% cap_len
+    if !is_valid_utf8_range(bytes: bytes, start: pos, end: cap_end) {
+      return 3
+    }
+    pos = cap_end
+    i = i +% 1
+  }
+  return 0
+}
+
+/// Validate `count` SLP literal entries inside `[pos, blob_end)` matching `ibex-bc/src/pack.rs::validate_lit_slice`.
+/// Returns `0` = ok, `1` = entry/bounds/tag error, `2` = string id out of bounds.
+fn validate_lit_slice_leaf(
+  in bytes: Slice[u8],
+  in start_pos: u32,
+  in blob_end: u32,
+  in count: u32,
+  in num_strings: u32,
+) -> u32
+  facets: fuel, no_gc
+{
+  var lim: u32 = blob_end
+  if lim > bytes.len {
+    lim = bytes.len
+  }
+  var pos: u32 = start_pos
+  var done: u32 = 0
+  while done < count {
+    if pos >= lim {
+      return 1
+    }
+    let tag: u32 = as_u32(bytes.at(pos))
+    pos = pos +% 1
+    if tag <= 5 {
+      done = done +% 1
+    } else if tag == 6 {
+      if pos >= lim { return 1 }
+      pos = pos +% 1
+      done = done +% 1
+    } else if tag == 7 {
+      if (pos > lim) || ((lim - pos) < 2) { return 1 }
+      pos = pos +% 2
+      done = done +% 1
+    } else if tag == 8 {
+      if (pos > lim) || ((lim - pos) < 4) { return 1 }
+      pos = pos +% 4
+      done = done +% 1
+    } else if tag == 9 {
+      if (pos > lim) || ((lim - pos) < 8) { return 1 }
+      pos = pos +% 8
+      done = done +% 1
+    } else if tag == 10 {
+      if pos >= lim { return 1 }
+      let sid: u32 = as_u32(bytes.at(pos))
+      pos = pos +% 1
+      if sid >= num_strings { return 2 }
+      done = done +% 1
+    } else if tag == 11 {
+      if (pos > lim) || ((lim - pos) < 2) { return 1 }
+      let sid: u32 = bytes.read_u16_le(pos)
+      pos = pos +% 2
+      if sid >= num_strings { return 2 }
+      done = done +% 1
+    } else if tag == 12 {
+      if (pos > lim) || ((lim - pos) < 4) { return 1 }
+      let sid: u32 = bytes.read_u32_le(pos)
+      pos = pos +% 4
+      if sid >= num_strings { return 2 }
+      done = done +% 1
+    } else if tag == 13 {
+      if pos >= lim { return 1 }
+      let run: u32 = as_u32(bytes.at(pos))
+      pos = pos +% 1
+      if (run == 0) || (run > (count -% done)) { return 1 }
+      done = done +% run
+    } else {
+      return 1
+    }
+  }
+  return 0
+}
+
+/// Validate all `num_obj_tmpls` SLP object templates matching `ibex-bc/src/pack.rs::validate_obj_tmpl`.
+/// Returns `0` = ok, `1` = obj_tmpls.entry, `2` = obj_tmpls.key/str.
+pub fn verify_obj_tmpls_section(
+  in bytes: Slice[u8],
+  in obj_tmpls_off: u32,
+  in num_obj_tmpls: u32,
+  in num_strings: u32,
+) -> u32
+  facets: fuel, no_gc
+{
+  if num_obj_tmpls == 0 {
+    return 0
+  }
+  if (obj_tmpls_off > bytes.len) || ((bytes.len - obj_tmpls_off) < 12) {
+    return 1
+  }
+  let raw_nk: u32 = bytes.read_u32_le(obj_tmpls_off)
+  let wide: bool = (raw_nk & M_WIDE_BIT) != 0
+  let num_ks: u32 = raw_nk & M_LOW31_MASK
+  let ks_len: u32 = bytes.read_u32_le(obj_tmpls_off +% 4)
+  let val_len: u32 = bytes.read_u32_le(obj_tmpls_off +% 8)
+  var stride: u32 = 2
+  if wide {
+    stride = 4
+  }
+  let ks_dir_off: u32 = obj_tmpls_off +% 12
+  let ks_dir_bytes64: u64 = leaf_mul_checked(a: num_ks, b: stride)
+  if ks_dir_bytes64 == M_U64_MAX { return 1 }
+  let val_dir_off64: u64 = leaf_add_checked(a: ks_dir_off, b: as_u32(ks_dir_bytes64))
+  if val_dir_off64 == M_U64_MAX { return 1 }
+  let val_dir_off: u32 = as_u32(val_dir_off64)
+
+  let val_dir_bytes64: u64 = leaf_mul_checked(a: num_obj_tmpls, b: stride)
+  if val_dir_bytes64 == M_U64_MAX { return 1 }
+  let ks_blob_off64: u64 = leaf_add_checked(a: val_dir_off, b: as_u32(val_dir_bytes64))
+  if ks_blob_off64 == M_U64_MAX { return 1 }
+  let ks_blob_off: u32 = as_u32(ks_blob_off64)
+
+  let val_blob_off64: u64 = leaf_add_checked(a: ks_blob_off, b: ks_len)
+  if val_blob_off64 == M_U64_MAX { return 1 }
+  let val_blob_off: u32 = as_u32(val_blob_off64)
+
+  let val_blob_end64: u64 = leaf_add_checked(a: val_blob_off, b: val_len)
+  if (val_blob_end64 == M_U64_MAX) || (as_u32(val_blob_end64) > bytes.len) {
+    return 1
+  }
+  let val_blob_end: u32 = as_u32(val_blob_end64)
+
+  var oid: u32 = 0
+  while oid < num_obj_tmpls {
+    let vd_entry: u32 = val_dir_off +% (oid *% stride)
+    var val_rel: u32 = 0
+    if wide {
+      if (vd_entry > bytes.len) || ((bytes.len - vd_entry) < 4) { return 1 }
+      val_rel = bytes.read_u32_le(vd_entry)
+    } else {
+      if (vd_entry > bytes.len) || ((bytes.len - vd_entry) < 2) { return 1 }
+      val_rel = bytes.read_u16_le(vd_entry)
+    }
+    if val_rel > val_len { return 1 }
+    let vpos0: u32 = val_blob_off +% val_rel
+    let pk: u64 = leaf_decode_uleb(bytes: bytes, pos: vpos0, limit: val_blob_end)
+    if pk == M_U64_MAX { return 1 }
+    let ks_id: u32 = as_u32(pk >> 32)
+    let vpos1: u32 = as_u32(pk)
+    if ks_id >= num_ks { return 1 }
+
+    let kd_entry: u32 = ks_dir_off +% (ks_id *% stride)
+    var ks_rel: u32 = 0
+    if wide {
+      if (kd_entry > bytes.len) || ((bytes.len - kd_entry) < 4) { return 1 }
+      ks_rel = bytes.read_u32_le(kd_entry)
+    } else {
+      if (kd_entry > bytes.len) || ((bytes.len - kd_entry) < 2) { return 1 }
+      ks_rel = bytes.read_u16_le(kd_entry)
+    }
+    if ks_rel > ks_len { return 1 }
+    let kpos0: u32 = ks_blob_off +% ks_rel
+    let pc: u64 = leaf_decode_uleb(bytes: bytes, pos: kpos0, limit: val_blob_off)
+    if pc == M_U64_MAX { return 1 }
+    let count: u32 = as_u32(pc >> 32)
+    var kpos: u32 = as_u32(pc)
+    var ki: u32 = 0
+    while ki < count {
+      let pkey: u64 = leaf_decode_uleb(bytes: bytes, pos: kpos, limit: val_blob_off)
+      if pkey == M_U64_MAX { return 1 }
+      let ksid: u32 = as_u32(pkey >> 32)
+      kpos = as_u32(pkey)
+      if ksid >= num_strings { return 2 }
+      ki = ki +% 1
+    }
+    let lit_rc: u32 = validate_lit_slice_leaf(
+      bytes: bytes,
+      start_pos: vpos1,
+      blob_end: val_blob_end,
+      count: count,
+      num_strings: num_strings,
+    )
+    if lit_rc != 0 { return lit_rc }
+    oid = oid +% 1
+  }
+  return 0
+}
+
+/// Validate all `num_arr_tmpls` SLP array templates matching `ibex-bc/src/pack.rs::validate_arr_tmpl`.
+/// Returns `0` = ok, `1` = arr_tmpls.entry, `2` = arr_tmpls.str.
+pub fn verify_arr_tmpls_section(
+  in bytes: Slice[u8],
+  in arr_tmpls_off: u32,
+  in num_arr_tmpls: u32,
+  in num_strings: u32,
+) -> u32
+  facets: fuel, no_gc
+{
+  if num_arr_tmpls == 0 {
+    return 0
+  }
+  if (arr_tmpls_off > bytes.len) || ((bytes.len - arr_tmpls_off) < 4) {
+    return 1
+  }
+  let ahdr: u32 = bytes.read_u32_le(arr_tmpls_off)
+  let wide: bool = (ahdr & M_WIDE_BIT) != 0
+  let blob_len: u32 = ahdr & M_LOW31_MASK
+  var stride: u32 = 2
+  if wide {
+    stride = 4
+  }
+  let dir_off: u32 = arr_tmpls_off +% 4
+  let dir_bytes64: u64 = leaf_mul_checked(a: num_arr_tmpls, b: stride)
+  if dir_bytes64 == M_U64_MAX { return 1 }
+  let blob_off64: u64 = leaf_add_checked(a: dir_off, b: as_u32(dir_bytes64))
+  if blob_off64 == M_U64_MAX { return 1 }
+  let blob_off: u32 = as_u32(blob_off64)
+  let blob_end64: u64 = leaf_add_checked(a: blob_off, b: blob_len)
+  if (blob_end64 == M_U64_MAX) || (as_u32(blob_end64) > bytes.len) {
+    return 1
+  }
+  let blob_end: u32 = as_u32(blob_end64)
+
+  var aid: u32 = 0
+  while aid < num_arr_tmpls {
+    let entry_off: u32 = dir_off +% (aid *% stride)
+    var rel: u32 = 0
+    if wide {
+      if (entry_off > bytes.len) || ((bytes.len - entry_off) < 4) { return 1 }
+      rel = bytes.read_u32_le(entry_off)
+    } else {
+      if (entry_off > bytes.len) || ((bytes.len - entry_off) < 2) { return 1 }
+      rel = bytes.read_u16_le(entry_off)
+    }
+    if rel > blob_len { return 1 }
+    let pos0: u32 = blob_off +% rel
+    let pc: u64 = leaf_decode_uleb(bytes: bytes, pos: pos0, limit: blob_end)
+    if pc == M_U64_MAX { return 1 }
+    let count: u32 = as_u32(pc >> 32)
+    let pos1: u32 = as_u32(pc)
+    let lit_rc: u32 = validate_lit_slice_leaf(
+      bytes: bytes,
+      start_pos: pos1,
+      blob_end: blob_end,
+      count: count,
+      num_strings: num_strings,
+    )
+    if lit_rc != 0 { return lit_rc }
+    aid = aid +% 1
+  }
+  return 0
+}
+
+/// Decode next Unicode scalar value from validated UTF-8 `[pos, end)`: returns `(cp << 32) | next_pos`.
+fn next_utf8_cp(in bytes: Slice[u8], in pos: u32, in end: u32) -> u64
+  facets: no_gc
+{
+  if (pos >= end) || (end > bytes.len) {
+    return M_U64_MAX
+  }
+  let b0: u32 = as_u32(bytes.at(pos))
+  if b0 < 128 {
+    return (as_u64(b0) << 32) | as_u64(pos +% 1)
+  }
+  if (b0 < 224) && ((end - pos) >= 2) {
+    let b1: u32 = as_u32(bytes.at(pos +% 1))
+    let cp: u32 = ((b0 & 31) << 6) | (b1 & 63)
+    return (as_u64(cp) << 32) | as_u64(pos +% 2)
+  }
+  if (b0 < 240) && ((end - pos) >= 3) {
+    let b1: u32 = as_u32(bytes.at(pos +% 1))
+    let b2: u32 = as_u32(bytes.at(pos +% 2))
+    let cp: u32 = ((b0 & 15) << 12) | ((b1 & 63) << 6) | (b2 & 63)
+    return (as_u64(cp) << 32) | as_u64(pos +% 3)
+  }
+  if (end - pos) >= 4 {
+    let b1: u32 = as_u32(bytes.at(pos +% 1))
+    let b2: u32 = as_u32(bytes.at(pos +% 2))
+    let b3: u32 = as_u32(bytes.at(pos +% 3))
+    let cp: u32 = ((b0 & 7) << 18) | ((b1 & 63) << 12) | ((b2 & 63) << 6) | (b3 & 63)
+    return (as_u64(cp) << 32) | as_u64(pos +% 4)
+  }
+  return M_U64_MAX
+}
+
+/// Compare an `.ibc` string entry (`[s_off, s_off + s_len)`, ASCII/lossy-UTF8 or UTF-16LE with
+/// unpaired surrogate -> U+FFFD matching `String::from_utf16_lossy`) against a validated UTF-8
+/// slice `[u_off, u_off + u_len)` in `CapManifest`.
+fn str_entry_eq_utf8(
+  in bytes: Slice[u8],
+  in s_off: u32,
+  in s_len: u32,
+  in is_two_byte: u32,
+  in u_off: u32,
+  in u_len: u32,
+) -> bool
+  facets: fuel, no_gc
+{
+  if (s_off > bytes.len) || (s_len > (bytes.len - s_off)) {
+    return false
+  }
+  if (u_off > bytes.len) || (u_len > (bytes.len - u_off)) {
+    return false
+  }
+  let s_end: u32 = s_off +% s_len
+  let u_end: u32 = u_off +% u_len
+  if (s_end > bytes.len) || (u_end > bytes.len) {
+    return false
+  }
+  if is_two_byte == 0 {
+    // One-byte ASCII/UTF-8 entry: fast byte-for-byte check if valid UTF-8, or lossy codepoint compare!
+    if is_valid_utf8_range(bytes: bytes, start: s_off, end: s_end) {
+      if s_len != u_len {
+        return false
+      }
+      var sp0: u32 = s_off
+      var up0: u32 = u_off
+      while (sp0 < s_end) && (up0 < u_end) {
+        if bytes.at(sp0) != bytes.at(up0) {
+          return false
+        }
+        sp0 = sp0 +% 1
+        up0 = up0 +% 1
+      }
+      return (sp0 == s_end) && (up0 == u_end)
+    }
+    // Non-UTF-8 raw bytes in 1-byte entry: String::from_utf8_lossy emits U+FFFD for invalid bytes.
+    var sp: u32 = s_off
+    var up: u32 = u_off
+    while (sp < s_end) && (up < u_end) {
+      let sb: u32 = as_u32(bytes.at(sp))
+      let pu: u64 = next_utf8_cp(bytes: bytes, pos: up, end: u_end)
+      if pu == M_U64_MAX { return false }
+      let ucp: u32 = as_u32(pu >> 32)
+      up = as_u32(pu)
+      if sb < 128 {
+        if sb != ucp { return false }
+        sp = sp +% 1
+      } else {
+        if ucp != 0xFFFD { return false }
+        sp = sp +% 1
+      }
+    }
+    return (sp == s_end) && (up == u_end)
+  }
+
+  // Two-byte UTF-16LE entry: decode codepoints (surrogate pair -> scalar, unpaired -> U+FFFD)!
+  var sp16: u32 = s_off
+  var up16: u32 = u_off
+  while sp16 < s_end {
+    if (s_end - sp16) < 2 {
+      return false
+    }
+    let u1: u32 = bytes.read_u16_le(sp16)
+    sp16 = sp16 +% 2
+    var cp: u32 = u1
+    if (u1 >= 0xD800) && (u1 <= 0xDBFF) {
+      if (sp16 <= s_end) && ((s_end - sp16) >= 2) {
+        let u2: u32 = bytes.read_u16_le(sp16)
+        if (u2 >= 0xDC00) && (u2 <= 0xDFFF) {
+          cp = 0x10000 +% (((u1 -% 0xD800) << 10) | (u2 -% 0xDC00))
+          sp16 = sp16 +% 2
+        } else {
+          cp = 0xFFFD
+        }
+      } else {
+        cp = 0xFFFD
+      }
+    } else if (u1 >= 0xDC00) && (u1 <= 0xDFFF) {
+      cp = 0xFFFD
+    }
+    let pu2: u64 = next_utf8_cp(bytes: bytes, pos: up16, end: u_end)
+    if pu2 == M_U64_MAX {
+      return false
+    }
+    if as_u32(pu2 >> 32) != cp {
+      return false
+    }
+    up16 = as_u32(pu2)
+  }
+  return up16 == u_end
+}
+
+/// Resolve string pool entry `sid` -> packed `(is_two_byte << 63) | (byte_len << 32) | abs_off`
+/// or `M_U64_MAX` if out of bounds.
+fn lookup_str_span(
+  in bytes: Slice[u8],
+  in strings_off: u32,
+  in num_strings: u32,
+  in sid: u32,
+) -> u64
+  facets: no_gc
+{
+  if (sid >= num_strings) || (strings_off > bytes.len) || ((bytes.len - strings_off) < 8) {
+    return M_U64_MAX
+  }
+  let ov_count: u32 = bytes.read_u32_le(strings_off)
+  let data_len: u32 = bytes.read_u32_le(strings_off +% 4)
+  let dir_off: u32 = strings_off +% 8
+  let ov_off: u32 = dir_off +% (num_strings *% 4)
+  let data_off: u32 = ov_off +% (ov_count *% 8)
+  let entry_off: u32 = dir_off +% (sid *% 4)
+  if (entry_off > bytes.len) || ((bytes.len - entry_off) < 4) {
+    return M_U64_MAX
+  }
+  let w: u32 = bytes.read_u32_le(entry_off)
+  let is_two_byte: u32 = w & 1
+  let len_field: u32 = w >> 24
+  var rel_off: u32 = 0
+  var byte_len: u32 = 0
+  if len_field == 255 {
+    let ov_idx: u32 = (w >> 1) & M_SMALL_STR_OFF_MASK
+    if ov_idx >= ov_count { return M_U64_MAX }
+    let e_off: u32 = ov_off +% (ov_idx *% 8)
+    if (e_off > bytes.len) || ((bytes.len - e_off) < 8) { return M_U64_MAX }
+    rel_off = bytes.read_u32_le(e_off)
+    byte_len = bytes.read_u32_le(e_off +% 4)
+  } else {
+    rel_off = (w >> 1) & M_SMALL_STR_OFF_MASK
+    byte_len = len_field
+  }
+  if (rel_off > data_len) || (byte_len > (data_len -% rel_off)) {
+    return M_U64_MAX
+  }
+  let abs_off: u32 = data_off +% rel_off
+  if (abs_off > bytes.len) || (byte_len > (bytes.len - abs_off)) {
+    return M_U64_MAX
+  }
+  if byte_len >= 0x8000_0000 {
+    return M_U64_MAX
+  }
+  return (as_u64(is_two_byte) << 63) | (as_u64(byte_len) << 32) | as_u64(abs_off)
+}
+
+/// Check whether `(pkg_sid, cap_sid)` from `.ibc` string pool is declared in `CapManifest`
+/// at `cap_manifest_off` (matching `ibex-bc/src/verify_types.rs:902-918`).
+pub fn cap_manifest_contains(
+  in bytes: Slice[u8],
+  in strings_off: u32,
+  in num_strings: u32,
+  in cap_manifest_off: u32,
+  in pkg_sid: u32,
+  in cap_sid: u32,
+) -> bool
+  facets: fuel, no_gc
+{
+  if cap_manifest_off == M_U32_MAX {
+    return false
+  }
+  if (cap_manifest_off > bytes.len) || ((bytes.len - cap_manifest_off) < 8) {
+    return false
+  }
+  let pkg_sp: u64 = lookup_str_span(bytes: bytes, strings_off: strings_off, num_strings: num_strings, sid: pkg_sid)
+  let cap_sp: u64 = lookup_str_span(bytes: bytes, strings_off: strings_off, num_strings: num_strings, sid: cap_sid)
+  if (pkg_sp == M_U64_MAX) || (cap_sp == M_U64_MAX) {
+    return false
+  }
+  let pkg_off: u32 = as_u32(pkg_sp)
+  let pkg_len: u32 = as_u32((pkg_sp >> 32) & as_u64(M_LOW31_MASK))
+  let pkg_2b: u32 = as_u32(pkg_sp >> 63)
+  let cap_off: u32 = as_u32(cap_sp)
+  let cap_len: u32 = as_u32((cap_sp >> 32) & as_u64(M_LOW31_MASK))
+  let cap_2b: u32 = as_u32(cap_sp >> 63)
+
+  let num_caps: u32 = bytes.read_u32_le(cap_manifest_off +% 4)
+  var pos: u32 = cap_manifest_off +% 8
+  var i: u32 = 0
+  while i < num_caps {
+    if (pos > bytes.len) || ((bytes.len - pos) < 4) { return false }
+    let ml_pkg: u32 = bytes.read_u32_le(pos)
+    pos = pos +% 4
+    if (pos > bytes.len) || (ml_pkg > (bytes.len - pos)) { return false }
+    let mp_off: u32 = pos
+    pos = pos +% ml_pkg
+
+    if (pos > bytes.len) || ((bytes.len - pos) < 4) { return false }
+    let ml_cap: u32 = bytes.read_u32_le(pos)
+    pos = pos +% 4
+    if (pos > bytes.len) || (ml_cap > (bytes.len - pos)) { return false }
+    let mc_off: u32 = pos
+    pos = pos +% ml_cap
+
+    if str_entry_eq_utf8(bytes: bytes, s_off: pkg_off, s_len: pkg_len, is_two_byte: pkg_2b, u_off: mp_off, u_len: ml_pkg)
+      && str_entry_eq_utf8(bytes: bytes, s_off: cap_off, s_len: cap_len, is_two_byte: cap_2b, u_off: mc_off, u_len: ml_cap)
+    {
+      return true
+    }
+    i = i +% 1
+  }
+  return false
+}
