@@ -1,0 +1,421 @@
+// Target A2 (`LLP 0026.000 Step 11.1`, `LLP 0027.000 Step 12.0c`): Inter-procedural `UpvalDemands`
+// closure-SCC discovery, monotone worklist fixpoint, module-level cache memoization, and exported
+// Stage 2b entry points (`verify_function_stage2b`, `verify_ibc_module_full`).
+//
+// Strict acyclic 7-module DAG:
+//   `std.utf8 -> ibc_manifest -> ibc_header -> ibc_decode -> ibc_types -> ibc_cfg -> ibc_upvals`
+//
+// @ref LLP 0027.000#summary — Step 12.0c ibc_upvals split keeping every A2 module < 1,200 LOC
+
+use ibc_header.{IbcErr, IbcHeaderView, FuncMetaView, U32_MAX, verify_ibc_header, decode_func_meta}
+use ibc_decode.{OPCODE_ROM, verify_function_stage2a}
+use ibc_types.{
+  DemandEntry, DepEdge, MAX_SCC_TARGETS,
+  demand_empty, demand_union, demand_eq, demand_has_conflict,
+  find_u32_in_arena, find_demand_idx, upsert_demand, sort_u32_desc, fn_has_upvalues,
+  enqueue_scc_node, mark_scc_dequeued, push_dep_edge,
+}
+use ibc_cfg.{analyze_fn_types_92b}
+
+const OP_NEW_CLOSURE: u32 = 0x50
+const OP_NEW_CLOSURE1: u32 = 0x59
+const OP_NEW_CLOSURE0: u32 = 0x89
+const OP_NEW_CLOSURE0_8: u32 = 0x8A
+const OP_NEW_CLOSURE8: u32 = 0x8B
+const OP_NEW_CLOSURE1_8: u32 = 0x8C
+
+const SCC_ARENA_BUDGET: u32 = 0x0040_0000
+const MAX_SCC_WORKLIST_STEPS: u32 = 262144
+
+fn upval_opcode_desc(in op: u32) -> u32
+  facets: no_gc
+{
+  let off: u32 = (op & 255) *% 4
+  if (off <= OPCODE_ROM.len) && ((OPCODE_ROM.len - off) >= 4) {
+    return OPCODE_ROM.read_u32_le(off)
+  }
+  return 0
+}
+
+/// Extract all `NewClosure*` target `fn_id`s from function `func_id`'s bytecode into `out_targets`.
+fn collect_closure_targets(
+  in bytes: Slice[u8],
+  in code_base: u32,
+  in code_len: u32,
+  inout out_targets: Arena[u32],
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  var pc: u32 = 0
+  while pc < code_len {
+    let ins_abs: u32 = code_base +% pc
+    if ins_abs >= bytes.len { fail IbcErr.InstTruncated }
+    let op: u32 = as_u32(bytes.at(ins_abs))
+    let desc: u32 = upval_opcode_desc(op)
+    let blen: u32 = desc & 15
+    if (blen == 0) || (blen > (code_len -% pc)) || (blen > (bytes.len - ins_abs)) {
+      fail IbcErr.InstTruncated
+    }
+    var has_tid: bool = false
+    var tid: u32 = 0
+    if (op == OP_NEW_CLOSURE) || (op == OP_NEW_CLOSURE0) || (op == OP_NEW_CLOSURE1) {
+      if (bytes.len - ins_abs) < 4 { fail IbcErr.InstTruncated }
+      tid = bytes.read_u16_le(ins_abs +% 2)
+      has_tid = true
+    } else if (op == OP_NEW_CLOSURE8) || (op == OP_NEW_CLOSURE0_8) || (op == OP_NEW_CLOSURE1_8) {
+      if (bytes.len - ins_abs) < 3 { fail IbcErr.InstTruncated }
+      tid = as_u32(bytes.at(ins_abs +% 2))
+      has_tid = true
+    }
+    if has_tid {
+      let ok_t: bool = out_targets.push(tid)
+      if !ok_t { fail IbcErr.ArenaOom }
+    }
+    pc = pc +% blen
+  }
+  return out_targets.len
+}
+
+/// Discover reachable `num_upvalues > 0` closure targets starting from `root_targets`,
+/// verifying each discovered target structurally via `verify_function_stage2a` (`verify_types.rs:100-152`)!
+/// Returns `1` if `func_id` is reachable from its closure subgraph (`reaches_root`), else `0`.
+fn discover_closure_scc(
+  in bytes: Slice[u8],
+  in hdr: IbcHeaderView,
+  in func_id: u32,
+  in root_has_upvals: bool,
+  in root_targets: Arena[u32],
+  in mod_cache: Arena[DemandEntry],
+  inout child_demands: Arena[DemandEntry],
+  inout target_ids: Arena[u32],
+  inout target_needs_types: Arena[u8],
+  inout dep_edges: Arena[DepEdge],
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  var bfs_q: Arena[u32] = arena_new(SCC_ARENA_BUDGET)
+  var reaches_root: u32 = 0
+
+  var ri: u32 = 0
+  while ri < root_targets.len {
+    let tid: u32 = root_targets.get(ri)
+    if tid == func_id {
+      reaches_root = 1
+      if root_has_upvals {
+        let _de: u32 = try push_dep_edge(dep_edges: dep_edges, child_fn: func_id, dep_fn: func_id)
+      }
+    } else if fn_has_upvalues(bytes: bytes, hdr: hdr, fn_id: tid) {
+      if root_has_upvals {
+        let _de: u32 = try push_dep_edge(dep_edges: dep_edges, child_fn: tid, dep_fn: func_id)
+      }
+      let ci: u32 = find_demand_idx(arr: mod_cache, fn_id: tid)
+      if ci < mod_cache.len {
+        let _up: u32 = try upsert_demand(arr: child_demands, entry: mod_cache.get(ci))
+      } else {
+        let ok_b: bool = bfs_q.push(tid)
+        if !ok_b { fail IbcErr.ArenaOom }
+      }
+    }
+    ri = ri +% 1
+  }
+
+  var q_head: u32 = 0
+  while q_head < bfs_q.len {
+    let tid: u32 = bfs_q.get(q_head)
+    q_head = q_head +% 1
+    if tid == func_id {
+      reaches_root = 1
+    } else if (find_u32_in_arena(arr: target_ids, needle: tid) == U32_MAX)
+      && (find_demand_idx(arr: child_demands, fn_id: tid) == U32_MAX)
+    {
+      if target_ids.len >= MAX_SCC_TARGETS {
+        fail IbcErr.FuncTooLarge
+      }
+      let s2a: u32 = try verify_function_stage2a(bytes: bytes, hdr: hdr, func_id: tid)
+      // Pack bit 0 = needs_types, bit 1 = has_jumps so SCC fixpoint uses the straight-line fast path!
+      let t_flags: u8 = as_u8(((s2a >> 31) & 1) | (((s2a >> 29) & 1) << 1))
+      let t_meta: FuncMetaView = try decode_func_meta(bytes: bytes, hdr: hdr, func_id: tid)
+      let t_base: u32 = hdr.code_off +% t_meta.code_off
+      if (t_base > bytes.len) || (t_meta.code_len > (bytes.len - t_base)) {
+        fail IbcErr.FuncCode
+      }
+      var sub_targets: Arena[u32] = arena_new(SCC_ARENA_BUDGET)
+      let _ns: u32 = try collect_closure_targets(bytes: bytes, code_base: t_base, code_len: t_meta.code_len, out_targets: sub_targets)
+      var si: u32 = 0
+      while si < sub_targets.len {
+        let sub: u32 = sub_targets.get(si)
+        if sub == func_id {
+          reaches_root = 1
+          let _de: u32 = try push_dep_edge(dep_edges: dep_edges, child_fn: func_id, dep_fn: tid)
+        } else if fn_has_upvalues(bytes: bytes, hdr: hdr, fn_id: sub) {
+          let _de: u32 = try push_dep_edge(dep_edges: dep_edges, child_fn: sub, dep_fn: tid)
+          if (find_u32_in_arena(arr: target_ids, needle: sub) == U32_MAX)
+            && (find_demand_idx(arr: child_demands, fn_id: sub) == U32_MAX)
+          {
+            let ci: u32 = find_demand_idx(arr: mod_cache, fn_id: sub)
+            if ci < mod_cache.len {
+              let _up: u32 = try upsert_demand(arr: child_demands, entry: mod_cache.get(ci))
+            } else {
+              let ok_b: bool = bfs_q.push(sub)
+              if !ok_b { fail IbcErr.ArenaOom }
+            }
+          }
+        }
+        si = si +% 1
+      }
+      let ok_t: bool = target_ids.push(tid)
+      let ok_nt: bool = target_needs_types.push(t_flags)
+      if (!ok_t) || (!ok_nt) { fail IbcErr.ArenaOom }
+    }
+  }
+  return reaches_root
+}
+
+/// Run the monotone inter-procedural `UpvalDemands` worklist fixpoint (`verify_types.rs:154-197`)!
+fn solve_closure_scc_fixpoint(
+  in bytes: Slice[u8],
+  in hdr: IbcHeaderView,
+  in func_id: u32,
+  in root_has_upvals: bool,
+  in reaches_root: u32,
+  in target_ids: Arena[u32],
+  in target_needs_types: Arena[u8],
+  in dep_edges: Arena[DepEdge],
+  inout child_demands: Arena[DemandEntry],
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  if (target_ids.len == 0) && ((!root_has_upvals) || (reaches_root == 0)) {
+    return 0
+  }
+  var seed_ids: Arena[u32] = arena_new(SCC_ARENA_BUDGET)
+  var i: u32 = 0
+  while i < target_ids.len {
+    let ok_s: bool = seed_ids.push(target_ids.get(i))
+    if !ok_s { fail IbcErr.ArenaOom }
+    i = i +% 1
+  }
+  let _so: u32 = sort_u32_desc(arr: seed_ids)
+  if root_has_upvals && (reaches_root != 0) {
+    let ok_r: bool = seed_ids.push(func_id)
+    if !ok_r { fail IbcErr.ArenaOom }
+  }
+
+  var wl_nodes: Arena[u32] = arena_new(SCC_ARENA_BUDGET)
+  var wl_in: Arena[u8] = arena_new(SCC_ARENA_BUDGET)
+  var wl_queue: Arena[u32] = arena_new(SCC_ARENA_BUDGET)
+  var si: u32 = 0
+  while si < seed_ids.len {
+    let _en: u32 = try enqueue_scc_node(fn_id: seed_ids.get(si), wl_nodes: wl_nodes, wl_in: wl_in, wl_queue: wl_queue)
+    si = si +% 1
+  }
+
+  var q_head: u32 = 0
+  var scc_steps: u32 = 0
+  while q_head < wl_queue.len {
+    scc_steps = scc_steps +% 1
+    if scc_steps > MAX_SCC_WORKLIST_STEPS {
+      fail IbcErr.CfgFuelExhausted
+    }
+    let id: u32 = wl_queue.get(q_head)
+    q_head = q_head +% 1
+    let _md: u32 = mark_scc_dequeued(fn_id: id, wl_nodes: wl_nodes, wl_in: wl_in)
+
+    var cur_d: DemandEntry = demand_empty(id)
+    var do_analyze: bool = true
+    var id_has_jumps: u32 = 1
+    if id != func_id {
+      let tidx: u32 = find_u32_in_arena(arr: target_ids, needle: id)
+      if tidx < target_needs_types.len {
+        let tf: u32 = as_u32(target_needs_types.get(tidx))
+        if (tf & 1) == 0 {
+          do_analyze = false
+        }
+        id_has_jumps = (tf >> 1) & 1
+      }
+    }
+    if do_analyze {
+      let _st: u32 = try analyze_fn_types_92b(
+        bytes: bytes,
+        hdr: hdr,
+        func_id: id,
+        has_jumps: id_has_jumps,
+        child_demands: child_demands,
+        enforce_complete: false,
+        out_demands: cur_d,
+      )
+    }
+    let prev_idx: u32 = find_demand_idx(arr: child_demands, fn_id: id)
+    var prev_d: DemandEntry = demand_empty(id)
+    if prev_idx < child_demands.len {
+      prev_d = child_demands.get(prev_idx)
+    }
+    let next_d: DemandEntry = demand_union(a: prev_d, b: cur_d)
+    if demand_has_conflict(next_d) {
+      fail IbcErr.InstUpvalType
+    }
+    if !demand_eq(a: prev_d, b: next_d) {
+      let _up: u32 = try upsert_demand(arr: child_demands, entry: next_d)
+      var ei: u32 = 0
+      while ei < dep_edges.len {
+        let edge: DepEdge = dep_edges.get(ei)
+        if edge.child_fn == id {
+          let _eq: u32 = try enqueue_scc_node(fn_id: edge.dep_fn, wl_nodes: wl_nodes, wl_in: wl_in, wl_queue: wl_queue)
+        }
+        ei = ei +% 1
+      }
+    }
+  }
+  return scc_steps
+}
+
+/// Execute the SCC discovery + fixpoint ONLY when `has_closures != 0` (keeps non-closure functions
+/// free of 5×1 KiB SBO arena stack initializations!).
+fn run_closure_scc_for_root(
+  in bytes: Slice[u8],
+  in hdr: IbcHeaderView,
+  in func_id: u32,
+  in code_base: u32,
+  in code_len: u32,
+  in root_has_upvals: bool,
+  in mod_cache: Arena[DemandEntry],
+  inout child_demands: Arena[DemandEntry],
+  inout target_ids: Arena[u32],
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  var root_targets: Arena[u32] = arena_new(SCC_ARENA_BUDGET)
+  let _nt: u32 = try collect_closure_targets(bytes: bytes, code_base: code_base, code_len: code_len, out_targets: root_targets)
+  if root_targets.len == 0 {
+    return 0
+  }
+  var target_needs_types: Arena[u8] = arena_new(SCC_ARENA_BUDGET)
+  var dep_edges: Arena[DepEdge] = arena_new(SCC_ARENA_BUDGET)
+  let reaches_root: u32 = try discover_closure_scc(
+    bytes: bytes,
+    hdr: hdr,
+    func_id: func_id,
+    root_has_upvals: root_has_upvals,
+    root_targets: root_targets,
+    mod_cache: mod_cache,
+    child_demands: child_demands,
+    target_ids: target_ids,
+    target_needs_types: target_needs_types,
+    dep_edges: dep_edges,
+  )
+  return try solve_closure_scc_fixpoint(
+    bytes: bytes,
+    hdr: hdr,
+    func_id: func_id,
+    root_has_upvals: root_has_upvals,
+    reaches_root: reaches_root,
+    target_ids: target_ids,
+    target_needs_types: target_needs_types,
+    dep_edges: dep_edges,
+    child_demands: child_demands,
+  )
+}
+
+/// Complete Stage 2a + Stage 2b (with `9.2b` inter-procedural `UpvalDemands` + `inst.closure_uninit`)
+/// using optional module-level `mod_cache` (`VerifyCache` parity: publishes ONLY after root passes!).
+fn verify_function_with_cache(
+  in bytes: Slice[u8],
+  in hdr: IbcHeaderView,
+  in func_id: u32,
+  in use_cache: bool,
+  inout mod_cache: Arena[DemandEntry],
+) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  let s2a_packed: u32 = try verify_function_stage2a(bytes: bytes, hdr: hdr, func_id: func_id)
+  let n_insts: u32 = s2a_packed & 0x1FFF_FFFF
+  let has_jumps: u32 = (s2a_packed >> 29) & 1
+  let has_closures: u32 = (s2a_packed >> 30) & 1
+  let needs_types: u32 = s2a_packed >> 31
+  if needs_types == 0 {
+    if use_cache && fn_has_upvalues(bytes: bytes, hdr: hdr, fn_id: func_id) {
+      let _up0: u32 = try upsert_demand(arr: mod_cache, entry: demand_empty(func_id))
+    }
+    return n_insts
+  }
+
+  let meta: FuncMetaView = try decode_func_meta(bytes: bytes, hdr: hdr, func_id: func_id)
+  let root_has_upvals: bool = meta.num_upvalues > 0
+  let code_base: u32 = hdr.code_off +% meta.code_off
+  if (code_base > bytes.len) || (meta.code_len > (bytes.len - code_base)) {
+    fail IbcErr.FuncCode
+  }
+  var child_demands: Arena[DemandEntry] = arena_new(SCC_ARENA_BUDGET)
+  var target_ids: Arena[u32] = arena_new(SCC_ARENA_BUDGET)
+  if has_closures != 0 {
+    let _rs: u32 = try run_closure_scc_for_root(
+      bytes: bytes,
+      hdr: hdr,
+      func_id: func_id,
+      code_base: code_base,
+      code_len: meta.code_len,
+      root_has_upvals: root_has_upvals,
+      mod_cache: mod_cache,
+      child_demands: child_demands,
+      target_ids: target_ids,
+    )
+  }
+
+  // Final strict root verification (`enforce_complete = true`)!
+  var my_demands: DemandEntry = demand_empty(func_id)
+  let steps: u32 = try analyze_fn_types_92b(
+    bytes: bytes,
+    hdr: hdr,
+    func_id: func_id,
+    has_jumps: has_jumps,
+    child_demands: child_demands,
+    enforce_complete: true,
+    out_demands: my_demands,
+  )
+
+  // Publish newly converged child demands & root demands ONLY after strict root verification passes!
+  if use_cache {
+    var ti: u32 = 0
+    while ti < target_ids.len {
+      let tid: u32 = target_ids.get(ti)
+      let cidx: u32 = find_demand_idx(arr: child_demands, fn_id: tid)
+      if cidx < child_demands.len {
+        let _uc: u32 = try upsert_demand(arr: mod_cache, entry: child_demands.get(cidx))
+      } else {
+        let _ue: u32 = try upsert_demand(arr: mod_cache, entry: demand_empty(tid))
+      }
+      ti = ti +% 1
+    }
+    if root_has_upvals {
+      let _ur: u32 = try upsert_demand(arr: mod_cache, entry: my_demands)
+    }
+  }
+  return steps
+}
+
+/// Stage 2b: Verify function `func_id` (Stage 2a + full 9.2b CFG lattice + inter-procedural `UpvalDemands`)!
+@export_abi
+pub fn verify_function_stage2b(in bytes: Slice[u8], in hdr: IbcHeaderView, in func_id: u32) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  var empty_cache: Arena[DemandEntry] = arena_new(64)
+  return try verify_function_with_cache(bytes: bytes, hdr: hdr, func_id: func_id, use_cache: false, mod_cache: empty_cache)
+}
+
+/// Complete A2 entry point: verifies `.ibc` v2 module header AND every function (Stage 1 + 2a + 2b)
+/// with shared module-level converged `UpvalDemands` memoization (matching `VerifyCache`).
+@export_abi
+pub fn verify_ibc_module_full(in bytes: Slice[u8]) -> u32
+  facets: fuel, no_gc, fail[IbcErr]
+{
+  let hdr: IbcHeaderView = try verify_ibc_header(bytes)
+  var mod_cache: Arena[DemandEntry] = arena_new(SCC_ARENA_BUDGET)
+  var fid: u32 = 0
+  var total_steps: u32 = 0
+  while fid < hdr.num_functions {
+    let steps: u32 = try verify_function_with_cache(bytes: bytes, hdr: hdr, func_id: fid, use_cache: true, mod_cache: mod_cache)
+    total_steps = total_steps +% steps
+    fid = fid +% 1
+  }
+  return total_steps
+}

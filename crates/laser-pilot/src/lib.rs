@@ -801,9 +801,86 @@ impl<'a> PilotState<'a> {
                     } else {
                         let mut vals = Vec::with_capacity(args.len());
                         for (_, a) in args {
-                            vals.push(self.eval_pure(a, f, env, None)?);
+                            if self.trace.is_some() && trace_sched::expr_has_trap_site(a) {
+                                vals.push(self.eval_pure_traced(a, f, env)?);
+                            } else {
+                                vals.push(self.eval_pure(a, f, env, None)?);
+                            }
                         }
                         let res = match (name.as_str(), vals.as_slice()) {
+                            ("ctz32", [Val::Int(n)]) => {
+                                Some(Val::Int((*n as u32).trailing_zeros() as i128))
+                            }
+                            ("ctz64", [Val::Int(n)]) => {
+                                Some(Val::Int((*n as u64).trailing_zeros() as i128))
+                            }
+                            ("v128_splat_u8", [Val::Int(b)]) => Some(Val::V128([*b as u8; 16])),
+                            ("v128_splat_u16_le", [Val::Int(u)]) => {
+                                let [lo, hi] = (*u as u16).to_le_bytes();
+                                let mut out = [0u8; 16];
+                                for i in 0..8 {
+                                    out[i * 2] = lo;
+                                    out[i * 2 + 1] = hi;
+                                }
+                                Some(Val::V128(out))
+                            }
+                            ("v128_and", [Val::V128(a), Val::V128(b)]) => {
+                                let mut out = [0u8; 16];
+                                for i in 0..16 {
+                                    out[i] = a[i] & b[i];
+                                }
+                                Some(Val::V128(out))
+                            }
+                            ("v128_cmpeq_u8", [Val::V128(a), Val::V128(b)]) => {
+                                let mut out = [0u8; 16];
+                                for i in 0..16 {
+                                    out[i] = if a[i] == b[i] { 0xFF } else { 0x00 };
+                                }
+                                Some(Val::V128(out))
+                            }
+                            ("v128_cmpeq_u16_le", [Val::V128(a), Val::V128(b)]) => {
+                                let mut out = [0u8; 16];
+                                for i in 0..8 {
+                                    let eq = a[i * 2] == b[i * 2] && a[i * 2 + 1] == b[i * 2 + 1];
+                                    let fill = if eq { 0xFF } else { 0x00 };
+                                    out[i * 2] = fill;
+                                    out[i * 2 + 1] = fill;
+                                }
+                                Some(Val::V128(out))
+                            }
+                            ("v128_le_u8", [Val::V128(a), Val::V128(b)]) => {
+                                let mut out = [0u8; 16];
+                                for i in 0..16 {
+                                    out[i] = if a[i] <= b[i] { 0xFF } else { 0x00 };
+                                }
+                                Some(Val::V128(out))
+                            }
+                            ("v128_zext_lo_u8_u16", [Val::V128(a)]) => {
+                                let mut out = [0u8; 16];
+                                for i in 0..8 {
+                                    out[i * 2] = a[i];
+                                    out[i * 2 + 1] = 0;
+                                }
+                                Some(Val::V128(out))
+                            }
+                            ("v128_zext_hi_u8_u16", [Val::V128(a)]) => {
+                                let mut out = [0u8; 16];
+                                for i in 0..8 {
+                                    out[i * 2] = a[8 + i];
+                                    out[i * 2 + 1] = 0;
+                                }
+                                Some(Val::V128(out))
+                            }
+                            ("v128_all_highbit", [Val::V128(a)]) => {
+                                Some(Val::Bool(a.iter().all(|&b| (b & 0x80) != 0)))
+                            }
+                            ("v128_first_msb_u8", [Val::V128(a)]) => {
+                                let idx = a
+                                    .iter()
+                                    .position(|&b| (b & 0x80) != 0)
+                                    .unwrap_or(16);
+                                Some(Val::Int(idx as i128))
+                            }
                             ("f64_to_bits", [Val::Float(v)]) => {
                                 let bits = if v.is_nan() {
                                     0x7ff8_0000_0000_0000u64
@@ -839,6 +916,39 @@ impl<'a> PilotState<'a> {
                         };
                         if let (Some(d), Some(v)) = (dst, res) {
                             env[d.0 as usize] = v;
+                        }
+                        // Mirror `witness_stmt.rs:517–548` `(havoc ...)` oracle reads in exact order
+                        // for 4th-arm `--eval-trace` replay!
+                        if self.trace.is_some() {
+                            for (m, a) in args {
+                                if matches!(
+                                    m,
+                                    laser_syntax::ParamMode::InOut
+                                        | laser_syntax::ParamMode::Out
+                                        | laser_syntax::ParamMode::Move
+                                ) {
+                                    if let PureExpr::Local(lid, _, _) = a {
+                                        if self.is_tracked_local(f, *lid) {
+                                            let n = Self::val_to_trace_int(&env[lid.0 as usize]);
+                                            self.record_int(n);
+                                        }
+                                        if self.is_tracked_len(f, *lid) {
+                                            let n = Self::val_to_trace_int(&env[lid.0 as usize]);
+                                            self.record_int(n);
+                                        }
+                                    }
+                                }
+                            }
+                            if let Some(d) = dst {
+                                if self.is_tracked_local(f, *d) {
+                                    let n = Self::val_to_trace_int(&env[d.0 as usize]);
+                                    self.record_int(n);
+                                }
+                                if self.is_tracked_len(f, *d) {
+                                    let n = Self::val_to_trace_int(&env[d.0 as usize]);
+                                    self.record_int(n);
+                                }
+                            }
                         }
                     }
                 }

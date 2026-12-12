@@ -92,6 +92,9 @@ pub(crate) struct FnWitnessBuilder<'a> {
     pub(crate) diag_notes: Vec<LeanFnNote>,
     /// Tracks whether a non-linear / wrapping guard was dropped by `cond_to_hyps` in this function.
     pub(crate) nonlinear_guard_hint: Option<String>,
+    /// Tight `(lo, hi)` bounds for untracked `__tN` temporaries returned by bounded pure builtins
+    /// (`ctz32`, `ctz64`, `v128_first_msb_u8`), lowered to Lean `(havoc ((dv lo hi)))` on `Let`/`Assign`!
+    pub(crate) builtin_tmp_bounds: BTreeMap<LocalId, (i128, i128)>,
 }
 
 impl<'a> FnWitnessBuilder<'a> {
@@ -1234,6 +1237,7 @@ pub fn build_module_lsrw_with_diags(
             diag_sites: BTreeMap::new(),
             diag_notes: Vec::new(),
             nonlinear_guard_hint: None,
+            builtin_tmp_bounds: BTreeMap::new(),
         };
         let mut reqs_s = Vec::new();
         for req in &f.requires {

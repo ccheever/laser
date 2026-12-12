@@ -11,6 +11,11 @@ pub mod param_passing;
 pub mod rt_h;
 pub mod wasm;
 
+#[cfg(test)]
+mod builtin_simd_tests;
+#[cfg(test)]
+mod cleanup_tests;
+
 pub use cc_driver::{compile_c_to_executable, compile_c_to_object, link_objects_with_c_driver};
 pub use emit::{emit_c_source_only, emit_module, is_valid_symbol_prefix, EmitOptions, EmittedBundle};
 pub use ffi::{emit_c_header, emit_c_header_with_prefix, emit_rust_ffi, emit_rust_ffi_with_prefix};

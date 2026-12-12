@@ -16,25 +16,23 @@ pub fn is_ascii_simd(in bytes: Slice[u8]) -> bool
 {
   var i: u32 = 0
 
-  // 64-byte unrolled `v128` hot loop: 4 unaligned 16B loads ORed before a single mask check!
-  if bytes.len >= 64 {
-    let lim64: u32 = bytes.len - 64
-    while i <= lim64 {
-      invariant i <= bytes.len
-      let v0: v128 = v128_load_u(bytes, i)
-      let v1: v128 = v128_load_u(bytes, i +% 16)
-      let v2: v128 = v128_load_u(bytes, i +% 32)
-      let v3: v128 = v128_load_u(bytes, i +% 48)
-      let acc: v128 = v128_or(v128_or(v0, v1), v128_or(v2, v3))
-      if !v128_all_ascii(acc) {
-        return false
-      }
-      i = i + 64
-    }
-  }
-
-  // 16-byte `v128` tail chunks
+  // Vectorized `v128` path (`bytes.len >= 16`): never falls through into the `< 16` SWAR path!
   if bytes.len >= 16 {
+    if bytes.len >= 64 {
+      let lim64: u32 = bytes.len - 64
+      while i <= lim64 {
+        invariant i <= bytes.len
+        let v0: v128 = v128_load_u(bytes, i)
+        let v1: v128 = v128_load_u(bytes, i +% 16)
+        let v2: v128 = v128_load_u(bytes, i +% 32)
+        let v3: v128 = v128_load_u(bytes, i +% 48)
+        let acc: v128 = v128_or(v128_or(v0, v1), v128_or(v2, v3))
+        if !v128_all_ascii(acc) {
+          return false
+        }
+        i = i + 64
+      }
+    }
     let lim16: u32 = bytes.len - 16
     while i <= lim16 {
       invariant i <= bytes.len
@@ -44,12 +42,11 @@ pub fn is_ascii_simd(in bytes: Slice[u8]) -> bool
       }
       i = i + 16
     }
-  }
-
-  // Final overlapping 16B load when `len >= 16` (0 byte-by-byte tail iterations!)
-  if (bytes.len >= 16) && (i < bytes.len) {
-    let tail_v: v128 = v128_load_u(bytes, bytes.len - 16)
-    return v128_all_ascii(tail_v)
+    if i < bytes.len {
+      let tail_v: v128 = v128_load_u(bytes, bytes.len - 16)
+      return v128_all_ascii(tail_v)
+    }
+    return true
   }
 
   // Short-slice fast paths (< 16 bytes): SWAR 8-byte / 4-byte / scalar

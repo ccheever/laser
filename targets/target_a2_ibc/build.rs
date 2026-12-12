@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 fn main() {
-    let mods = ["std.utf8", "ibc_manifest", "ibc_header", "ibc_decode", "ibc_types", "ibc_cfg"];
+    let mods = ["std.utf8", "ibc_manifest", "ibc_header", "ibc_decode", "ibc_types", "ibc_cfg", "ibc_upvals"];
     println!("cargo:rerun-if-changed=../../std/utf8.lsr");
     println!("cargo:rerun-if-changed=generated/laser_rt.h");
     for m in mods {

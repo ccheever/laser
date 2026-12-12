@@ -64,6 +64,17 @@ impl<'a> FnWitnessBuilder<'a> {
             match s {
                 IrStmt::Let { dst, value, .. } | IrStmt::Assign { dst, value, .. } => {
                     if let Some(&dv) = self.vmap.local_var.get(dst) {
+                        if let PureExpr::Local(src, _, _) = value {
+                            if let Some(&(lo, hi)) = self.builtin_tmp_bounds.get(src) {
+                                // Lower `let x = __tN` (from a bounded pure builtin like `ctz64`)
+                                // directly to `(havoc ((dv lo hi)))` so Lean proves tight `[lo, hi]`
+                                // bounds with zero changes to `lean/`!
+                                self.emit_havoc_vars(&[(dv, lo, hi)], hyps, oct, &mut out);
+                                self.builtin_tmp_bounds.remove(dst);
+                                tag = tag_base + (out.len() as u32) * 100;
+                                continue;
+                            }
+                        }
                         let rs = self.ser_cexpr(value, hyps);
                         let st = match self.f.locals[dst.0 as usize].ty {
                             Ty::Scalar(sc) => sc,
@@ -72,6 +83,7 @@ impl<'a> FnWitnessBuilder<'a> {
                         out.push(format!("(assign {dv} {} {rs})", scalar_tag_lean(st)));
                         *hyps = self.apply_assign_hyps(hyps, dv, st, value, tag);
                         self.step_oct_assign(dv, value, oct);
+                        self.builtin_tmp_bounds.remove(dst);
                     } else if let Some(&dlv) = self.vmap.len_var.get(dst) {
                         self.emit_eval_if_needed(value, hyps, &mut out);
                         tag = tag_base + (out.len() as u32) * 100;
@@ -509,7 +521,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     out.push(format!("(chk {sid} {os} 1 0 false)"));
                     self.emit_eval_if_needed(value, hyps, &mut out);
                 }
-                IrStmt::BuiltinCall { dst, args, .. } => {
+                IrStmt::BuiltinCall { dst, name, args, .. } => {
                     // Evaluate args (preserving any nested arithmetic trap SiteIds!) and havoc dst & mut args!
                     for (_, a) in args {
                         self.emit_eval_if_needed(a, hyps, &mut out);
@@ -534,11 +546,15 @@ impl<'a> FnWitnessBuilder<'a> {
                     }
                     if let Some(d) = dst {
                         if let Some(&dv) = self.vmap.local_var.get(d) {
-                            let (lo, hi) = match self.f.locals[d.0 as usize].ty {
-                                Ty::Scalar(sc) => sc.bounds().unwrap_or((0, u32::MAX as i128)),
-                                _ => (0, u32::MAX as i128),
-                            };
+                            let (lo, hi) = pure_builtin_int_bounds(name).unwrap_or_else(|| {
+                                match self.f.locals[d.0 as usize].ty {
+                                    Ty::Scalar(sc) => sc.bounds().unwrap_or((0, u32::MAX as i128)),
+                                    _ => (0, u32::MAX as i128),
+                                }
+                            });
                             hv.push((dv, lo, hi));
+                        } else if let Some((lo, hi)) = pure_builtin_int_bounds(name) {
+                            self.builtin_tmp_bounds.insert(*d, (lo, hi));
                         }
                         if let Some(&dlv) = self.vmap.len_var.get(d) {
                             let (lo, hi) = self.local_len_range(*d);

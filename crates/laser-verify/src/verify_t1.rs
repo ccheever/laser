@@ -236,6 +236,9 @@ pub(crate) struct FnVerifier<'a> {
     pub(crate) record_defs: BTreeMap<LocalId, PureExpr>,
     /// Linear multi-variable invariants proved alongside the Octagon (e.g. `path_off + path_len <= pos`).
     pub(crate) extra_lin_invs: Vec<crate::farkas::LinIneq>,
+    /// Tight `(lo, hi)` bounds for untracked `__tN` temporaries produced by bounded pure builtins
+    /// (`ctz32`, `ctz64`, `v128_first_msb_u8`) so `let x = ctz64(m)` propagates `[0, 64]` to `x`!
+    pub(crate) builtin_tmp_bounds: BTreeMap<LocalId, (i128, i128)>,
 }
 
 fn verify_function(
@@ -310,6 +313,7 @@ fn verify_function(
         facts_by_line: BTreeMap::new(),
         record_defs: BTreeMap::new(),
         extra_lin_invs: Vec::new(),
+        builtin_tmp_bounds: BTreeMap::new(),
     };
 
     // Flag any non-octagonal `ensures:` clauses honestly as `Unsupported` (`LLP 0018.000 §1.1`)!
@@ -391,7 +395,13 @@ impl<'a> FnVerifier<'a> {
                     if let Some(&v) = self.vmap.local_var.get(dst) {
                         self.apply_var_assign(v, value, oct);
                         self.update_extra_lin_assign(v, value, oct);
+                        if let PureExpr::Local(src, _, _) = value {
+                            if let Some(&(lo, hi)) = self.builtin_tmp_bounds.get(src) {
+                                oct.add_range(v, lo, hi);
+                            }
+                        }
                     }
+                    self.builtin_tmp_bounds.remove(dst);
                     // Seed exact constant length for `Slice[u8]` locals initialized from a ROM
                     // byte slice (`const OPCODE_ROM: Slice[u8] = b"..."`), `ByteStr` literal,
                     // or another `Slice` local (e.g. `let t = rx.tail(off)` -> temp local copy)!
@@ -763,6 +773,14 @@ impl<'a> FnVerifier<'a> {
                         *requires_unchecked = true;
                     }
                     self.havoc_call_outputs(args, *dst, oct);
+                    if let (Some(d), Some((lo, hi))) = (*dst, pure_builtin_int_bounds(name)) {
+                        if let Some(&v) = self.vmap.local_var.get(&d) {
+                            oct.forget(v);
+                            oct.add_range(v, lo, hi);
+                        } else {
+                            self.builtin_tmp_bounds.insert(d, (lo, hi));
+                        }
+                    }
                 }
                 IrStmt::Tailcall { args, span, .. } => {
                     self.record_line(*span, oct);

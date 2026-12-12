@@ -12,9 +12,12 @@ pub mod ibc_decode;
 #[path = "../generated/ibc_cfg.rs"]
 pub mod ibc_cfg;
 
+#[path = "../generated/ibc_upvals.rs"]
+pub mod ibc_upvals;
+
 #[cfg(test)]
 mod tests {
-    use super::ibc_cfg::{self, LaserError};
+    use super::ibc_upvals::{self as ibc_cfg, LaserError};
     use ibex_bc::{
         Emitter, ExceptionHandler, FuncBuild, ModuleBuilder, Opcode, verify_function,
         verify_module_header,
@@ -643,6 +646,7 @@ mod tests {
             .arg(manifest_dir.join("generated/ibc_decode.c"))
             .arg(manifest_dir.join("generated/ibc_types.c"))
             .arg(manifest_dir.join("generated/ibc_cfg.c"))
+            .arg(manifest_dir.join("generated/ibc_upvals.c"))
             .arg(&driver_c)
             .arg("-o")
             .arg(&bin)

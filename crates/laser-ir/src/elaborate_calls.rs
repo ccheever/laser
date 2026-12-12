@@ -932,7 +932,64 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     None => PureExpr::Bool(true, span),
                 };
             }
-            // Generic builtin (`publish`, `discard`, `lease_arena`, `eval_turn`, `reclaim`, `f64_from_bits`, `f64_to_bits`, etc.)
+            // Typed pure builtin intrinsics (`LLP 0027.000` Step 12.0c + Step 12.1): enforce exact
+            // arity, parameter modes (`in`), and parameter types rather than falling through to
+            // untyped generic `BuiltinCall`!
+            if let Some(spec) = crate::builtins::lookup_pure_builtin(name) {
+                if args.len() != spec.params.len() {
+                    self.elab.err(
+                        "LSR0106",
+                        span,
+                        format!(
+                            "builtin `{}` expects {} argument(s), got {}",
+                            spec.name,
+                            spec.params.len(),
+                            args.len()
+                        ),
+                        None,
+                    );
+                }
+                let mut cargs = Vec::with_capacity(args.len());
+                for (i, a) in args.iter().enumerate() {
+                    if let Some(m) = a.mode {
+                        if m != ParamMode::In {
+                            self.elab.err(
+                                "LSR0107",
+                                a.span,
+                                format!("builtin `{}` parameter {} requires `in` mode", spec.name, i),
+                                None,
+                            );
+                        }
+                    }
+                    let exp = spec.params.get(i).copied();
+                    let pe = self.lower_expr_to_pure(&a.value, exp, out);
+                    let pe = if let Some(ety) = exp {
+                        self.check_type(pe, ety)
+                    } else {
+                        pe
+                    };
+                    cargs.push((ParamMode::In, pe));
+                }
+                let dst = if spec.ret == Ty::Scalar(ScalarTy::Unit) {
+                    None
+                } else {
+                    Some(self.fresh_tmp(spec.ret, span))
+                };
+                out.push(IrStmt::BuiltinCall {
+                    dst,
+                    name: spec.name.to_string(),
+                    args: cargs,
+                    on_err_drops: Vec::new(),
+                    requires_unchecked: false,
+                    site_id: 0,
+                    span,
+                });
+                return match dst {
+                    Some(d) => PureExpr::Local(d, spec.ret, span),
+                    None => PureExpr::Bool(true, span),
+                };
+            }
+            // Generic host/protocol builtin (`publish`, `discard`, `lease_arena`, `eval_turn`, `reclaim`, etc.)
             let mut cargs = Vec::new();
             for a in args {
                 let pe = self.lower_expr_to_pure(&a.value, None, out);
@@ -941,9 +998,6 @@ impl<'a, 'b> FnElab<'a, 'b> {
             let rty = expected.unwrap_or(match name.as_str() {
                 "publish" => Ty::SharedBytes,
                 "lease_arena" => Ty::HostArenaLease,
-                "f64_from_bits" | "i32_to_f64" | "u32_to_f64" | "f64_fmod" => Ty::Scalar(ScalarTy::F64),
-                "f64_to_bits" => Ty::Scalar(ScalarTy::U64),
-                "f64_to_js_i32" => Ty::Scalar(ScalarTy::I32),
                 "discard" | "free_buf" => Ty::Scalar(ScalarTy::Unit),
                 _ => Ty::Hole,
             });

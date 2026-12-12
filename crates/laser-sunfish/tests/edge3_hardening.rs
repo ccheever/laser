@@ -354,7 +354,7 @@ fn step_60a_zero_warning_c11_dual_compiler_and_witness_bug_regressions() {
         ("targets/target_a2_ibc/laser/ibc_decode.lsr", false),
         ("targets/target_a2_ibc/laser/ibc_header.lsr", false),
         ("targets/target_a2_ibc/laser/ibc_types.lsr", false),
-        ("targets/target_a2_ibc/laser/ibc_cfg.lsr", false),
+        ("targets/target_a2_ibc/laser/ibc_upvals.lsr", false),
         ("targets/target_a3_dispatch/laser/dispatch_arith_laser.lsr", true),
         ("targets/target_b_edge_router/laser/http1_parse.lsr", false),
         ("targets/target_b_edge_router/laser/webhook_json.lsr", false),
@@ -550,7 +550,7 @@ fn step_80_generated_a1_and_a2_artifacts_match_lean_masked_sources_and_hide_test
             "ibex_seam_",
         ),
         (
-            "targets/target_a2_ibc/laser/ibc_cfg.lsr",
+            "targets/target_a2_ibc/laser/ibc_upvals.lsr",
             "targets/target_a2_ibc/generated",
             "ibex_bc_",
         ),
@@ -683,7 +683,9 @@ fn step_80_generated_a1_and_a2_artifacts_match_lean_masked_sources_and_hide_test
         ("targets/target_a2_ibc/generated/ibc_decode.h", "ibex_bc_"),
         ("targets/target_a2_ibc/generated/ibc_types.h", "ibex_bc_"),
         ("targets/target_a2_ibc/generated/ibc_cfg.h", "ibex_bc_"),
+        ("targets/target_a2_ibc/generated/ibc_upvals.h", "ibex_bc_"),
         ("targets/target_a3_dispatch/generated/dispatch_arith_laser.h", "laser_"),
+        ("targets/target_a4_vm_simd/generated/vm_simd.h", "ibex_vm_simd_"),
         ("targets/target_b_edge_router/generated/std.fmt_bytes.h", "laser_"),
         ("targets/target_b_edge_router/generated/std.sha256.h", "laser_"),
     ] {
@@ -922,17 +924,19 @@ fn step_101_multi_consumer_symbol_prefix_cas_isolation_whole_archive_link_and_he
 
     let a1_gen = root.join("targets/target_a1_seam/generated");
     let a2_gen = root.join("targets/target_a2_ibc/generated");
+    let a4_gen = root.join("targets/target_a4_vm_simd/generated");
     let lib_a1 = build_archive(&a1_gen, &["std.utf8", "ascii_simd", "ibsl_v1", "seam_tokens"], "a1_seam", "ibex_seam_");
     let lib_a2 = build_archive(
         &a2_gen,
-        &["std.utf8", "ibc_manifest", "ibc_header", "ibc_decode", "ibc_types", "ibc_cfg"],
+        &["std.utf8", "ibc_manifest", "ibc_header", "ibc_decode", "ibc_types", "ibc_cfg", "ibc_upvals"],
         "a2_bc",
         "ibex_bc_",
     );
+    let lib_a4 = build_archive(&a4_gen, &["vm_simd"], "a4_vm_simd", "ibex_vm_simd_");
 
     // ------------------------------------------------------------------
-    // 3. Co-include BOTH `a1/std.utf8.h` + `a1/ibsl_v1.h` AND `a2/std.utf8.h` + `a2/ibc_header.h`
-    //    in ONE C translation unit and link in BOTH whole-archive orders (`A1 A2` & `A2 A1`)!
+    // 3. Co-include `a1/*`, `a2/*`, AND `a4/vm_simd.h` in ONE C translation unit and link all
+    //    three archives (`ibex_seam_*` + `ibex_bc_*` + `ibex_vm_simd_*`) under `--whole-archive`!
     // ------------------------------------------------------------------
     let driver_c = tmp.join("co_include_driver.c");
     std::fs::write(
@@ -946,11 +950,13 @@ fn step_101_multi_consumer_symbol_prefix_cas_isolation_whole_archive_link_and_he
              #include \"{a1}/ibsl_v1.h\"\n\
              #include \"{a2}/std.utf8.h\"\n\
              #include \"{a2}/ibc_header.h\"\n\
+             #include \"{a4}/vm_simd.h\"\n\
              int main(void) {{\n\
                  static const uint8_t ok_utf8[6] = {{ 'h', 'i', 0xC3u, 0xA9u, '!', '\\n' }};\n\
-                 bool r1 = false, r2 = false;\n\
+                 bool r1 = false, r2 = false, r3 = false;\n\
                  assert(ibex_seam_validate_utf8_range((LaserSliceU8){{ ok_utf8, 6u }}, 0u, 6u, &r1) == LASER_OK && r1);\n\
                  assert(ibex_bc_validate_utf8_range((LaserSliceU8){{ ok_utf8, 6u }}, 0u, 6u, &r2) == LASER_OK && r2);\n\
+                 assert(ibex_vm_simd_is_ascii_simd((LaserSliceU8){{ ok_utf8, 2u }}, &r3) == LASER_OK && r3);\n\
                  IbcHeaderView hv = {{0}};\n\
                  assert(ibex_bc_verify_ibc_header((LaserSliceU8){{ ok_utf8, 6u }}, &hv) >= 6u);\n\
                  SlabHeaderView sv = {{0}};\n\
@@ -959,11 +965,15 @@ fn step_101_multi_consumer_symbol_prefix_cas_isolation_whole_archive_link_and_he
              }}\n",
             a1 = a1_gen.display(),
             a2 = a2_gen.display(),
+            a4 = a4_gen.display(),
         ),
     )
     .unwrap();
 
-    for (tag, first, second) in [("a1_a2", &lib_a1, &lib_a2), ("a2_a1", &lib_a2, &lib_a1)] {
+    for (tag, first, second, third) in [
+        ("a1_a2_a4", &lib_a1, &lib_a2, &lib_a4),
+        ("a4_a2_a1", &lib_a4, &lib_a2, &lib_a1),
+    ] {
         let bin = tmp.join(format!("linked_{tag}"));
         let out = Command::new(&cc)
             .args([
@@ -981,6 +991,7 @@ fn step_101_multi_consumer_symbol_prefix_cas_isolation_whole_archive_link_and_he
             .arg("-Wl,--whole-archive")
             .arg(first)
             .arg(second)
+            .arg(third)
             .arg("-Wl,--no-whole-archive")
             .arg("-o")
             .arg(&bin)

@@ -13,7 +13,7 @@
 //!
 //! @ref LLP 0011.000#6-c11-codegen-portable-simd--runtime-contract — C11 codegen
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use laser_ir::*;
@@ -96,6 +96,8 @@ pub fn emit_c_source_only(module: &IrModule, opts: EmitOptions) -> (String, u32,
         tmp_id: 0,
         fn_has_affine_locals: false,
         fn_used_trap_label: false,
+        error_cleanup_map: BTreeMap::new(),
+        error_cleanup_order: Vec::new(),
     };
     e.emit_c_unit();
     (e.c, e.checks_elided, e.checks_emitted)
@@ -124,6 +126,8 @@ pub(crate) struct CEmitter<'a> {
     pub(crate) tmp_id: u32,
     pub(crate) fn_has_affine_locals: bool,
     pub(crate) fn_used_trap_label: bool,
+    pub(crate) error_cleanup_map: BTreeMap<Vec<LocalId>, usize>,
+    pub(crate) error_cleanup_order: Vec<Vec<LocalId>>,
 }
 
 impl<'a> CEmitter<'a> {
@@ -420,6 +424,8 @@ impl<'a> CEmitter<'a> {
             .collect();
         self.fn_has_affine_locals = !owned_affine.is_empty();
         self.fn_used_trap_label = false;
+        self.error_cleanup_map.clear();
+        self.error_cleanup_order.clear();
 
         // Buffer the function body so `_trap_code` is emitted ONLY if `_laser_trap:` is actually
         // referenced (zero `-Wunused-variable` warnings when Lean deletes all traps!), and emit
@@ -467,6 +473,9 @@ impl<'a> CEmitter<'a> {
         if self.fn_used_trap_label {
             self.c.push_str("    uint32_t _trap_code = LASER_OK;\n");
         }
+        if !self.error_cleanup_order.is_empty() {
+            self.c.push_str("    uint32_t _error_code = LASER_OK;\n");
+        }
 
         // Zero-initialize non-param locals (Alive2 `undef`-free rule!).
         for l in &f.locals {
@@ -507,6 +516,16 @@ impl<'a> CEmitter<'a> {
             let rev: Vec<LocalId> = owned_affine.into_iter().rev().collect();
             self.emit_explicit_drops(&rev, f, 1);
             self.c.push_str("    return _trap_code;\n");
+        }
+        // @ref LLP 0027.000#summary — shared error-cleanup labels emitted in deterministic
+        // ascending numeric order (`_laser_error_0`, `_laser_error_1`, ...) for identical
+        // ordered droppable local sets.
+        let cleanups = std::mem::take(&mut self.error_cleanup_order);
+        self.error_cleanup_map.clear();
+        for (label, drops) in cleanups.into_iter().enumerate() {
+            let _ = writeln!(self.c, "_laser_error_{label}:");
+            self.emit_explicit_drops(&drops, f, 1);
+            self.c.push_str("    return _error_code;\n");
         }
         self.c.push_str("}\n\n");
     }

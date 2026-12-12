@@ -83,7 +83,7 @@ impl<'a> PilotState<'a> {
         )
     }
 
-    fn val_to_trace_int(v: &Val) -> i128 {
+    pub(crate) fn val_to_trace_int(v: &Val) -> i128 {
         match v {
             Val::Int(n) => *n,
             Val::Bool(b) => if *b { 1 } else { 0 },
