@@ -1029,6 +1029,8 @@ impl<'a> CEmitter<'a> {
                             | "v128_all_highbit"
                             | "v128_first_msb_u8"
                             | "v256_all_ascii"
+                            | "v256_all_highbit"
+                            | "v256_zext_u8_u16"
                             | "v256_first_msb_u8"
                     ) && args.len() == 1
                     {

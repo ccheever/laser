@@ -154,6 +154,18 @@ pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
         int_bounds: None,
     },
     PureBuiltinSpec {
+        name: "v256_all_highbit",
+        params: &[V256],
+        ret: BOOL,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "v256_zext_u8_u16",
+        params: &[V128],
+        ret: V256,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
         name: "v256_first_msb_u8",
         params: &[V256],
         ret: U32,

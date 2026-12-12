@@ -639,8 +639,10 @@ pub fn scan_json_string_ascii(in bytes: Slice[u8]) -> JsonScanResult
 
 /// Vectorized cross-width equality between 1-byte Latin-1 slice `one` and little-endian UTF-16
 /// byte slice `two_le` (`two_le.len == one.len * 2`). Uses single-IV `j2 = i + i` (`LLP 0028.000
-/// Step 13.1b`) + composable `v128_zext_lo/hi_u8_u16`, `v128_cmpeq_u16_le`, `v128_and`, and
-/// `v128_all_highbit` (100% parity with `simd.rs` SSE2+NEON!).
+/// Step 13.1b`) + portable `v256_zext_u8_u16` (`vpmovzxbw` under AVX2, `2x v128_zext` on
+/// SSE2/NEON) + `v256_cmpeq_u16_le` + `v256_and` + `v256_all_highbit` (`LLP 0031.000 Step 16.1`):
+/// 16-char peel -> 64-char (`4x v256` = 128 UTF-16LE bytes/iter) loop -> 16-char cleanup loop
+/// (covering `33..63 + 64k` with zero gaps!) -> final overlapping 16-char tail.
 @export_abi
 pub fn equal_u8_u16_le(in one: Slice[u8], in two_le: Slice[u8]) -> bool
   facets: fuel, no_gc
@@ -654,42 +656,37 @@ pub fn equal_u8_u16_le(in one: Slice[u8], in two_le: Slice[u8]) -> bool
     return false
   }
   var i: u32 = 0
-  if (one.len >= 64) && (two_le.len >= 128) {
-    let lim64: u32 = one.len - 64
-    let lim128_two: u32 = two_le.len - 128
-    while i <= lim64 {
-      invariant i <= one.len
-      let j2: u32 = i + i
-      if j2 > lim128_two {
-        return false
-      }
-      let b0: v128 = v128_load_u(one, i)
-      let b1: v128 = v128_load_u(one, i +% 16)
-      let b2: v128 = v128_load_u(one, i +% 32)
-      let b3: v128 = v128_load_u(one, i +% 48)
-      let e0: v128 = v128_and(
-        v128_cmpeq_u16_le(v128_zext_lo_u8_u16(b0), v128_load_u(two_le, j2)),
-        v128_cmpeq_u16_le(v128_zext_hi_u8_u16(b0), v128_load_u(two_le, j2 +% 16)),
-      )
-      let e1: v128 = v128_and(
-        v128_cmpeq_u16_le(v128_zext_lo_u8_u16(b1), v128_load_u(two_le, j2 +% 32)),
-        v128_cmpeq_u16_le(v128_zext_hi_u8_u16(b1), v128_load_u(two_le, j2 +% 48)),
-      )
-      let e2: v128 = v128_and(
-        v128_cmpeq_u16_le(v128_zext_lo_u8_u16(b2), v128_load_u(two_le, j2 +% 64)),
-        v128_cmpeq_u16_le(v128_zext_hi_u8_u16(b2), v128_load_u(two_le, j2 +% 80)),
-      )
-      let e3: v128 = v128_and(
-        v128_cmpeq_u16_le(v128_zext_lo_u8_u16(b3), v128_load_u(two_le, j2 +% 96)),
-        v128_cmpeq_u16_le(v128_zext_hi_u8_u16(b3), v128_load_u(two_le, j2 +% 112)),
-      )
-      if !v128_all_highbit(v128_and(v128_and(e0, e1), v128_and(e2, e3))) {
-        return false
-      }
-      i = i + 64
-    }
-  }
   if (one.len >= 16) && (two_le.len >= 32) {
+    // 16-char peel: immediate exit on early mismatch without loop setup!
+    let b_first: v128 = v128_load_u(one, 0)
+    let eq_first: v256 = v256_cmpeq_u16_le(v256_zext_u8_u16(b_first), v256_load_u(two_le, 0))
+    if !v256_all_highbit(eq_first) {
+      return false
+    }
+    i = 16
+
+    // 64-char (4x v256 = 128 UTF-16LE bytes/iter) hot loop on AVX2 (4x 32B) and SSE2/NEON!
+    if (one.len >= 80) && (two_le.len >= 160) {
+      let lim64: u32 = one.len - 64
+      let lim128_two: u32 = two_le.len - 128
+      while i <= lim64 {
+        invariant i <= one.len
+        let j2: u32 = i + i
+        if j2 > lim128_two {
+          return false
+        }
+        let e0: v256 = v256_cmpeq_u16_le(v256_zext_u8_u16(v128_load_u(one, i)), v256_load_u(two_le, j2))
+        let e1: v256 = v256_cmpeq_u16_le(v256_zext_u8_u16(v128_load_u(one, i +% 16)), v256_load_u(two_le, j2 +% 32))
+        let e2: v256 = v256_cmpeq_u16_le(v256_zext_u8_u16(v128_load_u(one, i +% 32)), v256_load_u(two_le, j2 +% 64))
+        let e3: v256 = v256_cmpeq_u16_le(v256_zext_u8_u16(v128_load_u(one, i +% 48)), v256_load_u(two_le, j2 +% 96))
+        if !v256_all_highbit(v256_and(v256_and(e0, e1), v256_and(e2, e3))) {
+          return false
+        }
+        i = i + 64
+      }
+    }
+
+    // 16-char cleanup loop (covers all 16-char blocks after peel + 64-char loop with zero gaps!).
     let lim16: u32 = one.len - 16
     let lim32_two: u32 = two_le.len - 32
     while i <= lim16 {
@@ -698,25 +695,20 @@ pub fn equal_u8_u16_le(in one: Slice[u8], in two_le: Slice[u8]) -> bool
       if j2 > lim32_two {
         return false
       }
-      let b: v128 = v128_load_u(one, i)
-      let eq: v128 = v128_and(
-        v128_cmpeq_u16_le(v128_zext_lo_u8_u16(b), v128_load_u(two_le, j2)),
-        v128_cmpeq_u16_le(v128_zext_hi_u8_u16(b), v128_load_u(two_le, j2 +% 16)),
-      )
-      if !v128_all_highbit(eq) {
+      let eq: v256 = v256_cmpeq_u16_le(v256_zext_u8_u16(v128_load_u(one, i)), v256_load_u(two_le, j2))
+      if !v256_all_highbit(eq) {
         return false
       }
       i = i + 16
     }
+
+    // Final overlapping 16-char tail (since `i > one.len - 16`, `[one.len - 16 .. one.len)` covers
+    // every remaining char `[i .. one.len)`!).
     if i < one.len {
       let t1: u32 = one.len - 16
       let t2: u32 = two_le.len - 32
-      let b: v128 = v128_load_u(one, t1)
-      let eq: v128 = v128_and(
-        v128_cmpeq_u16_le(v128_zext_lo_u8_u16(b), v128_load_u(two_le, t2)),
-        v128_cmpeq_u16_le(v128_zext_hi_u8_u16(b), v128_load_u(two_le, t2 +% 16)),
-      )
-      return v128_all_highbit(eq)
+      let eq: v256 = v256_cmpeq_u16_le(v256_zext_u8_u16(v128_load_u(one, t1)), v256_load_u(two_le, t2))
+      return v256_all_highbit(eq)
     }
     return true
   }

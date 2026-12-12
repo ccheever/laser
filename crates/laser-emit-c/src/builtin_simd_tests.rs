@@ -487,6 +487,27 @@ pub fn test_v256_u16_and_bounded_index(in bytes: Slice[u8], in needle: u32) -> u
   let _b: u8 = bytes.at(idx)
   return idx
 }
+
+@export_abi
+pub fn test_v256_eq_u8_u16(in one: Slice[u8], in two: Slice[u8]) -> bool
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+  requires: (one.len >= 16) && (two.len >= 32)
+{
+  let b: v128 = v128_load_u(one, 0)
+  let w: v256 = v256_zext_u8_u16(b)
+  let u: v256 = v256_load_u(two, 0)
+  return v256_all_highbit(v256_cmpeq_u16_le(w, u))
+}
+
+@export_abi
+pub fn test_v256_all_highbit_raw(in bytes: Slice[u8]) -> bool
+  facets: fuel, no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+  requires: bytes.len >= 32
+{
+  return v256_all_highbit(v256_load_u(bytes, 0))
+}
 "#;
     let mut m = laser_ir::elaborate_source("v256_pos_test", pos_src);
     assert!(!m.has_errors(), "{:?}", m.diagnostics);
@@ -552,7 +573,7 @@ pub fn test_v256_u16_and_bounded_index(in bytes: Slice[u8], in needle: u32) -> u
         let (o1, tr1, _) = pilot.eval_fn_with_schedule(
             "test_v256_u16_and_bounded_index",
             &mut [Val::Bytes(u16buf), Val::Int(0x2028)],
-            sched_map,
+            sched_map.clone(),
         );
         assert_eq!(o1, ExecOutcome::Return(Val::Int(26)));
         let tr1_path = dir.join("tr1.txt");
@@ -566,6 +587,48 @@ pub fn test_v256_u16_and_bounded_index(in bytes: Slice[u8], in needle: u32) -> u
             "4th-arm trace replay failed on test_v256_u16_and_bounded_index: out={} err={}",
             String::from_utf8_lossy(&r1.stdout),
             String::from_utf8_lossy(&r1.stderr)
+        );
+
+        // Pilot parity + 4th-arm trace on `v256_zext_u8_u16` & `v256_all_highbit` (incl. 0x80/0x7f & nonzero hi-byte)!
+        let one16: Vec<u8> = (0u8..16u8).map(|k| k.wrapping_mul(17).wrapping_add(3)).collect();
+        let mut two32 = vec![0u8; 32];
+        for k in 0..16 {
+            two32[k * 2] = one16[k];
+        }
+        let fid2 = m.functions[2].id.0;
+        let (o2, tr2, _) = pilot.eval_fn_with_schedule(
+            "test_v256_eq_u8_u16",
+            &mut [Val::Bytes(one16.clone()), Val::Bytes(two32.clone())],
+            sched_map.clone(),
+        );
+        assert_eq!(o2, ExecOutcome::Return(Val::Bool(true)));
+        let tr2_path = dir.join("tr2.txt");
+        fs::write(&tr2_path, &tr2).unwrap();
+        let r2 = Command::new(&lean_bin)
+            .args([lsrw_path.to_str().unwrap(), "--eval-trace", tr2_path.to_str().unwrap(), &fid2.to_string(), "16", "32"])
+            .output()
+            .unwrap();
+        assert!(
+            r2.status.success() && String::from_utf8_lossy(&r2.stdout).trim() == "OK 1",
+            "4th-arm trace replay failed on test_v256_eq_u8_u16: out={} err={}",
+            String::from_utf8_lossy(&r2.stdout),
+            String::from_utf8_lossy(&r2.stderr)
+        );
+        two32[29] = 1; // nonzero UTF-16 high byte at lane 14 -> must be false!
+        assert_eq!(
+            pilot.eval_fn("test_v256_eq_u8_u16", &mut [Val::Bytes(one16), Val::Bytes(two32)]),
+            ExecOutcome::Return(Val::Bool(false))
+        );
+        let all80 = vec![0x80u8; 32];
+        assert_eq!(
+            pilot.eval_fn("test_v256_all_highbit_raw", &mut [Val::Bytes(all80)]),
+            ExecOutcome::Return(Val::Bool(true))
+        );
+        let mut drop7f = vec![0x80u8; 32];
+        drop7f[31] = 0x7f;
+        assert_eq!(
+            pilot.eval_fn("test_v256_all_highbit_raw", &mut [Val::Bytes(drop7f)]),
+            ExecOutcome::Return(Val::Bool(false))
         );
     }
 
@@ -597,6 +660,30 @@ int main(void) {
     memset(buf, 0x30, sizeof(buf));
     uint32_t miss = 0u;
     if (laser_test_v256_u16_and_bounded_index((LaserSliceU8){ buf, 33u }, 0x2028u, &miss) != LASER_OK || miss != 32u) return 5;
+    /* v256_zext_u8_u16 + v256_all_highbit: lane ordering, every byte/hi-byte flip, 0x80 vs 0x7f! */
+    {
+        uint8_t one[16], two[32];
+        for (uint32_t k = 0u; k < 16u; k++) {
+            one[k] = (uint8_t)(k * 17u + 3u);
+            two[k * 2u] = one[k];
+            two[k * 2u + 1u] = 0u;
+        }
+        bool eq = false;
+        if (laser_test_v256_eq_u8_u16((LaserSliceU8){ one, 16u }, (LaserSliceU8){ two, 32u }, &eq) != LASER_OK || !eq) return 6;
+        for (uint32_t b = 0u; b < 32u; b++) {
+            two[b] ^= 1u;
+            if (laser_test_v256_eq_u8_u16((LaserSliceU8){ one, 16u }, (LaserSliceU8){ two, 32u }, &eq) != LASER_OK || eq) return 7;
+            two[b] ^= 1u;
+        }
+        uint8_t hb[32];
+        memset(hb, 0x80, sizeof(hb));
+        if (laser_test_v256_all_highbit_raw((LaserSliceU8){ hb, 32u }, &eq) != LASER_OK || !eq) return 8;
+        for (uint32_t b = 0u; b < 32u; b++) {
+            hb[b] = 0x7Fu;
+            if (laser_test_v256_all_highbit_raw((LaserSliceU8){ hb, 32u }, &eq) != LASER_OK || eq) return 9;
+            hb[b] = 0x80u;
+        }
+    }
     return 0;
 }
 "#;
@@ -640,16 +727,18 @@ int main(void) {
         )
         .to_string();
         assert!(
-            dis_a.contains("%ymm") && dis_a.contains("vzeroupper"),
-            "-mavx2 {cc} object MUST emit true 256-bit %ymm + vzeroupper!\n{dis_a}"
+            dis_a.contains("%ymm") && dis_a.contains("vzeroupper") && dis_a.contains("vpmovzxbw"),
+            "-mavx2 {cc} object MUST emit true 256-bit %ymm + vzeroupper + vpmovzxbw!\n{dis_a}"
         );
     }
 
-    // Run baseline, -mavx2 (if host supports AVX2), ASan/UBSan, and forced-scalar executables!
+    // Run baseline, -mavx2 (if host supports AVX2), ASan/UBSan, forced-scalar-both, AND
+    // forced-scalar-v256-alone (with native LaserV128, verifying memcpy extraction in rt_h.rs!).
     let full_src = format!("{}{driver}", emitted.c_source);
     for (tag, extra_flags, defines) in [
         ("o3_base", vec!["-O3"], ""),
-        ("o3_scalar", vec!["-O3"], "#define LASER_FORCE_SCALAR_V128 1\n#define LASER_FORCE_SCALAR_V256 1\n"),
+        ("o3_scalar_both", vec!["-O3"], "#define LASER_FORCE_SCALAR_V128 1\n#define LASER_FORCE_SCALAR_V256 1\n"),
+        ("o3_scalar_v256_only", vec!["-O3"], "#define LASER_FORCE_SCALAR_V256 1\n"),
         ("asan_base", vec!["-O0", "-fsanitize=address,undefined", "-fno-sanitize-recover=all"], ""),
         #[cfg(target_arch = "x86_64")]
         ("o3_avx2", vec!["-O3", "-mavx2"], ""),
