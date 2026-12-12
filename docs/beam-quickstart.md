@@ -1,21 +1,23 @@
 # Laser v2 (Beam Syntax) Quickstart Card
 
-This compact card summarizes Laser v2's Beam syntax, type/ownership rules, SIMD builtins, `std/` library, and CLI workflow (updated through Phase 18; the original Phase 3.5 blind-trial snapshot is archived in git history per `LLP 0017.001`).
+This compact card summarizes Laser v2's Beam syntax, type/ownership rules, SIMD builtins, `std/` library, and CLI workflow (updated through Phase 19; the original Phase 3.5 blind-trial snapshot is archived in git history per `LLP 0017.001`).
 
 ---
 
 ## 1. CLI Commands (`laser`)
 
 ```bash
-laser check <file.lsr|dir> [--std-dir <dir>] [--json]          # Parse + Tier-0 ownership + Tier-1 verify
-laser verify <file.lsr> [--std-dir <dir>] [--lean] [--explain] [--json]  # Fail-closed Tier-1 + Lean 4
+laser check <file.lsr|dir> [--std-dir <dir>] [--json]          # Fast Tier-0 + Tier-1 feedback (< 1 ms)
+laser verify <file.lsr> [--std-dir <dir>] [--lean|--tier1-only] [--explain] [--json]  # Default-Lean fail-closed
 laser test <file.lsr> [--std-dir <dir>] [--json]               # 3-arm parity (Native -O3 == ASan/UBSan == Pilot)
-laser build <file.lsr|dir> [--std-dir <dir>] [--dev|--release] [--lean] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--emit-inline-header <file.h>] [--target=wasm32 ...]
+laser build <file.lsr|dir> [--std-dir <dir>] [--dev|--release] [--lean|--tier1-only] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--emit-inline-header <file.h>] [--target=wasm32 ...]
 laser fmt <file.lsr> [--check] [--stdout]                      # Self-verifying, comment- & hex-preserving CST fmt
 laser query facts <file.lsr>:<line> | layout <file.lsr> <Type> | checks <file.lsr> <fn> [--std-dir <dir>] [--json]
 laser spec-lock <file.lsr> [--std-dir <dir>] [--json]          # Public spec-header hash (above `{`)
-laser audit <file.lsr> [--std-dir <dir>] [--lean] [--json]     # Fail-closed TCB, vacuity & Lean audit
+laser audit <file.lsr> [--std-dir <dir>] [--lean|--tier1-only] [--json]  # Default-Lean TCB & vacuity audit
 ```
+
+**Default-Lean policy:** `build`, `verify`, and `audit` require Lean 4 witness checking by default (including all imported dependency modules on multi-file programs; fail-closed if `laser-lean-check` is absent). Pass `--tier1-only` to opt out explicitly (stamped `UNVERIFIED --tier1-only` in generated banners).
 
 **Test convention (`laser test`):** Every zero-argument `fn test_<name>() -> bool` (returns `true` to pass) or `fn test_<name>() -> u32` (returns `0` to pass) runs across all 3 arms (`-O3`, `ASan/UBSan` with all checks forced, and `Pilot`).
 

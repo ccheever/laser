@@ -7,7 +7,7 @@ dinghy. The tools use sailing vocabulary (`laser`, **Pilot**, **Sunfish**,
 **Chandler**); source files use `.lsr`. The [naming decision](llp/0000.001-language-name.decision.md)
 records the rename from Fire and the tool names.
 
-**Status (2026-12-12): Laser v2 complete across Phases 0–18.** Laser v0 was
+**Status (2026-12-12): Laser v2 complete across Phases 0–19.** Laser v0 was
 archived at git tag `archive/v0-2026-12-11` and cleared from the working tree
 (its LLPs stay in `llp/` as historical evidence). Laser v2 is specified in
 [LLP 0011](llp/0011-laser-v2-ibex3-systems-partner.rfc.md) and
@@ -30,7 +30,7 @@ TypeScript/JavaScript, GC application logic, npm packages, and OTA modules:
   `C`, and `D` — `1,779/1,779` proof sites, `0` residual runtime checks emitted)
   is mechanically certified by `lean/LaserCheck` (`BigStepSoundness.lean` +
   4-arm `--eval-trace` differential oracle, fail-closed SiteId mask).
-- **Production `expo/ibex` graduation & portable targets:** **15 merged PRs**
+- **Production `expo/ibex` graduation & portable targets:** **16 merged PRs**
   into `expo/ibex` (all CI green; `0` handwritten SIMD intrinsics remaining
   across `ibex-seam`, `ibex-bc`, and `ibex-vm`), Target B multi-worker
   deterministic simulation (`1,000` seeds, `56,094` requests, `11/11` fault
@@ -40,6 +40,11 @@ TypeScript/JavaScript, GC application logic, npm packages, and OTA modules:
   — `2.25×` faster than C / `1.53×` faster than Rust — and **`1.785 ms` Two-TU
   AVX2 bit-parallel Myers WF** — `44.7×` faster than C / `30.5×` faster than
   Rust, `282/282` Lean; see [LLP 0033](llp/0033-target-d-levenshtein-benchmark-and-simd-movemask.research.md)).
+- **Unconditional default-Lean verification (`laser build` / `verify` / `audit`):**
+  Every build, verify, and audit enforces mechanized Lean 4 witness checking by
+  default (including transitive dependency modules on multi-file programs, fail-closed
+  if `laser-lean-check` is absent). Pass `--tier1-only` to opt out explicitly
+  (stamped `UNVERIFIED --tier1-only` into generated provenance banners).
 - **Fast compilation & tiny disk footprint:** Zero external Cargo dependencies
   in `laserc`, acyclic explicit-import modules, and a machine-wide bounded-LRU
   BLAKE3 **Sunfish** cache delivering `137 ms` dev / `188 ms` release 1-line
@@ -55,9 +60,10 @@ cargo build --release --bin laser
 cargo test --workspace
 
 ./target/release/laser test examples/http_head.lsr
-./target/release/laser verify examples/http_head.lsr --lean
-./target/release/laser build targets/target_b_edge_router/laser --std-dir std --release --lean
+./target/release/laser verify examples/http_head.lsr
+./target/release/laser build targets/target_b_edge_router/laser --std-dir std --release
 ./target/release/laser fmt examples/http_head.lsr --stdout
+bash targets/target_d_levenshtein/bench.sh
 ```
 
 ## Toolchain
