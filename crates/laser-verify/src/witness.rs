@@ -932,29 +932,48 @@ impl<'a> FnWitnessBuilder<'a> {
         }
     }
 
+    /// Extract non-redundant linear invariants from `oct` (`LLP 0026.000 Step 11.0`):
+    /// skips pairwise `diff_upper(i, j)` / `sum_upper(i, j)` relations already implied by the
+    /// unary box bounds (`hi_i - lo_j <= d` or `hi_i + hi_j <= s`, conservative on overflow).
     pub(crate) fn extract_cut_invs(&self, oct: &ClosedOctagon) -> Vec<LinIneq> {
+        debug_assert_eq!(oct.vars(), self.vmap.n());
+        Self::extract_cut_invs_from_oct(oct)
+    }
+
+    pub(crate) fn extract_cut_invs_from_oct(oct: &ClosedOctagon) -> Vec<LinIneq> {
         if oct.is_bottom() {
             return vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }];
         }
+        let n = oct.vars();
+        let bounds: Vec<(Option<i128>, Option<i128>)> = (0..n).map(|i| oct.bounds(i)).collect();
         let mut out = Vec::new();
-        for i in 0..self.vmap.n() {
-            let (lo, hi) = oct.bounds(i);
+        for (i, &(lo, hi)) in bounds.iter().enumerate() {
             if let Some(l) = lo {
                 out.push(LinIneq::from_terms([(i, -1)], -l));
             }
             if let Some(h) = hi {
                 out.push(LinIneq::from_terms([(i, 1)], h));
             }
-            for j in 0..self.vmap.n() {
+            for (j, &(other_lo, other_hi)) in bounds.iter().enumerate() {
                 if i != j {
                     if let Some(d) = oct.diff_upper(i, j) {
-                        if d.abs() <= 1024 {
+                        if d.abs() <= 1024
+                            && hi
+                                .zip(other_lo)
+                                .and_then(|(a, b)| a.checked_sub(b))
+                                .is_none_or(|box_d| d < box_d)
+                        {
                             out.push(LinIneq::from_terms([(i, 1), (j, -1)], d));
                         }
                     }
                     if i < j {
                         if let Some(su) = oct.sum_upper(i, j) {
-                            if su.abs() <= 1024 {
+                            if su.abs() <= 1024
+                                && hi
+                                    .zip(other_hi)
+                                    .and_then(|(a, b)| a.checked_add(b))
+                                    .is_none_or(|box_s| su < box_s)
+                            {
                                 out.push(LinIneq::from_terms([(i, 1), (j, 1)], su));
                             }
                         }
@@ -1320,4 +1339,58 @@ pub fn build_module_lsrw_with_diags(
         fn_wits.join(" "),
     );
     (lsrw, total_sites, diag_table)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn step_110_cut_candidates_prune_box_implied_and_preserve_tightening_and_overflow_safety() {
+        let extract = FnWitnessBuilder::extract_cut_invs_from_oct;
+
+        // 1. Independent box: diff_upper(0,1)=6 == 7-1 and sum_upper(0,1)=12 == 7+5 -> pruned!
+        let mut oct = ClosedOctagon::top(3);
+        oct.add_range(0, -2, 7);
+        oct.add_range(1, 1, 5);
+        assert_eq!(oct.diff_upper(0, 1), Some(6));
+        assert_eq!(oct.sum_upper(0, 1), Some(12));
+        let independent = extract(&oct);
+        assert_eq!(independent.len(), 4);
+        assert!(independent.iter().all(|ineq| ineq.coeffs.len() == 1));
+
+        // 2. Tightening relations MUST be kept!
+        oct.add_diff(0, 1, 4);
+        oct.add_sum_upper(0, 1, 11);
+        oct.add_diff(1, 2, 3);
+        let linked = extract(&oct);
+        for inv in [
+            LinIneq::from_terms([(0, 1), (1, -1)], 4),
+            LinIneq::from_terms([(0, 1), (1, 1)], 11),
+            LinIneq::from_terms([(1, 1), (2, -1)], 3),
+        ] {
+            assert!(linked.contains(&inv), "missing tightening invariant {inv:?}");
+        }
+
+        // 3. Unbounded pair + derived bound
+        let mut unbounded = ClosedOctagon::top(2);
+        unbounded.add_diff(1, 0, -3);
+        unbounded.add_sum_upper(0, 1, 9);
+        assert_eq!(extract(&unbounded).len(), 3);
+
+        // 4. Bottom octagon
+        let bottom = extract(&ClosedOctagon::bottom(2));
+        assert_eq!(bottom, [LinIneq::from_terms([], -1)]);
+
+        // 5. Extreme i128 bounds near clamp (checked_sub / checked_add overflow safety):
+        let mut hi_oct = ClosedOctagon::top(2);
+        hi_oct.add_range(0, 0, 100_000_000_000_000_000_000_000_000_000i128);
+        hi_oct.add_range(1, -100_000_000_000_000_000_000_000_000_000i128, 100_000_000_000_000_000_000_000_000_000i128);
+        hi_oct.add_diff(0, 1, 0);
+        let hi_invs = extract(&hi_oct);
+        assert!(
+            hi_invs.contains(&LinIneq::from_terms([(0, 1), (1, -1)], 0)),
+            "x - y <= 0 must be retained when box bounds are huge!"
+        );
+    }
 }

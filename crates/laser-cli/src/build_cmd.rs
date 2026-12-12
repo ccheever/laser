@@ -562,42 +562,22 @@ fn cmd_build_program(
     let mut lean_sites_total = 0u32;
     let mut per_mod_lean: Vec<Option<(u32, u32)>> = Vec::new();
     let arts = if let Some(lb) = lean_bin {
-        let mut lsri_map: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
-        let mut out = Vec::with_capacity(prog.modules.len());
-        for m in &mut prog.modules {
-            let mut dep_hashes: Vec<(String, String)> = m
-                .imported_fns
-                .iter()
-                .map(|im| im.module.clone())
-                .collect::<std::collections::BTreeSet<_>>()
-                .into_iter()
-                .filter_map(|mp| lsri_map.get(&mp).map(|h| (mp, h.clone())))
-                .collect();
-            dep_hashes.sort();
-            match cache.build_module_object_lean_with_prefix(
-                m,
-                &dep_hashes,
-                opt_flag,
-                false,
-                lb,
-                BuildPolicy::default(),
-                false,
-                symbol_prefix,
-            ) {
-                Ok((a, mk)) => {
-                    lsri_map.insert(m.name.clone(), a.lsri_hash.clone());
+        match cache.build_program_lean_with_prefix(&mut prog, opt_flag, false, lb, symbol_prefix) {
+            Ok(pairs) => {
+                let mut out = Vec::with_capacity(pairs.len());
+                for (a, mk) in pairs {
                     lean_approved_total += mk.approved_sites;
                     lean_sites_total += mk.total_sites;
                     per_mod_lean.push(Some((mk.approved_sites, mk.total_sites)));
                     out.push(a);
                 }
-                Err(e) => {
-                    eprintln!("{e}");
-                    return 1;
-                }
+                out
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                return 1;
             }
         }
-        out
     } else {
         match cache.build_program_with_prefix(&mut prog, opt_flag, false, symbol_prefix) {
             Ok(a) => {

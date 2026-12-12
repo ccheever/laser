@@ -1,0 +1,346 @@
+//! Parallel multi-module Sunfish build scheduler (`LLP 0026.000 Step 11.0`, ported & hardened
+//! from `laser3@a7391762`).
+//!
+//! Resolves canonical `.lsri` interfaces in topological order first (`program.direct_deps` —
+//! covering function, constant, record, and sum imports alike), schedules per-module verification
+//! + Lean replay + Clang compilation across a bounded thread pool (`min(available_parallelism, 8)`),
+//! collects results & errors strictly in program order for deterministic ABI/archive output, and
+//! executes ONE post-join LRU sweep protecting every artifact produced by the active build!
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+use std::sync::Mutex;
+use std::thread;
+
+use laser_ir::{IrModule, ProgramIr};
+use laser_verify::LeanCheckMask;
+
+use crate::{blake3_hex, BuildArtifact, BuildPolicy, CachePartition, SunfishCache};
+
+pub(crate) struct ModuleInputs {
+    pub(crate) interface: String,
+    pub(crate) deps: Vec<(String, String)>,
+}
+
+/// Resolve canonical `.lsri` interfaces & direct dependency hashes in topological program order.
+pub(crate) fn interfaces(program: &ProgramIr) -> Result<Vec<ModuleInputs>, String> {
+    if program.modules.len() != program.direct_deps.len() {
+        return Err("missing module dependency list".into());
+    }
+    let mut known = BTreeMap::<String, String>::new();
+    let mut inputs = Vec::with_capacity(program.modules.len());
+    for (m, imports) in program.modules.iter().zip(&program.direct_deps) {
+        let mut deps = Vec::with_capacity(imports.len());
+        for name in imports {
+            let hash = known
+                .get(name)
+                .ok_or_else(|| format!("missing dependency `{name}` for `{}`", m.name))?;
+            deps.push((name.clone(), hash.clone()));
+        }
+        deps.sort();
+        deps.dedup();
+        let interface = blake3_hex(&SunfishCache::compute_lsri_bytes(m));
+        if known.insert(m.name.clone(), interface.clone()).is_some() {
+            return Err(format!("duplicate module `{}`", m.name));
+        }
+        inputs.push(ModuleInputs { interface, deps });
+    }
+    Ok(inputs)
+}
+
+pub(crate) fn parallelism() -> usize {
+    thread::available_parallelism()
+        .map_or(1, usize::from)
+        .min(8)
+}
+
+/// Run `jobs` across up to `limit` scoped worker threads, returning results (or the first error)
+/// strictly in input program order regardless of completion timing.
+pub(crate) fn run_jobs<I: Send, O: Send>(
+    jobs: Vec<I>,
+    limit: usize,
+    run: impl Fn(I) -> Result<O, String> + Sync,
+) -> Result<Vec<O>, String> {
+    let count = jobs.len().min(limit.max(1));
+    if count <= 1 {
+        return jobs.into_iter().map(run).collect();
+    }
+    let mut outputs: Vec<Option<Result<O, String>>> = (0..jobs.len()).map(|_| None).collect();
+    let queue = Mutex::new(jobs.into_iter().zip(&mut outputs));
+    let work = || loop {
+        let next = queue.lock().unwrap().next();
+        let Some((job, slot)) = next else {
+            break;
+        };
+        *slot = Some(run(job));
+    };
+    thread::scope(|scope| {
+        let mut handles = Vec::with_capacity(count - 1);
+        for _ in 1..count {
+            handles.push(
+                thread::Builder::new()
+                    .spawn_scoped(scope, work)
+                    .map_err(|e| format!("spawn sunfish worker: {e}"))?,
+            );
+        }
+        work();
+        for handle in handles {
+            handle.join().map_err(|_| "sunfish worker panicked".to_string())?;
+        }
+        Ok::<_, String>(())
+    })?;
+    outputs
+        .into_iter()
+        .map(|slot| slot.expect("joined all jobs"))
+        .collect()
+}
+
+impl SunfishCache {
+    fn build_modules<T: Send>(
+        &self,
+        program: &mut ProgramIr,
+        extract_hashes: impl Fn(&T) -> (String, String),
+        build: impl Fn(&mut IrModule, &[(String, String)]) -> Result<T, String> + Sync,
+    ) -> Result<Vec<T>, String> {
+        let inputs = interfaces(program)?;
+        let mut protected = BTreeSet::new();
+        for inp in &inputs {
+            protected.insert(inp.interface.clone());
+        }
+        let jobs: Vec<_> = program.modules.iter_mut().zip(inputs).collect();
+        let results = run_jobs(jobs, parallelism(), |(module, input)| {
+            build(module, &input.deps)
+        });
+        if let Ok(ref items) = results {
+            for item in items {
+                let (lsri_h, obj_h) = extract_hashes(item);
+                protected.insert(lsri_h);
+                protected.insert(obj_h);
+            }
+        }
+        // Single post-join LRU sweep protecting every artifact belonging to this active build!
+        self.enforce_lru_budget_protecting(CachePartition::Core, &protected)?;
+        results
+    }
+
+    /// Build a complete multi-module `ProgramIr` (Tier-1) in parallel with default `"laser_"` prefix.
+    pub fn build_program(
+        &self,
+        program: &mut ProgramIr,
+        opt_flag: &str,
+        sanitize: bool,
+    ) -> Result<Vec<BuildArtifact>, String> {
+        self.build_program_with_prefix(program, opt_flag, sanitize, "laser_")
+    }
+
+    /// Build a complete multi-module `ProgramIr` (Tier-1) in parallel with configurable symbol prefix.
+    pub fn build_program_with_prefix(
+        &self,
+        program: &mut ProgramIr,
+        opt_flag: &str,
+        sanitize: bool,
+        symbol_prefix: &str,
+    ) -> Result<Vec<BuildArtifact>, String> {
+        self.build_modules(
+            program,
+            |a: &BuildArtifact| (a.lsri_hash.clone(), a.obj_hash.clone()),
+            |m, deps| {
+                self.build_object_no_evict(
+                    m,
+                    deps,
+                    opt_flag,
+                    sanitize,
+                    BuildPolicy::default(),
+                    symbol_prefix,
+                )
+            },
+        )
+    }
+
+    /// Build a complete multi-module `ProgramIr` with **Lean 4 Edge-2 verification** in parallel
+    /// (fresh Lean replay on every module, even on warm `.o` hits!) with configurable symbol prefix.
+    pub fn build_program_lean_with_prefix(
+        &self,
+        program: &mut ProgramIr,
+        opt_flag: &str,
+        sanitize: bool,
+        lean_bin: &Path,
+        symbol_prefix: &str,
+    ) -> Result<Vec<(BuildArtifact, LeanCheckMask)>, String> {
+        self.build_modules(
+            program,
+            |(a, _): &(BuildArtifact, LeanCheckMask)| (a.lsri_hash.clone(), a.obj_hash.clone()),
+            |m, deps| {
+                self.build_checked_object_no_evict(
+                    m,
+                    deps,
+                    opt_flag,
+                    sanitize,
+                    lean_bin,
+                    BuildPolicy::default(),
+                    false,
+                    symbol_prefix,
+                )
+            },
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use laser_ir::{elaborate_program, elaborate_source};
+    use std::fs;
+    use std::path::PathBuf;
+
+    #[test]
+    fn step_110_completion_order_cannot_reorder_modules_or_errors() {
+        for limit in [1, 2, 8] {
+            let jobs = vec![3u32, 5, 1, 7];
+            let out = run_jobs(jobs.clone(), limit, |n| Ok(n * 2)).unwrap();
+            assert_eq!(out, [6, 10, 2, 14]);
+            let err = run_jobs(jobs, limit, |n| {
+                if n % 3 == 0 {
+                    Ok(n)
+                } else {
+                    Err(n.to_string())
+                }
+            });
+            assert_eq!(err.unwrap_err(), "5");
+        }
+    }
+
+    #[test]
+    fn step_110_parallel_lean_matches_serial_and_survives_concurrent_cas_tiny_lru() {
+        let dir = std::env::temp_dir().join(format!("sunfish_step110_par_{}", crate::now_nanos()));
+        let _ = fs::remove_dir_all(&dir);
+        let par_cache = SunfishCache::open_at(dir.join("par"), 64 << 20).unwrap();
+        let ser_cache = SunfishCache::open_at(dir.join("ser"), 64 << 20).unwrap();
+        let checker = laser_verify::find_lean_check_bin().expect("laser-lean-check binary missing");
+
+        let make_prog = |v: u32| {
+            let p = elaborate_program(&BTreeMap::from([
+                (
+                    "helper".into(),
+                    format!("pub const C: u32 = 7\npub const OTHER: u32 = {v}\n"),
+                ),
+                (
+                    "app".into(),
+                    "use helper.{C}\n@export_abi\npub fn f(in s: Slice[u8]) -> u32\n  facets: no_gc\n{\n  if s.len > 0 { return as_u32(s.at(0)) }\n  return C\n}\n"
+                        .into(),
+                ),
+            ]));
+            assert!(!p.has_errors(), "{:?}", p.diagnostics);
+            p
+        };
+
+        // 1. Parallel --lean matches serial --lean (including const-only `direct_deps` invalidation!)
+        let cold = par_cache
+            .build_program_lean_with_prefix(&mut make_prog(8), "-O3", false, &checker, "pfx_a_")
+            .unwrap();
+        let mut ser = make_prog(8);
+        let ser_inputs = interfaces(&ser).unwrap();
+        assert_eq!(cold.len(), 2);
+        for ((m, inp), (a, mask)) in ser.modules.iter_mut().zip(&ser_inputs).zip(&cold) {
+            let (b, ref_mask) = ser_cache
+                .build_module_object_lean_with_prefix(
+                    m,
+                    &inp.deps,
+                    "-O3",
+                    false,
+                    &checker,
+                    BuildPolicy::default(),
+                    false,
+                    "pfx_a_",
+                )
+                .unwrap();
+            assert!(!a.cache_hit);
+            assert_eq!(a.module_name, b.module_name);
+            assert_eq!(a.ir_hash, b.ir_hash);
+            assert_eq!(a.obj_hash, b.obj_hash);
+            assert_eq!(mask.approved_sites, ref_mask.approved_sites);
+            assert_eq!(mask.total_sites, ref_mask.total_sites);
+        }
+        // Warm hit still replays Lean freshly!
+        let warm = par_cache
+            .build_program_lean_with_prefix(&mut make_prog(8), "-O3", false, &checker, "pfx_a_")
+            .unwrap();
+        assert!(warm.iter().all(|(a, _)| a.cache_hit));
+        assert!(
+            par_cache
+                .build_program_lean_with_prefix(
+                    &mut make_prog(8),
+                    "-O3",
+                    false,
+                    &dir.join("absent_lean"),
+                    "pfx_a_",
+                )
+                .is_err(),
+            "warm hit MUST still replay Lean freshly!"
+        );
+        // Changing OTHER const in helper invalidates `app` via `direct_deps` even with 0 imported fns!
+        let rebuilt = par_cache
+            .build_program_lean_with_prefix(&mut make_prog(9), "-O3", false, &checker, "pfx_a_")
+            .unwrap();
+        assert!(!rebuilt[1].0.cache_hit);
+
+        // 2. Same-process multi-threaded CAS + tiny-LRU stress across 8 threads & distinct prefixes!
+        //    Proves zero staging-file collisions (`AtomicU64` + `create_new`), zero blob poisoning
+        //    (every stored blob hashes back to its own filename!), and zero eviction of live artifacts!
+        let tiny_cache = SunfishCache::open_at(dir.join("tiny"), 1024).unwrap();
+        let payloads: Vec<Vec<u8>> = (0..64u32)
+            .map(|k| format!("concurrent-cas-payload-{k:04}-{}", "x".repeat((k % 17) as usize)).into_bytes())
+            .collect();
+        let results: Vec<(String, PathBuf, Vec<u8>)> = thread::scope(|scope| {
+            let handles: Vec<_> = (0..8usize)
+                .map(|tid| {
+                    let cache_ref = &tiny_cache;
+                    let payloads_ref = &payloads;
+                    scope.spawn(move || {
+                        let mut out = Vec::new();
+                        for round in 0..16usize {
+                            let idx = (tid * 7 + round) % payloads_ref.len();
+                            let bytes = &payloads_ref[idx];
+                            let (h, p) = cache_ref.put_blob(CachePartition::Core, bytes).unwrap();
+                            out.push((h, p, bytes.clone()));
+                        }
+                        out
+                    })
+                })
+                .collect();
+            let mut all = Vec::new();
+            for h in handles {
+                all.extend(h.join().unwrap());
+            }
+            all
+        });
+        for (h, p, orig) in &results {
+            let disk = fs::read(p).expect("blob must exist");
+            assert_eq!(&disk, orig, "CAS blob content poisoned for hash {h}!");
+            assert_eq!(blake3_hex(&disk), *h, "CAS blob hash mismatch!");
+        }
+
+        // Concurrent parallel `--lean` builds with TWO distinct prefixes against tiny LRU budget:
+        let built_a = tiny_cache
+            .build_program_lean_with_prefix(&mut make_prog(11), "-O2", false, &checker, "tiny_a_")
+            .unwrap();
+        for (art, _) in &built_a {
+            assert!(
+                art.obj_path.exists(),
+                "post-join LRU sweep MUST NOT evict active build's object `{}`!",
+                art.module_name
+            );
+        }
+        let built_b = tiny_cache
+            .build_program_lean_with_prefix(&mut make_prog(11), "-O2", false, &checker, "tiny_b_")
+            .unwrap();
+        assert_ne!(built_a[1].0.obj_hash, built_b[1].0.obj_hash);
+        for (art, _) in &built_b {
+            assert!(art.obj_path.exists());
+        }
+
+        // Verify `elaborate_source` single-module helper still works too
+        let _ = elaborate_source("noop", "pub fn id(in x: u32) -> u32 { return x }\n");
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

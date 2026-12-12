@@ -15,15 +15,19 @@
 
 pub mod blake3;
 mod ir_hash;
+mod program;
 
 use crate::ir_hash::{hash_pure_canonical, hash_stmt_canonical};
 
 include!(concat!(env!("OUT_DIR"), "/compiler_fingerprint.rs"));
 
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -201,6 +205,44 @@ impl SunfishCache {
         self.root.join("traces").join(format!("{key_hash}.trace"))
     }
 
+    /// Generate a collision-free staging path under `tmp/` using a monotonic atomic counter
+    /// (`LLP 0026.000 Step 11.0`: eliminates same-tick multi-threaded temp filename collisions!).
+    fn staging_path(&self, kind: &str, ext: &str) -> PathBuf {
+        static NEXT_SEQ: AtomicU64 = AtomicU64::new(0);
+        let pid = std::process::id();
+        let ts = now_nanos();
+        let seq = NEXT_SEQ.fetch_add(1, Ordering::Relaxed);
+        self.root.join("tmp").join(format!("{kind}-{pid}-{ts}-{seq}{ext}"))
+    }
+
+    /// Exclusively create (`create_new`) and write `bytes` into a fresh staging file, retrying on
+    /// `AlreadyExists` so concurrent threads/processes can NEVER overwrite each other's temp file!
+    fn write_staging_exclusive(&self, kind: &str, ext: &str, bytes: &[u8]) -> Result<PathBuf, String> {
+        for _ in 0..16 {
+            let tmp = self.staging_path(kind, ext);
+            match OpenOptions::new().write(true).create_new(true).open(&tmp) {
+                Ok(mut f) => {
+                    f.write_all(bytes)
+                        .map_err(|e| format!("write staging {kind}: {e}"))?;
+                    return Ok(tmp);
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(format!("create staging {kind}: {e}")),
+            }
+        }
+        Err(format!("exhausted retries creating exclusive staging file for {kind}"))
+    }
+
+    /// Atomically publish a constructive `.trace` file via exclusive staging + `fs::rename`.
+    fn publish_trace(&self, tpath: &Path, line: &str) -> Result<(), String> {
+        let tmp = self.write_staging_exclusive("trace", ".tmp", line.as_bytes())?;
+        if let Err(e) = fs::rename(&tmp, tpath) {
+            let _ = fs::remove_file(&tmp);
+            return Err(format!("atomic rename trace: {e}"));
+        }
+        Ok(())
+    }
+
     /// Store `bytes` atomically in the CAS partition and return its BLAKE3 hex digest + path.
     pub fn put_blob(&self, part: CachePartition, bytes: &[u8]) -> Result<(String, PathBuf), String> {
         let hash = blake3_hex(bytes);
@@ -211,17 +253,20 @@ impl SunfishCache {
         if let Some(parent) = dest.parent() {
             fs::create_dir_all(parent).map_err(|e| format!("mkdir shard: {e}"))?;
         }
-        let pid = std::process::id();
-        let ts = now_nanos();
-        let tmp = self.root.join("tmp").join(format!("blob-{pid}-{ts}"));
-        fs::write(&tmp, bytes).map_err(|e| format!("write temp blob: {e}"))?;
+        let tmp = self.write_staging_exclusive("blob", "", bytes)?;
         // Make CAS blob read-only (`0444`) on Unix so no consumer can mutate a shared blob!
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             let _ = fs::set_permissions(&tmp, fs::Permissions::from_mode(0o444));
         }
-        fs::rename(&tmp, &dest).map_err(|e| format!("atomic rename blob: {e}"))?;
+        if let Err(e) = fs::rename(&tmp, &dest) {
+            let _ = fs::remove_file(&tmp);
+            if dest.exists() {
+                return Ok((hash, dest));
+            }
+            return Err(format!("atomic rename blob: {e}"));
+        }
         Ok((hash, dest))
     }
 
@@ -447,6 +492,35 @@ impl SunfishCache {
         header_inline: bool,
         symbol_prefix: &str,
     ) -> Result<(BuildArtifact, laser_verify::LeanCheckMask), String> {
+        let (art, mask) = self.build_checked_object_no_evict(
+            module,
+            dep_lsri_hashes,
+            opt_flag,
+            sanitize,
+            lean_bin,
+            policy,
+            header_inline,
+            symbol_prefix,
+        )?;
+        let mut protected = BTreeSet::new();
+        protected.insert(art.lsri_hash.clone());
+        protected.insert(art.obj_hash.clone());
+        self.enforce_lru_budget_protecting(CachePartition::Core, &protected)?;
+        Ok((art, mask))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn build_checked_object_no_evict(
+        &self,
+        module: &mut IrModule,
+        dep_lsri_hashes: &[(String, String)],
+        opt_flag: &str,
+        sanitize: bool,
+        lean_bin: &Path,
+        policy: BuildPolicy,
+        header_inline: bool,
+        symbol_prefix: &str,
+    ) -> Result<(BuildArtifact, laser_verify::LeanCheckMask), String> {
         let lsri_bytes = Self::compute_lsri_bytes(module);
         let (lsri_hash, _) = self.put_blob(CachePartition::Core, &lsri_bytes)?;
         let pre_ir_hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);
@@ -521,22 +595,16 @@ impl SunfishCache {
                 ..EmitOptions::default()
             },
         );
-        let pid = std::process::id();
-        let ts = now_nanos();
-        let tmp_obj = self.root.join("tmp").join(format!("obj-lean-{pid}-{ts}.o"));
+        let tmp_obj = self.staging_path("obj-lean", ".o");
         compile_c_to_object(&c_source, &tmp_obj, opt_flag, sanitize)?;
         let obj_bytes = fs::read(&tmp_obj).map_err(|e| format!("read compiled obj: {e}"))?;
         let _ = fs::remove_file(&tmp_obj);
         let (obj_hash, obj_path) = self.put_blob(CachePartition::Core, &obj_bytes)?;
         let cert_bit = if certify_ok { 1 } else { 0 };
-        fs::write(
+        self.publish_trace(
             &tpath,
-            format!(
-                "v5:{obj_hash}:{post_ir_hash}:{checks_elided}:{checks_emitted}:{cert_bit}"
-            ),
-        )
-        .map_err(|e| format!("write v5 trace: {e}"))?;
-        self.enforce_lru_budget(CachePartition::Core)?;
+            &format!("v5:{obj_hash}:{post_ir_hash}:{checks_elided}:{checks_emitted}:{cert_bit}"),
+        )?;
         Ok((
             BuildArtifact {
                 module_name: module.name.clone(),
@@ -576,6 +644,30 @@ impl SunfishCache {
 
     /// Build or fetch cached `.o` for `module` with configurable symbol prefix (`LLP 0025.000 Step 10.1`).
     pub fn build_module_object_with_prefix(
+        &self,
+        module: &mut IrModule,
+        dep_lsri_hashes: &[(String, String)],
+        opt_flag: &str,
+        sanitize: bool,
+        policy: BuildPolicy,
+        symbol_prefix: &str,
+    ) -> Result<BuildArtifact, String> {
+        let art = self.build_object_no_evict(
+            module,
+            dep_lsri_hashes,
+            opt_flag,
+            sanitize,
+            policy,
+            symbol_prefix,
+        )?;
+        let mut protected = BTreeSet::new();
+        protected.insert(art.lsri_hash.clone());
+        protected.insert(art.obj_hash.clone());
+        self.enforce_lru_budget_protecting(CachePartition::Core, &protected)?;
+        Ok(art)
+    }
+
+    pub(crate) fn build_object_no_evict(
         &self,
         module: &mut IrModule,
         dep_lsri_hashes: &[(String, String)],
@@ -655,25 +747,20 @@ impl SunfishCache {
                 ..EmitOptions::default()
             },
         );
-        let pid = std::process::id();
-        let ts = now_nanos();
-        let tmp_obj = self.root.join("tmp").join(format!("obj-{pid}-{ts}.o"));
+        let tmp_obj = self.staging_path("obj", ".o");
         compile_c_to_object(&c_source, &tmp_obj, opt_flag, sanitize)?;
         let obj_bytes = fs::read(&tmp_obj).map_err(|e| format!("read compiled obj: {e}"))?;
         let _ = fs::remove_file(&tmp_obj);
         let (obj_hash, obj_path) = self.put_blob(CachePartition::Core, &obj_bytes)?;
         let cert_bit = if certify_ok { 1 } else { 0 };
-        fs::write(
+        self.publish_trace(
             &tpath,
-            format!(
+            &format!(
                 "v4:{obj_hash}:{checks_elided}:{checks_emitted}:{}:{}:{residuals}:{cert_bit}",
                 rep.verified_fns,
                 rep.functions.len(),
             ),
-        )
-        .map_err(|e| format!("write constructive trace: {e}"))?;
-
-        self.enforce_lru_budget(CachePartition::Core)?;
+        )?;
 
         Ok(BuildArtifact {
             module_name: module.name.clone(),
@@ -686,64 +773,6 @@ impl SunfishCache {
             checks_emitted,
             certify_ok,
             residuals,
-        })
-    }
-
-    /// Build a complete multi-module `ProgramIr`, computing `.lsri` early-cutoff hashes in
-    /// topological order and compiling all cache-miss modules **in parallel** via `std::thread::scope`!
-    pub fn build_program(
-        &self,
-        program: &mut ProgramIr,
-        opt_flag: &str,
-        sanitize: bool,
-    ) -> Result<Vec<BuildArtifact>, String> {
-        self.build_program_with_prefix(program, opt_flag, sanitize, "laser_")
-    }
-
-    /// Build a complete multi-module `ProgramIr` with configurable symbol prefix (`LLP 0025.000 Step 10.1`).
-    pub fn build_program_with_prefix(
-        &self,
-        program: &mut ProgramIr,
-        opt_flag: &str,
-        sanitize: bool,
-        symbol_prefix: &str,
-    ) -> Result<Vec<BuildArtifact>, String> {
-        let mut lsri_by_mod = std::collections::BTreeMap::new();
-        let mut dep_hashes_per_mod: Vec<Vec<(String, String)>> =
-            Vec::with_capacity(program.modules.len());
-        for (idx, m) in program.modules.iter().enumerate() {
-            let lsri_bytes = Self::compute_lsri_bytes(m);
-            let (lsri_hash, _) = self.put_blob(CachePartition::Core, &lsri_bytes)?;
-            let dep_hashes: Vec<(String, String)> = program.direct_deps[idx]
-                .iter()
-                .filter_map(|d| lsri_by_mod.get(d).map(|h: &String| (d.clone(), h.clone())))
-                .collect();
-            lsri_by_mod.insert(m.name.clone(), lsri_hash);
-            dep_hashes_per_mod.push(dep_hashes);
-        }
-        std::thread::scope(|scope| {
-            let handles: Vec<_> = program
-                .modules
-                .iter_mut()
-                .zip(dep_hashes_per_mod.iter())
-                .map(|(m, dh)| {
-                    scope.spawn(move || {
-                        self.build_module_object_with_prefix(
-                            m,
-                            dh,
-                            opt_flag,
-                            sanitize,
-                            BuildPolicy::default(),
-                            symbol_prefix,
-                        )
-                    })
-                })
-                .collect();
-            let mut artifacts = Vec::with_capacity(handles.len());
-            for h in handles {
-                artifacts.push(h.join().map_err(|_| "sunfish worker panicked".to_string())??);
-            }
-            Ok(artifacts)
         })
     }
 
@@ -812,6 +841,16 @@ impl SunfishCache {
 
     /// Enforce hard bounded-LRU disk cap on `part` (oldest mtime evicted first).
     pub fn enforce_lru_budget(&self, part: CachePartition) -> Result<u64, String> {
+        self.enforce_lru_budget_protecting(part, &BTreeSet::new())
+    }
+
+    /// Enforce hard bounded-LRU disk cap on `part` while NEVER evicting blob hashes listed in
+    /// `protected` (`LLP 0026.000 Step 11.0`: prevents evicting active build outputs before link/ar!).
+    pub fn enforce_lru_budget_protecting(
+        &self,
+        part: CachePartition,
+        protected: &BTreeSet<String>,
+    ) -> Result<u64, String> {
         let (dir_rel, cap) = match part {
             CachePartition::Core => ("blobs/core", self.max_core_bytes),
             CachePartition::Lto => ("blobs/lto", self.max_lto_bytes),
@@ -847,6 +886,11 @@ impl SunfishCache {
         for (_, sz, p) in entries {
             if total <= cap {
                 break;
+            }
+            if let Some(name) = p.file_name().and_then(|s| s.to_str()) {
+                if protected.contains(name) {
+                    continue;
+                }
             }
             if fs::remove_file(&p).is_ok() {
                 total = total.saturating_sub(sz);
