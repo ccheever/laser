@@ -512,8 +512,8 @@ impl SunfishCache {
         let mask = laser_verify::run_lean_check(lean_bin, &lsrw_path, total_sites, None)?;
         laser_verify::apply_lean_mask_fail_closed(module, &mask)?;
 
-        // Compute honest obligation-specific `certify_ok` from the post-mask IR!
-        let certify_ok = laser_verify::evaluate_post_mask_certify(module, &mask);
+        // Compute honest strict post-mask `certify_ok` (obligations + Lean cutpoints, `LLP 0034.000` Step 19.0)!
+        let certify_ok = laser_verify::evaluate_post_mask_certify_strict(module, &mask);
         let residuals = mask.total_sites.saturating_sub(mask.approved_sites);
         if !certify_ok && !policy.allow_residuals {
             return Err(format!(

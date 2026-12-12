@@ -20,7 +20,8 @@ mod witness_stmt;
 
 pub use cert_extract::{extract_proof_cert, ProofCert};
 pub use contracts::{
-    evaluate_post_mask_certify, scan_fn_effects_exhaustive, ClauseVerdict, IrEffectSummary,
+    evaluate_post_mask_certify, evaluate_post_mask_certify_strict, scan_fn_effects_exhaustive,
+    ClauseVerdict, IrEffectSummary,
 };
 pub use farkas::{prove_farkas, verify_farkas_cert, FarkasCert, LinIneq};
 pub use lean_diag::{

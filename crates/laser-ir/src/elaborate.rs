@@ -492,16 +492,21 @@ impl<'a> Elaborator<'a> {
         set
     }
 
-    fn resolve_certify(certify: &[String]) -> CertifySet {
+    fn resolve_certify(&mut self, certify: &[String], span: Span) -> CertifySet {
         let mut c = CertifySet::default();
         for s in certify {
             match s.as_str() {
                 "no_alloc" => c.no_alloc = true,
                 "bounds_eliminated" => c.bounds_eliminated = true,
                 "no_trap" => c.no_trap = true,
-                "no_indirect" => c.no_indirect = true,
-                "bit_exact" => c.bit_exact = true,
-                _ => {}
+                other => {
+                    self.err(
+                        "LSR0120",
+                        span,
+                        format!("unknown or unsupported `certify:` obligation `{other}`"),
+                        Some("Supported `certify:` obligations are: `no_alloc`, `bounds_eliminated`, `no_trap`."),
+                    );
+                }
             }
         }
         c
@@ -682,7 +687,7 @@ impl<'a> Elaborator<'a> {
         let fn_id = self.fn_by_name[&f.name];
         let ret_ty = self.fn_sigs[fn_id.0 as usize].ret_ty;
         let facets = self.fn_sigs[fn_id.0 as usize].facets;
-        let certify = Self::resolve_certify(&f.certify);
+        let certify = self.resolve_certify(&f.certify, f.header_span);
         let export_abi = f.attrs.iter().any(|a| a.name == "export_abi") || f.is_pub;
         let has_explicit_export_abi = f.attrs.iter().any(|a| a.name == "export_abi");
         if has_explicit_export_abi && matches!(ret_ty, Ty::V128U8 | Ty::V256U8) {

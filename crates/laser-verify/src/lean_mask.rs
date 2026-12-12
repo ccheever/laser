@@ -151,20 +151,35 @@ pub struct LeanCheckMask {
     pub approved_sites: u32,
 }
 
-/// Locate the compiled `laser-lean-check` binary (checking `LASER_LEAN_CHECK`, sibling to
-/// `current_exe()`, `~/.cache/laser/bin/laser-lean-check`, and repo `lean/LaserCheck/.lake/build/bin/`).
+/// Locate the compiled `laser-lean-check` binary.
+///
+/// **Fail-closed `LASER_LEAN_CHECK` contract (`LLP 0034.000` Step 19.0):**
+/// When `LASER_LEAN_CHECK` is present in the environment, it is strictly authoritative:
+/// if it is empty or does not point to an existing regular file, return `None` immediately
+/// without silently falling through to sibling/`PATH`/`$HOME`/ancestor binaries!
+/// When `LASER_LEAN_CHECK` is unset, search: sibling to `current_exe()`, `PATH`,
+/// `~/.cache/laser/bin/laser-lean-check`, and ancestor `lean/LaserCheck/.lake/build/bin/`.
 pub fn find_lean_check_bin() -> Option<PathBuf> {
     if let Ok(p) = std::env::var("LASER_LEAN_CHECK") {
         let pb = PathBuf::from(p);
         if pb.is_file() {
             return Some(pb);
         }
+        return None;
     }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             let sibling = dir.join("laser-lean-check");
             if sibling.is_file() {
                 return Some(sibling);
+            }
+        }
+    }
+    if let Ok(path_env) = std::env::var("PATH") {
+        for dir in std::env::split_paths(&path_env) {
+            let cand = dir.join("laser-lean-check");
+            if cand.is_file() {
+                return Some(cand);
             }
         }
     }

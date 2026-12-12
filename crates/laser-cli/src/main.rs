@@ -62,15 +62,18 @@ fn print_help() {
         "laser v2 (Beam syntax + TypedIR + Octagon/Farkas + Pilot + C11 + Sunfish + Lean 4)\n\n\
          Usage:\n\
            laser check <file.lsr|dir> [--std-dir <dir>] [--json]\n\
-           laser verify <file.lsr> [--std-dir <dir>] [--lean] [--explain] [--json]\n\
-           laser build <file.lsr|dir> [--std-dir <dir>] [--dev|--release] [--lean] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--emit-inline-header <file.h>] [--static-lib <lib.a>] [--target=wasm32 --wasm-export <fn> --wasm-opt-size --wasm-shim <c> --wasm-custom-section <name=path>] [--json]\n\
+           laser verify <file.lsr> [--std-dir <dir>] [--lean|--tier1-only] [--explain] [--json]\n\
+           laser build <file.lsr|dir> [--std-dir <dir>] [--dev|--release] [--lean|--tier1-only] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--emit-inline-header <file.h>] [--static-lib <lib.a>] [--target=wasm32 --wasm-export <fn> --wasm-opt-size --wasm-shim <c> --wasm-custom-section <name=path>] [--json]\n\
            laser test <file.lsr> [--std-dir <dir>] [--json]\n\
            laser fmt <file.lsr> [--check] [--stdout]\n\
            laser query facts <file.lsr>:<line> [--std-dir <dir>] [--json]\n\
            laser query layout <file.lsr> <Type> [--std-dir <dir>] [--json]\n\
            laser query checks <file.lsr> <fn> [--std-dir <dir>] [--json]\n\
            laser spec-lock <file.lsr> [--std-dir <dir>] [--json]\n\
-           laser audit <file.lsr> [--std-dir <dir>] [--lean] [--json]"
+           laser audit <file.lsr> [--std-dir <dir>] [--lean|--tier1-only] [--json]\n\n\
+         Verification policy: `build`, `verify`, and `audit` require Lean 4 witness checking by default\n\
+         (fail-closed if `laser-lean-check` is absent). Pass `--tier1-only` to opt out explicitly\n\
+         (stamped `UNVERIFIED --tier1-only` in generated provenance banners)."
     );
 }
 

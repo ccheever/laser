@@ -14,7 +14,7 @@ use laser_ir::{elaborate_source, load_program_from_disk_with_std, IrModule};
 use laser_pilot::falsify_scalar_fn;
 use laser_verify::{
     apply_lean_mask_fail_closed, audit_spec_vacuity, build_module_lsrw,
-    build_module_lsrw_with_diags, compute_spec_lock, evaluate_post_mask_certify,
+    build_module_lsrw_with_diags, compute_spec_lock, evaluate_post_mask_certify_strict,
     find_lean_check_bin, reconcile_lean_residuals, run_lean_check, verify_module,
 };
 
@@ -22,13 +22,13 @@ use crate::{
     file_has_imports, first_positional, format_span_loc, jstr, load_module, std_dir_arg,
 };
 
-/// Shared fail-closed single-file OR multi-file entry module loader (`LLP 0032.000` Step 17.3 D3).
-/// Returns `(entry_module, dep_error_messages)` so callers NEVER silently discard `prog.diagnostics`
-/// or dependency errors when loading a module with `use` imports!
-fn load_entry_module(
+/// Shared fail-closed single-file OR multi-file program loader (`LLP 0034.000` Step 19.0).
+/// Returns `(entry_module, dep_modules_topo, dep_error_messages)` so `verify` and `audit`
+/// verify EVERY dependency module instead of trusting unverified `.lsri` `certify:` claims!
+fn load_program_with_entry(
     path: &str,
     std_dir: Option<&Path>,
-) -> Result<(IrModule, Vec<String>), String> {
+) -> Result<(IrModule, Vec<IrModule>, Vec<String>), String> {
     let p = Path::new(path);
     if file_has_imports(p) {
         let prog = load_program_from_disk_with_std(p, std_dir)?;
@@ -39,52 +39,126 @@ fn load_entry_module(
                 dep_errors.push(format!("[{}] {}", d.code, d.message));
             }
         }
-        for dm in &prog.modules {
-            if dm.name != entry_stem {
+        let mut entry = None;
+        let mut deps = Vec::new();
+        for dm in prog.modules {
+            if dm.name == entry_stem {
+                entry = Some(dm);
+            } else {
                 for d in &dm.diagnostics {
                     if d.severity == laser_ir::Severity::Error {
                         dep_errors.push(format!("{}: [{}] {}", dm.name, d.code, d.message));
                     }
                 }
+                deps.push(dm);
             }
         }
-        let em = prog
-            .modules
-            .into_iter()
-            .find(|m| m.name == entry_stem)
-            .ok_or_else(|| format!("entry module `{entry_stem}` not found"))?;
-        Ok((em, dep_errors))
+        let em = entry.ok_or_else(|| format!("entry module `{entry_stem}` not found"))?;
+        Ok((em, deps, dep_errors))
     } else {
         let (name, src) = load_module(path)?;
-        Ok((elaborate_source(&name, &src), Vec::new()))
+        Ok((elaborate_source(&name, &src), Vec::new(), Vec::new()))
     }
+}
+
+fn load_entry_module(
+    path: &str,
+    std_dir: Option<&Path>,
+) -> Result<(IrModule, Vec<String>), String> {
+    let (em, _deps, dep_errors) = load_program_with_entry(path, std_dir)?;
+    Ok((em, dep_errors))
+}
+
+/// Verify every imported dependency module (Tier-1 + optional Lean 4 fail-closed mask) so
+/// multi-file `verify` / `audit` NEVER trust unverified `certify:` declarations from imports
+/// (`LLP 0034.000` Step 19.0 / Neon #4).
+fn verify_dependency_modules(
+    deps: &mut [IrModule],
+    lean_bin: Option<&Path>,
+    dep_errors: &mut Vec<String>,
+) -> Result<(), (i32, String)> {
+    for (idx, dm) in deps.iter_mut().enumerate() {
+        let drep = verify_module(dm);
+        let dvac = audit_spec_vacuity(dm);
+        for v in &dvac {
+            dep_errors.push(format!("{}: [{}] {}", dm.name, v.code, v.message));
+        }
+        if let Some(lb) = lean_bin {
+            let (lsrw, total_sites) = build_module_lsrw(dm, "dep_ir", "dep_spec");
+            let lsrw_tmp = env::temp_dir().join(format!(
+                "laser_cli_dep_{}_{}.lsrw",
+                process::id(),
+                idx
+            ));
+            fs::write(&lsrw_tmp, &lsrw)
+                .map_err(|e| (2, format!("failed to write temp dep .lsrw: {e}")))?;
+            let mask = run_lean_check(lb, &lsrw_tmp, total_sites, None).map_err(|e| {
+                let _ = fs::remove_file(&lsrw_tmp);
+                (1, format!("dependency `{}`: {e}", dm.name))
+            })?;
+            let _ = fs::remove_file(&lsrw_tmp);
+            apply_lean_mask_fail_closed(dm, &mask)
+                .map_err(|e| (1, format!("dependency `{}` SiteId bijection error: {e}", dm.name)))?;
+            if !evaluate_post_mask_certify_strict(dm, &mask) {
+                dep_errors.push(format!(
+                    "{}: Lean certify/cutpoint gate failed ({}/{} sites Lean-certified)",
+                    dm.name, mask.approved_sites, mask.total_sites
+                ));
+            }
+        } else if !drep.certify_ok {
+            dep_errors.push(format!(
+                "{}: Tier-1 certify gate failed ({} residual(s))",
+                dm.name,
+                drep.repair_queue.len()
+            ));
+        }
+    }
+    Ok(())
 }
 
 pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
     let Some(path) = first_positional(args) else {
-        eprintln!("usage: laser verify <file.lsr> [--std-dir <dir>] [--lean] [--explain] [--json]");
+        eprintln!("usage: laser verify <file.lsr> [--std-dir <dir>] [--lean|--tier1-only] [--explain] [--json]");
         return 2;
     };
     let std_dir = std_dir_arg(args);
     let explain = args.iter().any(|a| a == "--explain");
-    let use_lean = args.iter().any(|a| a == "--lean");
+    let explicit_lean = args.iter().any(|a| a == "--lean");
+    let tier1_only = args.iter().any(|a| a == "--tier1-only");
+    if explicit_lean && tier1_only {
+        eprintln!("error: `--lean` and `--tier1-only` are mutually exclusive");
+        return 2;
+    }
+    // Unconditional Default-Lean Authority (`LLP 0034.000` Step 19.0)
+    let use_lean = !tier1_only;
+    let lean_bin = if use_lean {
+        match find_lean_check_bin() {
+            Some(b) => Some(b),
+            None => {
+                eprintln!("error: `laser-lean-check` binary not found (build via `cd lean/LaserCheck && lake build`, or pass `--tier1-only`)");
+                return 2;
+            }
+        }
+    } else {
+        None
+    };
     let t0 = Instant::now();
-    let (mut m, dep_errors) = match load_entry_module(path, std_dir.as_deref()) {
+    let (mut m, mut deps, mut dep_errors) = match load_program_with_entry(path, std_dir.as_deref()) {
         Ok(v) => v,
         Err(e) => {
             eprintln!("{e}");
             return 2;
         }
     };
+    if let Err((rc, msg)) = verify_dependency_modules(&mut deps, lean_bin.as_deref(), &mut dep_errors) {
+        eprintln!("{msg}");
+        return rc;
+    }
     let rep = verify_module(&mut m);
     let vac = audit_spec_vacuity(&m);
 
-    // Optional Phase-4/6/17 Lean 4 Edge-2 cutpoint witness verification (`laser verify --lean`).
-    let lean_summary = if use_lean {
-        let Some(lean_bin) = find_lean_check_bin() else {
-            eprintln!("error: `laser-lean-check` binary not found (build via `cd lean/LaserCheck && lake build`)");
-            return 2;
-        };
+    // Lean 4 Edge-2 cutpoint witness verification (default ON unless `--tier1-only`).
+    let lean_summary = if let Some(ref lb) = lean_bin {
         let (lsrw, total_sites, diag_table) =
             build_module_lsrw_with_diags(&m, "cli_ir", "cli_spec");
         let lsrw_tmp = env::temp_dir().join(format!("laser_cli_{}.lsrw", process::id()));
@@ -93,7 +167,7 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
             return 2;
         }
         let lt0 = Instant::now();
-        let mask = match run_lean_check(&lean_bin, &lsrw_tmp, total_sites, None) {
+        let mask = match run_lean_check(lb, &lsrw_tmp, total_sites, None) {
             Ok(mk) => mk,
             Err(e) => {
                 let _ = fs::remove_file(&lsrw_tmp);
@@ -113,8 +187,7 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
             return 1;
         }
         let lean_residuals = reconcile_lean_residuals(&m, &diag_table, &mask);
-        let lean_certify_ok = evaluate_post_mask_certify(&m, &mask)
-            && mask.fn_masks.iter().all(|fm| fm.cutpoints_ok);
+        let lean_certify_ok = evaluate_post_mask_certify_strict(&m, &mask);
         Some((
             mask,
             lean_residuals,
@@ -137,17 +210,25 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
         }
     }
 
-    // Fail-closed gate (`LLP 0032.000` Step 17.3 D3): check dep errors, entry errors, vacuity,
-    // Tier-1 repair queue & `certify_ok`, AND Lean `evaluate_post_mask_certify` + `cutpoints_ok`!
-    let lean_ok = lean_summary
-        .as_ref()
-        .is_none_or(|(_, _, lcert, _)| *lcert);
-    let ok = dep_errors.is_empty()
-        && !m.has_errors()
-        && vac.is_empty()
-        && rep.repair_queue.is_empty()
-        && rep.certify_ok
-        && lean_ok;
+    // Fail-closed gate (`LLP 0034.000` Step 19.0 / Grok Q1 + Neon #1/#4):
+    // In default Lean mode, Lean post-mask certification + cutpoints + dep verification are the
+    // authority (matching `laser build` exactly: e.g. `certify: bounds_eliminated` with an
+    // intentional non-bounds arithmetic check passes consistently across `verify`, `audit`, and
+    // `build`!). In `--tier1-only` mode, Tier-1 `rep.certify_ok` + `rep.repair_queue` apply.
+    let vmode = if use_lean { "lean4" } else { "tier1-only" };
+    let (certify_ok_final, ok) = if let Some((_, _, lcert, _)) = lean_summary {
+        let cert_ok = dep_errors.is_empty() && lcert;
+        let all_ok = dep_errors.is_empty() && !m.has_errors() && vac.is_empty() && lcert;
+        (cert_ok, all_ok)
+    } else {
+        let cert_ok = dep_errors.is_empty() && rep.certify_ok;
+        let all_ok = dep_errors.is_empty()
+            && !m.has_errors()
+            && vac.is_empty()
+            && rep.repair_queue.is_empty()
+            && rep.certify_ok;
+        (cert_ok, all_ok)
+    };
     if json {
         let lean_json = if let Some((ref lmask, ref lres, lcert, lms)) = lean_summary {
             let lr_items: Vec<String> = lres
@@ -184,9 +265,10 @@ pub(crate) fn cmd_verify(args: &[String], json: bool) -> i32 {
             String::new()
         };
         println!(
-            "{{\"ok\":{},\"certify_ok\":{},\"elapsed_ms\":{:.3},\"verified_fns\":{},\"total_fns\":{},\"errors\":{},\"warnings\":{},\"progress_score\":{:.4},\"repair_queue\":[{}],\"counterexamples\":{}{}}}",
+            "{{\"ok\":{},\"certify_ok\":{},\"verification_mode\":{},\"elapsed_ms\":{:.3},\"verified_fns\":{},\"total_fns\":{},\"errors\":{},\"warnings\":{},\"progress_score\":{:.4},\"repair_queue\":[{}],\"counterexamples\":{}{}}}",
             ok,
-            rep.certify_ok && lean_ok,
+            certify_ok_final,
+            jstr(vmode),
             elapsed_ms,
             rep.verified_fns,
             rep.functions.len(),
@@ -568,32 +650,49 @@ pub(crate) fn cmd_spec_lock(args: &[String], json: bool) -> i32 {
 
 pub(crate) fn cmd_audit(args: &[String], json: bool) -> i32 {
     let Some(path) = first_positional(args) else {
-        eprintln!("usage: laser audit <file.lsr> [--std-dir <dir>] [--lean] [--json]");
+        eprintln!("usage: laser audit <file.lsr> [--std-dir <dir>] [--lean|--tier1-only] [--json]");
         return 2;
     };
     let std_dir = std_dir_arg(args);
-    let use_lean = args.iter().any(|a| a == "--lean");
-    let (mut m, dep_errors) = match load_entry_module(path, std_dir.as_deref()) {
+    let explicit_lean = args.iter().any(|a| a == "--lean");
+    let tier1_only = args.iter().any(|a| a == "--tier1-only");
+    if explicit_lean && tier1_only {
+        eprintln!("error: `--lean` and `--tier1-only` are mutually exclusive");
+        return 2;
+    }
+    let use_lean = !tier1_only;
+    let lean_bin = if use_lean {
+        match find_lean_check_bin() {
+            Some(b) => Some(b),
+            None => {
+                eprintln!("error: `laser-lean-check` binary not found (build via `cd lean/LaserCheck && lake build`, or pass `--tier1-only`)");
+                return 2;
+            }
+        }
+    } else {
+        None
+    };
+    let (mut m, mut deps, mut dep_errors) = match load_program_with_entry(path, std_dir.as_deref()) {
         Ok(v) => v,
         Err(e) => {
             eprintln!("{e}");
             return 2;
         }
     };
+    if let Err((rc, msg)) = verify_dependency_modules(&mut deps, lean_bin.as_deref(), &mut dep_errors) {
+        eprintln!("{msg}");
+        return rc;
+    }
     let rep = verify_module(&mut m);
     let vac = audit_spec_vacuity(&m);
-    let (lean_mask, lean_cert_ok) = if use_lean {
-        let Some(lean_bin) = find_lean_check_bin() else {
-            eprintln!("error: `laser-lean-check` binary not found");
-            return 2;
-        };
+    let (lean_mask, lean_cert_ok) = if let Some(ref lb) = lean_bin {
         let (lsrw, total_sites) = build_module_lsrw(&m, "audit_ir", "audit_spec");
         let tmp = env::temp_dir().join(format!("laser_audit_{}.lsrw", process::id()));
         if let Err(e) = fs::write(&tmp, &lsrw) {
             eprintln!("failed to write temp .lsrw: {e}");
             return 2;
         }
-        let mk = match run_lean_check(&lean_bin, &tmp, total_sites, None) {
+        let mk = match run_lean_check(lb, &tmp, total_sites, None) {
             Ok(mk) => mk,
             Err(e) => {
                 let _ = fs::remove_file(&tmp);
@@ -606,8 +705,7 @@ pub(crate) fn cmd_audit(args: &[String], json: bool) -> i32 {
             eprintln!("SiteId bijection error: {e}");
             return 1;
         }
-        let lcert = evaluate_post_mask_certify(&m, &mk)
-            && mk.fn_masks.iter().all(|fm| fm.cutpoints_ok);
+        let lcert = evaluate_post_mask_certify_strict(&m, &mk);
         (Some(mk), lcert)
     } else {
         (None, true)
@@ -620,30 +718,36 @@ pub(crate) fn cmd_audit(args: &[String], json: bool) -> i32 {
         .collect();
     let total_checks: u32 = rep.functions.iter().map(|f| f.checks_total).sum();
     let deleted_checks: u32 = rep.functions.iter().map(|f| f.checks_deleted).sum();
+    let vmode = if use_lean { "lean4" } else { "tier1-only" };
     let edge2_label = if let Some(ref mk) = lean_mask {
         format!(
             "Lean4-Verified-Cutpoint-Checker (0 sorry, {}/{} sites Lean-certified; TCB: CheckIr serializer + Lean kernel/leanc)",
             mk.approved_sites, mk.total_sites
         )
     } else {
-        "Tier1-Octagon+Farkas (pass --lean for Lean 4 cutpoint witness checking)".to_string()
+        "Tier1-Octagon+Farkas (UNVERIFIED --tier1-only)".to_string()
+    };
+    let cert_ok_final = if lean_mask.is_some() {
+        dep_errors.is_empty() && lean_cert_ok
+    } else {
+        dep_errors.is_empty() && rep.certify_ok
     };
     let ok = dep_errors.is_empty()
         && vac.is_empty()
         && !m.has_errors()
-        && rep.certify_ok
-        && lean_cert_ok;
+        && cert_ok_final;
     if json {
         println!(
-            "{{\"ok\":{},\"module\":{},\"functions\":{},\"raw_functions\":[{}],\"checks_deleted\":{},\"checks_total\":{},\"vacuous_specs\":{},\"certify_ok\":{},\"tcb\":{{\"edge1\":\"CST+Tier0\",\"edge2\":{},\"edge3\":\"C11-emitter (3-arm matrix + 4800-exec fuzz + Sunfish provenance)\",\"edge4\":\"Clang-fno-strict-aliasing\",\"edge5\":\"both-side-raw-counted\"}}}}",
+            "{{\"ok\":{},\"module\":{},\"verification_mode\":{},\"functions\":{},\"raw_functions\":[{}],\"checks_deleted\":{},\"checks_total\":{},\"vacuous_specs\":{},\"certify_ok\":{},\"tcb\":{{\"edge1\":\"CST+Tier0\",\"edge2\":{},\"edge3\":\"C11-emitter (3-arm matrix + 4800-exec fuzz + Sunfish provenance)\",\"edge4\":\"Clang-fno-strict-aliasing\",\"edge5\":\"both-side-raw-counted\"}}}}",
             ok,
             jstr(&m.name),
+            jstr(vmode),
             m.functions.len(),
             raw_fns.iter().map(|s| jstr(s)).collect::<Vec<_>>().join(","),
             deleted_checks,
             total_checks,
             vac.len(),
-            rep.certify_ok && lean_cert_ok,
+            cert_ok_final,
             jstr(&edge2_label),
         );
     } else {

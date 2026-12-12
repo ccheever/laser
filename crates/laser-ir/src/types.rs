@@ -314,8 +314,12 @@ pub struct CertifySet {
     pub no_alloc: bool,
     pub bounds_eliminated: bool,
     pub no_trap: bool,
-    pub no_indirect: bool,
-    pub bit_exact: bool,
+}
+
+impl CertifySet {
+    pub fn is_empty(&self) -> bool {
+        !self.no_alloc && !self.bounds_eliminated && !self.no_trap
+    }
 }
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]

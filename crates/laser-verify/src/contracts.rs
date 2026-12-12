@@ -421,6 +421,15 @@ pub fn evaluate_post_mask_certify(module: &IrModule, mask: &crate::lean_mask::Le
     true
 }
 
+/// Strict post-mask Lean certification gate (`LLP 0034.000` Step 19.0):
+/// requires BOTH every declared `certify:` obligation (`no_alloc`, `bounds_eliminated`, `no_trap`)
+/// AND every function's Lean cutpoints/acyclicity check (`cutpoints_ok`) to pass!
+pub fn evaluate_post_mask_certify_strict(module: &IrModule, mask: &crate::LeanCheckMask) -> bool {
+    evaluate_post_mask_certify(module, mask)
+        && mask.fn_masks.len() == module.functions.len()
+        && mask.fn_masks.iter().all(|fm| fm.cutpoints_ok)
+}
+
 fn has_remaining_bounds_check(stmts: &[IrStmt]) -> bool {
     for s in stmts {
         match s {
