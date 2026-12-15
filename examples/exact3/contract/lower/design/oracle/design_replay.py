@@ -45,6 +45,7 @@ def replay(rows):
         ['var buf: FixedArray[u8,5]=fixed_new()', 'var seen: FixedArray[u8,1]=fixed_new()', 'return cl_theme_check_pins(text: b"a=b", axes: b"x", edit seen: seen.as_mut_slice(), edit dst: buf.as_mut_slice())==CL_NONE']
     ])
     guards=Path(__file__).with_name('guards.lsrk').read_text() if any(r.startswith(('["role"', '["literals"')) for r in rows) else ''
+    if any(r.startswith('["keys"') for r in rows): guards+='\n'+Path(__file__).with_name('index_checks.lsrk').read_text()
     return '\n'+Path(__file__).with_name('boundary.lsrk').read_text()+guards+''.join(f'\npub fn test_cl_design_{i}() -> bool:\n  facets fuel\n  '+'\n  '.join(body)+'\n' for i,body in enumerate(bodies))
 
 def byte_string(data):
@@ -131,6 +132,37 @@ def private(case):
         for i,(p,n) in enumerate(pairs):
             code.append(f'if buf[{2*i}]!={p} or buf[{2*i+1}]!={n}: return false')
         return code+['return true']
+    if tag in ('keys','read'):
+        if tag=='keys':
+            entries,ids,first=data
+            values=[s for s,_ in entries]
+        else:
+            names,lines,words,chosen=data
+            values=names+[s for s,_ in lines]
+        ends=[]
+        pool=b''
+        for s in values:
+            pool+=s.encode()
+            ends.append(len(pool))
+        checks=array('ends',ends)+[f'let pool={byte_string(pool)}']
+        if tag=='keys':
+            checks+=['var bins: FixedArray[u32,64]=fixed_new()','var ids: FixedArray[u32,16]=fixed_new()','var first: FixedArray[u32,16]=fixed_new()',
+                f'if cl_theme_keys(pool:, ends: ends.as_slice().take({len(ends)}), modes: {byte_string([m for _,m in entries])}, edit table: bins.as_mut_slice(), edit keys: ids.as_mut_slice(), edit first: first.as_mut_slice())!={len(first)}: return false']
+            for i,key in enumerate(ids): checks.append(f'if ids[{i}]!={key}: return false')
+            for i,value in enumerate(first): checks.append(f'if first[{i}]!={value}: return false')
+        else:
+            checks+=['var bins: FixedArray[u32,256]=fixed_new()']
+            checks+=[f'var {x}: FixedArray[u32,128]=fixed_new()' for x in ('hits','ranges','words','rows','ids','slots','chosen')]
+            checks+=['var priority: FixedArray[u8,64]=fixed_new()',
+                f'let bits=cl_theme_scan_read(pool:, ends: ends.as_slice().take({len(ends)}), strict: {byte_string([int(b) for _,b in lines])}, edit table: bins.as_mut_slice(), edit hits: hits.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit words: words.as_mut_slice(), edit rows: rows.as_mut_slice(), edit ids: ids.as_mut_slice(), edit priority: priority.as_mut_slice(), edit slots: slots.as_mut_slice(), edit chosen: chosen.as_mut_slice())',
+                f'if bits!=0x{len(words):08x}{len(chosen):08x}: return false']
+            for i,w in enumerate(words):
+                checks.append(f'if words[{2*i+1}]!={len(w.encode())} or not pool.eq_at(words[{2*i}],{literal(w)}): return false')
+            for i,(text,line,strict) in enumerate(chosen):
+                checks+=[f'let p{i}=3*chosen[{i}]',
+                    f'if rows[p{i}+2]!={line} or priority[chosen[{i}]]!={int(strict)}: return false',
+                    f'if rows[p{i}+1]!={len(text.encode())} or not pool.eq_at(rows[p{i}],{literal(text)}): return false']
+        return checks+['return true']
     if tag=='role':
         name,role=data
         expected=(role[0]<<32 | len(role[1].encode())) if role else 0xffffffff00000000

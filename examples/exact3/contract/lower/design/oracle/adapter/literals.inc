@@ -18,3 +18,13 @@ fn design_lits(e: &Expr, templates: bool) -> (u32, Vec<&Expr>) {
             .collect(),
     )
 }
+
+fn design_unique(literals: Vec<(String, Span, bool)>) -> Vec<(String, Span, bool)> {
+    let (_, first) =
+        super::design_packet::keys(literals.iter().map(|e| (e.0.as_str(), 2 + u8::from(e.2))));
+    let mut source: Vec<_> = literals.into_iter().map(Some).collect();
+    first
+        .into_iter()
+        .map(|i| source[i].take().unwrap())
+        .collect()
+}

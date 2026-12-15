@@ -79,8 +79,7 @@ pub fn cl_theme_scan_expressions(text: Slice[u8], hits: Slice[u32], edit ranges:
 // Candidates arrive in literal order. The expression ID denotes exact
 // bytes. Replace a loose occurrence with the first strict occurrence in
 // its original slot, preserving order even for coincident source spans.
-@export_abi
-pub fn cl_theme_scan_bind(ids: Slice[u32], strict: Slice[u8], edit slots, edit chosen: Slice[u32]) -> u32:
+fn cl_theme_scan_bind(ids: Slice[u32], strict: Slice[u8], edit slots, edit chosen: Slice[u32]) -> u32:
   if ids.len!=strict.len: return CL_NONE
   for i in 0..<slots.len: slots[i]=CL_NONE
   var count: u32=0

@@ -139,3 +139,29 @@ pub(super) fn pack_axes(axes: &[(String, Vec<String>)]) -> Vec<u8> {
     }
     buf
 }
+pub(super) fn keys<'a>(values: impl IntoIterator<Item = (&'a str, u8)>) -> (Vec<u32>, Vec<usize>) {
+    let mut pool = Vec::new();
+    let mut ends = Vec::new();
+    let mut modes = Vec::new();
+    for (s, mode) in values {
+        pool.extend_from_slice(s.as_bytes());
+        ends.push(u32::try_from(pool.len()).unwrap());
+        modes.push(mode);
+    }
+    let mut ids = vec![0; ends.len()];
+    let mut first = vec![0; ends.len()];
+    let n = crate::ffi::cl_theme_keys(
+        &pool,
+        &ends,
+        &modes,
+        &mut vec![0; 8 * ends.len()],
+        &mut ids,
+        &mut first,
+    )
+    .unwrap();
+    assert_ne!(n, u32::MAX);
+    (
+        ids,
+        first[..n as usize].iter().map(|&k| k as usize).collect(),
+    )
+}

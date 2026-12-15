@@ -29,7 +29,11 @@ def install(lower,work):
     a=original.index("fn expressions<'t>")
     b=original.index('/// Whether `word` is a dotted',a)
     original=original[:a]+(here/'expressions.inc').read_text()+original[b:]
-    a=original.index('        for (text, span, strict) in &self.literals')
+    old='''        let mut seen = std::collections::HashSet::new();
+        literals.retain(|(text, _, strict)| seen.insert((text.clone(), *strict)));'''
+    assert original.count(old)==2
+    original=original.replace(old, '        let literals=design_unique(literals);')
+    a=original.index('        let declared: Vec<&str> = design',original.index('pub(crate) fn bind(&self'))
     b=original.index('        said\n',a)
     scan.write_text(original[:a]+(here/'select.inc').read_text()+original[b:])
     patch(src/'theme/retained.rs','retained.rs')
@@ -50,17 +54,27 @@ def install(lower,work):
     binder.install(src)
     from . import origins
     origins.install(src)
+    link(src,work,True)
+
+def link(src,work,observe=False):
     bindings=(work/'abi/design.rs').read_text()
     def trace(match):
         return match[0]+f"""
+    static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *SKIP.get_or_init(|| std::env::var("DESIGN_SKIP").as_deref()==Ok("{match[1]}")) {{
+        let marker=std::env::var_os("DESIGN_BYPASS_MARKER").unwrap();
+        std::fs::write(marker,b"{match[1]}").unwrap();
+        return Ok(Default::default());
+    }}
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {{
         if let Some(dir)=std::env::var_os("DESIGN_TRACE") {{
-            std::fs::write(std::path::Path::new(&dir).join("{match[1]}"), b"ok").unwrap();
+            let info = format!("{{}}\\n{{}}", std::env::current_exe().unwrap().display(), std::thread::current().name().unwrap_or(""));
+            std::fs::write(std::path::Path::new(&dir).join("{match[1]}"), info).unwrap();
         }}
     }});
 """
-    bindings=re.sub(r'pub fn (cl_\w+)\([^\n]*\{',trace,bindings)
+    if observe: bindings=re.sub(r'pub fn (cl_\w+)\([^\n]*\{',trace,bindings)
     import subprocess
     (work/'observed.rs').write_text(bindings)
     subprocess.run(['rustc','--crate-type=rlib','--crate-name','design_ffi','--edition=2021','-O',

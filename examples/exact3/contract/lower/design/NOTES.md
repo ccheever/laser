@@ -89,3 +89,20 @@ invalidates the request. Keep the input generation live through bind.
   cannot store raw indices in a different generation or retain them
   across the next fold. Expose the declared profile scope, lengths
   and scale replies for the same generation. No new fields requested.
+
+## Update 6 data flow
+
+The job supplies one contiguous UTF-8 pool with cumulative byte ends.
+cl_theme_keys returns dense IDs and first occurrence indices. Modes zero
+and one mean exact or role-normalized, two and three keep equal strict
+and loose literals distinct. Each four-word bucket holds ordinal plus
+one, byte start, length and namespace. Lend eight words per input.
+cl_theme_scan_read receives token names first and one strictness byte
+per subsequent literal. Lend eight table words per declaration and
+literal byte, two word-list words per literal byte and one candidate
+slot per six bytes (the shortest possible expression is rgb(x)).
+The word count is high, chosen count low. Use the chosen indices to
+read (start, length, literal ordinal) triples while the pool is live.
+The read owns deduplication, byte order, token resolution and promotion.
+The original Rust BTreeSet is a destination for already ordered unique
+words required by the unported consumer.
