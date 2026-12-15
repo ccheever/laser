@@ -255,3 +255,18 @@ sample's sole survivor removes an early return for an empty dial
 table. The final status and work counters are identical, although a
 linear scan would replace the shortcut. Both equivalent outcomes
 are documented in mutation-survivors.tsv.
+
+## Archive run at dbac033e3f
+
+The archived default check reproduced the committed 679 vectors.
+The K suite passed 705 cases on all three engines and 701 on Wasm.
+The million generated trials covered all 256 tags and 594,612 invalid
+UTF-8 inputs without a mismatch. The separate native stress harness
+was added after the archive and ran against the same production K.
+The default runner and its inputs did not change after the archive.
+
+All 30 intercepted bindings were detected. The test recorded for a
+binding can vary with Cargo scheduling. This run needed completion
+receipts alone to detect six skips. The other 24 changed the published
+answer or caused the selected test to fail. REPORT.md records the
+stock comparison, current timings, archive hash and shared failures.
