@@ -28,20 +28,24 @@ the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
 unported methods. The seventeen individual receipts and the base rows
-give 24 complete files, 47 partial files, 78 replayed tests and 17
-untouched files. Twelve group receipts use 2f0700f0. Five use 378c10b8.
-The highest rungs from zero through three contain 17, 0, 46 and 103
-files respectively. The full combined rerun is pending. See
-[the merge notes](LEAD-NOTES.md#merge-aa1a78cb3).
+give 30 complete files, 44 partial files, 78 replayed tests and 14
+untouched files. Fifteen group receipts use 2f0700f0. Schema and
+Pages use 378c10b8. The highest rungs from zero through three
+contain 14, 0, 51 and 101 files respectively. The full combined
+rerun is pending. See [the merge notes](LEAD-NOTES.md#merge-f871cbfb9).
 
 | Status | Files | Assigned Rust lines |
 |---|---:|---:|
-| Complete | 24 | 4,535 |
-| Partial | 47 | 23,086 |
-| Replayed | 78 | 20,288 |
+| Complete | 30 | 6,904 |
+| Partial | 44 | 22,136 |
+| Replayed | 78 | 20,649 |
 | Adapter | 0 | 0 |
-| Untouched | 17 | 7,172 |
+| Untouched | 14 | 5,392 |
 | Total | 166 | 55,081 |
+
+For the newline audit use `python3 oracle/ledger.py --groups --newlines`
+with `RUST_TREE` set. Its 54,915 lines omit the final empty line the
+assignment counts in each file.
 
 The last combined receipt covers seven earlier groups at its own pin.
 

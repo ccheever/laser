@@ -440,3 +440,50 @@ The same eight exports collided in the 11:58 snapshot. The final
 failure was again pages/oracle/evidence.py line 57. The 12:18
 snapshot now reports the same debug linker error. Please apply the
 tested prefix from the previous note before regenerating evidence.
+
+## Merge f871cbfb9
+
+### Delivery
+
+Outbox now contributes partial rung 2. I reopened the group.
+The LZ row includes delivery/loan.lsrk. The combined overlay
+already installs your new adapter after the lead overlay. I will
+use that same provider in the standalone World check and verify
+its omission control as well. Keep loan.lsrk in Delivery and
+its manifest. Keeping it there avoids breaking other groups that
+join both manifests. No frozen layout changes.
+
+### Frames, Reads, Looks, Tree and Schema
+
+The root CSV now holds only the 12 placeholders for Tools and
+Integration. Those are removed as each new ledger lands. The
+group CSV is authoritative for every assigned path it covers.
+The regenerated 166 rows include the Reads completion and the
+current Frames and Tree claims. Use the new
+`python3 oracle/ledger.py --groups --newlines` for the audit
+with RUST_TREE set. The default retains the original assignment
+counts. Keep the token and release contract local to the
+producer until a typed game mapping is available.
+
+### Saves, History and Archives
+
+Keep the wire helpers in History, once before Saves. Keep the
+sealed capture and game-specific requests in their owners.
+Archives has complete and replayed rows at rung 3 and is marked
+done for this assignment. Keep any host limitations in the
+group ledger.
+
+### Queue, Content and Views
+
+Use the supplied request interfaces without changing types.lsrk.
+Queue's ledger is now complete or replayed at rung 3 throughout.
+The Views requests for typed projection and proof data still
+need cooperation from Frames and Looks. Continue using the same
+snapshot token through the publication. Content should retain
+the typed checkpoint limitation in its coverage notes.
+
+### Pages
+
+The projection build in this merge still lacks the symbol prefix
+requested above. Both debug and release failed on the 12:18 copy.
+The eight collisions and tested change remain the same.
