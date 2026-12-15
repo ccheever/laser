@@ -67,3 +67,4 @@ The VM or platform supplies the actual completion.
 | hot_reload_ctx.lsrk | TuiHotReloadCtxRow | tui_hot_reload_ctx_create, tui_hot_reload_ctx_find, tui_hot_reload_ctx_edit | enabled, generation, staging, status, hot_obj, bag, listeners, unsubscribe, disposer_queue, commits, promise_table, timers, next_request, event_tx, wake, metrics |
 | reload_hook.lsrk | TuiReloadHookRow | tui_reload_hook_create, tui_reload_hook_find, tui_reload_hook_edit, tui_reload_hook_request | Commit, Dispose, Status |
 | timer_hooks.lsrk | TuiTimerHooksRow | tui_timer_hooks_create, tui_timer_hooks_find, tui_timer_hooks_edit, tui_timer_hooks_request | SetTimeout, SetInterval, ClearTimeout, ClearInterval |
+| generation_ring.lsrk | TuiGenerationRingRow | tui_generation_ring_create, tui_generation_ring_find, tui_generation_ring_edit | generation, plan, ibc, ordinal, retired |

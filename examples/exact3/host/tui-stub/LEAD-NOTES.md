@@ -112,6 +112,7 @@ not free the rest of a source file.
 | HotReloadCtx | hot_reload_ctx.lsrk | tui_hot_reload_ctx | reload.rs |
 | ReloadHook | reload_hook.lsrk | tui_reload_hook | reload.rs |
 | TimerHooks | timer_hooks.lsrk | tui_timer_hooks | reload.rs |
+| GenerationRing | generation_ring.lsrk | tui_generation_ring | reload.rs |
 
 ### surface
 
@@ -180,3 +181,4 @@ not free the rest of a source file.
 | ReloadSocket | reload_socket.lsrk | tui_reload_socket | dev_driver.rs, bin/exact_tui_stub.rs |
 | KernelMetricsEntry | kernel_metrics_entry.lsrk | tui_kernel_metrics_entry | dev_driver.rs |
 | ControlMsg | control_msg.lsrk | tui_control_msg | dev_driver.rs |
+| GenerationRing | generation_ring.lsrk | tui_generation_ring | dev_driver.rs |

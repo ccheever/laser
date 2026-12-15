@@ -15,3 +15,4 @@ ControlMsg	control_msg	TuiControlMsgRow
 HotReloadCtx	hot_reload_ctx	TuiHotReloadCtxRow
 ReloadHook	reload_hook	TuiReloadHookRow
 TimerHooks	timer_hooks	TuiTimerHooksRow
+GenerationRing	generation_ring	TuiGenerationRingRow
