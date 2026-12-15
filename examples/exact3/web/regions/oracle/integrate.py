@@ -127,6 +127,8 @@ def install(d):
             press.unwrap_or_default().as_bytes(),self.module_url,shared_url.is_some(),press.is_some(),dst,&mut map_at)).unwrap();
         *html=bytes.into_bytes();
         map.attach(import_map,file,map_at[0] as usize);''')
+    patch("region_cold.rs","fn new(integrity: impl serde::Serialize",", url_module: Option<&str>",
+          "fn new<K:AsRef<str>,V:AsRef<str>>(integrity: impl IntoIterator<Item=(K,V)>")
     patch("region_cold.rs","        let mut imports =", "\n    }\n\n    pub(super) fn attach(",(adapter/"map.rs").read_text())
     patch("region_cold.rs","    let code = &mut script.code;", "\n}\n\nfn ancestors", (adapter/"stack.rs").read_text())
     from adapter import decisions

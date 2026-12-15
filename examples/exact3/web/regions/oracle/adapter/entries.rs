@@ -44,7 +44,8 @@ super::write_k(|dst|regions_k::web_regions_sri(path.as_bytes(),dst)).unwrap()
 // region_cold.rs verified
 super::write_k(|dst|regions_k::web_regions_verified(path.as_bytes(),dst)).unwrap()
 // region_cold.rs module
-let table=serde_json::to_vec(integrity).unwrap();
+let (store,rows)=super::string_pairs(integrity);
+let table=super::write_k(|dst|regions_k::web_regions_pairs(&store,&rows,false,dst)).unwrap().into_bytes();
 super::write_k(|dst|regions_k::web_regions_module(url.as_bytes(),continuation.as_bytes(),&table,loader.unwrap_or_default().as_bytes(),loader.is_some(),dst)).unwrap()
 // literal_regions.rs opening
 let prelude=crate::routes::prelude(plan,true,false);
