@@ -471,3 +471,18 @@ pub fn test_ca_adoption_and_changed_family_bounds() -> bool:
 	if ca_probe_layout(edit h:, edit a:, key: k, phase: 3)!=3 or ca_byte(h:, p: a.lo, i: 6)!=1: return false
 	let last=ca_bytes(edit h:, s: b"\xff\xff\xff\xff\xff\xff")
 	return ca_probe_layout(edit h:, edit a:, key: last, phase: 2)==0 and h[1]==16
+
+// A range ending just before key 64 has its upper bound at
+// slot zero of the next leaf. Exhausting the first leaf must stop.
+pub fn test_ca_cursor_excludes_next_leaf() -> bool:
+	var a: FixedArray[u64, 6]=fixed_new()
+	let v=a.as_mut_slice()
+	v[1]=63
+	v[2]=1
+	if ca_cursor(reverse: false, width: 64, edit a: v)!=1 or v[4]!=0 or v[5]!=63: return false
+	if ca_cursor(reverse: false, width: 64, edit a: v)!=0: return false
+	v[0]=0
+	v[1]=64
+	v[3]=1
+	if ca_cursor(reverse: false, width: 64, edit a: v)!=1 or v[4]!=1 or v[5]!=0: return false
+	return ca_cursor(reverse: false, width: 1, edit a: v)==0

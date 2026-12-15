@@ -85,6 +85,10 @@ fn main() {
     for x in 0..80 {
         map.insert(x, x * 3);
     }
+    for end in [64, 65] {
+        let bounds = (std::ops::Bound::Included(&63), std::ops::Bound::Excluded(&end));
+        println!("{:?}", map.range(bounds).collect::<Vec<_>>());
+    }
     map.retain(|key, _| *key != 5);
     println!(
         "{:?}",

@@ -106,9 +106,9 @@ logs match saved hashes. The stock and integrated Rust tests, generated
 inputs, native and Wasm runs and Lean verification still rerun. A clean
 checkout needs no previous outputs.
 
-The scripts in oracle/ outside adapter/ contain 4,106 lines, including
+The scripts in oracle/ outside adapter/ contain 4,121 lines, including
 the order file, K test drivers and the bench. oracle/adapter/ contains
-2,686 lines, including the stock client, bypass tests and adapter generation.
+2,690 lines, including the stock client, bypass tests and adapter generation.
 Neither count includes the compressed vectors, generated bindings, the reference
 tests, scratch output or ported K. The reference source stays unchanged.
 The private origin work observer instruments a scratch copy of origin.rs
