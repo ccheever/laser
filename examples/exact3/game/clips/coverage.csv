@@ -8,7 +8,7 @@ game/clips/src/blend.rs,427,src,partial,2,blend.lsrk wide.lsrk,"Winner, fade, we
 game/clips/src/clip.rs,709,src,partial,2,clip.lsrk curves.lsrk interpolation.lsrk,"Key checks, cubic bounds, frame packing, lookup and weighted mixing. Rust stores the draft and channels and runs the Data codec."
 game/clips/src/curves.rs,31,src,complete,3,curves.lsrk interpolation.lsrk,"K requests callback indices, selects held and interpolated values and blends up to three weighted samples. The adapter only carries requested records and flags."
 game/clips/src/frame.rs,156,src,partial,2,frame.lsrk,"K owns single-run and synchronized snapshot positions and the moving predicate. Rust captures the components, stores entries and iterates them."
-game/clips/src/interpolation.rs,23,src,partial,2,interpolation.lsrk,"K owns linear, cubic, rotation and the ignored-tangents branch. Differential covers normal mode. The adapter selects the development seed."
+game/clips/src/interpolation.rs,23,src,complete,3,interpolation.lsrk,"Both readers call K for linear, cubic, quaternion and ignored-tangent paths. The Rust macro is absent from the adapter."
 game/clips/src/lib.rs,179,src,partial,2,lib.lsrk,Four component identifiers and storage roles. Rust registers the types and supplies development fault settings.
 game/clips/src/library.rs,378,src,partial,2,library.lsrk,"Name hashes, line and triangle selection and clamped weights. Rust stores, validates, sorts and serializes the library."
 game/clips/src/motion.rs,256,src,partial,2,motion.lsrk wide.lsrk,"K owns evaluation, refusal codes, seeds, construction and retargeting. Rust exposes Data and diagnostic fragments."
