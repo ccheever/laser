@@ -23,3 +23,7 @@
 ../geometry/vertices.lsrk
 ../geometry/shapes.lsrk
 ../models/assets.lsrk
+../vendor/game/asset/skeleton.lsrk
+../vendor/game/render-core/values/view.lsrk
+../vendor/game/render-core/values/project.lsrk
+../sockets/resolve.lsrk

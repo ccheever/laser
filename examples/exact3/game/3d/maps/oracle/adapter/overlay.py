@@ -31,6 +31,18 @@ def install(src):
         pick="""let pipeline=if row[0]==3 {a.motion.animation().borrow().pick(pipeline,u64::MAX)}
                 else {a.motion.motion().map_or(pipeline,|motion|motion.borrow().pick(pipeline,m.entry.handle))};"""
         s=s[:a]+body.replace('PICK',pick if moving else '')+s[end:]
+    for moving in (False,True):
+        a=s.index('out.each(|posed|',s.index('pub(super) mod animated {') if moving else 0)
+        end=s.rindex('}') if moving else s.index('\n}',a)+2
+        body=(here/'report.rs').read_text().replace('MOVING',str(moving).lower())
+        report="""if op&4!=0 {
+            if let Some(motion)=a.motion.motion() {
+                if let Some(hit)=motion.borrow_mut().report(m.entry.handle,part,posed,at,view) {return hit}
+            }
+        }"""
+        matrix="""if op&8!=0 {a.motion.animation().borrow_mut().light(at.0,posed.owner,at.1)} else {None}"""
+        body=body.replace('REPORT',report if moving else '').replace('MATRIX',matrix if moving else 'None::<Option<exact_game_asset::skeleton::Matrix>>')
+        s=s[:a]+body+s[end:]
     path.write_text(s)
     return ['model_draw.rs']
 

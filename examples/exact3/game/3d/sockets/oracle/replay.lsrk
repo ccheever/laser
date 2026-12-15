@@ -375,3 +375,11 @@ pub fn test_g3_socket_assembly_space() -> bool:
 	if g3_socket_add(src: entry, name: b"x", replace: b"y", kind: 0, used: 0, edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())==GD_NONE: return false
 	if g3_socket_add(src: entry, name: b"x", replace: b"y", kind: 0, used: GD_NONE, edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
 	return g3_socket_add(src: entry, name: b"z", replace: b"y", kind: 0, used: 0, edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())==GD_NONE
+
+@export_abi
+pub fn test_g3_socket_max_stream() -> bool:
+	let fit=g3_socket_frame_size(a: 0xffffffe0, b: 10, c: 5, space: 0xffffffff)
+	if fit.status!=0 or fit.detail!=0xffffffff or fit.completed!=3: return false
+	let need=g3_socket_frame_size(a: 0xffffffe0, b: 10, c: 5, space: 0xfffffffe)
+	if need.status!=10 or need.remaining!=0xffffffff: return false
+	return g3_socket_frame_size(a: 0xffffffe0, b: 10, c: 6, space: 0xffffffff).status==5

@@ -1,0 +1,4 @@
+file	line	was	became	reason
+vertex.lsrk	10	n==GD_NONE	false	Only the internal lit, model, missing model and animation vertex names are passed. All fit after the 11-byte marker in the 64-byte pattern.
+vertex.lsrk	48	used==GD_NONE	false	With an invalid start, gd_copy rejects the offset even if assembling the next entry succeeds. The scratch arrays are never published on failure.
+vertex.lsrk	50	span.status!=0	false	An absent span supplies zero offset and length. The subsequent empty entry search cannot find the normal expression and returns the same error.

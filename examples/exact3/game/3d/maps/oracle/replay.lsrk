@@ -143,3 +143,53 @@ pub fn test_g3_map_draw_refusals() -> bool:
 	p[1]=0xffffffff
 	if g3_model_draw(h: h.as_slice(), parts: p.as_slice(), stands: p.as_slice().take(0), edit dst: stream.as_mut_slice()).status!=827: return false
 	return g3_model_draw(h: h.as_slice().take(25), parts: p.as_slice(), stands: p.as_slice().take(0), edit dst: stream.as_mut_slice()).status==827
+
+@export_abi
+pub fn test_g3_map_views() -> bool:
+	facets fuel
+	var v: FixedArray[u32,26]=fixed_new()
+	var m: FixedArray[f32,12]=fixed_new()
+	var b: FixedArray[f32,6]=fixed_new()
+	var r: FixedArray[f32,5]=fixed_new()
+	for i in 0..<48:
+		let row=G3_MAP_BOXES.tail(i*176)
+		for j in 0..<12: m[j]=f32_from_bits(row.read_u32_le(4*j))
+		for j in 0..<20: v[j]=row.read_u32_le(48+4*j)
+		for j in 0..<6: b[j]=f32_from_bits(row.read_u32_le(128+4*j))
+		if (i&2)!=0:
+			for j in 0..<6: b[j]=0.0
+		let code=g3_model_draw_box(cube: (i&2)!=0, matrix: i%2==1, bounds: b.as_slice(), transform: m.as_slice(), view: v.as_slice(), edit rect: r.as_mut_slice())
+		if code!=row.read_u32_le(152): return false
+		if code==0:
+			for j in 0..<5:
+				if f32_to_bits(r[j])!=row.read_u32_le(156+4*j): return false
+	if g3_model_draw_box(cube: true, matrix: true, bounds: b.as_slice(), transform: m.as_slice().take(11), view: v.as_slice(), edit rect: r.as_mut_slice())!=2: return false
+	return g3_model_draw_box(cube: true, matrix: false, bounds: b.as_slice(), transform: m.as_slice(), view: v.as_slice().take(25), edit rect: r.as_mut_slice())==2
+
+@export_abi
+pub fn test_g3_map_reports() -> bool:
+	facets fuel
+	for i in 0..<256:
+		let owner=g3_model_draw_owner(sort: (as_u64(i)<<56)|0x345678abcdef01, second: 0x81abcdef)
+		if i>=128:
+			if owner.status!=1 or owner.detail!=0x3456 or owner.completed!=0xabcdef: return false
+		else if i>=64 and i<96 and i%4==0:
+			if owner.status!=2 or owner.detail!=0xabcdef or owner.completed!=0x345678 or owner.remaining!=as_u64(i&8): return false
+		else if owner.status!=0: return false
+	for i in 0..<16:
+		let owner=g3_model_draw_owner(sort: 0x8000000000000000, second: 5)
+		let plan=g3_model_draw_report(owner:, first: 8, ready: (i&1)!=0, moving: (i&2)!=0, kept: (i&4)!=0, unreported: (i&8)!=0)
+		let shown=i<8 and (i%2==0 or i>=4)
+		if (i&2)!=0:
+			if (plan.status==9)!=shown or (plan.status==0)==shown: return false
+		else:
+			if (plan.status==1)!=shown or (plan.status==3)==shown: return false
+	let model=g3_model_draw_owner(sort: 0x5400000a00000001, second: 7)
+	let stood=g3_model_draw_owner(sort: 0x4800000a00000001, second: 7)
+	if g3_model_draw_report(owner: model, first: 10, ready: false, moving: true, kept: false, unreported: false).status!=24: return false
+	if g3_model_draw_report(owner: model, first: 9, ready: false, moving: false, kept: false, unreported: false).status!=0: return false
+	if g3_model_draw_report(owner: stood, first: 10, ready: false, moving: false, kept: false, unreported: false).status!=0: return false
+	if g3_model_draw_report(owner: model, first: 11, ready: true, moving: false, kept: false, unreported: false).status!=0: return false
+	if g3_model_draw_report(owner: stood, first: 10, ready: true, moving: false, kept: false, unreported: true).status!=32: return false
+	let q=g3_model_draw_report(owner: model, first: 8, ready: true, moving: true, kept: false, unreported: false)
+	return q.status==44 and q.detail==2

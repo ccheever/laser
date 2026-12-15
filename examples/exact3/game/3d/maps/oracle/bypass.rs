@@ -7,4 +7,8 @@ fn check_maps() {
     assert!(k::g3_model_draw_table(true,&mut [0;6]).unwrap());
     assert!(k::g3_model_draw_cube(&mut [0;216],&mut [0;72]).unwrap());
     assert_eq!(k::g3_model_draw(&[0;26],&[],&[],&mut [0;6]).unwrap().detail,1);
+    let owner=k::g3_model_draw_owner(64u64<<56,7).unwrap();
+    assert_eq!(owner.detail,7);
+    assert_eq!(k::g3_model_draw_report(&owner,0,true,true,false,false).unwrap().status,44);
+    assert_eq!(k::g3_model_draw_box(false,false,&[],&[],&[],&mut []).unwrap(),2);
 }

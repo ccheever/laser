@@ -1,0 +1,81 @@
+from "types.lsrk" import G3Progress
+
+// Decode sort and payload independently. A stand's model lives in the
+// key, while its payload word addresses a solid shape.
+@export_abi
+pub fn g3_model_draw_owner(sort: u64, second: u32) -> G3Progress:
+	let high=as_u32(sort>>32)
+	let cls=high>>24
+	let shape=second&0xffffff
+	if (cls&128)!=0:
+		return G3Progress(status: 1, detail: (high>>8)&65535, completed: as_u64(shape), remaining: 0)
+	if (cls&227)!=64: return g3_model_refuse(0)
+	return G3Progress(status: 2, detail: shape, completed: as_u64(high&0xffffff), remaining: as_u64(cls&8))
+
+// A report requests some of solid placement (1), filtering that
+// placement (2), motion report (4), light matrix (8), placeholder
+// bounds (16) and resident bounds (32). A motion result terminates
+// the request before the light query even if it hides the part.
+@export_abi
+pub fn g3_model_draw_report(owner: G3Progress, first: u32, ready, moving, kept, unreported: bool) -> G3Progress:
+	if owner.status==1:
+		let shown=(not ready or kept) and not unreported
+		if moving:
+			if not shown: return g3_model_refuse(0)
+			return g3_model_refuse(9)
+		if shown: return g3_model_refuse(1)
+		return g3_model_refuse(3)
+	if owner.status!=2 or owner.completed<as_u64(first) or owner.completed>0xffffff: return g3_model_refuse(0)
+	let part=as_u32(owner.completed)-first
+	var op: u32=16
+	if ready:
+		op=32
+		if moving: op+=4
+	else if part!=0 or owner.remaining!=0: return g3_model_refuse(0)
+	if moving: op+=8
+	return G3Progress(status: op, detail: part, completed: 0, remaining: 0)
+
+fn g3_map_corner(bounds: Slice[f32], i, j: u32, cube: bool) -> f32:
+	var low: f32= -0.5
+	var high: f32=0.5
+	if not cube:
+		low=bounds[j]
+		high=bounds[3+j]
+	if i==8: return (low+high)*0.5
+	if ((i>>j)&1)==1: return high
+	return low
+
+// Rect uses the extremes of the eight corners. Depth comes from the
+// projected centre, never a mean of projected corner depths.
+@export_abi
+pub fn g3_model_draw_box(cube, matrix: bool, bounds, transform: Slice[f32], view: Slice[u32], edit rect: Slice[f32]) -> u32:
+	facets fuel
+	if (not cube and bounds.len<6) or transform.len<10 or (matrix and transform.len<12): return 2
+	if view.len<26 or rect.len<5: return 2
+	var v: FixedArray[f32,3]=fixed_new()
+	var p: FixedArray[f32,3]=fixed_new()
+	var query: FixedArray[u32,9]=fixed_new()
+	var pixel: FixedArray[u32,6]=fixed_new()
+	rect[0]=f32_from_bits(0x7f7fffff)
+	rect[1]=rect[0]
+	rect[2]=f32_from_bits(0xff7fffff)
+	rect[3]=rect[2]
+	for i in 0..<9:
+		for j in 0..<3: v[j]=g3_map_corner(bounds:, i:, j:, cube:)
+		if matrix:
+			let _=ga_point(a: transform, v: v.as_slice(), edit dst: p.as_mut_slice())
+		else:
+			let m=gm_transform(p: g3_joint_pose(transform), point: GMV3(x: v[0], y: v[1], z: v[2]))
+			p[0]=m.x
+			p[1]=m.y
+			p[2]=m.z
+		for j in 0..<3: query[j]=f32_to_bits(p[j])
+		if rc_view_project(m: view, query: query.as_slice(), edit dst: pixel.as_mut_slice())!=0: return 1
+		if i==8:
+			rect[4]=f32_from_bits(pixel[2])
+			return 0
+		for j in 0..<2:
+			let x=f32_from_bits(pixel[j])
+			if x<rect[j]: rect[j]=x
+			if x>rect[2+j]: rect[2+j]=x
+	return 2

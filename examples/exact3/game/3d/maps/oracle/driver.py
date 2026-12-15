@@ -2,7 +2,7 @@
 from pathlib import Path
 import shutil
 base=Path('maps/oracle').resolve()
-vectors={'material':(1,0),'register':(4,796),'cube':(1,1152),'pools':(8,208),'draw':(96,1548)}
+vectors={'material':(1,0),'register':(4,796),'cube':(1,1152),'pools':(8,208),'draw':(96,1548),'boxes':(48,176)}
 
 def harvest(run,work,src,flags,update):
     model=(src/'model_draw.rs').read_text()
@@ -38,6 +38,12 @@ def harvest(run,work,src,flags,update):
     shutil.copy(base/'draw.rs',work)
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','draw.rs','-o','draw')
     run('./draw')
+    rigid=model.split('let pose = solids.drawn(posed);',1)[1].split('\n    });',1)[0]
+    matrix=anim[anim.index('fn bounds_at('):anim.rindex('}')]
+    (work/'bounds.rs').write_text('fn rigid(view:&ViewMath,bounds:[[f32;3];2],pose:Pose)->Option<Placed>{'+rigid+'\n}\n'+matrix)
+    shutil.copy(base/'boxes.rs',work)
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'boxes.rs','-o','boxes')
+    run('./boxes')
     for name,(n,size) in vectors.items():
         data=(work/(name+'.bin')).read_bytes()
         if size:assert len(data)==n*size,(name,len(data))
@@ -149,4 +155,31 @@ mutations += [
  ('let need=6+as_u64(stands.len)+48*as_u64(rows)','let need=7+as_u64(stands.len)+48*as_u64(rows)'),
  ('h[9]>65535','h[9]>65536'),('h[20+j]>0xffff','h[20+j]>0x10000'),
  ('parts[i*4]>5','parts[i*4]>6'),('parts[i*4+1]>0xffffffff-h[11]','parts[i*4+1]>0xffffffff')
+]
+mutations += [
+ ('let shape=second&0xffffff','let shape=second&0xffff'),
+ ('if (cls&128)!=0','if (cls&128)==0'),
+ ('detail: (high>>8)&65535','detail: (high>>8)&255'),
+ ('if (cls&227)!=64','if (cls&231)!=64'),
+ ('completed: as_u64(high&0xffffff)','completed: as_u64(high&0xffff)'),
+ ('remaining: as_u64(cls&8)','remaining: as_u64(cls&4)'),
+ ('let shown=(not ready or kept)','let shown=(not ready and kept)'),
+ ('or kept) and not unreported','or kept) and unreported'),
+ ('if not shown: return g3_model_refuse(0)','if shown: return g3_model_refuse(0)'),
+ ('if shown: return g3_model_refuse(1)','if shown: return g3_model_refuse(3)'),
+ ('owner.completed<as_u64(first)','owner.completed<=as_u64(first)'),
+ ('var op: u32=16','var op: u32=32'),
+ ('if moving: op+=4','if moving: op+=2'),
+ ('part!=0 or owner.remaining!=0','part!=0 and owner.remaining!=0'),
+ ('if moving: op+=8','if moving: op+=4'),
+ ('var low: f32= -0.5','var low: f32= -0.4'),
+ ('var high: f32=0.5','var high: f32=0.6'),
+ ('if i==8: return (low+high)*0.5','if i==8: return (low+high)*0.6'),
+ ('if ((i>>j)&1)==1','if ((i>>0)&1)==1'),
+ ('matrix and transform.len<12','matrix and transform.len<=12'),
+ ('view.len<26 or rect.len<5','view.len<25 or rect.len<5'),
+ ('gm_transform(p: g3_joint_pose(transform), point: GMV3(x: v[0]','gm_transform(p: g3_joint_pose(transform), point: GMV3(x: v[1]'),
+ ('if x<rect[j]: rect[j]=x','if x>rect[j]: rect[j]=x'),
+ ('if x>rect[2+j]: rect[2+j]=x','if x<rect[2+j]: rect[2+j]=x'),
+ ('rect[4]=f32_from_bits(pixel[2])','rect[4]=f32_from_bits(pixel[1])'),
 ]

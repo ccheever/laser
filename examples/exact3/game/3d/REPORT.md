@@ -8,9 +8,9 @@ Animation was reserved at 09:01, sockets at 09:59 and maps at 10:31.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 40 | 11,177 | 9 sources (3,322), 28 test files (7,775), 3 examples (80) |
+| Awaiting evidence | 31 | 8,928 | 9 sources (3,322), 19 test files (5,526), 3 examples (80) |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 8 | 2,278 | 4 sources (1,640), 2 test files (614), 2 examples (24) |
+| 2 only | 17 | 4,527 | 4 sources (1,640), 11 test files (2,863), 2 examples (24) |
 | 3, integrated | 94 | 23,918 | 28 sources (8,438), 63 test files (15,399), 3 examples (81). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -1108,3 +1108,22 @@ The K planner takes the six registration offsets from the attached
 catalogue and stages each model in caller-owned output space. The
 producer still supplies its own stand-in batches and motion pipeline
 substitution through typed callbacks.
+
+## Reported bounds and socket size limits
+
+At 10:58 all ten maps replay batches and 117 directed faults passed,
+with 475 approvals and 244 residual checks per target. The projection
+observer captured 48 orthographic and perspective placements using
+the original pose and matrix loops. All 256 class bytes were tested.
+An initial guard mutation that admitted an 11-word matrix trapped
+on element 11. The negative case remains. The directed check now
+rejects an off-by-one that excludes a valid 12-word matrix. All 344
+early returns failed. Three of the 19 native scenes reached the K
+report owner, request and box projection paths.
+
+The socket length check now runs at 0xffffffff, a byte short and a
+byte over, with no large allocation. The expanded gate passed 19
+batches, detected all 110 changes and recorded 593 approvals and 446
+residual checks per target. The three equivalent shader changes are
+listed in sockets/mutation-survivors.tsv. The maps ledger has been
+restored after a scratch copy replaced its first partial source row.
