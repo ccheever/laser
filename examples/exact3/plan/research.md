@@ -542,3 +542,15 @@ with five digits takes six bytes to the end sentinel, just like a quoted
 four-byte name. The numeric case caught the error. The shared tests
 also check every public tag and limit numerically to catch accidental
 renumbering. None of these test changes alters the shared declarations.
+
+## Envelope rerun at 378c10b8
+
+The first full rerun stopped because the check still expected four
+loan cases after that suite grew to seven. The receipt showed seven
+passing on each arm. Requiring all seven and all 24 private generator
+checks passed. The five suites now contribute 7, 26, 24, 90 and 1
+tests respectively. The last suite compares 426 runtime field traces.
+Of the 88 schema inputs 24 are accepted. Of the 26 kernel inputs seven
+are accepted. All 35 targeted changes were refused in the intended
+test. Lean approved 1,194 of 1,702 sites. The standalone evidence is
+rung 2. The root gate separately tests publication by the Cargo build.
