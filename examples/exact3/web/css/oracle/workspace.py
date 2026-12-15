@@ -16,6 +16,9 @@ def prepare(work):
     assert (tree/".css_ready").read_text() == str(root)
     for f in ["build.rs","src/lib.rs","src/css_sheet.rs","src/motion.rs","src/nodes.rs"]:
         shutil.copyfile(root/"web"/f, tree/"web"/f)
+    # The route history test writes its ledger below the repository's
+    # own target even with CARGO_TARGET_DIR placed elsewhere.
+    (tree/"target").mkdir(exist_ok=True)
     return tree
 
 

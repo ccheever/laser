@@ -96,8 +96,8 @@ in the caller or a new definition of a plan bit.
 The portable K API accepts u32 sizes. Physical storage, access to the
 live object graph, publication maps and error conversion remain with
 the scratch Rust adapter. A state mutation requires exclusive backing
-storage from one sheet. The adapter's geometric growth is a cost outside
-K. In K, linear interning and insertion by savings are quadratic for
+storage from one sheet. K chooses the growth sizes. Physical reallocation still costs time
+in the adapter. In K, linear interning and insertion by savings are quadratic for
 large populations of distinct styles. The original map and comparison
 sort have better asymptotic behavior. Neither the number benchmark nor
 the repeated three-entry loops resolve that performance question.
@@ -242,3 +242,18 @@ The latest partial join on 335a4d45 also passed laser check with 1,041
 of 2,368 checks deleted. The unheld set of 38 groups assembled into
 65,557 lines. The Node 24 repository gate repeated its timeout (60.83
 seconds, caps tests, issues and ref-check reported ETIMEDOUT).
+
+## Wider integration
+
+The linked module filter passed the four original Rust tests. The test
+threads all returned from K. Running the original Rust bodies also passed
+the four tests. The first linked dependent run reported 84 passed, seven
+failed and 21 ignored. Two failures were writes under target in the
+scratch source tree. Cargo was using a separate target directory, leaving
+the fixture with no parent directory for its reports. The setup now creates
+the directory. See [the initial dependent output](oracle/dependent-failure.txt).
+
+The linked web library passed 451 with 117 ignored. The four failures
+requested the missing esbuild executable from the pinned TypeScript
+toolchain. The authored_data snapshot differed only in provenance.json
+in the second publication. Its HTML and routes hashes agreed.

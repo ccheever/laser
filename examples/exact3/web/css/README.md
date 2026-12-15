@@ -100,9 +100,14 @@ which named test threads returned from K. A passing binary alone cannot
 establish that every case reached a CSS function.
 
 Scaffolding includes 594 lines of Rust adapter, 404 of Rust fixtures and
-drivers, 815 of Python, 91 of JavaScript and 278 of K test helpers.
+drivers, 836 of Python, 91 of JavaScript and 278 of K test helpers.
 Generated bindings, these counts, vectors and unchanged vendor providers
 are excluded from ported source coverage.
+
+The supplementary stock comparison uses `python3 -B oracle/control.py`
+with a separate empty CARGO_TARGET_DIR and TMPDIR under scratch. It
+runs the unmodified route dependent and web library. The program records
+control.json and exits unsuccessfully if either suite fails.
 
 ## Publication comparison
 
