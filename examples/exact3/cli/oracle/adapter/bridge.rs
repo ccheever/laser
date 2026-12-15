@@ -4,7 +4,7 @@ mod pack;
 mod library {
     include!("manual.rs");
 }
-use library::ffi as k;
+use library as k;
 
 static TABLE: &[u8] = include_bytes!("grammar.bin");
 
@@ -26,22 +26,16 @@ fn render(mut f: impl FnMut(&mut [u8]) -> u64) -> String {
     String::from_utf8(dst).unwrap()
 }
 
-fn project(op: &OpSpec) -> (pack::Loan, u32) {
-    let (mut data, _) = pack::Loan::table(&[]);
-    let row = data.row(op, 0);
-    (data, row)
-}
-
 pub fn usage(op: &OpSpec) -> String {
-    let (data, row) = project(op);
+    let (data, row) = pack::Loan::single(op);
     render(|dst| k::xcli_usage(&data.0, row, dst).unwrap())
 }
 pub fn writes(op: &OpSpec) -> bool {
-    let (data, row) = project(op);
+    let (data, row) = pack::Loan::single(op);
     k::xcli_writes(&data.0, row).unwrap()
 }
 pub fn verb(op: &OpSpec) -> String {
-    let (data, row) = project(op);
+    let (data, row) = pack::Loan::single(op);
     render(|dst| k::xcli_verb(&data.0, row, dst).unwrap())
 }
 pub fn top() -> String {

@@ -47,3 +47,37 @@ RUSTUP_TOOLCHAIN, K_PIN, EXACT3_PIN and RUST_TREE. Use offline Cargo.
 The entry points are ./check.sh and ./check.sh bench. Only executed
 checks in evidence.json count. Test harness and adapter code are
 scaffolding and receive no port credit.
+
+## Implemented section
+
+The manual group implements spec.rs, help.rs and reference.rs. The rest
+of the CLI still runs in Rust. The group does not claim the entire
+table.rs suite. It also tests host admission, fixtures and handlers
+owned by other groups. The caller supplies valid typed OpSpec fields,
+including UTF-8 str inputs. The packed offsets are a private ABI and
+must never come from unchecked user input. manual/grammar.lsrk is the
+immutable table loan. check.sh compares it with the Rust projection.
+The six exact copies under vendor/base/ are from snapshot 006.
+
+The two render passes measure and write. A count larger than capacity
+leaves the result private. Discard the whole output on a trap. The
+reference writer also borrows a u32 tape and a separate JSON buffer.
+It returns −1 for short scratch and −2 for invalid JSON. The adapter
+interns K word bytes to preserve Rust's static lifetime, supplies storage
+and projects typed arguments. It contains no fallback formatter.
+
+* Run `./check.sh k` for the committed K and vectors without a Rust tree.
+* Run `./check.sh` with RUST_TREE at the pin to compare fresh and stored
+  vectors, check Lean, run three-arm replay and Wasm, probe skipped
+  adapter calls, and run both stock and integrated suites. Test workspaces
+  and full logs are under CARGO_TARGET_DIR/xcli. A failing Rust suite
+  makes the command fail even if stock and adapter agree.
+* Run `./check.sh bench` for matched samples. [Research](research.md)
+  explains the controls and performance regression against tuned Rust.
+* Use `kmutate manual/help.lsrk --root . --run './check.sh core' --max 40`.
+  Use core also for spec, words for words and replay for reference.
+  [Equivalent survivors](mutation-survivors.tsv) are listed separately.
+
+Scaffolding at this revision is 857 lines of driver, benchmark and
+harness source in oracle/ plus 235 lines in oracle/adapter/ including
+the negative probe. Generated bindings and vectors earn no source credit.

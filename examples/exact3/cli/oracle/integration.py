@@ -27,12 +27,7 @@ def install(oracle, work, dest):
     (src/'reference.rs').write_text('pub use crate::bridge::page;\n')
     with (src/'lib.rs').open('a') as f:
         f.write('\nmod bridge;\n')
-    for name in ['pack.rs', 'bridge.rs']:
-        shutil.copy(oracle/'adapter'/name, src/name)
-    shutil.copy(oracle/'grammar.bin', src)
-    shutil.copy(work/'abi/manual.rs', src)
-    (src/'intern.txt').write_text(''.join(row.split('\t')[2]+'\n'
-                                         for row in (oracle/'words.tsv').read_text().splitlines()))
+    bindings(oracle, work, src)
     build = dest/'cli/build.rs'
     cargo = """fn main() {
     println!("cargo:rustc-link-search=native={}", std::env::var("XCLI_BUILD").unwrap());
@@ -55,7 +50,12 @@ def run_suite(dest, package, label, target):
     failures = re.findall(r'^test (.+?) \.\.\. FAILED$', text, re.M)
     result = dict(command=' '.join(args), exit=p.returncode, passed=sum(int(x[0]) for x in counts),
                   failed=sum(int(x[1]) for x in counts), ignored=sum(int(x[2]) for x in counts),
-                  failures=failures)
+                  failures=sorted(failures))
+    if p.returncode:
+        result['output'] = [line.strip() for line in text.splitlines() if
+                            'candidate failed the ' in line or 'incomplete (hostless):' in line
+                            and ('left:' in line or 'right:' in line)
+                            or 'called `Option::unwrap()`' in line]
     print(label, result, flush=True)
     if p.returncode:
         print(text[-1600:])
@@ -66,9 +66,17 @@ def integration(oracle, work, tree):
     target = Path(os.environ['CARGO_TARGET_DIR'])
     dest = target/'xcli'/'workspace'
     if dest.exists():
+        assert (dest / '.xcli-overlay').is_file(), 'refusing to replace an unrelated directory'
         shutil.rmtree(dest)
-    shutil.copytree(tree, dest, symlinks=True, ignore=shutil.ignore_patterns('.git', 'target'))
-    os.environ.update(EXACT3_FEEDBACK_CONFIG_DIR=str(work/'config'), CARGO_PROFILE_DEV_DEBUG='0',
+    def ignore(folder, names):
+        return {'.git','target'} if Path(folder) == tree else set()
+    shutil.copytree(tree, dest, symlinks=True, ignore=ignore)
+    (dest/'.xcli-overlay').touch()
+    # The session derives its Unix socket name from the temporary directory.
+    # Keep the test roots short even when the Cargo workspace is nested.
+    temp = Path(os.environ.get('XCLI_TEST_TMPDIR',target/'t'))
+    temp.mkdir(parents=True,exist_ok=True)
+    os.environ.update(TMPDIR=str(temp), EXACT3_FEEDBACK_CONFIG_DIR=str(work/'config'), CARGO_PROFILE_DEV_DEBUG='0',
                       EXACT_SESSION_TEST_PREBUILT='1', RUST_TEST_THREADS='2',
                       EXACT_VERIFY_TEST_BINARY=str(target/'debug'/'exact'), XCLI_BUILD=str(work))
     os.environ.pop('EXACT_BLESS', None)
@@ -78,4 +86,33 @@ def integration(oracle, work, tree):
             install(oracle, work, dest)
         runs[label] = {package: run_suite(dest, package, label, target)
                        for package in ('exact-cli', 'exact-session-verify')}
+    # Compare the exceptions as well as the successful case names.
+    for package in runs['stock']:
+        def names(label):
+            text = (target/'xcli'/f'{label}-{package}.log').read_text()
+            return sorted(re.findall(r'^test (.+?) \.\.\. (ok|FAILED|ignored)', text, re.M))
+        runs['adapter'][package]['same_test_outcomes'] = names('stock') == names('adapter')
     return runs
+
+
+def bindings(oracle, work, src):
+    for name in ['pack.rs', 'bridge.rs']:
+        shutil.copy(oracle/'adapter'/name, src/name)
+    shutil.copy(oracle/'grammar.bin', src)
+    shutil.copy(work/'abi/manual.rs', src)
+    (src/'intern.txt').write_text(''.join(row.split('\t')[2]+'\n'
+                                         for row in (oracle/'words.tsv').read_text().splitlines()))
+
+def probe(oracle, work, link, run):
+    bindings(oracle, work, work)
+    shutil.copy(oracle/'adapter/probe.rs', work)
+    text = (work/'bridge.rs').read_text()
+    skip = {'word':'""','usage':'String::new()','writes':'false','verb':'String::new()',
+            'top':'String::new()','parser_refusals':'Vec::new()','total_bytes':'0','page':'String::new()'}
+    for name, result in skip.items():
+        a = text.index('{', text.index('pub fn '+name+'('))
+        b = text.index('\n}', a)
+        text = text[:a+1] + '\n    '+result+text[b:]
+    (work/'skipped.rs').write_text(text)
+    link(work/'probe.rs', 'probe', '-L', '.', '-lstatic=manual')
+    return int(run(work/'probe'))

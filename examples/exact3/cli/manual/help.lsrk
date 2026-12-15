@@ -80,13 +80,13 @@ fn xcli_parameters(data: Slice[u8], op: XcliOp, edit dst: Slice[u8], at: u64) ->
 		p=xcli_copy(edit dst:, at: p, text: b"Flags:\n")
 		p=xcli_lines(data:, list: op.flags, flags: true, edit dst:, at: p)
 	p=xcli_copy(edit dst:, at: p, text: b"Global flags: ")
-	let globals=data.read_u32_le(12)
-	let count=data.read_u32_le(globals)
+	let globals=XCLI_GRAMMAR.read_u32_le(12)
+	let count=XCLI_GRAMMAR.read_u32_le(globals)
 	for i in 0..<count:
 		if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
 		p=xcli_copy(edit dst:, at: p, text: b"--")
-		let flag=xcli_elem(data:, list: globals, i:)
-		p=xcli_text(data:, ref: data.read_u32_le(flag), edit dst:, at: p)
+		let flag=xcli_elem(data: XCLI_GRAMMAR, list: globals, i:)
+		p=xcli_text(data: XCLI_GRAMMAR, ref: XCLI_GRAMMAR.read_u32_le(flag), edit dst:, at: p)
 	return p
 
 fn xcli_verb_at(data: Slice[u8], op: XcliOp, edit dst: Slice[u8], at: u64) -> u64:

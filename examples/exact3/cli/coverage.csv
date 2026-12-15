@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 cli/build.rs,343,build,untouched,0,,catalog
 cli/src/build_why.rs,52,src,untouched,0,,release
 cli/src/dev_preflight.rs,57,src,untouched,0,,launch
-cli/src/help.rs,118,src,complete,2,manual/help.lsrk,All operation rows and global projections.
+cli/src/help.rs,118,src,complete,2,manual/help.lsrk manual/grammar.lsrk,All operation rows and global projections.
 cli/src/lib.rs,293,src,untouched,0,,process
 cli/src/main.rs,139,src,untouched,0,,launch
 cli/src/ops/check.rs,417,src,untouched,0,,admission

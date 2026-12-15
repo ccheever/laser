@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from replay import render
+from replay import render, lit
 
 root = Path.cwd()
 oracle = root / 'oracle'
@@ -95,7 +95,9 @@ def build(body):
 def stage(with_page):
     shutil.copyfile(root/'shared.lsrk', work/'shared.lsrk')
     imports = 'from "shared.lsrk" import XcliOp, XcliArg\n'
-    files = ['words', 'spec', 'help']
+    table = (root/'manual/grammar.lsrk').read_text().splitlines()
+    assert table[-1] == 'const XCLI_GRAMMAR: Slice[u8]='+lit((oracle/'grammar.bin').read_bytes())
+    files = ['grammar', 'words', 'spec', 'help']
     if with_page:
         vendor = root/'vendor/base'
         if mode!='replay':
@@ -170,18 +172,24 @@ def main():
     if mode == 'k':
         print(report['wasm32'])
         return
+    from integration import integration, probe
+    report['adapter_skips_refused'] = probe(oracle, work, link, run)
+    if mode == 'probe':
+        print('adapter entry bypasses refused:', report['adapter_skips_refused'])
+        return
     if mode == 'all':
-        from integration import integration
         report['integration'] = integration(oracle, work, tree)
     mutations(body)
     print('refused', len(report['mutations']), flush=True)
     (root / 'evidence.json').write_text(json.dumps(report, indent=2) + '\n')
-    if mode == 'all' and any(not r['passed'] or r['exit'] for suite in report['integration'].values()
+    if mode == 'all' and any(not r['passed'] or r['exit'] or not r.get('same_test_outcomes', True) for suite in report['integration'].values()
                              for r in suite.values()):
         sys.exit(1)
 
 
 if __name__ == '__main__':
+    if mode not in ('k','bench','all','core','words','capture','probe','replay'):
+        sys.exit('unknown check mode')
     try:
         main()
     except Exception:

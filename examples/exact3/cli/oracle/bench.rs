@@ -1,6 +1,7 @@
 use exact_cli::{help, spec, table};
 use std::hint::black_box;
 use std::time::Instant;
+mod matched;
 #[path = "adapter/pack.rs"]
 mod pack;
 
@@ -21,11 +22,11 @@ fn main() {
     let call = |i: usize| {
         let op = black_box(&table::OPERATIONS[i]);
         match method.as_str() {
+            "matched" => matched::verb(op),
             "rust" => help::verb(op),
             "prepared" => render(black_box(&data.0), rows[i]),
             "project" => {
-                let (mut loan, _) = pack::Loan::table(&[]);
-                let row = loan.row(op, 0);
+                let (loan, row) = pack::Loan::single(op);
                 render(&loan.0, row)
             }
             _ => unreachable!(),

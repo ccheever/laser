@@ -102,6 +102,14 @@ impl Loan {
             refused,
         ])
     }
+    // The grammar owns global flags. Only the caller's row crosses here.
+    pub fn single(op: &OpSpec) -> (Self, u32) {
+        let mut data = Self(Vec::with_capacity(2048));
+        data.words(&[0]);
+        let row = data.row(op, 0);
+        (data, row)
+    }
+
     pub fn table(ops: &[OpSpec]) -> (Self, Vec<u32>) {
         let mut data = Self(vec![0; 24]);
         let rows: Vec<_> = ops

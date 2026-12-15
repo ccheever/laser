@@ -1,9 +1,7 @@
 import json
 import os
 import random
-import resource
 import statistics
-import subprocess
 import sys
 
 
@@ -12,7 +10,7 @@ def measure(work, oracle, link):
     link('bench.rs', 'bench', '-L', '.', '-lstatic=manual')
     samples = []
     for i in range(15):
-        order = ['rust', 'prepared', 'project', 'control']
+        order = ['rust', 'prepared', 'matched', 'project', 'control']
         if i % 2:
             order.reverse()
         sample = {}
@@ -35,8 +33,12 @@ def measure(work, oracle, link):
                   grammar_bytes=table, workload="help::verb on all operation rows")
     rng = random.Random(20261215)
     median = statistics.median
-    for name in ['prepared', 'project', 'control']:
-        changes = [(r[name]['ns'] / r['rust']['ns'] - 1)*100 for r in samples]
+    pairs = [('prepared','rust'),('project','rust'),('control','rust'),
+             ('matched','rust'),('prepared','matched'),('project','matched')]
+    for name, ref in pairs:
+        changes = [(r[name]['ns'] / r[ref]['ns'] - 1)*100 for r in samples]
+        if ref != 'rust':
+            name += '_vs_' + ref
         boot = sorted(median(rng.choices(changes, k=len(samples))) for _ in range(10000))
         output[name] = dict(percent=median(changes), low=boot[249], high=boot[9749])
         print(name, output[name])
