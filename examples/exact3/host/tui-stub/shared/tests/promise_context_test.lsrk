@@ -1,0 +1,26 @@
+from "promise_context.lsrk" import TuiPromiseContextRow, tui_promise_context_create, tui_promise_context_find, tui_promise_context_edit
+
+pub fn test_tui_promise_context_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiPromiseContextRow]=arena_new(0)
+	var full: Arena[TuiPromiseContextRow]=arena_new(1)
+	var item=TuiPromiseContextRow(owner: 1, token: 1, plan: 1, capability: 1, source: 1, return_type: 1, pending_replies: 1, next_id: 1, reply_tx: 1, failures: 1, wake: 1)
+	if tui_promise_context_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_promise_context_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_promise_context_create(edit rows:,item:)!=0: return false
+	if tui_promise_context_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_promise_context_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_promise_context_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.plan=2
+	item.owner=2
+	if tui_promise_context_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_promise_context_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).plan!=1: return false
+	if tui_promise_context_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_promise_context_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).plan!=2: return false
+	if tui_promise_context_create(edit rows:,item:)!=2: return false
+	return tui_promise_context_find(rows:,owner: 1,token: 1)==2 and tui_promise_context_find(rows:,owner: 1,token: 2)==1

@@ -32,7 +32,19 @@ def scoped():
 def owned():
     import storage
     storage.build()
+    import imports
+    imports.build()
     add_owner(dest)
+    from adapter.install import add_imports
+    add_imports(dest)
+    import styles
+    from adapter.install import add_styles
+    styles.build()
+    add_styles(dest)
+    from adapter.install import add_errors
+    add_errors(dest)
+    os.environ['DESIGN_STYLES']=str(work/'libdesign_styles.rlib')
+    os.environ['DESIGN_IMPORTS']=str(work/'libdesign_imports.rlib')
     os.environ['DESIGN_FORMA']='1'
     os.environ['DESIGN_LOG']=str(work/'libdesign_storage.rlib')
     execute('linked-owner',True,extra=targeted)
@@ -42,7 +54,7 @@ def owned():
 def negative():
     f=dest/'web/src/tokens.rs'
     src=f.read_text()
-    normal='k::web_design_prepare_source(original.changes(&shape,same),original.sheet(&shape),false).unwrap()'
+    normal='k::web_design_prepare_source(changes,sheet,false).unwrap()'
     assert src.count(normal)==1
     try:
         f.write_text(src.replace(normal,'0i32'))
@@ -56,6 +68,8 @@ def negative():
 def stock():
     os.environ.pop('DESIGN_FORMA',None)
     os.environ.pop('DESIGN_LOG',None)
+    os.environ.pop('DESIGN_IMPORTS',None)
+    os.environ.pop('DESIGN_STYLES',None)
     # A previous supplemental run may have staged a real Forma directory.
     # Restore the pinned source in scratch before Cargo resolves it again.
     stage_tree()

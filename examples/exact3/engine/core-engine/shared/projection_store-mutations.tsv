@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/projection_store.lsrk	43	1	==	!=	refused	3	requires handle>0 and builder.published==0
+shared/projection_store.lsrk	43	1	and	or	refused	5	requires handle>0 and builder.published==0
+shared/projection_store.lsrk	49	1	<=	<	refused	2	requires item.prev<=links.len and item.has_arm<=1 and item.has_caller<=1
+shared/projection_store.lsrk	49	1	<=	<	refused	2	requires item.prev<=links.len and item.has_arm<=1 and item.has_caller<=1
+shared/projection_store.lsrk	49	1	and	or	refused	4	requires item.prev<=links.len and item.has_arm<=1 and item.has_caller<=1
+shared/projection_store.lsrk	49	1	and	or	refused	3	requires item.prev<=links.len and item.has_arm<=1 and item.has_caller<=1
+shared/projection_store.lsrk	49	1	<=	<	refused	4	requires item.prev<=links.len and item.has_arm<=1 and item.has_caller<=1
+shared/projection_store.lsrk	50	1	not links.push(item)	true	refused	2	if not links.push(item): return 0
+shared/projection_store.lsrk	50	1	not	(removed)	refused	4	if not links.push(item): return 0
+shared/projection_store.lsrk	50	1	not links.push(item)	false	refused	3	if not links.push(item): return 0
+shared/projection_store.lsrk	55	1	<=	<	refused	4	requires head<=links.len
+shared/projection_store.lsrk	57	1	!=	==	refused	4	while id!=0:
+shared/projection_store.lsrk	57	1	id!=0	false	refused	3	while id!=0:
+shared/projection_store.lsrk	59	1	row.definition==definition	true	refused	2	if row.definition==definition:
+shared/projection_store.lsrk	59	1	row.definition==definition	false	refused	3	if row.definition==definition:
+shared/projection_store.lsrk	59	1	==	!=	refused	3	if row.definition==definition:
+shared/projection_store.lsrk	60	1	==	!=	refused	2	if row.has_arm==0: return 0
+shared/projection_store.lsrk	60	1	row.has_arm==0	false	refused	4	if row.has_arm==0: return 0
+shared/projection_store.lsrk	60	1	row.has_arm==0	true	refused	3	if row.has_arm==0: return 0
+shared/projection_store.lsrk	66	1	>	>=	refused	3	requires id>0 and id<=links.len
+shared/projection_store.lsrk	66	1	and	or	refused	5	requires id>0 and id<=links.len
+shared/projection_store.lsrk	66	1	<=	<	refused	3	requires id>0 and id<=links.len
+shared/projection_store.lsrk	72	1	>	>=	refused	6	requires view>0
+shared/projection_store.lsrk	77	1	<	<=	refused	1	for i in 0..<pairs.len:
+shared/projection_store.lsrk	79	1	==	!=	refused	3	if row.node==node: return row.view
+shared/projection_store.lsrk	79	1	row.node==node	false	refused	3	if row.node==node: return row.view
+shared/projection_store.lsrk	84	1	<	<=	refused	0	for i in 0..<pairs.len:
+shared/projection_store.lsrk	86	1	row.view==view	false	refused	4	if row.view==view: return row.node
+shared/projection_store.lsrk	86	1	row.view==view	true	refused	3	if row.view==view: return row.node
+shared/projection_store.lsrk	92	1	builder.published!=0 or tree==0 or (ops.len!=0 and not applied)	false	refused	2	if builder.published!=0 or tree==0 or (ops.len!=0 and not applied): return 0
+shared/projection_store.lsrk	92	1	==	!=	refused	2	if builder.published!=0 or tree==0 or (ops.len!=0 and not applied): return 0
+shared/projection_store.lsrk	92	1	not	(removed)	refused	2	if builder.published!=0 or tree==0 or (ops.len!=0 and not applied): return 0
+shared/projection_store.lsrk	92	1	builder.published!=0 or tree==0 or (ops.len!=0 and not applied)	true	refused	2	if builder.published!=0 or tree==0 or (ops.len!=0 and not applied): return 0
+shared/projection_store.lsrk	92	1	and	or	refused	2	if builder.published!=0 or tree==0 or (ops.len!=0 and not applied): return 0
+shared/projection_store.lsrk	92	1	or	and	refused	4	if builder.published!=0 or tree==0 or (ops.len!=0 and not applied): return 0
+shared/projection_store.lsrk	92	1	or	and	refused	4	if builder.published!=0 or tree==0 or (ops.len!=0 and not applied): return 0
+shared/projection_store.lsrk	92	1	!=	==	refused	3	if builder.published!=0 or tree==0 or (ops.len!=0 and not applied): return 0
+shared/projection_store.lsrk	95	1	not snapshots.push(owner)	true	refused	2	if not snapshots.push(owner): return 0
+shared/projection_store.lsrk	95	1	not snapshots.push(owner)	false	refused	4	if not snapshots.push(owner): return 0
+shared/projection_store.lsrk	95	1	not	(removed)	refused	3	if not snapshots.push(owner): return 0

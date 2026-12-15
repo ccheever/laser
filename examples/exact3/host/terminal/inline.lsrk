@@ -69,3 +69,51 @@ pub fn term_inline_cursor(live,row,cx,cy,pending: u32,shown,mouse,want,finish: b
 		flags=flags|0x80000000
 	n=term_append(edit dst:,at: n,s: b"\x1b[?2026l")
 	return flags|as_u64(n)
+
+// Ordered history. An authored row holds its byte length. Bit 32 marks
+// an anonymous node and the low word is its ID. 0 probe, 1 insert,
+// 2 retain only authored identities on reload. The output packs the
+// live row count and byte extent except on a probe, which returns 0/1.
+@export_abi
+pub fn term_inline_history(op,count,used,limit: u32,authored: bool,node: u32,id: Slice[u8],edit rows: Slice[u64],edit data: Slice[u8]) -> u64:
+	facets fuel
+	let bad: u64=0xffffffffffffffff
+	if op>2 or count>rows.len or count>limit or used>data.len or limit==0: return bad
+	var at: u32=0
+	var keep: u32=0
+	var first: u32=0
+	for i in 0..<count:
+		let row=rows[i]
+		if (row>>32)==0:
+			let size=as_u32(row)
+			if size>used-at: return bad
+			if authored and size==id.len and term_match(s: data,at:,word: id):
+				if op==0: return 1
+				if op==1: return (as_u64(count)<<32)|as_u64(used)
+			if i==0: first=size
+			at+=size
+			if op==2:
+				rows[keep]=row
+				keep+=1
+		else:
+			if not authored and as_u32(row)==node:
+				if op==0: return 1
+				if op==1: return (as_u64(count)<<32)|as_u64(used)
+	if at!=used: return bad
+	if op==0: return 0
+	if op==2: return (as_u64(keep)<<32)|as_u64(used)
+	var n=count
+	if n==limit:
+		for i in 1..<n: rows[i-1]=rows[i]
+		for j in first..<used: data[j-first]=data[j]
+		n-=1
+		at-=first
+	if n>=rows.len: return bad
+	if authored:
+		if id.len>data.len-at: return bad
+		rows[n]=as_u64(id.len)
+		for i in 0..<id.len: data[at+i]=id[i]
+		at+=id.len
+	else:
+		rows[n]=0x100000000|as_u64(node)
+	return (as_u64(n+1)<<32)|as_u64(at)

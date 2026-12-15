@@ -40,6 +40,8 @@ def emit(source, data):
                     for k,v in enumerate(value):
                         if v: body.append(f'{local}[{k}]={v}')
                     arg=local+'.as_slice()'+('' if value else '.take(0)')
+                elif ty=='f64' and isinstance(value,dict):
+                    arg=f"f64_from_bits({value['bits']})"
                 else: arg=str(value).lower()
             args.append(label+': '+arg)
         want=len(result) if type(result)==list else result['ret'] if type(result)==dict else result

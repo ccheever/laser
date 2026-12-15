@@ -18,9 +18,9 @@ sources.txt order. External syntax and Forma inputs borrow one generation.
 | measure_values, measure_written, measure_named, number_tokens, motion_tokens, leaves, names_measures, measure_row, token_error | cl_theme_ followed by Rust name | Borrow scope through return. Diagnostic owner retains selected error |
 | bind::{fold, profiles, bind, Lowering} | cl_theme_fold, cl_theme_profiles, cl_theme_bind, ClLowering | Job owns retry list, profile queue, folded entries and sink |
 | Refusals::{push, span}, Sink::{said, plan, stacks, cx} | cl_theme_push, cl_theme_token_span, cl_theme_said, cl_theme_plan, cl_theme_stacks, edit ClLowerCx | Explicit job storage replaces trait dispatch |
-| retained::{DesignScan, scan} | ClDesignScan, cl_theme_retained_scan | Consume offered scan once. Capture owns declared fonts, views, carried rows, read and grouped rows until release |
+| retained::{DesignScan, scan} | ClDesignScan, cl_theme_retained_scan, cl_theme_retained_job | Consume offered scan once. Capture owns declared fonts, views, carried rows, read and grouped rows until release |
 | scan::{Synthetic, Said, Read} | ClSynthetic, ClScanSaid, ClRead | Job owns literal occurrences, roots, folded names, computed flags and leftovers |
-| Read::{of_lite, of, bind} | cl_theme_scan_lite, cl_theme_scan, cl_theme_scan_bind | Read owns unbound literals, bound result owns new candidates and words |
+| Read::{of_lite, of, bind} | cl_theme_scan_lite, cl_theme_scan, cl_theme_scan_read | Read owns unbound literals, bound result owns new candidates and words |
 | scan::{colour_codec, words, literal_leaves, stmts, dotted_name, literal_word} | cl_theme_scan_ followed by Rust name | Scratch belongs to one traversal. Occurrences retain original spans |
 | scheme::one_scheme_tokens | cl_theme_one_scheme_tokens | Private closure of fixed aliases. Publish app names in fold order |
 
@@ -36,24 +36,27 @@ the implemented subset. The shipping compiler still uses Rust.
 
 | Input | K owns | Outside this group or still Rust |
 |---|---|---|
-| Theme | File and inline precedence, parameter fallback, role lookup and canonicalization, kind mapping, pin and setMode checks including diagnostic text, lexical leaves, profile stand-ins and measure lookup | Vocab construction, declaration and lint jobs, token and measure diagnostics, scope and plan storage |
-| Bind | Synthetic names, failed-attempt reporting and compaction, ordered profile propagation, mixed inheritance and tuple checks, reserved and tint refusals, distinct measures and plan selection | Typed values, color parsing, full check and retry driver, remaining diagnostics, scale and stack resolution, sinks |
-| Packages | Band arithmetic, inverse, span, message rewriting, namespaces, base names, group rejection and item decisions, reference predicates | Parsing, diagnostic assembly, merge publication, occurrence walk and resolution |
-| Retained | Offer validation and reuse, lite versus full and publication decision | Snapshot equality, typed storage, grouped reads, capture and release |
-| Scan | Word ranges, dotted names, nested color expressions, string and numeric branches, strict upgrade and ordering | Full and lite node, statement and attribute walks, template expansion, typed reads and diagnostics |
-| Scheme | Alias closure, scope of judgment, opaque tuple selection and all-tuple flag | Parse, merge and check orchestration, interning and CSS output |
+| Theme | File and inline precedence, parameter fallback, role lookup and canonicalization, kind mapping, pin and setMode checks including diagnostic text, lexical name interning, leaves, parameter and package span selection, profile stand-ins and measure lookup | Vocab construction, declaration and lint jobs, token and measure diagnostics, scope and plan storage |
+| Bind | Synthetic names, failed-attempt reporting and compaction, ordered profile propagation, default-mode checks, reference sets and both profile diagnostics, CSS IDs, mixed inheritance and tuple checks, reserved and tint refusals, distinct measures and plan selection | Typed values, color parsing, full check and retry driver, remaining diagnostics, scale and stack resolution, sinks |
+| Packages | Band arithmetic, inverse, span, message rewriting, namespaces, base names, group rejection, item decisions, message text and reference predicates | Parsing, typed refusal storage, merge publication, occurrence walk and resolution |
+| Retained | View packet comparison, offer validation, lite versus full, read and publication slots | Font, JSON default and attribute equality, typed storage, grouped reads, capture and release |
+| Scan | Word ranges, dotted names, nested color expressions, string and numeric branches, strict upgrade, literal interning, sorted unique words, role lookup and expression binding | Full and lite node, statement and attribute walks, template expansion, typed reads and diagnostics |
+| Scheme | Spelling and role interning, alias closure, scope of judgment, tagged alpha selection and all-tuple flag | Parse, merge and check orchestration, CSS output |
 
-The production manifest has 915 K lines. The adapter directory has 780
-lines. The driver and oracle code outside the adapter have 1,718 lines
+The production manifest has 1,261 K lines. The adapter directory has 1,010
+lines. The driver and oracle code outside the adapter have 2,736 lines
 including private K tests. Neither scaffolding count includes data files,
-generated bindings or any production credit. See [NOTES.md](NOTES.md)
+generated bindings or the negative examples in repro/. See [NOTES.md](NOTES.md)
 for the scratch sizes, return codes and ownership rules.
 
 Run from this directory in the prepared environment. Outside the lane
 also set EXACT3_PIN for tool identity. The build uses the parent's
 unchanged base, schema, Forma and type files and the assets and params
 helpers. A fresh target builds all tests. Each successful mutation sample
-is reusable only for identical sources, types, tests, command and pin.
+is tied to the implementation file, its selected vectors and generated
+test source. The receipt retains the original command and compiler pin.
+The full driver reuses unchanged receipts across compiler updates.
+Specify a file after mutate to force a fresh sample for just that file.
 
 | Command | Result |
 |---|---|
@@ -62,7 +65,8 @@ is reusable only for identical sources, types, tests, command and pin.
 | `./check.sh replay` | Compare committed vectors in native release, sanitizer, Pilot and Wasm |
 | `./check.sh faults` | For each exported function invert a return bit in a private copy. Require a caller to reject it. Writes oracle/faults.json |
 | `./check.sh mutate` | Sample four faults per production file with kmutate and report each failure |
-| `./check.sh integrate` | Test the patched scratch crate and dependent and compare adapted vectors |
+| `./check.sh generated` | Run the seeded native comparison with original Rust bodies and invalid UTF-8 checks |
+| `./check.sh integrate` | Test the patched scratch crate and dependent, compare adapted vectors and force a bypass of each export |
 | `./check.sh bench` | Print optimized paired samples, Rust control and peak RSS for message rewriting |
 
 Use separate Cargo targets for concurrent drivers. Each invocation owns

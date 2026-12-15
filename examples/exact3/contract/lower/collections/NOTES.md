@@ -3,7 +3,7 @@
 Use `sources.txt` in order after the frozen records, foundation and
 locales. Include the number module in `base.txt` once. The equivalent
 standalone join is `python3 -B collections/oracle/join.py`. With
-`--body` it writes just this group's seven production files. The flow
+`--body` it writes just this group's nine production files. The flow
 reader uses cl_intersect_margin and cl_locales_space from locales.
 It does not use a private copy of ClStore or change the shared schema.
 
@@ -38,11 +38,31 @@ It does not use a private copy of ClStore or change the shared schema.
   cl_origin_encode publishes authority, frame choice, order length and
   up to five order bytes. Its result is input to Plan admission.
 
-No record layout request. The remaining producer calls are the entry
-job, type and scope inference, class and theme resolution, expression
-builder, Plan codec and admission. The K library currently accepts
-borrowed projections. Do not include the oracle adapter in an aggregate
-K build.
+### Update 6 requests and interfaces
+
+Please expose the live checked generation and its Plan builder from
+entry, with handles for checked expressions, scopes, locals, types,
+fields, code, declarations, sites, paging and error spans. A returned
+length from cl_expr_code does not bind that code to a generation.
+For collections the style session also needs class expansion,
+scope-aware inference and bound theme columns with math and scale
+resolution. No change to a frozen record is required here. ClColSymbol
+is private to the algorithm in symbols.lsrk and has one declaration.
+No shared/ path is assigned for it.
+
+* Lend cl_col_symbols one UTF-8 pool and the cumulative end of each
+  name. CL_NONE skips an unnamed argument without consuming bytes.
+  Allocate one ID per end and discard the result on any error. K
+  assigns dense zero-based IDs in first-use order. For cl_col_order_field
+  append the query last and provide the schema base and default key.
+* cl_col_slot_owner returns zero for the collection and a one-based
+  write for named results. cl_col_binding looks up the two status IDs
+  in one call. Keep both inverse planes from cl_declare_origin.
+* Use cl_col_refusal with the flow result, axis, name, tag, rendered
+  type and key kinds. It returns a byte length or CL_NONE. Code 17
+  belongs to vocabulary. The hosted overlay uses the contract-types
+  checks named in oracle/frontend.py. The parent production assembly
+  should take only sources.txt from this group.
 
 ### Changes after the independent audit
 
@@ -83,11 +103,11 @@ K build.
 
 ### Parent integration
 
-At 3b5476346 the parent build list includes the missing numeric
+At b6a8643bd7 the parent build list includes the missing numeric
 modules. All seven group rows appear once across the port. The
 group uses the lead's shared base 006 files. No schema edit or
 private copy is needed.
 
-The 201-file aggregate built from the parent assemble() and
+The 290-file aggregate built from the parent assemble() and
 import_records() with the staged shared types. The library included
-all seven collections files and certified 10,837 of 18,201 sites.
+all nine collections files and certified 15,790 of 25,246 sites.

@@ -1,0 +1,81 @@
+// Store v1. One session per live provider. The owner keeps the name,
+// payload and output loans alive until the matching completion.
+const GDUR_STORE_PUT: u32=1
+const GDUR_STORE_PAGE: u32=2
+const GDUR_STORE_DROP: u32=3
+const GDUR_STORE_GET: u32=4
+const GDUR_STORE_NAMES: u32=5
+const GDUR_SEQUENCE: u32=5
+
+pub record GdurSession:
+	provider: u32
+	serial: u64
+	pending: u32
+
+pub record GdurRequest:
+	provider: u32
+	ticket: u64
+	op: u32
+	status: u32
+
+pub record GdurReply:
+	status: u32
+	found: u32
+	size: u64
+
+pub fn gdur_session(provider: u32) -> GdurSession:
+	return GdurSession(provider:, serial: 0, pending: 0)
+
+pub fn gdur_begin(edit session: GdurSession, op: u32, name: Slice[u8]) -> GdurRequest:
+	facets no_gc, fuel
+	var r=GdurRequest(provider: session.provider, ticket: 0, op:, status: GDUR_SEQUENCE)
+	if session.pending!=0 or session.serial==18446744073709551615: return r
+	if op<GDUR_STORE_PUT or op>GDUR_STORE_NAMES: return r
+	if op!=GDUR_STORE_NAMES and gdur_valid_name(name)!=0:
+		r.status=GDUR_NAME
+		return r
+	session.serial+=1
+	session.pending=op
+	r.ticket=session.serial
+	r.status=0
+	return r
+
+// Consume a completion exactly once, including an uncertain failure.
+// The archive caller can now read back roots before deciding to retry.
+pub fn gdur_complete(edit session: GdurSession, request: GdurRequest, status, found: u32, size: u64) -> GdurReply:
+	let bad=GdurReply(status: GDUR_SEQUENCE, found: 0, size: 0)
+	if session.pending==0 or request.op!=session.pending or request.status!=0: return bad
+	if request.provider!=session.provider or request.ticket!=session.serial: return bad
+	if status>GDUR_FAULT: return bad
+	session.pending=0
+	if status==GDUR_QUOTA: return GdurReply(status:, found: 0, size:)
+	if status!=0 or request.op<GDUR_STORE_GET: return GdurReply(status:, found: 0, size: 0)
+	if request.op==GDUR_STORE_GET and found==0: return GdurReply(status: 0, found: 0, size: 0)
+	return GdurReply(status: 0, found: 1, size:)
+
+// Direct binding to the caller's live GdurStore and its packed rows.
+// Reads have immutable provider loans. Only writes advance fault indices.
+pub fn gdur_write(edit session: GdurSession, edit s: GdurStore, edit data: Slice[u8], op: u32, name, value: Slice[u8]) -> GdurReply:
+	facets no_gc, fuel
+	if op>GDUR_STORE_DROP: return GdurReply(status: GDUR_SEQUENCE, found: 0, size: 0)
+	let req=gdur_begin(edit session:, op:, name:)
+	if req.status!=0: return GdurReply(status: req.status, found: 0, size: 0)
+	var code: u32=0
+	if op==GDUR_STORE_PUT: code=gdur_put(edit s:, edit data:, name:, bytes: value)
+	if op==GDUR_STORE_PAGE: code=gdur_put_page(edit s:, edit data:, name:, bytes: value)
+	if op==GDUR_STORE_DROP: code=gdur_drop(edit s:, edit data:, name:)
+	return gdur_complete(edit session:, request: req, status: code, found: 0, size: as_u64(value.len))
+
+pub fn gdur_read(edit session: GdurSession, s: GdurStore, data: Slice[u8], op: u32, name: Slice[u8], edit dst: Slice[u8]) -> GdurReply:
+	facets no_gc, fuel
+	if op<GDUR_STORE_GET: return GdurReply(status: GDUR_SEQUENCE, found: 0, size: 0)
+	let req=gdur_begin(edit session:, op:, name:)
+	if req.status!=0: return GdurReply(status: req.status, found: 0, size: 0)
+	var read=GdurRead(status: 0, found: false, n: 0)
+	if op==GDUR_STORE_NAMES:
+		read=gdur_names(s:, data:, edit dst:)
+	else:
+		read=gdur_get(s:, data:, name:, edit dst:)
+	var found: u32=0
+	if read.found: found=1
+	return gdur_complete(edit session:, request: req, status: read.status, found:, size: as_u64(read.n))

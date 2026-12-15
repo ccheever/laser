@@ -1,0 +1,4 @@
+// A missing outlet observation cannot qualify the hit test.
+pub fn test_repro_rulings() -> bool:
+	facets fuel
+	return not at_devices_diagnostic(s: b"[]", seed: b"lifts-stack-outside-wrapper", diagnostic: b"point press hits")

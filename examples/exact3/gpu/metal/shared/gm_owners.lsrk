@@ -1,0 +1,80 @@
+from "shared.lsrk" import GmLayer, GmEncoding
+from "native_encoding.lsrk" import gm_encoding_open, gm_encoding_close
+
+// A token can outlive a synchronous call. Its SDK retain never crosses
+// the ABI. Record access requires the associated owner's lock or thread.
+@export_abi
+pub fn gm_layer_open(edit layer: GmLayer, token, device, adapter: u64, hosted: bool) -> bool:
+	layer.layer=token
+	layer.device=device
+	layer.adapter=adapter
+	layer.hosted=0
+	if hosted: layer.hosted=1
+	layer.claim=0
+	return token!=0
+
+@export_abi
+pub fn gm_layer_raw(layer: GmLayer, main: bool) -> u64:
+	requires layer.hosted<=1
+	if main or layer.hosted==0: return layer.layer
+	return 0
+
+@export_abi
+pub fn gm_layer_claim(edit layer: GmLayer, token: u64, release: bool) -> bool:
+	if layer.layer==0 or token==0: return false
+	if release:
+		if layer.claim!=token: return false
+		layer.claim=0
+	else:
+		if layer.claim!=0: return false
+		layer.claim=token
+	return true
+
+// Pass the current native token on to the returned release queue.
+// 0 already released, 1 synchronous, 2 post to main.
+@export_abi
+pub fn gm_layer_drop(edit layer: GmLayer) -> u32:
+	requires layer.hosted<=1
+	if layer.layer==0: return 0
+	layer.layer=0
+	layer.claim=0
+	return 1+layer.hosted
+
+pub record GmTextureData:
+	native: u64
+	descriptor: u32
+	levels: u32
+
+@export_abi
+pub fn gm_texture_open(edit texture: GmTextureData, native: u64, descriptor, count: u32, mipmapped: bool) -> u32:
+	texture.native=native
+	texture.descriptor=descriptor
+	texture.levels=1
+	if mipmapped: texture.levels=count
+	return texture.levels
+
+@export_abi
+pub fn gm_texture_end(texture: GmTextureData, base, count: u32) -> u32:
+	if base>=texture.levels: return texture.levels
+	if count>=texture.levels-base: return texture.levels
+	return base+count
+
+// GmEncoding.failed carries the close protocol state. A failed close
+// keeps BOTH tokens until completion, retry, or a terminal quarantine.
+@export_abi
+pub fn gm_scope_open(edit scope: GmEncoding, buffer, encoder: u64, kind: u32) -> u32:
+	scope.command_buffer=buffer
+	scope.encoder=encoder
+	scope.kind=kind
+	scope.failed=gm_encoding_open()
+	return scope.failed
+
+@export_abi
+pub fn gm_scope_event(edit scope: GmEncoding, event: u32) -> u32:
+	let next=gm_encoding_close(state: scope.failed,event:)
+	if next==10: return 10
+	scope.failed=next
+	if next==0:
+		scope.command_buffer=0
+		scope.encoder=0
+	return next

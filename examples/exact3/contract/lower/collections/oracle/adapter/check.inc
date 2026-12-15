@@ -50,37 +50,36 @@
             let a=attrs.get((result>>32) as usize);
             let name=a.map_or("",|a|&a.name);
             let at=a.map_or(span,|a|a.span);
-            let types=["","string","number","bool"];
-            match code{
-                1=>return err("lower-collection-flow", "a virtualized list's `display` is a literal `block` (it scrolls vertically) or `flex` (a row that scrolls horizontally)",at),
-                2=>return err("lower-collection-flow", "`flex-direction` needs `display=\"flex\"` on a virtualized list; CSS ignores it on a block, and the list would silently scroll vertically",at),
-                3=>return err("lower-collection-flow", "a virtualized flex list is a `flex-direction: row`; a reversed row is an inverted list, and a column is `display: block`",at),
-                4=>{
-                    let (axis,own)=if row{("horizontally","estimated-item-width")}else{("vertically","estimated-item-height")};
-                    return err("lower-collection-estimate",format!("`{name}` estimates the other axis; this list scrolls {axis}, so its estimate is `{own}`"),at)
-                }
-                5=>return err("lower-attr-value", "`scroll-restoration` is `auto` (a nested list keeps where its reader left it) or `manual` (the app does)",at),
-                6=>return err("lower-attr-value", "`scroll-start` is `start` (the default) or `end` (the list opens at its last row)",at),
-                7=>return err("lower-collection-reorder", "reordering is vertical; a virtualized row list refuses `reorderdrop` until a consumer needs it (LLP 1070 §4.7)",at),
-                8=>return err("lower-collection-flow",format!("`{name}` on a vertical virtualized list: it is a block, where CSS lays out no gap; space rows with a `margin-bottom` on the row root"),at),
-                9=>return err("lower-collection-flow",format!("`{name}` on a virtualized row list is a nonnegative number of points, a literal or a computed number, which the list counts between its items"),at),
-                10=>return err("lower-collection-cross","a virtualized row list needs a `height` in points, a literal or a computed number: an auto height would be its tallest mounted item, which changes as items mount",span),
-                11..=13=>{
-                    let reason=["a wrapping virtualized list is a grid, which is not windowed","main-axis alignment would move the items' starts; space items with a margin on the row root","a right-to-left virtualized row list is not windowed yet; its `scrollLeft` counts from the right edge"][(code-11) as usize];
-                    return err("lower-collection-flow",format!("`{name}` on a virtualized row list: {reason}"),at)
-                }
-                14=>return err("lower-collection-unbounded","a virtualized list needs height, max-height, or flex constraining its vertical scrollport",span),
-                17=>return err("lower-collection-edge",super::vocab::collection_edge_refusal(name),at),
-                18=>return err("lower-list-virtualized","`reach-margin` sets how far ahead of an edge a virtualized list's `reachstart` and `reachend` fire; it goes on `list virtualized=true`",at),
-                19=>return err("lower-reach-margin","`reach-margin` takes a literal: one or two nonnegative px or % lengths, before and after, a % being of the list's port (for example \"200%\" or \"0px 800px\"); the default is one port, \"100%\"",at),
-                20=>return err("lower-list-virtualized","`keep-mounted` names rows a virtualized list keeps mounted wherever its window is; it goes on `list virtualized=true`, whose rows are the only ones that unmount",at),
-                21=>return err("lower-attr-type",format!("`keep-mounted` names rows by the `for`'s key, a {}; these keys are {}s and would name no row",types[keyed as usize],types[keep as usize]),at),
-                22=>return err("lower-reorder-collection",format!("`reorderdrop` reorders a virtualized list's rows, and every host drags only those: write `list virtualized=true` with one `for`, and give each row a handle with `reorderFor` naming the list's `id`; on {} it would never fire",if tag=="list"{"a list that is not virtualized".to_string()}else{format!("`{tag}`")}),at),
-                23=>return err("lower-reorder-group","`reorderGroup` joins lists that take a drop: give this `list virtualized=true` a `reorderdrop` and an `id`",at),
-                24=>return err("lower-reorder-group",format!("a grouped list's rows move between lists by their keys, so its `for` is keyed by a string, not a {}: key it by the item's string id",key_ty.unwrap()),key_span),
-                25=>return err("lower-reorder-key",format!("`reorderdrop` passes row keys as strings, so key this `for` by a string that identifies the item, not by a `{}`",key_ty.unwrap()),key_span),
-                26=>return err("lower-collection-opt-in","`virtualized` requires a literal boolean on `list`",at),
-                _=>unreachable!()
-            }
+            if code==17{return err("lower-collection-edge",super::vocab::collection_edge_refusal(name),at)}
+            let ids=["",
+                     "lower-collection-flow",
+                     "lower-collection-flow",
+                     "lower-collection-flow",
+                     "lower-collection-estimate",
+                     "lower-attr-value",
+                     "lower-attr-value",
+                     "lower-collection-reorder",
+                     "lower-collection-flow",
+                     "lower-collection-flow",
+                     "lower-collection-cross",
+                     "lower-collection-flow",
+                     "lower-collection-flow",
+                     "lower-collection-flow",
+                     "lower-collection-unbounded",
+                     "lower-collection-flow",
+                     "lower-collection-flow",
+                     "",
+                     "lower-list-virtualized",
+                     "lower-reach-margin",
+                     "lower-list-virtualized",
+                     "lower-attr-type",
+                     "lower-reorder-collection",
+                     "lower-reorder-group",
+                     "lower-reorder-group",
+                     "lower-reorder-key",
+                     "lower-collection-opt-in"];
+            let at=match code{10|14=>span,24|25=>key_span,_=>at};
+            let ty=key_ty.filter(|_|matches!(code,24|25)).map(|t|t.to_string()).unwrap_or_default();
+            return err(ids[code as usize],message(code,row,name,tag,&ty,keyed,keep),at)
         }
         if !virtualized{return Ok(())}

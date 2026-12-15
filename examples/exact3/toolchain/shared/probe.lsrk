@@ -1,0 +1,53 @@
+from "lease.lsrk" import XtcFileLease, xtc_lease_new, xtc_lease_acquire, xtc_lease_find, xtc_lease_release
+
+pub fn test_lease() -> bool:
+	facets no_gc, fuel
+	var row=xtc_lease_new(1)
+	if row.slot!=1 or row.generation!=0 or row.role!=0: return false
+	if xtc_lease_acquire(edit lease: row, role: 9)!=1: return false
+	if xtc_lease_acquire(edit lease: row, role: 2)!=0: return false
+	if not xtc_lease_find(lease: row,slot: 1,generation: 1,role: 9): return false
+	if xtc_lease_release(edit lease: row, slot: 2, generation: 1, role: 9): return false
+	if xtc_lease_release(edit lease: row, slot: 1, generation: 2, role: 9): return false
+	if xtc_lease_release(edit lease: row, slot: 1, generation: 1, role: 8): return false
+	if not xtc_lease_release(edit lease: row, slot: 1, generation: 1, role: 9): return false
+	if xtc_lease_find(lease: row,slot: 1,generation: 1,role: 9): return false
+	if xtc_lease_release(edit lease: row, slot: 1, generation: 1, role: 9): return false
+	if xtc_lease_acquire(edit lease: row, role: 9)!=2: return false
+	if xtc_lease_find(lease: row,slot: 1,generation: 1,role: 9): return false
+	return xtc_lease_find(lease: row,slot: 1,generation: 2,role: 9)
+
+pub fn test_lease_limit() -> bool:
+	facets no_gc, fuel
+	var row=XtcFileLease(slot: 2, generation: 0xfffffffe, role: 0)
+	if xtc_lease_acquire(edit lease: row, role: 5)!=0xffffffff: return false
+	if not xtc_lease_release(edit lease: row, slot: 2, generation: 0xffffffff, role: 5): return false
+	if xtc_lease_acquire(edit lease: row, role: 5)!=0: return false
+	if row.generation!=0xffffffff or row.role!=0: return false
+	let invalid=XtcFileLease(slot: 1, generation: 0, role: 5)
+	return not xtc_lease_find(lease: invalid,slot: 1,generation: 0,role: 5)
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_lease(): return 1
+	if not test_lease_limit(): return 2
+	return 0
+
+// Call at the ABI so a rejected precondition is observable separately
+// from a normal "stale lease" result.
+@export_abi
+pub fn xtc_lease_contract(op, slot, role: u32) -> u32:
+	facets no_gc, fuel
+	var row=XtcFileLease(slot:, generation: 1, role: 1)
+	if op==0:
+		let fresh=xtc_lease_new(slot)
+		return fresh.slot
+	if op==1:
+		row.role=0
+		return xtc_lease_acquire(edit lease: row,role:)
+	if op==2:
+		if xtc_lease_find(lease: row,slot:,generation: 1,role:): return 1
+		return 0
+	if xtc_lease_release(edit lease: row,slot:,generation: 1,role:): return 1
+	return 0

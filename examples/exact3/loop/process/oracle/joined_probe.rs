@@ -6,7 +6,7 @@
 use std::path::Path;
 mod k {pub mod ffi {
     pub use crate::proc::ffi::lo_process_step;
-    pub use crate::nested::ffi::lo_process_includes;
+    pub use crate::nested::ffi::{lo_process_includes,lo_process_config_error};
 }}
 fn check(root:&Path,home:Option<&Path>)->Result<String,String>{
     // DRIVER

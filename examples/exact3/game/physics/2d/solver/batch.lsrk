@@ -1,0 +1,111 @@
+from "fields.lsrk" import P2Batch, P2PassBody, P2PassRow
+
+// The vector warm start selects positive zero for a masked point.
+// Scalar warm multiplies by zero, which can preserve a negative sign.
+fn p2_pack_mask(r: P2Row, old: P2Impulses) -> P2Impulses:
+	let zero: f32=0.0
+	var j=old.j
+	var t=old.t
+	if not (r.gap.x<=zero):
+		t.x=zero
+		if r.swept: j.x=zero
+	if not (r.gap.y<=zero):
+		t.y=zero
+		if r.swept: j.y=zero
+	return P2Impulses(j:, t:, first: old.first, second: old.second)
+
+fn p2_pack_warm(r: P2Row, old: P2Impulses, a, b: P2BodyVel) -> P2Solved:
+	let impulses=p2_pack_mask(r:, old:)
+	let pair=p2_apply(a:, b:, n: r.n, na: r.normal.a, nb: r.normal.b, ta: r.tangent.a, tb: r.tangent.b, j: impulses.j, t: impulses.t, shared: false)
+	return P2Solved(impulses:, pair:)
+
+fn p2_batch_step(r: P2Row, c: P2Config, old: P2Impulses, a, b: P2BodyVel, packed, warm, same: bool) -> P2Solved:
+	if packed:
+		if warm: return p2_pack_warm(r:, old:, a:, b:)
+		return p2_lane(r:, c:, old:, a:, b:, active: true, reassociate: false)
+	if warm: return p2_warm(r:, old:, a:, b:, shared: same)
+	return p2_solve(r:, c:, old:, a:, b:, shared: same)
+
+fn p2_group_solve(rows: Slice[P2PassRow], g: P2Batch, n: u32, c: P2Config, warm: bool, edit live: Arena[P2BodyVel], edit held: Arena[P2Impulses], edit motion: Slice[u32]) -> P2Charge:
+	facets fuel
+	let bad=P2Charge(status: 1, amount: 0)
+	var staged: FixedArray[f32, 24]=fixed_new()
+	var work: u64=0
+	let packed=g.lanes!=0
+	var base=g.row
+	if packed:
+		if g.count<2 or g.count>4 or g.pack>=(rows.len-n)/4: return bad
+		base=n+g.pack*4
+		// Warm masks all four slots, but only live lanes scatter.
+		if warm:
+			for lane in g.count..<4:
+				let i=base+lane
+				let masked=p2_pack_mask(r: p2_pass_row(rows[i]), old: held.at(i))
+				held[i]=masked
+	else if g.count!=1 or base>=n: return bad
+	for lane in 0..<g.count:
+		let i=base+lane
+		let src=rows[i]
+		if src.a>=live.len or src.b>=live.len: return bad
+		let r=p2_pass_row(src)
+		let q=p2_batch_step(r:, c:, old: held.at(i), a: live.at(src.a), b: live.at(src.b), packed:, warm:, same: src.a==src.b)
+		work=work+p2_width(count: src.count, joint: r.joint)
+		held[i]=q.impulses
+		let j=lane*6
+		staged[j]=q.pair.a.v.x
+		staged[j+1]=q.pair.a.v.y
+		staged[j+2]=q.pair.a.spin
+		staged[j+3]=q.pair.b.v.x
+		staged[j+4]=q.pair.b.v.y
+		staged[j+5]=q.pair.b.spin
+	for lane in 0..<g.count:
+		let src=rows[base+lane]
+		for e in 0..<2:
+			var id=src.a
+			if e!=0: id=src.b
+			let j=lane*6+e*3
+			var value=live.at(id)
+			value.v=GMV2(x: staged[j], y: staged[j+1])
+			value.spin=staged[j+2]
+			live[id]=value
+			if not packed:
+				let at=id*7
+				motion[at+3]=1
+				motion[at+4]=f32_to_bits(value.v.x)
+				motion[at+5]=f32_to_bits(value.v.y)
+				motion[at+6]=f32_to_bits(value.spin)
+	return P2Charge(status: 0, amount: work)
+
+// The first n slots are scalar rows, followed by packs of four. All
+// lanes read one snapshot. Scatter by lane then endpoint, including a
+// shared kinematic endpoint. A singleton updates the body mirror too.
+pub fn p2_batch(rows: Slice[P2PassRow], bodies: Slice[P2PassBody], groups: Slice[P2Batch], n: u32, c: P2Config, skip, steps: u32, warm: bool, edit impulses: Slice[u32], edit motion: Slice[u32]) -> P2Charge:
+	facets fuel
+	requires n<=rows.len
+	requires skip<=groups.len
+	requires impulses.len>=rows.len*7
+	requires motion.len>=bodies.len*7
+	let zero: f32=0.0
+	let full=P2Charge(status: 2, amount: 0)
+	var live: Arena[P2BodyVel]=arena_new(0)
+	var held: Arena[P2Impulses]=arena_new(0)
+	for i in 0..<bodies.len:
+		if not live.push(p2_pass_velocity(bodies[i])): return full
+	for i in 0..<rows.len:
+		if not held.push(p2_pass_seed(rows[i])): return full
+	var work: u64=0
+	motion.fill(0,bodies.len*7,0)
+	for iteration in 0..<steps:
+		for k in skip..<groups.len:
+			let result=p2_group_solve(rows:, g: groups[k], n:, c:, warm:, edit live:, edit held:, edit motion:)
+			if result.status!=0: return result
+			work=work+result.amount
+	for i in 0..<rows.len:
+		let _=p2_pass_write(edit dst: impulses, i:, j: held.at(i), spent: zero)
+	for i in 0..<bodies.len:
+		let value=live.at(i)
+		let at=i*7
+		motion[at]=f32_to_bits(value.v.x)
+		motion[at+1]=f32_to_bits(value.v.y)
+		motion[at+2]=f32_to_bits(value.spin)
+	return P2Charge(status: 0, amount: work)

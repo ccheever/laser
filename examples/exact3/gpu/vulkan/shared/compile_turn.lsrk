@@ -1,0 +1,47 @@
+// Replace Dealt.turn and Returned. Only the first completion releases a waiting second call.
+pub record GvCompileTurn:
+	batch: u64
+	ticket: u64
+	thread: u64
+	nanos: u64
+	from_cpu: u32
+	to_cpu: u32
+	beside: u32
+	warm: u32
+	fault: i32
+	turn: u32
+
+pub fn gv_compile_turn_find(rows: Arena[GvCompileTurn], batch: u64, ticket: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.batch==batch and row.ticket==ticket: return i
+	return rows.len
+
+pub fn gv_compile_turn_store(edit rows: Arena[GvCompileTurn], item: GvCompileTurn) -> bool:
+	facets fuel
+	requires item.turn<3
+	let i=gv_compile_turn_find(rows:, batch: item.batch, ticket: item.ticket)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+sum GvTurnOrder:
+	Free
+	First
+	Second
+
+fn gv_turn_order(tag: u32) -> GvTurnOrder:
+	if tag==0: return GvTurnOrder.Free
+	if tag==1: return GvTurnOrder.First
+	return GvTurnOrder.Second
+
+// 0 waits, 1 returns, 2 returns and signals the held call.
+pub fn gv_compile_turn_return(row: GvCompileTurn, first_back: bool) -> u32:
+	let choice=gv_turn_order(row.turn)
+	match choice:
+		GvTurnOrder.Free: return 1
+		GvTurnOrder.First: return 2
+		GvTurnOrder.Second:
+			if first_back: return 1
+			return 0

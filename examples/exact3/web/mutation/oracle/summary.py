@@ -3,14 +3,8 @@ from pathlib import Path
 import collections,csv,json,os,re
 
 def calls(folder):
-    counts=collections.Counter()
-    cases=set()
-    for row in (folder/'calls.tsv').read_text().splitlines():
-        name,op=row.split('\t')
-        cases.add(name)
-        counts[op]+=1
-    assert {'actions','walk','slots','declare','emit','runtime','gate','host_emit','request'}<=counts.keys()
-    return dict(completed=counts,cases=sorted(cases))
+    import call_audit
+    return call_audit.audit(folder)
 
 def sample(work):
     root=work/'audit'
@@ -18,7 +12,7 @@ def sample(work):
     for entry in csv.DictReader(open('mutation-survivors.tsv'),delimiter='\t'):
         known.add(tuple(entry[k] for k in ('file','line','was','became')))
     totals={}
-    for p in map(Path,Path('order').read_text().splitlines()):
+    for p in map(Path,(Path('order').read_text()+Path('oracle/saves/order').read_text()).splitlines()):
         if p.parts[0]=='vendor' or 'fn ' not in p.read_text(): continue
         rows=list(csv.DictReader((root/(p.stem+'.tsv')).open(),delimiter='\t'))
         assert len(rows)==5

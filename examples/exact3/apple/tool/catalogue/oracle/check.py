@@ -1,4 +1,5 @@
 """Compare the original catalogue entry points with the K library."""
+from collections import Counter
 import csv
 import hashlib
 import json
@@ -13,6 +14,12 @@ import tempfile
 root = Path.cwd().parent
 sys.path.insert(0, str(root / "oracle"))
 import compiler_guard
+from projections import selected
+import recipe_tests
+import store_tests
+import prune_tests
+import machine_tests
+import io_tests
 
 work = Path(os.environ["AT_WORK"]).resolve()
 tree = work / "exact3"
@@ -22,15 +29,53 @@ if env.get("AT_SDKROOT"):
     env["SDKROOT"] = env["AT_SDKROOT"]
 
 
+def stage_store(folder):
+    # The large-read fixture needs an explicit Wasm stack size. Update 6
+    # excludes linker flags for modules with arena loans. This consumer
+    # uses only the single-row operations. Keep the provider declarations
+    # verbatim and test the complete arena API separately without flags.
+    provider=(root/"shared/store_rows.lsrk").read_text()
+    body=selected(provider,"at_store_row at_store_try_disable")
+    (folder/"store_rows.lsrk").write_text('from "types.lsrk" import AtStore\n'+body)
+
+
 def source():
-    return "\n".join(Path(x).read_text() for x in Path("order").read_text().splitlines())
+    # Keep arena functions internal to K. A pub function flattened into
+    # the root would also be exposed to the Wasm host.
+    parts = [Path(x).read_text() for x in Path("order").read_text().splitlines()
+             if not x.startswith("../shared/")]
+    parts.insert(0,selected((root/"shared/lock.lsrk").read_text(),
+                            "AtStoreLock at_lock_new at_lock_opened at_lock_acquired at_lock_take"))
+    parts.insert(0,'from "store_rows.lsrk" import at_store_row, at_store_try_disable')
+    body="\n".join(parts)
+    pattern=r'^from "types\.lsrk" import ([^\n]+)\n'
+    imports=sorted({k.strip() for group in re.findall(pattern,body,re.M) for k in group.split(',')})
+    body=re.sub(pattern,'',body,flags=re.M)
+    if imports:
+        body='from "types.lsrk" import '+", ".join(imports)+"\n"+body
+    return re.sub(r"^(?:  )+", lambda m: "\t"*(len(m[0])//2), body, flags=re.M)
 
 
 def cases():
     rows = [json.loads(line) for line in vectors.read_bytes().splitlines()]
-    assert {r["entry"] for r in rows} == set(range(5))
+    assert {r["entry"] for r in rows if "entry" in r} == set(range(5))
     result = []
     for i, r in enumerate(rows):
+        if r.get("store")=="io":
+            result.append(io_tests.case(i,r))
+            continue
+        if r.get("store")=="root":
+            result.append(machine_tests.case(i,r))
+            continue
+        if r.get("store")=="prune":
+            result.append(prune_tests.case(i,r))
+            continue
+        if "store" in r:
+            result.append(store_tests.case(i,r))
+            continue
+        if "argv" in r:
+            result.append(recipe_tests.case(i,r))
+            continue
         message = r["message"].encode()
         n, entry = len(message), r["entry"]
         text = 'b"' + ''.join(f"\\x{v:02x}" for v in message) + '"'
@@ -62,12 +107,18 @@ def cases():
 	if at_catalogue_remote(entry: 4294967295, edit result: words.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	return words[0]==91 and dst[0]==93
 """)
+    result.append(recipe_tests.malformed())
+    result.extend(store_tests.boundaries())
+    result.extend(prune_tests.boundaries())
+    result.extend(machine_tests.boundaries())
+    result.extend(io_tests.boundaries())
     return "\n".join(result), len(result)
 
 
 def native(folder, strict=True):
     tests, n = cases()
     shutil.copyfile(root / "types.lsrk", folder / "types.lsrk")
+    stage_store(folder)
     (folder/"catalogue_test.lsrk").write_text(source()+"\n"+tests)
     proc = subprocess.run([env["LASER"], "test", "catalogue_test.lsrk"], cwd=folder, env=env,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -99,6 +150,74 @@ def rust(linked):
         shutil.copyfile("oracle/adapter/remote.rs", module)
         original = original.replace("build/catalogue_remote.rs", "build/at_catalogue_remote.rs")
         original += '\n#[path = ' + json.dumps(str(work/"abi/catalogue.rs")) + '] mod at_bridge;\n'
+    build_dir = tree/"apple/tool/src/build"
+    original += Path("oracle/recipes.rs").read_text()
+    tests = (build_dir/"catalogue_tests.rs").read_text()
+    a = tests.index("    let override_config = format!(", tests.index("fn catalogue_local_compile_keeps_"))
+    b = tests.index("    let mut seed = args.clone();",a)
+    seed = "{\n"+tests[a:b]+'    recipe_input("workspace",args);\n}'
+    (target.parent/"at_catalogue_seed.in").write_text(seed)
+    if linked:
+        original += Path("oracle/adapter/recipes.rs").read_text()
+    else:
+        body = (build_dir/"catalogue.rs").read_text()
+        for begin, end in [("fn cargo_options_end(", "pub(super) fn force_build_directory("),
+                           ("fn flag<'a>(", "#[cfg(test)]")]:
+            start = body.index(begin)
+            original += body[start:body.index(end,start)]
+        original += Path("oracle/recipe_reference.rs").read_text()
+    store=(build_dir/"catalogue_store.rs").read_text()
+    original += store[store.index("const ARCHIVE:"):store.index("pub(super) struct Store")]
+    original += Path("oracle/store.rs").read_text()
+    test=tests[tests.index("fn catalogue_store_reuses_and_repairs_an_archive()"):]
+    key=re.search(r'    let key = .*?;',test)[0]
+    before,after=re.findall(r'fs::write\(.*?, (b"[Oo]riginal")\)',test[:test.index("\n}")])
+    (target.parent/"at_store_inputs.in").write_text("{"+key+"(key,"+before+","+after+")}")
+    if linked:
+        original += Path("oracle/adapter/store.rs").read_text()
+    else:
+        original += "use sha2::{Digest, Sha256};\n"
+        original += store[store.index("fn check(entry:"):store.index("pub(super) fn lock(path:")].replace("pub(super) fn build_lock","fn build_lock")
+        branch=store[store.index("if name.len()"):store.index("            let path = entry.path()")]
+        original += "fn entry_key(name:&std::ffi::OsStr)->bool {"+branch.replace("continue;","return false;")+"true}\n"
+    case=tests[tests.index("fn catalogue_store_evicts_oldest_entries_at_its_byte_limit()"):]
+    letters=re.search(r'for letter in (\[.*?\])',case)[1]
+    source_data=re.search(r'fs::write\(&source, (b".*?")\)',case)[1]
+    (target.parent/"at_evict_inputs.in").write_text(letters+".iter().enumerate().map(|(i,s)|(s.repeat(64),10+i as i64,0u32,Some("+source_data+".len() as u64))).collect::<Vec<_>>()")
+    original += Path("oracle/prune.rs").read_text()
+    original += "impl Store {\n"
+    if linked:
+        original += Path("oracle/adapter/prune.rs").read_text()
+    else:
+        start=store.index("    fn prune(&self,")
+        original += store[start:store.index("\n}",start)]
+    original += "\n}\n"
+    if not linked:
+        original += store[store.index("const MAX_ENTRIES:"):store.index("const ARCHIVE:")]
+    original += Path("oracle/machine.rs").read_text()
+    if linked:
+        original += Path("oracle/adapter/machine.rs").read_text()
+        original += "fn machine_location(mac:bool)->Result<(PathBuf,u64)> {machine_root(mac,machine_read)}\n"
+    else:
+        # In the second copy only the platform constant changes.
+        methods=store[store.index("    pub(super) fn new(root:"):store.index("    // The stripe lock")]
+        fields=store[store.index("pub(super) struct Store"):store.index("impl Store {")]
+        limit=store[store.index("pub(super) const MAX_BYTES"):store.index("const MAX_ENTRIES:")]
+        for scope in ("local","other"):
+            original += "mod "+scope+" { use super::{PathBuf,Result}; use ::std::sync::Once;\n"
+            original += "mod std {pub mod env {pub fn var_os(key:&str)->Option<::std::ffi::OsString> {crate::machine_read(key)}}}\n"
+            body=methods if scope=="local" else methods.replace('cfg!(target_os = "macos")','!cfg!(target_os = "macos")')
+            original += limit+fields+"impl Store {\n"+body+"}\n"
+            original += "pub fn get()->Result<(PathBuf,u64)> { Store::machine().map(|s|(s.root,s.bytes)) } }\n"
+        original += 'fn machine_location(mac:bool)->Result<(PathBuf,u64)> {if mac==cfg!(target_os="macos"){local::get()}else{other::get()}}\n'
+    original += "mod file_cases {\n"+Path("oracle/store_io.rs").read_text()
+    activate=store[store.index("pub(super) fn activate_catalogue("):store.index("pub(super) fn build_into(")]
+    if linked:
+        original += "use crate::at_bridge;\n"+Path("oracle/adapter/io.rs").read_text()
+        original += activate.replace("fs::rename(pending, publication)", "rename_store(pending, publication)")
+    else:
+        original += store[store.index("pub(super) fn lock(path:"):]+activate
+    original += "\n}\n"
     target.write_text(original)
     cmd = ["cargo","rustc","--offline","--locked","-p","exact-apple-tool","--example",name,
            "--message-format=json","--","-C","opt-level=3","-C","debug-assertions=no"]
@@ -117,28 +236,90 @@ def rust(linked):
     return actual, " ".join(cmd).replace(str(work),"$AT_WORK")
 
 
+def trial(folder):
+    # Reuse all committed test bodies. Only the unmodified program
+    # needs the slower three-backend comparison.
+    tests,n=cases()
+    names=re.findall(r"^pub fn (test_at_\w+)\(",tests,re.M)
+    assert len(names)==len(set(names))==n
+    shutil.copyfile(root/"types.lsrk",folder/"types.lsrk")
+    program=source()+"\n"+tests.replace("pub fn test_","@export_abi\npub fn test_")
+    stage_store(folder)
+    (folder/"trial.lsrk").write_text(program)
+    (folder/"cache").mkdir()
+    subprocess.run([env["LASER"],"build","trial.lsrk","--release","--lean","--static-lib","libtrial.a",
+                    "--emit-abi","abi"],cwd=folder,env=dict(env,LASER_CACHE_DIR=str(folder/"cache")),
+                   check=True,stdout=subprocess.DEVNULL)
+    c=['#include "trial.h"','int main(void) { bool value;']
+    c.extend(f"value=false; if(laser_{name}(&value) || !value) return 1;" for name in names)
+    (folder/"all.c").write_text("\n".join(c+["return 0; }"]))
+    subprocess.run(["cc","-std=c11","-Iabi","all.c","libtrial.a","-lm","-o","all"],cwd=folder,check=True)
+    try:
+        subprocess.run([folder/"all"],cwd=folder,check=True,timeout=15)
+    except subprocess.TimeoutExpired:
+        name="stalled-"+hashlib.sha256(program.encode()).hexdigest()+".lsrk"
+        (work/name).write_text(program)
+        raise
+
+
+def fingerprint(unit):
+    tests, n = cases()
+    blocks = re.split(r"(?=^pub fn test_at_)",tests,flags=re.M)
+    assert len(blocks)==n+1
+    calls = re.findall(r"^pub fn (at_\w+)\(",Path(unit).read_text(),re.M)
+    bodies = [b for b in blocks if any(c+"(" in b for c in calls)]
+    assert bodies,unit
+    return dict(source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest(),
+                tests_sha256=hashlib.sha256("\n".join(b.rstrip("\n") for b in bodies).encode()).hexdigest(),
+                comparisons=len(bodies))
+
+
 def mutations():
+    ledger = Path("oracle/sweeps.json")
+    saved = json.loads(ledger.read_text()) if ledger.exists() else {}
     results = {}
+    previous = set(work.glob('stalled-*.lsrk'))
     for unit in Path("order").read_text().splitlines():
+        if unit.startswith(("../vendor/", "../shared/")):
+            continue
+        identity=fingerprint(unit)
+        known=saved.get(unit,{})
+        if all(known.get(k)==v for k,v in identity.items()):
+            results[unit]=known
+            continue
         output = work/(unit+".tsv")
         output.unlink(missing_ok=True)
+        check = "check.py once"
+        if unit in ("machine.lsrk","store_io.lsrk"):
+            check = "focus.py " + unit
         cmd = ["kmutate", "catalogue/"+unit, "--root", ".", "--seed", "1",
                "--max", "1000", "--jobs", "1", "--out", output, "--run",
-               'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cd catalogue && python3 -B oracle/check.py once']
+               'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cd catalogue && python3 -B oracle/'+check]
         status = subprocess.call(cmd, cwd=root)
+        if set(work.glob('stalled-*.lsrk'))-previous:
+            raise RuntimeError('stalled mutation in '+unit)
         if status not in (0, 1):
             raise RuntimeError("mutation runner failed")
         rows = list(csv.DictReader(output.open(), delimiter="\t", quoting=csv.QUOTE_NONE))
-        if not 0 < len(rows) < 1000 or any(r["result"]!="refused" for r in rows):
-            raise RuntimeError([r for r in rows if r["result"]!="refused"][:8])
-        results[unit] = dict(refused=len(rows), source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest())
+        def key(r):
+            return tuple(r[col] for col in ("file", "line", "was", "became"))
+        known = csv.DictReader(Path("mutation-survivors.tsv").open(), delimiter="\t", quoting=csv.QUOTE_NONE)
+        allowed = Counter(key(r) for r in known if r["file"]=="catalogue/"+unit and r["reason"].strip())
+        actual = Counter(key(r) for r in rows if r["result"]=="SURVIVED")
+        if not 0 < len(rows) < 1000 or any(r["result"] not in ("refused", "SURVIVED") for r in rows):
+            raise RuntimeError("invalid or incomplete mutation run: "+unit)
+        if actual != allowed:
+            raise RuntimeError((actual-allowed,allowed-actual))
+        results[unit] = dict(seeded=len(rows), refused=len(rows)-sum(actual.values()),
+                             equivalent=sum(actual.values()),**identity,**compiler_guard.identity())
+    ledger.write_text(json.dumps(results,indent=2)+"\n")
     return results
 
 
 def main():
     if sys.argv[1:]==["once"]:
         with tempfile.TemporaryDirectory(dir=work) as tmp:
-            native(Path(tmp), False)
+            trial(Path(tmp))
         return
     if sys.argv[1:] not in ([], ["build"], ["harvest"]):
         raise SystemExit("usage: ./check.sh [build|harvest]")
@@ -151,26 +332,29 @@ def main():
             return
         assert data == vectors.read_bytes(), "original catalogue vectors changed"
     shutil.copyfile(root/"types.lsrk", work/"types.lsrk")
+    stage_store(work)
     (work/"catalogue.lsrk").write_text(source())
     lib = build("catalogue.lsrk", ["--static-lib", "libcatalogue.a","--emit-abi", "abi"])
     n = native(work)
     tests, _ = cases()
     (work/"catalogue_wasm.lsrk").write_text(source()+"\n"+tests.replace("pub fn test_", "@export_abi\npub fn test_"))
-    wasm = build("catalogue_wasm.lsrk", ["--target=wasm32","-o","catalogue.wasm"])
+    wasm = build("catalogue_wasm.lsrk", ["--target=wasm32","--wasm-ld-arg=-zstack-size=262144","-o","catalogue.wasm"])
     subprocess.run(["node",root/"oracle/wasm.js",work/"catalogue.wasm",str(n)],check=True)
     compiler_guard.verify(pin)
     if sys.argv[1:]:
         return
     actual, adapter = rust(True)
     assert actual == data, "linked result does not match Rust"
+    import store_overlay
+    store_tests_run = store_overlay.check()
     matrix = mutations()
     compiler_guard.verify(pin)
     results = dict(**pin, exact3_pin=env["EXACT3_PIN"],
-                   scope="Non-Unix module compiled directly on the build host. No non-Unix device run.",
+                   scope="Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers, digest, cache verification, lock path, entry names, eviction machine cache resolution and file operations. No application build.",
                    library=lib, wasm=wasm, commands=[ref, adapter, "laser test catalogue_test.lsrk",
                    f"node ../oracle/wasm.js catalogue.wasm {n}"], vectors=len(data.splitlines()),
                    sha256=hashlib.sha256(data).hexdigest(), native=n, wasm_passed=n,
-                   linked=len(actual.splitlines()), kmutate=matrix, rung3=False)
+                   linked=len(actual.splitlines()), store_overlay=store_tests_run, kmutate=matrix, rung3=False)
     Path("evidence.json").write_text(json.dumps(results,indent=2)+"\n")
 
 

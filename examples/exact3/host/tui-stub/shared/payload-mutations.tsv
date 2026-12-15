@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+build/payload.lsrk	11	1	plan_len>0xffffffffffffffff-ibc_len	true	refused
+build/payload.lsrk	11	1	>	>=	refused
+build/payload.lsrk	11	1	plan_len>0xffffffffffffffff-ibc_len	false	refused
+build/payload.lsrk	11	2	-	+	refused
+build/payload.lsrk	12	2	+	-	refused
+build/payload.lsrk	13	1	total>as_u64(raw.len)	true	refused
+build/payload.lsrk	13	1	>	>=	refused
+build/payload.lsrk	13	1	total>as_u64(raw.len)	false	refused
+build/payload.lsrk	14	1	kernel	true	refused
+build/payload.lsrk	14	1	kernel	false	refused
+build/payload.lsrk	16	1	lengths.len<2 or total>as_u64(dst.len)	true	refused
+build/payload.lsrk	16	1	<	<=	refused
+build/payload.lsrk	16	1	or	and	refused
+build/payload.lsrk	16	1	lengths.len<2 or total>as_u64(dst.len)	false	refused
+build/payload.lsrk	16	1	>	>=	refused
+build/payload.lsrk	19	3	0	1	refused
+build/payload.lsrk	20	1	p!=0	false	refused
+build/payload.lsrk	20	1	!=	==	refused
+build/payload.lsrk	20	1	p!=0	true	refused
+build/payload.lsrk	21	1	!=	==	refused
+build/payload.lsrk	21	1	kernel or n!=0	true	refused
+build/payload.lsrk	21	1	or	and	refused
+build/payload.lsrk	21	1	kernel or n!=0	false	refused
+build/payload.lsrk	21	3	2	1	refused
+build/payload.lsrk	26	1	slot==0xffffffff	false	refused
+build/payload.lsrk	26	1	slot==0xffffffff	true	refused
+build/payload.lsrk	26	1	==	!=	refused
+build/payload.lsrk	28	1	item.plan!=0xffffffff	false	refused
+build/payload.lsrk	28	1	item.plan!=0xffffffff	true	refused
+build/payload.lsrk	28	1	!=	==	refused
+build/payload.lsrk	29	1	not tui_text_copy(row: spans.at(item.plan),bytes:,edit dst: dst.take_mut(p))	true	refused
+build/payload.lsrk	29	1	not	(removed)	refused
+build/payload.lsrk	29	1	not tui_text_copy(row: spans.at(item.plan),bytes:,edit dst: dst.take_mut(p))	false	refused
+build/payload.lsrk	30	1	item.ibc!=0xffffffff	false	refused
+build/payload.lsrk	30	1	item.ibc!=0xffffffff	true	refused
+build/payload.lsrk	30	1	!=	==	refused
+build/payload.lsrk	31	1	not tui_text_copy(row: spans.at(item.ibc),bytes:,edit dst: dst.tail_mut(p))	true	refused
+build/payload.lsrk	31	1	not tui_text_copy(row: spans.at(item.ibc),bytes:,edit dst: dst.tail_mut(p))	false	refused
+build/payload.lsrk	31	1	not	(removed)	refused
+build/payload.lsrk	34	2	+	-	refused

@@ -1,0 +1,16 @@
+pub fn test_web_mutation_action_extents() -> bool:
+	facets fuel
+	var rows: FixedArray[WebMutationCode, 1]=fixed_new()
+	var writes: FixedArray[WebMutationWrite, 1]=fixed_new()
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var error: FixedArray[u8, 64]=fixed_new()
+	let code=b"\x29\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	rows[0]=WebMutationCode(kind: 0, id: 0, offset: 0, length: code.len)
+	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())!=3: return false
+	ends[0]=1
+	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())!= -3: return false
+	ends[0]=0
+	rows[0]=WebMutationCode(kind: 0, id: 0, offset: 0, length: code.len+1)
+	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())!= -3: return false
+	rows[0]=WebMutationCode(kind: 0, id: 0, offset: 0xffffffff, length: 0)
+	return web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())== -3

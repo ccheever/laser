@@ -2,9 +2,12 @@
 
 The audit is `AUDIT.md` in the lane (reviewer fable, 2026-12-15, laser
 `3b5476346`, compiler `2f0700f0`), verdict VERIFIED WITH GAPS. This
-response covers commits `b50ac5813` and the one that adds this file, on
-compiler `9d7587d8` (Update 4). Every check named below runs inside
-`./check.sh`; the receipt is [evidence.json](evidence.json).
+response covers commits `b50ac5813` to the one that commits this
+receipt. The check ran last on compiler `335a4d45` (Update 6, which
+includes Update 4's `9d7587d8`), on `port/exact3` merged at `549c1a092`.
+Every check named below runs inside `./check.sh`, which passed whole
+in 45 minutes from a `git archive` of the crate; the receipt is
+[evidence.json](evidence.json).
 
 ## F1. Four faults in contacts.lsrk passed every stage
 
@@ -32,11 +35,12 @@ changed program is the same program.
   through it.
 - For both, and for every other K entry the adapter claims,
   `oracle/adapter/skip.py` runs the Rust suites against a binding that
-  returns early from one K function at a time. Each of 13 required
-  entries, `gc_development_capsule_input` and `gc_events_anchors`
-  included, must be called by some test, and that test must fail when
-  the call is skipped ({{bypass}} entries refused, `evidence.json`
-  `bypass_symbols`).
+  returns early from one K function at a time. All 44 K entries the
+  adapter calls were skipped in turn and each made some Rust test fail
+  (`evidence.json` `bypass_symbols`). Thirteen entries, among them
+  `gc_development_capsule_input` and `gc_events_anchors`, are required
+  to be in that set, so a binding that stops calling one fails the
+  check.
 
 ## F3. contacts.rs was claimed complete
 
@@ -64,11 +68,11 @@ Answers are equal; the cost is recorded in research.md as an open cost.
 
 ## The check's weak spots
 
-- The wasm arm ran only `gc_input_admit`. It now also replays {{wasm_vectors}}
-  topic, capsule, anchor, trim and contact vectors and {{snapshots}}
+- The wasm arm ran only `gc_input_admit`. It now also replays 119
+  topic, capsule, anchor, trim and contact vectors and 1,800
   Rust snapshots (holding and contact cancellations).
 - kmutate covered 5 files at 40 faults each. Every possible fault of all
-  13 files was run: {{totals}}. The tables are in
+  13 files was run: 3,388 faults, of which 3,270 were refused, 9 timed out and 109 survived (100 distinct ledger keys; kmutate repeats a key where the same edit fits twice on one line). The tables are in
   [oracle/mutations/full](oracle/mutations/full); the check requires
   each to match its current source line by line and its survivors to be
   exactly [the ledger](mutation-survivors.tsv). The 40-fault samples of
@@ -81,7 +85,7 @@ fixed. Each was closed with Rust's answer, not a K expectation:
 
 - `oracle/corpus.rs`: every truncation, one extra byte and per-byte
   replacements of 11 InputKind encodings, decoded by Rust in both slot
-  modes ({{corpus}} cases).
+  modes (3,082 cases).
 - `oracle/pending_corpus.rs`: the same edits of five pending checkpoints
   (held axes, queued axis and content, buffered presses, three contacts
   and anchors, a v3 checkpoint with held moves, a slotted checkpoint) and
@@ -92,7 +96,7 @@ fixed. Each was closed with Rust's answer, not a K expectation:
   the host keeps, pointer and contact bursts, and scripted fold ticks
   whose streams arrive in reverse key order. After each admission it
   records Rust's `holding`, `contact_cancellations` and held-move digest.
-  Native and wasm replay all {{admissions}} admissions and {{snapshots}}
+  Native and wasm replay all 2,823 admissions and 1,800
   snapshots; the small ones are committed as K tables for kmutate.
 
 ## A wrong answer found and fixed
@@ -125,4 +129,5 @@ native and wasm after it.
 `check.sh` takes `LASER`, `LASER_LEAN_CHECK`, `RUST_TREE`,
 `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` from the environment and names
 no lane or absolute path. `./check.sh build` builds both targets with
-`RUST_TREE` unset; every generated table is committed as K. {{archive}}
+`RUST_TREE` unset; every generated table is committed as K. From a `git archive` of the crate directory with `RUST_TREE` unset, `./check.sh build`
+built both targets (Lean 881 approved, 558 residual sites per target) in 44 s.

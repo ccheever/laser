@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/web/src/native/parts/cut.rs,335,src,complete,3,cut.lsrk parts.lsrk,"Sweep, holds, merges, splits, gap checks, resume, kept families and queued output. Adapter projects source variants and supplies requested storage."
+store/web/src/native/parts/mod.rs,118,src,complete,3,plan.lsrk parts.lsrk ../types.lsrk,"Limits, packed family keys and offsets, debug order check, lookup and part descriptors."
+store/web/src/native/parts/plan.rs,252,src,complete,3,plan.lsrk,"K owns the sweep, work and callback policy. Rust lends keys and projects ranges, metadata and suspend loans."
+store/web/src/native/parts/table.rs,735,src,partial,3,table.lsrk tree.lsrk edit.lsrk frames.lsrk,"K owns codecs, charge and packing, lookup, group and edit stacks, merge, traversal, pin release and reuse. Rust projects capacities, holds decoded pages and allocates vectors of children and keys."
+store/web/tests/native_parts/fills.rs,349,test,replayed,3,plan.lsrk cut.lsrk parts.lsrk,All six cases including work bounds and intentional defects through K.
+store/web/tests/native_parts/jobs.rs,539,test,replayed,3,plan.lsrk cut.lsrk parts.lsrk,All 13 job tests integrated including generated whole-run comparisons.
+store/web/tests/native_parts/mod.rs,9,test,replayed,3,cut.lsrk plan.lsrk table.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
+store/web/tests/native_parts/model.rs,253,test,replayed,3,cut.lsrk plan.lsrk table.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
+store/web/tests/native_parts/tables.rs,542,test,replayed,3,table.lsrk tree.lsrk edit.lsrk ../A/crc.lsrk,All 12 table tests in integration including seeded defects and 4201 lengths at eight alignments.

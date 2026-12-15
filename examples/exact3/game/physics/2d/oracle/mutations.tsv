@@ -129,3 +129,43 @@ if shared:	if false:	window	14 15 17
 else if op==5:	else if op==6:	window	5 11 17
 d>=zero or d!=d	false	update	382 383 384
 gm_v2_eq(a: j, b: gm_v2_zero()) and gm_v2_eq(a: old.j, b: gm_v2_zero()) and gm_v2_eq(a: old.t, b: gm_v2_zero())	false	update	385 386 388 389
+if r.custom!=0:	if r.custom==0:	pass	0 1
+for k in skip..<order.len:	for k in 0..<order.len:	pass	4 5
+for iteration in 0..<steps:	for iteration in 0..<1:	pass	2 6
+if rolling and src.arm>zero	if not rolling and src.arm>zero	pass	0 1
+held[i]=j	held[i]=held.at(i)	pass	0 1
+if n==0: saved[k]=0	if n!=0: saved[k]=0	sleep	0 1 8
+if n>=ticks:	if n>ticks:	sleep	0 1
+if p2_prescribed(a) or p2_prescribed(b):	if p2_prescribed(a) and p2_prescribed(b):	sleep	12 13 14
+if not v.ok: return i+3	if not v.ok: return i+4	sleep	16 17 18
+v==zero or v<limit	v==zero or v<=limit	sleep	4 5 6 7
+if b.ticks>=limit: return limit	if b.ticks>limit: return limit	sleep	25 26 27
+if r.joint and c.relax and r.coeff.bias_rate>zero: continue	if r.joint and c.relax and r.coeff.bias_rate>=zero: continue	pass	25 27 29 31
+if packed:	if not packed:	batch	0 1
+for lane in g.count..<4:	for lane in g.count..<g.count:	batch	0 3 9
+if warm: return p2_pack_warm	if false: return p2_pack_warm	batch	0 3
+if warm: return p2_warm	if false: return p2_warm	batch	0 3 6
+let j=lane*6+e*3	let j=lane*6	batch	0 1 2
+if not packed:	if packed:	batch	0 1
+for k in skip..<groups.len:	for k in 0..<groups.len:	batch	4 5
+r.gap.x!=r.gap.x or r.tangent.diag.x!=r.tangent.diag.x	r.tangent.diag.x!=r.tangent.diag.x	batch	24 28
+r.gap.y!=r.gap.y or r.tangent.diag.y!=r.tangent.diag.y	r.tangent.diag.y!=r.tangent.diag.y	batch	25 29
+r.tangent.diag.x!=r.tangent.diag.x: lane.tangent.diag.x=zero	false: lane.tangent.diag.x=zero	batch	26
+r.tangent.diag.y!=r.tangent.diag.y: lane.tangent.diag.y=zero	false: lane.tangent.diag.y=zero	batch	27
+if f32_from_bits(arms[i])>zero:	if f32_from_bits(arms[i])>=zero:	arrange	14 27
+if x<y: roots[y]=x	if x>y: roots[y]=x	arrange	3 6 10
+if last.joint==0 and span<=4096	if last.joint==0 and span<4096	arrange	11 35
+if x!=y: return x<y	if x!=y: return x>y	arrange	4 9
+if a.bucket!=b.bucket:	if a.bucket==b.bucket:	arrange	9 17
+if open.count==4:	if open.count==3:	arrange	3 6 10
+if next.at(r.b)>level:	if next.at(r.b)<level:	arrange	6 9
+if r.joint!=0:	if r.joint==0:	arrange	9 17
+if order.status!=0 or rolls or forced	if order.status!=0 or not rolls or forced	arrange	6 8
+if a.low!=b.low: return a.low<b.low	if false: return a.low<b.low	arrange	48
+if a.lowgen!=b.lowgen: return a.lowgen<b.lowgen	if false: return a.lowgen<b.lowgen	arrange	49
+if a.high!=b.high: return a.high<b.high	if false: return a.high<b.high	arrange	50
+if a.highgen!=b.highgen: return a.highgen<b.highgen	if false: return a.highgen<b.highgen	arrange	51
+if a.part0!=b.part0: return a.part0<b.part0	if false: return a.part0<b.part0	arrange	52
+if a.part1!=b.part1: return a.part1<b.part1	if false: return a.part1<b.part1	arrange	53
+if a.entity!=b.entity: return a.entity<b.entity	if false: return a.entity<b.entity	arrange	54
+return a.generation<b.generation	return a.generation>b.generation	arrange	55

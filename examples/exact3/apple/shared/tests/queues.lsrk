@@ -1,0 +1,44 @@
+from "types.lsrk" import AppleGesture
+from "queues.lsrk" import AppleGestureLoan, apple_shared_gesture_record, apple_shared_gesture_at, apple_shared_gesture_take
+
+@export_abi
+pub fn test_apple_gesture_queues() -> bool:
+	facets fuel
+	var g=AppleGesture(engine: 1, runtime: 2, events: 0, haptics: 0, commits: 0)
+	var events: Arena[AppleGestureLoan]=arena_new(0)
+	var cues: Arena[AppleGestureLoan]=arena_new(0)
+	var commits: Arena[AppleGestureLoan]=arena_new(0)
+	var batch: Arena[AppleGestureLoan]=arena_new(0)
+	var dst: Arena[AppleGestureLoan]=arena_new(0)
+	var tiny: Arena[AppleGestureLoan]=arena_new(1)
+	if not batch.push(AppleGestureLoan(tag: 5, node: 0, payload: 9)): return false
+	if not batch.push(AppleGestureLoan(tag: 6, node: 0, payload: 8)): return false
+	if not batch.push(AppleGestureLoan(tag: 5, node: 18446744073709551615, payload: 7)): return false
+	if not batch.push(AppleGestureLoan(tag: 4, node: 8, payload: 6)): return false
+	if apple_shared_gesture_record(edit g:, edit events:, edit cues:, edit commits: tiny, batch:, detach: false, node: 0): return false
+	if events.len!=0 or cues.len!=0 or tiny.len!=0: return false
+	if apple_shared_gesture_record(edit g:, edit events: tiny, edit cues:, edit commits:, batch:, detach: false, node: 0): return false
+	if apple_shared_gesture_record(edit g:, edit events:, edit cues: tiny, edit commits:, batch:, detach: false, node: 0): return false
+	if not apple_shared_gesture_record(edit g:, edit events:, edit cues:, edit commits:, batch:, detach: false, node: 0): return false
+	if g.haptics!=2 or g.commits!=1 or g.events!=4: return false
+	if not apple_shared_gesture_take(edit g:, edit rows: commits, tag: 6, cap: 0, edit output: dst): return false
+	g.haptics=3
+	if apple_shared_gesture_take(edit g:, edit rows: cues, tag: 5, cap: 0, edit output: dst): return false
+	g.haptics=2
+	if apple_shared_gesture_at(rows: events, index: 3).payload!=6: return false
+	batch.pop()
+	batch.pop()
+	if not apple_shared_gesture_record(edit g:, edit events:, edit cues:, edit commits:, batch:, detach: true, node: 0): return false
+	if g.events!=2 or g.haptics!=2 or g.commits!=1 or events.at(1).payload!=8 or commits.at(0).payload!=8: return false
+	if cues.at(0).payload!=7 or cues.at(1).payload!=9: return false
+	if apple_shared_gesture_take(edit g:, edit rows: cues, tag: 5, cap: 1, edit output: tiny): return false
+	if apple_shared_gesture_take(edit g:, edit rows: cues, tag: 4, cap: 1, edit output: dst): return false
+	if not apple_shared_gesture_take(edit g:, edit rows: cues, tag: 5, cap: 0, edit output: dst): return false
+	if dst.len!=0 or cues.len!=2: return false
+	if not apple_shared_gesture_take(edit g:, edit rows: cues, tag: 5, cap: 1, edit output: dst): return false
+	if g.haptics!=1 or dst.len!=1 or dst.at(0).payload!=7 or cues.at(0).payload!=9: return false
+	if apple_shared_gesture_take(edit g:, edit rows: cues, tag: 6, cap: 1, edit output: dst): return false
+	if not apple_shared_gesture_take(edit g:, edit rows: commits, tag: 6, cap: 4, edit output: dst): return false
+	if dst.len!=2 or dst.at(1).payload!=8 or g.commits!=0: return false
+	if not apple_shared_gesture_take(edit g:, edit rows: cues, tag: 5, cap: 1, edit output: dst): return false
+	return g.haptics==0 and dst.len==3 and dst.at(2).payload==9

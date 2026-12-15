@@ -1,0 +1,7 @@
+// Grants and redirects must agree on the same closed method vocabulary.
+// Zero is an invalid token. Other values are one-based HttpMethod::ALL.
+@export_abi
+pub fn ibx_method(token: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if token.len<3 or token.len>7: return 0
+	return gr_method(token)

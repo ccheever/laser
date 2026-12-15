@@ -29,3 +29,30 @@ pub fn at_packages_select(selected, canvas, resident: bool, edit dst: Slice[u8])
 	if canvas: return at_packages_parts(a: b"plans combining Canvas and app-owned native views are not yet supported on Apple", b: b"", c: b"", edit dst:)
 	if resident: return at_packages_parts(a: b"resident iOS sessions cannot link app-owned Swift native views; build a standalone iOS app instead", b: b"", c: b"", edit dst:)
 	return 0
+
+// Bits 0 and 1 choose a separate registration library and a legacy
+// fallback. Modes 4 and 5 publish the separate host glue without/with calls.
+@export_abi
+pub fn at_packages_attach(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode>5 or base_validate(s)!=as_u64(s.len): return AT_PACKAGES_INVALID
+	if mode>=4:
+		let host=b"@_exported import ExactAppModules\n@_exported import ExactRegistration\n"
+		if mode==5: return at_packages_parts(a: host, b: AT_PACKAGES_HOST, c: b"", edit dst:)
+		return at_packages_parts(a: host, b: b"", c: b"", edit dst:)
+	let signature=b"func exactAppModule(_ tag: String) -> (ExactModule.Type, String)? {\n  switch tag {\n"
+	let actor=b"@MainActor "
+	let exposed=b"@inline(never) public "
+	let closed=b"  default: return nil\n  }\n}\n"
+	let legacy=b"  default: return (exactModule, tag)\n  }\n}\n"
+	var size=as_i64(actor.len)+as_i64(signature.len)+as_i64(s.len)
+	if (mode&1)==1: size+=as_i64(exposed.len)
+	if mode>=2: size+=as_i64(legacy.len)
+	else: size+=as_i64(closed.len)
+	if size>as_i64(dst.len): return -size
+	var p=at_packages_put(s: actor, pos: 0, edit dst:)
+	if (mode&1)==1: p=at_packages_put(s: exposed, pos: p, edit dst:)
+	p=at_packages_put(s: signature, pos: p, edit dst:)
+	p=at_packages_put(s:, pos: p, edit dst:)
+	if mode>=2: return as_i64(at_packages_put(s: legacy, pos: p, edit dst:))
+	return as_i64(at_packages_put(s: closed, pos: p, edit dst:))

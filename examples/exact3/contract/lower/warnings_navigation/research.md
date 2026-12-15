@@ -120,3 +120,11 @@ focused vectors. All the stock records expect no navigation warning.
 The extra fixtures are essential for testing message bytes and ordering.
 The rest of the private API is exercised by the supplementary Rust
 adapter replay. No crate test was rewritten.
+
+Stock replay passed all 80 tests on all three arms and all 76 exports
+in Node WebAssembly. The two suites each include four joined library
+tests and one local refusal test. Those checks repeat across suites.
+The seed-one sweep and diagnostic ID checks were repeated with both
+corpora, with the same refusals. Teaching the harness to observe the
+actual scheduler calls found many more negative examples than extracting
+programs from test source alone.

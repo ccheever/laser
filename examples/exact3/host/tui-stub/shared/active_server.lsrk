@@ -1,0 +1,30 @@
+pub record TuiActiveServerRow:
+	owner: u64
+	token: u64
+	generation: u64
+	handler: u32
+	shutdown: u32
+	budget: u32
+	limit: u64
+
+pub fn tui_active_server_create(edit rows: Arena[TuiActiveServerRow],item: TuiActiveServerRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_active_server_find(rows: Arena[TuiActiveServerRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_active_server_edit(edit rows: Arena[TuiActiveServerRow],slot: u32,item: TuiActiveServerRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

@@ -56,15 +56,18 @@ accessors. K selects the read set, comparison or media request, and
 whole-value fallback. Browser consumption is outside this evidence.
 
 Production viewport code has 1,589 lines excluding dependencies. Scaffolding
-has 680 lines of adapter Rust, 316 of other Rust, 1,423 of Python, JavaScript
+has 680 lines of adapter Rust, 316 of other Rust, 1,421 of Python, JavaScript
 and shell together, and 668 of oracle K. These counts exclude reproducers,
 the temporary decimal compatibility helper, generated files, evidence,
-vectors and other groups' adapters read at build time.
+vectors and dependency code under oracle/vendor or read from other groups.
 
-The ABI experiment uses dependencies from integration commit
+The ABI experiment initially used dependencies from integration commit
 `0b618a2e6ede2e55b9b25c1b32ce206ef04ee04f`. The checksum manifest in
 vendor/inputs.json covers the analysis and evaluator units and the
-sibling-group copies in oracle/vendor/web. These private dependencies
+sibling-group copies in oracle/vendor/web. The measured sanitizer,
+shapes bridge and extracted analysis kernel under oracle/vendor come
+from b6a8643bd. The audit_integration entry identifies that revision.
+These private dependencies
 stay out of the lead's source join. Base comes from the newest verified
 snapshot. The manifest lets the check reproduce the measured units after
 other groups land further edits.

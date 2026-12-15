@@ -1,0 +1,46 @@
+from "types.lsrk" import AppleSession, AppleWindowIo, AppleSpan, AppleWake
+from "sessions.lsrk" import apple_shared_session_open, apple_shared_session_turn
+from "windows.lsrk" import apple_shared_window_intent, apple_shared_window_span
+from "wakes.lsrk" import apple_shared_wake_open, apple_shared_wake_hold, apple_shared_wake_signal, apple_shared_wake_drop
+from "hooks.lsrk" import apple_shared_hook_wake, apple_shared_hook_release
+
+// Encode each intermediate retention mode in two bits.
+@export_abi
+pub fn apple_trace_turns(code: u32) -> u32:
+	facets fuel
+	var rows: Arena[AppleSession]=arena_new(0)
+	let session=AppleSession(identity: 1, generation: 2, engine: 3, retention: 0, settler: 0, error: 0, output: 0, clock: 0, window: 0, drawing: 0, modules: 0)
+	if not apple_shared_session_open(edit rows:, item: session): return 4294967295
+	var value=code
+	var result: u32=0
+	for i in 0..<8:
+		if not apple_shared_session_turn(edit rows:, identity: 1, generation: 2, action: value%3+1): return 4294967295
+		result=result*4+rows.at(0).retention
+		value=value/3
+	return result
+
+@export_abi
+pub fn apple_trace_intent(url, target: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var io=AppleWindowIo(url: 0, target: 0, navigation: 0, wake: 0)
+	var data: Arena[u8]=arena_new(0)
+	if not apple_shared_window_intent(edit io:, edit data:, url:, target:, limit: 4294967295): return 18446744073709551615
+	if data.len>dst.len: return 18446744073709551615
+	let first=apple_shared_window_span(io:, target: false)
+	let second=apple_shared_window_span(io:, target: true)
+	for i in 0..<first.len: dst[i]=data.at(first.start+i)
+	for j in 0..<second.len: dst[first.len+j]=data.at(second.start+j)
+	return as_u64(first.len) | (as_u64(second.len)<<32)
+
+@export_abi
+pub fn apple_trace_wake(notify, release: bool, copies: u32) -> u32:
+	facets fuel
+	var w=apple_shared_wake_open(handle: 1, notify:, release:)
+	var seen: u32=0
+	for i in 0..<copies:
+		if not apple_shared_wake_hold(edit wake: w): return 4294967295
+	for i in 0..<copies:
+		if apple_shared_wake_drop(edit wake: w)!=0: return 4294967295
+		if apple_shared_wake_signal(wake: w)==apple_shared_hook_wake(): seen+=1
+	if apple_shared_wake_drop(edit wake: w)==apple_shared_hook_release(): seen+=65536
+	return seen

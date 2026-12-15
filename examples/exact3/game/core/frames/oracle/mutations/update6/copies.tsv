@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+copies.lsrk	33	1	<	<=	refused
+copies.lsrk	36	1	control.armed and control.victim.value==item.value and control.victim.version==item.version	true	refused
+copies.lsrk	36	1	==	!=	refused
+copies.lsrk	36	1	and	or	refused
+copies.lsrk	36	1	control.armed and control.victim.value==item.value and control.victim.version==item.version	false	refused
+copies.lsrk	41	1	true	false	refused
+copies.lsrk	46	1	<	<=	refused
+copies.lsrk	49	1	and	or	refused
+copies.lsrk	49	1	or	and	refused
+copies.lsrk	49	1	row.live and (not fresh.live or row.key!=fresh.key)	true	refused
+copies.lsrk	50	1	not releases.push(row.current)	false	refused
+copies.lsrk	51	1	not	(removed)	refused
+copies.lsrk	53	1	<	<=	refused
+copies.lsrk	55	1	not fresh.live	true	refused
+copies.lsrk	55	1	not fresh.live	false	refused
+copies.lsrk	57	1	or	and	refused
+copies.lsrk	57	1	not	(removed)	refused
+copies.lsrk	60	1	==	!=	refused
+copies.lsrk	60	1	control.clones==0	false	refused
+copies.lsrk	60	1	control.clones==0	true	refused
+copies.lsrk	63	1	false	true	refused
+copies.lsrk	65	1	row.current.value==fresh.current.value	true	refused
+copies.lsrk	65	1	row.current.value==fresh.current.value	false	refused
+copies.lsrk	66	1	not releases.push(fresh.current)	false	SURVIVED
+copies.lsrk	66	1	not releases.push(fresh.current)	true	refused
+copies.lsrk	66	1	not	(removed)	refused
+copies.lsrk	69	1	row.has_previous and not releases.push(row.previous)	true	refused
+copies.lsrk	78	1	not row.live	false	refused
+copies.lsrk	79	1	>	>=	refused
+copies.lsrk	79	1	and	or	refused
+copies.lsrk	79	1	==	!=	refused
+copies.lsrk	79	1	row.changed==next.serial and control.timers>0	true	refused
+copies.lsrk	81	1	control.timers==0	false	refused
+copies.lsrk	81	1	control.timers==0	true	refused
+copies.lsrk	81	1	==	!=	refused
+copies.lsrk	83	1	==	!=	refused
+copies.lsrk	92	1	not gc_frames_dispose(edit batch:, edit releases:, edit control:)	true	refused
+copies.lsrk	95	1	result!=0	true	refused
+copies.lsrk	98	1	<	<=	refused
+copies.lsrk	100	1	not	(removed)	refused

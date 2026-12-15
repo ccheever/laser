@@ -1,0 +1,676 @@
+// exact-core-plan, format 7. These are copyable descriptions, never loans.
+// Import from this one declaration file. Only integers in a public record.
+// Slots pack generation in the high word. *_bits carries IEEE bits.
+// Optional arena offsets use 0xffffffff. Optional payloads have explicit
+// presence. An id is local to the session, table and generation in PLAN.md.
+
+pub record CpSpan:
+	first: u32
+	count: u32
+
+pub record CpRef:
+	slot: u32
+	generation: u32
+
+pub record CpProgress:
+	status: u32
+	done: u32
+	left: u64
+	published: u32
+
+pub record CpBudget:
+	outer: u64
+	windows: u64
+	remaining: u64
+	remaining_bytes: u64
+
+pub record CpFault:
+	domain: u32
+	code: u32
+	site: u32
+	pc: u64
+	detail: u32
+
+// Admission, static links and bytecode. Link fields index dispatch tables.
+// CpAdmissionHost 0 Portable, 1 UIKit, 2 AppKit, 3 AndroidCanvas.
+pub record CpAdmissionHost:
+	tag: u8
+
+// Node, Handler, ModuleSource, Send, Binding, NodeBinding, Resource.
+pub record CpAdmissionSite:
+	tag: u8
+	primary: u32
+	secondary: u32
+
+pub record CpFinding:
+	site: u32
+	key: u32
+	uses: u64
+	missing: u8
+
+pub record CpAdmitted:
+	plan: u32
+	links: u32
+	used: u32
+	settings: u32
+
+pub record CpLinks:
+	product: u32
+	clipboard: u32
+	style_column: u32
+	property_mask: u32
+	body: u32
+	opcodes: u32
+	layout: u32
+	run: u32
+	styles: u32
+	routes: u32
+	regions: u32
+	clips: u32
+	data: u32
+	fetches: u32
+	theme: u32
+	columns: u32
+	native: u32
+
+pub record CpProduct:
+	flex: u8
+	grid: u8
+	buttons: u8
+	bound_edges: u32
+
+pub record CpSourceLinks:
+	viewport: u32
+	terminal_surface: u32
+	host_facts: u32
+	page: u32
+	accounts: u8
+	members: u8
+	paginated: u8
+	lower: u32
+	sends: u32
+	calls: u32
+	schedule: u32
+
+pub record CpThemeLink:
+	colour: u32
+	rows: u32
+	themed: u32
+	contextual: u32
+
+pub record CpRouteLinks:
+	launch: u32
+	router: u32
+	location: u32
+
+pub record CpClipUnit:
+	horizontal_ports: u32
+	axes: u32
+
+pub record CpKeptLinks:
+	fns: u32
+	rows: u32
+	occurrences: u32
+	occurrence: u32
+
+pub record CpNativeTables:
+	mask: u8
+	host: u8
+	check: u32
+	field: u32
+	viewport: u32
+	title: u32
+	effect: u32
+	dialog: u32
+	dialog_part: u32
+	snap: u32
+	presentation: u32
+
+pub record CpPresentation:
+	continuous: u32
+	selection: u32
+	rotation: u32
+	touch: u32
+	transitions: u32
+	timing: u32
+	layout: u32
+	background: u32
+	depth: u32
+	photo: u32
+	target: u32
+
+pub record CpCommandTargets:
+	first: u32
+	count: u32
+
+// Metadata, Literal, Property, ControlType, PlaceholderColour,
+// Paint, Node, Style, Column.
+pub record CpLower:
+	tag: u8
+	field: u32
+	payload: u32
+
+pub record CpInstruction:
+	op: u8
+	operand: u64
+	second: u64
+	third: u64
+	string_id: u32
+	function_id: u32
+
+// Bool, Number, Str. Number retains its raw bits.
+pub record CpLiteral:
+	tag: u8
+	payload: u64
+
+// Module, Command.
+pub record CpClipboardSite:
+	tag: u8
+	row_or_name: u32
+
+pub record CpSite:
+	declaration: u32
+	node_type: u8
+	control: u32
+	root: u8
+	clips: u8
+	placeholder_colour: u32
+	press: u8
+	content_sizing: u8
+
+pub record CpTier2Promotion:
+	node: u32
+	property: u32
+	reason: u32
+
+pub record CpDisplayScope:
+	plan: u32
+	order: u32
+	inputs: u32
+
+// Computed layout, paint and retained styles.
+pub record CpColumnLink:
+	store: u32
+	kind: u32
+	flags: u32
+	state: u32
+	admit: u32
+	publish: u32
+
+pub record CpGridLink:
+	guard_in_scope: u32
+	configure: u32
+	columns: u32
+
+pub record CpOffsetLink:
+	covers: u32
+	remember: u32
+
+pub record CpStyleUnit:
+	borders: u32
+	block: u32
+	display_scope: u32
+	grid: u32
+	offsets: u32
+	math: u32
+	font_math: u32
+	typography: u32
+	insets: u32
+	named: u32
+	metric: u32
+	baked: u32
+	paint: u32
+	parse: u32
+	bind: u32
+
+// Set, Clear, EmptyShadow, Palette, Shadows, Gradient, EmptyAnim,
+// KeyframeAnims, Paint, PlaceholderColour, Invalid.
+pub record CpDeclaration:
+	tag: u8
+	payload: u32
+	auxiliary: u32
+
+pub record CpBoundStyle:
+	binding: u32
+	parser: u32
+	tracked: u32
+
+pub record CpPaintUnit:
+	prepare: u32
+	bind: u32
+
+pub record CpPaintField:
+	tag: u8
+	index: u32
+
+// None, Current, Pair, Origin, Fit, Index, Opacity, Role, Points, Em, Percent.
+pub record CpPaintValue:
+	tag: u8
+	first: u64
+	second: u64
+
+pub record CpPaintOp:
+	field: u32
+	value: u32
+	apply: u32
+
+pub record CpPaintRows:
+	declarations: u32
+	entries: u32
+	regional: u32
+	dynamic: u32
+	read: u32
+
+pub record CpPaintInputs:
+	first_op: u32
+	op_count: u32
+	owned_shadows: u32
+	owned_enter_anims: u32
+	owned_exit_anims: u32
+
+pub record CpReader:
+	windows: u32
+	core: u32
+	paint: u32
+
+// Tint, VectorColor, ScopeColor and ShadowColour use their own tag orders.
+pub record CpColour:
+	tag: u8
+	light: u32
+	dark: u32
+
+pub record CpLinearFill:
+	axis: u32
+	corner: u32
+	ramps: u32
+
+pub record CpShadowLayer:
+	geometry: u32
+	colour: u32
+	inset: u8
+
+pub record CpShadowList:
+	layers: u32
+	read: u32
+
+pub record CpAnimEasing:
+	tag: u8
+	bezier: u32
+
+pub record CpAnimStop:
+	offset_bits: u64
+	easing: u32
+	opacity: u32
+	translate: u32
+	scale: u32
+	rotate: u32
+	background: u32
+
+pub record CpAnimEntry:
+	name: u32
+	duration_bits: u64
+	delay_bits: u64
+	iterations: u32
+	infinite: u8
+	paused: u8
+	direction: u32
+	fill_mode: u32
+	easing: u32
+	stops: u32
+
+pub record CpAnimList:
+	entries: u32
+	exit: u8
+	read: u32
+
+// Regions, row staging, tabs and virtual windows.
+pub record CpDescriptionMargins:
+	accepts: u32
+	mount: u32
+
+pub record CpRegionTree:
+	attach: u32
+	reconcile: u32
+
+pub record CpRegionLinks:
+	shape: u32
+	interval: u32
+	lower: u32
+	tree: u32
+	render: u32
+	descriptions: u32
+	kept: u32
+
+pub record CpDeliveredRegion:
+	region: u32
+	subject: u32
+	key: u32
+
+pub record CpMountedRegion:
+	links: u32
+	live: u32
+	position: u32
+	program: u32
+	reads: u32
+	rows: u32
+	positions: u8
+
+// Whole, Rows, WithWindows.
+pub record CpRegionChange:
+	tag: u8
+	candidate: u32
+	reads: u32
+	live: u32
+
+pub record CpKept:
+	identity: u32
+	key: u32
+	item: u32
+	reads: u32
+	key_bytes: u64
+	own: u64
+	bytes: u64
+	slots: u32
+	nested: u32
+
+pub record CpRows:
+	region: u32
+	path: u32
+	context: u32
+	width: u32
+	kept: u32
+	positions: u32
+	readers: u32
+	inner: u32
+	subject: u32
+	bytes: u64
+	duplicates: u32
+	nest: u32
+	limit: u64
+	flags: u32
+
+pub record CpRowPatch:
+	order: u32
+	runs: u32
+	kept: u32
+	subject: u32
+	bytes: u64
+	replaced: u32
+	dropped: u32
+	live: u32
+	rendered: u32
+	nested: u32
+	staged: u32
+
+pub record CpRunPatch:
+	runs: u32
+	length: u32
+	inserted: u32
+
+pub record CpPanelFacts:
+	nodes: u32
+	tops: u32
+	waiting: u32
+
+pub record CpTabPatch:
+	rows: u32
+	facts: u32
+	retired_facts: u32
+	replacement_facts: u32
+	order: u32
+	cells: u32
+
+pub record CpListPlacement:
+	count: u32
+	shift_bits: u64
+	end_slack_bits: u64
+
+pub record CpMargin:
+	before_bits: u64
+	after_bits: u64
+	before_percent: u8
+	after_percent: u8
+
+pub record CpOptions:
+	estimate_bits: u64
+	initial: u32
+	margin: u32
+	follow_end: u8
+
+// Index status 0 succeeds, errors 1..7 follow geometry.rs.
+pub record CpIndexError:
+	tag: u32
+	key: u32
+
+pub record CpMeasurementToken:
+	epoch: u64
+	generation: u64
+
+pub record CpRowHeight:
+	height_bits: u64
+	generation: u64
+	measured_epoch: u64
+
+pub record CpAnchor:
+	row: u32
+	prefix_bits: u64
+	within_bits: u64
+	follows_end: u8
+	beyond_bits: u64
+	raw_bits: u64
+
+pub record CpWindow:
+	offset_bits: u64
+	visible_start: u32
+	visible_end: u32
+	overscan_start: u32
+	overscan_end: u32
+	segments: u32
+
+pub record CpWindowFeedback:
+	offset_bits: u64
+	maximum_bits: u64
+	measured: u8
+	reached_start: u8
+	reached: u8
+
+pub record CpMountedChild:
+	tag: u8
+	position: u32
+	slot: u64
+	reads: u32
+	style: u32
+	bytes: u64
+	panels: u32
+
+pub record CpList:
+	site: u32
+	options: u32
+	items: u32
+	index: u32
+	subject: u32
+	measured_reads: u32
+	mounted: u32
+	port: u32
+	mounts: u32
+	zeroes: u32
+	bytes: u64
+	offset_bits: u64
+	anchor_shift_bits: u64
+	flags: u32
+
+pub record CpWindows:
+	regions: u32
+	registry: u32
+	readers: u32
+	budget: u32
+	panels: u32
+	selection_cells: u32
+
+// Session and staged work. Stored roots refer to the named writer's arena.
+pub record CpSessionRoot:
+	core: u32
+	styles: u32
+	plan: u32
+	state: u32
+	mounted: u32
+	journal: u32
+	now_bits: u64
+	data_enabled: u8
+	selection: u32
+
+pub record CpState:
+	data: u32
+	region: u32
+	anchored_sub_arenas: u32
+	routes: u32
+	router: u32
+	run: u32
+	theme: u32
+	columns: u32
+	now_bits: u64
+	settled_bits: u64
+	change_key: u32
+	graph: u32
+	derives: u32
+	executable: u32
+	actions: u32
+	route_guards: u32
+	settled_guard_resources: u32
+	open_modals: u32
+	commands: u32
+	timers: u32
+	split_geometry: u32
+	split_saved_styles: u32
+	live_times: u32
+	kept_seed: u32
+	hooks: u32
+	root_font: u32
+	flags: u32
+	mutation_start: u32
+
+// Resource, Property, Style, Derive.
+pub record CpDestination:
+	tag: u8
+	slot: u64
+	field: u32
+	binding: u32
+	style: u32
+	ordinal: u32
+
+pub record CpActionIntents:
+	writes: u32
+	journal: u32
+	demands: u32
+	sends: u32
+	commands: u32
+	head: u32
+	did_reset: u8
+
+pub record CpPrepared:
+	candidate: u32
+	region_reads: u32
+	names: u32
+	runs: u32
+	lines: u32
+	work: u32
+	effects: u32
+
+pub record CpPreparedEffects:
+	commands: u32
+	timer_updates: u32
+	live_times: u32
+
+pub record CpDelivered:
+	answer_committed: u8
+	writes: u32
+	refused: u32
+	action: u32
+
+pub record CpLanding:
+	reply: u32
+	held: u32
+	resource: u32
+
+pub record CpRouteGuardSpec:
+	route: u32
+	steps: u32
+	redirect_to: u32
+	resources: u32
+	hold_slot: u32
+
+// Allow, Hold, Redirect. Internal evaluation also has Refused.
+pub record CpTabGuardVerdict:
+	tag: u8
+	hold_slot: u32
+	redirect: u32
+	fault: u32
+
+pub record CpTimerSlot:
+	gate: u32
+	key: u32
+	armed: u8
+	current_key: u32
+	next_bits: u64
+	frame_base_bits: u64
+	frame_k: u64
+	rearmed_live: u8
+
+pub record CpTimerUpdate:
+	index: u32
+	armed: u8
+	key: u32
+	next_bits: u64
+	frame_base_bits: u64
+	frame_k: u64
+
+pub record CpTimeContext:
+	epoch_bits: u64
+	offset_bits: u64
+	locale: u32
+	time_zone: u32
+
+pub record CpLiveNode:
+	is_time: u8
+	datetime: u32
+	format: u32
+	due: u32
+	text: u32
+	reserve: u32
+	reservation_key: u32
+	context: u32
+	duration_shape: u32
+
+pub record CpRootFont:
+	host_bits: u64
+	size: u32
+	roots: u32
+	forward: u32
+
+pub record CpSavedPane:
+	props: u32
+	bounds: u32
+	compact_width: u32
+	owner: u32
+	clearance: u32
+	intrinsic_height: u32
+
+pub record CpTerminalCarry:
+	old_plan: u32
+	root_slots: u32
+	open_modals: u32
+	settled_resources: u32
+	surface: u32
+
+pub record CpCarryReport:
+	carried_slots: u32
+	reset_slots: u32
+	carried_resources: u32
+	route_reset: u8
+
+pub record CpCanonicalPlanOptions:
+	include_raw_epoch_seed: u8
+	omit_first_slot_seed: u8
+	omit_cached_resources_seed: u8
+	force_opaque_seed: u8
+	quadratic_rescan_seed: u8

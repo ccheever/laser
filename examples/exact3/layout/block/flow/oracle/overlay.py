@@ -93,7 +93,8 @@ def install(work,record,extra=False):
     if record:
         body=recorded(src)
     else:
-        body=src[:src.index("pub(crate) static ALIGNMENT")]+read("adapter/table")+read("adapter/child")
+        common=common.replace("f.justify.is_some()", "f.justify!=0")
+        body=src[:src.index("/// The inline alignment rules")]+read("adapter/table")+read("adapter/child")
     path.write_text(body+common+tests+(read("extra") if extra else ""))
     assert tests in path.read_text()
     relative=read("adapter/relative")
