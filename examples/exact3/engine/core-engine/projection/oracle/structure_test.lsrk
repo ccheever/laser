@@ -92,3 +92,52 @@ pub fn test_ce_projection_ancestor() -> bool:
 	if ce_projection_guard(node: 1, outlet: 0, back: b"id", id: b"id"): return false
 	if ce_projection_guard(node: 1, outlet: 2, back: b"", id: b""): return false
 	return not ce_projection_guard(node: 1, outlet: 2, back: b"ab", id: b"ac")
+
+@export_abi
+pub fn test_ce_projection_reject_runs() -> bool:
+	var x: FixedArray[u32,6]=fixed_new()
+	var r: FixedArray[u32,8]=fixed_new()
+	var v: FixedArray[u32,8]=fixed_new()
+	x[0]=2
+	if ce_projection_splice(slots: x.as_slice(), edit parts: r.as_mut_slice(), edit held: v.as_mut_slice())!=18446744073709551615: return false
+	x[0]=0
+	x[2]=1
+	x[4]=2
+	x[5]=4
+	if ce_projection_splice(slots: x.as_slice(), edit parts: r.as_mut_slice(), edit held: v.as_mut_slice())!=25769803782: return false
+	if v[0]!=0 or v[3]!=2 or v[5]!=1: return false
+	x[0]=1
+	x[1]=0
+	if ce_projection_apply(runs: x.as_slice().take(3), size: 2, edit regions: r.as_mut_slice(), edit visits: v.as_mut_slice())!=18446744073709551615: return false
+	x[1]=3
+	x[2]=2
+	if ce_projection_apply(runs: x.as_slice().take(3), size: 2, edit regions: r.as_mut_slice(), edit visits: v.as_mut_slice())!=18446744073709551615: return false
+	x[1]=1
+	x[2]=4294967295
+	if ce_projection_apply(runs: x.as_slice().take(3), size: 1, edit regions: r.as_mut_slice(), edit visits: v.as_mut_slice())!=18446744073709551615: return false
+	x[2]=4294967293
+	if ce_projection_apply(runs: x.as_slice().take(3), size: 2, edit regions: r.as_mut_slice(), edit visits: v.as_mut_slice())!=17179869188: return false
+	if v[3]!=4294967295: return false
+	if ce_projection_apply(runs: x.as_slice().take(3), size: 1, edit regions: r.as_mut_slice(), edit visits: v.as_mut_slice())!=17179869188: return false
+	return v[3]==4294967294
+
+@export_abi
+pub fn test_ce_projection_bad_index() -> bool:
+	var x: FixedArray[u32,8]=fixed_new()
+	var f: FixedArray[u32,3]=fixed_new()
+	var o: FixedArray[u32,2]=fixed_new()
+	if ce_projection_index(edit ranges: x.as_mut_slice().take_mut(4)): return false
+	x[0]=4
+	x[1]=8
+	x[4]=3
+	x[5]=5
+	if ce_projection_index(edit ranges: x.as_mut_slice()): return false
+	x[0]=0
+	x[1]=2
+	x[2]=0
+	x[3]=0
+	if ce_projection_change(updates: f.as_slice().take(1), starts: f.as_slice().take(0), index: x.as_slice().take(4), fresh: f.as_slice().take(0), count: 0, edit order: o.as_mut_slice())!=2: return false
+	if ce_projection_change(updates: f.as_slice().take(1), starts: f.as_slice(), index: x.as_slice().take(4), fresh: f.as_slice().take(0), count: 2, edit order: o.as_mut_slice())!=1: return false
+	f[1]=2
+	if ce_projection_change(updates: f.as_slice().take(2), starts: f.as_slice(), index: x.as_slice().take(0), fresh: f.as_slice().take(0), count: 0, edit order: o.as_mut_slice())!=0: return false
+	return o[0]==0 and o[1]==1

@@ -20,5 +20,10 @@ fn main() {
             assert!(black_box(&v).iter().zip(&expected).all(|(&a,&b)|a==u8::from(b)));
         }
     }
-    println!("{}",start.elapsed().as_nanos());
+    let elapsed=start.elapsed().as_nanos();
+    // Linux resets VmHWM at exec. wait4 can include the parent's pre-exec peak.
+    let rss=std::fs::read_to_string("/proc/self/status").ok()
+        .and_then(|info|info.lines().find(|s|s.starts_with("VmHWM:"))?
+            .split_whitespace().nth(1)?.parse::<u64>().ok()).unwrap_or(0);
+    println!("{elapsed} {}",rss*1024);
 }

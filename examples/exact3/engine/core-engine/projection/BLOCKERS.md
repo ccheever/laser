@@ -74,3 +74,29 @@ also rejected an output parameter named `out` with “invalid lowered Beam
 [LSR0002] expected parameter name; found `out`”. The tint writer uses
 `edit result: Slice[u32]`. None of these spelling or lifetime limits
 prevents computing the decisions from borrowed inputs.
+
+## Remaining ownership by file
+
+* image_sizes.rs needs a live CoreSession reader, a held NodeNumbers
+  index, the painter's typed media values, a mounted viewport and
+  atomic set_intrinsic_sizes. The local K index and decision buffer
+  are real. The engine still supplies these loans, the source resolver,
+  typed tables and application of the session change.
+* publication.rs still depends on typed HostRow, Site and scene side
+  stores, the number map, native and route payloads and publication
+  lifetime. The landed paint, fields and native kernels join with
+  projection. They do not expose a complete live projection epoch
+  or a transferable scene owner. The routes and publish group
+  directories are absent at the last merge.
+* publication/structure.rs needs those same stores for numbering,
+  run gathering, native change assembly, menu staging and install.
+  K cannot yet transfer a completed candidate to a live K publisher
+  in this graph. The group uses the Rust install boundary in scratch.
+* Both assigned test files run against the adapted engine. Their
+  remaining integration gate is the package failure above and the
+  incomplete bypass of the three source files.
+
+These are integration and remaining porting gaps. They are not
+claims that further algorithmic work is impossible in K. The ownership
+split keeps the other writers' storage and fixture files outside this
+group. No change to shared types is requested.

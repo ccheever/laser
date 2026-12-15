@@ -28,3 +28,49 @@ Run `./check.sh` with the port environment and RUST_TREE pointing at the
 pinned workspace. `./check.sh bench` will compare the weighted child order
 on identical permutations with allocation included, using paired elapsed
 nanoseconds and peak resident memory. No shipping performance claim.
+
+## Implemented boundary
+
+The table above is the interface plan. The three sources are partial.
+The public entry points actually called in the scratch bridge are
+described here. No private shared-record definition is copied.
+
+| File | K owns | Supplied by the live Rust engine |
+| --- | --- | --- |
+| publication.lsrk, walk.lsrk | ce_sites_new selects features and ordered roots. ce_project builds the inverse index, pending stack and outlet state. ce_projection_entries fills visits. ce_stage checks mounted rows. ce_projection_site, ce_projection_flags, ce_projection_columns, ce_projection_state, ce_projection_menu, ce_projection_row and ce_projection_image_paint select row facts. | Plan decoding, control and parent lookup, number registration, text and side tables, payload construction, native extraction, staged installation, fault injection |
+| companion.lsrk | ce_projection_tint resolves pairs, roles and current ink. ce_projection_keeps, ce_projection_structure_keeps and ce_projection_update_inputs decide retention, neutral creation and when to detach the shared table. | Paint values, the typed retained table, copy on write, opaque palette and vector payloads |
+| order.lsrk, structure.lsrk | ce_projection_stays selects the weighted subsequence. ce_projection_structure trims common ends. ce_projection_splice, ce_projection_index and ce_projection_holder build and search the held ranges. ce_projection_change orders edits. ce_projection_spans and ce_projection_apply validate and plan repair ranges. ce_projection_ancestors, ce_projection_guard and ce_projection_guards filter ancestors and navigation guards. | Derive runs and gaps, number new mounts, assemble native changes and menu deltas, apply changes to typed containers, transfer ownership to the publisher |
+| image_sizes.lsrk, intrinsics.lsrk, walk.lsrk | The WebView entry points decide target, authorization, source and dimensions. All three image batch entry points decide refusal, stale skips and ordered edits. ce_projection_intrinsic owns the sorted index layout, writes and lookups. ce_retire_image_sizes, ce_node_generation, ce_image_scroll_visible and ce_image_scroll check retirement and events. ce_project_tables, ce_project_companion_snapshot, ce_has_image_nodes and ce_image_and_vector_rows select snapshot work and media. | Supply the backing pages, resolve reader sources, commit layout updates, build typed tables and list IDs, append events and notify status |
+
+The reader lends dense six-word rows. Child IDs pair generation in the
+high word with slot in the low word. Each row can be visited once. The
+bridge retains each original row until the ordered walk consumes it.
+An image batch uses a seven-word header and sixteen-word entries. Text
+uses checked spans into the call's pool. The consumer discards tentative
+edits on refusal. The engine lends the index a resizable word buffer and
+keeps it across batches. The Rust session must accept the entire layout
+change before the index is edited.
+
+## Reproduction
+
+Use the environment described in PORTING.md. Set LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR, LASER_PIN, EXACT3_PIN, RUSTUP_TOOLCHAIN
+and RUST_TREE. The harness builds under CARGO_TARGET_DIR/ce-projection.
+Use a separate output directory per concurrent invocation.
+
+* `./check.sh` regenerates the reference traces in a private copy, requires
+  byte equality with the vectors, builds with Lean, runs the K suites,
+  exercises the adapted engine and dependent, and writes evidence.json.
+  `./check.sh --serial` defers Cargo until after K replay to bound load.
+  The contract compile failure at this pin makes both commands exit 1.
+* `./check.sh k` runs the same K checks using the committed vectors and
+  generated bindings. `./check.sh quick walk` runs one suite with laser test.
+* `./oracle/sweep.sh order structure walk publication companion image_sizes intrinsics`
+  samples kmutate on the Wasm replay. Inspect the TSV under
+  CARGO_TARGET_DIR/ce-projection/sweep. A timeout is inconclusive.
+* `./check.sh bench` prints paired timings and peak process RSS.
+
+The seven implementation files contain 820 lines. The adapter contains
+621 lines, and the remaining executable oracle and test sources contain
+1,163 lines, excluding check.sh, data, generated bindings and vendor code.
+These counts are separate from Rust file coverage.

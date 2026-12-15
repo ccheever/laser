@@ -18,7 +18,8 @@ def main():
                 proc.returncode=os.waitstatus_to_exitcode(status)
                 assert proc.returncode==0
             peak=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024)
-            print('child-order-2048x256',i,arm,(work/'ns').read_text().strip(),peak,sep='\t',flush=True)
+            elapsed,rss=map(int,(work/'ns').read_text().split())
+            print('child-order-2048x256',i,arm,elapsed,rss or peak,sep='\t',flush=True)
 
 if __name__=='__main__':
     main()

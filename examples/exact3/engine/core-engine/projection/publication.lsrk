@@ -86,10 +86,6 @@ pub fn ce_projection_menu(flags,state: u32) -> u32:
 	return bits
 
 @export_abi
-pub fn ce_projection_stacking(active,updated,effect,has_row: bool) -> bool:
-	return not active or (updated and not effect and not has_row)
-
-@export_abi
 pub fn ce_projection_row(kind: u32, has_children,hidden,text: bool) -> u32:
 	if kind==23:
 		if has_children: return 5

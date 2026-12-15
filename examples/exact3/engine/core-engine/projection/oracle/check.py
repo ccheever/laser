@@ -191,7 +191,7 @@ def main():
                 check_vector(name,(work/name).read_text())
             return original,results
         runner=ThreadPoolExecutor(max_workers=1)
-        reference=runner.submit(oracle)
+        reference=None if "--serial" in sys.argv else runner.submit(oracle)
     build(source(),report['rungs'][1])
     shutil.copy('oracle/generated.rs',work)
     run('rustc','--edition=2021','-Awarnings','-O','generated.rs','-L','abi','-lstatic=projection','-o','generated',cwd=work)
@@ -202,7 +202,7 @@ def main():
     for name,impl,cases,mutations in suites():
         report['rungs'][2][name]=replay(name,impl,cases,mutations)
     if not k_only:
-        report['stock_contract'],report['harvest']=reference.result()
+        report["stock_contract"],report["harvest"]=oracle() if reference is None else reference.result()
         runner.shutdown()
         P("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
         report['rungs'][3]=integrate.run()

@@ -7,7 +7,7 @@ base=P(os.environ['KMUTATE_ROOT'])
 path=base/'fault.lsrk'
 wasm=base/'fault.wasm'
 path.write_text(text+'\n'+cases)
-run(laser,'build',path,'--target=wasm32','--lean','--release','-o',wasm)
+run(laser,'build',path,'--target=wasm32','--lean','--dev','-o',wasm)
 import subprocess
 result=subprocess.run([subprocess.check_output(['node','-p','process.execPath'],text=True).strip(),'oracle/wasm.js',str(wasm)],timeout=6,capture_output=True,check=True)
 assert int(result.stdout)==cases.count('pub fn test_ce_')>0

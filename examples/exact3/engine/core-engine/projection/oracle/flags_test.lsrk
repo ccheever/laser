@@ -58,5 +58,30 @@ pub fn test_ce_projection_authored() -> bool:
 	if ce_projection_row(kind: 23, has_children: true, hidden: true, text: false)!=5: return false
 	if ce_projection_row(kind: 23, has_children: false, hidden: false, text: false)!=1: return false
 	if ce_projection_row(kind: 0, has_children: true, hidden: true, text: true)!=2: return false
-	if ce_projection_stacking(active: true, updated: true, effect: true, has_row: false): return false
-	return ce_projection_stacking(active: false, updated: false, effect: true, has_row: true)
+	return ce_projection_row(kind: 0, has_children: false, hidden: false, text: true)==0
+
+@export_abi
+pub fn test_ce_projection_single_requirement() -> bool:
+	var req: FixedArray[u8,17]=fixed_new()
+	var roots: FixedArray[u32,1]=fixed_new()
+	var expected: FixedArray[u32,17]=fixed_new()
+	expected[0]=1
+	expected[1]=2
+	expected[2]=4
+	expected[3]=8
+	expected[4]=8
+	expected[5]=8
+	expected[6]=16
+	expected[7]=32
+	expected[8]=64
+	expected[9]=64
+	expected[10]=64
+	expected[14]=256
+	expected[15]=512
+	expected[16]=512
+	for i in 0..<17:
+		req[i]=1
+		let flags=ce_sites_new(select: 4294967295, mask: 4294967295, needs: req.as_slice(), authored: b"", edit roots: roots.as_mut_slice())
+		if flags!=(as_u64(expected[i])<<32): return false
+		req[i]=0
+	return true
