@@ -106,3 +106,35 @@ returns a completion or its error. The first refusal selects the
 failing site. A synthetic missing root exercises both skipping absent
 nodes in preorder and returning the real Rust layout diagnostic.
 The full three-arm replay at this point passed 632 vectors.
+
+## Reuse and scope
+
+The local K includes a decimal writer for rounded lint dimensions,
+a stable merge over table IDs, a stack for preorder, a canonical
+Value scan and the CLI projections. The base snapshot supplies UTF-8.
+The vendor files under analysis match plan/analysis by name except
+decode, scalar and types from its vendor/plan directory, values_page
+from vendor/plan/page, units from layout/unit/lib and unit_types from
+layout/unit/types. A byte comparison against the merged checkout
+confirmed all 15 copies. The native record import update did not
+eliminate the join. The routines share private arena state and do
+not copy any records from the lead schema. There is no floating-point
+platform math in the implemented subset beyond IEEE arithmetic and
+numeric conversion.
+
+[Measurement samples](oracle/bench.csv) have median batch times
+5,073,963 ns Rust and 52,919,469 ns K, a 10.43-fold ratio. These
+are MIDI validator numbers only. The Rust allocation counter observes
+Rust allocation calls. The K hot path has no arena and no allocating
+calls. Other workloads allocate scratch and are unmeasured.
+
+The replay covers the two message-shape sources from the original
+MIDI test, the release and refresh plan fixtures, the internal
+pagination and framed examples, and selected layout-lint fixtures.
+The scheduling probe computes an observable trace with the original
+private readiness predicate, assuming a successful completion per
+scheduled row. The adapter runs the real callback bodies and stops
+at the first refusal. This comparison does not expose every live
+runner history or every possible intervening failure. A successful
+private computation gives no evidence about the unpublished session
+API or K ownership of the remaining Rust stores.

@@ -1,0 +1,4 @@
+file	line	was	became	reason
+tree.lsrk	7	<	<=	The comparison is reached only after a!=b. Strict and inclusive order coincide there.
+tree.lsrk	19	>	>=	When mid equals n the extra assignment writes its existing value.
+tree.lsrk	61	<	<=	Parent equal to node count is outside the node table. The presence of a region reserves at least 16 more output bytes. A temporary write at this offset is overwritten by the first sorted item before publication and cannot affect any real each entry.

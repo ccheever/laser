@@ -180,4 +180,27 @@ function treeOverflow() {
   assert.equal(w.laser_cli_tree_builder_new(start+8,start+16,start),0)
   assert.equal(mem.getBigInt64(start,true),-3n)
 }
+resultCode("bake_preorder_ids",Buffer.alloc(12),0)
+resultCode("lint_request",Buffer.alloc(20),0)
+const absent=Buffer.alloc(24)
+absent.writeUInt32LE(1,0)
+absent.writeUInt32LE(1,8)
+absent.writeUInt32LE(0xffffffff,12)
+absent.writeUInt32LE(1,20)
+resultCode("bake_preorder_ids",absent,0)
+const missingFlags=Buffer.from(vectors.find(x=>x.startsWith("closure\t")).split("\t")[1],"hex")
+missingFlags.writeUInt32LE(0,missingFlags.readUInt32LE(28))
+malformed("bake_store_closure",missingFlags)
+malformed("bake_schedule",missingFlags)
+const outside=Buffer.from(vectors.find(x=>x.startsWith("schedule\t")&&pagesPresent(x)).split("\t")[1],"hex")
+function pagesPresent(line){
+  const b=Buffer.from(line.split("\t")[1],"hex")
+  return b.readUInt32LE(b.readUInt32LE(16))>0
+}
+outside.writeUInt32LE(outside.readUInt32LE(outside.readUInt32LE(8)),outside.readUInt32LE(16)+4)
+const rows=outside.readUInt32LE(outside.readUInt32LE(8))
+resultCode("bake_schedule",outside,rows*8)
+resultCode("bake_check_finite_args",Buffer.from([6,1,0,0,0,6,1,0,0,0,3]),0)
+const badArg=Buffer.from(vectors.find(x=>x.startsWith("finite\t")&&!x.endsWith("-")).split("\t")[1],"hex")
+for(let n=0;n<10;n++) resultCode("bake_check_finite_args",badArg,-1,n)
 treeOverflow()
