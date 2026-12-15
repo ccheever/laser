@@ -108,7 +108,7 @@ pub fn web_styles_print(id: u32, present, motion: bool, kind: u32, x, y: u64, te
 		if id==158 and (motion or (kind==1 and f64_from_bits(x)==0.0)): return 0
 		return -3
 	let unset=web_styles_equal(a: text, b: b"unset")
-	if id==86 and (unset or motion_equal_ascii(a: text, b: b"currentcolor")): return 0
+	if id==86 and (unset or web_styles_motion_equal_ascii(a: text, b: b"currentcolor")): return 0
 	if id==252 and (unset or web_styles_equal(a: text, b: b"visible")): return 0
 	if id==253 and (unset or web_styles_equal(a: text, b: b"auto")): return 0
 	var n: i64=0

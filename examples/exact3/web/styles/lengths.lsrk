@@ -130,16 +130,16 @@ fn web_styles_decimal(s: Slice[u8], at: u32) -> u32:
 
 fn web_styles_unit(s: Slice[u8]) -> bool:
 	facets fuel
-	return motion_equal_ascii(a: s, b: b"cqw") or motion_equal_ascii(a: s, b: b"cqh") or motion_equal_ascii(a: s, b: b"cqi") or motion_equal_ascii(a: s, b: b"cqb") or motion_equal_ascii(a: s, b: b"cqmin") or motion_equal_ascii(a: s, b: b"cqmax")
+	return web_styles_motion_equal_ascii(a: s, b: b"cqw") or web_styles_motion_equal_ascii(a: s, b: b"cqh") or web_styles_motion_equal_ascii(a: s, b: b"cqi") or web_styles_motion_equal_ascii(a: s, b: b"cqb") or web_styles_motion_equal_ascii(a: s, b: b"cqmin") or web_styles_motion_equal_ascii(a: s, b: b"cqmax")
 
 fn web_styles_local(s: Slice[u8]) -> u32:
 	facets fuel
 	if web_styles_equal(a: s, b: b"--exact-keyboard-inset-bottom"): return 1
 	let prefix=b"--exact-safe-area-inset-"
-	if s.len>=prefix.len and s.eq_at(0,prefix) and ks_edge_from_name(s.tail(prefix.len))!=KS_ENV_MISSING: return 1
+	if s.len>=prefix.len and s.eq_at(0,prefix) and web_styles_ks_edge_from_name(s.tail(prefix.len))!=WEB_STYLES_KS_ENV_MISSING: return 1
 	if s.len==0 or s[0]!=45: return 0
-	let code=ks_region_from_name(s.tail(1))
-	if code==KS_ENV_MISSING: return 0
+	let code=web_styles_ks_region_from_name(s.tail(1))
+	if code==WEB_STYLES_KS_ENV_MISSING: return 0
 	return 2<<((code>>8)*4+(code&255))
 
 fn web_styles_reason(id: u32, edit dst: Slice[u8]) -> i64:
@@ -214,13 +214,13 @@ pub fn web_styles_reads(id: u32, s: Slice[u8], edit blocks: Slice[u8], edit name
 						why=web_styles_put(edit dst:, pos:, s: b"; use a declared token or an Exact local inset")
 			if dimension and web_styles_unit(word): facts[1]=facts[1]|2
 			if call:
-				if motion_equal_ascii(a: word, b: b"url"):
+				if web_styles_motion_equal_ascii(a: word, b: b"url"):
 					let url=web_styles_url(s:, at: i+1)
 					if url.count!=0:
 						i=url.start
 						if url.count==3 or (url.count==2 and depth==0): bad=true
 						continue
-				variable=motion_equal_ascii(a: word, b: b"var")
+				variable=web_styles_motion_equal_ascii(a: word, b: b"var")
 				blocks[depth]=41
 				depth+=1
 				i+=1

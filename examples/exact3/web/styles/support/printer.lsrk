@@ -1,58 +1,58 @@
-const KS_ENV_MISSING: u32=0xffffffff
-fn ks_env_eq(text, key: Slice[u8]) -> bool:
+const WEB_STYLES_KS_ENV_MISSING: u32=0xffffffff
+fn web_styles_ks_env_eq(text, key: Slice[u8]) -> bool:
 	return text.len==key.len and text.eq_at(0,key)
-fn ks_env_prefix(text, key: Slice[u8]) -> bool:
+fn web_styles_ks_env_prefix(text, key: Slice[u8]) -> bool:
 	return text.len>=key.len and text.eq_at(0,key)
-fn ks_edge_from_name(text: Slice[u8]) -> u32:
-	if ks_env_eq(text:, key: b"top"): return 0
-	if ks_env_eq(text:, key: b"right"): return 1
-	if ks_env_eq(text:, key: b"bottom"): return 2
-	if ks_env_eq(text:, key: b"left"): return 3
-	return KS_ENV_MISSING
-fn ks_env_region_start(text: Slice[u8]) -> u32:
-	if ks_env_prefix(text:, key: b"-exact-safe-area-corners-inset-"): return 31
-	if ks_env_prefix(text:, key: b"-exact-layout-margins-inset-"): return 284
-	if ks_env_prefix(text:, key: b"-exact-layout-margins-corners-inset-"): return 548
-	if ks_env_prefix(text:, key: b"-exact-readable-content-inset-"): return 798
-	if ks_env_prefix(text:, key: b"-exact-readable-content-corners-inset-"): return 1062
+fn web_styles_ks_edge_from_name(text: Slice[u8]) -> u32:
+	if web_styles_ks_env_eq(text:, key: b"top"): return 0
+	if web_styles_ks_env_eq(text:, key: b"right"): return 1
+	if web_styles_ks_env_eq(text:, key: b"bottom"): return 2
+	if web_styles_ks_env_eq(text:, key: b"left"): return 3
+	return WEB_STYLES_KS_ENV_MISSING
+fn web_styles_ks_env_region_start(text: Slice[u8]) -> u32:
+	if web_styles_ks_env_prefix(text:, key: b"-exact-safe-area-corners-inset-"): return 31
+	if web_styles_ks_env_prefix(text:, key: b"-exact-layout-margins-inset-"): return 284
+	if web_styles_ks_env_prefix(text:, key: b"-exact-layout-margins-corners-inset-"): return 548
+	if web_styles_ks_env_prefix(text:, key: b"-exact-readable-content-inset-"): return 798
+	if web_styles_ks_env_prefix(text:, key: b"-exact-readable-content-corners-inset-"): return 1062
 	return 0
-fn ks_region_from_name(text: Slice[u8]) -> u32:
-	let item=ks_env_region_start(text)
-	if item==0: return KS_ENV_MISSING
-	let edge=ks_edge_from_name(text.tail(item&255))
-	if edge==KS_ENV_MISSING: return KS_ENV_MISSING
+fn web_styles_ks_region_from_name(text: Slice[u8]) -> u32:
+	let item=web_styles_ks_env_region_start(text)
+	if item==0: return WEB_STYLES_KS_ENV_MISSING
+	let edge=web_styles_ks_edge_from_name(text.tail(item&255))
+	if edge==WEB_STYLES_KS_ENV_MISSING: return WEB_STYLES_KS_ENV_MISSING
 	return (item&0xff00)|edge
-const MOTION_ANIMATION_MAX_KEYFRAMES: u32=32
-const MOTION_ANIMATION_MAX_VALUES: u32=34
-fn motion_animation_default() -> MotionAnimation:
-	let empty=MotionSpan(first: 0, count: 0)
-	return MotionAnimation(name: empty, duration: 0.0, delay: 0.0, easing: 1, iterations: 1.0, direction: 0, fill: 0, paused: false, keyframes: MotionKeyframes(item0: empty))
-fn motion_anim_index(x: f64) -> u32:
+const WEB_STYLES_MOTION_ANIMATION_MAX_KEYFRAMES: u32=32
+const WEB_STYLES_MOTION_ANIMATION_MAX_VALUES: u32=34
+fn web_styles_motion_animation_default() -> WebStylesMotionAnimation:
+	let empty=WebStylesMotionSpan(first: 0, count: 0)
+	return WebStylesMotionAnimation(name: empty, duration: 0.0, delay: 0.0, easing: 1, iterations: 1.0, direction: 0, fill: 0, paused: false, keyframes: WebStylesMotionKeyframes(item0: empty))
+fn web_styles_motion_anim_index(x: f64) -> u32:
 	return as_u32(f64_to_i64_sat(x))
-fn motion_anim_value(s: Slice[f64], at: u32) -> MotionValue:
-	return MotionValue(x: s[at], y: s[at+1], z: s[at+2], w: s[at+3], oklab: s[at+4]!=0.0)
-fn motion_anim_curve(curves: Slice[f64], at: u32) -> MotionCurve:
-	return MotionCurve(x1: curves[at+3], y1: curves[at+4], x2: curves[at+5], y2: curves[at+6], kind: motion_anim_index(curves[at]), count: motion_anim_index(curves[at+1]), position: motion_anim_index(curves[at+2]))
-fn motion_anim_check_curve(curves: Slice[f64], at: u32) -> u32:
-	let c=motion_anim_curve(curves:, at:)
-	let len=2*motion_anim_index(curves[at+7])
-	let e=motion_easing_validate(c:, stops: curves.tail(at+8).take(len))
+fn web_styles_motion_anim_value(s: Slice[f64], at: u32) -> WebStylesMotionValue:
+	return WebStylesMotionValue(x: s[at], y: s[at+1], z: s[at+2], w: s[at+3], oklab: s[at+4]!=0.0)
+fn web_styles_motion_anim_curve(curves: Slice[f64], at: u32) -> WebStylesMotionCurve:
+	return WebStylesMotionCurve(x1: curves[at+3], y1: curves[at+4], x2: curves[at+5], y2: curves[at+6], kind: web_styles_motion_anim_index(curves[at]), count: web_styles_motion_anim_index(curves[at+1]), position: web_styles_motion_anim_index(curves[at+2]))
+fn web_styles_motion_anim_check_curve(curves: Slice[f64], at: u32) -> u32:
+	let c=web_styles_motion_anim_curve(curves:, at:)
+	let len=2*web_styles_motion_anim_index(curves[at+7])
+	let e=web_styles_motion_easing_validate(c:, stops: curves.tail(at+8).take(len))
 	if e!=0: return 100+e
 	return 0
-fn motion_anim_find(values: Slice[f64], first,n,p: u32) -> u32:
+fn web_styles_motion_anim_find(values: Slice[f64], first,n,p: u32) -> u32:
 	for j in 0..<n:
 		let at=first+j*6
-		if motion_anim_index(values[at])==p: return at
-	return MOTION_NONE
-fn motion_animation_keyframe_axis_tags(values: Slice[f64], edit dst: Slice[u32]) -> u32:
+		if web_styles_motion_anim_index(values[at])==p: return at
+	return WEB_STYLES_MOTION_NONE
+fn web_styles_motion_animation_keyframe_axis_tags(values: Slice[f64], edit dst: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let n=values.len/6
-	if n>dst.len or values.len%6!=0: return MOTION_NONE
+	if n>dst.len or values.len%6!=0: return WEB_STYLES_MOTION_NONE
 	var count=0
 	for j in 0..<n:
 		let at=j*6
 		if values[at]==26.0:
-			let tag=motion_value_axis_tag(motion_anim_value(s: values, at: at+1))
+			let tag=web_styles_motion_value_axis_tag(web_styles_motion_anim_value(s: values, at: at+1))
 			var index=count
 			while index>0 and dst[index-1]>tag:
 				dst[index]=dst[index-1]
@@ -60,45 +60,45 @@ fn motion_animation_keyframe_axis_tags(values: Slice[f64], edit dst: Slice[u32])
 			dst[index]=tag
 			count+=1
 	return count
-fn motion_anim_twice(values: Slice[f64], first,prior,p: u32, v: MotionValue) -> bool:
+fn web_styles_motion_anim_twice(values: Slice[f64], first,prior,p: u32, v: WebStylesMotionValue) -> bool:
 	for i in 0..<prior:
 		let at=first+6*i
-		if motion_anim_index(values[at])==p:
+		if web_styles_motion_anim_index(values[at])==p:
 			if p!=26: return true
-			if motion_value_axis_tag(motion_anim_value(s: values, at: at+1))==motion_value_axis_tag(v): return true
+			if web_styles_motion_value_axis_tag(web_styles_motion_anim_value(s: values, at: at+1))==web_styles_motion_value_axis_tag(v): return true
 	return false
-fn motion_keyframes_validate(frames,values,curves: Slice[f64]) -> u32:
+fn web_styles_motion_keyframes_validate(frames,values,curves: Slice[f64]) -> u32:
 	facets no_gc, fuel
 	let count=frames.len/5
-	if count>MOTION_ANIMATION_MAX_KEYFRAMES: return 2
+	if count>WEB_STYLES_MOTION_ANIMATION_MAX_KEYFRAMES: return 2
 	var last=0.0
 	var axes: FixedArray[u32, 34]=fixed_new()
 	var tags: FixedArray[u32, 34]=fixed_new()
 	var axis_count=0
 	for i in 0..<count:
 		let offset=frames[i*5]
-		if not motion_finite(offset): return 23
+		if not web_styles_motion_finite(offset): return 23
 		if offset<0.0 or offset>1.0: return 8
 		if offset<last: return 9
 		last=offset
-		let curve=motion_anim_index(frames[i*5+1])
+		let curve=web_styles_motion_anim_index(frames[i*5+1])
 		if curve!=0:
-			let e=motion_anim_check_curve(curves:, at: curve)
+			let e=web_styles_motion_anim_check_curve(curves:, at: curve)
 			if e!=0: return e
-		let first=motion_anim_index(frames[i*5+2])
-		let n=motion_anim_index(frames[i*5+3])
-		let dark=motion_anim_index(frames[i*5+4])
-		if n>MOTION_ANIMATION_MAX_VALUES: return 3
+		let first=web_styles_motion_anim_index(frames[i*5+2])
+		let n=web_styles_motion_anim_index(frames[i*5+3])
+		let dark=web_styles_motion_anim_index(frames[i*5+4])
+		if n>WEB_STYLES_MOTION_ANIMATION_MAX_VALUES: return 3
 		for j in 0..<n:
 			let at=first+j*6
-			let p=motion_anim_index(values[at])
-			let v=motion_anim_value(s: values, at: at+1)
-			if motion_anim_twice(values:, first:, prior: j, p:, v:): return 30+p
-			if not motion_value_is_finite(v): return 24
-			if not motion_value_fits(v:, p:): return 10
-			if p==22 and motion_anim_find(values:, first:, n:, p: 23)==MOTION_NONE: return 12
-			if p==23 and motion_anim_find(values:, first:, n:, p: 22)==MOTION_NONE: return 12
-		let size=motion_animation_keyframe_axis_tags(values: values.tail(first).take(n*6), edit dst: tags.as_mut_slice())
+			let p=web_styles_motion_anim_index(values[at])
+			let v=web_styles_motion_anim_value(s: values, at: at+1)
+			if web_styles_motion_anim_twice(values:, first:, prior: j, p:, v:): return 30+p
+			if not web_styles_motion_value_is_finite(v): return 24
+			if not web_styles_motion_value_fits(v:, p:): return 10
+			if p==22 and web_styles_motion_anim_find(values:, first:, n:, p: 23)==WEB_STYLES_MOTION_NONE: return 12
+			if p==23 and web_styles_motion_anim_find(values:, first:, n:, p: 22)==WEB_STYLES_MOTION_NONE: return 12
+		let size=web_styles_motion_animation_keyframe_axis_tags(values: values.tail(first).take(n*6), edit dst: tags.as_mut_slice())
 		if size!=0:
 			if axis_count!=0 and axis_count!=size: return 14
 			for j in 0..<size:
@@ -108,35 +108,35 @@ fn motion_keyframes_validate(frames,values,curves: Slice[f64]) -> u32:
 		let tail=first+6*n
 		for j in 0..<dark:
 			let at=tail+j*6
-			let p=motion_anim_index(values[at])
-			if not motion_property_is_color(p) or motion_anim_find(values:, first:, n:, p:)==MOTION_NONE: return 60+p
-			if motion_anim_find(values:, first: tail, n: j, p:)!=MOTION_NONE: return 30+p
-			if not motion_value_is_finite(motion_anim_value(s: values, at: at+1)): return 24
+			let p=web_styles_motion_anim_index(values[at])
+			if not web_styles_motion_property_is_color(p) or web_styles_motion_anim_find(values:, first:, n:, p:)==WEB_STYLES_MOTION_NONE: return 60+p
+			if web_styles_motion_anim_find(values:, first: tail, n: j, p:)!=WEB_STYLES_MOTION_NONE: return 30+p
+			if not web_styles_motion_value_is_finite(web_styles_motion_anim_value(s: values, at: at+1)): return 24
 	return 0
-fn motion_animation_validate(a: MotionAnimation, frames,values,curves: Slice[f64]) -> u32:
+fn web_styles_motion_animation_validate(a: WebStylesMotionAnimation, frames,values,curves: Slice[f64]) -> u32:
 	facets no_gc, fuel
-	if not motion_finite(a.duration): return 20
-	if not motion_finite(a.delay): return 21
+	if not web_styles_motion_finite(a.duration): return 20
+	if not web_styles_motion_finite(a.delay): return 21
 	if a.iterations!=a.iterations: return 22
 	if a.duration<0.0: return 6
 	if a.iterations<0.0: return 7
-	let e=motion_anim_check_curve(curves:, at: 0)
+	let e=web_styles_motion_anim_check_curve(curves:, at: 0)
 	if e!=0: return e
-	return motion_keyframes_validate(frames:, values:, curves:)
-const MOTION_ANIM_DIRECTIONS: Slice[u8]=b"\x06normal\x07reverse\x09alternate\x11alternate-reverse"
-const MOTION_ANIM_FILLS: Slice[u8]=b"\x04none\x08forwards\x09backwards\x04both"
-const MOTION_ANIM_PLAY: Slice[u8]=b"\x07running\x06paused"
-const MOTION_ANIM_RESERVED: Slice[u8]=b"\x07initial\x07inherit\x05unset\x06revert\x0crevert-layer\x07default"
-fn motion_animation_parse_is_easing(s: Slice[u8]) -> bool:
+	return web_styles_motion_keyframes_validate(frames:, values:, curves:)
+const WEB_STYLES_MOTION_ANIM_DIRECTIONS: Slice[u8]=b"\x06normal\x07reverse\x09alternate\x11alternate-reverse"
+const WEB_STYLES_MOTION_ANIM_FILLS: Slice[u8]=b"\x04none\x08forwards\x09backwards\x04both"
+const WEB_STYLES_MOTION_ANIM_PLAY: Slice[u8]=b"\x07running\x06paused"
+const WEB_STYLES_MOTION_ANIM_RESERVED: Slice[u8]=b"\x07initial\x07inherit\x05unset\x06revert\x0crevert-layer\x07default"
+fn web_styles_motion_animation_parse_is_easing(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if not web_styles_num_utf8(s): return false
-	return motion_word_is_easing(s) or (s.len>=7 and motion_equal_ascii(a: s.take(7), b: b"spring("))
-fn motion_anim_count(s: Slice[u8]) -> MotionNumber:
-	if motion_equal_ascii(a: s, b: b"infinite"): return motion_result(f64_from_bits(0x7ff0000000000000))
-	let n=motion_word_number(s)
+	return web_styles_motion_word_is_easing(s) or (s.len>=7 and web_styles_motion_equal_ascii(a: s.take(7), b: b"spring("))
+fn web_styles_motion_anim_count(s: Slice[u8]) -> WebStylesMotionNumber:
+	if web_styles_motion_equal_ascii(a: s, b: b"infinite"): return web_styles_motion_result(f64_from_bits(0x7ff0000000000000))
+	let n=web_styles_motion_word_number(s)
 	if n.present and n.value>=0.0: return n
-	return motion_no_number()
-fn motion_anim_ident(s: Slice[u8]) -> bool:
+	return web_styles_motion_no_number()
+fn web_styles_motion_anim_ident(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if s.len==0: return false
 	let first=s[0]
@@ -144,10 +144,10 @@ fn motion_anim_ident(s: Slice[u8]) -> bool:
 	if first>=48 and first<=57: return false
 	if first==45 and (s.len==1 or (s[1]>=48 and s[1]<=57)): return false
 	for i in 0..<s.len:
-		let c=motion_fold(s[i])
+		let c=web_styles_motion_fold(s[i])
 		if c!=45 and c!=95 and (c<97 or c>122) and (c<48 or c>57): return false
-	return motion_word_lookup(word: s, table: MOTION_ANIM_RESERVED)==MOTION_NONE
-fn motion_anim_held(s: Slice[u8]) -> MotionSpan:
+	return web_styles_motion_word_lookup(word: s, table: WEB_STYLES_MOTION_ANIM_RESERVED)==WEB_STYLES_MOTION_NONE
+fn web_styles_motion_anim_held(s: Slice[u8]) -> WebStylesMotionSpan:
 	facets no_gc, fuel
 	var start=0
 	var end=s.len
@@ -155,10 +155,10 @@ fn motion_anim_held(s: Slice[u8]) -> MotionSpan:
 		start+=1
 	while start<end and (s[end-1]==39 or s[end-1]==34):
 		end-=1
-	return MotionSpan(first: start, count: end-start)
-fn motion_slots_unpack(state: u32) -> MotionSlots:
-	return MotionSlots(times: as_u8(state&255), eased: (state&256)!=0, counted: (state&512)!=0, directed: (state&1024)!=0, filled: (state&2048)!=0, stated: (state&4096)!=0, named: (state&8192)!=0)
-fn motion_slots_fill(state,role: u32) -> u32:
+	return WebStylesMotionSpan(first: start, count: end-start)
+fn web_styles_motion_slots_unpack(state: u32) -> WebStylesMotionSlots:
+	return WebStylesMotionSlots(times: as_u8(state&255), eased: (state&256)!=0, counted: (state&512)!=0, directed: (state&1024)!=0, filled: (state&2048)!=0, stated: (state&4096)!=0, named: (state&8192)!=0)
+fn web_styles_motion_slots_fill(state,role: u32) -> u32:
 	let bits=state&16383
 	if role==0:
 		let times=bits&255
@@ -169,76 +169,76 @@ fn motion_slots_fill(state,role: u32) -> u32:
 	let mask=1<<(role+7)
 	if (bits&mask)!=0: return bits
 	return bits|mask|((role+1)<<24)
-fn motion_slots_take(state: u32, word: Slice[u8]) -> u32:
+fn web_styles_motion_slots_take(state: u32, word: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let bits=state&16383
 	if not web_styles_num_utf8(word): return bits
-	let slots=motion_slots_unpack(bits)
-	if motion_word_time(word).present: return motion_slots_fill(state: bits, role: 0)
-	if motion_word_time_like(word): return bits
-	if not slots.eased and motion_animation_parse_is_easing(word): return motion_slots_fill(state: bits, role: 1)
-	if not slots.counted and motion_anim_count(word).present: return motion_slots_fill(state: bits, role: 2)
-	if not slots.directed and motion_word_lookup(word:, table: MOTION_ANIM_DIRECTIONS)!=MOTION_NONE: return motion_slots_fill(state: bits, role: 3)
-	if not slots.filled and motion_word_lookup(word:, table: MOTION_ANIM_FILLS)!=MOTION_NONE: return motion_slots_fill(state: bits, role: 4)
-	if not slots.stated and motion_word_lookup(word:, table: MOTION_ANIM_PLAY)!=MOTION_NONE: return motion_slots_fill(state: bits, role: 5)
-	if not slots.named and motion_anim_ident(word): return motion_slots_fill(state: bits, role: 6)
+	let slots=web_styles_motion_slots_unpack(bits)
+	if web_styles_motion_word_time(word).present: return web_styles_motion_slots_fill(state: bits, role: 0)
+	if web_styles_motion_word_time_like(word): return bits
+	if not slots.eased and web_styles_motion_animation_parse_is_easing(word): return web_styles_motion_slots_fill(state: bits, role: 1)
+	if not slots.counted and web_styles_motion_anim_count(word).present: return web_styles_motion_slots_fill(state: bits, role: 2)
+	if not slots.directed and web_styles_motion_word_lookup(word:, table: WEB_STYLES_MOTION_ANIM_DIRECTIONS)!=WEB_STYLES_MOTION_NONE: return web_styles_motion_slots_fill(state: bits, role: 3)
+	if not slots.filled and web_styles_motion_word_lookup(word:, table: WEB_STYLES_MOTION_ANIM_FILLS)!=WEB_STYLES_MOTION_NONE: return web_styles_motion_slots_fill(state: bits, role: 4)
+	if not slots.stated and web_styles_motion_word_lookup(word:, table: WEB_STYLES_MOTION_ANIM_PLAY)!=WEB_STYLES_MOTION_NONE: return web_styles_motion_slots_fill(state: bits, role: 5)
+	if not slots.named and web_styles_motion_anim_ident(word): return web_styles_motion_slots_fill(state: bits, role: 6)
 	return bits
-fn motion_anim_only(s: Slice[u8], edit row: Slice[f64]) -> u32:
-	let code=motion_parse_easing(s:, edit dst: row)
+fn web_styles_motion_anim_only(s: Slice[u8], edit row: Slice[f64]) -> u32:
+	let code=web_styles_motion_parse_easing(s:, edit dst: row)
 	if code==4: return 49
 	if code!=0: return code
 	if row[3]==8.0: return 9
 	return 0
-fn motion_anim_assign(role,first: u32, part: Slice[u8], edit row: Slice[f64]) -> u32:
+fn web_styles_motion_anim_assign(role,first: u32, part: Slice[u8], edit row: Slice[f64]) -> u32:
 	if role==0:
-		if not motion_anim_ident(part): return 40
-		let span=motion_anim_held(part)
+		if not web_styles_motion_anim_ident(part): return 40
+		let span=web_styles_motion_anim_held(part)
 		row[0]=u32_to_f64(first+span.first)
 		row[1]=u32_to_f64(span.count)
 		row[8]=0.0
-		if motion_equal_ascii(a: part, b: b"none"): row[8]=1.0
+		if web_styles_motion_equal_ascii(a: part, b: b"none"): row[8]=1.0
 	else if role==1 or role==3:
-		let t=motion_word_time(part)
+		let t=web_styles_motion_word_time(part)
 		if not t.present: return 3
 		if role==1: row[2]=t.value
 		else: row[3]=t.value
-	else if role==2: return motion_anim_only(s: part, edit row: row.tail_mut(6))
+	else if role==2: return web_styles_motion_anim_only(s: part, edit row: row.tail_mut(6))
 	else if role==4:
-		let count=motion_anim_count(part)
+		let count=web_styles_motion_anim_count(part)
 		if not count.present: return 44
 		row[4]=count.value
 	else if role<8:
-		var key=motion_word_lookup(word: part, table: MOTION_ANIM_DIRECTIONS)
-		if role==6: key=motion_word_lookup(word: part, table: MOTION_ANIM_FILLS)
-		else if role==7: key=motion_word_lookup(word: part, table: MOTION_ANIM_PLAY)
-		if key==MOTION_NONE: return 40+role
+		var key=web_styles_motion_word_lookup(word: part, table: WEB_STYLES_MOTION_ANIM_DIRECTIONS)
+		if role==6: key=web_styles_motion_word_lookup(word: part, table: WEB_STYLES_MOTION_ANIM_FILLS)
+		else if role==7: key=web_styles_motion_word_lookup(word: part, table: WEB_STYLES_MOTION_ANIM_PLAY)
+		if key==WEB_STYLES_MOTION_NONE: return 40+role
 		row[role]=u32_to_f64(key)
 	else: return 48
 	return 0
-fn motion_anim_left(part: Slice[u8]) -> u32:
-	if motion_word_time(part).present: return 23
-	if motion_word_time_like(part): return 3
-	if motion_animation_parse_is_easing(part): return 24
-	if motion_anim_count(part).present: return 25
-	if motion_word_lookup(word: part, table: MOTION_ANIM_DIRECTIONS)!=MOTION_NONE: return 26
-	if motion_word_lookup(word: part, table: MOTION_ANIM_FILLS)!=MOTION_NONE: return 27
-	if motion_word_lookup(word: part, table: MOTION_ANIM_PLAY)!=MOTION_NONE: return 28
-	if motion_anim_ident(part): return 29
+fn web_styles_motion_anim_left(part: Slice[u8]) -> u32:
+	if web_styles_motion_word_time(part).present: return 23
+	if web_styles_motion_word_time_like(part): return 3
+	if web_styles_motion_animation_parse_is_easing(part): return 24
+	if web_styles_motion_anim_count(part).present: return 25
+	if web_styles_motion_word_lookup(word: part, table: WEB_STYLES_MOTION_ANIM_DIRECTIONS)!=WEB_STYLES_MOTION_NONE: return 26
+	if web_styles_motion_word_lookup(word: part, table: WEB_STYLES_MOTION_ANIM_FILLS)!=WEB_STYLES_MOTION_NONE: return 27
+	if web_styles_motion_word_lookup(word: part, table: WEB_STYLES_MOTION_ANIM_PLAY)!=WEB_STYLES_MOTION_NONE: return 28
+	if web_styles_motion_anim_ident(part): return 29
 	return 30
-fn motion_anim_accept(edit row: Slice[f64]) -> u32:
-	var a=motion_animation_default()
+fn web_styles_motion_anim_accept(edit row: Slice[f64]) -> u32:
+	var a=web_styles_motion_animation_default()
 	a.duration=row[2]
 	a.delay=row[3]
 	a.iterations=row[4]
 	let empty=row.tail(0).take(0)
-	return motion_animation_validate(a:, frames: empty, values: empty, curves: row.tail(9))
-fn motion_anim_parts(s: Slice[u8], offset: u32, edit row: Slice[f64], edit meta: Slice[u32]) -> u32:
+	return web_styles_motion_animation_validate(a:, frames: empty, values: empty, curves: row.tail(9))
+fn web_styles_motion_anim_parts(s: Slice[u8], offset: u32, edit row: Slice[f64], edit meta: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var positions: FixedArray[u32,16]=fixed_new()
 	var n=0
 	var at=0
 	while true:
-		let end=motion_parse_sep(s:, start: at, sep: 32)
+		let end=web_styles_motion_parse_sep(s:, start: at, sep: 32)
 		if end.first>at:
 			if n==8: return 22
 			positions[2*n]=at
@@ -247,7 +247,7 @@ fn motion_anim_parts(s: Slice[u8], offset: u32, edit row: Slice[f64], edit meta:
 		if end.count==0: break
 		at=end.first+end.count
 	if n==0: return 21
-	if row.len<17: return MOTION_PARSE_SHORT
+	if row.len<17: return WEB_STYLES_MOTION_PARSE_SHORT
 	for j in 0..<17:
 		row[j]=0.0
 	row[4]=1.0
@@ -260,123 +260,123 @@ fn motion_anim_parts(s: Slice[u8], offset: u32, edit row: Slice[f64], edit meta:
 		let len=positions[2*j+1]
 		let part=s.tail(first).take(len)
 		let delay=(state&255)!=0
-		state=motion_slots_take(state:, word: part)
+		state=web_styles_motion_slots_take(state:, word: part)
 		var role=state>>24
 		if role==0:
-			meta[4]=motion_anim_index(row[0])
-			meta[5]=motion_anim_index(row[1])
-			meta[6]=motion_anim_index(row[8])
-			return motion_parse_reason(code: motion_anim_left(part), first: offset+first, count: len, edit meta:)
+			meta[4]=web_styles_motion_anim_index(row[0])
+			meta[5]=web_styles_motion_anim_index(row[1])
+			meta[6]=web_styles_motion_anim_index(row[8])
+			return web_styles_motion_parse_reason(code: web_styles_motion_anim_left(part), first: offset+first, count: len, edit meta:)
 		if role==1 and delay: role=3
 		else if role==7: role=0
 		else if role>=3: role+=1
-		let code=motion_anim_assign(role:, first: offset+first, part:, edit row:)
-		if code!=0: return motion_parse_reason(code:, first: offset+first, count: len, edit meta:)
+		let code=web_styles_motion_anim_assign(role:, first: offset+first, part:, edit row:)
+		if code!=0: return web_styles_motion_parse_reason(code:, first: offset+first, count: len, edit meta:)
 		if role==0:
-			let held=motion_anim_held(part)
-			publish=row[8]==0.0 and not motion_transition_eq(s: part.tail(held.first).take(held.count), t: b"none")
-	let check=motion_anim_accept(edit row:)
+			let held=web_styles_motion_anim_held(part)
+			publish=row[8]==0.0 and not web_styles_motion_transition_eq(s: part.tail(held.first).take(held.count), t: b"none")
+	let check=web_styles_motion_anim_accept(edit row:)
 	if check!=0: return 100+check
 	if not publish: return 31
 	return 0
-fn motion_animations_parse(s: Slice[u8], linked: bool, edit rows: Slice[f64], edit meta: Slice[u32]) -> u32:
+fn web_styles_motion_animations_parse(s: Slice[u8], linked: bool, edit rows: Slice[f64], edit meta: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	if meta.len<9: return MOTION_PARSE_SHORT
+	if meta.len<9: return WEB_STYLES_MOTION_PARSE_SHORT
 	for i in 0..<9:
 		meta[i]=0
 	if not linked: return 20
-	if not web_styles_num_utf8(s): return MOTION_NONE
-	let span=motion_parse_trim(s)
+	if not web_styles_num_utf8(s): return WEB_STYLES_MOTION_NONE
+	let span=web_styles_motion_parse_trim(s)
 	let text=s.tail(span.first).take(span.count)
-	if text.len==0 or motion_equal_ascii(a: text, b: b"none"): return 0
+	if text.len==0 or web_styles_motion_equal_ascii(a: text, b: b"none"): return 0
 	var at=0
 	var n=0
 	var used=0
 	while true:
-		let edge=motion_parse_sep(s: text, start: at, sep: 44)
-		let decl=motion_parse_trim(text.tail(at).take(edge.first-at))
+		let edge=web_styles_motion_parse_sep(s: text, start: at, sep: 44)
+		let decl=web_styles_motion_parse_trim(text.tail(at).take(edge.first-at))
 		let off=span.first+at+decl.first
 		meta[2]=off
 		meta[3]=decl.count
-		let code=motion_anim_parts(s: s.tail(off).take(decl.count), offset: off, edit row: rows.tail_mut(used), edit meta:)
-		if code==21: return motion_parse_reason(code:, first: span.first, count: span.count, edit meta:)
+		let code=web_styles_motion_anim_parts(s: s.tail(off).take(decl.count), offset: off, edit row: rows.tail_mut(used), edit meta:)
+		if code==21: return web_styles_motion_parse_reason(code:, first: span.first, count: span.count, edit meta:)
 		if code!=0 and code!=31: return code
 		if code==0:
 			n+=1
-			if n<=8: used+=17+2*motion_anim_index(rows[used+16])
+			if n<=8: used+=17+2*web_styles_motion_anim_index(rows[used+16])
 		if edge.count==0: break
 		at=edge.first+edge.count
 	if n>8: return 101
 	meta[7]=n
 	meta[8]=used
 	return 0
-const MOTION_EASING_MAX_LINEAR_STOPS: u32=64
-fn motion_result(x: f64) -> MotionNumber:
-	return MotionNumber(value: x, present: true)
-fn motion_easing_validate(c: MotionCurve, stops: Slice[f64]) -> u32:
+const WEB_STYLES_MOTION_EASING_MAX_LINEAR_STOPS: u32=64
+fn web_styles_motion_result(x: f64) -> WebStylesMotionNumber:
+	return WebStylesMotionNumber(value: x, present: true)
+fn web_styles_motion_easing_validate(c: WebStylesMotionCurve, stops: Slice[f64]) -> u32:
 	if c.kind<=4: return 0
 	if c.kind==5:
-		if not motion_finite(c.x1) or not motion_finite(c.y1) or not motion_finite(c.x2) or not motion_finite(c.y2): return 1
+		if not web_styles_motion_finite(c.x1) or not web_styles_motion_finite(c.y1) or not web_styles_motion_finite(c.x2) or not web_styles_motion_finite(c.y2): return 1
 		if c.x1<0.0 or c.x1>1.0 or c.x2<0.0 or c.x2>1.0: return 2
 		return 0
 	if c.kind==6:
 		if c.count==0: return 3
 		if c.count==1 and c.position==2: return 4
-		if c.count>65535 or c.position>=4: return MOTION_NONE
+		if c.count>65535 or c.position>=4: return WEB_STYLES_MOTION_NONE
 		return 0
-	if c.kind!=7 or stops.len%2!=0: return MOTION_NONE
+	if c.kind!=7 or stops.len%2!=0: return WEB_STYLES_MOTION_NONE
 	if stops.len<4: return 5
 	let n=stops.len/2
-	if n>MOTION_EASING_MAX_LINEAR_STOPS: return 8
+	if n>WEB_STYLES_MOTION_EASING_MAX_LINEAR_STOPS: return 8
 	var last=0.0
 	for i in 0..<n:
 		let x=stops[2*i]
 		let y=stops[2*i+1]
-		if not motion_finite(x) or not motion_finite(y): return 1
+		if not web_styles_motion_finite(x) or not web_styles_motion_finite(y): return 1
 		if x<0.0 or x>1.0: return 7
 		if x<last: return 6
 		last=x
 	return 0
-fn motion_finite(x: f64) -> bool:
+fn web_styles_motion_finite(x: f64) -> bool:
 	return (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000
-const MOTION_WORD_EASING_KEYWORDS: Slice[u8]=b"\x06linear\x04ease\x07ease-in\x08ease-out\x0bease-in-out\x0astep-start\x08step-end"
-const MOTION_PARSE_EASING_FUNCTIONS: Slice[u8]=b"\x0ccubic-bezier\x05steps\x06linear\x0d-exact-spring"
-fn motion_fold(c: u8) -> u32:
+const WEB_STYLES_MOTION_WORD_EASING_KEYWORDS: Slice[u8]=b"\x06linear\x04ease\x07ease-in\x08ease-out\x0bease-in-out\x0astep-start\x08step-end"
+const WEB_STYLES_MOTION_PARSE_EASING_FUNCTIONS: Slice[u8]=b"\x0ccubic-bezier\x05steps\x06linear\x0d-exact-spring"
+fn web_styles_motion_fold(c: u8) -> u32:
 	let n=as_u32(c)
 	if n>=65 and n<=90: return n+32
 	return n
-fn motion_equal_ascii(a, b: Slice[u8]) -> bool:
+fn web_styles_motion_equal_ascii(a, b: Slice[u8]) -> bool:
 	if a.len!=b.len: return false
 	for i in 0..<a.len:
-		if motion_fold(a[i])!=motion_fold(b[i]): return false
+		if web_styles_motion_fold(a[i])!=web_styles_motion_fold(b[i]): return false
 	return true
-fn motion_word_is_number(word: Slice[u8]) -> bool:
+fn web_styles_motion_word_is_number(word: Slice[u8]) -> bool:
 	return web_styles_num_is_css_number(word)
-fn motion_no_number() -> MotionNumber:
-	return MotionNumber(value: 0.0, present: false)
-fn motion_word_number(word: Slice[u8]) -> MotionNumber:
+fn web_styles_motion_no_number() -> WebStylesMotionNumber:
+	return WebStylesMotionNumber(value: 0.0, present: false)
+fn web_styles_motion_word_number(word: Slice[u8]) -> WebStylesMotionNumber:
 	// CSS accepts overflowing syntax. The enclosing grammar decides whether
 	// infinity is a valid value and which diagnostic names the original word.
-	if not motion_word_is_number(word): return motion_no_number()
+	if not web_styles_motion_word_is_number(word): return web_styles_motion_no_number()
 	let d=web_styles_num_parse_f64(word)
-	return MotionNumber(value: f64_from_bits(d.bits), present: d.status==0)
-fn motion_word_strip_unit(word, suffix: Slice[u8]) -> i64:
+	return WebStylesMotionNumber(value: f64_from_bits(d.bits), present: d.status==0)
+fn web_styles_motion_word_strip_unit(word, suffix: Slice[u8]) -> i64:
 	if suffix.len>word.len or not web_styles_num_utf8(word) or not web_styles_num_utf8(suffix): return -1
 	let at=word.len-suffix.len
 	let tail=word.tail(at)
-	if motion_equal_ascii(a: tail, b: suffix): return as_i64(at)
+	if web_styles_motion_equal_ascii(a: tail, b: suffix): return as_i64(at)
 	return -1
-fn motion_word_time(word: Slice[u8]) -> MotionNumber:
-	let ms=motion_word_strip_unit(word:, suffix: b"ms")
+fn web_styles_motion_word_time(word: Slice[u8]) -> WebStylesMotionNumber:
+	let ms=web_styles_motion_word_strip_unit(word:, suffix: b"ms")
 	if ms>=0:
-		let n=motion_word_number(word.take(as_u32(ms)))
-		return MotionNumber(value: n.value*0.001, present: n.present)
-	let s=motion_word_strip_unit(word:, suffix: b"s")
-	if s<0: return motion_no_number()
-	return motion_word_number(word.take(as_u32(s)))
-fn motion_word_time_like(word: Slice[u8]) -> bool:
-	var end=motion_word_strip_unit(word:, suffix: b"ms")
-	if end<0: end=motion_word_strip_unit(word:, suffix: b"s")
+		let n=web_styles_motion_word_number(word.take(as_u32(ms)))
+		return WebStylesMotionNumber(value: n.value*0.001, present: n.present)
+	let s=web_styles_motion_word_strip_unit(word:, suffix: b"s")
+	if s<0: return web_styles_motion_no_number()
+	return web_styles_motion_word_number(word.take(as_u32(s)))
+fn web_styles_motion_word_time_like(word: Slice[u8]) -> bool:
+	var end=web_styles_motion_word_strip_unit(word:, suffix: b"ms")
+	if end<0: end=web_styles_motion_word_strip_unit(word:, suffix: b"s")
 	if end<=0: return false
 	let n=as_u32(end)
 	var start=0
@@ -384,7 +384,7 @@ fn motion_word_time_like(word: Slice[u8]) -> bool:
 	if start<n and word[start]==46: start+=1
 	if start>=n: return false
 	return word[start]>=48 and word[start]<=57
-fn motion_word_lookup(word, table: Slice[u8]) -> u32:
+fn web_styles_motion_word_lookup(word, table: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var at=0
 	var index=0
@@ -392,50 +392,50 @@ fn motion_word_lookup(word, table: Slice[u8]) -> u32:
 		let n=as_u32(table[at])
 		at+=1
 		let tail=table.tail(at)
-		if n>tail.len: return MOTION_NONE
-		if motion_equal_ascii(a: word, b: tail.take(n)): return index
+		if n>tail.len: return WEB_STYLES_MOTION_NONE
+		if web_styles_motion_equal_ascii(a: word, b: tail.take(n)): return index
 		at+=n
 		index+=1
-	return MOTION_NONE
-fn motion_word_easing_call(word: Slice[u8]) -> u32:
+	return WEB_STYLES_MOTION_NONE
+fn web_styles_motion_word_easing_call(word: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if not web_styles_num_utf8(word): return MOTION_NONE
+	if not web_styles_num_utf8(word): return WEB_STYLES_MOTION_NONE
 	for i in 0..<word.len:
 		if word[i]==40:
-			return motion_word_lookup(word: word.take(i), table: MOTION_PARSE_EASING_FUNCTIONS)
-	return MOTION_NONE
-fn motion_word_is_easing(word: Slice[u8]) -> bool:
+			return web_styles_motion_word_lookup(word: word.take(i), table: WEB_STYLES_MOTION_PARSE_EASING_FUNCTIONS)
+	return WEB_STYLES_MOTION_NONE
+fn web_styles_motion_word_is_easing(word: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if motion_word_lookup(word:, table: MOTION_WORD_EASING_KEYWORDS)!=MOTION_NONE: return true
-	return motion_word_easing_call(word)!=MOTION_NONE
-fn motion_property_is_color(p: u32) -> bool:
+	if web_styles_motion_word_lookup(word:, table: WEB_STYLES_MOTION_WORD_EASING_KEYWORDS)!=WEB_STYLES_MOTION_NONE: return true
+	return web_styles_motion_word_easing_call(word)!=WEB_STYLES_MOTION_NONE
+fn web_styles_motion_property_is_color(p: u32) -> bool:
 	return (p>=7 and p<=10) or (p>=17 and p<=21) or p==23
-fn motion_property_components(p: u32) -> u32:
-	if p==0 or p==27 or motion_property_is_color(p): return 4
+fn web_styles_motion_property_components(p: u32) -> u32:
+	if p==0 or p==27 or web_styles_motion_property_is_color(p): return 4
 	if p==22 or p==26: return 3
 	return 1
-fn motion_tag_word(x: f64) -> u32:
+fn web_styles_motion_tag_word(x: f64) -> u32:
 	if x!=x or x<=0.0: return 0
 	if x>=4294967295.0: return 65535
 	return as_u32(f64_to_js_i32(x))&65535
-fn motion_value_axis_tag(v: MotionValue) -> u32:
-	return (motion_tag_word(v.y)<<16)|motion_tag_word(v.z)
-fn motion_value_is_finite(v: MotionValue) -> bool:
-	return motion_finite(v.x) and motion_finite(v.y) and motion_finite(v.z) and motion_finite(v.w)
-fn motion_value_fits(v: MotionValue, p: u32) -> bool:
-	let n=motion_property_components(p)
+fn web_styles_motion_value_axis_tag(v: WebStylesMotionValue) -> u32:
+	return (web_styles_motion_tag_word(v.y)<<16)|web_styles_motion_tag_word(v.z)
+fn web_styles_motion_value_is_finite(v: WebStylesMotionValue) -> bool:
+	return web_styles_motion_finite(v.x) and web_styles_motion_finite(v.y) and web_styles_motion_finite(v.z) and web_styles_motion_finite(v.w)
+fn web_styles_motion_value_fits(v: WebStylesMotionValue, p: u32) -> bool:
+	let n=web_styles_motion_property_components(p)
 	if n==4: return true
 	if n==3: return v.w==0.0
 	return v.y==0.0 and v.z==0.0 and v.w==0.0
-fn motion_spring_config_default() -> MotionSpringConfig:
-	return MotionSpringConfig(stiffness: 100.0, damping: 10.0, mass: 1.0)
-const MOTION_PARSE_POSITIONS: Slice[u8]=b"\x08jump-end\x03end\x0ajump-start\x05start\x09jump-none\x09jump-both"
-const MOTION_PARSE_SHORT: u32=4294967294
-fn motion_parse_space(c: u32) -> bool:
+fn web_styles_motion_spring_config_default() -> WebStylesMotionSpringConfig:
+	return WebStylesMotionSpringConfig(stiffness: 100.0, damping: 10.0, mass: 1.0)
+const WEB_STYLES_MOTION_PARSE_POSITIONS: Slice[u8]=b"\x08jump-end\x03end\x0ajump-start\x05start\x09jump-none\x09jump-both"
+const WEB_STYLES_MOTION_PARSE_SHORT: u32=4294967294
+fn web_styles_motion_parse_space(c: u32) -> bool:
 	if c==32 or (c>=9 and c<=13) or c==133 or c==160: return true
 	if c==5760 or (c>=8192 and c<=8202): return true
 	return c==8232 or c==8233 or c==8239 or c==8287 or c==12288
-fn motion_parse_trim(s: Slice[u8]) -> MotionSpan:
+fn web_styles_motion_parse_trim(s: Slice[u8]) -> WebStylesMotionSpan:
 	facets no_gc, fuel
 	var first=s.len
 	var end=s.len
@@ -443,12 +443,12 @@ fn motion_parse_trim(s: Slice[u8]) -> MotionSpan:
 	while at<s.len:
 		let x=base_scalar(s:, at:)
 		let next=as_u32(x>>32)
-		if not motion_parse_space(as_u32(x)):
+		if not web_styles_motion_parse_space(as_u32(x)):
 			if first==s.len: first=at
 			end=next
 		at=next
-	return MotionSpan(first:, count: end-first)
-fn motion_parse_sep(s: Slice[u8], start,sep: u32) -> MotionSpan:
+	return WebStylesMotionSpan(first:, count: end-first)
+fn web_styles_motion_parse_sep(s: Slice[u8], start,sep: u32) -> WebStylesMotionSpan:
 	facets no_gc, fuel
 	var depth=as_i64(0)
 	var at=start
@@ -459,21 +459,21 @@ fn motion_parse_sep(s: Slice[u8], start,sep: u32) -> MotionSpan:
 		if c==40: depth+=1
 		else if c==41: depth-=1
 		else if depth==0 and (c==sep or (sep==32 and (c==9 or c==10 or c==12 or c==13))):
-			return MotionSpan(first: at, count: next-at)
+			return WebStylesMotionSpan(first: at, count: next-at)
 		at=next
-	return MotionSpan(first: s.len, count: 0)
-fn motion_parse_count(s: Slice[u8]) -> u32:
+	return WebStylesMotionSpan(first: s.len, count: 0)
+fn web_styles_motion_parse_count(s: Slice[u8]) -> u32:
 	var n=0
 	var start=0
 	if s.len>0 and s[0]==43: start=1
-	if start==s.len: return MOTION_NONE
+	if start==s.len: return WEB_STYLES_MOTION_NONE
 	for i in start..<s.len:
 		let c=as_u32(s[i])
-		if c<48 or c>57: return MOTION_NONE
+		if c<48 or c>57: return WEB_STYLES_MOTION_NONE
 		n=n*10+c-48
-		if n>65535: return MOTION_NONE
+		if n>65535: return WEB_STYLES_MOTION_NONE
 	return n
-fn motion_parse_stop(s: Slice[u8], base: u32, edit dst: Slice[f64]) -> u32:
+fn web_styles_motion_parse_stop(s: Slice[u8], base: u32, edit dst: Slice[f64]) -> u32:
 	facets no_gc, fuel
 	var fields=0
 	var value=0.0
@@ -482,31 +482,31 @@ fn motion_parse_stop(s: Slice[u8], base: u32, edit dst: Slice[f64]) -> u32:
 		let start=at
 		while at<s.len:
 			let x=base_scalar(s:, at:)
-			if motion_parse_space(as_u32(x)): break
+			if web_styles_motion_parse_space(as_u32(x)): break
 			at=as_u32(x>>32)
 		if at>start:
 			let part=s.tail(start).take(at-start)
 			if fields==0:
-				let y=motion_word_number(part)
+				let y=web_styles_motion_word_number(part)
 				if not y.present: return 0
 				value=y.value
 			else:
 				if fields>2 or part[part.len-1]!=37: return 0
-				let x=motion_word_number(part.take(part.len-1))
+				let x=web_styles_motion_word_number(part.take(part.len-1))
 				if not x.present: return 0
 				let p=base+2*(fields-1)
-				if p>=dst.len or dst.len-p<2: return MOTION_PARSE_SHORT
+				if p>=dst.len or dst.len-p<2: return WEB_STYLES_MOTION_PARSE_SHORT
 				dst[p]=x.value/100.0
 				dst[p+1]=value
 			fields+=1
 		if at<s.len: at=as_u32(base_scalar(s:, at:)>>32)
 	if fields==0: return 0
 	if fields>1: return fields-1
-	if base>=dst.len or dst.len-base<2: return MOTION_PARSE_SHORT
+	if base>=dst.len or dst.len-base<2: return WEB_STYLES_MOTION_PARSE_SHORT
 	dst[base]=f64_from_bits(0x7ff8000000000000)
 	dst[base+1]=value
 	return 1
-fn motion_parse_fill(n: u32, edit dst: Slice[f64]) -> unit:
+fn web_styles_motion_parse_fill(n: u32, edit dst: Slice[f64]) -> unit:
 	if dst[11]!=dst[11]: dst[11]=0.0
 	let last=11+2*(n-1)
 	if dst[last]!=dst[last]: dst[last]=1.0
@@ -523,56 +523,56 @@ fn motion_parse_fill(n: u32, edit dst: Slice[f64]) -> unit:
 			for j in anchor+1..<i:
 				dst[11+2*j]=prev+(x-prev)*u32_to_f64(j-anchor)/width
 			anchor=i
-fn motion_parse_easing(s: Slice[u8], edit dst: Slice[f64]) -> u32:
+fn web_styles_motion_parse_easing(s: Slice[u8], edit dst: Slice[f64]) -> u32:
 	facets no_gc, fuel
-	if not web_styles_num_utf8(s): return MOTION_NONE
-	if dst.len<11: return MOTION_PARSE_SHORT
+	if not web_styles_num_utf8(s): return WEB_STYLES_MOTION_NONE
+	if dst.len<11: return WEB_STYLES_MOTION_PARSE_SHORT
 	for i in 3..<11:
 		dst[i]=0.0
-	let key=motion_word_lookup(word: s, table: MOTION_WORD_EASING_KEYWORDS)
-	if key!=MOTION_NONE:
+	let key=web_styles_motion_word_lookup(word: s, table: WEB_STYLES_MOTION_WORD_EASING_KEYWORDS)
+	if key!=WEB_STYLES_MOTION_NONE:
 		if key<=4: dst[3]=u32_to_f64(key)
 		else:
 			dst[3]=6.0
 			dst[4]=1.0
 			dst[5]=u32_to_f64(key-5)
 		return 0
-	let fun=motion_word_easing_call(s)
-	if fun==MOTION_NONE or s.len==0 or s[s.len-1]!=41: return 4
+	let fun=web_styles_motion_word_easing_call(s)
+	if fun==WEB_STYLES_MOTION_NONE or s.len==0 or s[s.len-1]!=41: return 4
 	let bad=10+fun
 	var start=0
 	while start<s.len and s[start]!=40:
 		start+=1
 	let inner=s.tail(start+1).take(s.len-start-2)
-	let body=motion_parse_trim(inner)
+	let body=web_styles_motion_parse_trim(inner)
 	var n=0
 	var written=0
 	var at=0
 	if body.count>0:
 		while true:
-			let edge=motion_parse_sep(s: inner, start: at, sep: 44)
-			let span=motion_parse_trim(inner.tail(at).take(edge.first-at))
+			let edge=web_styles_motion_parse_sep(s: inner, start: at, sep: 44)
+			let span=web_styles_motion_parse_trim(inner.tail(at).take(edge.first-at))
 			let arg=inner.tail(at+span.first).take(span.count)
 			if fun==2:
-				let count=motion_parse_stop(s: arg, base: 11+written*2, edit dst:)
+				let count=web_styles_motion_parse_stop(s: arg, base: 11+written*2, edit dst:)
 				if count==0: return bad
-				if count==MOTION_PARSE_SHORT: return MOTION_PARSE_SHORT
+				if count==WEB_STYLES_MOTION_PARSE_SHORT: return WEB_STYLES_MOTION_PARSE_SHORT
 				written+=count
 			else if fun==1:
 				if n==0:
-					let count=motion_parse_count(arg)
-					if count==MOTION_NONE: return bad
+					let count=web_styles_motion_parse_count(arg)
+					if count==WEB_STYLES_MOTION_NONE: return bad
 					dst[4]=u32_to_f64(count)
 					dst[5]=1.0
 				else if n==1:
-					let pos=motion_word_lookup(word: arg, table: MOTION_PARSE_POSITIONS)
-					if pos==MOTION_NONE: return bad
+					let pos=web_styles_motion_word_lookup(word: arg, table: WEB_STYLES_MOTION_PARSE_POSITIONS)
+					if pos==WEB_STYLES_MOTION_NONE: return bad
 					if pos==2 or pos==3: dst[5]=0.0
 					if pos>=4: dst[5]=u32_to_f64(pos-2)
 				else: return bad
 			else:
 				if n>=4: return bad
-				let x=motion_word_number(arg)
+				let x=web_styles_motion_word_number(arg)
 				if not x.present: return bad
 				dst[6+n]=x.value
 			n+=1
@@ -588,30 +588,30 @@ fn motion_parse_easing(s: Slice[u8], edit dst: Slice[f64]) -> u32:
 		if n<2: return bad
 		dst[3]=7.0
 		dst[10]=u32_to_f64(written)
-		let _=motion_parse_fill(n: written, edit dst:)
+		let _=web_styles_motion_parse_fill(n: written, edit dst:)
 	else:
 		if n==0:
-			let c=motion_spring_config_default()
+			let c=web_styles_motion_spring_config_default()
 			dst[6]=c.stiffness
 			dst[7]=c.damping
 			dst[8]=c.mass
 		else if n!=3: return bad
 		dst[3]=8.0
 	return 0
-fn motion_parse_reason(code,first,count: u32, edit meta: Slice[u32]) -> u32:
+fn web_styles_motion_parse_reason(code,first,count: u32, edit meta: Slice[u32]) -> u32:
 	meta[0]=first
 	meta[1]=count
 	return code
-fn motion_transition_eq(s,t: Slice[u8]) -> bool:
+fn web_styles_motion_transition_eq(s,t: Slice[u8]) -> bool:
 	if s.len!=t.len: return false
 	for i in 0..<s.len:
 		if s[i]!=t[i]: return false
 	return true
-const MOTION_NONE: u32=4294967295
-record MotionSpan:  // owner-relative, end exclusive
+const WEB_STYLES_MOTION_NONE: u32=4294967295
+record WebStylesMotionSpan:  // owner-relative, end exclusive
 	first: u32
 	count: u32
-record MotionCurve:  // MotionEasing ordinal, stop pairs borrowed separately
+record WebStylesMotionCurve:  // MotionEasing ordinal, stop pairs borrowed separately
 	x1: f64
 	y1: f64
 	x2: f64
@@ -619,13 +619,13 @@ record MotionCurve:  // MotionEasing ordinal, stop pairs borrowed separately
 	kind: u32
 	count: u32
 	position: u32
-record MotionNumber:
+record WebStylesMotionNumber:
 	value: f64
 	present: bool
-record MotionKeyframes:
-	item0: MotionSpan  // Arc[[Keyframe]]
-record MotionAnimation:
-	name: MotionSpan  // String
+record WebStylesMotionKeyframes:
+	item0: WebStylesMotionSpan  // Arc[[Keyframe]]
+record WebStylesMotionAnimation:
+	name: WebStylesMotionSpan  // String
 	duration: f64
 	delay: f64
 	easing: u32  // Easing
@@ -633,8 +633,8 @@ record MotionAnimation:
 	direction: u32  // Direction
 	fill: u32  // FillMode
 	paused: bool
-	keyframes: MotionKeyframes
-record MotionSlots:
+	keyframes: WebStylesMotionKeyframes
+record WebStylesMotionSlots:
 	times: u8
 	eased: bool
 	counted: bool
@@ -642,13 +642,13 @@ record MotionSlots:
 	filled: bool
 	stated: bool
 	named: bool
-record MotionValue:
+record WebStylesMotionValue:
 	x: f64
 	y: f64
 	z: f64
 	w: f64
 	oklab: bool
-record MotionSpringConfig:
+record WebStylesMotionSpringConfig:
 	stiffness: f64
 	damping: f64
 	mass: f64
