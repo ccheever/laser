@@ -28,7 +28,7 @@ adapt = oracle / "adapter"
 entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine","engine_first_frame","engine_schedule","engine_clock","engine_animate","engine_timeline","engine_path","engine_played","engine_hold","gesture_mod","gesture_types","gesture_commit","gesture_program","gesture_dsl","gesture_script","gesture_arena_mod","gesture_arena_step","gesture_reorder_helpers","gesture_reorder_a11y","gesture_reorder_mod","gesture_runtime"]
 module_paths = {k:k.replace("_","/")+".rs" for k in entries}
 module_paths["engine_first_frame"]="engine/first_frame.rs"
-color_math = ["vendor/color/"+f for f in ("common","math","trig")]
+libm = [file.with_suffix("").as_posix() for file in sorted(Path("vendor/base/libm").glob("*.lsrk"))]
 color = ["vendor/color/"+Path(f).stem for f in Path("vendor/color/join").read_text().split()]
 num = ["vendor/num/"+f for f in ("records","decimal","writer","lib","digits","text","utf8")]
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
@@ -174,11 +174,17 @@ def vectors(entry, lib):
         if entry in ("animation","animation_parse"): shutil.copy(oracle/"anim_rows.rs",d)
         src=shutil.copy(oracle/(entry+".rs"),d)
         extras=[]
-        if entry in ["spring","uikit"]:
+        if entry in ["spring","uikit","platform"]:
             libm = lib["libm"]
             extras=["--extern","libm="+str(libm)]
         call("rustc","--edition=2021",src,*extras,*dependencies(lib),"-o",d/("harvest_"+entry))
         raw = call(d/("harvest_"+entry))
+    if entry=="platform":
+        raw,stats=raw.split("PLATFORM")
+        vals=iter(map(int,stats.split()))
+        stage["platform_vs_libm"]={name:dict(different=next(vals),maximum_finite_ulp=next(vals),
+            nonfinite_differences=next(vals)) for name in ("sin","cos","hypot","tan")}
+        assert not list(vals)
     packed=oracle/(entry+".bin.gz")
     if packed.exists():
         assert raw and bytes.fromhex(raw)==gzip.decompress(packed.read_bytes()), "vector drift in "+entry
@@ -206,7 +212,7 @@ def harvest():
     tests = 'const MOTION_VELOCITY_VECTORS: Slice[u8]=b"'+data+'"\n'+(oracle/"velocity.lsrk").read_text()
 
 
-    return {"velocity":tests, **{entry:vectors(entry,lib) for entry in entries[1:] if entry not in ("color_css","animation_schedule","engine_first_frame","engine_schedule","engine_timeline","engine_path","gesture_mod","gesture_arena_step","gesture_reorder_a11y","gesture_reorder_helpers")}}
+    return {"velocity":tests, "platform":vectors("platform",lib), **{entry:vectors(entry,lib) for entry in entries[1:] if entry not in ("color_css","animation_schedule","engine_first_frame","engine_schedule","engine_timeline","engine_path","gesture_mod","gesture_arena_step","gesture_reorder_a11y","gesture_reorder_helpers")}}
 
 
 def verify(src, arch):
@@ -225,7 +231,12 @@ def source(files):
 def build():
     src = d/"motion.lsrk"
     files=[Path(name).with_suffix("").as_posix() for name in Path("join").read_text().splitlines()]
-    assert files==["vendor/base/text"]+num+color+["types","wasm_runtime","engine_index"]+entries
+    assert len(libm)==12
+    vendor=Path("vendor/base")
+    hashes=re.findall(r"^([0-9a-f]{64})  (.+)$",(vendor/"INDEX.md").read_text(),re.M)
+    assert len(hashes)==14 and all(hashlib.sha256((vendor/name).read_bytes()).hexdigest()==h for h,name in hashes)
+    stage["base_snapshot"]="005"
+    assert files==["vendor/base/text"]+libm+num+color+["types","wasm_runtime","engine_index"]+entries
     seen={}
     for name in files:
         for item in re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",source([name]),re.M):
@@ -272,51 +283,34 @@ def replay(body):
              digest(shutil.which("clang")),digest(shutil.which("llvm-ar") or shutil.which("ar"))]
     stage["mutation_context"]=context
     stage["resumed"]={}
+    from isolated import assemble, isolate
+    groups={
+        "color_css":"color", "animation_schedule":"animation", "engine_index":"engine",
+        "engine_first_frame":"engine_clock", "engine_schedule":"engine_clock",
+        "engine_timeline":"engine_animate", "engine_path":"engine_played",
+        "gesture_mod":"gesture_types", "gesture_arena_step":"gesture_arena_mod",
+        "gesture_reorder_a11y":"gesture_reorder_mod", "gesture_reorder_helpers":"gesture_reorder_mod",
+    }
+    def suite(row):
+        entry,label=row[:2]
+        if (entry,label) in (("gesture_arena_mod","hypot"),("gesture_arena_step","tangent")):
+            return "platform"
+        return groups.get(entry,entry)
+    focused={key:isolate(cases[key]) for key in sorted(set(map(suite,mutations)))}
+    stage["controls"]={}
+    def control(key):
+        parts,count=focused[key]
+        src=d/("control_"+key+".lsrk")
+        src.write_text(assemble(parts))
+        result=json.loads(call(laser,"test",src,"--json"))
+        assert result["ok"] and result["arms"]==arms and result["passed"]==count,(key,result)
+        return key,count
+
     def try_refuse(row):
         assert pin.read_text().strip()==report["compiler_pin"], "compiler changed during mutations"
-        entry, label, before, after = row
-        playback=["engine_first_frame","engine_schedule","engine_clock"]
-        playback_deps=["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","animation"]
-        reorder=["gesture_reorder_mod","gesture_reorder_helpers","gesture_reorder_a11y"]
-        deps = {
-            **{e:["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","parse","engine_clock","gesture_mod","gesture_types","gesture_program","gesture_dsl","gesture_commit","gesture_arena_mod","gesture_arena_step"]+[x for x in reorder if x!=e] for e in reorder},
-            **{e:["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","parse","engine_clock","gesture_mod","gesture_types","gesture_program","gesture_dsl",other] for e,other in [("gesture_arena_mod","gesture_arena_step"),("gesture_arena_step","gesture_arena_mod")]},
-            "gesture_script": num+color_math+["velocity","gesture_mod","gesture_types","math"],
-            "gesture_dsl": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","parse","gesture_types","gesture_mod","gesture_program"],
-            "gesture_runtime": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","gesture_types","gesture_mod","gesture_program","gesture_commit"],
-            "gesture_program": num+color+["velocity","word","easing","math","spring","property","gesture_types","gesture_mod"],
-            "gesture_commit": ["vendor/base/text"]+num+["velocity"],
-            "gesture_mod": num+["velocity","gesture_types"],
-            "gesture_types": num+["velocity","gesture_mod"],
-            "engine_hold": playback_deps+["engine_slots","engine_links","engine","engine_first_frame","engine_clock"],
-            "engine_played": playback_deps+["engine_slots","engine_links","engine","engine_path"],
-            "engine_path": playback_deps+["engine_slots","engine_links","engine","engine_played"],
-            "engine_animate": playback_deps+["engine_slots","engine_first_frame","engine_clock","engine_timeline"],
-            "engine_timeline": playback_deps+["engine_slots","engine_first_frame","engine_clock","engine_animate"],
-            **{e:playback_deps+[f for f in playback if f!=e] for e in playback},
-            "velocity": [], "word": num, "math": color_math,
-            "easing": num+["velocity","word"],
-            "spring": num+color_math+entries[:4],
-            "uikit": num+color_math+entries[:5],
-            "property": num+color+["velocity"],
-            "color_css": num+color+["velocity","property","color"],
-            "color": num+color+["velocity","property","color_css"],
-            "path": num+["velocity"],
-            "transition": num+color+["velocity","word","easing","math","spring","property"],
-            "animation": num+color+["velocity","word","easing","math","spring","property","transition","animation_schedule"],
-            "engine_slots": num+color+["velocity","property"],
-            "engine": num+color+["velocity","word","easing","math","spring","property","transition","animation","animation_schedule","engine_slots","engine_links","engine_index"],
-            "engine_index": num+color+["velocity","word","easing","math","spring","property","transition","animation","animation_schedule","engine_slots","engine_links","engine"],
-            "engine_links": num+color+["velocity","word","easing","property"],
-            "animation_parse": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","color_css","color","parse","animation","animation_schedule"],
-            "animation_schedule": num+color+["velocity","word","easing","math","spring","property","transition","animation"],
-            "parse": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition"]
-        }[entry]
-        original=source([entry])
-        assert original.count(before)==1 and before!=after, (entry,label)
-        mutant = d/("mutant_"+entry+"_"+label+".lsrk")
-        replay_case=cases[{"color_css":"color","animation_schedule":"animation","engine_index":"engine","engine_first_frame":"engine_clock","engine_schedule":"engine_clock","engine_timeline":"engine_animate","engine_path":"engine_played","gesture_mod":"gesture_types","gesture_arena_step":"gesture_arena_mod","gesture_reorder_a11y":"gesture_reorder_mod","gesture_reorder_helpers":"gesture_reorder_mod"}.get(entry,entry)]
-        mutant.write_text(source(deps+["types"])+original.replace(before,after)+replay_case)
+        entry,label=row[:2]
+        mutant=d/("mutant_"+entry+"_"+label+".lsrk")
+        mutant.write_text(assemble(focused[suite(row)][0],row))
         key=hashlib.sha256(json.dumps([context,digest(mutant),entry,label,
                                          "test","--json"]).encode()).hexdigest()
         receipt=receipts/(key+".json")
@@ -341,8 +335,12 @@ def replay(body):
     # and run Cargo separately.
     start=len(stage["commands"])
     with ThreadPoolExecutor(max_workers=2) as pool:
+        stage["controls"]=dict(pool.map(control,focused))
+        print(len(focused),"mutation controls passed",flush=True)
         for refused in pool.map(refuse,mutations):
             stage["refused"].append(refused)
+            if len(stage["refused"])%50==0:
+                print("Rejected",len(stage["refused"]),"mutations",flush=True)
     stage["commands"][start:]=sorted(stage["commands"][start:])
     print(stage["vectors"],len(stage["refused"]),"mutations refused",flush=True)
     stage = report["wasm32"]

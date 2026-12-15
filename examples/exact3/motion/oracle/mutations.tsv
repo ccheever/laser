@@ -13,12 +13,12 @@ word	keyword	b: part): result=i	b: part): result=0
 word	call	if word[i]==40:	if word[i]==41:
 word	easing	table: MOTION_WORD_EASING_KEYWORDS	table: MOTION_PARSE_EASING_FUNCTIONS
 word	unit	at=word.len-suffix.len	at=word.len
-math	exp	r*c/(2.0-c)	r*c/(2.0+c)
-math	expm1	r-(r*e-h)	r-(r*e+h)
-math	sin	return pair.y	return pair.x
-math	cos	return pair.x	return pair.y
-math	log	return color_log(x)	return x
-math	sqrt	return f64_sqrt(x)	return x
+math	exp	base_exp(f64_to_bits(x))	base_exp(f64_to_bits(1.0))
+math	expm1	base_expm1(f64_to_bits(x))	base_expm1(f64_to_bits(1.0))
+math	sin	base_sin(f64_to_bits(x))	base_sin(f64_to_bits(1.0))
+math	cos	base_cos(f64_to_bits(x))	base_cos(f64_to_bits(1.0))
+math	log	base_log(f64_to_bits(x))	base_log(f64_to_bits(1.0))
+math	sqrt	base_sqrt(f64_to_bits(x))	base_sqrt(f64_to_bits(1.0))
 easing	keywords	x1: 0.25, y1: 0.1	x1: 0.25, y1: 0.2
 easing	solver	0..<8:	0..<1:
 easing	step	before and exact	before and not exact
@@ -369,8 +369,8 @@ gesture_commit	commit	return 0x0c0d0a0504	return 0x0c0d0a04
 gesture_commit	quick	if phase==1 and active	if phase==1 and not active
 gesture_commit	cancel	return 0x080b	return 0x08
 gesture_commit	limit	if x< -12000.0: return -12000.0	if x< -12000.0: return -13000.0
-gesture_program	power	if y==0.0 or x==1.0: return 1.0	if y==0.0 or x==1.0: return 0.0
-gesture_program	near	let t=a-1.0	let t=a-1.1
+gesture_program	power	base_pow(x: f64_to_bits(x)	base_pow(x: f64_to_bits(1.0)
+gesture_program	near	y: f64_to_bits(y)))	y: f64_to_bits(1.0)))
 gesture_program	lower	s=0.000001	s=0.00001
 gesture_program	inverse	power: 1.0/resistance	power: resistance
 gesture_program	map	if m[4]!=0.0	if m[4]==0.0
@@ -475,8 +475,8 @@ gesture_arena_mod	invalid	if not (l>=0.0 and t>=0.0): return 404	if not (l>=0.0 
 gesture_arena_mod	advance	if held or gap:	if not held and not gap:
 gesture_arena_mod	centroid	return MotionPoint(x: x/count,y: y/count)	return MotionPoint(x: x/count,y: y/count+1.0)
 gesture_arena_mod	history	let speed=motion_velocity_tracker_estimate(r: next,now:)	let speed=motion_velocity_tracker_estimate(r: next,now: now+1.0)
-gesture_arena_mod	span	z: span,w: color_atan2	z: span+1.0,w: color_atan2
-gesture_arena_mod	angle	color_atan2(y: v-y,x: u-x)	color_atan2(y: y-v,x: u-x)
+gesture_arena_mod	span	z: span,w: f64_from_bits(base_atan2	z: span+1.0,w: f64_from_bits(base_atan2
+gesture_arena_mod	angle	base_atan2(y: f64_to_bits(v-y)	base_atan2(y: f64_to_bits(y-v)
 gesture_arena_mod	payload	a[r+39]	0
 gesture_arena_mod	events	events[pos+2]=as_u64(kind)	events[pos+2]=as_u64(kind)+1
 gesture_arena_mod	allow	a[j+2]==a[r] and a[j+5]==0	a[j+2]==a[r] and a[j+5]==1
@@ -610,3 +610,5 @@ gesture_runtime	down	return 0x0601	return 0x0602
 gesture_runtime	step	return 0x0602	return 0x0601
 gesture_runtime	advance	return 0x080603	return 0x0603
 gesture_runtime	cancelNode	return 0x070504	return 0x060504
+gesture_arena_step	tangent	base_tan(f64_to_bits(angle))	base_sin(f64_to_bits(angle))
+gesture_arena_mod	hypot	base_hypot(x: f64_to_bits(dx)	base_hypot(x: f64_to_bits(0.0)

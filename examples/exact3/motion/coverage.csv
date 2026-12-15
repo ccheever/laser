@@ -17,12 +17,12 @@ motion/src/engine/played.rs,249,src,complete,3,engine_played.lsrk,K snapshot and
 motion/src/engine/schedule.rs,64,src,complete,3,engine_schedule.lsrk,Frame deadlines and discrete changes
 motion/src/engine/slots.rs,168,src,complete,3,engine_slots.lsrk,"Sparse lookup, compaction, growth and release. Host supplies backing buffers"
 motion/src/engine/timeline.rs,283,src,complete,3,engine_timeline.lsrk,"Timeline bindings, seeks and release"
-motion/src/gesture/arena/mod.rs,899,src,partial,0,gesture_arena_mod.lsrk gesture_arena_step.lsrk gesture_dsl.lsrk,"Gesture state, arbitration and ordered contact processing. Awaiting full run"
-motion/src/gesture/arena/step.rs,1309,src,partial,0,gesture_arena_mod.lsrk gesture_arena_step.lsrk gesture_dsl.lsrk,"Gesture state, arbitration and ordered contact processing. Awaiting full run"
+motion/src/gesture/arena/mod.rs,899,src,partial,0,gesture_arena_mod.lsrk gesture_arena_step.lsrk gesture_dsl.lsrk vendor/base/libm,"Gesture state, arbitration and ordered contact processing. Awaiting full run"
+motion/src/gesture/arena/step.rs,1309,src,partial,0,gesture_arena_mod.lsrk gesture_arena_step.lsrk gesture_dsl.lsrk vendor/base/libm,"Gesture state, arbitration and ordered contact processing. Awaiting full run"
 motion/src/gesture/commit.rs,411,src,complete,3,gesture_commit.lsrk vendor/num,"Wire, validation, payloads, recognizer event sequence and host requests"
 motion/src/gesture/dsl.rs,646,src,partial,0,gesture_dsl.lsrk gesture_program.lsrk gesture_types.lsrk,"Parsing, declaration staging, validation and dependency graph. Awaiting full run"
 motion/src/gesture/mod.rs,90,src,complete,3,gesture_mod.lsrk types.lsrk,"Gesture definitions, presets, validation and swipe behavior"
-motion/src/gesture/program.rs,870,src,partial,0,gesture_program.lsrk gesture_mod.lsrk vendor/color/math.lsrk,"Validation, constructors, transfer, velocity, detent projection. Awaiting joined run"
+motion/src/gesture/program.rs,870,src,partial,0,gesture_program.lsrk gesture_mod.lsrk vendor/base/libm,"Validation, constructors, transfer, velocity, detent projection. Awaiting joined run"
 motion/src/gesture/reorder/a11y.rs,313,src,partial,0,gesture_reorder_a11y.lsrk,"K reorder state, callbacks and engine request preflight passed. Full mutation run pending"
 motion/src/gesture/reorder/helpers.rs,603,src,partial,0,gesture_reorder_helpers.lsrk,"K reorder state, callbacks and engine request preflight passed. Full mutation run pending"
 motion/src/gesture/reorder/mod.rs,1121,src,partial,0,gesture_reorder_mod.lsrk,"K reorder state, callbacks and engine request preflight passed. Full mutation run pending"
@@ -30,11 +30,11 @@ motion/src/gesture/runtime.rs,1465,src,partial,0,gesture_runtime.lsrk gesture_pr
 motion/src/gesture/script.rs,266,src,partial,0,gesture_script.lsrk gesture_types.lsrk math.lsrk,"Script allocation, gestures, execution requests and refusal. Awaiting full run"
 motion/src/gesture/types.rs,784,src,complete,3,gesture_types.lsrk types.lsrk,"Gesture definitions, presets, validation and swipe behavior"
 motion/src/lib.rs,76,src,partial,0,join types.lsrk,14 modules and 48 re-exports checked against the joined K sources. Full run pending
-motion/src/math.rs,74,src,complete,3,math.lsrk vendor/color/common.lsrk vendor/color/math.lsrk vendor/color/trig.lsrk wasm_runtime.lsrk,All six kernels bypassed. Checked wasm32 multiplication now uses compiler support
+motion/src/math.rs,74,src,partial,0,math.lsrk vendor/base/libm wasm_runtime.lsrk,All six kernels bypassed. Checked wasm32 multiplication now uses compiler support. Awaiting snapshot 005 replay
 motion/src/parse.rs,705,src,complete,3,parse.lsrk word.lsrk transition.lsrk vendor/base/text.lsrk,Declarations and timings including linear stop expansion and diagnostics
 motion/src/path.rs,151,src,complete,3,path.lsrk types.lsrk vendor/num,Arity matching interpolation finiteness and path writing
 motion/src/property.rs,527,src,complete,3,property.lsrk types.lsrk vendor/color,Wire and CSS mapping and value arithmetic. Three const constructors are runtime calls in adapter
-motion/src/spring.rs,363,src,complete,3,spring.lsrk types.lsrk math.lsrk,Validation sample rest and lowering into caller buffers
+motion/src/spring.rs,363,src,partial,0,spring.lsrk types.lsrk math.lsrk,Validation sample rest and lowering into caller buffers. Awaiting snapshot 005 replay
 motion/src/transition.rs,529,src,complete,3,transition.lsrk types.lsrk,Matching validation shortening running samples pending clocks and frame lowering
 motion/src/uikit.rs,374,src,complete,3,uikit.lsrk types.lsrk spring.lsrk,All three resolvers both sampling branches and measured settle behavior
 motion/src/velocity.rs,88,src,complete,3,types.lsrk velocity.lsrk,Inline K ring and fit. Both Rust suites pass via adapter
