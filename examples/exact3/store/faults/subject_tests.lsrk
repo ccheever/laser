@@ -46,6 +46,38 @@ pub fn test_sf_subject_terminals() -> bool:
 	if sf_advance(edit r: frame.as_mut_slice(),answer: a.as_slice())!=9: return false
 	return true
 
+// Rust's explore stops with Input at "{index}/before" when a step is not
+// valid where it stands (explorer.rs drive), and with Strict when an image
+// cut during repair does not reopen with the recovered rows (explorer.rs
+// check). A subject whose opens depend only on file contents cannot reach the
+// second: each repair-point image is also an image of the refusal attempt at
+// the same call, which the explorer checks first.
+pub fn test_sf_invalid_step_and_repaired_image() -> bool:
+	facets no_gc, fuel
+	var frame: FixedArray[u64,55]=fixed_new()
+	var a: FixedArray[u64,8]=fixed_new()
+	for i in 0..<55: frame[i]=0
+	for i in 0..<8: a[i]=0
+	frame[0]=3
+	frame[2]=1
+	frame[7]=2
+	a[0]=2
+	a[3]=1
+	if sf_advance(edit r: frame.as_mut_slice(),answer: a.as_slice())!=0 or frame[46]!=5 or frame[53]!=2 or frame[47]!=0: return false
+	for i in 0..<8: a[i]=0
+	frame[0]=46
+	a[0]=1
+	a[1]=1
+	if sf_advance(edit r: frame.as_mut_slice(),answer: a.as_slice())!=0 or frame[46]!=1 or frame[47]!=2 or frame[53]!=0: return false
+	frame[0]=46
+	a[0]=0
+	a[1]=0
+	if sf_advance(edit r: frame.as_mut_slice(),answer: a.as_slice())!=0 or frame[46]!=1 or frame[47]!=2: return false
+	frame[0]=46
+	frame[46]=0
+	a[1]=1
+	return sf_advance(edit r: frame.as_mut_slice(),answer: a.as_slice())==20 and frame[0]==47 and frame[46]==0
+
 pub fn test_sf_corruption_boundary() -> bool:
 	facets no_gc, fuel
 	var a: FixedArray[u64,8]=fixed_new()

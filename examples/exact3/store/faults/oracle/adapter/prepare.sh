@@ -6,6 +6,7 @@ mkdir -p "$W"
 rm -f "$W/faults/tests/answers.rs"
 cd "$W"
 cp -R "$RUST_TREE"/store/{files,api,reader,faults,web,web-host,conformance,memory} .
+cp "$here/oracle/explore_extra.rs" faults/tests/
 sed '/^\[target.*dev-dependencies/,$d' conformance/Cargo.toml >conformance/Cargo.new
 mv conformance/Cargo.new conformance/Cargo.toml
 printf '[workspace]\nresolver="2"\nmembers=["files","api","reader","faults","web","conformance","memory"]\n' >Cargo.toml

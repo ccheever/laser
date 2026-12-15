@@ -102,3 +102,25 @@ subject.lsrk	if kind==4: return sf_text(edit b: b,text: b"/Truncate")	if true: r
 subject.lsrk	if kind==5: return sf_text(edit b: b,text: b"/Flush")	if kind!=5: return sf_text(edit b: b,text: b"/Flush")
 subject.lsrk	if kind==5: return sf_text(edit b: b,text: b"/Flush")	if false: return sf_text(edit b: b,text: b"/Flush")
 subject.lsrk	if r.len<55: return SF_NONE	if false: return SF_NONE
+traversal.lsrk	let op=sf_dispatch(v: step,second: r[3]!=0,	let op=sf_dispatch(v: step,second: r[3]==0,
+traversal.lsrk	if op==0: return sf_stop(edit r: r,rule: 5,site: 2,suffix: 0)	if true: return sf_stop(edit r: r,rule: 5,site: 2,suffix: 0)
+traversal.lsrk	if op==8: r[10]=1+a[1]	if op!=8: r[10]=1+a[1]
+traversal.lsrk	if op==7: r[10]=3	if false: r[10]=3
+traversal.lsrk	if r[10]!=0: r[51]=a[4]	if r[10]==0: r[51]=a[4]
+traversal.lsrk	if r[5]==1 or (r[5]==0 and r[4]==0):	if false:
+traversal.lsrk	if r[5]==1 or (r[5]==0 and r[4]==0):	if r[5]!=1 or (r[5]==0 and r[4]==0):
+traversal.lsrk	if r[5]==1: r[4]=1	if r[5]!=1: r[4]=1
+traversal.lsrk	if pc==17:	if false:
+traversal.lsrk	if pc==19:	if false:
+traversal.lsrk	if r[13+level]<r[16+level]: return sf_suspend(edit r: r,pc: 32,request: 10)	if false: return sf_suspend(edit r: r,pc: 32,request: 10)
+traversal.lsrk	if a[1]>=3 and a[1]<=5:	if false:
+traversal.lsrk	if not sf_refused(refused: a[0]==2 and (parent==1 or a[2]!=0),last: a[1],call: r[19+parent]): return	if true: return
+traversal.lsrk	let must=r[10]==2 or (r[10]==3 and a[2]!=0)	let must=r[10]==2 or (r[10]==3 or a[2]!=0)
+traversal.lsrk	if a[0]!=0 or a[1]==0: return sf_stop(edit r: r,rule: 1,site: 0,suffix: 2)	if a[0]!=0 or a[1]!=0: return sf_stop(edit r: r,rule: 1,site: 0,suffix: 2)
+traversal.lsrk	var valid=sf_valid(opened: a[0]!=0,	var valid=sf_valid(opened: a[0]==0,
+traversal.lsrk	if level==3: valid=a[0]!=0 and	if level==3: valid=a[0]==0 and
+traversal.lsrk	if level==0: return sf_suspend(edit r: r,pc: 43,request: 14)	if true: return sf_suspend(edit r: r,pc: 43,request: 14)
+traversal.lsrk	if op==0: return sf_stop(edit r: r,rule: 5,site: 2,suffix: 0)	if false: return sf_stop(edit r: r,rule: 5,site: 2,suffix: 0)
+traversal.lsrk	if a[0]!=0 or a[1]==0: return sf_stop(edit r: r,rule: 1,site: 0,suffix: 2)	if false: return sf_stop(edit r: r,rule: 1,site: 0,suffix: 2)
+traversal.lsrk	if level==3:\n\t\t\t\tr[12]=r[49]	if false:\n\t\t\t\tr[12]=r[49]	escaped
+traversal.lsrk	if level==3:\n\t\t\t\tr[12]=r[49]	if true:\n\t\t\t\tr[12]=r[49]	escaped

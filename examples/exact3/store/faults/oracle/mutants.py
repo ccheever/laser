@@ -1,5 +1,7 @@
 """Seed each fault of a table into a copy of the K and require the committed
-vectors (oracle/regression.py) to refuse it. Rows: file, text, replacement.
+vectors (oracle/regression.py) to refuse it. Rows: file, text, replacement,
+and `escaped` in a fourth field when the text and replacement spell a tab or
+newline as \\t or \\n (for a condition whose own line is not unique).
 A row whose third field is marked `slow` must fail or exceed --timeout."""
 import os, shutil, subprocess, sys, tempfile
 from pathlib import Path
@@ -12,7 +14,10 @@ survivors = []
 for row in table.read_text().splitlines():
     if not row.strip():
         continue
-    name, old, new = row.split('\t')[:3]
+    fields = row.split('\t')
+    name, old, new = fields[:3]
+    if fields[3:4] == ['escaped']:
+        old, new = (f.replace('\\t', '\t').replace('\\n', '\n') for f in (old, new))
     text = (here / name).read_text()
     assert text.count(old) == 1, (name, old)
     with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as tmp:
