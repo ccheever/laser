@@ -79,6 +79,61 @@ fn wb_selected(names, name: Slice[u8]) -> u32:
 			start=i+1
 	return WB_BAD
 
+// Decode Rust string patterns while retaining their original token text
+// for projection. Line continuations consume the next line's indentation.
+fn wb_pattern_text(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if s.len>dst.len: return WB_BAD
+	var n: u32=0
+	var i: u32=0
+	while i<s.len:
+		var c=s[i]
+		i+=1
+		if c==13:
+			if i==s.len or s[i]!=10: return WB_BAD
+			continue
+		if c==92:
+			if i==s.len: return WB_BAD
+			c=s[i]
+			i+=1
+			if c==10 or c==13:
+				if c==13 and (i>=s.len or s[i]!=10): return WB_BAD
+				while i<s.len and (s[i]==32 or s[i]==9 or s[i]==10 or s[i]==13): i+=1
+				continue
+			if c==120:
+				if s.len-i<2: return WB_BAD
+				let a=base_nibble(as_u32(s[i]))
+				let b=base_nibble(as_u32(s[i+1]))
+				if a>=8 or b==16: return WB_BAD
+				c=as_u8(a*16+b)
+				i+=2
+			else if c==117:
+				if i==s.len or s[i]!=123: return WB_BAD
+				i+=1
+				var digits: u32=0
+				var scalar: u32=0
+				while i<s.len and s[i]!=125:
+					if s[i]!=95 or digits==0:
+						let d=base_nibble(as_u32(s[i]))
+						if d==16 or digits==6: return WB_BAD
+						scalar=scalar*16+d
+						digits+=1
+					i+=1
+				if digits==0 or i==s.len: return WB_BAD
+				i+=1
+				let end=base_encode_scalar(x: scalar, at: n, edit dst:)
+				if end<0: return WB_BAD
+				n=as_u32(end)
+				continue
+			else if c==48: c=0
+			else if c==110: c=10
+			else if c==114: c=13
+			else if c==116: c=9
+			else if c!=39 and c!=34 and c!=92: return WB_BAD
+		dst[n]=c
+		n+=1
+	return n
+
 fn wb_arms(s: Slice[u8], ts: Arena[WbToken], names: Slice[u8], edit dst: Slice[u8], edit info: Slice[u32]) -> u32:
 	facets fuel
 	let body=info[3]
@@ -106,10 +161,10 @@ fn wb_arms(s: Slice[u8], ts: Arena[WbToken], names: Slice[u8], edit dst: Slice[u
 			else:
 				var text: Arena[u8]=arena_new(0)
 				if not text.fill(t.stop-t.start,0): return 99
-				var next: FixedArray[u32,1]=fixed_new()
-				let size=base_unquote(s:, start: t.start, edit next: next.as_mut_slice(), edit dst: text.as_mut_slice())
-				if size<0: return 14
-				at=wb_selected(names:, name: text.as_slice().take(as_u32(size)))
+				let tail=s.tail(t.start+1)
+				let size=wb_pattern_text(s: tail.take(t.stop-t.start-2), edit dst: text.as_mut_slice())
+				if size==WB_BAD: return 14
+				at=wb_selected(names:, name: text.as_slice().take(size))
 			keep=at!=WB_BAD
 			if keep:
 				if found.at(at)!=0:

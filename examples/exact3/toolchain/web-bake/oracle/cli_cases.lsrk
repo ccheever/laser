@@ -150,3 +150,12 @@ pub fn test_wb_dynamic_compare() -> bool:
 	if wb_relative(root: b"abc", path: b"ab")!=0: return false
 	if not wb_changed(exists: true, old: b"x", new: b"y"): return false
 	return not wb_changed(exists: true, old: b"x", new: b"x")
+
+pub fn test_wb_rust_escapes() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8,64]=fixed_new()
+	let n=wb_pattern_text(s: b"\\x78\\u{1f_30d}\\\n   \\n\\r\\t\\0", edit dst: bytes.as_mut_slice())
+	if n!=9 or not bytes.as_slice().eq_at(0,b"x\xf0\x9f\x8c\x8d\n\r\t\x00"): return false
+	if wb_pattern_text(s: b"\\u{D800}", edit dst: bytes.as_mut_slice())!=WB_BAD: return false
+	if wb_pattern_text(s: b"\\x80", edit dst: bytes.as_mut_slice())!=WB_BAD: return false
+	return wb_pattern_text(s: b"\\u{_1}", edit dst: bytes.as_mut_slice())==WB_BAD

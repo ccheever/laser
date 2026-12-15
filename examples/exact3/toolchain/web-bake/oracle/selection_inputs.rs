@@ -71,12 +71,15 @@ fn main() {
             "{code}"
         );
 
-        let arm = match i % 6 {
+        let arm = match i % 9 {
             0 => format!("_=>{x}"),
             1 => format!("\"x\" if true=>{x}, _=>0"),
             2 => format!("\"x\"=>{x},\"x\"=>0,_=>0"),
             3 => format!("\"x\"=>{x}"),
             4 => format!(r##"r#"x"#=>{x}, _=>0"##),
+            5 => format!(r#""\x78"=>{x}, _=>0"#),
+            6 => format!(r#""\u{{7_8}}"=>{x}, _=>0"#),
+            7 => format!(r#""\x79"=>0, "x"=>{x}, _=>0"#),
             _ => format!("\"other\"=>0,\"x\"=>{x}, _=>0"),
         };
         let s=format!("use exact_runner::{{Value, DataError, DataSource}}; struct D; impl DataSource for D {{fn query(&mut self,name:&str,args:&[Value])->Result<Value,DataError>{{match name {{{arm}}}}}}}");
