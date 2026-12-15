@@ -80,9 +80,10 @@ def check(work, game, entries, output, expected, run):
         scope.update(re.findall(r'\b(gs_\w+)\s*\(', src.read_text()))
     linked = {key for key in entries if key.split('.')[1] in scope}
     cases = defaultdict(list)
-    with Path('oracle/adapter/probes.tsv').open() as tsv:
-        for row in csv.DictReader(tsv, delimiter='\t'):
-            cases[row['binary'], row['case']].append(row['entry'])
+    for path in [Path('oracle/adapter/probes.tsv'), *sorted(Path('.').glob('*/oracle/probes.tsv'))]:
+        with path.open() as tsv:
+            for row in csv.DictReader(tsv, delimiter='\t'):
+                cases[row['binary'], row['case']].append(row['entry'])
     planned = [key for keys in cases.values() for key in keys]
     assert len(planned) == len(set(planned)) and set(planned) == linked, (set(planned)^linked)
     # Take paths from this Cargo invocation. There may be stale executables

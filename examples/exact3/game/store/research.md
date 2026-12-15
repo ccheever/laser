@@ -239,3 +239,8 @@ The combined report now lists by-rung input totals, status counts and contributi
 [observed] Two clean, same-host checks ran with separate caches and Cargo output directories. Each compared the unmodified store and dependent core suites, all six million generated observations, the shared record graph and all existing mutations. The larger dependency set changes neither coverage nor the host ownership boundaries.
 
 [observed] The fresh build with the dependency update finished at 04:14:35 Pacific. I compared the two evidence files. The totals, full portable replay including its vector digest, Rust test and bypass outcomes, generated comparisons, shared record results, toolchain pins and coverage were identical. The owner replay inputs, complete lists of rejected changes, session outcomes and bounded export counts also matched. The repository check passed 22 of 22 cap tests, issue formatting and 1,639 references with no unchecked entries.
+
+## Index
+
+The prepared state spans four words. K carries pending work across abandonment and retries, and selects when to use dense lookup. The fixture originally published its first slot before reserving the remaining slots. Stock indexed.rs:214 panicked with “index out of bounds: the len is 1 but the index is 2”. The corrected fixture reserves the whole batch before publishing. All 231 observations then agreed in three arms and Node, and all 19 targeted edits failed.
+The seeded audit refused 165 of 166 edits with no timeouts. The remaining assignment writes the existing peak at equality.

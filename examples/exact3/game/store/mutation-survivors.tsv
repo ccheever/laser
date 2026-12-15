@@ -23,3 +23,4 @@ query/mask.lsrk	54	<	<=	Valid page shifts are below 32. A shift by 32 is outside
 query/dense.lsrk	27	<	<=	start always names a row in a nonempty run. One past the mask is outside the caller contract.
 query/dense.lsrk	28	-	+	The original upper bound is the remaining row count. Adding start only admits invalid longer counts on this domain of at most 512 rows.
 query/dense.lsrk	38	<	<=	When next equals end, next minus start equals count. The same source and length are returned by the final expression.
+index/prepared.lsrk	37	>	>=	At equality the peak already equals value. Reassigning the same u32 has no effect.

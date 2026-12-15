@@ -14,6 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 from base.harvest import prepare
+from extra import vectors
 from owners import check_owner
 from records import joined_fragment, stage, exercise, replay_graph
 from groups import manifest, group_checks, sources, combined, NATIVE
@@ -197,11 +198,13 @@ def check(bench):
     os.environ['HOLD_VECTORS'] = str(work/'holds.csv')
     prepare(lane, work)
     raw = run('cargo', 'run', *cargo, '--quiet', '--bin', 'store-vectors')
-    (work/'vectors.csv').write_text(raw)
     assert raw == (oracle/'vectors.csv').read_text(), 'Rust answers differ from stored vectors'
+    raw += vectors(work, run, cargo)
+    (work/'vectors.csv').write_text(raw)
     tests, counts = generate(raw)
     replay = join([oracle/'replay.lsrk', 'oracle/life/replay.lsrk', 'oracle/query/replay.lsrk', 'oracle/holds/advice.lsrk',
-                   'oracle/save/replay.lsrk', 'oracle/paged/replay.lsrk', 'oracle/page/table.lsrk', 'oracle/page/decode.lsrk'])
+                   'oracle/save/replay.lsrk', 'oracle/paged/replay.lsrk', 'oracle/page/table.lsrk', 'oracle/page/decode.lsrk',
+                   *sorted(Path('.').glob('*/oracle/replay.lsrk'))])
     suite = work / 'replay.lsrk'
     suite.write_text(production + '\n' + replay + '\n' + '\n'.join(tests.values()))
     graph = work/'modules'

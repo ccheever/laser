@@ -93,7 +93,14 @@ def native(src, dest):
 def check(file):
     src = Path(file).with_suffix('').as_posix()
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as directory:
-        code = portable(src) if src in CASES else native(src, Path(directory))
+        group = Path(file).parts[0]
+        extra = Path(group)/'oracle/sources.txt'
+        if extra.exists() and Path(file).name in extra.read_text().splitlines():
+            from local import program
+            source, replay, _ = program(group)
+            code = source+'\n'+replay
+        else:
+            code = portable(src) if src in CASES else native(src, Path(directory))
         if code is None:
             return
         root = Path(directory)/'check.lsrk'

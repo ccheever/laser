@@ -462,3 +462,62 @@ These limits concern faithful replacement of the open Rust interface and its sta
 | src/paged.rs, src/paged_cursor.rs, src/paged_difference.rs | Shared typed leaves, guard writes and retained slices need the row ABI. Canonical differences additionally require rendering arbitrary declared shapes. |
 | examples/limits.rs, examples/paged_bars.rs | The limit entry points use shared typed blobs and the full dynamic Wasm store. The timing example compares typed PagedVec and Vec on the host clock, including slice guards. |
 | Remaining Rust test files | See the one-writer assignment for each in PLAN.md. They exercise the same retained features as their source groups. Selected fixtures and a passing integration run do not establish complete differential input coverage. Only tests/hash.rs has every case replayed. |
+
+## Group reproductions on 2f0700f0
+
+Save each snippet separately and run `"$LASER" check file.lsrk`. These show which parts of the Rust interface cannot be expressed directly. A span or index works for internal state. Returning a borrowed value by projection requires an input loan with the correct lifetime.
+
+### generic
+
+```
+fn copy_value[T](value: T) -> T:
+	return value.clone()
+```
+
+```
+generic.lsrk: K line 1: use fn name(parameters) -> type:
+```
+
+### call
+
+```
+fn choose(key: fn(u32) -> u64, id: u32) -> u64:
+	return key(id)
+```
+
+```
+call.lsrk: K line 1: [LSR0005] expected type; found `fn`
+```
+
+### guard
+
+```
+record Guard:
+	rows: Slice[u8]
+
+fn count(g: Guard) -> u32:
+	return g.rows.len
+```
+
+```
+check guard.lsrk: FAILED (0.34 ms, 1 diags, 0/0 checks deleted)
+  [LSR1001] Error line 1:1 (0..13): record `Guard` field `rows` stores a second-class view type (violates Law 1/2)
+    hint: Store a value `Span` cursor or `Handle[T]` instead of a view.
+```
+
+### loan
+
+```
+fn lend(rows: Slice[u8]) -> Slice[u8]:
+	return rows
+```
+
+```
+check loan.lsrk: FAILED (0.25 ms, 1 diags, 0/0 checks deleted)
+  [LSR1002] Error line 1:1 (0..38): function `lend` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+    hint: Mark exactly one `in`/`inout` parameter `project`, or return a value `Span`/`Handle[T]`.
+```
+
+### Index
+
+The generic and call examples block arbitrary keys, comparison and fallible rebuild callbacks. The guard and loan examples apply to typed sparse leaves and indexed references. Returning handles alone changes the Rust caller contract. These gaps also prevent full replay of the band and arrival tests.
