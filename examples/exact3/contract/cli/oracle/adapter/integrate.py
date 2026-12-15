@@ -39,10 +39,13 @@ def stock():
 def install():
     bindings = (adapters / 'link.rs').read_text() if 'render' in groups else ''
     libraries = list(modules)
+    (work/'schema.args').unlink(missing_ok=True)
     if 'paths' in groups:
         paths = runpy.run_path(str(path_adapter / 'install.py'))
         artifacts = work.parent / 'cli-paths'
         (work / 'abi').mkdir(exist_ok=True)
+        shutil.copyfile(artifacts/'libkfilesystem.a',work/'libkfilesystem.a')
+        shutil.copyfile(artifacts/'schema.args',work/'schema.args')
         for module in paths['modules']:
             libraries.append(module)
             for name in ('lib'+module+'.a', 'abi/'+module+'.rs'):
@@ -73,7 +76,7 @@ def install():
     # Force Cargo to notice a changed native archive on repeat runs.
     digest = hashlib.sha256((work / 'libcli_k.rlib').read_bytes()).hexdigest()
     if 'paths' in groups:
-        paths['install'](tree,source,digest)
+        paths['install'](tree,source,digest,work.parent/'cli-paths')
     if 'agent' in groups:
         agent['install'](tree,source,digest)
     if 'render' not in groups:

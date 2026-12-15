@@ -383,6 +383,8 @@ def integrate(groups='render'):
             break
         if stage == 'install':
             os.environ['RUSTDOCFLAGS'] = '-L dependency='+str(work)+' --extern cli_k='+str(work / 'libcli_k.rlib')
+            if 'paths' in groups.split(','):
+                os.environ['RUSTDOCFLAGS'] += ' '+shlex.join((work/'schema.args').read_text().splitlines())
             os.environ['CLI_WORK'] = str(work)
             os.environ['RUSTC_WRAPPER'] = str(helper.parent / 'compiler.py')
         output = run(3, name, command, work / 'tree')

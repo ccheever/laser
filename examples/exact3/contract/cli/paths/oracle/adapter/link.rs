@@ -22,3 +22,6 @@ mod package;
 pub use resolve::{cli_specifier, cli_source, cli_module_path, cli_relative};
 pub use manifest::cli_inspect_manifest;
 pub use package::cli_package;
+#[path = "abi/missing.rs"]
+mod missing;
+pub use missing::cli_missing;

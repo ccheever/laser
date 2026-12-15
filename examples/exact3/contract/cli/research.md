@@ -597,3 +597,40 @@ scratch/old-resolution. The parallel agent driver had completed
 all native comparisons and parity replays, including the million
 complete plans. I stopped its first audit after the compiler change.
 Earlier replay counts are historical until repeated under the new pin.
+
+## Compiler 9d7587d8 and path dependencies
+
+The new compiler accepts the full agent join. Its 19-module release
+build retained 1156 residuals of 2509 sites, up five from the previous
+1151. The source now uses a single joined copy of text and the
+vendored plan-analysis scans. All ten path entries and the Linux
+filesystem join built with Lean. Cargo release builds explicitly
+disable thin LTO for standalone rustc drivers. Both former strict zip
+calls now check arity before zipping on Python 3.9.
+
+The Directory fixture check passed 8404 comparisons and 15 bypass
+probes with the K filesystem port. The trace contained 8153952 bytes.
+The new directory join follows the published order and changes only
+the generated-binding include path of the Linux driver. The adapter
+does not link the filesystem binary.
+
+The previous session dependency now uses missing.lsrk as a stand-in.
+No coverage is assigned to cx.rs here. At seed 51983c11 it agreed on
+1000000 scripted OS completions including 832045 absent results and
+407228 invalid encodings. The first audit admitted an endpoint fault
+when the canonical reply was empty. Empty replies are impossible for
+real canonicalization. Adding that protocol case gave 331/331 and
+40/40 refusals. Mixing stale root objects first produced duplicate
+laser_cli_parent symbols. Rebuilding both archives with the same
+header fixed the link. The real resolver run matched 4641 cases
+including 3852 refusals and rejected the missing-key bypass.
+
+The module-schema port's join verified 6077 of 9032 sites, with 2955
+remaining. A private Cargo graph builds the unmodified dependency
+adapter. It enables two serde_json features to materialize K answers,
+so sharing its feature set with the unrelated CLI reader would have
+changed the oracle. The adapter is only passed as a separate alias.
+Two successful local modules, including an import, and an unlisted
+module extended the live comparisons to 4644 with 3853 refusals.
+The upstream adapter uses serde for Node, ModuleSchema, defaults and
+other result types. This boundary stays partial under R10.

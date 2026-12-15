@@ -1,5 +1,6 @@
 import json
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -55,14 +56,28 @@ def check_policy():
     assert match and int(match[2])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
     evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]),refused=int(match[3]),
                                     canonicalize=int(match[4]),malformed=int(match[5]))
+    run(1,'join_filesystem',['python3',oracle/'directory.py','join'])
+    run(1,'verify_filesystem',[laser,'verify','fs.lsrk','--lean'])
+    run(1,'build_filesystem',[laser,'build','fs.lsrk','--release','--lean','--emit-abi','abi',
+                               '--static-lib','libkfilesystem.a'])
+    run(2,'stage_filesystem',['python3',oracle/'directory.py','stage'])
+    for name in ('workspace_adapter.rs','policy_fault.rs'):
+        body=(work/name).read_text()
+        assert body.count('use exact_filesystem::Directory;')==1
+        (work/name).write_text(body.replace('use exact_filesystem::Directory;',
+                                'use crate::cli_fs as exact_filesystem;\nuse crate::cli_fs::Directory;'))
     rustc('read_cases','read_cases','-L','native=.','-l','static=read','-l','static=walk',
-          '-l','static=workspace_policy',deps=deps)
+          '-l','static=workspace_policy',deps=(*deps,'libc'))
     run(2,'control_workspace',['./read_cases','control'])
     for name in (work/'entries.txt').read_text().splitlines():
         text = run(2,'bypass_'+name,['./read_cases',name],exits=(7,))
         assert text.strip()=='mismatch '+name
         evidence['rungs']['2'][-1]['refused']=True
-    text = run(2,'workspace',['./read_cases'])
+    trace=work/'directory.trace'
+    trace.unlink(missing_ok=True)
+    text = run(2,'workspace',['./read_cases'],FS_TRACE=str(trace))
+    assert trace.stat().st_size>0, 'no K directory requests'
+    evidence['rungs']['2'][-1].update(directory_trace_bytes=trace.stat().st_size)
     match = re.search(r'workspace comparisons (\d+)',text)
     assert match and int(match[1])>0
     evidence['rungs']['2'][-1].update(comparisons=int(match[1]))
@@ -143,6 +158,46 @@ def check_manifest(module):
         evidence['rungs']['2'][-1].update(negative=int(match[3]))
 
 
+def check_missing():
+    for path in ('missing_cases.rs','missing.tsv','missing_replay.py'):
+        shutil.copyfile(oracle/path,work/path)
+    run(2,'prepare_missing',['python3',oracle/'missing_prepare.py'])
+    rustc('missing_cases','missing_vectors')
+    rows=run(2,'missing_answers',['./missing_vectors'])
+    assert rows==(oracle/'missing.tsv').read_text() and rows, 'changed missing-file keys'
+    evidence['rungs']['2'][-1].update(cases=len(rows.splitlines()))
+    run(2,'generate_missing',['python3','missing_replay.py'])
+    run(2,'replay_missing',[laser,'test','missing_test.lsrk'])
+    assert evidence['rungs']['2'][-1]['passed']==(work/'missing_test.lsrk').read_text().count('pub fn test_cli_')
+    rustc('missing_cases','missing_sweep','--cfg','sweep','-L','native=.','-l','static=missing')
+    text=run(2,'generated_missing',['./missing_sweep'])
+    match=re.search(r'seed (\w+) missing (\d+) absent (\d+) invalid (\d+)',text)
+    assert match and int(match[2])>=1_000_000 and 0<int(match[3])<int(match[2]) and int(match[4])>0
+    evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]),absent=int(match[3]),
+                                    invalid_utf8=int(match[4]))
+
+
+def build_schema():
+    # Keep upstream result materialization features out of the CLI graph.
+    directory=work/'local-schema'
+    directory.mkdir(exist_ok=True)
+    helper=oracle/'local_schema.py'
+    run(1,'join_schema',['python3',helper],cwd=directory)
+    run(1,'verify_schema',[laser,'verify','cli_local.lsrk','--lean'],cwd=directory)
+    run(1,'build_schema',[laser,'build','cli_local.lsrk','--symbol-prefix','cli_local_',
+        '--release','--lean','--static-lib','libcli_local.a','--emit-abi','abi'],cwd=directory)
+    run(2,'schema_overlay',['python3',helper,'stage'],cwd=directory)
+    run(2,'schema_bindings',['rustc','--edition=2021','--crate-name','schema_k','--crate-type=rlib',
+        'abi/cli_local.rs','-Lnative=.','-lstatic=cli_local','-o','libschema_k.rlib'],cwd=directory)
+    log=run(2,'schema_cargo',['cargo','rustc','--offline','--locked','--message-format=json',
+        '-p','exact-module-schema','--lib','--','-L','dependency='+str(directory),
+        '--extern','schema_k='+str(directory/'libschema_k.rlib'),'-C','metadata=cli_local_adapter'],
+        cwd=directory/'schema-tree',CARGO_TARGET_DIR=str(directory/'target'),CARGO_PROFILE_DEV_DEBUG='0')
+    args=runpy.run_path(str(helper))['arguments'](directory,log)
+    (work/'schema.args').write_text('\n'.join(args)+'\n')
+    return args
+
+
 def check_resolution():
     for name in ('resolution_cases.rs','resolve_traces.rs','resolution.tsv','resolution_replay.py',
                  'package_test.in','resolve_test.in'):
@@ -157,7 +212,9 @@ def check_resolution():
         path = module+'_test.lsrk'
         run(2,'replay_'+module,[laser,'test',path])
         assert evidence['rungs']['2'][-1]['passed']==(work/path).read_text().count('pub fn test_cli_')
-    rustc('resolution_cases','resolution_cases','-L','native=.','-l','static=package',deps=deps)
+    schema=build_schema()
+    rustc('resolution_cases','resolution_cases','-L','native=.','-l','static=package',
+          '-l','static=missing',*schema,deps=deps)
     run(2,'control_resolver',['./resolution_cases','control'])
     for name in (work/'resolve_entries.txt').read_text().splitlines():
         text = run(2,'bypass_resolver_'+name,['./resolution_cases',name],exits=(7,))
@@ -167,7 +224,7 @@ def check_resolution():
     match = re.search(r'resolver comparisons (\d+) refused (\d+)',text)
     assert match and 0<int(match[2])<int(match[1])
     evidence['rungs']['2'][-1].update(cases=int(match[1]),refused=int(match[2]))
-    rustc('resolve_traces','resolver_sweep','--cfg','sweep','-L','native=.','-l','static=package',deps=deps)
+    rustc('resolve_traces','resolver_sweep','--cfg','sweep','-L','native=.','-l','static=package','-l','static=missing',deps=deps)
     text = run(2,'generated_resolution',['./resolver_sweep'])
     match = re.search(r'seed (\w+) resolve (\d+) refused (\d+) io (\d+)',text)
     assert match and int(match[2])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
@@ -198,7 +255,7 @@ def main():
         shutil.copyfile(path, work/path.name)
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib',
                    '--message-format=json'],cwd=rust)
-    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package'):
+    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package','missing'):
         run(1,'verify_'+module,[laser,'verify',module+'.lsrk','--lean'])
         run(1,'build_'+module,[laser,'build',module+'.lsrk','--release','--lean','--emit-abi','abi',
                                '--static-lib','lib'+module+'.a'])
@@ -208,8 +265,9 @@ def main():
     check_exports()
     check_manifest('glob')
     check_manifest('manifest')
+    check_missing()
     check_resolution()
-    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package'):
+    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package','missing'):
         audit(module)
     if not sys.argv[1:]:
         integrate()

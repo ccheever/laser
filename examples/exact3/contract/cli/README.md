@@ -89,12 +89,12 @@ The table counts harness source lines separately from ported code.
 
 | Directory | Oracle | Adapter |
 |---|---:|---:|
-| Root and render | 1,458 | 213 |
-| Paths | 3,882 | 1,137 |
+| Root and render | 1,477 | 220 |
+| Paths | 4,303 | 1,623 |
 | Agent | 1,767 | 792 |
 
 These counts exclude launch scripts, vectors, vendored sources and
-generated bindings. See
+generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See
 [research.md](research.md) for limitations, timing and allocation counts.
 
 ## Interface
