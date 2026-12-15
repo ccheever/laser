@@ -832,3 +832,39 @@ restores a saved cursor. It also materializes the public web manifest
 by selecting the records at the IDs returned by K. This boundary is
 explicit in coverage. Tool faces and hashes need only typed input
 marshalling and output conversion.
+
+## Shared K providers on 335a4d45
+
+The shared build uses direct sibling imports and borrowed arenas. The
+root links all provider tests together and runs them as native tests
+and exported Wasm functions. A group runs its Rust oracle separately.
+A provider passing both targets earns no credit for a consumer still
+using Rust storage. See SEAMS.tsv, LEAD-NOTES.md, EXPORTS.md and NEEDS.md.
+
+The first adoption replaces the grants traversal, file table and
+diagnostic publication. K owns the typed error and controls the
+order and scope of reads. Four additional checks omit a real call
+or replace the returned result. The 402-line grants.rs row is now
+complete at rung 2. The grants group passed 1,685 replays with
+optimization, sanitizers and Pilot, 204 on Wasm and all ten bypass
+checks. Of 520 mutations, 507 failed and 13 are documented equivalent
+changes. None timed out. Together the four lead groups ran 3,985
+cases in each native mode, 71 bypass checks and 1,515 seeded changes
+(1,463 rejected and 52 equivalent).
+
+At the first joint gate with that adoption, both original and adapted
+Cargo suites exited 101. Each recorded 2,275 passing contract tests,
+116 failures and four ignored, plus all 19 exact-agent-mcp passes.
+Two timing budgets changed sides. Stock alone failed the breaking
+write at forma_rows_check.rs:478 (13.46973 ms). The adapter alone
+failed growth.rs:104 (1.523775003 s to 7.278166307 s, 4.8x).
+All other failure names matched. The comparison does not establish
+rung 3. Lead-only evidence names the 13 pending independent checks.
+
+At 549c1a092f the CLI tree gained more partial consumers. The local
+inventory now includes 61 boundaries and 22 provider needs. The 43
+current partial rows span 24,630 assigned lines. The updated 1,493
+unchanged K files in vendor include the base 007 subset. The directory
+adapter uses the filesystem owner's new pump loop, with only the
+generated bindings include path adjusted. The refreshed paths check
+passed without resampling any unchanged path implementation.
