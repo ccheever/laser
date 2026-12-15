@@ -205,7 +205,7 @@ def mutations():
         for file,tests_for_file in {
             'views':'safe|dirty', 'origin':'splitblob|content', 'arrive':'open|bound|encodings',
             'hosted':'rebuild|supported|reopen','keys':'keys|key_request','publications':'history|changed|publication',
-            'tape':'queue|retry|commit','reload':'kept|reconcile','refusal':'refusal',
+            'tape':'queue|retry|commit|attach|detach','reload':'kept|reconcile','refusal':'refusal',
             'seed':'seeded','report':'paint','examples':'walk|key|level|pending'
         }.items():
             focus[file+'.lsrk']='policy_('+tests_for_file+')'

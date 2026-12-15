@@ -330,3 +330,43 @@ pub fn test_gs_origin_requests() -> bool:
 	if gs_origin_request(op: 4, completed: 99, supplied: false, bare: false)!=11: return false
 	let bad=gs_content_row(bytes: b"X", start: 2, remaining: 1, initial: false)
 	return bad.tag==1 and bad.at==1
+
+pub fn test_gs_tape_cycles() -> bool:
+	var normal=gs_tape_run(n: 3, once: false, present: false)
+	if normal.action!=1 or normal.batch!=3: return false
+	if gs_tape_done(edit r: normal, failed: true)!=5: return false
+	if gs_tape_done(edit r: normal, failed: true)!=6: return false
+	var grouped=gs_tape_run(n: 5, once: true, present: false)
+	if grouped.action!=2 or grouped.batch!=5 or grouped.left!=1: return false
+	if gs_tape_done(edit r: grouped, failed: true)!=6: return false
+	var per_tick=gs_tape_run(n: 2, once: false, present: true)
+	if per_tick.action!=2 or per_tick.batch!=1 or per_tick.left!=2: return false
+	for i in 0..<2:
+		if per_tick.action!=gs_tape_phase(false): return false
+		if gs_tape_done(edit r: per_tick, failed: false)!=3: return false
+		if gs_tape_done(edit r: per_tick, failed: false)!=gs_tape_phase(true): return false
+		let _=gs_tape_done(edit r: per_tick, failed: false)
+	if per_tick.action!=0 or per_tick.left!=0: return false
+	let none=gs_tape_run(n: 0, once: false, present: true)
+	let invalid=gs_tape_run(n: 0, once: true, present: true)
+	if none.action!=0 or invalid.action!=7: return false
+	var success=gs_tape_run(n: 2, once: false, present: false)
+	if gs_tape_done(edit r: success, failed: false)!=5: return false
+	if gs_tape_done(edit r: success, failed: false)!=0: return false
+	return gs_attach(completed: 9, old: false, early: false, blind: false, failed: false, supplying: false, keep: false)==8
+
+pub fn test_gs_tape_contacts() -> bool:
+	if not gs_contact_match(tick: 8, key: 15, target: 8, wanted: 15): return false
+	if gs_contact_match(tick: 7, key: 15, target: 8, wanted: 15): return false
+	if gs_contact_match(tick: 8, key: 16, target: 8, wanted: 15): return false
+	if gs_release_after(at: 2, same: true)!=3 or gs_release_after(at: 2, same: false)!=2: return false
+	if gs_tape_delivery(taped: true, available: true)!=2 or gs_tape_delivery(taped: true, available: false)!=0: return false
+	if gs_tape_delivery(taped: false, available: true)!=1: return false
+	if gs_detach(tape: true, world: false, poisoned: false, drop: true, blind: false)!=12: return false
+	for i in 0..<16:
+		let a=(i&1)!=0
+		let b=(i&2)!=0
+		let c=(i&4)!=0
+		let d=(i&8)!=0
+		if gs_suspend(old: a, supplied: b, world: c, restored: d)!=((a!=b) and c and d): return false
+	return true

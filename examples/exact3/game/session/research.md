@@ -450,3 +450,13 @@ the content, decode, construction, inspection, save and load requests.
 The registry and typed game function addresses live in the host adapter.
 The provider implements actual Content.add, Sim calls and typed argument
 decoding. Whole-world inspection and decoding remain upstream costs.
+
+## Tape
+
+K chooses contact release order, retry position, admission destination,
+deferred and grouped tick effects and install, reattach, suspend and
+detach transitions. Tape callbacks and borrowed game, renderer and
+device handles stay with their providers. A fallible fixture records the
+original Rust tape and untape methods with a prior recorder, factory
+failure, failed reattachment, supplied inputs, blindness and poisoning.
+The failed reattachment must win over the earlier construction error.

@@ -246,3 +246,17 @@ section('deliver.rs','    let q = of(&mut s.queue)?;', '    Some(())', '''    le
     if ffi::gs_reader_request(true,true,true,true).unwrap()==3 {q.read(reader);}
 ''')
 replace('deliver.rs','if plan.valid==0 {return None;}','if plan.valid==0 {return None;} if plan.valid==2 {let _=self.readers[reader.index];}')
+section('tape.rs','    fn taped(&mut self, n:', '\n}\n\n/// Identifies a held move',Path('oracle/adapter/tape.rs').read_text())
+replace('tape.rs','let key = (event.player, p.view, slot);','let key=contact_token(&event);')
+replace('tape.rs','e.at == event.at && contact(e) == key','crate::ffi::gs_contact_match(e.at.0,contact_token(e),event.at.0,key).unwrap()')
+replace('tape.rs','let key = contact(&first);','let key=contact_token(&first);')
+replace('tape.rs','at + usize::from(moves.get(at).is_some_and(|e| contact(e) == key))','crate::ffi::gs_release_after(at.try_into().unwrap(),moves.get(at).is_some_and(|e|contact_token(e)==key)).unwrap() as usize')
+replace('tape.rs','while !self.sim_mut().held_moves().is_empty() {','while crate::ffi::gs_tape_delivery(self.taped.is_some(),!self.sim_mut().held_moves().is_empty()).unwrap()!=0 {')
+replace('tape.rs','if let Some((_, admit, _)) = self.taped {','if crate::ffi::gs_tape_delivery(self.taped.is_some(),true).unwrap()==2 { let (_,admit,_)=self.taped.unwrap();')
+with (src/'tape.rs').open('a') as file:
+    file.write('''
+fn contact_token(e:&InputEvent)->u64{
+    let (player,view,slot)=contact(e);
+    view as u64 | ((player.0 as u64)<<32) | (slot.map_or(0,|i|i as u64+1)<<40)
+}
+''')

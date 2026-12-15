@@ -44,6 +44,7 @@ def harvest(src,w):
     code+='impl History{\n'+body(pubs,'    fn history(')+'}\n'
     code+='fn changed(reset:bool,held:Value,value:Value)->bool{!('+span(pubs,'!reset && held.born()', ' {')+')}\n'
     tape=file('tape')
+    (w/'attachment.rs').write_text('impl Host {\n'+body(tape,'    pub fn tape(')+body(tape,'    pub fn untape(')+'}\n')
     code+='impl World{fn queue(&self,p:Move,next:bool)->u32{'+span(tape,'let holds = self.taped','            let anchor')+'return 1;} '+span(tape,'if next && self.seeded','            self.commit')+'return 2;} 3}\n'
     code+='fn retry(&self,queued:Result<(),()>)->bool{'+span(tape,'queued.is_err() &&',' {')+'}\n'
     code+='fn commit(&mut self)->bool{!('+span(tape,'self.sim_mut().is_paused() &&',' {')+')}\n}\n'
@@ -121,6 +122,19 @@ def replay(op,args):
             code+='\tfor i in 0..<2:\n\t\tif r.tag==4: r=gs_content_row(bytes:, start: r.end, remaining: r.left, initial: false)\n'
             code+=f'\treturn r.tag=={tag} and r.at=={at}\n'
         else:code+=f'\treturn r.tag==0 and r.end=={at} and r.left==0\n'
+        return op,code
+    if op=='attach':
+        old,early,blind,failed,supplying,keep,attach_failed,status,present,supplied,cleared,*effects=args
+        if cleared=='true':effects.append('6')
+        effects.append(status)
+        code='\tvar action: u32=0\n'
+        prev='0'
+        for action in effects:
+            err=failed if prev=='3' else attach_failed if prev=='4' else 'false'
+            gives=supplying if prev=='3' and failed=='false' else 'false'
+            code+=f'\taction=gs_attach(completed: action, old: {old}, early: {early}, blind: {blind}, failed: {err}, supplying: {gives}, keep: {keep})\n\tif action!={action}: return false\n'
+            prev=action
+        code+=f'\tif ((action==7) or (action==5 and {old}))!={present}: return false\n\treturn (action==7 and {supplying})=={supplied}\n'
         return op,code
     if op=='check':
         name,v,*args=args

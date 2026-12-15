@@ -169,6 +169,7 @@ fn hex(b: &[u8]) -> String {
 }
 pub fn record(w: &mut impl Write) {
     key_rows(w);
+    attachment::cases(w);
     content::record(w);
     publication::cases(w);
     rebuild_trace::record(w);
@@ -716,6 +717,154 @@ mod content {
                     }
                     writeln!(w).unwrap();
                 }
+            }
+        }
+    }
+}
+
+mod attachment {
+    use super::Seed;
+    use std::{cell::RefCell, io::Write, rc::Rc};
+    type Trace = Rc<RefCell<Vec<u32>>>;
+    type Fragment = u32;
+    type Refusal = u32;
+    mod refusal {
+        pub fn content_error(e: u32) -> u32 {
+            e
+        }
+    }
+    struct Sim(Vec<u32>);
+    impl Sim {
+        fn held_moves(&mut self) -> &mut Vec<u32> {
+            &mut self.0
+        }
+    }
+    trait Tape {
+        fn detach(&mut self, sim: Option<&Sim>);
+        fn attach(&mut self, sim: &Sim) -> Result<(), u32>;
+        fn supplies(&self) -> bool;
+    }
+    struct Recorder(Trace, bool, bool);
+    impl Tape for Recorder {
+        fn detach(&mut self, sim: Option<&Sim>) {
+            self.0.borrow_mut().push(if sim.is_some() { 1 } else { 2 });
+        }
+        fn attach(&mut self, _: &Sim) -> Result<(), u32> {
+            self.0.borrow_mut().push(4);
+            if self.2 {
+                Err(8)
+            } else {
+                Ok(())
+            }
+        }
+        fn supplies(&self) -> bool {
+            self.1
+        }
+    }
+    struct Host {
+        tape: Option<Box<dyn Tape>>,
+        taped: Option<(fn(), fn(), fn())>,
+        seed: Option<Seed>,
+        sim: Option<Sim>,
+        supplied: bool,
+        poisoned: bool,
+    }
+    macro_rules! call {
+        ($w:expr,|$s:ident| $b:block) => {{
+            let $s = $w;
+            $b
+        }};
+    }
+    impl Host {
+        fn taped() {}
+        fn admit_taped() {}
+        fn release_taped() {}
+        fn seeded(&self, s: Seed) -> bool {
+            self.seed == Some(s)
+        }
+        fn ready(&self) -> Result<(), u32> {
+            Ok(())
+        }
+        fn sim_mut(&mut self) -> &mut Sim {
+            self.sim.as_mut().unwrap()
+        }
+        fn suspend(&mut self, b: bool) {
+            self.supplied = b;
+        }
+    }
+    include!("attachment.rs");
+    pub fn cases(w: &mut impl Write) {
+        for seed in [
+            None,
+            Some(Seed::TapeBeforeDetach),
+            Some(Seed::DetachDropsLog),
+            Some(Seed::SupplyKeepsHeld),
+            Some(Seed::UntapeDropsHeld),
+        ] {
+            for state in 0..16 {
+                let old = state & 1 != 0;
+                let failed = state & 2 != 0;
+                let supplying = state & 4 != 0;
+                let attach_failed = state & 8 != 0;
+                let trace = Trace::default();
+                let mut s = Host {
+                    tape: None,
+                    taped: None,
+                    sim: Some(Sim(vec![9])),
+                    poisoned: false,
+                    seed,
+                    supplied: false,
+                };
+                if old {
+                    s.tape = Some(Box::new(Recorder(trace.clone(), false, attach_failed)));
+                }
+                let result = s.tape(|_| {
+                    trace.borrow_mut().push(3);
+                    if failed {
+                        Err(5)
+                    } else {
+                        Ok(Box::new(Recorder(trace.clone(), supplying, false)))
+                    }
+                });
+                let status = match result {
+                    Ok(_) => 7,
+                    Err(code) => code,
+                };
+                write!(
+                    w,
+                    "attach {old} {} {} {failed} {supplying} {} {attach_failed} {status} {} {} {}",
+                    s.seeded(Seed::TapeBeforeDetach),
+                    s.seeded(Seed::DetachDropsLog),
+                    s.seeded(Seed::SupplyKeepsHeld),
+                    s.tape.is_some(),
+                    s.supplied,
+                    s.sim.as_ref().unwrap().0.is_empty()
+                )
+                .unwrap();
+                for e in trace.borrow().iter() {
+                    write!(w, " {e}").unwrap();
+                }
+                writeln!(w).unwrap();
+                trace.borrow_mut().clear();
+                s.poisoned = attach_failed;
+                s.sim_mut().0.push(1);
+                s.supplied = true;
+                let present = s.untape().is_some();
+                let mut plan = u32::from(s.sim.as_ref().unwrap().0.is_empty());
+                if let Some(e) = trace.borrow().first() {
+                    plan |= 1 << e;
+                }
+                if !s.supplied {
+                    plan |= 8;
+                }
+                writeln!(
+                    w,
+                    "check detach {plan} {present} true {} {} {}",
+                    s.poisoned,
+                    s.seeded(Seed::UntapeDropsHeld),
+                    s.seeded(Seed::DetachDropsLog)
+                )
+                .unwrap();
             }
         }
     }
