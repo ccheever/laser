@@ -20,3 +20,13 @@ integration stays outside this group. A frame consumes immutable projections
 of length resolutions and at most three host replies. The joined frame and
 table build on both targets. Only constrained metrics have differential
 evidence at this checkpoint.
+
+The scratch adapter replaces the leaf module bodies while preserving the
+public Rust types and trait signatures. The initial Rust build tried to move
+a borrowed QuestionKind and failed with E0507. The frame now owns a clone.
+The first paid-by-use run failed with “an example with no leaf links leaf
+code”, left 1, right 0. Disassembly showed general style admission calling
+the entire leaf dispatcher for is_replaced. A separate K scalar export and
+function sections let the linker discard that dispatcher, the solver and
+table. The no-leaf binary retains the tag comparison. The unmodified symbol
+check then passed, as did 112 API and 67 flex checks including ignored cases.

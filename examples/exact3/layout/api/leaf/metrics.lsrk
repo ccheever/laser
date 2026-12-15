@@ -69,3 +69,7 @@ fn la_leaf_metrics_measure_leaf_measure(metrics: LaLeafMetrics, known: LaBasis) 
 			answer.block_sizes=la_leaf_fixed_pair(transfer.raw)
 	answer.size=size
 	return LaLeafReply(ok: true, failure: 0, metrics: answer)
+
+@export_abi
+pub fn la_leaf_default_final() -> bool:
+	return false
