@@ -12,3 +12,5 @@ viewport tests from the pin. It projects the paragraph comparisons onto
 independent flags. The joined Cargo run installs these operations at their
 call sites. Run `./check.sh mutate` for the file sample. `ascii_measure`
 runs Swift on NSFont directly. Its answers have no K coverage.
+
+The local oracle has 80 lines and the disposable adapter has 43 lines.

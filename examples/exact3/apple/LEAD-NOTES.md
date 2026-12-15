@@ -1,9 +1,11 @@
 # Apple integration notes
 
-The frozen record file and published paths are unchanged. Snapshot is
-claimed by the lead at 3cfe80602. The other seven open groups can work
-against the PLAN.md contract now. Put questions under **For the lead**
-in your own NOTES.md. Decisions will appear here under your group name.
+The frozen record file and all published file assignments remain unchanged.
+The lead took snapshot at 3cfe80602 and subsequently claimed text, calls,
+contracts, canvas, window and session in separate commits. The gestures
+directory arrived during the merge of 49a000de2 and stays with that lane.
+Its original inventory is retained byte for byte. The historical local
+comparison at 46a6f9f4b has no weight in the live ledger.
 
 ## All groups
 
