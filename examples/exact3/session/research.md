@@ -41,13 +41,13 @@ prefixes. Method restrictions are subordinate to prefix length. A
 selection opens one delivery. Admission alone consumes a counted
 response. A refusal returns the first error without spending the
 rule. Replacement and pass enqueue retired slots. The bridge takes
-the diagnostic if requested, then drops the response and word. The
+the diagnostic if requested, then asks K to free the response and word. The
 K counters measure actual insertions and lookups, including the extra
 lookup made by the original seeded case. A table's method pool, trie
 and row history grow through the run. Slot payloads can be freed early
 but the table still retains offsets for retired rows. The synchronous
 door runs inside the existing Rust mutex. Rust supplies backing loans,
-retains opaque response, work and hit values, exposes errors and the
+projects a response for the door, retains work and hit values, exposes errors and the
 carrier counter and projects contract and engine tags. The remaining
 driver and resident writers still consume these Rust collections.
 Replacing the entire resident is outside this group's evidence.
@@ -62,8 +62,7 @@ every scalar alone and after an ASCII letter against the pinned Rust
 debug spelling through the K answer formatter. The checks group uses no substitute Exact3
 dependency function or private Unicode table. Local K code
 covers the session-specific decimal normalization, key order and
-single-byte diagnostic spelling. Engine variants remain typed slots
-at the boundary. See [the interface](checks/README.md) for lifetimes.
+single-byte diagnostic spelling. The engine receives typed values at the boundary. See [the interface](checks/README.md) for lifetimes.
 
 ## Differential evidence
 
@@ -72,9 +71,9 @@ compiles the unchanged private source. The extractor reads the
 fault-law and test-driver inputs and the Notes fixture. It records
 the actual Rust reply and contract step for each failure kind.
 The frozen corpus contains 152 reply and step vectors, eight law
-vectors, five stateful traces, 77 parse vectors and 31 request
+vectors, five stateful traces, three response payloads, 77 parse vectors and 31 request
 comparisons. The instrumented counters themselves are cfg(test)
-and can only be read by the integrated tests. The K suite adds ten
+and can only be read by the integrated tests. The K suite adds eleven
 checks for internal limits, ordering, malformed tags, releases,
 retries, signed zero and stale completions.
 
@@ -91,10 +90,10 @@ exercised on the sanitizer, Pilot and wasm32 builds.
 The [seed list](checks/oracle/seeds.tsv) covers concrete K branches.
 The [adapter probe](checks/oracle/skip.rs) compiles a separate copy of
 the bridge beside the stock crate and returns a default result before
-one generated K call at a time. All 18 omissions were detected. The
+one generated K call at a time. All 22 omissions were detected. The
 normal integration uses the generated bindings unchanged.
 
-I sampled four faults per local implementation file with kmutate,
+I initially sampled four faults per local implementation file with kmutate,
 one worker and the default seed, using `./check.sh replay` from the
 copied checks directory. The [20 outcomes](checks/oracle/mutations.tsv)
 include 19 refusals and [one equivalent change](checks/mutation-survivors.tsv).
@@ -130,9 +129,9 @@ includes the commands, full failure lists and differences. See
 
 The [paired baseline](checks/bench.json) alternates two implementations
 of eight owned failure messages. Each measured sample covers 160,000
-replies. After two warmups, eleven triples had medians of 12.88 ms
-for Rust, 20.41 ms for K and 12.77 ms for the Rust control. The median
-of paired percentage differences was +58.6% for K. Each standalone
+replies. After two warmups, eleven triples had medians of 29.25 ms
+for Rust, 56.41 ms for K and 34.49 ms for the Rust control. The median
+of paired percentage differences was +78.3% for K. Each standalone
 process peaked at 1,572,864 bytes RSS. This includes the FFI call,
 name validation and message projection. It excludes general session
 startup. The noisy Rust control and high machine load make this a
@@ -177,8 +176,8 @@ now reject all three. No session code executes in the two style tests.
 
 The [range benchmark](sources/bench.json) exercises 100,000 lookups
 across 32 lines of UTF-8 with CRLF, consecutive newlines and non-ASCII
-text. Eleven triples gave median Rust, K and control times of 47.75,
-107.32 and 45.85 ms. Peak RSS was 1.5 MiB on either side. K checks the
+text. Eleven triples gave median Rust, K and control times of 50.38,
+117.06 and 49.90 ms. Peak RSS was 1.5 MiB on either side. K checks the
 UTF-8 loan on every call. Rust already holds a validated string.
 
 The source adapter is compiled next to stock Rust in a disposable
@@ -227,7 +226,7 @@ scratch regression exercises a nested import with the same basename
 and different bytes. The assembler refuses the conflict. The joined
 replay uses the checks, sources and editing renderers, archive traces,
 private pool and churn cases, waits revisions and plan boundaries, and
-carriers wake, startup and channel cases. All 873 tests use one archive.
+carriers wake, startup and channel cases. All 889 tests use one archive.
 The archive churn cases require a larger Pilot budget and the wasm suite
 reserves a 1 MiB stack. The production library builds with its default
 stack. The unfiltered Rust adapter routes checks, archive, sources and
@@ -274,7 +273,7 @@ compares cuts, line starts, removals, candidates and diffs on one million
 inputs. An independent sample rejected all 12 staging mutations and
 all 12 range mutations. The timing report includes allocator cost for
 the Rust Vec of lines on both arms. For 50,000 calls the medians were
-22.99 ms in Rust, 41.42 ms in K and 23.19 ms in the Rust control.
+22.65 ms in Rust, 40.62 ms in K and 21.91 ms in the Rust control.
 Both processes peaked at 1.5 MiB. All three benchmarks took place under
 heavy shared load. In particular, the absolute timings changed widely
 between compiler runs. The samples do not isolate compiler effects.
@@ -309,3 +308,151 @@ from less-than to less-than-or-equal led to a non-advancing loop. The
 optimized and sanitizer workers for that one mutant were stopped by
 PID. The tool counted it among 11 refusals. Only ten of those eleven
 finished without intervention.
+
+## Carrier controls
+
+In the first run at 513a16a27 the carrier writer's stock and linked
+public observations matched. Both complete session runs had 427 passes,
+16 failures and 73 ignored. The writer's report includes four passing
+child summaries and one failing child. Both JS carrier runs had
+14 passes and 40 failures, plus a filtered child failure. The default
+Exact tools location lacked esbuild. The native esbuild 0.28.2 and
+TypeScript 7.0.2 packages were already in the local Bun cache. The lead
+links those tools in scratch for a full rerun. See [the initial
+output](oracle/runs/carriers_without_ts.json).
+
+The carrier check passes a test thread count through the environment.
+Libtest then prefixes a child's first message with its test name. This
+caused the three close and two notebook failures in addition to the 11
+session failures. Using the same binaries and setting the concurrency
+flag on the parent alone restored all five cases. On both paths, the
+two whole targets had 270 unit passes, three unit failures, 17 ignored
+unit tests, six notebook passes and one ignored notebook test. These
+are supplementary counts. The unmodified group check remains red.
+See [stock](oracle/runs/stock_children.json) and
+[linked](oracle/runs/rung3_children.json).
+
+The repeated and unsolicited answer test from the earlier isolated pipe
+timeout passed in both full session runs. The group still reports two
+partial files at rung 1. The lead leaves that claim with its writer.
+
+With both pinned tools linked in scratch, the [earlier carrier
+adapter](oracle/runs/prior/carriers.json) and its control each passed
+52 of 54 JS carrier cases. The [full totals](oracle/runs/prior/carrier_totals.json)
+show a difference in the two failing sets. Both lacked ../../runner.
+The stock account test saw an empty string instead of signed-out.
+The linked module-only binary had 1,035 writer-backed symbols instead
+of zero. This comparison belongs to the provider at 513a16a27, before
+the launch and inline changes at 7ed7c602af.
+
+
+## Response storage under compiler update 6
+
+The original overlay held a Vec of optional Reply values and rendered
+words. Replacing a rule cleared that Rust slot. The K table now owns
+payload allocation, header order, the written prefix and reclamation.
+The backing loans contain only words and bytes. A first-fit free list
+checks the two capacities independently. Under the table lock the
+adapter lends each header pair without cloning a Reply. Only a
+delivery builds that value. A header can be empty, repeated or contain
+non-ASCII bytes. K reads no field until the last pair is installed.
+
+The stock oracle delivered three replies in sequence to the same URL.
+The inputs include a zero status, a maximum status, an embedded NUL,
+a repeated header and a Unicode value. The K replay compared each
+field to the stock reply. A separate exact-capacity test replaces the
+rule, drains it and reuses the same block without growing the loans.
+The skipped-call probe now checks all four storage operations alongside
+the existing 18 calls. Rust still holds the mutex, the published hits,
+the errors and the carrier count. A single loan is bounded by u32 and
+the free list retains high-water capacity through the run.
+
+The separate payload sample used the same replay command and
+`--max 12 --jobs 1` on payload.lsrk. The [first sample](checks/oracle/payload-initial-mutations.tsv)
+missed five changes. The single-slot test could overwrite the first
+block, the only oversized header exceeded both capacities, no input
+reached the last representable word or byte cursor, and no release
+passed an out-of-range slot. The added assertions open two slots,
+shorten each loan separately and compare a virtual allocation ending
+at u32::MAX with one ending a unit beyond. These refusals need no
+giant allocation. The [same twelve changes](checks/oracle/payload-mutations.tsv)
+then failed the replay. The expanded private storage test passed in
+the standalone 287-case replay on all four arms.
+
+## Linux comparison on 335a4d45
+
+The first stock link failed on build_why. The linked session and
+verifier runs completed with the shared archive. After reclaiming
+finished executables in scratch I repeated the unfiltered stock
+commands through the same integrated function in a fresh tree with
+the same browser link. checks/evidence.json contains the interrupted
+stock attempt, the completed stock report and the original linked
+report. The two failure multiset differences were recomputed against
+the completed control. Both were empty in both packages. The stock
+and linked counts are 432, 11, 73 for session and 114, 6, 16 for
+verify in pass, failure and ignored order. All four fault tests
+passed with the stored responses in K.
+
+## Refreshing the mutation samples
+
+On 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 I repeated the samples with one worker per command,
+the default seed and frozen replay. The per-file reports include
+[checks](checks/oracle/mutations.tsv), [stored replies](checks/oracle/payload-mutations.tsv),
+[sources](sources/oracle/mutations.tsv) and [editing](editing/oracle/mutations.tsv).
+The check samples use their own root. The sources and editing commands
+run from the session root so the copied scripts can find the shared
+types and environment. The sample sizes were four for each original
+checks file, twelve for payload, six for shift, eight for each other
+source file and twelve for each editing file.
+
+The 106 changes produced 102 direct refusals, one stalled loop and
+three equivalent changes. For the call lookup at line 44, the change
+to `lo<=hi` again stalled. A 115 second limit stopped that replay's
+processes by PID. The outer tool recorded a refusal. The other three
+cases are explained in the respective mutation-survivors.tsv files.
+The timing column includes any wait for a scheduled join or the
+stock retry. It is unsuitable for performance comparison.
+
+## Archive browser status
+
+The first 335a4d45 reproduction printed `browser unavailable` from
+archive/oracle/check.py. Its optional relative lookup for the lead's
+browser helper missed in the isolated group tree. Before running that
+check the lead had already staged the browser in the stock source.
+I verified that the actual archive Cargo workspace contained the
+same link, resolving to playwright-core 1.65.2. Running the helper
+on that workspace returned `workspace`. The unmodified group output
+retains its original label. Subsequent staging copies the helper into
+place alongside the archive directory. oracle/test_index.py checks
+that the helper is present and the lead evidence is absent.
+
+## Carrier rerun on 335a4d45
+
+The audit revision at 7ed7c602af, merged with compiler update 6,
+matched all 19 public observations. With the same tool links the
+JavaScript carrier test passed 53 of 54 cases on each path. The raw
+[carrier report](oracle/runs/carriers.json) includes the missing
+runner, Caltrain and hourly diagnostics. The [package
+totals](oracle/runs/carrier_totals.json) retain the passing module
+and login test lines for both binaries. This run changed both the
+compiler and the adapter since 513a16a27. It cannot isolate the cause
+of the earlier symbol count. The concurrency issue still reproduces
+and the supplementary targets gave the same counts as before.
+
+
+## Aggregate verification on 335a4d45
+
+The six groups ran in GROUPS.tsv order. I checked the implementation
+and dependency digests of joined.json against suite.json. I then
+verified each published report and reproduction against the digest
+in evidence.json. I included the completed retry of the failed stock
+link in the lead entry and ran `./check.sh --collect`. It returned
+1, as did the full command. Sources and editing passed. Each other
+group completed and retained its failing Rust results.
+
+The local evidence covers 23 published paths. Twelve groups have
+86 paths awaiting a first publication. Of the 23 paths, one is a
+complete source and four are replayed tests. Twelve are partial,
+including the waits integration test at rung 0. The remaining six
+are untouched. These counts give no credit for a host-side body
+executed by the comparison harness.
