@@ -2,6 +2,33 @@
 
 ## Friction
 
+### Scope of shared declaration imports on 378c10b8
+
+The repeatable native probe in oracle/schema.py imported 78 of 78 Te
+records. The linked C program checked the sum of all 380 fields. A
+three-arm test with a sibling import also passed with no target flag.
+For src/work.rs, src/items.rs, src/grapheme.rs and src/linebreak.rs we
+want a single schema across record calls, per-target builds and sessions.
+For layout/api we also need nested metrics and tagged answers. Run the
+following in [oracle/imports](oracle/imports) with outputs in scratch.
+Each row names a minimal K file and the corresponding compiler output.
+The check records the full diagnostic in evidence.json.
+
+| Probe | Observed output |
+|---|---|
+| laser check [argument.lsrk](oracle/imports/argument.lsrk) | LSR0203 argument 1 is neither a scalar nor a slice |
+| laser check [change.lsrk](oracle/imports/change.lsrk) | LSR0203 argument 1 is neither a scalar nor a slice |
+| laser check [result.lsrk](oracle/imports/result.lsrk) | LSR0203 its result is not scalar |
+| laser check [layout.lsrk](oracle/imports/layout.lsrk), [boolean.lsrk](oracle/imports/boolean.lsrk) or [metric.lsrk](oracle/imports/metric.lsrk) | public record fields require a fixed-width integer |
+| laser check [sum_use.lsrk](oracle/imports/sum_use.lsrk) | LSR0203 module `choice` does not export public symbol `ResultTag` |
+| laser build [owned.lsrk](oracle/imports/owned.lsrk) --owner Example --lean --release --emit-abi own | experimental native options require a standalone native K module with --emit-abi |
+| laser build [native.lsrk](oracle/imports/native.lsrk) --lean --target=wasm32 -o module.wasm or --target=native64 --emit-abi module | --target requires a standalone K or Beam source file |
+
+[fields.lsrk](oracle/imports/fields.lsrk) is shared by the native, owner
+and [provider](oracle/imports/provider.lsrk) cases. For the unsupported
+boundaries the lead assembles one declaration per name and compiles the
+closed program. Native scalar calls use sibling imports directly.
+
 A flat schema import works for 78 types. The checker rejects unused names
 (LSR0202). Import exactly the records each consumer uses. A record argument
 still needs a join. See the reproducer below.
@@ -56,8 +83,8 @@ libparts.a --json. The first build selected the system ar.
 native K build: ar failed: exit status: 1
 ```
 
-The build uses the already-installed llvm-ar via a scratch PATH entry.
-A supported archiver selector would avoid the PATH change.
+This required a scratch PATH entry for llvm-ar on dc92ac9b. The owner
+builds now use the system archiver directly on 378c10b8.
 
 ### Paged owner with a scalar facade
 
@@ -80,7 +107,11 @@ both with and without @export_abi. I keep the public scalar work call in
 the native sibling graph and take only private helpers into the owner.
 I would like unused non-owner exports to be excluded by the owner build.
 
-### Arena budget disagrees across execution modes
+### Arena budget discrepancy resolved on 378c10b8
+
+The previous failure below is retained for comparison. The exact same
+probe now reports 1/1 passed on the three arms. The engine still checks
+its logical capacity. Both native static archives built with system ar.
 
 text/engine/src/work.rs Parts::push and bounded gather rely on refusal
 before publication. This is oracle/budget_probe.lsrk.
@@ -109,8 +140,8 @@ The generated laser_rt.h initializes a 1024-byte inline buffer and checks
 the budget on spill. I want the same refusal as Pilot at row five even
 while inline. K checks the logical capacity before every batch, and the
 paged owner uses an unbounded physical arena. A second test forces a
-real spill after 256 u32 rows and checks rollback. The raw discrepancy
-remains a failing probe, outside the claimed implementation.
+real spill after 256 u32 rows and checks rollback. That raw discrepancy
+was present on dc92ac9b. The same probe passes on 378c10b8.
 
 ### Scoped arenas
 
@@ -224,22 +255,19 @@ graph.
 
 ## Coordination and inputs
 
-The plan gives each group exclusive writes. Through local merge
-9f6c2851 none of the eleven other groups has delivered an engine
-module. This blocks linking lib.rs and replacing the remaining typed
+The published ledger fixes nine groups. The lead owns core and flow.
+At 95645d51d the other seven had no implementation in the tree.
+This blocks linking lib.rs and replacing the remaining typed
 values in work.rs. The list below accounts for every assigned source
 and test outside core. See PLAN.md for the exact paths.
 
 | Group | Source files | Test files | Needed before the crate join |
 |---|---:|---:|---|
 | flow | 2 | 1 | Items, whitespace and the payload tables |
-| bidi | 2 | 0 | Base resolution, resumption, visual lines and bidi fixtures |
-| css | 1 | 0 | Tailoring, segmentation and strictness provider |
-| itemize | 1 | 1 | Itemization, runs and fallback |
-| shaping | 1 | 0 | Shaping calls and projected results |
+| bidi | 3 | 0 | Base and visual resolution, resumption and CSS tailoring |
+| itemize | 2 | 1 | Itemization, fallback and shaping |
 | prepare | 2 | 2 | Preparation state, budgeted jobs and shared core |
-| pieces | 2 | 0 | Alignment and placement |
-| paint | 3 | 1 | Painting, end handling and simple LTR |
+| paint | 5 | 1 | Placement, alignment, painting and simple LTR |
 | selection | 3 | 3 | Line selection, balance and hyphenation |
 | walk | 1 | 1 | Exact and fast walk and tight widths |
 | edit | 2 | 2 | Reflow state and source splicing |
@@ -267,3 +295,46 @@ The original grapheme capacity mutation survived (2 passed, 0 failed).
 Adding a distinct middle-of-chunk refusal killed it. The line-break
 addition made "assert tests.count(old)==1" fail on the invalid-text
 mutation. Selecting the full grapheme guard restored the intended edit.
+
+
+After refreshing layout/graph the join failed with
+`retire.lsrk: K line 40: expected fn or pub fn`. The selector for
+la_graph_grow_queue had left its new public export annotation behind.
+Selecting the entire declaration boundary fixed the join without edits
+to the vendor files.
+
+## Flow limitations
+
+The native item store has byte, row, open-box and UTF-16 tables plus
+the real layout drain. The current typed Rust API still returns borrowed
+str, slices, iterators and cloned payloads. The adapter retains those
+Rust projections and the typed open stack. Full replacement needs the
+typed consumers of the other groups. The layout publication experiment
+transfers normalized bytes to the unmodified layout/api/text paragraph
+implementation. The integrated result still uses Rust ShapeParagraph
+and typed payloads. K selects the optional side tables and returns
+their data along with the shape indices. No group requests were open at
+95645d51d.
+
+The first flow test run let the leading-only collapse mutation pass. A
+supplementary-width mutation also survived when the scalar ended the
+paragraph. Both now have distinguishing vectors. The combined suite
+then reported `AssertionError: normal_end` after items added a second
+UTF-8 check. Matching the full original guard restored the mutation.
+The first items staging attempt reported `ValueError: substring not
+found` on the append tail expression. The exact Rust syntax fixed it.
+Additional sampled mutation survivors and their disposition are in
+[research.md](research.md#mutation-sampling).
+
+
+The initial owner sample let `if result<0` become `if false` after
+finish. The check observed the repeated finish error but never queried
+the invalid session. Read, count, project and properties now all have
+to refuse after that call. The repeat sample rejected all five changes.
+
+The first fresh-cache check after adding the seven-word projection
+stopped in the mutation harness with `AssertionError: flow_publish`
+and `RuntimeError: flow/check.sh exited 1`. Both read methods had the
+same publication guard. Selecting by the six-word or seven-word stride
+now checks each independently. The focused run refused the two changes
+with 17 and 5 failing tests respectively. No assertion was relaxed.

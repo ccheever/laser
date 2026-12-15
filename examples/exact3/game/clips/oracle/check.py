@@ -51,8 +51,8 @@ assert len(names)==len(set(names)), "duplicate name in joined K"
 k = out / (prefix+".lsrk")
 k.write_text(source)
 run(laser,"build",k,"--release","--lean","--target=native64","--emit-abi","abi")
-run("clang","-O3","-std=c11","-ffp-contract=off","-c",f"abi/{prefix}.c","-o","native.o")
-run("llvm-ar" if shutil.which("llvm-ar") else "ar","rcsD",f"lib{prefix}.a","native.o")
+run(os.environ.get("CC","clang"),"-O3","-std=c11","-ffp-contract=off","-c",f"abi/{prefix}.c","-o","native.o")
+run(os.environ.get("AR","ar"),"rcs",f"lib{prefix}.a","native.o")
 os.environ["LANE_ABI"] = str(out/"abi"/(prefix+".rs"))
 if bench:
     rustc("bench.rs","measure","-C","link-arg="+str(out/"native.o"))
@@ -69,11 +69,26 @@ if bench:
             checks.append(checksum)
         assert checks[0] == checks[1]
     print("\n".join(pairs))
-    (here/"oracle/bench.csv").write_text("\n".join(pairs)+"\n")
+    (out/"bench.csv").write_text("\n".join(pairs)+"\n")
     sys.exit()
 
-evidence = dict(crate=package,exact3_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    compiler_pin=os.environ.get("K_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+def revision(value):
+    value=value.strip()
+    if not re.fullmatch(r"[a-f0-9]{40}",value):
+        raise ValueError("Expected a full git revision")
+    return value
+
+# Prefer the checkout that built this executable. A packaged binary can
+# instead supply its build revision in K_PIN or an explicit LASER_SOURCE.
+binary=Path(shutil.which(laser) or laser).resolve()
+tree=Path(os.environ.get("LASER_SOURCE",binary.parent.parent.parent))
+if "LASER_SOURCE" in os.environ or (tree/".git").exists() and (tree/"crates/laser-cli").is_dir():
+    compiler_pin=revision(run("git","rev-parse","HEAD",cwd=tree).stdout)
+else:
+    compiler_pin=revision(os.environ["K_PIN"])
+reference=revision(run("git","rev-parse","HEAD",cwd=root).stdout if (root/".git").exists() else os.environ["EXACT3_PIN"])
+evidence = dict(crate=package,exact3_pin=reference,
+    compiler_pin=compiler_pin,
     compiler_sha256=digest(Path(shutil.which(laser) or laser).read_bytes()),
     host=[platform.platform(),run("rustc","--version",cwd=game).stdout.strip()],
     source_sha256=digest(k.read_bytes()),rungs={},commands=commands)
@@ -82,7 +97,7 @@ for target in ("native64","wasm32"):
     j=json.loads(run(laser,"verify",k,"--lean","--target="+target,"--json").stdout)
     assert j["ok"] and j["verification_mode"]=="lean4" and j["lean_certify_ok"]
     lean[target] = dict(approved=j["lean_approved_sites"],residual=j["lean_total_sites"]-j["lean_approved_sites"])
-run(laser,"build",k,"--lean","--release","--target=wasm32","-o","library.wasm")
+run(laser,"build",k,"--lean","--release","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","library.wasm")
 evidence["rungs"][1]=lean
 # Harvest the original key builders before the private reader comparison.
 key_forms=(game/"clips/tests/common/key_forms.rs").read_text()
@@ -94,6 +109,17 @@ exec((here/"oracle/example.py").read_text())
 original=game/crate/"src/refusal.rs"
 (out/"original.rs").write_text('#[path = '+json.dumps(str(original))+'] mod original;')
 os.environ["REFUSAL_SOURCE"]=str(out/"original.rs")
+# Keep the private macro and its four arithmetic helpers byte-for-byte.
+clip_source=(game/crate/"src/clip.rs").read_text()
+parts=[]
+for function in ("power","eval","dot","mix"):
+    start=clip_source.index("fn "+function+"(")
+    parts.append(clip_source[start:clip_source.index("\n}",start)+2])
+(out/"segment.rs").write_text("\n".join(parts))
+os.environ["SEGMENT_HELPERS"]=str(out/"segment.rs")
+macro=(game/crate/"src/interpolation.rs").read_text()
+(out/"interpolation.rs").write_text(macro[macro.index("macro_rules!"):])
+os.environ["INTERPOLATION"]=str(out/"interpolation.rs")
 rustc("vectors.rs","record","--cfg","exact_clips_delivery_refusals")
 os.environ["FULL_STREAM"]=str(out/"full.bin")
 vectors = run(out/"record",cwd=game).stdout
@@ -113,35 +139,63 @@ for row in vectors.splitlines():
     blob = "".join(f"\\x{x:02x}" for x in bytes.fromhex(encoded))
     tests += f'\n@export_abi\npub fn test_{prefix}_{tag}() -> bool:\n\treturn {prefix}_replay_{tag}(b"{blob}")\n'
 suite = out/"suite.lsrk"
+declarations=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",tests,re.M)
+assert len(declarations)==len(set(declarations)), "duplicate declaration in replay"
 suite.write_text(tests)
 test = run(laser,"test",suite,"--target=native64").stdout
 print(test[-500:],flush=True)
 assert f"{len(counts)}/{len(counts)} passed" in test
-run(laser,"build",suite,"--lean","--release","--target=wasm32","-o","suite.wasm")
+run(laser,"build",suite,"--lean","--release","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","suite.wasm")
 run("node",here/"oracle/wasm.mjs",*[f"laser_test_{prefix}_{name}" for name in counts])
-mutants = []
-for entry in (here/"oracle/mutations.tsv").read_text().splitlines():
-    name,old,new = entry.split("\t")
+# Each seed has its own source and build. Record outcomes in manifest order.
+from concurrent.futures import ThreadPoolExecutor
+def try_mutant(entry):
+    name,old,new=entry.split("\t")
     assert source.count(old)==1,old
-    path = out/(name+".lsrk")
+    path=out/(name+".lsrk")
     path.write_text(tests.replace(old,new,1))
-    trial=run(laser,"test",path,"--target=native64",allow=True)
-    if not trial.returncode or "FAIL test_"+prefix not in trial.stdout:
-        sys.exit(f"surviving or invalid mutation {name}: {trial.stdout[-800:]}")
-    mutants.append(name)
+    trial=subprocess.run([laser,"test",str(path),"--target=native64"],cwd=out,text=True,
+                         stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    return name,trial
+
+mutants = []
+with ThreadPoolExecutor(max_workers=3) as pool:
+    for name,trial in pool.map(try_mutant,(here/"oracle/mutations.tsv").read_text().splitlines()):
+        (out/f"command-{len(commands)}.log").write_text(trial.stdout)
+        commands.append(dict(command=f"laser test $OUT/{name}.lsrk --target=native64",code=trial.returncode))
+        if not trial.returncode or "FAIL test_"+prefix not in trial.stdout:
+            sys.exit(f"surviving or invalid mutation {name}: {trial.stdout[-800:]}")
+        mutants.append(name)
 evidence["rungs"][2]=dict(vectors=counts,sha256=digest(vectors.encode()),three_arm=len(counts),wasm=len(counts),mutations_rejected=mutants)
+exec((here/"oracle/indexed.py").read_text())
 evidence["rungs"][3]=dict(claimed=False, reason="The adapter still links unported bodies.")
 stock=run("cargo","test","--locked","--offline","-p",package,cwd=game,allow=True)
 evidence["stock"]=results(stock.stdout)
 if stock.returncode: evidence["stock"]["output"]=re.sub(r"\(\d{6,}\) panicked","(thread) panicked",stock.stdout[-1800:])
 if (here/"oracle/adapter/run.py").exists():
     exec((here/"oracle/adapter/run.py").read_text())
+# The gate is per Rust file. Keep every additional dependency failure
+# in the log and the exit status even when the required pair passes.
+guide="exact-game-guide"
+integration=evidence["adapter"]
+pair=(evidence["stock"],integration[package],integration[guide])
+passed=all(r.get("passed",0)>0 and r.get("failed")==0 and "output" not in r for r in pair)
+owners={
+    "game/clips/src/interpolation.rs":"Both named and callback readers call gcx_interpolate. The Rust macro is removed.",
+    "game/clips/src/curves.rs":"The complete Rust module is replaced. K owns search requests, endpoint selection, weight checks and blending.",
+    "game/clips/src/motion.rs":"Spring constructors, evaluation, error selection and retargeting run in K. Rust retains the generic Data derive and Fragment conversion.",
+}
+evidence["rungs"][3]=dict(claimed=passed,whole_crate=False,required=[package,guide],
+    files=owners if passed else {},additional_failures=[n for n,r in integration.items() if "output" in r])
 print(evidence["stock"], lean, counts, mutants)
-(here/"evidence.json").write_text(json.dumps(evidence,indent=2).replace(str(out),"$OUT").replace(str(root),"$RUST_TREE").replace(str(here),".")+"\n")
+(out/"evidence.json").write_text(json.dumps(evidence,indent=2).replace(str(out),"$OUT").replace(str(root),"$RUST_TREE").replace(str(here),".")+"\n")
 rows=list(csv.DictReader((here/"coverage.csv").open()))
 actual={str(path.relative_to(root)) for sub in ["src","tests","examples"] for path in (game/crate/sub).rglob("*.rs")}
 assert len(rows)==len(actual) and {r["rust_path"] for r in rows}==actual
 for row in rows:
-    assert int(row["rung"])<=2
+    rung=int(row["rung"])
+    assert rung<=2 or (rung==3 and row["rust_path"] in evidence["rungs"][3]["files"])
+    assert int(row["rust_lines"])==(root/row["rust_path"]).read_bytes().count(b"\n"),row["rust_path"]
+    assert row["kind"]!="test" or row["status"] in ("untouched","replayed")
     for file in row["k_paths"].split(): assert (here/file).is_file()
 sys.exit(stock.returncode or evidence.get("adapter_code",0))

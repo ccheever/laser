@@ -19,7 +19,13 @@ impl std::ops::Deref for SelectionTable {
         &self.0
     }
 }
-const INVALID: &str = "development sites: corrupt table; rebuild the development bundle";
+fn omitted_error(buf: &[u8], t: &[u32], r: u64) -> String {
+    let mut bytes = vec![0; buf.len() + 256];
+    let n = ffi::es_omitted_error(buf, t, r, &mut bytes).unwrap();
+    assert_ne!(n, u32::MAX);
+    bytes.truncate(n as usize);
+    String::from_utf8(bytes).unwrap()
+}
 impl Tape {
     fn json(&self, at: u32) -> Json {
         if at == 0 {
@@ -50,7 +56,11 @@ impl Tape {
         let mut cells = vec![0; self.t.len() / 4];
         let n = ffi::es_ranges(&self.buf, &self.t, a, &mut cells).unwrap();
         if n == u32::MAX {
-            return Err("invalid style ranges".into());
+            let mut message = vec![0; self.buf.len() + 256];
+            let len = ffi::es_ranges_error(&self.buf, &self.t, a, &mut message).unwrap();
+            assert_ne!(len, u32::MAX);
+            message.truncate(len as usize);
+            return Err(String::from_utf8(message).unwrap());
         }
         Ok(cells
             .chunks_exact(7)
@@ -59,39 +69,38 @@ impl Tape {
             .collect())
     }
     fn parse(s: &[u8]) -> Result<Self, String> {
+        let cap = extent(s.len(), 4, 4)?;
         let mut buf = vec![0; s.len()];
-        let mut t = vec![0; 4 * s.len() + 4];
+        let mut t = vec![0; cap];
         let n = ffi::es_parse(s, &mut buf, &mut t).unwrap();
         if n == 0 {
-            return Err(INVALID.into());
+            return Err(diagnostic(14, 0, "", &[]));
         }
         t.truncate(n as usize);
         let mut index = vec![0; n as usize / 2];
         let mut records = vec![0; n as usize / 4];
         let r = ffi::es_decode(&buf, &t, &mut index, &mut records).unwrap();
-        match r as u32 {
+        match u32::try_from(r & 0xffff_ffff).unwrap() {
             0 => Ok(Self {
                 buf,
                 t,
                 index,
                 records,
-                count: (r >> 32) as u32,
+                count: u32::try_from(r >> 32).unwrap(),
                 rows: vec![OnceLock::new(); n as usize / 4],
             }),
-            1 => Err("invalid selection payload; rebuild development sites".into()),
-            2 => Err("invalid omitted table; rebuild development sites".into()),
-            3 => Err("invalid omitted key; rebuild development sites".into()),
-            4 => Err("invalid omitted refusal; rebuild development sites".into()),
-            _ => Err(INVALID.into()),
+            1..=4 => Err(omitted_error(&buf, &t, r)),
+            _ => Err(diagnostic(14, 0, "", &[])),
         }
     }
 }
 impl SelectionTable {
     pub fn read(bytes: &[u8], plan: &[u8]) -> Result<Self, String> {
+        extent(bytes.len(), 1, 0)?;
         let mut catalogue = vec![0; bytes.len()];
         let p = ffi::es_install(bytes, &mut catalogue).unwrap() as usize;
         let (locations, payload) = match p {
-            0 => return Err(INVALID.into()),
+            0 => return Err(diagnostic(14, 0, "", &[])),
             1 => (bytes, b"{}".as_slice()),
             _ => (&catalogue[..p + 28], &bytes[p..bytes.len() - 32]),
         };
@@ -106,14 +115,14 @@ impl SelectionTable {
     pub fn token_selection(&self, token: usize, tuple: usize, dark: bool) -> Option<Json> {
         let t = &self.2;
         let mut ids = [0; 3];
-        ffi::es_token(&t.buf,&t.t,token as _,tuple as _,dark,&mut ids).unwrap().then(||serde_json::json!({"candidates":t.json(ids[0]),"winner":t.json(ids[1]),"links":t.json(ids[2])}))
+        ffi::es_token(&t.buf,&t.t,u64::try_from(token).ok()?,u64::try_from(tuple).ok()?,dark,&mut ids).unwrap().then(||serde_json::json!({"candidates":t.json(ids[0]),"winner":t.json(ids[1]),"links":t.json(ids[2])}))
     }
     pub fn selection_program(&self) -> Result<Option<Plan>, String> {
         let t = &self.2;
         let mut dst = vec![0; t.t.len() / 4];
         match ffi::es_program(&t.buf, &t.t, &mut dst).unwrap() {
             u32::MAX => Ok(None),
-            4294967294 => Err("invalid selection program bytes".into()),
+            4294967294 => Err(diagnostic(15, 0, "", &[])),
             n => Plan::decode(&dst[..n as usize])
                 .map(Some)
                 .map_err(|e| e.to_string()),
@@ -128,16 +137,22 @@ impl SelectionTable {
         visits: &mut usize,
     ) -> Result<Option<OmittedReader>, String> {
         let t = &self.2;
-        let scan = if cfg!(test) && self.1["seed_scan"] == true {
-            t.count
-        } else {
-            0
-        };
         let mut v = [*visits as u64];
-        let r = ffi::es_omitted(&t.index, key, scan, &mut v).unwrap();
-        *visits = v[0] as usize;
-        let a = (r >> 32) as u32;
-        match r as u32 {
+        let r = ffi::es_counted(
+            &t.index,
+            key,
+            cfg!(test) && self.1["seed_scan"] == true,
+            t.count,
+            cfg!(debug_assertions),
+            &mut v,
+        )
+        .unwrap();
+        *visits = usize::try_from(v[0]).unwrap();
+        if r == u64::MAX {
+            panic!("attempt to add with overflow");
+        }
+        let a = u32::try_from(r >> 32).unwrap();
+        match u32::try_from(r & 0xffff_ffff).unwrap() {
             0 if r == 0 => Ok(None),
             0 => {
                 let c = &t.records[a as usize - 1..];
@@ -151,19 +166,11 @@ impl SelectionTable {
                     declaration: t.range(&c[18..]),
                 }))
             }
-            1 => Err(t.string(a)),
-            2 => Err("invalid omitted chain; rebuild development sites".into()),
-            k @ 3..=9 => {
-                let field=["alias","token","applying","dial","declaration","kind","value"][k as usize-3];
-                Err(format!("invalid omitted chain: missing field `{field}`; rebuild development sites"))
-            }
-            k => Err(format!(
-                "invalid omitted chain: unknown field `{}`, expected one of `token`, `applying`, `alias`, `dial`, `declaration`, `kind`, `value`; rebuild development sites",
-                t.string(k-32)
-            )),
+            _ => Err(omitted_error(&t.buf, &t.t, r)),
         }
     }
     pub fn selection_reads(plan: &Plan, mut code: exact_plan::Code) -> Result<Vec<String>, String> {
+        extent(plan.derives.len(), 1, 1)?;
         let mut seen = vec![0; plan.derives.len()];
         let mut stack = vec![0; seen.len() + 1];
         let mut names = Vec::new();
@@ -171,6 +178,7 @@ impl SelectionTable {
         let mut cursor = [0; 2];
         loop {
             let data = plan.read_code(plan.code(code)).0;
+            extent(data.len(), 1, 0)?;
             let action = ffi::es_walk(data, &mut cursor, &mut seen, &mut stack).unwrap();
             let n = cursor[1] as usize;
             let name = match action {
@@ -185,8 +193,11 @@ impl SelectionTable {
                 _ => return Err(format!("DecodeError {{ pc: {} }}", cursor[0])),
             };
             if let Some(name) = name {
-                names.extend_from_slice(plan.str(name).as_bytes());
-                ends.push(names.len() as u32);
+                let part = plan.str(name).as_bytes();
+                extent(ends.len(), 1, 1)?;
+                let end = extent(names.len() + part.len(), 1, 0)?;
+                ends.push(u32::try_from(end).unwrap());
+                names.extend_from_slice(part);
             }
         }
         let mut order = vec![0; ends.len()];

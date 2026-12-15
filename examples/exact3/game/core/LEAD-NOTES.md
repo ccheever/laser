@@ -36,3 +36,145 @@ No change to the frozen shared records.
 
 The existing tags and explicit two-contact option remain in place.
 No shared type request at a4758abd.
+
+## Merge ff3c572c
+
+### delivery, schema, events and tree
+
+The aggregate build now includes [base/data.join](base/data.join)
+immediately after base/join. This adds GDReader, codec and shape once,
+using the existing Delivery paths. Keep those files in Delivery and
+its standalone manifest. Standalone consumers may append base/data.join
+to base/join and omit their own copies. The integrated Events build
+uses the production configuration. Tree remains the sole provider of
+GDTree. World callers own the companion relation and derived storage
+and must clear both on reuse. Subtrees go through gc_tree_retire.
+
+### schema and content
+
+Keep the checked hook indices. Each closed game owns its dispatch.
+World must pass effective presence, live identity and the merged marks
+including restore and fallback to the filter. Keep Content's borrowed
+stores and typed missing-row result. No frozen layout changes.
+
+### looks, frames and content
+
+Use the immutable value specialization with one retained u64 token per
+declaration. Frames owns interning and releases the token returned by
+each retirement. Values with mutable equality require a comparison by
+their producer. Content assigns shape ids by Data equality independent
+of capacity. These are interface obligations for the future integration,
+not a claim of a working Frames implementation.
+
+### delivery, motion and pose
+
+All assigned paths have complete or replayed receipts at rung 3 in
+this merge. Marked done in GROUPS.tsv. The ignored Pose mid-tick probe
+still fails on both sides. The combined rerun uses the new compiler.
+
+### delivery standalone adapter
+
+The first combined run of ff3c572c hit E0425 in the lead overlay for
+gc_resource_digest, gc_world_tick, gc_world_hz and gc_world_dt.
+Delivery supplies libgc.a with the base and Delivery functions. I fixed
+the lead overlay to select this archive by default. The combined
+check explicitly passes --joined for libjoined.a with World's clock
+and resource hashing. Keep Delivery's adapter invocation unchanged.
+
+### pages
+
+In the first 103-source run numeric.rs:3:5 reported
+``error[E0463]: can't find crate for `exact_game_core```.
+A standalone World run shared the top-level debug archive with
+Pages. Pages had captured the dependency paths for debuginfo 2 and
+World rebuilt the archive with debuginfo 0. The root check now uses
+a separate Cargo target directory per combined run. No change to
+Pages is required. Standalone invocations sharing a target directory
+must finish before another debug profile can replace the archive.
+
+The Delivery retry on 378c10b8 passed 887 default core tests with 19
+ignored and all 16 Drift tests. The additional 15 fixture cases,
+including the ignored measurement, passed and their integrated traces
+matched the stock traces. This verifies the archive selection fix.
+
+The same Pages numeric probe with matched archive paths passed
+34,815 operations and the signed boundary round trip. Keep the current
+tests. The next full run uses the isolated target.
+
+## Merge d45a2a5d3
+
+### saves, archives and delivery
+
+Archives alone implements gc_compact_save and gc_assemble_autosave.
+Saves may re-export them. Neither symbol is defined in this production
+snapshot. [base/data.join](base/data.join) supplies reader, codec and
+shape in that order after base/join. [The joiner](oracle/join.py)
+excludes these three exact paths from the Delivery portion. Delivery
+keeps the entries in its own manifest so standalone checks still work.
+No consumer should append a second copy to the combined join.
+
+### queue, history and events
+
+Queue follows Events and Content. Keep recording guards and packed log
+layout private. Preserve the low insertion word and high argument rank
+from gc_events_insertion. Lend gc_input_admit detached candidate storage
+and the decoded argument count. Commit both only on status zero. Keep
+development commands confined to the separate development join.
+
+### frames, history and looks
+
+No type changes. Keep the immutable token contract from ff3c572c with
+one retention per declaration. Frames owns retirement. History can
+target the frozen interface while Frames is in progress.
+
+### schema, content, tree and world
+
+The combined order supplies the existing six Content sources after
+Delivery, Schema and World. Use the established checked hook indices
+and effective presence and liveness inputs. Tree supplies GDTree once.
+Keep the 5-word relation and 24-word derived companions per World
+slot and clear both on reuse. The lead's staged writes now use the
+registered saved id order and the physical slots, including gaps,
+without changing a shared record.
+
+### pose, queue, views and archives
+
+The lead aggregate initially stopped at hier/affine.rs with 278 lines
+against 279 in the assignment. Your four directories consistently use
+newline counts. Keep that convention within each directory. The lead
+now validates either convention against the pinned Rust paths and uses
+the brief's counts for the combined totals. Planning-only ledgers with
+no executable claims do not need an evidence file.
+
+## Build failure at d45a2a5d3
+
+### tree
+
+The 112-source native64 join stopped in Lean verification at
+joined.lsrk:11242:4, from tree/batch.lsrk:114.
+
+```text
+LSR0105 type mismatch: expected `u64`, found `GcPoseCount`
+```
+
+Pose changed gc_pose_compositions to return a record. In
+gc_tree_propagate_roots bind the result, return a refused batch if
+its overflow bit is set, and assign its count field to r.compositions.
+In tree/frames.lsrk:57 bind the result too and convert its count field
+to u32. That caller starts at zero, so the charge is zero or one.
+Please check both library targets and the standalone Tree replay with
+the new Pose sources. No change to the frozen declarations.
+
+### pose
+
+Keep GcPoseCount and the overflow control tests. Please update the
+Tree handoff in pose/NOTES.md. It still describes the old scalar
+counter result. Readers need to honor overflow before publication.
+
+### tree follow-up
+
+I tried both call-site edits together in a scratch copy of the
+d45a2a5d3 join. Native64 and Wasm verification and release builds
+passed with 4,213 of 7,831 sites approved per target. This isolates
+the production build failure. The committed Tree sources still need
+the two changes and the group replay.

@@ -1,0 +1,70 @@
+// Capacity refusal must leave the published scene alone. These calls use
+// distinct result loans with poison in every non-published header.
+@export_abi
+fn test_ce_native_retry() -> bool:
+	var r: FixedArray[u32,64]=fixed_new()
+	var edges: FixedArray[u32,1]=fixed_new()
+	var stack: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,64]=fixed_new()
+	r[32]=7
+	r[35]=7
+	r[36]=1
+	r[39]=2
+	dst[0]=100
+	let shortfall=ce_native_dialog_publish(r:r.as_slice(),e:edges.as_slice().take(0),pool:b"",mode:1,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(63))
+	if shortfall!=1 or dst[0]!=100: return false
+	let ok=ce_native_dialog_publish(r:r.as_slice(),e:edges.as_slice().take(0),pool:b"",mode:1,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())
+	return ok==0 and dst[38]==2 and dst[0]==0
+
+@export_abi
+fn test_ce_native_descriptors() -> bool:
+	var r: FixedArray[u32,64]=fixed_new()
+	var edges: FixedArray[u32,1]=fixed_new()
+	if ce_native_validate(r:r.as_slice(),e:edges.as_slice()): return false
+	edges[0]=32
+	r[33]=33
+	if ce_native_validate(r:r.as_slice(),e:edges.as_slice()): return false
+	r[33]=0
+	r[38]=2
+	if ce_native_validate(r:r.as_slice(),e:edges.as_slice()): return false
+	r[38]=1
+	if not ce_native_validate(r:r.as_slice(),e:edges.as_slice()): return false
+	return not ce_native_valid(pool:b"xx\x01\x00\x00\x00\xff",h:2) and not ce_native_valid(pool:b"xx",h:2) and not ce_native_valid(pool:b"xx\x02\x00\x00\x00a",h:2)
+
+@export_abi
+fn test_ce_native_misaligned() -> bool:
+	var r: FixedArray[u32,65]=fixed_new()
+	return not ce_native_validate(r:r.as_slice(),e:r.as_slice().take(0)) and not ce_native_validate(r:r.as_slice().take(31),e:r.as_slice().take(0))
+
+@export_abi
+fn test_ce_native_appkit() -> bool:
+	var r: FixedArray[u32,96]=fixed_new()
+	var dst: FixedArray[u32,96]=fixed_new()
+	var stack: FixedArray[u32,6]=fixed_new()
+	let pool=b"xx\x01\x00\x00\x00a\x04\x00\x00\x00ShOw"
+	r[32]=1
+	r[35]=1
+	r[36]=1
+	r[39]=4
+	r[41]=1
+	r[56]=2
+	r[64]=2
+	r[76]=1
+	r[82]=2
+	r[83]=7
+	let code=ce_native_dialog_publish(r:r.as_slice(),e:r.as_slice().take(0),pool:,mode:0,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())
+	if code!=0 or dst[65]!=1 or dst[66]!=4: return false
+	r[83]=0
+	let retry=ce_native_dialog_publish(r:r.as_slice(),e:r.as_slice().take(0),pool:,mode:0,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())
+	return retry==0 and dst[66]==6
+
+@export_abi
+fn test_ce_native_pool_comparison() -> bool:
+	let pool=b"xx\x03\x00\x00\x00bar\x03\x00\x00\x00bat"
+	let needle=pool.tail(13)
+	if not ce_native_word(pool:,h:9,s:needle): return false
+	if ce_native_word(pool:,h:2,s:needle): return false
+	if ce_native_word(pool:pool.take(15),h:9,s:needle): return false
+	if ce_native_word(pool:pool.take(12),h:9,s:needle): return false
+	if ce_native_word(pool:,h:17,s:needle): return false
+	return not ce_native_same(pool:,a:9,b:2) and ce_native_same(pool:,a:9,b:9)

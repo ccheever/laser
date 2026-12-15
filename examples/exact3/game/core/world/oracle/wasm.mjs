@@ -4,6 +4,12 @@ import { strict as assert } from 'node:assert'
 for (const [file, module, method] of [
   ['lending.bin', 'lend_driver.wasm', 'laser_gc_lending_replay'],
   ['staging.bin', 'driver.wasm', 'laser_gc_world_replay'],
+  ['callbacks.bin', 'callbacks.wasm', 'laser_gc_callback_replay'],
+  ['hash.bin', 'hash.wasm', 'laser_gc_resource_plan_replay'],
+  ['restore.bin', 'restore.wasm', 'laser_gc_restore_replay'],
+  ['columns.bin', 'columns.wasm', 'laser_gc_columns_replay'],
+  ['directory.bin', 'directory.wasm', 'laser_gc_resource_directory_replay'],
+  ['writes.bin', 'writes.wasm', 'laser_gc_resource_write_replay'],
   ['loans.bin', 'driver.wasm', 'laser_gc_scratch_replay'],
   ['resources.bin', 'res_driver.wasm', 'laser_gc_resources_replay'],
 ]) {

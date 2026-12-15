@@ -4,7 +4,8 @@ cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 export S="$CARGO_TARGET_DIR/store-faults"
 mkdir -p "$S"
-export TMPDIR="$S"
+export CARGO_TARGET_DIR="$S/reference-target"
+export TMPDIR="$S" PYTHONDONTWRITEBYTECODE=1
 export PATH="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld:$PATH"
 if [[ ${1:-} == build ]]; then exec bash oracle/cutbuild.sh; fi
 : "${RUST_TREE:?}"

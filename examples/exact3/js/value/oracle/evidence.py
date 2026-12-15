@@ -1,5 +1,7 @@
 """Publish only after Rust, all batches, both full replays and the adapter ran."""
 import ast
+import csv
+import gzip
 import hashlib
 import json
 import os
@@ -8,7 +10,6 @@ import re
 from pathlib import Path
 from vectors import d, records
 
-port = d
 def read(path):
     return (d/path).read_text()
 
@@ -43,8 +44,18 @@ assert omitted=={'2':2,'7':800}
 assert counts['elements']==2949 and counts['widest_bytes']==38164
 assert (d/'shapes.lsrk').read_text().count('fn test_jv_batch_')>=400
 assert read('value.lsrk')==read('adapter-build/value.lsrk')
-pinned=Path(os.environ['RUST_TREE'])/'js/value'
-installed=d/'integrated/js/value'
+root = Path(os.environ['RUST_TREE'])
+pinned=root/'js/value'
+with open('coverage.csv') as table:
+    rows = list(csv.DictReader(table))
+assert {r['rust_path'] for r in rows} == {str(f.relative_to(root)) for f in pinned.rglob('*.rs')}
+for row in rows:
+    assert int(row['rust_lines']) == (root/row['rust_path']).read_bytes().count(b'\n')
+    if row['kind']=='test':
+        assert row['status']=='replayed'
+refusals = read('refusals.log').splitlines()
+assert len(refusals)==12
+installed=d/'adapter-src/js/value'
 for file in (pinned/'tests').rglob('*'):
     if file.is_file():
         assert file.read_bytes()==(installed/file.relative_to(pinned)).read_bytes(), file
@@ -52,6 +63,14 @@ for name in ('json','declared','decode'):
     rel=Path('src')/(name+'.rs')
     original=(pinned/rel).read_text()
     assert (installed/rel).read_text().endswith(original[original.rindex('#[cfg(test)]'):]), name
+with open('oracle/mutations.tsv') as file:
+    sweep = list(csv.DictReader(file,delimiter='\t'))
+with open('mutation-survivors.tsv') as file:
+    survivors = list(csv.DictReader(file,delimiter='\t'))
+assert {item['file'] for item in sweep} == {str(p) for pattern in ('*.lsrk','vendor/base/003/*.lsrk') for p in Path('.').glob(pattern)}
+for item in sweep:
+    assert int(item['seeded'])==sum(int(item[k]) for k in ('refused','refused_on_replay','equivalent'))
+    assert int(item['equivalent'])==sum(r['file']==item['file'] and bool(r['reason']) for r in survivors)
 mutations = load('mutations')
 assert len(mutations)==32 and all(row['refused'] and row['status']==1 for row in mutations)
 oracle = rust_counts('rust.log')
@@ -66,17 +85,21 @@ verify = load('verify')
 assert verify['ok'] and verify['certify_ok'] and verify['verification_mode']=='lean4'
 assert (d/'vectors').read_bytes()==(d/'adapter-vectors').read_bytes()
 wasm_error = next(x for x in read('wasm.log').splitlines() if 'LaserArena' in x)
-compiler = (port/'compiler-pin').read_text().strip()
-assert compiler==read('compiler-pin').strip()
 groups = {g:test(g) for g in ('tests','writer','reader','shapes')}
 evidence = dict(
-    crate='exact-js-value', exact3_pin=(port/'exact3-pin').read_text().strip(),
-    compiler_pin=compiler,
+    crate='exact-js-value', **load('provenance'),
     host=dict(system=platform.platform(), machine=platform.machine(), name=platform.node()),
     entry='./check.sh',
     silent_result_scan='python3 oracle/audit.py value.lsrk oracle/abi.lsrk',
     base_snapshot='003',
+    coverage_lines={kind:sum(int(r['rust_lines']) for r in rows if r['kind']==kind)
+                    for kind in ('src','test')},
+    unicode_regeneration='rustc --edition 2024 -O oracle/unicode.rs followed by byte comparison',
+    sample_sha256=hashlib.sha256(gzip.decompress(Path('oracle/vectors.gz').read_bytes())).hexdigest(),
     module_sha256=hashlib.sha256((d/'value.lsrk').read_bytes()).hexdigest(),
+    prior_kmutate_sweep=dict(files=len(sweep), ledger='oracle/mutations.tsv',
+        survivors='mutation-survivors.tsv', command="kmutate FILE --root . --run 'python3 -B oracle/fault.py'",
+        **{k:sum(int(item[k]) for item in sweep) for k in ('seeded','refused','refused_on_replay','equivalent')}),
     opcode_names={1:'array index', 2:'JSON', 3:'number text', 4:'decode', 5:'reply',
                   6:'encode', 7:'reuse', 8:'slab write', 9:'slab read', 10:'plan',
                   11:'access', 13:'compile layout', 14:'layout', 15:'view',
@@ -87,7 +110,7 @@ evidence = dict(
                  verified=verify['ok'], certify_ok=verify['certify_ok'], native=build('native'), forced=build('forced')),
         '2':dict(commands=['cargo test --offline --locked --release -p exact-js-value',
                            'python3 oracle/cases.py', 'bash oracle/link.sh harvest', 'run_harvest vectors',
-                           'python3 oracle/replay.py',
+                           'python3 oracle/sample.py', 'python3 oracle/replay.py',
                            'laser test {check,writer,reader,shapes}.lsrk --target=native64 --json (each module)',
                            'python3 oracle/mutate.py', 'bash oracle/link.sh value', 'run_value vectors',
                            'bash oracle/sanitize.sh'],
@@ -105,11 +128,11 @@ evidence = dict(
                  gaps=['Two 50000-member objects are whole only on native',
                        'The ordered 800-call random sequence runs whole only on native']),
         '3':dict(commands=['bash oracle/adapter/test.sh','bash oracle/adapter/build.sh',
-                           'bash oracle/link.sh adapter','cmp vectors adapter-vectors',
+                           'bash oracle/link.sh adapter','cmp vectors adapter-vectors','python3 oracle/refusals.py',
                            'cargo test --release --offline --locked --no-fail-fast -p exact-js-value -p exact-core-fetch',
                            'bash oracle/adapter/ibex.sh',
                            'cargo test --offline --locked -p exact-js-ibex --test ota_fuzz_and_profiles ibex_seam_typed_slab_parity_matches_exact_js_value_utf8_and_utf16 -- --exact'],
-                 crate_passed=sum(adapter[2:4]), dependent='exact-core-fetch',
+                 panic_and_precedence_cases=len(refusals), crate_passed=sum(adapter[2:4]), dependent='exact-core-fetch',
                  dependent_passed=sum(adapter[:2]), failed=0,
                  additional_dependent='exact-js-ibex', ibex_slab_parity_passed=sum(ibex),
                  adapter_lean=build('adapter-build'), adapter_vectors=sum(expected.values()),
@@ -125,5 +148,5 @@ evidence = dict(
                           'laser build value.lsrk --target=wasm32 --release --lean -o value.wasm'],
                 index_passed=4,full_build=False,diagnostic=wasm_error)
 )
-Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+(d/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print('Recorded',sum(groups.values()),'three-arm tests and',sum(expected.values()),'vectors')

@@ -1,15 +1,16 @@
 {
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rungs": {
     "1": [
       {
         "command": "$LASER verify env.lsrk --lean --target=native64 --json",
         "exit": 0,
-        "approved": 1182,
-        "sites": 1688,
-        "residual": 506
+        "approved": 1194,
+        "sites": 1702,
+        "residual": 508
       },
       {
         "command": "$LASER build env.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libenv.a",
@@ -20,7 +21,7 @@
       {
         "command": "$LASER test loans.lsrk --target=native64 --json",
         "exit": 0,
-        "passed": 4,
+        "passed": 7,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -106,13 +107,27 @@
         "rejected": "kernel_0"
       },
       {
+        "command": "python3 $SRC/oracle/body.py",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test limits.lsrk --target=native64 --json",
+        "exit": 0,
+        "passed": 24,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
         "command": "python3 $SRC/oracle/embed.py",
         "exit": 0
       },
       {
         "command": "$LASER test replay.lsrk --target=native64 --json",
         "exit": 0,
-        "passed": 89,
+        "passed": 90,
         "arms": [
           "native-o3",
           "native-asan-ubsan",

@@ -1,4 +1,5 @@
 """One production source list, separate scratch checkouts for writers' checks."""
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import hashlib
 import json
@@ -26,14 +27,24 @@ def sources():
                          (folder/'order').read_text().split() if not part.startswith('../')]
             files = [p for p in preferred if p in files] + [p for p in files if p not in preferred]
         priority={
-            'schema':'cursor hash json digest codec emit typed validate generate rows',
+            'schema':'cursor hash json digest codec emit typed validate runtime descriptors constants vocab rust generate wire rows',
             'values':'slots scalar page shared text value encode',
             'code':'patch layout bytecode decode check_code asm unsettled page number generate owner',
-            'texts':'hour common strings locales plural message audit surface api',
+            'texts':'hour requests common strings locales plural message audit surface api',
         }.get(group,'').split()
         if priority and not (folder/'order').is_file():
             files.sort(key=lambda p:priority.index(p.stem) if p.stem in priority else len(priority))
         paths.extend(files)
+        if group=='schema':
+            paths.extend(sorted((src/'generated').glob('*.lsrk')))
+    # The topology helpers precede the groups they support. Validation,
+    # edits, design and diagnostics consume the code, value and text APIs.
+    if 'semantics' in landed():
+        early=[p for p in paths if p.parent.name=='semantics' and
+               p.stem in ('paths','sources','components','topology')]
+        paths=[p for p in paths if p not in early]
+        at=next(i for i,p in enumerate(paths) if p.parent.name in ('code','values','texts','semantics'))
+        paths[at:at]=early
     # Share byte-identical snapshots even when several groups vendor them.
     candidates = {}
     for folder in [src]+[src/g for g in landed()]:
@@ -69,45 +80,47 @@ def combine(parts):
     return joined
 
 def checks(work):
-    # The checked-in launchers source author-specific paths. Run their
-    # actual bodies on a scratch copy, with this lane's tools and oracle.
-    rust = Path(os.environ['RUST_TREE'])
+    # Every writer now declares its reader, wire and text dependencies.
+    # Keep the source and launcher bytes intact. Only the receipts change.
     shadow = work/'group-lane'
     root = shadow/'laser/examples/exact3/plan'
     shutil.copytree(src,root)
-    # Earlier group scripts concatenate ../reader alone. Supply its
-    # transitive text dependency in that scratch view for those clients.
-    (shadow/'rust').symlink_to(rust,target_is_directory=True)
+    env = dict(os.environ,LANE_ROOT=str(shadow))
+    env.setdefault('EXACT3_PIN',(Path(env['KPORT'])/'exact3-pin').read_text().strip())
     (shadow/'scratch').mkdir()
-    result = {}
-    for group in landed():
+    pin = Path(os.environ['KPORT'])/'compiler-pin'
+    binary = Path(shutil.which(os.environ['LASER']))
+    def check_group(group):
         check = root/group/'check.sh'
         if not check.is_file():
-            result[group] = dict(pending='no check.sh landed')
-            continue
-        client = (check.parent/'oracle/check.py')
-        driver = client.read_text() if client.exists() else ''
-        include_text = '../reader' in driver and not re.search(r'base/(?:[0-9]+/)?text',driver) and 'text.lsrk' not in driver
-        body = (src/'reader.lsrk').read_text()
-        if include_text:
-            body = (src/'vendor/base/text.lsrk').read_text()+'\n'+body
-        (root/'reader.lsrk').write_text(body)
-        script = re.sub(r'(?m)^[ \t]*(?:source|\.)\s+[^\n]*lane-env\.sh["\x27]?[ \t]*$', ':',check.read_text())
-        script = '\n'.join(['#!/usr/bin/env bash',f'export LANE_ROOT="{shadow}"',script])
-        check.write_text(script)
+            return dict(pending='no check.sh landed')
+        if group=='semantics':
+            frozen=(src/'semantics/oracle/typed.lsrk').read_bytes()
+            assert frozen.rstrip(b'\n')==(src/'generated/typed.lsrk').read_bytes().rstrip(b'\n')
         receipt = check.with_name('evidence.json')
         receipt.unlink(missing_ok=True)
         print('Checking',group,flush=True)
-        test = subprocess.run(['bash','check.sh'],cwd=check.parent,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        before = pin.read_text().strip()
+        digest = hashlib.sha256(binary.read_bytes()).hexdigest()
+        test = subprocess.run(['bash','check.sh'],cwd=check.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         (work/(group+'.log')).write_text(test.stdout)
-        record = dict(command='bash '+group+'/check.sh',exit=test.returncode,reader_includes_text=include_text)
-        result[group]=record
+        record = dict(command='bash '+group+'/check.sh',exit=test.returncode)
+        assert before==pin.read_text().strip() and digest==hashlib.sha256(binary.read_bytes()).hexdigest(),group
+        record.update(compiler_pin=before, compiler_sha256=digest, rustc=os.environ['PLAN_TOOLCHAIN'])
         if receipt.is_file():
             body = receipt.read_text().replace(str(shadow),'$GROUP_LANE').replace(str(work),'$WORK')
             for key in ['PLAN_RUSTC','LASER','RUST_TREE','CARGO_TARGET_DIR','LASER_CACHE_DIR','TMPDIR']:
                 if os.environ.get(key):
                     body = body.replace(os.environ[key],'$'+key)
             record['evidence'] = json.loads(body)
+            if group=='schema' and not test.returncode:
+                generated = Path(test.stdout.splitlines()[0])
+                assert generated.is_relative_to(Path(os.environ['TMPDIR']))
+                record['generated'] = {}
+                for name in ['typed.lsrk','constants.lsrk']:
+                    data = (generated/name).read_bytes()
+                    assert data==(src/'generated'/name).read_bytes(),name
+                    record['generated'][name] = hashlib.sha256(data).hexdigest()
             if group=='code' and not test.returncode:
                 projection=(src/'code/layout.lsrk').read_text()
                 data=bytes.fromhex(''.join(re.findall(r'\\x([a-f0-9]{2})',projection)))
@@ -115,14 +128,38 @@ def checks(work):
                 fresh = record['evidence']['vectors']['layout']
                 if any(fresh[k]!=v for k,v in record['snapshot'].items()):
                     record['failure']='layout.lsrk differs from plan_write_check_code'
-            if group=='envelopes':
-                (src/group/'evidence.json').write_text(body)
         if test.returncode or not record.get('evidence',{}).get('ok'):
             record['failure'] = test.stdout[-1800:]
             print(group,record['failure'],flush=True)
-    return result
+        print('Finished',group,'exit',test.returncode,flush=True)
+        return record
 
-def aggregate(results, files):
+    # The writers keep separate scratch directories and receipts.
+    # Preserve source order in the report even when the checks overlap.
+    workers=int(env.get('PLAN_GROUP_JOBS','1'))
+    if workers not in (1,2):
+        raise ValueError('PLAN_GROUP_JOBS must be 1 or 2')
+    names=landed()
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return dict(zip(names,pool.map(check_group,names)))
+
+def supported_files(name, receipt):
+    if name!='semantics' or 'files' in receipt:
+        return receipt.get('files',{})
+    # Older semantics receipts label their suites by function family.
+    assert receipt['ok'] and receipt['native_chain']==20000
+    expected={'paths':84, 'components':72}
+    if 'validation' in receipt or 'words' in receipt:
+        expected={'paths':84, 'words':66, 'validation':27, 'components':72}
+    for family,count in expected.items():
+        assert receipt[family]==count,family
+    passed=[r for r in receipt['rungs']['2'] if r.get('passed')]
+    assert [r['passed'] for r in passed]==list(expected.values())
+    assert all(set(r['arms'])=={'native-o3','native-asan-ubsan','pilot'} for r in passed)
+    assert [(r['passed'],r['ignored']) for r in receipt['rungs']['3']]==[(164,3),(28,0)]*2
+    return {'plan/src/lib.rs':3,'plan/src/components.rs':3}
+
+def aggregate(results, files, output=None):
     path = src/'coverage.csv'
     with path.open() as f:
         rows = {r['rust_path']:r for r in csv.DictReader(f)}
@@ -135,6 +172,12 @@ def aggregate(results, files):
         with (src/name/'coverage.csv').open() as f:
             for row in csv.DictReader(f):
                 key = row['rust_path']
+                if int(row['rust_lines'])+1==int(rows[key]['rust_lines']):
+                    # Some writers count LF characters, the brief counts
+                    # LF-separated fields. Permit only a final empty field.
+                    data=(Path(os.environ['RUST_TREE'])/key).read_bytes()
+                    assert data.endswith(b'\n') and data.count(b'\n')==int(row['rust_lines']),key
+                    row['rust_lines']=rows[key]['rust_lines']
                 assert row['rust_lines']==rows[key]['rust_lines'] and row['kind']==rows[key]['kind']
                 if row['status']=='untouched':
                     continue
@@ -142,7 +185,8 @@ def aggregate(results, files):
                 # replay succeeds. Never promote it from receipt data.
                 if key in files and int(row['rung'])<files[key]:
                     continue
-                assert int(row['rung'])<=receipt['files'].get(key,0),(key,row,receipt.get('files'))
+                allowed=supported_files(name,receipt)
+                assert int(row['rung'])<=allowed.get(key,0),(key,row,allowed)
                 if int(row['rung'])>0:
                     if name=='envelopes':
                         # The root gate also checks K's outputs in the real Cargo build.
@@ -156,9 +200,11 @@ def aggregate(results, files):
                     k=(src/k).resolve().relative_to(src)
                     assert (src/k).is_file(), k
                     paths.append(str(k))
-                row['k_paths']=' '.join(paths)
+                if key=='plan/src/lib.rs':
+                    paths.insert(0,'types.lsrk')
+                row['k_paths']=' '.join(dict.fromkeys(paths))
                 rows[key]=row
-    with path.open('w') as f:
+    with (output or path).open('w') as f:
         writer=csv.DictWriter(f, fieldnames=list(next(iter(rows.values()))),lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows.values())

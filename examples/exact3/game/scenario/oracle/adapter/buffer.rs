@@ -34,7 +34,7 @@
                 self.st[3]
             }
             Err(reason)=>{
-                self.request(5,reason.len() as u32);
+                self.request(5,u32::try_from(reason.len()).expect("length exceeds field width"));
                 self.refusal=reason.into_bytes();
                 u32::MAX
             }

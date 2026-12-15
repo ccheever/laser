@@ -42,3 +42,11 @@ pub fn si_verify_assertion_nonce(raw, expected: Slice[u8]) -> u32:
 	if result!=0: return result
 	if base_compare(a: buf.as_slice(), b: expected)!=0: return 4
 	return 0
+
+// Optional pair = (provider, client key). The server key is required.
+@export_abi
+pub fn si_config(which: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if which==0: return si_put(edit dst:, at: 0, v: b"google.serverClientId")
+	if which==1: return si_put(edit dst:, at: 0, v: b"google.iosClientId")
+	return si_put(edit dst:, at: 0, v: b"google")

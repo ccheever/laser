@@ -1,8 +1,9 @@
 # exact-layout-block in Laser K
 
 This is an experimental port of Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-[Coverage](coverage.csv) distinguishes implemented files from this **target
-interface**. [PLAN.md](PLAN.md) assigns each file, defines tag encodings and
+[Aggregate coverage](aggregate.csv) tracks all 66 files. The lead's
+[ledger](coverage.csv) lists its own seven. The public index below is the
+**target interface**. [PLAN.md](PLAN.md) assigns each file, defines tag encodings and
 specifies how to link the frozen [exchange records](shared.lsrk).
 Shipping Rust remains in place. A name in this index alone earns no coverage.
 
@@ -11,11 +12,17 @@ index. K allocates and drops the small list and sparse tree. The generated
 native session bridges Rust lifetimes. The handwritten adapter forwards
 operations and converts units, options and the one-segment Vec. Block frame
 scheduling, text, styles, the graph and other file groups still run in Rust.
-Only bands.rs earns rung 3. The [geometry group](geometry/README.md)
+The native bridge also drives the K margin-trim resolver. The [geometry group](geometry/README.md)
 now also owns 21 pure operations across geometry.rs and logical.rs,
 including the child constraint transform, margin and style predicates,
-plus Metrics construction and dimension resolution.
-Both rows remain partial. No standalone test file earns replay credit.
+plus Metrics construction and 13 dimension and signed-margin operations.
+The vertical pass maps descendants and computes scroll geometry.
+K also advances intrinsic runs and computes empty-block answers, including
+budget, length failures and the height proof. Rust passes borrowed tree
+fields on request and stores successful answers in the caller's graph.
+All five ratio-sizing, two length-math and two trim cases reached K.
+Cold and resumed layout still use Rust scheduling. See the geometry
+README for the per-operation protocols and excluded scaffolding.
 
 ## Public interface
 
@@ -88,11 +95,13 @@ text engine's PlaceRule tag.
 ## Reproduction
 
 From this directory with the lane environment sourced, run `./check.sh`
-to regenerate [evidence](evidence.json). Outside the lane set LASER,
-LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE to the
-compiler, checker, cache, build directory and pinned source tree. Use a
+to regenerate [evidence](evidence.json). Outside the lane set LASER and LASER_LEAN_CHECK to the compiler and
+checker, K_PIN or LASER_PIN to the compiler commit, and RUST_TREE to the
+pinned source tree. The defaults use EXACT3_BASE for the source and a
+temporary directory for build output. Set LASER_CACHE_DIR and
+CARGO_TARGET_DIR to reuse build directories. Use a
 warm Cargo registry. The runner uses offline locked workspaces, Python 3,
-Rust, Clang, LLVM ar and Node. The native measurements use macOS time.
+Rust, Clang, ar and Node. The native measurements use /usr/bin/time and report RSS in bytes.
 
 | Command | Scope |
 |---|---|
@@ -102,7 +111,22 @@ Rust, Clang, LLVM ar and Node. The native measurements use macOS time.
 | `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
 | `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
 
-The differential, build and measurement harness under oracle has 1,135 source lines
+The differential, build and measurement harness under oracle has 1,349 source lines
 excluding data and generated bindings. The forwarding adapter has 89.
 None count as K ownership. See [research](research.md) for the results,
 limits and the separate corpus failure.
+
+
+For the independent fault sweep, run the following per implementation
+file in bands/SOURCES, bands/wasm.lsrk and geometry/SOURCES. Use the
+path relative to this directory for `file`. Set TMPDIR under the build
+output first. The command reads only committed vectors.
+
+```sh
+kmutate "$file" --root . --run "python3 -B oracle/mutant.py $file" \
+    --max 40 --jobs 1 --timeout 75 --out "$TMPDIR/$(basename "$file").tsv"
+```
+
+[Equivalent mutations](mutation-survivors.tsv) lists each surviving
+edit that preserves the computation. Tests for any other survivor
+belong with the implementation.

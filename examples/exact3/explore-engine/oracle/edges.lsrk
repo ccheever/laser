@@ -1,0 +1,66 @@
+// Check the publication contract with a short and then an exact loan.
+pub fn test_ee_exact_fit() -> bool:
+	var dst: FixedArray[u8, 4]=fixed_new()
+	dst[0]=33
+	if ee_policy_text(tag: 1, edit dst: dst.as_mut_slice().take_mut(3))!=4 or dst[0]!=33: return false
+	if ee_policy_text(tag: 1, edit dst: dst.as_mut_slice())!=4: return false
+	return dst.as_slice().eq_at(0,b"keep")
+
+pub fn test_ee_frontier() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 1024]=fixed_new()
+	var obs: FixedArray[u64, 256]=fixed_new()
+	var abc: FixedArray[u64, 512]=fixed_new()
+	var dst: FixedArray[u64, 64]=fixed_new()
+	if ee_schedules(app: 10, depth: 0, edit dst: dst.as_mut_slice(), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())!=0: return false
+	if ee_schedules(app: 0, depth: 0, edit dst: dst.as_mut_slice().take_mut(31), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())!=0: return false
+	if ee_schedules(app: 0, depth: 1, edit dst: dst.as_mut_slice(), edit m: m.as_mut_slice().take_mut(63), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())!=0: return false
+	if ee_schedules(app: 0, depth: 1, edit dst: dst.as_mut_slice(), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice().take_mut(15), edit abc: abc.as_mut_slice())!=0: return false
+	if ee_schedules(app: 0, depth: 1, edit dst: dst.as_mut_slice(), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())!=0: return false
+	return ee_schedules(app: 1, depth: 0, edit dst: dst.as_mut_slice().take_mut(32), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())==31
+
+pub fn test_ee_names() -> bool:
+	if not ee_numbered(b"a0") or not ee_numbered(b"a+65535"): return false
+	if ee_numbered(b"a") or ee_numbered(b"a+") or ee_numbered(b"a65536"): return false
+	if ee_numbered(b"a/") or ee_numbered(b"a:") or ee_numbered(b"x42"): return false
+	if ee_numbered(b"a-1") or not ee_numbered(b"a9"): return false
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let n=ee_controls(app: 0, names: b"a1", edit dst: dst.as_mut_slice())
+	if n!=0: return false
+	let size: f32=1.5
+	return ee_measure(text: b"a\xc2\xa2", size:)==3.0 and ee_measure(text: b"\x80", size:)<0.0
+
+// The due time alone can replace an arm. Removing it also makes a
+// reissue fresh even if neither the time nor serial changes.
+pub fn test_ee_arm_reissue() -> bool:
+	var c: FixedArray[u64, 4]=fixed_new()
+	if not ee_timer(edit clock: c.as_mut_slice(), present: true, due: 5, serial: 7): return false
+	if not ee_timer(edit clock: c.as_mut_slice(), present: true, due: 6, serial: 7): return false
+	if ee_timer(edit clock: c.as_mut_slice(), present: false, due: 6, serial: 7): return false
+	if c[1]!=0: return false
+	return ee_timer(edit clock: c.as_mut_slice(), present: true, due: 6, serial: 7)
+
+pub fn test_ee_controller_order() -> bool:
+	if ee_prepare(app: 10, completed: 0, failed: false)!=255: return false
+	if ee_prepare(app: 0, completed: 5, failed: true)!=255: return false
+	for i in 0..<4:
+		if ee_prepare(app: 9, completed: i, failed: false)!=i+1: return false
+		if ee_prepare(app: 0, completed: i+1, failed: true)!=129+i: return false
+	return ee_prepare(app: 9, completed: 4, failed: false)==0
+
+pub fn test_ee_dispatch_after_end() -> bool:
+	var obs: FixedArray[u64, 14]=fixed_new()
+	var cmd: FixedArray[u64, 6]=fixed_new()
+	obs[2]=1
+	cmd[0]=1
+	let a=ee_drive(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), senders: obs.as_slice().take(0), app: 0, verdict: 17, host: false)
+	let b=ee_drive(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), senders: obs.as_slice().take(0), app: 0, verdict: 0, host: false)
+	return a==32 and b==33
+
+pub fn test_ee_bad_text_key_loan() -> bool:
+	var b: FixedArray[u8, 3]=fixed_new()
+	b[0]=99
+	if ee_state_key(inputs: b"", edit dst: b.as_mut_slice())!=0: return false
+	if ee_state_key(inputs: b"a\x00b\x00", edit dst: b.as_mut_slice().take_mut(2))!=3 or b[0]!=99: return false
+	if ee_state_key(inputs: b"a\x00b\x00", edit dst: b.as_mut_slice())!=3: return false
+	return b.as_slice().eq_at(0,b"a\nb")

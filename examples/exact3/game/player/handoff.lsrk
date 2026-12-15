@@ -24,23 +24,6 @@ pub fn ply_admit(q: PlyRing, bytes: u64, commands: u32) -> PlyRing:
 	return r
 
 @export_abi
-pub fn ply_push(q: PlyRing, edit meta: Slice[u64], edit packets: Slice[u8], arrived: u64, src: Slice[u8], realtime: bool) -> PlyRing:
-	var commands: u32=0
-	if realtime and src.len>=32:
-		let n=src.read_u32_le(28)
-		if n<=src.len-32: commands=n
-	let r=ply_admit(q:, bytes: as_u64(src.len), commands:)
-	if r.status!=0: return r
-	let slot=(q.head+q.count)%q.capacity
-	let at=slot*ply_max_batch_bytes
-	for i in 0..<src.len:
-		packets[at+i]=src.at(i)
-	meta[slot*3]=arrived
-	meta[slot*3+1]=as_u64(src.len)
-	meta[slot*3+2]=as_u64(commands)
-	return r
-
-@export_abi
 pub fn ply_pop(q: PlyRing, meta: Slice[u64], queued: u64) -> PlyRing:
 	var r=q
 	r.status=1
@@ -67,8 +50,8 @@ pub fn ply_music_trim(head, size: u32) -> u32:
 // loan before invoking the player, so submissions may proceed concurrently.
 @export_abi
 pub fn ply_packet_write(edit meta: Slice[u64], edit data: Slice[u8], index, start: u32, arrived: u64, src: Slice[u8]) -> u32:
+	if start>data.len or src.len>data.len-start or index>=meta.len/3: return 0
 	let end=start+src.len
-	if end>data.len or index>=meta.len/3: return 0
 	let at=index*3
 	meta[at]=arrived
 	meta[at+1]=as_u64(start)
@@ -82,9 +65,17 @@ pub fn ply_packet_read(meta: Slice[u64], index: u32) -> PlyPacket:
 	let at=index*3
 	return PlyPacket(arrived: meta.at(at), start: as_u32(meta.at(at+1)), end: as_u32(meta.at(at+2)))
 
+// Stereo samples come in pairs, so UINT32_MAX is never a valid size.
+@export_abi
+pub fn ply_sample_count(frames: u64, head: u32) -> u32:
+	if frames>as_u64((4294967295-head)/2): return 4294967295
+	return as_u32(frames)*2
+
 @export_abi
 pub fn ply_bridge(tick: u64, head, available, frames: u32) -> PlyBridge:
-	var r=PlyBridge(tick:, head:, end: head+frames*2, request: 0)
+	let samples=ply_sample_count(frames: as_u64(frames), head:)
+	if samples==4294967295: return PlyBridge(tick:, head:, end: head, request: 2)
+	var r=PlyBridge(tick:, head:, end: head+samples, request: 0)
 	if r.end>available:
 		r.request=1
 		if tick<18446744073709551615: r.tick=tick+1
@@ -104,7 +95,9 @@ pub fn ply_plan(q: PlyRing, used: u32, bytes: u64) -> PlyHandoff:
 	var r=ply_envelope(bytes:, status: next.status)
 	r.index=q.count
 	r.need=used
-	if r.status==0: r.need=used+as_u32(bytes)
+	if r.status==0:
+		if bytes>as_u64(4294967295-used): r.status=3
+		else: r.need=used+as_u32(bytes)
 	return r
 
 @export_abi
@@ -138,7 +131,10 @@ pub fn ply_music_gains(m: PlyMusic, bus, master: f32) -> PlyMusic:
 pub fn ply_music_step(m: PlyMusic, frames, available: u32, clipped: u64) -> PlyMusic:
 	var r=m
 	if m.action==0:
-		r.needed=frames*2
+		r.needed=ply_sample_count(frames: as_u64(frames), head: m.head)
+		if r.needed==4294967295:
+			r.action=5
+			return r
 		r.action=1
 		return r
 	if m.action==4:

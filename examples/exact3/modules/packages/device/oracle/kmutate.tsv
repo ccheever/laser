@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	30	1	==	!=	refused	3	if op==3:
+lib.lsrk	45	1	op==1 or op==2	false	refused	4	if op==1 or op==2:
+lib.lsrk	52	1	!=	==	refused	3	if s[1]!=0 and s[i]==0:
+lib.lsrk	58	1	<	<=	refused	3	if s[i]==0 or now<s[i+1]: return 0
+native.lsrk	12	1	saved==18446744073709551615	true	refused	3	if saved==18446744073709551615: return 4
+native.lsrk	30	1	connection==1	true	refused	4	if connection==1: n=dev_put(edit dst:, at: n, v: b"none")
+native.lsrk	38	1	save	true	refused	3	if save: return dev_put(edit dst:, at: n, v: b",\"saveData\":true}")
+native.lsrk	77	1	op==1	false	refused	4	if op==1: published[1]+=1
+queue.lsrk	7	1	or	and	refused	5	if q.len<1 or q[0]>as_u64((q.len-1)/2): return 18446744073709551615
+queue.lsrk	18	1	q[i]>=id	true	refused	5	if q[i]>=id: break
+queue.lsrk	51	1	or	and	refused	3	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
+queue.lsrk	64	1	<	<=	refused	1	for i in 0..<live:
+reducer.lsrk	11	1	base_validate(name)!=as_u64(name.len)	false	refused	5	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	12	1	not	(removed)	refused	5	if not dev_valid(session) or not dev_valid(durable): return 4294967294
+reducer.lsrk	12	1	not	(removed)	refused	4	if not dev_valid(session) or not dev_valid(durable): return 4294967294
+reducer.lsrk	23	1	base_compare(a: name, b: b"getNetwork")==0	false	refused	5	if base_compare(a: name, b: b"getNetwork")==0:
+schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: dev_declaration)	true	refused	3	if not ms_put(edit dst:, edit n:, v: dev_declaration): return -1
+schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: dev_declaration)	false	refused	4	if not ms_put(edit dst:, edit n:, v: dev_declaration): return -1
+schema.lsrk	8	1	not	(removed)	refused	3	if not ms_put(edit dst:, edit n:, v: dev_declaration): return -1
+schema.lsrk	8	2	-	+	refused	1	if not ms_put(edit dst:, edit n:, v: dev_declaration): return -1
+wire.lsrk	18	1	==	!=	refused	2	else if c==91 or c==123: depth+=1
+wire.lsrk	22	1	==	!=	refused	3	if depth==0: return i+1
+wire.lsrk	50	1	false	true	SURVIVED	3	return as_u32(base_padded(x:, hex: false, upper: false, width: 0, at:, edit dst:))
+wire.lsrk	77	1	event>=16	true	refused	3	if event>=16: return false

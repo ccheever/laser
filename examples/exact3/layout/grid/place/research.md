@@ -34,3 +34,82 @@ With repeat.rs replaced, all 65 grid tests and 192 dependent block tests
 passed. Twenty-one dependent tests were ignored by their own suite. The initial
 combined replay killed 13 mutations. The host still provides placement
 apart from the edge slice at this checkpoint.
+
+## Integrated extents and line placement
+
+The joined and standalone overlays use the same in-flow, absolute and
+extent routines. The 17 additional pinned Rust calls cover active limit
+overrides, negative first lines, equal bounds, and signed addition and
+subtraction overflow. The reply carries the active maximum on refusal.
+The Rust machine still owns the order queues, child cursor, occupancy
+and bounds. A K binding named fail produced `LSR0002 expected binding
+name`. The name is now refusal. Across 227 cases the check caught 19
+seeded mutations. The private Rust probe test remains in the test module.
+
+## Occupancy and bounded scans
+
+The 174 new vectors use the original private probe, advance, set and
+clear_step. They vary both flow directions, negative origins, group and
+locked status, spans, sparse keys, limits and resume points. The three
+native arms agreed on all 401 vectors and rejected 25 seeded changes.
+The freestanding replay covers the 227 line, extent and repeat cases.
+The arena-backed owner still needs a Wasm arena implementation.
+
+K uses one table of occupied 64-bit words. The column group and row
+are relative to the gathered origin. A repeated bit or a second bit in
+the same word does not create another cleanup obligation. Clear revokes
+access, then drains a counter of wide words. The session drops both
+arenas on retirement. The original Rust narrow-vector and ordered-map
+representations are absent in the adapter. The enclosing phase machine
+and budget remain Rust. Frame allocation failure cannot yet be propagated
+through every private Rust signature, so the experimental adapter aborts
+the unpublished call on that failure.
+
+## Complete placement session
+
+At c8feb31a0 the adapter replaces the whole production body and
+preserves the original private test module. Two walks over the same API
+tree supply the Rust reference and record the replies consumed by K.
+The 69 traces cover 5,492 step calls. Each step compares the next phase,
+first and end of each axis, counts and refusal. Completion also compares
+node generations, ranges, order, coverage and positioned keys. The
+native ABI test cancels and destroys each valid session halfway through
+a trace, then recreates the owner and replays to completion. It also
+checks refusal of premature reads, short outputs and stale handles.
+
+The first mutation pass accepted changes at the exact track limit, at
+the dense cursor increment and at the end of a clear charge. Added
+scenarios with exactly seven tracks, three dense 64-cell spans and 64
+distinct sparse locks. A short hash-slot budget and a one-byte record
+budget now exercise the first failed coverage insertion. These tests
+use the same K implementations as the joined owner. The Lean checker
+rejected a heap loop using heap.len/2 directly. Binding the end and
+child indices before the read resolved the cutpoint diagnostic.
+
+The [paired placement run](oracle/placement.csv) alternates the same
+48-child tree with row and column flow, dense and sparse packing,
+mixed order, positioned children and coverage on both axes. Each arm
+includes the child walk, step loop, range and coverage reads and retirement.
+The checksum combines work counts and every result. Across 15 pairs
+of 512 placements the median K change was +71.08%, with ranks 4 and 12
+at +7.06% and +84.55%. The Rust repeat control changed by -0.78% at the
+median. Median process peak RSS over three launches per arm was 3,096,576
+bytes for Rust and 3,031,040 for K. The line-only microbenchmark changed
+by +142.25% over ten pairs. The shared machine and the cost of crossing
+the adapter at every step limit the interpretation. See the [raw memory
+measurements](oracle/placement.json). Keep the shipping Rust solver.
+
+## Independent placement stress run
+
+`./place/check.sh stress` drives the original Rust placement and the same
+native adapter used by the joined tests side by side, without decoding a
+precomputed phase list. Seed 0xa13847b9 generates 4,096 trees. The driver
+alternates raw and measured walks, both axes and both packing modes,
+including hidden, display-contents and positioned children. It compares
+the return value, refusal and both axis bounds at every call and checks
+the final key order, ranges and coverage before retirement.
+
+The [run](oracle/stress.json) matched through 478,914 charged steps with
+3,637 completed placements and 459 matching refusals. Constructor
+refusals contribute no steps. Every successfully constructed placement
+is retired on both paths.

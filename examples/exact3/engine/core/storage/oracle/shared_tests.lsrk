@@ -67,3 +67,50 @@ pub fn test_core_shared_identity_and_saturation() -> bool:
 	let drop=core_handle_take_sole(edit pool:, edit cells:, h:)
 	let still=cells.at(0)
 	return not drop.present and still.count==18446744073709551615 and pool.live==1
+
+pub fn test_core_shared_budget() -> bool:
+	facets no_gc, fuel
+	var pool=core_pool_new(1)
+	var cells: Arena[CorePoolCell]=arena_new(64)
+	let h=core_pool_put(edit pool:, edit cells:, value: 7)
+	return h.slot==CORE_NO_SLOT and cells.len==0 and pool.issued==0 and pool.live==0
+
+pub fn test_core_pool_invalid_handle() -> bool:
+	facets no_gc, fuel
+	var pool=core_pool_new(7)
+	var cells: Arena[CorePoolCell]=arena_new(0)
+	let first=core_pool_put(edit pool:, edit cells:, value: 19)
+	let second=core_pool_put(edit pool:, edit cells:, value: 25)
+	if cells.len!=16 or not core_handle_identical(a: first, b: first) or core_handle_identical(a: first, b: second): return false
+	let foreign=CoreHandle(pool: 8, slot: first.slot)
+	let unissued=CoreHandle(pool: 7, slot: pool.issued)
+	if core_handle_valid(pool:, cells:, h: foreign) or core_handle_valid(pool:, cells:, h: unissued): return false
+	if core_handle_sole(pool:, cells:, h: foreign) or core_handle_retain(pool:, edit cells:, h: foreign): return false
+	let missing=core_handle_read(pool:, cells:, h: foreign)
+	if missing.present or missing.value!=0: return false
+	let wrong=core_handle_take_sole(edit pool:, edit cells:, h: foreign)
+	if wrong.present or wrong.value!=0 or pool.reclaims!=0: return false
+	let removed=core_handle_take_sole(edit pool:, edit cells:, h: first)
+	if not removed.present or removed.value!=19 or pool.live!=1: return false
+	if core_handle_valid(pool:, cells:, h: first) or core_handle_sole(pool:, cells:, h: first): return false
+	if core_handle_write(pool:, edit cells:, h: first, value: 17): return false
+	if core_handle_retain(pool:, edit cells:, h: first): return false
+	let fresh=cells.at(0)
+	return fresh.value==0 and fresh.count==0 and pool.reclaims==1 and pool.issued==2
+
+pub fn test_core_pool_issue_boundary() -> bool:
+	facets no_gc, fuel
+	var pool=core_pool_new(5)
+	var cells: Arena[CorePoolCell]=arena_new(0)
+	// There is no unused cell to read when the issue cursor is exactly
+	// at the end of a page or at the start of a fresh pool.
+	if core_handle_valid(pool:, cells:, h: CoreHandle(pool: 5, slot: 0)): return false
+	for i in 0..<16:
+		let h=core_pool_put(edit pool:, edit cells:, value: as_u64(i))
+		if h.slot!=i: return false
+	if core_handle_valid(pool:, cells:, h: CoreHandle(pool: 5, slot: 16)): return false
+	// The resource limit must refuse before a page access or a write.
+	// Only the high-water mark is needed to reach that guard.
+	pool.issued=CORE_SLOT_LIMIT
+	let refused=core_pool_put(edit pool:, edit cells:, value: 1)
+	return refused.slot==CORE_NO_SLOT and pool.issued==65536 and cells.len==16 and pool.live==16

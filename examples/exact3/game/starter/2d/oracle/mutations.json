@@ -1,1 +1,138 @@
-[["return 4","return 3"],["rh or rp","rh"],["lh or lp","lp"],["dir=dir+1","dir=dir-1"],["ST_GLIDE: i32=4","ST_GLIDE: i32=3"],["ST_REACH: i32=160","ST_REACH: i32=159"],["return 7","return 3"],["return 3\n","return 7\n"],["64.0","63.0"],["span: f32=7.0","span: f32=6.0"],["0.34","0.35"],["0xff453114","0xff453115"],["0.55","0.54"],["return 0x102","return 0x101"],["return 640","return 641"],["ST_SEED: u64=1","ST_SEED: u64=2"],["return 60","return 61"],["st_drive() -> u32:\n\treturn 1","st_drive() -> u32:\n\treturn 0"]]
+[
+  [
+    "return 4",
+    "return 3"
+  ],
+  [
+    "rh or rp",
+    "rh"
+  ],
+  [
+    "lh or lp",
+    "lp"
+  ],
+  [
+    "dir=dir+1",
+    "dir=dir-1"
+  ],
+  [
+    "ST_GLIDE: i32=4",
+    "ST_GLIDE: i32=3"
+  ],
+  [
+    "ST_REACH: i32=160",
+    "ST_REACH: i32=159"
+  ],
+  [
+    "return 7",
+    "return 3"
+  ],
+  [
+    "return 3\n",
+    "return 7\n"
+  ],
+  [
+    "64.0",
+    "63.0"
+  ],
+  [
+    "span: f32=7.0",
+    "span: f32=6.0"
+  ],
+  [
+    "0.34",
+    "0.35"
+  ],
+  [
+    "0xff453114",
+    "0xff453115"
+  ],
+  [
+    "0.55",
+    "0.54"
+  ],
+  [
+    "return 0x102",
+    "return 0x101"
+  ],
+  [
+    "return 640",
+    "return 641"
+  ],
+  [
+    "ST_SEED: u64=1",
+    "ST_SEED: u64=2"
+  ],
+  [
+    "return 60",
+    "return 61"
+  ],
+  [
+    "st_drive() -> u32:\n\treturn 1",
+    "st_drive() -> u32:\n\treturn 0"
+  ],
+  [
+    "dst.len<3",
+    "dst.len<2"
+  ],
+  [
+    "row.len<12",
+    "row.len<2"
+  ],
+  [
+    "return 1.0",
+    "return 2.0"
+  ],
+  [
+    "0x1c414b03d9df379e",
+    "0x1c414b03d9df379f"
+  ],
+  [
+    "if content",
+    "if not content"
+  ],
+  [
+    "if step==0",
+    "if step==1"
+  ],
+  [
+    "pos==at and goal==target",
+    "pos==at or goal==target"
+  ],
+  [
+    "return 360",
+    "return 361"
+  ],
+  [
+    "0xffffffff",
+    "0xfffffffe"
+  ],
+  [
+    "st_paused() -> bool:\n\treturn false",
+    "st_paused() -> bool:\n\treturn true"
+  ],
+  [
+    "requested<low",
+    "requested<=low"
+  ],
+  [
+    "requested>high",
+    "requested>=high"
+  ],
+  [
+    "delta<low",
+    "delta<=low"
+  ],
+  [
+    "delta>high",
+    "delta>=high"
+  ],
+  [
+    "return 16",
+    "return 32"
+  ],
+  [
+    "return 32",
+    "return 16"
+  ]
+]

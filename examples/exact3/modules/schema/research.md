@@ -28,9 +28,9 @@ to nonliteral eq_at lowering. Inline literal comparison and base_compare
 restored all ten Android cases. The lane blocker file includes the reduced
 failure. The vector harness compares against literals only.
 
-Seven paired naming samples gave median Rust 33,997,750 ns and K
+The initial seven paired naming samples gave median Rust 33,997,750 ns and K
 18,016,667 ns with process RSS 2,162,688 and 2,179,072 bytes respectively.
-The process contains both implementations. See oracle/baseline.json.
+The process contains both implementations. The final run replaces this baseline.
 
 ## Digests and partial linkage
 
@@ -105,7 +105,7 @@ the ordering supplied by the reference BTreeMap. The validation writer
 returns length-delimited errors in predicate and side order. A field mask
 preserves repeated predicates. The 51 added vectors exercise public calls
 with constructed values. There are no inline predicate tests at this pin.
-The TOML reader is still Rust.
+The TOML reader was still Rust at this checkpoint.
 
 ## Validation and resources
 
@@ -265,3 +265,260 @@ newline condition. 581 vectors and 120 seeds passed with both test suites.
 The machine changed compiler pins during this check, so use the subsequent
 rerun for final evidence. The schema generator's eq_at entry is classified
 as a false alarm in SILENT-FINDINGS.md. It always emits literal bytes.
+
+## Native release records, 378c10b8 and shared snapshot 004
+
+K requests provider loans and per-file digests, normalizes and length-prefixes
+relative names, pins framework alias destinations, decodes SwiftPM identities
+and hashes each canonical pin. It folds grants, callbacks, view defaults and
+origins into the implementation digest. record.lsrk constructs a standalone
+direct plan, calls the K closure solver and emits the main executable surface
+and grants. inspect.lsrk supplies the unavailable Plan::package_extensions
+projection. It merges modules, views and events by extension, keeps the last
+package, deduplicates local packages and resolves app.id. The three input
+tables come from Plan's public rows. The vendored frozen Plan and Contract
+types are unchanged. Contract has lexer and cursor pieces but no parser for
+the required declaration grammar as of integration e1c90be60.
+
+The 12 local cases are harvested from the original test file. A recording
+call around release_for observes the original result and captures its
+workspace inputs, consulted bytes and approvals. The separate linked tests
+still use the unmodified file. The fixture apps exercise the actual Rust
+implementation and pin hashes. The initial plan vectors used table fixtures and a Rust projection.
+The subsequent real Plan oracle replaced this projection.
+
+Adopted unchanged base 004 fields, text, number, codec, radix, digest, pull
+and json. base_unquote now replaces the local decoder, base_digits formats
+integers, and base_whitespace replaces the local classification. The shared
+pretty writer sorts keys. The schema pretty printer must also retain struct
+order for releases and generated files. 18 malformed documents exercise
+four entry points including non-UTF-8 and bad escapes. Android initially
+omitted "app.json: " on every malformed case. Corrected the prefix.
+On the updated pin, the full run passed 773 three-arm vectors and refused
+143 mutations. Four Wasm declaration tests trapped with "RuntimeError:
+memory access out of bounds" after a harness capacity increase for SwiftPM.
+Restoring the declaration-specific capacity gave 773 Wasm successes, 34
+schema tests and 6 receipts tests in the isolated rerun. The complete
+check is repeated with the TOML reader.
+
+## Typed TOML
+
+The first local TOML reader kept an arena of ordered child and sibling links.
+The second traversal interprets known keys using the schema's field and
+variant tables, checks scalar types and fills defaults. Protocol predicates
+are flattened into the top-level document. JSON on this boundary is an ABI
+for the result. Neither adapter constructor calls the TOML library.
+The differential includes complete round trips of the media, maps,
+two-slice and declaration sample schemas, plus inline tables, arrays of
+tables, dotted keys, multiline and escaped strings, missing keys, bad enum
+variants and duplicate declarations. The 37 focused cases for TOML and path
+comparison passed on three builds. The combined 810 tests ran on Wasm and
+the original linked suites passed. A separate client now compares exact
+release bytes and inspected records for a real Plan built with add_view,
+plus both TOML constructors, before and after the overlay.
+
+The Rust dependency is toml 1 with serde. Snapshot 004 did not bundle the separately published
+base/toml reader. The initial schema reader did not implement the whole
+external grammar. For example, dates in ignored fields and malformed
+numeric separators require stricter tokenization. Some errors use a general
+schema type mismatch instead of all of the source library's visitor-specific
+messages. That affects both lib.rs and predicates.rs. No Rust fallback.
+
+The full 832-case check on 378c10b8 caught all 152 mutations and passed
+Wasm, 34 schema tests, six receipts tests and 16 additional linked API
+outputs. Lean approved 4,743 sites with 2,128 residual on both targets.
+The package extension oracle now constructs a real Plan via add_view and
+reads its published extensions. It exercises competing entries and order.
+
+## Syntax probes
+
+The first exploratory comparison found 22 differences. Fixed comment
+handling on use lines, newlines between shape fields, source positions for
+duplicate fields, prefix checks, option spacing and invalid type suffixes.
+The JSON reader now normalizes view defaults and orders view and property
+maps. The TOML reader handles nondecimal integers and more precise expected
+types. Added 52 Rust answers and five mutation seeds. All 118 focused vectors
+and their 19 mutations passed. The first 884-case native/Pilot run passed,
+but the Wasm probe failed at link time with "undefined symbol: __multi3".
+The straight checked multiplication is now a bounded binary shift for bases
+2, 8 and 16. All 884 Wasm cases then passed. The discarded early run did
+not supply the final evidence.
+
+## Independent fault sample
+
+The first sample selected one condition or operation per implementation
+file with a candidate, using kmutate with seed 1. It found 10 survivors
+in 51 trials. The generated Unicode escape constant supplied no candidate.
+The surviving faults pointed at missed fixed-capacity and malformed-loan
+paths in apple, closure_json, codegen, filesystem, names, reach and rows.
+Seven K tests check unpublished scratch, the last input column, an absent
+row sentinel and the small buffers. Five more Rust answers cover signed
+versus unsigned JSON comparison, a slice with required configuration
+keys, and both TOML constructors after backslash continuation. These catch
+the remaining faults in predicates, declaration and toml. The rerun
+detected all 51 sampled changes and all 157 targeted changes on 889
+answers and seven boundary tests. Candidate counts are much higher than
+the sample. A clean sample does not demonstrate an exhaustive mutation
+score. The per-file TSV data remains in scratch, with the changed tokens,
+line and failed counts recorded in evidence.json.
+
+The 01:57 merge at ff3c572c6 included cursor work but the Contract
+declaration grammar is still marked untouched. No K definition yet for
+plan_package_extensions. The frozen types and the eight 004 base files
+compare byte-for-byte with the published originals. The new libm rule
+does not apply to the schema's numeric comparisons and bit conversions.
+
+## Shared TOML events
+
+A later check of the adjacent base directories found the standalone
+base/toml publication. Vendored reader.lsrk and position.lsrk byte-for-byte
+at ff3c572c6, using base 004 text and number once each in the joined build.
+Removed the local tree builder, lexer and integer reader. The adapter
+lends a u32 event tape plus decoded text. No typed schema decision, key
+lookup, numeric conversion or TOML parsing moved to the host. K follows
+first-child and next-sibling links, reads integer and float payloads and
+runs a bounded iterative schema visitor. The code returns -1 if either
+loan is too small. The first Wasm build failed with
+"error: wasm32 Lean certify gate failed (5063/7501 sites Lean-certified)".
+Separating the line-start scan from the caret writer fixed the cutpoint.
+
+Both constructors now accept ignored dates, reject malformed numeric
+separators and handle boolean, text, numeric, map and sequence mismatches.
+The first 46 and expanded 84 focused comparisons passed all three builds
+and Wasm. A changed condition in ms_t_message survived the first sample
+because the extra-token diagnostic had no producer. Added the diagnostic
+and four Rust vectors for comma and assignment errors. The shared reader
+returns an offset without a diagnostic kind or error end. The schema
+classifier covers the observed cases. It can choose different wording
+or width for other inputs, including malformed escapes and nested tables.
+This is why lib.rs and predicates.rs retain conservative partial status.
+The local Contract grammar remains the other partial file.
+
+## Earlier 931-case checkpoint
+
+On 378c10b8 the combined check passed 931 Rust comparisons across 73
+entry points plus seven K boundary tests on optimized native, forced-check
+ASan/UBSan and Pilot. All 938 also passed on Wasm. Lean approved 5,131
+sites and left 2,293 residual on each library target. All 162 targeted
+and 51 sampled faults were refused. The two counts are separate campaigns.
+The adapter reproduced 16 additional full API outputs and passed all 34
+schema and six receipts tests. The public schema calls are routed to K.
+The private valid_scheme helper is tested via routes and Apple access.
+The evidence covers surface and result parity on the selected inputs.
+It does not guarantee all malformed inputs or distinguish every adjacent
+comparison in the program.
+
+Seven new paired samples of 500,000 Pascal slugs gave 42,453,792 ns median
+for Rust and 24,015,625 ns for K. Median peak process RSS was 2,179,072
+bytes for each arm. Raw samples are in oracle/baseline.json. This measures
+the naming loop and includes the executable, allocator and runtime in RSS.
+The filesystem replay and repeated scans for sorted views can be expensive
+on larger inputs. No crate-wide performance inference follows.
+
+## Steering audit on 378c10b8
+
+After merging 95645d51d, the silent-findings entry for schema was still
+classified as a false alarm. The generated needle is literal. The joined
+implementation has 32 literal comparisons and no dynamic needle, duplicate
+declaration, f32, Slice[i64] or arena. Laser check accepted every call.
+Largest declared local arrays summed to 8,256 bytes per library function
+and 51,552 in the largest replay. Request a 1 MiB Wasm stack explicitly.
+The pinned Rust range generator agreed byte-for-byte. The linked Debug
+writer also matched Rust for all 1,112,064 Unicode scalar values.
+
+The check accepts a fresh scratch directory and the common tool environment
+without a lane checkout. Cargo resolves the oracle as examples. Pins come
+from the supplied environment and rustc. No function here compares NaN bit
+patterns or calls the platform math library. Inputs to ordered response
+predicates must be finite. Snapshot 005's TOML reader and position files
+compare byte-for-byte with the copies used by this crate.
+
+## Follow-up on compiler 378c10b8
+
+The compiler update made unknown calls a build error. The sole item for
+this crate in SILENT-FINDINGS was cleared by the compiler team. The old
+comparison workaround already avoided dynamic needles. The joined K now
+contains 33 literal eq_at calls, no duplicate top-level names and no f32,
+Slice[i64] or arena allocations. The largest sum of explicit fixed array
+sizes in one implementation function is 8,256 bytes in ms_t_write. This
+is a source estimate. The Wasm test link reserves 1 MiB for the stack.
+Rust 1.100.1 independently regenerates the Debug range table for equality
+with the checked-in K. The K build works without that generator.
+
+### Ownership changes since the earlier checkpoint
+
+The first differential probe found 33 mismatches in 176 module inputs,
+24 in 133 protocol inputs and 38 in 109 local parser inputs. These cases
+and further probes now run through the Rust fixture writer. The three
+former partial files own all module decisions in K. No TOML reader,
+Contract parser or cached schema result is supplied by the adapter.
+
+* lib.rs uses base/toml 005 unchanged. The new error classifier scans
+  quote delimiters, escape lengths, table contexts, numeric syntax and
+  calendar components. A dotted-key collision can reparse the valid
+  prefix to identify the earlier value. The signed reader reports wide
+  integers as errors. K checks each candidate in decimal scratch storage,
+  reparses an equal-length placeholder, then restores the original
+  integer type and span on the published tape. Failed tapes are never
+  read. This also distinguishes ignored fields from signed and unsigned
+  128-bit errors. The uncommon wide-integer retry can cost another pass
+  over the input for each value.
+* predicates.rs consumes the non-flattened predicate list before the
+  flattened schema. Direct fields retain source positions. Payloads
+  buffered by the internally tagged visitor report their parent's span.
+  The visitor handles table and sequence encodings and unit variants.
+* local/parse.rs uses unchanged Contract lexer and cursor files from
+  95645d51d. The upstream declaration group has no type_expr body yet.
+  The module reader accumulates list bounds, explicit options and suffixes
+  in fixed arrays and writes loan rows outside-in. The published lexer
+  decodes use paths, including both forms of Unicode escape. Reserved
+  names use the shared table. Parameter names and operation names follow
+  their different rules. Both list and option nesting are exercised at
+  127, 128 and 129 layers.
+
+The latest merge also supplies plan_package_extensions. Its unchanged
+source is in vendor/plan/semantics/lookups.lsrk. It consumes several
+typed arenas and edits an Arena[u64]. Building repro/plan_arena.lsrk for
+wasm32 gives "unknown type name 'LaserArena'". The schema continues to
+use ms_next_extension over the three borrowed row groups in order.
+It selects the last occurrence for equal keys, then sorts and filters
+local packages. This bypasses a backend limitation without a host call.
+The comparison builds a real Plan and checks duplicate extensions.
+
+### Remaining evidence limits
+
+Coverage status tracks ownership. Successful comparisons do not prove
+every possible diagnostic. In particular the base reader reports an
+offset without the reason or error end, and the local Contract reader
+implements the module grammar independently of the full declaration
+parser. Multiple simultaneous errors, deep nested inline values and
+rare lexical forms are higher risk. The tests include success and refusal
+paths for the changed behavior. The mutation sample is finite.
+
+### Reproducibility and comparison results
+
+The first rerun changed 96 fixture rows solely because the workspace
+root moved. The fixture encoder now rebases the graph, source tree and
+Swift package directories to /fixtures when serializing borrowed text
+and answers. The rebase happens before string lengths are calculated.
+The actual filesystem calls and linked test binaries retain real paths.
+Two different working roots emitted byte-identical JSONL files. The
+unrebased run and rebased run use the same joined K library source.
+
+The unrebased run passed 1,566 Rust comparisons over 73 entry points
+and seven K boundary tests on optimized native, ASan/UBSan, Pilot and
+Wasm. It caught all 181 targeted faults and all 51 independent samples.
+The independent campaign requested one candidate per top-level
+implementation file with seed 1. Only unicode.lsrk lacked candidates.
+The native Debug entry agreed with Rust on all 1,112,064 valid Unicode
+scalars. The runtime overlay matched 16 surface outputs, passed all 34
+schema tests and all six exact-module-receipts tests. Both targets had
+5,844 Lean-approved sites and 2,775 residual sites. The recorded evidence
+and benchmark below use the relocated fixture writer.
+
+The relocated rerun passed the same comparisons, test suites, mutation
+counts and Lean checks. For seven paired samples after warmup, 500,000
+Pascal slugs took a median 34,214,708 ns in Rust and 16,546,292 ns in K.
+Both arms measured 2,179,072 bytes median peak process RSS. The raw pairs
+are in oracle/baseline.json. This microbenchmark measures one naming loop.
+It says little about end-to-end parsing, release planning or code generation.

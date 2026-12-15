@@ -1,26 +1,26 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/scenario/examples/scenario_drive_wasm.rs,54,example,complete,3,example.lsrk,"K initializes and increments Count, encodes the fixture and exports byte lookup. Core supplies resource registration and borrowing."
-game/scenario/src/drive.rs,302,src,partial,2,drive.lsrk plan.lsrk,"K plans starts, view lookup, pin and input schedules, histories, encoding and errors. Core Data still decodes typed Drive and event payloads."
-game/scenario/src/feedback.rs,192,src,complete,3,feedback.lsrk,"K allocates cause slots, stores indexed rows, orders channels and resolves UTF-8 wildcard policies. Host supplies opaque Ord comparisons and backing."
-game/scenario/src/lib.rs,44,src,untouched,0,,"Rust module declarations, cfg gates and reexports only. Still requires the Rust facade."
-game/scenario/src/program.rs,62,src,complete,3,program.lsrk,"K owns request order, progress, error composition and exit. 12 real CLI cases. Host performs opaque IO and game effects."
-game/scenario/src/report.rs,448,src,partial,2,report.lsrk,"K owns line counts, verdicts, rendering, evidence target/profile and joined values. Typed saving, journal and pin backing still use Rust."
-game/scenario/src/run.rs,761,src,partial,2,run.lsrk run/types.lsrk,"K owns preflight and line decisions, waits, transfer sequencing, post-tick effects and diagnostics. Rust still retains live Runner fields, registration and renderer loans."
-game/scenario/src/run/observe.rs,270,src,complete,3,run/observe.lsrk,"K owns observation verdicts, count and owner matching, visibility, pin and budget logic and text. Host projects journal and renderer rows and calls the external condition or difference API."
-game/scenario/src/run/replay.rs,57,src,complete,3,run/replay.lsrk,"K schedules every recorder operation, handles errors, compares journal equality results and diagnoses the first divergence. Typed replay operations are external effects."
-game/scenario/src/run/rollback.rs,165,src,partial,2,run/rollback.lsrk,"K sequences checkpoint, view, cursor and reserve effects before speculation, cleanup, comparison and publication. Host provides opaque Sim operations."
-game/scenario/src/run/types.rs,464,src,partial,2,run/types.lsrk,"K owns tagged owner display and matching, action selection, step requests and line captions. Rust still stores the typed line tree and Condition functions."
-game/scenario/src/shrink.rs,232,src,complete,3,shrink.lsrk,"K owns schedule storage indices, minimization, fork lifetime, success, refusal and diagnostics. Host lends storage and executes Sim and predicate requests."
-game/scenario/src/start.rs,232,src,partial,2,start.lsrk,"K sequences origin and view effects, selects settings and normalizes actions. The frozen typed Start graph and derived Data codec still reside in core-facing Rust."
-game/scenario/src/sweep.rs,349,src,complete,3,sweep.lsrk,"K schedules worker effects and samples, counts page deltas and ranks outcomes. Host supplies thread scope, snapshot operations and user callbacks."
-game/scenario/src/wasm.rs,132,src,complete,3,wasm.lsrk,"K owns buffer state, pin publication, allocation refusals, retries and retirement. Rust supplies backing addresses and invokes the drive API."
-game/scenario/src/why.rs,481,src,complete,3,types.lsrk why.lsrk,All classifications and owner matching. Borrowed producer and owner indices returned via adapter.
-game/scenario/tests/acceptance.rs,1482,test,replayed,3,report.lsrk run.lsrk run/observe.lsrk run/replay.lsrk run/types.lsrk start.lsrk,38 cases returned from K via the partial overlay. See first_k_return in evidence.json.
-game/scenario/tests/axis.rs,74,test,replayed,3,run/types.lsrk,2 cases returned from K via the partial overlay. See first_k_return in evidence.json.
-game/scenario/tests/compositions.rs,139,test,replayed,3,run/types.lsrk start.lsrk,6 cases returned from K via the partial overlay. See first_k_return in evidence.json.
-game/scenario/tests/content_start.rs,52,test,replayed,3,run/types.lsrk,2 cases returned from K via the partial overlay. See first_k_return in evidence.json.
-game/scenario/tests/dense.rs,42,test,replayed,3,run/types.lsrk,1 case returned from K via the partial overlay. See first_k_return in evidence.json.
-game/scenario/tests/interface.rs,73,test,replayed,3,run/types.lsrk start.lsrk,2 cases returned from K via the partial overlay. See first_k_return in evidence.json.
-game/scenario/tests/oversized.rs,54,test,replayed,3,run/types.lsrk,1 case returned from K via the partial overlay. See first_k_return in evidence.json.
-game/scenario/tests/scratch.rs,63,test,replayed,3,run/types.lsrk,1 case returned from K via the partial overlay. See first_k_return in evidence.json.
-game/scenario/tests/wasm_drive.rs,191,test,replayed,3,plan.lsrk,6 cases returned from K via the partial overlay. See first_k_return in evidence.json.
+game/scenario/examples/scenario_drive_wasm.rs,53,example,complete,3,example.lsrk,"K initializes and increments Count, encodes the fixture and exports byte lookup. Core supplies resource registration and borrowing."
+game/scenario/src/drive.rs,301,src,complete,3,drive.lsrk plan.lsrk,"K owns drive envelope decoding, encoding, planning, histories, continuation and failure. Core supplies the InputEvent and game-argument codecs and Sim effects."
+game/scenario/src/feedback.rs,191,src,complete,3,feedback.lsrk,"K allocates cause slots, stores indexed rows, orders channels and resolves UTF-8 wildcard policies. Host supplies opaque Ord comparisons and backing."
+game/scenario/src/lib.rs,43,src,untouched,0,,"Rust module declarations, cfg gates and reexports only. Still requires the Rust facade."
+game/scenario/src/program.rs,61,src,complete,3,program.lsrk,"K owns request order, progress, error composition and exit. 12 real CLI cases. Host performs opaque IO and game effects."
+game/scenario/src/report.rs,447,src,partial,2,report.lsrk,"K owns header and row storage, atomic publication, counts, verdict, journal tick, rendering and platform evidence. Public mutable typed collections remain in Rust."
+game/scenario/src/run.rs,760,src,partial,2,run.lsrk run/types.lsrk,"K now issues initialization, preflight, execution, stop, finalization, input and journal name requests. Rust retains registered Sim and Renderer resources and live tick effects."
+game/scenario/src/run/observe.rs,269,src,complete,3,run/observe.lsrk,"K owns observation verdicts, count and owner matching, visibility, pin and budget logic and text. Host projects journal and renderer rows and calls the external condition or difference API."
+game/scenario/src/run/replay.rs,56,src,complete,3,run/replay.lsrk,"K schedules every recorder operation, handles errors, compares journal equality results and diagnoses the first divergence. Typed replay operations are external effects."
+game/scenario/src/run/rollback.rs,164,src,complete,3,run/rollback.lsrk,"K sequences checkpoint, view, cursor and reserve effects, speculation, cleanup, comparisons and publication. Host supplies opaque Sim and delivery effects."
+game/scenario/src/run/types.rs,463,src,partial,2,run/types.lsrk,"K stores all 19 indexed line variants, owns look edits, schedules Condition reads and formats results. Standalone public typed constructors and function pointer lifetimes remain Rust."
+game/scenario/src/shrink.rs,231,src,complete,3,shrink.lsrk,"K owns schedule storage indices, minimization, fork lifetime, success, refusal and diagnostics. Host lends storage and executes Sim and predicate requests."
+game/scenario/src/start.rs,231,src,partial,2,start.lsrk,"K freezes tagged origins, owns blob offsets and view fields, sequences opening, selects settings and normalizes actions. Rust retains the publicly editable derived Data graph."
+game/scenario/src/sweep.rs,348,src,complete,3,sweep.lsrk,"K schedules worker effects and samples, counts page deltas and ranks outcomes. Host supplies thread scope, snapshot operations and user callbacks."
+game/scenario/src/wasm.rs,131,src,complete,3,wasm.lsrk,"K owns buffer state, pin publication, allocation refusals, retries and retirement. Rust supplies backing addresses and invokes the drive API."
+game/scenario/src/why.rs,480,src,complete,3,types.lsrk why.lsrk,All classifications and owner matching. Borrowed producer and owner indices returned via adapter.
+game/scenario/tests/acceptance.rs,1481,test,replayed,3,start.lsrk,38 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/axis.rs,73,test,replayed,3,start.lsrk,2 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/compositions.rs,138,test,replayed,3,start.lsrk,6 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/content_start.rs,51,test,replayed,3,start.lsrk,2 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/dense.rs,41,test,replayed,3,start.lsrk,1 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/interface.rs,72,test,replayed,3,start.lsrk,2 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/oversized.rs,53,test,replayed,3,start.lsrk,1 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/scratch.rs,62,test,replayed,3,start.lsrk,1 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/wasm_drive.rs,190,test,replayed,3,start.lsrk,6 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.

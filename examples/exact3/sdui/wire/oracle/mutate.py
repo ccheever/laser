@@ -1,9 +1,7 @@
 """Run individual source mutations against only their relevant replay groups."""
 from pathlib import Path
 import os,re,subprocess
-src = Path("production.lsrk").read_text()
-replay=Path(__file__).with_name("replay.lsrk").read_text()
-tests=Path("replay.lsrk").read_text().split("pub fn ")[1:]
+sources={x:Path(x).read_text() for x in Path("order").read_text().split()}
 for old,new,test in [
     ("0x100000001b3","0x100000001b5","format"),
     ("scale=100.0","scale=99.0","format"),
@@ -25,10 +23,10 @@ for old,new,test in [
     ("if g.ops>=4096","if g.ops>=8192","graph"),
     ("pairs[i*3+3]=state[i*2+2]","pairs[i*3+3]=state[i*2+1]","graph"),
     ("output_words[runs*2+1]=sw_pt(f)","output_words[runs*2+1]=sw_pt(root)","math"),
+    ("d[head+1]=as_u64(n)","d[head+1]=d[head+1]","codec"),
 ]:
-    assert src.count(old)==1,old
-    cases="".join("pub fn "+t for t in tests if t.startswith("test_sw_"+test+"_"))
-    Path("mut.lsrk").write_text(src.replace(old,new)+"\n"+replay+"\n"+cases)
-    p=subprocess.run([os.environ["LASER"],"test","mut.lsrk"],capture_output=True,text=True)
+    assert sum(src.count(old) for src in sources.values())==1,old
+    path,src=next((x,s) for x,s in sources.items() if old in s)
+    p=subprocess.run(["python3","oracle/probe.py","sw_"+test+"_",path,str(src.index(old)),old,new],capture_output=True,text=True)
     assert p.returncode and "FAIL test_sw_"+test in p.stdout+p.stderr, (old,(p.stdout+p.stderr)[-800:])
     print("refused",old,"->",new,flush=True)

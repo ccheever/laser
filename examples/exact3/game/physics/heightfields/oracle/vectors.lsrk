@@ -633,3 +633,111 @@ pub fn test_hf_mesh1() -> bool:
 	tri[4]=4
 	tri[5]=5
 	return hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())==0
+
+pub fn test_hf_big() -> bool:
+	var h: FixedArray[f32, 66049]=fixed_new()
+	return hf_validate(nx: 256, nz: 256, ox: -128.0, oz: -128.0, sx: 1.0, sz: 1.0, h: h.as_slice())==0
+
+pub fn test_hf_window_loan() -> bool:
+	var x: FixedArray[f32, 3]=fixed_new()
+	var z: FixedArray[f32, 2]=fixed_new()
+	var ids: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u32, 4]=fixed_new()
+	x[1]=1.0
+	x[2]=2.0
+	z[1]=1.0
+	dst[0]=77
+	ids[2]=31
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 2.0, near_z: 0.0, far_z: 1.0, edit dst: dst.as_mut_slice().take_mut(3))!=0x80000004: return false
+	if dst[0]!=77: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 0.0, right: 2.0, near_z: 0.0, far_z: 1.0, edit dst: dst.as_mut_slice().take_mut(0))!=0x80000001: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice().take(3), flat: false, left: 0.0, right: 2.0, near_z: 0.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 2.0, near_z: 0.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=4: return false
+	return dst[2]==31
+
+pub fn test_hf_read_guards() -> bool:
+	var xyz: FixedArray[f32, 12]=fixed_new()
+	var tri: FixedArray[u32, 6]=fixed_new()
+	var h: FixedArray[f32, 4]=fixed_new()
+	xyz[0]=4.0
+	if hf_mesh(nx: 1, nz: 1, ox: 0.0, oz: 0.0, sx: 1.0, sz: 1.0, h: h.as_slice(), edit xyz: xyz.as_mut_slice(), edit tri: tri.as_mut_slice().take_mut(5))!=9: return false
+	if xyz[0]!=4.0: return false
+	if hf_mesh(nx: 1, nz: 1, ox: 0.0, oz: 0.0, sx: 1.0, sz: 1.0, h: h.as_slice(), edit xyz: xyz.as_mut_slice().take_mut(11), edit tri: tri.as_mut_slice())!=9: return false
+	if hf_mesh(nx: 1, nz: 1, ox: 0.0, oz: 0.0, sx: 1.0, sz: 1.0, h: h.as_slice(), edit xyz: xyz.as_mut_slice(), edit tri: tri.as_mut_slice())!=0: return false
+	if hf_read(xyz: xyz.as_slice().take(0), tri: tri.as_slice())!=0: return false
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice().take(5))!=0: return false
+	xyz[9]=2.0
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())!=0: return false
+	xyz[9]=1.0
+	xyz[11]=2.0
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())!=0: return false
+	xyz[8]=-1.0
+	xyz[11]=-1.0
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())!=0: return false
+	xyz[8]=1.0
+	xyz[11]=1.0
+	xyz[9]=0.0
+	xyz[3]=0.0
+	return hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())==0
+
+pub fn test_hf_index_loans() -> bool:
+	var xyz: FixedArray[f32, 15]=fixed_new()
+	var x: FixedArray[f32, 2]=fixed_new()
+	var z: FixedArray[f32, 2]=fixed_new()
+	var ids: FixedArray[u32, 2]=fixed_new()
+	var tri: FixedArray[u32, 6]=fixed_new()
+	x[0]=32.0
+	z[0]=46.0
+	if hf_axes(xyz: xyz.as_slice(), edit x: x.as_mut_slice(), edit z: z.as_mut_slice(), ids: ids.as_slice())!=0: return false
+	if hf_axes(xyz: xyz.as_slice().take(13), edit x: x.as_mut_slice(), edit z: z.as_mut_slice(), ids: ids.as_slice())!=0: return false
+	if hf_axes(xyz: xyz.as_slice().take(6), edit x: x.as_mut_slice().take_mut(1), edit z: z.as_mut_slice(), ids: ids.as_slice())!=0: return false
+	if hf_axes(xyz: xyz.as_slice().take(6), edit x: x.as_mut_slice(), edit z: z.as_mut_slice().take_mut(1), ids: ids.as_slice())!=0: return false
+	if x[0]!=32.0 or z[0]!=46.0: return false
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())!=0: return false
+	xyz[8]=1.0
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())!=0: return false
+	xyz[5]=1.0
+	if hf_read(xyz: xyz.as_slice().take(12), tri: tri.as_slice())!=0: return false
+	return hf_window(x: x.as_slice().take(1), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 0.0, near_z: 0.0, far_z: 0.0, edit dst: tri.as_mut_slice())==0
+
+// A single cell across is a legal saved grid. Repeated Z after the
+// first pair is invalid even when every row is internally consistent.
+pub fn test_hf_narrow_grid() -> bool:
+	var h: FixedArray[f32, 6]=fixed_new()
+	var xyz: FixedArray[f32, 18]=fixed_new()
+	var tri: FixedArray[u32, 12]=fixed_new()
+	if hf_mesh(nx: 1, nz: 2, ox: 0.0, oz: 0.0, sx: 1.0, sz: 1.0, h: h.as_slice(), edit xyz: xyz.as_mut_slice(), edit tri: tri.as_mut_slice())!=0: return false
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())!=2: return false
+	xyz[14]=xyz[8]
+	xyz[17]=xyz[11]
+	return hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())==0
+
+pub fn test_hf_refusal_order() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	var v: FixedArray[f32, 1]=fixed_new()
+	var t: FixedArray[u32, 1]=fixed_new()
+	let bad=f32_from_bits(0x7fc00000)
+	h[0]=bad
+	v[0]=11.0
+	t[0]=33
+	if hf_count(nx: 0, nz: 4294967295, samples: 18446744073709551615)!=1: return false
+	if hf_count(nx: 65537, nz: 1, samples: 0)!=2: return false
+	if hf_count(nx: 1, nz: 1, samples: 4294967300)!=3: return false
+	if hf_validate(nx: 1, nz: 1, ox: bad, oz: bad, sx: bad, sz: bad, h: h.as_slice().take(3))!=3: return false
+	if hf_validate(nx: 1, nz: 1, ox: bad, oz: bad, sx: bad, sz: bad, h: h.as_slice())!=4: return false
+	if hf_validate(nx: 1, nz: 1, ox: 0.0, oz: 0.0, sx: 0.0, sz: bad, h: h.as_slice())!=5: return false
+	if hf_validate(nx: 1, nz: 1, ox: 1048576.0, oz: 0.0, sx: 1.0, sz: 1.0, h: h.as_slice())!=6: return false
+	h[0]=0.0
+	if hf_mesh(nx: 1, nz: 1, ox: 1048576.0, oz: 1.0, sx: 1.0, sz: 1.0e-10, h: h.as_slice(), edit xyz: v.as_mut_slice(), edit tri: t.as_mut_slice())!=7: return false
+	if hf_mesh(nx: 1, nz: 1, ox: 1.0, oz: 1048576.0, sx: 1.0e-10, sz: 1.0, h: h.as_slice(), edit xyz: v.as_mut_slice(), edit tri: t.as_mut_slice())!=8: return false
+	return v[0]==11.0 and t[0]==33
+
+pub fn test_hf_next_float() -> bool:
+	if not hf_local(1048576.0) or not hf_local(-1048576.0): return false
+	if hf_local(f32_from_bits(0x49800001)) or hf_local(f32_from_bits(0xc9800001)): return false
+	if hf_positive(-0.0) or not hf_positive(f32_from_bits(1)): return false
+	if not hf_positive(f32_from_bits(0x7f7fffff)) or hf_positive(f32_from_bits(0x7f800000)): return false
+	if hf_axis(n: 1, start: 1.0, step: f32_from_bits(0x33800000))!=8: return false
+	if hf_axis(n: 1, start: 1.0, step: f32_from_bits(0x33800001))!=0: return false
+	if hf_axis(n: 1, start: 1048575.0, step: 1.0)!=0: return false
+	return hf_axis(n: 1, start: 1048575.0, step: f32_from_bits(0x3f800001))==7

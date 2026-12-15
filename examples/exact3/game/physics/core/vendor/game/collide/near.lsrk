@@ -15,6 +15,10 @@ fn co_on_segment(p,s,e: CoW) -> CoW:
 	let u=co_clamp(x: co_dot(a: co_sub(a: p,b: s),b: d)/dd,lo: 0.0,hi: 1.0)
 	return co_step(a: s,b: d,k: u)
 
+// The unconstrained witnesses are admissible on the closed segments.
+fn co_on_both(u,v: f64) -> bool:
+	return u>=0.0 and u<=1.0 and v>=0.0 and v<=1.0
+
 fn co_segments(p,q,s,e: CoW,det: bool) -> CoNear:
 	let d1=co_sub(a: q,b: p)
 	let d2=co_sub(a: e,b: s)
@@ -42,7 +46,7 @@ fn co_segments(p,q,s,e: CoW,det: bool) -> CoNear:
 		let r=co_sub(a: s,b: p)
 		let u=co_dot(a: co_cross(a: r,b: d2),b: n)/nn
 		let v=co_dot(a: co_cross(a: r,b: d1),b: n)/nn
-		if u>=0.0 and u<=1.0 and v>=0.0 and v<=1.0:
+		if co_on_both(u:,v:):
 			return co_best(a: best,b: co_of(a: co_step(a: p,b: d1,k: u),b: co_step(a: s,b: d2,k: v)))
 	return best
 
@@ -66,6 +70,17 @@ fn co_box_at(p,d: CoW,c: CoCore,t: f64) -> CoNear:
 	let x=co_step(a: p,b: d,k: t)
 	return co_of(a: x,b: co_on_box(p: x,c:))
 
+// The interval list already owns its endpoints. A parallel dimension
+// has no cut, including when the whole segment lies on a face.
+fn co_cut(bound,x,d: f64) -> f64:
+	if d==0.0: return -1.0
+	let t=(bound-x)/d
+	if t>0.0 and t<1.0: return t
+	return -1.0
+
+fn co_exterior(m,h: f64) -> bool:
+	return m>h or m< -h
+
 fn co_segment_box(p,q: CoW,c: CoCore) -> CoNear:
 	facets no_gc, fuel
 	let delta=co_sub(a: q,b: p)
@@ -77,20 +92,19 @@ fn co_segment_box(p,q: CoW,c: CoCore) -> CoNear:
 	var count: u32=2
 	for i in 0..<3:
 		let d=co_at(v: ld,i:)
-		if d!=0.0:
-			let x=co_at(v: lp,i:)
-			let h=co_at(v: c.half,i:)
-			for j in 0..<2:
-				var bound= -h
-				if j==1: bound=h
-				let t=(bound-x)/d
-				if t>0.0 and t<1.0:
-					var k=count
-					while k>0 and ts[k-1]>t:
-						ts[k]=ts[k-1]
-						k=k-1
-					ts[k]=t
-					count+=1
+		let x=co_at(v: lp,i:)
+		let h=co_at(v: c.half,i:)
+		for j in 0..<2:
+			var bound= -h
+			if j==1: bound=h
+			let t=co_cut(bound:,x:,d:)
+			if t<0.0: continue
+			var k=count
+			while k>0 and ts[k-1]>t:
+				ts[k]=ts[k-1]
+				k=k-1
+			ts[k]=t
+			count+=1
 	var best=co_box_at(p:,d: delta,c:,t: 0.0)
 	for j in 1..<count:
 		let lo=ts[j-1]
@@ -103,7 +117,7 @@ fn co_segment_box(p,q: CoW,c: CoCore) -> CoNear:
 			let x=co_at(v: lp,i:)
 			let h=co_at(v: c.half,i:)
 			let m=x+d*mid
-			if m>h or m< -h:
+			if co_exterior(m:,h:):
 				var k=x-h
 				if m< -h: k=x+h
 				qa=qa+d*d
@@ -158,6 +172,9 @@ fn co_triangle(p: CoW,t: CoCore) -> CoW:
 fn co_tri_normal(t: CoCore) -> CoW:
 	return co_cross(a: co_sub(a: t.q,b: t.p),b: co_sub(a: t.r,b: t.p))
 
+fn co_outside_edge(a,b,x,n: CoW) -> bool:
+	return co_dot(a: co_cross(a: co_sub(a: b,b: a),b: co_sub(a: x,b: a)),b: n)<0.0
+
 fn co_seg_tri(p,q: CoW,t: CoCore) -> CoNear:
 	let n=co_tri_normal(t)
 	let dp=co_dot(a: co_sub(a: p,b: t.p),b: n)
@@ -168,7 +185,7 @@ fn co_seg_tri(p,q: CoW,t: CoCore) -> CoNear:
 		for i in 0..<3:
 			let a=co_vertex(t:,i:)
 			let b=co_vertex(t:,i: (i+1)%3)
-			if co_dot(a: co_cross(a: co_sub(a: b,b: a),b: co_sub(a: x,b: a)),b: n)<0.0: inside=false
+			if co_outside_edge(a:,b:,x:,n:): inside=false
 		if inside: return co_of(a: x,b: x)
 	var best=co_of(a: p,b: co_triangle(p:,t:))
 	best=co_best(a: best,b: co_of(a: q,b: co_triangle(p: q,t:)))
@@ -278,3 +295,16 @@ fn co_depth(a,b: CoCore,seeds: u32) -> CoDepth:
 			if not any or depth<best.d: best=CoDepth(d: depth,n: axis)
 			any=true
 	return best
+
+// Facets has one implementation. Its identity never participates in triangle
+// equality. Keep the marker separate from corner comparison.
+@export_abi
+pub fn co_facet_equal(a,b: u32) -> bool:
+	return a==3 and b==3
+
+@export_abi
+pub fn co_facet_name(edit dst: MutSlice[u8]) -> u32:
+	let name=b"Facet"
+	if dst.len<name.len: return 0
+	for i in 0..<name.len: dst[i]=name[i]
+	return name.len

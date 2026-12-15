@@ -1,38 +1,39 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "ade63872c4b153fa8cbb71e1b70680e888ccc237652f9268d648f6bf4415976a",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rung1": {
     "commands": [
       "laser build loader.lsrk --release --lean --target=native64 --emit-abi TMPDIR --json",
       "laser build launch.lsrk --symbol-prefix launch_ --release --lean --target=native64 --emit-abi TMPDIR --json",
       "laser build NAME.lsrk --release --lean --target=wasm32 -o NAME.wasm --json",
-      "clang -std=c11 -O3 -ffp-contract=off -fstack-usage -c NAME.c -o NAME.o",
-      "llvm-ar rcsD libNAME.a NAME.o"
+      "CC -std=c11 -O3 -ffp-contract=off -fstack-usage -c NAME.c -o NAME.o",
+      "AR rcs libNAME.a NAME.o"
     ],
     "loader": {
       "native64": {
-        "approved": 870,
-        "residual": 872,
-        "source_sha256": "4502208bd054dbc70468282b53cc1e43b7c9c5d0f831614c1b5526054e0b4657"
+        "approved": 982,
+        "residual": 893,
+        "source_sha256": "458cb667f9c8eaf96e5cca538258329100426022447a0b3470b06e272431be13"
       },
       "wasm32": {
-        "approved": 870,
-        "residual": 872,
-        "source_sha256": "4502208bd054dbc70468282b53cc1e43b7c9c5d0f831614c1b5526054e0b4657"
+        "approved": 982,
+        "residual": 893,
+        "source_sha256": "458cb667f9c8eaf96e5cca538258329100426022447a0b3470b06e272431be13"
       }
     },
     "launch": {
       "native64": {
-        "approved": 3868,
-        "residual": 790,
-        "source_sha256": "ac36579615dd4b00ecb2c7c500fd12ec7e57dc49a8b14320a5cc0bcf20af162e"
+        "approved": 3893,
+        "residual": 789,
+        "source_sha256": "271a689370f68d58c67354a60545361d2539252e76ffeacde726c4df2aa6a270"
       },
       "wasm32": {
-        "approved": 3868,
-        "residual": 790,
-        "source_sha256": "ac36579615dd4b00ecb2c7c500fd12ec7e57dc49a8b14320a5cc0bcf20af162e"
+        "approved": 3893,
+        "residual": 789,
+        "source_sha256": "271a689370f68d58c67354a60545361d2539252e76ffeacde726c4df2aa6a270"
       }
     }
   },
@@ -53,9 +54,9 @@
         "pilot",
         "wasm32"
       ],
-      "tests": 263,
-      "generated": 263,
-      "vectors_sha256": "42615ca6cc2fe8ee6f1c5fe668d1f92851304ad7b749025534ac851bbddd2a4a",
+      "tests": 265,
+      "generated": 265,
+      "vectors_sha256": "a2c1ce22d3d4b6065eea471ca21455f7c0933add6de0cc6a530af226673de7b0",
       "refused": [
         [
           "now-at<book[p+6]",
@@ -126,9 +127,9 @@
         "pilot",
         "wasm32"
       ],
-      "tests": 11,
-      "generated": 10,
-      "vectors_sha256": "70e9a4b91fbb69c67fbe0aeede2ea2a0445716377f25a955107c444d3496ca7b",
+      "tests": 15,
+      "generated": 13,
+      "vectors_sha256": "b80a7d15e23cb8779d25f65af2a4722db75dae6ea50d5ad086edf55369b12708",
       "refused": [
         [
           "(c>=48 and c<=57) or c==45 or c==46 or c==95 or c==126",
@@ -192,6 +193,206 @@
       "launch_seed_a_doubled_open_is_refused",
       "tests::seeded_slice_comparison_accepts_shared_failure",
       "tests::slice_comparison_refuses_unexpected_failures_on_either_side"
-    ]
+    ],
+    "functions": {
+      "cache.lsrk": {
+        "called": [
+          "loader_cache_check",
+          "loader_cache_ok",
+          "loader_intern",
+          "loader_invalidate",
+          "loader_link",
+          "loader_lookup",
+          "loader_remove",
+          "loader_status",
+          "loader_store",
+          "loader_unlink"
+        ],
+        "missed": []
+      },
+      "common.lsrk": {
+        "called": [
+          "loader_alpha",
+          "loader_ci",
+          "loader_copy",
+          "loader_decimal",
+          "loader_digit",
+          "loader_eq",
+          "loader_find",
+          "loader_in",
+          "loader_lower",
+          "loader_port",
+          "loader_put"
+        ],
+        "missed": []
+      },
+      "core.lsrk": {
+        "called": [
+          "loader_announced",
+          "loader_ask",
+          "loader_begin",
+          "loader_cancel",
+          "loader_close",
+          "loader_complete",
+          "loader_dispatch",
+          "loader_failure",
+          "loader_final",
+          "loader_group",
+          "loader_init",
+          "loader_life",
+          "loader_primary",
+          "loader_pump",
+          "loader_push",
+          "loader_ready",
+          "loader_release_key",
+          "loader_remember",
+          "loader_retire",
+          "loader_session",
+          "loader_shift",
+          "loader_slot",
+          "loader_start",
+          "loader_token",
+          "loader_unindex",
+          "loader_valid",
+          "loader_view",
+          "loader_view_row",
+          "loader_waiter"
+        ],
+        "missed": []
+      },
+      "digest.lsrk": {
+        "called": [
+          "loader_sha256_bytes",
+          "loader_sha256_prefix_8"
+        ],
+        "missed": []
+      },
+      "exls.lsrk": {
+        "called": [
+          "loader_allowed_url",
+          "loader_check_row",
+          "loader_decode",
+          "loader_encode",
+          "loader_exls_limit",
+          "loader_exls_message",
+          "loader_exls_number",
+          "loader_flag",
+          "loader_forbidden",
+          "loader_plan_flags",
+          "loader_plan_row"
+        ],
+        "missed": []
+      },
+      "faults.lsrk": {
+        "called": [
+          "loader_add",
+          "loader_enqueue",
+          "loader_fault_action",
+          "loader_fault_clock",
+          "loader_fault_message",
+          "loader_fault_settle",
+          "loader_fault_slot",
+          "loader_fault_start",
+          "loader_faults",
+          "loader_pass",
+          "loader_queue",
+          "loader_same_row",
+          "loader_sub",
+          "loader_transfer"
+        ],
+        "missed": []
+      },
+      "headers.lsrk": {
+        "called": [
+          "loader_compare_name",
+          "loader_conditional",
+          "loader_delta",
+          "loader_directive",
+          "loader_headers",
+          "loader_keep_header",
+          "loader_key",
+          "loader_related",
+          "loader_trim"
+        ],
+        "missed": []
+      },
+      "launch.lsrk": {
+        "called": [
+          "loader_expand",
+          "loader_guard",
+          "loader_guard_safe",
+          "loader_number",
+          "loader_object",
+          "loader_quote",
+          "loader_resolve",
+          "loader_resource",
+          "loader_template",
+          "loader_term"
+        ],
+        "missed": []
+      },
+      "loaded.lsrk": {
+        "called": [
+          "loader_clock",
+          "loader_discard",
+          "loader_drive",
+          "loader_engine_from",
+          "loader_next",
+          "loader_outcome",
+          "loader_partition",
+          "loader_prune",
+          "loader_record",
+          "loader_refuse",
+          "loader_shrink",
+          "loader_turn_index",
+          "loader_turns"
+        ],
+        "missed": []
+      },
+      "payload.lsrk": {
+        "called": [
+          "loader_merge",
+          "loader_pack",
+          "loader_targets",
+          "loader_unpack"
+        ],
+        "missed": []
+      },
+      "plan.lsrk": {
+        "called": [
+          "loader_plan_begin",
+          "loader_plan_step"
+        ],
+        "missed": []
+      },
+      "top.lsrk": {
+        "called": [
+          "loader_loc_text",
+          "loader_path_offset",
+          "loader_rt_text",
+          "loader_table",
+          "loader_top"
+        ],
+        "missed": []
+      },
+      "types.lsrk": {
+        "called": [],
+        "missed": []
+      },
+      "url.lsrk": {
+        "called": [
+          "loader_authority",
+          "loader_explicit",
+          "loader_origin",
+          "loader_path",
+          "loader_url"
+        ],
+        "missed": []
+      }
+    },
+    "refusals": {
+      "count": 29,
+      "sha256": "2524d1474d9dfaf129bf04d5cc9e9e52157227a56df5a45723e569deb21710c1"
+    }
   }
 }

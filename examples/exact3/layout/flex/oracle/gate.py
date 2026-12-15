@@ -13,9 +13,9 @@ from workspace import FLEX, HERE, LASER, OUT, RUST, harvest, run, rust_flags, su
 from review import axes_blocks, line_blocks, weight_blocks, mutate_axes, mutate_rounds, test, wasm
 from adapter.integrate import integrated
 import geo_gate
-from link import link
+from link import coverage, link
 
-SOURCES = ["shared.lsrk", "core/alignment.lsrk", "core/distribution.lsrk"]
+SOURCES = ["vendor/base/libm/integral.lsrk", "shared.lsrk", "core/alignment.lsrk", "core/distribution.lsrk"]
 PIN = "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
 
 
@@ -25,8 +25,7 @@ def sha(data):
 
 def scope():
     files = {str(p.relative_to(RUST)) for p in FLEX.rglob("*.rs")}
-    with open("coverage.csv") as f:
-        rows = list(csv.DictReader(f))
+    rows = coverage()
     assert len(rows) == len(files) == 22 and {r["rust_path"] for r in rows} == files
     digest = hashlib.sha256()
     for row in rows:
@@ -41,15 +40,47 @@ def scope():
 
 def source():
     return "\n".join(line for p in SOURCES for line in Path(p).read_text().splitlines()
-                     if not line.startswith('from "shared.lsrk" import ')) + "\n"
+                     if not line.startswith('from "')) + "\n"
 
 
 def answers():
     data = (FLEX / "src/distribution.rs").read_text()
     (OUT / "stock.rs").write_text(data.replace("//!", "//", 1))
-    run("rustc", *rust_flags(), HERE / "oracle/answers.rs", "-o", OUT / "answers", cwd=RUST)
-    run(OUT / "answers")
-    return {name: (OUT / (name + ".bin")).read_bytes() for name in ("axes","weights","lines")}
+    args = ["cargo", "build", "--release", "--offline", "--locked", "-p", "libm@0.2.16", "--message-format=json"]
+    artifacts = run(*args, cwd=RUST, log="libm.log").stdout.splitlines()
+    [libm] = [name for row in artifacts if row.startswith("{")
+              for name in json.loads(row).get("filenames", []) if name.endswith(".rlib") and Path(name).name.startswith("liblibm")]
+    flags = [*rust_flags(), f"--extern=libm={libm}"]
+    result = {}
+    for mode in ("platform", "libm"):
+        cfg = ["--cfg", "exact_core_no_std"] if mode == "libm" else []
+        run("rustc", *flags, *cfg, HERE / "oracle/answers.rs", "-o", OUT / "answers", cwd=RUST)
+        bins = run(OUT / "answers").stdout.splitlines()
+        rows = {name: (OUT / (name + ".bin")).read_bytes() for name in ("axes","weights","lines","integral")}
+        if result:
+            assert rows == result
+        result = rows
+    platform_ulp = {"round": {}, "trunc": {}}
+    for row in bins:
+        name, ulp, n = row.split()
+        platform_ulp[name][ulp] = int(n)
+    n = len(result["integral"]) // 24
+    assert n and all(sum(counts.values()) == n for counts in platform_ulp.values())
+    print("platform ULP histograms vs libm", platform_ulp)
+    return result, dict(command=" ".join(args), input_count=n, platform=platform.platform(),
+                        platform_ulp=platform_ulp, original_answers_identical=True,
+                        reference="oracle/answers.rs with --cfg exact_core_no_std and --extern libm")
+
+
+def integral(buf):
+    from review import block
+    code = Path("vendor/base/libm/integral.lsrk").read_text() + "\n" + Path("oracle/integral.lsrk").read_text()
+    cases = [block(i, "integral", buf[i:i+6144], len(buf[i:i+6144])//24) for i in range(0, len(buf), 6144)]
+    res = test(code, cases, "integral")
+    wasm(code, {"integral":len(buf)//24})
+    return dict(tests=res["passed"], arms=res["arms"], wasm=True,
+                commands=["laser test integral.lsrk --target=native64 --json",
+                          "laser build probe.lsrk --target=wasm32 --release --lean and node oracle/wasm.mjs integral=N"])
 
 
 def verify():
@@ -66,8 +97,10 @@ def verify():
         build = json.loads(run(LASER, "build", *args, "--release", *flags,
                                log=target + "-build.json").stdout)
         assert build["ok"]
-    for path in ("shared.lsrk", "core/distribution.lsrk"):
-        shutil.copyfile(path, OUT / Path(path).name)
+    shutil.copyfile("shared.lsrk", OUT / "shared.lsrk")
+    # Keep the no_alloc proof in the same module as the math body.
+    dist = Path("core/distribution.lsrk").read_text()
+    (OUT / "distribution.lsrk").write_text(dist + "\n" + Path(SOURCES[0]).read_text())
     native = json.loads(run(LASER, "build", "distribution.lsrk", "--release", "--lean",
                             "--emit-abi", "imports", "--json", log="imports.json").stdout)
     assert native["ok"] and native["modules"] == 2
@@ -118,7 +151,7 @@ def gate(e):
     e["stock"] = suite(RUST)
     e["observed"] = harvest()
     assert e["observed"]["passed"] == e["stock"]["passed"] and e["stock"]["ignored"] == 0
-    data = answers()
+    data, math = answers()
     for name, buf in data.items():
         assert buf == lzma.decompress(Path("oracle", name + ".xz").read_bytes()), name
     e["rung2"] = dict(commands=["cargo build --offline --locked --release -p exact-layout-flex --message-format=json",
@@ -131,6 +164,7 @@ def gate(e):
                                  "laser build probe.lsrk --target=wasm32 --release --lean and node oracle/wasm.mjs",
                                  "laser test axis_seed_N.lsrk --target=native64 --json",
                                  "rebuild two weakened alignment contracts and eight direct guards for oracle/offers.mjs"], **replay(data))
+    e["rung2"]["libm"] = dict(**math, **integral(data["integral"]))
     e["rung2"]["geometry"] = geo_gate.differential()
     geometry = e["rung2"]["geometry"]
     assert geometry["observation"]["passed"] == e["stock"]["passed"] + geometry["supplemental"]
@@ -150,9 +184,7 @@ if __name__ == "__main__":
         verify()
         geo_gate.library()
         sys.exit(0)
-    pin = Path(os.environ.get("KPORT", ".")) / "compiler-pin"
-    compiler = pin.read_text().strip() if pin.exists() else os.environ.get(
-        "LASER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a")
+    compiler = os.environ.get("K_PIN") or os.environ["LASER_PIN"]
     e = dict(rust_pin=PIN, compiler_pin=compiler, compiler_sha256=sha(Path(LASER).read_bytes()),
              host=platform.platform(), rustc=run("rustc", "--version", cwd=RUST).stdout.strip(), ok=False)
     try:

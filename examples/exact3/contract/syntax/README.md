@@ -12,9 +12,16 @@ strings, rounds decimal literals, recovers from malformed lines and
 decides which rows to publish. It owns span operations, typed event
 selection, host command vocabulary and type display on borrowed rows.
 K also owns lossless tree construction from grammar events, raw delimiter
-grouping, child order and node addresses. The [cursor notes](cursor/README.md)
+grouping, child order and node addresses. The parser cursor handles
+top-level dispatch, recovery, disabled declarations, timelines,
+ungrouped imports, function and action signatures, literal attributes,
+call delimiters, argument names, pending method
+resolution and stable file diagnostic ordering. The [cursor notes](cursor/README.md)
 describe the representation. Grammar event production and most parsing,
 expansion, rewriting and source formatting still use Rust.
+The shared base helpers in vendor/base come from snapshot 004. The
+number module imports the fields in a native graph. PLAN.md describes
+the standalone join for native64 and Wasm.
 Shipping Rust is unchanged. The ownership table describes the finished
 design, including groups that have only declarations today.
 
@@ -757,15 +764,20 @@ case reached K for lexical work. Read their other assertions as checks
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 1,843 lines in check.sh and
+Scaffolding measured with wc -l comprises 1,891 lines in check.sh and
 the top level of oracle/, plus 265 lines in oracle/adapter/. The cursor
-check and oracle add 1,569 lines, including its adapter. The compiler
+check and oracle add 3,408 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge
 cycles the lead can point it at private scratch to reuse passing lex
 parity logs keyed by all generated program bytes, shard, host platform
 and compiler pin. The evidence records the number of reused shards.
+CS_SHARD_JOBS limits concurrent lexer replays to 1, 2 or 3 workers.
+The default is 3. Set CS_SHARD_REVERSE=1 to start with the small
+shards while another cycle covers the largest. A cache lock prevents
+concurrent checks of the same generated program. The optional cache
+uses fcntl on Linux and macOS. All settings run the same corpus.
 
 Run `./check.sh bench` separately for the sole workload, tokenizing
 apps/forma-starter/app.contract. Each timed sample covers 2,000 calls
@@ -796,3 +808,27 @@ kmutate cursor/blocks.lsrk --root . --seed 1 --max 5 --jobs 1 \
 
 The full lex corpus remains in the normal check. This audit uses the
 focused cases to keep repeated mutations practical.
+
+## Joined group checks
+
+The [tree](tree/README.md), [members](members/README.md) and
+[walk](walk/README.md) implementations join before cursor. The first
+includes checked row construction, control queries, spelling and state
+attributes. The second contributes member payloads and queries. The
+third currently checks empty bindings. The root ledger uses full Rust
+paths and the original lead inventory's line counts. Group rows enter
+at the verified rung for this join. See each group's own evidence for
+its separate runs.
+
+Group scripts inherit distinct Cargo target directories below
+CARGO_TARGET_DIR/contract-syntax/groups. Keep them separate because
+the same package and test names capture different input formats.
+The join warns when a group's ledger mentions an implementation
+missing from its manifest and appends that file in ledger order.
+Only direct production files in that group's own directory qualify.
+
+The [sixth merge results](lead-evidence.json) record the repaired
+standalone join and the individual tree, members and walk runs. The
+first combined attempt failed during tree input capture. The root
+evidence file remains the last successful lexer run, with its own
+pins and narrower scope.

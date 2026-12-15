@@ -61,6 +61,15 @@ def run(stage, *args, cwd=work, reject=False, inputs=None):
     p = subprocess.run(args, cwd=cwd, input=inputs, capture_output=True, text=True)
     if (p.returncode != 0) != reject:
         (work/"failure.log").write_text(p.stderr+p.stdout)
+        if stage == "joined" and "--json" in args:
+            try:
+                diagnostics=json.loads(p.stdout).get("entry_diagnostics",[])
+            except (ValueError, AttributeError):
+                diagnostics=[]
+            if diagnostics:
+                messages = [f"{d.get('file')}: {d.get('loc')} [{d.get('code')}] {d.get('message')}"
+                            for d in diagnostics]
+                raise RuntimeError(cmd + "\n" + "\n".join(messages))
         raise RuntimeError(cmd + "\n" + p.stderr[-4000:] + p.stdout[-2000:])
     return p.stdout
 
@@ -127,9 +136,10 @@ def build(raw):
 
 def sources():
     shutil.copyfile("types.lsrk", work/"types.lsrk")
-    providers = ["vendor/web/types.lsrk", "vendor/api/api.lsrk"]
-    files = ["core/"+f for f in Path("core/join.txt").read_text().splitlines()]
-    raw = 'from "types.lsrk" import FhService, FhCharge, FhRequest, FhBounds, FhCount, FhNames, FhFault, FhIo\n'
+    providers = ["vendor/web/types.lsrk", "vendor/api/store.lsrk"]
+    files = [f if f.startswith("vendor/") else "core/"+f
+             for f in Path("core/join.txt").read_text().splitlines()]
+    raw = 'from "types.lsrk" import FhService, FhCharge, FhRequest, FhBounds, FhCount, FhNames, FhFault, FhIo, FhCounters\n'
     for f in providers:
         raw += "\n".join(line for line in Path(f).read_text().splitlines() if line.startswith("const "))+"\n"
     for f in files:
@@ -180,7 +190,7 @@ def check():
     print("Three arms passed", len(ordered), "vectors. Mutations rejected", len(evidence["rung2"]["rejected"]), flush=True)
     info = evidence["rung3"]
     info.update(scope="core pacing, selected native names and numbered fault operations", whole_crate=False)
-    root = integrate.prepare(work, workspace, run)
+    root = integrate.prepare(work, workspace, run, info)
     integrate.suite(work, root, False, run, info)
     integrate.suite(work, root, True, run, info)
     integrate.suite(work, root, False, run, info, hourly=True)

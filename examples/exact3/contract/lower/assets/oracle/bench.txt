@@ -1,0 +1,27 @@
+1365250	3997792
+1366584	8357625
+1365625	4000958
+1365666	8953667
+1426959	16330209
+1320125	8669292
+1319792	3889666
+1366417	7129250
+1365750	20358375
+        0.32 real         0.04 user         0.00 sys
+             2031616  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 335  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                  36  involuntary context switches
+          1334472669  instructions retired
+           193252413  cycles elapsed
+             1425744  peak memory footprint

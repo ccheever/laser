@@ -10,7 +10,8 @@ import sys
 
 root = Path.cwd()
 env = os.environ.copy()
-tree = Path(env['RUST_TREE']).resolve()
+portable = sys.argv[1:] == ['k']
+tree = Path(env['RUST_TREE']).resolve() if not portable else root / 'no_rust'
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 laser = env['LASER']
 package, subdir, deps = Path('oracle/package').read_text().splitlines()
@@ -102,11 +103,16 @@ def replay(tests):
         data['rung2']['refused'].append(old)
         print('refused',old,flush=True)
 
-libs=cargo()
+if not portable: libs=cargo()
 source='\n'.join(Path(p).read_text() for p in Path('oracle/order').read_text().split())
 (work/'app.lsrk').write_text(source)
 native()
+if portable:
+    run(laser,'build','app.lsrk','--release','--lean','--target=wasm32','-o','library.wasm')
+    sys.exit()
 if bench:
+    rust('memory',root/'oracle/bench.rs',['--cfg','meter'],link=True)
+    print(run('./memory',quiet=True),end='')
     rust('bench',root/'oracle/bench.rs',link=True)
     print(run('./bench',quiet=True),end='')
 else:

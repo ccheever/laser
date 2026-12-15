@@ -1,0 +1,29 @@
+file	line	offset	was	became	reason
+vendor/base/text.lsrk	114	277208	<	<=	At end base_scalar returns the out-of-range sentinel, whose context kind is neither cased nor ignorable. base_follow therefore returns false at the same end.
+vendor/base/text.lsrk	172	278549	base_split(s:\sb"::",\ssep:\s58,\sedit\sends:\sends.as_mut_slice())!=3\sor\sends[1]!=1	false	Vendor test only. Its local three-slot split of two separators always yields three fields with second end 1 and has no subsequent reader.
+vendor/engine/wire/budget.lsrk	11	266	<	<=	At equality cap would be assigned its current value.
+vendor/engine/wire/budget.lsrk	19	725	and	or	Vendor test only. Both fixed over-limit charges fail with code 3 and the two other conjuncts hold, so the predicate stays true.
+vendor/engine/wire/budget.lsrk	117	3993	and	or	Vendor test only. For the fixed over-limit inputs all three error comparisons hold, so either connective returns true.
+vendor/engine/wire/budget.lsrk	125	4273	false	true	Vendor test only. The extra charge always exceeds allocation capacity with code 3, making this return unreachable.
+vendor/engine/wire/budget.lsrk	141	4892	full.code!=5\sor\sleave.code!=0\sor\sretry.code!=0	false	Vendor test only. The fixed full, leave and retry charges always return 5, 0 and 0, so this failure guard is false.
+vendor/engine/wire/budget.lsrk	151	5336	ratio.code!=3\sor\sitems.limit!=1	false	Vendor test only. The allocation of 128 exceeds 127 and item limit is 1, so the failure guard is false.
+vendor/engine/wire/budget.lsrk	151	5376	false	true	Vendor test only. The allocation of 128 exceeds 127 and item limit is 1, so the changed return is unreachable.
+vendor/engine/wire/budget.lsrk	154	5473	refused.code!=3\sor\st.strings!=0\sor\st.alloc!=0	false	Vendor test only. Charging 65 with one byte left always returns code 3 and leaves both counters at zero, making the guard false.
+vendor/engine/wire/budget.lsrk	154	5489	or	and	Vendor test only. The three failure comparisons are all false for the fixed 65-byte charge.
+names.lsrk	36	1254	<	<=	SW_KINDS has indices 0 through 13 and lookup returns 255 on a miss. Index 14 is unreachable.
+style_ir.lsrk	103	4327	>	>=	At c.p == end after the rule length there are no bytes left for the required rank, order, property and operand. Both versions refuse.
+format.lsrk	34	1045	<	<=	At either zero sign the scaled absolute value plus rounding bias is below one, so the sign guard still fails.
+decimal.lsrk	62	1747	>	>=	Only the smallest normal changes its lower margin. The nearest lower 16-digit candidate is 0.77538 ulp away, outside both margins. At 17 digits the upper candidate wins either way (0.03423 vs 0.16818 ulp).
+decimal.lsrk	68	1845	>	>=	At binary zero the added assignment stores zero into up, already initialized to zero.
+decimal.lsrk	70	1908	>	>=	At exponent zero div already holds zero.
+decimal.lsrk	71	1931	<	<=	At exponent zero ten already holds zero.
+decimal.lsrk	81	2297	<	<=	At exact equality, stopping one subtraction early leaves the denominator as remainder. The upper distance is zero, so rounding increments that same digit. Up to the preceding stopping point the margin is below one digit.
+decimal.lsrk	118	3255	<	<=	Both zero signs already returned the ASCII zero before this comparison.
+decimal.lsrk	135	3817	>	>=	At equality the padding range starts and ends at size and emits no digits.
+stream.lsrk	16	667	<	<=	At equality max_frame was already set to 1048576 on the preceding line.
+libm.lsrk	136	4325	>	>=	At exponent high word 0x43f00000, magnitude is at least 2^64. The closest nonunit binary64 base differs by at least 2^-53, already beyond overflow or underflow in either path. Unit magnitude returned earlier.
+libm.lsrk	152	4874	<=	<	The added path has exact exponent -1075 and zero residual. Scaling 1 by 2^-1075 rounds to even zero, also the early return. The graph canonicalizes both zero signs.
+graph.lsrk	92	3081	x.k==0	true	Canonicalizing a Boolean 0 or 1 or a string span of at most 1024 bytes cannot change its bits. None is negative zero or a NaN.
+math_codec.lsrk	113	3707	w.err!=0	true	Normal completion returns count inside the loop. Each iteration consumes a tape word or retires a node, so the 2*t.len+1024 loop only reaches this exit on error and returns zero.
+math_codec.lsrk	142	4953	false	true	The sandbox bit is never read by the math or diagram walkers. They use their own byte, text and structural limits.
+math_layout.lsrk	283	7894	id==0	false	Only visits the zero sentinel again after the root is complete. Entering is false, its tag, parent and sibling are zero, and no output or geometry changes in the remaining bounded iterations.

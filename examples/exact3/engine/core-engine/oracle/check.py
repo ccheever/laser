@@ -1,4 +1,6 @@
 """Rebuild from the pin and refuse stale evidence."""
+import combined
+import inventory
 import csv
 import hashlib
 import json
@@ -23,8 +25,9 @@ target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 release = target / "release"
 laser = os.environ["LASER"]
 abi = scratch / "abi"
-compiler_pin = "dc92ac9bdf9c69cb80b57c2959c232341494323a"
-report = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+pins = Path(os.environ["KPORT"])
+compiler_pin = (pins / "compiler-pin").read_text().strip()
+report = dict(exact3=(pins / "exact3-pin").read_text().strip(),
               compiler=compiler_pin, host=platform.platform(), passed=False, rungs={})
 
 
@@ -41,7 +44,11 @@ def run(*args, cwd=None, refusal=False):
     return p.stdout
 
 
-def source_check():
+def source_check(*, aggregate=True):
+    report["rustc"] = run("rustc", "--version", cwd=rust).strip()
+    assert report["rustc"].startswith("rustc 1.100.1 ")
+    report["compiler_sha256"] = hashlib.file_digest(open(laser, "rb"), "sha256").hexdigest()
+    report["commands"] = ["rustc --version", "read compiler-pin and exact3-pin", "sha256sum $LASER"]
     with open("coverage.csv") as f:
         rows = list(csv.DictReader(f))
     digest = hashlib.sha256()
@@ -53,6 +60,9 @@ def source_check():
     with open("GROUPS.tsv") as f:
         groups = list(csv.DictReader(f, delimiter='\t'))
     assert sorted(paths) == sorted(p for g in groups for p in g['paths'].split(','))
+    if aggregate:
+        assert inventory.aggregate(rows, groups) == rows, "stale group coverage"
+    report["coverage"] = inventory.totals(rows)
     assert len(set(paths)) == len(paths) == 116
     assert digest.hexdigest() == "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3"
     report.update(source_sha256=digest.hexdigest(), files=len(rows))
@@ -120,10 +130,7 @@ def replay(name, source, tests, mutations):
     return result
 
 
-def inset(source):
-    text = run(scratch / "inset")
-    assert text == Path("oracle/inset.tsv").read_text()
-    rows = text.splitlines()
+def inset_cases(rows):
     tests = ""
     for i in range(0, len(rows), 16):
         tests += f"\n@export_abi\nfn test_ce_inset_{i}() -> bool:\n"
@@ -131,16 +138,30 @@ def inset(source):
             arg, mode, answer = row.split("\t")
             tests += f"\tif ce_inset_rgba(rgba:0x{arg},shadowed:{mode})!=0x{answer}: return false\n"
         tests += "\treturn true\n"
+    return tests + """
+@export_abi
+fn test_ce_scale_and_black() -> bool:
+	let gain: f32=2.0
+	if ce_scale(channel:255,factor:gain)!=255: return false
+	return ce_shade(rgba:137,light:false)==137
+"""
+
+
+def inset(source):
+    text = run(scratch / "inset")
+    assert text == Path("oracle/inset.tsv").read_text()
+    rows = text.splitlines()
+    tests = inset_cases(rows)
     entry = replay("inset", source, tests, [
         ("black", "0x54545400", "0x53545400"),
         ("alpha", "rgba&255", "rgba&254"),
         ("shadow", "if shadowed: return once", "if not shadowed: return once"),
-        ("equal threshold", "lum<=0.014443844", "lum<0.014443844"),
+        ("equal threshold", "lum<=low", "lum<low"),
         ("low threshold", "0.014443844", "0.015"),
         ("high threshold", "0.83077", "0.82"),
-        ("clamp", "high=1.0", "high=0.99"),
+        ("clamp", "high=one", "high=0.99"),
         ("scale", "255.99998", "255.0"),
-        ("dark", "v-0.33", "v-0.32"),
+        ("dark", "v-cut", "v+cut"),
     ])
     entry["commands"] += ["cargo build --offline --locked --release -p exact-core-engine",
                           "rustc oracle/inset.rs (see rust_build)", "inset", "inset exhaustive",
@@ -166,6 +187,7 @@ def main(bench):
     source_check()
     assert linear.table() == Path("paint/linear.lsrk").read_text()
     source = "\n".join(Path(f"paint/{part}.lsrk").read_text() for part in ["linear", "inset"])
+    joined = bench or combined.check(sys.modules[__name__], not sys.argv[1:])
     build("paint", join.engine)
     rust_build()
     if bench:
@@ -180,10 +202,17 @@ def main(bench):
     palette.test(sys.modules[__name__], join.paint)
     report["differential_passed"] = True
     if sys.argv[1:] == ["differential"]:
-        report["passed"] = True
+        report["passed"] = joined
+        if not joined:
+            raise SystemExit("Failed to assemble the combined crate")
         return
+    if 'combined' not in report["rungs"][1]:
+        raise SystemExit("No fresh joined library for the integrated check. See evidence.json.")
     integrated(sys.modules[__name__])
-    report["passed"] = report["rungs"][3]["passed"]
+    assert (pins / "compiler-pin").read_text().strip() == compiler_pin
+    report["passed"] = joined and report["rungs"][3]["passed"]
+    if not joined:
+        raise SystemExit("The combined check failed. See evidence.json for group and join results.")
     if not report["passed"]:
         raise SystemExit("Rung 3 blocked. See evidence.json for the stock Rust error and separate diagnostic.")
 

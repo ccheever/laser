@@ -103,10 +103,26 @@ pub enum WebViewError {
     Io(String),
 }
 
+fn check_capacity(size: usize) {
+    assert!(
+        wv_fits(u64::try_from(size).unwrap()).unwrap(),
+        "WebView loan exceeds frame capacity"
+    );
+}
+fn loan(size: usize) -> Vec<u8> {
+    check_capacity(size);
+    vec![0; size]
+}
+// Tag and length share a 64-bit return value. Decode the length field.
+fn low_word(word: impl TryInto<u64>) -> u32 {
+    let value = word.try_into().ok().expect("negative ABI result");
+    u32::try_from(value & u64::from(u32::MAX)).unwrap()
+}
 fn frames<T: AsRef<str>>(items: impl IntoIterator<Item = T>) -> Vec<u8> {
     let mut bytes = vec![];
     for item in items {
         let text = item.as_ref();
+        check_capacity(bytes.len() + 4 + text.len());
         bytes.extend(u32::try_from(text.len()).unwrap().to_le_bytes());
         bytes.extend(text.as_bytes());
     }
@@ -126,7 +142,7 @@ fn strings(mut data: &[u8]) -> Vec<String> {
     result
 }
 fn add_name(rows: &mut Vec<u8>, name: &str, unique: bool, lower: bool) {
-    let mut buf = vec![0; rows.len() + 4 + name.len()];
+    let mut buf = loan(rows.len() + 4 + name.len());
     let n = wv_names(rows, name.as_bytes(), unique, lower, &mut buf).unwrap();
     buf.truncate(n.try_into().unwrap());
     *rows = buf;
@@ -198,7 +214,7 @@ impl PartitionStore {
         eph: bool,
     ) -> ViewResult<(PathBuf, Vec<String>)> {
         use WebViewError::*;
-        let mut rel = vec![0; app.len() + if op == 1 { 0 } else { 1 + id.len() }];
+        let mut rel = loan(app.len() + if op == 1 { 0 } else { 1 + id.len() });
         let mut request = wv_store(
             op,
             eph,
@@ -219,8 +235,14 @@ impl PartitionStore {
             }
             3 => return Err(GrantDenied(GRANT_ATTACH)),
             4 => return Err(GrantDenied(GRANT_ADMIN)),
-            5 => return Err(InvalidIdentifier(format!("invalid app_id: {app:?}"))),
-            6 => return Err(InvalidIdentifier(format!("invalid partition_id: {id:?}"))),
+            5 | 6 => {
+                let value = if request == 5 { app } else { id };
+                let mut dst = loan(value.len() * 10 + 32);
+                let n = wv_invalid(request == 5, value.as_bytes(), &mut dst).unwrap();
+                assert_ne!(n, 0);
+                dst.truncate(usize::try_from(n).unwrap());
+                return Err(InvalidIdentifier(String::from_utf8(dst).unwrap()));
+            }
             11 | 12 => (),
             _ => panic!("store ABI refusal {request}"),
         }
@@ -269,7 +291,7 @@ impl PartitionStore {
 }
 
 pub fn schema() -> ModuleSchema {
-    let mut buf = vec![0; 8192];
+    let mut buf = loan(8192);
     let n = wv_schema(&mut buf).unwrap();
     serde_json::from_slice(&buf[..n as usize]).unwrap()
 }
@@ -307,11 +329,12 @@ impl L1Reducer for WebViewReducer {
             _ => (false, 0, &[][..], vec![]),
         };
         let data = serde_json::to_vec(&state.durable).unwrap();
-        let mut dst = vec![0; data.len() * 18 + 256];
+        let mut dst = loan(data.len() * 18 + 256);
         let r = wv_reduce(call, env.target == Target::Web, op, &args, &data, &mut dst).unwrap();
+        assert_ne!(r, -3, "cannot access partitions on a non-object");
         assert!(r >= 0);
         let mut next = state.clone();
-        let value = &dst[..r as u32 as usize];
+        let value = &dst[..low_word(r) as usize];
         let result = match r >> 32 {
             0 => return (next, vec![]),
             1 => Ok(serde_json::from_slice(value).unwrap()),
@@ -350,7 +373,7 @@ impl WebViewSession {
         Self::init(app.into(), session_id, generation, false)
     }
     fn init(app: String, sid: u64, generation: u64, web: bool) -> Self {
-        let mut state = vec![0; 36 + app.len()];
+        let mut state = loan(36 + app.len());
         assert_eq!(
             wv_init(sid, generation, web, app.as_bytes(), &mut state).unwrap() as usize,
             state.len()
@@ -400,7 +423,7 @@ impl WebViewSession {
     ) -> ViewResult<WebViewHandle> {
         let id = key.unwrap_or_default();
         let mut dst =
-            vec![0; self.state.len() + id.len() + origin.len() + policy.len() + url.len() + 36];
+            loan(self.state.len() + id.len() + origin.len() + policy.len() + url.len() + 36);
         let n = wv_mount(
             &self.state,
             key.is_none(),
@@ -445,7 +468,7 @@ impl WebViewSession {
         data: &str,
         payload: &[u8],
     ) -> ViewResult {
-        let mut dst = vec![0; self.state.len() + 12 + origin.len() + data.len() + payload.len()];
+        let mut dst = loan(self.state.len() + 12 + origin.len() + data.len() + payload.len());
         let n = wv_update(
             &self.state,
             h.session_id,
@@ -465,7 +488,7 @@ impl WebViewSession {
         if n <= -6 {
             return Err(WebViewError::MessageOriginRefused {
                 expected: origin.into(),
-                actual: text(&mut &self.state[(-6 - n) as usize..]).into(),
+                actual: text(&mut &self.state[usize::try_from(-6 - n).unwrap()..]).into(),
             });
         }
         self.publish(dst, n);
@@ -501,7 +524,7 @@ impl WebViewSession {
         self.change(h, 4, perm as u32, "", "", &[])
     }
     pub fn live_count(&self) -> usize {
-        self.info(3) as usize
+        usize::try_from(self.info(3)).unwrap()
     }
     fn projection(&self, h: WebViewHandle) -> Option<&Projection> {
         self.row(h)?;
@@ -542,7 +565,7 @@ impl WebViewSession {
             }
             result
         });
-        all.get(h.view_id as usize - 1)
+        all.get(usize::try_from(h.view_id).ok()? - 1)
     }
     pub fn partition_of(&self, h: WebViewHandle) -> Option<&PartitionKind> {
         Some(&self.projection(h)?.partition)

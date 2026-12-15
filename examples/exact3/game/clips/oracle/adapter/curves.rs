@@ -7,16 +7,19 @@ pub fn sample(kind:Kind,len:usize,key:impl FnMut(usize)->Key,position:u64)->Opti
     read(kind,len,key,position,UNSEEDED)
 }
 pub(crate) fn read(kind:Kind,len:usize,mut key:impl FnMut(usize)->Key,position:u64,seed:Seeded)->Option<([f32;4],bool)>{
-    let n=u32::try_from(len).unwrap();
+    let n=len as u64;
     let mut window=k::gcx_first(n).unwrap();
     let mut left=None;
     loop {
         if window.action==5 {return None;}
-        let item=key(window.index as usize);
+        let item=key(usize::try_from(window.index).expect("invalid key index"));
         let tag=match item.interp {Interp::Step=>0,Interp::Linear=>1,Interp::Cubic{..}=>2};
         if window.action==1 {left=Some((item,tag));}
-        window=k::gcx_next(window,n,position,item.tick,tag).unwrap();
-        if window.action==3 {return Some((item.value,tag==0));}
+        window=k::gcx_next(&window,n,position,item.tick,tag).unwrap();
+        if window.action==3 {
+            let r=k::gcx_hold(&item.value,tag).unwrap();
+            return r.ok.then_some((result(r),r.steps));
+        }
         if window.action==4 {
             let (a,interp)=left.unwrap();
             let mut lanes=[0.;16];

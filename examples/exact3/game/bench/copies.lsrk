@@ -29,7 +29,7 @@ pub fn gb_copy_law(entities, rows, percent: u32, clustered, capture: bool) -> Gb
 	var pages: u64=0
 	var hashed: u64=0
 	var at: u32=0
-	if rows==0: return GbCopyLaw(pages: 0, copied: 0, hashed: 0)
+	if rows==0: return GbCopyLaw(status: 1, pages: 0, copied: 0, hashed: 0)
 	while at<entities:
 		var n=entities-at
 		if n>rows: n=rows
@@ -41,7 +41,7 @@ pub fn gb_copy_law(entities, rows, percent: u32, clustered, capture: bool) -> Gb
 		at+=n
 	var copied: u64=0
 	if capture: copied=pages*%as_u64(rows)*%48
-	return GbCopyLaw(pages:, copied:, hashed:)
+	return GbCopyLaw(status: 0, pages:, copied:, hashed:)
 
 // 0 is already saved, 1 appends a row, 2 also schedules the whole page.
 // Refuse invalid storage before setting the first-write bit.

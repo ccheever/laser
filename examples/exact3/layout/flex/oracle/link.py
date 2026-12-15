@@ -11,9 +11,23 @@ from schema import probe, projections
 from workspace import LASER, OUT, run
 
 
+def coverage():
+    rows = []
+    with open("GROUPS.tsv") as f:
+        groups = list(csv.DictReader(f, delimiter="\t"))
+    for group in groups:
+        folder = Path("." if group["group"]=="core" else group["group"])
+        with (folder/"coverage.csv").open() as f:
+            entries = list(csv.DictReader(f))
+        assert sorted(group["paths"].split(","))==sorted(r["rust_path"] for r in entries)
+        for row in entries:
+            row["k_paths"]=" ".join(str(folder/p) for p in row["k_paths"].split())
+            rows.append(row)
+    return sorted(rows, key=lambda row:row["rust_path"])
+
+
 def assignments():
-    with open("coverage.csv") as f:
-        rows = list(csv.DictReader(f))
+    rows = coverage()
     sizes = {r["rust_path"]: int(r["rust_lines"]) for r in rows}
     assert len(sizes) == len(rows) == 22
     groups = {}
@@ -126,4 +140,6 @@ def link(checks):
 
 
 if __name__ == "__main__":
-    Path("vendor/link.json").write_text(json.dumps(link("--checks" in sys.argv), indent=2) + "\n")
+    checks = "--checks" in sys.argv
+    report = Path("vendor/link.json") if checks else OUT / "build-link.json"
+    report.write_text(json.dumps(link(checks), indent=2) + "\n")

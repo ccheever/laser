@@ -65,3 +65,14 @@ fn ph_reply(edit dst: Slice[u8], at: u32, id: u64, err: bool) -> u32:
 fn ph_done(edit dst: Slice[u8], at: u32) -> u32:
 	facets no_gc, fuel
 	return ph_put(edit dst:, at:, v: b"}}}]]")
+
+// The typed reducer boundary lends compact serialized JSON. Reject a
+// malformed document before placing any part of the checkpoint in dst.
+fn ph_valid(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	while true:
+		let event=base_pull(s:, edit state: st.as_mut_slice())
+		if event==0: return true
+		if event>=16: return false
+	return false

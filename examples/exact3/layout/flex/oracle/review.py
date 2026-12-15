@@ -61,6 +61,12 @@ def mutate_axes(code, data):
 def wasm(code, counts):
     (OUT / "probe.lsrk").write_text(code)
     exports = [arg for name in counts for arg in ["--wasm-export", "laser_fx_replay_" + name]]
+    if "item" in counts:
+        for name in ("item_new","item_value","item_question","natural_step","fragment_matches","child_answer"):
+            exports.extend(["--wasm-export","laser_fx_"+name])
+    if "geometry" in counts:
+        for name in ("axis_sides", "sides", "sides_contract", "physical", "cross_style"):
+            exports.extend(["--wasm-export", "laser_fx_" + name])
     run(LASER, "build", "probe.lsrk", "--target=wasm32", "--release", "--lean",
         *exports, "--wasm-ld-arg", "--export=__heap_base", "-o", "probe.wasm", log="probe.log")
     print(run("node", HERE / "oracle/wasm.mjs", *(f"{k}={n}" for k, n in counts.items())).stdout)
@@ -92,7 +98,7 @@ def weight_blocks(data):
 ROUND_SEEDS = [
     ("weights", "if not (n>0.0)", "if not (n>1.0)"),
     ("weights", "if n>limit: return limit", "if n>limit: return n"),
-    ("weights", "f64_round(i64_to_f64(remaining)*ratio)", "i64_to_f64(remaining)*ratio"),
+    ("weights", "f64_from_bits(base_round(f64_to_bits(i64_to_f64(remaining)*ratio)))", "i64_to_f64(remaining)*ratio"),
     ("weights", "shares.remaining=shares.remaining-n", "shares.remaining=shares.remaining"),
     ("weights", "if n<as_i64(low)", "if n>as_i64(low)"),
     ("weights", "if n>as_i64(high)", "if n<as_i64(high)"),

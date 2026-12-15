@@ -1,25 +1,28 @@
 # exact-layout-grid in Laser K
 
-**Named lines and grid style reached native rung 3.** K owns the identifier grammar, template
-scanner, repeat expansion, area validation, hash table, occurrence lists,
-clone and merge, and all placement-string queries. K has 843 lines under
-`names/`. K also resolves alignment, direction, physical and logical axes, scroll
-unions, baselines and item offsets. Rust still runs the sizing and tree
-parts of geometry.rs and 13 other source files. In particular
-`auto_repeat_count` still computes the number of copies from the width in
-Rust. K expands and numbers the copies it receives. The two repeated-line
-tests exercise their name calls in K and are counted as partial.
+The combined native test uses K for named lines, style, repeat plans,
+track calculations, sizing, placement and seventeen geometry helpers. The repeat
+tests send all four width offers through the K copy count before K
+expands the template. Placement uses K for line resolution, checked
+extents, stable ordering, occupancy, coverage, dense and sparse cursors,
+and 64-cell probe and mark batches.
+The frame owns each placement session through terminal clear and
+retirement. Rust supplies child-walk replies and still controls frame
+state, lane updates, patches and fragment publication. The geometry
+constructors and bounded tree walk have standalone checks.
 
 See [coverage](coverage.csv), the [ownership plan](PLAN.md), the
 [launcher assignments](GROUPS.tsv) and [results](research.md).
-The table below gives the intended public names for all groups. Entries
-above `valid_name` are pending. The no-std prelude is internal Rust glue.
+The table below gives the intended public names for all groups. Check coverage.csv
+for implementation status. The no-std prelude is internal Rust glue.
 
 ## Reproduce
 
 From this directory set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
 `CARGO_TARGET_DIR` and `RUST_TREE` to the tool and absolute tree paths.
-The lane environment supplies defaults. Use the compiler and Exact3
+The lane environment supplies defaults. For an in-progress compiler
+rollout whose K_PIN is stale, set GRID_COMPILER_COMMIT to the full
+revision resolved by git rev-parse for the deployed compiler. Use the compiler and Exact3
 revisions in [evidence.json](evidence.json). The Rust tree selects its
 own toolchain. The checks need Python 3, Node, Clang, LLVM ar and an
 offline Cargo cache.
@@ -28,36 +31,46 @@ offline Cargo cache.
 |---|---|
 | `./check.sh build` | Build the native library with Lean, check all shared imports and build the joined archive with vendored layout API and units. No Rust checkout required. |
 | `./check.sh` | Run the production join and each landed group, harvest, replay, test allocation and ownership failures, reject mutations, run Wasm identifiers and exercise the original grid and block tests in a disposable overlay. Write evidence.json. |
+| `./check.sh audit` | Compare recorded evidence, source hashes, fixed assignments, toolchain revisions, coverage paths and sampled mutations with the checkout. |
+| `./check.sh providers` | Replay tracks and sizing with private boundary checks and native owner transactions. Included in the combined check. |
 | `./check.sh stress` | Rerun native ownership, import and boundary checks plus 23,800 differential comparisons. Write oracle/stress.json. |
 | `./check.sh bench` | Print pairs and write raw CSV and summary JSON for the section and the dependent block edit. |
+| `./place/check.sh stress` | Compare 4,096 trees through the K adapter and Rust reference at every placement charge, then retire both. |
+| `./place/check.sh bench` | Compare line resolution and a complete placement of 48 children, including publication and retirement. |
+| `./check.sh joined-bench` | Measure the integrated 16-item solve against the shipping Rust source with all six module replacements and the geometry adapter. |
 
 Run `./geometry/check.sh` for the geometry differential, or add `bench`
 to measure the alignment call and the integrated grid solve. The geometry
 oracle copies the pinned crate sources to scratch and adds a main function
-and one visibility wrapper to call the private routines. It compares
+and one visibility wrapper to call the private routines. It reruns the same
+harvest through the native geometry adapter and requires identical output.
+It compares
 container and item geometry and the bounded natural-height walk on
 borrowed API facts. See [geometry evidence](geometry/evidence.json). The solver benchmark builds an additional
 optimized copy with only the geometry group changed.
 
-The main check verifies the signatures of two known compiler failures
-recorded under `targets`. The table cannot compile for Wasm and the
-runtime's inline buffer disagrees with Pilot on tiny explicit byte budgets.
+The table cannot compile for Wasm because the runtime lacks arenas.
+The main check records this under `targets` and requires all three test
+arms to reject a third byte in a two-byte arena.
 The production owner uses unbounded arenas with an explicit logical limit
 on key bytes. The native ABI accepts slices up to i32::MAX elements.
 Calls beyond the adapter's representable sizes and cross-thread sharing
 are outside the evidence. Rust handles ABI messages, allocation of the
 generated session shell and temporary transfer buffers, string conversion,
 Debug formatting and the host handle's lifetime. Only the scratch overlay
-replaces named lines, style and the listed geometry bodies. Generated bindings compile as a
+installs the six module replacements and the partial geometry adapter. Generated bindings compile as a
 separate crate to preserve the unsafe-code ban.
 
 Scaffolding line counts exclude vectors, generated bindings and evidence.
-The two shell launchers add 21 lines. No scaffolding counts as ported code.
+The shell launchers add 46 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 728 | 492 | 57 | 21 | 217 |
-| geometry/oracle | 565 | 172 | 227 | 33 | 139 |
+| oracle | 864 | 936 | 201 | 21 | 217 |
+| geometry/oracle | 641 | 199 | 246 | 35 | 268 |
+| tracks/oracle | 999 | 471 | 322 | 15 | 432 |
+| place/oracle | 1175 | 269 | 174 | 27 | 413 |
+| sizing/oracle | 505 | 377 | 181 | 18 | 289 |
 
 ## Public interface
 

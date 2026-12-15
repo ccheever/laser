@@ -10,6 +10,11 @@
 excludes independent review, and keeps production Rust in place. Astra 6.3,
 Fable and Neon seats remain open.
 
+The sections through Snapshots and cache bytes are a chronological
+record of experiments. They include superseded interfaces, failures and
+intermediate counts. For the current conclusions see the release table
+and Update 2 below.
+
 ## Timing rule
 
 [inferred] Measure live poll rescheduling on one retained entry over 200,000
@@ -25,7 +30,7 @@ from these measurements. Full turn and additional workloads remain necessary.
 [observed] 33 vectors through Samples.reschedule_live include all nine
 embedded cases. The first 32 let a change from <= to < through. The extra
 first-beat cutoff (10,10,20) killed it. Lean approved 7/7 sites. See
-oracle/bench.csv. Paired K/Rust median 1.383, middle half 1.261–1.634,
+oracle/clock-first.csv. Paired K/Rust median 1.383, bootstrap 95% 1.261–1.634,
 range 0.911–1.722. Rust repeat median 1.033, range 0.868–1.369.
 Each arm retains the same 72-byte Rust entry outside the loop. The K
 clock is scalar with certified no allocation. Stack and process peaks
@@ -227,7 +232,8 @@ declaration from Plan remain outside this test. No storage adoption.
 ## Paired release measurements
 
 [observed] On the shared arm64 macOS host, run ./check.sh bench then
-python3 -B oracle/ratios.py. Times in the CSV files are nanoseconds.
+python3 -B oracle/ratios.py "$CARGO_TARGET_DIR/core-data-oracle".
+Times in the CSV files are nanoseconds.
 The first poll run is archived in clock-first.csv. The table below uses
 bench.csv and tree.csv. Each interval resamples the observed paired
 ratios with replacement 10,000 times, seed 42, using the 2.5th and
@@ -237,9 +243,9 @@ accounting for serial correlation.
 
 | Workload | Pairs | K / shipping Rust | K / layout-matched Rust | Rust repeat / first |
 |---|---:|---:|---:|---:|
-| 200,000 live clocks | 15 | 1.387 [1.374, 1.402] | Same scalar update | 1.006 [1.001, 1.041] |
-| 100,000 tree updates at 64 leaves | 16 | 1.753 [1.708, 1.765] | 2.417 [2.394, 2.429] | 0.991 [0.988, 1.000] |
-| 100,000 tree updates at 4,096 leaves | 16 | 1.362 [1.316, 1.406] | 1.818 [1.781, 2.094] | 0.956 [0.892, 1.010] |
+| 200,000 live clocks | 15 | 1.726 [1.582, 2.296] | Same scalar update | 0.960 [0.678, 1.000] |
+| 100,000 tree updates at 64 leaves | 16 | 1.570 [1.488, 1.601] | 2.098 [2.050, 2.334] | 0.970 [0.900, 1.004] |
+| 100,000 tree updates at 4,096 leaves | 16 | 1.387 [1.328, 1.476] | 1.964 [1.832, 2.047] | 0.949 [0.932, 1.075] |
 
 [observed] The tree includes a root read after each change. The
 original file is compiled directly from the reference copy. The second
@@ -278,8 +284,9 @@ loan lifetime or user callback interface was assumed.
 ## Evidence scope
 
 [observed] The local source inventory agrees with all 17 assignment
-rows using the coordinator's newline-split convention, which includes
-a final empty field. All 139 vendored K files match their upstream
+rows. Counting newline bytes with wc -l gives 6,509 lines, including
+379 lines in the three test files. These paths each occur once across
+the port's coverage tables. All 178 vendored K files match their upstream
 sources byte for byte. Only files in the build manifests participate
 in the verification totals. State tests use copied fixtures at their
 observable boundaries. A value tag, a measured cursor or the length of
@@ -296,21 +303,121 @@ npm_config_update_notifier=false for that gate in this lane.
 HTTP fetch in the npm log. The owner release run uses a copied generated
 binding solely to read its allocation size during benchmarking.
 
-## Final lane run
+## Update 2
 
-[observed] On dc92ac9b with the fa6a2bcc oracle, 206 tests passed on
-all three native test arms, including two joined evaluator tests. That
-count includes both vector and private-state checks. 45 individual
-mutations failed at least one test. All 107 portable Wasm replays
-passed. Lean approved 2,342 sites and retained 1,444 checks in the
-joined module. In the separate owner build it approved 39 and retained
-30. The two counts overlap. Two generated owner slots passed the
-session lifecycle probe.
+[observed] Merged the local coordinator branch through 95645d51d.
+The environment now pins 378c10b8. The earlier mismatch with dc92ac9b
+is resolved. The harness reads the revision from the environment,
+hashes the executable and records rustc from the reference workspace.
+The binary rejects an undeclared call with LSR0102 and passes both
+48-byte arena tests on all arms. That closes the original admission
+proposal. A separate application quota still bounds ticket staging.
 
-[observed] All 10 core-data tests reached a passing result with 13
-distinct scalar bindings exercised across the suite. All 32 core-fetch
-tests passed with cd_failure_new the only reached scalar binding. No
-proof of whole-book bypass. The harness restored all 17 Rust source
-files and verified the test bytes before integration. The joined module,
-owner and replay hashes were checked against the final evidence. Totals
-by highest rung are 0, 17, 0, 0 for rungs 1 through 4 respectively.
+[observed] SILENT-FINDINGS listed two generator matches and zero
+actual faults in this lane. Both generate literal needles. The build
+checks declaration uniqueness, prefixed calls, literal comparisons,
+Slice[i64], floating expressions and fixed-array size. The scan is
+a guard against previously observed forms. It cannot prove that every
+program fits the Wasm stack. The new declaration tests caught a short
+header compared with an eight-byte literal. A one-byte name trapped
+with `slice.eq_at(0, len=8) out of bounds (slice len=1)`. Test the
+remaining length before comparing. Truncated tokens, malformed field
+tables, signed zero and sequence advancement on refused poll values
+also have regression checks. A negative period distinguishes a missing
+clock clamp. Finite clocks near the precision limit exercise stalls.
+
+[observed] The updated evaluator expression module also references
+CE_WORDS and ce_alias. Taking the full file without the evaluator led
+to LSR0102. The locale dependency takes the complete ce_rem declaration
+verbatim from that file. No replacement stub or forked types. The build
+still joins modules because private records and arena parameters cross
+the file split. Both libraries also built with RUST_TREE and all lane
+identifiers unset. Their joined inputs matched the oracle build.
+
+[observed] Seven files replace their operations through the adapter.
+A sweep asks whether it needs root data before the adapter enumerates
+bindings. Eagerly requesting roots originally panicked in the release
+capacity test. The deadline tree runs in an owner slot. Poll operations
+consume current editable fields and return both state and projected bytes.
+The value accessor uses a K-selected index into the caller's entries.
+Terminal defaults, viewport constructors, reload selection, snapshot
+copies and host projector routing run at runtime. Rust retains interface
+records, converts values to and from wire bytes, supplies the Book type
+tag by downcast and owns external input facts and the live registry.
+Tests cover the pinned host. Platform-specific variants remain unmeasured.
+
+[observed] The remaining seven files still need cross-crate ownership
+contracts. Book stores sample ranges, seals and ticket state by ID.
+Kept request hashing now builds the declaration from names, parameters,
+headers, argument values and a typed graph. The sorted image retains
+byte offsets, without a public mutable KeptImage map. View collection
+uses PlanValues with retained children and explicit release. A landing
+still needs references into the same draft. Evaluation accepts tagged
+gate, mount, key and argument completions. Parameter lookup forwards
+outer reads and send work matches completions by ID. Rust retains the
+Scope and VM, lowered graph, mixed transaction and live Core authority.
+The frozen record declarations cannot issue or retire the caller's
+capabilities. Numeric handles require a common owner. The scratch
+experiments do not establish a whole-engine lifetime for them.
+
+[observed] A new store trace initially failed 0/1. Rust compares
+Value numbers with floating equality even when they occur under a
+record and a list. Exact byte comparison marked a switch from positive
+to negative zero dirty and missed repeated NaNs. K now walks the
+canonical wire in place, compares tags, lengths and text bytes and
+tests scalar numbers as f64. The Rust trace includes both zeros,
+NaN, infinity and finite replacements, then checks both published
+images. Reverting numeric equality alone fails the seeded check.
+This is a trusted encoding from Value. External images still go
+through the typed decoder before admission.
+
+## Standalone audit
+
+[observed] The new Plan returns a status code for a projection.
+Using a boolean failed with LSR0105. The adapter now distinguishes a
+missing view from an invalid one. A separate poll marker restores the
+checked Rust sequence overflow panic before attempting conversion.
+The release comparison measures the clock only. Size calculations use
+wide arithmetic for counts and checked conversions at the Rust boundary.
+The harness requires runtime calls for each claimed replacement and
+checks the restored source bytes together with each coverage row.
+
+[observed] Replaced local whitespace and floor with the shared base
+implementations. Matched Rust on all 1,112,064 Unicode scalar values
+and libm 0.2.16 on 8,206 floor inputs. NaNs match by class. All other
+results match by bits, including signed zero. The host floor differed
+from libm on zero inputs, with a maximum distance of zero ULP.
+
+[observed] The checked sources at 9dea2dc2f were extracted from git
+archive on macOS arm64. The runner writes exclusively into its scratch
+tree. The crate hashes and modification times before and after matched.
+The two library inputs also match the build without RUST_TREE. Linux
+x86-64 remains untested here. Rust fa6a2bcc used rustc 1.100.1. Lean
+approved 2,480 sites with 1,404 residual in the joined program and
+40 with 31 residual for the owner. The counts overlap. The generated
+Session created, exercised and destroyed two independent slots. All
+303 tests passed on native O3, ASan/UBSan and Pilot, including two
+evaluator tests. All 63 hand-seeded changes caused test failures.
+All 117 portable Wasm cases passed. Hosted Wasm remains blocked by
+LaserArena.
+
+[observed] kmutate sampled 1,106 edits over all 28 local implementation
+files. The declarations file had no candidate edit. The initial sample
+refused 880 and reported 226 survivors with zero tool timeouts. A
+refusal can include a build error or CPU limit. These campaigns ran
+while tests were added, so the raw sample records the suite at the time
+of each run. The follow-up replay covers all matching columns including
+ambiguous repeated tokens. Of 250 positions, 224 failed a K test, one
+failed the zero-length Rust binding assertion and 25 have individual
+equivalence arguments. Those arguments assume validated input plans.
+This sample does not cover all possible edits.
+
+[observed] The unmodified suites passed 10 core-data tests and 32
+core-fetch tests. They reached 19 and one distinct bindings respectively.
+The dependent reached cd_failure_new only. Extra public examples reached
+30 bindings and separate private probes reached 17. The K-backed public
+replay reproduced the original vector bytes. All 17 source files in
+the temporary Rust copy matched the reference afterwards. The source,
+owner and replay digests matched evidence.json. The highest rungs
+1 through 4 contain 0, 10, 7 and 0 files. Seven partial sources and
+three replayed test files remain at rung 2. Keep shipping Rust.

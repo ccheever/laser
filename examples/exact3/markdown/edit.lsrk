@@ -50,7 +50,7 @@ fn md_touched(a: u32, b: u32, w: Slice[u8]) -> u32:
 
 fn md_insert(a: u32, b: u32, t: u32, e: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if a==b and t==e: return 0
+	if a>=b and t==e: return 0
 	var p=w.read_u32_le(4*MD_REP)+w.read_u32_le(4*MD_NR)*4
 	let _=md_store(i: MD_NR, x: w.read_u32_le(4*MD_NR)+(1), edit w:)
 	while p>w.read_u32_le(4*MD_REP) and (w.read_u32_le(4*(p-4))>a or (w.read_u32_le(4*(p-4))==a and w.read_u32_le(4*(p-3))>b)):
@@ -81,7 +81,7 @@ fn md_shift(at: u32, after: bool, w: Slice[u8]) -> u32:
 		let p=w.read_u32_le(4*MD_REP)+j*4
 		if w.read_u32_le(4*p)>pos or (w.read_u32_le(4*p)==pos and not after): break
 		add+=w.read_u32_le(4*(p+3))-w.read_u32_le(4*(p+2))
-		sub+=w.read_u32_le(4*(p+1))-w.read_u32_le(4*p)
+		if w.read_u32_le(4*(p+1))>w.read_u32_le(4*p): sub+=w.read_u32_le(4*(p+1))-w.read_u32_le(4*p)
 		pos=md_max(a: pos, b: w.read_u32_le(4*(p+1)))
 	return pos+add-sub
 
@@ -381,7 +381,7 @@ fn md_apply(edit w: Slice[u8]) -> u32:
 		let p=w.read_u32_le(4*MD_REP)+j*4
 		let _=md_copy(a: i, b: w.read_u32_le(4*p), edit w:)
 		let _=md_copy(a: w.read_u32_le(4*(p+2)), b: w.read_u32_le(4*(p+3)), edit w:)
-		i=w.read_u32_le(4*(p+1))
+		i=md_max(a: w.read_u32_le(4*p), b: w.read_u32_le(4*(p+1)))
 	let _=md_copy(a: i, b: w.read_u32_le(4*MD_END), edit w:)
 	return t
 

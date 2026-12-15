@@ -1,6 +1,6 @@
 // A prepared row is consumed immediately, before another operation can
 // evict it. Zero ranges denote absent optional data.
-fn intl_run(src: Slice[u8], category: u32, plan: Slice[u64], bits: u64, minimum, maximum: u32, text: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+fn intl_run(src: Slice[u8], category: u32, plan: Slice[u64], bits: u64, minimum, maximum: u32, text: Slice[u8], ends: Slice[u32], edit work: Slice[u8], edit aux: Slice[u8], edit extra: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	let opts=as_u32(plan[1])
 	let primary=src.tail(as_u32(plan[2])).take(as_u32(plan[2]>>32))
@@ -10,7 +10,7 @@ fn intl_run(src: Slice[u8], category: u32, plan: Slice[u64], bits: u64, minimum,
 	let symbols=src.tail(as_u32(plan[3])).take(as_u32(plan[3]>>32))
 	let digits=src.tail(as_u32(plan[4])).take(as_u32(plan[4]>>32))
 	if category==4 and (bits&0x7fffffffffffffff)>=0x7ff0000000000000: return -9
-	if category==4: return intl_relative(data: primary, rules:, symbols:, digits:, bits:, auto: opts>=24, edit dst:)
+	if category==4: return intl_relative(data: primary, rules:, symbols:, digits:, bits:, auto: opts>=24, edit buf: work, edit dst:)
 	let percent=src.tail(as_u32(plan[5])).take(as_u32(plan[5]>>32))
 	let patterns=src.tail(as_u32(plan[6])).take(as_u32(plan[6]>>32))
 	let style=opts&3
@@ -22,13 +22,13 @@ fn intl_run(src: Slice[u8], category: u32, plan: Slice[u64], bits: u64, minimum,
 		var code: FixedArray[u8, 3]=fixed_new()
 		for i in 0..<3:
 			code[i]=as_u8(plan[1]>>(i*8+32))
-		return intl_currency(essentials:, fractions:, symbol:, code: code.as_slice(), symbols:, digits:, compact: patterns, rules:, bits:, minimum:, maximum:, edit dst:)
+		return intl_currency(essentials:, fractions:, symbol:, code: code.as_slice(), symbols:, digits:, compact: patterns, rules:, bits:, minimum:, maximum:, edit rendered: work, edit sample: aux, edit tmp: extra, edit dst:)
 	if patterns.len!=0:
-		return intl_compact(patterns:, rules:, symbols:, digits:, percent:, bits:, style:, grouping:, minimum:, maximum:, edit dst:)
-	return intl_number(symbols:, digits:, percent:, bits:, style:, grouping:, minimum:, maximum:, edit dst:)
+		return intl_compact(patterns:, rules:, symbols:, digits:, percent:, bits:, style:, grouping:, minimum:, maximum:, edit buf: work, edit tmp: aux, edit dst:)
+	return intl_number(symbols:, digits:, percent:, bits:, style:, grouping:, minimum:, maximum:, edit buf: work, edit dst:)
 
 @export_abi
-pub fn intl_call(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, options: u32, code: Slice[u8], bits: u64, minimum, maximum: u32, text: Slice[u8], ends: Slice[u32], edit scratch: Slice[u8], edit state: Slice[u64], edit keys: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn intl_call(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, options: u32, code: Slice[u8], bits: u64, minimum, maximum: u32, text: Slice[u8], ends: Slice[u32], edit scratch: Slice[u8], edit state: Slice[u64], edit keys: Slice[u8], edit work: Slice[u8], edit aux: Slice[u8], edit extra: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if category==1: return -4
 	let row=intl_ensure(src:, index:, tag:, category:, options:, code:, edit scratch:, edit state:, edit keys:)
@@ -38,4 +38,14 @@ pub fn intl_call(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, op
 	var plan: FixedArray[u64, 16]=fixed_new()
 	for i in 0..<16:
 		plan[i]=state[at+i]
-	return intl_run(src:, category:, plan: plan.as_slice(), bits:, minimum:, maximum:, text:, ends:, edit dst:)
+	return intl_run(src:, category:, plan: plan.as_slice(), bits:, minimum:, maximum:, text:, ends:, edit work: work, edit aux: aux, edit extra: extra, edit dst:)
+
+// On a short output or temporary loan, retry with the same cache row.
+// Slice lengths in this ABI are u32. Zero signals exhausted address space.
+@export_abi
+pub fn intl_grow(capacity: u32) -> u32:
+	facets no_gc, fuel
+	if capacity==0: return 64
+	if capacity==INTL_NONE: return 0
+	if capacity>2147483647: return INTL_NONE
+	return capacity*2

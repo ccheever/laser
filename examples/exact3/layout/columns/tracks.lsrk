@@ -24,7 +24,9 @@ fn lc_gap_sum(px,fraction: f64, inner_width: i32, count: i64, high: i64, low: u6
 	let rest=px*64.0*n+fraction*(i32_to_f64(inner_width)*n)
 	let integral=lc_floor(rest)
 	var carry: u64=0
-	if rest!=integral and (rest-integral)+part>=1.0: carry=1
+	// A tiny negative term and a decimal just below one can both
+	// round their remainders to one. Rust floors the sum (possibly 2).
+	if rest!=integral: carry=as_u64(f64_to_i64_sat((rest-integral)+part))
 	var hi: i64=0
 	var lo: u64=0
 	if integral>=9223372036854775808.0 or integral< -9223372036854775808.0:
@@ -85,12 +87,10 @@ fn lc_offset(advance: u64, count,index: u32) -> i32:
 	if raw>2147483647: return LU_MAX
 	return as_i32(raw)
 
+@export_abi
 fn lc_floor(x: f64) -> f64:
 	facets no_gc
-	if x>=9223372036854775808.0 or x<=-9223372036854775808.0: return x
-	let t=i64_to_f64(f64_to_i64_sat(x))
-	if t>x: return t-1.0
-	return t
+	return f64_from_bits(base_floor(f64_to_bits(x)))
 
 // Joined K callers have the actual percentage. The Rust graph has an
 // opaque percentage, so its shim supplies this same layout service reply.

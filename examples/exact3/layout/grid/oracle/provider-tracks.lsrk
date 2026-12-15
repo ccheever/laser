@@ -1,0 +1,44 @@
+// MinLength with one indefinite operand stays Auto. A missing percentage
+// basis is not a length error and must not synthesize a fixed zero.
+pub fn test_gd_indefinite_second_length() -> bool:
+	facets fuel
+	var calc: FixedArray[u32, 1]=fixed_new()
+	var spec=gd_track_auto()
+	spec.tag=LA_GRID_TRACK_SIZE_MIN_LENGTH
+	let px=la_host_length(tag: LA_LENGTH_VALUE_PX, word: 0x41200000)
+	let percent=la_host_length(tag: LA_LENGTH_VALUE_PERCENT, word: 0x3f000000)
+	spec.lengths=LaLengthPair(first: px, second: percent)
+	let r=gd_breadth(track: spec, basis: LaOptionalUnit(present: false, raw: 0), calc: calc.as_slice().take(0), comparisons: false)
+	let value=r.value
+	return r.diagnostic==0 and r.reads and value.tag==GD_AUTO
+
+pub fn test_gd_nan_comparison_argument() -> bool:
+	let nan=f64_from_bits(0x7ff8000000000000)
+	let low=gd_track_calc_op(tag: 1, a: 3.0, b: nan)
+	let high=gd_track_calc_op(tag: 2, a: nan, b: 3.0)
+	return low!=low and high!=high
+
+// The absence sentinel must never be interpreted as a table offset.
+pub fn test_gd_absent_track() -> bool:
+	facets no_gc, fuel
+	var sizes: Arena[LaGridTrackSize]=arena_new(0)
+	var calc: FixedArray[u32, 1]=fixed_new()
+	let absent=GdTrackIndex(present: 0, repeated: 0, index: 0)
+	let implicit=LaSpan(start: 0, count: 0)
+	let basis=LaOptionalUnit(present: false, raw: 0)
+	let r=gd_track_new(index: -1, count: 0, explicit: absent, implicit:, basis:, calc: calc.as_slice().take(0), comparisons: false, sizes:)
+	let t=r.track
+	return r.diagnostic==0 and r.cyclic==0 and t.min_tag==GD_AUTO and t.max_tag==GD_AUTO and t.base==0
+
+// Prefix Add(1 + 2^-30, -1) has no Min or Max parent. Its leaf values
+// retain binary64 precision. Casting the first to f32 loses the residual.
+pub fn test_gd_binary_calc_precision() -> bool:
+	facets fuel
+	var calc: FixedArray[u32, 21]=fixed_new()
+	calc[1]=0x40340000
+	calc[3]=0x7ff00000
+	calc[7]=0x00400000
+	calc[8]=0x3ff00000
+	calc[15]=0xbff00000
+	let sum=gd_track_calculation(calc: calc.as_slice(), id: 0, basis: 0)
+	return f64_to_bits(sum)==0x3e10000000000000

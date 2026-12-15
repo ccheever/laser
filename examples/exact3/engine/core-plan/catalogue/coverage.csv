@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/build.rs,390,build,untouched,0,,
+engine/core-plan/src/catalog.rs,46,src,partial,1,catalog.lsrk,Host and viewport only
+engine/core-plan/src/rows.rs,130,src,untouched,0,,
+engine/core-plan/src/support.rs,138,src,untouched,0,,
+engine/core-plan/src/terminal.rs,56,src,untouched,0,,
+engine/core-plan/src/vocab.rs,59,src,untouched,0,,

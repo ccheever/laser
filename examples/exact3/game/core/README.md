@@ -13,15 +13,22 @@ The [aggregate ledger](coverage.csv) tracks Rust paths across the
 in progress between successful combined runs. The latest merge includes
 [delivery](delivery/coverage.csv), [schema](schema/coverage.csv),
 [pages](pages/coverage.csv), [events](events/coverage.csv),
-[motion](motion/coverage.csv), [World](world/coverage.csv) and
-[pose](pose/coverage.csv). The [lead receipt](evidence.json) gives
+[motion](motion/coverage.csv), [World](world/coverage.csv),
+[pose](pose/coverage.csv), [tree](tree/coverage.csv),
+[content](content/coverage.csv), [reads](reads/coverage.csv),
+[looks](looks/coverage.csv), [queue](queue/coverage.csv) and
+[views](views/coverage.csv). Frames, History, Saves and Archives
+have planning ledgers. Tools and Integration have yet to land.
+The [lead receipt](evidence.json) gives
 the integrated scope for each of the three complete base files and
 the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
-unported methods. The seven checked group ledgers and the base rows
-give six complete files, thirteen partial files, five replayed tests
-and 142 untouched files.
+unported methods. The thirteen individual receipts and the base rows
+give 14 complete files, 33 partial files, 37 replayed tests and 82
+untouched files. World, Looks, Queue and Views use 378c10b8. The
+other nine use dc92ac9b. The last combined
+receipt covers seven earlier groups and must be read at its own pin.
 
 The [frozen shared declarations](types.lsrk) and [base join](base/join)
 are ready for other writers. The base implementation covers
@@ -35,9 +42,30 @@ files are vendored unchanged for gd_utf8 and gd_fnv1a.
 The integration adapter links the joined production library. It delegates
 the methods above, Tick construction, tick frequency, fixed-step duration
 and length-prefixed ordinary resource hashing to the generated ABI.
+It also delegates scratch storage sizing, epochs, loan conflicts, clear
+and retry policy, and proof comparison to [World](world/scratch.lsrk).
+The Rust scratch bridge translates opaque TypeId values into stable
+tokens, retains typed boxes and invokes game callbacks. The three
+simulation histories and unwind mechanism stay in Rust.
 Rust supplies a Vec backing for ABI output, wraps errors, provides the
 raw clock and fault flag and still owns general storage, resource
-serialization, content and paged-resource dispatch. The K resource owner
+serialization, backing cells and the registered typed page callback.
+K maps the registered list and ordinal to a slot. The resource
+[directory](world/directory.lsrk) chooses whether each slot is sealed
+and which typed operation to use for a paged value.
+K records the resource revision and digest option together. It also
+chooses first-write marking, detachment and replacement order in
+[the write guard](world/writes.lsrk). The host reports Rc counts,
+advances the Store clock and executes typed copies and drops on request.
+K selects the resource digest source, reuse policy, publication and
+byte charge in [the hash plan](world/hash_plan.lsrk). The
+[checkpoint planner](world/restore.lsrk) selects captured digests,
+writes, revisions and deferred release order. Rust pins both sets of
+references until planning ends and runs their destructors after
+installing a history. K also handles saved column selection in
+[staged writes](world/columns.lsrk). The bridge caches the registered
+descriptors and passes an accepted slot to the Rust store for typed
+decoding and installation. The K resource owner
 in [World](world/README.md) is a separate specialization. Rust still owns the generic
 registry. The adapter takes the chance constant from the K declaration
 during overlay generation. No Rust compressor, decoder or chance fold remains
@@ -838,8 +866,9 @@ Set CARGO_TARGET_DIR and LASER_CACHE_DIR to writable build directories.
 The production build needs Python, Clang and wasm-ld and reads no Rust
 tree. Full checks also need RUST_TREE pointing to the Exact3 checkout,
 its offline Cargo dependencies, the workspace toolchain, Node and the
-pinned Bun 1.4.5 on PATH. The coordinator supplies KPORT with both pins.
-Outside that environment set COMPILER_PIN and EXACT3_PIN. Without a
+pinned Bun 1.4.5 on PATH or under ~/.bun-1.4.5/bin. The coordinator
+supplies KPORT with both pins. Outside that environment set K_PIN
+(or LASER_PIN or COMPILER_PIN) and EXACT3_PIN. Without a
 compiler revision the evidence records the binary digest.
 
 ```bash
@@ -879,14 +908,16 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,179 lines of oracle/base code and 160 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 88
-lines are Rust forwarding code and 72 prepare and run the overlay.
-Another 148 lines in oracle/build.sh, oracle/imports.py and oracle/join.py
-probe record
-support and assemble the crate. The 91 lines in oracle/ledger.py
+The 1,179 lines of oracle/base code and 513 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 353
+lines are Rust forwarding code and 160 prepare and run the overlay.
+Another 189 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py
+and oracle/join.py probe record support, assemble the crate and map
+compiler errors to their source files. The 125 lines in oracle/ledger.py
 validate group coverage against the receipts after a combined run
 and print a new aggregate CSV for review. During a run, pass --groups
 to report individual receipts. The command identifies each group
-awaiting a matching aggregate receipt on standard error. These counts exclude retained vectors,
+awaiting a matching aggregate receipt and prints its compiler pin to
+standard error. Exact3 must match throughout. During an update only
+the last combined compiler or the current pin is accepted in this mode. These counts exclude retained vectors,
 two CSV timing files, the root check.sh and generated build output.

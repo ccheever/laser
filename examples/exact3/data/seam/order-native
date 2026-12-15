@@ -1,12 +1,12 @@
 vendor/js/value/types
 vendor/js/value/codec
 vendor/js/value/index
-vendor/js/value/decimal
 vendor/js/value/store
 vendor/js/value/number
 vendor/js/value/parse
 vendor/js/value/json
 vendor/js/value/plan
+vendor/js/value/shapes
 vendor/js/value/decode
 vendor/js/value/encode
 vendor/js/value/declared
@@ -15,7 +15,10 @@ vendor/js/value/unicode
 vendor/js/value/diagnostic
 vendor/js/value/project
 vendor/js/value/tree
+vendor/js/value/transfer
+vendor/js/value/objects
 vendor/js/value/rows
+vendor/js/value/session
 vendor/js/value/layout
 vendor/js/value/slab
 vendor/js/value/writer
@@ -41,3 +44,5 @@ vendor/plan/values/mismatch
 vendor/plan/values/page_debug
 vendor/plan/values/bridge
 lib
+request_socket_native
+fetch_template_native

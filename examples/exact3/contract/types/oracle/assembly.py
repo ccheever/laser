@@ -1,6 +1,7 @@
 """Combine the groups in launcher order without modifying a group's tree."""
 import csv
 from pathlib import Path
+import pieces
 import re
 import shutil
 
@@ -10,7 +11,7 @@ CALL=re.compile(r'\b((?:Ct[A-Z]|ct_|CT_)\w+)\s*\(')
 
 def groups():
     rows=list(csv.DictReader(open("GROUPS.tsv"),delimiter="\t"))
-    files={r["rust_path"]:int(r["rust_lines"]) for r in csv.DictReader(open("coverage.csv"))}
+    files={r["rust_path"]:int(r["rust_lines"]) for r in csv.DictReader(open("inventory.tsv"),delimiter="\t")}
     seen=set()
     names=[]
     for r in rows:
@@ -23,6 +24,13 @@ def groups():
         owned=r["paths"].split(",")
         assert len(set(owned))==len(owned) and not seen.intersection(owned),name
         assert 800<=sum(files[p] for p in owned)<=6000,name
+        table=Path("coverage.csv") if name=="lead" else Path(name,"coverage.csv")
+        if table.is_file():
+            ledger=list(csv.DictReader(table.open()))
+            claims=[entry["rust_path"] for entry in ledger]
+            assert len(claims)==len(set(claims)) and set(claims)<=set(owned),name
+            if name=="lead": assert set(claims)==set(owned)
+            assert all(int(e["rust_lines"])==files[e["rust_path"]] for e in ledger),name
         seen.update(owned)
     assert seen==set(files) and len(files)==67
     return names
@@ -51,7 +59,7 @@ def sources(names):
     deps={}
     code={}
     for p in paths:
-        code[p]=p.read_text()
+        code[p]=pieces.source(p)
         for symbol in SYMBOL.findall(code[p]):
             if symbol in providers:
                 raise ValueError(f"duplicate {symbol} in {providers[symbol]} and {p}")
@@ -84,7 +92,7 @@ def join(ctx):
     step=ctx.step("joined")
     names=groups()
     files,code=sources(names)
-    step["inputs"]={str(p):ctx.sha(p) for p in files}
+    step["inputs"]={str(p):ctx.sha(p) for p in files+pieces.inputs()}
     step["landed"]=[n for n in names if production(n)]
     (ctx.work/"ct.lsrk").write_text(code)
     for target,args,output in [("native",[],["--static-lib","libjoined.a"]),

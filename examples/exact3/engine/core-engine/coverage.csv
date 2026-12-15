@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-engine/build.rs,55,build,partial,2,paint/sides.lsrk,K selection and visitor - bounded catalogue image and coarser host errors
-engine/core-engine/src/app.rs,743,src,untouched,0,,windows
+engine/core-engine/src/app.rs,743,src,partial,2,windows/wake.lsrk windows/registry.lsrk windows/digest.lsrk windows/snapshot.lsrk windows/bounds.lsrk windows/window.lsrk,K policies and codecs - host resources and session execution through adapter
 engine/core-engine/src/border.rs,441,src,partial,2,paint/linear.lsrk paint/inset.lsrk paint/border.lsrk,Paint shading vector tint and diagnostics. Rust supplies ancestor and plan lookups plus scene storage
 engine/core-engine/src/canonical.rs,121,src,untouched,0,,inspect
-engine/core-engine/src/carried.rs,1390,src,untouched,0,,fields
-engine/core-engine/src/carried/video_tests.rs,22,test,untouched,0,,fields
-engine/core-engine/src/clock_arm.rs,615,src,untouched,0,,state
+engine/core-engine/src/carried.rs,1390,src,partial,2,fields/video.lsrk fields/carried.lsrk fields/controls.lsrk fields/effects.lsrk fields/projection.lsrk fields/markdown.lsrk fields/sides.lsrk,Readers and pools supplied externally. K computes candidate rows on slices. Partial adapter and differential coverage
+engine/core-engine/src/carried/video_tests.rs,22,test,replayed,2,fields/video.lsrk,original case and 128 seeded rows
+engine/core-engine/src/clock_arm.rs,615,src,partial,1,state/clock_arm.lsrk,K queue and timing plans. Rust retains event payloads and drives scheduling
 engine/core-engine/src/covered.rs,403,src,untouched,0,,routes
 engine/core-engine/src/data.rs,1496,src,untouched,0,,data
 engine/core-engine/src/data/subscriptions.rs,55,src,untouched,0,,data
@@ -34,41 +34,41 @@ engine/core-engine/src/image_sizes.rs,675,src,untouched,0,,projection
 engine/core-engine/src/initial_tests.rs,134,test,untouched,0,,engine
 engine/core-engine/src/input.rs,1497,src,untouched,0,,input
 engine/core-engine/src/input_scroll.rs,564,src,untouched,0,,input
-engine/core-engine/src/journal.rs,55,src,untouched,0,,state
+engine/core-engine/src/journal.rs,55,src,partial,1,state/journal.lsrk,K name and value batch and turn rows. Rust projects the session and owns ABI vectors
 engine/core-engine/src/kept_answers_tests.rs,611,test,untouched,0,,data
 engine/core-engine/src/kept_tests.rs,708,test,untouched,0,,publish
 engine/core-engine/src/kept_tests/generated.rs,318,src,untouched,0,,publish
-engine/core-engine/src/lib.rs,1374,src,untouched,0,,engine
-engine/core-engine/src/lifecycle.rs,554,src,untouched,0,,engine
-engine/core-engine/src/native.rs,1440,src,untouched,0,,native
-engine/core-engine/src/native_dialog_tests.rs,75,test,untouched,0,,native
-engine/core-engine/src/native_menu_tests.rs,190,test,untouched,0,,native
-engine/core-engine/src/native_menus.rs,174,src,untouched,0,,native
+engine/core-engine/src/lib.rs,1374,src,partial,2,engine/lib.lsrk engine/queue.lsrk engine/launch.lsrk engine/run.lsrk engine/revision.lsrk,Revision order and link selection and ring and launch decisions. Private turn ordering tests. Rust supplies session and effects and query payloads
+engine/core-engine/src/lifecycle.rs,554,src,partial,2,engine/lifecycle.lsrk,Activity changes and viewport order. Rust supplies sample validity and event count and publisher and session records
+engine/core-engine/src/native.rs,1440,src,partial,1,native/navigation.lsrk native/spec.lsrk native/dialogs.lsrk native/packet.lsrk native/entries.lsrk native/transfer.lsrk native/presentation.lsrk native/field.lsrk native/retained.lsrk,Foreign property storage and scene materialization in adapter
+engine/core-engine/src/native_dialog_tests.rs,75,test,replayed,1,native/oracle/dialogs.jsonl,Three calls replayed
+engine/core-engine/src/native_menu_tests.rs,190,test,replayed,1,native/oracle/dialogs.jsonl,Two host cases replayed
+engine/core-engine/src/native_menus.rs,174,src,complete,1,native/native_menus.lsrk native/packet.lsrk,Mounted ownership and resolution
 engine/core-engine/src/origin_hooks.rs,717,src,untouched,0,,origin
 engine/core-engine/src/origin_hooks_tests.rs,239,test,untouched,0,,origin
 engine/core-engine/src/publication.rs,1498,src,untouched,0,,projection
 engine/core-engine/src/publication/structure.rs,1373,src,untouched,0,,projection
-engine/core-engine/src/publication_helpers.rs,177,src,untouched,0,,fields
+engine/core-engine/src/publication_helpers.rs,177,src,partial,2,fields/publication_helpers.lsrk,keys flags extent faults and removal order. Declaration resolution is external
 engine/core-engine/src/publish.rs,621,src,untouched,0,,publish
 engine/core-engine/src/publisher.rs,704,src,untouched,0,,publish
-engine/core-engine/src/refusal.rs,146,src,untouched,0,,state
+engine/core-engine/src/refusal.rs,146,src,partial,1,state/refusal.lsrk,K classification and messages. External Debug payloads and string storage still Rust
 engine/core-engine/src/reorder.rs,564,src,untouched,0,,input
 engine/core-engine/src/routing.rs,884,src,untouched,0,,routes
 engine/core-engine/src/routing_tests.rs,1469,test,untouched,0,,routes
 engine/core-engine/src/routing_tests/heading.rs,100,src,untouched,0,,routes
 engine/core-engine/src/routing_tests/local_drag.rs,183,src,untouched,0,,input
 engine/core-engine/src/seed_tests.rs,120,test,untouched,0,,publish
-engine/core-engine/src/sites.rs,192,src,untouched,0,,fields
+engine/core-engine/src/sites.rs,192,src,complete,2,fields/sites.lsrk,XST validation and file interning with base 004
 engine/core-engine/src/stacking.rs,240,src,partial,2,paint/packing.lsrk paint/stacking.lsrk,Sorted slots and candidate projection in K. Rust supplies plan and reader facts plus storage and shared debug counter
 engine/core-engine/src/stacking_absent.rs,55,src,complete,2,paint/stacking_absent.lsrk,All ten unit operations replayed. Product admission is in sites.rs
-engine/core-engine/src/state.rs,622,src,untouched,0,,state
-engine/core-engine/src/style_snapshot/builder.rs,489,src,untouched,0,,snapshot
-engine/core-engine/src/style_snapshot/harness.rs,264,src,untouched,0,,snapshot
-engine/core-engine/src/style_snapshot/helpers.rs,118,src,untouched,0,,snapshot
-engine/core-engine/src/style_snapshot/index.rs,419,src,untouched,0,,snapshot
-engine/core-engine/src/style_snapshot/mod.rs,1354,src,untouched,0,,snapshot
+engine/core-engine/src/state.rs,622,src,partial,1,state/state.lsrk,K log and window and projection decisions. Host and publisher still own live tables
+engine/core-engine/src/style_snapshot/builder.rs,489,src,partial,2,snapshot/builder.lsrk,Frame and site traversal from evaluator subjects. Binding evaluation and style emission remain Rust.
+engine/core-engine/src/style_snapshot/harness.rs,264,src,partial,2,snapshot/harness.lsrk,Dispatch decisions and due batch state. Session delivery and journal remain Rust.
+engine/core-engine/src/style_snapshot/helpers.rs,118,src,partial,2,snapshot/helpers.lsrk snapshot/viewport.lsrk,Canonical keys and resources including K plan value reader and type defaults. Rust bridges core tagged scalars and reifies Values.
+engine/core-engine/src/style_snapshot/index.rs,419,src,partial,2,snapshot/index.lsrk snapshot/code.lsrk,Adjacency and lexical slots plus constant analysis and find recognition. Rust retains Rc step and value caches.
+engine/core-engine/src/style_snapshot/mod.rs,1354,src,partial,2,snapshot/snapshot.lsrk,Slot and mode and tracking decisions. Rust retains live tree and evaluator.
 engine/core-engine/src/submit.rs,881,src,untouched,0,,input
-engine/core-engine/src/tab_bar.rs,443,src,untouched,0,,native
+engine/core-engine/src/tab_bar.rs,443,src,complete,1,native/spec.lsrk native/tab_bar.lsrk native/packet.lsrk,K selects primary bar and ordered item specs
 engine/core-engine/src/terminal_companion.rs,685,src,untouched,0,,origin
 engine/core-engine/src/terminal_reload.rs,151,src,untouched,0,,origin
 engine/core-engine/src/viewport.rs,1453,src,untouched,0,,viewport
@@ -98,7 +98,7 @@ engine/core-engine/tests/layout_env_1245/root_lengths.rs,45,test,untouched,0,,vi
 engine/core-engine/tests/layout_env_1245/text_size.rs,95,test,untouched,0,,viewport
 engine/core-engine/tests/local_modules.rs,367,test,untouched,0,,data
 engine/core-engine/tests/motion_press_keyframes.rs,432,test,untouched,0,,drawing
-engine/core-engine/tests/multi_window_1212.rs,1182,test,untouched,0,,windows
+engine/core-engine/tests/multi_window_1212.rs,1182,test,replayed,2,windows/oracle/vectors.tsv windows/oracle/adapter,8 unmodified cases passed - full gate blocked by E0063
 engine/core-engine/tests/native_views.rs,1093,test,untouched,0,,projection
 engine/core-engine/tests/oracle.rs,4,test,untouched,0,,engine
 engine/core-engine/tests/pages_engine.rs,201,test,untouched,0,,data

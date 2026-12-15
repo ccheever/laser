@@ -10,6 +10,10 @@ work=target/'exact3-check'/name
 work.mkdir(exist_ok=True,parents=True)
 os.environ.update(TMPDIR=str(work.parent), K_WORK=str(work.parent), CARGO_TARGET_DIR=str(target),
                   EXACT3_DIR=str(driver.parents[2]), RUSTUP_TOOLCHAIN="1.100.1")
+# Wire's two workspaces have the same relative package path and different
+# build.rs files. A shared target lets Cargo reuse one build script for both.
+if name=="wire":
+    os.environ["CARGO_TARGET_DIR"]=str(work/"cargo-reference")
 if sys.argv[2:]==["k"]:
     sys.exit(subprocess.call(["bash","oracle/build.sh"]))
 os.environ["RUST_TREE"]=str(Path(os.environ["RUST_TREE"]).resolve())
@@ -17,8 +21,9 @@ if not os.environ.get("CARGO_HOME"):
     os.environ["CARGO_HOME"]=str(Path.home()/".cargo")
 rustc=subprocess.check_output(["rustc","-V"],text=True).strip()
 if not rustc.startswith("rustc 1.100.1 "): sys.exit("Expected Rust 1.100.1, got "+rustc)
+pin=os.environ.get("K_PIN") or os.environ["LASER_PIN"]
 evidence=dict(rust_pin=os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),rustc=rustc,
-              compiler_pin=os.environ.get("K_PIN","unknown"),
+              compiler_pin=pin,compiler_sha256=hashlib.sha256(Path(os.environ["LASER"]).read_bytes()).hexdigest(),
               host=platform.system()+' '+platform.release()+' '+platform.machine(),rungs={})
 dest=Path('evidence.json')
 def publish():
@@ -30,7 +35,7 @@ def run(*args):
     if r.returncode:
         print(r.stdout[-2000:])
         (work/'failure.log').write_text(r.stdout)
-        evidence['failure']=dict(command=[x.replace(str(target),'$CARGO_TARGET_DIR') for x in cmd],output=r.stdout[-2000:].replace(str(target),'$CARGO_TARGET_DIR'))
+        evidence['failure']=dict(command=[x.replace(str(driver),"$driver").replace(str(target),'$CARGO_TARGET_DIR') for x in cmd],output=r.stdout[-2000:].replace(str(driver),"$driver").replace(str(target),'$CARGO_TARGET_DIR'))
         if name=='op' and 'integrate.sh' in cmd[1]:
             for mode in ['adapter','control']:
                 log=work/(mode+'.log')
@@ -64,7 +69,7 @@ publish()
 sub('record.sh',name)
 run('cmp','oracle/vectors.lsrk',work/'vectors.lsrk')
 run('bash','oracle/build.sh')
-modules=[name]+(['generator'] if name=='wire' else [])
+modules=[name]+(['generator','wide'] if name=='wire' else [])
 evidence['rungs']['1']=dict(commands=['bash oracle/build.sh','laser verify --lean --target={native64,wasm32}','laser build --release --lean --target={native64,wasm32}'],modules={m:counts(m) for m in modules})
 if any(m["wasm_tests"] is None for m in evidence["rungs"]["1"]["modules"].values()):
     evidence["rungs"]["1"]["commands"][-1]="laser build --release --lean --target=native64"

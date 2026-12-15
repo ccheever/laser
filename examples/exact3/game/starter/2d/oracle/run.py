@@ -1,82 +1,136 @@
-"""Independent scratch overlay. No file in the source game is opened for writing."""
-import json, os, platform, re, shutil, subprocess, sys
+"""Rebuild and audit a port. Everything generated stays below the scratch target."""
+import fcntl, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
+from replay import joined, unique
 
 root = Path.cwd()
 oracle = root/'oracle'
 env = os.environ
-laser = env['LASER']
-tree = Path(env['RUST_TREE']).resolve()
-rel = root.relative_to(next(p for p in root.parents if p.name=='game'))
+mode = sys.argv[1] if len(sys.argv)==2 else 'check' if len(sys.argv)==1 else None
+if mode not in ('check','k-only','bench','harvest','web'):
+    raise SystemExit('usage: ./check.sh [k-only|bench|harvest|web]')
+laser = shutil.which(env['LASER'])
+if not laser:
+    raise SystemExit('Set LASER to the compiler executable')
+cc = env.get('CC','clang')
+ar = env.get('LLVM_AR') or shutil.which('llvm-ar') or 'ar'
+rel = Path('starter/2d')
 package = 'exact-game-'+str(rel).replace('/','-')
-work = Path(env['CARGO_TARGET_DIR']).resolve()/'ports'/package
+if not env.get('CARGO_TARGET_DIR'):
+    env['CARGO_TARGET_DIR']=tempfile.mkdtemp(prefix='exact3-')
+target_dir = Path(env['CARGO_TARGET_DIR']).resolve()
+env['CARGO_TARGET_DIR']=str(target_dir)
+env['LASER_CACHE_DIR']=str(Path(env.get('LASER_CACHE_DIR') or target_dir/'laser-cache').resolve())
+work = target_dir/'audit-ports'/package
+work.mkdir(parents=True,exist_ok=True)
+env['TMPDIR']=str(work)
 game = work.parent/'game'
 crate = game/rel
-bench = 'bench' in sys.argv
-work.mkdir(parents=True, exist_ok=True)
-env['TMPDIR'] = str(work)
-pin = Path(env.get('KPORT',work))/'compiler-pin'
-evidence = dict(rust='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-    compiler=pin.read_text().strip() if pin.exists() else env.get('LASER_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
-    host=platform.platform(), commands=[])
+if mode!='k-only':
+    reference=env.get('RUST_TREE') or env.get('EXACT3_BASE')
+    if not reference or not (Path(reference)/'game/Cargo.lock').is_file():
+        raise SystemExit('Set RUST_TREE to the pinned Exact3 checkout')
+    tree=Path(reference).resolve()
+    if tree==game.parent or tree in target_dir.parents and (tree/'game') in target_dir.parents:
+        raise SystemExit('Use a separate scratch target outside the game workspace')
+
+evidence = dict(host=platform.platform(),commands=[])
+print('Scratch output',work,flush=True)
+
+
 def run(*args, cwd=work, reject=False):
     args=list(map(str,args))
     print(' '.join(args),flush=True)
-    proc=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    s=proc.stdout
-    entry=dict(command=' '.join(args).replace(str(work),'$WORK').replace(str(root),'$ROOT').replace(laser,'$LASER'),exit=proc.returncode)
+    proc=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    s=proc.stdout+'\n'+proc.stderr
+    display=[Path(args[0]).name if args[0]!=laser else '$LASER',*args[1:]]
+    entry=dict(command=' '.join(display).replace(str(work),'$WORK').replace(str(root),'$ROOT'),exit=proc.returncode)
     evidence['commands'].append(entry)
-    if args[0]=='cargo':
+    if args[0]=='cargo' and args[1]=='test':
+        entry['cases']=re.findall(r'^test (.+?) \.\.\. ok$',s,re.M)
         entry['passed']=sum(map(int,re.findall(r'test result: .*? (\d+) passed',s)))
         entry['failed']=sum(map(int,re.findall(r'test result: .*? (\d+) failed',s)))
         print(s[-1200:])
     if reject:
+        entry['detected_by']=re.findall(r'FAIL (test_\w+):',s)
         if not proc.returncode or 'pilot=' not in s:
             raise RuntimeError('mutation did not fail in replay\n'+s[-1500:])
     elif proc.returncode:
         raise RuntimeError(s[-4000:])
-    return s
+    return s.strip() if args[0]=='bun' else proc.stdout
+
 
 def overlay():
     if game.exists(): shutil.rmtree(game)
-    for item in tree.iterdir():
-        dest=game.parent/item.name
-        if item.name not in ['game','.git','target'] and not dest.exists():
-            dest.symlink_to(item)
-    shutil.copytree(tree/'game', game,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
+    # Cargo resolves path dependencies of all workspace members, even with -p.
+    for name in ('gpu','android','apple','rust-toolchain','rust-toolchain.toml','package.json'):
+        source=tree/name
+        dest=game.parent/name
+        if dest.is_symlink(): dest.unlink()
+        if source.exists(): dest.symlink_to(source)
+    shutil.copytree(tree/'game',game,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
+    # Restoring an older timestamp could reuse a previous oracle binary.
+    (crate/'src/lib.rs').touch()
     env['VECTORS']=str(work/'vectors.lsrk')
 
 def cargo(*args):
     return run('cargo',args[0],'--offline','--locked','-p',package,*args[1:],cwd=game)
 
 def build():
-    src='\n'.join((root/f).read_text() for f in Path('join').read_text().split())
-    names=re.findall(r'^(?:pub )?(?:fn|record|sum|const|owner) (\w+)',src,re.M)
-    assert len(names)==len(set(names))
+    src=joined()
+    unique(src)
+    evidence['compiler']=env.get('K_PIN') or env.get('LASER_PIN')
+    if not re.fullmatch('[a-f0-9]{40}',evidence['compiler'] or ''):
+        raise ValueError('Set K_PIN or LASER_PIN to the compiler commit')
+    if mode!='k-only':
+        evidence['rustc']=run('rustc','--version').strip()
+        evidence['rust']=env.get('EXACT3_PIN') or run('git','rev-parse','HEAD',cwd=tree).strip()
+        if not re.fullmatch('[a-f0-9]{40}',evidence['rust']):
+            raise ValueError('Missing revision for Exact3')
+    evidence['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+    evidence['k_sha256']=hashlib.sha256(src.encode()).hexdigest()
     (work/'port.lsrk').write_text(src)
     report=json.loads(run(laser,'verify','port.lsrk','--lean','--json'))
     assert report['lean_certify_ok'] and report['ok']
     evidence['lean']=dict(approved=report['lean_approved_sites'],residual=report['lean_total_sites']-report['lean_approved_sites'])
     run(laser,'build','port.lsrk','--release','--lean','--emit-abi','native')
     run(laser,'build','port.lsrk','--release','--lean','--target=wasm32','-o','port.wasm')
-    run('clang','-O3','-std=c11','-ffp-contract=off','-c','native/port.c','-o','port.o')
-    run('llvm-ar','rcs','libport.a','port.o')
+    run(cc,'-O3','-std=c11','-ffp-contract=off','-c','native/port.c','-o','port.o')
+    run(ar,'rcs','libport.a','port.o')
     return src
 
-def replay(src):
-    overlay()
+def harvest():
+    vectors=Path(env['VECTORS'])
+    if vectors.exists(): vectors.unlink()
+    for path in [oracle/'harvest.rs', *oracle.glob('*.lsrk')]:
+        if path.name!='vectors.lsrk':
+            shutil.copyfile(path,crate/'src'/path.name)
     with (crate/'src/lib.rs').open('a') as f:
-        f.write(f'\n#[cfg(test)] #[path="{oracle}/harvest.rs"] mod port_oracle;\n')
+        f.write('\n#[cfg(test)] #[path="harvest.rs"] mod port_oracle;\n')
     cargo('test','--lib','port_oracle::harvest')
-    vectors=Path(env['VECTORS']).read_text()
-    assert vectors.count('pub fn test_')
+    assert evidence['commands'][-1]['cases']==['port_oracle::harvest']
+    return vectors.read_bytes()
+
+
+def replay(src):
+    saved=(oracle/'vectors.lsrk').read_bytes()
+    if mode!='k-only':
+        overlay()
+        if harvest()!=saved:
+            raise RuntimeError('Oracle changed. Inspect scratch vectors.lsrk before updating the committed vectors.')
+    vectors=saved.decode()
+    unique(src+'\n'+vectors)
+    evidence['vectors_sha256']=hashlib.sha256(saved).hexdigest()
     (work/'suite.lsrk').write_text(src+'\n'+vectors)
-    print(run(laser,'test','suite.lsrk')[-300:])
-    evidence['three_arm_tests']=vectors.count('pub fn test_')
-    (oracle/'vectors.lsrk').write_text(vectors)
+    result=run(laser,'test','suite.lsrk')
+    print(result[-300:])
+    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
+    assert passed==total==vectors.count('pub fn test_') and passed>0
+    evidence['three_arm_tests']=passed
+    if mode=='k-only': return
     mutations=json.loads((oracle/'mutations.json').read_text())
     for i,(a,b) in enumerate(mutations):
-        assert a in src,a
+        assert a in src and a!=b,a
         path=f'mutant{i}.lsrk'
         (work/path).write_text(src.replace(a,b,1)+'\n'+vectors)
         run(laser,'test',path,reject=True)
@@ -103,11 +157,19 @@ def install():
 def integrated():
     overlay()
     dep=(oracle/'dependent').read_text().strip()
-    install()
     args=['test','--no-fail-fast']
     if dep: args+=['-p',dep]
-    text=cargo(*args)
-    evidence['integrated']={'dependent':dep or None,'passed':evidence['commands'][-1]['passed']}
+    # Compare the same tests in two otherwise identical trees.
+    cargo(*args)
+    control=evidence['commands'][-1]
+    if (oracle/'reference.py').exists(): exec((oracle/'reference.py').read_text(),globals())
+    install()
+    cargo(*args)
+    candidate=evidence['commands'][-1]
+    assert 'port_oracle::harvest' not in control['cases']
+    assert control['passed']==candidate['passed'] and sorted(control['cases'])==sorted(candidate['cases'])
+    assert candidate['passed']==len(candidate['cases'])>0
+    evidence['integrated']={'dependent':dep or None,'reference':control['passed'],'passed':candidate['passed']}
     if (oracle/'extra.py').exists(): exec((oracle/'extra.py').read_text(),globals())
 
 def measure():
@@ -123,23 +185,52 @@ def measure():
     for i in range(7):
         pair={}
         for arm in (['k','rust'] if i%2 else ['rust','k']):
-            output=run('/usr/bin/time','-l',work/arm)
-            ns,digest=output.splitlines()[0].split()
-            rss=int(re.search(r'(\d+)\s+maximum resident set size',output)[1])
+            # wait4 reports this child's high-water mark, independent of earlier builds.
+            with tempfile.TemporaryFile(dir=work) as capture:
+                with subprocess.Popen([str(work/arm)],cwd=work,stdout=capture) as child:
+                    _,status,usage=os.wait4(child.pid,0)
+                    child.returncode=os.waitstatus_to_exitcode(status)
+                    if child.returncode:
+                        raise subprocess.CalledProcessError(child.returncode,child.args)
+                capture.seek(0)
+                ns,digest=capture.read().decode().strip().split()
+            rss=usage.ru_maxrss*(1024 if sys.platform=='linux' else 1)
             pair[arm]={'ns':int(ns),'digest':digest,'peak_rss_bytes':rss}
         assert pair['k']['digest']==pair['rust']['digest']
         pairs.append(pair)
         print(pair)
-    (root/'bench.json').write_text(json.dumps(pairs,indent=2)+'\n')
+    save('bench.json',pairs)
 
-import fcntl
-lock=(work.parent/'overlay.lock').open('a')
-fcntl.flock(lock,fcntl.LOCK_EX)
-src=build()
-if bench:
-    measure()
-else:
-    run('node',oracle/'wasm.mjs')
-    replay(src)
-    integrated()
-    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+def save(name,data):
+    path=work/name
+    path.write_text(json.dumps(data,indent=2)+'\n')
+    print('Wrote',path)
+
+
+def main():
+    if mode=='harvest':
+        overlay()
+        harvest()
+        print('Wrote',env['VECTORS'])
+        return
+    src=build()
+    browser=oracle/'browser.py'
+    if browser.exists(): exec(browser.read_text(),globals())
+    if mode=='bench':
+        measure()
+        return
+    if mode=='web':
+        if not browser.exists(): raise SystemExit('No web shell for this crate')
+        run_web()
+    else:
+        run('node',oracle/'wasm.mjs')
+        replay(src)
+        if mode!='k-only':
+            integrated()
+            if browser.exists(): run_web()
+    save('evidence.json' if mode=='check' else mode+'.json',evidence)
+
+
+with (work.parent/'overlay.lock').open('a') as lock:
+    if mode!='k-only': fcntl.flock(lock,fcntl.LOCK_EX)
+    main()

@@ -100,7 +100,7 @@ parse_read	expected once, replay-safe or coalesce-latest	expected replay
 parse_read	window_ms	window_size
 parse_read	incorrect module indentation	bad indentation
 parse_read	duplicate export	duplicate symbol
-parse_read	first declared at 1:	first declared at 2:
+parse_read	first declared at	first seen at
 interface	module import cycle	module cycle
 interface	interface only	interface undefined
 interface	ambiguous type	ambiguous name
@@ -118,3 +118,64 @@ add_sources	b"scan:"	b"read:"
 load	if ms_flag(s:, row: support, col: 1): return 0	if ms_flag(s:, row: support, col: 1) or support!=MS_NONE: return 0
 declaration	shapeOrigins	shapeSources
 declaration	\x22defaults\x22	\x22values\x22
+target_as_str	tag: 101, index: ms_ord(s:, p: 0)	tag: 101, index: 0
+distribution_profile_as_str	tag: 102, index: ms_ord(s:, p: 0)	tag: 102, index: 0
+resource_key_new	ms_value(s:, p: ms_next(s:, p: 5)	ms_value(s:, p: 5
+schema_error_display	(fix: $3)	(help: $3)
+release_for	main-executable	main-binary
+release_for	b"unit:"	b"item:"
+release_for	b"access:"	b"grant:"
+release_for	b"pins:modules/Package.resolved"	b"pins:Package.resolved"
+release_for	if not ms_scheme_used	if ms_scheme_used
+release_for	\x22purposes\x22	\x22purpose\x22
+implementation	framework-alias	framework-link
+implementation	b"/SDK"	b"/SDK2"
+implementation	bytes[7-i]	bytes[6-i]
+swift_pins	duplicate Swift pin	repeated Swift pin
+swift_pins	missing Swift package identity	no Swift identity
+swift_pins	upper: false, edit dst: dst.tail_mut(n)	upper: true, edit dst: dst.tail_mut(n)
+inspect	local modules need an app.id	local modules need an id
+release	b"local/"	b"other/"
+release_json	newline: false	newline: true
+protocol_routes	EOF while parsing a list	EOF while parsing an array
+apple_access	trailing comma	extra comma
+android_permissions	number out of range	number too large
+interface	b" at line "	b" on line "
+module_schema_from_toml	duplicate key	repeated key
+module_schema_from_toml	\x22unattended\x22	\x22attended\x22
+module_schema_from_toml	if code==119: return ms_put(edit dst:, edit n:, v: b"16")	if code==119: return ms_put(edit dst:, edit n:, v: b"17")
+module_schema_from_toml	key with no value	key is empty
+protocol_schema_from_toml	if tag==27 and protocol and index==15	if tag==27 and protocol and index==16
+protocol_schema_from_toml	missing field \x60	absent field \x60
+protocol_schema_from_toml	b"protocol"	b"schema"
+inputs	if order!=0: return order	if order!=0: return -order
+release_for	b" (fix: "	b" (help: "
+parse_read	if kinds[j]==7:	if kinds[j]==6:
+parse_read	if end>first:	if end<first:
+parse_read	if k==11:	if k==12:
+module_schema_from_toml	let size=base_digits(bits: value, is_signed: true	let size=base_digits(bits: value+1, is_signed: true
+protocol_schema_from_toml	CoordinatorDecl SliceDecl ProviderDecl	CoordinatorDecl Selection ProviderDecl
+module_schema_from_toml	may only go between digits	may go anywhere
+protocol_schema_from_toml	if k==7 or k==8:	if k==7 or k==80:
+module_schema_from_toml	unexpected leading zero	leading zero rejected
+protocol_schema_from_toml	invalid binary number	invalid radix
+module_schema_from_toml	if kind!=5 and kind!=6:	if kind!=5 and kind==6:
+module_schema_from_toml	if carry>=radix: return 0	if carry>0: return 0
+module_schema_from_toml	if code==54: return ms_put	if code==53: return ms_put
+module_schema_from_toml	invalid time, expected minute	invalid time, expected month
+module_schema_from_toml	if child==0: return 53	if child==0: return 54
+module_schema_from_toml	cannot extend value of type	cannot append value of type
+module_schema_from_toml	if code==59: return ms_put	if code==62: return ms_put
+protocol_schema_from_toml	if code!=0: direct=true	if code!=0: direct=false
+protocol_schema_from_toml	if index!=0: child=e[child+11]	if index==0: child=e[child+11]
+protocol_schema_from_toml	if count>1:	if count>2:
+protocol_schema_from_toml	invalid length 0, expected struct variant PredicateTerm	invalid length 1, expected struct variant PredicateTerm
+protocol_schema_from_toml	and tape[parent+1]!=predicates: span=parent	and tape[parent+1]==predicates: span=parent
+parse_read	if depth>0 and kinds[depth-1]==6	if depth>0 and kinds[depth-1]==7
+parse_read	if old: opens[level]=pos+1	if old: opens[level]=pos
+parse_read	if cs_is_reserved(name):	if not cs_is_reserved(name):
+parse_read	a decimal number cannot have leading zeroes	a number has a leading zero
+parse_read	if s[start]>=128:	if s[start]>=127 and s[start]<128:
+parse_read	if mark>0 and s[mark-1]==44:	if mark>0 and s[mark-1]==45:
+parse_read	if level==128: return ms_type_depth	if level==127: return ms_type_depth
+parse_read	if depth==128: return ms_type_depth	if depth==127: return ms_type_depth

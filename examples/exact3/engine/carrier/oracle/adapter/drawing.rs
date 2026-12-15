@@ -24,6 +24,13 @@ pub struct DrawCarrier<C> {
     stopped: Arc<AtomicBool>,
     room: Arc<AtomicUsize>,
 }
+fn diagnostic(code: u32, text: &str, expected: usize, actual: u32) -> String {
+    let mut bytes = vec![0; text.len() + 96];
+    let n =
+        ffi::ec_draw_message(code, text.as_bytes(), expected as u64, actual, &mut bytes).unwrap();
+    bytes.truncate(n as usize);
+    String::from_utf8(bytes).unwrap()
+}
 fn worker(event: u32, stop: bool, err: bool) -> u32 {
     ffi::ec_worker(event, stop, err).unwrap()
 }
@@ -68,7 +75,10 @@ impl<C: Send + 'static> DrawCarrier<C> {
                 let mut recorders = Handles::default();
                 for work in receive {
                     let prev = slots.fetch_add(1, Release);
-                    if ffi::ec_queue(prev as _, false, false, 3).unwrap() == 20 {
+                    if ffi::ec_queue(u32::try_from(prev).expect("queue credit"), false, false, 3)
+                        .unwrap()
+                        == 20
+                    {
                         freed()
                     }
                     match work {
@@ -78,8 +88,13 @@ impl<C: Send + 'static> DrawCarrier<C> {
                             }
                         }
                         DrawWork::Draw(req) => {
-                            let unavailable = |msg: &str| {
-                                Err(DrawFailure::Unavailable(format!("{}: {msg}", req.surface)))
+                            let unavailable = |code| {
+                                Err(DrawFailure::Unavailable(diagnostic(
+                                    code,
+                                    &req.surface,
+                                    0,
+                                    0,
+                                )))
                             };
                             let result = match worker(1, stop.load(Acquire), false) {
                                 1 => catch_unwind(AssertUnwindSafe(|| {
@@ -96,16 +111,16 @@ impl<C: Send + 'static> DrawCarrier<C> {
                                     if worker(5, false, false) == 3 {
                                         stop.store(true, Release)
                                     }
-                                    unavailable("drawer panicked")
+                                    unavailable(5)
                                 }),
-                                _ => unavailable("drawing executor stopped"),
+                                _ => unavailable(4),
                             };
                             settle(req.capability, Reply::Drawn(result))
                         }
                     }
                 }
             })
-            .map_err(|e| format!("the drawing worker did not start: {e}"))?;
+            .map_err(|e| diagnostic(0, &e.to_string(), 0, 0))?;
         Ok(Self {
             send,
             reply,
@@ -115,7 +130,7 @@ impl<C: Send + 'static> DrawCarrier<C> {
     }
     pub fn room(&self) -> usize {
         match ffi::ec_queue(
-            self.room.load(Acquire) as _,
+            u32::try_from(self.room.load(Acquire)).expect("queue credit"),
             self.stopped.load(Acquire),
             false,
             1,
@@ -130,7 +145,7 @@ impl<C: Send + 'static> DrawCarrier<C> {
         loop {
             let n = self.room.load(Acquire);
             let op = ffi::ec_queue(
-                n as _,
+                u32::try_from(n).expect("queue credit"),
                 self.stopped.load(Acquire),
                 matches!(work, DrawWork::Retire(_)),
                 2,
@@ -147,18 +162,18 @@ impl<C: Send + 'static> DrawCarrier<C> {
                 }
                 19 => return Err(TrySendError::Full(work)),
                 _ => {
-                    if self
+                    let reserved = self
                         .room
                         .compare_exchange_weak(n, op as _, AcqRel, Acquire)
-                        .is_ok()
-                    {
+                        .is_ok();
+                    if ffi::ec_post(false, reserved).unwrap() == 2 {
                         break;
                     }
                 }
             }
         }
         let sent = self.send.try_send(work);
-        if sent.is_err() {
+        if ffi::ec_post(true, sent.is_ok()).unwrap() == 3 {
             self.room.fetch_add(1, Release);
         }
         sent
@@ -170,6 +185,7 @@ fn record<D: DataSource, C>(
     roster: &Roster,
     r: &DrawRequest<C>,
 ) -> Result<DrawList, DrawFailure> {
+    crate::extent(r.surface.len(), 1, 96).map_err(DrawFailure::Unavailable)?;
     let entry = roster.get(&r.surface);
     let arity = entry.copied().unwrap_or_default();
     let argc = crate::list(&r.args).unwrap_or(u32::MAX);
@@ -179,59 +195,66 @@ fn record<D: DataSource, C>(
         DrawCause::Geometry => 2,
         DrawCause::Style => 3,
     };
-    let cause =
-        match ffi::ec_draw(entry.is_some(), arity as _, argc, r.names.len() as _, cause).unwrap() {
-            256 => return Err(DrawFailure::UnknownSurface(r.surface.clone())),
-            257 => {
-                return Err(DrawFailure::Unavailable(
-                    "draw arguments are not a list".into(),
-                ))
-            }
-            258 => {
-                return Err(DrawFailure::Drawer(format!(
-                    "{} expects {arity} arguments, received {argc}",
-                    r.surface
-                )))
-            }
-            n => n,
-        };
-    let mut spans = vec![];
-    let mut span = |s: &[u8]| {
-        let word = ((s.len() as u64) << 32) | spans.len() as u64;
-        spans.extend_from_slice(s);
-        word
+    let cause = match ffi::ec_draw(
+        entry.is_some(),
+        u64::try_from(arity).unwrap(),
+        argc,
+        u64::try_from(r.names.len()).unwrap(),
+        cause,
+    )
+    .unwrap()
+    {
+        256 => return Err(DrawFailure::UnknownSurface(r.surface.clone())),
+        257 => {
+            return Err(DrawFailure::Unavailable(diagnostic(
+                257, &r.surface, arity, argc,
+            )))
+        }
+        258 => {
+            return Err(DrawFailure::Drawer(diagnostic(
+                258, &r.surface, arity, argc,
+            )))
+        }
+        n => n,
     };
+    let mut spans = vec![];
+    let mut span = |s: &[u8]| -> Result<u64, DrawFailure> {
+        let offset = u32::try_from(spans.len()).unwrap();
+        crate::extent(s.len(), 1, offset).map_err(DrawFailure::Unavailable)?;
+        let word = (u64::try_from(s.len()).unwrap() << 32) | u64::from(offset);
+        spans.extend_from_slice(s);
+        Ok(word)
+    };
+    crate::extent(r.names.len(), 1, 21).map_err(DrawFailure::Unavailable)?;
     let mut fields = vec![
         r.recorder,
         r.identity.generation as u64,
         r.identity.version,
-        span(r.surface.as_bytes()),
-        span(&r.args),
-        r.names.len() as u64,
+        span(r.surface.as_bytes())?,
+        span(&r.args)?,
+        u64::try_from(r.names.len()).unwrap(),
     ];
-    fields.extend(r.names.iter().map(|s| span(s.as_bytes())));
-    let width = f64::from(r.content.width);
-    let height = f64::from(r.content.height);
-    fields.extend([
+    for name in &r.names {
+        fields.push(span(name.as_bytes())?);
+    }
+    let mut frame = [0; 15];
+    let count = ffi::ec_frame(
         r.time_ms.to_bits(),
         r.mounted_ms.to_bits(),
-        cause.into(),
-        width.to_bits(),
-        height.to_bits(),
-        ffi::ec_pixel(width, r.scale).unwrap().into(),
-        ffi::ec_pixel(height, r.scale).unwrap().into(),
-        r.scale.to_bits(),
-        r.environment.current_color.is_some().into(),
-    ]);
-    if let Some([red, green, blue, alpha]) = r.environment.current_color {
-        fields.extend([
-            red.into(),
-            green.into(),
-            blue.into(),
-            ffi::ec_alpha(alpha).unwrap().to_bits(),
-        ]);
-    }
-    fields.extend([u64::from(r.environment.rtl), u64::from(r.environment.p3)]);
+        cause,
+        r.content.width.into(),
+        r.content.height.into(),
+        r.scale,
+        r.environment
+            .current_color
+            .as_ref()
+            .map_or(&[][..], |v| &v[..]),
+        r.environment.rtl,
+        r.environment.p3,
+        &mut frame,
+    )
+    .unwrap();
+    fields.extend_from_slice(&frame[..count as usize]);
     let length = ffi::labi_encode(1, &fields, &spans, &mut []).unwrap();
     if length >> 32 != 0 {
         return Err(abi_error(length));
@@ -245,17 +268,21 @@ fn record<D: DataSource, C>(
         .draw(recorders.borrow(r.recorder), &bytes)
         .map_err(DrawFailure::Unavailable)?;
     let data = session.output();
+    crate::extent(data.len(), 1, 0).map_err(DrawFailure::Unavailable)?;
     let mut decoded = vec![0; 64];
     loop {
         let status = ffi::labi_decode(6, data, &[], &[], &mut decoded).unwrap();
         match status >> 32 {
             0 => break,
-            99 => decoded.resize(2 * decoded.len(), 0),
+            99 => decoded.resize(
+                crate::extent(decoded.len(), 2, 0).map_err(DrawFailure::Unavailable)?,
+                0,
+            ),
             _ => return Err(abi_error(status)),
         }
     }
     let view = |s: u64| {
-        let start = s as u32 as usize;
+        let start = usize::try_from(s & 0xffff_ffff).unwrap();
         &data[start..start + (s >> 32) as usize]
     };
     let end = 4 + decoded[3] as usize;
@@ -287,7 +314,9 @@ struct Roster {
 impl Roster {
     fn new(rows: Vec<(String, usize)>) -> Self {
         let (mut names, mut ends, mut arities) = (vec![], vec![], vec![]);
+        crate::extent(rows.len(), 1, 0).expect("roster count");
         for (name, arity) in rows {
+            crate::extent(names.len() + name.len(), 1, 0).expect("roster length");
             names.extend_from_slice(name.as_bytes());
             ends.push(names.len().try_into().unwrap());
             arities.push(arity);
@@ -312,7 +341,7 @@ impl Handles {
     fn step(&mut self, key: u64, retire: bool) -> usize {
         loop {
             let action = ffi::ec_recorder(&mut self.ids, key, retire).unwrap();
-            let i = action as u32 as usize;
+            let i = usize::try_from(action & 0xffff_ffff).unwrap();
             match action >> 32 {
                 0 | 3 => (),
                 1 => self.handles.push(Default::default()),
@@ -320,7 +349,10 @@ impl Handles {
                     self.handles.swap_remove(i);
                 }
                 4 => {
-                    self.ids.resize(self.ids.len() * 2 + 2, 0);
+                    self.ids.resize(
+                        crate::extent(self.ids.len(), 2, 2).expect("recorder capacity"),
+                        0,
+                    );
                     continue;
                 }
                 _ => unreachable!(),

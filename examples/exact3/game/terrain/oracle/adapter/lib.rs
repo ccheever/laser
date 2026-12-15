@@ -255,7 +255,7 @@ impl ProceduralTerrain {
         Self::try_new(c, min, max, sx, sz, r).unwrap_or_else(|e| panic!("{e}"))
     }
     fn try_build_mesh(&self) -> Result<(Vec<u8>, Vec<u32>), String> {
-        let [v, i] = self.sizes.map(|n| n as usize);
+        let [v, i] = self.sizes.map(|n| usize::try_from(n).unwrap());
         let mut bytes = vec![0; v * 24];
         let mut idx = vec![0; i];
         refusal(
@@ -315,7 +315,7 @@ impl Producer for ProceduralTerrain {
                         .cull_back()
                         .linear();
                     for (i, name) in SHADOW_PASSES[..p[13] as usize].iter().enumerate() {
-                        sun = sun.samples(i as u32, name, Sampled::Depth);
+                        sun = sun.samples(u32::try_from(i).unwrap(), name, Sampled::Depth);
                     }
                     self.pipelines[3] = Some(r.pipeline(sun));
                 }

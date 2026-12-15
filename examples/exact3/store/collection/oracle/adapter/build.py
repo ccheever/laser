@@ -1,3 +1,4 @@
+import os
 import re,shutil
 from pathlib import Path
 
@@ -53,7 +54,7 @@ path="lib.rs"
         replace(p/(file+'.rs'),name,f'let mut dst=vec![0;{size}]; let n=col_boundary::col_{fn}({args},&mut dst).unwrap(); assert_ne!(n,0); dst.truncate(n as usize); dst')
     replace(p/'storage.rs','named_record_key','let mut dst=[0;1024];let n=col_boundary::col_record_key(source,name,true,&mut dst).unwrap(); if n==0{return Err(Refusal::WrongKey)} Ok(dst[..n as usize].to_vec())')
     for f in (manifest.parent/'tests').rglob('*.rs'):
-        assert f.read_bytes()==(root.parent.parent/'rust'/f.relative_to(root)).read_bytes()
+        assert f.read_bytes()==(Path(os.environ.get('RUST_TREE',root.parent.parent/'rust'))/f.relative_to(root)).read_bytes()
     cov=p/'coverage.rs'
     replace(cov,'decode','''let mut v=[0];
         match col_boundary::col_cover_read(bytes,&mut v).unwrap() {
@@ -295,3 +296,163 @@ path="lib.rs"
         collection.fields.get(col_boundary::col_marker(marks).unwrap() as usize).and_then(|f|f.apart.as_ref())''')
     segment('storage','/// Every field inline.', 'pub fn collection_prefix','')
     segment('storage','const MAX_RECORD_NAME:', 'pub(crate) fn named_record_key','')
+    path=p/'layout.rs'
+    path.write_text(path.read_text().split('pub(crate) fn prepare')[0]+Path('oracle/adapter/layout.rs').read_text())
+    segment('reclaim/job','pub(crate) fn load(\n    descriptor:', '#[derive(Clone, Default, PartialEq)]','')
+    segment('reclaim/job','pub(crate) type Jobs','#[derive(Clone)]',Path('oracle/adapter/job_index.rs').read_text())
+    replace(job,'key','''let mut dst=vec![0;15];
+        assert!(col_boundary::col_job_key(collection,generation,&mut dst).unwrap()); dst''')
+    replace(job,'new','''let mut state=[0;3];assert!(col_boundary::col_job_new(displaced,&mut state).unwrap());
+        Self{span,displaced:state[0],pressured:state[1]!=0,cursor:match state[2]{0=>Cursor::default(),_=>unreachable!()}}''')
+    replace(job,'cut','&self.key[..col_boundary::col_change_cut(&self.key).unwrap() as usize]')
+    segment('reclaim','let Some((generation, id, job)) = self','        let collection = self','''let Some((generation,id,job))=self.jobs.oldest()? else{return Ok(false)};
+''')
+    path=p/'reclaim.rs'
+    path.write_text(path.read_text().replace('collection, generation, job))','collection, generation, &job))'))
+    segment('reclaim','let jobs = self','        self.reclaim_steps =','''let raw=if complete{vec![]}else{job.encode().expect("validated job")};
+        self.jobs.put(id,generation,&raw,job.pressured,complete).expect("selected job");
+''')
+    segment('lib','for (id, new) in jobs {','        Ok(())','self.jobs.merge(jobs);\n')
+    cov.write_text(cov.read_text().replace('type OpenJobs = Map<u64, Job>;','type OpenJobs = Jobs;')
+        .replace("open: Option<&'a OpenJobs>", "open: (u32,&'a OpenJobs)").replace('jobs.get(&id)','(id,jobs)')
+        .replace('staged.jobs.insert(version, job);','staged.jobs.put(id,version,&job.encode()?,false,false)?;'))
+    replace(cov,'into_jobs','''let mut result=Jobs::default();
+        for (_,s) in self.0 {result.merge(s.jobs)}
+        result''')
+    segment('coverage','let covering = self.covering_job','    fn cover(\n','''let (id,open)=self.open;
+        let (generation,loaded,found)=open.effective(self.staged.map(|s|&s.jobs),id,prefix,cut,before,version,cover.generation,cover.loaded);
+        (Cover{generation,loaded},found)
+    }
+
+''')
+    segment('window/read','let mut next = boundary.to_vec();','        let (lo, hi) = if forward','''let mut next=self.engine.jobs.near(self.collection.id,&self.keys.prefix,at,boundary,forward);
+''')
+    segment('origin/records','pub(super) fn catalog(', '/// What a point','')
+    segment('origin','pub(crate) struct Origin', "impl<'a, S: Store> Engine",Path('oracle/adapter/origin.rs').read_text())
+    segment('origin',"impl Origin<'_> {\n    pub(crate) fn checked<T>(&self, result: Result<T, OriginRefusal>) -> Result<T, OriginRefusal> {\n        if matches!",'impl<S: Store> OriginPort','')
+    path=p/'origin.rs'
+    t=path.read_text()
+    path.write_text(t[:t.rindex('pub(crate) fn store_reason')])
+    replace(path,'new_origin_selected','''let words=crate::storage::catalog(schema.collections,schema.sources);
+        let mut h=vec![0;128+4*words.len()+(app_id.len()+name.len())/8];
+        let mut keys=[0;21];
+        let code=col_boundary::col_origin_select(&words,app_id.as_bytes(),name.as_bytes(),links.is_some(),&mut h,&mut keys).unwrap();
+        if code!=0{return Err(why(code,&h,name))}
+        let collection=&schema.collections[h[7] as usize];
+        let mut catalog=vec![0;35+app_id.len()+name.len()+6*collection.fields.len()];
+        let n=col_boundary::col_catalog(&h,app_id.as_bytes(),name.as_bytes(),&mut catalog).unwrap();
+        assert_ne!(n,0);
+        catalog.truncate(n as usize);
+        let origin=Origin{collection,links,head_key:keys[..7].to_vec(),keys,catalog,h:RefCell::new(h)};
+        Ok(Self::from_store(schema,store,Default::default(),Some(origin)))''')
+    replace(path,'confirm_origin','''if !col_boundary::col_origin_confirm(&records::encode_head(OriginPort::head(self)?),&records::encode_head(expected)).unwrap(){return Err(OriginRefusal::Damaged)}
+        self.commit_store(&Batch::default(),Durability::Strict).map_err(store_reason)''')
+    segment('origin','match self.commit_store(&batch, Durability::Strict) {','\n    }\n}', '''let failure=self.commit_store(&batch,Durability::Strict).err().map_or(0,failure);
+        let origin=self.selected_origin()?;
+        match col_boundary::col_origin_finish(&mut origin.h.borrow_mut(),false,failure).unwrap(){
+            5=>Ok(Some(successor)),6=>Ok(None),code=>Err(why(code,&[],""))
+        }''')
+    replace(path,'open','''let origin=self.selected_origin()?;
+        origin.gate(self.uncertain.get(),true,app_id,name)?;
+        if let Some(head)=origin.recover(&self.store)?{return Ok(head)}
+        let head=OriginHead::default();
+        let batch=Batch::new([
+            Operation::Put(origin.keys[14..17].to_vec(),origin.catalog.clone()),
+            Operation::Put(origin.head_key.clone(),records::encode_head(head)),
+        ]).map_err(store_reason)?;
+        let failure=self.commit_store(&batch,Durability::Strict).err().map_or(0,failure);
+        let origin=self.selected_origin()?;
+        let code=col_boundary::col_origin_finish(&mut origin.h.borrow_mut(),true,failure).unwrap();
+        if code==5{Ok(head)}else{Err(why(code,&[],""))}''')
+    replace(path,'head','''let origin=self.selected_origin()?;
+        origin.gate(self.uncertain.get(),false,"","")?;
+        let bytes=self.store.get(&origin.head_key).map_err(store_reason)?;
+        origin.checked(records::decode_head(bytes.as_deref()))''')
+    path=p/'window/origin.rs'
+    path.write_text(path.read_text().split('fn read_run(')[0].replace('    bool,\n    &[Vec<u8>],','    u32,\n    &Locators,')+Path('oracle/adapter/project.rs').read_text())
+    path=p/'storage.rs'
+    path.write_text(path.read_text().replace('fn invalid_status(', 'pub(crate) fn invalid_status(').replace('fn spec(c:', 'pub(crate) fn spec(c:').replace('fn values(&mut self, values:', 'pub(crate) fn values(&mut self, values:'))
+    segment('origin/records','/// What a point','pub(crate) fn check_primary',Path('oracle/adapter/origin_loan.rs').read_text()+Path('oracle/adapter/stage.rs').read_text())
+    path=p/'storage.rs'
+    path.write_text(path.read_text().replace('9 => Invalid::Shape,','').replace('10 => Invalid::Projection,','9 => Invalid::Shape,10 => Invalid::Projection,'))
+    segment('origin/records','let start = family_key(collection.id, 1, false);','    let mut checked = Ok(());','''let (tag,pos)=match from{Cut::Low=>(0,None),Cut::High=>(3,None),Cut::Before(p)=>(1,Some(p)),Cut::After(p)=>(2,Some(p))};
+    let encode=|v:&[Value]|crate::storage::primary_key(collection,v).map_err(|_| Damaged);
+    let (order,key)=match pos{Some(p)=>(encode(&p.order)?,encode(&p.key)?),None=>(vec![],vec![])};
+    let mut a=[0;1024];let mut b=[0;1024];let mut sizes=[0;2];
+    let mode=col_boundary::col_origin_range(collection.id,tag,reverse,&order,&key,&mut a,&mut b,&mut sizes).unwrap();
+    let start=&a[..sizes[0] as usize];let end=&b[..sizes[1] as usize];
+    let lo=if mode==2{Bound::Excluded(start)}else{Bound::Included(start)};
+    let hi=if mode==3{Bound::Included(end)}else{Bound::Excluded(end)};
+''')
+    replace(p/'origin/records.rs','check_primary','''let mut loan=RecordLoan::default();
+        loan.values(&row.identity.key);
+        loan.values(&row.position.key);
+        let mut h=vec![0;32+loan.meta.len()*4+loan.bytes.len()/8];
+        col_boundary::col_origin_identity(row.generation,row.stamp,seq,&loan.meta,&loan.bytes,&mut h).unwrap().then_some(()).ok_or(OriginRefusal::Damaged)''')
+    segment('served_page','    pub fn admit(\n        schema:', '    pub fn attach<S: Store>(self, store: S) -> Result','')
+    segment('served_page','    pub fn prepare_open(self, store:', '    fn encode_head','')
+    segment('served_page','    fn read_head(', '/// A checked page port','}\n')
+    segment('served_page','self.admitted.resume(\n','))?;\n        self.engine','self.admitted.resume(self.store()')
+    page.write_text(page.read_text().split("fn apart_fields<'a>")[0])
+    segment('served_page','#[inline(never)]','/// A whole-collection',Path('oracle/adapter/paged.rs').read_text())
+    page.write_text(page.read_text().replace('reclaim_owed: self.1,\n            reclaim_full: false,','reclaim:[self.1.into(),0],'))
+    segment('served_page','    reclaim_owed: bool,','\n}', '    reclaim:[u32;2],')
+    segment('served_page','    fn check_authority(', '    pub fn page(', '')
+    segment('served_page','    pub fn read(', '    pub fn store(', '')
+    segment('served_page','    /// Runs one store slice', '/// One attempt owns','}\n')
+    segment('served_page','    pub fn commit(', '/// Rank and write','}\n')
+    segment('served_page','let (fresh, retired) = match load', '        let engine = &self.owner.engine;', '''
+        let (kind,retired)=match load{Load::First=>(1,[None;2]),Load::Reload{retired}=>(2,retired),Load::Retry=>(3,[None;2])};
+        let mut words=next.words();
+        for (i,v) in retired.iter().enumerate(){words[i+6]=v.map_or(1u64<<32,|v|v as u64)}
+        let mut plan=[0;5];
+        match k::col_page_plan(self.head,kind,&words,&mut plan).unwrap(){
+            2=>return Ok(Staged{next,marks:Marks::default(),writes:None,retires:false}),
+            3=>return Err(Refusal::Exhausted),1=>(),_=>unreachable!()
+        }
+        let (seq,fresh)=(plan[0],plan[1]!=0);
+''')
+    segment('served_page','let rank = match old.as_ref()', '            row.fields[slot]', '''
+            let (tag,v)=match old.as_ref().and_then(|row|row.position.order.last()){
+                Some(Value::Unsigned(v))=>(1,*v),Some(_)=>(2,0), None=>(0,0),
+            };
+            let mut words=next.words();
+            let mut result=[0];
+            match k::col_page_rank(tag,v,&mut words,&mut result).unwrap(){
+                3=>return Err(Refusal::DamagedStore),4=>return Err(Refusal::Exhausted),
+                1|2=>(),_=>unreachable!()
+            }
+            *next=Checkpoint::unpack(words,next.rows);
+            let rank=result[0];
+''')
+    page.write_text(page.read_text().replace('receipt == Some(next.receipt())','k::col_page_receipt(receipt.as_deref().unwrap_or_default(),&next.receipt()).unwrap()')
+        .replace('let space = next.target();','let space=plan[2] as u32;').replace('if space != 0 && next.next','if plan[3]!=0')
+        .replace('retires: retired.iter().any(Option::is_some)','retires: plan[4]!=0')
+        .replace('let mut seen = BTreeSet::new();','let mut seen=crate::pages::Supplied::new(rows.len());')
+        .replace('!seen.insert(key.clone())','!seen.add(&key)')+Path('oracle/adapter/page_ops.rs').read_text())
+    pages=p/'pages.rs'
+    pages.write_text(pages.read_text().replace('let mut supplied = Set::new();','let mut supplied=Supplied::new(page.rows.len());')
+        .replace('supplied.add(point.key.clone())','supplied.add(&point.key)')+Path('oracle/adapter/seen.rs').read_text())
+    body=page.read_text()
+    a=body.index('    if fresh {',body.index('fn write_rows('))
+    start=body.index('        let span = Span {',a)
+    stop=body.index('    }\n    let mut seen',start)
+    end=body.index('        let position = collection.position(&row)',stop)
+    page.write_text(body[:a]+'''
+    let n=rows.len();
+    let mut seen=crate::pages::Supplied::new(n);
+    let mut counts=Counts::default();
+    let mut input=rows.into_iter();
+    let mut cursor=[0;2];
+    loop {
+        let phase=k::col_page_walk(&mut cursor,fresh,admitted.rank.is_some(),n as u64).unwrap();
+        match phase {
+            4=>break,
+            1=>{'''+body[start:stop]+'''
+                continue
+            }
+            2|3=>(),
+            _=>unreachable!()
+        }
+        let mut row=input.next().unwrap();
+'''+body[end:].replace('if let Some(slot) = admitted.rank {','if phase==3 {let slot=admitted.rank.unwrap();'))

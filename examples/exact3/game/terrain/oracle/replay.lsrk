@@ -45,6 +45,7 @@ pub fn test_lifecycle() -> bool:
 
 @export_abi
 pub fn test_pass() -> bool:
+	if tr_draw(geometry: true, role: 1, name: b"post.deptx", linear: false, cascades: 1, reads: true)!=0: return false
 	if tr_draw(geometry: false, role: 1, name: b"post.depth", linear: false, cascades: 1, reads: true)!=0: return false
 	if tr_draw(geometry: true, role: 1, name: b"post.depth", linear: false, cascades: 1, reads: true)!=1: return false
 	if tr_draw(geometry: true, role: 1, name: b"sun.0", linear: false, cascades: 1, reads: true)!=0: return false
@@ -75,3 +76,77 @@ pub fn test_loans() -> bool:
 	g.right=4.0
 	r.freq=f32_from_bits(0x7f7fffff)
 	return tr_mesh(g:, r:, edit heights: a.as_mut_slice(), edit bytes: v.as_mut_slice(), edit idx: t.as_mut_slice())==14
+
+@export_abi
+pub fn test_shader() -> bool:
+	var dst: FixedArray[u8,8516]=fixed_new()
+	if tr_shader(cloud: b"cloud",shadow: b"shadow",edit dst: dst.as_mut_slice().take_mut(8515))!=8516: return false
+	if dst[0]!=0: return false
+	if tr_shader(cloud: b"cloud",shadow: b"shadow",edit dst: dst.as_mut_slice())!=8516: return false
+	var h: u32=2166136261
+	for i in 0..<8516: h=(h^as_u32(dst[i]))*%16777619
+	return h==971522867
+
+@export_abi
+pub fn test_short() -> bool:
+	var w: FixedArray[u32,48]=fixed_new()
+	var a: FixedArray[f32,47]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	let r=tr_default()
+	if tr_pack(r:,edit dst: w.as_mut_slice().take_mut(7))!=0: return false
+	if tr_pack(r:,edit dst: w.as_mut_slice().take_mut(8))!=8: return false
+	if tr_patch(edit a: a.as_mut_slice()): return false
+	if tr_encode(r:,a: w.as_slice().take(47),edit bytes: b.as_mut_slice())!=13: return false
+	if tr_encode(r:,a: w.as_slice(),edit bytes: b.as_mut_slice().take_mut(255))!=13: return false
+	if tr_register(cascades: 4,edit plan: w.as_mut_slice())!=0: return false
+	if tr_register(cascades: 1,edit plan: w.as_mut_slice().take_mut(14))!=0: return false
+	if tr_draw(geometry: true,role: 2,name: b"",linear: true,cascades: 1,reads: false)!=2: return false
+	if tr_draw(geometry: true,role: 1,name: b"post.depth1",linear: false,cascades: 1,reads: true)!=0: return false
+	return tr_draw(geometry: true,role: 0,name: b"post.depth",linear: true,cascades: 1,reads: true)==0
+
+@export_abi
+pub fn test_single_loan() -> bool:
+	var a: FixedArray[f32,4]=fixed_new()
+	var v: FixedArray[u8,96]=fixed_new()
+	var t: FixedArray[u32,6]=fixed_new()
+	var g=TrGrid(cascades: 0,x: 0.0,z: 0.0,right: 1.0,back: 1.0,sx: 1,sz: 1)
+	let r=tr_default()
+	if tr_mesh(g:,r:,edit heights: a.as_mut_slice().take_mut(3),edit bytes: v.as_mut_slice(),edit idx: t.as_mut_slice())!=13: return false
+	if tr_mesh(g:,r:,edit heights: a.as_mut_slice(),edit bytes: v.as_mut_slice().take_mut(95),edit idx: t.as_mut_slice())!=13: return false
+	if tr_mesh(g:,r:,edit heights: a.as_mut_slice(),edit bytes: v.as_mut_slice(),edit idx: t.as_mut_slice().take_mut(5))!=13: return false
+	g.sx=0xffffffff
+	return tr_mesh(g:,r:,edit heights: a.as_mut_slice(),edit bytes: v.as_mut_slice(),edit idx: t.as_mut_slice())==10
+
+@export_abi
+pub fn test_refusal_order() -> bool:
+	var sizes: FixedArray[u64,2]=fixed_new()
+	var r=tr_default()
+	r.half=0.0
+	r.curve=f32_from_bits(0x7fc00000)
+	var g=TrGrid(cascades: 4,x: 1.0,z: 0.0,right: 1.0,back: 1.0,sx: 0,sz: 0)
+	if tr_new(g:,r:,narrow: false,edit sizes: sizes.as_mut_slice())!=3: return false
+	g.cascades=3
+	if tr_new(g:,r:,narrow: false,edit sizes: sizes.as_mut_slice())!=4: return false
+	g.x=0.0
+	if tr_new(g:,r:,narrow: false,edit sizes: sizes.as_mut_slice())!=6: return false
+	g.sx=1
+	g.sz=2000000
+	if tr_new(g:,r:,narrow: false,edit sizes: sizes.as_mut_slice())!=10: return false
+	g.sz=1999999
+	if tr_new(g:,r:,narrow: false,edit sizes: sizes.as_mut_slice())!=1: return false
+	r.curve=0.0
+	if tr_new(g:,r:,narrow: false,edit sizes: sizes.as_mut_slice())!=2: return false
+	r.half=f32_from_bits(1)
+	return tr_new(g:,r:,narrow: false,edit sizes: sizes.as_mut_slice())==0 and sizes[0]==4000000
+
+@export_abi
+pub fn test_cloud_threshold() -> bool:
+	var state: FixedArray[u32,3]=fixed_new()
+	state[0]=1
+	let threshold: f32=0.0001
+	state[2]=f32_to_bits(threshold)
+	if tr_until(state.as_slice())!=0: return false
+	state[2]+=1
+	if tr_until(state.as_slice())!=0xffffffffffffffff: return false
+	state[0]=0
+	return tr_until(state.as_slice())==0

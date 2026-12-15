@@ -1,6 +1,7 @@
 //! The browser's shell over one session (LLP 1183 D10, D11): bytes in and out,
 //! refusal codes, the wasm panic receipt and the one session an instance admits.
 //! The world, its renderer, its views and its clock are the session's.
+#![deny(unsafe_code)]
 #[allow(unsafe_code)]
 mod bindings {
     include!(env!("WEB_ABI"));
@@ -68,7 +69,7 @@ pub struct Session {
     inspect: fn(&Sim) -> String,
     arena: u32,
     staged: bool,
-    pending_stamp: Option<f64>,
+    pending_stamp: [u64; 1],
     queued: Vec<Queued>,
     clamped: u64,
 }
@@ -96,7 +97,7 @@ impl Session {
             inspect: |_| "{}".into(),
             arena: 0,
             staged: false,
-            pending_stamp: None,
+            pending_stamp: [f64::NAN.to_bits()],
             queued: vec![],
             clamped: 0,
         }
@@ -109,8 +110,7 @@ impl Session {
 
     #[inline]
     pub fn stamp(&mut self, at: f64) {
-        let stamp = f64::from_bits(k::gw_stamp(at.to_bits()).unwrap());
-        self.pending_stamp = (!stamp.is_nan()).then_some(stamp);
+        self.pending_stamp[0] = k::gw_stamp(at.to_bits()).unwrap();
     }
 
     #[inline]
@@ -120,7 +120,8 @@ impl Session {
 
     #[doc(hidden)]
     pub fn take_stamp(&mut self) -> Option<f64> {
-        self.pending_stamp.take()
+        let value = f64::from_bits(k::gw_consume(&mut self.pending_stamp).unwrap());
+        (!value.is_nan()).then_some(value)
     }
 
     #[doc(hidden)]
@@ -137,19 +138,25 @@ impl Session {
     }
 
     fn deliver_item(&mut self, kind: QueuedKind) -> Result<(), Refusal> {
-        match kind {
-            QueuedKind::Input(mut event) => {
-                if let Some(next) = self.session.next_tick() {
-                    event.at = next;
-                }
+        let next = self.session.next_tick();
+        match (
+            k::gw_delivery(matches!(&kind, QueuedKind::Deferred(_)), next.is_some()).unwrap(),
+            kind,
+        ) {
+            (0, QueuedKind::Input(event)) => self.session.input(event),
+            (1, QueuedKind::Input(mut event)) => {
+                event.at = next.unwrap();
                 self.session.input(event)
             }
-            QueuedKind::Deferred(apply) => apply(&mut self.session),
+            (2, QueuedKind::Deferred(apply)) => apply(&mut self.session),
+            _ => unreachable!(),
         }
     }
 
     fn drive(&mut self, ticks: u32, began: u64) -> Result<u64, Refusal> {
         let hz = self.session.clock().hz();
+        u32::try_from(k::gw_extent(self.queued.len() as u64, 0).unwrap())
+            .map_err(|_| refusal::alloc_failed())?;
         let times: Vec<_> = self.queued.iter().map(|q| q.at_ms.to_bits()).collect();
         let mut order = vec![0; times.len()];
         k::gw_order(&times, &mut order).unwrap();
@@ -159,6 +166,7 @@ impl Session {
             .collect();
         let mut state = [0, 0, self.clamped];
         let mut ack = 0;
+        let mut failure = None;
         let result = loop {
             let item = order.get(state[1] as usize).copied();
             let stamp = item.map_or(0, |i| times[i as usize]);
@@ -176,12 +184,14 @@ impl Session {
             .unwrap();
             let done = match ack {
                 0 => break Ok(state[0]),
+                3 => break Err(failure.unwrap()),
                 1 => self.deliver_item(slots[item.unwrap() as usize].take().unwrap().kind),
                 2 => self.session.advance(1),
                 _ => unreachable!(),
             };
             if let Err(why) = done {
-                break Err(why);
+                failure = Some(why);
+                ack = 3;
             }
         };
         self.clamped = state[2];
@@ -200,7 +210,7 @@ impl Session {
     fn reset_queue(&mut self, op: u32, ok: bool) {
         let mask = k::gw_reset(op, ok).unwrap();
         if mask & 1 != 0 {
-            self.pending_stamp = None;
+            self.take_stamp();
         }
         if mask & 2 != 0 {
             self.queued.clear();
@@ -228,11 +238,19 @@ impl Session {
     #[inline]
     pub fn message_bytes(&self) -> &[u8] {
         #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
-        if self.session.poisoned() {
-            return [&b"E0001"[..], b"E0003"][usize::from(cfg!(panic = "immediate-abort"))];
+        {
+            static CODE: std::sync::OnceLock<[u8; 5]> = std::sync::OnceLock::new();
+            let slot = k::gw_message_slot(self.session.poisoned(), cfg!(panic = "immediate-abort"))
+                .unwrap();
+            if slot == 0 {
+                return &self.refusal;
+            }
+            return CODE.get_or_init(|| {
+                let mut bytes = [0; 5];
+                assert_eq!(k::gw_message_code(&mut bytes, slot).unwrap(), 5);
+                bytes
+            });
         }
-        #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
-        return &self.refusal;
         #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
         self.message.as_bytes()
     }
@@ -275,7 +293,7 @@ impl Session {
         let done = self.session.make_with(
             || {
                 let mut word = [0];
-                let end = k::gw_seed(bytes, &mut word).unwrap();
+                let end = k::gw_seed(bytes, &mut word).map_err(|_| refusal::alloc_failed())?;
                 if end == u32::MAX {
                     return Err(refusal::missing_seed());
                 }
@@ -316,7 +334,7 @@ impl Session {
         let done = self.session.make_with(
             || {
                 let mut word = [0];
-                let end = k::gw_seed(bytes, &mut word).unwrap();
+                let end = k::gw_seed(bytes, &mut word).map_err(|_| refusal::alloc_failed())?;
                 if end == u32::MAX {
                     return Err(refusal::missing_seed());
                 }
@@ -371,7 +389,7 @@ impl Session {
 
     #[inline]
     pub fn input(&mut self) -> u32 {
-        let stamp = self.pending_stamp.take();
+        let stamp = self.take_stamp();
         let event = self.session.healthy().and_then(|()| {
             let event = data::decode::<InputEvent>(&self.bytes);
             event.map_err(|e| refusal::bad_input(refusal::decode_error(e)))
@@ -392,47 +410,79 @@ impl Session {
 
     #[inline]
     pub fn advance(&mut self, n: u64) -> u32 {
-        let done = self.flush_queued().and_then(|()| self.session.advance(n));
-        self.code(done)
+        self.storage_effect(0, n)
     }
 
-    #[inline]
-    pub fn live(&mut self, now: f64) -> u32 {
-        let done = self.session.healthy().and_then(|_| {
-            let mut time = [0; 2];
-            if !k::gw_time(now.to_bits(), self.session.seeded(TimeTruncated), &mut time).unwrap() {
-                return Err(refusal::invalid_time());
+    fn storage_effect(&mut self, op: u32, n: u64) -> u32 {
+        let mut step = 0;
+        let mut done = Ok(());
+        let mut content = None;
+        let mut save = None;
+        loop {
+            step = k::gw_effect(op, step, done.is_err()).unwrap();
+            match step {
+                0 | 12 => return self.code(done),
+                1 => done = self.flush_queued(),
+                2 => done = self.session.advance(n),
+                3 => done = self.session.save().map(|bytes| save = Some(bytes)),
+                4 => self.reset_queue(1, false),
+                5 => content = Some(self.session.with_content(&self.bytes)),
+                6 => done = self.session.load(content.as_deref().unwrap_or(&self.bytes)),
+                7 => self.reset_queue(1, true),
+                11 => self.output = save.take().unwrap(),
+                _ => unreachable!(),
             }
-            let turn = if self.queued.is_empty() {
-                self.session.live(time[1])?
-            } else {
-                let (ticks, phase, arriving) = self.session.live_due(time[1])?;
-                let count = k::gw_due(ticks, arriving).unwrap();
-                let ran = if count == 0 {
-                    0
-                } else {
-                    self.drive(count, time[0])?
-                };
-                self.session.live_turn(ran, phase)?
-            };
-            let waiting = k::gw_waiting(
-                !self.queued.is_empty(),
-                self.session.sim().is_some_and(Sim::is_paused),
-            )
-            .unwrap();
-            let rest = self.session.rest(waiting);
-            self.output.resize(9, 0);
-            k::gw_turn(
-                &mut self.output,
-                turn.draw,
-                rest,
-                turn.phase.to_bits(),
-                turn.ticks,
-            )
-            .unwrap();
-            Ok(())
-        });
-        self.code(done)
+        }
+    }
+
+    pub fn live(&mut self, now: f64) -> u32 {
+        let (mut step, mut count, mut ran, mut phase) = (0, 0, 0, 0.0);
+        let mut time = [0; 2];
+        let (mut valid, mut rest) = (false, false);
+        let mut done = Ok(());
+        let mut turn = None;
+        loop {
+            step = k::gw_live(step, done.is_err(), valid, !self.queued.is_empty(), count).unwrap();
+            match step {
+                0 | 10 => return self.code(done),
+                1 => done = self.session.healthy(),
+                2 => {
+                    valid = k::gw_time(now.to_bits(), self.session.seeded(TimeTruncated), &mut time)
+                        .unwrap()
+                }
+                3 => done = self.session.live(time[1]).map(|t| turn = Some(t)),
+                4 => {
+                    done = self.session.live_due(time[1]).map(|(ticks, p, arriving)| {
+                        count = k::gw_due(ticks, arriving).unwrap();
+                        phase = p;
+                    })
+                }
+                5 => done = self.drive(count, time[0]).map(|r| ran = r),
+                6 => done = self.session.live_turn(ran, phase).map(|t| turn = Some(t)),
+                7 => {
+                    let waiting = k::gw_waiting(
+                        !self.queued.is_empty(),
+                        self.session.sim().is_some_and(Sim::is_paused),
+                    )
+                    .unwrap();
+                    rest = self.session.rest(waiting);
+                }
+                8 => {
+                    let t = turn.take().unwrap();
+                    let mut bytes = [0; 9];
+                    if k::gw_turn(&mut bytes, t.draw, rest, t.phase.to_bits(), t.ticks).unwrap()
+                        == u32::MAX
+                    {
+                        done = Err(refusal::alloc_failed());
+                    } else {
+                        self.output.clear();
+                        self.output.extend(bytes);
+                    }
+                }
+                9 => done = Err(refusal::invalid_time()),
+                _ => unreachable!(),
+            }
+        }
     }
 
     pub fn clock(&mut self, how: u32) -> u32 {
@@ -487,26 +537,65 @@ impl Session {
 
     #[doc(hidden)]
     pub fn encode(&mut self, frame: Frame, live: bool) {
+        if let Err(e) = self.encode_checked(frame, live) {
+            self.code(Err(e));
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn encode_checked(&mut self, frame: Frame, live: bool) -> Result<(), Refusal> {
         use Command::*;
-        self.arena = frame.bytes.len() as u32;
+        let checked = |n: usize| {
+            u32::try_from(k::gw_extent(n as u64, 0).unwrap()).map_err(|_| refusal::alloc_failed())
+        };
+        checked(frame.commands.len())?;
+        self.arena = checked(frame.bytes.len())?;
         let tags: Vec<u8> = frame
             .commands
             .iter()
             .map(|cmd| match cmd {
-                CreateBuffer(..) => 0,
-                CreateTexture(..) => 1,
-                CreateTextureView(..) => 2,
-                CreateSampler(..) => 3,
-                CreateShaderModule(..) => 4,
-                CreateBindGroupLayout(..) => 5,
+                CreateBuffer { .. } => 0,
+                CreateTexture { .. } => 1,
+                CreateTextureView { .. } => 2,
+                CreateSampler { .. } => 3,
+                CreateShaderModule { .. } => 4,
+                CreateBindGroupLayout { .. } => 5,
                 CreateBindGroup { .. } => 6,
-                CreatePipelineLayout(..) => 7,
-                CreateRenderPipeline(..) => 8,
-                CreateMipTexture(..) => 26,
-                CreateComputePipeline(..) => 31,
+                CreatePipelineLayout { .. } => 7,
+                CreateRenderPipeline { .. } => 8,
+                Destroy { .. } => 9,
+                WriteBuffer { .. } => 10,
+                WriteTexture { .. } => 11,
+                BeginRenderPass { .. } => 12,
+                SetPipeline { .. } => 13,
+                SetBindGroup { .. } => 14,
+                SetVertexBuffer { .. } => 15,
+                SetIndexBuffer { .. } => 16,
+                SetViewport { .. } => 17,
+                SetScissor { .. } => 18,
+                Draw { .. } => 19,
+                DrawIndexed { .. } => 20,
+                DrawIndirect { .. } => 21,
+                DrawIndexedIndirect { .. } => 22,
+                EndRenderPass { .. } => 23,
+                ReadTexture { .. } => 24,
+                Present { .. } => 25,
+                CreateMipTexture { .. } => 26,
+                WriteTextureMip { .. } => 27,
+                #[cfg(not(target_arch = "wasm32"))]
+                CreateBakedShaderModule { .. } => 28,
+                SetBlendConstant { .. } => 29,
+                CopyTexture { .. } => 30,
+                CreateComputePipeline { .. } => 31,
+                BeginComputePass { .. } => 32,
+                SetComputePipeline { .. } => 33,
+                SetComputeBindGroup { .. } => 34,
+                DispatchWorkgroups { .. } => 35,
+                DispatchWorkgroupsIndirect { .. } => 36,
+                EndComputePass { .. } => 37,
+                ReadBuffer { .. } => 38,
                 CreateTextureViewMip { .. } => 39,
-                CreateAnisotropicSampler(..) => 40,
-                _ => 255,
+                CreateAnisotropicSampler { .. } => 40,
             })
             .collect();
         self.staged = k::gw_stage(&tags).unwrap();
@@ -515,31 +604,50 @@ impl Session {
         } else {
             self.output = exact_gpu_device::encode(&frame);
         }
+        Ok(())
     }
 
     #[inline]
     pub fn frame(&mut self, id: u32, phase: f32) -> u32 {
-        let done = self.session.frame(ViewId(id), phase);
-        let done = done.map(|(frame, _)| self.encode(frame, cfg!(target_arch = "wasm32")));
-        self.code(done)
+        self.frame_effect(4, id, phase, |_, _| Ok(()))
     }
 
-    #[inline]
     pub fn frame_with(
         &mut self,
         id: u32,
         phase: f32,
+        post: impl FnMut(&mut exact_game_session::Session<()>, &mut Frame) -> Result<(), Refusal>,
+    ) -> u32 {
+        self.frame_effect(5, id, phase, post)
+    }
+
+    fn frame_effect(
+        &mut self,
+        op: u32,
+        id: u32,
+        phase: f32,
         mut post: impl FnMut(&mut exact_game_session::Session<()>, &mut Frame) -> Result<(), Refusal>,
     ) -> u32 {
-        let done = self
-            .session
-            .frame(ViewId(id), phase)
-            .and_then(|(mut frame, _)| {
-                post(&mut self.session, &mut frame)?;
-                Ok(frame)
-            });
-        let done = done.map(|frame| self.encode(frame, cfg!(target_arch = "wasm32")));
-        self.code(done)
+        let mut frame = None;
+        let mut done = Ok(());
+        let mut step = 0;
+        loop {
+            step = k::gw_effect(op, step, done.is_err()).unwrap();
+            match step {
+                0 | 12 => return self.code(done),
+                8 => {
+                    done = self
+                        .session
+                        .frame(ViewId(id), phase)
+                        .map(|(f, _)| frame = Some(f))
+                }
+                9 => done = post(&mut self.session, frame.as_mut().unwrap()),
+                10 => {
+                    done = self.encode_checked(frame.take().unwrap(), cfg!(target_arch = "wasm32"))
+                }
+                _ => unreachable!(),
+            }
+        }
     }
 
     #[inline]
@@ -561,37 +669,16 @@ impl Session {
 
     #[inline]
     pub fn save(&mut self) -> u32 {
-        let done = self
-            .flush_queued()
-            .and_then(|()| self.session.save())
-            .map(|bytes| self.output = bytes);
-        self.code(done)
+        self.storage_effect(1, 0)
     }
 
-    #[inline]
     pub fn load(&mut self) -> u32 {
-        self.reset_queue(1, false);
-        let done = self.session.load(&self.bytes);
-        self.finish_load(done)
+        self.storage_effect(2, 0)
     }
-
-    #[inline]
     pub fn load_supplied(&mut self) -> u32 {
-        self.reset_queue(1, false);
-        let with = self.session.with_content(&self.bytes);
-        let done = self.session.load(&with);
-        self.finish_load(done)
+        self.storage_effect(3, 0)
     }
 
-    // A refused load leaves the old world waiting for its queued releases.
-    #[inline]
-    fn finish_load(&mut self, done: Result<(), Refusal>) -> u32 {
-        let status = self.code(done);
-        self.reset_queue(1, status == 0);
-        status
-    }
-
-    #[inline]
     pub fn rebuild(&mut self, generation: u32) -> u32 {
         let done = self.session.rebuild(generation);
         self.code(done)
@@ -602,17 +689,27 @@ impl Session {
         let inspect = self.inspect;
         let state = |sim: &Sim| {
             let (tick, hash, game) = (sim.tick().0, sim.hash(), inspect(sim));
-            let mut bytes = vec![0; game.len() + 128];
+            let room = u32::try_from(k::gw_extent(game.len() as u64, 128).unwrap())
+                .map_err(|_| refusal::alloc_failed())?;
+            let mut bytes = vec![0; room as usize];
             let n = k::gw_state(&mut bytes, tick, hash, CAP, game.as_bytes()).unwrap();
             bytes.truncate(n as usize);
-            bytes
+            Ok(bytes)
         };
-        let done = match self.session.seeded(Unguarded) {
-            true => self
-                .session
-                .healthy()
-                .map(|()| state(self.session.sim().expect("made"))),
-            false => self.session.read(state),
+        let unguarded = self.session.seeded(Unguarded);
+        let health = unguarded.then(|| self.session.healthy());
+        let done = match k::gw_inspection(
+            unguarded,
+            health.as_ref().is_some_and(Result::is_ok),
+            self.session.sim().is_some(),
+        )
+        .unwrap()
+        {
+            1 => self.session.read(state).and_then(|result| result),
+            2 => state(self.session.sim().unwrap()),
+            4 => panic!("made"),
+            3 => Err(health.unwrap().unwrap_err()),
+            _ => unreachable!(),
         };
         let done = done.map(|text| self.output = text);
         self.code(done)

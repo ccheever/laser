@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 layout/api/src/calculation.rs,559,src,complete,3,calculation.lsrk,Bounded prefix builder and evaluator.
-layout/api/src/percentage.rs,165,src,complete,3,percentage.lsrk core_power.lsrk,Wide arithmetic and both pow paths.
+layout/api/src/percentage.rs,165,src,complete,3,percentage.lsrk vendor/base/005/libm/integral.lsrk vendor/base/005/libm/power.lsrk,Wide arithmetic and both pow paths.
 layout/api/src/positioned.rs,46,src,complete,3,positioned.lsrk,Physical offsets and alignment.
 layout/api/src/style/resolve.rs,296,src,complete,3,resolve.lsrk,Lengths edges margins stretch and host queries.
 layout/api/src/style_forms.rs,276,src,complete,3,style_forms.lsrk resolve.lsrk,Immutable text projection and line-height edits.

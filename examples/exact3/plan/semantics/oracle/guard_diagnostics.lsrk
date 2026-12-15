@@ -1,0 +1,25 @@
+pub fn test_plan_diagnostic_limits() -> bool:
+	var w: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	w[0]=5
+	if plan_semantics_display(words: w.as_slice().take(7), a: b"", b: b"", c: b"", edit output: dst.as_mut_slice())!=PLAN_NONE: return false
+	if plan_semantics_display(words: w.as_slice(), a: b"\xff", b: b"", c: b"", edit output: dst.as_mut_slice())!=PLAN_NONE: return false
+	w[0]=19
+	w[2]=3
+	if plan_semantics_display(words: w.as_slice(), a: b"", b: b"", c: b"", edit output: dst.as_mut_slice())!=PLAN_NONE: return false
+	w[0]=15
+	w[5]=9
+	if plan_semantics_display(words: w.as_slice(), a: b"", b: b"", c: b"", edit output: dst.as_mut_slice())!=PLAN_NONE: return false
+	if plan_semantics_icon(119)!=119: return false
+	if plan_semantics_icon_debug(edit dst: dst.as_mut_slice())!=14: return false
+	return dst.as_slice().eq_at(0, b"IconPathId(..)")
+
+pub fn test_plan_template_exhaustion() -> bool:
+	var words: FixedArray[u64,8]=fixed_new()
+	var dst: Arena[u8]=arena_new(1)
+	words[2]=12
+	if plan_semantics_template(edit dst:, formats: b"2|", tag: 1, words: words.as_slice(), a: b"", b: b"", c: b""): return false
+	words[2]=1
+	if plan_semantics_template(edit dst:, formats: b"~|", tag: 1, words: words.as_slice(), a: b"", b: b"", c: b""): return false
+	words[2]=2
+	return not plan_semantics_template(edit dst:, formats: b"~|", tag: 1, words: words.as_slice(), a: b"", b: b"", c: b"")

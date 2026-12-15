@@ -364,3 +364,243 @@ loop cutpoint in la_map_replay despite passing all three test arms. A short
 loop delegating one operation to a separate K helper verified at both
 widths. The replay still checks each row. Neither the limit nor its fix
 changed the production map.
+
+## Observing map use
+
+The first manual trace ran 48 module and 61 integration tests twice.
+The normalized streams were identical across 643 owners and 27,371
+operations. Each stream uses a table-local identity carried alongside
+the payload in hashbrown. A lookup miss has identity zero. A new
+insertion receives the next nonzero identity. A clone starts with
+the source's live identities in sorted order. Independent streams are
+sorted only after collection. A trace captures key equivalence, operation
+order and the requested type of access. It loses original hash values and
+the application-specific mutations of user values. The unmodified crate
+generates answers for the reconstructed table inputs with unique payload
+numbers. The dependent and crate tests use real keys and values through
+the adapter. The extra synthetic inputs force complete hash collisions,
+including removal of a bucket head and reuse after deletion.
+
+The no-growth mutation in reserve stalled both native arms of a private
+test. Stopping those children yielded 13 failures including unrelated
+controls. Discard that result. The K retry loop now checks for forward
+progress. Its isolated rerun rejected the mutation in two tests. The
+mutation runner also requires a passing control and a full count from
+all three arms for every injected private fault.
+
+## Second compiler pin and repeated page inputs
+
+The coordinator changed the pin during the first integrated map run.
+The pin check rejected the run. The next build uses 378c10b8 and
+Rust 1.100.1. The coordinator identified no silent compiler failures
+in layout/api. Retain the joined-name check to diagnose duplicates.
+Unknown calls now also fail in the compiler.
+
+Table operations 37 and 38 in the Pilot transport count consecutive
+identical read-only or mutable lookups. Each loop iteration calls the
+original K operation, checks the tagged payload and verifies the table
+length. Inserts and removals retain their original positions. The
+first focused run completed all 43,795 operations on eight more owners
+in all three arms. It did not raise the test fuel limit.
+
+## Full fixture collection
+
+Running the observed release suite with ignored tests included adds
+three map owners and 15 operations to the manual capture. The fixture
+now has 27,386 observed requests from 646 owners plus 16,928 synthetic
+requests from 69 owners. Recompiling oracle/storage/maps.rs against the
+stock crate reproduced the 44,314 operations byte for byte.
+
+## Running requests through joined code at ff3c572c6
+
+The joined file contains 1,826 distinct declarations from core, the
+eight landed groups and their dependencies. Lean approved 4,895 of 8,712
+sites for each target. The 137-record native probe still accepts 36
+declarations on 378c10b8. The build requires a single translation unit.
+
+The joined test removes the eight precomputed replies from each of 1,024
+stock root style inputs. It calls la_lengths_host_root with the original
+authored fields and an empty calculation table, then checks the full
+edited projection or refusal. Inputs contain Auto, Px and Percent. The
+standalone core test still checks request order and bases. For each of
+480 forwarding requests the joined test compares the core and views
+insets, consumes the gutter once in views and forwards the resulting
+border through core. The final answer must match stock Rust. All 24
+batches passed on the three K arms. These tests cover the two boundaries.
+Other group adapters still use some services from Rust.
+
+## Mark loans and iteration
+
+Move la_mark_query, la_mark_change and the streaming hash exports into
+the core library. Code that uses the production join can now resize,
+clear and retire mark loans without including the oracle. la_pages_nodes
+returns the low index and generation as separate words, preserving the
+whole page cursor across calls. The adapter only reconstructs NodeKey and
+borrows the selected value. Seventeen private cases passed on all three
+arms. Nine added faults in chunk size, retention, split limits and node
+projection each failed one case with passing controls. Lean approved 533
+of 860 core sites on both targets. The new fixture capture also reproduced
+all 646 map input streams in the same order.
+
+## Refusing a mismatched bucket loan
+
+A new private test passed a live token with a bucket array holding a
+different head for the same hash. Removal returned failure after replacing
+that other head. Before the fix all three arms returned zero for
+test_la_map_refused_unlink_keeps_bucket and only 17/18 tests passed.
+Probe the head before modifying the bucket. With the extra lookup all
+18 tests passed and the caller could retry with the original loan. This
+adds a second bucket probe on chain head removal. Its cost is unmeasured.
+
+## Longer Pilot histories
+
+Thirteen independent page owners between 2,050 and 11,888 commands
+passed in full with their own fuel allowances. The focused test ran
+65,613 operations in 400.884 seconds on the shared machine. This adds
+45,645 operations beyond the original prefixes. Keep the shorter 1,536
+batch limit when packing several owners into one test. The resulting
+generator produces 130 batches with 1,617 entire histories and 14
+prefixes, 603,774 operations in total. The larger direct replays still
+process all 1,753,581 commands. Do not claim full Pilot coverage for
+the directory.
+
+## One writer per file and mutation audit
+
+The combined runner uses GROUPS.tsv to check the assignment of every
+coverage row. oracle/scope.tsv holds paths, file kinds and line counts
+only. Unlanded writers contribute untouched paths. At ff3c572c6 this
+moves job.rs from partial to untouched until that group lands. Core
+continues to test and supply Budget and LeafMetrics. The root ledger has
+three complete files and two partial files.
+
+The audit command for a single implementation file after the stock
+corpus has been regenerated is
+
+```bash
+kmutate core/budget.lsrk --root . --run 'python3 -B oracle/audit.py'
+```
+
+The script builds each temporary copy with Lean at wasm32. It reuses
+the four original binary streams and runs all the private cases through
+an extra exported function. The unchanged control matched 388,398
+scalar vectors, 83,218 mark operations, 1,753,581 page commands and
+44,314 map and set commands, plus all 18 private checks. The ordinary
+gate runs its own named faults and requires independent controls.
+
+## Joining the host with length resolution
+
+The old adapter asked Rust to resolve each requested length and returned
+the answer to the K host. The replacement copies authored lengths and
+the table rows, including the comparison flag and raw decimal fields.
+The scratch Rust overlay exposes those three private fields inside the
+crate. The K lengths service supplies all replies to the host. This
+copies the whole table per call, even if a style uses no calculations.
+That overhead belongs to the adapter. Production K takes a read loan.
+
+The public generator builds 1,320 cases. It varies the table mode,
+axis pair, extent, value and target field. Two regenerations against
+unmodified Rust agreed. The K replay matched all projected fields,
+including the original style on refusal. All 42 batches passed in the
+three arms. The Wasm ABI matched all records. Ignoring the comparison
+flag or taking padding from the margin fields failed one targeted
+test each with a passing control. The joined adapter module verified
+1,088 of 1,633 sites with Lean at each width.
+
+The relinked scratch adapter reproduced the new root records, all
+388,398 public vectors and the 44,314 map operations byte for byte.
+The public corpus still uses recorded tree queries. The independent
+all-group check passed 24 batches, including 480 forwarding cases.
+
+On 378c10b8 the first three kmutate runs found every injected change
+to core/budget.lsrk (13) and core/pages.lsrk (6). In core/lib.lsrk ten
+of 14 faults failed the check. The other four select between equivalent
+seed constructors. See mutation-survivors.tsv. All three unchanged
+controls passed and none of these 33 mutants timed out.
+
+The host audit rejected 39 of 40 seeds. Removing the entire guard in
+la_host_padding survived because every absent reply in the public vectors
+was zero-filled. The new private case puts 19 raw units in a skipped Auto
+slot and in an absent intrinsic reply. Both must contribute zero. The case
+also exercises an actual 19-unit answer. A focused run passed 19/19 private
+checks across all three arms. The original seed and both single-clause
+deletions now fail one test each with 18 passing controls.
+
+The ratio audit rejected 35 of 40 seeds. The five surviving changes
+preserve the signed, clamped quotient for every admitted input. At the
+smallest normal binary32 number both significand formulas give 2^23
+and both powers give −149. Extending the loop through power zero adds
+an exact doubling followed by a right shift after division. That cannot
+affect truncation because the numerator is nonnegative and the doubling
+fits in 56 bits. The remaining cases are detailed in the survivor ledger.
+
+Types rejected 37 of 40 seeds. All three surviving changes differ only
+at zero, where the operation on the alternate branch is an identity.
+No timeouts. The survivor ledger gives each comparison and its effect.
+
+## Full join and Wasm bulk memory
+
+All eleven other manifests joined at d45a2a5d3. The first run stopped
+on an assertion about calculation.rs length. The authors used both wc -l
+and the brief's newline split. The runner now checks either convention
+and sums the brief's inventory. Both targets approved 6,099 of 10,739
+sites for 2,231 symbols. Native linked. Wasm failed with an undefined
+memmove in wasm-ld-18. LLVM lowered the copy of the two identical reads
+in la_job_leaf_begin to an overlapping block move. A 72-byte row plus a
+boolean between the repeated fields suffices to reproduce the failure
+on Clang 18.1.3. See the lead blocker report for the reduced example.
+Using -mbulk-memory through LASER_WASM_CC leaves the K and compiler
+unchanged. A direct Lean release build then produced a 677,612-byte
+module with 1,467 exports and no imports. This requires a runtime that
+implements the Wasm bulk memory extension.
+
+## Isolated answer ownership
+
+The twelve-group join now includes a lead session handoff after txn.
+A caller lends its live fragment, validated key and comparison data.
+la_session_box keeps the provider's reference distinct from the reference
+acquired by jobs. It retains the observed space and both optional edges
+only for a parent-equal summary. The rollback of an incomplete retain
+can release the new fragment reference immediately because the provider
+still holds it. Pending cancellation and installation have disjoint paths.
+
+The first reading of the txn decrement suggested a stack. In the pinned
+Rust, incremental/revalidate.rs explicitly releases the unequal answer
+and later drops the earlier answers via drain(..). To match that order
+the handoff reverses only the accepted prefix when entering release.
+It first checks queue room for both space edges and the last-reference
+fragment. A refusal must leave all of them live. The new cases include
+ID zero, a missing break-token loan, a short destination, cancellation
+before and after a completed set, and exact queue capacity.
+
+Five tests passed in all three arms and as direct Wasm calls. The
+joined replay also passed all 24 host and forwarding batches with the
+five private tests in the same file. Eight named faults failed tests
+with at least one passing control. The first Wasm build of the focused
+fixture failed the Lean cutpoint check in la_session_order and the
+long setup loop. Bind the quotient before the loop and split out one
+submission. The state machine exercises K services directly. This is
+private evidence, without credit for a Rust file or a whole session.
+
+## Projecting a graph fragment for observe
+
+A fragment stores a span. The parent compares the placements themselves.
+The session takes a fixed 17-word slot per placement so replacing a large
+value with a small one never moves the next placement. It computes the
+space needed for the compact form first. It copies no inactive fields.
+The graph's optional ID encoding keeps the low bits even when absent.
+Those bits must be cleared in a canonical projection, as must the payload
+of an inactive provisional revision.
+
+The observe fixture contains 205 pairs of Rust inputs to the parent
+comparison. The test packer assigns synthetic row locations, expands
+their optional slots with poison, and saves the original projections
+separately. The replay checks the entire projection against the saved
+input before checking the comparison against Rust. Its 13 batches and
+two private cases passed together on native-o3, native-asan-ubsan and
+Pilot. These cases do not exercise a real provider producing the row.
+The private cases include a nonzero span start, both placement payloads,
+a reused slot, insufficient storage and an exact fit. The seven session
+tests passed on three arms and in Wasm. Twelve separate faults failed
+one or more tests with passing controls. Using a hyphen in the first
+trial's file name produced an invalid C identifier for the ROM symbol
+on the joined source. Generated test names now use underscores.

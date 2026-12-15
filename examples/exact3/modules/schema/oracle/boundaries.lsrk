@@ -1,0 +1,53 @@
+// A borrowed buffer must report exhaustion before trying to publish rows.
+@export_abi
+pub fn test_ms_limit_apple() -> bool:
+  facets no_gc, fuel
+  var work: FixedArray[u8, 1]=fixed_new()
+  var dst: FixedArray[u8, 32]=fixed_new()
+  let doc=b"\xa6\x00\x00\x00\x07\x0e\x00\x00\x00\x01local/scanner\x09\x00\x00\x00e\x01\x00\x00\x00\x00\x00\x00\x00%\x00\x00\x00\x06 \x00\x00\x004\x09\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x0e\x00\x00\x00\x01auth.redirectY\x00\x00\x00\x01{\x22grants\x22:[\x22auth.redirect\x22],\x22protocol_handlers\x22:[{\x22protocol\x22:\x22Ret\x22,\x22url\x22:\x22/return/%s\x22}]}"
+  return ms_apple_access(s: doc, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())==-1
+
+@export_abi
+pub fn test_ms_limit_codegen() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8, 1]=fixed_new()
+  return ms_pascal_slug(s: b"ab", edit dst: dst.as_mut_slice())==-1
+
+@export_abi
+pub fn test_ms_limit_closure_json() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8, 1]=fixed_new()
+  var n: u32=0
+  return not ms_surfaces(s: b"", plan: 0, edit dst: dst.as_mut_slice(), edit n:) and n==0
+
+@export_abi
+pub fn test_ms_limit_filesystem() -> bool:
+  facets no_gc, fuel
+  var work: FixedArray[u8, 1]=fixed_new()
+  var dst: FixedArray[u8, 32]=fixed_new()
+  return ms_mac_framework_alias(s: b"", edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
+
+@export_abi
+pub fn test_ms_limit_rows() -> bool:
+  facets no_gc, fuel
+  return not ms_equal(s: b"", a: MS_NONE, b: MS_NONE)
+
+// Clip the private loan at the end of the four symbol columns. There is
+// no following row that the scan can read as another child.
+@export_abi
+pub fn test_ms_limit_reach() -> bool:
+  facets no_gc, fuel
+  let schema=b"G\x00\x00\x00\x1b\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06"
+  var bits: FixedArray[u8, 1]=fixed_new()
+  let done=ms_seeds(s: schema, schema: 0, slices: 5, shapes: 5, enums: 5, edit bits: bits.as_mut_slice())
+  return bits[0]==0
+
+// Reserve the name itself but leave no space for its diagnostic origin.
+@export_abi
+pub fn test_ms_limit_names() -> bool:
+  facets no_gc, fuel
+  let schema=b"\x34\x00\x00\x00\x1b\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x0c\x00\x00\x00\x06\x07\x00\x00\x00\x0d\x02\x00\x00\x00\x01\x45"
+  var dst: FixedArray[u8, 10]=fixed_new()
+  dst[0]=49
+  var n: u32=1
+  return not ms_type_origins(s: schema, schema: 0, edit dst: dst.as_mut_slice(), edit n:) and n==10

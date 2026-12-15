@@ -10,12 +10,14 @@ mkdir -p "$TMPDIR"
 here=$(mktemp -d "$TMPDIR/run.XXXXXXXX")
 echo "$here"
 cd "$here"
-if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
-    cp "$KPORT/compiler-pin" compiler-pin
-    cp "$KPORT/exact3-pin" exact3-pin
-else
-    printf '%s\n' "${K_PIN:?set K_PIN to the compiler commit}" > compiler-pin
-    printf '%s\n' "${EXACT3_PIN:?set EXACT3_PIN to the reference commit}" > exact3-pin
+if [[ ${1:-} != build ]]; then
+    if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
+        cp "$KPORT/compiler-pin" compiler-pin
+        cp "$KPORT/exact3-pin" exact3-pin
+    else
+        printf '%s\n' "${K_PIN:?set K_PIN to the compiler commit}" > compiler-pin
+        printf '%s\n' "${EXACT3_PIN:?set EXACT3_PIN to the reference commit}" > exact3-pin
+    fi
 fi
 cp "$src/coverage.csv" .
 python3 "$src/oracle/join.py" "$here"
@@ -36,7 +38,13 @@ if [[ $# == 0 ]]; then
         fi
         echo "Checking $group"
         set +e
-        (set -e; cd "$src/$group"; source ./check.sh) </dev/null > "$here/$group.log" 2>&1
+        # Different scratch workspaces instrument the same Rust package
+        # with different capture formats. Cargo can reuse test executables
+        # across them if they share a target directory.
+        (
+            export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/contract-syntax/groups/$group"
+            mkdir -p "$CARGO_TARGET_DIR" && cd "$src/$group" && exec bash ./check.sh
+        ) </dev/null > "$here/$group.log" 2>&1
         status=$?
         set -e
         if [[ $status != 0 ]]; then

@@ -35,7 +35,7 @@ family	if quoted: return 0	if quoted: return 1
 bold	b"bold "	b"BOLD "
 font-size	k< -6 or k>20	k< -6 or k>0
 sweep-angles	e=s-canvas_TAU	e=s+canvas_TAU
-tangent	4.0/3.0*svg_tan	2.0/3.0*svg_tan
+tangent	4.0/3.0*base_m_tan	2.0/3.0*base_m_tan
 collinear	1.0/4096.0*l1*l2	0.0*l1*l2
 corner	0.5522847498307934	0.55
 mirror	mirror=mirror^3	mirror=mirror^2
@@ -72,3 +72,17 @@ layout-escape	return lo%2==1	return lo%2==0
 layout-pixels	 pixels)	 px)
 writer-ops	((count+1)<<32)	((count+2)<<32)
 writer-capacity	if requested<8: return 8	if requested<8: return 7
+spacing-ex	em=value/2.0	em=value/3.0
+text-word	optimizeLegibility	optimizeLegibilitY
+raw-finite	i<values.len and canvas_finite(values[i])	i<values.len
+measure-letter	letter_px+letter_em*size	letter_px+letter_em
+font-dedupe	if same: return 0	if same: return -1
+iterator	canvas_record_word(raw:,index:)	canvas_record_word(raw:,index: 0)
+path-append	if not canvas_finite(m[j]): return (as_u64(1)<<32)|as_u64(pos)	if not canvas_finite(m[j]): return as_u64(pos)
+path-radius	if a[4]<0.0: return (as_u64(4)<<32)|as_u64(at)	if a[4]<0.0: return as_u64(at)
+rotation-sine	s: SvgDD(h: pair.y,l: 0.0)	s: SvgDD(h: pair.x,l: 0.0)
+radius-sign	side/sum<=scale	side/sum<scale
+image-resume	next[0]=used	next[0]=0
+seal	as_u64(operands)*8+8>canvas_SEAL_BYTES	as_u64(operands)*8+8>=canvas_SEAL_BYTES
+pattern	b"repeat-x")==0: return 1	b"repeat-x")==0: return 2
+gradient	if a[5]<0.0: return 3	if a[5]<0.0: return 2

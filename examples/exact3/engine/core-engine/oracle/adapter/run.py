@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+from . import engine
 
 
 def overlay(c):
@@ -30,17 +31,15 @@ edition = "2021"
 path = "lib.rs"
 """)
     # Keep generated unsafe ABI in its own crate. The engine forbids unsafe code.
-    (bindings / 'lib.rs').write_text('include!("paint.rs");\n')
-    shutil.copy(c.abi / 'paint.rs', bindings / 'paint.rs')
+    shutil.copy(c.abi / 'combined.rs', bindings / 'lib.rs')
     (bindings / 'build.rs').write_text(f"""
 fn main() {{
     println!("cargo:rustc-link-search=native={{}}", env!("CE_ABI"));
-    println!("cargo:rustc-link-lib=static=paint");
-    println!("cargo:rustc-link-lib=static=sides");
+    println!("cargo:rustc-link-lib=static=combined");
 }}
 """)
     os.environ['CE_ABI'] = str(c.abi)
-    os.environ['CE_SIDES_RS'] = str(c.abi / 'sides.rs')
+    os.environ['CE_SIDES_RS'] = str(c.abi / 'combined.rs')
     dep = '\nce-bindings = { path = "ce-bindings" }'
     manifest = package / 'Cargo.toml'
     text = manifest.read_text()
@@ -64,6 +63,9 @@ fn main() {{
     border.write_text(code)
     for name, dst in [("stacking", "stacking"), ("facts","ce_facts"), ("absent","stacking_absent")]:
         shutil.copy(f"oracle/adapter/{name}.rs", package / f"src/{dst}.rs")
+    engine.install(package)
+    from . import groups
+    c.report["adapter_groups"] = ["paint", "engine"] + groups.install(package)
     return root
 
 
@@ -73,6 +75,19 @@ def integrated(c):
     c.report['rungs'][3] = results
     env = dict(os.environ, CARGO_TARGET_DIR=str(c.scratch / "adapter-target"), LEAN_NUM_THREADS="2",
                RUST_TEST_THREADS="3")
+    # Compare the public engine trace again with the joined native library.
+    examples = root / 'engine/core-engine/examples'
+    examples.mkdir(exist_ok=True)
+    probe = examples / 'ce_capture.rs'
+    shutil.copy('engine/oracle/capture.rs', probe)
+    args = ['cargo', 'run', '--offline', '--locked', '-p', 'exact-core-engine', '--example', 'ce_capture']
+    results['commands'].append(' '.join(args))
+    capture = subprocess.run(args, cwd=root, env=env, capture_output=True, text=True)
+    probe.unlink()
+    assert capture.returncode == 0, capture.stderr[-2500:]
+    assert capture.stdout == Path('engine/oracle/cases.jsonl').read_text(), capture.stdout[-1200:]
+    results['engine_trace_rows'] = len(capture.stdout.splitlines())
+    print("Joined engine trace", results['engine_trace_rows'], flush=True)
     for package in ('exact-engine-worker', 'exact-core-engine'):
         args = ['cargo', 'test', '--offline', '--locked', '-p', package]
         results['commands'].append(' '.join(args))

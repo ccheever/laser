@@ -13,6 +13,7 @@ fn checked(r: gc::GDReader) -> Result<gc::GDReader, DecodeError> {
                 3 => "a count within the bytes",
                 4 => "UTF-8",
                 5 => "the end of the value",
+                9 => "a growing list whose items encode to at least one byte",
                 _ => "valid shape",
             },
         }),
@@ -20,21 +21,27 @@ fn checked(r: gc::GDReader) -> Result<gc::GDReader, DecodeError> {
             ty: r.ty,
             tag: r.tag,
         }),
+        6 => Err(DecodeError::TooLong { capacity: at, len: r.why as usize }),
         code => panic!("delivery status {code}"),
     }
 }
 
 fn materialize<T: Data>(payload: &[u8], cue: bool) -> Result<T, DecodeError> {
     let mut shape = data::Writer::new();
-    T::shape().encode(&mut shape);
+    let schema = T::shape();
+    let mut caps = Vec::new();
+    capacities(&schema, &mut caps);
+    schema.encode(&mut shape);
     let shape = shape.as_bytes();
-    let mut nodes = vec![0; shape.len() * 8];
+    let words = u32::try_from(shape.len()).ok().and_then(|n| n.checked_mul(8))
+        .expect("delivery shape exceeds the portable node budget");
+    let mut nodes = vec![0; words as usize];
     let read = if cue {
         gc::gc_cue_value
     } else {
         gc::gc_message_value
     };
-    let r = checked(read(shape, payload, &mut nodes).unwrap())?;
+    let r = checked(read(shape, payload, &caps, &mut nodes).unwrap())?;
     // The Rust declaration projects the admitted bytes to its concrete T.
     T::decode(&mut data::Reader::new(&payload[..r.written as usize]))
 }

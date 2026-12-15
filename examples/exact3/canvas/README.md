@@ -54,34 +54,34 @@ Images methods operate on the image table, TextEngine.measure on a run.
 
 ### src/context/text.rs
 
-| Rust | Planned K | State owner |
+| Rust | K interface | State owner |
 |---|---|---|
-| `Context2d::set_font` | `canvas_context2d_set_font` | recorder text state |
-| `Context2d::font` | `canvas_context2d_font` | recorder text state |
-| `Context2d::font_value` | `canvas_context2d_font_value` | recorder text state |
-| `Context2d::set_text_align` | `canvas_context2d_set_text_align` | recorder text state |
-| `Context2d::text_align` | `canvas_context2d_text_align` | recorder text state |
-| `Context2d::set_text_baseline` | `canvas_context2d_set_text_baseline` | recorder text state |
-| `Context2d::text_baseline` | `canvas_context2d_text_baseline` | recorder text state |
-| `Context2d::set_direction` | `canvas_context2d_set_direction` | recorder text state |
-| `Context2d::direction` | `canvas_context2d_direction` | recorder text state |
-| `Context2d::set_font_kerning` | `canvas_context2d_set_font_kerning` | recorder text state |
-| `Context2d::font_kerning` | `canvas_context2d_font_kerning` | recorder text state |
-| `Context2d::set_text_rendering` | `canvas_context2d_set_text_rendering` | recorder text state |
-| `Context2d::text_rendering` | `canvas_context2d_text_rendering` | recorder text state |
-| `Context2d::set_font_variant_caps` | `canvas_context2d_set_font_variant_caps` | recorder text state |
-| `Context2d::font_variant_caps` | `canvas_context2d_font_variant_caps` | recorder text state |
-| `Context2d::set_font_stretch` | `canvas_context2d_set_font_stretch` | recorder text state |
-| `Context2d::font_stretch` | `canvas_context2d_font_stretch` | recorder text state |
-| `Context2d::set_letter_spacing` | `canvas_context2d_set_letter_spacing` | recorder text state |
-| `Context2d::letter_spacing` | `canvas_context2d_letter_spacing` | recorder text state |
-| `Context2d::set_word_spacing` | `canvas_context2d_set_word_spacing` | recorder text state |
-| `Context2d::word_spacing` | `canvas_context2d_word_spacing` | recorder text state |
-| `Context2d::fill_text` | `canvas_context2d_fill_text` | recorder text state |
-| `Context2d::fill_text_with_max_width` | `canvas_context2d_fill_text_with_max_width` | recorder text state |
-| `Context2d::stroke_text` | `canvas_context2d_stroke_text` | recorder text state |
-| `Context2d::stroke_text_with_max_width` | `canvas_context2d_stroke_text_with_max_width` | recorder text state |
-| `Context2d::measure_text` | `canvas_context2d_measure_text` | recorder text state |
+| `Context2d::set_font` | `canvas_parse_font` | recorder text state |
+| `Context2d::font` | `canvas_serialize_font` | recorder text state |
+| `Context2d::font_value` | `current packed font` | recorder text state |
+| `Context2d::set_text_align` | `canvas_set_text (0)` | recorder text state |
+| `Context2d::text_align` | `canvas_get_text (0)` | recorder text state |
+| `Context2d::set_text_baseline` | `canvas_set_text (1)` | recorder text state |
+| `Context2d::text_baseline` | `canvas_get_text (1)` | recorder text state |
+| `Context2d::set_direction` | `canvas_set_text (2)` | recorder text state |
+| `Context2d::direction` | `canvas_get_text (2)` | recorder text state |
+| `Context2d::set_font_kerning` | `canvas_set_text (3)` | recorder text state |
+| `Context2d::font_kerning` | `canvas_get_text (3)` | recorder text state |
+| `Context2d::set_text_rendering` | `canvas_set_text (4)` | recorder text state |
+| `Context2d::text_rendering` | `canvas_get_text (4)` | recorder text state |
+| `Context2d::set_font_variant_caps` | `canvas_set_text (5)` | recorder text state |
+| `Context2d::font_variant_caps` | `canvas_get_text (5)` | recorder text state |
+| `Context2d::set_font_stretch` | `canvas_set_text (6)` | recorder text state |
+| `Context2d::font_stretch` | `canvas_get_text (6)` | recorder text state |
+| `Context2d::set_letter_spacing` | `canvas_spacing` | recorder text state |
+| `Context2d::letter_spacing` | `canonical canvas_spacing bytes` | recorder text state |
+| `Context2d::set_word_spacing` | `canvas_spacing` | recorder text state |
+| `Context2d::word_spacing` | `canonical canvas_spacing bytes` | recorder text state |
+| `Context2d::fill_text` | `canvas_text_drawable, canvas_measure_begin, canvas_position and canvas_font_command` | recorder text state |
+| `Context2d::fill_text_with_max_width` | `canvas_text_drawable, canvas_measure_begin, canvas_position and canvas_font_command` | recorder text state |
+| `Context2d::stroke_text` | `canvas_text_drawable, canvas_measure_begin, canvas_position and canvas_font_command` | recorder text state |
+| `Context2d::stroke_text_with_max_width` | `canvas_text_drawable, canvas_measure_begin, canvas_position and canvas_font_command` | recorder text state |
+| `Context2d::measure_text` | `canvas_measure_begin and canvas_metrics` | recorder text state |
 
 ### src/context.rs
 
@@ -181,34 +181,34 @@ Images methods operate on the image table, TextEngine.measure on a run.
 
 ### src/font.rs
 
-| Rust | Planned K | State owner |
+| Rust | K interface | State owner |
 |---|---|---|
-| `CAPS` | `canvas_CAPS` | font parser and run metrics |
-| `KERNING` | `canvas_KERNING` | font parser and run metrics |
-| `RENDERING` | `canvas_RENDERING` | font parser and run metrics |
-| `STRETCH` | `canvas_STRETCH` | font parser and run metrics |
-| `ALIGN` | `canvas_ALIGN` | font parser and run metrics |
-| `BASELINE` | `canvas_BASELINE` | font parser and run metrics |
-| `DIRECTION` | `canvas_DIRECTION` | font parser and run metrics |
-| `GENERIC` | `canvas_GENERIC` | font parser and run metrics |
-| `BASE_SIZE` | `canvas_BASE_SIZE` | font parser and run metrics |
-| `Font` | `canvas_Font` | font parser and run metrics |
-| `Font::serialize` | `canvas_font_serialize` | font parser and run metrics |
-| `Font::family_list` | `canvas_font_family_list` | font parser and run metrics |
+| `CAPS` | `canvas_text_name (5)` | font parser and run metrics |
+| `KERNING` | `canvas_text_name (3)` | font parser and run metrics |
+| `RENDERING` | `canvas_text_name (4)` | font parser and run metrics |
+| `STRETCH` | `canvas_text_name (6)` | font parser and run metrics |
+| `ALIGN` | `canvas_text_name (0)` | font parser and run metrics |
+| `BASELINE` | `canvas_text_name (1)` | font parser and run metrics |
+| `DIRECTION` | `canvas_text_name (2)` | font parser and run metrics |
+| `GENERIC` | `canvas_text_name (7)` | font parser and run metrics |
+| `BASE_SIZE` | `10.0 in canvas_font_size` | font parser and run metrics |
+| `Font` | `canvas_default_font or canvas_parse_font bytes` | font parser and run metrics |
+| `Font::serialize` | `canvas_serialize_font (false)` | font parser and run metrics |
+| `Font::family_list` | `canvas_serialize_font (true)` | font parser and run metrics |
 | `length_px` | `canvas_length_px` | font parser and run metrics |
-| `parse` | `canvas_parse` | font parser and run metrics |
-| `TextRun` | `canvas_TextRun` | font parser and run metrics |
-| `RawMetrics` | `canvas_RawMetrics` | font parser and run metrics |
-| `RawMetrics::to_array` | `canvas_rawmetrics_to_array` | font parser and run metrics |
-| `RawMetrics::from_slice` | `canvas_rawmetrics_from_slice` | font parser and run metrics |
-| `TextEngine` | `canvas_textengine_TextEngine` | font parser and run metrics |
-| `TextEngine::measure` | `canvas_textengine_measure` | font parser and run metrics |
-| `Estimate` | `canvas_Estimate` | font parser and run metrics |
-| `TextMetrics` | `canvas_TextMetrics` | font parser and run metrics |
+| `parse` | `canvas_parse_font` | font parser and run metrics |
+| `TextRun` | `canvas_measure_begin inputs` | font parser and run metrics |
+| `RawMetrics` | `eleven f64 values` | font parser and run metrics |
+| `RawMetrics::to_array` | `RawMetrics field order` | font parser and run metrics |
+| `RawMetrics::from_slice` | `canvas_raw_metrics` | font parser and run metrics |
+| `TextEngine` | `canvas_measure_begin request 2` | font parser and run metrics |
+| `TextEngine::measure` | `canvas_measure_begin` | font parser and run metrics |
+| `Estimate` | `canvas_measure` | font parser and run metrics |
+| `TextMetrics` | `canvas_metrics output` | font parser and run metrics |
 | `baseline_shift` | `canvas_baseline_shift` | font parser and run metrics |
 | `align_fraction` | `canvas_align_fraction` | font parser and run metrics |
 | `metrics` | `canvas_metrics` | font parser and run metrics |
-| `prepare` | `canvas_prepare` | font parser and run metrics |
+| `prepare` | `canvas_prepare_text` | font parser and run metrics |
 | Font | style, weight, stretch, caps, size, families | font parser and run metrics |
 | TextRun | font, text, rtl, letter_spacing, word_spacing, kerning | font parser and run metrics |
 | RawMetrics | width, left, right, ascent, descent, font_ascent, font_descent, em_ascent, em_descent, hanging, ideographic | font parser and run metrics |
@@ -216,22 +216,22 @@ Images methods operate on the image table, TextEngine.measure on a run.
 
 ### src/geom.rs
 
-| Rust | Planned K | State owner |
+| Rust | K interface | State owner |
 |---|---|---|
 | `Matrix` | `canvas_Matrix` | caller value or segment buffer |
-| `Matrix::IDENTITY` | `canvas_matrix_IDENTITY` | caller value or segment buffer |
-| `Matrix::new` | `canvas_matrix_new` | caller value or segment buffer |
+| `Matrix::IDENTITY` | `canvas_identity` | caller value or segment buffer |
+| `Matrix::new` | `canvas_matrix (6)` | caller value or segment buffer |
 | `Matrix::then` | `canvas_matrix_then` | caller value or segment buffer |
 | `Matrix::apply` | `canvas_matrix_apply` | caller value or segment buffer |
 | `Matrix::det` | `canvas_matrix_det` | caller value or segment buffer |
 | `Matrix::invertible` | `canvas_matrix_invertible` | caller value or segment buffer |
 | `Matrix::invert` | `canvas_matrix_invert` | caller value or segment buffer |
 | `Matrix::operands` | `canvas_matrix_operands` | caller value or segment buffer |
-| `Seg` | `canvas_Seg` | caller value or segment buffer |
+| `Seg` | `canvas_curve segment words` | caller value or segment buffer |
 | `angles` | `canvas_angles` | caller value or segment buffer |
 | `ellipse` | `canvas_ellipse` | caller value or segment buffer |
 | `arc_to` | `canvas_arc_to` | caller value or segment buffer |
-| `Radius` | `canvas_Radius` | caller value or segment buffer |
+| `Radius` | `canvas_round_rect radius pair` | caller value or segment buffer |
 | `round_rect` | `canvas_round_rect` | caller value or segment buffer |
 | Matrix | a, b, c, d, e, f | caller value or segment buffer |
 | Seg | Line, Cubic | caller value or segment buffer |
@@ -269,33 +269,33 @@ Images methods operate on the image table, TextEngine.measure on a run.
 
 ### src/list.rs
 
-| Rust | Planned K | State owner |
+| Rust | K interface | State owner |
 |---|---|---|
 | `MAGIC` | `canvas_MAGIC` | list writer or borrowing reader |
 | `VERSION` | `canvas_VERSION` | list writer or borrowing reader |
 | `HEADER` | `canvas_HEADER` | list writer or borrowing reader |
 | `SEAL_BYTES` | `canvas_SEAL_BYTES` | list writer or borrowing reader |
-| `Op` | `canvas_Op` | list writer or borrowing reader |
-| `from_code` | `canvas_from_code` | list writer or borrowing reader |
+| `Op` | `u32 opcode` | list writer or borrowing reader |
+| `from_code` | `canvas_opcode` | list writer or borrowing reader |
 | `arity` | `canvas_arity` | list writer or borrowing reader |
-| `name` | `canvas_name` | list writer or borrowing reader |
+| `name` | `canvas_opcode` | list writer or borrowing reader |
 | `text_operands` | `canvas_text_operands` | list writer or borrowing reader |
 | `text_at` | `canvas_text_at` | list writer or borrowing reader |
-| `Writer` | `canvas_Writer` | list writer or borrowing reader |
+| `Writer` | `packed count and cursor` | list writer or borrowing reader |
 | `Writer::new` | `canvas_writer_new` | list writer or borrowing reader |
-| `Writer::with_capacity` | `canvas_writer_with_capacity` | list writer or borrowing reader |
-| `Writer::op` | `canvas_writer_op` | list writer or borrowing reader |
-| `Writer::ops` | `canvas_writer_ops` | list writer or borrowing reader |
-| `Writer::len` | `canvas_writer_len` | list writer or borrowing reader |
-| `Writer::is_empty` | `canvas_writer_is_empty` | list writer or borrowing reader |
-| `Writer::finish` | `canvas_writer_finish` | list writer or borrowing reader |
-| `Record` | `canvas_Record` | list writer or borrowing reader |
-| `Record::at` | `canvas_record_at` | list writer or borrowing reader |
+| `Writer::with_capacity` | `canvas_writer_capacity` | list writer or borrowing reader |
+| `Writer::op` | `canvas_writer_push` | list writer or borrowing reader |
+| `Writer::ops` | `canvas_writer_info (1)` | list writer or borrowing reader |
+| `Writer::len` | `canvas_writer_info (0)` | list writer or borrowing reader |
+| `Writer::is_empty` | `canvas_writer_info (2)` | list writer or borrowing reader |
+| `Writer::finish` | `canvas_writer_info (0) and storage transfer` | list writer or borrowing reader |
+| `Record` | `canvas_index span` | list writer or borrowing reader |
+| `Record::at` | `canvas_record_word` | list writer or borrowing reader |
 | `Record::len` | `canvas_record_len` | list writer or borrowing reader |
-| `Record::is_empty` | `canvas_record_is_empty` | list writer or borrowing reader |
-| `Record::operands` | `canvas_record_operands` | list writer or borrowing reader |
-| `Malformed` | `canvas_Malformed` | list writer or borrowing reader |
-| `records` | `canvas_records` | list writer or borrowing reader |
+| `Record::is_empty` | `canvas_record_len == 0` | list writer or borrowing reader |
+| `Record::operands` | `canvas_operand_next` | list writer or borrowing reader |
+| `Malformed` | `canvas_malformed message bytes` | list writer or borrowing reader |
+| `records` | `canvas_index` | list writer or borrowing reader |
 | `draws_text` | `canvas_draws_text` | list writer or borrowing reader |
 | `check` | `canvas_check` | list writer or borrowing reader |
 | `describe` | `canvas_describe` | list writer or borrowing reader |
@@ -354,16 +354,30 @@ Images methods operate on the image table, TextEngine.measure on a run.
 
 ## Replay
 
-Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE set. Point RUST_TREE at Exact3 fa6a2bcc.
-Set COMPILER_PIN outside the lane to record the compiler commit, otherwise
-the script records the executable hash. The lane environment supplies
-both pins and tree locations. Use `./check.sh build` for native and
-Wasm libraries without the Rust tree. It builds
-the pinned crate offline and harvests Rust vectors into scratch. The joined
-test module includes the vendored base snapshot, local files in sorted order,
-replay helpers and generated tests. Each Rust answer is compared on all
-three native arms and in Wasm. Native ABI stress checks run separately.
+Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, K_PIN (or LASER_PIN) and RUSTUP_TOOLCHAIN set. Use
+RUST_TREE or EXACT3_BASE for the pinned Exact3 checkout. For an archive
+without Git metadata, set EXACT3_PIN. The tool versions actually used
+are in [evidence.json](evidence.json). The pinned Rust toolchain is
+1.100.1. Run `./check.sh build` to build the native static library and
+Wasm using just the committed sources and compiler tools.
+
+Checks use Cargo offline and locked, with dependency paths from its
+artifact messages. Both the reference and integration workspaces are
+scratch copies. The reference routes platform math to libm 0.2.16 and
+records the platform result on the same operands. The adapter tests
+run against a separate copy with the original tests. Fresh reference
+vectors must match `oracle/vectors.tsv.gz` decompressed. K replays them
+on optimized native, ASan/UBSan, Pilot and Wasm. Numeric NaNs compare
+by class. Other floating results and raw encoding payloads compare
+bit for bit, including signed zeros. The platform comparison records
+input count, differing results, class mismatches and maximum ULP distance.
+
+After success the new evidence is in
+`$CARGO_TARGET_DIR/port-canvas/evidence.json`. To refresh the tracked
+copy after reviewing the run, copy that file here. Running the check
+does not edit the checkout.
+
 `./check.sh bench` runs a single pair of measurements.
 
 ## EC2D and seam
@@ -403,7 +417,10 @@ the header cursor is also the initial state of canvas_writer_push. Its
 result holds the new record count above the byte length, or zero on
 failure. canvas_record_word returns the original binary64 payload,
 including the NaN bits. canvas_opcode writes arity then name. The
-variable arity marker is 254.
+variable arity marker is 254. canvas_writer_info reports the length,
+record count and emptiness for field numbers 0 through 2. Finishing
+transfers the first length bytes. canvas_operand_next consumes one raw
+word and returns the next index, or zero at the end.
 
 canvas_text_operands validates and splits UTF-8. canvas_text_at takes a
 record's little-endian operand bytes, skips the requested number of
@@ -435,7 +452,12 @@ an output byte buffer. The return is the output length. Eight means an
 empty writer and zero discards the batch. K owns frame copying, path
 state, validation, transforms, style suppression, dash doubling and
 publication. This interface records one list and has no rollover.
-It omits rotation, arcs, object resources and the SVG path string parser.
+This batch API omits rotation, arcs, object resources and SVG strings.
+The live adapter separately calls canvas_next_id, canvas_same_object,
+canvas_paint_code, canvas_seal_before, canvas_gradient_check,
+canvas_stop_check and canvas_rotation. Host code retains the generation,
+active style, resource bindings, rollover and color cache. The batch
+operation is tested at rung 2. The individual calls have integrated tests.
 
 canvas_outline uses twelve u32s, initialized to zero. The first two hold
 point count (six means Other) and closure. The rest are five pairs of
@@ -448,8 +470,9 @@ original tests and exact-canvas-painter-dash run against these replacements.
 
 ## Curves and strings
 
-The matrix adapter calls canvas_matrix for concatenation, point mapping,
-determinant, invertibility and inversion. canvas_angles writes the normalized
+The matrix adapter calls canvas_matrix with operation 0 for identity,
+1 for concatenation, 2 for point mapping, 3 for determinant, 4 for
+invertibility, 5 for inverse and 6 for six-number input and output. canvas_angles writes the normalized
 pair. canvas_curve selects ellipse (0), tangent arc (1) or rounded rectangle
 (2) with packed f64 operands in Rust argument order, flattened coordinate
 pairs and a numeric boolean. Supply 58 output words. A zero return means
@@ -459,18 +482,27 @@ and the final point. Lines skip the controls.
 
 canvas_path_string parses UTF-8 SVG path data into EC2D segments. It keeps
 the valid prefix on a parse error, returns zero for insufficient storage,
-and writes the outline and subpath endpoints separately. The adapter
-converts the segments to PathData. The Rust path object still owns the
-subsequent method calls. The matrix, curve, SVG and font adapters run at
-call time in the same scratch overlay as the list, seam and outline code.
+and writes the outline and subpath endpoints separately. Each detached
+path holds EC2D bytes, four f64 cursor values and the twelve outline
+words. canvas_path_step needs 512 free bytes for the longest command.
+The low word of its result is the publication cursor, even on a domain
+error. The high word identifies the exception. A zero result discards
+unpublished work. canvas_path_append accepts a snapshot and any finite
+matrix, including singular ones. canvas_detached_paint emits the draw.
+The Rust handle provides the lock and snapshot and still formats the
+exception text.
 
 ## Host calls and pixels
 
 canvas_images consumes a length-delimited image event stream. The caller
 keeps the byte tape live and supplies a word table and result bytes. K
 maintains the pending, ready and broken entries and the subscribers during
-the batch. Identity and the shared host mutex outside that batch stay in
-Rust. canvas_draw_request checks the numeric command before acquiring an
+the batch. canvas_image_resume imports a previous live pool followed
+by new events, updates the three-word rows and compacts the live names,
+answers and subscribers into a fresh pool. The adapter swaps pools after
+success. The host still provides the mutex, image ID cache and provider
+lifetime. canvas_repetition checks the pattern spelling and
+canvas_pattern_matrix writes the transformed pattern command. canvas_draw_request checks the numeric command before acquiring an
 image. Given natural dimensions, canvas_draw_image writes eight clipped
 source and destination operands. Allocate an image ID only on success.
 
@@ -483,10 +515,26 @@ Zero draws nothing. Negative one signals an invalid coordinate and
 negative two signals invalid storage. Pattern identity and drawing state
 are still host objects.
 
-canvas_position consumes eleven raw host metrics and writes left, baseline,
-scale and direction. Rust supplies the text engine, text attributes and
-the decision to send a new font. The built-in estimate uses the same K
-positioning code. canvas_parse_color accepts an explicit wide-colour flag
+canvas_text_name uses field tags 0 through 7 for alignment, baseline,
+direction, kerning, rendering, caps, stretch and generic families.
+canvas_set_text and canvas_get_text operate on the first seven fields.
+canvas_spacing returns the canonical UTF-8 spelling and px and em
+coefficients. The parent context retains these slots and the last
+font command. canvas_font_command resolves spacing at the active size
+and returns zero for a duplicate. canvas_text_drawable and canvas_rtl
+apply the draw and direction rules.
+
+canvas_default_font and canvas_parse_font return a length-prefixed
+family list after a 24-byte header of style, caps, weight, stretch, size
+and family count. canvas_serialize_font writes the shorthand or family
+names. canvas_measure_begin returns 0 for invalid input, 1 for a K
+estimate or 2 to request the host engine with the resolved spacing.
+The host passes back eleven values in RawMetrics field order.
+canvas_raw_metrics sanitizes short or nonfinite answers.
+canvas_position writes left, baseline, scale and direction.
+canvas_metrics supplies the twelve public measurement fields.
+
+canvas_parse_color accepts an explicit wide-colour flag
 and an exact-alpha flag. Its low word is invalid (0), legacy (1), wide (2),
 current (3) or short storage (4). Its high word is the wide CSS length.
 Use four doubles for RGBA and 256 bytes for CSS. canvas_serialize_color
@@ -494,9 +542,31 @@ formats legacy getters. The adapter retains the public motion Rgba type.
 
 ## Scaffolding
 
-There are 2,043 lines in the files directly in oracle/ and 746 further
-lines in adapter/, counted with wc -l. Scratch copies, generated tests
-and generated bindings are outside these counts. All are excluded from
-coverage. The test for the initial text-scan slice predates vector replay.
-Each canvas mutation starts with its relevant replay family. The full
-suite runs on the unmodified program and on any surviving mutation.
+Under oracle/ the harness has 3,221 text lines and the adapter has
+1,303 more, counted recursively with wc -l. Counts exclude compressed
+vectors, generated bindings, scratch copies and generated test functions. None
+of the scaffolding contributes to implementation coverage. The named
+faults run first against a checked subset, then against the full module
+if needed. Each must produce a test failure. Eighteen extra private boundary
+tests run in a separate module on all three native arms and Wasm with
+their own Lean verification. Both Wasm links reserve a 1 MiB stack.
+
+For the additional sampler set FILE and FAMILIES from the first two
+fields in oracle/kmutate.tsv. Set MAX to 40 where 40 faults were
+sampled, otherwise 12. The sampler tries all eligible faults if there
+are fewer. Run the following in this directory.
+
+```sh
+kmutate "$FILE" --root . --max "$MAX" --run "python3 oracle/mutate.py $FAMILIES"
+```
+
+The runner unpacks the committed vectors, joins the mutated copy and
+runs the selected families and their private tests. The table records
+samples during development. Later tests cover the missed boundaries.
+See mutation-survivors.tsv for changes with identical results. A
+sampler refusal can include a rejected program. The named faults in
+evidence.json require an actual failing test.
+
+The default named mutation run is sequential. Set CANVAS_MUTATION_JOBS
+to 2, 3 or 4 to use separate work directories for concurrent families.
+Every reported name requires a failing test in its own log.

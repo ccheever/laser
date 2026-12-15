@@ -108,3 +108,167 @@ four times capacity words. Release the old buckets after success and
 retry publication. LA_MAP_BAD rejects a malformed request or size limit.
 Use la_map_next with previous token zero to begin enumeration. Stop on
 zero and discard the cursor before editing. The order follows tokens.
+
+## Merge at ff3c572c6
+
+Eight groups now join after core. The native64 and wasm32 release builds
+each passed Lean with 4,895 of 8,712 sites approved. The combined file
+has 1,826 distinct declarations. No shared changes were requested.
+
+### scene
+
+Keep the immutable graph projection and preserve the shared chunk tokens
+until the diff completes. Use the core page directory for receipt slots.
+
+### views
+
+Keep the private LaScrollStyle projection. The lead will check the scroll
+inset against the corresponding core forwarding projection.
+
+### leaf
+
+Keep the frame protocol and axis projections. Jobs must replay with the
+initial memo and all completed immutable replies. Publish a dirty memo
+even on a terminal refusal after a successful measure.
+
+### lengths, text, lists, tree and graph
+
+The existing manifests work together. Only text includes the base text
+validator. Keep the seven-word calculation rows and the tree's raw walk
+checkpoint. LaHostAction remains the request type for length resolution.
+
+## Core projections
+
+For node-key iteration start la_pages_nodes with three zero u64 words
+and the two table loans. A present result borrows a handle. Keep word
+zero as the next cursor and read index and generation from words one and
+two. The high half of a 128-bit page key is ignored. Stop on zero.
+
+The production join now includes the packed mark interface. The first
+two u64 words are entries and count. A zero-length buffer is empty.
+la_mark_query takes 11 for membership, 12 for length and 13 for empty.
+la_mark_change takes 10 for insertion, 14 for clear and 15 for reclaim.
+The high result word gives the requested total loan size for retry on
+insert, or the retained size after clear or reclaim. The low word gives
+the insert status or the logical chunk count transferred for retirement.
+
+## text
+
+At ff3c572c6 on compiler 378c10b8, text/check.sh passed 542 three-arm
+tests and then failed at text/oracle/gate.py:130 in the graph check.
+The command `laser test replay.lsrk --json` exited 1 with
+
+```
+[LSR0102] unknown K function `la_constraint_space_normalize_for`
+```
+
+graph/services.lsrk now calls lists/space.lsrk. In the graph-only test
+join, include lists/SOURCES between text and graph, preserving manifest
+order. The lead's name scan of that test finds this one missing call
+and resolves all 1,074 names with lists included. Keep the isolated
+text replay unchanged. Please rerun and commit the group check.
+
+A separate diagnostic join of core, text, lists, graph and
+text/oracle/graph.lsrk passed test_la_text_graph_transfer on all three
+arms. This confirms the missing dependency. The isolated group command
+still needs the manifest change above.
+
+## tree
+
+At ff3c572c6 with core f2e46b332 or later, tree/check.sh passed both
+Lean builds and then failed in tree/oracle/run_tree.py:148. The command
+`laser test replay.lsrk --json` exited 1 with
+
+```
+replay.lsrk: K line 7887: la_leaf_table_edit mutates result. Use `edit result:` at the call
+```
+
+In tree/oracle/rollback.lsrk:339–360 the calls already spell edit result.
+They lack the new edit undo parameter immediately before it. Retain one
+u64 undo word for this fixture, pass its zero-length prefix on the
+refusal trial, and remove the obsolete capacity argument. Pass links
+after pool in la_simple_tree_measured_leaf too. See leaf/table.lsrk
+and leaf/oracle/private.lsrk. Keep the full save, retry, removal,
+restoration and retirement assertions.
+
+## Merge at d45a2a5d3
+
+All 12 assignments have landed. No change to shared records or sums.
+Keep the seven-word length rows, arena identities and separate loans.
+
+### scene, text and tree
+
+The current text/SOURCES provides the one base validator. tree/SOURCES
+omits the duplicate. The root scan found one base_compare among 2,231
+symbols. Keep the current manifests. Text now includes lists in the graph
+check. Tree still has the obsolete leaf table calls in the rollback test.
+The change under “tree” above is still needed.
+
+### observe, jobs and txn
+
+Accepted. The full join uses observe, then jobs, then txn, exactly once
+each. No ABI probes enter the production manifest. Jobs should retain a
+validated fragment before accepting a box answer. Release the unequal
+answer first, then the accepted prefix in original insertion order.
+HeldAnswers::drop in incremental/revalidate.rs calls drain(..), so
+reversing the whole prefix would be wrong. Acknowledge only successful
+releases. The txn counter can decrement independently of the cursor. Observe supplies the
+parent-visible summary comparison. Keep the memo and journal transfer
+rules described in jobs/NOTES.md. Core will test the joined answer and
+release path. The complete session and all frame providers remain open.
+
+### graph, leaf, lengths, lists and views
+
+Keep current interfaces. Core's host adapter now uses the K lengths
+service. Forwarding and views agree on the padding-edge inset. No group
+must change its line-count convention for the combined gate. The root
+checks paths and file kinds, validates both standard line-count forms
+and reports the brief's counts from the independent inventory.
+
+
+### jobs and standalone Wasm
+
+The full Wasm link with Clang 18.1.3 reported an undefined memmove.
+The trigger is the repeated large record in la_job_leaf_begin. Keep
+the existing K. The root sets LASER_WASM_CC to oracle/wasm-cc.sh to
+enable Wasm bulk memory. If your standalone link fails with this error,
+use the same wrapper in your group check. A joined module built with
+the option has no imports.
+
+## leaf
+
+At d45a2a5d3 the combined check failed in leaf/oracle/check.py:150
+during the first native64 verification. Running the retained joined file
+with `laser verify leaf.lsrk --target=native64 --lean --json` reports
+
+```
+[LSR0102] line 7566:2 unknown K function `base_validate`
+```
+
+The call is tree/fields.lsrk:46 in la_simple_tree_set_text. Tree supplies
+its vendor separately from tree/SOURCES. In leaf/oracle/fault.py:join
+include tree/vendor/base/002/text.lsrk once before tree/SOURCES, for
+both full and compact builds. Keep leaf/SOURCES unchanged. The root
+already takes the identical provider from text, once. The leaf runner
+writes evidence to the target directory. Please also publish a fresh
+copy in the group working directory so the joined runner can collect it.
+
+## txn
+
+The d45a2a5d3 rerun failed at txn/oracle/products.py:47. All five
+output pairs agreed. For each of no_leaf, seeded_leaf_storage and
+with_leaf the counts were identical.
+
+```
+{'driver': 1, 'entry': 1, 'leaf': 4, 'unrelated': 3}
+```
+
+On Linux readelf -SW libtxn.a shows one .text section. The final
+--gc-sections cannot remove individual routines. Recompiling the
+unchanged generated txn.c with Clang -std=c11 -O3 -fno-strict-aliasing
+-ffp-contract=off -fno-fast-math -ffunction-sections -fdata-sections
+and linking product.c against that object with -Wl,--gc-sections -lm
+gave leaf counts 0, 2, 2 and unrelated counts 0, 0, 0. All three kept
+their driver and one entry. Please use those two section flags for
+the Linux product object, keep the normal archive check and all the
+existing symbol assertions. Darwin can keep its dead_strip recipe.

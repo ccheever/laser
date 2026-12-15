@@ -7,3 +7,249 @@ fn mg_byte(x: f32) -> u32:
 @export_abi
 pub fn mg_rgba(r,g,b,a: f32) -> u32:
 	return mg_byte(r)|(mg_byte(g)<<8)|(mg_byte(b)<<16)|(mg_byte(a)<<24)
+
+// kind 1 box, 2 gable, 3 arch, 4 frustum, 5 wire, 6 foliage,
+// 7 transformed shape, 8 painted heightfield, 9 heightfield refusal.
+// xyz is the center/start, uvw the half-extents/end. The remaining
+// scalars hold each operation's parameters in API order.
+record MgSpec:
+	kind: u32
+	x: f32
+	y: f32
+	z: f32
+	u: f32
+	v: f32
+	w: f32
+	a: f32
+	b: f32
+	c: f32
+	d: f32
+	n: u32
+	m: u32
+	colour: u32
+	tip: u32
+	seed: u32
+
+record MgCursor:
+	base: u32
+	vertices: u32
+	indices: u32
+
+record MgPlan:
+	code: u32
+	vertices: u32
+	indices: u32
+
+record MgRng:
+	state: u32
+
+fn mg_f(n: u32) -> f32:
+	return f64_to_f32(u32_to_f64(n))
+fn mg_p(s: MgSpec) -> GMV3:
+	return GMV3(x: s.x, y: s.y, z: s.z)
+fn mg_q(s: MgSpec) -> GMV3:
+	return GMV3(x: s.u, y: s.v, z: s.w)
+fn mg_rotation(s: MgSpec) -> GMQuat:
+	return GMQuat(x: s.a, y: s.b, z: s.c, w: s.d)
+fn mg_finite(p: GMV3) -> bool:
+	return gm_finite(p.x) and gm_finite(p.y) and gm_finite(p.z)
+
+// A grow request leaves the published counts intact. First error wins.
+@export_abi
+pub fn mg_init(edit state: Slice[u32]) -> u32:
+	for i in 0..<5: state[i]=0
+	return 5
+
+fn mg_fail(edit state: Slice[u32], code,at,detail: u32) -> u32:
+	if state[2]==0:
+		state[2]=code
+		state[3]=at
+		state[4]=detail
+	return state[2]
+
+fn mg_validate(s: MgSpec, count: u32, tri: Slice[u32]) -> u32:
+	let first=mg_finite(mg_p(s))
+	let second=mg_finite(mg_q(s))
+	let pair=gm_finite(s.a) and gm_finite(s.b)
+	let three=pair and gm_finite(s.c)
+	let dims=s.a>0.0 and s.b>0.0 and s.c>0.0
+	if s.kind==1:
+		if not first: return 1
+		if not second: return 2
+		if not three: return 3
+		if s.u<=0.0 or s.v<=0.0 or s.w<=0.0: return 4
+	if s.kind==2:
+		if not first: return 5
+		if not three or not gm_finite(s.d): return 6
+		if not dims or s.d<0.0: return 7
+	if s.kind==3:
+		if not first: return 8
+		if not three: return 9
+		if not dims or s.n<2: return 10
+	if s.kind==4:
+		if not first: return 11
+		if not second: return 12
+		if not pair: return 13
+		if s.a<=0.0 or s.b<=0.0 or s.n<3: return 14
+		let near: f32=0.00001
+		if gm_v3_length(gm_v3_sub(a: mg_q(s), b: mg_p(s)))<=near: return 15
+	if s.kind==5:
+		if not first: return 16
+		if not second: return 17
+		if not pair or s.b<=0.0 or s.n<2 or s.m<3: return 18
+		let near: f32=0.0001
+		if gm_v3_length(gm_v3_sub(a: mg_q(s), b: mg_p(s)))<=near: return 19
+		if s.m==0xffffffff: return 20
+	if s.kind==6:
+		if not first: return 21
+		if not three or s.a<=0.0 or s.n==0: return 22
+	if s.kind==7:
+		if not first: return 23
+		let q=mg_rotation(s)
+		let norm=gm_q_dot(a: q, b: q)
+		if not gm_finite(norm) or norm<=0.0: return 24
+		if tri.len%3!=0: return 25
+		for i in 0..<tri.len:
+			if tri[i]>=count: return 26
+	if s.kind==9: return 27
+	if s.kind==0 or s.kind>9: return 28
+	return 0
+
+fn mg_denied(code: u32) -> MgPlan:
+	return MgPlan(code:, vertices: 0, indices: 0)
+
+fn mg_size(s: MgSpec, base,prior,count: u32, tri: Slice[u32], narrow: bool) -> MgPlan:
+	let error=mg_validate(s:, count:, tri:)
+	if error!=0: return mg_denied(error)
+	let n=as_u64(s.n)
+	var v: u64=24
+	var t: u64=36
+	if s.kind==2:
+		v=18
+		t=24
+	if s.kind==3:
+		if narrow and s.n==0xffffffff: return mg_denied(29)
+		v=n*%10
+		t=n*%12
+	if s.kind==4:
+		v=(n+1)*%2
+		t=n*%6
+		if s.m!=0:
+			v=v*%2
+			t=t*%2
+	if s.kind==5:
+		if narrow and s.n==0xffffffff: return mg_denied(30)
+		let sides=as_u64(s.m)
+		v=(n+1)*%(sides+1)
+		let quads=n*%sides
+		if quads>3074457345618258602: return mg_denied(35)
+		t=quads*%6
+	if s.kind==6:
+		v=n*%448
+		t=n*%672
+	if s.kind>=7:
+		v=as_u64(count)
+		t=as_u64(tri.len)
+		if as_u64(base)+v>4294967295: return mg_denied(60+s.kind)
+	else:
+		if narrow and (v>4294967295 or t>4294967295): return mg_denied(30+s.kind)
+		// Boxes and gables reserve per face. Preserve the first failure
+		// even when both dimensions would overflow for the whole solid.
+		if s.kind<=2:
+			var nv=as_u64(base)
+			var nt=as_u64(prior)
+			for i in 0..<6:
+				if s.kind==1 or i<3:
+					nv=nv+4
+					nt=nt+6
+					if nv>4000000: return mg_denied(40+s.kind)
+					if nt>12000000: return mg_denied(50+s.kind)
+				if s.kind==2 and i>=3 and i<5:
+					nv=nv+3
+					nt=nt+3
+					if nv>4000000: return mg_denied(47)
+					if nt>12000000: return mg_denied(57)
+		if as_u64(base)+v>4000000: return mg_denied(40+s.kind)
+		if as_u64(prior)+t>12000000: return mg_denied(50+s.kind)
+	if as_u64(base)+v>613566756 or as_u64(prior)+t>4294967295: return mg_denied(28)
+	return MgPlan(code: 0, vertices: as_u32(v), indices: as_u32(t))
+
+@export_abi
+pub fn mg_plan(s: MgSpec, edit state: Slice[u32], count: u32, tri: Slice[u32], narrow: bool) -> MgPlan:
+	let plan=mg_size(s:, base: state[0], prior: state[1], count:, tri:, narrow:)
+	if plan.code!=0:
+		let _=mg_fail(edit state:, code: plan.code, at: 0, detail: 0)
+	return plan
+
+fn mg_vertex(edit cur: MgCursor, edit v: Slice[u32], p,n: GMV3, colour: u32) -> bool:
+	let at=cur.vertices*7
+	v[at]=f32_to_bits(p.x)
+	v[at+1]=f32_to_bits(p.y)
+	v[at+2]=f32_to_bits(p.z)
+	v[at+3]=f32_to_bits(n.x)
+	v[at+4]=f32_to_bits(n.y)
+	v[at+5]=f32_to_bits(n.z)
+	v[at+6]=colour
+	cur.vertices=cur.vertices+1
+	return true
+
+fn mg_indices(edit cur: MgCursor, edit t: Slice[u32], a,b,c: u32) -> bool:
+	let at=cur.indices
+	t[at]=cur.base+a
+	t[at+1]=cur.base+b
+	t[at+2]=cur.base+c
+	cur.indices=at+3
+	return true
+
+fn mg_tri(edit cur: MgCursor, edit v: Slice[u32], edit t: Slice[u32], a,b,c,n: GMV3, colour: u32) -> bool:
+	let i=cur.vertices
+	let _=mg_vertex(edit cur:, edit v:, p: a, n:, colour:)
+	let _=mg_vertex(edit cur:, edit v:, p: b, n:, colour:)
+	let _=mg_vertex(edit cur:, edit v:, p: c, n:, colour:)
+	return mg_indices(edit cur:, edit t:, a: i, b: i+1, c: i+2)
+
+fn mg_quad(edit cur: MgCursor, edit v: Slice[u32], edit t: Slice[u32], a,b,c,d,n: GMV3, colour: u32) -> bool:
+	let i=cur.vertices
+	let _=mg_tri(edit cur:, edit v:, edit t:, a:, b:, c:, n:, colour:)
+	let _=mg_vertex(edit cur:, edit v:, p: d, n:, colour:)
+	return mg_indices(edit cur:, edit t:, a: i, b: i+2, c: i+3)
+
+fn mg_angles(yaw,pitch,roll: f32) -> GMQuat:
+	let y=gm_axis(axis: gm_v3_y(), angle: yaw)
+	let x=gm_axis(axis: gm_v3_x(), angle: pitch)
+	let z=gm_axis(axis: gm_v3_z(), angle: roll)
+	return gm_q_mul(a: gm_q_mul(a: y, b: x), b: z)
+
+fn mg_world(center: GMV3, rot: GMQuat, p: GMV3) -> GMV3:
+	return gm_v3_add(a: center, b: gm_q_rotate(q: rot, v: p))
+
+fn mg_corner(s: MgSpec, q: GMQuat, id: u32) -> GMV3:
+	var x=s.u
+	var y=s.v
+	var z=s.w
+	if (id&1)==0: x=-x
+	if (id&2)==0: y=-y
+	if (id&4)==0: z=-z
+	return mg_world(center: mg_p(s), rot: q, p: GMV3(x:, y:, z:))
+
+fn mg_box(s: MgSpec, edit cur: MgCursor, edit v: Slice[u32], edit t: Slice[u32]) -> bool:
+	let q=mg_angles(yaw: s.a, pitch: s.b, roll: s.c)
+	let _=mg_quad(edit cur:, edit v:, edit t:, a: mg_corner(s:, q:, id: 5), b: mg_corner(s:, q:, id: 1), c: mg_corner(s:, q:, id: 3), d: mg_corner(s:, q:, id: 7), n: gm_v3_unit(gm_q_rotate(q:, v: gm_v3_x())), colour: s.colour)
+	let _=mg_quad(edit cur:, edit v:, edit t:, a: mg_corner(s:, q:, id: 0), b: mg_corner(s:, q:, id: 4), c: mg_corner(s:, q:, id: 6), d: mg_corner(s:, q:, id: 2), n: gm_v3_unit(gm_q_rotate(q:, v: gm_v3_neg(gm_v3_x()))), colour: s.colour)
+	let _=mg_quad(edit cur:, edit v:, edit t:, a: mg_corner(s:, q:, id: 6), b: mg_corner(s:, q:, id: 7), c: mg_corner(s:, q:, id: 3), d: mg_corner(s:, q:, id: 2), n: gm_v3_unit(gm_q_rotate(q:, v: gm_v3_y())), colour: s.colour)
+	let _=mg_quad(edit cur:, edit v:, edit t:, a: mg_corner(s:, q:, id: 0), b: mg_corner(s:, q:, id: 1), c: mg_corner(s:, q:, id: 5), d: mg_corner(s:, q:, id: 4), n: gm_v3_unit(gm_q_rotate(q:, v: gm_v3_neg(gm_v3_y()))), colour: s.colour)
+	let _=mg_quad(edit cur:, edit v:, edit t:, a: mg_corner(s:, q:, id: 4), b: mg_corner(s:, q:, id: 5), c: mg_corner(s:, q:, id: 7), d: mg_corner(s:, q:, id: 6), n: gm_v3_unit(gm_q_rotate(q:, v: gm_v3_z())), colour: s.colour)
+	let _=mg_quad(edit cur:, edit v:, edit t:, a: mg_corner(s:, q:, id: 1), b: mg_corner(s:, q:, id: 0), c: mg_corner(s:, q:, id: 2), d: mg_corner(s:, q:, id: 3), n: gm_v3_unit(gm_q_rotate(q:, v: gm_v3_neg(gm_v3_z()))), colour: s.colour)
+	return true
+
+// Check the original lengths before the adapter packs or lends an import.
+// A portable vertex occupies seven words in the final, joined buffer.
+@export_abi
+pub fn mg_import(s: MgSpec, edit state: Slice[u32], vertices,indices: u64) -> u32:
+	if vertices<=613566756 and indices<=4294967295: return 0
+	var empty: FixedArray[u32,1]=fixed_new()
+	let invalid=mg_validate(s:,count: 0,tri: empty.as_slice().take(0))
+	if invalid!=0: return mg_fail(edit state:,code: invalid,at: 0,detail: 0)
+	if s.kind==7 and indices%3!=0: return mg_fail(edit state:,code: 25,at: 0,detail: 0)
+	if vertices>4294967295-as_u64(state[0]): return mg_fail(edit state:,code: 60+s.kind,at: 0,detail: 0)
+	return mg_fail(edit state:,code: 28,at: 0,detail: 0)

@@ -1,0 +1,13 @@
+# Built in scratch with src copied from Exact3 and dependency paths resolved there.
+[package]
+name = "svg-libm-reference"
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[dependencies]
+libm = "=0.2.16"
+exact-color = { path = "RUST_TREE/color" }
+exact-num = { path = "RUST_TREE/num" }
+
+[workspace]

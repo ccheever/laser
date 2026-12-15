@@ -91,8 +91,17 @@ fn gd_row_bits(ratio, tag, leaf: u32) -> u64:
 	return 0
 
 @export_abi
-fn gd_cyclic_bits(mode, flags, size, low, high, reads: u32) -> u64:
+fn gd_cyclic_bits(mode, flags, si, li, hi, ri, sb, lb, hb, rb: u32) -> u64:
 	let lines=LaBaselines(first: LaOptionalUnit(present: (flags&1)!=0, raw: 1), last: LaOptionalUnit(present: (flags&2)!=0, raw: 2))
+	var size=sb
+	var low=lb
+	var high=hb
+	var reads=rb
+	if la_writing_mode_is_vertical(mode):
+		size=si
+		low=li
+		high=hi
+		reads=ri
 	if gd_cyclic_baseline(mode:, lines:, last: (flags&4)!=0, size: gd_probe_length(size), minimum: gd_probe_length(low), maximum: gd_probe_length(high), reads:): return 1
 	return 0
 
@@ -101,22 +110,23 @@ fn gd_box_bits(mode, direction: u32, top, right, bottom, left, a, b, c, d: i32) 
 	let edges=gd_box_edges(writing: LaWriting(mode:, direction:), border: gd_sides(top:, right:, bottom:, left:), padding: gd_sides(top: a, right: b, bottom: c, left: d))
 	return gd_pack_units(a: edges.first, b: edges.second)
 
-fn gd_probe_reply(code: i32) -> LaResolvedLength:
-	if code==-1: return gd_none()
-	if code==-2: return LaResolvedLength(ok: false, diagnostic: LA_UNIT_DIAGNOSTIC_NEEDS_INTRINSIC_SIZE, value: LaOptionalUnit(present: false, raw: 0))
-	return gd_some(code)
+// Each reply has a separate status nibble. Every raw i32 is a valid size.
+fn gd_probe_reply(status: u32, raw: i32) -> LaResolvedLength:
+	if status==0: return gd_none()
+	if status==1: return gd_some(raw)
+	return gd_error(status-2)
 
 @export_abi
-fn gd_fit_bits(clamp, pref, low, high, sizing: u32, edges, gutter, offer, a, b, pref_raw, low_raw, high_raw: i32) -> u64:
+fn gd_fit_bits(clamp, pref, low, high, sizing: u32, edges, gutter, offer, a, b: i32, status: u32, pref_raw, low_raw, high_raw: i32) -> u64:
 	let minimum=gd_probe_length(low)
 	let maximum=gd_probe_length(high)
-	let min_reply=gd_probe_reply(low_raw)
-	let max_reply=gd_probe_reply(high_raw)
+	let min_reply=gd_probe_reply(status: (status>>4)&15, raw: low_raw)
+	let max_reply=gd_probe_reply(status: (status>>8)&15, raw: high_raw)
 	var value=gd_none()
 	if clamp!=0:
 		value=gd_clamp_stretch(minimum:, maximum:, min_reply:, max_reply:, sizing:, edges:, gutter:, size: offer)
 	else:
-		value=gd_resolve_fit_inline_width(preferred: gd_probe_length(pref), minimum:, maximum:, pref_reply: gd_probe_reply(pref_raw), min_reply:, max_reply:, sizing:, edges:, gutter:, offer:, sizes: LaMinMaxSizes(min_content: a, max_content: b))
+		value=gd_resolve_fit_inline_width(preferred: gd_probe_length(pref), minimum:, maximum:, pref_reply: gd_probe_reply(status: status&15, raw: pref_raw), min_reply:, max_reply:, sizing:, edges:, gutter:, offer:, sizes: LaMinMaxSizes(min_content: a, max_content: b))
 	if not value.ok: return (as_u64(1)<<32)|as_u64(value.diagnostic)
 	return as_u64(as_u32(value.value.raw))
 
@@ -216,3 +226,12 @@ fn gd_natural_bytes(depth, budget, words: u32, data: Slice[u8]) -> u32:
 	let result=gd_natural_walk(nodes: nodes.as_slice().take(words), rows: rows.as_slice().take(n), root: 0, depth:, budget:, check_hint: false)
 	if gd_natural_grid_item(nodes: nodes.as_slice().take(words), rows: rows.as_slice().take(n), root: 0): return result|65536
 	return result
+
+@export_abi
+fn gd_stretch_bits(mode, direction: u32) -> u64:
+	facets fuel
+	let basis=LaOptionalUnit(present: true, raw: LU_MAX-10)
+	let margins=gd_sides(top: -64, right: 64, bottom: 64, left: -64)
+	let r=gd_resolve_box_value(value: gd_probe_length(4), basis:, calc: gd_none(), writing: LaWriting(mode:, direction:), axis: 0, edges: 0, margins:, margin_status: gd_none())
+	if not r.ok or not r.value.present: return 0
+	return as_u64(r.value.raw)

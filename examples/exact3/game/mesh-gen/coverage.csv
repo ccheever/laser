@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/mesh-gen/src/lib.rs,874,src,partial,2,mesh.lsrk,linear_rgba only
-game/mesh-gen/tests/primitives.rs,292,test,untouched,0,,Interface only
+game/mesh-gen/src/lib.rs,874,src,complete,3,mesh.lsrk solids.lsrk foliage.lsrk compose.lsrk,K builder and import sizing. Host supplies 3D grid and callback results
+game/mesh-gen/tests/primitives.rs,292,test,replayed,3,oracle/vectors.rs,All fixture inputs and unmodified overlay plus Storm

@@ -1,0 +1,28 @@
+"""Expose private functions verbatim to the vector driver, leaving the tree untouched."""
+import re
+from pathlib import Path
+
+def prepare(tree,work):
+    src=tree/'contract/lower/src'
+    def read(name):return (src/(name+'.rs')).read_text()
+    def items(name,*items):
+        text=read(name)
+        return '\n'.join(re.search(r'(?ms)^(?:pub(?:\(crate\))? )?(?:fn|enum) '+item+r'\b.*?^}',text)[0] for item in items)
+    def inputs(name):
+        text=read(name).split('#[cfg(test)]')[-1]
+        text=re.sub(r'(?m)^\s*//.*$', '', text)
+        text=text.replace("""'"'""","'q'")
+        return re.findall(r'"(?:[^"\\]|\\.)*"',text)
+    def emit(name,code):
+        (work/(name+'.rs')).write_text(code+'\n')
+    emit('word', 'use contract_lower::params::PREFIX;\n'+items('params/rewrite','found','written')+
+         '\n'+re.search(r'(?ms)^struct At .*?^};',read('params/rewrite'))[0]+
+         '\nuse contract_syntax::Span;'+
+         '\nconst INPUTS:&[&str]=&['+','.join(inputs('params/rewrite'))+'];')
+    emit('timing',items('motion','row','text','layout_property_refusal')+
+         '\nconst INPUTS:&[&str]=&['+','.join(inputs('motion'))+'];')
+    emit('vars','use contract_syntax::TemplatePart;\n'+items('var_tokens','completed','Why','Found','call_name','host_property','reads_owner','calls','close','text')+
+         '\nconst INPUTS:&[&str]=&['+','.join(inputs('var_tokens'))+'];')
+    emit('scale', '''use exact_kernel_style::style::{scale,metrics::Column};
+    struct LowerCx { scale_declared: Vec<String> }
+    '''+items('scale','declare','values','px','sizes'))

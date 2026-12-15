@@ -46,22 +46,23 @@ def exercise(buf):
     return test(code, cases, "geometry")
 
 
-def library():
-    folder = OUT / "geoabi"
+def library(extra="", dest="geoabi"):
+    folder = OUT / dest
     folder.mkdir(exist_ok=True)
-    body = source() + Path("core/alignment.lsrk").read_text() + "\n"
+    body = Path("vendor/base/libm/integral.lsrk").read_text() + "\n" + source() + Path("core/alignment.lsrk").read_text() + "\n"
     body += "\n".join(s for s in Path("core/distribution.lsrk").read_text().splitlines()
                        if not s.startswith('from "')) + "\n"
+    body += extra
     (folder / "flex.lsrk").write_text(body)
     import hashlib
     evidence = {"sha256": hashlib.sha256(body.encode()).hexdigest(), "targets": {}}
     for target in ("native64", "wasm32"):
         args = ["flex.lsrk", "--lean", "--target="+target, "--json"]
-        verified = json.loads(run(LASER, "verify", *args, cwd=folder, log="geo-"+target+"-verify.json").stdout)
+        verified = json.loads(run(LASER, "verify", *args, cwd=folder, log=dest+"-"+target+"-verify.json").stdout)
         assert verified["ok"] and verified["lean_certify_ok"]
         flags = ["--emit-abi", "."] if target == "native64" else []
         build = json.loads(run(LASER, "build", *args, "--release", *flags, cwd=folder,
-                               log="geo-"+target+"-build.json").stdout)
+                               log=dest+"-"+target+"-build.json").stdout)
         assert build["ok"]
         approved = verified["lean_approved_sites"]
         total = verified["lean_total_sites"]
@@ -92,21 +93,21 @@ SEEDS = [
     ("s.length==0: return 0", "s.length==0: return 1"),
     ("rows[s.head+live]=node", "rows[s.head+live]=0"),
     ("need=hint", "need=8"),
-    ("live>n/2", "live>n"),
+    ("live<=n/2", "live<=n"),
     ("dst.len<=rows.len", "dst.len<rows.len"),
     ("dst[i]=rows[s.head+i]", "dst[i]=rows[i]"),
     ("or s.length>rows.len-s.head: return false", "or s.length>=rows.len-s.head: return false"),
     ("rows[i]=rows[s.head+i]", "rows[i]=rows[i]"),
     ("or dst.len==0", "or dst.len>0"),
-    ("tag==LA_LENGTH_VALUE_PERCENT:", "tag==99:"),
-    ("if not has and not edge: return none", "if not has and edge: return none"),
-    ("if word>=calc.len/7: return nan", "if word>=calc.len/7: return none"),
-    ("if (word&0x7fffffff)>=0x7f800000: return nan","if (word&0x7fffffff)>=0x7f800000: return none"),
+    ("if value.tag==LA_LENGTH_VALUE_PERCENT:", "if value.tag==99:"),
+    ("and not basis.present:\n\t\toffer=", "and basis.present:\n\t\toffer="),
+    ("word>=rows.len/7: return invalid", "word>=rows.len/7: return none"),
+    ("if (word&0x7fffffff)>=0x7f800000: return invalid","if (word&0x7fffffff)>=0x7f800000: return none"),
     ("diagnostic: LU_NEEDS_INTRINSIC","diagnostic: LU_NAN_INPUT"),
-    ("if not fx_has(mask: d[12], axis: i)", "if fx_has(mask: d[12], axis: i)"),
-    ("if not pad.ok: return pad.diagnostic","if not pad.ok: return 0"),
-    ("if reserve: gutter[side]", "if not reserve: gutter[side]"),
-    ("if d[2]==LA_BOX_SIZING_CONTENT_BOX", "if d[2]!=LA_BOX_SIZING_CONTENT_BOX"),
+    ("trimmed: as_u8(d[12])", "trimmed: as_u8(d[12]^15)"),
+    ("if pad.diagnostic!=0: return pad.diagnostic","if pad.diagnostic!=0: return 0"),
+    ("if d[13]!=0: inset=", "if d[13]==0: inset="),
+    ("sizing: d[2], length: r.value.raw", "sizing: d[2]^1, length: r.value.raw"),
     ("if not r.ok: return r.diagnostic","if not r.ok: return 0"),
     ("if (d[93]&bit)!=0", "if (d[93]&bit)==0"),
     ("and (kw or bounds): continue", "and (kw and bounds): continue"),

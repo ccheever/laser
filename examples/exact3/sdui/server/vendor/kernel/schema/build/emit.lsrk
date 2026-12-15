@@ -1,0 +1,32 @@
+// Escape at signs so schema prose cannot become a Laser reference
+// annotation. Quote and backslash also need escapes in the byte literal.
+@export_abi
+fn sc_source(rom: Slice[u8], digest: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let hex=b"0123456789abcdef"
+	var n=sc_copy(edit dst:,pos:0,s:b"const SC_ROM: Slice[u8]=b\x22")
+	for i in 0..<rom.len:
+		let c=rom[i]
+		if c>=32 and c<127 and c!=34 and c!=64 and c!=92:
+			n=sc_byte(edit dst:,pos:n,c:)
+		else:
+			n=sc_copy(edit dst:,pos:n,s:b"\x5cx")
+			n=sc_byte(edit dst:,pos:n,c:hex[as_u32(c)>>4])
+			n=sc_byte(edit dst:,pos:n,c:hex[as_u32(c)&15])
+		if n==SC_SHORT: return n
+	n=sc_copy(edit dst:,pos:n,s:b"\x22\x0aconst SC_DIGEST: u64=")
+	if n==SC_SHORT: return n
+	let size=base_digits(bits:digest,is_signed:false,edit dst:dst.tail_mut(n))
+	if size<0 or as_u32(size)>=SC_SHORT-n: return SC_SHORT
+	return sc_byte(edit dst:,pos:n+as_u32(size),c:10)
+
+@export_abi
+fn test_sc_source() -> bool:
+	facets fuel
+	let raw=b" A@\x22\x5c\x7e\x7f\xff\x00"
+	let expected=b"const SC_ROM: Slice[u8]=b\x22 A\x5cx40\x5cx22\x5cx5c~\x5cx7f\x5cxff\x5cx00\x22\x0aconst SC_DIGEST: u64=42\x0a"
+	var dst: FixedArray[u8,128]=fixed_new()
+	for i in 0..<expected.len:
+		if sc_source(rom:raw,digest:42,edit dst:dst.as_mut_slice().tail_mut(128-i))!=SC_SHORT: return false
+	let size=sc_source(rom:raw,digest:42,edit dst:dst.as_mut_slice().tail_mut(128-expected.len))
+	return size==expected.len and sc_eq(a:dst.as_slice().tail(128-expected.len),b:expected)

@@ -1,14 +1,15 @@
 mod k {
     include!(env!("PORT_ABI"));
 }
-use exact_game_audio::{encode, Audio, AudioKind, Commands, Ledger, Stream};
-use exact_game_core::{Revision, Sim, Tick};
+use exact_game_audio::{encode, Audio, AudioCommand, AudioKind, Batch, Commands, Ledger, VoiceKey};
+use exact_game_core::{Entity, Revision, Sim, Tick};
 use exact_game_session::{Entry, Reader, Unread};
 pub struct Sound {
     readers: [Reader; 1],
     bank: Vec<u8>,
     state: [u64; 10],
-    stream: Option<Stream>,
+    stream: [u64; 9],
+    places: Vec<u64>,
     pub output: Vec<u8>,
     pub counts: [u64; 6],
     pub ledger: Ledger,
@@ -22,14 +23,15 @@ impl Sound {
             readers: [reader],
             bank: audio.encode(),
             state,
-            stream: None,
+            stream: [0; 9],
+            places: Vec::new(),
             output: vec![],
             counts,
             ledger: Ledger::new(),
         }
     }
     pub fn reader(&self) -> &Reader {
-        &self.readers[k::snd_reader(&self.state).unwrap() as usize]
+        &self.readers[usize::try_from(k::snd_reader(&self.state).unwrap()).unwrap()]
     }
     pub fn sounds(&mut self) {
         self.output.resize(self.bank.len(), 0);
@@ -41,7 +43,7 @@ impl Sound {
     }
     pub fn close(&mut self) {
         if k::snd_close(&mut self.state).unwrap() {
-            self.stream = None;
+            self.places = Vec::new();
         }
     }
     pub fn take(&mut self, sim: &Sim, unread: Unread<'_>) {
@@ -57,12 +59,8 @@ impl Sound {
         .unwrap()
             == 2
         {
-            self.stream = Some(Stream::begin(
-                self.counts[1],
-                Tick(s[8]),
-                s[1] as u32,
-                s[9] as u32,
-            ));
+            k::snd_begin(s, &self.counts, &mut self.stream).unwrap();
+            self.places = Vec::new();
             self.ledger.clear();
         }
         let delivery = |now| {
@@ -77,8 +75,8 @@ impl Sound {
         if !k::snd_accept(
             s,
             &mut self.counts,
-            delivery(false).len() as u64,
-            plays.len() as u64,
+            u64::try_from(delivery(false).len()).unwrap(),
+            u64::try_from(plays.len()).unwrap(),
             sim.is_paused(),
         )
         .unwrap()
@@ -95,10 +93,17 @@ impl Sound {
             }
         }
         let read = sim.world();
-        let stream = self.stream.as_mut().unwrap();
+        let placed: Vec<_> = self
+            .places
+            .iter()
+            .map(|&id| Entity {
+                index: (id >> 32) as u32,
+                generation: id as u32,
+            })
+            .collect();
         let mut groups = [
             Commands::from_looks(sim.looks(), s[6], &read),
-            Commands::from_poses(sim.looks(), Revision(s[7]), &read, stream.placed()),
+            Commands::from_poses(sim.looks(), Revision(s[7]), &read, &placed),
             plays,
         ];
         let order = k::snd_finish(
@@ -110,12 +115,59 @@ impl Sound {
         )
         .unwrap()
         .to_le_bytes();
-        self.output = encode(
-            &stream.batch(
-                order[..3]
-                    .iter()
-                    .flat_map(|&i| std::mem::take(&mut groups[i as usize])),
-            ),
-        );
+        let mut commands: Vec<_> = order[..3]
+            .iter()
+            .flat_map(|&i| std::mem::take(&mut groups[i as usize]))
+            .collect();
+        let mut room = [0; 2];
+        assert!(k::snd_room(&self.stream, commands.len().try_into().unwrap(), &mut room).unwrap());
+        self.places.resize(usize::try_from(room[0]).unwrap(), 0);
+        let mut undo = vec![0; usize::try_from(room[1]).unwrap()];
+        let mut rows = vec![0; commands.len() * 32];
+        for (row, cmd) in rows.chunks_exact_mut(32).zip(&commands) {
+            let (tag, key, placed) = match cmd.kind {
+                AudioKind::Start { key, voice } => (1, Some(key), voice.place.is_some()),
+                AudioKind::Change { key, voice } => (2, Some(key), voice.place.is_some()),
+                AudioKind::Stop { key } => (3, Some(key), false),
+                AudioKind::Rebuild => (4, None, false),
+                _ => (0, None, false),
+            };
+            row[2] = tag;
+            match key {
+                Some(VoiceKey::Entity(e)) => {
+                    row[4] = u64::from(e.index) << 32 | u64::from(e.generation)
+                }
+                Some(VoiceKey::Instance(id)) => {
+                    row[3] = 1;
+                    row[4] = id;
+                }
+                None => {}
+            }
+            row[23] = placed as u64;
+        }
+        let mut h = [0; 5];
+        let mut prefix = [0; 32];
+        match k::snd_batch(
+            &mut self.stream,
+            &mut self.places,
+            &mut undo,
+            &rows,
+            &mut h,
+            &mut prefix,
+        )
+        .unwrap()
+        {
+            0 => {}
+            1 => commands.insert(0, AudioCommand::at(Tick(prefix[0]), AudioKind::History)),
+            _ => panic!("insufficient stream backing"),
+        }
+        self.places.truncate(usize::try_from(self.stream[6]).unwrap());
+        self.output = encode(&Batch {
+            history: h[0],
+            rate: u32::try_from(h[2]).unwrap(),
+            hz: u32::try_from(h[3]).unwrap(),
+            first: h[4],
+            commands,
+        });
     }
 }

@@ -1,3 +1,10 @@
+ply_slots(n: 0, status: 0, dropped: 0)
+ply_slots(n: 1, status: 0, dropped: 0)
+ply_slots(n: 1024, status: 0, dropped: 0)
+ply_slots(n: 1025, status: 3, dropped: 1)
+ply_slots(n: 1026, status: 3, dropped: 1)
+ply_slots(n: 1027, status: 0, dropped: 0)
+ply_slots(n: 4294967295, status: 0, dropped: 0)
 ply_check_queue(step: 0, status: 1, count: 0, dropped: 0)
 ply_check_queue(step: 1, status: 2, count: 0, dropped: 0)
 ply_check_queue(step: 2, status: 0, count: 1, dropped: 0)
@@ -79,6 +86,11 @@ ply_generation(current: 1, expected: 0)==false
 ply_generation(current: 1, expected: 1)==true
 ply_generation(current: 1, expected: 2)==false
 ply_generation(current: 1, expected: 4294967295)==false
+gd_variant_fingerprint(name: b"\x77\x61\x6c\x6b", variant: b"\x66\x61\x73\x74")==12789552131784245162
+gd_variant_fingerprint(name: b"", variant: b"")==584920427866486677
+gd_variant_fingerprint(name: b"\xe9\x9f\xb3", variant: b"\xf0\x9f\x8e\xb5")==72386556240020406
+gd_variant_fingerprint(name: b"\x80", variant: b"\x6f\x6b")==0
+gd_variant_fingerprint(name: b"\x6f\x6b", variant: b"\xf0\x9f")==0
 gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"", rounds: 1), rounds: 1, final_rounds: 3)==16501002790452005359
 gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"\x70\x6c\x61\x79\x65\x72", rounds: 1), rounds: 1, final_rounds: 3)==17356386228325974414
 gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"\xe9\x9f\xb3\xf0\x9f\x8e\xb5", rounds: 1), rounds: 1, final_rounds: 3)==1375056978991535114

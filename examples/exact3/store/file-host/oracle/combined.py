@@ -22,9 +22,23 @@ def groups():
         table = csv.DictReader(stream, delimiter="\t")
         assert table.fieldnames == ["group", "paths", "needs", "ready", "state"]
         entries = list(table)
-    with open("coverage.csv") as stream:
-        ledger = list(csv.DictReader(stream))
-    assert len(ledger) == 110
+    # The lead carries core and as-yet unclaimed paths. Retire a pending
+    # row when the corresponding writer publishes its own ledger.
+    ledger = []
+    for g in [None, *entries]:
+        if g:
+            assert re.fullmatch("[a-z0-9_]+", g["group"])
+        path = Path(g["group"], "coverage.csv") if g else Path("coverage.csv")
+        if g and not path.exists():
+            continue
+        with path.open() as stream:
+            table = csv.DictReader(stream)
+            assert table.fieldnames == "rust_path rust_lines kind status rung k_paths notes".split(), path
+            for row in table:
+                if g:
+                    assert row["rust_path"] in g["paths"].split(","), (path,row["rust_path"])
+                ledger.append(row)
+    assert len(ledger) == 110, f"expected 110 coverage rows, found {len(ledger)}"
     paths = {r["rust_path"]: int(r["rust_lines"]) for r in ledger}
     assert len(paths) == 110 and sum(paths.values()) == 50452
     order, assigned = [], []
@@ -97,10 +111,13 @@ def join(order, names):
         for p in group_files(g):
             if p not in files:
                 files.append(p)
+    # A later group can request the full provider of constants used in core.
+    # Keep relative order within each partition, with all providers first.
+    files.sort(key=lambda p: p.parts[0] != "vendor")
     info["sources"] = list(map(str,files))
     blocks = []
     # Core borrows just the constants unless another provider needs a whole module.
-    for f in ["vendor/web/types.lsrk","vendor/api/api.lsrk"]:
+    for f in ["vendor/web/types.lsrk","vendor/api/store.lsrk"]:
         if Path(f) not in files:
             blocks.extend(line for line in Path(f).read_text().splitlines() if line.startswith("const "))
     offsets = {}
@@ -165,6 +182,7 @@ def group_check(g):
 
 def combined(build_only):
     order = groups()
+    (work/"lines.json").unlink(missing_ok=True)
     errors = []
     try:
         join(order, records())
@@ -172,7 +190,8 @@ def combined(build_only):
         context = ""
         if (work/"lines.json").exists():
             lines = json.loads((work/"lines.json").read_text())
-            for at in re.findall(r"(?:K line |: line )(\d+)", str(e)):
+            sites = re.findall(r"(?:K line |: line |Error line |joined\.lsrk:)(\d+)",str(e))
+            for at in dict.fromkeys(sites):
                 for file,(lo,hi) in lines.items():
                     if lo<=int(at)<=hi:
                         context += f"{file}:{int(at)-lo+1} "

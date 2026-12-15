@@ -4,6 +4,7 @@ import collections
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -32,6 +33,17 @@ index = {r['rust_path']: r for r in rows}
 assert len(rows) == len(index) == 166 and sum(int(r['rust_lines']) for r in rows) == 55081
 checks = json.loads((g / 'evidence.json').read_text())
 base = set(checks['rungs']['3']['files'])
+allowed = {checks['compiler_pin']}
+if args.groups:
+    # While an update is rolling out, compare each independently recorded
+    # group against either the last combined pin or the current pin.
+    if 'KPORT' in os.environ and (Path(os.environ['KPORT']) / 'compiler-pin').is_file():
+        allowed.add((Path(os.environ['KPORT']) / 'compiler-pin').read_text().strip())
+    else:
+        for key in ('K_PIN', 'LASER_PIN', 'COMPILER_PIN'):
+            if os.environ.get(key):
+                allowed.add(os.environ[key])
+                break
 receipts = checks['joined'].get('group_receipts', {})
 for plan in read(g / 'GROUPS.tsv', '\t'):
     group = plan['group']
@@ -41,22 +53,44 @@ for plan in read(g / 'GROUPS.tsv', '\t'):
     claims = read(ledger)
     owned = set(plan['paths'].split(','))
     assert len(claims) == len(owned) and {r['rust_path'] for r in claims} == owned, group
-    raw = (g / group / 'evidence.json').read_bytes()
+    # Every file at this pin ends with a newline. The assignment counts
+    # the terminal empty string, wc -l does not. Reject mixed conventions.
+    delta = {int(index[c['rust_path']]['rust_lines']) - int(c['rust_lines']) for c in claims}
+    assert delta in ({0}, {1}), (group, delta)
+    if delta == {1}:
+        print(group, 'uses newline counts. Keeping the assignment counts.', file=sys.stderr)
+    for c in claims:
+        row = index[c['rust_path']]
+        assert row['kind'] == c['kind'], c['rust_path']
+        if os.environ.get('RUST_TREE'):
+            source = (Path(os.environ['RUST_TREE']) / c['rust_path']).read_bytes()
+            assert source.endswith(b'\n') and source.count(b'\n')+1 == int(row['rust_lines']), c['rust_path']
+    receipt = g / group / 'evidence.json'
+    if not receipt.exists():
+        # Planning-only groups have no executable claims yet.
+        assert not (g / group / 'check.sh').exists(), group
+        assert all(c['status'] == 'untouched' and c['rung'] == '0' and not c['k_paths']
+                   and index[c['rust_path']]['status'] == 'untouched' for c in claims), group
+        continue
+    raw = receipt.read_bytes()
     recorded = receipts.get(group, {})
-    if hashlib.sha256(raw).hexdigest() != recorded.get('sha256'):
-        if not args.groups:
-            raise ValueError(f'{group} has no matching combined receipt')
-        print(group, 'individual receipt only', file=sys.stderr)
+    matched = hashlib.sha256(raw).hexdigest() == recorded.get('sha256')
+    if not matched and not args.groups:
+        raise ValueError(f'{group} has no matching combined receipt')
     proof = json.loads(raw)
     if group == 'world':
-        level_two = {r['rust_path'] for r in claims if r['rung'] == '2'}
-        assert level_two == set(proof['rungs']['2']['files']), group
-    for pin in ('compiler', 'exact3'):
-        assert proof.get(pin + '_pin', proof.get(pin)) == checks[pin + '_pin'], (group, pin)
+        for level in (2, 3):
+            claimed = {r['rust_path'] for r in claims if int(r['rung']) >= level}
+            covered = proof['rungs'].get(str(level), {}).get('files', [])
+            assert claimed == set(covered), (group, level, claimed ^ set(covered))
+    compiler = proof.get('compiler_pin', proof.get('compiler'))
+    assert compiler in allowed, (group, compiler)
+    assert proof.get('exact3_pin', proof.get('exact3', proof.get('rust'))) == checks['exact3_pin'], group
+    if not matched:
+        print(group, 'individual receipt only at', compiler, file=sys.stderr)
     for claim in claims:
         path = claim['rust_path']
         row = index[path]
-        assert claim['rust_lines'] == row['rust_lines'] and claim['kind'] == row['kind'], path
         if path in base and row['status'] == 'complete':
             continue
         level = claim['rung']

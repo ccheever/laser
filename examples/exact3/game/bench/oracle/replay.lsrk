@@ -19,7 +19,7 @@ fn gb_replay_cells(data: Slice[u8]) -> bool:
 			if gb_param(cell: i, which: j)!=data.read_u32_le(at): return false
 			at+=4
 		i+=1
-	return i==gb_cells()
+	return i==gb_cells() and gb_param(cell: i, which: 0)==4294967295
 
 fn gb_replay_copies(data: Slice[u8]) -> bool:
 	facets fuel
@@ -29,7 +29,7 @@ fn gb_replay_copies(data: Slice[u8]) -> bool:
 		let d=data.tail(i)
 		i+=44
 		let law=gb_copy_law(entities: d.read_u32_le(0), rows: d.read_u32_le(12), percent: d.read_u32_le(4), clustered: d[8]!=0, capture: d[16]!=0)
-		if law.pages!=d.read_u64_le(20) or law.copied!=d.read_u64_le(28) or law.hashed!=d.read_u64_le(36): return false
+		if law.status!=0 or law.pages!=d.read_u64_le(20) or law.copied!=d.read_u64_le(28) or law.hashed!=d.read_u64_le(36): return false
 	return data.len%44==0
 
 fn gb_replay_joins(data: Slice[u8]) -> bool:
@@ -40,7 +40,7 @@ fn gb_replay_joins(data: Slice[u8]) -> bool:
 		let d=data.tail(i)
 		i+=36
 		let law=gb_join_law(entities: d.read_u32_le(0), rows: d.read_u32_le(4), one_in: d.read_u32_le(8))
-		if law.pages!=d.read_u64_le(28) or law.matched!=d.read_u64_le(12) or law.words!=d.read_u64_le(20): return false
+		if law.status!=0 or law.pages!=d.read_u64_le(28) or law.matched!=d.read_u64_le(12) or law.words!=d.read_u64_le(20): return false
 	return data.len%36==0
 
 fn gb_replay_hier(data: Slice[u8]) -> bool:
@@ -65,8 +65,8 @@ fn gb_replay_packed(data: Slice[u8]) -> bool:
 	let x=a.as_slice().take(n)
 	let y=b.as_slice().take(n)
 	let total=gb_read_packed(a: x, b: y, c: c.as_slice().take(n))
-	if f32_to_bits(total)!=data.read_u32_le(0): return false
-	if not gb_write_packed(a: x, b: y, edit c: c.as_mut_slice()): return false
+	if total.status!=0 or f32_to_bits(total.total)!=data.read_u32_le(0): return false
+	if gb_write_packed(a: x, b: y, edit c: c.as_mut_slice())!=0: return false
 	for i in 0..<n:
 		if f32_to_bits(c.at(i))!=data.read_u32_le(12+i*12): return false
 	return true
@@ -138,10 +138,19 @@ fn gb_replay_query(data: Slice[u8]) -> bool:
 
 fn gb_replay_timer(data: Slice[u8]) -> bool:
 	facets fuel
+	if gb_size(2)!=0 or gb_size(4294967295)!=0: return false
+	var samples: FixedArray[f64, 4]=fixed_new()
+	samples[0]=4.0
+	samples[1]=1.0
+	samples[2]=8.0
+	samples[3]=9.0
+	if gb_least(samples.as_slice())!=1.0: return false
+	if f64_to_bits(gb_least(samples.as_slice().take(0)))!=0x7ff0000000000000: return false
 	var at: u32=0
 	while at<data.len:
 		let n=data.read_u32_le(at)
 		var t=gb_time(n)
+		if t.remaining!=n or f64_to_bits(t.best)!=0x7ff0000000000000: return false
 		var calls: u32=0
 		while t.remaining>0:
 			if calls>=n: return false
@@ -150,14 +159,159 @@ fn gb_replay_timer(data: Slice[u8]) -> bool:
 		if calls!=data.read_u32_le(at+4): return false
 		if (f64_to_bits(t.best)==0x7ff0000000000000)!=(data.read_u32_le(at+8)!=0): return false
 		if n!=0 and t.best!=1.0: return false
+		let finished=gb_elapsed(timer: t, ns: 0.0)
+		if finished.remaining!=0 or finished.best!=t.best: return false
 		at+=12
 	return true
 
 fn gb_replay_verdict(data: Slice[u8]) -> bool:
 	facets fuel
+	if gb_bar(rows: 512, one_in: 1, writes: false)!=1.5: return false
+	if gb_bar(rows: 512, one_in: 4, writes: false)!=2.5: return false
+	if gb_bar(rows: 512, one_in: 20, writes: false)!=0.0: return false
+	if gb_bar(rows: 512, one_in: 1, writes: true)!=0.0: return false
+	if gb_bar(rows: 64, one_in: 4, writes: false)!=0.0: return false
+	if gb_added(tick: 1500000.0, base: 2000000.0)!= -0.5: return false
+	if gb_dearer(narrow: 5.0, wide: 4.0)!=25.0: return false
 	var at: u32=0
 	while at<data.len:
 		let met=gb_met(reading: f64_from_bits(data.read_u64_le(at)), bar: f64_from_bits(data.read_u64_le(at+8)))
 		if met!=(data[at+16]!=0): return false
 		at+=17
+	return true
+
+fn gb_trial_time(j: u32) -> f64:
+	if j==3: return 32.0
+	if j==34: return 1.0
+	if j==32 or j==63: return 90.0
+	return u32_to_f64(64-j)
+
+fn gb_replay_forests(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		let entities=data.read_u32_le(at)
+		let trees=data[at+4]!=0
+		let leaves=data[at+5]!=0
+		let n=data.read_u32_le(at+6)
+		at+=10
+		for i in 0..<n:
+			let op=gb_forest(index: i, entities:, trees:, leaves:)
+			if not op.valid or op.mover!=(data[at+4]!=0): return false
+			let parent=data.read_u32_le(at)
+			if gb_parent(index: i, trees:)!=parent: return false
+			if i%10==1 or i%10==4 or i%10==7:
+				if op.parent!=4294967295: return false
+				let last=gb_forest(index: i+2, entities:, trees:, leaves:)
+				if trees and last.close!=i: return false
+				if not trees and last.close!=4294967295: return false
+			else:
+				if op.parent!=parent: return false
+			var y: f32=0.0
+			if op.mover:
+				for j in 0..<3:
+					y=gb_translate(y)
+			if f32_to_bits(op.x)!=data.read_u32_le(at+5) or f32_to_bits(y)!=data.read_u32_le(at+9): return false
+			if f32_to_bits(op.z)!=data.read_u32_le(at+13) or f32_to_bits(op.w)!=data.read_u32_le(at+17): return false
+			at+=21
+		let invalid=gb_forest(index: n, entities:, trees:, leaves:)
+		if invalid.valid or invalid.mover: return false
+	for k in 0..<2:
+		var s=gb_profile(entities: 100, trees: true, leaves: false)
+		for j in 0..<64:
+			if j==0 and (s.op!=1 or s.steps!=2): return false
+			if j==1 and (s.op!=2 or s.steps!=0): return false
+			if j==2 and (s.op!=3 or s.steps!=1): return false
+			if j>=3 and j<33 and (s.op!=4 or s.steps!=1 or s.remaining!=33-j): return false
+			if j==33 and (s.op!=5 or s.steps!=0): return false
+			if j>33 and (s.op!=6 or s.steps!=1000 or s.remaining!=64-j): return false
+			s=gb_measured(state: s, counted: k==1, propagated: 8, elapsed: gb_trial_time(j))
+		if gb_measured(state: s, counted: false, propagated: 0, elapsed: 0.0).op!=0: return false
+		if s.op!=0 or s.tick!=32.0 or s.idle!=0.001: return false
+		if (k==0 and s.rows!=10) or (k==1 and s.rows!=8): return false
+	return at==data.len
+
+fn gb_replay_refusals(data: Slice[u8]) -> bool:
+	facets fuel
+	let copy=gb_copy_law(entities: 25000, rows: 0, percent: 1, clustered: true, capture: false)
+	if copy.status!=as_u32(data[0]): return false
+	for i in 0..<2:
+		let law=gb_join_law(entities: i, rows: 0, one_in: 1)
+		if law.status!=as_u32(data[1+i]): return false
+	var a: FixedArray[f32, 3]=fixed_new()
+	var b: FixedArray[f32, 3]=fixed_new()
+	var c: FixedArray[f32, 3]=fixed_new()
+	var at: u32=3
+	while at<data.len:
+		let na=as_u32(data[at])
+		let nb=as_u32(data[at+1])
+		let nc=as_u32(data[at+2])
+		for i in 0..<3:
+			a[i]=2.0
+			b[i]=1.0
+			c[i]=1.0
+		let x=a.as_slice().take(na)
+		let y=b.as_slice().take(nb)
+		let r=gb_read_packed(a: x, b: y, c: c.as_slice().take(nc))
+		let w=gb_write_packed(a: x, b: y, edit c: c.as_mut_slice().tail_mut(3-nc))
+		if (r.status!=0)!=(data[at+3]!=0) or (w!=0)!=(data[at+4]!=0): return false
+		if r.status!=w: return false
+		if w!=0 and ((nb<=nc and w!=1) or (nc<nb and w!=2)): return false
+		if w==0 and f32_to_bits(r.total)!=data.read_u32_le(at+5): return false
+		at+=9
+		for i in 0..<nc:
+			if f32_to_bits(c.at(3-nc+i))!=data.read_u32_le(at): return false
+			at+=4
+	return at==data.len and gb_check_storage()
+
+// These checks exercise caller misuse that cannot be supplied through the
+// safe Rust world's typed buffers.
+fn gb_check_storage() -> bool:
+	facets fuel
+	if gb_capture(cadence: 0, held: 0)!=0 or gb_capture(cadence: 1, held: 0)!=3: return false
+	if gb_capture(cadence: 2, held: 7)!=2 or gb_capture(cadence: 2, held: 8)!=6: return false
+	var saved: FixedArray[u64, 1]=fixed_new()
+	var counts: FixedArray[u32, 1]=fixed_new()
+	if gb_note(index: 0, rows: 0, edit saved: saved.as_mut_slice(), edit count: counts.as_mut_slice())!=3: return false
+	if gb_note(index: 0, rows: 64, edit saved: saved.as_mut_slice().tail_mut(1), edit count: counts.as_mut_slice())!=3: return false
+	if gb_note(index: 0, rows: 64, edit saved: saved.as_mut_slice(), edit count: counts.as_mut_slice().tail_mut(1))!=3: return false
+	if counts[0]!=0 or saved[0]!=0: return false
+	var old: FixedArray[u64, 384]=fixed_new()
+	var log: FixedArray[u64, 496]=fixed_new()
+	var whole: FixedArray[u32, 1]=fixed_new()
+	var indices: FixedArray[u32, 16]=fixed_new()
+	for i in 0..<16: indices[i]=i
+	for k in 0..<9:
+		var n: u32=16
+		var word: u32=0
+		var page: u32=0
+		var short: u32=0
+		var room: u32=0
+		var limit: u32=384
+		if k==0: n=15
+		if k==1: limit=383
+		if k==2: word=1
+		if k==3: page=1
+		if k==4: short=490
+		if k==5: room=1
+		if k==6: short=1
+		let result=gb_journal(rows: 64, entities: n, indices: indices.as_slice(), source: old.as_slice().take(limit), edit saved: saved.as_mut_slice().tail_mut(word), edit counts: counts.as_mut_slice().tail_mut(page), edit log: log.as_mut_slice().tail_mut(short), edit whole: whole.as_mut_slice().tail_mut(room))
+		if k<4 and (result.status!=1 or result.logged!=0): return false
+		if (k==4 or k==6) and result.status!=2: return false
+		if k==5 and result.status!=3: return false
+		if k>=7 and (result.status!=0 or result.bytes!=3840): return false
+	var a: FixedArray[f32, 64]=fixed_new()
+	var b: FixedArray[f32, 64]=fixed_new()
+	var c: FixedArray[f32, 64]=fixed_new()
+	for i in 0..<5:
+		var bn: u32=64
+		var cn: u32=0
+		var rows: u32=64
+		var bits: u32=1
+		if i==0: rows=9
+		if i==1: bn=63
+		if i==2: cn=1
+		if i==3: bits=0
+		let q=gb_query(a: a.as_slice(), b: b.as_slice().take(bn), edit c: c.as_mut_slice().tail_mut(cn), presence: saved.as_slice().take(bits), rows:, writes: true)
+		if (q.status==1)!=(i<4): return false
 	return true

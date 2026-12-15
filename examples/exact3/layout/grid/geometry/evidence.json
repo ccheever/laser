@@ -1,15 +1,22 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     "$LASER build $WORK/geo.lsrk --lean --release --static-lib $WORK/abi/libgeo.a --emit-abi $WORK/abi --json",
+    "rustc --version",
+    "printenv GRID_COMPILER_COMMIT",
+    "printenv EXACT3_PIN",
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
     "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
     "$WORK/harvest",
+    "rustc --edition=2021 -O -Cpanic=abort --crate-type=rlib --crate-name=gd_native $WORK/abi/entry.rs -Lnative=$WORK/abi -lstatic=geo -o $WORK/libgd_native.rlib",
+    "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --extern=gd_native=$WORK/libgd_native.rlib -Ldependency=$WORK -o $WORK/forwarded",
+    "$WORK/forwarded",
     "$LASER test $WORK/cases.lsrk --json",
     "$LASER build $WORK/geo.lsrk --target=wasm32 --release --lean -o $WORK/geo.wasm",
     "node geometry/oracle/wasm.js $WORK/geo.wasm",
+    "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json",
@@ -57,19 +64,21 @@
   ],
   "rung3": "See ../evidence.json for integrated bypasses",
   "rung1": {
-    "approved": 672,
-    "residual": 126,
-    "source_sha256": "fa9271f6cdc434475cbe083cacd751d5d19d823eb8da4e3959a054449abcfd51"
+    "approved": 930,
+    "residual": 217,
+    "source_sha256": "5cc0d17bcaae02888adb0ac4218f6aa7a88cb02ff91651446daed37d2ca35b50"
   },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "adapter_rows": 3046,
   "rung2": {
-    "vectors": 9901,
+    "vectors": 10372,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 20,
-    "wasm": 9901,
+    "tests": 22,
+    "wasm": 10372,
     "rejected": [
       "as_self\tvalue==LA_ALIGN_ITEMS_FLEX_START\tvalue==LA_ALIGN_ITEMS_FLEX_END",
       "justify_content\tvalue==LA_JUSTIFY_CONTENT_FLEX_END\tvalue==LA_JUSTIFY_CONTENT_CENTER",
@@ -82,7 +91,7 @@
       "size_bits\treturn LaUnitPair(first: size.height, second: size.width)\treturn LaUnitPair(first: size.width, second: size.height)",
       "size_bits\treturn LaLayoutSize(width: size.second, height: size.first)\treturn LaLayoutSize(width: size.first, height: size.second)",
       "point_bits\twriting.mode==LA_WRITING_MODE_VERTICAL_RL: b=\twriting.mode==LA_WRITING_MODE_VERTICAL_LR: b=",
-      "rect_bits\tif b.width<=0 or b.height<=0\tif b.width<0 or b.height<=0",
+      "rect_bits\tif not la_has_scrollable_area(b): return a\tif b.width<0 or b.height<=0: return a",
       "rect_bits\tx: 0, y: 0, width: size.width\tx: 1, y: 0, width: size.width",
       "offset_bits\tif margins==0: return start\tif margins==1: return start",
       "offset_bits\tand free<0: return start\tand free>0: return start",
@@ -101,7 +110,7 @@
       "container_bits\tif code==LU_SATURATED: return LA_UNIT_DIAGNOSTIC_SATURATED\tif code==LU_SATURATED: return LA_UNIT_DIAGNOSTIC_ZERO_DENOMINATOR",
       "container_bits\tdraft.start_inline=i.first\tdraft.start_inline=i.second",
       "container_bits\tif sizing==LA_BOX_SIZING_BORDER_BOX and not content_box: return edges\tif sizing==LA_BOX_SIZING_CONTENT_BOX and not content_box: return edges",
-      "container_bits\tpx=lu_percent(basis: basis.raw\tpx=lu_percent(basis: 0",
+      "container_bits\tlet result=la_resolve_length(value:, basis:, table:\tlet result=la_resolve_length(value:, basis: LaOptionalUnit(present: basis.present, raw: 0), table:",
       "child_bits\tif orthogonal: return LaBasis(first: b\tif not orthogonal: return LaBasis(first: b",
       "child_bits\t(not replaced or measured)\t(not replaced and measured)",
       "child_bits\tif measure: count=1\tif not measure: count=1",
@@ -114,8 +123,9 @@
       "natural\tif level==0 or (display!=LA_DISPLAY_BLOCK\tif level==1 or (display!=LA_DISPLAY_BLOCK",
       "natural\tif (parent&2)==0 or not independent\tif (parent&2)!=0 or not independent",
       "natural\tif final_leaf: return (left<<1)|1\tif not final_leaf: return (left<<1)|1",
-      "natural\tif column and nodes[base+28]\tif not column and nodes[base+28]"
+      "natural\tif column and nodes[base+28]\tif not column and nodes[base+28]",
+      "stretch_bits\tif mode==LA_WRITING_MODE_SIDEWAYS_LR: mode=LA_WRITING_MODE_VERTICAL_LR\tif false: mode=LA_WRITING_MODE_VERTICAL_LR"
     ],
-    "vector_sha256": "10b914353ee7b4fc287590e074c0612f94918a135eed663b943f12f3b783f15e"
+    "vector_sha256": "7e06c4e7c44a19729dd1c486b922dd6871c223dd93ca83a6eb28d9b7048e6677"
   }
 }

@@ -59,7 +59,7 @@ def bench(ctx):
     private=p/"private.rs"
     private.write_text("".join(f'#[path="{p}/{m}.rs"] mod {m};\n' for m in MODULES))
     os.environ["CT_PORTED_SINK"]=str(private)
-    args=["--extern",f"contract_syntax={ctx.target}/libcontract_syntax.rlib",
+    args=["--extern",ctx.external("contract_syntax"),
           "--extern",f"ct_ffi={ctx.work}/libct_ffi.rlib"]
     ctx.compile_rust("observations_bench",*args)
     ctx.summarize("diagnostics-24",ctx.run("./observations_bench"),128)

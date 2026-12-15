@@ -1,6 +1,7 @@
 """Compile the lane's libraries and replay stock answers in scratch."""
 import csv
 import design
+from production import blob, library
 import hashlib
 import json
 import os
@@ -13,18 +14,39 @@ import struct
 import subprocess
 import sys
 
-lane = Path(os.environ["LANE_ROOT"])
 root = Path.cwd()
-work = lane / "scratch/forma"
-rust = lane / "rust"
+target_dir = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+work = target_dir / "forma-check"
+rust = Path(os.environ["RUST_TREE"]).resolve()
 laser = os.environ["LASER"]
 abi = work / "abi"
 oracle = root / "oracle"
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
-pin_file = Path(os.environ["KPORT"]) / "compiler-pin"
+identity = json.loads((oracle / "identity.json").read_text())
+
+
+def compiler_pin():
+    for key in ("K_PIN","LASER_PIN","COMPILER_PIN"):
+        if os.environ.get(key):
+            return os.environ[key]
+    if os.environ.get("KPORT"):
+        path = Path(os.environ["KPORT"]) / "compiler-pin"
+        if path.is_file():
+            return path.read_text().strip()
+    if tools() == identity["tool_sha256"]:
+        return identity["compiler_pin"]
+    return "sha256:" + hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+
+
+def tools():
+    return {k: hashlib.sha256(Path(os.environ[k]).read_bytes()).hexdigest()
+            for k in ("LASER", "LASER_LEAN_CHECK")}
+
+
+
 report = {
-    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler_pin": pin_file.read_text().strip(),
+    "rust_pin": identity["rust_pin"],
+    "compiler_pin": compiler_pin(), "tool_sha256": tools(),
     "rustc": subprocess.check_output(["rustc", "--version"], text=True).strip(),
     "host": platform.platform(), "crate_rung3": False, "failures": [],
     "rung1": {}, "rung2": {}, "wasm32": {}, "rung3": {"suites": {}},
@@ -38,7 +60,7 @@ def run(*args, cwd=root, reject=False, env=None):
         cmd = " ".join(f"{k}={shlex.quote(v)}" for k, v in env.items()) + " " + cmd
     if cwd != root:
         cmd = f"cd {cwd} && " + cmd
-    cmd = cmd.replace(laser, "$LASER").replace(str(lane), "$LANE_ROOT")
+    cmd = cmd.replace(sys.executable, "python3").replace(laser, "$LASER").replace(str(target_dir), "$CARGO_TARGET_DIR").replace(str(root), "$FORMA_ROOT")
     stage.setdefault("commands", []).append(cmd)
     p = subprocess.run(args, cwd=cwd, env=dict(os.environ, **(env or {})), text=True,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -58,7 +80,7 @@ def workspace(name):
     dst = work / name
     if dst.exists():
         shutil.rmtree(dst)
-    shutil.copytree(rust, dst, symlinks=True)
+    shutil.copytree(rust, dst, symlinks=True, ignore=shutil.ignore_patterns(".git", "target"))
     manifest = (rust / "Cargo.toml").read_text()
     members = ["forma", "contract/lower"]
     projected = '[workspace]\nresolver="2"\nmembers=' + json.dumps(members) + "\n"
@@ -113,11 +135,6 @@ def build(body):
     assert output["ok"] and output["verification_mode"] == "lean4"
 
 
-def blob(name, data):
-    encoded = "".join(f"\\x{b:02x}" for b in data)
-    return f'const FORMA_{name}: Slice[u8]=b"{encoded}"\n'
-
-
 def native_modules():
     directory = work / "native"
     for source in ["types.lsrk", "vendor/base/text.lsrk", "core/name.lsrk",
@@ -135,25 +152,6 @@ def native_modules():
     assert check["ok"]
     stage["native_modules"] = check["modules"]
     assert run(laser, "run", smoke, "--entry", "main", "--release").strip() == "0"
-
-
-def library():
-    # Link the exact UTF-8 functions without pulling in Unicode case tables.
-    text = Path("vendor/base/text.lsrk").read_text()
-    utf = text[text.index("@export_abi\npub fn base_scalar"):text.index("// Case data")]
-    schema = Path("types.lsrk").read_text().replace("pub record", "record")
-    number = Path("vendor/base/number.lsrk").read_text()
-    digits = number[number.index("@export_abi\npub fn base_digits"):number.index("// Compare numerator plus upper margin")]
-    parts = [schema, utf, digits]
-    for entry in ["name", "selectors", "lex", "budget", "conditions", "grammar", "fmt"]:
-        module = Path(f"core/{entry}.lsrk").read_text()
-        parts.append(re.sub(r"(?m)^from .*\n", "", module))
-    body = "\n".join(parts) + "\n"
-    names = re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) (\w+)", body)
-    assert len(names) == len(set(names)), "duplicate K name"
-    calls = set(re.findall(r"\b((?:base|forma)_\w+)\(", body))
-    assert not calls.difference(names), calls.difference(names)
-    return body
 
 
 def private_inputs(stock):
@@ -271,7 +269,7 @@ def benchmark(stock):
         sample = {}
         for key in order:
             cmd = ["/usr/bin/time", "-l", str(binary), key]
-            stage["commands"].append(shlex.join(cmd).replace(str(lane), "$LANE_ROOT"))
+            stage["commands"].append(shlex.join(cmd).replace(str(target_dir), "$CARGO_TARGET_DIR"))
             p = subprocess.run(cmd, capture_output=True, text=True, check=True)
             ns, count, digest = map(int, p.stdout.split())
             if check is None:
@@ -304,7 +302,7 @@ def suites(folder, env=None):
     return counts
 
 
-def integrate(stock):
+def integrate(stock, adapters=()):
     target = workspace("integrated")
     src = target / "forma/src"
     original = (src / "selectors.rs").read_text()
@@ -362,6 +360,8 @@ fn main() {
     packages.append('\nname = "laser-forma"\nversion = "0.1.0"\n\n')
     write(lock, "[[package]]".join([sections[0]]+sorted(packages)).rstrip()+"\n")
     stage["bypassed"] = ["selectors.rs", "lex.rs", "budget.rs", "syntax.rs", "component.rs", "fmt.rs"]
+    for group, patch in adapters:
+        stage["bypassed"].extend(patch(sys.modules[__name__],src,group))
     original_counts = suites(stock)
     integrated_counts = suites(target, dict(FORMA_ABI=str(abi)))
     assert original_counts == integrated_counts
@@ -369,8 +369,10 @@ fn main() {
 
 def main():
     global stage
-    work.mkdir(exist_ok=True)
+    work.mkdir(exist_ok=True, parents=True)
     abi.mkdir(exist_ok=True)
+    for source, sha in identity["source_sha256"].items():
+        assert hashlib.sha256((rust / source).read_bytes()).hexdigest() == sha, source
     stock = workspace("stock")
     native_modules()
     body = library()
@@ -392,7 +394,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-        assert report["compiler_pin"] == pin_file.read_text().strip(), "compiler changed during check"
+        assert report["compiler_pin"] == compiler_pin() and report["tool_sha256"] == tools(), "compiler changed during check"
     except Exception as e:
         report["failures"].append(str(e))
         raise

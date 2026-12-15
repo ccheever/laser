@@ -1,4 +1,4 @@
-use super::{frames, k::*};
+use super::{add_name, frames, k::*, loan, low_word, strings};
 
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -93,10 +93,10 @@ pub struct ArtifactSessionController {
 use ArtifactJailError::*;
 type Jail<T = ()> = Result<T, ArtifactJailError>;
 fn default_str(i: u32) -> String {
-    let mut dst = vec![0; 512];
+    let mut dst = loan(512);
     let n = wv_defaults(i, &mut dst).unwrap();
     assert!(n > 0);
-    dst.truncate(n as usize);
+    dst.truncate(usize::try_from(n).unwrap());
     String::from_utf8(dst).unwrap()
 }
 fn status(code: u32, arg: &str) -> Jail {
@@ -130,6 +130,7 @@ fn status(code: u32, arg: &str) -> Jail {
                 "@JavascriptInterface",
             ][(code - 20) as usize],
         ),
+        254 => panic!("invalid resize clamp interval"),
         _ => panic!("invalid jail ABI code {code}"),
     })
 }
@@ -205,12 +206,12 @@ impl IosWkWebViewJail {
 }
 impl AndroidWebViewJail {
     pub fn hardened(nonce: &str) -> Jail<Self> {
-        let mut buf = vec![0; nonce.len() + 48];
+        let mut buf = loan(nonce.len() + 48);
         let r = wv_android(nonce.as_bytes(), &mut buf).unwrap();
         if r < 0 {
             return Err(InvalidSandboxOrigin);
         }
-        buf.truncate(r as u32 as usize);
+        buf.truncate(low_word(r) as usize);
         let document_url = String::from_utf8(buf).unwrap();
         let synthetic_origin = document_url[..(r >> 32) as usize].to_owned();
         let f = wv_defaults(6, &mut []).unwrap();
@@ -245,7 +246,7 @@ impl AndroidWebViewJail {
         status(
             wv_settings(
                 f,
-                self.javascript_interface_count as u64,
+                u64::try_from(self.javascript_interface_count).unwrap(),
                 self.synthetic_origin.as_bytes(),
                 &frames(&self.web_message_allowed_origins),
             )
@@ -260,7 +261,9 @@ impl AndroidWebViewJail {
             self.document_url.as_bytes(),
             url.as_bytes(),
         )
-        .unwrap() as u16
+        .unwrap()
+        .try_into()
+        .unwrap()
     }
     pub fn should_override_url_loading(&self, url: &str) -> bool {
         wv_intercept(1, self.quarantined, &[], url.as_bytes()).unwrap() != 0
@@ -296,14 +299,18 @@ impl ArtifactSessionController {
     pub fn new(height: f32, allowed: impl IntoIterator<Item = String>) -> Self {
         let mut s = [0; 6];
         status(wv_sheet(0, 0, height, &mut s).unwrap(), "").unwrap();
+        let mut actions = vec![];
+        for name in allowed {
+            add_name(&mut actions, &name, true, false)
+        }
         Self {
-            allowed_actions: allowed.into_iter().collect(),
+            allowed_actions: strings(&actions).into_iter().collect(),
             active_sheet_artifact_id: None,
             active_detent: None,
-            viewport_height_px: f32::from_bits(s[0] as u32),
+            viewport_height_px: f32::from_bits(u32::try_from(s[0]).unwrap()),
             last_resize_ms: None,
-            clamped_height_px: f32::from_bits(s[1] as u32),
-            events_in_window: s[5] as u32,
+            clamped_height_px: f32::from_bits(u32::try_from(s[1]).unwrap()),
+            events_in_window: u32::try_from(s[5]).unwrap(),
             forma_vars: BTreeMap::new(),
             attribution_label: default_str(4),
         }
@@ -317,7 +324,10 @@ impl ArtifactSessionController {
     fn sheet(&mut self, op: u32, id: Option<String>, detent: u32) {
         let mut s = self.state();
         status(wv_sheet(op, detent, 0.0, &mut s).unwrap(), "").unwrap();
-        self.active_sheet_artifact_id = id;
+        let id = id.as_deref().unwrap_or_default();
+        let mut dst = loan(id.len() + 4);
+        let n = wv_sheet_id(u32::try_from(s[2]).unwrap(), id.as_bytes(), &mut dst).unwrap();
+        self.active_sheet_artifact_id = strings(&dst[..usize::try_from(n).unwrap()]).pop();
         self.active_detent = match s[2] {
             0 => None,
             1 => Some(SheetDetent::Medium),
@@ -325,7 +335,7 @@ impl ArtifactSessionController {
             _ => unreachable!(),
         };
         self.last_resize_ms = (s[3] != 0).then_some(s[4]);
-        self.events_in_window = s[5] as u32;
+        self.events_in_window = u32::try_from(s[5]).unwrap();
     }
     pub fn open_detent_sheet(&mut self, id: impl Into<String>, detent: SheetDetent) {
         self.sheet(1, Some(id.into()), detent as u32 + 1)
@@ -334,17 +344,24 @@ impl ArtifactSessionController {
         self.sheet(2, None, 0)
     }
     pub fn inject_forma_css_var(&mut self, name: &str, value: &str) -> Jail {
-        let code = wv_css(name.as_bytes(), value.as_bytes()).unwrap();
-        if code != 0 {
-            return status(code, &format!("{name}: {value}"));
+        let rows = frames(self.forma_vars.iter().flat_map(|(k, v)| [k, v]));
+        let mut dst = loan(rows.len() + name.len() + value.len() + 8);
+        let n = wv_style(&rows, name.as_bytes(), value.as_bytes(), &mut dst).unwrap();
+        assert_ne!(n, -1);
+        if n < 0 {
+            dst.truncate(usize::try_from(-1 - n).unwrap());
+            return Err(UnsafeFormaCssVar(String::from_utf8(dst).unwrap()));
         }
-        self.forma_vars.insert(name.into(), value.into());
+        self.forma_vars = strings(&dst[..usize::try_from(n).unwrap()])
+            .chunks_exact(2)
+            .map(|r| (r[0].clone(), r[1].clone()))
+            .collect();
         Ok(())
     }
     pub fn handle_resize_request(&mut self, height: f32, now: u64) -> Jail<f32> {
         let mut s = self.state();
         status(wv_resize(height, now, &mut s).unwrap(), "")?;
-        self.clamped_height_px = f32::from_bits(s[1] as u32);
+        self.clamped_height_px = f32::from_bits(u32::try_from(s[1]).unwrap());
         self.last_resize_ms = (s[3] != 0).then_some(s[4]);
         Ok(self.clamped_height_px)
     }
@@ -352,13 +369,13 @@ impl ArtifactSessionController {
         let r = wv_event(
             &frames(&self.allowed_actions),
             action.as_bytes(),
-            payload.len() as u64,
+            u64::try_from(payload.len()).unwrap(),
             gesture,
             self.events_in_window,
         )
         .unwrap();
-        status(r as u32, action)?;
-        self.events_in_window = (r >> 32) as u32;
+        status(low_word(r), action)?;
+        self.events_in_window = u32::try_from(r >> 32).unwrap();
         Ok(())
     }
 }

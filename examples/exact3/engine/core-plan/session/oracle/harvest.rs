@@ -1,0 +1,217 @@
+use exact_core::SlotId;
+use exact_core_plan::{ActionError, Session, StyleColumn};
+use exact_plan::Plan;
+
+fn words(v: &[u64]) -> String {
+    if v.is_empty() {
+        return "-".to_owned();
+    }
+    v.iter().map(u64::to_string).collect::<Vec<_>>().join(",")
+}
+fn record(
+    trace: &str,
+    op: u32,
+    key: &str,
+    payload: &[u64],
+    input: &[u64],
+    status: u32,
+    output: &[u64],
+) {
+    let raw = key
+        .as_bytes()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect::<String>();
+    println!(
+        "{trace}\t{op}\t{raw}\t{}\t{}\t{status}\t{}",
+        words(payload),
+        words(input),
+        words(output)
+    );
+}
+fn launch(trace: &str, plan: &Plan, start: f64, column: bool) -> Option<Session> {
+    let links = if column {
+        exact_core_link::dynamic(StyleColumn::Web)
+    } else {
+        exact_core_link::DYNAMIC
+    };
+    let usage = exact_core_link::admit(plan).unwrap().used;
+    let needs = exact_core_plan::needs_session(plan, &usage, links.opcodes);
+    let inputs = [
+        start.to_bits(),
+        column as u64,
+        needs as u64,
+        u32::MAX as u64,
+    ];
+    match exact_core_plan::boot_selected(plan, 1, Default::default(), "/", start, links) {
+        Ok(s) => {
+            record(
+                trace,
+                0,
+                "",
+                &[],
+                &inputs,
+                0,
+                &[s.now().to_bits(), s.open_modals().is_some() as u64],
+            );
+            Some(s)
+        }
+        Err(msg) => {
+            let code = match msg.as_str() {
+                "launch clock must fit the exact nonnegative millisecond range" => 1,
+                "supply the host metric column before boot" => 2,
+                _ => panic!("{msg}"),
+            };
+            record(trace, 0, "", &[], &inputs, code, &[]);
+            None
+        }
+    }
+}
+fn advance(trace: &str, s: &mut Session, delta: f64) {
+    let code = match s.advance(delta) {
+        Ok(()) => 0,
+        Err(ActionError::NonFiniteClock) => 3,
+        Err(ActionError::ClockOutOfRange) => 4,
+        Err(other) => panic!("{other:?}"),
+    };
+    record(
+        trace,
+        2,
+        "",
+        &[],
+        &[delta.to_bits()],
+        code,
+        &[s.now().to_bits()],
+    );
+    record(trace, 1, "", &[], &[], 0, &[s.now().to_bits()]);
+}
+fn anchors(trace: &str, s: &mut Session) {
+    for (op, slot, generation, child) in [
+        (4, 9, 0, 0),
+        (3, 9, 0, 5),
+        (3, 9, 1, 8),
+        (3, 2, 1, 0),
+        (4, 9, 0, 0),
+        (4, 9, 1, 0),
+        (3, 9, 0, 12),
+        (5, 9, 0, 0),
+        (5, 9, 0, 0),
+        (4, 2, 1, 0),
+        (4, 9, 1, 0),
+        (5, 9, 1, 0),
+        (3, u32::MAX, u32::MAX, u32::MAX),
+        (4, u32::MAX, u32::MAX, 0),
+    ] {
+        let id = SlotId { slot, generation };
+        let answer = match op {
+            3 => vec![s.anchor_sub_arena(id, child) as u64],
+            _ => {
+                let v = if op == 4 {
+                    s.anchored_sub_arena(id)
+                } else {
+                    s.unanchor_sub_arena(id)
+                };
+                v.map_or_else(|| vec![0], |v| vec![1, v as u64])
+            }
+        };
+        record(
+            trace,
+            op,
+            "",
+            &[],
+            &[(generation as u64) << 32 | slot as u64, child as u64],
+            0,
+            &answer,
+        );
+    }
+}
+include!("queues.rs");
+include!("turns.rs");
+fn main() {
+    scalar_turns();
+    arithmetic_turns();
+    division_turns();
+    sample_turns();
+    let empty = contract::compile(include_str!(concat!(
+        env!("RUST_TREE"),
+        "/apps/hello/app.contract"
+    )))
+    .unwrap();
+    let stateful = contract::compile(include_str!(concat!(
+        env!("CP_FIXTURES"),
+        "/state.contract"
+    )))
+    .unwrap();
+    modal_bounds("bounds_empty", &empty);
+    for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {
+        let mut s = launch(name, plan, exact_core_plan::MAX_CLOCK - 1., true).unwrap();
+        for n in include!("deltas.rs") {
+            advance(name, &mut s, n);
+        }
+        for n in [-1., -0., f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.125] {
+            advance(name, &mut s, n);
+        }
+        anchors(name, &mut s);
+        effects(name, &mut s);
+    }
+    for (i, start) in [
+        -1.,
+        f64::NAN,
+        f64::NEG_INFINITY,
+        f64::INFINITY,
+        exact_core_plan::MAX_CLOCK + 1.,
+        -0.,
+        0.,
+        exact_core_plan::MAX_CLOCK,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for column in [false, true] {
+            launch(&format!("boot{i}_{}", column as u8), &empty, start, column);
+        }
+    }
+    let mut s = launch("random", &stateful, 1.25, true).unwrap();
+    let mut seed = 0x7ab5_6bd9_104a_u64;
+    for _ in 0..50 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let d = ((seed >> 38) as i32 - (1 << 25)) as f64 / 256.;
+        advance("random", &mut s, d);
+    }
+}
+
+fn sample_turns() {
+    let plan = contract::compile(include_str!(concat!(
+        env!("CP_FIXTURES"),
+        "/route.contract"
+    )))
+    .unwrap();
+    let trace = "sample";
+    modal_bounds("bounds", &plan);
+    let mut s = launch(trace, &plan, 10., true).unwrap();
+    let current = s.route().unwrap().1.clone();
+    for (now, good) in [
+        (Some(11.), true),
+        (Some(12.), false),
+        (Some(10.), true),
+        (None, true),
+        (Some(f64::NAN), true),
+        (Some(exact_core_plan::MAX_CLOCK + 1.), true),
+        (Some(exact_core_plan::MAX_CLOCK), true),
+    ] {
+        let value = if good { current.clone() } else { Value::Unit };
+        let ok = s.set_route(value, now).is_ok();
+        assert_eq!(ok, good);
+        record(
+            trace,
+            16,
+            "",
+            &[],
+            &[now.is_some() as u64, now.unwrap_or_default().to_bits()],
+            0,
+            &[],
+        );
+        record(trace, 17, "", &[], &[0, ok as u64], 0, &[s.now().to_bits()]);
+        record(trace, 1, "", &[], &[], 0, &[s.now().to_bits()]);
+    }
+}

@@ -69,10 +69,20 @@ The closed triangle marker uses a tag. The wide ABI covers all vector operations
 
 The mixed tests passed 91 local, 116 Rigid Source, two opt-in runs and five delivery tests. The two default local ignores are the runs exercised separately.
 
-The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is merge a4758abd. The module list names the exact files used. Snapshot 002 and the provider files are copied unchanged where used. There is no local game engine substitute.
+The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision ff3c572c6. The module list names the exact files used. Snapshot 002 and the provider files are copied unchanged where used. There is no local game engine substitute.
+
+## Compiler and mutation audit
+
+The new private Rust oracle calls the original wide and near modules. Comparing the full witness bits exposed four signed-zero mismatches in an early 314-test run. K now selects the appropriate zero sign on min and max ties. New cases cover both operand orders, endpoint cuts, parallel edges, box interiors, triangle regions, cast normals and exact tolerance boundaries. K assembles 18 refusal and fragment templates from host-formatted values. The reference checks both argument order and Debug versus Display on distinct sentinels. Direct source and triangle panics and the typed panic payload remain with Rust.
+
+## Checkout audit
+
+The check ran from a Git archive on macOS arm64 using Laser 378c10b8 and rustc 1.100.1 (20ddd0171 2026-11-25). Scratch contains the overlay and all generated outputs. The native and Wasm builds used the same joined K inputs with the Rust tree unset. Linux x86-64 was unavailable for execution. A separate native run with entry counters added to a scratch copy of the generated C reached all 121 package implementation functions through the vector and private test suite. Entry counts show reachability only.
+
+The [sample log](oracle/kmutate.tsv) covers 40 seeded faults in each of 10 implementation files. Of 400 changes, the initial replay refused 315. Follow-up cases caught 77 more, including 7 with a runtime refusal or trap in the changed program. The other 8 have [equivalence arguments](mutation-survivors.tsv). For follow-up verification we ran separate Wasm entry points for the affected private tests with each changed function and its callers isolated by renaming. Each of the 77 changes was also rejected individually by the full Wasm replay in a fresh package copy. The fixed mutation suite runs independently in the ordinary check.
 
 ## Final measurements
 
-The final check ran 275 Rust vectors on optimized native, sanitizer, Pilot and Wasm. The first three arms passed 279 tests including private checks. All 43 seeded changes were detected. Lean approved 1019 of 1405 sites per target under entry assumptions. The other 386 sites retain runtime checks. The integration runs exercise additional cases beyond the vector corpus.
+All 344 Rust vectors and 24 private tests passed on optimized native, sanitizer, Pilot and Wasm. All 53 fixed mutations were detected. Lean approved 1059 of 1449 sites per target under entry assumptions. The other 390 sites retain runtime checks.
 
-For part_cell_100000, 11 paired release samples had matching checksums. Rust took a median 58,125 ns and K including the ABI took 97,458 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).
+For part_cell_100000, 11 paired release samples had matching checksums. Rust took a median 57,958 ns and K including the ABI took 97,458 ns. Joint peak RSS was 2,113,536 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).

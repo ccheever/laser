@@ -45,9 +45,9 @@ pub fn rg_inside(grid: Slice[u64],p: u64) -> bool:
 	return rg_x(grid[4])<=rg_x(p) and rg_x(p)<rg_x(grid[5]) and rg_y(grid[4])<=rg_y(p) and rg_y(p)<rg_y(grid[5])
 
 @export_abi
-pub fn rg_cell(p,flags: u64,grid,h: Slice[u64],edit g: Slice[u64]) -> bool:
+pub fn rg_cell(p,flags: u64,grid,h: Slice[u64],edit g: Slice[u64]) -> u32:
 	facets fuel
-	if not rg_inside(grid:,p:): return false
+	if not rg_inside(grid:,p:): return 0
 	let x=rg_x(p)
 	let z=rg_y(p)
 	let west=x==rg_x(grid[4])
@@ -65,6 +65,8 @@ pub fn rg_cell(p,flags: u64,grid,h: Slice[u64],edit g: Slice[u64]) -> bool:
 		run[i]=xy[i]
 		if rg_fault(bits: flags,n: 32): run[i]=rg_bits(i64_to_f64(k))
 	let lines=run.as_slice()
+	let fault=rg_field_fault(rim:,h:,xy: xy.as_slice(),lines:)
+	if fault!=0: return fault
 	var folds=16*rg_bit(rg_fold(h:,lines:,k: 5,axis: 2))
 	var creased: u64=0
 	var outer: u64=0
@@ -134,4 +136,4 @@ pub fn rg_cell(p,flags: u64,grid,h: Slice[u64],edit g: Slice[u64]) -> bool:
 	g[5]=creased
 	g[6]=rim
 	g[7]=0
-	return true
+	return 1

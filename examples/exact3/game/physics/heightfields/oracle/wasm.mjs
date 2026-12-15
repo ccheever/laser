@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 const {instance:{exports:k}}=await WebAssembly.instantiate(fs.readFileSync("port.wasm"));
 const p=Number(k.__heap_base.value);
 k.memory.grow(1);
-for(const [nx,nz,n,r] of [[0,1,0,1],[256,256,66049,0],[65537,1,0,2],[1,1,3,3]]){
-  assert.equal(k.laser_hf_count(nx,nz,n,p),0);
+for(const [nx,nz,n,r] of [[0,1,0,1],[256,256,66049,0],[65537,1,0,2],[1,1,3,3],[1,1,4294967300,3]]){
+  assert.equal(k.laser_hf_count(nx,nz,BigInt(n),p),0);
   assert.equal(new Uint32Array(k.memory.buffer,p,1)[0],r);
 }
 // Wasm slices are passed by address, with pointer and element count.

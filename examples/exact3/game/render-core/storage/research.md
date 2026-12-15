@@ -82,3 +82,218 @@ spans and successive prefixes over immutable Rust rows. The initial
 exclusive upper bound from >= to > survived. Added queries ending at
 zero and exactly at the second chunk's first key for both forced and
 ordinary searches. Run the full three-arm and mutation suite again.
+
+[observed] All 83 queries and all 75 storage mutations passed after
+the boundary additions. One new checker incorrectly refused an empty
+suffix at directory end. The plan may start at the directory length.
+The 4,000-edit trace now agrees on slot order, observer touches,
+positions, work, write lengths, bytes, high water and physical spans.
+
+## Ordered list with the mirror
+
+[observed] oracle/order.csv is the release run from ./check.sh bench.
+The five rotating arms have three warmups and 21 retained samples.
+All checksums match. The section arm holds the Rust mirror fixed.
+The integrated arm also uses the K mirror. The batched comparator
+changes just the shipping writer to publish a whole suffix at once.
+There are 1,800 inserts, 400 rekeys and 1,800 removals each round,
+with a drain and an order query every nineteenth operation. Seeded
+extra rewrites are disabled for timing.
+
+| Comparison | Median paired elapsed change | 95% bootstrap interval |
+|---|---:|---:|
+| K section vs shipping | −15.29% | −22.39 to −9.62% |
+| K section vs batched Rust | +60.46% | +59.14 to +65.89% |
+| Integrated vs shipping | −12.32% | −21.16 to −4.82% |
+| Integrated vs batched Rust | +62.57% | +58.13 to +71.89% |
+| Shipping control vs shipping | +1.48% | −2.73 to +4.59% |
+
+[observed] Bootstrap seed 401, 10,000 draws. Timings overlap a suite
+run on the shared host. List plus chunk allocator is 128 bytes for
+both Rust arms and 64 for both K bridges. All use 48-byte entries
+and separate vector backing. The K path adds one byte per allocated
+chunk to the live map and a 2,048-byte temporary for contiguous
+publication, plus the 120-byte edit plan. These are layout costs,
+not peak RSS. No peak allocator measurement yet.
+
+[inferred] The apparent win over shipping depends on batching, which
+Rust can also do. Retain Rust. Profile boundary calls and compare
+again with batched Rust after the integrated changes.
+
+## Rerun after eliding empty drains
+
+[observed] Raw samples in oracle/mirror-after.csv and order-after.csv
+use the same estimator. List section vs shipping −15.54% [−16.70%,
+−14.78%], vs batched +63.08% [+59.83%, +64.63%]. Integrated vs
+shipping −14.40% [−14.88%, −13.08%], vs batched +65.46% [+62.98%,
++66.98%]. The Rust control differed by +1.45% [+0.92%, +1.82%].
+Mirror section vs shipping +168.15% [+163.64%, +272.00%], vs compact
++668.18% [+660.55%, +939.55%]. Integrated vs shipping +274.01%
+[+227.91%, +367.41%], vs compact +869.60% [+846.21%, +1,190.54%].
+Control +0.09% [−0.06%, +0.14%]. The workloads publish real bytes
+and so exercise the nonempty path. Retain the optimized Rust alternatives
+as comparators. Neither integrated path clears both baselines.
+
+## Run allocation and settlement
+
+[observed] The Rust oracle now includes every ticks() pair from the GPU
+test. In the gaming workspace the 512-frame lifecycle digest exercised
+pending reads, first writes, duplicate owner references, erasure, seeded
+stale settlement, named ranges and four stale fields. All matched after
+the activation fix. The first full integration failed because the
+lower-level release asserted when the seeded producer bypassed its
+ownership check. Strict rc_runs_give still rejects the duplicate.
+rc_slots_release distinguishes an already reclaimed tail. The producer
+remains responsible for its diagnostic. Both lifetime tests and both
+pose readbacks passed in the succeeding integration.
+
+[observed] ./check.sh bench exercises 512 separated holes with eight
+allocation rounds, then 128 moving frames including 32-slot runs near a
+page boundary, settlement, two fresh poses per frame and drain. The
+fourth arm combines pose K with the K mirror. The second Rust arm uses
+packed holes and vector shifts. The allocator-only workload uses the
+same K allocator in both K arms. The order of five arms rotates. All
+checksums matched. Use the same 21 retained rounds, seed 401 and
+10,000-draw paired median bootstrap as the list experiment.
+
+| Trial | K vs stock | K vs packed Rust | Integrated vs stock | Integrated vs packed Rust | Rust control |
+|---|---:|---:|---:|---:|---:|
+| Fragmented | −61.67 [−62.24, −61.12] | +27.05 [26.45, 27.76] | −62.45 [−62.78, −61.89] | +24.52 [21.36, 26.06] | +0.15 [−0.06, 0.30] |
+| Settlement | +24.53 [18.65, 29.25] | +27.44 [24.63, 28.68] | +275.11 [267.37, 285.21] | +284.95 [273.05, 290.29] | +3.37 [−2.78, 5.82] |
+| Fragmented rerun | −62.86 [−75.08, −60.58] | +20.58 [−18.98, 25.93] | −49.72 [−58.71, −7.08] | +50.74 [16.40, 437.96] | +16.05 [−7.18, 127.24] |
+| Settlement rerun | +28.53 [28.01, 29.92] | +29.58 [27.08, 30.16] | +203.55 [196.82, 212.24] | +203.19 [199.67, 212.63] | +5.06 [2.53, 5.60] |
+
+[observed] All values are percentage changes. Raw samples are in
+oracle/fragmented.csv and oracle/settlement.csv, with -after for the
+reruns. The stock and packed allocators occupy 120 and 32 bytes.
+The K bridge occupies 40 bytes plus eight per reserved hole. Poses
+occupies 1,592 bytes in both Rust arms, 1,536 with K pose decisions
+and 1,504 with both K parts. Touched pages keep 512 bytes of bits and
+a two-byte count plus directory storage. Backing vectors, directory
+nodes and allocator overhead are additional. No peak heap trace.
+
+[inferred] The large integrated cost motivated replacing division
+per fill byte with a seeded stride and copying from one stride behind.
+The reruns still regress on settlement and the shared-host allocator
+control is noisy. No parity claim. Keep shipping Rust.
+
+## Indexed poses and full walks
+
+[observed] The original two sparse maps and the scoped owner map of
+poses.rs no longer take part in the adapter. The game-data AVL edits
+six u64 words per node. A free node carries its own reusable payload
+id, even if erase moved a successor. The separate payload array keeps
+Rust values in their original representation. The digest of an owner
+locates a bucket only. Both 3a11bd1ce0500d57 and 14df5da7bfbd72f5 at
+world scope (2,3) hash to 2736510987. The 32-cycle reference trace
+acquires, looks up and releases these names in three scopes along
+with an entity. The last-user removal swaps the tail into the released
+place or removes the bucket entirely. All 32 cycles matched. The
+page and held-range index matched 196 KeyMap operations including
+repeated erase, replacement, first entry and payload reuse.
+
+[observed] Percent changes below are paired medians, with 95% intervals
+from 10,000 resamples of the 21 pairs, seed 401. Each rotation checks
+the entire digest. The five CSV files preserve timings in nanoseconds.
+Three warmups preceded recording. The mirror and order controls are
+the earlier compact buffer and batched write arms. The owner workload
+uses 512 names, two references per name and permuted releases over
+six rounds. The comparable Rust owner arm uses the same hash, a KeyMap
+of collision vectors, full equality and swap removal. It uses Rust
+storage and allocation, so this is an algorithm comparison and cannot
+isolate K code generation.
+
+| Workload | K section vs shipping | K section vs comparable Rust | Integrated vs shipping | Integrated vs comparable Rust |
+|---|---:|---:|---:|---:|
+| [Mirror](oracle/mirror-index.csv) | +369.03 [361.61,371.57] | +1199.91 [1193.74,1200.70] | +455.04 [450.77,458.96] | +1434.87 [1432.81,1438.49] |
+| [Order](oracle/order-index.csv) | −22.41 [−23.51,−21.56] | +59.18 [58.13,61.32] | −21.30 [−22.58,−20.63] | +62.97 [60.11,65.16] |
+| [Fragmentation](oracle/fragmented-index.csv) | −62.44 [−62.56,−61.98] | +25.41 [22.27,26.30] | −62.64 [−62.81,−62.28] | +25.57 [22.68,26.01] |
+| [Settlement](oracle/settlement-index.csv) | +51.33 [50.68,52.29] | +51.59 [50.38,53.17] | +226.11 [220.91,228.91] | +229.41 [225.48,230.49] |
+| [Owners](oracle/owners-index.csv) | +32.43 [31.48,33.26] | +3.07 [2.62,3.88] | +30.42 [29.82,31.04] | +1.69 [0.92,2.60] |
+
+[observed] The duplicate shipping control shifted by +11.19% for
+owners, exceeding both gaps to comparable Rust. Neither comparison
+establishes parity. The integrated Poses header was 1,568 bytes
+against 1,592 for shipping and compact Rust and 1,600 for K with
+stock mirrors. The K directory needs 48 node bytes per high-water
+row plus a payload slot and any bucket vector capacity. List and
+Chunks together remain 64 bytes vs 128 in shipping. Each entry
+uses 48 bytes. These counts exclude allocator metadata and slack.
+
+[inferred] Repeated lookup and per-key crossing can be reduced by
+returning a checked, short-lived payload id with the first lookup.
+A single loan per page could combine find, update and deletion. The
+loan would need to end before any backing grows. Avoid replacing the
+exact owner comparison with digest equality. The colliding pair is
+a counterexample. Rust remains the default for every workload.
+
+## Page ownership and boundary call profile
+
+[observed] The contiguous page loan holds a population and 64 bitmap
+words next to a separate directory loan. The growth refusal leaves
+both loans unchanged. Range edits and entity disposal now update all
+four observable counts in K. Nineteen saved operations cover a missing
+deletion, world reset, instance survival, a full page, a high address
+and multiple page crossings. The 2,048-step native digest also agrees.
+Reusing a freed page requires clearing every word. K calls through the
+game-data directory to control payload reuse. The comparison still
+uses caller-supplied physical buffers.
+
+[observed] The first instrumented build tripped the zero-call assertion
+on the compact mirror control. It issued one rc_mirror_new and one
+rc_mirror_prepare before the timed loop. Both calls were eliminated
+from the Rust arm. The original compact comparisons above include
+this setup. The results below supersede those measurements. All
+subsequent Rust arms recorded zero calls and matching digests. No
+instrumented binary supplied a timing.
+
+[observed] [Initial calls](oracle/profile-before.csv) showed 258,003
+boundary calls in the integrated mirror and 141,324 for instance keys.
+Reusing already published subranges and keeping the K-selected bucket
+address through one exclusive lookup reduced those counts to 130,003
+and 125,964 [respectively](oracle/profile-after.csv). K validates every
+write. The address is private to one transaction and expires before
+the next structural edit. The [first mirror run](oracle/mirror-sparse.csv)
+cost +484.37% over shipping and the [rerun](oracle/mirror-loans.csv)
+cost +394.52%. The [owner run](oracle/owners-sparse.csv) cost +35.79%
+and the [rerun](oracle/owners-loans.csv) cost +18.30%. The other
+paired files use the same sparse and loans suffixes. Cross-run shifts
+include machine load. They do not measure the isolated speedup.
+
+[observed] The final pass moved scope packing, inverse packing, copy
+loan selection, rotation queries and single-to-run dispatch into K.
+This adds boundary calls, especially when comparing owner keys.
+The Rust comparison uses the original view packing and a Rust
+KeyMap of buckets for scoped rows, retaining exact equality. The shipping
+arm uses the original ordered directory. Scope round trips include
+16 cases covering world, zero, maximum and malformed packed values.
+
+| Workload | K section vs shipping | K section vs comparable Rust | Integrated vs shipping | Integrated vs comparable Rust |
+|---|---:|---:|---:|---:|
+| [Mirror](oracle/mirror-routing.csv) | +368.24 [362.69,372.58] | +1193.90 [1191.72,1200.62] | +397.21 [392.39,403.84] | +1277.34 [1269.97,1281.84] |
+| [Order](oracle/order-routing.csv) | −20.72 [−24.76,−17.38] | +57.27 [53.92,59.33] | −20.99 [−23.92,−11.00] | +60.61 [46.00,66.09] |
+| [Fragmentation](oracle/fragmented-routing.csv) | −61.75 [−62.25,−60.09] | +29.50 [27.87,30.91] | −61.59 [−63.12,−59.81] | +28.97 [25.21,32.78] |
+| [Settlement](oracle/settlement-routing.csv) | +71.59 [70.29,75.16] | +74.57 [68.31,75.98] | +236.16 [227.22,246.27] | +241.19 [226.72,246.88] |
+| [Owners](oracle/owners-routing.csv) | +16.43 [7.36,23.46] | −5.03 [−11.55,−3.69] | +18.36 [12.59,19.97] | −7.24 [−10.45,−6.26] |
+
+[observed] Same 21 paired samples and bootstrap procedure as above.
+The [final profile](oracle/profile-routing.csv) uses a fresh process
+per arm. Each peak includes the executable, allocator and counter
+array. It is one observation in bytes. The profile counts only
+calls from the Rust binding into K.
+
+| Workload | Shipping peak | Comparable peak | Section peak | Integrated peak | Integrated calls |
+|---|---:|---:|---:|---:|---:|
+| Mirror | 2,572,288 | 2,555,904 | 2,588,672 | 2,588,672 | 130,003 |
+| Order | 3,014,656 | 3,014,656 | 3,014,656 | 2,949,120 | 286,549 |
+| Fragmentation | 2,703,360 | 2,654,208 | 2,654,208 | 2,654,208 | 9,216 |
+| Settlement | 3,293,184 | 3,293,184 | 3,227,648 | 3,260,416 | 11,742 |
+| Owners | 2,981,888 | 2,965,504 | 2,981,888 | 2,949,120 | 159,756 |
+
+[inferred] The owner comparison shifts with the directory algorithm.
+Its duplicate shipping control differs by +7.01% [−1.69,9.40].
+The gap to the matched directory alone does not justify adoption.
+One operation per chunk could reduce order probes once the records
+owner supplies stable handles. A single K operation could combine
+scope packing with owner comparison. A callback still requires an
+explicit handoff. Keep that loan short and preserve failure order.

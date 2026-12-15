@@ -1,5 +1,9 @@
 #!/bin/bash
 set -euo pipefail
+# The unmodified game registration test checks its Bun version.
+if [[ -x ${HOME:-}/.bun-1.4.5/bin/bun ]]; then
+    export PATH="$HOME/.bun-1.4.5/bin:$PATH"
+fi
 export GC_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 : "${LASER:?set LASER}" "${LASER_LEAN_CHECK:?set LASER_LEAN_CHECK}"
 : "${CARGO_TARGET_DIR:?set CARGO_TARGET_DIR}" "${LASER_CACHE_DIR:?set LASER_CACHE_DIR}"
@@ -17,6 +21,11 @@ case ${1:-check} in
 esac
 out=$(mktemp -d "$CARGO_TARGET_DIR/core.XXXXXXXX")
 export TMPDIR="$out"
+# Groups pass the top-level libexact_game_core.rlib to rustc with a
+# dependency search path from Cargo's JSON. Another profile can replace
+# that link between the build and a later probe. Share only within this run.
+export CARGO_TARGET_DIR="$out/cargo"
+mkdir "$CARGO_TARGET_DIR"
 echo "Results in $out"
 if [[ ${1:-check} == bench ]]; then
     exec bash "$GC_ROOT/oracle/base/check.sh" "$out" bench
@@ -25,8 +34,8 @@ fi
 pin() {
     if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
         cat "$KPORT/compiler-pin"
-    elif [[ -n ${COMPILER_PIN:-} ]]; then
-        printf '%s\n' "$COMPILER_PIN"
+    elif [[ -n ${K_PIN:-${LASER_PIN:-${COMPILER_PIN:-}}} ]]; then
+        printf '%s\n' "${K_PIN:-${LASER_PIN:-$COMPILER_PIN}}"
     else
         printf 'binary-sha256-%s\n' "$(sha256sum "$LASER" | cut -d' ' -f1)"
     fi

@@ -18,3 +18,65 @@ two UTF-8 ranges per error, documented in README.md. The two consumer
 test confirmed every shared layout. Keep using named imports for native
 modules with scalar and slice calls. Native and Wasm joined builds of
 the lead including literals pass.
+
+## 01:31 Pacific
+
+Merged e1c90be60. There are still no landed group checks, production
+files or requests. The compiler is 378c10b8. No shared layout change.
+The three base files are byte-identical to snapshot 004. The Plan
+message scanner is staged from unchanged files under vendor/plan.
+The new PORTING.md requires Rust 1.100.1 and kmutate on each K
+implementation file. Keep a reason for every equivalent survivor.
+
+## 01:49 Pacific
+
+Merged ff3c572c6. No other type group or shared-type request landed.
+The route owners supplied corrections to the previously unchecked
+invariants. Synced their files and the new stdlib Unicode data
+unchanged. The 378c10b8 compiler and 1.100.1 Rust pins are current.
+The additional PORTING.md libm comparison does not affect these
+providers. No lead call uses the platform math library.
+
+## 02:04 Pacific
+
+Current at ff3c572c6. No incoming group changes or requests. The ten
+lead modules build together. The compiler still accepts every shared
+record unchanged. Use ct_records_index and ct_records_field with the
+frame loan described in README.md. Constructors, updates and member
+selection share that index. Use ct_records_step for child inference
+and ct_strings_step for localization. Keep borrowed inputs stable
+throughout a walk.
+
+## 02:12 Pacific
+
+Merged 95645d51d. No other group sources or NOTES.md requests landed.
+The lead passed 1,715 vectors in 230 tests per arm, 136 directed
+changes and 285 integrated tests on the original ten providers.
+The lead row is done. The Plan runtime now supplies a vocabulary
+lookup. The next check will exercise it and the updated snapshots.
+The syntax spelling provider is still unported.
+
+## 02:24 Pacific
+
+Merged d45a2a5d3. No other type groups or requests arrived. Read
+the added Rust guidance in WORKAROUNDS.md. R6 calls for one coverage
+row per Rust path. Root coverage.csv now names only the ten lead files.
+Each additional group keeps its own table, restricted to the files
+assigned by GROUPS.tsv. The lead validates paths and line counts
+against inventory.tsv. No layout changes.
+
+The new snapshot 005 provides the Unicode predicates. Syntax supplies
+the argument renderer and spelling comparisons. When joining sources,
+use the same indentation throughout. The selected syntax statements
+are normalized to tabs in scratch. The unchanged sources stay under
+vendor/contract/syntax/.
+
+## 02:37 Pacific
+
+Fetched and merged again. Already current at d45a2a5d3, with the
+same compiler and the Rust audit notes through R8. No other group
+sources or requests landed. The clean combined check on this tree
+finished at 02:38. It passed 1,715 vectors, 232 tests per arm and
+all 285 active integration tests. The 137 directed changes were
+rejected. Native and Wasm joined graphs each approved 1,161 sites
+and retained 1,020 residual. The schema remains unchanged.

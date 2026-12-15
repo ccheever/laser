@@ -28,6 +28,8 @@ pub fn test_cv_syntax() -> bool:
 	if cv_parse(t: b"\"\xe2\x80\xc0\"", edit s: cells.as_mut_slice())!=0: return false
 	if cv_parse(t: b"\"\xff\"", edit s: cells.as_mut_slice())!=0: return false
 	if cv_parse(t: b"01", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"[01]", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"[\"\\qD800\"]", edit s: cells.as_mut_slice())!=0: return false
 	if cv_parse(t: b"1e+", edit s: cells.as_mut_slice())!=0: return false
 	if cv_parse(t: b"-", edit s: cells.as_mut_slice())!=0: return false
 	if cv_parse(t: b"1.", edit s: cells.as_mut_slice())!=0: return false
@@ -94,6 +96,7 @@ pub fn test_cv_nested_types() -> bool:
 	if cv_strings(s: s.as_slice(), a: 5): return false
 	if not cv_uint(s: s.as_slice(), a: 10, limit: 1): return false
 	var empty: FixedArray[u32, 1]=fixed_new()
+	empty[0]=7
 	var tmp: FixedArray[u8, 1]=fixed_new()
 	var dst: FixedArray[u8, 1]=fixed_new()
 	return cv_run(t: b"\xff", edit s: empty.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit d: dst.as_mut_slice())==0
@@ -131,3 +134,138 @@ pub fn test_cv_step_failure() -> bool:
 	let a=cv_parse(t: b"{\"ir_digest\":\"i\",\"claim_digest\":\"c\",\"step_limit\":1,\"root\":{\"SafeArith\":[[],{\"FrameOnlyWrites\":{\"allowed\":[],\"writes\":[]}}]}}", edit s: cells.as_mut_slice())
 	if a!=5: return false
 	return not cv_validate(edit d: d.as_mut_slice(), edit w:, edit s: cells.as_mut_slice())
+
+// A previous request may have left another row just beyond the list.
+pub fn test_cv_range_end() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 256]=fixed_new()
+	let a=cv_parse(t: b"{\"domains\":[{\"name\":\"a\",\"proven_finite\":true,\"proven_integral\":true,\"bounds\":[1,4]}],\"name\":\"a\",\"lhs\":[1,3],\"base_ineqs\":[{\"terms\":[[\"a\",1]],\"rhs\":3}]}", edit s: cells.as_mut_slice())
+	if a!=5: return false
+	let name=cv_get(s: cells.as_slice(), a:, key: b"name")
+	let pair=cv_get(s: cells.as_slice(), a:, key: b"lhs")
+	let rows=cv_get(s: cells.as_slice(), a:, key: b"base_ineqs")
+	cells[rows+1]=rows+5
+	cells[rows+2]=0
+	cells[a+1]=rows+5
+	var d: FixedArray[u8, 64]=fixed_new()
+	var w=cv_Writer(n: 0, escape: false)
+	if cv_proven(edit d: d.as_mut_slice(), edit w:, s: cells.as_slice(), name:, pair:): return false
+	if cv_parse(t: b"[[\"a\"],[\"b\"]]", edit s: cells.as_mut_slice())!=5: return false
+	return not cv_same(s: cells.as_slice(), a: 10, b: 21)
+
+// Only EnumTag owns a label's auxiliary tag slot. An IntOrder rule
+// must ignore it even if the slot points at a real string.
+pub fn test_cv_branch_kind() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 256]=fixed_new()
+	let a=cv_parse(t: b"[{\"IntOrder\":[\"a\",\"b\"]},[[\"lt\",null]]]", edit s: cells.as_mut_slice())
+	if a!=5: return false
+	let rule=a+5
+	let branch=cells.at(rule+1)+5
+	let l=cells.at(rule+6)+5
+	let r=cells.at(l+1)
+	cells[branch+9]=r
+	return not cv_connected(edit s: cells.as_mut_slice(), l:, r:, branch:, base: 128)
+
+// A prefix scanner must reject the whole token, even where the document
+// reader could catch the extra digit later as trailing input.
+pub fn test_cv_tokens() -> bool:
+	facets no_gc, fuel
+	if base_skip_number(s: b"-.1", start: 0)!=0: return false
+	if base_skip_number(s: b"-e1", start: 0)!=0: return false
+	if base_skip_number(s: b"01", start: 0)!=0: return false
+	if base_skip_number(s: b"09,", start: 0)!=0: return false
+	if base_skip_number(s: b"0,", start: 0)!=1: return false
+	if base_skip_number(s: b"9.9e9,", start: 0)!=5: return false
+	if base_unit(s: b"", at: 0)!=0: return false
+	if base_unit(s: b"\xff", at: 0)!=0: return false
+	if base_unit(s: b"\\uD800\\u0000", at: 0)!=0: return false
+	if as_u32(base_unit(s: b"\\uD800\\uDC00", at: 0))!=65537: return false
+	if as_u32(base_unit(s: b"\\uDBFF\\uDFFF", at: 0))!=1114112: return false
+	if base_hex4(s: b"09Ff", at: 0)!=2559: return false
+	if base_hex4(s: b"09Gf", at: 0)!=65536: return false
+	var tiny: FixedArray[u32, 10]=fixed_new()
+	if cv_parse(t: b"\"x\"", edit s: tiny.as_mut_slice())!=1: return false
+	var exact: FixedArray[u32, 14]=fixed_new()
+	if cv_parse(t: b"\"\\ud800\\udc00\"", edit s: exact.as_mut_slice())!=5: return false
+	if cv_parse(t: b"\"\\u0080\"", edit s: exact.as_mut_slice())!=5: return false
+	if exact.at(7)!=2 or exact.at(10)!=194 or exact.at(11)!=128: return false
+	if cv_find(s: exact.as_slice(), a: 5, t: b"x")!=2: return false
+	if cv_parse(t: b"\"\\qD800\"", edit s: exact.as_mut_slice())!=0: return false
+	return cv_parse(t: b"falsee", edit s: exact.as_mut_slice())==0
+
+pub fn test_cv_typed_transport() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 512]=fixed_new()
+	var d: FixedArray[u8, 64]=fixed_new()
+	var tmp: FixedArray[u8, 32]=fixed_new()
+	var w=cv_Writer(n: 0, escape: false)
+	if cv_value(t: b"null", edit s: cells.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	let a=cv_parse(t: b"{\"ir_digest\":\"i\",\"claim_digest\":\"c\",\"step_limit\":1,\"obligation\":\"o\",\"root\":{\"FrameOnlyWrites\":{\"allowed\":[],\"writes\":[]}}}", edit s: cells.as_mut_slice())
+	if a!=5: return false
+	return cv_validate(edit d: d.as_mut_slice(), edit w:, edit s: cells.as_mut_slice())
+
+pub fn test_cv_neq_end() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 256]=fixed_new()
+	let root=cv_parse(t: b"{\"pair\":[\"a\",\"a\"],\"base_neqs\":[[\"a\",\"a\"]]}", edit s: cells.as_mut_slice())
+	if root!=5: return false
+	let a=cv_get(s: cells.as_slice(), a: root, key: b"pair")
+	let rows=cv_get(s: cells.as_slice(), a: root, key: b"base_neqs")
+	cells[rows+1]=rows+5
+	cells[rows+2]=0
+	cells[root+1]=rows+5
+	var d: FixedArray[u8, 64]=fixed_new()
+	var w=cv_Writer(n: 0, escape: false)
+	return not cv_equality(edit d: d.as_mut_slice(), edit w:, edit s: cells.as_mut_slice(), a:, branch: 0, base: 128)
+
+// The text response carries the reason. The private result must also
+// report failure, even when the destination has no room for the text.
+pub fn test_cv_refusal_status() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 256]=fixed_new()
+	var d: FixedArray[u8, 1]=fixed_new()
+	var w=cv_Writer(n: 0, escape: false)
+	if cv_parse(t: b"{\"step_limit\":0}", edit s: cells.as_mut_slice())!=5: return false
+	if cv_validate(edit d: d.as_mut_slice(), edit w:, edit s: cells.as_mut_slice()): return false
+	w.n=0
+	if cv_parse(t: b"{\"ir_digest\":\"i\",\"claim_digest\":\"c\",\"step_limit\":1,\"root\":{\"CaseSplit\":[{\"Bool\":\"x\"},[]]}}", edit s: cells.as_mut_slice())!=5: return false
+	return not cv_validate(edit d: d.as_mut_slice(), edit w:, edit s: cells.as_mut_slice())
+
+// A missing field uses the five zero cells at index zero. Parsing the
+// root must leave its synthetic parent empty, including after reuse.
+pub fn test_cv_parser_sentinel() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 48]=fixed_new()
+	if cv_parse(t: b"[0:1]", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"\"x\\u0800\"", edit s: cells.as_mut_slice())!=5: return false
+	if cells.at(2)!=0 or cells.at(7)!=4: return false
+	return cv_find(s: cells.as_slice(), a: 5, t: b"\xe0\xa0\x80")==1
+
+// Distinguish room for decoding from room for the validator's work
+// regions. A retry on larger storage should report the leaf failure.
+pub fn test_cv_work_regions() -> bool:
+	facets no_gc, fuel
+	let cert=b"{\"obligation\":\"o\",\"ir_digest\":\"i\",\"claim_digest\":\"c\",\"step_limit\":1,\"checker_version\":1,\"domains\":[],\"base_ineqs\":[],\"base_bools\":[],\"base_eqs\":[],\"base_neqs\":[],\"root\":{\"BoolContradiction\":\"x\"}}"
+	var small: FixedArray[u32, 320]=fixed_new()
+	var cells: FixedArray[u32, 1024]=fixed_new()
+	var tmp: FixedArray[u8, 1]=fixed_new()
+	var d: FixedArray[u8, 64]=fixed_new()
+	if cv_parse(t: cert, edit s: small.as_mut_slice())!=5: return false
+	if cv_run(t: cert, edit s: small.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit d: d.as_mut_slice())!=~as_u64(0): return false
+	if cv_parse(t: cert, edit s: cells.as_mut_slice())!=5: return false
+	var w=cv_Writer(n: 0, escape: false)
+	return not cv_validate(edit d: d.as_mut_slice(), edit w:, edit s: cells.as_mut_slice())
+
+pub fn test_cv_queue_and_depth() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 64]=fixed_new()
+	if cv_parse(t: b"[\"a\",\"b\",\"c\",[]]", edit s: s.as_mut_slice())!=5: return false
+	let l=cv_at(s: s.as_slice(), a: 5, i: 0)
+	let r=cv_at(s: s.as_slice(), a: 5, i: 1)
+	let here=cv_at(s: s.as_slice(), a: 5, i: 2)
+	let nested=cv_at(s: s.as_slice(), a: 5, i: 3)
+	s[40]=here
+	if cv_extend(edit s: s.as_mut_slice(), l:, r:, current: here, base: 40, n: 1)!=1: return false
+	if not cv_depth(edit s: s.as_mut_slice(), limit: 2): return false
+	return s.at(5)==6 and s.at(nested)==8

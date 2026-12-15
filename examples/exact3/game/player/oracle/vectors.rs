@@ -1,6 +1,6 @@
 use exact_game_audio_player::*;
 fn main(){
-    extra();clocks();callback();text_digest();handoff();admission();controls();
+    slots();extra();clocks();callback();text_digest();handoff();admission();controls();
     let mut seed=33u32;
     for rate in [0,1,999,1000,1999,2000,8000,24000,44100,48000,192000,u32::MAX]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed})) {
@@ -85,7 +85,15 @@ fn callback(){
 }
 
 fn text_digest(){
-    use exact_game_core::data::Hasher;
+    use exact_game_core::data::{Hasher,variant_fingerprint};
+    let bytes=|s:&[u8]|s.iter().map(|v|format!("\\x{v:02x}")).collect::<String>();
+    for (name,variant) in [(&b"walk"[..],&b"fast"[..]),(b"",b""),
+                            ("音".as_bytes(),"🎵".as_bytes()),(b"\x80",b"ok"),(b"ok",b"\xf0\x9f")] {
+        let expected=match (std::str::from_utf8(name),std::str::from_utf8(variant)) {
+            (Ok(n),Ok(v))=>variant_fingerprint(n,v), _=>0,
+        };
+        println!("gd_variant_fingerprint(name: b\"{}\", variant: b\"{}\")=={expected}",bytes(name),bytes(variant));
+    }
     for raw in [&b""[..],b"player","音🎵".as_bytes(),b"\xe0\x80\x80",b"\xf0\x9f"] {
         let mut h=Hasher::new();
         if let Ok(s)=std::str::from_utf8(raw){h.str(s);}
@@ -160,5 +168,18 @@ fn controls(){
         assert_eq!(n.render_planar_realtime(&mut left,&mut right,192000),0);
         assert!(left.iter().chain(&right).all(|v|*v==0.0));
         println!("ply_layout(left: {l}, right: {r}, planar: true)=={}",n.rendered_frames()-start);
+    }
+}
+
+fn slots(){
+    for n in [0u32,1,1024,1025,1026,1027,u32::MAX] {
+        let node=AudioRenderNode::new(exact_game_audio::Audio::default().encode(),60,2,true).unwrap();
+        let sender=node.sender();
+        let mut packet=[0u8;1058];
+        packet[28..32].copy_from_slice(&n.to_le_bytes());
+        let status=match sender.try_push(u64::MAX,&packet) {
+            Ok(())=>0,Err(HandoffError::Full)=>3,Err(e)=>panic!("{e:?}")
+        };
+        println!("ply_slots(n: {n}, status: {status}, dropped: {})",sender.dropped());
     }
 }

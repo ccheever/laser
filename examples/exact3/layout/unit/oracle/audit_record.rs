@@ -185,3 +185,23 @@ fn utf8_boundaries() {
         capture_bytes("utf8", &raw, if valid { "1" } else { "0" });
     }
 }
+
+#[test]
+fn duplicate_file() {
+    let section = "[\"layout/unit/src/lib.rs\"]\nclass = \"conversion\"\nreason = \"r\"\n";
+    for first in [section, TABLE] {
+        let err = table(&format!("{first}\n{section}")).err().unwrap();
+        assert_eq!(err, "layout/unit/src/lib.rs: listed twice");
+    }
+}
+
+#[test]
+fn table_spans_and_order() {
+    for text in [
+        "[outside]\n\"z\" = \"last\"\n\"a\" = \"first\"\n",
+        "[outside]\n\"a\\b\" = \"reason\"\n",
+        "[outside]\n\"a\"b\" = \"reason\"\n",
+    ] {
+        let _ = table(text);
+    }
+}

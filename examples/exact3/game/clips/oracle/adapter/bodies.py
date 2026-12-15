@@ -7,7 +7,7 @@ let r=crate::laser_lane::gcx_after(self.pos,end,mode as u32,ahead,self.back,self
 Run{pos:r.pos,back:r.back,crossed:r.crossed}""")
 replace_body("play","pub(crate) fn ahead(","""
 let r=self.run(clip);
-crate::laser_lane::gcx_frame_at(clip.length(),r.pos as u32,self.mode as u32,r.back,r.crossed,self.rate,phase).unwrap()""")
+crate::laser_lane::gcx_frame_at(clip.length(),u32::try_from(r.pos).expect("invalid playback position"),self.mode as u32,r.back,r.crossed,self.rate,phase).unwrap()""")
 replace_body("sample","fn at(&self,", """
 let d=crate::laser_lane::gcx_distance(self.start.0,tick.0,phase,self.rate).unwrap();
 let r=crate::laser_lane::gcx_cursor(clip.length(),self.start.0,tick.0,phase,self.rate,self.mode as u32).unwrap();
@@ -26,6 +26,8 @@ p=src/"motion.rs"
 s=p.read_text()
 s=s[:s.index("/// The series")]+(here/"oracle/adapter/spring.rs").read_text()
 p.write_text(s)
+# Both readers below call K. Remove the unused arithmetic macro entirely.
+(src/"interpolation.rs").write_text("")
 p=src/"curves.rs"
 s=p.read_text()
 p.write_text((here/"oracle/adapter/curves.rs").read_text()+s[s.index("#[cfg(test)]"):])
@@ -73,7 +75,7 @@ p.write_text(s[:a]+"""
 replace_body("library","pub(crate) fn weights(","""
 let mut local=[0.;64];
 let mut spill;
-let n=self.points.len()*2;
+let n=self.points.len().checked_mul(2).and_then(|n|u32::try_from(n).ok()).expect("too many point coordinates") as usize;
 let points=if n<=local.len(){&mut local[..n]}else{
     spill=vec![0.;n];
     &mut spill[..]
@@ -118,6 +120,6 @@ a=s.index("            let end = u64::from(e.length)")
 b=s.index("            if let Some(f) = self.fade",a)
 p.write_text(s[:a]+"""
             let (start,step,den)=self.blend.unwrap_or_default();
-            e.position=crate::laser_lane::gcx_snapshot(e.length,c.run.pos as u32,c.mode as u32,c.run.back,
+            e.position=crate::laser_lane::gcx_snapshot(e.length,u32::try_from(c.run.pos).expect("invalid frame clock"),c.mode as u32,c.run.back,
                 c.run.crossed,c.rate,phase,start as u64,(start>>64) as u64,step as u64,(step>>64) as u64,den).unwrap();
 """+s[b:])

@@ -1,8 +1,10 @@
 {
-  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
+    {
+      "command": "printenv K_PIN",
+      "status": 0
+    },
     {
       "command": "$LASER verify $S/sc.lsrk --lean --target=native64 --json",
       "status": 0
@@ -24,11 +26,27 @@
       "status": 0
     },
     {
-      "command": "cargo build --offline --locked --release -p exact-game-scenario -p exact-game-core -p exact-game-data -p exact-game-render-core -p exact-game-replay -p exact-game-input",
+      "command": "rustc --version",
       "status": 0
     },
     {
-      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release/deps -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-input/9923b50afe26e730/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/4456963ea5ba492f/out -L dependency=$TARGET/release/build/exact-game-replay/75b427ff260feff7/out -L dependency=$TARGET/release/build/exact-game-scenario/9aecf9dc0376d292/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-gpu-device/352c53ace2a277e0/out -L dependency=$TARGET/release/build/exact-gpu-manifest/e27219cdde79167a/out -L dependency=$TARGET/release/build/libm/1cd494e18e871a5c/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/libm/ab0e9ab7e86efd08/out -L dependency=$TARGET/release/build/proc-macro2/c887f48275524516/out -L dependency=$TARGET/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/quote/2b60b84eead63e0e/out -L dependency=$TARGET/release/build/quote/77982e4f52efaa00/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_scenario=$TARGET/release/libexact_game_scenario.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --extern exact_game_render_core=$TARGET/release/libexact_game_render_core.rlib --extern exact_game_replay=$TARGET/release/libexact_game_replay.rlib --extern exact_game_input=$TARGET/release/libexact_game_input.rlib $CRATE/oracle/vectors.rs -o $S/stock",
+      "command": "printenv EXACT3_PIN",
+      "status": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release --message-format=json-render-diagnostics -p exact-game-scenario -p exact-game-core -p exact-game-data -p exact-game-render-core -p exact-game-replay -p exact-game-input",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-input/9923b50afe26e730/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/4456963ea5ba492f/out -L dependency=$TARGET/release/build/exact-game-replay/75b427ff260feff7/out -L dependency=$TARGET/release/build/exact-game-scenario/9aecf9dc0376d292/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-gpu-device/352c53ace2a277e0/out -L dependency=$TARGET/release/build/exact-gpu-manifest/e27219cdde79167a/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_scenario=$TARGET/release/libexact_game_scenario.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --extern exact_game_render_core=$TARGET/release/libexact_game_render_core.rlib --extern exact_game_replay=$TARGET/release/libexact_game_replay.rlib --extern exact_game_input=$TARGET/release/libexact_game_input.rlib $CRATE/oracle/vectors.rs -o $S/stock",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-input/9923b50afe26e730/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/4456963ea5ba492f/out -L dependency=$TARGET/release/build/exact-game-replay/75b427ff260feff7/out -L dependency=$TARGET/release/build/exact-game-scenario/9aecf9dc0376d292/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-gpu-device/352c53ace2a277e0/out -L dependency=$TARGET/release/build/exact-gpu-manifest/e27219cdde79167a/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_scenario=$TARGET/release/libexact_game_scenario.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --extern exact_game_render_core=$TARGET/release/libexact_game_render_core.rlib --extern exact_game_replay=$TARGET/release/libexact_game_replay.rlib --extern exact_game_input=$TARGET/release/libexact_game_input.rlib $CRATE/oracle/cli.rs -o $S/stock-cli",
+      "status": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-scenario",
       "status": 0
     },
     {
@@ -44,11 +62,23 @@
       "status": 0
     },
     {
-      "command": "$LASER build $S/suite.lsrk --target=wasm32 --lean --release -o $S/suite.wasm",
+      "command": "$LASER build $S/suite.lsrk --target=wasm32 --lean --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/suite.wasm",
       "status": 0
     },
     {
       "command": "node oracle/wasm.mjs $S/suite.wasm",
+      "status": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --lean --release --emit-abi $S/probe_abi",
+      "status": 0
+    },
+    {
+      "command": "clang -std=c11 -ffp-contract=off -O0 $S/probe_abi/witness.c -lm -o $S/witness",
+      "status": 0
+    },
+    {
+      "command": "$S/witness",
       "status": 0
     },
     {
@@ -61,6 +91,10 @@
     },
     {
       "command": "cargo test --offline --locked -p exact-game-playtest -- --show-output",
+      "status": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-game-scenario --example sc_cli --message-format=json-render-diagnostics",
       "status": 0
     },
     {
@@ -514,17 +548,401 @@
     {
       "command": "$LASER test $S/mutant.lsrk",
       "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "printenv K_PIN",
+      "status": 0
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 767,
-        "residual": 429
+        "approved": 1251,
+        "residual": 528
       },
       "wasm32": {
-        "approved": 767,
-        "residual": 429
+        "approved": 1251,
+        "residual": 528
       }
     },
     "3": {
@@ -535,96 +953,96 @@
       "first_k_return": {
         "scenario": {
           "unittests src/lib.rs": {
-            "feedback::tests::catches_seeded_silent_gameplay_event": "sc_record",
-            "feedback::tests::seeded_other_source_cannot_answer_an_overlapping_event": "sc_record",
-            "report::tests::expect_look_without_renderer_hints_scenario_renderer": "sc_dimensions",
-            "report::tests::report_passed_and_seeded_failures": "sc_count",
-            "shrink::tests::shrinks_noisy_schedule_to_essential_inputs_and_earliest_tick": "sc_shrink",
-            "sweep::tests::parallel_sweep_matches_serial": "sc_trace",
-            "sweep::tests::single_thread_cow_sweep_finds_target_jump_apex": "sc_trace",
+            "feedback::tests::catches_seeded_silent_gameplay_event": "sc_cause",
+            "feedback::tests::seeded_other_source_cannot_answer_an_overlapping_event": "sc_cause",
+            "report::tests::expect_look_without_renderer_hints_scenario_renderer": "sc_freeze",
+            "report::tests::report_passed_and_seeded_failures": "sc_header",
+            "shrink::tests::shrinks_noisy_schedule_to_essential_inputs_and_earliest_tick": "sc_minimize",
+            "sweep::tests::parallel_sweep_matches_serial": "sc_worker",
+            "sweep::tests::single_thread_cow_sweep_finds_target_jump_apex": "sc_worker",
             "why::tests::why_invisible_classifies_all_seeded_faults_and_instances": "sc_why"
           },
           "tests/acceptance.rs": {
-            "a_budget_over_no_ticks_is_unverified": "sc_actions",
-            "a_camera_lost_at_the_expectation_is_a_failed_verdict_with_a_save": "sc_dimensions",
-            "a_checkpoint_step_that_stops_early_restores_before_failing": "sc_step",
-            "a_failed_advance_and_wait_keep_output_from_ticks_that_ran": "sc_step",
-            "a_recorded_scenario_replays_every_checked_tick_and_reports_its_size": "sc_actions",
-            "a_recording_from_a_save_includes_pending_output": "sc_recording",
-            "a_recording_keeps_its_original_history_across_a_load": "sc_actions",
-            "a_run_that_did_not_open_is_refused_even_without_lines": "sc_format",
-            "a_zero_tick_restore_republishes_a_paused_worlds_picture": "sc_dimensions",
-            "a_zero_tick_restore_republishes_a_running_worlds_picture": "sc_dimensions",
-            "capsule_message_pointer_and_release_starts_run": "sc_actions",
-            "cue_diagnostics_name_kinds_and_bound_long_lists": "sc_actions",
-            "every_expectation_kind_leaves_the_reached_tick_unchanged": "sc_actions",
-            "inherited_capsule_output_is_visible_by_its_original_tick": "sc_entries",
-            "inherited_save_and_capsule_output_is_journaled_before_lines": "sc_entries",
-            "invalid_view_facts_are_refused_before_size_using_game_code_runs": "sc_dimensions",
-            "look_uses_every_owner_record_and_the_rounded_view_pixels": "sc_actions",
-            "paused_save_cannot_pass_an_eight_tick_advance_without_moving": "sc_step",
-            "paused_worlds_fail_advances_and_waits_without_panicking": "sc_step",
-            "preflight_collects_invalid_pointer_wait_and_view_and_accepts_unsorted_actions": "sc_actions",
-            "preflight_lists_every_refusal_before_a_tick_runs": "sc_dimensions",
-            "rollback_resimulation_delivers_each_cue_once": "sc_actions",
-            "rounded_pixel_size_not_raw_scaled_points_bounds_a_look": "sc_dimensions",
-            "safe_rectangle_has_an_otherwise_valid_failure_and_a_matching_control": "sc_dimensions",
-            "save_load_continues_in_the_loaded_world_and_names_an_unsaved_difference": "sc_step",
-            "seeded_cue_emitted_again_after_restore_is_refused_at_its_tick": "sc_step",
-            "seeded_dropped_example_line_is_refused": "sc_actions",
-            "seeded_expectation_cannot_advance_the_clock": "sc_actions",
-            "seeded_hash_only_pin_is_refused_by_emitted_digest": "sc_actions",
-            "seeded_nondeterministic_report_and_broken_continuation_are_refused": "sc_actions",
-            "seeded_recorded_replay_divergence_is_refused_at_its_tick": "sc_step",
-            "seeded_rollback_delivery_and_input_omissions_are_refused": "sc_actions",
-            "seeded_rolled_back_journal_entries_are_refused": "sc_actions",
-            "seeded_stale_stopping_save_is_refused": "sc_actions",
-            "seeded_unevaluable_expectation_is_never_dropped": "sc_dimensions",
-            "seeded_unreadable_report_is_refused_by_goldens": "sc_actions",
-            "seeded_wait_that_polls_every_other_tick_is_refused_and_miss_stops_at_bound": "sc_actions",
-            "seeded_wrong_expectation_diagnostics_are_refused": "sc_actions"
+            "a_budget_over_no_ticks_is_unverified": "sc_freeze",
+            "a_camera_lost_at_the_expectation_is_a_failed_verdict_with_a_save": "sc_freeze",
+            "a_checkpoint_step_that_stops_early_restores_before_failing": "sc_freeze",
+            "a_failed_advance_and_wait_keep_output_from_ticks_that_ran": "sc_freeze",
+            "a_recorded_scenario_replays_every_checked_tick_and_reports_its_size": "sc_freeze",
+            "a_recording_from_a_save_includes_pending_output": "sc_freeze",
+            "a_recording_keeps_its_original_history_across_a_load": "sc_freeze",
+            "a_run_that_did_not_open_is_refused_even_without_lines": "sc_origin",
+            "a_zero_tick_restore_republishes_a_paused_worlds_picture": "sc_freeze",
+            "a_zero_tick_restore_republishes_a_running_worlds_picture": "sc_freeze",
+            "capsule_message_pointer_and_release_starts_run": "sc_freeze",
+            "cue_diagnostics_name_kinds_and_bound_long_lists": "sc_freeze",
+            "every_expectation_kind_leaves_the_reached_tick_unchanged": "sc_freeze",
+            "inherited_capsule_output_is_visible_by_its_original_tick": "sc_freeze",
+            "inherited_save_and_capsule_output_is_journaled_before_lines": "sc_freeze",
+            "invalid_view_facts_are_refused_before_size_using_game_code_runs": "sc_view_data",
+            "look_uses_every_owner_record_and_the_rounded_view_pixels": "sc_freeze",
+            "paused_save_cannot_pass_an_eight_tick_advance_without_moving": "sc_freeze",
+            "paused_worlds_fail_advances_and_waits_without_panicking": "sc_freeze",
+            "preflight_collects_invalid_pointer_wait_and_view_and_accepts_unsorted_actions": "sc_freeze",
+            "preflight_lists_every_refusal_before_a_tick_runs": "sc_freeze",
+            "rollback_resimulation_delivers_each_cue_once": "sc_freeze",
+            "rounded_pixel_size_not_raw_scaled_points_bounds_a_look": "sc_freeze",
+            "safe_rectangle_has_an_otherwise_valid_failure_and_a_matching_control": "sc_freeze",
+            "save_load_continues_in_the_loaded_world_and_names_an_unsaved_difference": "sc_freeze",
+            "seeded_cue_emitted_again_after_restore_is_refused_at_its_tick": "sc_freeze",
+            "seeded_dropped_example_line_is_refused": "sc_freeze",
+            "seeded_expectation_cannot_advance_the_clock": "sc_freeze",
+            "seeded_hash_only_pin_is_refused_by_emitted_digest": "sc_freeze",
+            "seeded_nondeterministic_report_and_broken_continuation_are_refused": "sc_freeze",
+            "seeded_recorded_replay_divergence_is_refused_at_its_tick": "sc_freeze",
+            "seeded_rollback_delivery_and_input_omissions_are_refused": "sc_freeze",
+            "seeded_rolled_back_journal_entries_are_refused": "sc_freeze",
+            "seeded_stale_stopping_save_is_refused": "sc_freeze",
+            "seeded_unevaluable_expectation_is_never_dropped": "sc_freeze",
+            "seeded_unreadable_report_is_refused_by_goldens": "sc_freeze",
+            "seeded_wait_that_polls_every_other_tick_is_refused_and_miss_stops_at_bound": "sc_freeze",
+            "seeded_wrong_expectation_diagnostics_are_refused": "sc_freeze"
           },
           "tests/axis.rs": {
-            "an_axis_step_holds_its_value_in_the_run_and_the_drive": "sc_step",
-            "seeded_an_axis_step_with_another_value_is_refused": "sc_step"
+            "an_axis_step_holds_its_value_in_the_run_and_the_drive": "sc_freeze",
+            "seeded_an_axis_step_with_another_value_is_refused": "sc_freeze"
           },
           "tests/compositions.rs": {
-            "load_rollback_second_load_wait_and_replay_compose": "sc_actions",
-            "rollback_counts_that_cannot_be_held_return_a_report": "sc_step",
-            "rollback_that_meets_a_queued_pause_uses_the_exact_refusal": "sc_step",
-            "seeded_boundary_composition_mutations_are_refused": "sc_actions",
-            "seeded_unchecked_rollback_capacity_is_refused": "sc_step",
-            "seeded_vague_rollback_pause_refusal_is_refused": "sc_step"
+            "load_rollback_second_load_wait_and_replay_compose": "sc_freeze",
+            "rollback_counts_that_cannot_be_held_return_a_report": "sc_freeze",
+            "rollback_that_meets_a_queued_pause_uses_the_exact_refusal": "sc_freeze",
+            "seeded_boundary_composition_mutations_are_refused": "sc_freeze",
+            "seeded_unchecked_rollback_capacity_is_refused": "sc_freeze",
+            "seeded_vague_rollback_pause_refusal_is_refused": "sc_freeze"
           },
           "tests/content_start.rs": {
-            "save_start_retains_the_source_across_another_save_load": "sc_step",
-            "seeded_source_missing_is_refused": "sc_caption"
+            "save_start_retains_the_source_across_another_save_load": "sc_freeze",
+            "seeded_source_missing_is_refused": "sc_freeze"
           },
           "tests/dense.rs": {
-            "both_forms_pass_the_steps_with_the_same_world_at_each_pin": "sc_step"
+            "both_forms_pass_the_steps_with_the_same_world_at_each_pin": "sc_freeze"
           },
           "tests/interface.rs": {
-            "drive_pins_admit_only_the_input_prefix_present_at_each_pin": "sc_actions",
-            "text_facing_interface_owns_names_targets_and_exposes_the_journal": "sc_step"
+            "drive_pins_admit_only_the_input_prefix_present_at_each_pin": "sc_freeze",
+            "text_facing_interface_owns_names_targets_and_exposes_the_journal": "sc_freeze"
           },
           "tests/oversized.rs": {
-            "a_recording_from_a_world_over_the_limit_is_the_scenarios_refusal": "sc_caption"
+            "a_recording_from_a_world_over_the_limit_is_the_scenarios_refusal": "sc_freeze"
           },
           "tests/scratch.rs": {
-            "a_scenario_reports_the_leaking_scratch_and_its_first_tick": "sc_step"
+            "a_scenario_reports_the_leaking_scratch_and_its_first_tick": "sc_freeze"
           },
           "tests/wasm_drive.rs": {
-            "seeded_a_drive_cut_short_is_refused_with_its_reason": "sc_plan",
-            "seeded_a_loaded_continuation_corrupted_gives_other_pins": "sc_plan",
-            "seeded_state_outside_the_world_gives_a_restart_other_pins": "sc_plan",
-            "the_exports_give_the_drives_own_pins": "sc_plan",
-            "the_exports_run_the_history_named": "sc_plan",
-            "the_three_histories_give_one_drives_pins": "sc_plan"
+            "seeded_a_drive_cut_short_is_refused_with_its_reason": "sc_freeze",
+            "seeded_a_loaded_continuation_corrupted_gives_other_pins": "sc_freeze",
+            "seeded_state_outside_the_world_gives_a_restart_other_pins": "sc_freeze",
+            "the_exports_give_the_drives_own_pins": "sc_freeze",
+            "the_exports_run_the_history_named": "sc_freeze",
+            "the_three_histories_give_one_drives_pins": "sc_freeze"
           }
         },
         "playtest": {
           "unittests src/lib.rs": {
-            "session_tests::seeded_abandoned_input_log_changes_replay_after_restore": "sc_histories",
+            "session_tests::seeded_abandoned_input_log_changes_replay_after_restore": "sc_decode",
             "session_tests::seeded_batch_partial_failure_and_inline_observe_honesty": null,
             "session_tests::seeded_gesture_lease_conflict_retirement_and_reset_input": null,
             "session_tests::seeded_looks_actionability_matches_click_owner_and_rejects_nan": null,
@@ -634,7 +1052,7 @@
           },
           "tests/playtest.rs": {
             "clock_stop_and_checkpoint_branching": null,
-            "input_click_owner_and_drive_parity": "sc_histories",
+            "input_click_owner_and_drive_parity": "sc_decode",
             "jsonl_batch_delta_and_escaping": null,
             "seeded_playtest_refusals": null
           },
@@ -650,10 +1068,111 @@
           }
         }
       },
+      "returned_bindings": {
+        "scenario": [
+          "sc_action",
+          "sc_actions",
+          "sc_add_line",
+          "sc_advance",
+          "sc_after",
+          "sc_begin_report",
+          "sc_blob",
+          "sc_budget",
+          "sc_budget_name",
+          "sc_caption",
+          "sc_capture",
+          "sc_cause",
+          "sc_channels",
+          "sc_condition",
+          "sc_count",
+          "sc_cue_name",
+          "sc_decode",
+          "sc_decode_error",
+          "sc_digest",
+          "sc_dimensions",
+          "sc_drive",
+          "sc_drive_message",
+          "sc_encode",
+          "sc_enqueue",
+          "sc_entries",
+          "sc_entry_tick",
+          "sc_error",
+          "sc_execute",
+          "sc_feedback",
+          "sc_format",
+          "sc_freeze",
+          "sc_has_action",
+          "sc_header",
+          "sc_history",
+          "sc_history_name",
+          "sc_initialize",
+          "sc_joined",
+          "sc_line_at",
+          "sc_look",
+          "sc_look_edit",
+          "sc_look_request",
+          "sc_matches",
+          "sc_minimize",
+          "sc_observe_text",
+          "sc_observed",
+          "sc_omitted",
+          "sc_open_drive",
+          "sc_origin",
+          "sc_pack",
+          "sc_pair",
+          "sc_passed",
+          "sc_payload",
+          "sc_pin",
+          "sc_pin_text",
+          "sc_plan",
+          "sc_point",
+          "sc_policy",
+          "sc_prepare",
+          "sc_profile",
+          "sc_publish",
+          "sc_range",
+          "sc_rank",
+          "sc_read_pin",
+          "sc_record",
+          "sc_recording",
+          "sc_replay",
+          "sc_replay_message",
+          "sc_reserve",
+          "sc_resim",
+          "sc_rollback_message",
+          "sc_run_text",
+          "sc_satisfied",
+          "sc_session",
+          "sc_settings",
+          "sc_start_drive",
+          "sc_step",
+          "sc_target",
+          "sc_target_matches",
+          "sc_trace",
+          "sc_transfer",
+          "sc_triple",
+          "sc_unit",
+          "sc_validate",
+          "sc_view_data",
+          "sc_view_index",
+          "sc_view_request",
+          "sc_wait",
+          "sc_wants_record",
+          "sc_why",
+          "sc_worker",
+          "sc_workers"
+        ],
+        "playtest": [
+          "sc_decode",
+          "sc_drive",
+          "sc_open_drive",
+          "sc_read_pin"
+        ]
+      },
       "scope": "Selected bodies only. Not whole-crate rung 3."
     },
     "2": {
-      "vectors": 593,
+      "vectors": 713,
       "mutations": [
         "history\tword,b: b\"loaded\"\tword,b: b\"load\"",
         "report\tfirst==SC_NONE\tfirst!=SC_NONE",
@@ -727,22 +1246,123 @@
         "protocol\tstate[1]>4294967295-as_u64(n)\tstate[1]>4294967296-as_u64(n)",
         "protocol\tif phase==4 and diverged: return 11\tif phase==4 and diverged: return 10",
         "protocol\tif threads==0: return 1\tif threads==0: return 0",
-        "protocol\tvalues[worst]>limit\tvalues[worst]>=limit"
+        "protocol\tvalues[worst]>limit\tvalues[worst]>=limit",
+        "why\tother>near\tother>=near",
+        "geometry\tlet half: f32=0.5\tlet half: f32=0.0",
+        "cli\tif phase==2: next=10\tif phase==2: next=9",
+        "cli\tif phase==3: next=9\tif phase==3: next=10",
+        "cli\tthe drive was not read from\tthe drive was read from",
+        "cli\tusage: <drive-example>\tusage: <game>",
+        "cli\tif success: return 0\tif success: return 2",
+        "command\tif state[2]<count: next=5\tif state[2]+1<count: next=5",
+        "shrink\tprev==3 and hit\tprev==3 and not hit",
+        "protocol\tlife[1]=6\tlife[1]=5",
+        "protocol\tb\"shrink input refused: \"\tb\"input refused: \"",
+        "buffer\tst[3]=value\tst[3]=value+1",
+        "protocol\tif phase==2: return 3\tif phase==2: return 0",
+        "protocol\tphase==0 or phase==4\tphase==0 or phase==9",
+        "example\tsize>68 or at>=size\tsize>68 or at>=size-1",
+        "example\treturn as_u32(buf[at])\treturn as_u32(buf[0])",
+        "protocol\tcode==10: return sc_expand(pattern: b\"record/replay was not prepared at the scenario start\"\tcode==10: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==11: return sc_expand(pattern: b\"replay diverged at tick \\x01: first difference: \\x03\"\tcode==11: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==12: return sc_expand(pattern: b\"replay messages or cues differ at tick \\x01; reproduce from the capsule\"\tcode==12: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==13: return sc_expand(pattern: b\"replay diverged at tick \\x01: first difference: recorded input frames differ\"\tcode==13: return sc_expand(pattern: b\"bad\"",
+        "protocol\tphase==8 and diverged: return 12\tphase==8 and diverged: return 0",
+        "protocol\tcode==1: return sc_expand(pattern: b\"rollback count does not fit this host; use a smaller rollback count\"\tcode==1: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==2: return sc_expand(pattern: b\"rollback count cannot be held by this host; use a smaller rollback count\"\tcode==2: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==13: return sc_expand(pattern: b\"speculative rollback output left before confirmation\"\tcode==13: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==14: return sc_expand(pattern: b\"rollback diverged at tick \\x01: first difference: \\x03\"\tcode==14: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==15: return sc_expand(pattern: b\"rollback delivery differs from uninterrupted output: expected \\x03; saw \\x04\"\tcode==15: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==16: return sc_expand(pattern: b\"rollback delivered output twice: second delivery \\x03\"\tcode==16: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==17: return sc_expand(pattern: b\"rollback inputs must be ordered within its ticks; fix their offsets\"\tcode==17: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==18: return sc_expand(pattern: b\"rollback diverged at tick \\x01: first difference: emitted output differs\"\tcode==18: return sc_expand(pattern: b\"bad\"",
+        "protocol\tif equal[i]==1: return i\tif equal[i]==1: return n",
+        "protocol\tnot exact and base_compare\texact and base_compare",
+        "protocol\tmask: mask^15\tmask: mask^14",
+        "protocol\tcode==8: return sc_expand(pattern: b\"sweep snapshot open refused: \\x03\"\tcode==8: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==9: return sc_expand(pattern: b\"fork refused: \\x03\"\tcode==9: return sc_expand(pattern: b\"bad\"",
+        "protocol\tst[1]+as_u64(stride)\tst[1]+1",
+        "protocol\tpages-st[2]\tpages+st[2]",
+        "protocol\tstart+done+1\tstart+done",
+        "protocol\tcode==1: return sc_expand(pattern: b\"scenario has no start; construct it with `Scenario::new`\"\tcode==1: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==2: return sc_expand(pattern: b\"portable drive needs a new-world start; use arguments and seed\"\tcode==2: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==3: return sc_expand(pattern: b\"portable drive cannot wait; use a fixed tick count\"\tcode==3: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==4: return sc_expand(pattern: b\"view \\x01 is absent\"\tcode==4: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==5: return sc_expand(pattern: b\"the save made at tick \\x01 did not load back: \\x03\"\tcode==5: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==10: return sc_expand(pattern: b\"drive pins must be nonempty and increasing; add ordered ticks\"\tcode==10: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==11: return sc_expand(pattern: b\"drive inputs must be ordered by enqueue tick; order the script\"\tcode==11: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==12: return sc_expand(pattern: b\"drive pin input cursor is invalid; encode the scenario again\"\tcode==12: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==13: return sc_expand(pattern: b\"drive skipped input at tick \\x01\"\tcode==13: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==14: return sc_expand(pattern: b\"drive paused at tick \\x01; resume it\"\tcode==14: return sc_expand(pattern: b\"bad\"",
+        "protocol\tcode==16: return sc_expand(pattern: b\"drive pin precedes one of its inputs; encode the scenario again\"\tcode==16: return sc_expand(pattern: b\"bad\"",
+        "protocol\tif history==1: return 2\tif history==1: return 1",
+        "protocol\tif ids[i]==id: return i\tif ids[i]!=id: return i",
+        "protocol\ttarget.second==generation\ttarget.second!=generation",
+        "protocol\thex[v>>4]\thex[v&15]",
+        "protocol\treturn tag<=2\treturn tag<2",
+        "protocol\tif origin.sources!=0: st[0]=8\tif origin.sources==0: st[0]=8",
+        "protocol\tif phase-2<count: return 3\tif phase-2<=count: return 3",
+        "protocol\tif dark: flags+=4\tif dark: flags+=2",
+        "protocol\tif ios and (flags&4)!=0\tif ios and (flags&4)==0",
+        "protocol\tb\"unknown-linux-musl\"\tb\"unknown-linux-gnu\"",
+        "protocol\tif at!=0: n=sc_write\tif at==0: n=sc_write",
+        "protocol\tif seen==expected: return 0\tif seen!=expected: return 0",
+        "protocol\tif records==0: return 10\tif records!=0: return 10",
+        "protocol\tif moved==0: return 18\tif moved!=0: return 18",
+        "protocol\tdigits[as_u32(value>>(i*4))&15]\tdigits[as_u32(value>>(i*3))&15]",
+        "protocol\tif phase==3 and diff: return 13\tif phase==3 and diff: return 12",
+        "protocol\tif not reference or replace: st[0]=8\tif reference or replace: st[0]=8",
+        "protocol\tif tag==7 and ticks==0: return 8\tif tag==7 and ticks!=0: return 8",
+        "protocol\tif phase<5 and committed and recording\tif phase<4 and committed and recording",
+        "protocol\tif tags[i]==11: return true\tif tags[i]==12: return true",
+        "protocol\tif phase<5: return phase+1\tif phase<4: return phase+1",
+        "wire\tvalues[1]=src.read_u64_le(start+8)\tvalues[1]=src.read_u64_le(start)",
+        "wire\tpin[1]=src.read_u64_le(at+8)\tpin[1]=src.read_u64_le(at)",
+        "decode\tif count>left: return 3\tif count>left: return 2",
+        "decode\tif state[1]!=src.len: return 4\tif state[1]!=src.len: return 2",
+        "protocol\tif end<=state[1] or end>src.len\tif end<state[1] or end>src.len",
+        "protocol\tif tag>=12: slot=2\tif tag>12: slot=2",
+        "protocol\tif line.tag>=12: store=1\tif line.tag>12: store=1",
+        "protocol\tif refused: meta[0]=1\tif refused: meta[0]=0",
+        "protocol\tif tag==0: return message\tif tag==1: return message",
+        "report\tindex[1]=index[1]-1\tindex[1]=index[1]+1",
+        "frozen\tif tag==2: meta[5]=2\tif tag==2: meta[5]=3",
+        "frozen\tif n!=0: at=ends[n-1]\tif n!=0: at=0",
+        "payload\trow[9]=as_u64(mid)\trow[9]=as_u64(end)",
+        "payload\tif holds: state[0]=4\tif holds: state[0]=3",
+        "session\tif record: next=2\tif record: next=3",
+        "session\tif tag>=12: st[0]=7\tif tag>=12: st[0]=6",
+        "session\tif phase==1 and reference: return 2\tif phase==1 and reference: return 0",
+        "bounds\tif ticks>limit: return 2\tif ticks>limit: return 3",
+        "bounds\tif ticks>4294967295: return 3\tif ticks>4294967295: return 2",
+        "bounds\tif st[10]>=18446744073709551615-base: return 10\tif st[10]>18446744073709551615-base: return 10"
       ],
-      "controls": 32,
-      "tests_per_arm": 45,
-      "wasm": "45 wasm tests passed"
+      "controls": 38,
+      "tests_per_arm": 97,
+      "wasm": "97 wasm tests passed"
     }
   },
   "passed": true,
-  "source_sha256": "3fd732a0b296b1976f79e54c78a94348c65a30d672decc04d03dc459eaeac742",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "2c6b0d6a8e11d7635e9d881d4c8535c324725a8dd305ec9841af6dc0c93f2e9a",
+  "source_audit": {
+    "declarations": 212,
+    "largest_local_arrays_bytes": 1920
+  },
+  "source_sha256": "4b366ed33582d450793a16ccbacd9e394b7a2baa23e1aef8883a240966c768e9",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "stock_tests": 68,
   "harvest": {
     "tests": 74,
     "reports": 93
   },
-  "vectors_sha256": "999fdd22eceab6efac8efe727ce021d55dec9b3c37294c79e4900400f7e8edb4",
+  "vectors_sha256": "09421d825bd4510cea4e7a630afc2bd3cd10624cbf85d70e03b212a1326c4dfc",
   "vectors": {
-    "drive": 30,
+    "trace": 34,
+    "decode": 58,
+    "cli": 4,
+    "drive": 51,
     "command": 8,
     "pair": 5,
     "wire": 45,
@@ -765,15 +1385,256 @@
     "feedback": 7,
     "history": 41,
     "report": 93,
-    "geometry": 24,
+    "geometry": 40,
     "journal": 12,
     "example": 1,
     "advance": 7,
     "shrink": 9,
-    "trace": 29,
     "rank": 4,
-    "why": 64
+    "why": 80
   },
+  "suite_audit": {
+    "declarations": 349,
+    "largest_local_arrays_bytes": 2080
+  },
+  "function_coverage": {
+    "tests": 97,
+    "entered": {
+      "drive.lsrk": [
+        "sc_decode",
+        "sc_decode_error",
+        "sc_drive",
+        "sc_drive_message",
+        "sc_encode",
+        "sc_histories",
+        "sc_history",
+        "sc_history_name",
+        "sc_open_drive",
+        "sc_read_pin",
+        "sc_start_drive",
+        "sc_view_index"
+      ],
+      "report.lsrk": [
+        "sc_begin_report",
+        "sc_count",
+        "sc_end",
+        "sc_entry_tick",
+        "sc_field",
+        "sc_format",
+        "sc_header",
+        "sc_joined",
+        "sc_line",
+        "sc_number",
+        "sc_part",
+        "sc_passed",
+        "sc_profile",
+        "sc_publish",
+        "sc_slots",
+        "sc_triple",
+        "sc_write"
+      ],
+      "program.lsrk": [
+        "sc_cli",
+        "sc_cli_message",
+        "sc_command",
+        "sc_exit",
+        "sc_print_pin"
+      ],
+      "types.lsrk": [],
+      "why.lsrk": [
+        "sc_area",
+        "sc_float",
+        "sc_intersect",
+        "sc_key_end",
+        "sc_max",
+        "sc_min",
+        "sc_rect",
+        "sc_same",
+        "sc_total",
+        "sc_why"
+      ],
+      "feedback.lsrk": [
+        "sc_cause",
+        "sc_channels",
+        "sc_feedback",
+        "sc_missing",
+        "sc_policy",
+        "sc_record"
+      ],
+      "shrink.lsrk": [
+        "sc_minimize",
+        "sc_shrink",
+        "sc_shrink_error"
+      ],
+      "sweep.lsrk": [
+        "sc_capture",
+        "sc_delta",
+        "sc_distance",
+        "sc_error",
+        "sc_rank",
+        "sc_sample",
+        "sc_satisfied",
+        "sc_sweep_message",
+        "sc_ticks_f32",
+        "sc_trace",
+        "sc_worker",
+        "sc_workers"
+      ],
+      "run/types.lsrk": [
+        "sc_action",
+        "sc_add_line",
+        "sc_budget_name",
+        "sc_caption",
+        "sc_condition",
+        "sc_expand",
+        "sc_line_at",
+        "sc_look_edit",
+        "sc_pair",
+        "sc_payload",
+        "sc_range",
+        "sc_shape",
+        "sc_step",
+        "sc_target",
+        "sc_target_matches"
+      ],
+      "start.lsrk": [
+        "sc_actions",
+        "sc_binding",
+        "sc_blob",
+        "sc_freeze",
+        "sc_has_action",
+        "sc_origin",
+        "sc_settings",
+        "sc_unit",
+        "sc_view_data",
+        "sc_view_request"
+      ],
+      "run.lsrk": [
+        "sc_advance",
+        "sc_after",
+        "sc_cue_name",
+        "sc_dimensions",
+        "sc_enqueue",
+        "sc_execute",
+        "sc_finite",
+        "sc_initialize",
+        "sc_point",
+        "sc_run_text",
+        "sc_stop",
+        "sc_transfer",
+        "sc_validate",
+        "sc_wait",
+        "sc_wants_record"
+      ],
+      "run/observe.lsrk": [
+        "sc_budget",
+        "sc_digest",
+        "sc_entries",
+        "sc_inset",
+        "sc_look",
+        "sc_look_request",
+        "sc_matches",
+        "sc_observe_text",
+        "sc_observed",
+        "sc_omitted",
+        "sc_pin",
+        "sc_pin_text"
+      ],
+      "run/rollback.lsrk": [
+        "sc_prepare",
+        "sc_reserve",
+        "sc_resim",
+        "sc_rollback",
+        "sc_rollback_message"
+      ],
+      "run/replay.lsrk": [
+        "sc_recording",
+        "sc_replay",
+        "sc_replay_message"
+      ],
+      "wasm.lsrk": [
+        "sc_buffer",
+        "sc_pack",
+        "sc_session"
+      ],
+      "example.lsrk": [
+        "sc_count_init",
+        "sc_counter",
+        "sc_example",
+        "sc_example_byte"
+      ],
+      "plan.lsrk": [
+        "sc_plan"
+      ]
+    },
+    "missed": []
+  },
+  "cli_returned_bindings": [
+    "sc_add_line",
+    "sc_blob",
+    "sc_cli",
+    "sc_cli_message",
+    "sc_decode",
+    "sc_decode_error",
+    "sc_drive",
+    "sc_encode",
+    "sc_exit",
+    "sc_freeze",
+    "sc_line_at",
+    "sc_open_drive",
+    "sc_payload",
+    "sc_plan",
+    "sc_print_pin",
+    "sc_read_pin",
+    "sc_start_drive"
+  ],
+  "cli_cases": [
+    [],
+    [
+      "run"
+    ],
+    [
+      "write",
+      "drive"
+    ],
+    [
+      "run",
+      "drive"
+    ],
+    [
+      "loaded",
+      "drive"
+    ],
+    [
+      "restarted",
+      "drive"
+    ],
+    [
+      "uninterrupted",
+      "drive"
+    ],
+    [
+      "no",
+      "drive"
+    ],
+    [
+      "run",
+      "broken"
+    ],
+    [
+      "loaded",
+      "absent"
+    ],
+    [
+      "write",
+      "."
+    ],
+    [
+      "run",
+      "drive",
+      "extra"
+    ]
+  ],
   "wasm_example": {
     "pairs": 1000,
     "first": 1245184,

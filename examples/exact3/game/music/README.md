@@ -18,7 +18,7 @@ commands. Rust is used by the reference and the compatibility adapter.
 | Transition::{Now,NextBar,LoopEnd}, MusicCommand::{Play,Stop} | 0,1,2 and MusicCommand | caller submits track, gain, fade and transition or stop |
 | MusicScheduler::new, MAX_LAYERS, active_layers, transitions_fired, rendered_frames | MusicScheduler, session, count, fired, now | scheduler owns four slots and clock |
 | schedule, feed_all, feed_with, render_tick | schedule, refill, render_tick | scheduler replaces pending play, drops quietest layer, retires silent layers and feeds from borrowed tracks |
-| tick_frame_count, mix_pre_clamp | tick, mix | K computes exact rational interval and single clamp |
+| tick_frame_count, mix_pre_clamp | checked_tick, mix | K computes exact rational interval and single clamp |
 
 The K session owns four stereo rings and their tag storage. The caller
 lends a track bank, a sequence of 32-byte instructions and output space.
@@ -28,10 +28,10 @@ native owned encoder allocates its result in a K Arena. Its caller drops
 that arena. The portable encoder accepts a byte destination and reports
 insufficient space before writing.
 
-The adapter is 312 lines. It translates types and errors, invokes supplied
+The adapter is 321 lines. It translates types and errors, invokes supplied
 callbacks and materializes Rust Vec results and persistent queue buffers.
 K chooses the next action, layer, slot and frame count. The harness has
-654 lines including drivers, scripts, mutation data and the compiler launcher.
+963 lines including drivers, scripts, mutation data and the compiler launcher.
 Neither count includes generated bindings. Portable track IDs and slice
 lengths must fit in u32. The native Arena test is excluded from Wasm.
 
@@ -41,8 +41,22 @@ See research.md for the single run.
 
 Run `bash check.sh` with LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR,
 LASER_CACHE_DIR and RUST_TREE set. RUST_TREE names the checkout above
-game. Set LASER_COMPILER_PIN when running with a separate toolchain.
+game. Use Rust 1.100.1 and set K_PIN or LASER_PIN to the full compiler commit.
 `bash check.sh k-only` builds the static K library without RUST_TREE or
 any Rust source. The launcher locates clang before adding the shim to
-PATH and drops the lld option because of the SDK's arm64e.x1 TAPI files.
-It retains sanitizer and optimization flags. The build uses llvm-ar.
+PATH. On Darwin it drops the lld option for SDK compatibility. Linux
+keeps it.
+It retains sanitizer and optimization flags. The new compiler accepts the system archiver.
+
+The full run writes logs, generated modules and evidence.json under
+`$CARGO_TARGET_DIR/music-run`. The checkout stays unchanged. The evidence
+records the active compiler revision and the output of `rustc --version`.
+Cargo reports dependency artifacts in its JSON build output. Comparisons
+accept any NaN for an expected NaN and preserve the sign of zero.
+
+After a successful check, run `python3 oracle/sweep.py` from this directory
+for the separate kmutate sample. It tests up to three mutations per
+top-level implementation file with seed 1. To select files, pass their
+stems as arguments. Captures, logs and compiler output stay in the target
+directory. See research.md for the sample size and interpretation.
+The three unchanged behaviors in mutation-survivors.tsv still appear in kmutate output.

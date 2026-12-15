@@ -179,3 +179,31 @@ pub fn cases() {
         }
     }
 }
+
+pub fn wire_cases() {
+    use crate::origin_fixture::*;
+    for c in [&COLLECTION, &PROJECTED] {
+        let position = c.position(&row("a\0z", "B")).unwrap();
+        for tag in 0..5u8 {
+            let mut values = RecordLoan::default();
+            if tag != 0 && tag != 3 {
+                values.values(&position.order);
+                values.values(&position.key);
+            }
+            let mut body = vec![tag, values.meta.len() as u8, values.bytes.len() as u8];
+            for n in values.meta {
+                body.extend(n.to_be_bytes())
+            }
+            body.extend(values.bytes);
+            let encoded = match tag {
+                0 => c.cut_key(&[], &Cut::Low),
+                1 => c.cut_key(&[], &Cut::Before(position.clone())),
+                2 => c.cut_key(&[], &Cut::After(position.clone())),
+                3 => c.cut_key(&[], &Cut::High),
+                _ => c.position_key(&position),
+            }
+            .unwrap();
+            vector("order_wire", &[&describe(c), &body, &encoded]);
+        }
+    }
+}

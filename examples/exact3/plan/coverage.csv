@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/build.rs,937,build,partial,1,schema/codec.lsrk schema/validate.lsrk schema/typed.lsrk schema/generate.lsrk,validation and typed K generation
+plan/build.rs,937,build,complete,3,schema/generate.lsrk schema/codec.lsrk schema/validate.lsrk schema/descriptors.lsrk schema/constants.lsrk schema/typed.lsrk schema/emit.lsrk schema/vocab.lsrk schema/rust.lsrk schema/runtime.lsrk,K parses and emits the schema group. Other groups own companion generators.
 plan/build/account_origin.rs,44,src,complete,3,envelopes/account.lsrk envelopes/codec.lsrk envelopes/digest.lsrk envelopes/generate.lsrk,Generates frame order policy digest and AccountPartition read/write fields in K.
 plan/build/check_code.rs,82,src,complete,3,code/generate.lsrk code/layout.lsrk code/decode.lsrk code/check_code.lsrk,compiled descriptor dispatch and runtime validator
 plan/build/codec.rs,906,src,untouched,0,,codec group
 plan/build/collection.rs,336,src,complete,3,envelopes/json.lsrk envelopes/digest.lsrk envelopes/codec.lsrk envelopes/collection.lsrk envelopes/body.lsrk envelopes/generate.lsrk,Generates collection and paging digests operations fields and body projections. Native build job.
-plan/build/digest.rs,75,src,complete,2,schema/json.lsrk schema/digest.lsrk schema/hash.lsrk,strict JSON and SHA-256 via base 002
-plan/build/rows.rs,139,src,partial,2,schema/rows.lsrk schema/typed.lsrk,typed rows and static materialization
+plan/build/digest.rs,75,src,complete,3,schema/digest.lsrk schema/cursor.lsrk schema/json.lsrk schema/hash.lsrk,Base snapshot 002 supplies canonical JSON and SHA-256.
+plan/build/rows.rs,139,src,complete,3,schema/wire.lsrk schema/rows.lsrk schema/typed.lsrk schema/rust.lsrk,Hosted K owns cells. Adapter exposes Rust Vec loans and formatting.
 plan/src/asm.rs,299,src,complete,3,code/asm.lsrk code/patch.lsrk code/owner.lsrk,assembler session with forward patch resolution
 plan/src/builder.rs,1488,src,untouched,0,,builder group
 plan/src/bytecode.rs,398,src,complete,3,code/bytecode.lsrk code/decode.lsrk code/page.lsrk code/unsettled.lsrk code/number.lsrk code/vendor/base/number.lsrk,raw bits and instruction walks with runtime JS helpers
@@ -15,25 +15,25 @@ plan/src/collection/account.rs,510,src,untouched,0,,account group
 plan/src/collection/body.rs,338,src,untouched,0,,collection group
 plan/src/collection/paging.rs,178,src,untouched,0,,account group
 plan/src/collection/write_sites.rs,110,src,untouched,0,,collection group
-plan/src/components.rs,245,src,untouched,0,,semantics group
+plan/src/components.rs,245,src,complete,3,semantics/components.lsrk,typed row helpers and framed DAG validation
 plan/src/entry.rs,13,src,complete,3,entry.lsrk,ASCII implies valid UTF-8. 10521 matched per target.
-plan/src/i18n.rs,674,src,complete,3,texts/plural.lsrk texts/message.lsrk texts/audit.lsrk texts/api.lsrk,sorted catalog projections and ordered variant export
+plan/src/i18n.rs,674,src,complete,3,texts/requests.lsrk texts/plural.lsrk texts/message.lsrk texts/audit.lsrk texts/api.lsrk,sorted catalog projections and ordered variant export
 plan/src/launch_set.rs,735,src,untouched,0,,launch group
-plan/src/lib.rs,1500,src,partial,1,types.lsrk,ID and span types plus errors and CodeError::at. Rust retains Plan semantics and APIs.
-plan/src/mismatch.rs,86,src,complete,3,values/shape.lsrk values/mismatch.lsrk values/format.lsrk,first path and reason over plan projections via K
+plan/src/lib.rs,1500,src,partial,3,types.lsrk semantics/paths.lsrk semantics/sources.lsrk semantics/topology.lsrk semantics/base.lsrk semantics/validate.lsrk semantics/lookups.lsrk semantics/edits.lsrk semantics/design.lsrk semantics/diagnostics.lsrk,K checks edits and diagnostics. Five call sites still require the plan codec. Rust ABI publishes Rust carriers
+plan/src/mismatch.rs,86,src,complete,3,values/shape.lsrk values/mismatch.lsrk values/format.lsrk values/bridge.lsrk,first path and reason over plan projections via K
 plan/src/page.rs,224,src,complete,3,values/page.lsrk values/fields.lsrk values/scalar.lsrk values/page_debug.lsrk,wire fields and debug via K
 plan/src/pool.rs,248,src,complete,3,types.lsrk reader.lsrk writer.lsrk debug.lsrk pool.lsrk,Native K lent and owned strings. Cache identity uses session keys. Includes the four embedded tests.
-plan/src/shared.rs,345,src,partial,3,values/slots.lsrk values/shared.lsrk values/text.lsrk values/format.lsrk,K item equality and debug via adapter; K store rung 2; Rust ABI borrowed holds
+plan/src/shared.rs,345,src,complete,3,values/slots.lsrk values/shared.lsrk values/text.lsrk values/encode.lsrk values/format.lsrk values/projections.lsrk values/bridge.lsrk,K store owns shared roots and holds. Rust mirrors supply lifetime-bound views
 plan/src/strings.rs,325,src,complete,3,texts/hour.lsrk texts/common.lsrk texts/strings.lsrk texts/locales.lsrk texts/api.lsrk,projected locale tables and callback replies
-plan/src/surface_arguments.rs,295,src,partial,2,texts/surface.lsrk texts/api.lsrk,Rust const constructors and borrowed getter remain in adapter
+plan/src/surface_arguments.rs,295,src,complete,3,texts/requests.lsrk texts/surface.lsrk texts/api.lsrk,K Wasm requests for const and runtime constructors plus a borrowed slot index
 plan/src/units.rs,67,src,untouched,0,,account group
 plan/src/unsettled.rs,239,src,complete,3,code/unsettled.lsrk,frame request cursor and alias resolution
-plan/src/value.rs,1033,src,partial,3,values/scalar.lsrk values/text.lsrk values/value.lsrk values/encode.lsrk values/shape.lsrk values/format.lsrk,K codec equality shape and rendering via adapter; Rust ABI carriers and projections remain
+plan/src/value.rs,1033,src,complete,3,values/scalar.lsrk values/text.lsrk values/value.lsrk values/variants.lsrk values/encode.lsrk values/shape.lsrk values/format.lsrk values/bridge.lsrk,K constructors projections codec identity equality shape and rendering. Rust enum is an ABI mirror
 plan/tests/collection.rs,1495,test,untouched,0,,collection_tests group
 plan/tests/collection/projected_order.rs,140,test,untouched,0,,collection_tests group
 plan/tests/collection_add_id.rs,315,test,untouched,0,,collection_tests group
 plan/tests/collection_allocation.rs,201,test,untouched,0,,collection_tests group
-plan/tests/digest.rs,117,test,partial,0,schema/oracle/harvest.rs,opcode names and masks pending
+plan/tests/digest.rs,117,test,replayed,3,schema/oracle/harvest.rs schema/oracle/digest_test.lsrk schema/oracle/metadata_test.lsrk,All five unchanged cases and three-arm replay.
 plan/tests/format.rs,1498,test,untouched,0,,Format group. Reader count and text vectors alone do not replay this file.
 plan/tests/launch_set.rs,1337,test,untouched,0,,launch group
 plan/tests/list_maxima.rs,105,test,untouched,0,,format group

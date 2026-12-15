@@ -1,12 +1,12 @@
-source!=node => source==node
+if known and source!=node: return 1 => if known and source==node: return 1
 s.len<72 => s.len<75
 s[end+i]!=digest[i] => s[end+i]==digest[i]
 cells[1]<cells[2] => cells[1]!=cells[2]
 if alias==0: return 3 => if alias==0: return 2
-visits[0]+=2 => visits[0]+=1
+visits[0]=visits[0]+%2 => visits[0]=visits[0]+%1
 if not es_member(key) => if es_member(key)
 if es_folded(s:, word: => if not es_folded(s:, word:
-if d<best[j] => if d<=best[j]
+if d<best[j] or => if d<=best[j] or
 if guards!=count => if guards==count
 if state[2]<inputs => if state[2]<=inputs
 seen[arg]=1 => seen[arg]=0
@@ -23,3 +23,83 @@ if declaration==0: return 7 => if declaration==0: return 6
 if cells[3]==0: return 9 => if cells[3]==0: return 8
 return 13+event => return 11+event
 as_u32(left)!=as_u32(right) => as_u32(left)==as_u32(right)
+state.len<3: return 9 => false: return 9
+number>=0.0 and number<u32_to_f64(count) => number>=0.0 or number<u32_to_f64(count)
+if a==0 or b[t[a]]!=91 or t[a+2]!=a+12 or pair.len<2 => if false
+if a==0 or b[t[a]]!=91 or t[a+2]!=a+12 => if a==0 and b[t[a]]!=91 or t[a+2]!=a+12
+offset>4294967295 or size>4294967295 => offset>=4294967295 or size>4294967295
+if state.len<9: return 9 => if false: return 9
+if name!=0 and b[t[name]]==34 => if name!=0 or b[t[name]]==34
+if not found: return 17 => if found: return 17
+if size==0: return STYLE_BAD => if false: return STYLE_BAD
+else if b[t[a]]!=91 or style_nth(t:, a:, i: 7)!=0 => else if true
+if raw==0 or b[t[raw]]==110 => if raw==0 and b[t[raw]]==110
+if raw==0 or b[t[raw]]==110 => if false
+if error==0: => if true:
+if error==0: => if error!=0:
+if slot==STYLE_BAD: return 5 => if false: return 5
+if index[slot+1]==0: count+=1 => if index[slot+1]!=0: count+=1
+if index[slot+1]==0: count+=1 => if false: count+=1
+if s.len<4 or not s.eq_at(0,b"XST\x02"): return 1 => if false: return 1
+if s.len<4 or not s.eq_at(0,b"XST\x02"): return 1 => if s.len<4 and not s.eq_at(0,b"XST\x02"): return 1
+if a==0 or a==STYLE_BAD or b[t[a]]!=123: return 0 => if a==0 and a==STYLE_BAD or b[t[a]]!=123: return 0
+if tuple>4294967295 or fields.len<3: return false => if true: return false
+if tuples==0 or b[t[tuples]]!=91: return false => if true: return false
+if sides==0 or b[t[sides]]!=91: return false => if sides==0 or b[t[sides]]!=91: return true
+if sides==0 or b[t[sides]]!=91: return false => if true: return false
+if sides==0 or b[t[sides]]!=91: return false => if false: return false
+if side==0: return false => if side==0: return true
+if x>255 or n>=bytes.len: return STYLE_BAD-1 => if x>255 and n>=bytes.len: return STYLE_BAD-1
+if x>255 or n>=bytes.len: return STYLE_BAD-1 => if false: return STYLE_BAD-1
+if a==0 or b[t[a]]!=34: return STYLE_BAD => if true: return STYLE_BAD
+if step==0: return STYLE_BAD => if false: return STYLE_BAD
+if step==0: return STYLE_BAD => if step!=0: return STYLE_BAD
+if next==p: return STYLE_BAD => if next!=p: return STYLE_BAD
+if next==p: return STYLE_BAD => if true: return STYLE_BAD
+if cells.len<7 or a==0: return false => if cells.len<7 or a==0: return true
+if b[t[a]]==91 and style_nth(t:, a:, i: 7)!=0: return false => if b[t[a]]==91 and style_nth(t:, a:, i: 7)!=0: return true
+if b[t[a]]==91 and style_nth(t:, a:, i: 7)!=0: return false => if false: return false
+if cells[0]==0 or b[t[cells[0]]]!=34: return false => if cells[0]==0 and b[t[cells[0]]]!=34: return false
+if n>4294967295: return false => if n>4294967295: return true
+if n>4294967295: return false => if n>=4294967295: return false
+if n==STYLE_BAD or n>cells.len/7: return STYLE_BAD => if false: return STYLE_BAD
+if not es_project(b:, t:, a: j, edit cells: cells.tail_mut(i*7)): return STYLE_BAD => if es_project(b:, t:, a: j, edit cells: cells.tail_mut(i*7)): return STYLE_BAD
+if not es_project(b:, t:, a: j, edit cells: cells.tail_mut(i*7)): return STYLE_BAD => if true: return STYLE_BAD
+if points or row==28 or row==29: => if true:
+if origin>=7 or not winner: return origin => if false: return origin
+if not ok: => if true:
+if stage==0 and supplied: return 2 => if stage!=0 and supplied: return 2
+if stage==0 and supplied: return 2 => if stage==0 or supplied: return 2
+if raw.len>0 and raw[0]==34: => if false:
+if raw.len>0 and raw[0]==34: => if raw.len>0 and raw[0]!=34:
+if suffix==1: return style_write(edit dst:, p: n, s: b"px") => if true: return style_write(edit dst:, p: n, s: b"px")
+if suffix==2: return style_write(edit dst:, p: n, s: b"ff") => if false: return style_write(edit dst:, p: n, s: b"ff")
+if not known: => if known:
+if source!=node: => if false:
+if style_eq(s: names, lo: start, hi: ends[i], key: name): return i => if false: return i
+if winner>4294967295: return 6 => if false: return 6
+if winner>4294967295: return 6 => if true: return 6
+var equal=left==right => var equal=left!=right
+if not es_project(b:, t:, a: right, edit cells: c.as_mut_slice()): return 6 => if true: return 6
+if a[i]!=c[i]: equal=false => if true: equal=false
+if equal: match_id=1 => if false: match_id=1
+let failure=es_binding(chosen: match_id, first: 1, modes:, selected: true, links: right!=0) => let failure=es_binding(chosen: match_id, first: 1, modes:, selected: false, links: right!=0)
+if c>=65 and c<=90: c+=32 => if c>65 and c<=90: c+=32
+if p>=word.len or sc_lower(word[p])!=c: return false => if p>word.len or sc_lower(word[p])!=c: return false
+if row[j]<cost: cost=row[j]+1 => if row[j]<=cost: cost=row[j]+1
+if base_validate(s)!=as_u64(s.len) or near.len<3: return 258 => if base_validate(s)!=as_u64(s.len) and near.len<3: return 258
+if base_validate(s)!=as_u64(s.len) or near.len<3: return 258 => if false: return 258
+if b[i]==46 or b[i]==101 or b[i]==69: real=true => if b[i]==46 and b[i]==101 or b[i]==69: real=true
+if real: p=style_write(edit dst:, p:, s: b"floating point `") => if false: p=style_write(edit dst:, p:, s: b"floating point `")
+if i==5: return style_write(edit dst:, p: 0, s: b"end_line") => if i!=5: return style_write(edit dst:, p: 0, s: b"end_line")
+if i==3: return style_write(edit dst:, p: 0, s: b"dial") => if false: return style_write(edit dst:, p: 0, s: b"dial")
+if i==5: return style_write(edit dst:, p: 0, s: b"kind") => if true: return style_write(edit dst:, p: 0, s: b"kind")
+if size>7: return es_bad_width(n: size, kind: 3, pos:, edit dst:) => if true: return es_bad_width(n: size, kind: 3, pos:, edit dst:)
+if p>=dst.len: return STYLE_BAD\n\t\t\tlet n=sc_name => if false: return STYLE_BAD\n\t\t\tlet n=sc_name
+if n>=SC_SHORT: return STYLE_BAD => if n>SC_SHORT: return STYLE_BAD
+if base_compare(a: earlier, b: spelling)>0: => if base_compare(a: earlier, b: spelling)>=0:
+if base_compare(a: earlier, b: spelling)>0: => if base_compare(a: earlier, b: spelling)<0:
+and n[0]==key: return true => and n[0]!=key: return true
+a==0 or b[t[a]]!=91 or t[a+2]!=a+12 or pair.len<2 => a==0 or b[t[a]]!=91 and t[a+2]!=a+12 or pair.len<2
+offset>4294967295 or size>4294967295 => offset>4294967295 or size>=4294967295
+a==0 or a==STYLE_BAD or b[t[a]]!=123 => a==0 or a==STYLE_BAD and b[t[a]]!=123

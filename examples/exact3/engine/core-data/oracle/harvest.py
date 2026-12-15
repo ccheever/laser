@@ -3,7 +3,7 @@ import re, shutil
 import page_trace, modules
 from pathlib import Path
 
-def harvest(run,work,crate,reference):
+def harvest(run,work,crate,reference,record):
     src=crate/"src"
     def tap(file,needle,trace):
         p=src/file
@@ -27,7 +27,11 @@ def harvest(run,work,crate,reference):
     finally:
         shutil.copytree(reference/"src",src,dirs_exist_ok=True)
     traces=re.findall(r'CDV ([^\n]+)',log)
-    Path("oracle/state.txt").write_text("\n".join(traces)+"\n")
+    record("oracle/state.txt","\n".join(traces)+"\n")
+    from join import join
+    return limited(join(["plan.lsrk","image.lsrk","views.lsrk"]))+replay(traces)
+
+def replay(traces):
     out=[]
     def case(name,body):
         out.append(f"pub fn test_cd_{name}() -> bool:\n\t"+body+"\n")
@@ -67,4 +71,21 @@ def harvest(run,work,crate,reference):
     page_trace.generate(traces,case)
     modules.generate(traces,case)
     modules.printed(traces,case)
-    return Path("oracle/family.lsrk").read_text()+"\n"+Path("oracle/queue.lsrk").read_text()+"\n"+Path("oracle/tickets.lsrk").read_text()+"\n"+Path("oracle/pages.lsrk").read_text()+"\n"+Path("oracle/state.lsrk").read_text()+"\n"+"".join(out)
+    helpers=["view_limits","plan_limits","storage_limits","guards","limits","evaluation","host","polls","reload","viewport","sweeps","boundaries","family",
+             "queue","tickets","pages","state"]
+    return "".join(Path(f"oracle/{name}.lsrk").read_text()+"\n" for name in helpers)+"".join(out)
+
+def limited(program):
+    # Compile test-only copies with one arena budgeted so allocation
+    # failure can be forced deterministically, including during mutation.
+    copies=[]
+    for name,arena in [('cd_stand_in_fits','stack'),('cd_same_type','pairs'),('cd_conforms','maxima')]:
+        body=re.search(r'(?m)^pub fn '+name+r'\(.*\n(?:\t.*\n)+',program)[0]
+        old=re.search(r'var '+arena+r': Arena\[\w+\]=arena_new\(0\)',body)[0]
+        body=body.replace(old,old.replace('(0)','(budget)'))
+        copies.append(body.replace('pub fn '+name+'(', 'fn '+name+'_limited(').replace(') -> bool:',', budget: u32) -> bool:',1))
+    # Observe references just before the private arenas go out of scope.
+    body=re.search(r'(?m)^pub fn cd_collect_projection\(.*\n(?:\t.*\n)+',program)[0]
+    body=body.replace('pub fn cd_collect_projection(', 'fn cd_collect_projection_limited(')
+    copies.append(body.replace('return bytes.len','if plan_values_live(slots:, v: flat): return 0\n\treturn bytes.len'))
+    return '\n'.join(copies)

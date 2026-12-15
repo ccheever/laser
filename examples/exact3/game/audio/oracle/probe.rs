@@ -11,6 +11,7 @@ fn hash(data: &[u8]) -> u64 {
     h.finish()
 }
 fn main() {
+    view_probes();
     let mut raw =
         std::io::BufWriter::new(std::fs::File::create(std::env::args().nth(1).unwrap()).unwrap());
     let mut receipt = Receipt::default();
@@ -66,5 +67,44 @@ fn main() {
         for x in r.samples {
             raw.write_all(&x.to_bits().to_le_bytes()).unwrap();
         }
+    }
+}
+fn view_probes() {
+    let mut m = Mixer::new(stream::RATE, &stream::sounds());
+    let mut r = Rendered::default();
+    m.push(&stream::batch()).unwrap();
+    m.render(Tick(0)..Tick(1), stream::HZ, &mut r).unwrap();
+    let snapshot = |v: &Rendered| {
+        (
+            v.digest(),
+            v.samples.len(),
+            v.master().len(),
+            v.sounds.len(),
+            v.dropped.len(),
+            v.late.len(),
+        )
+    };
+    let before = snapshot(&r);
+    assert!(before.1 > 0 && before.2 > 0);
+    m.make_room(8, 2, 100, &mut r);
+    assert_eq!(snapshot(&r), before);
+    let missing = BusId::named("unregistered");
+    let old = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let error = std::panic::catch_unwind(|| r.bus(missing)).unwrap_err();
+    std::panic::set_hook(old);
+    let msg = error
+        .downcast_ref::<String>()
+        .map(|s| s.as_str())
+        .or_else(|| error.downcast_ref::<&str>().copied());
+    assert_eq!(msg, Some("the bus is registered with `Audio::bus`"));
+    for mat in [
+        MaterialProfile::Terracotta,
+        MaterialProfile::Wood,
+        MaterialProfile::Stone,
+        MaterialProfile::Glass,
+        MaterialProfile::Metal,
+    ] {
+        assert!(!mat.modes().is_empty());
     }
 }

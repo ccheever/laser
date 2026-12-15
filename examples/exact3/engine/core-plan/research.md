@@ -169,3 +169,281 @@ Thus native scalar API tests can use sibling imports without joining
 the declarations. A shared record in a function signature, a mutable
 arena argument, --owner and wasm32 still force a join. Only the
 ordinary test and library paths accept the multi-file graph.
+
+## Joining landed groups
+
+A first runner attempt stopped with `TypeError: execute() got multiple values for argument 'records'`.
+Renaming the local log parameter retained the count in evidence. The
+first independent build of the landing at e1c90be60 verified the index
+helper body (284 certified, 374 residual), built the library and owner
+and tested the two consumers. Including the test entry changes the
+record probe's certified total from 180 to 181.
+
+## Native owner integration
+
+The index and session archives initially both exported laser_base_scalar
+and laser_base_validate. Separate archive builds do not diagnose this.
+The joined runner gives each owner a symbol prefix and links all members
+of the archives. The default check now installs both adapters only in a
+scratch copy. The session adapter routes launch checks, mounted selection,
+clock advance, sampling, sub-arena operations and the geometry predicate
+to K. The host holds the generated wrapper and projects accepted clock
+values into the remaining Rust graph. See session/research.md.
+
+## Additional index mutation pass
+
+Run `kmutate index/units.lsrk --root . --max 4 --run 'python3 -B oracle/replay_index.py'`
+and repeat with every other source under index. Four faults per file
+sample the generator's default seed. See oracle/index-faults.tsv. This
+is a sample of the mutation space. The initial 36 mutations of the nine
+helpers had six survivors. The scalar clamp survived because the first
+fast runner left out scalar replay. The other five covered an invalid
+preview position, a read at the key count, an uncounted zero-height
+push, growing the undo log while disarmed and retaining an unpublished
+tree on overflow. Added direct checks and re-ran the six affected files.
+The runner now uses the actual owner initializers and send body and
+checks the initial state against the private constructors. The owner
+file also refused its four faults. All 40 sampled faults were refused
+on the last runs. The first preview mutation from `p>0` to `p>=0`
+kept allocating after p reached zero. Stopped both native mutant
+processes. A per-process CPU limit now contains runaway copies. The
+runner counts a nonzero exit as refusal, including traps or resource
+limits. The manual mutations in the default check require failed test
+counts as well.
+
+## Session and aggregate coverage
+
+At ff3c572c6 the two lead owners have ten partial files. Their combined
+build includes the imported core-eval instruction reader for numeric
+actions. It selects the original function and its three constants in
+scratch. All 311 vendored K files matched their published sources,
+including the base 004 snapshot. See [session/research.md](session/research.md)
+for the local Constraints conversion and the limits on supported actions.
+The second unmodified integration run installed clock, mount, sampling,
+sub-arena and geometry paths alongside the index. Both complete suites
+had the same outcomes as the original runs, including the census failure.
+Later adapters also route the action id and arity decision and modal
+bounds proposal. The root evidence records the exact commands.
+
+The second combined process had loaded the older join recipe before
+numeric action development. Its final step read the newer source and
+failed to build the helper library and both owners with these errors.
+
+```
+[LSR0102] unknown K function `ce_instruction`
+[LSR0102] unknown identifier `CE_BAD`
+```
+
+The committed recipe joins the actual vendor reader and its three
+constants. A fresh `./check.sh joined` passed all seven build, import,
+verification and link steps with 445 certified and 477 residual sites
+in the joined helpers. Keep the source fixed for the whole combined
+run. A diff check of the dependency refresh reported a trailing blank
+line in each of plan/semantics/base.lsrk, topology.lsrk and
+validate.lsrk. They match their upstream files byte for byte.
+
+## First group landing at 95645d51d
+
+The ledger now uses physical input lines. The 115 files all have a
+trailing newline, giving 57,398 lines instead of the brief's 57,513
+split fields. This changes no assignment. Coverage includes the
+partial implementation rows of the six additional writers, with
+their own conservative evidence levels. Display published its
+interface only. Bytecode and session use the same wire decoder.
+Clocks and native use the original math, num and UTF-8 sources.
+All 320 K files in the lead vendor snapshot were compared byte for
+byte. Removed the upstream-deleted ordinals and omitted diagnostic
+reproducers. No conversion corresponding to Constraints::from_points
+has landed.
+
+Before the incremental preview work the nine-directory graph passed
+all seven stages with 742 certified and 585 residual helper sites.
+The clocks standalone check did not include two dependencies. See
+LEAD-NOTES.md for the exact error and requested correction.
+
+The standalone catalogue check passed 1/1 on 28 vectors. Bytecode
+passed 8/8 on 74 and refused both mutations. Links passed 8/8 on
+85 and refused two mutations. Sites passed 1/1 on 113 and refused
+one mutation. No display test or K file had landed. Native's default
+check built the K archive then failed before replay.
+
+```
+error: the generated executable for the input file "$PORT/oracle/words.rs" conflicts with the existing directory "words"
+error: aborting due to 1 previous error
+```
+
+The separate native `./check.sh slice` passed 16/16 on 113 vectors,
+refused seven mutations and verified with 203 approved sites and 38
+residuals. As a separate diagnostic, building the unmodified
+native/oracle/words.rs against the full stock exact-core-plan rlib with
+rustc --edition=2024 and a distinct output name scan_words produced
+the identical 113 rows. The default command remains red. No writer's
+check or coverage was edited and the native claim remains at rung 1.
+
+## Interleaved index previews
+
+The earlier batch-only preview wrote the live sums and restored
+ancestors in reverse. The new preview keeps an independent sparse
+tree for each reader. An edit follows at most 30 edges. It reserves a
+missing path before linking it and returns status 6 on refusal.
+No-op updates allocate nothing. The committed nodes stay read-only.
+The K caller must discard all preview storage before mutating its tree.
+There is no host protocol to keep an arbitrary number of preview loans
+across sends.
+
+The pinned Rust harness produced 1,102 operations over 14 traces.
+It compared 290 logical work deltas and 308 tree visit deltas. One
+trace simultaneously retained two previews, changed them in alternation
+and checked both totals and the source after every edit. A 64-byte
+arena in the private case refused a partially allocated path, kept the
+previous total and accepted a retry. The stateful replay passed 15/15
+with 410 certified sites and 430 residual checks. All six preview and
+visit mutations failed. Four additional kmutate changes in each of
+the five modified production files were refused, with no timeout.
+
+The first combined frame interpreter passed native, sanitizer and Pilot
+but verification rejected its loop cutpoint. Generating a separate
+straight-line K trace for the two live loans keeps verification and
+the original frame interpreter independent.
+
+## Modal adapter integration
+
+A fourth run with the new index and the six-arena session attempted
+to pass the owner as an extra argument to install. The test build
+caught a caller inside state_work_tests.rs. The diagnostic was
+
+```
+error[E0061]: this function takes 5 arguments but 4 arguments were supplied
+    --> engine/core-plan/src/state_work_tests.rs:538:13
+ 538 |             install::<true, { u32::MAX }>(state, &mut s.mounted, journal, prepared);
+```
+
+The corrected overlay retains the four-argument signature and lets
+the mounted state share the existing host handle. The K session is
+still the sole writer. The last Rust handle drops the generated
+session. All test sources in the scratch overlay remain unchanged.
+
+## Committed copies and limits
+
+The K copy preserves relative links, offsets and tree shape. Key bytes
+are independent of the source. Rust shares some of those bytes through
+Rc. The K logical charge counts both Entries trees, Positions and the
+base row slice. Prefix and suffix growth buffers are ordinary vectors
+in Rust. An armed source is refused because its journal has its own
+undo lifetime. The K host does not export two-owner loans.
+
+The replay has 1,147 operations across 15 traces including copies of an
+empty index, a measured row, both growing ends and a committed splice.
+After cloning it edits the destination and verifies the source's old
+bits. The private test forces partial allocation failures in each
+destination arena. Verification certified 436 sites with 445 residual.
+All 16 tests passed on all arms. The five copy mutations failed replay.
+Two sampled changes to the allocation bound survived. Factoring the
+span check out of allocation made the exact u32 limit and one past it
+testable. Both formerly surviving mutations now fail the private case.
+
+## Ten-group integration at d45a2a5d3
+
+Paint supplied the first complete file claim, paint_field.rs. Display
+added tier2 code and bytecode and links supplied more fragments. The
+lead join includes these fragments even where the group's check still
+selects an earlier subset. It projects the bytecode reader and fit
+check from the current plan sources, layout data from plan/code,
+decimal reading and padded formatting from base/004. The 328 K files
+in vendor match their upstream copies byte for byte. No upstream core
+Constraints conversion has appeared. All seven joined stages passed.
+Lean approved 1,330 sites and left 1,392 runtime checks. No shared
+type requests changed since the previous sync.
+
+The four-arena session overlay passed the dependent phases suite
+(4 passed, 1 ignored). The retained bytes were 154,008 for one row,
+81,682,092 for 10,000 and 8,153 per additional row. The focused
+install_after_commit_allocates_nothing test passed 1/1. Harvesting the
+session vectors through the adapted crate reproduced the same 724
+operations and SHA-256 d6b43aa1079ac7e073103626d9075ba93731a70c4e051a24ed5e0cd84b73fc15.
+The new kmutate samples refused all four storage changes and all 16
+changes across the four repacked session sources. No timeouts.
+
+## Armed copies
+
+The new same-source copy call preserves the saved metadata, the
+current and retired trees, accumulated UTF-8 buffers and every undo
+entry. It leaves both state records unpublished and all destination
+lengths zero on a short allocation. One u64 accounts for the logical
+Rust journal charge. Tree growth saves the two old tree arrays,
+replacement saves the previous membership and tree, and splice and
+resize note the whole preceding index. Simple row preimages carry
+no clone charge. This allows a physically different representation
+to report the pinned work on the measured paths.
+
+The replay compares clone charge, positions, total, length, epoch and
+generation across rollbacks of copies while the original stays armed.
+It also disarms an edited source and copies the committed result.
+17/17 passed on three arms over 1,191 operations in 16 traces plus
+the private checks. Verification certified 464 sites, retaining 466.
+The seven new mutations and the two adjusted seeds all failed replay.
+The previous commit mutation named an outdated source prefix and was
+retargeted to the inserted journal accounting field. Cross-owner host
+loans, cumulative visits and allocation parity remain open.
+
+### Same-length key collisions
+
+The next kmutate sample removed the byte comparison after checking
+hash and length. The original traces accepted that change. A seeded
+search produced 300f3c06c656 and 2957ab39b58d, both 12 bytes with
+FNV-1a hash 947226146. The new trace exercises both positions, distinct
+measurements, removal, prepend, duplicate refusal and a missing anchor
+whose key collides with a survivor. Capturing at offset zero originally
+returned no row and left the anchor mutation alive. Offset two selects
+row zero, which the Rust harness now asserts. The lookup and retarget
+mutants both fail, each with 17/18 passing tests. The unmutated run
+passed 18/18, covering 1,223 operations across 17 traces plus one
+private test. There were 465 certified sites and 466 residual checks.
+
+## Fifth combined run, frozen at d45a2a5d3 plus the lead join
+
+The snapshot predates the armed copies and arithmetic extension.
+The index replay passed 16/16 and all 71 seeded mutants failed. Session
+passed 26/26 and caught 43 mutations. The stock and adapted plan suites
+each passed 457 and failed the same census. Both cost runs passed 25
+with six ignored. Stock retained 149,600 bytes for one row, 81,677,684
+for 10,000 and 8,153 per additional row. The four-arena overlay retained
+154,008, 81,682,092 and 8,153 respectively. Adapted public session calls
+matched 724/724. Both census outputs again had the same digest.
+
+Catalogue passed 1/1 on 28, bytecode 8/8 on 74 with two mutations,
+paint 11/11 on 166 with three, display 1/1 on 292 with one, and sites
+1/1 on 113 with one. Clocks and native failed as at 95645d51d.
+Links now fails with 16 Rust errors, including the following.
+
+```
+error[E0425]: cannot find value `Str` in this scope
+  --> $PORT/links/oracle/public.rs:65:26
+error[E0425]: cannot find value `Float` in this scope
+  --> $PORT/links/oracle/public.rs:66:24
+error[E0425]: cannot find value `Int` in this scope
+  --> $PORT/links/oracle/public.rs:66:51
+```
+
+LEAD-NOTES.md requests all three --externs and a column replay.
+The previous 85-vector links check passed before the harness change.
+The combined command stayed red. All seven joined stages passed, with
+1,330/2,722 certified helper sites and 181/181 import sites.
+
+### Malformed splices and partial estimate spreads
+
+Two mutants accepted an invalid splice, one by failing to reject
+reversed bounds and one by accepting extra key bytes. Another spread
+a delta to the end of the index even when the caller requested an
+interior band. The new private case checks malformed ranges, unpaired
+offsets, unused bytes and unchanged storage. The public trace applies
+a partial adjustment with a measured interior row, an all-measured
+band and a range beyond the end, checking the original Rust index
+afterward. These cases and the collision trace close all four gaps in
+the latest index sample. All 20 changes across the five modified
+files were refused. The cumulative sample has 40 refusals. The four
+new manual changes each failed exactly one replay. The full 1,293
+operations passed 19/19 with 477 certified and 468 residual sites.
+The enlarged helper graph passed all seven stages with 1,487 certified
+and 1,657 residual checks. The adapted phases test also passed 4/4
+active cases with the same retained byte counts as the fifth run.

@@ -1,12 +1,34 @@
 use exact_module_schema::*;
 use serde_json::json;
 
+// The filesystem oracle uses real absolute paths. Substitute the same
+// logical root in borrowed strings and answers before framing their lengths.
+fn fixture_text(s: &str) -> std::borrow::Cow<'_,str> {
+    use std::{borrow::Cow, sync::OnceLock};
+    static ROOTS: OnceLock<[String;2]> = OnceLock::new();
+    let roots=ROOTS.get_or_init(|| {
+        let temp=std::env::temp_dir();
+        [temp.display().to_string(),temp.canonicalize().unwrap().display().to_string()]
+    });
+    let mut text=Cow::Borrowed(s);
+    for root in roots {
+        if !text.contains(root) { continue; }
+        for name in ["graph-cases","fs-cases","swift-cases"] {
+            let key=format!("{root}/{name}");
+            if text.contains(&key) {
+                text=Cow::Owned(text.replace(&key,&format!("/fixtures/{name}")));
+            }
+        }
+    }
+    text
+}
+
 fn vector(job: &str, src: impl AsRef<[u8]>, answer: Result<String, String>) {
     let (value, ok) = match answer {
         Ok(v) => (v, true),
         Err(e) => (e, false),
     };
-    println!("{}", json!([job, src.as_ref(), ok, value]));
+    println!("{}", json!([job, src.as_ref(), ok, fixture_text(&value)]));
 }
 
 include!("fixtures.inc");
@@ -34,6 +56,14 @@ fn main() {
     parser_cases();
     interface_cases();
     fs_cases();
+    local_inputs();
+    public_items();
+    toml_cases();
+    for paths in [vec!["/a.kt","/a/x","/b","/a/x"],vec!["/modules","/modules/scanner","/app","/app"],vec![]]{
+        let answer=paths.iter().map(std::path::Path::new).collect::<BTreeSet<_>>();
+        vector("inputs",paths.ms_bytes(),Ok(fields(answer.iter().map(|p|p.to_str().unwrap().to_string()))));
+    }
+    malformed_cases();
     let media = sample_media_schema();
     let pair = two_slice_schema();
     let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
@@ -222,7 +252,7 @@ fn projections() {
 }
 
 fn fields(values:impl IntoIterator<Item=String>)->String {
-    values.into_iter().map(|s|format!("{:08x}{s}",s.len())).collect()
+    values.into_iter().map(|s| { let s=fixture_text(&s); format!("{:08x}{s}",s.len()) }).collect()
 }
 
 fn relations() {
@@ -245,6 +275,10 @@ fn relations() {
         }
         run(&pred,json!(0),json!(false));
     }
+    pred.op=Eq;
+    run(&pred,json!(-1),json!({"durationMs":u64::MAX}));
+    run(&pred,json!(2),json!({"durationMs":-2}));
+    pred.op=Ge;
     let mut protocol=ProtocolSchema{schema:sample_media_schema(),response_predicates:vec![pred.clone()]};
     let check=|p:&ProtocolSchema|vector("protocol_schema_validate",p.ms_bytes(),Ok(fields(p.validate().err().unwrap_or_default())));
     check(&protocol);
@@ -535,6 +569,9 @@ fn declarations() {
     m.providers[0].contributions=m.slices[0].contributions.clone();
     m.providers[0].required_config_keys.push("a".into());
     run(&m);
+    let mut configured=m.clone();
+    configured.slices[0].required_config_keys.push("media.api_key".into());
+    run(&configured);
     m.operations[0].args[0].ty=TypeRef::Unit;
     run(&m);
     m.package_id="invalid".into();
@@ -700,6 +737,92 @@ fn parser_cases() {
         });
         vector("parse_read",(id,s).ms_bytes(),expected)
     };
+    for depth in [127,128,129] {
+        check(&format!("module:\n  value item: int{}\n","[]".repeat(depth)));
+        check(&format!("module:\n  value item: {}int{}\n","option<".repeat(depth),">".repeat(depth)));
+    }
+    for ty in ["option<int>[]?","option<int?>?","int[][]?", "int[1][4294967295]","int[4294967295][1]","int[ 0 ]","option<int[]>?[5]","int[01_1]","int[0_1]"] {
+        check(&format!("module:\n  value item: {ty}\n"));
+    }
+    for fragment in [
+        "int", "float", "string", "_", "hello_2", "_v", "bool", "string[]", "string[]?",
+        "option<int>?", "option<int[]>", "int?[2]", "int??", "String", "integer", "int[-1]",
+        "bytes[0]", "bytes[10]", "string[ 1 ]", "string[1_024]", "string[+12]", "int[2.0]",
+        "int[1e2]", "int[0x10]", "int[01]", "int[4294967295]", "int[4294967296]", "option< >",
+        "option < int >", "Option<int>", "option<int", "(int)", "int | string", "int: string",
+        "a.b", "T<A>", "string trailing", "int[", "int]", "int{2}", "list<string>",
+        "map<string, int>", "{}", "any", "self", "type", "let", "true", "null", "Number?",
+        "bool   ?", "[int]", "string(32)", "int(0, 1)", "one_of(1,2)", "ref<X>", "int // comment",
+        "é", "δ", "a-b", "app.User", "literal \"ok\"", "none", "false", "match", "view", "module",
+        "use", "as", "from", "async", "or", "and", "not", "option", "option string", "enum",
+        "enum<\"a\",\"b\">", "action", "action<int>", "action(int)", "Id<Thing>", "Id<\"table\">",
+        "Id<1>", "option<option<int>>", "option<int?>", "list<int?>", "list<int[2]>",
+        "list<option<int>>", "int[1", "int[1 ?", "int?[1]", "int?[]", "int[]??", "int[1][1]?",
+        "int,", "1", "-a", "a--b", "a-", "a-9", "int[0]", "int[9_9]",
+        "int[999999999999999999999999999999999999]", "int /* hi */", "x+y", "int@", "δelta",
+    ] { check(&format!("module:\n  value item: {fragment}\n")); }
+    for fragment in [
+        "async x( a : int , b : string ) -> unit",
+        "async x(a: int b: string) -> unit",
+        "async x(a: int,) -> unit",
+        "async x(a,b:string) -> unit",
+        "async x() -> ",
+        "async x() -> int, y: int",
+        "async x() -> unit?",
+        "value x:",
+        "value x?: int",
+        "value foo-bar: int",
+        "value 0abc: int",
+        "value x: int,",
+        "value x: int   // ok",
+        "value x : int",
+        "stream x: int lossless(+5)",
+        "stream x: int lossless(4294967296)",
+        "requires camera.",
+        "requires x..y",
+        "view b-a:\n    prop v: int = 9223372036854775808",
+        "view b-a:\n    prop v: int = -0",
+        "view b-a:\n    prop v: string = \"\\q\"",
+    ] { check(&format!("module:\n  {fragment}\n")); }
+    for fragment in [
+        "type Foo = { a: int, b: int }",
+        "type Foo = { a: int b: int }",
+        "type Foo = { a: int } // ok",
+        "type Foo = { a: int, }",
+        "type Foo = { }",
+        "type Foo = {}",
+        "type Foo = {a?: int}",
+        "type Foo = {a: int = 4}",
+        "type Foo = {a: int",
+        "type Foo { a: int }",
+        "type Foo = int",
+        "type Foo = A | B",
+        "type Foo = {x: int} junk",
+        "type Foo = { a: int }\ntype Foo = {a:bool}",
+        "use A from \"local/path\"",
+        "use A from \"local/path\" as Ab",
+        "use {A, B} from \"local/test\"",
+        "use A, B as Bee from \"local/1\"",
+        "use A from \"local/\\u0061\"",
+        "use A from \"local/\\q\"",
+        "use A from path",
+        "use A, from \"local/test\"",
+        "use A as B from \"local/test\"",
+        "use X from \"x\"\nuse X from \"y\"",
+        "type A = {\n  name: string\n  text: int\n}",
+        "type K = {\n  // yo\n  a: int\n}",
+        "use A from \"a\\u{2011}\"",
+        "use A from \"a\\n\"",
+        "use A from \"a\\q\"",
+        "use A from \"a\\u12\"",
+        "use A from \"test",
+        "use A",
+        "use A from",
+        "type Foo",
+        "type Foo = { x: int // c\n}",
+        "type A = {x: bool, y: int, x: int}",
+        "type A = { x: string }\ntype B = { y: int }",
+    ] { check(&format!("{fragment}\nmodule:\n  value item: int\n")); }
     check("type Code = {\n  value: string,\n  format: string,\n}\nmodule:\n  async decode(image: bytes) -> option<Code>\n");
     check("use Code from \"local/barcode\"\n\nmodule:\n  stream scans: Code lossless(12)\n  value ready: boolean\n  view barcode-scanner:\n    prop paused: boolean = false\n    event scanned(code: Code)\n    command focus() once\n");
     check("type Code = {value: string}\nmodule:\n  async broken() -> Missing\n");
@@ -719,6 +842,17 @@ fn parser_cases() {
     }
     check("type Code = {value: string}\n");
     check("hello\nmodule:\n  value ok: bool\n");
+    for value in ["value a: string[0]","async a(x: string, y: int,) -> bool","async a(x: int=1) -> unit","value item: option < string >","value item: string | int",
+        "value item: number?","value item: option<string>","value item: List<int>","value item: number[4][]", "value item: number[]?","value item: int | null","value item: unit",
+        "value z: string, a: int","value x:","value a string","value a: string // documentation","value item: int[1_000]","value item: int[4294967296]","value item: int[-1]",
+        "view dash-name:\n    prop z: string = \"\\u007a\"\n    prop a: int = 42","view dash-name:\n    prop amplitude: number = 1e0",
+        "view dash-name:\n    prop amplitude: number = 0.75","view dash-name:\n    prop ok: boolean = true\n    prop hello: int = 2", "view x-view:\n    prop bad: int = {",
+        "value read: record", "async foo() -> option<unit>", "value hi: a.b", "value hi: string!","value hello: string?[]",
+        "async go(a: string,b: bool,a: int) -> unit"]{
+        check(&format!("module:\n  {value}\n"));
+    }
+    for h in ["type A = { x: int, y: string }\n","type A = {x: int, x: string}\n","type A = {x: int // hey\n, y: string}\n","type T = string\n","type T = A | B\n","type User = {\n  a: string\n  b: number\n}\n","type T = {x: int}\ntype T = {y: int}\n","use A, B from \"local/lib\"\n","use { A, B } from \"local/lib\"\n","use A as B from \"local/lib\"\n","use A from \"local/lib\" // ok\n","// ok\n"]{check(&format!("{h}module:\n  value x: int\n"));}
+
 }
 
 type ModuleUses=Vec<(String,Vec<(String,Option<String>)>)>;
@@ -914,3 +1048,80 @@ fn fs_cases() {
     }
     fs::remove_dir_all(app).unwrap();
 }
+#[path="harvest/mod.rs"] mod harvest;
+fn capture_vector(job:&str,src:Vec<u8>,answer:Result<String,String>){
+    use std::sync::{Mutex,OnceLock};
+    static SEEN:OnceLock<Mutex<BTreeSet<(String,Vec<u8>)>>>=OnceLock::new();
+    if SEEN.get_or_init(Default::default).lock().unwrap().insert((job.to_string(),src.clone())){
+        vector(job,src,answer);
+    }
+}
+fn local_inputs(){
+    harvest::run_tests();
+    harvest::release::pin_cases();
+    let app=std::env::temp_dir().join("record-cases");
+    std::fs::create_dir(&app).unwrap();
+    std::fs::write(app.join("app.json"),r#"{"packages":["local/one","local/two"]}"#).unwrap();
+    for name in ["one","two"]{
+        let dir=app.join("modules").join(name);
+        std::fs::create_dir_all(dir.join("ios")).unwrap();
+        std::fs::write(dir.join("module.contract"),format!("module:\n  value {name}: boolean\n")).unwrap();
+        std::fs::write(dir.join("ios/Source.swift"),name).unwrap();
+    }
+    for ids in [&[][..],&["local/one","local/two"],&["local/two","local/one"]]{
+        harvest::release::capture(&app,Target::Ios,"shop",ids).unwrap();
+    }
+    assert!(harvest::release::capture(&app,Target::Web,"shop",&["local/one"]).is_err());
+    std::fs::remove_dir_all(app).unwrap();
+    let groups=(vec![("b","local/second"),("a","local/removed"),("c","another")],vec![("a","third"),("d","local/first")],vec![("e","local/second")]);
+    let empty=(vec![("a","local/old")],vec![("a","external")],Vec::<(&str,&str)>::new());
+    for plan in [&groups,&empty]{
+        let mut actual=exact_plan::Plan::default();
+        for &(key,pkg) in plan.0.iter().chain(&plan.1).chain(&plan.2){actual.add_view("tag",(key,pkg),true,&[],"");}
+        let map=actual.package_extensions();
+        let packages=map.into_values().filter(|v|v.starts_with("local/")).collect::<BTreeSet<_>>();
+        for raw in [r#"{"app":{"id":"shop"},"id":"fallback"}"#,r#"{"id":"flat"}"#,"{}"] {
+            let doc:Value=serde_json::from_str(raw).unwrap();
+            let expected=doc["app"]["id"].as_str().or_else(||doc["id"].as_str())
+                .map(|id|fields(std::iter::once(id.to_string()).chain(packages.iter().map(|p|p.to_string()))))
+                .ok_or_else(||"local modules need an app.id for a release".to_string());
+            vector("inspect",(plan,raw).ms_bytes(),expected.clone());
+            vector("release",(plan,raw).ms_bytes(),if packages.is_empty(){Ok(String::new())}else{expected});
+        }
+    }
+}
+
+fn public_items(){
+    use DistributionProfile::*;
+    for t in Target::ALL{vector("target_as_str",t.ms_bytes(),Ok(t.as_str().into()));}
+    for p in [Direct,AppStore,Play,Enterprise,AppDrop,MicrosoftStore,Flatpak]{
+        vector("distribution_profile_as_str",p.ms_bytes(),Ok(p.as_str().into()));
+    }
+    for (a,b) in [("local/media","camera"),("",""),("é","\n🪐")]{
+        let key=ResourceKey::new(a,b);
+        vector("resource_key_new",(a,b).ms_bytes(),Ok(fields([key.package_id,key.resource_name])));
+        let e=SchemaError{code:"module.schema.invalid",path:a.into(),message:b.into(),fix:"change".into()};
+        vector("schema_error_display",(e.code,&e.path,&e.message,&e.fix).ms_bytes(),Ok(e.to_string()));
+    }
+}
+
+fn malformed_cases(){
+    let app=std::env::temp_dir().join("bad-manifest");
+    std::fs::create_dir(&app).unwrap();
+    let id="local/scanner";
+    let grants=vec![GrantSpec::Capability{name:"media.camera".into()}];
+    let names=vec!["CAMERA".to_owned()];
+    let mut schema=sample_media_schema();
+    for raw in [b"".as_slice(),b"{",b"[",b"\"",b"0 1",b"{\n  \"app\" }",b"[1,]",b"{\"a\":1,}",b"{1}",
+                b"1e500",b"-",b"[1 2]",b"{\"a\":true \"b\":5}",b"\"\\uD800\"",b"\"\\x\"",b"true\n!",b"\"\xff\"",b"\"bad\nchar\""]{
+        std::fs::write(app.join("app.json"),raw).unwrap();
+        let raw=rows::Raw(raw);
+        vector("protocol_routes",raw.ms_bytes(),Err(local::protocol_routes(&app).unwrap_err()));
+        vector("apple_access",(id,Target::Ios,&grants,&raw).ms_bytes(),Err(local::apple_access(&app,id,Target::Ios,&grants).err().unwrap()));
+        vector("android_permissions",(&schema.package_id,&schema.slices,&names,&raw).ms_bytes(),Err(local::android_permissions(&app,&mut schema,&names).unwrap_err()));
+        vector("interface",("/app",id,&raw,Vec::<String>::new()).ms_bytes(),Err(local::interface(&app,id).unwrap_err()));
+    }
+    std::fs::remove_dir_all(app).unwrap();
+}
+
+include!("vectors_toml.inc");

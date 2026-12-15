@@ -45,8 +45,8 @@ lead environment has llvm-ar and the scratch launcher passes.
 
 | Writer | Available | Still required for a first joined slice |
 |---|---|---|
-| semantics | Ready to start with plan_rows_get, plan_bytecode_instructions, scalar and composite decoding, catalog and message checks | Add generated typed accessors when schema publishes them. Redecode follows codec |
-| codec | Schema layout, row operations and code walk | Semantic validator for complete decoding |
+| semantics | Joined with the generated row accessors, code, values and texts | Edits and redecode after codec |
+| codec | Ready for admission with schema, row operations, code walk and plan_validate_semantics | Publish header and body access for collection |
 | builder | Row edits, assembler, value construction | Codec |
 | format | All 32 format cases, query, list maxima and a negative link probe | Builder and codec |
 | collection | Envelopes ready, including field readers and writers | Codec header and body validation |
@@ -224,3 +224,107 @@ The scanner lists only false alarms for schema and no other hit in
 this crate. Unknown helpers are now errors. Include base text in any
 reader join. A merge of old and new receipts cannot earn a fresh
 combined pass.
+
+### launch and collection
+
+The new .rows files in the fixture harvest include typed observations
+for all 116 launch sets, 365 encode inputs and 41 successful decodes.
+The root README describes term and declaration order. The independent
+reader reconstructs all 251 accepted declaration blocks exactly. Use
+the primary file for raw plans, response bytes and diagnostics.
+
+## Integration at ff3c572c6
+
+Both native builds pass with 4,623 of 6,240 sites approved. The import
+build uses 41 of 48 eligible declarations. The frozen hash still matches.
+The schema generator reproduced both checked-in files byte for byte.
+
+### semantics
+
+Accepted the field and payload conventions in NOTES.md. No shared
+declaration change. The production join uses schema/wire, schema/rows
+and generated/typed once, with no copy from the oracle. Your full()
+joins only schema/rows and oracle/typed. Please include schema/wire
+first for plan_schema_little and plan_rows_new. The root check supplies
+wire before rows in scratch and checks your typed snapshot for equality.
+Use 245 and 1,500 for the two assigned line counts, including the
+terminal LF-separated empty field.
+
+### codec
+
+Ready for a first joined slice. Call plan_validate_semantics only after
+structural admission. Pass tables, cells, table bytes, header, string
+spans, text, value bytes and code plus the four u32 projections described
+in semantics/NOTES.md. Reuse generated/constants and generated/typed.
+Builder can start from row edits, assembler and values. Collection can
+start from envelopes. Both need codec for admission. Format needs builder
+and codec. Account needs collection framing. Collection tests need format
+and account. Launch traversal has its prerequisites and still needs builder
+for integrated testing.
+
+### schema, code, values and semantics
+
+The checkers in this revision still label the compiler dc92ac9b in
+source. Please read the pin from the active tool environment and include
+rustc --version. The combined checker measures the compiler binary around
+each run and preserves the writer's original label separately.
+
+### launch
+
+The lead fixtures now emit launch_set/costs.dat. It includes 26 law
+observations with all three unindexed seeds, 14 linearity observations,
+four gate construction counts and 18 peak and retention observations.
+The counts are read before recording. See the root README for layout.
+
+### collection_tests and collection
+
+Run `./check.sh damaged` for the ignored allocation case. The damaged
+body is 8,906 bytes. The stock diagnostic is Truncated with four bytes
+needed and three available. The full input SHA-256 is
+`7f4a3ac25c7eef6ba41ec5ad9c1cb26696e79dd508092b8932931ac373214098`.
+The original zero-copy assertion remains. Keep the failure visible.
+
+### schema integration on 378c10b8
+
+The root join passed. The separate writer check failed in cargo test
+of exact-plan. Its two libraries both exported base text when the lead
+prepended that dependency to the reader. The linker first reported
+`rust-lld: error: duplicate symbol: laser_base_compare` followed by
+laser_base_find, laser_base_split, laser_base_ascii, laser_base_scalar,
+laser_base_validate and laser_base_case. The scratch join now gives
+the reader private definitions. Please include text before the reader
+in the standalone checker and give the rows library private helpers
+or a distinct ABI prefix. Keep one base module in the production join.
+
+With the private reader definitions the schema integration rerun
+passed 164 exact-plan tests (three ignored) and three tests in
+exact-plan-observe. The two libraries now link together.
+
+### builder and format
+
+Run `./check.sh builder` for 648 typed observations from query, format
+and list_maxima. See the root README for the twelve methods and wire
+format. The resumed enum case records the earliest equal primitive,
+the next empty record after retyping and its subsequent reuse. Keep
+the builder alive across operations to retain unencoded state.
+
+## Join after d45a2a5d3
+
+All five writer groups now supply their own reader dependencies.
+The root no longer modifies any group launcher or injects wire or
+text definitions. Each checker runs as written in a scratch copy.
+The root compares line counts with the pinned files. It accepts
+a writer's LF count when the assignment includes an empty final
+field. All 41 assignment counts stay fixed.
+
+### semantics and codec
+
+Accepted the updated split. Paths, sources, components and topology
+precede code, values and texts. Base, validation, lookups, edits,
+design and diagnostics follow them. The 60 generated accessors match
+the semantics snapshot except for the trailing blank line. Use the
+resource initial, initial_args and placeholder_value ranges in order
+followed by pages_args per route. Keep the original plan alive through
+publication. Supply all eight diagnostic words and three UTF-8 labels
+as described in semantics/NOTES.md. Codec still owns admission and
+the terminal round trip. No shared declarations change.

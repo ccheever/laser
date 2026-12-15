@@ -1,4 +1,5 @@
 """Build a scratch overlay. No test file or original checkout is edited."""
+import hashlib
 import sys
 import shutil
 from pathlib import Path
@@ -10,26 +11,37 @@ prepare()
 # Keep generated unsafe FFI in its own package. The API retains forbid(unsafe_code).
 bridge = root / 'engine/api/ea-k'
 bridge.mkdir(exist_ok=True)
-(bridge/'Cargo.toml').write_text("""[package]
+# Cargo can reuse a build script (and its previous link-search output)
+# across scratch overlays sharing a target dir. Give the bridge a distinct
+# package identity for each location, native object and binding source.
+lib = scratch/'libengine_k.a'
+bindings = scratch/'abi/api.rs'
+digest = hashlib.sha256(lib.read_bytes())
+name = 'engine_k_' + digest.hexdigest()[:24]
+digest.update(bindings.read_bytes())
+digest.update(bytes(bridge.resolve()))
+version = '0.1.0-k' + digest.hexdigest()[:24]
+(bridge/'Cargo.toml').write_text(f"""[package]
 name = "ea-k"
-version = "0.1.0"
+version = "{version}"
 edition = "2021"
 [lib]
 path = "api.rs"
 """)
+shutil.copyfile(lib, bridge/f'lib{name}.a')
 (bridge/'build.rs').write_text("""fn main() {
-    println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));
-    println!("cargo:rustc-link-lib=static=engine_k");
-    println!("cargo:rerun-if-changed=libengine_k.a");
+    let here = std::env::var("CARGO_MANIFEST_DIR").unwrap();
+    println!("cargo:rustc-link-search=native={}", here);
+    println!("cargo:rustc-link-lib=static=K_LIBRARY");
+    println!("cargo:rerun-if-changed=libK_LIBRARY.a");
 }
-""")
-shutil.copy2(scratch/'abi/api.rs',bridge/'api.rs')
-shutil.copy2(scratch/'libengine_k.a',bridge/'libengine_k.a')
+""".replace("K_LIBRARY", name))
+shutil.copyfile(bindings,bridge/'api.rs')
 manifest = (stock.parent/'Cargo.toml').read_text()
 (api.parent/'Cargo.toml').write_text(manifest.replace('[dependencies]', '[dependencies]\nea-k = { path = "ea-k" }'))
 lock = (reference/'Cargo.lock').read_text()
 at = lock.index('dependencies = [\n',lock.index('name = "exact-engine-api"'))+len('dependencies = [\n')
-(root/'Cargo.lock').write_text(lock[:at]+' "ea-k",\n'+lock[at:]+'\n[[package]]\nname = "ea-k"\nversion = "0.1.0"\n')
+(root/'Cargo.lock').write_text(lock[:at]+' "ea-k",\n'+lock[at:]+f'\n[[package]]\nname = "ea-k"\nversion = "{version}"\n')
 
 lib = (stock/'lib.rs').read_text()
 lib = splice(lib,'fn try_from(ms: f64)',"""
@@ -55,10 +67,10 @@ lib = splice(lib,'pub fn scroll_observation(', """
     let mut h=[0;10];
     assert_eq!(ea_k::ea_scroll(session,generation,target.revision,target.node,target.generation,
         offset.to_bits(),maximum.to_bits(),completed,&mut bytes,&mut h).unwrap(),0);
-    let record=Observation {session:h[0],revision:h[1],generation:h[2] as u32,node:h[3] as u32,
-        node_generation:h[4] as u32,interaction:h[5] as u32,kind:h[6] as u32,phase:h[7] as u32,
-        value_offset:h[8] as u32,value_count:h[9] as u32};
-    (record,bytes[..h[9] as usize].to_vec())
+    let record=Observation {session:h[0],revision:h[1],generation:h[2].try_into().unwrap(),node:h[3].try_into().unwrap(),
+        node_generation:h[4].try_into().unwrap(),interaction:h[5].try_into().unwrap(),kind:h[6].try_into().unwrap(),phase:h[7].try_into().unwrap(),
+        value_offset:h[8].try_into().unwrap(),value_count:h[9].try_into().unwrap()};
+    (record,bytes[..usize::try_from(h[9]).unwrap()].to_vec())
 """)
 lib=splice(lib,'pub fn with_observation(',"""
     let bits=ea_k::ea_observe(self.ingress_bits.get(),observed_ms.to_bits()).unwrap();
@@ -98,14 +110,14 @@ lib=splice(lib,'pub fn text(', """
     let mut w=[0;7];
     let secure_at_capture=ea_k::ea_capture_fields(2,0,node,0,text.len().try_into().unwrap(),secure_at_capture,&mut w).unwrap();
     assert_eq!((w[0],w[6]),(2,text.len() as u64));
-    Self{event:Event::Text{node:w[2] as u32,text},secure_at_capture}
+    Self{event:Event::Text{node:w[2].try_into().unwrap(),text},secure_at_capture}
 """)
 lib=splice(lib,'pub fn key(', """
     let mut w=[0;7];
     let secure_at_capture=ea_k::ea_capture_fields(0,target.revision,target.node,target.generation,
         value.len().try_into().unwrap(),secure_at_capture,&mut w).unwrap();
     assert_eq!((w[0],w[6]),(0,value.len() as u64));
-    let target=exact_scene::Target::new(w[1],w[2] as u32,w[3] as u32);
+    let target=exact_scene::Target::new(w[1],w[2].try_into().unwrap(),w[3].try_into().unwrap());
     let kind=match w[4]{6=>exact_scene::NativeEvent::Key,_=>unreachable!()};
     Self{event:Event::Native{target,kind,request:w[5],value},secure_at_capture}
 """)
@@ -124,6 +136,36 @@ lib=splice(lib,'pub fn map_firing<G>', """
 (api/'lib.rs').write_text(lib)
 
 view = (stock/'viewport.rs').read_text()
+# Native FFI runs only at runtime. Drop const on the seven methods in this
+# integration overlay so every invocation goes to the generated library.
+view=view.replace('pub const fn ', 'pub fn ')
+view=splice(view,'pub fn new(', """
+    let mut w=[0;55];
+    w[39..43].copy_from_slice(&[x,y,width,height].map(f32::to_bits));
+    ea_project(0,w).fold.segments[0]
+""")
+view=splice(view,'pub fn continuous(', 'ea_default_sample(true).fold')
+view=splice(view,'pub fn none(', 'ea_default_sample(true).regions')
+view=splice(view,'pub fn some(', """
+    let mut w=[0;55];
+    for (slot,n) in w[15..35].iter_mut().zip(edges.into_iter().flatten()){*slot=n.to_bits()}
+    ea_project(1,w).regions
+""")
+view=splice(view,'pub fn from_viewport(', """
+    let mut w=[0;55];
+    w[7..10].copy_from_slice(&[viewport.width,viewport.height,viewport.font].map(f32::to_bits));
+    ea_project(2,w)
+""")
+view=splice(view,'pub fn viewport(', """
+    let s=ea_project(3,ea_words(*self));
+    Viewport{width:s.width,height:s.height,font:s.font}
+""")
+view=splice(view,'pub fn layout_env(', """
+    let s=ea_project(4,ea_words(*self));
+    let SafeAreaInsets{top,right,bottom,left}=s.safe_area;
+    LayoutEnv{safe_area:[top,right,bottom,left],viewport:[s.width,s.height],
+        keyboard_height:s.keyboard_height,fold:s.fold,regions:s.regions}
+""")
 view += (Path(__file__).parent/'viewport.rs').read_text()
 for part,ty in enumerate(['ViewportSample','ViewportFold','LayoutRegions']):
     val=['*self','ViewportSample{fold:*self,..Default::default()}','ViewportSample{regions:*self,..Default::default()}'][part]
@@ -153,6 +195,19 @@ import authority
 
 draw=(stock/'drawing.rs').read_text()
 draw=draw.replace('DrawStamp(std::sync::Arc<()>)','DrawStamp(u64)')
+draw=splice(draw,'pub fn new(session:', 'Self(ea_k::ea_draw_field(session,0,0).unwrap())')
+draw=splice(draw,'pub fn session(', 'ea_k::ea_draw_field(self.session,self.stamp.0,0).unwrap()')
+draw=splice(draw,'pub fn stamp(', """
+    assert_eq!(ea_k::ea_draw_field(self.session,self.stamp.0,1).unwrap(),self.stamp.0);
+    &self.stamp
+""")
+draw=splice(draw,'pub fn new(incarnation:', """
+    let mut w=[0;4];
+    assert!(ea_k::ea_ack_words(incarnation.session(),incarnation.stamp().0,shown.session,
+        shown.revision,shown.generation,&mut w).unwrap());
+    let shown=exact_scene::Acknowledgement::new(w[1],w[2],w[3].try_into().unwrap());
+    Self{incarnation:DrawStamp(w[0]),shown}
+""")
 draw=splice(draw,'pub fn advance(', """
     static SERIAL: std::sync::Mutex<u64>=std::sync::Mutex::new(0);
     let mut guard=None;

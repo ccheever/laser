@@ -6,9 +6,9 @@ sdk	dev and loopback	loopback	url_3
 diagram	return 255	return 2	kind_5
 diagram	n>SS_MAX_DIAGRAM_NODES	n>=SS_MAX_DIAGRAM_NODES	diagram_19
 diagram	v>u and rank	v<u and rank	diagram_0
-diagram	y-8.0	y-7.0	diagram_1
-diagram	radius>220.0	radius>2190.0	diagram_17
-diagram	h: 18.0	h: 17.0	diagram_0
+diagram	y-pt_8	y-pt_6	diagram_1
+diagram	radius>pt_220	radius>pt_190	diagram_24
+diagram	h: pt_18	h: pt_16	diagram_0
 diagnostics	!=by or ss_fold	==by or ss_fold	edit_1
 diagnostics	return fallback	return 0	closest_3
 diagnostics	onClick|	onMiss|	field_0
@@ -49,7 +49,7 @@ expr_parser	t[a+3]=as_u64(p.tag-10)	t[a+3]=0	formula_5
 expr_parser	5+t[a+1]	5	formula_6
 expr_parser	t[a+2]+=1	t[a+2]+=2	formula_7
 expr_parser	if d>=16: return 3	if d>=17: return 3	formula_13
-expr_parser	if e==6: t[0]=p.word	if e==6: return 5	formula_22
+expr_parser	t[0]=p.word	t[0]=0	formula_22
 expr_parser	t[p.n]=1	t[p.n]=0	formula_30
 expr_parser	if c==110: c=10	if c==110: c=11	formula_27
 jsonl	if start==s.len: return 9	if start==s.len: return 1	line_0
@@ -100,9 +100,56 @@ demo_screen	b"Hide Unknown Component"	b"Show Unknown Component"	showcase_1
 demo_screen	if next==0: next=1	if next==0: next=2	showcase_1
 demo_screen	if full: next=1	if full: next=2	showcase_2
 demo_screen	if not full or revision!=1	if full or revision!=1	showcase_3
-capabilities	index: key,edit pool:	index: 0,edit pool:	caps_0
+capabilities	id: as_u32(key),edit dst: buf	id: 0,edit dst: buf	caps_0
 capabilities	n+=stride	n+=1	caps_0
 capabilities	t: b"COMP:"	t: b"CAMP:"	caps_0
 capabilities	skip=sw_len(key)+2	skip=sw_len(key)+1	caps_0
 capabilities	58+(i%2)	58+(i%1)	caps_0
 capabilities	if order>0: break	if order<0: break	caps_0
+widget	d[11]+=1	d[11]+=2	doc_4
+widget	if cap==0 or cap>120	if cap==0 or cap>65537	doc_13
+widget	n+=size	n+=size+1	doc_0
+widget	ctx[n]=as_u64(5+id)	ctx[n]=as_u64(6+id)	doc_15
+stream	if op==8 and d[12]==0	if op==8 and d[12]==1	doc_16
+stream	tmp[0]=4	tmp[0]=3	doc_0
+stream	tmp[0]=5	tmp[0]=4	doc_15
+stream	dst[2]=d[9]	dst[2]=d[9]+1	doc_0
+stream	dir[13]+=1	dir[13]+=2	doc_0
+stream	if d[row]!=as_u64(j): continue	if d[row]==as_u64(j): continue	doc_15
+patch	if d[9]<4294967295: d[9]+=1	if d[9]<4294967295: d[9]+=2	doc_9
+patch	if a[n+1]!=a[old+1]: return 12	if a[n+1]!=a[old+1]: return 11	doc_9
+patch	if j>=2: sink=j+1	if j>=2: sink=j	doc_16
+patch	a[start+3]=as_u64(sr)	a[start+3]=0	doc_9
+node	if kind!=16: return 0	if kind==16: return 0	doc_8
+node	if kind==15:	if kind==14:	doc_8
+node	data[2]=as_u64(kind)	data[2]=0	doc_0
+node	if j==1: key=ss_get	if j==0: key=ss_get	doc_0
+node	data[2]=8	data[2]=7	doc_0
+node	data[n]=as_u64(id)	data[n]=as_u64(id)+1	doc_15
+node	if fmt==255: return 15	if fmt==255: return 11	doc_16
+node	if style>64: return 14	if style>64: return 15	doc_10
+node	if v>5: return false	if v>2: return false	doc_11
+hints	t: b"]."	t: b"]_"	doc_12
+hints	if field==0: return ss_hint	if field==3: return ss_hint	doc_10
+builder	row[3]=second	row[3]=first	builder_0
+builder	deferred[1]=id	deferred[1]=id+1	builder_0
+builder	t[2]=as_u64(version)	t[2]=0	builder_3
+lower	if check.err!=0: return as_u64(check.err)	if check.err!=0: return 5	builder_2
+preview	parent>=i or flags[parent]==0	parent>=i or flags[parent]!=0	doc_11
+preview	if not show: continue	if show: continue	doc_0
+preview	a[attr+1]>2	a[attr+1]>0	doc_0
+preview	if errors!=0: return 1	if errors==0: return 1	doc_9
+preview	result[2]=d[11]	result[2]=0	doc_4
+demo_widgets	doc: SS_MORTGAGE	doc: SS_QUIZ	payload_0
+demo_widgets	doc: SS_QUIZ	doc: SS_MORTGAGE	payload_1
+demo_widgets	return sizes[0]	return sizes[1]	payload_1
+demo_payload	k: 0,n: 5,m: 4	k: 1,n: 5,m: 4	payload_2
+demo_payload	v: rules)	v: rules+1)	payload_2
+demo_payload	t: b"mi"	t: b"mo"	payload_2
+lib	frames[n]=pos	frames[n]=pos+1	batch_1
+lib	frames[n+1]=as_u32(d[11])	frames[n+1]=0	batch_2
+lib	if r!=0: return r	if r!=0: return 0	batch_3
+diagram	1.5707963267948966	1.5707963267948968	angle_1
+diagram	return (w+inset-ss_float(count)*step)*half	return (w+inset-ss_float(count)*step)	scale_0
+demo_screen	if mode!=0:	if mode==0:	frames_8
+demo_screen	if mode==2:	if mode==3:	frames_6

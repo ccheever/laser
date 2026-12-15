@@ -7,8 +7,6 @@ use exact_game_render_core::{
     Producer, Records, Registrar, Reported, Role, Sampled, VertexFormat, ViewMath,
 };
 use exact_game_terrain::RoadProfile;
-#[cfg(not(exact_baked_shaders))]
-use exact_game_terrain::ROAD_PROFILE_WGSL;
 
 /// Maximum blades in a single [`FoliageField`] record (`21` vertices/blade).
 pub const MAX_BLADE_COUNT: u32 = 160_000;
@@ -66,54 +64,95 @@ pub struct FoliageField {
 }
 
 impl FoliageField {
- pub fn from_lighting(l:&SceneLighting,road:RoadProfile)->Self{
-    let mut input=[0;52];
-    let mut row=[0;80];
-    let a=l.sun.direction;
-    let b=l.fill.direction;
-    input[0..4].copy_from_slice(&[a.x,a.y,a.z,l.sun.illuminance].map(f32::to_bits));
-    input[4..7].copy_from_slice(&l.sun.colour.map(f32::to_bits));
-    input[8..12].copy_from_slice(&[b.x,b.y,b.z,l.fill.illuminance].map(f32::to_bits));
-    input[12..15].copy_from_slice(&l.fill.colour.map(f32::to_bits));
-    input[16..19].copy_from_slice(&l.environment.zenith.map(f32::to_bits));
-    input[19]=l.environment.ambient.to_bits();
-    input[20..23].copy_from_slice(&l.environment.horizon.map(f32::to_bits));
-    input[24..27].copy_from_slice(&l.environment.ground.map(f32::to_bits));
-    input[28..32].copy_from_slice(&l.atmosphere.wind.map(f32::to_bits));
-    for (to,value) in input[32..44].iter_mut().zip(l.cloud_shadow.packed().as_flattened()){*to=value.to_bits();}
-    input[44..52].copy_from_slice(&road_words(road));
-    assert!(k::fl_field(&input,&mut row).unwrap());
-    let v=row.map(f32::from_bits);
-    Self{
-        toward_sun:v[0..3].try_into().unwrap(),sun_illuminance:v[3],sun_colour:v[4..7].try_into().unwrap(),
-        fill_toward:v[8..11].try_into().unwrap(),fill_illuminance:v[11],fill_colour:v[12..15].try_into().unwrap(),
-        zenith:v[16..19].try_into().unwrap(),ambient:v[19],horizon:v[20..23].try_into().unwrap(),ground:v[24..27].try_into().unwrap(),
-        wind:v[28..32].try_into().unwrap(),cloud_packed:std::array::from_fn(|i|v[32+4*i..36+4*i].try_into().unwrap()),road,
-        bounds_min_xz:[v[52],v[53]],bounds_max_xz:[v[54],v[55]],focus_xz:[v[56],v[57]],blade_count:row[58],seed:row[59],
-        blade_height:v[60],blade_width:v[61],translucency:v[62],vortex_pull:v[63],vortex_xz:[v[64],v[65]],
-        hero_extent_xz:[v[66],v[67]],exclude_yard:v[68..72].try_into().unwrap(),base_colour:v[72..75].try_into().unwrap(),tip_colour:v[76..79].try_into().unwrap()
+    pub fn from_lighting(l: &SceneLighting, road: RoadProfile) -> Self {
+        let mut input = [0; 52];
+        let mut row = [0; 80];
+        let a = l.sun.direction;
+        let b = l.fill.direction;
+        input[0..4].copy_from_slice(&[a.x, a.y, a.z, l.sun.illuminance].map(f32::to_bits));
+        input[4..7].copy_from_slice(&l.sun.colour.map(f32::to_bits));
+        input[8..12].copy_from_slice(&[b.x, b.y, b.z, l.fill.illuminance].map(f32::to_bits));
+        input[12..15].copy_from_slice(&l.fill.colour.map(f32::to_bits));
+        input[16..19].copy_from_slice(&l.environment.zenith.map(f32::to_bits));
+        input[19] = l.environment.ambient.to_bits();
+        input[20..23].copy_from_slice(&l.environment.horizon.map(f32::to_bits));
+        input[24..27].copy_from_slice(&l.environment.ground.map(f32::to_bits));
+        input[28..32].copy_from_slice(&l.atmosphere.wind.map(f32::to_bits));
+        for (to, value) in input[32..44]
+            .iter_mut()
+            .zip(l.cloud_shadow.packed().as_flattened())
+        {
+            *to = value.to_bits();
+        }
+        input[44..52].copy_from_slice(&road_words(road));
+        assert!(k::fl_field(&input, &mut row).unwrap());
+        let v = row.map(f32::from_bits);
+        Self {
+            toward_sun: v[0..3].try_into().unwrap(),
+            sun_illuminance: v[3],
+            sun_colour: v[4..7].try_into().unwrap(),
+            fill_toward: v[8..11].try_into().unwrap(),
+            fill_illuminance: v[11],
+            fill_colour: v[12..15].try_into().unwrap(),
+            zenith: v[16..19].try_into().unwrap(),
+            ambient: v[19],
+            horizon: v[20..23].try_into().unwrap(),
+            ground: v[24..27].try_into().unwrap(),
+            wind: v[28..32].try_into().unwrap(),
+            cloud_packed: std::array::from_fn(|i| v[32 + 4 * i..36 + 4 * i].try_into().unwrap()),
+            road,
+            bounds_min_xz: [v[52], v[53]],
+            bounds_max_xz: [v[54], v[55]],
+            focus_xz: [v[56], v[57]],
+            blade_count: row[58],
+            seed: row[59],
+            blade_height: v[60],
+            blade_width: v[61],
+            translucency: v[62],
+            vortex_pull: v[63],
+            vortex_xz: [v[64], v[65]],
+            hero_extent_xz: [v[66], v[67]],
+            exclude_yard: v[68..72].try_into().unwrap(),
+            base_colour: v[72..75].try_into().unwrap(),
+            tip_colour: v[76..79].try_into().unwrap(),
+        }
     }
- }
- fn words(&self)->[u32;80]{
-    let mut v=[0f32;80];
-    v[..3].copy_from_slice(&self.toward_sun);v[3]=self.sun_illuminance;
-    v[4..7].copy_from_slice(&self.sun_colour);v[8..11].copy_from_slice(&self.fill_toward);
-    v[11]=self.fill_illuminance;v[12..15].copy_from_slice(&self.fill_colour);
-    v[16..19].copy_from_slice(&self.zenith);v[19]=self.ambient;
-    v[20..23].copy_from_slice(&self.horizon);v[24..27].copy_from_slice(&self.ground);
-    v[28..32].copy_from_slice(&self.wind);v[32..44].copy_from_slice(self.cloud_packed.as_flattened());
-    v[52..54].copy_from_slice(&self.bounds_min_xz);v[54..56].copy_from_slice(&self.bounds_max_xz);
-    v[56..58].copy_from_slice(&self.focus_xz);
-    v[60..64].copy_from_slice(&[self.blade_height,self.blade_width,self.translucency,self.vortex_pull]);
-    v[64..66].copy_from_slice(&self.vortex_xz);v[66..68].copy_from_slice(&self.hero_extent_xz);
-    v[68..72].copy_from_slice(&self.exclude_yard);
-    v[72..75].copy_from_slice(&self.base_colour);v[76..79].copy_from_slice(&self.tip_colour);
-    let mut r=v.map(f32::to_bits);
-    r[44..52].copy_from_slice(&road_words(self.road));
-    r[58]=self.blade_count;r[59]=self.seed;r
- }
- pub fn validate(&self)->Result<(),String>{
-    Err(match k::fl_validate(&self.words()).unwrap(){
+    fn words(&self) -> [u32; 80] {
+        let mut v = [0f32; 80];
+        v[..3].copy_from_slice(&self.toward_sun);
+        v[3] = self.sun_illuminance;
+        v[4..7].copy_from_slice(&self.sun_colour);
+        v[8..11].copy_from_slice(&self.fill_toward);
+        v[11] = self.fill_illuminance;
+        v[12..15].copy_from_slice(&self.fill_colour);
+        v[16..19].copy_from_slice(&self.zenith);
+        v[19] = self.ambient;
+        v[20..23].copy_from_slice(&self.horizon);
+        v[24..27].copy_from_slice(&self.ground);
+        v[28..32].copy_from_slice(&self.wind);
+        v[32..44].copy_from_slice(self.cloud_packed.as_flattened());
+        v[52..54].copy_from_slice(&self.bounds_min_xz);
+        v[54..56].copy_from_slice(&self.bounds_max_xz);
+        v[56..58].copy_from_slice(&self.focus_xz);
+        v[60..64].copy_from_slice(&[
+            self.blade_height,
+            self.blade_width,
+            self.translucency,
+            self.vortex_pull,
+        ]);
+        v[64..66].copy_from_slice(&self.vortex_xz);
+        v[66..68].copy_from_slice(&self.hero_extent_xz);
+        v[68..72].copy_from_slice(&self.exclude_yard);
+        v[72..75].copy_from_slice(&self.base_colour);
+        v[76..79].copy_from_slice(&self.tip_colour);
+        let mut r = v.map(f32::to_bits);
+        r[44..52].copy_from_slice(&road_words(self.road));
+        r[58] = self.blade_count;
+        r[59] = self.seed;
+        r
+    }
+    pub fn validate(&self) -> Result<(), String> {
+        Err(match k::fl_validate(&self.words()).unwrap(){
         0=>return Ok(()),
         1=>"RoadProfile contains non-finite values".into(),
         2=>"RoadProfile requires positive road_half_width/rut_width and non-negative verge_width".into(),
@@ -122,16 +161,25 @@ impl FoliageField {
         5=>"FoliageField requires positive finite blade_height and blade_width".into(),
         _=>unreachable!(),
     })
- }
+    }
 }
-fn road_words(r:RoadProfile)->[u32;8]{
- [r.road_half_width,r.verge_width,r.rut_offset,r.rut_width,r.rut_depth,r.hill_amp,r.hill_freq,r.road_curve].map(f32::to_bits)
+fn road_words(r: RoadProfile) -> [u32; 8] {
+    [
+        r.road_half_width,
+        r.verge_width,
+        r.rut_offset,
+        r.rut_width,
+        r.rut_depth,
+        r.hill_amp,
+        r.hill_freq,
+        r.road_curve,
+    ]
+    .map(f32::to_bits)
 }
 components! { looks: [FoliageField], }
 pub use self::list as foliage_list;
 
-#[cfg(not(exact_baked_shaders))]
-const FOLIAGE_WGSL: &str = include_str!("foliage.wgsl");
+
 /// Deterministic shader-source version pinned to the combined `fnv1a` digest
 /// across `cascades in 0..=3` by normal-build unit tests (`LLP 1233.000` D1.4).
 pub(crate) const FOLIAGE_SHADER_VERSION: u32 = 0x7faa_5427;
@@ -146,107 +194,207 @@ pub struct FoliageFieldProducer {
     counted_color: Option<PipelineId>,
     counted_shadow: Option<PipelineId>,
     payload: Option<PayloadId>,
-    held:Option<Owner>,
-    state:[u32;5],
+    held: Option<Owner>,
+    state: [u32; 5],
 }
-impl FoliageFieldProducer{
- pub fn new(cascades:u32)->Self{
-    assert!(k::fl_new(cascades).unwrap(),"FoliageFieldProducer cascades must be 0..=3");
-    Self{cascades,dummy:None,base_depth:None,counted_depth:None,base_color:None,counted_color:None,counted_shadow:None,payload:None,held:None,state:[0;5]}
- }
- #[cfg(debug_assertions)]
- pub fn seeded_excess_work(mut self)->Self{assert!(k::fl_seed(&mut self.state).unwrap());self}
- #[cfg(not(exact_baked_shaders))]
- pub(crate) fn shader_source(cascades:u32)->String{
-    let shadow=shadow_receiver_wgsl(cascades);
-    let(a,b,c,d)=(CLOUD_SHADOW_WGSL.as_bytes(),ROAD_PROFILE_WGSL.as_bytes(),shadow.as_bytes(),FOLIAGE_WGSL.as_bytes());
-    let n=k::fl_shader_size(a.len() as u32,b.len() as u32,c.len() as u32,d.len() as u32).unwrap();
-    let mut bytes=vec![0;n.try_into().unwrap()];
-    assert!(k::fl_shader(a,b,c,d,&mut bytes).unwrap());
-    String::from_utf8(bytes).unwrap()
- }
-}
-impl Producer for FoliageFieldProducer{
- fn register(&mut self,r:&mut Registrar<'_>){
-    let layout=[VertexFormat::Float32];
-    for i in 0..{
-        match k::fl_register(self.cascades,i).unwrap(){
-            0=>break,
-            1=>r.name("foliage-field"),
-            2=>r.look::<FoliageField>(),
-            3=>r.displayed_tick(),
-            4=>r.deadline(),
-            5=>r.payload(k::fl_size().unwrap() as usize),
-            6=>r.shader_part(1,&[self.cascades,k::fl_version().unwrap()]),
-            7=>exact_game_render_core::shader_baked_or!(r,Self::shader_source(self.cascades)),
-            8=>self.dummy=Some(r.geometry(&layout,vec![0;4],None)),
-            9=>self.base_depth=Some(r.pipeline(Pipeline::new(Role::DepthOnly,"foliage_depth_vs",&layout))),
-            10=>self.counted_depth=Some(r.pipeline(Pipeline::new(Role::DepthOnly,"foliage_depth_vs",&[]).procedural())),
-            11=>self.base_color=Some(r.pipeline(Pipeline::new(Role::Color,"foliage_vs",&layout).fragment("foliage_fs").linear())),
-            12=>self.counted_color=Some(r.pipeline(Pipeline::new(Role::Color,"foliage_vs",&[]).procedural().fragment("foliage_fs").linear())),
-            13=>r.comparison_sampler(1,Filter::Linear),
-            14=>{
-                let mut p=Pipeline::new(Role::Color,"foliage_vs",&[]).procedural().fragment("foliage_fs_sun").linear();
-                for j in 0..{
-                    if !k::fl_sample(self.cascades,j).unwrap(){break}
-                    p=p.samples(j,SHADOW_PASSES[j as usize],Sampled::Depth);
-                }
-                self.counted_shadow=Some(r.pipeline(p));
-            }
-            _=>unreachable!()
+impl FoliageFieldProducer {
+    pub fn new(cascades: u32) -> Self {
+        assert!(
+            k::fl_new(cascades).unwrap(),
+            "FoliageFieldProducer cascades must be 0..=3"
+        );
+        Self {
+            cascades,
+            dummy: None,
+            base_depth: None,
+            counted_depth: None,
+            base_color: None,
+            counted_color: None,
+            counted_shadow: None,
+            payload: None,
+            held: None,
+            state: [0; 5],
         }
     }
- }
- fn sync(&mut self,changes:&Changes<'_>,out:&mut Records<'_>){
-    for step in 0..{
-        let phase=k::fl_phase(out.view().is_some(),step).unwrap();
-        if phase==0{break}
-        for(owner,value)in changes.of::<FoliageField>(){
-            let row=value.map(FoliageField::words).unwrap_or([0;80]);
-            let action=k::fl_sync(phase,value.is_some(),self.state[0]!=0,self.held.as_ref()==Some(owner),k::fl_validate(&row).unwrap()==0,self.state[1]!=0).unwrap();
-            match action{
-                0=>continue,
-                1=>{out.remove(owner,0);self.held=None}
-                2|3=>{
-                    let mut bytes=[0;PAYLOAD_BYTES];
-                    assert!(k::fl_encode(&row,&mut bytes).unwrap());
-                    match action{
-                        2=>self.payload=Some(out.payload(&bytes)),
-                        _=>out.update_payload(self.payload.unwrap(),&bytes)
+    #[cfg(debug_assertions)]
+    pub fn seeded_excess_work(mut self) -> Self {
+        assert!(k::fl_seed(&mut self.state).unwrap());
+        self
+    }
+    #[cfg(not(exact_baked_shaders))]
+    pub(crate) fn shader_source(cascades: u32) -> String {
+        let shadow = shadow_receiver_wgsl(cascades);
+        let cloud = CLOUD_SHADOW_WGSL.as_bytes();
+        let n = k::fl_source_size(
+            u32::try_from(cloud.len()).expect("cloud shader exceeds K input capacity"),
+            u32::try_from(shadow.len()).expect("shadow shader exceeds K input capacity"),
+        ).unwrap();
+        let size = u32::try_from(n).expect("combined shader exceeds K output capacity");
+        let mut bytes = vec![0; usize::try_from(size).unwrap()];
+        assert!(k::fl_source(cloud, shadow.as_bytes(), &mut bytes).unwrap());
+        String::from_utf8(bytes).unwrap()
+    }
+}
+impl Producer for FoliageFieldProducer {
+    fn register(&mut self, r: &mut Registrar<'_>) {
+        let layout = [VertexFormat::Float32];
+        for i in 0.. {
+            match k::fl_register(self.cascades, i).unwrap() {
+                0 => break,
+                1 => r.name("foliage-field"),
+                2 => r.look::<FoliageField>(),
+                3 => r.displayed_tick(),
+                4 => r.deadline(),
+                5 => r.payload(k::fl_size().unwrap() as usize),
+                6 => r.shader_part(1, &[self.cascades, k::fl_version().unwrap()]),
+                7 => {
+                    exact_game_render_core::shader_baked_or!(r, Self::shader_source(self.cascades))
+                }
+                8 => self.dummy = Some(r.geometry(&layout, vec![0; 4], None)),
+                9 => {
+                    self.base_depth = Some(r.pipeline(Pipeline::new(
+                        Role::DepthOnly,
+                        "foliage_depth_vs",
+                        &layout,
+                    )))
+                }
+                10 => {
+                    self.counted_depth = Some(r.pipeline(
+                        Pipeline::new(Role::DepthOnly, "foliage_depth_vs", &[]).procedural(),
+                    ))
+                }
+                11 => {
+                    self.base_color = Some(
+                        r.pipeline(
+                            Pipeline::new(Role::Color, "foliage_vs", &layout)
+                                .fragment("foliage_fs")
+                                .linear(),
+                        ),
+                    )
+                }
+                12 => {
+                    self.counted_color = Some(
+                        r.pipeline(
+                            Pipeline::new(Role::Color, "foliage_vs", &[])
+                                .procedural()
+                                .fragment("foliage_fs")
+                                .linear(),
+                        ),
+                    )
+                }
+                13 => r.comparison_sampler(1, Filter::Linear),
+                14 => {
+                    let mut p = Pipeline::new(Role::Color, "foliage_vs", &[])
+                        .procedural()
+                        .fragment("foliage_fs_sun")
+                        .linear();
+                    for j in 0.. {
+                        if !k::fl_sample(self.cascades, j).unwrap() {
+                            break;
+                        }
+                        p = p.samples(j, SHADOW_PASSES[j as usize], Sampled::Depth);
                     }
-                    let id=self.payload.unwrap();
-                    for _ in 0..k::fl_extra(self.state[4]!=0,row[58]).unwrap(){out.update_payload(id,&bytes);}
-                    out.set(owner,0,Draw::new(0).payload(id).count(row[58]));
-                    self.held=Some(owner.clone());
+                    self.counted_shadow = Some(r.pipeline(p));
                 }
-                4=>value.unwrap().validate().expect("valid FoliageField"),
-                5=>panic!("FoliageFieldProducer permits at most one active FoliageField per world"),
-                _=>unreachable!()
+                _ => unreachable!(),
             }
-            assert!(k::fl_commit(action,&row,&mut self.state).unwrap());
         }
     }
- }
- fn until(&self,_:ViewId)->Option<Tick>{
-    match k::fl_until(self.state[0]!=0,f32::from_bits(self.state[2]),f32::from_bits(self.state[3])).unwrap(){
-        0=>None,t=>Some(Tick(t))
+    fn sync(&mut self, changes: &Changes<'_>, out: &mut Records<'_>) {
+        for step in 0.. {
+            let phase = k::fl_phase(out.view().is_some(), step).unwrap();
+            if phase == 0 {
+                break;
+            }
+            for (owner, value) in changes.of::<FoliageField>() {
+                let row = value.map(FoliageField::words).unwrap_or([0; 80]);
+                let action = k::fl_sync(
+                    phase,
+                    value.is_some(),
+                    self.state[0] != 0,
+                    self.held.as_ref() == Some(owner),
+                    k::fl_validate(&row).unwrap() == 0,
+                    self.state[1] != 0,
+                )
+                .unwrap();
+                match action {
+                    0 => continue,
+                    1 => {
+                        out.remove(owner, 0);
+                        self.held = None
+                    }
+                    2 | 3 => {
+                        let mut bytes = [0; PAYLOAD_BYTES];
+                        assert!(k::fl_encode(&row, &mut bytes).unwrap());
+                        match action {
+                            2 => self.payload = Some(out.payload(&bytes)),
+                            _ => out.update_payload(self.payload.unwrap(), &bytes),
+                        }
+                        let id = self.payload.unwrap();
+                        for _ in 0..k::fl_extra(self.state[4] != 0, row[58]).unwrap() {
+                            out.update_payload(id, &bytes);
+                        }
+                        out.set(owner, 0, Draw::new(0).payload(id).count(row[58]));
+                        self.held = Some(owner.clone());
+                    }
+                    4 => value.unwrap().validate().expect("valid FoliageField"),
+                    5 => panic!(
+                        "FoliageFieldProducer permits at most one active FoliageField per world"
+                    ),
+                    _ => unreachable!(),
+                }
+                assert!(k::fl_commit(action, &row, &mut self.state).unwrap());
+            }
+        }
     }
- }
- fn report(&self,_:&ViewMath,_:&mut Reported<'_>){assert_eq!(k::fl_report().unwrap(),0)}
- fn draw(&self,role:Role,pass:&mut Pass<'_>){
-    let role=match role{Role::DepthOnly=>1,Role::Color=>2,_=>0};
-    let sampled=SHADOW_PASSES.get(k::fl_last(self.cascades).unwrap() as usize).is_some_and(|name|pass.reads(name));
-    let choice=k::fl_draw(self.state[0]!=0,self.dummy.is_some(),role,pass.name()=="post.depth",matches!(pass.target(),PassTarget::Linear(..)),self.cascades,sampled).unwrap();
-    let (base,counted)=match choice{
-        1=>(self.base_depth,self.counted_depth),
-        2=>(self.base_color,self.counted_color),
-        3=>(self.base_color,self.counted_shadow),
-        _=>return
-    };
-    if let(Some(b),Some(c))=(base,counted){
-        pass.draw(Batch::new(b,self.dummy.unwrap()).counted(c,k::fl_vertices().unwrap()).keys(0..1));
+    fn until(&self, _: ViewId) -> Option<Tick> {
+        match k::fl_until(
+            self.state[0] != 0,
+            f32::from_bits(self.state[2]),
+            f32::from_bits(self.state[3]),
+        )
+        .unwrap()
+        {
+            0 => None,
+            t => Some(Tick(t)),
+        }
     }
- }
+    fn report(&self, _: &ViewMath, _: &mut Reported<'_>) {
+        assert_eq!(k::fl_report().unwrap(), 0)
+    }
+    fn draw(&self, role: Role, pass: &mut Pass<'_>) {
+        let role = match role {
+            Role::DepthOnly => 1,
+            Role::Color => 2,
+            _ => 0,
+        };
+        let sampled = SHADOW_PASSES
+            .get(k::fl_last(self.cascades).unwrap() as usize)
+            .is_some_and(|name| pass.reads(name));
+        let choice = k::fl_draw(
+            self.state[0] != 0,
+            self.dummy.is_some(),
+            role,
+            pass.name() == "post.depth",
+            matches!(pass.target(), PassTarget::Linear(..)),
+            self.cascades,
+            sampled,
+        )
+        .unwrap();
+        let (base, counted) = match choice {
+            1 => (self.base_depth, self.counted_depth),
+            2 => (self.base_color, self.counted_color),
+            3 => (self.base_color, self.counted_shadow),
+            _ => return,
+        };
+        if let (Some(b), Some(c)) = (base, counted) {
+            pass.draw(
+                Batch::new(b, self.dummy.unwrap())
+                    .counted(c, k::fl_vertices().unwrap())
+                    .keys(0..1),
+            );
+        }
+    }
 }
 #[cfg(all(test, not(exact_baked_shaders)))]
 #[test]

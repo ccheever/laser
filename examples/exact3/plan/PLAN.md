@@ -28,7 +28,7 @@ collects the base modules once and reads each group's order file when
 present. It joins the function bodies into one scratch consumer in
 the order below and extracts the eligible declarations into a sibling
 module as described under Native imports. Native
-imports at dc92ac9b cover flat integer records. The shared types include
+imports at 378c10b8 cover flat integer records. The shared types include
 nested records and booleans. Begin with types.lsrk then the lead's
 entry.lsrk, reader.lsrk, writer.lsrk, debug.lsrk and pool.lsrk.
 Add only the group dependencies needed, with constructors before
@@ -132,7 +132,7 @@ refusal. Report unsupported paths with a standalone compiler probe.
 The pinned freestanding Wasm backend lacks Arena support. Keep the
 slice-only portion independently buildable. No Rust fallback.
 
-## Native imports at dc92ac9b
+## Native imports at 378c10b8
 
 Keep the original single-file layouts as the only editable definitions.
 For native builds run oracle/records.py on the assembled scratch source.
@@ -154,3 +154,15 @@ and nested records, boolean fields and sums together. Wasm and three-arm
 tests use the standalone join. Place vendor/base/text.lsrk from snapshot
 002 before reader.lsrk and include each other base module only once.
 Nested Exact3 crates such as plan/observe have their own owners and gates.
+
+## Joining generated accessors
+
+After schema/wire.lsrk and schema/rows.lsrk include generated/constants.lsrk
+and generated/typed.lsrk once. These two checked-in files are outputs of
+the K schema generator on the schema group's format.json.gz. The root
+gate compares them with fresh native and Wasm output. The semantics
+oracle has the same typed rows with one fewer final LF. Exclude that
+private copy from production. Place semantics/paths, sources, components
+and topology before code, values and texts. Keep texts/requests.lsrk
+immediately after texts/hour.lsrk. The remainder of semantics/order
+follows texts. The ordered list is assembled in oracle/groups.py.

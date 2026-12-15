@@ -6,6 +6,7 @@ import lzma
 import os
 import platform
 import shlex
+import shutil
 import subprocess
 import sys
 
@@ -15,17 +16,15 @@ from integration import install, suite
 from replay import tests
 from seeds import SEEDS
 
-s = Path(os.environ['TMPDIR']).resolve()
+s = Path(os.environ.get('TMPDIR', os.environ['CARGO_TARGET_DIR'])).resolve()
 laser = os.environ['LASER']
 rust = Path(os.environ.get('RUST_TREE', '.')).resolve()
-pin = 'dc92ac9bdf9c69cb80b57c2959c232341494323a'
-if 'KPORT' in os.environ and (Path(os.environ['KPORT'])/'compiler-pin').exists():
-    pin = (Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
-e = dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f', compiler_pin=pin,
-         host=platform.platform(), rung1={}, rung2={}, rung3={})
+e = dict(host=platform.platform(), rung1={}, rung2={}, rung3={})
 portable = ['vendor/layout/api/shared', 'vendor/layout/unit/lib',
             'vendor/layout/api/core/budget', 'vendor/layout/api/core/types',
-            'vendor/layout/api/graph/values', 'vendor/layout/api/lengths/percentage',
+            'vendor/layout/api/graph/lifetime', 'vendor/layout/api/graph/values', 'vendor/layout/api/lengths/percentage',
+            'vendor/base/libm/integral', 'vendor/layout/block/shared',
+            'vendor/layout/block/geometry/geometry', 'vendor/layout/block/geometry/metrics',
             'tracks', 'types', 'lib', 'intrinsic']
 modules = ['vendor/base/fields', 'vendor/base/cursor'] + portable + ['tree', 'input', 'record', 'edges', 'scope', 'scan', 'pieces',
                       'cut', 'balance', 'positioned_flow', 'frame']
@@ -45,10 +44,34 @@ def run(r, *args, cwd=s, fail=False, **kw):
 
 
 def joined(files):
-    text = '\n'.join(Path(x+'.lsrk').read_text() for x in files)
+    # Select whole declarations from the frozen producer sources. The
+    # remainder uses unrelated style, table and sizing services.
+    def source(name):
+        text = Path(name+'.lsrk').read_text()
+        if name == 'vendor/layout/block/shared':
+            return text[text.index('pub record LbMetrics:'):].split('\n\n', 1)[0]
+        if name == 'vendor/layout/block/geometry/geometry':
+            return text[:text.index('fn lb_join(')]
+        if name == 'vendor/layout/block/geometry/metrics':
+            return (text[text.index('fn lb_flag('):text.index('fn lb_column_content(')] +
+                    text[text.index('fn lb_clamp_size('):text.index('fn lb_metrics_inner(')])
+        return text
+    text = '\n'.join(source(x) for x in files)
     if 'vendor/base/fields' in files:
         text = text.replace('from "fields.lsrk" import BaseCursor', '')
     return text
+
+
+def provenance():
+    binary = Path(shutil.which(laser)).resolve()
+    src = Path(os.environ.get('LASER_SOURCE', binary.parent))
+    e['compiler_pin'] = run(1, 'git', 'rev-parse', 'HEAD', cwd=src).strip()
+    e['compiler_source'] = 'LASER_SOURCE or directory of resolved LASER'
+    e['rustc'] = run(2, 'rustc', '--version', cwd=rust).strip()
+    if (rust/'.git').exists():
+        e['rust_pin'] = run(2, 'git', 'rev-parse', 'HEAD', cwd=rust).strip()
+    else:
+        e['rust_pin'] = os.environ.get('EXACT3_PIN')
 
 
 def build():
@@ -69,9 +92,10 @@ def build():
 def bench():
     opts = libraries(run, rust, True)
     os.environ['COLUMNS_BINDINGS'] = str(s/'columns.rs')
-    run(2, 'rustc', *opts, '-Lnative='+str(s), '-lstatic=columns',
+    run(2, os.environ.get('CC', 'clang'), '-c', Path('oracle/peak.c').resolve(), '-o', 'peak.o')
+    run(2, 'rustc', *opts, '-Lnative='+str(s), '-lstatic=columns', '-Clink-arg='+str(s/'peak.o'),
         Path('oracle/bench.rs').resolve(), '-o', s/'bench', cwd=rust)
-    records = dict(host=e['host'], workload='64-child intrinsic admission',
+    records = dict(host=e['host'], compiler_pin=e['compiler_pin'], rustc=e['rustc'], workload='64-child intrinsic admission',
                    frames=40000, samples=[])
     print(records['workload'])
     for i in range(7):
@@ -82,10 +106,23 @@ def bench():
             sample[lang] = dict(ns=ns, peak_rss_kib=rss)
         print(sample)
         records['samples'].append(sample)
-    Path('oracle/bench.json').write_text(json.dumps(records, indent=2)+'\n')
+    (s/'bench.json').write_text(json.dumps(records, indent=2)+'\n')
+
+
+def floors():
+    os.environ['COLUMNS_BINDINGS'] = str(s/'columns.rs')
+    run(2, 'cargo', 'rustc', '--offline', '--locked', '--release',
+        '--manifest-path', Path('oracle/Cargo.toml').resolve(), '--',
+        '-Lnative='+str(s), '-lstatic=columns')
+    exe = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'release/columns-floor'
+    samples, different, ulp = map(int, run(2, exe).split())
+    assert samples == 20472
+    return dict(libm_exact=samples, platform_different=different, max_ulp=ulp)
 
 
 def differential(body):
+    e['rung2']['floor'] = floors()
+    print('floor', e['rung2']['floor'])
     opts = libraries(run, rust, True)
     run(2, 'rustc', *opts, Path('oracle/trace.rs').resolve(), '-o', s/'trace', cwd=rust)
     rows = run(2, s/'trace')
@@ -108,11 +145,14 @@ def differential(body):
     e['rung2']['stock'] = observed
     code, names = tests(s/'observed')
     e['rung2']['bounded_frames'] = len(names)
-    source = body+'\n'+joined(['oracle/replay', 'oracle/private'])+'\n'+replay(rows)+'\n'+code
+    e['rung2']['wide_gap_examples'] = 5
+    private = joined(['oracle/replay', 'oracle/private', 'oracle/transitions'])
+    e['rung2']['private_tests'] = private.count('fn test_lc_')
+    source = body+'\n'+private+'\n'+replay(rows)+'\n'+code
     (s/'test.lsrk').write_text(source)
     result = json.loads(run(2, laser, 'test', 'test.lsrk', '--json'))
     print(result)
-    assert result['ok'] and result['passed'] == len(names)+3 and len(result['arms']) == 3
+    assert result['ok'] and result['passed'] == len(names)+1+private.count('fn test_lc_') and len(result['arms']) == 3
     from refusals import check_exits
     exits = check_exits(run, s, laser, body)
     print('diagnostic substitutions', exits)
@@ -136,6 +176,7 @@ def main():
     body = build()
     if sys.argv[1:] == ['build']:
         return
+    provenance()
     if sys.argv[1:] == ['bench']:
         return bench()
     if sys.argv[1:]:
@@ -143,6 +184,11 @@ def main():
     try:
         stock = differential(body)
         e['rung3']['overlay_target'] = '$TMPDIR/bridge-target'
+        for mode in ('prepare', 'cover'):
+            out = run(3, 'python3', '-B', 'oracle/probe.py', mode, 'owner', cwd=Path.cwd())
+        print(out.splitlines()[-1])
+        hits = (s.parent/'columns-probe/hits').read_text().splitlines()
+        e['rung3']['native_probe'] = dict(bodies=len(hits), entered=hits)
         work = install(s, rust)
         actual = harvest(run, s, work, 'actual')
         e['rung2']['native_owner'] = actual
@@ -155,7 +201,7 @@ def main():
         e['failure'] = str(err)
         raise
     finally:
-        Path('evidence.json').write_text(json.dumps(e, indent=2)+'\n')
+        (s/'evidence.json').write_text(json.dumps(e, indent=2)+'\n')
 
 
 if __name__ == '__main__':

@@ -13,7 +13,7 @@ mod strings;
 mod untrusted;
 
 fn word(out: &mut Vec<u8>, n: usize) {
-    out.extend((n as u32).to_le_bytes())
+    out.extend(u32::try_from(n).expect("wire length").to_le_bytes())
 }
 fn vecrow(
     group: &str,
@@ -136,7 +136,7 @@ mod strings_observer {
             a.as_bytes(),
             b.as_bytes(),
             &[],
-            &(r as u32).to_le_bytes(),
+            &u32::try_from(r).expect("piece count").to_le_bytes(),
         );
         r
     }
@@ -297,7 +297,7 @@ mod lists_observer {
             &seq(xs),
             &val(x),
             &[],
-            &(r.unwrap_or(usize::MAX) as u32).to_le_bytes(),
+            &(r.map_or(u32::MAX,|n|u32::try_from(n).unwrap())).to_le_bytes(),
         );
         r
     }
@@ -517,7 +517,7 @@ fn more_lists(){
         let a=seq(&xs);
         let v=sum(&xs).map(Value::Number);
         vecrow("lists",17,0,0,v.is_none() as u64,&a,&[],&[],&v.as_ref().map(val).unwrap_or_default());
-        vecrow("lists",18,0,0,0,&a,&[],&[],&(flat_len(&xs).unwrap_or(usize::MAX) as u32).to_le_bytes());
+        vecrow("lists",18,0,0,0,&a,&[],&[],&(flat_len(&xs).map_or(u32::MAX,|n|u32::try_from(n).unwrap())).to_le_bytes());
         vecrow("lists",19,0,0,0,&a,&[],&[],&seq(&flat(&xs)));
         for limit in [0,4,100]{
             let mut out=String::from("*");

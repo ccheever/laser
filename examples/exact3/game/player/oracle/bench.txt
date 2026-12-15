@@ -1,16 +1,16 @@
 ply_stretch_100000,rust_ns,k_ns,checksum
-0,51583,89875,835980693
-1,50500,77792,835980693
-2,50500,77750,835980693
-3,51417,77917,835980693
-4,50459,77875,835980693
-5,50375,77917,835980693
-6,50417,77875,835980693
-7,49500,76750,835980693
-8,51291,76334,835980693
-9,49167,77500,835980693
-10,50375,76458,835980693
-        0.11 real         0.00 user         0.00 sys
+0,54750,102458,835980693
+1,55833,84167,835980693
+2,63125,84375,835980693
+3,54666,92375,835980693
+4,54708,95667,835980693
+5,63292,84209,835980693
+6,54667,84209,835980693
+7,54709,93916,835980693
+8,63125,84250,835980693
+9,62792,84250,835980693
+10,55750,92666,835980693
+        0.14 real         0.00 user         0.00 sys
              1949696  maximum resident set size
                    0  average shared memory size
                    0  average unshared data size
@@ -24,7 +24,7 @@ ply_stretch_100000,rust_ns,k_ns,checksum
                    0  messages received
                    0  signals received
                    0  voluntary context switches
-                   8  involuntary context switches
-            59379844  instructions retired
-            12236587  cycles elapsed
+                  22  involuntary context switches
+            60739701  instructions retired
+            15561848  cycles elapsed
              1262000  peak memory footprint

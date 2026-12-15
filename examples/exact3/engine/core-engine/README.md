@@ -255,7 +255,14 @@ module has one implementation. Associated types describe handle domains.
 | `CoreEngine as EnvViewport` | `resize_with_sample` | `ce_resize_with_sample` | viewport · `viewport.rs` |
 | `CoreEngine as InsetViewport` | `resize_with_insets` | `ce_resize_with_insets` | viewport · `viewport.rs` |
 
-## Lead group
+## Lead groups
+
+The [engine directory](engine/README.md) owns the input ring and lifecycle
+loans, launch and retirement decisions, turn scheduling and synchronous
+query selection. The bridge still supplies typed payloads, clock and
+publication calls, plan and route lookups, saved image codecs, the
+session and event handlers. Engine rows are partial. See the group
+README for request codes and storage lifetimes.
 
 The paint directory implements border shading, row selection and refusal,
 vector inheritance, raster tint, literal diagnostics, the scene visitor,
@@ -289,12 +296,36 @@ accounting and conversion into the Rust scene container. See
 
 ## Checks
 
-Set RUST_TREE to the Exact3 checkout and provide LASER, LASER_LEAN_CHECK,
+Set KPORT to the pin directory, RUST_TREE to the Exact3 checkout and provide LASER, LASER_LEAN_CHECK,
 CARGO_TARGET_DIR and LASER_CACHE_DIR. Run `./check.sh` here for all checks,
 `./check.sh differential` for the vector suite or `./check.sh bench` for
 paired raw samples. The full command exits unsuccessfully on the pinned
 contract fixture's missing Links.clipboard. It verifies the stock failure
 and separately runs a diagnostic with the external fixture regenerated
 in scratch. Each non-benchmark mode writes its own results to evidence.json.
-Scaffolding includes 1,626 lines of oracle code, 759 adapter lines and
-11 lines in check.sh. Data files and generated bindings are excluded.
+The full check copies each landed group to scratch, runs its check, probes
+the shared declarations and builds the production join in manifest
+order. The lead runs paint directly. Group evidence is embedded under
+combined.groups. The bridge uses the joined library. The differential
+mode runs the paint vectors and joined build. Use `engine/check.sh`
+for the engine replay alone and `oracle/mutations.sh` for the additional
+sampled mutation audit.
+
+Scaffolding includes 2,273 lines of lead oracle code, 867 lines under
+engine/oracle and 1,676 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
+Data files and generated bindings are excluded.
+
+The combined graph takes the state evaluator closure from state/oracle/join.py,
+uses native/modules and shares base 004 text, fields, radix and decimal
+input by content hash. Windows supplies checksum and fields supplies digest.
+The evaluator span stays private. One engine types.lsrk precedes all
+group implementations. For integration after a merge, inspect the group
+claims and run `python3 -B oracle/inventory.py --write` to reconcile the
+coverage by path. All line counts in the root table use the lead brief.
+
+Run `python3 -B oracle/exercise.py --test multi_window_1212` from here
+to build the joined targets and exercise an unchanged Rust suite in
+scratch. Substitute `--lib fuzz_tests` to select library cases. The command
+accepts Cargo test arguments after the selector. It never rewrites the
+external fixture. It gives no coverage credit by itself. Verify which
+functions reach K, vectorize their inputs, and retain mutation checks.

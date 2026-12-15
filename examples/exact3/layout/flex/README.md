@@ -1,7 +1,9 @@
 # Experimental Exact3 flex layout
 
 The [plan](PLAN.md) fixes the interfaces and sole writer of each source file.
-[Coverage](coverage.csv) records implemented behavior. The table below specifies
+The [core table](coverage.csv) and the per-group tables named by
+[GROUPS.tsv](GROUPS.tsv) partition the 22 original files. See the
+[item mapping](item/README.md) and its [comparison](item/research.md). The table below specifies
 the target API, including unfinished calls. Paths are relative to layout/flex.
 
 | Public Rust surface | K counterpart | Owner |
@@ -39,7 +41,7 @@ No shipping Rust replacement is authorized by these experiments.
 | Pass, Resolution::{new, round, step} | FxResolution, fx_start, fx_boundary, fx_advance, fx_run | K owns the cursor, pass order, freeze decisions, arithmetic refusal and progress. A credit visits one row or crosses one boundary. |
 
 The lead also owns [geometry](core/geometry.lsrk), [box and container
-sizing](core/metrics.lsrk), a [temporary length resolver](core/lengths.lsrk)
+sizing](core/metrics.lsrk), [length views for the API resolver](core/lengths.lsrk)
 and [API style projections](core/style.lsrk). See [the group guide](LEAD-NOTES.md#core-geometry)
 for storage and calls. The frame lends source-order storage and allocates
 capacity on a K request. The geometry observer uses three read-only
@@ -50,7 +52,8 @@ CSS before starting a line. Keep the line's length, order and inputs fixed
 through completion. Reborrow on each call. See [the status and charge
 contract](PLAN.md#ownership-and-refusal). Never publish a rejected draft.
 There is no kernel allocation. Raw IEEE words preserve the input bits.
-K uses its round and saturating conversion primitives for the libm operation.
+K calls the vendored base_round on the binary64 product bits before
+converting the result to a saturated integer.
 
 The adapter borrows one row at the K cursor or calls the boundary entry.
 It preserves the existing frame charge and propagates the K refusal at
@@ -69,22 +72,30 @@ toolchain with wasm32-unknown-unknown, offline dependencies, Python 3,
 Clang, llvm-ar, Node and Bun.
 
 * `./check.sh build` needs only the K sources and tools. It builds the
-  native pair with an imported schema and the joined native64 and wasm32
+  native arithmetic with an imported schema and the joined native64 and wasm32
   versions with Lean. Both build and check also compile the current
-  [dependency snapshot](vendor/SOURCES) with core and record the
-  [link results](vendor/link.json). The schema probe reads all 287
+  [dependency snapshot](vendor/SOURCES) with core. Only the full check
+  publishes the [link results](vendor/link.json). The schema probe reads all 287
   fields. The Wasm link omits three unused
   arena-backed source files listed in [the study](research.md#dependencies).
 * `./check.sh` writes [evidence](evidence.json). It checks the inventory
   and schema, tests the nested K projections, runs each landed group
-  check, regenerates the four compressed vector sets, checks all
+  check, regenerates the five compressed vector sets, checks all
   three Laser test arms and Wasm, refuses seeded mutations and runs the
   flex and block suites. Cargo uses --offline --locked. ABI C builds use
   -ffp-contract=off. Only the observation copy contains input taps.
+  The reference builds distribution twice, with platform rounding and
+  with libm 0.2.16. A separate bit comparison covers both round and
+  trunc and records platform ULP histograms.
+* `./check.sh mutate` repeats the extra kmutate audit. It tries 40
+  faults per implementation file with seed 1 and compares the changed
+  K against the committed vectors on Wasm. It requires a reason in
+  [mutation-survivors.tsv](mutation-survivors.tsv) for each surviving
+  change. See [the samples](oracle/kmutate.tsv).
 * `./check.sh bench` prints paired times and memory costs. See
   [the study](research.md) for workloads, uncertainty and limitations.
 
 Scratch outputs live under CARGO_TARGET_DIR/layout-flex. The oracle,
-including replay, mutation and timing drivers, has 2,946 source lines
-directly under oracle/ and 696 lines in oracle/adapter/. Counts exclude
+including replay, mutation and timing drivers, has 3,542 source lines
+directly under oracle/ and 697 lines in oracle/adapter/. Counts exclude
 generated bindings, inputs, samples and the shell entry point.

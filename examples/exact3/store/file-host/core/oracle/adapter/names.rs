@@ -194,7 +194,7 @@ impl Names {
                     }
                     17 => self.barrier(borrowed.or(owned.as_ref()).unwrap())?,
                     11 => self.rename(&from.to_owned(), &to.to_owned())?,
-                    22 => self.directory(to.parent().ok_or(io::ErrorKind::InvalidInput)?)?,
+                    22 => self.directory(fh_parent(to)?)?,
                     other => panic!("invalid publication effect {other}"),
                 }
                 Ok(0)
@@ -216,12 +216,153 @@ impl Names {
         }
     }
     pub fn bytes(&mut self, to: &Path, b: &[u8]) -> io::Result<()> {
-        self.drive_publication(100, None, &to.with_extension("stage"), to, b)
+        use std::os::unix::ffi::{OsStrExt, OsStringExt};
+        let bytes = to.as_os_str().as_bytes();
+        let mut stage = vec![0; bytes.len() + 6];
+        let len = fh_k::fh_stage_path(bytes, &mut stage).unwrap();
+        stage.truncate(len as usize);
+        let tmp = PathBuf::from(std::ffi::OsString::from_vec(stage));
+        self.drive_publication(100, None, &tmp, to, b)
     }
     pub fn publish(&mut self, file: &File, from: &Path, to: &Path) -> io::Result<()> {
         self.drive_publication(101, Some(file), from, to, &[])
     }
     pub fn name_synced(&mut self, from: &Path, to: &Path) -> io::Result<()> {
         self.drive_publication(102, None, from, to, &[])
+    }
+}
+
+// One kernel call per K request. FileExt::write_all_at is bypassed.
+fn fh_positioned(file: &File, at: u64, bytes: &[u8]) -> io::Result<()> {
+    let r = fh_k::FhIo {
+        op: 13,
+        at,
+        b: bytes.len() as u64,
+        handle: 1,
+        ..Default::default()
+    };
+    let mut log = Vec::new();
+    let mut last = None;
+    loop {
+        let step = fh_k::fh_write_step(&r, &log, bytes).unwrap();
+        assert_eq!(step.index as usize, log.len() / 6);
+        match step.op {
+            0 if step.flags == 0 => return Ok(()),
+            0 if step.flags == 6 => return Err(io::ErrorKind::InvalidInput.into()),
+            0 => return Err(last.unwrap_or_else(|| io::ErrorKind::WriteZero.into())),
+            13 => {
+                let start = step.a as usize;
+                let chunk = &bytes[start..start + step.b as usize];
+                let (n, errno) = match file.write_at(chunk, step.at) {
+                    Ok(n) => {
+                        last = None;
+                        (n as u64, 0)
+                    }
+                    Err(e) => {
+                        let errno = e.raw_os_error().unwrap_or(5);
+                        last = Some(e);
+                        (u64::MAX, errno as u64)
+                    }
+                };
+                log.extend([n, errno, 0, 0, 0, 0]);
+            }
+            _ => unreachable!("bad positioned-write command"),
+        }
+    }
+}
+
+impl Names {
+    // The surrounding Volume holds PathBuf values. K chooses the complete
+    // new order on a successful create, unlink or rename.
+    fn fh_changed(&mut self, op: u32, operands: &[&Path]) {
+        use std::os::unix::ffi::OsStrExt;
+        let slots: Vec<&Path> = self
+            .made
+            .iter()
+            .map(PathBuf::as_path)
+            .chain(operands.iter().copied())
+            .collect();
+        let mut bytes = Vec::new();
+        let mut offsets = vec![0];
+        for path in &slots {
+            bytes.extend_from_slice(path.as_os_str().as_bytes());
+            offsets.push(bytes.len().try_into().unwrap());
+        }
+        let mut order = vec![0; slots.len()];
+        let mut state = self.as_names();
+        assert!(fh_k::fh_made(&mut state, op, &bytes, &offsets, &mut order).unwrap());
+        self.made = order[..state.made as usize]
+            .iter()
+            .map(|i| slots[*i as usize].to_owned())
+            .collect();
+    }
+}
+
+#[cfg(any(test, feature = "observe"))]
+impl Names {
+    fn fh_work(&mut self, op: u32, start: u64, amount: u64) {
+        let mut io = fh_k::FhCounters {
+            write_calls: self.io.write_calls,
+            write_bytes: self.io.write_bytes,
+            fill_log_bytes: self.io.fill_log_bytes,
+            run_allocations: self.io.run_allocations,
+            run_allocated_bytes: self.io.run_allocated_bytes,
+            sync_calls: self.io.sync_calls,
+            renames: self.io.renames,
+            directory_syncs: self.io.directory_syncs,
+            unlinks: self.io.unlinks,
+            ..Default::default()
+        };
+        assert!(fh_k::fh_name_account(&mut io, op, start, amount).unwrap());
+        self.io.write_calls = io.write_calls;
+        self.io.write_bytes = io.write_bytes;
+        self.io.fill_log_bytes = io.fill_log_bytes;
+        self.io.run_allocations = io.run_allocations;
+        self.io.run_allocated_bytes = io.run_allocated_bytes;
+        self.io.sync_calls = io.sync_calls;
+        self.io.renames = io.renames;
+        self.io.directory_syncs = io.directory_syncs;
+        self.io.unlinks = io.unlinks;
+    }
+}
+
+impl Names {
+    fn fh_check(&self, op: u32) -> io::Result<()> {
+        let mut state = self.as_names();
+        match fh_k::fh_names_state(&mut state, op, 0, false).unwrap() {
+            0 => Ok(()),
+            4 => Err(match self.stopped.as_ref().unwrap() {
+                FileError::AccessDenied(text) => {
+                    io::Error::new(io::ErrorKind::PermissionDenied, text.clone())
+                }
+                FileError::Host(text) => io::Error::other(text.clone()),
+                FileError::NotFound => io::ErrorKind::NotFound.into(),
+                FileError::ShortRead => io::ErrorKind::UnexpectedEof.into(),
+                FileError::NoSpace => io::ErrorKind::StorageFull.into(),
+            }),
+            _ => unreachable!(),
+        }
+    }
+
+    pub fn check(&self) -> io::Result<()> {
+        self.fh_check(5)
+    }
+
+    pub(super) fn optionally<T>(
+        &mut self,
+        op: impl FnOnce(&mut Self) -> io::Result<T>,
+    ) -> io::Result<T> {
+        self.fh_check(4)?;
+        op(self)
+    }
+}
+
+fn fh_parent(path: &Path) -> io::Result<&Path> {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    let raw = path.as_os_str().as_bytes();
+    match fh_k::fh_parent_len(raw).unwrap() {
+        u32::MAX => Err(io::ErrorKind::InvalidInput.into()),
+        n => Ok(Path::new(OsStr::from_bytes(&raw[..n as usize]))),
     }
 }

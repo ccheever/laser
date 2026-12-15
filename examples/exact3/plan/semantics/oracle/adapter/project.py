@@ -4,7 +4,7 @@ def projection(tables, names):
     for i,t in enumerate(tables):
         name=t['name']
         if name not in names: continue
-        code.append(f'if !p.{name}.is_empty() {{v.push({i});v.extend((p.{name}.len() as u32).to_le_bytes());for r in p.{name}.iter() {{')
+        code.append(f'if !p.{name}.is_empty() {{v.push({i});v.extend((u32::try_from(p.{name}.len()).unwrap()).to_le_bytes());for r in p.{name}.iter() {{')
         for f in t['fields']:
             kind=f['codec'].split(':')[0]
             x='r.'+f['name']
@@ -24,4 +24,10 @@ def layouts(tables,names):
         if t['name'] in names:
             key=t['name'].upper()
             s+=f'\tif id==PLAN_TABLE_{key}: return plan_rows_new(PLAN_LAYOUT_{key})\n'
-    return s+'\treturn plan_rows_new(b"")\n'
+    s+='\treturn plan_rows_new(b"")\n'
+    s+='fn plan_semantics_own(id: u32, edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8]) -> bool:\n'
+    for t in tables:
+        if t['name'] in names:
+            key=t['name'].upper()
+            s+=f'\tif id==PLAN_TABLE_{key}: return plan_rows_materialize(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_{key}, limit: PLAN_NONE)\n'
+    return s+'\treturn false\n'

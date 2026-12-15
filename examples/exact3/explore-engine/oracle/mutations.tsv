@@ -1,10 +1,71 @@
 b"discard"): return 0	b"discard"): return 1	policy_
 b"keep"): return 1	b"keep"): return 0	policy_
-return 2	return 0	policy_
+b"keep"): return 1\n\treturn 2	b"keep"): return 1\n\treturn 0	policy_
 Use host discard or keep.	Use host discard.	policy_
 text: b"keep"	text: b"keep "	policy_
-text: b"discard"	text: b"discarD"	policy_
+if tag==0: return ee_copy(edit dst:, text: b"discard"	if tag==0: return ee_copy(edit dst:, text: b"discarD"	policy_
 app!=0 and app!=7: initial=5	app!=0 and app!=6: initial=5	bfs_7_1
 session: 100, press: 0	session: 101, press: 0	bfs_0_1
 text: b"stream-skips-sequence"	text: b"stream-skip-sequence"	catalogue_0_0
-at>=0 and base_find	at>500 and base_find	catalogue_0_0
+if row==i: return 4294967294	if row!=i: return 4294967294	catalogue_0_0
+policy*16	policy*8	config_
+Cannot take 	Cannot take!	cannot
+name[0]!=97	name[0]!=98	controls_0
+s: EE_INPUTS	s: EE_INJECT	controls_5
+128+completed	127+completed	controller
+if app==5: flags=1	if app==5: flags=0	controller
+if not has_root: return 1	if not has_root: return 2	controller
+if second:	if not second:	action_0
+dst[0]=7\n\tdst[1]=4	dst[0]=6\n\tdst[1]=4	reply_1
+seq=i64_to_f64(as_i64((sequence>>1)|(sequence&1)))	seq=i64_to_f64(as_i64(sequence>>1))	reply_4
+if failed: payload=0.0	if failed: payload=1.0	reply_0
+if refuse: dst[26]=1	if refuse: dst[26]=0	reply_0
+clock[3]!=serial	clock[3]==serial	arm
+if clock[0]!=0: return false	if clock[0]==0: return false	arm
+and serial==id	and serial!=id	arm
+pair[0]>65535	pair[0]>65536	bad_text
+if i64_to_f64(value)!=x	if i64_to_f64(value)==x	slots_2
+obs[p+5]>1: return false	obs[p+5]>3: return false	gate_
+if op==5 and obs[3]!=0	if op==5 and obs[3]==0	gate_16
+and not lifecycle: return 1	and lifecycle: return 1	gate_14
+if op==2 and refusal: return 10	if op==2 and refusal: return 0	gate_11
+if change!=first:	if change==first:	gate_15
+if op==2 and ee_stream	if op==3 and ee_stream	gate_4
+if op==11: return 5\n\tif op==15: return 6\n\tif op==0 and cmd[2]	if op==11: return 0\n\tif op==15: return 6\n\tif op==0 and cmd[2]	gate_0
+if op==15: return 6\n\tif op==0 and cmd[2]	if op==15: return 0\n\tif op==0 and cmd[2]	gate_0
+if i==1: return 14	if i==1: return 5	dispatch
+if queued==0 and refuse	if queued!=0 and refuse	dispatch
+return verdict!=2 and verdict!=7	return verdict!=2 and verdict==7	dispatch
+if not current: return 38	if current: return 38	dispatch
+if clock: return not held	if clock: return held	dispatch
+q[1]+=refusal	q[1]+=0	queue
+q[i]=q[i+3]	q[i]=q[i+2]	queue
+if rows[2*middle]<key:	if rows[2*middle]>key:	publication
+if verdict==0 and writes.len	if verdict==1 and writes.len	publication
+return previous+turns	return previous+1	publication
+if waiting-used>held	if waiting-used<held	loans
+missing[pos]=ticket	missing[pos]=0	loans
+if c==0: c=10	if c==0: c=13	bad_text
+if app==3 and action==0: wanted=96	if app==3 and action==0: wanted=0	expect_15
+if m[2]==0: m[11]=0	if m[2]==1: m[11]=0	expect_9	expect_14	expect_19	expect_29	retention
+if m[p+4]!=session: return 5	if m[p+4]!=session: return 6	expect_9	expect_14	expect_19	expect_29
+if app==1 and (occupied&32)!=0	if app==1 and (occupied&32)==0	expect_5
+if m[1]==2 and target==EE_PRIMARY	if m[1]==3 and target==EE_PRIMARY	expect_59
+m[33]+%value	m[33]-%value	expect_59
+if m[1]==4:\n\t\t\tlet digit	if m[1]==3:\n\t\t\tlet digit	expect_60
+if released!=0: return 16	if released!=0: return 0	expect_34	expect_49
+m[12]=4607182418800017408	m[12]=4607182418800017409	expect_25
+if publish: return ee_set	if not publish: return ee_set	expect_28
+if dropped and v==4:	if dropped and v==3:	controller
+report[0]+=1	report[0]+=0	controller
+if k==0 or e[k]!=14	if k==0 or e[k]==14	document
+dst[p+3]=scratch[at+5]	dst[p+3]=scratch[at+4]	decode_retry
+return config>>4	return config>>3	decode_error
+EeMountPhase.Plan: return 5	EeMountPhase.Plan: return 0	mount
+rows[row+2]=node	rows[row+2]=0	directory
+if done==4 and verdict==1: return 5	if done==4 and verdict==1: return 6	delivery_order
+q[4+last]=slot	q[4+last]=0	pending
+sessions[slot-1]=session	sessions[slot-1]=0	bindings
+if policy!=0: return false	if policy==0: return false	bindings
+if report[3]==0: mask=1	if report[3]==0: mask=2	report_sides
+rows[i+2]=mid	rows[i+2]=start	report_retry

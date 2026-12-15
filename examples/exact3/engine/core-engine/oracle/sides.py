@@ -77,6 +77,8 @@ def cases(c):
                                               'sdui', 'tier2_text', 'unknown'], [False, True]):
         row = dict(rows='rows', name='Cell', feature=feature, sparse_extension=sparse)
         samples.append(json.dumps(dict(tables=[row]), separators=(',', ':')).encode())
+    samples += [b'{"tables":[{"rows":"only"}]}', b'{"tables":[{"name":"only"}]}',
+                b'{"tables":[{"rows":8,"name":"X"},{"name":6,"rows":"x"}]}']
     answers = []
     for src in samples:
         path.write_bytes(src)
@@ -90,7 +92,27 @@ def test(c, src):
     build_oracles(c)
     rows = cases(c)
     assert json.dumps(rows, indent=1) + '\n' == Path('oracle/sides.json').read_text()
+    replay(c, src, rows)
+
+
+def replay(c, src, rows):
     tests = """
+@export_abi
+fn test_ce_build_messages() -> bool:
+	var a: FixedArray[u8,128]=fixed_new()
+	let n=ce_build_request(cursor:2,edit msg:a.as_mut_slice())
+	if as_u32(n)!=2 or not sc_eq(a:a.as_slice().take(as_u32(n>>32)),b:b"CARGO_CFG_EXACT_CORE_NO_STD"): return false
+	let b=ce_build_request(cursor:3,edit msg:a.as_mut_slice())
+	if as_u32(b)!=2 or not sc_eq(a:a.as_slice().take(as_u32(b>>32)),b:b"CARGO_CFG_EXACT_BACK_FENCE"): return false
+	let d=ce_build_request(cursor:4,edit msg:a.as_mut_slice())
+	if as_u32(d)!=2 or not sc_eq(a:a.as_slice().take(as_u32(d>>32)),b:b"CARGO_CFG_EXACT_DIALOGS"): return false
+	let watch=ce_build_request(cursor:7,edit msg:a.as_mut_slice())
+	if as_u32(watch)!=1 or not sc_eq(a:a.as_slice().take(as_u32(watch>>32)),b:b"cargo:rerun-if-changed=../../scene/tables/scene.json"): return false
+	let p=ce_build_request(cursor:8,edit msg:a.as_mut_slice())
+	if as_u32(p)!=3 or not sc_eq(a:a.as_slice().take(as_u32(p>>32)),b:b"../../scene/tables/scene.json"): return false
+	let f=ce_build_request(cursor:9,edit msg:a.as_mut_slice())
+	return as_u32(f)==4 and sc_eq(a:a.as_slice().take(as_u32(f>>32)),b:b"sides_visit.rs")
+
 @export_abi
 fn test_ce_build_cursor() -> bool:
 	var a: FixedArray[u8,128]=fixed_new()
@@ -120,16 +142,32 @@ fn test_ce_build_policy() -> bool:
 	if ce_build_step(step:0,present:0,ok:true,edit msg:a.as_mut_slice().take_mut(0))!=0: return false
 	return true
 
+@export_abi
+fn test_ce_short_configuration() -> bool:
+	var db: FixedArray[u8,16]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	let n=ce_cfg(db:db.as_slice(),feature:0,sparse:true,pos:0,edit dst:dst.as_mut_slice())
+	return n==SC_SHORT and n!=SC_NONE
+
 fn ce_example(src, expected: Slice[u8], status: i64) -> bool:
 	facets fuel
 	var db: FixedArray[u8,512]=fixed_new()
 	var refs: FixedArray[u32,64]=fixed_new()
 	var dst: FixedArray[u8,512]=fixed_new()
+	db[0]=34
 	let n=ce_sides(src:,edit db:db.as_mut_slice(),edit refs:refs.as_mut_slice(),edit dst:dst.as_mut_slice())
 	if n!=status: return false
 	if n<0: return true
 	if not sc_eq(a:dst.as_slice().take(expected.len),b:expected): return false
 	return ce_sides(src:,edit db:db.as_mut_slice(),edit refs:refs.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(expected.len-1)) == -1
+"""
+    # An object with a longer key that has the query as its prefix must miss.
+    prefix = literal(b'{"tables_extra":[]}')
+    tests += f"""
+@export_abi
+fn test_ce_field_length() -> bool:
+	facets fuel
+	return ce_example(src:{prefix},expected:b"",status:-2)
 """
     for i, (s, result) in enumerate(rows):
         if result is None:
@@ -143,12 +181,15 @@ fn ce_example(src, expected: Slice[u8], status: i64) -> bool:
         ('environment flags', '1<<(step+6)', '1<<(step+5)'),
         ('skip dialogs', 'step==4 and (cursor&512)!=0', 'step==4 and (cursor&512)==0'),
         ('output path', '0xffffffff00000000)|7','0xffffffff00000000)|2'),
+        ('field length', 'if db.read_u32_le(k+1)==key.len:', 'if true:'),
+        ('watch catalogue', 'if step==7: n=sc_copy', 'if false: n=sc_copy'),
         ('nodes', 'value:b"nodes"', 'value:b"node"'),
         ('fence', '(present&6)!=0', '(present&2)!=0'),
         ('sparse', 'if sparse:\n\t\tif absent:', 'if not sparse:\n\t\tif absent:'),
         ('feature', 'b"images"', 'b"image"'),
         ('unknown', 'return -3\n', 'return -4\n'),
-        ('short buffer', 'if pos==SC_NONE: return -1\n\treturn as_i64(pos)', 'if pos==SC_NONE: return -2\n\treturn as_i64(pos)'),
+        ('short cfg', 'if absent: return sc_copy', 'if not absent: return sc_copy'),
+        ('short buffer', 'if pos==SC_SHORT: return -1\n\treturn as_i64(pos)', 'if pos==SC_SHORT: return -2\n\treturn as_i64(pos)'),
         ('cancel', 'if not ok: return 0', 'if not ok: return 1'),
     ])
     entry.update(synthetic_catalogues=len(rows), full_catalogue_flag_combinations=8, host_failures=4,

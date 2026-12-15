@@ -1,67 +1,220 @@
+"""Rebuild K independently, then compare stock and adapted scratch workspaces."""
 from pathlib import Path
-import hashlib, json, os, platform, shutil, subprocess, sys
+import hashlib, json, os, platform, re, shutil, subprocess, sys
+from join import joined
+from scan import scan
+from replay import replay
+from mutate import refuse
+from harvest import harvest
+from overlay import install
+from runtime import observe, report, coverage
+
 here = Path.cwd()
 work = Path(os.environ["TMPDIR"]).resolve()
-ref = Path(os.environ["RUST_TREE"]).resolve()
+only_k = sys.argv[1:] == ["k"]
+ref = None if only_k else Path(os.environ["RUST_TREE"]).resolve()
 laser = os.environ["LASER"]
-evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
-                binary=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
-                host=platform.platform(), commands=[])
+os.environ.pop("UPDATE_FLOAT_FIXTURE",None)
+def revision(path):
+    return subprocess.check_output(["git","-C",path,"rev-parse","HEAD"],text=True).strip()
+
+def pin():
+    value = os.environ.get("K_PIN") or os.environ["LASER_PIN"]
+    assert re.fullmatch(r"[a-f0-9]{40}", value)
+    assert os.environ.get("LASER_PIN", value) == value
+    return value
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+evidence = dict(compiler=pin(),binary=digest(laser),host=platform.platform(),rungs={})
+if ref is not None:
+    evidence['exact3']=revision(ref) if (ref/".git").exists() else os.environ["EXACT3_PIN"]
+def save(name):
+    assert pin()==evidence['compiler'] and digest(laser)==evidence['binary']
+    (work/name).write_text(json.dumps(evidence,indent=2)+'\n')
+    print("Recorded", work/name)
+
+def stage(rank):
+    global log
+    log=evidence["rungs"][rank]={"commands":[]}
+
 def run(*args, cwd=work, fail=False):
     cmd = " ".join(map(str,args)).replace(laser,'laser').replace(str(here)+"/","")
-    print(cmd)
-    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    evidence['commands'].append(dict(cmd=cmd,status=p.returncode))
+    cmd = re.sub(r'( --wasm-export laser_test_\w+)+',' [--wasm-export laser_test_* for each suite test]',cmd)
+    print(cwd.relative_to(work),cmd)
+    p = subprocess.run(args,cwd=cwd,capture_output=True,text=True)
+    log['commands'].append(dict(cmd=cmd,cwd=str(cwd.relative_to(work)),status=p.returncode))
     if bool(p.returncode) != fail:
-        print(p.stdout[-5000:])
+        print((p.stdout+p.stderr)[-6000:])
         raise SystemExit(1)
-    return p.stdout
+    return p.stdout+p.stderr if fail else p.stdout
 
 def workspace(folder):
     root = work/folder
     root.mkdir(exist_ok=True)
+    def link(dst,src):
+        if dst.is_symlink() and dst.readlink()!=src: dst.unlink()
+        if not dst.is_symlink(): dst.symlink_to(src)
     for name in ['gpu','android','apple']:
-        if not (root/name).is_symlink():
-            (root/name).symlink_to(ref/name)
+        link(root/name,ref/name)
     game = root/'game'
     game.mkdir(exist_ok=True)
     for f in (ref/'game').iterdir():
         if f.name=='web':
-            shutil.copytree(f,game/'web',dirs_exist_ok=True)
-        elif not (game/f.name).is_symlink():
-            (game/f.name).symlink_to(f)
+            if (game/'web').exists(): shutil.rmtree(game/'web')
+            shutil.copytree(f,game/'web')
+        else:
+            link(game/f.name,f)
     return game
 
-def verify(src):
-    v=json.loads(run(laser,'verify',src,'--lean','--json'))
+def verify(src,target,*opts):
+    v=json.loads(run(laser,'verify',src,'--lean','--json',*opts))
     assert v['ok'] and v['lean_certify_ok']
-    evidence['lean']=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'],functions=v['verified_fns'])
+    log[target]=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'],functions=v['total_fns'])
 
+if not __debug__:
+    raise RuntimeError("The comparisons require Python assertions")
+stage(1)
+if not only_k:
+    evidence["rustc"]=run("rustc","--version").strip()
 if sys.argv[1:]==["bench"]:
     game=workspace("bench")
-    (work/"web.lsrk").write_text(Path("stamp.lsrk").read_text())
-    run(laser,'build','web.lsrk','--release','--lean','--emit-abi','benchabi','--static-lib','libweb.a')
-    os.environ["WEB_ABI"]=str(work/"benchabi/web.rs")
+    dest=game.parent
+    (dest/"web.lsrk").write_text(Path("stamp.lsrk").read_text())
+    run(laser,'build','web.lsrk','--release','--lean','--emit-abi','benchabi','--static-lib','libweb.a',cwd=dest)
+    os.environ["WEB_ABI"]=str(dest/"benchabi/web.rs")
+    os.environ["WEB_LINK_DIR"]=str(dest)
     shutil.copyfile('oracle/bench.rs',game/'web/examples/bench.rs')
-    (game/'web/build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",std::env::var("TMPDIR").unwrap());println!("cargo:rustc-link-lib=static=web");}')
-    print(run('cargo','run','--quiet','--offline','--locked','--release','-p','exact-game-web','--example','bench',cwd=game))
+    shutil.copyfile('oracle/adapter/build.rs',game/'web/build.rs')
+    print(run('cargo','run','--quiet','--offline','--locked','--release','-p','exact-game-web','--example','bench',cwd=game),end='')
     sys.exit()
-game=workspace("stock")
-shutil.copyfile('oracle/stamp.rs',game/'web/examples/stamp.rs')
-vectors=run('cargo','run','--quiet','--offline','--locked','-p','exact-game-web','--example','stamp',cwd=game)
-(work/'stamp.lsrk').write_text(vectors)
-assert vectors==Path('oracle/stamp.lsrk').read_text()
-src=Path('stamp.lsrk').read_text()
+
+src=joined()
+log["scan"]=scan(src)
 (work/'web.lsrk').write_text(src)
-verify('web.lsrk')
-(work/'suite.lsrk').write_text(src+vectors)
-print(run(laser,'test','suite.lsrk')[-300:])
-bad=src.replace('==0x7ff0000000000000','!=0x7ff0000000000000')
-(work/'bad.lsrk').write_text(bad+vectors)
-msg=run(laser,'test','bad.lsrk',fail=True)
-print(msg[-300:])
-assert 'test_stamp_' in msg
-evidence['replayed']=vectors.count('pub fn test_')
-evidence['mutations']=1
-Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+log['source_sha256']=digest(work/'web.lsrk')
+verify('web.lsrk','native')
+verify('web.lsrk','wasm32','--target=wasm32')
+run(laser,'build','web.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libweb.a')
+(work/'wasm').mkdir(exist_ok=True)
+run('clang','-std=c11','-O3','-ffp-contract=off','--target=wasm32-unknown-unknown',
+    '-ffreestanding','-DLASER_FREESTANDING','-c','abi/web.c','-o','wasm/web.o')
+(work/'wasm/libweb.a').unlink(missing_ok=True)
+run('llvm-ar','rcs','wasm/libweb.a','wasm/web.o')
+
+if only_k:
+    save('k-evidence.json')
+    sys.exit()
+
+def example(game,name,*args):
+    return run('cargo','run','--quiet','--offline','--locked','-p','exact-game-web','--example',name,*args,cwd=game)
+
+def integration(game):
+    for f in (ref/'game/web/tests').rglob('*'):
+        if f.is_file(): assert digest(f)==digest(game/'web/tests'/f.relative_to(ref/'game/web/tests'))
+    results=run('cargo','test','--offline','--locked','-p','exact-game-web','-p','exact-game-bridge','-p','exact-game-web-fixture',cwd=game)
+    names=sorted(re.findall(r'^test (.+) \.\.\. ok$',results,re.M))
+    assert len(names)>=52 and '... ignored' not in results,results[-1000:]
+    return names
+
+def trace(game,adapted):
+    harvest(game)
+    if adapted:
+        with (game/'web/examples/trace.rs').open('a') as f: f.write('use exact_game_web::k;\n')
+    rows=example(game,'trace')
+    (game.parent/'observations.txt').write_text(rows)
+    assert rows==Path('oracle/vectors.txt').read_text()
+    canvas=example(game,'canvas2d_schema','--','--replay')
+    assert canvas==Path('oracle/canvas.txt').read_text()
+    return rows,canvas,example(game,'canvas2d_schema')
+
+def edge_cases(game):
+    shutil.copyfile('oracle/edges.rs',game/'web/examples/edges.rs')
+    values=example(game,"edges")
+    assert values==Path("oracle/edges.txt").read_text(),values
+    return len(values.splitlines())
+
+def wasm(game,name):
+    os.environ["WEB_LINK_DIR"]=str(work/"wasm")
+    run('cargo','build','--offline','--locked','--target','wasm32-unknown-unknown','--release','-p','exact-game-web','--example','canvas2d_wasm',cwd=game)
+    shutil.copyfile(Path(os.environ["CARGO_TARGET_DIR"])/"wasm32-unknown-unknown/release/examples/canvas2d_wasm.wasm",work/name)
+
+stage(2)
+log["coverage"]=coverage(next((d for d in here.parents if d.name=="exact3"),here),ref)
+os.environ["WEB_ABI"]=str(work/"abi/web.rs")
+run("rustc","--edition","2021","-O","-L","native=.","-l","static=web",here/"oracle/unicode.rs","-o","unicode")
+unicode_result=run("./unicode")
+print(unicode_result.strip())
+log["unicode_scalars"]=int(unicode_result.split()[0])
+del os.environ["WEB_ABI"]
+stock=workspace('stock')
+original=integration(stock)
+log['stock_edges']=edge_cases(stock)
+log['stock_tests']=len(original)
+shutil.copyfile('oracle/stamp.rs',stock/'web/examples/stamp.rs')
+stamp=example(stock,'stamp','--','../..')
+assert stamp==Path('oracle/stamp.lsrk').read_text()
+rows,canvas,schema=trace(stock,False)
+wire=Path('oracle/publication-wire.json')
+assert wire.read_bytes()==(stock/'web/tests/fixtures/publication-wire.json').read_bytes()
+vectors=stamp+replay(rows,json.loads(wire.read_text()),canvas)
+log['trace_rows']=len(rows.splitlines())
+log['differential']=vectors.count('pub fn test_')
+suite=src+vectors+Path("oracle/private.lsrk").read_text()
+log["scan_suite"]=scan(suite)
+(work/'suite.lsrk').write_text(suite)
+tests=re.findall(r'^pub fn (test_\w+)\(',suite,re.M)
+out=run(laser,'test','suite.lsrk')
+print(out[-300:])
+assert f'{len(tests)}/{len(tests)} passed' in out
+log['three_arm']=len(tests)
+log['mutations_refused']=refuse(run,work,laser,src,suite)
+exports=[a for name in tests for a in ('--wasm-export','laser_'+name)]
+run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32',*exports,'-o','suite.wasm')
+print(run('node',here/'oracle/wasm.mjs',str(len(tests))))
+log['wasm32']=len(tests)
+import float_cases
+assert digest("oracle/float-fixture.json")==digest(stock/'web/tests/float-fixture.json')
+fmt=float_cases.source()
+checks=float_cases.cases()
+log["scan_float"]=scan(float_cases.source(digest=True)+checks)
+(work/'named.lsrk').write_text(fmt+checks)
+print(run(laser,'test','named.lsrk')[-300:])
+log["float_three_arm"]=checks.count('pub fn test_')
+(work/'badfmt.lsrk').write_text(fmt.replace('dst[p]=101','dst[p]=69')+checks)
+assert "FAIL test_fmt_0:" in run(laser,'test','badfmt.lsrk',fail=True)
+log["float_mutations_refused"]=1
+(work/'fmt.lsrk').write_text(float_cases.source(digest=True))
+run(laser,'build','fmt.lsrk','--release','--lean','--static-lib','libfloats.a','--emit-abi','floatabi')
+(work/'floats.rs').write_text((stock/'web/tests/float_format.rs').read_text()+Path('oracle/format.rs').read_text())
+os.environ.update(WEB_FLOAT=str(work/'floatabi/fmt.rs'),CARGO_MANIFEST_DIR=str(stock/'web'))
+run('rustc','--edition','2021','--test','-O','-L','native=.','-l','static=floats','floats.rs','-o','floats')
+floats=run('./floats','--nocapture','k_bulk')
+print(floats)
+log['native_float_pairs']=int(re.search('compared ([0-9]+)',floats)[1])
+del os.environ['CARGO_MANIFEST_DIR']
+wasm(stock,'reference.wasm')
+
+stage(3)
+adapt=workspace('adapt')
+os.environ["WEB_ABI"]=str(work/"abi/web.rs")
+run("rustc","--edition","2021","-L","native=.","-l","static=web",here/"oracle/canvas/constants.rs","-o","constants")
+(work/"constants.rs").write_text(run("./constants"))
+install(adapt,work)
+os.environ["WEB_ABI"]=str(observe(work))
+os.environ["WEB_LINK_DIR"]=str(work)
+assert integration(adapt)==original
+log.update(tests=len(original),names=original)
+log['linked_edges']=edge_cases(adapt)
+assert trace(adapt,True)==(rows,canvas,schema)
+log.update(trace_rows=len(rows.splitlines()),canvas_replay=1,canvas_schema=1)
+log.update(report(work,src))
+print('Outside native trace',log['outside_native_trace'])
+wasm(adapt,'browser.wasm')
+calls=run('node',here/'oracle/browser.mjs')
+print(calls)
+log['browser_calls']=int(calls.split()[0])
+log['adapter_sha256']={p.name:digest(p) for p in sorted(Path('oracle/adapter').glob('*.rs'))}
+log["canvas_sha256"]={p.name:digest(p) for p in sorted(Path("oracle/canvas").glob("*.rs"))}
+save('evidence.json')

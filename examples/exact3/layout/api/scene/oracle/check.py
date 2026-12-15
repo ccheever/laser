@@ -108,10 +108,12 @@ def check(e):
 
 
 evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                laser=pin.read_text().strip(), host=platform.platform(),
+                laser=pin.read_text().strip(), rustc=run("rustc","--version",capture=True).strip(),
+                host=platform.platform(),
                 sources=paths, joined_sha256=digest(prod.encode()), complete=False)
 try:
     check(evidence)
+    assert pin.read_text().strip() == evidence["laser"], "compiler changed during check"
     evidence["complete"] = True
 finally:
     if not sys.argv[1:]:

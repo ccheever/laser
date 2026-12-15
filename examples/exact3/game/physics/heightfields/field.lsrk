@@ -1,8 +1,8 @@
 @export_abi
-pub fn hf_count(nx, nz, samples: u32) -> u32:
+pub fn hf_count(nx, nz: u32, samples: u64) -> u32:
 	if nx==0 or nz==0: return 1
 	if as_u64(nx)*%as_u64(nz)>65536: return 2
-	if (nx+1)*(nz+1)!=samples: return 3
+	if as_u64((nx+1)*(nz+1))!=samples: return 3
 	return 0
 
 @export_abi
@@ -40,7 +40,7 @@ fn hf_positive(x: f32) -> bool:
 @export_abi
 pub fn hf_validate(nx, nz: u32, ox, oz, sx, sz: f32, h: Slice[f32]) -> u32:
 	facets fuel
-	let count=hf_count(nx:, nz:, samples: h.len)
+	let count=hf_count(nx:, nz:, samples: as_u64(h.len))
 	if count!=0: return count
 	if not hf_local(ox) or not hf_local(oz): return 4
 	if not hf_positive(sx) or not hf_positive(sz): return 5
@@ -144,10 +144,11 @@ pub fn hf_window(x, z: Slice[f32], ids: Slice[u32], flat: bool, left, right, nea
 	let d=hf_edge(axis: z, q: far_z, upper: true)
 	if a>=b or c>=d: return 0
 	if flat:
-		if dst.len==0: return 4294967295
+		if dst.len==0: return 0x80000001
 		dst[0]=0
 		return 1
-	if dst.len<(b-a)*(d-c)*2: return 4294967295
+	let required=(b-a)*(d-c)*2
+	if dst.len<required: return 0x80000000|required
 	var n: u32=0
 	for j in c..<d:
 		for i in a..<b:

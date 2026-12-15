@@ -33,7 +33,7 @@ fn main() {
             let mut body = vec![];
             for s in [a, b] {
                 let v = Value::str(s);
-                body.push(s.len() as u8);
+                body.push(u8::try_from(s.len()).unwrap());
                 body.extend(s.as_bytes());
                 body.push(matches!(v, Value::InlineStr(_)) as u8);
                 body.extend(
@@ -49,7 +49,7 @@ fn main() {
                     body.push(Value::same_str(&x, &y) as u8);
                 }
             }
-            d.extend((body.len() as u32).to_le_bytes());
+            d.extend(u32::try_from(body.len()).unwrap().to_le_bytes());
             d.extend(body);
         }
     }

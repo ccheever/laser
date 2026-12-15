@@ -71,21 +71,42 @@ multiply and the original `n<4` bound suffice. The first joined build
 approved 56/75 sites. Local upper bounds raised this to 75/75. With
 the composed builder the current result is 81/81.
 
+
+### Provider node bounds
+
+On 378c10b8 the game-data gd_height helper expects its caller to
+supply a valid six-word node or GD_NONE. The smallest version of
+this in the render-core pose directory is below.
+
+```text
+pub fn rc_height(nodes: Slice[u64], p: u32) -> u64:
+	if p==0xffffffff: return 0
+	return nodes[p+4]
+```
+
+The Lean run approved zero of two sites. It could not prove
+`-nodes.len + p <= -5` or `p <= 4294967291`. A checked loan of
+a six-word node could carry its extent to the field access. The
+unchanged provider in the production join retains runtime checks
+at all 77 residual sites, including the non-linear pack and casts.
+Do not remove them. The render-core side guards the returned node
+before reading a payload id.
+
 ## Integration dependencies
 
-The first handoff assigns eleven other groups exclusive files in PLAN.md.
-Do not write their implementations from this lane. The renderer and frame
-integration still require the other owners to publish K. In particular
-the game callbacks, producer loans, pose and record state, attachment
-tables and command writer are still Rust at the first join.
-The exact pending paths are the 125 rows at rung 0 in coverage.csv.
-The dispatch list and order are in the File assignments and Group
-interfaces sections of PLAN.md. Waiting for values (8), keys (10),
-storage (9), spatial (10), assets (6), records (10), producer (12),
-device (13), sync (19), passes (10) and frame (18). The lead would
-otherwise be a second writer on those files. The temporary
-RC_SCREEN_DEPTH constant mirrors view.rs until values lands.
-Only the two bypassed sources have integrated evidence.
+Eleven other groups own the remaining 115 files. At d45a2a5d3
+their directories and requests were absent. The outstanding groups
+are values (8), keys (10), spatial (10), assets (6), records (10),
+producer (12), device (13), arrival (7), sync (12), passes (9)
+and frame (18). Do not duplicate their implementations. The
+temporary RC_SCREEN_DEPTH mirrors view.rs until values lands.
+The order fixture directly constructs Rust chunks and mutates
+entries in tests/unit/span_bounds.rs. Observer callbacks accept
+borrowed slices of the real owner values. K selects their locations,
+while the adapter retains and moves the Rust payloads. The pose
+adapter retains physical owner values and encoder callbacks. The K tree from
+game-data owns all three map indexes. The records group owns Users.
+The live provider subsets for pose math and indexes are joined. The maximum backing loan remains u32::MAX bytes.
 
 ## Compile-time Rust builders
 
@@ -171,3 +192,180 @@ float.lsrk: K line 1: wrong.lsrk: K line 2: public record fields require a fixed
 
 Use the existing u32 phase bits. Sums use the frozen tag and payload.
 No shared record in this crate currently needs the float exception.
+
+### Sparse page and directory loans
+
+The compiler at 378c10b8 accepts the system ar. The previous ar
+workaround has been removed. SILENT-FINDINGS.md flags dormant copies
+in vendor. No production unit in the current join reaches those files.
+
+A minimal pattern from rc_runs_take is a mutable loan indexed after
+a loop with two conditions.
+
+```text
+pub fn rc_first(edit holes: Slice[u64], used: u32) -> u64:
+	facets no_gc, fuel
+	if used>holes.len or used>0x7fffffff: return 0
+	for i in 0..<used:
+		if i>=holes.len: return 0
+		if holes[i]!=0: return holes[i]
+	return 0
+```
+
+The larger loop without the repeated guard left two holes.len bounds
+and the final write after removal left one more. Lean reported
+`cannot prove -holes.len + i <= -1`. The explicit guard at the loan
+site and another after the helper call take the allocator from 426/429
+to 429/429 with the rest of storage. Desired form uses the prefix
+bound once and retains the slice length across calls.
+
+### Endpoint and counter checks
+
+The K parser refuses a local named out with
+`[LSR0002] expected binding name; found out`. The replay uses output.
+
+```text
+pub fn rc_increment(users: u32) -> u32:
+	facets no_gc
+	if users>=0xffffffff: return 0
+	return users+1
+```
+
+In rc_pose_use and rc_pose_next, an equality guard against the unsigned
+maximum left `cannot prove users <= 4294967294` and
+`cannot prove generation <= 4294967294`. Using >= instead of ==
+closes both sites. The desired form recognizes that excluding the
+maximum of u32 proves room for the increment.
+
+### Copy of proven subranges
+
+In mirror.rs, filling the distant range before the first pose should
+permit copying an already initialized prefix. K's slice copy accepts
+the syntax below. The full optimization left seven residual sites.
+
+```text
+pub fn rc_repeat(edit data: Slice[u8], old, cursor, n: u32) -> bool:
+	facets no_gc, fuel
+	if cursor>data.len or old>cursor: return false
+	if n>data.len-cursor or n>data.len-old: return false
+	data.copy(cursor,old,n)
+	return true
+```
+
+In the guarded doubling loop the exact failed obligation included
+`cannot prove -data.len + __k1115_b + __k1115_r <= -1`. The desired
+operation preserves the source and destination bounds in the lowering.
+The implemented loop checks each index and copies one stride behind.
+The hole shift likewise uses bounded loops.
+
+## Friction on 378c10b8
+
+### Native record loans and the order observer
+
+All 98 layouts can enter an exported operation through a read-only
+SlabView and an editable Slice. Importing that operation in another
+native K file still fails. With fields.lsrk declaring the unchanged
+RcOrderEntry from types.lsrk, the reproducer is below.
+
+```text
+// helper.lsrk
+from "fields.lsrk" import RcOrderEntry
+@export_abi
+pub fn rc_touch(rows: SlabView[RcOrderEntry]) -> u32:
+	facets no_gc
+	if rows.len==0: return 0
+	return rows[0].slot
+
+// use.lsrk
+from "fields.lsrk" import RcOrderEntry
+from "helper.lsrk" import rc_touch
+
+pub fn rc_read(rows: SlabView[RcOrderEntry]) -> u32:
+	return rc_touch(rows:)
+```
+
+The command `laser build use.lsrk --lean --release --emit-abi bridge`
+gave both messages below. A control with Slice[u32] and the two
+unused type imports removed built and approved 1/1 site.
+
+```text
+use.lsrk: K line 5: [LSR0102] unknown K function `rc_touch`
+use.lsrk: K line 2: [LSR0203] public symbol helper.rc_touch cannot be imported into K because argument 1 is neither a scalar nor a slice
+```
+
+Inside one module, replacing SlabView with a read-only Slice produced
+`[LSR0102] a record element type needs edit rows: Slice[Row] or a read-only SlabView[Row]`.
+Use SlabView at the exported boundary and join the helper and caller.
+It would be useful to import a checked SlabView signature directly.
+
+The Rust observer in order.rs takes &[Entry]. Each Entry includes a
+live game-core Owner, whose instance variant retains reference-counted
+key bytes. A frozen RcOrderEntry has a numeric handle. The records and
+spatial writers still need to supply the live handle owners and consume
+the changes. In the meantime Rust retains the full payloads for callbacks
+and the unmodified fixture which mutates the chunk vectors directly.
+A local K chunk following the declaration of RcOrderEntry also fails.
+
+```text
+pub fn rc_chunk() -> u32:
+	facets no_gc
+	var entries: FixedArray[RcOrderEntry,512]=fixed_new()
+	return entries[0].slot
+```
+
+The Wasm build reports `[LSR0102] FixedArray requires a scalar element type and a length`.
+K uses scalar loans for the published ids. A fixed array of records
+would help when the complete owning handle directory is available.
+
+### Scoped keys and encoder callbacks
+
+The Rust Instances::taken operation returns retained owner values.
+A private record storing their borrowed bytes fails as follows.
+
+```text
+record RcTaken:
+	scope: u64
+	key: Slice[u8]
+
+pub fn rc_key_size(t: RcTaken) -> u32:
+	facets no_gc
+	return t.key.len
+```
+
+``[LSR1001] record `RcTaken` field `key` stores a second-class view type (violates Law 1/2)``.
+Preserve that restriction. Store stable handles to the owner table
+when the producer and records groups can transfer those values. The
+current adapter retains the actual Rust key for the output vector.
+
+The original Generations::write_entity_run lends bytes to a Rust
+FnOnce. The smallest attempted K callback fails in the parser.
+
+```text
+pub fn rc_writing(edit row: Slice[u8], encode: fn(Slice[u8]) -> u32) -> u32:
+	return encode(row)
+```
+
+```text
+setter.lsrk: K line 1: [LSR0005] expected type; found `fn`
+```
+
+Use a K write plan followed by an exact loan and a K commit. The host
+calls the encoder between them. No publication follows a failed writer.
+A synchronous callback with a nonescaping edit loan would remove this
+piece of adapter code.
+
+### Derived page bounds
+
+```text
+pub fn rc_tail(data: Slice[u64], base: u32) -> u64:
+	facets no_gc
+	if base>=data.len or data.len-base<65: return 0
+	let loan=data.tail(base).take(64)
+	return loan[0]
+```
+
+This verified at 3/4 with `cannot prove __t0.len >= 64`. Binding
+`let page=data.tail(base)` and checking `if page.len<64: return 0`
+before taking 64 words verified at 4/4. For an editable page, write
+the population through that same loan. A separate access to the
+parent triggers LSR1003. See [the proposal](tail-length.rfc.md).

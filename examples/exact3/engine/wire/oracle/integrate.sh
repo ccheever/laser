@@ -10,10 +10,7 @@ if [ "$name" = op ]; then
   # The dependent audits every tracked path and workspace member.
   # Reconstruct the pin's Git inventory in an isolated copy of the archive.
   if [ ! -e inventory/.git/index ]; then
-    mkdir -p inventory
-    cp -R "$RUST_TREE/." inventory/
-    git -C inventory init -q
-    git -C inventory add -f -- .
+    python3 "$driver/inventory.py" inventory
   fi
   cd inventory
 else
@@ -30,6 +27,7 @@ case "$name" in
     done
     set -- exact-stdlib contract-types;;
   wire)
+    export CARGO_TARGET_DIR="$K_ABI/cargo-adapter"
     pkg=engine/wire
     python3 "$src/oracle/adapter/install.py"
     set -- exact-engine-wire exact-data-actor-api;;

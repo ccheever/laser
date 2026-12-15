@@ -1,22 +1,22 @@
 {
   "crate": "exact-game-bench",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "26feabfe48664929dcfe5179ae9b55615b62fefbaa6dedf46486aae19b409170",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
   "host": [
     "macOS-27.2.1-arm64-arm-64bit",
     "rustc 1.100.1 (20ddd0171 2026-11-25)"
   ],
-  "source_sha256": "46109a9fb8e47c6f7df390fd5b2645809aa0cf5c261f2aa1a5121a7d6e3f92fa",
+  "source_sha256": "cfe8d44bfce2279d79f2ff0437569bbb1b8d511e2c82ec6622a45872cca0b0aa",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 56,
-        "residual": 57
+        "approved": 84,
+        "residual": 60
       },
       "wasm32": {
-        "approved": 56,
-        "residual": 57
+        "approved": 84,
+        "residual": 60
       }
     },
     "2": {
@@ -30,11 +30,13 @@
         "journal": 48,
         "query": 32,
         "timer": 5,
-        "verdict": 24
+        "verdict": 24,
+        "forests": 28,
+        "refusals": 67
       },
-      "sha256": "5589d8618c69a4261f56e0d45bc8580a9c90b7cb20f6c7c589fba8a04eb2dd05",
-      "three_arm": 10,
-      "wasm": 10,
+      "sha256": "2a5c51f27c5852720e2aa559631a1cfadcc4d7dfc8a8414953f2a0cb1b21ab71",
+      "three_arm": 12,
+      "wasm": 12,
       "mutations_rejected": [
         "mix",
         "percent",
@@ -51,7 +53,15 @@
         "rows",
         "write_rows",
         "timer",
-        "verdict"
+        "verdict",
+        "size",
+        "timed_out",
+        "mover",
+        "attach",
+        "move_y",
+        "idle_batch",
+        "read_short",
+        "write_short"
       ]
     },
     "3": {
@@ -73,7 +83,11 @@
       "code": 0
     },
     {
-      "command": "llvm-ar rcsD libgb.a native.o",
+      "command": "ar rcs libgb.a native.o",
+      "code": 0
+    },
+    {
+      "command": "git rev-parse HEAD",
       "code": 0
     },
     {
@@ -89,7 +103,7 @@
       "code": 0
     },
     {
-      "command": "laser build $OUT/gb.lsrk --lean --release --target=wasm32 -o library.wasm",
+      "command": "laser build $OUT/gb.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o library.wasm",
       "code": 0
     },
     {
@@ -105,11 +119,11 @@
       "code": 0
     },
     {
-      "command": "laser build $OUT/suite.lsrk --lean --release --target=wasm32 -o suite.wasm",
+      "command": "laser build $OUT/suite.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o suite.wasm",
       "code": 0
     },
     {
-      "command": "node ./oracle/wasm.mjs laser_test_gb_mix laser_test_gb_cells laser_test_gb_copies laser_test_gb_joins laser_test_gb_hier laser_test_gb_packed laser_test_gb_journal laser_test_gb_query laser_test_gb_timer laser_test_gb_verdict",
+      "command": "node ./oracle/wasm.mjs laser_test_gb_mix laser_test_gb_cells laser_test_gb_copies laser_test_gb_joins laser_test_gb_hier laser_test_gb_packed laser_test_gb_journal laser_test_gb_query laser_test_gb_timer laser_test_gb_verdict laser_test_gb_forests laser_test_gb_refusals",
       "code": 0
     },
     {
@@ -177,7 +191,47 @@
       "code": 1
     },
     {
+      "command": "laser test $OUT/size.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/timed_out.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/mover.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/attach.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/move_y.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/idle_batch.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/read_short.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/write_short.lsrk --target=native64",
+      "code": 1
+    },
+    {
       "command": "cargo test --locked --offline -p exact-game-bench",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/1cd494e18e871a5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/c887f48275524516/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/2b60b84eead63e0e/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_bench=$CARGO_TARGET_DIR/release/libexact_game_bench.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib ./oracle/adapter/sizes.rs -o $OUT/sizes -C link-arg=$OUT/native.o",
+      "code": 0
+    },
+    {
+      "command": "$OUT/sizes",
       "code": 0
     },
     {

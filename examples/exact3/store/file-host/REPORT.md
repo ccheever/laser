@@ -1,4 +1,44 @@
-# File-host lead report
+# File-host integration
+
+Twelve launch groups partition all 110 files. The lead owns core and
+the common records. GROUPS.tsv was committed at f4712c07. No other
+file-host group had landed through d45a2a5d3. The shared import probe
+passed 36 records and all 273 fields. All 67 dependency files match
+their providers. The new compiler accepts the system archive tool.
+
+## Core check on 378c10b8
+
+The reference is fa6a2bcc with rustc 1.100.1 (20ddd0171 2026-11-25). The core
+join has zero counterexamples and 162 approved and 111 residual sites.
+37,902 rows passed 499 tests on optimized native, forced checks
+under ASan/UBSan and Pilot. Each of 164 targeted changes failed a test.
+
+The adapter matched 87,381 raw Unix staging names against the Rust
+standard library. It passed 1,007 file-host cases and 56 SQLite cases. The
+default suites ignored 117 and 7 respectively. The hourly service
+case and hourly error explorer also passed. The explorer injected
+5,459 failed operations with 0 findings. This brings the
+total to 1,065 passed and 122 still ignored. All 1,187 default outcomes
+match the stock test names and verdicts. Only four files differ in
+the overlaid store sources. The dependent and both suites are unchanged.
+
+| Highest rung | Files | Rust lines |
+|---|---:|---:|
+| 0 | 101 | 46,608 |
+| 1 | 0 | 0 |
+| 2 | 0 | 0 |
+| 3 | 9 | 3,844 |
+| 4 | 0 | 0 |
+
+Two source files are complete. The fault and native names files are
+partial, with only the methods listed in the README covered. Five
+Rust test files were replayed. These results cover core alone.
+Remaining work includes name event payloads, file-model callbacks,
+instrumented medium, host effects and the eleven other groups. See
+BLOCKERS.md for compiler restrictions and research.md for failed probes.
+The previous timing and coverage below describe an earlier checkout.
+
+## Earlier pacing checkpoint
 
 Group A reached rung 3. The whole crate has not reached rung 3.
 K owns request measurement, record and extent accounting, admission

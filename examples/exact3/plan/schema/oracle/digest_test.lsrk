@@ -41,3 +41,28 @@ pub fn test_plan_schema_refusal() -> bool:
 	if short!=1 or answer[0]!=42: return false
 	let retry=plan_schema_digest(input: b"{}", mode: 1, id: 0, edit ends: tape.as_mut_slice(), edit canonical: cleaned.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: answer.as_mut_slice())
 	return retry==0 and answer[0]!=42
+
+pub fn test_plan_digest_modes() -> bool:
+	facets no_gc, fuel
+	var tape: FixedArray[u32,256]=fixed_new()
+	var clean: FixedArray[u8,256]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var result: FixedArray[u64,1]=fixed_new()
+	let input=b"{\x22opcodes\x22:[],\x22tables\x22:[{}]}"
+	if plan_schema_digest(input:, mode: 0, id: 0, edit ends: tape.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: result.as_mut_slice())!=0: return false
+	let expected0=plan_digest(s: clean.as_slice().take(input.len), edit dst: tmp.as_mut_slice())
+	if expected0.bits!=result[0]: return false
+	if plan_schema_digest(input:, mode: 1, id: 0, edit ends: tape.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: result.as_mut_slice())!=0: return false
+	let expected1=plan_core_abi_digest(s: clean.as_slice().take(input.len), ends: tape.as_slice(), edit dst: tmp.as_mut_slice())
+	if expected1.bits!=result[0]: return false
+	if plan_schema_digest(input:, mode: 2, id: 0, edit ends: tape.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: result.as_mut_slice())!=0: return false
+	if plan_schema_digest(input:, mode: 3, id: 0, edit ends: tape.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: result.as_mut_slice())!=2: return false
+	result[0]=87
+	if plan_schema_digest(input:, mode: 2, id: 1, edit ends: tape.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: result.as_mut_slice())!=2: return false
+	if plan_schema_digest(input: b"{\x22tables\x22:[{}]}", mode: 2, id: 0, edit ends: tape.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: result.as_mut_slice())!=2: return false
+	if plan_schema_digest(input: b"?", mode: 2, id: 0, edit ends: tape.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: result.as_mut_slice().take_mut(0))!=1: return false
+	if plan_schema_table_message(s: b"[]", ends: tape.as_slice(), table: 0, ops: 0, edit dst: tmp.as_mut_slice())!=0: return false
+	if plan_schema_table_message(s: b"{}", ends: tape.as_slice(), table: 0, ops: 0, edit dst: tmp.as_mut_slice())!=0: return false
+	if plan_schema_table_message(s: b"{}", ends: tape.as_slice(), table: 0, ops: 2, edit dst: tmp.as_mut_slice())!=0: return false
+	if plan_schema_table_message(s: b"[]", ends: tape.as_slice(), table: 2, ops: 0, edit dst: tmp.as_mut_slice())!=0: return false
+	return result[0]==87

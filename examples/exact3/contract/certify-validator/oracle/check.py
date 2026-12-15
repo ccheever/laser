@@ -15,7 +15,14 @@ d.mkdir(parents=True,exist_ok=True)
 laser=os.environ['LASER']
 exe=os.environ['CARGO_TARGET_DIR']+'/release/'+p+'-oracle'
 bench=sys.argv[1:]==['bench']
-report={'compiler':pin('compiler-pin','K_PIN'),
+# The CLI's generated C may say "git unknown". Query the checkout
+# containing the executable and also identify the binary itself.
+binary=Path(shutil.which(laser)).resolve()
+revision=subprocess.run(['git','-C',str(binary.parent),'rev-parse','HEAD'],
+                        capture_output=True,text=True)
+compiler=revision.stdout.strip() if revision.returncode==0 else pin('compiler-pin','K_PIN')
+report={'compiler':compiler,
+        'compiler_sha256':hashlib.sha256(binary.read_bytes()).hexdigest(),
         'rust':pin('exact3-pin','EXACT3_PIN'),'host':platform.platform(),
         'rustc':subprocess.check_output(['rustc','--version'],text=True).strip(),
         'rungs':{str(i):{'commands':[]} for i in range(1,4)}}
@@ -96,8 +103,9 @@ run(2,*cargo,'--','-L',str(d),'-l','static='+p)
 if bench:
     run(2,'python3','bench.py')
     sys.exit(0)
-native=run(2,exe,inp='cases.jsonl',out='native.jsonl')
-assert '1 deep typed comparison' in native
+run(2,exe,inp='cases.jsonl',out='native.jsonl')
+typed=run(2,exe,'typed',out='typed.jsonl')
+assert '1 deep typed comparison' in typed
 report['rungs']['2']['deep_typed']=1
 assert (d/'native.jsonl').read_bytes()==(d/'answers.jsonl').read_bytes()
 count=len((d/'cases.jsonl').read_bytes().splitlines())

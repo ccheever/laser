@@ -35,15 +35,28 @@ impl Asm {
         Label(id as _)
     }
     pub fn place(&mut self, label: Label) -> &mut Self {
-        assert!(self.0.get_mut().place(0, label.0 as _).unwrap());
+        assert!(self
+            .0
+            .get_mut()
+            .place(0, label.0.try_into().unwrap())
+            .unwrap());
         self
     }
     pub fn is_placed(&self, label: Label) -> bool {
-        self.0.borrow_mut().placed(0, label.0 as _).unwrap()
+        match self
+            .0
+            .borrow_mut()
+            .placed(0, label.0.try_into().unwrap())
+            .unwrap()
+        {
+            0 => false,
+            1 => true,
+            _ => panic!("invalid assembler label"),
+        }
     }
     pub fn op(&mut self, op: Opcode, args: &[Arg]) -> &mut Self {
         let mut v = [(0, 0); 3];
-        for (i, &arg) in args.iter().enumerate() {
+        for (i, &arg) in args.iter().take(3).enumerate() {
             v[i] = match arg {
                 Arg::U8(x) => (1, x as u64),
                 Arg::U16(x) => (2, x as u64),
@@ -58,7 +71,17 @@ impl Asm {
         assert!(self
             .0
             .get_mut()
-            .op(0, op as u8, a.0, b.0, c.0, a.1, b.1, c.1)
+            .op(
+                0,
+                args.len().try_into().unwrap(),
+                op as u8,
+                a.0,
+                b.0,
+                c.0,
+                a.1,
+                b.1,
+                c.1
+            )
             .unwrap());
         self
     }
@@ -66,7 +89,11 @@ impl Asm {
         self.op(op, &[])
     }
     fn branch(&mut self, op: Opcode, label: Label) -> &mut Self {
-        assert!(self.0.get_mut().branch(0, op as u8, label.0 as _).unwrap());
+        assert!(self
+            .0
+            .get_mut()
+            .branch(0, op as u8, label.0.try_into().unwrap())
+            .unwrap());
         self
     }
     pub fn jump(&mut self, label: Label) -> &mut Self {
@@ -79,7 +106,11 @@ impl Asm {
         self.branch(Opcode::JumpIfNone, label)
     }
     pub fn each_item(&mut self, op: Opcode, end: Label) -> &mut Self {
-        assert!(self.0.get_mut().each(0, op as u8, end.0 as _).unwrap());
+        assert!(self
+            .0
+            .get_mut()
+            .each(0, op as u8, end.0.try_into().unwrap())
+            .unwrap());
         self
     }
     pub fn finish(mut self) -> Vec<u8> {

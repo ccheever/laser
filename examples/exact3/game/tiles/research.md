@@ -1,36 +1,190 @@
 # Tiles experiment
 
-The first slice uses raw f64 bits, including both neighbours of the
-one-way threshold and NaN. The reference links the release library.
-Both the strict comparison and dropped direction faults fail. The
-paired crossing loop in oracle/baseline.txt includes scalar ABI
-overhead, uses a shared input vector and needs no per-call allocation.
-It says little about a whole sweep. Keep shipping Rust.
+## What the evidence supports
 
-K stores a sorted directory with inline chunks in caller storage as a
-stand-in for the missing core PagedMap implementation. Insertion can
-move the suffix, and a shared write may copy the whole backing store.
-This is a cost regression risk against persistent paths. The differential
-checks the 64 by 24 fixture, CRLF and non-BMP text with unchanged base
-003 scalar functions, and reads back edits at both signed limits.
-It does not establish save layout or iterator behaviour on its own.
+[Coverage](coverage.csv) records the six implementation and example files
+at rung 2. The remaining 16 rows are native test files at rung 1. Fifteen
+ran every case through the adapter. The registration check in suite.rs
+fails on the host. A native game scenario does not supply a portable
+three-arm transcript of every callback or pixel. No row reaches rung 3.
 
-The query kernel uses collide's unchanged wide, near, pair and placement
-modules. It builds axis-aligned tiles, clips each swept row, caches sixteen
-chunk lookups, converts contacts and resumes after each yielded touch. The
-adapter exposes two collision record conversions in a scratch copy. They
-are necessary because Placed fields are private and Touch is non-exhaustive.
-49 query cases compare hit presence and every published float bit. These
-are single queries. Dynamic walks and allocation counts require integration.
+The release harness uses the unmodified crate. Its inputs include the
+64 by 24 level, layer test coordinates, the one-way threshold and adjacent
+doubles, non-BMP text, CRLF, both signed limits, extreme ray directions
+and deterministic random edits and sweeps. The debug oracle measures work.
+The 90 generated tests include 52 contact cases that compare the hit cell,
+exactness and every published float bit. Another 28 K tests exercise
+private states, invalid inputs, callbacks, retry, capacity and identity.
+All 118 pass on optimized native, forced checks with ASan and UBSan, Pilot
+and wasm32 under Node. The wasm32 replay covers K with recorded host data.
+The full engine tests run natively.
 
-K preflights the slot count, frees before assignment and emits per-part
-requests. The Rust host supplies typed owner and payload identities and
-dispatches those requests to exact-game-2d. There is no 2D K directory.
-The hostless report vectors include replacement, removal, flipped cells and
-negative keys. A separate private-state check fills the free list boundary.
-K retains three scalar words per live slot and a free stack in 4099 i32
-words per owner. The first nested-loop plan failed Lean. A separate function
-for one pass resolved it. A scratch copy failed on a pre-existing symlink
-during the second integration trial. I discarded that trial, added fresh
-copy and byte-identity checks, and required native symbols in the linked
-artifacts.
+The debug oracle reports 912 cells and 52 chunk resolutions for a diagonal
+of length 128, and 7,184 and 388 at length 1,024. The deliberately full
+scan of length 128 visits 17,424 and 780. The K replay matches all three,
+the stationary query and a negative diagonal. The whole Rust fixture also
+loads the stopping save and checks position.
+
+## Data ownership and dependencies
+
+The [manifest](modules) lists the joined sources and selected declarations.
+All 64 vendored files match the merged tree byte for byte, including the
+license, base snapshot 004 text helper and base libm integral routines.
+Unused 2D, render-core and core files document the available dependency
+surface and stay outside the verified join. No shared types were forked.
+
+### Layers and text
+
+The local sorted chunk directory specializes signed pair keys and arrays
+of 64 cells. The vendored core page implementation supports numeric
+resources. The K text reader checks scalar validity, extent, row width
+and spelling in Rust error order. A separate extent function tests the
+limits without allocating two gigabytes. The overlay supplies storage
+for the parsed triples, retained row prefix and legend pairs.
+
+K decides the insertion point and capacity before requesting unique
+Rc storage. A no-op or invalid flag leaves the snapshot shared. The
+rectangle cursor requests band capacity lazily. Insertion moves the
+suffix, and snapshot detachment may copy the whole buffer. This is a
+cost risk relative to the engine's persistent map.
+
+The stock Rust probe verified that one map entry after the count uses
+200 bytes and its independently hashed bytes equal the map digest.
+K writes both signed coordinates and each three-byte cell. On load it
+checks the next key before requesting the cells. This preserves the
+duplicate-key error even for a missing final payload. The sum of keyed
+SipHash-1-3 entries is cached per snapshot. K selects the first differing
+key. A cold digest rescans all entries where Rust can reuse unchanged
+subtrees. A stock vector checks bytes from two chunks with negative keys
+and high tile bits.
+
+A rigid-source test exposed a real regression. A direct scan bypassed the
+engine's probe counters. The initial result was
+
+```
+one_tile_removed_after_a_load_costs_the_same_in_a_layer_eightfold_or_more_larger
+assertion `left == right` failed: 1,024 cells
+  left: [9, 1, 5, 0, 0]
+ right: [9, 1, 5, 0, 17]
+```
+
+The adapter now mirrors each published row into the engine map for the
+public typed reference and requests sparse candidates from it. K compares
+the indicated rows. The dependent passes. Pruning remains an engine
+operation and the mirror increases storage.
+
+### Queries
+
+K uses collide's wide, near, pair and placement modules. A cursor stores
+the clipped row, candidate position, best contact, work counts and a
+16-entry chunk cache. A scratch projection is required because Placed
+fields are private and Touch is non-exhaustive. The host retains the
+borrowed shape and dynamic sink across requests. K advances before
+publishing a hit, selects refusal details, requests list capacity,
+writes contact words and reduces the debug list. Rust allocates requested
+storage and formats engine diagnostics.
+
+K uses base libm for floor and ceiling. The Rust oracle uses libm 0.2.16
+at eight cell boundaries and both neighbouring doubles. The Linux
+platform operations agreed on all 24 inputs each with maximum difference
+zero ULP. The K checks compare the raw bits with the Rust crate.
+
+### Pictures and examples
+
+A directory holds full variable-length instance keys, scopes and views.
+Entity rows retain index and generation. An unsuccessful reservation
+returns the required lengths without publishing. Retirement compacts
+both prefixes and releases the host snapshot by dense index. Report
+grouping uses the same directory. Lookup is linear in live owners.
+
+Each live entry uses 4,099 slot words. K preflights the live count,
+recycles parts before allocation and issues 64 sprite commands for a
+changed chunk. Each payload association takes four u64 words. A scratch
+accessor exposes renderer, owner, slot, generation and length bits to
+prevent aliasing after reuse. K updates work counts and resolves the
+order of cell writes, frame writes and pending synchronization. The
+generic look projection, typed snapshots, asset shelf, sprite backend
+and borrowed renderer layers remain external engine resources. The
+vendored 2D modules lack the live Sprites API.
+
+The example supplies instance, camera, view, picture and resource
+arguments from K. K selects the setup commands, simulation callbacks,
+recording, transfer and synchronization order. The driver reports
+failed setup or transfer back to K. Asset catalogue, image and hashing
+routines come from unchanged definitions in asset and data. Two stock
+producer traces compare one and two synchronizations, two visible
+tiles and their tint. Private tests cover failed transitions and short
+output buffers. The standalone example has one visible tile.
+
+## Compiler and testing friction
+
+The previous join had no undefined calls, duplicate names, variable
+eq_at needles, i64 slices, exported arenas or untyped f32 arithmetic.
+The refreshed collision dependencies needed gd_copy and GD_NONE. The
+first join raised LSR0102. Selecting the real data declarations fixed
+it. The join now checks for duplicate names. A typed local supplies
+the half-cell offset and a half-ULP cancellation test guards rounding.
+The largest arrays are in the tests. The wasm link explicitly reserves
+a 1 MiB stack.
+
+Plain integer record imports cannot carry the nested collision records
+or a borrowed directory, so the build joins declarations in manifest
+order. A nested two-pass planner failed Lean. A separate iteration
+function let the checker prove the cutpoints. See [repro](repro/) for
+the reduced storage, callback and import examples. The registration
+example separately isolates the host version floor.
+
+The first slice tested only the crossing predicate. Later mutations
+exposed gaps in cursor bounds, horizontal one-way motion, slot teardown,
+index growth and identity comparison. A former EOF mutant stalled the
+text loop. Counting interior line feeds now bounds it. The refreshed
+survey exposed missing checks for an undersized iterator, unequal
+snapshot lengths and the independent byte and word limits of a scope.
+All have dedicated tests and deliberate fault substitutions.
+
+Lean verified 193 functions with 1,118 approved sites and 525 residual
+checks. All 73 deliberate faults failed tests. The automatic survey
+refused 372 of 375 edits with no timeout. The remaining three are
+equivalent. The raw survey exit is 1 because kmutate reports those
+three survivors. The ledger check passes.
+
+The three-arm fault pass uses the affected call graph and requires an
+actual failing test. The additional kmutate survey runs the committed
+tests in a copy, first unchanged and then with each mutation using its
+affected tests. A kmutate refusal can include a compile error or trap.
+The [ledger](mutation-survivors.tsv) records the guard or later return
+that makes each accepted edit equivalent. See [evidence](evidence.json)
+for the per-file results and separate command statuses.
+
+## Cost baseline
+
+The [paired samples](oracle/baseline.txt) alternate which implementation
+runs first across eleven repetitions. Both process 930,000 calls and
+report 310,000 crossings each time. Median elapsed time was 2,387,912 ns
+in Rust and 4,271,139 ns through the native K ABI. The shared input
+takes 2,232 bytes. Neither side allocates per crossing. These shared-host
+measurements include scalar ABI overhead. They give no evidence of
+integrated speed or memory savings. The allocation tests cover particular
+hot paths. Keep shipping Rust.
+
+## Integration
+
+Stock and scratch runs agree on 180 named outcomes, with 179 passes
+and one failure each. The 4 allocation checks and 57 of 58 suite cases
+pass. Rigid-source passes 116 of 116 and physics-sources passes both.
+The native formatted digest is `0x6db0ca6627821aa9`. Both builds of
+picture_wait_wasm returned one visible record in both trees. The K
+request driver also passed both waiting modes.
+
+The initial overlay refresh encountered a stale symlink. Each run now
+creates a fresh game tree, checks four replacements and the unchanged
+tiles tests, and checks K symbols in three test binaries. The first
+graphics attempts found no suitable adapter. A cached Mesa ICD lacked
+Wayland and XCB libraries. The existing Chromium SwiftShader ICD lets
+all 18 formerly failing graphics cases run. Two render-lens seeds
+accept any panic, limiting what those negative checks establish.
+
+Registration refuses Bun 1.3.14 against the workspace floor of 1.4.5.
+The full command runs the unfiltered tests and returns failure. See the
+[stock](oracle/stock-failures.txt) and [adapter](oracle/adapter-failures.txt)
+diagnostics. The host restriction on installs leaves this gate open.

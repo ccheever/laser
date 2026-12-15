@@ -1,0 +1,63 @@
+// Each session lends a zero-filled word slice. Grow by extending it with
+// zeroes and retry. Offset zero is the null link. Words 2..base are reserved
+// by the particular owner. A block has two prefix words (size, free link).
+fn la_lists_alloc(edit a: Slice[u64], base, words: u32) -> u32:
+	facets fuel
+	if base<2 or a.len<base or words>a.len-base: return 0
+	if a.len-base-words<2: return 0
+	let size=words+2
+	var link: u32=1
+	var p=as_u32(a[link])
+	while p!=0:
+		let n=as_u32(a[p])
+		if n>=size:
+			if n-size>2:
+				let rest=p+size
+				a[rest]=as_u64(n-size)
+				a[rest+1]=a[p+1]
+				a[link]=as_u64(rest)
+				a[p]=as_u64(size)
+			else:
+				a[link]=a[p+1]
+			a[p+1]=0
+			return p+2
+		link=p+1
+		p=as_u32(a[link])
+	var end=as_u32(a[0])
+	if end==0: end=base
+	if size>a.len-end: return 0
+	a[0]=as_u64(end+size)
+	a[end]=as_u64(size)
+	a[end+1]=0
+	return end+2
+
+// Sorted holes coalesce in either direction. A free tail returns to the
+// uncommitted region, so no high-water mark becomes a permanent allocation.
+fn la_lists_free(edit a: Slice[u64], slot: u32) -> void:
+	facets fuel
+	var p=slot-2
+	var link: u32=1
+	var next=as_u32(a[link])
+	while next!=0 and next<p:
+		link=next+1
+		next=as_u32(a[link])
+	if p+as_u32(a[p])==next:
+		a[p]=a[p]+a[next]
+		next=as_u32(a[next+1])
+	if link>1 and link-1+as_u32(a[link-1])==p:
+		p=link-1
+		a[p]=a[p]+a[slot-2]
+		a[link]=as_u64(next)
+	else:
+		a[link]=as_u64(p)
+		a[p+1]=as_u64(next)
+	if as_u64(p)+a[p]==a[0]:
+		a[0]=as_u64(p)
+		var prev: u32=1
+		while a[prev]!=as_u64(p):
+			prev=as_u32(a[prev])+1
+		a[prev]=0
+
+fn la_lists_copy(edit a: Slice[u64], dst, src, count: u32) -> void:
+	facets fuel
+	for i in 0..<count: a[dst+i]=a[src+i]

@@ -1,68 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/types/src/account.rs,87,src,untouched,0,,events group
-contract/types/src/actions.rs,582,src,untouched,0,,calls group
-contract/types/src/activities.rs,81,src,untouched,0,,events group
-contract/types/src/bounds.rs,198,src,untouched,0,,algebra group
-contract/types/src/calls.rs,879,src,untouched,0,,calls group
-contract/types/src/checks.rs,1500,src,untouched,0,,checks group
-contract/types/src/checks/list_maximum_tests.rs,29,test,untouched,0,,checks group
-contract/types/src/checks/midi.rs,146,src,untouched,0,,checks group
-contract/types/src/checks/observe.rs,49,src,untouched,0,,checks group
-contract/types/src/checks/open_url.rs,25,src,untouched,0,,checks group
-contract/types/src/checks/permission.rs,31,src,untouched,0,,checks group
-contract/types/src/checks/sounds.rs,355,src,untouched,0,,checks group
-contract/types/src/checks/values.rs,85,src,untouched,0,,checks group
-contract/types/src/closed.rs,630,src,untouched,0,,components group
-contract/types/src/collections.rs,753,src,untouched,0,,collections group
-contract/types/src/collections/bindings.rs,229,src,untouched,0,,collections group
-contract/types/src/component.rs,1443,src,untouched,0,,components group
-contract/types/src/component/derives.rs,286,src,untouched,0,,components group
-contract/types/src/decorations.rs,63,src,untouched,0,,events group
-contract/types/src/each.rs,114,src,untouched,0,,patterns group
-contract/types/src/enums.rs,295,src,untouched,0,,algebra group
-contract/types/src/failure.rs,100,src,untouched,0,,events group
 contract/types/src/frame.rs,50,src,complete,3,lead/frame.lsrk,K owns ordered bindings and first-match index. Rust lends payloads and storage.
-contract/types/src/frame_commands.rs,75,src,untouched,0,,events group
 contract/types/src/frames.rs,55,src,complete,3,lead/frames.lsrk lead/frame.lsrk,Four K frame constructors and record field selection. Rust retains the enclosing Scope and Shapes.
-contract/types/src/geometry.rs,102,src,untouched,0,,events group
-contract/types/src/held.rs,89,src,untouched,0,,algebra group
-contract/types/src/holes.rs,1440,src,untouched,0,,holes group
-contract/types/src/ids.rs,270,src,untouched,0,,algebra group
-contract/types/src/injects.rs,665,src,untouched,0,,patterns group
-contract/types/src/lib.rs,1497,src,untouched,0,,driver group
-contract/types/src/list_maximum.rs,199,src,untouched,0,,algebra group
-contract/types/src/lists.rs,654,src,untouched,0,,algebra group
 contract/types/src/literals.rs,129,src,complete,3,lead/literals.lsrk,Style and digit checks plus scalar edit distance and currency diagnostics.
-contract/types/src/match_arms.rs,858,src,untouched,0,,patterns group
-contract/types/src/media.rs,112,src,untouched,0,,events group
-contract/types/src/mutations.rs,40,src,untouched,0,,events group
-contract/types/src/owned.rs,40,src,untouched,0,,patterns group
-contract/types/src/pages.rs,126,src,untouched,0,,events group
-contract/types/src/payload.rs,445,src,untouched,0,,events group
-contract/types/src/persist.rs,131,src,untouched,0,,patterns group
-contract/types/src/placeholder.rs,244,src,untouched,0,,lead group
-contract/types/src/posts.rs,132,src,untouched,0,,calls group
-contract/types/src/properties.rs,264,src,untouched,0,,patterns group
-contract/types/src/records.rs,571,src,untouched,0,,lead group
-contract/types/src/refinements/domain.rs,390,src,untouched,0,,facts group
-contract/types/src/refinements/eval.rs,607,src,untouched,0,,facts group
-contract/types/src/refinements/mod.rs,1080,src,untouched,0,,facts group
-contract/types/src/routes.rs,1416,src,untouched,0,,routes group
-contract/types/src/routes_guards.rs,208,src,untouched,0,,routes group
-contract/types/src/routes_pages.rs,136,src,untouched,0,,routes group
-contract/types/src/scope_tests.rs,732,test,untouched,0,,driver group. Four frame fixtures harvested. Full file replay outstanding.
-contract/types/src/selection.rs,550,src,untouched,0,,events group
-contract/types/src/shadows.rs,59,src,untouched,0,,lead group
+contract/types/src/placeholder.rs,244,src,complete,3,lead/placeholder.lsrk,Explicit stacks build zeros and nested overrides. Tag declarations and Ty display remain external.
+contract/types/src/records.rs,571,src,complete,3,lead/records.lsrk lead/frame.lsrk,K owns index and work counts plus constructor and update decisions and nominal suggestions. Rust retains borrowed Ty values and child checks.
+contract/types/src/shadows.rs,59,src,complete,3,lead/shadows.lsrk,Ordered first declarations and shadow notes over public Shapes transport.
 contract/types/src/sink.rs,59,src,complete,3,lead/sink.lsrk,Ordered publication and suppression over caller loans. Enclosing passes still edit errors directly.
-contract/types/src/static_data.rs,1446,src,untouched,0,,data group
-contract/types/src/strings.rs,146,src,untouched,0,,lead group
+contract/types/src/strings.rs,146,src,complete,3,lead/strings.lsrk,Locale and translation checking with ordered type requests and the shared Plan scanner.
 contract/types/src/surface_arguments.rs,30,src,complete,3,lead/surface_arguments.lsrk,Sorted instance and span keys with sticky conflicts and borrowed results.
-contract/types/src/tagged_enums.rs,232,src,untouched,0,,algebra group
-contract/types/src/tasks.rs,160,src,untouched,0,,calls group
-contract/types/src/tasks/sequences.rs,213,src,untouched,0,,calls group
 contract/types/src/url.rs,292,src,complete,3,lead/url.lsrk,All URL calls bypassed in contract-types and contract-lower.
-contract/types/src/uses.rs,567,src,untouched,0,,components group
-contract/types/src/vnext.rs,1026,src,untouched,0,,holes group
-contract/types/tests/origin_collections.rs,1009,test,untouched,0,,collections group
-contract/types/tests/origin_row_fields.rs,103,test,untouched,0,,collections group
-contract/types/tests/pages.rs,114,test,untouched,0,,driver group

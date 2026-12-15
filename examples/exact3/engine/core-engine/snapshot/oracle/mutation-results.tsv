@@ -1,0 +1,89 @@
+file	line	class	was	became	result	source
+index.lsrk	11	1	or	and	refused	if tag>4 or parent>nodes or arm>arms: return 4294967295
+index.lsrk	11	1	>	>=	refused	if tag>4 or parent>nodes or arm>arms: return 4294967295
+index.lsrk	11	1	tag>4 or parent>nodes or arm>arms	false	refused	if tag>4 or parent>nodes or arm>arms: return 4294967295
+index.lsrk	12	1	tag==4	true	refused	if tag==4:
+index.lsrk	13	1	==	!=	refused	if arm==0 or (flags&1)==0: return 4294967294
+index.lsrk	15	1	tag==1 and (flags&1)!=0	true	refused	if tag==1 and (flags&1)!=0: return 4294967294
+index.lsrk	15	1	==	!=	refused	if tag==1 and (flags&1)!=0: return 4294967294
+index.lsrk	15	1	!=	==	refused	if tag==1 and (flags&1)!=0: return 4294967294
+index.lsrk	15	1	and	or	refused	if tag==1 and (flags&1)!=0: return 4294967294
+index.lsrk	16	1	!=	==	refused	if parent!=0: return parent
+index.lsrk	16	1	parent!=0	false	refused	if parent!=0: return parent
+index.lsrk	17	1	arm!=0	true	refused	if arm!=0: return nodes+arm
+index.lsrk	17	1	!=	==	refused	if arm!=0: return nodes+arm
+index.lsrk	17	1	arm!=0	false	refused	if arm!=0: return nodes+arm
+index.lsrk	24	1	as_u64(nodes)+as_u64(arms)*2+2>4294967294	false	refused	if as_u64(nodes)+as_u64(arms)*2+2>4294967294: return 2
+index.lsrk	24	1	>	>=	refused	if as_u64(nodes)+as_u64(arms)*2+2>4294967294: return 2
+index.lsrk	24	1	as_u64(nodes)+as_u64(arms)*2+2>4294967294	true	refused	if as_u64(nodes)+as_u64(arms)*2+2>4294967294: return 2
+index.lsrk	27	1	<	<=	refused	if offsets.len<=end or each.len<nodes or ids.len<count: return 1
+index.lsrk	27	1	<	<=	refused	if offsets.len<=end or each.len<nodes or ids.len<count: return 1
+index.lsrk	27	1	or	and	refused	if offsets.len<=end or each.len<nodes or ids.len<count: return 1
+index.lsrk	27	1	or	and	refused	if offsets.len<=end or each.len<nodes or ids.len<count: return 1
+index.lsrk	27	1	offsets.len<=end or each.len<nodes or ids.len<count	false	refused	if offsets.len<=end or each.len<nodes or ids.len<count: return 1
+index.lsrk	29	1	<	<=	refused	for i in 0..<nodes: each[i]=0
+index.lsrk	30	1	<	<=	refused	for i in 0..<count:
+index.lsrk	33	1	==	!=	refused	if b==4294967295: return 2
+index.lsrk	33	1	b==4294967295	true	refused	if b==4294967295: return 2
+index.lsrk	34	1	==	!=	refused	if b==4294967294: continue
+index.lsrk	34	1	b==4294967294	true	refused	if b==4294967294: continue
+index.lsrk	37	1	and	or	refused	if rows[at]==1 and parent!=0 and (rows[at+5]&2)!=0:
+index.lsrk	37	1	rows[at]==1 and parent!=0 and (rows[at+5]&2)!=0	false	refused	if rows[at]==1 and parent!=0 and (rows[at+5]&2)!=0:
+index.lsrk	37	1	!=	==	refused	if rows[at]==1 and parent!=0 and (rows[at+5]&2)!=0:
+index.lsrk	39	1	id==4294967295	true	refused	if id==4294967295: return 2
+index.lsrk	39	1	==	!=	refused	if id==4294967295: return 2
+index.lsrk	41	1	<	<=	refused	for b in 0..<end: offsets[b+1]=offsets[b+1]+offsets[b]
+index.lsrk	45	1	>	>=	refused	while left>0:
+index.lsrk	48	1	bucket>=end	true	refused	if bucket>=end: continue
+index.lsrk	48	1	bucket>=end	false	refused	if bucket>=end: continue
+index.lsrk	55	1	<	<=	refused	for b in 0..<limit:
+index.lsrk	64	1	<=	<	refused	if rows[prev*6+4]<=order: break
+index.lsrk	64	1	rows[prev*6+4]<=order	true	refused	if rows[prev*6+4]<=order: break
+code.lsrk	12	1	(op>=43 and op<=47) or (op>=50 and op<=53) or op>=56	true	refused	if (op>=43 and op<=47) or (op>=50 and op<=53) or op>=56: return false
+code.lsrk	27	1	<	<=	refused	for pass in 0..<count:
+code.lsrk	53	1	derive>=flags.len or flags[derive]==0	true	refused	if derive>=flags.len or flags[derive]==0: return 5
+code.lsrk	58	1	!=	==	refused	if raw[target]!=33 or raw[target+1]!=24: return 5
+code.lsrk	59	1	!=	==	refused	if suffix==3 and raw[target+2]!=40: return 5
+code.lsrk	61	1	raw[eq]==40	false	refused	if raw[eq]==40: eq=eq-1
+code.lsrk	62	1	raw[eq]!=21 or eq<=16	true	refused	if raw[eq]!=21 or eq<=16: return 5
+code.lsrk	139	1	>	>=	refused	if count>directory.len/4 or used>steps.len/2: return -2
+helpers.lsrk	7	1	or	and	refused	if s[at]<48 or s[at]>57: break
+helpers.lsrk	13	1	>	>=	refused	if s.len>0 and s[0]==100:
+helpers.lsrk	15	1	and	or	refused	if last>1 and last<s.len and s[last]==58: start=last+1
+helpers.lsrk	46	1	prefix==47	false	refused	if prefix==47:
+helpers.lsrk	46	1	==	!=	refused	if prefix==47:
+helpers.lsrk	58	1	>	>=	SURVIVED	if n>as_u64(address.len): return -2
+helpers.lsrk	101	1	not present or not utf8	true	refused	if not present or not utf8: return 0
+helpers.lsrk	103	1	n== -2	false	refused	if n== -2: return 0
+viewport.lsrk	8	1	or	and	refused	if vp.len!=46 or base_validate(names)!=as_u64(names.len): return -2
+viewport.lsrk	18	1	end==names.len	false	refused	if end==names.len: return -2
+viewport.lsrk	22	1	==	!=	refused	if id==PA_FULL: return 0
+viewport.lsrk	26	1	==	!=	refused	else if id==7:
+viewport.lsrk	36	1	next==0	false	refused	if next==0: return 0
+viewport.lsrk	59	1	size!=0	false	refused	if size!=0: return (as_u64(1)<<32)|as_u64(size)
+viewport.lsrk	59	1	!=	==	refused	if size!=0: return (as_u64(1)<<32)|as_u64(size)
+viewport.lsrk	60	1	linked	true	refused	if linked: return 0
+builder.lsrk	10	1	or	and	refused	if at>stack.len or stack.len-at<10: return 1
+builder.lsrk	73	1	stack[top+8]!=0	true	refused	if stack[top+8]!=0:
+builder.lsrk	77	1	>=	>	refused	if used>=frames.len/7: return 1
+builder.lsrk	121	1	check!=0	true	refused	if check!=0: return check
+builder.lsrk	133	1	==	!=	refused	if subject==0: continue
+builder.lsrk	153	1	arm>=directory.len	false	refused	if arm>=directory.len: return 2
+builder.lsrk	161	1	==	!=	refused	else if tag==5:
+builder.lsrk	166	1	==	!=	refused	if frames[link]==3 and frames[link+4]==rows[p+4]:
+harness.lsrk	7	1	not	(removed)	refused	if not mounted: return 2
+harness.lsrk	9	1	refused	false	refused	if refused: return 4
+harness.lsrk	14	1	session and not mounted	true	refused	if session and not mounted: return 3
+harness.lsrk	23	1	and	or	refused	if routes and router_changed: return 8
+harness.lsrk	48	1	or	and	refused	if not session or due>1 or deadline>now:
+harness.lsrk	51	1	==	!=	refused	if state[1]==4294967295: return 1
+harness.lsrk	65	1	n>pending.len	false	refused	if n>pending.len: return 2
+harness.lsrk	75	1	<	<=	refused	for i in 0..<opened.len: pending[n+i]=opened[i]
+snapshot.lsrk	8	1	!=	==	refused	if slots.len%3!=0 or overrides.len%2!=0 or router_plus>n: return 2
+snapshot.lsrk	69	1	text==views[b+3]	true	refused	if text==views[b+3]: text=0
+snapshot.lsrk	120	1	frame>keys.len	false	refused	if frame>keys.len: return -2
+snapshot.lsrk	154	1	loads[p+2]!=0	false	refused	if loads[p+2]!=0: continue
+snapshot.lsrk	156	1	<	<=	refused	if op!=6 and op!=7 and op!=8 and op!=43 and op!=45 and op!=53 and (op<56 or op>60): continue
+snapshot.lsrk	200	1	>	>=	refused	if prev>=frame or tag>3: return -2
+snapshot.lsrk	216	1	bindings[a]==frame and bindings[a+1]==query and bindings[a+2]==key	false	refused	if bindings[a]==frame and bindings[a+1]==query and bindings[a+2]==key:
+snapshot.lsrk	235	1	>=	>	refused	if id>=extra.len or id>=roots.len or id>=constants.len: return 8

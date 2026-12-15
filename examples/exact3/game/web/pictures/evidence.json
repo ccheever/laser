@@ -1,8 +1,10 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
     {
       "command": "$LASER verify port.lsrk --lean --json",
       "exit": 0
@@ -30,6 +32,9 @@
     {
       "command": "cargo test --offline --locked -p exact-game-web-pictures --lib port_oracle::harvest",
       "exit": 0,
+      "cases": [
+        "port_oracle::harvest"
+      ],
       "passed": 1,
       "failed": 0
     },
@@ -39,89 +44,400 @@
     },
     {
       "command": "$LASER test mutant0.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_wp_call1",
+        "test_wp_call3",
+        "test_wp_call4",
+        "test_wp_order10",
+        "test_wp_order11",
+        "test_wp_order1",
+        "test_wp_order6",
+        "test_wp_order3",
+        "test_wp_order4"
+      ]
     },
     {
       "command": "$LASER test mutant1.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_wp_order3"
+      ]
     },
     {
       "command": "$LASER test mutant2.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_wp_order1"
+      ]
     },
     {
       "command": "$LASER test mutant3.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_wp_order6"
+      ]
     },
     {
       "command": "$LASER test mutant4.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_wp_order4"
+      ]
     },
     {
       "command": "$LASER test mutant5.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_wp_call1"
+      ]
     },
     {
       "command": "$LASER test mutant6.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_wp_call2"
+      ]
     },
     {
       "command": "$LASER test mutant7.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_wp_call3",
+        "test_wp_call4",
+        "test_wp_call5"
+      ]
     },
     {
       "command": "$LASER test mutant8.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_wp_wanted1",
+        "test_wp_wanted2",
+        "test_wp_wanted9"
+      ]
     },
     {
       "command": "$LASER test mutant9.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_wp_wanted1",
+        "test_wp_wanted2",
+        "test_wp_wanted9",
+        "test_wp_short",
+        "test_wp_capacity"
+      ]
     },
     {
       "command": "$LASER test mutant10.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_wp_policy",
+        "test_wp_empty"
+      ]
     },
     {
       "command": "$LASER test mutant11.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_wp_policy"
+      ]
     },
     {
       "command": "$LASER test mutant12.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_wp_wanted0",
+        "test_wp_wanted1",
+        "test_wp_wanted2",
+        "test_wp_wanted9",
+        "test_wp_identity"
+      ]
     },
     {
       "command": "$LASER test mutant13.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_wp_identity"
+      ]
     },
     {
       "command": "$LASER test mutant14.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_wp_policy"
+      ]
     },
     {
       "command": "$LASER test mutant15.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_wp_wanted0",
+        "test_wp_wanted1",
+        "test_wp_wanted2",
+        "test_wp_wanted9",
+        "test_wp_short",
+        "test_wp_empty"
+      ]
+    },
+    {
+      "command": "$LASER test mutant16.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_wp_order10"
+      ]
+    },
+    {
+      "command": "$LASER test mutant17.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_wp_order11"
+      ]
+    },
+    {
+      "command": "$LASER test mutant18.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_wp_call1",
+        "test_wp_call2"
+      ]
+    },
+    {
+      "command": "$LASER test mutant19.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_wp_capacity"
+      ]
     },
     {
       "command": "cargo test --offline --locked -p exact-game-web-pictures --no-fail-fast -p exact-game-easel",
       "exit": 0,
+      "cases": [
+        "seeded_a_glyph_pictures_index_taken_at_each_vertex_is_refused",
+        "a_glyph_cell_on_its_pictures_right_edge_draws_from_that_picture",
+        "the_first_frame_shown_holds_all_of_start_on_the_device",
+        "seeded_an_owed_frame_drawn_while_start_arrives_stops_the_window",
+        "a_window_whose_acquire_is_lost_while_start_arrives_draws_once_it_has_arrived",
+        "seeded_a_device_rebuilt_without_its_layers_replayed_loses_the_keeper",
+        "a_window_resized_while_start_arrives_draws_once_it_has_arrived",
+        "a_device_lost_by_the_upload_that_ends_start_is_written_whole_again",
+        "a_rebuilt_device_draws_the_picture_it_drew",
+        "seeded_a_world_shown_once_start_is_copied_shows_part_of_it",
+        "a_held_run_whose_draw_loses_the_device_writes_start_again_and_shows_it_whole",
+        "a_device_lost_once_start_is_written_and_before_its_first_frame_is_written_whole_again",
+        "a_device_lost_on_the_first_draw_is_written_whole_before_a_frame_is_shown",
+        "seeded_a_rebuild_that_leaves_the_gate_open_shows_part_of_start",
+        "keepers_without_a_whole_picture_or_out_of_range_are_refused",
+        "a_keeper_its_settings_do_not_state_is_refused_with_its_fix",
+        "seeded_a_ledger_that_charges_a_kept_picture_once_is_refused",
+        "seeded_a_keeper_admitted_unstated_is_refused",
+        "two_producers_keeping_one_picture_hold_what_the_ledger_counts",
+        "seeded_a_kept_pictures_row_taken_as_an_arrays_is_refused",
+        "a_fifth_glyph_picture_in_one_producer_is_refused_with_its_fix",
+        "a_sprite_of_a_kept_picture_draws_the_placeholder",
+        "seeded_a_tile_drawn_as_an_unchecked_cell_is_refused",
+        "a_second_tile_atlas_is_admitted_and_drawn",
+        "seeded_a_placeholder_sampled_through_the_kept_picture_is_refused",
+        "the_device_holds_one_texture_a_picture_as_the_ledger_counts_it",
+        "seeded_a_producer_registering_an_array_another_keeps_is_refused",
+        "a_picture_two_producers_keep_draws_in_both",
+        "glyph_sets_over_two_pictures_draw_as_from_their_bytes",
+        "the_example_draws_the_same_frame_whichever_producer_is_added_first",
+        "two_glyph_sets_over_one_picture_draw_as_from_their_bytes",
+        "seeded_a_picture_written_into_its_first_producer_alone_is_refused",
+        "a_saved_tile_past_a_sheet_baked_again_smaller_draws_the_placeholder",
+        "a_placeholder_is_reported_where_its_sprite_would_be",
+        "a_frame_past_its_sheet_draws_the_placeholder_and_nothing_panics",
+        "seeded_a_frame_unchecked_draws_another_pictures_texels",
+        "seeded_a_batch_a_binding_is_refused_on_baked_pictures_by_the_report",
+        "overlapping_baked_pictures_report_in_one_order_across_layers_arrays_and_the_atlas",
+        "a_frame_past_its_sheet_draws_the_placeholders_pixels",
+        "seeded_a_batch_a_binding_is_refused_on_baked_pictures_by_the_adapter",
+        "a_tile_atlas_and_a_glyph_set_from_files_draw_as_from_their_bytes",
+        "seeded_a_tile_atlas_and_a_glyph_set_written_nowhere_are_refused",
+        "a_linear_rectangle_sampled_at_its_edge_reads_no_texel_of_its_neighbour",
+        "seeded_a_border_around_the_file_alone_lets_the_neighbour_bleed_in",
+        "overlapping_baked_pictures_draw_in_one_order_across_layers_arrays_and_the_atlas",
+        "pictures_keep_the_producers_a_game_added_and_the_frames_are_the_pages",
+        "a_rebuild_once_start_has_arrived_closes_the_gate_until_the_replay_is_written",
+        "seeded_a_frame_shown_before_start_has_arrived_keeps_the_placeholder",
+        "arrival_is_bounded_a_step_and_an_upload_and_the_first_frame_writes_no_row",
+        "the_keeper_turns_through_the_frames_the_bake_counted",
+        "seeded_a_rebuild_that_leaves_the_gate_open_draws_the_replay_unwritten",
+        "the_first_frame_shown_holds_every_picture_of_start",
+        "a_capsule_across_a_repainted_picture_is_the_same_bytes",
+        "seeded_a_save_loaded_without_its_content_is_refused",
+        "seeded_a_pictures_digest_in_the_world_moves_the_capsule",
+        "seeded_a_pictures_digest_in_the_world_moves_the_hash",
+        "a_repainted_picture_moves_no_hash_and_the_fact_asked_does",
+        "a_windows_save_loads_after_ticks_and_while_start_arrives",
+        "each_hostile_record_is_refused_with_its_code_and_the_game_does_not_start",
+        "seeded_a_digest_not_checked_starts_the_game_on_another_records_bytes",
+        "a_named_rectangle_is_drawn_about_its_stated_pivot",
+        "seeded_every_picture_drawn_about_its_rectangles_pivot_is_refused",
+        "a_whole_picture_and_a_grids_cell_keep_the_centre_they_had",
+        "a_declaration_naming_a_renamed_rectangle_is_refused",
+        "a_rectangles_handle_saves_and_loads_as_its_picture_and_its_key",
+        "a_saved_rectangle_renamed_since_draws_its_placeholder",
+        "child_frames_of_pictures_arrived_and_not",
+        "seeded_a_warning_before_its_picture_has_arrived_is_refused",
+        "a_frame_past_its_sheet_warns_once_naming_its_picture_and_frame",
+        "seeded_a_record_checked_each_step_is_refused_by_its_visits",
+        "arrival_checks_each_record_once_and_its_queue_keeps_one_writes_room"
+      ],
+      "passed": 71,
+      "failed": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-web-pictures --no-fail-fast -p exact-game-easel",
+      "exit": 0,
+      "cases": [
+        "seeded_a_glyph_pictures_index_taken_at_each_vertex_is_refused",
+        "a_glyph_cell_on_its_pictures_right_edge_draws_from_that_picture",
+        "the_first_frame_shown_holds_all_of_start_on_the_device",
+        "a_rebuilt_device_draws_the_picture_it_drew",
+        "seeded_a_device_rebuilt_without_its_layers_replayed_loses_the_keeper",
+        "seeded_an_owed_frame_drawn_while_start_arrives_stops_the_window",
+        "a_window_resized_while_start_arrives_draws_once_it_has_arrived",
+        "a_window_whose_acquire_is_lost_while_start_arrives_draws_once_it_has_arrived",
+        "seeded_a_world_shown_once_start_is_copied_shows_part_of_it",
+        "a_device_lost_by_the_upload_that_ends_start_is_written_whole_again",
+        "a_device_lost_once_start_is_written_and_before_its_first_frame_is_written_whole_again",
+        "a_held_run_whose_draw_loses_the_device_writes_start_again_and_shows_it_whole",
+        "a_device_lost_on_the_first_draw_is_written_whole_before_a_frame_is_shown",
+        "seeded_a_rebuild_that_leaves_the_gate_open_shows_part_of_start",
+        "keepers_without_a_whole_picture_or_out_of_range_are_refused",
+        "a_keeper_its_settings_do_not_state_is_refused_with_its_fix",
+        "seeded_a_keeper_admitted_unstated_is_refused",
+        "seeded_a_ledger_that_charges_a_kept_picture_once_is_refused",
+        "two_producers_keeping_one_picture_hold_what_the_ledger_counts",
+        "a_fifth_glyph_picture_in_one_producer_is_refused_with_its_fix",
+        "seeded_a_kept_pictures_row_taken_as_an_arrays_is_refused",
+        "seeded_a_placeholder_sampled_through_the_kept_picture_is_refused",
+        "seeded_a_tile_drawn_as_an_unchecked_cell_is_refused",
+        "the_device_holds_one_texture_a_picture_as_the_ledger_counts_it",
+        "a_sprite_of_a_kept_picture_draws_the_placeholder",
+        "seeded_a_producer_registering_an_array_another_keeps_is_refused",
+        "a_second_tile_atlas_is_admitted_and_drawn",
+        "a_picture_two_producers_keep_draws_in_both",
+        "the_example_draws_the_same_frame_whichever_producer_is_added_first",
+        "two_glyph_sets_over_one_picture_draw_as_from_their_bytes",
+        "glyph_sets_over_two_pictures_draw_as_from_their_bytes",
+        "seeded_a_picture_written_into_its_first_producer_alone_is_refused",
+        "a_saved_tile_past_a_sheet_baked_again_smaller_draws_the_placeholder",
+        "a_placeholder_is_reported_where_its_sprite_would_be",
+        "overlapping_baked_pictures_report_in_one_order_across_layers_arrays_and_the_atlas",
+        "seeded_a_frame_unchecked_draws_another_pictures_texels",
+        "seeded_a_batch_a_binding_is_refused_on_baked_pictures_by_the_report",
+        "a_frame_past_its_sheet_draws_the_placeholder_and_nothing_panics",
+        "a_frame_past_its_sheet_draws_the_placeholders_pixels",
+        "a_tile_atlas_and_a_glyph_set_from_files_draw_as_from_their_bytes",
+        "seeded_a_tile_atlas_and_a_glyph_set_written_nowhere_are_refused",
+        "seeded_a_batch_a_binding_is_refused_on_baked_pictures_by_the_adapter",
+        "a_linear_rectangle_sampled_at_its_edge_reads_no_texel_of_its_neighbour",
+        "seeded_a_border_around_the_file_alone_lets_the_neighbour_bleed_in",
+        "overlapping_baked_pictures_draw_in_one_order_across_layers_arrays_and_the_atlas",
+        "pictures_keep_the_producers_a_game_added_and_the_frames_are_the_pages",
+        "seeded_a_frame_shown_before_start_has_arrived_keeps_the_placeholder",
+        "the_keeper_turns_through_the_frames_the_bake_counted",
+        "seeded_a_rebuild_that_leaves_the_gate_open_draws_the_replay_unwritten",
+        "a_windows_save_loads_after_ticks_and_while_start_arrives",
+        "arrival_is_bounded_a_step_and_an_upload_and_the_first_frame_writes_no_row",
+        "a_rebuild_once_start_has_arrived_closes_the_gate_until_the_replay_is_written",
+        "seeded_a_pictures_digest_in_the_world_moves_the_hash",
+        "a_repainted_picture_moves_no_hash_and_the_fact_asked_does",
+        "seeded_a_digest_not_checked_starts_the_game_on_another_records_bytes",
+        "seeded_a_save_loaded_without_its_content_is_refused",
+        "seeded_a_pictures_digest_in_the_world_moves_the_capsule",
+        "each_hostile_record_is_refused_with_its_code_and_the_game_does_not_start",
+        "the_first_frame_shown_holds_every_picture_of_start",
+        "a_capsule_across_a_repainted_picture_is_the_same_bytes",
+        "a_whole_picture_and_a_grids_cell_keep_the_centre_they_had",
+        "a_named_rectangle_is_drawn_about_its_stated_pivot",
+        "seeded_every_picture_drawn_about_its_rectangles_pivot_is_refused",
+        "a_declaration_naming_a_renamed_rectangle_is_refused",
+        "a_rectangles_handle_saves_and_loads_as_its_picture_and_its_key",
+        "a_saved_rectangle_renamed_since_draws_its_placeholder",
+        "child_frames_of_pictures_arrived_and_not",
+        "a_frame_past_its_sheet_warns_once_naming_its_picture_and_frame",
+        "seeded_a_warning_before_its_picture_has_arrived_is_refused",
+        "seeded_a_record_checked_each_step_is_refused_by_its_visits",
+        "arrival_checks_each_record_once_and_its_queue_keeps_one_writes_room"
+      ],
       "passed": 71,
       "failed": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-game-web-pictures --lib port_oracle::harvest",
       "exit": 0,
+      "cases": [
+        "port_oracle::harvest"
+      ],
       "passed": 1,
       "failed": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -c native/port.c -o web.o",
+      "exit": 0
+    },
+    {
+      "command": "llvm-ar rcs libweb.a web.o",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-game-easel --release --target wasm32-unknown-unknown --lib --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-game-easel --release --target wasm32-unknown-unknown --lib --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "node $ROOT/oracle/shell.mjs",
+      "exit": 0
     }
   ],
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "k_sha256": "af3b848acd20aac111cff58ce1e550a9e98a8b95c2bc3c5adbc686c5c8d853b1",
   "lean": {
     "approved": 3,
     "residual": 3
   },
-  "three_arm_tests": 23,
-  "refused_mutations": 16,
+  "vectors_sha256": "2b4695950d2d97f03a193fdedd31d67cfe179c1257795865d3b210e2b53234ca",
+  "three_arm_tests": 26,
+  "refused_mutations": 20,
   "integrated": {
     "dependent": "exact-game-easel",
+    "reference": 71,
     "passed": 71
+  },
+  "web": {
+    "facts": "3882443041642268763",
+    "arrived": 1,
+    "calls": [
+      [
+        "shelve",
+        1,
+        "004530313030"
+      ],
+      [
+        "record",
+        1,
+        "004530313734"
+      ],
+      [
+        "absent",
+        1,
+        "004530313734"
+      ],
+      [
+        "upload",
+        1,
+        "004530313030"
+      ]
+    ]
   }
 }

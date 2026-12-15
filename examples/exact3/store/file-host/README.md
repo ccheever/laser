@@ -66,20 +66,28 @@ or host effect. The crate targets Unix.
 K now selects numbered fault positions and refusals, computes the
 torn prefix, classifies names and accounts for observed work. It advances
 seeded identity words, latches the first failure and issues the ordered
-publication requests in [core/NOTES.md](core/NOTES.md). Rust still owns
-the trace vectors, file model callbacks, temporary path storage, raw
-host calls, individual transfer loops, error text and the surrounding
-store and disk. The native names and fault files are partial.
+publication requests in [core/NOTES.md](core/NOTES.md). K also derives
+the staging name and parent directory from raw Unix paths. K handles
+interrupted, short and zero-length positioned writes. It decides when
+optional work may start,
+which created names remain after a rename or unlink, and how many bytes
+and operations to charge even on failure.
 
-The 557 lines of core K use the frozen 349-line shared schema.
+For numbered faults K rebuilds the file images from a history of calls
+and computes the last reply. The adapter compares every callback with
+an independent Rust model and returns K's answer. Rust owns the trace
+vectors, test schedules, temporary paths, host calls, error text and the
+surrounding store and disk. The native names and fault files are partial.
+
+The 806 lines of core K use the frozen 349-line shared schema.
 Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust observer, oracle and benchmark | 834 |
-| Rust adapter and constant exporter | 525 |
-| K replay decoder and tests | 218 |
-| Python capture, replay, integration, measurement and runner | 661 |
+| Rust observer, oracle and benchmark | 1,224 |
+| Rust adapter and constant exporter | 792 |
+| K replay decoder and tests | 505 |
+| Python capture, replay, integration, measurement and runner | 788 |
 | Darwin compiler driver | 8 |
 | Shell entry points | 23 |
 
@@ -88,7 +96,9 @@ Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 [GROUPS.tsv](GROUPS.tsv) is the launch order. Core includes the former A
 and B groups. Start each subsequent group on the shared types and loans
 in PLAN.md. Run checks in the group directory and commit that group's
-own coverage. Read [LEAD-NOTES.md](LEAD-NOTES.md) for merge decisions.
+own coverage. The root ledger covers core and keeps placeholders for
+paths still waiting for their group's ledger. The combined check reads
+the union of these files. Read [LEAD-NOTES.md](LEAD-NOTES.md) for merge decisions.
 The root check validates all paths, compiles the shared schema import
 probe, verifies and builds the joined production source, then runs the
 available group scripts in dependency order. Other writers' checks run
@@ -101,7 +111,9 @@ In this lane source the lane environment and run these commands here.
 In another checkout set LASER and LASER_LEAN_CHECK to the pinned tools,
 LASER_CACHE_DIR and CARGO_TARGET_DIR to writable scratch directories and
 RUST_TREE to the pinned Exact3 root. LASER_PIN can supply the compiler
-revision when the coordinator’s compiler-pin file is unavailable. The driver records the binary digest and checks rustc against rust-toolchain.toml. Cargo needs the registry packages in oracle/Cargo.lock cached
+revision when the coordinator’s compiler-pin file is unavailable. The
+driver records the binary digest and checks rustc against rust-toolchain.toml.
+Cargo needs the registry packages in oracle/Cargo.lock cached
 under CARGO_HOME. The driver uses Python 3, rustc, Cargo and a native
 toolchain. On macOS it also uses xcrun for the system linker.
 
@@ -123,7 +135,7 @@ pool.rs and selected methods of fault.rs and native/names.rs. See
 
 ## Additional mutation audit
 
-Run the following once for each file in core/join.txt from this directory.
+Run the following once for each local file in core/join.txt from this directory.
 The mutation command replays the committed Rust fixtures and boundary
 vectors and the private-state checks on all three arms in an isolated copy.
 

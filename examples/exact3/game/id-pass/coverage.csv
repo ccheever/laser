@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/id-pass/src/buffer.rs,363,src,complete,3,types.lsrk buffer.lsrk table.lsrk encoding.lsrk,"K requests seen and rejected slots, scans typed readbacks, resolves owners, sorts counts and returns visibility payloads. Host lends report and result buffers."
-game/id-pass/src/encoding.rs,88,src,complete,3,types.lsrk encoding.lsrk,K returns tagged errors with producer and format indices and static geometry text. The facade marshals Rust enums.
-game/id-pass/src/geometry.rs,833,src,partial,2,geometry.lsrk gpu_frame.lsrk,Validation and rasterization in K. Device descriptor emission still Rust
-game/id-pass/src/gpu_frame.rs,58,src,complete,3,gpu_frame.lsrk types.lsrk,K builds the full readback wire frame. Device encode and decode only marshal the loans
-game/id-pass/src/lib.rs,23,src,untouched,0,,Module declarations and reexports only. Original Rust facade
-game/id-pass/src/table.rs,108,src,complete,3,types.lsrk table.lsrk encoding.lsrk,"K controls committed prefixes, producer bytes, owner keys, cursor updates and predicate completions. Rust backs the loans and borrowed IdRecord views."
-game/id-pass/tests/geometry.rs,333,test,replayed,3,oracle/adapter/run.py,4 native cases observed calling K in the mixed overlay. See evidence.json
-game/id-pass/tests/id_pass.rs,373,test,replayed,3,oracle/adapter/run.py,4 native cases observed calling K in the mixed overlay. See evidence.json
+game/id-pass/src/buffer.rs,362,src,complete,3,types.lsrk buffer.lsrk table.lsrk encoding.lsrk,"K requests seen and rejected slots, scans typed readbacks, resolves owners, sorts counts and returns visibility payloads. Host lends report and result buffers."
+game/id-pass/src/encoding.rs,87,src,complete,3,types.lsrk encoding.lsrk,K returns tagged errors with producer and format indices and static geometry text. The facade marshals Rust enums.
+game/id-pass/src/geometry.rs,832,src,complete,3,geometry.lsrk scene.lsrk descriptors.lsrk gpu_frame.lsrk buffer.lsrk,"K builds wire v5 GPU commands and all upload bytes, selects target draws, validates, rasterizes and audits. Device decode materializes the typed result."
+game/id-pass/src/gpu_frame.rs,57,src,complete,3,gpu_frame.lsrk types.lsrk,K builds the full readback wire frame. Device encode and decode only marshal the loans
+game/id-pass/src/lib.rs,22,src,adapter,3,oracle/adapter/facade.rs,Only reexports. The forwarding facade checks all original exported names against the five K-backed modules.
+game/id-pass/src/table.rs,107,src,complete,3,types.lsrk table.lsrk encoding.lsrk,"K controls committed prefixes, producer bytes, owner keys, cursor updates and predicate completions. Rust backs the loans and borrowed IdRecord views."
+game/id-pass/tests/geometry.rs,332,test,replayed,3,oracle/adapter/run.py,4 native cases observed calling K in the mixed overlay. See evidence.json
+game/id-pass/tests/id_pass.rs,372,test,replayed,3,oracle/adapter/run.py,4 native cases observed calling K in the mixed overlay. See evidence.json

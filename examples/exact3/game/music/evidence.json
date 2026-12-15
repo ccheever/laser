@@ -1,6 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "Darwin 27.2.0 arm64",
   "crate": "exact-game-music",
   "command": "bash check.sh",
@@ -13,16 +14,16 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 422,
-        "residual": 77,
-        "total": 499,
-        "functions": 81
+        "approved": 427,
+        "residual": 78,
+        "total": 505,
+        "functions": 83
       },
-      "wasm_checks": 14,
+      "wasm_checks": 15,
       "wasm_lean": {
-        "approved": 455,
-        "total": 536,
-        "residual": 81
+        "approved": 460,
+        "total": 542,
+        "residual": 82
       },
       "wasm_scope": "Bounded codec, queue and session. Dynamic arena ownership is native only."
     },
@@ -32,26 +33,31 @@
         "python3 oracle/replay.py",
         "laser test --target=native64",
         "python3 oracle/mutate.py",
-        "rustc -O oracle/main.rs && oracle"
+        "rustc -O oracle/main.rs && oracle",
+        "laser test boundaries.lsrk --target=native64"
       ],
       "harvest_checks": 5,
-      "three_arm_tests": 16,
-      "runtime_mutations_rejected": 11,
+      "three_arm_tests": 17,
+      "runtime_mutations_rejected": 12,
       "native_comparisons": [
         "100000 tick intervals matched",
         "24 full tracks, 1200 header probes and 7 invalid metadata inputs matched",
         "5120 queue operations matched",
         "2400 scheduler ticks and mixes matched"
-      ]
+      ],
+      "additional_boundary_tests": 12,
+      "total_three_arm_tests_excluding_controls": 29
     },
     "3": {
       "commands": [
         "bash oracle/integrate.sh",
-        "cargo test --release --offline --locked -p exact-game-music -p exact-game-audio-player --features music"
+        "cargo test --release --offline --locked -p exact-game-music -p exact-game-audio-player --features music",
+        "cargo test --release --locked --offline -p exact-game-music --test port_refusals"
       ],
-      "passed": 30,
+      "passed": 34,
       "music": 4,
       "audio_player": 26,
+      "supplementary_refusals": 4,
       "adapter": "oracle/adapter/lib.rs"
     }
   }

@@ -1,0 +1,21 @@
+file	line	was	became	reason
+base/reduce.lsrk	35	>	>=	At equality both operands are identical u64 values. Assigning winner to larger leaves the maximum unchanged.
+base/reduce.lsrk	37	<	<=	At equality larger already equals tied. Assigning it again leaves the minimum unchanged.
+base/component.lsrk	12	reader.code==0	true	The first read can only fail with fewer than four bytes. Its position stays zero. Repeating that four-byte read returns the same zero, code and offset.
+base/column_stats.lsrk	125	result==GS_NONE	false	GS_NONE exceeds 255. Any subsequent touch immediately returns GS_NONE without editing the counters. The loop therefore returns the same error and state.
+base/page/layout.lsrk	10	<	<=	When the alignment already equals eight the extra assignment writes eight.
+base/page/layout.lsrk	12	>	>=	When alignment and offset agree, copying one into the other preserves the offset.
+base/page/table.lsrk	13	>=	>	When start equals rows, first equals limit so the scan is empty and returns GS_NONE for either supported size.
+base/page/table.lsrk	84	pages>cap and pages>layout	false	This arm requires plan[2] at most one. Multiplication by layout yields zero or layout, so pages cannot exceed layout.
+base/page/table.lsrk	84	>	>=	Changing the cap comparison cannot change the false second conjunct. A separate test sets pages equal to layout above cap to guard the second comparison.
+base/ties.lsrk	34	<	<=	Both internal callers pass the index to ties.at, which still requires it to be strictly less than the length. No new index can be read.
+base/page/decode.lsrk	22	<	<=	When count equals the available capacity the extra assignment copies the same value.
+base/page/decode.lsrk	37	>=	>	For row equal to rows the count is either zero or greater than the zero rows left. Both cases are already refused.
+store/allocator.lsrk	24	<	<=	Valid callers despawn only a live entity strictly below the length. The precondition contributes no new behavior on that domain.
+store/allocator.lsrk	25	<	<=	A valid despawn always has at least one occupied entity. A fully free allocator is outside the input domain.
+store/allocator.lsrk	32	<	<=	At equality lowest already equals the index assigned.
+save/staged.lsrk	8	>	>=	At equality reused already equals count. The additional assignment leaves both returned lengths unchanged.
+holds/stack.lsrk	120	>	>=	When the cursor already equals stack length the additional assignment leaves it unchanged.
+holds/refusal.lsrk	49	n==GS_NONE	false	Every remaining operation is gd_copy. Starting at GS_NONE leaves no writable byte and returns the same sentinel on each call.
+holds/refusal.lsrk	77	code==485	true	Invalid codes have returned. Any other accepted code overwrites the same one-byte tag and five-byte field at offset zero. On short buffers both attempts write at most the same tag.
+paged/cursor.lsrk	12	>	>=	At the exact page boundary count and len minus start already agree. Reassigning count has no effect.

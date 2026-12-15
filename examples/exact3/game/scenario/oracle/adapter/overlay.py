@@ -18,9 +18,16 @@ def overlay(src):
         let start=sim.tick().0;
         let mut next=[0];
         let mut samples=Vec::new();
-        while scenario_k::sc_sample(start,samples.len() as u64,ticks,&mut next).unwrap(){
-            sim.step(1);
-            samples.push((Tick(next[0]),probe(&sim.world())));
+        let limit=(isize::MAX as usize/std::mem::size_of::<(Tick,f32)>()) as u64;
+        loop{
+            match scenario_k::sc_capture(start,samples.len() as u64,ticks,limit,&mut next).unwrap(){
+                0=>break,
+                1=>{sim.step(1);samples.push((Tick(next[0]),probe(&sim.world())));}
+                2=>panic!("capacity overflow"),
+                3=>panic!("trace length exceeds the K index range"),
+                4=>{sim.step(1);let _=probe(&sim.world());panic!("attempt to add with overflow");}
+                _=>unreachable!()
+            }
         }
         let bits=samples.iter().map(|x|x.1.to_bits()).collect::<Vec<_>>();
         let mut summary=[0;3];
@@ -32,7 +39,7 @@ def overlay(src):
     code=body(code,'pub fn sweep_forks<P:',"""
     Ok(ranked(worker(||Ok(base.open()),candidates,0,1,horizon_ticks,budget,target,apply_edit,probe)?))""")
     code=body(code,'pub fn sweep_forks_parallel<G:',"""
-    let count=scenario_k::sc_workers(candidates.len().try_into().unwrap(),threads.min(u32::MAX as usize) as u32).unwrap() as usize;
+    let count=scenario_k::sc_workers(u32::try_from(candidates.len()).map_err(|_|"candidate count exceeds the K index range")?,threads as u64).unwrap() as usize;
     let workers=std::thread::scope(|s|{
         let handles=(0..count).map(|first|s.spawn(move ||worker(
             ||snapshot.open::<G>().map_err(|e|e.to_string()),candidates,first,count,horizon_ticks,
@@ -75,7 +82,7 @@ def overlay(src):
     code=code[:code.index('fn write_line(')]+code[code.index('pub(crate) fn joined'):]
     code=code[:code.index('impl Status {')]+code[code.index('/// One line and what'):]
     from adapter.report import report
-    p.write_text(report(code,body)+'\n'+Path('oracle/frame.rs').read_text().replace('exact_game_scenario::','crate::'))
+    p.write_text(report(code,body)+'\n'+(here/'frame.rs').read_text())
     p=src/'drive.rs'
     code=p.read_text()
     code=body(code,'pub fn named(name:', '''
@@ -112,7 +119,10 @@ def overlay(src):
         finished+=1;
     }""")
     code=body(code,'fn continue_drive(', (here/'drive.rs').read_text())
-    p.write_text(code[:code.index('fn enqueue(')]+(here/'drive_message.rs').read_text())
+    code=code.replace('data::decode(bytes).map_err(|error| error.to_string())?', 'decode_drive(bytes)?')
+    code=code.replace('data::decode::<Drive>(bytes).map_err(|e|e.to_string())?', 'decode_drive(bytes)?')
+    assert code.count('decode_drive(bytes)?')==2
+    p.write_text(code[:code.index('fn enqueue(')]+(here/'drive_message.rs').read_text()+(here/'decode.rs').read_text())
 
 def integrated(s,r,run,ev):
     dest=workspace(s/'adapter',r.parents[1])
@@ -134,8 +144,9 @@ def integrated(s,r,run,ev):
     from adapter.census import traced,tally
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name=scenario_k',
         traced(s),'-L',s,'-lstatic=sc','-o',s/'libscenario_k.rlib',cwd=dest)
-    env=dict(os.environ,CARGO_TARGET_DIR=str(s/'integrated-target'),RUSTFLAGS=f'-Ldependency={s} --extern scenario_k={s}/libscenario_k.rlib',
-             RUSTDOCFLAGS=f'-Ldependency={s} --extern scenario_k={s}/libscenario_k.rlib',CARGO_PROFILE_DEV_DEBUG='0')
+    flags='\x1f'.join([f'-Ldependency={s}','--extern',f'scenario_k={s}/libscenario_k.rlib'])
+    env=dict(os.environ,CARGO_TARGET_DIR=str(s/'integrated-target'),CARGO_ENCODED_RUSTFLAGS=flags,
+             CARGO_ENCODED_RUSTDOCFLAGS=flags,CARGO_PROFILE_DEV_DEBUG='0')
     counts={}
     census={}
     bindings={}

@@ -28,6 +28,8 @@ fn gc_events_read_anchors(src: Slice[u8], edit r: GcEventsReader, slots: bool) -
 	a.end_pos=r.pos
 	if not slots or r.pos==src.len: return a
 	let m=gc_events_count(src:, edit r:)
+	// An explicit empty extension is absent from the canonical form.
+	if m==0: return a
 	a.slots=m
 	a.first=r.pos
 	var prev: u64=0
