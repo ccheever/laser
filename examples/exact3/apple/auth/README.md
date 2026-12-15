@@ -45,12 +45,13 @@ end-to-end performance.
 
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, K_PIN, EXACT3_PIN, RUSTUP_TOOLCHAIN and RUST_TREE
-pointing to the pinned tools and reference. When working in the lane,
-source its environment first and the driver defaults to the lane's
-disposable Rust copy. The runner stages copies in
-`$CARGO_TARGET_DIR/apple_auth` (called WORK in evidence), keeps compiled
-bindings there and compares regenerated Rust answers with committed K
-calls. `./check.sh bench` prints raw pairs without changing evidence.
+pointing to the pinned tools and reference. Use an absolute RUST_TREE
+and writable cache and target directories outside the checkout. The
+runner stages copies under `$CARGO_TARGET_DIR/apple_auth` (WORK in
+the log), keeps compiled bindings there and compares regenerated Rust
+answers with committed K calls. A successful run atomically writes
+`$CARGO_TARGET_DIR/apple_auth/evidence.json`. The checked-in evidence
+is a snapshot. No step rewrites the checkout. `./check.sh bench` prints raw pairs without changing evidence.
 
 ## Host protocol
 
@@ -95,7 +96,9 @@ host never dereferences an empty result and keeps a guard for unwinding.
 
 ## Verification and scope
 
-The release build has no Rust source input. To assemble just the K
+Run `env -u RUST_TREE ./check.sh k` to verify and build the native
+library and wasm32 module without a reference checkout. This writes
+`k-only.json` in WORK. The release build has no Rust source input. To assemble just the K
 library, run the following from this directory with a writable TMPDIR.
 
 ```sh
@@ -121,7 +124,7 @@ For the separate automatic mutation sample, run
 after the normal check. The [sample](oracle/mutation-results.tsv) uses
 seed 1, twelve faults in security.lsrk and eight per other implementation.
 The focused runner removes unused declarations and duplicate calls.
-The full replay and 45 named mutations in check.sh use the
+The full replay and 48 named mutations in check.sh use the
 assembled providers. A negative test binary also skips individual K
 bindings at runtime and must fail selected tests. A shared provider is
 copied byte for byte. The compiler input normalizes indentation and
@@ -129,11 +132,11 @@ includes only the configuration prefix needed from OAuth.
 
 ## Scaffolding
 
-Local K accounts for 317 lines in five implementation files.
-The Rust oracle has 658 lines for vectors, 224 for generated comparisons
-and 79 for the benchmark. The Rust adapter has 685 handwritten lines
+Local K accounts for 328 lines in five implementation files.
+The Rust oracle has 670 lines for vectors, 224 for generated comparisons
+and 79 for the benchmark. The Rust adapter has 756 handwritten lines
 plus 98 reference lines for native interop. These exclude the unchanged
 tests, generated Rust bindings and the five-line Cargo link script.
-Staging and checks use 425 Python lines, 10 JavaScript lines, 8 shell
-lines and 263 K lines of helpers and private probes. The 1,280 lines in
+Staging and checks use 478 Python lines, 10 JavaScript lines, 12 shell
+lines and 292 K lines of helpers and private probes. The 1,302 lines in
 oracle/vectors.lsrk are generated calls. None count as ported source.
