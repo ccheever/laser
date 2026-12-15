@@ -64,7 +64,7 @@ engine/core/src/vm/dispatch.rs,152,untouched,,,G vm
 engine/core/src/vm/layout.rs,280,untouched,,,G vm
 engine/core/src/vm/loader.rs,100,untouched,,,G vm
 engine/core/src/window.rs,239,untouched,,,M session
-engine/core/src/window2d.rs,187,partial,lead/window2d.lsrk,oracle/check.sh,A bounds only. Rust owns realization and deltas.
+engine/core/src/window2d.rs,187,partial,lead/window2d.lsrk lead/window_storage.lsrk,oracle/check.sh,A owns realization and deltas. Unbounded Wasm storage and retained deltas outstanding.
 engine/core/tests/columns.rs,310,untouched,,,I fields
 engine/core/tests/cost_controls.rs,59,untouched,,,K scene
 engine/core/tests/demand_phases.rs,710,untouched,,,H demand
@@ -92,4 +92,4 @@ engine/core/tests/turn_laws/host.rs,661,untouched,,,O laws
 engine/core/tests/turn_laws/seeded.rs,109,untouched,,,O laws
 engine/core/tests/txn_refusal.rs,436,untouched,,,M session
 engine/core/tests/txn_refusal/support.rs,247,untouched,,,M session
-engine/core/tests/window2d.rs,72,partial,lead/window2d_tests.lsrk,oracle/check.sh,A rejection inputs only. Stateful assertions remain in Rust.
+engine/core/tests/window2d.rs,72,complete,lead/window2d_tests.lsrk,oracle/check.sh,A both tests passed all three arms.

@@ -1,0 +1,55 @@
+fn core_window_reserve(edit words: Arena[u64], count: u32) -> bool:
+	facets no_gc, fuel
+	while words.len<count:
+		if not words.push(0): return false
+	return true
+
+owner CoreWindow2D:
+	state: CoreViewport=CoreViewport(ready: false, total_rows: 0, total_cols: 0, sticky_rows: 0, sticky_cols: 0, r0: 0, r1: 0, c0: 0, c1: 0, height: 0, width: 0, count: 0, version: 0, next_id: 1, entered: 0, left: 0)
+	cells: Arena[u64]=arena_new(0)
+	delta: Arena[u64]=arena_new(0)
+
+	fn open(rows, cols, sticky_rows, sticky_cols: u32) -> u32:
+		facets no_gc
+		return core_view_open(edit w: state, rows:, cols:, sticky_rows:, sticky_cols:)
+
+	fn visible_rows() -> CoreRange:
+		facets no_gc
+		return CoreRange(start: state.r0, end: state.r1)
+
+	fn visible_cols() -> CoreRange:
+		facets no_gc
+		return CoreRange(start: state.c0, end: state.c1)
+
+	fn version() -> u64:
+		facets no_gc
+		return state.version
+
+	fn realized_count() -> u32:
+		facets no_gc
+		return state.count
+
+	fn cell_id(row, col: u32) -> u64:
+		facets no_gc
+		return core_view_cell(w: state, live: cells, row:, col:)
+
+	fn scroll_step(r0, r1, c0, c1: u32) -> u32:
+		facets no_gc, fuel
+		return core_view_step(edit w: state, edit live: cells, edit stage: delta, r0:, r1:, c0:, c1:)
+
+	fn changes() -> CoreWindow2DDelta:
+		facets no_gc
+		return core_view_delta(state)
+
+	// A zero ID marks an invalid index. Coordinates may use all their bits.
+	fn change(index: u32, departed, identity: bool) -> u64:
+		facets no_gc
+		var i=index
+		if departed:
+			if index>=state.left: return 0
+			i+=state.entered
+		else:
+			if index>=state.entered: return 0
+		let at=state.count+i*2
+		if identity: return delta.at(at+1)
+		return delta.at(at)

@@ -109,3 +109,42 @@ owns lib.rs. Keep each joined input under 1,501 lines.
 | M session | 3,891 | `src/lib.rs`, `src/document.rs`, `src/stepped.rs`, `src/window.rs`, `tests/slot_identity.rs`, `tests/txn_refusal.rs`, `tests/txn_refusal/support.rs`, `tests/release_observation/check.rs` |
 | N isolation | 1,547 | `src/sub_arena.rs`, `tests/sub_arena.rs` |
 | O laws | 3,651 | `tests/turn_laws.rs`, `tests/turn_laws/generator.rs`, `tests/turn_laws/host.rs`, `tests/turn_laws/seeded.rs`, `tests/dep_gate.rs` |
+
+## Frozen join contract
+
+The common file is **types.lsrk**, frozen with 80 records and 27 sums.
+Its spellings, field order, status numbers and tag order govern the join.
+Each writer joins this same file once. Keep implementation-private rows
+in their group. No group duplicates or edits a shared type. Cross-owner
+private storage travels as a CoreRoot and is resolved by the owning
+group. Pass immutable batches as CoreSpan plus their arena. Type-only
+rows in coverage are conservative partial work until algorithms land.
+
+- The allocator lends CoreSlotAllocator, Arena[CoreMeta] and
+  Arena[CoreSlotUndo] to slot functions. CoreHeads uses CORE_NO_SLOT.
+  Journal marks capture the prior undo length. F and M restore to that
+  length in reverse and discard preimages on commit. Pooling wide values
+  outside CoreColumnCell preserves its u64 payload.
+- C lends a CoreTypeDesc, CoreFieldDesc sequence and byte storage. L
+  consumes CoreRowSchema and CoreScalar. Receipt and splice edits use
+  their distinct tags. The operation decides which payload fields apply.
+- E and E1 exchange CoreStylePropId, CoreBodyFont, CoreFontStart,
+  CoreTextPresentation and CoreTypographyRows. G passes CoreLayoutDescriptor.
+  J reads a pool root for the style, then sends CoreLayoutDelta through
+  the driver and CoreLayoutOutput plus CoreExtended to K.
+- K publishes CoreTextNode snapshots and CorePublishedRevision roots.
+  M owns CoreSplitSites spans and CoreTimeWrite views. A reader must hold
+  the root for every projection it keeps. N supplies CoreSubArenaId.
+- A keeps the two-axis owner independent of M's one-dimensional window.
+  The two paths only share value types. Action faults keep evaluator
+  payload identity separate from UTF-8 bytes owned by K.
+
+### Parallel evidence
+
+Harvest Rust vectors before implementing new behavior. Keep the unmodified
+tests as the oracle. Each group contributes a deterministic vector writer,
+K replay, mutations and verification commands under its own directory.
+Mark a test replayed only after every case runs through K. Keep the existing
+window test translation. The lead merges rows and the root check.sh
+runs the joined checks. Rung 3 requires the original suite and a real
+dependent through an adapter. No group can claim it from a local driver.
