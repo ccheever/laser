@@ -154,3 +154,13 @@ combined build includes Plan decoding and the new termination pass.
 Please publish the refreshed evidence with the expanded coverage.
 The committed evidence at this merge still describes the 62 limit
 vectors and one mutation.
+
+## groups, attributes and states
+
+At 57ddbe47c with the lead changes, use cl_styles_computed_list
+before cl_styles_sides as described in the
+[computed list interface](styles/README.md#computed-lists). The adapter
+projects the function-body map once. K owns lookup scope, depth, choice
+limits, whitespace, the refusing span and the longhand suggestion.
+All 302 style tests passed on three arms and Wasm. The expanded
+116-file build verified 5,927 of 10,165 sites.
