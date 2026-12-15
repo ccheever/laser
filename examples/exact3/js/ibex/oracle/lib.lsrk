@@ -11,3 +11,12 @@ pub fn test_ibx_settle() -> bool:
 	if ibx_promise(promise: true,state: 1,fulfilled: 1,rejected: 2)!=1: return false
 	if ibx_promise(promise: true,state: 2,fulfilled: 1,rejected: 2)!=2: return false
 	return ibx_promise(promise: true,state: 9,fulfilled: 1,rejected: 2)==3
+
+@export_abi
+pub fn test_ibx_debug_header_boundary() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,76]=fixed_new()
+	bytes[6]=1
+	bytes[48]=64
+	if ibx_ibc_end(bytes.as_slice().take(75))!=0: return false
+	return ibx_ibc_end(bytes.as_slice())==76
