@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 8,638 lines of oracle code include the Rust observers, K replay driver,
+Its 8,950 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -541,3 +541,10 @@ The input carries the original bits including any NaN payload.
 No floating-point calculation creates the compared NaNs. Each
 batch despawns the entities and releases the K pose breaks.
 These native checks are separate from the three-arm counts.
+
+The [dense save replay](oracle/checkpoints/wire.lsrk) builds
+the six column descriptions, allocator, presence spans and
+typed rows from K's live twins. It uses the joined Saves writer
+and Delivery codec for the plain and compressed variants. Both
+targets compare every byte with Rust at the midpoint and end of
+each history. Loading those bytes is still separate.

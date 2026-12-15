@@ -231,6 +231,14 @@ assert len(set(checkpoint_edits)) == len(checkpoint_edits) == 12
 checkpoint_steps = sum(line.startswith('tick ') for path in Path('checkpoints').glob('trace-*-ordinary.txt')
                        for line in path.read_text().splitlines())
 assert checkpoint_steps == 1959
+saves = list(Path('checkpoints').glob('save-*'))
+save_bytes = sum(p.stat().st_size for p in saves)
+assert len(saves) == 16 and save_bytes == 332591
+for log in ('native', 'wasm'):
+    assert f'matched {len(saves)} saves and {save_bytes} bytes' in Path(f'checkpoints/{log}-save.log').read_text()
+wire_edits = [line.split()[1] for line in Path('checkpoints/wire-mutations.log').read_text().splitlines()
+              if line.startswith('rejected ')]
+assert len(set(wire_edits)) == len(wire_edits) == 12
 dense = json.loads(Path('dense/counts.json').read_text())
 dense_tests = re.search(r'(\d+)/(\d+) passed', Path('dense/dense-tests.log').read_text())
 assert dense_tests and dense_tests[1] == dense_tests[2] == '16'
@@ -291,6 +299,7 @@ mutations += [f'map_{name}' for name in map_edits]
 mutations += [f'guard_{name}' for name in guard_edits]
 mutations += [f'cow_{name}' for name in cow_edits]
 mutations += [f'order_{name}' for name in order_edits]
+mutations += [f'wire_{name}' for name in wire_edits]
 mutations += [f'checkpoints_{name}' for name in checkpoint_edits]
 mutations += [f'readers_{name}' for name in reader_edits]
 mutations += [f'interrupt_{name}' for name in interrupt_edits]
@@ -300,7 +309,7 @@ assert tests and tests[1] == tests[2]
 # Include the separate order controls. Keep the per-log counts in the
 # receipt so adding a suite cannot silently change the meaning of the sum.
 native_tests = {}
-for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'order/tests',
+for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'order/tests',
              'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'entities/tests', 'entities/wide', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
              'callbacks/tests', 'capabilities/tests', 'difference/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
              'writes-tests', 'directory-tests'):
@@ -363,6 +372,7 @@ evidence = {
               'order': order, 'order_vectors_sha256': digest('order/trace.bin'),
               'dense': dense, 'dense_sha256': digest('dense/dense.txt'),
               'dense_mutations_wasm': len(dense_edits),
+              'dense_saves': {'files': len(saves), 'bytes': save_bytes, 'mutations_wasm': len(wire_edits)},
               'dense_checkpoints': {'steps': checkpoint_steps, 'mutations_wasm': len(checkpoint_edits),
                                     'cases': Path('checkpoints/cases.txt').read_text().splitlines()},
               'dense_readers': {'layouts': [1, 12, 513, 1600], 'three_arm': [1, 12], 'frames': 160,

@@ -777,3 +777,13 @@ matched the unmodified Rust game. The accepted 336,227 values
 and 524,288 entity slots matched after commit and before reuse.
 This covers the built-in Transform and the four returned errors.
 The separate staging replay retains the out-of-batch panic.
+
+[observed] Joining the [dense column encoder](world/oracle/checkpoints/wire.lsrk)
+with the existing Saves writer and Delivery codec reproduced
+all 332,591 Rust bytes on each target. Four three-arm checks
+passed. The Wasm replay detected 12 seeded edits, including a
+wrong generation stream, an extra Links row and a missing
+compression request. The combined encoder approved 440 of 688
+sites on each target. Extracting the payload loop into its own
+function cleared the initial Lean cutpoint failure in gc_twin_save.
+The case covers the six registered columns of this game.

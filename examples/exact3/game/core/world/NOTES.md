@@ -634,3 +634,10 @@ reads, 125,092 trailing values and 168,044 duplicates. K and the
 Rust game committed the same 524,288 handles and 336,227 Transform
 rows. The staging build approved 76 of 214 sites. Seed and counts
 come from the executable in generated/counts.json.
+
+[observed] Both K targets wrote the same 16 files as the Rust
+dense fixture, including both encodings and both save points
+for four layouts. The comparison covered 332,591 bytes per
+target. Four three-arm checks passed and all 12 changed Wasm
+writers produced different bytes. This focused run does not
+replace the last complete World receipt.

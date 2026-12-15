@@ -60,6 +60,10 @@ if 'dense_checkpoints' in proof['2']:
     changes['tests/dense.rs'] = (paths + ' dense/checkpoints.lsrk oracle/checkpoints/replay.lsrk',
         notes.replace('Repeated save and restore remain Rust.',
                       'Retained checkpoints, restore and repeated hashes. Save round trips remain Rust.'))
+if 'dense_saves' in proof['2']:
+    paths, notes = changes['tests/dense.rs']
+    changes['tests/dense.rs'] = (paths + ' oracle/checkpoints/wire.lsrk',
+        notes.replace('Save round trips remain Rust.', 'K writes both save formats. Rust loads them.'))
 if proof['2'].get('drift_bodies') == 1800:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' body_pages.lsrk oracle/drift/move.lsrk oracle/drift/replay.lsrk',
