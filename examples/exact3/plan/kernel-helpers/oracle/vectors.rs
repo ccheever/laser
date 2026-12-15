@@ -279,10 +279,31 @@ fn scans() {
         r#"{"doors":["mobile"]}"#,
         r#"{"doors":[0,"w\u0065b"]}"#,
         r#"{"doors":["web"],"doors":[]}"#,
+        // Text the grants tape reads but serde_json refuses.
+        r#"{"doors":["web"],}"#,
+        r#"{"doors":["web"],"v":"\ud800"}"#,
+        "{\"doors\":[\"web\"],\"v\":\"\u{1}\"}",
+        r#"{"doors":["web"],"v":01}"#,
+        r#"{"doors":["web"],"v":1e500}"#,
+        r#"{"doors":["web"],"v":1.797693134862315807e308}"#,
+        r#"{"doors":["web"],"v":1.797693134862315808e308}"#,
+        r#"{"doors":["web"],"v":-1797.693134862315808e305}"#,
+        r#"{"doors":["web"],"v":0.0001e312}"#,
+        r#"{"doors":["web"],"v":1e-99999999999}"#,
+        r#"{"doors":["web"],"v":0e99999999999}"#,
     ] {
         let mut b = new();
         b.tool("x", "", [false; 3], "", exact_plan::ActionsId(0), [None; 3]);
         let id = b.str(face);
+        let mut p = b.plan().clone();
+        p.tools[0].face = id;
+        scan(&p);
+    }
+    // serde_json stops at 128 nested arrays and objects.
+    for depth in [126, 127, 128] {
+        let mut b = new();
+        b.tool("x", "", [false; 3], "", exact_plan::ActionsId(0), [None; 3]);
+        let id = b.str(&format!("{{\"v\":{}{}}}", "[".repeat(depth), "]".repeat(depth)));
         let mut p = b.plan().clone();
         p.tools[0].face = id;
         scan(&p);
@@ -642,6 +663,13 @@ fn decoration_cases() {
         r#"{"k":true}"#,
         r#"{"x":[[1,false]]}"#,
         r#"{"b":[],"a":[[0,2]]}"#,
+        // Each malformed row shape.
+        r#"{"a":[[]]}"#,
+        r#"{"a":[[1]]}"#,
+        r#"{"a":[[1,2,3]]}"#,
+        r#"{"a":[[256,1]]}"#,
+        r#"{"a":[[-1,1]]}"#,
+        r#"{"a":[[1.5,1]]}"#,
     ] {
         let (status, names) = match StyleTable::decode(s) {
             Ok(t) => {
@@ -665,7 +693,11 @@ fn decoration_cases() {
     let message=StyleTable::decode(refused).unwrap_err();
     assert!(message.starts_with("decoration styles: WrongKind"));
     emit("styles",refused.as_bytes(),8,b"");
-    for s in ["[]","[1"," [1","\n [","null","true","false","1","-2","-0","1.210","1e3","1e24","1e-8","1e999","\"a\"","\"é😝\"","\"abc\\n\"","\"a\\u0000\"","nulll","bad","0.1a","false]","n", " ","{", "[]xxx","[\"xxx"] {
+    for s in ["[]","[1"," [1","\n [","null","true","false","1","-2","-0","1.210","1e3","1e24","1e-8","1e999","\"a\"","\"é😝\"","\"abc\\n\"","\"a\\u0000\"","nulll","bad","0.1a","false]","n", " ","{", "[]xxx","[\"xxx",
+        // serde_json's own decimal rounding, and integers past u64 and i64.
+        "1.00000000000000011102230246251565404236316680908203125","9007199254740992.9999999999999",
+        "2.2250738585072011e-308","18446744073709551615","18446744073709551616","-9223372036854775808",
+        "-9223372036854775809","123456789012345678901234567890"] {
         let message=StyleTable::decode(s).unwrap_err();
         emit("map_error",s.as_bytes(),0,message.as_bytes());
     }
@@ -864,6 +896,17 @@ fn design_cases() {
         (5, "12rem"),
         (5, "bad"),
         (5, "12px A\u{8}\u{301}\u{200d}B"),
+        // Debug escapes, each toggle point of the escape table and its neighbour.
+        (5, "12px A\"B\\C"),
+        (5, "12px A\tB\rC\nD\0E"),
+        (5, "12px A\u{7e}\u{7f}\u{a0}\u{a1}\u{ac}\u{ad}\u{ae}B"),
+        // Theme size keywords and the largest weight.
+        (5, "-exact-body A"),
+        (5, "-EXACT-x/2 A"),
+        (5, "-apple-system-body A"),
+        (5, "-apple-system A"),
+        (5, "65535 12px A"),
+        (5, "65536 12px A"),
         (6, "  serif  "),
     ] {
         let mut b = PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST, 1);
@@ -934,6 +977,15 @@ fn design_cases() {
         r#"{"kind":"forma-batch","structure":"","design":"","tokens":[]}"#,
         r#"{"kind":"forma-snapshot","structure":"x","design":"a","tokens":[],"scrub":{"id":"a","rev":-1}}"#,
         r#"{"kind":"forma-snapshot","structure":"x","design":"a","tokens":[{"name":"a","value":"b","slices":[null]}]}"#,
+        // Each refusal of the kind and of the four required fields.
+        r#"{"kind":"forma-other","structure":"x","design":"a","tokens":[]}"#,
+        r#"{"kind":1,"structure":"x","design":"a","tokens":[]}"#,
+        r#"{"kind":"forma-snapshot","structure":1,"design":"a","tokens":[]}"#,
+        r#"{"kind":"forma-snapshot","structure":"x","design":null,"tokens":[]}"#,
+        r#"{"kind":"forma-snapshot","structure":"x","design":"a","tokens":{}}"#,
+        r#"{"kind":"forma-batch","structure":"x","design":"a","tokens":[]}"#,
+        r#"{"kind":"forma-batch","structure":"x","base":"b","design":"a","tokens":[]}"#,
+        r#"{"kind":"forma-snapshot","structure":"x","design":"a","tokens":[{"name":"a","value":1,"slices":[]}]}"#,
     ] {
         parse(s);
     }

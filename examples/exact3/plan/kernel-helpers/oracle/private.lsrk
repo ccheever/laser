@@ -50,3 +50,53 @@ pub fn test_kh_private_5() -> bool:
 	var reads: FixedArray[u8,1]=fixed_new()
 	var dst: FixedArray[u8,1]=fixed_new()
 	return kh_wake(p:b"",edit q:q.as_mut_slice(),edit reads:reads.as_mut_slice(),edit dst:dst.as_mut_slice())==KH_NO
+
+// A capability ordinal past the last variant leaves bits unchanged and is absent.
+pub fn test_kh_private_6() -> bool:
+	facets no_gc, fuel
+	let top=as_u64(1)<<36
+	if kh_with_cap(bits:0,cap:36)!=top: return false
+	if kh_with_cap(bits:0,cap:37)!=0: return false
+	if kh_with_cap(bits:5,cap:KH_NO)!=5: return false
+	if not kh_has(bits:top,cap:36): return false
+	if kh_has(bits:as_u64(1)<<37,cap:37): return false
+	return not kh_has(bits:0xffffffffffffffff,cap:KH_NO)
+
+// Icon text that is not UTF-8 is refused before any copy.
+pub fn test_kh_private_7() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	if kh_icon_source(p:b"",id:0,text:b"\xff",edit dst:dst.as_mut_slice())!=KH_NO: return false
+	if kh_icon_source(p:b"",id:0,text:b"\xc3\xa9",edit dst:dst.as_mut_slice())!=2: return false
+	return dst[0]==195 and dst[1]==169
+
+// Each JSON reader needs one byte of strings per input byte and twelve
+// tape cells per input byte plus two. Exactly that much is enough.
+pub fn test_kh_private_8() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u32,816]=fixed_new()
+	var d: FixedArray[u8,66]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let edit_text=b"{\"kind\":\"forma-snapshot\",\"structure\":\"x\",\"design\":\"a\",\"tokens\":[]}"
+	if edit_text.len!=66: return false
+	let n=kh_edit_parse(s:edit_text,edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit dst:dst.as_mut_slice())
+	if n==0 or n==KH_NO: return false
+	if kh_edit_parse(s:edit_text,edit j:j.as_mut_slice(),edit d:d.as_mut_slice().take_mut(65),edit dst:dst.as_mut_slice())!=KH_NO: return false
+	if kh_edit_parse(s:edit_text,edit j:j.as_mut_slice().take_mut(815),edit d:d.as_mut_slice(),edit dst:dst.as_mut_slice())!=KH_NO: return false
+	let spans=b"{\"value\":\"a\",\"spans\":[]}"
+	let r=kh_decode(s:spans,edit j:j.as_mut_slice().take_mut(312),edit d:d.as_mut_slice().take_mut(24),edit dst:dst.as_mut_slice())
+	if (r>>32)!=0 or as_u32(r)==KH_NO: return false
+	if kh_decode(s:spans,edit j:j.as_mut_slice().take_mut(311),edit d:d.as_mut_slice().take_mut(24),edit dst:dst.as_mut_slice())!=as_u64(KH_NO): return false
+	if kh_decode(s:spans,edit j:j.as_mut_slice().take_mut(312),edit d:d.as_mut_slice().take_mut(23),edit dst:dst.as_mut_slice())!=as_u64(KH_NO): return false
+	let table=b"{\"a\":[]}"
+	if kh_style_table(s:table,reply:0,edit j:j.as_mut_slice().take_mut(120),edit d:d.as_mut_slice().take_mut(8))!=0: return false
+	if kh_style_table(s:table,reply:0,edit j:j.as_mut_slice().take_mut(119),edit d:d.as_mut_slice().take_mut(8))!=KH_NO: return false
+	return kh_style_table(s:table,reply:0,edit j:j.as_mut_slice().take_mut(120),edit d:d.as_mut_slice().take_mut(7))==KH_NO
+
+// An invalid scalar inside a Debug string refuses the whole shape.
+pub fn test_kh_private_9() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if kh_debug(s:b"a\xffb",edit dst:dst.as_mut_slice(),pos:0)!=KH_NO: return false
+	if kh_debug(s:b"a\x7f",edit dst:dst.as_mut_slice(),pos:0)!=9: return false
+	return gr_eq(a:dst.as_slice().take(9),b:b"\"a\\u{7f}\"")

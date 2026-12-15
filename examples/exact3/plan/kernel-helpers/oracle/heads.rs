@@ -138,6 +138,23 @@ pub fn all() {
         head("shown"),
     ];
     cases(&rows, &[0], &[], Some(8));
+    // The first tablist names no panel, so the second list's panels count.
+    let rows = [
+        row(N::View, &[1], &[(AccessibilityRole, "tablist")]),
+        row(
+            N::View,
+            &[],
+            &[(AccessibilityRole, "tab"), (AccessibilityControls, "Z")],
+        ),
+        row(N::View, &[3], &[(AccessibilityRole, "tablist")]),
+        row(
+            N::View,
+            &[],
+            &[(AccessibilityRole, "tab"), (AccessibilityControls, "A")],
+        ),
+        row(N::View, &[], &[(AccessibilityRole, "tabpanel"), (Id, "A")]),
+    ];
+    cases(&rows, &[0, 2, 4], &[], None);
     cases(&rows, &[1, 4, 5], &[], Some(9));
 
     for kind in ["modal", "page"] {

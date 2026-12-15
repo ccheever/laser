@@ -97,9 +97,15 @@ pub fn run() {
         };
         let nested = format!("{}{a}{}", "[".repeat(depth), "]".repeat(depth));
         let doors = r.pick(&[r#"["web"]"#, "[]", "null", "[1]", r#"["w\u0065b"]"#, "{}"]);
-        let face = r.damaged(format!(
-            "{{\"doors\":{doors},\"other\":{nested},\"id\":{x}}}"
-        ));
+        // serde_json keeps the last of duplicate keys and decodes escaped keys.
+        let key = r.pick(&["doors", "d\\u006fors", "Doors"]);
+        let later = r.pick(&[r#"["web"]"#, "[]", "null", "[1]", "{}"]);
+        let shape = r.next() % 4;
+        let face = r.damaged(match shape {
+            0 => format!("{{\"{key}\":{doors},\"other\":{nested},\"doors\":{later}}}"),
+            1 => format!("[{{\"doors\":{doors}}}]"),
+            _ => format!("{{\"{key}\":{doors},\"other\":{nested},\"id\":{x}}}"),
+        });
         let mut builder = PlanBuilder::new(SCHEMA_DIGEST, 1);
         builder.tool("x", "", [false; 3], "", exact_plan::ActionsId(0), [None; 3]);
         let id = builder.str(&face);

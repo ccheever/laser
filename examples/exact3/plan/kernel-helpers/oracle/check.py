@@ -402,7 +402,9 @@ def replay(rows):
         elif tag=="units":
             call=f"kh_uses_units(p:{literal(data)},bits:0)"
         elif tag=="scan":
-            pre=f'let p={literal(data)}\n\tvar j: FixedArray[u32,1024]=fixed_new()\n\tvar d: FixedArray[u8,128]=fixed_new()\n\t'
+            # Deeply nested tool faces need more than the usual scratch.
+            cells,size=(4096,512) if b'[[[[[[[[' in bytes.fromhex(data) else (1024,128)
+            pre=f'let p={literal(data)}\n\tvar j: FixedArray[u32,{cells}]=fixed_new()\n\tvar d: FixedArray[u8,{size}]=fixed_new()\n\t'
             pre+='var bits=kh_uses(p:,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())\n\t'
             pre+='if kh_runtime_kept(p): bits=bits|KH_KEPT\n\tif kh_offers_tools(p:,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())==1: bits=bits|KH_TOOLS\n\t'
             # A single tool with an empty object needs two bytes and four JSON cells.

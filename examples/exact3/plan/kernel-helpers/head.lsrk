@@ -289,11 +289,13 @@ pub fn kh_walk(mode: u32, p: Slice[u8], edit q: Slice[u32], edit dst: Slice[u32]
 	if mode==1 or mode==3:
 		if kh_inactive_of(covered:mode==3,p:,edit w:,edit q:): n=1
 	if 2==mode:
+		// A pending request wins over the size of a partial result.
 		n=kh_tab_panels(p:,at:0,edit w:,edit q:)
-		if n>dst.len: return 0x500000000
-		let count=n
-		for i in 0..<count:
-			dst[i]=q[m*6+i]
+		if w.need==0:
+			if n>dst.len: return 0x500000000
+			let count=n
+			for i in 0..<count:
+				dst[i]=q[m*6+i]
 	if w.need!=0: return (as_u64(w.need)<<32)|as_u64(w.id)
 	if w.pos!=p.len: return 0x400000000
 	return as_u64(n)

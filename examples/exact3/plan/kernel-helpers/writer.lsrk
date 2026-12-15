@@ -31,13 +31,24 @@ fn kh_offset(bits: u64) -> u32:
 	let shift: u32=1075-exponent
 	return as_u32(((bits&0xfffffffffffff)|0x10000000000000)>>shift)
 
+// serde_json's Number::as_f64, which is not always correctly rounded:
+// a u64 or i64 converts to the nearest f64, any other numeral keeps the
+// first significand that fits in a u64 and scales it by powers of ten.
 fn kh_number(j: Slice[u32], d: Slice[u8], i: u32) -> u64:
 	facets no_gc, fuel
 	if j[i]!=4: return 0x7ff0000000000000
 	let s=d.tail(j[i+6]).take(j[i+7])
-	let value=base_read_decimal(s:,single:false)
-	if value.status!=0: return 0x7ff0000000000000
-	return value.bits
+	var state: FixedArray[u32,8]=fixed_new()
+	let tag=base_read_number(s:,start:0,edit state:state.as_mut_slice())
+	if state[4]!=s.len: return 0x7ff0000000000000
+	let bits=as_u64(state[5])|(as_u64(state[6])<<32)
+	if tag==11: return bits
+	if tag==10: return f64_to_bits(i64_to_f64(as_i64(bits)))
+	if tag!=9: return 0x7ff0000000000000
+	if (bits>>63)==0: return f64_to_bits(i64_to_f64(as_i64(bits)))
+	let half=i64_to_f64(as_i64((bits>>1)|(bits&1)))
+	let two: f64=2.0
+	return f64_to_bits(half*two)
 
 fn kh_bad_float(bits: u64) -> bool:
 	return (bits&0x7ff0000000000000)==0x7ff0000000000000
