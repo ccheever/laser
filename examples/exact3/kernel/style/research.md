@@ -1129,3 +1129,11 @@ from published evidence. The new check includes lengths.
 The first fetch at 0b618a2e6 had the new compiler commit on
 the compiler branch only. The test reads the commit by pin
 and uses the installed tools. No local compiler was built.
+
+### Lengths, scales and themes
+
+The [group findings](lengths/research.md) cover scale fallback
+after a missed theme lookup, CSS and Unicode whitespace, and
+comparison requests in relative rows. The integration build
+selects sibling modules for relative units and the wire reader
+to preserve the input to the schema digest.

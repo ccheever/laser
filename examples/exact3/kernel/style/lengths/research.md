@@ -1,0 +1,71 @@
+# Length and theme findings
+
+[observed] The initial fifteen million comparisons passed across
+relative units, font text, scales and retained wire records.
+Adding named theme operations found a mismatch at iteration
+11,552 of seed 789153. The table held "Ink-space.lg" followed
+by a vertical tab. The query was "space.lg" followed by the
+same character. There was no direct match. The reference
+trimmed the query and fell back to a scale length. The direct
+lookup comparison had omitted this result. ks_len_fallback
+now makes the second decision. The expanded twenty-one
+million comparisons passed and the fixed inputs retain the
+case for both kinds of matching and three token kinds.
+
+[observed] Outer length syntax uses the CSS whitespace set.
+The two arguments of a text-style cap are each trimmed with
+Unicode White_Space. Theme and family trims are Unicode too.
+The fixed inputs include vertical tab, no-break space, astral
+and non-ASCII family names, an authored empty leading and
+an unmatched quote. In scale substitution a space outside
+parentheses can require grouping. In a theme expression a
+successful lookup is always grouped. Folded shadow items
+have a third policy. A color function containing a scale
+word must be copied without querying that word.
+
+[observed] Ordered moves over the shared property handle map
+preserved signed numeric payloads and the reader's published
+prefix. The wire replay checks exact error category, needed
+and available bytes and cursor position. It reencodes all
+successfully read rows. This includes a valid zero-count
+prefix on a refused first row. Tags for comparison trees
+request the existing comparison reader. Those trees are
+outside the scalar grammar count.
+
+[observed] The first focused replay failed to parse a local
+named out (LSR0002). Renaming it scratch fixed it. A first
+random sweep of metrics and relative lengths caught 76 of
+80 changes. The remaining four involved a signed zero tie
+in a capped size or the order of requests to the font math
+and unitless readers. Extra private tests check the tie and
+the request before and after an unsuccessful lookup. The
+viewport samples use unequal, nonzero dimensions. Testing
+only the default environment would have concealed a missing
+division by 100.
+
+[design] The relative and wire files contribute to the wire
+digest before compilation. The test workspace leaves each
+one unchanged and selects a sibling with K forwards, including
+the original tests. The reference tree never uses the sibling.
+The decoder takes up to ten bytes at a time from a cloned
+reader. K determines exactly how far the real reader advances.
+The original Rust payload and callback owners are still needed.
+
+[observed] The random scale sweep changed the formatter for
+folded shadows from binary32 to binary64 without a failure.
+The original fixed set folded to whole pixels. The reference
+now supplies 6.1px and 0.85714287px from two more shadows.
+The altered formatter fails on those inputs. Changing the
+minimum px token length from two to three is equivalent.
+The two-byte token px has no numeric prefix. Two mutations
+to the shadow scanner timed out. One removed progress over
+a nonseparator and the other removed the exit at end of
+input. Neither is counted as a test refusal.
+
+[observed] Source review found that the type size reader
+accepted 1rpx. It removed the r after either two-byte suffix.
+Rust accepts an r only before em. The generator now combines
+valid and invalid numeric text with rpx, Rpx, reM, rem, EM and
+px. The fixed replay adds two rpx spellings and three nearby
+rem forms. The first run on 91ed8193 was stopped during the
+stock harvest to include this change and start again.
