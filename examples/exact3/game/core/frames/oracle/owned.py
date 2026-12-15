@@ -1,0 +1,120 @@
+"""Compare closed game specializations with traces from the unmodified core."""
+import csv
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess as sp
+from extra import literals
+
+here=Path(__file__).resolve().parent
+home=here.parent
+subjects=['copies']
+
+
+def fixture(name, game):
+    rust=game/'core/src/tests'
+    src=(here/(name+'.rs')).read_text()
+    if name=='copies':
+        s=(rust/'present_prepare.rs').read_text()
+        scene=s[s.index('#[derive('):s.index('#[derive(PartialEq)]\nstruct Snapshot')]
+        scene=scene.replace('use crate::*;', 'use exact_game_core::*;')
+        control=s[s.index('#[derive(Default)]\nstruct Control'):s.index('fn preparation_atomic')]
+        return src.replace('// SCENE',scene).replace('// CONTROL',control)
+    raise ValueError(name)
+
+
+def copy_cases(lines):
+    while lines:
+        kind,at,base,*_=lines[0]
+        n=3 if kind<=2 else 4
+        trace=[]
+        for j in range(n):
+            op,k,start,v,remove,*row=lines.pop(0)
+            assert (op,k,start)==(kind,at,base)
+            assert v==base+10*min(j,n-2) and remove==int(kind==4 and j>=2)
+            assert len(row)==23 and (row[3]<255 or row[3]==0xffffffff)
+            if row[3]==0xffffffff: row[3]=255
+            trace.extend(row)
+        yield f'gc_frames_try_copies(kind: {kind}, at: {at}, base: {base}, trace: {literals(trace)})'
+
+
+def replay(name):
+    lines=(here/(name+'.txt')).read_text().splitlines()
+    tests=[(here/(name+'.lsrk')).read_text()]
+    if name=='copies':
+        calls=copy_cases(list(map(json.loads,lines)))
+    else:
+        raise ValueError(name)
+    for i,call in enumerate(calls):
+        tests.extend([f'pub fn test_gc_frames_{name}_{i}() -> bool:',f'\treturn {call}'])
+    return '\n'.join(tests)+'\n'
+
+
+def digest(name):
+    sha=hashlib.sha256()
+    for part in [(home/(name+'.lsrk')).read_bytes(),replay(name).encode()]:
+        sha.update(part)
+    return sha.hexdigest()
+
+
+def check(name, check_cases, full):
+    src=home/(name+'.lsrk')
+    shutil.copyfile(src,src.name)
+    tests=replay(name)
+    n=check_cases(tests)
+    if not full: return
+    witnesses=[]
+    for i,row in enumerate(csv.DictReader((here/(name+'.tsv')).open(),delimiter='\t')):
+        assert row['file']==src.name
+        lines=src.read_text().splitlines(True)
+        line=int(row['line'])-1
+        assert row['was'] in lines[line]
+        lines[line]=lines[line].replace(row['was'],row['became'].replace('(removed)',''),1)
+        Path(src.name).write_text(''.join(lines))
+        cmd=[os.environ['LASER'],'test','tests.lsrk']
+        result=sp.run(cmd,stdout=sp.PIPE,stderr=sp.STDOUT,text=True,timeout=300)
+        Path(f'mutant{i}.log').write_text(result.stdout)
+        failures=re.findall(r'FAIL (test_gc_frames_\w+):',result.stdout)
+        assert result.returncode and failures,(row,result.stdout[-800:])
+        witnesses.append(dict(row,line=line+1,witness=failures[0]))
+    shutil.copyfile(src,src.name)
+    assert witnesses
+    return dict(tests=n,sha256=digest(name),witnesses=witnesses)
+
+
+def build(run):
+    # These games implement test-local Looks. Keep their arena functions
+    # inside the graph, reachable through the scalar replay roots only.
+    counts={}
+    for name in subjects:
+        shutil.copyfile(home/(name+'.lsrk'),name+'.lsrk')
+        app=name+'_game.lsrk'
+        Path(app).write_text(replay(name).replace('pub fn test_gc_','@export_abi\npub fn test_gc_'))
+        counts[name]={}
+        for target in ['native64','wasm32']:
+            flag='--target='+target
+            result=json.loads(run(1,os.environ['LASER'],'verify',app,'--lean',flag,'--json'))
+            assert result['ok'] and result['lean_certify_ok'] and result['verification_mode']=='lean4'
+            approved=result['lean_approved_sites']
+            counts[name][target]=dict(approved=approved,residual=result['lean_total_sites']-approved)
+            args=['--emit-abi',name+'_abi'] if target=='native64' else ['-o',name+'.wasm']
+            run(1,os.environ['LASER'],'build',app,'--release','--lean',flag,*args)
+    print(counts,flush=True)
+    return counts
+
+
+def sample(name, witnesses):
+    """Cover every surviving decision in the historical Update 6 run."""
+    rows=list(csv.DictReader((here/'mutations/update6'/(name+'.tsv')).open(),delimiter='\t'))
+    assert rows and all(r['file']==name+'.lsrk' and r['result'] in ('refused','SURVIVED') for r in rows)
+    def key(r):
+        return int(r['line']),r['was'],r['became']
+    live=set(map(key,witnesses))
+    survivors=[key(r) for r in rows if r['result']=='SURVIVED']
+    assert set(survivors)<=live
+    return dict(compiler_pin=(here/'mutations/update6/pin').read_text().strip(),
+                sampled=len(rows),initially_refused=len(rows)-len(survivors),
+                refused_on_replay=len(survivors))

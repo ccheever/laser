@@ -482,3 +482,32 @@ on 2f0700f0 and crossed to 9d7587d8 during the publication, present
 and scopes sweeps. Per-trial hashes were not recorded at that transition.
 The retained-row sample ran on 9d7587d8. These historical samples are
 kept separately from new Update 6 trials.
+
+## Typed preparation in the private game
+
+The largest remaining file is present_prepare.rs. Its Fragile Look
+compares by value but drops by both value and copy number. The new
+[copies provider](copies.lsrk) therefore separates identity from
+equality and keeps the previous copy after its visibility expires.
+The K game lends live, staged and retired arenas to one operation.
+A refusal before commit leaves visible cells, changes, breaks and the
+latest deadline alone. Dropping a copy advances the release cursor
+before an interruption. Reentering drains that queue first.
+
+[The Rust fixture](oracle/copies.rs) uses the source test's Member,
+TrackedScene, Control, Fragile and fragile_scene with the stock Sim.
+It observes three entities per frame. The first 18 sequences cover
+countdowns 0 through 4 and matching or missing drop identities.
+The remaining 32 vary the base and interruption position with a fixed
+seed. A change of instance key produces six edits across three owners.
+The [174 observations](oracle/copies.txt) also include each immediately
+visible previous value and copy number. The deadline sentinel is
+encoded as byte 255 only after checking the generated range.
+
+The production core join exports every public function on wasm32.
+It refused a public function taking an arena at that host boundary.
+The private game instead imports its operations and types directly
+and exports scalar tests. Both the Rust-free build and full check
+compile and verify the imported graph separately on both targets.
+The corpus leaves other games, dependency snapshots, seeded internal
+faults and staged allocation measurements outside this projection.

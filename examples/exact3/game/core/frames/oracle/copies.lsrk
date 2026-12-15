@@ -1,0 +1,147 @@
+from "copies.lsrk" import GcFramesPayload, GcFramesCell, GcFramesBatch, GcFramesFaults, gc_frames_apply, gc_frames_dispose
+
+fn gc_frames_new_cell(key, value: u32, live: bool) -> GcFramesCell:
+	let item=GcFramesPayload(value:, version: 0)
+	return GcFramesCell(key:, live:, current: item, previous: item, has_previous: false, changed: 0)
+
+fn gc_frames_first_batch() -> GcFramesBatch:
+	return GcFramesBatch(serial: 0, breaks: 0, deadline: 18446744073709551615, changes: 0, cursor: 0)
+
+fn gc_frames_faults() -> GcFramesFaults:
+	return GcFramesFaults(clones: 0, timers: 0, armed: false, victim: GcFramesPayload(value: 0, version: 0))
+
+fn gc_frames_verify_copies(edit live: Arena[GcFramesCell], state: GcFramesBatch, trace: Slice[u8]) -> bool:
+	facets fuel
+	if state.serial!=as_u64(trace[1]) or state.breaks!=as_u32(trace[2]) or state.changes!=as_u64(trace[4]): return false
+	var deadline=as_u64(trace[3])
+	if deadline==255: deadline=18446744073709551615
+	if state.deadline!=deadline: return false
+	for i in 0..<live.len:
+		let row=live.at(i)
+		let p=5+6*i
+		if row.live!=(trace[p]==1): return false
+		if not row.live: continue
+		if row.current.value!=as_u32(trace[p+1]) or row.current.version!=as_u32(trace[p+2]): return false
+		let before=row.has_previous and row.changed==state.serial
+		if before!=(trace[p+3]==1): return false
+		if before and (row.previous.value!=as_u32(trace[p+4]) or row.previous.version!=as_u32(trace[p+5])): return false
+	return true
+
+fn gc_frames_try_copies(kind, at, base: u32, trace: Slice[u8]) -> bool:
+	facets fuel
+	var live: Arena[GcFramesCell]=arena_new(0)
+	var staged: Arena[GcFramesCell]=arena_new(0)
+	var releases: Arena[GcFramesPayload]=arena_new(0)
+	var state=gc_frames_first_batch()
+	var control=gc_frames_faults()
+	for i in 0..<3:
+		if not live.push(gc_frames_new_cell(key: 0, value: 0, live: false)): return false
+	let frames=trace.len/23
+	for j in 0..<frames:
+		let step=trace.tail(j*23)
+		var value=base+j*10
+		if j==frames-1: value=value-10
+		if j==frames-2:
+			if kind==1: control.clones=at
+			if kind==2: control.timers=at
+			if kind>=3:
+				control.armed=true
+				if kind==3: control.victim=GcFramesPayload(value: base+at, version: 1)
+				if kind==4: control.victim=GcFramesPayload(value: base+10+at, version: 0)
+		if j==frames-1: control=gc_frames_faults()
+		staged.clear()
+		for i in 0..<3:
+			var key: u32=0
+			var payload=value+i
+			if kind==1:
+				key=value
+				payload=value
+			let remove=kind==4 and i==1 and j>=2
+			if not staged.push(gc_frames_new_cell(key:, value: payload, live: not remove)): return false
+		var breaks: u32=1
+		if j==0: breaks=3
+		let status=gc_frames_apply(edit batch: state, edit live:, edit staged:, edit releases:, edit control:, breaks:, tracked: kind==2)
+		if status!=as_u32(step[0]): return false
+		if not gc_frames_verify_copies(edit live:, state:, trace: step): return false
+		if status==3:
+			if control.armed or state.cursor==0: return false
+		else:
+			if releases.len!=0 or state.cursor!=0: return false
+	return true
+
+pub fn test_gc_frames_copy_resume() -> bool:
+	facets fuel
+	var batch=gc_frames_first_batch()
+	var releases: Arena[GcFramesPayload]=arena_new(0)
+	var control=gc_frames_faults()
+	for i in 0..<3:
+		if not releases.push(GcFramesPayload(value: 0, version: i)): return false
+	control.armed=true
+	control.victim=GcFramesPayload(value: 0, version: 1)
+	if gc_frames_dispose(edit batch:, edit releases:, edit control:): return false
+	if batch.cursor!=2 or control.armed: return false
+	control.armed=true
+	if not gc_frames_dispose(edit batch:, edit releases:, edit control:): return false
+	return control.armed and releases.len==0 and batch.cursor==0
+
+pub fn test_gc_frames_copy_budget() -> bool:
+	facets fuel
+	var live: Arena[GcFramesCell]=arena_new(0)
+	var staged: Arena[GcFramesCell]=arena_new(0)
+	var releases: Arena[GcFramesPayload]=arena_new(8)
+	var batch=gc_frames_first_batch()
+	var control=gc_frames_faults()
+	let old=gc_frames_new_cell(key: 0, value: 8, live: false)
+	let add=gc_frames_new_cell(key: 1, value: 3, live: true)
+	for i in 0..<2:
+		if not live.push(old) or not staged.push(add): return false
+	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit control:, breaks: 2, tracked: true)!=4: return false
+	if batch.serial!=0 or live.at(0).live or releases.len!=0: return false
+	staged.clear()
+	if not staged.push(add) or not staged.push(old): return false
+	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit control:, breaks: 2, tracked: true)!=0: return false
+	if batch.serial!=1 or batch.deadline!=3 or batch.changes!=1: return false
+	staged[0]=gc_frames_new_cell(key: 1, value: 2, live: true)
+	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit control:, breaks: 0, tracked: true)!=0: return false
+	if batch.deadline!=2 or live.at(0).previous.value!=3: return false
+	staged[0]=old
+	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit control:, breaks: 0, tracked: true)!=4: return false
+	return batch.serial==2 and live.at(0).live and releases.len==0
+
+pub fn test_gc_frames_copy_full() -> bool:
+	facets fuel
+	var live: Arena[GcFramesCell]=arena_new(0)
+	var staged: Arena[GcFramesCell]=arena_new(0)
+	var releases: Arena[GcFramesPayload]=arena_new(7)
+	var batch=gc_frames_first_batch()
+	var control=gc_frames_faults()
+	let empty=gc_frames_new_cell(key: 0, value: 0, live: false)
+	var old=gc_frames_new_cell(key: 1, value: 7, live: true)
+	old.has_previous=true
+	if not live.push(old) or not staged.push(empty): return false
+	for i in 0..<4:
+		if i==1: staged[0]=old
+		if i==2: staged[0]=gc_frames_new_cell(key: 1, value: 9, live: true)
+		if i==3: live[0]=empty
+		if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit control:, breaks: 1, tracked: true)!=4: return false
+		if batch.serial!=0 or releases.len!=0: return false
+	return true
+
+pub fn test_gc_frames_copy_redrop() -> bool:
+	facets fuel
+	var live: Arena[GcFramesCell]=arena_new(0)
+	var staged: Arena[GcFramesCell]=arena_new(0)
+	var releases: Arena[GcFramesPayload]=arena_new(0)
+	var batch=gc_frames_first_batch()
+	var control=gc_frames_faults()
+	control.armed=true
+	control.victim=GcFramesPayload(value: 2, version: 1)
+	if not releases.push(control.victim): return false
+	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit control:, breaks: 1, tracked: false)!=3: return false
+	if batch.serial!=0 or batch.cursor!=1 or control.armed: return false
+	control.timers=1
+	for i in 0..<2:
+		var old=gc_frames_new_cell(key: 0, value: 9-i, live: true)
+		if not live.push(old) or not staged.push(old): return false
+	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit control:, breaks: 0, tracked: true)!=0: return false
+	return batch.deadline==9 and batch.changes==0 and control.timers==1
