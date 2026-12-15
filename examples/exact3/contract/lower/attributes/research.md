@@ -230,3 +230,25 @@ promoted on the strength of a projected operation.
   string IDs in 28 pattern vectors. The match sample was repeated
   against those inputs. The three unchanged modules retain their
   original sample rows.
+
+## Final check on 335a4d45
+
+The 1,311 observations produced 205 tests including the private-state
+checks and four repros. All 205 passed on optimized native, forced
+ASan/UBSan, Pilot and wasm32. Lean certified 1,689 of 2,397 sites.
+The remaining 708 checks stay in the executable. The combined run
+detected all 38 seeded faults by test family. The independent audit
+records 56 refusals in 56 samples with no timeouts. Its 24 original
+rows for shared, tables and scroll bounds match the preflight byte
+for byte. See [mutation-audit.tsv](mutation-audit.tsv) and the pins
+in [mutation-pins.json](mutation-pins.json).
+
+The unmodified stock suites passed 205 default contract-lower tests,
+three explicit operand-limit tests and 25 exact-core-eval tests.
+They called 31, 16 and 12 distinct group exports respectively. The
+supplemental control reached all 48. All 48 separate bypasses changed
+observations or failed the supplemental tests. Both the Rust reference
+and the K control completed the million-case geometry comparison.
+All counts, pins, hashes, stored vectors, samples, runtime bypass logs
+and six source row sizes were cross-checked against the generated
+files. The parent color conflict remains outside this result.
