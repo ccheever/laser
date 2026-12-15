@@ -8,3 +8,19 @@ def fixtures(literal):
         args=list(map(bytes.fromhex,fields))
         data+=pack('<6I',int(op),int(flags),*map(len,args))+b''.join(args)
     return Path('oracle/replay.lsrk').read_text()+'\npub fn test_web_images_fixtures() -> u32:\n\treturn web_images_replay('+literal(data)+')\n'
+
+def flows(literal):
+    code=''
+    for i,line in enumerate(Path('oracle/flow.tsv').read_text().splitlines()):
+        rows,text,answer=map(bytes.fromhex,line.split('\t'))
+        code+=f'''
+pub fn test_web_images_flow_{i}() -> u32:
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let n=web_assets_walk(rows: {literal(rows)}, text: {literal(text)}, direct: false, edit dst: dst.as_mut_slice())
+	if n!={len(answer)}: return as_u32(n)+%2
+	let expected={literal(answer)}
+	for i in 0..<expected.len:
+		if expected[i]!=dst[i]: return i+10000
+	return 0
+'''
+    return code

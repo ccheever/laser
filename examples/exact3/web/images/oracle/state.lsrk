@@ -1,0 +1,108 @@
+pub fn test_web_images_buffers() -> u32:
+	var buf: FixedArray[u8,10]=fixed_new()
+	if web_images_number(edit dst: buf.as_mut_slice(), pos: 0, x: 4294967295)!=10: return 1
+	if web_images_name(b"//")!=0 or web_images_name(b"//x")!=0 or web_images_name(b"\xff")!=0 or web_images_name(b"")!=0: return 2
+	if web_images_name(b"/x?f")!=4294967297: return 3
+	if web_images_name(b"x#f")!=1: return 4
+	return 0
+
+pub fn test_web_images_names() -> u32:
+	var dst: FixedArray[u32,6]=fixed_new()
+	var ends: FixedArray[u32,5]=fixed_new()
+	ends[0]=1
+	ends[1]=9
+	ends[2]=20
+	ends[3]=30
+	ends[4]=38
+	let text=b"xassets/a/assets/a?v//assets/bassets/c"
+	if web_assets_collect(text:, ends: ends.as_slice(), edit names: dst.as_mut_slice().take_mut(4))!=2: return 1
+	if dst[0]!=1 or dst[1]!=8 or dst[2]!=30 or dst[3]!=8: return 2
+	if web_assets_collect(text:, ends: ends.as_slice(), edit names: dst.as_mut_slice().take_mut(3))!=-1: return 3
+	if web_assets_collect(text:, ends: ends.as_slice().take(4), edit names: dst.as_mut_slice())!=-3: return 4
+	ends[1]=0
+	if web_assets_collect(text:, ends: ends.as_slice(), edit names: dst.as_mut_slice())!=-3: return 5
+	ends[0]=39
+	if web_assets_collect(text:, ends: ends.as_slice(), edit names: dst.as_mut_slice())!=-3: return 6
+	ends[0]=1
+	if web_assets_collect(text: b"\xc3\xa9", ends: ends.as_slice(), edit names: dst.as_mut_slice())!=-2: return 7
+	if web_assets_collect(text: b"\xff", ends: ends.as_slice(), edit names: dst.as_mut_slice())!=-2: return 8
+	if web_images_bad_segment(b"assets/.file") or web_images_bad_segment(b"assets/.../a"): return 9
+	if not web_images_bad_segment(b"assets/") or not web_images_bad_segment(b"assets//x"): return 10
+	if not web_images_bad_segment(b"assets/.") or not web_images_bad_segment(b"assets/./x"): return 11
+	if not web_images_bad_segment(b"assets/..") or not web_images_bad_segment(b"assets/../x"): return 12
+	if not web_assets_binding(tag: 12, kind: 0, id: 42) or web_assets_binding(tag: 11, kind: 0, id: 42): return 13
+	if not web_assets_binding(tag: 0, kind: 0, id: 83) or web_assets_binding(tag: 0, kind: 1, id: 83): return 14
+	if not web_assets_binding(tag: 0, kind: 0, id: 1) or web_assets_binding(tag: 0, kind: 0, id: 2): return 15
+	return 0
+
+fn web_images_trial(edit job: Slice[u64], stamp, prior: Slice[u64], flags, status: u32) -> u32:
+	let serial=job[0]
+	let epoch=job[1]
+	return web_assets_advance(serial:, epoch:, handle: 2, status:, bytes: 42, app: b"/app", path: b"/app/file", stamp:, prior:, known: (flags&1)!=0, emitted: (flags&2)!=0, emit: (flags&4)!=0, edit job:)
+
+pub fn test_web_images_cache() -> u32:
+	var totals: FixedArray[u64,2]=fixed_new()
+	var prior: FixedArray[u64,6]=fixed_new()
+	var now: FixedArray[u64,6]=fixed_new()
+	now[2]=116444736010000001
+	if not web_assets_stamp(raw: now.as_slice(), windows: true, edit stamp: prior.as_mut_slice()): return 1
+	if prior[2]!=1 or prior[3]!=100: return 2
+	if not web_assets_stamp(raw: now.as_slice(), windows: false, edit stamp: prior.as_mut_slice()): return 3
+	let test=web_images_hits(now: now.as_slice(), prior: prior.as_slice(), edit totals: totals.as_mut_slice())
+	if test!=0: return test
+	if totals[0]!=5 or totals[1]!=210: return 15
+	for field in 0..<6:
+		now[field]+=1
+		if web_assets_reuse(present: true, old: prior.as_slice(), current: now.as_slice())!=2: return 16
+		now[field]-=1
+	if web_assets_reuse(present: true, old: prior.as_slice(), current: now.as_slice())!=0: return 17
+	if web_assets_reuse(present: false, old: prior.as_slice(), current: now.as_slice())!=1: return 18
+	return 0
+
+pub fn test_web_images_failure() -> u32:
+	var job: FixedArray[u64,12]=fixed_new()
+	var raw: FixedArray[u64,6]=fixed_new()
+	let stamp=raw.as_slice()
+	if web_assets_begin(epoch: 7, handle: 2, name: b"assets/../a", edit job: job.as_mut_slice())!=5 or job[4]!=1: return 1
+	if web_assets_begin(epoch: 7, handle: 2, name: b"assets/a", edit job: job.as_mut_slice())!=3: return 2
+	if web_assets_advance(serial: 8589934593, epoch: 6, handle: 2, status: 0, bytes: 0, app: b"/app", path: b"/app/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=2: return 3
+	if web_assets_advance(serial: 8589934594, epoch: 7, handle: 2, status: 0, bytes: 0, app: b"/app", path: b"/app/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=2: return 4
+	if web_assets_advance(serial: 8589934593, epoch: 7, handle: 3, status: 0, bytes: 0, app: b"/app", path: b"/app/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=2: return 5
+	if web_assets_advance(serial: 8589934593, epoch: 7, handle: 2, status: 0, bytes: 0, app: b"/app", path: b"/app2/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=5 or job[4]!=3: return 6
+	for stop in 1..<5:
+		if web_assets_begin(epoch: 8, handle: 2, name: b"assets/a", edit job: job.as_mut_slice())!=3: return 7
+		for i in 1..<stop:
+			if web_images_trial(edit job: job.as_mut_slice(), stamp:, prior: stamp, flags: 0, status: 0)!=3: return 8
+		if web_images_trial(edit job: job.as_mut_slice(), stamp:, prior: stamp, flags: 0, status: 1)!=5: return 9
+		if (stop==1 and job[4]!=2) or (stop!=1 and job[4]!=4): return 10
+	if web_assets_begin(epoch: 9, handle: 2, name: b"assets/a", edit job: job.as_mut_slice())!=3: return 11
+	if web_images_trial(edit job: job.as_mut_slice(), stamp:, prior: stamp, flags: 0, status: 4)!=4 or job[1]!=0 or job[2]!=8: return 12
+	if web_images_trial(edit job: job.as_mut_slice(), stamp:, prior: stamp, flags: 0, status: 0)!=2: return 13
+	if web_assets_begin(epoch: 10, handle: 2, name: b"assets/a", edit job: job.as_mut_slice())!=3: return 14
+	for i in 0..<3:
+		if web_images_trial(edit job: job.as_mut_slice(), stamp:, prior: stamp, flags: 0, status: 0)!=3: return 15
+	var changed: FixedArray[u64,6]=fixed_new()
+	changed[0]=1
+	if web_images_trial(edit job: job.as_mut_slice(), stamp: changed.as_slice(), prior: stamp, flags: 0, status: 0)!=5 or job[4]!=5: return 16
+	return 0
+
+fn web_images_hits(now, prior: Slice[u64], edit totals: Slice[u64]) -> u32:
+	var job: FixedArray[u64,12]=fixed_new()
+	for flags in 0..<8:
+		if web_assets_begin(epoch: 7, handle: 2, name: b"assets/a", edit job: job.as_mut_slice())!=3: return 4
+		if job[0]!=8589934593 or job[1]!=7 or job[2]!=1 or job[3]!=2: return 5
+		if web_images_trial(edit job: job.as_mut_slice(), stamp: now, prior: prior, flags:, status: 0)!=3: return 6
+		let status=web_images_trial(edit job: job.as_mut_slice(), stamp: now, prior: prior, flags:, status: 0)
+		let hit=flags==1 or flags==3 or flags==7
+		if hit:
+			if status!=0 or job[2]!=5: return 7
+		else:
+			if status!=3 or job[2]!=3: return 8
+			if web_images_trial(edit job: job.as_mut_slice(), stamp: now, prior: prior, flags:, status: 0)!=3: return 9
+			if job[2]!=4: return 10
+			if web_images_trial(edit job: job.as_mut_slice(), stamp: now, prior: prior, flags:, status: 0)!=0: return 11
+			if job[2]!=6 or job[5]!=42: return 12
+		let result=web_assets_commit(emit: (flags&4)!=0, edit totals: totals, job: job.as_slice())
+		if result!=as_u32((flags&4)!=0 and not hit): return 13
+		if web_images_trial(edit job: job.as_mut_slice(), stamp: now, prior: prior, flags:, status: 0)!=2: return 14
+	return 0

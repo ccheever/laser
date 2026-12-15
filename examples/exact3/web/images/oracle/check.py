@@ -82,7 +82,7 @@ def stage_k():
     stage['base']=latest.name
     print('base snapshot',latest.name)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
-    src.write_text('\n'.join(Path(name+'.lsrk').read_text() for name in ['imports','bytes','img_dims','paths','media']))
+    src.write_text('\n'.join(Path(name).read_text() for name in Path('order').read_text().split()))
     stage['sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
     for target,flags in [('native',['--emit-abi',work,'--static-lib',work/'libwebimages.a']),
                          ('wasm32',['--target=wasm32','-o',work/'webimages.wasm'])]:
@@ -92,8 +92,8 @@ def stage_k():
     return src.read_text()
 
 def replay(src):
-    from fixtures import fixtures
-    cases=tests()+fixtures(literal)
+    from fixtures import fixtures, flows
+    cases=tests()+fixtures(literal)+flows(literal)+Path('oracle/state.lsrk').read_text()
     p=work/'replay.lsrk'
     p.write_text(src+cases)
     result=json.loads(run(laser,'test',p,'--pilot-fuel','50000000','--json'))
@@ -126,6 +126,7 @@ def main():
     if mode!='bench':
         from tree import harvest
         save('fixtures',harvest(work,run))
+        save('flow',(work/'flow.tsv').read_text())
     from native import compare
     compare(mode,run,work,stage,headers())
     if mode!='bench': replay(src)
@@ -136,5 +137,6 @@ if __name__=='__main__':
         evidence['failure']=clean(str(e))
         raise
     finally:
+        if mode in ('linked','full'): (work/(mode+'.json')).write_text(json.dumps(evidence,indent=2))
         if mode in ('harvest','check'):
             Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -18,13 +18,16 @@ def prepare(work,run):
         path=src/(name+'.rs')
         original=path.read_text()
         tests=original[original.index('#[cfg(test)]'):]
-        uses=original[original.index('use crate'):original.index('const MAX_DIM')] if name=='img_dims' else ''
         path.write_text(read(name)+'\n'+tests)
     asset=src/'assets.rs'
     original=asset.read_text()
-    body=original[:original.index('pub(crate) fn hashed_path')]+original[original.index('fn local_asset_literal'):original.index('/// Collected asset names')]
-    body=body.replace('format!("{:x}", Sha256::digest(&bytes))','digest_hex(&bytes)')
-    asset.write_text(body+'\n'+read('paths')+'\n'+original[original.index('#[test]\nfn conditional_photos'):])
+    def part(a,b): return original[original.index(a):original.index(b)]
+    body=original[:original.index('impl Stamp')]+part('#[derive(Clone)]\npub(crate) struct Fingerprint','impl Fingerprint')
+    body+=part('pub(crate) type Cache','/// Content-hashed immutable path')
+    body+=read('collect')+'\n'+read('paths')+'\n'
+    body+=read('plan')+read('walk')
+    body=body.replace('use exact_kernel_style::PropId;', '').replace('instructions, MAX_VALUE_DEPTH','instructions').replace('ActionsId, ArmsId, BindingKind,','ArmsId,').replace('Opcode, RegionKind,','Opcode,')
+    asset.write_text(body+'\n'+original[original.index('#[test]\nfn conditional_photos'):])
     return root
 
 def run_suites(work,run,stage,clean,full):
@@ -35,7 +38,7 @@ def run_suites(work,run,stage,clean,full):
     target='exact-static-web'
     runs=[('unit',[target,'--lib','--','--include-ignored','--skip','export_site_for_browser_test','img_dims::','media::tests::','image_hint_tests::','assets::conditional_photos']),
           ('root-assets',[target,'--test','root-assets'])]
-    if full: runs.extend([(target,[target]),('exact-painted',['exact-painted'])])
+    if full: runs.extend([('exact-session-web',['exact-session-web']),(target,[target])])
     failures=[]
     for name,args in runs:
         trace=work/(name+'.calls')
