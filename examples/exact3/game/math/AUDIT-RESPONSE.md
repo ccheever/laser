@@ -1,9 +1,9 @@
 # Response to the independent game/math audit
 
-The audit used Linux x86-64 at c1d03708. The follow-up uses macOS
-arm64, Rust 1.100.1 and Laser dc92ac9b. [Evidence](evidence.json)
-records the exact pins, host and commands. The coordinator decides
-whether any row advances beyond rung 3.
+Round 1 used Linux x86-64 at c1d03708 and a macOS arm64 follow-up on
+dc92ac9b. The [receipt](evidence.json) now records the second follow-up
+on 378c10b8 with Rust 1.100.1. The six rows and their rung 3 scope stand
+as confirmed in round 2. The coordinator owns higher rung decisions.
 
 ## F1 — opposite zeros in min and max
 
@@ -119,12 +119,44 @@ inputs. The three-arm replay compares all result words. The native ABI
 and Node Wasm loops also consume the whole stream. The receipt derives
 row counts from file lengths and checks both completion logs.
 
-## Follow-up result
+## Round 1 result on dc92ac9b
 
 The full check exited 0. The 6,349 replay checks, 128 suite checks and
-all 97 mutation rejections are recorded in evidence.json. Both targets
+all 97 mutation rejections were specific to that compiler. Both targets
 matched the 103,512 full packets and one million additional scalar rows.
 The original Rust tests passed through K (18 debug, 14 release and one
 explicit exhaustive release), along with three additional adapter checks
-per profile and 130 audio tests. The independent rerun remains with the
-coordinator.
+per profile and 130 audio tests.
+
+## Round 2
+
+### F11 — the shader edit hit a declaration
+
+The previous check stopped with exit 1. I reproduced the diagnostic
+[LSR0102] for the unknown K function `gm_shader_fns` on the current compiler.
+The edit had renamed a declaration. oracle/mutate.py now searches inside
+the selected body and changes the emitted prefix from `pub fn gm_` to
+`pub fn gn_`. The edited module builds and fails
+`test_gm_shader_generation`. The runtime mutation gate still requires
+an actual failing check for every edit.
+
+### F12 — NaN operand selection
+
+oracle/audit.rs calls the Rust helpers with NaN and 1 in both orders
+and with two NaNs. oracle/audit.lsrk compares the result words with
+arithmetic NaNs normalized by class. Removing the first-operand NaN
+clause from min (N1) or max (N1-max) fails `test_gm_fixture_audit`.
+
+### F13 — unit magnitude and infinite exponent
+
+The same Rust and K fixture covers bases bf7fffff, bf800000 and bf800001
+with each infinity as exponent. Both unit cases return 3f800000.
+Deleting the exact-unit branch (N3) fails `test_gm_fixture_audit`.
+
+### F14 — short joined output
+
+`test_gm_joined_room` checks span [0, 4] over abcd, with capacities
+2, 3, 4 and 5. The first two require status 4, size 4, position zero
+and unchanged bytes. The others require exact output and any spare
+byte untouched. This checks the K contract directly. Removing the
+refusal (N6) traps in that test. The separate gm_typed test remains.
