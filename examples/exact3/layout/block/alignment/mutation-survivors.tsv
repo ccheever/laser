@@ -1,2 +1,6 @@
 file	line	was	became	reason
 alignment.lsrk	15	<=	<	Dividing zero free space by either active divisor gives zero just as the early return does. An inactive divisor still returns before division.
+scroll.lsrk	6	0	1	Shift and finish never inspect the visit count. The caller retains its original counter.
+scroll.lsrk	19	false	true	Aspect ratio has no role after the border box size has been computed.
+scroll.lsrk	19	11	10	Finish uses physical axes supplied by the caller and never queries the mode.
+scroll.lsrk	19	12	11	Box sizing is resolved before finish, which reads border, gutter and overflow.
