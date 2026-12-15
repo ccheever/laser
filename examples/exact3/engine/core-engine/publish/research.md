@@ -58,7 +58,7 @@ events into sorted rows, emitting either a payload index or the held
 generation to remove, sometimes both. A node uses its low key word,
 whereas an entry uses all 64 bits. The fold skips transient removals.
 The gate checks an output buffer one word short and the 63/64 delta
-boundary. The adapter retains Rust snapshots, typed equality, the
+boundary. The original adapter retained Rust snapshots, typed equality, the
 row payload pool and text conversion. The sorted insertion and linear
 lookup paths are quadratic in the worst case. Keep this gap open.
 
@@ -131,7 +131,7 @@ lookup work. Reordered siblings and reverse insertions still permit
 quadratic behavior. See publication-fast.txt. This result cannot
 establish a win on reordered or text-heavy workloads.
 
-## Payloads, reuse and latest measurements
+## Before the queue migration
 
 [observed] The production join takes base/snapshot/007/text.lsrk
 and scene/revision.lsrk unchanged. They supply base_validate and
@@ -145,7 +145,7 @@ the merge. Scene's K packet does not support the complete navigation
 entry path. The column selection for the default collector stays with
 the engine owner. See BLOCKERS.md for the missing providers.
 
-[observed] On the final code the same publication benchmark took
+[observed] On the pre-migration code the same publication benchmark took
 0.4612 [0.4578, 0.4634] times Rust, with Rust repeat 0.9929
 [0.8183, 1.0067]. One cycle requested 290 allocations and 177024
 cumulative bytes on Rust, 128 and 133636 on the bridge. Both checksums
@@ -167,7 +167,7 @@ compiler and storage boundaries, the remaining time regression and
 the failing stock contract target preclude adoption. The lane brief
 prohibits independent review, so the three seats remain open.
 
-## Differential and integration evidence
+## Pre-migration differential and integration evidence
 
 [observed] 105 receipt vectors, 32 configuration rows, eight captured
 headers, 16 private probes and two tests from the original scene
@@ -226,3 +226,69 @@ of each emitted field. A retained owner made Wasm memory grow. The
 lead's test driver reported "Cannot perform DataView.prototype.getUint8
 on a detached ArrayBuffer". The local copy refreshes the view for every
 read and write, with the same import, status, count and result checks.
+
+## Controller and projection after Update 6
+
+[observed] The latest check uses the 3214567e compiler. The production
+join has one definition per symbol across 185 inputs. For standalone
+checks the byte-identical engine/pairs, scene/types and scene/row_pairs
+sources provide the default matcher. K selects the pair source,
+sorts and merges covered headers and combines receipt effects with
+hold release and visit charges. The state group's typed set is still
+shared with input_scroll and the engine reset path. Constructing that
+set from K output remains Rust work. A direct operation parameter is
+sufficient for a known matcher. It cannot store the application's
+arbitrary function pointer in RowPairConfig across later calls.
+
+[observed] Each of native64 and wasm32 approved 448 checks and kept
+349. The 221 tests include 105 receipts, 32 configuration vectors,
+eight headers, twelve groups of eight bit comparisons, 24 private
+probes, 36 matcher traces, a matcher storage check and three vendor
+tests. All passed on the optimized and sanitized native builds, Pilot
+and Wasm. All 55 negative checks failed as intended. The new sweeps
+found one live-prefix error in test coverage. The exact mutant now
+fails on all three native test arms. See oracle/mutation/README.md.
+
+[observed] The unmodified and adapted Cargo captures passed four
+cases each. Their emitted headers and geometry records matched.
+Replacing all bridge entries with the Rust originals gave correct
+answers for 17 cases and no trace. The gate rejected all 17. Deleting
+each required operation in turn from the positive traces produced
+387 rejected omissions across those cases. This traces successful
+returns per operation and case, without proving the call count or
+that every result was consumed.
+
+[observed] A second scratch archive used the projection group's own
+sources and adapter. In default configuration LayoutOutput has no
+pinned_bottom method. Restoring the original exact_native guard at
+the loan boundary allowed all 17 cases to run. Fifteen reached
+ce_projection_flags. The two direct publisher tests do not walk a
+projection. This experiment leaves the reference and sibling files
+unchanged. Typed projection storage and installation remain open.
+
+## Timings and memory after the migration
+
+[observed] Same inputs and statistical method as the earlier pass.
+publication-pre-owner.txt and receipt-pre-owner.txt preserve the prior
+observations. For publication, the new K/Rust median was 0.5240 with
+95% interval [0.2100, 0.7059]. Rust repeat was 0.9867 [0.9032, 1.0070].
+For acknowledgement, K/Rust was 1.0955 [0.9076, 1.5417]. Rust repeat
+was 1.0037 [0.4711, 1.2667]. The loan still uses 48 bytes against
+40 Rust bytes. The machine was shared. Do not infer a speedup from
+the difference between runs. The receipt interval permits regression.
+
+[observed] memory.txt counts 290 requests totaling 177024 bytes
+on stock Rust and 124 totaling 136388 on the bridge for checksum
+158. A separate copy of the native archive redirects only its malloc
+and realloc references to wrappers charging the same thread-local
+meter. There were zero additional requests in this cycle. Retaining
+4096 words in a fresh queue after setup triggered six runtime requests
+totaling 129024 bytes. This verifies the spill counter independently.
+Cumulative requests omit stack use, allocator overhead, peak live
+memory and work before the measured cycle.
+
+[inferred] Keep Rust. Sorting headers by insertion can be quadratic,
+and the stable-order benchmark gives no bound on reorders, large
+text packets or whole-engine latency. A typed provider for scene and
+a registered callback loan are prerequisites to a shipping comparison.
+No adoption, compiler edit or language proposal is part of this run.

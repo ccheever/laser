@@ -91,3 +91,16 @@ a detached ArrayBuffer". oracle/wasm_test.js now refreshes the view.
 The first combined join declared SceneMode twice. The standalone
 list now supplies the matcher dependencies only to the isolated build.
 The lead supplies those dependencies in the shared graph.
+
+The optional joint projection check first failed with E0599, no
+method named pinned_bottom on LayoutOutput. The projection provider
+is built with exact_native. Its scratch bridge now guards that call
+with the original cfg and uses zero for the absent fact. All 17
+cases then passed in the default configuration.
+
+The memory probe initially failed with E0463, can't find crate for
+exact_scene. It now gets dependency paths from the locked Cargo
+release build. An initial assertion that the small benchmark must
+allocate outside Rust was false. The 4096-word control separately
+demonstrates a runtime allocation while keeping the observed zero
+for the measured workload.

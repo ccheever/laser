@@ -1,95 +1,112 @@
-# Publish group at the Exact3 pin
+# Publication after Update 6
 
-The port remains experimental. Keep shipping Rust. No production
-file is complete. [Coverage](coverage.csv) preserves all six rows
-and the assigned 2899 lines. The 317-line generated module is marked
-src in the inventory and consists entirely of test support and cases.
+Keep shipping Rust. No row advanced. The six assigned files remain at
+rung 2. [Coverage](coverage.csv) counts 1323 partial production lines
+and 1576 lines in four replayed test files, including the generated
+module listed as src in the inventory.
 
-| Highest rung | Files | Rust lines | Status |
-| --- | ---: | ---: | --- |
-| 0 | 0 | 0 | |
-| 1 | 0 | 0 | |
-| 2 | 6 | 2899 | Two partial production files (1323), four replayed test inputs (1576) |
-| 3 | 0 | 0 | Full contract build blocked and Rust bodies remain |
-| 4 | 0 | 0 | No independent review permitted |
+| Highest rung | Files | Rust lines |
+| --- | ---: | ---: |
+| 0 | 0 | 0 |
+| 1 | 0 | 0 |
+| 2 | 6 | 2899 |
+| 3 | 0 | 0 |
+| 4 | 0 | 0 |
 
-## Evidence
+## What moved
 
-* Lean verification and release builds succeeded for native64 and
-  wasm32. Each approved 216 sites and retained 92 runtime checks.
-  The lead's 133-input graph passed laser check with zero diagnostics.
-* 163 checks passed separately on optimized native, ASan/UBSan,
-  Pilot and Wasm. These include 145 differential rows, 16 private
-  probes and two vendored scene tests. Both Cargo captures passed
-  three tests and matched all eight delta records. The smaller
-  receipt and config oracles compile original method bodies against
-  reduced receivers. They omit the surrounding engine.
-* The targeted suite refused 46 edits. Final kmutate samples refused
-  40/40 per file, without timeouts. The Rust-only control passed
-  17 tests and the call check rejected all 17 missing K traces.
-* The unchanged default tests ran separately on the partial bridge.
-  Library 89 passed (four ignored probes), row pairs three passed,
-  17 other integration binaries 142 passed (one ignored iOS target),
-  Lean oracle 14 passed and zero doctests ran. The four test files
-  include one helper module with no standalone tests. Per-test
-  function names are recorded in [evidence.json](evidence.json).
-* The normally ignored row-pair benchmark passed in a separate run.
-  This brings the default engine total to 249 passing tests. All 21
-  tests in the exact-core-products dependent passed. Its scene and
-  projection dependencies still include Rust.
-* With exact_native and exact_typography enabled, six kept cases,
-  three regular row-pair cases and the separately selected benchmark
-  passed. All ten cases have K call traces in [native.json](native.json).
-  These configuration reruns are separate from the default count.
-* The source pin, K compiler, Rust toolchain, host, commands and
-  measurements are in the evidence and [research](research.md).
-  The final unit and Rust-only control runs are recorded alongside
-  the Cargo runs for the same K source digest. The final audit
-  and unit steps were rerun separately after the integration run
-  started. The aggregate records those steps with the latest Cargo
-  results. The vendor text module
-  matches snapshots 005, 006 and 007 byte for byte.
+* publisher.rs (703 lines, b5aa8c78d6) now uses CePublishQueue.
+  K retains pending revisions, node and entry payloads, child and
+  UTF-8 spans, and sorted event maps. It compares node geometry and
+  merges pending changes. Rust still compares roots and typed sides
+  and applies the resulting revisions to the shown snapshot.
+* publish.rs (620 lines, de9d31723c) now combines receipt effects,
+  hold transfer and acknowledgement charges. K computes projection
+  charges, sorts and deduplicates covered keys, merges them, selects
+  row sources and uses the lead's K default matcher. The Rust view
+  retains the shared set and arbitrary application callback. Typed
+  projection installation, native producer and session effects remain
+  outside K. [Notes](NOTES.md) request the shared loans.
 
-## Failures and blockers
+## Checks
 
-Both the stock contract target and the full adapted command
-`cargo test --offline --locked -p exact-core-engine --no-fail-fast`
-exited 101. The unchanged test fixture is in core-link, outside
-this assignment. The default group check retains the failure.
+The pre-edit run in d3452b032b used compiler 335a4d45. It passed 163
+checks, refused 46 seeded faults and approved 216 sites per target
+with 92 residual checks. The same fixture error below was present.
+The post-edit build used 3214567e. [Evidence](evidence.json) records
+the full compiler and Exact3 pins and the commands.
+
+* Native64 and wasm32 Lean verification approved 448 sites each with
+  349 residual checks. Both release builds passed. The lead's 185-input
+  graph passed laser check with zero diagnostics.
+* 221 checks passed on optimized native, sanitized native, Pilot and
+  Wasm. The final unit replay on the same production digest refused
+  all 55 direct mutations, including the extra header probe.
+  The publisher sweep refused 40/40 during the compiler rollout. The
+  controller sweep refused 39/40. An added test rejected the remaining
+  exact edit on all three native arms. The declarations had zero
+  candidates. See [mutation history](oracle/mutation/README.md).
+* Stock and adapted Cargo captures passed four cases each and matched
+  all eight header rows and 96 generated bit observations. The Rust-only
+  control passed 17 tests and the trace gate rejected all 17. Removing
+  each required operation individually gave 387 rejected omissions.
+* The [joint projection check](projection.json) repeated 17 scoped
+  cases successfully. Fifteen reached K projection flags. Two exercise
+  the publisher directly. These are repeats of the ordinary suites.
+* After the aggregate build failure, the remaining default engine
+  targets passed 249 cases. This includes 89 library, three regular
+  row-pair, 142 other integration, 14 Lean oracle and one explicitly
+  enabled ignored row-pair benchmark. Four library cases and one
+  platform test remained ignored. The doc target had zero cases.
+  exact-core-products passed all 21 dependent cases.
+* The native and typography configuration passed ten repeat cases
+  (six kept, three regular row-pair and the ignored benchmark).
+  The native trace check rejected 18 single-operation omissions.
+  The full run ended with the expected diagnostic below.
+
+    Unresolved integration checks: stock_contract, engine
+
+## Open failures
+
+Both the stock contract target and the adapted full engine build
+failed at the same unmodified fixture. The full check exits nonzero.
 
     error[E0063]: missing field `clipboard` in initializer of `Links`
      --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1
+      |
     1 | exact_core_plan::Links {
       | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`
 
-The projection group is absent at the last refresh. The K scene
-package lacks complete navigation entry and typed snapshot support.
-Rust holds the behind queue payloads, performs typed comparisons
-and applies revisions. The native producer and projection callbacks
-remain in Rust. The compiler rejects a retained function field with
-`stored.lsrk: K line 2: expected one typed field per line`. K decides
-when to invoke the collector. Rust still stores and invokes it.
-See [BLOCKERS.md](BLOCKERS.md) for the minimal probe, data contract,
-earlier harness errors and fixes. The lane forbids outside reviewers.
+The two [minimal reproductions](BLOCKERS.md) identify the publication
+blockers. The K scene provider rejects an Entry removal with status 26.
+The compiler rejects the stored collector field at line 2 with
+"expected one typed field per line". A tag for the default body alone
+cannot represent the user-supplied collector. Full guard and large-input
+equivalence are unproved. The lane excludes independent review.
 
-Repository checks passed individually. Budget checks covered seven
-categories, cap tests passed 22/22, issue format passed, and ref-check
-checked 328 LLP documents and 2233 references with zero errors or
-unchecked entries. The first npm run timed out in every phase. The
-retries passed the first three and failed during the last phase.
+Repository checks passed separately. Seven budget categories passed,
+the cap tests passed 22/22, issue format passed and ref-check resolved
+2288 references across 337 LLP documents with zero errors or unchecked
+entries. The aggregate npm run timed out on the shared machine.
 
+    caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+    issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
     LLP references and metadata: spawnSync python3 ETIMEDOUT
     Gate exceeded its 60-second budget.
-    2 check(s) failed in 60.01s.
+    4 check(s) failed in 60.13s.
 
 ## Performance decision
 
-The final paired median K/Rust time ratio was 1.1227 for receipt
-handling (95% bootstrap interval 1.1146 to 1.2485). The reduced
-receiver used 40 bytes in Rust and the K state loan used 48. For one
-whole plus four changes to a 128-child tree the ratio fell from 1.9024
-to 0.4612 (final interval 0.4578 to 0.4634). Cumulative Rust allocation
-requests fell from 290 and 177024 bytes on the stock path to 128 and
-133636 bytes on the final bridge. This is a stable-order workload on
-a shared machine. It excludes runtime allocation outside the Rust
-meter. Full engine parity remains unresolved.
+[Publication](publication.txt) took a median 0.5240 times optimized
+Rust (95% bootstrap interval 0.2100 to 0.7059) for one whole and four
+deltas on a 128-child tree. [Receipt](baseline.txt) took 1.0955 times
+Rust (0.9076 to 1.5417) with 48 versus 40 bytes of state. For a single
+publication cycle the [meter](memory.txt) counted 124 requests and
+136388 cumulative bytes on the bridge against 290 and 177024 bytes
+on Rust. The small cycle needed no separate K arena growth. A large
+control packet triggered six runtime requests and 129024 cumulative
+bytes. These are allocation requests, with peak memory unmeasured.
+
+The receipt interval permits regression and the publication path still
+uses Rust. There is no whole-engine parity result. [Research](research.md)
+records the timing controls, limitations and prior measurements.
