@@ -722,3 +722,38 @@ pub fn test_cr_run_precedence() -> bool:
 	if cr_key_reply(ok: true, beyond: true, debug: true)!=2: return false
 	if cr_key_reply(ok: true, beyond: true, debug: false)!=1: return false
 	return cr_key_reply(ok: true, beyond: false, debug: true)==1
+
+// The last arm alone has the target. Empty arms still have to be popped.
+pub fn test_cr_wide_branch() -> bool:
+	var offsets: FixedArray[u32, 13]=fixed_new()
+	var edges: FixedArray[u32, 8]=fixed_new()
+	var work: FixedArray[u32, 39]=fixed_new()
+	edges[0]=1
+	edges[2]=1
+	edges[5]=99
+	for i in 1..<12: offsets[i]=1
+	offsets[11]=2
+	edges[3]=10
+	if not cr_contains(offsets: offsets.as_slice().take(12), edges: edges.as_slice(), root: 0, target: 99, edit work: work.as_mut_slice()): return false
+	offsets[11]=1
+	offsets[12]=2
+	edges[3]=11
+	if not cr_contains(offsets: offsets.as_slice(), edges: edges.as_slice(), root: 0, target: 99, edit work: work.as_mut_slice()): return false
+	return not cr_contains(offsets: offsets.as_slice(), edges: edges.as_slice(), root: 0, target: 98, edit work: work.as_mut_slice())
+
+fn cr_wide_key(id, pool, want: Slice[u8]) -> bool:
+	var table: FixedArray[u64, 4]=fixed_new()
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if cr_numbered(data: id, offset: 0, kept: true, edit slots: table.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: pool, offset: id.len, kept: false, edit slots: table.as_mut_slice(), edit dst: buf.as_mut_slice())!=as_i64(want.len): return false
+	return cr_equal(a: buf.as_slice(), b: want)
+
+pub fn test_cr_trim_budget() -> bool:
+	var cost: FixedArray[u64, 1]=fixed_new()
+	var state: FixedArray[u32, 5]=fixed_new()
+	for i in 0..<2:
+		if cr_end_probe(old: 2, size: 1, edit state: state.as_mut_slice(), edit budget: cost.as_mut_slice(), reply: 0, bytes: 0)!=1: return false
+		if cr_end_probe(old: 2, size: 1, edit state: state.as_mut_slice(), edit budget: cost.as_mut_slice(), reply: 2, bytes: 0)!=1: return false
+		let result=cr_end_probe(old: 2, size: 1, edit state: state.as_mut_slice(), edit budget: cost.as_mut_slice(), reply: 1, bytes: 67108864+as_u64(i))
+		if result!=4+i or cost[0]!=67108864+as_u64(i): return false
+	return true

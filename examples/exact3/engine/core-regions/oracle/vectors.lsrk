@@ -1,3 +1,25 @@
+pub fn test_cr_full_node() -> bool:
+	var rows: FixedArray[u64, 9]=fixed_new()
+	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 0, slot: 0, gen: 0, node: 4294967295, control: CR_NONE, text: b"")!=2: return false
+	return cr_node(rows: rows.as_slice().take(2), slot: 0, gen: 0)==18446744073709551615
+pub fn test_cr_wide_0() -> bool:
+	if not cr_wide_key(id: b"d4294967294:s:a", pool: b"d4294967294:s:as:a", want: b"\x64\x34\x32\x39\x34\x39\x36\x37\x32\x39\x35\x3a\x73\x3a\x61"): return false
+	return true
+pub fn test_cr_wide_1() -> bool:
+	if not cr_wide_key(id: b"d4294967295:s:a", pool: b"d4294967295:s:as:a", want: b"\x64\x34\x32\x39\x34\x39\x36\x37\x32\x39\x36\x3a\x73\x3a\x61"): return false
+	return true
+pub fn test_cr_wide_2() -> bool:
+	if not cr_wide_key(id: b"d4294967296:s:a", pool: b"d4294967296:s:as:a", want: b"\x64\x34\x32\x39\x34\x39\x36\x37\x32\x39\x37\x3a\x73\x3a\x61"): return false
+	return true
+pub fn test_cr_wide_3() -> bool:
+	if not cr_wide_key(id: b"d+4294967296:s:a", pool: b"d+4294967296:s:as:a", want: b"\x64\x34\x32\x39\x34\x39\x36\x37\x32\x39\x37\x3a\x73\x3a\x61"): return false
+	return true
+pub fn test_cr_wide_4() -> bool:
+	if not cr_wide_key(id: b"d18446744073709551613:s:a", pool: b"d18446744073709551613:s:as:a", want: b"\x64\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x31\x34\x3a\x73\x3a\x61"): return false
+	return true
+pub fn test_cr_wide_5() -> bool:
+	if not cr_wide_key(id: b"d18446744073709551616:s:a", pool: b"d18446744073709551616:s:as:a", want: b"\x73\x3a\x61"): return false
+	return true
 pub fn test_cr_opcodes() -> bool:
 	if cr_own(body: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x28", index: true)!=true: return false
 	if cr_resource(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x28")!=0: return false

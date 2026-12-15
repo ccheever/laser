@@ -39,6 +39,7 @@ fn parse_case(s: &str) {
 }
 
 fn main() {
+    audit_edges();
     delivered();
     components();
     events();
@@ -1033,4 +1034,38 @@ fn end_edits() {
         );
     }
     println!("\treturn true");
+}
+
+struct Wide<'a>(&'a str);
+impl exact_core_regions::template::Kept for Wide<'_> {
+    fn stands(&self, i: usize, _: &exact_plan::Value) -> Option<usize> {
+        (i == 0).then_some(25)
+    }
+    fn identity(&self, _: usize, _: &exact_plan::Value) -> Option<String> { None }
+    fn at(&self, i: usize) -> &str { assert_eq!(i, 0); self.0 }
+    fn unique_len(&self, _: bool) -> Option<usize> { None }
+    fn identity_index(&self, _: &str) -> Option<usize> { None }
+}
+
+fn audit_edges() {
+    use exact_plan::{NodesId, Plan, Value};
+    let mut sites = exact_core_regions::mounted::Sites::default();
+    let id = exact_core::SlotId::initial(0);
+    sites.mount(&Plan::default(), id, NodesId(u32::MAX), None).unwrap();
+    let node = sites.node(id).unwrap().0;
+    println!("pub fn test_cr_full_node() -> bool:\n\tvar rows: FixedArray[u64, 9]=fixed_new()");
+    println!("\tif cr_sites_mount(edit rows: rows.as_mut_slice(), count: 0, slot: 0, gen: 0, node: {node}, control: CR_NONE, text: b\"\")!=2: return false");
+    println!("\treturn cr_node(rows: rows.as_slice().take(2), slot: 0, gen: 0)==18446744073709551615");
+    let p = simple_plan();
+    let f = forest(&p);
+    for (i, n) in ["4294967294","4294967295","4294967296","+4294967296","18446744073709551613","18446744073709551616"].iter().enumerate() {
+        let name = format!("d{n}:s:a");
+        let items = Value::list(vec![Value::str("a"),Value::str("a")]);
+        let result = f.occurrences(0, &p, &mut Landing { items, record:Value::Unit }, &Wide(&name)).unwrap();
+        assert_eq!((result.len,result.runs,result.keyed.len()),(2,None,1));
+        let (index, key) = &result.keyed[0];
+        assert_eq!((*index,key.bytes,key.own),(1,25,true));
+        println!("pub fn test_cr_wide_{i}() -> bool:");
+        println!("\tif not cr_wide_key(id: b\"{name}\", pool: b\"{name}s:a\", want: {}): return false\n\treturn true",lit(key.identity.as_bytes()));
+    }
 }
