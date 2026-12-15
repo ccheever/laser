@@ -224,3 +224,24 @@ pub fn test_gc_tree_text_capacity() -> bool:
 	if bad!=GD_NONE or dst[0]!=42: return false
 	let short=gc_tree_message(code: 4, child: 2, parent: 8, edit dst: dst.as_mut_slice())
 	return short==GD_NONE and dst[0]==42
+
+pub fn test_gc_tree_refusal_order() -> bool:
+	let absent=GC_TREE_NONE
+	let both=gc_world_set_parent(child: 9, parent: 8, old: 8, ancestor: 9, child_live: false, parent_live: false, keep: true, skip_cycle: false)
+	if both.code!=1 or both.child!=9: return false
+	let dead=gc_world_set_parent(child: 9, parent: 9, old: 9, ancestor: 9, child_live: false, parent_live: false, keep: true, skip_cycle: false)
+	if dead.code!=1: return false
+	let own=gc_world_set_parent(child: 9, parent: 9, old: 9, ancestor: 9, child_live: true, parent_live: true, keep: true, skip_cycle: false)
+	if own.code!=2: return false
+	let cycle=gc_world_set_parent(child: 9, parent: 8, old: 8, ancestor: 9, child_live: true, parent_live: true, keep: true, skip_cycle: false)
+	if cycle.code!=3: return false
+	let same=gc_world_set_parent(child: 9, parent: 8, old: 8, ancestor: absent, child_live: true, parent_live: true, keep: true, skip_cycle: false)
+	if same.code!=7: return false
+	let bad=gc_world_set_parent_keep_world(child: 9, parent: 8, invertible: true, inverse_finite: false, local_finite: false, unchecked_root: true, unchecked: false)
+	if bad.code!=4: return false
+	let zero=gc_world_set_parent_keep_world(child: 9, parent: 8, invertible: false, inverse_finite: true, local_finite: false, unchecked_root: true, unchecked: false)
+	if zero.code!=4: return false
+	let nan=gc_world_set_parent_keep_world(child: 9, parent: 8, invertible: true, inverse_finite: true, local_finite: false, unchecked_root: true, unchecked: false)
+	if nan.code!=5: return false
+	let root=gc_world_set_parent_keep_world(child: 9, parent: absent, invertible: false, inverse_finite: false, local_finite: false, unchecked_root: true, unchecked: false)
+	return root.code==0

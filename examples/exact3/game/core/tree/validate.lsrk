@@ -74,6 +74,12 @@ fn gc_tree_neighbor(rows: Slice[u64], id: u64, index: u32) -> u64:
 	if pos==rows.len: return GC_TREE_NONE
 	return rows[pos+index]
 
+// An earlier row can inspect a later neighbor before its liveness check.
+// A dead all-ones handle is present even though its bits equal None.
+fn gc_tree_present(rows: Slice[u64], base, field: u32) -> bool:
+	if base==rows.len: return false
+	return rows[base+field]!=GC_TREE_NONE or ((rows[base+6]>>(field-1))&1)!=0
+
 fn gc_tree_validate_row(rows: Slice[u64], p: u32, cost: u64) -> GcLinkRule:
 	let none=GC_TREE_NONE
 	let e=rows[p]
@@ -97,7 +103,8 @@ fn gc_tree_validate_row(rows: Slice[u64], p: u32, cost: u64) -> GcLinkRule:
 			return r
 	else:
 		r.checked+=1
-		if gc_tree_neighbor(rows:, id: parent, index: 4)==none:
+		let owner=gc_tree_near(rows:, id: parent)
+		if not gc_tree_present(rows:, base: owner, field: 4):
 			r.rule=4
 			return r
 	for j in 0..<2:
@@ -120,7 +127,7 @@ fn gc_tree_validate_row(rows: Slice[u64], p: u32, cost: u64) -> GcLinkRule:
 				r.entity=id
 				r.rule=4
 				return r
-			if rows[base+2+j]!=none:
+			if gc_tree_present(rows:, base:, field: 2+j):
 				r.rule=3
 				return r
 	return r

@@ -138,6 +138,9 @@ output=run(laser,"test","tests.lsrk","--target=native64",save="tests.log")
 print(output[-500:])
 edits=[
     ("dead","r.rule=1","r.rule=4"),
+    ("sentinel","or ((rows[base+6]>>(field-1))&1)!=0",""),
+    ("predecessor","field: 2+j","field: 3"),
+    ("successor","field: 2+j","field: 2"),
     ("sibling","r.rule=2","r.rule=4"),
     ("end","if (first==none)!=(last==none):","if false:"),
     ("list","r.entity=id","r.entity=e"),
