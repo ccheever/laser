@@ -545,11 +545,12 @@ fn main() {
     let blobs = vec![(1, s.get("x-d-0000000000000001").unwrap().unwrap())];
     total += root_base("GC_AR_CORPUS_R512", &root, &blobs, &mut out);
 
-    // Each count at the largest value its minimum entry size admits, so that
-    // a larger minimum refuses a root Rust accepts.
+    // Each count at or past the largest value its minimum entry size admits
+    // for the bytes after it, so that a larger minimum refuses a root Rust
+    // accepts. Sixty span entries outnumber the bytes that follow them.
     for (name, args) in [
-        ("GC_AR_CORPUS_GENS", (42, 0, 0, 0, false, false, 0)),
-        ("GC_AR_CORPUS_ALIVE", (0, 38, 0, 0, false, false, 0)),
+        ("GC_AR_CORPUS_GENS", (60, 0, 0, 0, false, false, 0)),
+        ("GC_AR_CORPUS_ALIVE", (0, 60, 0, 0, false, false, 0)),
         ("GC_AR_CORPUS_COLS", (0, 0, 34, 0, false, false, 0)),
         ("GC_AR_CORPUS_RES", (0, 0, 0, 30, true, false, 2)),
         ("GC_AR_CORPUS_CAPS", (0, 0, 1, 0, false, false, 3)),

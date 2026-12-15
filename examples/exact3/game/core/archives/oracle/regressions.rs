@@ -248,7 +248,71 @@ fn header_only() {
         AutosaveTracker::open("h", &store).map(|t| (t.is_uncertain(), t.reclaim_owed()))
     );
 }
+// A root with one resource entry of storage tag `tag` (1 is Absent), no
+// columns and no spans. Rust refuses tags past 2 when it opens the root.
+fn tagged(tag: u8) -> Vec<u8> {
+    let mut w = Writer::new();
+    w.raw(b"E3RT");
+    w.u32(1);
+    w.u64(0);
+    w.u64(6);
+    w.u64(3);
+    w.u64(9);
+    w.u64(7);
+    w.u32(60);
+    w.u64(CHANCE_ID);
+    w.u8(0);
+    w.u64(0);
+    w.u64(2);
+    w.u32(64);
+    w.u32(0);
+    w.u64(0);
+    w.len(0);
+    w.len(0);
+    w.len(0);
+    w.len(1);
+    w.u64(5);
+    w.u8(tag);
+    w.u8(0);
+    w.bytes(&[0; 24]);
+    w.u8(0);
+    for _ in 0..3 {
+        w.bytes(b"");
+    }
+    w.u64(0);
+    w.len(0);
+    let mut b = w.into_bytes();
+    seal(&mut b);
+    b
+}
+// Open over each tagged root, then commit: a root Rust refuses leaves a full
+// first commit; one it accepts continues its generation and attempt.
+fn resource_tags() {
+    for tag in [0u8, 1, 2, 3, 255] {
+        let mut store = FaultStore::default();
+        store.put("g-r-a", &tagged(tag)).unwrap();
+        let sim = Sim::new::<G>(
+            1,
+            2,
+            Identity {
+                logic: 9,
+                content: 7,
+            },
+        )
+        .unwrap();
+        let line = match AutosaveTracker::open("g", &store) {
+            Ok(mut t) => format!(
+                "{:?}",
+                t.commit(&mut store, t.capture_delta(&sim))
+                    .map(|s| (s.generation, s.attempt, s.puts))
+            ),
+            Err(e) => format!("{e:?}"),
+        };
+        println!("tag {tag} {line} {:?}", assemble_autosave(&store, "g").map(|b| b.len()));
+    }
+}
 fn main() {
+    resource_tags();
     header_only();
     scaling();
     saturated();

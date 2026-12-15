@@ -38,6 +38,14 @@ faults += [('generation: gd_sat_add(a: t.generation, b: 1)', 'generation: t.gene
            ('c<=102', 'c<=103', 'name_digits'),
            ('\tif q[0]==0: q[1]=0\n', '', 'queue_rules'),
            ('if n!=0 and content_error==0', 'if n!=0', 'corpus')]
+# Refused by vectors added in the third round: the heap's output order, an
+# empty last resource span, a duplicate third capability, compression of a
+# resource section and the 32-byte span entry minimum.
+faults += [('var child=i*2+1', 'var child=i*2+0', 'heap_order'),
+           ('if tape.len-pos<4: return gc_lz_invalid(1)', 'if tape.len-pos<=4: return gc_lz_invalid(1)', 'corpus'),
+           ('prior+=4+n', 'prior+=4-n', 'corpus'),
+           ('at=gc_archives_pack(raw: rest.take(n), edit dst:, pos: at, tag:, delta: false)', 'at=gc_archives_pack(raw: rest.take(n), edit dst:, pos: at, tag:, delta: true)', 'corpus'),
+           ('count=gc_archives_count(edit r:, src:, least: 32)', 'count=gc_archives_count(edit r:, src:, least: 33)', 'corpus')]
 here=Path(os.environ['AR_DIR'])/'oracle'
 corpus=(here/'corpus.lsrk').read_text()+(here/'corpus_tests.lsrk').read_text()
 archive=Path('archive.lsrk').read_text()
