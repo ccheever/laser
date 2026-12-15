@@ -81,6 +81,7 @@ fn main() {
         let l=text::layout(&Text::new("AB",1.,[255;4]).alignment(Alignment::Center).set(id),&[set]);
         w.extend(l.rect.map(f32::to_bits));
         w.extend(l.glyphs.iter().map(|g|g.at.x.to_bits()));
+        w.push(u32::from(last_zero()));
         row("zerotext",&w);
     }
     quad_cases();

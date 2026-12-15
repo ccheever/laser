@@ -265,3 +265,7 @@ colour	pixel>0x3fffffff:	pixel>=0x3fffffff:
 colour	if start>rgba.len:	if start>=rgba.len:
 admit	pixels>0x3fffffffffffffff: return 2	pixels>=0x3fffffffffffffff: return 2
 hudlayout	ch>=32 and ch<127	ch>=32 and ch<=127
+zeroproj	b<a or a!=a	b<=a or a!=a
+zeroanchor	end<before or end!=end or	end<before or
+roundtie	return even	return not even
+zerotext	left=g2_minimum(a: left, b: px, last_zero:)	if px<left: left=px

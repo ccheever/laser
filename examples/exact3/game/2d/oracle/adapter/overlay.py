@@ -119,6 +119,7 @@ def integrate(run,work,target,tree):
     src=overlay/'game/2d/src'
     with (src/'lib.rs').open('a') as f:
         f.write(f'\nextern crate {native} as g2;\n')
+        f.write((work/'ties.rs').read_text())
     patch(src,run('./constants'))
     # The ordinary tests do not force the forgotten-view path. Call its
     # real helper from the extra driver with every slot in the Rust oracle.
