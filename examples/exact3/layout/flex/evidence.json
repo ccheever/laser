@@ -8,11 +8,11 @@
   "combined": {
     "command": "./check.sh",
     "report": "vendor/link.json",
-    "sha256": "c440e0920f4770cbd67260d5cb2c573df9c954ef81a26123c2f43ef9cc727782",
+    "sha256": "a4b010e3e61876d9ac15fa6c782a5a3b38fa52875c2762423c5b025768b9e53b",
     "checks": {},
     "targets": {
-      "native64": 2041,
-      "wasm32": 2011
+      "native64": 2149,
+      "wasm32": 2119
     },
     "schema": 1,
     "projections": 2
@@ -20,11 +20,12 @@
   "rust_files_sha256": "459c90d8762e9f103c95c6ef7127e6b114541ccea5d8f5337a054215bbcf677c",
   "source": {
     "paths": [
+      "vendor/base/libm/integral.lsrk",
       "shared.lsrk",
       "core/alignment.lsrk",
       "core/distribution.lsrk"
     ],
-    "sha256": "e132b63dd351b3bb3ee6ac1b807cba936f757d27dbdeee7fe8d4326f900c3a46"
+    "sha256": "8d47ab9434e522d63594fef95433412aeaa311a8322d6634693a861c4c5d2987"
   },
   "rung1": {
     "commands": [
@@ -34,32 +35,32 @@
     ],
     "targets": {
       "native64": {
-        "approved": 43,
+        "approved": 56,
         "residual": 9,
-        "total": 52
+        "total": 65
       },
       "wasm32": {
-        "approved": 43,
+        "approved": 56,
         "residual": 9,
-        "total": 52
+        "total": 65
       },
       "native_imports": {
-        "approved": 28,
-        "total": 30,
-        "residual": 2
+        "approved": 40,
+        "total": 43,
+        "residual": 3
       }
     },
     "geometry_library": {
-      "sha256": "c8caedbdee48f3bc94d756d6c8d71d5d5337408cf21ca9011d5b410d86085128",
+      "sha256": "1d551fbb838f697d5d5f0bf9ef01f237d180b4d649d61d892c9597ac1453bf32",
       "targets": {
         "native64": {
-          "approved": 673,
-          "total": 903,
+          "approved": 686,
+          "total": 916,
           "residual": 230
         },
         "wasm32": {
-          "approved": 673,
-          "total": 903,
+          "approved": 686,
+          "total": 916,
           "residual": 230
         }
       }
@@ -166,7 +167,8 @@
     "sha256": {
       "axes": "0c15b6fc643e0828c4c642814d1fcccdc0338657d5cea625a0b7438d9e792db2",
       "weights": "a6e2f85a1b8cb7488f01118b83be906d72eabd05cdf7fbba01de6f14ad55146d",
-      "lines": "7a9eda37b26f2855ba4b4bd147a9ecead9616a40fe120f15d2706f90f257e44a"
+      "lines": "7a9eda37b26f2855ba4b4bd147a9ecead9616a40fe120f15d2706f90f257e44a",
+      "integral": "645d6522ec2d3b4e903db9461a472c1925ba287d4c71439863b9fb26ae87542e"
     },
     "batch": {
       "lines": 2607,
@@ -202,7 +204,7 @@
           "if n>limit: return n"
         ],
         [
-          "f64_round(i64_to_f64(remaining)*ratio)",
+          "f64_from_bits(base_round(f64_to_bits(i64_to_f64(remaining)*ratio)))",
           "i64_to_f64(remaining)*ratio"
         ],
         [
@@ -377,6 +379,32 @@
           "s.index>=count or s.phase>FX_FREEZE or s.growing>1 or s.active>count",
           "s.index>=count or s.phase>FX_FREEZE or s.growing>1"
         ]
+      ]
+    },
+    "libm": {
+      "command": "cargo build --release --offline --locked -p libm@0.2.16 --message-format=json",
+      "input_count": 46492,
+      "platform": "macOS-27.2.1-arm64-arm-64bit",
+      "platform_ulp": {
+        "round": {
+          "0": 46492
+        },
+        "trunc": {
+          "0": 46492
+        }
+      },
+      "original_answers_identical": true,
+      "reference": "oracle/answers.rs with --cfg exact_core_no_std and --extern libm",
+      "tests": 182,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": true,
+      "commands": [
+        "laser test integral.lsrk --target=native64 --json",
+        "laser build probe.lsrk --target=wasm32 --release --lean and node oracle/wasm.mjs integral=N"
       ]
     },
     "geometry": {
@@ -622,6 +650,7 @@
   },
   "rung3": {
     "scope": [
+      "vendor/base/libm/integral.lsrk",
       "shared.lsrk",
       "core/alignment.lsrk",
       "core/distribution.lsrk",
