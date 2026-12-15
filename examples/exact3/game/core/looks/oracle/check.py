@@ -10,7 +10,7 @@ core=group.parent
 work=Path(os.environ['TMPDIR']).resolve()
 laser=os.environ['LASER']
 def fingerprint():
-    pin=os.getenv('COMPILER_PIN')
+    pin=os.getenv('K_PIN') or os.getenv('LASER_PIN') or os.getenv('COMPILER_PIN')
     if not pin and 'KPORT' in os.environ: pin=(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
     digest=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     return (pin or 'binary-sha256-'+digest, digest)
@@ -47,14 +47,15 @@ for target in ('native64','wasm32'):
 print(lean,flush=True)
 if mode=='build': sys.exit()
 game=Path(os.environ['RUST_TREE']).resolve()/'game'
-target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 artifacts=run('cargo','build','--offline','--locked','-p','exact-game-core','--message-format=json',cwd=game,stdout=subprocess.PIPE).stdout
-deps=sorted({f'-Ldependency={Path(p).parent}' for item in map(json.loads,artifacts.splitlines()) for p in item.get('filenames',[])})
+files=[Path(p) for item in map(json.loads,artifacts.splitlines()) if item['reason']=='compiler-artifact' for p in item['filenames']]
+deps=sorted({f'-Ldependency={p.parent}' for p in files})
+rlib,=[p for p in files if p.name.startswith('libexact_game_core') and p.suffix=='.rlib']
 (work/'restarts.rs').symlink_to(game/'core/src/restarts.rs')
 if mode=='bench':
     (work/'bench.rs').write_text((here/'bench.rs').read_text())
     run('rustc','--edition=2021','-O','-Coverflow-checks=yes',work/'bench.rs','--extern',
-        f'exact_game_core={target}/debug/libexact_game_core.rlib',*deps,'-Lnative='+str(work),'-lstatic=looks','-o',work/'bench',
+        f'exact_game_core={rlib}',*deps,'-Lnative='+str(work),'-lstatic=looks','-o',work/'bench',
         cwd=game,env=dict(os.environ,LOOKS_ABI=str(work/'abi/looks.rs')))
     run('./bench')
     sys.exit()
@@ -65,7 +66,7 @@ if mode=='bench':
 (work/'declaration.rs').write_text((here/'adapter/limit.rs').read_text().split('fn publication_limit')[0])
 (work/'names.rs').write_text((here/'names.rs').read_text())
 (work/'record.rs').write_text((here/'record.rs').read_text())
-run('rustc','--edition=2021',work/'record.rs','--extern',f'exact_game_core={target}/debug/libexact_game_core.rlib',
+run('rustc','--edition=2021',work/'record.rs','--extern',f'exact_game_core={rlib}',
     *deps,'-o',work/'record',cwd=game,env=dict(os.environ,CARGO_PKG_NAME='exact-game-core'))
 raw=run('./record',stdout=subprocess.PIPE).stdout
 (work/'vectors.txt').write_text(raw)
@@ -98,7 +99,9 @@ for line in raw.splitlines():
 replay=(here/'limit_tests.lsrk').read_text()+(here/'name_tests.lsrk').read_text()+'\n'.join(tests)+'\n'
 replay+=(here/'row_tests.lsrk').read_text()+'\n'.join(rows(raw))+'\n'
 replay+='\n'.join(projection(raw))+'\n'
-records=private.harvest(game,work)
+import generated
+differential=generated.check(game,work,rlib,deps)
+records,private_cases=private.harvest(game,work)
 assert records==(here/'private.txt').read_text()
 replay+=(here/'proof_tests.lsrk').read_text()+(here/'summary_tests.lsrk').read_text()+'\n'.join(private.replay(records))+'\n'
 def test(body):
@@ -118,7 +121,7 @@ count=test(replay_lib)
 run(laser,'build','replay.lsrk','--target=wasm32','--release','--lean','-o','replay.wasm',stdout=(work/'wasm_tests.log').open('w'))
 run('node',here/'wasm.mjs',str(count))
 import fixtures
-extra=fixtures.check(replay_lib,game,work,target,deps,records,laser)
+extra=fixtures.check(replay_lib,game,work,rlib,deps,records,laser)
 if fingerprint()!=identity: raise RuntimeError('compiler changed during replay')
 (work/'replay.json').write_text(json.dumps(dict(compiler_pin=identity[0],compiler_sha256=identity[1],
     library_sha256=hashlib.sha256(lib.encode()).hexdigest(),fixtures=extra,tests=count,wasm_tests=count)))
@@ -140,7 +143,7 @@ evidence=dict(compiler_pin=identity[0],compiler_sha256=identity[1],rustc=run('ru
     library_sha256=hashlib.sha256(lib.encode()).hexdigest(),rungs={
     '3':json.loads((work/'adapter.json').read_text()),
     '1':dict(commands=commands,**lean),
-    '2':dict(commands=['cargo build --offline --locked -p exact-game-core','rustc oracle/record.rs (see oracle/check.py)','./record',' '.join(private.cmd),'laser test testlooks.lsrk',
+    '2':dict(commands=['cargo build --offline --locked -p exact-game-core','rustc oracle/record.rs (see oracle/check.py)','./record','rustc -O oracle/generated.rs (see generated.py)','./generated',' '.join(private.cmd),'laser test testlooks.lsrk',
                 'laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm','node oracle/wasm.mjs','laser test mutant.lsrk (oracle/mutations.py)'],
-             fixtures=extra,tests=count,wasm_tests=count,private_rust_cases=20,private_records=len(records.splitlines()),vectors=len(raw.splitlines()),mutations=seeds)})
+             fixtures=extra,tests=count,wasm_tests=count,generated=differential,private_rust_cases=private_cases,private_records=len(records.splitlines()),vectors=len(raw.splitlines()),mutations=seeds)})
 (group/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

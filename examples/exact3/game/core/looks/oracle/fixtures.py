@@ -2,12 +2,12 @@ from pathlib import Path
 import os, re, subprocess
 from publications import literal
 here=Path(__file__).parent.resolve()
-def diagnostics(game,work,target,deps):
+def diagnostics(game,work,rlib,deps):
     source=(game/'core/tests/publications.rs').read_text()
     # Invoke the absent-reader case, keeping the actual test body intact.
     (work/'messages.rs').write_text(source.replace('#[test]','')+(here/'diagnostics.rs').read_text())
     subprocess.run(['rustc','--edition=2021',work/'messages.rs','--extern',
-        f'exact_game_core={target}/debug/libexact_game_core.rlib',*deps,'-o',work/'messages'],
+        f'exact_game_core={rlib}',*deps,'-o',work/'messages'],
         cwd=game,check=True)
     return subprocess.check_output([work/'messages'],text=True)
 
@@ -27,8 +27,8 @@ def cases(messages,records):
         yield f'pub fn test_gc_looks_mismatch_{i}() -> bool:'
         yield f'\treturn gc_looks_test_error(requested: b"{shape}", expected: {literal(msg.encode())})'
 
-def check(lib,game,work,target,deps,records,laser):
-    messages=diagnostics(game,work,target,deps)
+def check(lib,game,work,rlib,deps,records,laser):
+    messages=diagnostics(game,work,rlib,deps)
     assert messages==(here/'messages.txt').read_text()
     fixture=(here/'retirement.lsrk').read_text()+(here/'fixtures.lsrk').read_text()+'\n'.join(cases(messages,records))+'\n'
     edges=sorted(here.glob('edges_*.lsrk'))
