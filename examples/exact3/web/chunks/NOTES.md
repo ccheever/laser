@@ -49,3 +49,16 @@ Map offsets are independent prefix-end and suffix-start positions. Their
 ranges can overlap. A row flag of 3 denotes an absent file and returns
 -13 only if reached. For that result and an out-of-range slice the
 adapter reproduces the reference panic class. Earlier errors take priority.
+
+The follow-up at 49a000de2 also tried the eight groups left after
+excluding records and sanitize. The join reported "K line 5487: mixed
+indentation" at the first field of WebEditsShift in edits/paint_ranges.lsrk.
+A scratch-only conversion to two spaces exposed 12 Lean cutpoint failures
+in draw, including web_draw_difference and web_layout_from_contract.
+Please coordinate the indentation and proofs with edits and draw.
+
+From web, oracle/join.py build with the ordered list
+`["embed","chunks","facts","images","styles","modes"]` passed unchanged
+on native64 and wasm32. Each target had 1,798 approved and 1,040 residual
+sites. The embed runner made 189 Wasm calls. This supplemental assembly
+used the lead's harness and does not change the default two-group check.

@@ -173,3 +173,11 @@ replay family that exercises its module. The checked native probe builds
 with Lean and forced runtime checks and calls the generated ABI for
 each fixture. A timeout also rejects a mutant. The clean and combined
 fault checks still exercise all three laser test arms.
+
+## Additional group assembly
+
+Using the web lead's join.build with embed, chunks, facts, images, styles
+and modes gave 1,798 approvals and 1,040 residuals on each target.
+The 264,782-byte Wasm module passed 189 embed calls. The ten-group,
+nine-group and eight-group failures are in [NOTES.md](NOTES.md).
+These wider assembly probes are separate from check.sh.
