@@ -498,6 +498,15 @@ pub fn test_gr_map_changes() -> u32:
 	if wide==gr_NONE or base_find(s: dst.as_slice().take(wide),needle: b"presence:f:",start: 0)<0: return 6
 	let m=gr_diff_raw(j: j.as_slice(),d: d.as_slice(),a: y,b: x,cat: 3,edit dst: dst.as_mut_slice(),p: 0)
 	if m==gr_NONE or base_find(s: dst.as_slice().take(m),needle: b"presence:f:",start: 0)<0: return 4
+	// A typed presence map can be absent on just one side.
+	var rows: FixedArray[u32,8]=fixed_new()
+	let left=doc.next
+	let right=left+12
+	j[left+11]=x
+	let one=gr_diff_presence(j: j.as_slice(),d: d.as_slice(),a: left,b: right,cat: 1,rows: rows.as_slice(),t: b"",edit dst: dst.as_mut_slice(),p: 0)
+	if one==0 or one==gr_NONE: return 7
+	let two=gr_diff_presence(j: j.as_slice(),d: d.as_slice(),a: right,b: left,cat: 3,rows: rows.as_slice(),t: b"",edit dst: dst.as_mut_slice(),p: 0)
+	if two==0 or two==gr_NONE: return 8
 	return 0
 
 pub fn test_gr_digest_edges() -> u32:
