@@ -13,7 +13,7 @@ for name in Path('sources.txt').read_text().split():
     code=Path(name).read_text()
     if name=='entry.lsrk' and file in ops:
         code=''.join(line for line in code.splitlines(keepends=True)
-                     if not (m:=re.search(r'if op==(\d+): return cs_p_',line)) or int(m[1]) in targets)
+                     if not (m:=re.search(r'if op==(\d+): return cs_p_\w+\(edit p:',line)) or int(m[1]) in targets)
     pieces.append(code)
 if file=='extent':
     pieces.extend([Path('tests.lsrk').read_text(),(work/'replay.lsrk').read_text()])
