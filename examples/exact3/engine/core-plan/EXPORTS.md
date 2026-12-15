@@ -155,3 +155,29 @@ arena outside this interface.
   and a matching count. It allocates nothing. On abort call
   `cp_timer_discard(edit rows)`. Release both versions by dropping
   the owner. For wasm32 make the arena local to one invocation.
+
+## Computed style callbacks
+
+Import `CpStyleCall` from `shared/bound_types.lsrk` and the functions
+below from `shared/bound.lsrk`. The call holds three u32 fields in
+order, binding, kind and request. The binding is the plan-local id
+of a provider loan. The parser and tracked declaration remain the
+style provider's responsibility.
+
+- `cp_style_start(binding, kind, enabled, literal, linked)` takes
+  kind 0 for a property, 1 for an ordinary style and 2 for paint.
+  A zero request leaves the property path in place. Request 8 needs
+  a missing style unit. Requests 1 and 2 select the ordinary or
+  paint binder, respectively.
+- `cp_style_answer(edit call, request, prepared)` accepts one answer
+  to an outstanding binder request. A mismatch returns false without
+  editing the call. A missing binder or failed preparation returns
+  request 9. On request 3 keep the call with the typed provider loan.
+- `cp_style_publish(call, binding, enabled, present)` selects 4 or
+  5 for ordinary and paint publication. Pass the original field,
+  turn, value, journal and view to that provider. A stale binding or
+  disabled product returns 10 (InvalidPlan) and a missing value
+  returns 11 (TypeMismatch). A publication preserves the registration.
+- `cp_style_replay(literal, display, grid, field, evaluator, state)`
+  selects literal translation (1), a dynamic update (2), or no
+  work (0) on design replacement.

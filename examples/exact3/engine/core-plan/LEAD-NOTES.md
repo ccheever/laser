@@ -824,3 +824,35 @@ in step. The session overlay makes these changes on its scratch
 copy. Keep the existing clocks functions for scheduling, evaluation
 and key validation. The typed evaluator steps and diagnostic text
 are still open. These five overlapping files contain 5,164 lines.
+
+## Computed style callbacks
+
+### styles
+
+Import CpStyleCall from `shared/bound_types.lsrk` and the functions
+from `shared/bound.lsrk`. In computed.rs use cp_style_start to
+resolve the binder, then cp_style_answer with the returned request.
+Request 1 selects StyleUnit.bind and 2 selects StyleUnit.paint.bind.
+Keep the parser and the declaration in the provider. At publication
+use cp_style_publish to validate the mounted binding, then apply
+the requested ordinary or paint declaration. The frozen CpBoundStyle
+layout is unchanged.
+
+### paint
+
+Request 2 lends the bind callback from PaintUnit. An unlinked binder
+and an unrepresented alternative both finish with request 9.
+For publication 5 keep the paint rows attached to the original
+plan and supply the original turn and view. Do not select ordinary
+style as a fallback.
+
+### session
+
+In state/mount.rs call cp_session_style_start with the original
+binding and code, resolve the provider that K selected and call
+cp_session_style_reply. In state.rs keep the returned token with
+the provider in Destination::Style. Both mount and state/settlement.rs
+use cp_session_style_publish before lending the turn. For the design
+edit in state/hooks.rs use cp_style_replay to keep a dynamic grid
+or display selection in its existing scope. Those four rows cover
+4,649 lines. The parser and provider bodies remain separate work.

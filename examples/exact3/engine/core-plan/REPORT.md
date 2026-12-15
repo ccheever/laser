@@ -12,7 +12,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 
 All 115 paths remain in their original groups. The lead owns index
 and session, 1,770 and 3,484 production K lines respectively.
-The shared modules contain another 455 production lines. All twenty
+The shared modules contain another 518 production lines. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 549c1a092f. The
 lead answered their notes without changing the shared layout. All
@@ -1188,3 +1188,16 @@ The plan run passed 457 tests and failed only the original census.
 Every outcome and the candidate bytes matched stock. The 23:08 UTC
 merge was current. Additional typed turn, instance and template
 loans needed by the next callbacks are in NEEDS.md.
+
+### Computed style interface
+
+Published CpStyleCall and the binder, reply, application and design
+edit operations. Four rows with 4,649 lines use this callback. No
+new complete file. Both direct shared tests passed on native and
+wasm32. The session prototype adds 768 differential calls through
+the stock Scan::literal, mount condition and StyleUnit::prepare.
+It passed 402/402 on both targets and the join passed 33/33. The
+first wasm32 trace failed to prove cp_session_replay. Factoring
+the loan dispatch into its own helper restored verification with
+7,095/9,720 approved sites. All ten targeted mutations failed.
+Mounted adoption and the remaining sweep are pending.
