@@ -24,3 +24,16 @@ separate vocabulary check first. All 113 shape vectors passed in the
 three test arms and a separate Wasm replay. The first kmutate command
 used Bash source in a POSIX subprocess and exited 127 before seeding.
 Using the POSIX dot command fixed setup.
+
+Clock and store analysis share raw bytecode traversal. The projection
+copies slot, derive, resource, action, page and argument ranges, flags,
+names and code. K selects pagination keys, follows derive chains, and
+tracks monotone marks in a local arena. The maximum active branch end
+preserves the Rust nonempty branch predicate because instruction PCs
+increase. No Rust closure computes dependency sets. Ninety results
+include both in-module pagination tests and the release and refresh
+fixture plans. Store and readiness evaluate every row per call, so the
+scalar adapter costs more than Rust's single-row search. A mutation
+that unconditionally marked an already marked slot hung the first Wasm
+audit. The rerun bounds each Node process. Surface and session work
+remain outside that comparison.

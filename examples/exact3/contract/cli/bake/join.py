@@ -15,5 +15,7 @@ select('types','PlanBytes')
 select('common','PA_FULL pa_eq pa_find pa_item')
 select('plan','PA_WIDTH pa_count pa_row pa_str')
 select('lib','PA_MIDI_SOURCE PA_MIDI_FIELDS PA_MIDI_PORT_FIELDS PA_MIDI_SENT_FIELDS')
+select('layout','PLAN_CODE_LAYOUT')
+select('decode','plan_code_width')
 for name in (root/'order').read_text().split():
     print(read(name))

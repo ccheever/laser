@@ -1,2 +1,5 @@
 sent	let sent=field==3	let sent=field!=3
 activity_token	if elem==PA_FULL or s.read_u32_le(elem)!=2	if elem==PA_FULL or s.read_u32_le(elem)==2
+clock_seed	name,b"exactTime"	name,b"exactTimu"
+page_key	if mode!=2:	if mode==2:
+readiness	if mode==2: result=not result	if mode==1: result=not result

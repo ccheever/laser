@@ -11,3 +11,37 @@ shutil.copyfile(here/'plan.rs',src/'bake_loan.rs')
 (src/'lib.rs').write_text((original/'lib.rs').read_text()+'\nmod bake_loan;\n')
 for name in ['activities','midi']:
     (src/(name+'.rs')).write_text((here/'shape.rs').read_text().replace('MODULE',name))
+shutil.copyfile(here/'deps.rs',src/'bake_deps.rs')
+with (src/'lib.rs').open('a') as f:
+    f.write('mod bake_deps;\n')
+
+def replace(path,start,end,new):
+    s=(original/path).read_text()
+    i=s.index(start)
+    j=s.index(end,i) if end else len(s)
+    (src/path).write_text(s[:i]+new+s[j:])
+
+replace('bake/facts.rs','pub(super) fn resources_reading_clock',None,'''
+pub(super) fn resources_reading_clock(plan: &Plan, flags: &[bool]) -> Vec<bool> {
+    let mut dst=vec![0;plan.resources.len()];
+    let n=cli_k::cli_resources_reading_clock(&crate::bake_deps::pack(plan,flags), &mut dst).unwrap();
+    assert_eq!(n,dst.len() as i64);
+    dst.into_iter().map(|x|x!=0).collect()
+}
+''')
+replace('bake/mod.rs','fn resource_reads_store_dep(', '#[cfg(test)]\nmod tests', '''
+fn resource_reads_store_dep(plan: &Plan, index: usize, flags: &[bool]) -> bool {
+    let mut dst=vec![0;plan.resources.len()];
+    let n=cli_k::cli_bake_reads_store(&crate::bake_deps::pack(plan,flags), &mut dst).unwrap();
+    assert_eq!(n,dst.len() as i64);
+    dst[index]!=0
+}
+
+fn resource_deps_ready(plan: &Plan, row: &exact_plan::ResourcesRow, flags: &[bool]) -> bool {
+    let index=plan.resources.iter().position(|r|std::ptr::eq(r,row)).unwrap();
+    let mut dst=vec![0;plan.resources.len()];
+    let n=cli_k::cli_bake_deps_ready(&crate::bake_deps::pack(plan,flags), &mut dst).unwrap();
+    assert_eq!(n,dst.len() as i64);
+    dst[index]!=0
+}
+''')

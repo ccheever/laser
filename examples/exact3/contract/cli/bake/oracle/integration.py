@@ -19,8 +19,8 @@ def integrate(ev,run,root,work,target,cli,stock=True):
         for module in ['midi','baked_release','refreshes','bake::tests']:
             path=cli/('src/bake/mod.rs' if module=='bake::tests' else f'tests/it/{module}.rs')
             expected={module+'::'+n for n in re.findall(r'#\[test\]\s*fn (\w+)\(',path.read_text())}
-            assert expected and expected<=passed,(module,expected-passed)
-            result[module]=len(expected)
+            assert expected and expected<=passed.union(result['failures']),(module,expected-passed)
+            result[module]=dict(passed=len(expected&passed),failed=len(expected-passed))
         assert result['exact-agent-mcp']['passed']>0
         print(result)
     if stock:

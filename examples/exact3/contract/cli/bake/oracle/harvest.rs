@@ -57,6 +57,10 @@ fn midi_cases() {
             shape("midi", &p, midi::shape(&p));
         }
     }
+    let unrelated = compile(&src("  velocity: number\n").replace("exactMIDI()", "read()"));
+    shape("midi", &unrelated, midi::shape(&unrelated));
+    let opt = compile(&src("").replace("sent: Message[]", "sent: Message?").replace("m.sent.length","m.state"));
+    shape("midi", &opt, midi::shape(&opt));
     for s in [RELEASE, REFRESH, "component A\n  view\n    text \"none\"\n"] {
         let p = compile(s);
         shape("midi", &p, midi::shape(&p));
@@ -66,12 +70,13 @@ fn midi_cases() {
 fn main() {
     midi_cases();
     activity_cases();
+    flow_cases();
 }
 
 fn activity_cases() {
     for member in [
         "id: string, kind: string, state: string, activityState: string, token: string?",
-        "kind: string", "id: bool", "token: string", "token: number?", "other: number",
+        "other: string?", "kind: string", "id: bool", "token: string", "token: number?", "other: number",
         "state: string, other: string",
     ] {
         for fields in ["activities: Item[], linked: bool", "activities: string[]",
@@ -89,5 +94,27 @@ fn activity_cases() {
     for s in [RELEASE, REFRESH] {
         let p = compile(s);
         shape("activities", &p, activities::shape(&p));
+    }
+}
+
+fn flow_cases() {
+    let mut cases=vec![RELEASE.to_owned(),REFRESH.to_owned(),PAGE.replace("{next}","some(page)").replace("{gate}","time.seed > 0"),
+                        PAGE.replace("{next}","some(time.seed.toString())").replace("{gate}","true"),
+                        DEMAND.to_owned(),DEMAND.replace("more feed","retry feed")];
+    for body in ["count = a", "if a > 0:\n      count = 1", "if a > 0:\n      count = 1\n    else:\n      count = 2",
+                 "if a > 0:\n      count = 1\n    count = 2"] {
+        cases.push(format!("type Time = {{ epochAtZero: number, seed: number, utcOffset: number }}\ncomponent App:\n  state count = 0\n  resource time = exactTime() as shape Time\n  derive a = time.seed\n  resource feed = read(count) as shape number\n  action advance:\n    {body}\n  view:\n    text \"feed\"\n"));
+    }
+    for case in cases {
+        let p=compile(&case);
+        for flags in [vec![],vec![true,false,false],vec![false,true,true]] {
+            let b=deps::pack(&p,&flags);
+            let clock=facts::resources_reading_clock(&p,&flags);
+            let store:Vec<_>=(0..p.resources.len()).map(|i|resource_reads_store_dep(&p,i,&flags)).collect();
+            let ready:Vec<_>=p.resources.iter().map(|r|resource_deps_ready(&p,r,&flags)).collect();
+            for (name,result) in [("clock",clock),("store",store),("ready",ready)] {
+                vector(name,&b,&result.into_iter().map(u8::from).collect::<Vec<_>>());
+            }
+        }
     }
 }

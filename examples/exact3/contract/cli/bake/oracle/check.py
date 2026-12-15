@@ -43,8 +43,11 @@ def run(level,name,args,cwd=work,reject=False,allow=False):
         if not allow: raise SystemExit(1)
     return out
 
-def harness():
+def harness(bench=False):
     args=['cargo','test','--offline','--locked','-p','contract','--lib','--test','it','--no-run','--message-format=json']
+    if bench:
+        env['CARGO_PROFILE_RELEASE_LTO']='false'
+        args=['cargo','build','--offline','--locked','--release','-p','contract','--lib','--message-format=json']
     output=run(2,'cargo',args,tree)
     crates={}
     dirs=set()
@@ -57,20 +60,37 @@ def harness():
     src=cli/'src'
     tests=cli/'tests/it'
     pre=''
-    for k,path in [('activities',src/'activities.rs'),('midi',src/'midi.rs'),('plan',oracle/'adapter/plan.rs')]:
+    for k,path in [('deps',oracle/'adapter/deps.rs'),('facts',src/'bake/facts.rs'),('activities',src/'activities.rs'),('midi',src/'midi.rs'),('plan',oracle/'adapter/plan.rs')]:
         pre+=f'#[path="{path}"] mod {k};\n'
     for k,name in [('RELEASE','baked_release'),('REFRESH','refreshes')]:
         pre+=(tests/(name+'.rs')).read_text().split('const SRC:')[1].split('"#;')[0].join(['const '+k+':','"#;\n'])
     body=(tests/'midi.rs').read_text().split('fn sent_messages_answer_their_own_fields_only()')[1]
     pre+='fn src(extra: &str) -> String {'+body.split('let src = |extra: &str| {')[1].split('};')[0]+'}\n'
-    (work/'harvest.rs').write_text(pre+(oracle/'harvest.rs').read_text())
+    if bench:
+        pre=pre[pre.index('#[path'):]
+        pre='\n'.join(line for line in pre.splitlines() if not line.endswith(('mod facts;', 'mod deps;', 'mod activities;')))+'\n'
+        (work/'harvest.rs').write_text(pre+(oracle/'bench.rs').read_text())
+    module=(src/'bake/mod.rs').read_text()
+    pre+="use contract::BakeRunError; use exact_plan::{Code,Opcode}; use std::collections::BTreeSet;\n"
+    pre+=module[module.index("fn resource_reads_store_dep("):module.index("#[cfg(test)]\nmod tests")]
+    pg=module.split("fn bake_dependencies_follow_the_complete_page_key")[1].split('r#"')[1].split('"#')[0]
+    demand=module.split('fn page_demand_ends_the_clock_dependent_statement')[1].split('r#"')[1].split('"#')[0]
+    pre+='const PAGE:&str=r#"'+pg.replace("{{","{").replace("}}","}")+'"#;\nconst DEMAND:&str=r#"'+demand+'"#;\n'
+    if not bench: (work/'harvest.rs').write_text(pre+(oracle/'harvest.rs').read_text())
     flags=['--edition=2024','-O','harvest.rs','-o','harvest']
-    for name in ['contract','exact_plan','exact_plan_analysis']:
+    for name in ['contract','exact_plan','exact_plan_analysis','exact_data_seam']:
         flags+=['--extern',name+'='+str(crates[name])]
     for p in sorted(dirs): flags+=['-L','dependency='+str(p)]
+    if bench:
+        run(2,'bench_bindings',['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O','abi/bake.rs','-L','native=.','-l','static=bake','-o','libcli_k.rlib'])
+        flags+=['--extern','cli_k=libcli_k.rlib','-C','panic=abort']
     (work/'harvest.args').write_text('\n'.join(flags)+'\n')
     run(2,'compile_oracle',['rustc','@harvest.args'])
     vectors=run(2,'vectors',['./harvest'])
+    if bench:
+        print(vectors,end='')
+        (work/'bench.csv').write_text(vectors)
+        return
     if sys.argv[1:]==['capture']: (oracle/'vectors.tsv').write_text(vectors)
     assert vectors==(oracle/'vectors.tsv').read_text()
     ev['vectors']=dict(collections.Counter(x.split('\t')[0] for x in vectors.splitlines()))
@@ -82,17 +102,18 @@ def replay(vectors):
     tests=[]
     for i,line in enumerate(vectors.splitlines()):
         kind,s,ans=line.split('\t')
+        name={'clock':'resources_reading_clock','ready':'bake_deps_ready','store':'bake_reads_store'}.get(kind,kind+'_shape')
         n=len(ans)//2
         tests.append(f'''pub fn test_cli_bake_{kind}_{i}() -> bool:
 	facets fuel
 	let s={lit(s)}
 	var d: FixedArray[u8,{n+1}]=fixed_new()
 	d[{n}]=99
-	let got=cli_{kind}_shape(s:, edit d: d.as_mut_slice().take_mut({n}))
+	let got=cli_{name}(s:, edit d: d.as_mut_slice().take_mut({n}))
 	if got!={n} or d[{n}]!=99: return false
 	if not d.as_slice().eq_at(0,{lit(ans)}): return false
 ''')
-        if n: tests.append(f'\tif cli_{kind}_shape(s:, edit d: d.as_mut_slice().take_mut({n-1}))!=-1: return false\n')
+        if n: tests.append(f'\tif cli_{name}(s:, edit d: d.as_mut_slice().take_mut({n-1}))!=-1: return false\n')
         tests.append('\treturn true\n\n')
     return ''.join(tests)
 def main():
@@ -101,21 +122,28 @@ def main():
     shutil.copyfile(root/'vendor/base/text.lsrk',work/'text.lsrk')
     (work/'bake.lsrk').write_text(source)
     run(1,'build',[laser,'build','bake.lsrk','--release','--lean','--static-lib','libbake.a','--emit-abi','abi'])
+    if sys.argv[1:]==['bench']: return harness(True)
     vectors=harness()
     cases=replay(vectors)
     (work/'tests.lsrk').write_text(source+cases)
     run(2,'replay',[laser,'test','tests.lsrk'])
     assert ev['rungs']['2'][-1]['passed']>=sum(ev['vectors'].values())
+    if sys.argv[1:]==['capture']: return
     for line in (oracle/'mutations.tsv').read_text().splitlines():
         name,before,after=line.split('\t')
         assert source.count(before)==1,before
-        (work/'fault.lsrk').write_text(source.replace(before,after)+cases)
+        groups={"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
+        (work/'fault.lsrk').write_text(source.replace(before,after)+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))
         run(2,'reject_'+name,[laser,'test','fault.lsrk'],reject=True)
     print(ev['vectors'])
+    if not sys.argv[1:]:
+        from integration import integrate
+        integrate(ev,run,root,work,target,cli)
+        if ev['failed_steps']: raise SystemExit(1)
 try:
     main()
 except BaseException:
     if not ev['failed_steps']: ev['failed_steps'].append('check')
     raise
 finally:
-    (root/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+    if sys.argv[1:]!=['bench']: (root/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
