@@ -1,0 +1,19 @@
+record WireResult:
+	code: u32
+	value: u64
+	limit: u64
+
+@export_abi
+fn wire_check(field: u32, value, remaining, limit: u64) -> WireResult:
+	var cap=limit
+	if field==3 and remaining<=0x3ffffffffffffff:
+		if remaining*64<cap: cap=remaining*64
+	if field==4 and remaining<cap: cap=remaining
+	if value>cap: return WireResult(code: field, value:, limit: cap)
+	return WireResult(code: 0, value: 0, limit: 0)
+
+pub fn test_wire_prefix() -> bool:
+	let bomb=wire_check(field: 3, value: 1073741824, remaining: 64, limit: 16777216)
+	let small=wire_check(field: 3, value: 4096, remaining: 1, limit: 16777216)
+	let fit=wire_check(field: 3, value: 64, remaining: 1, limit: 16777216)
+	return bomb.code==3 and small.code==3 and small.limit==64 and fit.code==0
