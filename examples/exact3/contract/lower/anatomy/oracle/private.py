@@ -18,6 +18,9 @@ def stage(tree, work, here):
         'use contract_lower::LowerError;\nmod platform;\n'
         'mod controls {use exact_kernel_style::StyleId;\n'
         +array(controls,'const NATIVE_ROWS:')+item(controls,'pub(crate) fn native_row(')+'}\n'
+        +'use contract_lower::params; use contract_syntax::File;\n'
+        +item(a,'pub(crate) fn param_lines(')+item(a,'pub(crate) fn unknown_params(')
+        +(here/'parameter.rs').read_text()
         +item(a,'fn holds(')+item(a,'fn control_rows(')+item(a,'fn word(')
         +item(a,'fn reads(')+item(a,'fn holds_children(')+item(lib,'fn knob(')
         +"const UNKNOWN: char = '\\0';\n"

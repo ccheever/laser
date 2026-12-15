@@ -12,7 +12,10 @@ body='\n'.join((root/f).read_text() for f in files)
 joined=stage(root,body)
 assert joined.endswith(body)
 (root/'prefix.lsrk').write_text(joined[:-len(body)])
-(root/'test.lsrk').write_text(replay((here/'vectors.tsv').read_text()))
+checks=replay((here/'vectors.tsv').read_text())
+for extra in ['misuse.lsrk','part_test.lsrk','component_test.lsrk']:
+    checks+=(here/extra).read_text()
+(root/'test.lsrk').write_text(checks)
 command='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat prefix.lsrk '+' '.join(files)+' test.lsrk > check.lsrk && "$LASER" test check.lsrk'
 for f in sys.argv[1:] or files:
     assert f in files

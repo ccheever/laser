@@ -31,7 +31,7 @@ def literal(data):
 
 def replay(raw):
     tests = ''.join((here/file).read_text() for file in
-                    ['replay.lsrk','read_test.lsrk','provider_test.lsrk','written_test.lsrk'])
+                    ['replay.lsrk','read_test.lsrk','provider_test.lsrk','written_test.lsrk','parameter_test.lsrk'])
     bodies=[]
     for index,line in enumerate(raw.splitlines()):
         kind,*xs = line.split('\t')
@@ -40,10 +40,15 @@ def replay(raw):
             body=f'cl_anatomy_test_reach(rows: {literal(rows)}, edges: {literal(edges)}, name: {name}, want: {literal(want)})'
         elif kind=='deny':
             row,v,reply,det,want=xs
-            body=f'cl_anatomy_test_denied(row: {literal(row.encode())},v: {literal(v.encode())},reply: {reply},det: {det},want: {literal(want.encode())})'
+            body=f'cl_anatomy_test_denied(row: {literal(row.encode())},v: {literal(v.encode())},reply: {reply},det: {det},want: {literal(json.loads(want).encode())})'
         elif kind=='snapshot':
             mask,want=xs
             body=f'cl_anatomy_test_snapshot(mask: {mask},want: {literal(bytes(json.loads(want)))})'
+        elif kind=='parameter':
+            data,name,packages,exports,severity,message=xs
+            body=(f'cl_anatomy_test_parameter(data: {literal(bytes(json.loads(data)))},name: {literal(name.encode())},'
+                  f'packages: {literal(bytes(json.loads(packages)))},exports: {literal(bytes(json.loads(exports)))},'
+                  f'kind: {severity},want: {literal(json.loads(message).encode())})')
         elif kind=='written':
             text,rows,quote,want=map(json.loads,xs)
             body=f'cl_anatomy_test_written(text: {literal(bytes(text))},data: {literal(rows)},quote: {quote},want: {literal(bytes(want))})'

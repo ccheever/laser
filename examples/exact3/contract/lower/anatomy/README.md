@@ -33,7 +33,7 @@ No speed threshold applies to this experiment.
 ## Implemented projections
 
 The joined driver imports the live records from the frozen sibling and
-uses foundation, the tags tables and valued lookup, and params text.
+uses foundation, the tags tables and valued lookup, and params text and resolution.
 All text in the synchronous projections borrows already validated UTF-8.
 The public denial writer also validates both byte slices. Indices and
 capacities are u32. The caller supplies disjoint scratch. CL_NONE means
@@ -91,8 +91,8 @@ chain. Its span and reason helpers receive ordered diagnostics with
 canonical IDs. JSON field extraction, candidate folds and generation
 of the old and new location candidates remain outside these functions.
 
-The oracle's Rust scaffolding has 741 lines including benchmark code.
-The adapter has 100 Rust and 86 Python lines. Neither is part of the
+The oracle's Rust scaffolding has 843 lines including benchmark code.
+The adapter has 100 Rust and 126 Python lines. Neither is part of the
 ported line count.
 
 ## Component inputs
@@ -129,3 +129,21 @@ directions, and propagates quotes through the expression. The low word
 counts (byte offset, length) pairs in the output. The high word is the
 remaining quote or 256 for incompatible branches. All ones refuses.
 The outer theme leaf selection and parser remain dependencies.
+
+## Parameter diagnostics
+
+cl_anatomy_param_diagnostic borrows declaration bytes in the params
+resolver format. The package and export lists are params tables with
+empty values. The job lends two disjoint byte buffers for the resolver
+reply and the final message. The high word selects no output (0),
+forma-package-unknown (1), forma-param-short-library (2) or a
+forma-param-unknown warning (3). The low word is the message byte
+count, with CL_NONE for refusal. The caller keeps the source line
+and column with the entry. An ambiguous name remains with params.
+The isolated join includes the unchanged cl_params_after definition
+and params/resolve.lsrk. The lead's full join supplies both already.
+
+The adapter driver also builds a test harness with the three original
+contract CLI modules anatomy, anatomy_slot and library_rules. It reuses
+the contract dependency of exact-core-eval. Its count is separate from
+the complete dependent test result. The trace measures only rows_of.

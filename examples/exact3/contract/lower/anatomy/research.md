@@ -107,3 +107,27 @@ sides of the package boundary. Two component mutations ignored either
 ownership or a missing declaration and accepted an invalid state ID.
 Two more assumed first-row coverage of longhands. Tests for these
 private cases now include a second descriptor and a layer change.
+
+## Parameter resolution
+
+The 28 inputs pair a library component with either a unique identity or
+an app namesake. They include a removed parameter, a missing package
+member, a complete name, an app warning, a dotless query and an ambiguous
+short name. The harness calls both original diagnostic functions with the
+real resolver, checks their source coordinates and requires at most one
+result. K compares the kind and every message byte. A first attempt used
+the diagnostic severity as the generated family name and failed with
+LSR0102 duplicate function test_cl_anatomy_1_0. The two fields now have
+separate names. Textual answers have explicit string quoting to preserve
+the empty message as a field.
+
+## Timing and memory
+
+The seven reach16 pairs are in oracle/baseline.csv. Each times 10,000
+calls. The median elapsed time was 396,058,042 ns in Rust and 85,032,500
+ns for K plus materialization. The process peaked at 4,784 KiB RSS on
+macOS arm64. The measurements used the 1,134-case build at 335a4d45,
+with release LTO disabled and the same reach function. The samples vary
+substantially under shared machine load. The paired numbers exclude K
+interning and do not establish an end-to-end application speedup or a
+per-engine memory comparison.

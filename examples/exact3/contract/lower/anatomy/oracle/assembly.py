@@ -11,6 +11,13 @@ def dependencies():
     for f in ['tables','lookup','valued']:
         prefix+='\n'+join.joined(root/'tags'/(f+'.lsrk'))
     prefix+='\n'+join.joined(root/'params/text.lsrk')
+    # The resolver only needs the suffix cursor from params.lsrk.
+    # Keep its exact definition and avoid importing the numeric vendor
+    # a second time in the group's isolated assembly.
+    params=join.joined(root/'params/params.lsrk')
+    start=params.index('fn cl_params_after(')
+    prefix+='\n'+params[start:params.index('\n\n',start)]
+    prefix+='\n'+join.joined(root/'params/resolve.lsrk')
     return prefix+'\n'
 
 def stage(work,body):

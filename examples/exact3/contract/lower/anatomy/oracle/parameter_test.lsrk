@@ -1,0 +1,9 @@
+fn cl_anatomy_test_parameter(data,name,packages,exports: Slice[u8],kind: u32,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var scratch: FixedArray[u8,512]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  let result=cl_anatomy_param_diagnostic(data:,name:,packages:,exports:,edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(want.len))
+  if as_u32(result>>32)!=kind or as_u32(result)!=want.len: return false
+  if not dst.as_slice().eq_at(0,want): return false
+  if want.len==0: return true
+  return cl_anatomy_param_diagnostic(data:,name:,packages:,exports:,edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(want.len-1))==4294967295
