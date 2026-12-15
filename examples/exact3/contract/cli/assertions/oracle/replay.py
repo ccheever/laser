@@ -5,10 +5,11 @@ def lit(s):
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
 
 def generate(subject=None):
-    families={'page_pass.lsrk':['pageerr','pagepass'],'page_errors.lsrk':['pageerr'],'snapshots.lsrk':['message'],'why.lsrk':['blast'],'previews.lsrk':['preview'],'segment.lsrk':['segment'],'route_pages.lsrk':['typed','credit','path'],
+    families={'assert_flow.lsrk':['assert'],'page_pass.lsrk':['pageerr','pagepass'],'page_errors.lsrk':['pageerr'],'snapshots.lsrk':['message'],'why.lsrk':['blast'],'previews.lsrk':['preview'],'segment.lsrk':['segment'],'route_pages.lsrk':['typed','credit','path'],
               'vnext.lsrk':['assert','compare','format','derive','slot'],
               'assert_scenarios.lsrk':['finite','effect','turn','lift','snapshot']}
     lines=[]
+    if subject in (None,'assert_flow.lsrk'): lines.append(Path('flow_test.lsrk').read_text())
     if subject in (None,'page_pass.lsrk'):
         from pass_cases import tests
         lines.extend([Path('pass_test.lsrk').read_text(),tests()])
@@ -49,6 +50,11 @@ def generate(subject=None):
         if kind=='preview':
             lines.append(f'\treturn cli_preview_check(rows: {lit(args[0])},text: {lit(args[1])},expected: {lit(want)})')
             continue
+        if kind=='assert' and subject in (None,'assert_flow.lsrk'):
+            lines.append(f'\tif not cli_check_flow(lhs: {lit(args[0])},rhs: {lit(args[1])},expected: {lit(want)}): return false')
+            if subject:
+                lines.append('\treturn true')
+                continue
         if kind in ('format','assert'):
             rhs=lit(args[1] if len(args)>1 else '')
             lines.append(f'\treturn cli_check_value(lhs: {lit(args[0])},rhs: {rhs},expected: {lit(want)},format: {str(kind=="format").lower()})')

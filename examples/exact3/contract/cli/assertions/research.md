@@ -238,3 +238,19 @@ public Rust object shapes. That interface is still Rust. The first
 smoke run with the complete file replaced passed all ten assigned
 tests. The protocol tests compare the public messages and IDs,
 capacity, missing declarations, rejections and the final row mapping.
+
+## Assertion and query requests
+
+assert_flow.lsrk now drives operand reads and handles evaluation
+failures, budget trap classification, short output retries, rejection
+order and terminal status. An index of exact-plan derive rows owns
+cache hits and handle publication. The Rust shim supplies the payload
+cells and executes evaluator requests. The query cursor chooses file
+read or stdin, overlay order after canonicalization, and full graph
+or per-unit recovery. It also decides whether the result is partial.
+The private request tests cover read and root failures, both overlay
+shapes, empty recovery, missing syntax trees, multi-item rejection
+and cache reuse. Matching definitions and projecting their metadata
+still need the Rust AST and type views. Rust constructs serde_json
+values for provenance and converts the preview document to its public
+return type. These operations remain outside the coverage claim.

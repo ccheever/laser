@@ -30,3 +30,8 @@ mutations += [
     ('page_refusal','s[10]=1','s[10]=0'),
     ('page_diagnostic','route-pages-eval','route-pages-evAl'),
 ]
+mutations += [
+    ('derive_cache','cells[index+1]=cells[0]','cells[index+1]=0'),
+    ('operand','op==2 and pair','op==2 and not pair'),
+    ('partial','op==6 and tag','op==6 and not tag'),
+]

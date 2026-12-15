@@ -21,21 +21,14 @@ def install(work,rust):
     vn=splice(read('vnext'),'pub(crate) fn format_value','fn eval_code','format.rs')
     vn=vn.replace('fn rendered(', (here/'value.rs').read_text()+'\nfn rendered(')
     vn=vn.replace('name == "#locale" || name == "#format"','cli_k::cli_assert_slot(name.as_bytes()).unwrap()')
-    vn=vn.replace('self.plan.str(row.name).starts_with("@data_")','cli_k::cli_assert_derive(self.plan.str(row.name).as_bytes()).unwrap()')
-    i=vn.index('        if let Some(rhs_code)')
-    j=vn.index('    if errors.is_empty()',i)
-    vn=vn[:i]+'''        let rhs_val = match item.rhs.map(|code|eval_code(&plan,code,item.span)).transpose() {
-            Ok(v) => v,
-            Err(e) => { errors.push(e); continue; }
-        };
-        let message = rendered(&lhs_val,rhs_val.as_ref(),false);
-        if !message.is_empty() {
-            errors.push(assert_err("assert-failed",message,item.span));
-        }
-    }
-''' +vn[j:]
+    vn=vn.replace('pub(crate) derive_cache: BTreeMap<u32, Value>,','index: Vec<u32>, derive_cache: Vec<Value>,')
+    vn=vn.replace('derive_cache: BTreeMap::new(),','index: vec![0;plan.derives.len()+1], derive_cache: Vec::new(),')
+    vn=splice(vn,'    fn derive(&mut self','    fn executable','derive.rs')
+    vn=vn[:vn.index('fn eval_code')]+vn[vn.index('pub(crate) fn assert_err'):]
+    vn=splice(vn,'/// Evaluate all top-level','/// Export all source-resident','asserts.rs')
     vn=splice(vn,'pub fn previews_json','/// Answer','preview.rs')
     vn+='\n'+(here/'preview_input.rs').read_text()
+    vn=splice(vn,'pub fn why_path_json','struct ProvenanceCtx','query.rs')
     vn=splice(vn,'fn component_blast_radius','fn collect_ident_refs','why.rs')
     vn+='\n'+(here/'edges.rs').read_text()
     write('vnext',vn)
@@ -67,7 +60,6 @@ def install(work,rust):
     sc=sc[:sc.index('                        let ok = match (&r.kind')]+'''                        let (kind,lo,hi) = match &r.kind {
                             RefinementKind::Range {min,max} => (1,min.to_bits(),max.to_bits()),
                             RefinementKind::NonEmpty => (2,0,0),
-                            _ => (0,0,0),
                         };
                         let ok=cli_k::cli_assert_refinement(&crate::vnext::prefix(val),kind,lo,hi).unwrap()==0;
 ''' +sc[sc.index('                        if !ok {',sc.index('fn check_state_invariants')):]

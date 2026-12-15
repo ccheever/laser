@@ -13,6 +13,8 @@ prefix=""
 parts=['segment.lsrk']
 if module=='assert_scenarios.lsrk':
     parts+=core+['assert_scenarios.lsrk']
+elif module=='assert_flow.lsrk':
+    parts+=numbers+core+['vnext.lsrk','assert_flow.lsrk']
 elif module=='vnext.lsrk':
     parts+=numbers+core+['vnext.lsrk']
 elif module=='snapshots.lsrk':

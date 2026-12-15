@@ -136,6 +136,55 @@ fn generated(count:usize) {
                 if code==4 {"; note: under IEEE-754, NaN === NaN is always false; use `assert (x) != (x)` to check for NaN"} else {""})
         };
         check_text(k::cli_eval_asserts(&encoded,&rhs,&mut stack,&mut dst).unwrap(),&dst,&message,"assert",i,&encoded);
+        let mut memo=[0u32;3];
+        let field=format!("@data_{s}");
+        assert_eq!(k::cli_assert_cache(0,1,field.as_bytes(),&mut memo).unwrap(),0);
+        assert_eq!(k::cli_assert_cache(1,1,field.as_bytes(),&mut memo).unwrap(),1);
+        assert_eq!(k::cli_assert_cache(0,1,field.as_bytes(),&mut memo).unwrap(),1);
+        assert_eq!(k::cli_assert_cache(0,0,b"ordinary",&mut memo).unwrap(),u32::MAX);
+        let mut flow=[0;6];
+        let mut advance=|op|k::cli_assert_step(op,0,1,b.is_some(),&encoded,if op==3 {&rhs} else {&[]},&[],&mut flow,&mut stack,&mut dst).unwrap();
+        assert_eq!(advance(0),1);
+        assert_eq!(advance(1),2);
+        let mut req=advance(2);
+        if b.is_some() {
+            assert_eq!(req,3);
+            req=advance(3);
+        }
+        if code==0 {
+            assert_eq!(req,100);
+        } else {
+            assert_eq!(req,4);
+            assert_eq!(advance(4),101);
+            assert_eq!(flow[4],1);
+            check_text(flow[5] as i64,&dst,&message,"assert pass",i,&encoded);
+        }
+        let mut why=[0;4];
+        let inline=r&32!=0;
+        let same=r&64!=0;
+        let trace=if inline {
+            if same {&[2,3,5,6][..]} else {&[2,3,4,5,6][..]}
+        } else {&[1,2,3,6][..]};
+        let mut op=k::cli_why_step(0,inline,0,&mut why).unwrap();
+        for &expected in trace {
+            assert_eq!(op,expected);
+            if op!=6 {op=k::cli_why_step(op,op==3 && same,0,&mut why).unwrap();}
+        }
+        assert_eq!(k::cli_why_step(6,true,0,&mut why).unwrap(),9);
+        let units=(r%5) as u32;
+        op=k::cli_why_step(9,false,units,&mut why).unwrap();
+        for unit in 0..units {
+            assert_eq!(op,10);
+            assert_eq!(why[3],unit);
+            let missing=(r>>unit)&1==1;
+            op=k::cli_why_step(op,missing,0,&mut why).unwrap();
+            if !missing {
+                assert_eq!(op,11);
+                assert_eq!(k::cli_why_step(op,false,0,&mut why).unwrap(),12);
+                op=k::cli_why_step(12,false,0,&mut why).unwrap();
+            }
+        }
+        assert_eq!(op,101);
         let before=[(s.clone(),a.clone())];
         let after=[("out".into(),b.clone().unwrap_or(Value::Unit))];
         let diff=i%3!=0;

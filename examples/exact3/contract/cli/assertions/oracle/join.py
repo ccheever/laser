@@ -14,7 +14,7 @@ evaluator={
     'expressions': [('fn ce_compare(', 'pub fn ce_same(')],
 }
 core=['vendor/core_eval/'+name+'.lsrk' for name in evaluator]
-modules=pages+numbers+core+['vnext.lsrk','assert_scenarios.lsrk','previews.lsrk','why.lsrk','snapshots.lsrk','page_errors.lsrk','page_pass.lsrk']
+modules=pages+numbers+core+['vnext.lsrk','assert_scenarios.lsrk','previews.lsrk','why.lsrk','snapshots.lsrk','page_errors.lsrk','page_pass.lsrk','assert_flow.lsrk']
 
 def join(directory,selected=None):
     def tabs(m):
