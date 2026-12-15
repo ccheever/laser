@@ -41,3 +41,27 @@ fn test_scene_boundary_wire_source() -> bool:
 	if not scene_field_widths(spec: fields.as_slice(), edit i:, family: 0, v1: 0, v2: 0, v3: 4): return false
 	var empty: FixedArray[u32, 19]=fixed_new()
 	return not scene_exgl_spec(empty.as_slice())
+
+@export_abi
+fn test_scene_boundary_sides() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 76]=fixed_new()
+	b[72]=1
+	let bad=SceneDelta(whole: false, roots: 0, nodes: 1, removals: 76, children: 76, texts: 76, arena: 76)
+	if scene_delta_rows(b: b.as_slice(), d: bad)!=7: return false
+	let change=SceneDelta(whole: false, roots: 0, nodes: 0, removals: 56, children: 68, texts: 68, arena: 68)
+	b[56]=1
+	b[60]=5
+	var old: FixedArray[u32, 16]=fixed_new()
+	old[5]=1
+	old[8]=5
+	old[14]=1
+	old[15]=1
+	var rows: FixedArray[u32, 16]=fixed_new()
+	rows[5]=1
+	rows[8]=5
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if scene_stage_text(b: b.as_slice(), d: change, held: old.as_slice(), old_text: b"x", edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if rows[14]!=0 or rows[6]!=0: return false
+	b[64]=1
+	return scene_stage_text(b: b.as_slice(), d: change, held: old.as_slice(), old_text: b"x", edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())==19
