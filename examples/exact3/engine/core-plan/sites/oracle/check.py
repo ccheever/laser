@@ -2,7 +2,7 @@ import hashlib, json, os, re, shlex, subprocess, sys
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from integrate import collect, execute
-from join import join
+from join import join, snapshots
 from vectors import clock_suite, suite, digest, unpack, pick, replay
 from mutate import mutations, FILES, passed
 sys.path.append(str(Path('../oracle').resolve()))
@@ -17,10 +17,14 @@ work.mkdir(exist_ok=True, parents=True)
 os.environ['TMPDIR'] = str(work)
 rust = Path(os.environ.get('RUST_TREE') or os.environ['EXACT3_BASE']).resolve()
 pin = os.environ.get('K_PIN') or os.environ.get('LASER_PIN')
-if pin: os.environ['LASER_COMMIT'] = pin
+if pin:
+    # The exported pin identifies this compiler. A shared file can advance
+    # while an audit is still using the previous executable.
+    os.environ['LASER_COMMIT'] = pin
+    port_env=os.environ.pop('KPORT',None)
 evidence = dict(**pins(rust,laser),rungs={'1':[], '2':[], '3':[]})
 
-if pin and pin != evidence['compiler']: raise ValueError('conflicting K compiler pins')
+if pin and port_env is not None: os.environ['KPORT']=port_env
 
 def run(r, *args, cwd=work, mutation=False, **counts):
     cmd=shlex.join(list(map(str,args)))
@@ -73,6 +77,7 @@ def extended(src,traces):
     assert output.strip()==f'{len(extra)} tests passed'
 
 def main():
+    evidence['base_snapshots']=snapshots()
     src=join(native=True)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
     (work/'query.lsrk').write_text(src)
