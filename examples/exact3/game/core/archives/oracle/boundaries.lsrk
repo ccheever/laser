@@ -61,6 +61,8 @@ pub fn test_gc_archives_idle() -> bool:
 pub fn test_gc_archives_recovery_edges() -> bool:
 	let root=GC_AR_TEST_ROOT
 	let t=gc_autosave_tracker_new()
+	let no_slot=gc_autosave_tracker_open(t:, slot: 2, root: b"", tick_at: 0)
+	if no_slot.valid!=0: return false
 	let open=gc_autosave_tracker_open(t:, slot: 1, root:, tick_at: 83)
 	let adopted=gc_archives_adopt(t: open, revision: 5)
 	let d=gc_autosave_tracker_capture_delta(t: adopted, revision: 6, page_rows: 64)
@@ -227,7 +229,43 @@ pub fn test_gc_archives_writer_edges() -> bool:
 	entries[4]=0
 	meta[8]=1
 	let refused=gc_archives_write(d:, stats:, meta: meta.as_slice(), entries: entries.as_slice(), pages: pages.as_slice(), data: b"", prior: b"", index: index.as_slice(), edit columns: columns.as_mut_slice(), edit dst: enough.as_mut_slice(), edit delta: delta.as_mut_slice())
-	return refused.root==GD_NONE and refused.blob==GD_NONE
+	if refused.root!=GD_NONE or refused.blob!=GD_NONE: return false
+	var exact_seal: FixedArray[u8, 16]=fixed_new()
+	if not gc_archives_seal(edit dst: exact_seal.as_mut_slice(), end: 16): return false
+	var tiny_delta: FixedArray[u8, 15]=fixed_new()
+	let short_d=gc_archives_write(d:, stats:, meta: meta.as_slice(), entries: entries.as_slice(), pages: pages.as_slice(), data: b"", prior: b"", index: index.as_slice(), edit columns: columns.as_mut_slice(), edit dst: enough.as_mut_slice(), edit delta: tiny_delta.as_mut_slice())
+	var dst59: FixedArray[u8, 59]=fixed_new()
+	let short_r=gc_archives_write(d:, stats:, meta: meta.as_slice(), entries: entries.as_slice(), pages: pages.as_slice(), data: b"", prior: b"", index: index.as_slice(), edit columns: enough.as_mut_slice(), edit dst: dst59.as_mut_slice(), edit delta: delta.as_mut_slice())
+	var dst60: FixedArray[u8, 60]=fixed_new()
+	let exact_r=gc_archives_write(d:, stats:, meta: meta.as_slice(), entries: entries.as_slice(), pages: pages.as_slice(), data: b"", prior: b"", index: index.as_slice(), edit columns: enough.as_mut_slice(), edit dst: dst60.as_mut_slice(), edit delta: delta.as_mut_slice())
+	if short_d.root!=GD_NONE or short_r.root!=GD_NONE or exact_r.root!=GD_NONE: return false
+	if dst59[0]!=0 or dst60[0]!=69: return false
+	var alloc_short: FixedArray[u8, 95]=fixed_new()
+	meta[8]=0
+	let no_alloc=gc_archives_write(d:, stats:, meta: meta.as_slice(), entries: entries.as_slice(), pages: pages.as_slice(), data: b"", prior: b"", index: index.as_slice(), edit columns: enough.as_mut_slice(), edit dst: alloc_short.as_mut_slice(), edit delta: delta.as_mut_slice())
+	var res_short: FixedArray[u8, 112]=fixed_new()
+	entries[21]=1
+	let no_res=gc_archives_write(d:, stats:, meta: meta.as_slice(), entries: entries.as_slice(), pages: pages.as_slice(), data: b"", prior: b"", index: index.as_slice(), edit columns: enough.as_mut_slice(), edit dst: res_short.as_mut_slice(), edit delta: delta.as_mut_slice())
+	if no_alloc.root!=GD_NONE or no_res.root!=GD_NONE or no_res.blob!=16: return false
+	var p_index: FixedArray[u32, 24]=fixed_new()
+	p_index[9]=16
+	p_index[11]=1
+	var p_dst: FixedArray[u8, 35]=fixed_new()
+	let no_prior=gc_archives_pages(d:, attempt: 1, prior: root, index: p_index.as_slice(), old: 8, entries: entries.as_slice(), p: 0, pages: pages.as_slice(), data: b"", edit dst: p_dst.as_mut_slice(), edit delta: delta.as_mut_slice(), cursor:)
+	if no_prior.root!=GD_NONE or no_prior.blob!=GD_NONE: return false
+	entries[4]=1
+	pages[0]=1000
+	pages[3]=1
+	var p_dst2: FixedArray[u8, 36]=fixed_new()
+	var p_delta: FixedArray[u8, 32]=fixed_new()
+	let no_splice=gc_archives_pages(d:, attempt: 1, prior: root, index: p_index.as_slice(), old: 8, entries: entries.as_slice(), p: 0, pages: pages.as_slice(), data: b"", edit dst: p_dst2.as_mut_slice(), edit delta: p_delta.as_mut_slice(), cursor:)
+	if no_splice.root!=GD_NONE or no_splice.blob!=GD_NONE: return false
+	var small_parts: FixedArray[u32, 8]=fixed_new()
+	small_parts[6]=1
+	small_parts[7]=2
+	var small_dst: FixedArray[u8, 64]=fixed_new()
+	let bin_cap=gc_archives_small(data: b"a\xff", parts: small_parts.as_slice(), content: false, digest: 0, edit dst: small_dst.as_mut_slice())
+	return bin_cap!=GD_NONE and small_dst[bin_cap-1]==255
 
 pub fn test_gc_archives_assembly_edges() -> bool:
 	var tags: FixedArray[u32, 2]=fixed_new()
@@ -373,4 +411,94 @@ pub fn test_gc_archives_format_faults() -> bool:
 	root[114]=3
 	let rehash=gc_archives_seal(edit dst: root.as_mut_slice(), end: n)
 	let full=gc_archives_decode(src: root.as_slice(), edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice().take_mut(8))
-	return full==GC_AR_FULL
+	if full!=GC_AR_FULL: return false
+	var cap_r=gd_reader()
+	if gc_archives_tail(edit r: cap_r, src: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", unique: false) or cap_r.code!=2: return false
+	var cap_name_r=gd_reader()
+	if gc_archives_tail(edit r: cap_name_r, src: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00a", unique: true) or cap_name_r.code==0: return false
+	var cap_val_r=gd_reader()
+	if gc_archives_tail(edit r: cap_val_r, src: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00a\x05\x00\x00\x00x", unique: true) or cap_val_r.code==0: return false
+	var cap_dup_r=gd_reader()
+	if gc_archives_tail(edit r: cap_dup_r, src: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00a\x00\x00\x00\x00\x01\x00\x00\x00a\x00\x00\x00\x00", unique: true) or cap_dup_r.code!=2 or cap_dup_r.why!=10: return false
+	var cap_uniq_r=gd_reader()
+	if not gc_archives_tail(edit r: cap_uniq_r, src: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00a\x00\x00\x00\x00\x01\x00\x00\x00b\x00\x00\x00\x00", unique: true): return false
+	var hdr: FixedArray[u8, 60]=fixed_new()
+	let hm=gd_copy(edit dst: hdr.as_mut_slice(), at: 0, src: GC_AR_TEST_ROOT.take(60))
+	if gc_archives_decode(src: hdr.as_slice().take(59), edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=GC_AR_BAD: return false
+	hdr[0]=88
+	let hseal=gc_archives_seal(edit dst: hdr.as_mut_slice(), end: 60)
+	if gc_archives_decode(src: hdr.as_slice(), edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=GC_AR_BAD: return false
+	var cut32: FixedArray[u8, 78]=fixed_new()
+	let c32=gd_copy(edit dst: cut32.as_mut_slice(), at: 0, src: GC_AR_TEST_ROOT.take(60))
+	cut32[77]=64
+	let s32=gc_archives_seal(edit dst: cut32.as_mut_slice(), end: 78)
+	if gc_archives_decode(src: cut32.as_slice(), edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=GC_AR_BAD: return false
+	var minr: FixedArray[u8, 162]=fixed_new()
+	let mr=gd_copy(edit dst: minr.as_mut_slice(), at: 0, src: GC_AR_TEST_ROOT.take(60))
+	minr[77]=64
+	minr[109]=24
+	let ms=gc_archives_seal(edit dst: minr.as_mut_slice(), end: 162)
+	if gc_archives_decode(src: minr.as_slice(), edit index: index.as_mut_slice().take_mut(16), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=0: return false
+	minr[4]=2
+	let vseal=gc_archives_seal(edit dst: minr.as_mut_slice(), end: 162)
+	if gc_archives_decode(src: minr.as_slice(), edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=GC_AR_BAD: return false
+	minr[4]=1
+	let saved_chance=minr[52]
+	minr[52]=0
+	let cseal=gc_archives_seal(edit dst: minr.as_mut_slice(), end: 162)
+	if gc_archives_decode(src: minr.as_slice(), edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=GC_AR_BAD: return false
+	minr[52]=saved_chance
+	let ms2=gc_archives_seal(edit dst: minr.as_mut_slice(), end: 162)
+	var extra: FixedArray[u8, 163]=fixed_new()
+	let ex=gd_copy(edit dst: extra.as_mut_slice(), at: 0, src: minr.as_slice())
+	let exs=gc_archives_seal(edit dst: extra.as_mut_slice(), end: 163)
+	if gc_archives_decode(src: extra.as_slice(), edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=GC_AR_BAD: return false
+	var dupc: FixedArray[u8, 180]=fixed_new()
+	let dc=gd_copy(edit dst: dupc.as_mut_slice(), at: 0, src: minr.as_slice())
+	dupc[158]=2
+	dupc[162]=1
+	dupc[166]=97
+	dupc[171]=1
+	dupc[175]=97
+	let dcs=gc_archives_seal(edit dst: dupc.as_mut_slice(), end: 180)
+	if gc_archives_decode(src: dupc.as_slice(), edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=0: return false
+	var onecol: FixedArray[u8, 175]=fixed_new()
+	let oc=gd_copy(edit dst: onecol.as_mut_slice(), at: 0, src: GC_AR_TEST_ROOT.take(60))
+	onecol[77]=64
+	onecol[101]=1
+	onecol[122]=24
+	let ocs=gc_archives_seal(edit dst: onecol.as_mut_slice(), end: 175)
+	if gc_archives_decode(src: onecol.as_slice(), edit index: index.as_mut_slice().take_mut(19), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=GC_AR_FULL: return false
+	var rescut: FixedArray[u8, 120]=fixed_new()
+	let rc=gd_copy(edit dst: rescut.as_mut_slice(), at: 0, src: GC_AR_TEST_ROOT.take(60))
+	rescut[77]=64
+	rescut[105]=1
+	rescut[117]=2
+	let rcs=gc_archives_seal(edit dst: rescut.as_mut_slice(), end: 120)
+	if gc_archives_decode(src: rescut.as_slice(), edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=GC_AR_BAD: return false
+	var raw_buf: FixedArray[u8, 4]=fixed_new()
+	let raw_h=gc_archives_hash(b"abcd")
+	let raw_ok=gc_archives_read_span(blob: b"\x00\x04\x00\x00\x00abcd", offset: 0, size: 9, hash: raw_h, edit raw: raw_buf.as_mut_slice())
+	let raw_short=gc_archives_read_span(blob: b"\x00\x04\x00\x00\x00abcd", offset: 0, size: 9, hash: raw_h, edit raw: raw_buf.as_mut_slice().take_mut(3))
+	if raw_ok.status!=0 or raw_short.status!=GC_BLOCK_FULL: return false
+	var packed_buf: FixedArray[u8, 96]=fixed_new()
+	var big_raw: FixedArray[u8, 512]=fixed_new()
+	let p_end=gc_archives_push(raw: big_raw.as_slice(), edit dst: packed_buf.as_mut_slice(), pos: 0)
+	if p_end==GD_NONE or packed_buf[0]!=1: return false
+	let lz_short=gc_archives_read_span(blob: packed_buf.as_slice(), offset: 0, size: p_end, hash: gc_archives_hash(big_raw.as_slice()), edit raw: raw_buf.as_mut_slice())
+	if lz_short.status!=GC_BLOCK_FULL: return false
+	var d15: FixedArray[u8, 15]=fixed_new()
+	if gc_archives_delta(edit dst: d15.as_mut_slice(), attempt: 1)!=0: return false
+	if gc_archives_pack(raw: b"", edit dst: raw_buf.as_mut_slice(), pos: 0, tag: 4, delta: true)!=GD_NONE: return false
+	if gc_archives_pack(raw: b"", edit dst: raw_buf.as_mut_slice(), pos: 5, tag: 0, delta: true)!=GD_NONE: return false
+	if gc_archives_pack(raw: b"", edit dst: raw_buf.as_mut_slice(), pos: 1, tag: 0, delta: true)!=GD_NONE: return false
+	if gc_archives_push(raw: b"", edit dst: raw_buf.as_mut_slice(), pos: 3)!=GD_NONE: return false
+	if gc_archives_push(raw: b"", edit dst: raw_buf.as_mut_slice(), pos: GD_NONE)!=GD_NONE: return false
+	var miss_refs: FixedArray[u32, 1]=fixed_new()
+	miss_refs[0]=0
+	var miss_live: FixedArray[u64, 2]=fixed_new()
+	miss_live[0]=99
+	var miss_ends: FixedArray[u32, 1]=fixed_new()
+	var miss_tape: FixedArray[u8, 16]=fixed_new()
+	let miss=gc_archives_expand(src: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", refs: miss_refs.as_slice(), live: miss_live.as_slice(), ends: miss_ends.as_slice(), blobs: b"", edit tape: miss_tape.as_mut_slice())
+	return miss.status==2 and miss.at==6
