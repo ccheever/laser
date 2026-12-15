@@ -75,10 +75,10 @@ No algorithm was copied from the example trials.
 
 The named workload is the live sample clamp. Ten alternating pairs each
 made 458,752 calls, using 896 input bytes and no kernel heap allocation.
-Median times were 1.294 ms Rust and 1.904 ms K. The second Rust call
-had a median of 1.403 ms. Scheduling noise was large and the generated
+Median times were 1.236 ms Rust and 1.719 ms K. The second Rust call
+had a median of 1.259 ms. Scheduling noise was large and the generated
 status check is included in K. A separate run under GNU time measured
-2,376 KiB peak RSS for the combined binary, including the harness.
+2,120 KiB peak RSS for the combined binary, including the harness.
 See [paired measurements](oracle/baseline.txt) and [memory run](oracle/memory.txt).
 Neither the call timings nor process RSS measure a complete engine.
 
@@ -93,6 +93,13 @@ action prefix distinguishes propagating the trap's error from adding
 its sentinel to a nonzero prefix length. The arity test exhausts space
 immediately before the actual count. Individual reruns used the same
 seed after adding those checks.
+
+The growable journal writer introduced a mode flag at the atom call.
+The first 40 journal mutations included a switch to JavaScript number
+formatting. Every fixed number was inside the range where the two
+formats agree. Four outputs taken directly from the generated Rust
+stream now test the thresholds for scientific notation. Rust keeps
+plain decimal spelling on both sides.
 
 The mutation audit found observable differences between a false return
 and an error stored in the writer. Direct checks now assert both results.

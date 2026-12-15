@@ -34,6 +34,11 @@ The exhaustive Unicode interval test covers a different path.
   sibling counts, all 46 passed. A 47th test now covers every short output capacity
   for a nested list and the exact fit. Depth 64 remains a control. The journal
   still uses the shared evaluator's atom and number writers.
+* The first journal mutation run accepted `js: true` in the atom
+  writer. This changes small and large decimals into exponential
+  notation. The fixed test now replays samples 80903, 4283, 16843
+  and 12703 from the Rust stream at decimal exponents −7, −6, 20
+  and 21. The targeted fault repeats the exact mode switch.
 * `oracle/generated.rs` exercises Debug strings and the decimal
   navigation-key parser against Rust. `oracle/value_stream.rs` emits
   nested values and the pinned evaluator's untyped output in scratch.

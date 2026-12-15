@@ -210,3 +210,4 @@ faults['state'] += [('w.in_flight=0','w.in_flight=1'), ('if tag>11:', 'if tag>=1
 
 faults['clock_arm'].append(('if n>CE_STATE_QUEUE: return floor','if n>=CE_STATE_QUEUE: return floor'))
 faults['refusal'].append(('or c==13 or c==34', 'or c==34'))
+faults['journal'].append(('s: value, p:, js: false', 's: value, p:, js: true'))
