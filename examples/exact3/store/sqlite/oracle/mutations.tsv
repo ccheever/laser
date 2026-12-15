@@ -77,3 +77,4 @@ body fetch	if reply==2: return 3	if reply==1: return 3
 empty WAL boundary	if wal<=32: return 0	if wal<32: return 0
 short identity	b.len>=72	b.len>72
 staged identity	b.len==0 or sq_identified(b)	false
+hex upper bound	c<=102	c<=103

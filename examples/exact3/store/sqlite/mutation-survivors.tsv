@@ -1,0 +1,2 @@
+file	line	was	became	reason
+native.lsrk	2	*2+12	*2+13	The serial is even and at least 12. Adding one only sets its low bit. Its leading-zero count and every resulting varint width are unchanged, including at u32::MAX.

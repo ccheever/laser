@@ -79,3 +79,8 @@ probe('query_edges',['if not sq_query_edges(): return false'])
 probe('native_edges',['if not sq_native_edges(): return false'])
 probe('marker_boundaries',['if not sq_marker_boundaries(): return false'])
 check('unbounded',['sq_bounds(tag: 0, upper: false)!=0','sq_bounds(tag: 0, upper: true)!=3'])
+# The blob serial type grows by two. At each varint change exercise the
+# last size below the threshold and the first size at or above it.
+check('serial_edges', [f'sq_serial({n})!={size}' for width in range(1,5)
+    for n,size in [((1<<(7*width-1))-7,width),((1<<(7*width-1))-6,width+1)]]
+    + ['sq_serial(0)!=1','sq_serial(4294967295)!=5'])

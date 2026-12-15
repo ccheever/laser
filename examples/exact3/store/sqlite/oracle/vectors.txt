@@ -114,6 +114,22 @@ policy sq_space(wal: 131872, db: 12288, shm: 32768, journal: 0)==176928
 policy sq_checkpoint(wal: 0, limit: 18446744073709551615)==0
 policy sq_checkpoint(wal: 4152, limit: 0)==2
 policy sq_checkpoint(wal: 0, limit: 0)==0
+marker aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0/l0 0 0 457842530d0a1a0003000200f78ca91b 2
+marker aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0.stage/l0 0 0 457842530d0a1a0003000200f78ca91b 2
+marker aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa9/l0 0 0 457842530d0a1a0003000200f78ca91b 2
+marker aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa9.stage/l0 0 0 457842530d0a1a0003000200f78ca91b 2
+marker aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:/l0 0 0 457842530d0a1a0003000200f78ca91b 0
+marker aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:.stage/l0 0 0 457842530d0a1a0003000200f78ca91b 0
+marker aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`/l0 0 0 457842530d0a1a0003000200f78ca91b 0
+marker aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`.stage/l0 0 0 457842530d0a1a0003000200f78ca91b 0
+marker aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/l0 0 0 457842530d0a1a0003000200f78ca91b 2
+marker aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.stage/l0 0 0 457842530d0a1a0003000200f78ca91b 2
+marker aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaf/l0 0 0 457842530d0a1a0003000200f78ca91b 2
+marker aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaf.stage/l0 0 0 457842530d0a1a0003000200f78ca91b 2
+marker aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag/l0 0 0 457842530d0a1a0003000200f78ca91b 0
+marker aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag.stage/l0 0 0 457842530d0a1a0003000200f78ca91b 0
+marker aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA/l0 0 0 457842530d0a1a0003000200f78ca91b 0
+marker aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA.stage/l0 0 0 457842530d0a1a0003000200f78ca91b 0
 marker 0 0 0 457842530d0a1a0000000200ce058b79 0
 marker 1 0 0 457842530d0a1a0000000200ce058b79 0
 marker 0 6 0 457842530d0a1a0000000200ce058b79 0
