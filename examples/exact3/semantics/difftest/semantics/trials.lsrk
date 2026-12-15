@@ -1,0 +1,196 @@
+
+fn dt_arith_edge(i: u64) -> u64:
+	if i==0: return 0x0000000000000000
+	if i==1: return 0x8000000000000000
+	if i==2: return 0x7ff0000000000000
+	if i==3: return 0xfff0000000000000
+	if i==4: return 0x7ff8000000000000
+	if i==5: return 0x3ff0000000000000
+	if i==6: return 0xbff0000000000000
+	if i==7: return 0x3fe0000000000000
+	if i==8: return 0x3fb999999999999a
+	if i==9: return 0x4008000000000000
+	if i==10: return 0x7fefffffffffffff
+	if i==11: return 0x0010000000000000
+	if i==12: return 0x0000000000000001
+	if i==13: return 0x4340000000000000
+	if i==14: return 0x433fffffffffffff
+	if i==15: return 0x4330000000000000
+	if i==16: return 0x7fe1ccf385ebc8a0
+	if i==17: return 0x000730d67819e8d2
+	if i==18: return 0x000fffffffffffff
+	if i==19: return 0x7fdfffffffffffff
+	if i==20: return 0x3fdfffffffffffff
+	return 0x444b1ae4d6e2ef50
+
+fn dt_arith_trig(i: u64) -> u64:
+	if i==0: return 0x0000000000000000
+	if i==1: return 0x0000000000000001
+	if i==2: return 0x0010000000000000
+	if i==3: return 0x3e46a09e00000000
+	if i==4: return 0x3e50000000000000
+	if i==5: return 0x3fe921fb00000000
+	if i==6: return 0x4002d97c00000000
+	if i==7: return 0x400f6a7a00000000
+	if i==8: return 0x4015fdbc00000000
+	if i==9: return 0x401c463b00000000
+	if i==10: return 0x3fe921fc00000000
+	if i==11: return 0x4002d97d00000000
+	if i==12: return 0x400f6a7b00000000
+	if i==13: return 0x4015fdbd00000000
+	if i==14: return 0x401c463c00000000
+	if i==15: return 0x413921fb00000000
+	if i==16: return 0x3ff921fb54442d18
+	if i==17: return 0x400921fb54442d18
+	if i==18: return 0x4012d97c7f3321d2
+	if i==19: return 0x401921fb54442d18
+	if i==20: return 0x413921fb54442d18
+	if i==21: return 0x4415af1d78b58c40
+	if i==22: return 0x54b249ad2594c37d
+	if i==23: return 0x7e37e43c8800759c
+	if i==24: return 0x7fefffffffffffff
+	if i==25: return 0x7ff0000000000000
+	return 0x7ff8000000000000
+
+fn dt_arith_pow(n: u64) -> f64:
+	var x=10.0
+	var product=1.0
+	var k=n
+	while k>0:
+		if (k&1)!=0: product=product*x
+		x=x*x
+		k=k>>1
+	return product
+
+fn dt_arith_sign(edit state: u64, x, den: u64) -> u64:
+	if dt_rng_chance(edit state:, num: 1, den:): return x^0x8000000000000000
+	return x
+
+@export_abi
+pub fn dt_arith_operand(edit state: u64) -> u64:
+	let k=dt_rng_below(edit state:, n: 10)
+	if k<2: return dt_rng_next_u64(edit state:)
+	if k==2:
+		let e=dt_arith_edge(dt_rng_below(edit state:, n: 22))
+		return (e+%dt_rng_below(edit state:, n: 5))-%2
+	if k==3:
+		var base: i64=0
+		if dt_rng_chance(edit state:, num: 1, den: 2): base=9007199254740992
+		let v=base+as_i64(dt_rng_below(edit state:, n: 2000001))-1000000
+		return dt_arith_sign(edit state:, x: f64_to_bits(i64_to_f64(v)), den: 4)
+	if k==4:
+		let low=dt_rng_chance(edit state:, num: 1, den: 2)
+		var e=dt_rng_below(edit state:, n: 80)
+		if not low: e=2046-e
+		let s=dt_rng_below(edit state:, n: 2)<<63
+		return s|(e<<52)|(dt_rng_next_u64(edit state:)&0xfffffffffffff)
+	if k==5:
+		let x=i64_to_f64(as_i64(dt_rng_below(edit state:, n: 2000000)))-1000000.0
+		let p=dt_arith_pow(dt_rng_below(edit state:, n: 8))
+		return f64_to_bits(x/p)
+	if k==6:
+		let x=i64_to_f64(as_i64(dt_rng_below(edit state:, n: 1000)))
+		let e=dt_rng_below(edit state:, n: 60)
+		if e<30: return f64_to_bits(x*(1.0/dt_arith_pow(30-e)))
+		return f64_to_bits(x*dt_arith_pow(e-30))
+	if k==8:
+		let x=i64_to_f64(as_i64(dt_rng_below(edit state:, n: 2000001)))-1000000.0
+		let bits=f64_to_bits(x*f64_from_bits(0x3ff921fb54442d18))
+		return (bits+%dt_rng_below(edit state:, n: 5))-%2
+	if k==9:
+		let x=dt_arith_trig(dt_rng_below(edit state:, n: 27))
+		let y=(x+%dt_rng_below(edit state:, n: 5))-%2
+		return dt_arith_sign(edit state:, x: y, den: 2)
+	return f64_to_bits(i64_to_f64(as_i64(dt_rng_below(edit state:, n: 1048576))))
+
+@export_abi
+pub fn dt_arith_pair(edit state: u64, edit a: u64) -> u64:
+	a=dt_arith_operand(edit state:)
+	let k=dt_rng_below(edit state:, n: 4)
+	if k==0:
+		let b=a+%(dt_rng_below(edit state:, n: 64)-%32)
+		return dt_arith_sign(edit state:, x: b, den: 2)
+	if k==1:
+		let d=dt_rng_below(edit state:, n: 120)-%60
+		return a+%(d<<52)
+	return dt_arith_operand(edit state:)
+
+@export_abi
+pub fn dt_arith_natural(edit state: u64) -> u64:
+	let k=dt_rng_below(edit state:, n: 3)
+	if k==0: return dt_rng_below(edit state:, n: 1048576)
+	if k==1:
+		let shift=53+dt_rng_below(edit state:, n: 8)
+		let one: u64=1
+		return (one<<as_u32(shift))+dt_rng_below(edit state:, n: 64)-32
+	let n=dt_rng_next_u64(edit state:)
+	return n>>as_u32(dt_rng_below(edit state:, n: 64))
+
+@export_abi
+pub fn dt_arith_canon(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return 0x7ff8000000000000
+	return x
+
+// Type mutation eligibility. Tags 1..4 number, text, bool, template,
+// then member, call, record update and equality or inequality.
+@export_abi
+pub fn dt_types_applies(kind, tag, role: u32, count: u64) -> bool:
+	if kind==0: return role!=2 and tag>=1 and tag<=3
+	if kind==1: return tag==5
+	if kind==2: return tag==6 and count>0
+	if kind==3: return tag==6 or tag==7
+	if kind==4: return (tag==6 or tag==7) and count>0
+	if kind==5: return tag==8 or tag==9
+	return role==1
+
+@export_abi
+pub fn dt_types_literal(edit state: u64, tag: u32) -> u32:
+	var skip=tag
+	if tag==4: skip=2
+	if skip<1 or skip>3: return 1+as_u32(dt_rng_below(edit state:, n: 3))
+	let x=1+as_u32(dt_rng_below(edit state:, n: 2))
+	if x>=skip: return x+1
+	return x
+
+// Each chunk ends with an extra 0xff byte, even when empty.
+@export_abi
+pub fn dt_digest_init(edit left: u64, edit right: u64) -> u32:
+	left=0xcbf29ce484222325
+	right=0x6c62272e07bb0142
+	return 0
+
+@export_abi
+pub fn dt_digest_add(edit left: u64, edit right: u64, bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<bytes.len:
+		let c=as_u64(bytes[i])
+		left=(left^c)*%0x100000001b3
+		right=(right^c)*%0x100000011b3
+	left=(left^255)*%0x100000001b3
+	right=(right^255)*%0x100000011b3
+	return 0
+
+@export_abi
+pub fn dt_digest_hex(left, right: u64, edit dst: Slice[u8]) -> u32:
+	requires dst.len>=32
+	let mid=base_padded(x: left, hex: true, upper: false, width: 16, at: 0, edit dst:)
+	return as_u32(base_padded(x: right, hex: true, upper: false, width: 16, at: as_u32(mid), edit dst:))
+
+// Output zero drops the preamble and header lines. One-based bucket IDs
+// let an empty case survive. Report the actual count even on a mismatch.
+@export_abi
+pub fn dt_lean_split(text: Slice[u8], ends: Slice[u32], expected: u64, edit bucket: Slice[u32], edit count: u32) -> bool:
+	facets no_gc, fuel
+	requires bucket.len>=ends.len
+	var start: u32=0
+	count=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>text.len: return false
+		if end-start>=6 and text.eq_at(start,b"#case "):
+			count+=1
+			bucket[i]=0
+		else:
+			bucket[i]=count
+		start=end
+	return as_u64(count)==expected

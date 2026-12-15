@@ -19,7 +19,7 @@ pub fn run() {
     }
     emit(50, &words(&edits), 0, &words(&answers));
     map.retain(|k, _| k & 65536 == 0);
-    emit(51, &[], 0, &words(&[map.len() as u32]));
+    emit(51, &[], 0, &words(&[u32::try_from(map.len()).unwrap()]));
     for lo in [0, 30, 257] {
         for hi in [lo + 1, 258] {
             let a = lo << 16;
@@ -61,7 +61,7 @@ pub fn run() {
             answers.extend([
                 *map.get(&lo).unwrap(),
                 *map.get(&(lo + 1)).unwrap_or(&u32::MAX),
-                map.range((Included(&lo), Excluded(&hi))).count() as u32,
+                u32::try_from(map.range((Included(&lo), Excluded(&hi))).count()).unwrap(),
             ]);
         }
         let patch = [1, size / 3, size / 2, size - 2].map(|n| 2 * n + 1);
@@ -71,7 +71,7 @@ pub fn run() {
         for k in patch {
             answers.push(map.remove(&k).unwrap());
         }
-        answers.push(map.len() as u32);
+        answers.push(u32::try_from(map.len()).unwrap());
         emit(53, &words(&[size]), 0, &words(&answers));
     }
 }

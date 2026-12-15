@@ -20,4 +20,4 @@ game/tiles/tests/picture.rs,319,test,replayed,1,picture.lsrk payload.lsrk,7 nati
 game/tiles/tests/render_lens.rs,199,test,replayed,1,picture.lsrk payload.lsrk,6 native cases with SwiftShader
 game/tiles/tests/review.rs,245,test,replayed,1,query.lsrk lib.lsrk,14 native cases including diagonal work and refusals
 game/tiles/tests/source.rs,243,test,replayed,1,lib.lsrk query.lsrk,4 native source and sensor cases
-game/tiles/tests/suite.rs,42,test,partial,1,lib.lsrk query.lsrk picture.lsrk,57 pass of 58. Registration blocked by Bun version
+game/tiles/tests/suite.rs,42,test,partial,1,lib.lsrk query.lsrk picture.lsrk,57 of 58 pass on both builds. Registration needs Bun 1.4.5 and this host has 1.3.14

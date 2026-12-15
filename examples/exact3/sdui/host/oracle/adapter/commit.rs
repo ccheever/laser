@@ -5,9 +5,9 @@
     }
     let mut data=vec![];
     let mut cur=vec![];
-    for n in &nodes {pack_node(n,&mut data,&mut cur);}
+    for n in &nodes {pack_node(n,&mut data,&mut cur)?;}
     let mut previous=vec![];
-    if let Some(sc)=prev {for n in &sc.nodes {pack_node(n,&mut data,&mut previous);}}
+    if let Some(sc)=prev {for n in &sc.nodes {pack_node(n,&mut data,&mut previous)?;}}
     let old:Vec<_>=old_slots.keys().map(|i|*i as u64).collect();
     let slots:Vec<_>=old_slots.values().copied().collect();
     let mut map=vec![0;65536];

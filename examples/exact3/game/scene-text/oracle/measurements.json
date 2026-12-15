@@ -5,11 +5,11 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "passed": 2,
   "output": [
-    "test checker_bars ... description: 7351 bytes, exported in 49.833\u00b5s, read in 28.542\u00b5s",
-    "Lantern Field's file: 53.959\u00b5s (bar 50 ms)",
-    "10,000 entities (527616 bytes): 19.507292ms (bar 150 ms); 1,250: 2.241667ms",
-    "test resident_times ... check of 5290 bytes, 40 rows: cold 184.03525ms, warm median 226.542\u00b5s, warm 95th 3.061125ms",
-    "bake of 5290 bytes, 40 rows: cold 5.400875ms, warm median 948\u00b5s, warm 95th 3.044167ms"
+    "test checker_bars ... description: 7351 bytes, exported in 58.875\u00b5s, read in 42.625\u00b5s",
+    "Lantern Field's file: 77.959\u00b5s (bar 50 ms)",
+    "10,000 entities (527616 bytes): 21.231458ms (bar 150 ms); 1,250: 2.154042ms",
+    "test resident_times ... check of 5290 bytes, 40 rows: cold 137.134667ms, warm median 383.458\u00b5s, warm 95th 2.187625ms",
+    "bake of 5290 bytes, 40 rows: cold 11.163167ms, warm median 1.917084ms, warm 95th 10.048625ms"
   ],
   "runtime_entries": [
     "gc_content_command_tool",

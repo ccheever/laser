@@ -339,3 +339,41 @@ against the running rustc version, compiler pin and Exact3 pin before
 copying it to the group. The subsequent ledger edits describe the
 constructor and frame check, leaving the seven statuses and counts
 unchanged. No macOS host was available for the other architecture.
+
+## Independent audit and compiler update 4
+
+The old 4 GiB admission panicked before policy evaluation. The typed
+implementation separates a provider's payload from the decision to
+admit, trace or release it. See [the audit response](AUDIT-RESPONSE.md)
+for the failing vector and both independent adapter controls. The
+portable wire interface still takes u32 lengths. The typed search can
+cross 2³² positions without narrowing an index. The test covers a
+logical 4,294,967,297 rows with a single tail reply.
+
+The first version rebound a borrowed byte view. The checker reported
+LSR1013. The final function computes an offset and length before
+binding the view once. Both release builds report 157 approved and 91
+residual sites. Compared with 151 and 84 previously, the seven new
+runtime checks are three arithmetic operations in gc_queue_reply, the
+charge addition in gc_queue_pinned_charge, an event bound, a publication
+call precondition and the slice comparison in gc_queue_name_part.
+All seven remain checked on both targets. No stale base copy belongs
+to this group. The shared lead data modules supply byte primitives.
+
+The separate release run under 9d7587d8 made 32,256 cumulative requests
+for 4,214,784 bytes on the 256 batches of 32 presses. Stock made 52,736
+for 4,581,376. The integrated-to-stock median paired time ratio was
+1.014 and the stock repeat ratio was 1.057. The nine timed rounds had
+individual medians of 4,226,762 ns stock and 5,265,953 ns integrated.
+Shared-host noise is substantial. The extra ascending message workload
+in AUDIT-RESPONSE.md exposes the tail search separately. Its requested
+bytes still exceed stock. The measurement counts cumulative allocations,
+not peak memory. Release LTO was disabled for linking through rustc on
+both platforms. The benchmark includes neither debug instrumentation
+nor debug fault selection.
+
+I repeated the six Rust-answer substitutions in a separate scratch
+tree. The method return controls still detected the early return but
+the debug binding controls independently failed on the missing K result
+for every substitution. The new comparison also rejects a process that
+panics while a result change is active.

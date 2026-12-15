@@ -1,0 +1,19 @@
+file	line	class	was	became	result	seconds	source
+archive/parts.lsrk	5	1	==	!=	refused	4	if usage==3: return component==10 or component==4
+archive/parts.lsrk	6	1	==	!=	refused	4	if usage==4: return component==1 or component==2
+archive/parts.lsrk	7	1	==	!=	refused	4	if usage==5: return component==6
+archive/parts.lsrk	14	1	or	and	refused	5	if usage>6 or ids.len<2: return 255
+archive/parts.lsrk	33	1	and	or	refused	5	if name.len==8 and name.eq_at(0,b"web-bake"): return 0
+archive/parts.lsrk	39	1	observed	false	refused	5	if observed: return 3
+archive/layout.lsrk	19	1	not ((c>=48 and c<=57) or (c>=97 and c<=102))	true	refused	4	if not ((c>=48 and c<=57) or (c>=97 and c<=102)): return false
+archive/layout.lsrk	19	1	and	or	refused	4	if not ((c>=48 and c<=57) or (c>=97 and c<=102)): return false
+archive/layout.lsrk	37	1	s.len==2 and s.eq_at(0,b"..")	false	refused	4	if s.len==2 and s.eq_at(0,b".."): return false
+archive/layout.lsrk	61	1	xtc_target(target)==3	true	refused	4	if xtc_target(target)==3:
+archive/layout.lsrk	72	1	==	!=	refused	4	if component==8: return xtc_archive_literal(id: component,s: b"android/manifest.json",edit dst:)
+archive/layout.lsrk	75	1	component==11	false	refused	4	if component==11: return xtc_archive_literal(id: component,s: b"symbols/manifest.json",edit dst:)
+archive/size.lsrk	5	1	<=	<	refused	4	if pos+text.len<=dst.len:
+archive/size.lsrk	5	1	pos+text.len<=dst.len	false	refused	4	if pos+text.len<=dst.len:
+archive/size.lsrk	22	1	size<=limit	false	refused	4	if size<=limit:
+archive/size.lsrk	22	1	size<=limit	true	refused	4	if size<=limit:
+archive/size.lsrk	23	1	gzip	true	refused	3	if gzip: return 0
+archive/size.lsrk	26	1	gzip	false	refused	4	if gzip: pos=xtc_archive_put(edit dst: reason,pos: 0,text: b"gzip archive is ")

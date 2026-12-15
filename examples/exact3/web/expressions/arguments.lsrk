@@ -1,0 +1,75 @@
+// The census evaluates arguments in order. Each triple carries a parameter
+// name, evaluated expression and digit (numeric bit 0, guarded bit 1).
+fn web_expressions_parameter(edit dst: Slice[u8], pos: i64, index: u32) -> i64:
+	facets no_gc, fuel
+	let p=web_expressions_put(edit dst:, pos:, text: b"p")
+	return web_expressions_number(edit dst:, p:, value: as_u64(index))
+
+fn web_expressions_guard(args: Slice[u8], index: u32) -> bool:
+	facets no_gc, fuel
+	let name=web_expressions_span(data: args, index: 3*index)
+	let tag=web_expressions_span(data: args, index: 3*index+2)
+	return args[tag.start]==51 and (name.count==0 or args[name.start]!=64)
+
+// meta[0] is the finite-helper delta. A named view event binds e.args.
+@export_abi
+pub fn web_expr_arguments(event: bool, count: u32, body, args: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(body)!=as_u64(body.len): return -2
+	let n=web_expressions_valid(args)
+	if n<0: return n
+	if meta.len<1: return -1
+	meta[0]=0
+	var p: i64=0
+	if event:
+		for i in 0..<count:
+			p=web_expressions_put(edit dst:, pos: p, text: b"const ")
+			p=web_expressions_parameter(edit dst:, pos: p, index: i)
+			p=web_expressions_put(edit dst:, pos: p, text: b"=e.args[")
+			p=web_expressions_number(edit dst:, p:, value: as_u64(i))
+			p=web_expressions_put(edit dst:, pos: p, text: b"];")
+			if p<0: return -1
+		return web_expressions_put(edit dst:, pos: p, text: body)
+	if n!=as_i64(count)*3: return -3
+	if count==0: return web_expressions_put(edit dst:, pos: p, text: body)
+	for i in 0..<count:
+		let tag=web_expressions_span(data: args, index: i*3+2)
+		if tag.count!=1 or args[tag.start]<48 or args[tag.start]>51: return -3
+		if web_expressions_guard(args:, index: i): meta[0]=1
+	let grouped=meta[0]==1 and count>1
+	for i in 0..<count:
+		if not grouped or i==0:
+			p=web_expressions_put(edit dst:, pos: p, text: b"((")
+		else:
+			p=web_expressions_put(edit dst:, pos: p, text: b",")
+		p=web_expressions_parameter(edit dst:, pos: p, index: i)
+		if not grouped or i==count-1: p=web_expressions_put(edit dst:, pos: p, text: b")=>{")
+		if p<0: return -1
+	if grouped:
+		for i in 0..<count:
+			if not web_expressions_guard(args:, index: i): continue
+			let name=web_expressions_span(data: args, index: 3*i)
+			p=web_expressions_put(edit dst:, pos: p, text: b"finite(")
+			p=web_expressions_parameter(edit dst:, pos: p, index: i)
+			p=web_expressions_put(edit dst:, pos: p, text: b",")
+			p=web_expressions_quote(edit dst:, pos: p, data: false, s: args.tail(name.start).take(name.count))
+			p=web_expressions_put(edit dst:, pos: p, text: b");")
+	p=web_expressions_put(edit dst:, pos: p, text: body)
+	for j in 0..<count:
+		var i=count-1-j
+		if grouped: i=j
+		let value=web_expressions_span(data: args, index: i*3+1)
+		if not grouped or j==0:
+			p=web_expressions_put(edit dst:, pos: p, text: b"})(")
+		else:
+			p=web_expressions_put(edit dst:, pos: p, text: b",")
+		if count==1 and meta[0]==1: p=web_expressions_put(edit dst:, pos: p, text: b"finite(")
+		p=web_expressions_put(edit dst:, pos: p, text: args.tail(value.start).take(value.count))
+		if count==1 and meta[0]==1:
+			let name=web_expressions_span(data: args, index: 0)
+			p=web_expressions_put(edit dst:, pos: p, text: b",")
+			p=web_expressions_quote(edit dst:, pos: p, data: false, s: args.tail(name.start).take(name.count))
+			p=web_expressions_put(edit dst:, pos: p, text: b")")
+		if not grouped or j==count-1: p=web_expressions_put(edit dst:, pos: p, text: b");")
+		if p<0: return -1
+	return p

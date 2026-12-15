@@ -1,0 +1,15 @@
+// Start with op zero. A missing transition clears the previous animation.
+// A rejected timing prevents even the first observation of this rectangle.
+@export_abi
+pub fn ah_layout_motion_observe(op: u32,timed,ok: bool,box: Slice[u64],edit value: Slice[u64]) -> u32:
+	if op==0:
+		if timed: return 1
+		return 2
+	if op==3:
+		if ok: return 4
+		return 0
+	if op!=2 and (op!=1 or not ok): return 0
+	if box.len<4 or value.len<4: return 0
+	for i in 0..<4:
+		value[i]=box[i]
+	return 3

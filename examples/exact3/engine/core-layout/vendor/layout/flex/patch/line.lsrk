@@ -1,0 +1,102 @@
+// q holds one line transaction. Slots 0..15 are command, child,
+// continuation, solver, touches, delta, height, baselines, range,
+// replacement y, observation and loan. The requested space follows.
+// 34..42 carry running geometry. Each of the 33 loans owns one
+// response at 43+16*slot. Slot zero belongs to the edited child.
+fn fx_p_add(x,y: u32) -> u32:
+	return as_u32(lu_add(a: as_i32(x), b: as_i32(y)))
+
+fn fx_p_sub(x,y: u32) -> u32:
+	return as_u32(lu_sub(a: as_i32(x), b: as_i32(y)))
+
+fn fx_p_row(i: u32) -> u32:
+	return 32+i*140
+
+fn fx_p_slot(i: u32) -> u32:
+	return 43+i*16
+
+fn fx_p_dirty(c: Slice[u32]) -> bool:
+	if c[100]!=LA_POSITION_STATIC or c[101]!=0 or c[102]!=LA_FLOAT_SIDE_NONE: return false
+	if c[0]!=LA_WRITING_MODE_HORIZONTAL_TB or c[1]!=LA_DIRECTION_LTR: return false
+	if c[103]!=0 or c[6]!=0 or c[76]!=0: return false
+	return true
+
+fn fx_p_container(c: Slice[u32]) -> bool:
+	if c[105]==0 or c[106]!=0 or c[107]!=0: return false
+	return c[3]==LA_DISPLAY_BLOCK or c[3]==LA_DISPLAY_FLEX or c[3]==LA_DISPLAY_GRID
+
+fn fx_p_auto_margin(c: Slice[u32]) -> bool:
+	for i in 0..<4:
+		if c[40+i*4]==0: return true
+	return false
+
+fn fx_p_margin(c,rows: Slice[u32]) -> LaResolvedSides:
+	facets fuel
+	return la_resolve_signed_edges(values: fx_length_sides(d: c, at: 40), basis: fx_inline_basis(c), table: fx_table(d: c, calc: rows), rows:)
+
+fn fx_p_size(c,rows: Slice[u32], at: u32, vertical: bool) -> LaResolvedLength:
+	facets fuel
+	let basis=fx_inline_basis(c)
+	let pad=la_resolve_nonneg_edges(values: fx_length_sides(d: c, at: 24), basis:, table: fx_table(d: c, calc: rows), rows:)
+	if pad.diagnostic!=0: return la_length_answer(diagnostic: pad.diagnostic, present: false, raw: 0)
+	var edge=fx_p_add(x: fx_p_add(x: as_u32(pad.values.left), y: as_u32(pad.values.right)), y: c[19])
+	edge=fx_p_add(x: edge, y: c[17])
+	if vertical:
+		edge=fx_p_add(x: fx_p_add(x: as_u32(pad.values.top), y: as_u32(pad.values.bottom)), y: c[16])
+		edge=fx_p_add(x: edge, y: c[18])
+	return fx_p_border(d: c, at:, basis: LaOptionalUnit(present: not vertical, raw: basis.raw), edge: as_i32(edge), rows:)
+
+fn fx_p_space(c: Slice[u32], w,definite: u32, edit q: Slice[u32]) -> void:
+	for i in 16..<34: q[i]=0
+	q[18]=c[88]
+	q[20]=1
+	q[21]=w
+	q[23]=1
+	q[24]=definite
+	q[25]=2
+	q[27]=w
+	q[31]=1
+
+fn fx_p_height(h: u32, edit q: Slice[u32]) -> void:
+	q[22]=h
+	q[23]=q[23]|2
+	q[24]=q[24]|2
+	q[26]=2
+	q[28]=h
+
+fn fx_p_ask(c: Slice[u32], slot,phase: u32, edit q: Slice[u32]) -> void:
+	q[0]=3
+	q[2]=phase
+	q[3]=fx_s_display(c[3])
+	q[15]=slot
+
+fn fx_p_drop(slot,phase: u32, edit q: Slice[u32]) -> void:
+	q[0]=5
+	q[15]=slot
+	q[fx_p_slot(slot)]=0
+	q[2]=phase
+
+fn fx_p_valid(c,v: Slice[u32]) -> bool:
+	return v[12]!=0 and v[11]!=LA_HEIGHT_PROOF_UNPROVED and v[1]==c[130]
+
+fn fx_p_place(d,c: Slice[u32], y,slot,phase: u32, edit q: Slice[u32]) -> void:
+	let k=fx_p_slot(slot)
+	q[0]=6
+	q[2]=phase
+	q[3]=fx_s_display(c[3])
+	q[4]=q[4]+1
+	q[13]=y
+	q[14]=d[20]
+	if q[14]!=0 and d[1]==0 and (c[108]!=0 or c[64]==0 or q[k+13]!=0): q[14]=2
+	q[15]=slot
+	q[fx_p_slot(slot)]=0
+	if q[1]==0:
+		q[7]=1
+		var first=q[k+2]
+		if q[k+7]!=0: first=q[k+8]
+		q[8]=fx_p_add(x: y, y: first)
+	if q[1]+1==d[0]:
+		q[9]=1
+		var last=q[k+2]
+		if q[k+9]!=0: last=q[k+10]
+		q[10]=fx_p_add(x: y, y: last)

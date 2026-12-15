@@ -24,7 +24,7 @@ def suite(prefix,src,vectors):
             temps=f'''  var check: FixedArray[u32, 8192]=fixed_new()
   var tmp: FixedArray[u8, 4096]=fixed_new()
   var errors: FixedArray[u8, 1024]=fixed_new()
-  var cache: FixedArray[u8, {max(4096,len(answer)+512)}]=fixed_new()
+  var cache: FixedArray[u8, {max(4096,2*len(answer)+1024)}]=fixed_new()
 '''
             args='edit check: check.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), edit cache: cache.as_mut_slice(), '
         out.append(f'''

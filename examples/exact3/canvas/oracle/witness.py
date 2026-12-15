@@ -11,6 +11,8 @@ import subprocess
 import os
 
 families = {
+    'path_error': 'path-error-index path-error-count',
+    'estimate_raw': 'a7_descent',
     'scan': 'text-scan magic',
     'list': 'operand-limit object list-version list-name list-count list-object list-index',
     'opcode': 'list-arity',
@@ -18,7 +20,7 @@ families = {
     'scalars': 'list-scalar',
     'layout': 'layout-lines layout-bytes layout-round layout-escape layout-pixels',
     'base64': 'padding',
-    'reply': 'surrogate pair array frame',
+    'reply': 'a6_formfeed surrogate pair array frame',
     'causes': 'causes extent',
     'context': 'composite save style dash transform path rect',
     'error': 'message',
@@ -26,7 +28,7 @@ families = {
     'metrics': 'baseline',
     'text': 'estimate squeeze',
     'image': 'pixels',
-    'outline': 'rectangle through',
+    'outline': 'a1_move_count rectangle through',
     'opposite': 'opposite',
     'images': 'image-resume pending release subscription zero-image',
     'font': 'units family bold font-size',

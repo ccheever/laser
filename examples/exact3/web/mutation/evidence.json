@@ -1,0 +1,49 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    "rustc --version",
+    "rustc --edition=2021 -O $TMPDIR/harvest.rs -o $TMPDIR/harvest",
+    "$TMPDIR/harvest",
+    "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
+    "$LASER build $TMPDIR/webmutation.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebmutation.a",
+    "$LASER build $TMPDIR/webmutation.lsrk --release --lean --target=wasm32 -o $TMPDIR/webmutation.wasm",
+    "$LASER test $TMPDIR/seed.lsrk --json",
+    "$LASER test $TMPDIR/seed.lsrk --json"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "oracle_rows": 12,
+  "replay": {
+    "ok": true,
+    "passed": 13,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 133385.981
+  },
+  "native64": {
+    "approved": 82,
+    "residual": 46
+  },
+  "wasm32": {
+    "approved": 82,
+    "residual": 46
+  },
+  "refused": [
+    [
+      "count!=2",
+      "count==2"
+    ],
+    [
+      "p0=>",
+      "p1=>"
+    ]
+  ]
+}
