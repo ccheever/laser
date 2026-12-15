@@ -22,6 +22,11 @@ fn main() {
     println!("{:?}", step!(sorted, map.sorted_reader()(&3)));
     let snapshot = step!(fork, map.clone());
     step!(hint, map.insert_hinted([(3, 42, 0)].into_iter()));
+    step!(
+        hint_tail,
+        map.insert_hinted([(3, 43, 0), (5, 44, 2)].into_iter())
+    );
+    println!("{:?}", data::encode(&map));
     println!("{:?}", step!(update, map.update(&5, |v| *v += 2)));
     println!("{:?}", step!(iter, map.iter().collect::<Vec<_>>()));
     println!("{:?}", step!(range, map.range(&4).collect::<Vec<_>>()));

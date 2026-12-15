@@ -110,17 +110,21 @@ impl<K: Copy + Ord> Index<K> {
         let old = (r.status == 1).then(|| (*self.key(r.key), r.slot));
         self.work.add(Count::PagesCopied, r.copies as u64);
         self.work.add(Count::RowsWritten, r.written as u64);
-        if r.written != 0 && op != 2 {
-            if op == 0 {
+        let binding = gc_pages_binding(r, op, id).unwrap();
+        let id = binding.id;
+        match binding.action {
+            0 => {}
+            1 => {
                 let cell = self.keys.at(id);
                 let next = cell.map_or(0, |old| old.err().unwrap());
                 gc_pages_bind(&mut pool, self.root, false, id, next).unwrap();
                 *cell = Some(Ok(key.unwrap()));
-            } else {
-                let id = r.key.try_into().unwrap();
+            }
+            2 => {
                 let link = gc_pages_bind(&mut pool, self.root, true, id, 0).unwrap();
                 *self.keys.at(id) = Some(Err(link));
             }
+            _ => panic!("invalid key binding"),
         }
         old
     }

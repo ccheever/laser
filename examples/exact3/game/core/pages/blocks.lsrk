@@ -212,3 +212,14 @@ pub fn gc_pages_blocks_drop(edit p: Slice[u64], h: u64) -> u64:
 	let free=p[2]
 	if not gc_pages_release(edit p:, h:): return 4294967296
 	return p[2]-free-1
+
+// The last legal logical slot is u32::MAX-1. Return u32::MAX
+// for an unchanged mark or a coordinate outside the live domain.
+@export_abi
+pub fn gc_pages_changed_slot(state: GcPagesControl, block, width, row: u32, now, was: Slice[u8]) -> u32:
+	facets fuel
+	if row>=width: return 4294967295
+	let slot=as_u64(block)*%as_u64(width)+as_u64(row)
+	if slot>=4294967295: return 4294967295
+	if not gc_pages_changed(state:, now:, was:): return 4294967295
+	return as_u32(slot)

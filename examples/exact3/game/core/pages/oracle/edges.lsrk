@@ -290,3 +290,32 @@ pub fn test_gc_pages_hint_alias() -> bool:
 	if gc_pages_hints(edit p: p.as_mut_slice(), m:, edits: edits.as_slice())!=2: return false
 	if gc_paged_map_get(p: p.as_slice(), m:, key: 7).slot!=90: return false
 	return gc_pages_drop(edit p: p.as_mut_slice(), m:) and p[0]==p[2]
+
+pub fn test_gc_pages_binding() -> bool:
+	var change=gc_pages_change(status: 0, need: 0)
+	if gc_pages_binding(change:, op: 0, ticket: 9).action!=0: return false
+	change.written=1
+	let add=gc_pages_binding(change:, op: 0, ticket: 4294967294)
+	if add.action!=1 or add.id!=4294967294: return false
+	if gc_pages_binding(change:, op: 0, ticket: 4294967295).action!=3: return false
+	change.status=1
+	change.key=4294967294
+	let free=gc_pages_binding(change:, op: 1, ticket: 9)
+	if free.action!=2 or free.id!=4294967294: return false
+	if gc_pages_binding(change:, op: 2, ticket: 9).action!=0: return false
+	if gc_pages_binding(change:, op: 3, ticket: 9).action!=3: return false
+	change.key=4294967295
+	if gc_pages_binding(change:, op: 1, ticket: 9).action!=3: return false
+	change.key=4294967296
+	if gc_pages_binding(change:, op: 1, ticket: 9).action!=3: return false
+	change.status=2
+	return gc_pages_binding(change:, op: 0, ticket: 9).action==3
+
+pub fn test_gc_pages_changed_slot() -> bool:
+	let state=gc_pages_control(false)
+	if gc_pages_changed_slot(state:, block: 3, width: 64, row: 63, now: b"a", was: b"b")!=255: return false
+	if gc_pages_changed_slot(state:, block: 3, width: 64, row: 64, now: b"a", was: b"b")!=4294967295: return false
+	if gc_pages_changed_slot(state:, block: 3, width: 64, row: 63, now: b"a", was: b"a")!=4294967295: return false
+	if gc_pages_changed_slot(state:, block: 8388607, width: 512, row: 510, now: b"a", was: b"b")!=4294967294: return false
+	if gc_pages_changed_slot(state:, block: 8388607, width: 512, row: 511, now: b"a", was: b"b")!=4294967295: return false
+	return gc_pages_changed_slot(state:, block: 8388608, width: 512, row: 0, now: b"a", was: b"b")==4294967295

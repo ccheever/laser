@@ -9,6 +9,7 @@ gc_paged_map_sorted_reader
 gc_pages_allowed
 gc_pages_begin
 gc_pages_bind
+gc_pages_binding
 gc_pages_block_at
 gc_pages_block_sum
 gc_pages_block_width
@@ -18,7 +19,7 @@ gc_pages_blocks_new
 gc_pages_blocks_next
 gc_pages_borrow_key
 gc_pages_capacity
-gc_pages_changed
+gc_pages_changed_slot
 gc_pages_commit
 gc_pages_control
 gc_pages_diff_stream
