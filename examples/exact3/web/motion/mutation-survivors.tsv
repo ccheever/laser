@@ -1,0 +1,2 @@
+file	line	was	became	reason
+codec.lsrk	18	<=	<	Only x=2^63-1 changes branches. The fast path rounds it to 2^63. The slow path rounds (x>>1)|1 to 2^62 and doubles it, yielding the identical binary64 bits.
