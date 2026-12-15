@@ -390,3 +390,19 @@ across lifetimes. It changes capacity and future refusals.
 Defer batching across request_line until measuring the actual
 queries and replies. An extra externally observable call or
 changed refusal would need a separate interface proposal.
+
+## Resume decision
+
+[observed] [Resetting the inline payloads](0044.008-owner-arena-construction.rfc.md#decision)
+reduced one-credit time by about 9% on the grid at 49a000de2.
+The first implementation regressed repeated reuse by 38% in
+isolation. The revision recovered that loss. The current
+mixed solver still took about three times as long as Rust.
+[Changing allocation](0044.009-owner-allocation.rfc.md#assessment)
+helped unused sessions and moved work into creation.
+
+[inferred] Keep the revised constructor and withdraw the
+allocator change. Continue measuring calls per resumed step
+and work repeated across credits. Preserve refusal points,
+zeroed empty payloads and externally visible request order.
+Rust remains the production solver.
