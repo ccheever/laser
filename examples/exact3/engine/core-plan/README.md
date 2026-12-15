@@ -45,9 +45,17 @@ and integration also set RUST_TREE to the pinned Exact3 workspace.
 Run `./check.sh` for evidence or `./check.sh bench` for paired samples.
 Oracle scaffolding and adapter are excluded from coverage.
 
+The root and session checks use the published refresh.py to verify
+the lead's dependencies against base snapshot 006. An isolated
+copy of this directory needs CP_BASE_DIR set to the absolute path
+of examples/exact3/base. The parent also compares group copies to
+every published snapshot, reports older matches and rejects edited
+copies. The complete run freezes the snapshots and group sources
+in one temporary tree.
+
 Use `./check.sh replay` for a fresh Rust harvest and comparison on
 both lead owners. The index and session runs write replay-evidence.json
-in the root and session directories. Each includes the portable subset.
+in the root and session directories. Both include the full standalone wasm32 traces and the earlier scalar probes.
 This focused command excludes mutations, collaborator checks and the
 Rust integration runs. The default check still runs them all.
 
@@ -56,7 +64,10 @@ combined library alone. The default `./check.sh` runs the lead index,
 then landed group checks in manifest order on scratch copies, then the
 combined library even when an earlier suite fails. See combined-evidence.json
 for the individual exits, and joined-evidence.json after a joined-only run.
-For binary installs outside the coordinated environment set LASER_COMMIT
+Each group runs with a separate Cargo target under the combined work
+directory. This isolates build script outputs across adapted source
+trees. The caller's stock Cargo target stays available for single-group
+work. For binary installs outside the coordinated environment set LASER_COMMIT
 and EXACT3_PIN to the full revisions.
 
 The index check first verifies fresh Rust answers byte for byte,
@@ -84,11 +95,22 @@ It handles up to 256 root slots and 512 parameter and declared-write
 words. Hooks, unsupported actions, mixed values and graph settlement
 still use Rust. The reharvest counts K evaluations and stores. The adapter
 selects journal lines at mount, settlement and list feedback through
-cp_session_once. K stores host geometry and answers frame and measure
+cp_session_once. The owner reserves and publishes the selected
+UTF-8 lines and exposes the stored bytes to Rust for borrowed journal
+views. K stores host geometry and answers frame and measure
 during action evaluation. For overload drains it orders the commands
 using the answers from the host callback. Pending direct writes
 use K indices over Rust value loans. Only an accepted publication
-clears the pending table.
+clears the pending table. The owner resolves resource names and
+checks settled value visibility, including retained results during
+a refresh. The graph supplies cells and complex value equality.
+
+In the scratch copy of exact-core-regions, the default check replaces
+the static site map with the upstream K trie and its adapter. The upstream Rust 2021 binding is a separate library. This also
+works with older owner binding generators that reserved gen. Only the overlay uses the rustc workspace wrapper.
+The plan still lends names, event and argument spans, and expressions.
+The joined check compiles the table in a prefixed archive, then forces
+it into the final link alongside both owner archives and the helpers.
 
 ## Running index interface
 
@@ -121,6 +143,7 @@ disarm or rollback. The caller rolls back an armed turn on refusal.
 | 27 | preview_heights with row indices and little-endian f64 payloads, returns preview total |
 | 28–29 | keyed token and measured status, set_measured_height by key |
 | 30–32 | capture_anchor, retarget_anchor, restore_anchor |
+| window | window_led with two borrowed pin names and presence bits |
 | 33–35 | window_led, indexed segment of last window, raw tree projection |
 | 36 and order | required bytes and key count, copy a snapshot into caller-owned bytes and ends |
 | 42 | replace_keys_indexed with key bytes and explicit position pairs |
@@ -131,10 +154,11 @@ disarm or rollback. The caller rolls back an armed turn on refusal.
 
 The window shorthand supplies the viewport as both leads to operation
 33. The index stores a canonical position map, rebuilt internally on
-replace. Call 11 for each present pin before a window. An anchor uses
+replace. The window entry accepts pin names directly. For pre-resolved pins use op 33. An anchor uses
 the six CpAnchor fields in declaration order. Pass the caller's survivor
 index in word 6 for retarget, or the viewport and resolved position in
-words 6 and 7 for restore. Missing positions use the sentinel. For full
+words 6 and 7 for restore. Use cp_index_resolve_row before invoking
+the resolver. Missing positions use the sentinel. For full
 wire examples see [traces.rs](oracle/traces.rs). The [index call table](index/README.md)
 lists the exact arguments and answers.
 
@@ -145,9 +169,10 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,088 lines and the index Rust adapter has 545. The
-session oracle has 2,421 lines and its adapter has 489 lines of Rust
-and 255 lines of Python. Shell launchers are separate. These counts
+root oracle has 3,647 lines and the index Rust adapter has 598. The
+session oracle has 4,274 lines and its adapter has 1,034 lines of Rust
+and 418 lines of Python. The unchanged regions fixture adds 134 lines
+of Rust and 10 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
@@ -490,7 +515,7 @@ earn no source coverage.
 
 | Rust item | K destination | Writer |
 |---|---|---|
-| `IndexError (InvalidHeight, InvalidGeometry, DuplicateKey, UnknownKey, ExtentOverflow, CapacityOverflow, GenerationExhausted)` | `CpIndexError` | index |
+| `IndexError (InvalidHeight, InvalidGeometry, DuplicateKey, UnknownKey, ExtentOverflow, CapacityOverflow, GenerationExhausted)` | `CpIndexError` and `cp_index_format_error` | index |
 | `MeasurementToken` | `CpMeasurementToken` | index |
 | `Anchor` | `CpAnchor` | index |
 | `Window` | `CpWindow` | index |
@@ -860,7 +885,7 @@ earn no source coverage.
 | `Session::slot` | `CpSession.send` 23 for numbers, 31 for pending graph values | session |
 | `Session::derive` | `cp_session_derive` | session |
 | `Session::role` | `cp_session_role` | session |
-| `Session::journal` | `CpSession.send` 10 | session |
+| `Session::journal` | `CpSession.send` 10 or 50 | session |
 | `Session::open_modals` | `CpSession.send` 8 | session |
 | `Session::commands` | `CpSession.send` 13 | session |
 | `Session::drain_commands` | `CpSession.send` 12 or 48 mode 0, then 14 | session |
@@ -881,8 +906,8 @@ earn no source coverage.
 | `Session::target` | `cp_session_target` | session |
 | `Session::for_each_test_identifier` | `cp_session_for_each_test_identifier` | session |
 | `Session::handler` | `cp_session_handler` | session |
-| `Session::handler_row` | `cp_session_handler_row` | session |
-| `Session::node_site` | `cp_session_node_site` | session |
+| `Session::handler_row` | `cp_session_site mode 3 and cp_session_handler` | session |
+| `Session::node_site` | `cp_session_site mode 0` | session |
 | `Session::dispatch` | `cp_session_dispatch` | session |
 | `Session::dispatch_at` | `cp_session_dispatch_at` | session |
 | `Session::dispatch_at_args` | `cp_session_dispatch_at_args` | session |
@@ -890,7 +915,7 @@ earn no source coverage.
 | `Session::dispatch_reorder_drop` | `cp_session_dispatch_reorder_drop` | session |
 | `Session::now` | `CpSession.send` 1 | session |
 | `Session::set_change_key` | `CpSession.send` 36 | session |
-| `Session::reschedule_live_due` | `cp_session_reschedule_live_due` | session |
+| `Session::reschedule_live_due` | `CpSession.send` 53 and `cp_reschedule_live` | session |
 | `Session::advance` | `CpSession.send` 2 | session |
 | `Session::set_route` | `cp_session_set_route` | session |
 
@@ -1006,25 +1031,25 @@ earn no source coverage.
 | `Session::write_slots` | `CpSession.send` 22 for numbers | session |
 | `Session::set_slots_direct` | `CpSession.send` 21 for numbers, 30 for sparse slots | session |
 | `Session::push_log` | `CpSession.send` 9 | session |
-| `Session::journal_lines` | `CpSession.send` 10 | session |
-| `Session::site_of` | `cp_session_site_of` | session |
+| `Session::journal_lines` | `CpSession.send` 10 or 50 | session |
+| `Session::site_of` | `cp_session_site mode 1` | session |
 | `Session::armed_timers` | `cp_session_armed` | session |
-| `Session::is_live_slot` | `cp_session_is_live_slot` | session |
+| `Session::is_live_slot` | `cp_session_site mode 2` | session |
 | `Session::slot_by_name` | `CpSession.send op 33 on slots` | session |
 | `Session::derive_by_name` | `CpSession.send op 33 on derives` | session |
-| `Session::resource_asked_by_name` | `cp_session_resource_asked_by_name` | session |
-| `Session::resource_by_name` | `cp_session_resource_by_name` | session |
-| `Session::resource_settled_value` | `cp_session_resource_settled_value` | session |
-| `Session::resource_tail` | `cp_session_resource_tail` | session |
-| `Session::resource_snapshot` | `cp_session_resource_snapshot` | session |
-| `Session::mutation_snapshot` | `cp_session_mutation_snapshot` | session |
+| `Session::resource_asked_by_name` | `cp_session_named` (partial) | session |
+| `Session::resource_by_name` | `cp_session_named` (partial) | session |
+| `Session::resource_settled_value` | `cp_session_named` and `cp_session_resource_visible` (partial) | session |
+| `Session::resource_tail` | `cp_session_named` (partial) | session |
+| `Session::resource_snapshot` | `cp_session_named` and `cp_session_failure_target` (partial) | session |
+| `Session::mutation_snapshot` | `cp_session_named` (partial) | session |
 | `Session::last_write_pc` | `CpSession.send` 23 on numeric roots or 40 on mounted graphs | session |
 | `Session::clear_last_write_pcs` | `CpSession.send` 41 | session |
-| `Session::failed_resources` | `cp_session_failed_resources` | session |
+| `Session::failed_resources` | `cp_session_failure_target` (partial) | session |
 | `Session::evaluate_canvas_surfaces` | `cp_session_evaluate_canvas_surfaces` | session |
 | `Session::replace_design_plan` | `cp_session_replace_design_plan` | session |
 | `Session::failure_read_target` | `cp_session_failure_read_target` | session |
-| `Session::canonical_encode` | `cp_session_canonical_encode` | session |
+| `Session::canonical_encode` | `CpSession.send` 58–63 for clock, slots, routes, graph cells, modals, timers and scene traversal | session |
 | `CanonicalPlanOptions` | `CpCanonicalPlanOptions` | session |
 | `CanonicalPlanOptions::include_raw_epoch_seed` | `CpCanonicalPlanOptions.include_raw_epoch_seed` | session |
 | `CanonicalPlanOptions::omit_first_slot_seed` | `CpCanonicalPlanOptions.omit_first_slot_seed` | session |

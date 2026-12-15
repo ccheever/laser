@@ -1,0 +1,225 @@
+// Zero marks an assigned device. A backward clock never ages a lease.
+@export_abi
+pub fn ios_expired(idle, now: u64) -> bool:
+	if idle==0 or now<idle: return false
+	return now-idle>=600000
+
+// A pool inventory is sorted by durable intent name. Keep the first best
+// candidate on ties. Lower ranks beat higher ranks. 4 means reap.
+@export_abi
+pub fn ios_rank(idle, now: u64, runtime, model, available, disposable, booted: bool) -> u32:
+	if not runtime or not model or not available or disposable or ios_expired(idle:, now:): return 4
+	var rank: u32=0
+	if idle==0: rank=1
+	if not booted: rank+=2
+	return rank
+
+// After the scan, any reap invalidates the snapshot. A fresh boot retry
+// cannot borrow a cached device, even if it has the right runtime.
+@export_abi
+pub fn ios_reserve(changed, free, disposable, fresh, busy, foreign: bool, rows: u32) -> u32:
+	if changed: return 1
+	let reuse=not disposable and not fresh
+	if free and reuse: return 2
+	if rows<2: return 3
+	if free: return 4
+	if not busy and reuse: return 5
+	if foreign or not busy: return 6
+	return 7
+
+@export_abi
+pub fn ios_wait(foreign: bool, seconds: u64, nanos: u32) -> u32:
+	if not foreign: return 0
+	if seconds!=0: return 1000000000
+	return nanos
+
+@export_abi
+pub fn ios_reap(live, claimed: bool, idle, now: u64) -> bool:
+	return not claimed and (not live or ios_expired(idle:, now:))
+
+// The driver feeds the completed request back as prev. A stage error
+// aborts. A simulator boot error authorizes one fresh attempt.
+@export_abi
+pub fn ios_boot(prev: u32, booted, app: bool, idle: u64) -> u32:
+	if prev==0:
+		if not booted: return 1
+		if not app and idle==0: return 4
+		return 0
+	if prev==1:
+		if app: return 2
+		return 3
+	if prev==2: return 3
+	if prev==3: return 4
+	if prev==4: return 5
+	return 0
+
+@export_abi
+pub fn ios_boot_failure(created, retried, retryable: bool) -> u32:
+	if not created and not retryable: return 0
+	if retried or not retryable: return 1
+	return 2
+
+// The result is the next effect. 1 deletes, 2 cleans, 3 persists the idle
+// timestamp, 4 drops the claim, 5 scans the idle devices. Zero is done.
+@export_abi
+pub fn ios_release(prev: u32, released, disposable: bool) -> u32:
+	if prev==0:
+		if released: return 0
+		if disposable: return 1
+		return 2
+	if prev==2: return 3
+	if prev==1 or prev==3: return 4
+	if prev==4: return 5
+	return 0
+
+// Clean the primary and alternate in order. Publish the discovered path
+// before uninstall, then reclaim any remaining container, even after ENOENT.
+// Requests 1..6 address primary, 11..16 alternate, 21..23 reset state.
+@export_abi
+pub fn ios_clean(prev: u32, primary, alternate, found, saved, exists: bool) -> u32:
+	var step=prev
+	if step==0:
+		if primary: return 1
+		step=6
+	if step==6:
+		if alternate: return 11
+		step=16
+	if step==16:
+		if primary: return 21
+		return 0
+	if step==21: return 22
+	if step==22: return 23
+	if step==23: return 0
+	let action=step%10
+	if action==1 and not found: step+=2
+	if step%10==3 and not saved: return step+3
+	if action==4 and not exists: return step+2
+	return step+1
+
+// Installed bundle authority. 0 install in place, 1 persist alternate,
+// 2 refuse full, 3 claim primary after success, 4 claim alternate after success.
+@export_abi
+pub fn ios_install(borrowed, primary, alternate, known: bool) -> u32:
+	if borrowed:
+		if not primary: return 3
+		if alternate: return 2
+		return 4
+	if known: return 0
+	if alternate: return 2
+	return 1
+
+@export_abi
+pub fn ios_authority(pending, disposable, valid_prefix, matched, same_name: bool) -> u32:
+	if disposable and pending: return 0
+	if not valid_prefix or (matched and not same_name): return 2
+	if matched: return 1
+	return 0
+
+@export_abi
+pub fn ios_container(id, path: Slice[u8]) -> bool:
+	facets fuel
+	if path.len==0 or path[0]!=47: return false
+	if base_validate(id)!=as_u64(id.len) or base_validate(path)!=as_u64(path.len): return false
+	let suffix=b"/data/Containers/Data/Application/"
+	var start: u32=0
+	var found=false
+	for i in 0..<path.len:
+		if path[i]==47:
+			if i-start==2 and path.eq_at(start,b".."): return false
+			start=i+1
+			if i>=id.len and path.len-i>=suffix.len and path.eq_at(i,suffix):
+				if path.eq_at(i-id.len,id): found=true
+	if path.len-start==2 and path.eq_at(start,b".."): return false
+	return found
+
+// Watch a timeout on the same simulator once. Other failures are final.
+@export_abi
+pub fn ios_watch(previous, environment: bool) -> bool:
+	return environment and not previous
+
+// 0 record holder, 1 I/O failure, 2 read holder, otherwise wait in ms.
+@export_abi
+pub fn ios_lock(blocked, error, remaining: bool) -> u32:
+	if error: return 1
+	if not blocked: return 0
+	if remaining: return 20
+	return 2
+
+@export_abi
+pub fn ios_resource(id, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=HostWriter(at: 0, failed: false)
+	let _=host_write(edit w:, edit dst:, s: b"simulator:pool:")
+	if id.len==0:
+		let _=host_write(edit w:, edit dst:, s: b"pending:")
+		let _=host_write(edit w:, edit dst:, s: name)
+	else:
+		let _=host_write(edit w:, edit dst:, s: id)
+	return host_result(w)
+
+// Field order follows the durable simulator record. Even an empty string
+// is distinct from a missing optional value. No short write is published.
+@export_abi
+pub fn ios_row(name, id, app, alternate, container: Slice[u8], primary, secondary, path: bool, idle: u64, disposable: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=HostWriter(at: 0, failed: false)
+	let _=host_write(edit w:, edit dst:, s: b"{\"name\":")
+	let _=host_quote(edit w:, edit dst:, s: name)
+	let _=host_write(edit w:, edit dst:, s: b",\"id\":")
+	let _=host_quote(edit w:, edit dst:, s: id)
+	let _=host_write(edit w:, edit dst:, s: b",\"app\":")
+	if primary:
+		let _=host_quote(edit w:, edit dst:, s: app)
+	else:
+		let _=host_write(edit w:, edit dst:, s: b"null")
+	if secondary:
+		let _=host_write(edit w:, edit dst:, s: b",\"alternate\":")
+		let _=host_quote(edit w:, edit dst:, s: alternate)
+	let _=host_write(edit w:, edit dst:, s: b",\"container\":")
+	if path:
+		let _=host_quote(edit w:, edit dst:, s: container)
+	else:
+		let _=host_write(edit w:, edit dst:, s: b"null")
+	let _=host_write(edit w:, edit dst:, s: b",\"idle\":")
+	let _=host_dec(edit w:, edit dst:, x: idle)
+	if disposable:
+		let _=host_write(edit w:, edit dst:, s: b",\"disposable\":true")
+	let _=host_write(edit w:, edit dst:, s: b"}")
+	return host_result(w)
+
+// Issue shutdown before delete. A successful delete supersedes any
+// shutdown error. A failed delete always preserves the ownership file.
+@export_abi
+pub fn ios_delete(prev: u32, found, booted, shutdown_error, delete_error: bool) -> u32:
+	if prev==0:
+		if not found: return 3
+		if booted: return 1
+		return 2
+	if prev==1: return 2
+	if prev==2:
+		if not delete_error: return 3
+		if shutdown_error: return 5
+		return 4
+	return 0
+
+// Process authority is a dense prefix. 0 look up, 1 append, 2 erase
+// first after a stop, 3 forget all matches after an uninstall, 4 revoke.
+// Return a slot for lookup and the next length for mutations.
+@export_abi
+pub fn ios_pid(edit pids: Slice[i32], count, mode: u32, pid: i32) -> i64:
+	facets fuel
+	if count>pids.len or mode>4: return -2
+	if mode==4: return 0
+	if mode==1:
+		if count==pids.len: return -1
+		pids[count]=pid
+		return as_i64(count)+1
+	var n: u32=0
+	for i in 0..<count:
+		if pids[i]==pid:
+			if mode==0: return as_i64(i)
+			if mode==3 or n==i: continue
+		if n!=i: pids[n]=pids[i]
+		n+=1
+	if mode==0: return -1
+	return as_i64(n)

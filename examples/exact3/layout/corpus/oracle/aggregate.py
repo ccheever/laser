@@ -9,6 +9,8 @@ import subprocess
 import sys
 from check import COMMANDS, OUT, SOURCES, build, join, layout, wasm
 from records import probe
+from vendor import check_base
+from scope import coverage
 
 
 def candidates(folder):
@@ -28,40 +30,11 @@ def candidates(folder):
         yield p
 
 
-def coverage(groups):
-    """Require one owner per path. Keep the pinned LOC even on partial rows."""
-    scope={r['rust_path']:r for r in csv.DictReader(
-        Path('scope.tsv').read_text().splitlines(),delimiter='\t')}
-    claims={}
-    for group in groups:
-        name=group['group']
-        source=Path('coverage.csv') if name=='frames' else Path(name)/'coverage.csv'
-        if not source.is_file(): continue
-        for row in csv.DictReader(source.read_text().splitlines()):
-            path=row['rust_path']
-            assert path in scope and int(row['rust_lines'])==int(scope[path]['rust_lines']),path
-            rung=int(row['rung'])
-            assert 0<=rung<=4
-            rank=(rung,row['status'] in ('replayed','complete'))
-            assert scope[path]['group']==name and row['kind']==scope[path]['kind'],(path,name)
-            assert path not in claims,('duplicate coverage',path)
-            claims[path]=(rank,row['status'],name)
-        assert {p for p,v in claims.items() if v[2]==name}==set(group['paths'].split(',')),name
-    by_rung={str(r):dict(files=0,lines=0) for r in range(5)}
-    by_status={}
-    for path,info in scope.items():
-        rank,status,_=claims.get(path,((0,False),'untouched',info['group']))
-        for counts in (by_rung[str(rank[0])],by_status.setdefault(status,dict(files=0,lines=0))):
-            counts['files']+=1
-            counts['lines']+=int(info['rust_lines'])
-    return dict(scope=len(scope),claimed=len(claims),rungs=by_rung,status=by_status)
-
-
 def main():
     mode=sys.argv[1:] or ['full']
     groups=list(csv.DictReader(Path('GROUPS.tsv').read_text().splitlines(),delimiter='\t'))
     evidence={'compiler_pin':os.environ['K_PIN'],'exact3_pin':os.environ['EXACT3_PIN'],
-              'groups':{},'checks':{},'mode':mode}
+              'groups':{},'checks':{},'mode':mode,'base':check_base()}
     errors=[]
     paths=[]
     unique=set()
@@ -81,6 +54,11 @@ def main():
                 status=subprocess.run(['bash','./check.sh'],cwd=folder).returncode
                 evidence['checks'][name]=status
                 if status: errors.append(f'{name}/check.sh returned {status}')
+                else:
+                    report=json.loads((folder/'evidence.json').read_text())
+                    for pin in ('compiler_pin','exact3_pin'):
+                        if report.get(pin)!=evidence[pin]:
+                            errors.append(f'{name} produced evidence for a different {pin}')
             else:
                 errors.append(f'{name}/check.sh missing')
         inputs=SOURCES if name=='frames' else candidates(folder)
@@ -116,6 +94,13 @@ def main():
         evidence.update(commands=COMMANDS,failures=errors,coverage=coverage(groups))
         if 'LC_LEAD_STATUS' in os.environ:
             evidence['lead_suite_exit']=int(os.environ['LC_LEAD_STATUS'])
+            if evidence['lead_suite_exit'] in (0,3):
+                root=json.loads(Path('evidence.json').read_text())
+                if root['compiler_sha256']!=hashlib.sha256(Path(os.environ['LASER']).read_bytes()).hexdigest():
+                    errors.append('compiler executable changed during root check')
+                for pin in ('compiler_pin','exact3_pin'):
+                    if root.get(pin)!=evidence[pin]:
+                        errors.append(f'root produced evidence for a different {pin}')
         if mode==['full']:
             Path('combined.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print('Joined',list(evidence['groups']),len(paths),'sources;',len(evidence['shared']['records']),'imports',flush=True)

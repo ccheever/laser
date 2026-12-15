@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+motion/src/easing.rs,394,src,complete,3,foundation/easing.lsrk types.lsrk vendor/num,Sampling validation diagnostics and CSS. Adapter packs stop pairs
+motion/src/math.rs,74,src,complete,3,foundation/math.lsrk vendor/base/libm wasm_runtime.lsrk,Six pinned scalar functions through shared base 006 libm. Platform drift reported separately
+motion/src/velocity.rs,88,src,complete,3,types.lsrk foundation/velocity.lsrk,Inline K ring and fit. Both Rust suites pass via adapter
+motion/src/word.rs,132,src,complete,3,types.lsrk foundation/word.lsrk vendor/num,UTF-8 and numeric grammar. Scratch adapter packs borrowed keyword tables
+motion/tests/it/easing.rs,315,test,replayed,3,oracle/easing.rs oracle/animation_parse.rs,"All nine cases integrated. Progress, validation and animation arguments also harvested"
+motion/tests/it/engine.rs,635,test,replayed,3,oracle/engine.rs oracle/velocity.rs oracle/tracks.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"

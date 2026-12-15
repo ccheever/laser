@@ -7,6 +7,12 @@ dependent run for rung 3 is unavailable. See [coverage.csv](coverage.csv)
 for each file's highest verified rung, [evidence.json](evidence.json)
 for both builds and [repro](repro/) for the remaining limits.
 
+See [the audit response](AUDIT-RESPONSE.md) for the reported differences,
+mutation checks and exact limits of this rerun.
+
+The differential compares NaN results by class. Every other floating
+result is compared bit for bit, including both signs of zero.
+
 The prefix is cc_. A scalar tag follows Rust declaration order
 unless the wire format says otherwise. Indices are u32, charges and byte
 totals u64. A writer returns the published byte count or UINT32_MAX.
@@ -20,11 +26,11 @@ the entire unpublished operation and its exact charge is unknown.
 | decode, missing, notes_plan, hello_plan, core | cc_compile, cc_product, cc_session | K requests compile and encode and selects the session. Rust compiles, decodes, admits, constructs and retains plans and engines |
 | Font, viewport, VIEWPORT | ec_font, cc_viewport | K metric helper available. Rust supplies Font and public const. K selects the host viewport fields |
 | product::{hello,press,rows,scroll,parent,list,window,notes}::{BYTES,LINKS,Core,core,core_with_layout} | cc_product, cc_session | K selects assets and session. Host retains static types, construction and layout factory |
-| counts, delta | cc_counter, cc_delta, cc_deltas | K parses named readings and emits only changed pairs |
+| counts, delta | cc_counter, cc_delta, cc_deltas_mode | K trims Unicode fields and computes changed pairs with profile-specific overflow handling |
 | classes::Class, coordinate, classes/grid::coordinate | cc_grid | Value 0 equal, 1 unit, 2 differs |
-| classes::Identities, Frames, Frames::compare, classify | cc_preorder, cc_renumber, cc_compare, cc_origins, cc_point | One persistent ordinal table per subject, fresh pair for classify. Scene owns snapshots and hit tests |
+| classes::Identities, Frames, Frames::compare, classify | cc_capacity, cc_walk, cc_preorder, cc_renumber, cc_compare, cc_origins, cc_point | One persistent ordinal table per subject, fresh pair for classify. Scene owns snapshots and hit tests |
 | drive::phase, instructions, find, Options (layout, frames, blocked), APPLICATION, BLOCKED | cc_meter, cc_present | K selects metering and presentation. Rust owns find, constants, Options and closure invocation |
-| drive::present, changed | cc_present, cc_changed | One publication at a time until empty take. Apply then optionally probe blocked take before ack and frame |
+| drive::present, changed | cc_present, cc_publish_mode, cc_changed | One publication at a time until empty take. Apply then optionally probe blocked take before ack and frame |
 | drive::Op, name, matrix, body, rows_fixture | cc_name, cc_row, cc_body | Indexed op and target. K writes reply JSON. Rust compiles the fixture |
 | rows_op, rows_op_with, window_exchange_op, scrolled | cc_drive, cc_scroll, cc_position | K requests setup, observation, measured event, drain and capture. K selects the last positioned scroll from host-projected causes |
 | repeat, type_repeatedly, notes_phases, NotesStep, notes_turn, notes_reply | cc_drive, cc_repeat, cc_drain | Host supplies elapsed time, observers and opaque replies |
@@ -34,7 +40,7 @@ the entire unpublished operation and its exact charge is unknown.
 | Attempt, Reading, Reading::of | cc_phase, cc_reading, cc_attempts | K bills phases in order and pairs each attempt with its changed count |
 | growths, judge, brackets | cc_growth, cc_judge, cc_verdict | Four borrowed readings, ordered failures of whole, input, acknowledgement, shape and attempts |
 | rows_laws, rows_name, rows_whole, judge_rows, judge_notes | cc_group, cc_subject_name, cc_row, cc_name, cc_whole, cc_judge | K selects callback arguments and checks readings |
-| calibrate::start_layout_capture, stop_layout_capture, capture_layout, rows_layout, notes_layout | cc_capture, cc_dirty, cc_instrument | One capture per thread. Driver retains layout handle and root space until retirement |
+| calibrate::start_layout_capture, stop_layout_capture, capture_layout, rows_layout, notes_layout | cc_capture_mode, cc_dirty_mode, cc_instrument | One capture per thread. Driver retains layout handle and root space until retirement |
 | judge_calibrated, judge_layout_only, calibrate_list_decoder | cc_calibrate, cc_calibration_value, cc_layout, cc_decoder_sample | K selects samples and thresholds. Host polls futures and reads process counters |
 | notes::Run (lines, frames), Driver (e, run), new, open, press, type_into, back, reply, finish, Answer | cc_notes, cc_event, cc_held | K selects take through cancellation and oldest matching request. Host stores engine, snapshot, log and capabilities and performs events |
 | list, SCHEDULES, schedule, compare | ec_bodies, cc_schedule, cc_action, cc_difference, cc_frame, cc_compare | K chooses actions and compares lines, URLs and coordinates. Host assembles typed log entries and scene diagnostics |
@@ -43,13 +49,16 @@ the entire unpublished operation and its exact charge is unknown.
 
 ## Running the experiment
 
-Source the lane environment and run `./check.sh` here. In another checkout
-provide LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+Run `./check.sh` here. Supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 RUST_TREE, K_PIN, EXACT3_PIN and the pinned Rust toolchain. Put kmutate,
 clang, ar, Python 3 and Node on PATH. The modules file fixes the join
 order. The native and wasm32 library builds read only the listed K files.
 The oracle needs the pinned Rust tree and its cached Cargo dependencies.
-All Cargo invocations use offline, locked builds.
+All Cargo invocations use offline, locked builds. The release probes
+disable LTO for portable linking. RUST_TREE defaults to
+EXACT3_BASE when provided by the environment. For a detached copy set
+BASE_SNAPSHOTS to the checkout's examples/exact3/base/snapshot directory.
+A Darwin-only wrapper delegates native linking to the system linker.
 
 The check stages two small workspaces under CARGO_TARGET_DIR. It compares
 all original test files byte for byte with the pin before building. Rust
@@ -71,7 +80,8 @@ what may be published. Status values with other encodings are documented
 in the relevant modules. The caller allocates and frees the backing
 arrays. No K reference escapes the call. A frame's ordinal history lasts
 for its subject's comparison run. The adapter holds raw ids and reserves
-storage for indexed lookup and preorder. The caller releases the storage
+storage for indexed lookup and preorder. The K table grows geometrically.
+The same table maps each scene key and hit until the run ends. The caller releases the storage
 when the pair of subjects is dropped. A host failure during a measured
 engine action can have effects the K driver cannot roll back.
 
@@ -81,7 +91,7 @@ Rust owns their lifetime, the process and thread measurements, the
 revision objects, typed samples, scene and event diagnostics and the generic
 product factories. Retained Rust bodies are explicit gaps. Generated
 bindings and source from pinned dependencies are excluded from port
-counts. The 19 implementation files contain 1,294 lines of K. Scaffolding
-is 1,361 lines under oracle/adapter, 2,218 in the other oracle scripts,
-helpers and test code, and 56 in check.sh. Data files, Cargo.lock and
+counts. The 19 implementation files contain 1,372 lines of K. Scaffolding
+is 1,413 lines under oracle/adapter, 2,928 in the other oracle scripts,
+helpers and test code, and 71 in check.sh. Data files, Cargo.lock and
 vendor files are excluded from these totals.

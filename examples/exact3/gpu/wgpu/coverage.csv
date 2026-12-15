@@ -1,15 +1,15 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/wgpu/examples/matched_wgpu.rs,10,example,untouched,0,,Host CLI and shared measurement helper. Ran unchanged with the original quad recording through the adapter.
-gpu/wgpu/src/browser.rs,107,src,partial,1,browser.lsrk attachments.lsrk surfaces.lsrk,Canvas dimensions and copy checks. WebGPU platform unavailable.
+gpu/wgpu/src/browser.rs,107,src,partial,2,browser.lsrk attachments.lsrk surfaces.lsrk,Native extraction of original size guard and canvas descriptor. K requests scope copy present and refusals. Live WebGPU unavailable.
 gpu/wgpu/src/checks.rs,636,src,replayed,2,lib.lsrk submit.lsrk diagnostic.lsrk execute.lsrk,17 private Rust tests. Every named thread completed K calls. File classified src in the brief.
 gpu/wgpu/src/convert.rs,259,src,complete,2,convert.lsrk,K maps every enum field mask sample count and refusal. ABI dictionaries construct concrete wgpu types.
-gpu/wgpu/src/execute.rs,1000,src,partial,2,execute.lsrk directory.lsrk diagnostic.lsrk escape_data.lsrk,Timing layout unpadding and shader diagnostic bytes. Host owns pipelines encoders and mapping callbacks.
-gpu/wgpu/src/lib.rs,604,src,partial,2,lib.lsrk directory.lsrk,K session identity loss recovery FIFO pending and feature decisions. Host holds resources sources and channels.
-gpu/wgpu/src/submit.rs,591,src,partial,2,submit.lsrk lib.lsrk directory.lsrk,K controls limits grouping barriers query slots readiness and rollback. Host retains scopes and workers.
-gpu/wgpu/src/surfaces.rs,137,src,partial,2,surfaces.lsrk attachments.lsrk directory.lsrk,Canvas actions edit gate publication requests and exact messages. Host retains typed targets and device table.
+gpu/wgpu/src/execute.rs,1000,src,partial,2,execute.lsrk directory.lsrk diagnostic.lsrk escape_data.lsrk,K selects mip levels layers bias and depth aspects. K decodes tick pairs unpads mapped rows and renders diagnostics. Rust owns descriptors pipelines encoders and mapping callbacks.
+gpu/wgpu/src/lib.rs,604,src,partial,2,lib.lsrk directory.lsrk,K owns session identity loss recovery cancellation order pending checks and feature decisions. Rust retains device setup callbacks atomics and frame payloads.
+gpu/wgpu/src/submit.rs,591,src,partial,2,submit.lsrk lib.lsrk directory.lsrk vendor/device/validate.lsrk,K controls limits barriers query slots fallback timing scope decisions rollback and live validation. Rust retains table projection commit workers and future handles.
+gpu/wgpu/src/surfaces.rs,137,src,complete,2,surfaces.lsrk attachments.lsrk directory.lsrk,K controls slot lookup edits receipt payloads canvas outcomes and refusal bytes. Shim projects handles and performs requested table and window calls.
 gpu/wgpu/src/surfaces_tests.rs,95,test,replayed,2,surfaces.lsrk,Four Rust cases and canvas answer vectors.
-gpu/wgpu/src/upload.rs,190,src,partial,2,upload.lsrk,K owns copy planning bytes credits and trim. Host owns Vec growth mapping channel submission and debug injection.
-gpu/wgpu/src/window.rs,1160,src,partial,2,window.lsrk attachments.lsrk directory.lsrk,K chooses setup actions report and key slots. Host owns window objects transfer and blit.
+gpu/wgpu/src/upload.rs,190,src,complete,2,upload.lsrk,K controls belt state writes flush copies credits retention and debug controls. Host lends backing vectors and performs requested GPU and channel operations.
+gpu/wgpu/src/window.rs,1160,src,partial,2,window.lsrk attachments.lsrk directory.lsrk,K selects acquisition setup and two-phase transfer. Rust owns window objects pipeline setup and blit.
 gpu/wgpu/tests/arrays.rs,151,test,replayed,2,execute.lsrk directory.lsrk,Executed 6 Rust cases. Layered views uploads and reads.
 gpu/wgpu/tests/batching.rs,871,test,replayed,2,submit.lsrk lib.lsrk diagnostic.lsrk,Executed 7 Rust cases. Batch boundaries counters and shader refusals.
 gpu/wgpu/tests/blend_constant.rs,42,test,replayed,2,convert.lsrk submit.lsrk oracle/private.lsrk,Executed 3 Rust cases. GPU draws plus the fixture-only rejected product in products.txt.
@@ -20,12 +20,12 @@ gpu/wgpu/tests/fixtures/arrays.rs,194,test,replayed,2,execute.lsrk directory.lsr
 gpu/wgpu/tests/fixtures/blend_constant.rs,287,test,replayed,2,convert.lsrk submit.lsrk oracle/private.lsrk,Fixture inputs for 3 Rust cases. GPU draws plus the fixture-only rejected product in products.txt.
 gpu/wgpu/tests/fixtures/copy_texture.rs,223,test,replayed,2,submit.lsrk execute.lsrk,Fixture inputs for 3 Rust cases. Copy ordering and readback.
 gpu/wgpu/tests/fixtures/packed_upload.rs,225,test,replayed,2,upload.lsrk submit.lsrk,Fixture inputs for 8 Rust cases. Includes both ignored benchmark cases.
-gpu/wgpu/tests/fixtures/refusals.rs,381,test,replayed,2,lib.lsrk submit.lsrk,Fixture inputs for 1 Rust cases. Full corpus through K admission and the Rust device validator.
+gpu/wgpu/tests/fixtures/refusals.rs,381,test,replayed,2,lib.lsrk submit.lsrk,Fixture inputs for 1 Rust cases. Full corpus through K admission and vendored K validation.
 gpu/wgpu/tests/fixtures/render_modes.rs,208,test,replayed,2,convert.lsrk submit.lsrk oracle/render.lsrk,Fixture inputs for 13 Rust cases. Eight direct executor cases plus ten validator refusals from five tests.
 gpu/wgpu/tests/headless.rs,508,test,replayed,2,lib.lsrk surfaces.lsrk submit.lsrk execute.lsrk,Executed 10 Rust cases. Headless acceptance and loss.
 gpu/wgpu/tests/packed_upload.rs,543,test,replayed,2,upload.lsrk submit.lsrk,Executed 8 Rust cases. Includes both ignored benchmark cases.
-gpu/wgpu/tests/refusals.rs,42,test,replayed,2,lib.lsrk submit.lsrk,Executed 1 Rust cases. Full corpus through K admission and the Rust device validator.
+gpu/wgpu/tests/refusals.rs,42,test,replayed,2,lib.lsrk submit.lsrk vendor/device/validate.lsrk,Executed 1 Rust case. Full corpus through K admission and vendored K validation.
 gpu/wgpu/tests/render_modes.rs,203,test,replayed,2,convert.lsrk submit.lsrk oracle/render.lsrk,Executed 13 Rust cases. Eight direct executor cases plus ten validator refusals from five tests.
 gpu/wgpu/tests/resources.rs,321,test,replayed,2,directory.lsrk submit.lsrk,Executed 3 Rust cases. Resource lifecycle and limit cases.
-gpu/wgpu/tests/timestamps.rs,268,test,partial,2,submit.lsrk execute.lsrk,Three cases reached K. Stock and adapter fail the first hardware pair before the split and empty frames.
+gpu/wgpu/tests/timestamps.rs,268,test,replayed,2,submit.lsrk execute.lsrk,All inputs reached K with supplemental verbatim split and empty blocks. Missing render nanos in batched and split.
 gpu/wgpu/tests/transaction.rs,347,test,replayed,2,lib.lsrk submit.lsrk directory.lsrk,Executed 9 Rust cases. Refusal rollback retry and publication.

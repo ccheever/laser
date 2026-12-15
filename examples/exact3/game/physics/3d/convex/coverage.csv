@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/physics/3d/src/geometry/poly.rs,447,src,partial,1,hull.lsrk,K validates and seals hulls with sorted edge incidence. Rust retains support queries and collision dispatch and codecs.
-game/physics/3d/src/geometry/clip.rs,262,src,partial,1,clip.lsrk,K clips polygons and assigns box features and reduces contacts. Rust retains hull features and face dispatch.
-game/physics/3d/src/geometry/rounded.rs,322,src,partial,1,rounded.lsrk,Interval clipping and core segment projection and capsule pair witnesses in K. Rust retains GJK and against.
-game/physics/3d/tests/unit/face_preference.rs,212,test,untouched,0,,Rust
+game/physics/3d/src/geometry/poly.rs,447,src,partial,1,hull.lsrk poly.lsrk sat.lsrk codec.lsrk material.lsrk bridge.lsrk,K owns hull seal and Data plus convex lookups and SAT. Rust still dispatches empty and mesh face counts.
+game/physics/3d/src/geometry/clip.rs,262,src,complete,2,clip.lsrk poly.lsrk sat.lsrk,K owns clipped faces and reduction including feature order and short loans. The caller provides disjoint scratch.
+game/physics/3d/src/geometry/rounded.rs,322,src,complete,2,rounded.lsrk gjk.lsrk against.lsrk,K computes segment contacts and simplex distance including repeated supports and bounded fallback.
+game/physics/3d/tests/unit/face_preference.rs,212,test,replayed,1,sat.lsrk poly.lsrk,All eight tests including fault seeds and stepped queries passed with native K SAT.
 game/physics/3d/tests/unit/geometry_corpus.rs,758,test,untouched,0,,Rust
-game/physics/3d/tests/geometry.rs,256,test,untouched,0,,Rust
-game/physics/3d/tests/point_hull.rs,411,test,untouched,0,,Rust
-game/physics/3d/tests/prism.rs,408,test,untouched,0,,Rust
+game/physics/3d/tests/geometry.rs,256,test,untouched,0,,Original suite passed through the native convex projection. Full case paths still use Rust clients.
+game/physics/3d/tests/point_hull.rs,411,test,untouched,0,,Original suite passed through the native convex projection. Full case paths still use Rust clients.
+game/physics/3d/tests/prism.rs,408,test,untouched,0,,Original suite passed through the native convex projection. Full case paths still use Rust clients.
 game/physics/3d/tests/architecture/added_shapes.rs,91,test,untouched,0,,Rust

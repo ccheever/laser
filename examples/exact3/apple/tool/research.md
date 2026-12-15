@@ -211,3 +211,108 @@ returns over 82 cases and rejected 35 adapter bypasses across selection.
 In the same archive, the original Rust suite passed 125 filtered Apple
 tool tests and 13 macOS library tests. The full sweep in check.sh is
 independent of this targeted join.
+
+## Nested build path
+
+The combined check in a deeper scratch directory passed the 272
+selection replays and rejected the expected 753 of 757 mutations, all
+nine directed changes and all 34 bypasses. Both exact-macos library
+runs failed in resources::tests::refuses_links_secrets_special_files_and_recursive_output.
+The failing line was host/macos/src/resources_tests.rs:136:64.
+
+    called `Result::unwrap()` on an `Err` value: Error { kind: InvalidInput, message: "path must be shorter than SUN_LEN" }
+    test result: FAILED. 12 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out
+
+The fixture creates an actual Unix socket under runtime/link. The
+nested target directory exceeded the socket address limit. The macOS
+test driver now gives temporary files a shorter scratch root. Both
+the joined and controls-only reruns passed 13 and ignored one with the
+same scratch build path, test command, filters and original assertions.
+The earlier failed combined run is not counted as an integrated pass.
+
+## Base snapshot 006
+
+All five files under vendor/base match 006. The change from 005 affects
+radix. The present callers use decimal formatting. The root check walks
+the writer directories as well and compares raw bytes against the
+published snapshots, reporting the newest exact match per path. A
+private copy differing by one comment was rejected. The new site facts
+file from core-plan appends three functions outside the declarations
+used for image hits. No local record layout changed.
+
+## Accessibility and style providers
+
+vendor/scene/walk_stub.lsrk and vendor/apple/stamp/classify.lsrk are
+unchanged upstream files. The join projects scene_ascii_space,
+scene_named_role and the stamp heading predicate with their dependencies.
+Selection still needs local metadata for the UIKit feature flags and
+native style groups in scene/tables/scene.json. AT_STYLE_FACTS indexes
+the kernel/tables/schema.json style bits. In low-bit order its columns
+mark layout, border fields, overflow axes, background colour or image,
+typography, styled text measurement and implicit heading style. The
+populations are 100, 17, 2, 2, 14, 17 and 3. These projections stand in
+for the Rust-generated schema and scene accessors until the providers
+export equivalent K queries. No runtime Rust JSON decision is involved.
+
+## Bytecode integration
+
+The bytecode files, types, selected upstream constants and Rust table
+projection under vendor/engine/core_plan are copied unchanged. The
+join selects complete declarations for command scans, source ownership,
+press domains and wake analysis. Public records come from the provider's
+own types file. The native and Wasm replays use the same instructions.
+
+The five UIKit refusal entries and the Canvas drawer flag are the
+local selection projection of scene/tables/scene.json. The static K
+strings include the exact description and guidance. Replace them once
+the K scene catalogue publishes those columns. The Rust adapter only
+decodes the returned frame.
+
+## Compiler update 4
+
+On 9d7587d8 the private plan graph passed all 127 cases on Wasm as
+well as on the three native arms. The minimal Arena example also
+builds. The Wasm plan tests had 1,082 approved and 59 residual sites.
+Controls and the uninstrumented plan retained their previous counts.
+The plan graph imports the same frozen types and gesture predicate.
+The additional Wasm test module exports test functions only.
+
+The 59-source run crossed the compiler switch during mutation testing.
+It was stopped without credit. The combined checker now compares the
+compiler executable digest before and after running the groups.
+The first scratch benchmark launcher missed the base snapshot path.
+After setting AT_BASE_SNAPSHOTS to the checkout's published snapshots,
+the 21 paired observations in [pairs-update4.csv](oracle/pairs-update4.csv)
+gave medians of 1,209,333 ns in Rust and 1,457,625 ns in K per 920,000
+calls. The median paired difference was +19.10%, with middle half
++13.48% to +20.20%. The host allocator counted no allocations in either
+arm. This does not measure allocations inside C.
+
+### Refresh of broader host tests
+
+The first Apple tool library run on 9d7587d8 passed 422 and failed
+two. The second diagnostic was "package collision in the lockfile"
+for exact-canvas. The carrier archive embedded the previous scratch
+root. I ran cargo clean with --offline --locked and -p exact-engine-carrier
+on the disposable target. The single preflight test then passed.
+The original library command passed 423 with one Swift ratchet
+failure, 43 ignored and the PID 1 test filtered.
+
+The first iOS library run passed 43, failed two and ignored 38.
+The exchange test failed at lib.rs:693 with "path must be shorter
+than SUN_LEN". The same short temporary directory used by the macOS
+test fixed it. The rerun before and after rebuilding carrier passed
+44 with one diagnostic failure and 38 ignored. The 128 macOS passes,
+77 ignores and both date-picker passes were also reproduced.
+Integration evidence retains the unsuccessful attempts separately.
+
+## Canvas roster and selection
+
+The selection study records 106 raw worker payloads and 94 selection
+requests. The roster decoder uses base 006. The selector uses the
+carrier's K roster search and the kernel style Debug string writer.
+The GPU fallback wording is a pinned scene table literal pending an
+upstream K query. The probe substitutes recorded results only at the
+worker boundary. Parser error text and live worker operation remain
+outside these counts. See selection/research.md for the comparison
+method, the empty-name ID correction and the two build failures.

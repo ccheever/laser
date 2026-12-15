@@ -2,7 +2,7 @@
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 46 Rust files (25,967 physical lines
 at fa6a2bcc). One writer owns each named subdirectory, its own order file,
-oracle, coverage rows and reports. The lead owns payload/, the aggregate
+oracle, coverage rows and reports. The lead owns payload/, storage/, the aggregate
 files here, oracle/, vendor/ and the integration build. Leave api/ to
 exact-toolchain-api. Merge group coverage by Rust path only after rerunning
 the checks. No credit for an interface, a vendor copy or an overlay.
@@ -22,10 +22,15 @@ sizes, stream positions, limits and times in u64. Never store a loan in a
 job or serialize an address. Only checked constructors can admit a row to
 an owner. Public field access alone conveys no authority.
 
-At compiler 2f0700f0 stage the shared file next to each consumer and use
+At compiler 9d7587d8 stage the shared file next to each consumer and use
 `from "types.lsrk" import XtcSpan` for the names used. Native imports
-cover these flat integer declarations. Use scalar and slice facades for
-the public ABI. Join bodies using private helpers, sums, arena arguments,
+cover all 26 flat integer declarations. A two-consumer experiment
+(oracle/records.py) constructed and checked 145 fields in each module
+and passed all records to a sibling and back by value on 2f0700f0
+and 9d7587d8.
+Contract-free, read-only integer record calls can cross this K module
+boundary. Keep the public host ABI on scalars and slices. Join bodies
+using mutable record arguments, private helpers, sums, arena arguments,
 owner methods and private vendor records into one scratch source per
 such module, in the order file, tests last. Import the shared file once
 per assembled consumer. Do not splice copies of declarations into group
@@ -126,3 +131,20 @@ reason and remedy. The private header holds component, target, policy,
 mobile count, stack height, sibling boundary, cleanup tag and binary kind.
 Words 32 onward are the K stack. Requesting close while canceled keeps
 the handle live until its completion. Drop the whole job after finish.
+
+## Group build contract
+
+The lead stages one unedited types.lsrk beside all consumers. Put
+production source stems in a whitespace-separated group order file,
+relative to the group directory, dependencies first. A separate
+`join.order` overrides `order` for the combined build when an individual
+group joins tests or stand-ins. Use an empty join.order for a group with
+no production code. Do not include a second types file. Retain sibling
+imports for public type declarations and base functions. Private
+helpers are joined within their consumer. The root check follows the
+rows of GROUPS.tsv, executes every available group check, and builds
+the combined K graph. The full test of the payload driver then links
+this graph in a disposable copy of the Rust workspace. An absent group
+is pending. A landed implementation without a build recipe or check
+is a reported integration failure. Group evidence remains with its
+writer. The lead records the aggregate result separately.

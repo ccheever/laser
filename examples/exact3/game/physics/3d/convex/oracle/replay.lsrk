@@ -1,3 +1,114 @@
+fn p3_ct_hull_room(edit src: Slice[u32], edit store: Slice[u32], edit tmp: Slice[u32]) -> u32:
+	facets fuel
+	if p3_hull_seal(src:, edit s: store.take_mut(75), edit tmp:)!=8: return 91
+	if p3_hull_seal(src:, edit s: store, edit tmp: tmp.take_mut(47))!=8: return 92
+	src[15]=1
+	if p3_hull_seal(src:, edit s: store, edit tmp:)!=7: return 93
+	src[15]=0
+	src[19]=11
+	if p3_hull_seal(src:, edit s: store, edit tmp:)!=7: return 94
+	src[19]=12
+	src[16]=13
+	if p3_hull_seal(src:, edit s: store, edit tmp:)!=7: return 95
+	src[16]=3
+	return 0
+
+fn p3_ct_decode_room(raw: Slice[u8]) -> u32:
+	facets fuel
+	var packed: FixedArray[u32, 32]=fixed_new()
+	var store: FixedArray[u32, 76]=fixed_new()
+	var tmp: FixedArray[u32, 48]=fixed_new()
+	for i in 0..<32:
+		let loan=p3_hull_decode(src: raw, at: 3, edit packed: packed.as_mut_slice().take_mut(i), edit s: store.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+		if loan.code!=8: return 801+i
+		if i==4 and loan.pos!=15: return 837
+		if i==20 and loan.pos!=67: return 838
+	let limit=p3_hull_decode(src: raw, at: 3, edit packed: packed.as_mut_slice(), edit s: store.as_mut_slice().take_mut(75), edit tmp: tmp.as_mut_slice())
+	if limit.code!=8 or limit.pos!=123: return 839
+	let short=p3_hull_decode(src: raw.take(11), at: 3, edit packed: packed.as_mut_slice().take_mut(4), edit s: store.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	if short.code==8 or short.code==0: return 840
+	return 0
+
+fn p3_ct_material(data: Slice[u8]) -> u32:
+	facets fuel
+	var store: FixedArray[u32, 65]=fixed_new()
+	let tag=data.read_u32_le(4)
+	let a=p3_ct_vec(data:, i: 2)
+	let b=p3_ct_vec(data:, i: 5)
+	let c=p3_ct_vec(data:, i: 8)
+	let result=p3_source_material(tag:, a:, b:, c:, edit store: store.as_mut_slice())
+	if result.status!=data.read_u32_le(44): return 41
+	if result.status!=0: return 0
+	let g=p3_convex_geometry(result.frame)
+	if not p3_ct_xyz(data:, i: 12, p: g.centre): return 42
+	if tag==0:
+		if not p3_convex_box(g) or not p3_ct_xyz(data:, i: 15, p: g.half): return 43
+		return 0
+	var short: FixedArray[u32, 64]=fixed_new()
+	if p3_source_material(tag:, a:, b:, c:, edit store: short.as_mut_slice()).status!=8: return 44
+	let s=store.as_slice()
+	let h=p3_hull_view(s)
+	if not p3_ct_xyz(data:, i: 15, p: h.bounds.lo) or not p3_ct_xyz(data:, i: 18, p: h.bounds.hi): return 45
+	if not p3_ct_eq(data:, i: 21, v: h.inner_radius): return 46
+	if h.vertices.count!=3 or h.faces.count!=5 or h.edges.count!=3: return 47
+	for j in 0..<3:
+		if not p3_ct_xyz(data:, i: 22+3*j, p: p3_hull_point(s:, id: j)): return 48
+	var pos: u32=31
+	for j in 0..<5:
+		let len=p3_convex_face_len(g:, s:, face: j)
+		if data.read_u32_le(4*pos)!=len: return 49
+		pos=pos+1
+		for i in 0..<len:
+			if data.read_u32_le(4*pos)!=p3_convex_face(g:, s:, face: j, j: i): return 50
+			pos=pos+1
+		if not p3_ct_xyz(data:, i: pos, p: p3_convex_normal_at(g:, s:, face: j)): return 51
+		pos=pos+3
+	for k in 0..<12:
+		if data.read_u32_le(4*(pos+k))!=s[h.edges.start+k]: return 52
+	return 0
+
+// A row holds the pinned Rust code, fault offset, reason and final cursor,
+// followed by the payload. Its three-byte prefix checks nonzero offsets.
+@export_abi
+pub fn p3_check_hull_codec(data: Slice[u8], header: u32) -> u32:
+	facets fuel
+	var encoded: FixedArray[u8, 520]=fixed_new()
+	if header!=0:
+		var short: FixedArray[u64, 71]=fixed_new()
+		if p3_hull_shape(edit nodes: short.as_mut_slice())!=0: return 33
+		let total=p3_hull_shape_bytes(edit dst: encoded.as_mut_slice())
+		if total!=data.len: return 1
+		for k in 0..<total:
+			if encoded[k]!=data[k]: return 2
+		var small: FixedArray[u8, 52]=fixed_new()
+		if p3_hull_shape_bytes(edit dst: small.as_mut_slice())!=GD_NONE: return 3
+		return 0
+	let raw=data.tail(16)
+	var packed: FixedArray[u32, 512]=fixed_new()
+	var store: FixedArray[u32, 640]=fixed_new()
+	var tmp: FixedArray[u32, 512]=fixed_new()
+	let r=p3_hull_decode(src: raw, at: 3, edit packed: packed.as_mut_slice(), edit s: store.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	if r.code!=data.read_u32_le(0): return 4
+	if r.at!=data.read_u32_le(4): return 5
+	if r.why!=data.read_u32_le(8): return 6
+	if r.pos!=data.read_u32_le(12): return 7
+	if r.code!=0: return 0
+	if store[0]==4 and store[1]==4 and store[2]==12:
+		let check=p3_ct_decode_room(raw)
+		if check!=0: return check
+	encoded[2]=23
+	encoded[r.pos]=42
+	let end=p3_hull_encode(s: store.as_slice(), edit dst: encoded.as_mut_slice(), at: 3)
+	if end!=r.pos: return 8
+	if encoded[2]!=23 or encoded[end]!=42: return 9
+	for j in 3..<end:
+		if encoded[j]!=raw[j]: return 10
+	if p3_hull_encode(s: store.as_slice(), edit dst: encoded.as_mut_slice(), at: 523-end)!=520: return 12
+	encoded[524-end]=87
+	if p3_hull_encode(s: store.as_slice(), edit dst: encoded.as_mut_slice(), at: 524-end)!=GD_NONE: return 11
+	if encoded[524-end]!=87: return 13
+	return 0
+
 fn p3_ct_f(data: Slice[u8], i: u32) -> f32:
 	return f32_from_bits(data.read_u32_le(4*i))
 
@@ -35,6 +146,10 @@ fn p3_ct_clip(data: Slice[u8], tag: u32) -> u32:
 		for j in 0..<len: src[j]=data.read_u32_le(20+4*j)
 		let count=p3_clip_plane(src: src.as_slice().take(len), origin: gm_v3_zero(), inward: normal, edit dst: dst.as_mut_slice())
 		if count!=data.read_u32_le(20+4*len): return 8
+		if count>0:
+			var short: FixedArray[u32, 60]=fixed_new()
+			let status=p3_clip_plane(src: src.as_slice().take(len), origin: gm_v3_zero(), inward: normal, edit dst: short.as_mut_slice().take_mut(3*count-1))
+			if status!=0xffffffff: return 86
 		let size=3*count
 		for i in 0..<size:
 			if dst[i]!=data.read_u32_le(24+4*(len+i)): return 9
@@ -64,10 +179,159 @@ fn p3_ct_hull(data: Slice[u8]) -> u32:
 		if store[i]!=data.read_u32_le(12+4*(len+i)): return 200+i
 	return 0
 
+fn p3_ct_geom(data: Slice[u8], at: u32, hull: bool) -> P3Geometry:
+	var shape=P3Kind.Box
+	if hull: shape=P3Kind.Hull
+	return P3Geometry(kind: shape, radius: 0.0, half: p3_ct_vec(data:, i: at+3), ordinal: 0, centre: p3_ct_vec(data:, i: at), x: p3_ct_vec(data:, i: at+6), y: p3_ct_vec(data:, i: at+9), z: p3_ct_vec(data:, i: at+12))
+
+fn p3_ct_sat(data: Slice[u8]) -> u32:
+	facets fuel
+	let mode=data.read_u32_le(4)
+	var src: FixedArray[u32, 32]=fixed_new()
+	var store: FixedArray[u32, 76]=fixed_new()
+	var tmp: FixedArray[u32, 48]=fixed_new()
+	if mode!=0:
+		src[0]=4
+		src[1]=4
+		src[2]=12
+		src[6]=0x3f800000
+		if data.read_u32_le(0)==19: src[6]=0x40000000
+		src[10]=0x3f800000
+		src[14]=0x3f800000
+		for i in 0..<5: src[15+i]=3*i
+		src[21]=2
+		src[22]=1
+		src[24]=1
+		src[25]=3
+		src[27]=3
+		src[28]=2
+		src[29]=1
+		src[30]=2
+		src[31]=3
+		let room=p3_ct_hull_room(edit src: src.as_mut_slice(), edit store: store.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+		if room!=0: return room
+		if p3_hull_seal(src: src.as_slice(), edit s: store.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=0: return 20
+	if data.read_u32_le(0)==16 or data.read_u32_le(0)==19: return p3_ct_lookup(data:, s: store.as_slice())
+	let a=p3_ct_geom(data:, at: 2, hull: (mode&1)!=0)
+	let b=p3_ct_geom(data:, at: 17, hull: (mode&2)!=0)
+	if data.read_u32_le(0)==9:
+		let ball=P3Geometry(kind: P3Kind.Round, radius: 0.25, half: a.half, ordinal: 0, centre: a.centre, x: a.x, y: a.y, z: a.z)
+		let contact=p3_convex_against(a: ball, b:, s: store.as_slice(), cap: data.read_u32_le(128))
+		if not p3_ct_patch(data:, i: 33, p: contact): return 23
+		return 0
+	var poly: FixedArray[u32, 48]=fixed_new()
+	var buffer: FixedArray[u32, 48]=fixed_new()
+	var hits: FixedArray[u32, 128]=fixed_new()
+	let result=p3_sat(a:, sa: store.as_slice(), b:, sb: store.as_slice(), edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
+	if result.status!=0: return 21
+	if mode==0 and result.patch.count==4:
+		let exact=p3_sat(a:, sa: store.as_slice(), b:, sb: store.as_slice(), edit poly: poly.as_mut_slice().take_mut(12), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
+		if exact.status==0 and not p3_ct_patch(data:, i: 32, p: exact.patch): return 96
+		if gm_v3_eq(a: a.centre, b: b.centre) and gm_v3_eq(a: a.x, b: b.x) and gm_v3_eq(a: a.y, b: b.y) and exact.status!=0: return 97
+	if not p3_ct_patch(data:, i: 32, p: result.patch): return 22
+	return 0
+
+fn p3_ct_read_hit(data: Slice[u8], i: u32) -> P3Witness:
+	return P3Witness(a: p3_ct_vec(data:, i:), b: p3_ct_vec(data:, i: i+3), i: data.read_u32_le(4*(i+6)), j: data.read_u32_le(4*(i+7)))
+
+fn p3_ct_read_patch(data: Slice[u8], i: u32) -> P3Patch:
+	return P3Patch(n: p3_ct_vec(data:, i:), count: data.read_u32_le(4*(i+3)), p0: p3_ct_read_hit(data:, i: i+7), p1: p3_ct_read_hit(data:, i: i+15), p2: p3_ct_read_hit(data:, i: i+23), p3: p3_ct_read_hit(data:, i: i+31), degraded: data.read_u32_le(4*(i+4))!=0, has_lower: data.read_u32_le(4*(i+5))!=0, lower: p3_ct_f(data:, i: i+6))
+
+fn p3_ct_simplex(data: Slice[u8]) -> u32:
+	facets fuel
+	var rows: FixedArray[u32, 32]=fixed_new()
+	let n=data.read_u32_le(4)
+	for i in 0..<n*8: rows[i]=data.read_u32_le(8+4*i)
+	let result=p3_gjk_reduce(edit rows: rows.as_mut_slice(), count: n)
+	let at=2+8*n
+	if result.count!=data.read_u32_le(at*4): return 61
+	if not p3_ct_hit(data:, i: at+1, w: result.hit): return 62
+	for j in 0..<result.count:
+		if not p3_ct_hit(data:, i: at+9+8*j, w: p3_convex_hit(s: rows.as_slice(), i: j)): return 63
+	return 0
+
+fn p3_ct_frame(tag: u32, half: GMV3) -> P3ConvexFrame:
+	return P3ConvexFrame(tag:, radius: 0.0, half:, centre: gm_v3_zero(), x: gm_v3_x(), y: gm_v3_y(), z: gm_v3_z())
+
+fn p3_ct_lookup(data: Slice[u8], s: Slice[u32]) -> u32:
+	facets fuel
+	var frame=p3_ct_frame(tag: 2+data.read_u32_le(4), half: p3_ct_vec(data:, i: 9))
+	if data.read_u32_le(0)==19:
+		frame.tag=3
+		if not p3_ct_eq(data:, i: 21, v: p3_convex_reach(frame:, s:)): return 87
+	let result=p3_convex_lookup(frame:, s:, id: data.read_u32_le(8), n: p3_ct_vec(data:, i: 3), p: p3_ct_vec(data:, i: 6))
+	let e=result.edge
+	if e.a!=data.read_u32_le(48) or e.b!=data.read_u32_le(52): return 64
+	if e.u!=data.read_u32_le(56) or e.v!=data.read_u32_le(60): return 65
+	if result.admitted!=(data.read_u32_le(64)!=0): return 66
+	if result.incident!=data.read_u32_le(68): return 67
+	if not p3_ct_eq(data:, i: 18, v: result.extent): return 68
+	if result.feature!=data.read_u32_le(76) or result.support!=data.read_u32_le(80): return 69
+	return 0
+
+fn p3_ct_boundary(data: Slice[u8], tag: u32) -> u32:
+	facets fuel
+	if tag==20:
+		if p3_sat_skip(p3_ct_f(data:, i: 1))!=(data.read_u32_le(32)!=0): return 73
+		let n=p3_sat_direction(unit: p3_ct_vec(data:, i: 5), k: data.read_u32_le(8))
+		if not p3_ct_xyz(data:, i: 9, p: n): return 74
+		let score=p3_sat_edge_score(gap: p3_ct_f(data:, i: 3), tol: p3_ct_f(data:, i: 4), handicap: false)
+		if not p3_ct_eq(data:, i: 12, v: score): return 75
+		return 0
+	if tag==21:
+		let take=p3_round_better(separation: p3_ct_f(data:, i: 1), best: p3_ct_f(data:, i: 2), q: p3_ct_vec(data:, i: 3), extreme: p3_ct_vec(data:, i: 6), n: p3_ct_vec(data:, i: 9))
+		if take!=(data.read_u32_le(48)!=0): return 76
+		return 0
+	if tag==22:
+		let count=data.read_u32_le(4)
+		var rows: FixedArray[u32, 32]=fixed_new()
+		for i in 0..<count*8:
+			rows[i]=data.read_u32_le(8+4*i)
+		let seen=p3_gjk_seen(rows: rows.as_slice(), count:, next: p3_ct_read_hit(data:, i: 2+count*8))
+		if seen!=(data.read_u32_le(40+32*count)!=0): return 77
+		return 0
+	if tag==14: return p3_ct_simplex(data)
+	if tag==15:
+		let v=p3_sat_screen(gap: p3_ct_f(data:, i: 1), rounding: p3_ct_f(data:, i: 2), len2: p3_ct_f(data:, i: 3), score: p3_ct_f(data:, i: 4), tol: p3_ct_f(data:, i: 5), screen: p3_ct_f(data:, i: 6))
+		if v!=(data.read_u32_le(28)!=0): return 70
+		return 0
+	if tag==17:
+		let p=p3_convex_flip(p3_ct_read_patch(data:, i: 1))
+		if not p3_ct_patch(data:, i: 40, p:): return 71
+		return 0
+	let frame=p3_ct_frame(tag: 2, half: gm_v3_splat(0.5))
+	let seg=P3ConvexPair(a: p3_ct_vec(data:, i: 1), b: p3_ct_vec(data:, i: 4))
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let patch=p3_convex_span(seg:, radius: 0.25, frame:, s: empty.as_slice().take(0), base: p3_ct_read_patch(data:, i: 7))
+	if not p3_ct_patch(data:, i: 46, p: patch): return 72
+	return 0
+
 @export_abi
 pub fn p3_probe_convex(data: Slice[u8]) -> u32:
 	facets fuel
 	let tag=data.read_u32_le(0)
+	if tag==16 or tag==19: return p3_ct_sat(data)
+	if tag>=14: return p3_ct_boundary(data:, tag:)
+	if tag==13: return p3_ct_material(data)
+	if tag==11 or tag==12: return p3_check_hull_codec(data: data.tail(4), header: tag-11)
+	if tag==10:
+		var frame=p3_ct_frame(tag: 1, half: gm_v3_zero())
+		let g=p3_convex_geometry(frame)
+		if p3_convex_box(g) or g.ordinal!=0: return 88
+		match g.kind:
+			P3Kind.Round: frame.tag=2
+			P3Kind.Empty: return 89
+			P3Kind.Hull: return 89
+			P3Kind.Mesh: return 89
+			P3Kind.Box: return 89
+		var mesh=g
+		mesh.kind=P3Kind.Mesh
+		if p3_convex_box(mesh): return 90
+		let seg=p3_convex_core(centre: p3_ct_vec(data:, i: 2), axis: p3_ct_vec(data:, i: 5), half: p3_ct_f(data:, i: 1))
+		if not p3_ct_xyz(data:, i: 8, p: seg.a) or not p3_ct_xyz(data:, i: 11, p: seg.b): return 31
+		if not p3_ct_eq(data:, i: 14, v: 0.25): return 32
+		return 0
+	if tag==8 or tag==9: return p3_ct_sat(data)
 	if tag==7: return p3_ct_hull(data)
 	if tag>=4: return p3_ct_clip(data:, tag:)
 	if tag==0:

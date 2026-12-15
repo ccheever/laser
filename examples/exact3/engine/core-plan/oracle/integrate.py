@@ -7,6 +7,7 @@ import re
 import shutil
 import shlex
 import subprocess
+import regions
 
 
 def overlay(rust, dest, target):
@@ -29,6 +30,7 @@ def overlay(rust, dest, target):
         (dest / module.parent / name).unlink()
     from session.oracle.adapter.overlay import install
     install(dest / "engine/core-plan")
+    regions.install(dest)
     build = dest / "engine/core-plan/build.rs"
     source = build.read_text()
     assert source.count("fn main() {") == 1
@@ -53,14 +55,21 @@ def adapted_session(work, dest, env, records):
     expected = Path("session/oracle/vectors.tsv").read_text()
     commands = []
 
-    def run(rung, *cmd, cwd=build):
-        proc = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
+    def run(rung, *cmd, cwd=build, wrapper=None):
+        config = env.copy()
+        if wrapper:
+            config.update(CP_INNER_WRAPPER=env["RUSTC_WORKSPACE_WRAPPER"], RUSTC_WORKSPACE_WRAPPER=str(wrapper))
+        if cmd[0] == "rustc":
+            cmd = (*cmd, "-Ldependency=" + str(Path(env["REGIONS_RLIB"]).parent))
+        proc = subprocess.run(cmd, cwd=cwd, env=config, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, text=True)
         label = shlex.join(list(map(str, cmd)))
         for src, name in [(target, "$CARGO_TARGET_DIR/cp_integration"), (work, "$BUILD")]:
             label = label.replace(str(src), name)
         commands.append(dict(command=label, cwd="$BUILD/overlay" if cwd == dest
                              else "$BUILD/adapted_session", exit=proc.returncode))
+        if wrapper:
+            commands[-1]["configuration"] = "exact_host_appkit"
         with (work / "adapted-session.log").open("a") as log:
             log.write(label + "\n" + proc.stderr)
         if proc.returncode:
@@ -76,8 +85,9 @@ def adapted_session(work, dest, env, records):
     item.update(numeric_actions=len(calls), numeric_stores=sum(int(n) for _, n in calls))
     # Unknown ids, bad arity and nonfinite parameters fail before evaluation.
     # Division by zero and overflow still send their intents to settlement.
-    if len(calls) != 17 or item["numeric_stores"] != 30:
-        raise RuntimeError("expected seventeen numeric actions and thirty stores in K")
+    # The live timer increments its key in one additional numeric action.
+    if len(calls) != 18 or item["numeric_stores"] != 31:
+        raise RuntimeError(f"expected eighteen numeric actions and thirty-one stores in K, got {calls}")
     batches = re.findall(r"^K journal (\d+) lines (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item["journal_batches"] = [[int(before), int(after)] for before, after in batches]
     # The refused turn and empty batch do not submit any lines.
@@ -126,6 +136,33 @@ def adapted_session(work, dest, env, records):
     requested = [line.split("\t") for line in expected.splitlines() if line.startswith("root_names\t33\t")]
     wanted = [(str(len(row[3].split(","))), row[6]) for row in requested]
     wanted.extend(("6", str(i)) for _ in lookups for i in range(6))
+    resources = [line.split("\t") for line in expected.splitlines() if line.startswith("resource")]
+    resource_names = [row for row in resources if row[1] == "33"]
+    wanted.extend((str(len(row[3].split(","))), row[6]) for row in resource_names)
+    log = (work / "adapted-session.log").read_text()
+    views = re.findall(r"^K resource (\d+) decision (\d+)$", log, re.M)
+    decisions = [((row[4].split(",") + ["0"])[2], row[6]) for row in resources if row[1] == "51"]
+    failures = re.findall(r"^K failure ([01,]+) target (\d+)$", log, re.M)
+    targets = [(row[4], row[6]) for row in resources if row[1] == "52"]
+    if not resource_names or not decisions or views != decisions:
+        raise RuntimeError(f"resource lookups or settlement decisions differ {views}")
+    if not targets or failures != targets:
+        raise RuntimeError(f"resource failure targets differ {failures}")
+    reads = [(row[4], row[6]) for row in resources if row[1] == "65"]
+    if not reads or re.findall(r"^K observe ([0-9,]+) ([01])$", log, re.M) != reads:
+        raise RuntimeError("failure observer events differ from the stock reads")
+    item["failure_reads"] = len(reads)
+    chains = []
+    for line in expected.splitlines():
+        row = line.split("\t")
+        if row[1] == "64":
+            chains.extend([row[6].split(",")[1:]] * (2 if row[0] == "resource_components" else 1))
+    observed = [re.findall(r"\d+", row) for row in re.findall(r"^K component (.*)$", log, re.M)]
+    if not chains or observed != chains:
+        raise RuntimeError(f"component chains differ from Rust {observed}, expected {chains}")
+    item["component_chains"] = len(chains)
+    item.update(resource_queries=len(resource_names), resource_decisions=len(decisions),
+                failure_targets=len(targets))
     item["named_lookups"] = len(names)
     if len(requested) != 16 or names != wanted:
         raise RuntimeError(f"unexpected K name lookups {len(names)}, first calls {names[:16]}")
@@ -135,6 +172,60 @@ def adapted_session(work, dest, env, records):
                  if line.startswith("change_key\t38\t")]
     if len(inherited) != 12 or item["timer_views"] != [[6, 5], [6, 6]] + inherited:
         raise RuntimeError(f"unexpected K timer snapshots {item['timer_views']}")
+    deadlines = re.findall(r"^K reschedule (\d+) deadline (\d+)$", log, re.M)
+    due = [tuple(row[6].split(",")) for row in (line.split("\t") for line in expected.splitlines())
+           if row[1] == "53"]
+    if not due or deadlines != due:
+        raise RuntimeError(f"unexpected K completion decisions {deadlines}")
+    item.update(live_completions=len(deadlines))
+    requests = [line.split("\t") for line in expected.splitlines() if line.startswith("site_")]
+    wanted = [(r[4].split(",")[0], r[6]) for r in requests if r[1] == "54"]
+    roles = [tuple(r[6].split(",")) for r in requests if r[1] == "55"]
+    handlers = [(r[4].split(",")[3], r[6]) for r in requests if r[1] == "56"]
+    # Each scene also reads its sites once in the encoder and once while
+    # recording the input loans. Page reads reuse the same node facts.
+    scene = [row for row in (line.split("\t") for line in expected.splitlines()) if row[1] == "62"]
+    visits = [(r[4].split(",")[0], *r[6].split(",")[:3]) for r in scene if r[4].endswith(",0")]
+    if not visits or re.findall(r"^K scene (\d+) (\d+) (\d+) (\d+)$", log, re.M) != visits:
+        raise RuntimeError("canonical scene traversal differs from Rust")
+    item["scene_visits"] = len(visits)
+    for name in dict.fromkeys(r[0] for r in scene):
+        wanted.extend([("0", r[4].split(",")[1]) for r in scene
+                       if r[0] == name and r[4].split(",")[2] == "0"] * 2)
+    if not wanted or re.findall(r"^K site (\d+) result (\d+)$", log, re.M) != wanted:
+        raise RuntimeError("site lookup calls differ from Rust")
+    if not roles or re.findall(r"^K role (\d+) shown (\d+)$", log, re.M) != roles:
+        raise RuntimeError("role calls differ from Rust")
+    if not handlers or re.findall(r"^K handler (\d+) result (\d+)$", log, re.M) != handlers:
+        raise RuntimeError("handler calls differ from Rust")
+    payloads = [(r[4].split(",")[0], r[4].split(",")[1], r[6]) for r in
+                (line.split("\t") for line in expected.splitlines()) if r[1] == "57"]
+    if not payloads or re.findall(r"^K payload (\d+) kind (\d+) count (\d+)$", log, re.M) != payloads:
+        raise RuntimeError("event argument counts differ from Rust")
+    item.update(event_payloads=len(payloads))
+    prefixes = [tuple(row[6].split(",")[:3]) for row in
+                (line.split("\t") for line in expected.splitlines())
+                if row[1] == "58" and row[4].startswith("0,")]
+    if not prefixes or re.findall(r"^K canonical (\d+) (\d+) (\d+)$", log, re.M) != prefixes:
+        raise RuntimeError("canonical prefix sizes, work or opaque markers differ from Rust")
+    tails = [row[6].split(",")[0] for row in
+             (line.split("\t") for line in expected.splitlines()) if row[1] == "59" and row[4] == "0"]
+    if not tails or re.findall(r"^K modal-timer bytes (\d+)$", log, re.M) != tails:
+        raise RuntimeError("canonical modal and timer sections differ from Rust")
+    routers = [tuple(row[6].split(",")[:2]) for row in
+               (line.split("\t") for line in expected.splitlines())
+               if row[1] == "60" and row[4] in ("0,0,0", "0,1,0")]
+    if not routers or re.findall(r"^K routes (\d+) visits (\d+)$", log, re.M) != routers:
+        raise RuntimeError("canonical route bytes or visit map sizes differ from Rust")
+    cells = [tuple(row[6].split(",")[:2]) for row in
+             (line.split("\t") for line in expected.splitlines())
+             if row[1] == "63" and row[4].startswith("0,")]
+    if not cells or re.findall(r"^K data (\d+) work (\d+)$", log, re.M) != cells:
+        raise RuntimeError("canonical data bytes or work counts differ from Rust")
+    item["canonical_cells"] = len(cells)
+    item.update(canonical_prefixes=len(prefixes), canonical_tails=len(tails),
+                canonical_routes=len(routers))
+    item.update(site_lookups=len(wanted), role_queries=len(roles), handler_queries=len(handlers))
     sites = re.findall(r"^K write site (\d+) present (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     requested = []
     for line in expected.splitlines():
@@ -147,6 +238,13 @@ def adapted_session(work, dest, env, records):
     if len(requested) != 98 or sites != requested:
         raise RuntimeError(f"unexpected K write-site reads {len(sites)}, first calls {sites[:8]}")
     log = (work / "adapted-session.log").read_text()
+    views = re.findall(r"^K journal view (\d+) words (\d+)$", log, re.M)
+    widths = {int(line.split("\t")[-1]) for line in expected.splitlines()
+              if line.split("\t")[1] == "50" and "," not in line.split("\t")[-1]}
+    observed = {int(size) for _, size in views}
+    item.update(journal_views=len(views), journal_word_counts=sorted(observed))
+    if not widths or observed - {0} != widths - {0}:
+        raise RuntimeError(f"journal views {observed} differ from stock {widths}")
     dialogs = re.findall(r"^K dialog (\w+) (\d+)$", log, re.M)
     resets = re.findall(r"^K reset (\d+) (\d+) (\d+)$", log, re.M)
     want_dialogs, want_resets = [], []
@@ -183,6 +281,7 @@ def integrated(work, rust, target, records):
         env["INDEX_ABI"] = str(work / "abi")
         if mode == "overlay":
             env["CARGO_TARGET_DIR"] = str(target / "cp_integration")
+            regions.configure(env, work / "regions_abi")
         census = work / (mode + ".tsv")
         env["EXACT_CORE_PLAN_CENSUS_OUTPUT"] = str(census)
         for package in ["exact-core-plan", "exact-core-cost"]:

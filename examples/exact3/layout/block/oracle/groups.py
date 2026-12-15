@@ -1,5 +1,7 @@
 """Check the assignment, frozen schema and native production link together."""
 import csv
+from concurrent.futures import ThreadPoolExecutor
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -7,7 +9,7 @@ import re
 import shutil
 import tempfile
 
-from run import join, laser, length_math, production, run, tmp, units
+from run import base_snapshot, join, laser, length_math, production, run, tmp, units
 
 
 def assigned():
@@ -134,38 +136,50 @@ def ledger():
 def exercise(folder):
     name = folder.name
     log = name+"-group.log"
-    if name=="geometry":
-        run("./check.sh", cwd=folder, log=log)
-        report = folder/"evidence.json"
-    else:
-        # A group's check may regenerate its own tracked fixtures and evidence.
-        # Give it a disposable copy with the original sibling layout.
-        with tempfile.TemporaryDirectory(dir=tmp) as work:
-            root = Path(work)/"block"
-            def skip(base, files):
-                return [f for f in files if f in (".git","__pycache__") or (Path(base)/f).resolve()==tmp]
-            shutil.copytree(".", root, ignore=skip)
-            report = tmp/(name+"-evidence.json")
-            report.unlink(missing_ok=True)
-            produced = root/name/"evidence.json"
-            produced.unlink(missing_ok=True)
-            run("./check.sh", cwd=root/name, log=log)
-            if produced.is_file():
-                shutil.copyfile(produced,report)
-    return hashlib.sha256(report.read_bytes()).hexdigest() if report.is_file() else None
+    # Run each writer in its own disposable checkout. Its cache directory
+    # is already per group. Publish only after the root input hash holds.
+    with tempfile.TemporaryDirectory(dir=tmp) as work:
+        root = Path(work)/"block"
+        def skip(base, files):
+            return [f for f in files if f in (".git","__pycache__") or (Path(base)/f).resolve()==tmp]
+        shutil.copytree(".", root, ignore=skip)
+        report = tmp/(name+"-evidence.json")
+        report.unlink(missing_ok=True)
+        produced = root/name/"evidence.json"
+        produced.unlink(missing_ok=True)
+        run("./check.sh", cwd=root/name, log=log)
+        assert produced.is_file(), name
+        shutil.copyfile(produced,report)
+    return hashlib.sha256(report.read_bytes()).hexdigest()
+
+
+def check_writers(groups):
+    pending=[Path(g) for g in groups if Path(g,"check.sh").is_file()]
+    jobs=int(os.environ.get("BLOCK_CHECK_JOBS","1"))
+    assert 1<=jobs<=4
+    checked,failures={},[]
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        runs=[(p.name,pool.submit(exercise,p)) for p in pending]
+        for name,future in runs:
+            try:
+                checked[name]=future.result()
+            except (OSError, RuntimeError, AssertionError) as error:
+                failures.append(name)
+                print(name, "group check failed", error, flush=True)
+    return checked,failures
 
 
 def combined(check_groups=False):
     groups = assigned()
     sources = ["vendor/layout/api/shared.lsrk", *units, "vendor/layout/unit/distribution.lsrk",
-               "vendor/base/002/table.lsrk","vendor/base/003/text.lsrk", "vendor/base/005/libm/remainder.lsrk", *length_math]
+               *(f"vendor/base/{base_snapshot}/"+name for name in ("table.lsrk","text.lsrk","libm/remainder.lsrk")), *length_math]
     sources += ["vendor/layout/api/core/"+name+".lsrk" for name in
                 ("budget","ratio","types","host","lib","pages","marks","radix","dense","slots","retire","loans","map")]
     for part in ("lengths","text","lists","tree","graph","scene","views","leaf","observe","jobs","txn"):
         folder = Path("vendor/layout/api")/part
         sources += [str(folder/name) for name in (folder/"SOURCES").read_text().splitlines()
                     if name and not name.startswith("vendor/")]
-    sources += ["vendor/layout/api/projection.lsrk", "vendor/layout/api/boundary.lsrk","vendor/layout/api/observation.lsrk","vendor/layout/api/work.lsrk"]
+    sources += ["vendor/layout/api/projection.lsrk", "vendor/layout/api/boundary.lsrk","vendor/layout/api/observation.lsrk","vendor/layout/api/work.lsrk","vendor/layout/api/journal.lsrk","vendor/layout/api/roots.lsrk","vendor/layout/api/shaping.lsrk"]
     sources += ["vendor/text/tables/"+name+".lsrk" for name in
                 ("gen_lb","gen_bidi","gen_grapheme","gen_script","trie","lb","bidi","grapheme","script")]
     sources += ["vendor/text/engine/shared.lsrk"]
@@ -180,16 +194,11 @@ def combined(check_groups=False):
         sources += [str(folder/name.strip()) for name in (folder/"join.txt").read_text().splitlines()
                     if name.strip() and not name.startswith("#")]
     sources.append("shared.lsrk")
-    included, checked, failures = {}, {}, []
+    included = {}
+    checked,failures = check_writers(groups) if check_groups else ({},[])
     for name in ["bands", *groups]:
         folder = Path(name)
         paths = production_paths(folder)
-        if check_groups and (folder/"check.sh").exists():
-            try:
-                checked[name] = exercise(folder)
-            except (OSError, RuntimeError) as error:
-                failures.append(name)
-                print(name, "group check failed", error, flush=True)
         if not paths:
             continue
         for p in paths:

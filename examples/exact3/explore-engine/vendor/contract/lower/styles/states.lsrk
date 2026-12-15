@@ -42,10 +42,9 @@ pub fn cl_styles_admitted(name, state: Slice[u8]) -> bool:
 pub fn cl_styles_checked_as(state, row: Slice[u8], edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   if not cl_text(state) or not cl_text(row): return CL_NONE
-  var pos: u32=0
   if cl_styles_state_kind(state)==1 and not cl_same(a: row, b: b"opacity"):
-    pos=cl_put(edit dst:, pos: 0, part: b":active ")
-  return cl_put(edit dst:, pos:, part: row)
+    return cs_state_attr(state: b":active", property: row, edit dst:)
+  return cl_put(edit dst:, pos: 0, part: row)
 
 @export_abi
 pub fn cl_styles_active_target(row: Slice[u8]) -> u32:

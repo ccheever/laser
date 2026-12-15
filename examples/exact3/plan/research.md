@@ -726,3 +726,95 @@ first version's final loop was beyond the Lean tracker's local limit.
 Moving image projection and comparison into a separate helper passed
 with 848 of 1,224 sites approved and 376 residual checks. The production
 candidate never had this loop.
+
+## Builder and codec substitution on 2f0700f0
+
+In the [builder run](builder/evidence.json), the K owner held the
+mutable candidate through all calls. Both versions ran the same 164
+exact-plan tests with the same three ignored. The K version also
+passed all 18 attr_cuts tests in contract-lower. The snapshot exposed
+a way to test invalid intermediate states. We compared its 2,423
+bytes even for an unpublished plan and disabled each of 94 session
+bindings in a separate process. Every omission caused a mismatch or
+a failed assertion. The session verification approved 2,258 of 3,570
+sites. K initializes the blank plan as well as the generic stacks. This
+revision lost the presence bit on invalid all-ones optional IDs. Its
+Debug output omits the private indices.
+
+The [codec run](codec/evidence.json) replaced all three build functions.
+Seven separate omissions were detected. Every nonconstant lookup now
+executes K including table names and digests. The Rust test interface
+uses std and makes those two functions ordinary runtime calls. The
+unmodified tests passed with the same counts as for builder. This is
+a separate substitution. It does not show both adapters active in the
+same process. Of the 2,062 native cases 64 succeeded and 1,998 were
+refusals. The three arms covered 2,061 cases and 710 tests apiece over
+all suites. Thirty seeded edits were rejected. A further seven million
+generated decoder calls covered the seven variants equally. The largest
+legal row count produced identical 67,109,041-byte images. At one row
+over the limit the two panics identified list_maxima with the same text.
+
+## Builder and collection mutation replay
+
+Run the corresponding group check once and export its printed scratch
+path as PLAN_PRODUCER_VECTORS. Set TMPDIR to a scratch directory.
+The mutation replay compares the SHA-256 of each stock vector with
+the committed receipt before compiling the altered K source. For each
+builder file and for collection/write_sites.lsrk and
+collection/pointers.lsrk run the following from the plan root.
+
+```bash
+f=builder/types.lsrk
+kmutate "$f" --root . --run "python3 -B oracle/producer_fault.py $f" --max 6 --timeout 150
+```
+
+## Joining snapshot 006
+
+Schema moved to Base 006 while the common source list still contained
+002. The join stopped on digest.lsrk. The lead snapshot now copies
+fields, text, number, radix, pull, ignore, json and digest from 006.
+The production join uses these files once. Generator and mutation
+launchers share the same order. Only the scratch source normalizes
+the digest indentation. Both native builds succeeded with 5,923 of
+8,374 sites and 5,927 of 8,378 approved. Both page targets built.
+The EXCL guard additionally uses the unchanged 006 table.lsrk map.
+
+The first framing sweep allowed a change from count zero to count two.
+Truncating a block before the count never reaches that comparison.
+Three additional complete blocks with counts 0, 2 and 255 caught the
+edit. The 454-case probe passed on each of the three arms. Lean
+approved 260 of 314 sites. This oracle stops before ordinary decoding.
+
+## Builder mutation results and admission at 7e9f73504
+
+The 14 added rows in [the sweep table](mutation-results.tsv) cover
+all 12 builder files and two collection files. Of 84 seeds, 55 failed
+immediately. The first 28 builder survivors failed after adding tests
+of invalid spans and table indices, short loans, list and number
+literals, default construction, type reindexing and row growth. The
+unchanged replay passed first. Six changed programs exited Native(1)
+and the other 22 identified a failing assertion. For rows.lsrk the
+overflow predicate moved into plan_builder_run_fits. Its new test
+reaches the boundary without a four-billion-element allocation.
+One pointer sort edit is [equivalent](mutation-survivors.tsv).
+Together there are 683 seeds, 563 initial refusals, 98 later refusals,
+five timeouts and 17 equivalences.
+
+The [admission probe](collection/evidence.json) passed seven tests
+per arm and rejected 34 targeted changes. Its full reader approved
+1,676 of 2,418 sites. The stock calls cover each public reader. The
+declaration and normalized body stay in separate stores. The ledger
+keeps collection.rs partial while the public errors, write projection
+and substitution are under test.
+
+## Invalid IDs in unvalidated plans
+
+An all-ones ID does not denote a valid row. A public builder can still
+receive it and the caller can inspect the plan before finish. Rust
+preserves the distinction between that value and an empty option.
+Three added stock cases check header router, type element and route
+parent before and after resuming. Each reports BadReference at finish.
+The same cases passed through the linked owner before the 94 omission
+checks. Bit 32 carries the
+presence flag in candidate cells. Header presence travels separately
+to validation. An ordinary wire loan continues to have only 32 bits.

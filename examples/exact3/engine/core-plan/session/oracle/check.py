@@ -25,8 +25,12 @@ LASER = os.environ["LASER"]
 evidence = dict(**pins(RUST, LASER), rungs={"1": [], "2": [], "3": []})
 
 
-def run(rung, *cmd, cwd=WORK, seed=None, **details):
-    proc = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+def run(rung, *cmd, cwd=WORK, seed=None, wrapper=None, **details):
+    env = os.environ.copy()
+    if wrapper:
+        env.update(CP_INNER_WRAPPER=env.get("RUSTC_WORKSPACE_WRAPPER", ""), RUSTC_WORKSPACE_WRAPPER=str(wrapper))
+        details["configuration"] = "exact_host_appkit"
+    proc = subprocess.run(cmd, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     description = shlex.join(list(map(str, cmd))).replace(os.environ["CARGO_TARGET_DIR"], str(TARGET))
     for src, name in [(LASER, "LASER"), (WORK, "BUILD"), (TARGET, "CARGO_TARGET_DIR"), (RUST, "RUST_TREE")]:
         description = description.replace(str(src), "$" + name)
@@ -45,6 +49,7 @@ def run(rung, *cmd, cwd=WORK, seed=None, **details):
     if seed:
         entry.update(seed=seed, mutation_refused=bool(proc.returncode and result and int(result[1])<int(result[2])))
     if not (entry["mutation_refused"] if seed else proc.returncode == 0):
+        (WORK / "failed-command.log").write_text(output)
         print(output[:1600], output[-800:] if len(output) > 1600 else "")
         raise RuntimeError(description)
     return output
@@ -74,6 +79,9 @@ def main():
     (WORK / "portable.lsrk").write_text(wasm)
     shutil.copyfile("../oracle/wasm.js", WORK / "wasm.js")
     run(1, LASER, "build", "portable.lsrk", "--release", "--lean", "--target=wasm32", "-o", "portable.wasm")
+    run(1, LASER, "build", "trace.lsrk", "--release", "--lean", "--target=wasm32", "-o", "trace.wasm")
+    run(2, "node", "wasm.js", "trace.wasm", "--suite", "trace.lsrk", str(count + private),
+        target="wasm32", operations=len(data.splitlines()), traces=count, private=private)
     run(2, "node", "wasm.js", "portable.wasm", "test_cp_portable", vectors=vectors)
     if sys.argv[1:] == ["replay"]:
         return

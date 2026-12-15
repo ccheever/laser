@@ -1,0 +1,103 @@
+// The publishing boundary must leave even the unused suffix alone.
+fn aa_page_case(callback, url: Slice[u8], cap: u32, null_dst: bool, code: i64, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,96]=fixed_new()
+	var clean: FixedArray[u8,256]=fixed_new()
+	var host: FixedArray[u8,256]=fixed_new()
+	var temp: FixedArray[u8,256]=fixed_new()
+	for i in 0..<dst.len:
+		dst[i]=165
+	let n=aa_sheet(callback:, url:, null_dst:, edit clean: clean.as_mut_slice(), edit host: host.as_mut_slice(), edit temp: temp.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(cap))
+	if code!=n or not dst.as_slice().eq_at(0,expected): return false
+	for i in expected.len..<dst.len:
+		if dst[i]!=165: return false
+	return true
+
+fn aa_error_case(status: i32, op, name: Slice[u8], code: u32, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,160]=fixed_new()
+	let n=aa_text(kind: 7, a: op, b: name, c: b"", status:, edit dst: dst.as_mut_slice())
+	return aa_refusal(status)==code and n==expected.len and dst.as_slice().eq_at(0,expected)
+
+fn aa_text_case(kind: u32, a, b, c, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=aa_text(kind:, a:, b:, c:, status: 0, edit dst: dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+// The Rust probe observes copy/update/add/delete and permits. Transitions
+// through internal identity checks leave that observation stream untouched.
+fn aa_trace(mode: u32, allowed: bool, asked: u32, calls, ok: Slice[u8], first, second, third: i32, code: u32) -> bool:
+	var p: u32=0
+	var count: u32=0
+	var phase: u32=0
+	var status: i32=0
+	var success=true
+	for step in 0..<16:
+		phase=aa_record_step(mode:, phase:, ok: success, status:, name: b"auth.access_token")
+		if phase>=20: return phase==code and count==asked and p==calls.len
+		success=true
+		status=0
+		if phase==2:
+			count+=1
+			success=allowed
+		if phase>=4 and phase<=7:
+			if p>=calls.len: return false
+			var operation=phase
+			if phase==7: operation=5
+			if as_u32(calls[p])!=operation: return false
+			success=ok[p]!=0
+			status=first
+			if p==1: status=second
+			if p==2: status=third
+			p+=1
+	return false
+
+pub fn test_aa_answer_short() -> bool:
+	var dst: FixedArray[u8,2]=fixed_new()
+	let n=aa_answer(ending: 0, callback: b"abc", edit dst: dst.as_mut_slice())
+	let bad=aa_answer(ending: 0, callback: b"\xff", edit dst: dst.as_mut_slice())
+	return n==-4 and bad==-2 and dst[0]==0 and dst[1]==0
+
+pub fn test_aa_record_fences() -> bool:
+	for mode in 3..<8:
+		if aa_record_step(mode:, phase: 0, ok: true, status: 0, name: b"a")!=1: return false
+		for phase in 1..<12:
+			if phase==1 or phase>=8:
+				if aa_record_step(mode:, phase:, ok: false, status: 0, name: b"a")!=27: return false
+	return aa_record_step(mode: 8, phase: 0, ok: true, status: 0, name: b"")==20
+
+pub fn test_aa_workspace() -> bool:
+	if aa_workspace(callback: 0,url: 0)!=64: return false
+	if aa_workspace(callback: 1,url: 0)!=88: return false
+	if aa_workspace(callback: 0,url: 2)!=112: return false
+	if aa_workspace(callback: 178956967,url: 0)!=4294967272: return false
+	return aa_workspace(callback: 0,url: 178956968)==4294967295
+
+pub fn test_aa_private_space() -> bool:
+	var clean: FixedArray[u8,1]=fixed_new()
+	var host: FixedArray[u8,16]=fixed_new()
+	var tmp: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	let short=aa_sheet(callback: b"x:/",url: b"https://a",null_dst: false,edit clean: clean.as_mut_slice(),edit host: host.as_mut_slice(),edit temp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if short!=-4 or dst[0]!=0: return false
+	if aa_fields(query: b"redirect_uri=x:/",callback: b"x:/",edit tmp: tmp.as_mut_slice().take_mut(31)): return false
+	return aa_fields(query: b"redirect_uri=x:/",callback: b"x:/",edit tmp: tmp.as_mut_slice())
+
+pub fn test_aa_text_failures() -> bool:
+	if not aa_text_case(kind: 3,a: b"a",b: b"s",c: b"",expected: b"a/s"): return false
+	if not aa_text_case(kind: 4,a: b"a",b: b"s",c: b"",expected: b"a/s/credentials"): return false
+	if not aa_text_case(kind: 5,a: b"a",b: b"",c: b"",expected: b"Library/Application Support/a"): return false
+	if not aa_text_case(kind: 6,a: b"x",b: b"",c: b"",expected: b"`x` is not a valid secret name ([a-z0-9._-]{1,64})"): return false
+	if not aa_text_case(kind: 9,a: b"",b: b"",c: b"",expected: b"no home directory to lease in"): return false
+	if not aa_text_case(kind: 10,a: b"",b: b"",c: b"",expected: b"name the app by its bundle identifier"): return false
+	if not aa_text_case(kind: 11,a: b"",b: b"",c: b"",expected: b"the credential lease directory was replaced while held; take the lease again"): return false
+	if not aa_text_case(kind: 12,a: b"",b: b"",c: b"",expected: b"the credential lease directory keeps being replaced; leave the app's support directory to the app"): return false
+	if not aa_text_case(kind: 13,a: b"",b: b"",c: b"",expected: b"the credential flight file keeps being replaced; leave the app's support directory to the app"): return false
+	if not aa_text_case(kind: 14,a: b"x",b: b"",c: b"",expected: b"open the credential lease: x"): return false
+	if not aa_text_case(kind: 15,a: b"x",b: b"",c: b"",expected: b"keep the credential lease file: x"): return false
+	if not aa_text_case(kind: 16,a: b"x",b: b"",c: b"",expected: b"open the credential flight directory: x"): return false
+	if not aa_text_case(kind: 17,a: b"x",b: b"",c: b"",expected: b"open the credential flight: x"): return false
+	if not aa_text_case(kind: 18,a: b"x",b: b"",c: b"",expected: b"lock the credential lease: x"): return false
+	if not aa_text_case(kind: 19,a: b"x",b: b"",c: b"",expected: b"lock the credential flight: x"): return false
+	if not aa_text_case(kind: 20,a: b"",b: b"",c: b"",expected: b"lease"): return false
+	if not aa_text_case(kind: 21,a: b"",b: b"",c: b"",expected: b"lease.mark"): return false
+	if not aa_text_case(kind: 22,a: b"",b: b"",c: b"",expected: b"auth.session"): return false
+	return aa_text_case(kind: 23,a: b"",b: b"",c: b"",expected: b"1")

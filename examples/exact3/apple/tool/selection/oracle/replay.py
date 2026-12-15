@@ -3,12 +3,23 @@ import json
 import os
 from pathlib import Path
 import link_tests
+import registry_tests
+import parent_tests
+import viewport_tests
+import wake_tests
+import kind_tests
+import tier_tests
+import transform_tests
+import roster_tests
+import draw_tests
+import worker_tests
+import fetch_tests
 import re
 import subprocess
 import tempfile
 import sys
 sys.path.append(str(Path(__file__).resolve().parents[2] / 'oracle'))
-from projections import declarations
+from projections import declarations, selected
 
 ROOTS = ["SceneImageView", "ImageLoader", "ImageDecodeScheduler", "ImageDiskCache",
          "ImagePixels", "exact_images_clock_shown_create", "exact_images_snapshot_source"]
@@ -33,7 +44,10 @@ def source():
              ascii_ops[ascii_ops.index("@export_abi"):ascii_ops.index("@export_abi\npub fn base_percent_custom")]]
     text = (vendor / "base/text.lsrk").read_text()
     parts.append(text[:text.index("// Exclusive field ends")])
+    parts.append(selected(text, "BASE_PAGES BASE_FLAGS base_flags base_whitespace"))
     parts.append(text[text.index("pub fn base_scalar"):text.index("// Case data")])
+    parts.append(selected(text, "base_emit base_encode_scalar"))
+    parts.append(selected((vendor / "base/json.lsrk").read_text(), "base_space base_unit"))
     parts.extend([(vendor / "base/fields.lsrk").read_text(),
                   (vendor / "base/cursor.lsrk").read_text().split("\n", 1)[1],
                   (vendor / "base/radix.lsrk").read_text()])
@@ -66,6 +80,25 @@ pub fn test_at_selection_hit_status() -> bool:
 	sites[26]=1
 	return at_selection_image_control_hit(sites: sites.as_slice(), edit scratch: scratch.as_mut_slice())==3
 
+pub fn test_at_selection_parent_status() -> bool:
+	facets fuel
+	var sites: FixedArray[u32, 36]=fixed_new()
+	var scratch: FixedArray[u32, 1]=fixed_new()
+	var nodes: FixedArray[u8, 33]=fixed_new()
+	var bindings: FixedArray[u8, 12]=fixed_new()
+	nodes[0]=5
+	nodes[17]=1
+	bindings[1]=15
+	sites[0]=1
+	sites[1]=26
+	sites[26]=PLAN_NONE
+	sites[27]=PLAN_NONE
+	sites[28]=5
+	if at_selection_prompt_fields(sites: sites.as_slice(), nodes: nodes.as_slice(), bindings: bindings.as_slice(), pool: b"", spans: b"", text: b"", edit scratch: scratch.as_mut_slice())!=2: return false
+	if at_selection_header_search(sites: sites.as_slice(), nodes: nodes.as_slice(), bindings: bindings.as_slice(), derives: sites.as_slice().take(0), pool: b"", spans: b"", text: b"", router: true, edit scratch: scratch.as_mut_slice())!=2: return false
+	sites[26]=1
+	return at_selection_header_search(sites: sites.as_slice(), nodes: nodes.as_slice(), bindings: bindings.as_slice(), derives: sites.as_slice().take(0), pool: b"", spans: b"", text: b"", router: true, edit scratch: scratch.as_mut_slice())==3
+
 pub fn test_at_selection_roots_short() -> bool:
 	facets fuel
 	var dest: FixedArray[u8, 6]=fixed_new()
@@ -97,7 +130,50 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
 		words[j]=raw.read_u32_le(j*4)
 	return true
 """]
+    parts.append(draw_tests.CHECK)
     for i, row in enumerate(data):
+        if "publish" in row or "fetch_calls" in row:
+            parts.append(fetch_tests.test_lines(i, row, byte_literal))
+            continue
+        if "worker_calls" in row:
+            parts.append(worker_tests.test_lines(i, row, byte_literal))
+            continue
+        if "draw_answer" in row:
+            parts.append(draw_tests.test_lines(i, row, byte_literal))
+            continue
+        if "roster" in row:
+            parts.append(roster_tests.test_lines(i, row, byte_literal))
+            continue
+        if "transforms" in row:
+            parts.append(transform_tests.test_lines(i, row, byte_literal))
+            continue
+        if "display_rows" in row:
+            parts.append(tier_tests.test_lines(i, row, byte_literal))
+            continue
+        if "kind_rows" in row:
+            parts.append(kind_tests.test_lines(i, row, byte_literal))
+            continue
+        if "wake_rows" in row:
+            parts.append(wake_tests.test_lines(i, row, byte_literal))
+            continue
+        if "viewport_rows" in row:
+            parts.append(viewport_tests.test_lines(i, row, byte_literal))
+            continue
+        if "parents" in row:
+            parts.append(parent_tests.test_lines(i, row, byte_literal))
+            continue
+        if "styles" in row:
+            lines = [f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel"]
+            for field in ["nodes","bindings"]:
+                lines.append(f"\tlet {field}={byte_literal(row[field])}")
+            for fn,answer in row["styles"].items():
+                args = "nodes:, bindings:" if fn in ("text_styles","typography") else "bindings:"
+                lines.append(f"\tif at_selection_{fn}({args})!={str(answer).lower()}: return false")
+            parts.append("\n".join(lines+["\treturn true\n"]))
+            continue
+        if "registry_case" in row or "grid_fragment" in row:
+            parts.append(registry_tests.test_lines(i, row, byte_literal))
+            continue
         if "link_case" in row or "opener" in row:
             parts.append(link_tests.test_lines(i, row, byte_literal))
             continue
@@ -135,6 +211,10 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         check("textarea", "nodes:, bindings:, " + args, "textarea")
         check("secure_field_text", "nodes:, bindings:, " + args, "secure")
         check("growing_textarea", "bindings:, " + args, "growing")
+        if row["access"]:
+            for fn,answer in zip(["accessibility","landmarks","status_announcements","separator_keys"],row["access"]):
+                args = "nodes:, bindings:, events:" if fn=="separator_keys" else "bindings:"
+                check(fn,args+", pool: code, spans:, text:",answer)
         if canvas := row["canvas"]:
             lines.append("\tvar path: FixedArray[u8, 15]=fixed_new()")
             for mode, answers in enumerate(canvas["requested"]):
@@ -209,7 +289,7 @@ def replay(folder, program, data):
     if result.returncode or "3-arm parity" not in result.stdout:
         raise SystemExit(1)
     passed, total = map(int, re.search(r"(\d+)/(\d+) passed", result.stdout).groups())
-    if passed != total or total != len(data)+4:
+    if passed != total or total != len(data)+5:
         raise SystemExit(1)
     return passed
 

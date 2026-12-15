@@ -25,7 +25,10 @@
                     unit = syntax_ffi::cs_known_unit_static(u.as_bytes()).unwrap();
                     2
                 }
-                TokenKind::Str(_) => 3,
+                TokenKind::Str(s) => {
+                    text.extend_from_slice(s.as_bytes());
+                    3
+                }
                 TokenKind::Template(_) => 4,
                 TokenKind::Punct(s) => {
                     text.extend_from_slice(s.as_bytes());
@@ -37,7 +40,7 @@
                 TokenKind::Eof => 9,
             };
             let s = token.span;
-            rows.extend([kind, s.line, s.col, s.end_col, s.source_id, u32::MAX,
+            rows.extend([kind, s.line, s.col, s.end_col, s.source_id, token.raw_idx.unwrap_or(u32::MAX),
                 at.try_into().unwrap(), text.len().try_into().unwrap(),
                 bits as u32, (bits >> 32) as u32, unit]);
         }

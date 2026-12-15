@@ -1,0 +1,55 @@
+@export_abi
+pub fn mac_sha256(data: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if dst.len<64: return 64
+	var hash: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s:data, edit dst:hash.as_mut_slice())!=32: return 0
+	for i in 0..<32:
+		let b=as_u32(hash[i])
+		dst[i*2]=base_hex_digit(n:b>>4,upper:false)
+		dst[i*2+1]=base_hex_digit(n:b&15,upper:false)
+	return 64
+
+// State is the eight chaining words, the low and high byte count,
+// a phase (0 fresh, 1 reading, 2 finished), and 64 pending octets.
+// A zero-length read at EOF seals the digest. Short output leaves the
+// whole request retryable. No caller-owned file data is retained.
+@export_abi
+pub fn mac_digest_step(data: Slice[u8], eof: bool, edit state: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len!=75 or state[10]>1: return 0
+	if eof and dst.len<64: return 3
+	var h=base_sha256_init_state()
+	var block: FixedArray[u8,64]=fixed_new()
+	var total: u64=0
+	if state[10]==1:
+		total=as_u64(state[8])|(as_u64(state[9])<<32)
+		for i in 0..<8: h[i]=state[i]
+		for i in 0..<as_u32(total&63): block[i]=as_u8(state[11+i])
+	var used=as_u32(total&63)
+	for i in 0..<data.len:
+		block[used]=data[i]
+		used+=1
+		if used==64:
+			let done=base_sha256_compress(edit h:,block:)
+			used=0
+	total+=as_u64(data.len)
+	state[8]=as_u32(total)
+	state[9]=as_u32(total>>32)
+	if not eof:
+		for i in 0..<8: state[i]=h[i]
+		for i in 0..<used: state[11+i]=as_u32(block[i])
+		state[10]=1
+		return 1
+	block[used]=128
+	for i in used+1..<64: block[i]=0
+	if used>=56:
+		let first=base_sha256_compress(edit h:,block:)
+		for i in 0..<56: block[i]=0
+	let _=base_pad256(edit block:,size:total)
+	let last=base_sha256_compress(edit h:,block:)
+	for i in 0..<64:
+		let digit=(h[i>>3]>>((as_u32(7)-(i&7))*4))&15
+		dst[i]=base_hex_digit(n:digit,upper:false)
+	state[10]=2
+	return 2

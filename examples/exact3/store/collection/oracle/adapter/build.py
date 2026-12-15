@@ -91,9 +91,9 @@ path="lib.rs"
     win.write_text(win.read_text().split('fn largest(')[0])
     replace(win,'trim','''let mut dst=[0;4];
         let [a,b]=sizes.each_ref().map(|s|s.iter().map(|&v|v as u64).collect::<Vec<_>>());
-        match col_boundary::col_trim(&a,&b,visible[0] as u32,visible[1] as u32,center as u64,forward,&mut dst).unwrap(){
+        match col_boundary::col_trim(&a,&b,u32::try_from(visible[0]).expect("collection ABI range"),u32::try_from(visible[1]).expect("collection ABI range"),center as u64,forward,&mut dst).unwrap(){
             1=>Ok([dst[0] as usize,dst[1] as usize]),
-            2=>Err(Refusal::OversizeDemand(DemandSize{size:Size{actual:dst[2],limit:dst[3]},before:dst[0] as u32,after:dst[1] as u32})),
+            2=>Err(Refusal::OversizeDemand(DemandSize{size:Size{actual:dst[2],limit:dst[3]},before:u32::try_from(dst[0]).expect("collection ABI range"),after:u32::try_from(dst[1]).expect("collection ABI range")})),
             _=>unreachable!()
         }''')
     spaces=p/'served_page/space.rs'
@@ -146,15 +146,14 @@ path="lib.rs"
             Ok(())=>0,Err(StoreRefusal::Busy)=>1,
             Err(StoreRefusal::HostFailure(_))=>2,Err(_)=>3,
         };
-        let flags=col_boundary::col_committed(self.maintenance_owed,
+        let flags=col_boundary::col_committed(self.maintenance_owed(),
             durability==exact_store_api::Durability::Strict,code).unwrap();
-        self.maintenance_owed=flags&2!=0;
-        self.durable=flags&1!=0;
+        self.update(flags,false);
         if flags&4!=0 {self.lose_reply();}
         result''')
     path=p/'reclaim.rs'
     original=path.read_text()
-    original=original[:original.index('        let mut strict = plan.complete')]+Path('oracle/adapter/reclaim.inc.rs').read_text()+original[original.index('        Ok(!self.jobs.is_empty())'):]
+    original=original[:original.index('        let progress = (!plan.complete)')]+Path('oracle/adapter/reclaim.inc.rs').read_text()+original[original.index('        Ok(!self.jobs.is_empty())'):]
     original=original.replace('strict: bool,','steps: u8,',1).replace('if strict { 0 } else { self.reclaim_steps + 1 }','steps')
     start=original.index('let (_, version) = split_version(&key)?;')
     path.write_text(original[:start]+'''let mut found=[0];
@@ -218,7 +217,7 @@ path="lib.rs"
     replace(rows,'edit','''let mut state=[self.number,self.body as u64,self.extra as u64];
         assert!(col_boundary::col_probe_edit(&mut state,kind as u32,id as u64).unwrap());
         self.number=state[0];
-        self.body=state[1] as u32;
+        self.body=u32::try_from(state[1]).expect("collection ABI range");
         self.extra=state[2] as usize;''')
     replace(rows,'row','''let mut body=vec![0;shape.body_size(id)+self.extra];
         assert!(col_boundary::col_probe_bytes(id as u64,self.body,0,&mut body).unwrap());
@@ -245,7 +244,7 @@ path="lib.rs"
         assert!(col_boundary::col_probe_ask(&mut state,gets,ranges,keys).unwrap());
         let [gets,ranges,keys]=state;
         self.asked.set(Asked{gets,ranges,keys});''')
-    replace(probe/'output.rs','ns','col_boundary::col_probe_ns(duration.as_secs(),duration.subsec_nanos()).unwrap()')
+    replace(probe/'output.rs','ns','let mut ns=[0]; if !col_boundary::col_probe_ns(duration.as_secs(),duration.subsec_nanos(),&mut ns).unwrap(){panic!("called `Result::unwrap()` on an `Err` value: TryFromIntError(())")} ns[0]')
     replace(probe/'output.rs','add','''let pack=|g:Given|[g.puts,g.key_bytes,g.value_bytes,g.deletes,g.fields];
         let mut totals=pack(self.given);
         assert!(col_boundary::col_probe_totals(&mut totals,&pack(commit.given)).unwrap());
@@ -253,7 +252,7 @@ path="lib.rs"
         self.given=Given{puts,key_bytes,value_bytes,deletes,fields};
         count_io(&mut self.io,commit.totals().1);''')
     segment('../probe/output','while first + 1 < worker.len()', '        fields.push','''let times=worker.iter().map(|t|ns(t.duration_since(origin))).collect::<Vec<_>>();
-        first=col_boundary::col_probe_first(first as u32,&times,ns(reply.arrival.duration_since(origin))).unwrap() as usize;
+        first=col_boundary::col_probe_first(u32::try_from(first).expect("collection ABI range"),&times,ns(reply.arrival.duration_since(origin))).unwrap() as usize;
 ''')
     replace(spaces,'show','''let mut state=[self.space.get()];
         col_boundary::col_space_switch(&mut state,space).unwrap();
@@ -275,7 +274,7 @@ path="lib.rs"
 ''')
     path=p/'storage.rs'
     initial=path.read_text()
-    path.write_text(initial[:initial.index('impl PrimaryRecord {')]+Path('oracle/adapter/record_loan.rs').read_text()+Path('oracle/adapter/primary.rs').read_text()+initial[initial.index('/// Reads a whole row'):])
+    path.write_text(initial[:initial.index('impl PrimaryRecord {')]+Path('oracle/adapter/record_loan.rs').read_text()+Path('oracle/adapter/frame.rs').read_text()+Path('oracle/adapter/primary.rs').read_text()+initial[initial.index('/// Reads a whole row'):])
     replace(p/'served_page/checkpoint.rs','wire','''let mut bytes=Vec::new();
         for row in rows{bytes.extend(crate::storage::RecordLoan::row(row).write(true,false).map_err(|_| Refusal::WrongShape)?);}
         Ok(bytes)''')
@@ -345,25 +344,18 @@ path="lib.rs"
         catalog.truncate(n as usize);
         let origin=Origin{collection,links,head_key:keys[..7].to_vec(),keys,catalog,h:RefCell::new(h)};
         Ok(Self::from_store(schema,store,Default::default(),Some(origin)))''')
-    replace(path,'confirm_origin','''if !col_boundary::col_origin_confirm(&records::encode_head(OriginPort::head(self)?),&records::encode_head(expected)).unwrap(){return Err(OriginRefusal::Damaged)}
-        self.commit_store(&Batch::default(),Durability::Strict).map_err(store_reason)''')
-    segment('origin','match self.commit_store(&batch, Durability::Strict) {','\n    }\n}', '''let failure=self.commit_store(&batch,Durability::Strict).err().map_or(0,failure);
-        let origin=self.selected_origin()?;
-        match col_boundary::col_origin_finish(&mut origin.h.borrow_mut(),false,failure).unwrap(){
-            5=>Ok(Some(successor)),6=>Ok(None),code=>Err(why(code,&[],""))
+    replace(path,'selected_origin','''let item=self.origin.as_ref();
+        let loan=item.map(|o|o.h.borrow());
+        match col_boundary::col_origin_link(loan.as_ref().map_or(&[][..],|v|v.as_slice())).unwrap(){
+            1|2=>Ok(item.unwrap()),n=>Err(why(n,&[],""))
         }''')
+    replace(path,'confirm_origin','''if !col_boundary::col_origin_confirm(&records::encode_head(OriginPort::head(self)?),&records::encode_head(expected)).unwrap(){return Err(OriginRefusal::Damaged)}
+        self.origin_tx(3,None).map(|_|())''')
+    segment('origin','let batch = origin.checked(records::stage(', '\n    }\n}', '''self.origin_tx(2,Some((edit.writes,successor))).map(|published|published.then_some(successor))''')
     replace(path,'open','''let origin=self.selected_origin()?;
         origin.gate(self.uncertain.get(),true,app_id,name)?;
         if let Some(head)=origin.recover(&self.store)?{return Ok(head)}
-        let head=OriginHead::default();
-        let batch=Batch::new([
-            Operation::Put(origin.keys[14..17].to_vec(),origin.catalog.clone()),
-            Operation::Put(origin.head_key.clone(),records::encode_head(head)),
-        ]).map_err(store_reason)?;
-        let failure=self.commit_store(&batch,Durability::Strict).err().map_or(0,failure);
-        let origin=self.selected_origin()?;
-        let code=col_boundary::col_origin_finish(&mut origin.h.borrow_mut(),true,failure).unwrap();
-        if code==5{Ok(head)}else{Err(why(code,&[],""))}''')
+        self.origin_tx(1,None).map(|_|OriginHead::default())''')
     replace(path,'head','''let origin=self.selected_origin()?;
         origin.gate(self.uncertain.get(),false,"","")?;
         let bytes=self.store.get(&origin.head_key).map_err(store_reason)?;
@@ -407,7 +399,7 @@ path="lib.rs"
         for (i,v) in retired.iter().enumerate(){words[i+6]=v.map_or(1u64<<32,|v|v as u64)}
         let mut plan=[0;5];
         match k::col_page_plan(self.head,kind,&words,&mut plan).unwrap(){
-            2=>return Ok(Staged{next,marks:Marks::default(),writes:None,retires:false}),
+            2=>return Ok(Staged::new(next,&plan,None,Marks::default())),
             3=>return Err(Refusal::Exhausted),1=>(),_=>unreachable!()
         }
         let (seq,fresh)=(plan[0],plan[1]!=0);
@@ -426,10 +418,23 @@ path="lib.rs"
             let rank=result[0];
 ''')
     page.write_text(page.read_text().replace('receipt == Some(next.receipt())','k::col_page_receipt(receipt.as_deref().unwrap_or_default(),&next.receipt()).unwrap()')
-        .replace('let space = next.target();','let space=plan[2] as u32;').replace('if space != 0 && next.next','if plan[3]!=0')
+        .replace('let space = next.target();','let space=u32::try_from(plan[2]).expect("collection ABI range");').replace('if space != 0 && next.next','if plan[3]!=0')
         .replace('retires: retired.iter().any(Option::is_some)','retires: plan[4]!=0')
         .replace('let mut seen = BTreeSet::new();','let mut seen=crate::pages::Supplied::new(rows.len());')
         .replace('!seen.insert(key.clone())','!seen.add(&key)')+Path('oracle/adapter/page_ops.rs').read_text())
+    segment('served_page','struct Staged {',"impl<S: Store> ServedPage<'_, '_, S> {",Path('oracle/adapter/staged.rs').read_text())
+    segment('served_page','        if space != 0 {','\n    }\n', """        let mut completed=0;
+        loop {
+            completed=k::col_page_post(&plan,&words,completed).unwrap();
+            match completed {
+                0=>break,
+                1=>writes=writes.rekey(|key|space::physical(collection.id,space,key))?,
+                2|3=>writes.put(space::job_key(collection.id,words[completed as usize+4].try_into().unwrap()),Vec::new())?,
+                4=>writes.put(space::receipt_key(collection.id,space,next.page),next.receipt())?,
+                _=>unreachable!(),
+            }
+        }
+        Ok(Staged::new(next,&plan,Some(writes),marks))""")
     pages=p/'pages.rs'
     pages.write_text(pages.read_text().replace('let mut supplied = Set::new();','let mut supplied=Supplied::new(page.rows.len());')
         .replace('supplied.add(point.key.clone())','supplied.add(&point.key)')+Path('oracle/adapter/seen.rs').read_text())
@@ -541,6 +546,8 @@ path="lib.rs"
     run=p/'window/run.rs'
     run.write_text(run.read_text().replace('Map<Vec<u8>, Arc<Held>>', 'super::view_index::Index<Arc<Held>>').replace('Map<Vec<u8>, Vec<u8>>','super::view_index::Index<Vec<u8>>'))
     mod.write_text(mod.read_text().split('struct Lease {')[0].replace('    serial: u64,\n    grant: u64,','    session: [u64;3],')+Path('oracle/adapter/lease.rs').read_text())
+    mod.write_text(mod.read_text().replace('Option<Box<dyn ViewObserver>>','Option<Box<Lease>>'))
+    replace(mod,'active_mut','self.lease.as_deref_mut().expect("active lease")')
     replace(change,'end','if k::col_lease_close(&mut self.session,grant.unwrap_or_default(),grant.is_some()).unwrap(){self.lease=None}')
     replace(change,'invalidate','if k::col_lease_note(&mut self.h,3,0).unwrap(){self.points.clear()}')
     change.write_text(change.read_text().replace('self.refresh = true;', 'k::col_lease_note(&mut self.h,2,0).unwrap();').replace('self.coverage,','self.h[10]!=0,').replace('self.head = Some(seq);','k::col_lease_note(&mut self.h,1,seq).unwrap();').replace('let mut count = [self.point_bytes as u64];','').replace('&mut count,','&mut self.h[13..14],').replace('self.point_bytes = count[0] as usize;',''))
@@ -596,14 +603,24 @@ path="lib.rs"
         self.commit(&batch, exact_store_api::Durability::Strict)''','''let empty=batch.entries().next().is_none();match k::col_engine_publish(2,0,true,empty).unwrap(){
             0=>Ok(()), a=>self.commit(&batch,store_mode(a))
         }''')
-    sub('''let durability = match input.durability {
-            Durability::Strict => exact_store_api::Durability::Strict,
-            Durability::Relaxed => exact_store_api::Durability::Relaxed,
-        };''','let durability=store_mode(k::col_engine_publish(0,0,input.durability==Durability::Strict,false).unwrap());')
-    sub('self.view_notice(ViewNotice::Commit(input, &batch, ack.seq));','if k::col_engine_publish(0,3,false,false).unwrap()==5{self.view_notice(ViewNotice::Commit(input,&batch,ack.seq));}')
+    sub('    maintenance_owed: bool,\n    durable: bool,\n    uncertain: Cell<bool>,','    flags: Cell<u32>,')
+    sub('    grant: u64,\n    source: SourceId,\n}', '    handle: [u64;3],\n}')
+    sub("    engine: &'engine mut Engine<'schema, S>,\n    grant: u64,", "    engine: &'engine mut Engine<'schema, S>,\n    handle: [u64;3],")
+    boundary=text.index('trait ViewObserver')
+    text=text[:boundary].replace('self.grant','self.handle[0]').replace('self.source','self.handle[1] as u32')+text[boundary:]
     sub('exact_store_api::Durability::Strict,\n            marks.into_jobs(),','store_mode(k::col_engine_publish(1,0,false,false).unwrap()),\n            marks.into_jobs(),')
     sub('self.view_notice(ViewNotice::Mark(collection, span));','if k::col_engine_publish(1,3,false,false).unwrap()==6{self.view_notice(ViewNotice::Mark(collection,span));}')
     engine.write_text(text+controller[0])
+    replace(engine,'maintenance_owed','self.flags.get()&2!=0')
+    for mode,name in enumerate(('source_grant','source_grant_for','source_read_grant')):
+        ty='SourceGrant' if mode else 'PartitionGrant'
+        source='source' if mode else '0'
+        replace(engine,name,f"""let mut handle=[0;3];
+        assert!(k::col_grant({mode},grant,{source},&mut handle).unwrap());
+        {ty}{{engine:self,handle}}""")
+    replace(engine,'apply_prepared',Path('oracle/adapter/answer.rs').read_text())
+    for module in (engine,p/'origin.rs',p/'reclaim.rs',p/'window/mod.rs',p/'served_page.rs'):
+        module.write_text(module.read_text().replace('.uncertain.get()', '.uncertain()'))
     segment('../probe/rows','const fn field(', '/// Whether the body', Path('oracle/adapter/probe_rows.rs').read_text())
     replace(rows,'schema','project_schema(self as usize)')
     for i,(ty,items,why) in enumerate([
@@ -636,7 +653,7 @@ path="lib.rs"
     rows.write_text(rows.read_text()+'''
 impl Version{
     pub(super) fn project(v:[u64;3])->Self{
-        Self{number:v[0],body:v[1]as u32,extra:v[2]as usize}
+        Self{number:v[0],body:u32::try_from(v[1]).expect("collection ABI range"),extra:v[2]as usize}
     }
 }
 ''')
@@ -644,11 +661,10 @@ impl Version{
     bodies=dict(b.split('\n',1) for b in program[1:])
     drive.write_text(drive.read_text().replace('workload::{self, count_io},',''))
     segment('../probe/drive','struct History {','fn measured<',program[0])
-    segment('../probe/drive','let arrival = if period.is_zero()','        let started = Instant::now();',bodies.pop('wait'))
     for name,body in bodies.items():
         replace(drive,name,body)
     segment('../probe/drive','let ids = first..label.rows.min','    let rows = ids.len();','''let mut h=[0;4];
-        assert_eq!(k::col_probe_read(label.rows as u32,6,&mut h).unwrap(),4);
+        assert_eq!(k::col_probe_read(u32::try_from(label.rows).expect("collection ABI range"),6,&mut h).unwrap(),4);
         let ids=first..h[3]as usize;
 ''')
     segment('../probe/drive','label.line(\n        out,\n        "hole",','    let mut totals = Totals::default();','''let fields=render(25,&[hole_ns,rows as u64],&[&hole.given.to_string(),&Traffic(io).to_string(),&asked.to_string()]);
@@ -657,29 +673,6 @@ impl Version{
     segment('../probe/drive','label.line(\n        out,\n        "reclaim",','\n}', '''let fields=render(26,&[ns,rows as u64,slices],&[&totals.given.to_string(),&Traffic(totals.io).to_string(),&asked.to_string()]);
     label.line(out,"reclaim",format_args!("{fields}"))''')
     segment('../probe/drive','if seq.is_multiple_of(10) {','        [DeltaEdit::Replace', 'durability(k::col_probe_strict(seq).unwrap()),\n')
-    segment('../probe/drive','let chunk = label.shape.chunk(true);','        let elapsed = page_started.elapsed();','''let mut h=[0;5];
-    let started=Instant::now();
-    while k::col_probe_fill(&mut h,label.rows as u32,label.shape as u32,true).unwrap()==3{
-        let(first,end)=(h[1]as usize,h[2]as usize);
-        let page_started=Instant::now();
-        let commit=page(&mut engine,label.shape,first..end,label.rows,h[0]);
-''')
-    segment('../probe/drive','assert_eq!(resumed.head,','        let row = engine.lookup','''let mut keys=[0;3];
-    assert!(k::col_probe_reopen(resumed.head,pages.len()as u64,label.rows as u32,&resumed.tokens,&mut keys).unwrap());
-    for id in keys.map(|k|k as usize){
-''')
-    segment('../probe/drive','let batch = index + 1;','    output::calls(label, out, "first-sync-barrier"','''let mut pair=[0;2];
-        assert!(k::col_probe_call(0,index as u64,&mut pair).unwrap());
-        let batch=pair[0];
-        let fields=render(27,&[batch,*rows as u64,output::ns(*time)],&[&commit.given.to_string(),&Traffic(commit.totals().1).to_string()]);
-        label.line(out,"first-sync-page",format_args!("{fields}"))?;
-        output::calls(label,out,"first-sync-service",batch as usize,started,0,commit)?;
-        let fields=render(28,&[batch],&[&output::event(started,background)]);
-        label.line(out,"first-sync-between-service",format_args!("{fields}"))?;
-    }
-''')
-    segment('../probe/drive','label.line(\n        out,\n        "first-sync-summary",','\n}', '''let fields=render(29,&[pages.len()as u64,ns],&[&totals.given.to_string(),&Traffic(totals.io).to_string()]);
-    label.line(out,"first-sync-summary",format_args!("{fields}"))''')
     segment('../probe/drive','    let mut slices = 0;', '    let ns = output::ns(started.elapsed());', '''    let mut completed=[0;2];
     let started=Instant::now();
     loop {
@@ -693,6 +686,6 @@ impl Version{
 ''')
     drive.write_text(drive.read_text()
         .replace('assert_eq!(ticket.captured_seq, seq - 1);','assert!(k::col_probe_capture(seq,ticket.captured_seq).unwrap());')
-        .replace('assert_eq!((ack.seq, ack.counts.inserted as usize), (seq, size));','assert!(k::col_probe_check(0,size as u32,ack.counts.inserted,0,seq,ack.seq).unwrap());')
-        .replace('if args == ["--help"] {','if !k::col_probe_launch(args.len()as u32,args.first().map_or(&[][..],|s|s.as_bytes())).unwrap(){')
+        .replace('assert_eq!((ack.seq, ack.counts.inserted as usize), (seq, size));','assert!(k::col_probe_check(0,u32::try_from(size).expect("collection ABI range"),ack.counts.inserted,0,seq,ack.seq).unwrap());')
+        .replace('if args == ["--help"] {','if !k::col_probe_launch(u32::try_from(args.len()).expect("collection ABI range"),args.first().map_or(&[][..],|s|s.as_bytes())).unwrap(){')
         .replace('output::ns(started.elapsed() + (started - arrival))','k::col_probe_elapsed(output::ns(arrival-origin),output::ns(origin.elapsed())).unwrap()'))

@@ -57,7 +57,7 @@ fn fx_save(edit h: Slice[u32], p: u32, a: FxEntry) -> bool:
 	return true
 
 @export_abi
-pub fn fx_words(life, depth, points: u32, spacing: f32) -> u32:
+pub fn fx_words(life: u64, depth, points: u32, spacing: f32) -> u32:
 	if depth>65535: return 0
 	if points!=0:
 		let zero: f32=0.0
@@ -66,19 +66,20 @@ pub fn fx_words(life, depth, points: u32, spacing: f32) -> u32:
 	if life>3600: return 0
 	var n: u32=2
 	for i in 0..<16:
-		if n>=life+2+depth: break
+		if n>=as_u32(life)+2+depth: break
 		n=n*2
 	return 48+n*19
 
 @export_abi
-pub fn fx_setup(edit h: Slice[u32], life, depth, points: u32, spacing: f32) -> bool:
+pub fn fx_setup(edit h: Slice[u32], life: u64, depth, points: u32, spacing: f32) -> bool:
 	let n=fx_words(life:, depth:, points:, spacing:)
 	if n==0 or h.len!=n: return false
 	for i in 0..<n:
 		h[i]=0
 	h[0]=(n-48)/19
 	if points!=0: h[0]=points+depth
-	h[1]=life
+	h[1]=as_u32(life)
+	if points!=0: h[32]=as_u32(life>>32)
 	h[2]=depth
 	h[12]=points
 	h[13]=f32_to_bits(spacing)
@@ -135,6 +136,26 @@ fn fx_write(edit h: Slice[u32], a: FxEntry) -> bool:
 	let _=fx_charge(edit h:, p: 6, n: 1)
 	return fx_save(edit h:, p:, a:)
 
+// Trails have no displaced predecessor. Its first word holds the upper
+// half of the lifetime, including for directly constructed trail effects.
+fn fx_lifetime(h: Slice[u32]) -> u64:
+	if h[12]==0: return as_u64(h[1])
+	return fx_time(lo: h[1], hi: h[32])
+
+// Match ceil(life) as u64. Above 2^32 the float is already integral.
+@export_abi
+pub fn fx_trail_life(life: f32) -> u64:
+	let bits=f32_to_bits(life)
+	if bits>0x7f800000: return 0
+	if bits<0x4f800000: return as_u64(gm_u32(gm_ceil(life)))
+	if bits>=0x5f800000: return 0xffffffffffffffff
+	let mantissa=(bits&0x7fffff)|0x800000
+	return as_u64(mantissa)<<((bits>>23)-150)
+
+@export_abi
+pub fn fx_trail_valid(points: u32, spacing: f32) -> bool:
+	return points!=0 and fx_words(life: 0, depth: 0, points:, spacing:)!=0
+
 fn fx_advance(edit h: Slice[u32], a: FxEntry) -> bool:
 	var horizon=fx_minus(a: a.tick, b: as_u64(h[2]))
 	let old=fx_u64(h:, p: 4)
@@ -144,7 +165,7 @@ fn fx_advance(edit h: Slice[u32], a: FxEntry) -> bool:
 		horizon=a.tick
 		let _=fx_save(edit h:, p: 16, a:)
 	let _=fx_set64(edit h:, p: 4, x: horizon)
-	if h[31]!=0 and fx_minus(a: horizon, b: fx_u64(h:, p: 16))>as_u64(h[1]): h[31]=0
+	if h[31]!=0 and fx_minus(a: horizon, b: fx_u64(h:, p: 16))>fx_lifetime(h): h[31]=0
 	return true
 
 // Preserve direct u64-to-f32 rounding even when gaps exceed 2^53.
@@ -301,4 +322,10 @@ pub fn fx_pack(h: Slice[u32], edit dst: Slice[u8]) -> bool:
 pub fn fx_last_tick(h: Slice[u32]) -> u64:
 	if h[14]==0: return 0
 	let last=fx_u64(h:, p: fx_point(h:, i: h[14]-1))
-	return fx_plus(a: last, b: as_u64(h[1])+1)
+	let life=fx_lifetime(h)
+	if life==0xffffffffffffffff: return 0
+	return fx_plus(a: last, b: life+1)
+
+@export_abi
+pub fn fx_deadline_valid(h: Slice[u32]) -> bool:
+	return h[14]==0 or fx_lifetime(h)!=0xffffffffffffffff

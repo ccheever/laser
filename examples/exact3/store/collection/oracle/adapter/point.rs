@@ -25,7 +25,7 @@ impl PutEffect {
 }
 pub(crate) struct Rows {
     index: Vec<u64>,
-    values: Vec<Option<PrimaryRecord>>,
+    values: Vec<Vec<u64>>,
 }
 impl Rows {
     pub(crate) fn new() -> Self {
@@ -45,26 +45,45 @@ impl Rows {
         }
     }
 }
-pub(crate) fn gather<'a>(
+impl Rows {
+    fn fetch(
+        &mut self,
+        store: &impl Store,
+        c: &Collection<'_>,
+        key: &[u8],
+        consume: bool,
+    ) -> Result<(usize, Option<PrimaryRecord>), Refusal> {
+        let request = self.slot(key);
+        let i = (request / 2 - 1) as usize;
+        if request & 1 != 0 {
+            let (mut values, error) = match store.get_many(&[key]) {
+                Ok(v) => (v, 0),
+                Err(e) => (vec![], failure(e)),
+            };
+            let code = k::col_rows_reply(values.len() as u64, error).unwrap();
+            if code != 0 {
+                return Err(reason(code as u64));
+            }
+            let heap = crate::storage::checked_heap(&spec(c), c, key, values.pop().unwrap(), None)?;
+            self.values.push(heap.unwrap_or_default());
+        }
+        let heap = &mut self.values[i];
+        let row = match k::col_row_load(heap, consume).unwrap() {
+            0 => None,
+            1 => Some(RecordView(heap).record()),
+            2 => Some(RecordView(&std::mem::take(heap)).record()),
+            _ => return Err(Refusal::DamagedStore),
+        };
+        Ok((i, row))
+    }
+}
+pub(crate) fn gather(
     store: &impl Store,
-    rows: &'a mut Rows,
+    rows: &mut Rows,
     c: &Collection<'_>,
     key: &[u8],
-) -> Result<&'a mut Option<PrimaryRecord>, Refusal> {
-    let request = rows.slot(key);
-    if request & 1 != 0 {
-        let (mut values, error) = match store.get_many(&[key]) {
-            Ok(v) => (v, 0),
-            Err(e) => (vec![], failure(e)),
-        };
-        let code = k::col_rows_reply(values.len() as u64, error).unwrap();
-        if code != 0 {
-            return Err(reason(code as u64));
-        }
-        rows.values
-            .push(read_primary(c, key, values.pop().unwrap())?);
-    }
-    Ok(&mut rows.values[(request / 2 - 1) as usize])
+) -> Result<Option<PrimaryRecord>, Refusal> {
+    rows.fetch(store, c, key, false).map(|(_, row)| row)
 }
 pub(crate) fn locate(c: &Collection<'_>, row: &Row) -> Result<Position, Refusal> {
     let spec = spec(c);
@@ -170,16 +189,34 @@ impl<'schema, 'row> Point<'schema, 'row> {
             key,
             put,
         } = self;
-        let previous = gather(store, rows, collection, &key)?;
-        let (old_order, old_generation, old) = match previous.take() {
-            Some(prior) => {
-                let order = order_key(collection, &prior.position, prior.generation)
-                    .map_err(|_| Refusal::DamagedStore)?;
-                let generation = coverage::at_row(store, jobs, collection, &prior.position)?;
-                (order, generation, RecordLoan::primary(&prior))
+        let (slot, previous) = rows.fetch(store, collection, &key, true)?;
+        let mut old_order = vec![];
+        let mut old_generation = 0;
+        let mut done = 0;
+        loop {
+            done = k::col_prior_read(previous.is_some(), done).unwrap();
+            match done {
+                0 => break,
+                1 => {
+                    let prior = previous.as_ref().unwrap();
+                    old_order = order_key(collection, &prior.position, prior.generation)
+                        .map_err(|_| Refusal::DamagedStore)?;
+                }
+                2 => {
+                    old_generation = coverage::at_row(
+                        store,
+                        jobs,
+                        collection,
+                        &previous.as_ref().unwrap().position,
+                    )?
+                }
+                _ => unreachable!(),
             }
-            None => (vec![], 0, RecordLoan::default()),
-        };
+        }
+        let old = previous
+            .as_ref()
+            .map_or_else(RecordLoan::default, RecordLoan::primary);
+        drop(previous);
         let new = put
             .as_ref()
             .map_or_else(RecordLoan::default, |(r, _)| RecordLoan::row(r));
@@ -204,7 +241,11 @@ impl<'schema, 'row> Point<'schema, 'row> {
             .unwrap()
             {
                 0 if h[1] == 13 => h.resize(h.len() * 2, 0),
-                0 => return Err(position_error(invalid_status(h[1] as u32))),
+                0 => {
+                    return Err(position_error(invalid_status(
+                        u32::try_from(h[1]).expect("collection ABI range"),
+                    )))
+                }
                 code => break code,
             }
         };
@@ -227,7 +268,9 @@ impl<'schema, 'row> Point<'schema, 'row> {
             return Err(if h[1] == 13 {
                 Refusal::Full
             } else {
-                row_error(invalid_status(h[1] as u32))
+                row_error(invalid_status(
+                    u32::try_from(h[1]).expect("collection ABI range"),
+                ))
             });
         }
         loop {
@@ -240,14 +283,21 @@ impl<'schema, 'row> Point<'schema, 'row> {
                 )?,
                 3 => writes.delete(old_order.clone())?,
                 4 => writes.put(order.clone(), vec![])?,
-                5 => writes.delete(key.clone())?,
+                5 => {
+                    writes.delete(key.clone())?;
+                }
                 6 => {
                     let record = RecordView(&h).record();
-                    writes.put(
-                        key.clone(),
-                        record.encode(marker(collection)).map_err(row_error)?,
-                    )?;
-                    *previous = Some(record);
+                    let wire = record.encode(marker(collection)).map_err(row_error)?;
+                    rows.values[slot] = crate::storage::checked_heap(
+                        &desc,
+                        collection,
+                        &key,
+                        Some(wire.clone()),
+                        None,
+                    )?
+                    .unwrap();
+                    writes.put(key.clone(), wire)?;
                 }
                 _ => unreachable!(),
             }

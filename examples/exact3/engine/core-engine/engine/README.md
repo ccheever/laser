@@ -16,7 +16,7 @@ to time the posted event ring.
   pop. The u32 maximum indicates invalid storage. A grant from 1 to 16
   must be filled before the next operation. Read a live grant by offset
   with ce_queue_at. On teardown drain in FIFO order.
-* A lifecycle wrapper retains 68 u32 words. The first four contain the
+* A lifecycle wrapper retains 68 u64 words. The first four contain the
   suspended and presented flags, number of viewport samples and count
   of pending events ahead of them. Each of the sixteen four-word rows
   stores three raw f32 payloads and its own earlier event count. K
@@ -133,11 +133,16 @@ effect. A saved-image fallback starts another open with fresh loans.
 Check suspension before asking the wrapped engine for any event count.
 After a publisher call, ce_lifecycle_recount indicates whether a queued
 viewport makes a second count necessary. For a direct sync or resize,
-start ce_lifecycle_drain with a zero token and count. Return its complete
-token on the next call. The low three bits request a run on 1, an event
+start ce_lifecycle_drain with a zero token, a zero count and a mutable
+loan of two u64 words. Keep the same loan and return the token on the
+next call. The token requests a run on 1, an event
 count on 2 and a stalled return on 3. Execute the direct operation only
 on 0. A viewport prefix uses its own progress measure. A scoped input
-drain reuses the last count and requires a strict decrease.
+drain reuses the last count and requires a strict decrease. The two
+words hold the previous viewport and event counts. Both survive a
+suspension of the drain without consuming any bits of the counts.
+This also supports a custom CoreLifecycle reporting a posted length
+above the u32 range on a native64 host.
 
 ## Native widget measurements
 
@@ -160,3 +165,148 @@ the refusal and report whether it is present. Request 3 transfers the
 event to the queue once. Requests 5, 6 and 8 return AppRefused, the
 retained refusal or WrongSession. The event stays with this call until
 the transfer or refusal. No clock query runs after an early refusal.
+
+## Clock suffix
+
+For a single publisher operation, start ce_clock_next at zero with
+the clock selection bit. Request 1 reads the current turn index.
+Requests 2 and 3 invoke the publisher exactly once, retaining its
+result. Request 4 borrows the suffix beginning at the saved index.
+For token t at least 5, present suffix entry t - 5 to ce_clock_turn.
+If it requests more storage, grow the spent-owner index and retry
+that entry before advancing. Return the retained result at zero.
+
+## Recording, forgetting and clock installation
+
+Start ce_turn_next at zero. Return its previous action and the same
+build and verdict tags on each step. Take work events on 1, read the
+next index on 2 and count writes on 3. Action 4 transfers the owned
+cause, writes and work events to the journal. Save developer detail
+on 5. On 6 commit the arrival, then retire the clock arm on 7. Action
+0 completes the operation. The state group supplies the journal and
+clock-arm implementations.
+
+Start ce_forget_next at zero. Forget the log prefix on 1 and retain
+the returned index for developer detail removal on 2. On 3 notify the
+live session to release outcomes. Finish on 0. A live clock offer goes
+through ce_install_clock. On 0 reject with Ended, on 1 lend it to the
+hosted arm and on 2 transfer it to the freestanding clock slot.
+
+## Saved-image resource scan
+
+Before decoding an image start ce_kept_scan with token zero. Token 2
+asks for the resource count. Even tokens from 4 read the resource at
+(token minus 4) divided by two. Keep the row's flags, each length and
+source ID. An odd token from 5 requests the fetch lookup for that row.
+The shared core-data predicate decides eligibility. Finish on 0 or 1
+and pass that answer to ce_open_kept. Token 3 rejects an invalid cursor.
+Session presence, the data flag, account key and empty ordinary image
+can settle the initial request without reading the plan.
+
+## Product links and refusal text
+
+ce_product_selection returns two bits. The low bit requests the host
+column. Otherwise retain the explicit style column. The second bit
+requests checked route links. Keep routing absent when it is clear.
+The column index for measurement always uses the host.
+
+ce_engine_detail writes UTF-8 bytes without a terminator. Call with
+empty storage to size the output. A short loan is unchanged. SC_NONE
+means invalid input. Tags 1 through 7 select viewport, font, tabs,
+unknown URL, already open, projection failure and suspension in order.
+Only the two URL cases read the URL. The adapter lends valid Rust str
+bytes and transports the result as a String.
+
+## Suspended requests
+
+ce_lifecycle_request reads the wrapper state before the engine or
+publisher sees an event. Zero signals an invalid request or loan.
+
+| Operation | Running | Suspended |
+| --- | --- | --- |
+| 0 run | 1 run next | 4 suspended |
+| 1 sync, 2 resize, 3 recorded, 4 insets, 5 sample | 2 drain then drive | 4 suspended |
+| 6 open | 3 forward | 5 table refusal |
+| 7 work, 8 calls | 3 forward | 6 empty |
+| 9 live clock | 3 forward | 4 suspended |
+| 10 read arm | 3 forward | 7 absent |
+| 11 reply, 12 wake | 3 forward | 8 check session before recording |
+| 13 held | 10 released | 9 held |
+| 14 cancelled, 15 query deadline | 3 forward | 3 forward |
+
+The adapter translates the action to the appropriate typed result.
+A failed drain stops before invoking the requested direct call. A
+refused recorded resize has no arrival.
+
+## Synchronous lookups
+
+Run ce_sync until the engine is idle. Supply one lookup result at a
+time to ce_sync_lookup. The adapter keeps the current node, declaration
+and source loans until the request ends. Only follow the next K action.
+
+| Starting request | Found | Absent |
+| --- | --- | --- |
+| 3 target by test ID | 12 number | 14 empty node |
+| 12 mounted number | 13 node | 11 refuse |
+| 7 source table | 19 read sources | 5 empty list |
+| 9 mounted slot | 15 site | 11 refuse |
+| 15 site | 16 check development table | 11 refuse |
+| 16 development table | 17 declaration | 11 refuse |
+| 8 development site or 17 declaration | 18 site answer | 11 refuse |
+
+See [query.rs](oracle/query.rs) for the synchronous reader probe.
+
+## Event target loans
+
+Within action 8, start ce_run_target at zero. Action 1 requests the
+displayed target. Only a shown press or text can supply one. Action 2
+requests the native security lookup unless the queue already marked
+the event secure. Action 3 asks for development details. Finish with
+4 for admission or 5 for a drop. Only an admitted target reaches the
+fence. ce_back_read requests the top visit after the dialog probe.
+Skip the read for a blocked dialog, an unlinked router or a fence
+without a visit. ce_back_dropped decides whether to dispatch.
+
+## Data admission
+
+Start ce_usage at zero. The data link is required for either inquiry.
+For the viewport request set viewport true. For reply authority pass
+false. Return 0 for no or 1 for yes. Requests 2 and 3 read whether
+the resource and fetch tables contain rows. On 4 read the key from
+ce_usage_key into a 32-byte loan and supply membership in the counts
+map. On 5 supply the u64 view count. On 6+i supply the UTF-8 package
+of view i. The u64 maximum signals invalid storage, count or cursor.
+Release the count and package loans when the inquiry completes.
+
+## Bare queue admission
+
+When exact_core_no_std is selected, pass the current ring count and a
+zero cursor to ce_enqueue. A full ring returns 5 before borrowing any
+caller state. Request 1 reads native security, 2 reads the schedule
+flag if data links exist, and 3 calls the host clock once. Return
+each request as the next cursor. On 4, append the original event
+with its security flag and optional f64 sample using the ring above.
+Request 0 indicates an invalid count or cursor. The standard engine
+uses the clock_arm owner for posting.
+
+## Row replacement
+
+ce_collect_core_row_pairs takes the [scene packet](../vendor/scene/row_pairs.lsrk),
+an image catalogue bit, and whether a held index is available. The caller
+retains a five-word zeroed request buffer, an initially empty reply loan,
+scratch of twice the packet length, and two result words per incoming
+node. Calls use the same held projection throughout.
+
+* On -2 resolve requests[1] through NodeNumbers and return presence
+  in found. Keep the resolved slot for the next request.
+* On -4 look up that slot in PublishedRows and return presence and
+  the u64 row position.
+* On -5 grow the reply loan by at least two words, preserving its
+  prefix. Repeat the last answer without a new lookup.
+* On a nonnegative result, publish that many (node, from) pairs.
+  Discard temporary work on -1 for short storage or -3 for stale
+  replies and invalid cursors.
+
+The last two request words belong to K. Replaying a completed prefix
+does not repeat external lookups. Release the reply prefix, retained
+slot, scratch and packet at completion or cancellation.

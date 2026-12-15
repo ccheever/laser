@@ -88,3 +88,123 @@ crate tests, with 3 ignored. Two redundant unoptimized dependent runs
 were stopped during fuzz while a third proceeded. The initial adapter
 run failed limits, linear and look_build in scene-text. Subsequent runs
 use the workspace optimization setting.
+
+## Bounded model documents
+
+The glTF JSON reader differs from serde_json. It checks field uniqueness
+after decoding, limits a map to 512 fields and exposes the exact decimal
+parser's f64 bits. The explicit stack allows empty containers at depth
+64 and rejects a value at 65. A six-word preorder tape keeps each key,
+payload and exclusive subtree end. The adapter unpacks it into Rust
+containers for consumers which still use Rust Json methods. Source and
+decoded bytes are separate. A pathological document can require roughly
+24 MB of tape plus 32 MiB of decoded storage before Rust projection.
+The text form decodes base64 only after checking the URI, size and padding.
+GLB returns a checked subrange. The oracle includes the three private Rust
+modules byte for byte. Comparisons cover the entire tape and payload on
+success, or the adapter's exact error table on refusal.
+
+Base 006 replaces 005 after the coordination merge. The glTF parser uses
+base_hex4 to reproduce FromStr radix accepting a leading plus. The
+ordinary serde JSON reader has different duplicate and escape semantics.
+The join includes fields before number and omits its now redundant import.
+The first mutation pruner stopped at an internal blank line in base_inverse,
+giving “expected a field name and type”. Keeping intra-function blank lines
+fixed that harness defect. 596 cases passed all builds, including the 75
+document cases. Twelve seeded faults failed. No claim of complete failure
+branch coverage follows from these counts.
+
+## Accessor and sidecar checks
+
+The animation budget driver exposes the original private used counter
+after preflight. It compares the last successful charge and error
+location even on failure. Sparse binary search overlays each matching
+sparse row and preserves zero rows when no base view exists. The first
+accessor replay used a reserved identifier in a test helper. It failed
+to lower with LSR0002. The renamed helper passed 36 cases, and 29
+preflight cases matched including exact budgets and failing offsets.
+
+Sidecar syntax is scanned before interpreting any settings. K retains
+both successful line values and ordered semantic diagnostics until
+final checks on layer and keeper counts. The adapter converts fixed
+fields and row ranges into Rust Settings and Manifest values. The
+settings corpus passed 69 comparisons including the exact message,
+nearest suggestion and fix. The keeper bound of eight is a local
+projection of asset::KEPT.len(). The imported asset K has no KEPT
+symbol. The remaining Rust defaults and public string constants do
+not yet use generated K bindings.
+
+## Texture work and the mixed bridge
+
+The texture reader uses game/asset model_picture and the preceding
+byte helpers from lib. I copied game/data for the digest, plus the
+scalar and power routines in game/math for linear light. The module
+builder takes the scalar prefix through the last needed primitive.
+The first 77 compression replays passed including whole KTX2 levels,
+block bytes, transcode failures and the example digest. Full texture
+chain checks and the wasm replay are pending. A direct Z1 call currently
+uses an intermediate RGBA record. Dual family orchestration remains Rust.
+
+On the earlier document bridge, asset-bake passed 113 active tests,
+three ignored. Scene-text passed 210, two ignored. The remaining test,
+includes_far_past_their_ceiling_are_refused, failed with “the check
+gives a verdict: Timeout”. The scratch dependent needs a physical copy
+to make its nested manifests work. The original tests are unchanged.
+The optimized K library and both Lean targets built for the subsequent
+settings, accessor and budget additions. The 730 native comparisons
+passed. The wasm replay failed the Lean gate on two test helpers.
+Binding loop lengths locally cleared the accessor failure in isolation.
+I split comparison of the successful config, row and fault results.
+The risk of oracle drift and these certification failures prevent
+raising the recorded evidence until a fresh end-to-end check.
+
+## Publication
+
+K tracks the current record, temporary sequence number, lock release,
+stale part removal, callback, close and rename. The host keeps descriptors,
+enumeration cursors and native paths. The runtime file list is sorted
+even if a caller changed the prepared record order. The oracle observes
+the public write_dir_between callback with the temporary file already
+open, stale files, committed memo, runtime list and counts. Nine cases
+passed the three arms including lock contention, failed cleanup, failed
+rename after earlier commits and each disk writer seed. Private control
+inputs in replay simulate just these filesystem results. Real directory
+traversal, live cancellation, model clip serialization and mixed suite
+verification remain outstanding.
+
+The configuration comparison helpers now pass the focused wasm32 Lean
+check. The first texture build reported a cutpoint failure in ab_block8.
+Moving the weight loop and the copy loops to small helpers cleared it.
+Ten resampling fixtures matched across the three arms. Native comparison
+of 20 complete records from 3 by 7 and 256 by 256 images passed. The
+larger case across formats is compared outside Pilot.
+
+## Sheets and facts
+
+Layout uses a ten-word cell with a name digest, rectangle, signed pivot
+and origin. The grid path derives cells on demand. K plans the extent,
+requests the output bytes, then bleeds and writes the replicated edge.
+The color membership check uses game/asset ga_palette. Fifty cases
+passed including both grid and named paths, invalid cuts, overflows
+and diagnostic seeds. The scratch overlay through this stage passed
+all 113 active asset-bake tests, with three ignored.
+
+The asset model and animation readers are the unchanged K implementations
+through their validation routines. They use ga_hash from asset/lib and
+game/data for the name digest. The fit check emits ordered failure bits,
+the pivot distance and the greatest axis. The Rust adapter formats
+these values. The normalization pass validates both records. 54 cases
+matched, including an indexed animated fixture and rigid transformations.
+
+Traversal holds a K frame per directory. The adapter retains native paths,
+file contents and the iterator and carries recursion on its call stack.
+An early oracle fixture named two files a and A. On this volume the
+second overwrote the first, giving “left: [97] right: [65]”. Distinct
+names retain uppercase, lowercase, hidden and non-ASCII inputs. The
+six focused vectors now pass. The replay covers ordering and injected
+entry failure in one directory. Full cancellation traces are pending.
+
+A stock comparison reproduced the scene-text timeout. The stock
+limits target passed 16 tests and failed one. The latest coordination
+merge includes compiler 9d7587d8. Counts in evidence.json from earlier
+pins describe historical stages only. Verification is in progress.

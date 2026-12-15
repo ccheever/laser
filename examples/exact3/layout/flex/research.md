@@ -648,7 +648,7 @@ free space with >= instead of > under Stretch or Normal. Either
 branch adds zero to the offset and line height.
 
 After correcting publication, the same two comparisons ran again.
-The current 20 pairs are in `layout/oracle/layout-drivers.csv`. Sizes
+The 20 pairs are in `layout/oracle/before-phase-drivers.csv`. Sizes
 and checksums were unchanged. Control variation was larger in the
 second run. Both workloads still regress against shipping Rust.
 
@@ -656,3 +656,162 @@ second run. Both workloads still regress against shipping Rust.
 |---|---|---|---|---|---|
 | Lines | 5.786 / 11.431 / 11.944 | 2.071 [1.675, 2.429] | 1.032 [0.950, 1.079] | 0.920 [0.825, 1.225] | 2965504 / 3014656 / 3031040 |
 | Browser | 16.552 / 19.945 / 22.439 | 1.300 [1.151, 1.530] | 1.148 [1.014, 1.206] | 0.965 [0.882, 1.290] | 3751936 / 3817472 / 3899392 |
+
+### Flex scheduling, order and positioned children
+
+The phase machine now covers text scanning, line and cross sizing,
+fitted minima, stretch, descendants, positioned children and resume
+fallback. The ABI uses borrowed words for the active fields and a
+small result for each edit. Buffer allocation and the storage of
+Rust-facing API handles remain visible adapter costs. K chooses the
+next operation and the edits, including the requested capacities.
+Each hot action asks for one unit of credit. Cold and resume walks
+pay in their own loops. A refused or suspended action leaves the
+unpublished frame with its owner. Returning a fragment transfers the
+lists. Cancellation retires any unconsumed final holds.
+
+At 9716deaf9 a local stand-in handled positioning. Merge f871cbfb9
+supplied block's K implementation. The joined dependency set now
+has 131 unchanged files, including block's flow alignment and
+positioned box, and API work, journal, roots and shaping. The flex
+projection calls lb_positioned_box_new_with_clearance and
+lb_positioned_box_step. The first replay exposed stale width on 597
+intrinsic requests. Width is returned only for layout. The normalized
+intrinsic basis now comes from la_constraint_space_normalize_for.
+The old answer stream and the expanded calculated inset sample pass
+on Wasm. The extra 797 calls include opaque entry and child states.
+
+A binary heap replaces the ordered map on the nonzero-order path.
+Collection finishes before draining. The discovery index therefore
+gives a unique tie breaker. The zero-order queue can still serve
+the common case without a heap allocation. Ascending, descending,
+equal, extreme and repeated priorities are compared with BTreeMap.
+The maximum standalone fixture has 1,023 children.
+
+The layout replays exposed two different aliasing risks. The same
+vector may answer more than one question when optional fields are
+ignored. The choice replay now validates the sequence of requests
+by filling only requested slots. The observer also needs access to
+a private block type. Its scratch copy must be distinct from the
+unmodified input. The mirror now isolates that crate for the
+observer and checks the destination before appending projections.
+
+The [driver study](layout/research.md) records both queue versions
+and all 20-pair measurements. Two K source queues now select live
+and reusable slots for pending positioned entries. The mixed workload
+checks each requested child and placement as well as the charge count.
+The final K time was 2.939 times shipping and 1.524 times matched Rust.
+The browser fixtures took 1.564 times shipping and 1.306 times matched.
+The K build passed correctness checks but has no demonstrated parity.
+Shipping Rust stays in place.
+
+### Shared positioning repeat
+
+[observed] The 131-file dependency snapshot calls block's K position
+code directly. On the [paired repeat](layout/research.md#shared-block-positioning)
+the phase workload took 3.044 times shipping Rust and 1.624 times
+matched Rust. Both original checksums and all 191,947 Wasm comparisons
+matched. The line control interval missed parity. Keep shipping Rust.
+
+## Published base check and the inline support boundary
+
+[observed] The five-group root check at 79c31b2fc includes 545,969
+differential comparisons, 5,215 native blocks and 365 targeted refusals.
+The 2cd2451f3 refresh copies nine changed API list, work and transaction
+files. The joint source already includes lu_product through layout/unit.
+The copy in API core/product must stay out of the same module.
+Block inline, shaping and line construction are outside the flex call
+closure. The current [manifest](vendor/SNAPSHOT) uses base 006. The
+old unused number file was removed. Each root check matches every
+vendored base source and license to its published bytes. The three
+files originally under 002 were absent from the coordinator's stale
+list but differed from 006 in a local byte comparison.
+
+[observed] The group [study](support/research.md) records the
+projection and release costs. An integration-only control sets
+FX_TEST_SKIP_K in a second process. It returns an error at the
+generated Rust binding before dispatch to K for functions in that
+group. Successful compilation and a test failure with the skipped
+function name are required. The reported names show which entries
+the suite reached before failing. This single group-wide substitution
+cannot prove independent coverage for every ABI function. The other
+controls operate on the K source and committed answers.
+
+[observed] The final 20-pair support run gives median ratios of 3.420,
+1.746 and 1.140 against shipping Rust for line resolution, absolute
+layout and the edge driver. Against matched Rust the ratios are 2.337,
+1.802 and 0.992. The last interval spans 1. Keep Rust on all three.
+
+## Incremental edits and the row declaration
+
+[observed] The [patch study](patch/research.md) measures eight
+column edits and eight row edits in repeat drivers over the same
+dependencies. The median paired cost was 2.114 times matched Rust
+on columns and 1.549 on wrapped rows. Both arms paid for the same
+K support library. The 1.007 ratio on share_edges against that
+control remains unresolved. The shipping baseline is faster on
+both patch drivers. The transaction projects a complete row for
+every child even when the edited span is short. Profile this
+projection in the joined solver before proposing adoption.
+
+[observed] On 9d7587d8 a mutable slice requires its element type
+in the calling module. The production join already does this. For
+the separate two-module build we now split the frozen declarations
+in the build directory, placing FxTarget in distribution and leaving
+the other imports in shared. The independent sibling test imports
+all 30 records and reads all 287 fields. The [array
+trial](record-arrays.rfc.md) documents the local capacity limit.
+
+## Compiler 9d7587d8 paired reruns
+
+[observed] These are ratios of elapsed nanoseconds from the same
+round. Values show the median and the middle ten of 20 rounds.
+The control repeats shipping Rust. The matched denominator uses
+the comparison implementation for the workload described above.
+A dash means only the shipping comparator applies. Peak RSS values
+are process medians in bytes in shipping and linked order.
+
+| Workload and raw pairs | K / shipping | K / matched | Control / shipping | Peak RSS |
+|---|---|---|---|---|
+| [edges](oracle/pin9d7587d8-edges.csv) | 1.012 (0.975–1.101) | 1.043 (0.961–1.103) | 0.997 (0.965–1.026) | 4,096,000 / 4,096,000 |
+| [geo_edge](oracle/pin9d7587d8-geo-edges.csv) | 1.121 (1.039–1.164) | — | 1.012 (0.927–1.043) | 4,104,192 / 4,014,080 |
+| [construct_place](oracle/pin9d7587d8-geo-samples.csv) | 4.424 (4.415–4.439) | — | 1.000 (0.997–1.003) | — |
+| [cross](oracle/pin9d7587d8-geo-samples.csv) | 2.720 (2.700–2.731) | — | 0.997 (0.994–1.003) | — |
+| [source_order](oracle/pin9d7587d8-geo-samples.csv) | 3.205 (3.073–3.286) | — | 1.003 (0.996–1.022) | — |
+| [before](oracle/pin9d7587d8-samples.csv) | 1.507 (1.477–1.521) | 1.542 (1.483–1.585) | 1.001 (0.977–1.060) | — |
+| [freeze](oracle/pin9d7587d8-samples.csv) | 9.226 (9.075–9.822) | 2.651 (2.492–2.692) | 1.001 (0.997–1.021) | — |
+| [freeze64](oracle/pin9d7587d8-samples.csv) | 5.384 (5.050–5.825) | 2.951 (2.915–3.109) | 1.001 (0.997–1.002) | — |
+| [prefix](oracle/pin9d7587d8-samples.csv) | 0.767 (0.754–0.779) | 1.637 (1.636–1.645) | 0.999 (0.992–1.001) | — |
+| [item_edge](item/oracle/pin9d7587d8-item-edges.csv) | 1.622 (1.515–1.730) | — | 0.983 (0.947–1.038) | 4,104,192 / 4,128,768 |
+| [item](item/oracle/pin9d7587d8-item-samples.csv) | 12.397 (12.201–12.719) | 2.854 (2.738–2.962) | 0.993 (0.990–0.994) | — |
+| [fast_edge](fast/oracle/pin9d7587d8-fast-edges.csv) | 1.612 (1.503–1.661) | — | 0.997 (0.945–1.060) | 4,104,192 / 4,243,456 |
+| [diagnose](fast/oracle/pin9d7587d8-fast-samples.csv) | 4.982 (4.841–5.465) | 0.989 (0.957–1.031) | 0.991 (0.975–0.996) | — |
+| [measure_edge](measure/oracle/pin9d7587d8-measure-edges.csv) | 1.653 (1.387–1.827) | — | 0.907 (0.834–0.983) | 4,128,768 / 4,128,768 |
+| [intrinsic](measure/oracle/pin9d7587d8-measure-samples.csv) | 6.386 (5.959–7.576) | 0.696 (0.592–0.809) | 0.969 (0.830–0.988) | — |
+
+[observed] The following [layout phase](layout/oracle/pin9d7587d8-layout-drivers.csv),
+[resume](layout/oracle/pin9d7587d8-layout-samples.csv),
+[edge](layout/oracle/pin9d7587d8-layout-edges.csv) and
+[support](support/oracle/pin9d7587d8-support-drivers.csv) measurements
+use the same order statistics. Times and process peak memory are in
+shipping, matched and linked order. The layout edge has only the
+shipping and linked implementations. The patch group uses this pin
+in its [first baseline](patch/research.md).
+
+| Workload | Median ms | K / shipping | K / matched | Control / shipping | Peak RSS bytes |
+|---|---|---|---|---|---|
+| resume | 0.423 / 0.665 / 1.024 | 2.422 [2.381, 2.455] | 1.534 [1.510, 1.557] | 0.999 [0.985, 1.022] | — |
+| layout_edge | 17.533 / 37.291 | 2.117 [2.059, 2.152] | — | 0.952 [0.859, 1.046] | 4079616 / 4227072 |
+| browser_driver | 13.054 / 16.329 / 20.306 | 1.525 [1.483, 1.640] | 1.266 [1.197, 1.304] | 1.011 [0.959, 1.039] | 3735552 / 3809280 / 3899392 |
+| line_driver | 4.110 / 10.225 / 10.741 | 2.624 [2.550, 2.724] | 1.056 [1.017, 1.102] | 1.040 [0.896, 1.076] | 2949120 / 3022848 / 3047424 |
+| phase_driver | 4.306 / 7.645 / 12.182 | 2.829 [2.636, 3.088] | 1.577 [1.475, 1.634] | 1.036 [0.918, 1.112] | 3227648 / 3309568 / 3473408 |
+| simple_line | 7.659 10.045 24.164 | 3.135 [2.410, 3.607] | 2.220 [1.953, 2.832] | 0.938 [0.794, 1.028] | 2490368.0 2506752.0 2703360.0 |
+| absolute_layout | 3.556 3.631 5.593 | 1.627 [1.439, 1.667] | 1.507 [1.351, 1.648] | 0.974 [0.904, 1.123] | 4554752.0 4603904.0 4702208.0 |
+| share_edges | 18.657 23.901 22.011 | 1.201 [1.118, 1.317] | 1.014 [0.884, 1.178] | 1.028 [0.929, 1.097] | 4046848.0 4079616.0 4202496.0 |
+
+[observed] Prefix beats shipping on this sample but loses against
+matched Rust. The intrinsic probe beats the matched implementation
+and remains slower than shipping. No primary set meets the adoption
+threshold. The 9d7587d8 build retains runtime guards where Lean no
+longer discharges a bound, including one fewer approved site in
+support than the previous run. No guard was removed to recover a count.

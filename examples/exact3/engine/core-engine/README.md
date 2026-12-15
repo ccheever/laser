@@ -258,8 +258,8 @@ module has one implementation. Associated types describe handle domains.
 ## Lead groups
 
 The [engine directory](engine/README.md) owns the input ring and lifecycle
-loans, launch and retirement decisions, turn scheduling and synchronous
-query selection. The bridge still supplies typed payloads, clock and
+loans, launch and retirement decisions, turn scheduling, row-pair lookups
+and synchronous query selection. The bridge still supplies typed payloads, clock and
 publication calls, plan and route lookups, saved image codecs, the
 session and event handlers. Engine rows are partial. See the group
 README for request codes and storage lifetimes.
@@ -274,17 +274,41 @@ accounting and conversion into the Rust scene container. See
 * The visitor owner starts with cursor 0. Call ce_build_request, perform
   exactly the returned operation, and pass the completion to ce_build_next.
   The high half gives the message length. Request 1 prints a line, 2 reads
-  variable presence, 3 reads the catalogue and calls ce_sides, 4 writes
+  variable presence, 3 reads the catalogue and calls ce_build_render, 4 writes
   its successful prefix, and 7 acquires the output directory. Request 6
   advances without an effect. Request 5 finishes and 0 aborts. A missing
   optional variable is a negative completion. Failure stays terminal.
-  On abort call ce_build_failure with the cursor, the debug text of
-  any failed I/O and the unpublished output loan. The image storage
-  can now hold the UTF-8 diagnostic. A rejected render can never
-  supply a file prefix.
+  Start a render with empty image, offset and output loans. The high
+  word selects the loan to grow on 1, 2 and 3 respectively. The low
+  word gives the new element count. Retry with the same input bytes.
+  Only 0 publishes the low word's visitor length. On 4 fail the read.
+  On abort call ce_build_message_room with the debug text of any
+  failed I/O and the unpublished output loan. Resize the image to
+  the returned length. Pass the cursor, text and output loan to
+  ce_build_failure to write the diagnostic into the expired image.
 * ce_paint borrows 44 input words and 31 result words. Read bits 0
   and 1 of a successful result for paint and role presence. Values 4
   and 5 refuse colour roles and 6 refuses malformed storage.
+* ce_vector_next retains one twelve-word row, starting with the
+  header, current fill and current stroke. Lend a separate six-word
+  parent row and pass cursor zero with parent availability. Requests
+  1, 2 and 3 obtain the parent, its site and its paint. Return presence
+  after each operation. Request 4 advances the parent cursor and
+  5 resolves the retained channels with ce_vector. ce_paint_failure
+  renders border, vector or tint refusals in a fresh UTF-8 loan.
+* Start ce_colour_step with action zero and four zero cursor words.
+  Lend the range for node cursor[0] on 4, the binding at cursor[2]
+  on 5 and the string at cursor[2] on 1. Keep the range until the
+  next node request. Publish the current string for background on 2
+  and text on 3. Stop on 0. SC_NONE invalidates the candidate list.
+* ce_stack_extra requests a semantic tag on 1, a popover presence
+  read on 2 and neither on 0. Keep each string loan live only through
+  the resulting ce_stack_read call.
+* Start ce_stack_query with a declaration and cursor zero. Request 2
+  borrows its binding range. For each later request of 4 or above,
+  lend the binding at that value minus 4 and its original code pool.
+  Answer 0 preserves stacking and 1 invalidates it. Discard a malformed
+  loan on 3. The packed ce_stack_bindings entry remains available.
 * ce_stack_put edits a counted sorted map. Supply one zero word for
   empty. A positive response requests a new word count. Retry on the
   same contents after growth. The u32 maximum signals invalid storage.
@@ -300,9 +324,10 @@ accounting and conversion into the Rust scene container. See
 
 ## Checks
 
-Set RUST_TREE to the Exact3 checkout. Provide EXACT3_PIN, K_PIN or
-LASER_PIN for the compiler, LASER, LASER_LEAN_CHECK,
-CARGO_TARGET_DIR and LASER_CACHE_DIR. Run `./check.sh` here for all checks,
+Set RUST_TREE to the Exact3 checkout, or supply EXACT3_BASE outside
+a lane. Provide EXACT3_PIN, K_PIN or LASER_PIN for the compiler, LASER
+and LASER_LEAN_CHECK. The check uses CARGO_TARGET_DIR and LASER_CACHE_DIR
+when provided and creates temporary defaults otherwise. Run `./check.sh` here for all checks,
 `./check.sh differential` for the vector suite or `./check.sh bench` for
 paired raw samples. The full command exits unsuccessfully on the pinned
 contract fixture's missing Links.clipboard. It verifies the stock failure
@@ -315,6 +340,12 @@ Set CE_CHECK_RUN to a new name to retain a separate tree and logs under
 CARGO_TARGET_DIR/core-engine/runs. Named runs share one Cargo cache
 for the joined Rust adapter. Its lock covers the entire package check.
 The generated build script tracks both static archives as inputs.
+The root serializes group checks across runs because groups share
+Cargo's default artifact directory. The lead probes and integrated
+fixture comparison use a separate stock target.
+
+Use `./check.sh joined` to run the production join and integrated Rust
+checks without repeating each individual group check.
 
 The full check copies each landed group to scratch, runs its check, probes
 the shared declarations and builds the production join in manifest
@@ -324,13 +355,17 @@ mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit.
 
-Scaffolding includes 3,192 lines of lead oracle code, 1,529 lines under
-engine/oracle and 2,050 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
+Scaffolding includes 4,019 lines of lead oracle code, 3,802 lines under
+engine/oracle and 2,526 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
 Data files and generated bindings are excluded.
 
 The combined graph uses each group's join.list and shares identical
-vendor files by content hash. Windows supplies checksum and fields
-supplies digest. The evaluator span stays private. One engine types.lsrk
+vendor files by content hash. The root selects base 006 for text,
+number, radix, fields, pull, checksum, digest and libm. Each run compares
+the original vendored copies with every published snapshot and refuses
+a source that matches none. CE_BASE_SNAPSHOTS defaults to the checkout's
+examples/exact3/base/snapshot directory. When testing an isolated copy
+point it at that same directory. The evaluator span stays private. One engine types.lsrk
 precedes all group implementations. Run `python3 -B oracle/inventory.py`
 for crate totals. The inventory in oracle/inventory.tsv fixes all 116
 paths and the brief's line counts. A group without a directory contributes
@@ -344,7 +379,7 @@ external fixture. It gives no coverage credit by itself. Verify which
 functions reach K, vectorize their inputs, and retain mutation checks.
 
 The colour transfer check generates the 256 binary32 words in Wasm with
-the vendored base 005 libm. It checks every word against the locked
+the vendored base 006 libm. It checks every word against the locked
 Rust libm 0.2.16 reference and reports platform powf differences in ULPs.
 The production lookup table has no Rust or libm build dependency.
 Use `./check.sh joined` for the joined archive, paint and URL suites and scratch

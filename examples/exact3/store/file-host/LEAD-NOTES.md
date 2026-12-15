@@ -2,8 +2,8 @@
 
 Use the names and file assignments in [GROUPS.tsv](GROUPS.tsv). All
 groups can start against the frozen interfaces in [PLAN.md](PLAN.md).
-The lead owns core, including names and faults. The first nine paths have integrated evidence,
-including two partial source rows. No shared type requests have arrived.
+The lead is taking unstaffed groups in dependency order. Each group has
+its own coverage table. No shared type requests have arrived.
 
 See [core/NOTES.md](core/NOTES.md) for the implemented publication,
 name, fault and accounting interfaces. Use fh_names_state for the first
@@ -87,24 +87,52 @@ now documents directory parent and child frames. Keep each handle
 bound to its outstanding frame through close. The 18-source core
 join was unchanged and all 80 vendored files match their providers.
 
-## identity
+## Identity, disk and handles
 
-## disk
+[Identity](identity/NOTES.md) issues ancestor requests and rollback in
+completion order. [Disk](disk/NOTES.md) checks the namespace lease
+and classifies inventory entries. Keep the lease active through use of
+the file descriptors. [Handles](handles/NOTES.md) checks metadata on
+reopen and calculates eviction and retirement. A metadata error must
+reach the owning volume before it changes a map.
 
-## handles
+## Logs and reopening
 
-## log
+[Log](log/NOTES.md) advances written ends and orders close barriers.
+[Segments](segments/NOTES.md) checks extents and determines the prefix
+that must already be durable before a freeze. [Recovery](recovery/NOTES.md)
+preserves the first, durable and retained heads, then limits certified
+ends without losing a named frame. The Rust volume still owns the
+actual maps and web group buffers.
 
-## segments
+## Worker windows
 
-## recovery
+[Fill](fill/NOTES.md) has separate decisions for room shortage and
+witness deadlines. A new file or sync point resets the window.
+The reply observing a new debt does not spend a request. Keep the
+maintenance byte counter distinct from the number of slices.
 
-## fill
+## How to verify a join
 
-## volume
+Run `./check.sh build` for the record imports and static library.
+Use the default `./check.sh` for the independent group checks as well.
+`python3 -B checks/overlay.py preflight` verifies that the replacements
+still apply together in a scratch copy. Omit the preflight argument to
+run all adapters against the same library, followed by the selected
+observe tests. The extra run writes overlay.json. Its results are
+separate from the individual checks and their omission controls.
 
-## native
+## Volume, directory, store and power cuts
 
-## store
+[Volume](volume/NOTES.md) uses the core decimal helper in the joined
+source. [Native](native/NOTES.md) supplies both halves of the partition
+hash and supports unframed long names for publication as well as app
+and account partitions. [Store](store/NOTES.md) preserves the order
+of the post-slice probes. [Probes](probes/NOTES.md) includes the guest
+as a test module. Its byte-state parser works on individual edit
+tokens. The external recorder, action list and prefix search stay in
+Rust.
 
-## probes
+The integration branch at 3b5476346 contains compiler update 4.
+Freestanding wasm32 now supports the core arena tests too. Use
+`python3 -B checks/wasm.py` for the full history suite.

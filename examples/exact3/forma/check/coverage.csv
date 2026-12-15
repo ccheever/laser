@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-forma/src/bound.rs,181,src,untouched,0,,check
-forma/src/check.rs,1019,src,untouched,0,,check
-forma/src/check/fold_tokens.rs,461,src,untouched,0,,check
-forma/src/check/influence_tests.rs,132,test,untouched,0,,check
-forma/src/check/inherit.rs,49,src,untouched,0,,check
-forma/src/check/pairs.rs,76,src,untouched,0,,check
-forma/src/check/scope.rs,102,src,untouched,0,,check
-forma/src/checked.rs,46,src,untouched,0,,check
-forma/src/trace.rs,66,src,untouched,0,,check
-forma/tests/inherited.rs,65,test,untouched,0,,check
-forma/tests/it/limits.rs,602,test,untouched,0,,check
-forma/tests/it/limits_counts.rs,378,test,untouched,0,,check
-forma/tests/it/limits_walks.rs,213,test,untouched,0,,check
+forma/src/bound.rs,181,src,complete,3,bounds.lsrk,Preflight and reference depth guards. Thread storage loaned by the host.
+forma/src/check.rs,1019,src,complete,3,axes.lsrk names.lsrk dials.lsrk infer.lsrk pairs.lsrk schedule.lsrk finish.lsrk,Axis selection and validation. Registry and dial checks. Kind inference and scheme metadata. Stages and stable error ordering.
+forma/src/check/fold_tokens.rs,461,src,complete,3,walk.lsrk graph.lsrk operand.lsrk reach.lsrk probes.lsrk schedule.lsrk,Token stack and memo with cycles and aliases. Under checks. Reverse reach and dial sweeps. Export and completeness decisions.
+forma/src/check/influence_tests.rs,132,test,replayed,3,reach.lsrk probes.lsrk schedule.lsrk,Both corpus and randomized all-token reference tests ran unchanged.
+forma/src/check/inherit.rs,49,src,complete,3,operand.lsrk scope.lsrk,Direct inheritance and rejection of computations over an inherited dial.
+forma/src/check/pairs.rs,76,src,complete,3,pairs.lsrk,Pair lists and deduplication with role aliases and diagnostics.
+forma/src/check/scope.rs,102,src,complete,3,scope.lsrk graph.lsrk,Bindings and direct reads with hidden and tuple traces.
+forma/src/checked.rs,46,src,complete,3,cache.lsrk,Full design plus vocabulary and trace key. K owns eviction and promotion.
+forma/src/trace.rs,66,src,complete,3,cache.lsrk,Save and restore recording across thread-local calls.
+forma/tests/inherited.rs,65,test,replayed,3,operand.lsrk scope.lsrk walk.lsrk,All four inheritance tests ran unchanged.
+forma/tests/it/limits.rs,602,test,replayed,3,bounds.lsrk walk.lsrk,All 19 limits cases ran unchanged.
+forma/tests/it/limits_counts.rs,378,test,replayed,3,bounds.lsrk axes.lsrk,All nine count cases ran unchanged.
+forma/tests/it/limits_walks.rs,213,test,replayed,3,bounds.lsrk infer.lsrk walk.lsrk,All seven walk cases ran unchanged.

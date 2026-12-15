@@ -140,11 +140,100 @@ def replay(line):
         yield f'if gn_script(line: {literal(row[1])}, edit state: s.as_mut_slice(), edit data: data.as_mut_slice())!={row[2]}: return false'
         if row[-1]!='-': yield f'if not data.as_slice().eq_at(0,{literal(row[-1])}): return false'
         yield 'return '+' and '.join(f's[{i}]=={v}' for i,v in enumerate(row[3:7]))
+    elif op in ('opening','blob'):
+        if op=='opening':
+            fn,keys='gn_open_case','seed missing trash status barriers left created'
+        else:
+            fn,keys='gn_blob_case','op seed existed name status flushed'
+            row[3]=literal(row[3].encode().hex())
+        yield 'return '+fn+'('+', '.join(k+': '+v for k,v in zip(keys.split(),row))+')'
+    elif op=='order':
+        names='z Z a _ a.a a2 a- Aa b 0 9 aa'.split()
+        packed=b''.join(bytes([len(n)])+n.encode().ljust(64,b'\0') for n in names)
+        yield 'var dst: FixedArray[u32, 12]=fixed_new()'
+        yield f'if not gn_store_order(names: {literal(packed.hex())},edit order: dst.as_mut_slice()): return false'
+        yield 'return '+' and '.join(f'dst[{i}]=={x}' for i,x in enumerate(row))
+    elif op=='atlas':
+        yield 'var buf: FixedArray[u8, 128]=fixed_new()'
+        yield f'if not gn_atlas(sheet: {row[0]},red: {row[1]},edit page: buf.as_mut_slice()): return false'
+        yield f'if gn_ink(pixels: buf.as_slice(),edits: 0)!={str(row[0]==row[1]).lower()}: return false'
+        yield f'return buf.as_slice().eq_at(0,{literal(row[2])})'
+    elif op=='verify':
+        yield f'return gn_verify_edit(check: {row[0]},resized: {row[1]},checked: {row[2]},edits: {row[3]})=={row[4]}'
+    elif op=='key':
+        i='ArrowLeft KeyA ArrowRight KeyD Space ArrowDown KeyS'.split().index(row[1])
+        action='left right drop'.split().index(row[0])+1
+        yield f'return gn_wharf_key({i})=={256*(i+1)+action}'
+    elif op=='pin':
+        yield f'return gn_wharf_pin(manifest: {literal(row[0])},pin: {literal(row[2])},present: {row[1]})=={row[-1]}'
+    elif op=='bundle':
+        yield f'return gn_bundle(request: 1,ok: {row[0]},missing: {row[1]},required: false)=={row[2]}'
+    elif op=='admit':
+        yield f'return gn_metal_admit(made: {row[0]},apple: {row[1]})=={row[2]}'
+    elif op=='prepare':
+        args=', '.join(k+': '+v for k,v in zip('lost attached read expired held pace get calls status'.split(),row))
+        yield f'return gn_prepare_case({args})'
+    elif op=='measured':
+        for name,values in [('r',row[:3]+[row[4]]),('p',[0,1,2,0,2,4,3,23])]:
+            yield f'var {name}: FixedArray[u32, {len(values)}]=fixed_new()'
+            for i,v in enumerate(values):yield f'{name}[{i}]={v}'
+        yield f'return gn_vulkan_measured(reported: {row[3]},candidate: r.as_slice(),population: p.as_slice())=={row[-1]}'
+    elif op=='restore':
+        args=', '.join(k+': '+v for k,v in zip('store blob empty fault trace outcome'.split(),row))
+        yield f'return gn_restore_case({args})'
+    elif op=='apply':
+        yield f'return gn_apply(flags: {row[0]},kind: {row[1]},w: {row[2]},h: 4,on: {row[3]},early: {row[4]},dropped: {row[5]})=={row[6]}'
+    elif op=='ends':
+        yield f'return gn_stop_ends(held: {row[0]},refused: {row[1]})=={row[2]}'
+    elif op=='quote':
+        size=len(row[1])//2
+        yield f'var dst: FixedArray[u8, {size}]=fixed_new()'
+        yield f'let s={literal(row[0])}'
+        yield f'if gn_quote(s:,edit dst: dst.as_mut_slice().take_mut({size-1}))!={size} or dst[0]!=0: return false'
+        yield f'return gn_quote(s:,edit dst: dst.as_mut_slice())=={size} and dst.as_slice().eq_at(0,{literal(row[1])})'
+    elif op=='field':
+        yield f'let s={literal(row[0])}'
+        yield 'var dst: FixedArray[u8, 48]=fixed_new()'
+        yield 'var bits: FixedArray[u64, 1]=fixed_new()'
+        for i,v in enumerate(row[2:],1):
+            yield f'if gn_json_value(s:,key: b"x",kind: {i},edit bits: bits.as_mut_slice())!={str(v!="-").lower()}: return false'
+            if v!='-':yield f'if bits[0]!={v}: return false'
+        yield 'let n=gn_json_string(s:,key: b"x",edit dst: dst.as_mut_slice())'
+        if row[1]=='null': yield 'return n<0'
+        else: yield f'return n=={len(row[1])//2} and dst.as_slice().eq_at(0,{literal(row[1])})'
+    elif op=='work':
+        yield 'var s: FixedArray[u64, 7]=fixed_new()'
+        for item in row[:-7]:
+            args=', '.join(k+': '+v for k,v in zip('kind a b c d'.split(),item.split(',')))
+            yield f'if not gn_work({args},edit s: s.as_mut_slice()): return false'
+        yield 'return '+' and '.join(f's[{i}]=={x}' for i,x in enumerate(row[-7:]))
+    elif op=='fh':
+        yield f'return gn_frame_hash({literal(row[0])})=={row[1]}'
+    elif op=='rf':
+        size=len(row[1])//2
+        yield f'var dst: FixedArray[u8, {size}]=fixed_new()'
+        yield f'if gn_report_float(bits: {row[0]}, edit dst: dst.as_mut_slice().take_mut({size-1}))!=-1: return false'
+        yield f'return gn_report_float(bits: {row[0]}, edit dst: dst.as_mut_slice())=={size} and dst.as_slice().eq_at(0,{literal(row[1])})'
+    elif op=='owner':
+        size=len(row[-1])//2
+        yield f'var dst: FixedArray[u8, {size}]=fixed_new()'
+        call=f'gn_owner(instance: {row[0]}, a: {row[1]}, b: {row[2]}, key: {literal(row[3])}, edit dst: dst.as_mut_slice()'
+        yield f'if {call}.take_mut({size-1}))!={size} or dst[0]!=0: return false'
+        yield f'return {call})=={size} and dst.as_slice().eq_at(0,{literal(row[-1])})'
+    elif op=='report_limit':
+        yield f'return gn_report_limit({row[0]})=={row[1]}'
+    elif op=='vis':
+        yield 'var rect: FixedArray[u32, 4]=fixed_new()'
+        for j,n in enumerate(row[:4]):
+            yield f'rect[{j}]={n}'
+        yield f'return gn_visible(width: 2, height: 2, rect: rect.as_slice())=={row[-1]}'
+    elif op=='publish':
+        yield f'return gn_trace_output(flags: {row[0]}, refused: {row[1]}, expected: {row[2]}, status: {row[3]})'
     else:
         raise ValueError(op)
 
 def joined(files):
-    deps={'script':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text','vendor/game/input/control'],'shelf':['vendor/base/codec'],'names':['vendor/base/codec','vendor/game/durable/name'],'command':['vendor/base/fields','vendor/base/number'],'pacing':['types'],'png':['vendor/base/checksum']}
+    deps={'publication':['vendor/base/fields','vendor/base/number','vendor/base/text','vendor/base/codec','vendor/game/data/types','vendor/game/data/text','vendor/game/data/digest'],'reload':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text'],'examples':['vendor/base/text','vendor/base/codec','vendor/gpu/manifest/bytes','vendor/gpu/manifest/hash'],'store':['vendor/base/text','vendor/game/durable/name'],'script':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text','vendor/game/input/control'],'shelf':['vendor/base/codec'],'names':['vendor/base/codec','vendor/game/durable/name'],'command':['vendor/base/fields','vendor/base/number'],'pacing':['types'],'png':['vendor/base/checksum']}
     names=list(dict.fromkeys(d for f in files for d in deps.get(f,[])))+files
     return ''.join(line+'\n' for f in names for line in Path(f+'.lsrk').read_text().splitlines() if not line.startswith('from '))
 

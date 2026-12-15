@@ -33,6 +33,9 @@ print('compiler', pins['laser'], compiler_sha, flush=True)
 def run(*args, cwd=work, log='command', success=True):
     p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     (work / (log + '.log')).write_text(p.stdout)
+    if log.startswith('group_'):
+        if hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest() != compiler_sha:
+            sys.exit(f'compiler changed during {log}, rerun with the current pin')
     if success and p.returncode:
         print(p.stdout[-4000:])
         sys.exit(f'{log} failed ({p.returncode})')
@@ -41,8 +44,11 @@ def run(*args, cwd=work, log='command', success=True):
 if not bench:
     from groups import check
     combined = check(run,work,laser)
+    failed_groups = '\n'.join(combined['failures'])
     if only_groups:
-        sys.exit(0)
+        sys.exit(failed_groups or 0)
+    if failed_groups:
+        print(failed_groups, flush=True)
 
 def driver(name, *extra):
     shutil.copyfile(oracle / (name+'.rs'), work / (name+'.rs'))
@@ -196,4 +202,8 @@ ev = dict(pins=pins, compiler_sha256=compiler_sha, inventory=inventory, combined
                      replaced=['contract/lower/src/'+f.name for f in sorted((oracle/'adapter').glob('*.rs'))]
                               +['contract/lower/src/'+p for p in ('tags.rs','tags/valued.rs','spelling.rs','roles.rs')],
                      suites=integration))
-(src/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+report = json.dumps(ev,indent=2)+'\n'
+if failed_groups:
+    (work/'partial.json').write_text(report)
+    sys.exit(failed_groups)
+(src/'evidence.json').write_text(report)

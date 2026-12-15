@@ -1,0 +1,223 @@
+// UTF-8 packet fields in order: name, executable, identifier, version,
+// build, deployment target, start URL, workspace JSON, extra properties.
+// Schemes are repeated separately in manifest order.
+fn mac_checked_list(data: Slice[u8], expected: u32) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	var count: u32=0
+	while at<data.len:
+		if data.len-at<4: return false
+		let size=data.read_u32_le(at)
+		at+=4
+		if size>data.len-at: return false
+		if base_validate(data.tail(at).take(size))!=as_u64(size): return false
+		at+=size
+		count+=1
+	return expected==0xffffffff or count==expected
+
+fn mac_field_at(data: Slice[u8], index: u32) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	for i in 0..<index:
+		at+=4+data.read_u32_le(at)
+	return at
+
+fn mac_xml(s: Slice[u8], n: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var p=n
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==38:
+			p=mac_append(edit dst:, n:p, value:b"&amp;")
+		else if c==60:
+			p=mac_append(edit dst:, n:p, value:b"&lt;")
+		else if c==62:
+			p=mac_append(edit dst:, n:p, value:b"&gt;")
+		else if c==34:
+			p=mac_append(edit dst:, n:p, value:b"&quot;")
+		else if c==39:
+			p=mac_append(edit dst:, n:p, value:b"&apos;")
+		else:
+			if p<as_u64(dst.len): dst[as_u32(p)]=c
+			p+=1
+	return p
+
+fn mac_property(data: Slice[u8], index: u32, n: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let at=mac_field_at(data:, index:)
+	return mac_xml(s:data.tail(at+4).take(data.read_u32_le(at)), n:, edit dst:)
+
+@export_abi
+pub fn mac_plist(data, schemes: Slice[u8], dimensions: Slice[u64], accessory, otp, fonts, keep: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not mac_checked_list(data:, expected:9): return 0xffffffffffffffff
+	if not mac_checked_list(data:schemes, expected:0xffffffff): return 0xffffffffffffffff
+	if dimensions.len!=4: return 0xffffffffffffffff
+	if mac_window(width:dimensions[0], height:dimensions[1], min_width:dimensions[2], min_height:dimensions[3])!=0: return 0xffffffffffffffff
+	var n: u64=0
+	var number: FixedArray[u8,350]=fixed_new()
+	n=mac_append(edit dst:, n:, value:b"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>CFBundleDevelopmentRegion</key>\n  <string>en</string>\n  <key>CFBundleDisplayName</key>\n  <string>")
+	n=mac_property(data:, index:0, n:, edit dst:)
+	n=mac_append(edit dst:, n:, value:b"</string>\n  <key>CFBundleExecutable</key>\n  <string>")
+	n=mac_property(data:, index:1, n:, edit dst:)
+	n=mac_append(edit dst:, n:, value:b"</string>\n  <key>CFBundleIdentifier</key>\n  <string>")
+	n=mac_property(data:, index:2, n:, edit dst:)
+	n=mac_append(edit dst:, n:, value:b"</string>\n  <key>CFBundleInfoDictionaryVersion</key>\n  <string>6.0</string>\n  <key>CFBundleName</key>\n  <string>")
+	n=mac_property(data:, index:0, n:, edit dst:)
+	n=mac_append(edit dst:, n:, value:b"</string>\n  <key>CFBundlePackageType</key>\n  <string>APPL</string>\n  <key>CFBundleShortVersionString</key>\n  <string>")
+	n=mac_property(data:, index:3, n:, edit dst:)
+	n=mac_append(edit dst:, n:, value:b"</string>\n  <key>CFBundleVersion</key>\n  <string>")
+	n=mac_property(data:, index:4, n:, edit dst:)
+	n=mac_append(edit dst:, n:, value:b"</string>\n  <key>LSMinimumSystemVersion</key>\n  <string>")
+	n=mac_property(data:, index:5, n:, edit dst:)
+	n=mac_append(edit dst:, n:, value:b"</string>\n  <key>NSHighResolutionCapable</key>\n  <true/>\n  <key>NSPrincipalClass</key>\n  <string>NSApplication</string>\n")
+	if accessory:
+		n=mac_append(edit dst:, n:, value:b"  <key>LSUIElement</key>\n  <true/>\n")
+	if otp:
+		n=mac_append(edit dst:, n:, value:b"  <key>NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac</key>\n  <true/>\n")
+	if fonts:
+		n=mac_append(edit dst:, n:, value:b"  <key>ATSApplicationFontsPath</key>\n  <string>assets/fonts</string>\n")
+	if data.read_u32_le(mac_field_at(data:, index:7))!=0:
+		n=mac_append(edit dst:, n:, value:b"  <key>ExactWorkspace</key>\n  <string>")
+		n=mac_property(data:, index:7, n:, edit dst:)
+		n=mac_append(edit dst:, n:, value:b"</string>\n  <key>CFBundleDocumentTypes</key>\n  <array>\n    <dict>\n      <key>CFBundleTypeName</key>\n      <string>UTF-8 Text</string>\n      <key>CFBundleTypeRole</key>\n      <string>Editor</string>\n      <key>LSHandlerRank</key>\n      <string>Alternate</string>\n      <key>NSDocumentClass</key>\n      <string>ExactTextDocument</string>\n      <key>LSItemContentTypes</key>\n      <array><string>public.plain-text</string><string>net.daringfireball.markdown</string></array>\n    </dict>\n  </array>\n")
+	if schemes.len!=0:
+		n=mac_append(edit dst:, n:, value:b"  <key>CFBundleURLTypes</key>\n  <array>\n    <dict>\n      <key>CFBundleURLName</key>\n      <string>")
+		n=mac_property(data:, index:2, n:, edit dst:)
+		n=mac_append(edit dst:, n:, value:b"</string>\n      <key>CFBundleURLSchemes</key>\n      <array>\n")
+		var at: u32=0
+		while at<schemes.len:
+			let size=schemes.read_u32_le(at)
+			n=mac_append(edit dst:, n:, value:b"        <string>")
+			n=mac_xml(s:schemes.tail(at+4).take(size), n:, edit dst:)
+			n=mac_append(edit dst:, n:, value:b"</string>\n")
+			at+=4+size
+		n=mac_append(edit dst:, n:, value:b"      </array>\n    </dict>\n  </array>\n")
+	let extra=mac_field_at(data:, index:8)
+	n=mac_append(edit dst:, n:, value:data.tail(extra+4))
+	n=mac_append(edit dst:, n:, value:b"  <key>ExactStartURL</key>\n  <string>")
+	n=mac_property(data:, index:6, n:, edit dst:)
+	n=mac_append(edit dst:, n:, value:b"</string>\n  <key>ExactWindow</key>\n  <dict>\n")
+	if keep:
+		n=mac_append(edit dst:, n:, value:b"    <key>keepRunning</key>\n    <true/>\n")
+	n=mac_append(edit dst:, n:, value:b"    <key>width</key>\n    <real>")
+	let size0=base_display(bits:dimensions[0], single:false, json:false, edit dst:number.as_mut_slice())
+	n=mac_append(edit dst:, n:, value:number.as_slice().take(as_u32(size0)))
+	n=mac_append(edit dst:, n:, value:b"</real>\n    <key>height</key>\n    <real>")
+	let size1=base_display(bits:dimensions[1], single:false, json:false, edit dst:number.as_mut_slice())
+	n=mac_append(edit dst:, n:, value:number.as_slice().take(as_u32(size1)))
+	n=mac_append(edit dst:, n:, value:b"</real>\n    <key>minWidth</key>\n    <real>")
+	let size2=base_display(bits:dimensions[2], single:false, json:false, edit dst:number.as_mut_slice())
+	n=mac_append(edit dst:, n:, value:number.as_slice().take(as_u32(size2)))
+	n=mac_append(edit dst:, n:, value:b"</real>\n    <key>minHeight</key>\n    <real>")
+	let size3=base_display(bits:dimensions[3], single:false, json:false, edit dst:number.as_mut_slice())
+	n=mac_append(edit dst:, n:, value:number.as_slice().take(as_u32(size3)))
+	n=mac_append(edit dst:, n:, value:b"</real>\n  </dict>\n</dict>\n</plist>\n")
+	return n
+
+@export_abi
+pub fn mac_entitlements(usage: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not mac_checked_list(data:usage, expected:0xffffffff): return 0xffffffffffffffff
+	var n=mac_append(edit dst:, n:0, value:b"<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict>")
+	if mac_contains(names:usage, value:b"NSCameraUsageDescription"):
+		n=mac_append(edit dst:, n:, value:b"<key>com.apple.security.device.camera</key><true/>")
+	if mac_contains(names:usage, value:b"NSMicrophoneUsageDescription"):
+		n=mac_append(edit dst:, n:, value:b"<key>com.apple.security.device.audio-input</key><true/>")
+	return mac_append(edit dst:, n:, value:b"</dict></plist>")
+
+// A quoted UTF-8 field requires at most six bytes per source byte plus
+// delimiters. Require the upper bound before using base_quote, which
+// returns a short-buffer status rather than a measured length.
+fn mac_quote_field(names: Slice[u8], index: u32, n: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let at=mac_field_at(data:names,index:)
+	let value=names.tail(at+4).take(names.read_u32_le(at))
+	let used=base_quote(s:value,edit dst:dst.tail_mut(as_u32(n)))
+	return n+as_u64(used)
+
+@export_abi
+pub fn mac_workspace_json(names: Slice[u8], panes, dividers: u32, indicator: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let fields=panes+dividers
+	var count=fields+3
+	if indicator: count+=1
+	if panes>names.len/4 or dividers>names.len/4 or not mac_checked_list(data:names,expected:count): return 0xffffffffffffffff
+	let bound=as_u64(names.len)*6+128
+	if as_u64(dst.len)<bound: return bound
+	var n=mac_append(edit dst:,n:0,value:b"{\"panes\":[")
+	for i in 0..<panes:
+		if i!=0: n=mac_append(edit dst:,n:,value:b",")
+		n=mac_quote_field(names:,index:i,n:,edit dst:)
+	n=mac_append(edit dst:,n:,value:b"],\"dividers\":[")
+	for j in 0..<dividers:
+		if j!=0: n=mac_append(edit dst:,n:,value:b",")
+		n=mac_quote_field(names:,index:panes+j,n:,edit dst:)
+	n=mac_append(edit dst:,n:,value:b"],\"rows\":")
+	n=mac_quote_field(names:,index:fields,n:,edit dst:)
+	n=mac_append(edit dst:,n:,value:b",\"unsavedIndicator\":")
+	if indicator:
+		n=mac_quote_field(names:,index:fields+3,n:,edit dst:)
+	else:
+		n=mac_append(edit dst:,n:,value:b"null")
+	n=mac_append(edit dst:,n:,value:b",\"documentField\":")
+	n=mac_quote_field(names:,index:fields+1,n:,edit dst:)
+	n=mac_append(edit dst:,n:,value:b",\"documentTitle\":")
+	n=mac_quote_field(names:,index:fields+2,n:,edit dst:)
+	return mac_append(edit dst:,n:,value:b"}")
+
+@export_abi
+pub fn mac_menu_tag(prop: bool, id, keys, remove: u32) -> u32:
+	facets no_gc
+	if prop:
+		if id==keys: return 1
+		if id==remove: return 2
+	return 0
+
+// Callback schemes and purpose pairs arrive in their BTree iteration
+// order. Menu roles are ordered by plan binding. Bit 7 means nonliteral.
+@export_abi
+pub fn mac_permissions(callbacks, purposes, roles, values: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not mac_checked_list(data:callbacks,expected:0xffffffff): return 0xffffffffffffffff
+	if not mac_checked_list(data:purposes,expected:0xffffffff): return 0xffffffffffffffff
+	if not mac_checked_list(data:values,expected:roles.len): return 0xffffffffffffffff
+	var n: u64=0
+	var at: u32=0
+	if callbacks.len!=0:
+		n=mac_append(edit dst:,n:,value:b"  <key>ExactAuthenticationSchemes</key><array>\n")
+		while at<callbacks.len:
+			let size=callbacks.read_u32_le(at)
+			n=mac_append(edit dst:,n:,value:b"    <string>")
+			n=mac_xml(s:callbacks.tail(at+4).take(size),n:,edit dst:)
+			n=mac_append(edit dst:,n:,value:b"</string>\n")
+			at+=4+size
+		n=mac_append(edit dst:,n:,value:b"  </array>\n")
+	at=0
+	while at<purposes.len:
+		let key=purposes.read_u32_le(at)
+		n=mac_append(edit dst:,n:,value:b"  <key>")
+		n=mac_xml(s:purposes.tail(at+4).take(key),n:,edit dst:)
+		at+=4+key
+		if at==purposes.len: return 0xffffffffffffffff
+		let length=purposes.read_u32_le(at)
+		n=mac_append(edit dst:,n:,value:b"</key>\n  <string>")
+		n=mac_xml(s:purposes.tail(at+4).take(length),n:,edit dst:)
+		n=mac_append(edit dst:,n:,value:b"</string>\n")
+		at+=4+length
+	at=0
+	for i in 0..<roles.len:
+		let role=roles[i]
+		if role==129: return 0xfffffffffffffffe
+		if role==130: return 0xfffffffffffffffd
+		if role!=1 and role!=2: return 0xffffffffffffffff
+		let size=values.read_u32_le(at)
+		if size!=0:
+			if role==1:
+				n=mac_append(edit dst:,n:,value:b"  <key>ExactMenuKeys</key>\n  <string>")
+			else:
+				n=mac_append(edit dst:,n:,value:b"  <key>ExactMenuRemove</key>\n  <string>")
+			n=mac_xml(s:values.tail(at+4).take(size),n:,edit dst:)
+			n=mac_append(edit dst:,n:,value:b"</string>\n")
+		at+=4+size
+	return n

@@ -475,3 +475,237 @@ Lean approved 972/1,557 sites and the release owner built. The first
 adapter patch looked for the original showModal condition after the
 modal overlay had already replaced it. Matching the install loop
 header alone restored the unique marker.
+
+## Committed journal storage and borrowed views
+
+The earlier adapter moved the K-selected lines into a Rust vector.
+Now the owner keeps the committed bytes. The preparation step lends
+lengths for all surviving lines, reserves the whole batch and drops
+the reservation back to the original length. Reads still see the
+previous journal. Installation sends the lines in order before touching
+the modal and command partitions. An append invalidates the borrowed
+view. The next read copies the K projection once and subsequent borrows
+reuse it. The caller still owns temporary uncommitted strings.
+
+The output loan for the one-word size call has its own fixed array.
+Taking a prefix of a mutable slice returned a shared slice and caused
+LSR0105 and LSR1003. See the lead's friction notes. A four-word arena
+exercises rollback on a partial reservation and the succeeding retry.
+The long, repeated, empty and multibyte log lines also exercise offsets
+that cut through a line. All 53 checks passed over 1,421 operations and
+17 private tests with 1,002/1,598 Lean approvals.
+
+The mounted replay matched all 1,421 stock calls. The binding
+observed 21 journal snapshots at twelve widths from 0 to 38 words.
+The unmodified install_after_commit_allocates_nothing passed 1/1,
+including its allocation detector control. Twelve targeted journal
+mutations were detected. The new reservation restoration seed was
+initially given the existing publication rollback seed's name.
+The table now lists both independently.
+
+## Seeing an earlier result while a refresh is pending
+
+I used the eight resources from the single-source delivery test and
+checked all four name lookups before and after the first response.
+The variants deliver seven, deliver zero and fail. A further six traces
+take a result through a second request. They exercise retained values,
+negative zero, empty and multibyte text with an embedded NUL, a boolean
+and a list. A comparison request from K defers borrowing the stand-in
+until it matters. Numeric comparisons use IEEE equality. A private case
+separates signed zero and NaN from bitwise equality, checks equal-length
+unequal text and refuses a malformed split. The Rust adapter supplies
+structural equality for the list. The Rust trace now has 1,648 calls
+in 43 traces. Including 18 private tests, all 61 passed on all three
+arms, with 1,046/1,667 sites certified.
+
+The mounted adapter matched all 1,648 calls, including the 164 name
+queries and 56 visibility decisions. The original single-reader
+delivery test also passed with the adapter installed.
+
+## Page tail and failure visibility
+
+The oracle extracts FEED from page_tests.rs. The test mounts both
+failure-message readers and a mutation declaration. In seven states
+it delivers a first page, requests another page, fails that request,
+refreshes the head, fails the refresh and initiates a save. Rust's
+snapshot, failure list, resource tail and mutation views supply the
+answers. The tail failure appears in the list and stays out of the
+head snapshot. The private test covers all 32 input combinations,
+no mount and invalid bits. The replay matched 1,774 operations in
+44 traces plus 19 private cases, with 1,065 of 1,696 sites certified.
+
+The isolated focused command confirmed 63/63 cases and all 82
+portable vectors. All six failure-selection seeds and the seven
+visibility seeds were caught. Both journal rollback edits were
+detected separately. The first mounted build reported an unexpected
+closing delimiter at generated hooks.rs:906. The script had stopped
+inside a match arm that contained the same constructor as the result.
+It now matches the complete first line of the returned tuple and
+its pending field.
+
+## Rescheduling live completions
+
+The probe extracts the original phase-changing contract from
+state/timers.rs. Its first timer fires late at 1,950 ms, increments
+phase and rekeys the timer. The deadline must remain 2,950 ms after
+completion. The other four contracts use a fixed period, a virtual
+frame, a one-shot and an inactive gate. Each trace queries completion
+at four sample pairs and tries two nonexistent timer indices and
+three other kinds of due work. The original book still schedules polls.
+The private test covers poll delegation, absent mounts and rejected
+metadata. The clocks source supplies the deadline logic, with
+base_floor from the unchanged integral helper in snapshot 005.
+The 49 traces contain 1,824 calls. Together with 20 private cases
+they passed 69/69 with 1,111 of 1,761 sites approved, plus 87 portable
+vectors. Including the base integral helper made the old overload
+mutation ambiguous. The seed now identifies the original row arity
+branch and was caught again.
+
+## Joint timer and session overlay
+
+Use the clocks group's timer adapter before the original Rust test
+module. The temporary source points to the session FFI and the session
+change-key store. The clocks slot words are authoritative. Completion
+sets word 3 and projects the public timer view from those words.
+All 1,824 mounted operations matched, including 45 logged decisions,
+18 numeric actions and 31 stores. The three original timer tests passed
+unchanged. The full clock source raised the trace count to 1,154
+approved and 668 residual sites. All 69 traces and private tests passed,
+as did all 87 portable vectors.
+
+## Mounted node selection
+
+The stock display-first fixture publishes a static button, a hidden
+text role and one press handler. The each and when fixtures expose
+four named compact rows. They have authored node ids and visible text
+roles but neither an occurrence nor a static site. Asking for a new
+generation of each slot gives five additional misses. The first
+harvester attempted to index Rows directly and rustc returned E0608.
+The pinned API uses get. All fixtures now use that method.
+
+Three new traces and three private checks cover selection, inherited
+live text, repeated events, u32 limits and invalid spans. Replay
+matched 1,907 operations in 52 traces plus 23 private cases. Lean
+approved 1,210 of 1,897 sites. The native harness compared all 50
+site queries, 10 role queries and 20 handler queries in order. All
+nine new seeds and eight preceding write-site seeds were detected.
+The original regions tests passed 34/34 and events passed 3/3.
+
+## Event payload boundaries
+
+The compiler rejected a bare press binding to an action expecting
+arguments (analyze-handler-arity). The fixture now binds every argument
+to the existing root and varies the plan handler's argument span from
+zero to the full length. The handler table is a Vec, so the first
+to_mut attempt gave E0599 and direct indexing works. For each of five
+parameter counts and each bound prefix, the real Rust session reports
+the accepted count through success or ActionError::Arity. The fixture
+checks the final string, changed root count and sampled clock, including
+restoration to zero after rejection.
+
+Portable admission correctly refused handlers.event.pointerdown.
+Selecting AppKit only in exact-core-plan produced E0599 in turns.rs
+because CoreSession::remeasure_text is host-specific. The harness
+now builds the workspace with exact_host_appkit for that pass. It
+keeps 60 portable and 45 pointer deliveries separate. The 105 launches
+and deliveries bring the total to 2,117 operations. The 157 traces
+and 24 private tests passed all three arms on 9d7587d8. All eight
+targeted payload mutations were caught. No admission rule was changed.
+
+## Canonical slots, modal frames and timers
+
+At 9d7587d8 the replay compared 2,217 operations in 161 traces against
+the unmodified session. All 187 tests passed on native and wasm32,
+including 26 private cases. The native adapter reproduced the complete
+harvest, SHA-256 84a5ae5e7f86ea0b499a19f4d412571096baa8b38c26c5254f6cc7733c0a8c5c.
+Its 34 header calls and 26 mounted tail calls agree on byte lengths,
+work increments and opaque markers. The eight option combinations
+cover an empty application, a mounted root, mixed values and routing.
+The two additional timer fixtures include an empty modal name, a long
+name with embedded NULs, reordered names and five or six armed timers.
+Private cases cover short spans and raw NaN payloads. All 12 header
+and eight tail mutations were rejected by three-arm replay.
+
+The adapter converts plan values to loaned bytes, then K emits each
+slot in order and omits the router. No fixed output size is required.
+The replay deliberately takes 56 bytes per page. The native bridge
+grows a caller buffer on demand using the returned total. The test
+count for the portable projection comes from launch and bounds
+operations in vectors.tsv, now 199. The earlier 87 was stale.
+
+## Router and visit map
+
+The router case adds a second tab, a nested launch with a fragment
+and optional raw epochs. The adapter passes the validated router and
+its text to K and reconstructs the public map by enumerating the
+returned ids. K assigns ranks by first appearance. A private case
+forces three visits into the same hash bucket, including a repeated
+u64::MAX and a page offset of one. All 12 router mutations failed
+three-arm replay. Native and wasm32 passed 189/189. The mounted
+adapter matched 2,356 operations including 42 route sections with
+SHA-256 5fc0c1e1c2ef30af45623523f464bfbf9503c434431b048e4f4876b76831f470.
+The unmodified routes and state test binaries passed 5/5 and 2/2.
+
+## Scene preorder
+
+A dedicated owner arena holds the traversal stack. Each reply selects
+the next slot and its generation. On a peek, the cursor and stack stay
+put. Otherwise K emits the record, charges the visit and replaces the
+top with the children in reverse order. A reserve failure leaves the
+stack intact. An empty root list resets the stack. The host provides
+the requested reader row and site, a text loan and the stored order.
+The Rust output provided all depths, site ids and byte records. Three
+traces visit 25 rows across nested columns, repeated rows, a flat plan
+and a stale generation between two visits to the same root. The
+adapter matched 2,395 operations, SHA-256
+a2509788c55cbf4cb82ffbd381f37a49b91790b27b4f171c82975671bb39a98d.
+All eleven targeted mutations failed. The complete session replay
+passed 193/193 on each target.
+
+## Data graph cells
+
+The adapter lends the existing plan Value encoding for resource
+and mutation cells. K reads the Bool and Option tags directly and
+charges one unit per declaration. Resource tests vary the cached
+flag at launch, after success or failure and through refresh.
+The cases include page failures, a pending write and an eight-reader
+batch spanning several byte pages. The private checks distinguish
+absent and empty books and cover a present failure value.
+The reference harness records only the graph prefix of a present
+book. It leaves the dependency's own storage and ticket encoding
+to exact-core-data. All 10 data mutations failed three-arm replay.
+The older raw-epoch seed now selects the router expression explicitly
+and was also detected again. The overlay matched 2,748 operations,
+SHA-256 f94f8a1fb5dd1bd8cdf0acd903a56d8594eb3a8b81547110116c02a74da4f347.
+
+## Component contexts
+
+The reference harness compiles the original private method from
+state/hooks.rs over the pinned plan and core. The first attempt
+also copied the overlay body and failed with E0609 for the absent
+port field. The adapter now exposes the method in the disposable
+tree so the test actually calls the K implementation. Eight addresses
+come from display-length-nested.contract. Three more addresses are
+read both directly and by failure_read_target after a failed resource
+request. The latter calls test the actual private dispatch path.
+All 14 adapter queries agreed with Rust. Across all 2,764 calls the
+harvest hash is 815c423728b607de28d7c01d39dc7e85206c319a64859b26fd2b930250d29cb7.
+The K private test adds nested pops, invalid identities, integer
+limits and pagination. All nine targeted seeds failed. The first
+build needed parentheses around the shifted tag before comparison.
+
+## Failure observer
+
+The harness takes the four page expressions directly from
+a_visible_failure_read_must_match_the_failed_end_of_the_feed.
+It adds a mutation pending flag, failed flag and optional failure
+message. A failed next page, a failed head refresh and a failed
+mutation exercise each expression. Only the matching two expressions
+observe each failure. The observer retains an earlier hit across
+subsequent reads and compares the entire index, including high bits.
+The 21 K events matched in order including inputs and outputs. All
+nine targeted faults failed replay. The mounted vector stream matched
+2,800 stock operations with SHA-256
+d637e9c973d6c6d77cb59efb54f6db743d723c669fce74013d3d942db7fbf40f.
+The evaluator still supplies the values and the actual sequence
+of calls. K decides whether the sequence observes a given target.

@@ -9,6 +9,8 @@ reference = Path(os.environ["RUST_TREE"])
 copy = Path.cwd()/'integrated'
 shutil.copytree(reference, copy, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
 src = copy/'game/core/src'
+shutil.copyfile(here.parent/'limits.rs',src.parent/'examples/schema_limits.rs')
+
 with (src/'lib.rs').open('a') as f:
     f.write("""
 #[allow(unsafe_code, unused_imports, dead_code)]
@@ -22,7 +24,17 @@ mod gc {
 def replace(text, signature, body, indent=4):
     begin = text.index('{', text.index(signature))+1
     end = text.index('\n'+' '*indent+'}',begin)
+    # Negative control only. Keep the original read body so the probe can
+    # return the correct Rust answer without going through the K library.
+    if signature == 'pub fn read_rows(':
+        original = text[begin:end]
+        body = '        if std::env::var_os("SCHEMA_TEST_SKIP_ROWS").is_some() {'+original+'\n        } else {\n'+body+'\n        }'
     return text[:begin]+'\n'+body+text[end:]
+
+# Export the type's actual row offset without duplicating over-alignment
+# rules or exposing the private table implementation to the adapter.
+with (copy/'game/store/src/page.rs').open('a') as f:
+    f.write("\nimpl Kind { pub fn schema_page_offset(&self) -> u64 { self.offset as u64 } }\n")
 
 path = src/'registry.rs'
 r = path.read_text().replace('pub(crate) struct Schema {','pub(crate) struct Schema {\n    wire: WireLists,')

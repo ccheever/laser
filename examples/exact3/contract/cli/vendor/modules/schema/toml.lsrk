@@ -105,12 +105,71 @@ fn ms_t_atom_error(s: Slice[u8], start, at, end: u32, edit width: u32) -> i32:
 		if bt_fraction(s: v, start: 0)==0 and (ms_char(s: v, i: 0, c: 101)<v.len or ms_char(s: v, i: 0, c: 69)<v.len): return 27
 	return 2
 
+// Recover the lexical context of a failure without consulting a partial
+// event tape. Delimiters in a quoted string or a comment are data.
+fn ms_t_context(s: Slice[u8], at: u32) -> i32:
+	facets no_gc, fuel
+	var stack: FixedArray[u8,80]=fixed_new()
+	var depth: u32=0
+	var q: u8=0
+	var multi=false
+	var header=false
+	var prev: u8=0
+	var p: u32=0
+	while p<at:
+		let c=s[p]
+		p+=1
+		if q!=0:
+			if q==34 and c==92 and p<at:
+				p+=1
+			else if c==q:
+				if not multi: q=0
+				else if at-p>=2 and s[p]==q and s[p+1]==q:
+					p+=2
+					q=0
+			continue
+		if bt_ws(c) or bt_line(c): continue
+		if c==35:
+			p=ms_char(s: s.take(at), i: p, c: 10)
+			continue
+		if c==34 or c==39:
+			q=c
+			multi=at-p>=2 and s[p]==q and s[p+1]==q
+			if multi: p+=2
+		else if c==91 or c==123:
+			if depth==80: return 75
+			if depth==0: header=c==91 and prev!=61
+			stack[depth]=c
+			depth+=1
+		else if depth!=0 and (c==93 or c==125):
+			depth-=1
+		prev=c
+	if q!=0:
+		if at==s.len and multi:
+			if q==34: return 33
+			return 34
+		if at<s.len and bt_control(s[at]) and s[at]!=10 and not (s[at]==13 and at+1<s.len and s[at+1]==10):
+			if q==39: return 77
+			return 76
+		return 0
+	if at==s.len and depth>0 and not header:
+		if stack[depth-1]==91: return 9
+		if prev!=61: return 38
+	if at<s.len and depth>0:
+		if depth==80 and (s[at]==91 or s[at]==123): return 75
+		if prev!=44 and prev!=61 and prev!=123 and prev!=91:
+			if stack[depth-1]==123 and bt_atom(s[at]): return 78
+			if stack[depth-1]==91 and (ms_digit(s[at]) or s[at]==34 or s[at]==39): return 59
+	return 0
+
 fn ms_t_diagnose(s: Slice[u8], at: u32, edit width: u32) -> i32:
 	facets no_gc, fuel
+	let context=ms_t_context(s:, at:)
+	if context!=0: return context
 	let start=bt_space(s:, start: ms_t_line_start(s:, at:))
 	let end=ms_char(s:, i: start, c: 10)
 	if start<s.len and s[start]==91:
-		if at<end: return ms_t_key_error(s:, at:, end:, edit width:)
+		if at<end and s[at]!=13: return ms_t_key_error(s:, at:, end:, edit width:)
 		if s.len-start>=2 and s[start+1]==91:
 			if at>start and s[at-1]==93: return 35
 			return 3
@@ -228,6 +287,13 @@ fn ms_t_events(s: Slice[u8], edit tape: Slice[u32], edit work: Slice[u8], edit d
 			let end=bt_scalar_end(s:, start: at)
 			tape[p]=ms_t_wide(v: s.tail(at).take(end-at), edit digits: digits.as_mut_slice())
 			tape[p+6]=end
+			if tape[p]==15:
+				// Classification proved the magnitude fits u64.
+				var value: u64=0
+				for j in 0..<39:
+					value=value*%10+as_u64(digits[j]-48)
+				tape[p+8]=as_u32(value&4294967295)
+				tape[p+9]=as_u32(value>>32)
 		p+=13
 	return result
 
@@ -241,7 +307,14 @@ fn ms_t_extension(s: Slice[u8], at, width: u32, edit tape: Slice[u32], edit work
 	let used=ms_t_events(s: s.take(prefix), edit tape:, edit work:, edit dst:)
 	if used==bt_full: return -1
 	if used<0: return 4
-	let child=base_toml_get(events: tape.take(as_u32(used)), text: work, parent: 0, key: s.tail(at).take(width))
+	// A table can be reopened after a child allocated its implicit
+	// parent. Select by header offset rather than event allocation order.
+	var parent: u32=0
+	var cursor: u32=13
+	while cursor<as_u32(used):
+		if tape[cursor]==1 and tape[cursor+5]>=tape[parent+5]: parent=cursor
+		cursor+=13
+	let child=base_toml_get(events: tape.take(as_u32(used)), text: work, parent:, key: s.tail(at).take(width))
 	if child==0: return 4
 	let k=tape[child]
 	if k>=15: return 67

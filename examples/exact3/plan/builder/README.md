@@ -55,5 +55,62 @@ keys and values. The range of arm IDs returned by region is contiguous.
 Handler argument and look binding ranges select the input arenas and
 are rebased on append. set_looks preserves order among equal states.
 
-The differential harness has 871 lines of Rust, Python and K and a
+The differential harness has 1,125 lines of Rust, Python and K and a
 five-line launcher. Generated ABI bindings are scratch outputs.
+
+## Persistent session
+
+The integration gate replaces the scratch builder module, including
+its HashMaps, with an owner session. The Rust forwarders reuse only
+the public signatures. The K argument projections receive primitive
+arrays, string spans, values and completed bodies. Rust caches an
+immutable projection while a caller holds plan(). Each subsequent
+edit drops that projection. The owner supplies the arena sizes for
+validation, resolves pending values and decides whether to publish.
+
+The negative build inserts an early return in each of 94 generated
+session bindings in turn. Its unchanged scenario must still reproduce
+the stock bytes before the negative cases run. The adapter templates
+and generator have 690 lines, excluding generated methods and ABI.
+
+At 0c2125d90 all 22 three-arm tests passed and the eight targeted
+K edits failed. The persistent session build approved 2,258 of
+3,570 sites. All 94 omissions were detected. Debug exposes the plan
+and omits the original private index state. That revision collapsed an invalid
+optional ID with all bits set into absence.
+
+plan_builder_default creates a blank candidate without generic
+stacks. PlanConstruction.blank dispatches that entry. Tests cover a
+nested list, zero stacks, slot flags before edits and failures at row
+and buffer boundaries. The hash bucket now combines both halves of
+a key. This avoids placing every list maximum for one element type
+into a single chain. The bound helper added in 6086cb15f has a
+separate test for overflow of the cell count.
+
+## Invalid optional IDs
+
+In a candidate, an explicit all-ones ID and an absent option both
+have a low word of PLAN_NONE. The former carries a one in the high
+word of its owned cell. The wire format is unchanged. The owner
+preserves the flag during relocation and snapshots. On resume it
+restores the flag from the same presence vector used by the codec.
+The first four positions belong to the header. Each further position
+corresponds to one optional field in table order, then row order,
+then declaration order. The regular validator rejects the invalid ID
+at the original field. Only a validated plan can be published.
+
+When constructing a typed row with a present all-ones ID, call
+plan_builder_present with its table, row and field after append.
+plan_builder_finish_present accepts the four header presence bits.
+Use plan_builder_finish for wire inputs without those bits. The font
+stack argument reserves bit eight of the low word for family presence.
+Type lookup distinguishes a marked element from a missing one even
+when the low IDs and all other key fields agree.
+
+At d9c44a719 the complete session replay passed on 9d7587d8. All 23
+three-arm tests passed and the eleven targeted edits failed. The
+persistent session approved 2,289 of 3,611 sites with 1,322 checks
+remaining. The 94 binding omissions were detected. Both stock and
+substituted runs passed the same 164 tests with three ignored. Nine
+publications were observed in the substituted suite and one in the
+18 dependent tests. Debug still omits the private indices.

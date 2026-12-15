@@ -1,30 +1,129 @@
 # Layout corpus lead report
 
-The coordinator assigned the remaining open groups to the lead, one at
-a time in dependency order. Frames, inline and styles have differential
-coverage. Remaining groups will be taken after the preceding merge and
-root check. The upstream corpus failure prevents rung 3.
+The lead has taken thirteen groups in dependency order. Three remain open.
+The pinned corpus fails the paragraph checks in stock Rust and with K.
+That failure prevents rung 3. The tables below track the highest passing
+evidence for each file.
 The record declarations were frozen in 5f1f9f83f before the plan in
 2ef4aadb8. No published path has moved.
 
-| Highest rung | Files | Rust lines | Scope |
-|---|---:|---:|---|
-| 0 | 83 | 25,033 | 76 sources and 7 test files pending |
-| 1 | 0 | 0 | No files held at build only |
-| 2 | 19 | 4,909 | 4 frames, 2 styles and 13 inline, including 7 partial files |
-| 3 or 4 | 0 | 0 | No integrated or independent-review credit |
-| Total | 102 | 29,942 | Every path assigned once |
+| Highest rung | Files | Rust lines |
+|---|---:|---:|
+| 0 | 16 | 4,119 |
+| 1 | 0 | 0 |
+| 2 | 86 | 25,823 |
+| 3 | 0 | 0 |
+| 4 | 0 | 0 |
+| Total | 102 | 29,942 |
 
-The 12 complete implementations cover 1,971 source lines. Seven partial
-files contain 2,938 lines. See coverage.csv, styles/coverage.csv and
-inline/coverage.csv. The lead
-vendors the needed layout/api and base 006 files unchanged. The local
-overflow projection remains until the styles writer supplies computed
-style. The combined check runs each landed group and a joined native
-and Wasm build. It exercises 28 shared records with 159 fields in a
-separate sibling-import probe.
+Coverage by status includes 17 complete (3,838 lines), 68 partial (21,698 lines), 1 replayed (287 lines), 16 untouched (4,119 lines).
 
-## Styles and generated readers
+Each source or test appears in one group only. The root coverage table
+contains frames. Every other table is under the named directory. Rung 2
+on a partial row applies to the described behavior only.
+
+## Group results
+
+### Flex and drawn paragraphs
+
+The 7,153 recorded rows yield 843 passing checks on each K build and
+Wasm. Native comparisons cover 6,198 templates and 20 offline tests.
+All 43 sweep omissions, three tree omissions and three draw omissions
+were detected. All seven separate faults and all terminal-bound mutations
+were refused. Paragraph generation matched 492,973 successful results,
+289,724 underflows, 132,524 unclosed stacks and 84,779 invalid modes.
+The stored comparison covers 29,125 paragraphs and 19,408 flex draws.
+The ignored solver-removal tests have a separate command in
+[flex/research.md](flex/research.md).
+
+### Grid
+
+K published 382 grid trees and calculated rectangle-only alignment for
+448 rounding cases. The harness ran 490 tests on each build and Wasm,
+compared 4,538 ordered entries, ran 15 active Rust tests and rejected
+all 34 bypasses. See [grid research](grid/research.md) for which templates
+remain in Rust.
+
+### Columns
+
+The K column generators selected 53 parameter sweeps and built 300
+complete trees in ten families. All 368 replay tests, 28 original offline
+release cases and the comparison of 1,530 ordered entries passed.
+All 63 adapter bypasses were refused. See [column research](columns/research.md)
+for the remaining Rust templates and the difference between loop inputs
+and published trees.
+
+### Blocks
+
+The offline harness compared 1,810 entries and ran 42 original release
+test bodies. K publishes 102 of the trees directly. It also selects
+writing modes and handles special calculated displacements. The test
+rejects a bypass of each of 31 parameter generators. Most typed control
+templates still use Rust. See [block research](blocks/research.md).
+
+### Controls
+
+K produced identical pages and counts for 3,746 controls, including
+13,326 measured boxes. All six active tests in the controls group passed.
+The million JSON values included 378,105 invalid units and 197,632 rows
+with the wrong arity. The browser process and solver remain host operations.
+See [control research](controls/research.md).
+
+### Ledger
+
+K reproduced all three shape renderings across 19,000 seeds and the
+ordered candidate lists for 405 documents. Of a million generated floor
+inputs, 438,970 were accepted and 561,030 were refused. All command,
+line comparison, row and UTF-8 results matched. Rust still drives live
+reduction and retains the representative HTML parser and outcome summary.
+See [ledger research](ledger/research.md) for the full split.
+
+### Computed values
+
+All 644 replay checks passed on the three test arms. The native
+differential compares a million inputs each for agreement, browser rows,
+repetition, percentage and border formatting, plus a million suffix probes.
+Of the repeat inputs, 176,421 triggered matching panics. The supplementary
+sample refused 11 of 12 changes. The signed conversion survivor only sees
+widened u32 indices. Live observations and typed engine reads are partial.
+
+### Captures
+
+The native differential checked 19,000 document digests, 9,500 development
+frame sequences and 952 sample rotations. One million inputs each covered
+stored frame fields, browser JSON, digest validation and pairs of stamped
+files. All six offline capture tests passed against the adapter. The
+seventh case calls the pinned browser. K decodes the frame itself. The
+outer message, file and child operations still use Rust. The supplemental
+sample refused 15 of 16 mutations. The unchanged-behavior case is listed
+in mutation-survivors.tsv.
+
+### Engine
+
+The recorder collected 892 projections, 105 calls to recover omitted line
+ranges and 96 direct checks of direction, rounding, axis extent, controls
+and source characters. The native adapter runs all nine original engine
+cases. The million-input checks for both control scanning and matching
+include 71,424 malformed byte strings. All seven metrics are compared
+by bit pattern for 65,536 sizes. The projected frame buffer and credit
+state are K-owned. The live job and emitting tree still use Rust. See
+[engine research](engine/research.md) for the split.
+
+### Generator
+
+All 19,000 seeded documents across 19 families agree with the reference,
+including property order, track and text bytes, child depths, strata and
+refusal keys. The root adapter replaces generate(seed). The generator's own
+test compares the reconstructed Node as well as the output tape and rejects a
+bypass. The ledger still provides the shape strings used for variety.
+The combined check on 42466c26f passed both joined builds (43 sources),
+all three additional group scripts and all frame checks except the
+stock and integrated paragraph failures. It returned 3. The supplementary
+sample now rejects 44 of 45 mutations, with one equivalent result on
+the unused return from the legacy builder.
+See generator/coverage.csv and generator/evidence.json.
+
+### Styles and generated readers
 
 The first three groups now cover HTML, CSS, frame comparisons and inline
 production. K matches Rust on 57,000 renderings of the 19,000 seeds and
@@ -38,7 +137,7 @@ containing just the expected name. The combined gate on 0dfda1d9f returned 3 for
 All 33 portable sources linked on both targets. The extra styles cases
 then brought the separate suite to 556 passing tests and 11 faults refused.
 
-## Earlier frames and inline evidence
+### Earlier frames and inline evidence
 
 * Native and Wasm portable builds each had 636 of 1,038 sites approved
   by Lean, leaving 402 checks. The native measurement owner had 9 of 21
@@ -88,15 +187,9 @@ development, sharing a Cargo target with the recorder caused 174 spurious
 failures. The gate now rejects the recorder in either suite. The corrected
 run is the one in evidence.json.
 
-The repository check passed all four stages, including the 22 caps tests.
-The previous combined run finished the builds but returned 1 when an
-edit to the active launcher broke the shell read position. The full
-gate ran again from d79cc5ffb with the scripts fixed in place. It returned
-3 for the original corpus failures. The inline check returned 0, both
-joined targets passed and combined.json recorded no integration errors.
-The coordinator branch was unchanged at the 04:31 merge. No other
-corpus group directory, active group lane or outstanding note was visible
-at handoff.
+The numbers in the earlier frames and inline section refer to the first
+two-group builds. The newest complete combined result is recorded in
+combined.json. The next full run includes every group at its commit.
 
 ## Blockers
 
@@ -110,17 +203,16 @@ at handoff.
 2. The live probe reports `error: Set EXACT_CORPUS_CHROME to the pinned browser`.
    No browser was installed. Stored digests and local child traces do not
    establish live Chrome parity.
-3. Thirteen groups remain. Captures and engine still supply Rust frame
-   parsing and seeded reads. The live external layout job, solver and style trees still use
-   Rust. This limits inline.rs, paragraph_edges.rs, seeds.rs,
-   paragraph_runs.rs and text_properties.rs. Keep the inline reservation
-   at lead until those dependencies and the live checks are resolved.
+3. The integrated adapter retains the external job and solver, typed
+   style lowering, parts of the control templates, host file and child
+   operations and some ledger and observation code. The group tables
+   name the residual behavior per file. The lane blocker log gives
+   reproducers for the missing dependencies and live tests.
 
 ## Performance
 
-Median time per 12,000 comparisons on a loaded machine was 8.40 ms
-for stock Rust, 12.77 ms for the repeat control, 64.54 ms through the K
-ABI and 112.22 ms including adapter packing. Median process peaks were
-about 2.2 to 2.3 MB. Both the spread and the included input layouts
-matter. See bench.json for the nine raw paired blocks and research.md
-for interpretation. Keep shipping Rust.
+Median time per 12,000 comparisons on a loaded machine was 11.84 ms
+for stock Rust, 10.20 ms for the repeat control, 74.00 ms through the K
+ABI and 103.55 ms including adapter packing. See bench.json for the
+nine paired blocks and research.md for process peaks and timing spread.
+Keep shipping Rust.

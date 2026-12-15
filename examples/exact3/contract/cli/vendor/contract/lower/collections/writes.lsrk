@@ -18,13 +18,27 @@ pub fn cl_col_arguments(op, fields, key: u32, args: Slice[u32], edit dst: Slice[
   if op==2:
     if args.len==0: return 5
     start=1
-    dst[3+(fields*3)]=key
   for i in start..<args.len:
     if op==2 and not cl_col_work(edit work:, slot: 3, amount: 1): return 5
     let field=args[i]
     if field<fields: dst[3+field]=i
+  return cl_col_pack(op:, fields:, key:, edit dst:, edit work:)
+
+// Continue from the named index. The test-only adverse traversal also
+// enters here, with a plane it actually filled by rescanning the arguments.
+@export_abi
+pub fn cl_col_pack(op, fields, key: u32, edit dst: Slice[u32], edit work: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if op>2 or fields==0 or fields>65536 or key>=fields: return 5
+  if dst.len<3+(fields*4): return 2
+  dst[0]=0
+  dst[1]=0
+  dst[2]=0
   var n: u32=0
-  var packed=start
+  var packed: u32=0
+  if op==2:
+    packed=1
+    dst[3+(fields*3)]=key
   for i in 0..<fields:
     if i==key and op==0: continue
     if not cl_col_work(edit work:, slot: 3, amount: 1): return 5
@@ -76,28 +90,77 @@ fn cl_col_same_draft(cache, numbers: Slice[u32], p: u32) -> bool:
     if numbers[i]!=cache[p+i]: return false
   return true
 
-// Cache entries are length, type ID, and the key-first field sequence.
-// On a miss append the proposed new ID and tell the builder to materialize
-// that shape. Discard the unpublished suffix if the builder fails.
+// The flat arena retains stable type IDs and the complete ordered key.
+// The separate open-addressed index has [used words, count, ...offsets].
+// Zero is vacant because no entry starts at the arena's length word.
+fn cl_col_draft_hash(numbers: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var h: u32=2166136261
+  for i in 0..<numbers.len:
+    h=(h^numbers[i])*%16777619
+  return h^(h>>16)
+
+fn cl_col_reindex(cache: Slice[u32], edit index: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  let used=cache[0]
+  let size=index.len-2
+  for i in 0..<index.len:
+    index[i]=0
+  var p: u32=1
+  while p<=used:
+    let n=cache[p]
+    if p==used or n>used-p-1: return 0xffffffffffffffff
+    if n==0: return 0xffffffffffffffff
+    if index[1]>=size/2: return 0xfffffffffffffffe
+    let end=p+2+n
+    let range=cache.take(end)
+    var slot=cl_col_draft_hash(numbers: range.tail(p+2))%size
+    while index[2+slot]!=0:
+      slot+=1
+      if slot==size: slot=0
+    index[2+slot]=p
+    index[1]+=1
+    p=end
+  index[0]=used
+  return 0
+
+// A miss publishes the proposed ID and asks the builder for that shape.
+// On an index growth request retry with a fresh zeroed, doubled index.
+// Rebuild only on growth. The caller discards the job on builder failure.
 @export_abi
-pub fn cl_col_draft(numbers: Slice[u32], next: u32, edit cache: Slice[u32]) -> u64:
+pub fn cl_col_draft(numbers: Slice[u32], next: u32, edit cache: Slice[u32], edit index: Slice[u32]) -> u64:
   facets no_gc, fuel
   if cache.len==0 or numbers.len==0: return 0xffffffffffffffff
   let used=cache[0]
-  if used>=cache.len: return 0xffffffffffffffff
-  var p: u32=1
-  while true:
-    if p>used: break
-    let n=cache[p]
-    if p==used or n>used-p-1: return 0xffffffffffffffff
-    if n==numbers.len and cl_col_same_draft(cache:, numbers:, p: p+2): return as_u64(cache[p+1])
-    p+=2+n
+  if used>=cache.len or index.len<4: return 0xffffffffffffffff
+  if index[0]!=used:
+    if index[0]!=0: return 0xffffffffffffffff
+    let status=cl_col_reindex(cache:, edit index:)
+    if status!=0: return status
+  let size=index.len-2
+  var slot=cl_col_draft_hash(numbers:)%size
+  var probes: u32=0
+  while index[2+slot]!=0:
+    if probes==size: return 0xffffffffffffffff
+    probes+=1
+    let found=index[2+slot]
+    if found>=used: return 0xffffffffffffffff
+    let n=cache[found]
+    if n==0 or n>used-found-1: return 0xffffffffffffffff
+    if n==numbers.len and cl_col_same_draft(cache:, numbers:, p: found+2): return as_u64(cache[found+1])
+    slot+=1
+    if slot==size: slot=0
+  let p=used+1
   if cache.len-p<2 or numbers.len>cache.len-p-2: return 0xffffffffffffffff
+  if index[1]>=size/2: return 0xfffffffffffffffe
   cache[p]=numbers.len
   cache[p+1]=next
   for i in 0..<numbers.len:
     cache[p+2+i]=numbers[i]
   cache[0]=used+2+numbers.len
+  index[2+slot]=p
+  index[0]=cache[0]
+  index[1]+=1
   return 0x100000000|as_u64(next)
 
 // Syntax places Set before Remove. The plan's wire ordinals are reversed.
@@ -119,3 +182,16 @@ pub fn cl_origin_write(state: Slice[u32], op, offset, arg_start, arg_length, pen
   site[8]=36
   if bind_id: site[8]=37
   return 0
+
+// Projection of the first argument and checked CollectionOp. Low word
+// selects constructor fields (1), set arguments (2), a scalar (3), or
+// a missing-constructor diagnostic (4). High word selects the keyless
+// declaration, the full shape or the set packing result respectively.
+@export_abi
+pub fn cl_col_input(op: u32, constructor: bool) -> u64:
+  if op==3: return 3
+  if op==2: return 0x300000002
+  if op>3: return 0xffffffffffffffff
+  if not constructor: return 4
+  if op==0: return 0x100000001
+  return 0x200000001

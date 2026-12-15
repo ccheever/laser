@@ -1,0 +1,413 @@
+// Each bit is an independent predicate. Script IDs 1..4 are the learned
+// Hebrew, Arabic, Devanagari and Hangul cascade domains.
+@export_abi
+pub fn ct_script(x: u32) -> u32:
+	if x>=0x591 and x<=0x5f4: return 1
+	if x==0x60c or x==0x61b or x==0x61f or (x>=0x621 and x<=0x669): return 2
+	if x>=0x900 and x<=0x97f: return 3
+	if x>=0xac00 and x<=0xd7a3: return 4
+	return 0
+
+@export_abi
+pub fn ct_char(x: u32) -> u32:
+	var flags: u32=0
+	let west=x>=0x2010 and x<=0x2027
+	if west: flags=flags|1
+	if ct_script(x)!=0 or (x>=0x600 and x<=0x6ff and x!=0x61c): flags=flags|2
+	if (x>=0x5d0 and x<=0x5ea) or (x>=0x621 and x<=0x64a) or (x>=0x904 and x<=0x939) or (x>=0x2600 and x<=0x27bf) or (x>=0x1f300 and x<=0x1f3fa) or (x>=0x1f400 and x<=0x1f9ff) or (x>=0x1fa70 and x<=0x1faff): flags=flags|4
+	if x==0x3001 or x==0x3002 or x==0x30fb or x==0xff0c or x==0xff0e: flags=flags|8
+	if (x>=0x2018 and x<=0x201f) or (x>=0x3000 and x<=0x303f) or (x>=0xff00 and x<=0xff65): flags=flags|16
+	if (x>=32 and x<=126) or x==0x200b or west: flags=flags|96
+	if (x>=0x964 and x<=0x965) or (x>=0x104a and x<=0x104b) or (x>=0x17d4 and x<=0x17da): flags=flags|32
+	if (x>=0x200c and x<=0x200d) or (x>=0xfe00 and x<=0xfe0f) or (x>=0xe0100 and x<=0xe01ef): flags=flags|128
+	return flags
+
+@export_abi
+pub fn ct_snap(x: f64) -> f32:
+	if x> -1.0e-9 and x<1.0e-9: return 0.0
+	return f64_to_f32(x)
+
+// Zero is an invalid or empty request. Bits 0..3 request a line,
+// isolation, RTL and single-scalar lookup. Upper bits hold the scalar.
+@export_abi
+pub fn ct_shape(text: Slice[u8], start, end, left, right, size, level: u32) -> u32:
+	facets fuel
+	if start>=end or base_validate(text)!=as_u64(text.len): return 0
+	let req=LaShapeRequest(paragraph: LaSpan(start: 0, count: text.len), shared: LaOptionalId(present: false, id: 0), target: LaRange(start:, end:), context: LaRange(start: left, end: right), font: LaFontInstance(index: 0, size_bits: size), features: 0, level: as_u8(level), script: 0, lang: 0)
+	if not la_shape_request_is_valid(req:, store: text): return 0
+	var result_flags: u32=1|((level&1)<<2)
+	if start==left and end==right:
+		result_flags=result_flags|2
+		let first=base_scalar(s: text, at: start)
+		if as_u32(first>>32)==end: result_flags=result_flags|8|(as_u32(first)<<4)
+	return result_flags
+
+@export_abi
+pub fn ct_monotone(edit clusters: Slice[u32], rtl: bool) -> u32:
+	facets fuel
+	for j in 1..<clusters.len:
+		var i=j
+		if not rtl: i=clusters.len-j
+		if rtl:
+			if clusters[i]>clusters[i-1]: clusters[i]=clusters[i-1]
+		else if clusters[i-1]>clusters[i]: clusters[i-1]=clusters[i]
+	return clusters.len
+
+// Each host run supplies (x, width) bit pairs. The second run starts at
+// the preceding start plus its measured width, even when tiny cancellation
+// differences in the advances were suppressed. Output appends the next
+// start and the single-clean flag after the (pen, advance) pairs.
+@export_abi
+pub fn ct_pens(width, start: f64, initial, rtl: bool, data: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if (data.len&1)!=0 or dst.len<data.len or dst.len-data.len<2: return false
+	let n=data.len/2
+	var first: u32=0
+	var moving=false
+	var sum_width: f64=0.0
+	for i in 0..<n:
+		let advance=f64_from_bits(data[i*2+1])
+		sum_width=sum_width+advance
+		if not moving and advance!=0.0:
+			moving=true
+			first=i
+	let diff=width-sum_width
+	var lead: f64=0.0
+	if diff>0.001 or diff< -0.001: lead=diff
+	var origin=start
+	if initial:
+		origin=0.0
+		if n>0: origin=f64_from_bits(data[first*2])-lead
+	var pen=origin
+	for i in 0..<n:
+		var extra: f64=0.0
+		if i==0: extra=lead
+		let dx=f64_from_bits(data[i*2+1])+extra
+		dst[i*2]=f64_to_bits(pen)
+		dst[i*2+1]=f64_to_bits(dx)
+		pen=pen+dx
+	dst[data.len]=f64_to_bits(origin+width)
+	dst[data.len+1]=as_u64(ct_yes(not rtl and diff>= -0.001 and diff<=0.001))
+	return true
+
+// Sort and merge byte ranges by (start,end) while retaining the host run
+// ordinal. A control with no glyph extends the preceding font.
+@export_abi
+pub fn ct_fallback(n: u32, requested: u64, edit runs: Slice[u64], edit ranges: Slice[u64]) -> u32:
+	facets fuel
+	if n==0: return 0
+	if runs.len%3!=0 or ranges.len<2 or ranges.len/2<runs.len/3: return 0xffffffff
+	for i in 1..<runs.len/3:
+		var p=i*3
+		while p>=3 and runs[p]<runs[p-3]:
+			for k in 0..<3:
+				let t=runs[p+k]
+				runs[p+k]=runs[p-3+k]
+				runs[p-3+k]=t
+			p=p-3
+	var used: u32=0
+	for i in 0..<runs.len/3:
+		let p=i*3
+		var left: u64=0
+		if i!=0: left=runs[p]>>32
+		var right=as_u64(n)
+		if p+3<runs.len: right=runs[p+3]>>32
+		let face=runs[p+1]
+		if used>0 and ranges[used*2-1]==face:
+			let prev=used*2-2
+			ranges[prev]=(ranges[prev]&0xffffffff00000000)|right
+		else if left<right:
+			ranges[used*2]=(left<<32)|right
+			ranges[used*2+1]=face
+			used=used+1
+	if used==0:
+		ranges[0]=as_u64(n)
+		ranges[1]=requested
+		return 1
+	return used
+
+@export_abi
+pub fn ct_boundaries(edit values: Slice[u32]) -> u32:
+	facets fuel
+	var n: u32=0
+	for i in 0..<values.len:
+		let x=values[i]
+		var j=n
+		while j>0 and values[j-1]>x: j=j-1
+		if j>0 and values[j-1]==x: continue
+		var k=n
+		while k>j:
+			values[k]=values[k-1]
+			k=k-1
+		values[j]=x
+		n=n+1
+	return n
+
+// A glyph row is cluster, id, binary32 advance. Only adjacent clusters
+// participate. Thai barriers admit a multi-glyph cluster on the left.
+fn ct_edge(text: Slice[u8], a, b, c: u32, g: Slice[u32], p, q: u32, cert: Slice[u64]) -> bool:
+	facets fuel
+	if a>=b or b>=c or c>text.len: return false
+	let scalar=base_scalar(s: text, at: b)
+	if as_u32(scalar>>32)!=c: return false
+	let x=as_u32(scalar)
+	let id=g[q+1]
+	if id>=65536: return false
+	if ct_thai(x):
+		var at=a
+		while at<b:
+			let next=base_scalar(s: text, at:)
+			let u=as_u32(next)
+			if not ((u>=0xe01 and u<=0xe3a) or (u>=0xe45 and u<=0xe4e)): return false
+			at=as_u32(next>>32)
+		if at!=b: return false
+		var i=p
+		while i<q:
+			if not (f32_from_bits(g[i+2])>=0.0): return false
+			i=i+3
+		return ct_proof(a: cert, op: 4, prev: 0, cur: id)!=0
+	if q-p!=3 or g[p+1]>=65536: return false
+	let prev=base_scalar(s: text, at: a)
+	if as_u32(prev>>32)!=b: return false
+	let y=as_u32(prev)
+	let other=g[p+1]
+	if x==32: return ct_neighbor(y) and ct_proof(a: cert, op: 1, prev: other, cur: id)!=0
+	if y==32: return ct_neighbor(x) and ct_proof(a: cert, op: 2, prev: other, cur: id)!=0
+	if y==45 and x!=45 and ct_neighbor(x): return ct_proof(a: cert, op: 3, prev: other, cur: id)!=0
+	return ct_cjk(x) and ct_cjk(y) and ct_proof(a: cert, op: 0, prev: 0, cur: other)!=0 and ct_proof(a: cert, op: 0, prev: 0, cur: id)!=0
+
+// Return (number of requested bounds, cluster count) or zero when
+// no boundary can be published. Re-enter after fulfilling the requests.
+@export_abi
+pub fn ct_ltr(text: Slice[u8], start, end: u32, g: Slice[u32], cert: Slice[u64], flags: Slice[u8], edit bits: Slice[u8], edit missing: Slice[u32]) -> u64:
+	facets fuel
+	if g.len%3!=0 or g.len/3>bits.len or g.len/3>missing.len: return 0
+	if cert.len<CT_SLOTS or (cert[6144]&4)==0 or end>text.len or base_validate(text)!=as_u64(text.len): return 0
+	var p: u32=0
+	var q: u32=0
+	var n: u32=0
+	var wanted: u32=0
+	var safe=false
+	while q<g.len:
+		let b=g[q]
+		var r=q+3
+		while r<g.len and g[r]==b: r=r+3
+		var c=end
+		if r<g.len: c=g[r]
+		bits[n]=1
+		if n>0 and r-q==3 and g[p]>=start and c<=end and ct_edge(text:, a: g[p], b:, c:, g:, p:, q:, cert:):
+			let id=g[q+1]
+			let flag=ct_bounds_query(flags:, gid: id)
+			if flag==0:
+				missing[wanted]=id
+				wanted=wanted+1
+			else if flag==1:
+				bits[n]=0
+				safe=true
+		p=q
+		q=r
+		n=n+1
+	if wanted>0:
+		let unique=ct_boundaries(edit values: missing.take_mut(wanted))
+		return (as_u64(unique)<<32)|as_u64(n)
+	if safe: return as_u64(n)
+	return 0
+
+// Each window lends its run descriptors in original order. The search
+// consumes whole runs in cursor order before considering LTR sub-ranges.
+// Rows: byte start/end, font, rtl, present, clean, sub-cursor, glyph span.
+@export_abi
+pub fn ct_window(text, needle: Slice[u8], rows, clusters: Slice[u32], cursor, font, size: u32, rtl, sub, same: bool, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if not same or (rtl and sub) or rows.len%10!=0 or dst.len<6 or needle.len==0: return false
+	let n=rows.len/10
+	for step in 0..<n:
+		var i=step
+		if not sub: i=(cursor%n+step)%n
+		let r=rows.tail(i*10)
+		if r[2]!=font or r[9]!=size or r[4]==0 or r[1]<r[0] or r[1]>text.len: continue
+		let s=text.tail(r[0]).take(r[1]-r[0])
+		if not sub:
+			if r[3]!=ct_yes(rtl) or s.len!=needle.len or not ct_equal_at(s:, at: 0, other: needle): continue
+			dst[0]=i
+			dst[1]=(i+1)%n
+			return true
+		if r[5]==0 or needle.len>=s.len or r[7]>r[8] or r[8]>clusters.len: continue
+		let offset=base_find(s:, needle:, start: r[6])
+		if offset<0: continue
+		let a=as_u32(offset)
+		let b=a+needle.len
+		var lo=r[7]
+		while lo<r[8] and clusters[lo]<a: lo=lo+1
+		var hi=lo
+		while hi<r[8] and clusters[hi]<b: hi=hi+1
+		if lo==hi: continue
+		dst[0]=i
+		dst[2]=a
+		dst[3]=b
+		dst[4]=lo-r[7]
+		dst[5]=hi-r[7]
+		return true
+	return false
+
+// Glyph triples are (cluster, id, x offset bits). A cut with a valid
+// structure returns the current character, plus the previous one.
+fn ct_cut(text: Slice[u8], g: Slice[u32], pos, index: u32, start: bool) -> u64:
+	facets fuel
+	if index==0 or index>=g.len/3 or pos>=text.len: return 0xffffffffffffffff
+	let i=index*3
+	if g[i]!=pos or g[i-3]>=pos or g[i-2]>65535 or g[i+1]>65535: return 0xffffffffffffffff
+	if i>=6 and g[i-6]==g[i-3]: return 0xffffffffffffffff
+	if i+3<g.len and g[i+3]==pos: return 0xffffffffffffffff
+	if start and f32_from_bits(g[i+2])!=0.0: return 0xffffffffffffffff
+	if not start and f32_from_bits(g[i-1])!=0.0: return 0xffffffffffffffff
+	let p=base_scalar(s: text, at: g[i-3])
+	let c=base_scalar(s: text, at: pos)
+	if as_u32(p>>32)!=pos or as_u32(c)==0xffffffff: return 0xffffffffffffffff
+	return (p<<32)|as_u64(as_u32(c))
+
+fn ct_cut_table(cert: Slice[u64], p, c, prev, cur: u32, start: bool) -> bool:
+	if c==32: return ct_proof(a: cert, op: 1, prev:, cur:)!=0 and ct_neighbor(p)
+	if p==32: return ct_proof(a: cert, op: 2, prev:, cur:)!=0 and ct_neighbor(c)
+	let left=ct_proof(a: cert, op: 0, prev: 0, cur: prev)!=0
+	let right=ct_proof(a: cert, op: 0, prev: 0, cur:)!=0
+	if ct_cjk(p) and ct_cjk(c): return left and right
+	if start and (ct_char(p)&8)!=0 and ct_cjk(c): return right
+	if not start and ct_cjk(p) and (ct_char(c)&8)!=0: return left
+	return false
+
+// 0 refuses, 1 accepts, 2 + gid requests an overhang measurement.
+// Validate both cuts before issuing even the first measurement.
+@export_abi
+pub fn ct_subslice(text: Slice[u8], g, range: Slice[u32], cert: Slice[u64], flags: Slice[u8]) -> u32:
+	facets fuel
+	if range.len<6 or g.len%3!=0 or cert.len<CT_SLOTS or (cert[6144]&4)==0: return 0
+	var pair: FixedArray[u64,2]=fixed_new()
+	for j in 0..<2:
+		let pos=range[2+j]
+		if (j==0 and pos==0) or (j==1 and pos==text.len): continue
+		pair[j]=ct_cut(text:, g:, pos:, index: range[4+j], start: j==0)
+		if pair[j]==0xffffffffffffffff: return 0
+	for j in 0..<2:
+		let pos=range[2+j]
+		if (j==0 and pos==0) or (j==1 and pos==text.len): continue
+		let i=range[4+j]*3
+		let c=as_u32(pair[j])
+		let cur=g[i+1]
+		if not ct_cut_table(cert:, p: as_u32(pair[j]>>32), c:, prev: g[i-2], cur:, start: j==0): return 0
+		if j==0 or (ct_char(c)&8)==0:
+			let q=ct_bounds_query(flags:, gid: cur)
+			if q==0: return cur+2
+			if q!=1: return 0
+	return 1
+
+// Sorted triples are (logical range, sized face, visual run ordinal).
+// A group may be cached only if it maps to one contiguous visual slice.
+// The caller consumes results in logical order. A rejected group still
+// advances the cursor past the raw runs that overlap its logical range.
+fn ct_before(text: Slice[u8], end: u32) -> u32:
+	facets fuel
+	var at=end-1
+	while at!=0 and (as_u32(text[at])&192)==128: at=at-1
+	return as_u32(base_scalar(s: text, at:))
+
+fn ct_outside(outer, inner: u32, rtl: bool) -> bool:
+	let flags=ct_char(outer)
+	if (ct_char(inner)&16)!=0: return false
+	if rtl: return (flags&64)!=0
+	return (flags&32)!=0 or (inner==32 and (flags&4)!=0)
+
+fn ct_context(text: Slice[u8], a, b: u32, rtl: bool) -> bool:
+	facets fuel
+	if b-a==1 and text[a]==32: return false
+	if rtl:
+		for i in a..<b:
+			if text[i]<128 and text[i]!=32: return false
+	if a>0 and not ct_outside(outer: ct_before(text:, end: a), inner: as_u32(base_scalar(s: text, at: a)), rtl:): return false
+	if b<text.len and not ct_outside(outer: as_u32(base_scalar(s: text, at: b)), inner: ct_before(text:, end: b), rtl:): return false
+	return true
+
+@export_abi
+pub fn ct_visual(text: Slice[u8], raw: Slice[u64], directions: Slice[u8], span, face: u64, edit state: Slice[u32]) -> bool:
+	facets fuel
+	let a=as_u32(span>>32)
+	let b=as_u32(span)
+	if state.len<4 or raw.len%3!=0 or a>=b or b>text.len: return false
+	if base_validate(text)!=as_u64(text.len): return false
+	var p=state[0]
+	while p<raw.len/3 and as_u32(raw[3*p])<=a: p=p+1
+	let first=p
+	var lo=directions.len
+	var hi: u32=0
+	var ok=true
+	while p<raw.len/3 and as_u32(raw[3*p]>>32)<b:
+		let i=3*p
+		let v=as_u32(raw[i+2])
+		if raw[i+1]!=face or as_u32(raw[i]>>32)<a or as_u32(raw[i])>b or v>=directions.len: ok=false
+		if v<lo: lo=v
+		if v>hi: hi=v
+		p=p+1
+	state[0]=p
+	if not ok or p==first or hi-lo+1!=p-first: return false
+	if p-first==1 and raw[3*first]!=span: return false
+	for i in lo..<hi:
+		if directions[i]!=directions[hi]: return false
+	let rtl=directions[lo]!=0
+	if not ct_context(text:, a:, b:, rtl:): return false
+	state[1]=lo
+	state[2]=hi
+	state[3]=ct_yes(rtl)
+	return true
+
+@export_abi
+pub fn ct_retention(bytes, windows: u32) -> u32:
+	if bytes>4096: return 0
+	if windows>=4: return 2
+	return 1
+
+@export_abi
+pub fn ct_train(text: Slice[u8], ranges: Slice[u64], requested: u64) -> bool:
+	facets fuel
+	if ranges.len%2!=0 or base_validate(text)!=as_u64(text.len): return false
+	var different=false
+	for i in 0..<ranges.len/2:
+		if ranges[2*i+1]!=requested: different=true
+	if not different: return false
+	var pos: u32=0
+	while pos<text.len:
+		let cp=base_scalar(s: text, at: pos)
+		if (ct_char(as_u32(cp))&128)!=0: return false
+		pos=as_u32(cp>>32)
+	return true
+
+// Session reset clears all seven caches, retaining immutable option
+// dictionaries. Level 256 is natural direction. Other levels address
+// two fast slots or a K-indexed extension table.
+@export_abi
+pub fn ct_reset_step(done: u32) -> u32:
+	if done>=7: return 0
+	return done+1
+
+@export_abi
+pub fn ct_option_slot(level: u32) -> u32:
+	if level==256: return 0
+	if level<2: return level+1
+	return 3
+
+// Bits 1,2,4 select fallback reuse, isolated and joint word lookups.
+// Bits 8,16 decide word or batch publication after shaping.
+@export_abi
+pub fn ct_route(flags: u32, text: Slice[u8], same, clean: bool) -> u32:
+	facets fuel
+	if (flags&2)==0: return 0
+	if (flags&8)!=0:
+		if (flags>>4)==32: return 0
+		return 1
+	var route: u32=3
+	if (flags&4)==0: route=7
+	if not same: return route
+	for i in 0..<text.len:
+		if text[i]==32:
+			if clean and (flags&4)==0: return route|16
+			return route
+	return route|8

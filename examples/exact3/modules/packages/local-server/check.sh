@@ -1,7 +1,12 @@
 #!/bin/bash
 set -eu
-if [ -z "${RUST_TREE:-}" ] && [ -n "${LANE_ROOT:-}" ]; then
-    export RUST_TREE="$LANE_ROOT/rust"
-fi
 cd "$(dirname "$0")"
-exec python3 -B oracle/run.py "$@"
+case "${1:-}" in
+    build|probe|replay|scan) unset RUST_TREE ;;
+    *) export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?set RUST_TREE or EXACT3_BASE}}" ;;
+esac
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$(mktemp -d)}"
+export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" CARGO_TERM_COLOR=never
+export PYTHONOPTIMIZE=0
+exec python3 -u -B oracle/run.py "$@"

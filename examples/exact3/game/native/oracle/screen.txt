@@ -1,0 +1,152 @@
+admit false false 2
+admit false true 2
+admit true false 1
+admit true true 0
+measured 0 1 2 false 0 false
+measured 0 1 2 true 0 true
+measured 0 1 2 true 23 false
+measured 0 1 2 true 11 false
+measured 2 4 3 false 0 false
+measured 2 4 3 true 0 false
+measured 2 4 3 true 23 true
+measured 2 4 3 true 11 false
+measured 2 4 0 false 0 false
+measured 2 4 0 true 0 false
+measured 2 4 0 true 23 false
+measured 2 4 0 true 11 false
+measured 2 0 3 false 0 false
+measured 2 0 3 true 0 false
+measured 2 0 3 true 23 false
+measured 2 0 3 true 11 false
+measured 4 4 3 false 0 false
+measured 4 4 3 true 0 false
+measured 4 4 3 true 23 false
+measured 4 4 3 true 11 false
+prepare false false false false false 0 0 1 11
+prepare false false false false true 0 0 1 11
+prepare false false false false false 2 0 1 11
+prepare false false false false true 2 0 1 11
+prepare false false false false false 0 1 1 11
+prepare false false false false true 0 1 1 11
+prepare false false false false false 2 1 1 11
+prepare false false false false true 2 1 1 11
+prepare false false false false false 0 2 1 11
+prepare false false false false true 0 2 1 11
+prepare false false false false false 2 2 1 11
+prepare false false false false true 2 2 1 11
+prepare false false false false false 0 3 1 11
+prepare false false false false true 0 3 1 11
+prepare false false false false false 2 3 1 11
+prepare false false false false true 2 3 1 11
+prepare false false true false false 0 0 1 11
+prepare false false true false true 0 0 1 11
+prepare false false true false false 2 0 1 11
+prepare false false true false true 2 0 1 11
+prepare false false true false false 0 1 1 11
+prepare false false true false true 0 1 1 11
+prepare false false true false false 2 1 1 11
+prepare false false true false true 2 1 1 11
+prepare false false true false false 0 2 1 11
+prepare false false true false true 0 2 1 11
+prepare false false true false false 2 2 1 11
+prepare false false true false true 2 2 1 11
+prepare false false true false false 0 3 1 11
+prepare false false true false true 0 3 1 11
+prepare false false true false false 2 3 1 11
+prepare false false true false true 2 3 1 11
+prepare false false false true false 0 0 1 12
+prepare false false false true true 0 0 1 12
+prepare false false false true false 2 0 1 12
+prepare false false false true true 2 0 1 12
+prepare false false false true false 0 1 1 12
+prepare false false false true true 0 1 1 12
+prepare false false false true false 2 1 1 12
+prepare false false false true true 2 1 1 12
+prepare false false false true false 0 2 1 12
+prepare false false false true true 0 2 1 12
+prepare false false false true false 2 2 1 12
+prepare false false false true true 2 2 1 12
+prepare false false false true false 0 3 1 12
+prepare false false false true true 0 3 1 12
+prepare false false false true false 2 3 1 12
+prepare false false false true true 2 3 1 12
+prepare false false true true false 0 0 1 12
+prepare false false true true true 0 0 1 12
+prepare false false true true false 2 0 1 12
+prepare false false true true true 2 0 1 12
+prepare false false true true false 0 1 1 12
+prepare false false true true true 0 1 1 12
+prepare false false true true false 2 1 1 12
+prepare false false true true true 2 1 1 12
+prepare false false true true false 0 2 1 12
+prepare false false true true true 0 2 1 12
+prepare false false true true false 2 2 1 12
+prepare false false true true true 2 2 1 12
+prepare false false true true false 0 3 1 12
+prepare false false true true true 0 3 1 12
+prepare false false true true false 2 3 1 12
+prepare false false true true true 2 3 1 12
+prepare false true false false false 1 0 134 12
+prepare false true false false true 0 0 13 10
+prepare false true false false false 2 0 13456 11
+prepare false true false false true 2 0 13 10
+prepare false true false false false 0 1 1346 10
+prepare false true false false true 0 1 13 10
+prepare false true false false false 2 1 13456 10
+prepare false true false false true 2 1 13 10
+prepare false true false false false 0 2 1346 14
+prepare false true false false true 0 2 13 10
+prepare false true false false false 2 2 13456 14
+prepare false true false false true 2 2 13 10
+prepare false true false false false 0 3 1346 13
+prepare false true false false true 0 3 13 10
+prepare false true false false false 2 3 13456 13
+prepare false true false false true 2 3 13 10
+prepare false true true false false 0 0 12346 11
+prepare false true true false true 0 0 123 10
+prepare false true true false false 2 0 123456 11
+prepare false true true false true 2 0 123 10
+prepare false true true false false 0 1 12346 10
+prepare false true true false true 0 1 123 10
+prepare false true true false false 2 1 123456 10
+prepare false true true false true 2 1 123 10
+prepare false true true false false 0 2 12346 14
+prepare false true true false true 0 2 123 10
+prepare false true true false false 2 2 123456 14
+prepare false true true false true 2 2 123 10
+prepare false true true false false 0 3 12346 13
+prepare false true true false true 0 3 123 10
+prepare false true true false false 2 3 123456 13
+prepare false true true false true 2 3 123 10
+prepare false true false true false 0 0 1346 11
+prepare false true false true true 0 0 13 10
+prepare false true false true false 2 0 13456 11
+prepare false true false true true 2 0 13 10
+prepare false true false true false 0 1 1346 10
+prepare false true false true true 0 1 13 10
+prepare false true false true false 2 1 13456 10
+prepare false true false true true 2 1 13 10
+prepare false true false true false 0 2 1346 14
+prepare false true false true true 0 2 13 10
+prepare false true false true false 2 2 13456 14
+prepare false true false true true 2 2 13 10
+prepare false true false true false 0 3 1346 13
+prepare false true false true true 0 3 13 10
+prepare false true false true false 2 3 13456 13
+prepare false true false true true 2 3 13 10
+prepare false true true true false 0 0 12346 11
+prepare false true true true true 0 0 123 10
+prepare false true true true false 2 0 123456 11
+prepare false true true true true 2 0 123 10
+prepare false true true true false 0 1 12346 10
+prepare false true true true true 0 1 123 10
+prepare false true true true false 2 1 123456 10
+prepare false true true true true 2 1 123 10
+prepare false true true true false 0 2 12346 14
+prepare false true true true true 0 2 123 10
+prepare false true true true false 2 2 123456 14
+prepare false true true true true 2 2 123 10
+prepare false true true true false 0 3 12346 13
+prepare false true true true true 0 3 123 10
+prepare false true true true false 2 3 123456 13
+prepare true true true true true 2 3 0 13

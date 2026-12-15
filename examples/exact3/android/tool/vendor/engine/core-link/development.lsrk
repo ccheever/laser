@@ -1,0 +1,21 @@
+// Source flags are members, pages, viewport, host facts, page and accounts.
+// Upper word carries these flags and the full theme bit. The low word is
+// the actual property mask. The dynamic column and other links pass through.
+@export_abi
+pub fn cl_development(base: u32, tabs: Slice[u8], accounts: bool) -> u64:
+	var mask=(base&0xffffdfff)|131072
+	for i in 0..<tabs.len:
+		if tabs[i]!=0:
+			mask=mask|8192
+			break
+	var sources: u32=31
+	if accounts: sources=sources|32
+	return (as_u64(sources|64)<<32)|as_u64(mask)
+
+// Rust's two compile-time constants are the closed source catalogue.
+// Emit only these fixed expressions. No runtime caller supplies syntax.
+@export_abi
+pub fn cl_dev_catalogue(accounts: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if accounts: return cp_display_append(edit dst:,pos: 0,s: b"DATA.with_accounts()")
+	return cp_display_append(edit dst:,pos: 0,s: b"SOURCES.with_members().with_pages().with_viewport().with_host_facts().with_page()")

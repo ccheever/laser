@@ -36,3 +36,11 @@ pub fn test_base_codec_short() -> bool:
 	if base_decode64(s: b"?AAA", edit dst: d.as_mut_slice())!=-2: return false
 	if base_decode64(s: b"AAAA", edit dst: d.as_mut_slice().take_mut(2))!=-1: return false
 	return base_decode64(s: b"AAAA", edit dst: d.as_mut_slice().take_mut(3))==3
+
+@export_abi
+pub fn test_base_codec_pad_bits() -> bool:
+	var d: FixedArray[u8, 2]=fixed_new()
+	if base_decode64(s: b"aaA=", edit dst: d.as_mut_slice())!=2 or d[0]!=105 or d[1]!=160: return false
+	if base_decode64(s: b"aaB=", edit dst: d.as_mut_slice())!=-2: return false
+	if base_decode64(s: b"aaC=", edit dst: d.as_mut_slice())!=-2: return false
+	return base_decode64(s: b"aaD=", edit dst: d.as_mut_slice())==-2

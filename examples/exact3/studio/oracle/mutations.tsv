@@ -23,3 +23,12 @@ if s[SW_MODE]==2:	if s[SW_MODE]==1:
 is declared twice	is declared once
 if reason==6: return 6	if reason==6: return 5
 if b[SB_FAULT]==1:	if false:
+Restore the source and design before declaring the board	Restore the source before declaring the board
+if total>SB_MAX_ROWS: return 0	if total>=SB_MAX_ROWS: return 0
+y>SB_MAX_ROWS-b[SB_LEN]	y>=SB_MAX_ROWS-b[SB_LEN]
+return n<=4294967295	return n<4294967295
+if not studio_fits(n): return 0	if studio_fits(n): return 0
+if s.len<14: return 3	if s.len<=14: return 3
+if b.len<SB_HEAD: return 108	if b.len<=SB_HEAD: return 108
+and x==2: return studio_end(edit s:, reason: 19)	and x==3: return studio_end(edit s:, reason: 19)
+Studio data exceeds the portable slice limit	Studio data exceeds the limit

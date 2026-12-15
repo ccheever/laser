@@ -508,7 +508,7 @@ fn timer_views() {
         .replace("ENABLE", if active { "true" } else { "false" });
         let p = Plan::decode(&contract::compile(&source).unwrap().encode()).unwrap();
         let trace = if active { "timer_on" } else { "timer_off" };
-        let s = launch(trace, &p, 1024.5, true).unwrap();
+        let mut s = launch(trace, &p, 1024.5, true).unwrap();
         let facts: Vec<_> = p
             .timers
             .iter()
@@ -531,6 +531,7 @@ fn timer_views() {
             }
             record(trace, 34, "", &facts, &[skip as u64], 0, &answer);
         }
+        canonical_tail(trace, &p, &mut s, &armed);
     }
 }
 
@@ -669,8 +670,14 @@ component App
     // A companion observes every accepted commit. Keep the primary
     // session unread across refusal and replacement.
     let mut observer = exact_core_plan::boot_selected(
-        &p, 1, Default::default(), "/", 0., exact_core_link::dynamic(StyleColumn::Web),
-    ).unwrap();
+        &p,
+        1,
+        Default::default(),
+        "/",
+        0.,
+        exact_core_link::dynamic(StyleColumn::Web),
+    )
+    .unwrap();
     let route = |s: &Session| {
         let (routes, v) = s.route().unwrap();
         routes.router(v).unwrap()
@@ -709,12 +716,32 @@ component App
         if reset {
             assert!(accepted);
             let new = route(&s);
-            let visits: Vec<_> = new.tabs.iter().flat_map(|t| t.stack.iter().map(|e| e.id)).collect();
-            record(trace, 44, "", &visits, &[0, old.next, new.next], 0, &[reset as u64]);
+            let visits: Vec<_> = new
+                .tabs
+                .iter()
+                .flat_map(|t| t.stack.iter().map(|e| e.id))
+                .collect();
+            record(
+                trace,
+                44,
+                "",
+                &visits,
+                &[0, old.next, new.next],
+                0,
+                &[reset as u64],
+            );
         } else {
             let cmd = if action == 3 { "close" } else { "showModal" };
             let target = if action == 2 { 1 } else { 2 };
-            record(trace, 43, cmd, &[], &[1, target], if accepted { 0 } else { 17 }, &[0]);
+            record(
+                trace,
+                43,
+                cmd,
+                &[],
+                &[1, target],
+                if accepted { 0 } else { 17 },
+                &[0],
+            );
         }
         if accepted {
             record(trace, 45, "", &[], &[reset as u64], 0, &[]);
@@ -722,6 +749,327 @@ component App
         if read {
             take(&mut s);
             assert!(!take(&mut s));
+        }
+    }
+}
+
+// The eight-reader, non-HTTP case from data_work_tests. Observe public
+// borrowed values around success, a zero answer and a failed request.
+fn resource_views() {
+    let n = 8;
+    let mut source = String::from("component App\n");
+    for i in 0..n {
+        source.push_str(&format!(
+            "  resource answer{i} = read{i}() as shape number\n"
+        ));
+    }
+    source.push_str("  view\n    column\n");
+    for i in 0..n {
+        source.push_str(&format!("      text answer{i}.toString()\n"));
+    }
+    let p = contract::compile(&source).unwrap();
+    let trace = "resources";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let first = s.take_revision().unwrap();
+    s.acknowledge(first.epoch).unwrap();
+    let calls = s.take_calls();
+    assert_eq!(calls.len(), n);
+    for step in 0..4 {
+        if step != 0 {
+            let value = [Some(Value::Number(7.)), Some(Value::Number(0.)), None][step - 1].clone();
+            s.settle_work(calls[step - 1].capability, value).unwrap();
+            if let Some(revision) = s.take_revision() {
+                s.acknowledge(revision.epoch).unwrap();
+            }
+        }
+        canonical_many(trace,&s,&p);
+        for query in [
+            "answer0", "answer1", "answer2", "answer7", "answer", "answer00", "é", "",
+        ] {
+            let mut text = String::from(query);
+            let mut ends = Vec::new();
+            for row in p.resources.iter() {
+                text.push_str(p.str(row.name));
+                ends.push(text.len() as u64);
+            }
+            let value = s.resource_by_name(query);
+            let asked = s.resource_asked_by_name(query);
+            let snapshot = s.resource_snapshot(query);
+            let settled = s.resource_settled_value(query);
+            let index = value.map(|v| {
+                (0..n)
+                    .find(|&i| s.resource_value(i).is_some_and(|x| std::ptr::eq(v, x)))
+                    .unwrap()
+            });
+            assert_eq!(asked, index.and_then(|i| s.resource_asked(i)));
+            assert_eq!(snapshot.is_some(), value.is_some());
+            for _ in 0..4 {
+                record(
+                    trace,
+                    33,
+                    &text,
+                    &ends,
+                    &[query.len() as u64],
+                    0,
+                    &[index.map_or(u32::MAX as u64, |i| i as u64)],
+                );
+            }
+            if let Some((pending, failed, _, current, _)) = snapshot {
+                assert_eq!(value, Some(&current));
+                record(
+                    trace,
+                    52,
+                    "",
+                    &[],
+                    &[u64::from(step == 3 && index == Some(2)), 1, 0, 0, 1],
+                    0,
+                    &[failed as u64],
+                );
+                if settled.is_some() {
+                    assert_eq!(settled, value);
+                }
+                let decision = settled.is_some() as u64;
+                let query = [pending as u64, failed as u64];
+                if pending && !failed {
+                    record(trace, 51, "", &[], &query, 0, &[2]);
+                    record(
+                        trace,
+                        51,
+                        "",
+                        &[],
+                        &[1, 0, 1, current.as_number().unwrap().to_bits(), 0],
+                        0,
+                        &[decision],
+                    );
+                } else {
+                    record(trace, 51, "", &[], &query, 0, &[decision]);
+                }
+            } else {
+                assert!(settled.is_none());
+            }
+        }
+    }
+}
+
+// Refresh a settled head while keeping its old value. A value equal to
+// the stand-in behaves differently from any other retained value.
+fn resource_refresh_views() {
+    for (trace, shape, reply) in [
+        (
+            "resource_text",
+            "string",
+            Value::str("水\0a retained value longer than inline text"),
+        ),
+        ("resource_blank", "string", Value::str("")),
+        ("resource_number", "number", Value::Number(12.)),
+        ("resource_zero", "number", Value::Number(-0.)),
+        ("resource_bool", "bool", Value::Bool(true)),
+        (
+            "resource_list",
+            "number[]",
+            Value::list(vec![Value::Number(12.)]),
+        ),
+    ] {
+        let source = format!(
+            "component App\n  resource answer = read() as shape {shape}\n  action again\n    refresh answer\n  view\n    text \"result\"\n"
+        );
+        let p = contract::compile(&source).unwrap();
+        let mut s = launch(trace, &p, 0., true).unwrap();
+        let first = s.take_revision().unwrap();
+        s.acknowledge(first.epoch).unwrap();
+        let call = s.take_calls().pop().unwrap();
+        let stand_in = s.resource_value(0).unwrap().clone();
+        for step in 0..3 {
+            if step == 1 {
+                s.settle_work(call.capability, Some(reply.clone())).unwrap();
+            }
+            if step == 2 {
+                s.action(ActionsId(0), &[]).unwrap();
+            }
+            if let Some(revision) = s.take_revision() {
+                s.acknowledge(revision.epoch).unwrap();
+            }
+            let (pending, failed, current, value, _) = s.resource_snapshot("answer").unwrap();
+            let mut cells=CanonCells::new(&p);
+            cells.resource(false, &value, pending, failed, current);
+            canonical_snapshot(trace,&p,&s,0.,&[],2,Some(&cells));
+            let settled = s.resource_settled_value("answer");
+            assert!(!failed);
+            if let Some(shown) = settled {
+                assert_eq!(shown, &value);
+            }
+            for _ in 0..2 {
+                record(trace, 33, "answeranswer", &[12], &[6], 0, &[0]);
+            }
+            record(trace, 52, "", &[], &[0, 1, 0, 0, 1], 0, &[failed as u64]);
+            let decision = settled.is_some() as u64;
+            if !pending {
+                record(trace, 51, "", &[], &[0, 0], 0, &[decision]);
+                continue;
+            }
+            record(trace, 51, "", &[], &[1, 0], 0, &[2]);
+            if let (Value::Number(a), Value::Number(b)) = (&value, &stand_in) {
+                record(
+                    trace,
+                    51,
+                    "",
+                    &[],
+                    &[1, 0, 1, a.to_bits(), b.to_bits()],
+                    0,
+                    &[decision],
+                );
+            } else if let (Value::Bool(a), Value::Bool(b)) = (&value, &stand_in) {
+                record(
+                    trace,
+                    51,
+                    "",
+                    &[],
+                    &[1, 0, 4, *a as u64, *b as u64],
+                    0,
+                    &[decision],
+                );
+            } else if let (Some(a), Some(b)) = (value.as_str(), stand_in.as_str()) {
+                let text = format!("{a}{b}");
+                record(
+                    trace,
+                    51,
+                    &text,
+                    &[],
+                    &[1, 0, 2, a.len() as u64],
+                    0,
+                    &[decision],
+                );
+            } else {
+                record(
+                    trace,
+                    51,
+                    "",
+                    &[],
+                    &[1, 0, 3, (value == stand_in) as u64],
+                    0,
+                    &[decision],
+                );
+            }
+        }
+    }
+}
+
+// Exercise the same failure ordering as page_tests, with the original
+// feed declaration and both failure message readers mounted.
+fn resource_page_views() {
+    let (feed, _) = include_str!("page.contract").split_once("  view:").unwrap();
+    let source = feed.replace(
+        "  derive rows",
+        "  mutation saved as shape number refreshes feed\n  derive rows",
+    ) + r#"  action save:
+    send saved = write()
+  derive headError = match failure(feed) { case some(f) => f.message, case none => "" }
+  derive tailError = match failureMore(feed) { case some(f) => f.message, case none => "" }
+  view:
+    column:
+      text headError testId="headError"
+      text tailError testId="tailError"
+"#;
+    let p = contract::compile(&source).unwrap();
+    let trace = "resource_pages";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    for step in 0..7 {
+        match step {
+            0 => (),
+            1 => {
+                let work = s.take_calls().pop().unwrap();
+                let page = Value::record(vec![
+                    Value::list(vec![Value::Number(0.), Value::Number(1.)]),
+                    Value::some(Value::Number(1.)),
+                ]);
+                s.deliver_answer_at(work.capability, Ok(page), None)
+                    .unwrap();
+            }
+            2 => s.action(ActionsId(0), &[]).unwrap(),
+            3 | 5 => {
+                let work = s.take_calls().pop().unwrap();
+                let detail = if step == 3 {
+                    "tail failed"
+                } else {
+                    "refresh failed"
+                };
+                let failure = exact_core_data::Failure::new("offline", detail, "");
+                let delivered = s
+                    .deliver_answer_at(work.capability, Err(failure), None)
+                    .unwrap();
+                assert!(delivered.answer_committed);
+            }
+            4 => s.action(ActionsId(1), &[]).unwrap(),
+            _ => s.action(ActionsId(2), &[]).unwrap(),
+        }
+        if let Some(revision) = s.take_revision() {
+            s.acknowledge(revision.epoch).unwrap();
+        }
+        let (asked, head, current, feed_value, message) = s.resource_snapshot("feed").unwrap();
+        let failures = s.failed_resources();
+        let tail = !head && !failures.is_empty();
+        assert_eq!(head, step == 5 || step == 6);
+        assert_eq!(tail, step == 3);
+        if head || tail {
+            let expected = if head {
+                "refresh failed"
+            } else {
+                "tail failed"
+            };
+            assert_eq!(failures, [("feed".to_owned(), expected.to_owned())]);
+            assert_eq!(message.as_deref(), head.then_some(expected));
+        }
+        record(trace, 33, "feedfeed", &[8], &[4], 0, &[0]);
+        for snapshot in [true, false] {
+            let target = if head {
+                1
+            } else if tail && !snapshot {
+                2
+            } else {
+                0
+            };
+            record(
+                trace,
+                52,
+                "",
+                &[],
+                &[
+                    u64::from(step >= 5),
+                    1,
+                    1,
+                    u64::from(step == 3),
+                    snapshot as u64,
+                ],
+                0,
+                &[target],
+            );
+        }
+        for name in ["feed", "saved", "", "fee", "feedé"] {
+            let page = s.resource_tail(name);
+            let mutation = s.mutation_snapshot(name);
+            assert_eq!(page.is_some(), name == "feed");
+            assert_eq!(mutation.is_some(), name == "saved");
+            if let Some((pending, failure)) = &mutation {
+                assert_eq!(*pending, step == 6);
+                let mut cells=CanonCells::new(&p);
+                cells.resource(true,&feed_value,asked,head,current);
+                cells.add(&Value::Bool(*pending));
+                cells.add(failure);
+                canonical_snapshot(trace,&p,&s,0.,&[],2,Some(&cells));
+            }
+            for (row, found) in [("feed", page.is_some()), ("saved", mutation.is_some())] {
+                let text = format!("{name}{row}");
+                let index = if found { 0 } else { u32::MAX as u64 };
+                record(
+                    trace,
+                    33,
+                    &text,
+                    &[text.len() as u64],
+                    &[name.len() as u64],
+                    0,
+                    &[index],
+                );
+            }
         }
     }
 }

@@ -318,3 +318,60 @@ the frozen result counts here.
 used seven pairs of 500,000 validations each. Median time and peak RSS
 were 49.12 ms and 2,340 KiB for Rust and 57.25 ms and 2,320 KiB for K.
 The machine was shared. These measurements cover only registration.
+
+## Second review and compiler update 4
+
+[observed] The independent review verified all prior corrections and
+reported zero differences on 5,473,146 further comparisons and 720
+panic-parity cases. It identified four gaps addressed in the
+[second response](AUDIT-RESPONSE.md). The source rows now separate
+the K runtime work from five public types whose serde implementations
+are in Rust. A typed transport still assumes canonical escaping.
+
+[observed] The provider check used snapshot 006 at integration revision
+3b5476346. All 102 vendored K files matched published files after the
+refresh. The join uses four base providers and grants/text. The remaining
+97 external files document the published interfaces. Updating these
+unlinked files left the checked source unchanged.
+
+[observed] With Laser 9d7587d8 the joined module verifies 135 functions.
+Both native and Wasm report 1,055 sites approved by Lean and 377 checked
+at runtime. Relative to the previous 363, six additional checks are in
+base_char_case, four in base_flags, two in base_exact and one each in
+base_kind and base_case. All 177 package-specific residual checks are
+unchanged by function and kind. No change to wrapping arithmetic was
+required. A separate K-only archive build with no Rust-tree variables and
+a fresh Laser cache matched the full static library, SHA-256
+`7743c1a5a9675f13674fab73edf00767af57ccc2503cfcf039a6f19aaf8381d2`.
+
+[observed] The automated sample repeated the same 270 changes as
+oracle/audit-automatic.tsv and matched every final classification. The
+12 equivalents were unchanged. The whitespace shift fault again stalled
+and the Node timeout stopped it. The other 257 changes were rejected.
+The separate three-arm tests now include maximum teardown IDs, the
+door's discretionary bit and strict hexadecimal syntax.
+
+[observed] The [new baseline](oracle/update4-baseline.json) used seven
+pairs of 500,000 stateless registration validations on a shared host.
+Median time and peak RSS were 20.84 ms and 2,512 KiB for Rust and
+20.30 ms and 2,512 KiB for K. These timings do not measure host updates.
+
+[observed] The full archive at 745e6dcf4 passed 480 cases per build
+and 170 release Wasm vectors. The seven generated entries agreed with
+Rust on 7,784,448 inputs. The committed fixtures matched fresh output.
+All 147 targeted edits failed on the expected test and the five adapter
+limit tests passed. The original tests passed with 9 package passes,
+41 registry passes and 23 registry ignores. The direct trace showed all
+ten bindings and 70 package bodies. Returning early from any binding or
+body failed the comparison. The substituted Rust validator preserved the
+answers and the internal K hit while removing the direct binding call.
+
+[observed] The scale comparison measured 1.13 ms with the reference
+and 373.95 ms with the adapter for 1,500 distinct registrations in a
+single run. The debug Rust adapter logged every binding call and used
+the release K library. This is a diagnostic timing, with different
+instrumentation from the reference and from the reviewer's trial.
+The count of 1,502 bg_native calls included construction and the ID
+query. The registration sequence had zero retries and yielded the same
+ordered IDs. State growth still requires a linear scan and rewrite per
+registration. The current implementation remains quadratic in total.

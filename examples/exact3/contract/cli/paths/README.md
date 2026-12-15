@@ -51,9 +51,11 @@ the resulting charge, even on a failed text conversion. The walk owns
 the depth stack, visited and emitted counts, truncation, prefix restoration
 and heap sort over stored byte ranges. The host retains directory handles
 and name batches until K asks to close them. All other scratch loans are
-private to a call and discarded on return. The adapter still calls the
-Rust exact-filesystem dependency and converts results into the original
-Rust representations. This remains a partial port of workspace_policy.rs.
+private to a call and discarded on return. The Linux adapter now
+drives the filesystem port with its original effect and completion
+log. Its only source change is a relative include for generated
+bindings. The reference keeps Rust Directory. The script checks
+for a nonempty trace when the K adapter runs on the real fixtures.
 
 The virtual host tests replay a scripted Directory in each arm. The
 separate live check compares the actual dependency on disk. It covers
@@ -72,9 +74,73 @@ accepts one complete JSON document. The other entry accepts an existing
 Value as flat nodes. The adapter carries every member through the ABI
 and returns the original string by index when the public result borrows
 it. This part of resolve.rs takes a previously parsed Value as input.
-The remaining file discovery and manifest callers still use Rust.
+The raw package reader, workspace matcher, dependency lookup and
+design discovery consume bytes in K. No serde reader, derive or glob
+library is part of the resolution adapter.
+
+## Import resolution
+
+The public resolve, resolve_within and resolve_view families enter
+cli_specifier. It routes built-ins, app-local modules, relative files
+and packages. cli_source selects an origin's directory or source
+provider. cli_module_path builds the schema and pinned paths. For
+relative files cli_relative publishes two watcher spellings when
+appropriate, requests canonicalization and consults overlays only
+after an eligible missing file. Its five words hold the step, message
+length, two retained path lengths and refusal index.
+
+cli_package owns workspace membership, the nearest declared version,
+override eligibility, pinned selection, boundary checks, watch order,
+export resolution and error formatting. Start with 32 zero words,
+except words 7 and 8 from cli_specifier's two path offsets. For
+member_declares supply the name length for both. The caller retains
+the unmodified loans across requests and may grow them on -1. Bytes
+below state[3] in the arena retain the boundary, declaration and
+manifest fields indexed by pairs in words 20 through 31. Append-only
+ranges expire together when the host copies the final response.
+
+| Request | Host operation |
+|---|---|
+| 1 | Read under the given root using the active policy |
+| 2 | Canonicalize the requested path |
+| 3, 4 | Test for a file or symlink |
+| 5 | Read UTF-8 text without a boundary |
+| 6, 7 | Publish a watcher or unreadable export |
+| 8, 9 | Return pinned or installed origin and key |
+| 10, 11 | Return false or true from member_declares |
+
+The ABI is synchronous. K returns -10 minus the public error length
+and a refusal index. The host converts that index to a static Rust
+identifier, performs OS and external crate requests, and marshals
+existing values. The missing-file helper uses K and the local module
+service uses the published K port with its own Rust result adapter.
+The fixture test measures paths, watcher order, credit and messages
+on disk. resolution.tsv carries the Rust decisions and scripted OS
+completions used by all three K test modes. The separate generated
+comparison checks each host request, including requests on failures.
+
 
 The combined crate check builds each group separately and runs one
 stock and one adapted suite against all linked groups. A standalone
 paths/check.sh installs only paths. Both modes use the same test runner
 and place the test executable inside the scratch checkout.
+
+## Dependency boundaries
+
+missing.lsrk supplies cx::missing_file_key until the session group
+owns it. The original Unix path, canonical parent and state belong
+to one lookup. K requests a symlink-aware stat, canonicalizes only
+the parent of an absent leaf with a name, verifies the directory and
+publishes the key. An unpublished key is discarded. The mock changes
+only OS replies to the pinned private Rust function. Real resolution
+uses the same K and live requests.
+
+oracle/local_schema.py joins the published module schema with the
+current vendored base and syntax inputs. The upstream adapter uses
+serde to materialize K results including ModuleSchema, parsed nodes,
+defaults and floating bounds. This is a partial dependency boundary.
+A separate Cargo graph keeps its unbounded_depth and float_roundtrip
+features out of the stock and adapted CLI. Only the two resolver
+calls use the alias cli_local_schema. The original crate remains the
+reference. Rust source and all generated bindings stay in scratch
+for the overlay. The published adapter itself is vendored unchanged.

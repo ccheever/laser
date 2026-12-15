@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 import records
+import published
 from projections import declarations
 
 ROOT = Path.cwd()
@@ -147,13 +148,17 @@ def aggregate(rows):
 
 def main():
     mode = sys.argv[1:]
+    snapshots = published.verify(ROOT)
     if mode == ["bench"]:
         raise SystemExit(run_group("controls", mode))
     if mode not in ([], ["build"], ["integrate"]):
         raise SystemExit("usage: ./check.sh [build|bench|integrate]")
     rows = manifest()
     groups = [row["group"] for row in rows if list(sources(row["group"]))]
-    results = {"compiler_pin": os.environ["K_PIN"], "exact3_pin": os.environ["EXACT3_PIN"]}
+    # A coordinated compiler update can replace the executable while
+    # a mutation sweep is still running. Do not accept a mixed run.
+    compiler = hashlib.sha256(Path(LASER).read_bytes()).hexdigest()
+    results = {"compiler_sha256": compiler, "base": snapshots, "compiler_pin": os.environ["K_PIN"], "exact3_pin": os.environ["EXACT3_PIN"]}
     failures = []
     try:
         results["records"] = records.verify(WORK / "records")
@@ -195,6 +200,8 @@ def main():
         except Exception as err:
             print(f"Joined adapters failed: {err}", file=sys.stderr, flush=True)
             failures.append("linked")
+    if compiler != hashlib.sha256(Path(LASER).read_bytes()).hexdigest():
+        failures.append("compiler changed during check")
     results.update(checks=checks, failures=failures)
     if mode != ["build"]:
         aggregate(rows)

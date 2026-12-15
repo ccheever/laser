@@ -7,6 +7,11 @@ def replay(lines):
         op,*args=row.split(' ')
         if op=='plan':
             yield 'const CR_SAMPLE: Slice[u8]='+lit(args[0])+'\n'
+        elif op=='audit':
+            plan,mode,raw,answer=args
+            yield f"""pub fn test_cr_audit_{i}() -> bool:
+  return cr_trial(plan: {lit(plan)}, mode: {mode}, raw: {lit(raw)}, code: 0, value: {lit(answer)}, fix: b"")
+"""
         elif op=='url':
             mode,raw,code,value,fix=args
             yield f"""pub fn test_cr_{i}() -> bool:

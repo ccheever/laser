@@ -96,7 +96,58 @@ pub fn test_cr_policy_override() -> bool:
   var a: FixedArray[u32,2048]=fixed_new()
   let _=cr_sample(edit p: p.as_mut_slice())
   let raw=b"/item/42"
+  let disabled=cr_canonical(plan: p.as_slice(), raw:, mode: 6, origin: b"", edit a: a.as_mut_slice())
+  if disabled!=0 or a[0]!=320 or a[1]!=0 or a[2]!=0: return false
   let forced=cr_canonical(plan: p.as_slice(), raw:, mode: 5, origin: b"", edit a: a.as_mut_slice())
   if forced==0 or a[1]!=0 or a[2]!=0: return false
   let auto=cr_canonical(plan: p.as_slice(), raw:, mode: 4, origin: b"", edit a: a.as_mut_slice())
   return auto==0 and a[1]==0 and a[2]==0
+
+pub fn test_cr_mapping_ignores_bare_key() -> bool:
+  var p: FixedArray[u32,128]=fixed_new()
+  var a: FixedArray[u32,128]=fixed_new()
+  p[0]=32
+  a[0]=32
+  let s=loc_lit(edit a: p.as_mut_slice(), b: b"ignored,id=x,key=val,tail")
+  let result=cr_map(p: p.as_slice(), s:, edit a: a.as_mut_slice())
+  return loc_is(a: a.as_slice(), s: result, b: b"id:x,key:val")
+
+pub fn test_cr_empty_default() -> bool:
+  var p: FixedArray[u32,320]=fixed_new()
+  var a: FixedArray[u32,1024]=fixed_new()
+  let _=cr_sample(edit p: p.as_mut_slice())
+  p[36]=282
+  p[37]=289
+  p[282]=2
+  p[283]=139
+  p[285]=238
+  p[288]=300
+  a[0]=320
+  for i in 32..<320: a[i]=p[i]
+  let defs=cr_defs(p: p.as_slice(), index: 2, edit a: a.as_mut_slice())
+  let entry=loc_head(a: a.as_slice(), xs: defs)
+  let d=loc_val(a: a.as_slice(), e: entry)
+  return d!=0 and a[d+3]==0
+
+pub fn test_cr_declared_limits() -> bool:
+  var p: FixedArray[u32,320]=fixed_new()
+  var a: FixedArray[u32,2048]=fixed_new()
+  let _=cr_sample(edit p: p.as_mut_slice())
+  // The list fits but its first route descriptor does not.
+  a[0]=320
+  for i in 32..<320: a[i]=p[i]
+  let short=cr_routes(p: p.as_slice(), patterns: false, edit a: a.as_mut_slice().take_mut(330))
+  if short!=0 or a[1]!=1: return false
+  // In open-pattern mode a page list on a literal does not trigger
+  // the page-specific static capture-count check.
+  p[117]=282
+  p[282]=1
+  p[283]=231
+  let open=cr_resolve(plan: p.as_slice(), raw: b"", mode: 3, origin: b"", edit a: a.as_mut_slice())
+  if open==0 or a[2]!=0: return false
+  p[32]=CR_NONE
+  let result=cr_resolve(plan: p.as_slice(), raw: b"/", mode: 0, origin: b"", edit a: a.as_mut_slice())
+  return result==0 and a[2]==1 and a[11]==0 and a[14]==0
+
+pub fn test_cr_space_probe() -> bool:
+  return cr_space(b: b"\xe3\x80\x80") and not cr_space(b: b"x")

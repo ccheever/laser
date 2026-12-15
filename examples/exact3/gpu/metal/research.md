@@ -249,11 +249,11 @@ against its providers' blob IDs.
 | ticks | 41 | 38 | 3 |
 | duration | 126 | 115 | 11 |
 | feedback | 210 | 209 | 1 |
-| memory | 136 | 136 | 0 |
+| memory | 162 | 162 | 0 |
 | counter | 18 | 18 | 0 |
 | probe | 29 | 27 | 2 |
 | sampling | 179 | 176 | 3 |
-| Total | 739 | 719 | 20 |
+| Total | 765 | 745 | 20 |
 
 ## Shared declarations on compiler update 3
 
@@ -273,3 +273,223 @@ the 50 declarations for ordinary consumers. A standalone owner using an
 import was refused. The same owner built after staging its declaration
 and implementation in one source. The lane's BLOCKERS.md records this
 and the refused private, floating, arena, edit and contract cases.
+
+## Retired resource observations
+
+The first memory driver observed one stable size per retired object.
+Reading the source again exposed a difference that the old vectors could
+not show. The two tuple projections in the sum evaluate the object twice.
+A recording resource now reports a different value at each call. On live
+objects the reference reads once. On a retired texture it sums the first
+size, and on a retired buffer it sums the second. The K owner issues the
+extra request before advancing to the next object. A view has no native
+size reads. The 40 snapshots and the private misuse test passed all
+three builds with these changing observations.
+
+## Rehearsing a new group
+
+In an isolated Git archive a temporary provider returned GmSpan to a
+link module between reports and native. An inferred local still needed
+an explicit type import. The first build reported LSR0203 for missing
+GmSpan. Adding the sibling import to the caller joined the temporary
+provider. Listing another module without reaching it from the entry
+then failed with `Unreachable production modules: ignored_landing`.
+These synthetic files are excluded from coverage and evidence.
+
+## Aggregate evidence after native integration
+
+The default driver builds the reports providers first, then checks the
+other landed groups in order and links the reachable graph. Before the
+Rust overlay it checks every Rust ABI declaration against the definitions
+in the archive. The first two groups yielded 74 such entries, including
+the two group checks and library dependencies. In a separate local test
+each omission and each repeated definition in the nm output was rejected,
+148 trials total. The unmodified upstream suites are the runtime gate.
+Their 15 negative controls include the nine detailed in
+[native research](native/research.md). The additional native results are
+in the [group evidence](native/evidence.json). Reports and native each
+have a separate coverage table.
+
+[The latest tick benchmark](oracle/merged-baseline.csv) used the same
+optimized conversion workload and 2,760,000 calls per sample. All 14
+checksums agreed. Median elapsed time was 25.82 ms for K and 6.83 ms
+for Rust. Median peak RSS was 6,946,816 and 6,963,200 bytes respectively.
+The time range was wide on the shared host. These are conversion times
+only. The run provides no frame-rate comparison. Keep shipping Rust.
+
+## Eleven-group integration on compiler update 4
+
+The lead took all nine remaining groups in dependency order. The public
+interface table in the [README](README.md) is a design map. The coverage
+files record implemented work. Two source files have complete owners,
+twenty have partial owners and two test files have full replay. The
+remaining 34 test or support files, three examples and build script are
+unclaimed. Physical lines in a partial file include its Rust remainder.
+No example or SDK operation is counted as a K implementation.
+
+The [combined evidence](evidence.json) comes from the root command.
+The archive contains 22 production modules plus dependencies and test
+links. Both native and wasm32 reported 335 of 704 sites approved by
+Lean. The other 369 retain checks, including loan indexing and checked
+integer arithmetic. The split product in gm_passes_threads added one
+residual site. The unchanged shared file has 50 cross-module round trips.
+A Git archive of this directory built the joined libraries with the
+Rust tree variables unset. The 45 pinned vendor files passed blob checks.
+The nested vendor copies also matched base snapshot 006.
+
+A group check uses the pinned Rust bodies with scripted effects or
+projected fields to produce observations. Its oracle names the extracted
+regions and any fixture types. It compares the saved observations with a
+fresh run before replay. For example the resource oracle supplies a fake
+pipeline descriptor and completion channel, while the reference executes
+the original finish_pipelines. The integration separately exercises real
+objects in a disposable Metal workspace. No production replacement calls
+the scripted device. The device and manifest snapshots do not yet replace
+the typed Rust command, shader and validation graphs in that workspace.
+
+| Group | Observation units | Three-build tests | Targeted faults |
+|---|---:|---:|---:|
+| reports | 6,181 | 126 | 25 |
+| archive | 165 | 83 | 7 |
+| validation | 238 | 24 | 9 |
+| native | 1,120 | 99 | 24 |
+| pacing | 186 | 19 | 7 |
+| surfaces | 268 | 27 | 7 |
+| resources | 391 | 40 | 11 |
+| passes | 209 | 7 | 9 |
+| transfers | 250 | 25 | 7 |
+| queue | 450 | 45 | 8 |
+| executor | 450 | 45 | 9 |
+
+The units include traces, events inside traces and individual input
+tuples, so their sum is not a count of independent cases. K replay checks
+540 tests across the groups. Shared records and the joined call add 51.
+The default driver separately compares one million examples apiece for
+counter resolution, archive keys, sealing, opening, OS build buffers,
+byte hashes, word hashes and executor seconds. Those eight million are
+native Rust versus K comparisons. They are separate from the three-build
+fixtures. Of the archive reads 874,500 missed. OS build probes produced
+275,675 valid, 599,449 invalid and 124,876 failed observations. The Rust
+probe saw no platform rounding differences in the 276 tick cases.
+
+### State and failure
+
+Archive admission checks magic independently of the digest. Resealing
+a malformed header caught a gap invisible to arbitrary corruption. The
+continuation tracks lock, metadata, identity, rename and unlink outcomes.
+The descriptor collection and native staging are still in Rust. A
+contiguous K loan tops out at u32 bytes with another 72 bytes needed for
+the envelope. Larger Rust payloads need segmented hashing and output.
+
+Validation uses a cursor through borrowed numeric vertex layouts. A
+mutation that subtracted from the cursor ran past the 60 second timeout.
+A four-word minimum header now bounds the visit count. Empty layouts and
+exact capacity distinguish the bound from one based on five words.
+Reflection and invalidation still need the staged resource view.
+Pacing retains the previous update when a callback loses its generation.
+The slot requests notification and release while the host holds the lock.
+Surface acquisition separates stale layer identity from an extent miss.
+The host keeps the window and drawable alive throughout the sequence.
+
+The pipeline scheduler consumes one preparation or completion at a time.
+Across 170 batch traces it matched serial and parallel issuance, publication
+into staging, channel abandonment and the first failing command. A failed
+preparation stops further issue. Every issued request is still drained.
+The host retains each prepared descriptor until the corresponding reply.
+Indirect scratch selection and transfer quotas operate on loans from
+Rust-owned pools. K computes padded partial texture runs. Render and
+compute caches compare repeated binds and distinguish vertex size from
+offset. Rust still interprets the typed resource and encoder commands.
+
+Queue preflight and serial admission operate before publication. The
+poll deadline survives repeated queries. The executor keeps the forecast
+stable across early wakes and asks the host to park, resume, rest or
+deliver. The mutex, notification, thread, link and recovery boundary
+remains in Rust. The integration includes supplemental observations for
+values that an ordinary pixel comparison cannot distinguish, including
+the hash word, frame rate and expiry. They run separately from upstream
+test counts. The skip controls include repeated tests with different
+adapter branches bypassed. Passing the suites does not establish full
+K ownership of their fixtures.
+
+### Fault sweeps and build failures
+
+Use the group name as GROUP for each single-module group in manifest
+order. The reports and native procedures above and in native/research.md
+cover their multi-module implementations.
+
+```sh
+export GROUP=passes
+kmutate "$GROUP/gm_$GROUP.lsrk" --root . --max 2000 --timeout 60 \
+  --run '"$GROUP/check.sh" replay' --out "$CARGO_TARGET_DIR/$GROUP-sweep.tsv"
+```
+
+Earlier sweeps exposed missing distinctions in the layout bound, a host
+claim marker and the zero staging offset. The replay now seeds the old
+offset with a nonzero value. The targeted checks require all three
+changes to fail. An initial sweep of the split product accepted a change
+from 0xffffffff to 0x100000000 in the high-word limit. The input
+(2147483648, 2147483648, 4) produces exactly 2^64. Saturation must return
+u64 MAX. The altered branch returned zero. The added Rust observation
+fails test_gm_passes_192 on all three builds when that fault is seeded.
+
+A queued integration inherited the newer Xcode SDK. Its first archive
+replay failed before executing any test. The linker printed
+
+```text
+ld64.lld: error: could not load TAPI file at /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib/libm.tbd: malformed file
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib/libm.tbd:4:20: error: unknown architecture
+$LASER test $TMPDIR/cases.lsrk --json exited 1
+cd $GM_WORK/groups/archive && bash ./check.sh returned 1
+```
+
+Unsetting SDKROOT in the scratch launcher restored the check script's
+installed Command Line Tools SDK selection. The earlier two timing
+failures remain unexplained. The compiler now accepts the flat floating
+record import that failed on update 3. Record edits across modules,
+borrowed arena imports and direct native object types still failed in
+the reduced probes recorded in the lane blocker log.
+
+An extra wasm32 build isolated a link failure to the checked, saturating
+thread product. A wrapping multiply and reverse division produced the
+same result at link time.
+
+```text
+wasm32 clang failed (exit status: 1):
+wasm-ld: error: --32df9d.o: undefined symbol: __multi3
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+```
+
+Splitting the first product at 32 bits bounds both products and the
+carry. The 31,827-byte freestanding graph links. The Node probe checks
+the joined result and the 17 Rust thread-count observations via the
+wasm ABI. This says nothing about running Apple SDK calls in a browser.
+
+### Current timing baseline
+
+The [update 4 samples](oracle/update4-baseline.csv) cover seven pairs
+of 2,760,000 conversions after warmup. All 14 checksums matched. Median
+elapsed time was 12.91 ms for K and 8.26 ms for Rust. Median peak RSS
+was 6,963,200 bytes for K and 6,946,816 bytes for Rust. The ABI cost
+is included. Substantial variation across runs on the shared machine
+precludes a compiler speed comparison. The isolated K conversion was
+slower. Keep shipping Rust.
+
+### Audit totals
+
+The repeated pass sweep rejected all 180 faults after the 2^64 case
+was added. Across the nine single-module groups the recorded sweeps
+rejected 1,533 of 1,568 changes with zero final timeouts. Three survivors
+were subsequently rejected separately by the strengthened validation,
+surface and transfer checks. The other 32 have equivalence explanations
+in their group tables. Together with the earlier 765 reports and 559
+native trials this covers all 22 production files. These were incremental
+sweeps over the course of the port, spanning compiler updates. The current
+pin reruns the 123 targeted faults during every full check.
+
+The combined native test run passed 247 Metal and 60 painter tests, with
+five and seven ignored respectively. The opt-in pacing window was skipped.
+All 53 skip controls failed at their expected assertions. The 36 assigned
+test files compared byte for byte with the original files in the integrated
+workspace. The adapter build reports unused Rust constants and an unused
+mutable binding where K took over the corresponding decisions.

@@ -1,0 +1,39 @@
+file	line	class	was	became	result	seconds	source
+reader.lsrk	4	3	0	1	refused	2	var n: u64=0
+reader.lsrk	5	1	not webview	false	refused	2	if not webview:
+reader.lsrk	5	1	not	(removed)	refused	2	if not webview:
+reader.lsrk	5	1	not webview	true	refused	2	if not webview:
+reader.lsrk	6	1	not header	false	refused	2	if not header:
+reader.lsrk	6	1	not header	true	refused	2	if not header:
+reader.lsrk	6	1	not	(removed)	refused	2	if not header:
+reader.lsrk	9	1	header	false	refused	2	if header:
+reader.lsrk	9	1	header	true	refused	2	if header:
+reader.lsrk	10	1	worker	true	refused	2	if worker:
+reader.lsrk	10	1	worker	false	refused	2	if worker:
+reader.lsrk	15	1	worker	false	refused	2	if worker:
+reader.lsrk	15	1	worker	true	refused	2	if worker:
+reader.lsrk	20	1	worker	false	refused	2	if worker:
+reader.lsrk	20	1	worker	true	refused	2	if worker:
+reader.lsrk	26	3	0	1	SURVIVED	2	let pos=base_find(s:WV_CSP,needle:script,start:0)
+reader.lsrk	27	1	pos<0	false	SURVIVED	2	if pos<0: return 0xffffffffffffffff
+reader.lsrk	27	1	pos<0	true	refused	2	if pos<0: return 0xffffffffffffffff
+reader.lsrk	27	1	<	<=	SURVIVED	2	if pos<0: return 0xffffffffffffffff
+reader.lsrk	27	3	0xffffffffffffffff	0xfffffffffffffffe	SURVIVED	2	if pos<0: return 0xffffffffffffffff
+reader.lsrk	27	3	0	1	SURVIVED	2	if pos<0: return 0xffffffffffffffff
+reader.lsrk	27	3	0xffffffffffffffff	0x10000000000000000	refused	0	if pos<0: return 0xffffffffffffffff
+reader.lsrk	31	2	+	-	refused	2	n=mac_append(edit dst:,n:,value:WV_CSP.tail(as_u32(pos)+script.len))
+reader.lsrk	33	1	<	<=	refused	0	for i in 0..<WV_RULE.len:
+reader.lsrk	35	1	c==34 or c==92	false	refused	2	if c==34 or c==92: n=mac_append(edit dst:,n:,value:b"\\")
+reader.lsrk	35	1	c==34 or c==92	true	refused	2	if c==34 or c==92: n=mac_append(edit dst:,n:,value:b"\\")
+reader.lsrk	35	1	==	!=	refused	2	if c==34 or c==92: n=mac_append(edit dst:,n:,value:b"\\")
+reader.lsrk	35	1	or	and	refused	2	if c==34 or c==92: n=mac_append(edit dst:,n:,value:b"\\")
+reader.lsrk	35	1	==	!=	refused	3	if c==34 or c==92: n=mac_append(edit dst:,n:,value:b"\\")
+reader.lsrk	35	3	92	93	refused	2	if c==34 or c==92: n=mac_append(edit dst:,n:,value:b"\\")
+reader.lsrk	35	3	34	33	refused	3	if c==34 or c==92: n=mac_append(edit dst:,n:,value:b"\\")
+reader.lsrk	35	3	34	35	refused	2	if c==34 or c==92: n=mac_append(edit dst:,n:,value:b"\\")
+reader.lsrk	35	3	92	91	refused	2	if c==34 or c==92: n=mac_append(edit dst:,n:,value:b"\\")
+reader.lsrk	36	1	n<as_u64(dst.len)	true	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=c
+reader.lsrk	36	1	n<as_u64(dst.len)	false	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=c
+reader.lsrk	36	1	<	<=	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=c
+reader.lsrk	37	3	1	2	refused	2	n+=1
+reader.lsrk	37	3	1	0	refused	2	n+=1

@@ -1,0 +1,95 @@
+{
+  "host": [
+    "Darwin",
+    "arm64"
+  ],
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    {
+      "command": "$LASER build $TMPDIR/gm_validation.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libcandidate.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O $TMPDIR/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    }
+  ],
+  "rung1": {
+    "approved": 8,
+    "residual": 23
+  },
+  "rung2": {
+    "vectors": {
+      "validation": 238
+    },
+    "generated": {},
+    "refused": {
+      "levels==1 -> levels==2": 1,
+      "clear and discard -> clear or discard": 7,
+      "<=as_u64(width) -> <as_u64(width)": 1,
+      "x>a -> x>=a": 4,
+      "<=cap/as_u64(z) -> <cap/as_u64(z)": 4,
+      "bytes>size -> bytes>=size": 9,
+      "width>room-offset -> width>=room-offset": 9,
+      "last=as_u64(instances) -> last=as_u64(end)": 6,
+      "rows.len/4 -> rows.len/5": 1
+    },
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 24,
+    "failed": 0
+  }
+}

@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+worker.lsrk	6	1	>	>=	refused
+worker.lsrk	6	1	cell.len<3 or op>2	false	refused
+worker.lsrk	7	1	>	>=	refused
+worker.lsrk	7	1	cell[1]>1 or cell[2]>1	true	refused
+worker.lsrk	7	1	>	>=	refused
+worker.lsrk	7	1	or	and	refused
+worker.lsrk	7	1	cell[1]>1 or cell[2]>1	false	refused
+worker.lsrk	8	1	op==2	false	refused
+worker.lsrk	8	1	==	!=	refused
+worker.lsrk	9	1	==	!=	refused
+worker.lsrk	12	1	==	!=	refused
+worker.lsrk	12	1	op==0	true	refused
+worker.lsrk	12	1	op==0	false	refused
+worker.lsrk	13	1	cell[0]==0	false	refused
+worker.lsrk	13	1	cell[0]==0	true	refused
+worker.lsrk	13	1	==	!=	refused
+worker.lsrk	15	1	cell[0]==0 and cell[2]!=0	false	refused
+worker.lsrk	15	1	and	or	refused
+worker.lsrk	15	1	!=	==	refused
+worker.lsrk	21	1	all	true	refused
+worker.lsrk	21	1	all	false	refused
+worker.lsrk	23	1	not	(removed)	refused
+worker.lsrk	23	1	not selected	true	refused
+worker.lsrk	24	1	==	!=	refused
+worker.lsrk	24	1	cell[0]==0	false	refused
+worker.lsrk	24	1	cell[0]==0	true	refused
+worker.lsrk	32	1	or	and	refused
+worker.lsrk	32	1	or	and	refused
+worker.lsrk	32	1	or	and	refused
+worker.lsrk	32	1	tickets or dirty or dirty_all or trailing or trailing_all	true	refused
+worker.lsrk	32	1	tickets or dirty or dirty_all or trailing or trailing_all	false	refused
+worker.lsrk	33	1	or	and	refused
+worker.lsrk	33	1	pending or dirty or dirty_all	true	refused
+worker.lsrk	33	1	pending or dirty or dirty_all	false	refused
+worker.lsrk	33	1	or	and	refused
+worker.lsrk	39	1	not busy or quit	false	refused
+worker.lsrk	39	1	not	(removed)	refused
+worker.lsrk	39	1	or	and	refused
+worker.lsrk	40	1	elapsed	false	refused
+worker.lsrk	40	1	elapsed	true	refused

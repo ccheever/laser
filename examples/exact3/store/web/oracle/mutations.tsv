@@ -648,8 +648,8 @@ walkwriter	writerLead	if s[0]==s[1]:	if s[0]!=s[1]:
 walkwriter	writerTrail	s[4]=0	s[4]=1
 walkwriter	writerDetached	s[5]+=as_u64(length)	s[5]+=1
 walkwriter	writerMask	s[6]=s[6]|sw_detached_bit(file:)	s[6]=sw_detached_bit(file:)
-observeread	observeExclusive	nanos[current]+=elapsed	nanos[next]+=elapsed
-observeread	observeCount	if count: spans[next]+=1	if not count: spans[next]+=1
+observeread	observeExclusive	clock[current-1]+=elapsed	clock[0]+=elapsed
+observeread	observeCount	if next!=0 and count: clock[8+next]+=1	if next!=0 and not count: clock[8+next]+=1
 observeread	observeRestore	return current	return next
 observeread	observeRuns	if merged: totals[1]+=1	if not merged: totals[1]+=1
 observewrite	observeFile	return as_u64(file)+1	return as_u64(file)
@@ -681,3 +681,447 @@ filelistpack	listQuarter	return count!=0 and count<most/4	return count!=0 and co
 filelistkind	listValues	if values: return end|SW_VALUES	if values: return end
 filelistkind	listKind	return (stated&SW_VALUES)!=0	return (stated&SW_VALUES)==0
 filelistkind	listEnd	return stated&(~SW_VALUES)	return stated
+reclaimclean	cleanTail	if physical>length: length=physical	if physical<length: length=physical
+reclaimclean	cleanHeader	return length-4096	return length-4095
+reclaimclean	cleanUsed	s[0]+=used	s[0]+=live
+reclaimclean	cleanLive	s[1]+=live	s[1]+=used
+reclaimclean	cleanExclude	if not values:	if values:
+reclaimclean	cleanPinned	if active:	if active and values:
+reclaimclean	cleanQuarter	dead<1+(used-1)/4	dead<=1+(used-1)/4
+reclaimclean	cleanSealed	if opened and s[5]==0: return true	if not opened and s[5]==0: return true
+reclaimclean	cleanRatio	sign=0-sign	sign=sign
+reclaimclean	cleanAge	as_u64(file)+1>=s[2]	as_u64(file)+1<s[2]
+reclaimclean	cleanDensity	if order!=0 and (order<0)==dense: return true	if order!=0 and (order>0)==dense: return true
+reclaimclean	cleanStop	or stalled or merging or	or merging or
+reclaimclean	cleanQuiet	or stalled or merging or	or stalled or
+reclaimclean	cleanEnough	return dead>seal or (dead>s[1]/2 and dead>seal/4)	return dead>seal
+reclaimclean	cleanOver	return dead>seal or (dead>s[1]/2 and dead>seal/4)	return dead>s[1]/2 and dead>seal/4
+reclaimboundary	sliceKey	sa_compare(a: last, b: boundary)>0	sa_compare(a: last, b: boundary)>=0
+reclaimslice	sliceLimit	return (seal/16)*3	return (seal/16)*2
+reclaimslice	sliceFrozen	return frozen==prior and start==a and end==b	return start==a and end==b
+reclaimslice	sliceFrom	return frozen==prior and start==a and end==b	return frozen==prior and end==b
+reclaimslice	sliceTo	return frozen==prior and start==a and end==b	return frozen==prior and start==a
+nativeworkqueue	holdCut	if value and length>room:	if not value and length>room:
+nativeworkqueue	holdValue	if not value or not previous	if not previous
+nativeworkqueue	holdPrior	if not value or not previous	if not value
+nativeworkqueue	holdCopy	or copied or file!=prior	or file!=prior
+nativeworkqueue	holdFile	or copied or file!=prior	or copied
+nativeworkqueue	holdAt	if at<start or at-start!=length:	if at<start:
+nativeworkqueue	holdSize	or size>524288-length	or size>=524288-length
+nativeworkqueue	holdCapacity	if capacity>262144 and	if capacity>=262144 and
+nativeworkqueue	holdBytes	s[0]+=bytes	s[0]+=memory
+nativeworkqueue	holdMemory	s[1]+=memory	s[1]+=bytes
+nativeworkqueue	holdPushed	s[2]+=memory	s[2]+=bytes
+nativeworkqueue	holdFront	s[0]-=take	s[0]-=0
+nativeworkqueue	holdDrop	if take==size: return 2	if take!=size: return 2
+nativeworkcover	holdCover	if copied or file!=prior or at<start	if copied or at<start
+nativeworkcover	holdEnd	or size>length-from	or size>=length-from
+nativeworkcover	holdStart	let from=at-start	let from=at
+nativeworkplan	moveSlice	if work[1]!=0 and	if work[1]==0 and
+nativeworkplan	moveLength	if work[3]!=0: work[0]+=length	if work[3]==0: work[0]+=length
+nativeworkplan	moveEnd	work[1]+=length	work[1]+=0
+nativeworkplan	moveReset	work[3]=0	work[3]=1
+nativeworkplan	moveTotal	work[2]+=1	work[2]+=2
+nativeworkmove	moveAlign	offset: used+4096	offset: used
+nativeworkmove	moveReserve	if known>aligned:	if known<aligned:
+nativeworkmove	moveSlack	var slack: u64=16777216	var slack: u64=33554432
+nativeworkmove	moveLight	times=3	times=1
+nativeworkmove	moveRest	if referenced/8<seal/8: return seal/8	if referenced/8<seal/8: return 0
+nativeworkmove	moveScale	if serving: return 2	if serving: return 4
+nativeworkmove	moveEligible	return used-referenced>(used-1)/scale	return used-referenced>used/scale
+nativeworkmove	moveBusy	if busy: return false	if busy: return true
+nativeworkmerge	mergeOrder	sa_compare(a: key, b: best)<0	sa_compare(a: key, b: best)<=0
+nativeworkmerge	mergeOlder	if pointer and not winner:	if pointer and winner:
+nativeworkmerge	mergeExact	if sa_compare(a: key, b: chosen)!=0	if sa_compare(a: key, b: chosen)==0
+nativeworkoverlap	mergeTouch	sa_compare(a: first, b: last)<=0	sa_compare(a: first, b: last)<0
+registry	stageRequest	wanted[2*i]=first+i	wanted[2*i]=first
+registry	stageKind	if plan[i+2]>=6:	if plan[i+2]>6:
+registry	stageCount	counts[1]+=1	counts[1]+=2
+registry	stageMade	counts[3+stream]+=1	counts[3+stream]+=2
+registry	stageTotal	counts[0]+=1	counts[0]+=2
+registry	stageFirst	counts[2]+=1	counts[2]+=2
+registry	stageId	file[1]=id[0]	file[1]=0
+registry	stageHead	file[2]=as_u64(SW_RUN_HEADER)	file[2]=4096
+registry	stageValue	if stream==3: file[4]=1	if stream==2: file[4]=1
+nativejobs	nativeFullLimit	return available and rows>=limit	return available and rows>limit
+registry	stageNumber	return slots[3*index+1]	return slots[3*index+2]
+readbudget	readInitial	meter[1]=meter[0]	meter[1]=0
+readbudget	readStart	meter[2]=0	meter[2]=1
+readbudget	readProgress	meter[0]+=count	meter[0]+=0
+readbudget	readSticky	if not complete: meter[2]=1	if complete: meter[2]=1
+jobpin	pinInsert	if state.len!=3 or state[0]==0 or state[1]>pins.len/4	if state.len!=3 or state[0]!=0 or state[1]>pins.len/4
+jobpin	pinComparator	pins[at+1]==offset	pins[at+1]!=offset
+jobpin	pinLink	pins[pos+2]=pins[bucket]	pins[pos+2]=0
+jobpin	pinRehash	sw_job_link(edit pins:, id: i)	sw_job_link(edit pins:, id: 0)
+jobpin	pinPush	stack[at+1]=offset	stack[at+1]=0
+jobpin	pinChecksum	stack[at+2]=as_u64(sum)	stack[at+2]=0
+jobpin	pinLevel	stack[at+3]=as_u64(expected)	stack[at+3]=0
+jobpin	pinPeek	let at=(state[2]-1)*4	let at=0
+jobpin	pinDuplicate	if slot!=SW_NONE: return 1	if slot!=SW_NONE: return 0
+jobpin	pinRoom	bytes: 4096+header, room:	bytes: 4096, room:
+jobpin	pinPause	room:): return 3	room:): return 0
+jobpin	pinPop	state[2]-=1	state[2]-=0
+observeread	clockFirst	let fresh=clock[20]==0	let fresh=clock[20]!=0
+observeread	clockClear	for i in 0..<20:	for i in 1..<20:
+observeread	clockInactive	if clock.len!=21 or clock[20]==0: return false	if clock.len!=21 or clock[20]==0: return true
+observeread	clockMove	clock[20]=as_u64(next)	clock[20]=1
+recording	labelBucket	let bucket=index*4+2	let bucket=2
+recording	labelCollision	labels[at+1]=labels[bucket]	labels[at+1]=0
+recording	labelMatch	if sa_compare(a: name, b: other)==0:	if sa_compare(a: name, b: other)!=0:
+recording	labelRemember	current[0]=link	current[0]=0
+recording	labelNew	current[0]=n+1	current[0]=n
+recording	labelGrow	if not sw_label_link(edit labels:, id: i)	if not sw_label_link(edit labels:, id: 0)
+recording	profileNest	current[1]=next	current[1]=0
+recording	profilePrior	let old=current[1]	let old=next
+recording	profileBorn	rows[at+1]=as_u64(current[0])	rows[at+1]=0
+recording	profileFrozen	rows[at+2]=frozen	rows[at+2]=0
+recording	profilePublisher	rows[at+3]=as_u64(current[0])	rows[at+3]=0
+recording	profileSize	rows[at+4]=bytes	rows[at+4]=0
+recording	profileCause	let pos=cause*4	let pos=0
+recording	profileUsed	labels[(driver-1)*4+3]=1	labels[(driver-1)*4+3]=0
+recording	profileDriver	let at=(driver-1)*40+pos	let at=pos
+recording	profileCharge	let entry=(job-1)*40+pos	let entry=pos
+recording	profileSuspended	if job==0: return true	if job==0: return false
+pointbatch	reqValidate	if s[1]<count: return 1	if s[1]>count: return 1
+pointbatch	reqCapacity	if runs!=0: s[3]=count	if runs==0: s[3]=count
+pointbatch	reqAnswers	s[2]=count	s[2]=0
+pointbatch	reqCopy	if hit and present:	if hit and not present:
+pointbatch	reqQueue	if not hit and s[3]!=0:	if hit and s[3]!=0:
+pointbatch	reqCount	s[4]+=1	s[4]+=0
+pointbatch	reqSort	s[0]=6	s[0]=7
+pointbatch	reqDisk	if s[4]==0: return 0	if s[4]!=0: return 0
+pointbatch	reqSingle	if present: return 1	if present: return 0
+pointbatch	reqSingleMiss	if extra: return 3	if not extra: return 3
+pointbatch	reqLoad	if not loaded and lacks: return 1	if loaded and lacks: return 1
+readscan	reqBound	if not row or sw_scan_covers	if row or sw_scan_covers
+retireopen	retireQuery	if native:	if not native:
+retireopen	retireKeep	if not kept: c[1]=2	if kept: c[1]=2
+retireopen	retireReserved	if file>1 and file!=live	if file>0 and file!=live
+retireopen	retireLive	if file>1 and file!=live	if file>1 and file==live
+retireopen	retireSave	finished[c[3]]=c[2]	finished[c[3]]=0
+retireopen	retireGrow	if c[3]>=finished.len: return 2	if c[3]>=finished.len: return 0
+blockmeter	blockEntry	entry*11+word*14	entry*10+word*14
+blockmeter	blockAge	age*11+word*14	age*10+word*14
+blockmeter	blockFraction	(first+second+4)/5	(first+second+4)/6
+blockmeter	blockMetadata	return raw+costs[2]	return raw
+blockmeter	blockTime	if event<=1: meter[2]+=1	if event==1: meter[2]+=1
+blockmeter	blockGrowth	meter[0]+=charge	meter[0]+=0
+blockmeter	blockInserts	meter[4]+=1	meter[4]+=0
+blockmeter	blockLayout	meter[1]+=1	meter[1]+=0
+blockmeter	blockStrip	meter[0]-=meter[1]*costs[2]	meter[0]-=0
+blockmeter	blockRelease	if checked: meter[1]-=1	if checked: meter[1]-=0
+blockmeter	blockPeak	meter[3]=meter[0]+costs[0]	meter[3]=meter[0]
+blockmeter	blockVictims	if event==5: meter[5]+=1	if event==4: meter[5]+=1
+blockmeter	blockReadLength	return exists and have==want	return exists and have>=want
+blockmeter	blockReadType	not need_layout or layout	need_layout or layout
+blockmeter	blockBound	span<=length-offset	span<length-offset
+blockmeter	blockCopy	return sa_copy(edit dst:, pos: 0, src: bytes)==bytes.len	return true
+blockmeter	blockDefault	if override_bytes==0: return 4194304	if override_bytes==0: return 4096
+blocklisted	blockUnlisted	if state[0]!=0 and not listed:	if state[0]!=0 and listed:
+blocklisted	blockFile	state[1]=as_u32(nodes[i*5]-1)	state[1]=as_u32(nodes[i*5])
+placement	listSlot	if only or over+inline<=limit:	if only or over+inline<limit:
+placement	listDemoted	if spare>64: spare=64	if spare>64: spare=63
+placement	listStream	if not sw_in_use(open:, number: file):	if sw_in_use(open:, number: file):
+placement	listPrior	if prior<before.len and before[prior]==file:	if prior<before.len and before[prior]!=file:
+placement	listHold	while prior<before.len and before[prior]<file:	while prior<before.len and before[prior]<=file:
+placement	listDead	if not sw_list_dead(dead:, number: file):	if sw_list_dead(dead:, number: file):
+placement	listMoving	emptying==as_u64(file)	emptying!=as_u64(file)
+placement	listRoot	limit-=SW_SLOT_FILES-SW_LISTED_FILES	limit-=0
+placement	listIndex	chosen[n]=i	chosen[n]=0
+listpool	poolEnd	if keys[i]>=below: return i	if keys[i]>below: return i
+listpool	poolTail	if not bounded: return keys.len	if not bounded: return start
+listpool	poolBorrow	if c[0]!=0 and sw_list_small	if c[0]==0 and sw_list_small
+listpool	poolQuery	if same and not replied: return 1	if same and replied: return 1
+listpool	poolReuse	if not same or moving or sw_list_small	if not same or not moving or sw_list_small
+listpool	poolBegin	c[0]=stop	c[0]=start
+listwalk	listMarker	let top=as_u32(page[0])&191	let top=as_u32(page[0])
+listwalk	listSeek	if answer<=file:	if answer<file:
+listwalk	listEqual	if c[0]==3 and answer==file:	if c[0]==3 and answer!=file:
+listwalk	listSeekPage	c[4]=c[1]-1	c[4]=0
+listwalk	listCount	if files.len!=count: return false	if files.len==count: return false
+listwalk	listSorted	if files[i]<=files[i-1]:	if files[i]>=files[i-1]:
+listwalk	listDescend	if c[2]==entries:	if c[2]+1==entries:
+listwalk	listLevel	c[0]-=1	c[0]-=0
+listwalk	listRaise	if pages==1: return 0	if pages!=1: return 0
+appendplaces	appendAlign	return sw_boundary(offset: end)	return end
+appendplaces	appendSeal	s[1]+length<=s[4]	s[1]+length<s[4]
+appendplaces	appendFresh	s[1]<=4096 or	s[1]<4096 or
+appendplaces	appendTake	if s[2]==0: at=3	if s[2]!=0: at=3
+appendplaces	appendIdentity	s[0]=s[at]-1	s[0]=s[at]
+appendplaces	appendSpare	s[at]=0	s[at]=s[at]
+appendplaces	appendOverrun	s[5]+=1	s[5]+=0
+appendplaces	appendRefused	if s[0]==0: return 6	if s[0]==0: return 0
+appendplaces	appendUsed	s[1]+=length	s[1]+=0
+appendplaces	appendCause	s[6+cause]+=length	s[6]+=length
+appendplaces	appendTouch	if as_u64(touched[i])==s[0]:	if as_u64(touched[i])!=s[0]:
+appendplaces	appendWritten	written[0]+written[1]+written[2]+apart	written[0]+written[1]+apart
+appendcost	costHeader	let entry=6+key+value	let entry=5+key+value
+appendcost	costBoundary	used[0]+entry+4>4096	used[0]+entry+4>=4096
+appendcost	costIndex	return entry+34+key	return entry+34
+appendcost	costBlock	used[0]=entry	used[0]=0
+appendcost	costSum	used[0]+=entry	used[0]+=0
+childkey	listFirst	return child and needed==seen	return child and needed!=seen
+listlive	listLive	return referenced+listed	return referenced
+cleanturn	cleanPrevious	previous==c[4]+1	previous==c[4]+2
+cleanturn	cleanDead	c[5]=used-live	c[5]=used
+cleanturn	cleanStream	opened==c[4]+1	opened==c[4]
+cleanturn	cleanLoads	if c[1]<c[7]:	if c[1]+1<c[7]:
+cleanturn	cleanRewind	c[1]=0	c[1]=1
+cleanturn	cleanRunEnd	c[1]>=c[7]	c[1]+1>=c[7]
+cleanturn	cleanBudget	written>=c[6]	written>c[6]
+cleanturn	cleanPartCharge	written<c[6]	written<=c[6]
+cleanturn	cleanPartFile	as_u64(file)!=c[4]	as_u64(file)==c[4]
+cleanturn	cleanCopies	if slot==SW_NONE: return 3	if slot==SW_NONE: return 2
+cleanturn	cleanReuse	c[8]=as_u64(slot)	c[8]=as_u64(slot)+1
+cleanturn	cleanVisit	if not pages: return 7	if pages: return 7
+cleanturn	cleanReached	if reached: return 6	if not reached: return 6
+cleanturn	cleanRewrite	if c[3]!=0: return 6	if c[3]!=0: return 7
+cleanturn	cleanRetire	if present: return 0	if present: return 2
+cleanturn	cleanStall	used-live>=c[5]	used-live<c[5]
+cleanstep	cleanTotals	counts[0]+=written	counts[0]=written
+cleanstep	cleanTurns	counts[1]+=1	counts[1]+=2
+cleanstep	cleanEmptied	counts[2]+=emptied	counts[2]=emptied
+cleanstep	cleanSlices	counts[3]+=1	counts[3]+=2
+cleanstep	cleanLargest	counts[4]<written	counts[4]>written
+cleanstep	cleanRows	held[0]<rows	held[0]>rows
+cleanstep	cleanBytes	held[1]<bytes	held[1]>bytes
+listledger	listPageCost	bytes[id]+=4096	bytes[id]+=4095
+listledger	listForgotten	if id>=bytes.len: return referenced	if id>=bytes.len: return 0
+listledger	listRefBytes	listed: bytes[id]	listed: 0
+listledger	listResetPage	bytes[i]=0	bytes[i]=4096
+listledger	listResetHash	pins[i*4+3]=0	pins[i*4+3]=1
+listfields	listSameSize	if left.len!=right.len: return false	if left.len!=right.len: return true
+listfields	listSameField	if left[i]!=right[i]: return false	if left[i]!=right[i]: return true
+listreplace	listReplaceFile	and exists and not sw_list_same	and not sw_list_same
+listreplace	listReplaceEqual	and exists and not sw_list_same	and exists and sw_list_same
+listmeter	listPublication	counts[0]+=bytes	counts[0]=bytes
+listmeter	listMaximum	counts[1]<bytes	counts[1]>bytes
+listmeter	listChanges	if bytes>0: counts[2]+=1	if bytes==0: counts[2]+=1
+listmeter	listTouches	counts[3]+=files	counts[3]=files
+crcprefix	crcSpan	return size-size%16	return size-size%8
+crcparts	crcState	state[2]=SW_NONE	state[2]=0
+crcparts	crcContinue	prior: ~state[2]	prior: state[2]
+crcparts	crcAnswer	state[2]=reply	state[2]=~reply
+crcparts	crcStreamEnd	state[1]==count	state[1]+1>=count
+crcparts	crcStreamPart	state[1]+=1	state[1]+=0
+crcparts	crcSelect	if available: state[0]=2	if not available: state[0]=2
+crcparts	crcStreamFinish	state[2]=sw_finish(raw: state[2])	state[2]=state[2]
+publishpaths	pubEnd	if physical>committed: return physical	if physical<committed: return physical
+publishpaths	pubClosed	if file==0: return current	if file!=0: return current
+publishpaths	pubLimit	live>=used-used/3	live>used-used/3
+publishpaths	pubDensity	live>=used-used/3	live>=used-used/2
+publishturn	pubUse	return live!=0 or sw_in_use	return live!=0 and sw_in_use
+publishturn	pubOpen	return live!=0 or sw_in_use	return live==0 or sw_in_use
+publishturn	pubFrozen	if frozen and known: return pending	if frozen or known: return pending
+publishturn	pubValues	order[a+i]=values[i]	order[a+i]=0
+publishturn	pubParts	order[b+i]=parts[i]	order[b+i]=0
+publishturn	pubSync	if early: return 0	if not early: return 0
+publishcharge	pubClear	if value: return referenced	if not value: return referenced
+publishcharge	pubIndex	if key==file: return mid	if key==file: return SW_NONE
+publishcharge	pubEarlier	if key<file: lo=mid+1	if key>file: lo=mid+1
+publishcharge	pubMissing	if id==SW_NONE: return false	if id==SW_NONE: return true
+publishcharge	pubKind	if files[at+1]!=0: return false	if files[at+1]==0: return false
+publishcharge	pubTotal	files[at+2]+=reached[2*i+1]	files[at+2]=reached[2*i+1]
+publishcharge	pubPage	return not parts_only or emptying!=as_u64(file)+1	return parts_only or emptying!=as_u64(file)+1
+valueaccount	valueBound	sa_compare(a: key, b: boundary)<=0	sa_compare(a: key, b: boundary)<0
+valueaccount	valueAll	immediate or not limited or	immediate or limited or
+valueaccount	valueFuture	sa_compare(a: key, b: boundary)<=0	sa_compare(a: key, b: boundary)>=0
+valueaccount	valueKind	live.len!=1 or not values	live.len!=1 or values
+valueaccount	valueSubtract	if live[0]<bytes: return 2	if live[0]<=bytes: return 2
+valueaccount	valueAddition	if live[0]>SW_LIMIT-bytes: return 2	if live[0]>=SW_LIMIT-bytes: return 2
+valueaccount	valueReleased	live[0]-=bytes	live[0]-=0
+valueaccount	valueCredited	live[0]+=bytes	live[0]+=0
+valueapart	valueAbsent	if not present: return 0	if present: return 0
+valueapart	valuePointer	if pointer: return 1	if pointer: return 0
+valueapart	valueCut	bytes>=threshold	bytes>threshold
+valueapart	valueLog	if log and not never	if not log and not never
+valuegather	valueComplete	if code==0: return 0	if code==0: return 1
+valuegather	valueTooShort	if count>1:	if count>=1:
+valuegather	valueRetry	if trusts: return 0	if not trusts: return 0
+valuegather	valueRefusal	if retries: return 1	if not retries: return 1
+valuegather	valueSpan	return first+count	return first
+valuegather	valueNoExtent	if extent>=outcomes.len: return 1	if extent>=outcomes.len: return 0
+valuegather	valueOutcome	return outcomes[extent]	return 0
+valueborrow	valueSingle	count<=1 or short	count<1 or short
+valueborrow	valueLoaded	if unread: return 1	if not unread: return 1
+valueborrow	valueSpent	left[extent]-=1	left[extent]-=0
+valueborrow	valueMark	if left[extent]==0: return extent+1	if left[extent]==0: return extent
+valueborrow	valueExpected	unchecked or actual==expected	unchecked or actual!=expected
+valuejoins	valueJoinGap	limits[0]=4096	limits[0]=0
+valuejoins	valueJoinBudget	limits[1]=window+window/4	limits[1]=window
+valuejoins	valueJoinAlone	return not alone	return alone
+slicecopy	slicePlaces	if n>pins.len/4	if n>=pins.len/4
+slicecopy	sliceHashFile	as_u32(places[i*2])	as_u32(places[i*2])+1
+slicecopy	sliceHashOffset	offset: places[i*2+1]	offset: places[i*2]
+slicecopy	sliceWhole	if whole: return 0	if not whole: return 0
+slicecopy	sliceOldest	if oldest and moved: return 0	if moved: return 0
+slicecopy	sliceKeepReader	if moved or (tail	if not moved or (tail
+slicecopy	sliceTailReader	tail==as_u64(file)+1	tail==as_u64(file)
+slicecopy	sliceTailRange	within==offset	within!=offset
+slicecopy	sliceOldOutput	if not oldest: return 0	if oldest: return 0
+slicecopy	sliceNewOutput	offset:)!=SW_NONE: return 1	offset:)!=SW_NONE: return 2
+slicecopy	sliceResumeEmpty	if not stopped or kept==0	if not stopped and kept==0
+slicecopy	sliceKept	return start+kept	return kept
+slicetail	sliceStopped	if not stopped or whole or	if stopped or whole or
+slicetail	sliceInputLimit	finished>=lists or finished>=starts	finished>lists or finished>=starts
+slicetail	sliceStartLimit	finished>=lists or finished>=starts	finished>=lists or finished>starts
+slicetail	sliceNext	return finished	return finished+1
+slicetail	sliceRead	if not crosses: return 0	if crosses: return 0
+slicetail	sliceBlocked	if not ready: return 1	if ready: return 1
+cursorwalk	cursorHigh	cmp==0 and high==1	cmp==0 and high==2
+cursorwalk	cursorOpen	if high==0: return true	if high==0: return false
+cursorwalk	cursorLateral	if started: return 5	if started: return 8
+cursorwalk	cursorCache	if cached and not scan	if not cached and not scan
+cursorwalk	cursorVacant	if not root or not sw_cursor_within	if not sw_cursor_within
+cursorwalk	cursorLast	if high==0: return 2	if high==0: return 1
+cursorwalk	cursorUpper	return 4	return 2
+cursorwalk	cursorFirst	if low==0: return 1	if low!=0: return 1
+cursorwalk	cursorFallback	if request==3 and not moved: return 1	if request==3 and not moved: return 8
+cursorwalk	cursorExclusive	request==4 and high==2	request==4 and high==1
+cursorwalk	cursorLimit	if reverse and low!=0	if not reverse and low!=0
+cursorwalk	cursorBefore	b: lower)<=0	b: lower)<0
+cursorwalk	cursorLeaf	if leaf: return 3	if leaf: return 2
+cursorwalk	cursorPop	if beside: return 1	if not beside: return 1
+cursorrow	cursorIndex	if reverse: return count-1	if reverse: return 0
+cursorrow	cursorReverse	return at-1	return at
+cursorrow	cursorAfter	if at+1==count: return SW_NONE	if at==count: return SW_NONE
+cursorrow	cursorRetain	return at==SW_NONE and not cached	return at==SW_NONE and cached
+cursorrow	cursorEmpty	not present and not done	not present or not done
+cursorpath	cursorNext	b: upper)<0	b: upper)<=0
+cursorpath	cursorKey	if keyed and (not bounded	if not keyed and (not bounded
+runstorage	readRoom	if cached and size<4096	if not cached and size<4096
+runstorage	readWindow	if not ahead or most==0	if ahead or most==0
+runstorage	readThreshold	not force and size>=most	not force and size>most
+runstorage	readSeek	at>=start and at-start<=held	at>start and at-start<=held
+runstorage	readCover	size<=held-(at-start)	size<held-(at-start)
+runstorage	readSize	if index-at<want: want=index-at	if index-at>want: want=index-at
+runstorage	readCopy	held.tail(as_u32(offset)).take(dst.len)	held.tail(as_u32(offset)).take(dst.len-1)
+runforward	readPrepositioned	if positioned: return 0	if positioned: return 1
+runforward	readPosition	if started: return 5	if not started: return 5
+runforward	readCredit	if size>room: return SW_LIMIT	if size>=room: return SW_LIMIT
+runforward	readBound	if room<most: return room	if room>most: return room
+runforward	readUpper	return sw_cursor_within(first:, bound:, high:)	return not sw_cursor_within(first:, bound:, high:)
+runread	readBody	if n==0: return 2	if n==0: return 0
+runread	readRowKey	c[1]=c[0]+6	c[1]=c[0]+5
+runread	readRowNext	c[0]+=n	c[0]+=0
+runread	readRowLimit	c[2]>maximum	c[2]>=maximum
+runread	readRowFirst	if cmp!=0 and not (below	if cmp==0 and not (below
+runread	readRowPrev	if cmp>=0: return false	if cmp>0: return false
+runread	readRowDelete	if not deletes: return false	if deletes: return false
+runread	readEmpty	return any and (not checked	return not any and (not checked
+runread	readFilter	bound and sa_compare(a: filter, b: expected)==0	bound and sa_compare(a: filter, b: expected)!=0
+runread	readBoundSum	bound and sa_compare(a: filter, b: expected)==0	sa_compare(a: filter, b: expected)==0
+runforward	readPrepaid	if size<most and sw_run_held	if size>most and sw_run_held
+runforward	readPrefix	plan[1]=at-start	plan[1]=0
+runforward	readIndex	if bound>room: return SW_NONE	if bound<room: return SW_NONE
+runhit	hitWait	if cmp>0: return 0	if cmp>0: return 1
+runhit	hitSkip	if cmp<0: return 1	if cmp<0: return 3
+runhit	hitDelete	if past or size>4096	if not past or size>4096
+runhit	hitPut	if size>4096: return 4	if size<=4096: return 4
+runhit	hitPointer	if pointed: return held-1-position	if pointed: return held-position
+runlarge	hitWhole	if size>4096: return 4	if size>=4096: return 4
+runlarge	hitThreshold	if size>4096: return 4	if size>4097: return 4
+runlarge	hitCopy	block[i]=block[start+i]	block[i]=block[start+i-1]
+runlookup	hitFirst	if size>4096: return sa_compare	if size>=4096: return sa_compare
+runlookup	hitFull	if size>4096: return sa_compare	if size>4097: return sa_compare
+runlookup	hitEquality	sa_compare(a: first, b: key)==0	sa_compare(a: first, b: key)!=0
+runlookup	hitAdmission	return sw_run_admits(filter:, hash:)	return true
+runpageio	pageIoProbe	if op==0 and cached	if op==0 and not cached
+runpageio	pageIoHit	if op==1 and hit	if op==1 and not hit
+runpageio	pageIoMiss	if cached: c[1]+=1	if not cached: c[1]+=1
+runpageio	pageIoLength	if size>4096: return SW_NONE	if size>=4096: return SW_NONE
+runpageio	pageIoRead	c[0]=2	c[0]=5
+runpageio	pageIoTwice	if op==2 and twice	if op==2 and not twice
+runpageio	pageIoVerify	if op==2 or op==3	if op==3
+runpageio	pageIoLongest	if longest>maximum	if longest>=maximum
+runpageio	pageIoLimit	if longest>maximum	if longest<maximum
+runpageio	pageIoRetain	c[0]=5	c[0]=6
+runpageio	pageIoReturn	if op!=4 and op!=5	if op!=4 or op!=5
+runfinish	buildSize	as_u64(used)+6+as_u64(key)	as_u64(used)+5+as_u64(key)
+runfinish	buildBranch	if pointed: n=sw_part_put	if not pointed: n=sw_part_put
+runfinish	buildDelete	value:, deleted:, edit dst:	value:, deleted: false, edit dst:
+runfinish	buildFilter	sw_run_mark(edit filter:, hash:)	sw_run_mark(edit filter:, hash: hash+1)
+runfinish	buildChecksum	sw_build_sum(edit dst: block, sum:)	sw_build_sum(edit dst: block, sum: sum+1)
+runfinish	buildFirst	if part: level=65	if part: level=1
+runfinish	buildNamed	sa_copy(edit dst: named, pos: 0, src: filter)	sa_copy(edit dst: named, pos: 0, src: filter.take(15))
+runfinish	buildDescriptor	pos: 16, n: sum	pos: 16, n: sum+1
+runfinish	buildLift	return 65536+fields[0]	return fields[0]
+runaccess	accessTag	let at=start&(~tag)	let at=start
+runaccess	accessKey	let mid=at+as_u64(key)	let mid=at+as_u64(key)-1
+runaccess	accessEnd	if value!=SW_NONE: end+=as_u64(value)	if value!=SW_NONE: end+=0
+runaccess	accessLimit	if end>as_u64(length)	if end>=as_u64(length)
+runaccess	accessPointer	if at!=start: f[3]=1	if at==start: f[3]=1
+runlevel	levelLeaf	return (level&63)==1	return level==1
+runlevel	levelAfter	let after=as_u32(f[6])	let after=as_u32(f[5])
+runlevel	levelStart	range[0]=as_u32(f[5])	range[0]=as_u32(f[5])-1
+runlevel	levelEnd	range[1]=as_u32(f[6])	range[1]=as_u32(f[6])-1
+runsteps	pathDepth	if depth>=32: return SW_NONE	if depth>32: return SW_NONE
+runsteps	pathTop	return depth-1	return depth
+runsteps	pathZero	if depth==0 or depth>32	if depth==0 or depth>=32
+runsteps	pathData	return index-16	return index-15
+treeroute	frameRoot	s[4]=count	s[4]=0
+treeroute	frameLevel	if s[1]>=33 or not sw_table_level	if s[1]>=33 or sw_table_level
+treeroute	frameStep	stack[p+1]=entries	stack[p+1]=0
+treeroute	frameSearch	let inner=f[0]!=0	let inner=f[0]==0
+treeroute	frameEntry	let entries=f[1]	let entries=0
+treeroute	frameCount	let keys=limit-base	let keys=0
+treeroute	frameHit	if not inner: return 10	if not inner: return 5
+treeroute	frameBelow	s[3]=base+f[9]	s[3]=f[9]
+treeroute	frameEnd	s[4]=base+f[10]	s[4]=f[10]
+treeroute	frameIndex	s[2]=f[8]	s[2]=0
+treeroute	frameLo	s[3]=base+f[7]	s[3]=f[7]
+treeroute	frameLimit	s[4]=limit	s[4]=f[2]
+treeroute	frameGroup	return 5+op	return 6+op
+treewrite	frameWrite	s[6]=added	s[6]=0
+treewrite	frameFinish	if f[0]==0:	if f[0]==1:
+treewrite	frameFence	let children=f[1]	let children=f[1]-1
+treewrite	frameRemove	let removed=f[3]-f[2]	let removed=0
+treewrite	frameInsert	let added=f[5]-f[4]	let added=0
+treewrite	frameKeep	if op==3: return 12	if op==4: return 12
+treewrite	frameReaches	if op==2:	if op==1:
+treewrite	frameSibling	s[2]=f[12]	s[2]=0
+treewrite	frameNew	s[5]=f[4]+f[10]	s[5]=f[4]
+treewrite	frameExpected	let below=f[0]-1	let below=f[0]
+runextent	extentFloor	length<published	length<=published
+runextent	extentBytes	length>known[0]	length<known[0]
+runextent	extentCharged	allocated>known[1]	allocated<known[1]
+runextent	extentMeasure	known[1]=allocated	known[1]=length
+runready	extentMissing	if error==1: return 0	if error==1: return 1
+runready	extentFault	if error!=0: return 3	if error!=0: return 2
+runready	extentEmpty	if length!=0: return 2	if length==0: return 2
+runcheck	extentNamed	if not named: return 5	if not named: return 6
+runcheck	extentTyped	if kind!=0 and (kind==2)!=values	if kind==0 and (kind==2)!=values
+runcheck	extentKind	(kind==2)!=values	(kind==1)!=values
+runcheck	extentMeasured	if measuring and not measured	if measuring and measured
+runcheck	extentSkip	if checked: return 0	if not checked: return 0
+runcheck	extentRead	if c[0]<2:	if c[0]<1:
+runcheck	extentCharge	c[1]+=as_u64(SW_RUN_HEADER)	c[1]+=as_u64(SW_RUN_HEADER)-1
+runcheck	extentVerify	if c[0]==2:	if c[0]==4:
+runcheck	extentPin	if c[0]==3:	if c[0]==5:
+runtails	tailEnd	if not present: return 0	if not present: return 4
+runtails	tailCount	pass[0]>=64	pass[0]>64
+runtails	tailContinue	pass[1]=number	pass[1]=number+1
+runtails	tailPass	pass[0]+=1	pass[0]+=2
+runtails	tailUnlisted	if references==0: return 3	if references!=0: return 3
+runtails	tailKnown	if measured: return 1	if not measured: return 1
+table	tableTotal	return total+sw_table_size	return 0+sw_table_size
+table	tableInner	sw_table_size(inner:, first:, last:)	sw_table_size(inner: not inner, first:, last:)
+table	tableChildName	return h[1]==1	return h[1]==2
+table	tablePending	if closing: return h[1]!=0	if closing: return h[1]==0
+resident	tableCapacity	return prior+first+last	return prior+first
+runflush	workerRecords	if frozen>limit: return frozen	if frozen>=limit: return frozen
+runflush	workerChoice	if frozen>limit: return frozen	if frozen>limit: return live
+runflush	workerLive	if live>limit: return live	if live>=limit: return live
+runowed	workerPressure	pressed and end>4096	pressed and end>=4096
+runowed	workerDue	held or due or	held or false or
+runowed	workerReturned	or finished or merge	or false or merge
+runowed	workerTails	merge or tails or stage	merge or false or stage
+runworker	workerCount	if yes: return 2	if not yes: return 2
+runworker	workerRetire	if present[i]==file: return true	if present[i]!=file: return true
+runworker	workerFrozen	if not frozen and (force	if frozen and (force
+runworker	workerForce	(force or due or pressed)	(false or due or pressed)
+runworker	workerPress	(force or due or pressed)	(force or due)
+runworker	workerThreshold	and end>4096: return 3	and end>=4096: return 3
+runworker	workerStage	if stage: return 5	if not stage: return 5
+runworker	workerIdle	if yes: return 12	if not yes: return 12
+runbatch	workerCopy	if hit and present:	if not hit and present:

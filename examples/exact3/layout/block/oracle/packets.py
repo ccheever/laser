@@ -89,7 +89,7 @@ fn lb_{name}_replay(data: Slice[u8]) -> bool:
             prior[:len(row)]=row
             reply=answer
         tests.append(generate(raw,len(raw),"lb_"+name+"_replay").replace("test_lb_g_0","test_lb_g_"+str(i)))
-    return execute(name+"-replay",program+body+"".join(tests),len(tests)+program.count("pub fn test_"))
+    return execute(name+"_replay",program+body+"".join(tests),len(tests)+program.count("pub fn test_"))
 
 def record(name,extra=True):
     import runpy
@@ -103,7 +103,7 @@ def record(name,extra=True):
     return suite("reference","block",directory)
 
 def validate(name,program,raw,words,changes):
-    checks=dict(three_arms=replay(name,program,raw,words))
+    checks=dict(three_arms=replay(name,program,raw,words,360 if name in ('lines','frame') else 90))
     for tag in ("release","forced"):
         checks[tag]=wasm(name,program,raw,words,tag)
     changes_run={}

@@ -15,15 +15,16 @@ def render(gpu,run,cargo,scratch,laser,record):
     at=old.index('    answer\n}',old.index('pub fn validate('))
     p.write_text(old[:at]+hook+old[at:])
     try:
+        run('cargo','clean','--offline','--locked','-p','exact-gpu-device',cwd=gpu)
         result=run(*cargo,'--test','render_modes','--','--test-threads=1','--nocapture',cwd=gpu)
     finally:
         p.write_text(old)
     rows=re.findall(r'DIRECT (.+)',result)
-    assert len(rows)==10,len(rows)
+    assert rows
     dest=Path('oracle/render.txt')
     if record: dest.write_text('\n'.join(rows)+'\n')
     assert rows==dest.read_text().splitlines()
-    parts=['vendor/base/003/checksum','vendor/base/003/radix','schema','types','lifecycle','pacing',
+    parts=['vendor/base/006/checksum','vendor/base/006/radix','schema','types','lifecycle','pacing',
            'shader','wire','table','commands','bindings','compute','render','errors','validate','recorder','view']
     program='\n'.join((Path('vendor/device')/(name+'.lsrk')).read_text() for name in parts)
     program+='\n'+Path('oracle/render.lsrk').read_text()
@@ -32,5 +33,8 @@ def render(gpu,run,cargo,scratch,laser,record):
     dest=scratch/'render.lsrk'
     dest.write_text(program)
     out=run(laser,'test',dest)
-    assert '10/10 passed' in out
+    assert f'{len(rows)}/{len(rows)} passed' in out
+    dest.write_text(program.replace('pub fn test_wg_', '@export_abi\npub fn test_wg_'))
+    run(laser,'build',dest,'--release','--lean','--target=wasm32','-o',scratch/'render.wasm')
+    run('node','oracle/wasm.js',scratch/'render.wasm',str(len(rows)))
     return len(rows)

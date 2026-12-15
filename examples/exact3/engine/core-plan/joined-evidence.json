@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
   "landed": [
     "index",
     "catalogue",
@@ -16,6 +16,98 @@
     "native",
     "session"
   ],
+  "group_base": {
+    "catalogue/vendor/base/005/json.lsrk": [
+      "004",
+      "005"
+    ],
+    "catalogue/vendor/base/005/libm/integral.lsrk": [
+      "005",
+      "006"
+    ],
+    "catalogue/vendor/base/005/pull.lsrk": [
+      "004",
+      "005"
+    ],
+    "catalogue/vendor/base/005/radix.lsrk": [
+      "003",
+      "004",
+      "005"
+    ],
+    "catalogue/vendor/base/005/text.lsrk": [
+      "005",
+      "006"
+    ],
+    "bytecode/vendor/base/text.lsrk": [
+      "003",
+      "004"
+    ],
+    "clocks/vendor/base/004/text.lsrk": [
+      "003",
+      "004"
+    ],
+    "clocks/vendor/base/005/libm/integral.lsrk": [
+      "005",
+      "006"
+    ],
+    "clocks/vendor/base/005/libm/remainder.lsrk": [
+      "005",
+      "006"
+    ],
+    "paint/vendor/base/006/text.lsrk": [
+      "005",
+      "006"
+    ],
+    "links/vendor/base/004/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "links/vendor/base/004/number.lsrk": [
+      "003",
+      "004",
+      "005"
+    ],
+    "links/vendor/base/004/text.lsrk": [
+      "003",
+      "004"
+    ],
+    "links/vendor/base/005/libm/integral.lsrk": [
+      "005",
+      "006"
+    ],
+    "display/vendor/base/radix.lsrk": [
+      "006"
+    ],
+    "display/vendor/base/text.lsrk": [
+      "005",
+      "006"
+    ],
+    "sites/vendor/base/004/text.lsrk": [
+      "003",
+      "004"
+    ],
+    "native/vendor/base/ascii.lsrk": [
+      "005",
+      "006"
+    ],
+    "native/vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "native/vendor/base/number.lsrk": [
+      "003",
+      "004",
+      "005"
+    ],
+    "native/vendor/base/text.lsrk": [
+      "003",
+      "004"
+    ]
+  },
   "schema_sha256": "1179b1e13d9842059808def9b316b95a8f9365ab12fccbcbb3e578783cc24680",
   "checks": [
     {
@@ -72,14 +164,23 @@
         "native",
         "session"
       ],
-      "sha256": "b568daa9a2c67cc0b69de51044fd4ad303a2999fc2276e4e5660667394340042",
-      "lean_approved": 4647,
-      "lean_residual": 4544
+      "sha256": "7a8d663fa7a2df6a3dca694fc27fabce75d9aea1409464ec6956e3c40b63bbd3",
+      "lean_approved": 4980,
+      "lean_residual": 4857
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
-      "exit": 0
+      "exit": 0,
+      "lean_approved": 4980,
+      "lean_residual": 4857
+    },
+    {
+      "step": "regions",
+      "command": "$LASER build regions.lsrk --release --lean --symbol-prefix cpr_ --emit-abi regions_abi --static-lib regions_abi/libregions.a",
+      "exit": 0,
+      "lean_approved": 70,
+      "lean_residual": 26
     },
     {
       "step": "CpSizeIndex",
@@ -95,7 +196,7 @@
     },
     {
       "step": "link",
-      "command": "cc -ffp-contract=off link.c -Wl,--whole-archive lib/libplan.a abi_0/libCpSizeIndex.a abi_1/libCpSession.a -Wl,--no-whole-archive -lm -o linked",
+      "command": "cc -ffp-contract=off link.c -Wl,--whole-archive lib/libplan.a regions_abi/libregions.a abi_0/libCpSizeIndex.a abi_1/libCpSession.a -Wl,--no-whole-archive -lm -o linked",
       "exit": 0
     }
   ]

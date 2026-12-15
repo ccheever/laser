@@ -109,3 +109,53 @@ Compiler update 3 is still active. No other group writer landed.
 The combined benchmark built the three groups together for both
 targets. The next clean root check includes the additional events
 vectors and records its own group evidence.
+
+## 05:14 Pacific
+
+The root check of f4ae1f56a completed. The joined build included
+algebra, lead and events. The individual adapters and their combined
+library matched the Rust suites, including the three ignored cases in
+contract-lower. The clean archive excluded the ongoing route work.
+
+## 05:29 Pacific
+
+Merged f871cbfb9 into d6888d16e. No additional group directory
+arrived. Snapshot 006 and compiler 2f0700f0 remain current. The
+joined Wasm library now has a direct adapter-free comparison using
+the Rust observations from algebra, events and routes.
+
+## 06:15 Pacific
+
+Merged the local integration branch through 2cd2451f3. No delegated
+group directories or layout requests arrived. The compiler changed
+to 9d7587d8. The collection and joined checks will use this build.
+The release requires fresh binary hashes and a new Rust comparison.
+
+## 06:21 Pacific
+
+Collections reached rung 3. The joined graph uses the standard-name
+and shape providers and the vendored host command table. The grouped
+and combined Rust overlays install the same collection adapter.
+No record layout changes were needed. The next open group is data.
+
+## 06:22 Pacific
+
+Integrated 3b5476346, including the compiler at 9d7587d8. The clean
+archive at e3988bcb8 is under test. No data directory arrived in the
+merge. The lead claimed static data alone in a80bedff5.
+
+## 06:50 Pacific
+
+The static data overlay replaces the whole Rust source. The validator
+passed fixed comparisons and four suppressed entries. The group remains
+in progress until all arms, mutation checks and the crate and dependent
+suites run on the same candidate. The root run of e3988bcb8 passed
+algebra and events and is testing routes.
+
+## 07:08 Pacific
+
+Data reached rung 3. The joined six-group benchmark linked both
+targets and replayed 14,079 direct Wasm observations. Independent
+sampling left eleven equivalent edits and four timed-out mutants.
+The clean archive at e3988bcb8 passed routes and is testing
+collections. The next open group by published order is checks.

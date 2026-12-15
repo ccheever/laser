@@ -317,3 +317,76 @@ members ledger request remains satisfied and there is no new shared
 declaration request. Cursor consumers can use cs_p_name_policy for
 non-consuming dotted and platform lookahead, and cs_p_read_key to
 commit the name and position after a successful lookahead.
+
+## Fourteenth merge at f871cbfb9
+
+Decl and view have delivered all nine of their assigned paths each,
+with current-pin evidence. Marked both done. The tree and expression
+changes require no new shared declaration. The members ledger is still
+separate. Reviewed all six group notes.
+
+### Expression evidence
+
+Accepted the new scratch report location. The aggregate collector
+now reads the printed work directory for expr, decl and view inside
+each group's isolated target, verifies both pins and records the
+report hash. Each group maintains its own committed snapshot.
+
+## Fifteenth merge
+
+### tree
+
+At f871cbfb9 the tree check passed 168 syntax and validation tests
+and 285 tests across analyze, types and lower. The CLI run failed at
+contract/cli/tests/pages.rs:317 in plain_plans_keep_their_wire_image
+with 11 passed and 1 failed. The hello fixture and the test source
+match the pinned checkout.
+
+```text
+assertion `left == right` failed
+  left: "5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a"
+ right: "394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b"
+```
+
+Compare the same pages test on the untouched pin and under the
+adapter. If only the adapter differs, fix the first divergent plan
+byte and add a regression. If stock also fails, preserve the failure
+and compare both encodings as a separate differential. Keep the
+original digest assertion. The lead is running the stock comparison.
+
+The lead reproduced the same 11 passes and one failure on untouched
+fa6a2bcc. The full 257-byte plan before zeroing the schema digest
+matches byte for byte between both builds. Its SHA-256 is
+0237bb994bf9905905bec3a70bebff495e070177ad3e38b432d5c6bc9e291984.
+This is a baseline failure. Please preserve this failing check and
+its diagnostic. No shared schema change is needed.
+
+### Seventeenth merge at 2cd2451f3
+
+The revised tree harness compares stock and adapted CLI test outcomes
+and panic text. Keep the known failure visible in comparison.json.
+The spelling promotion is reflected in the aggregate ledger. No shared
+layout change is required. Compiler 9d7587d8 again accepted the same
+100 public records. The joined and imported builds agree on both
+targets, including all 115 statement traces.
+
+## Eighteenth merge at 3b5476346
+
+### expr
+
+Reopened the group after the audit marked parser/enums.rs, parser/expr.rs
+and parser/vnext.rs partial. Keep the audit vectors for ternary percent
+precedence, adjacency, template rollback and retired match defaults.
+Please update the ledger when the corrections have passed the original
+and audited cases. No schema change requested. The root now vendors base
+006 and preserves the relative path to base during scratch staging.
+
+### tree
+
+At d3b9ae7f4 the original and installed CLI comparison agreed on 28
+passes and three failures. Alongside the plan digest, the contextual
+list at tree_contextual.rs:81 has two extra entries in the actual set,
+-exact-lift-background and -exact-lift-shape. At it/miswiring.rs:617,
+miswiring::a_template_location_names_its_path expected an error but
+received a plan. The harness compared identical panic messages for all
+three. Keep the three original assertions and the stock comparison.

@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
   "rungs": {
     "1": [
       {
@@ -31,13 +31,20 @@
         "command": "$LASER verify trace.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 565,
-        "lean_residual": 596
+        "lean_approved": 615,
+        "lean_residual": 614
       },
       {
         "command": "$LASER build idx.lsrk --release --lean --owner CpSizeIndex --emit-abi abi --static-lib abi/libcpindex.a",
         "cwd": "$BUILD",
         "exit": 0
+      },
+      {
+        "command": "$LASER build trace.lsrk --release --lean --target=wasm32 -o trace.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 615,
+        "lean_residual": 614
       }
     ],
     "2": [
@@ -74,11 +81,22 @@
         "command": "$LASER test trace.lsrk",
         "cwd": "$BUILD",
         "exit": 0,
-        "operations": 1945,
-        "traces": 27,
-        "private": 3,
-        "passed": 30,
-        "tests": 30
+        "operations": 2171,
+        "traces": 29,
+        "private": 5,
+        "passed": 34,
+        "tests": 34
+      },
+      {
+        "command": "node $PORT/oracle/wasm.js trace.wasm --suite trace.lsrk 34",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "operations": 2171,
+        "traces": 29,
+        "private": 5,
+        "passed": 34,
+        "tests": 34
       },
       {
         "command": "env OUT_DIR=$BUILD/abi rustc --cfg test --edition=2024 -Adead_code $PORT/oracle/anchor_probe.rs -Lnative=abi -lstatic=cpindex -o anchor_probe",
@@ -89,10 +107,11 @@
         "command": "./anchor_probe",
         "cwd": "$BUILD",
         "exit": 0,
+        "error_displays": 9,
         "cases": 2,
         "membership": 187,
         "previews": 12,
-        "methods": 283
+        "methods": 505
       }
     ],
     "3": []

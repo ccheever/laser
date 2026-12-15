@@ -1,5 +1,7 @@
 file	line	was	became	reason
-publications.lsrk	234	<	<=	base_ignore returns a negative value on failure. A successful end after the opening brace, member name, colon and value is strictly positive.
-observer.lsrk	56	<	<=	The binary-search arm starts only on a strictly stale tick and changes at only to another strictly stale tick. Equality cannot occur at this last comparison.
+publications.lsrk	278	<	<=	base_ignore returns a negative value on failure. A successful end after the opening brace, member name, colon and value is strictly positive.
 envelope.lsrk	65	>	>=	When at equals total the remaining byte count is zero. The following total-at<4 guard already rejects the section.
 plain.lsrk	144	<	<=	The numeric writer returns a negative error or emits at least one digit, including zero. It cannot return zero bytes.
+envelope.lsrk	4	<	<=	At equal wall times the elapsed subtraction also yields zero.
+publications.lsrk	95	used!=at	true	When the indices coincide, copying the row to itself leaves every word unchanged. Otherwise both versions perform the same copy.
+observer.lsrk	7	>	>=	When b equals the remaining capacity, exact addition yields HW_MAX, which is also the saturated answer.

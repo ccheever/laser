@@ -59,7 +59,11 @@ impl fmt::Display for Asked {
         f.write_str(&render(
             3,
             &[
-                k::col_probe_calls(self.gets, self.ranges).unwrap(),
+                {
+                    let mut sum = [0];
+                    assert!(k::col_probe_calls(self.gets, self.ranges, &mut sum).unwrap());
+                    sum[0]
+                },
                 self.gets,
                 self.ranges,
                 self.keys,
@@ -156,59 +160,89 @@ pub(super) fn pace(
         &[width as u64, period.as_millis().try_into().unwrap()],
         &[],
     );
-    label.line(out, &phase(15), format_args!("{line}"))?;
     let mut totals = Totals::default();
     let mut io = FileIo::default();
-    let mut between = between.iter().peekable();
     let mut ends = Vec::new();
     let mut index = [0; 5];
     let mut lines = Vec::new();
     let mut times = Vec::new();
-    for reply in replies {
-        while let Some(t) =
-            between.next_if(|t| k::col_probe_between(index[1], t.before_batch as u64).unwrap())
-        {
-            ends.push(ns(t.event.end - origin));
-            count_io(&mut io, t.event.io());
-            let i = ends.len() as u64;
-            let line = render(
-                9,
-                &[t.before_batch as u64, i, i],
-                &[&event(origin, &t.event)],
-            );
-            label.line(out, &phase(18), format_args!("{line}"))?;
-        }
-        let offset = ends.len();
-        ends.extend(reply.commit.events.iter().map(|t| ns(t.end - origin)));
-        assert!(k::col_probe_window(&mut index, &ends, ns(reply.arrival - origin)).unwrap());
-        let line = batch(&index, reply, origin);
-        label.line(out, &phase(16), format_args!("{line}"))?;
-        lines.push(line);
-        times.push(reply.reply_ns);
-        calls(
-            label,
-            out,
-            &phase(17),
-            index[1] as usize,
-            origin,
-            offset,
-            &reply.commit,
-        )?;
-        totals.add(&reply.commit);
+    let mut cursor = [0; 3];
+    let mut offset = 0;
+    let mut request = 0;
+    let mut stream = between.iter().peekable();
+    let mut result = Ok(());
+    loop {
+        let due = stream
+            .peek()
+            .is_some_and(|t| k::col_probe_between(index[1], t.before_batch as u64).unwrap());
+        request = k::col_probe_lines(
+            &mut cursor,
+            request,
+            result.is_ok(),
+            replies.len() as u64,
+            due,
+        )
+        .unwrap();
+        let slot = cursor[1] as usize;
+        result = match request {
+            0 | 7 => return result,
+            1 => label.line(out, &phase(15), format_args!("{line}")),
+            2 => {
+                let t = stream.next().unwrap();
+                debug_assert!(std::ptr::eq(t, &between[cursor[0] as usize]));
+                ends.push(ns(t.event.end - origin));
+                count_io(&mut io, t.event.io());
+                let i = ends.len() as u64;
+                let text = render(
+                    9,
+                    &[t.before_batch as u64, i, i],
+                    &[&event(origin, &t.event)],
+                );
+                label.line(out, &phase(18), format_args!("{text}"))
+            }
+            3 => {
+                let reply = &replies[slot];
+                offset = ends.len();
+                ends.extend(reply.commit.events.iter().map(|t| ns(t.end - origin)));
+                assert!(
+                    k::col_probe_window(&mut index, &ends, ns(reply.arrival - origin)).unwrap()
+                );
+                lines.push(batch(&index, reply, origin));
+                times.push(reply.reply_ns);
+                label.line(out, &phase(16), format_args!("{}", lines[slot]))
+            }
+            4 => {
+                let commit = &replies[slot].commit;
+                totals.add(commit);
+                calls(
+                    label,
+                    out,
+                    &phase(17),
+                    index[1] as usize,
+                    origin,
+                    offset,
+                    commit,
+                )
+            }
+            5 => {
+                let i = cursor[2] as u32;
+                let rank = k::col_probe_rank(&times, i).unwrap();
+                let text = render(10 + i, &[], &[lines[rank as usize].as_str()]);
+                label.line(out, &phase(19), format_args!("{text}"))
+            }
+            6 => {
+                let text = render(
+                    14,
+                    &[index[1]],
+                    &[
+                        &totals.given.to_string(),
+                        &Traffic(totals.io).to_string(),
+                        &Traffic(io).to_string(),
+                    ],
+                );
+                label.line(out, &phase(20), format_args!("{text}"))
+            }
+            _ => unreachable!(),
+        };
     }
-    for i in 0..4 {
-        let slot = k::col_probe_rank(&times, i).unwrap();
-        let line = render(10 + i, &[], &[lines[slot as usize].as_str()]);
-        label.line(out, &phase(19), format_args!("{line}"))?;
-    }
-    let line = render(
-        14,
-        &[index[1]],
-        &[
-            &totals.given.to_string(),
-            &Traffic(totals.io).to_string(),
-            &Traffic(io).to_string(),
-        ],
-    );
-    label.line(out, &phase(20), format_args!("{line}"))
 }

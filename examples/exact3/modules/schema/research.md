@@ -659,3 +659,180 @@ successfully. Linux x86-64 was not exercised here.
   the rest of the crate.
 * The 14 unique rows cover 5,457 source lines and 1,519 replayed test
   lines at rung 3, measured with wc -l. The independent audit owns rung 4.
+
+## Independent audit of aa1a78cb3 on compiler 2f0700f0
+
+The previous archive's all-complete conclusion was incorrect. A successful
+direct replay did not prove that the Rust adapter called the library.
+The linked tests could pass with the original Rust implementation.
+The public adapter could also panic on valid results, and the corpus
+missed diagnostic and boundary cases. AUDIT-RESPONSE.md maps the findings
+to the current tests. Earlier entries describe historical checkpoints.
+
+### First failures and corrections
+
+Before changing K, a diagnostic replay of the enlarged corpus disagreed
+on 45 of 1,891 cases. The public example also showed errors for four
+pairs of nonfinite inputs and seven deep Contract cases. TOML floating
+slots now preserve the distinction between absent and nonfinite, and
+the published-result decoder allows the JSON nesting around a bounded
+Contract type. The original code and the adapter then agreed on all 34
+public output lines, including refusal after 128 wrappers.
+
+The reader returns an error offset. The schema layer needs the current
+table and the delimiters enclosing that offset to reproduce public
+errors. K tracks quoting and comment state, computes the active table
+from the latest header, and distinguishes incomplete multiline tokens,
+missing separators and depth exhaustion. Contract field errors now
+carry a line cursor separate from the outer declaration. The malformed
+use test exercises token selection after a name.
+
+The generated comparison first failed at case 173 on a lone carriage
+return inside a basic string. The fixed set reproduced four differences
+across the two readers. A broader grammar then exposed unfinished
+multiline arrays and CRLF table headers. Eight more fixed comparisons
+failed before the second correction. After both corrections all 1,910
+fixed comparisons agreed. Both TOML readers returned an error in
+587,130 of a million generated cases each. The Contract reader refused
+580,483. The first successful full campaign compared 11 million answers.
+Its random choices are deterministic. This campaign uses our grammar
+because the independent audit supplied examples and counts only.
+
+### What an execution witness establishes
+
+The instrumented binding records a successful native return in the
+current process's directory. The result is still checked separately.
+In a negative run the unmodified Rust example reproduced all public
+output bytes and both unmodified Rust suites passed (34 and 6 tests).
+The call gate independently rejected each of those three invocations
+with "returned without executing K". The linked versions recorded
+calls in all three groups. A per-process entry set shows which functions
+ran somewhere in that invocation. It cannot establish that every
+conditional branch ran. The independent C replay covers private
+functions on the fixed inputs.
+
+### Guard probes and ownership
+
+The new import, revocation, integer conversion and equal-bound cases
+refused M1, M3, M7 and M9 respectively. The first extra containment case
+changed the digest and M4 still survived. Changing just the command
+list distinguished the two programs. The M6 change is equivalent at
+the closing angle bracket. The generated grammar runs on the native
+library, while minimized fixed cases also run through Pilot and Wasm.
+
+The serde decoders and filesystem calls remain real Rust work. See
+coverage.csv for each affected type and operation. The Plan slice
+projection is still used because of the standalone Wasm Arena failure.
+K computes SHA-256, including file contents supplied by the host.
+No compiler or pinned Rust source change was needed.
+
+### Sign lookback regression
+
+A clean-archive rerun of kmutate on toml.lsrk line 76 reported
+SURVIVED for changing tail > start to tail >= start. A single sign
+could then consult an exponent or decimal point outside the supplied
+atom range. The new test_ms_limit_toml checks both signs with that
+prefix inside and outside the span. The unmodified helper passed and
+the altered helper failed. The first archive is a failed gate.
+
+### Dependency revisions after integration
+
+The merge of f871cbfb9 did not change the compiler pin, base snapshot,
+or schema sources. The vendored Contract and Plan files are byte
+copies from aa1a78cb3, recorded in each REVISION file. All Contract
+files other than cursor/parser.lsrk and cursor/names.lsrk match the
+new integration branch as well. Those two upstream files expose more
+entry points. Removing the added export annotations for comparison
+leaves the identical old implementations followed by new functions.
+The schema uses the existing lexer and name routines. Keeping the
+earlier public surface avoids exporting unrelated cursor operations
+from the schema library. The Plan change affects route hold slots.
+Its package extension selector is unchanged and still takes Arena
+parameters. All ten base files match published snapshot 006 exactly.
+
+### Archive of 62bd0d96f
+
+The clean check and benchmark completed on macOS arm64 with compiler
+2f0700f0, rustc 1.100.1 and Exact3 fa6a2bcc. The 118 file paths and
+hashes in the archived crate were unchanged. The 1,910 regenerated
+vectors matched the committed bytes. Both targets recorded 6,031 Lean
+approvals and 2,946 residual sites, including the standalone run with
+both Rust source variables, pin and toolchain selector unset.
+
+Optimized native, ASan/UBSan, Pilot and Wasm each passed 1,910
+comparisons plus 12 boundary tests. All 211 named changes and 51
+kmutate samples failed tests. The generated Unicode table had no
+candidates. The sign mutation was refused by its new boundary test.
+
+The full run matched 11 million grammar results, 1,112,064 Unicode
+scalars and all 34 public example outputs. The C trace entered all
+434 schema functions. The native binding replay called all 74 entries.
+The public example used 18 distinct bindings. The original 34 schema
+tests used 43 and the six receipts tests used four. The Rust-only
+control was rejected.
+
+For 500,000 Pascal slug conversions, median elapsed time over seven
+pairs was 45,749,834 ns in Rust and 27,704,792 ns through K. Median
+whole-process peak RSS was 2,162,688 and 2,179,072 bytes respectively.
+This measures one conversion workload on a shared machine.
+
+The post-run evidence audit found a local Cargo target path in the
+recorded grammar command. The command recorder now substitutes the
+environment variable name. Repeating the grammar command with that
+recorder produced the same counts. Only that command spelling in the
+saved evidence changed. Linux was not run on this host.
+
+## Compiler Update 4
+
+The compiler rolled to 9d7587d8 after the Update 3 archive completed.
+On identical joined sources both targets certified 6,033 of 8,977
+sites. Native verify reported 1,548 overflow, 875 bounds, 226 take,
+195 tail, 96 call precondition and four division residuals. These
+sum to 2,944. A comparison of direct bounds traps in emitted C found
+one added in ms_named_error. The compiler now saves the destination
+index for the forward copy. The Rust diagnostic prefix and the name
+must fit the destination before that loop. The loop index is below
+the name size. The saved index keeps its runtime check. No unchecked
+index rewrite was made. The broader verifier repair queue reports
+3,060 entries. Both certification flags are true and the certification
+error list is empty. This is a checked build with residuals.
+
+The Plan reproducer still fails at the exported Arena parameter.
+The compiler now explains that Wasm arena values must stay within
+the call. The portable projection continues to accept slices.
+
+At integration 3b5476346 the compiler crates match 9d7587d8. Contract
+now also has new cursor positioning helpers. For all 74 schema entry
+points I followed transitive calls in the joined source twice, once
+with the pinned files and once with the current Contract files. After
+excluding comments, empty lines and export visibility, every selected
+body matched. Seventeen Contract functions are reachable from schema.
+The newer cursor positioning code is outside this set.
+
+### Final clean archive on 9d7587d8
+
+The isolated check, benchmark and Rust-free K build all passed using
+the archive of 856cb8da0. The subsequent merge of 3b5476346 changed
+no schema files. All 120 paths and hashes in the archived directory
+were identical before and after. The regenerated 1,910 rows matched
+the committed bytes. All three native/Pilot arms and Wasm passed
+those comparisons and 12 boundary tests. The 211 named faults and 51
+per-file samples all caused failed tests. No sampled fault timed out.
+
+The run matched all 11 million generated answers and 1,112,064
+Unicode scalars. The trace entered 434 schema functions. The linked
+replay exercised all 74 exports. The public example matched 34
+outputs and the unmodified schema and receipts suites passed 34 and
+six tests. All three runtime witnesses passed. The Rust-only control
+was rejected. These are macOS arm64 measurements. No Linux run was
+performed by this lane.
+
+Seven warm alternating pairs for 500,000 Pascal slug conversions gave
+median elapsed times of 43,292,916 ns for Rust and 26,595,750 ns for
+K. Whole-process median peak RSS was 2,179,072 and 2,162,688 bytes
+respectively. The prior archive used the old compiler. Its timing is
+retained above for provenance.
+
+The repository check twice timed out during the reference scan after
+the merge. The standalone scan succeeded with 1,840 references and
+zero errors. The unmodified full check then passed in 55.82 seconds.

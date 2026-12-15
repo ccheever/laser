@@ -8,7 +8,7 @@ The 1,504 native and Wasm traces cover the direct collator calls in the dependen
 
 The 37 portable tests use a reduced window of real trie data to fit Pilot. They include malformed blobs, marker diagnostics and FIFO capacity refusal. The 16 private boundary cases additionally inspect unpublished states, the low and high words of counters, exact buffer sizes, digit segments, individual comparison weights, skipped marks and trie fields. JC_WINDOW is the same fixture as the one in the Rust replay. JC_ALT adds extra metadata rows for a valid and a short permutation, a missing attribute and short diacritic tables. JC_CHAIN pairs the packer's two fallback payloads with small synthetic locale rows. These private cases isolate the provider and comparison branches which the valid full catalogue cannot reach. Temporaries in earlier message checks had overlapping mutable borrows. One helper per message now ends each borrow before the next.
 
-Both Lean targets report 885 approved sites and 789 residual checks. Residual checks remain in the binary. The original inline Rust test and the three dependent pack tests run through the native adapter. All 17 hand-seeded three-arm mutations and nine full-data Wasm changes were refused. The mutation copies join just the transitive dependencies of each set of committed vectors. The eight implementation modules with executable mutation sites had 320 changes in total. The types module had none. The tests refused 306 changes. See mutation-survivors.tsv for all 14 equivalent results. One reversed suffix-loop exit originally ran indefinitely. A two-match test now distinguishes it at the first incorrect result.
+Both Lean targets report 885 approved sites and 789 residual checks. Residual checks remain in the binary. The original inline Rust test and the three dependent pack tests run through the native adapter. All 18 hand-seeded three-arm mutations and nine full-data Wasm changes were refused. The mutation copies join just the transitive dependencies of each set of committed vectors. The eight implementation modules with executable mutation sites had 320 changes in total. The types module had none. The tests refused 306 changes. See mutation-survivors.tsv for all 14 equivalent results. One reversed suffix-loop exit originally ran indefinitely. A two-match test now distinguishes it at the first incorrect result.
 
 ## Differential misses
 
@@ -20,7 +20,7 @@ The evidence covers the pinned ICU data and targeted changes to that data. It do
 
 ## Generated comparisons and runtime checks
 
-A million generated EXICU02 inputs found 149 differences in the first run. For wire 11215 Rust reported a bad Option discriminant while K reported end of buffer. A host-width marker count above u32::MAX caused the shared decoder to refuse before examining the available rows. On truncation, jc_frame_failure now scans that prefix with wide counters and sticky field errors. The input byte length bounds each loop. Six committed Rust examples cover invalid discriminants, booleans and UTF-8 with wide counts. The earlier guard mutation that looped on an existing error now terminates. The tests also check metadata preservation and distinguish allowed short tailored diacritics from a short root table.
+A million generated EXICU02 inputs found 149 differences in the first run. For wire 11215 Rust reported a bad Option discriminant while K reported end of buffer. A host-width marker count above u32::MAX caused the shared decoder to refuse before examining the available rows. On truncation, jc_frame_failure now scans that prefix with wide counters and sticky field errors. The input byte length bounds each loop. Six committed Rust examples cover invalid discriminants, booleans and UTF-8 with wide counts. A truncated invalid Option still failed through the wide diagnostic path when the main guard was weakened. A complete invalid marker with the same tag now distinguishes the main guard. A separate mutation targets the diagnostic guard. The earlier guard mutation that looped on an existing error now terminates. The tests also check metadata preservation and distinguish allowed short tailored diacritics from a short root table.
 
 A second million generated comparisons use all four strengths and include composed and decomposed strings, digit segments through 255 positions, invalid tags, controls and supplementary characters. Each result includes cache length and formatter builds. An independent example exercises five adapter entries with one bypass at a time. No adapter derives a serde implementation.
 
@@ -30,13 +30,15 @@ The cached numeric benchmark checks identical answers on 5,000 pairs per batch. 
 
 ~~~
 5000 cached numeric pairs, Rust ns, K ns
-9698226,16184787
-11364879,25108020
-11334643,23923981
-2257099,24077502
-11254643,23856609
-11134994,23561256
-8387517,18305242
+2766944,6579367
+2574044,6816543
+2673794,6589352
+2514765,6571756
+2366253,6072096
+2510689,6000578
+2498491,5988381
 
-peak RSS KiB 3072
+peak RSS KiB 21504
 ~~~
+
+The line above reports wait4 for the child launched from Python. It can include the launcher's pre-exec memory high-water mark. A separate direct Linux time run of the same benchmark binary measured 3,072 KiB peak RSS for both implementations together.

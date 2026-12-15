@@ -1,37 +1,37 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/native/examples/atlas/preview.rs,95,example,untouched,0,,Rust reference
-game/native/examples/atlas/scene.rs,115,example,untouched,0,,Rust reference
-game/native/examples/atlas/window.rs,267,example,untouched,0,,Rust reference
-game/native/examples/drift-metal.rs,31,example,untouched,0,,Rust reference
-game/native/examples/drift-vulkan.rs,24,example,untouched,0,,Rust reference
-game/native/examples/drift.rs,21,example,untouched,0,,Rust reference
-game/native/examples/lantern-field.rs,25,example,untouched,0,,Rust reference
-game/native/examples/live-atlas.rs,26,example,untouched,0,,Rust reference
-game/native/examples/support/bundle.rs,26,example,untouched,0,,Rust reference
-game/native/examples/support/drift_baked.rs,27,example,untouched,0,,Rust reference
-game/native/examples/support/wharf_baked.rs,28,example,untouched,0,,Rust reference
-game/native/examples/support/wharf_keys.rs,26,example,untouched,0,,Rust reference
-game/native/examples/wharf-metal.rs,85,example,untouched,0,,Rust reference
-game/native/examples/wharf-vulkan.rs,40,example,untouched,0,,Rust reference
-game/native/examples/wharf.rs,20,example,untouched,0,,Rust reference
+game/native/examples/atlas/preview.rs,95,example,partial,1,atlas.lsrk,"K plans retire, replacement and exhaustion. Rust owns simulation and render objects."
+game/native/examples/atlas/scene.rs,115,example,partial,1,atlas.lsrk,"K generates sheets, animation phase and light offset. Rust registers game and renderer."
+game/native/examples/atlas/window.rs,267,example,partial,1,atlas.lsrk,"K selects timeout, verification and sprite ink. Rust owns editor and event loop."
+game/native/examples/drift-metal.rs,31,example,partial,1,examples.lsrk,K platform gate only. Rust forwards to baked launch.
+game/native/examples/drift-vulkan.rs,24,example,partial,1,examples.lsrk,K platform gate only. Rust forwards to baked launch.
+game/native/examples/drift.rs,21,example,partial,1,examples.lsrk,K owns seed and initial size. Rust creates typed arguments and launches the game.
+game/native/examples/lantern-field.rs,25,example,partial,1,examples.lsrk,K owns seed and initial size. Rust creates typed arguments and launches the game.
+game/native/examples/live-atlas.rs,26,example,partial,1,examples.lsrk,K recognises check flag. Rust starts editor.
+game/native/examples/support/bundle.rs,26,example,partial,1,examples.lsrk,K selects read and missing/error outcomes. Rust performs file I/O and formats paths.
+game/native/examples/support/drift_baked.rs,27,example,partial,1,examples.lsrk,K owns seed and initial size. Rust creates typed arguments and launches the game.
+game/native/examples/support/wharf_baked.rs,28,example,partial,1,examples.lsrk,K owns seed and initial size. Rust creates typed arguments and launches the game.
+game/native/examples/support/wharf_keys.rs,26,example,partial,1,examples.lsrk,K owns binding order. Rust owns key strings and binding objects.
+game/native/examples/wharf-metal.rs,85,example,partial,1,examples.lsrk,K checks pin against manifest SHA-256. Rust decodes shader table and dispatches.
+game/native/examples/wharf-vulkan.rs,40,example,partial,1,examples.lsrk,K platform gate only. Rust installs pinned Vulkan manifest and dispatches.
+game/native/examples/wharf.rs,20,example,partial,1,examples.lsrk,K owns seed and initial size. Rust creates typed arguments and launches the game.
 game/native/src/chosen.rs,288,src,partial,1,display.lsrk,K owns bundle and fallback choice. Rust performs construction.
 game/native/src/chosen/tests.rs,964,test,untouched,0,,Rust reference
 game/native/src/display.rs,640,src,partial,1,display.lsrk,"K compares textures, gates polling and retries recovery. Rust owns GPU commands."
-game/native/src/durable.rs,441,src,partial,1,writer.lsrk names.lsrk,K owns replace protocol and logical names. Rust owns directory operations.
-game/native/src/held.rs,1041,src,partial,1,script.lsrk metrics.lsrk envelope.lsrk png.lsrk,"K owns scripts, metrics, PNG and kept bytes. Rust owns held driver and reports."
-game/native/src/lib.rs,556,src,partial,1,command.lsrk display.lsrk,K parses commands and decides display need. Rust launches.
-game/native/src/metal.rs,712,src,partial,1,pacing.lsrk,K decides link restart timing. Rust owns device and layer.
-game/native/src/reload.rs,449,src,partial,1,names.lsrk vendor/base/codec.lsrk,K owns hex and size limit. Rust owns wire protocol and worker.
-game/native/src/screens.rs,35,src,untouched,0,,Rust reference
-game/native/src/shelf.rs,74,src,partial,0,shelf.lsrk,"K sequences lookup, constructs origin and paths, matches refusals and transforms pixels. Rust owns game argument encoding and session."
-game/native/src/start.rs,280,src,partial,1,names.lsrk,K selects store root and coded errors. Rust owns configuration and construction.
+game/native/src/durable.rs,441,src,partial,1,writer.lsrk store.lsrk names.lsrk,"K requests directory creation, cleanup, read, replacement, deletion and sorting. Rust holds handles, logs and iterators."
+game/native/src/held.rs,1041,src,partial,1,script.lsrk metrics.lsrk envelope.lsrk png.lsrk capture.lsrk reload.lsrk publication.lsrk,"K owns output order, frame hash, selected report fields, scripts, metrics, PNG, kept bytes, retries and capture stepping. Rust owns setup, report collections, JSON assembly and GPU encoding."
+game/native/src/lib.rs,556,src,partial,1,command.lsrk display.lsrk events.lsrk,K parses commands and decides display need. Rust launches.
+game/native/src/metal.rs,712,src,partial,1,screen.lsrk pacing.lsrk,"K owns admission, acquire requests and restart timing. Rust owns Metal device, layers and submission."
+game/native/src/reload.rs,449,src,partial,1,names.lsrk reload.lsrk,"K selects operations, held status, hex, line limit and field grammar. Rust retains session and reply formatting."
+game/native/src/screens.rs,35,src,untouched,0,,Conditional platform aliases and executor event types stay with Rust.
+game/native/src/shelf.rs,74,src,partial,1,shelf.lsrk,"K sequences lookup, constructs origin and paths, matches refusals and transforms pixels. Rust owns game argument encoding and session."
+game/native/src/start.rs,280,src,partial,1,restore.lsrk names.lsrk,K selects store root and sequences restoration. Rust retains typed configuration and callbacks.
 game/native/src/start/tests.rs,53,test,untouched,0,,Rust reference
-game/native/src/vulkan.rs,271,src,untouched,0,,Rust reference
+game/native/src/vulkan.rs,271,src,partial,1,screen.lsrk,K checks the measured device population. Rust owns Vulkan and winit. Linux build untested.
 game/native/src/vulkan/screen.rs,300,src,partial,1,display.lsrk,K decides surface renewal backoff. Rust owns Vulkan platform calls.
-game/native/src/window.rs,918,src,partial,1,pacing.lsrk pointer.lsrk,K owns button transitions and monitor period. Rust owns winit dispatch.
+game/native/src/window.rs,918,src,partial,1,pacing.lsrk pointer.lsrk events.lsrk,K owns button transitions and monitor period. Rust owns winit dispatch.
 game/native/src/window/both.rs,169,src,partial,1,display.lsrk,K selects event destination. Rust owns event loop and applications.
 game/native/src/window/pointer.rs,576,src,partial,1,pointer.lsrk,K owns lock and visibility requests and cursor recovery. Rust holds window handles.
-game/native/src/world.rs,1131,src,partial,1,pacing.lsrk types.lsrk turn.lsrk,"K owns deadlines and turn requests. Rust owns session, events and world lifetimes."
+game/native/src/world.rs,1131,src,partial,1,pacing.lsrk types.lsrk turn.lsrk events.lsrk,"K owns deadline, acquisition, event and turn decisions. Rust holds payloads, session, wakeups and threads."
 game/native/tests/acquire.rs,350,test,untouched,0,,Rust reference
 game/native/tests/arrival.rs,116,test,untouched,0,,Rust reference
 game/native/tests/both/mod.rs,233,test,untouched,0,,Rust reference

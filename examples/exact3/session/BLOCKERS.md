@@ -1,0 +1,156 @@
+# Session lead blockers
+
+## Rust integration
+
+The first adapter run hit the Linux socket path length bound. See
+checks/oracle/first-run.json. Using a short private TMPDIR under the
+parent of CARGO_TARGET_DIR and prebuilding exact-cli with Cargo offline
+eliminated those errors. That rerun is in checks/oracle/short-path-run.json.
+The Rust fixture corpus still fails without the adapter. Keep the tests,
+fixture bytes, dependency versions and expected values unchanged. The
+brief excludes installing the missing playwright-core module.
+
+### Session and verifier failures at the pin
+
+The K run has exactly the same top-level failures as the control.
+The case names and captured output are in checks/evidence.json.
+
+* Five secure-journal and reader tests cannot start the web host.
+  Its playwright-core module is missing.
+* Two compiled-argument selection cases cannot select the expected
+  badge or rebind the shared selection.
+* The Notes driver sees four tests where its assertion expects three.
+  The CLI walk cannot locate the target at app.contract line 80, the
+  named-host walk fails, and four record cases stop at the whole-record
+  comparison. The filtered named-host child appears in its parent's log.
+* The diagnostic fixture for verify.incomplete differs, and the module
+  launcher does not see module-failed within its bound.
+* Two verifier CLI seeds fail on lost-clear and Notes-save expectations.
+  A statics inventory omits ACCOUNT_SOURCES. A property still uses the
+  retired boolean operator. A Notes guard is missing at the expected
+  line and another case gets nine held and one unknown instead of
+  eight held and two unknown.
+
+### Remaining owners
+
+The 16 open rows in GROUPS.tsv are reserved for the coordinator's
+writers. They are ready to start. The lead retains checks and sources.
+Projecting typed values and publishing errors, hits and carrier counts
+still involves the Rust driver and resident. The mutex and callback
+live on that side. The current portable ABI cannot represent more than
+u32 elements per individual tape or packet. A segmented interface
+would be needed for larger documents. See research.md for details.
+
+The source reader still uses the contract compiler for graph discovery,
+parser spans and publication labels. K now parses the package manifest
+and owns the sorted names and text. Rust retains OS paths, I/O, public
+identity assembly and compiler diagnostic conversion.
+The engine owns development tables and scene objects. Two style fixtures
+exercise the engine and style crates directly. They do not enter session
+code. One needs a macOS retired-instructions counter and is ignored on
+its target. Neither receives session replay credit.
+
+## Friction
+
+* In session/src/request_json.rs the decimal scanner has three runs
+  of digits and then traverses the coefficient. I wanted to keep the
+  range from the first digit to the exponent across the other loops.
+  The loop.lsrk reproducer fails on 2f0700f0c and 9d7587d8.
+
+```text
+pub fn scan(s: Slice[u8], pos: u32) -> u32:
+	var i=pos
+	let end=s.len
+	while i<s.len and s[i]>=48: i+=1
+	var n: u32=0
+	for j in pos..<end:
+		n+=i
+	return n
+```
+
+Running `$LASER build loop.lsrk --lean --release --static-lib loop.a`
+produces the following output.
+
+```text
+Lean certify gate failed on `loop` (3 residual site(s)): loop.scan (function 0), declared on K line 1: Lean cutpoint check failed. Function not proved. See loops on K lines 4, 6.
+```
+
+Changing only `pos..<end` to `pos..<s.len` builds. In the actual
+session reader I used a digit-run helper and iterated over
+`s.tail(first).take(end-first)`. I would like an unproved bound to
+retain its dynamic check. The original graph reported the following
+failure before that change.
+
+```text
+Lean certify gate failed on `session` (312 residual site(s)): ses_decimal (function 23) failed Lean cutpoint check, ses_read (function 26) failed Lean cutpoint check, ses_body_parse (function 32) failed Lean cutpoint check, ses_parse_expected (function 33) failed Lean cutpoint check, ses_matches_request (function 35) failed Lean cutpoint check
+```
+
+* The table-law replay for session/src/test_faults_tests.rs wanted a
+  direct literal receiver. This is the shape the compiler rejected.
+
+      pub fn prefix(n: u32) -> u32:
+          let name=b"source/0/item".take(n)
+          return name.len
+
+  The diagnostic was `[LSR0107] Error line 2:2 (31..64): unsupported call target in K`.
+  Binding `let raw=b"source/0/item"` and taking `raw.take(n)` works.
+  Update 4 still reports LSR0107 on the direct literal.
+
+### Module boundaries on update 4
+
+The earlier scalar-only assumption at the Rust boundary was too
+conservative. The pinned compiler emitted Rust bindings for all 49
+shared records. The record experiment in oracle/records.py uses the
+generated signatures to decide which arguments to borrow.
+
+A declaration file may only publish flat numeric records. With
+`compound.lsrk` and `testnested.lsrk` as follows, a nested descriptor
+still requires either a private join or an index into a separate table.
+
+```text
+pub record Inner:
+	pos: u32
+pub record Outer:
+	part: Inner
+```
+
+```text
+from "compound.lsrk" import Outer
+pub fn read(row: Outer) -> u32:
+	return row.part.pos
+```
+
+Building testnested gives `compound.lsrk: K line 4: public record fields require a fixed-width integer, f32 or f64`.
+The same error at line 2 occurs for this boolean in boolrow.lsrk,
+imported as Ready from testbool.lsrk.
+
+```text
+pub record Ready:
+	ok: bool
+```
+
+```text
+from "boolrow.lsrk" import Ready
+pub fn read(row: Ready) -> bool:
+	return row.ok
+```
+
+SesMounts and SesWaiting represent booleans with u8. Leave private
+parser cursors private. A private implementation helper in
+internals.lsrk cannot be imported from privatecall.lsrk.
+
+```text
+fn private_helper() -> u32:
+	return 5
+```
+
+```text
+from "internals.lsrk" import private_helper
+pub fn read() -> u32:
+	return private_helper()
+```
+
+The build gives `[LSR0102] unknown K function \`private_helper\`` and
+`[LSR0203] module \`internals\` does not export public symbol \`private_helper\``.
+The checks formatter uses a scratch join for private syntax helpers.
+Public functions and the fixed descriptors need no such join.

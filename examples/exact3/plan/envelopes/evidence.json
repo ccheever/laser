@@ -8,9 +8,9 @@
       {
         "command": "$LASER verify env.lsrk --lean --target=native64 --json",
         "exit": 0,
-        "approved": 1194,
-        "sites": 1702,
-        "residual": 508
+        "approved": 1456,
+        "sites": 2139,
+        "residual": 683
       },
       {
         "command": "$LASER build env.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libenv.a",

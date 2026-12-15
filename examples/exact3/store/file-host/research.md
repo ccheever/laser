@@ -858,3 +858,91 @@ pointed at aa1a78cb3. There was no file-host group directory beyond
 core, no outstanding request under For the lead and no additional
 file-host branch visible in the fetched refs. These observations
 cover published work only.
+
+## One writer for successive groups
+
+The lead now takes the open rows in dependency order. Each claimed
+group has its own coverage, evidence and standalone runner. Core moved
+its nine rows to its own directory. A combined build checks for name
+collisions and stale assignments, while group integration isolates one
+set of replacements at a time. This distinction matters when test names
+are repeated across runs. Do not add test counts to estimate unique
+cases. The group harness compares a sampled call from each test thread,
+so the ledger keeps a test file at zero if even one case lacks evidence.
+
+For ancestor publication I initially tested individual predicates.
+A mock filesystem around the original private Rust method allowed a
+stronger comparison. Supplying a prefix of completions exposes the next
+operation, including the rollback rename on sync failure. The committed
+vectors cover both possible rollback results. The adapter uses a real
+directory and leaves error text in the retained host error. The oracle
+models the compound stage and marker calls as single operations. The
+nested operations still execute in Rust.
+
+The first handles sweep left two retirement mutations. Returning the
+allocation when allocation and physical length are equal has identical
+behavior to returning the physical length. The other change reduced
+the injected byte cap from u64::MAX by one. I added synthetic lengths
+giving exactly both totals to the private Rust volume and the K replay.
+The smaller cap then incorrectly syncs before unlink at u64::MAX.
+The normal implementation must still sync the oversized file afterwards.
+
+## Integrated measurements beyond core
+
+The group runner inserts a TLS call marker immediately after a successful
+K return. It records the first invocation per function per test thread.
+Rust recompiles the selected private expressions and evaluates the saved
+inputs before K replays the observations in optimized, sanitizer and Pilot
+builds. The resulting count is a lower bound on the number of different
+calls. It cannot show that a test covers a specific branch. That evidence
+comes from the differential corpus and mutations. In particular, the
+held request boundary enters debt directly. Its proof is the runtime
+fh_light witness in the core omission audit.
+
+The first recovery probe failed to compile. Rust reported E0308,
+`expected u64, found bool`, and E0382, `borrow of moved value: id`.
+The comparison had hidden the expected file id behind the expected
+boolean result and the recorder had hidden an id behind the trace
+filename. The entry now names the two inputs file_id and target_id.
+No host result changed.
+
+## Volume rounding on 2f0700f0
+
+The first volume verification stopped at `AssertionError: 1` on the
+counterexample check. `laser verify host.lsrk --lean` reported
+`[div_zero]: cannot prove non-zero divisor` in fh_volume_round.
+Both callers give a nonzero power of two. Guard the helper itself
+and use wrapping arithmetic for release-mode round-up across u64::MAX.
+
+## Partition carry
+
+The first mask mutation, 4294967295 to 4294967294, survived with
+`"passed":60,"failed":0` on three arms. Removing a single low bit
+matters only if the product crosses a 64-bit boundary. The suite now
+brackets the first fifteen boundaries of multiplication by 315,
+independently of the random stream. It also runs both public Rust
+partition functions against the complete adapter on generated text.
+
+The first integration then failed with `error[E0425]: cannot find
+function name_hash in this scope` at native/publication.rs:219.
+The long-name fallback also calls this private helper. A bounded
+iterator adapter now sends its unframed bytes through the same
+K multiply with the format offset as the incoming state. Generated
+tests compare the fallback too, including lengths 254 through 259.
+
+## Pin change during integration
+
+While the fill, volume and native integrations were in progress the
+shared compiler changed from 2f0700f0 to 9d7587d8. The fill gate passed
+both suites, then refused to stamp this mixed run with
+`AssertionError: inputs changed during check`. The outstanding
+joins waiting for the old compiler were retired. Discard the mixed
+runs and regenerate the evidence under the new compiler.
+
+## Update 4 wasm replay
+
+The original arena-free replay still passes on 9d7587d8.
+`python3 -B checks/wasm.py` additionally builds the whole core with
+vendor/faults and the arena model on freestanding wasm32. All 107
+previously omitted observations now run. The old unknown LaserArena
+error is resolved on this host. No storage export is accessed by name.

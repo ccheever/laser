@@ -46,7 +46,7 @@ impl GlyphSource for PreparedSet {
         for &((a, b), k) in &self.kerning {
             pairs.extend([a as u32, b as u32, k.to_bits()]);
         }
-        crate::g2::g2_layout(
+        crate::g2::g2_layout(crate::last_zero(),
             text.string().as_bytes(),
             text.size.to_bits(),
             text.line_gap.to_bits(),

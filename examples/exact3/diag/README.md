@@ -2,6 +2,8 @@
 
 Experimental port of exact-diag at fa6a2bcc. Shipping Rust stays in place.
 The table maps public items to their implementation. See coverage.csv for implementation status.
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) describes the independent review,
+the regressions and the remaining Rust work.
 
 | Rust item | K counterpart | Ownership and result |
 |---|---|---|
@@ -17,7 +19,7 @@ The table maps public items to their implementation. See coverage.csv for implem
 | render, render_argv | dg_render, dg_argv | K owns depth-first layout, escaping and quote decisions |
 | RECORD_SCHEMA | DG_SCHEMA | Immutable schema bytes |
 | catalog::FixtureFile (path, bytes), Entry (id, layer, rule, input, record, repaired), ID_BUDGET, ENTRIES | file frames, catalogue slots, dg_catalog | K checks the table and joins fixture trees to ids, host supplies file bytes |
-| catalog::find, show_files, Entry::diagnostic, explain, reference | dg_find, dg_show, dg_parse, dg_explain, dg_reference | K owns lookup, decoding, formatting and publication |
+| catalog::find, show_files, Entry::diagnostic, explain, reference | dg_find, dg_show, dg_parse, dg_explain, dg_reference | K looks up entries, validates and re-encodes records, and formats text. Rust serde constructs the returned Diagnostic |
 
 ## Boundary
 
@@ -49,7 +51,10 @@ cancellation operation on this synchronous interface.
 
 The adapter retains Rust data declarations and derived Serde traits for
 transport and for test code that calls Serde directly. K separately owns
-record parsing, validation, construction and emission. The build adapter
+record parsing, validation, construction and emission on its byte interface.
+The Rust serde traits remain a partial item in the library row. The
+adapter transports in-memory diagnostic trees without applying the
+external JSON recursion limit. It still copies the tree on each update. The build adapter
 reads the supplied table and calls `dg_compile` with storage for nodes,
 text, 13-word events, decoded strings and output. K validates the table,
 issues ordered directory and file requests, checks the replies, and
@@ -80,7 +85,9 @@ bash check.sh
 bash check.sh bench
 ```
 
-The check rebuilds the Rust reference and compares every harvested call
+The check matches each vendored base module against the published
+snapshots under `../base/snapshot` and requires a match to the recorded
+version. This checkout uses 006. The check rebuilds the Rust reference and compares every harvested call
 with `oracle/vectors`. It runs the joined K tests in three native arms
 and WebAssembly, verifies both targets with Lean, tests seeded faults,
 and writes fresh evidence including the integration exit status to
@@ -90,7 +97,7 @@ snapshot. The check leaves the source tree unchanged.
 repeat the fault search, run the following for each implementation file.
 
 ```bash
-kmutate "$file" --root . --run 'bash oracle/fault.sh' --jobs 1 --timeout 25
+kmutate "$file" --root . --run 'bash oracle/fault.sh' --jobs 1 --timeout 40
 ```
 
 The integration suite runs the original diagnostic and exact-op tests.
@@ -111,5 +118,5 @@ node oracle/trace.js "$work/test.wasm"
 ```
 
 The check script, top-level oracle files and private tests contain
-1,679 lines of scaffolding, plus 443 adapter lines and 240 generated
+2,334 lines of scaffolding, plus 541 adapter lines and 267 generated
 vector lines. These counts exclude the port and do not earn coverage.

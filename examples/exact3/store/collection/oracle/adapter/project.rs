@@ -34,7 +34,10 @@ impl Locators {
                 &mut self.index,
                 &mut self.data,
                 key,
-                value.len() as u32,
+                match u32::try_from(value.len()) {
+                    Ok(n) => n,
+                    Err(_) => return false,
+                },
             )
             .unwrap()
             {
@@ -84,9 +87,9 @@ fn read_run(
         .map_err(store_reason)?;
     let command = col_boundary::col_project_begin(
         &mut positions.index,
-        cut[0] as u32,
+        u32::try_from(cut[0]).expect("collection ABI range"),
         reverse,
-        origin.links.is_some(),
+        col_boundary::col_origin_link(&origin.h.borrow()).unwrap() == 2,
         limit as u64,
     )
     .unwrap();
@@ -155,26 +158,37 @@ pub(crate) fn visit_projected(
         3 => (),
         _ => return Err(Damaged),
     }
-    let keys = (0..h[0] as usize)
-        .map(|i| {
-            primary_from_position(
+    let mut cursor = [0; 3];
+    let mut keys = Vec::new();
+    let mut values = Vec::new();
+    let mut row = None;
+    let mut ok = true;
+    loop {
+        command = col_boundary::col_project_next(h, &mut cursor, command, ok).unwrap();
+        match command {
+            6 => match primary_from_position(
                 collection,
-                &positions.data[h[7 + i] as usize..h[8 + i] as usize],
-            )
-        })
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|_| Damaged)?;
-    let borrowed: Vec<_> = keys.iter().map(Vec::as_slice).collect();
-    let values = store.get_many(&borrowed).map_err(store_reason)?;
-    if col_boundary::col_project_reply(h, command, values.len() as u64).unwrap() != 4 {
-        return Err(Damaged);
+                &positions.data[cursor[1] as usize..cursor[2] as usize],
+            ) {
+                Ok(key) => keys.push(key),
+                Err(_) => ok = false,
+            },
+            12 => {
+                let borrowed: Vec<_> = keys.iter().map(Vec::as_slice).collect();
+                values = store.get_many(&borrowed).map_err(store_reason)?;
+                command = col_boundary::col_project_reply(h, 3, values.len() as u64).unwrap();
+            }
+            9 => {
+                let i = cursor[0] as usize - 1;
+                row = read_primary(collection, &keys[i], values[i].take())
+                    .ok()
+                    .flatten();
+                ok = row.is_some();
+            }
+            10 => ok = check_primary(row.as_ref().unwrap(), seq).is_ok(),
+            11 => append(row.take().unwrap())?,
+            5 => return Ok(()),
+            _ => return Err(Damaged),
+        }
     }
-    for (k, v) in keys.iter().zip(values) {
-        let row = read_primary(collection, k, v)
-            .map_err(|_| Damaged)?
-            .ok_or(Damaged)?;
-        check_primary(&row, seq)?;
-        append(row)?;
-    }
-    Ok(())
 }

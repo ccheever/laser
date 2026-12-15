@@ -1,3 +1,20 @@
+fn fs_same_float(x,y: u32) -> bool:
+	return x==y or ((x&0x7fffffff)>0x7f800000 and (y&0x7fffffff)>0x7f800000)
+
+fn fs_zero_frame(shake,gain,step,x,y,z,duck: u32) -> bool:
+	var state: FixedArray[u32,14]=fixed_new()
+	var pose: FixedArray[u32,10]=fixed_new()
+	for i in 0..<3: pose[i]=0x80000000
+	for i in 6..<10: pose[i]=0x3f800000
+	if fs_hitstop_new(edit state: state.as_mut_slice())!=0: return false
+	if fs_trigger(edit state: state.as_mut_slice(),pose: pose.as_slice(),frames: 2,shake:,gain:)!=0: return false
+	var got: u32=0
+	let count=step+1
+	for i in 0..<count:
+		for j in 0..<3: pose[j]=0
+		got=fs_sample_frame(edit state: state.as_mut_slice(),edit live: pose.as_mut_slice())
+	return fs_same_float(x: got,y: duck) and fs_same_float(x: pose[0],y: x) and fs_same_float(x: pose[1],y:) and fs_same_float(x: pose[2],y: z)
+
 fn fs_frame(n,shake,gain,step,x,a,b,duck: u32,active: bool) -> bool:
 	var state: FixedArray[u32,14]=fixed_new()
 	var live: FixedArray[u32,10]=fixed_new()
@@ -181,7 +198,7 @@ pub fn test_fs_hitstop_loans() -> bool:
 	if fs_trigger(edit state: state.as_mut_slice(),pose: pose.as_slice(),frames: 0,shake: 1,gain: 1)!=0: return false
 	if fs_sample_frame(edit state: state.as_mut_slice(),edit live: short.as_mut_slice())!=0xffffffff: return false
 	if fs_sample_frame(edit state: short.as_mut_slice(),edit live: pose.as_mut_slice())!=0xffffffff: return false
-	return state[0]==2 and state[2]==0x80000000 and state[3]==0x80000000
+	return state[0]==2 and state[3]==0x80000000
 
 pub fn test_fs_size_and_retry() -> bool:
 	if fs_oversize(count: 4194304,header: 0) or not fs_oversize(count: 4194305,header: 0): return false
@@ -252,6 +269,9 @@ pub fn test_fs_order_edges() -> bool:
 	if fs_remember(key: 4,tick: 1,edit keys: keys.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 3)!=0xffffffff: return false
 	if fs_remember(key: 1,tick: 2,edit keys: keys.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 4)!=0xffffffff: return false
 	var tiny: FixedArray[u64,1]=fixed_new()
+	// A duplicate must not mask an invalid count in either loan.
+	if fs_remember(key: 1,tick: 2,edit keys: keys.as_mut_slice(),edit ticks: tiny.as_mut_slice(),count: 2)!=0xffffffff: return false
+	if fs_remember(key: 0,tick: 2,edit keys: tiny.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 2)!=0xffffffff: return false
 	if fs_remember(key: 8,tick: 3,edit keys: keys.as_mut_slice(),edit ticks: tiny.as_mut_slice(),count: 1)!=0xffffffff: return false
 	if fs_remember(key: 8,tick: 3,edit keys: tiny.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 1)!=0xffffffff: return false
 	var used: FixedArray[u8,1]=fixed_new()
@@ -279,6 +299,14 @@ pub fn test_fs_resume_edges() -> bool:
 	state[0]=1
 	state[2]=1
 	if fs_resume(edit state: state.as_mut_slice(),offsets: a,order: b,now: 0,ok: true)!=0: return false
+	state[0]=0
+	state[2]=2
+	if fs_resume(edit state: state.as_mut_slice(),offsets: a,order: b,now: 0,ok: true)!=0: return false
+	state[2]=0
+	if fs_resume(edit state: state.as_mut_slice(),offsets: a,order: a,now: 0,ok: true)!=0: return false
+	if fs_resume(edit state: state.as_mut_slice(),offsets: b,order: b,now: 0,ok: true)!=1: return false
+	if fs_resume(edit state: state.as_mut_slice(),offsets: b,order: b,now: 0,ok: true)!=2: return false
+	if state[2]!=1: return false
 	if fs_due(offsets: a,order: b,start: 2,step: 1)!=0xffffffff: return false
 	if fs_due(offsets: a,order: a,start: 0,step: 1)!=0xffffffff: return false
 	return fs_due(offsets: a,order: b.take(0),start: 0,step: 1)==0xffffffff

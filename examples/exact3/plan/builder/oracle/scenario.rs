@@ -6,6 +6,7 @@ use exact_plan::{
 // Deliberately observe the candidate before finish. This exercises the
 // complete mutation sequence independently of policy cross-checks.
 fn main() {
+    presence();
     let mut b = PlanBuilder::new(13, 29);
     let num = b.primitive(TypeKind::Number);
     let unit = b.primitive(TypeKind::Unit);
@@ -196,5 +197,41 @@ fn main() {
         arm: None,
         order: 4,
     });
+    b.constant(&Value::list(vec![Value::some(Value::Number(1.0)), Value::Unit]));
     std::fs::write("scenario.bin", b.plan().encode()).unwrap();
+}
+
+fn presence() {
+    // All-ones IDs are out of range. They still differ from an absent
+    // option while a candidate is exposed and must fail at validation.
+    let mut b=PlanBuilder::new(1,2);
+    b.set_router(SlotsId(u32::MAX));
+    let p=b.plan();
+    assert_eq!(p.router,Some(SlotsId(u32::MAX)));
+    let resumed=PlanBuilder::from_plan(p.clone());
+    assert_eq!(resumed.plan().router,p.router);
+    let first=b.finish().unwrap_err();
+    assert!(matches!(first,PlanError::BadReference{table:"header",field:"router",..}));
+    assert_eq!(resumed.finish().unwrap_err(),first);
+
+    let mut b=PlanBuilder::new(1,2);
+    let id=b.option(TypesId(u32::MAX));
+    assert_eq!(b.option(TypesId(u32::MAX)),id);
+    assert_eq!(b.plan().types[id.0 as usize].elem,Some(TypesId(u32::MAX)));
+    let resumed=PlanBuilder::from_plan(b.plan().clone());
+    assert_eq!(resumed.plan(),b.plan());
+    let first=b.finish().unwrap_err();
+    assert!(matches!(first,PlanError::BadReference{table:"types",field:"elem",..}));
+    assert_eq!(resumed.finish().unwrap_err(),first);
+
+    let mut b=PlanBuilder::new(1,2);
+    let r=b.route("child","/",Some(RoutesId(u32::MAX)),true,false);
+    let s=b.route("root","/home",None,false,false);
+    assert_eq!(b.plan().routes[r.0 as usize].parent,Some(RoutesId(u32::MAX)));
+    assert_eq!(b.plan().routes[s.0 as usize].parent,None);
+    let resumed=PlanBuilder::from_plan(b.plan().clone());
+    assert_eq!(resumed.plan(),b.plan());
+    let first=b.finish().unwrap_err();
+    assert!(matches!(first,PlanError::BadReference{table:"routes",field:"parent",..}));
+    assert_eq!(resumed.finish().unwrap_err(),first);
 }

@@ -13,7 +13,7 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
             if !k::col_reader_anchor(
                 collection.id,
                 at.identity.collection,
-                at.identity.key == at.position.key,
+                super::change::equal(&at.identity.key, &at.position.key),
                 starts(&at.position.order, &demand.prefix),
             )
             .unwrap()
@@ -41,7 +41,7 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
         if !k::col_reader_anchor(
             at.identity.collection,
             record.identity.collection,
-            record.identity.key == at.identity.key,
+            super::change::equal(&record.identity.key, &at.identity.key),
             starts(&record.position.order, self.prefix),
         )
         .unwrap()
@@ -73,7 +73,15 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
         let mut b = [0; 1024];
         let mut generation = 0;
         let mut loaded = false;
-        if !k::col_scan_begin(&mut h, forward, limit as u32, &at, &mut cursor).unwrap() {
+        if !k::col_scan_begin(
+            &mut h,
+            forward,
+            u32::try_from(limit).map_err(|_| Refusal::WrongKey)?,
+            &at,
+            &mut cursor,
+        )
+        .unwrap()
+        {
             return Err(Refusal::WrongKey);
         }
         let stop = loop {
@@ -194,23 +202,33 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
         })
     }
     fn read_rows(&self, records: &[&[u8]]) -> Result<Vec<Option<Vec<u8>>>, Refusal> {
-        if records.is_empty() {
-            return Ok(vec![]);
-        }
         let info = &self.info;
         let mut h = vec![0; 1024 + info.len() * 4];
         let mut field = [0; 1032];
         let mut keys = vec![];
-        for key in records {
-            keys.push(key.to_vec());
-            let n = k::col_notice_field(info, key, &mut h, &mut field).unwrap();
-            if n != 0 {
-                keys.push(field[..n as usize].to_vec())
+        let mut state = [0; 3];
+        let mut n = 0;
+        loop {
+            match k::col_reader_key(&mut state, records.len() as u64, n != 0).unwrap() {
+                0 => return Ok(vec![]),
+                1 => {
+                    let key = records[state[0] as usize];
+                    keys.push(key.to_vec());
+                    n = k::col_notice_field(info, key, &mut h, &mut field).unwrap();
+                }
+                2 => keys.push(field[..n as usize].to_vec()),
+                3 => break,
+                _ => unreachable!(),
             }
         }
         let query: Vec<_> = keys.iter().map(Vec::as_slice).collect();
         let values = self.engine.store.get_many(&query).map_err(store_refusal)?;
-        if !k::col_gather_size(query.len() as u32, values.len() as u32).unwrap() {
+        if !k::col_gather_size(
+            u32::try_from(query.len()).map_err(|_| Refusal::DamagedStore)?,
+            u32::try_from(values.len()).map_err(|_| Refusal::DamagedStore)?,
+        )
+        .unwrap()
+        {
             return Err(Refusal::DamagedStore);
         }
         Ok(values)
@@ -225,7 +243,7 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
         let info = &self.info;
         let field = fields.first().and_then(Option::as_deref);
         let mut old = RecordLoan::default();
-        if field.is_none() && !fields.is_empty() {
+        if k::col_reader_loan(!fields.is_empty(), field.is_some()).unwrap() {
             if let Some(p) = lease.view.keys.get(key) {
                 let held = &lease.view.rows[p];
                 let v = &held.value;
@@ -278,6 +296,7 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
         }
         let mut missing = vec![];
         let mut choices = vec![];
+        let mut journal = vec![0; 2 + lease.points.len()];
         for (key, point) in lease.points.iter() {
             if let Some(p) = lease.view.keys.get(key) {
                 rows.remove(p);
@@ -288,19 +307,26 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
             };
             let action =
                 k::col_patch_choice(matches!(point.body, Body::Deleted), record.is_some()).unwrap();
-            if action == 3 {
+            if k::col_patch_push(&mut journal, choices.len().try_into().unwrap(), action).unwrap()
+                == 2
+            {
                 missing.push(key.as_slice())
             }
-            choices.push((key, action, record))
+            choices.push((key, record))
         }
         let mut fetched = self.read_rows(&missing)?.into_iter();
         let low = self.cut(&lease.view.low.cut)?;
         let high = self.cut(&lease.view.high.cut)?;
         let mut buf = Default::default();
-        for (key, action, ready) in choices {
+        loop {
+            let action = k::col_patch_next(&mut journal).unwrap();
+            if action == 0 {
+                break;
+            }
+            let (key, ready) = &mut choices[journal[1] as usize - 1];
+            let key = *key;
             let record = match action {
-                1 => continue,
-                2 => ready.unwrap(),
+                2 => ready.take().unwrap(),
                 3 => {
                     crate::storage::read_projected(&self.info, self.collection, key, &mut fetched)?
                         .ok_or(Refusal::DamagedStore)?
@@ -334,10 +360,15 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
             .read_rows(&missing.iter().map(|v| v.2.as_slice()).collect::<Vec<_>>())?
             .into_iter();
         let mut buf = Default::default();
+        let count = missing.len() as u64;
+        let mut index = [0];
         for (pos, g, key) in missing {
             let record =
-                crate::storage::read_projected(&self.info, self.collection, &key, &mut values)?
-                    .ok_or(Refusal::DamagedStore)?;
+                crate::storage::read_projected(&self.info, self.collection, &key, &mut values)?;
+            if k::col_read_reply(count, &mut index, record.is_some()).unwrap() != 1 {
+                return Err(Refusal::DamagedStore);
+            }
+            let record = record.unwrap();
             if !k::col_gather_check(
                 g,
                 record.generation,
@@ -350,6 +381,7 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
             }
             rows.insert(pos, Arc::new(Held::new(key, record, &mut buf)?));
         }
+        assert_eq!(k::col_read_reply(count, &mut index, false).unwrap(), 0);
         Ok(rows)
     }
 }

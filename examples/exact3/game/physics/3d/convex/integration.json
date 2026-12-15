@@ -1,0 +1,138 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "adapter": {
+    "convex/oracle/adapter/clip.rs": "18b74417784e26ca828a85b7661dfaf699cead64987856bec3ab471b7f0d6496",
+    "convex/oracle/adapter/data.rs": "06a7588b30f16d636b64617376c85804b2de025d77316354beec3f154f7506ac",
+    "convex/oracle/adapter/material.rs": "f89224d1a917e34c62618507945d2bc20216b2d650dd23064bba4050787abc41",
+    "convex/oracle/adapter/rounded.rs": "af979744c87ed0980d3314645e5bf112423746e9ff9d7ac41e4c6d5c95838189",
+    "convex/oracle/adapter/sat.rs": "d66eceb963ff25c7953e222c42ba14523f987e5ce1bc18d76b1ac5334ee04de3",
+    "convex/oracle/adapter/seal.rs": "b4a93ad6889868887b1034a307995e665e872ddff387c181c0319db461305a76",
+    "convex/oracle/adapter/views.rs": "de7c479e5e01233676723ee75fd165a4f737476a1f89cad8a760cbf45b1ed3a1"
+  },
+  "bindings": "6a31c8c39336597721c49a7489578eba09988e32f3bed669918d7fcb15543abd",
+  "source": "ccafd76326073fc47fa6f8ca839e1a4aaa6e8bcf721639867f8236ce8b7694f6",
+  "object": "099e12ae57126d74fe5283b848162729a28b5129ab6280d8d4c9455590f345da",
+  "results": {
+    "face": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--lib",
+            "--",
+            "--include-ignored",
+            "--test-threads=1",
+            "geometry::poly::face_preference_tests::"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        8,
+        0,
+        0
+      ],
+      "tests_sha256": "5860eba1eceadbc5facc4caedb0d863cb8d2b3729ec0d53743a02eccbb84595c",
+      "rotation": [],
+      "failures": []
+    },
+    "geometry": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--test",
+            "geometry",
+            "--test",
+            "point_hull",
+            "--test",
+            "prism",
+            "--",
+            "--include-ignored",
+            "--test-threads=1"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        22,
+        0,
+        0
+      ],
+      "tests_sha256": "80e6ce06944064222fe0570f9ff67f472658f9ab19fd86eb123bd3f7f248ec32",
+      "rotation": [],
+      "failures": []
+    },
+    "hulls": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-hulls",
+            "--",
+            "--test-threads=1"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        4,
+        0,
+        1
+      ],
+      "tests_sha256": "064d516747623e9b94c490b7d5b9fba51a90147390b76df76dae45f0b113ff8e",
+      "rotation": [],
+      "failures": []
+    },
+    "corpus": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--lib",
+            "--",
+            "--test-threads=1",
+            "geometry_corpus::"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        5,
+        0,
+        36
+      ],
+      "tests_sha256": "956a5d375f28ca79b9587294c436d85514d31f8248873b30cee9e1b70441b2eb",
+      "rotation": [],
+      "failures": []
+    }
+  }
+}

@@ -472,3 +472,351 @@ output and the named failing K test. This replaces the interrupted
 attempt whose test harness referenced a later declaration. The
 repeat exercised text-box, trim policy, timeline, column and font
 families on the source and vector hashes under font in evidence.json.
+
+## Vertical alignment
+
+The 291 inputs exercise supported and refused keywords, Unicode
+whitespace, case, controls, lengths, percentages, CSS functions and
+unknown suffixes. The original method supplies both result expressions
+and the exact refusal. The capture also records the dynamic dimension
+reply for the normalized word. K checks keywords and percentages first,
+requests a probe only when necessary and selects the two output values.
+The kernel's generated StyleProps::set_dynamic is a producer dependency
+pending a usable K dynamic assignment interface. The release archive
+verified 3,130 of 5,070 sites. The focused run passed 46 three-arm tests,
+including private protocol checks. The eight new edits are pending.
+
+## Class defaults and row overlap
+
+The fixture executes the original absent and by_row functions on
+1,636 inputs. The former sees real expressions with separate source
+locations. The latter gets an empty expansion result so the fixture
+can observe whether it called longhands. Peers include repeated names,
+different states, shorthand and longhand overlaps and non-style
+properties. The default table includes partial coverage, equal values,
+different spans and duplicate writes in opposite orders.
+
+The release archive verified 3,161 of 5,117 sites. All 131 focused
+three-arm tests passed. A prior atom mutation pattern matched two
+functions after this change. Including cl_tags_named in both strings
+preserves the original edit and makes it unique. The 286 patterns
+now have one match each. The new class faults still need replay.
+The adapter forwards Expr equality to the caller. It still obtains
+the projected IDs from anatomy and the expanded attributes from
+the existing longhands service.
+
+## Projecting class longhands
+
+We ran the pinned longhands function on every style spelling and
+explicit state choices, including numeric and conditional values.
+The fixture calls the original sides implementation. Stand-in component
+providers return indexed expressions and refuse the second operation
+on an identifier. The trace compares requests and order even if the
+projection ultimately returns None. The integration bridge calls the
+actual component and flex_component methods. The values group's
+four_sided result and the typed attributes are external inputs.
+
+Of 1,232 cases, 429 declined expansion, 685 used the original expression
+and 118 used projected values. All 106 focused three-arm tests passed.
+Lean approved 3,182 of 5,151 sites in the release build. Ten new
+mutations await replay. The full class arm selection remains Rust.
+
+## Positioning under a class
+
+The pinned may_hold_absolute is an existential test with no published
+diagnostics. Its class lookup discards errors. That permits scanning a
+whole syntax view, including slot fills, and visiting pending definitions
+in table order. K selects the first matching definition, even when two
+contexts have the same name. An unknown component, an unknown tag or
+a slot is conservative. The two motion attributes count for any value.
+Only literal static, relative and sticky are exempt on a position row.
+
+The adapter uses the existing Node::walk syntax iterator and class_rows
+as producers. Projecting the entire selected view can do more class work
+than the original early return. The component name table and the syntax
+projection still allocate on the Rust side. K controls which definitions
+to expand, avoids revisiting them and decides the result.
+
+The unmodified method from class.rs ran with fixture class and component
+services. Its 235 inputs include unknown and duplicate definitions,
+nested uses, both arms of a When, children, class errors and string and
+nonstring attribute values. Lean approved 3,219 of 5,196 sites on the
+style prefix. The release library built and 45 focused three-arm tests
+passed, including private boundary cases. The full mutation launcher
+now reads sources.txt, covering all 33 implementation files. The
+first focused pass does not establish mutation or adapter coverage.
+
+The complete binding checkpoint refused all 268 independently seeded
+edits. The binding replay in evidence.json names the first failing test
+and its input window for each edit. The same run passed 981 three-arm
+and 981 portable cases, with 14,998 answers. Generated tests passed
+a million examples per tested entry and 499,968 malformed byte cases.
+The checked source predates the new vertical alignment and class code.
+The more specific seed 0 now in mutations.py produces byte-identical
+mutated K on that checkpoint.
+
+On 2f0700f0 the complete projection checkpoint passed 1,183 native
+three-arm and 1,183 portable tests over 18,157 Rust answers. Lean
+approved 21,691 of 23,794 portable sites. The later absolute-position
+checkpoint passed a million generated comparisons per entry, including
+the new position rows. The malformed input set covered 499,968 strings.
+Its generator initially omitted the contract_lower::tags import needed
+by the private reference method. Adding the import fixed Rust E0433.
+
+## Resolving class names
+
+The reference runs rows_mapped from class.rs verbatim. It observes
+style lookup order and errors through the supplied function, uses no
+covering or choice service, and pairs empty style arms. Empty arms in those
+cases isolate lookup from projection and choice creation.
+Direct style rows include duplicate colours and inherited attributes
+that the node overrides. The 484 inputs cover duplicate class names,
+missing styles, invalid expression arms, Unicode names, empty names,
+both missing-class spans and class labels. The adapter still asks the
+caller for style rows. K chooses what to look up, builds the label or
+diagnostic and selects the corresponding span. Pairing nonempty arms
+and constructing expressions remain in Rust.
+
+The focused suite passed 62 three-arm tests including private probes.
+The style library built with 3,251 of 5,237 sites approved by Lean.
+
+All 28 targeted mutations at indices 268 through 295 were refused on
+the projection checkpoint. The first 48 inputs of each family caught
+22. Two edits first failed with inputs 48 through 239. Four needed
+later windows. The replay in evidence.json records the actual test
+names, with local numbers starting at zero for this batch.
+
+## Pairing projected class rows
+
+K walks the first arm and then the second, skipping names written by
+the node or already emitted. When a list side default was applied,
+the leading row can be the first authored row on the right, while the
+last row supplies the value and the last authored row supplies the
+choice origin. Outside that mode every row can supply the origin.
+The search takes quadratic time, with five staging words per input row.
+
+In 448 additional cases, rows_mapped ran with prearranged projected
+arms, distinct identifier occurrences and an empty unwritten table.
+The covering fixture supplies the requested side rows unchanged. The
+choice service records the supplied source spans. The harness checks
+ordered source, value and choice indices for repeated names, absent
+arms, overrides, and written and unwritten occurrences. The 60 focused
+three-arm tests passed. Lean approved 3,274 of 5,268 sites. The adapter
+still combines expressions, handles missing styleable properties and
+asks the selection producer to build its choice tree.
+
+All 26 mutations of absolute and class_select were refused on the
+selection checkpoint. Twenty-two failed with the first 48 inputs of
+their family. Four first failed in the next window. Origin reached
+class_find and class_absolute. Lower reached both as well as class_select.
+
+## Merging paired expressions
+
+The K pass takes the attribute target from the shared tags vocabulary
+and reads styleability with sc_prop from the vendored kernel schema.
+The same listStyle that is accepted in a style declaration can fall back
+to none. The three styleable props cannot. A common string or number
+keeps the first expression, including its span. Positive and negative
+zero compare equal. Two numbers with identical NaN bits do not.
+A metric in either arm suppresses the written flag.
+
+The full Rust rows_mapped method produced 1,694 comparisons on seven
+attribute names. It supplied both diagnostics and the expression and
+span observations. The 139 focused three-arm tests passed and the
+release style prefix verified with 3,302 of 5,304 sites certified.
+Rust still stores the expressions, applies the selected constructor
+and calls the selection service.
+
+The complete pairing checkpoint passed 1,260 native three-arm and
+1,260 Wasm tests with 19,324 Rust answers. Each of the 14 independent
+edits to class_pairs failed with the first 48 inputs or the private
+probes in the same suite. Portable Lean approved 23,005 of 25,153 sites.
+
+## Style declarations
+
+K consults the valued target first, then the state row as allowed
+by class.rs. A hidden press row has its own diagnostic. A declaration
+admits listStyle in addition to the properties with the schema's
+styleable flag. K selects the first available hint from the field,
+lint, rename and spelling producers. It uses the K tags and spelling
+implementations directly. Field and lint hints still use Rust.
+
+The oracle runs declare_styles verbatim, recording requests to the
+pinned field and lint functions as well as the final diagnostic.
+The 854 answers cover the style table, state prefixes, property
+admission, expression-dependent targets, hidden rows and suggestions.
+Lean approved 3,350 of 5,356 sites and all 87 focused tests passed.
+A seed targeting the styleable flag initially matched two sites.
+Including the return statement makes the earlier mutation unique
+while leaving the edited K unchanged.
+
+The preceding class_merge checkpoint passed 1,367 native three-arm
+and 1,367 portable tests over 21,018 Rust answers. Its 197-input
+aggregate built with 10,682 of 17,997 sites approved.
+
+## Publishing styles
+
+Indexing sees both names present before the file and all selected
+declarations in the same file. K skips parameterized declarations
+and decides when to replace or clear an older omission. The adapter
+still stores the kept and omitted attributes in the lowerer's maps.
+The oracle observes both map writes and their order through the pinned
+declare_styles method. Its inheritance fixture can supply zero or one
+omitted row. This isolates publication from inheritance resolution.
+
+All 41 focused tests passed on three arms with 112 new scenarios.
+The library verified with 3,375 of 5,390 sites approved. This count
+predates the additional metric inputs and covers the index stage.
+
+## Metric flags in paired values
+
+The original class_merge values included a plausible but unrecognized
+metric. Mutations 343 and 344, deleting either guard, survived every
+window. Neither side had its metric bit set in any of the 1,694 cases.
+An additional 24 examples compare a confirmed heading metric to the
+unrecognized name, to itself and under a let. The capture asserts the
+kernel's classification for both names. The new comparison set has
+all eight written and metric flag combinations. The 149 focused tests
+including class_index and private probes passed. The two original
+mutations are unchanged for the next run.
+
+All 14 declaration validation faults were refused. The new covering
+decision passes 52 focused tests with 272 additional Rust cases from
+scroll_sheet and rows_mapped. The fixtures record calls to the grouped
+service and both side projections. Any explicit overflow row in any
+of the three streams disables scroll defaults. List coverage follows
+the grouped choice result. The class_rows adapter now requests the
+first class index from K before calling the inherited-row service.
+The release prefix built with 3,381 of 5,396 sites approved. Including
+the following range check in the stacks mutation selects the same
+site after the cover protocol introduced another identical reply test.
+
+The corrected metric corpus passed 1,431 three-arm and 1,431 Wasm
+tests over 22,008 answers. All 34 edits to merging, checking and
+indexing had failing tests, including both unchanged metric edits.
+The cover corpus passed 1,449 three-arm and 1,449 Wasm tests over
+22,280 answers. Its seven new mutations each failed at least one test.
+These batches validate the named edits at their own source hashes.
+The default lower suite exercised class_check, class_index and
+class_publish. The dependent also exercised class_index. Neither
+default suite exercised class_cover, which has separate oracle tests.
+
+The cover build also passed one million generated cases per entry
+and 499,968 malformed byte cases. The instrumented scratch library
+caught each of seven independent early returns. The word splitter
+uses one entry for both grammars. This check covers the seven named
+bindings in evidence.json, a subset of the full styles adapter.
+
+## Decoration paint
+
+The private Rust declaration method runs with a recording style
+validator, identity component service and a map of published row IDs.
+This isolates the five-name allowlist, tag and shorthand dispatch,
+literal classification, first diagnostic and duplicate detection.
+The adapter uses the real component and validator services. Rust
+retains the map and JSON representation. The K prefix verified with
+3,414 of 5,429 sites approved. Across 213 new requests, 49 focused
+three-arm tests passed including private probes. The first test build
+rejected an unparenthesized right shift with LSR0010. Parenthesizing
+the shift fixed it. The two duplicate diagnostics share a suffix.
+The class_index seed now includes the original return to distinguish
+its site.
+
+The scoped decoration projection passed 48 three-arm tests with
+200 new cases at 9d7587d8. The Rust probe executes the pinned table
+selection block with ordinal row handles. The replay compares the
+entire sorted key sequence and declaration identity. Missing targets
+leave any earlier alias intact. Unknown sources see the global table
+only if no scopes exist. The adapter still serializes the selected
+table and borrows the stored rows.
+
+The binding oracle runs the pinned method with an empty table and
+a recording typed-code service. 120 vectors check tag refusal,
+wrong and missing record types, each compilation failure, published
+code ranges and authored flags. All 43 focused three-arm tests passed.
+A supplemental adapter probe compiles a labelled field with one scoped
+alias. The stock compiler produces props 277 and 278, with written
+flags true and false, and a table containing TextColor 75 and
+TextDecorationLine 71. Require both the prop sequence and exact
+serialized table, and trace the K calls after the stock suites finish.
+
+At 9d7587d8 all 1,484 native three-arm and 1,484 Wasm tests passed
+on 22,813 comparisons. Each of the 28 decoration edits failed a
+named replay. This includes the eleven paint mutations repeated
+after the pin changed, eight scope mutations and nine binding edits.
+
+Decoration rows are now stored as binary literal fields in the adapter
+and the declaration map remains a Rust BTreeMap. K selects the visible
+rows and emits their complete JSON object, including decimal style IDs,
+string escapes, binary64 formatting and nonfinite values. Vendor base
+006 supplies number, pull and json in the standalone prefix. In the
+aggregate those sources already precede the group. Comparing the
+rendered bytes against serde_json gave 198 new answers and 49 passing
+focused three-arm tests. Extra probes cover malformed fields and short
+output. The first compiler attempt required a separate edit annotation
+on each mutable slice.
+
+At compiler 9d7587d8 the complete 23,011-answer suite passed 1,498
+tests on three native arms and on Wasm. All nine additional rendering
+mutations failed named tests. These witnesses apply to the rendering
+checkpoint and supplement the preceding 405, which ran in stages.
+
+The atom declaration replay uses the pinned declare_atoms body. A
+recording paint service supplies state keys and marks calls to finish.
+Observe the inserted row, the initial empty paint entry, the diagnostic
+ID and detail and the selected error span. The 332 comparisons include
+mixed-case schemes, nonliteral values, duplicate forms, Unicode
+whitespace and missing or repeated declarations. The 57 focused native
+tests include the standard malformed-input probes. The first test
+driver required parentheses around the shifted return code (LSR0010).
+
+At compiler 9d7587d8 the complete atom declaration checkpoint passed
+1,519 three-arm tests and 1,519 Wasm tests on 23,343 comparisons.
+The first 48 declaration answers caught eight of 14 faults. Replaying
+the remaining six against the next 192 answers rejected all six,
+including reversed default paint handling and duplicate declaration
+wording.
+
+The atomFaces driver passes the pinned bind_atom_faces method an
+instrumented type service and uses production prop_row. Sixty cases
+cover both written bits, direct and list types, bounded lists, record
+spelling and service failure. All 40 focused native tests passed.
+
+The face checkpoint passed 1,523 tests on all three native arms and
+on Wasm with 23,403 comparisons. Each of the eight edits to the
+type, request and binding paths failed a named test.
+
+The name resolver replay calls the pinned bind_atoms method with
+supplied property syntax and a recording typed-code service. A marker
+in each declaration identifies the actual selected target in Rust's
+JSON. Compare source ranges, target ordinals, spans, diagnostic IDs
+and messages, including first-match aliases, hidden and empty scopes,
+sorting with the trailing backtick, and Unicode prefix overlap.
+All 47 focused native tests passed on 160 comparisons and private
+probes. Serialization and publishing the two bindings remain in Rust.
+
+The measured style driver calls the pinned AtomStyle::finish on all
+eight optional-field masks, all three border style choices and nine
+width cases. It compares field presence, border bits including signed
+zero, error detail with decimal formatting and width span. The 216
+comparisons passed in 51 focused tests.
+
+The complete measured-field checkpoint passed 1,548 tests on each
+native arm and Wasm on 23,779 comparisons. All eight specified
+mutations failed named tests.
+
+The atom style checkpoint invokes the original method with a recording
+color validator. It observes the service's bare property, ordered IDs
+and text, resulting paint, optional measurements, span and diagnostic
+bytes. Starting a second copy with a populated width separates border
+shorthand replacement from a plain style write. The 905 comparisons
+include Unicode trim, functional colors, invalid state names, nested
+words, signed zero, absent and repeated components, implicit widths
+and forbidden measured properties on states. All 94 focused native
+tests passed. The adapter still owns persistent AtomStyle storage.
+
+Each of the 30 additional style row mutations failed a named case.
+The first 48 answers caught nine. Later windows caught the remaining
+21, including the zero-width boundary. The 1,605-test replay includes
+24,684 answers. Compare the individual checkpoints in evidence.json
+for prior edits.

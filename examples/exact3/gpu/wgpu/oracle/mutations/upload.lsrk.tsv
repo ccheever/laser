@@ -1,41 +1,41 @@
 file	line	class	was	became	result	source
-upload.lsrk	13	1	remaining<room	true	refused	if remaining<room: return remaining
 upload.lsrk	13	1	<	<=	SURVIVED	if remaining<room: return remaining
-upload.lsrk	18	1	remaining==0	false	refused	if remaining==0: return 0
-upload.lsrk	33	1	!=	==	refused	if dst.len!=src.len: return false
 upload.lsrk	33	1	dst.len!=src.len	true	refused	if dst.len!=src.len: return false
-upload.lsrk	33	1	dst.len!=src.len	false	refused	if dst.len!=src.len: return false
-upload.lsrk	39	1	or	and	refused	return keep or free+flight<WG_FREE
+upload.lsrk	34	1	<	<=	refused	for i in 0..<src.len: dst[i]=src[i]
+upload.lsrk	35	1	true	false	refused	return true
 upload.lsrk	39	1	<	<=	refused	return keep or free+flight<WG_FREE
 upload.lsrk	46	1	event==0 or event==1	true	refused	if event==0 or event==1:
-upload.lsrk	46	1	==	!=	refused	if event==0 or event==1:
-upload.lsrk	46	1	or	and	refused	if event==0 or event==1:
-upload.lsrk	48	1	==	!=	refused	if event==0: return 0
-upload.lsrk	48	1	event==0	true	refused	if event==0: return 0
-upload.lsrk	49	1	belt[2]==0	true	refused	if belt[2]==0:
-upload.lsrk	49	1	belt[2]==0	false	refused	if belt[2]==0:
+upload.lsrk	49	1	==	!=	refused	if belt[2]==0:
 upload.lsrk	54	1	==	!=	refused	if event==2:
 upload.lsrk	54	1	event==2	false	refused	if event==2:
-upload.lsrk	59	1	event==3	false	refused	if event==3:
-upload.lsrk	59	1	event==3	true	refused	if event==3:
-upload.lsrk	60	1	not wg_retain(free: belt[2], flight: belt[3], keep:)	false	refused	if not wg_retain(free: belt[2], flight: belt[3], keep:): return 0
-upload.lsrk	60	1	not wg_retain(free: belt[2], flight: belt[3], keep:)	true	refused	if not wg_retain(free: belt[2], flight: belt[3], keep:): return 0
+upload.lsrk	60	1	not	(removed)	refused	if not wg_retain(free: belt[2], flight: belt[3], keep:): return 0
 upload.lsrk	63	1	or	and	refused	if event==4 or event==5:
-upload.lsrk	63	1	event==4 or event==5	true	refused	if event==4 or event==5:
 upload.lsrk	64	1	==	!=	refused	if belt[3]==0: return 2
-upload.lsrk	64	1	belt[3]==0	false	refused	if belt[3]==0: return 2
-upload.lsrk	66	1	not	(removed)	refused	if event==5 or not wg_retain(free: belt[2], flight: 0, keep:): return 0
+upload.lsrk	64	1	belt[3]==0	true	refused	if belt[3]==0: return 2
+upload.lsrk	66	1	event==5 or not wg_retain(free: belt[2], flight: 0, keep:)	true	refused	if event==5 or not wg_retain(free: belt[2], flight: 0, keep:): return 0
 upload.lsrk	66	1	==	!=	refused	if event==5 or not wg_retain(free: belt[2], flight: 0, keep:): return 0
-upload.lsrk	66	1	or	and	refused	if event==5 or not wg_retain(free: belt[2], flight: 0, keep:): return 0
-upload.lsrk	69	1	not	(removed)	refused	if not keep and belt[2]>WG_FREE: belt[2]=WG_FREE
 upload.lsrk	69	1	and	or	refused	if not keep and belt[2]>WG_FREE: belt[2]=WG_FREE
-upload.lsrk	69	1	>	>=	SURVIVED	if not keep and belt[2]>WG_FREE: belt[2]=WG_FREE
+upload.lsrk	69	1	not keep and belt[2]>WG_FREE	false	refused	if not keep and belt[2]>WG_FREE: belt[2]=WG_FREE
 upload.lsrk	69	1	not keep and belt[2]>WG_FREE	true	refused	if not keep and belt[2]>WG_FREE: belt[2]=WG_FREE
-upload.lsrk	74	1	keep	true	refused	if keep: return 0
 upload.lsrk	74	1	keep	false	refused	if keep: return 0
 upload.lsrk	76	1	staged>4194304	true	refused	if staged>4194304: actions=1
-upload.lsrk	77	1	ops>8192	true	refused	if ops>8192: actions=actions|2
+upload.lsrk	76	1	>	>=	refused	if staged>4194304: actions=1
 upload.lsrk	77	1	>	>=	refused	if ops>8192: actions=actions|2
-upload.lsrk	78	1	free>8	false	refused	if free>8: actions=actions|4
-upload.lsrk	78	1	>	>=	refused	if free>8: actions=actions|4
 upload.lsrk	78	1	free>8	true	refused	if free>8: actions=actions|4
+upload.lsrk	88	1	not excess or cursor[1]!=0	true	refused	if not excess or cursor[1]!=0: return 0
+upload.lsrk	88	1	or	and	refused	if not excess or cursor[1]!=0: return 0
+upload.lsrk	88	1	!=	==	refused	if not excess or cursor[1]!=0: return 0
+upload.lsrk	91	1	web	false	refused	if web:
+upload.lsrk	107	1	cursor[0]==0	true	refused	if cursor[0]==0:
+upload.lsrk	108	1	belt[1]==0	true	refused	if belt[1]==0: return 0
+upload.lsrk	108	1	==	!=	refused	if belt[1]==0: return 0
+upload.lsrk	108	1	belt[1]==0	false	refused	if belt[1]==0: return 0
+upload.lsrk	111	1	cursor[0]==1	false	refused	if cursor[0]==1:
+upload.lsrk	111	1	cursor[0]==1	true	refused	if cursor[0]==1:
+upload.lsrk	112	1	cursor[1]<belt[0]	false	refused	if cursor[1]<belt[0]:
+upload.lsrk	118	1	==	!=	refused	if wg_belt(edit belt:, event: 1, count: n, keep:)==1: return 3
+upload.lsrk	123	1	cursor[3]<belt[1]	true	refused	if cursor[3]<belt[1]:
+upload.lsrk	131	1	cursor[4]<cursor[2]	true	refused	if cursor[4]<cursor[2]:
+upload.lsrk	133	1	wg_belt(edit belt:, event: 3, count: 0, keep:)==1	true	refused	if wg_belt(edit belt:, event: 3, count: 0, keep:)==1: return 7
+upload.lsrk	151	1	==	!=	refused	if slot==10: return belt[2]+belt[3]
+upload.lsrk	151	1	slot==10	false	refused	if slot==10: return belt[2]+belt[3]

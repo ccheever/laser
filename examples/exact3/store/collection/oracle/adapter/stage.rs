@@ -6,9 +6,10 @@ pub(super) fn stage(
     writes: Vec<Write>,
     next: OriginHead,
 ) -> Result<Batch, OriginRefusal> {
-    match origin.links {
-        Some(links) => (links.stage)(origin, store, writes, next),
-        None => stage_ordered::<false, _>(origin, store, writes, next),
+    match col_boundary::col_origin_link(&origin.h.borrow()).unwrap() {
+        2 => (origin.links.unwrap().stage)(origin, store, writes, next),
+        1 => stage_ordered::<false, _>(origin, store, writes, next),
+        _ => Err(OriginRefusal::NotOpen),
     }
 }
 pub(super) fn stage_ordered<const PROJECTED: bool, S: Store + ?Sized>(
@@ -45,7 +46,7 @@ pub(super) fn stage_ordered<const PROJECTED: bool, S: Store + ?Sized>(
             .collect();
         let borrowed = keys.iter().map(Vec::as_slice).collect::<Vec<_>>();
         let values = store.get_many(&borrowed).map_err(store_reason)?;
-        let count = values.len() as u32;
+        let count = u32::try_from(values.len()).map_err(|_| Damaged)?;
         for (key, value) in keys.iter().zip(values) {
             loop {
                 match col_boundary::col_stage_value(
@@ -83,14 +84,14 @@ pub(super) fn stage_ordered<const PROJECTED: bool, S: Store + ?Sized>(
             313 => {
                 return Err(InvalidWrite {
                     index: h[17] as usize,
-                    reason: invalid_status(h[18] as u32),
+                    reason: invalid_status(u32::try_from(h[18]).expect("collection ABI range")),
                 })
             }
             _ => return Err(Damaged),
         }
     }
     let mut operations = Vec::new();
-    for i in 0..h[h[20] as usize] as u32 {
+    for i in 0..u32::try_from(h[h[20] as usize]).map_err(|_| Damaged)? {
         let mut dst = vec![0; 128];
         let mode = loop {
             match col_boundary::col_stage_emit(&mut h, i, &mut dst).unwrap() {

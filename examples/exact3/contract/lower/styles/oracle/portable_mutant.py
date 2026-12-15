@@ -9,12 +9,31 @@ import tempfile
 from check import body_code, oracle, prefix_code, replay, tests
 
 families = {
+    'atom_form': ['atom_form'],
+    'atom_faces': ['atom_faces'],
+    'atom_names': ['atom_names'],
+    'atom_finish': ['atom_finish'],
+    'atom_style': ['atom_style'],
+    'decor_json': ['decor_json'],
+    'decor_bind': ['decor_bind'],
+    'decor_table': ['decor_table'],
+    'paint': ['paint'],
     'fields': ['atoms', 'decorations', 'scheme'],
     'words': ['atom', 'short'],
     'class': ['axes'],
+    'absolute': ['absolute'],
+    'class_select': ['class_select'],
+    'class_pairs': ['class_pairs'],
+    'class_merge': ['class_merge'],
+    'class_cover': ['class_cover'],
+    'class_check': ['class_check'],
+    'class_index': ['class_index'],
+    'class_project': ['class_project'],
+    'class_defaults': ['class_defaults'],
     'shorthands': ['rows', 'long', 'trim'],
     'branches': ['branches'],
     'computed': ['computed','possibilities'],
+    'vertical': ['vertical'],
     'timeline': ['timeline'],
     'font': ['font','font_clear'],
     'decoration': ['decoration'],
@@ -39,6 +58,7 @@ families = {
     'keyframes': ['tokens'],
     'states': ['press', 'row_name', 'target', 'state', 'lint', 'value'],
 }
+assert set(families) == {Path(f).stem for f in (oracle.parent/'sources.txt').read_text().splitlines()}
 cases = tests((oracle/'vectors.tsv').read_text())
 assert set(cases) == {name for names in families.values() for name in names}
 suite = prefix_code()+body_code()+replay({k: cases[k] for k in families[sys.argv[1]]})

@@ -1,3 +1,5 @@
+include!("worker_vectors.rs");
+include!("extent_vectors.rs");
 use crate::space::{case, Fixture};
 use exact_store_files::Refusal as DiskError;
 
@@ -23,16 +25,35 @@ impl RunFiles for Fixture {
     }
     fn run_extent(&mut self, file: u32) -> Result<(u64, u64), DiskError> {
         let length = self.len(file)?;
-        Ok((length, length))
+        Ok((length, self.allocated.get().unwrap_or(length)))
     }
     fn check_run(&mut self, _: u32) -> Result<(), DiskError> {
         Ok(())
     }
-    fn read_into(&mut self, _: u32, _: u64, _: &mut [&mut [u8]]) -> Result<(), DiskError> {
-        unreachable!()
+    fn read_into(
+        &mut self,
+        file: u32,
+        mut at: u64,
+        outs: &mut [&mut [u8]],
+    ) -> Result<(), DiskError> {
+        self.scatters.borrow_mut().push(outs.len());
+        match self.fail.get() {
+            6 => return Err(DiskError::ShortRead),
+            7 => return Err(DiskError::Host("scatter refused".into())),
+            _ => {}
+        }
+        let bytes = self.bytes.borrow();
+        let data = bytes.get(&file).ok_or(DiskError::NotFound)?;
+        for out in outs {
+            let end = at as usize + out.len();
+            out.copy_from_slice(data.get(at as usize..end).ok_or(DiskError::ShortRead)?);
+            at = end as u64;
+        }
+        Ok(())
     }
     fn advise(&mut self, extents: &[(u32, u64, u64)]) -> Result<(), DiskError> {
-        self.advice.borrow_mut().push(extents.len()); Ok(())
+        self.advice.borrow_mut().push(extents.len());
+        Ok(())
     }
 }
 fn example() -> Native<Fixture> {
@@ -48,12 +69,23 @@ fn describe(job: Option<crate::maintenance::Job>) -> [u32; 3] {
     })
 }
 pub(crate) fn capture() {
+    worker_vectors();
+    extent_vectors();
     spare::cases();
+    write::cases();
+    spare::registrations();
+    budget::cases();
     remaining();
     read::cases();
     blocks::cases();
     values::cases();
     list::cases();
+    clean::cases();
+    clean::turns();
+    hold::cases();
+    relocate::cases();
+    walk::cases();
+    slice::cases();
     let mut store = example();
     let mut random = 0xf00dcafeu64;
     let mut next = || {
@@ -178,7 +210,11 @@ pub(crate) fn capture() {
         let source = if m[0] == 1 { 1 } else { 0 };
         println!("\tif sw_native_work(merge: jobs[0]==1, moving: false, binds: false, values: false, cleaning: false)!={source}: return false");
         let stop = p.stop();
-        let (bytes, calls, _) = store.rewrite_work();
+        let (bytes, calls, full) = store.rewrite_work();
+        println!(
+            "\tif sw_native_full(available: true, rows: {n}, limit: {})!={full}: return false",
+            store.store.options.list_runs
+        );
         println!("\tif sw_native_merge_bytes(runs: data, start: jobs[1], end: jobs[2], done: 0, count: 0, pinned: false)!={bytes}: return false");
         println!("\treturn sw_native_calls(bytes: {bytes}, stop: {stop}, advanced: 0)=={calls}");
     }
@@ -210,7 +246,10 @@ fn budgets() {
                     p.checked.borrow_mut().insert(9);
                 }
                 p.read.set(100);
+                p.read_stalled.set(true);
                 p.start_reading();
+                let start = p.call_from;
+                let stalled = u64::from(p.read_stalled.get());
                 p.read.set(100 + used);
                 let header = p.header_read(9);
                 let room = p.read_room();
@@ -232,14 +271,17 @@ fn budgets() {
                 let admit = p.admits_read(length);
                 case("readbudget", i);
                 i += 1;
+                println!(
+                    "\tvar meter: FixedArray[u64,3]=fixed_new()\n\tmeter[0]=100\n\tmeter[2]=1"
+                );
+                println!("\tif not sw_read_begin(edit meter: meter.as_mut_slice()) or meter[1]!={start} or meter[2]!={stalled}: return false");
                 println!("\tvar plan: FixedArray[u64,3]=fixed_new()\n\tlet room=sw_read_room(read: {}, start: 100, whole: false)",100+used);
                 println!("\tif room!={room} or sw_header_read(checked: {checked})!={header} or sw_read_admit(bytes: {length}, room:)!={before}: return false");
                 println!("\tlet code=sw_read_chunk(offset: 64, length: {length}, have: {have}, room:, header: {header}, edit plan: plan.as_mut_slice())");
                 println!("\tif code!={code} or (code!=2)!={held}: return false");
-                println!(
-                    "\tvar consumed: u64={}\n\tif code!=0: consumed+=plan[1]+{header}",
-                    100 + used
-                );
+                println!("\tmeter[0]+={used}\n\tif code!=0: meter[0]+={header}");
+                println!("\tif sw_read_complete(edit meter: meter.as_mut_slice(), count: plan[1], complete: code==2)!={ok} or (meter[2]!=0)!={held}: return false");
+                println!("\tlet consumed=meter[0]");
                 println!("\tif consumed!={} or sw_read_admit(bytes: {length}, room: sw_read_room(read: consumed, start: 100, whole: false))!={admit}: return false",p.read.get());
                 if code != 0 {
                     println!(

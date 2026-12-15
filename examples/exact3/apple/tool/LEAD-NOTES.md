@@ -10,7 +10,10 @@ build, one relative path per line. Keep top-level names distinct.
 Run each group's check.sh with an already sourced lane environment.
 Take the Rust reference from RUST_TREE. Write generated products under
 CARGO_TARGET_DIR. Put requests under a heading named “For the lead”
-in the group's NOTES.md.
+in the group's NOTES.md. The coordinator has published base
+006. Copy its files unchanged. The root checker verifies every file
+under vendor/base against the published snapshots, including copies
+in group directories.
 
 ## controls
 
@@ -22,7 +25,7 @@ The public slice scanner also runs in Wasm. No shared layout change.
 
 The field and linked-input queries are available in selection/order.
 The joined archive passed the original filtered library tests. No
-shared layout requests were present at the 04:56 Pacific refresh.
+shared layout requests were present at the 05:55 Pacific refresh.
 The archive includes image symbol selection and the view catalogue.
 Use at_selection_image_roots for ordered image constructor and loader IDs.
 The at_selection_scan_required_links request and completion protocol
@@ -30,6 +33,16 @@ is in selection/README.md. The result follows AtRequiredLinks exactly.
 An origin passes its extra declaration code ranges after the plan units.
 Pass the result to at_selection_required_rows for catalogue ordinals.
 Use at_selection_opener for the wall and elapsed clock choice.
+The at_selection_emit_registry frame contains the two strings or the
+first unknown-name diagnostic. Its layout is in selection/README.md.
+Role and state checks, text styling, paint, appearance and grid flags
+are now in the same archive. Style refusals remain separate. The
+parent and field queries borrow the same site tables as image hits.
+Use at_selection_style_reads for ordered style callbacks and
+at_selection_fold_env for the combined fold query. The three-word
+cursor and viewport loans are documented in selection/README.md.
+Clock, app source IDs and press cues use the unchanged core-plan
+bytecode projection. Byte decoding stays with the plan provider.
 
 ## canvas
 
@@ -39,6 +52,14 @@ binding and event columns described in selection/README.md. Keep the
 Swift registry request separate. The drawer probe at_selection_app_drawers_requested returns the
 manifest path on demand. The at_selection_check_canvas_colour writer
 returns the complete refusal or a negative capacity requirement.
+at_selection_drawer_roster decodes worker stdout and publishes triples
+of name start, exclusive end and 64-bit arity. Its invalid-input status
+does not yet supply the exact serde diagnostic.
+at_selection_canvas_selection requests the roster after admission and
+returns the four typed result streams described in selection/README.md.
+The live adapter also uses at_selection_drawing_worker for target selection,
+at_selection_canvas_fetch for the worker command and at_selection_canvas
+for the final list or refusal. See selection/oracle/adapter/canvas_live.rs.
 The current native catalogue includes
 Canvas and the other 23 kinds, with exact spelling.
 

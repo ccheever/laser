@@ -8,20 +8,30 @@ import struct
 import sys
 import check as c
 import join
+import ce_providers
 import measure
 import post
+import enqueue
+import pairs
+import clock
+import turn
+import resources
+import selection
+import query
+import dispatch
+import usage
 from sides import literal
 from stack import boolean, driver
 
 base = Path('engine/oracle')
-source = join.base + join.tabs + join.join('paint/index', 'windows/bounds', *('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
+source = join.base + join.tabs + ce_providers.kept_declaration() + join.join('vendor/scene/types', 'vendor/scene/row_pairs', 'paint/index', 'windows/bounds', *('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
 
 
 def harvest():
     stock.artifacts(c)
     src = c.scratch / 'capture.rs'
     shutil.copy(base / 'capture.rs', src)
-    return driver(c, src)
+    return driver(c, src, extra=('exact_location',))
 
 
 def suite(text):
@@ -32,25 +42,33 @@ def suite(text):
     queue = bytearray()
     samples = []
     reads = bytearray()
+    requests = []
     for kind, *args in cases:
         if kind == 'product':
             width, height, font, error = args
             status = [None, "use a representable viewport and body font", "layout.font-range"].index(error)
             tests += f'\tif ce_product(width:{width},height:{height},font:{font})!={status}: return false\n'
+            if error:
+                tests += f'\tif not ce_test_detail(tag:{status},url:b"",expected:{literal(error.encode())}): return false\n'
         elif kind == 'tabs':
             select, mask, bit, flags, error = args
             assert error in (None, 'routes.tab: regenerate the product links with its tabs')
             tests += (f'\tif ce_product_tabs(routes:true,selected:{select},properties:{mask},bit:{bit},scanned:true,'
                       f'tabs:ce_test_tabs(flags:{literal(bytes(flags))}))!={2 if error else 0}: return false\n')
+            if error:
+                tests += f'\tif not ce_test_detail(tag:3,url:b"",expected:{literal(error.encode())}): return false\n'
+        elif kind == 'request':
+            held, op, status, trace, records = args
+            requests.append(f'\tif not ce_request_probe(held:{boolean(held)},op:{op},expected:{status},trace:{trace},records:{records}): return false\n')
         elif kind == 'reads':
-            reads.extend(struct.pack('<IIIQ', *args))
+            reads.extend(struct.pack('<IQIQ', *args))
         elif kind == 'admit':
             width, height, font, expected = args
             samples.append((width, height, font, expected))
         elif kind == 'wake':
-            session, turn, payload, expected, count = args
+            session, index, payload, expected, count = args
             raw = literal(struct.pack('<7Q', *payload))
-            tests += (f'\tif not ce_test_wake(session:{session},turn:{turn},data:{raw},'
+            tests += (f'\tif not ce_test_wake(session:{session},turn:{index},data:{raw},'
                       f'verdict:{expected},count:{count}): return false\n')
         elif kind == 'life':
             data.extend(struct.pack('<12I', *args))
@@ -58,6 +76,8 @@ def suite(text):
             url, before, accepted, after = args
             expected = 1 if not accepted else 2 if after != before else 3
             tests += f'\tif ce_open(routes:true,router:false,opened:{boolean(bool(before))},url:{literal(url.encode())})!={expected}: return false\n'
+            if not accepted:
+                tests += f'\tif not ce_test_detail(tag:4,url:{literal(url.encode())},expected:{literal(url.encode())}): return false\n'
         elif kind == 'kept':
             mode, image, path, cold, live, clean = args
             assert path == '/item/42'
@@ -80,27 +100,42 @@ def suite(text):
     tests += f'\treturn ce_life_trace({literal(data)})\n'
     tests += f'\n@export_abi\nfn test_ce_posted_queue() -> bool:\n\tfacets fuel\n\treturn ce_test_queue({literal(queue)})\n'
     tests += '\n@export_abi\nfn test_ce_life_samples() -> bool:\n\tfacets fuel\n'
-    tests += '\tvar q: FixedArray[u32,68]=fixed_new()\n'
+    tests += '\tvar q: FixedArray[u64,68]=fixed_new()\n'
     for width, height, font, expected in samples:
         tests += (f'\tif ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:0,'
                   f'width:{width},height:{height},font:{font})!={expected}: return false\n')
     tests += '\treturn q[2]==16\n'
-    assert len(reads) == 96 * 20
+    assert len(requests) == 32
+    tests += '\n@export_abi\nfn test_ce_requests() -> bool:\n\tfacets fuel\n' + ''.join(requests) + '\treturn true\n'
+    assert len(reads) == 212 * 24
     tests += f"""
 @export_abi
 fn test_ce_life_read_effects() -> bool:
 	facets fuel
 	let data={literal(reads)}
-	for i in 0..<96:
-		let at=i*20
-		if not ce_check_reads(flags:data.read_u32_le(at),count:data.read_u32_le(at+4),expected:data.read_u32_le(at+8),order:data.read_u64_le(at+12)): return false
+	for i in 0..<212:
+		let at=i*24
+		if not ce_check_reads(flags:data.read_u32_le(at),count:data.read_u64_le(at+4),expected:data.read_u32_le(at+12),order:data.read_u64_le(at+16)): return false
 	return true
 """
-    return tests + measure.tests() + post.tests()
+    return tests + measure.tests() + post.tests() + enqueue.tests() + pairs.tests() + clock.tests() + turn.tests() + resources.tests() + selection.tests() + query.tests() + dispatch.tests() + usage.tests()
 
 
 def mutations():
     return [
+        ('reserved detail extent', 'size>=SC_SHORT-pos: return false', 'size>SC_SHORT-pos: return false'),
+        ('missing detail', 'if not sc_fits(pos:first,limit:SC_NONE,size:last)', 'if sc_fits(pos:first,limit:SC_NONE,size:last)'),
+        ('request extent', 'or op>15: return 0', 'or op>16: return 0'),
+        ('passive deadline', 'if q[0]==0 or op>=14:', 'if q[0]==0 or op>=15:'),
+        ('scoped sample', 'if op<=5: return 2 // drain', 'if op<5: return 2 // drain'),
+        ('release completions', 'if op==13: return 10', 'if op==13: return 9'),
+        ('suspended live clock', 'if op<=5 or op==9:', 'if op<=5 or op==10:'),
+        ('suspended open', 'if op==6: return 5 // launch', 'if op==6: return 4 // launch'),
+        ('suspended calls', 'if op==7 or op==8:', 'if op==7 or op==9:'),
+        ('suspended arm', 'if op==10: return 7 // no arm', 'if op==10: return 3 // no arm'),
+        ('suspended reply', 'return 8 // session check', 'return 4 // session check'),
+        ('hold completions', 'if op==13: return 9 // hold', 'if op==13: return 10 // hold'),
+    ] + pairs.mutations() + enqueue.mutations() + usage.mutations() + dispatch.mutations() + query.mutations() + selection.mutations() + resources.mutations() + turn.mutations() + [
         ('session tag', 'if tag==3: return 9', 'if true: return 9'),
         ('reserve sentinel', 'if start>=SC_NONE-size:', 'if start>SC_NONE-size:'),
         ('double or copy', 'capacity<2147483647 and capacity*2>=end', 'capacity<2147483647 or capacity*2>=end'),
@@ -126,7 +161,7 @@ def mutations():
         ('viewport resource', 'if data and viewport:', 'if data or viewport:'),
         ('epoch', 'if data and uses_data:', 'if data or uses_data:'),
         ('held reveal', 'if reveals and not held:', 'if reveals or not held:'),
-        ('probe after reveal', 'if prior==1: return 2', 'if prior==1: return 0'),
+        ('probe after reveal', 'if prior==1: return 2\n\tif prior==2:\n', 'if prior==1: return 0\n\tif prior==2:\n'),
         ('closed revision', '\t\tif not opened: return 0', '\t\tif not opened: return 3'),
         ('dialog override', 'dialog and not held', 'dialog or not held'),
         ('blocked walk', 'if blocked_walk: return 3', 'if blocked_walk: return 0'),
@@ -152,9 +187,9 @@ def mutations():
         ('layout refused', 'if not success: return 1\n\treturn 4', 'if success: return 1\n\treturn 4'),
         ('skip recount', 'return ce_life_valid(q) and q[2]!=0', 'return ce_life_valid(q) and q[2]==0'),
         ('unscoped read', 'if scoped: return 2', 'if not scoped: return 2'),
-        ('scoped read', 'return (prior<<3)|2', 'return (prior<<3)|1'),
-        ('retain prior', 'if prior!=0 and not ce_lifecycle_advanced', 'if prior==0 and not ce_lifecycle_advanced'),
-        ('stalled prefix', 'prior:,pending:0): return 3', 'prior:,pending:0): return 0'),
+        ('scoped read', 'if prior[0]==0: return 2', 'if prior[0]==0: return 1'),
+        ('retain prior', 'prior[1]!=0 and pending', 'prior[1]==0 and pending'),
+        ('stalled prefix', 'q[3]==prior[1]: return 3', 'q[3]==prior[1]: return 0'),
         ('navigate handler', 'if start==5: return 1', 'if start==5: return 3'),
         ('journal before verdict', 'if prior==2 or prior==3: return 4', 'if prior==2 or prior==3: return 6'),
         ('rooted boot', 'if routes and rooted: return 8', 'if rooted: return 8'),
@@ -180,6 +215,10 @@ def mutations():
         ('tab selection', 'properties&allow', 'properties|allow'),
         ('retirement detaches', 'previous==1 and session', 'previous==1 and not session'),
         ('poll yield', 'if ready: return 4\n\t\treturn 6', 'if ready: return 4\n\t\treturn 5'),
+        ('clock selected', 'if selected: return 1\n\t\treturn 3', 'if not selected: return 1\n\t\treturn 3'),
+        ('clock suffix', 'if prior==2: return 4\n\tif prior==3:', 'if prior==2: return 0\n\tif prior==3:'),
+        ('clock last', 'prior-4>=count', 'prior-4>count'),
+        ('clock fired', 'not fired or not step', 'not fired and not step'),
         ('auth fence', 'if prior==0: return 1\n\tif prior==1:\n\t\tif captured', 'if prior==0: return 2\n\tif prior==1:\n\t\tif captured'),
         ('clock inquiry', 'if clock: return 2\n\t\treturn 4', 'if not clock: return 2\n\t\treturn 4'),
         ('clock refusal', 'if answer: return 5', 'if not answer: return 5'),
@@ -189,7 +228,7 @@ def mutations():
         ('nested submit', 'if nested_submit: return 3', 'if nested_submit: return 8'),
         ('fence', 'not has_top or want!=top','has_top or want!=top'),
         ('admission', 'activity==1 and q[1]==0', 'activity==1 and q[1]!=0'),
-        ('duplicate', 'if q[0]==activity: return 0', 'if q[0]==activity: return 256'),
+        ('duplicate', 'if q[0]==as_u64(activity): return 0', 'if q[0]==as_u64(activity): return 256'),
         ('suspension', 'if q[0]!=0: return 3', 'if q[0]==0: return 3'),
         ('limit', 'if q[2]==16: return 4', 'if q[2]==15: return 4'),
         ('invalid sample', 'if status!=0: return status', 'if status!=0: return 4'),
@@ -199,7 +238,10 @@ def mutations():
         ('minimum dimension', 'n>=1.0 and n<', 'n>1.0 and n<'),
         ('events ahead', 'q[at+3]=pending-q[3]', 'q[at+3]=0'),
         ('dequeue', 'q[4+i]=q[8+i]', 'q[4+i]=q[4+i]'),
-        ('progress', 'pending<as_u32(prior)', 'pending<=as_u32(prior)'),
+        ('wide pending', 'q[3]=pending', 'q[3]=as_u64(as_u32(pending))'),
+        ('wide prefix', 'var left=count', 'var left=as_u64(as_u32(count))'),
+        ('wide progress', 'prior[1]=pending', 'prior[1]=as_u64(as_u32(pending))'),
+        ('progress', 'pending>=prior[1]', 'pending>prior[1]'),
         ('wake owner', 'return present and owner_gone', 'return present and not owner_gone'),
         ('scheduled', 'if not scheduled or', 'if scheduled or'),
         ('commit refusal', 'not accepted and not commit_refused', 'not accepted or not commit_refused'),
@@ -226,28 +268,86 @@ def main():
         return
     c.source_check()
     assert harvest() == text
+    uses = (base / 'usage.jsonl').read_text()
+    assert usage.capture(c) == uses
+    queued = (base / 'dispatch.json').read_text()
+    assert dispatch.capture(c) == queued
+    answers = (base / 'query.jsonl').read_text()
+    assert query.capture(c) == answers
+    chosen = (base / 'selection.jsonl').read_text()
+    assert selection.capture(c) == chosen
+    saved = (base / 'resources.jsonl').read_text()
+    assert resources.capture(c) == saved
+    journals = (base / 'turn.jsonl').read_text()
+    assert turn.capture(c) == journals
+    turns = (base / 'clock.jsonl').read_text()
+    assert clock.capture(c) == turns
+    matches = (base / 'pairs.jsonl').read_text()
+    assert pairs.capture(c) == matches
+    admissions = (base / 'enqueue.jsonl').read_text()
+    assert enqueue.capture(c) == admissions
     events = (base / 'post.jsonl').read_text()
     assert post.capture(c) == events
     assert measure.capture(c) == (base / 'measure.jsonl').read_text()
     c.build('lifecycle', source)
+    assert usage.capture(c, adapted=True) == uses
+    assert dispatch.capture(c, adapted=True) == queued
+    assert query.capture(c, adapted=True) == answers
+    assert selection.capture(c, adapted=True) == chosen
+    assert resources.capture(c, adapted=True) == saved
+    assert turn.capture(c, adapted=True) == journals
+    assert clock.capture(c, adapted=True) == turns
+    assert pairs.capture(c, adapted=True) == matches
+    assert enqueue.capture(c, adapted=True) == admissions
     assert post.capture(c, adapted=True) == events
     assert measure.capture(c, adapted=True) == (base / 'measure.jsonl').read_text()
     entry = c.replay('lifecycle', source, tests, mutations())
     counts = [json.loads(row)[0] for row in text.splitlines()]
-    entry.update(post_requests=len(events.splitlines()), measurements=len((base / 'measure.jsonl').read_text().splitlines()),
-                 read_traces=counts.count('reads'), wakes=counts.count("wake"), products=counts.count("product"), tabs=counts.count("tabs"), samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
-                 revisions=counts.count("revision"), opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
-    entry['commands'] += ['rustc engine/oracle/post.rs with pinned post then adapter and liblifecycle.a in four cfg combinations',
+    entry.update(
+        public_observations=len(counts),
+        usage_traces=len(uses.splitlines()),
+        dispatches=sum(record["rows"] for record in json.loads(queued)["digests"]),
+        queries=len(answers.splitlines()),
+        lifecycle_requests=counts.count("request"),
+        selection_traces=len(chosen.splitlines()),
+        resource_traces=len(saved.splitlines()),
+        journal_traces=len(journals.splitlines()),
+        clock_traces=len(turns.splitlines()),
+        row_pairs=len(matches.splitlines()),
+        bare_enqueues=len(admissions.splitlines()),
+        post_requests=len(events.splitlines()),
+        measurements=len((base / 'measure.jsonl').read_text().splitlines()),
+        read_traces=counts.count('reads'), wakes=counts.count("wake"),
+        products=counts.count("product"), tabs=counts.count("tabs"),
+        samples=counts.count("admit"), operations=counts.count("life"),
+        queue=counts.count("queue"), revisions=counts.count("revision"),
+        opens=counts.count("open"), kept=counts.count("kept"),
+        selections=counts.count("selection"),
+        retirement='observed public trace and private order tests')
+    entry['commands'] += ['rustc engine/oracle/usage.rs with stock predicates then K',
+                          'rustc engine/oracle/dispatch.rs with stock run then K in eight configurations',
+                          'rustc engine/oracle/query.rs with stock sync then K in four products',
+                          'rustc engine/oracle/selection.rs with stock product and projection then adapter',
+                          'rustc engine/oracle/resources.rs with stock open methods and resource predicate then adapter',
+                          'rustc engine/oracle/turn.rs with stock methods then adapter in eight configurations',
+                          'rustc engine/oracle/clock.rs with pinned drive then adapter and liblifecycle.a',
+                          'rustc engine/oracle/pairs.rs against stock and K row pair collectors',
+                          'rustc engine/oracle/enqueue.rs with pinned and adapted bare enqueue with and without native',
+                          'rustc engine/oracle/post.rs with pinned post then adapter and liblifecycle.a in four cfg combinations',
                           'rustc engine/oracle/measure.rs with pinned set_native_intrinsic then ce_measure',
                           'rustc same fixture with oracle/adapter/measure.rs and liblifecycle.a then ce_measure_k',
                           stock.description,
                           'rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts']
+    c.check_pins()
     c.report['passed'] = True
 
 
 if __name__ == '__main__':
     try:
         main()
+    except Exception as error:
+        c.report['failure'] = c.failure(error)
+        raise
     finally:
         if not sys.argv[1:]:
             Path('engine/evidence.json').write_text(json.dumps(c.report, indent=2)+'\n')

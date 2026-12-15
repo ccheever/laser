@@ -22,6 +22,7 @@ case "$op" in
                 case "$part" in audit.lsrk|around.lsrk) continue;; esac
                 cat "$part"
             done < join
+            sed -n '/^fn gc_views_replay_extent(/,/^$/p' oracle/replay.lsrk
             cat oracle/{rig,overlay,private}.lsrk
         } > "$d/test.lsrk"
         ;;

@@ -8,16 +8,14 @@ Each bench pair validates one default field at all 160,000 admitted counts. Conv
 
 ## Recorded checks
 
-The archived source at `93248e5dd` passed 38 three-arm tests both with the committed vectors alone and after a byte comparison with a fresh Rust harvest. The replay caught 51 targeted mutations. Lean approved 94 sites and left 48 residual. The original and adapted builds passed the same 7 Rust tests including exact-game-storm. The driver compares test names as well as counts and refreshes the library timestamp after restoring the workspace to prevent reuse of a harvest binary.
+The archive passed 39 three-arm tests both without Rust and after a fresh Rust harvest. All 54 targeted mutations failed replay. Lean approved 94 sites and left 48 residual. The original and adapted builds passed the same 7 Rust tests including exact-game-storm, plus identical `baked_registration` results under `exact_baked_shaders`. Bypassing `fl_validate` in a disposable overlay caused 1 test failure (`seeded_invalid_foliage_bounds_and_counts_are_refused`). The driver verifies test names and counts.
 
-The normal shader configuration ran against the renderer. Node checks Wasm cascade admission and the embedded shader prefix. The three-arm tests include short output loans, unchanged producer state after refused updates, and unsupported pass and sampling requests.
+Node checks Wasm cascade admission and the embedded shader prefix. The three-arm tests include all four field bounds slots, 64-bit shader size sums above 32 bits, short output loans, unchanged producer state after refused updates, and unsupported pass and sampling requests. `oracle/byte_inputs.rs` also compares `fl_shader` and `fl_source` against Rust on 1,000,000 seeded generated inputs each (12,263 and 96,024 accepted respectively) with zero mismatches.
 
-Across seven alternating release pairs, Rust took a median 662,000 ns and K through the adapter took 1,650,084 ns. Median peak RSS was 1,998,848 bytes for Rust and 2,031,616 bytes for K. Every paired digest matched. See bench.json for individual measurements.
+Across seven alternating release pairs, Rust took a median 539,250 ns and K through the adapter took 1,391,250 ns. Median peak RSS was 1,998,848 bytes for Rust and 2,031,616 bytes for K. Every paired digest matched. See bench.json for individual measurements.
 
-## Compiler update 2 and mutation audit
+## Mutation audit and compiler update 4
 
-Tests now challenge the private direction helper at, beyond and just inside both slice limits. A row with dirty padding verifies that no stale bytes enter the payload. Each of the four shader inputs also has its own invalid UTF-8 check. In the final samples the field suite refused 38 faults, the producer 40 and the shader 40. The two surviving comparisons of a start offset against a length both return false at equality via the next check for three available words. See mutation-survivors.tsv.
+Tests challenge the private direction helper at, beyond and just inside both slice limits, all four bounds slots against NaN and infinity, and 64-bit shader sums crossing 2^32. A row with dirty padding verifies that no stale bytes enter the payload. Each of the four shader inputs also has its own invalid UTF-8 check. In the fresh 40-fault sweeps the field suite refused 38 faults, the producer 40 and the shader 40. The two surviving comparisons of a start offset against a length both return false at equality via the next check for three available words. See mutation-survivors.tsv.
 
-The replay now checks conflicting failures in field validation, clamp neighbors and adjacent motion thresholds. The adapter checks cloud, shadow and combined shader lengths before allocation. The renderer ran the ordinary shader path. Baked shaders remain untested.
-
-The full run used rustc 1.100.1 (20ddd0171 2026-11-25) and compiler `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe` on macOS arm64. Linux x86-64 remains unverified. The standalone run omitted both Rust tree variables and the Rust revision. Its K and vector hashes in oracle/k-only.json match the full check in evidence.json.
+The driver searches the active Rust toolchain for wasm-ld when it is absent from PATH. The full run used rustc 1.100.1 (20ddd0171 2026-11-25) and compiler `9d7587d8ff26367b49c573e7b913cfbdd79e2d64` on macOS arm64. This revision has not been rerun on Linux. The standalone run omitted both Rust tree variables and the Rust revision. Its K and vector hashes in oracle/k-only.json match the full check in evidence.json.

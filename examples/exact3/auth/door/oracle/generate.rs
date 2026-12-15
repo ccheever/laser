@@ -1,4 +1,4 @@
-// A seeded composition of the two public text interfaces. Inputs here are
+// Seeded projections, byte paths, header lists and source tables. Inputs here are
 // synthetic. No transport, credential backend or external service runs.
 use exact_auth_oauth::{AccountSnapshot, AccountState, AuthError, AuthOutcome};
 use exact_plan::{builder::PlanBuilder, TypeKind};
@@ -47,7 +47,7 @@ fn main() {
             "\t",
         ][r as usize % 16]
     };
-    let mut counts = [0u32; 6];
+    let mut counts = [0u32; 10];
     for i in 0..1_000_000 {
         let mut value = String::new();
         for _ in 0..draw() % 9 {
@@ -166,7 +166,7 @@ fn main() {
             let (name, bytes) = reply.unwrap_or(("", ""));
             let request = ad_scan(
                 &mut cursor,
-                h.len() as u32,
+                u32::try_from(h.len()).unwrap(),
                 reply.is_some(),
                 name.as_bytes(),
                 bytes.as_bytes(),
@@ -181,7 +181,11 @@ fn main() {
             let header = &h[cursor[0] as usize];
             reply = Some((header.0.as_str(), header.1.as_str()));
         }
-        assert_eq!(cursor[1], reference::flags(&h, handle), "scan {i}");
+        assert_eq!(
+            cursor[1],
+            reference::flags(&h, handle),
+            "scan {i} {h:?} {handle:?}"
+        );
         counts[3] += 1;
         let names = [choose(draw()), "a", value.as_str(), choose(draw())];
         let grants = &names[..draw() as usize % 5];
@@ -189,7 +193,7 @@ fn main() {
         let oauth = choose(draw());
         let mut packet = Vec::new();
         for g in grants {
-            packet.extend_from_slice(&(g.len() as u32).to_le_bytes());
+            packet.extend_from_slice(&u32::try_from(g.len()).unwrap().to_le_bytes());
             packet.extend_from_slice(g.as_bytes());
         }
         let expected = if !grants.contains(&wanted) {
@@ -202,7 +206,7 @@ fn main() {
         assert_eq!(
             ad_reader(&packet, wanted.as_bytes(), oauth.as_bytes()).unwrap(),
             expected,
-            "reader {i}"
+            "reader {i} {grants:?} {wanted:?} {oauth:?}"
         );
         counts[4] += 1;
         use std::os::unix::ffi::OsStrExt;
@@ -226,9 +230,79 @@ fn main() {
         assert_eq!(
             (n != 0).then_some(&dest[..n]),
             expected.as_ref().map(|p| p.as_os_str().as_bytes()),
-            "path {i}"
+            "path {i} {base:?} {key:?}"
         );
         counts[5] += 1;
+        let row = ad_lookup(&packet, wanted.as_bytes(), &mut dest).unwrap();
+        match grants.iter().position(|&s| s == wanted) {
+            Some(index) => assert_eq!(
+                row,
+                i64::try_from(index).unwrap() + 1,
+                "row {i} {grants:?} {wanted:?}"
+            ),
+            None => {
+                let msg = format!("the plan declares no source `{wanted}`");
+                assert_eq!(
+                    row,
+                    -i64::try_from(msg.len()).unwrap(),
+                    "missing {i} {grants:?} {wanted:?}"
+                );
+                assert_eq!(&dest[..msg.len()], msg.as_bytes(), "reason {i} {wanted:?}");
+            }
+        }
+        counts[6] += 1;
+        let name = ["exactAccount", "exactSignIn", "exactSignOut", wanted][draw() as usize % 4];
+        let mut name = name.to_owned();
+        if draw() % 2 == 0 {
+            name.push_str(choose(draw()));
+        }
+        let tag = match name.as_str() {
+            "exactAccount" => 1,
+            "exactSignIn" => 2,
+            "exactSignOut" => 3,
+            _ => 0,
+        };
+        assert_eq!(
+            ad_source(name.as_bytes()).unwrap(),
+            tag,
+            "source {i} {name:?}"
+        );
+        counts[7] += 1;
+        let (stage, state, prior) = (draw() % 6, draw() % 4, draw() % 4);
+        let (refused, changed, revision) = (draw() % 2 == 1, draw() % 5 == 1, draw() % 7 == 1);
+        let moving = match stage {
+            1 | 2 | 5 => state != 1 || wanted != oauth || changed || revision,
+            0 if refused => state != prior || changed || revision,
+            0 => state == 1 || state != prior || value != oauth || changed || revision,
+            3 => false,
+            _ => true,
+        };
+        assert_eq!(ad_moving(stage,state,prior,refused,changed as u64,0,revision as u64,0,
+            wanted.as_bytes(),oauth.as_bytes(),value.as_bytes(),oauth.as_bytes()).unwrap(),moving,
+            "move {i} {stage} {state} {prior} {refused} {changed} {revision} {wanted:?} {oauth:?} {value:?}");
+        counts[8] += 1;
+        let retries = draw() % 103;
+        let own = refused && changed && wanted == oauth;
+        let expected = if !own {
+            0
+        } else if retries < 100 {
+            i32::try_from(retries).unwrap() + 1
+        } else {
+            -1
+        };
+        assert_eq!(
+            ad_refused(
+                refused,
+                changed,
+                wanted.as_bytes(),
+                oauth.as_bytes(),
+                retries
+            )
+            .unwrap(),
+            expected,
+            "retry {i} {refused} {changed} {wanted:?} {oauth:?} {retries}"
+        );
+        counts[9] += 1;
     }
     println!("{counts:?}");
 }

@@ -1,0 +1,210 @@
+// Partition one timestamp FIFO by picture lengths, then waiting, then
+// accepted. Carry into a successor changes a length without moving data.
+const GM_PICS: u32=128
+const GM_LIVE: u32=129
+const GM_ACCEPT: u32=130
+const GM_WAITING: u32=131
+const GM_SHOWN: u32=132
+const GM_SKIP: u32=133
+const GM_UNKNOWN: u32=134
+const GM_UNMEASURED: u32=135
+const GM_RUNS: u32=136
+const GM_EMIT: u32=137
+const GM_MEASURED: u32=138
+const GM_OWED: u32=139
+const GM_REPORT: u32=140
+const GM_RESULT: u32=141
+const GM_AT: u32=142
+const GM_FIRST: u32=160
+const GM_STAMP: u32=320
+const GM_PAIRS: u32=1024
+const GM_LIMIT: u64=704
+const GM_WIDTH: u32=16
+
+// Row order: id, began, target, period, kind, command+1, surface,
+// stamp count, committed, early grade/time, successor grade/time, expiry.
+// Grade order is none < not reported < skipped < shown.
+fn gm_find(s: Slice[u64], id: u64) -> u32:
+	facets no_gc, fuel
+	for i in 0..<as_u32(s[GM_PICS]):
+		let j=GM_FIRST+i*GM_WIDTH
+		if s[j]==id: return j
+	return 0
+
+fn gm_erase(edit s: Slice[u64], first, n: u32) -> u32:
+	facets no_gc, fuel
+	if n!=0:
+		s[GM_LIVE]-=as_u64(n)
+		for i in first..<as_u32(s[GM_LIVE]):
+			s[GM_STAMP+i]=s[GM_STAMP+i+n]
+	return 0
+
+@export_abi
+pub fn gm_accept(edit s: Slice[u64], stamp: u64) -> u32:
+	facets no_gc, fuel
+	if s[GM_LIVE]==GM_LIMIT:
+		var slot=GM_WAITING
+		for i in 0..<as_u32(s[GM_PICS]):
+			let j=GM_FIRST+i*GM_WIDTH+7
+			if s[j]!=0:
+				slot=j
+				break
+		if s[slot]==0: return 1
+		s[slot]-=1
+		s[GM_UNMEASURED]+=1
+		let done=gm_erase(edit s:, first: 0, n: 1)
+	s[GM_STAMP+as_u32(s[GM_LIVE])]=stamp
+	s[GM_LIVE]+=1
+	s[GM_ACCEPT]+=1
+	return 0
+
+@export_abi
+pub fn gm_admit(edit s: Slice[u64], n: u64) -> u32:
+	facets no_gc, fuel
+	if n>s[GM_ACCEPT]: return 2
+	if n>0 and n<s[GM_ACCEPT]:
+		let start=GM_STAMP+as_u32(s[GM_LIVE]-s[GM_ACCEPT])
+		let end=GM_STAMP+as_u32(s[GM_LIVE])
+		for i in start..<end:
+			var j=i
+			let t=s[i]
+			while j>start:
+				if s[j-1]<=t: break
+				s[j]=s[j-1]
+				j-=1
+			s[j]=t
+	s[GM_WAITING]+=n
+	s[GM_ACCEPT]-=n
+	return 0
+
+@export_abi
+pub fn gm_picture(edit s: Slice[u64], id, began, target, period, kind, command, surface: u64) -> u32:
+	facets no_gc, fuel
+	if s[GM_PICS]>=10: return 3
+	let j=GM_FIRST+as_u32(s[GM_PICS])*GM_WIDTH
+	s[j]=id
+	s[j+1]=began
+	s[j+2]=target
+	s[j+3]=period
+	s[j+4]=kind
+	s[j+5]=command
+	s[j+6]=surface
+	s[j+7]=s[GM_WAITING]
+	for k in 8..<GM_WIDTH:
+		s[j+k]=0
+	s[GM_WAITING]=0
+	s[GM_PICS]+=1
+	return 0
+
+fn gm_settle(edit s: Slice[u64], j: u32, grade, at: u64) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(s[j+7])
+	let last=GM_FIRST+GM_WIDTH*(as_u32(s[GM_PICS])-1)
+	if grade==0:
+		if j==last:
+			s[GM_OWED]=1
+			s[GM_WAITING]+=as_u64(n)
+		else:
+			s[j+GM_WIDTH+7]+=as_u64(n)
+	else:
+		if j>GM_FIRST:
+			let prev=j-GM_WIDTH
+			if s[prev+11]==0:
+				s[prev+11]=grade
+				s[prev+12]=at
+		var offset: u32=0
+		for i in 0..<((j-GM_FIRST)/GM_WIDTH):
+			offset+=as_u32(s[GM_FIRST+i*GM_WIDTH+7])
+		if grade==3:
+			s[GM_EMIT]=as_u64(n)
+			s[GM_MEASURED]=at
+			for k in 0..<n:
+				s[GM_PAIRS+k]=s[GM_STAMP+offset+k]
+		else:
+			s[GM_UNMEASURED]+=as_u64(n)
+		let done=gm_erase(edit s:, first: offset, n:)
+	for k in j..<last:
+		s[k]=s[k+GM_WIDTH]
+	s[GM_PICS]-=1
+	return 0
+
+fn gm_withdraw(edit s: Slice[u64], j: u32, lost: bool) -> u32:
+	facets no_gc, fuel
+	if j==0: return 0
+	var grade=s[j+11]
+	if lost and s[j+5]!=0: grade=0
+	let at=s[j+12]
+	let done=gm_settle(edit s:, j:, grade:, at:)
+	return 0
+
+@export_abi
+pub fn gm_answer(edit s: Slice[u64], id, grade, at: u64) -> bool:
+	facets no_gc, fuel
+	s[GM_EMIT]=0
+	s[GM_OWED]=0
+	s[GM_REPORT]=0
+	let j=gm_find(s:, id:)
+	if j==0 or s[j+5]==0: return false
+	if grade>s[j+9]:
+		s[j+9]=grade
+		s[j+10]=at
+	if s[j+8]==0: return false
+	let best=s[j+9]
+	s[GM_RESULT]=best
+	s[GM_AT]=s[j+10]
+	s[GM_REPORT]=1
+	for k in 0..<7:
+		s[143+k]=s[j+k]
+	var end=best
+	var shown=s[j+10]
+	if best==3:
+		s[GM_SHOWN]+=1
+	if best==2:
+		s[GM_SKIP]+=1
+		end=s[j+11]
+		shown=s[j+12]
+	if best==1: s[GM_UNKNOWN]+=1
+	let done=gm_settle(edit s:, j:, grade: end, at: shown)
+	return true
+
+@export_abi
+pub fn gm_commit(edit s: Slice[u64], id, expiry: u64) -> u32:
+	facets no_gc, fuel
+	let j=gm_find(s:, id:)
+	if j==0 or s[j+8]!=0: return 0
+	s[j+8]=1
+	if s[j+5]!=0: s[j+13]=expiry
+	return j
+
+fn gm_expiry(s: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var slot: u32=0
+	for i in 0..<as_u32(s[GM_PICS]):
+		let j=GM_FIRST+i*GM_WIDTH
+		if s[j+8]!=0 and s[j+5]!=0:
+			if slot==0 or s[j+13]<s[slot]: slot=j+13
+	return slot
+
+fn gm_retire(edit s: Slice[u64]) -> u32:
+	facets no_gc
+	s[GM_UNMEASURED]+=s[GM_LIVE]
+	s[GM_LIVE]=0
+	s[GM_PICS]=0
+	s[GM_WAITING]=0
+	s[GM_ACCEPT]=0
+	s[GM_RUNS]=0
+	return 0
+
+// Runs are retained through the generation, even after settlement.
+fn gm_drawn(runs: Slice[u64], n: u32, id, current: u64) -> u64:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if runs[2*mid]<=id:
+			lo=mid+1
+		else:
+			hi=mid
+	if lo==0: return current
+	return runs[2*lo-1]

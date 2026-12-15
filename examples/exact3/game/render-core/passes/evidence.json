@@ -260,6 +260,80 @@
         "holds",
         "merge"
       ]
+    },
+    "3": {
+      "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
+      "programs": 38,
+      "packages": {
+        "exact_game_render_core": {
+          "passed": 500,
+          "ignored": 8
+        },
+        "exact_game_2d": {
+          "passed": 236,
+          "ignored": 2
+        }
+      },
+      "exact_game_post_selected": 1,
+      "cases": {
+        "phases::depth_tests": [
+          "deferred_negative_zero_precedes_positive_zero",
+          "seeded_admitted_depth_ties_by_instance"
+        ],
+        "passes": [
+          "a_ground_is_shaded_where_a_depth_pass_from_another_camera_saw_a_blocker",
+          "a_mesh_shades_the_ground_through_its_depth_only_pipeline",
+          "a_pane_of_half_alpha_is_mixed_with_what_is_behind_it",
+          "a_strip_that_is_removed_frees_its_bones_for_the_next",
+          "a_strip_of_two_bones_is_drawn_between_its_last_two_ticks",
+          "pixel_clear_and_sprites_draw_in_the_selected_format",
+          "pixel_clear_caches_separate_pipelines_for_passes_with_and_without_depth",
+          "pixel_clear_color_only_between_depth_passes_keeps_both_named_attachments",
+          "pixel_clear_lit_scene_without_prepass_occludes_encoded_sprite",
+          "pixel_clear_lit_scene_with_prepass_antialiases_diagonal_edges",
+          "pixel_clear_multisampled_color_only_pass_allocates_no_depth",
+          "pixel_clear_mixed_sampling_preserves_near_depth_for_the_colour_load",
+          "pixel_clear_refuses_pipeline_format_before_preparing_uploads",
+          "pixel_clear_report_and_draw_refuse_the_same_offscreen_viewport",
+          "pixel_clear_named_depth_alias_occludes_the_colour_load",
+          "pixel_clear_scissor_and_viewport_fit_the_offscreen_attachment",
+          "seeded_a_blended_pipeline_that_replaces_what_is_there_is_refused",
+          "seeded_a_depth_only_pipeline_that_writes_no_depth_is_refused",
+          "seeded_a_depth_pass_drawn_from_the_views_camera_is_refused",
+          "seeded_a_producers_pose_written_into_both_generations_is_refused",
+          "seeded_report_binding_validation_is_refused",
+          "the_first_pipeline_fixes_the_default_format",
+          "seeded_a_mesh_whose_depth_only_pipeline_writes_no_depth_is_refused"
+        ],
+        "passes::attachments": [
+          "a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
+          "a_rebuild_to_an_earlier_generation_cannot_retarget_a_held_one",
+          "lit_scene_keeps_its_samples_when_nothing_draws_in_the_encoded_pass",
+          "pixel_clear_depth_passes_raster_like_the_pass_that_loads_their_depth",
+          "pixel_clear_clears_the_bars_once_per_colour_attachment",
+          "pixel_clear_encoded_pass_uses_the_prepass_resolved_depth",
+          "pixel_clear_later_or_recleared_prepass_cannot_replace_scene_depth",
+          "pixel_clear_prepass_without_the_scene_wall_cannot_replace_scene_depth",
+          "pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
+          "pixel_clear_prepass_requires_matching_face_coverage",
+          "seeded_rescan_of_the_encoded_pass_is_refused",
+          "seeded_retarget_in_place_is_refused",
+          "warm_frames_ask_no_pipeline_whether_it_draws_in_the_encoded_pass",
+          "pixel_clear_view_depth_masks_the_same_off_centre_pixels_as_colour"
+        ],
+        "round3": [
+          "a_target_name_has_one_size_and_kind_in_a_schedule",
+          "an_ordinary_view_does_not_probe_an_attached_pixel_views_configuration",
+          "every_batch_is_collected_before_preparation",
+          "repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
+          "retiring_one_views_target_visits_only_that_seat_and_keeps_shared_depth",
+          "seeded_conflicting_target_declarations_are_refused",
+          "refused_schedule_preserves_uploads_and_creation_commands",
+          "seeded_preparation_before_schedule_or_batch_validation_is_refused"
+        ]
+      },
+      "command": "./check.sh at render-core root"
     }
   }
 }

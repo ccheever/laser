@@ -1,0 +1,601 @@
+fn ct_replay(v: Slice[u8]) -> bool:
+	facets fuel
+	var u: FixedArray[u32, 8192]=fixed_new()
+	var b: FixedArray[u32, 8193]=fixed_new()
+	var at: u32=0
+	while at<v.len:
+		let size=v.read_u32_le(at)
+		let n=v.read_u32_le(at+4)
+		let m=v.read_u32_le(at+8)
+		let a=v.read_u32_le(at+12)
+		let z=v.read_u32_le(at+16)
+		let past=v.read_u32_le(at+20)
+		at=at+24
+		let s=v.tail(at).take(size)
+		let written=ct_fill(s:, edit units: u.as_mut_slice(), edit offsets: b.as_mut_slice())
+		if written!=((as_u64(m)<<32)|as_u64(n)): return false
+		at=at+size
+		for i in 0..<n:
+			if u[i]!=v.read_u16_le(at): return false
+			at=at+2
+		for i in 0..<m:
+			if b[i]!=v.read_u32_le(at): return false
+			at=at+4
+		let offsets=b.as_slice().take(m)
+		if ct_byte(offsets:, count: n, index: -1)!=0: return false
+		if ct_byte(offsets:, count: n, index: as_i64(n/2))!=a: return false
+		if ct_byte(offsets:, count: n, index: 9223372036854775807)!=size: return false
+		if ct_unit(offsets:, count: n, pos: as_u64(size/2))!=z: return false
+		if ct_unit(offsets:, count: n, pos: 0xffffffffffffffff)!=past: return false
+	return true
+
+pub fn test_ct_refusal_and_retry() -> bool:
+	var u: FixedArray[u32, 2]=fixed_new()
+	var b: FixedArray[u32, 3]=fixed_new()
+	u[0]=42
+	b[0]=43
+	let pair=b"\xf0\x90\x80\x80"
+	if ct_fill(s: pair, edit units: u.as_mut_slice().take_mut(1), edit offsets: b.as_mut_slice())!=0xffffffffffffffff: return false
+	if ct_fill(s: pair, edit units: u.as_mut_slice(), edit offsets: b.as_mut_slice().take_mut(2))!=0xffffffffffffffff: return false
+	if ct_fill(s: b"a\xc0", edit units: u.as_mut_slice(), edit offsets: b.as_mut_slice())!=0xffffffffffffffff: return false
+	if u[0]!=42 or b[0]!=43: return false
+	if ct_fill(s: pair, edit units: u.as_mut_slice(), edit offsets: b.as_mut_slice())!=0x300000002: return false
+	return u[0]==0xd800 and u[1]==0xdc00 and b[0]==0 and b[1]==0 and b[2]==4
+
+fn ct_compare_map(v: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	var pair: FixedArray[u64, 2]=fixed_new()
+	while at<v.len:
+		let size=v.read_u32_le(at)
+		let d=v.tail(at+32).take(size)
+		if ct_gid(d:, cp: v.read_u32_le(at+4))!=v.read_u32_le(at+8): return false
+		let ok=ct_ascii(d:, edit mask: pair.as_mut_slice())
+		if ok!=(v.read_u32_le(at+12)==1): return false
+		if ok:
+			for i in 0..<2:
+				let p=at+16+i*8
+				if as_u32(pair[i])!=v.read_u32_le(p) or as_u32(pair[i]>>32)!=v.read_u32_le(p+4): return false
+		at=at+32+size
+	return true
+
+fn ct_compare_tables(v: Slice[u8]) -> bool:
+	facets fuel
+	var a: FixedArray[u64, 6147]=fixed_new()
+	var at: u32=0
+	while at<v.len:
+		let tag=v.read_u32_le(at)
+		let size=v.read_u32_le(at+4)
+		let flags=v.read_u32_le(at+8)
+		let n=v.read_u32_le(at+12)
+		let d=v.tail(at+16).take(size)
+		at=at+16+size
+		let ok=ct_analyze(sp: 3, hy: 45, present: tag, kern: d, gpos: d, gsub: d, edit a: a.as_mut_slice())
+		if ok!=(flags!=0): return false
+		if not ok: continue
+		if a[6144]!=as_u64(flags): return false
+		for j in 0..<n:
+			let key=v.read_u32_le(at)
+			let idx=key>>6
+			let bit=as_u64(1)<<(key&63)
+			if (a[idx]&bit)==0: return false
+			a[idx]=a[idx]^bit
+			at=at+4
+		for i in 0..<6144:
+			if i>=1024 and i<2048: continue
+			if i>=2048 and i<3072 and (flags&1)==0: continue
+			if i>=3072 and i<4096 and (flags&2)==0: continue
+			if a[i]!=0: return false
+	return true
+
+pub fn test_ct_proof_publication() -> bool:
+	var a: FixedArray[u64, 6147]=fixed_new()
+	if ct_analyze(sp: 3, hy: 45, present: 0, kern: b"", gpos: b"", gsub: b"", edit a: a.as_mut_slice().take_mut(6146)): return false
+	if not ct_analyze(sp: 3, hy: 45, present: 0, kern: b"", gpos: b"", gsub: b"", edit a: a.as_mut_slice()): return false
+	for op in 0..<5:
+		var prev: u32=3
+		if op==3: prev=45
+		if ct_proof(a: a.as_slice(), op:, prev:, cur: 3)!=1: return false
+	if ct_analyze(sp: 3, hy: 45, present: 1, kern: b"", gpos: b"", gsub: b"", edit a: a.as_mut_slice()): return false
+	return ct_proof(a: a.as_slice(), op: 5, prev: 0, cur: 0)==65536
+
+pub fn test_ct_face_requests() -> bool:
+	for done in 0..<8:
+		if ct_face_request(done:, found: false, cancel: false)!=done+1: return false
+		if ct_face_request(done:, found: false, cancel: true)!=0: return false
+		let next=ct_face_request(done:, found: true, cancel: false)
+		if done>=1 and done<=3:
+			if next!=0: return false
+		else if next!=done+1: return false
+	var flags: FixedArray[u8, 5]=fixed_new()
+	var ids: FixedArray[u32, 2]=fixed_new()
+	var xs: FixedArray[u64, 2]=fixed_new()
+	ids[0]=4
+	xs[0]=f64_to_bits(-0.001)
+	xs[1]=f64_to_bits(-0.0011)
+	if ct_bounds_size(ids.as_slice())!=5: return false
+	if ct_bounds_commit(ids: ids.as_slice(), xs: xs.as_slice(), edit flags: flags.as_mut_slice().take_mut(4)): return false
+	if ct_bounds_commit(ids: ids.as_slice(), xs: xs.as_slice().take(1), edit flags: flags.as_mut_slice()): return false
+	if not ct_bounds_commit(ids: ids.as_slice(), xs: xs.as_slice(), edit flags: flags.as_mut_slice()): return false
+	return ct_bounds_query(flags: flags.as_slice(), gid: 0)==2 and ct_bounds_query(flags: flags.as_slice(), gid: 4)==1 and ct_bounds_query(flags: flags.as_slice(), gid: 5)==0
+
+fn ct_class_mask(x: u32) -> u32:
+	return (ct_char(x)&127)|(ct_script(x)<<8)|(ct_yes(ct_cjk(x))<<12)|(ct_yes(ct_thai(x))<<13)|(ct_yes(ct_neighbor(x))<<14)
+
+fn ct_compare_scalars(v: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<v.len/8:
+		let x=v.read_u32_le(i*8)
+		let flags=v.read_u32_le(i*8+4)
+		var last: u32=0x10ffff
+		if i+1<v.len/8: last=v.read_u32_le(i*8+8)-1
+		if last==0xdfff: last=0xd7ff
+		if ct_class_mask(x)!=flags or ct_class_mask(last)!=flags: return false
+	return true
+
+fn ct_compare_clusters(v: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	var a: FixedArray[u32, 32]=fixed_new()
+	while p<v.len:
+		let n=as_u32(v[p])
+		let rtl=v[p+1]!=0
+		p=p+2
+		for i in 0..<n: a[i]=as_u32(v[p+i])
+		if ct_monotone(edit clusters: a.as_mut_slice().take_mut(n), rtl:)!=n: return false
+		for i in 0..<n:
+			if a[i]!=as_u32(v[p+n+i]): return false
+		p=p+2*n
+	return true
+
+fn ct_read_bits(v: Slice[u8], p: u32) -> u64:
+	return as_u64(v.read_u32_le(p))|(as_u64(v.read_u32_le(p+4))<<32)
+
+fn ct_float_match(a,b: u64) -> bool:
+	if a==b: return true
+	let magnitude: u64=0x7fffffffffffffff
+	return (a&magnitude)>0x7ff0000000000000 and (b&magnitude)>0x7ff0000000000000
+
+fn ct_compare_pens(v: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	var a: FixedArray[u64, 256]=fixed_new()
+	var b: FixedArray[u64, 258]=fixed_new()
+	var start: f64=0.0
+	while p<v.len:
+		let initial=v[p]!=0
+		let n=as_u32(v[p+1])*2
+		let width=f64_from_bits(ct_read_bits(v:, p: p+2))
+		p=p+10
+		for i in 0..<n: a[i]=ct_read_bits(v:, p: p+i*8)
+		if not ct_pens(width:, start:, initial:, rtl: false, data: a.as_slice().take(n), edit dst: b.as_mut_slice()): return false
+		p=p+8*n
+		for i in 0..<n:
+			if not ct_float_match(a: b[i], b: ct_read_bits(v:, p: p+i*8)): return false
+		start=f64_from_bits(b[n])
+		p=p+8*n
+	return true
+
+pub fn test_ct_reject_bad_range() -> bool:
+	var a: FixedArray[u64, 6147]=fixed_new()
+	if ct_mark(edit a: a.as_mut_slice(), mask: 1, first: 65535, last: 65536): return false
+	return a[1023]==0 and a[1024]==0
+
+pub fn test_ct_shaping_refusals() -> bool:
+	let s=b"a\xf0\x9f\x98\x80"
+	if ct_shape(text: s, start: 2, end: 5, left: 1, right: 5, size: 0, level: 0)!=0: return false
+	if ct_shape(text: s, start: 1, end: 5, left: 1, right: 5, size: 0x7f800000, level: 0)!=0: return false
+	if ct_shape(text: s, start: 1, end: 5, left: 1, right: 5, size: 0, level: 1)!=0x1f600f: return false
+	return ct_shape(text: s, start: 1, end: 5, left: 0, right: 5, size: 0, level: 1)==5
+
+fn ct_compare_cache(v: Slice[u8]) -> bool:
+	facets fuel
+	var a: FixedArray[u32, 16737]=fixed_new()
+	var key: FixedArray[u32, 5]=fixed_new()
+	var ids: FixedArray[u32, 16]=fixed_new()
+	key[1]=0x41800000
+	var op: u32=0
+	var at: u32=0
+	while at<v.len:
+		let size=as_u32(v[at])
+		let word=v.tail(at+5).take(size)
+		key[0]=as_u32(v[at+2])
+		let event=ct_insert(edit a: a.as_mut_slice(), key: key.as_slice(), word:, safe: v[at+1]!=0)
+		if (event>>32)>2: return false
+		if event!=0: ids[as_u32(event)-1]=op
+		let id=ct_get(a: a.as_slice(), key: key.as_slice(), word:)
+		if ct_cache_len(a.as_slice())!=as_u32(v[at+3]): return false
+		if id==0:
+			if v[at+4]!=255: return false
+		else if ids[id-1]!=as_u32(v[at+4]): return false
+		at=at+5+size
+		op=op+1
+	return ct_clear(edit a: a.as_mut_slice()) and ct_cache_len(a.as_slice())==0
+
+pub fn test_ct_batch_retry() -> bool:
+	var a: FixedArray[u32, 16407]=fixed_new()
+	var key: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if ct_cache_need(a.as_slice())!=16407: return false
+	if ct_insert(edit a: a.as_mut_slice().take_mut(16406), key: key.as_slice(), word: b"one", safe: true)!=0xffffffffffffffff: return false
+	if ct_cache_len(a.as_slice())!=0: return false
+	if ct_insert(edit a: a.as_mut_slice(), key: key.as_slice(), word: b"one", safe: true)!=0x100000001: return false
+	if not ct_bucket(a: a.as_slice(), key: key.as_slice()): return false
+	if ct_batch(text: b"one two two three", key: key.as_slice(), a: a.as_slice(), self_safe: true, edit dst: dst.as_mut_slice())!=9: return false
+	if not dst.as_slice().eq_at(0,b"two three"): return false
+	if ct_batch(text: b"one  two", key: key.as_slice(), a: a.as_slice(), self_safe: false, edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ct_batch(text: b"one two two three four", key: key.as_slice(), a: a.as_slice(), self_safe: true, edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ct_word_batch(hits: 1, misses: 3, count: 8191, unseen: 1, doubled: false, self_safe: true): return false
+	return ct_word_batch(hits: 1, misses: 3, count: 8190, unseen: 1, doubled: false, self_safe: true)
+
+fn ct_compare_styles(v: Slice[u8]) -> bool:
+	facets fuel
+	var row: FixedArray[u32,22]=fixed_new()
+	var p: u32=0
+	while p<v.len:
+		let n=as_u32(v[p])
+		for i in 0..<n: row[i]=as_u32(v[p+2+i])
+		if ct_wrap(rows: row.as_slice().take(n))!=as_u32(v[p+1]): return false
+		p=p+2+n
+	return p==v.len
+
+fn ct_compare_units(v: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	while p<v.len:
+		let px=f64_from_bits(ct_read_bits(v:, p:))
+		if as_u32(ct_unit_px(px:, mode: as_u32(v[p+8])))!=v.read_u32_le(p+9): return false
+		p=p+13
+	return p==v.len
+
+fn ct_compare_fonts(v: Slice[u8]) -> bool:
+	facets fuel
+	var name: FixedArray[u8,64]=fixed_new()
+	var p: u32=0
+	while p<v.len:
+		let plan=ct_face_plan(base: v.read_u32_le(p), weight: v.read_u16_le(p+4))
+		let slot=as_u32(v[p+6])
+		if (plan>>24)!=1 or (plan&65535)!=slot: return false
+		let n=ct_generic(slot:, which: 0, edit dst: name.as_mut_slice())
+		if n!=as_u32(v[p+7]) or not v.eq_at(p+8,name.as_slice().take(n)): return false
+		p=p+8+n
+	return p==v.len
+
+pub fn test_ct_band_retry() -> bool:
+	facets fuel
+	var a: FixedArray[i32,4]=fixed_new()
+	if ct_band(edit state: a.as_mut_slice(), event: 0, height: 0, fits: false, available: 0.0, width: 5.0)!=0 or a[1]!=1: return false
+	if ct_band(edit state: a.as_mut_slice(), event: 1, height: 7, fits: false, available: 4.0, width: 5.0)!=1: return false
+	if ct_band(edit state: a.as_mut_slice(), event: 1, height: 7, fits: false, available: 5.0, width: 5.0)!=0 or a[3]!=7: return false
+	for i in 0..<4096:
+		if ct_band(edit state: a.as_mut_slice(), event: 2, height: 0, fits: false, available: 0.0, width: 5.0)!=0: return false
+	if a[0]!=28672 or ct_band(edit state: a.as_mut_slice(), event: 2, height: 0, fits: false, available: 0.0, width: 5.0)!=3: return false
+	return ct_band(edit state: a.as_mut_slice(), event: 1, height: 5, fits: true, available: 1.0, width: 5.0)==2 and a[0]==28677
+
+pub fn test_ct_name_retry() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	if ct_candidate(name: b"A B", bold: true, italic: true, attempt: 4, edit dst: buf.as_mut_slice())!=13: return false
+	if not buf.as_slice().eq_at(0,b"AB-BoldItalic"): return false
+	if ct_candidate(name: b"AB", bold: false, italic: false, attempt: 1, edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	if ct_resource(source: b"././//a")!=6: return false
+	if ct_family(name: b"Helv", ps: b"Helvetica", system: b"sys"): return false
+	return ct_family(name: b"Avenir Next", ps: b"AvenirNext-Bold", system: b"sys")
+
+pub fn test_ct_window_progress() -> bool:
+	facets fuel
+	var row: FixedArray[u32,10]=fixed_new()
+	var sel: FixedArray[u32,6]=fixed_new()
+	var clusters: FixedArray[u32,3]=fixed_new()
+	clusters[1]=1
+	clusters[2]=2
+	row[1]=3
+	row[4]=1
+	row[5]=1
+	row[8]=3
+	if ct_window(text: b"a a", needle: b"a a", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 0, size: 0x41800000, rtl: false, sub: false, same: true, edit dst: sel.as_mut_slice()): return false
+	if ct_window(text: b"a a", needle: b"a b", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 0, size: 0, rtl: false, sub: false, same: true, edit dst: sel.as_mut_slice()): return false
+	if not ct_window(text: b"a a", needle: b"a a", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 0, size: 0, rtl: false, sub: false, same: true, edit dst: sel.as_mut_slice()): return false
+	row[6]=1
+	if not ct_window(text: b"a a", needle: b"a", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 0, size: 0, rtl: false, sub: true, same: true, edit dst: sel.as_mut_slice()): return false
+	if sel[2]!=2 or sel[3]!=3 or sel[4]!=2 or sel[5]!=3: return false
+	var g: FixedArray[u32,9]=fixed_new()
+	g[3]=1
+	g[4]=3
+	g[6]=2
+	g[7]=5
+	var cert: FixedArray[u64,6147]=fixed_new()
+	cert[6144]=4
+	cert[6145]=3
+	var flags: FixedArray[u8,6]=fixed_new()
+	if ct_subslice(text: b"a a", g: g.as_slice(), range: sel.as_slice(), cert: cert.as_slice(), flags: flags.as_slice())!=7: return false
+	flags[5]=1
+	if ct_subslice(text: b"a a", g: g.as_slice(), range: sel.as_slice(), cert: cert.as_slice(), flags: flags.as_slice())!=1: return false
+	g[8]=0x3f800000
+	return ct_subslice(text: b"a a", g: g.as_slice(), range: sel.as_slice(), cert: cert.as_slice(), flags: flags.as_slice())==0
+
+pub fn test_ct_harvest_progress() -> bool:
+	facets fuel
+	var a: FixedArray[u32,16407]=fixed_new()
+	var key: FixedArray[u32,5]=fixed_new()
+	var g: FixedArray[u32,12]=fixed_new()
+	var state: FixedArray[u32,9]=fixed_new()
+	var cert: FixedArray[u64,6147]=fixed_new()
+	var flags: FixedArray[u8,6]=fixed_new()
+	g[1]=5
+	g[4]=1
+	g[5]=3
+	g[8]=2
+	g[9]=5
+	cert[6144]=4
+	cert[6145]=3
+	if ct_harvest(text: b"a a", base: 0, space: 3, g: g.as_slice(), key: key.as_slice(), a: a.as_slice(), cert: cert.as_slice(), flags: flags.as_slice(), edit cursor: state.as_mut_slice())!=2: return false
+	flags[5]=1
+	if not ct_resume(flags: flags.as_slice(), edit cursor: state.as_mut_slice()): return false
+	if ct_insert(edit a: a.as_mut_slice(), key: key.as_slice(), word: b"a", safe: true)==0: return false
+	if ct_harvest(text: b"a a", base: 0, space: 3, g: g.as_slice(), key: key.as_slice(), a: a.as_slice(), cert: cert.as_slice(), flags: flags.as_slice(), edit cursor: state.as_mut_slice())!=1: return false
+	var plan: FixedArray[u32,6]=fixed_new()
+	if ct_assembly(text: b"a a", base: 9, key: key.as_slice(), a: a.as_slice(), edit plan: plan.as_mut_slice())!=6: return false
+	return plan[0]==1 and plan[1]==9 and plan[2]==0 and plan[3]==10 and plan[4]==1 and plan[5]==11
+
+pub fn test_ct_known_bounds() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,4]=fixed_new()
+	ids[0]=3
+	ids[1]=1
+	ids[2]=1
+	ids[3]=2
+	if ct_boundaries(edit values: ids.as_mut_slice())!=3 or ids[0]!=1 or ids[1]!=2 or ids[2]!=3: return false
+	if not ct_family(name: b"AB ", ps: b"ab-", system: b"sys"): return false
+	var g: FixedArray[u32,6]=fixed_new()
+	g[1]=3
+	g[3]=1
+	g[4]=4
+	var cert: FixedArray[u64,6147]=fixed_new()
+	cert[6144]=4
+	cert[6145]=3
+	var bits: FixedArray[u8,2]=fixed_new()
+	var flags: FixedArray[u8,5]=fixed_new()
+	if ct_ltr(text: b" a", start: 0, end: 2, g: g.as_slice(), cert: cert.as_slice(), flags: flags.as_slice(), edit bits: bits.as_mut_slice(), edit missing: ids.as_mut_slice())!=0x100000002 or ids[0]!=4: return false
+	flags[4]=1
+	return ct_ltr(text: b" a", start: 0, end: 2, g: g.as_slice(), cert: cert.as_slice(), flags: flags.as_slice(), edit bits: bits.as_mut_slice(), edit missing: ids.as_mut_slice())==2 and bits[1]==0
+
+pub fn test_ct_cache_limits() -> bool:
+	facets fuel
+	var text: FixedArray[u8,4097]=fixed_new()
+	var dst: FixedArray[u8,4097]=fixed_new()
+	var key: FixedArray[u32,5]=fixed_new()
+	var a: FixedArray[u32,16407]=fixed_new()
+	for i in 0..<4097: text[i]=97
+	if ct_word_ok(b"") or ct_word_ok(text.as_slice().take(65)) or not ct_word_ok(text.as_slice().take(64)): return false
+	for i in 1..<4097: text[i]=32
+	if ct_insert(edit a: a.as_mut_slice(), key: key.as_slice(), word: b"a", safe: true)==0: return false
+	if ct_batch(text: text.as_slice().take(4096), key: key.as_slice(), a: a.as_slice(), self_safe: true, edit dst: dst.as_mut_slice().take_mut(4096))!=0: return false
+	if ct_batch(text: text.as_slice(), key: key.as_slice(), a: a.as_slice(), self_safe: true, edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	var g: FixedArray[u32,8]=fixed_new()
+	g[4]=1
+	return ct_edges(word: b"ab", g: g.as_slice(), begin: 0, end: 8, base: 0, space: 3)
+
+pub fn test_ct_slots() -> bool:
+	facets fuel
+	var rows: FixedArray[u64,16]=fixed_new()
+	if ct_reserve(edit rows: rows.as_mut_slice().take_mut(4), a: 5, b: 9, c: 4, scalar: false)!=0x100000001: return false
+	if ct_reserve(edit rows: rows.as_mut_slice().take_mut(8), a: 5, b: 8, c: 4, scalar: false)!=0x100000002: return false
+	if ct_reserve(edit rows: rows.as_mut_slice().take_mut(12), a: 5, b: 9, c: 1, scalar: false)!=0x100000003: return false
+	if ct_reserve(edit rows: rows.as_mut_slice(), a: 5, b: 9, c: 4, scalar: false)!=1: return false
+	if ct_find_slot(rows: rows.as_slice().take(12), a: 5, b: 9, c: 1)!=3: return false
+	if ct_find_slot(rows: rows.as_slice().take(12), a: 5, b: 8, c: 4)!=2: return false
+	if ct_find_slot(rows: rows.as_slice().take(12), a: 6, b: 8, c: 4)!=0: return false
+	return ct_learn(exact: false, present: true, agrees: false)==2 and ct_learn(exact: true, present: true, agrees: false)==0
+
+pub fn test_ct_styled_spans() -> bool:
+	facets fuel
+	var cells: FixedArray[u32,9]=fixed_new()
+	var units: FixedArray[u32,3]=fixed_new()
+	var spans: FixedArray[u32,9]=fixed_new()
+	cells[3]=1
+	cells[5]=2
+	cells[6]=2
+	cells[7]=1
+	cells[8]=1
+	if ct_prepare(cells: cells.as_slice(), edges: false, edit units: units.as_mut_slice(), edit spans: spans.as_mut_slice())!=0xffffffff or units[1]!=0: return false
+	cells[8]=0
+	if ct_prepare(cells: cells.as_slice(), edges: false, edit units: units.as_mut_slice(), edit spans: spans.as_mut_slice())!=6: return false
+	return units[1]==10 and spans[2]==2 and spans[3]==1 and spans[4]==2 and spans[5]==3
+
+pub fn test_ct_cascade_job() -> bool:
+	facets fuel
+	let text=b"\xd7\x90 \xd7\x90"
+	var state: FixedArray[u64,9]=fixed_new()
+	var rows: FixedArray[u64,10]=fixed_new()
+	var mask: FixedArray[u64,2]=fixed_new()
+	mask[0]=0x100000000
+	if ct_cascade(text:, requested: 1, mask: mask.as_slice(), event: 0, answer: 0, known: false, edit state: state.as_mut_slice(), edit spans: rows.as_mut_slice())!=2: return false
+	if ct_cascade(text:, requested: 1, mask: mask.as_slice(), event: 2, answer: 0, known: false, edit state: state.as_mut_slice(), edit spans: rows.as_mut_slice())!=3: return false
+	if state[7]!=1: return false
+	if ct_cascade(text:, requested: 1, mask: mask.as_slice(), event: 3, answer: 7, known: true, edit state: state.as_mut_slice(), edit spans: rows.as_mut_slice())!=4: return false
+	if ct_cascade(text:, requested: 1, mask: mask.as_slice(), event: 4, answer: 0, known: false, edit state: state.as_mut_slice(), edit spans: rows.as_mut_slice())!=5: return false
+	if ct_cascade(text:, requested: 1, mask: mask.as_slice(), event: 5, answer: 0, known: true, edit state: state.as_mut_slice(), edit spans: rows.as_mut_slice())!=2: return false
+	if ct_cascade(text:, requested: 1, mask: mask.as_slice(), event: 2, answer: 7, known: true, edit state: state.as_mut_slice(), edit spans: rows.as_mut_slice())!=1: return false
+	if state[1]!=7 or state[2]!=2 or state[3]!=3 or state[4]!=2: return false
+	var key: FixedArray[u32,5]=fixed_new()
+	var dst: FixedArray[u8,5]=fixed_new()
+	var ranges: FixedArray[u32,12]=fixed_new()
+	let plan=ct_misses(text:, spans: rows.as_slice().take(6), fallback: 7, key: key.as_slice(), a: key.as_slice(), edit dst: dst.as_mut_slice(), edit ranges: ranges.as_mut_slice())
+	return plan==0x1000000020001 and dst.as_slice().eq_at(0,b"\xd7\x90") and ranges[1]==2
+
+pub fn test_ct_hyphen_sequence() -> bool:
+	if ct_hyphen(previous: 0, available: false, own: false)!=1: return false
+	if ct_hyphen(previous: 1, available: false, own: false)!=4: return false
+	if ct_hyphen(previous: 1, available: true, own: false)!=2: return false
+	for i in 2..<6:
+		if ct_hyphen(previous: i, available: true, own: true)!=6: return false
+		if ct_hyphen(previous: i, available: true, own: false)!=(i+1)%6: return false
+	return ct_hyphen_unit(4)==0x2010 and ct_hyphen_unit(5)==45
+
+pub fn test_ct_partition_request() -> bool:
+	facets fuel
+	var g: FixedArray[u32,4]=fixed_new()
+	var cursor: FixedArray[u32,4]=fixed_new()
+	var flags: FixedArray[u8,8]=fixed_new()
+	var cert: FixedArray[u64,6147]=fixed_new()
+	cert[6144]=4
+	cert[6145]=3
+	g[1]=7
+	if ct_partition(g: g.as_slice(), word: b"a", start: 0, space: 3, rtl: false, cert: cert.as_slice(), flags: flags.as_slice(), edit cursor: cursor.as_mut_slice())!=4 or cursor[3]!=7: return false
+	cursor[0]=0
+	flags[7]=1
+	if ct_partition(g: g.as_slice(), word: b"a", start: 0, space: 3, rtl: false, cert: cert.as_slice(), flags: flags.as_slice(), edit cursor: cursor.as_mut_slice())!=3: return false
+	cursor[0]=0
+	return ct_partition(g: g.as_slice(), word: b"\xd6\x91", start: 0, space: 3, rtl: true, cert: cert.as_slice(), flags: flags.as_slice(), edit cursor: cursor.as_mut_slice())==1
+
+pub fn test_ct_visual_group() -> bool:
+	facets fuel
+	var raw: FixedArray[u64,6]=fixed_new()
+	var state: FixedArray[u32,4]=fixed_new()
+	var dirs: FixedArray[u8,3]=fixed_new()
+	raw[0]=1
+	raw[1]=7
+	raw[2]=1
+	raw[3]=0x100000002
+	raw[4]=7
+	if not ct_visual(text: b"ab", raw: raw.as_slice(), directions: dirs.as_slice(), span: 2, face: 7, edit state: state.as_mut_slice()): return false
+	if state[0]!=2 or state[1]!=0 or state[2]!=1 or state[3]!=0: return false
+	state[0]=0
+	raw[2]=2
+	if ct_visual(text: b"ab", raw: raw.as_slice(), directions: dirs.as_slice(), span: 2, face: 7, edit state: state.as_mut_slice()): return false
+	if state[0]!=2: return false
+	state[0]=0
+	raw[2]=1
+	dirs[0]=1
+	if ct_visual(text: b"ab", raw: raw.as_slice(), directions: dirs.as_slice(), span: 2, face: 7, edit state: state.as_mut_slice()): return false
+	state[0]=0
+	dirs[1]=1
+	if ct_visual(text: b"ab", raw: raw.as_slice(), directions: dirs.as_slice(), span: 2, face: 7, edit state: state.as_mut_slice()): return false
+	return ct_retention(bytes: 4097, windows: 4)==0 and ct_retention(bytes: 4096, windows: 4)==2 and ct_retention(bytes: 4096, windows: 3)==1
+
+pub fn test_ct_stack() -> bool:
+	facets fuel
+	var members: FixedArray[u32,2]=fixed_new()
+	members[0]=256
+	members[1]=2
+	let miss: u64=0x100000000
+	let plan: u32=0x2020009
+	let a=ct_stack(plan:,members: members.as_slice(),previous: 0,result: miss)
+	let b=ct_stack(plan:,members: members.as_slice(),previous: a,result: miss)
+	let c=ct_stack(plan:,members: members.as_slice(),previous: b,result: miss)
+	if a!=miss or b!=0x200000000 or (c>>32)!=3: return false
+	if ct_stack(plan:,members: members.as_slice(),previous: b,result: 0)!=0: return false
+	var rows: FixedArray[u64,3]=fixed_new()
+	rows[0]=(as_u64(plan)<<32)|6
+	rows[1]=(as_u64(plan+1)<<32)|7
+	rows[2]=(as_u64(plan+65536)<<32)|8
+	if ct_resolved(rows: rows.as_slice(),plan:)!=6: return false
+	if ct_invalidate(edit rows: rows.as_mut_slice(),stack: 9)!=1: return false
+	if ct_resolved(rows: rows.as_slice().take(1),plan:)!=miss: return false
+	return ct_resolved(rows: rows.as_slice().take(1),plan: plan+1)==7
+
+pub fn test_ct_dynamic_needles() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=3
+	ends[1]=6
+	if ct_register(name: b"abc", names: b"abdabc", ends: ends.as_slice())!=1: return false
+	if ct_register(name: b"abe", names: b"abdabc", ends: ends.as_slice())!=2: return false
+	if ct_register(name: b"abc", names: b"ab", ends: ends.as_slice())!=0xffffffff: return false
+	if ct_equal_at(s: b"abc", at: 4, other: b"") or ct_equal_at(s: b"abc", at: 1, other: b"abc"): return false
+	var spans: FixedArray[u32,1]=fixed_new()
+	spans[0]=259
+	if not ct_seen(text: b".abc", word: b"abc", spans: spans.as_slice()): return false
+	if ct_seen(text: b".abc", word: b"abd", spans: spans.as_slice()): return false
+	if ct_seen(text: b".ab", word: b"abc", spans: spans.as_slice()): return false
+	var ranges: FixedArray[u32,4]=fixed_new()
+	ranges[0]=1
+	ranges[1]=4
+	if not ct_repeat(dst: b".abc", word: b"abc", ranges: ranges.as_slice()): return false
+	if ct_repeat(dst: b".abc", word: b"abd", ranges: ranges.as_slice()): return false
+	if ct_repeat(dst: b".ab", word: b"abc", ranges: ranges.as_slice()): return false
+	ranges[1]=0
+	return not ct_repeat(dst: b".abc", word: b"abc", ranges: ranges.as_slice())
+
+pub fn test_ct_packet_retry() -> bool:
+	facets fuel
+	var packet: FixedArray[u32,13]=fixed_new()
+	var lanes: FixedArray[u32,10]=fixed_new()
+	var cuts: FixedArray[u32,1]=fixed_new()
+	var flags: FixedArray[u8,2]=fixed_new()
+	cuts[0]=1
+	lanes[2]=0x80000000
+	lanes[6]=0x7fc01234
+	lanes[9]=2
+	if ct_packet_size(lanes: 10,cuts: 1,count: 2)!=13 or ct_packet_size(lanes: 9,cuts: 1,count: 2)!=0: return false
+	if ct_packet_size(lanes: 10,cuts: 1,count: 65536)!=0 or ct_packet_size(lanes: 10,cuts: 1,count: 65535)!=13: return false
+	if ct_packet(glyphs: lanes.as_slice(),cuts: cuts.as_slice(),count: 2,edit packet: packet.as_mut_slice().take_mut(12)): return false
+	if not ct_packet(glyphs: lanes.as_slice(),cuts: cuts.as_slice(),count: 2,edit packet: packet.as_mut_slice()): return false
+	if ct_emit(packet: packet.as_slice(),base: 0xfffffffe,joint: false,first: true,edit glyphs: lanes.as_mut_slice(),edit flags: flags.as_mut_slice())!=0: return false
+	if lanes[4]!=0: return false
+	if ct_emit(packet: packet.as_slice(),base: 0xfffffffd,joint: false,first: true,edit glyphs: lanes.as_mut_slice(),edit flags: flags.as_mut_slice())!=2: return false
+	if lanes[2]!=0x80000000 or lanes[6]!=0x7fc01234 or lanes[4]!=0xfffffffd or lanes[9]!=0xffffffff or flags[1]!=0: return false
+	return not ct_publish_flags(count: 1,some: true) and ct_publish_flags(count: 2,some: true)
+
+pub fn test_ct_cf_ranges() -> bool:
+	let max: i64=0x7fffffffffffffff
+	if ct_cf_range(start: -1,length: 1,units: 5,point: false): return false
+	if ct_cf_range(start: 1,length: -1,units: 5,point: false): return false
+	if not ct_cf_range(start: 5,length: 0,units: 5,point: false): return false
+	if ct_cf_range(start: 5,length: 0,units: 5,point: true): return false
+	if not ct_cf_range(start: 4,length: 0,units: 5,point: true): return false
+	if ct_cf_range(start: 4,length: 2,units: 5,point: false): return false
+	if ct_cf_range(start: max,length: max,units: max-1,point: false): return false
+	return ct_cf_range(start: max,length: max,units: max,point: false)
+
+pub fn test_ct_resource_steps() -> bool:
+	facets fuel
+	for i in 0..<7:
+		if ct_refresh(done: i,count: 2,emphasis: 1)!=as_u64(i+1): return false
+	if ct_refresh(done: 7,count: 2,emphasis: 1)!=0x100000008: return false
+	if ct_refresh(done: 7,count: 2,emphasis: 2)!=0 or ct_refresh(done: 6,count: 0,emphasis: 0)!=0: return false
+	for i in 1..<5:
+		if ct_bundle(done: i,ok: false,source: b"x",named: true)!=0: return false
+	if ct_bundle(done: 1,ok: true,source: b"././x",named: false)!=0x400000002: return false
+	if ct_bundle(done: 1,ok: true,source: b"\xff",named: false)!=0: return false
+	if ct_bundle(done: 4,ok: true,source: b"x",named: false)!=6: return false
+	return ct_bundle(done: 4,ok: true,source: b"x",named: true)==5
+
+pub fn test_ct_session_slots() -> bool:
+	facets fuel
+	if ct_reset_step(6)!=7 or ct_reset_step(7)!=0: return false
+	if ct_option_slot(256)!=0 or ct_option_slot(0)!=1 or ct_option_slot(1)!=2 or ct_option_slot(2)!=3: return false
+	if ct_route(flags: 1,text: b"x",same: true,clean: true)!=0: return false
+	if ct_route(flags: 523,text: b" ",same: true,clean: true)!=0: return false
+	if ct_route(flags: 3,text: b"a b",same: true,clean: true)!=23: return false
+	if ct_route(flags: 3,text: b"a b",same: true,clean: false)!=7: return false
+	if ct_route(flags: 7,text: b"ab",same: true,clean: false)!=11: return false
+	return ct_route(flags: 7,text: b"ab",same: false,clean: true)==3
+
+pub fn test_ct_gap_positions() -> bool:
+	facets fuel
+	var c: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u64,6]=fixed_new()
+	var g: FixedArray[u64,3]=fixed_new()
+	var positions: FixedArray[u32,14]=fixed_new()
+	if ct_float_match(a: 0,b: 0x8000000000000000): return false
+	if ct_float_match(a: 0xfff0000000000000,b: 0x7ff8000000000001): return false
+	if not ct_float_match(a: 0xfff8000000000021,b: 0x7ff8000000000001): return false
+	c[1]=1
+	c[2]=1
+	c[3]=5
+	c[4]=2
+	c[5]=7
+	c[6]=3
+	c[7]=5
+	g[1]=f64_to_bits(1.5)
+	g[2]=f64_to_bits(2.5)
+	b[0]=2
+	b[1]=f64_to_bits(4.0)
+	b[2]=f64_to_bits(3.0)
+	b[3]=2
+	if ct_gaps(cells: c.as_slice(),blank: b.as_slice(),ink: g.as_slice(),origin: 1.0,used: 5.0,retained: 6.0,trailing: 2.0,rtl: false,edit dst: positions.as_mut_slice().take_mut(13))!=0xffffffff: return false
+	if ct_gaps(cells: c.as_slice(),blank: b.as_slice(),ink: g.as_slice(),origin: 1.0,used: 5.0,retained: 6.0,trailing: 2.0,rtl: true,edit dst: positions.as_mut_slice())!=11: return false
+	if positions[0]!=320 or positions[1]!=448 or positions[2]!=1 or positions[3]!=256 or positions[4]!=0: return false
+	return positions[5]==2 and positions[6]==256 and positions[7]==192 and positions[8]==3 and positions[9]==448 and positions[10]==0

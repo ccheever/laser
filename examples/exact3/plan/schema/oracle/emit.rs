@@ -52,6 +52,20 @@ fn validate(count: usize) {
         .unwrap();
         assert_ne!(result, -1, "unexpected short buffer in case {i}");
         assert_eq!(accepted, result > 0, "schema {i}, K result {result}");
+        if accepted && input[5..5 + n].windows(8).any(|x| x == b"_my_enum") {
+            let size = ffi::plan_schema_generate(
+                &input[5..5 + n],
+                1,
+                &mut vec![0; n],
+                &mut vec![0; n],
+                &mut vec![0; n + 64],
+                &mut dst,
+            )
+            .unwrap();
+            assert!(size > 0);
+            let generated = std::str::from_utf8(&dst[..size as usize]).unwrap();
+            assert!(generated.contains("pub enum _my_enum {"));
+        }
         input = &input[5 + n..];
     }
     assert!(input.is_empty());

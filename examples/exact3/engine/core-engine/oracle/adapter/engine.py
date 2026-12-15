@@ -17,7 +17,7 @@ def lifecycle(path):
     src = replace(path.read_text(), 'use alloc::collections::{BTreeSet, VecDeque};',
                   'use ce_bindings as k;')
     src = splice(src, '    activity: SessionActivity,', 'impl<E> Lifecycle<E>', '''
-    queue: [u32; 68],
+    queue: [u64; 68],
     log: Vec<u64>,
     cursor: u32,
     records: Vec<SessionRecord>,
@@ -43,6 +43,7 @@ def lifecycle(path):
                  Path('oracle/adapter/session.rs').read_text() + '\n')
     src = replace(src, 'self.activity == SessionActivity::Suspended',
                   'k::ce_lifecycle_suspended(&self.queue).unwrap()')
+    src = replace(src, 'detail: "Suspended".into(),', 'detail: ce_engine_detail(7, ""),')
     src = replace(src, 'self.presented = true;',
                   'assert!(k::ce_lifecycle_presented(&mut self.queue, true).unwrap());', 2)
     src = replace(src, 'self.presented |= verdict == Verdict::Accepted;',
@@ -56,29 +57,16 @@ def lifecycle(path):
     }
 
 ''')
-    src = splice(src, '                if firing.step.is_some_and', '            }\n        }\n        result', '''
-                loop {
-                    let need = k::ce_lifecycle_spend(
-                        &mut self.spent_wakes,
-                        firing.arm.owner,
-                        firing.step.is_some_and(|step| step.scheduled_ms.is_some()),
-                        turn.verdict == Verdict::Accepted,
-                        turn.verdict == Verdict::CommitRefused,
-                    ).unwrap();
-                    match need {
-                        0 => break,
-                        u32::MAX => panic!("invalid wake store"),
-                        n => self.spent_wakes.resize(n as usize, 0),
-                    }
-                }
-''')
+    src = splice(src, '    fn drive<T>(&mut self,', '    fn wake_verdict(',
+                 Path('oracle/adapter/clock.rs').read_text() + '\n')
     src = splice(src, '        if verdict == Verdict::OwnerGone', '            Verdict::Consumed', '''
         if k::ce_lifecycle_consumed(&self.spent_wakes, owner.unwrap_or_default(),
             owner.is_some(), verdict == Verdict::OwnerGone).unwrap() {
 ''')
     src = splice(src, '    fn reconcile_posted_events(', 'impl<E: CoreLifecycle, P: LifecyclePublisher<E>> Engine for',
                  Path('oracle/adapter/lifecycle.rs').read_text() + '\n')
-    path.write_text(src)
+    from . import requests
+    path.write_text(requests.install(src, replace))
 
 
 def install(package):
@@ -88,15 +76,25 @@ def install(package):
     path = package / 'src/lib.rs'
     src = replace(path.read_text(), 'use alloc::collections::VecDeque;',
                   Path('oracle/adapter/queue.rs').read_text())
+    src = splice(src, '    let Some(rows) = held_rows else {', '\n}\n',
+                 Path('oracle/adapter/pairs.rs').read_text().rstrip())
     src = replace(src, 'mod journal;', 'mod journal;\nmod ce_route;')
     src = replace(src, 'queue: VecDeque<QueuedInput>', 'queue: InputQueue')
     src = replace(src, 'queue: VecDeque::new()', 'queue: InputQueue::new()')
     src = replace(src, '(links.property_mask & allow_mask) & !TABS | tabs(&plan)',
                   'ce_bindings::ce_link_mask(links.property_mask, allow_mask, TABS, tabs(&plan)).unwrap()')
+    src = splice(src, '        #[cfg(exact_core_no_std)]\n        {\n            if self.queue.len() == QUEUE_BOUND',
+                 '    /// A widget can publish', Path('oracle/adapter/enqueue.rs').read_text())
     src = splice(src, '        if self.view.status.in_flight()\n            || self',
                  '    /// Set the display grid', Path('oracle/adapter/measure.rs').read_text())
     from . import product
     src = product.install(src, replace, splice)
+    src = splice(src, '    fn record_with_arrival(', '\n}\n',
+                 Path('oracle/adapter/turn.rs').read_text())
+    src = splice(src, '    fn forget_turns(', '    fn retire_step(',
+                 Path('oracle/adapter/forget.rs').read_text() + '\n')
+    src = splice(src, '    fn live_clock(', '    fn deadline(',
+                 Path('oracle/adapter/live.rs').read_text() + '\n')
     src = splice(src, '    fn retire_step(&mut self) -> bool {', '\n}\n\nimpl<const EDITS:', '''
     fn retire_step(&mut self) -> bool {
         let mut prior = 0;
@@ -124,18 +122,16 @@ def install(package):
     src = splice(src, '    fn post(&mut self, event: Event)', '    #[cfg(not(exact_core_no_std))]\n    fn post_worker(',
                  Path('oracle/adapter/post.rs').read_text())
     src = splice(src, '    fn run(&mut self) -> Verdict {', '    fn deliver(&mut self,',
-                 Path('oracle/adapter/run.rs').read_text() + '\n')
+                 Path('oracle/adapter/run.rs').read_text() + '\n' +
+                 Path('oracle/adapter/sync.rs').read_text() + '\n')
     src = splice(src, '    fn take_revision(&mut self)', '    fn open(&mut self,',
                  Path('oracle/adapter/revision.rs').read_text() + '\n')
     src = splice(src, '    pub fn open_kept_for_account(', '    /// The refusal of the last resize',
+                 Path('oracle/adapter/resources.rs').read_text() + '\n' +
                  Path('oracle/adapter/launch.rs').read_text() + '\n')
     src = splice(src, '        let routed = ROUTES && self.plan.router.is_some();',
                  '    fn record_with_arrival(', Path('oracle/adapter/open.rs').read_text() + '\n')
-    src = splice(src, '    fn open_kept(&mut self,', '\n}\n\n#[cfg(test)]\nmod seed_tests;', '''
-    fn open_kept(&mut self, url: &str, kept: &[u8]) -> Result<String, Refusal> {
-        self.ce_boot(url, None, kept)
-    }
-
+    src = splice(src, '    fn open_kept(&mut self,', '\n}\n\n#[cfg(test)]\nmod seed_tests;', Path('oracle/adapter/open_kept.rs').read_text() + '''
     fn take_kept(&mut self) -> Option<Vec<u8>> {
         let mut dirty = [u8::from(self.kept.as_ref().is_some_and(|store| store.dirty))];
         match ce_bindings::ce_take_kept(DATA, self.kept.is_some(), &mut dirty).unwrap() {

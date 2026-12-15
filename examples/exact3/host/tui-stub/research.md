@@ -1,0 +1,351 @@
+# TUI lead study
+
+## Generation history
+
+The oracle reuses reload_integration staging IDs and distinguishes duplicate
+generations by immutable IBC contents. It also drives capacity 0, 1, 2,
+3 and 8, wrapping, eviction and repeated empty pops. K selects the visible,
+overwritten and retired slots. The adapter lends the three words and holds
+the reference-counted artifacts. Rust still owns the Arc implementation
+and allocation of the slot backing store. Neither example tree needed to
+be copied. The design follows the reservation and release discipline of
+directory and layout_graph with a dense circular array.
+
+Primary baseline before measuring is 200,000 pushes, one current view per
+push and one rollback every fourth push at capacity eight. Both versions
+clone the same sized Arc payloads and checksum the same results. Compile
+the reference package and driver with opt-level 3 and K with --release.
+Measure nine triples of warmed wall time, rotating arm order and using
+a second stock run as a noise control. Record child peak RSS with wait4,
+including startup. Compare medians and the paired range. The cost includes
+the native call boundary. Neither memory nor timing isolates the compiler,
+and the session workload remains unmeasured.
+
+The initial isolated ring replay passed six tests on the three arms and
+Wasm. The 40-condition kmutate sample refused 39. The equivalent clamp
+is in mutation-survivors.tsv. The linked oracle remains the gate for
+the committed results. All outputs live under the supplied target and
+cache directories. The Rust checkout lacks git metadata, so Exact3
+identity comes from EXACT3_PIN. K_PIN and rustc --version are recorded
+at run time.
+
+The linked unmodified package supplied 250 matching operations. The
+six tests passed all three arms and Wasm, and both deliberate mutations
+failed. Lean approved 10 of 21 production sites. Checks stay live on
+the other 11.
+
+The initial ring baseline at b71af7c28 ran on Linux x86-64.
+The median K arm took 11.602 ms versus 9.334 ms for stock and 11.055 ms
+for the second stock arm. The paired K changes ranged from −43.36% to
++139.39%. All child high water marks were 12 MiB, which can include
+the launching process. These measurements are too noisy to establish
+parity or isolate the cost of the ring. Keep shipping Rust.
+
+## Wake pipe
+
+The private module is compiled verbatim against a scripted rustix boundary.
+Real owned descriptors exercise Rust drop. The trace observes both flag
+reads and writes, including preserved bits, nonblocking setup failures,
+a signal byte of one, capacity 256, short and full reads, EOF, interruption,
+would-block and broken pipe. The trace checks the externally issued
+operations. The private K checks and replay also require reverse release
+after failed setup and field order on normal drop. The closure order itself
+is a K expectation until observed independently. No pending cursor or flag
+is shared between threads. The operation and previous result are sufficient
+to resume. The OS owns file descriptors. The adapter only invokes the
+requested calls and retains opaque descriptors and the first OS error.
+
+The mixed archive passed the stock default suite and the identical tests
+with both generation and wake adapters. The wake probe added 26 traces.
+A first 40-fault wake run refused 39. Deleting the op 9 check returned
+the same final error through the default branch. The redundant check
+was removed. Mixed tests cannot establish the absent dependent gate.
+
+## Reload text
+
+K parses phases, trims and validates overlay modes, formats Rust Debug
+errors and one-line diagnostics, and chooses the compiled-in profile.
+The default profile is linked against Rust. The net and SQLite combinations
+are K branch checks. Text uses base snapshot 006, grants helpers and
+plan/kernel-helpers debug and type sources unchanged. The grants SHA
+file provides the hex alphabet. The debug oracle regenerates the escape
+boundaries with the pinned compiler. These private dependencies require
+a scratch join. No temporary provider was needed.
+
+One million seeded inputs per parser included 365,089 malformed UTF-8
+inputs rejected at the byte boundary. Rust takes str, so the comparator
+there is from_utf8. There were 604,948 exact overlay refusal strings among
+the valid inputs. All 36 tests passed each arm and Wasm, and 11 explicit
+mutations failed. Both default integration runs passed 15 cases. The
+revised wake controller refused 40 of 40 kmutate seeds. The label adapter
+preserves the static return lifetime by interning immutable K output once
+per code and checking every subsequent result at runtime.
+
+## Kernel metrics
+
+K chooses atomic write order, preserves the last sample across VM
+activation, preserves generation and latency on a fault and clears both
+on AOT activation. The host executes the requested atomic stores, locks
+the error field, and lends storage. K finds the ordered key, shifts name
+bytes and endpoints and returns the insertion slot. The adapter holds
+Arc entries, locks the registry and materializes snapshots. It still
+selects relaxed versus release ordering for the sample store. Converting
+the two u32 halves separately preserves rounding on u64 to f64.
+K matched registry order, duplicate handles by key, and sample bits
+including u64::MAX. No concurrent interleaving equivalence claim.
+All 40 tests passed each arm and Wasm, with 15 explicit refusals, 375
+Lean approvals and 186 residual sites in the combined library. Both
+default suites passed 15 cases. Labels refused all 40 kmutate seeds.
+
+## Reload session
+
+The stock VM traces execute 35 steps with hot reload enabled and the
+same 35 disabled. They record visible and status generations, accumulated
+callback digits, event identity and request IDs. Both invocations of
+the linked harvest agree. Repeated disposal, abort, timer cancellation
+and a later commit exercise the detached root order. TuiEvent imports
+from types.lsrk in a native sibling check. A scratch join combines the
+private Plan and grants helpers and emitted archive. No record fork.
+
+K owns the generation projections, callback admission, ticket counter,
+state-bag decision, timer disposition and ordering of detached roots.
+The VM binding still owns the GC, object construction, native calls,
+promise settlement and errors. The host lends the per-class backing
+vectors and applies the permutation before calling any callback.
+The trace has no allocation failure injection inside the VM.
+All 43 tests passed on three arms and Wasm, 20 explicit mutations
+failed and both 15-case default integration suites passed.
+
+In the first metrics mutation run the changed loop condition failed to
+terminate. Stopping it left no report. A counted search with the natural
+32-comparison u32 bound refused 39 of 40. The equality change has no
+effect after an equality return. Hot session mutations refused 40 of 40.
+
+## Object fields and call audit
+
+The linked VM enumerated API, status, result, metric and diagnostic
+objects. All 16 combinations of missing diagnostic properties agree.
+K picks field order, names, VM opcodes and optional fields. Rust still
+converts operands, allocates VM objects and handles VM exceptions.
+The real pipe probe checks descriptor flags, wake, read and drain in
+addition to the scripted rustix traces.
+
+The combined library passed 45 tests on each of four targets, 611
+vector assertions and 22 explicit mutation refusals. Lean approved 445
+sites with 200 residual. The default 15 tests and linked probe together
+returned from all 18 K exports. Instrumentation is in the scratch copy
+of emitted bindings, immediately after successful completion. The
+unmodified stock substitution produced no such evidence and failed the
+call gate. Removing any one member from the collected set also failed
+it. The audit establishes export use. Some Rust bodies remain live.
+One of 40 shape mutants read the longest table unconditionally. The
+unused read is in bounds and overwritten before publication.
+
+## Delivered status
+
+The session lends a ten-word TuiStatus projection to K. K validates
+incoming fields before any write, initializes the default, advances the
+visible generation and applies the two runtime settings. The VM's
+setAutoReload treats zero and the empty string as enabled. The adapter
+passes primitive tags and borrows the error payload separately. It reads
+the published settings back for the event. K also distinguishes a
+relaxed latency store from the release store during reset. The original
+Rust 2024 harvest build printed the following diagnostic.
+
+    error: expected identifier, found reserved keyword `gen`
+
+Renaming the binding generation resolved it.
+All 47 tests passed per arm and Wasm, with 625 assertions, 25 explicit
+faults refused, 464 Lean approvals and 200 residual sites. Both default
+integration runs passed 15 cases.
+
+## Observed cleanup and skipped calls
+
+The private wake probe now also instruments the descriptor boundary.
+Wrapping the live descriptor in a recording Drop observes the real
+field and local drop order of the unchanged source. Initial compilation
+printed `error[E0433]: cannot find ops in std` in the test double.
+Importing the trait from core fixed the double. The traces confirmed
+write then read on failed setup and read then write on normal drop.
+
+The VM probe reports all eight state-bag decisions and checks exceptions
+with a subsequent read. The combined check passed 48 tests per arm and
+Wasm with 675 vector assertions, 25 explicit mutations refused and 15
+tests per integration run. Each of the 19 generated binding entries was
+also bypassed separately in a fresh process with an early Rust return.
+Only the runtime call gate distinguished three substitutions, for the
+read descriptor, default profile and timer clear. Both mock clear
+functions originally had the same effect. A subsequent check needs to
+distinguish their effects, in addition to the direct K decision tests.
+
+Each mock clear function now checks that it received its own timer ID.
+Bypassing tui_hot_timer changes the callback digits, and the differential
+rejects this directly. The default profile and raw descriptor still need
+the explicit call gate. Rust and mixed suites agree by test name. Cargo
+metadata confirms an empty list of reverse dependencies. Across the first
+seven modules kmutate refused 277 of 280 changes. The raw changes and
+the arguments for three equivalent programs are in the two mutation TSVs.
+
+## JS admission and handoff
+
+The stock VM supplies rejection messages for missing state initializers,
+invalid callback values, overlay string conversion, and disabled apply,
+rollback and reset promises. It also supplies both kernel mode names.
+Non-callable objects can pass an object-tag check. A later attempted
+call can still throw. Rust retains VM calls, coercion, exception objects,
+OOM handling, promise mechanics, aggregate construction, locks, memory
+allocation, cancellation effects and some dispatch in the scratch adapter.
+No stand-in implementation of another Exact3 crate was used.
+
+The combined archive including dependencies has 475 approved and 200
+residual Lean sites. All 50 tests passed on native O3, native ASan/UBSan,
+Pilot and Wasm. There are 690 generated vector assertions including 26
+pipe histories. Both parsers matched one million inputs each. The 28
+explicit K changes all failed tests. The eight kmutate jobs refused 317
+of 320 changes with no timeouts. The three equivalent comparisons or
+reads are documented in mutation-survivors.tsv. The extra three outcomes
+are not counted as refusals.
+
+The unmodified default suite passed all 15 named tests in both builds.
+The linked harvest reached all 21 TUI entry points and the check detected
+each early return. The default profile and raw descriptor require the
+call gate because returning the stock value can still give matching
+answers. The stock reference has no dependent Cargo package. The mixed
+adapter is unsuitable for a claim of full body replacement. The lead
+claims differential evidence only for the rows in coverage.csv.
+
+## Joining owners on compiler update 3
+
+The first inventory check printed `AssertionError: surface` between
+claiming the group and publishing its directory. Publishing the interface
+and coverage fixed it. All 20 frozen declarations passed by value through
+two consumers on native O3, native ASan/UBSan, Pilot and Wasm. Each test
+initializes and checks every field. The archive now imports the sibling
+declarations directly. The root ABI module and vendored private helpers
+still need a join. An experiment concatenating a consumer after a helper
+printed `K line 230: imports require a native K project or a script entry`.
+Place imports before any body. The separate joined library and all
+previous replay and integration checks passed with the imported records.
+
+## Integration on compiler update 4
+
+At the first update 4 pass the lead owned reload and surface. Both
+groups shared one scratch Rust package. The other five groups had
+ready interfaces.
+All 20 record imports still pass on all four arms. The two minimal
+helper import and ABI binding experiments in BLOCKERS.md were rerun
+against this pin. The non-public function remains inaccessible, and
+only the entry function appears in the generated Rust binding although
+both symbols are present in the archive. No record required a layout
+change. The root check verifies every published Rust path and the order
+of lead production modules, invokes landed checks and builds one joint
+archive including the lead modules.
+
+See [surface/research.md](surface/research.md) for the frame, conversion,
+session and property probes. The surface owner added 223 assertions
+and five implementation files. K can now own a per-call Plan writer
+arena on Wasm as well as native. With these modules Lean approved 922
+sites and kept 400 runtime checks. All 76 tests passed on each arm and
+Wasm with no Pilot exhaustion. No other group or shared type request
+had landed at 3b5476346.
+
+## Renewed ring measurement
+
+The [raw results](bench.csv) from compiler update 4 use the same
+200,000-push workload and rotating order. Medians were 5.774 ms for
+stock Rust, 5.493 ms for the second Rust arm and 6.632 ms for K.
+Paired K changes ranged from −7.15% to +36.37%. Every child reached
+14,942,208 bytes of peak RSS. The checksum was 25,001,850,000 for
+all 27 samples. Process high water marks include startup and do not
+measure the size of the ring. The ring module did not change when the
+argument decoder was added. This timing says nothing about VM latency.
+
+## Incoming wire and the two-group check
+
+[Surface results](surface/research.md) now include the unchanged Plan
+value decoder and 28 incoming argument cases. The root check ran 78
+tests per K arm including Wasm, 941 assertions and 55 explicit single
+faults. The Pilot reported zero fuel exhaustions. Each parser or
+option stream matched one million generated inputs. All 22 vendored
+files matched their providers. The joined and runtime archives each
+have 1,272 Lean approvals and 504 residual checks. The widened check
+for text capacity adds one runtime check compared with the earlier
+two-comparison draft. Preserving the exact-fit behavior is covered by
+poisoning the output and comparing it after a retry.
+
+Each of the 14 implementation files has 40 mutation samples, with 553
+refusals and seven documented equivalents. None timed out in these
+runs. Integration reached 29 exports through the original 15 tests.
+The adapted probe matched 689 assertions and reached all 32 exports.
+The 32 early-return controls produced 19 process failures, 11 changed
+answers and two missing K calls. Cargo metadata still shows zero
+dependents. These checks support differential evidence only.
+
+## Seven-group integration on compiler update 4
+
+No group directory arrived from another lane. The lead took each of
+the remaining five rows in dependency order, preserving the published
+paths and frozen declarations. The root check now rejects a missing
+coverage table, a duplicate path, incorrect source length or missing
+implementation. It compares all 19 source and test paths with the
+Rust checkout. The joint library builds without that checkout through
+./check.sh k. The crate and five group builds use the same installed
+compiler. All reported pins come from evidence.json.
+
+### Observations and limits
+
+* [Serve](serve/research.md) records normalizations, reservations,
+  replacements and retries. The live listener and VM remain untested.
+* [Kernel](kernel/research.md) covers numeric dispatch, growth and
+  slow frames. Matching one dispatch does not verify GC root safety.
+* [Build](build/research.md) tests lengths, names and CLI constraints.
+  JSON errors, child lifetimes and executable packing remain Rust.
+* [Worker](worker/research.md) covers per-source completion and dirty
+  state. The map, locks and ticket identity still live in Rust. The
+  adapter rebuilds the delivery list from borrowed source names and
+  can allocate more Strings than the original. The private oracle
+  uses deterministic scheduling.
+* [Driver](driver/research.md) covers the priority of staging, commit,
+  rollback, success and timer requests. The oracle replaces VM effects
+  with effect codes. The executable parser accepts 64-bit dimensions.
+
+Each new library takes scalar or borrowed slice arguments. K changes
+only the supplied state columns and output regions. The Rust host
+continues to allocate retained buffers, heap handles and transaction
+payloads. No unmeasured improvement in time or memory is assumed.
+The ring remains the timed baseline. Neither it nor a replay of
+private functions measures the new worker, renderer or end-to-end
+input latency. Keep the existing runtime pending full replacement
+and a matched integrated comparison.
+
+### Reproducing integration failures
+
+Starting a group while the previous check enumerated directories
+gave `FileNotFoundError: [Errno 2] No such file or directory:
+'oracle/probe.rs'`. An isolated snapshot initially gave the same
+error for `../../host/terminal/color.lsrk`. The build and worker
+commits were then tested from their own snapshots with the unchanged
+providers visible. Both passed 15 original tests twice. The final
+root check uses the complete checkout. The driver vector generator
+emitted `driver/oracle/vectors.txt:380: new blank line at EOF.`
+Removing the surplus separator and rerunning the harvest fixed it.
+
+The five new groups contribute 61 cases per target and 1,697
+assertions. Counting each generated comparison by operation yields
+eleven million additional comparisons. The private probes check the
+K result against the extracted Rust code at run time, with an
+individual early return for each export in a separate process. A
+linked probe is stronger than replay alone for detecting an unused
+binding. It cannot show that the entire original host was replaced.
+The suite therefore makes no claim to a fully replayed test file.
+
+### Final runtime evidence
+
+The 15 original default tests passed in both packages. They reached
+40 of the 51 exports in the joined library. The remaining calls were
+tui_build_embed, tui_build_options, tui_driver_deadline, tui_driver_dims,
+tui_driver_inline, tui_kernel_mode, tui_serve_admit, tui_serve_name,
+tui_serve_step, tui_surface_mount and tui_wake_fd. These have probe
+coverage only. The union of the recorded probe calls equals the joined
+export list. All 51 early-return controls were rejected. The metadata
+query found zero dependents, so rung 3 remains unclaimed.

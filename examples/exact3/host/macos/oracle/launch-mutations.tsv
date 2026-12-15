@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+launch.lsrk	5	1	names.len==0	true	refused	1	if names.len==0:
+launch.lsrk	38	1	<=	<	refused	2	if c>=97 and c<=122: continue
+launch.lsrk	39	1	or	and	refused	1	if j==0 or c<48 or c>57: return false
+launch.lsrk	39	1	j==0 or c<48 or c>57	false	refused	2	if j==0 or c<48 or c>57: return false
+launch.lsrk	56	1	!=	==	refused	2	if reply!=0 or state[1]!=0: return 0
+launch.lsrk	56	1	!=	==	refused	2	if reply!=0 or state[1]!=0: return 0
+launch.lsrk	58	1	pending<=4	false	refused	2	else if pending<=4:
+launch.lsrk	59	1	reply==1	false	refused	2	if reply==1:
+launch.lsrk	63	1	pending==5	false	refused	2	else if pending==5:
+launch.lsrk	71	1	reply==3	false	refused	1	else if reply==3:
+launch.lsrk	71	1	==	!=	refused	2	else if reply==3:
+launch.lsrk	73	1	==	!=	refused	2	if state[1]==0: state[0]=11
+launch.lsrk	77	1	==	!=	refused	2	if path[i]==47: leaf=i+1
+launch.lsrk	78	1	>	>=	refused	2	if path.len-leaf>6 and path.eq_at(path.len-6,b".swift"): state[0]=7
+launch.lsrk	82	1	!=	==	refused	2	if reply!=1 or base_validate(path)!=as_u64(path.len):
+launch.lsrk	104	1	at<previous.len	false	refused	2	while at<previous.len:
+launch.lsrk	120	1	!=	==	refused	2	if used>files.len or base_validate(path)!=as_u64(path.len): return 0xffffffffffffffff
+launch.lsrk	120	1	used>files.len or base_validate(path)!=as_u64(path.len)	false	refused	2	if used>files.len or base_validate(path)!=as_u64(path.len): return 0xffffffffffffffff
+launch.lsrk	124	1	index==0xffffffff	true	refused	2	if index==0xffffffff: return 0xffffffffffffffff
+launch.lsrk	126	1	<	<=	refused	0	for i in 0..<index: at+=4+files.read_u32_le(at)
+launch.lsrk	128	1	j>at	false	refused	1	while j>at:
+launch.lsrk	142	1	state.len!=5	true	refused	2	if state.len!=5: return 0
+launch.lsrk	144	1	op==0 or op==8	false	refused	2	if op==0 or op==8:
+launch.lsrk	144	1	==	!=	refused	2	if op==0 or op==8:
+launch.lsrk	145	1	==	!=	refused	2	if op==0:
+launch.lsrk	148	1	or	and	refused	2	if reply!=1 or state[2]>=modules: return 0
+launch.lsrk	148	1	reply!=1 or state[2]>=modules	false	refused	2	if reply!=1 or state[2]>=modules: return 0
+launch.lsrk	154	1	state[2]==modules	false	refused	2	if state[2]==modules: state[0]=14
+launch.lsrk	154	1	state[2]==modules	true	refused	1	if state[2]==modules: state[0]=14
+launch.lsrk	154	1	==	!=	refused	2	if state[2]==modules: state[0]=14
+launch.lsrk	157	1	reply<1 or reply>2	true	refused	1	if reply<1 or reply>2:
+launch.lsrk	158	1	!=	==	refused	1	if op!=6 or reply!=3: return 0
+launch.lsrk	158	1	!=	==	refused	2	if op!=6 or reply!=3: return 0
+launch.lsrk	159	1	==	!=	refused	1	if op==7 and reply==1 and base_validate(path)==as_u64(path.len):
+launch.lsrk	159	1	op==7 and reply==1 and base_validate(path)==as_u64(path.len)	false	refused	2	if op==7 and reply==1 and base_validate(path)==as_u64(path.len):
+launch.lsrk	161	1	size>0xffffffff	true	refused	1	if size>0xffffffff: return 0
+launch.lsrk	174	1	==	!=	refused	2	if code==9:
+launch.lsrk	174	1	code==9	false	refused	2	if code==9:
+launch.lsrk	185	1	==	!=	refused	2	if code==9: return mac_append(edit dst:,n:,value:b" with Swift sources")
+launch.lsrk	186	1	==	!=	refused	1	if code==11: return mac_append(edit dst:,n:,value:b"/*.swift")

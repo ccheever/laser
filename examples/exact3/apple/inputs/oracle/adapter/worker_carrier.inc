@@ -1,0 +1,110 @@
+// @receive_requests
+self.work_queue.extend(work);
+let queued: Vec<_> = self.work_queue.iter().map(|w| w.capability.ticket).collect();
+let replies: Vec<_> = self.pending_replies.iter().map(|p| p.0.ticket).collect();
+let separate = self.pending_replies.iter().map(|(_c, _)| {
+    #[allow(unused_mut)]
+    let mut private = false;
+    #[cfg(exact_mac_modules)]
+    { private |= _c.module.is_some(); }
+    #[cfg(exact_mac_calls)]
+    { private |= _c.app_call.is_some(); }
+    private as u8
+}).collect::<Vec<_>>();
+let mut keep = vec![0; queued.len() + replies.len() + cancelled.len()];
+assert!(crate::k::ai_retire(&queued, &replies, &separate, &cancelled, &mut keep).unwrap());
+let mut retained = keep.into_iter().map(|b| b != 0);
+self.work_queue.retain(|_| retained.next().unwrap());
+self.pending_replies.retain(|_| retained.next().unwrap());
+self.cancelled_queue.extend(cancelled.into_iter().filter(|_| retained.next().unwrap()));
+// @retry_replies
+if crate::k::ai_retry(!self.pending_replies.is_empty(),self.worker.is_some()).unwrap() {
+    if let Err(error) = self.worker.as_ref().unwrap().deliver_pending(&mut self.pending_replies) {
+        self.error = format!("response delivery refused: {error:?}");
+    }
+}
+// @exact_worker_carrier_poll
+let s = &mut *raw.cast::<WorkerSession>();
+if let Some(ref worker) = s.worker {
+    let (work, cancelled) = worker.take_requests();
+    s.receive_requests(work, cancelled);
+}
+loop {
+    match crate::k::ai_poll(s.cancelled_queue.len() as u64,s.work_queue.len() as u64).unwrap() {
+        0 => return,
+        1 => abort(context, s.cancelled_queue.pop_front().unwrap()),
+        2 => start(context, Box::into_raw(Box::new(s.work_queue.pop_front().unwrap())).cast()),
+        _ => unreachable!(),
+    }
+}
+// @parse_fixture_rows
+use exact_loader::faults::{Action, Row};
+let mut rows = vec![0u32; text.len()+6];
+let mut bytes = vec![0; text.len()];
+let count = crate::json_k::ai_fixture(text.as_bytes(), &mut rows, &mut bytes).unwrap();
+match count {
+    -3 => return Err("fixture needs prefix".into()),
+    -4 => return Err("fixture needs method".into()),
+    -5 => return Err("fixture needs body".into()),
+    x if x < 0 => return Err("invalid fixture JSON".into()),
+    _ => {}
+}
+let field = |p: &[u32]| {
+    let start = p[0] as usize;
+    bytes[start..start+p[1] as usize].to_vec()
+};
+Ok(rows[..count as usize*6].chunks_exact(6).map(|r| Row {
+    prefix: String::from_utf8(field(r)).unwrap(),
+    method: Some(String::from_utf8(field(&r[2..])).unwrap()),
+    action: Action::Answer(Reply::Response {
+        status: 200, headers: vec![], body: field(&r[4..]),
+    }),
+    after: 0, park: false, times: None,
+}).collect())
+// @exact_worker_carrier_request_debug
+use exact_engine_api::{Kind,Recovery};
+let w = &*raw.cast::<Work<WorkerCapability>>();
+let info = &w.capability.info;
+let tag = match info.kind {
+    Kind::OneShot => 0,
+    Kind::Subscription => 1,
+    Kind::Durable(Recovery::Idempotent) => 2,
+    Kind::Durable(Recovery::Unknown) => 3,
+};
+let mut bytes = Vec::new();
+let mut ends = Vec::new();
+for s in [&w.method, &w.target, &w.url].into_iter().chain(w.headers.iter().flat_map(|(k,v)| [k,v])) {
+    bytes.extend_from_slice(s.as_bytes());
+    ends.push(u32::try_from(bytes.len()).unwrap());
+}
+let mut result = vec![0; 256];
+loop {
+    let size = crate::json_k::ai_debug(info.ticket, info.session, info.generation, info.owner,
+                                      tag, w.forced, &bytes, &ends, &w.body, &mut result).unwrap();
+    if size == -1 {
+        result.resize(result.len()*2, 0);
+        continue;
+    }
+    result.truncate(usize::try_from(size).unwrap());
+    *len = result.len();
+    return Box::into_raw(result.into_boxed_slice()).cast();
+}
+// @exact_worker_wake
+let s=&mut *raw.cast::<WorkerSession>();
+if !ran.is_null(){*ran=false;}
+let queued=match arm.as_ref() {
+    Some(a)=>{
+        let engine_now=s.clock.lock().unwrap().to_engine_ms(now);
+        s.queue_signal(WorkerSignal::Deadline(*a,engine_now)).is_ok()
+    }
+    None=>false,
+};
+let answer=crate::k::ai_wake_reply(!arm.is_null(),queued).unwrap();
+if !ran.is_null(){*ran=answer&2!=0;}
+answer&1!=0
+// @exact_worker_carrier_open_kept
+let s=&mut *raw.cast::<WorkerSession>();
+if crate::k::ai_kept(!kept.is_null(), kept_len as u64).unwrap() {
+    *s.pending_kept_seed.lock().unwrap()=Some(slice::from_raw_parts(kept,kept_len).to_vec());
+}
+exact_worker_open(raw,url,url_len)

@@ -64,3 +64,81 @@ Type inference starts only after validation by rtPath. Template
 diagnostics use syntax enter and exit events so nested expressions
 write to one buffer. The runtime adapter compared all 1,866
 observations and detected each of twelve suppressed exports.
+
+## Declarations and publication
+
+The syntax projection carries offsets for the original spans and
+parameter lists. The checker has two phases around table validation.
+The provisional domain mask protects validation order. A second call
+computes the publication prefix even if a later row fails. This
+preserves the mutations visible through Shapes. The inherited guard
+walk keeps its own active and visited flags. Its explicit stack uses
+linear space, though scanning a deep chain repeatedly can be expensive.
+
+The first proof failed on combined redirect and publication loops.
+Moving the overlap search and publication into separate functions
+removed the cutpoint failures. The module assembler also found
+a dependency cycle through enum validation. The validation helper
+now sits with the graph traversal. Current code needs no change to
+the language. The main ergonomic cost is keeping record positions
+synchronized across K and the projection. A typed view over the
+existing private word layout is worth trying before proposing syntax.
+
+## Paired baseline
+
+The [route runs](oracle/bench-final.txt) rotate three optimized arms
+and drop the first three rounds. The two Rust arms use the same
+shipping bodies, which implement the equivalent public operations.
+The adapter arm includes projection, scratch loans and reconstruction.
+Intervals cover 21 paired samples. Allocation traces count requested
+bytes separately from timing. They omit stack use and retained size.
+
+| Operation | Time change | Paired 95% interval | Rust repeat | Requested bytes, Rust to K |
+|---|---:|---:|---:|---:|
+| Page predicate | +414.97% | +409.64% to +447.67% | 0.00% | 0 to 1,024 per four |
+| Path expansion | +20,215.34% | +19,236.29% to +21,224.62% | −0.91% | 1,006 to 287,421 per four |
+| Checker with 16 routes | +267.69% | +253.15% to +279.11% | −0.01% | 233,972 to 798,628 per four |
+| Checker with 16 actions | +1.50% | +1.34% to +2.12% | 0.00% | 166,300 to 167,352 per check |
+
+The path workload rotates four lookups in a sixteen-row table. K
+rebuilds the route index and copies strings on every inference reply.
+Rust borrows the existing table. Both return the same four parts.
+The strongest next experiment is to keep one validated table alive
+for a whole checker pass and lend it to a resumable path expansion.
+A scalar page predicate could also avoid the output allocation.
+Recheck these ideas against the integrated workload after profiling.
+The checker with routes made fewer allocation requests (2,732 versus
+4,148 per four runs) but requested more bytes. Keep Rust.
+
+## Verification and boundary audit
+
+The first complete replacement passed 2,484 comparisons, 422 tests
+per arm, all 72 directed mutations and all 14 export suppressions.
+One million generated cases per operation checked pages classification
+and source, declaration, literal and template locations and path expansion.
+The scratch library passed the unmodified type and analyzer suites.
+The Rust inputs also cover typed redirects with an unknown destination,
+inherited guard cycles and a non-split ancestor between split rows.
+
+The final differential run covers 2,540 observations and 438 tests
+on optimized native, ASan/UBSan, Pilot and Wasm. The tested Wasm
+module approved 4,556 sites and retained 1,249. A separate pass used
+the 14 uninstrumented Wasm functions in the four-group library. Each
+observation returned the expected code, length and bytes and preserved
+all five read-only loans.
+
+The [independent audit](oracle/mutation-audit.tsv) sampled 40 changes
+per file, seed 1. After strengthening the cases, 437 failed and
+[three](mutation-survivors.tsv) were equivalent. The table changed
+during development. Its new sample tests exact-fit writes instead
+of the earlier equivalent four-byte refusal. Rechecking the previous
+change confirmed that no error message fits after the site word.
+The final table pass compared vectors through the Wasm ABI and ran
+the private K probes. Replaying its surviving changes individually
+through the K tests refused each. No timeout counted as a refusal.
+
+The lesson for the next section is to exercise the smallest complete
+loan as well as a short one. A diagnostic with a fixed-width site
+followed by a string has two such boundaries. The private tests also
+exercise the detent rule directly because the full checker can reject
+the same input earlier in table or split validation.

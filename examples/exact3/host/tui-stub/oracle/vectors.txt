@@ -1,0 +1,1396 @@
+pub fn test_tui_signature_0() -> bool:
+	var rows: FixedArray[u32, 16]=fixed_new()
+	rows[0]=7
+	rows[1]=0
+	rows[2]=1
+	rows[3]=3
+	rows[4]=14
+	rows[5]=1
+	rows[6]=0
+	rows[7]=2
+	rows[8]=25
+	rows[9]=1
+	rows[10]=0
+	rows[11]=5
+	rows[12]=33
+	rows[13]=1
+	rows[14]=0
+	rows[15]=5
+	var params: FixedArray[u32, 1]=fixed_new()
+	params[0]=0
+	var ans0: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"",want: ans0.as_slice().take(0)): return false
+	var ans1: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"\x75\x6e\x6b\x6e\x6f\x77\x6e",want: ans1.as_slice().take(0)): return false
+	var ans2: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"\x67\x65\x74",want: ans2.as_slice().take(0)): return false
+	var ans3: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"\x67\x65\x74\x46\x65\x65\x64\x00",want: ans3.as_slice().take(0)): return false
+	var ans4: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"\xc3\xa9",want: ans4.as_slice().take(0)): return false
+	var ans5: FixedArray[u32, 2]=fixed_new()
+	ans5[0]=3
+	ans5[1]=0
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"\x67\x65\x74\x46\x65\x65\x64",want: ans5.as_slice().take(2)): return false
+	var ans6: FixedArray[u32, 1]=fixed_new()
+	ans6[0]=2
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"\x67\x65\x74\x4d\x65\x74\x61",want: ans6.as_slice().take(1)): return false
+	var ans7: FixedArray[u32, 1]=fixed_new()
+	ans7[0]=5
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74",want: ans7.as_slice().take(1)): return false
+	var ans8: FixedArray[u32, 1]=fixed_new()
+	ans8[0]=5
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"\x72\x75\x6e\x42\x75\x72\x73\x74",want: ans8.as_slice().take(1)): return false
+	return true
+pub fn test_tui_signature_1() -> bool:
+	var rows: FixedArray[u32, 12]=fixed_new()
+	rows[0]=13
+	rows[1]=0
+	rows[2]=0
+	rows[3]=4
+	rows[4]=22
+	rows[5]=0
+	rows[6]=0
+	rows[7]=2
+	rows[8]=29
+	rows[9]=0
+	rows[10]=0
+	rows[11]=4
+	var params: FixedArray[u32, 1]=fixed_new()
+	var ans0: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"",want: ans0.as_slice().take(0)): return false
+	var ans1: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\x75\x6e\x6b\x6e\x6f\x77\x6e",want: ans1.as_slice().take(0)): return false
+	var ans2: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\x67\x65\x74",want: ans2.as_slice().take(0)): return false
+	var ans3: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\x67\x65\x74\x46\x65\x65\x64\x00",want: ans3.as_slice().take(0)): return false
+	var ans4: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\xc3\xa9",want: ans4.as_slice().take(0)): return false
+	var ans5: FixedArray[u32, 1]=fixed_new()
+	ans5[0]=4
+	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65",want: ans5.as_slice().take(1)): return false
+	var ans6: FixedArray[u32, 1]=fixed_new()
+	ans6[0]=2
+	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\x67\x65\x74\x53\x74\x61\x74\x75\x73",want: ans6.as_slice().take(1)): return false
+	var ans7: FixedArray[u32, 1]=fixed_new()
+	ans7[0]=4
+	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\x71\x75\x69\x74\x41\x70\x70",want: ans7.as_slice().take(1)): return false
+	return true
+pub fn test_tui_conversion_arg_0() -> bool:
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 0,bits: 0,want: 0): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 1,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 2,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 3,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 4,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 5,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 6,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 7,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 0,tag: 2,bits: 0,want: 15): return false
+	return true
+pub fn test_tui_conversion_arg_1() -> bool:
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 0,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 1,bits: 0,want: 1): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 2,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 3,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 4,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 5,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 6,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 7,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 1,tag: 2,bits: 0,want: 15): return false
+	return true
+pub fn test_tui_conversion_arg_2() -> bool:
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 0,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 1,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 2,bits: 0,want: 2): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 3,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 4,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 5,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 6,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 7,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 2,tag: 2,bits: 0,want: 2): return false
+	return true
+pub fn test_tui_conversion_arg_3() -> bool:
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 0,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 1,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 2,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 3,bits: 0,want: 3): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 4,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 5,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 6,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 7,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 3,tag: 2,bits: 0,want: 15): return false
+	return true
+pub fn test_tui_conversion_arg_4() -> bool:
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 0,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 1,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 2,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 3,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 4,bits: 0,want: 4): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 5,bits: 0,want: 5): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 6,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 7,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 4,tag: 2,bits: 0,want: 15): return false
+	return true
+pub fn test_tui_conversion_arg_5() -> bool:
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 0,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 1,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 2,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 3,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 4,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 5,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 6,bits: 0,want: 6): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 7,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 5,tag: 2,bits: 0,want: 15): return false
+	return true
+pub fn test_tui_conversion_arg_6() -> bool:
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 0,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 1,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 2,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 3,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 4,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 5,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 6,bits: 0,want: 15): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 7,bits: 0,want: 7): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 6,tag: 2,bits: 0,want: 15): return false
+	return true
+pub fn test_tui_conversion_arg_7() -> bool:
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 0,bits: 0,want: 12): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 1,bits: 0,want: 12): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 2,bits: 0,want: 12): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 3,bits: 0,want: 12): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 4,bits: 0,want: 12): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 5,bits: 0,want: 12): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 6,bits: 0,want: 12): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 7,bits: 0,want: 12): return false
+	if not tui_conversion_gate(reply: false,depth: 0,kind: 7,tag: 2,bits: 0,want: 12): return false
+	return true
+pub fn test_tui_conversion_scalar() -> bool:
+	if not tui_conversion_scalar(kind: 0,tag: 0,bits: 9223372036854775808,text: b"",want: b"\x00\x00\x00\x00\x00\x00\x00\x00\x80"): return false
+	if not tui_conversion_scalar(kind: 0,tag: 0,bits: 4621396905123905536,text: b"",want: b"\x00\x00\x00\x00\x00\x00\x80\x22\x40"): return false
+	if not tui_conversion_gate(reply: true,depth: 0,kind: 0,tag: 0,bits: 9218868437227405312,want: 17): return false
+	if not tui_conversion_gate(reply: true,depth: 0,kind: 0,tag: 0,bits: 18442240474082181120,want: 17): return false
+	if not tui_conversion_gate(reply: true,depth: 0,kind: 0,tag: 0,bits: 9221120237041090560,want: 17): return false
+	if not tui_conversion_gate(reply: true,depth: 0,kind: 0,tag: 3,bits: 0,want: 16): return false
+	if not tui_conversion_scalar(kind: 1,tag: 1,bits: 1,text: b"",want: b"\x01\x01"): return false
+	if not tui_conversion_scalar(kind: 1,tag: 1,bits: 0,text: b"",want: b"\x01\x00"): return false
+	if not tui_conversion_gate(reply: true,depth: 0,kind: 1,tag: 3,bits: 0,want: 18): return false
+	if not tui_conversion_scalar(kind: 2,tag: 0,bits: 4631107791820423168,text: b"\x34\x32",want: b"\x02\x02\x00\x00\x00\x34\x32"): return false
+	if not tui_conversion_scalar(kind: 2,tag: 3,bits: 0,text: b"\x6e\x75\x6c\x6c",want: b"\x02\x04\x00\x00\x00\x6e\x75\x6c\x6c"): return false
+	if not tui_conversion_scalar(kind: 2,tag: 2,bits: 0,text: b"\x61\xf0\x9f\x9a\x86\x00\xe9\x9b\xaa\x0a\x6c\x6f\x6e\x67\x20\x65\x6e\x6f\x75\x67\x68\x20\x66\x6f\x72\x20\x68\x65\x61\x70",want: b"\x02\x1e\x00\x00\x00\x61\xf0\x9f\x9a\x86\x00\xe9\x9b\xaa\x0a\x6c\x6f\x6e\x67\x20\x65\x6e\x6f\x75\x67\x68\x20\x66\x6f\x72\x20\x68\x65\x61\x70"): return false
+	if not tui_conversion_scalar(kind: 3,tag: 0,bits: 4613937818241073152,text: b"",want: b"\x03"): return false
+	if not tui_conversion_scalar(kind: 4,tag: 3,bits: 0,text: b"",want: b"\x04"): return false
+	if not tui_conversion_scalar(kind: 4,tag: 4,bits: 0,text: b"",want: b"\x04"): return false
+	if not tui_conversion_scalar(kind: 4,tag: 0,bits: 13844628204490326016,text: b"",want: b"\x05\x00\x00\x00\x00\x00\x00\x00\x22\xc0"): return false
+	if not tui_conversion_gate(reply: true,depth: 0,kind: 5,tag: 3,bits: 0,want: 19): return false
+	if not tui_conversion_gate(reply: true,depth: 0,kind: 6,tag: 3,bits: 0,want: 20): return false
+	if not tui_conversion_gate(reply: true,depth: 0,kind: 7,tag: 3,bits: 0,want: 12): return false
+	return true
+pub fn test_tui_conversion_containers() -> bool:
+	if not tui_conversion_pair(kind: 5,count: 0,want: b"\x06\x00\x00\x00\x00"): return false
+	if not tui_conversion_pair(kind: 5,count: 2,want: b"\x06\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x28\x40\x00\x00\x00\x00\x00\x00\x00\xf0\xbf"): return false
+	if not tui_conversion_pair(kind: 6,count: 2,want: b"\x07\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x28\x40\x01\x01"): return false
+	if not tui_conversion_deep(want: b"\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x00\x00\x00\x00\x00\x00\x00\xf0\x3f"): return false
+	if not tui_conversion_gate(reply: true,depth: 65,kind: 0,tag: 0,bits: 0,want: 11): return false
+	return true
+pub fn test_tui_args_decode() -> bool:
+	// VM answer in UTF-8 bytes b"\x64\x65\x63\x6f\x64\x65\x20\x63\x61\x6c\x6c\x20\x61\x72\x67\x73\x3a\x20\x54\x72\x75\x6e\x63\x61\x74\x65\x64\x20\x7b\x20\x6e\x65\x65\x64\x65\x64\x3a\x20\x31\x2c\x20\x61\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x30\x20\x7d"
+	if not tui_args_case(raw: b"",arity: 1,code: 1,pos: 0,x: 1,y: 0,n: 0,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x64\x65\x63\x6f\x64\x65\x20\x63\x61\x6c\x6c\x20\x61\x72\x67\x73\x3a\x20\x55\x6e\x6b\x6e\x6f\x77\x6e\x56\x61\x6c\x75\x65\x54\x61\x67\x28\x32\x35\x35\x29"
+	if not tui_args_case(raw: b"\xff",arity: 0,code: 16,pos: 1,x: 255,y: 0,n: 0,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x64\x65\x63\x6f\x64\x65\x20\x63\x61\x6c\x6c\x20\x61\x72\x67\x73\x3a\x20\x54\x72\x75\x6e\x63\x61\x74\x65\x64\x20\x7b\x20\x6e\x65\x65\x64\x65\x64\x3a\x20\x38\x2c\x20\x61\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x31\x20\x7d"
+	if not tui_args_case(raw: b"\x00\x01",arity: 1,code: 1,pos: 1,x: 8,y: 1,n: 0,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x70\x6c\x61\x6e\x20\x61\x72\x67\x20\x74\x79\x70\x65\x20\x6d\x69\x73\x6d\x61\x74\x63\x68\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x55\x6e\x69\x74\x2c\x20\x67\x6f\x74\x20\x42\x6f\x6f\x6c\x28\x74\x72\x75\x65\x29"
+	if not tui_args_case(raw: b"\x01\xff",arity: 1,code: 0,pos: 2,x: 1,y: 0,n: 1,nodes: b"\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x64\x65\x63\x6f\x64\x65\x20\x63\x61\x6c\x6c\x20\x61\x72\x67\x73\x3a\x20\x42\x61\x64\x55\x74\x66\x38"
+	if not tui_args_case(raw: b"\x02\x01\x00\x00\x00\xff",arity: 1,code: 11,pos: 6,x: 0,y: 0,n: 0,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x6f\x6b\x3a\x31"
+	if not tui_args_case(raw: b"\x03\x04\xff",arity: 1,code: 0,pos: 1,x: 1,y: 0,n: 1,nodes: b"\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x70\x6c\x61\x6e\x20\x61\x72\x67\x20\x74\x79\x70\x65\x20\x6d\x69\x73\x6d\x61\x74\x63\x68\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x55\x6e\x69\x74\x2c\x20\x67\x6f\x74\x20\x4f\x70\x74\x69\x6f\x6e\x28\x4e\x6f\x6e\x65\x29"
+	if not tui_args_case(raw: b"\x04",arity: 1,code: 0,pos: 1,x: 1,y: 0,n: 1,nodes: b"\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x65\x78\x70\x65\x63\x74\x65\x64\x20\x30\x20\x61\x72\x67\x75\x6d\x65\x6e\x74\x28\x73\x29\x2c\x20\x67\x6f\x74\x20\x31"
+	if not tui_args_case(raw: b"\x05\x03",arity: 0,code: 4294967294,pos: 2,x: 0,y: 0,n: 1,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x70\x6c\x61\x6e\x20\x61\x72\x67\x20\x74\x79\x70\x65\x20\x6d\x69\x73\x6d\x61\x74\x63\x68\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x55\x6e\x69\x74\x2c\x20\x67\x6f\x74\x20\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x55\x6e\x69\x74\x29\x29"
+	if not tui_args_case(raw: b"\x05\x03",arity: 1,code: 0,pos: 2,x: 2,y: 0,n: 1,nodes: b"\x01\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x64\x65\x63\x6f\x64\x65\x20\x63\x61\x6c\x6c\x20\x61\x72\x67\x73\x3a\x20\x56\x61\x6c\x75\x65\x54\x6f\x6f\x44\x65\x65\x70"
+	if not tui_args_case(raw: b"\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05",arity: 1,code: 18,pos: 65,x: 0,y: 0,n: 0,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x6f\x6b\x3a\x30"
+	if not tui_args_case(raw: b"\x06\x00\x00\x00\x00",arity: 0,code: 0,pos: 5,x: 0,y: 0,n: 0,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x65\x78\x70\x65\x63\x74\x65\x64\x20\x31\x20\x61\x72\x67\x75\x6d\x65\x6e\x74\x28\x73\x29\x2c\x20\x67\x6f\x74\x20\x30"
+	if not tui_args_case(raw: b"\x06\x00\x00\x00\x00",arity: 1,code: 4294967294,pos: 5,x: 0,y: 0,n: 0,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x65\x78\x70\x65\x63\x74\x65\x64\x20\x32\x20\x61\x72\x67\x75\x6d\x65\x6e\x74\x28\x73\x29\x2c\x20\x67\x6f\x74\x20\x31"
+	if not tui_args_case(raw: b"\x06\x01\x00\x00\x00\x03",arity: 2,code: 4294967294,pos: 6,x: 0,y: 0,n: 1,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x64\x65\x63\x6f\x64\x65\x20\x63\x61\x6c\x6c\x20\x61\x72\x67\x73\x3a\x20\x42\x61\x64\x43\x6f\x75\x6e\x74\x28\x34\x32\x39\x34\x39\x36\x37\x32\x39\x35\x29"
+	if not tui_args_case(raw: b"\x07\xff\xff\xff\xff",arity: 1,code: 10,pos: 5,x: 4294967295,y: 0,n: 0,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x64\x65\x63\x6f\x64\x65\x20\x63\x61\x6c\x6c\x20\x61\x72\x67\x73\x3a\x20\x42\x61\x64\x43\x6f\x75\x6e\x74\x28\x36\x37\x31\x30\x38\x38\x36\x34\x29"
+	if not tui_args_case(raw: b"\x06\x00\x00\x00\x04",arity: 0,code: 10,pos: 5,x: 67108864,y: 0,n: 0,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x64\x65\x63\x6f\x64\x65\x20\x63\x61\x6c\x6c\x20\x61\x72\x67\x73\x3a\x20\x42\x61\x64\x43\x6f\x75\x6e\x74\x28\x36\x37\x31\x30\x38\x38\x36\x35\x29"
+	if not tui_args_case(raw: b"\x06\x01\x00\x00\x04",arity: 1,code: 10,pos: 5,x: 67108865,y: 0,n: 0,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x64\x65\x63\x6f\x64\x65\x20\x63\x61\x6c\x6c\x20\x61\x72\x67\x73\x3a\x20\x42\x61\x64\x43\x6f\x75\x6e\x74\x28\x33\x29"
+	if not tui_args_case(raw: b"\x02\x03\x00\x00\x00\x61",arity: 1,code: 10,pos: 5,x: 3,y: 0,n: 0,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x64\x65\x63\x6f\x64\x65\x20\x63\x61\x6c\x6c\x20\x61\x72\x67\x73\x3a\x20\x54\x72\x75\x6e\x63\x61\x74\x65\x64\x20\x7b\x20\x6e\x65\x65\x64\x65\x64\x3a\x20\x38\x2c\x20\x61\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x30\x20\x7d"
+	if not tui_args_case(raw: b"\x07\x01\x00\x00\x00\x05\x00",arity: 1,code: 1,pos: 7,x: 8,y: 0,n: 0,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x64\x65\x63\x6f\x64\x65\x20\x63\x61\x6c\x6c\x20\x61\x72\x67\x73\x3a\x20\x55\x6e\x6b\x6e\x6f\x77\x6e\x56\x61\x6c\x75\x65\x54\x61\x67\x28\x34\x32\x29"
+	if not tui_args_case(raw: b"\x05\x2a",arity: 1,code: 16,pos: 2,x: 42,y: 0,n: 0,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x70\x6c\x61\x6e\x20\x61\x72\x67\x20\x74\x79\x70\x65\x20\x6d\x69\x73\x6d\x61\x74\x63\x68\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x55\x6e\x69\x74\x2c\x20\x67\x6f\x74\x20\x4e\x75\x6d\x62\x65\x72\x28\x2d\x30\x2e\x30\x29"
+	if not tui_args_case(raw: b"\x00\x00\x00\x00\x00\x00\x00\x00\x80",arity: 1,code: 0,pos: 9,x: 1,y: 0,n: 1,nodes: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x64\x65\x63\x6f\x64\x65\x20\x63\x61\x6c\x6c\x20\x61\x72\x67\x73\x3a\x20\x4e\x6f\x6e\x46\x69\x6e\x69\x74\x65\x56\x61\x6c\x75\x65"
+	if not tui_args_case(raw: b"\x00\x00\x00\x00\x00\x00\x00\xf0\x7f",arity: 1,code: 17,pos: 9,x: 0,y: 0,n: 0,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x64\x65\x63\x6f\x64\x65\x20\x63\x61\x6c\x6c\x20\x61\x72\x67\x73\x3a\x20\x4e\x6f\x6e\x46\x69\x6e\x69\x74\x65\x56\x61\x6c\x75\x65"
+	if not tui_args_case(raw: b"\x00\x00\x00\x00\x00\x00\x00\xf8\x7f",arity: 1,code: 17,pos: 9,x: 0,y: 0,n: 0,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x70\x6c\x61\x6e\x20\x61\x72\x67\x20\x74\x79\x70\x65\x20\x6d\x69\x73\x6d\x61\x74\x63\x68\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x55\x6e\x69\x74\x2c\x20\x67\x6f\x74\x20\x53\x74\x72\x28\x22\x61\xf0\x9f\x9a\x86\xe9\x9b\xaa\x5c\x30\x22\x29"
+	if not tui_args_case(raw: b"\x02\x09\x00\x00\x00\x61\xf0\x9f\x9a\x86\xe9\x9b\xaa\x00",arity: 1,code: 0,pos: 14,x: 1,y: 9,n: 1,nodes: b"\x09\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",text: b"\x61\xf0\x9f\x9a\x86\xe9\x9b\xaa\x00"): return false
+	// VM answer in UTF-8 bytes b"\x70\x6c\x61\x6e\x20\x61\x72\x67\x20\x74\x79\x70\x65\x20\x6d\x69\x73\x6d\x61\x74\x63\x68\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x55\x6e\x69\x74\x2c\x20\x67\x6f\x74\x20\x53\x74\x72\x28\x22\x22\x29"
+	if not tui_args_case(raw: b"\x02\x00\x00\x00\x00",arity: 1,code: 0,pos: 5,x: 1,y: 0,n: 1,nodes: b"\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x65\x78\x70\x65\x63\x74\x65\x64\x20\x30\x20\x61\x72\x67\x75\x6d\x65\x6e\x74\x28\x73\x29\x2c\x20\x67\x6f\x74\x20\x31"
+	if not tui_args_case(raw: b"\x02\x03\x00\x00\x00\xc3\xa9\x73",arity: 0,code: 4294967294,pos: 8,x: 0,y: 0,n: 1,nodes: b"",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x70\x6c\x61\x6e\x20\x61\x72\x67\x20\x74\x79\x70\x65\x20\x6d\x69\x73\x6d\x61\x74\x63\x68\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x55\x6e\x69\x74\x2c\x20\x67\x6f\x74\x20\x52\x65\x63\x6f\x72\x64\x28\x5b\x5d\x29"
+	if not tui_args_case(raw: b"\x06\x03\x00\x00\x00\x07\x00\x00\x00\x00\x06\x00\x00\x00\x00\x03",arity: 3,code: 0,pos: 16,x: 3,y: 0,n: 3,nodes: b"\x00\x00\x00\x00\x07\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",text: b""): return false
+	// VM answer in UTF-8 bytes b"\x70\x6c\x61\x6e\x20\x61\x72\x67\x20\x74\x79\x70\x65\x20\x6d\x69\x73\x6d\x61\x74\x63\x68\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x55\x6e\x69\x74\x2c\x20\x67\x6f\x74\x20\x53\x74\x72\x28\x22\x66\x69\x72\x73\x74\x22\x29"
+	if not tui_args_case(raw: b"\x06\x04\x00\x00\x00\x02\x05\x00\x00\x00\x66\x69\x72\x73\x74\x07\x02\x00\x00\x00\x06\x02\x00\x00\x00\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\xf8\xbf\x02\x17\x00\x00\x00\x61\x20\x6d\x75\x63\x68\x20\x6c\x6f\x6e\x67\x65\x72\x20\x74\x65\x78\x74\x20\x68\x65\x72\x65\x02\x04\x00\x00\x00\x6c\x61\x73\x74",arity: 4,code: 0,pos: 75,x: 8,y: 32,n: 4,nodes: b"\x05\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x07\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x17\x00\x00\x00\x02\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x02\x00\x00\x00\x1c\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x06\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf8\xbf\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",text: b"\x66\x69\x72\x73\x74\x61\x20\x6d\x75\x63\x68\x20\x6c\x6f\x6e\x67\x65\x72\x20\x74\x65\x78\x74\x20\x68\x65\x72\x65\x6c\x61\x73\x74"): return false
+	// VM answer in UTF-8 bytes b"\x70\x6c\x61\x6e\x20\x61\x72\x67\x20\x74\x79\x70\x65\x20\x6d\x69\x73\x6d\x61\x74\x63\x68\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x55\x6e\x69\x74\x2c\x20\x67\x6f\x74\x20\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x4f\x70\x74\x69\x6f\x6e\x28\x53\x6f\x6d\x65\x28\x55\x6e\x69\x74\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29\x29"
+	if not tui_args_case(raw: b"\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x03",arity: 1,code: 0,pos: 65,x: 65,y: 0,n: 1,nodes: b"\x01\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x09\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x0a\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x0b\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x0c\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x0d\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x0e\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x0f\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x10\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x11\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x12\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x13\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x14\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x15\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x16\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x17\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x18\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x19\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x1a\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x1b\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x1c\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x1d\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x1e\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x1f\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x20\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x21\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x22\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x23\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x24\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x25\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x26\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x27\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x28\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x29\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x2a\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x2b\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x2c\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x2d\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x2e\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x2f\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x30\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x31\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x32\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x33\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x34\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x35\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x36\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x37\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x38\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x39\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x3a\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x3b\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x3d\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x3e\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x3f\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x40\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",text: b""): return false
+	return true
+pub fn test_tui_session_events() -> bool:
+	var state: FixedArray[u64, 2]=fixed_new()
+	var keys: FixedArray[u64, 12]=fixed_new()
+	var tokens: FixedArray[u32, 12]=fixed_new()
+	var n: u32=0
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 0,x: 1,y: 0,before: 0,after: 0,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 3,x: 1,y: 0,before: 0,after: 0,woke: 1,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 3,x: 1,y: 0,before: 0,after: 0,woke: 1,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 2,x: 1,y: 0,before: 0,after: 0,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 8,x: 2,y: 0,before: 0,after: 0,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 9,x: 3,y: 0,before: 0,after: 0,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 5,x: 0,y: 0,before: 0,after: 1,woke: 1,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 0,x: 2,y: 1,before: 1,after: 1,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 2,x: 4,y: 0,before: 1,after: 1,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 8,x: 5,y: 0,before: 1,after: 1,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 9,x: 6,y: 0,before: 1,after: 1,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 5,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 0,dropped: true): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 6,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 0,dropped: true): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 7,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 32,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 14,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 38,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 25,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 39,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 36,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 11,x: 1,y: 0,before: 1,after: 1,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 32,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 4,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 38,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 5,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 39,x: 0,y: 0,before: 1,after: 1,woke: 0,seen: 6,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 0,x: 2,y: 0,before: 1,after: 1,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 6,x: 0,y: 0,before: 1,after: 2,woke: 1,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 7,x: 0,y: 0,before: 2,after: 3,woke: 1,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 7,x: 0,y: 0,before: 3,after: 3,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 8,x: 7,y: 0,before: 3,after: 3,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 38,x: 0,y: 0,before: 3,after: 3,woke: 0,seen: 57,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 11,x: 1,y: 0,before: 3,after: 3,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 11,x: 2,y: 0,before: 3,after: 3,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 32,x: 0,y: 0,before: 3,after: 3,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 38,x: 0,y: 0,before: 3,after: 3,woke: 0,seen: 0,dropped: false): return false
+	if not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: 39,x: 0,y: 0,before: 3,after: 3,woke: 0,seen: 0,dropped: false): return false
+	return true
+pub fn test_tui_session_validation() -> bool:
+	if not tui_session_error(op: 2,want: b"\x6f\x6e\x43\x61\x70\x61\x62\x69\x6c\x69\x74\x69\x65\x73\x43\x68\x61\x6e\x67\x65\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x20\x66\x75\x6e\x63\x74\x69\x6f\x6e"): return false
+	if not tui_session_error(op: 3,want: b"\x74\x75\x69\x2e\x73\x75\x72\x66\x61\x63\x65\x28\x69\x64\x29\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x20\x6e\x6f\x6e\x2d\x65\x6d\x70\x74\x79\x20\x73\x74\x72\x69\x6e\x67\x20\x69\x64"): return false
+	if not tui_session_error(op: 4,want: b"\x73\x75\x72\x66\x61\x63\x65\x20\x6d\x65\x74\x68\x6f\x64\x20\x63\x61\x6c\x6c\x65\x64\x20\x77\x69\x74\x68\x20\x69\x6e\x76\x61\x6c\x69\x64\x20\x72\x65\x63\x65\x69\x76\x65\x72"): return false
+	if not tui_session_error(op: 8,want: b"\x73\x75\x72\x66\x61\x63\x65\x20\x6c\x69\x73\x74\x65\x6e\x65\x72\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x20\x66\x75\x6e\x63\x74\x69\x6f\x6e"): return false
+	if not tui_session_error(op: 9,want: b"\x73\x75\x72\x66\x61\x63\x65\x20\x6c\x69\x73\x74\x65\x6e\x65\x72\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x20\x66\x75\x6e\x63\x74\x69\x6f\x6e"): return false
+	if not tui_session_error(op: 20,want: b"\x65\x78\x70\x65\x63\x74\x65\x64\x20\x55\x69\x6e\x74\x38\x41\x72\x72\x61\x79\x20\x6f\x72\x20\x41\x72\x72\x61\x79\x42\x75\x66\x66\x65\x72"): return false
+	return true
+pub fn test_tui_properties_keys() -> bool:
+	if not tui_properties_case(group: 1,want: b"\x63\x61\x70\x61\x62\x69\x6c\x69\x74\x69\x65\x73\x2c\x6f\x6e\x43\x61\x70\x61\x62\x69\x6c\x69\x74\x69\x65\x73\x43\x68\x61\x6e\x67\x65\x2c\x73\x75\x72\x66\x61\x63\x65"): return false
+	if not tui_properties_case(group: 2,want: b"\x5f\x5f\x69\x64\x2c\x67\x65\x6f\x6d\x65\x74\x72\x79\x2c\x70\x72\x65\x73\x65\x6e\x74\x50\x69\x78\x65\x6c\x73\x2c\x70\x72\x65\x73\x65\x6e\x74\x43\x65\x6c\x6c\x73\x2c\x63\x6c\x65\x61\x72\x2c\x6f\x6e\x52\x65\x73\x69\x7a\x65\x2c\x6f\x6e\x46\x72\x61\x6d\x65\x50\x72\x65\x73\x65\x6e\x74\x65\x64"): return false
+	if not tui_properties_case(group: 3,want: b"\x63\x6f\x6c\x6f\x72\x73\x2c\x67\x72\x61\x70\x68\x69\x63\x73\x2c\x63\x65\x6c\x6c\x50\x78\x57\x2c\x63\x65\x6c\x6c\x50\x78\x48\x2c\x64\x61\x72\x6b"): return false
+	if not tui_properties_case(group: 4,want: b"\x63\x6f\x6c\x73\x2c\x72\x6f\x77\x73\x2c\x76\x69\x73\x69\x62\x6c\x65\x2c\x6d\x6f\x75\x6e\x74\x47\x65\x6e"): return false
+	if not tui_properties_case(group: 5,want: b"\x73\x75\x62\x6d\x69\x74\x74\x65\x64\x47\x65\x6e\x2c\x70\x72\x65\x73\x65\x6e\x74\x65\x64\x47\x65\x6e\x2c\x64\x72\x6f\x70\x70\x65\x64\x2c\x6c\x61\x73\x74\x46\x6c\x75\x73\x68\x4d\x73"): return false
+	return true
+pub fn test_tui_frames_0() -> bool:
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 4,mask: 1,fmt: b"\x72\x67\x62\x32\x34",mode: b"",fit: b"",width: 1,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 4,mask: 1,fmt: b"\x72\x67\x62",mode: b"",fit: b"",width: 1,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 4,mask: 1,fmt: b"\x72\x67\x62\x61\x33\x32",mode: b"",fit: b"",width: 1,height: 1,f: 2,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 4,mask: 1,fmt: b"\x72\x67\x62\x61",mode: b"",fit: b"",width: 1,height: 1,f: 2,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 4,mask: 1,fmt: b"\x52\x47\x42\x41",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x70\x69\x78\x65\x6c\x20\x66\x6f\x72\x6d\x61\x74\x20\x60\x52\x47\x42\x41\x60"): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 4,mask: 1,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x70\x69\x78\x65\x6c\x20\x66\x6f\x72\x6d\x61\x74\x20\x60\x60"): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 4,mask: 1,fmt: b"\xe9\x9b\xaa",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x70\x69\x78\x65\x6c\x20\x66\x6f\x72\x6d\x61\x74\x20\x60\xe9\x9b\xaa\x60"): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x73\x65\x78\x74\x61\x6e\x74",fit: b"",width: 1,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x73\x65\x78\x74\x61\x6e\x74\x73",fit: b"",width: 1,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x68\x61\x6c\x66\x62\x6c\x6f\x63\x6b",fit: b"",width: 1,height: 1,f: 1,m: 2,s: 1,err: b""): return false
+	return true
+pub fn test_tui_frames_1() -> bool:
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x68\x61\x6c\x66\x2d\x62\x6c\x6f\x63\x6b",fit: b"",width: 1,height: 1,f: 1,m: 2,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x62\x6c\x6f\x63\x6b\x73",fit: b"",width: 1,height: 1,f: 1,m: 2,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x71\x75\x61\x64\x72\x61\x6e\x74",fit: b"",width: 1,height: 1,f: 1,m: 3,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x71\x75\x61\x64\x72\x61\x6e\x74\x73",fit: b"",width: 1,height: 1,f: 1,m: 3,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x62\x72\x61\x69\x6c\x6c\x65",fit: b"",width: 1,height: 1,f: 1,m: 4,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x61\x73\x63\x69\x69",fit: b"",width: 1,height: 1,f: 1,m: 5,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x73\x68\x61\x70\x65",fit: b"",width: 1,height: 1,f: 1,m: 6,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x73\x68\x61\x70\x65\x73",fit: b"",width: 1,height: 1,f: 1,m: 6,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x61\x6e\x73\x69",fit: b"",width: 1,height: 1,f: 1,m: 6,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x6d\x6f\x73\x61\x69\x63",fit: b"",width: 1,height: 1,f: 1,m: 7,s: 1,err: b""): return false
+	return true
+pub fn test_tui_frames_2() -> bool:
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x61\x72\x74",fit: b"",width: 1,height: 1,f: 1,m: 7,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x61\x72\x74\x69\x73\x74\x69\x63",fit: b"",width: 1,height: 1,f: 1,m: 7,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x62\x6f\x67\x75\x73",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x72\x61\x73\x74\x65\x72\x20\x6d\x6f\x64\x65\x20\x60\x62\x6f\x67\x75\x73\x60"): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x72\x61\x73\x74\x65\x72\x20\x6d\x6f\x64\x65\x20\x60\x60"): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 4,fmt: b"",mode: b"",fit: b"\x63\x6f\x6e\x74\x61\x69\x6e",width: 1,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 4,fmt: b"",mode: b"",fit: b"\x63\x6f\x76\x65\x72",width: 1,height: 1,f: 1,m: 1,s: 2,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 4,fmt: b"",mode: b"",fit: b"\x73\x74\x72\x65\x74\x63\x68",width: 1,height: 1,f: 1,m: 1,s: 3,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 4,fmt: b"",mode: b"",fit: b"\x62\x61\x64",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x66\x69\x74\x20\x60\x62\x61\x64\x60"): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 4,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x66\x69\x74\x20\x60\x60"): return false
+	if not tui_frames_case(op: 5,w: 0,h: 0,count: 0,mask: 7,fmt: b"\x62\x61\x64",mode: b"\x77\x72\x6f\x6e\x67",fit: b"\x69\x6e\x76\x61\x6c\x69\x64",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x70\x69\x78\x65\x6c\x20\x66\x6f\x72\x6d\x61\x74\x20\x60\x62\x61\x64\x60"): return false
+	return true
+pub fn test_tui_frames_3() -> bool:
+	if not tui_frames_case(op: 5,w: 0,h: 0,count: 0,mask: 7,fmt: b"\x72\x67\x62",mode: b"\x77\x72\x6f\x6e\x67",fit: b"\x69\x6e\x76\x61\x6c\x69\x64",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x72\x61\x73\x74\x65\x72\x20\x6d\x6f\x64\x65\x20\x60\x77\x72\x6f\x6e\x67\x60"): return false
+	if not tui_frames_case(op: 5,w: 4611686018427387904,h: 4609434218613702656,count: 8,mask: 7,fmt: b"\x72\x67\x62\x61\x33\x32",mode: b"\x61\x73\x63\x69\x69",fit: b"\x73\x74\x72\x65\x74\x63\x68",width: 2,height: 1,f: 2,m: 5,s: 3,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4611686018427387904,h: 4609434218613702656,count: 7,mask: 7,fmt: b"\x72\x67\x62\x61\x33\x32",mode: b"\x61\x73\x63\x69\x69",fit: b"\x73\x74\x72\x65\x74\x63\x68",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x70\x69\x78\x65\x6c\x20\x62\x75\x66\x66\x65\x72\x20\x74\x6f\x6f\x20\x73\x6d\x61\x6c\x6c\x3a\x20\x67\x6f\x74\x20\x37\x20\x62\x79\x74\x65\x73\x2c\x20\x6e\x65\x65\x64\x20\x61\x74\x20\x6c\x65\x61\x73\x74\x20\x38\x20\x28\x32\x78\x31\x20\x52\x67\x62\x61\x33\x32\x29"): return false
+	if not tui_frames_case(op: 5,w: 4611686018427387904,h: 4607182418800017408,count: 5,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x70\x69\x78\x65\x6c\x20\x62\x75\x66\x66\x65\x72\x20\x74\x6f\x6f\x20\x73\x6d\x61\x6c\x6c\x3a\x20\x67\x6f\x74\x20\x35\x20\x62\x79\x74\x65\x73\x2c\x20\x6e\x65\x65\x64\x20\x61\x74\x20\x6c\x65\x61\x73\x74\x20\x36\x20\x28\x32\x78\x31\x20\x52\x67\x62\x32\x34\x29"): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 0,count: 0,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x70\x69\x78\x65\x6c\x20\x66\x72\x61\x6d\x65\x20\x77\x69\x64\x74\x68\x20\x61\x6e\x64\x20\x68\x65\x69\x67\x68\x74\x20\x6d\x75\x73\x74\x20\x62\x65\x20\x3e\x20\x30"): return false
+	if not tui_frames_case(op: 5,w: 13830554455654793216,h: 4607182418800017408,count: 0,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x70\x69\x78\x65\x6c\x20\x66\x72\x61\x6d\x65\x20\x77\x69\x64\x74\x68\x20\x61\x6e\x64\x20\x68\x65\x69\x67\x68\x74\x20\x6d\x75\x73\x74\x20\x62\x65\x20\x3e\x20\x30"): return false
+	if not tui_frames_case(op: 5,w: 9218868437227405312,h: 4607182418800017408,count: 1,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x70\x69\x78\x65\x6c\x20\x62\x75\x66\x66\x65\x72\x20\x74\x6f\x6f\x20\x73\x6d\x61\x6c\x6c\x3a\x20\x67\x6f\x74\x20\x31\x20\x62\x79\x74\x65\x73\x2c\x20\x6e\x65\x65\x64\x20\x61\x74\x20\x6c\x65\x61\x73\x74\x20\x31\x32\x38\x38\x34\x39\x30\x31\x38\x38\x35\x20\x28\x34\x32\x39\x34\x39\x36\x37\x32\x39\x35\x78\x31\x20\x52\x67\x62\x32\x34\x29"): return false
+	if not tui_frames_case(op: 5,w: 4751297606873776128,h: 4751297606873776128,count: 1,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x70\x69\x78\x65\x6c\x20\x66\x72\x61\x6d\x65\x20\x64\x69\x6d\x65\x6e\x73\x69\x6f\x6e\x73\x20\x6f\x76\x65\x72\x66\x6c\x6f\x77"): return false
+	if not tui_frames_case(op: 6,w: 4611686018427387904,h: 4607182418800017408,count: 24,mask: 0,fmt: b"",mode: b"",fit: b"",width: 2,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 6,w: 4611686018427387904,h: 4607182418800017408,count: 23,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x63\x65\x6c\x6c\x20\x62\x75\x66\x66\x65\x72\x20\x74\x6f\x6f\x20\x73\x6d\x61\x6c\x6c\x3a\x20\x67\x6f\x74\x20\x32\x33\x20\x62\x79\x74\x65\x73\x2c\x20\x6e\x65\x65\x64\x20\x61\x74\x20\x6c\x65\x61\x73\x74\x20\x32\x34\x20\x28\x32\x78\x31\x78\x31\x32\x29"): return false
+	return true
+pub fn test_tui_frames_4() -> bool:
+	if not tui_frames_case(op: 6,w: 13830554455654793216,h: 4607182418800017408,count: 0,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 6,w: 4613712638259704627,h: 4607632778762754458,count: 25,mask: 0,fmt: b"",mode: b"",fit: b"",width: 2,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 6,w: 9221120237041090560,h: 4607182418800017408,count: 0,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 6,w: 4890909195324358656,h: 4607182418800017408,count: 1,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x63\x65\x6c\x6c\x20\x66\x72\x61\x6d\x65\x20\x64\x69\x6d\x65\x6e\x73\x69\x6f\x6e\x73\x20\x6f\x76\x65\x72\x66\x6c\x6f\x77"): return false
+	if not tui_frames_case(op: 6,w: 9218868437227405312,h: 4611686018427387904,count: 1,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x63\x65\x6c\x6c\x20\x66\x72\x61\x6d\x65\x20\x64\x69\x6d\x65\x6e\x73\x69\x6f\x6e\x73\x20\x6f\x76\x65\x72\x66\x6c\x6f\x77"): return false
+	return true
+pub fn test_tui_frames_mount() -> bool:
+	if not tui_frames_mount(bits: 0,mount: 0,accepted: true): return false
+	if not tui_frames_mount(bits: 9223372036854775808,mount: 0,accepted: true): return false
+	if not tui_frames_mount(bits: 4604930618986332160,mount: 0,accepted: true): return false
+	if not tui_frames_mount(bits: 4607182418800017408,mount: 0,accepted: false): return false
+	if not tui_frames_mount(bits: 4609434218613702656,mount: 0,accepted: false): return false
+	if not tui_frames_mount(bits: 4611686018427387904,mount: 0,accepted: false): return false
+	if not tui_frames_mount(bits: 13830554455654793216,mount: 0,accepted: true): return false
+	if not tui_frames_mount(bits: 9221120237041090560,mount: 0,accepted: true): return false
+	if not tui_frames_mount(bits: 9218868437227405312,mount: 0,accepted: true): return false
+	if not tui_frames_mount(bits: 18442240474082181120,mount: 0,accepted: true): return false
+	if not tui_frames_mount(bits: 5055640609639927018,mount: 0,accepted: false): return false
+	if not tui_frames_mount(bits: 0,mount: 1,accepted: false): return false
+	if not tui_frames_mount(bits: 9223372036854775808,mount: 1,accepted: false): return false
+	if not tui_frames_mount(bits: 4604930618986332160,mount: 1,accepted: false): return false
+	if not tui_frames_mount(bits: 4607182418800017408,mount: 1,accepted: true): return false
+	if not tui_frames_mount(bits: 4609434218613702656,mount: 1,accepted: true): return false
+	if not tui_frames_mount(bits: 4611686018427387904,mount: 1,accepted: false): return false
+	if not tui_frames_mount(bits: 13830554455654793216,mount: 1,accepted: true): return false
+	if not tui_frames_mount(bits: 9221120237041090560,mount: 1,accepted: true): return false
+	if not tui_frames_mount(bits: 9218868437227405312,mount: 1,accepted: true): return false
+	if not tui_frames_mount(bits: 18442240474082181120,mount: 1,accepted: true): return false
+	if not tui_frames_mount(bits: 5055640609639927018,mount: 1,accepted: false): return false
+	return true
+pub fn test_tui_ring_0() -> bool:
+	var state: FixedArray[u32, 3]=fixed_new()
+	var ids: FixedArray[u64, 8]=fixed_new()
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 0, capacity: 0, generation: 0, present: false, top: 0, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: false, top: 0, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 3, present: true, top: 3, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 3, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 5, present: true, top: 5, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 6, present: true, top: 6, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 7, present: true, top: 7, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 8, present: true, top: 8, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 9, present: true, top: 9, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 10, present: true, top: 10, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 9, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 9, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 13, present: true, top: 13, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 14, present: true, top: 14, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 15, present: true, top: 15, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 16, present: true, top: 16, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 17, present: true, top: 17, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 18, present: true, top: 18, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 19, present: true, top: 19, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 20, present: true, top: 20, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 19, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 22, present: true, top: 22, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 23, present: true, top: 23, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 22, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 25, present: true, top: 25, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 26, present: true, top: 26, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 27, present: true, top: 27, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 28, present: true, top: 28, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 27, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 30, present: true, top: 30, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 27, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 27, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 33, present: true, top: 33, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 34, present: true, top: 34, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 35, present: true, top: 35, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 36, present: true, top: 36, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 37, present: true, top: 37, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 38, present: true, top: 38, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 39, present: true, top: 39, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 38, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 0, generation: 41, present: true, top: 41, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 38, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 0, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	return true
+pub fn test_tui_ring_1() -> bool:
+	var state: FixedArray[u32, 3]=fixed_new()
+	var ids: FixedArray[u64, 8]=fixed_new()
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 0, capacity: 1, generation: 0, present: false, top: 0, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: false, top: 0, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 3, present: true, top: 3, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 3, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 5, present: true, top: 5, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 6, present: true, top: 6, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 7, present: true, top: 7, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 8, present: true, top: 8, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 9, present: true, top: 9, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 10, present: true, top: 10, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 9, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 9, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 13, present: true, top: 13, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 14, present: true, top: 14, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 13, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 16, present: true, top: 16, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 17, present: true, top: 17, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 18, present: true, top: 18, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 19, present: true, top: 19, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 20, present: true, top: 20, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 21, present: true, top: 21, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 22, present: true, top: 22, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 21, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 24, present: true, top: 24, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 25, present: true, top: 25, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 24, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 27, present: true, top: 27, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 28, present: true, top: 28, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 27, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 30, present: true, top: 30, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 31, present: true, top: 31, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 32, present: true, top: 32, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 33, present: true, top: 33, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 34, present: true, top: 34, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 35, present: true, top: 35, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 36, present: true, top: 36, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 37, present: true, top: 37, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 38, present: true, top: 38, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 37, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 1, generation: 40, present: true, top: 40, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 37, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 37, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 37, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 37, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 37, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 37, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 37, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 37, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 37, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 1, generation: 0, present: true, top: 37, rollback: false, popped: false): return false
+	return true
+pub fn test_tui_ring_2() -> bool:
+	var state: FixedArray[u32, 3]=fixed_new()
+	var ids: FixedArray[u64, 8]=fixed_new()
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 0, capacity: 2, generation: 0, present: false, top: 0, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: false, top: 0, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 3, present: true, top: 3, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 3, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 5, present: true, top: 5, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 6, present: true, top: 6, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 7, present: true, top: 7, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 8, present: true, top: 8, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 9, present: true, top: 9, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 10, present: true, top: 10, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 9, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 9, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 13, present: true, top: 13, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 14, present: true, top: 14, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 13, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 16, present: true, top: 16, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 17, present: true, top: 17, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 18, present: true, top: 18, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 17, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 17, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 21, present: true, top: 21, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 22, present: true, top: 22, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 21, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 21, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 21, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 26, present: true, top: 26, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 27, present: true, top: 27, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 26, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 29, present: true, top: 29, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 26, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 31, present: true, top: 31, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 32, present: true, top: 32, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 33, present: true, top: 33, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 34, present: true, top: 34, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 35, present: true, top: 35, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 36, present: true, top: 36, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 35, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 38, present: true, top: 38, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 2, generation: 39, present: true, top: 39, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 38, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 2, generation: 0, present: true, top: 38, rollback: false, popped: false): return false
+	return true
+pub fn test_tui_ring_3() -> bool:
+	var state: FixedArray[u32, 3]=fixed_new()
+	var ids: FixedArray[u64, 8]=fixed_new()
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 0, capacity: 3, generation: 0, present: false, top: 0, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: false, top: 0, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 3, present: true, top: 3, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 3, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 5, present: true, top: 5, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 6, present: true, top: 6, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 7, present: true, top: 7, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 8, present: true, top: 8, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 9, present: true, top: 9, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 10, present: true, top: 10, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 9, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 8, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 13, present: true, top: 13, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 8, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 15, present: true, top: 15, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 16, present: true, top: 16, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 17, present: true, top: 17, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 18, present: true, top: 18, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 19, present: true, top: 19, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 20, present: true, top: 20, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 19, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 22, present: true, top: 22, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 23, present: true, top: 23, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 24, present: true, top: 24, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 23, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 22, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 27, present: true, top: 27, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 22, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 29, present: true, top: 29, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 30, present: true, top: 30, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 29, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 32, present: true, top: 32, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 33, present: true, top: 33, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 34, present: true, top: 34, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 33, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 36, present: true, top: 36, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 37, present: true, top: 37, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 38, present: true, top: 38, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 39, present: true, top: 39, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 38, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 3, generation: 41, present: true, top: 41, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 38, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 37, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 37, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 37, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 37, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 37, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 37, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 37, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 3, generation: 0, present: true, top: 37, rollback: false, popped: false): return false
+	return true
+pub fn test_tui_ring_8() -> bool:
+	var state: FixedArray[u32, 3]=fixed_new()
+	var ids: FixedArray[u64, 8]=fixed_new()
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 0, capacity: 8, generation: 0, present: false, top: 0, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: false, top: 0, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 3, present: true, top: 3, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 3, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 5, present: true, top: 5, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 6, present: true, top: 6, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 7, present: true, top: 7, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 8, present: true, top: 8, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 9, present: true, top: 9, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 10, present: true, top: 10, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 9, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 8, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 13, present: true, top: 13, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 14, present: true, top: 14, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 13, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 16, present: true, top: 16, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 17, present: true, top: 17, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 18, present: true, top: 18, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 19, present: true, top: 19, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 20, present: true, top: 20, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 21, present: true, top: 21, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 22, present: true, top: 22, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 21, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 24, present: true, top: 24, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 25, present: true, top: 25, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 24, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 27, present: true, top: 27, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 24, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 29, present: true, top: 29, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 30, present: true, top: 30, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 29, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 24, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 33, present: true, top: 33, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 34, present: true, top: 34, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 33, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 36, present: true, top: 36, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 37, present: true, top: 37, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 38, present: true, top: 38, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 37, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 2, capacity: 8, generation: 40, present: true, top: 40, rollback: true, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 37, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 36, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 33, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 24, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 21, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 20, rollback: true, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 19, rollback: false, popped: true): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 19, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 19, rollback: false, popped: false): return false
+	if not tui_ring_case(edit state: state.as_mut_slice(), edit ids: ids.as_mut_slice(), action: 3, capacity: 8, generation: 0, present: true, top: 19, rollback: false, popped: false): return false
+	return true
+pub fn test_tui_labels() -> bool:
+	if not tui_text_case(raw: b"\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79", phase: 0, label: b"\x69\x64\x6c\x65", mode: 1, answer: b"\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79"): return false
+	if not tui_text_case(raw: b"\x6f\x66\x66", phase: 0, label: b"\x69\x64\x6c\x65", mode: 2, answer: b"\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\x61\x75\x74\x6f", phase: 0, label: b"\x69\x64\x6c\x65", mode: 0, answer: b"\x61\x75\x74\x6f"): return false
+	if not tui_text_case(raw: b"", phase: 0, label: b"\x69\x64\x6c\x65", mode: 3, answer: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x6f\x76\x65\x72\x6c\x61\x79\x20\x6d\x6f\x64\x65\x20\x22\x22\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x61\x75\x74\x6f\x2c\x20\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79\x2c\x20\x6f\x72\x20\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\x69\x64\x6c\x65", phase: 0, label: b"\x69\x64\x6c\x65", mode: 3, answer: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x6f\x76\x65\x72\x6c\x61\x79\x20\x6d\x6f\x64\x65\x20\x22\x69\x64\x6c\x65\x22\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x61\x75\x74\x6f\x2c\x20\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79\x2c\x20\x6f\x72\x20\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\x63\x6f\x6d\x70\x69\x6c\x69\x6e\x67", phase: 1, label: b"\x63\x6f\x6d\x70\x69\x6c\x69\x6e\x67", mode: 3, answer: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x6f\x76\x65\x72\x6c\x61\x79\x20\x6d\x6f\x64\x65\x20\x22\x63\x6f\x6d\x70\x69\x6c\x69\x6e\x67\x22\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x61\x75\x74\x6f\x2c\x20\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79\x2c\x20\x6f\x72\x20\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\x73\x74\x61\x67\x65\x64", phase: 2, label: b"\x73\x74\x61\x67\x65\x64", mode: 3, answer: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x6f\x76\x65\x72\x6c\x61\x79\x20\x6d\x6f\x64\x65\x20\x22\x73\x74\x61\x67\x65\x64\x22\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x61\x75\x74\x6f\x2c\x20\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79\x2c\x20\x6f\x72\x20\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\x77\x61\x69\x74\x69\x6e\x67\x5f\x66\x6f\x72\x5f\x6d\x61\x74\x63\x68", phase: 3, label: b"\x77\x61\x69\x74\x69\x6e\x67\x5f\x66\x6f\x72\x5f\x6d\x61\x74\x63\x68", mode: 3, answer: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x6f\x76\x65\x72\x6c\x61\x79\x20\x6d\x6f\x64\x65\x20\x22\x77\x61\x69\x74\x69\x6e\x67\x5f\x66\x6f\x72\x5f\x6d\x61\x74\x63\x68\x22\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x61\x75\x74\x6f\x2c\x20\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79\x2c\x20\x6f\x72\x20\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\x61\x70\x70\x6c\x79\x69\x6e\x67", phase: 4, label: b"\x61\x70\x70\x6c\x79\x69\x6e\x67", mode: 3, answer: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x6f\x76\x65\x72\x6c\x61\x79\x20\x6d\x6f\x64\x65\x20\x22\x61\x70\x70\x6c\x79\x69\x6e\x67\x22\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x61\x75\x74\x6f\x2c\x20\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79\x2c\x20\x6f\x72\x20\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\x65\x72\x72\x6f\x72", phase: 5, label: b"\x65\x72\x72\x6f\x72", mode: 3, answer: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x6f\x76\x65\x72\x6c\x61\x79\x20\x6d\x6f\x64\x65\x20\x22\x65\x72\x72\x6f\x72\x22\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x61\x75\x74\x6f\x2c\x20\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79\x2c\x20\x6f\x72\x20\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\x61\x75\x74\x6f", phase: 0, label: b"\x69\x64\x6c\x65", mode: 0, answer: b"\x61\x75\x74\x6f"): return false
+	if not tui_text_case(raw: b"\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79", phase: 0, label: b"\x69\x64\x6c\x65", mode: 1, answer: b"\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79"): return false
+	if not tui_text_case(raw: b"\x6f\x66\x66", phase: 0, label: b"\x69\x64\x6c\x65", mode: 2, answer: b"\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\x20\x4f\x46\x46\x20", phase: 0, label: b"\x69\x64\x6c\x65", mode: 3, answer: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x6f\x76\x65\x72\x6c\x61\x79\x20\x6d\x6f\x64\x65\x20\x22\x4f\x46\x46\x22\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x61\x75\x74\x6f\x2c\x20\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79\x2c\x20\x6f\x72\x20\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\x65\x72\x72\x6f\x72\x20", phase: 0, label: b"\x69\x64\x6c\x65", mode: 3, answer: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x6f\x76\x65\x72\x6c\x61\x79\x20\x6d\x6f\x64\x65\x20\x22\x65\x72\x72\x6f\x72\x22\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x61\x75\x74\x6f\x2c\x20\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79\x2c\x20\x6f\x72\x20\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\x65\x72\x72\x4f\x72", phase: 0, label: b"\x69\x64\x6c\x65", mode: 3, answer: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x6f\x76\x65\x72\x6c\x61\x79\x20\x6d\x6f\x64\x65\x20\x22\x65\x72\x72\x4f\x72\x22\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x61\x75\x74\x6f\x2c\x20\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79\x2c\x20\x6f\x72\x20\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\x6f\x66\x66\x0a", phase: 0, label: b"\x69\x64\x6c\x65", mode: 2, answer: b"\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\x09\xe3\x80\x80\x61\x75\x74\x6f\xc2\xa0", phase: 0, label: b"\x69\x64\x6c\x65", mode: 0, answer: b"\x61\x75\x74\x6f"): return false
+	if not tui_text_case(raw: b"\x61\x00\x27\x09\x0a\x0d\x22\x5c\xf0\x9f\x90\x9f\x1b", phase: 0, label: b"\x69\x64\x6c\x65", mode: 3, answer: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x6f\x76\x65\x72\x6c\x61\x79\x20\x6d\x6f\x64\x65\x20\x22\x61\x5c\x30\x27\x5c\x74\x5c\x6e\x5c\x72\x5c\x22\x5c\x5c\xf0\x9f\x90\x9f\x5c\x75\x7b\x31\x62\x7d\x22\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x61\x75\x74\x6f\x2c\x20\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79\x2c\x20\x6f\x72\x20\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\x7f\xcc\x81", phase: 0, label: b"\x69\x64\x6c\x65", mode: 3, answer: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x6f\x76\x65\x72\x6c\x61\x79\x20\x6d\x6f\x64\x65\x20\x22\x5c\x75\x7b\x37\x66\x7d\x5c\x75\x7b\x33\x30\x31\x7d\x22\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x61\x75\x74\x6f\x2c\x20\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79\x2c\x20\x6f\x72\x20\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\xc2\x85", phase: 0, label: b"\x69\x64\x6c\x65", mode: 3, answer: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x6f\x76\x65\x72\x6c\x61\x79\x20\x6d\x6f\x64\x65\x20\x22\x22\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x61\x75\x74\x6f\x2c\x20\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79\x2c\x20\x6f\x72\x20\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\x77\x61\x69\x74\x69\x6e\x67\x5f\x66\x6f\x72\x5f\x6d\x61\x74\x63\x48", phase: 0, label: b"\x69\x64\x6c\x65", mode: 3, answer: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x6f\x76\x65\x72\x6c\x61\x79\x20\x6d\x6f\x64\x65\x20\x22\x77\x61\x69\x74\x69\x6e\x67\x5f\x66\x6f\x72\x5f\x6d\x61\x74\x63\x48\x22\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x61\x75\x74\x6f\x2c\x20\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79\x2c\x20\x6f\x72\x20\x6f\x66\x66"): return false
+	if not tui_text_case(raw: b"\x65\x72\x72\x6f\x72\x30", phase: 0, label: b"\x69\x64\x6c\x65", mode: 3, answer: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x6f\x76\x65\x72\x6c\x61\x79\x20\x6d\x6f\x64\x65\x20\x22\x65\x72\x72\x6f\x72\x30\x22\x3a\x20\x65\x78\x70\x65\x63\x74\x65\x64\x20\x61\x75\x74\x6f\x2c\x20\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79\x2c\x20\x6f\x72\x20\x6f\x66\x66"): return false
+	return tui_label_case(tag: 9, expected: b"\x63\x72\x79\x70\x74\x6f")
+pub fn test_tui_diagnostics() -> bool:
+	if not tui_diag_case(mask: 0, file: b"", line: 0, column: 0, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
+	if not tui_diag_case(mask: 1, file: b"\xcf\x80\x2e\x74\x73", line: 0, column: 0, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\xcf\x80\x2e\x74\x73\x20\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
+	if not tui_diag_case(mask: 2, file: b"", line: 0, column: 0, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
+	if not tui_diag_case(mask: 3, file: b"\xcf\x80\x2e\x74\x73", line: 0, column: 0, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\xcf\x80\x2e\x74\x73\x3a\x30\x20\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
+	if not tui_diag_case(mask: 4, file: b"", line: 0, column: 7, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
+	if not tui_diag_case(mask: 5, file: b"\xcf\x80\x2e\x74\x73", line: 0, column: 7, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\xcf\x80\x2e\x74\x73\x20\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
+	if not tui_diag_case(mask: 6, file: b"", line: 0, column: 7, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
+	if not tui_diag_case(mask: 7, file: b"\xcf\x80\x2e\x74\x73", line: 0, column: 7, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\xcf\x80\x2e\x74\x73\x3a\x30\x3a\x37\x20\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
+	if not tui_diag_case(mask: 8, file: b"", line: 0, column: 0, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
+	if not tui_diag_case(mask: 9, file: b"\xcf\x80\x2e\x74\x73", line: 0, column: 0, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\xcf\x80\x2e\x74\x73\x20\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
+	if not tui_diag_case(mask: 10, file: b"", line: 4294967295, column: 0, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
+	if not tui_diag_case(mask: 11, file: b"\xcf\x80\x2e\x74\x73", line: 4294967295, column: 0, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\xcf\x80\x2e\x74\x73\x3a\x34\x32\x39\x34\x39\x36\x37\x32\x39\x35\x20\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
+	if not tui_diag_case(mask: 12, file: b"", line: 0, column: 7, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
+	if not tui_diag_case(mask: 13, file: b"\xcf\x80\x2e\x74\x73", line: 0, column: 7, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\xcf\x80\x2e\x74\x73\x20\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
+	if not tui_diag_case(mask: 14, file: b"", line: 4294967295, column: 7, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
+	if not tui_diag_case(mask: 15, file: b"\xcf\x80\x2e\x74\x73", line: 4294967295, column: 7, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\xcf\x80\x2e\x74\x73\x3a\x34\x32\x39\x34\x39\x36\x37\x32\x39\x35\x3a\x37\x20\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
+	return true
+pub fn test_tui_metrics() -> bool:
+	var state: FixedArray[u64, 4]=fixed_new()
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 0, value: 0, active: 0, generation: 0, ms: 0, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 1, value: 1, active: 1, generation: 1, ms: 0, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 2, value: 999, active: 1, generation: 1, ms: 4607173411600762667, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 2, value: 1001, active: 1, generation: 1, ms: 4607186922399644778, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 3, value: 1, active: 0, generation: 1, ms: 4607186922399644778, fault: 1): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 1, value: 2, active: 1, generation: 2, ms: 4607186922399644778, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 3, value: 2, active: 0, generation: 2, ms: 4607186922399644778, fault: 2): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 4, value: 0, active: 0, generation: 0, ms: 0, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 2, value: 18446744073709551615, active: 0, generation: 0, ms: 4850484885069081084, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 1, value: 18446744073709551615, active: 1, generation: 18446744073709551615, ms: 4850484885069081084, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 2, value: 0, active: 1, generation: 18446744073709551615, ms: 0, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 1, value: 0, active: 1, generation: 0, ms: 0, fault: 0): return false
+	return true
+pub fn test_tui_metric_index() -> bool:
+	if true:
+		var ends: FixedArray[u32, 1]=fixed_new()
+		ends[0]=6
+		if not tui_index_case(names: b"\x72\x61\x73\x74\x65\x72", ends: ends.as_slice(), key: b"", index: 0, exists: false): return false
+	if true:
+		var ends: FixedArray[u32, 2]=fixed_new()
+		ends[0]=0
+		ends[1]=6
+		if not tui_index_case(names: b"\x72\x61\x73\x74\x65\x72", ends: ends.as_slice(), key: b"\x72\x61\x73\x74\x65\x72", index: 1, exists: true): return false
+	if true:
+		var ends: FixedArray[u32, 2]=fixed_new()
+		ends[0]=0
+		ends[1]=6
+		if not tui_index_case(names: b"\x72\x61\x73\x74\x65\x72", ends: ends.as_slice(), key: b"\x7a", index: 2, exists: false): return false
+	if true:
+		var ends: FixedArray[u32, 3]=fixed_new()
+		ends[0]=0
+		ends[1]=6
+		ends[2]=7
+		if not tui_index_case(names: b"\x72\x61\x73\x74\x65\x72\x7a", ends: ends.as_slice(), key: b"\x7a\x78", index: 3, exists: false): return false
+	if true:
+		var ends: FixedArray[u32, 4]=fixed_new()
+		ends[0]=0
+		ends[1]=6
+		ends[2]=7
+		ends[3]=9
+		if not tui_index_case(names: b"\x72\x61\x73\x74\x65\x72\x7a\x7a\x78", ends: ends.as_slice(), key: b"\x72\x61\x73\x74\x65\x72\x61", index: 2, exists: false): return false
+	if true:
+		var ends: FixedArray[u32, 5]=fixed_new()
+		ends[0]=0
+		ends[1]=6
+		ends[2]=13
+		ends[3]=14
+		ends[4]=16
+		if not tui_index_case(names: b"\x72\x61\x73\x74\x65\x72\x72\x61\x73\x74\x65\x72\x61\x7a\x7a\x78", ends: ends.as_slice(), key: b"\x61", index: 1, exists: false): return false
+	if true:
+		var ends: FixedArray[u32, 6]=fixed_new()
+		ends[0]=0
+		ends[1]=1
+		ends[2]=7
+		ends[3]=14
+		ends[4]=15
+		ends[5]=17
+		if not tui_index_case(names: b"\x61\x72\x61\x73\x74\x65\x72\x72\x61\x73\x74\x65\x72\x61\x7a\x7a\x78", ends: ends.as_slice(), key: b"\xf0\x9f\x8e\xa8", index: 6, exists: false): return false
+	if true:
+		var ends: FixedArray[u32, 7]=fixed_new()
+		ends[0]=0
+		ends[1]=1
+		ends[2]=7
+		ends[3]=14
+		ends[4]=15
+		ends[5]=17
+		ends[6]=21
+		if not tui_index_case(names: b"\x61\x72\x61\x73\x74\x65\x72\x72\x61\x73\x74\x65\x72\x61\x7a\x7a\x78\xf0\x9f\x8e\xa8", ends: ends.as_slice(), key: b"\xce\xbb", index: 6, exists: false): return false
+	if true:
+		var ends: FixedArray[u32, 8]=fixed_new()
+		ends[0]=0
+		ends[1]=1
+		ends[2]=7
+		ends[3]=14
+		ends[4]=15
+		ends[5]=17
+		ends[6]=19
+		ends[7]=23
+		if not tui_index_case(names: b"\x61\x72\x61\x73\x74\x65\x72\x72\x61\x73\x74\x65\x72\x61\x7a\x7a\x78\xce\xbb\xf0\x9f\x8e\xa8", ends: ends.as_slice(), key: b"\x41", index: 1, exists: false): return false
+	if true:
+		var ends: FixedArray[u32, 9]=fixed_new()
+		ends[0]=0
+		ends[1]=1
+		ends[2]=2
+		ends[3]=8
+		ends[4]=15
+		ends[5]=16
+		ends[6]=18
+		ends[7]=20
+		ends[8]=24
+		if not tui_index_case(names: b"\x41\x61\x72\x61\x73\x74\x65\x72\x72\x61\x73\x74\x65\x72\x61\x7a\x7a\x78\xce\xbb\xf0\x9f\x8e\xa8", ends: ends.as_slice(), key: b"\x61", index: 2, exists: true): return false
+	return true
+pub fn test_tui_hot_false() -> bool:
+	var session: FixedArray[u64, 5]=fixed_new()
+	var items: FixedArray[u64, 48]=fixed_new()
+	var n: u32=0
+	var seen: u64=0
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 0, x: 0, visible: 0, observed: 0, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 5, x: 1, visible: 0, observed: 1, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 6, x: 2, visible: 0, observed: 1, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 1, x: 1, visible: 0, observed: 1, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 5, x: 3, visible: 0, observed: 13, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 5, x: 4, visible: 0, observed: 134, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 6, x: 5, visible: 0, observed: 134, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 6, x: 6, visible: 0, observed: 134, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 7, x: 0, visible: 0, observed: 134, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 8, x: 0, visible: 0, observed: 134, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 9, x: 0, visible: 0, observed: 134, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 10, x: 0, visible: 0, observed: 134, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 2, x: 1, visible: 1, observed: 134, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 11, x: 1, visible: 1, observed: 134, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 11, x: 1, visible: 1, observed: 134, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 12, x: 0, visible: 1, observed: 134, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 3, x: 7, visible: 7, observed: 134, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 1, x: 9, visible: 7, observed: 134, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 5, x: 7, visible: 7, observed: 1347, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 6, x: 8, visible: 7, observed: 1347, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 13, x: 5, visible: 7, observed: 1347, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 13, x: 6, visible: 7, observed: 1347, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 14, x: 0, visible: 7, observed: 134756, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 12, x: 9, visible: 7, observed: 134756, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 11, x: 9, visible: 7, observed: 134756, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 2, x: 1, visible: 1, observed: 134756, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 12, x: 1, visible: 1, observed: 134756, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 12, x: 1, visible: 1, observed: 134756, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 1, x: 10, visible: 1, observed: 134756, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 13, x: 5, visible: 1, observed: 134756, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 15, x: 0, visible: 1, observed: 134756, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 2, x: 10, visible: 10, observed: 134756, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 7, x: 0, visible: 10, observed: 134756, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 4, x: 42, visible: 42, observed: 134756, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 16, x: 0, visible: 42, observed: 134756, kind: 0, req_id: 0): return false
+	return true
+pub fn test_tui_hot_true() -> bool:
+	var session: FixedArray[u64, 5]=fixed_new()
+	var items: FixedArray[u64, 48]=fixed_new()
+	var n: u32=0
+	var seen: u64=0
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 0, x: 1, visible: 0, observed: 0, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 5, x: 1, visible: 0, observed: 1, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 6, x: 2, visible: 0, observed: 1, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 1, x: 1, visible: 0, observed: 1, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 5, x: 3, visible: 0, observed: 1, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 5, x: 4, visible: 0, observed: 1, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 6, x: 5, visible: 0, observed: 1, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 6, x: 6, visible: 0, observed: 1, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 7, x: 0, visible: 0, observed: 1, kind: 2, req_id: 1): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 8, x: 0, visible: 0, observed: 1, kind: 3, req_id: 2): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 9, x: 0, visible: 0, observed: 1, kind: 6, req_id: 3): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 10, x: 0, visible: 0, observed: 1, kind: 4, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 2, x: 1, visible: 1, observed: 1, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 11, x: 1, visible: 1, observed: 134, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 11, x: 1, visible: 1, observed: 134, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 12, x: 0, visible: 1, observed: 1342, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 3, x: 7, visible: 7, observed: 1342, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 1, x: 9, visible: 7, observed: 1342, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 5, x: 7, visible: 7, observed: 1342, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 6, x: 8, visible: 7, observed: 1342, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 13, x: 5, visible: 7, observed: 1342, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 13, x: 6, visible: 7, observed: 1342, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 14, x: 0, visible: 7, observed: 134256, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 12, x: 9, visible: 7, observed: 1342568, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 11, x: 9, visible: 7, observed: 1342568, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 2, x: 1, visible: 1, observed: 1342568, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 12, x: 1, visible: 1, observed: 134256865, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 12, x: 1, visible: 1, observed: 134256865, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 1, x: 10, visible: 1, observed: 134256865, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 13, x: 5, visible: 1, observed: 134256865, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 15, x: 0, visible: 1, observed: 134256865, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 2, x: 10, visible: 10, observed: 134256865, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 7, x: 0, visible: 10, observed: 134256865, kind: 2, req_id: 4): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 4, x: 42, visible: 42, observed: 134256865, kind: 0, req_id: 0): return false
+	if not tui_hot_case(edit session: session.as_mut_slice(), edit items: items.as_mut_slice(), edit n:, edit seen:, op: 16, x: 0, visible: 42, observed: 134256865, kind: 5, req_id: 0): return false
+	return true
+pub fn test_tui_shapes() -> bool:
+	if not tui_shape_case(kind: 0,mask: 0,names: b"\x65\x6e\x61\x62\x6c\x65\x64\x2c\x67\x65\x6e\x65\x72\x61\x74\x69\x6f\x6e\x2c\x73\x74\x61\x74\x65\x2c\x6f\x6e\x43\x6f\x6d\x6d\x69\x74\x2c\x64\x69\x73\x70\x6f\x73\x65\x2c\x73\x74\x61\x74\x75\x73\x2c\x6f\x6e\x53\x74\x61\x74\x75\x73\x2c\x73\x65\x74\x41\x75\x74\x6f\x52\x65\x6c\x6f\x61\x64\x2c\x73\x65\x74\x4f\x76\x65\x72\x6c\x61\x79\x2c\x61\x70\x70\x6c\x79\x2c\x72\x6f\x6c\x6c\x62\x61\x63\x6b\x2c\x6b\x65\x72\x6e\x65\x6c\x73\x2c\x72\x65\x73\x65\x74\x4b\x65\x72\x6e\x65\x6c"): return false
+	if not tui_shape_case(kind: 1,mask: 0,names: b"\x65\x6e\x61\x62\x6c\x65\x64\x2c\x67\x65\x6e\x65\x72\x61\x74\x69\x6f\x6e\x2c\x61\x75\x74\x6f\x52\x65\x6c\x6f\x61\x64\x2c\x6f\x76\x65\x72\x6c\x61\x79\x2c\x70\x68\x61\x73\x65\x2c\x70\x65\x6e\x64\x69\x6e\x67\x43\x6f\x6e\x74\x72\x61\x63\x74\x2c\x70\x65\x6e\x64\x69\x6e\x67\x54\x73\x2c\x63\x61\x6e\x52\x6f\x6c\x6c\x62\x61\x63\x6b\x2c\x72\x65\x6c\x6f\x61\x64\x73\x49\x6e\x56\x6d\x2c\x6c\x61\x73\x74\x45\x72\x72\x6f\x72"): return false
+	if not tui_shape_case(kind: 4,mask: 0,names: b"\x6e\x61\x6d\x65\x2c\x6d\x6f\x64\x65\x2c\x67\x65\x6e\x65\x72\x61\x74\x69\x6f\x6e\x2c\x6c\x61\x73\x74\x4d\x73\x2c\x6c\x61\x73\x74\x45\x72\x72\x6f\x72"): return false
+	if not tui_shape_case(kind: 2,mask: 0,names: b"\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65"): return false
+	if not tui_shape_case(kind: 2,mask: 1,names: b"\x66\x69\x6c\x65\x2c\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65"): return false
+	if not tui_shape_case(kind: 2,mask: 2,names: b"\x6c\x69\x6e\x65\x2c\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65"): return false
+	if not tui_shape_case(kind: 2,mask: 3,names: b"\x66\x69\x6c\x65\x2c\x6c\x69\x6e\x65\x2c\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65"): return false
+	if not tui_shape_case(kind: 2,mask: 4,names: b"\x63\x6f\x6c\x75\x6d\x6e\x2c\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65"): return false
+	if not tui_shape_case(kind: 2,mask: 5,names: b"\x66\x69\x6c\x65\x2c\x63\x6f\x6c\x75\x6d\x6e\x2c\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65"): return false
+	if not tui_shape_case(kind: 2,mask: 6,names: b"\x6c\x69\x6e\x65\x2c\x63\x6f\x6c\x75\x6d\x6e\x2c\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65"): return false
+	if not tui_shape_case(kind: 2,mask: 7,names: b"\x66\x69\x6c\x65\x2c\x6c\x69\x6e\x65\x2c\x63\x6f\x6c\x75\x6d\x6e\x2c\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65"): return false
+	if not tui_shape_case(kind: 2,mask: 8,names: b"\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65\x2c\x66\x69\x78"): return false
+	if not tui_shape_case(kind: 2,mask: 9,names: b"\x66\x69\x6c\x65\x2c\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65\x2c\x66\x69\x78"): return false
+	if not tui_shape_case(kind: 2,mask: 10,names: b"\x6c\x69\x6e\x65\x2c\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65\x2c\x66\x69\x78"): return false
+	if not tui_shape_case(kind: 2,mask: 11,names: b"\x66\x69\x6c\x65\x2c\x6c\x69\x6e\x65\x2c\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65\x2c\x66\x69\x78"): return false
+	if not tui_shape_case(kind: 2,mask: 12,names: b"\x63\x6f\x6c\x75\x6d\x6e\x2c\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65\x2c\x66\x69\x78"): return false
+	if not tui_shape_case(kind: 2,mask: 13,names: b"\x66\x69\x6c\x65\x2c\x63\x6f\x6c\x75\x6d\x6e\x2c\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65\x2c\x66\x69\x78"): return false
+	if not tui_shape_case(kind: 2,mask: 14,names: b"\x6c\x69\x6e\x65\x2c\x63\x6f\x6c\x75\x6d\x6e\x2c\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65\x2c\x66\x69\x78"): return false
+	if not tui_shape_case(kind: 2,mask: 15,names: b"\x66\x69\x6c\x65\x2c\x6c\x69\x6e\x65\x2c\x63\x6f\x6c\x75\x6d\x6e\x2c\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65\x2c\x66\x69\x78"): return false
+	if not tui_shape_case(kind: 3,mask: 0,names: b"\x6f\x6b\x2c\x67\x65\x6e\x65\x72\x61\x74\x69\x6f\x6e\x2c\x72\x6f\x6c\x6c\x65\x64\x42\x61\x63\x6b\x2c\x72\x65\x73\x65\x74\x53\x6c\x6f\x74\x73\x2c\x72\x6f\x75\x74\x65\x52\x65\x73\x65\x74\x2c\x64\x75\x72\x61\x74\x69\x6f\x6e\x4d\x73\x2c\x64\x69\x61\x67\x6e\x6f\x73\x74\x69\x63\x73"): return false
+	return true
+pub fn test_tui_status_delivery() -> bool:
+	var w: FixedArray[u64, 10]=fixed_new()
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 0,arg: 1,enabled: 1,generation: 0,auto_flag: 1,overlay: 0,phase: 0,contract_flag: 0,ts: 0,rollback: 0,reloads: 0,error: 4294967295): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 2,arg: 0,enabled: 1,generation: 87,auto_flag: 0,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 1,arg: 100,enabled: 1,generation: 100,auto_flag: 0,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 3,arg: 0,enabled: 1,generation: 100,auto_flag: 0,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 3,arg: 3,enabled: 1,generation: 100,auto_flag: 1,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 3,arg: 1,enabled: 1,generation: 100,auto_flag: 0,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 3,arg: 4,enabled: 1,generation: 100,auto_flag: 1,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 3,arg: 2,enabled: 1,generation: 100,auto_flag: 0,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 3,arg: 4,enabled: 1,generation: 100,auto_flag: 1,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 3,arg: 0,enabled: 1,generation: 100,auto_flag: 0,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 3,arg: 4,enabled: 1,generation: 100,auto_flag: 1,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 4,arg: 0,enabled: 1,generation: 100,auto_flag: 1,overlay: 0,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 4,arg: 1,enabled: 1,generation: 100,auto_flag: 1,overlay: 1,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 4,arg: 2,enabled: 1,generation: 100,auto_flag: 1,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	return true
+pub fn test_tui_hot_bag() -> bool:
+	if not tui_hot_bag_case(existing: false,init_object: false,migrate_object: false,answer: 0): return false
+	if not tui_hot_bag_case(existing: true,init_object: false,migrate_object: false,answer: 2): return false
+	if not tui_hot_bag_case(existing: false,init_object: true,migrate_object: false,answer: 1): return false
+	if not tui_hot_bag_case(existing: true,init_object: true,migrate_object: false,answer: 2): return false
+	if not tui_hot_bag_case(existing: false,init_object: false,migrate_object: true,answer: 0): return false
+	if not tui_hot_bag_case(existing: true,init_object: false,migrate_object: true,answer: 3): return false
+	if not tui_hot_bag_case(existing: false,init_object: true,migrate_object: true,answer: 1): return false
+	if not tui_hot_bag_case(existing: true,init_object: true,migrate_object: true,answer: 3): return false
+	return true
+pub fn test_tui_native_errors() -> bool:
+	if not tui_native_case(op: 1,available: false,want: b"\x74\x75\x69\x2e\x68\x6f\x74\x2e\x73\x74\x61\x74\x65\x28\x6b\x65\x79\x2c\x20\x69\x6e\x69\x74\x29\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x20\x66\x75\x6e\x63\x74\x69\x6f\x6e"): return false
+	if not tui_native_case(op: 2,available: false,want: b"\x74\x75\x69\x2e\x68\x6f\x74\x2e\x6f\x6e\x43\x6f\x6d\x6d\x69\x74\x28\x63\x62\x29\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x20\x66\x75\x6e\x63\x74\x69\x6f\x6e"): return false
+	if not tui_native_case(op: 3,available: false,want: b"\x74\x75\x69\x2e\x68\x6f\x74\x2e\x64\x69\x73\x70\x6f\x73\x65\x28\x63\x62\x29\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x20\x66\x75\x6e\x63\x74\x69\x6f\x6e"): return false
+	if not tui_native_case(op: 5,available: false,want: b"\x74\x75\x69\x2e\x68\x6f\x74\x2e\x6f\x6e\x53\x74\x61\x74\x75\x73\x28\x63\x62\x29\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x20\x66\x75\x6e\x63\x74\x69\x6f\x6e"): return false
+	if not tui_native_case(op: 12,available: false,want: b"\x74\x75\x69\x2e\x68\x6f\x74\x2e\x73\x65\x74\x4f\x76\x65\x72\x6c\x61\x79\x20\x65\x78\x70\x65\x63\x74\x73\x20\x22\x61\x75\x74\x6f\x22\x2c\x20\x22\x65\x72\x72\x6f\x72\x73\x2d\x6f\x6e\x6c\x79\x22\x2c\x20\x6f\x72\x20\x22\x6f\x66\x66\x22"): return false
+	if not tui_native_case(op: 1,available: true,want: b""): return false
+	if not tui_native_case(op: 2,available: true,want: b""): return false
+	if not tui_native_case(op: 3,available: true,want: b""): return false
+	if not tui_native_case(op: 5,available: true,want: b""): return false
+	if not tui_native_case(op: 12,available: true,want: b""): return false
+	if not tui_native_case(op: 7,available: false,want: b"\x68\x6f\x74\x20\x72\x65\x6c\x6f\x61\x64\x20\x64\x69\x73\x61\x62\x6c\x65\x64\x20\x69\x6e\x20\x72\x65\x6c\x65\x61\x73\x65\x20\x62\x75\x69\x6c\x64"): return false
+	if not tui_native_case(op: 8,available: false,want: b"\x68\x6f\x74\x20\x72\x65\x6c\x6f\x61\x64\x20\x64\x69\x73\x61\x62\x6c\x65\x64\x20\x69\x6e\x20\x72\x65\x6c\x65\x61\x73\x65\x20\x62\x75\x69\x6c\x64"): return false
+	if not tui_native_case(op: 14,available: false,want: b"\x68\x6f\x74\x20\x72\x65\x6c\x6f\x61\x64\x20\x64\x69\x73\x61\x62\x6c\x65\x64\x20\x69\x6e\x20\x72\x65\x6c\x65\x61\x73\x65\x20\x62\x75\x69\x6c\x64"): return false
+	if not tui_native_mode(active: false,want: b"\x61\x6f\x74"): return false
+	if not tui_native_mode(active: true,want: b"\x76\x6d"): return false
+	return true
+pub fn test_tui_wake_0() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: -3): return false
+	return op==10
+pub fn test_tui_wake_1() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: -3): return false
+	if not tui_wake_case(edit op:, expected: 8, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 9, arg: 0, reply: 0): return false
+	return op==10
+pub fn test_tui_wake_2() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: -3): return false
+	if not tui_wake_case(edit op:, expected: 8, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 9, arg: 0, reply: 0): return false
+	return op==10
+pub fn test_tui_wake_3() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: -3): return false
+	if not tui_wake_case(edit op:, expected: 8, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 9, arg: 0, reply: 0): return false
+	return op==10
+pub fn test_tui_wake_4() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: -3): return false
+	if not tui_wake_case(edit op:, expected: 8, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 9, arg: 0, reply: 0): return false
+	return op==10
+pub fn test_tui_wake_5() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: 1): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_6() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: 1): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -1): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_7() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: 1): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -2): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_8() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: 1): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -3): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_9() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_10() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -1): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_11() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -2): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_12() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -3): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_13() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: -1): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_14() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: -1): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -1): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_15() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: -1): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -2): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_16() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: -1): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -3): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_17() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: -2): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_18() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: -2): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -1): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_19() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: -2): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -2): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_20() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: -2): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -3): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_21() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: -3): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_22() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: -3): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -1): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_23() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: -3): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -2): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_24() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: -3): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 256): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: 1): return false
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -3): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0
+pub fn test_tui_wake_25() -> bool:
+	var op=tui_wake(op: 0, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 2, arg: 0, reply: 64): return false
+	if not tui_wake_case(edit op:, expected: 3, arg: 2112, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 4, arg: 0, reply: 128): return false
+	if not tui_wake_case(edit op:, expected: 5, arg: 2176, reply: 0): return false
+	if op!=0: return false
+	op=tui_wake(op: 11, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 6, arg: 1, reply: 1): return false
+	if op!=0: return false
+	op=tui_wake(op: 12, reply: 0, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 7, arg: 256, reply: -1): return false
+	if op!=0: return false
+	op=tui_wake(op: 13, reply: 1, mask: 2048)
+	if not tui_wake_case(edit op:, expected: 14, arg: 0, reply: 0): return false
+	if not tui_wake_case(edit op:, expected: 15, arg: 0, reply: 0): return false
+	return op==0

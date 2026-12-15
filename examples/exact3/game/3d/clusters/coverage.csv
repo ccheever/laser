@@ -1,23 +1,23 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/3d/examples/clusters_wasm.rs,39,example,untouched,0,,Awaiting local light implementation
-game/3d/src/clusters.rs,406,src,partial,2,projection.lsrk grid.lsrk,Light packing and projection plus grid membership and nearest. Integrated replay pending
-game/3d/src/lamps.rs,422,src,partial,1,lamps.lsrk,Constructors and list IDs plus hook choice and atomic validation with cone and colour packing. Retained ownership pending
+game/3d/examples/clusters_wasm.rs,39,example,complete,3,page.lsrk,K issues room and CPU requests and encodes frames. Two frames and five CPU runs match the reference.
+game/3d/src/clusters.rs,406,src,complete,3,projection.lsrk grid.lsrk,Light rows and projection plus retained grid updates and stable nearest selection. All 3524 development frames replayed in stock Rust
+game/3d/src/lamps.rs,422,src,complete,3,lamps.lsrk index.lsrk frame.lsrk manager.lsrk,K owns admission index pose views report shader and counters. Rust binds renderer loans and executes requests.
 game/3d/src/lamps/illuminance.rs,59,src,complete,3,illuminance.lsrk,Distance window and incidence with cosine and needle cone interpolation
-game/3d/src/lamps/tests.rs,142,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_bounds.rs,143,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_measure.rs,33,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_picture.rs,111,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_pixels.rs,222,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_rank.rs,104,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_reference.rs,159,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_revision.rs,143,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_slack.rs,218,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_slices.rs,139,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/clusters.rs,236,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/grid_scene/buffers.rs,61,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/grid_scene/mod.rs,209,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/grid_scene/record.rs,25,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/grid_scene/reference.rs,219,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/grid_scene/shader.rs,19,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/grid_scene/slices.rs,60,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/room/mod.rs,217,test,untouched,0,,Awaiting local light implementation
+game/3d/src/lamps/tests.rs,142,test,replayed,3,lamps.lsrk illuminance.lsrk,All eight development cases entered K through hook checks and illumination.
+game/3d/tests/cluster_bounds.rs,143,test,replayed,3,projection.lsrk grid.lsrk,All 4 development cases entered the K grid. Captured writes and work counts matched Rust
+game/3d/tests/cluster_measure.rs,33,test,replayed,3,grid.lsrk,Explicit ignored timing run. 3006 frames and 27318 ordered writes matched.
+game/3d/tests/cluster_picture.rs,111,test,replayed,3,grid.lsrk,Explicit ignored picture run. Five writes and 55584 bytes matched in one frame.
+game/3d/tests/cluster_pixels.rs,222,test,replayed,3,projection.lsrk grid.lsrk,All 8 development cases entered the K grid. Captured writes and work counts matched Rust
+game/3d/tests/cluster_rank.rs,104,test,replayed,3,projection.lsrk grid.lsrk,All 3 development cases entered the K grid. Captured writes and work counts matched Rust
+game/3d/tests/cluster_reference.rs,159,test,replayed,3,projection.lsrk grid.lsrk,All 3 development cases entered the K grid. Captured writes and work counts matched Rust
+game/3d/tests/cluster_revision.rs,143,test,replayed,3,lamps.lsrk grid.lsrk,Seven development cases. Six reached the grid and the refusal reached lamp admission.
+game/3d/tests/cluster_slack.rs,218,test,replayed,2,projection.lsrk grid.lsrk,One integrated live grid case. Two stand-alone calculations compared on 185 lights and 3844 samples.
+game/3d/tests/cluster_slices.rs,139,test,replayed,3,projection.lsrk grid.lsrk,All 3 development cases entered the K grid. Captured writes and work counts matched Rust
+game/3d/tests/clusters.rs,236,test,replayed,3,projection.lsrk grid.lsrk,All 10 development cases entered the K grid. Captured writes and work counts matched Rust
+game/3d/tests/grid_scene/buffers.rs,61,test,replayed,3,projection.lsrk grid.lsrk,Helper exercised by the development cluster suite. 3524 frames and 403 selections checked.
+game/3d/tests/grid_scene/mod.rs,209,test,replayed,3,projection.lsrk grid.lsrk,Helper exercised by the development cluster suite. 3524 frames and 403 selections checked.
+game/3d/tests/grid_scene/record.rs,25,test,replayed,3,page.lsrk grid.lsrk,Recorded 147 frames from depth and revision cases and compared their encoded bytes.
+game/3d/tests/grid_scene/reference.rs,219,test,replayed,3,projection.lsrk grid.lsrk,Helper exercised by the development cluster suite. 3524 frames and 403 selections checked.
+game/3d/tests/grid_scene/shader.rs,19,test,replayed,3,projection.lsrk grid.lsrk,Helper exercised by the development cluster suite. 3524 frames and 403 selections checked.
+game/3d/tests/grid_scene/slices.rs,60,test,replayed,3,projection.lsrk grid.lsrk,Helper exercised by the development cluster suite. 3524 frames and 403 selections checked.
+game/3d/tests/room/mod.rs,217,test,replayed,3,grid.lsrk lamps.lsrk,Room fixture executed by both extra cases with 3007 matching frames.

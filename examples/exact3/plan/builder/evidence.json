@@ -6,9 +6,9 @@
         "command": "$LASER verify intern.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 196,
+        "approved": 195,
         "sites": 284,
-        "residual": 88
+        "residual": 89
       },
       {
         "command": "$LASER build intern.lsrk --target=native64 --lean --release --static-lib libintern.a --emit-abi internabi",
@@ -19,9 +19,9 @@
         "command": "$LASER verify replay.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 697,
-        "sites": 1012,
-        "residual": 315
+        "approved": 701,
+        "sites": 1024,
+        "residual": 323
       },
       {
         "command": "$LASER build replay.lsrk --target=native64 --lean --release --static-lib libreplay.a --emit-abi replayabi",
@@ -32,9 +32,27 @@
         "command": "$LASER verify scenario.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 848,
-        "sites": 1224,
-        "residual": 376
+        "approved": 898,
+        "sites": 1304,
+        "residual": 406
+      },
+      {
+        "command": "python3 $PLAN_SRC/builder/oracle/adapter/overlay.py source",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify construct.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 2289,
+        "sites": 3611,
+        "residual": 1322
+      },
+      {
+        "command": "$LASER build construct.lsrk --owner PlanConstruction --release --lean --static-lib libconstruct.a --emit-abi constructabi",
+        "cwd": "$WORK",
+        "exit": 0
       }
     ],
     "2": [
@@ -173,6 +191,66 @@
         ]
       },
       {
+        "command": "$LASER test bounds.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 5,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test bounds_tag.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 4,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if invalid and not plan_builder_present",
+          "if not invalid and not plan_builder_present"
+        ]
+      },
+      {
+        "command": "$LASER test bounds_validate.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 4,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "let supplied=(bits>>32)!=0 or",
+          "let supplied=(bits>>32)==0 or"
+        ]
+      },
+      {
+        "command": "$LASER test bounds_presence.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 4,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if id==PLAN_NONE: return PLAN_BUILDER_INVALID_ID",
+          "if id==PLAN_NONE: return 4294967295"
+        ]
+      },
+      {
         "command": "$LASER test steps.lsrk --target=native64 --json",
         "cwd": "$WORK",
         "exit": 0,
@@ -266,13 +344,58 @@
           "if not keyed:\n"
         ]
       }
+    ],
+    "3": [
+      {
+        "command": "python3 $PLAN_SRC/builder/oracle/adapter/overlay.py",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "python3 $PLAN_SRC/builder/oracle/adapter/faults.py bind",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-plan -- --show-output",
+        "cwd": "$RUST_TREE",
+        "exit": 0,
+        "passed": 164,
+        "ignored": 3
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-plan --release -- --show-output",
+        "cwd": "$WORK/overlay",
+        "exit": 0,
+        "passed": 164,
+        "ignored": 3,
+        "observed": 9
+      },
+      {
+        "command": "cargo test --offline --locked -p contract-lower --test attr_cuts -- --show-output",
+        "cwd": "$WORK/overlay",
+        "exit": 0,
+        "passed": 18,
+        "ignored": 0,
+        "observed": 1
+      },
+      {
+        "command": "cargo build --offline --locked -p exact-plan --release --message-format=json",
+        "cwd": "$WORK/overlay",
+        "exit": 0
+      },
+      {
+        "command": "python3 $PLAN_SRC/builder/oracle/adapter/faults.py",
+        "cwd": "$WORK",
+        "exit": 0
+      }
     ]
   },
   "files": {
-    "plan/src/builder.rs": 2
+    "plan/src/builder.rs": 3
   },
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "pool_calls": {
@@ -306,8 +429,108 @@
     }
   },
   "scenario": {
-    "bytes": 2406,
-    "sha256": "9ff0f1047440e095456ce0f1b135fd03671f4f9d98f2b6727b96ba7b170e88ff"
+    "bytes": 2423,
+    "sha256": "4bd53b3b367588b65e750941c36392ec3982dcb3162ca6dd7280c631b349973c"
+  },
+  "adapter": {
+    "rustflags": "--extern plan_builder_k=$WORK/libplan_builder_k.rlib -L dependency=$WORK",
+    "bypassed": "plan/src/builder.rs",
+    "refused": {
+      "begin": -6,
+      "blank": -6,
+      "make_action": -6,
+      "make_args": -6,
+      "make_axis": -6,
+      "make_change_task": -6,
+      "make_code": -6,
+      "make_color_profile": -6,
+      "make_component_def": -6,
+      "make_component_def_frame": -6,
+      "make_component_slot": -6,
+      "make_component_use": -6,
+      "make_component_use_frame": -6,
+      "make_constant": -6,
+      "make_data": -6,
+      "make_derive": -6,
+      "make_fetch": -6,
+      "make_font_family": -6,
+      "make_font_stack": -6,
+      "make_frame_timer": -6,
+      "make_icon": -6,
+      "make_keyframes": -6,
+      "make_list": -6,
+      "make_list_with_maximum": -6,
+      "make_locale": -6,
+      "make_module": -6,
+      "make_module_event": -6,
+      "make_mutation": -6,
+      "make_mutation_refreshes": -6,
+      "make_no_data": -6,
+      "make_node": -6,
+      "make_option": -6,
+      "make_primitive": -6,
+      "make_query_param": -6,
+      "make_record": -6,
+      "make_redirect": -6,
+      "make_region": -6,
+      "make_resource": -6,
+      "make_resource_pages": -6,
+      "make_route": -6,
+      "make_route_guard": -6,
+      "make_route_guard_full": -6,
+      "make_route_inspector": -6,
+      "make_route_param": -6,
+      "make_route_split": -6,
+      "make_route_split_bounds": -6,
+      "make_route_window": -6,
+      "make_sequence": -6,
+      "make_set_action_body": -6,
+      "make_set_derive_body": -6,
+      "make_set_derive_unsettled": -6,
+      "make_set_format": -6,
+      "make_set_locale": -6,
+      "make_set_looks": -6,
+      "make_set_mutation_mode": -6,
+      "make_set_mutation_then": -6,
+      "make_set_resource_args": -6,
+      "make_set_resource_context": -6,
+      "make_set_resource_each": -6,
+      "make_set_resource_gate": -6,
+      "make_set_resource_initial": -6,
+      "make_set_resource_initial_args": -6,
+      "make_set_resource_keep": -6,
+      "make_set_resource_mount": -6,
+      "make_set_resource_placeholder": -6,
+      "make_set_resource_placeholder_value": -6,
+      "make_set_resource_reader": -6,
+      "make_set_resource_transient": -6,
+      "make_set_route_pages": -6,
+      "make_set_route_policy": -6,
+      "make_set_route_presentation": -6,
+      "make_set_router": -6,
+      "make_set_slot_init": -6,
+      "make_set_slot_late": -6,
+      "make_set_slot_owner": -6,
+      "make_set_slot_persist": -6,
+      "make_set_timer_gate": -6,
+      "make_set_timer_name": -6,
+      "make_set_timer_tolerance": -6,
+      "make_set_timer_wait": -6,
+      "make_slot": -6,
+      "make_sound": -6,
+      "make_source": -6,
+      "make_str": -6,
+      "make_string_enum": -6,
+      "make_surface": -6,
+      "make_theme_entry": -6,
+      "make_theme_token": -6,
+      "make_timer": -6,
+      "make_tool": -6,
+      "need": -6,
+      "publish": -6,
+      "resume": -6,
+      "snapshot": -6
+    }
   },
   "ok": true
 }

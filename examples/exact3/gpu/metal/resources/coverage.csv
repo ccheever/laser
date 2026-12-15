@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/metal/src/resources.rs,570,src,partial,3,gm_resources.lsrk,K hashes keys and schedules and drains pipeline creation and selects the earliest failure. Rust retains maps and staged publication and SDK descriptors.
+gpu/metal/src/indirect.rs,192,src,partial,3,gm_resources.lsrk,K selects scratch buffers and reservations and limits. Rust holds buffers and operates the clamp encoder.
+gpu/metal/tests/indexed_indirect.rs,992,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/spike.rs,338,test,untouched,0,,Original Rust fixture or implementation.

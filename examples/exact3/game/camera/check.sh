@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}"
-export PYTHONDONTWRITEBYTECODE=1
+export PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_RELEASE_LTO=false
 if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
     CARGO_TARGET_DIR=$(python3 -c 'import tempfile; print(tempfile.mkdtemp(prefix="camera-target."))')
 fi

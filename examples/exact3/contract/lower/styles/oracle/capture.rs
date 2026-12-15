@@ -21,12 +21,47 @@ mod decorations {
     use super::*;
     include!("decorations.rs");
 }
+mod spelling;
+mod declaration_cases;
+mod paint_cases;
+mod scope_cases;
+mod decor_bind_cases;
+mod atom_form_cases;
+mod atom_faces_cases;
+mod atom_names_cases;
+mod atom_finish_cases;
+mod atom_style_cases;
+mod decor_json_cases;
+use declaration_cases::{fields,lint};
 mod tags {
-    pub use contract_lower::tags::{rows,tag};
+    pub(crate) use crate::spelling::similar_attr;
+    pub use contract_lower::tags::renamed;
+    pub use contract_lower::tags::{rows,tag,attr,attr_valued,AttrTarget};
     include!("paragraph.rs");
 }
 include!("shorthands.rs");
 include!("axes.rs");
+mod anatomy {
+    use super::*;
+    include!("anatomy.rs");
+}
+mod class_cases;
+use contract_lower::style_names;
+mod projection_cases;
+mod absolute_cases;
+mod select_cases;
+use select_cases::{grouped,selection};
+mod values {
+    use super::*;
+    use exact_kernel_style::style::sides as box_sides;
+    include!("four_sided.rs");
+    pub(super) use crate::projection_cases::flex as flex_component;
+}
+mod shorthands {
+    use super::*;
+    include!("pairs.rs");
+    pub(super) use crate::projection_cases::{sides,shorthand as component};
+}
 
 fn hex(s: &[u8]) -> String {
     s.iter().map(|b| format!("{b:02x}")).collect()
@@ -90,6 +125,24 @@ mod face_cases;
 mod tokens;
 use tokens::theme;
 fn main() {
+    class_cases::run();
+    projection_cases::run();
+    absolute_cases::run();
+    select_cases::run();
+    select_cases::pairs();
+    select_cases::merges();
+    select_cases::covers();
+    declaration_cases::run();
+    declaration_cases::indices();
+    paint_cases::run();
+    scope_cases::run();
+    decor_bind_cases::run();
+    atom_form_cases::run();
+    atom_faces_cases::run();
+    atom_names_cases::run();
+    atom_finish_cases::run();
+    atom_style_cases::run();
+    decor_json_cases::run();
     side_cases::run();
     tokens::run();
     face_cases::run();

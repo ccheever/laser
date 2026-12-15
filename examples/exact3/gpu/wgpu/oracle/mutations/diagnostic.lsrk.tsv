@@ -12,7 +12,7 @@ diagnostic.lsrk	34	1	kind==0 or (kind==1 and not standalone)	false	refused	if ki
 diagnostic.lsrk	38	1	<	<=	refused	for n in 0..<6:
 diagnostic.lsrk	53	1	==	!=	refused	if (text[i]&192)==128: continue
 diagnostic.lsrk	63	1	or	and	refused	if not error or base_validate(message)!=as_u64(message.len): return 0
-diagnostic.lsrk	78	1	stop-i>=prefix.len and message.eq_at(i,prefix)	false	refused	if stop-i>=prefix.len and message.eq_at(i,prefix): i+=prefix.len
+diagnostic.lsrk	78	1	stop-i>=prefix.len and message.eq_at(i,b"Shader '' parsing ")	false	refused	if stop-i>=prefix.len and message.eq_at(i,b"Shader '' parsing "): i+=prefix.len
 diagnostic.lsrk	80	1	true	false	refused	var initial=true
 diagnostic.lsrk	85	1	==	!=	refused	if end<stop and last>i and message[last-1]==13: last-=1
 diagnostic.lsrk	85	1	<	<=	SURVIVED	if end<stop and last>i and message[last-1]==13: last-=1

@@ -1,0 +1,190 @@
+@export_abi
+pub fn mac_launch(names: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	if names.len==0:
+		n=mac_append(edit dst:, n:, value: b"\nstruct MacLaunchParts {\n  @inline(__always) func start() -> Bool { true }\n  @inline(__always) func stop() {}\n}\n")
+		return n
+	n=mac_append(edit dst:, n:, value: b"// App-owned work starts on the main actor before any window or store opens.\n@MainActor protocol ExactLaunchPart {\n  static func launch() throws -> () -> Void\n}\n\nstruct MacLaunchParts {\n  private var cleanup: [() -> Void] = []\n\n  @MainActor mutating func start() -> Bool {\n    for part in macLaunchParts {\n      do {\n        cleanup.append(try part.launch())\n      } catch {\n        stop()\n        fputs(\"exact-macos: could not start \\(part): \\(error)\\n\", stderr)\n        return false\n      }\n    }\n    return true\n  }\n\n  @MainActor mutating func stop() {\n    while let close = cleanup.popLast() { close() }\n  }\n}\n")
+	n=mac_append(edit dst:, n:, value: b"\nprivate let macLaunchParts: [ExactLaunchPart.Type] = [\n")
+	var at: u32=0
+	while at<names.len:
+		let size=names.read_u32_le(at)
+		at+=4
+		let name=names.tail(at).take(size)
+		n=mac_append(edit dst:, n:, value: b"  ")
+		if n<as_u64(dst.len): dst[as_u32(n)]=name[0]-32
+		n+=1
+		n=mac_append(edit dst:, n:, value: name.tail(1))
+		n=mac_append(edit dst:, n:, value: b"Launch.self,\n")
+		at+=size
+	n=mac_append(edit dst:, n:, value: b"]\n")
+	return n
+
+// Validate the entire list before using its names as paths or Swift types.
+@export_abi
+pub fn mac_launch_valid(names: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<names.len:
+		let prior=at
+		if names.len-at<4: return false
+		let size=names.read_u32_le(at)
+		at+=4
+		if size==0 or size>names.len-at: return false
+		let name=names.tail(at).take(size)
+		for j in 0..<name.len:
+			let c=name[j]
+			if c>=97 and c<=122: continue
+			if j==0 or c<48 or c>57: return false
+		if mac_contains(names: names.take(prior), value: name): return false
+		at+=size
+	return true
+
+// Component requests 1..4 inspect directories without following links.
+// Request 5 opens the directory. Request 6 reads one member. Request 7
+// asks for an ordinary-file completion for a Swift member. Status 8
+// commits this module. Status 9 requires an ordinary directory, 10 a
+// regular UTF-8 source, 11 a nonempty module and 12 reports a read error.
+// State contains the most recent request and accepted file count.
+@export_abi
+pub fn mac_launch_step(reply: u32, path: Slice[u8], edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if state.len!=2: return 0
+	let pending=state[0]
+	if pending==0:
+		if reply!=0 or state[1]!=0: return 0
+		state[0]=1
+	else if pending<=4:
+		if reply==1:
+			state[0]+=1
+		else:
+			state[0]=9
+	else if pending==5:
+		if reply==1:
+			state[0]=6
+		else:
+			state[0]=12
+	else if pending==6:
+		if reply==2:
+			state[0]=12
+		else if reply==3:
+			state[0]=8
+			if state[1]==0: state[0]=11
+		else if reply==1:
+			var leaf: u32=0
+			for i in 0..<path.len:
+				if path[i]==47: leaf=i+1
+			if path.len-leaf>6 and path.eq_at(path.len-6,b".swift"): state[0]=7
+		else:
+			return 0
+	else if pending==7:
+		if reply!=1 or base_validate(path)!=as_u64(path.len):
+			state[0]=10
+		else:
+			state[1]+=1
+			state[0]=6
+	else:
+		return 0
+	return state[0]
+
+@export_abi
+pub fn mac_launch_dir(name: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return 0xffffffffffffffff
+	var n=mac_append(edit dst:,n:0,value:b"modules/")
+	n=mac_append(edit dst:,n:,value:name)
+	return mac_append(edit dst:,n:,value:b"/apple/launch")
+
+@export_abi
+pub fn mac_launch_insert(previous, path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	var index: u32=0
+	while at<previous.len:
+		if previous.len-at<4: return 0xffffffff
+		let size=previous.read_u32_le(at)
+		at+=4
+		if size>previous.len-at: return 0xffffffff
+		if base_compare(a:previous.tail(at).take(size),b:path)>0: return index
+		at+=size
+		index+=1
+	return index
+
+// Keep each module's sorted paths in one growing byte loan. A short
+// loan returns the required length without moving any previously accepted
+// entry. The host materializes PathBuf values only after module commit.
+@export_abi
+pub fn mac_launch_retain(path: Slice[u8], used: u32, edit files: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if used>files.len or base_validate(path)!=as_u64(path.len): return 0xffffffffffffffff
+	let needed=as_u64(used)+4+as_u64(path.len)
+	if needed>as_u64(files.len): return needed
+	let index=mac_launch_insert(previous:files.take(used),path:)
+	if index==0xffffffff: return 0xffffffffffffffff
+	var at: u32=0
+	for i in 0..<index: at+=4+files.read_u32_le(at)
+	var j=used
+	while j>at:
+		j-=1
+		files[j+4+path.len]=files[j]
+	for i in 0..<4: files[at+i]=as_u8(path.len>>(i*8))
+	for i in 0..<path.len: files[at+4+i]=path[i]
+	return needed
+
+// One ordered session for all modules. State is [pending, accepted,
+// module index, bytes used, growth needed]. A request for more room (13)
+// consumes neither the reply nor the pending operation. On 8, transfer
+// the sorted paths for this module and acknowledge once. 14 ends the list.
+@export_abi
+pub fn mac_launch_session(modules, reply: u32, path: Slice[u8], edit state: Slice[u32], edit files: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len!=5: return 0
+	let op=state[0]
+	if op==0 or op==8:
+		if op==0:
+			if reply!=0 or state[2]!=0: return 0
+		else:
+			if reply!=1 or state[2]>=modules: return 0
+			state[2]+=1
+		state[1]=0
+		state[3]=0
+		state[4]=0
+		state[0]=1
+		if state[2]==modules: state[0]=14
+		return state[0]
+	if op>7 or state[2]>=modules or state[3]>files.len: return 0
+	if reply<1 or reply>2:
+		if op!=6 or reply!=3: return 0
+	if op==7 and reply==1 and base_validate(path)==as_u64(path.len):
+		let size=mac_launch_retain(path:,used:state[3],edit files:)
+		if size>0xffffffff: return 0
+		if size>as_u64(files.len):
+			state[4]=as_u32(size)
+			return 13
+		state[3]=as_u32(size)
+		state[4]=0
+	return mac_launch_step(reply:,path:,edit state:state.take_mut(2))
+
+@export_abi
+pub fn mac_launch_error(code: u32, relative, detail: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if code==15: return mac_append(edit dst:,n:0,value:b"launch must list distinct module names matching [a-z][a-z0-9]*")
+	var n: u64=0
+	if code==9:
+		n=mac_append(edit dst:,n:,value:b"launch requires an app directory at ")
+	else if code==10:
+		n=mac_append(edit dst:,n:,value:b"launch requires regular Swift files with UTF-8 paths in ")
+	else if code==11:
+		n=mac_append(edit dst:,n:,value:b"launch requires Swift sources in ")
+	else if code==12:
+		n=mac_append(edit dst:,n:,value:b"read ")
+	else:
+		return 0
+	n=mac_append(edit dst:,n:,value:relative)
+	if code==9: return mac_append(edit dst:,n:,value:b" with Swift sources")
+	if code==11: return mac_append(edit dst:,n:,value:b"/*.swift")
+	if code==12:
+		n=mac_append(edit dst:,n:,value:b": ")
+		return mac_append(edit dst:,n:,value:detail)
+	return n

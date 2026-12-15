@@ -11,17 +11,20 @@ def stage():
     def ignore(base,names):
         return [name for name in names if name in ("evidence.json","__pycache__") or
                 Path.cwd().is_relative_to((Path(base)/name).resolve())]
-    shutil.copytree(root,Path("sources"),ignore=ignore)
+    # Groups refer to ../../base from the crate root. Keep the checkout
+    # layout even when running from a fresh disposable copy.
+    shutil.copytree(root,Path("workspace/contract/syntax"),ignore=ignore)
+    Path("workspace/base").symlink_to(root.parents[1]/"base",target_is_directory=True)
 
 def result(group):
     assert Path(group+".status").read_text().strip()=="0"
     log=Path(group+".log").read_text()
     report={"command":f"cd {group} && ./check.sh","exit":0}
-    # Tree, members and walk write their reports under the freshly allocated
+    # The grammar groups also write their reports under the freshly allocated
     # target directory. Other owners write into the staged source tree.
-    staged=Path("sources",group)
+    staged=Path("workspace/contract/syntax",group)
     evidence=staged/"evidence.json"
-    if group in ("tree","members","walk"):
+    if group in ("tree","members","walk","expr","decl","view"):
         work=Path(log.splitlines()[0]).resolve()
         target=Path.cwd().parent/"groups"/group
         assert work.is_relative_to(target.resolve()),work

@@ -19,7 +19,13 @@ def extras(only=None):
     return [Path(r['group']) for r in rows() if r['group']!='values' and
             (only is None or r['group'] in only) and Path(r['group']).is_dir()]
 
+def same_pin(group,root,child):
+    for key in ('compiler','exact3'):
+        if child.get(key)!=root[key]:
+            raise ValueError(f'{group} {key} pin {child.get(key)} differs from joined pin {root[key]}')
+
 def checks(run,info):
+    pending={}
     failures=[]
     evidence={}
     for group in extras():
@@ -43,14 +49,16 @@ def checks(run,info):
                 info['commands'][-1]['cwd']=str(group)
                 raw=ev.read_bytes()
                 result=json.loads(raw)
-            if group.name in ('sun','clusters'):
-                (group/'evidence.json').write_bytes(raw)
+            if group.name in ('sun','clusters','effects'):
+                same_pin(group,info,result)
+                pending[group]=raw
             evidence[str(group)]=dict(command=len(info['commands'])-1,
                 sha256=hashlib.sha256(raw).hexdigest(),rungs=result.get('rungs',{}))
         except (SystemExit,ValueError,OSError) as e:
             failures.append(str(group)+'\n'+str(e))
     info['group_checks']=evidence
     if failures: raise SystemExit('\n'.join(failures))
+    return pending
 
 def providers(paths,code):
     # Lift the reachable definitions without editing provider sources. If a
@@ -58,6 +66,10 @@ def providers(paths,code):
     items={}
     for p in paths:
         text=p.read_text()
+        # The device and game-data providers both use gd_ privately.
+        # Qualify only the colliding device names in the generated unit.
+        if p.is_relative_to(Path('vendor/gpu/device').resolve()):
+            text=re.sub(r'\bgd_(put|word|utf8|read|error)\b',r'g3_device_\1',text)
         for m in re.finditer(r'(?m)^(?:pub )?(?:record|fn|const|sum|owner) +(\w+)[^\n]*(?:\n\t[^\n]*)*',text):
             name=m[1]
             if name in items: assert items[name]==m[0],(p,name)

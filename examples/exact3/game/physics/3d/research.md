@@ -132,3 +132,55 @@ record. A third module checks every field. All five calls passed native
 optimized, forced sanitizer, Pilot and Wasm. The two target verifications
 approved all five sites. The release join is still needed for nested
 bodies, geometry, solver tables, flags and noninteger arithmetic.
+
+## Resynchronization after mesh
+
+The complete two-group run was made on a scratch snapshot so later
+convex edits could not change its inputs. Rotation returned 1 and mesh
+returned 0. Both stock and adapted 3D retained the two pinned byte
+failures. Root evidence lists the exact groups in each build. Paths in
+nested Cargo transcripts are relative to CARGO_TARGET_DIR even when
+P3_BUILD is several levels deeper.
+
+The merge of f871cbfb9 brought 56 added or changed vendor files.
+The vendored set now has 288 unchanged K files across seven providers.
+The three production source digests (rotation, mesh and convex) were
+unchanged after replacing the providers.
+
+## Convex boundary review
+
+The convex survey on the original 618 cases tried 371 edits in ten files.
+There were no timeouts. After adding direct probes and checking each
+surviving change again, 71 more edits had distinguishing inputs. The
+other ten are in convex/mutation-survivors.tsv. Each line refers to the
+original source location. Two comparisons now select the new intersection
+parameter on equality. The Rust oracle returned the sign bit of the new
+zero in both lower and upper clips. An input with an existing endpoint
+of the opposite sign exposed the difference.
+
+The pin's SAT edge score, axis order and squared-length cutoff, GJK
+repeated-support predicate and fallback threshold occur inside larger
+loops. The scratch observer reads those exact expressions from the pin.
+K shares each predicate between the production loop and the observer.
+This tests decisions even when the eventual contact is unchanged.
+The fixed set now has 901 cases. The generated set had 172,815 valid
+hulls, 159,027 short reads, 163,621 rejected counts and 504,537 topology
+errors. The adapter also checks the Data trait on nonzero starting offsets.
+A skip of shape, encode or decode changed 1, 8 or 166 rows respectively.
+
+## Update 4
+
+The convex replay at 9d7587d8 approved 944 sites and left 398 checked
+on both targets. Before the new view functions, the same compiler approved
+926 with the same 398 residual checks. The fixed corpus, native adapter,
+generated streams and all 127 negative builds succeeded. The earlier
+whole-crate run started under update 3 and stays separate. All check
+entry points disable release LTO so bare rustc can link Cargo artifacts
+on both supported hosts. The five public declarations stay frozen.
+
+The joined five-group update 4 build approved 1,903 sites on each
+target and retained 764 runtime checks, unchanged from the previous
+five-group residual count. All five published records passed their
+relay tests. The individual visibility experiment now also accepts
+P3Sym when promoted in scratch. The nested geometry records and sums
+still need the join. No change was made to the frozen shared types.

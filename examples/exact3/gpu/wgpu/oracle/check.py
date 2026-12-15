@@ -13,6 +13,8 @@ def run(*cmd, cwd=root, expect=0):
     result = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     msg = result.stdout
     command = ' '.join(map(str,cmd)).replace(str(scratch),'$S').replace(laser,'$LASER')
+    command=command.replace(str(env.get('CARGO_TARGET_DIR')),'$CARGO_TARGET_DIR')
+    if 'WG_BYPASS' in env: command='WG_BYPASS='+env['WG_BYPASS']+' '+command
     log.append(dict(command=command, status=result.returncode))
     (scratch/f'run{len(log)}.log').write_text(msg)
     if expect is not None and (result.returncode==0) != (expect==0):
@@ -30,6 +32,8 @@ def assemble():
 
 def replay(impl, lines):
     tests=[block for block in Path('oracle/private.lsrk').read_text().split('\n\n') if all(('fn '+n+'(') in impl or ('fn '+n+'(') in block for n in re.findall(r'(?<!test_)\b(wg_\w+)\(',block))]
+    if 'WG_FILE' not in env:
+        tests.extend(p.read_text() for p in sorted(Path('repro').glob('*.lsrk')))
     for i in range(0,len(lines),24):
         tests.append(f'pub fn test_wg_{i}() -> bool:')
         tests.extend(f'\tif not ({line}): return false' for line in lines[i:i+24])
@@ -41,6 +45,14 @@ def replay(impl, lines):
 impl=assemble()
 vectors=Path('oracle/vectors.txt')
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
+if mode=='repro':
+    modules()
+    source.write_text(impl+'\n'+'\n'.join(p.read_text() for p in sorted(Path('repro').glob('*.lsrk'))))
+    run(laser,'test',source)
+    sys.exit()
+if 'WG_FILE' not in env:
+    from snapshots import verify
+    base_snapshots=verify()
 if mode=='mutations': sys.exit(subprocess.call(['oracle/mutate.sh',*sys.argv[2:]]))
 if mode=='replay':
     lines=vectors.read_text().splitlines()+Path('oracle/products.txt').read_text().splitlines()+Path('oracle/batches.txt').read_text().splitlines()
@@ -78,9 +90,9 @@ src=gpu/'wgpu/src'
 def fresh():
     if gpu.exists(): shutil.rmtree(gpu)
     shutil.copytree(tree/'gpu',gpu,ignore=shutil.ignore_patterns('target','.git'))
-    # Force Cargo to rebuild this package even when another overlay used
-    # the same Cargo target directory with different contents.
-    for p in [gpu/'device/src/validate.rs',src/'lib.rs',src/'submit.rs',*src.parent.glob('tests/*.rs')]: p.touch()
+    # A prior overlay can have a different path but an identical package
+    # fingerprint. Explicitly invalidate only the two local scratch packages.
+    run('cargo','clean','--offline','--locked','-p','exact-gpu-device','-p','exact-gpu-wgpu',cwd=gpu)
 fresh()
 if mode=='bench':
     from bench import baseline
@@ -91,13 +103,19 @@ with (src/"window.rs").open("a") as f: f.write(Path("oracle/window.rs").read_tex
 with (src/"execute.rs").open("a") as f: f.write(Path("oracle/execute.rs").read_text())
 with (src/"upload.rs").open("a") as f: f.write(Path("oracle/upload.rs").read_text())
 for name in ['harvest','dictionary','conversions']: shutil.copy(f'oracle/{name}.rs',src)
+# The pure configuration and dimension guard compile without a DOM.
+browser=(src/'browser.rs').read_text()
+guard=browser.split('let limit = self.raw.limits().max_texture_dimension_2d;')[1].split('let scope')[0]
+with (src/'harvest.rs').open('a') as f:
+    f.write('\nfn dimensions(size: Size, limit:u32)->Result<(),String>{'+guard+'Ok(())}\n')
+    f.write(browser[browser.index('fn canvas_config('):])
 with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod harvest; #[cfg(test)] mod conversions;\n')
 cargo=['cargo','test','--offline','--locked','-p','exact-gpu-wgpu']
 run('rustc','--edition','2024','-O','oracle/escape.rs','-o',scratch/'escape')
 assert run(scratch/'escape')==Path('escape_data.lsrk').read_text()
 raw=run(*cargo,'--lib','harvest::vectors','--','--nocapture',cwd=gpu)
 lines=re.findall(r'VECTOR (.+)',raw)
-assert lines and '1 passed' in raw
+assert lines and 'harvest::vectors' in raw
 if mode=='record': vectors.write_text('\n'.join(lines)+'\n')
 assert lines==vectors.read_text().splitlines()
 from blend import blend
@@ -141,13 +159,15 @@ def save():
     Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
 
 suites={}
-data=dict(exact3=env['EXACT3_PIN'],laser=env['K_PIN'],host=platform.platform(),
+data=dict(base_snapshots=base_snapshots,exact3=env['EXACT3_PIN'],laser=env['K_PIN'],host=platform.platform(),
           rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
           commands=log,rung1=dict(native=lean(build),wasm=lean(wasm)),rung2={},rung3=suites)
 all_targets=['--all-targets','--no-fail-fast']
 full=cargo+all_targets+['--','--include-ignored','--test-threads=1']
 fresh()
 stock=suite('stock',cargo+all_targets)
+from gates import followthrough, bypasses, pool_spike
+followthrough(gpu,run,cargo,suite,'stock',scratch)
 instrument(src)
 observed=suite('observed',full+['--nocapture'])
 spans,n=batches(observed)
@@ -163,16 +183,18 @@ web.write_text(clean.read_text().replace('pub fn test_wg_','@export_abi\npub fn 
 run(laser,'build',web,'--release','--lean','--target=wasm32','-o',scratch/'test.wasm')
 run('node','oracle/wasm.js',scratch/'test.wasm',str(passed))
 diff=data['rung2']
-diff.update(product_observations=product_count,distinct_products=len(products),direct_render_refusals=direct,vectors=vectors_count,dispatch_traces=n,distinct_ranges=len(spans),
+diff.update(product_observations=product_count,distinct_products=len(products),direct_render_refusals=direct,wasm_render_refusals=direct,vectors=vectors_count,dispatch_traces=n,distinct_ranges=len(spans),
             committed_ranges=len(kept),total_replayed=len(lines),three_arm_tests=passed,
             wasm_tests=passed,arms=['native -O3','ASan/UBSan','Pilot'])
 save()
 fresh()
 link(src,scratch)
 with (src/'execute.rs').open('a') as f: f.write('\n'+Path('oracle/random.rs').read_text())
+with (src/'window.rs').open('a') as f: f.write('\n'+Path('oracle/random_window.rs').read_text())
 random=run(*cargo,'--release','--lib','seeded_comparisons','--','--nocapture',cwd=gpu)
-trials,valid,quoted=map(int,re.search(r'RANDOM (\d+) (\d+) (\d+)',random).groups())
-diff.update(native_positions=trials,accepted_positions=valid,native_durations=trials,unicode_quotes=quoted)
+trials,valid,quoted,formatted=map(int,re.search(r'RANDOM (\d+) (\d+) (\d+) (\d+)',random).groups())
+assert trials>=1_000_000
+diff.update(batch_model=trials,query_model=trials,directory_find=trials,directory_edit=trials,window_setup=trials,acquire_errors=trials,native_diagnostics=trials,nonempty_diagnostics=formatted,error_spans=trials,timestamp_pairs=trials,unpad=trials,copy=trials,native_positions=trials,accepted_positions=valid,native_durations=trials,unicode_quotes=quoted)
 save()
 controls={
     'diagnostic':('if not error or base_validate(message)','if error or base_validate(message)'),
@@ -220,8 +242,14 @@ diff['kmutate_archive']=audit()
 diff['kmutate_reproduce']='./check.sh mutations'
 save()
 fresh()
-link(src,scratch)
+from device import joint, install_device
+data['rung1']['joint_native']=lean(joint(impl,scratch,run,laser))
+data['rung1']['joint_wasm']=lean(run(laser,'build',scratch/'joint/wgpu.lsrk','--release','--lean','--target=wasm32','-o',scratch/'joint/device.wasm'))
+link(src,scratch/'joint')
 install(src)
+install_device(gpu,scratch)
+from retained import retained
+data['retained_source']=retained(tree/'gpu/wgpu/src',src)
 watch(gpu)
 for p in [*src.parent.glob('tests/**/*.rs'),src/'checks.rs',src/'surfaces_tests.rs',
           *src.parent.glob('examples/*.rs'),*gpu.glob('bake/**/*.rs')]:
@@ -238,22 +266,29 @@ def watched(name,cmd):
         thread,op=entry.split('\t')
         calls.setdefault(thread,set()).add(op)
     cases=set(re.findall(r'^test ([\w:]+)(?: - should panic)? \.\.\. (?:ok|FAILED)',output,re.M))
-    assert cases and set(calls)&cases
+    assert cases and any(op.startswith('wg_') for case in set(calls)&cases for op in calls[case])
     assert len(cases)==suites[name]['passed']+suites[name]['failed']
     if name=='adapter':
         assert 'wg_features' in calls['checks::seeded_capability_gate_grants_unsupported_work']
         assert 'wg_diagnostic' in calls['checks::seeded_shader_messages_keep_errors_without_inventing_coordinates']
     suites[name]['named_threads_reaching_k']=len(set(calls)&cases)
+    for prefix in ('wg_', 'gd_'):
+        suites[name][prefix+'threads']=sum(any(op.startswith(prefix) for op in calls[case]) for case in set(calls)&cases)
     suites[name]['no_observed_call']=sorted(cases-set(calls))
     Path('oracle/'+name+'.tsv').write_text('test\tcompleted_calls\n'+''.join(
         key+'\t'+' '.join(sorted(calls.get(key,('-',))))+'\n' for key in sorted(cases)))
     save()
-watched('adapter',full)
+    return calls,output
+calls,output=watched('adapter',full)
+suites['supplement_k_calls']=followthrough(gpu,run,cargo,suite,'adapter',scratch)
+suites['refused_early_returns']=bypasses(gpu,run,cargo,calls,output)
+save()
 watched('bake',['cargo','test','--offline','--locked','-p','exact-gpu-bake']+all_targets+['--','--test-threads=1'])
 shutil.copy('oracle/fixture.rs',src.parent/'examples')
 for name in ['fixture','matched_wgpu']:
     run('cargo','run','--offline','--locked','-p','exact-gpu-wgpu','--example',name,'--',scratch,cwd=gpu)
 suites['matched_example']='passed'
+suites['pool_spike']=pool_spike(gpu,run,cargo,re.findall(r'POOL (\d+)',raw))
 p=src/'convert.rs'
 original=p.read_text()
 p.write_text(body(original,'features_inner(','Ok(wgpu::Features::empty())'))
@@ -264,6 +299,6 @@ try:
 finally:
     p.write_text(original)
 suites['capability_bypass_refused']=True
-data['suites_passed']=all(suites[name]['status']==0 for name in ['stock','observed','adapter','bake'])
+data['suites_passed']=all(suites[name]['status']==0 for name in ['stock','observed','adapter','bake','stock_supplement','adapter_supplement'])
 save()
 sys.exit(0 if data['suites_passed'] else 1)

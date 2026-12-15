@@ -72,23 +72,44 @@ def inventory():
             assigned[file] = owner
     found = {str(p.relative_to(root)) for p in (root/"gpu/metal").rglob("*.rs")}
     assert set(assigned) == found, set(assigned)^found
-    lead = list(csv.DictReader(Path("coverage.csv").read_text().splitlines()))
-    assert sorted(r["rust_path"] for r in lead) == sorted(p for p,g in assigned.items() if g=="reports")
     lines = {f:len((root/f).read_bytes().splitlines()) for f in found}
-    for row in lead:
-        assert int(row["rust_lines"]) == lines[row["rust_path"]]
-        for file in row["k_paths"].split():
-            assert Path(file).is_file(), file
-    return dict(groups=len(groups), files=len(found), physical_lines=sum(lines.values()), lead_files=len(lead))
+    by_group = {}
+    for group in rows:
+        key = group["group"]
+        base = Path(".") if key == "reports" else Path(key)
+        table = base / "coverage.csv"
+        entries = list(csv.DictReader(table.read_text().splitlines()))
+        owned = group["paths"].split(",")
+        assert sorted(r["rust_path"] for r in entries)==sorted(owned), table
+        for row in entries:
+            path = row["rust_path"]
+            assert int(row["rust_lines"])==lines[path], path
+            for file in row["k_paths"].split():
+                assert (base / file).is_file(), file
+        by_group[key] = dict(files=len(entries), physical_lines=sum(lines[p] for p in owned))
+    return dict(groups=len(groups), files=len(found), physical_lines=sum(lines.values()),
+                lead_files=by_group["reports"]["files"], coverage=by_group)
 
 
 def check_vendor():
     entries = list(csv.DictReader(Path("vendor-revisions.tsv").read_text().splitlines(), delimiter="\t"))
+    snapshots = Path("../../base/snapshot")
+    current = max((p.name for p in snapshots.glob("[0-9][0-9][0-9]")), default=None)
     for row in entries:
         relative = row["source"].removeprefix("gpu/").replace("base/snapshot/", "base/")
         data = Path("vendor", relative).read_bytes()
         digest = hashlib.sha1(f"blob {len(data)}\0".encode()+data).hexdigest()
         assert digest == row["git_blob"], relative
+        provider = row["provider"]
+        if provider.startswith("base/snapshot/"):
+            version, tail = provider.split("/",3)[2:]
+            if current is not None:
+                matches = sorted(p.name for p in snapshots.iterdir()
+                                 if (p/tail).is_file() and (p/tail).read_bytes()==data)
+                print(relative, "matches base", matches, flush=True)
+                assert matches and matches[-1]==current and version==current, relative
+            else:
+                print(relative, "base", version, "by pinned blob (isolated archive)")
     return len(entries)
 
 
@@ -134,7 +155,7 @@ def harvest():
 
 def stage():
     files = Path("reports/join.txt").read_text().splitlines()
-    for path in [Path("shared.lsrk"), Path("vendor/base/005/libm/integral.lsrk"),
+    for path in [Path("shared.lsrk"), Path("vendor/base/006/libm/integral.lsrk"),
                  *(Path("reports", file) for file in files)]:
         shutil.copyfile(path, S / path.name)
     return files
@@ -190,7 +211,7 @@ def mutations():
         ("sampling", "if not first_page or", "if first_page or"),
         ("sampling", "(words<<32)|1", "(words<<32)|0"),
         ("memory", "totals[2]+bytes", "totals[2]-%bytes"),
-        ("memory", "kind==0 or kind==1", "kind==0 or kind==2"),
+        ("memory", "if source==10: totals", "if source==11: totals"),
         ("duration", "remainder>half", "remainder>=half"),
         ("feedback", "row.answer!=3", "row.answer==3"),
         ("feedback", "row.committed=1", "row.committed=0"),
@@ -219,8 +240,8 @@ if mode == "replay":
 vendors = check_vendor()
 from join import joined, run_groups
 full = mode in ("check","record")
-landed = run_groups(S, run) if full else {}
 lean = build(files)
+landed = run_groups(S, run) if full else {}
 combined = joined(S, run, full)
 if mode in ("smoke", "integrate"):
     from integration import integrate

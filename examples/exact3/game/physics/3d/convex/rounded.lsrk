@@ -13,10 +13,10 @@ pub fn p3_convex_clip_interval(lo, hi, a, b: f32) -> P3ConvexInterval:
 	var span=P3ConvexInterval(lo:, hi:)
 	if a<0.0:
 		let t=a/(a-b)
-		if t>lo or lo!=lo: span.lo=t
+		if t>=lo or lo!=lo: span.lo=t
 	else if b<0.0:
 		let t=a/(a-b)
-		if t<hi or hi!=hi: span.hi=t
+		if t<=hi or hi!=hi: span.hi=t
 	return span
 
 @export_abi
@@ -57,7 +57,8 @@ pub fn p3_convex_segments(a, b, c, d: GMV3) -> P3ConvexPair:
 	let q=p3_convex_closest(p: p3_convex_along(a:, d: u, t:), a: c, b: d)
 	return P3ConvexPair(a: p3_convex_closest(p: q, a:, b:), b: q)
 
-fn p3_convex_core(centre, axis: GMV3, half: f32) -> P3ConvexPair:
+@export_abi
+pub fn p3_convex_core(centre, axis: GMV3, half: f32) -> P3ConvexPair:
 	let delta=gm_v3_scale(a: axis, k: half)
 	return P3ConvexPair(a: gm_v3_sub(a: centre, b: delta), b: gm_v3_add(a: centre, b: delta))
 

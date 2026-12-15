@@ -1,0 +1,101 @@
+// Keep the original plan and each code unit in storage order. Only
+// encoded fixtures run the byte-level entry point. Other cases vary the
+// typed projection with valid operand ranges but synthetic kind changes.
+fn wake_record(p:&Plan,encoded:bool) {
+    let v=views::project(p);
+    let t=views::bytecode::Tables::new(p);
+    let sources=encoded.then(|| app_sources(&p.encode()).unwrap());
+    println!("{}",json!({"wake_rows":t.p,"names":hex(&t.text),"nodes":hex(&v.nodes),
+        "bindings":hex(&v.bindings),"derives":v.derives,"code":hex(&p.code),
+        "spans":hex(&v.spans),"text":hex(&v.text),"clock":selection::clock(p),
+        "haptics":press_haptics(p),"app_sources":sources}));
+}
+
+fn wake_cases(bound:&Plan) {
+    use exact_plan::{BindingsRow,Code};
+    for (_,source,_) in include!("at_suspension.in") {
+        wake_record(&contract::compile(source).unwrap(),true);
+    }
+    for app in ["apple-fields","apple-list","notes","apple-navigation"] {
+        let path=exact_apple_tool::root().join(format!("apps/{app}/app.contract"));
+        wake_record(&contract::compile_path(&path).unwrap(),true);
+    }
+    let sources="component App\n  resource x = one() as shape number\n  resource y = two() as shape number\n  view\n    text \"test\"\n";
+    wake_record(&contract::compile(sources).unwrap(),true);
+    // Exercise both neighbors of the four-word source table.
+    let mut music=String::from("component App\n  state playing = false\n");
+    for i in 0..4 {
+        music.push_str(&format!("  sequence tune{i} when playing\n    play([], bpm=120)\n"));
+    }
+    music.push_str("  view\n    text \"music\"\n");
+    wake_record(&contract::compile(&music).unwrap(),true);
+    wake_record(&contract::compile("component App\n  resource x = sample(1, 2, 3, 4) as shape number\n  view\n    text \"test\"\n").unwrap(),true);
+    let mut p=bound.clone();
+    let mut node=bound.nodes.get(0).unwrap();
+    node.parent=None;
+    node.arm=None;
+    node.bindings.start=1;
+    node.bindings.len=2;
+    node.handlers.start=0;
+    node.handlers.len=0;
+    let mut head=node;
+    head.node_type=0;
+    head.bindings.start=0;
+    head.bindings.len=1;
+    let mut b=p.bindings.get(0).unwrap();
+    b.kind=BindingKind::Style;
+    b.id=166;
+    let mut words=Vec::new();
+    for s in ["none","None","light","button","select","radio","checkbox","press"] {
+        let id=p.strings.len() as u32;
+        p.strings.push(s);
+        let offset=p.code.len() as u32;
+        p.code.to_mut().push(2);
+        p.code.to_mut().extend(id.to_le_bytes());
+        p.code.to_mut().push(40);
+        words.push(Code{offset,len:6});
+    }
+    for bytes in [&[1,0,40][..], &[3,40], &[6,0,0,0,0,40]] {
+        let offset=p.code.len() as u32;
+        p.code.to_mut().extend_from_slice(bytes);
+        words.push(Code{offset,len:bytes.len() as u32});
+    }
+    let pad=BindingsRow{id:0,expr:words[0],..b};
+    for k in [0,1,4,5,6,7,8,9] {
+        node.node_type=k;
+        *p.nodes.to_mut()=vec![head,node];
+        for expr in &words {
+            let other=BindingsRow{kind:BindingKind::Prop,id:15,expr:*expr,..b};
+            *p.bindings.to_mut()=vec![pad,other,BindingsRow{expr:words[2],..b}];
+            wake_record(&p,false);
+        }
+    }
+    node.node_type=1;
+    for (event,count,prop) in [(EventKind::Press,1,0),(EventKind::Change,1,0),(EventKind::Press,0,14),
+                               (EventKind::Press,0,0)] {
+        node.handlers.len=count;
+        p.handlers[0].event=event;
+        *p.nodes.to_mut()=vec![head,node];
+        let other=BindingsRow{kind:BindingKind::Prop,id:prop,expr:words[7],..b};
+        for expr in &words {
+            *p.bindings.to_mut()=vec![pad,BindingsRow{expr:*expr,..b},other];
+            wake_record(&p,false);
+        }
+    }
+    node.node_type=6;
+    *p.nodes.to_mut()=vec![head,node];
+    for id in [165,166,167] {
+        for kind in [BindingKind::Prop,BindingKind::Style] {
+            *p.bindings.to_mut()=vec![pad,pad,BindingsRow{kind,id,expr:words[2],..b}];
+            wake_record(&p,false);
+        }
+    }
+    // Shift the binding table past a field and exercise the last node.
+    let typed=contract::compile(include_str!("at_segments.contract")).unwrap();
+    p.fields.push(typed.fields[0].clone());
+    *p.bindings.to_mut()=vec![pad,pad,BindingsRow{expr:words[2],..b}];
+    wake_record(&p,false);
+    *p.nodes.to_mut()=vec![head;128];
+    p.handlers.clear();
+    wake_record(&p,false);
+}

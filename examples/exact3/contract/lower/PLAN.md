@@ -16,7 +16,7 @@ cases replay, including those needing entry. No credit for declarations.
 [types.lsrk](types.lsrk) SHA-256
 `72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638`
 is the sole source of shared declarations. Bring layout changes to the lead.
-Native and Wasm consumers import individual names on 2f0700f0.
+Native and Wasm consumers import individual names on 2f0700f0 and 9d7587d8.
 Stage the frozen sibling in scratch and use
 `from "types.lsrk" import ClOperand`. Record arguments and results
 can cross that boundary. The three-module probe calls a constructor
@@ -224,3 +224,11 @@ the most recent matching snapshot and rejects unpublished changes.
 The paths embedded by upstream crates may include an older numeric
 directory. Use the byte comparison for the version. The joined
 library always reads its base modules from the top-level vendor/base.
+
+The aggregate stages a private stage/contract/lower and sibling
+stage/base/snapshot under the invocation's work directory. Every
+group sees the original relative layout. Term and transforms emit
+their reports directly under CARGO_TARGET_DIR. Accept a report only
+when its file stamp advanced and its source and compiler hashes
+match. For transforms compare the staged types and vector hashes too.
+Other groups supply a fresh evidence.json inside their staged copy.

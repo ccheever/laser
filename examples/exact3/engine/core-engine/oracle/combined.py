@@ -105,9 +105,6 @@ def assemble(groups, order):
             continue
         files = inputs(root)
         for path in files:
-            if path == Path('native/integration/short.lsrk'):
-                assert path.read_text().strip() in Path('vendor/kernel/schema/common.lsrk').read_text().splitlines()
-                continue
             if 'vendor' in path.parts or 'support' in path.parts:
                 add(path)
             elif path.resolve() != base / 'types.lsrk':
@@ -124,8 +121,11 @@ def assemble(groups, order):
     # Run its own assembly in a separate interpreter to keep the group's
     # join.py distinct from the lead module of the same name.
     if 'fields' in selected and Path('fields/join.list').exists() and 'scene_utf8' not in symbols:
-        body = subprocess.check_output([sys.executable, '-B', '../oracle/dependencies.py'],
-                                       cwd='fields', text=True)
+        args = [sys.executable, '-B', '../oracle/dependencies.py']
+        if 'base_m_integral' in symbols:
+            assert 'base_ceilf' in symbols
+            args.append('--state-math')
+        body = subprocess.check_output(args, cwd='fields', text=True)
         append('fields/oracle/join.py (shared providers)', body.splitlines())
     append('vendor/engine/core-plan/bytecode/scan.lsrk (with providers)',
            ce_providers.bytecode('\n'.join(chunks)).splitlines())
@@ -134,12 +134,31 @@ def assemble(groups, order):
     for path in production:
         add(path)
     if 'engine' in selected:
+        if 'SceneWindow' not in symbols:
+            add(Path('vendor/scene/types.lsrk'))
+        add(Path('vendor/scene/row_pairs.lsrk'))
+        predicate = ce_providers.kept_declaration()
+        if 'cd_kept_declared' in symbols:
+            assert predicate.strip() in '\n'.join(chunks)
+        else:
+            append('vendor/engine/core-data/kept.lsrk (cd_kept_declared)', predicate.splitlines())
         append('vendor/engine/core-route/declarations.lsrk (with location)',
                ce_providers.canonical('\n'.join(chunks)).splitlines())
     for path, name in imports:
         if name not in symbols:
             raise ValueError(f'{path} imports missing {name}')
     return '\n'.join(chunks)
+
+
+def stage_references(root):
+    # Some group checks compare their copies with the original Exact3
+    # paths. Preserve their directory layout outside the writable crates.
+    snapshots = Path(os.environ.get("CE_BASE_SNAPSHOTS", "../../base/snapshot")).resolve()
+    exact3 = snapshots.parents[1]
+    for name in ("base", "route", "kernel/schema"):
+        shutil.copytree(exact3 / name, root / name,
+                        ignore=shutil.ignore_patterns(".git", "__pycache__", "target"))
+    return root / "base/snapshot"
 
 
 def group_checks(c, groups, result):
@@ -151,23 +170,26 @@ def group_checks(c, groups, result):
         if not tests.is_file():
             result[name] = dict(passed=False, error='check.sh absent')
             continue
-        path = c.scratch / 'checks' / name
-        if path.exists():
-            shutil.rmtree(path)
+        checkout = c.scratch / 'checks' / name
+        if checkout.exists():
+            shutil.rmtree(checkout)
+        snapshots = stage_references(checkout)
+        path = checkout / 'engine/core-engine'
         # Preserve relative includes of frozen declarations and lead helpers.
         shutil.copytree(Path.cwd(), path, ignore=shutil.ignore_patterns('.git', '__pycache__'))
         evidence = path / name / 'evidence.json'
         evidence.unlink(missing_ok=True)
         log = c.scratch / (name + '-check.log')
         cmd = ['bash', 'check.sh']
-        env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', CE_BASE_SNAPSHOTS=str(snapshots))
         if os.getenv('LANE_ROOT'):
             env['BASH_ENV'] = str(Path(os.environ['LANE_ROOT']) / 'lane-env.sh')
-        # Group launchers choose their own fixed subdirectories under
-        # CARGO_TARGET_DIR. Two differently named root runs can collide.
-        lockfile = c.target / 'core-engine' / (name + '.lock')
+        # Different groups may both link a captured Cargo artifact list
+        # from the default target. Keep the lock across the rustc step.
+        lockfile = c.target / 'core-engine' / 'groups.lock'
         with lockfile.open('a') as lock, log.open('w') as stream:
             fcntl.flock(lock, fcntl.LOCK_EX)
+            c.check_pins()
             print('Checking', name, flush=True)
             run = subprocess.run(cmd, cwd=path / name, stdout=stream, stderr=subprocess.STDOUT,
                                  env=env, pass_fds=(lock.fileno(),))

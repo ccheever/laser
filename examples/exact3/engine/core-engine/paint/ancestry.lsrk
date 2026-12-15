@@ -1,0 +1,45 @@
+// Two optional triples hold the nearest fill and stroke. The host lends
+// one parent row at a time. Never append an ancestor chain or rescan it.
+// Requests 1 get, 2 site, 3 paint, 4 advance and 5 resolve.
+@export_abi
+fn ce_vector_next(prior: u32, available: bool, parent: Slice[u32], edit row: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if row.len!=12: return SC_NONE
+	if prior==0 or prior==4:
+		if available and ce_parent(src:row): return 1
+		return 5
+	if prior==1:
+		if available: return 2
+		return 5
+	if prior==2:
+		if available: return 3
+		return 4
+	if prior==3:
+		if available:
+			if parent.len!=6: return SC_NONE
+			for i in 0..<2:
+				let at=i*3
+				if row[6+at]==0 and parent[at]!=0:
+					row[6+at]=parent[at]
+					row[7+at]=parent[at+1]
+					row[8+at]=parent[at+2]
+		if ce_parent(src:row): return 4
+		return 5
+	return SC_NONE
+
+// Paint, vector and tint refusals share a counted UTF-8 loan.
+@export_abi
+fn ce_paint_failure(operation, status, role: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if operation==0:
+		if status==4: return sc_copy(edit dst:,pos:0,s:b"unknown scene colour role")
+		if status==5: return sc_copy(edit dst:,pos:0,s:b"border needs a scene colour role")
+	if operation==1 and status==1:
+		return sc_copy(edit dst:,pos:0,s:b"vector paint needs sRGB or light-dark colours; replace the platform or wide-gamut colour")
+	if operation==2:
+		if status==2: return sc_copy(edit dst:,pos:0,s:b"raster tint needs a scene colour role")
+		if status==3:
+			let pos=sc_copy(edit dst:,pos:0,s:b"raster tint requires colour role ")
+			return ce_error_number(edit dst:,pos:,number:role)
+		if status==4: return sc_copy(edit dst:,pos:0,s:b"unknown raster tint role")
+	return 0

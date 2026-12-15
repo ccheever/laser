@@ -1,6 +1,6 @@
 if c==47: c=95	if c==47: c=47
 x%4!=0	x%4==0
-value: b"127.0.0.1"	value: b"127.0.0.2"
+host.eq_at(0,b"127.0.0.1")	host.eq_at(0,b"127.0.0.2")
 if not id_redeem(	if id_redeem(
 let rotate=id_is	let rotate=not id_is
 if (flags&128)!=0	if (flags&128)==0

@@ -281,7 +281,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "71d5e28c639933fb19a0541bb100bfa9136df03d561fb741ee32f11a0992ba40",
+      "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -323,8 +323,8 @@
         "spatial_transition": [
           "late_instance_bound_reaches_the_origin",
           "late_entity_bound_reaches_the_origin",
-          "recycled_instance_bound_follows_its_first_place",
-          "overflow_flip_keeps_the_previous_scale"
+          "overflow_flip_keeps_the_previous_scale",
+          "recycled_instance_bound_follows_its_first_place"
         ]
       },
       "command": "./check.sh at render-core root"

@@ -4,37 +4,105 @@ fn fx_find(src, token: Slice[u8]) -> u32:
 		if gm_matches(s: src, at: i, token:): return i
 	return src.len
 
+// Stream the typed tokens into the output. Only names of up to twelve
+// bytes can be shortened. Once a word grows longer, emit it verbatim.
+// State holds the output position, pending space, and word length (13
+// means a long word whose prefix has already been written).
+fn fx_flush(edit state: Slice[u32], word: Slice[u8], edit dst: Slice[u8]) -> bool:
+	let n=state[2]
+	state[2]=0
+	if n==0 or n>word.len: return true
+	let pos=state[0]
+	let name=fx_name(src: word, i: 0, n:)
+	if name!=0:
+		if dst.len-pos<2: return false
+		dst[pos]=95
+		dst[pos+1]=name
+		state[0]=pos+2
+	else:
+		if dst.len-pos<n: return false
+		for i in 0..<n:
+			dst[pos+i]=word[i]
+		state[0]=pos+n
+	return true
+
+fn fx_push(c: u8, edit state: Slice[u32], edit word: Slice[u8], edit dst: Slice[u8]) -> bool:
+	if not fx_word(c):
+		if not fx_flush(edit state:, word:, edit dst:): return false
+		if fx_space(c):
+			state[1]=1
+			return true
+	if state[1]!=0:
+		state[1]=0
+		let pos=state[0]
+		if pos!=0:
+			let a=dst[pos-1]
+			if (fx_word(a) and fx_word(c)) or (a==c and fx_pair(a)):
+				if pos==dst.len: return false
+				dst[pos]=32
+				state[0]=pos+1
+	if fx_word(c):
+		let n=state[2]
+		if n<word.len:
+			word[n]=c
+			state[2]=n+1
+			return true
+		if n==word.len:
+			let pos=state[0]
+			if dst.len-pos<n: return false
+			for i in 0..<n:
+				dst[pos+i]=word[i]
+			state[0]=pos+n
+			state[2]=n+1
+	let pos=state[0]
+	if pos==dst.len: return false
+	dst[pos]=c
+	state[0]=pos+1
+	return true
+
+// Rust types each definition before joining the texts. A numeric
+// token drops its final "32". The compacting stream spans all pieces.
+fn fx_piece(s: Slice[u8], start, end: u32, shorten: bool, edit state: Slice[u32], edit word: Slice[u8], edit dst: Slice[u8]) -> bool:
+	let tail=s.tail(start)
+	let text=tail.take(end-start)
+	if not gd_utf8(text): return false
+	var skip: u32=0
+	for i in 0..<text.len:
+		if i>=skip and gm_starts(text:, i:):
+			let lit=gm_literal(text:, at: i)
+			if lit.status!=0: return false
+			skip=lit.end
+		if i<skip and skip-i<=2: continue
+		if shorten:
+			if not fx_push(c: text[i], edit state:, edit word:, edit dst:): return false
+		else:
+			if state[0]==dst.len: return false
+			dst[state[0]]=text[i]
+			state[0]+=1
+	return true
+
 @export_abi
 pub fn fx_shader(mix, sampling, definition: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u32:
-	var source: FixedArray[u8, 16384]=fixed_new()
-	var pos: u32=0
-	if kind!=0:
-		pos=gm_copy(edit dst: source.as_mut_slice(), pos:, s: mix)
-		if kind==1:
-			pos=gm_copy(edit dst: source.as_mut_slice(), pos:, s: sampling)
-		else:
-			let a=fx_find(src: sampling, token: b"fn exact_track_started")
-			let b=fx_find(src: sampling, token: b"fn exact_track_past")
-			let c=fx_find(src: sampling, token: b"fn exact_track_ease")
-			let d=fx_find(src: sampling, token: b"fn exact_track_units")
-			let e=fx_find(src: sampling, token: b"fn exact_track_f32")
-			if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
-			pos=gm_token(edit dst: source.as_mut_slice(), pos:, s: sampling, start: a, end: b)
-			pos=gm_token(edit dst: source.as_mut_slice(), pos:, s: sampling, start: c, end: d)
-			pos=gm_token(edit dst: source.as_mut_slice(), pos:, s: sampling, start: e, end: sampling.len)
-	pos=gm_copy(edit dst: source.as_mut_slice(), pos:, s: definition)
-	if pos>source.len: return 0
-	let buf=source.as_slice()
-	let part=buf.take(pos)
-	if kind!=2:
-		let r=gm_typed(text: part, edit dst:)
+	if kind==0:
+		let r=gm_typed(text: definition, edit dst:)
 		if r.status!=0: return 0
 		return as_u32(r.size)
-	var typed: FixedArray[u8, 16384]=fixed_new()
-	let r=gm_typed(text: part, edit dst: typed.as_mut_slice())
-	if r.status!=0: return 0
-	let tmp=typed.as_slice()
-	let bytes=tmp.take(as_u32(r.size))
-	let size=fx_compact(src: bytes, shorten: true, edit dst:)
-	if size>as_u64(dst.len): return 0
-	return as_u32(size)
+	var state: FixedArray[u32, 3]=fixed_new()
+	var word: FixedArray[u8, 12]=fixed_new()
+	let local=kind==2
+	if not fx_piece(s: mix, start: 0, end: mix.len, shorten: local, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:): return 0
+	if kind!=2:
+		if not fx_piece(s: sampling, start: 0, end: sampling.len, shorten: false, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:): return 0
+	else:
+		let a=fx_find(src: sampling, token: b"fn exact_track_started")
+		let b=fx_find(src: sampling, token: b"fn exact_track_past")
+		let c=fx_find(src: sampling, token: b"fn exact_track_ease")
+		let d=fx_find(src: sampling, token: b"fn exact_track_units")
+		let e=fx_find(src: sampling, token: b"fn exact_track_f32")
+		if a>=b or b>=c or c>=d or d>=e or e>=sampling.len: return 0
+		if not fx_piece(s: sampling, start: a, end: b, shorten: true, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:): return 0
+		if not fx_piece(s: sampling, start: c, end: d, shorten: true, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:): return 0
+		if not fx_piece(s: sampling, start: e, end: sampling.len, shorten: true, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:): return 0
+	if not fx_piece(s: definition, start: 0, end: definition.len, shorten: local, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst:): return 0
+	if not fx_flush(edit state: state.as_mut_slice(), word: word.as_slice(), edit dst:): return 0
+	return state[0]

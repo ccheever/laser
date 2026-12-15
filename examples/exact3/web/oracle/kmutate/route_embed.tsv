@@ -1,0 +1,239 @@
+file	line	class	was	became	result	seconds	source
+route_embed.lsrk	8	1	>	>=	refused	1	if text.len>dst.len-pos: return -1
+route_embed.lsrk	8	1	text.len>dst.len-pos	false	refused	1	if text.len>dst.len-pos: return -1
+route_embed.lsrk	8	1	text.len>dst.len-pos	true	refused	1	if text.len>dst.len-pos: return -1
+route_embed.lsrk	8	2	-	+	refused	1	if text.len>dst.len-pos: return -1
+route_embed.lsrk	8	2	-	+	refused	0	if text.len>dst.len-pos: return -1
+route_embed.lsrk	8	3	1	2	refused	1	if text.len>dst.len-pos: return -1
+route_embed.lsrk	8	3	1	0	refused	1	if text.len>dst.len-pos: return -1
+route_embed.lsrk	9	1	<	<=	refused	0	for i in 0..<text.len:
+route_embed.lsrk	10	2	+	-	refused	1	dst[pos+i]=text[i]
+route_embed.lsrk	11	2	+	-	refused	1	return as_i64(pos+text.len)
+route_embed.lsrk	19	3	0	1	refused	1	var pos: u32=0
+route_embed.lsrk	20	3	0	1	refused	1	var i: u32=0
+route_embed.lsrk	21	1	i<css.len	false	refused	1	while i<css.len:
+route_embed.lsrk	21	1	<	<=	refused	1	while i<css.len:
+route_embed.lsrk	23	3	0	1	refused	1	var step: u32=0
+route_embed.lsrk	24	1	>=	>	refused	1	if rest.len>=9 and rest.eq_at(0, b"html,body"): step=9
+route_embed.lsrk	24	1	rest.len>=9 and rest.eq_at(0, b"html,body")	true	refused	1	if rest.len>=9 and rest.eq_at(0, b"html,body"): step=9
+route_embed.lsrk	24	1	and	or	refused	2	if rest.len>=9 and rest.eq_at(0, b"html,body"): step=9
+route_embed.lsrk	24	1	rest.len>=9 and rest.eq_at(0, b"html,body")	false	refused	1	if rest.len>=9 and rest.eq_at(0, b"html,body"): step=9
+route_embed.lsrk	24	3	9	8	refused	1	if rest.len>=9 and rest.eq_at(0, b"html,body"): step=9
+route_embed.lsrk	24	3	0	1	refused	1	if rest.len>=9 and rest.eq_at(0, b"html,body"): step=9
+route_embed.lsrk	24	3	9	10	refused	1	if rest.len>=9 and rest.eq_at(0, b"html,body"): step=9
+route_embed.lsrk	24	3	9	8	refused	1	if rest.len>=9 and rest.eq_at(0, b"html,body"): step=9
+route_embed.lsrk	24	3	9	10	refused	1	if rest.len>=9 and rest.eq_at(0, b"html,body"): step=9
+route_embed.lsrk	25	1	>=	>	refused	1	if rest.len>=5 and rest.eq_at(0, b":root"): step=5
+route_embed.lsrk	25	1	and	or	refused	1	if rest.len>=5 and rest.eq_at(0, b":root"): step=5
+route_embed.lsrk	25	1	rest.len>=5 and rest.eq_at(0, b":root")	true	refused	1	if rest.len>=5 and rest.eq_at(0, b":root"): step=5
+route_embed.lsrk	25	1	rest.len>=5 and rest.eq_at(0, b":root")	false	refused	1	if rest.len>=5 and rest.eq_at(0, b":root"): step=5
+route_embed.lsrk	25	3	5	6	refused	1	if rest.len>=5 and rest.eq_at(0, b":root"): step=5
+route_embed.lsrk	25	3	0	1	refused	1	if rest.len>=5 and rest.eq_at(0, b":root"): step=5
+route_embed.lsrk	25	3	5	6	refused	1	if rest.len>=5 and rest.eq_at(0, b":root"): step=5
+route_embed.lsrk	25	3	5	4	refused	1	if rest.len>=5 and rest.eq_at(0, b":root"): step=5
+route_embed.lsrk	25	3	5	4	refused	2	if rest.len>=5 and rest.eq_at(0, b":root"): step=5
+route_embed.lsrk	26	1	step!=0	true	refused	1	if step!=0:
+route_embed.lsrk	26	1	step!=0	false	refused	1	if step!=0:
+route_embed.lsrk	26	1	!=	==	refused	2	if step!=0:
+route_embed.lsrk	26	3	0	1	refused	1	if step!=0:
+route_embed.lsrk	28	1	end<0	true	refused	1	if end<0: return -1
+route_embed.lsrk	28	1	end<0	false	refused	1	if end<0: return -1
+route_embed.lsrk	28	1	<	<=	SURVIVED	1	if end<0: return -1
+route_embed.lsrk	28	2	-	+	refused	0	if end<0: return -1
+route_embed.lsrk	28	3	1	2	refused	1	if end<0: return -1
+route_embed.lsrk	28	3	1	0	refused	1	if end<0: return -1
+route_embed.lsrk	28	3	0	1	SURVIVED	1	if end<0: return -1
+route_embed.lsrk	32	1	rest.len>media.len and rest.eq_at(0, media)	true	refused	1	if rest.len>media.len and rest.eq_at(0, media):
+route_embed.lsrk	32	1	rest.len>media.len and rest.eq_at(0, media)	false	refused	1	if rest.len>media.len and rest.eq_at(0, media):
+route_embed.lsrk	32	1	and	or	refused	2	if rest.len>media.len and rest.eq_at(0, media):
+route_embed.lsrk	32	1	>	>=	refused	2	if rest.len>media.len and rest.eq_at(0, media):
+route_embed.lsrk	32	3	0	1	refused	1	if rest.len>media.len and rest.eq_at(0, media):
+route_embed.lsrk	34	1	suffix[0]==58 or (suffix.len>=9 and suffix.eq_at(0, b"html,body"))	false	refused	1	if suffix[0]==58 or (suffix.len>=9 and suffix.eq_at(0, b"html,body")):
+route_embed.lsrk	34	1	and	or	refused	1	if suffix[0]==58 or (suffix.len>=9 and suffix.eq_at(0, b"html,body")):
+route_embed.lsrk	34	1	>=	>	refused	1	if suffix[0]==58 or (suffix.len>=9 and suffix.eq_at(0, b"html,body")):
+route_embed.lsrk	34	1	==	!=	refused	1	if suffix[0]==58 or (suffix.len>=9 and suffix.eq_at(0, b"html,body")):
+route_embed.lsrk	34	1	suffix[0]==58 or (suffix.len>=9 and suffix.eq_at(0, b"html,body"))	true	refused	1	if suffix[0]==58 or (suffix.len>=9 and suffix.eq_at(0, b"html,body")):
+route_embed.lsrk	34	1	or	and	refused	2	if suffix[0]==58 or (suffix.len>=9 and suffix.eq_at(0, b"html,body")):
+route_embed.lsrk	34	3	9	8	refused	1	if suffix[0]==58 or (suffix.len>=9 and suffix.eq_at(0, b"html,body")):
+route_embed.lsrk	34	3	0	1	refused	1	if suffix[0]==58 or (suffix.len>=9 and suffix.eq_at(0, b"html,body")):
+route_embed.lsrk	34	3	58	59	refused	2	if suffix[0]==58 or (suffix.len>=9 and suffix.eq_at(0, b"html,body")):
+route_embed.lsrk	34	3	9	10	refused	1	if suffix[0]==58 or (suffix.len>=9 and suffix.eq_at(0, b"html,body")):
+route_embed.lsrk	34	3	0	1	refused	1	if suffix[0]==58 or (suffix.len>=9 and suffix.eq_at(0, b"html,body")):
+route_embed.lsrk	34	3	58	57	refused	1	if suffix[0]==58 or (suffix.len>=9 and suffix.eq_at(0, b"html,body")):
+route_embed.lsrk	36	1	end<0	true	refused	1	if end<0: return -1
+route_embed.lsrk	36	1	end<0	false	refused	1	if end<0: return -1
+route_embed.lsrk	36	1	<	<=	SURVIVED	1	if end<0: return -1
+route_embed.lsrk	36	2	-	+	refused	0	if end<0: return -1
+route_embed.lsrk	36	3	0	1	SURVIVED	1	if end<0: return -1
+route_embed.lsrk	36	3	1	0	refused	2	if end<0: return -1
+route_embed.lsrk	36	3	1	2	refused	1	if end<0: return -1
+route_embed.lsrk	40	1	pos>=dst.len	true	refused	1	if pos>=dst.len: return -1
+route_embed.lsrk	40	1	pos>=dst.len	false	refused	1	if pos>=dst.len: return -1
+route_embed.lsrk	40	1	>=	>	refused	1	if pos>=dst.len: return -1
+route_embed.lsrk	40	2	-	+	refused	0	if pos>=dst.len: return -1
+route_embed.lsrk	40	3	1	2	refused	1	if pos>=dst.len: return -1
+route_embed.lsrk	40	3	1	0	refused	1	if pos>=dst.len: return -1
+route_embed.lsrk	42	3	1	2	refused	1	pos+=1
+route_embed.lsrk	42	3	1	0	refused	1	pos+=1
+route_embed.lsrk	43	3	1	2	refused	1	i+=1
+route_embed.lsrk	43	3	1	0	refused	1	i+=1
+route_embed.lsrk	49	1	!=	==	refused	1	if base_validate(css)!=as_u64(css.len): return -2
+route_embed.lsrk	49	1	base_validate(css)!=as_u64(css.len)	true	refused	2	if base_validate(css)!=as_u64(css.len): return -2
+route_embed.lsrk	49	1	base_validate(css)!=as_u64(css.len)	false	refused	1	if base_validate(css)!=as_u64(css.len): return -2
+route_embed.lsrk	49	2	-	+	refused	0	if base_validate(css)!=as_u64(css.len): return -2
+route_embed.lsrk	49	3	2	1	refused	1	if base_validate(css)!=as_u64(css.len): return -2
+route_embed.lsrk	49	3	2	3	refused	2	if base_validate(css)!=as_u64(css.len): return -2
+route_embed.lsrk	50	3	0	1	refused	1	let header=web_embed_put(edit dst:, pos: 0, text: b":host{display:block}")
+route_embed.lsrk	51	1	header<0	false	refused	1	if header<0: return -1
+route_embed.lsrk	51	1	<	<=	SURVIVED	1	if header<0: return -1
+route_embed.lsrk	51	1	header<0	true	refused	1	if header<0: return -1
+route_embed.lsrk	51	2	-	+	refused	0	if header<0: return -1
+route_embed.lsrk	51	3	0	1	SURVIVED	1	if header<0: return -1
+route_embed.lsrk	51	3	1	2	refused	1	if header<0: return -1
+route_embed.lsrk	51	3	1	0	refused	1	if header<0: return -1
+route_embed.lsrk	53	1	body<0	false	refused	1	if body<0: return -1
+route_embed.lsrk	53	1	body<0	true	refused	1	if body<0: return -1
+route_embed.lsrk	53	1	<	<=	refused	2	if body<0: return -1
+route_embed.lsrk	53	2	-	+	refused	0	if body<0: return -1
+route_embed.lsrk	53	3	1	0	refused	1	if body<0: return -1
+route_embed.lsrk	53	3	0	1	refused	1	if body<0: return -1
+route_embed.lsrk	53	3	1	2	refused	1	if body<0: return -1
+route_embed.lsrk	54	2	+	-	refused	2	return header+body
+route_embed.lsrk	59	1	base_validate(app_hash)!=as_u64(app_hash.len) or base_validate(css)!=as_u64(css.len)	true	refused	1	if base_validate(app_hash)!=as_u64(app_hash.len) or base_validate(css)!=as_u64(css.len): return -2
+route_embed.lsrk	59	1	base_validate(app_hash)!=as_u64(app_hash.len) or base_validate(css)!=as_u64(css.len)	false	refused	1	if base_validate(app_hash)!=as_u64(app_hash.len) or base_validate(css)!=as_u64(css.len): return -2
+route_embed.lsrk	59	1	!=	==	refused	2	if base_validate(app_hash)!=as_u64(app_hash.len) or base_validate(css)!=as_u64(css.len): return -2
+route_embed.lsrk	59	1	or	and	refused	2	if base_validate(app_hash)!=as_u64(app_hash.len) or base_validate(css)!=as_u64(css.len): return -2
+route_embed.lsrk	59	1	!=	==	refused	1	if base_validate(app_hash)!=as_u64(app_hash.len) or base_validate(css)!=as_u64(css.len): return -2
+route_embed.lsrk	59	2	-	+	refused	0	if base_validate(app_hash)!=as_u64(app_hash.len) or base_validate(css)!=as_u64(css.len): return -2
+route_embed.lsrk	59	3	2	1	refused	1	if base_validate(app_hash)!=as_u64(app_hash.len) or base_validate(css)!=as_u64(css.len): return -2
+route_embed.lsrk	59	3	2	3	refused	2	if base_validate(app_hash)!=as_u64(app_hash.len) or base_validate(css)!=as_u64(css.len): return -2
+route_embed.lsrk	60	3	0	1	refused	1	let left=web_embed_put(edit dst:, pos: 0, text: b"@scope ([data-exact-app=\"")
+route_embed.lsrk	61	1	<	<=	SURVIVED	1	if left<0: return -1
+route_embed.lsrk	61	1	left<0	false	refused	2	if left<0: return -1
+route_embed.lsrk	61	1	left<0	true	refused	1	if left<0: return -1
+route_embed.lsrk	61	2	-	+	refused	0	if left<0: return -1
+route_embed.lsrk	61	3	1	2	refused	1	if left<0: return -1
+route_embed.lsrk	61	3	1	0	refused	1	if left<0: return -1
+route_embed.lsrk	61	3	0	1	SURVIVED	2	if left<0: return -1
+route_embed.lsrk	63	1	hash_end<0	false	refused	2	if hash_end<0: return -1
+route_embed.lsrk	63	1	<	<=	SURVIVED	1	if hash_end<0: return -1
+route_embed.lsrk	63	1	hash_end<0	true	refused	1	if hash_end<0: return -1
+route_embed.lsrk	63	2	-	+	refused	0	if hash_end<0: return -1
+route_embed.lsrk	63	3	1	0	refused	1	if hash_end<0: return -1
+route_embed.lsrk	63	3	1	2	refused	1	if hash_end<0: return -1
+route_embed.lsrk	63	3	0	1	SURVIVED	1	if hash_end<0: return -1
+route_embed.lsrk	65	1	head<0	false	refused	2	if head<0: return -1
+route_embed.lsrk	65	1	<	<=	SURVIVED	1	if head<0: return -1
+route_embed.lsrk	65	1	head<0	true	refused	2	if head<0: return -1
+route_embed.lsrk	65	2	-	+	refused	0	if head<0: return -1
+route_embed.lsrk	65	3	1	0	refused	1	if head<0: return -1
+route_embed.lsrk	65	3	0	1	SURVIVED	2	if head<0: return -1
+route_embed.lsrk	65	3	1	2	refused	1	if head<0: return -1
+route_embed.lsrk	67	1	<	<=	refused	1	if body<0: return -1
+route_embed.lsrk	67	1	body<0	false	refused	1	if body<0: return -1
+route_embed.lsrk	67	1	body<0	true	refused	2	if body<0: return -1
+route_embed.lsrk	67	2	-	+	refused	0	if body<0: return -1
+route_embed.lsrk	67	3	1	2	refused	1	if body<0: return -1
+route_embed.lsrk	67	3	0	1	refused	1	if body<0: return -1
+route_embed.lsrk	67	3	1	0	refused	1	if body<0: return -1
+route_embed.lsrk	68	2	+	-	refused	2	return web_embed_put(edit dst:, pos: as_u32(head+body), text: b"}")
+route_embed.lsrk	73	3	0	1	refused	1	let mode=WebHistoryMode(tag: 0)
+route_embed.lsrk	77	3	1	2	refused	1	return WebEmbedBuild(history: 1, custom_element: 0)
+route_embed.lsrk	77	3	1	0	refused	2	return WebEmbedBuild(history: 1, custom_element: 0)
+route_embed.lsrk	77	3	0	1	refused	1	return WebEmbedBuild(history: 1, custom_element: 0)
+route_embed.lsrk	82	2	<<	>>	SURVIVED	1	return (as_u64(options.custom_element)<<32)|as_u64(options.history)
+route_embed.lsrk	82	2	|	&	refused	1	return (as_u64(options.custom_element)<<32)|as_u64(options.history)
+route_embed.lsrk	82	3	32	33	SURVIVED	1	return (as_u64(options.custom_element)<<32)|as_u64(options.history)
+route_embed.lsrk	82	3	32	31	SURVIVED	1	return (as_u64(options.custom_element)<<32)|as_u64(options.history)
+route_embed.lsrk	93	3	0	1	refused	1	let start=web_embed_put(edit dst:, pos: 0, text: left)
+route_embed.lsrk	94	1	<	<=	SURVIVED	1	if start<0: return -1
+route_embed.lsrk	94	1	start<0	false	refused	2	if start<0: return -1
+route_embed.lsrk	94	1	start<0	true	refused	1	if start<0: return -1
+route_embed.lsrk	94	2	-	+	refused	0	if start<0: return -1
+route_embed.lsrk	94	3	1	2	refused	1	if start<0: return -1
+route_embed.lsrk	94	3	0	1	SURVIVED	1	if start<0: return -1
+route_embed.lsrk	94	3	1	0	refused	1	if start<0: return -1
+route_embed.lsrk	96	1	count<0	false	refused	1	if count<0: return count
+route_embed.lsrk	96	1	<	<=	SURVIVED	1	if count<0: return count
+route_embed.lsrk	96	1	count<0	true	refused	1	if count<0: return count
+route_embed.lsrk	96	3	0	1	SURVIVED	1	if count<0: return count
+route_embed.lsrk	97	2	+	-	refused	1	return web_embed_put(edit dst:, pos: as_u32(start+count), text: right)
+route_embed.lsrk	102	1	mode>2	false	refused	1	if mode>2: return -3
+route_embed.lsrk	102	1	>	>=	refused	1	if mode>2: return -3
+route_embed.lsrk	102	1	mode>2	true	refused	1	if mode>2: return -3
+route_embed.lsrk	102	2	-	+	refused	0	if mode>2: return -3
+route_embed.lsrk	102	3	2	1	refused	1	if mode>2: return -3
+route_embed.lsrk	102	3	3	4	refused	1	if mode>2: return -3
+route_embed.lsrk	102	3	2	3	refused	1	if mode>2: return -3
+route_embed.lsrk	102	3	3	2	refused	1	if mode>2: return -3
+route_embed.lsrk	103	1	base_validate(initial_url)!=as_u64(initial_url.len)	true	refused	1	if base_validate(initial_url)!=as_u64(initial_url.len): return -2
+route_embed.lsrk	103	1	base_validate(initial_url)!=as_u64(initial_url.len)	false	refused	2	if base_validate(initial_url)!=as_u64(initial_url.len): return -2
+route_embed.lsrk	103	1	!=	==	refused	2	if base_validate(initial_url)!=as_u64(initial_url.len): return -2
+route_embed.lsrk	103	2	-	+	refused	0	if base_validate(initial_url)!=as_u64(initial_url.len): return -2
+route_embed.lsrk	103	3	2	1	refused	2	if base_validate(initial_url)!=as_u64(initial_url.len): return -2
+route_embed.lsrk	103	3	2	3	refused	1	if base_validate(initial_url)!=as_u64(initial_url.len): return -2
+route_embed.lsrk	104	1	==	!=	refused	1	if mode==0: return 0
+route_embed.lsrk	104	1	mode==0	false	refused	2	if mode==0: return 0
+route_embed.lsrk	104	1	mode==0	true	refused	2	if mode==0: return 0
+route_embed.lsrk	104	3	0	1	refused	1	if mode==0: return 0
+route_embed.lsrk	104	3	0	1	refused	2	if mode==0: return 0
+route_embed.lsrk	105	1	mode==1	true	refused	1	if mode==1:
+route_embed.lsrk	105	1	mode==1	false	refused	1	if mode==1:
+route_embed.lsrk	105	1	==	!=	refused	2	if mode==1:
+route_embed.lsrk	105	3	1	0	refused	1	if mode==1:
+route_embed.lsrk	105	3	1	2	refused	1	if mode==1:
+route_embed.lsrk	115	3	0	1	refused	1	var need: u64=0
+route_embed.lsrk	116	1	==	!=	refused	1	if kind==1:
+route_embed.lsrk	116	1	kind==1	true	refused	2	if kind==1:
+route_embed.lsrk	116	1	kind==1	false	refused	1	if kind==1:
+route_embed.lsrk	116	3	1	2	refused	1	if kind==1:
+route_embed.lsrk	116	3	1	0	refused	1	if kind==1:
+route_embed.lsrk	117	2	+	-	refused	1	need=as_u64(WEB_MEMORY_START.len+WEB_MEMORY_END.len)+2+size*6
+route_embed.lsrk	117	2	+	-	refused	1	need=as_u64(WEB_MEMORY_START.len+WEB_MEMORY_END.len)+2+size*6
+route_embed.lsrk	117	2	+	-	refused	1	need=as_u64(WEB_MEMORY_START.len+WEB_MEMORY_END.len)+2+size*6
+route_embed.lsrk	117	3	6	5	refused	1	need=as_u64(WEB_MEMORY_START.len+WEB_MEMORY_END.len)+2+size*6
+route_embed.lsrk	117	3	2	3	refused	1	need=as_u64(WEB_MEMORY_START.len+WEB_MEMORY_END.len)+2+size*6
+route_embed.lsrk	117	3	2	1	refused	1	need=as_u64(WEB_MEMORY_START.len+WEB_MEMORY_END.len)+2+size*6
+route_embed.lsrk	117	3	6	7	refused	1	need=as_u64(WEB_MEMORY_START.len+WEB_MEMORY_END.len)+2+size*6
+route_embed.lsrk	118	1	==	!=	refused	1	if kind==2:
+route_embed.lsrk	118	1	kind==2	true	refused	2	if kind==2:
+route_embed.lsrk	118	1	kind==2	false	refused	2	if kind==2:
+route_embed.lsrk	118	3	2	1	refused	1	if kind==2:
+route_embed.lsrk	118	3	2	3	refused	1	if kind==2:
+route_embed.lsrk	119	2	+	-	refused	1	need=as_u64(WEB_HASH_START.len+WEB_HASH_END.len)+2+size*6
+route_embed.lsrk	119	2	+	-	refused	1	need=as_u64(WEB_HASH_START.len+WEB_HASH_END.len)+2+size*6
+route_embed.lsrk	119	2	+	-	refused	1	need=as_u64(WEB_HASH_START.len+WEB_HASH_END.len)+2+size*6
+route_embed.lsrk	119	3	2	1	refused	1	need=as_u64(WEB_HASH_START.len+WEB_HASH_END.len)+2+size*6
+route_embed.lsrk	119	3	2	3	refused	1	need=as_u64(WEB_HASH_START.len+WEB_HASH_END.len)+2+size*6
+route_embed.lsrk	119	3	6	5	refused	1	need=as_u64(WEB_HASH_START.len+WEB_HASH_END.len)+2+size*6
+route_embed.lsrk	119	3	6	7	refused	1	need=as_u64(WEB_HASH_START.len+WEB_HASH_END.len)+2+size*6
+route_embed.lsrk	120	1	kind==3	true	refused	1	if kind==3: need=20+size+size/4
+route_embed.lsrk	120	1	kind==3	false	refused	2	if kind==3: need=20+size+size/4
+route_embed.lsrk	120	1	==	!=	refused	1	if kind==3: need=20+size+size/4
+route_embed.lsrk	120	2	+	-	refused	1	if kind==3: need=20+size+size/4
+route_embed.lsrk	120	2	+	-	refused	2	if kind==3: need=20+size+size/4
+route_embed.lsrk	120	3	4	5	refused	1	if kind==3: need=20+size+size/4
+route_embed.lsrk	120	3	3	2	refused	1	if kind==3: need=20+size+size/4
+route_embed.lsrk	120	3	3	4	refused	1	if kind==3: need=20+size+size/4
+route_embed.lsrk	120	3	4	3	refused	1	if kind==3: need=20+size+size/4
+route_embed.lsrk	120	3	20	19	refused	1	if kind==3: need=20+size+size/4
+route_embed.lsrk	120	3	20	21	refused	1	if kind==3: need=20+size+size/4
+route_embed.lsrk	121	1	kind==4	false	refused	1	if kind==4: need=52+as_u64(hash_len)+size+size/4
+route_embed.lsrk	121	1	kind==4	true	refused	1	if kind==4: need=52+as_u64(hash_len)+size+size/4
+route_embed.lsrk	121	1	==	!=	refused	1	if kind==4: need=52+as_u64(hash_len)+size+size/4
+route_embed.lsrk	121	2	+	-	refused	1	if kind==4: need=52+as_u64(hash_len)+size+size/4
+route_embed.lsrk	121	2	+	-	refused	1	if kind==4: need=52+as_u64(hash_len)+size+size/4
+route_embed.lsrk	121	2	+	-	refused	1	if kind==4: need=52+as_u64(hash_len)+size+size/4
+route_embed.lsrk	121	3	52	51	refused	1	if kind==4: need=52+as_u64(hash_len)+size+size/4
+route_embed.lsrk	121	3	4	3	refused	1	if kind==4: need=52+as_u64(hash_len)+size+size/4
+route_embed.lsrk	121	3	52	53	refused	1	if kind==4: need=52+as_u64(hash_len)+size+size/4
+route_embed.lsrk	121	3	4	5	refused	1	if kind==4: need=52+as_u64(hash_len)+size+size/4
+route_embed.lsrk	121	3	4	3	refused	1	if kind==4: need=52+as_u64(hash_len)+size+size/4
+route_embed.lsrk	121	3	4	5	refused	1	if kind==4: need=52+as_u64(hash_len)+size+size/4
+route_embed.lsrk	122	1	>	>=	SURVIVED	1	if need>4294967295: return 4294967295
+route_embed.lsrk	122	1	need>4294967295	false	refused	2	if need>4294967295: return 4294967295
+route_embed.lsrk	122	1	need>4294967295	true	refused	1	if need>4294967295: return 4294967295
+route_embed.lsrk	122	3	4294967295	4294967294	refused	1	if need>4294967295: return 4294967295
+route_embed.lsrk	122	3	4294967295	4294967296	refused	0	if need>4294967295: return 4294967295
+route_embed.lsrk	122	3	4294967295	4294967294	SURVIVED	1	if need>4294967295: return 4294967295
+route_embed.lsrk	122	3	4294967295	4294967296	refused	1	if need>4294967295: return 4294967295

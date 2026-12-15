@@ -1,0 +1,141 @@
+const GC_PHASE_ZERO: u32=0
+
+fn gc_phase_from_bits(bits: u32, edit phase: GcPhase) -> bool:
+	return gc_checked_phase(bits:, edit phase:)
+
+fn gc_phase_bits(phase: GcPhase) -> u32:
+	return phase.bits
+
+fn gc_phase_as_f32(phase: GcPhase) -> f32:
+	let scale: f32=65536.0
+	return gc_sampling_f32(phase.bits)/scale
+
+fn gc_looks_curve_tag(curve: GcCurve) -> u32:
+	match curve:
+		GcCurve.Linear: return 0
+		GcCurve.EaseIn: return 1
+		GcCurve.EaseOut: return 2
+		GcCurve.EaseInOut: return 3
+		GcCurve.Step: return 4
+
+fn gc_curve_ease(curve: GcCurve, t: f32) -> f32:
+	return gc_sampling_exact_track_ease(curve: gc_looks_curve_tag(curve), t:)
+
+sum GcTrackFault:
+	None
+	FloatBoundary
+	ZeroDurationValue
+	NonFiniteTarget
+
+record GcTrack:
+	value: f32
+	target: f32
+	start: u64
+	phase: GcPhase
+	ticks: u32
+	curve: GcCurve
+
+record GcLooksDeadline:
+	finite: bool
+	tick: u64
+
+fn gc_track_constant(value: f32) -> GcTrack:
+	return GcTrack(value:, target: value, start: 0, phase: GcPhase(bits: GC_PHASE_ZERO), ticks: 0, curve: GcCurve.Linear)
+
+@export_abi
+pub fn gc_looks_deadline(start: u64, ticks, bits: u32) -> GcLooksDeadline:
+	var delta=as_u64(ticks)
+	if bits!=0: delta=delta+1
+	if delta>18446744073709551615-start: return GcLooksDeadline(finite: false, tick: 18446744073709551615)
+	return GcLooksDeadline(finite: true, tick: start+delta)
+
+fn gc_track_deadline(t: GcTrack) -> GcLooksDeadline:
+	return gc_looks_deadline(start: t.start, ticks: t.ticks, bits: t.phase.bits)
+
+fn gc_track_ends(t: GcTrack) -> u64:
+	let d=gc_track_deadline(t)
+	return d.tick
+
+fn gc_track_value_is_finite(value: f32) -> bool:
+	return (f32_to_bits(value)&2139095040)!=2139095040
+
+// 0 accepts, 1 rejects duration, 2 rejects a nonfinite field.
+@export_abi
+pub fn gc_looks_retarget_check(ticks: u32, finite: bool, fault: u32) -> u32:
+	if ticks==0: return 1
+	if not finite and fault!=3: return 2
+	return 0
+
+@export_abi
+pub fn gc_looks_fraction(start, tick: u64, bits, ticks, curve: u32, phase: f32, precise: bool, fault: u32) -> f32:
+	let fraction=gc_sampling_exact_track_fraction(tick_lo: as_u32(tick&4294967295), tick_hi: as_u32(tick>>32), phase:, start_lo: as_u32(start&4294967295), start_hi: as_u32(start>>32), start_phase: bits, ticks:, curve:, full: precise)
+	if fault==0 or tick<start: return fraction
+	let whole=tick-start
+	if whole>4294967295: return fraction
+	let scale: f32=65536.0
+	if whole==0 and gc_sampling_u32(phase*scale)<bits: return fraction
+	if fault==2 and ticks==0: return 0.0
+	if fault==1 and gc_sampling_f32(as_u32(whole))+phase-gc_sampling_f32(bits)/scale>=gc_sampling_f32(ticks): return 1.0
+	return fraction
+
+fn gc_looks_sample(t: GcTrack, tick: u64, phase: f32, precise: bool, fault: u32) -> f32:
+	let tag=gc_looks_curve_tag(t.curve)
+	let request=gc_looks_sample_request(start: t.start, tick:, bits: t.phase.bits, ticks: t.ticks, curve: tag, phase:, precise:, fault:)
+	return f32_from_bits(gc_looks_sample_field(kind: GcLooksTrackField.Scalar, value: f32_to_bits(t.value), goal: f32_to_bits(t.target), request:))
+
+fn gc_track_at(t: GcTrack, tick: u64, phase: f32) -> f32:
+	return gc_looks_sample(t:, tick:, phase:, precise: false, fault: 0)
+
+fn gc_track_at_fraction(t: GcTrack, tick: u64, fraction: f32) -> f32:
+	return gc_looks_sample(t:, tick:, phase: fraction, precise: true, fault: 0)
+
+fn gc_track_at_seeded(t: GcTrack, tick: u64, phase: f32, fault: u32) -> f32:
+	return gc_looks_sample(t:, tick:, phase:, precise: false, fault:)
+
+fn gc_track_retarget_seeded(edit t: GcTrack, now: u64, phase: GcPhase, target: f32, ticks, fault: u32) -> u32:
+	let code=gc_looks_retarget_check(ticks:, finite: gc_track_value_is_finite(target), fault:)
+	if code!=0: return code
+	let value=gc_track_at(t:, tick: now, phase: gc_phase_as_f32(phase))
+	t=GcTrack(value:, target:, start: now, phase:, ticks:, curve: t.curve)
+	return 0
+
+fn gc_track_retarget(edit t: GcTrack, now: u64, phase: GcPhase, target: f32, ticks: u32) -> u32:
+	return gc_track_retarget_seeded(edit t:, now:, phase:, target:, ticks:, fault: 0)
+
+// Track<T> selects the endpoint before calling any implementation of Lerp.
+// The interior request carries the eased factor, including exact zero or one.
+record GcLooksSample:
+	action: u32
+	weight: u32
+
+@export_abi
+pub fn gc_looks_sample_request(start, tick: u64, bits, ticks, curve: u32, phase: f32, precise: bool, fault: u32) -> GcLooksSample:
+	// The debug seed adds two 16-bit fixed point quantities as u64.
+	// Above 2^48 - 2^32 every f32 is integral. Converting before the
+	// addition preserves the exact crossing, even one tick from it.
+	// With no elapsed tick the saturated cast alone cannot overflow.
+	if fault!=4 and tick>start:
+		let whole=tick-start
+		let limit: f64=281474976710656.0
+		if whole<=4294967295 and f32_to_f64(phase)+u32_to_f64(as_u32(whole))>=limit:
+			return GcLooksSample(action: 3, weight: 0)
+	let fraction=gc_looks_fraction(start:, tick:, bits:, ticks:, curve:, phase:, precise:, fault:)
+	let zero: f32=0.0
+	let one: f32=1.0
+	if fraction<=zero: return GcLooksSample(action: 0, weight: 0)
+	if fraction>=one: return GcLooksSample(action: 1, weight: 0)
+	return GcLooksSample(action: 2, weight: f32_to_bits(gc_sampling_exact_track_ease(curve:, t: fraction)))
+
+// A scalar field is one float word or four packed byte channels. Arrays
+// and vectors repeat this dispatch for the fields of the declaration.
+sum GcLooksTrackField:
+	Scalar
+	Colour
+
+fn gc_looks_sample_field(kind: GcLooksTrackField, value, goal: u32, request: GcLooksSample) -> u32:
+	if request.action==0: return value
+	if request.action==1: return goal
+	let t=f32_from_bits(request.weight)
+	match kind:
+		GcLooksTrackField.Scalar: return f32_to_bits(gc_sampling_exact_lerp(a: f32_from_bits(value), b: f32_from_bits(goal), t:))
+		GcLooksTrackField.Colour: return gc_sampling_exact_colour(a: value, b: goal, t:)

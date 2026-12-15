@@ -1,0 +1,1107 @@
+{
+  "commands": [
+    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native oracle/collect.rs --out-dir $TMPDIR/collector",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/collector/liblb_native.rlib -L dependency=$TMPDIR/collector\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/collector/liblb_native.rlib -L dependency=$TMPDIR/collector\" cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "laser test $TMPDIR/geometry/lines_replay.lsrk --json",
+    "laser build $TMPDIR/release.lsrk --target=wasm32 --release --lean -o $TMPDIR/release.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/release.wasm $TMPDIR/release.bin lines 32",
+    "laser build $TMPDIR/forced.lsrk --target=wasm32 --release --lean --force-all-checks -o $TMPDIR/forced.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/forced.wasm $TMPDIR/forced.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
+    "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin lines 32",
+    "laser build $TMPDIR/combined.lsrk --release --lean --owner LbBands --emit-abi $TMPDIR/combined --static-lib $TMPDIR/libcombined.a --json",
+    "rustc --version",
+    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/75c4aa75d9526f59",
+    "python3 oracle/workspace.py parity",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test column_edits --test column_fresh --test column_work --test fragmentation -- --nocapture --test-threads=1)",
+    "laser test $TMPDIR/geometry/cold.lsrk --json",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --lib -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test block_and_ifc inline_pieces_commit_together_and_reflow_in_line_order -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test block_and_ifc inline_pieces_commit_together_and_reflow_in_line_order -- --nocapture --test-threads=1)",
+    "python3 oracle/workspace.py parity",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test block_and_ifc inline_pieces_commit_together_and_reflow_in_line_order -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test block_and_ifc inline_pieces_commit_together_and_reflow_in_line_order -- --nocapture --test-threads=1)"
+  ],
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rung1": {
+    "lean": {
+      "approved": 11375,
+      "total": 19784
+    },
+    "production": {
+      "alignment": [
+        "alignment/alignment.lsrk",
+        "alignment/scroll.lsrk",
+        "alignment/wire.lsrk"
+      ],
+      "bands": [
+        "bands/edges.lsrk",
+        "bands/project.lsrk",
+        "bands/tree.lsrk",
+        "bands/index.lsrk"
+      ],
+      "flow": [
+        "flow/align.lsrk",
+        "flow/turn.lsrk",
+        "flow/child.lsrk",
+        "flow/answer.lsrk",
+        "flow/relative.lsrk"
+      ],
+      "geometry": [
+        "geometry/logical.lsrk",
+        "geometry/geometry.lsrk",
+        "geometry/resolution.lsrk",
+        "geometry/metrics.lsrk",
+        "geometry/style_input.lsrk",
+        "geometry/trim.lsrk",
+        "geometry/vertical.lsrk",
+        "geometry/intrinsics.lsrk",
+        "geometry/empty.lsrk"
+      ],
+      "inline": [
+        "inline/lookahead.lsrk",
+        "inline/paragraph.lsrk",
+        "inline/pass.lsrk",
+        "inline/wire.lsrk"
+      ],
+      "lines": [
+        "lines/placement.lsrk",
+        "lines/columns.lsrk",
+        "lines/pending.lsrk",
+        "lines/output.lsrk",
+        "lines/wire.lsrk"
+      ],
+      "position": [
+        "position/positioned.lsrk",
+        "position/position.lsrk",
+        "position/wire.lsrk"
+      ],
+      "reuse": [
+        "reuse/resume.lsrk",
+        "reuse/simple.lsrk",
+        "reuse/patch.lsrk",
+        "reuse/wire.lsrk",
+        "reuse/absolute.lsrk"
+      ],
+      "shaping": [
+        "shaping/cache.lsrk",
+        "shaping/shaper.lsrk",
+        "shaping/glyphs.lsrk",
+        "shaping/index.lsrk"
+      ]
+    },
+    "sha256": "c3999656515cb1ba40be8f635f3eabb615a70f713e807e84e6d515efe848afd0"
+  },
+  "rung2": {
+    "by_case": {
+      "a_column_fit_content_probe_admits_shrinkage_without_losing_text_minima": 55,
+      "a_failed_long_line_reshape_yields_without_losing_the_line": 103359,
+      "a_forwarded_static_rectangle_bounds_the_offer_in_every_containing_block": 165,
+      "a_paragraph_across_a_boundary_is_cut_again": 83,
+      "a_parent_ends_at_a_last_cleared_empty_block_after_a_line_beside_a_float": 16,
+      "a_raised_span_raises_its_text_once": 25,
+      "a_relatively_positioned_inline_leaf_moves_after_line_layout": 40,
+      "a_short_line_scrolls_to_the_font_content_edge": 23,
+      "a_text_style_edit_keeps_an_inline_leaf_atomic_until_it_is_reposted": 43,
+      "a_zero_width_paragraph_beside_a_float_finishes_with_shapes_on_and_off": 28,
+      "an_inline_box_uses_the_same_relative_percentage_basis_as_a_block": 13,
+      "an_overlong_line_starts_at_the_logical_start_edge": 37,
+      "asynchronous_line_reshape_matches_host_pipeline": 62,
+      "block_flow_without_inline_refuses_a_paragraph_by_name": 18,
+      "block_flow_without_places_refuses_a_positioned_box_before_text_by_name": 45,
+      "block_ratio_contribution_grows_to_min_content_once": 70,
+      "cancellation_during_shaping_keeps_publication": 37,
+      "clipped_line_overflow_stays_inside_the_grid_item": 19,
+      "column_flex_cross_size_fits_descendant_text": 27,
+      "contents_text_enters_the_parent_paragraph": 52,
+      "default_deny_excludes_inline_boxes_floats_positioned_and_atomics_from_cache": 437,
+      "edited_columns_equal_fresh_columns": 1311,
+      "endings::a_paragraph_posts_all_its_missing_runs_together": 83,
+      "endings::a_tab_posts_its_space_measurement_with_the_paragraph": 20,
+      "endings::lines_of_several_chunks_are_published_as_one_list": 7204,
+      "every_generated_inline_edit_equals_a_fresh_layout": 770,
+      "fixed_block_size_keeps_visible_line_overflow": 15,
+      "flexed_ratio_cross_uses_the_existing_child_questions": 21,
+      "float_offset_retry_after_negative_margin_matches_fresh": 135,
+      "generated_edits_equal_fresh_layouts": 7982,
+      "grid_auto_inline_size_fits_content_before_self_alignment": 45,
+      "inline_edges_atomic_baseline_and_async_advances": 27,
+      "inline_pieces_commit_together_and_reflow_in_line_order": 74,
+      "intrinsic_flex_item_bounds_use_the_existing_item_visits": 24,
+      "intrinsic_grid_width_includes_a_stretched_ratio_item": 17,
+      "intrinsic_measure_and_final_text_leaf": 40,
+      "invalid_shapes_produce_an_estimate_and_are_requested_again": 14,
+      "line_clamp::a_clamp_below_a_wrapper_is_refused_fresh_and_after_an_edit": 79,
+      "line_clamp::a_deeply_nested_clamp_is_refused_without_reaching_the_native_stack": 256,
+      "line_clamp::a_long_clamped_run_is_searched_a_batch_a_poll": 240004,
+      "line_clamp::clamped_line_work_is_bounded_by_the_lines_changed": 91,
+      "line_clamp::edited_clamped_layouts_equal_fresh_layouts": 554,
+      "line_output::line_transfers": 7990,
+      "line_output::tests::a_call_publishes_a_bounded_part_whatever_its_budget": 7196,
+      "line_overflow_has_constant_work_per_published_line": 774,
+      "linked_shape_and_balance_policies_run_in_registry": 89,
+      "new_bfc_scans_until_its_specified_minimum_fits": 18,
+      "next_float_edge_and_multiline_atomic_placement": 39,
+      "no_process_state_and_interleaved_sessions": 183,
+      "percentage_and_calc_vertical_alignment_resolve_against_the_line_height": 39,
+      "place_seed::a_look_ahead_through_contents_elements_is_made_once_a_run": 50546,
+      "place_seed::placing_positioned_boxes_on_a_line_reads_each_sibling_and_atomic_once": 1965,
+      "plain_single_style_resize_hits_prepared_core_cache_and_matches_fresh_layout": 468,
+      "positioned_descendants_choose_containing_block": 17,
+      "preferred_flex_main_size_does_not_set_the_content_minimum": 14,
+      "receipt_edits_moves_removals_and_cached_return": 42,
+      "scroll_overflow_visits_each_emitted_line_once": 1353,
+      "single_pass_inline_intrinsics_match_under_step_budget": 87,
+      "the_bidi_edit_splits_one_span_into_two_pieces_on_a_line": 185,
+      "the_same_block_flex_and_grid_documents_have_identical_fragments_and_charges": 141,
+      "the_standard_clamp_commits_only_the_requested_lines": 778,
+      "unavailable_shape_is_provisional_then_replaced": 20
+    },
+    "distinct": 419435,
+    "forced": {
+      "approved": 1183,
+      "matched": 419435,
+      "residual": 429,
+      "size": 70506
+    },
+    "metrics": {
+      "distinct": 33,
+      "inputs": {
+        "a_block_beside_a_tall_float_is_cut_again": 14,
+        "a_cancelled_layout_leaves_a_record_the_next_layout_can_trust": 201,
+        "a_divisible_child_that_grows_is_cut_again": 6,
+        "a_float_across_a_boundary_is_cut_again": 29,
+        "a_zero_height_box_after_a_margin_has_one_piece": 3,
+        "an_edit_cuts_only_the_columns_it_changes": 1824,
+        "block_flow_lays_out_column_content_unbroken_and_refuses_a_bounded_offer": 3,
+        "one_track_bounds_a_whole_row_of_overflow_columns": 222,
+        "sequential_column_work_counts_passes_and_exposes_edit_reflow": 152
+      },
+      "replay": {
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    "mutations": {
+      "atomic part": {
+        "after": "d[4+j]=at-nr-1",
+        "before": "d[4+j]=at-nr-2",
+        "refused": true
+      },
+      "atomic phase": {
+        "after": "if atomic!=0:",
+        "before": "if atomic==0:",
+        "refused": true
+      },
+      "base": {
+        "after": "d[2]=0",
+        "before": "d[2]=as_u32(baseline)",
+        "refused": true
+      },
+      "bidi generation": {
+        "after": "and t[p+2]!=generation",
+        "before": "and t[p+2]==generation",
+        "refused": true
+      },
+      "box": {
+        "after": "if tab and not boxes:",
+        "before": "if not tab and not boxes:",
+        "refused": true
+      },
+      "chunk": {
+        "after": "LB_LINE_CHUNK: u32=255",
+        "before": "LB_LINE_CHUNK: u32=256",
+        "refused": true
+      },
+      "cursor": {
+        "after": "n: end,count: 127",
+        "before": "n: end,count: 128",
+        "refused": true
+      },
+      "cut baseline": {
+        "after": "d[6]=0",
+        "before": "d[6]=as_u32(lu_add(a: at,b: lb_line_i(r:,i: 5)))",
+        "refused": true
+      },
+      "cut lower": {
+        "after": "if y>lb_line_i",
+        "before": "if y>=lb_line_i",
+        "refused": true
+      },
+      "cut upper": {
+        "after": "and y<=lb_line_i",
+        "before": "and y<lb_line_i",
+        "refused": true
+      },
+      "font rounding": {
+        "after": "mode: LU_CEIL)",
+        "before": "mode: LU_FLOOR)",
+        "refused": true
+      },
+      "gather": {
+        "after": "phase==3 and la_budget_charge",
+        "before": "phase==2 and la_budget_charge",
+        "refused": true
+      },
+      "glyph batch": {
+        "after": "n: glyphs,count: 127",
+        "before": "n: glyphs,count: 128",
+        "refused": true
+      },
+      "glyph hash": {
+        "after": "face: data[k+3],source:",
+        "before": "face: data[k+2],source:",
+        "refused": true
+      },
+      "glyph offset": {
+        "after": "d[0]=0",
+        "before": "d[0]=as_u32(lb_line_plus(a: lb_line_i(r:,i: 1),b: lb_line_i(r:,i: 4),c: lb_line_i(r:,i: 8)))",
+        "refused": true
+      },
+      "hash boundary": {
+        "after": "if remaining>=left:",
+        "before": "if remaining>left:",
+        "refused": true
+      },
+      "hash work": {
+        "after": "LB_LINE_PARTS: u32=255",
+        "before": "LB_LINE_PARTS: u32=256",
+        "refused": true
+      },
+      "inline point": {
+        "after": "dst[2]=lb_line_w(r: row,i: 7)",
+        "before": "dst[2]=lb_line_w(r: row,i: 7)+1",
+        "refused": true
+      },
+      "phantom": {
+        "after": "only or lb_line_w(r:,i: 4)==0",
+        "before": "only or lb_line_w(r:,i: 4)!=0",
+        "refused": true
+      },
+      "piece extent": {
+        "after": "if empty and not placeholder",
+        "before": "if not empty and not placeholder",
+        "refused": true
+      },
+      "piece width": {
+        "after": "d[14]=0",
+        "before": "d[14]=as_u32(width)",
+        "refused": true
+      },
+      "placed atomic": {
+        "after": "if places[mid]<=inline:",
+        "before": "if places[mid]<inline:",
+        "refused": true
+      },
+      "range": {
+        "after": "a: 0,b: y)",
+        "before": "a: lb_line_i(r:,i: 5),b: y)",
+        "refused": true
+      },
+      "range part": {
+        "after": "d[2+j]=at",
+        "before": "d[2+j]=at-1",
+        "refused": true
+      },
+      "record hash": {
+        "after": "i in 4..<8: h=la_line_word(h:, x: data[i])",
+        "before": "i in 4..<9: h=la_line_word(h:, x: data[i])",
+        "refused": true
+      },
+      "retire": {
+        "after": "if lookup==0: d[2]=1",
+        "before": "if lookup!=0: d[2]=1",
+        "refused": true
+      },
+      "scan": {
+        "after": "pos: scanned,n:,count: 31",
+        "before": "pos: scanned,n:,count: 32",
+        "refused": true
+      },
+      "scroll": {
+        "after": "d[3]=0",
+        "before": "d[3]=as_u32(lu_sub(a: end,b: start))",
+        "refused": true
+      },
+      "shift atomic": {
+        "after": "if coordinate>=glyphs+ranges:",
+        "before": "if coordinate>glyphs+ranges:",
+        "refused": true
+      },
+      "shift cursor": {
+        "after": "if coordinate!=n:",
+        "before": "if coordinate==n:",
+        "refused": true
+      },
+      "shift range": {
+        "after": "if coordinate>=glyphs:",
+        "before": "if coordinate>glyphs:",
+        "refused": true
+      }
+    },
+    "observed": 435364,
+    "operations": {
+      "0": 21485,
+      "1": 308,
+      "2": 4,
+      "3": 6941,
+      "4": 446,
+      "5": 2567,
+      "6": 141521,
+      "7": 702,
+      "8": 365,
+      "9": 21061,
+      "10": 81526,
+      "11": 20000,
+      "16": 18,
+      "18": 179,
+      "19": 1,
+      "20": 21237,
+      "21": 18948,
+      "22": 148,
+      "23": 1,
+      "24": 148,
+      "25": 300,
+      "27": 3,
+      "28": 81526
+    },
+    "recorded_suite": {
+      "calls": {},
+      "failed": 0,
+      "ignored": 21,
+      "passed": 193
+    },
+    "release": {
+      "approved": 1183,
+      "matched": 419435,
+      "residual": 429,
+      "size": 69460
+    },
+    "sha256": "e6448d032c2ca0f6d12dfd3f3986a9efd882438340bca208b6152c2321f826c0",
+    "three_arms": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failed": 0,
+      "passed": 1167
+    }
+  },
+  "rung3": {
+    "block": {
+      "calls": {
+        "add": 17215,
+        "edges": 4837,
+        "free": 44932,
+        "next_bottom": 7008
+      },
+      "crossings": {
+        "drive": 5562593,
+        "lb_new_metrics": 202814
+      },
+      "failed": 0,
+      "ignored": 21,
+      "passed": 192
+    },
+    "bypasses": {
+      "find": {
+        "false": 91,
+        "true": 0
+      },
+      "finish": {
+        "false": 15943354524142831377,
+        "true": 0
+      },
+      "hash": {
+        "false": 15943354524142831377,
+        "true": 12161962213042174405
+      },
+      "line": {
+        "false": 67,
+        "true": 0
+      },
+      "piece": {
+        "false": 1,
+        "true": 0
+      },
+      "put": {
+        "false": 91,
+        "true": 0
+      }
+    },
+    "cases": {
+      "a_block_beside_a_tall_float_is_cut_again": {
+        "lb_new_metrics": 12
+      },
+      "a_blocks_intrinsic_contribution_includes_a_nested_contexts_preferred_width": {
+        "lb_new_metrics": 14
+      },
+      "a_cancelled_layout_leaves_a_record_the_next_layout_can_trust": {
+        "lb_new_metrics": 201
+      },
+      "a_column_fit_content_probe_admits_shrinkage_without_losing_text_minima": {
+        "drive": 193,
+        "lb_new_metrics": 21
+      },
+      "a_definite_flex_cross_size_does_not_cap_the_nonreplaced_row_content_minimum": {
+        "lb_new_metrics": 28
+      },
+      "a_divisible_child_that_grows_is_cut_again": {
+        "lb_new_metrics": 6
+      },
+      "a_failed_long_line_reshape_yields_without_losing_the_line": {
+        "drive": 919536,
+        "lb_new_metrics": 4
+      },
+      "a_fitted_grid_item_honors_its_inline_bounds_before_measuring_rows": {
+        "lb_new_metrics": 4
+      },
+      "a_flex_item_keeps_its_parent_for_intrinsic_sizing_on_later_edits": {
+        "lb_new_metrics": 8
+      },
+      "a_float_across_a_boundary_is_cut_again": {
+        "lb_new_metrics": 26
+      },
+      "a_forwarded_static_rectangle_bounds_the_offer_in_every_containing_block": {
+        "drive": 1530,
+        "lb_new_metrics": 14
+      },
+      "a_grown_ratio_height_is_not_proved_definite": {
+        "lb_new_metrics": 4
+      },
+      "a_gutter_leaves_the_ratio_transfer_of_every_solver_unchanged": {
+        "lb_new_metrics": 6
+      },
+      "a_measured_block_never_overlaps_a_float": {
+        "lb_new_metrics": 24
+      },
+      "a_non_stretched_wrapping_item_fits_its_resolved_main_size": {
+        "lb_new_metrics": 12
+      },
+      "a_paragraph_across_a_boundary_is_cut_again": {
+        "drive": 446,
+        "lb_new_metrics": 10
+      },
+      "a_parent_ends_at_a_cleared_empty_block_whose_margin_clearance_overrides": {
+        "lb_new_metrics": 8
+      },
+      "a_parent_ends_at_a_last_cleared_empty_block_after_a_line_beside_a_float": {
+        "drive": 60,
+        "lb_new_metrics": 9
+      },
+      "a_positioned_box_before_block_start_cannot_extend_inline_scroll": {
+        "lb_new_metrics": 8
+      },
+      "a_positioned_flex_child_contains_its_absolute_boxes": {
+        "lb_new_metrics": 1
+      },
+      "a_raised_span_raises_its_text_once": {
+        "drive": 74,
+        "lb_new_metrics": 2
+      },
+      "a_ratio_derived_inline_size_keeps_its_automatic_content_minimum": {
+        "lb_new_metrics": 28
+      },
+      "a_ratio_height_is_a_percentage_basis_inside_a_flex_column": {
+        "lb_new_metrics": 4
+      },
+      "a_refused_update_leaves_the_accepted_scroll_geometry": {
+        "lb_new_metrics": 3
+      },
+      "a_relatively_positioned_inline_leaf_moves_after_line_layout": {
+        "drive": 282,
+        "lb_new_metrics": 6
+      },
+      "a_right_to_left_scroller_starts_at_its_right_padding_edge": {
+        "lb_new_metrics": 12
+      },
+      "a_saturated_maximum_still_wraps_columns": {
+        "lb_new_metrics": 6
+      },
+      "a_scroll_items_automatic_minimum_is_zero_and_clip_keeps_content_minimum": {
+        "lb_new_metrics": 39
+      },
+      "a_scrolling_fragment_publishes_only_reachable_overflow": {
+        "lb_new_metrics": 16
+      },
+      "a_scrolling_grid_items_gutter_is_in_its_track_floor": {
+        "lb_new_metrics": 44
+      },
+      "a_scrolling_grid_items_ratio_includes_its_gutter": {
+        "lb_new_metrics": 6
+      },
+      "a_short_line_scrolls_to_the_font_content_edge": {
+        "drive": 104,
+        "lb_new_metrics": 8
+      },
+      "a_text_style_edit_keeps_an_inline_leaf_atomic_until_it_is_reposted": {
+        "drive": 209,
+        "lb_new_metrics": 6
+      },
+      "a_zero_height_box_after_a_margin_has_one_piece": {
+        "lb_new_metrics": 1
+      },
+      "a_zero_width_paragraph_beside_a_float_finishes_with_shapes_on_and_off": {
+        "drive": 220,
+        "lb_new_metrics": 10
+      },
+      "absolute_inset_reaches_the_containing_block_across_static_wrappers": {
+        "lb_new_metrics": 36
+      },
+      "absolute_stretch_and_centered_auto_margins": {
+        "lb_new_metrics": 3
+      },
+      "adjoining_sibling_margins": {
+        "lb_new_metrics": 9
+      },
+      "align_content_keeps_a_childs_margin_inside": {
+        "lb_new_metrics": 6
+      },
+      "alignment_opens_no_start_side_and_farther_positioned_boxes_stay_unreachable": {
+        "lb_new_metrics": 4
+      },
+      "an_absolute_wrapping_column_measures_all_columns_under_its_block_cap": {
+        "lb_new_metrics": 3
+      },
+      "an_ancestor_edited_in_place_publishes_what_a_fresh_layout_does": {
+        "lb_new_metrics": 15232
+      },
+      "an_edit_cuts_only_the_columns_it_changes": {
+        "lb_new_metrics": 1824
+      },
+      "an_exact_aspect_ratio_does_not_gain_units_at_large_sizes": {
+        "lb_new_metrics": 1
+      },
+      "an_exact_ratio_quotient_is_not_truncated_a_unit_short": {
+        "lb_new_metrics": 2
+      },
+      "an_inline_box_uses_the_same_relative_percentage_basis_as_a_block": {
+        "drive": 54,
+        "lb_new_metrics": 4
+      },
+      "an_overlong_line_starts_at_the_logical_start_edge": {
+        "drive": 304,
+        "lb_new_metrics": 16
+      },
+      "an_rtl_grid_parent_records_the_static_corner": {
+        "lb_new_metrics": 1
+      },
+      "an_unreachable_in_flow_box_extends_neither_axis": {
+        "lb_new_metrics": 24
+      },
+      "an_unread_block_minimum_reuses_the_layout": {
+        "lb_new_metrics": 1
+      },
+      "asynchronous_line_reshape_matches_host_pipeline": {
+        "drive": 141,
+        "lb_new_metrics": 1
+      },
+      "block_children_take_auto_margins_and_the_container_direction": {
+        "lb_new_metrics": 17
+      },
+      "block_content_alignment_visits_each_record_once": {
+        "lb_new_metrics": 78
+      },
+      "block_flow_lays_out_column_content_unbroken_and_refuses_a_bounded_offer": {
+        "lb_new_metrics": 3
+      },
+      "block_flow_without_inline_refuses_a_paragraph_by_name": {
+        "drive": 38,
+        "lb_new_metrics": 14
+      },
+      "block_flow_without_places_refuses_a_positioned_box_before_text_by_name": {
+        "drive": 170,
+        "lb_new_metrics": 19
+      },
+      "block_justify::a_frame_without_alignment_refuses_an_aligned_child": {
+        "lb_new_metrics": 14
+      },
+      "block_justify::aligned_children_work_is_bounded_by_the_children_changed": {
+        "lb_new_metrics": 1332
+      },
+      "block_justify::edited_aligned_layouts_equal_fresh_layouts": {
+        "lb_new_metrics": 1921
+      },
+      "block_overflow_keeps_zero_area_flow_only_for_scrolling_padding": {
+        "lb_new_metrics": 24
+      },
+      "block_ratio_contribution_grows_to_min_content_once": {
+        "drive": 229,
+        "lb_new_metrics": 14
+      },
+      "block_resume_and_simple_patch_match_fresh_and_bound_work": {
+        "lb_new_metrics": 414
+      },
+      "button_content::fitted::edited_fitted_buttons_equal_fresh_layouts": {
+        "lb_new_metrics": 1136
+      },
+      "button_content::fitted::fitted_button_questions_are_bounded": {
+        "lb_new_metrics": 352
+      },
+      "button_content::painted_button_counts_each_translation_once_per_layout": {
+        "lb_new_metrics": 80
+      },
+      "button_content::painted_button_incremental_layout_equals_fresh": {
+        "lb_new_metrics": 456
+      },
+      "cancellation_during_shaping_keeps_publication": {
+        "drive": 192,
+        "lb_new_metrics": 4
+      },
+      "capped_column_work_is_bounded_in_cold_and_restarted_layouts": {
+        "lb_new_metrics": 92
+      },
+      "clearance_floor_uses_only_the_existing_block_questions": {
+        "lb_new_metrics": 1860
+      },
+      "clipped_line_overflow_stays_inside_the_grid_item": {
+        "drive": 76,
+        "lb_new_metrics": 2
+      },
+      "clipping_limits_overflow_sent_to_the_parent": {
+        "lb_new_metrics": 12
+      },
+      "column_baseline_work_is_bounded_in_cold_and_restarted_layouts": {
+        "lb_new_metrics": 92
+      },
+      "column_flex_cross_size_fits_descendant_text": {
+        "drive": 178,
+        "lb_new_metrics": 9
+      },
+      "content_alignment::work_seed::a_repeated_translation_exceeds_one_visit_per_record": {
+        "lb_new_metrics": 148
+      },
+      "contents_descendants_enter_the_surrounding_formatting_context": {
+        "lb_new_metrics": 10
+      },
+      "contents_descent_and_ascent_each_spend_a_charge": {
+        "lb_new_metrics": 2
+      },
+      "contents_text_enters_the_parent_paragraph": {
+        "drive": 193,
+        "lb_new_metrics": 2
+      },
+      "cyclic_maximum_reads_inline_minimum_once_per_requested_leaf": {
+        "lb_new_metrics": 432
+      },
+      "cyclic_preferred_reads_inline_minimum_once_per_requested_leaf": {
+        "lb_new_metrics": 432
+      },
+      "default_deny_excludes_inline_boxes_floats_positioned_and_atomics_from_cache": {
+        "drive": 2276,
+        "lb_new_metrics": 22
+      },
+      "display_contents_children_join_the_parent_flow": {
+        "lb_new_metrics": 4
+      },
+      "edited_columns_equal_fresh_columns": {
+        "drive": 154743,
+        "lb_new_metrics": 5259
+      },
+      "emergency_minimums_match_text_intrinsics": {
+        "lb_new_metrics": 4
+      },
+      "endings::a_paragraph_posts_all_its_missing_runs_together": {
+        "drive": 388,
+        "lb_new_metrics": 4
+      },
+      "endings::a_tab_posts_its_space_measurement_with_the_paragraph": {
+        "drive": 35,
+        "lb_new_metrics": 1
+      },
+      "endings::lines_of_several_chunks_are_published_as_one_list": {
+        "drive": 30034,
+        "lb_new_metrics": 2
+      },
+      "equal_ratio_stretch_resolves_percentages_with_a_definite_single_line": {
+        "lb_new_metrics": 15
+      },
+      "every_generated_inline_edit_equals_a_fresh_layout": {
+        "drive": 33760,
+        "lb_new_metrics": 428
+      },
+      "explicit_stretch_precedes_a_positioned_leafs_natural_ratio": {
+        "lb_new_metrics": 4
+      },
+      "fit_content_asks_once_per_measurement_and_publication": {
+        "lb_new_metrics": 592
+      },
+      "fixed_block_size_keeps_visible_line_overflow": {
+        "drive": 104,
+        "lb_new_metrics": 8
+      },
+      "fixed_track_cap_preserves_a_definite_item_contribution": {
+        "lb_new_metrics": 2
+      },
+      "fixed_width_resize_firewall_reuses_sidebar_across_viewports": {
+        "lb_new_metrics": 14
+      },
+      "flex_end_padding_follows_items_only_for_a_scroll_container": {
+        "lb_new_metrics": 12
+      },
+      "flex_items_use_content_floors_in_the_ratio_dependent_cross_axis": {
+        "lb_new_metrics": 56
+      },
+      "flexed_ratio_cross_uses_the_existing_child_questions": {
+        "drive": 12096,
+        "lb_new_metrics": 432
+      },
+      "float_clear_and_bfc_expansion_match_across_budgets": {
+        "lb_new_metrics": 64
+      },
+      "float_offset_retry_after_negative_margin_matches_fresh": {
+        "drive": 1048,
+        "lb_new_metrics": 26
+      },
+      "float_run_intrinsic_max_content_matches_chrome_across_all_child_classes": {
+        "lb_new_metrics": 60
+      },
+      "flow::work_seed::band_probes_are_linear_in_floats_and_measured_blocks": {
+        "lb_new_metrics": 436
+      },
+      "generated_edits_equal_fresh_layouts": {
+        "drive": 1650845,
+        "lb_new_metrics": 38524
+      },
+      "grid_auto_inline_size_fits_content_before_self_alignment": {
+        "drive": 274,
+        "lb_new_metrics": 20
+      },
+      "grid_ratio_column_review_bounds_the_work_of_each_turn": {
+        "lb_new_metrics": 1316
+      },
+      "grid_rows_update_an_auto_ratio_items_inline_contribution": {
+        "lb_new_metrics": 25
+      },
+      "grid_static_alignment_uses_grid_area_only_for_its_own_positioned_boxes": {
+        "lb_new_metrics": 16
+      },
+      "grid_uses_the_nearest_positioned_flex_padding_box": {
+        "lb_new_metrics": 1
+      },
+      "growable_ratio_height_stretches_after_the_line_is_final": {
+        "lb_new_metrics": 6
+      },
+      "immutable_store_visits_are_linear_across_nested_layout_questions": {
+        "lb_new_metrics": 675
+      },
+      "inline_edges_atomic_baseline_and_async_advances": {
+        "drive": 47,
+        "lb_new_metrics": 3
+      },
+      "inline_pieces_commit_together_and_reflow_in_line_order": {
+        "drive": 348,
+        "lb_new_metrics": 7
+      },
+      "intrinsic_flex_item_bounds_use_the_existing_item_visits": {
+        "drive": 17856,
+        "lb_new_metrics": 436
+      },
+      "intrinsic_grid_width_includes_a_stretched_ratio_item": {
+        "drive": 41,
+        "lb_new_metrics": 7
+      },
+      "intrinsic_growth_limit_work_follows_contributions": {
+        "lb_new_metrics": 266
+      },
+      "intrinsic_measure_and_final_text_leaf": {
+        "drive": 197,
+        "lb_new_metrics": 10
+      },
+      "intrinsically_sized_grid_tracks_include_a_ratio_items_content_minimum": {
+        "lb_new_metrics": 30
+      },
+      "invalid_shapes_produce_an_estimate_and_are_requested_again": {
+        "drive": 260,
+        "lb_new_metrics": 15
+      },
+      "length_math::comparison_length_edits_equal_fresh_in_block_flex_and_grid": {
+        "lb_new_metrics": 54
+      },
+      "length_math::generated_comparison_edits_equal_fresh_and_cross_the_bound": {
+        "lb_new_metrics": 185
+      },
+      "line_clamp::a_clamp_below_a_wrapper_is_refused_fresh_and_after_an_edit": {
+        "drive": 780,
+        "lb_new_metrics": 21
+      },
+      "line_clamp::a_deeply_nested_clamp_is_refused_without_reaching_the_native_stack": {
+        "drive": 530,
+        "lb_new_metrics": 100003
+      },
+      "line_clamp::a_long_clamped_run_is_searched_a_batch_a_poll": {
+        "drive": 2000652,
+        "lb_new_metrics": 8
+      },
+      "line_clamp::clamped_line_work_is_bounded_by_the_lines_changed": {
+        "drive": 78420,
+        "lb_new_metrics": 484
+      },
+      "line_clamp::edited_clamped_layouts_equal_fresh_layouts": {
+        "drive": 260168,
+        "lb_new_metrics": 4328
+      },
+      "line_output::tests::a_call_publishes_a_bounded_part_whatever_its_budget": {
+        "drive": 14639
+      },
+      "line_overflow_has_constant_work_per_published_line": {
+        "drive": 6648,
+        "lb_new_metrics": 8
+      },
+      "linked_shape_and_balance_policies_run_in_registry": {
+        "drive": 210,
+        "lb_new_metrics": 4
+      },
+      "margin_trim::trimmed_block_edges_match_on_cold_and_resumed_layout": {
+        "lb_new_metrics": 54
+      },
+      "measured_block_frame_recycle_preserves_export_all_oof": {
+        "lb_new_metrics": 3
+      },
+      "missing_nested_solver_refuses_and_keeps_the_accepted_root": {
+        "lb_new_metrics": 8
+      },
+      "named_grid_lines::editing_a_named_placement_matches_fresh_and_numeric_placement": {
+        "lb_new_metrics": 4
+      },
+      "nan_length_refuses_before_replacing_accepted_geometry": {
+        "lb_new_metrics": 4
+      },
+      "nested_flex_resolves_its_inline_ratio_floor_before_layout": {
+        "lb_new_metrics": 3
+      },
+      "new_bfc_scans_until_its_specified_minimum_fits": {
+        "drive": 38,
+        "lb_new_metrics": 7
+      },
+      "next_float_edge_and_multiline_atomic_placement": {
+        "drive": 67,
+        "lb_new_metrics": 4
+      },
+      "no_process_state_and_interleaved_sessions": {
+        "drive": 5630,
+        "lb_new_metrics": 153
+      },
+      "non_finite_aspect_ratio_refuses_before_layout": {
+        "lb_new_metrics": 4
+      },
+      "one_track_bounds_a_whole_row_of_overflow_columns": {
+        "lb_new_metrics": 222
+      },
+      "only_definite_block_sizes_supply_a_percentage_basis": {
+        "lb_new_metrics": 18
+      },
+      "opposing_insets_stretch_only_a_non_replaced_leaf_by_default": {
+        "lb_new_metrics": 6
+      },
+      "over_constrained_insets_follow_the_containing_block_direction": {
+        "lb_new_metrics": 2
+      },
+      "overflow_seed::a_fold_into_the_discarded_rectangle_is_counted_as_scroll_work": {
+        "lb_new_metrics": 148
+      },
+      "parent_edges_and_empty_chains": {
+        "lb_new_metrics": 20
+      },
+      "percentage_and_calc_vertical_alignment_resolve_against_the_line_height": {
+        "drive": 230,
+        "lb_new_metrics": 5
+      },
+      "place_seed::a_look_ahead_through_contents_elements_is_made_once_a_run": {
+        "drive": 295842,
+        "lb_new_metrics": 19655
+      },
+      "place_seed::placing_positioned_boxes_on_a_line_reads_each_sibling_and_atomic_once": {
+        "drive": 46770,
+        "lb_new_metrics": 584
+      },
+      "placement_only_inset_edit_reuses_child_fragment_and_rolls_back": {
+        "lb_new_metrics": 4
+      },
+      "plain_single_style_resize_hits_prepared_core_cache_and_matches_fresh_layout": {
+        "drive": 7675,
+        "lb_new_metrics": 24
+      },
+      "positioned_descendants_choose_containing_block": {
+        "drive": 34,
+        "lb_new_metrics": 9
+      },
+      "positioned_replaced_auto_width_asks_only_for_the_layout": {
+        "lb_new_metrics": 4
+      },
+      "positioned_static_margin_corner_survives_forwarding": {
+        "lb_new_metrics": 6
+      },
+      "positioned_zero_area_boxes_only_contribute_their_nonempty_overflow": {
+        "lb_new_metrics": 46
+      },
+      "posted_gutters_leave_the_border_box_and_resize_the_scrollport": {
+        "lb_new_metrics": 10
+      },
+      "preferred_flex_main_size_does_not_set_the_content_minimum": {
+        "drive": 26,
+        "lb_new_metrics": 2
+      },
+      "ratio_cross_caps_distinguish_rows_columns_and_orthogonal_items": {
+        "lb_new_metrics": 8
+      },
+      "ratio_only_leaf_uses_the_offer_or_transfers_a_definite_height": {
+        "lb_new_metrics": 3
+      },
+      "ratio_sizes_yield_to_content_and_transfer_limits": {
+        "lb_new_metrics": 28
+      },
+      "receipt_edits_moves_removals_and_cached_return": {
+        "drive": 216,
+        "lb_new_metrics": 23
+      },
+      "recycled_children_start_with_the_same_layout_work_as_appended_children": {
+        "lb_new_metrics": 142
+      },
+      "relative_percentage_insets_use_the_containing_blocks_definite_height": {
+        "lb_new_metrics": 40
+      },
+      "resolved_grid_row_is_the_ratio_percentage_basis": {
+        "lb_new_metrics": 6
+      },
+      "row_contribution_uses_block_size_after_alignment": {
+        "lb_new_metrics": 10
+      },
+      "scroll_geometry_visits_two_rectangles_per_in_flow_box": {
+        "lb_new_metrics": 459
+      },
+      "scroll_overflow_visits_each_emitted_line_once": {
+        "drive": 7224,
+        "lb_new_metrics": 8
+      },
+      "sequential_column_work_counts_passes_and_exposes_edit_reflow": {
+        "lb_new_metrics": 152
+      },
+      "single_pass_inline_intrinsics_match_under_step_budget": {
+        "drive": 1856,
+        "lb_new_metrics": 18
+      },
+      "staggered_floats_clear_and_exterior_bfc": {
+        "lb_new_metrics": 28
+      },
+      "standalone_roots_resolve_positioned_children_after_nested_use": {
+        "lb_new_metrics": 22
+      },
+      "static_position_follows_the_parent_direction": {
+        "lb_new_metrics": 17
+      },
+      "the_bidi_edit_splits_one_span_into_two_pieces_on_a_line": {
+        "drive": 524,
+        "lb_new_metrics": 6
+      },
+      "the_ratio_does_not_prove_the_indefinite_axis_that_supplied_it": {
+        "lb_new_metrics": 5
+      },
+      "the_same_block_flex_and_grid_documents_have_identical_fragments_and_charges": {
+        "drive": 3859,
+        "lb_new_metrics": 86
+      },
+      "the_standard_clamp_commits_only_the_requested_lines": {
+        "drive": 1882,
+        "lb_new_metrics": 8
+      },
+      "unavailable_shape_is_provisional_then_replaced": {
+        "drive": 92,
+        "lb_new_metrics": 2
+      },
+      "wrapping_rows_resolve_flex_bases_again_after_min_content_sizing": {
+        "lb_new_metrics": 88
+      }
+    },
+    "parity": {
+      "calls": {
+        "add": 1619,
+        "edges": 1639,
+        "free": 136,
+        "next_bottom": 1108
+      },
+      "crossings": {
+        "drive": 891021,
+        "lb_new_metrics": 64285
+      },
+      "failed": 0,
+      "ignored": 39,
+      "passed": 161
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

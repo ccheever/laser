@@ -682,3 +682,295 @@ survived. The expanded cases caught five. The four equivalent changes
 are in position/mutation-survivors.tsv. The fixed input array used by
 the three-arm replay is sized to the largest actual record in the
 fixture. Production calls receive the caller's slice directly.
+
+## Shaping and prepared cores
+
+The immutable core crosses the adapter as a retained handle. K owns
+the index, dense swap removals, link repair, recency, byte budget and
+the sequence of releases. The native test checks pointer identity after
+ten thousand hot hits. Histories repeat the actual operations, including
+duplicate reads, while encoding repetitions once. The cache trace
+compares an event digest and the final instruction count. A digest
+collision would be a miss. The native suite also observes payloads
+directly. Counting every word in the loan as a separate retirement
+would change how much work a release requires. The adapter limits index
+retirement to the resident slot count and zips the request index with
+its handles when retiring the ready directory.
+
+Batch lookup uses a dense directory with 257 buckets and a byte equality
+callback on paragraph hash matches. A long chain can cost a linear scan.
+The original ready store used an ordered map. Each poll compares at
+most 65,536 bytes, handles up to 32 incoming answers, or advances up to
+4,096 glyphs or fallback bytes. The count pass and two directions
+of UTF-8 reconstruction call the vendored layout and base text code.
+The native failed-run test directly compares every glyph and flag. The
+portable test compares the digest for each poll, with raw advance bits.
+
+The first fault sweep on four source files tried 160 edits, refused 119
+and timed out on one. Forcing the cache chain search to skip a bucket
+walk left a cyclic chain and the mutated Wasm run exceeded 90 seconds.
+The 40 survivors prompted short-store, saturation, default budget,
+zero-width, malformed reply, field collision and growth cases. In the
+second run the malformed-link case still missed a link to a newer
+resident slot. The new chain-order check exercises that specific
+case. Six equivalent changes are in shaping/mutation-survivors.tsv.
+
+## Dependency refresh f871cbfb9
+
+The vendor scan missed the block directory. Byte comparison nevertheless
+found stale 002 table and 002 and 003 text copies. A single 006 directory
+now supplies the latest table, text, six math sources and the license.
+The layout API length manifest still lists 005. Its math sources compare
+equal to 006, so the loader resolves their basenames in the newest
+snapshot while keeping the upstream manifest byte for byte. The root
+gate prints all matching versions and requires a match to the newest
+one, including for otherwise unused copies. The combined link includes
+the API journal, roots, shaping service and observation index. The K
+layout API inputs are copied unchanged. The text engine and tables
+production sources had no newer changes at this merge.
+
+## Lines
+
+The scheduler owns the order and limits for scanning relative boxes,
+visiting cells, painting glyphs and ranges, publishing pieces and placing
+atomics. Node keys include the generation. K links the rows of a loan
+and sets growth requests. Rust lends typed fragments, tree styles,
+shaper metrics and text payloads. Geometry resolves sides and flow
+supplies relative positioning over the integrated K link. The arena
+retains its role as the external line store.
+
+K separately plans the 256-part hash window, moves the coordinate
+cursor, charges for a second hash pass and directs gathering at most
+one 256-line chunk before returning to the caller. The adapter reads
+only the six endpoints K supplies for hashing. The stream uses the
+vendored layout API hash functions with part offsets relative to that
+window. The API overlay exposes its prehashed constructor, preserving
+the original debug assertion against the whole Rust list. The Rust
+counterpart of the computed hash is never supplied to K.
+
+Supplemental recorder cases re-use the stock static-position, piece
+geometry and overflow blocks with explicit tree and arena answers.
+They include absent extents, both hanging edges, RTL precedence and
+inverted extents. The seven publication sizes include zero, one, both
+sides of a chunk boundary and a three-chunk gather. Nine assigned
+non-text cases have no line requests. The group also checks the real
+Metrics calls of those tests against the geometry recording.
+
+The line mutation pass seeded 40 faults in each of placement, columns,
+output, pending and wire. The first run refused 166 of 200. Replaying
+survivors after adding probes for stale loans, unboxed and boxed bidi
+levels, unequal glyph and range lengths, invisible point effects,
+relocation and publication phases left three equivalent changes
+documented in lines/mutation-survivors.tsv. The six native skips
+exercise the record selector, partial and final hashes, node insert
+and find, and suppression of a piece in the original inline test.
+
+## Inline
+
+The walk inside a display-contents element has two stacks. The frame's
+walk is borrowed. A paragraph scan owns its inner stack, list of passed
+places and cursor into that list. Matching consumes a prefix, comparing
+both parts of the parent key and the child index. A text service can
+suspend the scan. The Rust seed that reads the entire run in one call,
+rescans a run or rereads positions remains in place in debug tests.
+
+K selects the next child and directs collection, configuration, delivery,
+preparation, float indexing, breaking and output. It computes the two
+intrinsic passes and when to replay a committed prefix after a float.
+The adapter exposes borrowed trees, text engine operations, line jobs,
+budgets, frame services and arena holds. The text is a Rust str loan.
+K rounds each 1,024-byte cut using at most three continuation bytes.
+Node and style indexes share the generation-aware table in lines.
+The adapter holds the typed values at the offsets in that table.
+A plain paragraph can reuse a prepared core only after the K eligibility
+and style, direction and empty-box checks. The stock unit module
+place_seed.rs is compiled only under cfg(all(test, debug_assertions)).
+Its two cases are replayed as tests.
+
+The recorder includes 2,048 reproducible generated margins and offers,
+byte cuts around multi-byte characters and charge attempts including
+saturated spent counters. The non-inline cases in block_and_ifc and
+inline_repairs also exercise the separate geometry trace path.
+
+The first inline sweep ran 40 seeds on each of four files. Of the
+160 changes, 138 failed immediately. New private scan, margin, replay,
+band, membership and boundary probes rejected 21 of the remaining
+changes. See inline/mutation-survivors.tsv for the equal-capacity
+case. The integration controls separately remove classification, index
+insertion, lookup, sibling interpretation and passed-place matching.
+The first three break the original scene commit test. The other two
+break the original bounded read test.
+
+## Content alignment
+
+The K alignment state chooses a safe divisor, clips negative free space,
+then advances one child, pending static position (including its containing
+block) or line coordinate per job step. A line request is serviced by the
+pending-lines implementation. When it reports exhaustion, K translates
+the baselines and overflow exactly once and requests the scroll shift.
+The native harness replaces the layout API scroll shift and finish bodies
+with a loan of the four wide bounds to the vendored K scroll library.
+That path also covers scroll geometry returned to non-block solver tests.
+The debug-only duplicate-fold and duplicate-translation controls are
+unchanged. Both original test modules remain Rust.
+
+The recorder exercises all twelve alignment modes, free space around
+zero, the unit extrema and 256 seeded offers per mode. Additional frames
+pair a containing block and an uncontained static box with a line and
+range, including a zero shift. The regular suite alone supplied only
+child and completion transitions.
+
+Of 5,855 observed records, 5,166 were distinct. All passed three-arm
+replay and both Wasm configurations. The native block and parity runs
+passed 192 and 161 tests. Both bypasses failed as required and the 23
+named changes were rejected. The separate mutation sweep rejected 115 of
+120 seeds. At zero free space the alternative branch divides zero by
+one or two. The other four mutations change visits, ratio basis, writing
+mode or sizing. Neither shift nor finish reads those fields, as the
+caller already supplies the physical axes, size and four bounds.
+
+## Compiler update 4 and dependency refresh
+
+The compiler pin changed during the inline and alignment root runs.
+Their pin guards stopped the checks in shaping and geometry respectively.
+The new compiler accepts the existing loan and module protocols. No new
+Arena export, slice equality or experimental scalar sum is required.
+The integration merge at 3b5476346 has the pinned crates. Graph drain
+and records, child-list operations, transactions and work dispatch were
+refreshed from that tree. The API product helper defines the same symbol
+as the vendored layout unit library. The join uses the unit implementation
+once. The unit inputs are unchanged.
+
+## Reuse
+
+A retained fragment list stays in the API arena. K decides which child
+to visit, whether its strut and position match, whether to ask, replace,
+append, slide, or leave the remaining tail in place. Narrow coordinates
+saturate at the point of placement. The cursor uses signed wide sums.
+The patch controls include the full epoch, key generation, dirty extent,
+free credit, last matching offset, and whether the next action must
+release or retain the child. The Rust integration borrows native API
+objects to carry out the requested operations. See reuse/README.md.
+
+A first bypass returned an empty answer on every reuse request and the
+Wave 8 test still passed. The ordinary frame path could recover the final
+geometry. The revised control observes the return of the fast path at
+the caller, compares every resume decision, cold hit and budget reading
+against the pinned version and refuses the empty answer. The frame-size
+test also exercises both factory choices through K.
+
+The untouched Rust hourly insertion test fails at
+tests/end_to_end_reuse_and_receipts.rs line 146 on the first seed. Node
+5 has SpaceId(11) in the incremental tree and SpaceId(0) in the uncached
+tree. Both the unmodified checkout and instrumented copy emitted the
+same two canonical trees. The assertion stops the Rust loop at seed 1.
+Keep the ordinary suites separate from this extra comparison. Reproduce
+by running the following command in the Rust checkout with the lane
+environment set.
+
+```sh
+cargo test --locked --offline -p exact-layout-block --test end_to_end_reuse_and_receipts -- --ignored --test-threads=1
+```
+
+The first end-collapse mutation survived because the cases with a
+nonzero pending margin never combined all three relevant flags.
+Crossing those flags with both unit extrema and wide extrema exposed it.
+The first absolute-position sweep also lacked a Clip boundary on each
+physical axis. The admission matrix now covers all five overflow tags
+on both axes. A separate whole-epoch edit uncovered an accidental
+comparison of the wrong fields in the parent check. The isolated
+padding, border, epoch and proof cases caught that error before integration.
+
+The [band sweep on compiler update 4](oracle/baseline-9d7587d8.csv)
+returned the same checksum on every sample. For the nine paired trials
+the medians were 8,992,250 ns and 2,932,736 bytes RSS for Rust and
+14,027,250 ns and 3,080,192 bytes RSS for K. The median paired change
+was +67.4%. These are whole-process samples on a shared machine. The
+sweep measures only the band index.
+
+The first independent sweep seeded 40 mutations in each of five files.
+It rejected 194, timed out on the container test and left five survivors.
+Replaying the timed-out mutation and every matching location for each
+survivor with the expanded fixture rejected them all. The 48 named
+changes are enforced by the group check. The new trace matches both
+trees in the extra mixed-tree failure and the cancellation case passes.
+
+## Block frame integration
+
+The frame directory owns the transitions of the measured solver and its
+text-capable wrapper. The adapter borrows the host tree and arena, preserves
+the identity of typed callbacks and handles, and executes returned actions.
+The text wrapper can retain a scanner between calls. The measured version
+does not add that field. K chooses a factory and decides whether a previous
+spare child, shaping service or policy survives recycling. The release
+phase gives back one reference per turn and transfers an unfinished drain
+to the arena if the frame is cancelled.
+
+The first instrumented immutable tree exceeded its visit bound. The
+recorder had looked up the parent and child span again for a trace row.
+Taking the values already returned to the solver brought the stock trace
+back within the original bound. The three tree-store cases include one
+that starts directly at a measured leaf and refuses a content keyword
+before constructing any frame. That case needs the API's actual returned
+metrics and keyword decision. For that check, the layout API overlay calls
+the vendored fixed measurement and tree admission functions through
+operations 34 and 35. Both have independent skip controls. Test helpers
+for uncached recursion are reached by block_and_ifc as well as the
+separately reported ignored mixed-tree run.
+
+The oracle harvested 254,527 records including four supplemental tests.
+It deduplicates within a test before emission and across tests for the
+236,188-row fixture. Test attribution stays in the evidence. The extra
+inputs exercise the admission, margin, signed-unit, exclusion, placement,
+phase, registry, question, disposal and poll boundaries. The replay checks
+all 16 words, including cleared inactive payloads. The frame contract
+also feeds stale slots into the private transition functions.
+
+Forty independent edits per production file left five initial survivors.
+New cases distinguished unused intrinsic slots, the non-column basis,
+invalid configuration operations, missing extras on drop and adjoining
+margins on static placement. Rerunning each edit then failed the Wasm
+comparison. The group check additionally injects 42 named changes.
+
+The first complete run on 9d7587d8 passed 658 replay tests on each arm
+and 192 block and 161 parity tests natively. All 19 assigned cases had
+both recorded inputs and observed K calls. The five native skip probes
+failed the selected tests, while both executions of the stock code and
+the intact adapter passed. The full block run logged 34,181,534 calls
+to the frame adapter, apart from the two API hooks.
+
+## Buttons and line clamps
+
+A button's first question depends on both the fit predicate and the
+offer. K chooses between passing it through and requesting a max-content
+layout. Only an oversized result at max-content calls for the min-content
+pass. If the final fragment supplies neither baseline, the K replacement
+uses the end of the content box. The first baseline stays absent.
+The ancestor pass carries a pending baseline owner and records the
+nearest enclosing button. The descendant pass works on a borrowed stack
+and returns the compound and fragmentation flags to install at each push.
+
+For a legacy clamp, K tracks a signed 64-bit remaining count so an exact
+last line can be distinguished from overflow. Reaching zero records an end.
+Passing zero makes a cut possible. A separately charged descent can yield
+after exhausting a batch, before another block is entered. Each completed
+child reports whether to install its border-box extent in the job table,
+return a named refusal or keep searching. The typed adapter retains the
+natural fragment across a shape request. Completion and cancellation
+have different release actions.
+
+The job table uses base_map64 and full generation/index keys. A growth
+request keeps the old table live until a successful rehash. A test uses
+513 inserts, overwrites and removals with indices shared across seven
+generations. The direct K checks include invalid views, an incorrect
+live count, tombstones and failed lookup after removal.
+
+The test module for line clamping is gated on debug assertions. A release
+filter selected no tests. Rebuilding with the test profile, opt-level 3
+and debug assertions ran the ignored million-line case unchanged.
+Both executions finished in 65,915 polls for the first offer, 66,053
+for the second and 132,090 for the clamped layout. Heights were
+1,025,000,000, 1,025,000,000 and 3,075 raw units. The slowest clamped
+poll took 226.54 ms in stock Rust and 245.53 ms in the adapter run. The
+test compares each with its own unclamped passes. Timing does not enter
+the cross-build equality check. See controls/million.json.

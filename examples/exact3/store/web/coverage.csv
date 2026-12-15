@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 store/web/src/format.rs,285,src,partial,3,A/crc.lsrk A/format.lsrk A/work.lsrk,"CRC32C scalar and wide tables, entry bytes, headers, words, alignment, file status and counters. Rust retains table allocation, platform dispatch and spans."
-store/web/src/format/native.rs,141,src,partial,3,A/crc.lsrk A/eight.lsrk,"Parts checksum and IEEE capability selection. Rust retains platform detection, hardware paths, observation and CRC32C dispatch."
+store/web/src/format/native.rs,141,src,partial,3,A/crc.lsrk A/eight.lsrk A/work.lsrk,"K owns the multipart checksum cursor, scalar sums and IEEE selection. Rust supplies CPU detection and instructions."
 store/web/src/lib.rs,1297,src,partial,3,A/header.lsrk H/leases.lsrk H/commit.lsrk H/open.lsrk,Lease registry and writer fencing and admission through publication and destruction plus commit decisions. Rust retains store storage and parts of initial recovery.
 store/web/src/log.rs,590,src,complete,3,C/log.lsrk C/frame.lsrk C/replay.lsrk,"Head, initialization, framing, replay requests, validation and repair. Host performs I/O and supplies requested buffers. Rows is provided by group B."
 store/web/src/maintenance.rs,1258,src,partial,3,G/policy.lsrk G/trigger.lsrk,Job choice and bounds plus freeze and replay triggers and cache sharing. Job execution remains Rust.
@@ -13,46 +13,46 @@ store/web/src/native/mod.rs,810,src,partial,3,A/crc.lsrk A/header.lsrk A/manifes
 store/web/src/native/parts/cut.rs,335,src,complete,3,E/cut.lsrk E/parts.lsrk,"Sweep, holds, merges, splits, gap checks, resume, kept families and queued output. Adapter projects source variants and supplies requested storage."
 store/web/src/native/parts/mod.rs,118,src,complete,3,E/plan.lsrk E/parts.lsrk types.lsrk,"Limits, packed family keys and offsets, debug order check, lookup and part descriptors."
 store/web/src/native/parts/plan.rs,252,src,complete,3,E/plan.lsrk,"K owns the sweep, work and callback policy. Rust lends keys and projects ranges, metadata and suspend loans."
-store/web/src/native/parts/table.rs,735,src,partial,3,E/table.lsrk E/tree.lsrk E/edit.lsrk,"Page codecs, sums, lookup, group and traversal cursors, edit and reuse decisions. Rust retains recursive call frames, capacity projections and page loans."
-store/web/src/native/runs/blocks.rs,277,src,partial,3,I/blocks.lsrk D/pointers.lsrk,Hash and collision chains and LRU plus charging policy and retirement. Rust retains pins and executes checked data conversion and counters.
-store/web/src/native/runs/budget.rs,143,src,partial,3,J/budget.lsrk,Header accounting and read credit plus chunk planning. Rust keeps page pins and traversal.
-store/web/src/native/runs/clean.rs,275,src,untouched,0,,group J
-store/web/src/native/runs/hold.rs,1076,src,untouched,0,,group J
-store/web/src/native/runs/list.rs,495,src,partial,3,I/list.lsrk,List page codec and validation and pack sizes and short pools. Rust retains tree traversal and placement.
-store/web/src/native/runs/mod.rs,1380,src,partial,3,I/list.lsrk,File kind and stated end. Rust retains native operations and session state.
-store/web/src/native/runs/policy.rs,146,src,partial,3,K/policy.lsrk G/policy.lsrk H/leases.lsrk,Weighted level and job choice and remaining work. Rust projects running jobs and supplies relocation and cleaning statistics.
+store/web/src/native/parts/table.rs,735,src,partial,3,E/table.lsrk E/tree.lsrk E/edit.lsrk E/frames.lsrk,"K owns codecs, charge and packing, lookup, group and edit stacks, merge, traversal, pin release and reuse. Rust projects capacities, holds decoded pages and allocates vectors of children and keys."
+store/web/src/native/runs/blocks.rs,277,src,complete,3,I/blocks.lsrk D/pointers.lsrk I/charges.lsrk,"K owns cache slots, hash and age links, length checks, body copies, eviction, retention and byte counters. Rust lends ABI sizes and holds raw and decoded page objects."
+store/web/src/native/runs/budget.rs,143,src,complete,3,J/budget.lsrk J/jobpins.lsrk I/blocks.lsrk,"K call meter, chunk requests, traversal stack and pinned page hash. Host lends storage and decoded page references, performs I/O and propagates the duplicate-pin panic."
+store/web/src/native/runs/clean.rs,275,src,partial,3,J/clean.lsrk J/cleaning.lsrk J/jobpins.lsrk,"K selects victims and controls preloading, copy reuse, page rewrites, budgets and retirement. Rust holds the part loans, tests page reachability and applies edits."
+store/web/src/native/runs/hold.rs,1076,src,partial,3,J/hold.lsrk,Write joins and slice cuts and byte charging and held reads. Rust retains buffers and the holder and publication.
+store/web/src/native/runs/list.rs,495,src,partial,3,I/list.lsrk I/levels.lsrk I/relist.lsrk J/spare.lsrk J/jobpins.lsrk,"K owns page codes, traversal, checks, page equality, regrouping, slot demotion and published list byte counts. Rust supplies tree vectors, iteration and placement callbacks."
+store/web/src/native/runs/mod.rs,1380,src,partial,3,I/list.lsrk K/extent.lsrk A/header.lsrk K/worker.lsrk H/requests.lsrk H/batch.lsrk,"K owns file kind and end, first use, tail counts, job dispatch, debt, record selection and point requests. Rust keeps session tables, open, observation projections and job execution."
+store/web/src/native/runs/policy.rs,146,src,complete,3,K/policy.lsrk G/policy.lsrk H/leases.lsrk J/registry.lsrk E/table.lsrk,"K weighs levels, chooses merge and flush, searches held progress, estimates bytes and calls and tests fullness. Host projects runs and supplies relocation and cleaning statistics."
 store/web/src/native/runs/read.rs,1052,src,partial,3,I/cache.lsrk I/window.lsrk H/leases.lsrk,Page pin policy and read routing and held range limits. Rust retains page and value loans and runs the queries.
 store/web/src/native/runs/read/chain.rs,373,src,partial,3,I/chain.lsrk I/window.lsrk,Part selection and admission and key bounds and cached advancement. Rust retains open images and cursor loading.
-store/web/src/native/runs/relocate.rs,806,src,untouched,0,,group J
-store/web/src/native/runs/slice.rs,304,src,untouched,0,,group J
-store/web/src/native/runs/spare.rs,168,src,partial,3,J/spare.lsrk,Staging plan and latch and FIFO removal. Rust supplies files and registers the newly used files.
-store/web/src/native/runs/values.rs,597,src,partial,3,I/values.lsrk H/batch.lsrk,Detached pointer codec and limits and sorted extent planning and advice sizing. Rust retains value buffers and file reads and reference accounting.
-store/web/src/native/runs/walk.rs,493,src,untouched,0,,group J
-store/web/src/native/runs/write.rs,1066,src,partial,3,J/write.lsrk I/values.lsrk,Writer row shape and detached value summary. Rust retains output staging and job sequencing.
-store/web/src/observe.rs,95,src,partial,3,H/observe.lsrk,Exclusive elapsed time and span and run counters. Rust supplies clocks and thread-local storage.
-store/web/src/observe/write.rs,188,src,partial,3,H/observe.lsrk,Write bytes and elapsed totals and call counts and peak and job selection. Rust supplies clock and job and driver maps.
-store/web/src/reads.rs,298,src,partial,3,H/batch.lsrk H/scan.lsrk,Heap sort and point request compaction plus scan bounds and merge. Rust owns result allocations and iterator dispatch.
+store/web/src/native/runs/relocate.rs,806,src,partial,3,J/relocate.lsrk J/clean.lsrk,Allocation and space bounds and candidate admission and relocation cost. Rust retains victim confirmation and copy execution.
+store/web/src/native/runs/slice.rs,304,src,partial,3,J/slice.lsrk J/jobpins.lsrk J/write.lsrk E/table.lsrk,"K owns resume, tail reads, narrowing statistics, removal, reader release and output reuse. Rust holds the pending writer and applies the splice."
+store/web/src/native/runs/spare.rs,168,src,complete,3,J/spare.lsrk J/registry.lsrk,"K stream slots, staging request, failure latch, identities, first-use descriptors and counts. Host stages and projects entries into the store maps."
+store/web/src/native/runs/values.rs,597,src,partial,3,I/values.lsrk I/detached.lsrk H/batch.lsrk,"K owns pointer codecs, write selection, signed reference charges, extent order, limits, advice, retries, loan counts and checksum decisions. Rust supplies buffers and executes file reads."
+store/web/src/native/runs/walk.rs,493,src,partial,3,J/walk.lsrk E/table.lsrk,Overlap search and merge winner and losing pointer decisions. Rust retains cursors and the suspended component.
+store/web/src/native/runs/write.rs,1066,src,partial,3,J/write.lsrk I/values.lsrk J/append.lsrk J/publish.lsrk J/jobpins.lsrk,"Row shape, summaries, block charges, append positions, physical ends, references, retirement and sync order. Rust retains output queues, layout loans and job sequencing."
+store/web/src/observe.rs,95,src,complete,3,H/observe.lsrk H/clock.lsrk,"K owns the active part, exclusive elapsed totals and run counts. Host supplies timestamps, thread-local loans and scope drops."
+store/web/src/observe/write.rs,188,src,complete,3,H/observe.lsrk H/recording.lsrk J/jobpins.lsrk,"K chooses driver and job handles, attributes spans and publishes counters. Host retains borrowed labels, row callback, inputs and public result maps."
+store/web/src/reads.rs,298,src,complete,3,H/batch.lsrk H/scan.lsrk H/requests.lsrk,"K controls point lookup, batch allocation and request order, scan loads, range merge and visitor continuation. Host supplies storage, cursors and calls."
 store/web/src/rows.rs,393,src,complete,3,B/rows.lsrk B/order.lsrk,"K buffer policy, handle pages, cursor and merge. Adapter supplies requested storage, loans and test counters."
-store/web/src/run.rs,1022,src,partial,3,D/index.lsrk D/open.lsrk D/cache.lsrk,"K owns page entry parsing, order, filters, validation, seek within a page, cache policy and run open. Rust still drives path descent and block reads."
-store/web/src/run/build.rs,458,build,partial,3,D/build.lsrk D/index.lsrk,"K owns bounds, fit, entry encoding, level state, page packing and footer. Rust provides loans, keeps root bytes, drives block completion and retains the cursor."
-store/web/src/run/levels.rs,640,src,partial,3,D/pointers.lsrk D/index.lsrk,"K checks part flags, pointer rows and current leaf, answers and limits intervals. Rust retains forward loading, tagging projections and platform macros."
+store/web/src/run.rs,1022,src,partial,3,D/index.lsrk D/open.lsrk D/cache.lsrk D/cursor.lsrk D/reader.lsrk D/answers.lsrk D/block.lsrk,"K owns open, paths, index search and verification, cache policy, read plans, block validation and point decisions. Rust supplies page pins, answer copies and visitor calls."
+store/web/src/run/build.rs,458,build,partial,3,D/build.lsrk D/index.lsrk D/block.lsrk D/cursor.lsrk,"K owns entry layout, row bounds, filters, checksums, level packing, footer, seek choice, cursor steps and release. Rust provides loans and holds root and cursor buffers."
+store/web/src/run/levels.rs,640,src,partial,3,D/pointers.lsrk D/index.lsrk D/reader.lsrk D/cursor.lsrk D/block.lsrk,"K owns tagged row ranges, part checks, point hits, intervals, forward position and credit. Rust keeps platform macros, loans and table handles."
 store/web/src/run/points.rs,83,src,complete,3,D/points.lsrk D/index.lsrk,"K drives batch seeks, group boundaries, long-block exclusions, filter probes and read requests. Adapter lends the path and invokes the selected reader."
-store/web/src/space.rs,386,src,partial,3,G/space.lsrk G/files.lsrk G/quota.lsrk,K owns quota state and file map decisions. Platform kept! and the host file calls remain Rust.
+store/web/src/space.rs,386,src,complete,3,G/space.lsrk G/files.lsrk G/quota.lsrk G/retire.lsrk J/jobpins.lsrk C/manifest.lsrk,"K owns quota, reservation, file maps and the open inventory filter. Host supplies allowance, layout membership and file I/O."
 store/web/tests/allocations.rs,325,test,replayed,3,C/frame.lsrk D/points.lsrk H/batch.lsrk,All cases in the active and scheduled integrated runs.
 store/web/tests/checks/ahead.rs,247,test,replayed,3,D/index.lsrk D/cache.lsrk D/pointers.lsrk,All cases in the active and scheduled integrated runs.
 store/web/tests/checks/asks.rs,355,test,replayed,3,G/space.lsrk G/files.lsrk G/quota.lsrk G/policy.lsrk G/trigger.lsrk,All active cases in the integrated Rust suite.
-store/web/tests/checks/churn.rs,709,test,untouched,0,,group G
+store/web/tests/checks/churn.rs,709,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/conformance.rs,1017,test,replayed,3,H/commit.lsrk H/open.lsrk H/scan.lsrk H/batch.lsrk,All ordinary and scheduled cases through the integrated adapter.
-store/web/tests/checks/crash_schedules.rs,266,test,untouched,0,,group H
+store/web/tests/checks/crash_schedules.rs,266,test,replayed,3,H/open.lsrk C/replay.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
 store/web/tests/checks/cycle.rs,295,test,replayed,3,G/policy.lsrk H/commit.lsrk C/manifest.lsrk,All cases in the active and scheduled integrated runs.
-store/web/tests/checks/emptied.rs,1464,test,untouched,0,,group G
+store/web/tests/checks/emptied.rs,1464,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/emptied/long_reservation.rs,158,test,replayed,3,G/space.lsrk G/quota.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/entries.rs,493,test,replayed,3,D/build.lsrk D/index.lsrk A/format.lsrk,"Eleven cases enter the K index, ordering, codec and filter paths. The job still uses Rust."
 store/web/tests/checks/explorer.rs,655,test,replayed,3,C/replay.lsrk H/open.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/full.rs,238,test,replayed,3,G/quota.lsrk G/space.lsrk H/commit.lsrk,All cases in the active and scheduled integrated runs.
-store/web/tests/checks/full_schedule.rs,644,test,untouched,0,,group G
+store/web/tests/checks/full_schedule.rs,644,test,replayed,3,H/open.lsrk C/replay.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
 store/web/tests/checks/headers.rs,405,test,replayed,3,A/header.lsrk A/format.lsrk C/manifest.lsrk C/log.lsrk,All 11 header tests in integration. Rust still drives open and destroy.
-store/web/tests/checks/jobs.rs,1398,test,untouched,0,,group G
+store/web/tests/checks/jobs.rs,1398,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/jobs/cuts.rs,132,test,replayed,3,G/space.lsrk G/files.lsrk G/quota.lsrk G/policy.lsrk G/trigger.lsrk,All active cases in the integrated Rust suite.
 store/web/tests/checks/jobs/long_keys.rs,239,test,replayed,3,G/policy.lsrk D/build.lsrk D/index.lsrk,All cases in the active and scheduled integrated runs.
 store/web/tests/checks/jobs/policy_cuts.rs,263,test,replayed,3,G/policy.lsrk G/trigger.lsrk,All ordinary and scheduled cases through the integrated adapter.
@@ -60,14 +60,14 @@ store/web/tests/checks/jobs/spared.rs,148,test,replayed,3,G/policy.lsrk G/trigge
 store/web/tests/checks/law.rs,160,test,replayed,3,C/log.lsrk C/replay.lsrk G/trigger.lsrk,All cases in the active and scheduled integrated runs.
 store/web/tests/checks/levels.rs,581,test,replayed,3,G/policy.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/maintenance.rs,568,test,replayed,3,G/space.lsrk G/files.lsrk G/quota.lsrk G/policy.lsrk G/trigger.lsrk,All active cases in the integrated Rust suite.
-store/web/tests/checks/mod.rs,658,test,untouched,0,,group H
+store/web/tests/checks/mod.rs,658,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
 store/web/tests/checks/next.rs,546,test,replayed,3,H/leases.lsrk H/commit.lsrk C/manifest.lsrk,All 16 writer and lease tests including four expected panics.
 store/web/tests/checks/open_law.rs,569,test,replayed,3,B/rows.lsrk B/order.lsrk C/log.lsrk C/replay.lsrk A/crc.lsrk,All 15 workloads including three scheduled cases. Directory and inventory remain Rust.
-store/web/tests/checks/owed.rs,1223,test,untouched,0,,group G
-store/web/tests/checks/owed/drop.rs,393,test,untouched,0,,group G
-store/web/tests/checks/owed/harness.rs,475,test,untouched,0,,group G
-store/web/tests/checks/owed/harness/drain.rs,543,test,untouched,0,,group G
-store/web/tests/checks/owed/queue.rs,310,test,untouched,0,,group G
+store/web/tests/checks/owed.rs,1223,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
+store/web/tests/checks/owed/drop.rs,393,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
+store/web/tests/checks/owed/harness.rs,475,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
+store/web/tests/checks/owed/harness/drain.rs,543,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
+store/web/tests/checks/owed/queue.rs,310,test,replayed,3,G/policy.lsrk G/trigger.lsrk H/commit.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/parts.rs,385,test,replayed,3,G/policy.lsrk B/rows.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/parts/burst.rs,351,test,replayed,3,D/build.lsrk B/rows.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/parts/density.rs,160,test,replayed,3,G/policy.lsrk D/build.lsrk,All ordinary and scheduled cases through the integrated adapter.
@@ -85,14 +85,14 @@ store/web/tests/checks/run_law.rs,478,test,replayed,3,D/build.lsrk D/open.lsrk D
 store/web/tests/checks/six.rs,761,test,replayed,3,G/policy.lsrk G/trigger.lsrk D/build.lsrk,All cases in the active and scheduled integrated runs.
 store/web/tests/checks/tree_law.rs,802,test,replayed,3,D/open.lsrk D/cache.lsrk D/index.lsrk D/build.lsrk,All ordinary and scheduled cases through the integrated adapter.
 store/web/tests/checks/upgrade.rs,501,test,replayed,3,C/manifest.lsrk C/log.lsrk C/replay.lsrk D/open.lsrk,All cases in the active and scheduled integrated runs.
-store/web/tests/checks/upgrade_fixture.rs,214,test,untouched,0,,group C
-store/web/tests/measure/mod.rs,75,test,untouched,0,,group H
+store/web/tests/checks/upgrade_fixture.rs,214,test,replayed,3,H/open.lsrk C/replay.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
+store/web/tests/measure/mod.rs,75,test,replayed,3,B/rows.lsrk I/blocks.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
 store/web/tests/native_parts/advice.rs,312,test,replayed,3,I/values.lsrk,All four advice and malformed range and table cases passed in integration.
 store/web/tests/native_parts/blocks.rs,173,test,replayed,3,I/blocks.lsrk D/pointers.lsrk,All six block cache tests including measured allocation bounds.
 store/web/tests/native_parts/cache.rs,159,test,replayed,3,I/cache.lsrk I/window.lsrk H/leases.lsrk,All four native page and range tests integrated.
 store/web/tests/native_parts/fills.rs,349,test,replayed,3,E/plan.lsrk E/cut.lsrk E/parts.lsrk,All six cases including work bounds and intentional defects through K.
 store/web/tests/native_parts/jobs.rs,539,test,replayed,3,E/plan.lsrk E/cut.lsrk E/parts.lsrk,All 13 job tests integrated including generated whole-run comparisons.
 store/web/tests/native_parts/layout.rs,96,test,replayed,3,A/heads.lsrk A/slot.lsrk A/layout.lsrk,All three cases replayed and integrated.
-store/web/tests/native_parts/mod.rs,9,test,untouched,0,,group E
-store/web/tests/native_parts/model.rs,253,test,untouched,0,,group E
+store/web/tests/native_parts/mod.rs,9,test,replayed,3,E/cut.lsrk E/plan.lsrk E/table.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
+store/web/tests/native_parts/model.rs,253,test,replayed,3,E/cut.lsrk E/plan.lsrk E/table.lsrk,Fixture module with no independent tests. Covered through named consumers in the integrated suites.
 store/web/tests/native_parts/tables.rs,542,test,replayed,3,E/table.lsrk E/tree.lsrk E/edit.lsrk A/crc.lsrk,All 12 table tests in integration including seeded defects and 4201 lengths at eight alignments.

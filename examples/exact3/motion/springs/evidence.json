@@ -1,0 +1,87 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate_rung3": true,
+  "failures": [],
+  "group": "springs",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "combined": "../evidence.json",
+  "command": "../check.sh",
+  "paths": [
+    "motion/src/spring.rs",
+    "motion/src/uikit.rs",
+    "motion/tests/it/spring.rs",
+    "motion/tests/it/uikit.rs"
+  ],
+  "needs": [
+    "foundation"
+  ],
+  "rust_lines": 1677,
+  "rung1": {
+    "sources": {
+      "springs/spring.lsrk": "63751e2d15abc1fa222ab57310996736298f8fdea231b3955b9aebf8088c446c",
+      "springs/uikit.lsrk": "b724f807fc849e7b9c3bbb18e0893b3419b4a676fea5280fe241b6e9a9fbaebc"
+    },
+    "joined": "2c39fc720538fcc84e1898ec6d3f1791f9775ae6e81548ea87d88bb8a9e3c7a8",
+    "native64": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    },
+    "wasm32": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    }
+  },
+  "rung2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": {
+      "spring": 14049,
+      "uikit": 22755
+    },
+    "refused": [
+      "spring/stiffness",
+      "spring/rest",
+      "spring/under",
+      "spring/critical",
+      "spring/over",
+      "spring/overflow",
+      "spring/frames",
+      "spring/easing",
+      "uikit/iterations",
+      "uikit/residual",
+      "uikit/bounce_error",
+      "uikit/band",
+      "uikit/branch",
+      "uikit/end_limit",
+      "uikit/response",
+      "uikit/bracket",
+      "uikit/settle",
+      "uikit/duration_error"
+    ],
+    "joined_passed": 51,
+    "wasm_passed": 51
+  },
+  "rung3": {
+    "bypassed": [
+      "motion/src/spring.rs",
+      "motion/src/uikit.rs"
+    ],
+    "combined_passed": {
+      "exact-motion": 273,
+      "exact-web-motion": 13
+    },
+    "omitted_modules": [
+      "spring",
+      "uikit"
+    ]
+  }
+}

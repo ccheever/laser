@@ -1,0 +1,100 @@
+# exact-session in Laser K
+
+This is an experimental, incremental port. The table defines the target
+interface. The per-group coverage tables and their evidence track implementation. Rust still runs the resident and the
+unported groups. See [PLAN](PLAN.md) for lifetimes, effects and failure.
+
+## Public interface
+
+The prefix in the second column applies to each method listed in the
+first, with its Rust spelling. Braces include every listed variant or
+field. Same-name reexports share the defining entry. All callback values
+are registered per session. A synchronous read borrows for one call.
+
+| Rust public item | K counterpart | State owner |
+|---|---|---|
+| api, Hosts | session/api sa_*, session/host host_* | API owns wire schema, host registry owns launches |
+| Verifier, Launch | SesRequest with verifier or launch slot | launch retains callback through join |
+| copy_app | ses_copy_app | launch owns traversal and cleanup |
+| Resolved::{state,state_schema,screen,resolved,style_trace} | ses_resolved_* | engine holds current scene and schema |
+| resolved | ses_resolved | caller lends scene |
+| Carries::{take_calls,dispatch_type,replay_event,replay_clock_step,finish_journal_replay,scene_generation,restore_scene_generation,deliver_recorded,collected,fixed,from_session,replay_design_token,end} | ses_carries_* | engine owns release queue, resident records admissions |
+| DevelopmentLocations, Provenance::{detail,declared,place,mounted,mounted_at,enclosing_callers,development_locations,plain_mounts,scene,selection_scene,located,excluded} | SesLocations, ses_* | engine owns development tables and mounts |
+| Started::{New,Attached}, Handle::{join,check_host_journal} | SesStarted, SesHandle, ses_handle_* | launch owns threads and inbox until joined |
+| start, embed, start_with, start_for, start_app, start_app_verifying, start_app_with_data, close, after_close | ses_* | launch owns readiness, listener, close and final flush |
+| core_engine_for, session_identity, core_engine_for_capture, core_engine_for_capture_session, core_engine, calling | ses_* | launch owns construction inputs, transfers engine to resident |
+| default_dir, id, socket | ses_* | transport publishes paths or I/O errors |
+| Carrying, Starts, built_carrier | SesRequest factory and command slots, ses_built_carrier | carriers hold factory through retirement |
+| AppCarriers::{from,with_module,with_collection_module} | SesCarriers, ses_carriers_* | carriers retain process and optional module and collection links |
+| CarrierStarts::{default,counting,count} | starts slot, ses_starts_* | channel counts successful debug starts |
+| CarrierChannel::{new,with_starts,waking,set_wake,session_owned,begin_pump,arm,ask,cancel,is_pending,receive,retire,start_app_with} | SesCarrier, ses_carrier_* | channel owns notices, generation and pending calls |
+| authored::design_path, Sources::{read,name_at,root,app_design,local_imports,revision,publication_contract_revision,accept,check_files_except,verify,text,identity,mounted_identity,resolve} | ses_design_path, SesSources, ses_sources_* | sources owns accepted texts and revisions |
+| authored::Shift::{range,new,apply,revert} | SesShift, ses_shift_* | selection history holds reversible shifts |
+| client::Client::{connect,over,call,checkpoint,refusals,outstanding} | SesClient, ses_client_* | connection owns framing, checkpoint and refusals |
+| Client as Engine::{Capability,info,post,run,sync,deliver,take_work,take_cancelled,resize,refuse,acknowledge,take_revision,open,url,turns} | SesCapability, ses_client_* | client projects engine replies without retaining engine state |
+| cli::{authored_test,open,press,type_text,scroll,clock,clock_time,back,show,requests,answer,wait,inspect,set_token,set_style,undo,reopen,style,close,turns_recorded,why,leases,verify,handles} | ses_cli_* | commands own operation and response until printed |
+| cli::{lookup,provenance,select,deselect,checkpoint,studio} | ses_* | inspect borrows one publication |
+| edit::Refusal::{Type,Target,TargetAt,Compile,Expectation,message,diagnostic}, no_selection | SesRefusal, ses_edit_message, ses_edit_diagnostic, ses_edit_no_selection | editing retains first diagnostic and range |
+| edit::Edit {path,before,after,diff,at}, Edit::entry_only | SesEdit, ses_edit_entry_only | edit owns candidate until commit or rollback |
+| edit::{apply,check,check_in_capture,locate_in,locate_in_capture_with_design,locate_in_capture,locate_in_with_design,locate_at_with_design,locate_at} | ses_edit_* | editing checks site against source graph |
+| edit::{mapped_with_design,mapped,mapped_source_with_design,mapped_source,mapped_source_in,restored_token_value,compile_refusal,input_refusal} | ses_edit_* | editing owns overlays and compilation result |
+| request_json::Error::{Invalid,Unsupported}, Display::fmt | SesJsonError, ses_json_message | parser publishes typed failure and UTF-8 bytes |
+| request_json::Body::{Scalar,Number,Array,Object,parse}, PartialEq::eq | SesBody, ses_body_parse, ses_body_equal | assertion owns decoded tree and digit bytes |
+| request_json::{parse_expected,matches_request} | ses_parse_expected, ses_matches_request | assertion borrows issued work and drops scratch after matching |
+| test_driver::CompileMode::{Development,Authored,Verification,engine} | mode tag, ses_test_engine | driver selects compilation mode |
+| test_driver::Failure::{Fetch,Call,reply,step}, Hit {work,reply} | SesFailure, ses_failure_reply, ses_failure_step, SesHit | fault table owns rules, errors and admitted hits |
+| test_driver::TestResult {assertions,failures,hits,carrier_asks} | SesTestResult | driver transfers results to caller |
+| test_driver::{start_replay,parse,run,run_step,settle} | ses_test_start_replay, ses_test_parse, ses_test_run, ses_run_step, ses_settle | driver owns test session, app copy and fault table |
+| test_driver::start_observed_module_collection | ses_start_observed_module_collection | origin owns writer and observation callback |
+
+## Running the lead group
+
+Use `./check.sh` with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN,
+RUST_TREE, LASER_CACHE_DIR and a private CARGO_TARGET_DIR set. Cargo
+uses the pinned toolchain offline with the lockfile. Give the target a
+short parent path supporting Unix sockets. Scratch copies live in
+session_oracle and session_measure under the target directory. The
+runner replaces those copies. No source changes go into RUST_TREE.
+
+The default check validates [GROUPS.tsv](GROUPS.tsv), sends all 49
+frozen descriptors across a module boundary and builds the landed
+groups in dependency order on both targets. See [joined.json](joined.json).
+It links the generated Rust interface for checks and sources against
+one native archive in the scratch workspace. It regenerates the
+vectors from Rust, compares generated cases and tries skipped calls.
+It runs native, sanitizer, Pilot and wasm32 replays, seeded faults and
+the two Cargo suites against both the stock and adapted workspace.
+It returns failure if a suite fails on either path. See
+[evidence](evidence.json) and the [command and failure log](checks/evidence.json).
+Each writer owns a single coverage table. The lead owns [checks](checks/coverage.csv)
+and [sources](sources/coverage.csv). No credit accrues from
+passing a Rust test that uses another group's original implementation.
+
+* `python3 oracle/test_combined.py` exercises nested imports and the
+  rejection of two different definitions of a transitive provider.
+  It uses LASER and CARGO_TARGET_DIR from the build environment.
+* `./check.sh replay` compares the frozen vectors on the three test arms.
+* `./check.sh k-only` also verifies with Lean and runs wasm32 under Node.
+  Neither replay option needs Rust sources.
+* `./check.sh bench` prints raw paired samples and records peak RSS
+  and timings in [checks/bench.json](checks/bench.json) and
+  [sources/bench.json](sources/bench.json).
+
+The [checks interface](checks/README.md) describes the assertion packets
+and fault tables. The [sources interface](sources/README.md) describes
+the snapshot index, storage retries and selection movement.
+
+## Physical lines
+
+The group K column counts implementations. The lead K file contains the
+frozen declarations. The other columns are scaffolding and earn no port
+credit. Generated files, vectors, vendored code and shell drivers are
+excluded.
+
+| Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
+|---|---:|---:|---:|---:|---:|---:|
+| lead | 308 | 0 | 0 | 426 | 0 | 0 |
+| checks | 680 | 932 | 472 | 490 | 197 | 15 |
+| sources | 441 | 773 | 466 | 378 | 222 | 0 |
+
+See [research](research.md) for the ownership limits and failed tests.

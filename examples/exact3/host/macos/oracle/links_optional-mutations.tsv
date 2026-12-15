@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+links_optional.lsrk	18	1	!=	==	refused	2	let tab_indices=flags[41]!=0
+links_optional.lsrk	19	1	!=	==	refused	2	let return_presses=flags[42]!=0
+links_optional.lsrk	20	1	!=	==	refused	2	let retain_focus=flags[43]!=0
+links_optional.lsrk	21	1	!=	==	refused	2	let dialogs=flags[44]!=0
+links_optional.lsrk	25	1	!=	==	refused	2	let field_keys=flags[72]!=0
+links_optional.lsrk	27	1	!=	==	refused	2	let origin=flags[80]!=0
+links_optional.lsrk	32	1	scroll and captured and virtual_lists and not origin	true	refused	2	if scroll and captured and virtual_lists and not origin:
+links_optional.lsrk	40	1	scroll	false	refused	2	if scroll:
+links_optional.lsrk	41	1	and	or	refused	2	if captured and virtual_lists and not origin:
+links_optional.lsrk	41	1	not	(removed)	refused	2	if captured and virtual_lists and not origin:
+links_optional.lsrk	57	1	field_keys	true	refused	2	if field_keys:
+links_optional.lsrk	79	1	choice_states	false	refused	3	if choice_states:
+links_optional.lsrk	87	1	retain_focus	false	refused	2	if retain_focus:
+links_optional.lsrk	111	1	radio_strips	false	refused	2	if radio_strips:
+links_optional.lsrk	132	1	scroll	false	refused	2	if scroll:
+links_optional.lsrk	140	1	scroll	false	refused	2	if scroll:
+links_optional.lsrk	161	1	!=	==	refused	2	let shortcuts=flags[46]!=0
+links_optional.lsrk	165	1	workspace	false	refused	1	if workspace:
+links_optional.lsrk	188	1	or	and	refused	2	if workspace or menu_host or field or local_drops:
+links_optional.lsrk	188	1	or	and	refused	1	if workspace or menu_host or field or local_drops:
+links_optional.lsrk	190	1	workspace	true	refused	2	if workspace:
+links_optional.lsrk	192	1	menu_host	true	refused	2	if menu_host:
+links_optional.lsrk	217	1	!=	==	refused	2	let nav_chrome=flags[56]!=0
+links_optional.lsrk	218	1	!=	==	refused	2	let hrefs=flags[57]!=0
+links_optional.lsrk	219	1	!=	==	refused	1	let drag_links=flags[58]!=0
+links_optional.lsrk	221	1	!=	==	refused	1	let origin=flags[80]!=0
+links_optional.lsrk	237	1	drag_links and hrefs and native_hints	true	refused	2	if drag_links and hrefs and native_hints:
+links_optional.lsrk	242	1	spring_links and hrefs and native_hints	false	refused	2	if spring_links and hrefs and native_hints:
+links_optional.lsrk	274	1	!=	==	refused	2	let worker_engine=flags[83]!=0
+links_optional.lsrk	276	1	status_items	true	refused	2	if status_items:
+links_optional.lsrk	278	1	images	true	refused	2	if images:
+links_optional.lsrk	278	1	images	false	refused	1	if images:
+links_optional.lsrk	284	1	or	and	refused	2	if (dialogs or menus or shortcuts or context_menus) and native_hints:
+links_optional.lsrk	295	1	dialogs and native_hints	true	refused	2	if dialogs and native_hints:
+links_optional.lsrk	296	1	material	false	refused	2	if material:
+links_optional.lsrk	319	1	!=	==	refused	1	let material=flags[61]!=0
+links_optional.lsrk	323	1	and	or	refused	1	if nav_chrome and field and worker_engine:
+links_optional.lsrk	329	1	scroll and viewport and not origin	true	refused	1	if scroll and viewport and not origin:
+links_optional.lsrk	334	1	and	or	refused	2	if route_sheets and captured and not origin:
+links_optional.lsrk	390	1	scene_admission	true	refused	2	if scene_admission:

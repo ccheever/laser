@@ -5,6 +5,16 @@ fn checked_value(
     value: Option<Vec<u8>>,
     mut fields: Option<&mut exact_collection_api::Values>,
 ) -> Result<Option<PrimaryRecord>, Refusal> {
+    let heap = checked_heap(info, collection, key, value, fields)?;
+    Ok(heap.map(|h| RecordView(&h).record()))
+}
+pub(crate) fn checked_heap(
+    info: &[u32],
+    collection: &Collection<'_>,
+    key: &[u8],
+    value: Option<Vec<u8>>,
+    mut fields: Option<&mut exact_collection_api::Values>,
+) -> Result<Option<Vec<u64>>, Refusal> {
     let marked = marker(collection).is_some();
     let mut heap = vec![0; 192 + info.len() * 2 + value.as_ref().map_or(0, |v| v.len() / 8)];
     let mut part = None;
@@ -40,7 +50,7 @@ fn checked_value(
                 let present = value.is_some();
                 drop(value);
                 drop(part);
-                return Ok(present.then(|| RecordView(&heap).record()));
+                return Ok(present.then_some(heap));
             }
             13 => heap.resize(heap.len() * 2, 0),
             9 => return Err(Refusal::SchemaChanged),
@@ -133,7 +143,9 @@ pub(crate) fn visit_order(
     let mut nested = Ok(());
     let outer = store
         .range(range, &mut |key, value| {
-            nested = if col_boundary::col_order_visit(value.len() as u32).unwrap() {
+            nested = if u32::try_from(value.len())
+                .is_ok_and(|n| col_boundary::col_order_visit(n).unwrap())
+            {
                 visit(key)
             } else {
                 Err(Refusal::DamagedStore)
@@ -215,7 +227,14 @@ fn stream_key(collection: &Collection<'_>, key: &[Value]) -> Result<Vec<u8>, Ref
         overflow = vec![0; needed];
         &mut overflow[..]
     };
-    if !col_boundary::col_primary_begin(info, key.len() as u32, h, &mut dst).unwrap() {
+    if !col_boundary::col_primary_begin(
+        info,
+        u32::try_from(key.len()).map_err(|_| Refusal::WrongKey)?,
+        h,
+        &mut dst,
+    )
+    .unwrap()
+    {
         return Err(Refusal::WrongKey);
     }
     for value in key {

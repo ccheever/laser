@@ -51,8 +51,14 @@ def settle():
     # Cargo does not necessarily track the file passed via --extern.
     # If either ABI changed, leave the freshly copied crate root dirty.
     abi_changed = any(p.suffix == ".rlib" and p not in identical for p in _prior)
+    for p in _prior.keys() - identical:
+        if p.is_file() and not p.is_symlink():
+            os.utime(p, None)
     for p in identical:
         if abi_changed and p.parts[-3:] == ("flex", "src", "lib.rs"):
+            # copytree preserved the timestamp from the pinned Rust tree.
+            # Leaving it unchanged can reuse a binary linked to an old ABI.
+            os.utime(p, None)
             continue
         mtime = _prior[p][1]
         os.utime(p, ns=(mtime, mtime))
@@ -63,7 +69,16 @@ def mirror(name):
     work = OUT / name
     # Symlink read-only project inputs. Only flex sources and the lock are copies.
     excluded = {"flex", "api"} if name.startswith("geo") else {"flex"}
+    if name=="geolayoutref":
+        # The flex observer adds a raw PositionedBox projection. Never
+        # follow a block symlink left by an earlier version of the probe.
+        excluded.add("block")
+        block=work/"layout/block"
+        if block.is_symlink():
+            block.unlink()
     snapshot([work/"layout"/folder for folder in excluded])
+    if name=="geolayoutref":
+        shutil.copytree(RUST/"layout/block",block,dirs_exist_ok=True)
     for part, skip in [("", {"layout", "target", "Cargo.lock"}), ("layout", excluded)]:
         dst = work / part
         dst.mkdir(exist_ok=True)
@@ -78,7 +93,7 @@ def mirror(name):
 def suite(work, package="exact-layout-flex", *, release=True, env=None):
     settle()
     cmd = ["cargo", "test", "--offline", "--locked", "-p", package]
-    if work.name in ("geoitemref","geofastref","geomeasureref","geolayoutref"):
+    if work.name in ("geoitemref","geofastref","geomeasureref","geolayoutref","geosupportref","geopatchref"):
         cmd += ["--jobs","1"]
     if release:
         cmd += ["--release"]
@@ -93,6 +108,9 @@ def suite(work, package="exact-layout-flex", *, release=True, env=None):
     assert counts and all(int(x[1]) == 0 for x in counts)
     summary = dict(command=" ".join(cmd), passed=sum(int(x[0]) for x in counts),
                    ignored=sum(int(x[2]) for x in counts), failed=0)
+    if release and package=="exact-layout-flex" and work.name.startswith("geo") and work.name.endswith("int"):
+        from adapter.skip import reject_skip
+        summary["skip_control"] = reject_skip(cmd,work,env,label)
     print(label, summary)
     return summary
 

@@ -7,6 +7,8 @@ from pathlib import Path
 import sys
 
 import check
+import snapshots
+check.evidence["base"] = snapshots.verify()
 
 here = Path.cwd()
 sys.path.insert(0,str(here.parent/'oracle'))

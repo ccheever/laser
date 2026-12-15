@@ -1,5 +1,5 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
@@ -12,7 +12,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib reference.rs -o lighting",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib reference.rs -o lighting",
       "exit": 0
     },
     {
@@ -20,11 +20,35 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C debug-assertions=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib project.rs -o project",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib slack.rs -o slack",
+      "exit": 0
+    },
+    {
+      "command": "./slack",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib page.rs -o page",
+      "exit": 0
+    },
+    {
+      "command": "./page",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C debug-assertions=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib project.rs -o project",
       "exit": 0
     },
     {
       "command": "./project",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C debug-assertions=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib batch.rs -o batch",
+      "exit": 0
+    },
+    {
+      "command": "./batch",
       "exit": 0
     },
     {
@@ -52,291 +76,1393 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_lux_0 laser_test_g3_lux_20 laser_test_g3_lux_40 laser_test_g3_lux_60 laser_test_g3_lux_80 laser_test_g3_lux_100 laser_test_g3_lux_120 laser_test_g3_lux_140 laser_test_g3_projection_limits laser_test_g3_projection_0 laser_test_g3_projection_8 laser_test_g3_projection_16 laser_test_g3_projection_24 laser_test_g3_projection_32 laser_test_g3_projection_40 laser_test_g3_projection_48 laser_test_g3_projection_56 laser_test_g3_projection_64 laser_test_g3_projection_72 laser_test_g3_projection_80 laser_test_g3_projection_88 laser_test_g3_projection_96 laser_test_g3_projection_104 laser_test_g3_projection_112 laser_test_g3_projection_120 laser_test_g3_projection_128 laser_test_g3_projection_136 laser_test_g3_projection_144 laser_test_g3_projection_152 laser_test_g3_grid laser_test_g3_nearest laser_test_g3_grid_refusals",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_lux_0 laser_test_g3_lux_20 laser_test_g3_lux_40 laser_test_g3_lux_60 laser_test_g3_lux_80 laser_test_g3_lux_100 laser_test_g3_lux_120 laser_test_g3_lux_140 laser_test_g3_projection_limits laser_test_g3_projection_0 laser_test_g3_projection_8 laser_test_g3_projection_16 laser_test_g3_projection_24 laser_test_g3_projection_32 laser_test_g3_projection_40 laser_test_g3_projection_48 laser_test_g3_projection_56 laser_test_g3_projection_64 laser_test_g3_projection_72 laser_test_g3_projection_80 laser_test_g3_projection_88 laser_test_g3_projection_96 laser_test_g3_projection_104 laser_test_g3_projection_112 laser_test_g3_projection_120 laser_test_g3_projection_128 laser_test_g3_projection_136 laser_test_g3_projection_144 laser_test_g3_projection_152 laser_test_g3_grid laser_test_g3_nearest laser_test_g3_grid_refusals laser_test_g3_lamp_batch laser_test_g3_lamp_index laser_test_g3_index_refusal laser_test_g3_lamp_visit laser_test_g3_lamp_atlas laser_test_g3_atlas_loans laser_test_g3_pose_0 laser_test_g3_pose_16 laser_test_g3_pose_32 laser_test_g3_pose_48 laser_test_g3_pose_64 laser_test_g3_pose_80 laser_test_g3_manager laser_test_g3_projected_lights laser_test_g3_local_shader laser_test_g3_cluster_loss laser_test_g3_room_cpu laser_test_g3_room_frames laser_test_g3_room_retry",
       "exit": 0
     },
     {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "d2==zero or d2>=r2",
-        "d2==zero and d2>=r2"
+      "command": "$LASER test faults_0.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_0",
+          "target": "g3_cluster_sample",
+          "mutation": [
+            "d2==zero or d2>=r2",
+            "d2==zero and d2>=r2"
+          ],
+          "cases": [
+            "test_g3_lux_0",
+            "test_g3_lux_100",
+            "test_g3_lux_120",
+            "test_g3_lux_140",
+            "test_g3_lux_20",
+            "test_g3_lux_40",
+            "test_g3_lux_60",
+            "test_g3_lux_80"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_1",
+          "target": "g3_cluster_sample",
+          "mutation": [
+            "let floor2: f32=0.0001\n\tvar denom",
+            "let floor2: f32=0.0002\n\tvar denom"
+          ],
+          "cases": [
+            "test_g3_lux_0",
+            "test_g3_lux_100",
+            "test_g3_lux_120",
+            "test_g3_lux_140",
+            "test_g3_lux_20",
+            "test_g3_lux_40",
+            "test_g3_lux_60",
+            "test_g3_lux_80"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_2",
+          "target": "g3_cluster_sample",
+          "mutation": [
+            "let window=one-ratio*ratio",
+            "let window=one-ratio"
+          ],
+          "cases": [
+            "test_g3_lux_0",
+            "test_g3_lux_100",
+            "test_g3_lux_120",
+            "test_g3_lux_140",
+            "test_g3_lux_20",
+            "test_g3_lux_40",
+            "test_g3_lux_60",
+            "test_g3_lux_80"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_3",
+          "target": "g3_cluster_sample",
+          "mutation": [
+            "weight*incident*cone",
+            "weight*cone"
+          ],
+          "cases": [
+            "test_g3_lux_0",
+            "test_g3_lux_100",
+            "test_g3_lux_120",
+            "test_g3_lux_140",
+            "test_g3_lux_20",
+            "test_g3_lux_40",
+            "test_g3_lux_60",
+            "test_g3_lux_80"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_4",
+          "target": "g3_cluster_cone",
+          "mutation": [
+            "cosine>=inner",
+            "cosine>inner"
+          ],
+          "cases": [
+            "test_g3_lux_0",
+            "test_g3_lux_100",
+            "test_g3_lux_120",
+            "test_g3_lux_140",
+            "test_g3_lux_20",
+            "test_g3_lux_40",
+            "test_g3_lux_60",
+            "test_g3_lux_80"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_5",
+          "target": "g3_cluster_cone",
+          "mutation": [
+            "if inner<=outer",
+            "if inner<outer"
+          ],
+          "cases": [
+            "test_g3_lux_0",
+            "test_g3_lux_100",
+            "test_g3_lux_120",
+            "test_g3_lux_140",
+            "test_g3_lux_20",
+            "test_g3_lux_40",
+            "test_g3_lux_60",
+            "test_g3_lux_80"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_6",
+          "target": "g3_cluster_sample",
+          "mutation": [
+            "if spot: cone",
+            "if not spot: cone"
+          ],
+          "cases": [
+            "test_g3_lux_0",
+            "test_g3_lux_100",
+            "test_g3_lux_120",
+            "test_g3_lux_140",
+            "test_g3_lux_20",
+            "test_g3_lux_40",
+            "test_g3_lux_60",
+            "test_g3_lux_80"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_7",
+          "target": "g3_cluster_smooth",
+          "mutation": [
+            "three-two*t",
+            "three-t"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals",
+            "test_g3_lux_0",
+            "test_g3_lux_100",
+            "test_g3_lux_120",
+            "test_g3_lux_140",
+            "test_g3_lux_20",
+            "test_g3_lux_40",
+            "test_g3_lux_60",
+            "test_g3_lux_80",
+            "test_g3_projection_0",
+            "test_g3_projection_104",
+            "test_g3_projection_112",
+            "test_g3_projection_120",
+            "test_g3_projection_128",
+            "test_g3_projection_136",
+            "test_g3_projection_144",
+            "test_g3_projection_152",
+            "test_g3_projection_16",
+            "test_g3_projection_24",
+            "test_g3_projection_32",
+            "test_g3_projection_40",
+            "test_g3_projection_48",
+            "test_g3_projection_56",
+            "test_g3_projection_64",
+            "test_g3_projection_72",
+            "test_g3_projection_8",
+            "test_g3_projection_80",
+            "test_g3_projection_88",
+            "test_g3_projection_96",
+            "test_g3_projection_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_8",
+          "target": "g3_cluster_sample",
+          "mutation": [
+            "lamp.blue)*intensity",
+            "lamp.green)*intensity"
+          ],
+          "cases": [
+            "test_g3_lux_0",
+            "test_g3_lux_100",
+            "test_g3_lux_120",
+            "test_g3_lux_140",
+            "test_g3_lux_20",
+            "test_g3_lux_40",
+            "test_g3_lux_60",
+            "test_g3_lux_80"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_9",
+          "target": "g3_cluster_sample",
+          "mutation": [
+            "dst.len<3",
+            "dst.len<=3"
+          ],
+          "cases": [
+            "test_g3_lux_0",
+            "test_g3_lux_100",
+            "test_g3_lux_120",
+            "test_g3_lux_140",
+            "test_g3_lux_20",
+            "test_g3_lux_40",
+            "test_g3_lux_60",
+            "test_g3_lux_80"
+          ]
+        }
+      ],
+      "passed": 61,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
       ]
     },
     {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "let floor2: f32=0.0001\n\tvar denom",
-        "let floor2: f32=0.0002\n\tvar denom"
+      "command": "$LASER test faults_10.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_10",
+          "target": "g3_cluster_light",
+          "mutation": [
+            "dst[11]=outer",
+            "dst[11]=inner"
+          ],
+          "cases": [
+            "test_g3_projection_0",
+            "test_g3_projection_104",
+            "test_g3_projection_112",
+            "test_g3_projection_120",
+            "test_g3_projection_128",
+            "test_g3_projection_136",
+            "test_g3_projection_144",
+            "test_g3_projection_152",
+            "test_g3_projection_16",
+            "test_g3_projection_24",
+            "test_g3_projection_32",
+            "test_g3_projection_40",
+            "test_g3_projection_48",
+            "test_g3_projection_56",
+            "test_g3_projection_64",
+            "test_g3_projection_72",
+            "test_g3_projection_8",
+            "test_g3_projection_80",
+            "test_g3_projection_88",
+            "test_g3_projection_96",
+            "test_g3_projection_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_11",
+          "target": "g3_cluster_project",
+          "mutation": [
+            "near*two>far",
+            "near*two<far"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals",
+            "test_g3_nearest",
+            "test_g3_projection_0",
+            "test_g3_projection_104",
+            "test_g3_projection_112",
+            "test_g3_projection_120",
+            "test_g3_projection_128",
+            "test_g3_projection_136",
+            "test_g3_projection_144",
+            "test_g3_projection_152",
+            "test_g3_projection_16",
+            "test_g3_projection_24",
+            "test_g3_projection_32",
+            "test_g3_projection_40",
+            "test_g3_projection_48",
+            "test_g3_projection_56",
+            "test_g3_projection_64",
+            "test_g3_projection_72",
+            "test_g3_projection_8",
+            "test_g3_projection_80",
+            "test_g3_projection_88",
+            "test_g3_projection_96",
+            "test_g3_projection_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_12",
+          "target": "g3_cluster_project",
+          "mutation": [
+            "near+(far-near)*j/steps",
+            "near+(far-near)*j"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals",
+            "test_g3_nearest",
+            "test_g3_projection_0",
+            "test_g3_projection_104",
+            "test_g3_projection_112",
+            "test_g3_projection_120",
+            "test_g3_projection_128",
+            "test_g3_projection_136",
+            "test_g3_projection_144",
+            "test_g3_projection_152",
+            "test_g3_projection_16",
+            "test_g3_projection_24",
+            "test_g3_projection_32",
+            "test_g3_projection_40",
+            "test_g3_projection_48",
+            "test_g3_projection_56",
+            "test_g3_projection_64",
+            "test_g3_projection_72",
+            "test_g3_projection_8",
+            "test_g3_projection_80",
+            "test_g3_projection_88",
+            "test_g3_projection_96",
+            "test_g3_projection_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_13",
+          "target": "g3_cluster_header",
+          "mutation": [
+            "dst[12+i]=splits[i]",
+            "dst[12+i]=0"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals",
+            "test_g3_projection_0",
+            "test_g3_projection_104",
+            "test_g3_projection_112",
+            "test_g3_projection_120",
+            "test_g3_projection_128",
+            "test_g3_projection_136",
+            "test_g3_projection_144",
+            "test_g3_projection_152",
+            "test_g3_projection_16",
+            "test_g3_projection_24",
+            "test_g3_projection_32",
+            "test_g3_projection_40",
+            "test_g3_projection_48",
+            "test_g3_projection_56",
+            "test_g3_projection_64",
+            "test_g3_projection_72",
+            "test_g3_projection_8",
+            "test_g3_projection_80",
+            "test_g3_projection_88",
+            "test_g3_projection_96",
+            "test_g3_projection_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_14",
+          "target": "g3_cluster_box",
+          "mutation": [
+            "if d+r<near:",
+            "if d+r<=near:"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals",
+            "test_g3_nearest",
+            "test_g3_projection_0",
+            "test_g3_projection_104",
+            "test_g3_projection_112",
+            "test_g3_projection_120",
+            "test_g3_projection_128",
+            "test_g3_projection_136",
+            "test_g3_projection_144",
+            "test_g3_projection_152",
+            "test_g3_projection_16",
+            "test_g3_projection_24",
+            "test_g3_projection_32",
+            "test_g3_projection_40",
+            "test_g3_projection_48",
+            "test_g3_projection_56",
+            "test_g3_projection_64",
+            "test_g3_projection_72",
+            "test_g3_projection_8",
+            "test_g3_projection_80",
+            "test_g3_projection_88",
+            "test_g3_projection_96",
+            "test_g3_projection_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_15",
+          "target": "g3_cluster_box",
+          "mutation": [
+            "d-r<=near: return result",
+            "d-r<near: return result"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals",
+            "test_g3_nearest",
+            "test_g3_projection_0",
+            "test_g3_projection_104",
+            "test_g3_projection_112",
+            "test_g3_projection_120",
+            "test_g3_projection_128",
+            "test_g3_projection_136",
+            "test_g3_projection_144",
+            "test_g3_projection_152",
+            "test_g3_projection_16",
+            "test_g3_projection_24",
+            "test_g3_projection_32",
+            "test_g3_projection_40",
+            "test_g3_projection_48",
+            "test_g3_projection_56",
+            "test_g3_projection_64",
+            "test_g3_projection_72",
+            "test_g3_projection_8",
+            "test_g3_projection_80",
+            "test_g3_projection_88",
+            "test_g3_projection_96",
+            "test_g3_projection_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_16",
+          "target": "g3_cluster_box",
+          "mutation": [
+            "if high<zero or low>n:",
+            "if high<=zero or low>=n:"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals",
+            "test_g3_nearest",
+            "test_g3_projection_0",
+            "test_g3_projection_104",
+            "test_g3_projection_112",
+            "test_g3_projection_120",
+            "test_g3_projection_128",
+            "test_g3_projection_136",
+            "test_g3_projection_144",
+            "test_g3_projection_152",
+            "test_g3_projection_16",
+            "test_g3_projection_24",
+            "test_g3_projection_32",
+            "test_g3_projection_40",
+            "test_g3_projection_48",
+            "test_g3_projection_56",
+            "test_g3_projection_64",
+            "test_g3_projection_72",
+            "test_g3_projection_8",
+            "test_g3_projection_80",
+            "test_g3_projection_88",
+            "test_g3_projection_96",
+            "test_g3_projection_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_17",
+          "target": "g3_cluster_box",
+          "mutation": [
+            "if axis==1:",
+            "if axis==0:"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals",
+            "test_g3_nearest",
+            "test_g3_projection_0",
+            "test_g3_projection_104",
+            "test_g3_projection_112",
+            "test_g3_projection_120",
+            "test_g3_projection_128",
+            "test_g3_projection_136",
+            "test_g3_projection_144",
+            "test_g3_projection_152",
+            "test_g3_projection_16",
+            "test_g3_projection_24",
+            "test_g3_projection_32",
+            "test_g3_projection_40",
+            "test_g3_projection_48",
+            "test_g3_projection_56",
+            "test_g3_projection_64",
+            "test_g3_projection_72",
+            "test_g3_projection_8",
+            "test_g3_projection_80",
+            "test_g3_projection_88",
+            "test_g3_projection_96",
+            "test_g3_projection_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_18",
+          "target": "g3_cluster_rank",
+          "mutation": [
+            "if p[0]==1 and z==23:",
+            "if p[0]==1 and z==22:"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals",
+            "test_g3_projection_0",
+            "test_g3_projection_104",
+            "test_g3_projection_112",
+            "test_g3_projection_120",
+            "test_g3_projection_128",
+            "test_g3_projection_136",
+            "test_g3_projection_144",
+            "test_g3_projection_152",
+            "test_g3_projection_16",
+            "test_g3_projection_24",
+            "test_g3_projection_32",
+            "test_g3_projection_40",
+            "test_g3_projection_48",
+            "test_g3_projection_56",
+            "test_g3_projection_64",
+            "test_g3_projection_72",
+            "test_g3_projection_8",
+            "test_g3_projection_80",
+            "test_g3_projection_88",
+            "test_g3_projection_96",
+            "test_g3_projection_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_19",
+          "target": "g3_cluster_rank",
+          "mutation": [
+            "if outer>=zero and d2>zero:",
+            "if outer>=zero and d2<zero:"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals",
+            "test_g3_projection_0",
+            "test_g3_projection_104",
+            "test_g3_projection_112",
+            "test_g3_projection_120",
+            "test_g3_projection_128",
+            "test_g3_projection_136",
+            "test_g3_projection_144",
+            "test_g3_projection_152",
+            "test_g3_projection_16",
+            "test_g3_projection_24",
+            "test_g3_projection_32",
+            "test_g3_projection_40",
+            "test_g3_projection_48",
+            "test_g3_projection_56",
+            "test_g3_projection_64",
+            "test_g3_projection_72",
+            "test_g3_projection_8",
+            "test_g3_projection_80",
+            "test_g3_projection_88",
+            "test_g3_projection_96",
+            "test_g3_projection_limits"
+          ]
+        }
+      ],
+      "passed": 61,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
       ]
     },
     {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "let window=one-ratio*ratio",
-        "let window=one-ratio"
+      "command": "$LASER test faults_20.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_20",
+          "target": "g3_cluster_rank",
+          "mutation": [
+            "peak*f32_from_bits(light[7])",
+            "peak*f32_from_bits(light[6])"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals",
+            "test_g3_projection_0",
+            "test_g3_projection_104",
+            "test_g3_projection_112",
+            "test_g3_projection_120",
+            "test_g3_projection_128",
+            "test_g3_projection_136",
+            "test_g3_projection_144",
+            "test_g3_projection_152",
+            "test_g3_projection_16",
+            "test_g3_projection_24",
+            "test_g3_projection_32",
+            "test_g3_projection_40",
+            "test_g3_projection_48",
+            "test_g3_projection_56",
+            "test_g3_projection_64",
+            "test_g3_projection_72",
+            "test_g3_projection_8",
+            "test_g3_projection_80",
+            "test_g3_projection_88",
+            "test_g3_projection_96",
+            "test_g3_projection_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_21",
+          "target": "g3_grid_members",
+          "mutation": [
+            "if add: state[index]",
+            "if not add: state[index]"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_22",
+          "target": "g3_grid_cell",
+          "mutation": [
+            "if keys[j-1]>=score:",
+            "if keys[j-1]>score:"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_23",
+          "target": "g3_grid_cell",
+          "mutation": [
+            "if j>15: j=15",
+            "if j>15: j=14"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_24",
+          "target": "g3_grid_cell",
+          "mutation": [
+            "if len>15:",
+            "if len>18:"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_25",
+          "target": "g3_grid_cell",
+          "mutation": [
+            "(indices[i]<<(((i+1)%4)*8))",
+            "(indices[i]<<(((i+1)%4)*4))"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_26",
+          "target": "g3_grid_update",
+          "mutation": [
+            "start: 30, values: splits",
+            "start: 29, values: splits"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_27",
+          "target": "g3_grid_update",
+          "mutation": [
+            "if force: bits=0xffffffff",
+            "if not force: bits=0xffffffff"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_28",
+          "target": "g3_grid_update",
+          "mutation": [
+            "offset: 160+cell*16",
+            "offset: 164+cell*16"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_29",
+          "target": "g3_grid_update",
+          "mutation": [
+            "runs[j]=runs[j]+4",
+            "runs[j]=runs[j]+8"
+          ],
+          "cases": [
+            "test_g3_grid",
+            "test_g3_grid_refusals"
+          ]
+        }
+      ],
+      "passed": 61,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
       ]
     },
     {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "weight*incident*cone",
-        "weight*cone"
+      "command": "$LASER test faults_30.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_30",
+          "target": "g3_cluster_nearest",
+          "mutation": [
+            "if b.x1!=0:",
+            "if b.x1==0:"
+          ],
+          "cases": [
+            "test_g3_grid_refusals",
+            "test_g3_nearest"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_31",
+          "target": "g3_cluster_nearest",
+          "mutation": [
+            "order[n+order[a]]<=order[n+order[b]]",
+            "order[n+order[a]]<order[n+order[b]]"
+          ],
+          "cases": [
+            "test_g3_grid_refusals",
+            "test_g3_nearest"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_32",
+          "target": "g3_lamp_list",
+          "mutation": [
+            "gd_fnv1a(b\"Lamp\")",
+            "gd_fnv1a(b\"lamp\")"
+          ],
+          "cases": [
+            "test_g3_lamp_batch"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_33",
+          "target": "g3_lamp_hooks",
+          "mutation": [
+            "if not sockets: return 4",
+            "if sockets: return 4"
+          ],
+          "cases": [
+            "test_g3_lamp_batch"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_34",
+          "target": "g3_lamp_colour",
+          "mutation": [
+            "if v>=one: return 255",
+            "if v>=one: return 254"
+          ],
+          "cases": [
+            "test_g3_lamp_batch",
+            "test_g3_lamp_index"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_35",
+          "target": "g3_lamp_colour",
+          "mutation": [
+            "g3_cluster_float(candidate)<=x",
+            "g3_cluster_float(candidate)<x"
+          ],
+          "cases": [
+            "test_g3_lamp_batch",
+            "test_g3_lamp_index"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_36",
+          "target": "g3_lamp_ok",
+          "mutation": [
+            "if not g3_values_nonnegative(values[j])",
+            "if not g3_values_finite(values[j])"
+          ],
+          "cases": [
+            "test_g3_lamp_batch",
+            "test_g3_lamp_index"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_37",
+          "target": "g3_lamp_batch",
+          "mutation": [
+            "f32_from_bits(inner)<outer and outer<=right",
+            "f32_from_bits(inner)<=outer and outer<=right"
+          ],
+          "cases": [
+            "test_g3_lamp_batch",
+            "test_g3_lamp_index"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_38",
+          "target": "g3_lamp_batch",
+          "mutation": [
+            "outer<=right): return 2",
+            "outer<right): return 2"
+          ],
+          "cases": [
+            "test_g3_lamp_batch",
+            "test_g3_lamp_index"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_39",
+          "target": "g3_lamp_batch",
+          "mutation": [
+            "gm_cos(f32_from_bits(requests[at+6]))",
+            "gm_cos(f32_from_bits(requests[at+7]))"
+          ],
+          "cases": [
+            "test_g3_lamp_batch",
+            "test_g3_lamp_index"
+          ]
+        }
+      ],
+      "passed": 61,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
       ]
     },
     {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "cosine>=inner",
-        "cosine>inner"
+      "command": "$LASER test faults_40.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_40",
+          "target": "g3_lamp_cmp",
+          "mutation": [
+            "if n<m: return 0",
+            "if n<m: return 2"
+          ],
+          "cases": [
+            "test_g3_atlas_loans",
+            "test_g3_index_refusal",
+            "test_g3_lamp_atlas",
+            "test_g3_lamp_index"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_41",
+          "target": "g3_lamp_cmp",
+          "mutation": [
+            "if bank[at+7]<key[7]",
+            "if bank[at+7]>key[7]"
+          ],
+          "cases": [
+            "test_g3_atlas_loans",
+            "test_g3_index_refusal",
+            "test_g3_lamp_atlas",
+            "test_g3_lamp_index"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_42",
+          "target": "g3_lamp_sync",
+          "mutation": [
+            "bank[0]>64 and bank[1]*4<=bank[0]",
+            "bank[0]>=64 and bank[1]*4<=bank[0]"
+          ],
+          "cases": [
+            "test_g3_index_refusal",
+            "test_g3_lamp_index"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_43",
+          "target": "g3_lamp_sync",
+          "mutation": [
+            "bank[1]*4<=bank[0]",
+            "bank[1]*4<bank[0]"
+          ],
+          "cases": [
+            "test_g3_index_refusal",
+            "test_g3_lamp_index"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_44",
+          "target": "g3_lamp_sync",
+          "mutation": [
+            "bank[at]=old+i+1",
+            "bank[at]=old+i"
+          ],
+          "cases": [
+            "test_g3_index_refusal",
+            "test_g3_lamp_index"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_45",
+          "target": "g3_lamp_compact",
+          "mutation": [
+            "bank[old+17]=dst",
+            "bank[old+17]=0"
+          ],
+          "cases": [
+            "test_g3_index_refusal",
+            "test_g3_lamp_index"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_46",
+          "target": "g3_lamp_sync",
+          "mutation": [
+            "actions[i]=1",
+            "actions[i]=0"
+          ],
+          "cases": [
+            "test_g3_index_refusal",
+            "test_g3_lamp_index"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_47",
+          "target": "g3_lamp_visit",
+          "mutation": [
+            "bank[at+2]!=view",
+            "bank[at+2]==view"
+          ],
+          "cases": [
+            "test_g3_lamp_visit"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_48",
+          "target": "g3_lamp_visit",
+          "mutation": [
+            "(bank[at+13]&0x7fffffff)==0",
+            "bank[at+13]==0"
+          ],
+          "cases": [
+            "test_g3_lamp_visit"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_49",
+          "target": "g3_lamp_pose",
+          "mutation": [
+            "if t<one:\n\t\tfor i in 0..<10:",
+            "if t<=one:\n\t\tfor i in 0..<10:"
+          ],
+          "cases": [
+            "test_g3_lamp_atlas",
+            "test_g3_pose_0",
+            "test_g3_pose_16",
+            "test_g3_pose_32",
+            "test_g3_pose_48",
+            "test_g3_pose_64",
+            "test_g3_pose_80"
+          ]
+        }
+      ],
+      "passed": 61,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
       ]
     },
     {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if inner<=outer",
-        "if inner<outer"
+      "command": "$LASER test faults_50.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_50",
+          "target": "g3_lamp_pose",
+          "mutation": [
+            "if tick:\n\t\tfor i in 0..<10:",
+            "if not tick:\n\t\tfor i in 0..<10:"
+          ],
+          "cases": [
+            "test_g3_lamp_atlas",
+            "test_g3_pose_0",
+            "test_g3_pose_16",
+            "test_g3_pose_32",
+            "test_g3_pose_48",
+            "test_g3_pose_64",
+            "test_g3_pose_80"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_51",
+          "target": "g3_lamp_socket",
+          "mutation": [
+            "edit dst: end.as_mut_slice())",
+            "edit dst: start.as_mut_slice())"
+          ],
+          "cases": [
+            "test_g3_lamp_atlas",
+            "test_g3_pose_0",
+            "test_g3_pose_16",
+            "test_g3_pose_32",
+            "test_g3_pose_48",
+            "test_g3_pose_64",
+            "test_g3_pose_80"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_52",
+          "target": "g3_lamp_socket",
+          "mutation": [
+            "if response==1: return 2",
+            "if response==1: return 1"
+          ],
+          "cases": [
+            "test_g3_lamp_atlas",
+            "test_g3_pose_0",
+            "test_g3_pose_16",
+            "test_g3_pose_32",
+            "test_g3_pose_48",
+            "test_g3_pose_64",
+            "test_g3_pose_80"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_53",
+          "target": "g3_lamp_tile",
+          "mutation": [
+            "light[13]=key[8]",
+            "light[13]=key[9]"
+          ],
+          "cases": [
+            "test_g3_atlas_loans",
+            "test_g3_lamp_atlas"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_54",
+          "target": "g3_lamp_tile",
+          "mutation": [
+            "if cmp==0: hi=mid",
+            "if cmp==2: hi=mid"
+          ],
+          "cases": [
+            "test_g3_atlas_loans",
+            "test_g3_lamp_atlas"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_55",
+          "target": "g3_lamp_registration",
+          "mutation": [
+            "if i==4: return 160+G3_GRID_CELLS*16",
+            "if i==4: return 156+G3_GRID_CELLS*16"
+          ],
+          "cases": [
+            "test_g3_manager",
+            "test_g3_projected_lights"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_56",
+          "target": "g3_lamp_name",
+          "mutation": [
+            "name: b\"Spot\", edit dst:",
+            "name: b\"spot\", edit dst:"
+          ],
+          "cases": [
+            "test_g3_manager"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_57",
+          "target": "g3_lamp_report",
+          "mutation": [
+            "if (sort>>56)!=as_u64",
+            "if (sort>>55)!=as_u64"
+          ],
+          "cases": [
+            "test_g3_projected_lights"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_58",
+          "target": "g3_lamp_report",
+          "mutation": [
+            "dst[3]=f32_to_bits(y+one)",
+            "dst[3]=f32_to_bits(y-one)"
+          ],
+          "cases": [
+            "test_g3_projected_lights"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_59",
+          "target": "g3_lamp_view",
+          "mutation": [
+            "ids[j]=ids[j+1]",
+            "ids[j]=ids[j]"
+          ],
+          "cases": [
+            "test_g3_manager"
+          ]
+        }
+      ],
+      "passed": 61,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
       ]
     },
     {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if spot: cone",
-        "if not spot: cone"
+      "command": "$LASER test faults_60.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_60",
+          "target": "g3_lamp_plan",
+          "mutation": [
+            "if fresh or seed.tag==1",
+            "if fresh and seed.tag==1"
+          ],
+          "cases": [
+            "test_g3_manager"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_61",
+          "target": "g3_lamp_limit",
+          "mutation": [
+            "if count>256: return 256",
+            "if count>256: return 257"
+          ],
+          "cases": [
+            "test_g3_manager"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_62",
+          "target": "g3_lamp_work",
+          "mutation": [
+            "total.visited+delta.visited+instances",
+            "total.visited+delta.visited"
+          ],
+          "cases": [
+            "test_g3_manager"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_63",
+          "target": "g3_lamp_capacity",
+          "mutation": [
+            "if local>=0xffffffff-source: return 0xffffffff",
+            "if local>=0xffffffff-source: return 0"
+          ],
+          "cases": [
+            "test_g3_local_shader"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_64",
+          "target": "g3_lamp_text",
+          "mutation": [
+            "pat: b\"var c = m[1].rgb;\"",
+            "pat: b\"var c = M[1].rgb;\""
+          ],
+          "cases": [
+            "test_g3_local_shader"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_65",
+          "target": "g3_lamp_text",
+          "mutation": [
+            "if seed.tag==6:",
+            "if seed.tag==7:"
+          ],
+          "cases": [
+            "test_g3_local_shader"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_66",
+          "target": "g3_lamp_text",
+          "mutation": [
+            "l.colour.w * l.colour.w * weight\")",
+            "l.colour.w * weight\")"
+          ],
+          "cases": [
+            "test_g3_local_shader"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_67",
+          "target": "g3_cluster_window",
+          "mutation": [
+            "return g3_cluster_max(a: one-ratio*ratio, b: zero)",
+            "return g3_cluster_max(a: one-ratio, b: zero)"
+          ],
+          "cases": [
+            "test_g3_cluster_loss",
+            "test_g3_grid",
+            "test_g3_grid_refusals",
+            "test_g3_projection_0",
+            "test_g3_projection_104",
+            "test_g3_projection_112",
+            "test_g3_projection_120",
+            "test_g3_projection_128",
+            "test_g3_projection_136",
+            "test_g3_projection_144",
+            "test_g3_projection_152",
+            "test_g3_projection_16",
+            "test_g3_projection_24",
+            "test_g3_projection_32",
+            "test_g3_projection_40",
+            "test_g3_projection_48",
+            "test_g3_projection_56",
+            "test_g3_projection_64",
+            "test_g3_projection_72",
+            "test_g3_projection_8",
+            "test_g3_projection_80",
+            "test_g3_projection_88",
+            "test_g3_projection_96",
+            "test_g3_projection_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_68",
+          "target": "g3_room_begin",
+          "mutation": [
+            "s[5]=0x3f800000",
+            "s[5]=0x3f000000"
+          ],
+          "cases": [
+            "test_g3_room_cpu"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_69",
+          "target": "g3_room_complete",
+          "mutation": [
+            "s[6]=s[6]+%bytes",
+            "s[6]=bytes"
+          ],
+          "cases": [
+            "test_g3_room_cpu"
+          ]
+        }
+      ],
+      "passed": 61,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
       ]
     },
     {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "three-two*t",
-        "three-t"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "lamp.blue)*intensity",
-        "lamp.green)*intensity"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "dst.len<3",
-        "dst.len<=3"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "dst[11]=outer",
-        "dst[11]=inner"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "near*two>far",
-        "near*two<far"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "near+(far-near)*j/steps",
-        "near+(far-near)*j"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "dst[12+i]=splits[i]",
-        "dst[12+i]=0"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if d+r<near:",
-        "if d+r<=near:"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "d-r<=near: return result",
-        "d-r<near: return result"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if high<zero or low>n:",
-        "if high<=zero or low>=n:"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if axis==1:",
-        "if axis==0:"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if p[0]==1 and z==23:",
-        "if p[0]==1 and z==22:"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if outer>=zero and d2>zero:",
-        "if outer>=zero and d2<zero:"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "peak*f32_from_bits(light[7])",
-        "peak*f32_from_bits(light[6])"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if add: state[index]",
-        "if not add: state[index]"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if keys[j-1]>=score:",
-        "if keys[j-1]>score:"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if j>15: j=15",
-        "if j>15: j=14"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if len>15:",
-        "if len>18:"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "(indices[i]<<(((i+1)%4)*8))",
-        "(indices[i]<<(((i+1)%4)*4))"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "start: 30, values: splits",
-        "start: 29, values: splits"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if force: bits=0xffffffff",
-        "if not force: bits=0xffffffff"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "offset: 160+cell*16",
-        "offset: 164+cell*16"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "runs[j]=runs[j]+4",
-        "runs[j]=runs[j]+8"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if b.x1!=0:",
-        "if b.x1==0:"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "order[n+order[a]]<=order[n+order[b]]",
-        "order[n+order[a]]<order[n+order[b]]"
+      "command": "$LASER test faults_70.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_70",
+          "target": "g3_room_complete",
+          "mutation": [
+            "g3_cluster_float(s[4]%100)",
+            "g3_cluster_float(s[4]%99)"
+          ],
+          "cases": [
+            "test_g3_room_cpu"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_71",
+          "target": "g3_room_capacity",
+          "mutation": [
+            "if prior==0: used=4",
+            "if prior==0: used=8"
+          ],
+          "cases": [
+            "test_g3_room_frames",
+            "test_g3_room_retry"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_72",
+          "target": "g3_room_frame",
+          "mutation": [
+            "dst[i]=as_u8((end-4)",
+            "dst[i]=as_u8((end-3)"
+          ],
+          "cases": [
+            "test_g3_room_frames",
+            "test_g3_room_retry"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_73",
+          "target": "g3_room_stream",
+          "mutation": [
+            "s[0]=value+1",
+            "s[0]=value"
+          ],
+          "cases": [
+            "test_g3_room_retry"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_74",
+          "target": "g3_lamp_seed",
+          "mutation": [
+            "if not enabled or tag>7",
+            "if not enabled or tag>=7"
+          ],
+          "cases": [
+            "test_g3_manager"
+          ]
+        }
+      ],
+      "passed": 56,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
       ]
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 447,
-        "residual": 223
+        "approved": 846,
+        "residual": 567
       },
       "wasm32": {
-        "approved": 447,
-        "residual": 223
+        "approved": 846,
+        "residual": 567
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 32,
+        "passed": 51,
         "failed": 0,
+        "pilot_fuel": 5000000,
+        "fuel_exhausted": 0,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "wasm": 32
+        "failures": [],
+        "wasm": 51
       },
-      "mutations_refused": 32
+      "mutations_refused": 75
     }
+  },
+  "base_snapshots": {
+    "vendor/base/006/checksum.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/006/number.lsrk": [
+      "006"
+    ],
+    "vendor/base/006/text.lsrk": [
+      "005",
+      "006"
+    ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "joined": {
@@ -347,13 +1473,31 @@
     "sources": [
       "clusters/illuminance.lsrk",
       "clusters/projection.lsrk",
-      "clusters/grid.lsrk"
+      "clusters/grid.lsrk",
+      "clusters/lamps.lsrk",
+      "clusters/index.lsrk",
+      "clusters/frame.lsrk",
+      "clusters/manager.lsrk",
+      "clusters/page.lsrk"
     ]
   },
   "vectors": {
     "illuminance": 141,
     "projection": 160,
-    "grid": 15,
-    "nearest": 1
+    "grid": 17,
+    "nearest": 1,
+    "lamp_admission": 126,
+    "lamp_updates": 16,
+    "lamp_poses": 96,
+    "tiles": 9,
+    "registration": 1,
+    "reports": 64,
+    "view_edits": 11,
+    "lamp_counters": 8,
+    "local_shaders": 8,
+    "slack_lights": 185,
+    "slack_samples": 3844,
+    "cpu_loops": 5,
+    "framed_outputs": 2
   }
 }

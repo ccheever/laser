@@ -1,6 +1,6 @@
 import hashlib,json,os,platform,re,subprocess,sys,tempfile
 from pathlib import Path as P
-from reference import command_stress,metrics,script,shelf,display,turn,pointer,names,command,writer,codecs,pacing
+from reference import publication,command_stress,metrics,capture,reload,events,restore,screen,examples,atlas,store,script,shelf,display,turn,pointer,names,command,writer,codecs,pacing
 from replay import program,joined
 
 env=os.environ
@@ -54,6 +54,7 @@ if 'record' in sys.argv:
     if len(sys.argv)>2:
         for name in sys.argv[2:]: print(vectors(name,globals()[name](rust)))
         sys.exit()
+    print(vectors('publication',publication(rust)))
     print(vectors('pacing',pacing(rust)))
     print(vectors('writer',writer(rust)))
     print(vectors('command',command(rust)))
@@ -63,6 +64,14 @@ if 'record' in sys.argv:
     print(vectors('display',display(rust)))
     print(vectors('shelf',shelf(rust)))
     print(vectors('script',script(rust)))
+    print(vectors('store',store(rust)))
+    print(vectors('atlas',atlas(rust)))
+    print(vectors('examples',examples(rust)))
+    print(vectors('screen',screen(rust)))
+    print(vectors('restore',restore(rust)))
+    print(vectors('events',events(rust)))
+    print(vectors('reload',reload(rust)))
+    print(vectors('capture',capture(rust)))
     print(vectors('metrics',metrics(rust)))
     print(vectors('codecs',codecs(rust)))
     sys.exit()
@@ -105,7 +114,7 @@ if 'integrate' in sys.argv:
         assert proof[key]==saved[key],key
     proof=saved
 else:
-    counts={'script':vectors('script',script(rust)), 'shelf':vectors('shelf',shelf(rust)), 'display':vectors('display',display(rust)), 'turn':vectors('turn',turn(rust)), 'pointer':vectors('pointer',pointer(rust)), 'names':vectors('names',names(rust)), 'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
+    counts={'publication':vectors('publication',publication(rust)),'capture':vectors('capture',capture(rust)), 'reload':vectors('reload',reload(rust)), 'events':vectors('events',events(rust)), 'restore':vectors('restore',restore(rust)), 'screen':vectors('screen',screen(rust)), 'examples':vectors('examples',examples(rust)), 'atlas':vectors('atlas',atlas(rust)), 'store':vectors('store',store(rust)), 'script':vectors('script',script(rust)), 'shelf':vectors('shelf',shelf(rust)), 'display':vectors('display',display(rust)), 'turn':vectors('turn',turn(rust)), 'pointer':vectors('pointer',pointer(rust)), 'names':vectors('names',names(rust)), 'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
     bindings()
     stress=codecs(rust).split('fn main()')[0]+P('oracle/stress.rs').read_text()
     (work/'stress.rs').write_text(stress)
@@ -126,6 +135,23 @@ else:
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
     assert passed==total and total>=sum(counts.values())
     mutations=[
+     ('publication','rounds: 1)\n\treturn gd_finish(v: h','rounds: 2)\n\treturn gd_finish(v: h'),
+     ('publication','if (bits&0x7f800000)!=0x7f800000','if (bits&0x7f800000)==0x7f800000'),
+     ('publication','key.len>=4','key.len>4'),
+     ('publication','if entries>4096: return 4096','if entries>4096: return 4097'),
+     ('publication','r>0.0 and b>0.0','r>=0.0 and b>0.0'),
+     ('publication','(flags&24)==24','(flags&24)!=0'),
+     ('publication','if not ok: return 10','if not ok: return 7'),
+     ('reload','v.len>=5','v.len>5'),
+     ('command','if gn_equal(word:, other: b"RebuildSkipped")','if false'),
+ ('capture','if low<s[i]','if low>s[i]'),
+ ('reload','s[colon]!=58','s[colon]==58'),
+ ('events','kind==9 and not early','kind==9 and early'),
+ ('restore','request==4 and empty','request==4 and not empty'),
+ ('screen','if not apple:', 'if apple:'),
+ ('examples','if not present:','if present:'),
+ ('atlas','x%4==1+x/4','x%4==2+x/4'),
+ ('store','s[1]==1 and seed==2','s[1]==0 and seed==2'),
  ('script','s[0]<state[0]','s[0]<=state[0]'),
  ('shelf','end-start>17','end-start>18'),
      ('display','tries>=3','tries>=2'),
@@ -145,15 +171,22 @@ else:
      ('metrics','>=threshold','>threshold'),
      ('metrics','if x<half','if x<=half'),
     ]
-    for i,(name,old,new) in enumerate(mutations):
+    for name in files:
+        assert any(m[0]==name for m in mutations)
+    def mutate(i):
+        name,old,new=mutations[i]
         print('mutating',name,old,flush=True)
         bad=work/f'mutant{i}.lsrk'
         src=program([name])
         assert old in src
         bad.write_text(src.replace(old,new,1))
         run(laser,'test',bad,fail=True)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=2) as jobs:
+        list(jobs.map(mutate,range(len(mutations))))
+    assert proof['binary']==hashlib.sha256(P(laser).read_bytes()).hexdigest(), 'compiler changed during check'
     proof['rung2']=dict(commands=commands.copy(),vectors=counts,tests=total,arms=3,
-                        mutations_refused=len(mutations),reference='Original pinned function bodies in isolation')
+                        mutations_refused=len(mutations),mutations=mutations,reference='Original pinned function bodies in isolation')
     proof['rung3']=None
     P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
 if 'isolated' not in sys.argv:
@@ -165,11 +198,19 @@ if 'isolated' not in sys.argv:
     reference=next(f for f in libs if f.name.startswith('libexact_game_native'))
     options=['--extern','exact_game_native='+str(reference)]+['-Ldependency='+str(d) for d in sorted(set(f.parent for f in libs))]
     session=next(f for f in libs if f.name.startswith('libexact_game_session'))
-    options+=['--extern','exact_game_session='+str(session)]
-    linked={name:vectors(name,func(rust,linked=True),options) for name,func in [('metrics',metrics),('codecs',codecs),('command',command),('script',script)]}
+    durable=next(f for f in libs if f.name.startswith('libexact_game_durable'))
+    options+=['--extern','exact_game_session='+str(session),'--extern','exact_game_durable='+str(durable)]
+    linked={name:vectors(name,func(rust,linked=True),options) for name,func in [('metrics',metrics),('codecs',codecs),('command',command),('script',script),('store',store)]}
     proof['linked']=dict(vectors=linked,commands=commands.copy())
+    P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
     commands.clear()
     game=overlay(rust.parents[2],work)
+    if env.get('GN_STAGE'):
+        # Optional stable Cargo workspace path for repeat local test builds.
+        stage=P(env['GN_STAGE']).resolve()
+        if stage.exists(): raise FileExistsError(stage)
+        game.parent.rename(stage)
+        game=stage/'game'
     results={}
     for package in ('exact-game-native','exact-game-native-sound'):
         cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package]
@@ -177,9 +218,12 @@ if 'isolated' not in sys.argv:
         trace=work/package
         trace.mkdir()
         env['GN_TRACE']=str(trace)
-        r=subprocess.run(cmd,cwd=game,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-        report=r.stdout.replace(str(work),'$WORK').replace(str(target),'$CARGO_TARGET_DIR')
-        (target/(package+'.log')).write_text(report)
+        print('testing',package,flush=True)
+        log=target/(package+'.log')
+        with log.open('w') as stream:
+            r=subprocess.run(cmd,cwd=game,text=True,stdout=stream,stderr=subprocess.STDOUT)
+        report=log.read_text().replace(str(game.parent),'$OVERLAY').replace(str(work),'$WORK').replace(str(target),'$CARGO_TARGET_DIR')
+        log.write_text(report)
         totals=re.findall(r'test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;',report)
         stats={k:sum(map(int,nums)) for k,nums in zip(['passed','failed','ignored'],zip(*totals))}
         stats['entries']=sorted(p.name for p in trace.iterdir())
@@ -188,6 +232,9 @@ if 'isolated' not in sys.argv:
             stats['output']=report[-4000:]
         results[package]=stats
         print(package,stats,flush=True)
+    from trace import save
+    proof["trace_rows"]=save([work/package for package in results])
+    if env.get('GN_STAGE'): stage.rename(work/'overlay')
     proof['rung3']=dict(commands=commands.copy(),packages=results,scope='Only installed bodies called through K')
     if any(v['exit'] or not v.get('passed') for v in results.values()):
         P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')

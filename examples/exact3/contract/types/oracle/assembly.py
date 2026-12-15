@@ -136,3 +136,16 @@ def group_checks(ctx):
                   "coverage":ctx.sha(Path(g)/"coverage.csv"),
                   "evidence":ctx.sha(evidence)}
         print("Passed",g,output.splitlines()[-1][:140] if output else "")
+
+
+def replay_joined(ctx):
+    """Call the uninstrumented joined Wasm library before any leaf build."""
+    info = ctx.step("joined_wasm_calls")
+    runner = ctx.root / "oracle/direct.js"
+    info["runner"] = ctx.sha(runner)
+    for group, prefix in (("algebra", "ag"), ("events", "ev"), ("routes", "routes"), ("collections", "collections"), ("data", "data")):
+        vectors = ctx.root / group / "oracle/vectors.tsv"
+        result = json.loads(ctx.run("node", runner, "ct.wasm", prefix, vectors))
+        assert result["operations"] and result["vectors"] == len(vectors.read_text().splitlines())
+        info[group] = dict(result, sha256=ctx.sha(vectors))
+        print("Joined Wasm", group, result["vectors"])

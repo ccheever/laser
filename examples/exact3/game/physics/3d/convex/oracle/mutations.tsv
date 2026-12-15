@@ -5,7 +5,7 @@ projection	if t>1.0: return 1.0	if t>1.0: return 0.0
 segments	den>1.0e-8*aa*cc	den<1.0e-8*aa*cc
 previous	return last	return gm_v3_x()
 paired	hi-lo>1.0e-5	hi-lo<1.0e-5
-feature	0x40000000|end	0x40000000
+feature	feature: 0x40000000|end	feature: 0x40000000
 crossing	(now<0.0)!=(before<0.0)	(now<0.0)==(before<0.0)
 edge	now>=0.0	now>0.0
 normal_bit	1<<(face/2)	2<<(face/2)
@@ -22,3 +22,106 @@ winding	gm_v3_dot(a: turn, b: n)>0.0	gm_v3_dot(a: turn, b: n)>=0.0
 plane	gm_v3_dot(a: n, b: d)<=eps	gm_v3_dot(a: n, b: d)>=eps
 incidence	tmp[i+2]==tmp[i+6]	tmp[i+2]!=tmp[i+6]
 radius	distance<radius	distance>radius
+z_bottom	vertices=0x1320	vertices=0x2310
+z_top	vertices=0x6754	vertices=0x7654
+projection_tie	if d.x>0.0: id=1	if d.x<0.0: id=1
+incident	if key<best:	if key>best:
+sat_axis	if score>best.score:	if score<best.score:
+sat_edge	if gap>0.0 and not handicap: return gap	if gap>0.0 and not handicap: return -gap
+edge_normal	return len2<=1.0e-12	return len2>1.0e-12
+manifold	p3_convex_flip(contact.patch)	contact.patch
+affine	if n==2:	if n!=2:
+simplex	if (mask&(1<<i))!=0:	if (mask&(1<<i))==0:
+separation	patch.lower=lower-r	patch.lower=lower+r
+limit	for step in 0..<cap:	for step in 0..<0:
+degradation	result.degraded=hull	result.degraded=not hull
+near	if gm_v3_eq(a: near, b: v):	if not gm_v3_eq(a: near, b: v):
+round_edge	return separation>best and	return separation<best and
+round_feature	i: 0x40000000|end, j: p3_clip_feature	i: end, j: p3_clip_feature
+schema	exact.physics.convex_hull_3d	exact.physics.convex_hull_3x
+face_list	at: d, kind: 12, id: 0	at: d, kind: 13, id: 0
+position	r.pos=at	r.pos=0
+vertices	packed[0]=n	packed[0]=n+1
+corner	packed[pos]=as_u32(index)	packed[pos]=0
+inner	packed[offsets+i+1]=corners	packed[offsets+i+1]=0
+bad_topology	why: 0x5033	why: 0x5034
+emit_count	bits: as_u64(b-a)	bits: as_u64(b)
+emit_room	4*words>as_u64(dst.len)	4*words>=as_u64(dst.len)
+facet_room	if s.len<65:	if s.len<=65:
+facet_winding	s[29+k]=2-k	s[29+k]=k
+facet_normal	gm_cross(a: d, b: normal))	gm_cross(a: normal, b: d))
+facet_plane	s[56+4*k]=1	s[56+4*k]=0
+terrain_line	if tag!=2: return P3ConvexMaterial	if tag==2: return P3ConvexMaterial
+terrain_width	half.x<=0.0 or half.y<=0.0 or half.z<=0.0	half.x<0.0 or half.y<0.0 or half.z<0.0
+terrain_centre	if not gm_finite3(centre):	if gm_finite3(centre):
+audit_against_2@against	if gm_v3_dot(a: normal, b: base.n)> -0.9999 or not p3_convex_spans_face(axis:, normal:): return base	if gm_v3_dot(a: normal, b: base.n)>= -0.9999 or not p3_convex_spans_face(axis:, normal:): return base
+audit_against_3@against	if (span.hi-span.lo)*gm_v3_length(axis)<=1.0e-5: return base	if (span.hi-span.lo)*gm_v3_length(axis)<1.0e-5: return base
+audit_bridge_5@bridge	if frame.tag==1: shape=P3Kind.Round	if false: shape=P3Kind.Round
+audit_bridge_6@bridge	if frame.tag==1: shape=P3Kind.Round	if frame.tag==0: shape=P3Kind.Round
+audit_bridge_7@bridge	return P3Geometry(kind: shape, radius: frame.radius, half: frame.half, ordinal: 0, centre: frame.centre, x: frame.x, y: frame.y, z: frame.z)	return P3Geometry(kind: shape, radius: frame.radius, half: frame.half, ordinal: 1, centre: frame.centre, x: frame.x, y: frame.y, z: frame.z)
+audit_clip_8@clip:1	if dst.len-count<3: return 0xffffffff	if false: return 0xffffffff
+audit_clip_9@clip	if gm_abs(gm_abs(coord)-p3_convex_coord(v: g.half, axis: i))<=1.0e-5:	if gm_abs(gm_abs(coord)-p3_convex_coord(v: g.half, axis: i))<1.0e-5:
+audit_clip_11@clip	if p3_convex_key(a.a.y)!=p3_convex_key(b.a.y): return p3_convex_key(a.a.y)<p3_convex_key(b.a.y)	if false: return p3_convex_key(a.a.y)<p3_convex_key(b.a.y)
+audit_clip_13@clip	if s.len!=32: return false	if s.len!=32: return true
+audit_clip_14@clip	neg=neg and turn< -1.0e-12	neg=neg and turn<= -1.0e-12
+audit_clip_15@clip	if quad and count==4:	if quad or count==4:
+audit_clip_16@clip	if gm_abs(area)>1.0e-12:	if gm_abs(area)>=1.0e-12:
+audit_clip_17@clip	if area<0.0: factor=1.0	if false: factor=1.0
+audit_codec_19@codec	if nodes.len<72: return 0	if false: return 0
+audit_codec_20@codec	if as_u64(at)+4*words>as_u64(dst.len): return GD_NONE	if false: return GD_NONE
+audit_codec_21@codec	if packed.len<4: return p3_hull_short(r)	if packed.len<=4: return p3_hull_short(r)
+audit_codec_22@codec:1	if r.code!=0: return r	if false: return r
+audit_codec_23@codec:0	if pos>=packed.len: return p3_hull_short(r)	if false: return p3_hull_short(r)
+audit_codec_24@codec	if as_u64(pos)+as_u64(f)+1>as_u64(packed.len): return p3_hull_short(r)	if false: return p3_hull_short(r)
+audit_codec_25@codec	if as_u64(pos)+as_u64(f)+1>as_u64(packed.len): return p3_hull_short(r)	if as_u64(pos)+as_u64(f)+1>=as_u64(packed.len): return p3_hull_short(r)
+audit_codec_26@codec:1	if pos>=packed.len: return p3_hull_short(r)	if false: return p3_hull_short(r)
+audit_codec_27@codec	if status==8: return p3_hull_short(r)	if false: return p3_hull_short(r)
+audit_gjk_28@gjk	else if n==3:	else if true:
+audit_gjk_29@gjk	if not (weight[i]>=0.0 and gm_finite(weight[i])): return false	if not (weight[i]>0.0 and gm_finite(weight[i])): return false
+audit_gjk_30@gjk	if n==4: return P3ConvexProjection(count: 0, hit: p3_convex_blank())	if false: return P3ConvexProjection(count: 0, hit: p3_convex_blank())
+audit_gjk_31@gjk	if d<best:	if true:
+audit_gjk_32@gjk	if d<best:	if d<=best:
+audit_gjk_33@gjk	if d>reach: reach=d	if true: reach=d
+audit_hull_39@hull	if hi<lo or hi>s[2]: return 7	if false: return 7
+audit_hull_40@hull	if not (gm_v3_dot(a: n, b: d)<=eps): return 4	if not (gm_v3_dot(a: n, b: d)<eps): return 4
+audit_hull_41@hull	if p3_hull_words(n:, f:, corners:)>as_u64(s.len) or p3_hull_scratch(corners)>as_u64(tmp.len): return 8	if p3_hull_words(n:, f:, corners:)>as_u64(s.len) and p3_hull_scratch(corners)>as_u64(tmp.len): return 8
+audit_hull_42@hull	if src[start]!=0 or src[start+f]!=corners: return 7	if false: return 7
+audit_hull_43@hull	if src[start]!=0 or src[start+f]!=corners: return 7	if src[start]!=0 and src[start+f]!=corners: return 7
+audit_material_44@material	if not gm_finite3(half): return P3ConvexMaterial(status: 2, frame:)	if false: return P3ConvexMaterial(status: 2, frame:)
+audit_material_45@material	if half.x<=0.0 or half.y<=0.0 or half.z<=0.0: return P3ConvexMaterial(status: 3, frame:)	if half.x<=0.0 and half.y<=0.0 or half.z<=0.0: return P3ConvexMaterial(status: 3, frame:)
+audit_material_46@material	if half.x<=0.0 or half.y<=0.0 or half.z<=0.0: return P3ConvexMaterial(status: 3, frame:)	if half.x<0.0 or half.y<=0.0 or half.z<=0.0: return P3ConvexMaterial(status: 3, frame:)
+audit_material_47@material	if half.x<=0.0 or half.y<=0.0 or half.z<=0.0: return P3ConvexMaterial(status: 3, frame:)	if half.x<=0.0 or half.y<=0.0 and half.z<=0.0: return P3ConvexMaterial(status: 3, frame:)
+audit_material_48@material	if half.x<=0.0 or half.y<=0.0 or half.z<=0.0: return P3ConvexMaterial(status: 3, frame:)	if half.x<=0.0 or half.y<0.0 or half.z<=0.0: return P3ConvexMaterial(status: 3, frame:)
+audit_material_49@material	if half.x<=0.0 or half.y<=0.0 or half.z<=0.0: return P3ConvexMaterial(status: 3, frame:)	if half.x<=0.0 or half.y<=0.0 or half.z<0.0: return P3ConvexMaterial(status: 3, frame:)
+audit_poly_50@poly	P3Kind.Round: return false	P3Kind.Round: return true
+audit_poly_51@poly	P3Kind.Mesh: return false	P3Kind.Mesh: return true
+audit_poly_52@poly	if not p3_convex_box(g):	if false:
+audit_poly_53@poly	if i<4: return P3ConvexEdge(a: j*2, b: j*2+1, u: 2+l, v: 4+h)	if i<=4: return P3ConvexEdge(a: j*2, b: j*2+1, u: 2+l, v: 4+h)
+audit_poly_54@poly	if key<best:	if key<=best:
+audit_poly_55@poly	return gm_v3_dot(a: gm_v3_add(a: u, b: v), b: n)>=0.0	return gm_v3_dot(a: gm_v3_add(a: u, b: v), b: n)>0.0
+audit_poly_56@poly	if gm_v3_length_squared(cross)<=1.0e-10*gm_v3_length_squared(d):	if gm_v3_length_squared(cross)<1.0e-10*gm_v3_length_squared(d):
+audit_poly_57@poly	if p.count>0: r.p0=p3_convex_flip_hit(p.p0)	if true: r.p0=p3_convex_flip_hit(p.p0)
+audit_poly_58@poly	if p.count>1: r.p1=p3_convex_flip_hit(p.p1)	if true: r.p1=p3_convex_flip_hit(p.p1)
+audit_poly_59@poly	if p.count>2: r.p2=p3_convex_flip_hit(p.p2)	if p.count>=2: r.p2=p3_convex_flip_hit(p.p2)
+audit_poly_60@poly	if count>poly.len/3: return p3_convex_short()	if count>=poly.len/3: return p3_convex_short()
+audit_rounded_61@rounded	if t>=lo or lo!=lo: span.lo=t	if t>lo or lo!=lo: span.lo=t
+audit_rounded_62@rounded	if t>=lo or lo!=lo: span.lo=t	if true: span.lo=t
+audit_rounded_63@rounded	else if b<0.0:	else if b<=0.0:
+audit_rounded_64@rounded	if t<=hi or hi!=hi: span.hi=t	if t<=hi or hi==hi: span.hi=t
+audit_rounded_65@rounded	if t<=hi or hi!=hi: span.hi=t	if t<hi or hi!=hi: span.hi=t
+audit_rounded_66@rounded	if t<0.0: return 0.0	if t<=0.0: return 0.0
+audit_rounded_67@rounded	if gm_v3_eq(a: u, b: gm_v3_zero()):	if false:
+audit_rounded_68@rounded	if cc==0.0:	if false:
+audit_rounded_69@rounded	if den>1.0e-8*aa*cc:	if den>=1.0e-8*aa*cc:
+audit_rounded_71@rounded	if hi-lo>1.0e-5 and gm_abs(gm_v3_dot(a: n, b: t))<=0.01:	if hi-lo>1.0e-5 and gm_abs(gm_v3_dot(a: n, b: t))<0.01:
+audit_rounded_72@rounded	if hi-lo>1.0e-5 and gm_abs(gm_v3_dot(a: n, b: t))<=0.01:	if hi-lo>=1.0e-5 and gm_abs(gm_v3_dot(a: n, b: t))<=0.01:
+audit_sat_73@sat	if gap>0.0 and not handicap: return gap	if gap>0.0 or not handicap: return gap
+audit_sat_74@sat	if score<0.0: bar=gm_min(a: score+tol, b: 0.0)	if true: bar=gm_min(a: score+tol, b: 0.0)
+audit_sat_75@sat	if bar>=0.0: return high<=0.0 or high*high<bar*bar*len2*(1.0-screen)	if bar>0.0: return high<=0.0 or high*high<bar*bar*len2*(1.0-screen)
+audit_sat_76@sat	if bar>=0.0: return high<=0.0 or high*high<bar*bar*len2*(1.0-screen)	if bar>=0.0: return high<=0.0 or high*high<=bar*bar*len2*(1.0-screen)
+audit_sat_77@sat	if bar>=0.0: return high<=0.0 or high*high<bar*bar*len2*(1.0-screen)	if bar>=0.0: return high<0.0 or high*high<bar*bar*len2*(1.0-screen)
+audit_against_4@against	origin: extreme, n:))<1.0e-5	origin: extreme, n:))<=1.0e-5
+audit_gjk_37@gjk	if p3_convex_same(a: p3_convex_hit(s: rows, i: j), b: next): return true	if false: return true
+audit_sat_78@sat	return len2<=1.0e-12	return len2<1.0e-12
+audit_sat_79@sat	return len2<=1.0e-12	return false
+audit_sat_80@sat	if k==1: return gm_v3_neg(unit)	if k!=1: return gm_v3_neg(unit)

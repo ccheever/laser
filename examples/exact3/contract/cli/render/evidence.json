@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -17,8 +17,8 @@
         "cwd": "$WORK",
         "command": "$LASER build excerpt.lsrk --lean --release --emit-abi abi --static-lib libexcerpt.a",
         "exit": 0,
-        "approved": 248,
-        "residual": 208
+        "approved": 246,
+        "residual": 210
       },
       {
         "name": "verify_cap",
@@ -49,16 +49,16 @@
         "cwd": "$WORK",
         "command": "$LASER build diff.lsrk --lean --release --emit-abi abi --static-lib libdiff.a",
         "exit": 0,
-        "approved": 282,
-        "residual": 280
+        "approved": 280,
+        "residual": 282
       },
       {
         "name": "wasm_build",
         "cwd": "$WORK",
         "command": "$LASER build render.lsrk --lean --release --target=wasm32 --wasm-export laser_cli_quoted --wasm-export laser_cli_excerpt --wasm-export laser_cli_cap_diagnostics --wasm-export laser_cli_unified -o render.wasm",
         "exit": 0,
-        "approved": 376,
-        "residual": 357
+        "approved": 374,
+        "residual": 359
       }
     ],
     "2": [
@@ -177,15 +177,6 @@
         "vectors": 178
       },
       {
-        "name": "reject_bom",
-        "cwd": "$WORK/fault_bom",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 56,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_tab",
         "cwd": "$WORK/fault_tab",
         "command": "$LASER test excerpt_test.lsrk",
@@ -195,11 +186,11 @@
         "refused": true
       },
       {
-        "name": "reject_window",
-        "cwd": "$WORK/fault_window",
+        "name": "reject_bom",
+        "cwd": "$WORK/fault_bom",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
-        "passed": 79,
+        "passed": 56,
         "tests": 81,
         "refused": true
       },
@@ -209,6 +200,15 @@
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 74,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_window",
+        "cwd": "$WORK/fault_window",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 79,
         "tests": 81,
         "refused": true
       },
@@ -285,20 +285,20 @@
         "refused": true
       },
       {
-        "name": "reject_file",
-        "cwd": "$WORK/fault_file",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 77,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_position",
         "cwd": "$WORK/fault_position",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_file",
+        "cwd": "$WORK/fault_file",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 77,
         "tests": 81,
         "refused": true
       },
@@ -645,8 +645,8 @@
         "refused": true
       },
       {
-        "name": "reject_message_range",
-        "cwd": "$WORK/fault_message_range",
+        "name": "reject_file_absent",
+        "cwd": "$WORK/fault_file_absent",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
         "passed": 17,
@@ -654,8 +654,8 @@
         "refused": true
       },
       {
-        "name": "reject_file_absent",
-        "cwd": "$WORK/fault_file_absent",
+        "name": "reject_message_range",
+        "cwd": "$WORK/fault_message_range",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
         "passed": 17,
@@ -672,21 +672,21 @@
         "refused": true
       },
       {
-        "name": "reject_id_bytes",
-        "cwd": "$WORK/fault_id_bytes",
-        "command": "$LASER test cap_test.lsrk",
-        "exit": 1,
-        "passed": 17,
-        "tests": 18,
-        "refused": true
-      },
-      {
         "name": "reject_exact_window",
         "cwd": "$WORK/fault_exact_window",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 79,
         "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_id_bytes",
+        "cwd": "$WORK/fault_id_bytes",
+        "command": "$LASER test cap_test.lsrk",
+        "exit": 1,
+        "passed": 17,
+        "tests": 18,
         "refused": true
       },
       {
@@ -750,7 +750,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "7",
+            "seconds": "3",
             "source": "while x<a.len or y<b.len:"
           }
         ]
@@ -771,7 +771,7 @@
             "was": "or",
             "became": "and",
             "result": "SURVIVED",
-            "seconds": "10",
+            "seconds": "5",
             "source": "if at>dst.len or part.len>dst.len-at: return 4294967295"
           },
           {
@@ -781,7 +781,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "11",
+            "seconds": "5",
             "source": "if at>dst.len or part.len>dst.len-at: return 4294967295"
           },
           {
@@ -791,7 +791,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "9",
+            "seconds": "5",
             "source": "if first>count: first=count"
           },
           {
@@ -801,7 +801,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "10",
+            "seconds": "5",
             "source": "if count>140 and first>46: start=first-46"
           },
           {
@@ -811,7 +811,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "9",
+            "seconds": "5",
             "source": "if count-start>140: stop=start+140"
           }
         ]
@@ -827,297 +827,7 @@
         "survivors": []
       }
     ],
-    "3": [
-      {
-        "name": "stock",
-        "cwd": "$WORK",
-        "command": "python3 $CLI/oracle/adapter/integrate.py stock",
-        "exit": 0
-      },
-      {
-        "name": "reference_suite",
-        "cwd": "$WORK/tree",
-        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
-        "exit": 101,
-        "error": "0 filtered out; finished in 0.30s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
-        "contract": {
-          "passed": 2276,
-          "failed": 115,
-          "ignored": 4
-        },
-        "exact-agent-mcp": {
-          "passed": 19,
-          "failed": 0,
-          "ignored": 0
-        },
-        "render": 5,
-        "fmt_direct": 8,
-        "unsaved_direct": 2,
-        "fmt_unsaved": 28,
-        "failures": [
-          "a_ported_entry_that_keeps_no_omissions_is_refused",
-          "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
-          "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
-          "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
-          "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
-          "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
-          "borders::an_empty_font_family_keeps_its_written_bit",
-          "borders::two_value_shorthands_split_into_their_rows",
-          "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
-          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
-          "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
-          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
-          "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
-          "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
-          "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
-          "compose::a_view_when_and_a_state_as_name_the_contract_form",
-          "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
-          "current::a_refresh_and_a_with_value_leave_it_current",
-          "current::new_arguments_are_not_current_until_their_answer_lands",
-          "current::the_placeholder_is_not_current_and_the_answer_is",
-          "diagnostics::authored::authored_refusals_name_the_fix",
-          "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
-          "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
-          "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
-          "diagnostics::unknown_types_list_named_choices_at_the_original_import",
-          "document::heads_take_no_space_and_the_agent_reports_the_active_one",
-          "document::routes_declare_their_render_and_activation_policies",
-          "document::scroll_document_marks_the_page_scroller_and_nothing_else",
-          "document::the_innermost_active_head_wins_field_by_field",
-          "every_app_compiles_to_the_same_plan_through_the_ported_entry",
-          "forma_icons::a_grouped_row_carries_an_svg_only_icon",
-          "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
-          "headings::font_inherit_clears_every_font_longhand",
-          "insets::dismiss_reaches_the_host_as_a_blur_command",
-          "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
-          "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
-          "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
-          "lint::a_platform_colour_is_a_plan_literal_never_data",
-          "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
-          "lint::the_element_lint_finds_nothing_in_any_app",
-          "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
-          "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
-          "lists::index_of_and_split_take_list_steps",
-          "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
-          "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
-          "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
-          "live_time::live_time_advances_without_evaluating_the_app",
-          "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
-          "llp1223_001::llp1223_first_class_typed_ast",
-          "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
-          "llp1223_003::llp1223_real_app_vnext_dogfooding",
-          "llp1248_wave1_bit_identical_plans_across_flagship_apps",
-          "miswiring::a_template_location_names_its_path",
-          "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
-          "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
-          "named_windows::a_rooted_router_survives_a_reload",
-          "named_windows::a_window_opened_at_a_route_is_rooted_there",
-          "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
-          "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
-          "packages::exact_content_draws_round_buttons_and_answer_tiles",
-          "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
-          "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
-          "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
-          "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
-          "plain_plans_keep_their_wire_image",
-          "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
-          "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
-          "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
-          "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
-          "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
-          "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
-          "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
-          "rem::the_apps_percentage_follows_the_hosts_size",
-          "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
-          "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
-          "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
-          "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
-          "shared_derives::executable_call_limit_names_the_load_instruction",
-          "sheet_page::a_modal_route_is_on_the_pages_background",
-          "spelling::review_cases_values_in_keyframes_composites_and_author_names",
-          "style_chrome_a11y_api_query",
-          "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
-          "styles_rows::a_class_choice_is_the_class_it_chooses",
-          "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
-          "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
-          "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
-          "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
-          "tables::a_rows_cells_may_come_from_a_for",
-          "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
-          "theme::a_refused_boot_keeps_the_threads_overrides",
-          "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
-          "theme::a_reload_with_other_overrides_re_presents",
-          "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
-          "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
-          "theme::an_unbound_resolve_beside_another_session_asserts - should panic",
-          "theme::two_plans_each_read_their_own_names",
-          "theme::white_on_an_accent_fill_is_not_one_scheme",
-          "timelines::a_row_outside_its_grammar_is_refused_by_name",
-          "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
-          "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
-          "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
-          "typography::text_box_trims_a_paragraph_to_its_edges",
-          "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
-          "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
-          "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
-          "vocab::contextual_attributes_are_refused_elsewhere",
-          "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
-          "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
-          "vocab::no_name_prints_the_card_and_all_prints_every_table",
-          "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
-          "when::a_refresh_while_idle_asks_nothing",
-          "when::a_store_write_settles_while_a_store_reader_sleeps",
-          "when::closing_lets_go_of_the_request_and_keeps_the_value",
-          "when::opening_asks_and_its_answer_is_current",
-          "when::waking_asks_again_and_is_not_current_until_it_answers"
-        ]
-      },
-      {
-        "name": "install",
-        "cwd": "$WORK",
-        "command": "python3 $CLI/oracle/adapter/integrate.py install",
-        "exit": 0
-      },
-      {
-        "name": "adapter_suite",
-        "cwd": "$WORK/tree",
-        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
-        "exit": 101,
-        "error": "0 filtered out; finished in 0.25s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
-        "contract": {
-          "passed": 2275,
-          "failed": 116,
-          "ignored": 4
-        },
-        "exact-agent-mcp": {
-          "passed": 19,
-          "failed": 0,
-          "ignored": 0
-        },
-        "render": 5,
-        "fmt_direct": 8,
-        "unsaved_direct": 2,
-        "fmt_unsaved": 28,
-        "failures": [
-          "a_ported_entry_that_keeps_no_omissions_is_refused",
-          "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
-          "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
-          "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
-          "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
-          "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
-          "borders::an_empty_font_family_keeps_its_written_bit",
-          "borders::two_value_shorthands_split_into_their_rows",
-          "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
-          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
-          "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
-          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
-          "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
-          "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
-          "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
-          "compose::a_view_when_and_a_state_as_name_the_contract_form",
-          "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
-          "current::a_refresh_and_a_with_value_leave_it_current",
-          "current::new_arguments_are_not_current_until_their_answer_lands",
-          "current::the_placeholder_is_not_current_and_the_answer_is",
-          "diagnostics::authored::authored_refusals_name_the_fix",
-          "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
-          "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
-          "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
-          "diagnostics::unknown_types_list_named_choices_at_the_original_import",
-          "document::heads_take_no_space_and_the_agent_reports_the_active_one",
-          "document::routes_declare_their_render_and_activation_policies",
-          "document::scroll_document_marks_the_page_scroller_and_nothing_else",
-          "document::the_innermost_active_head_wins_field_by_field",
-          "every_app_compiles_to_the_same_plan_through_the_ported_entry",
-          "forma_icons::a_grouped_row_carries_an_svg_only_icon",
-          "forma_rows_check::a_worst_case_write_is_checked_within_the_budget",
-          "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
-          "headings::font_inherit_clears_every_font_longhand",
-          "insets::dismiss_reaches_the_host_as_a_blur_command",
-          "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
-          "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
-          "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
-          "lint::a_platform_colour_is_a_plan_literal_never_data",
-          "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
-          "lint::the_element_lint_finds_nothing_in_any_app",
-          "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
-          "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
-          "lists::index_of_and_split_take_list_steps",
-          "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
-          "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
-          "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
-          "live_time::live_time_advances_without_evaluating_the_app",
-          "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
-          "llp1223_001::llp1223_first_class_typed_ast",
-          "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
-          "llp1223_003::llp1223_real_app_vnext_dogfooding",
-          "llp1248_wave1_bit_identical_plans_across_flagship_apps",
-          "miswiring::a_template_location_names_its_path",
-          "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
-          "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
-          "named_windows::a_rooted_router_survives_a_reload",
-          "named_windows::a_window_opened_at_a_route_is_rooted_there",
-          "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
-          "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
-          "packages::exact_content_draws_round_buttons_and_answer_tiles",
-          "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
-          "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
-          "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
-          "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
-          "plain_plans_keep_their_wire_image",
-          "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
-          "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
-          "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
-          "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
-          "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
-          "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
-          "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
-          "rem::the_apps_percentage_follows_the_hosts_size",
-          "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
-          "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
-          "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
-          "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
-          "shared_derives::executable_call_limit_names_the_load_instruction",
-          "sheet_page::a_modal_route_is_on_the_pages_background",
-          "spelling::review_cases_values_in_keyframes_composites_and_author_names",
-          "style_chrome_a11y_api_query",
-          "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
-          "styles_rows::a_class_choice_is_the_class_it_chooses",
-          "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
-          "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
-          "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
-          "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
-          "tables::a_rows_cells_may_come_from_a_for",
-          "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
-          "theme::a_refused_boot_keeps_the_threads_overrides",
-          "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
-          "theme::a_reload_with_other_overrides_re_presents",
-          "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
-          "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
-          "theme::an_unbound_resolve_beside_another_session_asserts - should panic",
-          "theme::two_plans_each_read_their_own_names",
-          "theme::white_on_an_accent_fill_is_not_one_scheme",
-          "timelines::a_row_outside_its_grammar_is_refused_by_name",
-          "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
-          "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
-          "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
-          "typography::text_box_trims_a_paragraph_to_its_edges",
-          "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
-          "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
-          "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
-          "vocab::contextual_attributes_are_refused_elsewhere",
-          "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
-          "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
-          "vocab::no_name_prints_the_card_and_all_prints_every_table",
-          "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
-          "when::a_refresh_while_idle_asks_nothing",
-          "when::a_store_write_settles_while_a_store_reader_sleeps",
-          "when::closing_lets_go_of_the_request_and_keeps_the_value",
-          "when::opening_asks_and_its_answer_is_current",
-          "when::waking_asks_again_and_is_not_current_until_it_answers"
-        ]
-      }
-    ]
+    "3": []
   },
   "inventory": {
     "files": 372,
@@ -1130,16 +840,5 @@
     "cat $KPORT/compiler-pin"
   ],
   "vectors": 178,
-  "integration_target": "$WORK/tree/target",
-  "integration_tmpdir": "$CARGO_TARGET_DIR/../contract-fixtures",
-  "integration_delta": {
-    "only_in_adapter": [
-      "forma_rows_check::a_worst_case_write_is_checked_within_the_budget"
-    ],
-    "only_in_stock": []
-  },
-  "failed_steps": [
-    "reference_suite",
-    "adapter_suite"
-  ]
+  "failed_steps": []
 }

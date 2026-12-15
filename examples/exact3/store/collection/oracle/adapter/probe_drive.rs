@@ -16,7 +16,7 @@ impl History{
     fn fill(&mut self,engine:&mut Engine<'_,impl Store>){
         let mut h=[0;5];
         loop{
-            let action=k::col_probe_fill(&mut h,self.rows as u32,self.shape as u32,false).unwrap();
+            let action=k::col_probe_fill(&mut h,u32::try_from(self.rows).expect("collection ABI range"),self.shape as u32,false).unwrap();
             self.versions[0]=h[0];
             match action{
                 0=>break,
@@ -24,7 +24,7 @@ impl History{
                 2=>{
                     let input=batch(h[0],durability(h[3]!=0),(h[1]..h[2]).map(|id|DeltaEdit::Put(self.row(id as usize))));
                     let ack=apply(engine,&input);
-                    assert!(k::col_probe_check(0,input.deltas.len()as u32,ack.counts.inserted,0,h[0],ack.seq).unwrap());
+                    assert!(k::col_probe_check(0,u32::try_from(input.deltas.len()).expect("collection ABI range"),ack.counts.inserted,0,h[0],ack.seq).unwrap());
                 },
                 _=>unreachable!()
             }
@@ -34,7 +34,7 @@ impl History{
         let mut deltas=Vec::with_capacity(width);
         for i in 0..width{
             let mut header=[0;3];
-            let id=k::col_probe_version(&mut self.versions,index as u32,width as u32,i as u32,edit as u32,&mut header).unwrap();
+            let id=k::col_probe_version(&mut self.versions,u32::try_from(index).expect("collection ABI range"),u32::try_from(width).expect("collection ABI range"),u32::try_from(i).expect("collection ABI range"),edit as u32,&mut header).unwrap();
             assert_ne!(id,u32::MAX);
             deltas.push(DeltaEdit::Put(Version::project(header).row(self.shape,id as usize)));
         }
@@ -49,13 +49,13 @@ impl History{
     }
     fn row(&self,id:usize)->Row{
         let mut header=[0;3];
-        assert!(k::col_probe_current(&self.versions,id as u32,&mut header).unwrap());
+        assert!(k::col_probe_current(&self.versions,u32::try_from(id).expect("collection ABI range"),&mut header).unwrap());
         Version::project(header).row(self.shape,id)
     }
 }
 // body edit_once
 let(ack,commit)=measured(engine,input);
-assert!(k::col_probe_check(edit as u32,input.deltas.len()as u32,ack.counts.edited,ack.counts.identical,input.seq,ack.seq).unwrap());
+assert!(k::col_probe_check(edit as u32,u32::try_from(input.deltas.len()).expect("collection ABI range"),ack.counts.edited,ack.counts.identical,input.seq,ack.seq).unwrap());
 commit
 // body rest
 let mut calls=vec![];
@@ -86,26 +86,6 @@ loop{
         _=>unreachable!()
     }
 }
-// body wait
-let mut background_wait_ns=0;
-let mut more=true;
-let arrival=loop{
-    let mut delta=[0];
-    let action=k::col_probe_wait(index as u64,output::ns(period),output::ns(origin.elapsed()),more,&mut delta).unwrap();
-    let at=origin+Duration::from_nanos(delta[0]);
-    match action{
-        1=>break at,
-        2=>{
-            more=engine.maintain().unwrap();
-            if let Some(event)=engine.store().take_maintenance(){
-                background_wait_ns=k::col_probe_elapsed(delta[0],output::ns(event.end-origin)).unwrap();
-                between.push(Between{before_batch:index+1,event})
-            }
-        },
-        3=>{std::thread::sleep(at.saturating_duration_since(Instant::now()));break at},
-        _=>unreachable!()
-    }
-};
 // body end_work
 let mut io=FileIo::default();
 let service=render(30,&[],&[phase,"service"]);
@@ -122,7 +102,7 @@ label.line(out,&render(30,&[],&[phase,"summary"]),format_args!("{fields}"))
 let key=rows::key(first);
 let mut cursor=[0];
 engine.current(lease).unwrap().rows().filter_map(move|item|{
-    let code=k::col_probe_visible(&mut cursor,item.at.identity.key==key,width as u32).unwrap();
+    let code=k::col_probe_visible(&mut cursor,item.at.identity.key==key,u32::try_from(width).expect("collection ABI range")).unwrap();
     (code==2).then_some(&item.row)
 })
 // body read
@@ -131,7 +111,7 @@ drop(engine);
 let mut current=None;
 let mut h=[0;4];
 for step in 0..{
-    let action=k::col_probe_read(label.rows as u32,step,&mut h).unwrap();
+    let action=k::col_probe_read(u32::try_from(label.rows).expect("collection ABI range"),step,&mut h).unwrap();
     let first=h[0]as usize;
     let width=h[1]as usize;
     let name=match width{1=>"point",_=>"window"};
@@ -199,3 +179,158 @@ let mode=match mode{
     1=>Mode::Read,2=>Mode::Sync,_=>unreachable!()
 };
 Ok((Path::new(&args[0]),Label{backend:Backend::ALL[backend as usize],shape:[Shape::Small,Shape::Large,Shape::Mixed][shape as usize],layout:rows::Layout::ALL[layout as usize],session:session as usize,rows:rows as usize,edits},mode))
+// body measured
+let mut ack=None;
+let mut step=0;
+loop{
+    step=k::col_probe_measure(false,step,true).unwrap();
+    match step{
+        2=>engine.store().measure(),
+        4=>ack=Some(apply(engine,input)),
+        5=>return (ack.unwrap(),engine.store().take_commit().expect("apply must offer a byte-store commit")),
+        _=>unreachable!()
+    }
+}
+// body barrier
+let mut step=0;
+loop{
+    step=k::col_probe_measure(true,step,true).unwrap();
+    match step{
+        1=>{store.take_io();},
+        2=>store.measure(),
+        3=>{store.commit(&Default::default(),exact_store_api::Durability::Strict).unwrap();},
+        5=>return store.take_commit().unwrap(),
+        _=>unreachable!()
+    }
+}
+// body pace
+let (engine,mut history)=prepare(open,label,edit);
+let mut handle=Some(engine);
+let Schedule{width,period,count}=schedule;
+let mut replies=Vec::with_capacity(count);
+let mut between=Vec::new();
+let mut origin=None;
+let mut drain=Vec::new();
+let mut cursor=[0;2];
+let mut step=0;
+let mut result=Ok(());
+loop{
+    step=k::col_probe_pace(&mut cursor,count as u64,step,result.is_ok()).unwrap();
+    match step{
+        0|5=>return result,
+        1=>{
+            let engine=handle.as_mut().unwrap();
+            let index=cursor[0] as usize;
+            let input=history.input(edit,width,index,Durability::Strict);
+            let origin=*origin.get_or_insert_with(Instant::now);
+            let mut background_wait_ns=0;
+let mut more=true;
+let arrival=loop{
+    let mut delta=[0];
+    let action=k::col_probe_wait(index as u64,output::ns(period),output::ns(origin.elapsed()),more,&mut delta).unwrap();
+    let at=origin+Duration::from_nanos(delta[0]);
+    match action{
+        1=>break at,
+        2=>{
+            more=engine.maintain().unwrap();
+            if let Some(event)=engine.store().take_maintenance(){
+                background_wait_ns=k::col_probe_elapsed(delta[0],output::ns(event.end-origin)).unwrap();
+                between.push(Between{before_batch:cursor[1] as usize,event})
+            }
+        },
+        3=>{std::thread::sleep(at.saturating_duration_since(Instant::now()));break at},
+        _=>unreachable!()
+    }
+};
+            let started=Instant::now();
+            let commit=edit_once(engine,&input,edit);
+            let reply_ns=k::col_probe_elapsed(output::ns(arrival-origin),output::ns(origin.elapsed())).unwrap();
+            replies.push(Reply{arrival,started,reply_ns,commit,background_wait_ns});
+        }
+        2=>drain=rest(&mut handle.take().unwrap().into_store()),
+        3=>result=output::pace(label,out,width,period,origin.unwrap(),&replies,&between),
+        4=>result=end_work(label,out,"edit-rest",origin.unwrap(),&drain),
+        _=>unreachable!()
+    }
+}
+// body sync
+let mut engine=Some(open.engine(label.layout));
+engine.as_ref().unwrap().store().take_io();
+let mut totals=Totals::default();
+let mut pages=Vec::new();
+let mut barrier_commit=None;
+let mut pending=None;
+let mut store=None;
+let mut drain=Vec::new();
+let mut keys=[0;3];
+let mut ns=0;
+let mut h=[0;6];
+let mut step=0;
+let mut result=Ok(());
+let started=Instant::now();
+loop{
+    step=k::col_probe_sync(&mut h,label.rows.try_into().unwrap(),label.shape as u32,step,result.is_ok()).unwrap();
+    let index=h[5] as usize;
+    match step{
+        0|11=>return result,
+        1=>{
+            let range=h[1] as usize..h[2] as usize;
+            let size=range.len();
+            let at=Instant::now();
+            let commit=page(engine.as_mut().unwrap(),label.shape,range,label.rows,h[0]);
+            pending=Some((size,at.elapsed(),commit));
+        }
+        2=>{
+            let e=engine.as_mut().unwrap();
+            e.maintain().unwrap();
+            let background=e.store().take_maintenance().unwrap();
+            let (size,time,commit)=pending.take().unwrap();
+            totals.add(&commit);
+            count_io(&mut totals.io,background.io());
+            pages.push((size,time,commit,background));
+        }
+        3=>{
+            store=Some(engine.take().unwrap().into_store());
+            let commit=barrier(store.as_mut().unwrap());
+            totals.add(&commit);
+            barrier_commit=Some(commit);
+        }
+        4=>{
+            drain=rest(store.as_mut().unwrap());
+            for call in &drain{count_io(&mut totals.io,call.io());}
+            ns=output::ns(started.elapsed());
+            drop(store.take());
+        }
+        5=>{
+            let e=open.engine(label.layout);
+            let resumed=e.resume(SOURCE).unwrap();
+            assert!(k::col_probe_reopen(resumed.head,pages.len()as u64,label.rows.try_into().unwrap(),&resumed.tokens,&mut keys).unwrap());
+            engine=Some(e);
+        }
+        6=>{
+            let id=keys[index] as usize;
+            let row=engine.as_ref().unwrap().lookup(COLLECTION,&rows::key(id)).unwrap().unwrap();
+            assert_eq!(row,Version::default().row(label.shape,id));
+        }
+        7=>{
+            let (rows,time,commit,background)=&pages[index];
+            let mut pair=[0;2];
+            assert!(k::col_probe_call(0,index as u64,&mut pair).unwrap());
+            let batch=pair[0];
+            let fields=render(27,&[batch,*rows as u64,output::ns(*time)],&[&commit.given.to_string(),&Traffic(commit.totals().1).to_string()]);
+            result=label.line(out,"first-sync-page",format_args!("{fields}"))
+                .and_then(|_|output::calls(label,out,"first-sync-service",batch as usize,started,0,commit))
+                .and_then(|_|{
+                    let fields=render(28,&[batch],&[&output::event(started,background)]);
+                    label.line(out,"first-sync-between-service",format_args!("{fields}"))
+                });
+        }
+        8=>result=output::calls(label,out,"first-sync-barrier",0,started,0,barrier_commit.as_ref().unwrap()),
+        9=>result=end_work(label,out,"first-sync-rest",started,&drain),
+        10=>{
+            let fields=render(29,&[pages.len()as u64,ns],&[&totals.given.to_string(),&Traffic(totals.io).to_string()]);
+            result=label.line(out,"first-sync-summary",format_args!("{fields}"));
+        }
+        _=>unreachable!()
+    }
+}

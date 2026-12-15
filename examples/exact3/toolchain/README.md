@@ -1,7 +1,10 @@
 # exact-toolchain in Laser K
 
-Experimental port at Exact3 fa6a2bcc. [Coverage](coverage.csv) is the
-implementation ledger. This table fixes the interface before implementation.
+Experimental port at Exact3 fa6a2bcc. [Coverage](coverage.csv) records the lead's
+payload and storage work. [Transport](transport/coverage.csv) and other
+group writers keep their own coverage.csv.
+[Inventory](oracle/inventory.csv) fixes the 46 inputs. The harness checks
+their ownership and totals every row, counting missing groups at zero. This table fixes the interface before implementation.
 A planned entry earns no port credit. See [PLAN.md](PLAN.md) for the shared
 types, request words, release rules and group build order. Shipping Rust
 remains the reference. The nested [api](api/README.md) port is independent.
@@ -55,7 +58,7 @@ and WorkingDirectory map to the same parent handle convention. Internal
 cache operations lock, write_tree, differs, unread, restamp, fast,
 archive_bytes, stage, publish and sweep map to xtc_cache_.
 
-## Running the payload slice
+## Running the checks
 
 Supply the pinned compiler and checker in LASER and LASER_LEAN_CHECK,
 writable LASER_CACHE_DIR and CARGO_TARGET_DIR, EXACT3_PIN, K_PIN or
@@ -83,9 +86,29 @@ workspaces, generated K, host driver and Cargo logs are under xtc/
 there. The CLI uses the caller's temporary directory for session work. The root coverage
 ledger excludes the nested API and vendored sources.
 
-The K implementation has 962 lines in payload/ and 200 shared declaration
-lines. Scaffolding comprises 1,344 lines in oracle/ outside the adapter,
-165 lines of Rust and 62 of Python in oracle/adapter/, plus a twelve-line
-launcher. Counts exclude generated code, manifests, locks and data.
+Run `./storage/check.sh` for the isolated storage tests and
+`./check.sh joined` for the record probes, group checks and linked build.
+The default `./check.sh` also replays payload and runs Cargo through the payload, storage
+and transport adapters. The call audit reports K entries missing from the unmodified
+crate tests, even when a separate oracle invokes those entries.
+The integration gate also compiles early-success copies of the generated
+bindings in scratch and verifies that the audit detects each omission. See
+[storage](storage/README.md) for descriptor loans and cache admission.
+
 The driver and byte layout are in [PLAN.md](PLAN.md). See the
 [study](research.md) for unported modules, host limits and test gaps.
+
+## Scaffolding
+
+Physical source lines beneath each oracle directory are counted by
+`python3 -B oracle/lines.py`. The harness includes replay tests,
+generators and audit scripts. The adapter includes handwritten bridges
+and workspace overlay code. Both counts exclude generated bindings,
+reference extracts, manifests and vector files. Neither earns K source
+credit.
+
+| Directory | Harness | Adapter |
+|---|---:|---:|
+| oracle | 1,935 | 367 |
+| storage/oracle | 2,949 | 1,274 |
+| transport/oracle | 1,502 | 508 |

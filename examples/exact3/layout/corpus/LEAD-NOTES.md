@@ -52,3 +52,38 @@ was first after frames. A group is reserved via the state column alone.
 The original groups and their ownership lists stay frozen. The joined
 coverage gate rejects a duplicate or an out-of-group claim even if its
 rung is weaker. Styles uses the same property kind numbers as inline.
+
+## 05:09 Pacific, December 15
+
+The generator now emits the original ordered tree for every development
+and held-out seed. Its arena is private. lc_generate_generate writes a
+preorder transfer buffer documented in generator/README.md. The three
+variety projections still borrow the ledger keys. No changes to shared
+records. No additional group lane appeared at the 05:07 merge.
+
+## 06:29 Pacific, December 15
+
+The lane now has compiler 9d7587d8. The two earlier archive runs for
+captures and computed straddled the rollout. I stopped those runs after
+confirming the changed compiler. Their intermediate outputs are excluded
+from evidence. The full run for ledger and its predecessors started on
+Update 4. The aggregate driver now checks the two pins for every component
+and the root compiler hash. The requested root check remains red because
+of the original paragraph tests.
+
+## December 15, block controls
+
+The 06:32 merge brought the compiler crates into agreement with the
+9d7587d8 pin. Controls and blocks have no separate lane. The root
+adapter installs the blocks overlay after the control renderer. The
+frozen declarations are unchanged. The scratch Rust adapter can read
+the K generator tree format for the two block constructors.
+
+## December 15, column controls
+
+No new group directories arrived at 06:43. The K assembly uses the same
+generator publication tape for block and column trees. The column cases
+check the bounds of each selector, each tree kind and the published
+length. A repository check at 06:43 passed caps, all 22 caps tests and
+issue validation but exceeded its overall 60-second limit while checking
+LLP references. Run it again after the merged gate load falls.

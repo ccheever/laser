@@ -45,8 +45,17 @@ def isolated():
 def test(package, flags, log, target=("--lib",)):
     cmd = ["cargo", "test", "--offline", "--locked", "-p", package, *target, "--",
            "--test-threads=1", *flags]
+    env = isolated()
+    # Both the macOS resource test and iOS exchange test bind a socket.
+    # A nested build workspace can exceed the platform's sockaddr_un.
+    if package in ("exact-macos", "exact-session-ios"):
+        short = env.get("AT_TEST_TMPDIR")
+        if not short and env.get("LANE_ROOT"):
+            short = str(Path(env["LANE_ROOT"]) / "scratch")
+        if short:
+            env["TMPDIR"] = short
     with (work / log).open("w") as out:
-        run = subprocess.run(cmd, cwd=tree, env=isolated(), stdout=out, stderr=subprocess.STDOUT)
+        run = subprocess.run(cmd, cwd=tree, env=env, stdout=out, stderr=subprocess.STDOUT)
     return summarize(cmd, run.returncode, log)
 
 def summarize(cmd, status, log):

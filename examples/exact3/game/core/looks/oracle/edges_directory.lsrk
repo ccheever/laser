@@ -1,0 +1,88 @@
+fn gc_looks_begin_name(edit s: Slice[u64], op: u32, n: u64) -> u32:
+	return gc_looks_directory_step(edit s:, op:, n:, resume: false, held: b"", key: b"", more: false)
+
+fn gc_looks_lend_name(edit s: Slice[u64], op: u32, n: u64, held, key: Slice[u8]) -> u32:
+	return gc_looks_directory_step(edit s:, op:, n:, resume: true, held:, key:, more: false)
+
+pub fn test_gc_looks_directory_bounds() -> bool:
+	var a: FixedArray[u64, 8]=fixed_new()
+	var short: FixedArray[u64, 7]=fixed_new()
+	if gc_looks_directory_reserve(count: 0, additional: 0, width: 0, max_bytes: 10): return false
+	if not gc_looks_directory_reserve(count: 4, additional: 1, width: 24, max_bytes: 120): return false
+	if not gc_looks_directory_reserve(count: 5, additional: 0, width: 24, max_bytes: 120): return false
+	if gc_looks_directory_reserve(count: 4, additional: 2, width: 24, max_bytes: 120): return false
+	if gc_looks_directory_reserve(count: 6, additional: 0, width: 24, max_bytes: 120): return false
+	if not gc_looks_directory_reserve(count: 4294967296, additional: 4294967296, width: 24, max_bytes: 9223372036854775807): return false
+	if gc_looks_begin_name(edit s: short.as_mut_slice(), op: 0, n: 1)!=0: return false
+	if gc_looks_begin_name(edit s: a.as_mut_slice(), op: 3, n: 0)!=0: return false
+	if gc_looks_begin_name(edit s: a.as_mut_slice(), op: 6, n: 0)!=0: return false
+	if gc_looks_begin_name(edit s: a.as_mut_slice(), op: 1, n: 0)!=5: return false
+	if gc_looks_begin_name(edit s: a.as_mut_slice(), op: 2, n: 0)!=2: return false
+	if gc_looks_begin_name(edit s: a.as_mut_slice(), op: 0, n: 8589934592)!=1: return false
+	if a[5]!=4294967296 or a[2]!=1: return false
+	if gc_looks_lend_name(edit s: a.as_mut_slice(), op: 0, n: 8589934592, held: b"a", key: b"b")!=1: return false
+	return a[5]==6442450944 and a[2]==2
+
+pub fn test_gc_looks_directory_window() -> bool:
+	var a: FixedArray[u64, 8]=fixed_new()
+	if gc_looks_begin_name(edit s: a.as_mut_slice(), op: 0, n: 1)!=1: return false
+	if gc_looks_directory_step(edit s: a.as_mut_slice(), op: 0, n: 1, resume: true, held: b"ab", key: b"ab", more: true)!=1: return false
+	if a[6]!=2 or a[2]!=1: return false
+	if gc_looks_lend_name(edit s: a.as_mut_slice(), op: 0, n: 1, held: b"x", key: b"x")!=3: return false
+	if gc_looks_directory_step(edit s: a.as_mut_slice(), op: 0, n: 1, resume: true, held: b"", key: b"", more: true)!=0: return false
+	a[6]=18446744073709551615
+	if gc_looks_directory_step(edit s: a.as_mut_slice(), op: 0, n: 1, resume: true, held: b"a", key: b"a", more: true)!=0: return false
+	if gc_looks_directory_step(edit s: a.as_mut_slice(), op: 0, n: 1, resume: true, held: b"x", key: b"y", more: true)!=2: return false
+	if a[5]!=1: return false
+	if gc_looks_lend_name(edit s: a.as_mut_slice(), op: 0, n: 1, held: b"x", key: b"y")!=0: return false
+	a[5]=0
+	if gc_looks_lend_name(edit s: a.as_mut_slice(), op: 3, n: 1, held: b"x", key: b"y")!=0: return false
+	a[1]=0
+	if gc_looks_lend_name(edit s: a.as_mut_slice(), op: 0, n: 1, held: b"x", key: b"y")!=0: return false
+	a[1]=2
+	if gc_looks_lend_name(edit s: a.as_mut_slice(), op: 0, n: 1, held: b"x", key: b"y")!=0: return false
+	a[1]=1
+	a[0]=1
+	return gc_looks_lend_name(edit s: a.as_mut_slice(), op: 0, n: 1, held: b"x", key: b"y")==0
+
+pub fn test_gc_looks_directory_linear() -> bool:
+	var a: FixedArray[u64, 8]=fixed_new()
+	if gc_looks_begin_name(edit s: a.as_mut_slice(), op: 4, n: 2)!=10 or a[4]!=1: return false
+	if gc_looks_begin_name(edit s: a.as_mut_slice(), op: 1, n: 2)!=1 or a[5]!=0: return false
+	if gc_looks_lend_name(edit s: a.as_mut_slice(), op: 1, n: 2, held: b"a", key: b"b")!=1: return false
+	if gc_looks_lend_name(edit s: a.as_mut_slice(), op: 1, n: 2, held: b"c", key: b"b")!=5: return false
+	if a[5]!=1 or a[7]!=1 or a[2]!=2 or a[3]!=1: return false
+	if gc_looks_begin_name(edit s: a.as_mut_slice(), op: 1, n: 2)!=1: return false
+	if gc_looks_lend_name(edit s: a.as_mut_slice(), op: 1, n: 2, held: b"a", key: b"a")!=4: return false
+	return a[5]==0 and a[2]==3 and a[3]==1
+
+pub fn test_gc_looks_directory_rebuild() -> bool:
+	var a: FixedArray[u64, 8]=fixed_new()
+	let max: u64=18446744073709551615
+	if gc_looks_begin_name(edit s: a.as_mut_slice(), op: 5, n: 2)!=10 or a[4]!=2: return false
+	for i in 0..<4:
+		a[3]=max-2
+		if i==1: a[3]=max-1
+		if i==2: a[3]=max
+		if i==3: a[4]=0
+		if gc_looks_begin_name(edit s: a.as_mut_slice(), op: 2, n: 2)!=1 or a[5]!=1: return false
+		if gc_looks_lend_name(edit s: a.as_mut_slice(), op: 2, n: 2, held: b"c", key: b"a")!=1 or a[5]!=0: return false
+		let r=gc_looks_lend_name(edit s: a.as_mut_slice(), op: 2, n: 2, held: b"a", key: b"a")
+		if i==0 and (r!=7 or a[3]!=max or a[7]!=1): return false
+		if i==1 and (r!=9 or a[3]!=max): return false
+		if i==2 and r!=8: return false
+		if i==3 and (r!=6 or a[3]!=max-1): return false
+	a[2]=max
+	return gc_looks_begin_name(edit s: a.as_mut_slice(), op: 2, n: 1)==8
+
+pub fn test_gc_looks_directory_project() -> bool:
+	let a=gc_looks_directory_project(stated: true, ready: false, live: 0, slot: 0, serial: 11, prior: 0)
+	let b=gc_looks_directory_project(stated: false, ready: false, live: 0, slot: 0, serial: 11, prior: 0)
+	if a.action!=5 or b.action!=6: return false
+	let c=gc_looks_directory_project(stated: true, ready: true, live: 1, slot: 1, serial: 11, prior: 0)
+	let d=gc_looks_directory_project(stated: true, ready: true, live: 1, slot: 0, serial: 11, prior: 7)
+	if c.action!=1 or c.born!=11 or d.action!=2 or d.born!=7: return false
+	let e=gc_looks_directory_project(stated: false, ready: true, live: 2, slot: 1, serial: 12, prior: 0)
+	let f=gc_looks_directory_project(stated: false, ready: true, live: 2, slot: 0, serial: 12, prior: 0)
+	let g=gc_looks_directory_project(stated: false, ready: true, live: 2, slot: 2, serial: 12, prior: 0)
+	return e.action==3 and f.action==4 and g.action==0

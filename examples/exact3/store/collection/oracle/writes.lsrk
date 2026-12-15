@@ -34,17 +34,66 @@ pub fn test_col_writes() -> bool:
 		if answer!=as_u32(b[1]) or entries.len!=as_u32(b[4]) or price.remaining!=as_u64(b[5]): return false
 		if price.packet!=col_count(b:, at: 6) or price.submitted!=col_count(b:, at: 10): return false
 		if answer==2 and (price.actual!=col_count(b:, at: 14) or price.bound!=64): return false
-		var pos=18+k+v
-		for j in 0..<entries.len:
-			let item=entries[j]
-			let slice=b.tail(pos)
-			if col_compare(data:, pos: item.key, key: slice.take(2))!=0: return false
-			if item.deleted!=(b[pos+2]==255): return false
-			if not item.deleted and as_u32(b[pos+2])!=item.size: return false
-			pos+=3
-			for t in 0..<item.size:
-				if data[item.value+t]!=b[pos+t]: return false
-			pos+=item.size
-		if pos!=n: return false
+		if not col_check_entries(data:,entries:,b:,offset: 18+k+v): return false
 		at+=1+n
 	return at==trace.len
+
+pub fn test_col_write_rollback() -> bool:
+	var data: Arena[u8]=arena_new(7)
+	var entries: Arena[ColEntry]=arena_new(0)
+	var price=col_price(limited: false,limit: 0)
+	if col_write(edit price:,edit data:,edit entries:,key: b"k",value: b"abc",deleted: false,collapse: false)!=3: return false
+	if data.len!=0 or entries.len!=0 or price.packet!=4: return false
+	if col_write(edit price:,edit data:,edit entries:,key: b"k",value: b"ab",deleted: false,collapse: false)!=0: return false
+	if col_write(edit price:,edit data:,edit entries:,key: b"k",value: b"a",deleted: false,collapse: false)!=3: return false
+	if data.len!=7 or entries.len!=1 or price.packet!=15: return false
+	if col_forget(edit price:,data:,edit entries:,key: b"a"): return false
+	if col_forget(edit price:,data:,edit entries:,key: b"z"): return false
+	if not col_forget(edit price:,data:,edit entries:,key: b"k"): return false
+	if price.packet!=4 or price.submitted!=0 or price.kept!=0: return false
+	var limit: Arena[ColEntry]=arena_new(1)
+	var log: Arena[u8]=arena_new(0)
+	if col_write(edit price:,edit data: log,edit entries: limit,key: b"z",value: b"",deleted: true,collapse: false)!=3: return false
+	if log.len!=0 or limit.len!=0: return false
+	price.submitted=SAPI_MAX_BATCH_BYTES
+	if col_write(edit price:,edit data: log,edit entries:,key: b"z",value: b"",deleted: true,collapse: false)!=2: return false
+	return price.bound==SAPI_MAX_BATCH_BYTES and price.actual==SAPI_MAX_BATCH_BYTES+SAPI_ENTRY_HEADER_BYTES+1
+
+pub fn test_col_submission_edge() -> bool:
+	var data: Arena[u8]=arena_new(0)
+	var entries: Arena[ColEntry]=arena_new(0)
+	var price=col_price(limited: false,limit: 0)
+	price.submitted=SAPI_MAX_BATCH_BYTES-SAPI_ENTRY_HEADER_BYTES-1
+	if col_write(edit price:,edit data:,edit entries:,key: b"k",value: b"",deleted: true,collapse: true)!=0: return false
+	if price.submitted!=SAPI_MAX_BATCH_BYTES: return false
+	let old=entries[0]
+	if not col_uncharge(edit price:,old:,collapse: true): return false
+	return price.packet==4 and price.kept==0 and price.submitted==SAPI_MAX_BATCH_BYTES-SAPI_ENTRY_HEADER_BYTES-1
+
+fn col_check_entries(data: Arena[u8],entries: Arena[ColEntry],b: Slice[u8],offset: u32) -> bool:
+	facets no_gc, fuel
+	var pos=offset
+	var pair: FixedArray[u32,2]=fixed_new()
+	var kbuf: FixedArray[u8,2]=fixed_new()
+	var vbuf: FixedArray[u8,256]=fixed_new()
+	if col_entry_lengths(entries:,index: entries.len,edit pair: pair.as_mut_slice())!=0: return false
+	if col_entry_fetch(data:,entries:,index: entries.len,edit key: kbuf.as_mut_slice(),edit value: vbuf.as_mut_slice(),keys_only: true): return false
+	for j in 0..<entries.len:
+		let item=entries[j]
+		if col_entry_lengths(entries:,index: j,edit pair: pair.as_mut_slice().take_mut(1))!=0: return false
+		let tag=col_entry_lengths(entries:,index: j,edit pair: pair.as_mut_slice())
+		if tag!=1+as_u32(not item.deleted) or pair[0]!=2 or pair[1]!=item.size: return false
+		if col_entry_fetch(data:,entries:,index: j,edit key: kbuf.as_mut_slice().take_mut(1),edit value: vbuf.as_mut_slice(),keys_only: true): return false
+		if col_entry_fetch(data:,entries:,index: j,edit key: kbuf.as_mut_slice(),edit value: vbuf.as_mut_slice(),keys_only: false): return false
+		if not col_entry_fetch(data:,entries:,index: j,edit key: kbuf.as_mut_slice(),edit value: vbuf.as_mut_slice(),keys_only: true): return false
+		if not col_entry_fetch(data:,entries:,index: j,edit key: kbuf.as_mut_slice(),edit value: vbuf.as_mut_slice().take_mut(item.size),keys_only: false): return false
+		if kbuf[0]!=b[pos] or kbuf[1]!=b[pos+1]: return false
+		let slice=b.tail(pos)
+		if col_compare(data:, pos: item.key, key: slice.take(2))!=0: return false
+		if item.deleted!=(b[pos+2]==255): return false
+		if not item.deleted and as_u32(b[pos+2])!=item.size: return false
+		pos+=3
+		for t in 0..<item.size:
+			if data[item.value+t]!=b[pos+t] or vbuf[t]!=b[pos+t]: return false
+		pos+=item.size
+	return pos==b.len

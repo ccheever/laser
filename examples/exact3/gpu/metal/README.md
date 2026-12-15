@@ -4,7 +4,24 @@ Experimental port for Apple devices. [PLAN.md](PLAN.md) specifies the
 ownership transfers and [GROUPS.tsv](GROUPS.tsv) lists the single writer
 for each Rust file. The contract below includes debug, macOS and snapshot
 APIs. A name is planned until its file has evidence in the owning group's
-coverage table. [Lead coverage](coverage.csv) is confined to reports.
+coverage table. The [reports table](coverage.csv) is at the crate root. Each other group
+has a separate table. The native adapter loads a single K library, while
+Rust still owns much of the device graph and the Apple object lifetimes.
+These are the operations that currently run in K.
+
+| Group and coverage | Implemented work | Remaining owner |
+|---|---|---|
+| [reports](coverage.csv) | Feedback, calibration, sampling, counters, memory request order | Host clocks, SDK callbacks and device table iterators |
+| [archive](archive/coverage.csv) | Key, envelope, admission and locked publication protocol | Rust descriptor collection, staging and SDK serialization |
+| [validation](validation/coverage.csv) | Texture, clip, compute and draw limits | Rust borrowed validation view, reflection and invalidation |
+| [native](native/coverage.csv) | [Encoder, diagnostics, buffer, presentation and session decisions](native/README.md) | Apple objects, blocks, selectors and SDK build |
+| [pacing](pacing/coverage.csv) | Update slot, generations, idle and rate policy | Rust lock, run loop, delegate and teardown |
+| [surfaces](surfaces/coverage.csv) | Session priority, claims, visibility, retry and presentation checks | Host window, layer and drawable lifetime |
+| [resources](resources/coverage.csv) | Key mixing, pipeline issue and drain, indirect pool and reservations | Rust maps, descriptors, staging, buffers and clamp encoder |
+| [passes](passes/coverage.csv) | Render and compute caches, dirty masks and thread admission | Rust bindings, sizes and encoder dispatch |
+| [transfers](transfers/coverage.csv) | Staging cursor, quota and padded texture runs | Rust chunk maps, discard tracking, readbacks and blits |
+| [queue](queue/coverage.csv) | Preflight scan, serial admission and poll deadline | Rust frame and resource views, reap, submission and recovery |
+| [executor](executor/coverage.csv) | Cadence, wake selection, deadline, expiry and park requests | Rust thread, bindings, registration and recovery |
 
 ## Public interface
 
@@ -70,7 +87,9 @@ Memory starts at request 1. Requests 1, 4, 5 and 6 take the next live
 object, flight, retired object and layer respectively. A missing element
 ends that iterator. Requests 0, 2, 3 and 7 read device bytes, belt bytes,
 indirect bytes and zero-buffer bytes. Result 8 publishes the report and
-9 rejects the completion. Probe requests 0 through 3 read support, fetch
+9 rejects the completion. Requests 10 and 11 read the same retired
+buffer or texture a second time. The Rust pair projection takes the
+first texture size and the second buffer size. Probe requests 0 through 3 read support, fetch
 the list, advance and compare a name. Results 4 and 5 select or refuse.
 A timestamp attachment returns a pair of 16-bit indices, u32 MAX for an
 unsampled pass or a nonzero page size in the high word. On a size request
@@ -85,26 +104,54 @@ CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE set. RUST_TREE names
 the pinned Exact3 root. Use its pinned toolchain and the locked offline
 GPU workspace. Only scratch copies receive the test sibling, generated
 bindings and adapter. The original crate and all upstream test files
-stay unchanged. The script checks the file inventory and the 41 vendored
+stay unchanged. The script checks the file inventory and the 45 vendored
 blobs. It records the host, pins, commands, counts, Lean results and
 negative controls in [evidence.json](evidence.json) after success.
 
+The default check builds the reports providers and runs the other
+landed group checks in [manifest order](GROUPS.tsv). Each group check
+gets an isolated scratch copy and target. The final native library is
+a single import graph containing all listed production modules. The
+check uses `nm -g` to require one definition per generated ABI declaration. A
+separate two-module test round-trips the fields of every shared record.
+[LEAD-NOTES.md](LEAD-NOTES.md) describes the handoff for new groups.
+
 * `./check.sh build` builds the release libraries with Lean and no Rust
   sources. K directly imports the frozen integer records and the unchanged
-  base 005 integral provider.
-* `./check.sh replay` runs committed vectors on optimized native, sanitizer
+  base 006 integral and digest providers.
+* `./check.sh replay` runs committed reports vectors on optimized native, sanitizer
   and Pilot builds. Set GM_FOCUS to one reports source stem for a fault
   sweep. The default check also seeds faults in staged source.
 * On macOS the default check harvests the original Rust observations,
   compares them byte for byte, then runs Metal and exact-gpu-painter with
   the selected bodies replaced. It also requires named Rust tests to
   fail when the corresponding calls are bypassed. Other hosts explicitly
-  skip the Apple-only steps. Metal has no wasm target.
+  skip the Apple-only steps. Metal itself requires an Apple device.
+  The portable K graph also builds for wasm32. Node runs its joined entry
+  and checks the workgroup products against the Rust observations.
 * `./check.sh bench` prints raw paired optimized conversion samples and
   peak process RSS. `./check.sh harvest` replaces the saved observations
   on macOS. Use it only when intentionally refreshing the fixtures.
 
-The test harness has 1046 lines of Rust, including the benchmark, and 422
-lines of handwritten Rust adapters. A further 509 Python lines, 258 K replay
-lines and 22 shell lines drive the checks. These totals exclude generated
-bindings and vector data. None count toward the port.
+## Scaffolding
+
+Physical lines in each oracle and its check script are shown below.
+The Rust adapter column counts files under oracle/adapter. Python
+includes overlay source substitutions and shared drivers. The root also
+has the Node wasm32 probe. K here means oracle helpers and replay tests.
+Generated bindings, saved vectors and production modules are excluded.
+None of this scaffolding counts toward coverage.
+
+| Group | Rust oracle | Rust adapter | Python | K | Shell | Node |
+|---|---:|---:|---:|---:|---:|---:|
+| reports | 1067 | 427 | 901 | 258 | 22 | 33 |
+| archive | 241 | 102 | 37 | 37 | 17 | 0 |
+| validation | 303 | 39 | 49 | 38 | 17 | 0 |
+| native | 1232 | 457 | 411 | 133 | 18 | 0 |
+| pacing | 155 | 41 | 78 | 19 | 17 | 0 |
+| surfaces | 234 | 23 | 69 | 16 | 17 | 0 |
+| resources | 329 | 93 | 80 | 55 | 17 | 0 |
+| passes | 139 | 22 | 75 | 29 | 17 | 0 |
+| transfers | 134 | 82 | 45 | 28 | 17 | 0 |
+| queue | 309 | 150 | 43 | 21 | 17 | 0 |
+| executor | 301 | 69 | 77 | 18 | 17 | 0 |

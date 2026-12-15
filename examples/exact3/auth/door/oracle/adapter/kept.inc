@@ -50,7 +50,7 @@ fn write_account_kept(base: &std::path::Path, key: &str, bytes: &[u8]) {
     let mut code = 0;
     loop {
         let op =
-            ad_bindings::ad_kept_io(&mut job, true, cfg!(unix), bytes.len() as u64, code).unwrap();
+            ad_bindings::ad_kept_io(&mut job, true, cfg!(unix), u64::try_from(bytes.len()).unwrap(), code).unwrap();
         code = match op {
             0 => return,
             1 => fs::create_dir_all(parent).is_err() as u32,

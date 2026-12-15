@@ -190,3 +190,365 @@ pub(crate) fn opener(entries: ClockEntries) -> &'static str {
                  "exact_origin_view_open_monotonic", "exact_origin_view_open"];
     names[crate::at_bridge::at_selection_opener(entries.wall, entries.elapsed).expect("K opener") as usize]
 }
+
+fn emit_registry(
+    selected: &[&str],
+    accessible: bool,
+    registry: Registry,
+    borders: bool,
+) -> crate::Result<(String, String)> {
+    let (kind,clock,account) = match registry {
+        Registry::Ordinary => (0,0,false),
+        Registry::Origin { collection, clock, account } => (1 + collection as u32, clock, account),
+    };
+    let mut keys = Vec::new();
+    let ends = selected.iter().map(|name| {
+        keys.extend_from_slice(name.as_bytes());
+        u32::try_from(keys.len()).unwrap()
+    }).collect::<Vec<_>>();
+    let mut dst = Vec::new();
+    loop {
+        let n = crate::at_bridge::at_selection_emit_registry(&ends,&keys,accessible,kind,clock,
+            account,borders,&mut dst).expect("K registry");
+        if n < 0 {
+            dst.resize((-n).try_into().unwrap(), 0);
+            continue;
+        }
+        let header = u32::from_le_bytes(dst[..4].try_into().unwrap()) as usize;
+        let payload = std::str::from_utf8(&dst[4..n as usize]).unwrap();
+        if header == 0 { return Err(payload.to_owned().into()); }
+        let (header, swift) = payload.split_at(header);
+        return Ok((header.to_owned(),swift.to_owned()));
+    }
+}
+
+pub fn accessibility(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_accessibility(&v.bindings, &plan.code, &v.spans, &v.text)
+        .expect("K accessibility")
+}
+
+pub fn landmarks(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_landmarks(&v.bindings, &plan.code, &v.spans, &v.text)
+        .expect("K landmarks")
+}
+
+pub(crate) fn status_announcements(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_status_announcements(&v.bindings, &plan.code, &v.spans, &v.text)
+        .expect("K status_announcements")
+}
+
+pub(crate) fn separator_keys(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_separator_keys(&v.nodes, &v.bindings, &v.events, &plan.code, &v.spans, &v.text)
+        .expect("K separator_keys")
+}
+
+fn authored_native_hints(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_authored_native_hints(&v.bindings).expect("K authored_native_hints")
+}
+
+pub(crate) fn emits_paint(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_emits_paint(&v.bindings).expect("K emits_paint")
+}
+
+pub fn appearance(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_appearance(&v.bindings).expect("K appearance")
+}
+
+pub fn colour_scopes(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_colour_scopes(&v.bindings).expect("K colour_scopes")
+}
+
+pub fn scroll_indicators(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_scroll_indicators(&v.bindings).expect("K scroll_indicators")
+}
+
+pub fn snap(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_snap(&v.bindings).expect("K snap")
+}
+
+pub fn visual_effects(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_visual_effects(&v.bindings).expect("K visual_effects")
+}
+
+pub fn appearance_effects(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_appearance_effects(&v.bindings).expect("K appearance_effects")
+}
+
+pub fn requires_label_breaks(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_requires_label_breaks(&v.bindings).expect("K requires_label_breaks")
+}
+
+pub fn text_styles(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_text_styles(&v.nodes, &v.bindings).expect("K text_styles")
+}
+
+pub fn typography(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_typography(&v.nodes, &v.bindings).expect("K typography")
+}
+
+fn registry(
+    plan: &exact_plan::Plan,
+    required: &RequiredLinks,
+    registry: Registry,
+) -> crate::Result<((String, String), bool)> {
+    let v = at_views::project(plan);
+    let mode = crate::at_bridge::at_selection_registry(&v.bindings,
+        matches!(registry, Registry::Origin { .. }), required.router.is_some()).expect("K registry flags");
+    let rows = required_rows(required);
+    Ok((emit_registry(&rows, accessibility(plan), registry, mode & 1 != 0)?, mode & 2 != 0))
+}
+
+pub(crate) fn link_border_grid(header: &mut String, swift: &mut String) {
+    let mut dst = Vec::new();
+    loop {
+        let n = crate::at_bridge::at_selection_link_border_grid(&mut dst).expect("K border grid");
+        if n < 0 {
+            dst.resize((-n).try_into().unwrap(), 0);
+            continue;
+        }
+        let split = u32::from_le_bytes(dst[..4].try_into().unwrap()) as usize;
+        let (c, s) = std::str::from_utf8(&dst[4..n as usize]).unwrap().split_at(split);
+        header.push_str(c);
+        swift.push_str(s);
+        return;
+    }
+}
+
+pub fn inline_paragraphs(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_inline_paragraphs(&at_views::sites(plan), &v.nodes).expect("K inline paragraphs")
+}
+
+pub(crate) fn accessibility_hidden(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_accessibility_hidden(&at_views::sites(plan), &v.nodes, &v.bindings)
+        .expect("K accessibility hidden")
+}
+
+pub fn alerts(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_alerts(&v.bindings, &plan.code, &v.spans, &v.text).expect("K alerts")
+}
+
+pub(crate) fn header_search(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    let sites = at_views::sites(plan);
+    let mut scratch = vec![0; sites.len()];
+    loop {
+        match crate::at_bridge::at_selection_header_search(&sites, &v.nodes, &v.bindings, &v.derives,
+            &plan.code, &v.spans, &v.text, plan.router.is_some(), &mut scratch).expect("K header search") {
+            0 => return false,
+            1 => return true,
+            2 => scratch.resize(scratch.len().checked_mul(2).unwrap(), 0),
+            _ => panic!("invalid plan ancestry"),
+        }
+    }
+}
+
+pub(crate) fn prompt_fields(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    let sites = at_views::sites(plan);
+    let mut scratch = vec![0; sites.len()];
+    loop {
+        match crate::at_bridge::at_selection_prompt_fields(&sites, &v.nodes, &v.bindings,
+            &plan.code, &v.spans, &v.text, &mut scratch).expect("K prompt fields") {
+            0 => return false,
+            1 => return true,
+            2 => scratch.resize(scratch.len().checked_mul(2).unwrap(), 0),
+            _ => panic!("invalid plan ancestry"),
+        }
+    }
+}
+
+pub fn viewport_preferences(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    let (resources, fields) = at_views::resources(plan);
+    crate::at_bridge::at_selection_viewport_preferences(&resources, &fields, &v.spans, &v.text)
+        .expect("K viewport preferences")
+}
+
+pub fn fold_env(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    let (resources, fields) = at_views::resources(plan);
+    crate::at_bridge::at_selection_fold_env(&resources, &fields, &v.spans, &v.text, &v.events, &v.bindings,
+        &plan.code, plan.route_splits.len().try_into().unwrap()).expect("K fold environment")
+}
+
+pub(crate) fn style_reads(
+    plan: &exact_plan::Plan,
+    reads: impl Fn(u16, exact_plan::Code, &str) -> bool,
+) -> bool {
+    let v = at_views::project(plan);
+    let mut cursor = [0; 3];
+    while crate::at_bridge::at_selection_style_reads(&v.bindings, &plan.code, &mut cursor).expect("K style read") {
+        let b = plan.bindings.get(cursor[0] as usize).unwrap();
+        if reads(b.id, b.expr, plan.str(exact_plan::StrId(cursor[2]))) {
+            return true;
+        }
+    }
+    false
+}
+
+pub(crate) fn sdui(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_sdui(&at_views::headers(plan), &v.bindings, &plan.code, &v.spans, &v.text)
+        .expect("K SDUI")
+}
+
+pub fn clock(plan: &exact_plan::Plan) -> bool {
+    let t = at_views::bytecode::Tables::new(plan);
+    crate::at_bridge::at_selection_clock(&t.p, &t.text, &plan.code).expect("K wake selection")
+}
+
+pub(crate) fn app_sources(bytes: &[u8]) -> crate::Result<Vec<String>> {
+    let plan = exact_plan::Plan::decode(bytes).map_err(|e| e.to_string())?;
+    let t = at_views::bytecode::Tables::new(&plan);
+    let mut out = Vec::new();
+    loop {
+        let n = crate::at_bridge::at_selection_app_sources(&t.p, &t.text, &mut out).expect("K app sources");
+        if n < 0 {
+            out.resize((-n).try_into().unwrap(), 0);
+            continue;
+        }
+        return Ok(out.iter().skip(1).take(n as usize).map(|id|
+            plan.str(exact_plan::StrId((*id).try_into().unwrap())).to_owned()).collect());
+    }
+}
+
+pub(crate) fn press_haptics(plan: &exact_plan::Plan) -> bool {
+    let mut t = at_views::bytecode::Tables::new(plan);
+    let v = at_views::project(plan);
+    let mut work = vec![0; t.p.len() + plan.code.len()];
+    loop {
+        let mut values = vec![0; work.len() * 2 + 8];
+        match crate::at_bridge::at_selection_press_haptics(&v.nodes, &v.bindings, &v.derives, &plan.code,
+            &v.spans, &v.text, &t.text, &mut t.p, &mut work, &mut values).expect("K press haptics") {
+            0 => return false,
+            1 => return true,
+            2 => work.resize(work.len().checked_mul(2).unwrap(), 0),
+            _ => panic!("invalid press query status"),
+        }
+    }
+}
+
+pub(crate) fn kind_refusals(plan: &exact_plan::Plan, draws: bool) -> Vec<KindRefusal> {
+    let v = at_views::project(plan);
+    let mut kinds = vec![0; plan.nodes.len()];
+    let mut out = Vec::new();
+    loop {
+        let n = crate::at_bridge::at_selection_kind_refusals(&v.nodes, &v.bindings, &v.derives,
+            &plan.code, &v.spans, &v.text, draws, &mut kinds, &mut out).expect("K kind refusals");
+        if n < 0 {
+            assert_ne!(n, -1, "short kind projection");
+            out.resize((-n).try_into().unwrap(), 0);
+            continue;
+        }
+        let mut rows = Vec::new();
+        let mut rest = &out[..n as usize];
+        while !rest.is_empty() {
+            let mut field = || {
+                let end = rest.iter().position(|&b| b == 0).unwrap();
+                let value = std::str::from_utf8(&rest[..end]).unwrap().to_owned();
+                rest = &rest[end+1..];
+                value
+            };
+            let (key, description, guidance) = (field(), field(), field());
+            let count = u32::from_le_bytes(rest[..4].try_into().unwrap()) as usize;
+            let (ids, tail) = rest[4..].split_at(count * 4);
+            let nodes = ids.chunks_exact(4).map(|id|
+                exact_plan::NodesId(u32::from_le_bytes(id.try_into().unwrap()))).collect();
+            rows.push(KindRefusal { key, description, guidance, nodes });
+            rest = tail;
+        }
+        return rows;
+    }
+}
+
+pub fn pinned_headers(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    let sites = at_views::sites(plan);
+    let mut scratch = vec![0u32; sites.len() + 15 * plan.bindings.len()];
+    match crate::at_bridge::at_selection_pinned_headers(&sites, &v.nodes, &v.bindings, &v.derives,
+            &plan.code, &v.spans, &v.text, &mut scratch).unwrap() {
+        0 => false,
+        1 => true,
+        other => panic!("pinned header projection failed with {other}"),
+    }
+}
+
+pub fn vector_sites(plan: &exact_plan::Plan) -> std::collections::BTreeSet<u32> {
+    let sites = at_views::sites(plan);
+    let roots = at_views::lowered(plan);
+    let (parents, boundaries) = at_views::vector_edges(plan);
+    let mut walked = vec![0; parents.len()];
+    let mut marked = vec![0; parents.len()];
+    let mut stack = vec![0; sites.len()];
+    loop {
+        match crate::at_bridge::at_selection_vector_sites(&sites, &roots, &parents, &boundaries,
+                &mut stack, &mut walked, &mut marked).expect("K vector sites") {
+            0 => return marked.iter().enumerate().filter_map(|(i, &m)| (m != 0).then_some(i as u32)).collect(),
+            2 => stack.resize(stack.len().checked_mul(2).unwrap(), 0),
+            _ => panic!("invalid vector inputs"),
+        }
+    }
+}
+
+pub fn tier2_text_promotions(plan: &exact_plan::Plan) -> Vec<exact_core_plan::Tier2Promotion> {
+    let skip: Vec<_> = vector_sites(plan).into_iter().collect();
+    let (mut rows, bytes) = at_views::display(plan);
+    let mut out = vec![0; rows.len()];
+    let n = crate::at_bridge::at_selection_tier2_text_promotions(&skip, &bytes, &mut rows, &mut out)
+        .expect("K text promotions");
+    let word = |id: u32| -> &'static str {
+        static WORDS: [std::sync::OnceLock<String>; 512] = [const { std::sync::OnceLock::new() }; 512];
+        WORDS[id as usize].get_or_init(|| {
+            let mut text = vec![0; 128];
+            let end = crate::at_bridge::cp_display_dictionary(id, &mut text).expect("K promotion name");
+            String::from_utf8(text[..end as usize].to_vec()).unwrap()
+        })
+    };
+    out[..n as usize].chunks_exact(3).map(|r| exact_core_plan::Tier2Promotion {
+        node: r[0], property: word(r[1]), reason: word(r[2]),
+    }).collect()
+}
+
+pub fn needs_tier2_text(plan: &exact_plan::Plan) -> bool {
+    let skip: Vec<_> = vector_sites(plan).into_iter().collect();
+    let (mut rows, bytes) = at_views::display(plan);
+    let mut out = vec![0; rows.len()];
+    match crate::at_bridge::at_selection_needs_tier2_text(&skip, &bytes, &mut rows, &mut out)
+        .expect("K text promotion flag") {
+        0 => false,
+        1 => true,
+        _ => panic!("invalid text promotion projection"),
+    }
+}
+
+pub(crate) fn uses_box_transforms(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    let fields: Vec<_> = plan.types.iter().map(|t| t.fields.len).collect();
+    let skip: Vec<_> = vector_sites(plan).into_iter().collect();
+    let mut code = vec![0; 4 * plan.code.len()];
+    let mut stack = vec![0; plan.code.len()];
+    match crate::at_bridge::at_selection_uses_box_transforms(&v.nodes, &v.bindings, &v.events,
+            &plan.code, &v.spans, &v.text, &fields, &skip, &mut code, &mut stack).expect("K box transforms") {
+        0 => false,
+        1 => true,
+        _ => panic!("insufficient transform scratch"),
+    }
+}

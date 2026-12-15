@@ -20,6 +20,9 @@
   },
   "rung2": [
     "cargo run --offline --locked --release -p exact-js-api --example ja_vectors",
+    "$LASER build $WORK/bridge.lsrk --lean --release --owner JaSession --emit-abi $WORK --static-lib $WORK/libbridge.a",
+    "cargo run --offline --locked --release -p exact-js-api --example ja_generated",
+    "cargo run --offline --locked --release -p exact-js-api --example ja_entry",
     "$LASER test $WORK/ja_tests.lsrk --json",
     "$LASER verify $WORK/ja.lsrk --lean --target=wasm32 --json",
     "$LASER build $WORK/ja_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/ja.wasm",
@@ -44,6 +47,17 @@
     "$LASER test $WORK/ja_bad.lsrk --json",
     "$LASER test $WORK/ja_bad.lsrk --json"
   ],
+  "bridge_sha256": "2cd42db635ce75ffc62ad3578df8b2895f53d1e079706153f45cecabe03c5b85",
+  "generated": {
+    "decode_arg_list": {
+      "compared": 1000000,
+      "accepted": 537755
+    },
+    "global_access": {
+      "compared": 1000000,
+      "accepted": 1000000
+    }
+  },
   "tests": 85,
   "arms": [
     "native-o3",
@@ -93,9 +107,7 @@
   ],
   "extra_cases": 1,
   "boundary_sha256": "a3dacbfa3f80b18dac5eb6506234c0c5212acefb96c89f546a571f39736d8d17",
-  "bridge_sha256": "2cd42db635ce75ffc62ad3578df8b2895f53d1e079706153f45cecabe03c5b85",
   "rung3": [
-    "$LASER build $WORK/bridge.lsrk --lean --release --owner JaSession --emit-abi $WORK --static-lib $WORK/libbridge.a",
     "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-api",
     "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-ibex --features intl",
     "cargo run --offline --locked --release --config profile.release.lto=false -p exact-js-api --example session",
@@ -109,5 +121,115 @@
     "passed": 170,
     "ignored": 1
   },
-  "owner_traces": 2
+  "owner_traces": 2,
+  "entry_checks": [
+    "cargo run --offline --locked --release --config profile.release.lto=false -p exact-js-api --example audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry"
+  ],
+  "entry_trace_sha256": "0b7dd53c691778a64efdd9e3ee761c27a4f73586bae74c0f15f30b9d8b79f1c7",
+  "binding_calls": {
+    "ja_defaults": 6,
+    "from_status": 15,
+    "ja_retires": 1,
+    "ja_render": 3,
+    "ja_kind": 1,
+    "ja_access": 1,
+    "ja_global_access": 1,
+    "ja_plan_decode": 2,
+    "new": 1,
+    "create": 1,
+    "configure": 1,
+    "factory_request": 1,
+    "config": 1,
+    "init": 1,
+    "step": 3,
+    "find": 1,
+    "module": 1,
+    "pending_fault": 1,
+    "publish": 1,
+    "read": 1,
+    "text": 1,
+    "records": 1,
+    "replacements": 1,
+    "live": 1
+  },
+  "bypasses": {
+    "default": {
+      "symbol": "ja_defaults",
+      "remaining": 0,
+      "sha256": "254a0097711bfb6bb33befeb531fd10d36b462275e38265a333fc3cdf4ff965e"
+    },
+    "retires_vm": {
+      "symbol": "ja_retires",
+      "remaining": 0,
+      "sha256": "c10ed56d3f0de299dbfde78aebe819b477ba119e690f5a74766206b6ee174e50"
+    },
+    "prefix": {
+      "symbol": "ja_render",
+      "remaining": 2,
+      "sha256": "c0773179089680ced55ca8e476b75a2d0c9777a9e280e591837b3df70fc4991a"
+    },
+    "fmt": {
+      "symbol": "ja_render",
+      "remaining": 2,
+      "sha256": "c7c6739ffa5c200446bcd093915f604b78815fb6030d885295937d57e50b30e2"
+    },
+    "to_call_failure": {
+      "symbol": "ja_kind",
+      "remaining": 0,
+      "sha256": "2d97e4bfcd5c8a9652d215ab4be4c3e7be0fbdcb236843b20a8c7b2d60a6425b"
+    },
+    "access": {
+      "symbol": "ja_access",
+      "remaining": 0,
+      "sha256": "7c77f16a9b8ff5e2b9cd599d603c01c88fef91a68ad6b9cce6810a5b66aa2ce5"
+    },
+    "global_access": {
+      "symbol": "ja_global_access",
+      "remaining": 0,
+      "sha256": "61b44ee4176de066c552f393c399f17e55614217e9e11765d33d1814b4fe3c94"
+    },
+    "decode_arg_list": {
+      "symbol": "ja_plan_decode",
+      "remaining": 0,
+      "sha256": "a42f6d2949dcbb857635148a712fe0af6ec26b517cfc8585cf1f52f84f92f8bb"
+    },
+    "new": {
+      "symbol": "configure",
+      "remaining": 0,
+      "sha256": "4b81cf2abb0fd46ef1c9172230e8b8f7979e9e6638b071d6e07479105b67c5a7"
+    },
+    "answer": {
+      "symbol": "step",
+      "remaining": 0,
+      "sha256": "d1f5bde68633d4c63bc37e3d7191d7304bc4a8aeaaf8ee4086811b12267bace0"
+    },
+    "records": {
+      "symbol": "records",
+      "remaining": 0,
+      "sha256": "9b6e7edc8f5457491d6fcc7564416f10ac189c0cb4634756dc5c7b355f5e359b"
+    },
+    "replacements": {
+      "symbol": "replacements",
+      "remaining": 0,
+      "sha256": "b92f28834b5dbc97b36a1124116de0574c960618068b870408cfa3ac8dfa97bf"
+    },
+    "live_vm_count": {
+      "symbol": "live",
+      "remaining": 0,
+      "sha256": "294b8c7b539124f54adb5035ba8d9adcb500f8639126f4ba10173dd27a0a7ab2"
+    }
+  }
 }

@@ -1,0 +1,62 @@
+# Lead decisions
+
+The shared file still has its original names, layouts and digest. Each
+group may import any of the 26 public declarations from the same
+types.lsrk. On 9d7587d8, contract-free read-only record arguments and
+returns worked in two modules, on all three test arms and Wasm. Keep
+mutable record calls local. The stable host ABI stays scalar and slice
+based. See PLAN.md for the joining contract.
+
+The lead owns payload and claimed storage in 4461f4920 after checking
+the coordinated tree. Other lanes keep their published paths and own
+their group check, evidence and coverage. Put shared requests under
+`## For the lead` in your group's NOTES.md. No requests were present
+at the first synchronization with aa1a78cb3.
+
+## Storage
+
+The first storage boundary will take the bytes of the relative path
+and the file limit, and resume with exactly one raw OS completion.
+The root descriptor is borrowed. Returning an open file transfers it
+only after the held-file metadata check. Cache admission compares the
+extra-name set before the missing-name set and execute bits separately
+from the other mode bits.
+
+### Unix storage interfaces
+
+The common read and lock protocol is in storage/README.md. Group
+consumers can now use xtc_resolve_step, xtc_entered_step, xtc_place_step
+and xtc_apart_step for path selection. The marker encoder and decoder
+operate on original digest bytes and ordered stamp rows. xtc_cache_walk
+owns iteration decisions, xtc_cache_install owns stage publication
+and restamping. Their sources are in storage/order. No record names or
+layouts changed. The archive Manifest decoder and validation are still
+required from the archive group. No group requests were present at
+f871cbfb9.
+
+## archive
+
+The storage job xtc_admit_step requests the Manifest decoder and
+validate_manifest at op 4. It supplies immutable JSON and the host target.
+The completed Manifest must retain its target, ordered file names, sizes,
+executable flags and SHA-256 digests through op 5 and the per-file reads.
+Return the original first refusal if validation fails. The interface
+uses existing records. No layout change is needed.
+
+## Compiler update 4
+
+The import experiment still passes for all 26 shared types with the
+same names, field order and layout. No additional join is required.
+Local numeric record slices now support edits. This does not enable
+a mutable record parameter across the module boundary. All seven
+earlier negative probes still fail. The grants order and transitive
+text dependency now use the published base/006 path at 2cd2451f3.
+No group requests were present at that merge.
+
+## transport
+
+The coordinated tree at 3b5476346 had no transport directory and no
+outstanding type requests. I took transport in commit 9513ec4cb before
+working on it. Its ledger is transport/coverage.csv. The first slice
+imports the existing URL policy from trust. The frozen records and
+the dependency order are unchanged.

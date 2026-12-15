@@ -8,7 +8,7 @@ fn g2_probe_layout(text: Slice[u8], custom, align: u32, edit dst: Slice[u32]) ->
 	pairs[0]=65
 	pairs[1]=65
 	pairs[2]=0x3fc00000
-	return g2_layout(text:, size: 0x40e80000, gap: 0x3fc00000, align:, line_height: 0x41000000, baseline: 0x40e00000, replacement: 0, glyphs: rows.as_slice(), pairs: pairs.as_slice(), edit dst:)
+	return g2_layout(last_zero: false, text:, size: 0x40e80000, gap: 0x3fc00000, align:, line_height: 0x41000000, baseline: 0x40e00000, replacement: 0, glyphs: rows.as_slice(), pairs: pairs.as_slice(), edit dst:)
 
 fn g2_check_layout(s: Slice[u8]) -> bool:
 	facets fuel

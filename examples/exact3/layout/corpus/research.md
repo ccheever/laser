@@ -5,7 +5,7 @@
 Frames covers box_page, geometry, ranges and scroll_hosts, or 793 Rust
 lines. The lead also owns the 13 [inline files](inline/coverage.csv)
 with 2,468 Rust lines. [scope.tsv](scope.tsv) and [GROUPS.tsv](GROUPS.tsv)
-reserve the remaining 85 files for 14 other writers. The root coverage
+track the published groups. The lead is taking unstaffed groups in order. The root coverage
 table claims only frames. Each additional group records its own results. The stock corpus is
 a binary. The real cross-crate consumer includes box_page.rs by path
 in layout/parity. See [README.md](README.md) for the ownership boundary.
@@ -93,14 +93,14 @@ The compiler and reference remain unchanged.
 
 [bench.json](bench.json) contains nine alternating blocks. After 1,000
 warmups each path compares 64 equal boxes with ports and two text rectangles
-12,000 times. The checksums match. Compiler 2f0700f0 produced these medians.
+12,000 times. The checksums match. Compiler 9d7587d8 produced these medians.
 
 | Path | Time | Process peak, bytes | Paired time relative to Rust, ranks 2, 5, 8 |
 |---|---:|---:|---|
-| Stock Rust | 8.40 ms | 2,260,992 | 1.00, 1.00, 1.00 |
-| Repeat Rust | 12.77 ms | 2,260,992 | 0.58, 1.52, 3.70 |
-| K with prepacked frames | 64.54 ms | 2,244,608 | 2.63, 4.68, 16.06 |
-| K through the adapter | 112.22 ms | 2,310,144 | 4.00, 11.72, 16.05 |
+| Stock Rust | 11.84 ms | 2,260,992 | 1.00, 1.00, 1.00 |
+| Repeat Rust | 10.20 ms | 2,260,992 | 0.37, 0.86, 4.95 |
+| K with prepacked frames | 74.00 ms | 2,260,992 | 3.71, 5.79, 10.62 |
+| K through the adapter | 103.55 ms | 2,310,144 | 6.51, 7.59, 13.10 |
 
 The prepacked path includes validation and ABI calls. The integrated
 adapter allocates and fills two tapes per invocation. Process peaks include
@@ -194,3 +194,84 @@ expected name, the missing digest must fail at the second field. This
 was corrected and the complete run passed. The Rust string comparisons
 use str::lines, split on tab and BTreeSet differences. The JSON comparisons
 use the same serde_json types as the reference, only in the oracle.
+
+## Generator and dependency checks
+
+The generation adapter now passes all 19,000 Node equality checks. All
+84 counts for the three variety keys in 14 corpora and two sets agree
+with Rust. The test compares refusal precedence on additional synthetic
+trees. All 233 tests passed on three arms and in Wasm. Ten faults and the
+adapter bypass failed. The integrated release result is tracked separately.
+
+The 05:07 read of WORKAROUNDS.md added R13. The integration scan had listed
+old number, pull and radix files for corpus. Every one of the eight local
+copies already matches snapshot 006, including those three. oracle/vendor.py
+now prints every matching snapshot and rejects missing or stale copies.
+
+## Integrated groups
+
+The [style writer](styles/research.md) and [seeded generator](generator/research.md)
+now run before [fragment projection](engine/research.md) and
+[capture comparison](captures/research.md) in the scratch suite.
+K uses one frame representation across the three groups that read it.
+The Rust ABI adapters make temporary copies of that representation. The
+original benchmark measures frame comparison, so it does not establish
+the cost of rendering and generating a complete capture set.
+
+The [computed group](computed/research.md) normalizes 72 comparison
+rows with four additional border styles. In the reference suite the
+computed module is test-only. The comparison harness supplies raw values,
+including malformed repetitions, to exercise that boundary without a
+running browser. The single-repetition fault exposed an empty-only case
+in the first vectors. The replay now distinguishes it from an omitted
+nonempty track.
+
+Root checks of different commits use separate output slots, including
+the integrated Cargo target for each slot. The original scratch root
+shared Cargo's build lock with unrelated recorder builds. Each slot
+keeps the same two-job limit, test selections and locked dependency tree.
+
+[Ledgers and reductions](ledger/research.md) share a K traversal with
+the shape-key builder. The matched-seed floor uses flags relative to the
+corpus seed interval. It accepts out-of-order development rows, while the
+held-out format rejects overlapping ranges. The offline reducer harness
+tests the original ledger and source binding against the original inputs.
+
+[Control markup](controls/research.md) and [block controls](blocks/research.md)
+use separate Rust representations. Control markup counts boxes while
+rendering interleaved text. Block cases use the generated document tree.
+The block sweep check records numeric coordinates and typed choice
+ordinals from the original loops. Replacing the loops in a scratch copy
+allows a second comparison on the complete ordered vectors of names
+and nodes. This catches changes to a choice as well as an error in the
+product order. Fully materialized trees have a second oracle on the
+ordered property tape.
+
+[Column controls](columns/research.md) exposed a limitation of the
+tree-only differential. The native adapter originally named a length
+variable n and shadowed a column count used in the label. Comparing
+the whole ordered list caught that change. The repeated negative trials
+now verify an omission from each parameter stream and each tree builder
+against an unchanged copy of the reference function.
+
+## Compiler 9d7587d8
+
+On the first full rerun, the eight-group joined library including inline
+had 4,869 approved checks of 6,894 on each target. The remaining 2,025
+sites retain guards. Comparing native approvals at the same site totals
+to the previous compiler gave one fewer for inline, two fewer in styles,
+three fewer in generator, two fewer in captures and two fewer in computed.
+The engine and ledger counts stayed constant. The measurement owner
+still had 9 of 21 approved. The larger capture Wasm test total includes
+new suffix checks. These numbers distinguish Lean approvals from the
+backend count of emitted checks, which is a separate statistic. The
+new limits on equal-at-offset probes are tested on short suffixes. The
+port keeps the checked indexing and arithmetic paths. Regenerating
+every corpus observation left the stock and integrated diagnostics
+unchanged.
+
+[Grid controls](grid/research.md) also use signed division in the
+rectangle-only alignment seed. End placement leaves the vertical value
+alone, so tests initialize it with a nonzero value. The template ABI now
+names the temporary coordinate array lc_params to avoid shadowing a
+track, row label or node in the original Rust scope.

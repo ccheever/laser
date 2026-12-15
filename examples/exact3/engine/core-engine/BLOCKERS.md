@@ -46,10 +46,10 @@ are listed in PLAN.md and GROUPS.tsv.
 * build.rs uses base_pull with serde_json's default depth limit.
   Panic payloads now match the host cases and the generated corpus.
   Source locations and the backtrace note are outside the comparison.
-  The adapter reserves 16 times the input length plus
-  1,024 bytes each for output and image. The u32 capacity formula
-  rejects files larger than 268,435,391 bytes. K decides requests, completion, capacity,
-  configuration, emission and whether the file can be written.
+  The retrying adapter has removed the previous 268,435,391-byte
+  input limit from the fixed allocation formula. Input must still fit
+  the K slice ABI and each scratch loan must fit 4,294,967,293 elements.
+  The Rust host supplies memory and debug text for failed I/O.
 * border.rs needs the actual core-plan paint reader and lookup of parent
   sites and strings. K reads plan literals. The remaining lookups and writes to the Rust scene
   container remain in the adapter. The vector side constructor is not
@@ -77,8 +77,8 @@ are listed in PLAN.md and GROUPS.tsv.
   target and the plan's session layout setter. The private fixture models
   those calls and compares the intervening measurement decisions.
 * lifecycle.rs schedules approved event and resize operations. K now checks posted
-  viewport dimensions and font size. The bridge supplies the concrete publisher, clock turn
-  scanning, typed SessionRecord projection and reply stamps. The state, viewport, input,
+  viewport dimensions and font size. The bridge supplies the concrete publisher, turn
+  loans, typed SessionRecord projection and reply stamps. The state, viewport, input,
   data and publication groups supply the missing interfaces.
 * Of the five engine test rows, initial_tests.rs still needs measurement
   and unnamed-control defaults, projection and command publication.
@@ -258,3 +258,31 @@ require making it public. Explicit target builds would still need a join.
 Joining all of bounds.lsrk made the mutation anchor
 `if not opened: return 0` ambiguous. The replay now targets the nested
 branch in the revision controller.
+
+### Returning a literal view at 9d7587d8
+
+The usage probe varied the borrowed package name for successive rows.
+Its Rust loan was a static string. The attempted equivalent was
+
+```text
+fn ce_example_name() -> Slice[u8]:
+	return b"local/"
+
+@export_abi
+fn test_ce_loan() -> bool:
+	var name=b""
+	name=ce_example_name()
+	return name.len==6
+```
+
+The actual probe reported
+
+```text
+[LSR1002] function `ce_usage_name` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+[LSR1013] derived slice/view `name` must be a non-rebindable `let` binding (not `var`)
+[LSR1013] cannot rebind slice/view `name` (prevents stack-view escape, LLP 0017.000 §1.1–1.2)
+```
+
+A function returning a view into literal storage would suffice. The
+working probe calls ce_usage with the literal at each branch and
+returns its scalar token. No persistent owner retains the slice.

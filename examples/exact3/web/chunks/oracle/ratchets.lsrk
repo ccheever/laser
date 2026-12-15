@@ -1,0 +1,7 @@
+pub fn test_web_chunks_span_contract() -> bool:
+	var words: FixedArray[u64,4]=fixed_new()
+	let empty=words.as_slice().take(0)
+	var err: FixedArray[u64,4]=fixed_new()
+	if web_check_chunk_ratchets(chunk: 0, nested: b"\x00", sizes: empty, edit error: err.as_mut_slice())!=-3: return false
+	if web_check_chunk_ratchets(chunk: 0, nested: b"", sizes: empty, edit error: err.as_mut_slice().take_mut(3))!=-1: return false
+	return web_check_chunk_ratchets(chunk: 0, nested: b"\x02", sizes: words.as_slice().take(1), edit error: err.as_mut_slice())==-3

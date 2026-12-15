@@ -1,5 +1,7 @@
 """Borrow private Rust decisions and the original image and native fixtures."""
 
+from pathlib import Path
+
 def scene_inputs(app, examples):
     tests = (app / "src/image_hit_selection_tests.rs").read_text()
     start = tests.index("    for (name, body, expected)")
@@ -42,3 +44,177 @@ def scene_inputs(app, examples):
     inputs = tests[start:end] + tests[seek:seek_end] + "\n" + tests[a:b]
     (examples / "at_link_plans.in").write_text("{\n"+inputs+
         '    [reply_plan, list_plan(""), list_plan(ROW_SEEK)]\n}\n')
+    a = selection.index("#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub(crate) enum OriginCollection")
+    b = selection.index("\n}", a)+2
+    start = selection.index("    pub(crate) fn constructor(",b)
+    end = selection.index("\n    }",start)+6
+    first = selection.index("#[derive(Clone, Copy)]\nenum Registry")
+    last = selection.index("\n}",first)+2
+    kinds = selection[a:b]+"\nimpl OriginCollection {\n"+selection[start:end]+"\n}\n"+selection[first:last]
+    (examples / "at_registry_types.in").write_text(kinds+"\n")
+    import re
+    registry = (app / "src/registry_selection_tests.rs").read_text()
+    samples = []
+    for group, access in re.findall(r"emit\(\s*&\[([^\]]*)\],\s*(true|false|accessible),?\s*\)", registry):
+        flags = ["false","true"] if access=="accessible" else [access]
+        for flag in flags:
+            samples.append(f'    registry_record(&[{group}], {flag}, 0, 0, false, false);')
+    if len(samples)!=6:
+        raise ValueError(f"expected all six calls from the two registry tests, got {samples}")
+    (examples / "at_registry_cases.in").write_text("{\n"+"\n".join(samples)+"\n}\n")
+    account=(app/"src/selection_account_tests.rs").read_text()
+    credential=next(row for row in account.splitlines() if row.startswith("const CREDENTIALED:"))
+    (examples / "at_credential.in").write_text("{\n"+credential+"\ncontract::compile(CREDENTIALED).unwrap()\n}\n")
+    start=selection.index("    let plan = |body|",selection.index("fn separator_keys_follow_"))
+    end=selection.index("    let passive =",start)
+    cases=selection[selection.index("    let passive =",end):selection.index("\n}",end)]
+    bodies=re.findall(r'plan\(\s*(r#"[^#]*"#|"(?:[^"\\]|\\.)*")',cases)
+    assert len(bodies)==5,bodies
+    access=tests.index("fn an_accessibility_role_or_state_selects")
+    f=tests.index("    let view = |body:",access)
+    g=tests.index("    // Seeds:",f)
+    h=tests.index("\n}",g)
+    views=re.findall(r'"      (?:[^"\\]|\\.)*"',tests[g:h])
+    assert len(views)==5,views
+    (examples/"at_access.in").write_text("{\n"+selection[start:end]+tests[f:g]+
+        "\n    ["+",\n     ".join(["plan("+b+")" for b in bodies]+["view("+b+")" for b in views])+"]\n}\n")
+    grid=(app/"src/selection_border_tests.rs").read_text()
+    a=grid.index("    for (row, selected)")
+    b=grid.index("        let (header, swift)",a)
+    body=grid[a:b].replace("row, selected","row, _selected")
+    (examples/"at_borders.in").write_text("{\n"+body+"        grid_case(&plan);\n    }\n}\n")
+    # Harvest both sides of the removed-region-edge seed, and preserve
+    # the original contract literals for prompt and router selection.
+    a=tests.index("    for (body, selected)",tests.index("fn accessibility_hidden_follows_the_hidden"))
+    b=tests.index("        assert_eq!(accessibility_hidden",a)
+    parent_inputs=tests[a:b].replace("body, selected","body, _selected")+'        parent_record(&plan);\n    }\n'
+    a=tests.index("    for (form, region)",tests.index("fn accessibility_hidden_follows_each"))
+    b=tests.index("        assert!(",a)
+    parent_inputs+=tests[a:b]+'        parent_record(&plan);\n        plan.regions[0].parent=None;\n        parent_record(&plan);\n    }\n'
+    a=tests.index("    let check =",tests.index("fn check_prompt_fields"))
+    b=tests.index("\n}",a)
+    prompt=tests[a:b]
+    prompt=prompt[:prompt.index("        assert!")]+"        parent_record(&plan);\n"+prompt[prompt.index("    };"):]
+    prompt=prompt.replace("|source, selected|","|source, _selected|")
+    for name in ["self-hidden-prompt","field-beside-alert"]:
+        fixture=(app/f"tests/accessibility/{name}.contract").read_bytes()
+        (examples/f"at_{name}.contract").write_bytes(fixture)
+        prompt=prompt.replace(f"../tests/accessibility/{name}.contract",f"at_{name}.contract")
+    hooks=(app/"src/build/swift_hooks_tests.rs").read_text()
+    a=hooks.index("    let body =",hooks.index("fn header_search_selects_the_uikit_editor"))
+    b=hooks.index("    assert!",a)
+    c=hooks.index("    for (routes",b)
+    d=hooks.index("        let mut sources",c)
+    router=hooks[a:b]+'    parent_record(&body);\n'+hooks[c:d].replace("kind, selected","kind, _selected")+'        parent_record(&plan);\n    }\n'
+    a=hooks.index("    for (style, selected)",hooks.index("fn only_header_candidates_link_pinning"))
+    b=hooks.index("        let hooks =",a)
+    pin=hooks[a:b]+'        assert_eq!(exact_apple_tool::selection::pinned_headers(&plan),selected);\n        parent_record(&plan);\n    }\n'
+    (examples/"at_parent_inputs.in").write_text("{\n"+parent_inputs+prompt+"\n"+router+pin+"}\n")
+    # Take the viewport inputs directly from the Swift-hook test, without
+    # rebuilding the hook state in the pure selection comparison.
+    start=hooks.index("fn fold_env_selection_omits_hello")
+    end=hooks.index("\n}",start)
+    section=hooks[start:end]
+    rows=[]
+    for name in ["hello","notes","keyboard","segments","regions_only","segment_style_only","split_plan","plain_viewport_pointer"]:
+        a=section.index("    let "+name+" =")
+        b=section.index(".unwrap();",a)+len(".unwrap();")
+        rows.append(section[a:b].replace("crate::root()","exact_apple_tool::root()").replace(
+            "../../../../contract/corpus/segments.contract","at_segments.contract"))
+        rows.append(f"    viewport_record(&{name});")
+    (examples/"at_segments.contract").write_bytes((app.parents[1]/"contract/corpus/segments.contract").read_bytes())
+    a=section.index("    for (name, ty)")
+    b=section.index("        assert!",a)
+    rows.append(section[a:b]+"        viewport_record(&plan);\n    }")
+    rows.append("    plain_viewport_pointer")
+    (examples/"at_viewport_inputs.in").write_text("{\n"+"\n".join(rows)+"\n}\n")
+    suspension=(app/"src/suspension_selection_tests.rs").read_text()
+    a=suspension.index("    let cases =")
+    b=suspension.index("    let mut mismatches")
+    cases=suspension[a:b].replace("../../../apps/hello/app.contract","at_hello.contract")
+    (examples/"at_hello.contract").write_bytes((app.parents[1]/"apps/hello/app.contract").read_bytes())
+    (examples/"at_suspension.in").write_text("{\n"+cases+"    cases\n}\n")
+    a=selection.index("#[derive(Debug)]\npub(crate) struct KindRefusal")
+    b=selection.index("\n}",a)+2
+    (examples/"at_kind_type.in").write_text(selection[a:b]+"\n")
+    a=tier.index("    let select_plan =",tier.index("fn select_is_admitted_and_unpresented"))
+    b=tier.index("    use crate::selection::",a)
+    c=tier.index("    let checkbox_plan =",b)
+    d=tier.index("    assert!",c)
+    f=tests.index("    let prose =",tests.index("fn native_metadata_and_appearance"))
+    g=tests.index("    assert!",f)
+    h=tests.index("    let fixture =",g)
+    j=tests.index("    assert!",h)
+    (examples/"at_admission.contract").write_bytes((app/"tests/scene_admission/app.contract").read_bytes())
+    inputs=tier[a:b]+tier[c:d]+tests[f:g]+tests[h:j].replace("../tests/scene_admission/app.contract","at_admission.contract")
+    (examples/"at_kind_inputs.in").write_text("{\n"+inputs+"    [select_plan,checkbox_plan,prose,fixture]\n}\n")
+    # Extract the original auto, balance and justify plan expressions.
+    tier_inputs=[]
+    for name in ['auto_plan','balance_plan','justify']:
+        start=tier.index(f"    let {name} =")
+        end=tier.index(".unwrap();",start)+len(".unwrap();")
+        tier_inputs.append(tier[start:end]+f"\n    tier_record(&{name},None);\n")
+    (examples/"at_tier_inputs.in").write_text("{\n"+"".join(tier_inputs)+"}\n")
+    stamp=(app.parent/"stamp/src/classify.rs").read_text()
+    start=stamp.index("fn vector_descendants(")
+    end=stamp.index("\n}",start)+2
+    (examples/"at_descendants.in").write_text(stamp[start:end]+"\n")
+    a=tier.index("    for (styles, selects, policies)",tier.index("fn ordinary_scale_selects"))
+    b=tier.index("        assert!(style_refusals",a)
+    scale=tier[a:b].replace("styles, selects, policies","styles, _selects, _policies")
+    (examples/"at_transform_inputs.in").write_text("{\n"+scale+"        transform_record(&plan);\n    }\n}\n")
+
+def draw_inputs(app, examples, probe=False):
+    # Only the host roster closure and stderr sink are replaced. The
+    # private selection body and its scene table come from pinned Rust.
+    raw=(app/"src/selection/canvas.rs").read_text()
+    start=raw.index("pub(crate) struct CanvasSelection")
+    data=raw[start:raw.index("\n}",start)+2]+"\n"
+    if probe:
+        adapter=Path(__file__).parent/"adapter"
+        source=(adapter/"draw.rs").read_text().replace("super::at_views::", "crate::at_views::")
+        faults=[
+            ("    let v=crate::at_views::project(plan);","canvas_selection","Ok(out)"),
+            ("    let mut state=[0;2];","canvas_fetch",'Err("bypassed".to_string())'),
+            ("                names.resize(reply.len(),0);","drawer_roster",'Err("bypassed".to_string())'),
+            ("    let mut bytes=Vec::new();","canvas","Ok(Vec::new())")]
+        for mark,entry,answer in faults:
+            assert source.count(mark)==1
+            change=f'    if std::env::var("AT_BYPASS").as_deref()==Ok("selection_{entry}") {{ return {answer}; }}'
+            source=source.replace(mark,change+"\n"+mark)
+        data+=source+(adapter/"draw_probe.rs").read_text()
+    else:
+        i=raw.index("    let mut names =",raw.index("fn canvas_selection("))
+        j=raw.index("    let roster =",i)
+        k=raw.index("    let drawers = match roster",j)
+        body=raw[i:j]+'''    *asked=true;
+    let roster:Result<Vec<(String,usize)>>=reply.map(|v|v.into_iter().map(|(name,n)|(name.into(),n)).collect()).map_err(|e|e.into());
+''' + raw[k:raw.index("\n}",k)+2]
+        body=body.replace('eprintln!("UIKit plan node {site}, GPU surface ', 'warnings.push((site,format!("UIKit plan node {site}, GPU surface ').replace('{diagnostic}");','{diagnostic}")));')
+        data+='''fn draw_answer(plan:&Plan,resident:bool,reply:std::result::Result<Vec<(&str,usize)>,&str>,
+          asked:&mut bool,warnings:&mut Vec<(usize,String)>)->Result<CanvasSelection> {
+''' + body
+        a=raw.index("    if selected.refusals.is_empty()")
+        b=raw.index("\n}",a)+2
+        data+="\nfn at_draw_publish(selected:CanvasSelection)->Result<Vec<String>> {\n"+raw[a:b]+"\n"
+        a=raw.index("        if !output.status.success()")
+        b=raw.index("\n    })();",a)
+        stub=(Path(__file__).parent/"fetch_ref.rs").read_text()
+        assert 'app.join("data/Cargo.toml").is_file()' in raw and '.arg("--drawers")' in raw
+        data+=stub.replace("        // ORIGINAL_RESULT",raw[a:b])
+    data+="\n"+(Path(__file__).parent/"fetch.rs").read_text()
+    (examples/"at_draw_body.in").write_text(data+"\n")
+
+def worker_calls(body):
+    return (body.replace("std::env::var_os(", "crate::draw_env(")
+                .replace("exact_engine_carrier::built_drawing", "crate::built_drawing"))
+
+def worker_inputs(app, examples, probe=False):
+    contents=(Path(__file__).parent / "worker.rs").read_text()
+    if probe:
+        contents="use canvas::drawing_worker;\n"+contents
+    else:
+        source=(app/"src/selection/canvas.rs").read_text()
+        start=source.index("pub(crate) fn drawing_worker(")
+        contents=worker_calls(source[start:source.index("\n}",start)+2])+"\n"+contents
+    (examples/"at_worker.in").write_text(contents)

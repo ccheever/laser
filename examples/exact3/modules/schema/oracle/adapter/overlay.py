@@ -15,6 +15,8 @@ def install(src, orig, adapter):
     (src/'k').mkdir(exist_ok=True)
     shutil.copyfile(adapter/'lib.rs',src/'k.rs')
     shutil.copyfile(adapter/'wire.rs',src/'k/wire.rs')
+    manifest=src.parent/'Cargo.toml'
+    manifest.write_text(manifest.read_text().replace('serde_json = "1"', 'serde_json = { version = "1", features = ["unbounded_depth", "float_roundtrip"] }'))
     lib=src/'lib.rs'
     lib.write_text(lib.read_text()+'\nmod k;\n')
     android=src/'android.rs'
@@ -340,7 +342,7 @@ pub(super) type Defaults=Vec<(String,Vec<(String,String)>)>;
 pub(super) type Node=(ModuleSchema,Uses,Defaults);
 pub(super) fn read(text:&str,id:&str)->Result<Node,String>{
     let bytes=manifest_call(k::ms_parse_read,&(id,text).ms_bytes())?;
-    Ok(serde_json::from_str(&bytes).expect("K parse ABI"))
+    Ok(k::published(&bytes).expect("K parse ABI"))
 }
 ''')
     body=local.read_text()
@@ -361,9 +363,9 @@ pub(super) fn read(text:&str,id:&str)->Result<Node,String>{
             },&(app.to_str().ok_or("app path is not UTF-8")?,id,k::rows::Raw(&manifest),&nodes).ms_bytes());
             match result {
                 Ok(value)=>{
-                    let (schema,origins,defaults):(ModuleSchema,Vec<(String,String)>,parse::Defaults)=serde_json::from_str(&value).unwrap();
+                    let (schema,origins,defaults):(ModuleSchema,Vec<(String,String)>,parse::Defaults)=k::published(&value).unwrap();
                     let defaults=defaults.into_iter().map(|(k,v)|(k,v.into_iter().map(|(p,value)|
-                        (p,serde_json::from_str(&value).unwrap())).collect())).collect();
+                        (p,k::published(&value).unwrap())).collect())).collect();
                     break Interface{schema,origins:origins.into_iter().collect(),defaults}
                 }
                 Err(request) if request.starts_with("read:")=>{
@@ -426,7 +428,7 @@ fn add_sources(root:&Path,targets:&[Target],schema:&mut ModuleSchema,consulted:&
                 }
                 scans.push((target,(!error.is_empty()).then_some(error),files));
             }
-            Ok(value)=>{*schema=serde_json::from_str(&value).unwrap();return Ok(())}
+            Ok(value)=>{*schema=k::published(&value).unwrap();return Ok(())}
             Err(e)=>return Err(e)
         }
     }
@@ -473,6 +475,12 @@ fn add_sources(root:&Path,targets:&[Target],schema:&mut ModuleSchema,consulted:&
     }''')
     body=replace(replace(body,'is_slug',''),'is_ident','')
     lib.write_text(body)
+    body=lib.read_text()
+    for field in ("min","max"):
+        old=f"#[serde(default)]\n        {field}: Option<f64>"
+        assert body.count(old)==1
+        body=body.replace(old,old.replace("default",'default, deserialize_with = "k::float_bound"'))
+    lib.write_text(body)
     for path,job in [(lib,"module_schema_from_toml"),(pred,"protocol_schema_from_toml")]:
         body=replace(path.read_text(),"from_toml",f'''    pub fn from_toml(text:&str)->Result<Self,String>{{
         let value=k::call(|s,dst|{{
@@ -480,6 +488,6 @@ fn add_sources(root:&Path,targets:&[Target],schema:&mut ModuleSchema,consulted:&
             let mut tape=vec![0;dst.len()];
             k::ms_{job}(s,&mut work,&mut tape,dst)
         }},text.as_bytes())?;
-        Ok(serde_json::from_str(&value).expect("K TOML result ABI"))
+        Ok(k::published(&value).expect("K TOML result ABI"))
     }}''')
         path.write_text(body)

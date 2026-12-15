@@ -221,3 +221,114 @@ pub fn cs_p_line(mode, start: u32, tokens: Slice[u32], text: Slice[u8], edit dst
   let size=cs_p_newline_message(tokens:, text:, id: start, edit dst:)
   if size==CS_NONE: return invalid
   return CsResult(status: CS_P_NEWLINE, value: size)
+
+// A host closure may parse a child of any type. Start with child=CS_NONE,
+// then resume with its document handle. Up to two intervals can finish
+// in a step, one disabled item and its enclosing block. Publish their
+// local sequence numbers relative to the existing sink.
+@export_abi
+pub fn cs_p_body_step(start, child, seq, required: u32, tokens: Slice[u32], text, construct: Slice[u8], edit state: Slice[u32], edit items: Slice[u32], edit events: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or state.len<7 or events.len<8: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  if seq==CS_NONE-1: return invalid
+  var frame: FixedArray[u32, 5]=fixed_new()
+  var p=cs_p_init(count)
+  p.pos=start
+  if seq!=CS_NONE: p.cst=0
+  var code=CS_OK
+  if child==CS_NONE:
+    code=cs_p_block_open(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())
+  else:
+    if state[2]!=CS_P_ITEM and state[2]!=CS_P_DISCARD: return invalid
+    for i in 0..<5:
+      frame[i]=state[i]
+    let saved=p
+    let item=CsResult(status: CS_OK, value: child)
+    code=cs_p_block_resume(edit p:, tokens:, saved:, item:, edit frame: frame.as_mut_slice(), edit events:, edit items:)
+    if code!=CS_OK: return invalid
+  if code==CS_OK:
+    code=cs_p_block_next(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())
+    if code==CS_P_DONE:
+      let done=cs_p_block_close(edit p:, tokens:, frame: frame.as_slice(), required: required!=0, edit events:)
+      code=done.status
+  var value=p.pos
+  if code==CS_P_BRACE:
+    let why=CsResult(status: CS_IF_BODY_BRACE, value: start)
+    value=cs_p_if_message(p:, tokens:, text:, r: why, edit dst:)
+  else if code==CS_P_NEWLINE:
+    value=cs_p_newline_message(tokens:, text:, id: p.pos, edit dst:)
+  else if code==CS_P_EMPTY:
+    var n=cs_bytes(edit dst:, pos: 0, src: b"\x60")
+    n=cs_bytes(edit dst:, pos: n, src: construct)
+    value=cs_bytes(edit dst:, pos: n, src: b"\x60 needs a non-empty body")
+  if value==CS_NONE: return invalid
+  var emitted: u32=0
+  if seq!=CS_NONE:
+    emitted=p.cst
+    if emitted>2: return invalid
+    for i in 0..<emitted:
+      events[i*4+3]=seq+i
+  for i in 0..<5:
+    state[i]=frame[i]
+  state[5]=p.pos
+  state[6]=emitted
+  return CsResult(status: code, value:)
+
+// A typed loan has one handle per side table. Zero designates an
+// empty table. Option edits use CS_NONE. The last word is the next
+// binder counter itself. The cursor and event log remain live.
+fn cs_p_side_handles(row: Slice[u32]) -> CsParser:
+  var p=cs_p_init(1)
+  p.names=row[0]
+  p.expression_ranges=row[1]
+  p.free=row[2]
+  p.retired=row[3]
+  p.edits=row[4]
+  p.canonical_option_edits=row[5]
+  p.methods=row[6]
+  p.recovered=row[7]
+  p.hidden=row[8]
+  p.opt_seq=row[9]
+  return p
+
+@export_abi
+pub fn cs_p_side_frame(active, saved: Slice[u32], edit next: Slice[u32]) -> bool:
+  if active.len!=10 or next.len<10: return false
+  var p=cs_p_side_handles(row: active)
+  if saved.len==0:
+    let before=cs_p_discard_begin(edit p:)
+  else:
+    if saved.len!=10: return false
+    let restored=cs_p_discard_end(edit p:, saved: cs_p_side_handles(row: saved))
+  next[0]=p.names
+  next[1]=p.expression_ranges
+  next[2]=p.free
+  next[3]=p.retired
+  next[4]=p.edits
+  next[5]=p.canonical_option_edits
+  next[6]=p.methods
+  next[7]=p.recovered
+  next[8]=p.hidden
+  next[9]=p.opt_seq
+  return true
+
+// The plain block grammar is separate from the slashdash body grammar.
+// It requires at least one completed item for a required construct.
+@export_abi
+pub fn cs_p_required(count: u32, construct: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if count!=0: return 0
+  var n=cs_bytes(edit dst:, pos: 0, src: b"\x60")
+  n=cs_bytes(edit dst:, pos: n, src: construct)
+  return cs_bytes(edit dst:, pos: n, src: b"\x60 needs a non-empty indented body")
+
+@export_abi
+pub fn cs_p_indent(start: u32, tokens: Slice[u32]) -> CsResult:
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  if tokens[start*11]!=CS_T_INDENT: return CsResult(status: 0, value: start)
+  return CsResult(status: 1, value: start+1)

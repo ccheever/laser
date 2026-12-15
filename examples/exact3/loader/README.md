@@ -3,8 +3,9 @@
 This experimental port targets Exact3 fa6a2bcc. The Rust checkout stays
 unchanged. K owns the session transitions, cache content, history,
 fault scheduling, wire codec and launch evaluation. The standalone
-library still needs the host for live Engine and Transport values and
-the plan provider for decoded plans and derived launch rows.
+library still needs the host for live Engine and Transport values.
+K decodes the plan bytes, derives the launch rows and reads route
+metadata on native64 and wasm32.
 
 ## Reproduce
 
@@ -17,13 +18,20 @@ For an exported Rust tree supply EXACT3_PIN. For the compiler supply
 K_PIN or its alias LASER_PIN. The evidence pairs this environment
 value with a hash of the binary and the output of `rustc --version`.
 Cargo reports the release dependencies through JSON artifact messages.
+The loader, launch and plan decoder share base 006. The check compares
+vendored files against published snapshots in the checkout and prints
+each match. Standalone exports use the published 006 SHA-256 values.
 
 The check builds native64 and wasm32, regenerates Rust vectors, runs
 three-arm tests and wasm, compares traces, runs integration and checks
 mutations. The seeded native driver compares a million inputs each for
 URL admission, URL resolution, header parsing, EXLS encoding and decoding.
 It compares header rendering in every header case and string escaping on
-all Unicode scalar values. The code compares bytes including errors.
+all Unicode scalar values. A separate million-input test compares
+native plan admission and selected decoded fields. Four more suites
+compare a million GraphQL documents, a million launch expressions,
+a million resource lists and a million static page lists. Comparisons include
+public error bytes where the loader returns them.
 NaNs are classified as nonfinite before JSON encoding. There are no
 floating output payloads to compare. Signed zero is preserved as input.
 
@@ -32,8 +40,12 @@ sources and scratch workspaces under CARGO_TARGET_DIR/loader-check.
 The version in this directory is a snapshot of a successful run.
 All instrumentation and adapter overlays stay in the build directory.
 
-Run `./check.sh build` for the two K libraries alone. No Rust checkout
-is needed for that target. `./check.sh bench` prints raw prefix1024 pairs
+Run `./check.sh build` without a Rust checkout. This builds the loader,
+launch and the shared plan reader on native64 and wasm32. Node runs
+the wasm plan reader on a committed EXPL fixture and passes its output
+to the loader for launch derivation. It also checks the guard and page
+lookups. The full check compares the fixture with Rust's encoded plan.
+`./check.sh bench` prints raw prefix1024 pairs
 with a separate peak RSS probe per implementation. See research.md for
 the measurements, negative controls and limits of the checks.
 
@@ -45,8 +57,7 @@ The focused checks use the local K sources and committed vectors without a Rust 
 For each file, oracle/mutate.py joins the transitive declarations needed
 by that file's tests in the trial copy. It builds with Lean for wasm32
 and checks every test export in Node. The full integration gate uses the
-whole production modules. The ledger covers all 15 local K files including
-the partial rows, with up to 64 samples per file. The records in types.lsrk contain
+whole production modules. The ledger covers all 18 local K files, with up to 64 samples per file. The records in types.lsrk contain
 no seedable operations and run the URL suite as a baseline.
 
 ## Interface and ownership
@@ -78,12 +89,12 @@ byte charges and times use u64. An unexpected trap discards the session.
 | Loaded as Engine, Capability = Exchange, info, deliver, take_work, take_cancelled | Exchange view, drive, record and outcome. K decides whether to record a refusal or retry the pump |
 | turns, next_turn_index, forget_turns | turns, next, engine_from, prune and discard. K owns retained refusal positions and pruned counts |
 | post, run, sync, resize, refuse, acknowledge, completions_held, take_revision, open, url, KeptAnswers::open_kept, take_kept | Direct engine calls without loader state. Rust trait forwarding |
-| launch::requests, resolve, guard_safe_pre_url | plan_begin, plan_step, path_offset, top, resolve and guard_safe. K evaluates rows, applies guards and emits request bytes. The plan provider supplies declarative input. K location and route select the top entry |
+| launch::requests, resolve, guard_safe_pre_url | plan_begin, plan_step, path_offset, top, resolve and guard_safe. K evaluates rows, applies guards and emits request bytes. The native plan_adapter_decode reads EXPL. derive, expression and readonly select the launch rows. plan_semantics_lookup reads page lists and guard IDs. K location and route select the top entry |
 | exls::EXLS_MAGIC, EXLS_VERSION, EXLS_MAX_BYTES, EXLS_MAX_HEADERS, EXLS_MAX_BODY_BYTES, EXLS_FLAG_HAS_ROUTE_GUARDS, EXLS_FLAG_HAS_ROUTE_DEPENDENT | EXLS wire constants. K owns limits and flags |
 | exls::ExlsRow (method, url, headers, body), ExlsManifest (flags, plan_sha256_prefix, pre_url_rows), Clone, Debug, PartialEq, Eq | Ordered row fields and manifest header. K checks ranges. Host materializes, copies, displays and compares Rust values |
 | ExlsManifest::has_route_guards, has_route_dependent | flag on the manifest value |
-| exls::encode_for_plan, encode, decode | plan_begin, plan_step, plan_flags, plan_row, encode, decode and exls_message. K publishes bytes or a refusal. Caller owns the backing loan |
-| exls::sha256_bytes, sha256_prefix_8 | sha256_bytes and sha256_prefix_8 over base snapshot 003. Private stack state |
+| exls::encode_for_plan, encode, decode | plan_begin, plan_step, derive, plan_flags, plan_row, encode, decode and exls_message. K publishes bytes or a refusal. Caller owns the backing loan |
+| exls::sha256_bytes, sha256_prefix_8 | sha256_bytes and sha256_prefix_8 over base snapshot 006. Private stack state |
 
 ## Storage and adapter boundary
 
@@ -111,8 +122,15 @@ byte charges and times use u64. An unexpected trap discards the session.
   ticket, verdict and URL storage. K tells the host which engine turns
   to request and how to merge and prune them.
 * K validates the pinned EXPL envelope and controls guard checks,
-  resolution, admission and publication. The two dependency operations
-  for full plan decoding and launch derivation still use exact-plan.
+  resolution, admission and publication. The shared K decoder
+  reads the native integration's EXPL inputs. A constructor in the
+  scratch exact-plan crate converts the accepted fields into Rust's
+  typed Plan. K derives eligible rows directly from the shared decoder's
+  table cells. Each resource gets its own bytecode, node and text
+  budgets. K walks nested branches with explicit frames, selects the
+  declared source and builds a typed expression graph. It appends
+  missing default headers and discards the set on the ninth row.
+  Rust materializes the returned row fields for the public interface.
   The host flattens the typed row into indexed spans and postorder
   nodes. K constructs both route tables, evaluates the row and produces
   the URL, body and cacheability. Ordinary UTF-8 input arrives from
@@ -134,9 +152,9 @@ byte charges and times use u64. An unexpected trap discards the session.
 
 ## Size
 
-The 2,274 lines of local production K exclude all vendor files. Scaffolding
-consists of 873 lines of Rust oracle and benchmark code, 1,793 lines
-of Rust adapter including typed projections, 2,876 lines of K replay
-helpers and 503 lines of Python, C, shell and JavaScript. These counts
+The 2,874 lines of local production K exclude vendored files and the two-line Unicode table. Scaffolding
+consists of 1,779 lines of Rust oracle and benchmark code, 1,985 lines
+of Rust adapter including typed projections, 3,660 lines of K replay
+helpers and 920 lines of Python, C, shell and JavaScript. These counts
 exclude generated bindings, the unchanged Rust tests and scratch-generated vectors.
 No scaffolding counts as ported code.

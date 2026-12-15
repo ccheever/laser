@@ -8,7 +8,7 @@ for evidence. Names below omit the gm_ prefix.
 |---|---|
 | Launch {make,args,at,kept,window,facts}, Mount::open | step OPEN. K stages construction, quarantine, bounds, shader registration, initial attachment, cancellation and readiness. The host borrows arguments and performs make once. |
 | Mount::turn, run, Drop, Turn::{Frame,Wait,Ended} | step TURN, RUN, CLOSE. One private word loan per mount. K chooses deadlines, request order, failure, release and the result. FrameAnswer is an opaque return payload with separate scheduling and occupancy words. |
-| Mount::host, counts, unsettled_picture, retained_stamps, receipt_indexes | host borrows its native handle. K ledger and step maintain counters, earliest id, live and index count. |
+| Mount::host, counts, unsettled_picture, retained_stamps, receipt_indexes | host borrows its native handle. K ledger and step maintain the counters. observe reads them and selects the earliest submission at run time. |
 | FrameHost::{Executor,Window,executor,format,monotonic,wall,attach,resize,fits,detach,close_lost,envelope,output} | Host requests from step. Host owns thread-affine handles, clocks and storage effects. K requests and consumes each completion before advancing. |
 | Closure::{Released,DeviceLost}, FrameTiming {clock,kind} | detach status, began/target/period/kind words. K holds timing until settlement. |
 | Output::{FreshPresses,RecordReady,WindowTimeout,Refused,Reading} | publication requests. Host forwards once, keeping external refusal payloads. |
@@ -28,14 +28,17 @@ for evidence. Names below omit the gm_ prefix.
 
 Use the pinned Rust toolchain, the Laser compiler and Lean checker, Node,
 Python 3 and kmutate on PATH. Export LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE (the root containing game and gpu). The lane
-environment supplies KPORT with compiler-pin and exact3-pin. Elsewhere set
-COMPILER_PIN and EXACT3_PIN to the corresponding full commits.
+CARGO_TARGET_DIR and RUST_TREE (the root containing game and gpu). Set K_PIN
+(or LASER_PIN) and EXACT3_PIN to the full compiler and reference commits.
+Keep this directory in the Laser checkout. The mutation driver builds the
+three Pilot libraries from that checkout with Cargo offline and locked.
 
 - `./check.sh` builds the release ABI and compares the saved vectors with
   fresh Rust answers. It runs native parity, wasm, sampled mutations, both
   Cargo suites, trace comparison, contact tests and a negative control.
-  Only after success does it write [evidence.json](evidence.json).
+  Only after success does it write evidence.json under the printed scratch
+  directory. The checked-in [evidence](evidence.json) is a snapshot of a
+  successful run. The runner never updates tracked files.
 - `./check.sh k` runs the portable suite from committed data without a Rust
   tree. `./check.sh oracle` checks the stock probes against saved answers.
 - `./check.sh bench` prints nine alternating optimized pairs of 200,000
@@ -78,12 +81,49 @@ allocation of the loans, native strings, bytes, clocks, closures, handles
 and synchronization objects. It translates K status codes to the public
 Rust errors. Forecast settings are stored as typed fields between calls.
 
+## Audit boundary
+
+The check builds in a fresh scratch directory. The overlay verifies its
+Rust inputs, copies the unmodified tests, and logs completion of every
+local generated binding and the imported view validator after a successful
+native call. A separate library bypasses the frame driver. Its ordinary
+forecast acceptance test must fail. The 28-line public limits driver also
+checks refusal text, invalid view dimensions and insets, a full ring, and
+the order of closure, identity and capacity errors. There is no parser,
+serde derive, base snapshot or platform math call in this crate. The
+native strings, post text and save bytes are opaque. The view comparison
+observes integer dimensions or refusal, including on NaN input.
+
+The generated ABI uses checked u32 slice lengths. K checks reply and
+surface counts before multiplying or growing storage. Present command
+indices must fit u32. The adapter translates transport refusal, and turns
+the explicit exhausted submission signal back into the original panic.
+These checks use synthetic boundary counts, without allocating billions
+of elements. The transport bounds and exposure are listed in research.md.
+
+Each local implementation has up to 40 seed-1 trials. The mutation driver
+joins the changed files from the private copy and the tests built from
+committed vectors. It runs Pilot with 5,000,000 units for seeded histories
+and 20,000 for short cases. It checks the unchanged copy first. A timeout
+or an unexplained survivor fails. See [equivalences](mutation-survivors.tsv).
+The full unmodified suite still runs under Lean, native parity and wasm.
+
+For a separate negative control, run `python3 -B oracle/skip.py DIR`
+with the scratch directory printed by `./check.sh` or `./check.sh oracle`.
+This creates its own overlay under DIR and writes results.json there in
+a fresh skip directory. It requires both rejection by the call audit and
+a failed test or probe, or changed public output for every skipped binding.
+The [recorded outcomes](oracle/skips.json) include 15 unsuccessful exits
+and six transcript mismatches. The failure category includes panics in
+probe programs and an abort during teardown in the bypassed drive suite.
+Run this diagnostic with core dumps disabled.
+
 ## Size
 
-The ten implementation files total 1,517 K lines excluding vendor code.
-Scaffolding is excluded from coverage. The adapter has 1,651 Rust lines,
+The ten implementation files total 1,562 K lines excluding vendor code.
+Scaffolding is excluded from coverage. The adapter has 1,670 Rust lines,
 including public declarations and private test projections. The original
 55-line host trait and data declarations have no method bodies and remain
-in the overlay. The oracle adds 239 Rust lines, 551 Python, 332 K, 13
-JavaScript and 7 shell lines. Bindings, opcode constants and generated
+in the overlay. The oracle adds 368 Rust lines, 789 Python, 925 K, 13
+JavaScript and 13 shell lines. Bindings, opcode constants and generated
 test functions are build output.

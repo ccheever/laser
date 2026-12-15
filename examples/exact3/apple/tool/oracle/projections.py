@@ -1,7 +1,41 @@
 """Exact reachable declarations for the plan-site and control consumers."""
 
+import re
+
+def selected(source, names):
+    # Extract intact declarations, including the complete indented body.
+    blocks = dict((m[1], m[0]) for m in re.finditer(
+        r"^(?:pub )?(?:record|const|fn) (\w+)\b[^\n]*(?:\n\t[^\n]*)*", source, re.M))
+    return "\n\n".join(blocks[k] for k in names.split()) + "\n"
+
 def declarations(path, source):
     name = path.as_posix()
+    if name.endswith("vendor/kernel/style/vendor/num/writer.lsrk"):
+        return selected(source, "num_byte num_bytes num_char")
+    if name.endswith("vendor/kernel/style/vendor/num/text.lsrk"):
+        return selected(source, "num_ascii num_unsigned")
+    if name.endswith("vendor/kernel/style/position_try.lsrk"):
+        return selected(source, "ks_append")
+    if name.endswith("vendor/engine/carrier/vendor/style_api/json.lsrk"):
+        return selected(source, "STYLE_BAD")
+    if name.endswith("vendor/engine/carrier/drawing.lsrk"):
+        return selected(source, "ec_roster")
+    if name.endswith("vendor/modules/packages/local-server/address.lsrk"):
+        return selected(source, "ls_put")
+    if name.endswith("vendor/modules/packages/local-server/query.lsrk"):
+        return selected(source, "ls_lossy")
+    if name.endswith("vendor/base/json.lsrk"):
+        return selected(source, "base_space base_unit")
+    if name.endswith("vendor/engine/core_plan/native/tables.lsrk"):
+        return selected(source, "cp_presentation_hears_pan cp_presentation_selects")
+    if name.endswith("vendor/engine/core_plan/native/nodes.lsrk"):
+        return selected(source, "cp_presentation_has_gesture")
+    if name.endswith("vendor/engine/core_link/paint_values.lsrk"):
+        return selected(source, "cl_trim cl_active cl_layers")
+    if name.endswith("vendor/apple/stamp/vendor/plan/kernel-helpers/schema.lsrk"):
+        return selected(source, "KH_PropId_Dataset KH_StyleId_Rotate KH_StyleId_LayoutTransition")
+    if name.endswith("vendor/apple/stamp/gesture.lsrk"):
+        return selected(source, "ast_dataset")
     if name.endswith("vendor/kernel/schema/common.lsrk"):
         return "\n".join((source.splitlines()[0],
             source[source.index("fn sc_eq("):source.index("fn sc_lower(")],
@@ -12,15 +46,58 @@ def declarations(path, source):
     if name.endswith("vendor/engine/core_plan/sites/clock.lsrk"):
         return source.splitlines()[0]
     if name.endswith("vendor/engine/core_plan/sites/facts.lsrk"):
-        return source[source.index("fn cp_sites_node("):source.index("fn cp_sites_span(")]
+        return selected(source, "CP_SITES_TAG CP_SITES_WORDS cp_sites_word cp_sites_enclosing_row cp_sites_last cp_sites_literal") + source[source.index("fn cp_sites_node("):source.index("fn cp_sites_span(")]
     if name.endswith("vendor/engine/core_plan/sites/sites.lsrk"):
-        return source[:source.index("fn cp_sites_native_paragraph(")]
+        return source[:source.index("fn cp_sites_native_paragraph(")] + selected(source, "cp_site_section_header")
     if name.endswith("vendor/engine/core_plan/display/common.lsrk"):
-        return source.splitlines()[1] + "\n" + source[source.index("fn cp_display_equal("):]
-    if name.endswith("vendor/engine/core_plan/display/promotions.lsrk"):
-        return source[:source.index("fn cp_display_pushes(")]
+        return selected(source, "CP_DISPLAY_NONE cp_display_fits cp_display_append cp_display_text cp_display_equal cp_display_direct")
+    if name.endswith("vendor/engine/core_plan/display/diagnostic.lsrk"):
+        return "@export_abi\n" + selected(source, "cp_display_dictionary")
     if name.endswith("vendor/engine/core_link/predicates.lsrk"):
         return source[source.index("fn cl_tagged("):source.index("@export_abi\npub fn cl_plan_uses_video(")]
     if name.endswith("vendor/engine/core_link/fonts.lsrk"):
         return source[source.index("@export_abi\npub fn cl_plan_uses_select("):]
+    if name.endswith("vendor/scene/walk_stub.lsrk"):
+        return (source[source.index("const SCENE_ROLES:"):source.index("// str::trim")] +
+                source[source.index("fn scene_equal_word("):source.index("// 0..N are roles")])
+    if name.endswith("vendor/apple/stamp/classify.lsrk"):
+        return source[source.index("@export_abi\npub fn ast_heading("):source.index("@export_abi\npub fn ast_row_default(")] + selected(source, "ast_sites ast_descendant")
+    if name.endswith("vendor/engine/core_plan/types.lsrk"):
+        return selected(source,
+            "CpInstruction CpLiteral CpTier2Promotion")
+    if name.endswith("vendor/engine/core_plan/bytecode/vendor/core-eval/strings.lsrk"):
+        return selected(source,
+            "CE_BAD CE_SPACE")
+    if name.endswith("vendor/engine/core_plan/bytecode/vendor/core-eval/wire.lsrk"):
+        return selected(source,
+            "CE_WIDTH CE_ARITY ce_roster ce_instruction")
+    if name.endswith("vendor/engine/core_plan/bytecode/vendor/selected.lsrk"):
+        return selected(source,
+            "PLAN_RUNNER_OWNED_SOURCES plan_semantics_words plan_is_account_source "
+            "plan_runner_owned_source plan_host_owned_source")
+    if name.endswith("vendor/engine/core_plan/bytecode/scan.lsrk"):
+        return selected(source,
+            "CP_BC_NONE cp_bytecode_step cp_bytecode_empty cp_literal")
+    if name.endswith("vendor/engine/core_plan/bytecode/flow.lsrk"):
+        return selected(source,
+            "cp_guard_call")
+    if name.endswith("vendor/engine/core_plan/bytecode/tables.lsrk"):
+        return selected(source,
+            "cp_bytecode_span cp_bytecode_word cp_bytecode_same cp_bytecode_direct "
+            "cp_bytecode_read cp_bytecode_terminal cp_bytecode_source cp_bytecode_append "
+            "cp_bytecode_room")
+    if name.endswith("vendor/engine/core_plan/bytecode/branch.lsrk"):
+        return selected(source,
+            "cp_bytecode_alternative cp_value_expr cp_bytecode_kind cp_bytecode_value "
+            "cp_bytecode_add cp_bytecode_guard cp_bytecode_decision cp_bytecode_branch")
+    if name.endswith("vendor/engine/core_plan/bytecode/domains.lsrk"):
+        return selected(source,
+            "cp_bytecode_display cp_bytecode_host cp_external_slot cp_bytecode_arm "
+            "cp_bytecode_optional cp_bytecode_toggle cp_binding_literal_value cp_bytecode_writer "
+            "cp_bytecode_slot cp_bytecode_equal_expr cp_binding_values cp_binding_closed_values "
+            "cp_active_press_cue cp_has_press_action")
+    if name.endswith("vendor/engine/core_plan/bytecode/queries.lsrk"):
+        return selected(source,
+            "cp_bytecode_command cp_any_command cp_app_source_names cp_bytecode_quiet "
+            "cp_never_wakes")
     return source

@@ -30,7 +30,7 @@ fn projection(
                 }
             }
         }
-        cuts.len() as u32 - 1
+        u32::try_from(cuts.len()).map_err(|_| Refusal::WrongKey)? - 1
     };
     let words = spec(c);
     let mut h = vec![0; 2048 + words.len() * 4 + input.meta.len() * 4 + input.bytes.len() / 8];
@@ -87,7 +87,7 @@ impl Index {
             &self.data,
             lo,
             hi,
-            last as u32,
+            u32::try_from(last).expect("collection ABI range"),
             retiring.into(),
         )
         .unwrap() as usize
@@ -112,9 +112,22 @@ impl Index {
         }
     }
     fn stage(&mut self, w: &mut Writes, key: &[u8], c: Cover) -> Result<(), Refusal> {
-        w.mark(key.to_vec(), Some(c.encode()))?;
-        self.put(key, c, 0);
-        Ok(())
+        self.submit(w, key, c, 0)
+    }
+    fn submit(&mut self, w: &mut Writes, key: &[u8], c: Cover, mode: u32) -> Result<(), Refusal> {
+        let result = match k::col_mark_write(mode, false, false).unwrap() {
+            1 => w.mark(key.to_vec(), Some(c.encode())),
+            2 => w.mark(key.to_vec(), None),
+            3 => {
+                w.forget_mark(key);
+                Ok(())
+            }
+            _ => unreachable!(),
+        };
+        if k::col_mark_write(mode, true, result.is_err()).unwrap() == 4 {
+            self.put(key, c, mode)
+        }
+        result
     }
 }
 #[derive(Default)]
@@ -268,7 +281,7 @@ impl Marks {
             match step {
                 0 => return Ok(()),
                 1 => {
-                    self.holes.push(Default::default());
+                    self.holes.resize_with(t[1] as usize, Default::default);
                     t[2] = read_head(
                         store
                             .get(&family_key(id, 5, false))
@@ -300,8 +313,11 @@ impl Marks {
                     w.mark(family_key(id, 5, false), Some(bytes))?
                 }
                 8 => {
-                    lo = physical(&prefix, &s.lo, None);
-                    hi = physical(&prefix, &s.hi, Some(u64::MAX));
+                    lo.resize(prefix.len() + s.lo.len(), 0);
+                    hi.resize(prefix.len() + s.hi.len() + 8, 0);
+                    if !k::col_mark_range(&prefix, &s.lo, &s.hi, &mut lo, &mut hi).unwrap() {
+                        return Err(Refusal::WrongSpan);
+                    }
                     let mut failure = None;
                     let r = store.range(
                         Range {
@@ -313,29 +329,24 @@ impl Marks {
                         &mut |key, value| {
                             let budget = w.visit().err();
                             let mut generation = [0];
-                            match k::col_mark_scan(false, budget.is_some(), value, &mut generation)
-                                .unwrap()
-                            {
+                            let status =
+                                k::col_mark_scan(false, budget.is_some(), value, &mut generation)
+                                    .unwrap();
+                            let retired =
+                                k::col_marks_retired(&self.points.words, &self.points.data, key)
+                                    .unwrap();
+                            match k::col_mark_overlay(status, retired).unwrap() {
                                 0 => failure = Some(Refusal::DamagedStore),
                                 4 => failure = budget,
-                                v => {
-                                    if !k::col_marks_retired(
-                                        &self.points.words,
-                                        &self.points.data,
-                                        key,
-                                    )
-                                    .unwrap()
-                                    {
-                                        table.put(
-                                            key,
-                                            Cover {
-                                                generation: generation[0],
-                                                loaded: v == 2,
-                                            },
-                                            1,
-                                        )
-                                    }
-                                }
+                                3 => (),
+                                v => table.put(
+                                    key,
+                                    Cover {
+                                        generation: generation[0],
+                                        loaded: v == 2,
+                                    },
+                                    1,
+                                ),
                             }
                             failure.is_none()
                         },
@@ -371,7 +382,7 @@ impl Marks {
                             &mut table.words,
                             &table.data,
                             &prefix,
-                            p as u32,
+                            u32::try_from(p).expect("collection ABI range"),
                             &mut a,
                         )
                         .unwrap()
@@ -392,7 +403,7 @@ impl Marks {
                         );
                         if k::col_mark_edit(
                             &mut table.words,
-                            p as u32,
+                            u32::try_from(p).expect("collection ABI range"),
                             &s.lo,
                             &s.hi,
                             &cut,
@@ -446,12 +457,7 @@ impl Marks {
                             table.words[p + 4] != 0,
                         )
                         .unwrap();
-                        if mode == 3 {
-                            w.mark(key.to_vec(), None)?
-                        } else {
-                            w.forget_mark(key)
-                        }
-                        self.points.put(key, Cover::INITIAL, mode)
+                        self.points.submit(w, key, Cover::INITIAL, mode)?
                     }
                 }
                 13 => {

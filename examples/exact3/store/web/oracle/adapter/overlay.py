@@ -95,7 +95,7 @@ def change_format(src):
         drop(span);"""+text[end:]
     path.write_text(text)
     path=src/"format/native.rs"
-    text=replace(path.read_text(),"checksum","""parts.iter().fold(0,|c,p|crate::k::sw_checksum(c,p).unwrap())""")
+    text=replace(path.read_text(),"checksum",(here/"format_parts.rs").read_text())
     text=replace(text,"crc32_instructions","""let selected=available();
         if crate::k::sw_ieee_instructions(cfg!(target_arch="aarch64"),selected.is_some()).unwrap(){
             selected
@@ -293,8 +293,8 @@ def change_table(src):
             }
         }""",
         "bytes":"""let (cap,width,keys)=match &self.node{
-            Node::Leaf(parts)=>(parts.capacity(),size_of::<Part>(),parts.iter().map(|p|p.first.capacity()+p.last.capacity()).sum::<usize>()),
-            Node::Inner(list)=>(list.capacity(),size_of::<Child>(),list.iter().map(|p|p.key.capacity()).sum::<usize>())
+            Node::Leaf(parts)=>(parts.capacity(),size_of::<Part>(),parts.iter().fold(0u64,|sum,p|k::sw_table_keys(sum,p.first.capacity() as u64,p.last.capacity() as u64,false).unwrap())),
+            Node::Inner(list)=>(list.capacity(),size_of::<Child>(),list.iter().fold(0u64,|sum,p|k::sw_table_keys(sum,p.key.capacity() as u64,0,true).unwrap()))
         };
         k::sw_tree_resident(size_of::<Self>() as u64,size_of::<usize>() as u64,cap as u64,width as u64,keys as u64).unwrap() as usize""",
         "rewrite":"""let (mut level,mut pages)=match root{
@@ -308,14 +308,7 @@ def change_table(src):
                     n=>{level=n as u8; pages=self.inner(level,pages)?;}
                 }
             }""",
-        "edit":"""let page=self.checked_level(at,expected)?;
-            match &page.node{
-                Node::Leaf(parts)=>Ok((0,self.leaves(merge_leaf(parts,remove,insert)?)?)),
-                Node::Inner(list)=>{
-                    let children=self.edit_children(list,page.level,remove,insert)?;
-                    Ok((page.level,self.inner(page.level,children)?))
-                }
-            }""",
+        "edit":"self.edit_pages(at,expected,remove,insert)",
         "lookup":"self.find(root,key)",
         "parts":"""let mut walk=Walk::new(root);
             let mut out=Vec::new();
@@ -328,11 +321,7 @@ def change_table(src):
             let mut walk=Walk::new(at);
             walk.state[3]=expected.map_or(u32::MAX,u32::from);
             Ok(walk.drive(&mut self.pages,Bound::Unbounded,false,None,self.moving)?.1)""",
-        "groups_at":"""let page=self.checked_level(at,expected)?;
-            match &page.node{
-                Node::Leaf(parts)=>visit_groups(None,parts,keys,|i,group|visit(&mut self.pages,&parts[i],group)),
-                Node::Inner(children)=>visit_groups(Some(children),&[],keys,|i,group|self.groups_at(children[i].at,page.level.checked_sub(1),group,visit))
-            }""",
+        "groups_at":"self.visit_pages(at,expected,keys,visit)",
     })
     text=replace(text,"groups","visit_groups(None,parts,keys,|i,group|visit(&parts[i],group))",1)
     path.write_text(text+"\n"+(here/"table.rs").read_text()+"\n"+(here/"tree.rs").read_text())
@@ -421,6 +410,10 @@ def install(lane,work):
     change_reads(src,forward)
     from adapter.native_jobs import change_native_jobs
     change_native_jobs(src,forward)
+    from adapter.extent import change_extent
+    change_extent(src,forward)
+    from adapter.worker import change_worker
+    change_worker(src,forward)
     from adapter.pins import change_pins
     change_pins(src,forward,replace)
     from adapter.blocks import change_blocks
@@ -433,5 +426,9 @@ def install(lane,work):
     change_observe(src,forward,replace)
     from adapter.file_list import change_list
     change_list(src,forward,replace)
+    from adapter.reclaim import change_clean
+    change_clean(src,forward,replace)
+    from adapter.movement import change_movement
+    change_movement(src,forward,replace)
     shutil.copyfile(here/"rows.rs",src/"rows.rs")
     return tree

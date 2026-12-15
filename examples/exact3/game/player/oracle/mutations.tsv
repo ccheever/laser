@@ -23,3 +23,5 @@ if left<right: return left	if left>right: return left
 else if phase==3: c.action=4	else if phase==3: c.action=3
 if n<=src.len-32: commands=n	if n<src.len-32: commands=n
 if not gd_utf8(name) or not gd_utf8(variant): return 0	if not gd_utf8(name): return 0
+q.head+1)%q.capacity	q.head+2)%q.capacity
+dst[2*i]=left.at(i)\n\t\tdst[2*i+1]=right.at(i)	dst[2*i]=right.at(i)\n\t\tdst[2*i+1]=left.at(i)

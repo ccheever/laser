@@ -1,0 +1,254 @@
+// Minimum precedence zero admits a ternary, one admits coalescing,
+// two through seven are binary levels, eight admits only unary work.
+fn cs_p_unary(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8], edit f: CsExFrame) -> u32:
+  if cs_ex_update_op(p:, tokens:, text:, edit x:, edit msg:): return CS_NONE
+  if cs_ex_is(tokens:, text:, i: p.pos, word: b"not"): return cs_ex_error(edit x:, edit msg:, code: 108, at: cs_ex_token_span(tokens:, i: p.pos), why: b"`not` was retired in Contract Slate v1 (LLP 1248): write `!`")
+  if not cs_ex_is(tokens:, text:, i: p.pos, word: b"-") and not cs_ex_is(tokens:, text:, i: p.pos, word: b"!"): return cs_p_primary(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:, edit f:)
+  let t=cs_p_next(edit p:, tokens:)
+  if cs_token_word(t:, text:, word: b"-") and cs_p_peek_kind(p:, tokens:)==CS_T_UNIT:
+    let unit=cs_p_next(edit p:, tokens:)
+    var at=t.span
+    if at.line==unit.span.line: at.end_col=unit.span.end_col
+    p.last=1
+    f.left=cs_ex_unit(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, bits: unit.bits^9223372036854775808, unit: unit.unit_id, at:)
+    return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_INFIX)
+  f.op=0
+  if cs_token_word(t:, text:, word: b"!"): f.op=1
+  f.state=CS_EX_NEG
+  return 8
+
+fn cs_p_primary(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8], edit f: CsExFrame) -> u32:
+  let i=p.pos
+  let t=cs_p_next(edit p:, tokens:)
+  let at=t.span
+  p.last=1
+  if t.kind==CS_T_NUMBER: f.left=cs_ex_number(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, bits: t.bits, at:)
+  else if t.kind==CS_T_UNIT: f.left=cs_ex_unit(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, bits: t.bits, unit: t.unit_id, at:)
+  else if t.kind==CS_T_STR:
+    let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: i)
+    f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 1, a: name, b: 0, c: 0, d: 0, at:)
+  else if t.kind==CS_T_TEMPLATE:
+    f.state=CS_EX_TEMPLATE
+    f.index=as_u32(t.bits)
+    f.mark=x.top
+    f.below=0
+    return CS_EX_AGAIN
+  else if t.kind==CS_T_PUNCT:
+    if cs_token_word(t:, text:, word: b"("):
+      f.state=CS_EX_GROUP
+      return 0
+    if cs_token_word(t:, text:, word: b"["):
+      f.state=CS_EX_ITEMS
+      f.below=0
+      f.mark=x.top
+      return CS_EX_AGAIN
+    if cs_token_word(t:, text:, word: b"/-"): return cs_ex_slash(edit x:, edit msg:, at:)
+    if not cs_token_word(t:, text:, word: b"?"): return cs_ex_expected_expr(tokens:, text:, edit x:, edit msg:, t:)
+    f.left=cs_p_parse_typed_hole(edit p:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit side:, i:, at:)
+    let _=cs_ex_finish(edit p:, tokens:, text:, edit x:, edit events:, mark: t.raw_idx, kind: 31)
+  else if t.kind==CS_T_IDENT:
+    if cs_token_word(t:, text:, word: b"true") or cs_token_word(t:, text:, word: b"false") or cs_token_word(t:, text:, word: b"none"):
+      if cs_ex_is(tokens:, text:, i: p.pos, word: b"("): return cs_ex_word_error(tokens:, text:, edit x:, edit msg:, code: 109, at:, i:, prefix: b"`", suffix: b"` is reserved in Contract (it is a literal), so it names no shape or function")
+      var flag: u32=0
+      if cs_token_word(t:, text:, word: b"true"): flag=1
+      var tag: u32=3
+      if cs_token_word(t:, text:, word: b"none"): tag=4
+      f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: tag, a: flag, b: 0, c: 0, d: 0, at:)
+    else if cs_token_word(t:, text:, word: b"some"):
+      if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"("): return CS_NONE
+      f.state=CS_EX_SOME
+      return 0
+    else if cs_token_word(t:, text:, word: b"parseId") and cs_ex_is(tokens:, text:, i: p.pos, word: b"<"):
+      let pair=cs_ex_id_args(edit p:, tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit msg:)
+      if x.status!=0 or not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"("): return CS_NONE
+      f.key=pair.value
+      f.op=pair.status
+      f.state=CS_EX_PARSEID
+      return 0
+    else if cs_token_word(t:, text:, word: b"match"):
+      f.state=CS_EX_MATCH
+      return 0
+    else:
+      let rest=text.tail(t.text.start)
+      if cs_is_reserved(rest.take(t.text.end-t.text.start)):
+        return cs_ex_word_error(tokens:, text:, edit x:, edit msg:, code: 109, at:, i:, prefix: b"`", suffix: b"` is reserved in Contract (it shapes an expression), so it is not a value")
+      let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: i)
+      if cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
+        f.state=CS_EX_ARGS
+        f.key=name
+        f.index=i
+        f.mode=0
+        f.mark=x.top
+        f.below=0
+        f.args=0
+        return CS_EX_AGAIN
+      f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 7, a: name, b: 0, c: 0, d: 0, at:)
+  else: return cs_ex_expected_expr(tokens:, text:, edit x:, edit msg:, t:)
+  return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_POST)
+
+fn cs_ex_method_error(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], t: CsToken) -> u32:
+  let rest=text.tail(t.text.start)
+  let field=rest.take(t.text.end-t.text.start)
+  var n=cs_bytes(edit dst: msg, pos: 0, src: b"`.")
+  n=cs_bytes(edit dst: msg, pos: n, src: field)
+  n=cs_bytes(edit dst: msg, pos: n, src: b"(\xe2\x80\xa6)` is a method call: ")
+  if n==CS_NONE: return cs_ex_full(edit x:)
+  let size=cs_method_fix(name: field, edit dst: msg.tail_mut(n))
+  if size==CS_NONE: return cs_ex_full(edit x:)
+  return cs_ex_fail(edit x:, code: 110, at: t.span, n: n+size)
+
+fn cs_p_postfix(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8], edit f: CsExFrame) -> u32:
+  let prev=cs_ex_token_span(tokens:, i: p.pos-1)
+  let at=cs_ex_token_span(tokens:, i: p.pos)
+  if at.line==prev.line:
+    if cs_ex_update_op(p:, tokens:, text:, edit x:, edit msg:): return CS_NONE
+    if at.col==prev.end_col and cs_ex_is(tokens:, text:, i: p.pos, word: b"["):
+      return cs_ex_error(edit x:, edit msg:, code: 106, at:, why: b"Contract has no `xs[i]`: write `xs.at(i)`, an option (`none` past the end; a negative index counts from the end, unlike `xs[i]`), read as `match xs.at(i) { case some(x) => x, case none => 0 }` with what `none` shows; for text, `s.slice(i, i + 1)`")
+  if cs_ex_is(tokens:, text:, i: p.pos, word: b"with") and cs_ex_is(tokens:, text:, i: p.pos+1, word: b"{"):
+    f.index=p.pos
+    p.pos=p.pos+2
+    let _=cs_p_skip_newlines(edit p:, tokens:)
+    f.below=p.last
+    f.state=CS_EX_UPDATE
+    f.mark=x.top
+    return CS_EX_AGAIN
+  let optional=cs_p_eat_punct(edit p:, tokens:, text:, word: b"?.")
+  if not optional and not cs_p_eat_punct(edit p:, tokens:, text:, word: b"."):
+    f.state=CS_EX_INFIX
+    return CS_EX_AGAIN
+  let i=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: true)
+  let key=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: i)
+  if x.status!=0: return CS_NONE
+  let t=cs_token_at(tokens:, idx: i)
+  let span=t.span
+  let below=p.last
+  if optional:
+    if not cs_p_built(edit p:, edit x:, edit msg:, below: below, at: span): return CS_NONE
+    f.left=cs_p_build_optional_member(edit p:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, lhs: f.left, field: key, at: span)
+    return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_POST)
+  let next=cs_ex_token_span(tokens:, i: p.pos)
+  let args=cs_ex_is(tokens:, text:, i: p.pos, word: b"(") and next.line==span.line and next.col==span.col+(t.text.end-t.text.start)
+  var variant=false
+  var owner=CS_NONE
+  if cs_ex_tag(rows:, id: f.left)==7 and cs_ex_upper(tokens:, text:, i:):
+    owner=cs_ex_cell(rows:, cells:, id: f.left, field: 0)
+    let r=cs_tree_range(id: owner, ranges:)
+    variant=r.start<r.end and buf[r.start]>=65 and buf[r.start]<=90
+  if args:
+    let rest=text.tail(t.text.start)
+    let field=rest.take(t.text.end-t.text.start)
+    f.mark=x.top
+    f.mode=1
+    if variant: f.mode=2
+    else if cs_table_index(table: CS_EX_HELPERS, word: field)!=CS_NONE: f.mode=3
+    else if cs_is_method(field):
+      if not cs_ex_push(edit x:, edit stk:, id: f.left): return CS_NONE
+    else: return cs_ex_method_error(tokens:, text:, edit x:, edit msg:, t:)
+    p.pos=p.pos+1
+    f.state=CS_EX_ARGS
+    f.index=i
+    f.key=key
+    f.below=below
+    f.args=0
+    return CS_EX_AGAIN
+  if not cs_p_built(edit p:, edit x:, edit msg:, below: below, at: span): return CS_NONE
+  if variant:
+    let mark=x.top
+    let empty=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk:, mark: mark)
+    f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 17, a: owner, b: key, c: empty, d: 0, at: span)
+  else if cs_token_word(t:, text:, word: b"length"):
+    let list=cs_ex_one(edit x:, edit ranges:, edit kinds:, edit edges:, id: f.left)
+    if not cs_ex_log(edit x:, edit side:, kind: 2, a: i, b: 0, c: 0): return CS_NONE
+    f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 10, a: key, b: list, c: 0, d: 0, at: span)
+  else: f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 8, a: f.left, b: key, c: 0, d: 0, at: span)
+  return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_POST)
+
+const CS_EX_OPS: Slice[u8]=b"+\x00-\x00*\x00/\x00%\x00==\x00!=\x00<\x00<=\x00>\x00>=\x00&&\x00||\x00"
+const CS_EX_LEVEL: Slice[u8]=b"\x06\x06\x07\x07\x07\x04\x04\x05\x05\x05\x05\x03\x02"
+
+fn cs_p_binary(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8], edit f: CsExFrame) -> u32:
+  let t=cs_p_peek(p:, tokens:)
+  let at=t.span
+  if f.prec<=4:
+    let outcome=cs_p_try_outcome_is(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, lhs: f.left)
+    if x.status!=0: return CS_NONE
+    if outcome!=CS_NONE:
+      let below=p.last
+      let place=cs_ex_site(rows:, cells:, id: outcome)
+      if not cs_p_built(edit p:, edit x:, edit msg:, below: below, at: place): return CS_NONE
+      f.left=outcome
+      return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_INFIX)
+    if cs_ex_is(tokens:, text:, i: p.pos, word: b"===") and not p.stop_before_strict_eq: return cs_ex_error(edit x:, edit msg:, code: 106, at:, why: b"Contract has no `===`: write `==`, which compares lists and records by value")
+    if cs_ex_is(tokens:, text:, i: p.pos, word: b"!=="): return cs_ex_error(edit x:, edit msg:, code: 106, at:, why: b"Contract has no `!==`: write `!=`, which compares lists and records by value")
+  if cs_ex_is(tokens:, text:, i: p.pos, word: b"/-"): return cs_ex_slash(edit x:, edit msg:, at:)
+  if f.prec<=2 and cs_ex_is(tokens:, text:, i: p.pos, word: b"or"): return cs_ex_error(edit x:, edit msg:, code: 108, at:, why: b"`or` was retired in Contract Slate v1 (LLP 1248): write `||`")
+  if f.prec<=3 and cs_ex_is(tokens:, text:, i: p.pos, word: b"and"): return cs_ex_error(edit x:, edit msg:, code: 108, at:, why: b"`and` was retired in Contract Slate v1 (LLP 1248): write `&&`")
+  if t.kind==CS_T_PUNCT:
+    let rest=text.tail(t.text.start)
+    let op=cs_table_index(table: CS_EX_OPS, word: rest.take(t.text.end-t.text.start))
+    if op!=CS_NONE:
+      let levels=CS_EX_LEVEL
+      let level=as_u32(levels[op])
+      if level>=f.prec and (op!=4 or not cs_p_at_percent_unit(p:, tokens:, text:, rows:, cells:, left: f.left)):
+        f.below=p.last
+        f.op=op
+        p.pos=p.pos+1
+        f.state=CS_EX_RIGHT
+        return level+1
+  return cs_p_ternary(edit p:, tokens:, text:, edit f:)
+
+fn cs_p_ternary(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: CsExFrame) -> u32:
+  if f.prec<=1 and cs_p_eat_punct(edit p:, tokens:, text:, word: b"??"):
+    f.below=p.last
+    f.op=CS_NONE
+    f.state=CS_EX_RIGHT
+    return 2
+  if f.prec==0 and cs_p_eat_punct(edit p:, tokens:, text:, word: b"?"):
+    f.below=p.last
+    f.state=CS_EX_THEN
+    return 0
+  f.state=CS_EX_DONE
+  return CS_EX_AGAIN
+
+fn cs_ex_reduce(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8], edit f: CsExFrame, child: u32) -> u32:
+  facets no_gc, fuel
+  let at=cs_ex_token_span(tokens:, i: f.start)
+  let below=p.last
+  if f.state==CS_EX_NEG:
+    if not cs_p_built(edit p:, edit x:, edit msg:, below: below, at:): return CS_NONE
+    f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 12, a: f.op, b: child, c: 0, d: 0, at:)
+    return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_INFIX)
+  if f.state==CS_EX_GROUP:
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b")"): return CS_NONE
+    f.left=child
+    return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_POST)
+  if f.state==CS_EX_PARSEID:
+    f.left=cs_p_parse_id_expr(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit msg:, entity: f.key, carrier: f.op, child:, at:)
+    return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_POST)
+  if f.state==CS_EX_SOME:
+    if cs_ex_is(tokens:, text:, i: p.pos, word: b","): return cs_ex_error(edit x:, edit msg:, code: 106, at: cs_ex_token_span(tokens:, i: p.pos), why: b"`some(x)` makes an option; use `xs.some(x => ...)` to test whether any element matches")
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b")") or not cs_p_built(edit p:, edit x:, edit msg:, below: below, at:): return CS_NONE
+    f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 6, a: child, b: 0, c: 0, d: 0, at:)
+    return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_POST)
+  f.below=cs_ex_max(a: f.below, b: below)
+  if f.state==CS_EX_THEN:
+    var j=p.pos
+    while cs_ex_kind(tokens:, i: j)==CS_T_NEWLINE or cs_ex_kind(tokens:, i: j)==CS_T_INDENT: j+=1
+    if j!=p.pos and cs_ex_is(tokens:, text:, i: j, word: b":"):
+      return cs_ex_error(edit x:, edit msg:, code: 8, at: cs_ex_token_span(tokens:, i: p.pos), why: b"the ternary's `:` is on the next line, and a line ends an expression outside brackets: wrap the whole ternary in parentheses, as in `let label = (done\x0a      ? \x22Done\x22\x0a      : \x22Open\x22)`")
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b":"): return CS_NONE
+    f.state=CS_EX_ELSE
+    f.key=child
+    return 0
+  let site=cs_ex_site(rows:, cells:, id: f.left)
+  if not cs_p_built(edit p:, edit x:, edit msg:, below: f.below, at: site): return CS_NONE
+  if f.state==CS_EX_ELSE:
+    f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 14, a: f.left, b: f.key, c: child, d: 0, at: site)
+    let mark=tokens[f.start*11+5]
+    let _=cs_ex_finish(edit p:, tokens:, text:, edit x:, edit events:, mark: mark, kind: 30)
+    // A ternary is the complete expression. Its else operand may have
+    // left a percent suffix for the enclosing attribute parser.
+    return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_DONE)
+  if f.op==CS_NONE: f.left=cs_p_build_nullish_coalesce(edit p:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, lhs: f.left, rhs: child, at: site)
+  else: f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 13, a: f.op, b: f.left, c: child, d: 0, at: site)
+  return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_INFIX)

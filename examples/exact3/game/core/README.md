@@ -27,21 +27,26 @@ the integrated scope for each of the three complete base files and
 the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
-unported methods. The seventeen individual receipts and the base rows
-give 24 complete files, 47 partial files, 78 replayed tests and 17
-untouched files. Twelve group receipts use 2f0700f0. Five use 378c10b8.
-The highest rungs from zero through three contain 17, 0, 46 and 103
-files respectively. The full combined rerun is pending. See
-[the merge notes](LEAD-NOTES.md#merge-aa1a78cb3).
+unported methods. The current counts are provisional.
+[Looks](looks/coverage.csv) lists spare.rs as partial at rung zero
+without a K file. The strict ledger rejects that row. The table counts
+it as untouched pending a correction. The 17 group receipts use
+2f0700f0. The active compiler is 9d7587d8. The highest rungs from
+zero through three contain 15, 1, 52 and 98 files respectively.
+The full combined rerun is pending. See [the merge notes](LEAD-NOTES.md).
 
 | Status | Files | Assigned Rust lines |
 |---|---:|---:|
-| Complete | 24 | 4,535 |
-| Partial | 47 | 23,086 |
-| Replayed | 78 | 20,288 |
+| Complete | 25 | 4,724 |
+| Partial | 49 | 24,316 |
+| Replayed | 77 | 20,458 |
 | Adapter | 0 | 0 |
-| Untouched | 17 | 7,172 |
+| Untouched | 15 | 5,583 |
 | Total | 166 | 55,081 |
+
+For the newline audit use `python3 oracle/ledger.py --groups --newlines`
+with `RUST_TREE` set. Its 54,915 lines omit the final empty line the
+assignment counts in each file.
 
 The last combined receipt covers seven earlier groups at its own pin.
 
@@ -74,16 +79,25 @@ The [boundary scheduler](world/boundary.lsrk) selects each registered
 hook, rejects a second outstanding invocation and restores the prior
 access mode. The [adapter](oracle/adapter/boundary.rs) lends the actual
 capabilities, holds the store guard and restores the boxes on unwind.
+The [emission planner](world/emission.lsrk) refuses frozen writes
+before a cue lookup and selects the counter to charge. The
+adapter answers the schema query and publishes the typed effect.
 The [capability search](world/capabilities.lsrk) asks for type
 comparisons through the first match. The adapter supplies the game's
 as_any answers and performs the selected downcast.
-The Rust scratch bridge translates opaque TypeId values into stable
-tokens, retains typed boxes and invokes game callbacks. The three
-simulation histories and unwind mechanism stay in Rust.
+K selects scratch slots by [ordered type search](world/scratch_search.lsrk)
+and [formats scratch mismatches](world/scratch_text.lsrk).
+Rust answers TypeId comparisons, retains typed boxes, lends each
+type name as Unicode scalars and invokes game callbacks. The three
+simulation histories and unwind mechanism stay in Rust at runtime.
+The [closed-game replay](world/oracle/proof/games.lsrk) also executes
+the Example and Delay proof steps and computes all three hashes in K.
 Rust supplies a Vec backing for ABI output, wraps errors, provides the
 raw clock and fault flag and still owns general storage, resource
 serialization, backing cells and the registered typed page callback.
-K maps the registered list and ordinal to a slot. The resource
+K maps the registered list and ordinal to a slot. The
+[reason writer](world/resource_text.lsrk) formats guard failures
+around the borrowed resource name. The resource
 [directory](world/directory.lsrk) chooses whether each slot is sealed
 and which typed operation to use for a paged value.
 The [resource admission code](world/access.lsrk) tracks readers and the
@@ -935,8 +949,9 @@ rolls independently. The following steps cover the finished base slice.
    compares it against fresh Rust output before writing evidence.
    The K replay drivers under
    oracle/base compare statuses, offsets, lengths, key words and values
-   including each published byte. Only the single largest decode uses an
-   arena specialization in laser test. See [research](research.md).
+   including each published byte. The largest laser test fills a local
+   byte arena and lends its initialized slice to the same decoder.
+   See [research](research.md).
 3. Run the separate ownership, negative and previously restated tests,
    reject each mutation with a test failure, and verify both library
    targets and the native test join with Lean. Runtime checks stay enabled
@@ -946,12 +961,31 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,203 lines of oracle/base code and 749 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 526
-lines are Rust forwarding code and 223 prepare and run the overlay.
+The [native generator](oracle/base/generated.rs) compares seeded
+UTF-8 admission, name words and draws, compressed blocks, decoded
+bytes and refusal offsets. It checks the raw codec and append
+operation separately and verifies the writer prefix. The three
+generated populations each contain 1,048,576 cases. They are
+supplementary to the three-arm and Wasm counts.
+
+The [adapter audit](oracle/adapter/bypass.py) compiles a separate
+test executable against the same native archive. Each lead binding
+records the first test to reach a successful K call. The check runs
+that test again with an early error on the first invocation of
+the binding, requires the omission marker and a failed test, and
+records the test name. Any unexercised binding fails the audit.
+The full Cargo suites use uninstrumented bindings. The
+[Delivery audit](oracle/adapter/delivery.sh) then uses the same
+joined archive in a separate target with Delivery's probes and
+skip controls. It restores the private exposures after the run.
+
+The 1,491 lines of oracle/base code and 1,006 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 590
+lines forward Rust calls, 43 exercise the adapter and 373 prepare
+and run the overlay and bypass checks.
 Another 203 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py,
 oracle/paths.py and oracle/join.py probe record support, assemble the crate and map
-compiler errors to their source files. The 151 lines in oracle/ledger.py
+compiler errors to their source files. The 165 lines in oracle/ledger.py
 validate group coverage against receipts and print a new aggregate CSV.
 The combined check emits coverage.csv in its output directory. The
 root coverage.csv contains the 12 untouched Tools and Integration
@@ -962,7 +996,16 @@ to report individual receipts. The command identifies each group
 awaiting a matching aggregate receipt and prints its compiler pin to
 standard error. Exact3 must match throughout. During the rollout,
 this individual summary accepts
-the last combined pin, Update 2 (378c10b8) and the current pin. A
-combined result still requires an exact compiler and receipt match.
+the last combined pin, Update 2 (378c10b8), Update 3 (2f0700f0)
+and the current pin. Before the root check writes a new receipt,
+[the collector](oracle/base/receipts.py) requires a receipt for each
+executed group with the same compiler and Exact3 revision. The
+strict ledger then checks all receipt hashes against that run.
+The combined output keeps fresh receipts under `receipts/<group>/`.
+Use `python3 oracle/ledger.py --receipts "$out/receipts"` to verify
+them against the combined record. The collector looks first in
+the group's private build directory and otherwise accepts only a
+receipt written by the group during that check. An older file in
+the checkout cannot substitute for a missing result.
 These counts exclude retained vectors,
 two CSV timing files, the root check.sh and generated build output.

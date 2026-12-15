@@ -18,8 +18,11 @@ duplicate query refusal, constant-work comparison for equal-length nonces
 and response assembly. The SHA-256 constructor in Rust discards its value.
 The K handshake computes only the digest that contributes bytes. Base 006
 supplies scalar validation, whitespace, comparison, radix and base64.
-Sorted offset rows avoid per-field allocation inside K, at the cost of
-quadratic shifts on reverse-sorted queries. No claim of timing resistance
+The first version shifted sorted rows for each insertion. The revised
+version heapsorts offset rows, then walks equal-key runs. Query parsing
+records the earliest repeated offset across runs. General HTTP compacts
+the rows and keeps the last value. Names and values stay in the byte
+loan. This avoids quadratic shifts for reverse-sorted input. No claim of timing resistance
 of the compiled nonce comparison.
 
 Transport decisions use explicit statuses. Poll interruption, wake priority,
@@ -92,30 +95,25 @@ response.lsrk:41 == -> !=   status==200
 response.lsrk:42 == -> !=   status==400
 ```
 
-The query change makes an extra empty pass as detailed in
-mutation-survivors.tsv. The two response changes were real misses.
+The old query change made an extra empty pass that produced no row. The two response changes were real misses.
 The general responder has its own status writer, separate from OAuth.
 Adding exact 200, 400, 404 and fallback lines rejected both changes
-in the repeated five-fault sample. Sampling is limited to five faults
-per implementation file or all available faults for shorter files.
-The adapter skip control substitutes false for its Host call and
-requires the named Rust test to fail at runtime.
+in the repeated five-fault sample. That first scan used up to five faults per file.
 
 ## Timing and memory
 
-See baseline.json for the eight alternating pairs of 800,000 Host checks
-on the same eight inputs. Every arm accepted 500,000. Median elapsed
-time per call was 129.52 ns for optimized Rust and 73.07 ns for native
-K including the generated binding. Rust peak RSS was 1,872 KiB and K
-measured 1,888 KiB. K lost one pair. Large scheduling noise and
-the absence of an integrated timing control preclude a performance
-claim. Peak RSS here says little about the head buffer, ordered maps
-or worker stacks. K requests the entire head budget plus one chunk
-up front. Rust starts with one chunk and grows as needed.
+See baseline.json for raw samples.
 
-## Evidence boundary
+Eight alternating pairs of 800,000 Host checks accepted 500,000 inputs
+in every arm. Median times per call were 158.57 ns for Rust and 94.01 ns
+for K including its binding. Peak RSS in KiB was 1,872 for Rust and
+1,888 for K. K was faster in seven of eight pairs. Process startup contributes
+to RSS. These samples on a loaded machine do not measure server throughput,
+stack usage of workers or listener setup.
 
-The final split run combined the per-file mutation scans using
+## First integrated run before STEER
+
+The first split run combined the per-file mutation scans using
 `./check.sh collect`. The live gate checked 271 reference vectors and 12
 private tests on each of the three test arms and on Wasm. A separate
 port-equality mutant failed 47 of the 283 cases. The integration overlay
@@ -144,8 +142,7 @@ I compared the source selected by the mutation runner before and after
 the update, including the test functions. All 13 selected programs were
 byte-identical. The runner does not reach the changed hex parsers through
 this crate's percent decoder. The integrated checks and timing samples
-were run again against base 006. The final sampled faults are recorded
-in oracle/mutations.tsv. This is a sample, leaving untested faults.
+were run again against base 006. The updated sample appears in oracle/mutations.tsv.
 
 The shared fixed-width record support does not carry a callback, a
 borrowed Rust resource, a generic serializer or the caller's live
@@ -156,10 +153,148 @@ No shared record was duplicated to join these programs. The unmodified
 schema snapshot includes a trailing blank line in fields.lsrk. This is
 the one warning from git diff --check against the coordinator branch.
 
-The native Lean run on base 006 approved 395 sites and kept 320
+The initial native Lean run on base 006 approved 395 sites and kept 320
 run-time checks. The generated library source and compiler binary
 digests match evidence.json. The post-merge npm run check exceeded
 its 60-second budget. Running its components separately passed the
 seven budget categories, 22 cap tests, issue format and all 1,673
 references in 271 LLP documents. No whole-server timing or independent
 review was performed.
+
+
+## STEER follow-up
+
+The environment, compiler-pin and library digest identify compiler
+2f0700f0. The heading of COMPILER.md showed dc92ac9b at the time of
+the run. The silent findings report had no entry for local-server.
+The joined code passed the duplicate scan and the compiler's unresolved
+name checks. There were no f32 expressions, signed 64-bit slices or
+arena allocations in this implementation. The largest local K array
+in a test is 16,385 bytes. The largest implementation array is 320 bytes.
+The pipe prefix and map oracle both compared variable needles. A pipe
+with a one-byte prefix mismatch and a wrong map of the right width
+now exercise those cases through base_compare. The new build checks
+every vendored base helper against the latest snapshot.
+
+### Ownership by file
+
+* wake.rs selects the platform backend, ephemeral port, peer check,
+  retry after releasing a foreign peer, wait timeout, wake byte,
+  half-close order and readiness result in K. The socket shim issues
+  the requested system calls. Rust's HalfClose trait carries the host
+  operation, including the unmodified test implementation that rejects
+  writes. Runtime evidence includes the pair under descriptor exhaustion.
+* ffi.rs passes pointer presence and primitive fields to K. K validates
+  signed JNI ids and narrowing, selects lock recovery, sets the three
+  record words only on success and requests destruction of a live slot.
+  Rust maps the status tag, transports pointers and holds guards.
+* lib.rs now runs the open responder through a two-word continuation.
+  Failed parses skip invocation, success consumes it once and later
+  refusal cannot invoke it again. K also asks to release both tables
+  and unlink a removed Unix socket. The public LoopbackHttpRequest
+  serde implementation, ModuleSchema construction from K bytes and the
+  reducer's Json map updates still depend on Rust.
+* callback.rs uses a K read, evaluate, send and reply sequence. Failure
+  of a channel send cannot consume the nonce. K builds path diagnostics,
+  thread names and timeout messages. Rust still supplies Debug spelling,
+  OAuthCallbackHit serde, foreign handles and the real clock and channel.
+* server.rs stores queued operations as six words and an indexed byte
+  loan. K chooses the payload per tag and emits a field stream for
+  admission and reply. Rust still constructs the live door's typed
+  values, holds replies and formats foreign error detail.
+
+Only wake.rs and ffi.rs meet the host-shim ownership rule. No claim
+covers live Windows poll behavior or arbitrary lengths beyond the u32
+slice ABI. The serde derives in the adapter count as Rust work. A byte
+JSON port alone cannot implement the caller's generic serializer or
+alias the caller's borrowed ModuleDoor.
+
+### Misses and controls
+
+The revised mutation campaign initially reported these survivors.
+
+```
+query.lsrk:56    rows[i*3]!=rows[j*3] -> false
+query.lsrk:100   at!=j -> true
+server.lsrk:61   family==6 -> false
+```
+
+The first changed the tie break for two empty header names with equal
+end offsets. The new Rust vector sends a nonempty value followed by an
+empty one, then Host. The last empty value wins. The second adds a
+self-copy. When at equals j all three offsets are copied in place. The third substituted
+the IPv4 origin width for IPv6. The new direct preflight test exercises
+both limits and one byte past each. The repeated samples rejected
+both behavior changes.
+
+Five test-only bypasses in the scratch binding return early from
+ls_authority, ls_pipe, ls_jni, ls_poll and ls_admit. Each must fail a
+different original Rust test, with the function observed in the
+corresponding positive run. This checks one entry per module. It does
+not establish sensitivity of every call site. Five unrelated seeded
+controls from the original test suite still intentionally run Rust only.
+
+The mutation command joins the copy's K and selects the transitive
+call graph reached by tests involving the target source. Each unmodified
+copy must first pass. Split collection checks a digest of that selected
+program, the compiler pin and sample size, as well as each changed line.
+The first HTTP scan was repeated because the additional header vector
+changed the selected program. The sample uses 40 faults on each of the
+two completed controllers and up to five on each other implementation.
+
+## Clean checkout and limits
+
+The check writes its joined source, generated bindings, Rust overlay,
+test traces, mutation reports and evidence under the target directory.
+The full command starts two mutation workers. Each exercises the
+unmodified copy before trying individual mutations. A missing or
+unexplained result fails the gate. The source selection also checks that
+each local function is reachable from some selected test. Static
+reachability alone gives no credit for a completed binding call.
+
+The local Rust tests must record completed binding calls. The exceptions
+are the upstream broken controls. The union of calls also has to cover
+each expected binding. The unsupported-backend message and the door's
+delivery error labels have private K checks only. The response builder
+calls ls_header internally and the generator also compares that binding
+directly with Rust. The per-case table distinguishes calls from private
+replay.
+
+Before this revision the reducer wrapped the simulated port addition
+and the next-id increment. In the pinned Cargo debug profile each
+overflows with the panic “attempt to add with overflow”. The example
+in oracle/limits.rs catches this payload in both builds. K now returns
+distinct tags before writing result words. Invalid host takes priority,
+and automatic port assignment precedes the increment. A supplied port
+still uses Rust's low 16 bits. The example checks both last successes,
+both first overflows, a simultaneous overflow and invalid host at the
+maximum id. This comparison covers the pinned checked-arithmetic profile.
+
+K checks table and query counts before conversion. Read length uses the
+remaining budget and actual buffer size. Workspace sizing takes a u64
+request, checks the input and the expanded length and signals overflow
+before allocation. The native binding test supplies a zero-length
+mutable table because taking zero elements of a mutable K slice yielded
+a shared view. These tests do not allocate multi-gigabyte buffers.
+The Rust adapter still cannot expose a single K slice larger than u32.
+
+## Previous integrated evidence
+
+The native build approved 437 Lean sites with 390 residual checks.
+All 279 Rust vectors and 20 private checks passed on each of native
+O3, ASan/UBSan, Pilot and Wasm. The generator completed
+1,000,000 iterations, comparing host and address handling,
+pipe refusals, callback and redirect messages, response header validity,
+WebSocket bytes, query ordering, UTF-8 recovery and the general and OAuth
+HTTP decisions. A separate 20,000-pair reverse-order query matched Rust.
+
+The 13 file scans refused 131/132 sampled mutations including 40/40
+each for FFI and wake. One equivalent self-copy remains. A separate port
+inversion broke 48/299 cases. Bypassing one K call per source module
+caused five named tests to fail as required.
+
+The scratch overlay passed 40 local tests, 37 unit and 3 descriptor
+exhaustion cases. 35 recorded K calls including the two resource-limited
+children. Five are original Rust-only negative controls. Auth-session
+passed 8 enabled cases with 3 calling K. Its ignored Swift test
+passed separately using the same integrated binary.

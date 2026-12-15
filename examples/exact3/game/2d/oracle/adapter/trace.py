@@ -25,8 +25,10 @@ def bindings(work):
         # create its own witness by reaching the top of a Rust function.
         assert 'laser_'+name+'(' in m[3]
         visit=f'\n    super::g2_visit({idx},"{name}",{words});'
+        probe={'g2_rekey_y':'key as u32,(key>>32) as u32,bits','g2_hud_rect':'x,y,w,h'}.get(name)
+        if probe: visit+=f'\n    #[cfg(probe)] crate::record("{name}",&[{probe}]);'
         seed='\n    #[cfg(bypass)] if super::SKIP.load(std::sync::atomic::Ordering::Relaxed)=='+str(idx)+' {return Ok(Default::default())}'
-        return m[0].replace(m[3],seed+m[3]+visit)
+        return '#[track_caller]\n'+m[0].replace(m[3],seed+m[3]+visit)
     code=re.sub(r'^pub fn (g2_\w+)\((.*?)\) -> Result<\w+, LaserError> \{(\n(?:    .*\n)*?    let st = unsafe .*?;)$',inject,source,flags=re.M)
     assert 0<len(names)<=256 and 'g2_encode_payload' in names
     assert set(names)==set(re.findall(r'^pub fn (g2_\w+)\(',source,re.M))
@@ -73,6 +75,7 @@ def collect(work,log,timing):
     rows=['package\tfile\ttest\tbindings']
     counts=Counter()
     inputs=[]
+    keys={}
     for line in (log+'\nG2_TIMINGS\n'+timing).splitlines():
         if line=='G2_TIMINGS': group='2d'
         if 'Running unittests' in line:
@@ -82,6 +85,7 @@ def collect(work,log,timing):
             exe=Path(line.split(' (')[-1][:-1]).name
         if re.match(r'^test .* \.\.\. ok$',line):
             test=line.split()[1]
+            keys[exe,test]=(group,path,test)
             names=visited.get((exe,test),set())
             counts[group+'_cases']+=1
             counts[group+'_visits']+=bool(names)
@@ -89,6 +93,7 @@ def collect(work,log,timing):
             if (exe,test) in first:
                 inputs.append((group,path,test,first[exe,test]))
     assert counts['2d_visits'] and counts['tiles_visits'] and inputs,counts
+    counts['call_sites']=collect_sites(work,keys,visited)
     (work/'visits.tsv').write_text('\n'.join(sorted(rows[1:]))+'\n')
     (work/'payloads').write_text(''.join(row[-1]+'\n' for row in sorted(inputs)))
     counts['payload_cases']=len(inputs)
@@ -108,6 +113,24 @@ def audit(work,root,coverage,result,delivery):
     # registration path must never stand in for a glyph, shape or sort call.
     with Path(__file__).with_name('required.tsv').open() as f:
         required={(p,t):set(names.split(',')) for p,t,names in csv.reader(f,delimiter='\t')}
+    # A device opening can be mandatory or an optional tail of a CPU test.
+    # A partial run must not receive credit for an unexecuted GPU operation.
+    host=result['host']
+    absent=set(map(tuple,host['skipped']))
+    optional=set(map(tuple,host['optional_gpu']))
+    actual={tuple(x[:3]) for x in rows}
+    with (root/'oracle/visits.tsv').open() as f:
+        baseline=list(csv.reader(f,delimiter='\t'))
+    assert not absent&actual and optional<=actual
+    assert actual|absent=={tuple(x[:3]) for x in baseline},'case selection differs from pinned suites'
+    waived=absent|optional
+    for _,path,test in waived: required.pop((path,test),None)
+    baseline_sites=read_sites(root/'oracle/sites.tsv')
+    live_sites=read_sites(work/'sites.tsv')
+    expected={k:v for k,v in baseline_sites.items() if k not in waived}
+    observed={k:v for k,v in live_sites.items() if k not in waived}
+    for k in expected.keys()|observed.keys():
+        assert expected.get(k)==observed.get(k),('adapter calls changed',k,expected.get(k),observed.get(k))
     cases={}
     for row in coverage:
         if row['kind']=='test': assert row['status']!='complete'
@@ -118,8 +141,10 @@ def audit(work,root,coverage,result,delivery):
             continue
         matches=[x for x in rows if x[0]=='2d' and
                  (x[1]==path or (path in units and x[2].startswith(units[path])))]
+        matches=[x for x in matches if tuple(x[:3]) not in optional]
+        incomplete=sum(1 for g,p,t in waived if g=='2d' and p==path)
         cases[path]=len(matches)
-        assert len(matches)==int(re.search(r'All (\d+)',row['notes'])[1])>0,path
+        assert len(matches)+incomplete==int(re.search(r'All (\d+)',row['notes'])[1])>0,path
         named=re.search(r'through (g2_\w+)',row['notes'])
         relevant=exports('\n'.join((root/p).read_text() for p in row['k_paths'].split()))
         for _,_,name,hits in matches:
@@ -146,7 +171,43 @@ def audit(work,root,coverage,result,delivery):
         if children<=reachable: break
         reachable.update(children)
     allowed=constants | dedicated | (internal & reachable)
-    missing=exports(src)-direct-allowed
+    # Only paths whose entire baseline is unavailable can be absent.
+    unavailable={n for x in baseline if tuple(x[:3]) in waived for n in x[3].split(',')}
+    unavailable-={n for x in baseline if tuple(x[:3]) not in waived for n in x[3].split(',')}
+    unavailable-=direct|{'-'}
+    missing=exports(src)-direct-allowed-unavailable
     assert not missing,sorted(missing)
-    return dict(direct=sorted(direct),internal=sorted(internal-direct),constants=sorted(constants),
+    return dict(unavailable=sorted(unavailable),direct=sorted(direct),internal=sorted(internal-direct),constants=sorted(constants),
                 delivery=sorted(dedicated),cases=cases)
+
+def collect_sites(work,keys,visited):
+    """Resolve caller lines in the executed overlay to stable wrapper names."""
+    from bisect import bisect_right
+    modules={}
+    counts=defaultdict(Counter)
+    seen=defaultdict(set)
+    for p in (work/'sites').iterdir():
+        for row in p.read_text().splitlines():
+            exe,test,entry,file,line,n=row.split('\t')
+            if (exe,test) not in keys: continue
+            if file not in modules:
+                code=(work/'overlay/game/2d/src'/file).read_text()
+                modules[file]=[(i,m[1]) for i,s in enumerate(code.splitlines(),1)
+                               if (m:=re.search(r'\bfn (\w+)',s))]
+            functions=modules[file]
+            idx=bisect_right(functions,(int(line),'~'))-1
+            assert idx>=0,(file,line)
+            site=f'{file[:-3]}.{functions[idx][1]}/{entry[3:]}'
+            counts[keys[exe,test]][site]+=int(n)
+            seen[exe,test].add(entry)
+    for case in keys:
+        assert seen[case]==visited.get(case,set()),case
+    with (work/'sites.tsv').open('w') as f:
+        for case,sites in sorted(counts.items()):
+            print(*case,','.join(f'{name}={n}' for name,n in sorted(sites.items())),sep='\t',file=f)
+    return len({name for group in counts.values() for name in group})
+
+def read_sites(path):
+    import csv
+    with path.open() as f:
+        return {(group,file,test):calls for group,file,test,calls in csv.reader(f,delimiter='\t')}

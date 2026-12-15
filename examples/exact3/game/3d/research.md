@@ -1,11 +1,11 @@
-# Game 3D values and directional shadows
+# Game 3D values, lights and effects
 
 ## Scope
 
 The shared contract is a design for the whole crate. The implementation
-and test claims cover values and sun. The other owners can start
-from the checked layout and GROUPS.tsv. None of the 129 other paths earns
-credit from running the mixed overlay. The Rust implementation remains
+and test claims cover values, sun, clusters and parts of effects. The
+other owners can start from the checked layout and GROUPS.tsv. The
+mixed overlay does not establish coverage for the 101 other paths. The Rust implementation remains
 the shipping reference.
 
 The 91 fixed-integer records declare 502 fields. Their imported constructor
@@ -42,7 +42,7 @@ renderer. The replay and the integration cover different boundaries.
 The manifest in vendor/sources.sha256 pins unchanged copies. Providers
 are game asset, clips and its indexed module, core, render-core and GPU
 device, with the required files of game math, game data and base snapshot
-005. The build selects the original base UTF-8 functions, game data FNV,
+006. The build selects the original base UTF-8 functions, game data FNV,
 reader and writer primitives and the game math dot product. Their bodies
 are not reimplemented. No local substitute or platform transcendental
 function is used. The origin merge refreshed the available core modules.
@@ -117,11 +117,11 @@ text. Two warmups precede 11 pairs in alternating order. A repeated Rust
 path estimates machine noise. Fresh processes measure peak resident
 bytes with wait4. This is whole-process memory, including startup.
 
-On this shared arm64 machine the individual medians were 9.765 ms for
-Rust and 69.608 ms for K. The median of paired changes was +499.4%.
-The third and ninth sorted changes were +152.4% and +752.5%. The repeat
-control changed by −8.1%. Rust peaked at 2,129,920 bytes and K at
-2,113,536 bytes. The initial run, before the explicit validation barrier,
+On this shared arm64 machine the update 4 medians were 4.668 ms for
+Rust and 29.447 ms for K. The median of paired changes was +616.7%.
+The third and ninth sorted changes were +173.8% and +961.2%. The repeat
+control changed by −1.36%. Rust peaked at 2,113,536 bytes and K at
+2,097,152 bytes. The initial run, before the explicit validation barrier,
 also showed a slowdown, with equal 2 MiB peaks. Machine contention is
 large. The measurement covers shader preparation alone. It establishes
 neither parity nor a whole-frame cost.
@@ -176,12 +176,153 @@ wrong replacement in the final slot. A pair of weak late arrivals now
 distinguishes it. Isolated changes of the camera origin and exactly
 15 candidates exercise separate branches from resizing and overflow.
 
-The overlay replaces clusters.rs and lamps/illuminance.rs. The test
+The overlay replaces clusters.rs, lamps.rs and lamps/illuminance.rs. The test
 observer logs frame inputs, completed work counters and writes, plus
 the visible permutation for oversized light sets. A separate stock
 process replayed 3,524 frames and 403 selections. It agreed on all
 75,130 writes and 66,728,720 bytes. Of 41 development tests, 38
-actually invoked the grid. One rejection exercised only K values
-and two shader-error-bound cases used their own arithmetic. Those
-three do not establish any additional grid coverage. The camera and
-ordered-write experiment makes no claim on the remaining lamp owner.
+actually invoked the grid. One rejection now reaches the K lamp admission
+pass. The two independent slack tests exercise their own arithmetic
+and have separate differential vectors. Those three cases do not issue
+grid writes.
+
+The lamp oracle compiles the original private sync method with typed
+change and record collectors, retaining the actual Lamp, Spot, Owner,
+Draw and FramePosePair definitions. The 126 validation batches include
+signed zero, NaNs, the adjacent floats at a right angle and invalid
+values alongside a reversed cone. The ordered owner trace adds 16
+batches with shared key prefixes, generation changes, global and scoped
+rows, stable replacements and the 64-slot and quarter-live thresholds.
+The Rust overlay keeps opaque pose loans and the callback signatures.
+K stores the key bytes, manages the sorted row permutation and chooses
+which cache survives each publication.
+
+## Lamp callbacks
+
+The callbacks expose a second ownership boundary inside the 3D producer.
+A count and one ID per live view suffice to let K select, reuse and
+release grids. The adapter binds the opaque render-core cache loans by
+index. The admission owner publishes a relocation for each retained row
+before any key can move. Both lookup tables preserve insertion order.
+
+The harness compiles the original registration, placement, view lookup,
+forget, text and counter bodies against small collectors. It records
+the registered looks and fragment buffers, 64 perspective and orthographic
+placements, 11 view edits, eight counter deltas and eight text edits.
+The K report uses the published render-core projection. Shader edits
+use the game-data replace implementation. The adapter still dispatches
+typed registration requests, links borrowed pose pairs and binds the
+K-owned view slots to their grid storage.
+
+The two independent cluster slack tests do not enter the production
+renderer. The oracle observes the exact inputs to the tolerance and
+window expressions in addition to running all three tests unchanged.
+The positive corpus has 138 boundary and 45 envelope rows, with 21
+samples per row. The millimetre case stops before sampling. The short
+window fails at the first sample. Replay checks the 3,844 f32 results
+bit for bit and uses the original f64 bound rounded to f32 for the
+negative control. The gap to that control is larger than one ulp.
+
+The first independent frame sweep missed five mutations of the tile
+loan checks. The new tests isolate the live slot, physical row capacity,
+zero token, light capacity, pool end and valid empty key boundaries.
+
+## Browser frame transport
+
+The page example originally returns a pointer truncated to u32. The
+native oracle captures its Vec just before Box::leak. That preserves
+the exact two nested lengths without exposing a truncated native
+address. The first native probe compared all 116,055 bytes of two
+frames from the real room and five CPU loop totals. The recorded suite
+contributed another 147 encoded frames across nine sequences. The
+processor's original encoder and decoder remain available in the
+temporary device crate. Its Flat implementations only marshal typed
+data into device provider loans.
+
+Both game-data and GPU device use the prefix gd_. Five identifiers
+overlap. The join qualifies put, word, utf8, read and error in the
+generated device unit. The provider files remain byte-identical.
+The portable state machine publishes the size only on successful
+encoding. An undersized destination can be grown and retried with
+the same index. This tests byte order and caller-owned storage. Browser rendering
+and GPU performance are outside the measurement.
+
+## Point and spot timing
+
+The 141 independent inputs are prepacked once for both sides. The
+benchmark repeats that stream 1,024 times. Each pass checks all three
+output words after timing. A separate typed Rust path returns f32s.
+On compiler 9d7587d8, median Rust and K times were 1.300 and 2.525 ms.
+The paired median change was +68.6%. Repeating the Rust word output
+alone showed a +86.1% paired change. This is a noisy shared-machine
+baseline. Peak process RSS was 2,113,536 bytes on all three paths.
+
+The three-cascade benchmark on the same pin measured 1.234 ms for Rust
+and 2.014 ms for K. The paired change was +62.0% with +34.8% for the
+repeat Rust comparison. All three peak RSS readings were 2,097,152
+bytes. Neither workload isolates memory owned by the K implementation.
+The sun and cluster oracle directories contain all 11 timing pairs.
+
+## Glow tracks
+
+The core motion provider supplies the unsigned conversions, track
+fraction and interpolation. The join lifts the reachable functions
+from vendor/game/core/motion/sampling.lsrk without changing the source.
+Packing preserves the phase as a whole word and the high tick half.
+Samples include the first failure of each seeded test and interpolation
+between opposite maximum finite endpoints. The first slice leaves
+producer sync, registration and shader insertion in the Rust overlay.
+
+The next glow slice moves the owner bank and shader splice into K.
+One early Wasm join gave `[LSR0102] unknown K function base_find`.
+The provider list now includes base/006/text.lsrk, which also supplies
+ordered byte comparison. Core's gc_looks_deadline distinguishes an
+exact maximum tick from overflow. A separate Rust observer uses the
+pinned private methods, replacing the change iterator with one supplied
+owner and optional value. The 200 edits include colliding prefixes,
+reused entity indexes and final releases. K matched the checked hash of
+each entire 128-byte payload and the original 4,429 shader bytes.
+
+## Surface effects
+
+World atmosphere changes are coalesced at seal. A dropped non-owner
+cannot clear the current value. A per-view table combines finite growth
+deadlines and unbounded animated surfaces. An explicit presence bit
+preserves a finite zero. In the private-method observer a model supplies
+only its grow endpoint and animated flag. Actual ModelLook computation
+remains with the models group. The source methods supply selection,
+forgetting and maximum semantics. For splices, the stock text function
+receives a supplied payload index and small kept snippets containing
+each replacement anchor. End-to-end renderer checks use the real shaders.
+The K port uses gd_decimal with the unchanged base 006 number provider.
+
+The Rust FFI can present GrowTrack::new and end_tick at runtime. Neither
+is const-evaluable through an external function. The K interface is
+usable at runtime. Do not infer that the adapter accepts dependent
+code that builds these tracks in a Rust const context.
+
+## Pin and gate consistency
+
+A full run crossed a compiler switch. Comparing the receipts exposed two
+different compiler IDs in one otherwise successful run. Each owned
+child now has to name the root compiler and Exact3 revision. The parent
+hashes the raw child file and publishes the new receipts after the
+integration and binding checks succeed. On 9d7587d8 the joined run
+reached all nine glow cases in the applied renderer overlay and all 147
+directed edits across the four ledgers failed their comparisons.
+
+## Particle observer
+
+The Rust observer takes unchanged private source for validation, end
+ticks, sync, view removal, projection and payload production. It supplies
+single-owner change batches and substitutes numbered payload tokens.
+A separate real renderer run exercises multi-owner batches. For each
+update the observer keeps the token, key, pose ordering, particle count,
+both blend counts and the deadlines of five views. Invalid inputs use
+the category from the actual panic. Checks include rejected loop
+durations and rates before the loop fast path, very large finite spans,
+overflowing products, high tick halves, unknown owners and blend changes.
+The 40-word payload is compared byte for byte even when a field would
+cause validation to reject an upload. Placement uses two camera families.
+Only the original projection code chooses the visible corners in the
+reference. In K the unchanged render core projection handles each point.

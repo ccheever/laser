@@ -1,0 +1,157 @@
+// The solver keeps four natural-order rows. Normal stages follow slot
+// order. The last active slot repeats for a singleton and has no write.
+record P3PackLane:
+	row: P3Row
+	work: P3RowWork
+	index: u32
+	slot: u32
+	reach: GMV2
+	speed_a: GMV2
+	speed_b: GMV2
+
+record P3Packed:
+	l0: P3PackLane
+	l1: P3PackLane
+	l2: P3PackLane
+	l3: P3PackLane
+	len: u32
+	uniform: bool
+	full: bool
+	whole: bool
+	bounced: bool
+	closing: bool
+	may_bounce: bool
+	visits: u64
+
+record P3Anchors:
+	a: GMV3
+	b: GMV3
+	c: GMV3
+	d: GMV3
+
+fn p3_pack_anchor(p, centre: GMV3, q: GMQuat) -> GMV3:
+	return gm_q_rotate(q:, v: gm_v3_sub(a: p, b: centre))
+
+@export_abi
+pub fn p3_pack_anchors(p: P3Anchors, centre: GMV3, q: GMQuat) -> P3Anchors:
+	return P3Anchors(a: p3_pack_anchor(p: p.a, centre:, q:), b: p3_pack_anchor(p: p.b, centre:, q:), c: p3_pack_anchor(p: p.c, centre:, q:), d: p3_pack_anchor(p: p.d, centre:, q:))
+
+fn p3_pack_get(p: P3Packed, k: u32) -> P3PackLane:
+	if k==0: return p.l0
+	if k==1: return p.l1
+	if k==2: return p.l2
+	return p.l3
+
+fn p3_pack_put(edit p: P3Packed, k: u32, lane: P3PackLane) -> u32:
+	if k==0: p.l0=lane
+	else if k==1: p.l1=lane
+	else if k==2: p.l2=lane
+	else: p.l3=lane
+	return k+1
+
+fn p3_pack_l1(v: GMV3) -> f32:
+	return gm_abs(v.x)+gm_abs(v.y)+gm_abs(v.z)
+
+fn p3_pack_lane(lane: P3PackLane, prepare: bool, slop: f32) -> P3PackLane:
+	facets fuel
+	var result=lane
+	var row=lane.row
+	var w=lane.work
+	if prepare:
+		let ok=p3_row_refresh(row:, edit w:, slop:)
+	if not row.has_coeff:
+		row.coeff=PcSoftCoeffs(mass_scale: 1.0, impulse_scale: 0.0, bias_rate: 0.0)
+		row.has_coeff=true
+	// Only the initial refresh subtracts the rest length in the packed walk.
+	row.rest=0.0
+	var slots: u32=0
+	var id: u32=0
+	var reach=GMV2(x: 0.0, y: 0.0)
+	for s in 0..<4:
+		if s==0 or s<row.count: id=p3_row_id(order: w.order, i: s)
+		slots=slots|(id<<(8*s))
+		let p=p3_row_slot(w:, i: id)
+		reach.x=gm_max(a: reach.x, b: p3_pack_l1(p.a))
+		reach.y=gm_max(a: reach.y, b: p3_pack_l1(p.b))
+	result.work=w
+	result.row=row
+	result.slot=slots
+	result.reach=reach
+	return result
+
+@export_abi
+fn p3_pack_full(input: P3Packed) -> bool:
+	facets fuel
+	if input.len!=4: return false
+	for k in 0..<4:
+		let lane=p3_pack_get(p: input, k:)
+		if lane.row.count!=4 or lane.work.order!=input.l0.work.order: return false
+	return true
+
+@export_abi
+pub fn p3_pack_fill(input: P3Packed, prepare: bool, slop: f32) -> P3Packed:
+	facets fuel
+	var p=input
+	p.full=p3_pack_full(input)
+	p.uniform=true
+	p.whole=p.full
+	p.bounced=false
+	p.closing=false
+	p.may_bounce=false
+	p.visits=0
+	if prepare and not p.full: return p
+	for k in 0..<4:
+		var lane=input.l0
+		if k<input.len: lane=p3_pack_get(p: input, k:)
+		if lane.work.order!=input.l0.work.order: p.uniform=false
+		if lane.row.mu==0.0 or lane.row.swept: p.whole=false
+		var stored=p3_pack_lane(lane:, prepare:, slop:)
+		if k>=input.len:
+			var row=stored.row
+			row.count=0
+			stored.row=row
+		let next=p3_pack_put(edit p:, k:, lane: stored)
+	return p
+
+@export_abi
+pub fn p3_pack_loaded(lane: P3PackLane) -> bool:
+	return p3_row_loaded(row: lane.row, w: lane.work)
+
+@export_abi
+pub fn p3_pack_pushes(p: P3Packed) -> u32:
+	facets fuel
+	var mask: u32=0
+	for k in 0..<p.len:
+		let lane=p3_pack_get(p:, k:)
+		for i in 0..<lane.row.count:
+			if p3_row_slot(w: lane.work, i:).j>0.0:
+				mask=mask|(1<<k)
+				break
+	return mask
+
+// Project the compact representation into the caller's fixed mask tables.
+record P3PackMasks:
+	stage0: u32
+	stage1: u32
+	same0: u32
+	same1: u32
+	has0: u32
+	has1: u32
+	has2: u32
+	has3: u32
+	swept: u32
+	rough: u32
+
+@export_abi
+pub fn p3_pack_masks(lane: P3PackLane) -> P3PackMasks:
+	let n=lane.row.count
+	return P3PackMasks(stage0: pc_mask(n>0), stage1: pc_mask(n>2), same0: pc_mask(n==1), same1: pc_mask(n==3), has0: pc_mask(n>0), has1: pc_mask(n>1), has2: pc_mask(n>2), has3: pc_mask(n>3), swept: pc_mask(lane.row.swept), rough: pc_mask(lane.row.mu!=0.0))
+
+@export_abi
+pub fn p3_pack_whole(input: P3Packed) -> bool:
+	facets fuel
+	if not p3_pack_full(input): return false
+	for k in 0..<4:
+		let row=p3_pack_get(p: input, k:).row
+		if row.swept or row.mu==0.0: return false
+	return true

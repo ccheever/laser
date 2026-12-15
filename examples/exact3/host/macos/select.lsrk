@@ -1,0 +1,67 @@
+@export_abi
+pub fn mac_segments(tabs, radio: bool) -> bool:
+	facets no_gc
+	return tabs or radio
+
+@export_abi
+pub fn mac_faces(families: bool, weights: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if families or weights.len==0: return true
+	for i in 0..<weights.len:
+		if weights[i]%100!=0: return true
+	return false
+
+@export_abi
+pub fn mac_menu_rows(native, context, status, dialogs: bool) -> bool:
+	facets no_gc
+	return native and (context or (status and dialogs))
+
+@export_abi
+pub fn mac_worker(enabled, release, scroll, no_std, lists, workspace: bool) -> bool:
+	facets no_gc
+	return enabled and release and scroll and not no_std and (lists or workspace)
+
+@export_abi
+pub fn mac_target(intel, swift: bool, minimum: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not swift:
+		if intel: return mac_append(edit dst:,n:0,value:b"x86_64-apple-darwin")
+		return mac_append(edit dst:,n:0,value:b"aarch64-apple-darwin")
+	if base_validate(minimum)!=as_u64(minimum.len): return 0xffffffffffffffff
+	var n: u64=0
+	if intel:
+		n=mac_append(edit dst:,n:,value:b"x86_64-apple-macos")
+	else:
+		n=mac_append(edit dst:,n:,value:b"arm64-apple-macos")
+	return mac_append(edit dst:,n:,value:minimum)
+
+// Saturating Rust f64 -> u32 followed by clamp(100,900). Only positive
+// finite inputs between the limits require significand extraction.
+fn mac_weight(bits: u64) -> u32:
+	facets no_gc
+	if bits>0x7ff0000000000000 or bits<0x4059000000000000: return 100
+	if bits>=0x408c200000000000: return 900
+	let mantissa=(bits&0xfffffffffffff)|0x10000000000000
+	return as_u32(mantissa>>(1075-(bits>>52)))
+
+@export_abi
+pub fn mac_font_weights(dynamic: bool, choices: Slice[u64], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if dynamic: return 0
+	if dst.len<9: return 10
+	dst[0]=400
+	dst[1]=700
+	var n: u32=2
+	for i in 0..<choices.len:
+		let weight=mac_weight(choices[i])
+		var j: u32=0
+		while j<n and dst[j]<weight: j+=1
+		if j==n or dst[j]!=weight:
+			if n==9: return 0
+			var end=n
+			while end>j:
+				dst[end]=dst[end-1]
+				end-=1
+			dst[j]=weight
+			n+=1
+	return n

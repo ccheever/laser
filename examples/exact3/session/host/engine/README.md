@@ -48,10 +48,10 @@ launch snapshots, paths and construction of typed requests and responses. See re
 for remaining policy. No shipping Rust has been removed.
 
 Scaffolding includes 62 Rust oracle and trace lines, 102 generated-input
-lines, 67 probe lines, 32 benchmark lines, 347 Python runner, observation
+lines, 67 probe lines, 32 benchmark lines, 373 Python runner, base check, observation
 and trace lines, 22 replay lines, 11 Wasm driver lines, 1,191 adapter
-lines including the installer and 267 private K test lines.
-The optional combined runner adds 83 Python lines.
+lines including the installer and 313 private K test lines.
+The optional combined runner adds 100 Python lines.
 
 The immutable launch capture stores contract bytes in the first entry,
 then path and content spans for each design. K decides which existing
@@ -69,7 +69,8 @@ API into one scratch workspace. The runner gives each static library a
 distinct symbol prefix because they share vendored routines. It reruns
 the three Cargo suites and records the counts and K source digests in
 $CARGO_TARGET_DIR/session-pair/paired.json. The committed snapshot is
-oracle/paired.json. The two per-crate checks remain independent.
+oracle/paired.json. The paired installer restores the reference sources
+and removes temporary build scripts on exit, including on failure.
 
 ## File effects and tests
 
@@ -114,3 +115,8 @@ with each binding separately returning early. The test or its output
 comparison must fail. The runner refuses a compile failure in place of
 a skipped call. The extra probe runs against both installations and
 compares their output byte for byte. See research.md for its scope.
+
+The build verifies every vendor/base file against the newest published
+base snapshot in this checkout, currently 006. An edited, stale, extra
+or missing file fails the check. See AUDIT-RESPONSE.md for the directed
+regressions and seed 237 replay.

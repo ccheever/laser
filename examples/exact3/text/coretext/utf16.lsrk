@@ -1,0 +1,80 @@
+// Unit slots hold one zero-extended UTF-16 code unit each. The high
+// result word counts offset slots (including the sentinel), low counts
+// units. All ones refuses invalid input or insufficient borrowed space.
+@export_abi
+pub fn ct_fill(s: Slice[u8], edit units: Slice[u32], edit offsets: Slice[u32]) -> u64:
+	facets fuel
+	var at: u32=0
+	var n: u32=0
+	var mapped=false
+	while at<s.len:
+		let next=base_scalar(s:, at:)
+		let cp=as_u32(next)
+		if cp==0xffffffff: return 0xffffffffffffffff
+		if cp>=128: mapped=true
+		n=n+1
+		if cp>65535: n=n+1
+		at=as_u32(next>>32)
+	if n>units.len or (mapped and n>=offsets.len): return 0xffffffffffffffff
+	if not mapped:
+		for i in 0..<s.len: units[i]=as_u32(s[i])
+		return as_u64(n)
+	at=0
+	var cursor: u32=0
+	while at<s.len:
+		let next=base_scalar(s:, at:)
+		let cp=as_u32(next)
+		offsets[cursor]=at
+		if cp>65535:
+			units[cursor]=0xd800+((cp-65536)>>10)
+			cursor=cursor+1
+			offsets[cursor]=at
+			units[cursor]=0xdc00+(cp&1023)
+		else:
+			units[cursor]=cp
+		cursor=cursor+1
+		at=as_u32(next>>32)
+	offsets[n]=s.len
+	return (as_u64(n+1)<<32)|as_u64(n)
+
+@export_abi
+pub fn ct_byte(offsets: Slice[u32], count: u32, index: i64) -> u32:
+	var i: u32=0
+	if index>0:
+		i=count
+		if as_u64(index)<as_u64(count): i=as_u32(index)
+	if offsets.len==0: return i
+	return offsets[i]
+
+// The end marker participates in partition_point. A byte past the end
+// returns count+1 for a mapped string and count for ASCII.
+@export_abi
+pub fn ct_unit(offsets: Slice[u32], count: u32, pos: u64) -> u32:
+	facets fuel
+	if offsets.len==0:
+		if pos>=as_u64(count): return count
+		return as_u32(pos)
+	var lo: u32=0
+	var hi=offsets.len
+	while lo<hi:
+		let mid=lo+((hi-lo)/2)
+		if as_u64(offsets[mid])<pos: lo=mid+1
+		else: hi=mid
+	return lo
+
+// Strict comparison for a borrowed window. A stale offset is a miss.
+fn ct_equal_at(s: Slice[u8], at: u32, other: Slice[u8]) -> bool:
+	facets fuel
+	if at>s.len or other.len>s.len-at: return false
+	for i in 0..<other.len:
+		if s[at+i]!=other[i]: return false
+	return true
+
+// CFIndex is signed on the Apple target. Nonnegative operands fit a
+// widened unsigned sum. The reference saturates at isize::MAX.
+@export_abi
+pub fn ct_cf_range(start, length, units: i64, point: bool) -> bool:
+	if start<0 or length<0 or units<0: return false
+	if point: return start<units
+	if as_u64(units)==0x7fffffffffffffff: return true
+	return as_u64(start)+as_u64(length)<=as_u64(units)

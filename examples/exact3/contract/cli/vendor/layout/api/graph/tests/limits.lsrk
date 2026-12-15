@@ -1,0 +1,37 @@
+pub fn test_la_graph_records_slot_limit() -> bool:
+	facets fuel
+	var flags: FixedArray[u64, 6]=fixed_new()
+	if la_graph_flags(edit flags: flags.as_mut_slice(), op: 0, key: 0, generation: 0, slot: 128, value: false)!=0: return false
+	if la_graph_flags(edit flags: flags.as_mut_slice(), op: 1, key: 0, generation: 9, slot: 3, value: true)!=1: return false
+	if la_graph_flags(edit flags: flags.as_mut_slice(), op: 0, key: 0, generation: 9, slot: 3, value: false)!=3: return false
+	if la_graph_flags(edit flags: flags.as_mut_slice(), op: 0, key: 0, generation: 8, slot: 4, value: false)!=0: return false
+	if la_graph_flags(edit flags: flags.as_mut_slice(), op: 0, key: 0, generation: 9, slot: 4, value: false)!=4: return false
+	if la_graph_flags(edit flags: flags.as_mut_slice(), op: 1, key: 0, generation: 8, slot: 127, value: false)!=4: return false
+	if la_graph_flags(edit flags: flags.as_mut_slice(), op: 1, key: 0, generation: 8, slot: 128, value: false)!=5: return false
+	if la_graph_flags(edit flags: flags.as_mut_slice(), op: 4, key: 0, generation: 9, slot: 255, value: false)!=3: return false
+	if la_graph_flags(edit flags: flags.as_mut_slice(), op: 5, key: 0, generation: 9, slot: 7, value: false)!=1: return false
+	return la_graph_flags(edit flags: flags.as_mut_slice(), op: 0, key: 0, generation: 9, slot: 3, value: false)==1
+
+pub fn test_la_graph_payload_span() -> bool:
+	let end: u64=4294967295
+	let past: u64=4294967296
+	if la_graph_payload_status(scroll: true, baseline: true, height: -1, children: past, positioned: past)!=2: return false
+	if la_graph_payload_status(scroll: true, baseline: false, height: -1, children: past, positioned: past)!=3: return false
+	if la_graph_payload_status(scroll: false, baseline: true, height: -1, children: end, positioned: past)!=4: return false
+	if la_graph_payload_status(scroll: true, baseline: true, height: 0, children: end, positioned: end)!=1: return false
+	var fifo: FixedArray[u64, 2]=fixed_new()
+	if la_graph_queue(edit fifo: fifo.as_mut_slice(), op: 6, a: past, b: 0, c: 0)!=0: return false
+	return la_graph_queue(edit fifo: fifo.as_mut_slice(), op: 6, a: 1, b: 0, c: 0)==1
+
+pub fn test_la_graph_payload_index() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var dst: FixedArray[u64, 1]=fixed_new()
+	var src: FixedArray[u64, 4]=fixed_new()
+	let _=la_graph_allocate(edit slots: slots.as_mut_slice())
+	rows[4]=1
+	src[3]=4294967296
+	if not la_graph_previous(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), src: src.as_slice(), edit dst: dst.as_mut_slice()): return false
+	src[1]=4294967296
+	return not la_graph_previous(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), src: src.as_slice(), edit dst: dst.as_mut_slice())

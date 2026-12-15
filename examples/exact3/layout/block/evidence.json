@@ -1,12 +1,80 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "inputs_sha256": "37d32c0fded79dd750ed863bb323f0e6b304c3a4e4ad982375e48e1a36e8ddb9",
-  "scope": "bands.rs, margin_trim.rs, logical.rs and geometry.rs",
+  "inputs_sha256": "f0a6dd5c6d2e20987929c8d5b474689f73cbe7f093efadb27b1c11842ada65f3",
+  "scope": {
+    "bands": [
+      "bands/edges.lsrk",
+      "bands/project.lsrk",
+      "bands/tree.lsrk",
+      "bands/index.lsrk"
+    ],
+    "geometry": [
+      "geometry/logical.lsrk",
+      "geometry/geometry.lsrk",
+      "geometry/resolution.lsrk",
+      "geometry/metrics.lsrk",
+      "geometry/style_input.lsrk",
+      "geometry/trim.lsrk",
+      "geometry/vertical.lsrk",
+      "geometry/intrinsics.lsrk",
+      "geometry/empty.lsrk"
+    ],
+    "flow": [
+      "flow/align.lsrk",
+      "flow/turn.lsrk",
+      "flow/child.lsrk",
+      "flow/answer.lsrk",
+      "flow/relative.lsrk"
+    ],
+    "position": [
+      "position/positioned.lsrk",
+      "position/position.lsrk",
+      "position/wire.lsrk"
+    ],
+    "shaping": [
+      "shaping/cache.lsrk",
+      "shaping/shaper.lsrk",
+      "shaping/glyphs.lsrk",
+      "shaping/index.lsrk"
+    ],
+    "lines": [
+      "lines/placement.lsrk",
+      "lines/columns.lsrk",
+      "lines/pending.lsrk",
+      "lines/output.lsrk",
+      "lines/wire.lsrk"
+    ],
+    "inline": [
+      "inline/lookahead.lsrk",
+      "inline/paragraph.lsrk",
+      "inline/pass.lsrk",
+      "inline/wire.lsrk"
+    ],
+    "alignment": [
+      "alignment/alignment.lsrk",
+      "alignment/scroll.lsrk",
+      "alignment/wire.lsrk"
+    ],
+    "reuse": [
+      "reuse/resume.lsrk",
+      "reuse/simple.lsrk",
+      "reuse/patch.lsrk",
+      "reuse/wire.lsrk",
+      "reuse/absolute.lsrk"
+    ]
+  },
   "group_evidence": {
-    "geometry": "geometry/evidence.json"
+    "geometry": "geometry/evidence.json",
+    "flow": "flow/evidence.json",
+    "position": "position/evidence.json",
+    "shaping": "shaping/evidence.json",
+    "lines": "lines/evidence.json",
+    "inline": "inline/evidence.json",
+    "alignment": "alignment/evidence.json",
+    "reuse": "reuse/evidence.json"
   },
   "supplemental_vertical": {
     "counts": {
@@ -22,44 +90,44 @@
     "feature_suite_calls": {
       "ratio_sizing": {
         "a_saturated_maximum_still_wraps_columns": {
-          "dimensions": 22,
-          "geometry": 44,
+          "dimensions": 16,
+          "geometry": 34,
           "metrics": 6
         },
         "block_ratio_contribution_grows_to_min_content_once": {
-          "dimensions": 98,
-          "geometry": 273,
+          "dimensions": 100,
+          "geometry": 189,
           "intrinsics": 2,
           "metrics": 14
         },
         "equal_ratio_stretch_resolves_percentages_with_a_definite_single_line": {
-          "dimensions": 120,
-          "geometry": 290,
+          "dimensions": 131,
+          "geometry": 105,
           "metrics": 15
         },
         "nested_flex_resolves_its_inline_ratio_floor_before_layout": {
-          "dimensions": 8,
-          "geometry": 8,
+          "dimensions": 7,
+          "geometry": 7,
           "metrics": 3
         },
         "ratio_cross_caps_distinguish_rows_columns_and_orthogonal_items": {
-          "dimensions": 47,
-          "geometry": 103,
+          "dimensions": 51,
+          "geometry": 46,
           "intrinsics": 1,
           "metrics": 8
         }
       },
       "length_math": {
         "length_math::comparison_length_edits_equal_fresh_in_block_flex_and_grid": {
-          "dimensions": 198,
+          "dimensions": 324,
           "empty": 24,
-          "geometry": 180,
+          "geometry": 72,
           "metrics": 54
         },
         "length_math::generated_comparison_edits_equal_fresh_and_cross_the_bound": {
-          "dimensions": 687,
+          "dimensions": 1149,
           "empty": 117,
-          "geometry": 634,
+          "geometry": 238,
           "metrics": 185
         }
       },
@@ -68,8 +136,8 @@
           "trim": 9
         },
         "margin_trim::trimmed_block_edges_match_on_cold_and_resumed_layout": {
-          "dimensions": 430,
-          "geometry": 922,
+          "dimensions": 441,
+          "geometry": 270,
           "metrics": 54,
           "trim": 2
         }
@@ -141,7 +209,14 @@
     "(cd \"$TMPDIR/schema\" && laser test check.lsrk --json)",
     "(cd \"$TMPDIR/schema\" && laser build check.lsrk --target=wasm32 --release --lean -o $TMPDIR/schema/check.wasm --json)",
     "node oracle/schema.mjs $TMPDIR/schema/check.wasm",
-    "(cd \"geometry\" && ./check.sh)",
+    "(cd \"$TMPDIR/tmpca6dqd6v/block/geometry\" && ./check.sh)",
+    "(cd \"$TMPDIR/tmp301jseru/block/flow\" && ./check.sh)",
+    "(cd \"$TMPDIR/tmpx25vqxma/block/position\" && ./check.sh)",
+    "(cd \"$TMPDIR/tmp2r453nxk/block/shaping\" && ./check.sh)",
+    "(cd \"$TMPDIR/tmph1z9yyld/block/lines\" && ./check.sh)",
+    "(cd \"$TMPDIR/tmpzg_hgtui/block/inline\" && ./check.sh)",
+    "(cd \"$TMPDIR/tmpw1sahnzm/block/alignment\" && ./check.sh)",
+    "(cd \"$TMPDIR/tmp1hc_yqc9/block/reuse\" && ./check.sh)",
     "laser build $TMPDIR/combined.lsrk --release --lean --owner LbBands --emit-abi $TMPDIR/combined --static-lib $TMPDIR/libcombined.a --json",
     "laser verify $TMPDIR/library.lsrk --target=native64 --lean --json",
     "laser verify $TMPDIR/library.lsrk --target=wasm32 --lean --json",
@@ -191,23 +266,90 @@
     "node oracle/wasm.mjs $TMPDIR/changed.wasm $TMPDIR/extra.bin $TMPDIR/stock.bin",
     "laser build $TMPDIR/changed.lsrk --target=wasm32 --release --lean -o $TMPDIR/changed.wasm --json",
     "node oracle/wasm.mjs $TMPDIR/changed.wasm $TMPDIR/extra.bin $TMPDIR/stock.bin",
-    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/e76f56fe5961a653",
+    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/75c4aa75d9526f59",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-columns --no-fail-fast -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-flex --no-fail-fast -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib lb_extra_vertical -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test ratio_sizing -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test features length_math:: -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test features margin_trim:: -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-columns --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-flex --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib lb_extra_vertical -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test ratio_sizing -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test features length_math:: -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test features margin_trim:: -- --nocapture --test-threads=1)",
     "rustc --version",
     "python3 oracle/workspace.py reference",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --lib lb_adapter_routes -- --nocapture --test-threads=1)",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/e76f56fe5961a653/liblb_native.rlib -L dependency=$TMPDIR/owner/e76f56fe5961a653\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib lb_adapter_routes -- --nocapture --test-threads=1)"
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/75c4aa75d9526f59/liblb_native.rlib -L dependency=$TMPDIR/owner/75c4aa75d9526f59\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib lb_adapter_routes -- --nocapture --test-threads=1)"
   ],
   "rung1": {
+    "base": {
+      "vendor/base/006/libm/cube.lsrk": {
+        "matches": [
+          "005",
+          "006"
+        ],
+        "sha256": "b0dcd6984cf9c8d6a96d9b22198a676ba76404f12b74de3ed4a693b36986693c"
+      },
+      "vendor/base/006/libm/fused.lsrk": {
+        "matches": [
+          "005",
+          "006"
+        ],
+        "sha256": "ac45d59cd5a49d1d02407f7f9c7d0b43be79c4203c8a1d91100c59a6c2f335de"
+      },
+      "vendor/base/006/libm/integral.lsrk": {
+        "matches": [
+          "005",
+          "006"
+        ],
+        "sha256": "7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa"
+      },
+      "vendor/base/006/libm/libm-LICENSE.txt": {
+        "matches": [
+          "005",
+          "006"
+        ],
+        "sha256": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7"
+      },
+      "vendor/base/006/libm/power.lsrk": {
+        "matches": [
+          "005",
+          "006"
+        ],
+        "sha256": "7e96842d2aa9c56f4d76c47fcfb5cfa3dd773a37283bebbd60345f846441af41"
+      },
+      "vendor/base/006/libm/remainder.lsrk": {
+        "matches": [
+          "005",
+          "006"
+        ],
+        "sha256": "ca7e19ee403f832959c0e69dd432005350dd345b96b8745080f66a9565c45e6f"
+      },
+      "vendor/base/006/libm/selection.lsrk": {
+        "matches": [
+          "005",
+          "006"
+        ],
+        "sha256": "21a0ae04f7717453bbeda9fcfb419152a50a994d80298061fd8445eb15e43b72"
+      },
+      "vendor/base/006/table.lsrk": {
+        "matches": [
+          "003",
+          "004",
+          "005",
+          "006"
+        ],
+        "sha256": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa"
+      },
+      "vendor/base/006/text.lsrk": {
+        "matches": [
+          "005",
+          "006"
+        ],
+        "sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+      }
+    },
     "native_owner": {
       "module": "library",
       "owner": "LbBands",
@@ -266,26 +408,84 @@
           "geometry/vertical.lsrk",
           "geometry/intrinsics.lsrk",
           "geometry/empty.lsrk"
+        ],
+        "flow": [
+          "flow/align.lsrk",
+          "flow/turn.lsrk",
+          "flow/child.lsrk",
+          "flow/answer.lsrk",
+          "flow/relative.lsrk"
+        ],
+        "position": [
+          "position/positioned.lsrk",
+          "position/position.lsrk",
+          "position/wire.lsrk"
+        ],
+        "shaping": [
+          "shaping/cache.lsrk",
+          "shaping/shaper.lsrk",
+          "shaping/glyphs.lsrk",
+          "shaping/index.lsrk"
+        ],
+        "lines": [
+          "lines/placement.lsrk",
+          "lines/columns.lsrk",
+          "lines/pending.lsrk",
+          "lines/output.lsrk",
+          "lines/wire.lsrk"
+        ],
+        "inline": [
+          "inline/lookahead.lsrk",
+          "inline/paragraph.lsrk",
+          "inline/pass.lsrk",
+          "inline/wire.lsrk"
+        ],
+        "alignment": [
+          "alignment/alignment.lsrk",
+          "alignment/scroll.lsrk",
+          "alignment/wire.lsrk"
+        ],
+        "reuse": [
+          "reuse/resume.lsrk",
+          "reuse/simple.lsrk",
+          "reuse/patch.lsrk",
+          "reuse/wire.lsrk",
+          "reuse/absolute.lsrk"
         ]
       },
       "group_checks": [
-        "geometry"
+        "geometry",
+        "flow",
+        "position",
+        "shaping",
+        "lines",
+        "inline",
+        "alignment",
+        "reuse"
       ],
       "group_report_sha256": {
-        "geometry": "dc38e33df7cdbede6c6c2b215426d459ef71b6fbea13ccf58e58ac5ea7aeafe6"
+        "geometry": "930d57b4a5862702ae26f45b995e6dfc58d0192c4f6bbae6243be5e6197fa854",
+        "flow": "1e3f561cdd18e6b78a48a78d42f21ac5ade51c8f71978df7b9d02c726bbdb458",
+        "position": "104f33ab6dddb195d0694eae5c19d96f21c83411a0c170e84ab66b50726e7d3b",
+        "shaping": "2c7bd9cbcc6630918328d66f2cae1453d83f0f9acf1a489c26e20c6f820cd294",
+        "lines": "bf90750cf63b8d2f98696070eb69aef62718fc618e9aaf8abc433529dad9eff2",
+        "inline": "fda286b68e6bca06ce3659ef8c5c516797d31ddbd8ebbb38fb03436dc202c330",
+        "alignment": "ce6be53e66d659c443b12295f78818e030111feb544ba52b3c2ad7e762480f94",
+        "reuse": "d834135d66fc79e90c143469604bc7ea1b3a3d81e991b1e20ec9616b1f262d72"
       },
       "sources": [
         "vendor/layout/api/shared.lsrk",
         "vendor/layout/unit/types.lsrk",
         "vendor/layout/unit/lib.lsrk",
         "vendor/layout/unit/distribution.lsrk",
-        "vendor/base/002/table.lsrk",
-        "vendor/base/003/text.lsrk",
-        "vendor/base/005/libm/selection.lsrk",
-        "vendor/base/005/libm/integral.lsrk",
-        "vendor/base/005/libm/fused.lsrk",
-        "vendor/base/005/libm/cube.lsrk",
-        "vendor/base/005/libm/power.lsrk",
+        "vendor/base/006/table.lsrk",
+        "vendor/base/006/text.lsrk",
+        "vendor/base/006/libm/remainder.lsrk",
+        "vendor/base/006/libm/selection.lsrk",
+        "vendor/base/006/libm/integral.lsrk",
+        "vendor/base/006/libm/fused.lsrk",
+        "vendor/base/006/libm/cube.lsrk",
+        "vendor/base/006/libm/power.lsrk",
         "vendor/layout/api/core/budget.lsrk",
         "vendor/layout/api/core/ratio.lsrk",
         "vendor/layout/api/core/types.lsrk",
@@ -355,6 +555,7 @@
         "vendor/layout/api/observe/unfinished.lsrk",
         "vendor/layout/api/observe/observe.lsrk",
         "vendor/layout/api/observe/summary.lsrk",
+        "vendor/layout/api/observe/index.lsrk",
         "vendor/layout/api/observe/children.lsrk",
         "vendor/layout/api/observe/compare.lsrk",
         "vendor/layout/api/observe/state.lsrk",
@@ -383,6 +584,10 @@
         "vendor/layout/api/projection.lsrk",
         "vendor/layout/api/boundary.lsrk",
         "vendor/layout/api/observation.lsrk",
+        "vendor/layout/api/work.lsrk",
+        "vendor/layout/api/journal.lsrk",
+        "vendor/layout/api/roots.lsrk",
+        "vendor/layout/api/shaping.lsrk",
         "vendor/text/tables/gen_lb.lsrk",
         "vendor/text/tables/gen_bidi.lsrk",
         "vendor/text/tables/gen_grapheme.lsrk",
@@ -416,6 +621,17 @@
         "vendor/text/engine/itemize/shaping.lsrk",
         "vendor/text/engine/prepare/prepared.lsrk",
         "vendor/text/engine/prepare/prepare.lsrk",
+        "vendor/text/engine/selection/lines.lsrk",
+        "vendor/text/engine/selection/balance.lsrk",
+        "vendor/text/engine/selection/hyphen.lsrk",
+        "vendor/text/engine/paint/pieces.lsrk",
+        "vendor/text/engine/paint/alignment.lsrk",
+        "vendor/text/engine/paint/paint.lsrk",
+        "vendor/text/engine/paint/ends.lsrk",
+        "vendor/text/engine/paint/fast.lsrk",
+        "vendor/text/engine/walk/walk.lsrk",
+        "vendor/text/engine/edit/source.lsrk",
+        "vendor/text/engine/edit/edit.lsrk",
         "shared.lsrk",
         "bands/edges.lsrk",
         "bands/project.lsrk",
@@ -430,6 +646,35 @@
         "geometry/vertical.lsrk",
         "geometry/intrinsics.lsrk",
         "geometry/empty.lsrk",
+        "flow/align.lsrk",
+        "flow/turn.lsrk",
+        "flow/child.lsrk",
+        "flow/answer.lsrk",
+        "flow/relative.lsrk",
+        "position/positioned.lsrk",
+        "position/position.lsrk",
+        "position/wire.lsrk",
+        "shaping/cache.lsrk",
+        "shaping/shaper.lsrk",
+        "shaping/glyphs.lsrk",
+        "shaping/index.lsrk",
+        "lines/placement.lsrk",
+        "lines/columns.lsrk",
+        "lines/pending.lsrk",
+        "lines/output.lsrk",
+        "lines/wire.lsrk",
+        "inline/lookahead.lsrk",
+        "inline/paragraph.lsrk",
+        "inline/pass.lsrk",
+        "inline/wire.lsrk",
+        "alignment/alignment.lsrk",
+        "alignment/scroll.lsrk",
+        "alignment/wire.lsrk",
+        "reuse/resume.lsrk",
+        "reuse/simple.lsrk",
+        "reuse/patch.lsrk",
+        "reuse/wire.lsrk",
+        "reuse/absolute.lsrk",
         "geometry/oracle/wire.lsrk",
         "geometry/oracle/sizing.lsrk",
         "geometry/oracle/values.lsrk",
@@ -437,29 +682,36 @@
       ],
       "coverage": {
         "inputs": [
-          "coverage.csv"
+          "coverage.csv",
+          "flow/coverage.csv",
+          "position/coverage.csv",
+          "shaping/coverage.csv",
+          "lines/coverage.csv",
+          "inline/coverage.csv",
+          "alignment/coverage.csv",
+          "reuse/coverage.csv"
         ],
         "reported": {
           "0 untouched": {
-            "files": 59,
-            "lines": 24541
+            "files": 29,
+            "lines": 8553
           },
           "3 complete": {
-            "files": 4,
-            "lines": 1446
+            "files": 16,
+            "lines": 8590
           },
           "3 replayed": {
-            "files": 3,
-            "lines": 532
+            "files": 21,
+            "lines": 9376
           }
         }
       },
-      "sha256": "e143f9b52e728c83dc88035e4e62b8091479aee57446f430017bf1c183f7d45a",
+      "sha256": "c3999656515cb1ba40be8f635f3eabb615a70f713e807e84e6d515efe848afd0",
       "lean_ir": {
-        "approved": 8332,
-        "total": 14216
+        "approved": 11375,
+        "total": 19784
       },
-      "checks_emitted": 5824
+      "checks_emitted": 8323
     },
     "native64": {
       "approved": 116,

@@ -1,6 +1,6 @@
 {
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "bash check.sh",
@@ -14,25 +14,25 @@
       "targets_verified": 2,
       "verified_port": {
         "native64": {
-          "approved": 793,
-          "total": 1467,
-          "residual": 674
+          "approved": 797,
+          "total": 1480,
+          "residual": 683
         },
         "wasm32": {
-          "approved": 793,
-          "total": 1467,
-          "residual": 674
+          "approved": 797,
+          "total": 1480,
+          "residual": 683
         }
       },
       "native_port": {
-        "approved": 793,
-        "total": 1467,
-        "residual": 674
+        "approved": 797,
+        "total": 1480,
+        "residual": 683
       },
       "wasm_replay": {
-        "approved": 1045,
-        "total": 1721,
-        "residual": 676
+        "approved": 1067,
+        "total": 1752,
+        "residual": 685
       }
     },
     "2": {
@@ -60,21 +60,31 @@
         "failed": 0,
         "failures": []
       },
-      "vectors": 141,
-      "passed": 159,
+      "vectors": 151,
+      "passed": 169,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm_passed": 159,
+      "wasm_passed": 169,
       "additional_native": [
+        "piece-table adapter calls matched the reference and crossed the K ABI",
+        "1000000 generated is_counted comparisons matched",
+        "1000000 generated source_lines comparisons matched",
+        "1000000 generated ceiling comparisons matched",
+        "1000000 generated validate comparisons matched",
+        "1000000 generated ceilings comparisons matched",
+        "1000000 generated transition comparisons matched",
+        "1000000 generated revision_transition comparisons matched",
+        "1000000 generated revision_transition_retiring comparisons matched",
+        "1000000 generated source_owner comparisons matched",
         "5000 source counts matched",
         "419 ceiling maps or exact errors, 3 single rows and 400 transitions matched",
         "602 revisions matched failures, checked limits and 4816 owners",
         "1000 classifications matched"
       ],
-      "refused": 19,
+      "refused": 20,
       "mutations": [
         "extension",
         "lexical",
@@ -94,7 +104,8 @@
         "framing",
         "scale",
         "rounding",
-        "array"
+        "array",
+        "fold_base_gt"
       ]
     },
     "3": {

@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
   "rungs": {
     "1": [
       {
@@ -31,8 +31,8 @@
         "command": "$LASER verify trace.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 436,
-        "lean_residual": 445
+        "lean_approved": 615,
+        "lean_residual": 614
       },
       {
         "command": "$LASER build idx.lsrk --release --lean --owner CpSizeIndex --emit-abi abi --static-lib abi/libcpindex.a",
@@ -40,7 +40,26 @@
         "exit": 0
       },
       {
+        "command": "$LASER build trace.lsrk --release --lean --target=wasm32 -o trace.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 615,
+        "lean_residual": 614
+      },
+      {
         "command": "$LASER build session.lsrk --release --lean --owner CpSession --symbol-prefix cps_ --emit-abi session_abi --static-lib session_abi/libsession.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build regions.lsrk --release --lean --symbol-prefix cpr_ --emit-abi regions_abi --static-lib regions_abi/libregions.a",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 70,
+        "lean_residual": 26
+      },
+      {
+        "command": "rustc --edition=2021 --crate-name regions_k --crate-type rlib regions_abi/regions.rs -L regions_abi -lstatic=regions -o regions_abi/libregions_k.rlib",
         "cwd": "$BUILD",
         "exit": 0
       }
@@ -52,7 +71,7 @@
         "exit": 0
       },
       {
-        "command": "rustc --cfg test --edition=2024 -Adead_code --extern exact_core_plan=$CARGO_TARGET_DIR/debug/libexact_core_plan.rlib -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/b772cafdef5167dc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/b6ed7f1326b0b313/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/3347915920c99e46/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/12ad0e353b583bbf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/2dd3eacf3e9de7c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/c0f2c451544e8eb3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-data/51ec7284188c78db/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-eval/cee19da66a295314/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-regions/3ae3c067fa8fc4b3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-route/29e0f154620c3150/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core/dc318883cce41367/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-location/98928414eb3cffae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/6fabd842bab59d13/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-route/9c653ea73b2cff8f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-scene/238e5fcf96e957d6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/fb6c3f1f9bc542f2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/5f333c5cacb357d5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/c665580e445af8ad/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/2d5e0caa6042856f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/01e49b45152cd445/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/0843f82f88e8873b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/fd10755b13c2ed04/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/0ffe36015210546f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/6e57bcc4403cfac1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/80495ab4590ff6c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/fbf2b44fbf252406/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/8b595f7faf0e0b20/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/9bfa184fb73b5cef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/927077a8adaff9b9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/7e50da91b3d2290c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/abaa67be5bb36046/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/d2ac1292d1b8d07a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/5abb61c81cf8161e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/9c9aa1297ea6a174/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/6814585e9a088300/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/c6f272d20119f811/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/5fec7fa4f41692cf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/acde977f31123071/out $PORT/oracle/index.rs -o $BUILD/pinned",
+        "command": "rustc --cfg test --edition=2024 -Adead_code --extern exact_core_plan=$CARGO_TARGET_DIR/debug/libexact_core_plan.rlib -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/8d22996222f1368f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/bf2bda349f3ed5ae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/37172c3f89336cbe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/aad3fc269f0cc21d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/4239a0601cec77b3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/2412ea6ab791c362/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/b75753ed8de19a3b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-data/d2a7ba24ebbc4d32/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-eval/279c8fba573e5fda/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-regions/7d39a944e668a5b7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-route/a4faa4c4411714b4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core/d095c7a7ae2accae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-location/29654dd618fb51eb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/0b410fb28c1fce43/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/8a18b3733d5f3e43/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/16fcc7d86e1eeeab/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-route/81df535ac593c27e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-scene/6ea668b487271ad0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/8594ea7273b94b5a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/626fd1c2984105a0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/a8408c0d27053853/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/e1b7412c4a87d0bd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/d096df9791dd496c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/bd4b5c052da6c311/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/92c1b4311ec38f6e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/672f108a5fa445c5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/0e1ece462e76d0eb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/be0c8f3d550492e4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/0146cb135fdc6390/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/5f5043f58ad656f4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/4b409d29df21f2eb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/8d1afab046f5772e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/b72302e5f2dfd2b9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/241f1410c421cfec/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/b8f63df56053119d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/b9958f77e71b0bcd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/3859da1e791a7924/out -Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/c0f6a77507146bb2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/0b26e86b14d90669/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/fb7d08961cee1592/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/02e44679dc86ea9e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/1ca2ff3514ee8c58/out $PORT/oracle/index.rs -o $BUILD/pinned",
         "cwd": "$RUST_TREE",
         "exit": 0
       },
@@ -151,19 +170,45 @@
         "command": "$LASER test trace.lsrk",
         "cwd": "$BUILD",
         "exit": 0,
-        "operations": 1147,
-        "traces": 15,
-        "private": 1,
-        "passed": 16,
-        "tests": 16
+        "operations": 2171,
+        "traces": 29,
+        "private": 5,
+        "passed": 34,
+        "tests": 34
+      },
+      {
+        "command": "node $PORT/oracle/wasm.js trace.wasm --suite trace.lsrk 34",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "operations": 2171,
+        "traces": 29,
+        "private": 5,
+        "passed": 34,
+        "tests": 34
+      },
+      {
+        "command": "env OUT_DIR=$BUILD/abi rustc --cfg test --edition=2024 -Adead_code $PORT/oracle/anchor_probe.rs -Lnative=abi -lstatic=cpindex -o anchor_probe",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./anchor_probe",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "error_displays": 9,
+        "cases": 2,
+        "membership": 187,
+        "previews": 12,
+        "methods": 505
       },
       {
         "command": "$LASER test mut_generation_start.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "generation_start",
-        "passed": 2,
-        "tests": 16,
+        "passed": 7,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -171,8 +216,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "duplicate",
-        "passed": 15,
-        "tests": 16,
+        "passed": 31,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -180,8 +225,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "existing",
-        "passed": 15,
-        "tests": 16,
+        "passed": 32,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -189,8 +234,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "position",
-        "passed": 12,
-        "tests": 16,
+        "passed": 27,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -198,8 +243,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "swap_end",
-        "passed": 12,
-        "tests": 16,
+        "passed": 22,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -207,8 +252,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "empty_pop",
-        "passed": 15,
-        "tests": 16,
+        "passed": 32,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -216,8 +261,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "retire",
-        "passed": 15,
-        "tests": 16,
+        "passed": 32,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -225,8 +270,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "preserve",
-        "passed": 15,
-        "tests": 16,
+        "passed": 28,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -234,8 +279,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "rebuild",
-        "passed": 14,
-        "tests": 16,
+        "passed": 29,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -243,8 +288,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "row_undo",
-        "passed": 11,
-        "tests": 16,
+        "passed": 24,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -252,8 +297,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "membership_undo",
-        "passed": 5,
-        "tests": 16,
+        "passed": 15,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -261,8 +306,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "commit",
-        "passed": 11,
-        "tests": 16,
+        "passed": 28,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -270,8 +315,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "prefix",
-        "passed": 4,
-        "tests": 16,
+        "passed": 10,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -279,8 +324,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "find",
-        "passed": 13,
-        "tests": 16,
+        "passed": 29,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -288,8 +333,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "min_epoch",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -297,8 +342,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "stale",
-        "passed": 6,
-        "tests": 16,
+        "passed": 12,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -306,8 +351,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "measure_overflow",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -315,8 +360,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "row_epoch",
-        "passed": 6,
-        "tests": 16,
+        "passed": 15,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -324,8 +369,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "missing_key",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -333,8 +378,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "invalidate",
-        "passed": 15,
-        "tests": 16,
+        "passed": 32,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -342,8 +387,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "all_epoch",
-        "passed": 11,
-        "tests": 16,
+        "passed": 29,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -351,8 +396,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "noise",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -360,8 +405,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "zero_noise",
-        "passed": 15,
-        "tests": 16,
+        "passed": 32,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -369,8 +414,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "spread",
-        "passed": 15,
-        "tests": 16,
+        "passed": 31,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -378,8 +423,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "resize",
-        "passed": 14,
-        "tests": 16,
+        "passed": 28,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -387,8 +432,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "padding",
-        "passed": 15,
-        "tests": 16,
+        "passed": 32,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -396,8 +441,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "max_offset",
-        "passed": 15,
-        "tests": 16,
+        "passed": 32,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -405,8 +450,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "anchor",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -414,8 +459,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "survivor",
-        "passed": 15,
-        "tests": 16,
+        "passed": 30,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -423,8 +468,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "restore",
-        "passed": 15,
-        "tests": 16,
+        "passed": 32,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -432,8 +477,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "zero_band",
-        "passed": 14,
-        "tests": 16,
+        "passed": 30,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -441,8 +486,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "pin",
-        "passed": 15,
-        "tests": 16,
+        "passed": 31,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -450,8 +495,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "visible",
-        "passed": 11,
-        "tests": 16,
+        "passed": 27,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -459,8 +504,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "overscan",
-        "passed": 12,
-        "tests": 16,
+        "passed": 29,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -468,8 +513,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "merge",
-        "passed": 14,
-        "tests": 16,
+        "passed": 30,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -477,8 +522,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "splice_fresh",
-        "passed": 14,
-        "tests": 16,
+        "passed": 31,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -486,8 +531,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "splice_reuse",
-        "passed": 15,
-        "tests": 16,
+        "passed": 32,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -495,8 +540,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "splice_duplicate",
-        "passed": 15,
-        "tests": 16,
+        "passed": 31,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -504,8 +549,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "preview_leaf",
-        "passed": 13,
-        "tests": 16,
+        "passed": 30,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -513,8 +558,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "preview_cleanup",
-        "passed": 15,
-        "tests": 16,
+        "passed": 32,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -522,8 +567,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "preview_work",
-        "passed": 14,
-        "tests": 16,
+        "passed": 32,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -531,8 +576,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "preview_total",
-        "passed": 13,
-        "tests": 16,
+        "passed": 31,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -540,8 +585,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "preview_skip",
-        "passed": 13,
-        "tests": 16,
+        "passed": 31,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -549,8 +594,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "tree_visits",
-        "passed": 4,
-        "tests": 16,
+        "passed": 10,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -558,8 +603,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "negative_zero",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -567,8 +612,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "read_work",
-        "passed": 2,
-        "tests": 16,
+        "passed": 6,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -576,8 +621,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "work_output",
-        "passed": 3,
-        "tests": 16,
+        "passed": 7,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -585,8 +630,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "keyed_token",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -594,8 +639,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "keyed_measure",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -603,8 +648,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "order",
-        "passed": 3,
-        "tests": 16,
+        "passed": 9,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -612,8 +657,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "copy",
-        "passed": 3,
-        "tests": 16,
+        "passed": 9,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -621,8 +666,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "diagnostic",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -630,8 +675,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "capacity",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -639,8 +684,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "utf8",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -648,8 +693,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "generation_limit",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -657,8 +702,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "epoch_limit",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -666,8 +711,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "copy_charge",
-        "passed": 15,
-        "tests": 16,
+        "passed": 27,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -675,8 +720,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "copy_bytes",
-        "passed": 15,
-        "tests": 16,
+        "passed": 32,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -684,8 +729,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "copy_busy",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -693,8 +738,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "copy_undo",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -702,8 +747,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "copy_trim",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -711,8 +756,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "span_exact",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       },
       {
@@ -720,8 +765,683 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "span_overflow",
-        "passed": 15,
-        "tests": 16,
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_arm_copy_saved.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "arm_copy_saved",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_arm_copy_log.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "arm_copy_log",
+        "passed": 32,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_arm_copy_charge.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "arm_copy_charge",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_arm_copy_tree.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "arm_copy_tree",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_arm_copy_rows.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "arm_copy_rows",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_arm_copy_refusal.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "arm_copy_refusal",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_arm_copy_cleanup.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "arm_copy_cleanup",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_collision.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "collision",
+        "passed": 32,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_collision_anchor.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "collision_anchor",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_range_spread.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "range_spread",
+        "passed": 32,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_splice_unused.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "splice_unused",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_splice_reversed.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "splice_reversed",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_splice_odd.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "splice_odd",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_map_order.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "map_order",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_map_short.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "map_short",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_map_duplicate.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "map_duplicate",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_map_stride.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "map_stride",
+        "passed": 32,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_map_total.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "map_total",
+        "passed": 6,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_map_end_rows.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "map_end_rows",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_map_prefix.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "map_prefix",
+        "passed": 32,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_splice_slices.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "splice_slices",
+        "passed": 29,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_splice_copy.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "splice_copy",
+        "passed": 28,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_splice_reject_prefix.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "splice_reject_prefix",
+        "passed": 31,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_splice_reject_order.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "splice_reject_order",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_splice_reject_undo.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "splice_reject_undo",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_replace_reject_prefix.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "replace_reject_prefix",
+        "passed": 32,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_replace_reject_work.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "replace_reject_work",
+        "passed": 31,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_replace_anchor_prefix.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "replace_anchor_prefix",
+        "passed": 31,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_ends_duplicate.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "ends_duplicate",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_ends_resize.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "ends_resize",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_resize_root.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "resize_root",
+        "passed": 29,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_resize_whole.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "resize_whole",
+        "passed": 30,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_loan_token.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "loan_token",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_loan_borrow.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "loan_borrow",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_loan_reclaim.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "loan_reclaim",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_loan_root.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "loan_root",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_loan_exhaustion.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "loan_exhaustion",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_charge_buffer.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "charge_buffer",
+        "passed": 32,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_charge_repeat.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "charge_repeat",
+        "passed": 31,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_charge_epoch.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "charge_epoch",
+        "passed": 30,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_charge_spread.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "charge_spread",
+        "passed": 30,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_charge_denoised.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "charge_denoised",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_charge_gap.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "charge_gap",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_charge_borrow.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "charge_borrow",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_ends_growth.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "ends_growth",
+        "passed": 32,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_ends_pop_reads.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "ends_pop_reads",
+        "passed": 31,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_ends_restore_leaf.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "ends_restore_leaf",
+        "passed": 32,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_ends_restore_tree.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "ends_restore_tree",
+        "passed": 21,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_ends_restore_charge.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "ends_restore_charge",
+        "passed": 22,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_ends_checkpoint.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "ends_checkpoint",
+        "passed": 28,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_lifetime_tree.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "lifetime_tree",
+        "passed": 32,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_lifetime_arm.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "lifetime_arm",
+        "passed": 32,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_lifetime_rollback.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "lifetime_rollback",
+        "passed": 22,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_lifetime_rebuild.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "lifetime_rebuild",
+        "passed": 9,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_lifetime_grow.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "lifetime_grow",
+        "passed": 9,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_error_width.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "error_width",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_error_short.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "error_short",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_error_utf8.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "error_utf8",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_error_suffix.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "error_suffix",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_error_variant.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "error_variant",
+        "passed": 32,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_anchor_call_invalid.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "anchor_call_invalid",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_anchor_call_end.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "anchor_call_end",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_anchor_call_missing.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "anchor_call_missing",
+        "passed": 32,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_anchor_maximum_read.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "anchor_maximum_read",
+        "passed": 30,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_anchor_no_survivor.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "anchor_no_survivor",
+        "passed": 32,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_anchor_no_row.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "anchor_no_row",
+        "passed": 32,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_anchor_contains.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "anchor_contains",
+        "passed": 24,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_anchor_descent.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "anchor_descent",
+        "passed": 24,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pins_none.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "pins_none",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pins_right.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "pins_right",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pins_presence.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "pins_presence",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pins_text.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "pins_text",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pins_reads.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "pins_reads",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pins_account.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "pins_account",
+        "passed": 33,
+        "tests": 34,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pins_visits.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "pins_visits",
+        "passed": 33,
+        "tests": 34,
         "mutation_refused": true
       }
     ],
@@ -737,8 +1457,8 @@
           "app_and_declared_fixture_plans"
         ],
         "errors": [
-          "thread '<unnamed>' (942600) panicked at engine/core-plan/tests/census.rs:344:9:",
-          "thread 'app_and_declared_fixture_plans' (942599) panicked at engine/core-plan/tests/census.rs:355:10:"
+          "thread '<unnamed>' (87990) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread 'app_and_declared_fixture_plans' (87989) panicked at engine/core-plan/tests/census.rs:355:10:"
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "diagnostic": "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger"
@@ -752,7 +1472,7 @@
         "ignored": 6,
         "failures": [],
         "first_revision_bytes": {
-          "one": 149600,
+          "one": 149508,
           "ten_thousand": 81677684,
           "per_row": 8153
         }
@@ -768,8 +1488,8 @@
           "app_and_declared_fixture_plans"
         ],
         "errors": [
-          "thread '<unnamed>' (1052218) panicked at engine/core-plan/tests/census.rs:344:9:",
-          "thread 'app_and_declared_fixture_plans' (1052217) panicked at engine/core-plan/tests/census.rs:355:10:"
+          "thread '<unnamed>' (787002) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread 'app_and_declared_fixture_plans' (787001) panicked at engine/core-plan/tests/census.rs:355:10:"
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "diagnostic": "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
@@ -785,8 +1505,8 @@
         "ignored": 6,
         "failures": [],
         "first_revision_bytes": {
-          "one": 154008,
-          "ten_thousand": 81682092,
+          "one": 153660,
+          "ten_thousand": 81681948,
           "per_row": 8153
         },
         "same_outcomes_as_stock": true
@@ -795,12 +1515,28 @@
         "command": "adapted_session",
         "steps": [
           {
-            "command": "cargo build --locked --offline --message-format=json -p exact-core-link -p contract",
+            "command": "cargo build --locked --offline --message-format=json-render-diagnostics -p exact-core-link -p contract",
             "cwd": "$BUILD/overlay",
             "exit": 0
           },
           {
-            "command": "rustc --edition=2024 --extern contract=$CARGO_TARGET_DIR/cp_integration/debug/libcontract.rlib --extern exact_plan=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-plan/f9cbc12f7b576fc5/out/libexact_plan-f9cbc12f7b576fc5.rlib --extern exact_core=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core/c6e043d4b8c741d6/out/libexact_core-c6e043d4b8c741d6.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-plan/6d361b5d73c5e5f6/out/libexact_core_plan-6d361b5d73c5e5f6.rlib --extern exact_core_link=$CARGO_TARGET_DIR/cp_integration/debug/libexact_core_link.rlib -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/aho-corasick/05006b3be3109668/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/allocator-api2/b4503be5f7347f53/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/arcstr/b772cafdef5167dc/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/autocfg/bae77ac2ff6029a7/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/base64/08a8641ef4cc3b37/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/bitflags/e31fb8a0c2e32998/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/block-buffer/640fdbabe422321e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/bytecount/0033a45940e804a7/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/castaway/0a758c7ce6614d3a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/cfg-if/70274fcd96cb0c5b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/compact_str/d6d1678027acfb3b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/contract-analyze/15284f9a87985330/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/contract-lower/bc10a5654bbfb139/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/contract-syntax/79f2f73d58202d73/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/contract-types/831ed76f699f153c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/cow-utils/c3bcd2449fb9fd6a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/cpufeatures/9a898e01290ce38a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/crypto-common/cf4cb004d964d6f3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/cssparser/6bd6447c7f1f73f7/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/digest/24249f335916235f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/displaydoc/29ede7c5a6a79ab1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/dtoa-short/93003c82b77cd17e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/dtoa/b24c35d7e0c26506/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-canvas/d33c8756768a8bfa/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-color/a3b7755af7d22d37/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-data/c32e388569d96976/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-eval/a8b4179ee1288b14/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-fetch/1072ca4ca5318f93/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-http/ec33c3e9d369a766/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-layout/fe91b4478df4ca1f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-plan/6d361b5d73c5e5f6/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-regions/35de5584a81ddfd4/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-route/ba18ae8f44f19f94/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core/c6e043d4b8c741d6/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-data-seam/e0dcab581b1ad85e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-filesystem/d2108eb8485d9987/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-forma/68ee2050b9373600/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-grants/9f19d287c15d7bfd/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-js-value/65ad80b277d0e5ef/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-kernel-style/17f4635eeae6493b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout-block/8df8d0487f02b1ff/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout-flex/3ad3525230853a41/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout-grid/348ac7f2c36327c3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout/911b5963657c66b8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-location/a7b043c90b9b6c23/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-module-schema/2318dc2a3d1b0c25/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-motion/15998a8d41fa9630/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-num/9653395620231365/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-plan-analysis/f752a0423df301e3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-plan-kernel-helpers/b8dbbd60a88c863f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-plan/f9cbc12f7b576fc5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-route/139ac426d32f8675/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-scene/439dc27d55035788/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-schema/a60efdc1a07dbb41/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-stdlib/5f333c5cacb357d5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-svg-file/14b6419ee6e2cbee/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-svg-parse/f78c456c11b23773/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-text-balance/248499a85996359f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-text-tables/e73b96dbc70c38d6/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-text/36f0da796c3a2eb4/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/fastrand/00e31cd0bcb99864/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/form_urlencoded/9cf74a80692e4ccd/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/generic-array/bc37ea88e5b11958/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/glob/562cf74819a5cded/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/hashbrown/60044c1bbdacfc3b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_casemap/e5bd44ec7b01d145/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_casemap_data/da7265c278e3ae59/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_collections/320c1a52cd713118/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale/2ce57c8d536b7208/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale_core/6f1112c5628d69f1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale_data/7b88fdf5ceb376a5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale_fallback/c32f7c06d9cfefe4/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale_fallback_data/b66b3583725e0565/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_normalizer/bb5180f6817ab81b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_normalizer_data/440cac2b89599e4d/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_properties/eb464fb906693a0a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_properties_data/acd434078d9aeec6/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_provider/d87c17a19aad14da/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_segmenter/9713fd2efc5d6706/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_segmenter_data/0978939d7490c861/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/idna/d3165d0d7cae8258/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/idna_adapter/c38e337684b079ed/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/itoa/01e49b45152cd445/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/libc/3a02659bfd886e67/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/libm/2c51d08dbc82c1be/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/litemap/ddf60c6d6468de76/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/memchr/72517711bf1f0c5d/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/memchr/8209cc268576a58a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/nonmax/919bbb4272bc3f7f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/num-bigint/1945379c30ffd32b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/num-integer/fa531ba85823abef/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/num-traits/40e33edc0d4d7d37/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_allocator/f1f14fb8966c2b45/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_ast/dac00c353065fe06/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_ast_macros/a1be0d44daba6ad3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_ast_visit/571ef3fbe7487539/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_data_structures/eae9bd3859fd17f2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_diagnostics/06e7ce708ba668db/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_ecmascript/676883767d7191b3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_estree/68710f762e2fd97b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_index/3b7a73522570abc8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_parser/34b7547fdb4eadd8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_regular_expression/11d8d3d78e376c73/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_span/5b89a55aff77c17c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_str/6e889134dc6d572d/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_syntax/187b526b97c34a24/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/percent-encoding/b467302363fb9985/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf/7572ee0d01476bb6/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf/9763114af5e74cae/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf_generator/169a4801e740a159/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf_macros/35018b70b60b5623/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf_shared/f840e8d408e5e20b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/potential_utf/0dfeabbe048b1d2d/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/proc-macro2/c5887f63c9fabfc3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/quote/35788ac531cb8553/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/regex-automata/9eedd0d3990df1d4/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/regex-syntax/7c3f720ce1b06c12/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/regex/575d5da245eac6bb/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/rustc-hash/a81af5c2069666ec/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/rustversion/7c537a46e84db253/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/semver/bf675ec764ee2a1c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/seq-macro/ac7fe2b15017bee0/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde/94abb092e01a76f8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde/f9fd86c15f836a76/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_core/8b595f7faf0e0b20/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_core/9bfa184fb73b5cef/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_derive/290c0ffd9b3defcd/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_json/21c2729c848139da/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_json/7f6bb391de2152a5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_spanned/3d6c4c5bb319c42b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/sha2/ae579c294e1987e5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/siphasher/f86ab47c9700d3c2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/smallvec/d06e959e20ad547a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/smawk/928aec6051bbc0d6/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/smol_str/c72fd1a4bd652a7b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/stable_deref_trait/a8fcbd90248a82a2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/static_assertions/a6aac1511b502998/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/syn/9f7c630f26e5ebc3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/syn/a3a3355e2ed5141c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/synstructure/4941135206843e8e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/textwrap/f9eba46529768d80/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/tinystr/113e00442865bf45/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/toml/0a308f6c64e94e0e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/toml_datetime/299c374dee98f1bf/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/toml_parser/4e2c5bf2fa96f17b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/toml_writer/8c6493af821698c2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/triomphe/9c9aa1297ea6a174/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/typenum/9e72933678432133/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/unicode-id-start/e9bf68acb2b223cd/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/unicode-ident/c6f272d20119f811/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/unicode-segmentation/d1d511b5dfbed463/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/unicode-width/638888289c472217/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/url/be6f64655e066075/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/utf8_iter/a42638f285476b8b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/utf_types/4379b7d6a2a24fb5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/version_check/5fec7fa4f41692cf/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/winnow/b1427c34e1ff46ff/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/writeable/4187e5c4a63fbf7f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/yoke-derive/217dd449cc1a0109/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/yoke/19fae68e573b1caa/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerofrom-derive/85bb59751ad38743/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerofrom/da987cb44078c721/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerotrie/6b898dd7d567fa18/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerovec-derive/6102625dbaa6eadf/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerovec/85b7104543ecd70d/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zmij/acde977f31123071/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zmij_ecma/93afc26af9326a35/out $BUILD/adapted_session/harvest.rs -o $BUILD/adapted_session/harvest",
+            "command": "rustc --edition=2024 --extern contract=$CARGO_TARGET_DIR/cp_integration/debug/libcontract.rlib --extern exact_plan=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-plan/4227ecbcb842fbdf/out/libexact_plan-4227ecbcb842fbdf.rlib --extern exact_core=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core/db8abc733dc20a8f/out/libexact_core-db8abc733dc20a8f.rlib --extern exact_core_data=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-data/01d6fbc13ee36bea/out/libexact_core_data-01d6fbc13ee36bea.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-eval/68d68c999a5cbe49/out/libexact_core_eval-68d68c999a5cbe49.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-plan/c28f71a52929366a/out/libexact_core_plan-c28f71a52929366a.rlib --extern exact_core_link=$CARGO_TARGET_DIR/cp_integration/debug/libexact_core_link.rlib -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/aho-corasick/54df8dc2e1d5dc7c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/allocator-api2/746ed0b9172242f2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/arcstr/8d22996222f1368f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/autocfg/6fdb5fecda080c2c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/base64/0783fed6d43275e1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/bitflags/25c01284d1565201/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/block-buffer/bf2bda349f3ed5ae/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/bytecount/e388be4d2bf8cdca/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/castaway/05d4e4dfebe90318/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/cfg-if/37172c3f89336cbe/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/compact_str/e5909e14a57e23f9/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/contract-analyze/55a1fabea8e5e713/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/contract-lower/0320e36b4212699f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/contract-syntax/961f23c9728f167a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/contract-types/bb3059fcd06d5fb1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/cow-utils/1e852d92e8e61b0f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/cpufeatures/aad3fc269f0cc21d/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/crypto-common/4239a0601cec77b3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/cssparser/64cac179f76375ae/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/digest/2412ea6ab791c362/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/displaydoc/ac6d2c0f543a4d48/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/dtoa-short/02333509391280fb/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/dtoa/9e8edc372049d091/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-canvas/4596c9152654b1a2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-color/8e84e09b2e422537/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-data/01d6fbc13ee36bea/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-eval/68d68c999a5cbe49/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-fetch/0f915fae5c9633e9/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-http/472d6c266eb21930/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-layout/9d18cc90c9071a28/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-plan/c28f71a52929366a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-regions/bf20ec6cef7619f1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-route/c2c3888723b1eec1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core/db8abc733dc20a8f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-data-seam/7b392faffe88d49e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-filesystem/42310c6b36a1bf55/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-forma/d0695b855cd1bf24/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-grants/f0d621528f01aeeb/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-js-value/c497afcbe6521f19/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-kernel-style/74daaf71fb873aaa/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout-block/7c1c39e3ee78791a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout-flex/aab5b8cc69276377/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout-grid/d3f301bd0470b67c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout-unit/91c2777002630232/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout/0d4ddd409ec32837/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-location/ac3fb86679d612ee/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-module-schema/39264dbda6110992/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-motion/573103e1a658957b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-num/29f3f16d694d68ed/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-plan-analysis/acf4c95b59ad177e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-plan-kernel-helpers/96eab4c765aa7ac0/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-plan/4227ecbcb842fbdf/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-route/a2ca499c0b5fb678/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-scene/110154e9127eac58/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-schema/764f5fa51258023a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-stdlib/f619077c6470fd7d/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-svg-file/bdfc3cf42a676160/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-svg-parse/9d68265b9675fa3b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-text-balance/1ed9d12b2ab4c1c4/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-text-tables/a0e5534fd20a6ee0/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-text/8dcb5008363b4081/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/fastrand/1900e51ab5e36870/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/foldhash/3670492be37e2166/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/form_urlencoded/5184c333f28ebcf3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/generic-array/e1b7412c4a87d0bd/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/glob/d54a2848b3ddf893/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/hashbrown/080f802b7365bdd7/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_casemap/def6360447e36882/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_casemap_data/5a39d7c6bee8854a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_collections/68167bd3def9296c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale/35a1e1ec46b1d69f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale_core/0146812a46dec5a8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale_data/1346431aa53c6777/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale_fallback/d1ac058bc087a885/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale_fallback_data/328801189fb22302/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_normalizer/5fd75331626d71d1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_normalizer_data/b6397741fe3fd9c2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_properties/22af8f0f7d1624ba/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_properties_data/82f7ea7d11e686f0/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_provider/fcc954d2280afd24/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_segmenter/35b9e76aa8d56cd6/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_segmenter_data/b331e71e66299bdc/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/idna/20bedc5221333e4a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/idna_adapter/5ffb4c1ca9262eae/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/itoa/d096df9791dd496c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/libc/6e4bb4c54e7dec89/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/libm/bd4b5c052da6c311/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/litemap/39932ba2c4dde519/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/memchr/92c1b4311ec38f6e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/memchr/98680cb01d2f96cb/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/nonmax/a700809b4865e3b1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/num-bigint/c485ca4dce5ee37e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/num-integer/1a074d9bdfe91e53/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/num-traits/97a7a93fad86bed0/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_allocator/f92f41e7c7c1efc3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_ast/b86ca7312bbb1879/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_ast_macros/6900744fd3a3eeb8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_ast_visit/14b5a9c96ca47c09/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_data_structures/65ad14a035efd45c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_diagnostics/db911c8b1af21dad/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_ecmascript/3ae653d6fd590b6f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_estree/80b170b45865f947/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_index/a507ff7368f8f220/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_parser/0187ad952fdb92e2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_regular_expression/dda4dcacd1c336ce/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_span/6b242665716fe2c3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_str/640ec0b98eec74e8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_syntax/51054fc3935180f3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/percent-encoding/1e6f07d153b261b6/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf/40f414b81fb43f25/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf/ed741a093b4bdff5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf_generator/b1e1d9a588dd248a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf_macros/d28154ada8ab2087/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf_shared/3dce4616daba55d3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/potential_utf/a886d84b8225204f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/proc-macro2/8677d72036b60dbd/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/quote/a96280ca41008d90/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/regex-automata/bd792d8cec35d595/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/regex-syntax/ac9d955dc59a1212/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/regex/da8fdcb35f90d751/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/rustc-hash/07c6c3a0acb55a47/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/rustversion/65030885bc7cf7a8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/semver/e518ca9708be3da1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/seq-macro/f417d85188207bf5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde/2aa566bde22c7964/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde/56d50da90b6ce074/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_core/4b409d29df21f2eb/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_core/8d1afab046f5772e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_derive/7d1f1842485e20a9/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_json/1f314f6f785e16ff/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_json/241f1410c421cfec/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_spanned/f47e290caa3d6176/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/sha2/b9958f77e71b0bcd/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/siphasher/bd5b43b9b1af1daa/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/smallvec/ee20fc3d4d3f656c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/smawk/37b7dfae74bd0502/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/smol_str/910816b7e8def7ad/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/stable_deref_trait/4d065ee39b4fa9b8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/static_assertions/12564ae926ae3141/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/syn/4414dd5ae795ac8b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/syn/a29b3e639f033708/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/synstructure/e608df4c919168de/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/textwrap/99f7560617d6438a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/tinystr/b3fad46d945e6ef8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/toml/4302d3c81525a0e3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/toml_datetime/9f08b84e4c232354/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/toml_parser/56f1439f7b894706/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/toml_writer/0aabddcf6514d392/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/triomphe/c0f6a77507146bb2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/typenum/0b26e86b14d90669/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/unicode-id-start/45a7c068c93df63b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/unicode-ident/fb7d08961cee1592/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/unicode-segmentation/af3b060372db2dab/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/unicode-width/8371ac610ec8442e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/url/c59e5a46c3cc1499/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/utf8_iter/8ecca7d2558bc9c9/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/utf_types/4fb8aaed8dc75a4b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/version_check/02e44679dc86ea9e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/winnow/fb1d6043b6ab35d1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/writeable/2540478d590d60b9/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/yoke-derive/ff9532ea7d993ffd/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/yoke/91db06497be1dfc9/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerofrom-derive/37c08c14ae610edf/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerofrom/82ab2b6eadf02049/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerotrie/9c3eb2fcbb79f566/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerovec-derive/b139278f51e2afd0/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerovec/e78103e59eb78ead/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zmij/1ca2ff3514ee8c58/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zmij_ecma/76594c7c6f33798c/out $BUILD/adapted_session/harvest.rs -o $BUILD/adapted_session/harvest -Ldependency=$BUILD/regions_abi",
+            "cwd": "$BUILD/overlay",
+            "exit": 0
+          },
+          {
+            "command": "./harvest",
+            "cwd": "$BUILD/adapted_session",
+            "exit": 0
+          },
+          {
+            "command": "cargo build --locked --offline --message-format=json-render-diagnostics -p exact-core-link -p contract",
+            "cwd": "$BUILD/overlay",
+            "exit": 0,
+            "configuration": "exact_host_appkit"
+          },
+          {
+            "command": "rustc --edition=2024 --cfg cp_appkit --extern contract=$CARGO_TARGET_DIR/cp_integration/debug/libcontract.rlib --extern exact_plan=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-plan/17fa4f167acaa808/out/libexact_plan-17fa4f167acaa808.rlib --extern exact_core=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core/137e05acf2cd36c1/out/libexact_core-137e05acf2cd36c1.rlib --extern exact_core_data=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-data/7b9f2433f374df81/out/libexact_core_data-7b9f2433f374df81.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-eval/12a7a84a2a4acebb/out/libexact_core_eval-12a7a84a2a4acebb.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-plan/613899068c7441d7/out/libexact_core_plan-613899068c7441d7.rlib --extern exact_core_link=$CARGO_TARGET_DIR/cp_integration/debug/libexact_core_link.rlib -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/aho-corasick/54df8dc2e1d5dc7c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/allocator-api2/746ed0b9172242f2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/arcstr/8d22996222f1368f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/autocfg/6fdb5fecda080c2c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/base64/0783fed6d43275e1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/bitflags/25c01284d1565201/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/block-buffer/bf2bda349f3ed5ae/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/bytecount/e388be4d2bf8cdca/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/castaway/05d4e4dfebe90318/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/cfg-if/37172c3f89336cbe/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/compact_str/e5909e14a57e23f9/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/contract-analyze/d781737f8d660cb0/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/contract-lower/26d15335fd421c67/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/contract-syntax/944eb5055870a9a0/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/contract-types/a62a62f98b84d13a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/cow-utils/1e852d92e8e61b0f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/cpufeatures/aad3fc269f0cc21d/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/crypto-common/4239a0601cec77b3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/cssparser/64cac179f76375ae/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/digest/2412ea6ab791c362/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/displaydoc/ac6d2c0f543a4d48/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/dtoa-short/02333509391280fb/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/dtoa/9e8edc372049d091/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-canvas/2edf2f5f9d90b1f7/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-color/adb60c64221a394b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-data/7b9f2433f374df81/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-eval/12a7a84a2a4acebb/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-fetch/c949920972d3993a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-http/0652e95a0fe33d64/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-layout/0e0fcca683ad3faa/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-plan/613899068c7441d7/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-regions/a4d32890e6ace793/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-route/569c5947f381f407/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core/137e05acf2cd36c1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-data-seam/bae8769ef174d35e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-filesystem/87c9a7c55d640346/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-forma/44d24932680abef5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-grants/83a2d87bd8eb1091/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-js-value/63da1290d74e6272/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-kernel-style/29792fe19d547d38/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout-block/279ed2068e01f3d4/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout-flex/4871ffa2f3a9cc99/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout-grid/e3d6d9601c69de03/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout-unit/3f5b12b03499e59c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout/3c7a60daf7faca08/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-location/e5b57e1743c4a9d1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-module-schema/8560797907d628d4/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-motion/1d35968bd83e7a72/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-num/f718981bde1b57f0/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-plan-analysis/aee3928f752c62c0/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-plan-kernel-helpers/3fa78dbc79090270/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-plan/17fa4f167acaa808/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-route/7c18d11bdc121a5f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-scene/52f892e4c0ec9bd9/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-schema/7532b72e52073c49/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-stdlib/865a4f289ff22b3e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-svg-file/c7935b02c858d4cb/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-svg-parse/53989ea94b6e7f5e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-text-balance/bf140b081ac78441/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-text-tables/6c267a9c5192f598/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-text/fc0d946eecd73c18/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/fastrand/1900e51ab5e36870/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/foldhash/3670492be37e2166/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/form_urlencoded/5184c333f28ebcf3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/generic-array/e1b7412c4a87d0bd/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/glob/d54a2848b3ddf893/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/hashbrown/080f802b7365bdd7/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_casemap/def6360447e36882/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_casemap_data/5a39d7c6bee8854a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_collections/68167bd3def9296c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale/35a1e1ec46b1d69f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale_core/0146812a46dec5a8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale_data/1346431aa53c6777/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale_fallback/d1ac058bc087a885/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale_fallback_data/328801189fb22302/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_normalizer/5fd75331626d71d1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_normalizer_data/b6397741fe3fd9c2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_properties/22af8f0f7d1624ba/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_properties_data/82f7ea7d11e686f0/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_provider/fcc954d2280afd24/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_segmenter/35b9e76aa8d56cd6/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_segmenter_data/b331e71e66299bdc/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/idna/20bedc5221333e4a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/idna_adapter/5ffb4c1ca9262eae/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/itoa/d096df9791dd496c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/libc/6e4bb4c54e7dec89/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/libm/bd4b5c052da6c311/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/litemap/39932ba2c4dde519/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/memchr/92c1b4311ec38f6e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/memchr/98680cb01d2f96cb/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/nonmax/a700809b4865e3b1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/num-bigint/c485ca4dce5ee37e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/num-integer/1a074d9bdfe91e53/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/num-traits/97a7a93fad86bed0/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_allocator/f92f41e7c7c1efc3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_ast/b86ca7312bbb1879/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_ast_macros/6900744fd3a3eeb8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_ast_visit/14b5a9c96ca47c09/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_data_structures/65ad14a035efd45c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_diagnostics/db911c8b1af21dad/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_ecmascript/3ae653d6fd590b6f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_estree/80b170b45865f947/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_index/a507ff7368f8f220/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_parser/0187ad952fdb92e2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_regular_expression/dda4dcacd1c336ce/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_span/6b242665716fe2c3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_str/640ec0b98eec74e8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_syntax/51054fc3935180f3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/percent-encoding/1e6f07d153b261b6/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf/40f414b81fb43f25/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf/ed741a093b4bdff5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf_generator/b1e1d9a588dd248a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf_macros/d28154ada8ab2087/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf_shared/3dce4616daba55d3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/potential_utf/a886d84b8225204f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/proc-macro2/8677d72036b60dbd/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/quote/a96280ca41008d90/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/regex-automata/bd792d8cec35d595/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/regex-syntax/ac9d955dc59a1212/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/regex/da8fdcb35f90d751/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/rustc-hash/07c6c3a0acb55a47/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/rustversion/65030885bc7cf7a8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/semver/e518ca9708be3da1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/seq-macro/f417d85188207bf5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde/2aa566bde22c7964/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde/56d50da90b6ce074/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_core/4b409d29df21f2eb/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_core/8d1afab046f5772e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_derive/7d1f1842485e20a9/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_json/1f314f6f785e16ff/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_json/241f1410c421cfec/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_spanned/f47e290caa3d6176/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/sha2/b9958f77e71b0bcd/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/siphasher/bd5b43b9b1af1daa/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/smallvec/ee20fc3d4d3f656c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/smawk/37b7dfae74bd0502/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/smol_str/910816b7e8def7ad/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/stable_deref_trait/4d065ee39b4fa9b8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/static_assertions/12564ae926ae3141/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/syn/4414dd5ae795ac8b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/syn/a29b3e639f033708/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/synstructure/e608df4c919168de/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/textwrap/99f7560617d6438a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/tinystr/b3fad46d945e6ef8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/toml/4302d3c81525a0e3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/toml_datetime/9f08b84e4c232354/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/toml_parser/56f1439f7b894706/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/toml_writer/0aabddcf6514d392/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/triomphe/c0f6a77507146bb2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/typenum/0b26e86b14d90669/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/unicode-id-start/45a7c068c93df63b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/unicode-ident/fb7d08961cee1592/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/unicode-segmentation/af3b060372db2dab/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/unicode-width/8371ac610ec8442e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/url/c59e5a46c3cc1499/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/utf8_iter/8ecca7d2558bc9c9/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/utf_types/4fb8aaed8dc75a4b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/version_check/02e44679dc86ea9e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/winnow/fb1d6043b6ab35d1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/writeable/2540478d590d60b9/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/yoke-derive/ff9532ea7d993ffd/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/yoke/91db06497be1dfc9/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerofrom-derive/37c08c14ae610edf/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerofrom/82ab2b6eadf02049/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerotrie/9c3eb2fcbb79f566/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerovec-derive/b139278f51e2afd0/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerovec/e78103e59eb78ead/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zmij/1ca2ff3514ee8c58/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zmij_ecma/76594c7c6f33798c/out $BUILD/adapted_session/harvest.rs -o $BUILD/adapted_session/harvest -Ldependency=$BUILD/regions_abi",
             "cwd": "$BUILD/overlay",
             "exit": 0
           },
@@ -811,476 +1547,243 @@
           }
         ],
         "exit": 0,
-        "operations": 724,
+        "numeric_actions": 18,
+        "numeric_stores": 31,
+        "journal_batches": [
+          [
+            8,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            9,
+            9
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "geometry_calls": 50,
+        "geometry_misses": 39,
+        "command_drains": [
+          [
+            7,
+            0
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            8,
+            2
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            4,
+            1
+          ]
+        ],
+        "queue_drains": [
+          [
+            1,
+            7,
+            0
+          ],
+          [
+            1,
+            7,
+            3
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            3,
+            3
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "direct_writes": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            2
+          ]
+        ],
+        "resource_queries": 241,
+        "resource_decisions": 56,
+        "failure_targets": 48,
+        "named_lookups": 557,
+        "timer_views": [
+          [
+            6,
+            5
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "live_completions": 45,
+        "event_payloads": 105,
+        "site_lookups": 50,
+        "role_queries": 10,
+        "handler_queries": 20,
+        "write_site_reads": 98,
+        "journal_views": 21,
+        "journal_word_counts": [
+          0,
+          1,
+          2,
+          7,
+          11,
+          13,
+          15,
+          17,
+          20,
+          35,
+          37,
+          38
+        ],
+        "dialog_queries": 6,
+        "reset_checks": 6,
+        "operations": 2117,
         "same_vectors_as_stock": true,
-        "sha256": "d6b43aa1079ac7e073103626d9075ba93731a70c4e051a24ed5e0cd84b73fc15"
+        "sha256": "cea6172a9b68e617acde0ce5d9bc8f4bcf1f23574a3fa4e2e10f7d954bf500a4"
       }
     ]
   },
-  "failure": "2 integration runs failed or diverged. See rung 3.",
-  "combined": {
-    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-    "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
-    "landed": [
-      "index",
-      "catalogue",
-      "bytecode",
-      "clocks",
-      "paint",
-      "links",
-      "display",
-      "sites",
-      "native",
-      "session"
-    ],
-    "schema_sha256": "1179b1e13d9842059808def9b316b95a8f9365ab12fccbcbb3e578783cc24680",
-    "checks": [
-      {
-        "step": "index",
-        "command": "python3 -B oracle/check.py",
-        "exit": 1,
-        "verified": [
-          {
-            "command": "$LASER build units.lsrk --release --lean --emit-abi unitsabi --static-lib unitsabi/libunits.a",
-            "cwd": "$BUILD",
-            "exit": 0,
-            "lean_approved": 2,
-            "lean_residual": 0
-          },
-          {
-            "command": "$LASER verify units_test.lsrk --lean",
-            "cwd": "$BUILD",
-            "exit": 0,
-            "lean_approved": 98,
-            "lean_residual": 0
-          },
-          {
-            "command": "$LASER build units_test.lsrk --release --lean --target=wasm32 -o units.wasm",
-            "cwd": "$BUILD",
-            "exit": 0,
-            "lean_approved": 98,
-            "lean_residual": 0
-          },
-          {
-            "command": "$LASER verify trace.lsrk --lean",
-            "cwd": "$BUILD",
-            "exit": 0,
-            "lean_approved": 436,
-            "lean_residual": 445
-          }
-        ],
-        "replays": [
-          {
-            "command": "$LASER test units_test.lsrk",
-            "cwd": "$BUILD",
-            "exit": 0,
-            "vectors": 54,
-            "passed": 1,
-            "tests": 1
-          },
-          {
-            "command": "node $PORT/oracle/wasm.js units.wasm test_cp_units",
-            "cwd": "$BUILD",
-            "exit": 0,
-            "vectors": 54
-          },
-          {
-            "command": "$LASER test trace.lsrk",
-            "cwd": "$BUILD",
-            "exit": 0,
-            "operations": 1147,
-            "traces": 15,
-            "private": 1,
-            "passed": 16,
-            "tests": 16
-          }
-        ],
-        "mutations": 71,
-        "refused": 71,
-        "integration": [
-          {
-            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
-            "cwd": "$RUST_TREE",
-            "exit": 101,
-            "passed": 457,
-            "failed": 1,
-            "ignored": 0,
-            "failures": [
-              "app_and_declared_fixture_plans"
-            ],
-            "errors": [
-              "thread '<unnamed>' (942600) panicked at engine/core-plan/tests/census.rs:344:9:",
-              "thread 'app_and_declared_fixture_plans' (942599) panicked at engine/core-plan/tests/census.rs:355:10:"
-            ],
-            "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
-            "diagnostic": "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger"
-          },
-          {
-            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2 --show-output",
-            "cwd": "$RUST_TREE",
-            "exit": 0,
-            "passed": 25,
-            "failed": 0,
-            "ignored": 6,
-            "failures": [],
-            "first_revision_bytes": {
-              "one": 149600,
-              "ten_thousand": 81677684,
-              "per_row": 8153
-            }
-          },
-          {
-            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
-            "cwd": "$BUILD/overlay",
-            "exit": 101,
-            "passed": 457,
-            "failed": 1,
-            "ignored": 0,
-            "failures": [
-              "app_and_declared_fixture_plans"
-            ],
-            "errors": [
-              "thread '<unnamed>' (1052218) panicked at engine/core-plan/tests/census.rs:344:9:",
-              "thread 'app_and_declared_fixture_plans' (1052217) panicked at engine/core-plan/tests/census.rs:355:10:"
-            ],
-            "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
-            "diagnostic": "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-            "same_outcomes_as_stock": true,
-            "same_census_as_stock": true
-          },
-          {
-            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2 --show-output",
-            "cwd": "$BUILD/overlay",
-            "exit": 0,
-            "passed": 25,
-            "failed": 0,
-            "ignored": 6,
-            "failures": [],
-            "first_revision_bytes": {
-              "one": 154008,
-              "ten_thousand": 81682092,
-              "per_row": 8153
-            },
-            "same_outcomes_as_stock": true
-          },
-          {
-            "command": "adapted_session",
-            "steps": [
-              {
-                "command": "cargo build --locked --offline --message-format=json -p exact-core-link -p contract",
-                "cwd": "$BUILD/overlay",
-                "exit": 0
-              },
-              {
-                "command": "rustc --edition=2024 --extern contract=$CARGO_TARGET_DIR/cp_integration/debug/libcontract.rlib --extern exact_plan=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-plan/f9cbc12f7b576fc5/out/libexact_plan-f9cbc12f7b576fc5.rlib --extern exact_core=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core/c6e043d4b8c741d6/out/libexact_core-c6e043d4b8c741d6.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-plan/6d361b5d73c5e5f6/out/libexact_core_plan-6d361b5d73c5e5f6.rlib --extern exact_core_link=$CARGO_TARGET_DIR/cp_integration/debug/libexact_core_link.rlib -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/aho-corasick/05006b3be3109668/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/allocator-api2/b4503be5f7347f53/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/arcstr/b772cafdef5167dc/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/autocfg/bae77ac2ff6029a7/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/base64/08a8641ef4cc3b37/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/bitflags/e31fb8a0c2e32998/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/block-buffer/640fdbabe422321e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/bytecount/0033a45940e804a7/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/castaway/0a758c7ce6614d3a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/cfg-if/70274fcd96cb0c5b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/compact_str/d6d1678027acfb3b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/contract-analyze/15284f9a87985330/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/contract-lower/bc10a5654bbfb139/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/contract-syntax/79f2f73d58202d73/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/contract-types/831ed76f699f153c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/cow-utils/c3bcd2449fb9fd6a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/cpufeatures/9a898e01290ce38a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/crypto-common/cf4cb004d964d6f3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/cssparser/6bd6447c7f1f73f7/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/digest/24249f335916235f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/displaydoc/29ede7c5a6a79ab1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/dtoa-short/93003c82b77cd17e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/dtoa/b24c35d7e0c26506/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-canvas/d33c8756768a8bfa/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-color/a3b7755af7d22d37/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-data/c32e388569d96976/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-eval/a8b4179ee1288b14/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-fetch/1072ca4ca5318f93/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-http/ec33c3e9d369a766/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-layout/fe91b4478df4ca1f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-plan/6d361b5d73c5e5f6/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-regions/35de5584a81ddfd4/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core-route/ba18ae8f44f19f94/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-core/c6e043d4b8c741d6/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-data-seam/e0dcab581b1ad85e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-filesystem/d2108eb8485d9987/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-forma/68ee2050b9373600/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-grants/9f19d287c15d7bfd/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-js-value/65ad80b277d0e5ef/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-kernel-style/17f4635eeae6493b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout-block/8df8d0487f02b1ff/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout-flex/3ad3525230853a41/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout-grid/348ac7f2c36327c3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-layout/911b5963657c66b8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-location/a7b043c90b9b6c23/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-module-schema/2318dc2a3d1b0c25/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-motion/15998a8d41fa9630/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-num/9653395620231365/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-plan-analysis/f752a0423df301e3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-plan-kernel-helpers/b8dbbd60a88c863f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-plan/f9cbc12f7b576fc5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-route/139ac426d32f8675/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-scene/439dc27d55035788/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-schema/a60efdc1a07dbb41/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-stdlib/5f333c5cacb357d5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-svg-file/14b6419ee6e2cbee/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-svg-parse/f78c456c11b23773/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-text-balance/248499a85996359f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-text-tables/e73b96dbc70c38d6/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/exact-text/36f0da796c3a2eb4/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/fastrand/00e31cd0bcb99864/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/form_urlencoded/9cf74a80692e4ccd/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/generic-array/bc37ea88e5b11958/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/glob/562cf74819a5cded/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/hashbrown/60044c1bbdacfc3b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_casemap/e5bd44ec7b01d145/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_casemap_data/da7265c278e3ae59/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_collections/320c1a52cd713118/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale/2ce57c8d536b7208/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale_core/6f1112c5628d69f1/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale_data/7b88fdf5ceb376a5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale_fallback/c32f7c06d9cfefe4/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_locale_fallback_data/b66b3583725e0565/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_normalizer/bb5180f6817ab81b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_normalizer_data/440cac2b89599e4d/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_properties/eb464fb906693a0a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_properties_data/acd434078d9aeec6/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_provider/d87c17a19aad14da/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_segmenter/9713fd2efc5d6706/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/icu_segmenter_data/0978939d7490c861/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/idna/d3165d0d7cae8258/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/idna_adapter/c38e337684b079ed/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/itoa/01e49b45152cd445/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/libc/3a02659bfd886e67/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/libm/2c51d08dbc82c1be/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/litemap/ddf60c6d6468de76/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/memchr/72517711bf1f0c5d/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/memchr/8209cc268576a58a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/nonmax/919bbb4272bc3f7f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/num-bigint/1945379c30ffd32b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/num-integer/fa531ba85823abef/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/num-traits/40e33edc0d4d7d37/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_allocator/f1f14fb8966c2b45/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_ast/dac00c353065fe06/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_ast_macros/a1be0d44daba6ad3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_ast_visit/571ef3fbe7487539/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_data_structures/eae9bd3859fd17f2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_diagnostics/06e7ce708ba668db/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_ecmascript/676883767d7191b3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_estree/68710f762e2fd97b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_index/3b7a73522570abc8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_parser/34b7547fdb4eadd8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_regular_expression/11d8d3d78e376c73/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_span/5b89a55aff77c17c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_str/6e889134dc6d572d/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/oxc_syntax/187b526b97c34a24/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/percent-encoding/b467302363fb9985/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf/7572ee0d01476bb6/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf/9763114af5e74cae/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf_generator/169a4801e740a159/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf_macros/35018b70b60b5623/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/phf_shared/f840e8d408e5e20b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/potential_utf/0dfeabbe048b1d2d/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/proc-macro2/c5887f63c9fabfc3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/quote/35788ac531cb8553/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/regex-automata/9eedd0d3990df1d4/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/regex-syntax/7c3f720ce1b06c12/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/regex/575d5da245eac6bb/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/rustc-hash/a81af5c2069666ec/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/rustversion/7c537a46e84db253/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/semver/bf675ec764ee2a1c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/seq-macro/ac7fe2b15017bee0/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde/94abb092e01a76f8/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde/f9fd86c15f836a76/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_core/8b595f7faf0e0b20/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_core/9bfa184fb73b5cef/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_derive/290c0ffd9b3defcd/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_json/21c2729c848139da/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_json/7f6bb391de2152a5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/serde_spanned/3d6c4c5bb319c42b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/sha2/ae579c294e1987e5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/siphasher/f86ab47c9700d3c2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/smallvec/d06e959e20ad547a/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/smawk/928aec6051bbc0d6/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/smol_str/c72fd1a4bd652a7b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/stable_deref_trait/a8fcbd90248a82a2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/static_assertions/a6aac1511b502998/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/syn/9f7c630f26e5ebc3/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/syn/a3a3355e2ed5141c/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/synstructure/4941135206843e8e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/textwrap/f9eba46529768d80/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/tinystr/113e00442865bf45/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/toml/0a308f6c64e94e0e/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/toml_datetime/299c374dee98f1bf/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/toml_parser/4e2c5bf2fa96f17b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/toml_writer/8c6493af821698c2/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/triomphe/9c9aa1297ea6a174/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/typenum/9e72933678432133/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/unicode-id-start/e9bf68acb2b223cd/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/unicode-ident/c6f272d20119f811/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/unicode-segmentation/d1d511b5dfbed463/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/unicode-width/638888289c472217/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/url/be6f64655e066075/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/utf8_iter/a42638f285476b8b/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/utf_types/4379b7d6a2a24fb5/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/version_check/5fec7fa4f41692cf/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/winnow/b1427c34e1ff46ff/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/writeable/4187e5c4a63fbf7f/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/yoke-derive/217dd449cc1a0109/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/yoke/19fae68e573b1caa/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerofrom-derive/85bb59751ad38743/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerofrom/da987cb44078c721/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerotrie/6b898dd7d567fa18/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerovec-derive/6102625dbaa6eadf/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zerovec/85b7104543ecd70d/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zmij/acde977f31123071/out -Ldependency=$CARGO_TARGET_DIR/cp_integration/debug/build/zmij_ecma/93afc26af9326a35/out $BUILD/adapted_session/harvest.rs -o $BUILD/adapted_session/harvest",
-                "cwd": "$BUILD/overlay",
-                "exit": 0
-              },
-              {
-                "command": "./harvest",
-                "cwd": "$BUILD/adapted_session",
-                "exit": 0
-              }
-            ],
-            "exit": 0,
-            "operations": 724,
-            "same_vectors_as_stock": true,
-            "sha256": "d6b43aa1079ac7e073103626d9075ba93731a70c4e051a24ed5e0cd84b73fc15"
-          }
-        ],
-        "failure": "2 integration runs failed or diverged. See rung 3.",
-        "diagnostics": [
-          "error: 1 target failed:",
-          "error: 1 target failed:"
-        ]
-      },
-      {
-        "step": "catalogue/check.sh",
-        "command": "bash ./check.sh",
-        "exit": 0,
-        "vectors": 28,
-        "verified": [],
-        "replays": [],
-        "mutations": 0,
-        "refused": 0,
-        "integration": []
-      },
-      {
-        "step": "bytecode/check.sh",
-        "command": "bash ./check.sh",
-        "exit": 0,
-        "verified": [
-          {
-            "command": "$LASER build bytecode.lsrk --release --lean --emit-abi abi --static-lib abi/libcpbc.a",
-            "exit": 0,
-            "cwd": "$BUILD",
-            "approved": 388,
-            "residual": 565
-          }
-        ],
-        "replays": [
-          {
-            "vectors": 74,
-            "command": "$LASER test replay.lsrk",
-            "exit": 0,
-            "cwd": "$BUILD",
-            "passed": 8,
-            "total": 8
-          }
-        ],
-        "mutations": 2,
-        "refused": 2,
-        "integration": []
-      },
-      {
-        "step": "clocks/check.sh",
-        "command": "bash ./check.sh",
-        "exit": 1,
-        "failure": "no fresh evidence",
-        "diagnostics": [
-          "[LSR0102] Error line 710:2 (11383..11462): unknown K function `base_floor`",
-          "[LSR0102] Error line 755:2 (13032..13093): unknown K function `base_validate`",
-          "RuntimeError: $LASER verify clocks.lsrk --lean"
-        ]
-      },
-      {
-        "step": "paint/check.sh",
-        "command": "bash ./check.sh",
-        "exit": 0,
-        "verified": [
-          {
-            "command": "$LASER verify paint.lsrk --lean",
-            "exit": 0,
-            "approved": 40,
-            "residual": 0
-          }
-        ],
-        "replays": [
-          {
-            "command": "$LASER test replay.lsrk",
-            "exit": 0,
-            "vectors": 166,
-            "passed": 11,
-            "tests": 11
-          }
-        ],
-        "mutations": 3,
-        "refused": 3,
-        "integration": []
-      },
-      {
-        "step": "links/check.sh",
-        "command": "bash ./check.sh",
-        "exit": 1,
-        "failure": "no fresh evidence",
-        "diagnostics": [
-          "error[E0425]: cannot find value `Str` in this scope",
-          "error[E0425]: cannot find value `Str` in this scope",
-          "error[E0425]: cannot find value `Str` in this scope",
-          "error[E0425]: cannot find value `Float` in this scope",
-          "error[E0425]: cannot find value `Int` in this scope",
-          "error[E0425]: cannot find value `Int` in this scope",
-          "error: aborting due to 16 previous errors"
-        ]
-      },
-      {
-        "step": "display/check.sh",
-        "command": "bash ./check.sh",
-        "exit": 0,
-        "verified": [
-          {
-            "command": "$LASER build display.lsrk --release --lean --emit-abi abi --static-lib abi/libdisplay.a",
-            "exit": 0,
-            "lean_approved": 0,
-            "lean_residual": 0
-          },
-          {
-            "command": "$LASER verify suite.lsrk --lean",
-            "exit": 0,
-            "lean_approved": 4,
-            "lean_residual": 3
-          },
-          {
-            "command": "$LASER build suite.lsrk --target=wasm32 --release --lean -o suite.wasm",
-            "exit": 0,
-            "lean_approved": 4,
-            "lean_residual": 3
-          }
-        ],
-        "replays": [
-          {
-            "command": "$LASER test suite.lsrk",
-            "exit": 0,
-            "vectors": 292,
-            "passed": 1,
-            "tests": 1
-          },
-          {
-            "command": "node $PORT/oracle/wasm.js suite.wasm",
-            "exit": 0,
-            "passed": 1,
-            "tests": 1
-          }
-        ],
-        "mutations": 1,
-        "refused": 1,
-        "integration": []
-      },
-      {
-        "step": "sites/check.sh",
-        "command": "bash ./check.sh",
-        "exit": 0,
-        "verified": [
-          {
-            "command": "$LASER build query.lsrk --release --lean --emit-abi abi --static-lib abi/libcpsites.a",
-            "exit": 0,
-            "approved": 10,
-            "residual": 5
-          }
-        ],
-        "replays": [
-          {
-            "command": "$LASER test test.lsrk",
-            "exit": 0,
-            "vectors": 113,
-            "passed": 1,
-            "total": 1
-          }
-        ],
-        "mutations": 1,
-        "refused": 1,
-        "integration": []
-      },
-      {
-        "step": "native/check.sh",
-        "command": "bash ./check.sh",
-        "exit": 1,
-        "verified": [
-          {
-            "command": "$LASER build words.lsrk --release --lean --emit-abi words --static-lib words/libwords.a",
-            "cwd": "$BUILD",
-            "exit": 0,
-            "source_sha256": "86fc3b51bf5fc78a3400459c6478c06fb9e6b5499f98b5f32d085b4acca73265",
-            "approved": 70,
-            "residual": 38
-          }
-        ],
-        "replays": [],
-        "mutations": 0,
-        "refused": 0,
-        "integration": [],
-        "failure": "rustc --edition=2024 -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/b772cafdef5167dc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/b6ed7f1326b0b313/out -Ldependency=$CARGO_TARGET_DIR/deb",
-        "diagnostics": [
-          "error: the generated executable for the input file \"$PORT/oracle/words.rs\" conflicts with the existing directory \"words\"",
-          "error: aborting due to 1 previous error"
-        ]
-      },
-      {
-        "step": "session/check.sh",
-        "command": "bash ./check.sh",
-        "exit": 0,
-        "verified": [
-          {
-            "command": "$LASER verify trace.lsrk --lean",
-            "cwd": "$BUILD",
-            "exit": 0,
-            "lean_approved": 308,
-            "lean_residual": 152
-          },
-          {
-            "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
-            "cwd": "$BUILD",
-            "exit": 0,
-            "lean_approved": 355,
-            "lean_residual": 0
-          }
-        ],
-        "replays": [
-          {
-            "command": "$LASER test trace.lsrk",
-            "cwd": "$BUILD",
-            "exit": 0,
-            "traces": 23,
-            "operations": 724,
-            "passed": 26,
-            "tests": 26
-          },
-          {
-            "command": "node wasm.js portable.wasm test_cp_portable",
-            "cwd": "$BUILD",
-            "exit": 0,
-            "vectors": 61
-          }
-        ],
-        "mutations": 43,
-        "refused": 43,
-        "integration": []
-      },
-      {
-        "step": "types",
-        "command": "$LASER build client.lsrk --release --lean --emit-abi abi --static-lib abi/libschema.a",
-        "exit": 0,
-        "records": 90,
-        "fields": 473,
-        "consumers": 2,
-        "lean_approved": 181,
-        "lean_residual": 0
-      },
-      {
-        "step": "imports",
-        "command": "$LASER test client.lsrk",
-        "exit": 0,
-        "records": 90,
-        "fields": 473,
-        "consumers": 2,
-        "passed": 1,
-        "tests": 1
-      },
-      {
-        "step": "joined",
-        "command": "$LASER verify joined.lsrk --lean",
-        "exit": 0,
-        "groups": [
-          "index",
-          "catalogue",
-          "bytecode",
-          "clocks",
-          "paint",
-          "links",
-          "display",
-          "sites",
-          "native",
-          "session"
-        ],
-        "sha256": "8752453aa39bce3fe2cb35d07afea20196420693f87bcca05bf6b2bb5c3c5050",
-        "lean_approved": 1330,
-        "lean_residual": 1392
-      },
-      {
-        "step": "library",
-        "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
-        "exit": 0
-      },
-      {
-        "step": "CpSizeIndex",
-        "command": "$LASER build joined_0.lsrk --release --lean --owner CpSizeIndex --symbol-prefix cp_CpSizeIndex_ --emit-abi abi_0 --static-lib abi_0/libCpSizeIndex.a",
-        "exit": 0,
-        "source": "index/owner.lsrk"
-      },
-      {
-        "step": "CpSession",
-        "command": "$LASER build joined_1.lsrk --release --lean --owner CpSession --symbol-prefix cp_CpSession_ --emit-abi abi_1 --static-lib abi_1/libCpSession.a",
-        "exit": 0,
-        "source": "session/owner.lsrk"
-      },
-      {
-        "step": "link",
-        "command": "cc -ffp-contract=off link.c -Wl,--whole-archive lib/libplan.a abi_0/libCpSizeIndex.a abi_1/libCpSession.a -Wl,--no-whole-archive -lm -o linked",
-        "exit": 0
-      }
-    ]
-  }
+  "failure": "2 integration runs failed or diverged. See rung 3."
 }

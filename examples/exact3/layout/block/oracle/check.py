@@ -11,6 +11,7 @@ import sys
 import bench
 from bypass import check_bypass
 import groups
+import snapshots
 from mutations import changes
 import vectors
 from run import binding, commands, compiler_pin, laser, modules, native, owner, portable, reference, run, suite, tmp, workspace
@@ -128,6 +129,7 @@ def main():
         evidence.unlink(missing_ok=True)
         started = inputs()
     pin = compiler_pin()
+    shared_inputs = snapshots.audit()
     library, built = native()
     if mode=="bench":
         reference()
@@ -136,7 +138,7 @@ def main():
     if mode in ("corpus","paragraph"):
         groups.combined()
         corpus(binding(combined=True), mode=="corpus")
-    builds = {"native_owner":built, "native_modules":modules(),
+    builds = {"base":shared_inputs,"native_owner":built, "native_modules":modules(),
               "schema":groups.schema(), "combined":groups.combined(mode=="check"),
               "native64":verify("native64"), "wasm32_verification":verify("wasm32")}
     if mode=="build":
@@ -160,7 +162,7 @@ def main():
         "compiler_pin":pin, "host":platform.platform(), "rustc":run("rustc","--version").decode().strip(),
         "inputs_sha256":started,
         "scope":builds["combined"]["production"],
-        "group_evidence":{name:name+"/evidence.json" for name in builds["combined"]["group_checks"] if Path(name,"evidence.json").exists()},
+        "group_evidence":{name:name+"/evidence.json" for name in builds["combined"]["group_checks"]},
         "supplemental_vertical":vertical_extra,
         "adapter_bypasses":check_bypass(link),
         "commands":commands, "rung1":builds, "rung2":replay, "rung3":integrated,
@@ -169,6 +171,11 @@ def main():
     }
     assert compiler_pin()==pin
     assert inputs()==started, "Block sources changed during check. Rerun in a stable checkout."
+    for name,digest in builds["combined"]["group_report_sha256"].items():
+        data=(tmp/(name+"-evidence.json")).read_bytes()
+        assert hashlib.sha256(data).hexdigest()==digest
+        assert json.loads(data)["compiler_pin"]==pin
+        Path(name,"evidence.json").write_bytes(data)
     Path("aggregate.csv").write_bytes((tmp/"aggregate.csv").read_bytes())
     evidence.write_text(json.dumps(report,indent=2)+"\n")
     print("Wrote",evidence)

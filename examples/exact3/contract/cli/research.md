@@ -462,3 +462,212 @@ best sample of 13.255608 ms. The same test had failed on both sides
 in a previous run. It remains a failure. The [group evidence](render/evidence.json)
 records the comparison. This run used snapshot 005 for the three render
 modules before adoption of 006 for strict JSON escapes.
+
+### Workspace patterns and package manifests
+
+glob 0.3.4 MatchOptions::default folds ASCII case. Its new() constructor
+would instead compare case-sensitively. The local K glob module implements
+the workspace subset with required literal separators. One byte per path
+offset records possible prefix matches. Unicode scalar classes and ranges
+are parsed in K. The seeded comparison matched a million patterns and
+paths. Two initial class mutations survived. Added exact ASCII range
+endpoints, multiple nonrange letters and a trailing hyphen.
+
+Manifest inspection uses the same base 006 reader for memberships,
+dependency versions, export mappings and design paths. A first generated
+case with root / and export ./ correctly returned no parent, but still
+published the name length. K now clears it. The next million cases
+matched, including 375,910 negative results. The three-arm replay passed
+97 cases. Two faults in the condition traversal previously timed out.
+The reader now bounds the traversal by the number of table words, which
+exceeds the number of edge traversals in a finite preorder tree.
+
+The glob sweep (seed 44a1be37) checked one million pattern and path
+pairs against glob 0.3.4. The first 40 seeded mutations exposed a
+missing ASCII range endpoint and a bracket starting with a literal
+dash. Four more cases cover both. The manifest sweep (75ee2093)
+compares workspace membership, nearest dependency keys, entry paths,
+and named or inferred Forma files. An absent parent in the last
+case incorrectly published a name length on refusal. The corrected
+implementation matched all one million cases, including 375,910
+negative responses. A second exports audit exposed the minimum
+diagnostic buffer size, now tested at 127 and 128 bytes.
+
+The f871cbfb9 integration update brings the dependency inventory to 898
+non-base K files, with trig and the semantics reproduction codec removed
+upstream. All 18 vendored base modules still match snapshot 006.
+The root and standalone group checks compare the bytes with the published
+snapshots before any build. They fail on an unpublished or outdated file.
+
+The separate paths run before the outer resolver was installed used
+base 006. K replayed 67 SDK, 133 policy, 165 read, 86 walk and 143
+export tests in all three modes. The first export audit had 37
+refusals, one survivor and two timeouts. Its rerun after the bounded
+condition walk and extra capacity tests refused all 40. The old
+integration returned 2275 passes, 116 failures and 4 ignored on both
+sides. Of those failures, 115 were common. The Rust-only failure was
+the newest-job assertion in forma_check.rs:470 and the adapter-only
+failure was a 12.047806 ms row write in forma_rows_check.rs:478.
+All 19 MCP cases passed both ways. The detailed output remains in
+the paths evidence history.
+
+Comparing the public result alone missed an extra internal request.
+All eight failing scripted traces were view lookups of missing entries.
+The original supplies a throwaway unreadable field there. K now produces
+the same final refusal directly for a view and asks to publish an
+unreadable export only for source resolution. All 276 package traces
+and all 154 specifier and relative-path tests then passed.
+
+## Agent group
+
+The release Cargo log has two serde_json artifacts with the same version
+and distinct features. Using the first for a public Value passed to
+contract caused E0308. The shared group driver now chooses release target
+libraries for --extern and keeps the full dependency search path.
+The face sweep (5ca7a117) compared a million cases each for canonical
+JSON, type text, tool signatures and SHA-256 face digests. Both loan
+growth and original borrowed arguments were exercised. The initial
+52 vectors gave 37 face and 16 value tests including the extra ordering
+and short-buffer test. All three injected bypasses changed the result.
+
+The initial package mutation run refused 27 of 40 changes. Four
+looped until the timeout and nine survived. The timeout cases forced
+phases 1, 13, 14 or 30 even on a different response. The revised
+transition loop bounds one step by the number of phase labels. All
+valid cycles require an intervening host request, so the bound is
+independent of input size, including directory depth. Five more
+declaration transcripts cover membership, invalid locations and
+non-string versions. A separate loan test checks retry before mutation.
+The revised package suite passed 282 cases and the million-input
+resolver run still agreed, including 934337 refusals.
+
+### Tool effect and manifest checks
+
+The initial 22 complete manifests matched with the sends fact from
+exact_plan_analysis. This boundary was removed. The compiler refused
+a duplicated base_compare export when pa_scans and base/text were
+joined separately. Merely importing base_validate failed the no_alloc
+certificate on plan_utf8 and plan_reader_str. Keeping the unchanged
+text source with the plan-analysis scans join, staged as text.lsrk in
+scratch, passed the Lean gate. This arrangement shares both the symbols
+and the certificate. The vendored plan/code decoder is the upstream
+plan version, with the additional error fields and iterator.
+
+The new adapter passes through four columns of the original plan.
+The K scan matched a million bodies, including 129016 positive cases.
+The compositional replay still passed 22/22 with the real code pool
+and derive indirection. The JSON reader matched 1000000 cases, including
+490066 refusals and 92697 invalid encodings. Bypasses for the manifest
+entry and the five individual to_json methods produced mismatches. The
+five methods were checked as free functions with the same bodies in the
+probe because Rust forbids adding inherent methods to external types.
+
+### Resolver mutation follow-up
+
+With the finite transition loop the first recheck had six survivors
+and no timeouts. Exercising each backing slice independently, including
+the exact 515-byte minimum for a one-byte specifier, invalid state,
+a zero-length ancestor and a full arena, left one redundant check.
+The latest isolated three-mode replay passed 282 cases. The new
+package audit rejected 39 out of 40 mutations, with the remaining
+case documented in paths/mutation-survivors.tsv. The combined run
+that began before the guard still uses the former transition loop.
+
+The first combined agent run stopped at the projection harness with
+E0432 (missing exact_plan). The standalone projection probe already
+had that dependency. Selecting the release artifact in the group
+driver fixes the discrepancy. A separate complete entry comparison
+ran 1,000,000 generated plans at seed da7a17c9. The Rust and K results
+agreed on all 250094 refusals and 749906 complete manifests. The
+generator varied the actual Send body, nested shape, consequence,
+route, query and face. It included 499840 Send bodies. The adapter
+comparison includes the domain-separated hash of every success.
+
+### Render and path integration during the compiler change
+
+The root check with package resolution linked under 2f0700f0 saw
+2,275 passing tests and 116 failures on stock. The adapted crate
+had 2,276 passes and 115 failures. Each ignored four, and the 19
+dependent tests passed twice. Only stock failed the Forma row write
+budget, at 10.419873 ms. The two lists have 115 common names.
+The package audit still had the four timeouts and nine survivors
+from before the transition guard. The run failed both Cargo suites
+and detected the update to 9d7587d8. Its logs are archived under
+scratch/old-resolution. The parallel agent driver had completed
+all native comparisons and parity replays, including the million
+complete plans. I stopped its first audit after the compiler change.
+Earlier replay counts are historical until repeated under the new pin.
+
+## Compiler 9d7587d8 and path dependencies
+
+The new compiler accepts the full agent join. Its 19-module release
+build retained 1156 residuals of 2509 sites, up five from the previous
+1151. The source now uses a single joined copy of text and the
+vendored plan-analysis scans. All ten path entries and the Linux
+filesystem join built with Lean. Cargo release builds explicitly
+disable thin LTO for standalone rustc drivers. Both former strict zip
+calls now check arity before zipping on Python 3.9.
+
+The Directory fixture check passed 8404 comparisons and 15 bypass
+probes with the K filesystem port. The trace contained 8153952 bytes.
+The new directory join follows the published order and changes only
+the generated-binding include path of the Linux driver. The adapter
+does not link the filesystem binary.
+
+The previous session dependency now uses missing.lsrk as a stand-in.
+No coverage is assigned to cx.rs here. At seed 51983c11 it agreed on
+1000000 scripted OS completions including 832045 absent results and
+407228 invalid encodings. The first audit admitted an endpoint fault
+when the canonical reply was empty. Empty replies are impossible for
+real canonicalization. Adding that protocol case gave 331/331 and
+40/40 refusals. Mixing stale root objects first produced duplicate
+laser_cli_parent symbols. Rebuilding both archives with the same
+header fixed the link. The real resolver run matched 4641 cases
+including 3852 refusals and rejected the missing-key bypass.
+
+The module-schema port's join verified 6077 of 9032 sites, with 2955
+remaining. A private Cargo graph builds the unmodified dependency
+adapter. It enables two serde_json features to materialize K answers,
+so sharing its feature set with the unrelated CLI reader would have
+changed the oracle. The adapter is only passed as a separate alias.
+Two successful local modules, including an import, and an unlisted
+module extended the live comparisons to 4644 with 3853 refusals.
+The upstream adapter uses serde for Node, ModuleSchema, defaults and
+other result types. This boundary stays partial under R10.
+
+## Grant-source readers and diagnostics
+
+The lexer carries distinct Rust and TypeScript whitespace, comment and
+attribute rules. Its parenthesis stack stores control and join flags. Its
+template stack tracks braces inside substitutions. K converts scalar
+indices back to UTF-8 byte ranges for the host. A scan can produce no
+literals or withhold the result entirely. The same distinction applies
+to a missing key and one which cannot be proven absent.
+
+The initial seeded comparison exposed a Rust character opener followed
+by a final backslash. Rust rejected the unfinished escape. K initially
+treated it as a lifetime. A dedicated vector and a check for the second
+byte cover this. The first sampled key mutations stalled on empty
+search prefixes. A loop budget of one candidate per byte boundary
+keeps a failed progress mutation observable. The second sample exercises
+regex line breaks, attributes with no closing quote and the colon and
+assignment sides of TypeScript initializers containing a line comment.
+
+A separate generator varies dependency and substitute JSON, import
+spellings and raw grant initializer text. The initial comparison caught
+a swapped JSON tag for objects and arrays. After the fix, the K readers
+agreed with Rust on a million cases, including 167,571 with invalid
+bytes. Declaration order and duplicate secret names come from K in the
+published data seam and grants ports. The join selects reachable
+declarations, with the current shared base text module imported once.
+The plan-analysis device table and the lowerer's send lookup are also
+upstream K. Nothing is transcribed from the Rust checkout to build K.
+
+The host retains file and directory handles during the synchronous IO
+loop. It marshals syntax trees into preorder storage, retains original
+spans, supplies text and table loans and materializes CompileError.
+Only a K request advances the directory walk. The application driver
+compares full errors, source IDs, warning order and paths. It also
+checks unknown and missing literals, ignored directories, files nested
+at and past depth six, and abandoning diagnostics on an unreadable
+source. Grant files remain below integration until the full suite passes.

@@ -33,6 +33,10 @@ def compile_k(name, extra):
 def generated():
     command, binary = optimized("generated", "selection", "selection")
     counts = json.loads(subprocess.check_output([binary], cwd=work / "exact3", text=True))
+    if counts["role_cases"] < 1_000_000 or not all(0 < n < counts["role_cases"] for n in counts["role_hits"]):
+        raise RuntimeError(counts)
+    if min(counts["registries"],counts["registry_errors"]) < 1 or counts["registries"] + counts["registry_errors"] != 1_000_000:
+        raise RuntimeError(counts)
     if counts["row_sets"] != 4608 or counts["link_plans"] < 1_000_000 or not 0 < counts["account_queries"] < counts["link_plans"]:
         raise RuntimeError(counts)
     if counts["plans"] < 1_000_000 or min(counts["literals"], counts["absent"], counts["canvas_errors"], counts["drawers"]) == 0:
@@ -73,7 +77,10 @@ def main():
     count = replay(folder, program, data)
     portable = program + "\n" + tests(data).replace("pub fn test_", "@export_abi\npub fn test_")
     (folder / "selection_wasm.lsrk").write_text(portable)
-    wasm = compile_k("selection_wasm.lsrk", ["--target=wasm32", "-o", "selection.wasm"])
+    # The Caltrain and Shop fixtures materialize both complete tables
+    # in one test. Their largest combined frame is 95,504 bytes.
+    wasm = compile_k("selection_wasm.lsrk", ["--target=wasm32",
+                      "--wasm-ld-arg=-zstack-size=131072", "-o", "selection.wasm"])
     subprocess.run(["node", root / "oracle/wasm.js", folder / "selection.wasm", str(count)], check=True)
     if sys.argv[1:]:
         return

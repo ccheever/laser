@@ -1,0 +1,126 @@
+// Canonical layouts for numeric maps. Layout 0 u32, 1 i32 (sort
+// word biased by its sign bit), 2 Entity (index then generation).
+const GC_PAGES_INLINE: bool=false
+
+@export_abi
+pub fn gc_paged_map_shape(entry: bool) -> u64:
+	if entry: return gd_fnv1a(b"exact.paged.entry")
+	return gd_fnv1a(b"exact.paged.map")
+
+fn gc_pages_put(edit dst: Slice[u8], pos, word: u32) -> u32:
+	dst[pos]=as_u8(word)
+	dst[pos+1]=as_u8(word>>8)
+	dst[pos+2]=as_u8(word>>16)
+	dst[pos+3]=as_u8(word>>24)
+	return pos+4
+
+fn gc_pages_entry(edit dst: Slice[u8], pos, layout: u32, set_only: bool, item: GcPagesRead) -> u32:
+	var at=pos
+	if layout==2: at=gc_pages_put(edit dst:, pos: at, word: as_u32(item.key>>32))
+	var word=as_u32(item.key)
+	if layout==1: word=word^2147483648
+	at=gc_pages_put(edit dst:, pos: at, word:)
+	if set_only: return at
+	return gc_pages_put(edit dst:, pos: at, word: item.slot)
+
+@export_abi
+pub fn gc_paged_map_digest(edit p: Slice[u64], m: GcPagedMap, layout: u32, cached: bool) -> GcPagesRead:
+	facets fuel
+	var stack: FixedArray[u64, 52]=fixed_new()
+	var bytes: FixedArray[u8, 12]=fixed_new()
+	var root=m.index
+	if m.rows!=0: root=m.rows
+	var r=gc_pages_hash(edit p:, h: root, edit stack: stack.as_mut_slice(), cached:, resume: false, value: 0)
+	var total=r.visits
+	while r.kind==1:
+		let n=gc_pages_entry(edit dst: bytes.as_mut_slice(), pos: 0, layout:, set_only: m.rows==0, item: r)
+		let sip=gd_hash_bytes(v: gd_hasher(), data: bytes.as_slice().take(n), rounds: 1)
+		let value=gd_finish(v: sip, rounds: 1, final_rounds: 3)
+		r=gc_pages_hash(edit p:, h: root, edit stack: stack.as_mut_slice(), cached:, resume: true, value:)
+		total=total+r.visits
+	r.visits=total
+	return r
+
+fn gc_paged_map_range(p: Slice[u64], m: GcPagedMap, start: u64, edit path: Slice[u32]) -> GcPagesRead:
+	return gc_pages_find(p:, h: m.index, key: start, edit path:, mode: 3)
+
+fn gc_paged_map_iter(p: Slice[u64], m: GcPagedMap, edit path: Slice[u32]) -> GcPagesRead:
+	return gc_pages_seek(p:, h: m.index, edit path:, mode: 2, answer: 0)
+
+@export_abi
+pub fn gc_paged_map_encode(p: Slice[u64], m: GcPagedMap, layout: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let count=gc_paged_map_len(p:, h: m.index)
+	var stride: u64=4
+	if layout==2: stride=stride+4
+	if m.rows!=0: stride=stride+4
+	if count*%stride+4>as_u64(dst.len): return 0
+	var at=gc_pages_put(edit dst:, pos: 0, word: as_u32(count))
+	var path: FixedArray[u32, 40]=fixed_new()
+	let _=gc_paged_map_iter(p:, m:, edit path: path.as_mut_slice())
+	while path[0]>0:
+		let r=gc_pages_step(p:, edit path: path.as_mut_slice(), action: 0, reseek: false)
+		let item=gc_pages_at(p:, m:, r:)
+		at=gc_pages_entry(edit dst:, pos: at, layout:, set_only: m.rows==0, item:)
+	return at
+
+record GcPagesLoad:
+	index: u64
+	rows: u64
+	status: u32
+	at: u32
+
+// Status 1 truncated field, 2 impossible count, 3 nonascending,
+// 4 storage refusal. Never publish a prefix of a failed load.
+fn gc_pages_reject(edit p: Slice[u64], m: GcPagedMap, status, at: u32) -> GcPagesLoad:
+	let _=gc_pages_drop(edit p:, m:)
+	return GcPagesLoad(index: 0, rows: 0, status:, at:)
+
+@export_abi
+pub fn gc_paged_map_decode(edit p: Slice[u64], src: Slice[u8], layout: u32, set_only: bool) -> GcPagesLoad:
+	facets fuel
+	if src.len<4: return GcPagesLoad(index: 0, rows: 0, status: 1, at: src.len)
+	let n=src.read_u32_le(0)
+	if n>src.len-4: return GcPagesLoad(index: 0, rows: 0, status: 2, at: 0)
+	let m=gc_pages_create(edit p:, set_only:)
+	if m.index==0: return GcPagesLoad(index: 0, rows: 0, status: 4, at: 0)
+	var at: u32=4
+	var last: u64=0
+	for i in 0..<n:
+		let start=at
+		if src.len-at<4: return gc_pages_reject(edit p:, m:, status: 1, at: src.len)
+		var word=src.read_u32_le(at)
+		if layout==1: word=word^2147483648
+		var key=as_u64(word)
+		at=at+4
+		if layout==2:
+			if src.len-at<4: return gc_pages_reject(edit p:, m:, status: 1, at: src.len)
+			key=(key<<32)|as_u64(src.read_u32_le(at))
+			at=at+4
+		if not gc_pages_strict(previous: i!=0, order: gc_pages_order(x: last, y: key)):
+			return gc_pages_reject(edit p:, m:, status: 3, at: start)
+		var value: u32=0
+		if not set_only:
+			if src.len-at<4: return gc_pages_reject(edit p:, m:, status: 1, at: src.len)
+			value=src.read_u32_le(at)
+			at=at+4
+		let r=gc_paged_map_insert(edit p:, m:, key:, value:)
+		if r.status!=0: return gc_pages_reject(edit p:, m:, status: 4, at: start)
+		last=key
+	return GcPagesLoad(index: m.index, rows: m.rows, status: 0, at:)
+
+// The byte decoder has no Rust Reader to render its public errors.
+fn gc_pages_error_text(head, tail: Slice[u8], at: u32, edit dst: Slice[u8]) -> u32:
+	var digits: FixedArray[u8, 10]=fixed_new()
+	let n=gd_decimal(edit dst: digits.as_mut_slice(), n: as_u64(at))
+	if dst.len<head.len+n+tail.len: return 0
+	let i=gd_copy(edit dst:, at: 0, src: head)
+	let j=gd_copy(edit dst:, at: i, src: digits.as_slice().take(n))
+	return gd_copy(edit dst:, at: j, src: tail)
+
+@export_abi
+pub fn gc_pages_decode_error(status, at: u32, edit dst: Slice[u8]) -> u32:
+	if status==1: return gc_pages_error_text(head: b"the bytes end at offset ", tail: b", inside a value", at:, edit dst:)
+	if status==2: return gc_pages_error_text(head: b"offset ", tail: b" does not hold a count within the bytes", at:, edit dst:)
+	if status==3: return gc_pages_error_text(head: b"offset ", tail: b" does not hold paged keys must be unique and ascending; save the map in key order", at:, edit dst:)
+	return 0

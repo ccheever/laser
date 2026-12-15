@@ -135,7 +135,7 @@ edits, skipping [equivalent changes](mutation-survivors.tsv). The ordinary
 gate runs the added tests on all arms and has its own 38 negative tests.
 
 Scaffolding excluded from coverage includes 1,133 Rust lines under
-oracle/adapter, 2,408 lines of other Rust, Python, K, C and JavaScript in
+oracle/adapter, 2,440 lines of other Rust, Python, K, C and JavaScript in
 oracle, plus 827 Rust lines and a 97-line Python overlay vendored from
 operation. Generated bindings and copied declarations are build output.
 See [research](research.md) for coverage limits and the timing method.

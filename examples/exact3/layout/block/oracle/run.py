@@ -16,7 +16,8 @@ laser = os.environ["LASER"]
 commands = []
 flags = ["--offline", "--locked"]
 units = ["vendor/layout/unit/types.lsrk", "vendor/layout/unit/lib.lsrk"]
-length_math = [p for p in Path("vendor/layout/api/lengths/SOURCES").read_text().splitlines()
+base_snapshot = Path("vendor/base/SNAPSHOT").read_text().strip()
+length_math = ["vendor/base/"+base_snapshot+"/libm/"+Path(p).name for p in Path("vendor/layout/api/lengths/SOURCES").read_text().splitlines()
                if p.startswith("vendor/base/")]
 production = units + ["shared.lsrk", "bands/edges.lsrk", "bands/project.lsrk",
                       "bands/tree.lsrk", "bands/index.lsrk"]
@@ -40,8 +41,18 @@ def run(*args, cwd=None, env=None, fail=False, log=None):
         label = f'(cd "{directory}" && {label})'
     commands.append(label)
     print(label, flush=True)
-    res = subprocess.run(args, cwd=cwd, env={**os.environ, **(env or {})},
-                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    def invoke(timeout):
+        return subprocess.run(args, cwd=cwd, env={**os.environ, **(env or {})},
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
+    # A Node subprocess occasionally stalls during Wasm startup or exit on
+    # a busy shared host. A timeout is never evidence of an expected failure.
+    limit=15 if args[:2]==["node","oracle/packets.mjs"] else None
+    try:
+        res=invoke(limit)
+    except subprocess.TimeoutExpired:
+        print("Packet runner timed out. Repeating the identical command.", flush=True)
+        commands.append(label)
+        res=invoke(24)
     if log:
         (tmp / log).write_bytes(res.stdout)
     if fail != bool(res.returncode):
@@ -158,7 +169,7 @@ def reference():
     return data
 
 
-def suite(which, name, link=None, selection=(), expect_failure=False):
+def suite(which, name, link=None, selection=(), expect_failure=False, harness=()):
     path = tmp / which
     env = {}
     if link:
@@ -167,7 +178,7 @@ def suite(which, name, link=None, selection=(), expect_failure=False):
     log = f"{which}-{name}.log"
     data = run("cargo","test", *flags, "--target-dir", tmp/("target-"+which),
                "-p", "exact-layout-"+name, "--no-fail-fast", *selection,
-               "--", "--nocapture", "--test-threads=1", cwd=path, env=env,
+               "--", "--nocapture", "--test-threads=1", *harness, cwd=path, env=env,
                log=log, fail=expect_failure)
     outcomes = re.findall(rb"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored", data)
     assert outcomes

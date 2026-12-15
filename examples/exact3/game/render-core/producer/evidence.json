@@ -307,7 +307,7 @@
       }
     },
     "3": {
-      "archive_sha256": "71d5e28c639933fb19a0541bb100bfa9136df03d561fb741ee32f11a0992ba40",
+      "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -323,9 +323,9 @@
       "cases": {
         "changed_looks": [
           "a_changed_look_in_its_place_is_one_record_write",
-          "seeded_an_entity_record_searched_by_key_is_refused",
           "seeded_a_changed_look_searched_by_key_is_refused",
-          "seeded_an_unchanged_payload_counted_again_is_refused"
+          "seeded_an_unchanged_payload_counted_again_is_refused",
+          "seeded_an_entity_record_searched_by_key_is_refused"
         ],
         "displayed_tick": [
           "displayed_tick_reaches_the_uniform_once_and_survives_rebuild",

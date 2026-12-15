@@ -1,116 +1,14 @@
-"""Rebuild SDK request transcripts, K library and host comparisons in scratch."""
-import csv
 import json
-import os
-from pathlib import Path
-import platform
 import re
-import shlex
+import runpy
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
-repo = Path.cwd()
-oracle = repo / 'oracle'
-rust = Path(os.environ['RUST_TREE']).resolve()
-target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
-work = target / 'cli-paths'
-work.mkdir(exist_ok=True, parents=True)
-laser = os.environ['LASER']
-os.environ['TMPDIR'] = str(work)
-os.environ['CARGO_MANIFEST_DIR'] = str(rust / 'contract/cli')
-
-
-def pin(name, variable, checkout):
-    if 'KPORT' in os.environ:
-        return (Path(os.environ['KPORT']) / name).read_text().strip()
-    if variable in os.environ:
-        return os.environ[variable]
-    return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=checkout, text=True).strip()
-
-
-def compiler_pin():
-    current = pin('compiler-pin', 'LASER_PIN', Path(laser).resolve().parent)
-    if os.environ.get('K_PIN', current) != current:
-        raise RuntimeError('compiler updated since starting the shell')
-    return current
-
-
-def clean(value):
-    for path, key in [(laser,'LASER'), (repo,'PATHS'), (rust,'RUST_TREE'), (work,'WORK'),
-                      (target,'CARGO_TARGET_DIR'),(os.environ['CARGO_TARGET_DIR'],'CARGO_TARGET_DIR')]:
-        value = value.replace(str(path), '$'+key)
-    return value
-
-
-evidence = dict(exact3_pin=pin('exact3-pin','EXACT3_PIN',rust), compiler_pin=compiler_pin(),
-                host=platform.platform(), rungs={'1':[], '2':[], '3':[]},
-                env=dict(CARGO_MANIFEST_DIR='$RUST_TREE/contract/cli', TMPDIR='$WORK'))
-failures = []
-
-
-def run(rung, name, args, cwd=work, exits=(0,), **env):
-    print(name, flush=True)
-    step = dict(name=name, cwd=clean(str(cwd)), command=clean(shlex.join(map(str,args))))
-    if env:
-        step['env'] = {k: clean(str(v)) for k,v in env.items()}
-    evidence['rungs'][str(rung)].append(step)
-    result = subprocess.run(args,cwd=cwd,env={**os.environ, **env}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    (work / (name+'.log')).write_bytes(result.stdout)
-    text = result.stdout.decode(errors='replace')
-    step['exit'] = result.returncode
-    if match := re.search(r'LEAN (?:CHECKED \(.*?ms, )?(\d+)/(\d+)',text):
-        step.update(approved=int(match[1]),residual=int(match[2])-int(match[1]))
-    if match := re.search(r'(\d+)/(\d+) passed \(Native',text):
-        step.update(passed=int(match[1]),tests=int(match[2]))
-    if result.returncode not in exits:
-        step['error'] = clean(text[-1600:])
-        raise RuntimeError(name+': '+step['error'])
-    return text
-
-
-def rustc(driver, name, *args, deps=()):
-    # Cargo can put each dependency in a separate directory.
-    messages = [json.loads(line) for line in (work/'cargo.log').read_text().splitlines() if line.startswith('{')]
-    files = [Path(f) for m in messages if m.get('reason')=='compiler-artifact'
-             for f in m['filenames'] if f.endswith(('.rlib','.so','.dylib'))]
-    lib = next(f for f in files if f.name=='libcontract.rlib' or
-               (f.name.startswith('libcontract-') and f.suffix=='.rlib'))
-    cmd = ['--edition=2024', '-O','-C','panic=abort', driver+'.rs','-o',name,
-           '--extern','contract='+str(lib), *args]
-    for dep in deps:
-        artifact = next(f for f in files if f.name=='lib'+dep+'.rlib' or
-                        (f.name.startswith('lib'+dep+'-') and f.suffix=='.rlib'))
-        cmd.extend(['--extern',dep+'='+str(artifact)])
-    for directory in sorted({p.parent for p in files}):
-        cmd.extend(['-L','dependency='+str(directory)])
-    (work / (name+'.args')).write_text('\n'.join(cmd)+'\n')
-    run(2,'compile_'+name,['rustc','@'+name+'.args'])
-
-
-def audit(module):
-    directory = work / 'audit'
-    directory.mkdir(exist_ok=True)
-    for p in work.glob('*.lsrk'):
-        shutil.copyfile(p,directory / p.name)
-    path = work / (module+'-audit.tsv')
-    path.unlink(missing_ok=True)
-    command = ('if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-               'exec "$LASER" test '+module+'_test.lsrk')
-    run(2,'audit_'+module,['kmutate',module+'.lsrk','--root','.', '--jobs','2',
-        '--max','40','--seed','1','--timeout','180','--out',path,'--run',command],
-        cwd=directory,exits=(0,1))
-    found = list(csv.DictReader(path.open(),delimiter='\t'))
-    refused = sum(r['result']=='refused' for r in found)
-    survivors = [r for r in found if r['result']=='SURVIVED']
-    entry = evidence['rungs']['2'][-1]
-    entry.update(seeded=len(found), refused=refused, survivors=survivors,
-                 timeouts=[r for r in found if r['result']=='timeout'])
-    with (repo/'mutation-survivors.tsv').open() as stream:
-        known = {tuple(r[:4]) for r in list(csv.reader(stream,delimiter='\t'))[1:] if r[4] and r[0]==module+'.lsrk'}
-    got = {(r['file'],r['line'],r['was'],r['became']) for r in survivors}
-    if known!=got or refused+len(survivors)!=len(found) or len(found)!=40:
-        failures.append('audit_'+module)
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
+from group_runner import (audit, evidence, failures, finish, laser, oracle, repo,
+                          run, rust, rustc, target, work)
 
 
 def check_root():
@@ -158,14 +56,28 @@ def check_policy():
     assert match and int(match[2])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
     evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]),refused=int(match[3]),
                                     canonicalize=int(match[4]),malformed=int(match[5]))
+    run(1,'join_filesystem',['python3',oracle/'directory.py','join'])
+    run(1,'verify_filesystem',[laser,'verify','fs.lsrk','--lean'])
+    run(1,'build_filesystem',[laser,'build','fs.lsrk','--release','--lean','--emit-abi','abi',
+                               '--static-lib','libkfilesystem.a'])
+    run(2,'stage_filesystem',['python3',oracle/'directory.py','stage'])
+    for name in ('workspace_adapter.rs','policy_fault.rs'):
+        body=(work/name).read_text()
+        assert body.count('use exact_filesystem::Directory;')==1
+        (work/name).write_text(body.replace('use exact_filesystem::Directory;',
+                                'use crate::cli_fs as exact_filesystem;\nuse crate::cli_fs::Directory;'))
     rustc('read_cases','read_cases','-L','native=.','-l','static=read','-l','static=walk',
-          '-l','static=workspace_policy',deps=deps)
+          '-l','static=workspace_policy',deps=(*deps,'libc'))
     run(2,'control_workspace',['./read_cases','control'])
     for name in (work/'entries.txt').read_text().splitlines():
         text = run(2,'bypass_'+name,['./read_cases',name],exits=(7,))
         assert text.strip()=='mismatch '+name
         evidence['rungs']['2'][-1]['refused']=True
-    text = run(2,'workspace',['./read_cases'])
+    trace=work/'directory.trace'
+    trace.unlink(missing_ok=True)
+    text = run(2,'workspace',['./read_cases'],FS_TRACE=str(trace))
+    assert trace.stat().st_size>0, 'no K directory requests'
+    evidence['rungs']['2'][-1].update(directory_trace_bytes=trace.stat().st_size)
     match = re.search(r'workspace comparisons (\d+)',text)
     assert match and int(match[1])>0
     evidence['rungs']['2'][-1].update(comparisons=int(match[1]))
@@ -218,6 +130,108 @@ def check_exports():
                                     missing=int(match[4]),malformed=int(match[5]))
 
 
+def check_manifest(module):
+    driver = 'glob' if module=='glob' else 'manifest_cases'
+    files = [driver+'.rs',module+'.tsv',module+'_replay.py']
+    if module=='manifest':
+        files.append('manifest_test.in')
+    for name in files:
+        shutil.copyfile(oracle / name, work / name)
+    deps = ('serde_json','glob')
+    rustc(driver,module+'_vectors',deps=deps)
+    rows = run(2,module+'_answers',['./'+module+'_vectors'])
+    assert rows==(oracle/(module+'.tsv')).read_text() and rows, 'changed '+module+' vectors'
+    evidence['rungs']['2'][-1]['cases'] = len(rows.splitlines())
+    run(2,'generate_'+module,['python3',module+'_replay.py'])
+    path = module+'_test.lsrk'
+    run(2,'replay_'+module,[laser,'test',path])
+    assert evidence['rungs']['2'][-1]['passed']==(work/path).read_text().count('pub fn test_cli_')
+    rustc(driver,module+'_sweep','--cfg','sweep','-L','native=.','-l','static='+module,deps=deps)
+    text = run(2,'generated_'+module,['./'+module+'_sweep'])
+    pattern = r'glob (\d+) include (\d+) exclude (\d+)' if module=='glob' else r'manifest (\d+) negative (\d+)'
+    match = re.search(r'seed (\w+) '+pattern,text)
+    assert match and int(match[2])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
+    evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]))
+    if module=='glob':
+        evidence['rungs']['2'][-1].update(include=int(match[3]),exclude=int(match[4]))
+    else:
+        evidence['rungs']['2'][-1].update(negative=int(match[3]))
+
+
+def check_missing():
+    for path in ('missing_cases.rs','missing.tsv','missing_replay.py'):
+        shutil.copyfile(oracle/path,work/path)
+    run(2,'prepare_missing',['python3',oracle/'missing_prepare.py'])
+    rustc('missing_cases','missing_vectors')
+    rows=run(2,'missing_answers',['./missing_vectors'])
+    assert rows==(oracle/'missing.tsv').read_text() and rows, 'changed missing-file keys'
+    evidence['rungs']['2'][-1].update(cases=len(rows.splitlines()))
+    run(2,'generate_missing',['python3','missing_replay.py'])
+    run(2,'replay_missing',[laser,'test','missing_test.lsrk'])
+    assert evidence['rungs']['2'][-1]['passed']==(work/'missing_test.lsrk').read_text().count('pub fn test_cli_')
+    rustc('missing_cases','missing_sweep','--cfg','sweep','-L','native=.','-l','static=missing')
+    text=run(2,'generated_missing',['./missing_sweep'])
+    match=re.search(r'seed (\w+) missing (\d+) absent (\d+) invalid (\d+)',text)
+    assert match and int(match[2])>=1_000_000 and 0<int(match[3])<int(match[2]) and int(match[4])>0
+    evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]),absent=int(match[3]),
+                                    invalid_utf8=int(match[4]))
+
+
+def build_schema():
+    # Keep upstream result materialization features out of the CLI graph.
+    directory=work/'local-schema'
+    directory.mkdir(exist_ok=True)
+    helper=oracle/'local_schema.py'
+    run(1,'join_schema',['python3',helper],cwd=directory)
+    run(1,'verify_schema',[laser,'verify','cli_local.lsrk','--lean'],cwd=directory)
+    run(1,'build_schema',[laser,'build','cli_local.lsrk','--symbol-prefix','cli_local_',
+        '--release','--lean','--static-lib','libcli_local.a','--emit-abi','abi'],cwd=directory)
+    run(2,'schema_overlay',['python3',helper,'stage'],cwd=directory)
+    run(2,'schema_bindings',['rustc','--edition=2021','--crate-name','schema_k','--crate-type=rlib',
+        'abi/cli_local.rs','-Lnative=.','-lstatic=cli_local','-o','libschema_k.rlib'],cwd=directory)
+    log=run(2,'schema_cargo',['cargo','rustc','--offline','--locked','--message-format=json',
+        '-p','exact-module-schema','--lib','--','-L','dependency='+str(directory),
+        '--extern','schema_k='+str(directory/'libschema_k.rlib'),'-C','metadata=cli_local_adapter'],
+        cwd=directory/'schema-tree',CARGO_TARGET_DIR=str(directory/'target'),CARGO_PROFILE_DEV_DEBUG='0',
+        RUSTFLAGS='-Cmetadata=cli_local_graph')
+    args=runpy.run_path(str(helper))['arguments'](directory,log)
+    (work/'schema.args').write_text('\n'.join(args)+'\n')
+    return args
+
+
+def check_resolution():
+    for name in ('resolution_cases.rs','resolve_traces.rs','resolution.tsv','resolution_replay.py',
+                 'package_test.in','resolve_test.in'):
+        shutil.copyfile(oracle / name, work / name)
+    deps = ('serde_json','glob','exact_filesystem','exact_module_schema')
+    rustc('resolve_traces','resolver_vectors',deps=deps)
+    rows = run(2,'resolution_answers',['./resolver_vectors'])
+    assert rows==(oracle/'resolution.tsv').read_text() and rows, 'changed resolver transcripts'
+    evidence['rungs']['2'][-1]['cases'] = len(rows.splitlines())
+    run(2,'generate_resolution',['python3','resolution_replay.py'])
+    for module in ('resolve','package'):
+        path = module+'_test.lsrk'
+        run(2,'replay_'+module,[laser,'test',path])
+        assert evidence['rungs']['2'][-1]['passed']==(work/path).read_text().count('pub fn test_cli_')
+    schema=build_schema()
+    rustc('resolution_cases','resolution_cases','-L','native=.','-l','static=package',
+          '-l','static=missing',*schema,deps=deps)
+    run(2,'control_resolver',['./resolution_cases','control'])
+    for name in (work/'resolve_entries.txt').read_text().splitlines():
+        text = run(2,'bypass_resolver_'+name,['./resolution_cases',name],exits=(7,))
+        assert text.strip()=='mismatch '+name
+        evidence['rungs']['2'][-1]['refused']=True
+    text = run(2,'resolution_filesystem',['./resolution_cases'])
+    match = re.search(r'resolver comparisons (\d+) refused (\d+)',text)
+    assert match and 0<int(match[2])<int(match[1])
+    evidence['rungs']['2'][-1].update(cases=int(match[1]),refused=int(match[2]))
+    rustc('resolve_traces','resolver_sweep','--cfg','sweep','-L','native=.','-l','static=package','-l','static=missing',deps=deps)
+    text = run(2,'generated_resolution',['./resolver_sweep'])
+    match = re.search(r'seed (\w+) resolve (\d+) refused (\d+) io (\d+)',text)
+    assert match and int(match[2])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
+    evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]),refused=int(match[3]),io=int(match[4]))
+
+
 def integrate():
     # A standalone group check uses the same full-suite runner as the
     # aggregate and installs only the paths modules.
@@ -242,7 +256,7 @@ def main():
         shutil.copyfile(path, work/path.name)
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib',
                    '--message-format=json'],cwd=rust)
-    for module in ('root','workspace_policy','read','walk','exports'):
+    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package','missing'):
         run(1,'verify_'+module,[laser,'verify',module+'.lsrk','--lean'])
         run(1,'build_'+module,[laser,'build',module+'.lsrk','--release','--lean','--emit-abi','abi',
                                '--static-lib','lib'+module+'.a'])
@@ -250,7 +264,11 @@ def main():
     check_policy()
     check_virtual()
     check_exports()
-    for module in ('root','workspace_policy','read','walk','exports'):
+    check_manifest('glob')
+    check_manifest('manifest')
+    check_missing()
+    check_resolution()
+    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package','missing'):
         audit(module)
     if not sys.argv[1:]:
         integrate()
@@ -258,16 +276,4 @@ def main():
         raise SystemExit('usage: ./check.sh')
 
 
-try:
-    main()
-except Exception as exc:
-    failures.append(clean(str(exc)))
-    raise
-finally:
-    if compiler_pin()!=evidence['compiler_pin']:
-        failures.append('pin changed during check')
-    evidence['failed_steps']=failures
-    (repo/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    print('failures',failures)
-if failures:
-    raise SystemExit(1)
+finish(main)

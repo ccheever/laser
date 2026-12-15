@@ -1,11 +1,7 @@
-// The shared region holds little-endian words. All directory indices count words.
-fn md_store(i: u32, x: u32, edit w: Slice[u8]) -> u32:
+// Directory, source columns and result are indexed in u32 words.
+fn md_store(i: u32, x: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc
-	let p=i*4
-	w[p]=as_u8(x)
-	w[p+1]=as_u8(x>>8)
-	w[p+2]=as_u8(x>>16)
-	w[p+3]=as_u8(x>>24)
+	w[i]=x
 	return i
 
 // Directory values are word offsets in the current request, never pointers.
@@ -173,79 +169,79 @@ fn md_lower(c: u32) -> u32:
 	if c>=65 and c<=90: return c+32
 	return c
 
-fn md_eq(a: u32, b: u32, pat: Slice[u8], w: Slice[u8]) -> bool:
+fn md_eq(a: u32, b: u32, pat: Slice[u8], w: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	if a>b or b-a!=pat.len: return false
 	for j in 0..<pat.len:
-		if w.read_u32_le(4*(a+j))!=as_u32(pat[j]): return false
+		if w[a+j]!=as_u32(pat[j]): return false
 	return true
 
-fn md_ci(a: u32, b: u32, pat: Slice[u8], w: Slice[u8]) -> bool:
+fn md_ci(a: u32, b: u32, pat: Slice[u8], w: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	if a>b or b-a!=pat.len: return false
 	for j in 0..<pat.len:
-		if md_lower(c: w.read_u32_le(4*(a+j)))!=as_u32(pat[j]): return false
+		if md_lower(c: w[a+j])!=as_u32(pat[j]): return false
 	return true
 
-fn md_starts(a: u32, b: u32, pat: Slice[u8], w: Slice[u8]) -> bool:
+fn md_starts(a: u32, b: u32, pat: Slice[u8], w: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	return a<=b and b-a>=pat.len and md_eq(a:, b: a+pat.len, pat:, w:)
 
-fn md_same(a: u32, b: u32, n: u32, w: Slice[u8]) -> bool:
+fn md_same(a: u32, b: u32, n: u32, w: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	for j in 0..<n:
-		if w.read_u32_le(4*(a+j))!=w.read_u32_le(4*(b+j)): return false
+		if w[a+j]!=w[b+j]: return false
 	return true
 
-fn md_equal(a: u32, b: u32, w: Slice[u8]) -> bool:
+fn md_equal(a: u32, b: u32, w: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	if a==b: return true
 	if a==0 or b==0: return false
-	return w.read_u32_le(4*a)==w.read_u32_le(4*b) and md_same(a: a+1, b: b+1, n: w.read_u32_le(4*a), w:)
+	return w[a]==w[b] and md_same(a: a+1, b: b+1, n: w[a], w:)
 
-fn md_find(a: u32, b: u32, c: u32, w: Slice[u8]) -> u32:
+fn md_find(a: u32, b: u32, c: u32, w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var i=a
-	while i<b and w.read_u32_le(4*i)!=c: i+=1
+	while i<b and w[i]!=c: i+=1
 	return i
 
-fn md_run(a: u32, b: u32, c: u32, w: Slice[u8]) -> u32:
+fn md_run(a: u32, b: u32, c: u32, w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var i=a
-	while i<b and w.read_u32_le(4*i)==c: i+=1
+	while i<b and w[i]==c: i+=1
 	return i
 
-fn md_ws(i: u32, w: Slice[u8]) -> bool:
+fn md_ws(i: u32, w: Slice[u32]) -> bool:
 	facets no_gc, fuel
-	let c=w.read_u32_le(4*i)
+	let c=w[i]
 	if c<128: return md_space(c:) or c==11 or c==12
-	if c==194: return w.read_u32_le(4*(i+1))==133 or w.read_u32_le(4*(i+1))==160
-	if c==225: return w.read_u32_le(4*(i+1))==154 and w.read_u32_le(4*(i+2))==128
-	if c==227: return w.read_u32_le(4*(i+1))==128 and w.read_u32_le(4*(i+2))==128
+	if c==194: return w[i+1]==133 or w[i+1]==160
+	if c==225: return w[i+1]==154 and w[i+2]==128
+	if c==227: return w[i+1]==128 and w[i+2]==128
 	if c!=226: return false
-	let d=w.read_u32_le(4*(i+2))
-	return (w.read_u32_le(4*(i+1))==128 and ((d>=128 and d<=138) or d==168 or d==169 or d==175)) or (w.read_u32_le(4*(i+1))==129 and d==159)
+	let d=w[i+2]
+	return (w[i+1]==128 and ((d>=128 and d<=138) or d==168 or d==169 or d==175)) or (w[i+1]==129 and d==159)
 
-fn md_next(i: u32, w: Slice[u8]) -> u32:
+fn md_next(i: u32, w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	if w.read_u32_le(4*i)<128: return i+1
-	if w.read_u32_le(4*i)<224: return i+2
-	if w.read_u32_le(4*i)<240: return i+3
+	if w[i]<128: return i+1
+	if w[i]<224: return i+2
+	if w[i]<240: return i+3
 	return i+4
 
-fn md_prev(i: u32, w: Slice[u8]) -> u32:
+fn md_prev(i: u32, w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var j=i-1
-	while j>0 and w.read_u32_le(4*j)>=128 and w.read_u32_le(4*j)<192: j-=1
+	while j>0 and w[j]>=128 and w[j]<192: j-=1
 	return j
 
-fn md_left(a: u32, b: u32, w: Slice[u8]) -> u32:
+fn md_left(a: u32, b: u32, w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var i=a
 	while i<b and md_ws(i:, w:): i=md_next(i:, w:)
 	return i
 
-fn md_right(a: u32, b: u32, w: Slice[u8]) -> u32:
+fn md_right(a: u32, b: u32, w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var i=b
 	while i>a:
@@ -254,128 +250,158 @@ fn md_right(a: u32, b: u32, w: Slice[u8]) -> u32:
 		i=j
 	return i
 
-fn md_word(a: u32, b: u32, w: Slice[u8]) -> u32:
+fn md_word(a: u32, b: u32, w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var i=a
 	while i<b and not md_ws(i:, w:): i+=1
 	return i
 
-fn md_put(c: u32, edit w: Slice[u8]) -> u32:
+fn md_put(c: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	let t=w.read_u32_le(4*MD_TOP)
-	if t>=(w.len/4):
+	let t=w[MD_TOP]
+	if t>=w.len:
 		let _=md_store(i: MD_ERR, x: 1, edit w:)
 		return 0
 	let _=md_store(i: t, x: c, edit w:)
 	let _=md_store(i: MD_TOP, x: t+1, edit w:)
 	return t
 
-fn md_lit(s: Slice[u8], edit w: Slice[u8]) -> u32:
+fn md_lit(s: Slice[u8], edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	let a=w.read_u32_le(4*MD_TOP)
+	let a=w[MD_TOP]
 	for i in 0..<s.len:
 		let _=md_put(c: as_u32(s[i]), edit w:)
 	return a
 
-fn md_copy(a: u32, b: u32, edit w: Slice[u8]) -> u32:
+fn md_copy(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	let t=w.read_u32_le(4*MD_TOP)
+	let t=w[MD_TOP]
 	for i in a..<b:
-		let _=md_put(c: w.read_u32_le(4*i), edit w:)
+		let _=md_put(c: w[i], edit w:)
 	return t
 
-fn md_str(p: u32, edit w: Slice[u8]) -> u32:
+fn md_str(p: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	if p==0: return w.read_u32_le(4*MD_TOP)
-	return md_copy(a: p+1, b: p+1+w.read_u32_le(4*p), edit w:)
+	if p==0: return w[MD_TOP]
+	return md_copy(a: p+1, b: p+1+w[p], edit w:)
 
-fn md_done(p: u32, edit w: Slice[u8]) -> u32:
+fn md_done(p: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if p==0: return 0
-	let _=md_store(i: p, x: w.read_u32_le(4*MD_TOP)-p-1, edit w:)
+	let _=md_store(i: p, x: w[MD_TOP]-p-1, edit w:)
 	return p
 
-fn md_save(a: u32, b: u32, edit w: Slice[u8]) -> u32:
+fn md_save(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let t=md_put(c: 0, edit w:)
 	let _=md_copy(a:, b:, edit w:)
 	return md_done(p: t, edit w:)
 
-fn md_num64(n: u64, edit w: Slice[u8]) -> u32:
+fn md_num64(n: u64, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var v=n
-	let a=w.read_u32_le(4*MD_TOP)
+	let a=w[MD_TOP]
 	while true:
 		let _=md_put(c: as_u32(v%10)+48, edit w:)
 		v=v/10
 		if v==0: break
-	var j=w.read_u32_le(4*MD_TOP)
+	var j=w[MD_TOP]
 	var i=a
 	while i<j:
 		j-=1
-		let x=w.read_u32_le(4*i)
-		let _=md_store(i: i, x: w.read_u32_le(4*j), edit w:)
+		let x=w[i]
+		let _=md_store(i: i, x: w[j], edit w:)
 		let _=md_store(i: j, x: x, edit w:)
 		i+=1
 	return a
 
-fn md_num(n: u32, edit w: Slice[u8]) -> u32:
+fn md_num(n: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	return md_num64(n: as_u64(n), edit w:)
 
-fn md_to8(u: u32, w: Slice[u8]) -> u32:
+fn md_to8(u: u32, w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var a=MD_TEXT
-	var b=w.read_u32_le(4*MD_END)
+	var b=w[MD_END]
 	while a<b:
 		let m=a+((b-a)/2)
-		if w.read_u32_le(4*(w.read_u32_le(4*MD_COL_U)+m))<u: a=m+1
+		if w[w[MD_COL_U]+m]<u: a=m+1
 		else: b=m
 	return a
 
-fn md_init(s: Slice[u8], arg: Slice[u8], edit w: Slice[u8]) -> u32:
+// A capacity refusal may publish a lower bound for a fresh loan in word 0.
+// It publishes no result. Expansion beyond the lower bound can still retry.
+fn md_need(words: u64, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if words<=as_u64(w.len): return 0
+	if w.len!=0 and words<=4294967295: w[0]=as_u32(words)
+	return 1
+
+fn md_init(op: u32, s: Slice[u8], arg: Slice[u8], edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if not md_valid(s: s) or not md_valid(s: arg): return 2
 	let n=s.len
-	let need=as_u64(n)*96+as_u64(arg.len)+4096
-	if need>as_u64((w.len/4)): return 1
+	let segments=op==5 or op==6
+	let full=op!=0 and op!=4 and op!=11 and op!=12 and (op<17 or op>20) and op<38 and not segments
+	// Count actual physical lines for the upper bound on block rows.
+	// Only full inline analysis needs constructs, notes and replacements.
+	var lines: u32=0
+	if full or segments:
+		for i in 0..<n:
+			if s[i]==10: lines+=1
+	var cols: u32=0
+	var payload=as_u64(n)
+	if full:
+		cols=MD_COLS
+		// Source, 30 columns, 8 construct, 6 note and 4 edit words,
+		// and two scratch words per source byte for decoded targets.
+		payload=as_u64(n)*51
+	else if segments:
+		cols=MD_COL_NEXT-63
+		payload=as_u64(n)*(as_u64(cols)+3)
+	else if op==19:
+		cols=1
+		payload=as_u64(n)*3
+	else if op==11: payload=as_u64(n)*7
+	let need=payload+as_u64(lines)*as_u64(MD_BS)+as_u64(arg.len)+4096
+	if md_need(words: need, edit w:)!=0: return 1
 	for i in 0..<128:
-		let _=md_store(i: i, x: 0, edit w:)
-	let _=md_store(i: MD_END, x: MD_TEXT+n, edit w:)
-	for i in 0..<n:
-		let _=md_store(i: MD_TEXT+i, x: as_u32(s[i]), edit w:)
-	let padding=w.read_u32_le(4*MD_END)+8
-	let last=w.read_u32_le(4*MD_END)
-	for i in last..<padding:
-		let _=md_store(i: i, x: 0, edit w:)
-	var t=w.read_u32_le(4*MD_END)+8
-	for j in 0..<MD_COLS:
-		let _=md_store(i: 64+j, x: t-MD_TEXT, edit w:)
-		t+=n+4
-	let _=md_store(i: MD_BLOCK, x: t, edit w:)
-	t+=(n+1)*MD_BS
-	let _=md_store(i: MD_CON, x: t, edit w:)
-	t+=(n+1)*MD_CS
-	let _=md_store(i: MD_NOTES, x: t, edit w:)
-	t+=(n+1)*6
-	let _=md_store(i: MD_REP, x: t, edit w:)
-	t+=(n+1)*4
-	let byteLo=padding*4
-	let byteHi=t*4
-	for i in byteLo..<byteHi:
 		w[i]=0
-	var u: u32=0
-	var i=MD_TEXT
-	while i<w.read_u32_le(4*MD_END):
-		let j=md_next(i:, w:)
-		for k in i..<j:
-			let _=md_store(i: w.read_u32_le(4*MD_COL_U)+k, x: u, edit w:)
-		u+=1+md_bit(x: w.read_u32_le(4*i)>=240)
-		i=j
-	let _=md_store(i: w.read_u32_le(4*MD_COL_U)+w.read_u32_le(4*MD_END), x: u, edit w:)
-	let _=md_store(i: MD_TEMP, x: t, edit w:)
-	let _=md_store(i: MD_TOP, x: t+1200, edit w:)
-	let _=md_store(i: MD_ARG, x: md_put(c: arg.len, edit w:), edit w:)
+	w[MD_END]=MD_TEXT+n
+	for i in 0..<n:
+		w[MD_TEXT+i]=as_u32(s[i])
+	let last=w[MD_END]
+	let padding=last+8
+	var t=padding
+	for j in 0..<cols:
+		w[64+j]=t-MD_TEXT
+		t+=n+4
+	if full or segments:
+		w[MD_BLOCK]=t
+		t+=(lines+1)*MD_BS
+	if full:
+		w[MD_CON]=t
+		t+=(n+1)*MD_CS
+		w[MD_NOTES]=t
+		t+=(n+1)*6
+		w[MD_REP]=t
+		t+=(n+1)*4
+	for i in last..<t:
+		w[i]=0
+	if full or op==19:
+		var u: u32=0
+		var i=MD_TEXT
+		while i<last:
+			let j=md_next(i:, w:)
+			for k in i..<j:
+				w[w[MD_COL_U]+k]=u
+			u+=1+md_bit(x: w[i]>=240)
+			i=j
+		w[w[MD_COL_U]+last]=u
+	w[MD_TEMP]=t
+	w[MD_TOP]=t+1200
+	let pos=md_put(c: arg.len, edit w:)
+	w[MD_ARG]=pos
 	let _=md_lit(s: arg, edit w:)
 	return 0
 

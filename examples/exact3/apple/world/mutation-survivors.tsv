@@ -1,0 +1,15 @@
+file	line	was	became	reason
+clocks.lsrk	6	>	>=	At equality the exact sum and saturated result are both u64::MAX.
+clocks.lsrk	10	<	<=	At equal readings elapsed time is zero either way.
+clocks.lsrk	16	>=	>	At 2^35 seconds the high limb overflow test also requests fallback.
+clocks.lsrk	43	q==AW_MAX	false	The last representable input below overflow is more than one ns below u64::MAX. Adjacent binary64 values there are 3814 ns apart.
+host.lsrk	13	>	>=	When the limit equals the bound assigning the bound leaves the limit unchanged.
+hosted.lsrk	43	rounded>=4294967295.0	false	The remaining conversion subtracts 2^31 then saturates at i32::MAX before restoring the high bit. It produces u32::MAX over this entire interval.
+scene.lsrk	80	>	>=	The prior rank already equals the parsed rank when the conditions differ.
+host.lsrk	28	<	<=	When deadline equals target either choice gives exactly the same due time.
+hosted.lsrk	42	>	>=	At equality the lower bound and the ordinary rounded conversion are both one.
+store.lsrk	82	false	true	The widened u32 slot always has bit 63 clear. base_digits treats it as nonnegative in either mode.
+fixture.lsrk	10	>	>=	When count equals the remaining range the ordinary sum is already u32::MAX.
+fixture.lsrk	16	false	true	The value widened from u32 never has the sign bit set.
+fixture.lsrk	45	>=	>	Subtracting equal counts gives exactly zero haptics.
+lib.lsrk	75	<	<=	At state three advancing one state and returning four are identical.

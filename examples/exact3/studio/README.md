@@ -52,6 +52,7 @@ session digest can produce. A different cache key remains visible and stale.
 | 40–42 | Apply the stale test fault, discard stale work or append the finished name |
 | 101–106 | Return Unknown, Declared, NoHost, LiveBound, the worker refusal or Edit |
 | 107 | Grow to the requested word count and retry before a visible effect |
+| 108 | Refuse an unrepresentable batch or byte loan before publishing a slot |
 
 Worker modes cover launch, refresh, input and borrowed preview. The
 worker requests launch, Open, Requests, a fixture comparison, a response
@@ -60,6 +61,29 @@ asks explicitly for close and for publication of observations. A failed
 input preserves the live copy. A failed replay closes the acquired copy.
 A refused edit can leave hosts changed if the external transaction itself
 fails. The board publishes a new revision only after the final read.
+
+## Limits and refusal order
+
+The board uses 18 header words and eight per declaration. The u32
+slice limit allows 536,870,909 rows. The size query returns zero for
+a larger count. K checks the remaining row budget before addition.
+It asks for growth before checking names. For representable inputs,
+declaration visits scenarios in order, rejects a duplicate before
+checking the launcher and publishes the batch only after all checks.
+Lookup precedes admission. A selected copy remains usable at the bound.
+A host diagnostic or rejected verdict takes precedence over the check
+for the expected reply kind.
+
+The carrier checks each byte loan through studio_fits. The message
+writer also requires room for 128 bytes of formatting overhead. An
+oversized loan has an explicit portable refusal with a reduction hint.
+The worker closes an acquired copy on failure and leaves a borrowed
+one with its owner. The limits are tested with size queries and
+continuations, without allocating multi-gigabyte arrays. The Rust
+source has no explicit public panic for a valid Board operation.
+Its selected and live assertions depend on internal ownership.
+Panicking callbacks, allocation failure and forged completions are
+outside this protocol.
 
 ## External boundary
 
@@ -77,20 +101,58 @@ reference. Only a scratch copy gets an adapter.
 
 Supply LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, RUST_TREE and the Rust toolchain from the port
-environment. A local lane environment also identifies its Rust tree.
+environment. Point RUST_TREE at the pinned Exact3 source checkout.
 Use the locked, prepopulated Cargo registry, Clang, a Wasm linker,
-Python 3.9+, Node, Bun and a local Chrome or Chromium on CHROME.
+Python 3.9+, Node, Bun and a local Chrome or Chromium executable.
 The web and server tests use loopback. The test wrapper redirects the
-two hard-coded temporary path prefixes and isolates the lease directory.
+two scratch path prefixes and isolates the lease directory.
 Its test modules are loaded directly from the reference copy.
 
 * `./check.sh build` assembles the native library with Lean without
-  loading any Rust sources.
+  loading any Rust sources. RUST_TREE can be unset.
 * `./check.sh replay` checks committed cases with the native runner.
   Run `kmutate FILE.lsrk --root . --run './check.sh replay'` from here.
 * `./check.sh` refreshes evidence under `$CARGO_TARGET_DIR/studio`.
   Leave that directory private to one run. The checked-in evidence and
-  timing files are snapshots.
+  timing files are snapshots. The runner compares committed
+  vectors without updating any checked-in file. It checks vendor/base
+  byte for byte against the latest published base snapshot. A detached
+  replay copy without the siblings checks the recorded SHA-256 digests.
 * `./check.sh bench` compares two already-live copies and a refused third
   selection. It verifies each response, alternates order after warmup and
   runs a second Rust control each round. Times include the boundary.
+
+## Scope and test data
+
+The six implementation files contain 572 physical lines. The handwritten
+Rust carrier is 800 lines including build.rs. Other harness code comprises
+697 Rust lines, 475 Python lines, 44 JavaScript lines, eight shell lines
+and 266 K lines of helpers and private tests. These counts exclude
+generated bindings, vector data and unchanged vendor files. The two
+host interfaces use many different Rust variants. Their conversions make
+the carrier larger than the original source. The replacement keeps the
+entire original library out of the linked implementation.
+
+The script oracle stores public answers and effects in oracle/answers.txt.
+The original board tests produced oracle/board-cases.tsv. Tick and Read
+are observations of a particular schedule. The remaining rows must match
+both builds byte for byte. The two packed suites cases.lsrk and
+integrated.lsrk retain distinct private K transitions from those
+comparisons. The runner checks fresh integration traces in addition to
+the saved ones. The canvas vectors exercise four predicates over the
+actual static-web fixtures and observations. Those seven tests contain
+no Studio calls. Their coverage is separate from integration of Board.
+
+Use one writer per target directory. For Chrome, set CHROME to a local
+executable or expose chrome-headless-shell on PATH. The runner also
+looks for installed Playwright headless shells. A short target path
+leaves room for the session's temporary Unix socket suffix.
+
+## Evidence at this pin
+
+The library and board tests reached rung 3. The canvas row is rung 2.
+The [study](research.md) describes the earlier socket and browser
+failures, separate reruns, mutation sampling and timing limitations.
+The [evidence snapshot](evidence.json) combines those runs. On the
+corrected socket path, the adapter passed all nine original board
+tests together. All five dependent server tests passed.
