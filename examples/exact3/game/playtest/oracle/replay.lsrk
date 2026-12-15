@@ -888,3 +888,19 @@ pub fn test_pt_schedule_extent() -> bool:
 	if pt_schedule(kind: 3,player: 0,at: 0,hold: 0,limit: 0,x: 0,y: 0,pointers: 1,actions: 1073741823,edit dst: dst.as_mut_slice())!=10: return false
 	if pt_schedule(kind: 3,player: 0,at: 0,hold: 0,limit: 0,x: 0,y: 0,pointers: 1,actions: 4294967295,edit dst: dst.as_mut_slice())!=10: return false
 	return dst[0]==4294967296
+
+@export_abi
+pub fn test_pt_owners_capacity() -> bool:
+	var src: FixedArray[u8,49]=fixed_new()
+	var dst: FixedArray[u32,11]=fixed_new()
+	src[8]=1
+	if pt_owners(src: src.as_slice().take(48),edit dst: dst.as_mut_slice())!=0: return false
+	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice().tail_mut(2))!=0: return false
+	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=10: return false
+	src[45]=1
+	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=0: return false
+	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice())!=10: return false
+	src[16]=1
+	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	src[12]=34
+	return pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice())==0

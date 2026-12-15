@@ -112,9 +112,9 @@ fn looks() {
     let mut snap: LookSnapshot = include!(concat!(env!("WORK"), "/snapshot.rs"));
     selection::run(snap.clone());
     let targets: Vec<_> = snap.seen.iter().map(|s| s.owner.clone()).collect();
-    for mode in 0..8 {
+    for mode in 0..10 {
         for target in std::iter::once(None).chain(targets.iter().map(Some)) {
-            let cap = [128, 1, 0, 4, 10, 9, 10, 10][mode];
+            let cap = [128, 1, 0, 4, 10, 9, 10, 10, 10, 10][mode];
             let (rows, truncated) = match target {
                 Some(t) => (
                     original::resolve_owner_actionability(&snap, t)
@@ -169,6 +169,14 @@ fn looks() {
                 snap.seen[0].visible_point_px = None;
             }
             5 => snap.seen[2].rect_px = [-7., -6., -4., -3.],
+            6 => {
+                snap.seen[0].rect_px = [-0.0, -0.0, 6., 4.];
+                snap.seen[1].rect_px = [0.0, 0.0, 4., 6.];
+            }
+            7 => {
+                snap.seen[0].rect_px = [0.0, 0.0, 0.0, -0.0];
+                snap.seen[1].rect_px = [-0.0, -0.0, -0.0, 0.0];
+            }
             _ => snap.seen.clear(),
         }
     }

@@ -7,7 +7,7 @@ owners	if x<0.0: return 0.0	if x<0.0: return x
 owners	if x>bound: return bound	if x>bound: return x
 owners	groups>=cap	groups>cap
 owners	verdict=6	verdict=2
-owners	r.right>rect.right	r.right<rect.right
+owners	r.right>=rect.right	r.right<rect.right
 owners	if duplicate: continue	if not duplicate: continue
 owners	(flags&4)!=0 and pt_finite	(flags&4)==0 and pt_finite
 owners	dst[at+9+count]=cursor+j	dst[at+9+count]=j
