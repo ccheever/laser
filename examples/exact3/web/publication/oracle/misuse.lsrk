@@ -1,0 +1,25 @@
+
+pub fn test_web_publication_invalid() -> bool:
+	var d: FixedArray[u8, 1]=fixed_new()
+	if web_publication_script(activation: b"", shape: b"", mode: 3, edit dst: d.as_mut_slice())!= -3: return false
+	if web_publication_script(activation: b"\xff", shape: b"", mode: 0, edit dst: d.as_mut_slice())!= -2: return false
+	if web_publication_script(activation: b"", shape: b"\xff", mode: 1, edit dst: d.as_mut_slice())!= -2: return false
+	return web_fragment_document(root: b"a", scheme: b"", has_scheme: false, mode_css: b"", layout: b"", html: b"\xff", edit dst: d.as_mut_slice())== -2
+
+pub fn test_web_publication_fragment_bad_utf() -> bool:
+	var d: FixedArray[u8, 1]=fixed_new()
+	if web_fragment_document(root: b"\xff", scheme: b"", has_scheme: false, mode_css: b"", layout: b"", html: b"", edit dst: d.as_mut_slice())!= -2: return false
+	if web_fragment_document(root: b"a", scheme: b"\xff", has_scheme: true, mode_css: b"", layout: b"", html: b"", edit dst: d.as_mut_slice())!= -2: return false
+	if web_fragment_document(root: b"a", scheme: b"", has_scheme: false, mode_css: b"\xff", layout: b"", html: b"", edit dst: d.as_mut_slice())!= -2: return false
+	return web_fragment_document(root: b"a", scheme: b"", has_scheme: false, mode_css: b"", layout: b"\xff", html: b"", edit dst: d.as_mut_slice())== -2
+
+pub fn test_web_publication_module_invalid() -> bool:
+	var d: FixedArray[u8, 1]=fixed_new()
+	if web_bundle_module(html: b"", shape: b"", activation: b"", css: b"", app_hash: b"", tag: b"", mode: 3, router: false, press: false, edit dst: d.as_mut_slice())!= -3: return false
+	if web_bundle_module(html: b"", shape: b"", activation: b"", css: b"", app_hash: b"", tag: b"bad", mode: 0, router: false, press: false, edit dst: d.as_mut_slice())!= -3: return false
+	if web_bundle_module(html: b"\xff", shape: b"", activation: b"", css: b"", app_hash: b"", tag: b"", mode: 0, router: false, press: false, edit dst: d.as_mut_slice())!= -2: return false
+	if web_bundle_module(html: b"", shape: b"\xff", activation: b"", css: b"", app_hash: b"", tag: b"", mode: 0, router: false, press: false, edit dst: d.as_mut_slice())!= -2: return false
+	if web_bundle_module(html: b"", shape: b"", activation: b"\xff", css: b"", app_hash: b"", tag: b"", mode: 0, router: false, press: false, edit dst: d.as_mut_slice())!= -2: return false
+	if web_bundle_module(html: b"", shape: b"", activation: b"", css: b"\xff", app_hash: b"", tag: b"", mode: 0, router: false, press: false, edit dst: d.as_mut_slice())!= -2: return false
+	if web_bundle_module(html: b"", shape: b"", activation: b"", css: b"", app_hash: b"\xff", tag: b"", mode: 0, router: false, press: false, edit dst: d.as_mut_slice())!= -2: return false
+	return web_bundle_module(html: b"", shape: b"", activation: b"", css: b"", app_hash: b"", tag: b"\xff", mode: 0, router: false, press: false, edit dst: d.as_mut_slice())== -2
