@@ -247,3 +247,21 @@ pub fn test_cl_assets_admitted_depth() -> bool:
     if cl_icons_targets(s:,admitted: true,dirs: 2,edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())!=2: return false
     if rows[2]!=1 or rows[5]!=2 or not data.as_slice().eq_at(rows[3],b"web"): return false
   return true
+
+@export_abi
+pub fn test_cl_assets_key_events() -> bool:
+  facets no_gc, fuel
+  var v: FixedArray[u32,10]=fixed_new()
+  var dst: FixedArray[u8,18]=fixed_new()
+  v[1]=1
+  v[2]=4
+  v[3]=1
+  v[4]=7
+  v[5]=2
+  v[6]=7
+  v[8]=7
+  if cl_assets_admitted(keys: b"hostweb",events: v.as_slice(),edit dst: dst.as_mut_slice())!=18: return false
+  if not dst.as_slice().eq_at(0,b"{\"host\":{\"web\":0}}"): return false
+  if cl_assets_admitted(keys: b"hostweb",events: v.as_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=CL_NONE: return false
+  v[8]=6
+  return cl_assets_admitted(keys: b"hostweb",events: v.as_slice(),edit dst: dst.as_mut_slice())==CL_NONE
