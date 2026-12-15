@@ -293,12 +293,16 @@ def main():
                           'rustc same fixture with oracle/adapter/measure.rs and liblifecycle.a then ce_measure_k',
                           stock.description,
                           'rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts']
+    c.check_pins()
     c.report['passed'] = True
 
 
 if __name__ == '__main__':
     try:
         main()
+    except Exception as error:
+        c.report['failure'] = c.failure(error)
+        raise
     finally:
         if not sys.argv[1:]:
             Path('engine/evidence.json').write_text(json.dumps(c.report, indent=2)+'\n')

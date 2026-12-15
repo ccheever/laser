@@ -173,6 +173,7 @@ def group_checks(c, groups, result):
         lockfile = c.target / 'core-engine' / 'groups.lock'
         with lockfile.open('a') as lock, log.open('w') as stream:
             fcntl.flock(lock, fcntl.LOCK_EX)
+            c.check_pins()
             print('Checking', name, flush=True)
             run = subprocess.run(cmd, cwd=path / name, stdout=stream, stderr=subprocess.STDOUT,
                                  env=env, pass_fds=(lock.fileno(),))

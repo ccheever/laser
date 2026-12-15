@@ -591,3 +591,10 @@ The probe initially failed E0433 on Reason. Using exact_location
 from the pinned Cargo artifacts fixed the import. The three native
 arms and Wasm passed all 35 engine tests. The joined adapter and
 mutation checks are still running.
+
+The updated check repeats the pin and binary checks between groups and
+before accepting comparisons. The engine check records exceptions.
+A synthetic pin change and a substituted checksum input both produced
+the expected RuntimeError. The actual pin and binary passed. npm run
+check passed 22 checks, issue formatting and 1,731 references in 271
+LLP documents, with zero unchecked.
