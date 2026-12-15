@@ -416,3 +416,16 @@ seven budget categories, 22 cap tests, issue format and 2,089 references
 across 310 LLP documents and 47,010 files with zero errors or unchecked
 references. The lane brief excluded review, so no independent review or
 adoption is claimed.
+
+The first post-merge linked command failed to locate the adapter crates
+(E0463). Both rlibs existed. Cargo had reused the stock build script
+despite the different workspace. Its cached output listed only the
+original Markdown and live reader inputs. Retrying after stock finished
+reproduced it. I gave the adapter its own build-shapes.rs in the scratch
+manifest and declared both libraries and TMPDIR as rebuild inputs.
+Cargo then kept separate outputs and the adapter emitted the expected
+search path. Both stock controls and the benchmark use restore_stock
+to restore the reference manifest, script and source directory. I
+exercised that operation on a copy of the staged tree. A recursive
+diff against the original web directory found no differences. The
+[first attempt](oracle/failures/dependencies-first.json) remains separate.

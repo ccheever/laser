@@ -94,7 +94,7 @@ Only the production K files named in coverage.csv count toward the port.
 
 The 14 production K files total 1,731 lines, excluding vendors. Scaffolding
 includes 392 Rust lines under oracle/adapter, 2,055 more in oracle,
-1,603 Python lines including injected Rust, 50 Node lines, and 170 K
+1,614 Python lines including injected Rust, 50 Node lines, and 170 K
 fixture lines in oracle. The small dependency probes live under repro.
 Generated test functions and ABI bindings stay in scratch. The adapter
 still supplies substantive Rust for the three partial source rows.
