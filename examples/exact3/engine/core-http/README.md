@@ -49,17 +49,16 @@ uses the private cost fixture builders for both schemas at every size,
 including inputs after the stock assertion. Compare 58 counter rows
 between stock and adapter. The original debug failure still fails the gate.
 
-The harness comprises 756 Rust adapter lines, 445 other Rust oracle lines,
-47 benchmark lines, 347 Python lines, 430 K test lines, 16 JavaScript
-lines. Generated bindings live in scratch.
+The harness comprises 781 Rust adapter lines, 833 other Rust oracle lines,
+47 benchmark lines, 413 Python lines, 490 K test lines and 16 JavaScript lines. Generated bindings live in scratch.
 
 ## Reproduction
 
 Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR.
 For the full check set RUST_TREE to the pinned Exact3 checkout and
-RUSTUP_TOOLCHAIN to 1.100.1. The driver records the compiler checkout
-revision, executable SHA-256 and rustc version. Set EXACT3_PIN for
-a Rust archive and LASER_PIN for a compiler outside a Git checkout.
+RUSTUP_TOOLCHAIN to 1.100.1. Set K_PIN or LASER_PIN to the compiler revision. The driver checks
+it against the compiler checkout when available and records the executable
+SHA-256 and rustc version. Set EXACT3_PIN for a Rust archive.
 Provide Python 3, Clang, Node and ar on PATH. AR may name a different
 archiver. Use a separate output directory per reference checkout.
 
@@ -75,6 +74,26 @@ Run `python3 -B oracle/reach.py` to log entry to local K functions
 in a diagnostic copy of the generated C. Results go in
 `$CARGO_TARGET_DIR/exact3-k/reach`.
 
+## Generated comparisons
+
+The full check includes `./check.sh generated`. It links stock Rust
+and a separate adapter against the native K build. A counter advances
+after successful K calls in the scratch bindings. For every entry the
+driver also substitutes the stock answer without calling K and requires
+the call check to reject it. See `evidence.json` for the measured
+comparison and bypass counts. The fixed seed is in `oracle/generated.rs`.
+The driver reports the entry, iteration and input on disagreement.
+
+A missing wasm-ld skips linking and execution of wasm32. Lean verification
+still runs on both targets. The recorded runs include wasm execution.
+The check prints matching base snapshots and requires every vendored
+base file to match the newest published bytes in the checkout.
+The cursor starts with one packed head on the stack. K requests queue
+storage after charging the first fallback entry. The adapter uses
+fallible reservations. On fallback the slabs still scale with old rows.
+The generator refuses large allocations on a 512-row fixture and checks
+fast-path success, budget failure and allocation refusal.
+
 ## Mutation audit
 
 Run this from the crate directory with the check environment loaded.
@@ -89,8 +108,9 @@ done
 Each copy joins the implementation and builds a native Lean-checked
 test library. A generated driver requires every committed vector and
 private test to pass. The regular check also runs the optimized,
-sanitizer, Pilot and wasm suites. The two sampled runs are in
-`oracle/kmutate-before.tsv` and `oracle/kmutate.tsv`. They use the same
-faults before and after test additions. `mutation-survivors.tsv`
-explains each remaining survivor. A refusal can occur during checking,
-compilation or execution.
+sanitizer, Pilot and wasm suites. The current sample is in
+`oracle/kmutate.tsv`. The earlier pre-audit baseline is retained in
+`oracle/kmutate-before.tsv`. Edits to the source can change the sample.
+`mutation-survivors.tsv` explains equivalent changes across audits.
+A refusal can occur during checking, compilation or replay, including
+a replay that exceeds the four-second execution limit.
