@@ -98,3 +98,42 @@ navigation-only graph has 337 Lean approvals among 610 sites for
 both targets. The other 273 checks remain live at runtime. The
 joined graph, including both field and navigation code, has 507
 approvals and 345 residual sites on each target.
+
+## Owned output timing plan
+
+Repeat the four-row trial on the indexed graph. Keep nine rounds of
+100,000 calls after a warm-up. Measure the Rust decoder twice as a
+noise control, the K decoder on reused storage and the adapter returning
+an owned vector with the same type as Rust. Reverse the order on odd
+rounds. Report the median of each series and the range of paired ratios.
+Count allocator bytes for each path. The adapter against the first Rust
+series is the ownership-matched comparison. The raw K series isolates
+the cost of providing storage to K. No shipping decision follows from
+a short run on a shared host.
+
+## Whole stacks
+
+The native stress harness also generates stacks of one to sixteen rows.
+Visit keys, node IDs, order and outlet may repeat. Rows include pending
+roots, disjoint and hidden columns, guard bits, stale incoming flags,
+placeholders and modal groups. A subset of the visits retires together.
+The reference is the pinned predictive_back_enabled and mark_back_incoming.
+The test compares both the predicate and all five words of every row
+after publication. In 100,000 trials, 89,780 stacks enabled the Back
+predicate and 13,912 produced at least one incoming row. Both answers
+matched on every trial. This additional check runs on native only.
+
+## Owned output results
+
+[The nine rounds](oracle/bench-owned.tsv) gave medians of 3.604 ms
+for Rust, 6.139 ms for the adapter, 1.918 ms for direct K and 3.642 ms
+for the Rust control. The paired adapter to Rust ratios ranged from
+1.56 to 1.77 with median 1.71. The repeat to Rust ratios ranged from
+0.91 to 1.58. Each loop gave checksum 300000. Rust allocated 160 bytes
+per call. The adapter allocated 320 for the five-word scratch and
+returned vector together. Direct K reused 160 bytes and registered
+zero Rust allocator bytes. The counter sees only the Rust allocator.
+Timing includes its instrumentation. The adapter was slower in every
+pair. The direct result illustrates the cost of the different output
+contracts. The noise control varied substantially and these samples
+cannot establish whole-app performance.

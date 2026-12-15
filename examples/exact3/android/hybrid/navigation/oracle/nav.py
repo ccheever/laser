@@ -93,7 +93,13 @@ def build():
 
 def compare(mode):
     tree = c.workspace()
-    shutil.copyfile(ORACLE/"stress.rs",tree/"android/hybrid/examples/entr.rs")
+    sample = (ORACLE/"marshal.rs").read_text() + (ORACLE/"stress.rs").read_text()
+    # Compile the actual adapter conversion in the timed example.
+    adapter = (ORACLE/"adapter/entries_delta.rs").read_text()
+    unpack = adapter[adapter.index("fn unpack"):adapter.index("impl EntryDeltaRow")]
+    decode = adapter[adapter.index("pub fn decode_entries_tail"):adapter.index("pub fn predictive_back_enabled")]
+    sample += "\nmod owned {use super::{k, EntryDeltaRow};\n" + unpack + decode + "}\n"
+    (tree/"android/hybrid/examples/entr.rs").write_text(sample)
     env=dict(os.environ,RUSTFLAGS="--cfg exact_native",AH_ABI=str(WORK/"abi"),CARGO_PROFILE_DEV_DEBUG="0")
     result=c.run(["cargo","rustc","--offline","--locked","--message-format=json",
                   "--config","profile.dev.package.exact-android.opt-level=3",
@@ -161,8 +167,10 @@ def main():
     program,tests=replay(data)
     wasm=int(c.run(["node",str(ORACLE/"wasm.js"),str(WORK/"entries.wasm"),str(path)],WORK))
     assert wasm==len(data.splitlines())
-    native=compare("stress").split()
+    native, decisions = (row.split() for row in compare("stress").splitlines())
     assert native[0]=="decode" and int(native[1])>=1_000_000 and int(native[2])+int(native[3])==int(native[1])
+    assert decisions[0]=="transitions" and int(decisions[1])>=100_000
+    assert all(0 < int(n) < int(decisions[1]) for n in decisions[2:])
     refused=mutations(program)
     c.LOG.append("$LASER test fault.lsrk for each navigation fault")
     trials=mechanical.check(ROOT,WORK,mode=="audit")
@@ -170,6 +178,7 @@ def main():
               rustc=c.run(["rustc","--version"]).strip(),host=c.platform.platform(),inputs=sources,
               reference=counts,rung1=lean,arms=3,tests=tests,vectors=len(data.splitlines()),wasm=wasm,
               native=dict(cases=int(native[1]),accepted=int(native[2]),rejected=int(native[3])),
+              transitions=dict(cases=int(decisions[1]),enabled=int(decisions[2]),incoming=int(decisions[3])),
               faults=refused,commands=c.LOG,
               mechanical=dict(results=trials,reproduce="./check.sh audit"))
     (NAV/"evidence.json").write_text(json.dumps(info,indent=2)+"\n")
