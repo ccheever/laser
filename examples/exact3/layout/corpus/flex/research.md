@@ -38,3 +38,16 @@ Run `./flex/check.sh` at the corpus root. The additional command
 physical scratch copy of the pinned workspace. Those targets rebuild
 the solver for each rule and compare the resulting named edges or
 draw counts and digests. Stored inputs require no browser.
+
+## Removal workspace
+
+The stock seed script only copies effects.rs from layout/parity. Its
+temporary build also needs replaced-clamp-contexts.tsv. The optional
+launcher stages a byte-identical copy before rustc runs. Both integration
+test files, both rule manifests, the Python seed runner, the solver and
+the expected tables remain unchanged. The first attempt without that
+fixture failed to build the nested corpus. With the file present the
+named controls test reports 126 and 88 matching edges before stopping
+at the stale static-baseline source pattern. A separate scan counts
+source matches for every removal. The launcher preserves a nonzero
+exit when either original integration test fails.

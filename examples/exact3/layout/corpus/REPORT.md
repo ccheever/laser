@@ -9,14 +9,14 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 16 | 4,119 |
+| 0 | 15 | 4,106 |
 | 1 | 0 | 0 |
-| 2 | 86 | 25,823 |
+| 2 | 87 | 25,836 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 17 complete (3,838 lines), 68 partial (21,698 lines), 1 replayed (287 lines), 16 untouched (4,119 lines).
+Coverage by status includes 17 complete (3,838 lines), 69 partial (21,710 lines), 2 replayed (300 lines), 14 untouched (4,094 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
@@ -33,8 +33,11 @@ were detected. All seven separate faults and all terminal-bound mutations
 were refused. Paragraph generation matched 492,973 successful results,
 289,724 underflows, 132,524 unclosed stacks and 84,779 invalid modes.
 The stored comparison covers 29,125 paragraphs and 19,408 flex draws.
-The ignored solver-removal tests have a separate command in
-[flex/research.md](flex/research.md).
+The [additional removal checks](flex/removals.json) supply a missing
+pinned clamp fixture in the nested workspace. All 12 draw removals
+passed. The other target stops after two matching removals at the
+stale static-baseline rule. Twelve source patterns have no match.
+Run `./flex/check.sh removals` to reproduce the nonzero exit.
 
 ### Grid
 
