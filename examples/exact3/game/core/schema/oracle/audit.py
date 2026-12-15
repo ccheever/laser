@@ -28,10 +28,7 @@ def join(core, root):
         return [(folder/name).read_text().rstrip()+'\n' for name in (folder/path).read_text().splitlines()
                 if name and not name.startswith('#')]
     base = ''.join(manifest(core,'base/join'))
-    delivery = core/'delivery'
-    if 'record GDReader:' not in base:
-        base += ''.join((delivery/p).read_text()+'\n' for p in (delivery/'join').read_text().splitlines()
-                        if p in ('reader.lsrk','vendor/game/data/codec.lsrk','vendor/game/data/shape.lsrk'))
+    base += ''.join(manifest(core,'base/data.join'))
     return base+''.join(manifest(root,'join'))
 
 
@@ -44,7 +41,7 @@ def fixtures(root):
     raw = (content/'content.lsrk').read_text()
     private += raw[raw.index('pub fn gc_content_hash('):raw.index('const GC_CONTENT_LIMIT')]
     raw = (content/'authoring.lsrk').read_text()
-    private += raw[raw.index('pub fn gc_authoring_description_digest('):]
+    private += raw[raw.index('pub fn gc_authoring_description_digest('):raw.index('record GcContentListingResult:')]
     return private + (root/'oracle/private.lsrk').read_text()
 
 
