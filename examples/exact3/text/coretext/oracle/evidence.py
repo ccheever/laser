@@ -17,3 +17,7 @@ if apple:
     table_log = Path('tables.log').read_text().split()
     result['tables']=dict(command='bash oracle/tables.sh',**dict(zip(table_log[::2],map(int,table_log[1::2]))))
 (src/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+if apple:
+    pairs=Path('scalars.log').read_text().split()
+    result['shaper']=dict(command='bash oracle/scalars.sh',**dict(zip(pairs[::2],map(int,pairs[1::2]))))
+(src/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')

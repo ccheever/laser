@@ -45,3 +45,22 @@ layout set. The K replay reconstructs all public sets on synthetic inputs.
 A failed table parse leaves unpublished scratch that the next call clears.
 The adapter keeps native CF lifetimes, grows the borrowed overhang storage
 and projects the test-only membership views.
+
+## Shaping
+
+[observed] The layout API validation, paragraph storage and shared
+records, layout units, text engine whitespace and shared records, and
+typeset paragraph protocol and types are vendored verbatim. The join
+removes two import lines from the build stream. Layout records have
+nested fields and floats beyond the sibling import subset. There is
+no private fork of a shared type. The typeset trait and its callback
+remain Rust at the host boundary. No local stand-in is used.
+
+[observed] Shaping uses the layout validator. A single K predicate for
+a cut handles Thai marks and barriers, hyphens, CJK and spaces. The first
+pass requests sorted unique missing bounding rectangles. A second pass
+over the same glyphs observes the updated cache. This recomputes candidate
+cuts. The Rust adapter still copies the run into scalar lanes and owns
+CF extraction. The native scalar comparison covers every Unicode scalar,
+the portable replay checks both ends of each constant range. Geometry
+vectors use actual system face runs with perturbed widths.

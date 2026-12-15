@@ -21,7 +21,7 @@ impl Set {
 }
 pub(crate) struct FaceCert {
     pub(crate) safety: FaceSafety,
-    left_overhang: Vec<u8>,
+    pub(crate) left_overhang: Vec<u8>,
 }
 impl FaceCert {
     pub(crate) fn analyze(font: &CtFont) -> Self {

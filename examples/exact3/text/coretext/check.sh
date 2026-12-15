@@ -2,9 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 source oracle/env.sh
+for f in $(find vendor/layout vendor/text -name "*.lsrk"); do cmp "$f" "../../${f#vendor/}"; done
 cmp vendor/base/text.lsrk ../../base/snapshot/006/text.lsrk
 echo "base text snapshot 006"
-cat vendor/base/text.lsrk *.lsrk >"$d/ct.lsrk"
+bash oracle/join.sh >"$d/ct.lsrk"
 cd "$d"
 "$LASER" build ct.lsrk --release --lean --emit-abi . --static-lib libct.a >build.log
 grep 'CheckIr sites approved' build.log
@@ -22,6 +23,8 @@ if [[ $(uname) == Darwin ]]; then
     if [[ ${1:-} == bench ]]; then exit; fi
     bash "$src/oracle/tables.sh"
     for name in tables cmap; do gzip -dc "$src/oracle/$name.bin.gz" | cmp - "$name.bin"; done
+    bash "$src/oracle/scalars.sh"
+    for name in scalars clusters pens; do cmp "$src/oracle/$name.bin" "$name.bin"; done
 else
     echo 'Skipping Apple Core Text Rust oracle and integration'
 fi

@@ -22,3 +22,56 @@ replace('certify.rs','//! Fail-closed','#[cfg(test)]\nmod tests',read('certify.r
     println!("cargo:rustc-link-lib=static=ct");
     println!("cargo:rerun-if-changed={dir}/libct.a");
 }''')
+def shape(a,b,body): replace('shaper.rs',a,b,body)
+shape('pub(super) fn coalesce_script_core','#[derive(Default)]\npub struct CoreTextShaper','''
+pub(super) fn coalesce_script_core(c:char)->Option<CoalesceScript>{
+    use CoalesceScript::*;
+    match k::ct_script(c as u32).unwrap(){1=>Some(Hebrew),2=>Some(Arabic),3=>Some(Devanagari),4=>Some(Hangul),_=>None}
+}
+fn is_western_typography_punct(c:char)->bool{k::ct_char(c as u32).unwrap()&1!=0}
+''')
+shape('fn snap_x_offset','impl CoreTextShaper {','''
+fn snap_x_offset(x:f64)->f32{k::ct_snap(x).unwrap()}
+fn is_coalescable_script_char(c:char)->bool{k::ct_char(c as u32).unwrap()&2!=0}
+fn is_safe_ltr_space_edge_neighbor(c:char)->bool{k::ct_char(c as u32).unwrap()&4!=0}
+fn is_cjk_punct_outside(c:char)->bool{k::ct_char(c as u32).unwrap()&8!=0}
+fn is_cjk_compressible_edge(c:char)->bool{k::ct_char(c as u32).unwrap()&16!=0}
+fn is_safe_fallback_neighbor(c:char,rtl:bool)->bool{k::ct_char(c as u32).unwrap() & (if rtl{64}else{32})!=0}
+''')
+shape('        if req.target.is_empty()', '        if let Some(ch) = single_char', '''
+        let Ok([a,b,c,d])= <[u32;4]>::try_from([req.target.start,req.target.end,req.context.start,req.context.end].map(u32::try_from).into_iter().collect::<Result<Vec<_>,_>>().unwrap_or_default()) else {return empty(req.font);};
+        let flags=k::ct_shape(req.paragraph.as_bytes(),a,b,c,d,req.font.size().to_bits(),req.level.0.into()).unwrap();
+        if flags==0{return empty(req.font);}
+        let is_isolated=flags&2!=0;
+        let single_char=(flags&8!=0).then(||char::from_u32(flags>>4).unwrap());
+''')
+shape('        let rtl = req.level.0 & 1 == 1;', '        if is_isolated && single_char', '        let rtl=flags&4!=0;')
+shape('                let advances_sum:', '            } else {\n                glyphs = vec![];', '''
+                let (p,_,clean)=pen_row(width,None,rtl,&self.scratch.positions,&self.scratch.advances);
+                single_clean_run=clean;
+                glyphs=p.into_iter().enumerate().map(|(i,(pen,advance))|Glyph{
+                    id:self.scratch.glyphs[i].into(),advance:advance as f32,
+                    x_offset:snap_x_offset(self.scratch.positions[i].x-pen),
+                    y_offset:self.scratch.positions[i].y as f32,
+                    cluster:(req.context.start+self.scratch.utf16.byte(self.scratch.indices[i])) as u32
+                }).collect();
+''')
+shape('        found.sort_by_key(', '        if text.len() <= MAX_FALLBACK_WINDOW_BYTES',read('fallback.rs'))
+shape('                    let advances_sum:', '                }\n                monotone(&mut gs', '''
+                    let (p,next,clean)=pen_row(width,group_start_pen,first_rtl,&self.scratch.positions,&self.scratch.advances);
+                    if group_len==1{single_clean=clean;}
+                    for (i,(pen,advance)) in p.into_iter().enumerate(){
+                        gs.push(Glyph{id:self.scratch.glyphs[i].into(),advance:advance as f32,
+                            x_offset:snap_x_offset(self.scratch.positions[i].x-pen),
+                            y_offset:self.scratch.positions[i].y as f32,
+                            cluster:self.scratch.utf16.byte(self.scratch.indices[i]).saturating_sub(os) as u32});
+                    }
+                    group_start_pen=Some(next);
+''')
+shape('        boundaries.sort_unstable();','        Some(Segmentation {','''
+        let mut raw:Vec<_>=boundaries.into_iter().map(|x|x as u32).collect();
+        let n=k::ct_boundaries(&mut raw).unwrap() as usize;
+        let boundaries=raw[..n].iter().map(|&x|x as usize).collect();
+''')
+shape('        let (cert, ct_font) = self.fonts.face_cert(font_id);\n        if matches!(cert.safety, FaceSafety::Unsafe) {\n            return None;', '/// Each glyph', read('ltr.rs'))
+shape('pub(crate) fn pens(',None,read('pens.rs'))
