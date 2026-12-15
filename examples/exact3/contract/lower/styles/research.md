@@ -1085,3 +1085,16 @@ The graph serializer still interns repeated graph references, including
 cycles. The other three fold modes accept the caller's lookup service
 as their Rust signatures require. The new probe duplicates a declaration
 name with a different value and checks missing and case-distinct names.
+
+## The 240-file integration
+
+The unmodified lower and origin suites passed 205 and 177 tests.
+The three full-width cases, two session cases and six supplemental
+probes passed separately. The state probe reached the K route, base,
+parts, press, branch selection, placement, conditions, ordering,
+write, lower-layer lookup and source calls. The lower and origin
+tests both reached token selection and bindings. The lower tests
+also reached stack publication. These two rows are partial at rung 3.
+The adapter still supplies syntax and type projections, theme values,
+expression compilation and storage of materialized selections.
+See join_co in the parent evidence for the per-suite traces.

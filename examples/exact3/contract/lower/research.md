@@ -898,3 +898,13 @@ cargo test --lib --no-run. Select the contract_lower test executable
 from the compiler artifacts and run each exact name in the package
 directory. Each case must still pass alone, with its own trace and the
 same required K calls. This preserves the separation from stock counts.
+
+The 240-file library built on 9d7587d8 passed the 205 and 177 stock
+tests, three width and two session cases, and six probes including
+the mixed-state plans. The per-suite results are in join_co. That
+build predates the new groups and the palette lookup change.
+
+The compiler binary and pin changed at 17:17 UTC to 91ed8193. The
+older 49a000de2 combined run stopped on its provenance check after
+sources. Its group log records 205, 177 and 13 passes and 33 refused
+early returns. Keep these separate from a new-pin group check.
