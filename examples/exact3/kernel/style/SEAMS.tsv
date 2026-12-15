@@ -36,7 +36,7 @@ Env::Hooks	callback	kernel/style/src/style.rs,kernel/style/src/style/css.rs,kern
 calc::EnvTerm	payload	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/calc/parse.rs,kernel/style/src/style/calc/substitute.rs,kernel/style/src/style/calc/text.rs,kernel/style/src/style/calc/wire.rs,kernel/style/src/style/env.rs	3192	open
 theme::Table	map	kernel/style/src/style.rs,kernel/style/src/style/roles.rs,kernel/style/src/style/theme.rs	3027	open
 calc::substitution	callback	kernel/style/src/style.rs,kernel/style/src/style/calc/mod.rs,kernel/style/src/style/calc/substitute.rs,kernel/style/src/style/env.rs	2944	open
-StyleTree	storage	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs,kernel/style/src/style_tree.rs	2894	open
+StyleTree	storage	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs,kernel/style/src/style_tree.rs	2894	published
 wire::parse_color	callback	kernel/style/src/style/profiled.rs,kernel/style/src/style/roles.rs,kernel/style/src/style/wide.rs,kernel/style/src/wire/codec.rs	2870	open
 Env::Rect	storage	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/env.rs,kernel/style/src/style_tree.rs	2758	open
 exact_schema::Metric	payload	kernel/style/src/control.rs,kernel/style/src/style/metrics.rs,kernel/style/src/style/relative.rs,kernel/style/src/style_tree.rs	2703	open

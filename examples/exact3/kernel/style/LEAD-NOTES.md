@@ -226,3 +226,11 @@ place of Rust StyleValue arrays for the waiting rows in SEAMS.tsv.
 Use ks_style_validate on the substituted input before publishing
 the typed link and ks_style_css to emit its spelling. Keep the
 existing grammar for a requested codec. See EXPORTS.md for statuses.
+
+### tree and contract/cli
+
+Use the tree entry in shared/vendor.py. Stage operations using
+ks_style_op_set and ks_style_tree_apply, then expose roots with
+ks_style_tree_root in bake/mod.rs and bake/tree.rs. Keep the
+existing ks_tree_apply per-operation behavior in style_tree.rs.
+The caller requesting atomic batches publishes only on success.

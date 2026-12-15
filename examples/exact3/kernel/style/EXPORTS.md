@@ -117,3 +117,38 @@ composite CSS and unresolved calculation text. Registry-backed colors
 must already have their theme or profile resolved. The consumer
 supplies the original byte span until the last read. The request
 accounts for 4,099 consumer lines.
+
+### StyleTree for contract/cli
+
+Vendor entry `tree` from [tree.lsrk](shared/linked/tree.lsrk).
+Import KsStyleOp, KsTreeBatch, ks_style_tree_new, ks_style_op_set,
+ks_style_tree_apply, ks_style_tree_find, ks_style_tree_root and
+ks_style_tree_error. The [consumer](shared/oracle/tree_tests.lsrk)
+shows the buffer and argument order. The request covers 1,842 lines.
+
+Start with ks_style_tree_new. Each operation occupies eight u32s
+corresponding to the fields of KsStyleOp. Use ks_style_op_set to
+encode one. First and count address the child IDs. Pass the last
+published batch and its immutable graph columns plus independent
+staging buffers to ks_style_tree_apply. A batch returns seven u32
+fields, status, operation, id, required, nodes, edges and roots.
+On success publish the returned lengths and all staged buffers
+together. On failure discard all staging, including the action
+prefix. No prior graph column changes. The original per-operation
+style kernel retains earlier edits on error. This extra transaction
+boundary is specific to the CLI.
+
+Use two u64 node words and at least two u64 index slots per node,
+one u32 per edge plus a count for each nonempty list, and one
+u32 per root. Allow one u64 action per operation. The caller
+retains property and patch payloads. Consume actions in order
+after success, using the codes in [tree/NOTES.md](tree/NOTES.md).
+The batch owns graph changes and payload destinations. It does
+not itself evaluate a binding or resolve a typed patch.
+
+Status 6 or 7 supplies the failed operation index and node ID.
+ks_style_tree_error renders the matching kernel error. Status
+8 through 11 gives the requested column size, 12 indicates
+malformed storage or input, and 14 requests more actions.
+ks_style_tree_find returns a one-based slot or zero. A valid
+root has bit 32 set above its full u32 ID. Zero means absent.
