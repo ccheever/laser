@@ -1,3 +1,4 @@
+use crate::tx_tree::atom;
 use crate::{
     projection::add,
     tx_tree::{index, visit_mut, Tree},
@@ -136,17 +137,17 @@ pub(crate) fn lower_chrome(view: &mut [Node], file: &File) -> Result<(), Vec<Low
                 };
                 let value = Expr::Template(
                     vec![
-                        TemplatePart::Text("primary-scroll-".into()),
+                        TemplatePart::Text(atom(30)),
                         TemplatePart::Expr(Expr::Member(
                             Box::new(Expr::Ident(var.clone(), s)),
-                            "id".into(),
+                            atom(37),
                             s,
                         )),
                     ],
                     s,
                 );
                 ids[i] = Some(value.clone());
-                changes[i].push(attr("id", value, s));
+                changes[i].push(attr(&atom(37), value, s));
             }
             31 => {
                 let value = if c == u32::MAX {
@@ -154,15 +155,15 @@ pub(crate) fn lower_chrome(view: &mut [Node], file: &File) -> Result<(), Vec<Low
                 } else {
                     t.original[c as usize / 4].value.clone()
                 };
-                changes[i].push(attr("navigationScroll", value, decl(a).span));
+                changes[i].push(attr(&atom(31), value, decl(a).span));
             }
             32 => {
                 let title = decl(a).title.clone().unwrap();
                 heads[i] = Some(Node::Element {
-                    tag: "head".into(),
+                    tag: atom(32),
                     positional: vec![],
                     attrs: vec![Attr {
-                        name: "title".into(),
+                        name: atom(38),
                         span: title.span(),
                         value: title,
                         written: true,
@@ -172,15 +173,11 @@ pub(crate) fn lower_chrome(view: &mut [Node], file: &File) -> Result<(), Vec<Low
                     instance: t.rows[i * 12 + 5],
                 });
             }
-            33 => changes[i].push(attr(
-                "navigationBar",
-                decl(a).bar.clone().unwrap(),
-                decl(a).span,
-            )),
+            33 => changes[i].push(attr(&atom(33), decl(a).bar.clone().unwrap(), decl(a).span)),
             34 => {
                 let span = *first.get_or_insert(decl(a).tab_bar.as_ref().unwrap().span());
-                let top = Expr::Call("top".into(), vec![Expr::Ident(slot.into(), span)], span);
-                let name = Expr::Member(Box::new(top), "name".into(), span);
+                let top = Expr::Call(atom(34), vec![Expr::Ident(slot.into(), span)], span);
+                let name = Expr::Member(Box::new(top), atom(36), span);
                 let eq = Expr::Binary(
                     BinOp::Eq,
                     Box::new(name),
@@ -194,18 +191,18 @@ pub(crate) fn lower_chrome(view: &mut [Node], file: &File) -> Result<(), Vec<Low
             }
             35 => {
                 let base = if b == u32::MAX {
-                    Expr::Str(if c == 1 { "flex" } else { "block" }.into(), s)
+                    Expr::Str(atom(40 + c), s)
                 } else {
                     remove[i] = Some((b - t.rows[i * 12 + 6]) as usize / 4);
                     t.original[b as usize / 4].value.clone()
                 };
                 let value = Expr::Ternary(
                     Box::new(condition.clone().unwrap()),
-                    Box::new(Expr::Str("none".into(), s)),
+                    Box::new(Expr::Str(atom(42), s)),
                     Box::new(base),
                     s,
                 );
-                changes[i].push(attr("display", value, s));
+                changes[i].push(attr(&atom(35), value, s));
             }
             39 => {
                 let id = [

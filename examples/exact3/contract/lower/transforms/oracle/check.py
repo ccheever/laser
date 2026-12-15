@@ -1,12 +1,12 @@
 """Regenerate oracle answers on the pinned sources, then check the joined library."""
-import ast, collections, hashlib, json, os, platform, re, shutil, subprocess, sys
+import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 from join import root, body, joined
 
 env = os.environ
 oracle = root / 'oracle'
 tree = Path(env['RUST_TREE']).resolve()
-work = Path(env['CARGO_TARGET_DIR']).resolve() / 'transforms'
+work = Path(env['CARGO_TARGET_DIR']).resolve() / 'transforms' / 'proof'
 work.mkdir(exist_ok=True, parents=True)
 env['TMPDIR'] = str(work)
 laser = env['LASER']
@@ -29,7 +29,7 @@ def harvest():
     shutil.copyfile(oracle/'vectors.rs',src/'vectors.rs')
     shutil.copyfile(oracle/"trees.rs",src/"trees.rs")
     shutil.copyfile(oracle/"commands.rs",src/"commands.rs")
-    (src/"tx_tree.rs").write_text((oracle/"adapter/tree.rs").read_text().replace("crate::projection","super::projection"))
+    (src/"tx_tree.rs").write_text((oracle/"adapter/tree.rs").read_text().split("pub fn render(")[0].replace("crate::projection","super::projection"))
     env["TRANSFORM_DETAILS"]=str(work/"reference-trees.txt")
     for path in [oracle/'typed.rs',oracle/'schema_cases.rs',oracle/'adapter/ty.rs',oracle/'adapter/schema.rs',oracle/'adapter/projection.rs']:
         shutil.copyfile(path,src/path.name)
@@ -75,8 +75,8 @@ def replay(raw):
             test=f'cl_native_typed_names_case(decl: {lit(a[0])}, value: {lit(a[1])})=={a[2]}'
         elif tag=='schema':
             test=f'cl_tx_replay_schema(data: {lit(a[0])}, words: {lit(a[1])}, depth: {a[2]}, expected: {lit(a[3])})'
-        elif tag in ('event','prop','used','command'):
-            labels,n={'command':('data json fields nodes attrs declared call expected',5),'prop':('data rows tag name index yes',4),'event':('data args params name action code expected',4),'used':('data rows tags expected',4)}[tag]
+        elif tag in ('event','prop','used','command','split','tags','grouped'):
+            labels,n={'grouped':('data rows props mode count',3),'split':('data rows tag props result',5),'tags':('data words expected',3),'command':('data json fields nodes attrs declared call expected',5),'prop':('data rows tag name index yes',4),'event':('data args params name action code expected',4),'used':('data rows tags expected',4)}[tag]
             test='cl_tx_replay_'+tag+'('+', '.join(k+': '+(lit(x) if i<n or k=='expected' else x) for i,(k,x) in enumerate(zip(labels.split(),a)))+')'
         else:
             raise ValueError(line)
@@ -86,9 +86,18 @@ def replay(raw):
         for i in range(0,len(group),12):
             tests+=f'\npub fn test_cl_transforms_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
             tests+=''.join(group[i:i+12])+'  return true\n'
+    tests+='\n'+(oracle/'limits.lsrk').read_text()
     return tests,{k:len(v) for k,v in cases.items()}
 
 def main():
+    def pin(file,key):
+        path=Path(env.get('KPORT',''))/file
+        return path.read_text().strip() if path.is_file() else env[key]
+    def compiler_digest():
+        return hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+    digest=compiler_digest()
+    pins=dict(compiler=pin('compiler-pin','K_PIN'),exact3=pin('exact3-pin','EXACT3_PIN'))
+    print('pins',pins,flush=True)
     source = joined()
     (work/'transforms.lsrk').write_text(source)
     raw = (oracle/'vectors.tsv').read_text() if sys.argv[1:]==['replay'] else harvest()
@@ -108,28 +117,40 @@ def main():
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',parity).groups())
     assert passed==total and total>0 and '3-arm parity' in parity
     print(counts,parity[-200:],flush=True)
-    mutations=[('initial or not joined','initial or joined')]
-    for i,(before,after) in enumerate(mutations):
-        assert body().count(before)==1
-        (work/'fault.lsrk').write_text(source.replace(before,after)+tests)
-        log=run([laser,'test','fault.lsrk'],f'fault{i}',fail=True)
-        assert 'FAIL test_cl_transforms_' in log
+    import faults
+    mutants=faults.generate(body(),tests)
+    (work/'fault.lsrk').write_text(source+'\n'+tests.split('pub fn test_')[0]+mutants)
+    log=run([laser,'test','fault.lsrk'],'fault',fail=True)
+    killed={int(i) for i in re.findall(r'FAIL test_cl_transforms_fault_(\d+)_\d+: pilot=Ok\(0\).*? 0 0.*? 0 0',log)}
+    assert killed==set(range(len(faults.edits))), ('survived',set(range(len(faults.edits)))-killed)
+    print(len(killed),'independent seeded faults refused',flush=True)
     suite=tests.replace('pub fn test_', '@export_abi\npub fn test_')
     (work/'wasm.lsrk').write_text(source+suite)
     exports=re.findall(r'pub fn (test_cl_\w+)',suite)
-    run([laser,'build','wasm.lsrk','--release','--lean','--target=wasm32',
+    wasm=run([laser,'build','wasm.lsrk','--release','--lean','--target=wasm32',
          *[x for f in exports for x in ('--wasm-export','laser_'+f)]],'wasm')
     run(['node',oracle/'wasm.js',str(total)],'node')
-    port=Path(env['KPORT'])
-    ev=dict(pins=dict(compiler=env['K_PIN'],exact3=(port/'exact3-pin').read_text().strip()),
-            compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+    wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
+    print('Wasm',total,flush=True)
+    for name in ('run','compare'):
+        print(run([sys.executable,'-B',oracle/'adapter'/(name+'.py')],name)[-1600:],flush=True)
+    results=json.loads((work/'integration.json').read_text())
+    extra=json.loads((work/'extra.json').read_text())
+    reached=set(extra['reached'])
+    for item in results.values(): reached.update(item['reached'])
+    assert {'cl_native_typed_fits','cl_is_module_tag','cl_lower_a11y_merge','cl_lower_chrome','cl_swipe_rows_cells','cl_swipe_rows_warnings','cl_native_bindings','cl_native_check_command'} <= reached
+    assert compiler_digest()==digest, 'Compiler changed during run'
+    assert source==joined(), 'Production input changed during run'
+    ev=dict(pins=pins,compiler_sha256=digest,
             rust=run(['rustc','--version'],'rust',tree).strip(),host=platform.platform(),
             joined_sha256=hashlib.sha256(source.encode()).hexdigest(),
             vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
             rung1=dict(commands=['laser '+' '.join(build),'laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_transforms_*'],
-                       approved=approved,residual=sites-approved),
+                       approved=approved,residual=sites-approved,wasm_approved=wa,wasm_residual=wt-wa),
             rung2=dict(commands=[' '.join(cargo)+' --lib vectors::harvest_transforms','laser test suite.lsrk','laser test fault.lsrk','node oracle/wasm.js '+str(total)],
-                       cases=counts,passed=passed,wasm=total,mutations_refused=len(mutations)))
+                       cases=counts,passed=passed,wasm=total,mutations_refused=len(killed),
+                       functions=[e[0] for e in faults.edits]),
+            rung3=dict(suites=results,supplementary=extra))
     (root/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
 
 if __name__=='__main__':

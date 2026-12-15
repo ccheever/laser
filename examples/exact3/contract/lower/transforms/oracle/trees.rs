@@ -31,6 +31,8 @@ fn tree_cases(v:&mut String) {
         vec![el("button",vec![label()],vec![a()])],vec![el("row",vec![merge()],vec![a()])],
         vec![el("row",vec![attr("aria-hidden",s("true"))],vec![a()])],
         vec![el("row",vec![attr("role",s("switch"))],vec![a()])],
+        vec![el("row",vec![attr("display",s("flex"))],vec![a()])],
+        vec![el("row",vec![attr("display",s("none"))],vec![a()])],
         vec![el("row",vec![label()],vec![a()])],
     ] {cases.push(el("column",vec![merge()],children));}
     for node in cases{
@@ -64,6 +66,7 @@ fn tree_cases(v:&mut String) {
         let mut view=vec![each(vec![when(root,vec![])])];
         if i==8||i==9{
             view.push(el("row",vec![attr("role",s("tablist")),attr("display",if i==8{s("grid")}else{var("vis")})],vec![]));
+            if let Node::Element{instance,..}=view.last_mut().unwrap(){*instance=0;}
         }
         let mut t=tx_tree::Tree::from(&view,span);
         let mut decls=vec![];
@@ -120,6 +123,40 @@ fn tree_cases(v:&mut String) {
         }
         let msg=warning.first().map_or(String::new(),|e|hex(e.message.as_bytes()));
         writeln!(v,"swipe\t{}\t{}\t{}\t{}\t{}\t{}\t{msg}",hex(&t.data),words(&t.rows),words(&t.attrs),kept.is_some(),words(&indices),words(&sizes)).unwrap();
+    }
+    for i in 0..10 {
+        let content=||el("row",vec![attr("id",s("main"))],vec![a()]);
+        let children=match i{
+            0=>vec![],
+            1=>vec![content(),content()],
+            2=>vec![when(vec![content()],vec![content()])],
+            3=>vec![each(vec![content()])],
+            4=>vec![el("column",vec![],vec![content()])],
+            _=>vec![content()],
+        };
+        let mut attrs=vec![attr("swipeContent",s("main"))];
+        if i==5{attrs.push(attr("padding",s("10")));}
+        if i==6{attrs.push(attr("class",s("active")));}
+        if i==7{attrs.push(attr("swipeContent",s("different")));}
+        if i==8{attrs.push(attr("delete",var("go")));}
+        let node=el(if i==8{"row"}else{"scroll"},attrs,children);
+        let mut t=tx_tree::Tree::from(std::slice::from_ref(&node),span);
+        for (j,e) in t.exprs.iter().enumerate(){
+            t.attrs[j*4+3]=t.exprs.iter().position(|v|e==v).unwrap() as u32;
+        }
+        let styled=swipe_rows::grouped(&node,&|n,swiped|{
+            let mut copy=n.clone();
+            if let Node::Element{attrs,..}=&mut copy{
+                attrs.insert(0,attr("ua:grouped-row-separator",s("separator")));
+                attrs.insert(0,attr("ua:padding-left",s("inset")));
+                attrs.push(attr("was-swiped",Expr::Bool(swiped,span)));
+            }
+            copy
+        });
+        writeln!(details,"{styled:?}").unwrap();
+        let count=Node::walk(std::slice::from_ref(&styled)).filter(|n|matches!(n,Node::Element{attrs,..} if attrs.iter().any(|a|a.name=="was-swiped" && matches!(a.value,Expr::Bool(true,_))))).count();
+        let mode=if count==0{0}else if matches!(styled,Node::Element{ref attrs,..} if attrs.iter().any(|a|a.name=="swipeTrailing")){1}else{2};
+        writeln!(v,"grouped\t{}\t{}\t{}\t{mode}\t{count}",hex(&t.data),words(&t.rows),words(&t.attrs)).unwrap();
     }
     fs::write(env::var("TRANSFORM_DETAILS").unwrap(),details).unwrap();
 }

@@ -1,3 +1,4 @@
+use crate::tx_tree::{atom, render};
 use crate::{
     tx_tree::{visit_mut, Tree},
     LowerError,
@@ -32,7 +33,7 @@ fn literal(id: u32, at: Span) -> Attr {
         .split_once('\0')
         .unwrap();
     let name = if id >= 30 {
-        format!("ua:{name}")
+        render(27, name, "")
     } else {
         name.into()
     };
@@ -125,7 +126,7 @@ fn cell(node: &Node, row: Option<&Style<'_>>) -> Node {
     let mut button = vec![];
     for &op in &buf[content_end as usize..button_end as usize] {
         button.push(match op {
-            24 => implied("press", attrs[del as usize].value.clone(), at),
+            24 => implied(&atom(24), attrs[del as usize].value.clone(), at),
             25 => Attr {
                 span: at,
                 ..attrs[disabled as usize].clone()
@@ -133,9 +134,9 @@ fn cell(node: &Node, row: Option<&Style<'_>>) -> Node {
             26..=28 => {
                 let e = attrs[test as usize].value.clone();
                 let sp = e.span();
-                let tail = TemplatePart::Text("-delete".into());
+                let tail = TemplatePart::Text(atom(26));
                 let value = match (op, e) {
-                    (26, Expr::Str(s, _)) => Expr::Str(format!("{s}-delete"), sp),
+                    (26, Expr::Str(s, _)) => Expr::Str(render(26, &s, ""), sp),
                     (27, Expr::Template(mut parts, _)) => {
                         parts.push(tail);
                         Expr::Template(parts, sp)
@@ -143,14 +144,14 @@ fn cell(node: &Node, row: Option<&Style<'_>>) -> Node {
                     (28, e) => Expr::Template(vec![TemplatePart::Expr(e), tail], sp),
                     _ => unreachable!(),
                 };
-                implied("testId", value, at)
+                implied(&atom(25), value, at)
             }
             _ => literal(op, at),
         });
     }
     for &op in &buf[button_end as usize..n as usize] {
         outer.push(if op == 29 {
-            implied("swipeContent", name.clone(), *span)
+            implied(&atom(29), name.clone(), *span)
         } else {
             literal(op, *span)
         });
@@ -163,9 +164,9 @@ fn cell(node: &Node, row: Option<&Style<'_>>) -> Node {
         span,
         instance: *instance,
     };
-    let text = element("text", vec![literal(8, at).value], vec![], vec![], at);
-    let action = element("button", vec![], button, vec![text], at);
-    element("scroll", vec![], outer, vec![content, action], *span)
+    let text = element(&atom(43), vec![literal(8, at).value], vec![], vec![], at);
+    let action = element(&atom(44), vec![], button, vec![text], at);
+    element(&atom(45), vec![], outer, vec![content, action], *span)
 }
 pub(crate) fn grouped(node: &Node, row: &Style<'_>) -> Node {
     let mut t = Tree::from(std::slice::from_ref(node), node.span());

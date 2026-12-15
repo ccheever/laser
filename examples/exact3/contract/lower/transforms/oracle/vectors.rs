@@ -34,6 +34,7 @@ fn harvest_transforms() {
     schema_cases(&mut vectors);
     view_cases(&mut vectors);
     binding_cases(&mut vectors);
+    partition_cases(&mut vectors);
     tree_cases(&mut vectors);
     commands(&mut vectors);
     fs::write(env::var("TRANSFORM_VECTORS").unwrap(), vectors).unwrap();

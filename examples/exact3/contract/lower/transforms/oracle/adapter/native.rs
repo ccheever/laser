@@ -55,7 +55,7 @@ pub(crate) fn split_declared(
     let mut props: Vec<_> = p.iter().map(copy).collect();
     if mount != u32::MAX {
         props.push(Attr {
-            name: "@exact:id".into(),
+            name: crate::tx_tree::atom(46),
             ..copy(&mount)
         });
     }
@@ -313,7 +313,7 @@ impl Lowerer<'_> {
             };
             asm.str(self.b.str(&a.name));
             if let Some(s) = &schema {
-                asm.str(self.b.str(&s.to_string()));
+                asm.str(self.b.str(s));
                 asm.list(2);
             }
             let t = crate::expr::compile(self, &mut asm, &a.value, scope, &mut depth)?;

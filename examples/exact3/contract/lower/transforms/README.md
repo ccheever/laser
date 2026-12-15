@@ -24,3 +24,84 @@ projection with more space. A trap abandons the generation. No borrowed
 pointer escapes a call. Rust test adapters live under oracle/adapter.
 Run ./check.sh with the environment in ../../../PORTING.md
 and ./check.sh bench for module admission on the vector corpus.
+
+## Joining and calling
+
+The lead's prefix supplies the frozen types, syntax records, byte and
+name primitives, tags and base 005. The local base.txt adds number,
+pull and json. Run `python3 -B oracle/join.py --body` for this group's
+production bodies, or omit `--body` for a standalone source including
+the prefix. The declaration import in native_typed.lsrk names
+ClDeclaredView. The join resolves it once. These entry points take
+borrowed slices and return scalars.
+
+* A pool ID denotes a little-endian u32 byte count followed by that
+  many bytes. Text is UTF-8. Missing IDs use 0xffffffff. Declarations
+  contain the key followed by the five ClDeclaredView fields. The
+  required and default table IDs index the same job as the supplied
+  binding rows. Type projections retain list and option nesting,
+  enum case lengths and record names. Shape rows refer to their
+  field ranges by word offset.
+* cl_native_typed_action returns an action state in the upper word
+  and a parameter table ordinal in the lower word. The event check
+  returns a diagnostic number and the length of the marker or error.
+  Both the emitted schema JSON and its escaping come from K.
+  cl_native_bindings returns the ordered event prefix before a refusal,
+  then the sorted prop program on success. cl_native_prop_step takes
+  inference, schema and compilation results at their original call
+  boundaries. cl_native_binding_error supplies refusal text.
+* A tree has twelve words per preorder entry. Each list frame is
+  kind 13, with an exclusive end ordinal and a parent, so an absent
+  branch and an empty branch remain distinct. See tree.lsrk for all
+  fields. Each attribute occupies four words. Spans and expressions
+  retain occurrence identity in the borrowed syntax generation.
+  Never reuse a handle in a different generation.
+* Accessibility and chrome publish six-word instructions after two
+  header words. The cursor is valid on success only. Ops 1–17 build
+  expressions, 18–20 hide, remove or label an element, and 21 reports
+  an error. Ops 30–35 insert the scroller ID, navigation link, head,
+  bar, route condition and display edit. Op 39 reports a chrome error.
+  cl_tx_render supplies syntax text, separators and suffixes.
+* Swipe expansion takes the current row context and yields the
+  requested operation. After that operation the caller supplies the
+  expanded element's list facts. K computes the child context and
+  advice flags, deduplicates warnings by source coordinates and
+  partitions grouped attributes. cl_swipe_rows_parts stages content,
+  button and scroll attributes in that order. The original owner
+  supplies type-erased expression identity and grouped styling.
+
+## Host boundary and evidence
+
+The Rust adapter serializes views, types and syntax, supplies
+cross-module inputs and materializes Rust objects and Plan instructions.
+It keeps the syntax library's derive resolution and substitution, route
+and overflow facts, grouped row and class lookup, type inference,
+expression compilation and builder publication. The swipe adapter
+also walks mutable Rust child lists and compares expressions after
+erasing spans. These are integration boundaries for a complete linked
+K lowering job. See coverage.csv for each row's scope.
+
+`./check.sh` harvests vectors from a private copy of the Rust pin,
+checks byte-for-byte agreement with oracle/vectors.tsv, checks Lean,
+runs the three arms and Wasm, then exercises the adapter. Stock test
+modules are copied verbatim. The runner records called ABI entries,
+executes the extra fixtures and checks complete syntax debug output
+against the original. The extra generated test uses the original Rust
+predicates in a separate test-only namespace. The original crate's
+tests run before installing these probes.
+
+`./check.sh replay` runs the committed cases alone. `oracle/mutations.sh`
+runs a bounded sample with kmutate and the Wasm replay. The full check
+also builds a suite of independent seeded faults. Each clone changes
+one expression and calls the unchanged dependencies. A mutant has to
+fail a comparison on all three arms. A compiler failure earns no credit.
+
+### Line accounting
+
+The six files in sources.txt contain 1,730 K lines. The adapter has
+1,759 Rust lines plus 119 Python lines for installation and comparison.
+The remaining harness has 1,250 lines, counting check.sh, 612 lines
+of Rust fixtures and benchmark code, 317 lines of K replay and private
+checks, and the Python, JavaScript and shell drivers. Counts exclude
+vectors, output logs and generated bindings. Scaffolding earns no
+coverage.

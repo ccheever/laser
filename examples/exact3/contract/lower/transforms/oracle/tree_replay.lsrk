@@ -82,3 +82,20 @@ fn cl_tx_replay_swipe(data, rows, props: Slice[u8], changed: bool, kept, sizes, 
   if sizes.read_u32_le(0)!=end-dst[5]: return false
   if sizes.read_u32_le(4)!=dst[4]-6: return false
   return sizes.read_u32_le(12)==dst[5]-dst[4]
+
+fn cl_tx_replay_grouped(data, rows, props: Slice[u8], mode, count: u32) -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u32,256]=fixed_new()
+  var a: FixedArray[u32,64]=fixed_new()
+  var work: FixedArray[u32,32]=fixed_new()
+  var dst: FixedArray[u32,32]=fixed_new()
+  let n=cl_tx_words(bytes: rows, edit dst: t.as_mut_slice())
+  let m=cl_tx_words(bytes: props, edit dst: a.as_mut_slice())
+  let status=cl_swipe_rows_grouped(data:, tree: t.as_slice().take(n), attrs: a.as_slice().take(m), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if status!=mode: return false
+  if mode!=2: return true
+  let size=n/12
+  var seen: u32=0
+  for i in 2..<size:
+    if dst[i]==1: seen=seen+1
+  return seen==count

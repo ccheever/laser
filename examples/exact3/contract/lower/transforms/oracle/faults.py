@@ -28,6 +28,17 @@ edits = [
     ('cl_swipe_rows_parts','if del==CL_NONE: return 0','if del!=CL_NONE: return 0','swipe'),
     ('cl_swipe_rows_cells','if work.len<n: return CL_NONE','if work.len>=n: return CL_NONE','swipe'),
     ('cl_expand_row_deletes','if not row and del','if row and del','swipe'),
+    ('cl_native_typed_action','if not ident','if ident','event'),
+    ('cl_module_tags_in','if cl_is_module_tag(tag)','if not cl_is_module_tag(tag)','tags'),
+    ('cl_native_split_declared','if local and mount','if not local and mount','split'),
+    ('cl_swipe_rows_grouped','work[2]!=1','work[2]==1','grouped'),
+    ('cl_tx_open','name: b"display") and','name: b"display") or','a11y'),
+    ('cl_tx_check_tree','tree.len==0: return false','tree.len==0: return true','projection'),
+    ('cl_tx_attr','if not last: break','if true: break','projection'),
+    ('cl_chrome_route_arm','if end<=i','if end<i','condition'),
+    ('cl_expand_row_deletes','if kind!=0:', 'if false:', 'context'),
+    ('cl_swipe_rows_erase','return typed and','return typed or','context'),
+    ('cl_tx_render','b", "','b" "','render'),
 ]
 
 def generate(body,tests):
@@ -37,7 +48,7 @@ def generate(body,tests):
     out=[]
     for i,(target,old,new,group) in enumerate(edits):
         assert defs[target].count(old)==1, (target,old)
-        prefix=f'test_cl_transforms_{group}_'
+        prefix=f'test_cl_transforms_{group}_' if group!='projection' else 'test_cl_transforms_projection'
         copied={}
         def clone(name):
             if name in copied: return copied[name]
@@ -55,12 +66,12 @@ def generate(body,tests):
                 if not found:
                     copied[name]=None
                     return None
-            alias=(f'test_cl_transforms_fault_{i}_'+name[len(prefix):] if name.startswith(prefix)
+            alias=(f'test_cl_transforms_fault_{i}_'+(name[len(prefix):] or '0') if name.startswith(prefix)
                    else f'cl_tx_fault_{i}_'+name)
             code=code.replace('fn '+name+'(','fn '+alias+'(')
             copied[name]=alias
             out.append(code)
             return alias
-        cases=[clone(n) for n in defs if n.startswith(prefix) and (group not in ('tag','type','attr','schema') or n==prefix+str({'tag':0,'type':24,'attr':0,'schema':0}[group]))]
+        cases=[clone(n) for n in defs if n.startswith(prefix) and (group not in ('tag','type','attr','schema') or n==prefix+str({'tag':0,'type':24,'attr':24 if target=='cl_native_leftover' else 0,'schema':0}[group]))]
         assert cases and all(cases),target
     return '\n'.join(out)

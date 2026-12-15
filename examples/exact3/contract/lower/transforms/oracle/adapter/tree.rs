@@ -175,3 +175,12 @@ pub fn index(list: &[Node]) -> Vec<Option<&Node>> {
     walk(list, &mut dst);
     dst
 }
+
+pub fn render(op: u32, left: &str, right: &str) -> String {
+    let mut dst = vec![0; left.len() + right.len() + 32];
+    let n = cl_ffi::cl_tx_render(op, left.as_bytes(), right.as_bytes(), &mut dst).unwrap();
+    String::from_utf8(dst[..n as usize].to_vec()).unwrap()
+}
+pub fn atom(op: u32) -> String {
+    render(op, "", "")
+}

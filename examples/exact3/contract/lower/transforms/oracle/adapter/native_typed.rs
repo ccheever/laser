@@ -59,7 +59,7 @@ pub(crate) fn receives(ty: &Ty, decl: &str) -> bool {
 }
 
 impl Lowerer<'_> {
-    pub(crate) fn prop_schema(&self, ty: &Ty, depth: u32) -> Option<Json> {
+    pub(crate) fn prop_schema(&self, ty: &Ty, depth: u32) -> Option<String> {
         let s = schema::Schema::from(ty, &self.types.shapes);
         let mut buf = vec![0; 256];
         loop {
@@ -67,7 +67,7 @@ impl Lowerer<'_> {
             match n {
                 u32::MAX => buf.resize(buf.len() * 2, 0),
                 0 => return None,
-                _ => return Some(serde_json::from_slice(&buf[..n as usize]).unwrap()),
+                _ => return Some(String::from_utf8(buf[..n as usize].to_vec()).unwrap()),
             }
         }
     }
@@ -79,14 +79,21 @@ impl Lowerer<'_> {
         a: &Attr,
         handlers: &mut Vec<(EventKind, ActionsId, Vec<Code>)>,
     ) -> Result<(), LowerError> {
-        let (action, name, idx) = match &a.value {
-            Expr::Ident(n, _) => match self.action_names.get(n.as_str()) {
-                Some(&i) => (2, n.as_str(), Some(i)),
-                None => (1, n.as_str(), None),
-            },
-            _ => (0, "", None),
-        };
         let mut data = vec![];
+        let mut names = vec![];
+        for (name, &i) in &self.action_names {
+            names.extend([add(&mut data, name.as_bytes()), i.try_into().unwrap()]);
+        }
+        let ident = if let Expr::Ident(n, _) = &a.value {
+            Some(n.as_str())
+        } else {
+            None
+        };
+        let name = ident.unwrap_or_default();
+        let resolved =
+            cl_native_typed_action(&data, name.as_bytes(), &names, ident.is_some()).unwrap();
+        let action = (resolved >> 32) as u32;
+        let idx = (action == 2).then_some(resolved as u32 as usize);
         let args: Vec<_> = args.iter().map(|d| add(&mut data, d.as_bytes())).collect();
         let mut params = vec![];
         if let Some(i) = idx {

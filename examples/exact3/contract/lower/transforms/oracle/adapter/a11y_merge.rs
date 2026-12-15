@@ -1,3 +1,4 @@
+use crate::tx_tree::{atom, render};
 use crate::{
     tx_tree::{index, visit_mut, Tree},
     LowerError,
@@ -88,20 +89,20 @@ fn run(
             _ => unreachable!(),
         };
         let part = |k| Part::Expr(e(k));
-        let local = |left| String::from(if left { "__a11y_l" } else { "__a11y_r" });
+
         let value = match op {
             1 => t.exprs[a as usize].clone(),
             2 => Expr::Str(String::new(), s),
             3 => Expr::Template(vec![part(a)], s),
-            4 => Expr::Str(format!("{}, {}", string(a), string(b)), s),
-            5 | 6 => Expr::Ident(local(op == 5), s),
+            4 => Expr::Str(render(op, &string(a), &string(b)), s),
+            5 | 6 => Expr::Ident(atom(op), s),
             7 => Expr::Binary(BinOp::Eq, bx(a), Box::new(Expr::Str(String::new(), s)), s),
-            8 => Expr::Template(vec![Part::Text(format!("{}, ", string(a))), part(b)], s),
-            9 => Expr::Template(vec![part(a), Part::Text(format!(", {}", string(b)))], s),
-            10 => Expr::Template(vec![part(a), Part::Text(", ".into()), part(b)], s),
+            8 => Expr::Template(vec![Part::Text(render(op, &string(a), "")), part(b)], s),
+            9 => Expr::Template(vec![part(a), Part::Text(render(op, "", &string(b)))], s),
+            10 => Expr::Template(vec![part(a), Part::Text(atom(op)), part(b)], s),
             11 => Expr::Ternary(bx(a), bx(b), bx(c), s),
             12 | 13 => Expr::Let {
-                name: local(op == 12),
+                name: atom(op),
                 value: bx(a),
                 body: bx(b),
                 span: s,
@@ -202,8 +203,8 @@ fn run(
             for &(op, a, b) in &edits[i] {
                 match op {
                     18 => attrs.push(Attr {
-                        name: "aria-hidden".into(),
-                        value: Expr::Str("true".into(), *span),
+                        name: atom(18),
+                        value: Expr::Str(atom(19), *span),
                         span: *span,
                         written: false,
                     }),
@@ -211,7 +212,7 @@ fn run(
                         attrs.remove(((a - t.rows[i * 12 + 6]) / 4) as usize);
                     }
                     20 => attrs.push(Attr {
-                        name: "aria-label".into(),
+                        name: atom(20),
                         value: exprs[&b].clone(),
                         span: t.original[a as usize / 4].span,
                         written: false,

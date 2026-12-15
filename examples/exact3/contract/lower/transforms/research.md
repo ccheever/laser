@@ -43,3 +43,93 @@ Static name, display and template payload construction still has work
 at the adapter boundary. The standalone joined build verified the two
 tree walkers with 1,663 approvals and 1,333 retained checks before the
 final message writer. Baselines still cover only tag admission.
+
+## Expanded checks
+
+The reference collector runs the original methods in a scratch copy,
+with a test module added to reach crate-private items. The three
+native.rs tests supply tag and attribute literals. The three typed
+tests supply the declaration, literal and Ty combinations. Additional
+fixtures use the same Lowerer constructor as the compiler's assert
+path. An empty declaration, duplicate key, explicit default, invalid
+default, missing prop and undeclared prop exercise builder ordering.
+The harness checks candidate key and value ordinals against actual
+interned Plan code before recording them. Native command cases include
+invalid suffixes, duplicate keys, escaped names, repeated placements and
+missing or ambiguous targets.
+
+The tree harness compares Rust-produced edit counts, message bytes,
+attribute order and grouped row decisions. The integrated comparison
+also diffs the full Debug forms of syntax results, including the spans
+visible to Debug. This does not observe Span's private expression ID.
+The most sensitive cases include nested merges, dynamic versus literal
+joins, conditional labels, hidden and interactive leaves, horizontal
+scrollers, reused IDs, root tablists, conflicting display values, a
+swipe in both branches of a condition and repeated or padded content.
+A fixed 128-word replay limit in the old schema fixture was insufficient.
+Buffers in production are supplied by the calling generation.
+
+The generated comparison runs after the stock suites. It calls both
+the original predicates and generated K ABI. One million iterations
+vary module bytes, nested option and list types, enum case sets,
+Unicode whitespace, malformed syntax, repeated keys and nested JSON
+payloads. For invalid UTF-8 module names the expected denial follows
+the Rust str boundary. Only valid UTF-8 reaches Rust's predicate.
+This sample does not explore every Unicode scalar, pathological nesting,
+plan limit or expression variant. The K JSON pull reader and writer
+come from base 005. The runner and account source vocabulary and
+the two reserved host surfaces are local subsets of exact-plan and
+contract-lower. The snapshot uses lead-provided dependencies once.
+Record imports let the declaration consumer name ClDeclaredView without
+copying a layout. We retained the lead's aggregate join on compiler
+2f0700f0 for the shared records and test suite.
+
+## Mutations and misses
+
+The bounded kmutate sample took two faults per implementation file.
+The raw samples in oracle/faults record the corpus at sampling time.
+A missing duplicate-prop check first survived in native.lsrk. The
+binding vectors now check the resulting bytecode and both native faults
+were refused on rerun. The other surviving edits exposed these gaps.
+
+| Edit | Added comparison |
+|---|---|
+| Accept a torn tree or always stop on the first attribute | test_cl_transforms_projection checks malformed widths and both duplicate indices. |
+| Treat any display row as hidden | A visible flex row and an invisible none row now have separate Rust answers. |
+| Accept a route condition ending at its own start | test_cl_transforms_condition_0 checks a valid guarded route and a malformed end. |
+| Skip the non-element path or retain a non-enum ascription | test_cl_transforms_context_0 checks repeated context, use boundaries and both erasure outcomes. |
+
+Each edit above runs as an independent cloned call chain in the regular
+check, including the exact predicates that survived. A fault that fails
+to compile would invalidate the batch. The failed intermediate Wasm
+gate named cl_tx_replay_edits and cl_tx_replay_bindings. Moving the
+count loop to a shared helper let both builds certify. The first
+attempt to run kmutate against that failing gate seeded nothing and
+was rerun after fixing the helper. The bounded sample and seeded suite
+give no assurance about unsampled faults.
+
+## Integration limits
+
+The adapter deliberately projects the current syntax generation.
+Its allocation and clone cost is absent from the admission benchmark.
+The expression and Plan builders publish through the surrounding Rust
+crate. The syntax producer supplies resolved derives, substitutions and
+span-free expression equality. Grouped styling, class expansion, cell
+admission, overflow and route classification are borrowed from their
+respective producers. These calls remain visible in oracle/adapter.
+There is no standalone whole-crate K implementation in this group.
+
+The optional exact-explore-engine run failed six census checks while
+reading its mapping inventory. The errors include unexpected content
+and missing step mappings for Engine::reload_preserving_durable_work
+and EnvViewport::resize_with_sample. The full failing test output
+is in [explore.txt](oracle/failures/explore.txt). That crate is
+unchanged. The default dependent for this check is exact-engine-origin.
+The trace includes only functions actually called by each suite.
+
+I isolated the inventory failure by compiling the original
+explore-engine/tests/census.rs directly with Rust 2024, the original
+CARGO_MANIFEST_DIR and only Cargo's syn and toml libraries. It produced
+the same six failures with no lowering library linked. All 17 lines
+identifying failed cases, missing mappings or the parse failure matched
+the adapter run.
