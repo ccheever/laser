@@ -29,7 +29,7 @@ def candidates(folder):
 
 
 def coverage(groups):
-    """Count a path once, retaining the strongest landed claim and the pinned LOC."""
+    """Require one owner per path. Keep the pinned LOC even on partial rows."""
     scope={r['rust_path']:r for r in csv.DictReader(
         Path('scope.tsv').read_text().splitlines(),delimiter='\t')}
     claims={}
@@ -43,8 +43,10 @@ def coverage(groups):
             rung=int(row['rung'])
             assert 0<=rung<=4
             rank=(rung,row['status'] in ('replayed','complete'))
-            if path not in claims or rank>claims[path][0]:
-                claims[path]=(rank,row['status'],name)
+            assert scope[path]['group']==name and row['kind']==scope[path]['kind'],(path,name)
+            assert path not in claims,('duplicate coverage',path)
+            claims[path]=(rank,row['status'],name)
+        assert {p for p,v in claims.items() if v[2]==name}==set(group['paths'].split(',')),name
     by_rung={str(r):dict(files=0,lines=0) for r in range(5)}
     by_status={}
     for path,info in scope.items():

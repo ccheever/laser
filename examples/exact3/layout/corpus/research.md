@@ -178,3 +178,19 @@ Consequently the omitted-rule witness excludes them and reports them
 gone from the kept list. Both diagnostics come from the unmodified tests.
 The base 006 SHA-256 implementation is used unchanged by inline. Only
 the temporary build normalizes indentation.
+
+## Styles and generated reader audit
+
+The declaration and HTML layer passed all 57,000 seed renderings, 948,740
+property edits and comparisons, and 549 three-arm and Wasm tests. Eleven
+individually compiled faults were detected. The rendering bypass failed as
+required. See styles/research.md for the remaining live style dependency.
+
+Seed 0x11860003 exercises page rows, gutter JSON and range selection.
+Seed 0x11860004 exercises row counts, field matching and ordered kept
+differences. Each program compares one million inputs per entry. The
+first inline run differed on trial 13. For a row containing only the
+expected name, the missing digest must fail at the second field. This
+was corrected and the complete run passed. The Rust string comparisons
+use str::lines, split on tab and BTreeSet differences. The JSON comparisons
+use the same serde_json types as the reference, only in the oracle.

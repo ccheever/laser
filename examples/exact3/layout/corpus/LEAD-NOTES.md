@@ -44,3 +44,11 @@ base 006 and layout/api inputs match this merge.
 The clean combined run completed at 04:36. Both targets and the inline
 suite passed. The root returned 3 for the matched upstream failures.
 No group needs a change to the shared declarations.
+
+## 04:50 Pacific, December 15
+
+The new steering assigns groups without their own lane to this lead. Styles
+was first after frames. A group is reserved via the state column alone.
+The original groups and their ownership lists stay frozen. The joined
+coverage gate rejects a duplicate or an out-of-group claim even if its
+rung is weaker. Styles uses the same property kind numbers as inline.

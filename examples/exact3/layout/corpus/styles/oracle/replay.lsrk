@@ -1,0 +1,51 @@
+fn lcs_load(data: Slice[u8], edit dest: Slice[i32]) -> u32:
+	facets fuel
+	for i in 0..<data.len/4: dest[i]=as_i32(data.read_u32_le(i*4))
+	return data.len/4
+
+fn lcs_check(nodes, props, extra, text, expected: Slice[u8], shell, calc: bool) -> bool:
+	facets fuel
+	var n: FixedArray[i32, 512]=fixed_new()
+	var p: FixedArray[i32, 1024]=fixed_new()
+	var x: FixedArray[i32, 256]=fixed_new()
+	var stack: FixedArray[i32, 64]=fixed_new()
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	let nn=lcs_load(data: nodes, edit dest: n.as_mut_slice())
+	let np=lcs_load(data: props, edit dest: p.as_mut_slice())
+	let nx=lcs_load(data: extra, edit dest: x.as_mut_slice())
+	let used=lc_document_browser_html_as(nodes: n.as_slice().take(nn), p: p.as_slice().take(np), x: x.as_slice().take(nx), text:, shell:, calc:, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return used==as_i64(expected.len) and dst.as_slice().eq_at(0, expected)
+
+fn lcs_changes(data, extra, answer, fixed: Slice[u8], flags: u32) -> bool:
+	facets fuel
+	var p: FixedArray[i32, 6]=fixed_new()
+	var x: FixedArray[i32, 256]=fixed_new()
+	var alt: FixedArray[i32, 24]=fixed_new()
+	var track: FixedArray[i32, 5]=fixed_new()
+	let _=lcs_load(data:, edit dest: p.as_mut_slice())
+	let nx=lcs_load(data: extra, edit dest: x.as_mut_slice())
+	if lc_property_flags(p: p.as_slice(), x: x.as_slice().take(nx))!=flags: return false
+	let n=lc_property_simpler(p: p.as_slice(), x: x.as_slice().take(nx), edit dst: alt.as_mut_slice(), edit track: track.as_mut_slice())
+	if n*24!=as_i64(answer.len): return false
+	for j in 0..<answer.len/4:
+		if alt[j]!=as_i32(answer.read_u32_le(4*j)): return false
+	for j in 0..<fixed.len/4:
+		if track[j]!=as_i32(fixed.read_u32_le(4*j)): return false
+	return true
+
+fn lcs_sorted(data: Slice[u8]) -> bool:
+	facets fuel
+	var p: FixedArray[i32, 6]=fixed_new()
+	var rows: FixedArray[i32, 516]=fixed_new()
+	let n=data.len/24
+	for i in 0..<2*n:
+		let index=n-1-i%n
+		for j in 0..<6: p[j]=as_i32(data.read_u32_le(index*24+j*4))
+		var used=i
+		if used>n: used=n
+		let next=lc_document_set(edit rows: rows.as_mut_slice(), used:, item: p.as_slice())
+		if i<n and next!=as_i64(i)+1: return false
+		if i>=n and next!=as_i64(n): return false
+	for j in 0..<data.len/4:
+		if rows[j]!=as_i32(data.read_u32_le(4*j)): return false
+	return true

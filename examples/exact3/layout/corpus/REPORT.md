@@ -1,30 +1,42 @@
 # Layout corpus lead report
 
-The lead owns frames and inline. Seventeen files have differential
-coverage. Twelve are complete implementations at rung 2 and five have
-partial coverage at that rung. The upstream corpus failures prevent
-rung 3. The coordinator can staff 14 open groups from GROUPS.tsv.
+The coordinator assigned the remaining open groups to the lead, one at
+a time in dependency order. Frames, inline and styles have differential
+coverage. Remaining groups will be taken after the preceding merge and
+root check. The upstream corpus failure prevents rung 3.
 The record declarations were frozen in 5f1f9f83f before the plan in
 2ef4aadb8. No published path has moved.
 
 | Highest rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 85 | 26,681 | 78 sources and 7 test files reserved for other groups |
+| 0 | 83 | 25,033 | 76 sources and 7 test files pending |
 | 1 | 0 | 0 | No files held at build only |
-| 2 | 17 | 3,261 | 4 frames and 13 inline, including 5 partial files |
+| 2 | 19 | 4,909 | 4 frames, 2 styles and 13 inline, including 7 partial files |
 | 3 or 4 | 0 | 0 | No integrated or independent-review credit |
 | Total | 102 | 29,942 | Every path assigned once |
 
-The 12 complete implementations cover 1,971 source lines. The five
-partial files contain 1,290 lines, so all 3,261 lines cannot be counted
-as fully replaced. See coverage.csv and inline/coverage.csv. The lead
+The 12 complete implementations cover 1,971 source lines. Seven partial
+files contain 2,938 lines. See coverage.csv, styles/coverage.csv and
+inline/coverage.csv. The lead
 vendors the needed layout/api and base 006 files unchanged. The local
 overflow projection remains until the styles writer supplies computed
 style. The combined check runs each landed group and a joined native
 and Wasm build. It exercises 28 shared records with 159 fields in a
 separate sibling-import probe.
 
-## Evidence
+## Styles and generated readers
+
+The first three groups now cover HTML, CSS, frame comparisons and inline
+production. K matches Rust on 57,000 renderings of the 19,000 seeds and
+948,740 property operations including reverse-order insert and replacement.
+The release suite with the renderer substituted gave 304 passes, one failure
+and 130 ignored. The failure is the same eight-row discrepancy detailed below.
+The new generated tests compare a million inputs each for page rows, gutters,
+corpus names, inline row counts, field matching and kept differences. They
+found and corrected a missing-field classification on an inline row
+containing just the expected name. The new combined gate is pending.
+
+## Earlier frames and inline evidence
 
 * Native and Wasm portable builds each had 636 of 1,038 sites approved
   by Lean, leaving 402 checks. The native measurement owner had 9 of 21
@@ -96,9 +108,8 @@ at handoff.
 2. The live probe reports `error: Set EXACT_CORPUS_CHROME to the pinned browser`.
    No browser was installed. Stored digests and local child traces do not
    establish live Chrome parity.
-3. Fourteen other groups own 85 files. The styles, captures and engine
-   writers have yet to provide integrated HTML, frame parsing and seeded
-   reads. The live external layout job, solver and style trees still use
+3. Thirteen groups remain. Captures and engine still supply Rust frame
+   parsing and seeded reads. The live external layout job, solver and style trees still use
    Rust. This limits inline.rs, paragraph_edges.rs, seeds.rs,
    paragraph_runs.rs and text_properties.rs. Keep the inline reservation
    at lead until those dependencies and the live checks are resolved.
