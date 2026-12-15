@@ -3,12 +3,12 @@
 ## Scope and dependencies
 
 The render group consumes base UTF-8 scalar decoding, validation,
-comparison, whitespace and decimal output. After the merge at e1c90be60
-the vendor tree includes 410 K sources from the 21 direct Exact3
+comparison, whitespace and decimal output. After the merge at 57ddbe47c
+the vendor tree includes 616 K sources from the 21 direct Exact3
 dependencies, with their published schemas unchanged. None of those
 21 crates is needed by these two files. No local Exact3 stand-in is
-needed. The K render build uses [base snapshot 004](vendor/base/)
-unchanged. Its three active dependencies are byte-identical to 003.
+needed. The K render build uses [base snapshot 005](vendor/base/)
+unchanged. Only fields, text and number enter the renderer.
 Moving from 002 to 003 replaced cli_white with base_whitespace. Support code specific to Rust here
 includes byte-to-scalar column conversion, Unix path comparison,
 ordered hash slots, three-line anchoring and grow-and-retry output.
@@ -201,7 +201,7 @@ publication, symbol and flag handling. Only the renderer inputs were
 captured here. Both test files remain at rung 0 pending edits, session,
 driver, command and their dependencies. The other 368 paths are
 assigned in [GROUPS.tsv](GROUPS.tsv) to 47 coordinator groups. Those
-implementations are absent at e1c90be60. Their rows stay at rung 0.
+implementations are absent at 57ddbe47c. Their rows stay at rung 0.
 
 The first 003 comparison passed 2,272 Contract cases on stock and
 2,273 with K. There were 119 and 118 failures respectively and 4
@@ -252,13 +252,12 @@ The pin changed at the end of the earlier comparison. The driver now
 reads the live compiler and reference pins, records rustc --version
 and checks it against rust-toolchain.toml. The compiler now diagnoses
 unknown calls. The three unchecked invariants in the shared findings
-are in the unchanged vendored route/codec, route/index and route/table.
-None is in the renderer's import graph. The route owner must correct
-them in the upstream files before a consumer builds those modules.
-All local input checks, seeded changes and integration were rerun
-against the new compiler.
+were in vendored route/codec, route/index and route/table. None is
+in the renderer's import graph. At 57ddbe47c the upstream files use
+true loops and explicit break conditions in all three locations.
+The updated vendor tree includes those corrections unchanged.
 
-The first automatic mutation sample found two coverage gaps. A test
+The first automatic mutation sample exposed gaps in two modules. A test
 that omitted ID byte comparison still passed. Using the distinct
 six-byte IDs syntax and syntaz in a two-slot table forces the same
 initial bucket and exposes the omission. The first diff sample missed
