@@ -19,7 +19,11 @@ def recheck(root):
             line=int(row['line'])-1
             lines=src.read_text().splitlines(keepends=True)
             original=lines[line]
-            assert original.strip()==row['source'],(path,line)
+            if original.strip()!=row['source']:
+                matches=[i for i,s in enumerate(lines) if s.strip()==row['source']]
+                assert len(matches)==1,(path,line)
+                line=matches[0]
+                original=lines[line]
             old,new=row['was'],row['became']
             if new=='(removed)': new=''
             pattern=re.escape(old)

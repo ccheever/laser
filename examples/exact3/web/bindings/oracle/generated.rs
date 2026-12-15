@@ -1,0 +1,253 @@
+// Only compiled beside the original Rust functions in the scratch checkout.
+#[test]
+fn harvest_web_bindings_generated() {
+    use crate::web_k as k;
+    use exact_plan::Value;
+    let Some(path) = std::env::var_os("WEB_GENERATED") else {
+        return;
+    };
+    let n = 1_000_000usize;
+    let mut seed = 0x599c_1749_4281_27dfu64;
+    let mut compiled=contract::compile("routes nav\n  home \"/\" render=build\n  away \"/away\" render=build\n  notfound render=build\ncomponent App\n  state x = 1\n  view\n    text \"${x}\"\n").unwrap();
+    let scope = crate::expr::Scope::default()
+        .with(None, None, false)
+        .in_region(0)
+        .with(None, None, false)
+        .in_region(1);
+    let routes = compiled.routes.iter().map(|r| r.name.0).collect::<Vec<_>>();
+    let members = SCOPE_INSTANCE_HOOKS
+        .iter()
+        .map(|x| x.0)
+        .collect::<Vec<_>>()
+        .join(";");
+    let dom_src = crate::control_emission::row_runtime();
+    let mut memo = [0; 4096];
+    let mut steps = [0; 4096];
+    let mut mem = [0; 4096];
+    let mut heap = [0; 4096];
+    let mut tmp = [0; 4096];
+    let mut aux = [0; 4096];
+    let mut text = [0; 4096];
+    let mut schema = [0; 4096];
+    let mut dst = [0; 512];
+    let offset = compiled.code.len();
+    compiled.code.to_mut().extend([6, 0, 0, 0, 0, 40]);
+    let load = Code {
+        offset: offset as u32,
+        len: 6,
+    };
+    let zero = crate::expr::Scope::default();
+    let slot = crate::expr::lower(&Plan::new(&compiled), load, &zero).unwrap();
+    let prefix = compiled.code.len();
+    let (p, mut rows) = constant_inputs(&Plan::new(&compiled), load);
+    for start in (0..n).step_by(1000) {
+        let mut programs = vec![];
+        let data = compiled.code.to_mut();
+        data.truncate(prefix);
+        for i in start..start + 1000 {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            let x = seed;
+            let mut append = |bytes: &[u8]| {
+                let c = Code {
+                    offset: data.len() as u32,
+                    len: bytes.len() as u32,
+                };
+                data.extend(bytes);
+                c
+            };
+            let mut guard = vec![10, (x % 3) as u8, 0, 12, 1, 0, 2];
+            guard.extend(routes[i % routes.len()].to_le_bytes());
+            guard.extend([21 + (x & 1) as u8, 40]);
+            match x % 8 {
+                1 => guard.rotate_left(6),
+                2 => guard = vec![6, 0, 0, 0, 0, 40],
+                3 => guard.splice(12..12, [27]).for_each(drop),
+                4 => guard[4] = 0,
+                5 => guard.truncate(6),
+                6 => guard = vec![1, 1, 40],
+                _ => {}
+            }
+            if i % 4 == 0 {
+                let mut pre = vec![0];
+                pre.extend(x.to_le_bytes());
+                pre.extend(guard);
+                guard = pre;
+            }
+            let g = append(&guard);
+            let mut expr = vec![0];
+            expr.extend(x.to_le_bytes());
+            match i % 12 {
+                0 => expr.push(20),
+                1 => expr.push(5),
+                2 => expr.extend(
+                    [0].into_iter()
+                        .chain((x.rotate_left(19)).to_le_bytes())
+                        .chain([15]),
+                ),
+                3 => expr.extend([0].into_iter().chain(x.to_le_bytes()).chain([21])),
+                4 => expr.extend([4, 14, 2, 0, 0, 0]),
+                5 => expr.extend([33, 3]),
+                6 => expr.extend([36, 6, 0, 0, 0, 0]),
+                7 => expr.push((i / 12) as u8),
+                8 => expr.extend(vec![5; (x % 32) as usize]),
+                9 => expr.truncate(x as usize % 9),
+                _ => {}
+            }
+            expr.push(40);
+            let c = append(&expr);
+            let mut raw = vec![i as u8];
+            raw.extend(x.to_le_bytes());
+            raw.truncate(x as usize % 10);
+            raw.push(40);
+            let r = append(&raw);
+            programs.push((g, c, r, x));
+        }
+        let plan = Plan::new(&compiled);
+        let kinds = plan
+            .slots
+            .iter()
+            .map(|s| plan.type_(s.ty).kind as u8)
+            .collect::<Vec<_>>();
+        let owned = plan
+            .slots
+            .iter()
+            .map(|s| s.owner.is_some() as u8)
+            .collect::<Vec<_>>();
+        for (j, (g, c, r, x)) in programs.into_iter().enumerate() {
+            let i = start + j;
+            for code in [g, c, r] {
+                let data = plan.code(code);
+                let direct = stops::direct_read(&plan, code)
+                    .map_or(0, |(op, id)| ((op as u64 + 1) << 32) | id as u64);
+                assert_eq!(
+                    k::web_bindings_direct_read(data).unwrap(),
+                    direct,
+                    "{i}: {data:?}"
+                );
+                assert_eq!(
+                    k::web_bindings_scalar_leaf(data, &kinds).unwrap(),
+                    crate::binding_elide::is_proven_o1_scalar_leaf(&plan, code),
+                    "{i}: {data:?}"
+                );
+            }
+            let guard = plan.code(g);
+            assert_eq!(
+                k::web_binding_members_read(guard, &owned).unwrap(),
+                members::probe_guard(&plan, g),
+                "{i}: {guard:?}"
+            );
+            members::generated_visit(&plan, g, &scope, &routes, (x & 1) as u32, i);
+            rows[0] = c.offset;
+            rows[1] = c.len;
+            let mut expected = vec![];
+            if let Some(v) = constants::evaluate(&plan, c) {
+                encode_value(&v, &mut expected)
+            }
+            let size = k::web_bindings_constant(
+                &plan.code,
+                &p,
+                &rows,
+                &mut memo,
+                &mut steps,
+                &mut mem,
+                &mut heap,
+                &mut tmp,
+                &mut aux,
+                &mut text,
+                &mut schema,
+                &mut dst,
+            )
+            .unwrap();
+            assert_eq!(size, expected.len() as i64, "{i}: {:?}", plan.code(c));
+            let actual = &dst[..size as usize];
+            if actual != expected {
+                let nan = |a: &[u8]| {
+                    a.len() >= 9
+                        && a[a.len() - 9] == 0
+                        && f64::from_le_bytes(a[a.len() - 8..].try_into().unwrap()).is_nan()
+                };
+                assert!(
+                    nan(actual)
+                        && nan(&expected)
+                        && actual[..actual.len() - 8] == expected[..actual.len() - 8],
+                    "{i}: {:?} {actual:?} {expected:?}",
+                    plan.code(c)
+                );
+            }
+            let part = ["", "\n", "\u{0}", "β", "🐾", "\r\n", "{}", "'"][x as usize % 8];
+            let noise = format!("{part}{x:x}{}", part.repeat((x >> 32) as usize % 8));
+            let cold = x & 1 != 0;
+            let anchor = if cold {
+                "restore(saved);turn.error=error;"
+            } else {
+                "function putBack(saved){"
+            };
+            let source = format!(
+                "{}{}{}",
+                noise,
+                anchor.repeat(i % 3),
+                &anchor[..x as usize % anchor.len()]
+            );
+            assert_eq!(
+                k::emit(0, cold as u32, &source),
+                rollback(&source, cold),
+                "{i}: {source:?}"
+            );
+            let source = if i % 128 == 0 {
+                format!("{noise}{dom_src}")
+            } else {
+                noise.clone()
+            };
+            let f = (x & 3) as u32;
+            assert_eq!(
+                k::extended(12, f, &source, part, &noise, 0, 0),
+                dom(&source, cold, part, f & 2 != 0, &noise),
+                "{i}: {source:?}"
+            );
+            let source = if i % 128 == 0 {
+                format!("{members}{noise}")
+            } else {
+                noise.clone()
+            };
+            let count = x as u32;
+            assert_eq!(
+                k::extended(13, 0, &source, "", "", plan.nodes.len() as u32, count),
+                scope_runtime(&plan, &source, count as usize, false),
+                "{i}: {source:?}"
+            );
+            let value = (x as i32) as f64 / 16.;
+            let stops = [value, -0.];
+            let expected = stops::print(&plan, load, &zero, &stops, &mut |v| {
+                Ok(
+                    if matches!(v,Value::Number(n) if n.to_bits()==value.to_bits()) {
+                        noise.clone()
+                    } else {
+                        part.into()
+                    },
+                )
+            })
+            .unwrap();
+            let css = format!("{part}{noise}");
+            let size = k::web_bindings_print(
+                slot.as_bytes(),
+                &[value.to_bits(), (-0.0f64).to_bits()],
+                css.as_bytes(),
+                &[part.len() as u32, css.len() as u32],
+                &mut dst,
+            )
+            .unwrap();
+            assert_eq!(size, expected.len() as i64, "{i} {css:?} {value}");
+            assert_eq!(
+                &dst[..size as usize],
+                expected.as_bytes(),
+                "{i} {css:?} {value}"
+            );
+        }
+        if start % 100000 == 0 {
+            eprintln!("generated through {}", start + 1000);
+        }
+    }
+    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","emit","dom","scope_runtime","print"]})).unwrap()).unwrap();
+}

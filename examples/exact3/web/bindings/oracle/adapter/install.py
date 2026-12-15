@@ -63,7 +63,7 @@ def install(tree,rust):
     }).collect::<Vec<_>>();
     crate::web_k::web_bindings_reachable_length(&nodes,&arms).unwrap()''',
     })
-    patch('binding-constants.rs',{'pure':'crate::web_k::web_bindings_pure(f as u32).unwrap()'})
+    (src/'binding-constants.rs').write_text(Path('oracle/adapter/constants.rs').read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text())
     patch('binding-styles.rs',{
         'numeric':'''if crate::web_k::web_bindings_style(b.id.into(),false,false).unwrap()&2==0 { return None }
     StyleId::from_bit(b.id.into())''',
@@ -143,6 +143,10 @@ impl Scope {
     }
 }
 """)
+    link(tree,rust)
+
+def link(tree,rust):
+    src=tree/'web/src'
     lib=src/'lib.rs'
     lib.write_text((rust/'web/src/lib.rs').read_text()+'\nextern crate web_bindings_adapter as web_k;\n')
     build=tree/'web/build.rs'

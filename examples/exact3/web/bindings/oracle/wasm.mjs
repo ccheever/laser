@@ -1,6 +1,11 @@
 import assert from "node:assert/strict"
 import {readFileSync} from "node:fs"
-const {instance:{exports:k}} = await WebAssembly.instantiate(readFileSync(process.argv[2]))
+const {instance:{exports:abi}} = await WebAssembly.instantiate(readFileSync(process.argv[2]))
+const k={...abi}
+if (process.argv[3]) {
+    if (typeof k[process.argv[3]]!=="function") throw Error(process.argv[3])
+    k[process.argv[3]]=()=>0
+}
 const scratch=k.memory.grow(4)*65536
 const rows=JSON.parse(readFileSync("oracle/vectors.json"))
 let calls=0
@@ -63,7 +68,7 @@ function query(name,args,expected,type="bool") {
         start+=(buf.length+7)&~7
         return d
     })
-    const out=scratch+80
+    const out=scratch+104
     ram.fill(255,out,out+8)
     assert.equal(k['laser_web_'+name](...params,out),0,name)
     const value=type==="bool"?ram[out]:type==="i64"?Number(ram.readBigInt64LE(out)):type==="u64"?Number(ram.readBigUInt64LE(out)):ram.readUInt32LE(out)
@@ -81,6 +86,15 @@ for (const [op,arg,a,b,value,direct] of JSON.parse(readFileSync("oracle/queries.
     }
     if (op===3) query('binding_members_read',[bytes(a),bytes(b)],value)
     if (op===4) query('bindings_fixed_slot',[a,arg,...b.map(words)],value)
+    if (op===11) {
+        const src=[bytes(a),bytes(b),words(direct),new Uint32Array(512),new BigUint64Array(512),
+            new Uint32Array(1024),bytes(1024),bytes(1024),new Uint32Array(1024),bytes(1024),bytes(1024)]
+        const offset=src.reduce((n,row)=>n+((row.byteLength+7)&~7),scratch+128)
+        for (const size of value.length?[value.length-1,value.length]:[0]) {
+            query('bindings_constant',[...src,bytes(size)],size<value.length?-1:size,'i64')
+            if (size===value.length) assert.deepEqual(Buffer.from(k.memory.buffer).subarray(offset,offset+size),Buffer.from(value))
+        }
+    }
     if (op===10) {
         const [slot,bits,css,ends]=b
         a.forEach((idx,i)=>query('bindings_stop_request',[arg,i],idx,'u32'))
@@ -107,6 +121,7 @@ for (const [op,arg,a,b,value,direct] of JSON.parse(readFileSync("oracle/queries.
     }
     if (op===8) {
         const ram=Buffer.from(k.memory.buffer)
+        query('bindings_stop_filter',[-arg,+a],value?(-arg>>>0):0,'u32')
         const output=scratch+128
         ram.writeUInt32LE(output,scratch)
         ram.writeUInt32LE(value,scratch+4)
@@ -145,4 +160,5 @@ if (k.laser_web_bindings_private_slots) query("bindings_private_slots",[],1)
 if (k.laser_web_bindings_invalid_print) query("bindings_invalid_print",[],1)
 if (k.laser_web_bindings_private_runtime) query("bindings_private_runtime",[],1)
 if (k.laser_web_bindings_compiler_cases) query("bindings_compiler_cases",[],1)
+if (k.laser_web_bindings_private_constants) query("bindings_private_constants",[],1)
 console.log(calls)
