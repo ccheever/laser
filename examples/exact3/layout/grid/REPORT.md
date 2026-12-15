@@ -23,23 +23,32 @@ ported K. No independent review or adoption is claimed.
 ## Verification
 
 The [combined check](evidence.json) passed from a clean archive of
-077963594 with compiler 9d7587d8, rustc 1.100.1 and Exact3 fa6a2bcc.
-The first attempt at f33ada5af stopped with FileNotFoundError for
+51e9d9f94 after merging 74a884c05. The pins are compiler 9d7587d8,
+rustc 1.100.1 and Exact3 fa6a2bcc. The new
+[base check](oracle/base_snapshot.py) verifies the three files from
+snapshot 006. The earlier copy used 002. Both snapshots produced the
+same selected name helpers, owner and joined library source. The
+check rejected an old copy, an edited copy and a simulated update
+in disposable test trees.
+
+The previous run from 077963594 used the same compiler and Rust pins.
+An earlier attempt at f33ada5af stopped with FileNotFoundError for
 `oracle/arena_replay.py` in the placement scratch copy. The corrected
 runner stages both the arena module and its Node driver.
 
 The old archive also failed the placement stress hash check at
 `assert stress['rung1']==run['rung1']`. Its stored snapshot preceded
-the owner fix. The final evidence includes the separate 4,096-tree
+the owner fix. The evidence includes the separate 4,096-tree
 rerun. The audit now prints the replay total instead of the last
 dependent suite's result. It passes on the working tree and a clean
 archive containing the updated evidence.
 
-The repository check passed in 30.70 seconds after earlier attempts
+The repository check passed in 23.43 seconds after two earlier runs
 reported `spawnSync python3 ETIMEDOUT` at the 60-second limit. The
 unchanged command passed budgets, all 22 validation tests, issue
-format and the reference check. It checked 299 LLP documents and
-1,889 references in 39,945 files with zero errors or unchecked references.
+format and reference validation. Both the standalone and combined
+validators checked 299 LLP documents and 1,978 references in 43,422
+files with zero errors or unchecked references.
 
 Each of the optimized native, sanitizer and Pilot runs passed 4,161
 tests. All 526 fixed mutations were rejected. Wasm counts describe
@@ -79,7 +88,7 @@ on 4,096 trees including 459 refusals.
 * All 30 shared records and 198 fields passed in both directions on
   optimized native, sanitizer, Pilot and Wasm. The joined library had
   3,859 Lean approvals and 2,114 sites retaining runtime checks. The
-  crate build and standalone geometry and frame builds passed with
+  crate build and standalone geometry, placement and frame builds passed with
   the Rust source path set to a missing directory.
 * The [ordinary grid comparison](oracle/matrix.json) matched all
   1,353 publications and 183 refusals, including the exact spent and
@@ -106,16 +115,18 @@ on 4,096 trees including 459 refusals.
 
 ## Costs and remaining limits
 
-Across 15 pairs the joined 16-child solve took 282.49% longer at
-the median. Peak process RSS was 3,801,088 bytes for Rust and 4,227,072
-for the overlay. Resuming lanes one credit at a time took 249.59%
-longer. Full-credit lanes took 173.23% longer. The [study](research.md)
-records 30 workloads with controls, uncertainty and peak memory.
-All ten joined medians favored Rust. The shared host added considerable
-noise. The [earlier last-credit trial](oracle/baselines/last-credit/README.md)
+The [new comparison](oracle/baselines/merge-74a884c05/README.md)
+includes 442 pairs on 30 workloads. Across 15 pairs the 16-child solve
+took 267.33% longer than optimized Rust at the median, with ranks 4
+and 12 of +263.58% and +280.58%. Median peak process RSS was 3,751,936
+bytes for Rust and 4,145,152 for the overlay. Resumed lanes took
+237.23% longer and full-credit lanes took 162.97% longer. All ten joined
+medians favored Rust. The [study](research.md) keeps the earlier
+comparisons, process controls and limitations of these shared-host
+measurements. The [earlier last-credit trial](oracle/baselines/last-credit/README.md)
 reduced calls but did not establish a speedup.
 
-The [geometry allocation experiment](oracle/baselines/capacity/README.md)
+The earlier [geometry allocation experiment](oracle/baselines/capacity/README.md)
 kept the same inputs and K code. The median ordinary solve took
 45.06% less time than the default overlay in six alternating rounds.
 The trial's separate Rust comparison was still 133.15% slower at the
