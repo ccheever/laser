@@ -52,7 +52,7 @@ fn tc_dec(edit d: Slice[u8], edit w: tc_Writer, v: u64) -> bool:
 
 fn tc_text(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	let n=tc_size(s:, a: a)
+	let n=s.at(a+2)
 	for i in 0..<n:
 		let wrote50=tc_char(edit d:, edit w:, b: s.at(a+5+i))
 	return true
@@ -70,7 +70,7 @@ fn tc_string(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> boo
 
 fn tc_atom(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	let k=tc_kind(s:, a: a)
+	let k=s.at(a)
 	if k==5: return tc_string(edit d:, edit w:, s:, a:)
 	if k==4: return tc_text(edit d:, edit w:, s:, a:)
 	if k==3: return tc_put(edit d:, edit w:, t: b"true")
@@ -82,42 +82,42 @@ fn tc_json(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	if a==0: return tc_put(edit d:, edit w:, t: b"null")
 	var j=a
 	while true:
-		if tc_kind(s:, a: j)<6:
+		if s.at(j)<6:
 			let wrote75=tc_atom(edit d:, edit w:, s:, a: j)
 		else:
-			if tc_kind(s:, a: j)==6:
+			if s.at(j)==6:
 				let wrote78=tc_put(edit d:, edit w:, t: b"[")
 			else:
 				let wrote80=tc_put(edit d:, edit w:, t: b"{")
-			if tc_size(s:, a: j)!=0:
+			if s.at(j+2)!=0:
 				j+=5
 				continue
-			if tc_kind(s:, a: j)==6:
+			if s.at(j)==6:
 				let wrote85=tc_put(edit d:, edit w:, t: b"]")
 			else:
 				let wrote87=tc_put(edit d:, edit w:, t: b"}")
 		while j!=a:
 			let parent=s.at(j+3)
-			if tc_next(s:, a: j)<tc_next(s:, a: parent):
-				if tc_kind(s:, a: parent)==7 and s.at(j+4)==1:
+			if s.at(j+1)<s.at(parent+1):
+				if s.at(parent)==7 and s.at(j+4)==1:
 					let wrote92=tc_put(edit d:, edit w:, t: b":")
 				else:
 					let wrote94=tc_put(edit d:, edit w:, t: b",")
 				break
-			if tc_kind(s:, a: parent)==6:
+			if s.at(parent)==6:
 				let wrote97=tc_put(edit d:, edit w:, t: b"]")
 			else:
 				let wrote99=tc_put(edit d:, edit w:, t: b"}")
 			j=parent
 		if j==a: break
-		j=tc_next(s:, a: j)
+		j=s.at(j+1)
 	return true
 
 fn tc_uint(s: Slice[u32], a: u32, limit: u64) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=4: return false
+	if s.at(a)!=4: return false
 	var v: u64=0
-	let n=tc_size(s:, a: a)
+	let n=s.at(a+2)
 	for i in 0..<n:
 		let b=s.at(a+5+i)
 		if b<48 or b>57: return false
@@ -128,19 +128,19 @@ fn tc_uint(s: Slice[u32], a: u32, limit: u64) -> bool:
 
 fn tc_strings(s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=6: return false
+	if s.at(a)!=6: return false
 	var i=a+5
-	while i<tc_next(s:, a: a):
-		if tc_kind(s:, a: i)!=5: return false
-		i=tc_next(s:, a: i)
+	while i<s.at(a+1):
+		if s.at(i)!=5: return false
+		i=s.at(i+1)
 	return true
 
 fn tc_join(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32, sep: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var i=a+5
-	while i<tc_next(s:, a: a):
+	while i<s.at(a+1):
 		if i!=a+5:
 			let wrote129=tc_put(edit d:, edit w:, t: sep)
 		let wrote130=tc_text(edit d:, edit w:, s:, a: i)
-		i=tc_next(s:, a: i)
+		i=s.at(i+1)
 	return true

@@ -52,7 +52,7 @@ fn cv_dec(edit d: Slice[u8], edit w: cv_Writer, v: u64) -> bool:
 
 fn cv_text(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	let n=cv_size(s:, a: a)
+	let n=s.at(a+2)
 	for i in 0..<n:
 		let wrote50=cv_char(edit d:, edit w:, b: s.at(a+5+i))
 	return true
@@ -70,7 +70,7 @@ fn cv_string(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32) -> boo
 
 fn cv_atom(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	let k=cv_kind(s:, a: a)
+	let k=s.at(a)
 	if k==5: return cv_string(edit d:, edit w:, s:, a:)
 	if k==4: return cv_text(edit d:, edit w:, s:, a:)
 	if k==3: return cv_put(edit d:, edit w:, t: b"true")
@@ -82,42 +82,42 @@ fn cv_json(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32) -> bool:
 	if a==0: return cv_put(edit d:, edit w:, t: b"null")
 	var j=a
 	while true:
-		if cv_kind(s:, a: j)<6:
+		if s.at(j)<6:
 			let wrote75=cv_atom(edit d:, edit w:, s:, a: j)
 		else:
-			if cv_kind(s:, a: j)==6:
+			if s.at(j)==6:
 				let wrote78=cv_put(edit d:, edit w:, t: b"[")
 			else:
 				let wrote80=cv_put(edit d:, edit w:, t: b"{")
-			if cv_size(s:, a: j)!=0:
+			if s.at(j+2)!=0:
 				j+=5
 				continue
-			if cv_kind(s:, a: j)==6:
+			if s.at(j)==6:
 				let wrote85=cv_put(edit d:, edit w:, t: b"]")
 			else:
 				let wrote87=cv_put(edit d:, edit w:, t: b"}")
 		while j!=a:
 			let parent=s.at(j+3)
-			if cv_next(s:, a: j)<cv_next(s:, a: parent):
-				if cv_kind(s:, a: parent)==7 and s.at(j+4)==1:
+			if s.at(j+1)<s.at(parent+1):
+				if s.at(parent)==7 and s.at(j+4)==1:
 					let wrote92=cv_put(edit d:, edit w:, t: b":")
 				else:
 					let wrote94=cv_put(edit d:, edit w:, t: b",")
 				break
-			if cv_kind(s:, a: parent)==6:
+			if s.at(parent)==6:
 				let wrote97=cv_put(edit d:, edit w:, t: b"]")
 			else:
 				let wrote99=cv_put(edit d:, edit w:, t: b"}")
 			j=parent
 		if j==a: break
-		j=cv_next(s:, a: j)
+		j=s.at(j+1)
 	return true
 
 fn cv_uint(s: Slice[u32], a: u32, limit: u64) -> bool:
 	facets no_gc, fuel
-	if cv_kind(s:, a: a)!=4: return false
+	if s.at(a)!=4: return false
 	var v: u64=0
-	let n=cv_size(s:, a: a)
+	let n=s.at(a+2)
 	for i in 0..<n:
 		let b=s.at(a+5+i)
 		if b<48 or b>57: return false
@@ -128,19 +128,19 @@ fn cv_uint(s: Slice[u32], a: u32, limit: u64) -> bool:
 
 fn cv_strings(s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if cv_kind(s:, a: a)!=6: return false
+	if s.at(a)!=6: return false
 	var i=a+5
-	while i<cv_next(s:, a: a):
-		if cv_kind(s:, a: i)!=5: return false
-		i=cv_next(s:, a: i)
+	while i<s.at(a+1):
+		if s.at(i)!=5: return false
+		i=s.at(i+1)
 	return true
 
 fn cv_join(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32, sep: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var i=a+5
-	while i<cv_next(s:, a: a):
+	while i<s.at(a+1):
 		if i!=a+5:
 			let wrote129=cv_put(edit d:, edit w:, t: sep)
 		let wrote130=cv_text(edit d:, edit w:, s:, a: i)
-		i=cv_next(s:, a: i)
+		i=s.at(i+1)
 	return true

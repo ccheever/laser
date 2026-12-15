@@ -1,4 +1,4 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-session/verify/api/src/lib.rs,794,partial,evidence.lsrk names.lsrk walk.lsrk receipt.lsrk game.lsrk session.lsrk json.lsrk writer.lsrk,oracle/check.sh,809 matched on both targets pending three-arm tests
-session/verify/api/src/scope_tests.rs,136,partial,scope_tests.lsrk,oracle/cases.py,pending three-arm tests
-session/verify/api/tests/receipt.rs,112,partial,receipt_tests.lsrk receipt_more.lsrk,oracle/cases.py,pending three-arm tests
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/verify/api/src/lib.rs,794,src,partial,1,json.lsrk writer.lsrk evidence.lsrk names.lsrk walk.lsrk receipt.lsrk game.lsrk session.lsrk,Receipt implementation under vector replay
+session/verify/api/src/scope_tests.rs,136,test,partial,0,scope_tests.lsrk,Replaying scopes
+session/verify/api/tests/receipt.rs,112,test,partial,0,receipt_tests.lsrk receipt_more.lsrk,Replaying receipts

@@ -1,8 +1,20 @@
+#[cfg(not(harvest))]
 #[path = "sv.rs"]
 mod k;
 use std::io::{self, BufRead};
+#[cfg(not(harvest))]
 use std::time::Instant;
 
+#[cfg(harvest)]
+pub fn run(reference: fn(&str) -> Option<String>) {
+    for line in io::stdin().lock().lines() {
+        println!(
+            "{}",
+            serde_json::to_string(&reference(&line.unwrap())).unwrap()
+        );
+    }
+}
+#[cfg(not(harvest))]
 pub fn run(reference: fn(&str) -> Option<String>) {
     let args: Vec<_> = std::env::args().collect();
     let mut store = vec![0u32; 262144];

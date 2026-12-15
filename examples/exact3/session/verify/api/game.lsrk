@@ -23,19 +23,19 @@ fn sv_game(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, game: bo
 	let reason=sv_get(s:, a: a, key: b"reason")
 	let legs=sv_get(s:, a: a, key: b"legs")
 	let pin=sv_get(s:, a: a, key: b"pin")
-	let count=sv_size(s:, a: legs)
+	let count=s.at(legs+2)
 	let deferred=sv_get(s:, a: a, key: b"deferred_obligations")
-	if sv_kind(s:, a: app)!=5: return false
+	if s.at(app)!=5: return false
 	let wrote26=sv_put(edit d:, edit w:, t: b"{\"app\":")
 	let wrote27=sv_string(edit d:, edit w:, s:, a: app)
 	if game:
-		if sv_kind(s:, a: pin)!=5 or sv_kind(s:, a: legs)!=6: return false
+		if s.at(pin)!=5 or s.at(legs)!=6: return false
 		let wrote30=sv_put(edit d:, edit w:, t: b",\"scope\":\"game\",\"world\":[\"game-lane\",")
 		let wrote31=sv_quote(edit d:, edit w:)
 		let wrote32=sv_put(edit d:, edit w:, t: b"pinned:")
 		let wrote33=sv_text(edit d:, edit w:, s:, a: pin)
 	else:
-		if sv_scope_id(s:, a: scope)>=6 or sv_kind(s:, a: reason)!=5: return false
+		if sv_scope_id(s:, a: scope)>=6 or s.at(reason)!=5: return false
 		let wrote36=sv_put(edit d:, edit w:, t: b",\"scope\":")
 		let wrote37=sv_string(edit d:, edit w:, s:, a: scope)
 		let wrote38=sv_put(edit d:, edit w:, t: b",\"world\":[")
@@ -69,13 +69,13 @@ fn sv_game(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, game: bo
 			let wrote66=sv_json(edit d:, edit w:, s:, a: deferred)
 		let wrote67=sv_put(edit d:, edit w:, t: b",\"properties\":[")
 		var j=legs+5
-		while j<sv_next(s:, a: legs):
+		while j<s.at(legs+1):
 			if j!=legs+5:
 				let wrote71=sv_put(edit d:, edit w:, t: b",")
 			let arch=sv_get(s:, a: j, key: b"arch")
 			let digest=sv_get(s:, a: j, key: b"digest")
 			let why=sv_get(s:, a: j, key: b"reason")
-			if sv_kind(s:, a: arch)!=5 or (sv_kind(s:, a: digest)>1 and sv_kind(s:, a: digest)!=5) or (sv_kind(s:, a: why)>1 and sv_kind(s:, a: why)!=5): return false
+			if s.at(arch)!=5 or (s.at(digest)>1 and s.at(digest)!=5) or (s.at(why)>1 and s.at(why)!=5): return false
 			let wrote76=sv_put(edit d:, edit w:, t: b"{\"fact\":")
 			let wrote77=sv_quote(edit d:, edit w:)
 			let wrote78=sv_put(edit d:, edit w:, t: b"digest:")
@@ -87,7 +87,7 @@ fn sv_game(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, game: bo
 			let wrote84=sv_text(edit d:, edit w:, s:, a: arch)
 			let wrote85=sv_quote(edit d:, edit w:)
 			let wrote86=sv_put(edit d:, edit w:, t: b",\"verdict\":")
-			if sv_kind(s:, a: digest)==5:
+			if s.at(digest)==5:
 				if sv_same(s:, a: digest, b: pin):
 					let wrote89=sv_put(edit d:, edit w:, t: b"\"held\",")
 				else:
@@ -107,7 +107,7 @@ fn sv_game(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, game: bo
 				let wrote104=sv_sample(edit d:, edit w:, s:, game: app, pin:, count:)
 			else:
 				let wrote106=sv_put(edit d:, edit w:, t: b"\"unknown\",\"obligation\":")
-				if sv_kind(s:, a: why)==5:
+				if s.at(why)==5:
 					let wrote108=sv_string(edit d:, edit w:, s:, a: why)
 				else:
 					let wrote110=sv_quote(edit d:, edit w:)
@@ -115,7 +115,7 @@ fn sv_game(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, game: bo
 					let wrote112=sv_text(edit d:, edit w:, s:, a: arch)
 					let wrote113=sv_quote(edit d:, edit w:)
 			let wrote114=sv_put(edit d:, edit w:, t: b"}")
-			j=sv_next(s:, a: j)
+			j=s.at(j+1)
 		let wrote116=sv_put(edit d:, edit w:, t: b"]")
 	let wrote117=sv_put(edit d:, edit w:, t: b"}")
 	return true

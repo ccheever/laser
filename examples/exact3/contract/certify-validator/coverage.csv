@@ -1,2 +1,2 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-contract/certify-validator/src/lib.rs,307,untouched,,,interface only
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/certify-validator/src/lib.rs,307,src,untouched,0,,No K counterpart yet

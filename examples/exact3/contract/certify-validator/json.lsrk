@@ -15,49 +15,49 @@ fn cv_size(s: Slice[u32], a: u32) -> u32:
 
 fn cv_at(s: Slice[u32], a, i: u32) -> u32:
 	facets no_gc, fuel
-	if i>=cv_size(s:, a: a) or cv_kind(s:, a: a)<6: return 0
+	if i>=s.at(a+2) or s.at(a)<6: return 0
 	var j=a+5
 	for k in 0..<i:
-		j=cv_next(s:, a: j)
+		j=s.at(j+1)
 	return j
 
 fn cv_match(s: Slice[u32], a, pos: u32, t: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if pos>cv_size(s:, a: a) or t.len>cv_size(s:, a: a)-pos: return false
+	if pos>s.at(a+2) or t.len>s.at(a+2)-pos: return false
 	for i in 0..<t.len:
 		if s.at(a+5+pos+i)!=as_u32(t.at(i)): return false
 	return true
 
 fn cv_eq(s: Slice[u32], a: u32, t: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	return cv_kind(s:, a: a)==5 and cv_size(s:, a: a)==t.len and cv_match(s:, a:, pos: 0, t:)
+	return s.at(a)==5 and s.at(a+2)==t.len and cv_match(s:, a:, pos: 0, t:)
 
 fn cv_find(s: Slice[u32], a: u32, t: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	let n=cv_size(s:, a: a)
+	let n=s.at(a+2)
 	for i in 0..<n:
 		if cv_match(s:, a:, pos: i, t:): return i
 	return n
 
 fn cv_has(s: Slice[u32], a: u32, t: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	return cv_find(s:, a: a, t: t)<cv_size(s:, a: a)
+	return cv_find(s:, a: a, t: t)<s.at(a+2)
 
 fn cv_get(s: Slice[u32], a: u32, key: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if cv_kind(s:, a: a)!=7: return 0
+	if s.at(a)!=7: return 0
 	var j=a+5
-	let end=cv_next(s:, a: a)
+	let end=s.at(a+1)
 	while j<end:
-		let v=cv_next(s:, a: j)
+		let v=s.at(j+1)
 		if cv_eq(s:, a: j, t: key): return v
-		j=cv_next(s:, a: v)
+		j=s.at(v+1)
 	return 0
 
 fn cv_cmp(s: Slice[u32], a, b: u32) -> u32:
 	facets no_gc, fuel
-	let n=cv_size(s:, a: a)
-	let m=cv_size(s:, a: b)
+	let n=s.at(a+2)
+	let m=s.at(b+2)
 	for i in 0..<n:
 		if i>=m: return 2
 		let l=s.at(a+5+i)
@@ -69,17 +69,17 @@ fn cv_cmp(s: Slice[u32], a, b: u32) -> u32:
 
 fn cv_same(s: Slice[u32], a, b: u32) -> bool:
 	facets no_gc, fuel
-	if cv_kind(s:, a: a)!=cv_kind(s:, a: b): return false
-	let n=cv_next(s:, a: a)-a
-	if n!=cv_next(s:, a: b)-b: return false
+	if s.at(a)!=s.at(b): return false
+	let n=s.at(a+1)-a
+	if n!=s.at(b+1)-b: return false
 	var l=a
 	var r=b
-	while l<cv_next(s:, a: a):
-		if cv_kind(s:, a: l)!=cv_kind(s:, a: r) or cv_size(s:, a: l)!=cv_size(s:, a: r): return false
-		if cv_kind(s:, a: l)<6:
+	while l<s.at(a+1):
+		if s.at(l)!=s.at(r) or s.at(l+2)!=s.at(r+2): return false
+		if s.at(l)<6:
 			if cv_cmp(s:, a: l, b: r)!=1: return false
-			l=cv_next(s:, a: l)
-			r=cv_next(s:, a: r)
+			l=s.at(l+1)
+			r=s.at(r+1)
 		else:
 			l+=5
 			r+=5
@@ -87,12 +87,12 @@ fn cv_same(s: Slice[u32], a, b: u32) -> bool:
 
 fn cv_yes(s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	return cv_kind(s:, a: a)==3
+	return s.at(a)==3
 
 fn cv_num(s: Slice[u32], a: u32) -> u64:
 	facets no_gc, fuel
 	var v: u64=0
-	let n=cv_size(s:, a: a)
+	let n=s.at(a+2)
 	for i in 0..<n:
 		v=v*%10+%as_u64(s.at(a+5+i)-48)
 	return v
@@ -147,7 +147,7 @@ fn cv_unescape(edit s: Slice[u32], a: u32, t: Slice[u8], start: u32) -> u32:
 			s[a+2]=j-(a+5)
 			return i
 		if b<32: return 0
-		if j>=s.len: return 0
+		if j>=s.len: return 1
 		if b==92:
 			if i==t.len: return 0
 			let e=t.at(i)
@@ -171,7 +171,7 @@ fn cv_unescape(edit s: Slice[u32], a: u32, t: Slice[u8], start: u32) -> u32:
 					if low<56320 or low>57343: return 0
 					v=65536+((v-55296)*1024)+(low-56320)
 					i+=6
-				if s.len-j<4: return 0
+				if s.len-j<4: return 1
 				if v>=65536:
 					s[j]=240|(v>>18)
 					j+=1
@@ -234,7 +234,7 @@ fn cv_number(t: Slice[u8], start: u32) -> u32:
 fn cv_parse(t: Slice[u8], edit s: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if not cv_utf8(t): return 0
-	if as_u64(s.len)<as_u64(t.len)*6+10: return 1
+	if s.len<10: return 1
 	for z in 0..<5:
 		s[z]=0
 	var i: u32=0
@@ -247,8 +247,8 @@ fn cv_parse(t: Slice[u8], edit s: Slice[u32]) -> u32:
 		if c==32 or c==10 or c==13 or c==9:
 			i+=1
 			continue
-		let obj=cv_kind(s:, a: parent)==7
-		let odd=(cv_size(s:, a: parent)&1)==1
+		let obj=s.at(parent)==7
+		let odd=(s.at(parent+2)&1)==1
 		if done and parent==0: return 0
 		if c==93 or c==125:
 			if parent==0 or comma or (obj and odd) or obj!=(c==125): return 0
@@ -267,7 +267,8 @@ fn cv_parse(t: Slice[u8], edit s: Slice[u32]) -> u32:
 			i+=1
 			continue
 		if obj and not odd and c!=34: return 0
-		if parent!=0: s[parent+2]=cv_size(s:, a: parent)+1
+		if s.len-a<5: return 1
+		if parent!=0: s[parent+2]=s.at(parent+2)+1
 		s[a+3]=parent
 		s[a+4]=0
 		if obj and not odd: s[a+4]=1
@@ -284,7 +285,7 @@ fn cv_parse(t: Slice[u8], edit s: Slice[u32]) -> u32:
 		if c==34:
 			s[a]=5
 			i=cv_unescape(edit s:, a:, t:, start: i+1)
-			if i==0: return 0
+			if i<2: return i
 		if c==110:
 			if not cv_lit(t:, i:, word: b"null"): return 0
 			s[a]=1
@@ -302,12 +303,13 @@ fn cv_parse(t: Slice[u8], edit s: Slice[u32]) -> u32:
 			if end==0: return 0
 			s[a]=4
 			let n=end-i
+			if n>s.len-(a+5): return 1
 			s[a+2]=n
 			s[a+1]=a+5+n
 			for z in 0..<n:
 				s[a+5+z]=as_u32(t.at(i+z))
 			i=end
-		a=cv_next(s:, a: a)
+		a=s.at(a+1)
 		done=true
 	if parent!=0 or not done: return 0
 	return 5

@@ -23,10 +23,10 @@ fn sv_dispatch(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, disp
 			if field==0:
 				let wrote22=sv_put(edit d:, edit w:, t: b"false")
 			else:
-				if sv_kind(s:, a: field)!=2 and sv_kind(s:, a: field)!=3: return false
+				if s.at(field)!=2 and s.at(field)!=3: return false
 				let wrote25=sv_atom(edit d:, edit w:, s:, a: field)
 		let seed=sv_get(s:, a: a, key: b"seed")
-		if sv_kind(s:, a: seed)>1 and not sv_uint(s:, a: seed, limit: ~as_u64(0)): return false
+		if s.at(seed)>1 and not sv_uint(s:, a: seed, limit: ~as_u64(0)): return false
 		let wrote28=sv_put(edit d:, edit w:, t: b",\"seed\":")
 		let wrote29=sv_atom(edit d:, edit w:, s:, a: seed)
 		let wrote30=sv_put(edit d:, edit w:, t: b"}")

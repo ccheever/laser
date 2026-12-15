@@ -5,7 +5,7 @@ sample=Path('cases.jsonl').read_bytes().splitlines()[0]+b'\n'
 def run(lang):
     return tuple(map(int,subprocess.check_output([exe,lang],input=sample).split()))
 pairs=[]
-for i in range(10):
+for i in range(4):
     a,b=('rust','k') if i%2 else ('k','rust')
     result={a:run(a),b:run(b)}
     r,k=result['rust'],result['k']

@@ -40,7 +40,7 @@ fn sv_walk(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, display:
 			let wrote38=sv_put(edit d:, edit w:, t: b"states merged by key, a key not shown to determine the state")
 		if sv_eq(s:, a: merge, t: b"exact-state"):
 			let wrote40=sv_put(edit d:, edit w:, t: b"states merged by exact canonical state")
-			if sv_size(s:, a: deg)>0:
+			if s.at(deg+2)>0:
 				let wrote42=sv_put(edit d:, edit w:, t: b" (degraded: ")
 				let wrote43=sv_join(edit d:, edit w:, s:, a: deg, sep: b", ")
 				let wrote44=sv_put(edit d:, edit w:, t: b")")
@@ -69,7 +69,7 @@ fn sv_walk(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, display:
 	let wrote67=sv_atom(edit d:, edit w:, s:, a: cut)
 	let wrote68=sv_put(edit d:, edit w:, t: b",\"merge\":")
 	let wrote69=sv_atom(edit d:, edit w:, s:, a: merge)
-	if sv_size(s:, a: deg)>0:
+	if s.at(deg+2)>0:
 		let wrote71=sv_put(edit d:, edit w:, t: b",\"exact_degraded\":")
 		let wrote72=sv_json(edit d:, edit w:, s:, a: deg)
 	let wrote73=sv_put(edit d:, edit w:, t: b",\"varied\":")
@@ -95,7 +95,7 @@ fn sv_provenance(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, di
 		var m: u32=0
 		if sv_eq(s:, a: merge, t: b"key"): m=1
 		if sv_eq(s:, a: merge, t: b"exact-state"): m=2
-		strong=sv_evidence(merge: m, cut: sv_num(s:, a: cut), degraded: sv_size(s:, a: deg)!=0)==1
+		strong=sv_evidence(merge: m, cut: sv_num(s:, a: cut), degraded: s.at(deg+2)!=0)==1
 	else:
 		if not strong and not checked and not sv_eq(s:, a: k, t: b"tested"): return false
 	if not display:
@@ -144,7 +144,7 @@ fn sv_replay(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, displa
 	let walk=sv_get(s:, a: a, key: b"walk")
 	let state=sv_get(s:, a: a, key: b"session")
 	let test=sv_get(s:, a: a, key: b"test")
-	if not sv_strings(s:, a: inputs) or not sv_strings(s:, a: recorded) or sv_kind(s:, a: cp)!=5: return 0
+	if not sv_strings(s:, a: inputs) or not sv_strings(s:, a: recorded) or s.at(cp)!=5: return 0
 	if walk==0:
 		let first=sv_get(s:, a: a, key: b"first")
 		let again=sv_get(s:, a: a, key: b"again")
@@ -166,7 +166,7 @@ fn sv_replay(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, displa
 	if test!=0:
 		let ti=sv_get(s:, a: test, key: b"inputs")
 		let tc=sv_get(s:, a: test, key: b"checkpoint")
-		if sv_kind(s:, a: source)!=5: return 0
+		if s.at(source)!=5: return 0
 		if not sv_same(s:, a: ti, b: recorded) or not sv_same(s:, a: tc, b: cp):
 			let wrote166=sv_put(edit d:, edit w:, t: b"the Contract test reached a different session checkpoint")
 			return 2

@@ -4,38 +4,38 @@ fn tc_field(s: Slice[u32], a: u32, key: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var i=a+5
 	var found: u32=0
-	while i<tc_next(s:, a: a):
-		let v=tc_next(s:, a: i)
+	while i<s.at(a+1):
+		let v=s.at(i+1)
 		if tc_eq(s:, a: i, t: key):
 			if found!=0: return 1
 			found=v
-		i=tc_next(s:, a: v)
+		i=s.at(v+1)
 	return found
 
 fn tc_map(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a, ty: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote15=tc_put(edit d:, edit w:, t: b"{")
 	var last: u32=0
 	while true:
 		var best: u32=0
 		var j=a+5
-		while j<tc_next(s:, a: a):
+		while j<s.at(a+1):
 			if last==0 or tc_cmp(s:, a: j, b: last)==2:
 				if best==0 or tc_cmp(s:, a: j, b: best)!=2: best=j
-			let v=tc_next(s:, a: j)
-			j=tc_next(s:, a: v)
+			let v=s.at(j+1)
+			j=s.at(v+1)
 		if best==0: break
 		if last!=0:
 			let wrote27=tc_put(edit d:, edit w:, t: b",")
 		let wrote28=tc_string(edit d:, edit w:, s:, a: best)
 		let wrote29=tc_put(edit d:, edit w:, t: b":")
-		let value=tc_next(s:, a: best)
+		let value=s.at(best+1)
 		if ty==0 and not tc_File_wire(edit d:, edit w:, s:, a: value): return false
 		if ty==1 and not tc_Part_wire(edit d:, edit w:, s:, a: value): return false
 		if ty==2 and not tc_CatalogPartPin_wire(edit d:, edit w:, s:, a: value): return false
 		if ty==3:
-			if tc_kind(s:, a: value)!=6 or tc_size(s:, a: value)!=2: return false
+			if s.at(value)!=6 or s.at(value+2)!=2: return false
 			if not tc_uint(s:, a: tc_at(s:, a: value, i: 0), limit: ~as_u64(0)) or not tc_uint(s:, a: tc_at(s:, a: value, i: 1), limit: ~as_u64(0)): return false
 			let wrote37=tc_json(edit d:, edit w:, s:, a: value)
 		last=best
@@ -44,13 +44,13 @@ fn tc_map(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a, ty: u32) -> bo
 
 fn tc_File_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
-	if tc_size(s:, a: a)!=6: return false
+	if s.at(a)!=7: return false
+	if s.at(a+2)!=6: return false
 	let wrote45=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"sha256")
 	if f0==1: return false
 	let wrote48=tc_put(edit d:, edit w:, t: b"\"sha256\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote50=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"bytes")
 	if f1==1: return false
@@ -60,20 +60,20 @@ fn tc_File_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> 
 	let f2=tc_field(s:, a:, key: b"executable")
 	if f2==1: return false
 	let wrote58=tc_put(edit d:, edit w:, t: b",\"executable\":")
-	if not (tc_kind(s:, a: f2)==2 or tc_kind(s:, a: f2)==3): return false
+	if not (s.at(f2)==2 or s.at(f2)==3): return false
 	let wrote60=tc_json(edit d:, edit w:, s:, a: f2)
 	let wrote61=tc_put(edit d:, edit w:, t: b"}")
 	return true
 
 fn tc_Part_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
-	if tc_size(s:, a: a)!=4: return false
+	if s.at(a)!=7: return false
+	if s.at(a+2)!=4: return false
 	let wrote67=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"sha256")
 	if f0==1: return false
 	let wrote70=tc_put(edit d:, edit w:, t: b"\"sha256\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote72=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"archive_bytes")
 	if f1==1: return false
@@ -85,8 +85,8 @@ fn tc_Part_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> 
 
 fn tc_Manifest_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
-	if tc_size(s:, a: a)!=12: return false
+	if s.at(a)!=7: return false
+	if s.at(a+2)!=12: return false
 	let wrote84=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"version")
 	if f0==1: return false
@@ -96,12 +96,12 @@ fn tc_Manifest_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32)
 	let f1=tc_field(s:, a:, key: b"commit")
 	if f1==1: return false
 	let wrote92=tc_put(edit d:, edit w:, t: b",\"commit\":")
-	if not (tc_kind(s:, a: f1)==5): return false
+	if not (s.at(f1)==5): return false
 	let wrote94=tc_json(edit d:, edit w:, s:, a: f1)
 	let f2=tc_field(s:, a:, key: b"target")
 	if f2==1: return false
 	let wrote97=tc_put(edit d:, edit w:, t: b",\"target\":")
-	if not (tc_kind(s:, a: f2)==5): return false
+	if not (s.at(f2)==5): return false
 	let wrote99=tc_json(edit d:, edit w:, s:, a: f2)
 	let f3=tc_field(s:, a:, key: b"files")
 	if f3==1: return false
@@ -121,8 +121,8 @@ fn tc_Manifest_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32)
 
 fn tc_ReleaseHead_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
-	if tc_size(s:, a: a)!=14: return false
+	if s.at(a)!=7: return false
+	if s.at(a+2)!=14: return false
 	let wrote119=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"sequence")
 	if f0==1: return false
@@ -137,35 +137,35 @@ fn tc_ReleaseHead_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u
 	let f2=tc_field(s:, a:, key: b"target")
 	if f2==1: return false
 	let wrote132=tc_put(edit d:, edit w:, t: b",\"target\":")
-	if not (tc_kind(s:, a: f2)==5): return false
+	if not (s.at(f2)==5): return false
 	let wrote134=tc_json(edit d:, edit w:, s:, a: f2)
 	let f3=tc_field(s:, a:, key: b"commit")
 	if f3==1: return false
 	let wrote137=tc_put(edit d:, edit w:, t: b",\"commit\":")
-	if not (tc_kind(s:, a: f3)==5): return false
+	if not (s.at(f3)==5): return false
 	let wrote139=tc_json(edit d:, edit w:, s:, a: f3)
 	let f4=tc_field(s:, a:, key: b"record_sha256")
 	if f4==1: return false
 	let wrote142=tc_put(edit d:, edit w:, t: b",\"record_sha256\":")
-	if not (tc_kind(s:, a: f4)==5): return false
+	if not (s.at(f4)==5): return false
 	let wrote144=tc_json(edit d:, edit w:, s:, a: f4)
 	let f5=tc_field(s:, a:, key: b"core_sha256")
 	if f5==1: return false
 	let wrote147=tc_put(edit d:, edit w:, t: b",\"core_sha256\":")
-	if not (tc_kind(s:, a: f5)==5): return false
+	if not (s.at(f5)==5): return false
 	let wrote149=tc_json(edit d:, edit w:, s:, a: f5)
 	let f6=tc_field(s:, a:, key: b"signature")
 	if f6==1: return false
 	let wrote152=tc_put(edit d:, edit w:, t: b",\"signature\":")
-	if not (tc_kind(s:, a: f6)==5): return false
+	if not (s.at(f6)==5): return false
 	let wrote154=tc_json(edit d:, edit w:, s:, a: f6)
 	let wrote155=tc_put(edit d:, edit w:, t: b"}")
 	return true
 
 fn tc_ReleaseReceipt_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
-	if tc_size(s:, a: a)!=6: return false
+	if s.at(a)!=7: return false
+	if s.at(a+2)!=6: return false
 	let wrote161=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"sequence")
 	if f0==1: return false
@@ -175,7 +175,7 @@ fn tc_ReleaseReceipt_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a
 	let f1=tc_field(s:, a:, key: b"head_sha256")
 	if f1==1: return false
 	let wrote169=tc_put(edit d:, edit w:, t: b",\"head_sha256\":")
-	if not (tc_kind(s:, a: f1)==5): return false
+	if not (s.at(f1)==5): return false
 	let wrote171=tc_json(edit d:, edit w:, s:, a: f1)
 	let f2=tc_field(s:, a:, key: b"signed_at")
 	if f2==1: return false
@@ -187,66 +187,66 @@ fn tc_ReleaseReceipt_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a
 
 fn tc_Pack_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote182=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"directory")
 	if f0==1: return false
 	let wrote185=tc_put(edit d:, edit w:, t: b"\"directory\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote187=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"commit")
 	if f1==1: return false
 	let wrote190=tc_put(edit d:, edit w:, t: b",\"commit\":")
-	if not (tc_kind(s:, a: f1)==5): return false
+	if not (s.at(f1)==5): return false
 	let wrote192=tc_json(edit d:, edit w:, s:, a: f1)
 	let f2=tc_field(s:, a:, key: b"target")
 	if f2==1: return false
 	let wrote195=tc_put(edit d:, edit w:, t: b",\"target\":")
-	if not (tc_kind(s:, a: f2)==5): return false
+	if not (s.at(f2)==5): return false
 	let wrote197=tc_json(edit d:, edit w:, s:, a: f2)
 	let f3=tc_field(s:, a:, key: b"origin")
 	if f3==1: return false
 	let wrote200=tc_put(edit d:, edit w:, t: b",\"origin\":")
-	if not (tc_kind(s:, a: f3)==5): return false
+	if not (s.at(f3)==5): return false
 	let wrote202=tc_json(edit d:, edit w:, s:, a: f3)
 	let wrote203=tc_put(edit d:, edit w:, t: b"}")
 	return true
 
 fn tc_Fetch_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote208=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"hash")
 	if f0==1: return false
 	let wrote211=tc_put(edit d:, edit w:, t: b"\"hash\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote213=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"origin")
 	if f1==1: return false
 	let wrote216=tc_put(edit d:, edit w:, t: b",\"origin\":")
-	if not (tc_kind(s:, a: f1)==5): return false
+	if not (s.at(f1)==5): return false
 	let wrote218=tc_json(edit d:, edit w:, s:, a: f1)
 	let f2=tc_field(s:, a:, key: b"cache")
 	if f2==1: return false
 	let wrote221=tc_put(edit d:, edit w:, t: b",\"cache\":")
-	if not (tc_kind(s:, a: f2)==5): return false
+	if not (s.at(f2)==5): return false
 	let wrote223=tc_json(edit d:, edit w:, s:, a: f2)
 	let f3=tc_field(s:, a:, key: b"target")
 	if f3==1: return false
 	let wrote226=tc_put(edit d:, edit w:, t: b",\"target\":")
-	if not (tc_kind(s:, a: f3)==5): return false
+	if not (s.at(f3)==5): return false
 	let wrote228=tc_json(edit d:, edit w:, s:, a: f3)
 	let wrote229=tc_put(edit d:, edit w:, t: b"}")
 	return true
 
 fn tc_Packed_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote234=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"hash")
 	if f0==1: return false
 	let wrote237=tc_put(edit d:, edit w:, t: b"\"hash\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote239=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"raw_bytes")
 	if f1==1: return false
@@ -267,12 +267,12 @@ fn tc_Packed_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -
 
 fn tc_Installed_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote259=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"directory")
 	if f0==1: return false
 	let wrote262=tc_put(edit d:, edit w:, t: b"\"directory\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote264=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"fetched_bytes")
 	if f1==1: return false
@@ -284,22 +284,22 @@ fn tc_Installed_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32
 
 fn tc_CohortReceipt_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote275=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"binary_version")
 	if f0==1: return false
 	let wrote278=tc_put(edit d:, edit w:, t: b"\"binary_version\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote280=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"toolchain_release")
 	if f1==1: return false
 	let wrote283=tc_put(edit d:, edit w:, t: b",\"toolchain_release\":")
-	if not (tc_kind(s:, a: f1)==5): return false
+	if not (s.at(f1)==5): return false
 	let wrote285=tc_json(edit d:, edit w:, s:, a: f1)
 	let f2=tc_field(s:, a:, key: b"toolchain_sha256")
 	if f2==1: return false
 	let wrote288=tc_put(edit d:, edit w:, t: b",\"toolchain_sha256\":")
-	if not (tc_kind(s:, a: f2)==5): return false
+	if not (s.at(f2)==5): return false
 	let wrote290=tc_json(edit d:, edit w:, s:, a: f2)
 	let f3=tc_field(s:, a:, key: b"linked_surfaces")
 	if f3==1: return false
@@ -311,39 +311,39 @@ fn tc_CohortReceipt_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a:
 
 fn tc_CohortBuildPlan_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote301=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"binary_version")
 	if f0==1: return false
 	let wrote304=tc_put(edit d:, edit w:, t: b"\"binary_version\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote306=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"toolchain_release")
 	if f1==1: return false
 	let wrote309=tc_put(edit d:, edit w:, t: b",\"toolchain_release\":")
-	if not (tc_kind(s:, a: f1)==5): return false
+	if not (s.at(f1)==5): return false
 	let wrote311=tc_json(edit d:, edit w:, s:, a: f1)
 	let f2=tc_field(s:, a:, key: b"toolchain_sha256")
 	if f2==1: return false
 	let wrote314=tc_put(edit d:, edit w:, t: b",\"toolchain_sha256\":")
-	if not (tc_kind(s:, a: f2)==5): return false
+	if not (s.at(f2)==5): return false
 	let wrote316=tc_json(edit d:, edit w:, s:, a: f2)
 	let f3=tc_field(s:, a:, key: b"bundle_id")
 	if f3==1: return false
 	let wrote319=tc_put(edit d:, edit w:, t: b",\"bundle_id\":")
-	if not (tc_kind(s:, a: f3)==5): return false
+	if not (s.at(f3)==5): return false
 	let wrote321=tc_json(edit d:, edit w:, s:, a: f3)
 	let wrote322=tc_put(edit d:, edit w:, t: b"}")
 	return true
 
 fn tc_CatalogPartPin_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote327=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"sha256")
 	if f0==1: return false
 	let wrote330=tc_put(edit d:, edit w:, t: b"\"sha256\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote332=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"archive_bytes")
 	if f1==1: return false
@@ -355,7 +355,7 @@ fn tc_CatalogPartPin_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a
 
 fn tc_CatalogReleasePin_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote343=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"sequence")
 	if f0==1: return false
@@ -370,13 +370,13 @@ fn tc_CatalogReleasePin_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32]
 	let f2=tc_field(s:, a:, key: b"commit")
 	if f2==1: return false
 	let wrote356=tc_put(edit d:, edit w:, t: b",\"commit\":")
-	if not (tc_kind(s:, a: f2)==5): return false
+	if not (s.at(f2)==5): return false
 	let wrote358=tc_json(edit d:, edit w:, s:, a: f2)
 	let f3=tc_field(s:, a:, key: b"version")
 	if f3==1: return false
-	if tc_kind(s:, a: f3)>1:
+	if s.at(f3)>1:
 		let wrote362=tc_put(edit d:, edit w:, t: b",\"version\":")
-		if not (tc_kind(s:, a: f3)==5): return false
+		if not (s.at(f3)==5): return false
 		let wrote364=tc_json(edit d:, edit w:, s:, a: f3)
 	let f4=tc_field(s:, a:, key: b"status")
 	if f4==1: return false
@@ -386,12 +386,12 @@ fn tc_CatalogReleasePin_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32]
 	let f5=tc_field(s:, a:, key: b"record_sha256")
 	if f5==1: return false
 	let wrote372=tc_put(edit d:, edit w:, t: b",\"record_sha256\":")
-	if not (tc_kind(s:, a: f5)==5): return false
+	if not (s.at(f5)==5): return false
 	let wrote374=tc_json(edit d:, edit w:, s:, a: f5)
 	let f6=tc_field(s:, a:, key: b"core_sha256")
 	if f6==1: return false
 	let wrote377=tc_put(edit d:, edit w:, t: b",\"core_sha256\":")
-	if not (tc_kind(s:, a: f6)==5): return false
+	if not (s.at(f6)==5): return false
 	let wrote379=tc_json(edit d:, edit w:, s:, a: f6)
 	let f7=tc_field(s:, a:, key: b"core_bytes")
 	if f7==1: return false
@@ -410,34 +410,34 @@ fn tc_CatalogReleasePin_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32]
 
 fn tc_CodemodEdit_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote397=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"file")
 	if f0==1: return false
 	let wrote400=tc_put(edit d:, edit w:, t: b"\"file\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote402=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"description")
 	if f1==1: return false
 	let wrote405=tc_put(edit d:, edit w:, t: b",\"description\":")
-	if not (tc_kind(s:, a: f1)==5): return false
+	if not (s.at(f1)==5): return false
 	let wrote407=tc_json(edit d:, edit w:, s:, a: f1)
 	let f2=tc_field(s:, a:, key: b"updated_content")
 	if f2==1: return false
 	let wrote410=tc_put(edit d:, edit w:, t: b",\"updated_content\":")
-	if not (tc_kind(s:, a: f2)==5): return false
+	if not (s.at(f2)==5): return false
 	let wrote412=tc_json(edit d:, edit w:, s:, a: f2)
 	let wrote413=tc_put(edit d:, edit w:, t: b"}")
 	return true
 
 fn tc_ManualStep_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote418=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"file")
 	if f0==1: return false
 	let wrote421=tc_put(edit d:, edit w:, t: b"\"file\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote423=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"line")
 	if f1==1: return false
@@ -447,97 +447,97 @@ fn tc_ManualStep_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u3
 	let f2=tc_field(s:, a:, key: b"reason")
 	if f2==1: return false
 	let wrote431=tc_put(edit d:, edit w:, t: b",\"reason\":")
-	if not (tc_kind(s:, a: f2)==5): return false
+	if not (s.at(f2)==5): return false
 	let wrote433=tc_json(edit d:, edit w:, s:, a: f2)
 	let wrote434=tc_put(edit d:, edit w:, t: b"}")
 	return true
 
 fn tc_UpdatePlan_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote439=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"from_version")
 	if f0==1: return false
 	let wrote442=tc_put(edit d:, edit w:, t: b"\"from_version\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote444=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"to_version")
 	if f1==1: return false
 	let wrote447=tc_put(edit d:, edit w:, t: b",\"to_version\":")
-	if not (tc_kind(s:, a: f1)==5): return false
+	if not (s.at(f1)==5): return false
 	let wrote449=tc_json(edit d:, edit w:, s:, a: f1)
 	let f2=tc_field(s:, a:, key: b"edits")
 	if f2==1: return false
 	let wrote452=tc_put(edit d:, edit w:, t: b",\"edits\":")
-	if tc_kind(s:, a: f2)!=6: return false
+	if s.at(f2)!=6: return false
 	let wrote454=tc_put(edit d:, edit w:, t: b"[")
 	var itemf2=f2+5
-	while itemf2<tc_next(s:, a: f2):
+	while itemf2<s.at(f2+1):
 		if itemf2!=f2+5:
 			let wrote458=tc_put(edit d:, edit w:, t: b",")
 		if not tc_CodemodEdit_wire(edit d:, edit w:, s:, a: itemf2): return false
-		itemf2=tc_next(s:, a: itemf2)
+		itemf2=s.at(itemf2+1)
 	let wrote461=tc_put(edit d:, edit w:, t: b"]")
 	let f3=tc_field(s:, a:, key: b"manual_steps")
 	if f3==1: return false
 	let wrote464=tc_put(edit d:, edit w:, t: b",\"manual_steps\":")
-	if tc_kind(s:, a: f3)!=6: return false
+	if s.at(f3)!=6: return false
 	let wrote466=tc_put(edit d:, edit w:, t: b"[")
 	var itemf3=f3+5
-	while itemf3<tc_next(s:, a: f3):
+	while itemf3<s.at(f3+1):
 		if itemf3!=f3+5:
 			let wrote470=tc_put(edit d:, edit w:, t: b",")
 		if not tc_ManualStep_wire(edit d:, edit w:, s:, a: itemf3): return false
-		itemf3=tc_next(s:, a: itemf3)
+		itemf3=s.at(itemf3+1)
 	let wrote473=tc_put(edit d:, edit w:, t: b"]")
 	let wrote474=tc_put(edit d:, edit w:, t: b"}")
 	return true
 
 fn tc_HostEnvironment_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote479=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"has_xcode")
 	if f0==1: return false
 	let wrote482=tc_put(edit d:, edit w:, t: b"\"has_xcode\":")
-	if not (tc_kind(s:, a: f0)==2 or tc_kind(s:, a: f0)==3): return false
+	if not (s.at(f0)==2 or s.at(f0)==3): return false
 	let wrote484=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"has_android_sdk")
 	if f1==1: return false
 	let wrote487=tc_put(edit d:, edit w:, t: b",\"has_android_sdk\":")
-	if not (tc_kind(s:, a: f1)==2 or tc_kind(s:, a: f1)==3): return false
+	if not (s.at(f1)==2 or s.at(f1)==3): return false
 	let wrote489=tc_json(edit d:, edit w:, s:, a: f1)
 	let f2=tc_field(s:, a:, key: b"has_remote_ios_host")
 	if f2==1: return false
 	let wrote492=tc_put(edit d:, edit w:, t: b",\"has_remote_ios_host\":")
-	if not (tc_kind(s:, a: f2)==2 or tc_kind(s:, a: f2)==3): return false
+	if not (s.at(f2)==2 or s.at(f2)==3): return false
 	let wrote494=tc_json(edit d:, edit w:, s:, a: f2)
 	let f3=tc_field(s:, a:, key: b"game_module")
 	if f3==1: return false
 	let wrote497=tc_put(edit d:, edit w:, t: b",\"game_module\":")
-	if not (tc_kind(s:, a: f3)==2 or tc_kind(s:, a: f3)==3): return false
+	if not (s.at(f3)==2 or s.at(f3)==3): return false
 	let wrote499=tc_json(edit d:, edit w:, s:, a: f3)
 	let wrote500=tc_put(edit d:, edit w:, t: b"}")
 	return true
 
 fn tc_StabilityRow_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote505=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"id")
 	if f0==1: return false
 	let wrote508=tc_put(edit d:, edit w:, t: b"\"id\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote510=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"family")
 	if f1==1: return false
 	let wrote513=tc_put(edit d:, edit w:, t: b",\"family\":")
-	if not (tc_kind(s:, a: f1)==5): return false
+	if not (s.at(f1)==5): return false
 	let wrote515=tc_json(edit d:, edit w:, s:, a: f1)
 	let f2=tc_field(s:, a:, key: b"owner_llp")
 	if f2==1: return false
 	let wrote518=tc_put(edit d:, edit w:, t: b",\"owner_llp\":")
-	if not (tc_kind(s:, a: f2)==5): return false
+	if not (s.at(f2)==5): return false
 	let wrote520=tc_json(edit d:, edit w:, s:, a: f2)
 	let f3=tc_field(s:, a:, key: b"status")
 	if f3==1: return false
@@ -547,14 +547,14 @@ fn tc_StabilityRow_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: 
 	let f4=tc_field(s:, a:, key: b"freeze_gate")
 	if f4==1: return false
 	let wrote528=tc_put(edit d:, edit w:, t: b",\"freeze_gate\":")
-	if not (tc_kind(s:, a: f4)==5): return false
+	if not (s.at(f4)==5): return false
 	let wrote530=tc_json(edit d:, edit w:, s:, a: f4)
 	let wrote531=tc_put(edit d:, edit w:, t: b"}")
 	return true
 
 fn tc_OsSupportPolicy_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote536=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"required_ga_platforms")
 	if f0==1: return false
@@ -591,58 +591,58 @@ fn tc_OsSupportPolicy_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], 
 
 fn tc_InvalidToolchainDigest_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote572=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"binary_version")
 	if f0==1: return false
 	let wrote575=tc_put(edit d:, edit w:, t: b"\"binary_version\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote577=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"digest")
 	if f1==1: return false
 	let wrote580=tc_put(edit d:, edit w:, t: b",\"digest\":")
-	if not (tc_kind(s:, a: f1)==5): return false
+	if not (s.at(f1)==5): return false
 	let wrote582=tc_json(edit d:, edit w:, s:, a: f1)
 	let wrote583=tc_put(edit d:, edit w:, t: b"}")
 	return true
 
 fn tc_UnsupportedLinkedSurface_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote588=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"binary_version")
 	if f0==1: return false
 	let wrote591=tc_put(edit d:, edit w:, t: b"\"binary_version\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote593=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"surface")
 	if f1==1: return false
 	let wrote596=tc_put(edit d:, edit w:, t: b",\"surface\":")
-	if not (tc_kind(s:, a: f1)==5): return false
+	if not (s.at(f1)==5): return false
 	let wrote598=tc_json(edit d:, edit w:, s:, a: f1)
 	let wrote599=tc_put(edit d:, edit w:, t: b"}")
 	return true
 
 fn tc_ReleaseNotFound_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote604=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"selector")
 	if f0==1: return false
 	let wrote607=tc_put(edit d:, edit w:, t: b"\"selector\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote609=tc_json(edit d:, edit w:, s:, a: f0)
 	let wrote610=tc_put(edit d:, edit w:, t: b"}")
 	return true
 
 fn tc_WithdrawnRelease_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=7: return false
+	if s.at(a)!=7: return false
 	let wrote615=tc_put(edit d:, edit w:, t: b"{")
 	let f0=tc_field(s:, a:, key: b"selector")
 	if f0==1: return false
 	let wrote618=tc_put(edit d:, edit w:, t: b"\"selector\":")
-	if not (tc_kind(s:, a: f0)==5): return false
+	if not (s.at(f0)==5): return false
 	let wrote620=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"sequence")
 	if f1==1: return false
@@ -654,40 +654,40 @@ fn tc_WithdrawnRelease_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32],
 
 fn tc_Cohorts_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=6: return false
+	if s.at(a)!=6: return false
 	let wrote631=tc_put(edit d:, edit w:, t: b"[")
 	var itema=a+5
-	while itema<tc_next(s:, a: a):
+	while itema<s.at(a+1):
 		if itema!=a+5:
 			let wrote635=tc_put(edit d:, edit w:, t: b",")
 		if not tc_CohortReceipt_wire(edit d:, edit w:, s:, a: itema): return false
-		itema=tc_next(s:, a: itema)
+		itema=s.at(itema+1)
 	let wrote638=tc_put(edit d:, edit w:, t: b"]")
 	return true
 
 fn tc_Pins_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=6: return false
+	if s.at(a)!=6: return false
 	let wrote643=tc_put(edit d:, edit w:, t: b"[")
 	var itema=a+5
-	while itema<tc_next(s:, a: a):
+	while itema<s.at(a+1):
 		if itema!=a+5:
 			let wrote647=tc_put(edit d:, edit w:, t: b",")
 		if not tc_CatalogReleasePin_wire(edit d:, edit w:, s:, a: itema): return false
-		itema=tc_next(s:, a: itema)
+		itema=s.at(itema+1)
 	let wrote650=tc_put(edit d:, edit w:, t: b"]")
 	return true
 
 fn tc_StepsList_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
-	if tc_kind(s:, a: a)!=6: return false
+	if s.at(a)!=6: return false
 	let wrote655=tc_put(edit d:, edit w:, t: b"[")
 	var itema=a+5
-	while itema<tc_next(s:, a: a):
+	while itema<s.at(a+1):
 		if itema!=a+5:
 			let wrote659=tc_put(edit d:, edit w:, t: b",")
 		if not tc_CohortBuildPlan_wire(edit d:, edit w:, s:, a: itema): return false
-		itema=tc_next(s:, a: itema)
+		itema=s.at(itema+1)
 	let wrote662=tc_put(edit d:, edit w:, t: b"]")
 	return true
 
@@ -745,9 +745,9 @@ fn tc_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a, ty: u32) -> b
 	if tc_eq(s:, a: ty, t: b"StepsList"): return tc_StepsList_wire(edit d:, edit w:, s:, a:)
 	if not tc_eq(s:, a: ty, t: b"CohortRefusal"): return false
 	if tc_eq(s:, a: a, t: b"NoCohorts"): return tc_string(edit d:, edit w:, s:, a:)
-	if tc_kind(s:, a: a)!=7 or tc_size(s:, a: a)!=2: return false
+	if s.at(a)!=7 or s.at(a+2)!=2: return false
 	let key=a+5
-	let value=tc_next(s:, a: key)
+	let value=s.at(key+1)
 	let wrote721=tc_put(edit d:, edit w:, t: b"{")
 	let wrote722=tc_string(edit d:, edit w:, s:, a: key)
 	let wrote723=tc_put(edit d:, edit w:, t: b":")

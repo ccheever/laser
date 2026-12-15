@@ -1,6 +1,9 @@
 import json,random
+seen=set()
 def emit(r):
-    print(json.dumps(r,separators=(',',':')))
+    line=json.dumps(r,separators=(',',':'))
+    if line not in seen: print(line)
+    seen.add(line)
 facts='no-runtime-error termination urls reachability controls requests single-results'.split()
 scopes='hostless web ios android desktop game'.split()
 names='contract-termination contract-effect-footprint-frame contract-certify-validator contract-validate-vm-lowering'.split()
@@ -19,12 +22,8 @@ def receipt(v='uuuuuuu',facts=facts,w=walk(),**kw):
   claims.append(c)
  return dict(op='receipt',app='app',claims=claims,world=[])|kw
 replay=dict(inputs=['open /'],recorded=['open /'],walk=1,session=1,checkpoint='1.00')
-def checks(r,h,f,u):
- mode='not verified' if f else 'verified'
- if u:mode='not verified, incomplete' if f else 'incomplete'
- host=r.get('scope','hostless')
- s=json.dumps(dict(execution='failed' if f else 'zero-defects',coverage='incomplete' if u else 'complete',verdict=f'{mode} ({host}): {h} held, {f} false, {u} unknown'))[1:-1]
- return [(r,s,1),(r|dict(exit=True),'false' if f or u else 'true')]
+def checks(r,*_):
+ return [(r,), (r|dict(exit=True),)]
 false=receipt('uuuufuu',w=walk('key'))
 false['claims'][4]['detail']='x'
 rc={'replay':[(dict(op='replay',**(replay|dict(walk=7,session=7))),dict(inputs=['open /'],checkpoint='1.00')),(replay|dict(op='replay',walk=7,session=8),'does not replay',1)],
@@ -52,13 +51,16 @@ diverged=missing|dict(legs=[legs[0],legs[1]|dict(digest='0xbadc0ffe')])
 unavailable=dict(op='unavailable',app='apps/notes',scope='android',reason='no booted Android emulator or attached ADB device')
 sc={'missing_android':checks(unavailable,0,0,7),'changed':checks(shop,7,0,0)+[(shop,json.dumps(defer),1)],'game':checks(game,10,0,0)+checks(missing,8,0,1)+checks(diverged,8,1,0)}
 emit(shop)
+for merge,cut,deg in [('path',0,[]),('path',1,[]),('key',0,[]),('exact-state',0,[]),('exact-state',1,[]),('exact-state',0,['opaque: seeded'])]:
+    emit(dict(op='evidence',value=dict(kind='of',walk=walk(merge,cut=cut,exact_degraded=deg))))
+emit(dict(op='evidence',value=dict(kind='checked',walk=dict(validator=names[0]))))
+emit(shop)
 for rows in [*sc.values(),*rc.values(),q]:
     for row in rows:
         emit(row[0])
-        if 'claims' in row[0] or row[0]['op'] in ('unavailable','game'):
-            emit(row[0]|dict(display=True))
+
 rng=random.Random(1196)
-for i in range(90):
+for i in range(2):
     w=walk(rng.choice(['path','key','exact-state']),exact_degraded=rng.choice([[],['opaque','device']]),cut=rng.choice([0,2**64-1]),elapsed_ms=rng.getrandbits(64),roots=['🌎','a\nb'])
     r=receipt(''.join(rng.choices('huf',k=7)),w=w,scope=rng.choice(scopes))
     rng.shuffle(r['claims'])

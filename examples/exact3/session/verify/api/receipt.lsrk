@@ -8,7 +8,7 @@ fn sv_claim(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, display
 	let detail=sv_get(s:, a: a, key: b"detail")
 	let assumptions=sv_get(s:, a: a, key: b"assumes")
 	let extra=sv_get(s:, a: a, key: b"assuming")
-	if sv_kind(s:, a: fact)!=5 or sv_kind(s:, a: detail)!=5: return false
+	if s.at(fact)!=5 or s.at(detail)!=5: return false
 	if assumptions!=0 and not sv_strings(s:, a: assumptions): return false
 	if extra!=0 and not sv_strings(s:, a: extra): return false
 	let unknown=sv_eq(s:, a: v, t: b"unknown")
@@ -24,7 +24,7 @@ fn sv_claim(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, display
 		let wrote22=sv_put(edit d:, edit w:, t: b",\"verdict\":")
 		let wrote23=sv_string(edit d:, edit w:, s:, a: v)
 	if unknown:
-		if sv_kind(s:, a: ob)!=5: return false
+		if s.at(ob)!=5: return false
 		if display:
 			let wrote27=sv_put(edit d:, edit w:, t: b"; needs ")
 			let wrote28=sv_text(edit d:, edit w:, s:, a: ob)
@@ -44,10 +44,10 @@ fn sv_claim(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, display
 	if display:
 		let wrote43=sv_put(edit d:, edit w:, t: b"; ")
 		let wrote44=sv_text(edit d:, edit w:, s:, a: detail)
-		if sv_size(s:, a: assumptions)+sv_size(s:, a: extra)>0:
+		if s.at(assumptions+2)+s.at(extra+2)>0:
 			let wrote46=sv_put(edit d:, edit w:, t: b"; assumes ")
 			let wrote47=sv_join(edit d:, edit w:, s:, a: assumptions, sep: b", ")
-			if sv_size(s:, a: assumptions)>0 and sv_size(s:, a: extra)>0:
+			if s.at(assumptions+2)>0 and s.at(extra+2)>0:
 				let wrote49=sv_put(edit d:, edit w:, t: b", ")
 			let wrote50=sv_join(edit d:, edit w:, s:, a: extra, sep: b", ")
 		let test=sv_get(s:, a: cp, key: b"test")
@@ -63,11 +63,11 @@ fn sv_claim(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, display
 			var group=assumptions
 			if k==1: group=extra
 			var j=group+5
-			while j<sv_next(s:, a: group):
+			while j<s.at(group+1):
 				if w.n!=first:
 					let wrote66=sv_put(edit d:, edit w:, t: b",")
 				let wrote67=sv_string(edit d:, edit w:, s:, a: j)
-				j=sv_next(s:, a: j)
+				j=s.at(j+1)
 		let wrote69=sv_put(edit d:, edit w:, t: b"]}")
 	return true
 
@@ -111,19 +111,19 @@ fn sv_receipt(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, displ
 	let host=sv_get(s:, a: a, key: b"scope")
 	var scope: u32=0
 	if host!=0: scope=sv_scope_id(s:, a: host)
-	if scope>=6 or sv_kind(s:, a: app)!=5 or not sv_strings(s:, a: world): return false
-	if sv_kind(s:, a: claims)!=6 or (props!=0 and sv_kind(s:, a: props)!=6) or (deferred!=0 and sv_kind(s:, a: deferred)!=6): return false
+	if scope>=6 or s.at(app)!=5 or not sv_strings(s:, a: world): return false
+	if s.at(claims)!=6 or (props!=0 and s.at(props)!=6) or (deferred!=0 and s.at(deferred)!=6): return false
 	var ordered: FixedArray[u32, 7]=fixed_new()
 	for i in 0..<7:
 		var j=claims+5
 		var n: u32=0
-		while j<sv_next(s:, a: claims):
+		while j<s.at(claims+1):
 			let id=sv_fact_id(s:, a: sv_get(s:, a: j, key: b"fact"))
 			if id==7: return false
 			if id==i:
 				ordered[i]=j
 				n+=1
-			j=sv_next(s:, a: j)
+			j=s.at(j+1)
 		if n!=1:
 			let wrote123=sv_put(edit d:, edit w:, t: b"the receipt has ")
 			let wrote124=sv_dec(edit d:, edit w:, v: as_u64(n))
@@ -136,7 +136,7 @@ fn sv_receipt(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, displ
 		var group=claims
 		if k==1: group=props
 		var j=group+5
-		while j<sv_next(s:, a: group):
+		while j<s.at(group+1):
 			let v=sv_get(s:, a: j, key: b"verdict")
 			if sv_eq(s:, a: v, t: b"held"): counts.held+=1
 			if sv_eq(s:, a: v, t: b"unknown"): counts.unknown+=1
@@ -144,7 +144,7 @@ fn sv_receipt(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, displ
 				counts.failed+=1
 				let status=sv_replay(edit d:, edit w:, s:, a: sv_get(s:, a: j, key: b"counterexample"), display:, check_only: true)
 				if status!=1: return status==2
-			j=sv_next(s:, a: j)
+			j=s.at(j+1)
 	if display:
 		let wrote144=sv_put(edit d:, edit w:, t: b"verify ")
 		let wrote145=sv_text(edit d:, edit w:, s:, a: app)
@@ -175,7 +175,7 @@ fn sv_receipt(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, displ
 	for k in 0..<2:
 		var n: u32=7
 		if k==1:
-			n=sv_size(s:, a: props)
+			n=s.at(props+2)
 			if n==0: break
 			if not display:
 				let wrote176=sv_put(edit d:, edit w:, t: b",\"properties\":[")
@@ -187,18 +187,18 @@ fn sv_receipt(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, displ
 			if not sv_claim(edit d:, edit w:, s:, a: j, display:): return false
 			if display:
 				let wrote184=sv_put(edit d:, edit w:, t: b"\n")
-			j=sv_next(s:, a: j)
+			j=s.at(j+1)
 		if not display:
 			let wrote187=sv_put(edit d:, edit w:, t: b"]")
-	if sv_size(s:, a: deferred)>0:
+	if s.at(deferred+2)>0:
 		if not display:
 			let wrote190=sv_put(edit d:, edit w:, t: b",\"deferred_obligations\":[")
 		var j=deferred+5
-		while j<sv_next(s:, a: deferred):
+		while j<s.at(deferred+1):
 			let sc=sv_get(s:, a: j, key: b"scope")
 			let check=sv_get(s:, a: j, key: b"check")
 			let reason=sv_get(s:, a: j, key: b"reason")
-			if sv_scope_id(s:, a: sc)>=6 or sv_kind(s:, a: check)!=5 or sv_kind(s:, a: reason)!=5: return false
+			if sv_scope_id(s:, a: sc)>=6 or s.at(check)!=5 or s.at(reason)!=5: return false
 			if not display:
 				if j!=deferred+5:
 					let wrote199=sv_put(edit d:, edit w:, t: b",")
@@ -209,7 +209,7 @@ fn sv_receipt(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, displ
 				let wrote204=sv_put(edit d:, edit w:, t: b",\"reason\":")
 				let wrote205=sv_string(edit d:, edit w:, s:, a: reason)
 				let wrote206=sv_put(edit d:, edit w:, t: b"}")
-			j=sv_next(s:, a: j)
+			j=s.at(j+1)
 		if not display:
 			let wrote209=sv_put(edit d:, edit w:, t: b"]")
 	if not display:
