@@ -1,0 +1,200 @@
+pub fn test_ao_wait_0_0_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 0,now: 0)==18446744073709551615
+pub fn test_ao_wait_0_0_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 0,now: 0)==18446744073709551615
+pub fn test_ao_wait_0_0_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 0,now: 0)==0
+pub fn test_ao_wait_0_0_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 0,now: 0)==18446744073709551615
+pub fn test_ao_wait_1_1_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 0,now: 1)==18446744073709551615
+pub fn test_ao_wait_1_1_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 0,now: 1)==18446744073709551615
+pub fn test_ao_wait_1_1_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 0,now: 1)==0
+pub fn test_ao_wait_1_1_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 0,now: 1)==18446744073709551615
+pub fn test_ao_wait_1_0_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 1,now: 0)==18446744073709551615
+pub fn test_ao_wait_1_0_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 1,now: 0)==18446744073709551615
+pub fn test_ao_wait_1_0_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 1,now: 0)==1
+pub fn test_ao_wait_1_0_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 1,now: 0)==18446744073709551615
+pub fn test_ao_wait_5000000_5000000_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 0,now: 5000000)==18446744073709551615
+pub fn test_ao_wait_5000000_5000000_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 0,now: 5000000)==18446744073709551615
+pub fn test_ao_wait_5000000_5000000_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 0,now: 5000000)==0
+pub fn test_ao_wait_5000000_5000000_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 0,now: 5000000)==18446744073709551615
+pub fn test_ao_wait_5000000_0_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 5000000,now: 0)==18446744073709551615
+pub fn test_ao_wait_5000000_0_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 5000000,now: 0)==18446744073709551615
+pub fn test_ao_wait_5000000_0_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 5000000,now: 0)==5000000
+pub fn test_ao_wait_5000000_0_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 5000000,now: 0)==18446744073709551615
+pub fn test_ao_wait_4294967295_4294967295_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 0,now: 4294967295)==18446744073709551615
+pub fn test_ao_wait_4294967295_4294967295_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 0,now: 4294967295)==18446744073709551615
+pub fn test_ao_wait_4294967295_4294967295_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 0,now: 4294967295)==0
+pub fn test_ao_wait_4294967295_4294967295_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 0,now: 4294967295)==18446744073709551615
+pub fn test_ao_wait_4294967295_0_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 4294967295,now: 0)==18446744073709551615
+pub fn test_ao_wait_4294967295_0_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 4294967295,now: 0)==18446744073709551615
+pub fn test_ao_wait_4294967295_0_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 4294967295,now: 0)==4294967295
+pub fn test_ao_wait_4294967295_0_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 4294967295,now: 0)==18446744073709551615
+pub fn test_ao_wait_4398046511104_4398046511104_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 0,now: 4398046511104)==18446744073709551615
+pub fn test_ao_wait_4398046511104_4398046511104_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 0,now: 4398046511104)==18446744073709551615
+pub fn test_ao_wait_4398046511104_4398046511104_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 0,now: 4398046511104)==0
+pub fn test_ao_wait_4398046511104_4398046511104_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 0,now: 4398046511104)==18446744073709551615
+pub fn test_ao_wait_4398046511104_0_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 4398046511104,now: 0)==18446744073709551615
+pub fn test_ao_wait_4398046511104_0_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 4398046511104,now: 0)==18446744073709551615
+pub fn test_ao_wait_4398046511104_0_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 4398046511104,now: 0)==4398046511104
+pub fn test_ao_wait_4398046511104_0_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 4398046511104,now: 0)==18446744073709551615
+pub fn test_ao_wait_15586330862936330_15586330862936330_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 0,now: 15586330862936330)==18446744073709551615
+pub fn test_ao_wait_15586330862936330_15586330862936330_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 0,now: 15586330862936330)==18446744073709551615
+pub fn test_ao_wait_15586330862936330_15586330862936330_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 0,now: 15586330862936330)==0
+pub fn test_ao_wait_15586330862936330_15586330862936330_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 0,now: 15586330862936330)==18446744073709551615
+pub fn test_ao_wait_15586330862936330_0_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 15586330862936330,now: 0)==18446744073709551615
+pub fn test_ao_wait_15586330862936330_0_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 15586330862936330,now: 0)==18446744073709551615
+pub fn test_ao_wait_15586330862936330_0_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 15586330862936330,now: 0)==15586330862936330
+pub fn test_ao_wait_15586330862936330_0_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 15586330862936330,now: 0)==18446744073709551615
+pub fn test_ao_wait_6476557354133489_6476557354133489_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 0,now: 6476557354133489)==18446744073709551615
+pub fn test_ao_wait_6476557354133489_6476557354133489_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 0,now: 6476557354133489)==18446744073709551615
+pub fn test_ao_wait_6476557354133489_6476557354133489_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 0,now: 6476557354133489)==0
+pub fn test_ao_wait_6476557354133489_6476557354133489_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 0,now: 6476557354133489)==18446744073709551615
+pub fn test_ao_wait_6476557354133489_0_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 6476557354133489,now: 0)==18446744073709551615
+pub fn test_ao_wait_6476557354133489_0_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 6476557354133489,now: 0)==18446744073709551615
+pub fn test_ao_wait_6476557354133489_0_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 6476557354133489,now: 0)==6476557354133489
+pub fn test_ao_wait_6476557354133489_0_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 6476557354133489,now: 0)==18446744073709551615
+pub fn test_ao_wait_12587578011102009_12587578011102009_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 0,now: 12587578011102009)==18446744073709551615
+pub fn test_ao_wait_12587578011102009_12587578011102009_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 0,now: 12587578011102009)==18446744073709551615
+pub fn test_ao_wait_12587578011102009_12587578011102009_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 0,now: 12587578011102009)==0
+pub fn test_ao_wait_12587578011102009_12587578011102009_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 0,now: 12587578011102009)==18446744073709551615
+pub fn test_ao_wait_12587578011102009_0_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 12587578011102009,now: 0)==18446744073709551615
+pub fn test_ao_wait_12587578011102009_0_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 12587578011102009,now: 0)==18446744073709551615
+pub fn test_ao_wait_12587578011102009_0_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 12587578011102009,now: 0)==12587578011102009
+pub fn test_ao_wait_12587578011102009_0_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 12587578011102009,now: 0)==18446744073709551615
+pub fn test_ao_wait_2569252623305851_2569252623305851_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 0,now: 2569252623305851)==18446744073709551615
+pub fn test_ao_wait_2569252623305851_2569252623305851_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 0,now: 2569252623305851)==18446744073709551615
+pub fn test_ao_wait_2569252623305851_2569252623305851_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 0,now: 2569252623305851)==0
+pub fn test_ao_wait_2569252623305851_2569252623305851_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 0,now: 2569252623305851)==18446744073709551615
+pub fn test_ao_wait_2569252623305851_0_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 2569252623305851,now: 0)==18446744073709551615
+pub fn test_ao_wait_2569252623305851_0_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 2569252623305851,now: 0)==18446744073709551615
+pub fn test_ao_wait_2569252623305851_0_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 2569252623305851,now: 0)==2569252623305851
+pub fn test_ao_wait_2569252623305851_0_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 2569252623305851,now: 0)==18446744073709551615
+pub fn test_ao_wait_9135942847638969_9135942847638969_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 0,now: 9135942847638969)==18446744073709551615
+pub fn test_ao_wait_9135942847638969_9135942847638969_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 0,now: 9135942847638969)==18446744073709551615
+pub fn test_ao_wait_9135942847638969_9135942847638969_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 0,now: 9135942847638969)==0
+pub fn test_ao_wait_9135942847638969_9135942847638969_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 0,now: 9135942847638969)==18446744073709551615
+pub fn test_ao_wait_9135942847638969_0_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 9135942847638969,now: 0)==18446744073709551615
+pub fn test_ao_wait_9135942847638969_0_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 9135942847638969,now: 0)==18446744073709551615
+pub fn test_ao_wait_9135942847638969_0_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 9135942847638969,now: 0)==9135942847638969
+pub fn test_ao_wait_9135942847638969_0_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 9135942847638969,now: 0)==18446744073709551615
+pub fn test_ao_wait_431485100058522_431485100058522_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 0,now: 431485100058522)==18446744073709551615
+pub fn test_ao_wait_431485100058522_431485100058522_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 0,now: 431485100058522)==18446744073709551615
+pub fn test_ao_wait_431485100058522_431485100058522_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 0,now: 431485100058522)==0
+pub fn test_ao_wait_431485100058522_431485100058522_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 0,now: 431485100058522)==18446744073709551615
+pub fn test_ao_wait_431485100058522_0_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 431485100058522,now: 0)==18446744073709551615
+pub fn test_ao_wait_431485100058522_0_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 431485100058522,now: 0)==18446744073709551615
+pub fn test_ao_wait_431485100058522_0_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 431485100058522,now: 0)==431485100058522
+pub fn test_ao_wait_431485100058522_0_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 431485100058522,now: 0)==18446744073709551615
+pub fn test_ao_wait_2358004677815689_2358004677815689_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 0,now: 2358004677815689)==18446744073709551615
+pub fn test_ao_wait_2358004677815689_2358004677815689_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 0,now: 2358004677815689)==18446744073709551615
+pub fn test_ao_wait_2358004677815689_2358004677815689_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 0,now: 2358004677815689)==0
+pub fn test_ao_wait_2358004677815689_2358004677815689_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 0,now: 2358004677815689)==18446744073709551615
+pub fn test_ao_wait_2358004677815689_0_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 2358004677815689,now: 0)==18446744073709551615
+pub fn test_ao_wait_2358004677815689_0_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 2358004677815689,now: 0)==18446744073709551615
+pub fn test_ao_wait_2358004677815689_0_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 2358004677815689,now: 0)==2358004677815689
+pub fn test_ao_wait_2358004677815689_0_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 2358004677815689,now: 0)==18446744073709551615
+pub fn test_ao_wait_7928634801073377_7928634801073377_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 0,now: 7928634801073377)==18446744073709551615
+pub fn test_ao_wait_7928634801073377_7928634801073377_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 0,now: 7928634801073377)==18446744073709551615
+pub fn test_ao_wait_7928634801073377_7928634801073377_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 0,now: 7928634801073377)==0
+pub fn test_ao_wait_7928634801073377_7928634801073377_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 0,now: 7928634801073377)==18446744073709551615
+pub fn test_ao_wait_7928634801073377_0_false_false() -> bool:
+	return ao_wait(settled: false,present: false,at: 7928634801073377,now: 0)==18446744073709551615
+pub fn test_ao_wait_7928634801073377_0_true_true() -> bool:
+	return ao_wait(settled: true,present: true,at: 7928634801073377,now: 0)==18446744073709551615
+pub fn test_ao_wait_7928634801073377_0_false_true() -> bool:
+	return ao_wait(settled: false,present: true,at: 7928634801073377,now: 0)==7928634801073377
+pub fn test_ao_wait_7928634801073377_0_true_false() -> bool:
+	return ao_wait(settled: true,present: false,at: 7928634801073377,now: 0)==18446744073709551615

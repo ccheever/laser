@@ -41,3 +41,12 @@ Rust and across the K ABI with a Rust repeat control. Alternate order,
 record nanoseconds per batch, paired ratios and peak process RSS. Require
 the entire paired 95% interval below 1 and integrated evidence before
 considering adoption. Keep shipping Rust for all unresolved costs.
+
+## Reproduce
+
+Set RUST_TREE to the pinned Exact3 workspace, with LASER, LASER_LEAN_CHECK,
+K_PIN, EXACT3_PIN, RUSTUP_TOOLCHAIN, LASER_CACHE_DIR and CARGO_TARGET_DIR
+from the port environment. Run `./check.sh` to compare the committed vectors,
+`./check.sh replay` for K alone, or `./check.sh bench` for the wait workload.
+The benchmark prints Rust, K and Rust repeat per line in nanoseconds for
+512,000 calls. It discards three warmups and checks return checksums.
