@@ -70,9 +70,11 @@ pub fn test_xtc_origin_private() -> bool:
 	if xtc_origin_merge(timestamp: true,seq: 0,hash: b"",edit current: wide.as_mut_slice(),edit digest: digest.as_mut_slice(),edit reason: text.as_mut_slice())!=255: return false
 	if xtc_origin_merge(timestamp: true,seq: 0,hash: b"",edit current: state.as_mut_slice(),edit digest: digest.as_mut_slice().take_mut(31),edit reason: text.as_mut_slice())!=255: return false
 	if xtc_origin_merge(timestamp: true,seq: 0,hash: b"",edit current: state.as_mut_slice(),edit digest: digest.as_mut_slice(),edit reason: text.as_mut_slice().take_mut(63))!=255: return false
+	// Exercise the public guard with a well-formed state first. A broken
+	// guard must fail this assertion before it can trap in the typed writer.
+	if xtc_origin_clock(head: 1,now: 1,prior: 0,time_floor: 1,present: true,live: true,edit state: wide.as_mut_slice(),edit reason: text.as_mut_slice().take_mut(31))!=255: return false
 	if xtc_origin_clock(head: 1,now: 1,prior: 0,time_floor: 1,present: true,live: true,edit state: job.as_mut_slice(),edit reason: text.as_mut_slice())!=255: return false
 	if xtc_origin_clock(head: 1,now: 1,prior: 0,time_floor: 1,present: true,live: true,edit state: state.as_mut_slice(),edit reason: text.as_mut_slice())!=255: return false
-	if xtc_origin_clock(head: 1,now: 1,prior: 0,time_floor: 1,present: true,live: true,edit state: wide.as_mut_slice(),edit reason: text.as_mut_slice().take_mut(31))!=255: return false
 	if xtc_origin_stage(action: 0,flags: 8,edit job: job.as_mut_slice(),ticket: 0,ok: true)!=255: return false
 	if xtc_origin_stage(action: 0,flags: 0,edit job: job.as_mut_slice().take_mut(4),ticket: 0,ok: true)!=255: return false
 	if xtc_origin_merge(timestamp: false,seq: 2,hash: b"",edit current: state.as_mut_slice(),edit digest: digest.as_mut_slice(),edit reason: text.as_mut_slice())!=255: return false

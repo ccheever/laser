@@ -1983,3 +1983,13 @@ in all. Standalone native and Wasm passed with four invalid calls
 refused. All twelve sampled mutations were refused. Joined native
 reported 6,317 approved checks and 3,045 residuals. Joined Wasm passed.
 The combined integration rerun is still in progress.
+
+### Origin guard regression
+
+The combined run rejected origin mutation 16 with a Wasm status of
+4 instead of the required private assertion. The changed length guard
+admitted a five-word state to the new three-word writer. The private
+probe now exercises the short reason buffer with a valid state first.
+Both wrong-sized states and all other assertions remain. The same
+mutation now fails at origin assertion 1. Mutations 17 through 23
+each failed at the original pinned assertion in a focused rerun.
