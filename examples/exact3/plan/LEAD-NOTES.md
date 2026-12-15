@@ -465,3 +465,22 @@ frozen builder interface for that part until its implementation lands.
 The codec replay covers 1,949 decoder calls from these suites. It does
 not claim a test file. Your group owns the remaining assertions,
 test-by-test accounting and the symbol probe.
+
+## Builder and collection interfaces
+
+### account
+
+The collection handoff is in collection/README.md. Account and paging
+may start with the framing, classification and unit walks against the
+shared records. The inner reader supplies an admitted PlanCodecView
+and separate owner stores. It keeps the original declaration and input
+alive. A site view shares its work index with every clone. Charging is
+disabled when the index is PLAN_NONE. The envelope account, paging,
+projected order and site helpers are in envelopes/fields.lsrk.
+
+### format
+
+All 92 builder methods have K entries. See builder/README.md for the
+input slices and constructor state. The saved observations and the
+typed scenario match the stock library. Builder sessions remain in
+integration testing. No shared layout changed.
