@@ -1226,3 +1226,10 @@ faults. The first independent sweep had refused 29, 38, 36, 36 and
 browser respectively. Added exact index and storage limits, partial
 rows and a native-only device command. The seven equivalent changes
 are listed with their reasons in maps/mutation-survivors.tsv.
+
+Of 40 independent changes per lighting file, bounce rejected 39,
+cloud 38, IBL 38 and presets 39. Three more tests now cover a
+four-patch slice with no prefix, a malformed coefficient count at the
+encoder and a short buffer for the sky colour replacement. The other
+three changes have equivalent results as recorded in the sky ledger.
+The widened gate passed at 11:37 with 11 batches and 99 refusals.

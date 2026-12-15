@@ -10,6 +10,8 @@ pub fn test_g3_sky_patches() -> bool:
 		let code=g3_bounce_encode(light: G3DiffuseBounce(patch_first: 1), patches: raw.as_slice(), edit dst: dst.as_mut_slice())
 		if code!=b.read_u32_le(128) or not dst.as_slice().eq_at(0,b.tail(132).take(128)): return false
 	let light=G3DiffuseBounce(patch_first: 0)
+	let exact=g3_bounce_encode(light:, patches: raw.as_slice().tail(8), edit dst: dst.as_mut_slice())
+	if exact!=G3_SKY_PATCHES.read_u32_le(47*260+128): return false
 	if g3_bounce_encode(light:, patches: raw.as_slice().take(31), edit dst: dst.as_mut_slice())!=3: return false
 	if g3_bounce_encode(light:, patches: raw.as_slice(), edit dst: dst.as_mut_slice().take_mut(127))!=3: return false
 	return g3_bounce_encode(light: G3DiffuseBounce(patch_first: 2), patches: raw.as_slice(), edit dst: dst.as_mut_slice())==3
@@ -129,6 +131,7 @@ fn g3_sky_ibl_row(b: Slice[u8]) -> bool:
 	if f[31]!=128 or f[32]!=n-128: return false
 	let m=G3EnvironmentMap(irradiance_first: 0, max_range: f[29], width: f[27], height: f[28], yaw: f[30], rgba_first: f[31], rgba_count: f[32])
 	if g3_ibl_validate(m:, sh: f.as_slice().take(26))!=5: return false
+	if g3_ibl_encode(m:, sh: f.as_slice().take(26), edit dst: bytes.as_mut_slice()): return false
 	if not g3_ibl_encode(m:, sh: f.as_slice().take(27), edit dst: bytes.as_mut_slice()): return false
 	if not bytes.as_slice().eq_at(0,b.tail(8+n).take(128)): return false
 	return g3_environment_map_from_bytes(b: src, edit fields: f.as_mut_slice().take_mut(32))==6
@@ -163,6 +166,7 @@ pub fn test_g3_sky_ibl_shader() -> bool:
 	var work: FixedArray[u8,8192]=fixed_new()
 	let used=g3_ibl_text(src:, shader:, slot: 2026, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())
 	if used!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+	if g3_ibl_text(src: b"var c = lit_sky(d);", shader: b"", slot: 0, edit dst: dst.as_mut_slice().take_mut(48), edit work: work.as_mut_slice())!=GD_NONE: return false
 	if g3_ibl_text(src:, shader:, slot: 2026, edit dst: dst.as_mut_slice().take_mut(1), edit work: work.as_mut_slice())!=GD_NONE: return false
 	return g3_ibl_text(src:, shader:, slot: 2026, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice().take_mut(1))==GD_NONE
 
