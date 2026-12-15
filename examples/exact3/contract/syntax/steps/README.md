@@ -41,7 +41,7 @@ separately from this interface.
 ## Joining and calling
 
 Use the lead's `oracle/join.py` with `lex tree members cursor steps`.
-The group manifest lists 15 production files, 2,655 K lines.
+The group manifest lists 15 production files, 2,664 K lines.
 The shared tree schema supplies type 163 for the 47 Step variants.
 The reader uses type 179 for optional doubles, 198 through 200 for
 optional failure and integer values, and 178 for a weight range.
@@ -74,14 +74,39 @@ shape and occurrence capacity. It trusts the individual lexer rows.
 The launch predicates accept shared tag ordinals, UTF-8 selector and
 method bytes, and explicit method presence bits.
 
+The ABI checks state capacity before stream shape, then UTF-8 before
+dispatch. An invalid operation gives CS_OVERFLOW. Expression IDs occupy
+1 through 4,294,967,295. Only an allocation beyond the last ID gives
+CS_OVERFLOW on a valid operation. The adapter reproduces Rust's
+`source expression limit` panic for that case. Checked token word
+counts and slice lengths reject an input too large for the ABI.
+No source in the corpus needs that much memory. The limit tests use
+synthetic counts and the real token stream of a short state expression.
+
 ## Reproduction
 
 `./check.sh build` needs only the K tools and caches. It builds the
-joined module and the version that imports nine records, for native64
+joined module and the version that imports 15 records, for native64
 and wasm32. The full command also needs RUST_TREE, EXACT3_PIN and K_PIN
 or LASER_PIN. It prints a fresh directory under CARGO_TARGET_DIR and
-writes evidence.json there and in the group directory. The committed result
-comes from that workflow. `./check.sh bench` measures the five-step workload.
+writes evidence.json there. Existing checkout evidence stays untouched.
+The lead stages a fresh copy without evidence and gets a second copy
+there for the group collector. To publish a new run, copy the file
+from the printed directory after success. `./check.sh bench` measures
+the five-step workload.
+
+The default check verifies the recorded mutation trials against the K
+sources, replay scripts and vectors. See oracle/sweep.json for the pin,
+seed and trials by file. `./check.sh mutate` also runs kmutate on every
+file again. The mutation trials rebuild from the changed copy and run
+the original frozen Wasm comparisons. The two revised files also run
+the expression and loan limits. The additional grammar corpus runs
+separately so the original mutation inputs remain reproducible.
+
+After a full run, `./oracle/reach.sh OUTPUT_DIRECTORY` instruments a
+disposable copy of the compiler's C output, relinks the native adapter
+and checks function entry during comparisons with the stock answers.
+The normal build, integration tests and benchmark use unmodified output.
 
 The scratch adapter replaces all six Rust files. It packs lexer rows,
 loans backing storage, retries capacity refusals, materializes Rust AST
@@ -90,10 +115,12 @@ passes stay Rust in this integration. The launch vocabulary is a constant
 at the adapter boundary. The parser logic and AST construction in K
 build independently of Rust. The other groups own their coverage.
 
-The oracle directory contains 990 lines of test and build code outside
-the adapter and 742 lines under adapter, including test-only tracing,
+The oracle directory contains 1,349 lines of test and build code outside
+the adapter and 791 lines under adapter, including test-only tracing,
 skip controls and installation scripts. Neither total counts as K port
 coverage. The harness links stock Rust for public comparisons. A second
 scratch copy exposes private methods for cursor observations. The byte
 snapshots in oracle are zlib streams. Their hashes, the uncompressed
 corpus hash and the Rust answer digest are in oracle/answers.sha256.
+The extra corpus has separate compressed snapshots and hashes in the
+rung 2 evidence.
