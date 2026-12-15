@@ -522,3 +522,10 @@ evidence. The publish helper piped shasum into cut, which masked its
 failure. The new guard checks both executables directly. The partial
 151-source mutation sweep was stopped at links.lsrk after the update.
 Its completed controls comparison remains scoped to 91ed8193.
+
+Update 6 also passed 97 cross-module edits and all 646 field checks
+before and after the edits. Both the private provider and the
+imports-only library root still failed in isolation. The previous
+combined check exited with diagnostics, symbols and a changed
+compiler. See merge-rollout-update6.json for the two Swift failures,
+the stale symbols receipt and the excluded filter results.

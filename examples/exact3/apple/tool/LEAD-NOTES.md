@@ -15,6 +15,10 @@ in the group's NOTES.md. The coordinator has published base
 under vendor/base against the published snapshots, including copies
 in group directories.
 
+The Update 6 import probe passed all 97 mutable record calls on
+native and Wasm. Import the same frozen types in the caller and callee.
+See PLAN.md for the edit syntax and publication rule.
+
 ## controls
 
 Both hook implementations have a differential replay and a native
@@ -248,6 +252,11 @@ job records, at_failure_class and at_failure_outcome_of. Report any
 missing command or receipt operation in NOTES.md.
 
 ## symbols
+
+The 7ed7c602a joined check again failed in symbols/check.sh with
+“RuntimeError: stale evidence mutations.json”. The installed compiler
+then changed to 335a4d45. Please regenerate the identity-bound evidence
+on 335a4d45 and retain the stale-file check. No record change is needed.
 
 Update at 513a16a27. The previous K hash mismatch is fixed. Both sidecars
 and the source now agree on ead03a714af4d9695d04196bb57d0157a1464910abbffad9a83b2a3d86ca9612.

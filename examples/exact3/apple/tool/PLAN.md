@@ -62,6 +62,17 @@ unchanged in each sibling directory. Use the same declaration once in
 the combined graph. No constructor or layout rewrite is needed. Do not
 export a record through the scalar C ABI.
 
+On 335a4d45 every one of the 97 records also supports a mutable
+cross-module argument. Import the type directly in both files. Use
+a public helper such as `pub fn advance(edit span: AtSpan) -> bool`
+and pass a mutable local with `advance(edit span:)`. The updated check
+reads every field, changes the first field in the sibling and checks
+all 646 fields again in the caller. A false return may leave edits in
+place. Validate before modifying published data or edit a private copy.
+The plan reader and its row constructors are private. A root containing
+only imports cannot expose all group functions. Both constraints on
+the combined build were reproduced on this pin.
+
 The root check reads GROUPS.tsv in prerequisite order. Provide a local
 order file with one production K source path per line when order matters
 or dependencies are private. Otherwise the lead takes the group's

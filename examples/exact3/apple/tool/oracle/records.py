@@ -19,17 +19,26 @@ def verify(work):
             records[current][key] = width
     names = list(records)
     checks = [f"at_check_{i}" for i in range(len(names))]
+    changes = [f"at_edit_{i}" for i in range(len(names))]
     imports = 'from "types.lsrk" import ' + ", ".join(names)
     library = [imports]
-    calls = [imports, 'from "observe.lsrk" import ' + ", ".join(checks)]
+    calls = [imports, 'from "observe.lsrk" import ' + ", ".join(checks + changes)]
     for i, (name, members) in enumerate(records.items()):
         values = {key: (i * 31 + j * 7) % 249 + 1 for j, key in enumerate(members)}
         args = ", ".join(f"{key}: {value}" for key, value in values.items())
         library.append(f"pub fn {checks[i]}(row: {name}) -> bool:")
         library.extend(f"\tif row.{key}!={value}: return false" for key, value in values.items())
         library.append("\treturn true\n")
+        first = next(iter(members))
+        library.extend([f"pub fn {changes[i]}(edit row: {name}) -> bool:",
+                        f"\trow.{first}=0", "\treturn true\n"])
         calls.extend(["@export_abi", f"pub fn test_at_record_{i}() -> bool:",
-                      f"\tlet row={name}({args})", f"\treturn {checks[i]}(row: row)\n"])
+                      f"\tvar row={name}({args})",
+                      f"\tif not {checks[i]}(row: row): return false",
+                      f"\tif not {changes[i]}(edit row:): return false"])
+        calls.extend(f"\tif row.{key}!={0 if key == first else value}: return false"
+                     for key, value in values.items())
+        calls.append("\treturn true\n")
     (work / "observe.lsrk").write_text("\n".join(library))
     (work / "records.lsrk").write_text("\n".join(calls))
     env = os.environ.copy()
@@ -49,7 +58,7 @@ def verify(work):
     run([env["LASER"], "build", "records.lsrk", "--release", "--lean",
          "--target=wasm32", "-o", "records.wasm"], "wasm.log")
     run(["node", str(Path("oracle/wasm.js").resolve()), "records.wasm", str(total)], "node.log")
-    return dict(records=total, fields=sum(map(len, records.values())), native=passed,
+    return dict(records=total, edited=total, fields=sum(map(len, records.values())), native=passed,
                 wasm=total, commands=["laser test records.lsrk",
                     "laser build records.lsrk --release --lean --target=wasm32 -o records.wasm",
                     f"node oracle/wasm.js records.wasm {total}"])
