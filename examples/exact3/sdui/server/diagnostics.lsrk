@@ -1,0 +1,164 @@
+const SS_CANONICAL_OPS: Slice[u8]=b"init|cell|table|row|calc|series|node|patch|done|"
+const SS_CANONICAL_CELL_KINDS: Slice[u8]=b"number|bool|boolean|string|"
+const SS_FORBIDDEN_NON_TEXT_SINKS: Slice[u8]=b"href|src|class|d|points|component|serverAction|"
+
+fn ss_fold(x: u32,fold: bool) -> u32:
+	if fold and x>=65 and x<=90: return x+32
+	return x
+
+fn ss_equal_tail(a,b: Slice[u8],i,j: u32,fold: bool) -> bool:
+	if a.len-i!=b.len-j: return false
+	let n=a.len-i
+	for p in 0..<n:
+		if ss_fold(x: as_u32(a[i+p]),fold:)!=ss_fold(x: as_u32(b[j+p]),fold:): return false
+	return true
+
+// After the first mismatch a single edit must leave equal suffixes.
+// Test UTF-8 scalar boundaries, never the individual continuation bytes.
+fn ss_edit(a,b: Slice[u8],fold: bool) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var j: u32=0
+	while i<a.len or j<b.len:
+		let x=base_scalar(s: a,at: i)
+		let y=base_scalar(s: b,at: j)
+		let u=as_u32(x>>32)
+		let v=as_u32(y>>32)
+		if i==a.len: return v==b.len
+		if j==b.len: return u==a.len
+		let ax=ss_fold(x: as_u32(x),fold:)
+		let by=ss_fold(x: as_u32(y),fold:)
+		if ax!=by:
+			if ss_equal_tail(a:,b:,i: u,j:,fold:): return true
+			if ss_equal_tail(a:,b:,i:,j: v,fold:): return true
+			if ss_equal_tail(a:,b:,i: u,j: v,fold:): return true
+			if u==a.len or v==b.len: return false
+			let nx=base_scalar(s: a,at: u)
+			let ny=base_scalar(s: b,at: v)
+			if ss_fold(x: as_u32(nx),fold:)!=by or ss_fold(x: as_u32(ny),fold:)!=ax: return false
+			return ss_equal_tail(a:,b:,i: as_u32(nx>>32),j: as_u32(ny>>32),fold:)
+		i=u
+		j=v
+	return true
+
+@export_abi
+pub fn ss_is_within_one_edit(a,b: Slice[u8]) -> bool:
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return false
+	return ss_edit(a:,b:,fold: false)
+
+// Byte span of the first match. All ones denotes no match.
+// Candidate lengths are separate so arbitrary UTF-8 (even NUL) is valid.
+@export_abi
+pub fn ss_suggest_closest(needle,data: Slice[u8],sizes: Slice[u32]) -> u64:
+	if base_validate(needle)!=as_u64(needle.len): return 0xffffffffffffffff
+	var fallback: u64=0xffffffffffffffff
+	var p: u32=0
+	for i in 0..<sizes.len:
+		let n=sizes[i]
+		if n>data.len-p: return 0xffffffffffffffff
+		let cand=data.tail(p).take(n)
+		if base_validate(cand)!=as_u64(n): return 0xffffffffffffffff
+		if ss_edit(a: needle,b: cand,fold: false): return sw_span(p:,n:)
+		if fallback==0xffffffffffffffff and ss_edit(a: needle,b: cand,fold: true):
+			fallback=sw_span(p:,n:)
+		p+=n
+	return fallback
+
+@export_abi
+pub fn ss_format_did_you_mean(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if s.len>dst.len or dst.len-s.len<16 or base_validate(s)!=as_u64(s.len): return 0
+	var c=sw_io()
+	let _=sw_text(edit b: dst,edit c:,t: b"did you mean '")
+	let _=sw_text(edit b: dst,edit c:,t: s)
+	let _=sw_text(edit b: dst,edit c:,t: b"'?")
+	return c.p
+
+fn ss_fields(index: u32,edit dst: Slice[u8],edit c: SwIO) -> u32:
+	if index==0: return sw_text(edit b: dst,edit c:,t: b"op|id|title|")
+	if index==1: return sw_text(edit b: dst,edit c:,t: b"op|id|kind|value|")
+	if index==2: return sw_text(edit b: dst,edit c:,t: b"op|id|cols|")
+	if index==3: return sw_text(edit b: dst,edit c:,t: b"op|table|vals|")
+	if index==4: return sw_text(edit b: dst,edit c:,t: b"op|id|expr|")
+	if index==5: return sw_text(edit b: dst,edit c:,t: b"op|id|var|from|to|max|x|y|")
+	if index==6: return sw_text(edit b: dst,edit c:,t: b"op|id|parent|kind|text|label|ref|fmt|placeholder|cell|min|max|step|columns|gap|series|mark|tex|diagramKind|nodes|edges|table|when|onPress|style|")
+	if index==7: return sw_text(edit b: dst,edit c:,t: b"op|cells|calcs|nodes|")
+	if index==8: return sw_text(edit b: dst,edit c:,t: b"op|")
+	return 0
+
+@export_abi
+pub fn ss_allowed_fields_for_op(op: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var c=sw_io()
+	let index=sw_lookup(t: SS_CANONICAL_OPS,name: op)
+	if ss_fields(index:,edit dst:,edit c:)!=0: return 0xffffffff
+	return c.p
+
+fn ss_alias(key: Slice[u8]) -> u32:
+	let names=b"onClick|onclick|click|onTap|type|tag|format|visible|if|show|title|value|"
+	let ids=b"\x17\x17\x17\x17\x03\x03\x07\x16\x16\x16\x05\x04"
+	let i=sw_lookup(t: names,name: key)
+	if i>=ids.len: return 255
+	return as_u32(ids[i])
+
+@export_abi
+pub fn ss_suggest_field(op,key: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if base_validate(key)!=as_u64(key.len): return 0
+	var fields: FixedArray[u8,192]=fixed_new()
+	let n=ss_allowed_fields_for_op(op:,edit dst: fields.as_mut_slice())
+	var alias: u32=255
+	if sw_lookup(t: SS_CANONICAL_OPS,name: op)==6: alias=ss_alias(key)
+	var p: u32=0
+	var id: u32=0
+	var best: u64=0
+	for i in 0..<n:
+		if fields[i]!=124: continue
+		let cand=fields.as_slice().tail(p).take(i-p)
+		if id==alias or (alias==255 and ss_edit(a: key,b: cand,fold: false)):
+			best=sw_span(p:,n: i-p)
+			break
+		if best==0 and ss_edit(a: key,b: cand,fold: true): best=sw_span(p:,n: i-p)
+		p=i+1
+		id+=1
+	var c=sw_io()
+	if sw_copy(edit b: dst,edit c:,src: fields.as_slice(),s: best)!=0: return 0xffffffff
+	return c.p
+
+@export_abi
+pub fn ss_widget_schema_card(edit dst: Slice[u8]) -> u32:
+	var c=sw_io()
+	let _=sw_text(edit b: dst,edit c:,t: b"X3WD JSONL (1 obj/line; end {\"op\":\"done\"}):\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"ops: ")
+	let _=sw_text(edit b: dst,edit c:,t: SS_CANONICAL_OPS.take(SS_CANONICAL_OPS.len-1))
+	let _=sw_text(edit b: dst,edit c:,t: b"\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"init: {op,id,title} | cell: {op,id,kind:number|bool|string,value}\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"table: {op,id,cols:[str]} | row: {op,table,vals:[scalar]}\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"calc: {op,id,expr} (+,-,*,/,==,!=,<,<=,>,>=,&&,||,?:,pow,min,max,abs,round,sqrt,<tbl>[i].<col>,count(<tbl>,col,op,val))\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"series: {op,id,var,from,to,max,x,y}\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"node: {op,id,parent:\"root\"|nodeId,kind,text?,label?,ref?,fmt?,placeholder?,cell?,min?,max?,step?,columns?,gap?,series?,mark?,tex?,diagramKind?:flowchart|sequence|state,nodes?:[id|{id,label?}],edges?:[[from,to]|{from,to,label?}],table?,when?,onPress?:{set?:{<cell>:expr},emit?:{action,payload?}},style?:{surface?,tone?,emphasis?,padding?,gap?,align?}}\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"patch: {op,cells?,calcs?,nodes?} (post-done)\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"kinds: ")
+	let _=sw_text(edit b: dst,edit c:,t: SW_KINDS.take(SW_KINDS.len-1))
+	let _=sw_text(edit b: dst,edit c:,t: b" (chart uses series+mark)\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"fmts: ")
+	let _=sw_text(edit b: dst,edit c:,t: SW_FMTS.take(SW_FMTS.len-1))
+	let _=sw_text(edit b: dst,edit c:,t: b"\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"marks: ")
+	let _=sw_text(edit b: dst,edit c:,t: SW_MARKS.take(SW_MARKS.len-1))
+	let _=sw_text(edit b: dst,edit c:,t: b"\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"style.surface: ")
+	let _=sw_text(edit b: dst,edit c:,t: SW_SURFACE.take(SW_SURFACE.len-1))
+	let _=sw_text(edit b: dst,edit c:,t: b"\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"style.tone: ")
+	let _=sw_text(edit b: dst,edit c:,t: SW_TONE.take(SW_TONE.len-1))
+	let _=sw_text(edit b: dst,edit c:,t: b"\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"style.emphasis: ")
+	let _=sw_text(edit b: dst,edit c:,t: SW_EMPHASIS.take(SW_EMPHASIS.len-1))
+	let _=sw_text(edit b: dst,edit c:,t: b"\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"style.padding|gap: ")
+	let _=sw_text(edit b: dst,edit c:,t: SW_SPACING.take(SW_SPACING.len-1))
+	let _=sw_text(edit b: dst,edit c:,t: b"\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"style.align: ")
+	let _=sw_text(edit b: dst,edit c:,t: SW_ALIGN.take(SW_ALIGN.len-1))
+	let _=sw_text(edit b: dst,edit c:,t: b"\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"limits: cells<=32 calcs<=64 tables<=4 series<=4 styles<=64; forbid href/src/class/d/points/component/serverAction/string style.")
+	if c.err!=0: return 0
+	return c.p

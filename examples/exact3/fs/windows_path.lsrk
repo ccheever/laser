@@ -24,7 +24,21 @@ pub fn efs_open_known(attributes,tag: u32) -> u32:
 
 pub fn efs_windows_path(s: Slice[u8],normalize: bool,edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	return gr_windows_path(s:,normalize:,edit dst:)
+	let answer=gr_windows_path(s:,normalize:,edit dst:)
+	if (answer>>32)!=1: return answer
+	// gr_windows_component groups invalid names and controls. The
+	// filesystem diagnostic distinguishes the first bad component.
+	var pos=gr_drive(s)
+	while pos<s.len:
+		let start=pos
+		while pos<s.len and not gr_sep(c: s[pos],win: true): pos+=1
+		let part=s.tail(start).take(pos-start)
+		if pos<s.len: pos+=1
+		if part.len==0: continue
+		if normalize and (gr_eq(a: part,b: b".") or gr_eq(a: part,b: b"..")): continue
+		if gr_control(part): return as_u64(6)<<32
+		if efs_validate_name(part)!=0: return answer
+	return answer
 
 // Prefix length in the spelling or gr_NONE if there are too few parts.
 pub fn efs_windows_prefix(s: Slice[u8],count: u32) -> u32:

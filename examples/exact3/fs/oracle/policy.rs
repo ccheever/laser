@@ -231,3 +231,139 @@ pub fn cases() {
         test(&format!("permit_{i}"),&format!("var buf: FixedArray[u8,64]=fixed_new()\n\treturn efs_permit(rows: {},s: {},edit tmp: buf.as_mut_slice())=={m}",bytes(&rows),bytes(path.as_bytes())));
     }
 }
+
+pub fn direct() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("input");
+    for i in [8, 9, 17, 18] {
+        let error = fs::perform(None, OPS[i], &path, None, None).unwrap_err();
+        let msg = bytes(error.to_string().as_bytes());
+        let code = status(error) + 100;
+        test(&format!("direct_{i}"),&format!("var buf: FixedArray[u8,80]=fixed_new()\n\tlet n=efs_perform_message(op: {i},parent: true,edit dst: buf.as_mut_slice())\n\treturn efs_perform(op: {i},has: false,locks: false,leaf: true,parent: true)=={code} and gr_eq(a: buf.as_slice().take(n),b: {msg})"));
+    }
+    let table = LockTable::new();
+    for i in 0..15 {
+        let FsResult::Text(id) = fs::perform(Some(&table), OPS[17], &path, None, None).unwrap()
+        else {
+            panic!()
+        };
+        test(&format!("handle_{i}"),&format!("var buf: FixedArray[u8,20]=fixed_new()\n\tlet n=efs_handle(id: {},edit dst: buf.as_mut_slice())\n\treturn gr_eq(a: buf.as_slice().take(n),b: {})",i+1,bytes(id.as_bytes())));
+        table.unlock(&id).unwrap();
+    }
+    for (i, key) in ["1234", "bad"].iter().enumerate() {
+        let text = table.unlock(key).unwrap_err();
+        test(&format!("unlockmsg_{i}"),&format!("var buf: FixedArray[u8,80]=fixed_new()\n\tlet n=efs_unlock_error(reason: {i},id: {},edit dst: buf.as_mut_slice())\n\treturn gr_eq(a: buf.as_slice().take(n),b: {})",bytes(key.as_bytes()),bytes(text.as_bytes())));
+    }
+    use DocumentErrorKind::*;
+    for (i, kind) in [
+        NotFound,
+        PermissionDenied,
+        InvalidPath,
+        Unsupported,
+        IsDirectory,
+        NotDirectory,
+        DirectoryNotEmpty,
+        AlreadyExists,
+        ResultLimit,
+        Io,
+    ]
+    .iter()
+    .enumerate()
+    {
+        let text = DocumentError::new(*kind).to_string();
+        test(&format!("displaydoc_{i}"),&format!("var buf: FixedArray[u8,48]=fixed_new()\n\tlet n=efs_document_display(kind: {i},edit dst: buf.as_mut_slice())\n\treturn gr_eq(a: buf.as_slice().take(n),b: {})",bytes(text.as_bytes())));
+    }
+    let g = GrantSet::parse("fs.read doc:/1\nfs.write doc:/1").unwrap();
+    let root = Arc::new(std::fs::File::open(dir.path()).unwrap());
+    let docs =
+        move |_: &str, _| DocumentLease::directory(root.clone(), "input".into(), Arc::new(()));
+    for i in 10..=18 {
+        let value = run_document(&g, Some(&docs), OPS[i], "doc:/1/entry", None);
+        let text = match value {
+            Ok(FsResult::Text(s)) if i == 10 => {
+                let relative = std::path::Path::new(&s)
+                    .strip_prefix(dir.path())
+                    .unwrap()
+                    .to_str()
+                    .unwrap();
+                test("located",&format!("var buf: FixedArray[u8,80]=fixed_new()\n\tlet n=efs_located(dev: 1,ino: 3,held_dev: 1,held_ino: 3,base: b\"/\",relative: b\"input\",edit dst: buf.as_mut_slice())\n\treturn gr_eq(a: buf.as_slice().take(n),b: {})",bytes(format!("/{relative}").as_bytes())));
+                22
+            }
+            Err(FsError::Io(e)) if e == "document EIO: doc:/1/entry" => 109,
+            other => panic!("{i}: {other:?}"),
+        };
+        test(&format!("doc_action_{i}"),&format!("return efs_document(op: {i},target: 1,path: b\"doc:/1/entry\",relative: b\"input\",name: b\"\")=={text}"));
+    }
+}
+
+pub fn lease_table() {
+    let g = GrantSet::parse("fs.read doc:/1\nfs.write doc:/1").unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let file = Arc::new(std::fs::File::open(dir.path()).unwrap());
+    std::fs::write(dir.path().join("chosen"), b"abc").unwrap();
+    for (i, (tag, path, relative, name, op)) in [
+        (0, "doc:/1", "entry", "", 4),
+        (0, "doc:/1", "entry", "", 7),
+        (0, "doc:/1", "entry", "", 1),
+        (2, "doc:/1/alias", "chosen", "alias", 0),
+        (2, "doc:/1/alias", "chosen", "alias", 4),
+        (2, "doc:/1/alias", "chosen", "alias", 5),
+        (2, "doc:/1/alias", "chosen", "alias", 6),
+        (2, "doc:/1/wrong", "chosen", "alias", 0),
+        (2, "doc:/1/alias/sub", "chosen", "alias", 0),
+        (1, "doc:/1/dir", "", "", 1),
+        (1, "doc:/1/dir", "", "", 6),
+        (1, "doc:/1/dir", "chosen", "", 6),
+        (1, "doc:/1/dir/file", "chosen", "", 10),
+        (1, "doc:/1/dir/file", "chosen", "", 6),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        let access = Arc::new(AtomicU32::new(0));
+        let (mode, f) = (access.clone(), file.clone());
+        let provider = move |_: &str, a: DocumentAccess| {
+            mode.store(a as u32 + 1, Ordering::SeqCst);
+            match tag {
+                0 => DocumentLease::root(relative.into(), Arc::new(())),
+                1 => DocumentLease::directory(f.clone(), relative.into(), Arc::new(())),
+                _ => DocumentLease::selected_file_named(
+                    f.clone(),
+                    relative.into(),
+                    name.into(),
+                    Arc::new(()),
+                ),
+            }
+        };
+        let answer = run_document(&g, Some(&provider), OPS[op], path, None);
+        let action = match answer {
+            Ok(FsResult::Names(names)) => {
+                assert_eq!(names, ["entry"]);
+                20
+            }
+            Ok(FsResult::Stat(st)) => {
+                assert!(st.is_directory && st.size == 0);
+                21
+            }
+            Ok(FsResult::Text(p)) => {
+                assert_eq!(std::path::Path::new(&p), dir.path().join("chosen"));
+                22
+            }
+            Ok(FsResult::Bytes(data)) => {
+                assert_eq!(data, b"abc");
+                0
+            }
+            Ok(FsResult::Done) => {
+                assert!(!dir.path().join("chosen").exists());
+                0
+            }
+            Err(FsError::PermissionDenied(_)) => 101,
+            Err(FsError::IsDirectory(_)) => 104,
+            Err(FsError::Io(e)) if e.contains("ENOTDIR") => 105,
+            Err(FsError::Io(e)) if e.contains("EEXIST") => 107,
+            other => panic!("{i}: {other:?}"),
+        };
+        test(&format!("leased_{i}"),&format!("var layout: FixedArray[u32,4]=fixed_new()\n\tvar storage: FixedArray[u8,64]=fixed_new()\n\tif not efs_lease_store(target: {tag},relative: {},name: {},edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false\n\treturn efs_provider(op: {op},copy: false)=={} and efs_lease_request(op: {op},path: {},layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)=={action}",bytes(relative.as_bytes()),bytes(name.as_bytes()),access.load(Ordering::SeqCst),bytes(path.as_bytes())));
+    }
+}

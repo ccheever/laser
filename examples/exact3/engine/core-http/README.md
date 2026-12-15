@@ -1,0 +1,66 @@
+# Core HTTP
+
+Experimental mapping at fa6a2bcc. See coverage.csv for verified scope.
+Run ./check.sh with the lane environment. Use ./check.sh bench for paired samples.
+
+| Rust | K | Ownership |
+|---|---|---|
+| Tokens (Json), new, bytes | http_cursor, http_string_poll | K owns the pending byte and observed count. Host pulls one byte per request |
+| peek, next, space, take, expect, literal | http_token, http_space, http_word, http_literal | K lookahead and consumption |
+| string, name, string_bounded | http_string, http_name, http_append, http_inline | K Unicode and bounded token storage. Caller receives chunks |
+| value, skip | http_value, http_byte, http_number, http_skip, http_skip_gate | K typed numbers, bytes and nested validation |
+| IngestionCounters (bytes, fields, old_rows, order_steps, key_operations, comparisons, fallback_entries), operations | http_operations, http_counts, http_difference | K charges work, core supplies order and index observations |
+| StreamingJsonDecoder, new | http_schema | K validates borrowed schema and derives limits |
+| ingest_body, ingest | http_rows | K controls parsing and edits. Host drives iterator and sink |
+| decode, decode_stream | http_rows, http_hold, http_resolve, http_slot, http_index, http_collect | K holds row indices and schedules publication. Caller owns sealed receipt |
+| deliver | http_turn, http_deliver | Core session owns capability, collection and transaction. K checks base before decode |
+| test-only peak_token_capacity, seed_input_sized_token | http_peak, http_seed | private test instrumentation |
+
+The example maps probe and main to http_probe. K supplies the session steps,
+field descriptor, name, body, budget and terminal status. The host owns
+the process and the external core session.
+
+Abort unpublished work on trap. Refusal stops consumption and preserves
+the source. Earlier successful sink calls are externally visible.
+
+The implementation uses http_token for the small cursor operations,
+http_room for bounded writes, http_rows for collection and http_resolve
+for moves and deletes. The counter and decoder state are loans. The
+adapter holds typed Rust buffers, iterator and callbacks. See research.md
+for the remaining work and the failed stock test. Rust scaffolding is
+276 lines of harvesting, 79 for cost inputs, 47 of benchmarking,
+732 of adapter and 79 for the example driver. The harness also uses
+254 Python lines, 310 K test helper lines and 16 JavaScript lines.
+
+## Effect boundary
+
+The host lends storage and projects typed values. http_cursor caches
+one byte or EOF, charging only a committed byte. The string and byte
+writers request more space with 6 and retry the same chunk. http_slot
+accepts one completion per order cursor request. The matcher keeps
+its pending rank until that completion. Core supplies the actual row,
+membership and logical select calls. No borrow survives a call.
+
+http_rows drains destination indices only after validation and final
+deletions. The host pairs each index with its typed payload. A failing
+external sink ends ingestion immediately. http_collect cancels the
+tentative receipt on any failure. http_turn issues collection, decode
+and apply requests inside core's capability check.
+
+The unmodified debug and release suites run first. A separate companion
+uses the private cost fixture builders for both schemas at every size,
+including inputs after the stock assertion. Compare 58 counter rows
+between stock and adapter. The original debug failure still fails the gate.
+
+## Reproduction
+
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
+RUST_TREE to the tools, caches and pinned Exact3 checkout. The lane
+environment supplies defaults. The recorded compiler pin is dc92ac9b
+unless overridden with LASER_PIN. The evidence also identifies the
+executable by SHA-256. Use ./check.sh build for standalone native64 and
+wasm32 builds without Rust sources. In the commands in evidence.json,
+CRATE is this directory and K_OUT is CARGO_TARGET_DIR/exact3-k followed
+by the package name. The scratch workspace replaces the original body
+and retains the original tests. The gate exits with failure if any
+required Rust test fails, after writing the results.

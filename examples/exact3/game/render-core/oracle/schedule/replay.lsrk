@@ -1,0 +1,228 @@
+fn rc_replay_default(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<v.len:
+		let row=v.tail(i)
+		var p=rc_scheduled_pass_color()
+		if row.read_u32_le(0)==1: p=rc_scheduled_pass_depth_only()
+		if row.read_u32_le(4)==1:
+			let ok=rc_scheduled_pass_clear(edit p:, present: row[8], depth: row[12], red: row.read_u32_le(16), green: row.read_u32_le(20), blue: row.read_u32_le(24), alpha: row.read_u32_le(28))
+			if not ok: return false
+			if not rc_scheduled_pass_reads(edit p:, first: row.read_u32_le(32), count: row.read_u32_le(36)): return false
+		if not rc_matches(p:, expected: row.tail(40)): return false
+		i+=164
+	return true
+
+fn rc_replay_tile(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<v.len:
+		let r=v.tail(i)
+		let ok=rc_validate_tile_rect(width: r.read_u32_le(0), height: r.read_u32_le(4), x: r.read_u32_le(8), y: r.read_u32_le(12), w: r.read_u32_le(16), h: r.read_u32_le(20))
+		if ok!=(r[24]!=0): return false
+		i+=28
+	return true
+
+fn rc_replay_screen(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<v.len:
+		let r=v.tail(i)
+		var words: FixedArray[u32,16]=fixed_new()
+		for j in 0..<16:
+			words[j]=0xffffffff
+		let status=rc_screen_matrix(width: r.read_u32_le(0), height: r.read_u32_le(4), scale_bits: r.read_u32_le(8), edit words: words.as_mut_slice())
+		if status!=r.read_u32_le(12): return false
+		for j in 0..<16:
+			if words[j]!=r.read_u32_le(16+j*4): return false
+		i+=80
+	return true
+
+fn rc_replay_chain(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<v.len:
+		let r=v.tail(i)
+		let mask=r.read_u32_le(0)
+		let id=r.read_u32_le(4)
+		let t=RcPassTarget(tag: r.read_u32_le(12), name: r.read_u32_le(16), width: r.read_u32_le(20), height: r.read_u32_le(24))
+		let d=RcPassTarget(tag: r.read_u32_le(28), name: r.read_u32_le(32), width: r.read_u32_le(36), height: r.read_u32_le(40))
+		var p=rc_schedule()
+		if (mask&1)!=0:
+			if not rc_scheduled_pass_named(edit p:, name: 5): return false
+		if (mask&2)!=0:
+			if not rc_scheduled_pass_camera(edit p:, matrix: 43): return false
+		if (mask&4)!=0:
+			if not rc_scheduled_pass_screen(edit p:): return false
+		if not rc_scheduled_pass_target(edit p:, target: t): return false
+		if (mask&8)!=0:
+			if not rc_scheduled_pass_color_only(edit p:): return false
+		if (mask&16)!=0:
+			if not rc_scheduled_pass_depth_from(edit p:, target: d): return false
+		if (mask&32)!=0:
+			if not rc_scheduled_pass_encoded_only(edit p:): return false
+		if (mask&64)!=0:
+			if not rc_scheduled_pass_tile(edit p:, rect: RcTile(x: id, y: 33, width: 7, height: 8)): return false
+		if (mask&128)!=0:
+			if not rc_scheduled_pass_clear_only(edit p:): return false
+		if (mask&256)!=0:
+			if not rc_scheduled_pass_effect(edit p:, ordinal: r.read_u32_le(8)): return false
+		if (mask&512)!=0:
+			if rc_scheduled_pass_step(edit p:, pipeline: id)!=r.read_u32_le(44): return false
+		if (mask&1024)!=0:
+			if not rc_scheduled_pass_effect(edit p:, ordinal: 17): return false
+		if (mask&2048)!=0:
+			let rect=RcTile(x: id, y: 33, width: 7, height: 8)
+			p=rc_fitted_pass(name: t.name, matrix: 43, width: t.width, height: t.height, tiled: (mask&64)!=0, clear: (mask&4096)!=0, rect:)
+		let index=rc_pass_camera_resolve(tag: p.camera, matrix: p.matrix, view: 41, screen: 42)
+		if index!=as_i64(r.read_u32_le(48)): return false
+		let size=rc_pass_target_extent(target: t, width: 80, height: 40)
+		if size.width!=r.read_u32_le(52) or size.height!=r.read_u32_le(56): return false
+		if rc_pass_target_color_format(tag: t.tag, encoded: 0, linear: 6)!=r.read_u32_le(60): return false
+		if not rc_matches(p:, expected: r.tail(64)): return false
+		let tag=r.read_u32_le(132)
+		let step=rc_pass_step(p.pipeline)
+		let ordinal=rc_scheduled_pass_effect_ordinal(pipeline: p.pipeline, ordinal: p.ordinal)
+		if tag==0:
+			if ordinal!=-1: return false
+		else:
+			if ordinal!=as_i64(r.read_u32_le(136)): return false
+		if tag<2:
+			if step!=-1: return false
+		else:
+			if step!=as_i64(tag)-2: return false
+		i+=188
+	return true
+
+// Invalid layouts cannot be produced by the Rust enums. Reject them without edits.
+pub fn test_rc_admission() -> bool:
+	facets no_gc, fuel
+	var p=rc_schedule()
+	let bad=RcPassTarget(tag: 4, name: 5, width: 1, height: 2)
+	if rc_scheduled_pass_target(edit p:, target: bad): return false
+	if rc_scheduled_pass_depth_from(edit p:, target: bad): return false
+	if rc_scheduled_pass_clear(edit p:, present: 2, depth: 0, red: 1, green: 2, blue: 3, alpha: 4): return false
+	if p.target!=0 or p.has_depth_from!=0 or p.clear_depth!=1 or p.red!=0: return false
+	if rc_pass_camera_resolve(tag: 3, matrix: 0, view: 0, screen: 0)!=-1: return false
+	var small: FixedArray[u32,15]=fixed_new()
+	small[0]=9
+	let status=rc_screen_matrix(width: 1, height: 1, scale_bits: 0x3f800000, edit words: small.as_mut_slice())
+	return status==1 and small[0]==9
+
+fn rc_replay_declare(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<v.len:
+		let r=v.tail(i)
+		var specs: FixedArray[u32,15]=fixed_new()
+		var declared: FixedArray[u32,13]=fixed_new()
+		for j in 0..<15:
+			specs[j]=r.read_u32_le(8+j*4)
+		for j in 0..<13:
+			declared[j]=0xffffffff
+		let status=rc_depth_targets_new(names: r.read_u32_le(0), specs: specs.as_slice().take(r.read_u32_le(4)*3), edit declared: declared.as_mut_slice())
+		if status!=r.read_u32_le(68): return false
+		for j in 0..<13:
+			if declared[j]!=r.read_u32_le(72+j*4): return false
+		i+=124
+	return true
+
+fn rc_replay_fit(v, published: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var specs: FixedArray[u32,12]=fixed_new()
+	specs[0]=32
+	specs[1]=32
+	specs[3]=64
+	specs[4]=64
+	specs[6]=64
+	specs[7]=64
+	specs[8]=1
+	specs[9]=128
+	specs[10]=128
+	specs[11]=1
+	var declared: FixedArray[u32,13]=fixed_new()
+	if rc_depth_targets_new(names: 4, specs: specs.as_slice(), edit declared: declared.as_mut_slice())!=0: return false
+	var cameras: FixedArray[u32,68]=fixed_new()
+	var tiles: FixedArray[u32,1345]=fixed_new()
+	var i: u32=0
+	while i<v.len:
+		let r=v.tail(i)
+		let n=r.read_u32_le(4)
+		var m: FixedArray[u32,16]=fixed_new()
+		for j in 0..<16:
+			m[j]=r.read_u32_le(24+j*4)
+		var status: u32=0
+		if r[0]==0:
+			status=rc_fitted_camera(declared: declared.as_slice(), n:, matrix: m.as_slice(), edit cameras: cameras.as_mut_slice())
+		else:
+			status=rc_fitted_push_tile(declared: declared.as_slice(), n:, matrix: m.as_slice(), x: r.read_u32_le(8), y: r.read_u32_le(12), width: r.read_u32_le(16), height: r.read_u32_le(20), edit tiles: tiles.as_mut_slice())
+		if status!=r.read_u32_le(88) or tiles[0]!=r.read_u32_le(92): return false
+		for j in 0..<68:
+			if cameras[j]!=r.read_u32_le(96+j*4): return false
+		if tiles[0]>0:
+			let last=(tiles[0]-1)*21+1
+			for j in 0..<21:
+				if tiles[last+j]!=r.read_u32_le(368+j*4): return false
+		i+=452
+	if published.len!=tiles[0]*84: return false
+	for j in 0..<1344:
+		if tiles[j+1]!=published.read_u32_le(j*4): return false
+	return true
+
+pub fn test_rc_short_fit_loans() -> bool:
+	facets no_gc, fuel
+	var specs: FixedArray[u32,3]=fixed_new()
+	specs[0]=32
+	specs[1]=32
+	specs[2]=1
+	var a: FixedArray[u32,13]=fixed_new()
+	a[0]=99
+	if rc_depth_targets_new(names: 1, specs: specs.as_slice(), edit declared: a.as_mut_slice().take_mut(12))!=3: return false
+	if a[0]!=99: return false
+	if rc_depth_targets_new(names: 1, specs: specs.as_slice(), edit declared: a.as_mut_slice())!=0: return false
+	var m: FixedArray[u32,16]=fixed_new()
+	var t: FixedArray[u32,22]=fixed_new()
+	t[1]=9
+	if rc_fitted_push_tile(declared: a.as_slice(), n: 0, matrix: m.as_slice(), x: 0, y: 0, width: 32, height: 32, edit tiles: t.as_mut_slice().take_mut(21))!=3: return false
+	if t[0]!=0 or t[1]!=9: return false
+	if rc_fitted_push_tile(declared: a.as_slice(), n: 0, matrix: m.as_slice(), x: 0, y: 0, width: 32, height: 32, edit tiles: t.as_mut_slice())!=0: return false
+	return t[0]==1 and t[1]==0 and t[4]==32
+
+pub fn test_rc_reject_bad_buffers() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32,13]=fixed_new()
+	var specs: FixedArray[u32,3]=fixed_new()
+	var camera: FixedArray[u32,17]=fixed_new()
+	var matrix: FixedArray[u32,16]=fixed_new()
+	var t: FixedArray[u32,22]=fixed_new()
+	a[0]=77
+	specs[0]=10
+	specs[1]=10
+	specs[2]=2
+	if rc_depth_targets_new(names: 1, specs: specs.as_slice(), edit declared: a.as_mut_slice())!=1: return false
+	if a[0]!=77: return false
+	specs[1]=0
+	specs[2]=0
+	if rc_depth_targets_new(names: 1, specs: specs.as_slice(), edit declared: a.as_mut_slice())!=1: return false
+	if a[0]!=77: return false
+	camera[0]=5
+	if rc_fitted_camera(declared: a.as_slice(), n: 0, matrix: matrix.as_slice(), edit cameras: camera.as_mut_slice())!=4: return false
+	if rc_fitted_push_tile(declared: a.as_slice(), n: 0, matrix: matrix.as_slice(), x: 0, y: 0, width: 1, height: 1, edit tiles: t.as_mut_slice())!=5: return false
+	specs[1]=10
+	if rc_depth_targets_new(names: 1, specs: specs.as_slice(), edit declared: a.as_mut_slice())!=0: return false
+	if rc_fitted_camera(declared: a.as_slice().take(12), n: 0, matrix: matrix.as_slice(), edit cameras: camera.as_mut_slice())!=3: return false
+	if rc_fitted_camera(declared: a.as_slice(), n: 0, matrix: matrix.as_slice().take(15), edit cameras: camera.as_mut_slice())!=3: return false
+	if rc_fitted_camera(declared: a.as_slice(), n: 0, matrix: matrix.as_slice(), edit cameras: camera.as_mut_slice().take_mut(16))!=3: return false
+	if rc_fitted_camera(declared: a.as_slice(), n: 1, matrix: matrix.as_slice(), edit cameras: camera.as_mut_slice())!=4: return false
+	if camera[0]!=5: return false
+	if rc_fitted_camera(declared: a.as_slice(), n: 0, matrix: matrix.as_slice(), edit cameras: camera.as_mut_slice())!=0: return false
+	if camera[0]!=1: return false
+	specs[2]=1
+	if rc_depth_targets_new(names: 1, specs: specs.as_slice(), edit declared: a.as_mut_slice())!=0: return false
+	if rc_fitted_push_tile(declared: a.as_slice(), n: 0, matrix: matrix.as_slice().take(15), x: 0, y: 0, width: 1, height: 1, edit tiles: t.as_mut_slice())!=3: return false
+	if rc_fitted_push_tile(declared: a.as_slice().take(12), n: 0, matrix: matrix.as_slice(), x: 0, y: 0, width: 1, height: 1, edit tiles: t.as_mut_slice())!=3: return false
+	if rc_fitted_push_tile(declared: a.as_slice(), n: 0, matrix: matrix.as_slice(), x: 0, y: 0, width: 1, height: 1, edit tiles: t.as_mut_slice().take_mut(0))!=3: return false
+	if rc_fitted_push_tile(declared: a.as_slice(), n: 0, matrix: matrix.as_slice(), x: 0, y: 0, width: 1, height: 1, edit tiles: t.as_mut_slice())!=0: return false
+	var p=rc_scheduled_pass_color()
+	if rc_scheduled_pass_clear(edit p:, present: 1, depth: 2, red: 1, green: 2, blue: 3, alpha: 4): return false
+	return t[0]==1 and p.clear_depth==1

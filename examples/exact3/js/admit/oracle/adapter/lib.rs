@@ -28,12 +28,12 @@ fn call(
 ) -> (AdmissionReport, Option<String>) {
     let n = src.len();
     assert!(
-        n <= 238609292,
-        "input exceeds the portable token index domain"
+        n < u32::MAX as usize,
+        "input exceeds the portable source domain"
     );
-    let mut tokens = vec![0; 18 * n + 36];
+    let mut tokens = vec![0; 18 * n.min(4096) + 36];
     let mut cooked = vec![0; n];
-    let mut dst = vec![0; 1024 + n * 2];
+    let mut dst = vec![0; 1024 + n.min(4096) * 2];
     let grants = g.clock as u32 + 2 * g.timers as u32 + 4 * g.crypto_random as u32;
     let run = if rewrite {
         k::ja_admit_and_rewrite_traps
@@ -50,6 +50,15 @@ fn call(
             &mut dst,
         )
         .unwrap();
+        if len == 3 {
+            let cap = (tokens.len() * 2).min(u32::MAX as usize);
+            assert!(
+                cap > tokens.len(),
+                "token storage exceeds the portable slice domain"
+            );
+            tokens.resize(cap, 0);
+            continue;
+        }
         if len != 4 {
             assert!(len >= 28);
             break len as usize;

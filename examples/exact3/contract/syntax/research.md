@@ -55,3 +55,278 @@ Hoisting bounds into locals cleared those failures. See the reproducer
 in the lane's BLOCKERS.md. The first 113-vector full replay checked
 only raw rows. The revised replay compares the public logical results,
 including exact UTF-8, numeric bits and diagnostics.
+
+## Lead group after the rule change
+
+[observed] The artifacts are [the ledger](coverage.csv), [the driver](check.sh)
+and [its evidence](evidence.json). On compiler dc92ac9b the import probe
+reported `public record fields require a fixed-width integer` at
+`cells: CsRange`. An integer-only CsSpan could now be declared in a
+sibling. The same consumers also use CsRow, CsToken, sums, and calls
+passing and returning records. This update removes no join or duplicate
+declaration here. Keep the frozen schema once in the joined module.
+The lane blocker report records the compiler probes and diagnostics.
+
+[observed] Group one uses no exact-motion operations. Base number and
+text are the only vendored helpers. The remaining helpers that Rust
+would supply include explicit UTF-8 suffix handling, hex and decimal
+fields, a reverse delimiter stack, string quoting, an iterative type
+printer and the table of Debug escapes. A scratch Rust program enumerates
+Unicode scalar values to derive that last table. K searches the constant
+and emits the escapes. The driver regenerates and checks the constant
+against the pinned toolchain. TypeExpr Display took 110 vectors,
+including 96 seeded vocabularies, nested wrappers, empty parameter
+lists and the legacy bare action. The checks use exact and one-byte-short
+destinations. No tree producer is required for these checks.
+
+[observed] The raw scanner uses complete rows in caller loans. Logical
+tokens, raw links, UTF-8 payloads, recovery and 20 ordered refusals
+are K state. On public failure K compacts messages and suppresses recovered
+tokens. A storage refusal publishes zero rows and restores logical credit.
+A retry can overwrite the same arrays. The type printer follows child
+IDs strictly smaller than the parent, validating each used cell range.
+Its private output can be dirty after refusal. Callers must discard it.
+These choices avoid a recursive C stack and a host allocator in K.
+Rust retains the backup arrays, test capture, collections returned to
+Rust clients, and every non-lexical consumer in integration.
+
+[observed] The capture copy adds only logging at scan and tokenize
+boundaries. Original uninstrumented Rust linked into the vector writer
+supplies public answers. The test corpus includes repeated parse and
+format passes, generated apps, CST and normalization inputs. Sorting
+and deduplicating by bytes, starting line, column and source identity
+preserves the effects of embedded source ranges. A separate raw pass
+starts at line one. The two stack tests in tests/extents.rs used
+anonymous threads with inputs of 68,117 and 535,990 bytes. Four inline
+tests start from constructed ASTs, so their file stays untouched.
+The 93 cases included by tests/it/main.rs are counted once. Logging
+cannot observe private raw indices or partially recovered token rows
+through the public Rust API. K-only tests and mixed-language CST and
+parser assertions exercise those paths. The original Rust tests were
+never edited.
+
+[observed] The focused replay has individual cases from every named
+lexer producer. It keeps short jobs practical while checking mutations.
+The full vector sweep uses a separate driver sorted by result size,
+with a fresh fixed array budget per shard and one test per bounded
+group of vectors. The largest single source needed about 151 seconds
+in an isolated three-arm trial. The suite compares every raw word,
+coordinate, public token field, numeric bit pattern, error and text byte.
+There is no hash comparison in place of exact payloads. Extra ABI
+checks cover ordered dictionaries, lookup and first-error behavior.
+
+### Failures during development
+
+- The original suffix and C-keyword probes, arena build and failed
+  Lean range proofs have their full diagnostics in the lane blocker
+  report. The initial BOM mutation survived until the raw tag was
+  checked directly.
+- A focused retry initially printed
+  ``FAIL test_cs_vector_20: pilot=Ok(0) arm1=`test_cs_vector_20 0 0` arm2=`test_cs_vector_20 0 0``
+  and `39/40 passed`. That fixture produced 278 tokens. The focused
+  buffer of 3,000 words held 272. Raised it to 4,096 words and derived
+  separate capacities from each full shard.
+- The adapter first hit `missing documentation` under the crate's
+  documentation lint. After adding docs it hit
+  `error[E0463]: can't find crate for contract_syntax` when linking
+  the integration tests. Passing the generated binding's directory as
+  a dependency search path fixed transitive resolution. The scratch
+  adapter replaces the lexer bodies and rebuilds public constants from
+  K ROM. Test code and the dependency remain stock.
+- The first expanded mutation script raised
+  `AssertionError: r.count=0\n  if first:` on its final source anchor.
+  It had encoded a literal backslash in place of the newline. Fixed
+  the anchor and reran the retained and new seeds. Every mutation
+  must fail its target test family. A compile failure is insufficient.
+
+[inferred] The ledger remains partial for lib.rs. Its public surface
+contains exports from the unported groups. In particular the unmodified
+Rust parser and tree APIs still supply those symbols. The K root code
+also lacks integration evidence for replacing the Rust const span
+constructors or printing Rust-owned trees. A span hash produces the
+coordinate words in Rust order for a caller's hasher. Private expression
+IDs do not enter that tuple. The split-unit helper expects a scanner
+UnitNumber. Outside that domain Rust can panic if the last nonletter
+is multibyte and slicing splits the scalar. K refuses this case.
+The explicit loans, portable u32 indexing and checked positions can
+also refuse where Rust would overflow or fail an allocation. None
+of the timing observations justifies a shipping replacement.
+
+## Single baseline after the rule change
+
+[observed] Ran ./check.sh bench once on the pinned lane using
+apps/forma-starter/app.contract (900 bytes, 158 tokens). The pair
+columns are microseconds per 2,000 calls. The trace build recorded
+25,070 peak requested heap bytes in 85 allocations for Rust and
+189,228 bytes in four allocations for K's driver. The K library used
+no heap of its own. The fixed error buffer and temporary values on the
+machine stack are excluded from the allocator totals. Three other
+lane-local processes were running full parity shards on this shared
+machine. The Rust control moved sharply in sample 4.
+
+```csv
+workload,sample,rust_us,k_us,repeat_rust_us
+forma-starter/lex,0,12134,23344,12139
+forma-starter/lex,1,12206,23339,12168
+forma-starter/lex,2,12197,23425,12142
+forma-starter/lex,3,12205,23403,12184
+forma-starter/lex,4,13342,34093,20153
+forma-starter/lex,5,19906,36973,19594
+forma-starter/lex,6,19886,35931,18391
+forma-starter/lex,7,19050,32472,19350
+forma-starter/lex,8,19656,34102,20263
+```
+
+[observed] The median paired K/Rust ratio was 1.91
+with range 1.70 to 2.56. The adapter's pessimistic token
+loan alone reserves 158,532 bytes. K was slower on every pair and
+the boundary used more peak heap despite fewer allocations.
+
+[inferred] Reusing document storage and charging against measured
+high-water marks could reduce backing costs in a later integration.
+These single-workload samples do not predict end-to-end parsing speed.
+
+[observed] The shared WORKAROUNDS.md arrived while the corpus ran.
+A scan of the joined module found 336 distinct declarations with
+no duplicates and no unresolved calls outside the known builtins.
+The evidence writer checks both conditions. No variable-needle eq_at,
+signed i64 slices, arena loans or f32 constants remained. The slow
+Pilot sweep agrees with entry 13 about repeated slice copies. Its
+first two shards each used arrays of 75,010 raw and 132,055 logical
+u32 words and took roughly 14 to 15 minutes each. That time is for
+the three-arm process and excludes the initial Rust harvest.
+
+## Clean check at dc92ac9b
+
+[observed] All 17,332 vectors matched under native optimization, forced
+ASan/UBSan checks and Pilot, then again through the native ABI and Wasm
+in Node. The 52 shards ran 2,439 replay batches plus 156 repetitions
+of vendored tests. Together they compared 1,641,450 raw rows, 1,174,578
+successful tokens and 4,756 diagnostics. The focused run passed 54/54
+and caught all 25 seeded changes. Lean approved 637 of 1,101 sites
+and kept 464 checks on both targets. The 36,065-byte Wasm build exports
+the scanner, lexer and unit lookup. The integration run passed 167/167
+contract-syntax and 1/1 contract-validate tests with the three lexical
+files replaced. See [the recorded counts](evidence.json) for the
+per-file test reach and non-lexical cases. None of these comparisons
+establishes parity for the independent source groups outside lex.
+
+## Joining the file groups
+
+[observed] After merging 4c2a6677 I copied text and number from base
+snapshot 002 unchanged. The older base tests remain in the focused
+suite. The native consumer generated by oracle/imports.py passed
+100/100 constructor tests on dc92ac9b. Of 123 declarations, 20 use
+boolean fields and three use nested records. The compiler refused
+those 23, a public sum, record parameters and record results crossing
+modules. Both explicit build targets require a standalone file.
+The join still has to cover the whole group graph. I kept all names
+and layouts intact. Minimal cases and output are in the lane report
+under Friction. The ordered join reads each group's sources.txt and
+checks the 93-file partition and duplicate declarations before builds.
+
+## Cursor and concrete syntax
+
+[observed] Applied the scratch capture to a private entry that returns
+the Rust grammar events without building a CST. A separate binary
+linked to unmodified Rust calls the public parse and lex APIs for
+answers. The 114 inputs include malformed and nested forms, the
+formatter fixture and 96 seeded strings. K produced 375 preorder nodes.
+All 13 three-arm checks passed, 13 mutations were rejected, the Wasm
+projection matched, and 167 syntax and one validation tests passed
+through the K lexer and CST builder. Lean certified 780 of 1,535 sites,
+leaving 755 checks. See [cursor evidence](cursor/evidence.json).
+
+[observed] The first verification of the new builder reported
+'cs_build_cst (function 151)' and 'Lean cutpoint check failed'.
+Bound the depth to an immutable local before the range and separated
+the mutable slice arguments. The revised verify and both builds passed.
+The sorted interval scratch, delimiter stack and preorder rows are
+K-managed. Rust only unpacks returned children and paths in the builder
+adapter. Rust still parses the grammar, supplies the slipped-source
+result and dispatches expressions. Private cursor tests cover rollback
+and exhausted storage. Those tests alone earn no differential claim
+for the parser files.
+
+[observed] The first spelling probe hit
+'called Result::unwrap() on an Err value: LexError { id: "syntax-bad-number"'
+on a[001]. Kept this source, used the parser's recovering tokenization
+and added the valid a[1] case. The K replay initially hit
+'LSR0002 expected binding name; found fail'. Changed the local name.
+The first line-budget mutation failed test_cs_cursor_line_cache only
+(7/8 passed). The intended digit replay had been loaning spare lines.
+It now also checks the exact required capacity, after trying one
+word less, preserving the private test and mutation.
+
+[observed] The geometry comparison originally retained a shared raw
+view while asking the next pass to write the same loan. Verification
+reported 'LSR1003 aliasing conflict on raw: cannot acquire Exclusive
+access while Shared lock ... is active'. Using the view only for the
+duration of the call freed the loan. The CST suite then passed 19/19
+checks including 117 matched edit reports. The first 114 tree inputs
+remain present. The extra three cover CR endings and duplicate lines.
+
+[observed] Clean cursor check at 9c5c0e90 passed 19/19 three-arm cases
+and rejected 28 targeted mutations. The 117 tree vectors include 378
+nodes. The 95 repair vectors cover 36 calls, 38 numeric inputs and 21
+words with three messages per word. The joined cursor module approved
+823 of 1,611 sites with 788 residual. Wasm passed all trees, paths,
+leaf streams and line counts. Integration passed 167 syntax tests and
+one dependent test. The differential evidence for cst.rs covers
+consumer behavior with grammar events and a slip result as inputs.
+No replacement of the Rust expression grammar is implied.
+
+[observed] The twenty-source join now scans for calls with the shared
+cs_ prefix before verification. At 5652c1ea there were 414 declarations
+and 97 distinct called cs_ names. In a scratch copy a deliberately
+undefined call failed with 'cursor/parser.lsrk:161: unresolved call to
+cs_absent'. A duplicate failed with 'cursor/parser.lsrk:162: CS_NONE
+already declared at shared.lsrk:2'. The guard checks names only. It
+does not validate the layout of a group's private buffers.
+
+[observed] Differential development run at 5652c1ea passed 22 checks
+and rejected 12 additional mutations. Inputs included 78 block
+transactions, 65 pairs of error streams and 99 use declarations. One
+stream contained 32 diagnostics, 30 of them retired, which must keep
+all 32 rows. An ordinary 21-row stream was truncated to 20. The
+parser's filter removes parsed errors on a refused lexical line.
+Only the public original supplies the expected ID order. Diagnostic
+input streams come from projections of the original parser before
+the merge. The block capture uses unchanged private methods in the
+scratch copy. Grouped imports await the vNext declarations producer.
+
+[observed] During a manual resume of the development check, the
+installer refused an unexpected scratch parent with
+'AssertionError' at 'assert here.is_relative_to(Path(os.environ["TMPDIR"]).resolve())'.
+A surrounding shell conditional suppressed errexit and let the next
+step start. I stopped that Cargo process, retained the output, set
+the correct scratch parent and reran from adapter installation.
+Installation now exits explicitly on failure and evidence checks the
+actual adapter sources present in the scratch workspace. The regular
+check creates its working directory under TMPDIR as before.
+
+[observed] Verified all 118 timer, naming, annotation and continuation
+inputs against the corresponding unchanged methods in scratch. The
+full cursor replay now passed 23/23 three-arm checks. The digit
+spelling follows Rust Display via snapshot 002 base_display in
+non-JSON mode. Test loans are the exact message length and one byte
+shorter. A scratch subset script initially reported
+'SyntaxError: unmatched ]' in its generated slice. I fixed the
+subset runner and kept the committed loop over all mutations.
+
+[observed] While the first combined sweep was replaying lex shards,
+the coordinator pin moved from dc92ac9b to 378c10b8. Running cmp
+against the starting pin reported 'differ: byte 1, line 1'. Discard
+the mixed cycle for evidence. The opt-in shard cache uses the starting
+pin and program bytes, so it cannot substitute a prior-pin pass for a
+fresh result. The cursor check now also snapshots and compares pins.
+
+[observed] At e1c90be60 the coordinator documented update 2, 378c10b8.
+The pin file and the compiler's LSR0102 rejection of cs_absent confirm
+the update. The lane environment K_PIN still named dc92ac9b. Use
+the coordinator pin files in preference to that fallback. No entry
+for this crate was present in SILENT-FINDINGS.md. The previous lexical
+sweep was terminated with status 143 after the pin mismatch. A
+scratch launcher then passed its cycle number through to check.sh
+and got 'usage: ./check.sh [bench]' and exit 2. Clear the launcher's
+positional arguments before running the full checks.

@@ -1,3 +1,5 @@
+from record_inputs import fixtures
+from replay import replay
 import os, platform, sys, json, subprocess, pathlib, re
 from pathlib import Path
 root = Path(os.environ["LANE_ROOT"])
@@ -5,7 +7,7 @@ s = root/"scratch"
 rust = root/"rust"
 laser = os.environ["LASER"]
 e = dict(rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-         compiler="af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+         compiler=re.search(r"Current pin: ([a-f0-9]{40})",(Path(os.environ["KPORT"])/"COMPILER.md").read_text())[1],
          host=platform.platform(), commands=[])
 def run(*args, cwd=None, reject=False):
     cmd=list(map(str,args))
@@ -20,6 +22,7 @@ def lit(x):
     return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else f'\\x{c:02x}' for c in x)+'"'
 
 def harvest(bench):
+    (s/"record_inputs.rs").write_text(fixtures(rust))
     raw=run("cargo","build","--release","--offline","--locked","--message-format=json","-p","exact-governs",cwd=rust)
     libs={}
     for row in map(json.loads,raw.splitlines()):
@@ -51,6 +54,7 @@ pub fn test_gv_cite() -> bool:
 	facets no_gc, fuel
 """
     for op,x,y in rows:
+        if op!="scan":continue
         test+=f'\tif not gv_compare(s: {lit(x.encode())}, expected: {lit(y)}): return false\n'
     return test+'\treturn true\n'
 
@@ -86,5 +90,22 @@ def main():
         result=run(laser,"test",test,"--json",reject=True)
         assert json.loads(result)["failed"]==1, result
         e["rung2"]["mutations"].append([old,new])
+    joined="\n".join(Path(x).read_text() for x in ["vendor/diag/"+n+".lsrk" for n in ("text","pool","parse","json","record")]+["cite.lsrk","pool.lsrk","record.lsrk","tree.lsrk","copied.lsrk","answer.lsrk","discover.lsrk","checks.lsrk","cli.lsrk","lib.lsrk"])
+    k=s/"all.lsrk"
+    k.write_text(joined)
+    run(laser,"build",k,"--release","--lean","--emit-abi",s/"abi","--static-lib",s/"liball.a")
+    test.write_text(joined+replay(rows))
+    v=json.loads(run(laser,"verify",k,"--lean","--json"))
+    assert v["ok"] and v["lean_certify_ok"]
+    e["rung1"]["joined"]=dict(approved=v["lean_approved_sites"],residual=v["lean_total_sites"]-v["lean_approved_sites"])
+    e["rung2"]["joined"]=json.loads(run(laser,"test",test,"--json"))
+    for row in Path("oracle/mutations.tsv").read_text().splitlines():
+        name,old,new=row.split("\t")
+        file=Path(name+".lsrk").read_text()
+        assert old in file,old
+        test.write_text(joined.replace(file,file.replace(old,new,1))+replay(rows))
+        result=run(laser,"test",test,"--json",reject=True)
+        assert json.loads(result)["failed"]>0,result
+        e["rung2"]["mutations"].append([name,old,new])
     Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
 if __name__=="__main__": main()

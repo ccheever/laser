@@ -1,5 +1,13 @@
 import re, os, subprocess, pathlib
 cases = [
+    ("r.has_fields=false","r.has_fields=true","identity"),
+    ("return r.fields^1","return r.fields","identity"),
+    ("if m.event>=65: return 65","if m.event>=65: return 0","payload_mode"),
+    ("tag: 4, released: false, event: 0","tag: 0, released: false, event: 0","payload_mode"),
+    ("live[as_u32(m.event)]=1","live[as_u32(m.event)]=0","slots"),
+    ("intensity:, sharpness:","intensity: sharpness, sharpness:","abi"),
+    ("suffix: b\" exceeds the record","suffix: b\" exceeds a record","abi"),
+    ("GhCounts(admitted: 0","GhCounts(admitted: 1","abi"),
     ("GH_MAX_RECORD_BYTES: u64=65536","GH_MAX_RECORD_BYTES: u64=65537","record_overflow"),
     ("or stage.full or","or false or","latched"),
     ("r.fields!=fields","r.fields==fields","record_once"),
@@ -12,7 +20,7 @@ cases = [
     ("r.fields=fields","r.fields=0","record_once"),
     ("age*%rate/billion","age/(billion/rate)","periods"),
     ("if i>=limit:", "if i>=limit and tag!=1:", "shared_limit"),
-    ("admitted: 0, clamped: 0", "admitted: as_u32(q[0]), clamped: 0", "waiter"),
+    ("end: 0, admitted: 0, clamped: 0", "end: 0, admitted: as_u32(q[0]), clamped: 0", "waiter"),
     ("<=stamp: break", "<stamp: break", "ties"),
     ("run.start=run.end", "run.start=0", "once"),
     ("run.error=failure", "run.error=0", "tick_failure"),
@@ -64,6 +72,10 @@ for old,new,test in cases:
 # These checks rely on entire recorded input sequences.
 vectors = pathlib.Path("vectors.lsrk").read_text()
 for old,new in [
+    ("for i in 8..<text.len:", "for i in 9..<text.len:"),
+    ("if tag==2: limit=", "if tag>=2: limit="),
+    ("depth>=0.0", "depth>0.0"),
+    ("gh_finite(v:) and v>=0.0", "v>=0.0"),
     ("pixels[4*i+2]=r","pixels[4*i+2]=0"),
     ("GH_MAX_POST_BYTES: u64=65536","GH_MAX_POST_BYTES: u64=65535"),
     ("if released: q[p+9]=1","if released: q[p+9]=0"),

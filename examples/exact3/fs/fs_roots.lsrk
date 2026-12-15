@@ -1,14 +1,10 @@
 pub fn efs_known(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if not gr_utf8(s): return 0
-	if gr_starts(s:,p: b"desktop:/"): return 1
-	if gr_starts(s:,p: b"documents:/"): return 2
-	if gr_starts(s:,p: b"downloads:/"): return 3
-	if gr_starts(s:,p: b"music:/"): return 4
-	if gr_starts(s:,p: b"pictures:/"): return 5
-	if gr_starts(s:,p: b"videos:/"): return 6
-	if gr_starts(s:,p: b"screenshots:/"): return 7
-	return 0
+	let end=gr_find(s:,c: 58)
+	if end==s.len or s.len-end<2 or s[end+1]!=47: return 0
+	return efs_role(s.take(end))
+
 
 pub fn efs_namespace(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
@@ -49,3 +45,132 @@ pub fn efs_protect(refused,role: u32,links: u64,spelt,real,prefix,actual: Slice[
 	if links>1 or gr_covers(a: prefix,b: spelt) or gr_covers(a: actual,b: real):
 		return refused|(1<<role)
 	return refused
+
+// Resolve returns the name end and a canonical relative suffix in dst.
+// Reject malformed components before invoking a host resolver.
+pub fn efs_resolve(s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if efs_known(s)==0: return as_u64(8)<<56
+	let end=gr_find(s:,c: 58)
+	let rest=s.tail(end+2)
+	if not efs_parts(s: rest,strict: false): return as_u64(6)<<56
+	let n=efs_protected_tail(s: rest,edit dst:)
+	if n==gr_NONE: return as_u64(12)<<56
+	return as_u64(n)|(as_u64(end)<<32)
+
+pub fn efs_resolver_status(known,absolute,already_open: bool) -> u32:
+	facets no_gc
+	if not known: return 7
+	if not absolute: return 8
+	if already_open: return 0
+	return 1
+
+pub fn efs_guard_disposition(refused: u32,role: Slice[u8],held: bool) -> u32:
+	facets no_gc, fuel
+	let id=efs_role(role)
+	if id!=0 and (refused&(1<<id))!=0: return 4
+	if held: return 0
+	return 1
+
+pub fn efs_role(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"desktop"): return 1
+	if gr_eq(a: s,b: b"documents"): return 2
+	if gr_eq(a: s,b: b"downloads"): return 3
+	if gr_eq(a: s,b: b"music"): return 4
+	if gr_eq(a: s,b: b"pictures"): return 5
+	if gr_eq(a: s,b: b"videos"): return 6
+	if gr_eq(a: s,b: b"screenshots"): return 7
+	return 0
+
+pub fn efs_copy_error(has_errno: bool,raw: i32,edit code: Slice[u32]) -> bool:
+	facets no_gc
+	if not has_errno or code.len==0: return false
+	code[0]=as_u32(raw)
+	return true
+
+pub fn efs_root_target(s: Slice[u8],home: bool) -> u32:
+	facets no_gc, fuel
+	if s.len>0 and s[0]==47: return 1
+	if home and efs_namespace(s)==3: return 6
+	return 0
+
+// A sorted set of (role, native path) spans with a sticky refusal bit.
+// Header [rows, used bytes], row [role start, path start, end, refused].
+// The caller lends two buffers. Duplicate inserts need no extra capacity.
+pub fn efs_guard_insert(edit rows: Slice[u32],edit text: Slice[u8],role,path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if rows.len<2 or not gr_utf8(role): return gr_NONE
+	let n=rows[0]
+	let used=rows[1]
+	if n>(rows.len-2)/4 or used>text.len: return gr_NONE
+	var pos=n
+	for i in 0..<n:
+		let at=2+i*4
+		let a=rows[at]
+		let b=rows[at+1]
+		let end=rows[at+2]
+		if a>b or b>end or end>used: return gr_NONE
+		var cmp=base_compare(a: role,b: text.take(b).tail(a))
+		if cmp==0: cmp=base_compare(a: path,b: text.take(end).tail(b))
+		if cmp==0: return at
+		if cmp<0:
+			pos=i
+			break
+	if rows.len-2-n*4<4 or role.len>text.len-used or path.len>text.len-used-role.len: return 0
+	var j=2+n*4
+	let at=2+pos*4
+	while j>at:
+		j-=1
+		rows[j+4]=rows[j]
+	let b=gr_put(edit dst: text,p: used,s: role)
+	let end=gr_put(edit dst: text,p: b,s: path)
+	rows[at]=used
+	rows[at+1]=b
+	rows[at+2]=end
+	rows[at+3]=0
+	rows[0]=n+1
+	rows[1]=end
+	return at
+
+pub fn efs_guard_check(edit rows: Slice[u32],at: u32,links: u64,spelt,real,prefix,actual: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if rows.len<2 or at<2 or at>rows.len or rows.len-at<4 or (at-2)%4!=0: return false
+	if (at-2)/4>=rows[0]: return false
+	if efs_protect(refused: 0,role: 1,links:,spelt:,real:,prefix:,actual:)!=0: rows[at+3]=1
+	return true
+
+pub fn efs_guard_lookup(rows: Slice[u32],text,role: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if rows.len<2 or rows[0]>(rows.len-2)/4 or not gr_utf8(role): return 4
+	let count=rows[0]
+	for i in 0..<count:
+		let at=2+i*4
+		if rows[at]>rows[at+1] or rows[at+1]>text.len: return 4
+		if rows[at+3]!=0 and gr_eq(a: role,b: text.take(rows[at+1]).tail(rows[at])): return 4
+	return 1
+
+// Lookup direction and identity are independent. Path bytes here are
+// native Unix names and can contain bytes outside UTF-8.
+pub fn efs_replaceable(link,prefix: Slice[u8],has: bool,dev,ino,entry_dev,entry_ino: u64) -> bool:
+	facets no_gc, fuel
+	if has and dev==entry_dev and ino==entry_ino: return true
+	return gr_covers(a: prefix,b: link)
+
+pub fn efs_guard_alias(parent,leaf: bool) -> bool:
+	facets no_gc
+	return parent and leaf
+
+pub fn efs_guard_route(has,already_open: bool,refusal: u32) -> u32:
+	facets no_gc
+	if not has: return 7
+	if refusal!=1: return 4
+	if already_open: return 0
+	return 1
+
+// Called only after efs_dispatch grants the known-folder request.
+pub fn efs_known_effect(op: u32) -> u32:
+	facets no_gc
+	if op==10: return 1
+	if op==9: return 2
+	return 3

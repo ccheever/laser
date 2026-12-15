@@ -7,11 +7,11 @@ pub fn sw_budget(sandbox: bool) -> SwBudget:
 	let b=wire_limits(id)
 	return SwBudget(bytes: b.bytes, text: b.text, alloc: b.alloc, items: as_u32(b.items), strings: b.alloc)
 
-fn sw_magic(sandbox: bool) -> u32:
+pub fn sw_magic(sandbox: bool) -> u32:
 	if sandbox: return 0x44573358
 	return 0x53523358
 
-fn sw_max_depth(sandbox: bool) -> u32:
+pub fn sw_max_depth(sandbox: bool) -> u32:
 	if sandbox: return 16
 	return 32
 

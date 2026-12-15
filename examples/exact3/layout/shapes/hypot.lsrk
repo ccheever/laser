@@ -1,0 +1,75 @@
+// In base 2^32 the low halves carry into each cross-product.
+// Split before adding the next term so no intermediate needs 65 bits.
+fn sh_high_product(a,b: u64) -> u64:
+	facets no_gc
+	let lo=a&0xffffffff
+	let hi=a>>32
+	let x=b&0xffffffff
+	let y=b>>32
+	let t=(hi*%x)+%((lo*%x)>>32)
+	let u=(lo*%y)+%(t&0xffffffff)
+	return (hi*%y)+%(t>>32)+%(u>>32)
+
+// Binary64 hypot, round to nearest with ties to even. Significands
+// include the hidden bit only for normal numbers. A subnormal has
+// the same unit as the smallest normal.
+fn sh_significand(bits: u64) -> u64:
+	facets no_gc
+	if bits<0x10000000000000: return bits
+	return (bits&0xfffffffffffff)|0x10000000000000
+
+@export_abi
+fn sh_hypot(a,b: f64) -> f64:
+	facets no_gc, fuel
+	certify no_alloc
+	let inf: u64=0x7ff0000000000000
+	var x=f64_to_bits(a)&0x7fffffffffffffff
+	var y=f64_to_bits(b)&0x7fffffffffffffff
+	if x<y:
+		let t=x
+		x=y
+		y=t
+	if x==inf or y==inf: return f64_from_bits(inf)
+	if x>inf: return f64_from_bits(0x7ff8000000000000)
+	if y==0: return f64_from_bits(x)
+	var ex=x>>52
+	var ey=y>>52
+	if ex==0: ex=1
+	if ey==0: ey=1
+	// At this separation y² adds less than half an ulp to the root.
+	if ex>=ey+28: return f64_from_bits(x)
+	let shift=(ex-ey)<<1
+	let u=sh_significand(x)<<1
+	let v=sh_significand(y)<<1
+	// Keep floor(4*(x²+y²)) in units of x's squared ulp, plus a
+	// sticky bit. Every squared midpoint in these units is integral.
+	var lo=v*%v
+	var hi=sh_high_product(a: v,b: v)
+	var sticky=false
+	if shift!=0:
+		let back=64-shift
+		sticky=(lo<<back)!=0
+		lo=(lo>>shift)|(hi<<back)
+		hi=hi>>shift
+	let sum=lo+%(u*%u)
+	hi=hi+%sh_high_product(a: u,b: u)
+	if sum<lo: hi=hi+%1
+	// At the next binade the spacing doubles. A rounded significand
+	// of 2^53 carries directly into the exponent field below.
+	var step: u64=1
+	if hi>=0x100000000000:
+		step=2
+		ex+=1
+	var low: u64=0
+	var high: u64=0x20000000000000
+	while low<high:
+		let q=(low+high)>>1
+		let mid=((q<<1)|1)*%step
+		let mh=sh_high_product(a: mid,b: mid)
+		let ml=mid*%mid
+		let up=sticky or (q&1)!=0
+		if hi>mh or (hi==mh and (sum>ml or (sum==ml and up))): low=q+1
+		else: high=q
+	let bits=((ex-1)<<52)+low
+	if bits>=inf: return f64_from_bits(inf)
+	return f64_from_bits(bits)

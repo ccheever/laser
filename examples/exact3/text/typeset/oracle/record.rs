@@ -42,7 +42,7 @@ fn law(
     let result = stock::law(lines, flow, styles, direction);
     event(0);
     blob(flow.text.as_bytes());
-    let packet = wire::pack(lines, flow, styles, direction);
+    let packet = wire::pack(lines, flow, styles, direction).unwrap();
     put(packet.len() as u32);
     for w in packet {
         put(w);
@@ -174,6 +174,25 @@ fn rest(p: &mut dyn ParagraphLines, e: Option<&Exclusions<'_>>) -> Result<Vec<Li
 fn extra() {
     let mut seed = 0x2134abcd_u32;
     let mut engine = EngineTypesetter::new(DeterministicShaper::default());
+    for (text, mode) in [("\n", WhiteSpace::Pre), ("ab\u{ad} cd", WhiteSpace::Normal)] {
+        let i = Items::plain(text);
+        let t = [TextStyle {
+            white_space: mode,
+            ..Default::default()
+        }];
+        let s = Settings {
+            width: LayoutUnit::from_raw(2048),
+            ..Default::default()
+        };
+        let mut v = lines(&mut engine, &i, &t, &s, None).unwrap();
+        let l = &mut v[0];
+        if mode == WhiteSpace::Pre {
+            l.text_ranges.push(l.text_ranges[0].clone());
+        } else {
+            l.glyphs.last_mut().unwrap().source.end = 5;
+        }
+        assert!(law(&v, &whitespace::phase_one(&i, &t), &t, s.direction).is_err());
+    }
     for trial in 0..96 {
         let mut text = String::new();
         for _ in 0..(trial % 16 + 1) {
@@ -283,7 +302,12 @@ fn extra() {
         let _ = law(&v, &whitespace::phase_one(&i, &t), &t, dir);
     }
 }
+#[path = "../audit.rs"]
+mod audit;
 fn main() {
+    audit::cases(|v, f, t| {
+        let _ = law(v, f, t, Direction::Ltr);
+    });
     cases::run();
     extra();
     LOG.with(|l|{

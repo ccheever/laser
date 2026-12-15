@@ -1,30 +1,60 @@
 # Numbered files study
 
-[observed] 2 tests pass. Both targets match 1,026 Rust frames including
-the pinned handshake and first-error traces with zero-valued errors.
-Lean approved 54/80 sites, leaving 26 checked. A named u32 shift count
-resolved a mixed-width expression in the trace encoder. The UTF-8 helper
-is copied into store/api as sa_utf8. The provider owns OS actions.
+[observed] The crate defines provider contracts. K issues a numbered request and
+checks the response. The actual provider remains external. NativeNames
+takes a completion per step. Zero is a valid opaque failure token.
+The vector records the exact call order, every name and terminal error.
+The handshake runs with both answers to the flush request. The adapter
+also sends refusal equality through K. The fault provider's tests run in
+full. A supplementary web open_law selection exercises a second dependent.
 
-Baseline 1,000 replays of 1,024 publications and retirements with varying
-failure index. Compare median elapsed ratio over nine alternating pairs
-after warmup, reporting range and peak process RSS. Both observe the
-full event stream and terminal result using in-memory doubles.
+A local u32 shift count avoided mixed integer widths in the trace writer.
+Editable parameters need the mode repeated. sfl_utf8 is shared by copy
+with store/api. No physical disk operation is implemented in this crate.
+
+## Audit rerun
+
+[Audit response](AUDIT-RESPONSE.md) lists the new failure cases and
+ownership boundaries. The timings measure the portable replay,
+including observation. They do not measure the integrated Rust adapter
+or establish performance for large stores.
+
+## Checks
+
+[observed] [Evidence](evidence.json) records 6 K tests with
+1,026 commands in the frozen Rust trace. Optimized native,
+ASan/UBSan with forced checks and Pilot agreed. The separate native
+and Wasm runs each matched 1,026 debug and
+1,026 release commands. Tests rejected 18 source mutations.
+The Rust adapter runs passed 56 tests with 4 ignored.
+These counts include dependent tests.
+
+On compiler dc92ac9b Lean approved 79/113 sites on
+each target, leaving 34 checked. The joined module includes the
+trace entry and adapter ABI. Lean does not establish output equality.
+Update 1 supports public integer record declarations. The functions
+here exchange records by value and some records have boolean fields.
+The update removes no join or duplicated type. See the LSR0203 probe
+in lane BLOCKERS.md. Shared declarations live in types.lsrk. The base
+directory at the merge had no numbered snapshot for vendoring.
+
+## One bench run
+
+1,000 replays of 1,024 publish and retire sequences with varied failures.
+Three alternating pairs follow one warmup. Each process runs the same
+release harness and checks its final digest against the other arm.
+Elapsed time excludes process startup. Peak RSS includes it. The printed
+range is the smallest and largest paired ratio on this shared arm64
+machine. Use ./check.sh bench to repeat after ./check.sh.
 
 Pair | Rust ms | K ms | Rust peak B | K peak B
 ---|---:|---:|---:|---:
-1 | 2.4418 | 8.5907 | 2293760 | 2277376
-2 | 2.4476 | 10.3707 | 2293760 | 2293760
-3 | 2.4430 | 7.6370 | 2293760 | 2293760
-4 | 3.0490 | 10.6760 | 2293760 | 2293760
-5 | 2.6229 | 7.9080 | 2293760 | 2293760
-6 | 2.4988 | 7.5205 | 2293760 | 2293760
-7 | 2.4574 | 7.7376 | 2293760 | 2293760
-8 | 2.5312 | 10.6831 | 2293760 | 2293760
-9 | 2.5987 | 7.6094 | 2293760 | 2293760
+1 | 3.2295 | 17.6132 | 2293760 | 2277376
+2 | 3.4141 | 12.9187 | 2293760 | 2277376
+3 | 5.2846 | 13.5155 | 2293760 | 2277376
 
-1024 frames per replay. K/Rust median 3.149, range 2.928 to 4.237.
+1024 frames per replay. K/Rust median 3.784, range 2.558 to 5.454.
 
-[inferred] This measures scheduling and serialization. Filesystem latency,
-physical durability and concurrent hosts are unmeasured. No replacement
-decision follows.
+[inferred] K was slower in every recorded pair. This includes command encoding
+and validation, with no device latency. No estimate of actual filesystem
+performance or power-loss behavior follows. The sample is too small for a shipping decision.

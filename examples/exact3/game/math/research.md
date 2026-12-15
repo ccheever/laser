@@ -8,13 +8,6 @@ Apple archive tool reported `ar: illegal option -- D` and
 `ar rcsD failed (exit status: 1)`. Linking the generated object works.
 No language or compiler changes are required for that choice.
 
-[inferred] Measure a varying rotation and point transform over a fixed
-seeded stream after validation. Compare native release builds on the same
-inputs with all components consumed. Alternate order, report raw wall
-times and peak RSS in separate processes, median paired change and spread.
-Keep a repeated Rust control. This isolated measurement cannot qualify
-a game for replacement.
-
 [observed] K takes the turn reduction from examples/game/turn.lsrk
 (LLP 0040.001#drift-motion) and ports the other libm 0.2.16 functions
 from the locally cached crate. No libm link for K. The first acos
@@ -63,7 +56,7 @@ test the general data crate or schema evolution.
 published the required UTF-8 validator, FNV-1a and raw floating codec.
 vendor/game-data/SNAPSHOT identifies the unmodified files. The local
 data.lsrk now owns only math-specific glue, shapes and publication.
-The compiler pin is unchanged. A nonliteral eq_at needle silently
+That merge used the starting compiler pin. A nonliteral eq_at needle silently
 became zero bytes in generated C, so shader lookup now compares each
 byte directly (lane BLOCKERS.md). Splitting indentation into a helper
 resolved `wasm32 Lean certify gate failed (30/104 sites Lean-certified)`.
@@ -91,3 +84,129 @@ test result: FAILED. 24 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;
 
 error: test failed, to rerun pass `-p exact-game-audio --test audio`
 ```
+
+## Historical results before the independent audit
+
+[observed] The compiler moved to dc92ac9bdf9c69cb80b57c2959c232341494323a.
+Its integer-only public records cannot represent the f32 fields of GMV2
+or the nested pose and cannot cross the call boundary. The import probe
+failed with `public record fields require a fixed-width integer`. The
+single definitions file and build order remain necessary. The exact
+reproducers are in the lane's BLOCKERS.md.
+
+[observed] Rust supplies answers from the pinned crate, including the
+normalization and lerp generators extracted from the tests. Rust vectors
+are little-endian bytes. The K shards carry the seed and stream offset
+or the actual input words. All 2,438 checks passed in the replay, including
+15 shared checks. All 125 checks passed in the earlier block suite,
+including those same 15. The replay covers 1,000,018 square roots,
+1,001,314 normalizations, two million mix results, 54 pair cases, 88
+additional words, three shader texts and the ramp result, plus 103,512
+packets of 168 result words each. Optimized native, ASan/UBSan with checks
+and Pilot agreed. The 83 control functions passed. Each independently
+edited function failed its corresponding test. Many edits replace an
+operation with a constant, a relatively coarse fault model. They test
+sensitivity, not equivalence over the input space.
+
+[observed] Native and wasm32 release each matched all 103,512 packets.
+The native driver also checked four schemas, 20,480 read/write windows,
+arrays, 16,384 downstream sampling cases and the joined WGSL. The
+standalone native sweep checked 4,294,967,296 square roots. Arithmetic
+NaNs compare by class. Signed zero compares by bits. The raw codec
+retains decoded payloads and re-encodes NaNs canonically. Only the square
+root sweep is exhaustive, and only on arm64 native here. No x86-64 run
+or GPU execution. Matching text cannot establish shader execution parity.
+
+[observed] Lean approved 504 of 590 sites in the library, 86 residual.
+Including the differential probe it approved 604 of 743, 139 residual.
+Both targets gave the same counts. Residuals include slice bounds,
+stride products and checked shader integer arithmetic. Runtime checks
+remain. The verifier's two Pilot counterexamples are worth keeping.
+
+```
+  FALSIFIED (confirmed bug via Pilot PBT) gm_exact_colour_channel: inputs=[Int(2), Int(16), Int(2147483647)] -> Overflow { detail: "integer overflow: -2147483391 outside Scalar(U32) [0, 4294967295]" }
+  FALSIFIED (confirmed bug via Pilot PBT) gm_exact_track_past: inputs=[Int(0), Int(1), Int(2), Int(16)] -> Overflow { detail: "integer overflow: -15 outside Scalar(U32) [0, 4294967295]" }
+```
+
+The first uses a weight greater than 256. The second uses a tick before
+the start. The track caller checks the ordering first. oracle/track.rs
+executes both cases and checks that release Rust panics and native K
+returns OverflowTrap. Preserving that refusal matters for shader arithmetic.
+
+[observed] The native test adapter ran the unmodified unit bodies, integration
+tests and doc example. Math passed 18 debug and 14 release plus the ignored
+release sweep explicitly, and exact-game-audio passed 130 debug including
+docs. Reference math passed 18 and 14 with one ignored in each profile.
+The adapter retains the Cargo manifest and therefore warns about the unused
+libm dependency. K provides the operations. A real consumer exercised
+formatting, constants, errors, arrays and geometry through Rust bindings.
+The proof covers one dependent's test suite. The other dependents have
+no such claim here.
+
+[observed] K owns translation of common shader definitions, literal
+validation and ordered text assembly. The Rust adapter matches the pinned
+ramp and sampling token trees and supplies K-generated text through
+include_str. Host code provides input tokens and writes generated source.
+The helper functions taking slices work at runtime. General invocation in
+a Rust const expression and arbitrary eager boolean lowering remain open.
+The compiler returned `[LSR0114] Error line 3:1 (53..88): invalid constant GM_SIZE. expression does not match the declared constant type`.
+The shader file remains partial. Its rung applies only to the delivered
+subset. No claim of a general Rust parser, macro expander or WGSL validator.
+
+## One baseline sample
+
+[observed] Ran `bash check.sh bench` once on Darwin arm64. The two optimized
+paths construct a rotation from a varying angle and transform a varying
+point through a pose. The pinned Rust path runs first. The K path calls
+the generated ABI. Each uses the same seeded million inputs, compiler
+barriers, a digest of every coordinate, a monotonic clock and a separate
+process. Peak RSS comes from wait4 and includes the executable and driver.
+
+```
+axis_pose_transform rust 1000000 18128500 ns 9c38d638258e60eb 2015232 bytes peak RSS
+axis_pose_transform k 1000000 25975083 ns 9c38d638258e60eb 2015232 bytes peak RSS
+```
+
+K took about 43% longer in this pair. Peak RSS matched. The wrapper cost,
+compiler choices and shared host load are all included. One observation
+cannot isolate the cause or establish a stable ratio.
+
+## Independent audit follow-up
+
+[observed] See [the response](AUDIT-RESPONSE.md) for the ten findings,
+the failing vector output, runtime ownership changes and checked refusal
+examples. The Linux audit reproduced the earlier counts after repairing
+absolute paths. The current harness takes RUST_TREE and tool paths from
+the environment and regenerates every oracle under CARGO_TARGET_DIR.
+The K-only build takes committed definitions, including track sampling.
+An isolated rebuild from the K files alone with a fresh cache confirmed
+the native and Wasm builds and byte-identical joined source.
+
+[observed] On Rust 1.100.1 with the same Laser compiler, all 6,349 replay
+tests and 128 suite tests passed on the three arms. Eighteen checks
+overlap. The additional one million scalar rows matched on all arms
+and separately on native and Wasm. The [platform table](README.md#floating-point-portability)
+records the raw returned bits for opposite zero ties and six arithmetic
+NaNs. The byte-zero decimal refusal is an observable checked arithmetic
+failure in Rust. Reproducing the failure requires skipping the check
+only for hex. The K interface returns a status with untouched storage.
+
+[observed] The two targets each retained 86 of 590 checks in the
+library. With the extra scalar probe 605 of 747 sites were certified,
+leaving 142. Both verifier examples remain out-of-domain refusals.
+The earlier two overflow cases did not distinguish an isolated wrapping
+subtraction. On the first exploratory run the edited module printed
+`M7 {"passed": 22, "overflow": 2, "streams": 5}`. The added inputs
+isolate the subtraction and product. M7 then failed the colour-channel
+check. The historical mutation totals above used a different method and
+are superseded. The original paired timing remains the only baseline.
+
+[observed] The unedited control exhausted the five Rust streams and
+passed 22 fixtures and four overflow refusals. All 97 edits were
+rejected. The integrated run passed the original math tests (18 debug,
+14 release, one explicit exhaustive release), three additional adapter
+tests in each profile and 130 audio tests including docs. The earlier
+failure of the generic Debug spelling is now guarded by the audio suite
+and the adapter's formatter test. The unmodified original Rust tests
+remain in the pinned workspace. The receipt is copied from the output
+directory only after the successful full run.

@@ -1,0 +1,87 @@
+const MusicBlockFrames: u32=1024
+const MusicHeaderBytes: u32=40
+const MusicMaxLayers: u32=4
+const MusicMaxBlocks: u32=94
+
+// An invalid source never publishes a prefix. The returned header retains
+// the offending metadata, including the total for InvalidLoop.
+@export_abi
+pub fn game_music_track(src: Slice[f32], edit dst: Slice[u8], channels, rate, bar: u32, start, end: u64) -> MusicHeader:
+	facets no_gc
+	var total: u64=0
+	if channels==1 or channels==2: total=as_u64(src.len/channels)
+	var h=game_music_meta(channels:, rate:, bar:, total:, start:, end:)
+	if channels==2 and (src.len&1)!=0: h.error=1
+	if h.error!=0: return h
+	let stride=game_music_stride(channels:)
+	let size=as_u64(h.blocks)*as_u64(stride)+40
+	if size>as_u64(dst.len):
+		h.error=7
+		return h
+	let written=game_music_header(h:, edit dst:)
+	var state: u32=0xffff
+	let blocks=h.blocks
+	for i in 0..<blocks:
+		let from=i*1024*channels
+		let to=40+i*stride
+		let data: Slice[f32]=src.tail(from)
+		let slot: MutSlice[u8]=dst.tail_mut(to)
+		state=game_music_encode(src: data, edit dst: slot, channels:, state:)
+	return h
+
+@export_abi
+pub fn game_music_block(h: MusicHeader, index: u32, size: u64) -> MusicBlock:
+	facets no_gc
+	var result=MusicBlock(offset: 0, index:, count: h.blocks, error: 8)
+	if index>=h.blocks: return result
+	result.offset=game_music_offset(index:, channels: h.channels, size:)
+	result.error=0
+	if result.offset==0: result.error=1
+	return result
+
+// Retain tags and the decoded ring across calls. A failed attempt does
+// not invalidate earlier commits. Reset the transient error on retry.
+@export_abi
+pub fn game_music_push(h: MusicHeader, q: MusicQueue, edit tags: Slice[u64], edit pcm: Slice[f32], generation: u64, block: u32, src: Slice[u8], stale_fault: bool) -> MusicQueue:
+	facets no_gc
+	var r=q
+	r.error=0
+	r.failed=0
+	let tail=game_music_tail(q:, generation:, capacity: tags.len, stale_fault:)
+	if tail==94: return r
+	if tail==95 or pcm.len<tags.len*2048:
+		r.error=7
+		return r
+	let frames=game_music_valid(total: h.total, index: block)
+	let target: MutSlice[f32]=pcm.tail_mut(tail*2048)
+	let status=game_music_decode(src:, edit dst: target, channels: h.channels, valid: frames)
+	if status!=0:
+		r.error=status
+		r.failed=block
+		return r
+	return game_music_commit(q: r, edit tags:, tail:, block:, frames:)
+
+@export_abi
+pub fn game_music_feed(h: MusicHeader, q: MusicQueue, edit tags: Slice[u64], edit pcm: Slice[f32], blob: Slice[u8]) -> MusicQueue:
+	facets no_gc
+	var r=q
+	r.error=0
+	r.failed=0
+	let capacity=tags.len
+	for step in 0..<capacity:
+		if r.used>=capacity: break
+		let next=game_music_next(q: r, tags:, start: h.start, end: h.end)
+		if next>0xffffffff:
+			r.error=8
+			return r
+		let block=as_u32(next)
+		let span=game_music_block(h:, index: block, size: as_u64(blob.len))
+		if span.error!=0:
+			r.failed=block
+			r.error=span.error
+			return r
+		let data: Slice[u8]=blob.tail(as_u32(span.offset))
+		let src: Slice[u8]=data.take(game_music_stride(channels: h.channels))
+		r=game_music_push(h:, q: r, edit tags:, edit pcm:, generation: r.generation, block:, src:, stale_fault: false)
+		if r.error!=0: return r
+	return r

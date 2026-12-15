@@ -1,0 +1,224 @@
+{
+  "crate": "exact-svg-parse",
+  "passed": false,
+  "adapter_differential": {
+    "command": "$D/adapter_check",
+    "exit": 1,
+    "bounds_passed": 14641,
+    "viewport_passed": 1936,
+    "arcs": 1000000,
+    "segment_count_differences": 289,
+    "coordinate_only_differences": 503
+  },
+  "arc_differential": {
+    "command": "$D/arcs",
+    "exit": 1,
+    "inputs": 3,
+    "segment_count_differences": 2,
+    "coordinate_only_differences": 1,
+    "failures": [
+      "FAIL arc M67 65 A11 36 297 1 1 -77 -34",
+      "FAIL arc M35 52 A46 30 297 1 1 -93 85",
+      "FAIL arc M-68 76 A25 13 351 0 0 -31 2"
+    ],
+    "rust_differences_from_linux_x86_64": 0
+  },
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "vendor_revision": "a4758abd12261ecea44c75cc27b4e4bb972ae6e3",
+  "host": {
+    "os": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "arch": "x86_64",
+    "node": "expose-builder-pixel"
+  },
+  "command": "./check.sh",
+  "wasm32_link": "passed",
+  "files": {
+    "svg-parse/build.rs": {
+      "status": "complete",
+      "rung": 3
+    },
+    "svg-parse/src/color.rs": {
+      "status": "complete",
+      "rung": 3
+    },
+    "svg-parse/src/ids.rs": {
+      "status": "complete",
+      "rung": 3
+    },
+    "svg-parse/src/lib.rs": {
+      "status": "complete",
+      "rung": 3
+    },
+    "svg-parse/src/path.rs": {
+      "status": "partial",
+      "rung": 1
+    },
+    "svg-parse/src/transform.rs": {
+      "status": "complete",
+      "rung": 3
+    },
+    "svg-parse/src/view_box.rs": {
+      "status": "complete",
+      "rung": 3
+    },
+    "svg-parse/tests/path_bounds_and_paint.rs": {
+      "status": "replayed",
+      "rung": 3
+    }
+  },
+  "rungs": {
+    "1": {
+      "commands": [
+        "bash oracle/run.sh",
+        "laser verify $D/{schema,svg}.lsrk --lean --target={native64,wasm32}",
+        "./join.sh >$D/svg.lsrk",
+        "laser build $D/{schema,svg}.lsrk --release --lean --target=native64",
+        "laser build $D/{schema,svg,replay}.lsrk --release --lean --target=wasm32"
+      ],
+      "lean_sites": {
+        "schema": {
+          "native64": {
+            "approved": 86,
+            "residual": 40,
+            "total": 126
+          },
+          "wasm32": {
+            "approved": 86,
+            "residual": 40,
+            "total": 126
+          }
+        },
+        "svg": {
+          "native64": {
+            "approved": 1091,
+            "residual": 353,
+            "total": 1444
+          },
+          "wasm32": {
+            "approved": 1091,
+            "residual": 353,
+            "total": 1444
+          }
+        }
+      },
+      "wasm_bytes": {
+        "schema": 10179,
+        "svg": 142427
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo test --offline --locked --release -p exact-svg-parse",
+        "bash oracle/reference.sh",
+        "bash oracle/run.sh",
+        "laser test $D/schema_test.lsrk --target=native64",
+        "laser test $D/replay.lsrk --target=native64",
+        "$D/constants",
+        "node oracle/generate.mjs",
+        "cmp generated.lsrk $D/generated.lsrk",
+        "node oracle/wasm.mjs 168",
+        "$D/schema <generated.rs>",
+        "$D/check",
+        "python3 oracle/mutate.py"
+      ],
+      "stock_tests": 5,
+      "rust_test_text_inputs": 35,
+      "rust_vectors": 166,
+      "schema_vectors": 1,
+      "k_only_tests": 2,
+      "three_arm_passed": 169,
+      "wasm_replay_passed": 168,
+      "wasm_schema_generations": 1,
+      "wasm_schema_refusals": 2,
+      "native_schema_refusals": 2,
+      "adapter_constants": 3,
+      "vector_sha256": {
+        "vectors": "0f4eb081e4cb90a7d12b96d885bdd66adaefbcb5ec0fd53a26b82135f7f7950d",
+        "schema_vector": "39862c99cd01d6a7c6c46b2505e63e2b36649c142e0ef14a12cf4605a6804811"
+      },
+      "native_differential": [
+        "620 variants and 44 roles match Rust generation on native64",
+        "780 path, geometry and marker cases",
+        "1053 transform lists and 10 lengths",
+        "523 view boxes x 7 mappings",
+        "2277 paint, colour, srgb and comma cases",
+        "256 nodes, 65536 props, 65537 style bits and 44 roles",
+        "4104 hex and 4096 pack cases"
+      ],
+      "mutations_refused": 57,
+      "mutation_labels": [
+        "schema",
+        "schema",
+        "hex",
+        "srgb",
+        "paint",
+        "role",
+        "comma",
+        "url",
+        "id",
+        "tag",
+        "view",
+        "map",
+        "invert",
+        "rotate",
+        "scale",
+        "compose",
+        "css",
+        "points",
+        "polyline",
+        "close",
+        "arc",
+        "quad",
+        "reflect",
+        "markers",
+        "whole",
+        "bounds",
+        "length",
+        "transformed",
+        "capacity",
+        "utf8",
+        "pack",
+        "length_unit",
+        "identity",
+        "affine",
+        "style",
+        "element",
+        "skew",
+        "finite",
+        "authored",
+        "extrema",
+        "exponent",
+        "last_coordinate",
+        "determinant",
+        "nbsp",
+        "single_quote",
+        "four_pieces",
+        "curve_depth",
+        "first_nan",
+        "bounds_zero",
+        "meet_zero",
+        "slice_zero",
+        "list_limit",
+        "relative_v",
+        "after_close",
+        "initial_move",
+        "rad_factor",
+        "fifth_number"
+      ]
+    },
+    "3": {
+      "commands": [
+        "bash oracle/integrate.sh",
+        "python3 oracle/adapter/overlay.py",
+        "cargo test --locked --offline --release --no-fail-fast -p exact-svg-parse -p exact-kernel-style"
+      ],
+      "passed": {
+        "exact-svg-parse": 5,
+        "exact-kernel-style": 153
+      },
+      "failed": 0,
+      "ignored": 0
+    }
+  }
+}

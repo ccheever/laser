@@ -1,0 +1,266 @@
+# Contract types in K
+
+Experimental port at Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+The [plan](PLAN.md) assigns the 62 source files and five Rust test
+files. The [coverage table](coverage.csv) tracks behavior separately
+from this interface. Line counts use the brief's convention, counting
+the empty line after the final newline. The table totals 26,723 lines.
+Only implemented rows backed by evidence count. Keep shipping Rust.
+
+## Public API contract
+
+Each row gives the K name reserved for the Rust item and the owner of
+the result or mutation. The six public modules are namespaces for the
+rows below. Root re-exports use the same K function. Public fields of
+the records below keep their names in [shared.lsrk](shared.lsrk).
+Enum tags follow Rust declaration order with payloads as documented
+there, except URL refusal status reserves zero for admission. Scalar
+IDs are local to a generation. A query returning a row borrows its
+owner through the last use. Cloning a published descriptor keeps its
+generation live. Default starts empty, structural equality compares
+contents and Debug is diagnostic only. The driver owns release of the
+check generation. The syntax owner keeps file and expansion alive.
+See the plan for storage, rollback and release rules.
+
+| Rust type, public fields or variants | K projection | Owner |
+|---|---|---|
+| Ty (Enum, Id, TaggedEnum, Number, String, Bool, Unit, Option, List, BoundedList, Record, Action, Unknown) | CtTy | check type and edge arenas |
+| TypeError (id, message, span) | CtTypeError | diagnostic result |
+| Shapes (routes, route_slot, route_components, route_param_kinds, route_query_kinds, route_tabs, map, tagged_enums, declared, fns, static_data, style_attr, strings, actions, shadows, depths, ambiguous, sounds, effects, refused) | CtShapes | declarations and observation tables |
+| Ref (Slot, Derive, Resource, Mutation, Action, Prop, Param, Item, Index, Bound, Local) | CtRef | copied from binding |
+| StatusRef (Resource, Mutation, Collection, Write) | CtStatusRef | copied index or span ID |
+| Scope | CtScope | branch |
+| ComponentTypes (name, props, slots, derives, resources, mutations, actions, sources) | CtComponentTypes | component pass then checked result |
+| Checked (file, types, expanded) | CtChecked | check publication with syntax hold |
+| Types (shapes, components) | CtTypes | checked result |
+| holes::HoleInfo / HoleInfo (context, expected, in_scope, candidates) | CtHoleInfo | sink then hole map |
+| routes::PathPart (Text, Segment, Query) | CtPathPart | route result with syntax hold |
+| strings::Strings (base, tables) | CtStrings | string table publication |
+| url::UrlSink (Href, ImageSrc, MediaSrc, SvgHref) | CtUrlSink | caller |
+| url::UrlRefusal (ForbiddenScheme, DisallowedDataUrl, SchemeRelative, UndeclaredScheme, ControlCharacter) | CtUrlRefusal | result with copied text |
+| MAX_REFUSALS | CT_MAX_REFUSALS (20) | constant |
+| MAX_TYPE_DEPTH | CT_MAX_TYPE_DEPTH (64) | constant |
+| HANDLERS | CT_HANDLERS | event roster |
+| records::COMPILER_RECORDS | CT_COMPILER_RECORDS | records roster |
+| placeholder::EMPTY | CT_EMPTY | literal |
+| url::RASTER_DATA_IMAGE_PREFIXES | ct_raster_data_image_prefix | URL literals |
+| url::RASTER_DATA_IMAGE_PATTERN | CT_RASTER_DATA_IMAGE_PATTERN | URL literal |
+
+| Rust function or method | K counterpart | Owner |
+|---|---|---|
+| Ty::fmt | ct_ty_fmt | diagnostic text |
+| TypeError::fmt | ct_type_error_fmt | diagnostic text |
+| ComponentTypes::surface_arguments | ct_component_types_surface_arguments | component |
+| HoleInfo::format_message | ct_hole_info_format_message | hole result |
+| HoleInfo::from_message | ct_hole_info_from_message | hole result |
+| Scope::component | ct_scope_component | branch |
+| Scope::enter_action | ct_scope_enter_action | branch |
+| Scope::in_action | ct_scope_in_action | branch |
+| Scope::leave_action | ct_scope_leave_action | branch |
+| Scope::lookup | ct_scope_lookup | branch |
+| Scope::page_args | ct_scope_page_args | branch |
+| Scope::page_next | ct_scope_page_next | branch |
+| Scope::pop | ct_scope_pop | branch |
+| Scope::push | ct_scope_push | branch |
+| Scope::push_each | ct_scope_push_each | branch |
+| Scope::push_each_of | ct_scope_push_each_of | branch |
+| Scope::push_let | ct_scope_push_let | branch |
+| Scope::push_none | ct_scope_push_none | branch |
+| Scope::push_region | ct_scope_push_region | branch |
+| Scope::push_some_of | ct_scope_push_some_of | branch |
+| Scope::push_write_id | ct_scope_push_write_id | branch |
+| Scope::region_depth | ct_scope_region_depth | branch |
+| Scope::status_ref | ct_scope_status_ref | branch |
+| Scope::suggest | ct_scope_suggest | branch |
+| Scope::write_id | ct_scope_write_id | branch |
+| Shapes::bounded | ct_shapes_bounded | shape store |
+| Shapes::depth | ct_shapes_depth | shape store |
+| Shapes::enum_record_fields | ct_shapes_enum_record_fields | shape store |
+| Shapes::enum_variant_offset | ct_shapes_enum_variant_offset | shape store |
+| Shapes::field | ct_shapes_field | shape store |
+| Shapes::member | ct_shapes_member | shape store |
+| Shapes::named_origin_add | ct_shapes_named_origin_add | shape store |
+| Shapes::page_cursor | ct_shapes_page_cursor | shape store |
+| Shapes::prints_id_to_string | ct_shapes_prints_id_to_string | shape store |
+| Shapes::reads_length_field | ct_shapes_reads_length_field | shape store |
+| Shapes::record_update_shape | ct_shapes_record_update_shape | shape store |
+| Shapes::resolve | ct_shapes_resolve | shape store |
+| Shapes::resolve_value | ct_shapes_resolve_value | shape store |
+| Shapes::tracks_list_maxima | ct_shapes_tracks_list_maxima | shape store |
+| Shapes::write_id_site | ct_shapes_write_id_site | shape store |
+| Strings::base_table | ct_strings_base_table | string table |
+| Ty::concatenated | ct_ty_concatenated | type store |
+| Ty::contains_enum | ct_ty_contains_enum | type store |
+| Ty::contains_list_maximum | ct_ty_contains_list_maximum | type store |
+| Ty::flattened | ct_ty_flattened | type store |
+| Ty::from_roster | ct_ty_from_roster | type store |
+| Ty::is_complete | ct_ty_is_complete | type store |
+| Ty::is_string | ct_ty_is_string | type store |
+| Ty::list_maximum | ct_ty_list_maximum | type store |
+| Ty::matches_roster | ct_ty_matches_roster | type store |
+| Ty::unify | ct_ty_unify | type store |
+| Types::component_scope | ct_types_component_scope | branch |
+| activity_option_type | ct_activity_option_type | inference result |
+| ascribe | ct_ascribe | inference result |
+| check | ct_check | check result |
+| check_all | ct_check_all | check result |
+| check_all_expanded | ct_check_all_expanded | check result |
+| check_all_for_verification | ct_check_all_for_verification | check result |
+| check_all_with_holes | ct_check_all_with_holes | check result |
+| check_declarations | ct_check_declarations | check result |
+| collection_count_error | ct_collection_count_error | inference result |
+| event_record | ct_event_record | event roster or output |
+| handler_accepts | ct_handler_accepts | event roster or output |
+| handler_arity | ct_handler_arity | event roster or output |
+| handler_arity_message | ct_handler_arity_message | event roster or output |
+| handler_parameters | ct_handler_parameters | event roster or output |
+| handler_payload | ct_handler_payload | event roster or output |
+| handler_signature | ct_handler_signature | event roster or output |
+| infer | ct_infer | inference result |
+| infer_recording_ternaries | ct_infer_recording_ternaries | inference result |
+| is_handler | ct_is_handler | event roster or output |
+| page_status | ct_page_status | inference result |
+| placeholder::materialize | ct_placeholder_materialize | value result |
+| placeholder::zero | ct_placeholder_zero | value result |
+| records::base | ct_records_base | shape store |
+| records::is_record_call | ct_records_is_record_call | shape store |
+| routes::check_table | ct_routes_check_table | route result |
+| routes::expand_path | ct_routes_expand_path | route result |
+| routes::is_external_pages_call | ct_routes_is_external_pages_call | route result |
+| routes::needs_routes | ct_routes_needs_routes | route result |
+| routes::query_calls | ct_routes_query_calls | route result |
+| routes::table | ct_routes_table | route result |
+| strings::is_text_call | ct_strings_is_text_call | query |
+| url::admit_url_scheme | ct_admit_url_scheme | caller output |
+| url::allowed_schemes | ct_allowed_schemes | caller output |
+| url::allowed_schemes_pattern | ct_allowed_schemes_pattern | caller output |
+| url::normalize_http_origin / normalize_http_origin | ct_normalize_http_origin | caller output |
+| url::runtime_safe_href_js | ct_runtime_safe_href_js | caller output |
+
+## Lead group
+
+See [GROUPS.tsv](GROUPS.tsv) for the current 13 writers and
+[LEAD-NOTES.md](LEAD-NOTES.md) for integration status. The lead now
+includes records. The [evidence](evidence.json) covers src/url.rs,
+src/frame.rs, src/frames.rs, src/sink.rs, src/surface_arguments.rs and src/literals.rs.
+Unported paths continue in Rust.
+The [research notes](research.md) include limits and measurements.
+
+### URLs
+
+Stage shared.lsrk and vendor/base/text.lsrk as siblings of lead/url.lsrk.
+The caller lends raw UTF-8, concatenated custom schemes and their
+exclusive u32 ends including empty entries. K validates the ranges and
+text. K owns policy, comparisons, order, raster constants, browser helper
+text, normalization, diagnostics and the output cursor. Return the status
+in the high word of a u64 and the committed byte count in the low word.
+For admission the tags are in shared.lsrk. For origin, 1 carries a
+diagnostic. Status 6 rejects malformed input and 7 a short loan. Neither
+changes the destination. The list writer joins schemes with commas,
+which never occur inside a valid scheme. The caller retains the returned
+prefix and releases its loans. Discard the output on a trap.
+
+### Frames
+
+Stage lead/frame.lsrk and lead/frames.lsrk beside the same schema and
+text provider. K decides storage size, row layout, lookup and insertion.
+The branch lends a private u32 buffer of ct_frame_space(count) words.
+Zero means too large. Preserve the old words and supply enough room
+for count + 1 before pushing. The first five words are the CtFrame
+projection. Each binding consumes four words in CtBinding field order.
+Capacity rounds up to a power of two, at least one. Two index words per
+reserved binding follow the binding area. Entries are positions plus
+one and zero is empty. No address in the loan survives the call.
+
+ct_frame_new validates region, reference tags and keys before writing.
+The four ct_scope_push functions construct one frame for the caller
+to publish. Use an empty text slice for canonical interned name IDs.
+For byte keys lend an append-only UTF-8 store where each ID points
+to a little-endian u32 length followed by that many bytes. Use this
+same mode and store for the lifetime of the frame. ID 0xffffffff is
+reserved. The scope owns type and text lifetimes.
+
+Call ct_frame_prepare at the first lookup under exclusive access.
+A frame below 16 names scans from the front. A larger frame builds a
+first-position index. ct_frame_push_name appends and maintains any
+built index. Mutators return 0 on success, 2 for insufficient storage
+and 3 for invalid arguments. Retry short storage with the old contents.
+Treat initialized words as opaque. Copy before editing a shared frame.
+The branch retains the last publication on refusal, discards private
+work on a trap and releases the loan after the final reader.
+
+ct_frame_find returns a zero-based position, all ones for absence or
+all ones minus one for invalid input. ct_shapes_member uses a catalog
+frame whose type words point into concatenated field frames. It returns
+a u64 with position high and type ID low, using the same two sentinels
+at 64 bits. Both operations borrow their inputs.
+
+### Diagnostics and surface arguments
+
+ct_sink_push takes an editable u32 loan beginning with a row count,
+a UTF-8 pool and a ten-word candidate. Each row contains ID offset
+and length, message offset and length, a CtSpan and the payload ID.
+K controls admission, duplicate suppression, order and the count.
+ct_sink_keep and ct_sink_keep_unit also accept successful results.
+The driver retains payloads. In the overlay it packs current errors
+before each operation because other passes mutate the list directly.
+
+Surface words start with row count and used bytes, initially zero.
+Each eight-word row contains instance, the four span coordinates,
+a payload ID and the offset and length of its structural type bytes.
+ct_sink_surface_arguments inserts into key order or records permanent
+disagreement. K compares canonical type vectors by bytes. The Rust
+overlay supplies a length-delimited encoding and retains the typed
+objects for borrowed lookup. The driver publishes the completed loans
+to the component and releases them with the generation. Mutators return
+2 on short storage and 3 for malformed transport. The lookup returns
+all ones on a miss or disagreement and all ones minus one on misuse.
+
+### Literal arguments
+
+K reads borrowed argument forms and float bits. The return word holds
+the diagnostic discriminant above the rendered byte count. The caller
+lends a byte range and retains the source spans. The edit distance row
+is an independent u32 loan. Both number and fields come from base 003.
+
+### Rust boundary
+
+The scratch overlay preserves all tests and replaces the covered bodies.
+Rust keeps URL enum declarations and materializes only the original
+constants from K at build time. Runtime calls cross the generated ABI.
+The unported Scope still holds Arc references and the unported Shapes
+owns declarations. Direct name reads and retyping use the Rust payload
+vector. The adapter lends K a parallel word buffer with type IDs into
+that vector. It serializes index preparation with a mutex. For member
+selection it projects the declarations into a K catalog for each call.
+The scratch driver substitutes the empty surface owner's constructor
+at the existing capture site. The K entry points also work without
+that bridge or any Rust source.
+
+## Running the experiment
+
+Source lane-env.sh in the lane. For an independent checkout set LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE to
+the pinned tools, writable scratch paths and pinned Exact3 root.
+LASER_PIN can label an alternate compiler when no compiler-pin file
+is available. Use Python 3, Node, the pinned Rust toolchain, the
+offline Cargo cache and LLVM ar. Run the script from any directory.
+
+| Command | Work |
+|---|---|
+| `./check.sh` | Regenerate and compare the Rust vectors, run all three K arms, reject mutations, verify with Lean, run Wasm and test the scratch overlay. Rewrite evidence.json only on success. |
+| `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
+| `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches and check_all. |
+
+All modes print the scratch work directory first. Paths in evidence use
+$WORK for this directory. Sources, generated bindings, compiled objects
+and the shadow Cargo workspace stay separate from the Rust reference.
+
+| Scaffolding excluded from coverage | Lines |
+|---|---:|
+| Rust harvesters | 771 |
+| Rust adapter including 17 lines for constant extraction | 645 |
+| Rust benchmarks and allocator meter | 401 |
+| Python runners | 729 |
+| K replay helpers and private state tests | 346 |
+| Shell entry and Node Wasm runner | 15 + 11 |

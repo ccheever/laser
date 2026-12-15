@@ -23,5 +23,5 @@ fn main() {
             k::ja_passed_after_trap_rewrite(r.findings.len() as u32).unwrap()
         );
     }
-    println!("4 reports matched both predicates");
+    println!("{} reports matched both predicates", cases.len());
 }

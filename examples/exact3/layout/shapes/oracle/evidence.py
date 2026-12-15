@@ -8,11 +8,7 @@ import platform
 import re
 
 d = Path(os.environ["TMPDIR"])
-root = Path(os.environ["LANE_ROOT"])
-pins = Path(os.environ["KPORT"])
-assert os.environ["SHAPE_PIN"] == (pins / "compiler-pin").read_text().strip()
-assert os.environ["EXACT_PIN"] == (pins / "exact3-pin").read_text().strip()
-
+root = Path(os.environ["RUST_TREE"])
 
 def read(name):
     return (d / name).read_text()
@@ -38,9 +34,9 @@ def lean(module, target):
 rows = list(csv.DictReader(Path("coverage.csv").open()))
 assert len(rows) == 4 and len({r["rust_path"] for r in rows}) == 4
 for row in rows:
-    path = root / "rust" / row["rust_path"]
-    assert len(path.read_bytes().split(b"\n")) == int(row["rust_lines"])
-    assert row["status"] == "complete" and 1 <= int(row["rung"]) <= 3
+    path = root / row["rust_path"]
+    assert path.read_bytes().count(b"\n") == int(row["rust_lines"])
+    assert row["status"] == ("replayed" if row["kind"] == "test" else "complete") and 1 <= int(row["rung"]) <= 3
     assert all(Path(k).is_file() for k in row["k_paths"].split())
 
 targets = ["native64", "wasm32"]
@@ -48,24 +44,30 @@ modules = ["library", "shapes"]
 commands = [f"laser verify $TMPDIR/{m}.lsrk --target={t} --lean --json"
             for t in targets for m in modules]
 commands.append("laser build $TMPDIR/library.lsrk --target=native64 --release --lean --emit-abi $TMPDIR/native --json")
-assert json.loads(read("build-library.json"))["ok"]
-first = {"commands": commands, "builds": 1, "verifications": 4,
-         "lean": {t: {m: lean(m, t) for m in modules} for t in targets}}
+builds = [json.loads(read("build-library.json"))]
+assert all(b["ok"] for b in builds)
+verified = {t: {m: lean(m, t) for m in modules} for t in targets}
+first = {"commands": commands, "builds": len(builds),
+         "verifications": sum(map(len, verified.values())),
+         "lean": verified}
 
 batches = json.loads(read("vectors.json"))
 cases = sum(b["count"] for b in batches)
 vectors = (d / "cases.jsonl").read_bytes()
-assert cases == len(vectors.splitlines()) == 44457
+assert cases == len(vectors.splitlines()) == 44467
+if platform.system() == "Darwin" and platform.machine() == "arm64":
+    assert vectors.splitlines()[48:54] == Path("oracle/polygons.jsonl").read_bytes().splitlines()
 fixtures = {name: int(n) for name, n in re.findall(r"^fixture (\w+) (\d+)$", read("harvest.log"), re.M)}
 assert len(fixtures) == 7 and sum(fixtures.values()) == 32
 tests = json.loads(read("tests.json"))
-assert tests["ok"] and tests["passed"] == 9 and tests["failed"] == 0
+assert tests["ok"] and tests["passed"] == read("shapes.lsrk").count("fn test_sh_") and tests["failed"] == 0
 mutations = re.findall(r"^rejected (.+)$", read("mutations.log"), re.M)
-assert len(mutations) == 41 and "41 of 41 rejected []" in read("mutations.log")
+assert len(mutations) >= 72 and f"{len(mutations)} of {len(mutations)} rejected []" in read("mutations.log")
 reference = cargo("reference")
 assert reference["passed"] == 7 and not reference["ignored"]
 second = {
     "commands": [
+        "python3 oracle/hypot_check.py", "$TMPDIR/release/compare pyth",
         "python3 oracle/reference.py", "bash oracle/harvest.sh", "python3 oracle/vectors.py",
         "laser test $TMPDIR/vectors.lsrk --target=native64 --json",
         "laser test $TMPDIR/shapes.lsrk --target=native64 --json",
@@ -78,6 +80,13 @@ second = {
     "edges_per_arm": cases * 2, "standalone_tests": tests["passed"],
     "mutations_rejected": len(mutations), "mutations": mutations, "replay": {},
 }
+hypot = re.search(r"(\d+) agreed, (\d+) disagreed, (\d+) general pairs", read("hypot.log"))
+assert hypot and read("hypot.log").count("stream verified") == 2
+assert int(hypot[1])+int(hypot[2]) == 3000042 and int(hypot[3]) == 100000
+second["hypot"] = dict(zip(["agree", "disagree", "general"], map(int,hypot.groups())))
+targeted = re.search(r"targeted (\d+) bands, (\d+) edges", read("pyth.log"))
+assert targeted and int(targeted[1]) == 3000000 and int(targeted[2]) == 6000000
+second["additional_native_release"] = {"bands": int(targeted[1]), "edges": int(targeted[2])}
 for mode in ["release", "forced"]:
     flag = " --force-all-checks" if mode == "forced" else ""
     base = f"$TMPDIR/{mode}"
@@ -88,11 +97,13 @@ for mode in ["release", "forced"]:
                                f"cmp {base}/replay.jsonl $TMPDIR/cases.jsonl",
                                f"node oracle/replay.mjs {base}/shapes.wasm $TMPDIR/cases.jsonl"])
     native = re.search(r"(\d+) bands, (\d+) edges, (\d+) capacity refusals", read(mode + "/native.log"))
-    wasm = re.search(r"Wasm passed (\d+) tests, (\d+) bands, (\d+) edges", read(mode + "/wasm.log"))
-    assert native and wasm and list(map(int, wasm.groups())) == [9, cases, 2 * cases]
+    wasm = re.search(r"Wasm passed (\d+) tests, (\d+) bands, (\d+) edges, (\d+) retries", read(mode + "/wasm.log"))
+    assert native and wasm and list(map(int, wasm.groups()[:3])) == [tests["passed"], cases, 2 * cases]
     assert list(map(int, native.groups()[:2])) == [cases, 2 * cases]
+    assert int(wasm[4]) == int(native[3]) > 0
     second["replay"][mode] = {"bands_per_target": cases, "edges_per_target": cases * 2,
-                              "native_retries": int(native[3]), "wasm_tests": int(wasm[1])}
+                              "native_retries": int(native[3]), "wasm_tests": int(wasm[1]),
+                              "wasm_retries": int(wasm[4])}
 
 third = {"commands": ["bash oracle/adapter/run.sh"]}
 for package in ["exact-layout-shapes", "exact-layout-block"]:
@@ -107,7 +118,7 @@ evidence = {
     "library_sha256": hashlib.sha256((d / "library.lsrk").read_bytes()).hexdigest(),
     "unit_snapshot": Path("vendor/unit/SNAPSHOT").read_text().strip(),
     "command": "./check.sh", "rungs": {"1": first, "2": second, "3": third},
-    "repository": {"command": "npm run check", "groups_passed": 4},
+    "repository": {"command": "npm run check", "groups_passed": len(re.findall("^Checking ", read("gate.log"), re.M))},
     "files": {row["rust_path"]: int(row["rung"]) for row in rows},
 }
 Path("evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")

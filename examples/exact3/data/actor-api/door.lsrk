@@ -1,0 +1,343 @@
+// Relocatable region. Header holds bump, hash table, slots, streams,
+// cursor head/count, handle head/count, free frames, handle tail.
+// Only offsets survive a grow. Return 99 asks for a larger loan before
+// any user callback. Empty hash slot is zero, no stream id is reserved.
+fn actor_ptr(m: Slice[u64], p: u32) -> u32:
+	return as_u32(m[p])
+
+fn actor_slot(m: Slice[u64], id: u64) -> u32:
+	facets no_gc, fuel
+	let mask=actor_ptr(m:, p: 2)-1
+	let start=actor_ptr(m:, p: 1)
+	let mixed=(id^(id>>33))*%0xff51afd7ed558ccd
+	var j=as_u32((mixed^(mixed>>33))&as_u64(mask))
+	for i in 0..<mask+1:
+		let p=actor_ptr(m:, p: start+j)
+		if p==0 or m[p]==id: return start+j
+		j=(j+1)&mask
+	return 0
+
+fn actor_grow(edit m: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let old=actor_ptr(m:, p: 1)
+	let n=actor_ptr(m:, p: 2)
+	let at=actor_ptr(m:, p: 0)
+	if n>(m.len-at)/2: return false
+	let count=n*2
+	for i in 0..<count:
+		m[at+i]=0
+	m[0]=as_u64(at+count)
+	m[1]=as_u64(at)
+	m[2]=as_u64(count)
+	for i in 0..<n:
+		let p=actor_ptr(m:, p: old+i)
+		if p!=0:
+			let slot=actor_slot(m:, id: m[p])
+			m[slot]=as_u64(p)
+	return true
+
+// Stream: id, grant, correlation, epoch, shape, life, fenced, history,
+// seq, items, bytes, head, tail, queued, queued bytes, committed.
+fn actor_grant(edit m: Slice[u64], p: u32, q: Slice[u64]) -> u32:
+	m[p]=q[1]
+	m[p+1]=q[8]
+	m[p+2]=q[9]
+	m[p+3]=q[10]
+	m[p+4]=q[12]
+	m[p+6]=0
+	m[p+8]=0
+	m[p+9]=q[13]
+	m[p+10]=q[14]
+	return 0
+
+fn actor_fence(edit m: Slice[u64], p: u32) -> bool:
+	if m[p+6]!=0: return true
+	let h=actor_ptr(m:, p: 0)
+	if m.len-h<3: return false
+	m[h]=m[p+7]
+	m[h+1]=m[p+1]
+	m[h+2]=m[p+2]
+	m[p+7]=as_u64(h)
+	m[p+6]=1
+	m[0]+=3
+	return true
+
+fn actor_clear(edit m: Slice[u64], p: u32) -> u32:
+	if m[p+11]!=0:
+		let tail=actor_ptr(m:, p: p+12)
+		m[tail]=m[8]
+		m[8]=m[p+11]
+		m[p+11]=0
+		m[p+12]=0
+		m[p+13]=0
+		m[p+14]=0
+	return 0
+
+fn actor_equal(a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+fn actor_cursor(m: Slice[u64], key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var c=actor_ptr(m:, p: 4)
+	while c!=0:
+		if m[c+1]==as_u64(key.len):
+			var same=true
+			for i in 0..<key.len:
+				if m[c+3+i]!=as_u64(key[i]):
+					same=false
+					break
+			if same: return c
+		c=actor_ptr(m:, p: c)
+	return 0
+
+// Frame: link, capacity, cursor, sequence, payload length, payload.
+// The grant cannot change while any frame is held.
+fn actor_hold(edit m: Slice[u64], p,c: u32, seq: u64, payload: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var link: u32=8
+	var f=actor_ptr(m:, p: link)
+	while f!=0 and m[f+1]<as_u64(payload.len):
+		link=f
+		f=actor_ptr(m:, p: link)
+	if f==0:
+		f=actor_ptr(m:, p: 0)
+		m[0]+=as_u64(payload.len)+5
+		m[f+1]=as_u64(payload.len)
+	else:
+		m[link]=m[f]
+	m[f]=0
+	m[f+2]=as_u64(c)
+	m[f+3]=seq
+	m[f+4]=as_u64(payload.len)
+	for i in 0..<payload.len:
+		m[f+5+i]=as_u64(payload[i])
+	if m[p+11]==0:
+		m[p+11]=as_u64(f)
+	else:
+		let last=actor_ptr(m:, p: p+12)
+		m[last]=as_u64(f)
+	m[p+12]=as_u64(f)
+	m[p+13]+=1
+	m[p+14]=wire_add(a: m[p+14], b: m[c+1]+m[f+4])
+	return 3
+
+fn actor_admit(edit m: Slice[u64], edit q: Slice[u64], key,payload: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let seq=q[13]
+	let bytes=as_u64(key.len)+as_u64(payload.len)
+	if q[15]==0:
+		if q[11]!=2: return 11
+		if q[4]!=0: return 12
+		if not wire_valid(s: key, start: 0, n: key.len): return 98
+		if as_u64(key.len)>q[5]: return 23
+		if as_u64(payload.len)>q[6]: return 24
+		if q[10]!=q[2]: return 17
+		let slot=actor_slot(m:, id: q[1])
+		let p=actor_ptr(m:, p: slot)
+		if p==0 or m[p+1]!=q[8] or m[p+2]!=q[9] or m[p+3]!=q[2]:
+			q[16]=q[8]
+			return 13
+		q[16]=m[p+4]
+		if q[12]!=m[p+4]: return 18
+		if m[p+6]!=0 or m[p+5]>=3: return 4
+		if seq<=m[p+8]: return 2
+		q[16]=m[p+8]+1
+		if seq!=q[16]: return 19
+		q[16]=bytes
+		q[17]=m[p+9]
+		q[18]=m[p+10]
+		if m[p+9]==0 or bytes>m[p+10]: return 20
+		let c=actor_cursor(m:, key:)
+		q[16]=m[5]+1
+		if c==0 and m[5]>=q[7]: return 25
+		var need: u64=0
+		if c==0: need=as_u64(key.len)+3
+		if m[p+5]==2: need+=as_u64(payload.len)+5
+		if need>as_u64(m.len)-m[0]: return 99
+		q[20]=as_u64(p)
+		q[21]=as_u64(c)
+		return 40
+	let p=actor_ptr(m: q, p: 20)
+	if q[15]==1 and m[p+5]!=2:
+		if m[p+13]!=0: return 36
+		return 41
+	var c=actor_ptr(m: q, p: 21)
+	if c==0:
+		c=actor_ptr(m:, p: 0)
+		m[0]+=as_u64(key.len)+3
+		m[c]=m[4]
+		m[c+1]=as_u64(key.len)
+		for i in 0..<key.len:
+			m[c+3+i]=as_u64(key[i])
+		m[4]=as_u64(c)
+		m[5]+=1
+	m[c+2]=seq
+	m[p+9]-=1
+	m[p+10]-=bytes
+	m[p+8]=seq
+	if m[p+5]==2: return actor_hold(edit m:, p:, c:, seq:, payload:)
+	m[p+15]+=1
+	q[16]=1
+	return 1
+
+fn actor_resume(edit m: Slice[u64], edit q: Slice[u64], p: u32) -> u32:
+	let f=actor_ptr(m:, p: p+11)
+	if q[15]==2:
+		m[p+5]=2
+		q[16]=m[p+13]
+		return 0
+	if q[15]==1:
+		let c=actor_ptr(m:, p: f+2)
+		m[p+14]-=m[c+1]+m[f+4]
+		m[p+11]=m[f]
+		m[p+13]-=1
+		m[p+15]+=1
+		m[f]=m[8]
+		m[8]=as_u64(f)
+	if m[p+11]==0:
+		m[p+12]=0
+		m[p+5]=q[13]
+		q[16]=0
+		return 0
+	let front=actor_ptr(m:, p: p+11)
+	let key=actor_ptr(m:, p: front+2)
+	q[16]=m[p+13]
+	q[8]=m[p+1]
+	q[9]=m[p+2]
+	q[12]=m[p+4]
+	q[17]=m[front+3]
+	q[18]=as_u64(key+3)
+	q[19]=m[key+1]
+	q[20]=as_u64(front+5)
+	q[21]=m[front+4]
+	return 42
+
+fn actor_reset(edit m: Slice[u64], edit q: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let retiring=q[0]==8
+	let fence=q[2]==18446744073709551615
+	if retiring:
+		q[4]=1
+		q[16]=m[6]
+		q[17]=m[7]
+		m[6]=0
+		m[7]=0
+		m[9]=0
+	else:
+		m[4]=0
+		m[5]=0
+		if not fence: q[2]+=1
+	let n=actor_ptr(m:, p: 2)
+	let start=actor_ptr(m:, p: 1)
+	for i in 0..<n:
+		let p=actor_ptr(m:, p: start+i)
+		if p!=0 and (retiring or fence or m[p+3]!=q[2]):
+			let cleared=actor_clear(edit m:, p:)
+			if not retiring and fence: m[p+6]=1
+	return 0
+
+// q[0..8) is operation, stream and public configuration. q[8..16)
+// carries the grant or envelope and callback phase. q[16..22) is reply.
+// Callback continuations are private, linear and synchronous. On failure
+// the caller discards q except for an explicit negative resume completion.
+pub fn actor_door(edit m: Slice[u64], edit q: Slice[u64], account,key,payload: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if m.len<24 or q.len<22: return 99
+	let op=q[0]
+	if op==0:
+		for i in 0..<24:
+			m[i]=0
+		m[0]=24
+		m[1]=16
+		m[2]=8
+		q[7]=ACTOR_DEFAULT
+		return 0
+	if op==6: return actor_admit(edit m:, edit q:, key:, payload:)
+	if op==7 or op==8: return actor_reset(edit m:, edit q:)
+	if op==10:
+		q[16]=m[7]
+		return 0
+	if op==9:
+		if q[4]!=0: return 12
+		let h=actor_ptr(m:, p: 0)
+		if m.len-h<2: return 99
+		m[0]+=2
+		m[h]=0
+		m[h+1]=q[1]
+		if m[6]==0:
+			m[6]=as_u64(h)
+		else:
+			let tail=actor_ptr(m:, p: 9)
+			m[tail]=as_u64(h)
+		m[9]=as_u64(h)
+		m[7]+=1
+		return 0
+	let life=q[13]
+	let delivering=life==0 or life==1
+	if op==5 and not delivering: return 35
+	if op<=2 or op==4:
+		if q[4]!=0: return 12
+	if op==1 or op==4:
+		if op==4 and q[19]!=q[1]: return 32
+		if not wire_valid(s: account, start: 0, n: account.len) or not wire_valid(s: key, start: 0, n: key.len): return 98
+		if not actor_equal(a: account, b: key): return 15
+		if q[11]!=q[3]: return 16
+		if q[10]!=q[2]: return 17
+	let slot=actor_slot(m:, id: q[1])
+	let p=actor_ptr(m:, p: slot)
+	if op==1:
+		if p!=0: return 14
+		if m[3]*2>=m[2]:
+			if not actor_grow(edit m:): return 99
+		let start=actor_ptr(m:, p: 0)
+		if m.len-start<16: return 99
+		for i in 0..<16:
+			m[start+i]=0
+		m[0]+=16
+		m[3]+=1
+		let index=actor_slot(m:, id: q[1])
+		m[index]=as_u64(start)
+		return actor_grant(edit m:, p: start, q:)
+	if p==0:
+		q[16]=q[1]
+		return 13
+	if op==11:
+		q[16]=m[p+15]
+		q[17]=m[p+13]
+		q[18]=m[p+8]
+		q[19]=m[p+9]
+		q[20]=m[p+10]
+		return 0
+	if op!=4: q[10]=m[p+3]
+	if op==2:
+		if q[10]!=q[2]: return 17
+		m[p+9]=wire_add(a: m[p+9], b: q[13])
+		m[p+10]=wire_add(a: m[p+10], b: q[14])
+		return 0
+	if m[p+5]==4 and (op!=3 or life!=4): return 30
+	if op==4:
+		if m[p+13]!=0: return 33
+		if m[p+1]==q[8] or m[p+2]==q[9]: return 34
+		var h=actor_ptr(m:, p: p+7)
+		while h!=0:
+			if m[h+1]==q[8] or m[h+2]==q[9]: return 34
+			h=actor_ptr(m:, p: h)
+		if not actor_fence(edit m:, p:): return 99
+		return actor_grant(edit m:, p:, q:)
+	if op==3 and life>=3:
+		if not actor_fence(edit m:, p:): return 99
+		m[p+5]=life
+		return actor_clear(edit m:, p:)
+	if delivering:
+		if q[4]!=0 or q[10]!=q[2]:
+			let cleared=actor_clear(edit m:, p:)
+			if q[4]!=0: return 12
+			return 17
+		if op==5: return actor_resume(edit m:, edit q:, p:)
+		if m[p+13]!=0: return 31
+	m[p+5]=life
+	return 0

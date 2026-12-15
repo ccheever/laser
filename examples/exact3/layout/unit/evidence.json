@@ -1,0 +1,246 @@
+{
+  "crate": "exact-layout-unit",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": {
+    "os": "Darwin",
+    "release": "27.0.0",
+    "arch": "arm64",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+    "node": "v26.9.0"
+  },
+  "command": "bash check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser build --release --lean --target=native64 (oracle/check.sh, oracle/build_audit.sh)",
+        "laser verify $module.lsrk --lean --target=native64 (lib, check, audit)",
+        "laser verify wasm.lsrk --lean --target=wasm32"
+      ],
+      "sites": {
+        "lib": {
+          "approved": 160,
+          "total": 176,
+          "residual": 16
+        },
+        "check": {
+          "approved": 423,
+          "total": 458,
+          "residual": 35
+        },
+        "audit": {
+          "approved": 449,
+          "total": 635,
+          "residual": 186
+        },
+        "wasm": {
+          "approved": 442,
+          "total": 462,
+          "residual": 20
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo test --offline --locked --release -p exact-layout-unit (default and --cfg exact_core_no_std)",
+        "bash oracle/harvest.sh",
+        "bash oracle/check.sh",
+        "python3 oracle/audit_vectors.py",
+        "laser test audit_tests.lsrk --target=native64 --json",
+        "python3 oracle/audit.py",
+        "python3 oracle/mutations.py"
+      ],
+      "stock": {
+        "passed": 18,
+        "failed": 0,
+        "ignored": 3
+      },
+      "stock_exact_core_no_std": {
+        "passed": 18,
+        "failed": 0,
+        "ignored": 3
+      },
+      "rust_vectors": {
+        "calls": 274260,
+        "distinct": 141840,
+        "blocks": 70,
+        "seed": 1
+      },
+      "sha256": {
+        "arithmetic.bin": "405793c3018486d70689fc318611e2ea362dc12a00c2550b04019f39ab83a727",
+        "edges.bin": "c009ab9875eb319a8d772ab8bcb52d43a19ec8f3dbd1be7432b4b7b8b887242c",
+        "seed.txt": "94431731d5d6f20b9668095e651000a803c5ba08d2287c70e6a4394e8c767af0",
+        "audit.bin": "6db923e6acb0111a21ea62fce73e3313383b46f99f856394691897da239e8f69"
+      },
+      "laser_test": {
+        "tests": {
+          "passed": 20,
+          "failed": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ]
+        },
+        "replayed": {
+          "passed": 72,
+          "failed": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ]
+        },
+        "audit_tests": {
+          "passed": 80,
+          "failed": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ]
+        }
+      },
+      "native_differential": [
+        "8003 vector cases x 2 rules x 2 APIs matched, including dirty output retry",
+        "50000 scalar cases, 120 rounding boundaries and 11 conversion rows matched"
+      ],
+      "allocation_refusals": "3 allocation failures released storage, preserved output and allowed retry",
+      "utf8_package_probes": 29,
+      "mutants_refused": 66,
+      "mutations": [
+        "m01 positive threshold",
+        "m02 negative threshold",
+        "m15 product width",
+        "m16 discarded bits",
+        "m17 scaled high word",
+        "m18 equality at container",
+        "m19 lower guard",
+        "m22 exact capacity",
+        "m23 zero scale",
+        "m27 scaled sign",
+        "m29 exact sign bit",
+        "m30 span underflow",
+        "m32 stale violation",
+        "m34 upper factor weight",
+        "m36 maximum bound",
+        "signed order",
+        "value equality",
+        "key order",
+        "default tag",
+        "debug fields",
+        "fit tolerance",
+        "unit constructor",
+        "unit access",
+        "position",
+        "sum",
+        "pixels",
+        "percent",
+        "add",
+        "sub",
+        "saturation",
+        "wide subtraction",
+        "nan",
+        "clamping",
+        "floor",
+        "ceil",
+        "nearest tie",
+        "zero denominator",
+        "wide quotient",
+        "device ties",
+        "edge composition",
+        "conversion text",
+        "available",
+        "factor clamp",
+        "distribution order",
+        "flex minimum",
+        "scaled shrink",
+        "partial factor",
+        "freeze",
+        "short destination",
+        "seeded example",
+        "alias closure",
+        "test filtering",
+        "gate",
+        "type boundary",
+        "operation",
+        "table",
+        "a1 surrogate",
+        "a2 scalar maximum",
+        "a3 overlong three",
+        "a4 lead maximum",
+        "a6 site order",
+        "a7 class bound",
+        "a8 truncated scalar",
+        "counts",
+        "verdict",
+        "report"
+      ],
+      "scope": "Arithmetic and example vectors. The audit suite includes the ignored verdicts, site order and 30 UTF-8 vectors. Raw workspace dumps run natively."
+    },
+    "3": {
+      "commands": [
+        "bash oracle/adapter/run.sh",
+        "cargo test --offline --locked --release -p $package"
+      ],
+      "adapter": "oracle/adapter",
+      "packages": {
+        "exact-layout-unit": {
+          "passed": 18,
+          "failed": 0,
+          "ignored": 3
+        },
+        "exact-layout-shapes": {
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        "exact-layout": {
+          "passed": 111,
+          "failed": 0,
+          "ignored": 1
+        }
+      },
+      "passed": 136,
+      "scope": "Default unmodified tests. The source scanner still inspects the pinned Rust files."
+    }
+  },
+  "wasm": {
+    "command": "bash oracle/wasm.sh",
+    "tests": 20,
+    "boundary_checks": 20,
+    "tested_lengths": [
+      0,
+      1,
+      4095,
+      4096,
+      4097
+    ],
+    "refusal": true,
+    "row_limit": 4096,
+    "bytes": 22931
+  },
+  "ignored_audit": {
+    "commands": [
+      "bash oracle/workspace.sh",
+      "bash oracle/dumps.sh",
+      "python3 oracle/audit.py"
+    ],
+    "stock_exit": 101,
+    "stock": "2 passed, 1 failed",
+    "name": "floats_enter_only_where_the_table_says",
+    "passed": false,
+    "parity": true,
+    "site_lines": 1777,
+    "class_lines": 7,
+    "refusals": [
+      "layout/api/src/incremental.rs: \"txn_set_text_style\" = \"call 1, field 1\" is read and \"\" is listed; remove the float or restate the item",
+      "layout/api/src/leaf.rs: \"answer_complex\" = \"local 3, call 17, field 1\" is read and \"local 3, call 14, field 1\" is listed; remove the float or restate the item",
+      "layout/api/src/style/undo.rs: \"set_text_style_local\" = \"call 1, field 1\" is read and the file is not listed; hold the length as a LayoutUnit and convert by a named conversion, or add the file with its class and reason",
+      "layout/api/src/style.rs: \"CalcTable\" is listed and no float is read there; delete it",
+      "text/android: a crate is scanned or named in [outside], and each name is a crate"
+    ],
+    "matched_lines": 1789
+  }
+}

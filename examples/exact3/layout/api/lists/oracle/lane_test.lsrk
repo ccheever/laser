@@ -1,0 +1,112 @@
+fn la_lists_lane_trace(data: Slice[u8]) -> u32:
+	facets fuel
+	var mem: FixedArray[u64, 1300]=fixed_new()
+	var a=la_lane_item_list_with_capacity(edit a: mem.as_mut_slice(), cap: 65)
+	var b=la_lane_item_list_with_capacity(edit a: mem.as_mut_slice(), cap: 0)
+	let n=data.len/44
+	for i in 0..<n:
+		let at=i*44
+		let op=data.read_u32_le(at)
+		let index=data.read_u32_le(at+4)
+		let seed=data.read_u32_le(at+8)
+		let item=LaLaneItemRecord(start_lane: seed&65535, span: seed>>16, stack_start: as_i32(seed), outer_stack: as_i32(~seed))
+		if op==0:
+			if not la_lane_item_list_push(edit a: mem.as_mut_slice(), edit list: a, item:): return i+1
+		if op==1:
+			b=la_lane_item_list_clone(edit a: mem.as_mut_slice(), list: a)
+		if op==2:
+			if not la_lane_item_list_set(edit a: mem.as_mut_slice(), list: a, index:, item:): return i+1
+		if op==3:
+			if not la_lane_item_list_truncate(edit a: mem.as_mut_slice(), edit list: a, count: index): return i+1
+		var list=a
+		if op==4: list=b
+		if la_lane_item_list_len(list)!=data.read_u32_le(at+12): return i+1
+		if la_lane_item_list_is_empty(list)!=(data.read_u32_le(at+16)!=0): return i+1
+		let got=la_lane_item_list_get(a: mem.as_slice(), list:, index: data.read_u32_le(at+20))
+		if got.ok!=(data.read_u32_le(at+24)!=0): return i+1
+		if got.value.start_lane!=data.read_u32_le(at+28) or got.value.span!=data.read_u32_le(at+32): return i+1
+		if as_u32(got.value.stack_start)!=data.read_u32_le(at+36) or as_u32(got.value.outer_stack)!=data.read_u32_le(at+40): return i+1
+	let _=la_lane_item_list_drop(edit a: mem.as_mut_slice(), edit list: a)
+	let _=la_lane_item_list_drop(edit a: mem.as_mut_slice(), edit list: b)
+	if mem[0]!=2 or mem[1]!=0: return n+1
+	return 0
+
+pub fn test_la_lists_lane_refused() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 150]=fixed_new()
+	let v=LaLaneItemRecord(start_lane: 0, span: 65535, stack_start: 2, outer_stack: -1)
+	var list=la_lane_item_list_with_capacity(edit a: a.as_mut_slice(), cap: 1)
+	if not la_lane_item_list_push(edit a: a.as_mut_slice(), edit list:, item: v): return false
+	var large=v
+	large.span=65536
+	if la_lane_item_list_set(edit a: a.as_mut_slice(), list:, index: 0, item: large): return false
+	large=v
+	large.start_lane=65536
+	if la_lane_item_list_set(edit a: a.as_mut_slice(), list:, index: 0, item: large): return false
+	let other=la_lane_item_list_clone(edit a: a.as_mut_slice(), list:)
+	if not la_lane_item_list_set(edit a: a.as_mut_slice(), list:, index: 0, item: v): return false
+	if la_lane_item_list_push(edit a: a.as_mut_slice(), edit list:, item: v): return false
+	if la_lane_item_list_set(edit a: a.as_mut_slice(), list:, index: 1, item: v): return false
+	var bad=v
+	bad.span=65536
+	if la_lane_item_list_set(edit a: a.as_mut_slice(), list:, index: 0, item: bad): return false
+	return list.count==1 and a[list.directory+1]==a[other.directory+1]
+
+pub fn test_la_lists_snapshot() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 160]=fixed_new()
+	var row: FixedArray[u64, 40]=fixed_new()
+	row[0]=42
+	row[1]=7
+	row[2]=0xffffffffffffffff
+	row[7]=0xfffffffffffffff0
+	row[30]=4294967331
+	row[35]=32
+	row[36]=9
+	row[37]=4294967335
+	row[38]=3
+	row[39]=99
+	let key=LaNodeKey(index: 10, generation: 1)
+	let other=LaNodeKey(index: 10, generation: 2)
+	let slot=la_fragment_arena_set_lanes_record(edit a: a.as_mut_slice(), node: key, row: row.as_slice())
+	if slot==0 or slot==LA_LISTS_NONE: return false
+	if not la_lanes_retain(edit a: a.as_mut_slice(), slot:): return false
+	if la_fragment_arena_lanes_record(a: a.as_slice(), node: other)!=0: return false
+	let chk=la_lane_checkpoint(a: a.as_slice(), slot:, index: 0)
+	if chk.item_idx!=32 or chk.cursor!=9 or chk.running_pos.start!=39 or chk.has_item!=3: return false
+	row[0]=13
+	let p=la_fragment_arena_set_lanes_record(edit a: a.as_mut_slice(), node: key, row: row.as_slice())
+	let q=la_fragment_arena_set_lanes_record(edit a: a.as_mut_slice(), node: other, row: row.as_slice())
+	if p==q or p==slot: return false
+	let v=la_lanes_record(a: a.as_slice(), slot:)
+	if v.fragment!=42 or v.space!=7 or v.tolerance!=-16 or v.run_serial!=0xffffffffffffffff: return false
+	if la_fragment_arena_set_lanes_record(edit a: a.as_mut_slice(), node: key, row: row.as_slice())!=LA_LISTS_NONE: return false
+	if la_fragment_arena_lanes_record(a: a.as_slice(), node: key)!=p: return false
+	let _=la_lanes_release(edit a: a.as_mut_slice(), slot:)
+	row[37]=4294967336
+	if la_fragment_arena_set_lanes_record(edit a: a.as_mut_slice(), node: key, row: row.as_slice())!=LA_LISTS_NONE: return false
+	var gone: FixedArray[u64, 1]=fixed_new()
+	gone[0]=la_lanes_key(key)
+	let _=la_fragment_arena_evict_lanes_records(edit a: a.as_mut_slice(), gone: gone.as_slice())
+	if la_fragment_arena_lanes_record(a: a.as_slice(), node: key)!=0: return false
+	if not la_lanes_pop_one(edit a: a.as_mut_slice()): return false
+	return not la_lanes_pop_one(edit a: a.as_mut_slice()) and a[0]==3
+
+pub fn test_la_lists_lane_snapshot_items() -> bool:
+	facets fuel
+	var row: FixedArray[u64, 185]=fixed_new()
+	var mem: FixedArray[u64, 200]=fixed_new()
+	var items=la_lane_item_list_with_capacity(edit a: row.as_mut_slice().tail_mut(35), cap: 1)
+	let v=LaLaneItemRecord(start_lane: 65535, span: 2, stack_start: -2, outer_stack: 67)
+	if not la_lane_item_list_push(edit a: row.as_mut_slice().tail_mut(35), edit list: items, item: v): return false
+	let key=LaNodeKey(index: 4, generation: 1)
+	row[32]=(as_u64(150)<<32)|as_u64(35)
+	row[33]=as_u64(items.directory)
+	row[34]=as_u64(items.count)
+	let p=la_fragment_arena_set_lanes_record(edit a: mem.as_mut_slice(), node: key, row: row.as_slice())
+	if p==LA_LISTS_NONE: return false
+	if not la_lane_item_list_truncate(edit a: row.as_mut_slice().tail_mut(35), edit list: items, count: 0): return false
+	let got=la_lanes_snapshot_item(a: mem.as_slice(), slot: p, index: 0)
+	if not got.ok or got.value.start_lane!=65535 or got.value.stack_start!=-2 or got.value.outer_stack!=67: return false
+	let empty=la_fragment_arena_set_lanes_record(edit a: mem.as_mut_slice(), node: key, row: row.as_slice().take(0))
+	return empty==0 and mem[0]==3

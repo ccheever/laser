@@ -3,7 +3,7 @@ source oracle/env.sh
 unset EXACT_BLESS
 export VECTORS="$s/vectors" CARGO_MANIFEST_DIR="$LANE_ROOT/rust/$(basename "$PWD")"
 : > "$VECTORS"
-cp oracle/capture.rs "$s"
+cp oracle/capture.rs oracle/paths.rs "$s"
 python3 oracle/harvest.py "$s"
 crate=exact_$(basename "$PWD" | tr - _)
 lib="$CARGO_TARGET_DIR/release"

@@ -1,0 +1,63 @@
+// Tags follow Record declaration order. An accepted delivery only spends
+// one entry when it moves the checkpoint. Repeats never displace it.
+@export_abi
+pub fn se_journal(tag, verdict: u32, moved, admitted, keep: bool) -> bool:
+	if not keep or not admitted: return false
+	if tag==13: return moved and ea_delivered(verdict)
+	return (tag>=3 and tag<=8) or tag==20 or tag==21
+
+const SE_NONE: u64=0xffffffffffffffff
+
+// State slots are journal length, first secure input, applied, presented,
+// and candidate serial. K returns a transfer request for opaque payloads.
+// 1 appends, 2 releases the entire prefix and 4 asks for presentation.
+@export_abi
+pub fn se_finish(edit state: Slice[u64], tag, verdict, disposition: u32, moved, opened, ok: bool) -> u32:
+	if state.len!=5 or tag>26 or disposition>2: return 8
+	if not ok or tag==26: return 0
+	if tag==25:
+		state[0]=0
+		state[1]=SE_NONE
+		return 6
+	if disposition==2 and state[1]==SE_NONE: state[1]=state[0]
+	if not se_journal(tag:, verdict:, moved:, admitted: opened, keep: disposition==0): return 4
+	if state[0]>=4294967295: return 8
+	state[0]+=1
+	return 5
+
+@export_abi
+pub fn se_disposition(tag, disposition: u32, failed: bool) -> u32:
+	if tag==5 and failed and disposition!=2: return 1
+	return disposition
+
+// A failed acknowledgement leaves applied visible and presented unchanged.
+// 1 take, 2 apply, 3 acknowledge, 0 stop.
+@export_abi
+pub fn se_present(edit state: Slice[u64], step: u32, revision: u64, ok: bool) -> u32:
+	if state.len!=5 or not ok: return 0
+	if step==0: return 1
+	if step==1: return 2
+	if step==2:
+		state[2]=revision
+		return 3
+	if step==3:
+		state[3]=revision
+		return 1
+	if step==4:
+		state[2]=0
+		state[3]=0
+	return 0
+
+@export_abi
+pub fn se_replay(tag, expected, actual: u32, after: bool) -> u32:
+	if after:
+		if expected!=99 and expected!=actual: return 4
+		return 3
+	if tag==21: return 0
+	if tag==13: return 2
+	return 1
+
+// Generation is intentionally absent. Replay uses a newly minted capability.
+@export_abi
+pub fn se_live(ticket, session, owner, other_ticket, other_session, other_owner: u64, same_kind: bool) -> bool:
+	return ticket==other_ticket and session==other_session and owner==other_owner and same_kind

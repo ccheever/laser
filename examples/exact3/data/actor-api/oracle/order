@@ -1,1 +1,6 @@
+vendor/wire/utf8.lsrk
+vendor/wire/budget.lsrk
 strict.lsrk
+door.lsrk
+predicate.lsrk
+errors.lsrk

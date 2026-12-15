@@ -3,6 +3,9 @@ mod k {
 }
 use exact_piece_table as reference;
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("bench") {
+        return bench();
+    }
     scan();
     tables();
     revisions();
@@ -229,4 +232,34 @@ fn revisions() {
     compare(&huge, small, "", "");
     compare(small, &huge, "", "");
     println!("602 revisions matched failures, checked limits and 4816 owners");
+}
+fn bench() {
+    let src = include_str!(concat!(
+        env!("LANE_ROOT"),
+        "/rust/piece-table/src/source.rs"
+    ));
+    let work = |k_first: bool| {
+        let start = std::time::Instant::now();
+        let mut sum = 0;
+        for _ in 0..2000 {
+            let input = std::hint::black_box(src);
+            sum += if k_first {
+                k::pt_lines(b"source.rs", input.as_bytes()).unwrap()
+            } else {
+                reference::source_lines("source.rs", input) as u64
+            };
+        }
+        (sum, start.elapsed().as_nanos())
+    };
+    println!("source.rs 2000 counts, Rust_ns K_ns lines");
+    for i in 0..3 {
+        let (r, k) = if i % 2 == 0 {
+            (work(false), work(true))
+        } else {
+            let k = work(true);
+            (work(false), k)
+        };
+        assert_eq!(r.0, k.0);
+        println!("{} {} {}", r.1, k.1, r.0);
+    }
 }

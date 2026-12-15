@@ -1,0 +1,22 @@
+pub fn test_plan_code_numbers() -> bool:
+	facets no_gc, fuel
+	let data=PLAN_CODE_NUMS
+	var p: u32=0
+	while p<data.len:
+		let bits=data.read_u64_le(p)
+		p+=8
+		for i in 0..<2:
+			let n=data.read_u32_le(p)
+			p+=4
+			var dst: FixedArray[u8,352]=fixed_new()
+			dst[n]=77
+			let size=plan_code_number(bits:, literal: i==0, edit dst: dst.as_mut_slice())
+			if dst[n]!=77: return false
+			if n==0:
+				if size!=-2: return false
+			else:
+				if size!=as_i64(n): return false
+				for j in 0..<n:
+					if dst[j]!=data[p+j]: return false
+			p+=n
+	return true

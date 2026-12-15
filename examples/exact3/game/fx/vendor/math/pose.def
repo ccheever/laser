@@ -1,0 +1,7 @@
+fn exact_pose_mix (a : f32, b : f32, t : f32) -> f32
+{
+    let low = (a <= - 1.0e38f32) | (b <= - 1.0e38f32); let far = low |
+    (a >= 1.0e38f32) | (b >= 1.0e38f32); let s = select(1.0f32, 0.5f32, far);
+    let mixed = (a * s + (b * s - a * s) * t) * select(1.0f32, 2.0f32, far);
+    return select(select(mixed, b, t == 1.0f32), a, t == 0.0f32);
+}

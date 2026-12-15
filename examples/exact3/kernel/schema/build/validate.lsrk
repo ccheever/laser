@@ -1,0 +1,260 @@
+// Validation runs in the build library only. A nonzero code rejects
+// publication of the table. Strings share storage with the parsed image.
+fn sc_string(p: u32) -> bool:
+	return sc_kind(p)==34
+
+fn sc_array(p: u32) -> bool:
+	return sc_kind(p)==91
+
+fn sc_number(p: u32) -> bool:
+	let c=sc_kind(p)
+	return c==45 or sc_digit(c)
+
+fn sc_truth(p: u32) -> bool:
+	return sc_kind(p)==116 or sc_kind(p)==102
+
+fn sc_optional(p: u32) -> bool:
+	return p==0 or sc_kind(p)==110
+
+fn sc_lowercase(c: u8) -> bool:
+	return c>=97 and c<=122
+
+fn sc_alpha(c: u8) -> bool:
+	return sc_lowercase(sc_lower(c))
+
+fn sc_valid_name(s: Slice[u8],dash,digits,star: bool) -> bool:
+	if s.len==0: return false
+	for i in 0..<s.len:
+		if sc_lowercase(s[i]) or (dash and s[i]==45) or (digits and sc_digit(s[i])): continue
+		if star and i+1==s.len and i!=0 and s[i]==42: continue
+		return false
+	return true
+
+fn sc_key_ok(p: u32,digits,first: bool) -> bool:
+	if not sc_string(p) or sc_len(p)==0 or (first and not sc_lowercase(SC_ROM[p+5])): return false
+	return sc_valid_name(s:SC_ROM.tail(p+5).take(sc_len(p)),dash:true,digits:,star:false)
+
+fn sc_nonempty(p: u32) -> bool:
+	if not sc_string(p): return false
+	let t=sc_trim(SC_ROM.tail(p+5).take(sc_len(p)))
+	return t.b>t.a
+
+fn sc_strings(p: u32,n: u32) -> bool:
+	if not sc_array(p) or (n!=SC_NONE and sc_len(p)!=n): return false
+	let count=sc_len(p)
+	for i in 0..<count:
+		if not sc_string(sc_child(p:,i:)): return false
+	return true
+
+fn sc_valid_roles() -> bool:
+	let rows=sc_group(b"roles")
+	let n=sc_len(rows)
+	for i in 0..<n:
+		let p=sc_child(p:rows,i:)
+		let role=sc_field(p:,key:b"role")
+		if not sc_string(role) or not sc_valid_name(s:SC_ROM.tail(role+5).take(sc_len(role)),dash:false,digits:false,star:false): return false
+		for j in 0..<i:
+			if sc_same(a:role,b:sc_field(p:sc_child(p:rows,i:j),key:b"role")): return false
+		if sc_choice(p:sc_field(p:,key:b"scope"),list:b"children descendants")==SC_NONE: return false
+		if sc_choice(p:sc_field(p:,key:b"axis"),list:b"both horizontal vertical")==SC_NONE: return false
+		let tab=sc_field(p:,key:b"tabEntry")
+		if sc_len(p)!=18+sc_flag(on:tab!=0,mask:2): return false
+		if not sc_optional(tab) and sc_choice(p:tab,list:b"aria-checked aria-selected")==SC_NONE: return false
+		if not sc_truth(sc_field(p:,key:b"orientation")) or not sc_truth(sc_field(p:,key:b"wraps")) or not sc_truth(sc_field(p:,key:b"press")) or not sc_truth(sc_field(p:,key:b"ends")): return false
+		let roles=sc_field(p:,key:b"memberRoles")
+		let tags=sc_field(p:,key:b"memberTags")
+		if not sc_strings(p:roles,n:SC_NONE) or not sc_strings(p:tags,n:SC_NONE) or sc_len(roles)+sc_len(tags)==0: return false
+		let nr=sc_len(roles)
+		for j in 0..<nr:
+			let key=sc_child(p:roles,i:j)
+			if sc_index(rows:roles,key:,col:SC_NONE)!=j or not sc_valid_name(s:SC_ROM.tail(key+5).take(sc_len(key)),dash:false,digits:false,star:true): return false
+		let nt=sc_len(tags)
+		for j in 0..<nt:
+			let key=sc_child(p:tags,i:j)
+			if sc_index(rows:tags,key:,col:SC_NONE)!=j or sc_choice(p:key,list:b"button a[href]")==SC_NONE: return false
+	return true
+
+fn sc_pair_unique(rows,i: u32) -> bool:
+	let row=sc_child(p:rows,i:)
+	for j in 0..<i:
+		let other=sc_child(p:rows,i:j)
+		if sc_same(a:sc_child(p:row,i:0),b:sc_child(p:other,i:0)) and sc_same(a:sc_child(p:row,i:1),b:sc_child(p:other,i:1)): return false
+	return true
+
+fn sc_valid_controls() -> bool:
+	let rows=sc_group(b"controls")
+	let n=sc_len(rows)
+	for i in 0..<n:
+		let row=sc_child(p:rows,i:)
+		if not sc_strings(p:row,n:9) or not sc_pair_unique(rows:,i:): return false
+		let p=sc_child(p:row,i:0)
+		let s=SC_ROM.tail(p+5).take(sc_len(p))
+		let at=sc_delim(s:,pos:0,c:58)
+		if sc_word_index(list:b"switch checkbox radio range progress spinner select button-prominent field textarea",s:s.take(at))==SC_NONE: return false
+		if at<s.len and sc_word_index(list:b"active hover focus-visible disabled checked",s:s.tail(at+1))==SC_NONE: return false
+		let param=sc_child(p:row,i:1)
+		if not sc_is(p:param,s:b"accent-color") and sc_index(rows:sc_group(b"colors"),key:param,col:0)==SC_NONE: return false
+		for j in 2..<9:
+			let v=sc_child(p:row,i:j)
+			if sc_is(p:v,s:b"exact"): continue
+			let text=SC_ROM.tail(v+5).take(sc_len(v))
+			let split=sc_delim(s:text,pos:0,c:58)
+			if split+2>=text.len or text[split+1]!=32 or sc_word_index(list:b"best-effort none",s:text.take(split))==SC_NONE: return false
+			let t=sc_trim(text.tail(split+2))
+			if t.a==t.b: return false
+	return true
+
+fn sc_hosts(rows: u32) -> bool:
+	if rows==0: return true
+	if not sc_array(rows): return false
+	let n=sc_len(rows)
+	for i in 0..<n:
+		let p=sc_child(p:rows,i:)
+		let host=sc_field(p:,key:b"host")
+		let on=sc_field(p:,key:b"on")
+		if sc_choice(p:host,list:b"ios macos linux windows android painted")==SC_NONE: return false
+		if not sc_optional(on) and sc_choice(p:on,list:b"box svg")==SC_NONE: return false
+		if sc_choice(p:sc_field(p:,key:b"fidelity"),list:b"none best-effort")==SC_NONE or not sc_nonempty(sc_field(p:,key:b"why")): return false
+		for j in 0..<i:
+			let other=sc_child(p:rows,i:j)
+			let prior=sc_field(p:other,key:b"on")
+			if sc_same(a:host,b:sc_field(p:other,key:b"host")) and (sc_same(a:on,b:prior) or (sc_optional(on) and sc_optional(prior))): return false
+	return true
+
+fn sc_valid_enums() -> bool:
+	let all=sc_group(b"enums")
+	if sc_kind(all)!=123: return false
+	let n=sc_len(all)/2
+	for i in 0..<n:
+		let p=sc_child(p:all,i:2*i+1)
+		let values=sc_field(p:,key:b"values")
+		let d=sc_field(p:,key:b"default")
+		let refused=sc_field(p:,key:b"refused")
+		let count=sc_len(values)
+		if count==0 or count>255 or not sc_strings(p:values,n:SC_NONE): return false
+		if not sc_string(d) or sc_index(rows:values,key:d,col:SC_NONE)==SC_NONE: return false
+		for j in 0..<count:
+			if sc_index(rows:values,key:sc_child(p:values,i:j),col:SC_NONE)!=j: return false
+		if refused!=0 and not sc_strings(p:refused,n:SC_NONE): return false
+		let m=sc_len(refused)
+		for j in 0..<m:
+			let v=sc_child(p:refused,i:j)
+			if sc_same(a:v,b:d) or sc_index(rows:values,key:v,col:SC_NONE)==SC_NONE: return false
+	return true
+
+fn sc_valid_style(p: u32) -> bool:
+	let codec=sc_codec(p)
+	if codec==SC_NONE or not sc_hosts(sc_field(p:,key:b"hosts")): return false
+	let d=sc_field(p:,key:b"default")
+	if codec==42:
+		let e=sc_style_enum(p:,keywords:false)
+		if e==0: return false
+		if not sc_optional(d) and (not sc_string(d) or sc_index(rows:sc_field(p:e,key:b"values"),key:d,col:SC_NONE)==SC_NONE): return false
+	if (codec==11 or codec==12) and not sc_optional(d): return false
+	if not sc_optional(sc_field(p:,key:b"keywords")):
+		if codec!=3 or not sc_number(d) or sc_num(d)!=0.0: return false
+		let values=sc_field(p:sc_style_enum(p:,keywords:true),key:b"values")
+		let none=sc_locate(rows:values,key:b"none",col:SC_NONE)
+		if sc_len(values)==0 or sc_len(values)>9+sc_flag(on:none!=SC_NONE and none!=0,mask:1): return false
+	if codec!=14 and sc_bool(p:,key:b"ends"): return false
+	if codec!=0 and (sc_bool(p:,key:b"admitsAuto") or sc_bool(p:,key:b"refusesPercent")): return false
+	let cap=sc_field(p:,key:b"capability")
+	return sc_optional(cap) or sc_string(cap)
+
+fn sc_valid_ids(rows,mode: u32) -> bool:
+	let n=sc_len(rows)
+	if mode==2 and n>256: return false
+	for i in 0..<n:
+		let row=sc_child(p:rows,i:)
+		let id=sc_row_id(row:,i:)
+		let name=sc_spelling(row)
+		if sc_kind(row)!=123 or not sc_string(name) or id>65535: return false
+		if (mode==0 or mode==2) and (id!=i or id>255): return false
+		if mode==3 and id==0: return false
+		if mode==1:
+			if sc_choice(p:sc_field(p:row,key:b"kind"),list:b"str bool int float")==SC_NONE: return false
+			let hint=sc_field(p:row,key:b"image_hint")
+			if not sc_optional(hint) and (sc_len(hint)!=2 or not sc_strings(p:sc_child(p:hint,i:0),n:SC_NONE) or not sc_string(sc_child(p:hint,i:1))): return false
+		if mode==2 and not sc_valid_style(row): return false
+		let fields=sc_len(row)/2
+		for k in 0..<fields:
+			let field=sc_child(p:row,i:2*k)
+			if sc_choice(p:field,list:b"measure styleable admitsAuto refusesPercent layout text inherited ends rare cold separate")!=SC_NONE and not sc_truth(sc_child(p:row,i:2*k+1)): return false
+		for j in 0..<i:
+			let prior=sc_child(p:rows,i:j)
+			if sc_same(a:name,b:sc_spelling(prior)) or id==sc_row_id(row:prior,i:j): return false
+	return true
+
+fn sc_path(p: u32,glyph: bool) -> bool:
+	let s=SC_ROM.tail(p+5).take(sc_len(p))
+	var command: u8=0
+	var digits=false
+	var drawn=false
+	for i in 0..<s.len:
+		let c=sc_lower(s[i])
+		if sc_digit(c): digits=true
+		else if sc_alpha(c):
+			if not glyph: continue
+			if command==0 and c!=109: return false
+			if command!=0 and (command==122)==digits: return false
+			if sc_delim(s:b"mlhvcsqtaz",pos:0,c:)==10: return false
+			if c!=109 and c!=122: drawn=true
+			command=c
+			digits=false
+		else if c!=32 and c!=46 and c!=44 and c!=45: return false
+	if glyph: return drawn and (command==122)!=digits
+	return s.len>0
+
+fn sc_valid_symbols() -> bool:
+	let rows=sc_group(b"symbols")
+	let n=sc_len(rows)
+	for i in 0..<n:
+		let p=sc_child(p:rows,i:)
+		if not sc_strings(p:,n:3): return false
+		let role=sc_child(p:,i:0)
+		let apple=sc_child(p:,i:1)
+		if not sc_key_ok(p:role,digits:true,first:true) or sc_is(p:role,s:b"sf") or sc_index(rows:,key:role,col:0)!=i: return false
+		if sc_len(apple)==0 or not sc_path(p:sc_child(p:,i:2),glyph:false): return false
+		let a=SC_ROM.tail(apple+5).take(sc_len(apple))
+		let r=SC_ROM.tail(role+5).take(sc_len(role))
+		let fill=sc_suffix(s:r,end:b"-fill")
+		if fill!=sc_suffix(s:a,end:b".fill"): return false
+		if fill and sc_locate(rows:,key:r.take(r.len-5),col:0)==SC_NONE: return false
+		let first=sc_role_index(s:a,apple:false)
+		if first!=i and not sc_same(a:apple,b:sc_child(p:sc_child(p:rows,i:first),i:1)): return false
+	let aliases=sc_group(b"symbolAliases")
+	let count=sc_len(aliases)
+	for i in 0..<count:
+		let row=sc_child(p:aliases,i:)
+		let key=sc_child(p:row,i:0)
+		if not sc_strings(p:row,n:2) or not sc_key_ok(p:key,digits:true,first:true): return false
+		if sc_index(rows:aliases,key:,col:0)!=i or sc_index(rows:,key:sc_child(p:row,i:1),col:0)==SC_NONE: return false
+		let s=SC_ROM.tail(key+5).take(sc_len(key))
+		for j in 0..<n:
+			let p=sc_child(p:rows,i:j)
+			if sc_spells(p:sc_child(p:,i:0),s:) or sc_spells(p:sc_child(p:,i:1),s:): return false
+	let glyphs=sc_group(b"symbolGlyphs")
+	let ng=sc_len(glyphs)
+	for i in 0..<ng:
+		let row=sc_child(p:glyphs,i:)
+		if sc_len(row)!=4 or not sc_pair_unique(rows:glyphs,i:): return false
+		if sc_index(rows:,key:sc_child(p:row,i:0),col:0)==SC_NONE or sc_choice(p:sc_child(p:row,i:1),list:b"fluent material")==SC_NONE: return false
+		if not sc_truth(sc_child(p:row,i:3)) or not sc_path(p:sc_child(p:row,i:2),glyph:true): return false
+	return true
+
+fn sc_materials_ok() -> bool:
+	let rows=sc_group(b"materials")
+	let n=sc_len(rows)
+	for i in 0..<n:
+		let row=sc_child(p:rows,i:)
+		let name=sc_child(p:row,i:0)
+		if not sc_strings(p:row,n:7) or not sc_key_ok(p:name,digits:false,first:false) or sc_index(rows:,key:name,col:0)!=i: return false
+		for j in 1..<3:
+			let p=sc_child(p:row,i:j)
+			let s=SC_ROM.tail(p+5).take(sc_len(p))
+			let start=sc_flag(on:s.len>0 and s[0]==126,mask:1)
+			if start==s.len: return false
+			for k in start..<s.len:
+				if not sc_alpha(s[k]) and not sc_digit(s[k]): return false
+			if sc_nat(sc_child(p:row,i:j+2))>65535 or sc_hex_color(sc_child(p:row,i:j+4))>4294967295: return false
+	return true

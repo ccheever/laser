@@ -1,0 +1,189 @@
+"""Rebuild the library, regenerate vectors, and require all lanes of evidence."""
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import struct
+import subprocess
+import sys
+
+import folds
+import integrate
+import join
+import locales
+import mutate
+import traces
+from join import S
+
+O = Path('oracle')
+ref = S/'ref'
+R = Path(os.environ['R']).resolve(strict=True)
+laser = os.environ['LASER']
+evidence = dict(host=platform.platform(), machine=platform.machine(),
+                exact3=os.getenv('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
+                compiler=os.getenv('K_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
+                work='$CARGO_TARGET_DIR/origin-state-work', commands=[], lean={},
+                native={}, wasm={}, integrated={})
+
+def run(rung, cmd, cwd='.', mutant=False):
+    display = cmd.replace(laser,'$LASER').replace(str(S),'$S')
+    print(display,flush=True)
+    job = subprocess.run(cmd.split(), cwd=cwd, text=True, stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT)
+    log = job.stdout
+    if '--ignored' in cmd:
+        display='ORIGIN_MODEL_SEED=7 '+display
+    row = dict(rung=rung, cmd=display, cwd=str(cwd).replace(str(S),'$S'), exit=job.returncode)
+    if mutant:
+        # A compiler rejection, trap or missing test cannot kill a mutant.
+        match = re.search(r'FAIL (test_os_\w+): pilot=Ok\((\d+)\) arm1=`\1 0 \2` arm2=`\1 0 \2`',log)
+        if not (match and job.returncode and '3-arm parity test' in log):
+            raise RuntimeError(f'{display}\n{log[:700]}')
+        row.update(refused_by=match[1],wrong_value=int(match[2]))
+    elif job.returncode:
+        (S/'failure.log').write_text(log)
+        print(log[:900],log[-800:])
+        raise RuntimeError(display)
+    elif 'cargo test' in cmd:
+        counts = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',log)
+        assert counts,log[-600:]
+        row.update(passed=sum(int(x) for x,_ in counts),ignored=sum(int(x) for _,x in counts))
+        print(row['passed'],'passed',flush=True)
+    evidence['commands'].append(row)
+    return log
+
+def verify(name, source):
+    definitions = re.findall(r'(?m)^(?:pub )?fn (os_\w+)\(',source)
+    calls = set(re.findall(r'\b(os_\w+)\(',source))
+    assert len(definitions)==len(set(definitions))
+    assert not calls-set(definitions), calls-set(definitions)
+    path = S/(name+'.lsrk')
+    path.write_text(source)
+    result = json.loads(run(1,f'{laser} verify --lean {path} --json'))
+    assert result['ok'] and result['lean_certify_ok']
+    approved = result['lean_approved_sites']
+    evidence['lean'][name] = dict(approved=approved,residual=result['lean_total_sites']-approved)
+
+def build(name, flags):
+    out = S/name
+    out.mkdir(exist_ok=True)
+    run(1,f'{laser} build {out}.lsrk --release --lean {flags} --emit-abi {out} --static-lib {out}/lib{name}.a')
+
+def parity(name, code, count):
+    path = S/(name+'.lsrk')
+    path.write_text(code)
+    log = run(2,f'{laser} test {path}')
+    assert f'{count}/{count} passed (Native -O3 == ASan/UBSan == Pilot)' in log, log[-500:]
+    evidence['native'][name] = count
+    print(log[-200:],flush=True)
+
+def wasm(name, source=None):
+    if source:
+        (S/(name+'.lsrk')).write_text(source)
+    flags = '--wasm-ld-arg -z --wasm-ld-arg stack-size=1048576' if name.endswith('_tests') else ''
+    log = run(2,f'{laser} build {S}/{name}.lsrk --release --lean --target=wasm32 {flags} -o {S}/{name}.wasm')
+    approved,total = map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
+    evidence['wasm'][name] = dict(approved=approved,residual=total-approved,
+                                  bytes=(S/(name+'.wasm')).stat().st_size)
+
+def prepare():
+    link = S/'rust'
+    if link.is_symlink(): link.unlink()
+    link.symlink_to(R,target_is_directory=True)
+    for f in ['Cargo.lock','Cargo.toml','harvest.rs','time.rs','state.rs','bench.rs','wall.txt']:
+        shutil.copy(O/f,ref)
+    locales.prepare_time()
+
+def generate():
+    stock = run(2,'cargo test --lib --offline --locked',ref)
+    assert '25 passed' in stock
+    rust = ''.join(p.read_text() for p in (R/'engine/origin-state/src').glob('*.rs'))
+    messages = re.findall('=b"(.*)"',Path('messages.lsrk').read_text())
+    assert len(messages)==48 and all(m in rust for m in messages)
+    counts = dict(diagnostic_literals=len(messages))
+    for binary,name in [('harvest','wall'),('time_vectors','time'),('state','state')]:
+        text = run(2,f'cargo run --offline --locked --quiet --bin {binary}',ref)
+        assert text==(O/(name+'.txt')).read_text(),(binary,text[:350])
+        counts[name] = len(text.splitlines())-text.count('start ')
+    folds.prepare()
+    observed = run(2,'cargo test --lib --offline --locked -- --test-threads=1',ref)
+    assert '25 passed' in observed
+    data = folds.batches()
+    assert b''.join(struct.pack('<I',len(b))+b for b in data)==(O/'folds.bin').read_bytes()
+    assert (S/'stamps').read_bytes()==(O/'stamps.txt').read_bytes()
+    counts.update(fold_calls=len((S/'trace').read_text().splitlines()),fold_batches=len(data),
+                  stamps=len((S/'stamps').read_text().splitlines()),state_scripts=text.count('start '))
+    evidence['vectors'] = counts
+    return data
+
+def mutations(data):
+    cases = list(mutate.cases(data))
+    def reject(item):
+        name,p=item
+        run(2,f'{laser} test {p}',mutant=True)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(reject,cases))
+    evidence['mutations'] = len(cases)
+
+def integrated():
+    integrate.create()
+    log = run(3,'cargo test --tests --offline --locked --no-fail-fast',integrate.I)
+    results = re.findall(r'Running (?:unittests )?\.\./tree/engine/(\S+) \(.*?test result: ok\. (\d+) passed;',log,re.S)
+    assert len(results)==13,results
+    totals = {name:int(n) for name,n in results}
+    assert totals['origin-state/src/lib.rs']==25
+    assert totals['origin/development/tests/compiled.rs']==5
+    assert sum(totals.values())==143
+    for name in ['time','state']:
+        output = run(3,f'cargo run --offline --locked --quiet --bin adapter_{name}',integrate.I)
+        assert output==(O/(name+'.txt')).read_text(),(name,output[:300])
+    evidence['adapter_vectors'] = ['time','state']
+    os.environ['ORIGIN_MODEL_SEED']='7'
+    more = run(3,'cargo test --offline --locked --test origin_model -- --ignored',integrate.I)
+    assert '2 passed' in more
+    totals['origin_model_ignored_seed_7_and_200_sessions']=2
+    evidence['integrated']=totals
+
+def main():
+    prepare()
+    verify('time',join.time_src())
+    build('time','--symbol-prefix ostime')
+    if sys.argv[1:]==['bench']:
+        run(0,f'cargo rustc --release --offline --locked --bin bench -- -L {S}/time -lstatic=time',ref)
+        subprocess.run([os.environ['CARGO_TARGET_DIR']+'/release/bench'],check=True)
+        return
+    assert sys.argv[1:]==[]
+    data = generate()
+    state = join.state()
+    verify('state',state)
+    build('state','--owner OsState')
+    verify('portable',join.wasm_state())
+    time_tests = join.time_src()+locales.time_tests()
+    parity('time_tests',time_tests,69)
+    parity('state_tests',state.split('owner OsState:')[0]+traces.traces(),20)
+    parity('limits_tests',traces.boundaries(False),3)
+    # Cargo runs outside the parallel section, with the supplied job count.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        job = pool.submit(mutations,data)
+        parity('fold_tests',state.split('fn os_op(')[0]+folds.tests(data),47)
+        for name in ['time','portable','time_tests']:
+            wasm(name)
+        wasm('portable_tests',traces.portable_tests(data))
+        wasm('boundary_tests',traces.boundaries(True))
+        log = run(2,f'node oracle/wasm.js {S}/time_tests.wasm {S}/portable_tests.wasm {S}/boundary_tests.wasm')
+        for name,count in [('time_tests',69),('portable_tests',67),('boundary_tests',3)]:
+            assert f'{name}.wasm {count} passed' in log,log
+            evidence['wasm'][name]['passed']=count
+        job.result()
+    integrated()
+    evidence['commands'].sort(key=lambda row:(row['rung'],row['cmd']))
+    temp = Path('evidence.json.tmp')
+    temp.write_text(json.dumps(evidence,indent=2)+'\n')
+    temp.replace('evidence.json')
+    print('All checks passed.')
+
+if __name__=='__main__':
+    main()

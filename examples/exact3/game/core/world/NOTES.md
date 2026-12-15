@@ -1,0 +1,161 @@
+# World observations
+
+[observed] The four Rust cases in game/core/tests/staged.rs and 24
+seeded worlds produced 2,164 ordered events. A temporary copy inserts
+observers around calls to the untouched release crate. The observer
+records the real panic and resumes unwinding. The original fixture still
+checks the panic. Each successful commit records its entity sequence,
+live count and actual Transform rows. Retained fixture bytes are compared
+on regeneration. Unchanged Rust Sim checks the save and hash assertions.
+The traces test the staging operations only.
+
+[observed] First run failed `FAIL test_gc_staging_trace: pilot=Ok(0)`.
+The Wasm driver localized the first difference to byte 5,535. Rust kept
+0xff8d13ba in memory and wrote 0x7fc00000. The observer initially
+compared these two representations. It now records both and checks each
+against K separately. Added signed zero and explicit NaN payloads to
+the seed. Test-only game/data codec.lsrk and types.lsrk come unchanged
+from c1d03708 for gd_canonical32. The implementation uses raw u32 words.
+
+[observed] `Surviving or invalid mutation release` reset the break count
+to one. The next reservation still fit. The private test now checks the
+post-release length too. All 26 edits failed after that correction.
+Four three-arm tests and the Wasm replay passed. Lean approved 51/156
+library sites on each target, leaving 105 runtime checks.
+
+[inferred] This local port of the pending game/store staging operations
+trades space and a linear scan for a simple bounded allocation rule.
+The store group has no staged implementation in the merged snapshot.
+No claim for generic game columns, hierarchy traversal, live component
+loans or arbitrary hook dispatch follows from this slice. These remain
+open along with the resource, scratch and dense query paths.
+
+## Scratch
+
+[observed] The suite's scratch filter ran nine cases, including one
+content setup case. One proof attribution case was already ignored.
+An additional nested-loan seed passed. The ten traces include 204
+epoch advances, 405 requests, 365 returns and 15 three-way proof
+checks, of which three diverged. The largest proof used 42 independent
+scratch owners, exceeding the recorder's initial 32-world test limit.
+The harness now reserves room for 48. A failed request retains its
+prior owner. Clear and callback unwinds invalidate the epoch before retry.
+
+[observed] K owns slot search, exclusive tickets, epoch validity, clear
+accounting, fixed-capacity vector allocation, retry and the ordered proof
+diagnostic. These tests compare at the loan boundary. The original Rust
+games run their own clear, tick and rebuild callbacks, hash and history
+creation. Keep the two test files untouched until those inputs can run
+through complete K simulations. Limits 15 to 17 in WORKAROUNDS.md cover
+open traits and callbacks. No K call falls through to Rust.
+
+[observed] The expanded World check compared 3,153 ordered events per
+arm. All seven native tests and both Wasm traces passed, and the 43
+seeded changes each failed a test. Lean approved 88/251 production
+sites per target. The remaining 163 checks still run.
+
+## Versioned resource and hook slice
+
+[observed] The Rust fixture macro required CARGO_PKG_NAME in the
+standalone recorder. The first clock probe attempted an unavailable
+Hasher.u32 method (E0599). The recorder now queries each registered
+rate and dt from World directly. The three boundary tests yielded
+27 ordered hook, history and release events. A separate input stream
+covers 15 rates and 972 resource actions, including two dereferences
+of one writer, reads held across a write request, writes while frozen,
+restore and stale version handling. The real game checks cached and
+uncached hashes. K compares its resource digest to the Rust encoder
+and hasher, including when a value is absent. The K library also
+preserves the prior freeze state across hook failure. It does not
+execute arbitrary Rust trait implementations.
+
+[observed] The initial release mutation was ambiguous in two places
+(`AssertionError: ('drop', 'pool[at]-=1')`). Targeting the final
+release separately from detachment made the edit unique. All 34
+resource mutations failed tests. The first manual Wasm comparison
+used the staging-only driver with no scratch export and returned
+`TypeError: run is not a function`. Rebuilding with the matching
+drivers passed all three traces. check.sh builds both from source.
+
+## Lending
+
+[observed] Tracing the original three callbacks captured their initial
+and final Value columns. Another 36 traversals used sparse indices,
+reused generations and seeded signed values. The checks cover reading
+an earlier write, nearest distance over current values and a write held
+across a peer read. Both native tests passed on all three builds and
+Wasm agreed. All 12 lending edits failed tests. The K implementation
+of the needed game/store OtherRows behavior is local to lending.lsrk.
+Only Copy columns of one word participate in this port.
+
+[observed] Across the separate group runs, 4,206 transitions and
+traversals matched each arm, with 14 native tests and 89 refused
+edits. The full World library approved 249/476 Lean sites per target.
+The remaining 227 checks stay enabled. The next root check repeats
+the whole group from one scratch directory.
+
+[observed] The clean World run at a4758abd confirmed the separate
+runs above. The receipt covers four partial sources and three test
+files replayed at rung 2. A new Recorder for the dense example has
+harvested 21 initial worlds, 1,912 tick hashes and six digests from
+the unmodified Rust release crate. The ordinary and dense games agree.
+
+## Dense example
+
+[observed] The first Wasm probe failed even at zero ticks with
+`RuntimeError: memory access out of bounds`. It had 96,000 bytes
+of local storage on a 64 KiB stack. Sharing the Spin table and storing
+the setup ordinal reduced the local array to 58,560 bytes. No linker
+override was needed. The first K draft also used statement calls.
+The compiler required an explicit binding at line 1179.
+
+[observed] The generated native ABI and Wasm export each matched
+21 initial worlds, 1,912 subsequent hashes and six digests including
+0x0e47decd82bc672e at 600 ticks. The three-arm tests matched the
+15 smaller layouts, 108 steps and the zero-tick digest. Large calls
+use the ABI per WORKAROUNDS.md 13 because Pilot copies slices at
+each call and has a five-million-step ceiling. The 27 Wasm edits
+all reached a hash mismatch. The first attempt to shorten a run
+also shortened the cursor advance. That hung on a single row
+(`Surviving or invalid edit run`). I stopped it and changed the edit
+to shorten only the inner loop. A timeout does not earn credit.
+
+[observed] At a4758abd game/store supplied the allocator, upcoming
+span and dense page operations. World now uses those exact sources for
+generation transitions, reuse planning, stale checks and run scans.
+The selected game/math operations retain the original arithmetic
+order. The math types file contains its original extra blank line
+at EOF, flagged by git diff --check. It compares byte for byte with
+the source, as required for vendored files.
+
+## Copy-on-write traces
+
+[observed] The two existing cow_paging_020 tests passed in the Rust
+recorder. The extra seed first failed with `RestoreConfirmed { checkpoint:
+Tick(0), confirmed: Tick(1) }`. Holding confirmation for the additional
+experiments lets each restore reach its original checkpoint. Three tests
+passed unchanged apart from observation calls in the fixture copy.
+The recorded 150 audits include 600 per-column snapshots. The PagedMap
+and EntityMap checks still execute in Rust and require separate replay.
+
+[observed] The World check including the published store and the
+dense digest passed. It matched 4,330 observations per three-arm
+run in 30 tests. Of 117 rejected edits, 90 failed laser test and
+27 failed the Wasm comparison. Both World production targets approved
+428/756 sites with 328 residual. The larger dense runs are recorded
+separately. The copy audit is still a Rust-only input.
+
+[observed] The trace also records a fold of every Hot word and entity
+index after each action. The first full native run matched. On Wasm
+a checked byte product emitted `undefined symbol: __multi3`, followed
+by ENOENT when the probe tried to open driver.wasm. The store's existing
+saturating byte helper avoids the unavailable intrinsic and preserves
+the projection comparison. The Wasm replay matched all 150 snapshots.
+
+[observed] The pinned-bank mutation initially reported
+`14/14 passed`. When the second bank was pinned, the copied bit
+happened to equal the captured bank number. The new private test
+resets attribution before restoring. This clears only the counters
+and copy mask. The mutation now fails. The clean three-arm test still
+passed 14/14 and all 20 edits were refused. The fixtures cover one
+checkpoint at a time. Rust still owns the map cases.

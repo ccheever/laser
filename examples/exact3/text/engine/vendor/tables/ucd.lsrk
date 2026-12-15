@@ -1,0 +1,314 @@
+// Use the shared UTF-8 validator from base snapshot 002.
+fn tt_utf8(text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_validate(text)==as_u64(text.len)
+
+// Test-only UCD reader. Positions and limits are byte offsets into the
+// caller's UTF-8 file. Fields in the UCD grammar are ASCII.
+fn tt_fits_budget(bytes: u64) -> bool:
+	return bytes>=1 and bytes<=60000
+
+@export_abi
+fn test_tt_table_budget() -> bool:
+	return tt_fits_budget(tt_total_table_bytes()) and not tt_fits_budget(60001)
+
+fn tt_find(s: Slice[u8], pos, end, delim: u32) -> u32:
+	facets no_gc, fuel
+	for i in pos..<end:
+		if as_u32(s[i])==delim: return i
+	return end
+
+fn tt_space(s: Slice[u8], pos, end: u32) -> u32:
+	facets no_gc, fuel
+	for i in pos..<end:
+		if s[i]>32: return i
+	return end
+
+fn tt_word(s: Slice[u8], pos, end: u32) -> u32:
+	facets no_gc, fuel
+	for i in pos..<end:
+		if s[i]<=32 or s[i]==59 or s[i]==35: return i
+	return end
+
+fn tt_starts(s: Slice[u8], pos, end: u32, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if pos>end or text.len>end-pos: return false
+	for i in 0..<text.len:
+		if s[pos+i]!=text[i]: return false
+	return true
+
+fn tt_field(s: Slice[u8], pos, end: u32, text: Slice[u8]) -> bool:
+	if not tt_starts(s:, pos:, end:, text:): return false
+	return tt_word(s:, pos:, end:)==pos+text.len
+
+fn tt_header(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var lines: u32=0
+	for i in 0..<s.len:
+		if s[i]==10: lines+=1
+		if lines>=12: return false
+		if tt_starts(s:, pos: i, end: s.len, text: b"18.0.0"): return true
+	return false
+
+fn tt_hex(s: Slice[u8], pos, end: u32) -> u32:
+	facets no_gc, fuel
+	if pos>=end: return TT_INVALID
+	var n: u32=0
+	for i in pos..<end:
+		let c=as_u32(s[i])
+		if n>0x10fff: return TT_INVALID
+		if c>=48 and c<=57: n=n*16+(c-48)
+		else if (c|32)>=97 and (c|32)<=102: n=n*16+((c|32)-87)
+		else: return TT_INVALID
+	return n
+
+// Property ids follow the Rust mismatch order (1..13).
+fn tt_key(prop: u32, s: Slice[u8], pos, end: u32) -> bool:
+	if prop==1: return tt_field(s:, pos:, end:, text: b"lb")
+	if prop==2: return tt_field(s:, pos:, end:, text: b"ea")
+	if prop==3: return tt_field(s:, pos:, end:, text: b"bc")
+	if prop==4: return tt_field(s:, pos:, end:, text: b"GCB")
+	if prop==5: return tt_field(s:, pos:, end:, text: b"InCB")
+	if prop==6 or prop==7: return tt_field(s:, pos:, end:, text: b"sc")
+	return false
+
+// Canonical names in PropertyValueAliases omit underscores in Rust.
+// The test image alone contains the enum spellings, NUL-separated.
+fn tt_name(names, s: Slice[u8], pos, end: u32) -> u32:
+	facets no_gc, fuel
+	var tag: u32=0
+	var start: u32=0
+	while start<names.len:
+		let stop=tt_find(s: names, pos: start, end: names.len, delim: 0)
+		var cursor=start
+		for i in pos..<end:
+			if s[i]==95: continue
+			if cursor==stop or s[i]!=names[cursor]:
+				cursor=TT_INVALID
+				break
+			cursor+=1
+		if cursor==stop: return tag
+		start=stop+1
+		tag+=1
+	return TT_INVALID
+
+fn tt_tag(prop: u32, s: Slice[u8], pos, end: u32) -> u32:
+	if prop==1: return tt_name(names: TT_LB_NAMES, s:, pos:, end:)
+	if prop==2: return tt_name(names: TT_EA_NAMES, s:, pos:, end:)
+	if prop==3: return tt_name(names: TT_BC_NAMES, s:, pos:, end:)
+	if prop==4: return tt_name(names: TT_GCB_NAMES, s:, pos:, end:)
+	if prop==5: return tt_name(names: TT_INCB_NAMES, s:, pos:, end:)
+	return tt_name(names: TT_SC_NAMES, s:, pos:, end:)
+
+// Index each alias by its original byte range and canonical tag.
+fn tt_aliases(prop: u32, s: Slice[u8], edit dict: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	var line: u32=0
+	while line<s.len:
+		let stop=tt_find(s:, pos: line, end: s.len, delim: 10)
+		let end=tt_find(s:, pos: line, end: stop, delim: 35)
+		let key=tt_space(s:, pos: line, end:)
+		line=stop+1
+		if not tt_key(prop:, s:, pos: key, end:): continue
+		let first=tt_find(s:, pos: key, end:, delim: 59)+1
+		var canonical=first
+		if prop>=4: canonical=tt_find(s:, pos: first, end:, delim: 59)+1
+		let pos=tt_space(s:, pos: canonical, end:)
+		let tag=tt_tag(prop:, s:, pos:, end: tt_word(s:, pos:, end:))
+		if tag==TT_INVALID: continue
+		var field=first
+		while field<end:
+			let start=tt_space(s:, pos: field, end:)
+			if n+3>dict.len: return TT_INVALID
+			dict[n]=start
+			dict[n+1]=tt_word(s:, pos: start, end:)
+			dict[n+2]=tag
+			n+=3
+			field=tt_find(s:, pos: start, end:, delim: 59)+1
+	return n
+
+fn tt_resolve(s: Slice[u8], pos, end: u32, aliases: Slice[u8], dict: Slice[u32], n: u32) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<n:
+		let start=dict[i]
+		let stop=dict[i+1]
+		if stop-start==end-pos:
+			var same=true
+			for j in start..<stop:
+				if aliases[j]!=s[pos+(j-start)]:
+					same=false
+					break
+			if same: return dict[i+2]
+		i+=3
+	return TT_INVALID
+
+fn tt_default(prop: u32) -> u32:
+	if prop==1: return TT_LB_XX
+	if prop==2: return TT_EA_N
+	if prop==3: return TT_BC_L
+	if prop==4: return TT_GCB_Other
+	if prop==5: return TT_INCB_None
+	if prop==6: return TT_SC_Unknown
+	if prop==9: return 1
+	return 0
+
+const TT_SKIP: u32=0xfffffffe
+
+fn tt_value(prop: u32, s: Slice[u8], pos, end: u32, aliases: Slice[u8], dict: Slice[u32], n: u32) -> u32:
+	let stop=tt_word(s:, pos:, end:)
+	if prop==5:
+		if not tt_field(s:, pos:, end:, text: b"InCB"): return TT_SKIP
+		let semi=tt_find(s:, pos:, end:, delim: 59)
+		if semi==end: return TT_SKIP
+		let p=tt_space(s:, pos: semi+1, end:)
+		return tt_resolve(s:, pos: p, end: tt_word(s:, pos: p, end:), aliases:, dict:, n:)
+	if prop<=6: return tt_resolve(s:, pos:, end: stop, aliases:, dict:, n:)
+	if prop==7:
+		// An empty list clears any explicit range back to the singleton.
+		if pos==end: return 0
+		return pos
+	if prop==8:
+		if tt_field(s:, pos:, end:, text: b"Extended_Pictographic"): return 1
+		return TT_SKIP
+	if prop==9:
+		if tt_field(s:, pos:, end:, text: b"Cn"): return 1
+		return 0
+	if prop==10:
+		if tt_field(s:, pos:, end:, text: b"Pi") or tt_field(s:, pos:, end:, text: b"Pf"): return 1
+		return 0
+	if prop==11:
+		if tt_field(s:, pos:, end:, text: b"Mn") or tt_field(s:, pos:, end:, text: b"Mc"): return 1
+		return 0
+	let glyph=tt_hex(s:, pos:, end: stop)
+	if not tt_is_scalar(glyph): return TT_INVALID
+	if prop==13: return glyph
+	let kind=tt_space(s:, pos: tt_find(s:, pos:, end:, delim: 59)+1, end:)
+	if tt_field(s:, pos: kind, end:, text: b"o"): return (glyph<<2)|1
+	if tt_field(s:, pos: kind, end:, text: b"c"): return (glyph<<2)|2
+	return TT_INVALID
+
+// Defaults are painted in file order before any explicit row.
+fn tt_rows(prop: u32, s, aliases: Slice[u8], dict: Slice[u32], n: u32, defaults: bool, edit values: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var line: u32=0
+	while line<s.len:
+		let stop=tt_find(s:, pos: line, end: s.len, delim: 10)
+		var p=line
+		line=stop+1
+		if defaults:
+			if not tt_starts(s:, pos: p, end: stop, text: b"# @missing:"): continue
+			p+=11
+		let end=tt_find(s:, pos: p, end: stop, delim: 35)
+		let semi=tt_find(s:, pos: p, end:, delim: 59)
+		if semi==end: continue
+		let first=tt_space(s:, pos: p, end: semi)
+		let last=tt_word(s:, pos: first, end: semi)
+		let dot=tt_find(s:, pos: first, end: last, delim: 46)
+		let lo=tt_hex(s:, pos: first, end: dot)
+		var hi=lo
+		if dot<last:
+			if not tt_starts(s:, pos: dot, end: last, text: b".."): return false
+			hi=tt_hex(s:, pos: dot+2, end: last)
+		if hi>=values.len or lo>hi+1: return false
+		if prop>=12 and lo!=hi: return false
+		// Rust paints [lo, hi+1) and resolves names only on scalars.
+		if lo==hi+1: continue
+		if prop<=6 and lo>=0xd800 and hi<=0xdfff: continue
+		let pos=tt_space(s:, pos: semi+1, end:)
+		let value=tt_value(prop:, s:, pos:, end:, aliases:, dict:, n:)
+		if value==TT_SKIP: continue
+		if value==TT_INVALID: return false
+		let limit=hi+1
+		for cp in lo..<limit:
+			values[cp]=value
+	return true
+
+fn tt_extensions_match(cp, pos: u32, s, aliases: Slice[u8], dict: Slice[u32], n, count: u32) -> bool:
+	facets no_gc, fuel
+	if pos==0: return count==1 and tt_script_extension(cp:, i: 0)==tt_script(cp)
+	let stop=tt_find(s:, pos:, end: s.len, delim: 10)
+	let end=tt_find(s:, pos:, end: stop, delim: 35)
+	var i: u32=0
+	var p=pos
+	while p<end:
+		let next=tt_word(s:, pos: p, end:)
+		if next==p or i>=count: return false
+		let tag=tt_resolve(s:, pos: p, end: next, aliases:, dict:, n:)
+		if tag==TT_INVALID or tag!=tt_script_extension(cp:, i:): return false
+		i+=1
+		p=tt_space(s:, pos: next, end:)
+	return i==count
+
+fn tt_flag(b: bool) -> u32:
+	if b: return 1
+	return 0
+
+fn tt_lookup(prop, cp: u32) -> u32:
+	if prop==1: return tt_line_break_class(cp)
+	if prop==2: return tt_east_asian_width(cp)
+	if prop==3: return tt_bidi_class(cp)
+	if prop==4: return tt_grapheme_break_class(cp)
+	if prop==5: return tt_indic_conjunct_break(cp)
+	if prop==6: return tt_script(cp)
+	if prop==7: return tt_script_extensions_len(cp)
+	if prop==8: return tt_flag(tt_is_extended_pictographic(cp))
+	if prop==9: return tt_flag(tt_is_unassigned_cn(cp))
+	if prop==10: return tt_flag(tt_is_pi_or_pf(cp))
+	if prop==11: return tt_flag(tt_is_mn_or_mc(cp))
+	if prop==12: return tt_bidi_bracket(cp)
+	return tt_bidi_mirroring_glyph(cp)
+
+fn tt_seed(prop: u32) -> u32:
+	if prop==1: return TT_LB_XX
+	if prop==2: return TT_EA_N
+	if prop==3: return TT_BC_R
+	if prop==4: return TT_GCB_Extend
+	if prop==5: return TT_INCB_Linker
+	if prop==6: return TT_SC_Unknown
+	if prop==7: return 0
+	if prop==12: return (41<<2)|TT_BRACKET_Open
+	if prop==13: return 66
+	return 1
+
+fn tt_mismatch(prop, cp, actual, expected: u32, s, aliases: Slice[u8], dict: Slice[u32], n: u32) -> u32:
+	if prop==7:
+		if tt_extensions_match(cp:, pos: expected, s:, aliases:, dict:, n:, count: actual): return 0
+	else if actual==expected: return 0
+	return prop
+
+fn tt_has_defaults(prop: u32) -> bool:
+	return prop<=11 and prop!=7
+
+fn tt_finish_reader(checked, seed_result, prop: u32) -> u32:
+	if checked!=1112064: return 0x110006
+	if seed_result!=prop: return 0x110007
+	return 0x110000
+
+// The test driver lends UTF-8 files and one reusable dense column.
+// Report the first differing scalar or a distinct fixture error.
+@export_abi
+fn tt_roundtrip(prop: u32, s, aliases: Slice[u8], edit values: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if prop<1 or prop>13 or values.len!=0x110000: return 0x110001
+	if not tt_utf8(s) or not tt_utf8(aliases): return 0x110008
+	if not tt_header(s) or not tt_header(aliases): return 0x110002
+	var storage: FixedArray[u32, 3072]=fixed_new()
+	let dict: MutSlice[u32]=storage.as_mut_slice()
+	let n=tt_aliases(prop:, s: aliases, edit dict:)
+	if n==TT_INVALID: return 0x110003
+	let fallback=tt_default(prop)
+	for i in 0..<values.len:
+		values[i]=fallback
+	if tt_has_defaults(prop):
+		if not tt_rows(prop:, s:, aliases:, dict:, n:, defaults: true, edit values:): return 0x110004
+	if not tt_rows(prop:, s:, aliases:, dict:, n:, defaults: false, edit values:): return 0x110005
+	var checked: u32=0
+	for cp in 0..<values.len:
+		if not tt_is_scalar(cp): continue
+		let actual=tt_lookup(prop:, cp:)
+		if tt_mismatch(prop:, cp:, actual:, expected: values[cp], s:, aliases:, dict:, n:)!=0: return cp
+		checked+=1
+	let seed_result=tt_mismatch(prop:, cp: 65, actual: tt_seed(prop), expected: values[65], s:, aliases:, dict:, n:)
+	return tt_finish_reader(checked:, seed_result:, prop:)

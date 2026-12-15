@@ -1,0 +1,221 @@
+"""Publish evidence only after every check from this run succeeded."""
+from collections import Counter
+import csv
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import struct
+import subprocess
+
+src = Path(__file__).resolve().parents[1]
+rust = Path(os.environ["RUST_TREE"])
+crate = rust / "contract/syntax"
+
+def get(path):
+    return Path(path).read_text().strip()
+
+def numbers(path, pattern):
+    m = re.search(pattern, get(path))
+    assert m, (path,pattern)
+    return tuple(map(int,m.groups()))
+
+def digest(path):
+    return sha256(Path(path).read_bytes()).hexdigest()
+
+def suite(path):
+    log = get(path)
+    counts = re.findall(r"test result: ok\. (\d+) passed; 0 failed; 0 ignored;",log)
+    assert counts and "FAILED" not in log
+    return sum(map(int,counts))
+
+def check_join():
+    # The current compiler accepts duplicate constants and unresolved
+    # helper calls. Check the actual module after removing comments and
+    # byte literals, including the two vendored sources.
+    code = re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*', '', get("syntax.lsrk"))
+    names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',code,re.M)
+    duplicates = [name for name,n in Counter(names).items() if n>1]
+    assert not duplicates, duplicates
+    calls = set(re.findall(r'\b(\w+)\(',code))
+    builtins = set(("as_i64 as_mut_slice as_slice as_u32 as_u64 as_u8 clz32 clz64 "
+                    "f32_to_bits f64_to_bits f64_to_f32 fixed_new i64_to_f64 "
+                    "read_u32_le tail tail_mut take take_mut").split())
+    missing = calls-set(names)-builtins
+    assert not missing, missing
+    return len(names)
+
+def ledger():
+    with Path("coverage.csv").open(newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows)==len(set(r['rust_path'] for r in rows))==93
+    assert {rust/r['rust_path'] for r in rows}==set(crate.rglob("*.rs"))
+    assert sum(int(r['rust_lines']) for r in rows)==41181
+    with (src/"GROUPS.tsv").open() as f:
+        ownership = list(csv.DictReader(f, delimiter="\t"))
+    totals = {}
+    for row in rows:
+        path = rust / row["rust_path"]
+        assert int(row['rust_lines'])==len(path.read_text().split('\n')), path
+        for item in row["k_paths"].split():
+            assert (src / item).is_file(), item
+        rung = int(row["rung"])
+        status = row["status"]
+        assert 0<=rung<=3 and (status=="untouched")== (rung==0)
+        if rung==3 and row["kind"]=="src":
+            if path.name not in ("lexer.rs","grammar_table.rs","lex_raw.rs"):
+                group = next(r["group"] for r in ownership if row["rust_path"] in r["paths"].split(","))
+                assert group in get("groups.txt").splitlines() and group!="lex"
+                with (src/group/"coverage.csv").open(newline="") as f:
+                    claim = next(r for r in csv.DictReader(f) if r["rust_path"]==row["rust_path"])
+                assert claim["rung"]=="3" and claim["status"]==status
+        key = f"{status} at rung {rung}"
+        total = totals.setdefault(key,dict(files=0, lines=0))
+        total["files"] += 1
+        total["lines"] += int(row["rust_lines"])
+    return rows,totals
+
+def case_counts(rows):
+    # The two stack tests use unnamed threads. Identify their distinct
+    # generated sources, including size and the first nested construct.
+    anonymous = Counter()
+    with open("harvest.bin","rb") as f:
+        while header:=f.read(20):
+            tn,n,_,_,_ = struct.unpack("<5I",header)
+            name = f.read(tn)
+            if name==b'-':
+                anonymous[(n,f.read(n).splitlines()[3].strip())] += 1
+            else:
+                f.seek(n,1)
+    assert anonymous=={(68117,b"column"):2,(535990,b"match some(1)"):2}
+    named = set(get("producers.txt").splitlines())-{"-"}
+    names = {n.split("::")[-1] for n in named}
+    names.update(["declaration_ranges_fit_the_existing_parse_stack",
+                  "declaration_ranges_fit_the_existing_match_stack"])
+    passed = {n.split("::")[-1] for n in re.findall(r"^test (\S+) \.\.\. ok$",get("integrated.log"),re.M)}
+    cases = {}
+    for row in rows:
+        if row["kind"]!="test":
+            continue
+        path = rust / row["rust_path"]
+        assert path.read_bytes()==(Path("work")/row["rust_path"]).read_bytes()
+        tests = set(re.findall(r"#\[test\]\s*fn (\w+)\(",path.read_text()))
+        assert tests<=passed and len(tests)==path.read_text().count("#[test]")
+        missing = sorted(tests-names)
+        key = str(path.relative_to(crate))
+        cases[key] = dict(tests=len(tests),lexer_inputs_seen=len(tests)-len(missing))
+        if missing:
+            cases[key]["without_lexical_inputs"] = missing
+            assert row["status"]=="untouched"
+        else:
+            assert row["status"]=="replayed"
+    assert sum(cases["tests/it/"+s+".rs"]["tests"] for s in ["fmt","migrate","parse"])==93
+    cases["tests/it/main.rs"]["includes"] = "93 cases counted in fmt, migrate and parse"
+    return cases
+
+def combined():
+    approved,total,residual = numbers('joined.native.log',r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual')
+    assert approved+residual==total and approved>0
+    assert numbers('joined.verify.log',r'(\d+)/(\d+) sites Lean-certified')==(approved,total)
+    assert numbers('joined.wasm.log',r'LEAN (\d+)/(\d+)')==(approved,total)
+    groups = {}
+    for group in get("groups.txt").splitlines():
+        if group=="lex":
+            groups[group] = "See root rungs"
+            continue
+        assert Path(f"{group}.log").exists()
+        evidence = src/group/"evidence.json"
+        groups[group] = {"command":f"cd {group} && ./check.sh", "exit":0}
+        if evidence.exists():
+            groups[group].update(path=f"{group}/evidence.json",sha256=digest(evidence))
+            if group=="cursor":
+                detail = json.loads(get(evidence))
+                assert detail["compiler_pin"]==get("compiler-pin") and detail["exact3_pin"]==get("exact3-pin")
+                groups[group]["rungs"] = detail["rungs"]
+                groups[group]["wasm"] = detail["wasm"]
+    return dict(commands=["python3 oracle/join.py .","laser verify joined.lsrk --lean --target=native64",
+                          "laser build joined.lsrk --release --lean --target=native64 --emit-abi all_abi --static-lib libjoined.a",
+                          "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lex"],
+                sources=json.loads(get("joined.json")),sha256=digest("joined.lsrk"),groups=groups,
+                approved=approved,sites=total,residual=residual)
+
+def build():
+    rows,totals = ledger()
+    approved,total,residual = numbers('native.log',r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual')
+    assert approved+residual==total and approved>0
+    assert 'LEAN CHECKED' in get('verify.log')
+    assert numbers('verify.log',r'(\d+)/(\d+) sites Lean-certified')==(approved,total)
+    assert numbers('wasm.log',r'LEAN (\d+)/(\d+)')==(approved,total)
+    vectors,raw,tokens,errors = numbers('vectors.txt',r'(\d+) vectors, (\d+) raw, (\d+) tokens, (\d+) errors')
+    files,constructed = numbers('vectors.txt',r'(\d+) UTF-8 repository files plus (\d+) constructed cases')
+    calls,unique,producers,largest = numbers('harvest.txt',r'boundary calls (\d+) unique (\d+) producers (\d+) max bytes (\d+)')
+    assert vectors==files+constructed+unique+27
+    assert numbers('compare.log',r'(\d+) native vectors matched')==(vectors,)
+    assert numbers('wasm.log',r'(\d+) Wasm scans matched (\d+) raw tokens')==(vectors,raw)
+    assert numbers('wasm.log',r'(\d+) wasm unit queries passed')==(4,)
+    assert numbers('compare.log',r'(\d+) matched unit queries')==(1022,)
+    assert numbers('compare.log',r'(\d+) ordered tables, (\d+) split queries matched')==(8,102)
+    assert numbers('compare.log',r'(\d+) typed events matched')==(20,)
+    tests,all_tests = numbers('parity.log',r': (\d+)/(\d+) passed')
+    assert tests==all_tests and tests>0
+    smoke,batches,short_names = numbers('pilot.txt',r'(\d+) three-arm vectors in (\d+) batches covering (\d+)')
+    type_tests,type_batches = numbers('pilot.txt',r'(\d+) three-arm type vectors in (\d+) batches')
+    assert numbers('types.txt',r'(\d+) type display vectors')==(type_tests,)
+    parts,attempted = numbers('corpus.log',r'(\d+) shards for (\d+) vectors')
+    groups = re.findall(r'corpus_(\d+)\.lsrk (\d+) vectors (\d+) replay batches (\d+) checks',get('corpus.log'))
+    assert sorted(int(g[0]) for g in groups)==list(range(parts))
+    assert sum(int(g[1]) for g in groups)==attempted==vectors
+    checks = sum(int(g[3]) for g in groups)
+    replay_batches = sum(int(g[2]) for g in groups)
+    mutations = re.findall(r'^seed (\d+) rejected by (\w+)',get('mutations.log'),re.M)
+    assert [int(m[0]) for m in mutations]==list(range(25))
+    deployed = Path("work/contract/syntax/src")
+    for name in ("grammar_table.rs","lex_raw.rs","lexer.rs"):
+        assert (deployed/name).read_bytes().endswith((src/"oracle/adapter"/name).read_bytes()), name
+    syntax = suite('harvest.log')
+    assert syntax==167 and suite('integrated.log')==syntax+1
+    assert 'allowlist_regressions.rs' in get('integrated.log')
+    return {
+        "crate":"contract-syntax",
+        "combined":combined(),
+        "scope":"Root rungs cover the lex group. Integrated bodies replaced in grammar_table.rs, lex_raw.rs and lexer.rs. Rust retains parsing and downstream operations.",
+        "exact3_pin":get('exact3-pin'),"compiler_pin":get('compiler-pin'),
+        "host":{"system":platform.system(),"release":platform.release(),"machine":platform.machine(),
+                "rustc":get('rustc'),"node":subprocess.check_output(['node','--version'],text=True).strip()},
+        "sha256":{file:digest(file) for file in ('syntax.lsrk','cases.bin','types.bin')},
+        "coverage":totals,
+        "rungs":{
+            "1":{"commands":["laser verify syntax.lsrk --lean --target=native64",
+                             "laser build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a"],
+                 "joined_names":check_join(),"sites":total,"approved":approved,"residual":residual},
+            "2":{"commands":["cargo build --offline --locked --release -p contract-syntax",
+                             "python3 oracle/harvest.py setup","cargo test --offline --locked -p contract-syntax",
+                             "python3 oracle/harvest.py collect","./vectors","./types","./types ranges","./queries",
+                             "python3 oracle/replay.py","laser test cases.lsrk",
+                             "python3 oracle/corpus.py (laser test corpus_NNN.lsrk per shard)",
+                             "python3 oracle/mutate.py (laser test seedN.lsrk per mutation)","./compare"],
+                 "test_cases_during_capture":syntax,"boundary_calls":calls,"unique_inputs_with_origin":unique,
+                 "producer_names_including_anonymous":producers,"largest_bytes":largest,
+                 "repository_files":files,"boundary":constructed+27-3000,"seeded":3000,
+                 "raw_rows":raw,"public_tokens":tokens,"diagnostics":errors,
+                 "native_vectors":vectors,"three_arm_vectors":attempted,"shards":parts,"reused_shards":get("corpus.log").count("(cached)"),
+                 "corpus_checks_including_repeated_base_tests":checks,"replay_batches":replay_batches,
+                 "focused_checks":tests,"focused_vectors_also_in_corpus":smoke,"focused_batches":batches,
+                 "focused_producer_names":short_names,"type_display_vectors":type_tests,"type_batches":type_batches,
+                 "unit_queries":1022,"ordered_tables":8,"split_queries":102,"typed_events":20,
+                 "mutations_rejected":len(mutations)},
+            "3":{"commands":["python3 oracle/adapter/install.py",
+                             "rustc --edition 2024 --crate-name syntax_ffi --crate-type rlib ffi/abi/syntax.rs -O -L . -l static=syntax -o libsyntax_ffi.rlib",
+                             "cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate"],
+                 "contract-syntax":syntax,"contract-validate":1,"lexical_replay_by_file":case_counts(rows)}
+        },
+        "wasm":{"commands":["laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex","node oracle/wasm.js"],
+                "bytes":Path('syntax.wasm').stat().st_size,"unit_queries":4,"vectors":vectors,"approved":approved,"residual":residual}
+    }
+
+if __name__=="__main__":
+    result = build()
+    (src/"evidence.json").write_text(json.dumps(result,indent=2)+"\n")
+    print("evidence.json",result["coverage"])

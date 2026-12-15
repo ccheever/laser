@@ -1,9 +1,23 @@
 mod data;
+mod platform;
+mod track;
 use exact_game_math as m;
 include!(concat!(env!("O"), "/native/math.rs"));
 
 fn main() {
+    platform::check();
     data::check();
+    let bytes = std::fs::read("scalars.bin").unwrap();
+    assert_eq!(bytes.len(), 76 * 1_000_000);
+    for (i, row) in bytes.chunks_exact(76).enumerate() {
+        let words: [u32; 19] =
+            std::array::from_fn(|j| u32::from_le_bytes(row[4 * j..4 * j + 4].try_into().unwrap()));
+        let mut got = [0; 16];
+        assert_eq!(ffi::gm_scalars(&words[..3], &mut got).unwrap(), 16);
+        assert_eq!(got, words[3..], "scalar row {i}");
+    }
+    println!("native {} scalar rows", bytes.len() / 76);
+    track::check();
     let file = std::fs::read("cases.bin").unwrap();
     let mut count = 0;
     for row in file.chunks_exact(173 * 4) {

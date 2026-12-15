@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-diag/build.rs,197,build,partial,0,build.lsrk,Table checks and id generation. Host still owns fixture collection
-diag/fixtures/governs.malformed/input/src/lib.rs,2,fixture,untouched,0,,interface only
-diag/fixtures/governs.ungoverned/input/src/lib.rs,2,fixture,untouched,0,,interface only
-diag/fixtures/governs.unknown-llp/input/src/layout.rs,2,fixture,untouched,0,,interface only
-diag/fixtures/governs.unknown-llp/input/src/lib.rs,2,fixture,untouched,0,,interface only
-diag/src/apply.rs,229,src,partial,0,apply.lsrk,All six plan_edits cases replayed. Single file alias support pending
-diag/src/catalog.rs,134,src,untouched,0,,interface only
-diag/src/lib.rs,303,src,partial,0,json.lsrk parse.lsrk pool.lsrk record.lsrk types.lsrk,K JSON and builders. Rust still owns schema inclusion
-diag/src/render.rs,148,src,complete,0,render.lsrk,Three render cases replayed incl range clamping
-diag/src/revision.rs,27,src,complete,0,sha.lsrk revision.lsrk,empty digest and 1000 inputs
-diag/tests/fixtures.rs,142,test,untouched,0,,interface only
-diag/tests/reference.rs,18,test,untouched,0,,interface only
-diag/tests/support/seeded.rs,61,test,untouched,0,,interface only
+diag/build.rs,197,build,partial,2,build.lsrk trees.lsrk parse.lsrk,K validates table and orders trees. Rust walks directories and writes declarations. TOML subset
+diag/fixtures/governs.malformed/input/src/lib.rs,2,fixture,complete,3,catalog.lsrk fixture.lsrk,Comment-only bytes in original fixture archive
+diag/fixtures/governs.ungoverned/input/src/lib.rs,2,fixture,complete,3,catalog.lsrk fixture.lsrk,Comment-only bytes in original fixture archive
+diag/fixtures/governs.unknown-llp/input/src/layout.rs,2,fixture,complete,3,catalog.lsrk fixture.lsrk,Comment-only bytes in original fixture archive
+diag/fixtures/governs.unknown-llp/input/src/lib.rs,2,fixture,complete,3,catalog.lsrk fixture.lsrk,Comment-only bytes in original fixture archive
+diag/src/apply.rs,229,src,complete,3,apply.lsrk bridge.lsrk,Ordered requests and completions. Group and single-file checks in K
+diag/src/catalog.rs,134,src,complete,3,catalog.lsrk build.lsrk,All pinned entries plus caller metadata and malformed record fallback
+diag/src/lib.rs,303,src,complete,3,json.lsrk parse.lsrk pool.lsrk record.lsrk bridge.lsrk types.lsrk api_dg.lsrk,JSON and builders including explicit Id. Rust adapter retains derived traits for transport
+diag/src/render.rs,148,src,complete,3,render.lsrk,Three render cases and nested diagnostic rendering
+diag/src/revision.rs,27,src,complete,3,sha.lsrk revision.lsrk,Empty digest and 1000 inputs
+diag/tests/fixtures.rs,142,test,replayed,3,catalog.lsrk fixture.lsrk,All 61 entries and machine repairs
+diag/tests/reference.rs,18,test,replayed,3,catalog.lsrk,Full committed reference output
+diag/tests/support/seeded.rs,61,test,replayed,3,fixture.lsrk,Five seeded refusals across three tests

@@ -1,8 +1,7 @@
-source "$LANE_ROOT/lane-env.sh"
 set -eu
-export S="$LANE_ROOT/scratch"
+mkdir -p "$S"
 export TMPDIR="$S"
-export PATH="$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld:$PATH"
+export PATH="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld:$PATH"
 cat selector{,_tests}.lsrk >"$S/selector.lsrk"
 "$LASER" test "$S/selector.lsrk"
 "$LASER" build selector.lsrk --target=native64 --release --lean --emit-abi "$S/sel" --static-lib "$S/libsel.a"

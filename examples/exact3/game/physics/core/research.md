@@ -1,0 +1,220 @@
+# Physics core observations
+
+The baseline is 500,000 scratch charges with the same bounded counts,
+successes and capacity refusals. Alternate order for eight pairs and
+compare elapsed nanoseconds after round zero, including conversion of
+the return value to status and size. Both functions use one scalar
+result slot and allocate no heap. Process peak RSS includes both loops
+and startup. This comparison cannot establish shipping parity.
+
+The reference harness extracts the overflow test from the pinned source.
+An explicit division guard in K gives overflow priority over capacity.
+After that guard the product and addition fit. This also avoids a missing
+Wasm wide multiplication helper. See the lane blocker log. Lean retains
+runtime checks. The vectors check the refusal slot as well as the code.
+
+The first timing run gave 806,542 ns median Rust and 1,107,042 ns K
+over seven measured pairs. Peak process RSS was 1,998,848 bytes.
+The call boundary and conversion are part of the K time.
+
+## Arithmetic
+
+The harness redirects calls made by the pinned arithmetic tests to
+recording functions over the unmodified crate. It preserves the panic
+assertions and encodes panic as status 8. Additional rotation, tangent,
+joint, gravity and support cases check full result words. The adapter
+converts the same argument and result fields. The host supplies two
+black-box operands for the subnormal environment probe. No allocator is
+needed. LLP 0041.001's named constants led to native promotion in this
+expression. Locals restored agreement without relaxing a bit check.
+The first Wasm suite also failed the Lean cutpoint check at pc_vector.
+Naming the loop bounds before the loops fixed it.
+
+Vendor files are unchanged copies of game/{math,core,data,collide,spatial}
+at Laser 310118cac0. The join selects only reachable math functions.
+The current record import cannot express the private floating point
+records or function signatures across this join. No alternate math types
+are defined. No host arithmetic fallback is used.
+
+## Admission and integration
+
+All 16 Limits fields and 12 PhysicsConfig fields cross as words. K checks
+each in the same order, including the nonfinite coefficient case and
+overflow before a capacity charge. The vectors observe the field, the
+inclusive frequency bound, counts and limits. Rust retains its Data
+derives, enum declarations and label formatting. The initial integration
+failed with E0463 in tests/state.rs until the generated bridge directory
+was added to the dependency search path. Core passed 37 tests, including
+the negative compilation case. The two physics-sources cases exercise
+slots and a negative import. Neither proves a full simulation.
+
+## Four-lane arithmetic
+
+The full special-value table and all numeric second operands reach K,
+including the seeded choices that retain a NaN. Comparing raw words
+also checks the selected zero sign. The adapter obtains closure results
+in lane order. Its arrays and trait methods are still Rust declarations.
+No heap is used. 1,121 vectors passed in total and 23 mutations were
+rejected. The architecture harness samples each tick immediately after
+step, including each altered-frequency run. All 600 hashes per dimension
+matched. These traces only replace the adapted operations.
+
+The additional 2D Rust suite reported a pinned fixture disagreement
+in raw_worlds_continue_as_the_earlier_tree_stepped_them. Both the stock
+build and the adapter returned Invalid("reserved_body_flags") for
+resting reserved [0, 1] where the file starts with 857c737db5c9ef56.
+
+## Batches
+
+K sets scratch size, colours rows, reuses next as the fill cursor and
+counts each traversal. The adapter owns allocation of the backing vectors
+and a native-width projection of the permutation for borrowed slices.
+The native held size thus includes conversion storage. It is not an
+allocation parity claim. Recolouring the same storage twice matched
+each of 10 normal and reversed workloads including empty input. The
+seeded extra traversal stays in the test adapter. The stock 2D run
+finished with 305 passed, one failed and 119 ignored.
+
+## Wide arithmetic
+
+The K record ABI carries points, support axes and anchors to Rust.
+K owns the eight-corner search, ties, signed zero handling and rotation
+normalization. No heap is needed. 112 additional comparisons cover
+identity and nonidentity frames, underflow, coarse grids and signed
+lower bounds. The first dot-product mutation accidentally changed a
+vendored expression instead. Restricting the search to the crate body
+rejected the intended change. The native traces still match.
+
+## Pairs and impacts
+
+The stock sort tests supply the seeded generators, the sparse and dense
+sizes and the overflow key. The K merge is stable over the complete
+lexicographic key. It uses an additional linear buffer and skips the
+Rust density optimization. The separate counting pass preserves equal
+keys. The adapter projects keys before sorting, so it cannot reproduce
+side effects of arbitrary key callbacks. Canonical impact validation
+precedes sorting, including negative zero checks on decode. The order
+test distinguishes 16777216 from 16777218 after coalescing. Contact
+reconciliation consumes ordered snapshots in full. The Rust PagedMap
+skips shared pages and thus retains a cost advantage. These paths
+increase allocation and do not establish cost parity. The 36 additional
+vectors and eight mutations passed, including 3,000 pairs in Pilot.
+
+### Convex geometry
+K builds a five-word hull header, xyz triples, edge pairs and oriented faces.
+The host supplies the vertex list and storage. Nine hull fixtures exercise
+rounded, planar, spatial, degenerate and solid features. Across 360
+nearest/sweep comparisons the hit flags, travel, witness coordinates,
+normals and debug feature counts matched. Five targeted changes were caught.
+
+### Query requests
+Ninety request comparisons cover all six variants, malformed coordinates
+and distances, planar flattening, boxes of dimension 0 through 3, bounds
+and final hits. Thirty-five list operations cover budgets including zero,
+signed zeros and tied hits. Mutating the slack initially touched an
+unrelated equal literal. The final mutation anchors the expression.
+
+### Edit debts and sessions
+The vendored game/data reader, count checks and canonical writer are
+joined by dependency. The K preflight records exactly how much the
+Rust reader consumed, including its cursor on failure. Truncated counts
+and partial u32s differ. One empty checkpoint costs zero even though
+retained() includes the supplied native header. Owed vectors cover 77
+valid or malformed prefixes and trailing data. Session counters use
+exclusive K record updates across the optional debug callback. Boundary
+actions remain dependent on World and the tier's mark reader.
+
+### Dependency refresh at a4758abd
+Vendored the updated data, spatial, collide and game/core implementation
+groups unchanged. Adopted base order from snapshot 003 for permutations.
+Its scalar comparator cannot replace compound rows or counting passes.
+Game/core has paged *declaration* validation and staging utilities now,
+but no K interface for typed world access, marks or retained map traversal.
+The record import change at dc92ac9b covers public integer fields only.
+The shared geometry and settings functions still need a join.
+
+### Included tier modules
+The archived private Rust functions are compiled verbatim from the pin
+for small comparisons, with Vec3 body projections for straight paths.
+The adapter replaces bodies in the copies included by both tiers. Both
+library suites run unmodified, including the 64-body pile. The inactive
+plane transfer sign change survived 250 final-answer tests. A vector
+taken from Rust's inner transfer now checks both the first release and
+the surviving impulse, killing this mutation and a reversed minimum.
+The 301 comparisons also cover near-parallel planes, the full positive
+binary32 inverse-mass range, support states, clocks and closing faces.
+Projection uses dense scratch sized for all planes, which can require
+more memory than Rust's incremental active set. No performance parity
+is claimed. Query filter and leaf choices are integrated but graded
+conservatively pending their own differential evidence.
+
+### Saved rows and authoring
+Thirty-three layouts use raw scalar leaf words in declaration order.
+Options retain fixed slots internally and omit absent payloads on wire.
+Rust supplies Named and Data metadata and retains the actual typed store.
+The adapter for indexed rows currently serializes them to project leaves.
+It allocates and does not establish the original steady-state allocation
+contract. Pose comparison uses numeric equality and canonical signs. The
+primitive collider stand-in follows collide's sphere, capsule and half-box
+variants and defaults (layer 1, touches all). The vendored collide K has
+placement math and filters but no typed Collider constructor. The shared
+identical-write tests execute in both tiers. The profile, manifests and
+remaining cold traversal are separate steps.
+
+### Registration, profiles and cold traversal
+K emits and validates the shared, dimension and rolling list commands
+using game/core's page-declaration checks. Rust supplies typed list
+constructors. Profiles use sorted phase rows and a text buffer. A pair of
+u64s keeps Rust's u128 nanoseconds. The deterministic clock vectors and
+a separate Instant smoke test exercise accounting and printed partitions.
+The cold rebuild cursor requests low lookup, candidate lookup, subshape
+seek and a terminal low check through explicit actions. Every attempt
+consumes one quota slot, including empty ranges. 108 cursor comparisons
+cover pending, exhausted, resumed and empty scans. The adapter drives
+the original world callbacks. ColdNeighbors still retains its host Vec.
+
+The additional 3D durable_save check failed on the original too. Both
+sides printed byte-for-byte identical left and right arrays, respectively,
+in the failure at shared/durable_save.rs:132. This comparison is recorded
+as a failure on each side in evidence.json. The default check compares
+outcomes without counting either as passing. Extended runs return Cargo's
+failing status and preserve all paired assertions.
+
+### Held contacts and rounding
+The initial binary32 impulse, the fallback projection, opposite incident
+planes and the loaded contact walk now run in K. One pass builds row
+adjacency in reverse visitation order. A breadth-first walk stops at
+fixed bodies, which may occur in more than one component. A 64-body
+loaded column exercises this through the unmodified tier tests.
+The projection compares all output bits on 250 direct cases. The
+temporary held graph uses separate host allocations on entry. A caller
+still supplies carrier speeds, body properties and the live loaded flag.
+
+K controls the 64 turning intervals, bisection, the last adjacent pair
+of clocks and prescribed endpoint walk. World lookups, support geometry
+and dimension-specific placement remain in Rust. The first probe of
+terminal work reported 33 failures out of 50 cases because the harness
+compiled a private test-only increment out of its Rust capture. The
+collector now retains that increment. The K comparisons and count
+expectations stayed in place. Time and operation-count results agree.
+
+### What the evidence covers
+The original source is immutable. The Rust collector links the original
+crate for public items. For private functions included in the dependent
+tiers, the collector extracts function bodies or decisions from the pin.
+A scripted clock, supplied support values and minimal projected bodies
+let these computations run independently. The scripts live in oracle.
+The tier tests and step traces are the checks with the actual solver,
+world and shape data. They test a mixed system. They cannot establish
+a Rust-free world, steady-state allocation bounds, or tick-by-tick
+agreement on every host. The native machine and Node Wasm replay are
+the only platform executions here.
+
+The newest imported K sources were copied at a4758abd. Base order
+snapshot 003 supplies the mover permutation. K owns compound-key sorting,
+total ordering, checked arithmetic, packed cursor actions, dense binding
+storage layout and a sorted profile directory. The original stable
+mappings and typed resource identities require game/core. Some host
+types and collections persist between calls, so their rows stay partial.
+The hand-written K implementation has 3,086 lines excluding vendor
+and replay scaffolding. The adapter and collector sizes are in README.

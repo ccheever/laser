@@ -81,7 +81,12 @@ maps to a K record visitor, with UTF-8 and variant tags owned by the encoder.
 
 ## Replay
 
-Run `./check.sh` here after sourcing the lane environment. It builds
+Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE set. Point RUST_TREE at Exact3 fa6a2bcc.
+Set COMPILER_PIN outside the lane to record the compiler commit, otherwise
+the script records the executable hash. The lane environment supplies
+both pins and tree locations. Use `./check.sh build` for native and
+Wasm libraries without the Rust tree. It builds
 the pinned crate offline and harvests Rust vectors into scratch. The joined
 test module includes the vendored base snapshot, local files in sorted order,
 replay helpers and generated tests. Each Rust answer is compared on all
@@ -102,3 +107,51 @@ fill opacity, winding, stroke triple, width, cap, join, miter, dash count
 and values, offset, stroke opacity and geometry. Paths interleave verbs
 and coordinates after the count. Rows are site and channel pairs.
 All floats occupy raw binary32 words. vector_try_encode consumes that layout.
+
+## Current interface and integration
+
+The partial implementation accepts lowered word tapes. vector_bake consumes
+(root site, word count, tape) entries and a separate refusal stream of
+(site, length-prefixed what, length-prefixed fix). Status 32 publishes a
+UTF-8 error in place of bytes. vector_encode_error renders a wire refusal
+from its code and high-word count. vector_geometry_segments accepts a
+kind followed by a geometry payload. It emits a count and tagged segments.
+vector_estimate_path_length and vector_check_dash_budget handle the runtime
+budget. Serde and the plan traversal are still Rust.
+
+The adapter replaces the catalogue function and the record implementation
+in a scratch checkout. Generated bindings live in a separate rlib. The
+original structs retain their Serialize derivations. The adapter converts
+Rust structures to and from the K tape, including enum discriminants.
+The script runs exact-vector and exact-sdui-host with unchanged tests.
+
+The integrated lower.rs overlay forwards view_box and dashes to
+vector_lengths (u32 f32 payloads with status 255 for invalid), length
+to vector_length or vector_numeric_length and aspect to vector_aspect.
+The latter returns alignment 0–9 with bit 4 for slice. Plan evaluation,
+binding and row resolution, paint cascade and plan diagnostics remain Rust.
+
+The shape and transform adapters also run on the Rust callers' actual
+inputs. vector_transform returns invalid (0), identity (1), or a matrix
+(2) in six binary32 words. vector_lower_shape takes circle, ellipse,
+rect, line, polyline and polygon as 1–6. The six optional length slots
+are x, y, width, height, rx and ry, with all ones for absent. A circle
+uses the width slot for radius. A line takes x1, y1, x2 and y2. Polyline
+and polygon take points text. Output starts with the geometry kind.
+A zero length omits the shape. Both calls use 0xfffffffe for insufficient
+scratch. vector_path_data returns a segment tape, and vector_template
+assembles an icon record from bounds and semicolon-separated paths.
+For those calls status 23 means retry with more space. Status 34 on
+a path leaves the count of the accepted prefix available.
+
+## Scaffolding and remaining work
+
+The oracle directory has 1,404 lines directly in its files and 454 more
+in adapter/, counted with wc -l. The adapter also uses the tape conversion
+and status constants from the harness. Generated bindings, scratch copies,
+and generated test functions are outside these counts. None contributes
+to port coverage. The K tests for runtime bounds predate the change to
+harvested replay. The corpus includes graph isolation and retirement
+checks, synthesized wire failures and stock lowerer inputs. The original
+argument and folding suites still need a plan producer and engine.
+The host oracle and the full lowering suite are not marked replayed.

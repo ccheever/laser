@@ -1,1 +1,18 @@
 return 2|return 1
+s.len>70|s.len>69
+state[0]=1|state[0]=0
+dst[j]=13|dst[j]=12
+Content-Disposition|content-Disposition
+form-data; boundary|form-data; Boundary
+prev==5|prev==6
+complete-unless-open|complete-unless-opEn
+number+1|number+2
+exact-kept-doc-v1|exact-kept-doc-v2
+shape-1|shape+1
+x>=97 and x<=102|x>=97 and x<=122
+version!=1|version!=2
+index[3+mid*2]<number|index[3+mid*2]<=number
+line+=1|line+=2
+s[obj]==91|s[obj]==92
+bit+3|bit+2
+unknown variant|unknown identity

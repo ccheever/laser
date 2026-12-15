@@ -10,24 +10,28 @@ import re
 import subprocess
 import sys
 import join
+from counts import counts
 
 src = Path(__file__).resolve().parents[1]
 env = os.environ
-pins = Path(env["KPORT"])
+from audit import audit
 laser = env["LASER"]
-if sys.argv[1:] not in ([],["bench"]):
-    sys.exit("usage: ./check.sh [bench]")
-bench = len(sys.argv)>1
+if sys.argv[1:] not in ([],["bench"],["build"]):
+    sys.exit("usage: ./check.sh [bench|build]")
+bench = sys.argv[1:]==["bench"]
+build = sys.argv[1:]==["build"]
 results = {
-    "compiler_pin": (pins/"compiler-pin").read_text().strip(),
-    "exact3_pin": (pins/"exact3-pin").read_text().strip(),
+    "compiler_pin": env.get("COMPILER_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+    "exact3_pin": env.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
     "host": platform.platform(),
     "rungs": {str(n): [] for n in range(1,4)},
 }
 dest = src/"evidence.json"
 def save():
-    if not bench:
+    if not bench and not build:
         dest.write_text(json.dumps(results,indent=2)+"\n")
+
+clean=lambda s:s.replace(str(src),"$src").replace(laser,"$LASER").replace(env["TMPDIR"],"$TMPDIR").replace(env.get("RUST_TREE") or str(src),"$RUST_TREE").replace(env["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
 
 def run(n, label, cmd, allow_failure=False):
     print("Running",label,flush=True)
@@ -36,7 +40,6 @@ def run(n, label, cmd, allow_failure=False):
     with log.open("w") as f:
         status=subprocess.run(arg,stdout=f,stderr=subprocess.STDOUT).returncode
     output=log.read_text(errors="replace")
-    clean=lambda s:s.replace(str(src),"$src").replace(laser,"$LASER")
     item={"stage":label,"argv":[clean(x) for x in arg],"exit":status,"log":log.name}
     results["rungs"][str(n)].append(item)
     if status:
@@ -49,12 +52,12 @@ def run(n, label, cmd, allow_failure=False):
 
 def harvest():
     run(2,"fixtures",["python3",src/"oracle/fixtures.py"])
-    for kind in ("vectors","native"):
+    for kind in ("vectors","native","measure"):
         run(2,"record-"+kind,["bash",src/"oracle/rust.sh",kind])
     results["vectors"]={}
     for name in join.vectors:
         data=Path(name+".bin").read_bytes()
-        results["vectors"][name]={"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()}
+        results["vectors"][name]={**counts(name,data),"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()}
     join.assemble()
     save()
 
@@ -68,20 +71,30 @@ def integration():
     cases=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",out)
     item["counts"]={k:sum(int(r[i]) for r in cases) for i,k in enumerate(("passed","failed","ignored"))}
     item["failures"]=re.findall(r"^test (.*?) \.\.\. FAILED$",out,re.M)
-    item["packages"]=["exact-scene","exact-painted"]
-    item["cargo"]="cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-painted --lib --tests"
+    item["diagnostics"]=[clean(x[:500]) for x in re.findall(r"panicked at [^\n]+\n(?:[^\n]+\n){1,4}",out)]
+    item["native_cargo"]="RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --lib presented_stack::"
+    item["native_tabs"]="RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --test unbound_tabs"
+    item["packages"]=["exact-scene","exact-scene-images","exact-painted"]
+    item["cargo"]="cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-scene-images -p exact-painted --lib --tests"
     print(item["counts"])
     return item["exit"]
 
+wasm_args=["--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576"]
+join.assemble(replay=False)
+results["audited_declarations"]=audit(Path("scene.lsrk").read_text())
 save()
+if build:
+    native()
+    run(1,"wasm-build",[laser,"build","scene.lsrk",*wasm_args,"-o","scene.wasm"])
+    sys.exit(0)
 if bench:
-    join.assemble(replay=False)
     native()
     _,output=run(2,"bench",["bash",src/"oracle/rust.sh","bench"])
     print(output)
     sys.exit(0)
 
 harvest()
+results["replay_declarations"]=audit(Path("replay.lsrk").read_text())
 item,out=run(2,"replay",[laser,"test","replay.lsrk","--target=native64"])
 print(out.strip())
 ok,total=map(int,re.search(r"(\d+)/(\d+) passed",out).groups())
@@ -97,17 +110,40 @@ item,out=run(2,"compare",["bash",src/"oracle/rust.sh","compare"])
 item["matches"]=re.findall(r"^.* matched$",out,re.M)
 assert item["matches"]
 print(*item["matches"],sep="\n")
-run(1,"wasm-build",[laser,"build","scene.lsrk","--release","--lean","--target=wasm32","-o","scene.wasm"])
-item,out=run(1,"wasm-run",["node",src/"oracle/run.js"])
+run(1,"wasm-build",[laser,"build","scene.lsrk",*wasm_args,"-o","production.wasm"])
+run(2,"wasm-replay",[laser,"build","replay.lsrk",*wasm_args,"-o","scene.wasm"])
+item,out=run(1,"wasm-run",["node",src/"oracle/run.js",*join.vectors])
 item["passed"]=int(re.search(r"(\d+) wasm32 tests passed",out).group(1))
+assert item["passed"]>=len(join.vectors)
 print(out.strip())
 item,out=run(2,"mutation",["python3",src/"oracle/mutate.py"])
 item["rejected"]=int(re.search(r"(\d+) mutations rejected",out).group(1))
+item["modules"]=dict(Counter(re.findall(r"^(\w+) \d+ FAIL test_scene_",out,re.M)))
 print(out.strip())
 results["standalone_checks_passed"]=True
 rows=list(csv.DictReader((src/"coverage.csv").open()))
 assert len({r["rust_path"] for r in rows})==len(rows)==46
+tested = {"native_source":"ui","motion_source":"motion_source","shadow_source":"shadow_source","exgl_source":"exgl_source","layout_source":"emit","presented_stack":"positions","tier":"tiers","exgl":"exgl","codegen_layout":"layouts","motion":"wire","shadow":"wire",
+          "native_build":"traits","entry_index":"tabs","pixel_grid":"placements","producer":"trace",
+          "read":"apply","record_layout":"layouts","reorder_payload":"payload","revision":"keys",
+          "row_pairs":"pairs","sides":"apply","snapshot":"apply","symbol":"styles","text":"measure",
+          "walk_stub":"roles","vector_build":"catalogue"}
+results["row_vectors"]={}
+assert sum(item["modules"].values())==item["rejected"]
 for r in rows:
+    path=Path(env["RUST_TREE"])/r["rust_path"]
+    assert path.is_file() and path.read_bytes().count(b"\n")+1==int(r["rust_lines"]),path
+    if r["rung"]=="2":
+        backing=[Path(p).stem for p in r["k_paths"].split() if Path(p).stem in tested]
+        assert backing and all(m in item["modules"] and tested[m] in results["vectors"] for m in backing),r
+        groups=set(tested[m] for m in backing)
+        if "row_pairs" in backing: groups.add("image_pairs")
+        if "vector_build" in backing: groups.add("features")
+        if "snapshot" in backing: groups.add("refresh")
+        if "text" in backing: groups.add("rich")
+        if "pixel_grid" in backing: groups.add("frames")
+        if "read" in backing: groups.add("tabs")
+        results["row_vectors"][r["rust_path"]]=sorted(groups)
     assert all((src/p).is_file() for p in r["k_paths"].split())
     assert int(r["rung"])<=2
 results["coverage"]={k:Counter(r[k] for r in rows) for k in ("status","rung")}

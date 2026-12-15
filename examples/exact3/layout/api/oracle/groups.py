@@ -1,0 +1,155 @@
+"""Discover group outputs in dependency order. The joined build needs no Rust."""
+import csv
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import shutil
+import tempfile
+from run import API, OUT, SOURCES, build, verify
+
+
+def assignments():
+    with open("GROUPS.tsv") as f:
+        rows = csv.DictReader(f, delimiter="\t")
+        assert rows.fieldnames == ["group","paths","needs","ready","state"]
+        groups, files = [], set()
+        for row in rows:
+            name = row["group"]
+            assert name not in groups and re.fullmatch("[a-z0-9_]+",name)
+            assert row["ready"] in ("yes","no") and row["state"] in ("done","open","lead")
+            if row["needs"] != "-":
+                assert set(row["needs"].split(",")) <= set(groups), row
+            groups.append(name)
+            for path in row["paths"].split(","):
+                assert path not in files and path == path.strip()
+                files.add(path)
+    with open("coverage.csv") as f:
+        assert files == {row["rust_path"] for row in csv.DictReader(f)}
+    return groups
+
+
+def production(group):
+    # Local paths only. Explicit order supports nested directories.
+    folder = Path(group)
+    manifest = folder / "SOURCES"
+    if manifest.exists():
+        paths = [folder / s.strip() for s in manifest.read_text().splitlines()
+                 if s.strip() and not s.lstrip().startswith("#")]
+    else:
+        paths = sorted(p for p in folder.rglob("*.lsrk")
+                       if not {"oracle","tests","vendor","fixtures"} & set(p.parts)
+                       and p.stem not in ("bench","test","tests") and not p.stem.startswith("test_")
+                       and not p.stem.endswith("_tests"))
+    for path in paths:
+        assert path.resolve().is_relative_to(folder.resolve()) and path.suffix==".lsrk" and path.is_file(),path
+    return list(map(str, paths))
+
+
+def names(sources):
+    # The current compiler accepts a duplicate constant or an unknown call.
+    # Reject both before passing source to the backends.
+    declarations={}
+    calls=set()
+    for path in sources:
+        src=re.sub(r"//[^\n]*","",Path(path).read_text())
+        for symbol in re.findall(r"^(?:pub )?(?:fn|const|record|slab|sum|owner) +(\w+)",src,re.M):
+            if symbol in declarations:
+                raise ValueError(f"{symbol} defined in {path} and {declarations[symbol]}")
+            declarations[symbol]=path
+        calls.update(re.findall(r"\b((?:la_|lu_|base_|La[A-Z])\w*)\(",src))
+    missing=sorted(calls-declarations.keys())
+    if missing:
+        raise ValueError(f"unresolved joined calls {missing}")
+    return len(declarations)
+
+
+def coverage_summary():
+    """Summarize landed claims without modifying any writer's ledger."""
+    with open("coverage.csv") as f:
+        rows={r["rust_path"]:r for r in csv.DictReader(f)}
+    with open("GROUPS.tsv") as f:
+        groups=list(csv.DictReader(f, delimiter="\t"))
+    rank={"untouched":0,"adapter":1,"partial":2,"complete":3,"replayed":3}
+    def strength(row):
+        return int(row["rung"]),rank[row["status"]]
+    inputs=["coverage.csv"]
+    for group in groups:
+        path=Path(group["group"])/"coverage.csv"
+        if not path.is_file():
+            continue
+        inputs.append(str(path))
+        owned=set(group["paths"].split(","))
+        with path.open() as f:
+            for claim in csv.DictReader(f):
+                name=claim["rust_path"]
+                if name in owned and strength(claim)>strength(rows[name]):
+                    rows[name]=claim
+    counts={}
+    for claim in rows.values():
+        level=counts.setdefault(claim["rung"],{})
+        entry=level.setdefault(claim["status"],{"files":0,"lines":0})
+        entry["files"]+=1
+        entry["lines"]+=int(claim["rust_lines"])
+    return {"inputs":inputs,"by_rung":dict(sorted(counts.items()))}
+
+
+def combined(evidence, check_groups=True):
+    groups = assignments()
+    sources = list(SOURCES)
+    result = evidence["combined"] = {"groups":{}, "sources":sources, "targets":{}}
+    result["reported_coverage"]=coverage_summary()
+    failures = []
+    for group in groups:
+        if group == "core":
+            continue
+        files = production(group)
+        sources.extend(files)
+        command = Path(group) / "check.sh"
+        if not (files or command.exists()):
+            continue
+        entry = result["groups"][group] = {"files":len(files)}
+        if check_groups:
+            if command.exists():
+                print("checking",group,flush=True)
+                entry["command"] = str(command)
+                # A group writes its own evidence.json. Run unchanged
+                # from a scratch copy to preserve each writer's checkout.
+                with tempfile.TemporaryDirectory(prefix="group-", dir=OUT) as tmp:
+                    tree=Path(tmp)/"api"
+                    def skip(directory, files):
+                        return [name for name in files
+                                if name in (".git","__pycache__") or
+                                (Path(directory)/name).resolve()==OUT]
+                    shutil.copytree(API,tree,ignore=skip,symlinks=True)
+                    p = subprocess.run(["bash","./check.sh"],cwd=tree/group)
+                    report=tree/group/"evidence.json"
+                    if report.is_file():
+                        shutil.copyfile(report,OUT/(group+"-evidence.json"))
+                entry["status"] = p.returncode
+                if p.returncode:
+                    failures.append(group)
+            else:
+                entry["status"]="no group check yet"
+    assert len(set(sources))==len(sources)
+    result["symbols"]=names(sources)
+    joined=OUT/"combined.lsrk"
+    joined.write_text("\n".join(Path(src).read_text() for src in sources))
+    result["sha256"]=hashlib.sha256(joined.read_bytes()).hexdigest()
+    result["commands"]=[
+        "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
+        "laser build combined.lsrk --target=native64 --release --lean --static-lib libcombined.a --json",
+        "laser build combined.lsrk --target=wasm32 --release --lean -o combined.wasm --json"]
+    for target,flags in [("native64",["--static-lib",OUT/"libcombined.a"]),("wasm32",["-o",OUT/"combined.wasm"])]:
+        result["targets"][target]=verify(joined,target)
+        build(joined,target,flags)
+    if failures:
+        raise RuntimeError(f"group checks failed {failures}")
+
+
+if __name__=="__main__":
+    report={}
+    combined(report,check_groups=False)
+    (OUT/"combined.json").write_text(json.dumps(report,indent=2)+"\n")

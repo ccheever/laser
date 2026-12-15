@@ -1,0 +1,55 @@
+@export_abi
+pub fn test_ks_diagnostic() -> bool:
+	facets no_gc, fuel
+	let data=KS_DIAGNOSTIC
+	var p: u32=0
+	while p<data.len:
+		let n=data.read_u32_le(p)
+		let m=data.read_u32_le(p+4)
+		p+=8
+		let tail=data.tail(p)
+		let text=tail.take(n)
+		p+=n
+		var job=ks_lib_diagnostic(text:, op: 0, offset: 0, completion: 0, written: 0)
+		if job.op!=1: return false
+		job=ks_lib_diagnostic(text:, op: job.op, offset: job.first, completion: 0, written: 0)
+		if job.op!=6: return false
+		job=ks_lib_diagnostic(text:, op: 7, offset: 0, completion: 0, written: 0)
+		for i in 0..<n:
+			if job.op!=2 or job.first!=i or job.count!=n-i: return false
+			if text[job.first]!=data[p+i]: return false
+			job=ks_lib_diagnostic(text:, op: job.op, offset: job.first, completion: 0, written: 1)
+		if job.op!=8: return false
+		job=ks_lib_diagnostic(text:, op: 6, offset: 0, completion: 0, written: 0)
+		if job.op!=3 or job.key!=as_u64(data[p+n]) or job.count!=1 or m!=n+1: return false
+		job=ks_lib_diagnostic(text:, op: job.op, offset: job.first, completion: 0, written: 1)
+		if job.op!=4: return false
+		job=ks_lib_diagnostic(text:, op: job.op, offset: job.first, completion: 0, written: 0)
+		if job.op!=5: return false
+		p+=m
+	return p!=0
+
+@export_abi
+pub fn test_ks_diagnostic_failures() -> bool:
+	facets no_gc, fuel
+	let text=b"abc"
+	let bad=ks_lib_diagnostic(text: b"\xff", op: 7, offset: 0, completion: 0, written: 0)
+	if bad.op!=9: return false
+	let retry=ks_lib_diagnostic(text:, op: 2, offset: 1, completion: 1, written: 0)
+	if retry.op!=2 or retry.first!=1 or retry.count!=2: return false
+	let lf=ks_lib_diagnostic(text:, op: 3, offset: 0, completion: 1, written: 0)
+	if lf.op!=3 or lf.key!=10: return false
+	for status in 2..<4:
+		let failed=ks_lib_diagnostic(text:, op: 2, offset: 1, completion: status, written: 0)
+		if failed.op!=9: return false
+		let abort=ks_lib_diagnostic(text:, op: 6, offset: 0, completion: status, written: 0)
+		if abort.op!=4: return false
+		let cancel=ks_lib_diagnostic(text:, op: 1, offset: 0, completion: status, written: 0)
+		if cancel.op!=5: return false
+	let before=ks_lib_diagnostic(text:, op: 0, offset: 0, completion: 3, written: 0)
+	if before.op!=5: return false
+	let end=ks_lib_diagnostic(text:, op: 2, offset: 3, completion: 1, written: 0)
+	if end.op!=9: return false
+	let zero=ks_lib_diagnostic(text:, op: 2, offset: 0, completion: 0, written: 0)
+	let too_many=ks_lib_diagnostic(text:, op: 2, offset: 1, completion: 0, written: 3)
+	return zero.op==9 and too_many.op==9

@@ -1,0 +1,40 @@
+const cp_white: f32=255.0
+const cp_half: f32=0.5
+
+fn cp_byte(x: f32) -> u32:
+	return as_u32(f64_to_i64_sat(f32_to_f64(x*cp_white)+0.5))
+
+fn cp_unit(x: u32) -> f32:
+	return f64_to_f32(u32_to_f64(x))/cp_white
+
+fn cp_pre(c,a: u32) -> u32:
+	let p=c*a+128
+	return (p+(p>>8))>>8
+
+// Return the representation separately. Floored channels are bytes.
+// The other channels retain single precision, including shader inputs.
+@export_abi
+pub fn cp_solid(r,g,b,a,global: f32,op: u32,edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let alpha=a*global
+	let byte=cp_byte(alpha)
+	var mode=0
+	if op==0 and byte>0 and byte<255: mode=1
+	for i in 0..<4:
+		var v=r
+		if i==1: v=g
+		if i==2: v=b
+		if gp_reads_destination(op):
+			var c=v*alpha
+			if i==3: c=alpha
+			if op!=16 and op!=17 and op!=19 and (op<22 or i==3):
+				c=cp_unit(as_u32(f64_to_i64_sat(f32_to_f64(c*cp_white+cp_half))))
+			dst[i]=f32_to_bits(c)
+		else:
+			var p=byte
+			if i!=3: p=cp_pre(c: cp_byte(v),a: byte)
+			if mode==1:
+				dst[i]=p
+			else:
+				dst[i]=f32_to_bits(cp_unit(p))
+	return mode

@@ -71,3 +71,106 @@ for i in range(32):
     farkas([[0,w],[1,w]],[iq(0,('a',v)),iq(-1,('a',-v))])
     k=rng.randint(-1000000,1000000)
     arith(check(dict(MulConst=k),out=[-safe,safe] if i%2 else [0,1]))
+emit(split(boolean_rule,['true',split(dict(Bool='y'),['true',frame()],['false',frame()])],['false',frame()]))
+emit(split(boolean_rule,['true',split(dict(Bool='y'),['true',frame()],['false',frame()])],['false',frame(['no'])]))
+for ty,v in [
+    ('Certificate',dict(step_limit=1,claim_digest='',ir_digest='ir',obligation='x',domains=[dict(name='x',proven_integral=False,proven_finite=True)],checker_version=0,base_eqs=[],base_neqs=[],base_ineqs=rows,base_bools=[],root=split(boolean_rule,['true',dict(SafeArith=[[check()],frame()])],['false',eq]))),
+    ('CertNode',dict(Farkas=[[0,2**128-1]])),('ArithOp',dict(MulConst=-max128-1)),
+    ('LinearIneq',iq(max128,('x',-max128))),('SplitRule',dict(IntOrder=['x','y'])),
+    ('SafeArithCheck',check()),('VarDomain',domain('n')),('CertNode',dict(Farkas=[[0,2**128]])),
+    ('VarDomain',{}),('ArithOp',dict(MulConst=max128+1))]:
+    print(json.dumps(dict(wire=ty,value=v),separators=(',',':')))
+# The high limb decides both which bit to subtract and the final bound.
+arith(check(),domains=[domain('a',[1,10]),domain('b')],base_ineqs=[iq(4*2**65,('a',2**65))])
+arith(check(),domains=[domain('a',[1,10]),domain('b')],base_ineqs=[iq(3*2**65,('a',2**65))])
+farkas([[0,1],[1,1]],[iq(-1,('a',-2**64)),iq(0,('a',2**64))])
+farkas([[0,1]],[iq(2**90+234567)])
+arith(check(dict(MulConst=max128),lhs=[2,3]))
+# Raw syntax matters for duplicate keys, -0, escapes and leading zeroes.
+def wire(ty,v):
+    print(json.dumps(dict(wire=ty,value=v),separators=(',',':')))
+print(r'{"wire":"ArithOp","value":{"MulConst":-0}}')
+print(r'{"wire":"LinearIneq","value":{"terms":[["a",-0]],"rhs":-0}}')
+wire('VarDomain',['n',True,True,None])
+wire('LinearIneq',[[['a',1]],3])
+wire('SafeArithCheck',list(check().values()))
+wire('CertNode',dict(FrameOnlyWrites=[['a'],['a']]))
+for op in ['Add','Sub']:
+    wire('ArithOp',{op:None})
+    arith(check({op:None}))
+print(r'{"wire":"VarDomain","value":{"name":"n","proven_finite":true,"proven_integral":true,"bounds":null,"x":"\ud800"}}')
+print(r'{"wire":"VarDomain","value":{"name":"\ud800","proven_finite":true,"proven_integral":true}}')
+emit(frame(),obligation='ob',wire='unknown')
+for n in [60,61,62,63,64]:
+    node=frame()
+    for _ in range(n):node=dict(SafeArith=[[],node])
+    emit(node,obligation='ob')
+emit(frame(),obligation='\x01\x0f\x1a\u2028\u0085')
+emit(dict(Equality=['a','a']),base_neqs=[['a','a']])
+emit(frame(),checker_version=2**32)
+emit(frame(),checker_version=2**32-1)
+print(r'{"wire":"LinearIneq","value":{"terms":[],"rhs":1,"rhs":2}}')
+print(r'{"wire":"VarDomain"}')
+# Each check isolates a distinct bound refinement from the audit.
+for bounds,inequalities,lhs in [
+    ([-3,5],[(2,-1)],[-3,-1]),
+    ([0,3],[(-1,-2),(-1,-1)],[2,3]),
+    ([0,3],[(-1,-4)],[1,1]),
+    ([0,3],[(0,1)],[0,2]),
+    ([0,3],[(-2**127,-1)],[1,3]),
+    (None,[(2,5),(-1,-1)],[1,2]),
+    (None,[(2,5),(-1,-1)],[2,2]),
+]:
+    arith(check(lhs=lhs,rhs_var=None,out=[-safe,safe]),domains=[domain('a',bounds)],
+          base_ineqs=[iq(b,('a',c)) for c,b in inequalities])
+seq=['ob','ir','cl',8,1,[['a',True,True,[1,3]]],[[[['a',1]],3]],[],[],[],
+     dict(SafeArith=[[list(check({'Add':None},rhs_var=None).values())],dict(FrameOnlyWrites=[['x'],['y']])])]
+wire('Certificate',seq)
+print(json.dumps(seq,separators=(',',':')))
+emit(frame(),obligation='x',wire='VarDomain',value=domain('n'))
+emit(frame(),obligation='x',extra=[{'key':'\udc01'}])
+for t,record in [('VarDomain',domain('n')),('LinearIneq',iq(2,('a',1))),('SafeArithCheck',check())]:
+    for k in record:
+        wire(t,record|{k:{}})
+        wire(t,{key:val for key,val in record.items() if key!=k})
+    wire(t,list(record.values())[:-1])
+    wire(t,[*record.values(),None])
+for v in [dict(Equality=['a']),dict(BoolContradiction=[]),dict(SafeArith=[]),dict(CaseSplit=[{},[]]),
+          dict(Farkas=[[-1,0]]),dict(Farkas=[[0,-1]]),dict(FrameOnlyWrites=[['a'],[2]])]:
+    wire('CertNode',v)
+for op in [{'Add':1},{'Sub':[]},{'MulConst':None},{'Other':None},'MulConst']:
+    wire('ArithOp',op)
+for a,b in [('true','true'),('wrong','false'),('false','false'),('false','true')]:
+    emit(split(boolean_rule,[a,frame()],[b,frame()]))
+order=dict(IntOrder=['a','b'])
+for a,b in [('lt','lt'),('ge','lt'),('ge','ge')]:
+    emit(split(order,[a,frame()],[b,frame()]))
+emit(split(boolean_rule,['true',dict(BoolContradiction='y')],['false',frame()]),base_bools=[['y',False]])
+emit(split(boolean_rule,['true',eq],['false',frame()]),base_neqs=[['a','b']])
+emit(split(order,['lt',split(boolean_rule,['true',dict(Farkas=[[0,1]])],['false',frame()])],['ge',frame()]))
+for n in [2**32-1,2**32,2**64-1]: farkas([[n,1]],rows)
+for var in ['a','b']:
+    emit(split(order,['lt',dict(Farkas=[[0,1],[1,1]])],['ge',frame()]),
+         base_ineqs=[iq(0,(var,max128 if var=='a' else -max128-1))])
+farkas([[0,1]],[iq(-1,('b',1))])
+arith(check(rhs_var='missing'))
+arith(check(rhs_var=None),domains=[domain('a',[1,6])],base_ineqs=[iq(3,('b',1))])
+arith(check(),base_ineqs=[iq(-3,('a',-1))],domains=[domain('a',[1,3]),domain('b')])
+wire('LinearIneq',dict(terms=[['a',1,2]],rhs=1))
+wire('SplitRule',dict(EnumTag=['a',1]))
+wire('SplitRule',dict(Unknown=['a',[]]))
+emit(frame(),domains=[{}])
+wire('CertNode',dict(SafeArith=[[check(),check()],frame()]))
+print(r'{"wire":"VarDomain","value":{"name":"x","name":"y","proven_finite":true,"proven_integral":true}}')
+print(r'{"wire":"CertNode","value":{"FrameOnlyWrites":{"allowed":[],"allowed":[],"writes":[]}}}')
+print('{"wire":"SafeArithCheck","value":'+json.dumps(check())[:-1]+',"out":[0,1]}}')
+print('{"base_bools":[],"base_bools":[],"obligation":"o","ir_digest":"i","claim_digest":"c","checker_version":1,"step_limit":1,"domains":[],"base_ineqs":[],"base_eqs":[],"base_neqs":[],"root":{"Farkas":[]}}')
+wire('ArithOp',dict(MulConst=0.25))
+arith(check(lhs=[-3,-1],rhs_var=None,out=[-safe,safe]),domains=[domain('a',[-3,5])],base_ineqs=[iq(-2,('a',2))])
+emit(frame(),obligation='\b\f\r\n\t"\\')
+arith(check(lhs=[-3,-2],rhs_var=None,out=[-safe,safe]),domains=[domain('a',[-3,5])],base_ineqs=[iq(-2,('a',2))])
+# The order and boolean branches must never synthesize an EnumTag edge.
+emit(split(order,['lt',dict(Equality=['a',''])],['ge',frame()]),base_neqs=[['a','']])
+# The end of base_ineqs is the end of this document. The next node is
+# outside the list and may contain unrelated caller scratch on a retry.
+arith(check(),base_ineqs=[iq(0,('x',1))])

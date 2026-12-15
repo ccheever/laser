@@ -1,0 +1,147 @@
+fn plan_check_snapshot(blob: Slice[u8], pos: u32, pool: PlanStrings, spans: Arena[PlanText], owned: Arena[u8], data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=blob.read_u32_le(pos)
+	if plan_strings_len(pool)!=n or plan_strings_is_empty(pool)!=(n==0): return PLAN_NONE
+	let miss=plan_strings_get(pool:, spans:, id: n)
+	if miss.len!=PLAN_NONE: return PLAN_NONE
+	var forward=plan_strings_iter(pool)
+	var reverse=plan_strings_iter(pool)
+	var p=pos+4
+	for i in 0..<n:
+		if plan_strings_next(edit it: forward)!=i: return PLAN_NONE
+		if plan_strings_next_back(edit it: reverse)!=n-1-i: return PLAN_NONE
+		let text=plan_strings_get(pool:, spans:, id: i)
+		let len=blob.read_u32_le(p)
+		if len!=text.len: return PLAN_NONE
+		p+=4
+		for j in 0..<len:
+			if blob[p+j]!=plan_text_byte(text:, owned:, data:, i: j): return PLAN_NONE
+		p+=len
+	if plan_strings_next_back(edit it: forward)!=PLAN_NONE: return PLAN_NONE
+	if plan_strings_next(edit it: reverse)!=PLAN_NONE: return PLAN_NONE
+	var dst: Arena[u8]=arena_new(0)
+	if not plan_strings_debug(pool:, spans:, owned:, data:, edit dst:): return PLAN_NONE
+	if dst.len!=blob.read_u32_le(p): return PLAN_NONE
+	p+=4
+	for i in 0..<dst.len:
+		if dst.at(i)!=blob[p+i]: return PLAN_NONE
+	return p+dst.len
+
+fn plan_check_pool(blob: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let lent=blob[0]!=0
+	let nonempty=blob[1]!=0
+	let input=blob.tail(6)
+	let data=input.take(blob.read_u32_le(2))
+	var p=6+data.len
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	var spans: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	var r=plan_reader_new()
+	let ok=plan_strings_decode(edit pool:, edit spans:, edit owned:, edit r:, data:, lent:, nonempty:)
+	let error=r.error
+	if r.pos!=blob.read_u32_le(p) or error.tag!=as_u32(blob[p+4]): return false
+	p+=5
+	if not ok:
+		if error.tag==0 or pool.count!=0 or spans.len!=0 or owned.len!=0: return false
+		return error.x==as_u64(blob.read_u32_le(p)) and error.y==as_u64(blob.read_u32_le(p+4)) and p+8==blob.len
+	if error.tag!=0 or pool.pooled!=pool.count: return false
+	if lent and owned.len!=0: return false
+	if not lent and owned.len!=r.pos-4: return false
+	for i in 0..<spans.len:
+		let text=spans.at(i)
+		if text.lent!=lent: return false
+	p=plan_check_snapshot(blob:, pos: p, pool:, spans:, owned:, data:)
+	if p==PLAN_NONE: return false
+	var built=plan_strings_new(edit session:)
+	var extras: Arena[PlanText]=arena_new(0)
+	var store: Arena[u8]=arena_new(0)
+	if not plan_strings_extend(edit pool: built, edit spans: extras, edit owned: store, items: plan_strings_iter(pool), src: spans, bytes: owned, data:): return false
+	if not plan_strings_eq(pool:, spans:, owned:, data:, other: built, src: extras, bytes: store, loan: data): return false
+	let before=plan_strings_identity(pool)
+	let more=blob.tail(p+4)
+	let push=more.take(blob.read_u32_le(p))
+	if not plan_strings_push(edit pool:, edit spans:, edit owned:, s: push): return false
+	if plan_strings_eq(pool:, spans:, owned:, data:, other: built, src: extras, bytes: store, loan: data): return false
+	if before!=plan_strings_identity(pool): return false
+	p=plan_check_snapshot(blob:, pos: p+4+push.len, pool:, spans:, owned:, data:)
+	if p==PLAN_NONE: return false
+	var clone=plan_strings_new(edit session:)
+	var ids: Arena[PlanText]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not plan_strings_clone(edit pool: clone, edit spans: ids, edit owned: bytes, original: pool, src: spans, bytes: owned): return false
+	if not plan_strings_eq(pool:, spans:, owned:, data:, other: clone, src: ids, bytes:, loan: data): return false
+	if plan_strings_identity(clone)==before: return false
+	let id=blob.read_u32_le(p)
+	let tail=blob.tail(p+8)
+	let s=tail.take(blob.read_u32_le(p+4))
+	let moving=id<pool.pooled
+	if not plan_strings_set(edit pool:, edit spans:, edit owned:, data:, id:, s:): return false
+	if (before!=plan_strings_identity(pool))!=moving: return false
+	if moving and pool.pooled!=0: return false
+	for i in 0..<spans.len:
+		let text=spans.at(i)
+		if text.lent!=(lent and i<pool.pooled): return false
+	p=plan_check_snapshot(blob:, pos: p+8+s.len, pool:, spans:, owned:, data:)
+	if p==PLAN_NONE or p+1!=blob.len: return false
+	return plan_strings_eq(pool:, spans:, owned:, data:, other: clone, src: ids, bytes:, loan: data)==(blob[p]!=0)
+
+fn plan_replay_pool(blob: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<blob.len:
+		let tail=blob.tail(i+4)
+		let record_bytes=tail.take(blob.read_u32_le(i))
+		if not plan_check_pool(record_bytes): return false
+		i+=4+record_bytes.len
+	return i==blob.len
+
+pub fn test_plan_pool_refusal() -> bool:
+	facets no_gc, fuel
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	var spans: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(1024)
+	var r=plan_reader_new()
+	let data=b"\x02\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	if not plan_strings_decode(edit pool:, edit spans:, edit owned:, edit r:, data:, lent: true, nonempty: true): return false
+	if plan_strings_push(edit pool:, edit spans:, edit owned:, s: b"\xff"): return false
+	if plan_strings_set(edit pool:, edit spans:, edit owned:, data:, id: 2, s: b""): return false
+	if plan_strings_set(edit pool:, edit spans:, edit owned:, data:, id: 1, s: b"\xc0\x80"): return false
+	var block: FixedArray[u8, 1024]=fixed_new()
+	if not plan_strings_push(edit pool:, edit spans:, edit owned:, s: block.as_slice()): return false
+	let before=plan_strings_identity(pool)
+	if plan_strings_set(edit pool:, edit spans:, edit owned:, data:, id: 0, s: b"new"): return false
+	if pool.count!=3 or pool.pooled!=2 or spans.len!=3 or owned.len!=1024: return false
+	if before!=plan_strings_identity(pool): return false
+	let first=spans.at(0)
+	if not first.lent or first.offset!=8 or first.len!=1: return false
+	if not plan_strings_set(edit pool:, edit spans:, edit owned:, data:, id: 2, s: b""): return false
+	if not plan_strings_set(edit pool:, edit spans:, edit owned:, data:, id: 0, s: b"new"): return false
+	if owned.len!=4 or owned.at(3)!=98 or pool.pooled!=0: return false
+	session.last=PLAN_NONE
+	var bad=plan_strings_new(edit session:)
+	return bad.id==0 and not plan_strings_push(edit pool: bad, edit spans:, edit owned:, s: b"bad")
+
+pub fn test_plan_pool_publication() -> bool:
+	facets no_gc, fuel
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	var spans: Arena[PlanText]=arena_new(1024)
+	var owned: Arena[u8]=arena_new(1024)
+	var block: FixedArray[u8, 1034]=fixed_new()
+	block[2]=1
+	block[7]=4
+	let data=block.as_slice()
+	var r=plan_reader_new()
+	r.pos=2
+	if plan_strings_decode(edit pool:, edit spans:, edit owned:, edit r:, data:, lent: false, nonempty: true): return false
+	let error=r.error
+	if error.tag!=PLAN_CAPACITY or r.pos!=2: return false
+	if pool.count!=0 or spans.len!=0 or owned.len!=0: return false
+	if not plan_strings_decode(edit pool:, edit spans:, edit owned:, edit r:, data:, lent: true, nonempty: true): return false
+	let first=spans.at(0)
+	if not first.lent or first.offset!=10 or first.len!=1024: return false
+	if plan_strings_decode(edit pool:, edit spans:, edit owned:, edit r:, data:, lent: true, nonempty: false): return false
+	return pool.count==1 and r.pos==1034 and owned.len==0

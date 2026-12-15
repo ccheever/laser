@@ -1,0 +1,214 @@
+// Prefix records are sorted by raw key bytes. Tag 2 publishes a complete
+// prefix even for empty transactions or several edits to the same key.
+fn sf_insert_row(b: Arena[u8], edit rows: Arena[sfRow], row: sfRow, remove: bool) -> bool:
+	facets no_gc, fuel
+	let total=rows.len
+	var at=total
+	for i in 0..<total:
+		let old=rows.at(i)
+		let order=sf_order(b: b, p: row.key, n: row.n, q: old.key, m: old.n, paths: false)
+		if order==1:
+			if remove:
+				for j in i+1..<total:
+					let next=rows.at(j)
+					rows[j-1]=next
+				rows.pop()
+			else:
+				rows[i]=row
+			return true
+		if order==0:
+			at=i
+			break
+	if remove: return true
+	var i=total
+	if not rows.push(row): return false
+	while i>at:
+		let prev=rows.at(i-1)
+		rows[i]=prev
+		i-=1
+	rows[at]=row
+	return true
+
+@export_abi
+pub fn sf_include(input: Slice[u8], edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var rows: Arena[sfRow]=arena_new(0)
+	var b: Arena[u8]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	for i in 0..<input.len:
+		if not b.push(input[i]): return SF_NONE
+	var p: u32=0
+	while p<input.len:
+		let tag=input[p]
+		p+=1
+		if tag==2:
+			if not sf_num(edit dst: dst, value: as_u64(rows.len), n: 4): return SF_NONE
+			for j in 0..<rows.len:
+				let row=rows.at(j)
+				if not sf_num(edit dst: dst, value: as_u64(row.n), n: 4) or not sf_append(edit dst: dst, b: b, p: row.key, n: row.n): return SF_NONE
+				if not sf_num(edit dst: dst, value: as_u64(row.m), n: 4) or not sf_append(edit dst: dst, b: b, p: row.value, n: row.m): return SF_NONE
+			continue
+		if tag>1 or input.len-p<4: return SF_NONE
+		let n=input.read_u32_le(p)
+		p+=4
+		let key=p
+		if n>input.len-p: return SF_NONE
+		p+=n
+		var m: u32=0
+		if tag==0:
+			if input.len-p<4: return SF_NONE
+			m=input.read_u32_le(p)
+			p+=4
+			if m>input.len-p: return SF_NONE
+		if not sf_insert_row(b: b, edit rows: rows, row: sfRow(key: key,n: n,value: p,m: m), remove: tag==1): return SF_NONE
+		p+=m
+	if input.len!=0 and input[input.len-1]!=2: return SF_NONE
+	if dst.len<=output.len:
+		for j in 0..<dst.len:
+			output[j]=dst.at(j)
+	return dst.len
+
+@export_abi
+pub fn sf_report(coverage: Slice[u64], edit totals: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if coverage.len!=8 or totals.len<4: return false
+	for i in 0..<4:
+		if coverage[i]>18446744073709551615-coverage[4+i]: return false
+	for i in 0..<4:
+		totals[i]=coverage[i]+coverage[4+i]
+	return true
+
+@export_abi
+pub fn sf_seed(seed: u64, point: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var value=seed
+	for i in 0..<point.len:
+		value=((value<<7)|(value>>57))^as_u64(point[i])
+	return value
+
+fn sf_text(edit b: Arena[u8], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<text.len:
+		if not b.push(text[i]): return false
+	return true
+
+fn sf_rule(edit b: Arena[u8], rule: u32) -> bool:
+	facets no_gc, fuel
+	if rule==0: return sf_text(edit b: b, text: b"Strict")
+	if rule==1: return sf_text(edit b: b, text: b"WholePrefix")
+	if rule==2: return sf_text(edit b: b, text: b"Refusal")
+	if rule==3: return sf_text(edit b: b, text: b"Fence")
+	return rule==4 and sf_text(edit b: b, text: b"Input")
+
+@export_abi
+pub fn sf_finding(seed: u64, point,choices: Slice[u8], rule: u32, edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not sf_utf8(point) or not sf_utf8(choices): return SF_NONE
+	var b: Arena[u8]=arena_new(0)
+	if not sf_text(edit b: b, text: b"seed="): return SF_NONE
+	var scale: u64=1
+	while seed/scale>9:
+		scale=scale*10
+	while scale>0:
+		if not b.push(as_u8(48+(seed/scale)%10)): return SF_NONE
+		scale=scale/10
+	if not sf_text(edit b: b, text: b" point=") or not sf_text(edit b: b, text: point): return SF_NONE
+	if not sf_text(edit b: b, text: b" choices=") or not sf_text(edit b: b, text: choices): return SF_NONE
+	if not sf_text(edit b: b, text: b" rule=") or not sf_rule(edit b: b, rule: rule): return SF_NONE
+	if b.len<=output.len:
+		for i in 0..<b.len:
+			output[i]=b.at(i)
+	return b.len
+
+// An exact replay ultimately compares the canonical line. Return ranges
+// for point, outer choices, and nested choices without allocating substrings.
+@export_abi
+pub fn sf_replay(line: Slice[u8], edit fields: Slice[u32], edit seed: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if fields.len<6 or seed.len<1 or not sf_utf8(line) or not line.eq_at(0,b"seed="): return false
+	var p: u32=5
+	var value: u64=0
+	while p<line.len and line[p]!=32:
+		let digit=as_u64(line[p])
+		if digit<48 or digit>57: return false
+		if value>(18446744073709551615-(digit-48))/10: return false
+		value=value*10+(digit-48)
+		p+=1
+	if p==5 or not line.eq_at(p,b" point="): return false
+	p+=7
+	let point=p
+	while p<line.len and line[p]!=32:
+		p+=1
+	if p==point or not line.eq_at(p,b" choices="): return false
+	let end=p
+	p+=9
+	let choices=p
+	while p<line.len and line[p]!=32 and line[p]!=59:
+		p+=1
+	let outer=p
+	if p<line.len and line[p]==59: p+=1
+	let branch=p
+	while p<line.len and line[p]!=32:
+		p+=1
+	if outer==choices or not line.eq_at(p,b" rule="): return false
+	seed[0]=value
+	fields[0]=point
+	fields[1]=end
+	fields[2]=choices
+	fields[3]=outer
+	fields[4]=branch
+	fields[5]=p
+	return true
+
+// Probe result codes are one plus the Rule discriminant. A clean
+// cannot-recover answer to a required refusal has no prefix to select.
+@export_abi
+pub fn sf_accept(must_refuse: bool, status: u32, edits: u64) -> u32:
+	facets no_gc
+	if status==1 and must_refuse and edits==0: return 6
+	if status==0 and not must_refuse: return 0
+	return 3
+
+@export_abi
+pub fn sf_prefix(matches,flushed: Slice[u32], end: u32, takeover: bool, edit selected: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if end>matches.len or selected.len==0: return 5
+	var floor: u32=0
+	for i in 0..<flushed.len:
+		if flushed[i]<end: floor=flushed[i]
+	var i=end
+	while i>0:
+		i-=1
+		if matches[i]==0: continue
+		if i<floor:
+			if takeover: return 2
+			return 1
+		selected[0]=i
+		return 0
+	return 2
+
+@export_abi
+pub fn sf_after(tag: u32, stopped,success,pending,changed,edited: bool) -> u32:
+	facets no_gc
+	if tag==3:
+		if success or edited: return 4
+		return 0
+	if tag==1:
+		if stopped: return 5
+		if success or pending or changed: return 3
+		return 0
+	if stopped:
+		if success or edited or changed: return 3
+		return 0
+	if not success: return 5
+	return 0
+
+@export_abi
+pub fn sf_valid(opened,same,committed,ack: bool) -> bool:
+	facets no_gc
+	return opened and (committed or (not ack and same))
+
+@export_abi
+pub fn sf_refused(refused: bool, last,call: u64) -> bool:
+	facets no_gc
+	return refused and last==call

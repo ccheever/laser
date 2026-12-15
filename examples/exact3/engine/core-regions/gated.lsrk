@@ -1,0 +1,44 @@
+// Gate responses: Free=0, Open=1, Held=2. Ask about keeping a sole
+// region only after evaluation and the gate, never below a held gate.
+// Actions: 0 held, 1 descend, 2 descend inside an open gate, 3 keep,
+// 4 ask without parent, 5 ask with parent. A reply is 1 no or 2 yes.
+@export_abi
+pub fn cr_gate(stand, inside: u32, call, sole: bool, reply: u32) -> u32:
+	if stand==2: return 0
+	if sole:
+		if reply==2: return 3
+		if reply==0:
+			if call or inside!=0 or stand==1: return 5
+			return 4
+	if stand==1: return 2
+	return 1
+
+// A preordered node forest with exclusive subtree ends. The caller owns
+// the stand snapshot. On refusal, discard the unpublished visit prefix.
+// A held node is visited, its descendants are not.
+@export_abi
+pub fn cr_gated_render(ends: Slice[u32], stands: Slice[u8], edit visits: Slice[u32]) -> u32:
+	facets fuel
+	if ends.len!=stands.len: return CR_NONE
+	var count: u32=0
+	var i: u32=0
+	while i<ends.len:
+		if ends[i]<=i or ends[i]>ends.len or stands[i]>2: return CR_NONE
+		if count==visits.len: return CR_NONE
+		visits[count]=i
+		count+=1
+		let next=cr_gate(stand: as_u32(stands[i]), inside: 0, call: false, sole: false, reply: 0)
+		if next==0:
+			i=ends[i]
+		else:
+			i+=1
+	return count
+
+// Tag 0 is bool, 1 Option, 2 another subject. Both true and Some
+// enter arm zero. The caller lends the payload only to that arm.
+@export_abi
+pub fn cr_branch(matching: bool, tag: u32, present: bool) -> u32:
+	if matching and tag!=1: return 2
+	if not matching and tag!=0: return 2
+	if present: return 0
+	return 1

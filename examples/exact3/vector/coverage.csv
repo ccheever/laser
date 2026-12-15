@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-vector/src/lib.rs,41,src,untouched,0,,Rust reference
-vector/src/lower.rs,969,src,untouched,0,,Rust reference
-vector/src/record.rs,676,src,partial,2,record.lsrk wire.lsrk utf8.lsrk,Runtime decoder plus encoder and dash checks. Rust retains compact expansion and serialization.
-vector/tests/arguments.rs,568,test,untouched,0,,Rust reference
-vector/tests/convergence_boundaries.rs,262,test,untouched,0,,Rust reference
-vector/tests/folding.rs,244,test,untouched,0,,Rust reference
-vector/tests/lowering.rs,307,test,untouched,0,,Rust reference
-vector/tests/no_kernel_dep.rs,83,test,untouched,0,,Rust reference
+vector/src/lib.rs,41,src,partial,3,lib.lsrk wire.lsrk,Adapter passes lowered records to K for catalogue bytes and refusals. Rust still supplies lower_plan.
+vector/src/lower.rs,969,src,partial,3,lower.lsrk template.lsrk shapes.lsrk vendor/svg,"K parses SVG paths, templates, transforms, shapes, view boxes, aspect, lengths and dashes. Rust owns the plan walk and paint resolution."
+vector/src/record.rs,676,src,partial,3,record.lsrk wire.lsrk types.lsrk geometry.lsrk utf8.lsrk,K owns wire codec and errors plus compact expansion and budget checks. Rust retains serde.
+vector/tests/arguments.rs,568,test,untouched,0,,Rust and host decoder comparisons. Fixture records appear in the catalogue harvest.
+vector/tests/convergence_boundaries.rs,262,test,replayed,2,oracle/boundaries.lsrk,Host queries and all injected dependency edges and retirement observations replayed. Verdict only.
+vector/tests/folding.rs,244,test,untouched,0,,Contract compiler and state-backed engine tests run in Rust.
+vector/tests/lowering.rs,307,test,partial,2,oracle/replay.lsrk template.lsrk geometry.lsrk,"Arc paths and compact geometry, catalogue and refusal inputs replay. Plan limits and site dump are not fully replayed."
+vector/tests/no_kernel_dep.rs,83,test,replayed,2,oracle/boundaries.lsrk,ID graph and seeded forbidden closure replay. Cargo supplies metadata.
 vector/tests/runtime_bounds.rs,169,test,complete,2,runtime_bounds.lsrk,Wire tests in K and Swift source supplied by oracle.
-vector/tests/seed.rs,104,test,complete,2,seed.lsrk,Test-only mutations on every corpus d and boundaries
-vector/tests/support/oracle.rs,150,test,untouched,0,,Rust reference
+vector/tests/seed.rs,104,test,replayed,2,seed.lsrk,Test-only mutations on every corpus d and boundaries
+vector/tests/support/oracle.rs,150,test,untouched,0,,Host engine and style snapshot oracle.

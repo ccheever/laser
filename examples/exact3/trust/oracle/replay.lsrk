@@ -26,3 +26,30 @@ fn trust_replay_hash(data,expected: Slice[u8]) -> bool:
   var dst: FixedArray[u8,32]=fixed_new()
   if trust_sha256_bytes(data:,edit dst: dst.as_mut_slice())!=32: return false
   return trust_equal(a: dst.as_slice(),x: 0,b: expected,y: 0,n: 32)
+
+fn trust_replay_id(key,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  if trust_key_id(key:,edit dst: dst.as_mut_slice())!=64: return false
+  return trust_equal(a: dst.as_slice(),x: 0,b: want,y: 0,n: 64)
+
+fn trust_replay_doc(role,err: u32,s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,32]=fixed_new()
+  var bin: FixedArray[u8,3168]=fixed_new()
+  var dst: FixedArray[u8,16384]=fixed_new()
+  let code=trust_parse(s:,role:,limit: 16384,edit meta: m.as_mut_slice(),edit bytes: bin.as_mut_slice())
+  if code!=err: return false
+  if code!=0:
+    if trust_parse(s:,role: 0,limit: 16384,edit meta: m.as_mut_slice(),edit bytes: bin.as_mut_slice())!=0: return false
+  else:
+    var n: u32=0
+    if role==1:
+      n=trust_serialize_root(s:,m: m.as_slice(),bin: bin.as_slice(),edit dst: dst.as_mut_slice())
+    else if role==2:
+      n=trust_serialize_targets(s:,m: m.as_slice(),bin: bin.as_slice(),edit dst: dst.as_mut_slice())
+    else:
+      n=trust_serialize_timestamp(s:,m: m.as_slice(),bin: bin.as_slice(),edit dst: dst.as_mut_slice())
+    if as_u64(n)!=m[1] or not trust_equal(a: dst.as_slice(),x: 0,b: s,y: 0,n: n): return false
+  let written=trust_encode_envelope(payload: s.take(as_u32(m[1])),bin: bin.as_slice(),count: as_u32(m[2]),edit dst: dst.as_mut_slice())
+  return written==s.len and trust_equal(a: dst.as_slice(),x: 0,b: s,y: 0,n: written)

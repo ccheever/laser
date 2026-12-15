@@ -1,0 +1,170 @@
+const DASH_ONE: u32=1073741823
+
+fn dash_length(v: gp_P) -> f32:
+	let squares=gp_norm(v)
+	if gp_finite(squares): return f32_sqrt(squares)
+	let x=f32_to_f64(v.x)
+	let y=f32_to_f64(v.y)
+	return f64_to_f32(f64_sqrt(x*x+y*y))
+
+fn dash_scale(t: gp_T) -> f32:
+	let x=dash_length(gp_P(x: t.a,y: t.b))
+	let y=dash_length(gp_P(x: t.c,y: t.d))
+	let s=gp_hi(a: x,b: y)
+	if gp_finite(s) and s>gp_zero: return s
+	return gp_one
+
+fn dash_mix(a,b: gp_P,t: f32) -> gp_P:
+	return gp_P(x: a.x+(b.x-a.x)*t,y: a.y+(b.y-a.y)*t)
+
+fn dash_apart(a,b: gp_P) -> f32:
+	return gp_hi(a: gp_abs(a.x-b.x),b: gp_abs(a.y-b.y))
+
+fn dash_curvy(p: DashPiece,tol: f32) -> bool:
+	let a=p.a
+	let b=p.b
+	let c=p.c
+	if p.kind==2:
+		let h: f32=0.5
+		let x=b.x*h-(a.x+c.x)*h*h
+		let y=b.y*h-(a.y+c.y)*h*h
+		return gp_hi(a: gp_abs(x),b: gp_abs(y))>tol
+	let one: f32=1.0
+	let two: f32=2.0
+	let three: f32=3.0
+	let u=dash_mix(a:,b: p.d,t: one/three)
+	let v=dash_mix(a:,b: p.d,t: two/three)
+	return dash_apart(a: u,b:)>tol or dash_apart(a: v,b: c)>tol
+
+fn dash_empty(first,start: u32) -> DashMeasured:
+	return DashMeasured(first:,past: first,start:,end: start,length: gp_zero,closed: false)
+
+fn dash_line(a,b: gp_P) -> DashPiece:
+	return DashPiece(kind: 1,a:,b:,c: b,d: b)
+
+fn dash_chord(edit chords: Arena[DashChord],edit distance: f32,piece,t: u32,a,b: gp_P,edit m: DashMeter) -> bool:
+	if not dash_step(edit m:): return false
+	let before=distance
+	distance+=dash_length(gp_sub(a:,b:))
+	if distance>before:
+		if not dash_pay(edit m:,n: 2): return false
+		return chords.push(DashChord(distance:,piece:,t:))
+	return true
+
+// Depth-first, pushing the right child first. Parameter halving rounds
+// down at every level, including the first split of the odd full span.
+fn dash_split(edit stack: Arena[DashSplit],node: DashSplit) -> bool:
+	let p=node.p
+	let h: f32=0.5
+	let ab=dash_mix(a: p.a,b: p.b,t: h)
+	let bc=dash_mix(a: p.b,b: p.c,t: h)
+	let abc=dash_mix(a: ab,b: bc,t: h)
+	var l=DashPiece(kind: 2,a: p.a,b: ab,c: abc,d: abc)
+	var r=DashPiece(kind: 2,a: abc,b: bc,c: p.c,d: p.c)
+	if p.kind==3:
+		let cd=dash_mix(a: p.c,b: p.d,t: h)
+		let bcd=dash_mix(a: bc,b: cd,t: h)
+		let mid=dash_mix(a: abc,b: bcd,t: h)
+		l=DashPiece(kind: 3,a: p.a,b: ab,c: abc,d: mid)
+		r=DashPiece(kind: 3,a: mid,b: bcd,c: cd,d: p.d)
+	let half=(node.low+node.high)>>1
+	if not stack.push(DashSplit(p: r,low: half,high: node.high,depth: node.depth+1)): return false
+	return stack.push(DashSplit(p: l,low: node.low,high: half,depth: node.depth+1))
+
+fn dash_push(edit pieces: Arena[DashPiece],edit chords: Arena[DashChord],edit c: DashMeasured,p: DashPiece,kept: gp_P,tol: f32,edit m: DashMeter) -> bool:
+	facets no_gc, fuel
+	var distance=c.length
+	let piece=pieces.len
+	if p.kind==1:
+		if not dash_chord(edit chords:,edit distance:,piece:,t: DASH_ONE,a: p.a,b: p.b,edit m:): return false
+	else:
+		var stack: Arena[DashSplit]=arena_new(0)
+		if not stack.push(DashSplit(p:,low: 0,high: DASH_ONE,depth: 0)): return false
+		while stack.len>0:
+			if not dash_step(edit m:): return false
+			let n=stack.len
+			let node=stack.at(n-1)
+			stack.pop()
+			let q=node.p
+			if node.depth<8 and node.high-node.low>=1024 and dash_curvy(p: q,tol:):
+				if not dash_split(edit stack:,node:): return false
+			else:
+				if not dash_chord(edit chords:,edit distance:,piece:,t: node.high,a: q.a,b: q.d,edit m:): return false
+	if distance>c.length:
+		var stored=p
+		stored.a=kept
+		if not dash_pay(edit m:,n: 5): return false
+		if not pieces.push(stored): return false
+		c.past=pieces.len
+		c.end=chords.len
+		c.length=distance
+	return true
+
+fn dash_finish(edit paths: Arena[DashMeasured],c: DashMeasured,edit m: DashMeter) -> bool:
+	if c.first==c.past or not gp_finite(c.length): return true
+	if not dash_pay(edit m:,n: 1): return false
+	return paths.push(c)
+
+fn dash_measure(q: Slice[u64],t: gp_T,edit pieces: Arena[DashPiece],edit chords: Arena[DashChord],edit paths: Arena[DashMeasured],edit m: DashMeter) -> bool:
+	facets no_gc, fuel
+	let h: f32=0.5
+	let one: f32=1.0
+	let tol=h*(one/dash_scale(t))
+	var c=dash_empty(first: 0,start: 0)
+	var start=gp_P(x: gp_zero,y: gp_zero)
+	var live=false
+	var at=start
+	var kept=start
+	var pos: u32=0
+	let count=as_u32(q[13])
+	while pos<count:
+		if not dash_next(edit m:,edit pos:,end: count,around: false): return false
+		let v=dash_verb(q:,pos:)
+		if v.tag==0:
+			if not dash_finish(edit paths:,c:,edit m:): return false
+			c=dash_empty(first: pieces.len,start: chords.len)
+			start=v.a
+			live=true
+			at=start
+			kept=start
+			continue
+		if v.tag==5:
+			if live and c.first!=c.past:
+				let close=dash_line(a: kept,b: start)
+				if not dash_push(edit pieces:,edit chords:,edit c:,p: close,kept:,tol:,edit m:): return false
+				c.closed=true
+				if not dash_finish(edit paths:,c:,edit m:): return false
+				c=dash_empty(first: pieces.len,start: chords.len)
+			at=start
+			kept=start
+			continue
+		var b=v.a
+		if v.tag==4: b=gp_add(a: v.a,b: v.c)
+		if not live:
+			start=b
+			at=b
+			kept=b
+			live=true
+		var p=dash_line(a: at,b:)
+		if v.tag==2: p=DashPiece(kind: 2,a: at,b:,c: v.b,d: v.b)
+		if v.tag==3: p=DashPiece(kind: 3,a: at,b:,c: v.b,d: v.c)
+		let old=c.past
+		if not dash_push(edit pieces:,edit chords:,edit c:,p:,kept:,tol:,edit m:): return false
+		if c.past>old: kept=p.d
+		at=p.d
+	return dash_finish(edit paths:,c:,edit m:)
+
+fn dash_toward(seam,p: gp_P) -> gp_P:
+	let tiny: f32=0.000244140625
+	return gp_P(x: seam.x-(seam.x-p.x)*tiny,y: seam.y-(seam.y-p.y)*tiny)
+
+fn dash_corner(edit pieces: Arena[DashPiece],edit chords: Arena[DashChord],path: DashMeasured,edit c: DashMeasured,edit m: DashMeter) -> bool:
+	facets no_gc, fuel
+	let first=dash_endpoint(pieces:,c: path,first: true)
+	let last=dash_endpoint(pieces:,c: path,first: false)
+	if first.kind!=1 or last.kind!=1: return true
+	let seam=first.a
+	let a=dash_toward(seam:,p: last.a)
+	let b=dash_toward(seam:,p: first.b)
+	if not dash_push(edit pieces:,edit chords:,edit c:,p: dash_line(a:,b: seam),kept: a,tol: gp_half,edit m:): return false
+	return dash_push(edit pieces:,edit chords:,edit c:,p: dash_line(a: seam,b:),kept: seam,tol: gp_half,edit m:)

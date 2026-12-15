@@ -1,4 +1,4 @@
-fn game_space_replay(data: Slice[u8]) -> u32:
+fn game_space_replay(data: Slice[u8], size: f32) -> u32:
 	facets no_gc
 	let rowBytes=data.read_u32_le(4)*36
 	let body: Slice[u8]=data.tail(8)
@@ -21,7 +21,7 @@ fn game_space_replay(data: Slice[u8]) -> u32:
 		words+=1+count*width
 		n+=1
 	if at!=data.len: return 1
-	let r=game_space_batch(data: rows, requests: requests.as_slice().take(n*52), size: 2.0, coarse: 8, edit dst: output.as_mut_slice())
+	let r=game_space_batch(data: rows, requests: requests.as_slice().take(n*52), size:, coarse: 8, edit dst: output.as_mut_slice())
 	if r.error!=0: return 100+r.error
 	if r.done!=n: return 2
 	if r.written!=words: return 3

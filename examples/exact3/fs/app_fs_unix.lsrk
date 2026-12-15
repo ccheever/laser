@@ -1,0 +1,366 @@
+// Canonical root offset and one component span per retained directory.
+// A zero length identifies the root. Bit 63 marks a leaf.
+pub fn efs_walk(s: Slice[u8],cursor: u32) -> u64:
+	facets no_gc, fuel
+	if cursor>s.len or s.len>=2147483648 or not gr_utf8(s): return efs_MAX
+	var p=cursor
+	while p<s.len and s[p]==47: p+=1
+	let start=p
+	while p<s.len and s[p]!=47:
+		if s[p]==0: return efs_MAX
+		p+=1
+	let part=s.tail(start).take(p-start)
+	if gr_eq(a: part,b: b".") or gr_eq(a: part,b: b".."): return efs_MAX
+	let span=(as_u64(p)<<32)|as_u64(start)
+	while p<s.len and s[p]==47: p+=1
+	if p==s.len: return span|(as_u64(1)<<63)
+	return span
+
+pub fn efs_offset(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if efs_namespace(s)==1:
+		let root=efs_walk(s:,cursor: 5)
+		return as_u32(root>>32)&2147483647
+	return gr_root(s)
+
+// Metadata kind 1 regular, 2 directory, 3 link, 4 other. K chooses
+// creation and truncation separately so a rejected copy never truncates.
+pub fn efs_copy(kind,other: u32,dev,ino,to_dev,to_ino: u64) -> u32:
+	facets no_gc
+	if kind==2: return 3
+	if kind!=1 or other!=1 or (dev==to_dev and ino==to_ino): return 9
+	return 0
+
+pub fn efs_snapshot(absolute,missing_ok: bool,err: u32) -> u32:
+	facets no_gc
+	if not absolute: return 8
+	if missing_ok and err==2: return 0
+	return err
+
+// State [action, progress, next length, status]. The caller loans
+// exactly the requested bytes. The last extra byte detects growth.
+// 1 metadata, 2 cancellation poll, 3 read, 4 publish, 5 discard.
+pub fn efs_read(edit state: Slice[u64],cap: u64,event,err,kind: u32,count: u64) -> u32:
+	facets no_gc
+	if state.len!=4 or state[0]!=as_u64(event) or event>3: return 6
+	var next: u32=5
+	if err!=0:
+		state[3]=as_u64(err)
+	else if event==0:
+		next=1
+	else if event==1:
+		if kind!=1:
+			state[3]=9
+		else if count>cap:
+			state[3]=12
+		else:
+			next=2
+	else if event==2:
+		if count!=0:
+			state[3]=13
+		else:
+			let room=cap-state[1]
+			state[2]=65536
+			if room<65536: state[2]=room+1
+			next=3
+	else if count==0:
+		next=4
+	else if count>state[2] or count>cap-state[1]:
+		state[3]=12
+	else:
+		state[1]+=count
+		next=2
+	state[0]=as_u64(next)
+	if next==4 or next==5: state[2]=0
+	return next
+
+// Byte length for the exact serde_json envelope of Stat.
+fn efs_digits(x: u64) -> u64:
+	facets no_gc, fuel
+	var n: u64=1
+	var rest=x
+	while rest>=10:
+		rest=rest/10
+		n+=1
+	return n
+
+pub fn efs_stat_size(size,modified: u64,mode: u32,file,dir,link: bool) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	if not file: n+=1
+	if not dir: n+=1
+	if not link: n+=1
+	return n+efs_digits(size)+efs_digits(modified)+efs_digits(as_u64(mode))+86
+
+// Host receives one action at a time after admission. 0 completes,
+// 100+status refuses. K inspects metadata before any destructive open.
+// Action 2/3 open without truncating, 4 stat, 5 truncate, 6 write.
+// 7 bounded read, 8 digest, 9 stat reply, 10 atomic, 11 chmod,
+// 12 lock, 13 release, 14 copy source metadata, 15 copy target,
+// 16 copy, 17 names, 18 mkdir, 19 remove, 20 rename, 21 realpath,
+// 22 lstat, 23 readlink, 24 access, 25 symlink, 26 take file.
+pub fn efs_step(op,event,err,kind: u32) -> u32:
+	facets no_gc
+	if err!=0: return 100+err
+	if event==0:
+		if op==0 or op==7 or op==9 or op==10 or op==14 or op==16 or op==19: return 1
+		if op==1: return 2
+		if op==2: return 3
+		if op==3: return 10
+		if op==4: return 17
+		if op==5: return 18
+		if op==6: return 19
+		if op==8: return 20
+		if op==11: return 22
+		if op==12: return 23
+		if op==13: return 24
+		if op==15: return 25
+		if op==17: return 12
+		if op==18: return 13
+		return 108
+	if event==1:
+		if op==9: return 14
+		if op==10: return 21
+		if op==14: return 11
+		if op==16: return 8
+		return 4
+	if event==2 or event==3: return 4
+	if event==4:
+		if op==7: return 9
+		if op==0 and kind==2: return 103
+		if kind!=1: return 109
+		if op==0: return 7
+		if op==19: return 26
+		if op==1: return 5
+		return 6
+	if event==5:
+		if op==9: return 16
+		return 6
+	if event==14:
+		if kind==2: return 103
+		return 15
+	if event==15: return 5
+	return 0
+
+pub fn efs_argument(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(s): return efs_MAX
+	let n=gr_trim(s)
+	if n==0: return 0
+	return (as_u64(n)<<32)|as_u64(gr_skip(s:,i: 0))
+
+pub fn efs_name_budget(used,limit: u64,s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=efs_quote_size(s)
+	if limit<2 or n==0 or used>limit-2: return efs_MAX
+	var left=limit-2-used
+	if used>0:
+		if left==0: return efs_MAX
+		left-=1
+	if n>left: return efs_MAX
+	return limit-2-(left-n)
+
+// Sort an index permutation in place. The caller retains the byte
+// arena and never needs to move or duplicate a name during comparison.
+fn efs_less(x,y: u32,starts: Slice[u32],data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let a=data.take(starts[x+1]).tail(starts[x])
+	let b=data.take(starts[y+1]).tail(starts[y])
+	return base_compare(a:,b:)<0
+
+fn efs_sift(edit order: Slice[u32],starts: Slice[u32],data: Slice[u8],root,end: u32) -> bool:
+	facets no_gc, fuel
+	var i=root
+	while i<end/2:
+		var j=i*2+1
+		if j+1<end and efs_less(x: order[j],y: order[j+1],starts:,data:): j+=1
+		if not efs_less(x: order[i],y: order[j],starts:,data:): break
+		let v=order[i]
+		order[i]=order[j]
+		order[j]=v
+		i=j
+	return true
+
+pub fn efs_sort_names(edit order: Slice[u32],starts: Slice[u32],data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if starts.len<=order.len: return false
+	for i in 0..<order.len:
+		if starts[i+1]<starts[i] or starts[i+1]>data.len: return false
+		if not gr_utf8(data.take(starts[i+1]).tail(starts[i])): return false
+		order[i]=i
+	var end=order.len
+	var root=end/2
+	while root>0:
+		root-=1
+		let _=efs_sift(edit order:,starts:,data:,root:,end:)
+	while end>1:
+		end-=1
+		let first=order[0]
+		order[0]=order[end]
+		order[end]=first
+		let _=efs_sift(edit order:,starts:,data:,root: 0,end:)
+	return true
+
+pub fn efs_hash_next(err: u32,n: u64) -> u32:
+	facets no_gc
+	if err==13: return 1
+	if err!=0: return 3
+	if n==0: return 2
+	return 0
+
+pub fn efs_mode_bits(mode: u32) -> u32:
+	facets no_gc
+	return mode&4095
+
+pub fn efs_modified(ms: u64,lstat: bool) -> u64:
+	facets no_gc
+	if lstat: return (ms/1000)*1000
+	return ms
+
+pub fn efs_stat_bytes(size: u64,doc,dir: bool) -> u64:
+	facets no_gc
+	if doc and dir: return 0
+	return size
+
+pub fn efs_remove(kind: u32,doc: bool) -> u32:
+	facets no_gc
+	if doc and (kind==0 or kind==3): return 4
+	if kind==0: return 0
+	if kind!=2: return 1
+	if doc: return 2
+	return 3
+
+// Bounded removal frames. K consumes the current batch before requesting
+// another. No progress requires a second enumeration and byte comparison.
+// 1 open child directory, 2 enumerate, 3 descend, 4 rmdir, 5 unlink,
+// 6 compare after no progress, 7 success, 8 missing, 9 no progress.
+pub fn efs_remove_step(edit frame: Slice[u32],event,err,count: u32,changed,same: bool) -> u32:
+	facets no_gc
+	if frame.len<4 or frame[0]!=event: return 10
+	var next: u32=7
+	if event==0:
+		next=1
+	else if event==1:
+		next=2
+		if err!=0: next=5
+		if err==2: next=8
+	else if err!=0:
+		next=100+err
+	else if event==2:
+		if count>256: return 10
+		frame[1]=count
+		frame[2]=0
+		frame[3]=0
+		next=3
+		if count==0: next=4
+	else if event==3:
+		if changed: frame[3]=1
+		frame[2]+=1
+		next=3
+		if frame[2]==frame[1]:
+			next=2
+			if frame[3]==0: next=6
+	else if event==6:
+		next=2
+		if count==0:
+			next=4
+		else if same:
+			next=9
+	else if event!=4 and event!=5:
+		return 10
+	frame[0]=next
+	return next
+
+// Explicit removal stack. Header words store the current depth, the
+// pending effect and the last child's progress flag. Following the
+// header are four-word removal frames. 11 obtains another host handle
+// slot, 12 releases it. The caller grows the loan on command 11.
+pub fn efs_remove_drive(edit stack: Slice[u32],event,err,count: u32,same: bool) -> u32:
+	facets no_gc
+	if stack.len<7 or stack[1]!=event or stack[0]>=(stack.len-3)/4: return 10
+	var depth=stack[0]
+	var action=event
+	if event==11:
+		if depth+1>=(stack.len-3)/4: return 10
+		depth+=1
+		stack[0]=depth
+		let at=3+depth*4
+		stack[at]=0
+		stack[at+1]=0
+		stack[at+2]=0
+		stack[at+3]=0
+		action=0
+	if event==12:
+		if depth==0: return 10
+		depth-=1
+		stack[0]=depth
+		action=3
+	let progress=stack[2]!=0
+	var next=efs_remove_step(edit frame: stack.tail_mut(3+depth*4),event: action,err:,count:,changed: progress,same:)
+	if next==3: next=11
+	if (next==7 or next==8) and depth!=0:
+		stack[2]=0
+		if next==7: stack[2]=1
+		next=12
+	stack[1]=next
+	return next
+
+// Directory components: mkdir tolerates an existing component only
+// when the next no-follow open proves it is a directory.
+pub fn efs_directory_step(event,err: u32,create: bool) -> u32:
+	facets no_gc
+	if event==0:
+		if create: return 1
+		return 2
+	if event==1 and err==9: return 2
+	if err!=0: return 3
+	if event==1: return 2
+	return 0
+
+pub fn efs_leaf_check(op: u32,doc,leaf,locks: bool,data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not leaf and (op==1 or op==2 or op==3 or op==6 or op==8 or op==11 or op==12 or op==13 or op==14 or op==15 or op==17): return 9
+	if op==17 and not locks: return 7
+	if op==14 and efs_mode(data)==gr_NONE: return 8
+	if op==13 and efs_access_mode(data)==efs_MAX: return 8
+	if doc and op==3: return 1
+	return 0
+
+pub fn efs_doc_atomic(kind,err: u32) -> u32:
+	facets no_gc
+	if err==1: return 0
+	if err!=0: return 100+efs_document_error(kind: err,detail: b"")
+	if kind==1: return 0
+	return 109
+
+pub fn efs_open_mode(op: u32,doc: bool) -> u32:
+	facets no_gc
+	if op==17: return 420
+	if op==5:
+		if doc: return 511
+		return 448
+	if doc: return 438
+	return 384
+
+pub fn efs_app_error(path: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if efs_namespace(path)!=1: return gr_put(edit dst:,p: 0,s: b"filesystem: cannot mix app and native paths")
+	var p: u32=5
+	while p<path.len and path[p]==47: p+=1
+	let tail=path.tail(p)
+	let first=tail.take(gr_find(s: tail,c: 47))
+	if not gr_eq(a: first,b: b"data") and not gr_eq(a: first,b: b"tmp") and not gr_eq(a: first,b: b"cache"):
+		return gr_put(edit dst:,p: 0,s: b"filesystem: unknown app directory")
+	return gr_put(edit dst:,p: 0,s: b"filesystem: app path contains traversal or NUL")
+
+// Append only after checking the encoded charge and both output loans.
+// The previous end offset is the only byte cursor.
+pub fn efs_append_name(edit starts: Slice[u32],edit data: Slice[u8],i: u32,used,limit: u64,name: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if i>=starts.len or i+1>=starts.len: return efs_MAX
+	let pos=starts[i]
+	if pos>data.len or data.len-pos<name.len: return efs_MAX
+	let charge=efs_name_budget(used:,limit:,s: name)
+	if charge==efs_MAX: return charge
+	starts[i+1]=gr_put(edit dst: data,p: pos,s: name)
+	return charge

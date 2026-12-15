@@ -1,18 +1,17 @@
-record SfRequest:
+record SflRequest:
 	op: u32
 	file: u32
 	at: u64
 	bytes: u64
 
-record SfReply:
+record SflReply:
 	status: u32
 	length: u64
 	reason: u32
 
-record SfAction:
+record SflAction:
 	op: u32
 	name: u64
 	to: u64
 	error: u64
 	failed: bool
-

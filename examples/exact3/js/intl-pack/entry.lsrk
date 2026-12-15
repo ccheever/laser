@@ -1,0 +1,5 @@
+@export_abi
+pub fn jp_build(coll, all: bool, calendar: u32, keep: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if coll: return jp_pack(index: JP_COLL_INDEX, bank: JP_COLL_BANK, coll:, all:, calendar:, keep:, edit dst:)
+	return jp_pack(index: JP_BASE_INDEX, bank: JP_BASE_BANK, coll:, all:, calendar:, keep:, edit dst:)

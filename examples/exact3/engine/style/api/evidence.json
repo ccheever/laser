@@ -1,0 +1,67 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Darwin 27.0.0 arm64",
+  "rungs": {
+    "1": {
+      "commands": [
+        "bash oracle/build.sh",
+        "laser verify --lean --target={native64,wasm32}",
+        "laser build --release --lean --target={native64,wasm32}"
+      ],
+      "modules": {
+        "style": {
+          "native64": {
+            "approved": 211,
+            "residual": 176
+          },
+          "wasm32": {
+            "approved": 211,
+            "residual": 176
+          },
+          "tests": 3,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm_tests": 3
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "bash $driver/record.sh style",
+        "laser test --target=native64 --json",
+        "node $driver/wasm.js",
+        "bash $driver/compare.sh style",
+        "python3 $driver/mutate.py style"
+      ],
+      "vectors": 47,
+      "sha256": "cd6e3dd438adc8e009d2c01896b0641ff7dbbb58c8c9f9becff3bb8668ace25f",
+      "mutations": 18,
+      "native": [
+        "4047 style results matched"
+      ]
+    },
+    "3": {
+      "commands": [
+        "bash $driver/integrate.sh style"
+      ],
+      "passed": 3,
+      "ignored": 0,
+      "suites": [
+        "Running unittests src/lib.rs ($LANE_ROOT/scratch/target/release/deps/exact_session_host-8cf434444650e356)",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Running tests/k_style.rs ($LANE_ROOT/scratch/target/release/deps/k_style-0d14283e559d366b)",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Running unittests src/lib.rs ($LANE_ROOT/scratch/target/release/deps/exact_style_api-ee90832c086134f4)",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Doc-tests exact_session_host",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Doc-tests exact_style_api",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"
+      ]
+    }
+  }
+}

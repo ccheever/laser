@@ -31,3 +31,56 @@ record gp_Verb:
 	a: gp_P
 	b: gp_P
 	c: gp_P
+
+record gp_Edge:
+	a: gp_P
+	b: gp_P
+	dir: i32
+
+record gp_Event:
+	x: u32
+	delta: f32
+	partial: f32
+
+record gp_Span:
+	x: u32
+	y: u32
+	width: u32
+	offset: u32
+
+record gp_Stats:
+	visits: u64
+	bytes: u64
+	solid: u64
+	masked: u64
+	steps: u64
+
+record gp_Rect:
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+
+record gp_Box:
+	x: f64
+	y: f64
+	r: f64
+	b: f64
+
+record gp_Turn:
+	sine: f32
+	cosine: f32
+
+record gp_Reduced:
+	index: u32
+	x: f64
+
+record gp_Fraction:
+	index: u32
+	negative: bool
+	a: u64
+	b: u64
+	c: u64
+	d: u64
+	e: u64
+	f: u64

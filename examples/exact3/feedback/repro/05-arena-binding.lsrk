@@ -1,0 +1,5 @@
+// laser build 05-arena-binding.lsrk --release --lean --emit-abi $OUT -> builds; the C header declares rows as `LaserArena *` and the Rust binding declares it as `*mut u64`, with a wrapper that takes `&mut u64`.
+@export_abi
+pub fn ab_refresh(edit rows: Arena[u32], id: u32) -> bool:
+	facets no_gc
+	return rows.push(id)

@@ -1,0 +1,66 @@
+fn motion_spring_vector(data: Slice[u8], p: u32, edit buf: FixedArray[f64, 4803]) -> u32:
+	facets no_gc, fuel
+	let op=data.read_u64_le(p)
+	let c=MotionSpringConfig(stiffness: f64_from_bits(data.read_u64_le(p+8)), damping: f64_from_bits(data.read_u64_le(p+16)), mass: f64_from_bits(data.read_u64_le(p+24)))
+	let a=f64_from_bits(data.read_u64_le(p+32))
+	let v=f64_from_bits(data.read_u64_le(p+40))
+	let t=f64_from_bits(data.read_u64_le(p+48))
+	let x=data.read_u64_le(p+56)
+	let y=data.read_u64_le(p+64)
+	let n=as_u32(data.read_u64_le(p+72))
+	let tail=p+80
+	if op==0:
+		let s=motion_spring_config_sample(c:, a:, v:, t:)
+		if f64_to_bits(s.displacement)!=x or f64_to_bits(s.velocity)!=y: return 1
+		if motion_spring_sample_at_rest(s)!=(data.read_u64_le(tail)!=0): return 2
+	else if op==1:
+		let code=motion_spring_config_validate(c)
+		if u32_to_f64(code)!=f64_from_bits(x): return 3
+		if motion_spring_config_is_finite(c)!=(y!=0): return 4
+		if code!=0:
+			var msg: FixedArray[u8, 192]=fixed_new()
+			let w=motion_spring_error_fmt(code:, edit dst: msg.as_mut_slice())
+			if w.status!=0 or w.end!=n: return 5
+			for j in 0..<n:
+				if as_u64(msg[j])!=data.read_u64_le(tail+j*8): return 5
+	else if op==2:
+		if f64_to_bits(motion_spring_config_settle_time(c:, a:, v:))!=x: return 6
+	else:
+		var size: i32=0
+		if op==3: size=motion_spring_keyframes(c:, start: a, v:, goal: t, edit dst: buf.as_mut_slice())
+		else if op==4: size=motion_spring_config_easing(c:, edit dst: buf.as_mut_slice())
+		else: return 7
+		if size<0 or as_u32(size)*2!=n or f64_to_bits(buf[0])!=x: return 8
+		for i in 0..<n:
+			if f64_to_bits(buf[i+1])!=data.read_u64_le(tail+i*8): return 9
+	return 0
+
+fn motion_spring_diff() -> u32:
+	facets no_gc, fuel
+	let data=MOTION_SPRING_VECTORS
+	var buf: FixedArray[f64, 4803]=fixed_new()
+	var p=0
+	var line=0
+	while p<data.len:
+		line+=1
+		let diff=motion_spring_vector(data:, p:, edit buf:)
+		if diff!=0: return line*10+diff
+		p=p+80+as_u32(data.read_u64_le(p+72))*8
+	if line==0: return 1
+	return 0
+
+@export_abi
+pub fn test_motion_spring() -> bool:
+	facets no_gc, fuel
+	return motion_spring_diff()==0
+
+@export_abi
+pub fn test_motion_spring_refuse() -> bool:
+	facets no_gc, fuel
+	let c=motion_spring_config_default()
+	var buf: FixedArray[f64,5]=fixed_new()
+	buf[0]=17.0
+	let size=motion_spring_keyframes(c:, start: 1.0, v: 0.0, goal: 1.0, edit dst: buf.as_mut_slice().take_mut(4))
+	if size!= -2 or buf[0]!=17.0: return false
+	let count=motion_spring_keyframes(c:, start: 1.0, v: 0.0, goal: 1.0, edit dst: buf.as_mut_slice())
+	return count==2 and buf[0]==0.0 and buf[3]==1.0 and buf[4]==1.0

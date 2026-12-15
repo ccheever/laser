@@ -1,3 +1,5 @@
+from . import driver
+from . import engine
 from pathlib import Path
 import os,re,shutil,subprocess
 here=Path(__file__).parent
@@ -23,7 +25,7 @@ def integrate(s,r,run,e):
     for name in ['pack','path']:
         shutil.copyfile(here/(name+'.rs'),src/('pack.rs' if name=='pack' else 'adapter.rs'))
     with (src/'lib.rs').open('a') as f:
-        f.write('\nmod pack;\nmod adapter;\n')
+        f.write('\nextern crate self as painter_types;\nmod pack;\nmod adapter;\n')
     replace(src/'lib.rs','pub fn unbounded','gp_k::gp_unbounded(self as u32).unwrap()')
     replace(src/'destination.rs','pub fn reads_destination','gp_k::gp_reads_destination(self as u32).unwrap()')
     replace(src/'path.rs','pub fn take(','''let mut remaining=self.0 as u64;
@@ -32,15 +34,90 @@ def integrate(s,r,run,e):
         ok.then_some(()).ok_or(Exhausted)''')
     for name,device in [('flatten_within','true'),('user_contours_within','false')]:
         replace(src/'path.rs','pub fn '+name+'(',f'crate::adapter::flatten(self,t,{device},left)')
+    replace(src/'stroke.rs','pub fn stroke_within(',"""let src=crate::pack::stroke_words(&cs,style,t);
+        let mut credit=[left.0 as u64];
+        let result=crate::adapter::output(|dst|gp_k::gp_stroke(&src,&mut credit,dst).unwrap());
+        left.0=credit[0] as usize;
+        result.map(|words|crate::adapter::contours(&words))""")
+    replace(src/'raster.rs','pub(crate) fn raster_contours(',"""let words=crate::pack::contour_words(cs);
+        let result=crate::adapter::output(|dst|gp_k::gp_raster(&words,rule as u32,w,h,cfg!(debug_assertions),dst).unwrap()).unwrap();
+        crate::adapter::mask(&result)""")
+    file=src/'clip.rs'
+    file.write_text(file.read_text().replace('stack: Vec<ClipState>', 'stack: Vec<u32>').replace('stack: vec![],','stack: vec![0],'))
+    replace(file,'pub fn save(', '''let state=crate::pack::state_words(&self.current);
+        self.stack.resize(2+self.stack[0] as usize+state.len(),0);
+        assert!(gp_k::gp_save(&mut self.stack,&state).unwrap())''')
+    replace(file,'pub fn restore(', '''let state=crate::adapter::output(|dst|gp_k::gp_restore(&mut self.stack,dst).unwrap()).unwrap();
+        if !state.is_empty(){self.current=crate::adapter::state(&state)}''')
+    replace(file,'pub fn clip(', '''let current=crate::pack::state_words(&self.current);
+        let src=crate::pack::path_words(path,t);
+        let state=crate::adapter::output(|dst|
+            gp_k::gp_push_clip(&current,&src,rule as u32,self.width,self.height,cfg!(debug_assertions),dst).unwrap()).unwrap();
+        self.current=crate::adapter::state(&state)''')
+    replace(file,'pub(crate) fn extent(', '''match &self.current {
+        ClipState::Mask(m)=>(**m).clone(),
+        ClipState::ScissorRect(r)=>crate::adapter::clip(&SparseStripMask::default(),&[r.x,r.y,r.width,r.height],4),
+        _=>crate::adapter::clip(&SparseStripMask::default(),&[0,0,self.width,self.height],4)
+    }''')
+    replace(src/'clip.rs','pub fn apply(',"""match &self.current {
+        ClipState::Unclipped=>shape,
+        ClipState::ScissorRect(r)=>crop(&shape,r),
+        ClipState::Mask(m)=>crate::adapter::clip(&shape,&crate::pack::mask_words(m),2)
+    }""")
+    replace(src/'clip.rs','fn crop(', 'crate::adapter::clip(m,&[r.x,r.y,r.width,r.height],1)')
+    replace(src/'clip.rs','fn outside(', 'crate::adapter::clip(extent,&crate::pack::mask_words(shape),3)')
+    replace(src/'blur.rs','pub fn blur_samples(', """let src=crate::pack::path_words(path,Transform::identity());
+        let n=gp_k::gp_blur_samples(&src,sigma,width,height).unwrap();
+        (n!=u64::MAX).then_some(n)""")
+    replace(src/'blur.rs','pub(crate) fn blur(', """let src=crate::pack::path_words(path,Transform::identity());
+        let words=crate::adapter::output(|dst|gp_k::gp_blur(&src,rule as u32,sigma,width,height,cfg!(debug_assertions),dst).unwrap()).unwrap();
+        crate::adapter::mask(&words)""")
+    shutil.copyfile(here/'tiles.rs',src/'tile_adapter.rs')
+    with (src/'lib.rs').open('a') as f:
+        f.write('mod tile_adapter;\n')
+    replace(src/'gpu_blur.rs','pub fn gaussian_weights(', """let mut dst=[0;36];
+        let r=gp_k::gp_gaussian_weights(sigma,&mut dst).unwrap();
+        (r,dst.map(f32::from_bits))""")
+    replace(src/'gpu_blur.rs','pub(crate) fn plan_tiles(', 'crate::tile_adapter::plan(op,canvas_w,canvas_h)')
+    replace(src/'gpu_blur.rs','pub(crate) fn encode_blur_uniform(', """let mut words=dst_rect.map(f32::to_bits).to_vec();
+        words.extend(dst_size);
+        words.extend(src_offset.map(|v|v as u32));
+        words.extend(src_max);
+        words.extend([radius,tint.is_some() as u32]);
+        words.extend(tint.unwrap_or_default().map(f32::to_bits));
+        words.extend(weights.map(f32::to_bits));
+        let (origin,w)=mask_origin.unwrap_or_default();
+        words.extend([origin,w,mask_origin.is_some() as u32]);
+        let mut dst=[0;64];
+        assert!(gp_k::gp_uniform(&words,&mut dst).unwrap());
+        std::array::from_fn(|i|dst[i/4].to_le_bytes()[i%4])""")
+    shutil.copyfile(here/'document.rs',src/'document.rs')
+    with (src/'lib.rs').open('a') as f:
+        f.write('extern crate self as exact_gpu_painter;\nmod document;\n')
+    replace(src/'glyph.rs','pub fn decode_exgl(', """let mut words=vec![0;bytes.len()+5];
+        let n=gp_exgl::gp_decode_exgl(bytes,&mut words).unwrap();
+        if n<0{return Err(crate::document::ERRORS[(-n) as usize])}
+        Ok(crate::document::unpack(&words[..n as usize]))""")
+    replace(src/'glyph.rs','pub fn encode_exgl_v3(', """let words=crate::document::words(doc);
+        let mut bytes=vec![0;words.len()*4];
+        let n=gp_exgl::gp_encode_exgl_v3(&words,&mut bytes).unwrap();
+        bytes.truncate(usize::try_from(n).unwrap());
+        bytes""")
+    engine.install(src,replace)
+    driver.install(src,replace)
     env=dict(os.environ,RUSTDOCFLAGS="-L dependency="+str(s),RUSTC_WRAPPER=str(here/'wrapper.py'))
     results={}
-    for name,subdir in [('exact-gpu-painter','gpu'),('exact-canvas-painter','.')]:
-        cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',name]
+    for name,subdir in [('exact-gpu-painter','gpu'),('exact-gpu-painter-ignored','gpu'),('exact-canvas-painter','.')]:
+        cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',name.removesuffix('-ignored')]
+        if name.endswith('-ignored'):
+            cmd.extend(['--lib','--','--ignored','--test-threads=1'])
         p=subprocess.run(cmd,cwd=work/subdir,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         (s/(name+'.log')).write_text(p.stdout)
         totals=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',p.stdout)
         failures=re.findall(r'^test (\S+) \.\.\. FAILED$',p.stdout,re.M)
         results[name]=dict(command=' '.join(cmd),exit=p.returncode,counts=[sum(map(int,col)) for col in zip(*totals)],failed=failures)
+        if failures:
+            results[name]["diagnostics"]=sorted(set(re.findall(r'^called .+ on an .+ value: .+$',p.stdout,re.M)))
         print(results[name],flush=True)
         if p.returncode and not failures: print(p.stdout[-1800:])
     e["integration"]=results

@@ -1,5 +1,5 @@
 """Emit literal Rust input and answer pairs. No K execution during generation."""
-import json,os,subprocess,sys
+import json,os,re,subprocess,sys
 from pathlib import Path
 S=Path(os.environ['S'])
 
@@ -23,13 +23,21 @@ def answer(v):
     return {k:answer(x) for k,x in v.items()}
 
 
+def encode(expected):
+    wire=json.dumps(answer(json.loads(expected)),ensure_ascii=False,separators=(',',':'))
+    def escape(m):
+        token=m.group()
+        if token in ('\\\\','\\"'):
+            return token
+        return f'\\u{ord(json.loads(chr(34)+token+chr(34))):04X}'
+    return re.sub(r'\\(?:u[0-9a-fA-F]{4}|.)',escape,wire).encode()
+
+
 def emit(i,source,expected):
     src=source.encode()
-    raw=json.dumps(answer(json.loads(expected)),ensure_ascii=False,separators=(',',':')).encode()
-    for c,escape in [(8,b'\\b'),(12,b'\\f'),(10,b'\\n'),(13,b'\\r'),(9,b'\\t')]:
-        raw=raw.replace(escape,f'\\u{c:04X}'.encode())
-    # Size for inputs and expansions, including snapshots. Never train on K answers.
-    words=max(256,8*(len(src)+len(raw)))
+    raw=encode(expected)
+    # Use only the region high-water mark, never a K answer.
+    words=max(64,sizes[i])
     return f'''
 pub fn test_route_vector_{i}() -> bool:
   facets no_gc, fuel
@@ -46,6 +54,13 @@ pub fn test_route_vector_{i}() -> bool:
 
 if __name__=='__main__':
     vectors=[json.loads(line) for line in (S/'vectors.jsonl').read_text().splitlines()]
+    sizes=json.loads((S/'words.json').read_text())
     target=S/'replay.lsrk'
-    target.write_text((S/'route.lsrk').read_text()+"".join(emit(i,*vectors[i]) for i in map(int,sys.argv[1:])))
-    subprocess.run([os.environ["LASER"],"test",target],check=True)
+    indices=list(map(int,sys.argv[1:]))
+    assert indices
+    for start in range(0,len(indices),32):
+        batch=indices[start:start+32]
+        print("laser test vectors",*batch,flush=True)
+        target.write_text((S/'route.lsrk').read_text()+Path('tests.lsrk').read_text()+"".join(emit(i,*vectors[i]) for i in batch))
+        result=subprocess.run([os.environ["LASER"],"test",target])
+        if result.returncode: sys.exit(result.returncode)

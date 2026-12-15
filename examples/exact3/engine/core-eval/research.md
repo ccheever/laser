@@ -72,3 +72,163 @@ Skipping that shift for zero yielded 14,252 matching native answers.
 The formatter-only replay passed 134 tests including the 13,376 fixture
 rows and original day-key cases. Compiler table-generation assertions
 remain Rust dependency tests. K consumes the records as data.
+
+The first English compact mutation changed the condition from shown
+less than m+1 to shown less than m. All 13 tests passed because the
+English table never moves exactly one digit. Retained a fault moving
+every scaled magnitude one extra place. The initial joined Lean failure
+reported “function 88 failed Lean cutpoint check” and the range
+reproducer is in BLOCKERS.md. Compiler update 1 permits integer record
+declarations in sibling modules. This crate passes records across
+helper calls and still needs the fixed join.
+
+The wire replay passed twelve tests with 201 executions, 199 linked
+sources or link failures and 66 expanded size boundaries. The program
+uses the plan format's opcodes with packed u64 operands. A K frame
+partitions stack, local and callback words and yields scope requests.
+Predicate calls are observed across two runs. A rejected attempt loses
+unpublished storage. The frame needs more memory than Rust for large
+temporary values because the backing buffer keeps all intermediates.
+
+## Final differential and integration
+
+The two modules contain 4,613 local K lines including tests. The
+base Unicode table and case mapper come from snapshot 002. The shared
+route value, codec and URL files came from c26088e8. The core-route
+declarations and location sources came from f751932a. The build
+joins the latter in their published order, removing the individual
+import and export directives as the upstream harness does. Local additions cover Exact3's plan type and opcode
+projections, core value budgets and NaN policy, core-route positional
+records, route matching and transitions, stdlib text, number and calendar
+helpers, exact-num decimal conversion and motion's pinned libm sine and
+cosine. trig.lsrk uses the fdlibm kernels with a local large argument
+reduction over the 1,584-bit 2/pi table. The 214 trig traces are a sample.
+Bit equality on every large input remains unproved.
+
+The reference produces 26,824 rows across 46 files, 7,749,884 bytes
+excluding the locale data files. Of these, 615 exercise calls, mapping
+and arithmetic, 82 exercise routes and 160 exercise error messages.
+The 896 link comparisons include 880 successful Rust literals, each
+also type-checked against the adapter. The full replay passed 413 of 413
+three-arm tests. The evaluator exports 12 embedded tests,
+including the largest-finite-number formatter, callback rebase,
+context and copied-handle checks. The redirect module has two tests.
+All 14 pass on native, ASan/UBSan, Pilot and Wasm. The Wasm modules
+occupied 336,403 and 157,601 bytes. Lean approved 2,406 of 3,835
+evaluator sites and 2,214 of 2,555 redirect sites. The remaining
+1,770 checks stay in the generated code. Verification covers the
+declared portable claims. Functional equivalence requires separate
+evidence.
+
+The depth fault on the inner walk survived (11/11 passed) because the
+outer container rejected that same depth. The replacement at parent
+aggregation failed at row 64. All 39 retained mutations were rejected.
+The list and results are in oracle/mutate.py and evidence.json. The focused compiler input
+removes unreachable helper functions
+and unrelated cases of the test interpreter. The unmodified run always
+executes the complete interpreter. Earlier strings tests predate the
+change in replay policy. Later K tests target private bookkeeping.
+
+The isolated workspace uses the original integration tests by path and
+the inline test modules verbatim. The reference's host trait declarations
+and enum layouts come from the pinned file. The first adapter build
+failed with E0425 for escape_html. Adding its K forwarding function
+restored all six assertions. The adapter passed 12 inline and
+13 integration cases plus ten core-data cases. Eight additional ABI
+tests passed in both the reference and adapter. Actual scope implementations
+and host effects remain external. The Rust side contains the signatures
+and symbol table for generated code. Every selected opcode runs in K.
+
+The shared workaround catalogue clarified the f64_floor failure.
+An unresolved call can return zero even in a successful build. A scan
+of the joined unit found only declared functions, constructors and
+the expected primitive conversions, bit, array and slice operations.
+No dynamic eq_at calls or duplicate top-level names appeared. The
+route copy uses the same explicit scratch discipline. Scoping a view
+inside an if true block ends its read loan before buffer reuse.
+
+## Completing calls and evaluation
+
+The initial E0616 result reflected private data in exact-core-route.
+The test workspace now builds a separate copy of that dependency with
+visibility widened on the stored route data. This keeps the original
+oracle intact. The projection uses the actual scope even for a frame
+running a different plan. The optional fifth field selects K request
+167. K performs typed canonicalization before the verb, falls back to
+the raw URL on refusal and consumes the reply once. The first Wasm
+fixture lacked the id=id parameter mapping. It failed with
+“Error: laser_test_ce_redirect 0”. Adding the mapping from the compiled
+route declaration exercises both the successful and rejected path.
+
+Generic callable parameters still fail with LSR0005. The closed
+handler table and events 161 and 168 let a host-defined handler
+delegate one instruction at a time to its live frame. A regression
+loads a slot, invokes length, pushes a number, adds and finishes
+through this path. The exception representation now stores one row
+per nested context. The K formatter walks these rows iteratively,
+including question placement and the debug cause in request failures.
+
+The host lends variable-capacity buffers. K owns offsets, growth
+requests and relocation. Only the live word ranges need saving before
+a pure interval. The byte cursor rolls back over unpublished writes.
+A regression forces both kinds of growth after a marked read and
+checks that the effect count stays one. This avoids portable Arena
+support. Storage still scales with expanded occurrences and the sum
+of intermediate values. The u32 ABI requires addressable buffers.
+
+K records the source and destination interval of a clone. ce_origin
+follows the ordered intervals backwards. The adapter uses these
+offsets to recover Rust allocations, including equal but distinct
+children in a stable sort. A check already underway when the adapter
+changed failed with E0425 for ce_origin and ce_list_handles against
+the previous generated bindings. A fresh build regenerated both.
+A release build that selected only the oracle crate exposed E0463
+for exact_core_eval and exact_plan. Cargo placed dependencies in
+separate build directories. The harness now passes rustc all output
+directories from Cargo's JSON records. The native comparison then
+matched all formatter, number, string and order samples. A standalone
+archive of this crate passed check.sh build from a different directory
+with RUST_TREE and all lane variables unset. It produced both Wasm
+modules and ran the 14 exported tests.
+The two vendored location files codec.lsrk and model.lsrk have a
+trailing blank line in their published versions. They remain byte
+identical to their sources.
+
+oracle/audit.py checks both joined programs for unresolved calls,
+duplicate declarations, eq_at, Slice[i64], suffixed float literals
+and fixed arrays. The f32 round trip uses two typed conversion
+operations. The Wasm linker reserves one MiB for the stack.
+Tests cover boundaries in the pinned programs and selected extra
+inputs. Unseen URL grammars, Unicode diagnostic escaping and extreme
+floating point inputs still merit independent differential testing.
+
+## One baseline run
+
+UTF-16 order over 1,024 fixed pairs, repeated 64 times per sample.
+The alternating order and repeat control are in oracle/main.rs. The
+optimized binaries used the same seed and all checksums agreed. This
+run was at the evaluator checkpoint before route and call expansion.
+The comparator did not change afterward. Times are nanoseconds.
+
+| Rust | K | Rust repeat |
+|---:|---:|---:|
+| 2085480 | 4645903 | 2100168 |
+| 4342813 | 6756700 | 4386445 |
+| 4354715 | 6502643 | 2171181 |
+| 2181971 | 4610757 | 2326994 |
+| 2128781 | 4514295 | 2136807 |
+
+K was slower on every pair of samples. It checks UTF-8 on both inputs
+and crosses the generated ABI for each comparison. Both comparison
+bodies use scalar or iterator state and allocate zero heap bytes per
+operation. Input strings total 44,012 payload bytes before capacity
+slack, with 49,152 bytes of String headers on this host. This is a
+storage accounting baseline, without allocator overhead or process
+RSS. Timing noise is visible in the repeat control.
+
+The lane inventory counts newline-separated fields, including the final
+empty field of each file. A splitlines audit first failed on bounds.rs
+(76 versus the assigned 77). All 14 entries agree with the brief using
+split on newline, yielding 5,199 assigned lines versus wc -l's 5,185.
+The Rust reference is a source snapshot without .git. The reference pin
+in evidence.json comes from the lane manifest.

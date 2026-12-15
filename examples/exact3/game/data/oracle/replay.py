@@ -10,13 +10,19 @@ for line in (d/'vectors.txt').read_text().splitlines():
     name,data=line.split()
     families.setdefault(name,[]).append(bytes.fromhex(data))
 used={}
-with (d/'replay.lsrk').open('w') as f:
+# A compact deterministic selection for negative controls. All records
+# are mandatory in the main run, including the long migration scans.
+small={'sort':list(range(4)),'messages':list(range(7)),'chunks':list(range(23)),'seq':[0],'seqskip':list(range(5)),'about':list(range(5)),'grown':list(range(5)),'boundary':list(range(56)),'plans':list(range(32)),'typed':list(range(4)),'records':[0],'defaults':[0,1,2],'view':list(range(32))+[32,33,34,38,45,46,47,48,49,58,61,62],'evolve':list(range(6)),'convert':list(range(36)),'wire':[0],'spans':[9],'error':list(range(7)),
+       'schema':[0,1,2,-2,-1],'slot':list(range(13))+[-2],'skip':[0,2],
+       'loose':[0,1],'merge':[0,2],'rewrite':[0,1,2,3,4,5],'fixed':[3,4],
+       'metadata':[0],'marker':list(range(17)),'cap':[0],'refusal':[0,1,2,3,4,5,6,7]}
+def write_pages(f, groups):
+
     f.write(tests)
-    for name,rows in families.items():
+    for name,rows in groups.items():
         if 'fn gd_replay_'+name+'(' not in tests:
-            print('pending',name,len(rows))
-            continue
-        used[name]=len(rows)
+            raise ValueError('no replay for '+name)
+
         for start in range(0,len(rows),256):
             page=rows[start:start+256]
             blob=b''.join(struct.pack('<I',len(row))+row for row in page)
@@ -33,5 +39,28 @@ pub fn test_gd_rust_{name}_{start}() -> bool:
 		at=at+4+n
 	return at==data.len
 ''')
+with (d/'controls.lsrk').open('w') as f:
+    write_pages(f,{k:[families[k][i] for i in ix] for k,ix in small.items()})
+with (d/'replay.lsrk').open('w') as f:
+    write_pages(f,families)
+used={k:len(rows) for k,rows in families.items()}
 (d/'replay.json').write_text(json.dumps(used))
 print('replay',sum(used.values()),used)
+
+# Each offset selects a payload byte, leaving lengths, errors and counters
+# untouched. These negative controls exercise the comparer itself.
+mismatches=[('digits',0,12),('digits',0,-1),('join',3,-1),('fields',0,-1),
+            ('search',-1,-1),('list',3,-1),('fixed',1,-1),('rewrite',2,-1),
+            ('refusal',0,-1),('schema',-2,-1),('slot',0,-33),('convert',0,-1),
+            ('convert',1,-5),('error',0,-1)]
+with (d/'replay.lsrk').open('a') as f:
+    for i,(name,row,pos) in enumerate(mismatches):
+        if not name in families: continue
+        data=bytearray(families[name][row])
+        data[pos]^=1
+        literal=''.join(f'\\x{x:02x}' for x in data)
+        f.write(f'''
+@export_abi
+pub fn test_gd_bad_{name}_{i}() -> bool:
+	return not gd_replay_{name}(b"{literal}")
+''')

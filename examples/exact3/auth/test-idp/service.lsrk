@@ -1,0 +1,59 @@
+// The host serializes each event under its condition lock. A held answer
+// stores its release epoch. MAX means write now.
+pub fn id_hold(edit state: Slice[u64], event: u32, after: u64) -> u64:
+	if event==0:
+		state[0]=1
+	else if event==1:
+		if state[0]==0: return 0xffffffffffffffff
+		state[0]=0
+		state[1]+=1
+		return state[2]
+	else if event==2:
+		if state[2]==after: return 0
+		if state[1]>0: state[1]-=1
+		return 1
+	else if event==3:
+		state[2]+=1
+	return state[1]
+
+// Startup and shutdown are driven by completions. Bind, launch, accept,
+// set timeouts, read, respond, hold or write, then accept again. A stop
+// first wakes accept, joins the listener, releases and joins holders.
+pub fn id_service(phase, result: u32) -> u32:
+	if phase==0: return 1
+	if phase==1 or phase==2:
+		if result!=0: return 0
+		return phase+1
+	if phase==3:
+		if result!=0: return 0
+		return 4
+	if phase==4:
+		if result!=0: return 3
+		return 5
+	if phase==5:
+		if result!=0: return 8
+		return 6
+	if phase==6:
+		if result==1: return 7
+		return 8
+	if phase==7 or phase==8: return 3
+	if phase>=9 and phase<13: return phase+1
+	return 0
+
+pub fn id_issuer(port: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if port>65535 or dst.len<24: return 0
+	let p=id_put(edit d: dst, p: 0, s: b"http://127.0.0.1:")
+	return id_num(edit d: dst, p:, x: as_u64(port))
+
+pub fn id_timeout() -> u64:
+	return 2
+
+// Bits 0..7 are fault switches. The host keeps the optional strings
+// alive until the accepted connection is answered.
+pub fn id_faults(bits: u32, has_form, has_status, has_body: bool) -> u32:
+	var f=bits&255
+	if has_form: f=f|256
+	if has_status: f=f|512
+	if has_body: f=f|1024
+	return f

@@ -1,0 +1,349 @@
+fn sw_max_pt(a,b: f32) -> f32:
+	if a>b or b!=b: return a
+	return b
+
+fn sw_units(c: u32) -> f32:
+	if c==32: return 0.30
+	if c==105 or c==108 or c==49 or c==124 or c==46 or c==44 or c==58 or c==59 or c==40 or c==41 or c==91 or c==93: return 0.36
+	if c==109 or c==119 or c==77 or c==87 or c==8721 or c==8747 or c==177 or c==215: return 0.82
+	if c==43 or c==45 or c==8722 or c==61 or c==60 or c==62 or c==8804 or c==8805 or c==8800 or c==47: return 0.62
+	if c>=65 and c<=90: return 0.68
+	return 0.56
+
+fn sw_pt(v: f32) -> u64:
+	return as_u64(f32_to_bits(v))
+
+@export_abi
+pub fn sw_measure(src: Slice[u8], size: u32, bold: bool, edit metrics: Slice[u32]) -> u32:
+	let min_width: f32=0.30
+	let ascent_ratio: f32=0.82
+	let descent_ratio: f32=0.24
+	if metrics.len<3: return 5
+	let f=f32_from_bits(size)
+	var pos: u32=0
+	var sum: f32=0.0
+	for i in 0..<src.len:
+		if pos>=src.len: break
+		let next=base_scalar(s: src, at: pos)
+		if as_u32(next)==0xffffffff: return 13
+		sum+=sw_units(as_u32(next))
+		pos=sw_len(next)
+	var scale: f32=1.0
+	if bold: scale=1.08
+	metrics[0]=f32_to_bits(sw_max_pt(a: sum*f*scale, b: f*min_width))
+	metrics[1]=f32_to_bits(f*ascent_ratio)
+	metrics[2]=f32_to_bits(f*descent_ratio)
+	return 0
+
+fn sw_gaps(n: u32) -> f32:
+	if n==0: return 0.0
+	return f64_to_f32(i32_to_f64(as_i32(n-1)))
+
+// Same stride as links. Width, height, ascent, font, dx, dy,
+// unpadded width, pad/bar ordinate, stroke, radical hook and index.
+fn sw_matrix(i: u32, tr: Slice[u32], edit g: Slice[f32]) -> u32:
+	let half: f32=0.5
+	let script_gap: f32=0.35
+	// Slot 11 in the geometry array is temporary column storage.
+	let f=g[i+3]
+	let cg=f*half
+	let rg=f*script_gap
+	let a=tr[i+1]
+	var x=a
+	var n: u32=0
+	for j in 0..<tr.len:
+		if x==0: break
+		let c=tr[x+8]
+		if c>=n:
+			n=c+1
+			g[c*12+11]=0.0
+		g[c*12+11]=sw_max_pt(a: g[c*12+11], b: g[x])
+		x=tr[x+2]
+	var width: f32=0.0
+	for c in 0..<n:
+		width+=g[c*12+11]
+	let rows=tr[i+9]
+	x=a
+	var h: f32=0.0
+	var y: f32=0.0
+	for r in 0..<rows:
+		var high: f32=0.0
+		var cell=x
+		for j in 0..<n:
+			if x==0 or tr[x+7]!=r: break
+			high=sw_max_pt(a: high, b: g[x+1])
+			x=tr[x+2]
+		var left: f32=0.0
+		for j in 0..<n:
+			if cell==x: break
+			g[cell+4]=left+(g[j*12+11]-g[cell])*half
+			g[cell+5]=y+(high-g[cell+1])*half
+			left+=g[j*12+11]+cg
+			cell=tr[cell+2]
+		h+=high
+		y+=high+rg
+	g[i]=width+cg*sw_gaps(n)
+	g[i+1]=h+rg*sw_gaps(rows)
+	g[i+2]=g[i+1]*half
+	return 0
+
+fn sw_compose(i: u32, edit tr: Slice[u32], edit g: Slice[f32]) -> u32:
+	let gap_ratio: f32=0.14
+	let stroke_ratio: f32=0.06
+	let empty_ascent: f32=0.8
+	let half: f32=0.5
+	let two: f32=2.0
+	let quarter: f32=0.25
+	let lift_ratio: f32=0.55
+	let script_gap: f32=0.35
+	let drop_ratio: f32=0.65
+	let tag=tr[i+4]
+	let a=tr[i+1]
+	let b=tr[a+2]
+	let f=g[i+3]
+	let gap=sw_max_pt(a: f*gap_ratio, b: 1.5)
+	var thick=sw_max_pt(a: f*stroke_ratio, b: 1.0)
+	if thick>8.0: thick=8.0
+	g[i+8]=thick
+	if tag==11: return sw_matrix(i:, tr:, edit g:)
+	if tag==0 or tag==10:
+		if a==0:
+			g[i+1]=f
+			g[i+2]=f*empty_ascent
+			return 0
+		var asc: f32=0.0
+		var desc: f32=0.0
+		var x=a
+		for j in 0..<tr.len:
+			if x==0: break
+			asc=sw_max_pt(a: asc, b: g[x+2])
+			desc=sw_max_pt(a: desc, b: g[x+1]-g[x+2])
+			x=tr[x+2]
+		x=a
+		var width: f32=0.0
+		for j in 0..<tr.len:
+			if x==0: break
+			if j!=0: width+=gap*half
+			g[x+4]=width
+			g[x+5]=asc-g[x+2]
+			width+=g[x]
+			x=tr[x+2]
+		g[i]=width
+		g[i+1]=asc+desc
+		g[i+2]=asc
+	if tag==5:
+		let pad=f*gap_ratio
+		let width=sw_max_pt(a: g[a], b: g[b])+two*pad
+		let bar=g[a+1]+gap
+		g[a+4]=(width-g[a])*half
+		g[b+4]=(width-g[b])*half
+		g[b+5]=bar+thick+gap
+		g[i]=width
+		g[i+1]=g[b+5]+g[b+1]
+		g[i+2]=bar+f*quarter
+		g[i+7]=bar+thick*half
+	if tag==6:
+		let hook=sw_max_pt(a: f*lift_ratio, b: 8.0)
+		var idx: f32=0.0
+		if b!=0:
+			idx=g[b]+gap*half
+			// The body is measured first, but published after the index.
+			tr[i+1]=b
+			tr[b+2]=a
+			tr[a+2]=0
+		g[a+4]=idx+hook+gap*half
+		g[a+5]=thick+gap
+		g[i]=g[a+4]+g[a]+gap*half
+		g[i+1]=g[a+5]+g[a+1]
+		g[i+2]=g[a+5]+g[a+2]
+		g[i+9]=hook
+		g[i+10]=idx
+	if tag>=7 and tag<=9:
+		let sx=g[a]+gap*script_gap
+		g[b+4]=sx
+		g[i]=sx+g[b]
+		if tag==7:
+			g[a+5]=sw_max_pt(a: g[b+1]*lift_ratio, b: gap)
+			g[i+1]=sw_max_pt(a: g[a+5]+g[a+1], b: g[b+1])
+		if tag==8:
+			g[b+5]=sw_max_pt(a: g[a+2]*drop_ratio, b: 0.0)
+			g[i+1]=sw_max_pt(a: g[a+1], b: g[b+5]+g[b+1])
+		if tag==9:
+			let sub=tr[b+2]
+			g[sub+4]=sx
+			g[sub+5]=g[b+1]+gap
+			let h=g[sub+5]+g[sub+1]
+			g[a+5]=sw_max_pt(a: (h-g[a+1])*half, b: 0.0)
+			g[i]=sx+sw_max_pt(a: g[b], b: g[sub])
+			g[i+1]=sw_max_pt(a: h, b: g[a+5]+g[a+1])
+		g[i+2]=g[a+5]+g[a+2]
+	return 0
+
+// Apply translations inside output_words. Summing offsets first changes rounding.
+fn sw_shift(tr: Slice[u32], g: Slice[f32], i, axis: u32, start: f32) -> u64:
+	var x=start
+	var j=i
+	for step in 0..<tr.len:
+		if tr[j]==0: break
+		x+=g[j+axis]
+		j=tr[j]
+	return sw_pt(x)
+
+fn sw_stroke(tr: Slice[u32], g: Slice[f32], i: u32, edit output_words: Slice[u64]) -> u32:
+	let half: f32=0.5
+	let lift_ratio: f32=0.55
+	let hook_ratio: f32=0.45
+	let t=g[i+8]
+	let root=tr[i+4]==6
+	var n: u32=2
+	if root: n=4
+	output_words[0]=sw_pt(t)
+	output_words[1]=as_u64(n)
+	for j in 0..<n:
+		var x: f32=0.0
+		var y=g[i+7]
+		if j==n-1: x=g[i]
+		if root:
+			let idx=g[i+10]
+			let hook=g[i+9]
+			y=t*half
+			if j==0:
+				x=idx
+				y=g[i+1]*lift_ratio
+			if j==1:
+				x=idx+hook*hook_ratio
+				y=g[i+1]-t
+			if j==2: x=idx+hook
+		output_words[2+j*2]=sw_shift(tr:, g:, i:, axis: 4, start: x)
+		output_words[3+j*2]=sw_shift(tr:, g:, i:, axis: 5, start: y)
+	return 2+n*2
+
+// requests=true yields (text span, font bits) pairs. For normal layout
+// supply three f32 bits per request or leave empty for proportional metrics.
+@export_abi
+pub fn sw_layout(src: Slice[u8], edit t: Slice[u64], size: u32, bold, requests: bool, metrics: Slice[u32], edit output_words: Slice[u64], edit text: Slice[u8]) -> SwIO:
+	var tree: FixedArray[u32,9240]=fixed_new()
+	var geom: FixedArray[f32,9240]=fixed_new()
+	return sw_layout_in(src:, edit t:, size:, bold:, requests:, metrics:, edit output_words:, edit text:, edit tr: tree.as_mut_slice(), edit g: geom.as_mut_slice(), bounded: true)
+
+// A standalone layout need not fit the stricter wire AST limits.
+// Every node including a virtual delimiter needs at most one word of input.
+pub fn sw_layout_in(src: Slice[u8], edit t: Slice[u64], size: u32, bold, requests: bool, metrics: Slice[u32], edit output_words: Slice[u64], edit text: Slice[u8], edit tr: Slice[u32], edit g: Slice[f32], bounded: bool) -> SwIO:
+	let fraction_ratio: f32=0.88
+	let lift_ratio: f32=0.55
+	let script_ratio: f32=0.72
+	let half: f32=0.5
+	let operator_pad: f32=0.12
+	let two: f32=2.0
+	var w=sw_wire(mode: 3, sandbox: false, end: src.len, q: sw_budget(false))
+	if g.len<tr.len: return SwIO(p: 0, err: 5)
+	if not bounded:
+		if tr.len/12<=t.len: return SwIO(p: 0, err: 5)
+		w.mode=4
+	let _=sw_walk(src:, edit t:, edit dst: text, edit w:, edit tree: tr)
+	if w.err!=0: return SwIO(p: 0, err: w.err)
+	let used=w.scans+12
+	for j in 0..<used:
+		g[j]=0.0
+	var root=f32_from_bits(size)
+	if size>=0x7f800000 or root<=1.0: root=17.0
+	let n=w.scans/12
+	var rules: u32=0
+	var points: u32=0
+	for j in 0..<n:
+		let i=(j+1)*12
+		let parent=tr[i]
+		var f=root
+		if parent!=0:
+			let kind=tr[parent+4]
+			f=g[parent+3]
+			if kind==5: f=sw_max_pt(a: f*fraction_ratio, b: root*lift_ratio)
+			if kind>=6 and kind<=9 and tr[i+11]!=0: f=sw_max_pt(a: f*script_ratio, b: root*half)
+		g[i+3]=f
+		let tag=tr[i+4]
+		if tag==9:
+			let a=tr[i+1]
+			let sub=tr[a+2]
+			let sup=tr[sub+2]
+			tr[a+2]=sup
+			tr[sup+2]=sub
+			tr[sub+2]=0
+		if tag==5 or tag==6:
+			rules+=1
+			points+=2
+			if tag==6: points+=2
+	var runs: u32=0
+	var id: u32=12
+	var entering=true
+	let steps=n*2
+	for j in 0..<steps:
+		if id==0: break
+		if entering and tr[id+1]!=0:
+			id=tr[id+1]
+			continue
+		let tag=tr[id+4]
+		if tag>=1 and tag<=4:
+			let span=t[tr[id+10]]
+			let f=g[id+3]
+			if requests:
+				if runs*2+2>output_words.len: return SwIO(p: 0, err: 5)
+				output_words[runs*2]=span
+				output_words[runs*2+1]=sw_pt(f)
+			else:
+				var m: FixedArray[u32,3]=fixed_new()
+				if metrics.len==0:
+					let tail=src.tail(as_u32(span))
+					let e=sw_measure(src: tail.take(sw_len(span)), size: f32_to_bits(f), bold:, edit metrics: m.as_mut_slice())
+					if e!=0: return SwIO(p: 0, err: e)
+				else:
+					if runs*3+3>metrics.len: return SwIO(p: 0, err: 3)
+					for k in 0..<3:
+						m[k]=metrics[runs*3+k]
+				g[id+6]=f32_from_bits(m[0])
+				g[id+2]=f32_from_bits(m[1])
+				g[id+1]=g[id+2]+f32_from_bits(m[2])
+				if tag==3: g[id+7]=f*operator_pad
+				g[id]=g[id+6]+two*g[id+7]
+			runs+=1
+		entering=tr[id+2]!=0
+		if entering: id=tr[id+2]
+		else: id=tr[id]
+	if requests: return SwIO(p: runs*2, err: 0)
+	let total=5+runs*8+rules*2+points*2
+	if total>output_words.len: return SwIO(p: 0, err: 5)
+	for j in 0..<n:
+		let _=sw_compose(i: (n-j)*12, edit tr:, edit g:)
+	for j in 0..<3:
+		output_words[j]=sw_pt(g[12+j])
+	output_words[3]=as_u64(runs)
+	output_words[4]=as_u64(rules)
+	var p: u32=5
+	var q=5+runs*8
+	var c=sw_io()
+	id=12
+	entering=true
+	for j in 0..<steps:
+		if id==0: break
+		if entering and tr[id+1]!=0:
+			id=tr[id+1]
+			continue
+		let tag=tr[id+4]
+		if tag>=1 and tag<=4:
+			let span=t[tr[id+10]]
+			output_words[p]=sw_shift(tr:, g:, i: id, axis: 4, start: g[id+7])
+			output_words[p+1]=sw_shift(tr:, g:, i: id, axis: 5, start: 0.0)
+			output_words[p+2]=sw_pt(g[id+6])
+			output_words[p+3]=sw_pt(g[id+1])
+			output_words[p+4]=sw_shift(tr:, g:, i: id, axis: 5, start: g[id+2])
+			output_words[p+5]=sw_pt(g[id+3])
+			output_words[p+6]=0
+			if bold: output_words[p+6]=1
+			output_words[p+7]=sw_span(p: c.p, n: sw_len(span))
+			if sw_copy(edit b: text, edit c:, src:, s: span)!=0: return SwIO(p: 0, err: c.err)
+			p+=8
+		if tag==5 or tag==6:
+			q+=sw_stroke(tr:, g:, i: id, edit output_words: output_words.tail_mut(q))
+		entering=tr[id+2]!=0
+		if entering: id=tr[id+2]
+		else: id=tr[id]
+	return SwIO(p: q, err: 0)

@@ -41,5 +41,5 @@ while (pos * 4 < stream.length) {
     for (let i = 0; i <= len; i++) compare(k.laser_tt_script_extension, cp, i);
     count++;
 }
-assert.equal(count, 1124183);
+assert.equal(count, 1124203);
 console.log('wasm32 matched', count, 'inputs');

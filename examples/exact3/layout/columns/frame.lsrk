@@ -1,0 +1,191 @@
+fn lc_place(boxes: Arena[LcBox],edit frame: LcFrame,edit places: Arena[LcPlaced],edit pieces: Arena[LcPiece],edit scroll: Arena[LcScroll],edit flows: Arena[LcFlow],id: u32,x,y: i32) -> bool:
+	facets no_gc, fuel
+	var p=pieces.at(id)
+	p.hold=true
+	pieces[id]=p
+	let f=boxes.at(p.source)
+	let root=boxes.at(0)
+	if frame.extent>=0: frame.extent=lc_max(x: frame.extent,y: lu_add(a: p.y,b: p.h))
+	let px=lu_add(a: x,b: p.x)
+	let py=lu_add(a: y,b: p.y)
+	if not lc_beside(f): frame.bases=lc_include(group: frame.bases,child: p.bases,y: py)
+	if p.index==0 and f.display==1 and f.oof:
+		let n=flows.len
+		for i in 0..<n:
+			var e=flows.at(i)
+			let item=boxes.at(e.source)
+			if e.local and lc_same(a: item.real_parent,b: f.node) and (p.h==0 or (e.local_y==0 and lc_fixed_static(item))):
+				e.anchor=places.len
+				frame.anchors+=1
+				flows[i]=e
+	let original=id
+	var flow=false
+	if f.position==1 and frame.single and lc_can_place(f:,root:):
+		let n=root.n
+		for i in 0..<n:
+			let c=boxes.at(root.first+i)
+			if not lc_same(a: c.node,b: f.node): continue
+			let count=c.n
+			for j in 0..<count:
+				if boxes.at(c.first+j).position>=2:
+					flow=true
+			break
+	if not places.push(LcPlaced(piece: id,x: px,y: py,column: frame.column,original:,flow:)): return false
+	if flow: return true
+	return lc_scroll(edit scroll:,rect: lc_visible(f:,rect: p.overflow,h: p.h),x: px,y: py,mode: lc_bit(root.scroll))
+
+fn lc_end_row(boxes: Arena[LcBox],lines: Arena[LcLine],edit frame: LcFrame,cols: Arena[LcColumn],edit places: Arena[LcPlaced],edit pieces: Arena[LcPiece],edit scroll: Arena[LcScroll],edit flows: Arena[LcFlow]) -> u32:
+	facets no_gc, fuel
+	let root=boxes.at(0)
+	var used=frame.block
+	if frame.extent>=0 and ((frame.fixed and frame.column==0) or (not frame.fixed and (frame.column>0 or frame.divisor!=0))):
+		used=lc_min(x: used,y: frame.extent)
+	frame.extent=-1
+	var shift: i32=0
+	if frame.divisor!=0:
+		let size=lc_used(content: used,edges: frame.edges,minimum: frame.minimum,maximum: frame.maximum,size: frame.size,fixed: frame.fixed,grows: frame.grows)
+		shift=lc_max(x: 0,y: lu_sub(a: lu_sub(a: size,b: frame.edges),b: used))/frame.divisor
+	let err=lc_positioned_in_flow(boxes:,lines:,edit frame:,cols:,edit places:,edit pieces:,edit scroll:,shift:,used:)
+	if err!=0: return err
+	if shift!=0:
+		let n=places.len
+		for i in 0..<n:
+			var p=places.at(i)
+			p.y=lu_add(a: p.y,b: shift)
+			places[i]=p
+		let m=scroll.len
+		for i in 0..<m:
+			var s=scroll.at(i)
+			if s.mode==1:
+				s.y=lu_add(a: s.y,b: shift)
+				scroll[i]=s
+		if not lc_scroll(edit scroll:,rect: lc_rect(w: 0,h: 0),x: 0,y: shift,mode: 3): return LC_FULL
+		frame.bases=lc_include(group: lc_empty_bases(),child: frame.bases,y: shift)
+		frame.row=lu_add(a: frame.row,b: shift)
+	let x=lc_track_x(frame:,column: frame.column)
+	let y=lu_add(a: frame.sy,b: frame.row)
+	if frame.definite and frame.column>=frame.count and frame.width>0:
+		if not lc_scroll(edit scroll:,rect: lc_rect(w: frame.width,h: frame.block),x:,y:,mode: 0): return LC_FULL
+		frame.tracks+=1
+	if (frame.column>0 or not frame.single) and root.scroll:
+		var h=used
+		if not frame.single:
+			h=frame.block
+			if frame.fixed: h=lc_min(x: h,y: lc_max(x: 0,y: lu_sub(a: frame.inner,b: frame.row)))
+		if not lc_scroll(edit scroll:,rect: lc_rect(w: frame.width,h:),x:,y:,mode: 2): return LC_FULL
+	let origin=frame.row
+	frame.row=lu_add(a: origin,b: used)
+	if frame.right<root.n:
+		frame.phase=5
+		return lc_spanner_request(boxes.at(root.first+frame.right).display)
+	return lc_position(boxes:,edit frame:,cols:,places:,edit flows:,origin:)
+
+fn lc_column_baseline(boxes: Arena[LcBox],cols: Arena[LcColumn],places: Arena[LcPlaced],pieces: Arena[LcPiece]) -> u32:
+	facets no_gc, fuel
+	let n=cols.len
+	if n<3: return 0
+	for i in 0..<n:
+		let col=cols.at(i)
+		let count=col.n
+		for j in 0..<count:
+			let p=pieces.at(places.at(col.first+j).original)
+			let f=boxes.at(p.source)
+			if lc_beside(f) or not p.bases.first.present: continue
+			if i>0 and i+1<n and p.index==0 and f.lines and f.pt>0:
+				let next=cols.at(i+1)
+				let more=next.n
+				for k in 0..<more:
+					let q=pieces.at(places.at(next.first+k).original)
+					if q.index>0 and lc_same(a: f.node,b: boxes.at(q.source).node): return 155
+			return 0
+	return 0
+
+fn lc_publish(boxes: Arena[LcBox],edit frame: LcFrame,cols: Arena[LcColumn],places: Arena[LcPlaced],pieces: Arena[LcPiece],edit scroll: Arena[LcScroll]) -> u32:
+	facets no_gc, fuel
+	if frame.check_baseline:
+		let error=lc_column_baseline(boxes:,cols:,places:,pieces:)
+		if error!=0: return error
+	if frame.width==0 and frame.column!=0:
+		let last=lc_track_x(frame:,column: frame.column)
+		let first=lc_track_x(frame:,column: 0)
+		let x=lc_min(x: first,y: last)
+		let y=lu_sub(a: lu_add(a: frame.sy,b: frame.row),b: frame.block)
+		let w=lu_sub(a: lc_max(x: first,y: last),b: x)
+		if not lc_scroll(edit scroll:,rect: lc_rect(w:,h: frame.block),x:,y:,mode: 0): return LC_FULL
+	frame.phase=7
+	return 2
+
+// One call consumes one granted layout credit. 1 asks for a spanner,
+// 2 publishes, 3 opens a positioned solver. Tags >=100 refuse.
+fn lc_step(boxes: Arena[LcBox],lines: Arena[LcLine],edit frame: LcFrame,edit runs: Arena[LcRun],old: Arena[LcColumn],edit cols: Arena[LcColumn],edit opened: Arena[LcOpen],edit pieces: Arena[LcPiece],edit places: Arena[LcPlaced],edit scroll: Arena[LcScroll],edit flows: Arena[LcFlow],reply: Slice[i32]) -> u32:
+	facets no_gc, fuel
+	let root=boxes.at(0)
+	if frame.phase==0:
+		if root.lines: return 148
+		return lc_balance_begin(boxes:,edit frame:,edit runs:)
+	if frame.phase<=3: return lc_balance_step(boxes:,lines:,edit frame:,edit runs:,edit pieces:,edit opened:)
+	if frame.phase==5 or (frame.phase==6 and frame.pending):
+		let id=as_u32(reply[0])
+		let f=boxes.at(id)
+		let index=pieces.len
+		if not pieces.push(lc_borrow(f:,id:,x: 0,y: 0)): return LC_FULL
+		var x=reply[1]
+		var y=reply[2]
+		if frame.phase==5:
+			if frame.rtl: x=lu_sub(a: lu_sub(a: frame.inner_width,b: f.w),b: reply[3])
+			x=lu_add(a: frame.sx,b: x)
+			y=lu_add(a: lu_add(a: frame.sy,b: frame.row),b: y)
+		if not lc_place(boxes:,edit frame:,edit places:,edit pieces:,edit scroll:,edit flows:,id: index,x:,y:): return LC_FULL
+		if frame.phase==5:
+			frame.row=lu_add(a: lu_add(a: lu_add(a: frame.row,b: reply[2]),b: f.h),b: reply[4])
+			frame.left=frame.right+1
+			return lc_balance_begin(boxes:,edit frame:,edit runs:)
+		frame.pending=false
+		return 0
+	if frame.phase==6:
+		if frame.oof==flows.len: return lc_publish(boxes:,edit frame:,cols:,places:,pieces:,edit scroll:)
+		let e=flows.at(frame.oof)
+		frame.oof+=1
+		if e.exported: return 0
+		frame.pending=true
+		return 3
+	if frame.left==frame.right: return lc_end_row(boxes:,lines:,edit frame:,cols:,edit places:,edit pieces:,edit scroll:,edit flows:)
+	var parent=lc_borrow(f: root,id: 0,x: 0,y: 0)
+	var col=LcColumn(start: frame.at.start,reach: 0,next: lc_default(),more: false,first: 0,n: 0)
+	let taken=lc_take_back(boxes:,edit frame:,old:,opened:,edit pieces:,edit parent:,edit col:)
+	if taken==LC_FULL: return LC_FULL
+	if taken==0:
+		frame.prefix=false
+		var purpose: u32=1
+		if not frame.fixed and root.auto_fill: purpose=3
+		else:
+			if frame.definite and root.auto_fill and frame.right==root.n: purpose=4
+			if not root.auto_fill and frame.count>1: purpose=2
+		var cut=lc_new_cut(at: frame.at,limit: frame.block,left: frame.left,right: frame.right,purpose:,begin: opened.len)
+		let err=lc_column_in(boxes:,lines:,edit pieces:,edit opened:,edit cut:,edit parent:,limit: frame.block)
+		if err!=0: return err
+		frame.answers+=1
+		col.reach=cut.reach
+		col.more=cut.stop.at.valid
+		col.next=lc_next(cut:,opened:)
+		if col.more: frame.tail=lc_converge(boxes:,frame:,old:,opened:,next: col.next)
+	col.first=places.len
+	let x=lc_track_x(frame:,column: frame.column)
+	let y=lu_add(a: frame.sy,b: frame.row)
+	var j=parent.first
+	while j!=LC_NONE:
+		if not lc_place(boxes:,edit frame:,edit places:,edit pieces:,edit scroll:,edit flows:,id: j,x:,y:): return LC_FULL
+		j=pieces.at(j).next
+	col.n=places.len-col.first
+	if taken==0: frame.placed+=col.n
+	if not cols.push(col): return LC_FULL
+	if col.more:
+		frame.column+=1
+		frame.at=col.next
+		return 0
+	return lc_end_row(boxes:,lines:,edit frame:,cols:,edit places:,edit pieces:,edit scroll:,edit flows:)
+
+fn lc_spanner_request(display: u32) -> u32:
+	facets no_gc
+	if display<1 or display>3: return 143
+	return 1

@@ -1,26 +1,41 @@
-"""Run in a lane-local copy. Never edit the Rust oracle."""
+"""Build standalone K first. Run Cargo only in an isolated reference copy."""
 from pathlib import Path
+import fcntl
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 
 root = Path.cwd()
-lane = Path(os.environ["LANE_ROOT"])
-tmp = lane / "scratch"
-workspace = tmp / "overlay"
-laser = os.environ["LASER"]
-pin = Path(os.environ["KPORT"])
-crate = str(root.relative_to(lane / "laser/examples/exact3"))
+crate = "engine/slice"
 package = "exact-" + crate.replace("/", "-")
-module = root.name
+module = Path(crate).name
+target_dir = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+tmp = target_dir / "exact3-proofs"
 dest = tmp / module
-dest.mkdir(exist_ok=True)
+dest.mkdir(parents=True, exist_ok=True)
+workspace = tmp / "reference"
+laser = os.environ["LASER"]
 src = dest / (module + ".lsrk")
-ar = dest / "ar"
-if not ar.exists():
-    ar.symlink_to(shutil.which("llvm-ar"))
-os.environ["PATH"] = f'{dest}:' + os.environ["PATH"]
-report = dict(rust_pin=(pin/"exact3-pin").read_text().strip(),
-              compiler_pin=(pin/"compiler-pin").read_text().strip(),
+os.environ["EXACT_ORACLE"] = str(root / "oracle")
+os.environ["TMPDIR"] = str(dest)
+os.environ["CARGO_TARGET_DIR"] = str(target_dir)
+archiver = shutil.which("llvm-ar")
+if archiver:
+    ar = dest / "ar"
+    if ar.is_symlink():
+        ar.unlink()
+    ar.symlink_to(archiver)
+    os.environ["PATH"] = str(dest) + os.pathsep + os.environ["PATH"]
+pins = Path(os.environ.get("KPORT", "."))
+
+
+def pin(name, expected):
+    path = pins / name
+    return path.read_text().strip() if path.is_file() else expected
+
+
+report = dict(rust_pin=pin("exact3-pin","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
+              compiler_pin=pin("compiler-pin","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
               host=platform.platform(), crate=package)
+os.environ.pop("EXACT_WEB_EDIT_TIMING", None)
 bench = sys.argv[1:] == ["bench"]
 evidence = root / ("bench.json" if bench else "evidence.json")
 phase = "setup"
@@ -29,7 +44,7 @@ phase = "setup"
 def run(*args, check=True, cwd=root, **kwargs):
     group = report.setdefault(phase, {})
     group.setdefault("commands", []).append(shlex.join(map(str, args)).replace(laser, "$LASER")
-        .replace(str(lane), "$LANE_ROOT"))
+        .replace(str(target_dir), "$CARGO_TARGET_DIR"))
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE,
                        stderr=subprocess.PIPE, **kwargs)
     if check and p.returncode:
@@ -61,14 +76,32 @@ def proof(path, target):
     return dict(approved=a, residual=v["lean_total_sites"]-a)
 
 
+def audit(text):
+    # The pin can silently accept an unbound call or a duplicate constant.
+    code = re.sub(r'b"(?:[^"\\]|\\.)*"','b""',text)
+    code = re.sub(r'//.*', '', code)
+    names = re.findall(r'^(?:pub )?(?:fn|record|const|sum|owner) +(\w+)',code,re.M)
+    assert len(names)==len(set(names)), "duplicate K declaration"
+    assert "Slice[i64]" not in code and "Arena[" not in code
+    assert not re.search(r'\.eq_at\([^,]+,\s*(?!\s*b"")',code), "nonliteral needle"
+    intrinsics = set("""and or if while return not as_i32 as_i64 as_mut_slice as_slice as_u32
+        as_u64 as_u8 at clz32 clz64 eq_at f32_from_bits f32_to_bits f64_from_bits f64_to_bits
+        f64_to_f32 fixed_new i64_to_f64 read_u32_le read_u64_le tail tail_mut take take_mut""".split())
+    missing=set(re.findall(r'\b(\w+)\s*\(',code))-set(names)-intrinsics
+    assert not missing, sorted(missing)
+
+
 def main():
     global phase
-    if not workspace.exists():
-        run("cp", "-cR", lane/"rust", workspace)
+    # The three overlays borrow one Cargo workspace. Serialize restoration
+    # as well as compilation so a dependent never sees an unrelated patch.
+    lock = (tmp / "workspace.lock").open("a")
+    fcntl.flock(lock, fcntl.LOCK_EX)
     raw = "\n".join(p.read_text() for p in sorted(root.glob("*.lsrk")))
-    deps = "\n".join(p.read_text() for p in sorted(root.glob("vendor/**/*.lsrk")))
+    deps = "\n".join(re.sub(r"(?m)^from .*\n", "",p.read_text()) for p in sorted(root.glob("vendor/**/*.lsrk")))
     src.write_text(deps+"\n"+raw)
     report["sha256"] = digest(src.read_text())
+    audit(src.read_text())
     phase = "rung1"
     for target in ["native64","wasm32"]:
         verdict = proof(src,target)
@@ -76,6 +109,27 @@ def main():
     run(laser, "build", src, "--lean", "--release", "--emit-abi", dest, "--static-lib",
         dest / f"lib{module}.a")
     os.environ["LANE_ABI"] = str(dest / f"{module}.rs")
+    if sys.argv[1:] == ["k-only"]:
+        run(laser, "build", src, "--target=wasm32", "--release", "--lean",
+            "--wasm-ld-arg", "-z", "--wasm-ld-arg", "stack-size=1048576", "-o", dest/"standalone.wasm")
+        print(module, report["sha256"], "native and Wasm built without Rust")
+        return
+    tree = Path(os.environ["RUST_TREE"]).resolve(strict=True)
+    os.environ["RUST_TREE"] = str(tree)
+    if not (tree/"Cargo.lock").is_file():
+        raise RuntimeError("RUST_TREE must point at the pinned Exact3 workspace")
+    # Recreate the same paths every time so Cargo can reuse its artifacts.
+    # The overlay contains only private copies, never links to the reference.
+    if workspace.exists():
+        if not (workspace/".exact3-proof-copy").is_file():
+            raise RuntimeError("refusing to replace an unrelated workspace")
+        shutil.rmtree(workspace)
+    workspace.mkdir()
+    (workspace/".exact3-proof-copy").touch()
+    def omit(directory, names):
+        return {n for n in names if n in (".git","target") or
+                (Path(directory)/n).resolve() == target_dir}
+    shutil.copytree(tree,workspace,dirs_exist_ok=True,ignore=omit)
     if bench:
         phase = "bench"
         example = workspace / crate / "examples"
@@ -85,8 +139,11 @@ def main():
               "-Lnative="+str(dest), "-lstatic="+module)
         exe = Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/lane_bench"
         for side in ["rust","k","paired"]:
-            p = run("/usr/bin/time","-l",exe,side)
-            rss = int(re.search(r"(\d+)\s+maximum resident",p.stderr)[1])
+            p = run("time", ("-l" if sys.platform=="darwin" else "-v"),exe,side)
+            if sys.platform=="darwin":
+                rss = int(re.search(r"(\d+)\s+maximum resident",p.stderr)[1])
+            else:
+                rss = 1024*int(re.search(r"Maximum resident set size .*?:\s*(\d+)",p.stderr)[1])
             report[phase][side] = dict(max_rss_bytes=rss, samples=p.stdout.splitlines())
             print(side, rss, p.stdout)
         return
@@ -96,16 +153,17 @@ def main():
     assert cases > 0
     (dest/"vectors.lsrk").write_text(data)
     frozen = Path("oracle/vectors.txt")
-    if frozen.exists():
-        assert frozen.read_text()==data, "Rust vectors changed"
-    else:
-        frozen.write_text(data)
+    assert frozen.read_text()==data, "Rust vectors changed"
+    vectors=cases
+    data=Path("oracle/replay.lsrk").read_text()+"\n"+data+"\n"+Path("oracle/private.lsrk").read_text()
+    cases=data.count("pub fn test_")
     suite = dest/"suite.lsrk"
     suite.write_text(src.read_text()+"\n"+data)
+    audit(suite.read_text())
     v = json.loads(run(laser, "test", suite, "--json").stdout)
     assert v["ok"] and v["passed"] == cases and set(v["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
     group = report[phase]
-    group.update(vectors=cases, vectors_sha256=digest(data), arms=v["arms"], rejected=[])
+    group.update(vectors=vectors, private=cases-vectors, vectors_sha256=digest(frozen.read_text()), arms=v["arms"], rejected=[])
     print(module, cases, "passed", flush=True)
     for row in Path("oracle/mutations.tsv").read_text().splitlines():
         old,new = row.split("\t")
@@ -118,14 +176,20 @@ def main():
         group["rejected"].append([old, new])
     phase = "wasm"
     wasm = dest/"suite.wasm"
-    run(laser, "build", suite, "--target=wasm32", "--release", "--lean", "-o", wasm)
+    run(laser, "build", suite, "--target=wasm32", "--release", "--lean",
+        "--wasm-ld-arg", "-z", "--wasm-ld-arg", "stack-size=1048576", "-o", wasm)
     count = int(run("node", "oracle/wasm.js", wasm).stdout.split()[-1])
     assert count == cases
     report[phase]["passed"] = count
     print("Wasm", count, "mutations", len(group["rejected"]))
+    phase="integration"
+    from adapter.integrate import integrate
+    report[phase]={}
+    integrate(cargo,workspace,tree,crate,dest,report[phase])
 
 
 try:
     main()
 finally:
-    evidence.write_text(json.dumps(report, indent=2)+"\n")
+    if sys.argv[1:] != ["k-only"]:
+        evidence.write_text(json.dumps(report, indent=2)+"\n")

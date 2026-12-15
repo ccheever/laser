@@ -1,0 +1,60 @@
+unit	return SW_UNIT	return SW_UNIT+1
+bytes	request.bytes<=	request.bytes<
+entries	request.entries<=	request.entries<
+options	if replay<FH_MAX_RECORD	if replay>FH_MAX_RECORD
+header	entries*%FH_SAVED	entries*%FH_HEADER
+minimum	payload/(FH_HEADER+1)	payload/FH_HEADER
+oversize	encoded>SA_MAX_BATCH_BYTES: return SA_BATCH	encoded>SA_MAX_BATCH_BYTES: return SA_BUSY
+empty	request.bytes<FH_COUNT	request.bytes<=FH_COUNT
+reserve	records+=reserved	records+=0
+capacity	entries>bounds.max_entries	entries>=bounds.max_entries
+pressure	extent>bounds.pressure	extent>=bounds.pressure
+continuation	d: unit-8	d: unit
+strict	framed+unit-1	framed+unit
+isolate	if bounds.records!=0: return SA_BUSY	if bounds.records==0: return SA_BUSY
+saturation	if a>FH_MAX-b: return FH_MAX	if a>FH_MAX-b: return 0
+entry_room	b: entries)>bounds.max_entries	b: entries)>=bounds.max_entries
+extent_room	b: extent)>bounds.pressure	b: extent)>=bounds.pressure
+measure	FH_HEADER+as_u64(lengths[i*2])	FH_HEADER+1+as_u64(lengths[i*2])
+window	if lengths.len%2!=0: return false	if lengths.len%2!=0: return true
+extent	s.light_extent=extent	s.light_extent=0
+refuse	s.bulk_need=1	s.bulk_need=0
+needless	if s.seed==FH_NO_NEED	if s.seed==FH_ONE
+jump	s.jumped>=FH_JUMPS	s.jumped>FH_JUMPS
+unlimited	if s.seed==FH_UNLIMITED	if s.seed==FH_ONE
+paid	s.owed=s.owed-1	s.owed=s.owed
+continuation_read	charge.owes!=0 and s.rewrite_priced==0	charge.owes!=0 and s.rewrite_priced!=0
+room	s.bulk_need!=0 or s.light_need!=0	s.bulk_need!=0 and s.light_need!=0
+serving	or s.space!=0	or s.space==0
+waiting	s.bulk_extent>s.light_extent	s.bulk_extent<s.light_extent
+clear	s.space=0	s.space=1
+carry	sum%FH_CALL_UNITS	sum%as_u64(65536)
+near	multiplier=2	multiplier=1
+cap	FH_PACE: u64=6	FH_PACE: u64=5
+runway	c.replay_room/records+1	c.replay_room/records+2
+flush	d: SW_APPEND_BYTES	d: FH_SLICE_RECORDS
+priced	s.rewrite_priced=1	s.rewrite_priced=0
+fallback	d: FH_SLICE_RECORDS	d: SW_APPEND_BYTES
+wide	rem=top>>32	rem=0
+eight	if s.seed==FH_EIGHT:	if s.seed==FH_NO_NEED:
+previous	s.seed==FH_PREVIOUS: filled=0	s.seed==FH_ONE: filled=0
+one	if s.seed==FH_ONE:	if s.seed==FH_PREVIOUS:
+uncapped	s.seed!=FH_UNCAPPED	s.seed==FH_UNCAPPED
+zero	if s.seed==FH_NO_CHARGE:	if s.seed==FH_PREVIOUS:
+flush_only	s.seed==FH_FLUSH_ONLY or	s.seed==FH_PREVIOUS or
+initial	FhService(owed: 0	FhService(owed: 1
+snapshot	if op==10: return s.fraction	if op==10: return s.owed
+replay_room	b: records)>replay	b: records)>=replay
+bulk_limit	records>FH_MAX_RECORD	records>=FH_MAX_RECORD
+bulk_entries	entries+=FH_LIGHT_ENTRIES	entries+=0
+record_charge	strict: not light or mode==SA_STRICT	strict: mode==SA_STRICT
+wait_clear	s.bulk_extent=0	s.bulk_extent=1
+jump_reset	s.jumped=s.jumped+%1	s.jumped=s.jumped+%2
+hold_clear	s.held=0	s.held=1
+rounding	rem=rem-distance	rem=0
+record_saturation	if payload<=saved: return FH_OVERHEAD	if payload<=saved: return FH_COUNT
+idle_rollover	s.jumped=s.jumped+%1	s.jumped=s.jumped+1
+charge_rollover	s.owed=s.owed+%due.calls	s.owed=s.owed+due.calls
+seed_rollover	s.owed=s.owed+%1	s.owed=s.owed+1
+rewrite_rollover	b: calls+%fh_flush_calls	b: calls+fh_flush_calls
+carry_rollover	due.calls+%(sum/FH_CALL_UNITS)	due.calls+(sum/FH_CALL_UNITS)

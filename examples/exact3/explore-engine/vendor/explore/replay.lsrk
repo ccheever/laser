@@ -1,0 +1,252 @@
+// The dispatcher suspends only at a DoorSubject request. Subject 0 is
+// the caller's main subject. 1 and 2 are disposable comparison subjects.
+// The provider writes the reply at the bump pointer in slot 0.
+fn ex_ask(edit m: Slice[u64], stage,kind,subject,pos,n: u32) -> u32:
+	m[1]=as_u64(stage)
+	m[12]=as_u64(subject)
+	m[13]=as_u64(pos)
+	m[14]=as_u64(n)
+	m[15]=m[0]
+	return kind
+
+fn ex_read(edit m: Slice[u64], stage,kind,subject: u32) -> u32:
+	return ex_ask(edit m:, stage:, kind:, subject:, pos: 0, n: 0)
+
+fn ex_go(edit m: Slice[u64], stage: u32) -> u32:
+	m[1]=as_u64(stage)
+	return 10
+
+fn ex_copy(edit m: Slice[u64], dst,src,n: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<n:
+		m[dst+i]=m[src+i]
+	return dst+n
+
+fn ex_settle(edit m: Slice[u64], p: u32) -> u32:
+	facets no_gc, fuel
+	let list=ex_at(m:, p:, k: 10)
+	let n=as_u32(m[list])
+	var a=list+1
+	for i in 0..<n:
+		m[a+2]=0
+		a+=as_u32(m[a])
+	return 0
+
+fn ex_press(edit m: Slice[u64], prefix,n,cmd,back: u32) -> u32:
+	m[20]=m[0]
+	m[21]=as_u64(prefix)
+	m[22]=as_u64(n)
+	m[23]=as_u64(cmd)
+	m[24]=as_u64(back)
+	m[25]=0
+	return ex_ask(edit m:, stage: 21, kind: 1, subject: 1, pos: prefix, n:)
+
+fn ex_pressed(edit m: Slice[u64], differs: bool) -> u32:
+	m[0]=m[20]
+	if differs: m[25]=1
+	return ex_go(edit m:, stage: as_u32(m[24]))
+
+fn ex_press_next(edit m: Slice[u64], stage: u32) -> u32:
+	facets no_gc, fuel
+	let cmd=as_u32(m[23])
+	let reply=as_u32(m[15])
+	if stage==21: return ex_ask(edit m:, stage: 22, kind: 2, subject: 2, pos: as_u32(m[21]), n: as_u32(m[22]))
+	if stage==22: return ex_ask(edit m:, stage: 23, kind: 3, subject: 1, pos: cmd, n: 1)
+	if stage==23:
+		m[26]=m[reply]
+		return ex_ask(edit m:, stage: 24, kind: 3, subject: 2, pos: cmd, n: 1)
+	if stage==24:
+		if m[reply]==20: return ex_pressed(edit m:, differs: true)
+		return ex_read(edit m:, stage: 25, kind: 5, subject: 1)
+	if stage==25:
+		if m[reply+3]!=0: return ex_ask(edit m:, stage: 26, kind: 3, subject: 1, pos: 62, n: 1)
+		return ex_go(edit m:, stage: 26)
+	if stage==26: return ex_read(edit m:, stage: 27, kind: 5, subject: 2)
+	if stage==27:
+		if m[reply+3]!=0: return ex_ask(edit m:, stage: 28, kind: 3, subject: 2, pos: 62, n: 1)
+		return ex_go(edit m:, stage: 28)
+	if stage==28: return ex_read(edit m:, stage: 29, kind: 5, subject: 1)
+	if stage==29:
+		m[27]=as_u64(ex_at(m:, p: reply, k: 6))
+		m[28]=0
+		return ex_go(edit m:, stage: 30)
+	if stage==30:
+		let list=as_u32(m[27])
+		while m[28]<m[list]:
+			let p=list+1+6*as_u32(m[28])
+			m[28]+=1
+			if m[p+5]==2:
+				m[57]=m[p]
+				return ex_ask(edit m:, stage: 31, kind: 3, subject: 1, pos: 56, n: 1)
+		return ex_read(edit m:, stage: 32, kind: 5, subject: 1)
+	if stage==31: return ex_ask(edit m:, stage: 30, kind: 3, subject: 2, pos: 56, n: 1)
+	if stage==32:
+		m[29]=m[ex_at(m:, p: reply, k: 12)]
+		return ex_read(edit m:, stage: 33, kind: 5, subject: 2)
+	if stage==33:
+		let n=m[ex_at(m:, p: reply, k: 12)]
+		if n>m[29]: m[29]=n
+		return ex_go(edit m:, stage: 34)
+	if stage==34:
+		if m[29]!=0:
+			m[29]-=1
+			return ex_ask(edit m:, stage: 35, kind: 3, subject: 1, pos: 50, n: 1)
+		if m[26]==20: return ex_ask(edit m:, stage: 36, kind: 3, subject: 1, pos: cmd, n: 1)
+		return ex_go(edit m:, stage: 37)
+	if stage==35: return ex_ask(edit m:, stage: 34, kind: 3, subject: 2, pos: 50, n: 1)
+	if stage==36: return ex_ask(edit m:, stage: 37, kind: 3, subject: 1, pos: 50, n: 1)
+	if stage==37: return ex_read(edit m:, stage: 38, kind: 5, subject: 1)
+	if stage==38:
+		m[27]=m[15]
+		return ex_read(edit m:, stage: 39, kind: 5, subject: 2)
+	let posted=as_u32(m[27])
+	let a=ex_settle(edit m:, p: posted)
+	let b=ex_settle(edit m:, p: reply)
+	let diff=m[posted+13]!=m[reply+13] or not ex_same(m:, a: posted, b: reply, n: as_u32(m[reply+13]))
+	return ex_pressed(edit m:, differs: diff)
+
+fn ex_codec(m: Slice[u64], p,n: u32, trace: bool, edit s: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if s.len<64 or s.len-64<n: return 99
+	for i in 0..<64:
+		s[i]=0
+	for i in 0..<n:
+		s[64+i]=m[p+i]
+	s[0]=as_u64(64+n)
+	let span=model_since(m: s, start: 64)
+	if trace:
+		let parsed=model_parse_trace(edit m: s, s: span, head: 34)
+	else:
+		let parsed=model_parse_requests(edit m: s, s: span, head: 27)
+	if s[1]==1: return 99
+	if s[1]!=0: return 1250+as_u32(s[1])
+	let start=as_u32(s[0])
+	if trace:
+		let wrote=model_trace_text(edit m: s, head: 34)
+	else:
+		let wrote=model_request_text(edit m: s, head: 27, key: false)
+	if s[1]!=0: return 99
+	if s[0]!=as_u64(start+n) or not ex_same(m: s, a: 64, b: start, n: n): return 1244
+	return 0
+
+// Walk the decoded record forest, ascending via parent links.
+fn ex_issued(s: Slice[u64], turn,ticket: u64) -> bool:
+	facets no_gc, fuel
+	var p=as_u32(s[34])
+	while p!=0 and s[p+12]!=turn:
+		p=as_u32(s[p])
+	let root=p
+	while p!=0:
+		if model_find(m: s, head: p+6, key: ticket)!=0: return true
+		if s[p+7]!=0:
+			p=as_u32(s[p+7])
+		else:
+			while p!=root and s[p]==0:
+				p=as_u32(s[p+10])
+			if p==root: return false
+			p=as_u32(s[p])
+	return false
+
+fn ex_trace(edit m: Slice[u64], back: u32) -> u32:
+	m[30]=as_u64(back)
+	m[31]=m[0]
+	return ex_read(edit m:, stage: 41, kind: 6, subject: 0)
+
+fn ex_traced(edit m: Slice[u64], issue: u32) -> u32:
+	m[0]=m[31]
+	m[8]=as_u64(issue)
+	return ex_go(edit m:, stage: as_u32(m[30]))
+
+fn ex_trace_next(edit m: Slice[u64], stage: u32, edit s: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let p=as_u32(m[15])
+	if stage==41:
+		m[32]=m[15]
+		let text=p+1+6*as_u32(m[p])
+		m[33]=as_u64(text)
+		m[34]=m[0]-m[33]
+		let error=ex_codec(m:, p: text, n: as_u32(m[34]), trace: true, edit s:)
+		if error==99: return 97
+		if error!=0: return ex_traced(edit m:, issue: error)
+		return ex_read(edit m:, stage: 42, kind: 8, subject: 0)
+	if stage==42:
+		m[35]=m[15]
+		m[36]=m[0]
+		let list=ex_at(m:, p:, k: 10)
+		let n=as_u32(m[list])
+		var row=list+1
+		for i in 0..<n:
+			let count=as_u32(m[row+9])
+			if count!=0 and not ex_issued(s:, turn: m[row+2], ticket: m[row+9+count]): return ex_traced(edit m:, issue: 2145)
+			row+=as_u32(m[row])
+		let start=as_u32(m[32])
+		return ex_ask(edit m:, stage: 43, kind: 1, subject: 1, pos: start+1, n: as_u32(m[start]))
+	if stage==43: return ex_read(edit m:, stage: 44, kind: 6, subject: 1)
+	if stage==44:
+		let text=p+1+6*as_u32(m[p])
+		if m[0]-as_u64(text)!=m[34] or not ex_same(m:, a: as_u32(m[33]), b: text, n: as_u32(m[34])): return ex_traced(edit m:, issue: 1246)
+		return ex_read(edit m:, stage: 45, kind: 5, subject: 1)
+	let o=as_u32(m[35])
+	if m[o+13]!=m[p+13] or not ex_same(m:, a: o, b: p, n: as_u32(m[p+13])): return ex_traced(edit m:, issue: 1246)
+	let text=o+as_u32(m[o+13])
+	let code=ex_codec(m:, p: text, n: as_u32(m[36])-text, trace: false, edit s:)
+	if code==99: return 97
+	if code!=0: return ex_traced(edit m:, issue: 1246)
+	return ex_traced(edit m:, issue: 0)
+
+fn explore_replay(edit m: Slice[u64], back: u32) -> u32:
+	m[16]=0
+	m[17]=as_u64(back)
+	m[19]=m[0]
+	m[37]=0
+	m[38]=0
+	m[8]=0
+	if m[2]>=10:
+		m[8]=1752
+		return ex_go(edit m:, stage: back)
+	return ex_read(edit m:, stage: 11, kind: 1, subject: 0)
+
+fn ex_replay_next(edit m: Slice[u64], stage: u32, edit s: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let back=as_u32(m[17])
+	let pos=as_u32(m[10])
+	let index=as_u32(m[16])
+	let cmd=pos+6*index
+	if stage==11:
+		m[0]=m[19]
+		if m[16]==m[11]: return ex_trace(edit m:, back:)
+		m[25]=0
+		if m[cmd]==0 and m[cmd+2]==5: return ex_press(edit m:, prefix: pos, n: index, cmd:, back: 12)
+		return ex_go(edit m:, stage: 12)
+	if stage==12:
+		if m[25]!=0:
+			m[8]=1147
+			m[11]=m[16]+1
+			return ex_go(edit m:, stage: back)
+		return ex_read(edit m:, stage: 13, kind: 5, subject: 0)
+	if stage==13:
+		m[18]=m[15]
+		return ex_ask(edit m:, stage: 14, kind: 4, subject: 0, pos: cmd, n: 1)
+	let before=as_u32(m[18])
+	let resp=as_u32(m[15])
+	let app=as_u32(m[2])
+	let issue=ex_check(edit m:, before:, resp:, cmd:, app:, edit s:)
+	if issue==99: return 97
+	if issue!=0:
+		m[8]=as_u64(issue)
+		m[11]=m[16]+1
+		m[0]=m[19]
+		return ex_go(edit m:, stage: back)
+	if m[resp+1]==0 and (app==6 or app==8 or app==9):
+		if m[cmd]==13:
+			let state=ex_at(m:, p: before, k: 8)
+			m[37]=m[state+2]
+			m[38]=m[state+6]
+		if m[cmd]==14:
+			let state=ex_at(m:, p: resp+5, k: 8)
+			if m[37]!=m[state+2] or m[38]!=m[state+6]:
+				m[8]=1048
+				m[0]=m[19]
+				return ex_go(edit m:, stage: back)
+	m[16]+=1
+	return ex_go(edit m:, stage: 11)

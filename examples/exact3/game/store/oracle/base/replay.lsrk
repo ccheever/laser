@@ -4,3 +4,248 @@ fn gs_replay_rounded(data: Slice[u8]) -> bool:
 		let at=i*8
 		if gs_rounded(data.read_u32_le(at))!=data.read_u32_le(at+4): return false
 	return true
+
+fn gs_replay_counter(data: Slice[u8]) -> bool:
+	var values: FixedArray[u64, 39]=fixed_new()
+	var saved: FixedArray[u64, 39]=fixed_new()
+	let count=data.len/48
+	for i in 0..<count:
+		let at=i*48
+		let kind=data.read_u32_le(at)
+		let n=data.read_u64_le(at+8)
+		if not gs_work_add(edit values: values.as_mut_slice(), count: kind, n:): return false
+		if not gs_work_counters(values: values.as_slice(), edit snapshot: saved.as_mut_slice()): return false
+		if not gs_work_add(edit values: values.as_mut_slice(), count: kind, n: 18446744073709551615-n): return false
+		let ok=gs_work_add(edit values: values.as_mut_slice(), count: kind, n: 1)
+		if ok==(data.read_u32_le(at+24)!=0): return false
+		if gs_counters_get(snapshot: saved.as_slice(), count: kind)!=data.read_u64_le(at+16): return false
+		if values.at(kind)!=data.read_u64_le(at+32): return false
+		if not gs_work_reset(edit values: values.as_mut_slice()): return false
+		if not gs_work_add(edit values: values.as_mut_slice(), count: kind, n: 7): return false
+		if values.at(kind)!=data.read_u64_le(at+40): return false
+	return count==GS_COUNT_SIZE
+
+fn gs_replay_fault(data: Slice[u8]) -> bool:
+	let count=data.len/48
+	for i in 0..<count:
+		let at=i*48
+		let fault=data.read_u32_le(at)
+		var mask: FixedArray[u64, 2]=fixed_new()
+		let ok=gs_work_inject(edit mask: mask.as_mut_slice(), fault:, privileged: false)
+		if ok!=(data.read_u32_le(at+8)!=0): return false
+		let first=gs_work_fault(low: mask.at(0), high: mask.at(1), fault:)
+		if first!=(data.read_u32_le(at+16)!=0): return false
+		if not gs_work_inject(edit mask: mask.as_mut_slice(), fault:, privileged: true): return false
+		if not gs_work_inject(edit mask: mask.as_mut_slice(), fault: GS_FAULT_PAGE_SPAN_WHOLE, privileged: false): return false
+		let mode=gs_work_copy_mode(low: mask.at(0), high: mask.at(1), seed: 0, permuted: 0)
+		if gs_work_fault(low: mode.low, high: mode.high, fault:)!=(data.read_u32_le(at+24)!=0): return false
+		if gs_work_fault(low: mode.low, high: mode.high, fault: 0)!=(data.read_u32_le(at+32)!=0): return false
+		if gs_work_fault(low: mode.low, high: mode.high, fault: 1)!=(data.read_u32_le(at+40)!=0): return false
+	return count==GS_FAULT_SIZE
+
+fn gs_replay_stats(data: Slice[u8]) -> bool:
+	let count=data.len/96
+	for i in 0..<count:
+		let at=i*96
+		let rows=data.read_u32_le(at+16)
+		let width=data.read_u64_le(at+32)
+		let occupancy=gs_column_stats_occupancy(live: data.read_u32_le(at), allocated: data.read_u32_le(at+8), rows:)
+		if occupancy!=data.read_u32_le(at+64): return false
+		let amp=gs_column_stats_copy_amplification(writes: data.read_u64_le(at+24), width:, copied: data.read_u64_le(at+40))
+		if amp!=data.read_u32_le(at+72): return false
+		let projection=gs_column_stats_projected_64_row_bytes(rows:, pages: data.read_u64_le(at+48), subpages: data.read_u64_le(at+56), width:)
+		if projection.present!=data.read_u32_le(at+80) or projection.value!=data.read_u64_le(at+88): return false
+	return true
+
+fn gs_replay_entity(data: Slice[u8]) -> bool:
+	let count=data.len/104
+	for i in 0..<count:
+		let at=i*104
+		let index=data.read_u32_le(at)
+		let generation=data.read_u32_le(at+8)
+		var wire: FixedArray[u8, 8]=fixed_new()
+		if gs_entity_encode(edit dst: wire.as_mut_slice(), index:, generation:)!=8: return false
+		if wire.as_slice().read_u64_le(0)!=data.read_u64_le(at+16): return false
+		var text: FixedArray[u8, 24]=fixed_new()
+		let len=gs_entity_display(edit dst: text.as_mut_slice(), index:, generation:)
+		if len!=data.read_u32_le(at+24): return false
+		for j in 0..<24:
+			if text.at(j)!=data[at+32+j]: return false
+		if gs_entity_shape()!=data.read_u64_le(at+56): return false
+		let size=data.read_u32_le(at+64)
+		let result=gs_entity_decode(wire.as_slice().take(size))
+		let error=data.read_u64_le(at+88)
+		if result.pos!=data.read_u32_le(at+96): return false
+		if error!=18446744073709551615:
+			if result.code!=1 or as_u64(result.at)!=error: return false
+		else:
+			if result.code!=0 or result.index!=data.read_u32_le(at+72): return false
+			if result.generation!=data.read_u32_le(at+80): return false
+	return true
+
+fn gs_replay_list(data: Slice[u8]) -> bool:
+	var bases: FixedArray[u64, 4]=fixed_new()
+	let count=data.len/40
+	for i in 0..<count:
+		let at=i*40
+		bases[0]=data.read_u64_le(at)
+		bases[1]=4
+		bases[2]=data.read_u64_le(at+8)
+		bases[3]=9
+		let slot=gs_listed_slot(bases: bases.as_slice(), list: data.read_u64_le(at+16), index: data.read_u32_le(at+24))
+		if slot!=data.read_u64_le(at+32): return false
+	return true
+
+fn gs_replay_distance(data: Slice[u8]) -> bool:
+	var point: FixedArray[f32, 2]=fixed_new()
+	var position: FixedArray[f32, 2]=fixed_new()
+	point[1]=1.0
+	position[1]=2.0
+	let count=data.len/16
+	for i in 0..<count:
+		let at=i*16
+		point[0]=f32_from_bits(data.read_u32_le(at))
+		position[0]=f32_from_bits(data.read_u32_le(at+4))
+		let reason=data.read_u32_le(at+8)
+		if not gs_finite(point.as_slice()):
+			if reason!=1: return false
+			continue
+		if not gs_finite(position.as_slice()):
+			if reason!=2: return false
+			continue
+		let key=gs_distance(point: point.as_slice(), position: position.as_slice())
+		if reason!=0 or key!=data.read_u32_le(at+12): return false
+	return true
+
+fn gs_replay_walk(data: Slice[u8]) -> bool:
+	var at: u32=0
+	while at<data.len:
+		let n=data.read_u32_le(at)
+		let greatest=data.read_u32_le(at+4)!=0
+		let by_walk=data.read_u32_le(at+8)!=0
+		let seed=data.read_u32_le(at+20)
+		let mode=gs_work_permute(low: 0, high: 0, seed: as_u64(seed), enabled: seed!=0)
+		if mode.seed!=as_u64(seed) or (mode.permuted!=0)!=(seed!=0): return false
+		var winner: u32=GS_NONE
+		var other: u32=GS_NONE
+		var best: u32=0
+		for i in 0..<n:
+			let row=as_u32(data.read_u16_le(at+24+i*2))
+			let key=row%7
+			if i==0:
+				winner=row
+				best=key
+				continue
+			var order: u32=1
+			if key<best: order=0
+			if key>best: order=2
+			let step=gs_best(winner: as_u64(winner), other: as_u64(other), candidate: as_u64(row), order:, greatest:, by_walk:)
+			winner=as_u32(step.winner)
+			other=as_u32(step.other)
+			if step.take!=0: best=key
+		if winner!=data.read_u32_le(at+12) or other!=data.read_u32_le(at+16): return false
+		at=at+24+((n+1)/2)*4
+	return at==data.len
+
+fn gs_replay_present(data: Slice[u8]) -> bool:
+	let count=data.len/32
+	let a=gs_present_work_default()
+	for i in 0..<count:
+		let at=i*32
+		let index=data.read_u32_le(at)
+		let expected=data.read_u64_le(at+8)
+		var b=a
+		if index==0:
+			if a.gathered!=expected: return false
+			b.gathered=17
+		if index==1:
+			if a.comparisons!=expected: return false
+			b.comparisons=17
+		if index==2:
+			if a.visited!=expected: return false
+			b.visited=17
+		if index==3:
+			if a.copied!=expected: return false
+			b.copied=17
+		if index==4:
+			if a.allocated!=expected: return false
+			b.allocated=17
+		if index==5:
+			if a.membership!=expected: return false
+			b.membership=17
+		if index==6:
+			if a.scope_slots!=expected: return false
+			b.scope_slots=17
+		if index==7:
+			if a.user_steps!=expected: return false
+			b.user_steps=17
+		if index==8:
+			if a.page_probes!=expected: return false
+			b.page_probes=17
+		if index==9:
+			if a.row_probes!=expected: return false
+			b.row_probes=17
+		if index==10:
+			if a.full_slots!=expected: return false
+			b.full_slots=17
+		if index==11:
+			if a.watermarks!=expected: return false
+			b.watermarks=17
+		if index==12:
+			if a.lookups!=expected: return false
+			b.lookups=17
+		if index==13:
+			if a.judgments!=expected: return false
+			b.judgments=17
+		if index==14:
+			if a.replayed!=expected: return false
+			b.replayed=17
+		if gs_present_work_equal(a:, b:)!=(data.read_u32_le(at+16)!=0): return false
+		if gs_present_work_equal(a: b, b:)!=(data.read_u32_le(at+24)!=0): return false
+	return count==15
+
+fn gs_replay_present_tags(data: Slice[u8]) -> bool:
+	if data.read_u32_le(0)!=GS_PRESENT_FAULT_GATHER_UNSCOPED: return false
+	if data.read_u32_le(4)!=GS_PRESENT_FAULT_GATHER_BY_SORT: return false
+	if data.read_u32_le(8)!=GS_PRESENT_FAULT_GATHER_UNRELATED: return false
+	if data.read_u32_le(12)!=GS_PRESENT_FAULT_ALLOCATE_SCRATCH: return false
+	if data.read_u32_le(16)!=GS_PRESENT_FAULT_ALLOCATE_DECLARATIONS: return false
+	if data.read_u32_le(20)!=GS_PRESENT_FAULT_ALLOCATE_RESOURCE_WALK: return false
+	if data.read_u32_le(24)!=GS_PRESENT_FAULT_DENSE_SCOPES: return false
+	if data.read_u32_le(28)!=GS_PRESENT_FAULT_SCAN_RESOURCE_USERS: return false
+	if data.read_u32_le(32)!=GS_PRESENT_FAULT_ALLOCATE_SORT: return false
+	if data.read_u32_le(36)!=GS_PRESENT_FAULT_REINSERT_SCOPE: return false
+	if data.read_u32_le(40)!=GS_PRESENT_FAULT_MISS_ROW: return false
+	if data.read_u32_le(44)!=GS_PRESENT_FAULT_MISS_COLUMN: return false
+	if data.read_u32_le(48)!=GS_PRESENT_FAULT_MISS_RESOURCE: return false
+	if data.read_u32_le(52)!=GS_PRESENT_FAULT_MISS_LIFE: return false
+	if data.read_u32_le(56)!=GS_PRESENT_FAULT_MISS_TICK: return false
+	if data.read_u32_le(60)!=GS_PRESENT_FAULT_MISS_REVISION: return false
+	if data.read_u32_le(64)!=GS_PRESENT_FAULT_MISS_EPOCH: return false
+	if data.read_u32_le(68)!=GS_PRESENT_FAULT_ANY_OWNER_MARK: return false
+	if data.read_u32_le(72)!=GS_PRESENT_FAULT_WALK_UNREAD: return false
+	if data.read_u32_le(76)!=GS_PRESENT_FAULT_REBUILD_MEMBERS: return false
+	if data.read_u32_le(80)!=GS_PRESENT_FAULT_MISS_MEMBERSHIP: return false
+	if data.read_u32_le(84)!=GS_PRESENT_FAULT_MISS_SETTINGS: return false
+	if data.read_u32_le(88)!=GS_PRESENT_FAULT_MISS_RESET: return false
+	if data.read_u32_le(92)!=GS_PRESENT_FAULT_CATCH_CLEARS_ABORT: return false
+	if data.read_u32_le(96)!=GS_PRESENT_FAULT_ALLOW_DUPLICATE: return false
+	if data.read_u32_le(100)!=GS_PRESENT_FAULT_RETAIN_STORAGE: return false
+	if data.read_u32_le(104)!=GS_PRESENT_FAULT_PUBLISH_EARLY: return false
+	if data.read_u32_le(108)!=GS_PRESENT_FAULT_JUDGE_EARLY: return false
+	if data.read_u32_le(112)!=GS_PRESENT_FAULT_SECOND_LOOKUP: return false
+	if data.read_u32_le(116)!=GS_PRESENT_FAULT_FRESH_RUN: return false
+	if data.read_u32_le(120)!=GS_PRESENT_FAULT_CLONE_DURING_PUBLISH: return false
+	if data.read_u32_le(124)!=GS_PRESENT_FAULT_CLEAR_OUTSIDE_READS: return false
+	if data.read_u32_le(128)!=GS_PRESENT_FAULT_REPACK_PROOF: return false
+	if data.read_u32_le(132)!=GS_PRESENT_FAULT_RETAIN_DECLARATIONS: return false
+	if data.read_u32_le(136)!=GS_PRESENT_FAULT_SCAN_HANDOFF: return false
+	if data.read_u32_le(140)!=GS_PRESENT_FAULT_CHECKED_COUNTERS: return false
+	if data.read_u32_le(144)!=GS_PRESENT_FAULT_STALE_LOOK_SLOT: return false
+	if data.read_u32_le(148)!=GS_PRESENT_FAULT_SEARCH_RETAINED_SLOT: return false
+	if data.read_u32_le(152)!=GS_PRESENT_FAULT_PUBLICATION_SERIAL_BIRTH: return false
+	if data.read_u32_le(156)!=GS_PRESENT_FAULT_CHECKED_LOOKUPS: return false
+	if data.read_u32_le(160)!=GS_PRESENT_FAULT_CHECKED_PAGE_PROBES: return false
+	if data.read_u32_le(164)!=GS_PRESENT_FAULT_CHECKED_ROW_PROBES: return false
+	if data.read_u32_le(168)!=GS_PRESENT_FAULT_SPARE_AT_NEXT_EDIT: return false
+	return data.len==GS_PRESENTFAULT_SIZE*4

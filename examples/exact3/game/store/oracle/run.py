@@ -12,16 +12,16 @@ import struct
 import subprocess
 import sys
 from pathlib import Path
+from base.harvest import prepare
+from owners import check_owner
+from records import stage, exercise
+from groups import manifest, group_checks, sources, combined, NATIVE
+from adapter.integrate import integrated
 
 lane = Path(os.environ['LANE_ROOT'])
 scratch = lane / 'scratch'
 work = scratch / 'store-check'
 laser = os.environ['LASER']
-bin_dir = scratch / 'bin'
-bin_dir.mkdir(exist_ok=True)
-if not (bin_dir / 'ar').exists():
-    (bin_dir / 'ar').symlink_to(shutil.which('llvm-ar'))
-os.environ['PATH'] = str(bin_dir) + ':' + os.environ['PATH']
 cargo = ['--manifest-path', 'oracle/Cargo.toml', '--locked', '--offline']
 oracle = Path('oracle/base')
 report = dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
@@ -56,7 +56,7 @@ def generate(csv_text):
         vectors.setdefault(key, []).append(struct.pack('<' + 'I' * len(words), *map(int, words)))
     tests = {}
     for key, rows in vectors.items():
-        assert len(set(map(len, rows))) == 1
+        assert key=='walk' or len(set(map(len, rows))) == 1
         payload = ''.join('\\x%02x' % byte for byte in b''.join(rows))
         tests[key] = (f'@export_abi\npub fn test_gs_{key}() -> bool:\n'
                       f'\treturn gs_replay_{key}(b"{payload}")\n')
@@ -65,7 +65,7 @@ def generate(csv_text):
 
 def verify(src, target):
     raw = run(laser, 'verify', src, '--target='+target, '--lean', '--json')
-    (work / (target + '.json')).write_text(raw)
+    (work / (src.stem + '-' + target + '.json')).write_text(raw)
     proof = json.loads(raw)
     assert proof['ok'] and proof['lean_certify_ok']
     a, n = proof['lean_approved_sites'], proof['lean_total_sites']
@@ -73,7 +73,9 @@ def verify(src, target):
 
 
 def build(src):
-    out = run(laser, 'build', src, '--release', '--lean', '--emit-abi', work/'abi',
+    native = work/'native'
+    report['native_imports'] = stage(native, src)
+    out = run(laser, 'build', native/src.name, '--release', '--lean', '--emit-abi', work/'abi',
               '--static-lib', work/'libgs.a', '--json')
     assert json.loads(out)['ok']
     os.environ['STORE_BINDINGS'] = str(work/'abi/store.rs')
@@ -107,7 +109,21 @@ def check(bench):
         shutil.rmtree(work)
     work.mkdir()
     src = work / 'store.lsrk'
-    production = join(['types.lsrk', 'base/reduce.lsrk'])
+    report['rustc'] = run('rustc', '--version').strip()
+    writers = manifest()
+    if not bench:
+        report['groups'] = writers
+        phase = 'imports'
+        report['imports'] = exercise(work, run)
+        phase = 'groups'
+        sources(writers)
+        failed = group_checks(writers, work, run)
+        phase = 'rung1'
+        report['joined'] = combined(writers, work, run, verify, digest)
+        print('Joined', report['joined'], flush=True)
+        if failed:
+            raise RuntimeError('Group check failures\n' + '\n'.join(failed))
+    production = join(p for p in sources(writers) if p.as_posix() not in NATIVE)
     src.write_text(production)
     if bench:
         phase = 'bench'
@@ -116,11 +132,16 @@ def check(bench):
         return
     report['source_sha256'] = digest(production)
     phase = 'oracle'
+    os.environ['PAGE_VECTORS'] = str(work/'page.csv')
+    os.environ['TIE_VECTORS'] = str(work/'ties.csv')
+    os.environ['HOLD_VECTORS'] = str(work/'holds.csv')
+    prepare(lane, work)
     raw = run('cargo', 'run', *cargo, '--quiet', '--bin', 'store-vectors')
     (work/'vectors.csv').write_text(raw)
     assert raw == (oracle/'vectors.csv').read_text(), 'Rust answers differ from stored vectors'
     tests, counts = generate(raw)
-    replay = (oracle/'replay.lsrk').read_text()
+    replay = join([oracle/'replay.lsrk', 'oracle/life/replay.lsrk', 'oracle/query/replay.lsrk', 'oracle/holds/advice.lsrk',
+                   'oracle/save/replay.lsrk', 'oracle/paged/replay.lsrk', 'oracle/page/table.lsrk'])
     suite = work / 'replay.lsrk'
     suite.write_text(production + '\n' + replay + '\n' + '\n'.join(tests.values()))
     phase = 'rung2'
@@ -129,12 +150,35 @@ def check(bench):
     r2 = report['rung2'] = dict(vectors=counts, sha256=digest(raw), tests=passed['passed'],
                                 arms=passed['arms'], rejected=[])
     print('Replay', counts, passed['arms'], flush=True)
+    # Only generated replay entries may be omitted. Helpers can have
+    # similar names. Test the exact unmutated subset before each family.
+    controls = r2['controls'] = []
+    families = {}
+    entries = re.split(r'(?=^fn )', replay, flags=re.M)
+    def keep(entry, key):
+        label = re.match(r'fn gs_replay_(\w+)\(', entry)
+        return not label or label[1] not in tests or label[1] == key
+
     for line in (oracle/'mutations.tsv').read_text().splitlines():
         key, name, old, new = line.split('\t')
         assert production.count(old) == 1, old
         mutant = work / (name+'.lsrk')
-        mutant.write_text(production.replace(old, new) + '\n' + replay + '\n' + tests[key])
-        verdict = json.loads(run(laser, 'test', mutant, '--json', reject=True))
+        # Keep the entire production join. Recompile just the replay entry
+        # under mutation plus the shared test helpers.
+        if key not in families:
+            selected = ''.join(e for e in entries if keep(e, key))
+            families[key] = '\n' + selected + '\n' + tests[key]
+            control = work/('control_'+key+'.lsrk')
+            control.write_text(production + families[key])
+            baseline = json.loads(run(laser, 'test', control, '--json'))
+            assert baseline['ok'] and baseline['passed'] == 1, baseline
+            controls.append(key)
+        mutant.write_text(production.replace(old, new) + families[key])
+        raw_verdict = run(laser, 'test', mutant, '--json', reject=True)
+        try:
+            verdict = json.loads(raw_verdict)
+        except ValueError as err:
+            raise RuntimeError(f'{name} did not run a replay: {raw_verdict}') from err
         assert verdict['failed'] == 1 and not verdict['ok'], verdict
         r2['rejected'].append(name)
     phase = 'rung1'
@@ -146,8 +190,22 @@ def check(bench):
     run(laser, 'build', suite, '--target=wasm32', '--release', '--lean', '-o', wasm)
     report['wasm_tests'] = int(run('node', 'oracle/wasm.js', wasm))
     assert report['wasm_tests'] == len(tests)
-    report['rung3'] = 'pending'
-    print('Wasm', len(tests), 'mutations rejected', len(r2['rejected']))
+    for phase in ('page', 'holds', 'ties'):
+        report[phase] = check_owner(phase, work, run, verify, digest)
+        print(phase, report[phase], flush=True)
+    phase = 'rung3'
+    report['rung3'] = integrated(lane, work, run)
+    print(report['rung3'])
+    groups = [report[g] for g in ('page', 'holds', 'ties')]
+    report['totals'] = dict(portable_rows=sum(counts.values()),
+                            three_arm_tests=len(tests) + sum(g['tests'] for g in groups),
+                            bounded_three_arm_tests=sum(g['bounded']['tests'] for g in groups),
+                            wasm_tests=report['wasm_tests'] + sum(g['bounded']['wasm_tests'] for g in groups),
+                            rejected=len(r2['rejected']) + sum(len(g['rejected']) for g in groups))
+    active = (Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
+    if active != report['compiler_pin']:
+        raise RuntimeError('Compiler changed during check to ' + active)
+    print(report['totals'])
 
 
 if __name__ == '__main__':

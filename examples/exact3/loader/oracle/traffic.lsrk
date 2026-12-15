@@ -1,0 +1,38 @@
+// One complete wire trace. Counts, life verdicts, storage and repeat
+// dispatch are observations from the pinned loader with its Stub.
+fn loader_trace(value: Slice[u8], code: u32, at: u64, first, duplicate, expected: u32) -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u64, 44]=fixed_new()
+	var q: FixedArray[u64, 8]=fixed_new()
+	var w: FixedArray[u64, 12]=fixed_new()
+	var book: FixedArray[u64, 20]=fixed_new()
+	var info: FixedArray[u64, 6]=fixed_new()
+	var h: FixedArray[u32, 4]=fixed_new()
+	var d: FixedArray[u64, 9]=fixed_new()
+	var ids: FixedArray[u32, 2]=fixed_new()
+	var keys: FixedArray[u8, 128]=fixed_new()
+	var key: FixedArray[u8, 128]=fixed_new()
+	var empty: FixedArray[u64, 1]=fixed_new()
+	if not loader_init(edit g: g.as_mut_slice(), edit book: book.as_mut_slice(), bound: 1024, cap: 0, default_cap: true): return false
+	var order: FixedArray[u32, 1]=fixed_new()
+	let n=loader_key(method: b"GET", url: b"https://notes.example/a", s: b"", body: b"", fields: h.as_slice().take(0), cacheable: true, seed: 0, edit order: order.as_mut_slice(), edit dst: key.as_mut_slice(), edit meta: ids.as_mut_slice())
+	let p=loader_intern(edit book: book.as_mut_slice(), edit keys: keys.as_mut_slice(), key: key.as_slice().take(n))
+	if p==0: return false
+	let flags=ids[0]
+	let start=loader_ask(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), key: p, flags:, ticket: 1, now: 0, force: false, cancelled: empty.as_slice().take(0), seed: 0, edit result: info.as_mut_slice())
+	if start!=1: return false
+	let wire=info[1]
+	if loader_complete(edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), id: wire, same: true, life: 1, code:, size: 2, now: 0, merged: false, seed: 0, edit result: info.as_mut_slice())!=first: return false
+	if loader_complete(edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), id: wire, same: true, life: 1, code:, size: 2, now: 0, merged: false, seed: 0, edit result: info.as_mut_slice())!=duplicate: return false
+	if loader_ready(g: g.as_slice(), edit q: q.as_mut_slice(), held: false, seed: 0, edit result: info.as_mut_slice())!=3: return false
+	let slot=as_u32(info[0])
+	if loader_remember(edit g: g.as_mut_slice(), p: slot, seed: 0, delivered: false)!=2: return false
+	h[1]=13
+	h[2]=13
+	h[3]=value.len
+	if not loader_headers(s: value, fields: h.as_slice(), edit d: d.as_mut_slice()): return false
+	let op=loader_store(edit book: book.as_mut_slice(), p:, generation: wire, at: 0, body: 2, code:, post: false, d: d.as_slice(), seed: 0, edit retired: ids.as_mut_slice())
+	if loader_waiter(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), p: slot, edit result: info.as_mut_slice())!=2: return false
+	if not loader_retire(edit g: g.as_mut_slice(), edit book: book.as_mut_slice(), p: slot): return false
+	let next=loader_ask(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), key: p, flags:, ticket: 2, now: at, force: false, cancelled: empty.as_slice().take(0), seed: 0, edit result: info.as_mut_slice())
+	return next==expected and loader_cache_ok(book.as_slice())

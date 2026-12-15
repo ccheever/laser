@@ -1,0 +1,46 @@
+from pathlib import Path
+import struct
+
+tags = "unit light constant options record admit service match fault tally draw latch publish".split()
+widths = [1, 3, 2, 2, 3, 10, 38, 4, 9, 9, 4, 9, 17]
+
+
+def encode(n):
+    if n < 254:
+        return bytes([n])
+    if n < 2**32:
+        return struct.pack("<BI", 254, n)
+    return struct.pack("<BQ", 255, n)
+
+
+def test(i, data, expr):
+    literal = 'b"' + ''.join(f'\\x{b:02x}' for b in data) + '"'
+    return (f"@export_abi\npub fn test_fh_case_{i}() -> bool:\n\tfacets no_gc, fuel\n"
+            f"\treturn {expr.replace('DATA',literal)}\n")
+
+
+def tests(rows):
+    code = [Path("core/oracle/replay.lsrk").read_text()+"\n"+Path("core/oracle/publication.lsrk").read_text()+"\n"+Path("oracle/replay.lsrk").read_text()]
+    cases = []
+    for row in rows:
+        name,*words = row.split()
+        if name == "class":
+            leaf, parent, category = words
+            cut = len(leaf)//2
+            check = f"fh_probe_class(data: DATA, cut: {cut}, kind: {category})"
+            code.append(test(len(code),bytes.fromhex(leaf+parent),check))
+            continue
+        values = list(map(int,words))
+        if name == "measure":
+            size,n,*pairs = values
+            assert len(pairs) == n*2
+            buf = struct.pack("<"+"I"*len(pairs),*pairs)
+            code.append(test(len(code),buf,f"fh_replay_measure(data: DATA, bytes: {size}, entries: {n})"))
+            continue
+        index = tags.index(name)
+        assert len(values) == widths[index], row
+        cases.append(bytes([index+1,len(values)]) + b''.join(map(encode,values)))
+    for start in range(0,len(cases),128):
+        group = cases[start:start+128]
+        code.append(test(len(code),b''.join(group),f"fh_replay(data: DATA, count: {len(group)})"))
+    return "\n".join(code)

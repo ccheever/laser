@@ -1,0 +1,6 @@
+// laser check 36-loan-hint.lsrk -> [LSR1003] aliasing conflict on `a` at line 5: the view made for the comparison on line 4 is still held. The hint is written in Beam syntax (`if true { let v = ... }`, `with`).
+pub fn test_ln_loan() -> bool:
+	var a: FixedArray[u8, 4]=fixed_new()
+	let same=a.as_slice().eq_at(0, b"ab")
+	a[0]=1
+	return not same

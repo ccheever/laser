@@ -1,0 +1,176 @@
+{
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "crate": "exact-game-core",
+  "entry": "./check.sh",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "group": "events",
+  "host": {
+    "bun": "1.4.5",
+    "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+    "node": "v24.13.1",
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify events.lsrk --lean --target={native64,wasm32} --json",
+        "laser build events.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libevents.a",
+        "laser build events.lsrk --lean --release --target=wasm32 -o events.wasm"
+      ],
+      "native64": {
+        "approved": 828,
+        "residual": 525
+      },
+      "wasm32": {
+        "approved": 828,
+        "residual": 525
+      }
+    },
+    "2": {
+      "admissions_per_arm": 967,
+      "arms": [
+        "Native -O3",
+        "ASan/UBSan forced checks",
+        "Pilot"
+      ],
+      "commands": [
+        "cargo build --offline --locked --release -p exact-game-core",
+        "topics --include-ignored --nocapture --test-threads=1",
+        "bash oracle/harvest.sh",
+        "bash oracle/queries.sh $TMPDIR/harvest-target",
+        "./trace",
+        "node oracle/wasm.mjs",
+        "bash oracle/private.sh",
+        "laser test pending_checks.lsrk --target=native64",
+        "laser test pending_mutants.lsrk --target=native64",
+        "laser test replay.lsrk --target=native64",
+        "laser test mutant.lsrk per edit"
+      ],
+      "harvest": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 40
+      },
+      "kinds_and_anchors": 28,
+      "native_admissions": 967,
+      "private_harness": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 1
+      },
+      "private_sha256": "af1f78536cdc20a3b0a780c0efeed58d61792cf5084595a4a6500039fd374d88",
+      "private_vectors": {
+        "refused": [
+          "backwards",
+          "too_many",
+          "stale_move",
+          "wrong_phase",
+          "orphan",
+          "duplicate",
+          "v3",
+          "hash_idle",
+          "move_order",
+          "omit",
+          "action_cap",
+          "repeat",
+          "equal_tick",
+          "arg_rank"
+        ],
+        "tests": 63
+      },
+      "query_cases": 36,
+      "query_harness": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 2
+      },
+      "refused": [
+        "prefix",
+        "phase",
+        "owner",
+        "order",
+        "phase_check",
+        "cancel",
+        "kind",
+        "empty_slots",
+        "tag_write",
+        "tag_read",
+        "capsule",
+        "recording",
+        "command",
+        "topic_suffix",
+        "window",
+        "consumption",
+        "player",
+        "generation",
+        "release",
+        "fold",
+        "arguments",
+        "timing",
+        "message",
+        "stable"
+      ],
+      "replay_sha256": "6658eca04843a1a38c29225635c7b48c500bfdec5220e338419a35e34002859b",
+      "tests": 1036,
+      "topics": 76,
+      "topics_harness": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 8
+      },
+      "total_mutations": 38,
+      "total_tests": 1099,
+      "trace_sha256": "6aa6bb38a07d9a3a28a0e045a499756ceab8401118cff8a26280db351f49630c",
+      "wasm_admissions": 967
+    },
+    "3": {
+      "assigned_cases": {
+        "development_delivery": 3,
+        "input": 4,
+        "input_fixes": 29,
+        "input_tags": 1
+      },
+      "commands": [
+        "bash oracle/adapter/test.sh",
+        "cargo test --offline --locked -p exact-game-core",
+        "cargo test --offline --locked -p exact-game-input",
+        "cargo test --offline --locked -p exact-game-core --release --test development_delivery -- --include-ignored",
+        "RUSTFLAGS=\"... --cfg exact_game_two_contacts\" cargo test --offline --locked -p exact-game-core --test suite held::"
+      ],
+      "core": {
+        "failed": 0,
+        "ignored": 19,
+        "passed": 887
+      },
+      "delivery": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 3
+      },
+      "dependent": "exact-game-input",
+      "dependent_tests": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 88
+      },
+      "inline_input_tests": 3,
+      "scope": {
+        "game/core/src/development.rs": "K topic and capsule policy plus command framing. Generic application Data remains Rust",
+        "game/core/src/input.rs": "K admission and queries plus save validation and hash framing. Rust retains Vec loans and typed Data",
+        "game/core/src/input/contacts.rs": "K legacy and optional contact storage plus transitions",
+        "game/core/tests/development_delivery.rs": "Reserved prefix and release refusals",
+        "game/core/tests/input.rs": "Tick inputs including order and pause",
+        "game/core/tests/input_fixes.rs": "Stress frames also run through native and wasm ABIs",
+        "game/core/tests/input_tags.rs": "K selects the wire tag and dispatches the five released round trips"
+      },
+      "two_contacts": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 7
+      }
+    }
+  },
+  "shared_sha256": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
+  "source_sha256": "8b1326df4acbb5c88bb17bec5e982dce82eeb3076415d0ab0443a87d2326afc1"
+}

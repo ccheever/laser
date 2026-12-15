@@ -1,0 +1,184 @@
+velocity	window	MOTION_VELOCITY_WINDOW: f64=0.1	MOTION_VELOCITY_WINDOW: f64=0.09
+velocity	order	time<last.time	time>last.time
+velocity	ties	replace=true	replace=false
+velocity	eviction	next.head=(r.head+%1)	next.head=(r.head+%2)
+velocity	nonfinite	not motion_finite(value.w)	false
+velocity	fit	weight*dt*(p.y-my)	weight*dt*(p.x-my)
+velocity	reset	return motion_velocity_tracker_new()	return r
+word	fold	if n>=65 and n<=90: return n+32	if n>=65 and n<=90: return n
+word	number	if not motion_word_is_number(word):	if false:
+word	milliseconds	n.value*0.001	n.value*0.01
+word	time_like	word[start]==46	word[start]==47
+word	keyword	b: part): result=i	b: part): result=0
+word	call	if word[i]==40:	if word[i]==41:
+word	easing	table: MOTION_WORD_EASING_KEYWORDS	table: MOTION_PARSE_EASING_FUNCTIONS
+word	unit	at=word.len-suffix.len	at=word.len
+math	exp	r*c/(2.0-c)	r*c/(2.0+c)
+math	expm1	r-(r*e-h)	r-(r*e+h)
+math	sin	return pair.y	return pair.x
+math	cos	return pair.x	return pair.y
+math	log	return color_log(x)	return x
+math	sqrt	return f64_sqrt(x)	return x
+easing	keywords	x1: 0.25, y1: 0.1	x1: 0.25, y1: 0.2
+easing	solver	0..<8:	0..<1:
+easing	step	before and exact	before and not exact
+easing	linear	if found: return motion_result(exact)	if found: return motion_result(x)
+easing	limit	if n>MOTION_EASING_MAX_LINEAR_STOPS	if n>=MOTION_EASING_MAX_LINEAR_STOPS
+easing	order	if x<last: return 6	if x<last: return 7
+easing	css	stops[2*i]*100.0	stops[2*i]*10.0
+easing	diagnostic	at most 64 stops	at most 63 stops
+spring	stiffness	if k<=0.0: return 4	if k<=0.0: return 5
+spring	rest	motion_magnitude(s.velocity)<MOTION_SPRING_REST_THRESHOLD	motion_magnitude(s.velocity)<0.1
+spring	under	(a*m.cosine+b*m.sine)	(a*m.cosine-b*m.sine)
+spring	critical	let line=a+b*t	let line=a-b*t
+spring	over	let c2=a-c1	let c2=a+c1
+spring	overflow	return motion_osc_result(x: motion_osc_restore(x: unit.position,scale:)	return motion_osc_result(x: unit.position
+spring	frames	offset=t/duration	offset=t
+spring	easing	value=f32_to_f64(f64_to_f32(1.0-value))	value=f32_to_f64(f64_to_f32(value))
+uikit	iterations	for i in 0..<12:	for i in 0..<11:
+uikit	residual	return motion_magnitude(u-w-1.0)*e	return motion_magnitude(u-w+1.0)*e
+uikit	bounce_error	if b<= -1.0 or b>=1.0: return 4	if b<= -1.0 or b>=1.0: return 3
+uikit	band	r>=0.6 and r<=8.0	r>=6.0 and r<=8.0
+uikit	branch	(v+r2*a)	(v+r1*a)
+uikit	end_limit	if timed and end>MOTION_UIKIT_MAX_END: return 6	if timed and end>MOTION_UIKIT_MAX_END: return 5
+uikit	response	end: 0.0, timed: false	end: 0.0, timed: true
+uikit	bracket	for i in 0..<200:	for i in 0..<5:
+uikit	settle	1.0+motion_magnitude(b)	2.0+motion_magnitude(b)
+uikit	duration_error	d>MOTION_UIKIT_MAX_END: return 2	d>MOTION_UIKIT_MAX_END: return 3
+path	arity	if v==65: return 7	if v==65: return 6
+path	match	if a[i]!=b[i]: return false	if a[i]!=b[i]: return true
+path	finite	if not motion_finite(args[i]): return false	if not motion_finite(args[i]): return true
+path	flags	if t<0.5: args[k]=x[k]	if t<=0.5: args[k]=x[k]
+path	lerp	x[k]+(y[k]-x[k])*t	x[k]+(y[k]-x[k])
+path	digits	mode: 0, frac: 0	mode: 2, frac: 0
+path	credit	remaining: cap-n	remaining: cap
+path	space	if j>0: p=num_byte	if j>1: p=num_byte
+property	css	if p==21: return motion_property_span(29)	if p==21: return motion_property_span(21)
+property	author	p!=23 and motion_property_matches	p!=21 and motion_property_matches
+property	wire	if i<MOTION_PROPERTY_COUNT:	if i<26:
+property	color	p>=17 and p<=21	p>=17 and p<=22
+property	springs	p<=4 or p==27	p<=4 or p==28
+property	shape	p==22 or p==26	p==22 or p==25
+property	identity	p==1 or p==3	p==1 or p==4
+property	axis	u32_to_f64(tag>>16)	u32_to_f64(tag>>15)
+property	tag	motion_tag_word(v.y)<<16	motion_tag_word(v.z)<<16
+property	rgba	x: r*a, y: g*a	x: r, y: g*a
+property	linear	var space=COLOR_SRGB	var space=COLOR_LINEAR
+property	lab	x: l*alpha, y: a*alpha	x: l, y: a*alpha
+property	byte	motion_property_unit(x)*255.0	motion_property_unit(x)*254.0
+property	same	x.x==y.x and x.y==y.y	x.x==y.x and x.y!=y.y
+property	finite	motion_finite(v.x) and motion_finite(v.y) and motion_finite(v.z) and motion_finite(v.w)	true
+property	fits	if n==3: return v.w==0.0	if n==3: return true
+property	lerp	x.x+(y.x-x.x)*t	x.x+(y.x-x.x)
+property	add	x.x+y.x, y: x.y+y.y	x.x-y.x, y: x.y+y.y
+property	sub	x.x-y.x, y: x.y-y.y	x.x+y.x, y: x.y-y.y
+property	map	requests[2]=x.y	requests[2]=x.z
+property	zip	requests[5]=y.z	requests[5]=y.w
+color_css	link	if (state&1)==0: return state|1	if (state&1)==0: return state|2
+color_css	wide_alpha	alpha=pixel.alpha	alpha=p.alpha
+color_css	canvas_alpha	if quantize: rgba[3]=f64_round(alpha*255.0)/255.0	if quantize: rgba[3]=alpha
+color_css	wide_check	space!=COLOR_P3_LINEAR	space!=COLOR_P3
+color_css	operands	as_u32(c.b)), w: c.a	as_u32(c.r)), w: c.a
+color_css	alpha	for i in 0..<3:	for i in 0..<1:
+color_css	hex	b"0123456789abcdef"	b"0123456789ABCDEF"
+color_css	capacity	n==0 or n>dst.len	n>dst.len
+color	motion_link	(links&2)==0	(links&2)!=0
+color	legacy	b: rgb.z, a: p.alpha	b: rgb.x, a: p.alpha
+color	motion_css	b" / "	b"/"
+color	straight	x=v/a	x=v
+transition	shadow	p==22 or p==23	p==22
+transition	border	p>=17 and p<=20	p>=17 and p<=19
+transition	names	t: b"border-color"	t: b"border-colour"
+transition	match	let i=selectors.len-1-offset	let i=offset
+transition	limit	statuses.len>MOTION_TRANSITION_MAX_TRANSITIONS	statuses.len>=MOTION_TRANSITION_MAX_TRANSITIONS
+transition	order	if not motion_finite(d.duration): return 2	if not motion_finite(d.duration): return 3
+transition	negative	if d.delay<0.0: return 6	if d.delay<0.0: return 5
+transition	finite	if finite[i]==0: return false	if finite[i]==0: return true
+transition	governing	or motion_property_springs(p): return 0	or not motion_property_springs(p): return 0
+transition	starts	motion_nonnegative(d.duration)+d.delay>0.0	motion_nonnegative(d.duration)+d.delay>=0.0
+transition	diagnostic	b"a duration is 0 or more"	b"a duration is positive"
+transition	reversal	delay=delay*factor	delay=delay
+transition	adjusted	rev=motion_value_to_oklab(rev)	rev=motion_value_to_oklab(to)
+transition	settle	if t>end: end=t	if t>end: end=t+0.1
+transition	pending	return motion_nonnegative(now-pending)	return 0.0
+transition	progress	if t<=r.start: return motion_easing_progress	if t<=r.start: return 1.0+motion_easing_progress
+transition	slope	let slope=(after-before)/(2.0*step)	let slope=(after-before)/step
+transition	delayed	return MotionRunningSample(value: r.origin, velocity:, done: false)	return MotionRunningSample(value: r.origin, velocity: zero, done: false)
+transition	done	value: r.to, velocity: zero, done: true	value: r.to, velocity: zero, done: false
+transition	frames	v: r.to, at: count*5+1	v: r.origin, at: count*5+1
+parse	space	c==133 or c==160	c==133 or c==161
+parse	depth	if c==40: depth+=1	if c==40: depth+=0
+parse	formfeed	c==12 or c==13	c==11 or c==13
+parse	step_limit	if n>65535: return MOTION_NONE	if n>65536: return MOTION_NONE
+parse	position	pos==2 or pos==3	pos==2 or pos==1
+parse	missing	if dst[11]!=dst[11]: dst[11]=0.0	if dst[11]!=dst[11]: dst[11]=0.2
+parse	spread	(x-prev)*u32_to_f64(j-anchor)/width	(x-prev)/width
+parse	percentage	dst[p]=x.value/100.0	dst[p]=x.value/10.0
+parse	monotone	if x<prev:	if x>prev:
+parse	cubic	if n!=4: return bad	if n!=3: return bad
+parse	spring	dst[7]=c.damping	dst[7]=c.stiffness
+parse	case	lower[i]=as_u8(motion_fold(s[i]))	lower[i]=s[i]
+parse	priority	if status==4 and not named and not disabled: status=2	if status==4 and not named and not disabled: status=3
+parse	matching	row[0]=29.0	row[0]=28.0
+parse	diagnostic	b"four numbers: x1, y1, x2, y2"	b"four"
+parse	list	if rows>MOTION_TRANSITION_MAX_TRANSITIONS: return 101	if rows>=MOTION_TRANSITION_MAX_TRANSITIONS: return 101
+parse	buffer	if row.len<11: return MOTION_PARSE_SHORT	if row.len<11: return MOTION_NONE
+animation	direction	if direction==2: return not odd	if direction==2: return odd
+animation	fill	(a.fill&2)==0	(a.fill&1)==0
+animation	iteration	simple=overall-iteration	simple=overall
+animation	delay	a.delay+motion_animation_active_duration(a))	a.delay-motion_animation_active_duration(a))
+animation	phase	else if simple==1.0: iteration=iteration-1.0	else if simple==1.0: iteration=iteration+0.0
+animation	types	if v>3: return MOTION_NONE	if v>2: return MOTION_NONE
+animation	frame_limit	if count>MOTION_ANIMATION_MAX_KEYFRAMES: return 2	if count>MOTION_ANIMATION_MAX_KEYFRAMES: return 3
+animation	value_limit	if n>MOTION_ANIMATION_MAX_VALUES: return 3	if n>MOTION_ANIMATION_MAX_VALUES: return 2
+animation	finite	if not motion_finite(a.duration): return 20	if not motion_finite(a.duration): return 21
+animation	order	if offset<last: return 9	if offset<=last: return 9
+animation	duplicate	if p!=26: return true	if p!=26: return false
+animation	shadow	n:, p: 23)==MOTION_NONE: return 12	n:, p: 23)==MOTION_NONE: return 14
+animation	axes	axis_count!=0 and axis_count!=size: return 14	axis_count!=0 and axis_count!=size: return 12
+animation	dark_error	return 60+p	return 30+p
+animation	dark_value	if dark: at=motion_anim_find	if not dark: at=motion_anim_find
+animation	coalesce	target=j	target=used
+animation	start	offset: 0.0, source: 0	offset: 0.1, source: 0
+animation	end	offset: 1.0, source: 0	offset: 0.9, source: 0
+animation	local	(progress-track[at])/span	(progress-track[at])
+animation	properties	mask=mask|(1<<p)	mask=mask|(1<<0)
+animation	list	statuses.len>MOTION_ANIMATION_MAX_ANIMATIONS	statuses.len>10
+animation	exit	if paused[i]!=0 or not motion_finite(ends[i]): return 15	if not motion_finite(ends[i]): return 15
+animation	message	b"an iteration count is 0 or more"	b"negative"
+animation_schedule	paused	if a.paused or not motion_finite(t)	if not motion_finite(t)
+animation_schedule	reverse	boundary=motion_anim_next_up(boundary)	boundary=boundary
+animation_schedule	jump	if c.position==2: step=motion_anim_min	if c.position==3: step=motion_anim_min
+animation_schedule	continuous	if c.kind!=6: return motion_result(t)	if c.kind!=6: return motion_result(end)
+animation_schedule	grid	if forward: step=step+1.0	if forward: step=step+2.0
+animation_parse	empty	if text.len==0 or motion_equal_ascii(a: text, b: b"none"): return 0	if text.len==0 or motion_equal_ascii(a: text, b: b"none"): return 21
+animation_parse	drop	if found: return MotionSpan(first: kept, count: 1)	if found: return MotionSpan(first: kept, count: 0)
+animation_parse	request	if index<count: return index	if index<count: return 0
+animation_parse	words	if times>=2: return bits+1	if times>=3: return bits+1
+animation_parse	role	if not slots.eased and motion_animation_parse_is_easing(word)	if not slots.eased and false
+animation_parse	spring	if row[3]==8.0: return 9	if row[3]==8.0: return 4
+animation_parse	patch	else if key==1: row[2]=patch[2]	else if key==1: row[2]=0.0
+animation_parse	casing	if motion_equal_ascii(a: part, b: b"none"): row[8]=1.0	if motion_transition_eq(s: part, t: b"none"): row[8]=1.0
+animation_parse	delay	if role==1 and delay: role=3	if role==1 and delay: role=1
+animation_parse	names	if not publish: return 31	if false: return 31
+animation_parse	defaults	row[4]=1.0	row[4]=2.0
+animation_parse	capacity	if n>8: return 101	if n>9: return 101
+animation_parse	third	if motion_word_time(part).present: return 23	if motion_word_time(part).present: return 30
+animation_parse	weight	return motion_result(700.0)	return motion_result(600.0)
+animation_parse	stretch	50.0+12.5*u32_to_f64(k)	50.0+10.0*u32_to_f64(k)
+animation_parse	axes	dst[6*j+1]=v.x	dst[6*j+1]=v.x+1.0
+animation_parse	axis_limit	if count==MOTION_ANIMATION_PARSE_MAX_AXES: return 53	if count==7: return 51
+animation_parse	translate	dst[3+count]=x.value	dst[3+count]=x.value*0.5
+animation_parse	light	return 65537	return 1
+animation_parse	shadow	if count<3: return 51	if count<4: return 51
+animation_parse	merge	if (mask&(1<<p))==0:	if (mask&(1<<p))==0 and false:
+animation_parse	selectors	if n.present and n.value>=0.0 and n.value<=100.0	if n.present and n.value>=0.0 and n.value<=99.0
+animation_parse	order	if prior<offset or	if prior>offset or
+animation_parse	equal	if a==b: return true	if a==b: return false
+animation_parse	frame_limit	if count>32: return 102	if count>32: return 103
+animation_parse	bad_property	if p==MOTION_NONE or p==4:	if p==MOTION_NONE:
+animation_parse	field	if key==2: return num_bytes(edit dst:, pos: p, s: b"deg")	if key==2: return num_bytes(edit dst:, pos: p, s: b"rad")
+animation_parse	quote	if motion_anim_ident(name): return num_bytes	if true: return num_bytes
+animation_parse	abscissa	x: curves[at+8+2*j]*100.0	x: curves[at+8+2*j]*10.0
+animation_parse	separator	if at>0: p=num_bytes(edit dst:, pos: p, s: b", ")	if at>0: p=num_bytes(edit dst:, pos: p, s: b",")
+animation_parse	diagnostic	b"` has a third time: an animation takes a duration, then a delay"	b"timing"

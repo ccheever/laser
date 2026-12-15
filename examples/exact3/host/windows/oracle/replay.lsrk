@@ -1,0 +1,55 @@
+fn win_case(event,a,b,w,h: u32, stale,visible: bool, shows,result_code,x,y: u32) -> bool:
+	if f32_to_bits(win_coordinate(as_i32(a)))!=x or f32_to_bits(win_coordinate(as_i32(b)))!=y: return false
+	var p=win_dispatch(prev: 0,event:,a:,b:,w:,h:,flags: 0,stale:,visible:,failed: false,leave: false,more: false)
+	if event==1 and a!=0 and b!=0 and (w!=a or h!=b):
+		if p!=1: return false
+	else:
+		if event>=2 and event<=6:
+			if p!=event: return false
+		else:
+			if p<10: return false
+	if p<=6:
+		p=win_dispatch(prev: p,event:,a:,b:,w:,h:,flags: 0,stale: shows!=0,visible:,failed: false,leave: result_code==11,more: false)
+	var n: u32=0
+	for i in 0..<32:
+		if p==10 or p==11 or p>=17: return n==shows and p==result_code
+		if p==12 or p==15: n+=1
+		let lost=(p==12 or p==15) and result_code==18
+		var flags: u32=1
+		if result_code==17: flags=2
+		p=win_dispatch(prev: p,event:,a:,b:,w:,h:,flags:,stale: n<shows,visible:,failed: lost,leave: false,more: p==13)
+	return false
+
+@export_abi
+pub fn test_win_ack() -> bool:
+	// Acknowledgement can release another revision. Never sleep between them.
+	if win_dispatch(prev: 16,event: 8,a: 0,b: 0,w: 0,h: 0,flags: 0,stale: true,visible: true,failed: false,leave: false,more: false)!=13: return false
+	if win_dispatch(prev: 6,event: 6,a: 0,b: 0,w: 0,h: 0,flags: 0,stale: true,visible: true,failed: false,leave: true,more: false)!=11: return false
+	if win_dispatch(prev: 15,event: 8,a: 0,b: 0,w: 0,h: 0,flags: 0,stale: true,visible: true,failed: false,leave: false,more: false)!=16: return false
+	if win_dispatch(prev: 13,event: 8,a: 0,b: 0,w: 0,h: 0,flags: 0,stale: true,visible: true,failed: false,leave: false,more: false)!=15: return false
+	return win_dispatch(prev: 16,event: 8,a: 0,b: 0,w: 0,h: 0,flags: 0,stale: true,visible: true,failed: true,leave: false,more: false)==18
+
+@export_abi
+pub fn test_win_start() -> bool:
+	if win_start(windows: false,argc: 1,prev: 0,failed: false)!=5: return false
+	if win_start(windows: true,argc: 2,prev: 0,failed: false)!=6: return false
+	for i in 0..<4:
+		if win_start(windows: true,argc: 1,prev: i,failed: false)!=i+1: return false
+		if i!=0 and win_start(windows: true,argc: 1,prev: i,failed: true)!=i+6: return false
+	return true
+
+fn win_start_case(windows: bool,argc,failure: u32,path,detail,want: Slice[u8]) -> bool:
+	var code=win_start(windows:,argc:,prev: 0,failed: false)
+	for i in 1..<4:
+		if code!=i: break
+		code=win_start(windows:,argc:,prev: i,failed: failure==i)
+	if code==4: return want.len==0
+	if code==9: return failure==3
+	var dst: FixedArray[u8,512]=fixed_new()
+	var n=win_message(code:,edit dst: dst.as_mut_slice())
+	if code==7 or code==8:
+		n=win_problem(code:,path:,detail:,edit dst: dst.as_mut_slice())
+	if n==0 or n!=want.len: return false
+	for i in 0..<n:
+		if dst[i]!=want[i]: return false
+	return true

@@ -1,0 +1,577 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "commands": [
+    "rustc --version",
+    "cargo build --manifest-path $RUST_TREE/sdui/server/Cargo.toml --offline --locked --release --message-format=json",
+    "rustc --edition=2021 -O -Cpanic=abort oracle/vectors.rs -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/56b3f81f4d92e5b7/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/a56028fa40062f52/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/bbae97a250608710/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/1430a492aa03d39f/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/4de49291ede15c8a/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/d2e02d440fc2b115/out --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/d2e02d440fc2b115/out/libserde_json-d2e02d440fc2b115.rlib -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/38e86bbf69ccf8ba/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/89c8a7d77dd7b8a5/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/39e1fb58ee8c5d0f/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/8bc6930209ffff38/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/89b79b8408d12a04/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/833434dcbf158a6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/0060a63918e6722c/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9bee87d722188601/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/9db0796252916eff/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/0003a18424047cde/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/f5d1cf423c720f13/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/bf911b2e3e54e42a/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/f0a11ceb1f87a5ce/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/15d095141dbf0b89/out -Ldependency=$CARGO_TARGET_DIR/release/build/winnow/a9f884096b8c5c4e/out -Ldependency=$CARGO_TARGET_DIR/release/build/toml_parser/bc2d73d939edf99d/out -Ldependency=$CARGO_TARGET_DIR/release/build/toml_datetime/f8005f0895f8bdc6/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_spanned/f9a383e8367c6cf1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/226567a00d20b33f/out -Ldependency=$CARGO_TARGET_DIR/release/build/toml_writer/7901381e9694020b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out -Ldependency=$CARGO_TARGET_DIR/release/build/toml/2f40ac762dffb490/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/81a750280d0160a4/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/a88708ab86acaa6f/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/f8205336234bc4b6/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/4abe0f9c4c7e5155/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/b5ca1b5f4efa0bd7/out -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/d69638ae06f23070/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/e70f237a0b1f3822/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/8fe3c090c4ab2aa9/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/6940b10f8c68717f/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-engine-wire/a02e8d176316efcd/out --extern exact_engine_wire=$CARGO_TARGET_DIR/release/build/exact-engine-wire/a02e8d176316efcd/out/libexact_engine_wire-a02e8d176316efcd.rlib -Ldependency=$CARGO_TARGET_DIR/release/build/exact-svg-parse/4b466dd1ffb775c4/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core/d6f58587b768c3fe/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/b919310e51b5c7a0/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/b73f12c9e8909226/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/7dd3a4d95bb21f56/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/9e90611fc991f69b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-sdui-wire/61b59d9bedba96f2/out --extern exact_sdui_wire=$CARGO_TARGET_DIR/release/build/exact-sdui-wire/61b59d9bedba96f2/out/libexact_sdui_wire-61b59d9bedba96f2.rlib -Ldependency=$CARGO_TARGET_DIR/release/build/exact-vector/d6d88b7feb541404/out --extern exact_vector=$CARGO_TARGET_DIR/release/build/exact-vector/d6d88b7feb541404/out/libexact_vector-d6d88b7feb541404.rlib -Ldependency=$CARGO_TARGET_DIR/release --extern exact_sdui_server=$CARGO_TARGET_DIR/release/libexact_sdui_server.rlib -o $WORK/vectors",
+    "$WORK/vectors",
+    "$LASER build $WORK/server.lsrk --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libss.a",
+    "$LASER verify $WORK/server.lsrk --lean --target=native64 --json",
+    "$LASER verify $WORK/server.lsrk --lean --target=wasm32 --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER build $WORK/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/tests.wasm",
+    "node oracle/wasm.js $WORK/tests.wasm",
+    "$LASER test $WORK/mutant0.lsrk --json",
+    "$LASER test $WORK/mutant20.lsrk --json",
+    "$LASER test $WORK/mutant40.lsrk --json",
+    "$LASER test $WORK/mutant60.lsrk --json",
+    "$LASER test $WORK/mutant80.lsrk --json",
+    "python3 -B oracle/adapter/run.py $WORK/abi"
+  ],
+  "rung1": {
+    "native64": {
+      "approved": 2798,
+      "residual": 1844
+    },
+    "wasm32": {
+      "approved": 2798,
+      "residual": 1844
+    }
+  },
+  "rung2": {
+    "passed": 428,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors_sha256": "e0456f2452c2f3744acf301745b0d2279a185b9380ba5ae90c8d7cd8e8ff57ce",
+    "mutations": [
+      [
+        "sdk",
+        "n>65535",
+        "n>65534",
+        "url_20"
+      ],
+      [
+        "sdk",
+        "fields<8",
+        "fields<1",
+        "url_5"
+      ],
+      [
+        "sdk",
+        "n>255",
+        "n>254",
+        "url_22"
+      ],
+      [
+        "sdk",
+        "x==92",
+        "x==93",
+        "url_13"
+      ],
+      [
+        "sdk",
+        "dev and loopback",
+        "loopback",
+        "url_3"
+      ],
+      [
+        "diagram",
+        "return 255",
+        "return 2",
+        "kind_5"
+      ],
+      [
+        "diagram",
+        "n>SS_MAX_DIAGRAM_NODES",
+        "n>=SS_MAX_DIAGRAM_NODES",
+        "diagram_19"
+      ],
+      [
+        "diagram",
+        "v>u and rank",
+        "v<u and rank",
+        "diagram_0"
+      ],
+      [
+        "diagram",
+        "y-8.0",
+        "y-7.0",
+        "diagram_1"
+      ],
+      [
+        "diagram",
+        "radius>220.0",
+        "radius>2190.0",
+        "diagram_17"
+      ],
+      [
+        "diagram",
+        "h: 18.0",
+        "h: 17.0",
+        "diagram_0"
+      ],
+      [
+        "diagnostics",
+        "!=by or ss_fold",
+        "==by or ss_fold",
+        "edit_1"
+      ],
+      [
+        "diagnostics",
+        "return fallback",
+        "return 0",
+        "closest_3"
+      ],
+      [
+        "diagnostics",
+        "onClick|",
+        "onMiss|",
+        "field_0"
+      ],
+      [
+        "diagnostics",
+        "op|id|cols|",
+        "op|id|rows|",
+        "fields_2"
+      ],
+      [
+        "diagnostics",
+        "style.tone:",
+        "style.tones:",
+        "schema_0"
+      ],
+      [
+        "diagnostics",
+        "did you mean",
+        "did we mean",
+        "fix_0"
+      ],
+      [
+        "math",
+        "s.len>SS_MAX_TEX_INPUT_BYTES",
+        "s.len>8192",
+        "tex_4"
+      ],
+      [
+        "math",
+        "n>1024",
+        "n>4096",
+        "tex_36"
+      ],
+      [
+        "math",
+        "f[i+1]>12",
+        "f[i+1]>60",
+        "tex_3"
+      ],
+      [
+        "math",
+        "p.nodes>256",
+        "p.nodes>260",
+        "tex_35"
+      ],
+      [
+        "math",
+        "t[p.used]=5",
+        "t[p.used]=8",
+        "tex_0"
+      ],
+      [
+        "math",
+        "t[p.used]=6",
+        "t[p.used]=5",
+        "tex_0"
+      ],
+      [
+        "math",
+        "tag: 6+flags",
+        "tag: 5+flags",
+        "tex_1"
+      ],
+      [
+        "math",
+        "t[start]=4",
+        "t[start]=1",
+        "tex_14"
+      ],
+      [
+        "math",
+        "t[start]=10",
+        "t[start]=5",
+        "tex_13"
+      ],
+      [
+        "math",
+        "t[p.used]=11",
+        "t[p.used]=0",
+        "tex_2"
+      ],
+      [
+        "math",
+        "r[start+9]=1",
+        "r[start+9]=0",
+        "rule_0"
+      ],
+      [
+        "demo",
+        "Server revision: v",
+        "Server revision: x",
+        "demo_1"
+      ],
+      [
+        "demo",
+        "Orbital Pendulum Artifact",
+        "Orbital Pendulum Art",
+        "artifact_0"
+      ],
+      [
+        "template",
+        "sw_with(preset:,field: i,v:)",
+        "sw_with(preset:,field: i,v: 0)",
+        "preset_0"
+      ],
+      [
+        "template",
+        "if include_skeleton:",
+        "if not include_skeleton:",
+        "stream_1"
+      ],
+      [
+        "template",
+        "tape[3]=digest",
+        "tape[3]=0",
+        "init_0"
+      ],
+      [
+        "template",
+        "tape[2]=seq",
+        "tape[2]=0",
+        "session_0"
+      ],
+      [
+        "template",
+        "state[1]=seq",
+        "state[1]=seq+1",
+        "session_0"
+      ],
+      [
+        "template",
+        "chunks=1",
+        "chunks=0",
+        "session_0"
+      ],
+      [
+        "push",
+        "if epoch==0: return 1",
+        "if epoch==0: return 2",
+        "ring_0"
+      ],
+      [
+        "push",
+        "latest-1",
+        "latest-2",
+        "snapshot_2"
+      ],
+      [
+        "push",
+        "if history[i]>last:",
+        "if history[i]>=last:",
+        "resume_1"
+      ],
+      [
+        "push",
+        "if ring[1]==64:",
+        "if ring[1]==63:",
+        "ring_0"
+      ],
+      [
+        "push",
+        "tape[2]==seq",
+        "tape[2]!=seq",
+        "publish_3"
+      ],
+      [
+        "push",
+        "queued<SS_MAX_SUBSCRIBER_QUEUE",
+        "queued<=SS_MAX_SUBSCRIBER_QUEUE",
+        "ring_0"
+      ],
+      [
+        "template",
+        "return c.p",
+        "return c.p+1",
+        "session_0"
+      ],
+      [
+        "expr_parser",
+        "if tag>=12: return 6",
+        "if tag>=12: return 4",
+        "formula_0"
+      ],
+      [
+        "expr_parser",
+        "if p.tag==33: t[a+1]=1",
+        "if p.tag==33: t[a+1]=0",
+        "formula_2"
+      ],
+      [
+        "expr_parser",
+        "t[start]=6",
+        "t[start]=3",
+        "formula_3"
+      ],
+      [
+        "expr_parser",
+        "t[a+1]=as_u64(fmt)",
+        "t[a+1]=0",
+        "formula_4"
+      ],
+      [
+        "expr_parser",
+        "t[a+3]=as_u64(p.tag-10)",
+        "t[a+3]=0",
+        "formula_5"
+      ],
+      [
+        "expr_parser",
+        "5+t[a+1]",
+        "5",
+        "formula_6"
+      ],
+      [
+        "expr_parser",
+        "t[a+2]+=1",
+        "t[a+2]+=2",
+        "formula_7"
+      ],
+      [
+        "expr_parser",
+        "if d>=16: return 3",
+        "if d>=17: return 3",
+        "formula_13"
+      ],
+      [
+        "expr_parser",
+        "if e==6: t[0]=p.word",
+        "if e==6: return 5",
+        "formula_22"
+      ],
+      [
+        "expr_parser",
+        "t[p.n]=1",
+        "t[p.n]=0",
+        "formula_30"
+      ],
+      [
+        "expr_parser",
+        "if c==110: c=10",
+        "if c==110: c=11",
+        "formula_27"
+      ],
+      [
+        "jsonl",
+        "if start==s.len: return 9",
+        "if start==s.len: return 1",
+        "line_0"
+      ],
+      [
+        "jsonl",
+        "if size<0: return 1",
+        "if size<0: return 2",
+        "line_1"
+      ],
+      [
+        "jsonl",
+        "if t[1]!=7: return 2",
+        "if t[1]!=7: return 4",
+        "line_2"
+      ],
+      [
+        "jsonl",
+        "if at==0 or t[at+1]!=2: return 3",
+        "if at==0 or t[at+1]!=2: return 1",
+        "line_3"
+      ],
+      [
+        "jsonl",
+        "if op==255: return 4",
+        "if op==255: return 1",
+        "line_5"
+      ],
+      [
+        "jsonl",
+        "if rank<bad:",
+        "if rank>bad:",
+        "line_6"
+      ],
+      [
+        "jsonl",
+        "t[i+4]!=7",
+        "t[i+4]==7",
+        "line_7"
+      ],
+      [
+        "jsonl",
+        "if unknown==0 and",
+        "if unknown!=0 and",
+        "line_8"
+      ],
+      [
+        "jsonl",
+        "if done and op!=7:",
+        "if done and op==7:",
+        "line_14"
+      ],
+      [
+        "jsonl",
+        "counts[6]>=512",
+        "counts[6]>512",
+        "line_16"
+      ],
+      [
+        "jsonl",
+        "if value_tag==5: scalar[1]=value",
+        "if value_tag==5: scalar[1]=0",
+        "cell_0"
+      ],
+      [
+        "jsonl",
+        "if value_tag==1 and value!=0:",
+        "if value_tag==1 and value==0:",
+        "cell_3"
+      ],
+      [
+        "jsonl",
+        "if value_tag==2:",
+        "if value_tag==3:",
+        "cell_5"
+      ],
+      [
+        "example",
+        "hi*16+lo",
+        "hi*15+lo",
+        "query_9"
+      ],
+      [
+        "example",
+        "if cmp==0: replace=true",
+        "if cmp<0: replace=true",
+        "query_7"
+      ],
+      [
+        "example",
+        "if route<2:",
+        "if route<3:",
+        "query_2"
+      ],
+      [
+        "example",
+        "if host[j]==93: return j+1",
+        "if host[j]==93: return j",
+        "host_2"
+      ],
+      [
+        "manifest",
+        "b\"P:\"",
+        "b\"Q:\"",
+        "manifest_0"
+      ],
+      [
+        "manifest",
+        "sw_put(edit b: dst,edit c:,x: m[i],n: 8)",
+        "sw_put(edit b: dst,edit c:,x: m[i],n: 7)",
+        "manifest_0"
+      ],
+      [
+        "manifest",
+        "if kind<4:",
+        "if kind<3:",
+        "manifest_2"
+      ],
+      [
+        "manifest",
+        "if mode==1 and x>=97",
+        "if mode==0 and x>=97",
+        "manifest_1"
+      ],
+      [
+        "manifest",
+        "if k!=0:",
+        "if k>1:",
+        "manifest_1"
+      ],
+      [
+        "manifest",
+        "b\"; align?: \"",
+        "b\"; alig?: \"",
+        "manifest_3"
+      ],
+      [
+        "lower",
+        "sink: 0,text: row[4]",
+        "sink: 1,text: row[4]",
+        "tree_0"
+      ],
+      [
+        "lower",
+        "if d>32: return 1",
+        "if d>33: return 1",
+        "tree_7"
+      ],
+      [
+        "lower",
+        "d: row[3]): return 4",
+        "d: row[3]): return 2",
+        "tree_3"
+      ],
+      [
+        "lower",
+        "if rule==0x104: return 2",
+        "if rule==0x104: return 4",
+        "tree_4"
+      ],
+      [
+        "lower",
+        "t[at+3]=fallback",
+        "t[at+3]=65535",
+        "tree_2"
+      ],
+      [
+        "lower",
+        "t[at+2]=digest",
+        "t[at+2]=0",
+        "tree_1"
+      ],
+      [
+        "lower",
+        "t[1]=hash",
+        "t[1]=0",
+        "tree_0"
+      ],
+      [
+        "lower",
+        "t[0]=7",
+        "t[0]=3",
+        "tree_0"
+      ]
+    ],
+    "wasm": 423
+  },
+  "rung3": {
+    "dependents": 0,
+    "passed": 0,
+    "server_tests": 40,
+    "per_target": [
+      0,
+      8,
+      3,
+      6,
+      4,
+      7,
+      4,
+      1,
+      2,
+      2,
+      3,
+      0
+    ],
+    "adapter": "partial",
+    "command": "cargo test --offline --locked -p exact-sdui-server --no-fail-fast"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

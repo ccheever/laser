@@ -1,0 +1,58 @@
+// Names are ASCII. Exact comparison also rejects malformed UTF-8.
+const JA_NAMES: Slice[u8]=b"URL\x00URLSearchParams\x00TextEncoder\x00TextDecoder\x00structuredClone\x00queueMicrotask\x00AbortSignal\x00EventTarget\x00console\x00Intl\x00Date\x00performance\x00crypto\x00Buffer\x00fetch\x00Headers\x00Request\x00Response\x00ReadableStream\x00Blob\x00File\x00FormData\x00WebSocket\x00EventSource\x00setTimeout\x00clearTimeout\x00setInterval\x00clearInterval\x00process\x00eval\x00Function\x00XMLHttpRequest\x00indexedDB\x00caches\x00importScripts\x00"
+const JA_SCRUB: Slice[u8]=b"\x0e\x16\x17\x1f\x20\x21\x22\x1c"
+
+@export_abi
+pub fn ja_policy(row: u32) -> u64:
+	if row<10: return 0
+	if row<13: return 0x0000010101
+	if row==13: return 0x0202020202
+	if row==14 or row==22 or row==23: return 0x0304040304
+	if row<28: return 0x0004040004
+	return 0x0404040404
+
+@export_abi
+pub fn ja_access(policy: u64, mode: u32, actor: bool) -> u32:
+	var column=mode
+	if mode>3: return 4
+	if mode==3 and actor: column+=1
+	return as_u32((policy>>(column*8))&255)
+
+@export_abi
+pub fn ja_name(row: u32, scrub: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var index=row
+	if scrub:
+		if row>=JA_SCRUB.len: return 0
+		index=as_u32(JA_SCRUB[row])
+	var start: u32=0
+	for i in 0..<JA_NAMES.len:
+		if JA_NAMES[i]!=0: continue
+		if index==0:
+			let n=i-start
+			if n>dst.len: return 0
+			for j in 0..<n:
+				dst[j]=JA_NAMES[start+j]
+			return n
+		index-=1
+		start=i+1
+	return 0
+
+fn ja_equal(name: Slice[u8], start: u32) -> bool:
+	facets no_gc, fuel
+	for j in 0..<name.len:
+		if name[j]!=JA_NAMES[start+j]: return false
+	return true
+
+@export_abi
+pub fn ja_global_access(name: Slice[u8], mode: u32, actor: bool) -> u32:
+	facets no_gc, fuel
+	var row: u32=0
+	var start: u32=0
+	for i in 0..<JA_NAMES.len:
+		if JA_NAMES[i]!=0: continue
+		if i-start==name.len:
+			if ja_equal(name:, start:): return ja_access(policy: ja_policy(row), mode:, actor:)
+		row+=1
+		start=i+1
+	return 4

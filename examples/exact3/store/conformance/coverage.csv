@@ -1,18 +1,18 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/conformance/src/generate.rs,165,src,partial,2,generate.lsrk,SplitMix draws only
-store/conformance/src/lib.rs,449,src,untouched,0,,Pending
-store/conformance/src/tests.rs,402,test,untouched,0,,Pending
-store/conformance/tests/answers.rs,63,test,untouched,0,,Pending
-store/conformance/tests/file_host/mod.rs,188,test,untouched,0,,Pending
-store/conformance/tests/file_host/numbered.rs,9,test,untouched,0,,Pending
-store/conformance/tests/file_host/store_kind.rs,417,test,untouched,0,,Pending
-store/conformance/tests/file_host/store_kind/creation_native.rs,117,test,untouched,0,,Pending
-store/conformance/tests/file_host/store_kind/creation_numbered.rs,74,test,untouched,0,,Pending
-store/conformance/tests/file_host/store_kind/creation_sqlite.rs,105,test,untouched,0,,Pending
-store/conformance/tests/file_host/store_kind/cut_image.rs,59,test,untouched,0,,Pending
-store/conformance/tests/file_host/store_kind/race.rs,138,test,untouched,0,,Pending
-store/conformance/tests/named/mod.rs,173,test,untouched,0,,Pending
-store/conformance/tests/next/checks.rs,159,test,untouched,0,,Pending
-store/conformance/tests/next/race.rs,195,test,untouched,0,,Pending
-store/conformance/tests/sqlite.rs,173,test,untouched,0,,Pending
-store/conformance/tests/sqlite/side_values.rs,129,test,untouched,0,,Pending
+store/conformance/src/generate.rs,165,src,complete,3,generate.lsrk,All steps and the full key and value stream
+store/conformance/src/lib.rs,449,src,partial,3,drive.lsrk reference.lsrk,Schedule counters / script phases / handovers / model / diagnostics. Rust retains generic calls and comparison.
+store/conformance/src/tests.rs,402,test,replayed,3,drive.lsrk reference.lsrk generate.lsrk,Own suite plus memory_fixture and defect traces
+store/conformance/tests/answers.rs,63,test,replayed,3,reference.lsrk oracle/memory.lsrk ../sqlite/native.lsrk,Memory fixture and SQLite driver / driver_hourly
+store/conformance/tests/file_host/mod.rs,188,test,replayed,3,drive.lsrk reference.lsrk generate.lsrk ../sqlite/native.lsrk,Full file-host suite plus SQLite schedules / dependent / race
+store/conformance/tests/file_host/numbered.rs,9,test,replayed,3,drive.lsrk reference.lsrk generate.lsrk ../sqlite/native.lsrk,Full file-host suite plus SQLite schedules / dependent / race
+store/conformance/tests/file_host/store_kind.rs,417,test,replayed,3,../sqlite/kind.lsrk ../sqlite/native.lsrk,SQLite integration: dependent / cuts / race / own. Non-SQLite controls stay Rust.
+store/conformance/tests/file_host/store_kind/creation_native.rs,117,test,replayed,3,../sqlite/kind.lsrk ../sqlite/native.lsrk,SQLite integration: dependent / cuts / race / own. Non-SQLite controls stay Rust.
+store/conformance/tests/file_host/store_kind/creation_numbered.rs,74,test,replayed,3,../sqlite/kind.lsrk ../sqlite/native.lsrk,SQLite integration: dependent / cuts / race / own. Non-SQLite controls stay Rust.
+store/conformance/tests/file_host/store_kind/creation_sqlite.rs,105,test,replayed,3,../sqlite/kind.lsrk ../sqlite/native.lsrk,SQLite integration: dependent / cuts / race / own. Non-SQLite controls stay Rust.
+store/conformance/tests/file_host/store_kind/cut_image.rs,59,test,replayed,3,../sqlite/kind.lsrk ../sqlite/native.lsrk,SQLite integration: dependent / cuts / race / own. Non-SQLite controls stay Rust.
+store/conformance/tests/file_host/store_kind/race.rs,138,test,replayed,3,../sqlite/kind.lsrk ../sqlite/native.lsrk,SQLite integration: dependent / cuts / race / own. Non-SQLite controls stay Rust.
+store/conformance/tests/named/mod.rs,173,test,replayed,3,reference.lsrk oracle/memory.lsrk ../sqlite/native.lsrk,Memory fixture and SQLite driver / driver_hourly
+store/conformance/tests/next/checks.rs,159,test,replayed,3,reference.lsrk oracle/memory.lsrk ../sqlite/native.lsrk,Memory fixture and SQLite driver / driver_hourly
+store/conformance/tests/next/race.rs,195,test,replayed,3,../sqlite/native.lsrk,SQLite driver_hourly thread and process races plus split controls
+store/conformance/tests/sqlite.rs,173,test,replayed,3,generate.lsrk ../sqlite/native.lsrk,Own and hourly suites plus SQLite driver / driver_hourly
+store/conformance/tests/sqlite/side_values.rs,129,test,replayed,3,generate.lsrk ../sqlite/native.lsrk,Own and hourly suites plus SQLite driver / driver_hourly

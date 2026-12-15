@@ -1,0 +1,360 @@
+include!("fixture.inc");
+use contract_validate::{validate_plan_with_mode, PlanValidationReport};
+include!("project.inc");
+fn word(d: &mut Vec<u8>, n: usize) {
+    d.extend((n as u32).to_le_bytes());
+}
+fn text(d: &mut Vec<u8>, s: &str) {
+    word(d, s.len());
+    d.extend(s.as_bytes());
+}
+fn record(t: Vec<u8>, d: Vec<u8>) {
+    for b in t {
+        print!("{b:02x}");
+    }
+    print!(" ");
+    for b in d {
+        print!("{b:02x}");
+    }
+    println!();
+}
+fn vector(
+    f: &contract_syntax::File,
+    e: &contract_syntax::Expanded,
+    p: &Plan,
+    mode: bool,
+) -> PlanValidationReport {
+    let r = validate_plan_with_mode(f, e, p, mode);
+    let mut d = vec![];
+    for v in &r.verdicts {
+        match v {
+            BodyVerdict::Validated {
+                body,
+                instructions,
+                dag_nodes,
+            } => {
+                word(&mut d, 0);
+                text(&mut d, body);
+                word(&mut d, *instructions);
+                word(&mut d, *dag_nodes);
+            }
+            BodyVerdict::Mismatch { body, detail } => {
+                word(&mut d, 1);
+                text(&mut d, body);
+                text(&mut d, detail);
+            }
+            BodyVerdict::Unknown { body, reason } => {
+                word(&mut d, 2);
+                text(&mut d, body);
+                text(&mut d, reason);
+            }
+        }
+    }
+    record(plan_input(e, p, mode), d);
+    r
+}
+fn main() {
+    dag_vectors(true);
+    dag_vectors(false);
+    let (f, mut e, mut p) = read_only_plan_with_injected_store();
+    let mut r = vector(&f, &e, &p, true);
+    assert_eq!(r, validate_plan(&f, &e, &p));
+    vector(&f, &e, &p, false);
+    r.verdicts.push(BodyVerdict::Unknown {
+        body: "u".into(),
+        reason: "reason".into(),
+    });
+    r.verdicts.push(BodyVerdict::Validated {
+        body: "v".into(),
+        instructions: 0,
+        dag_nodes: 0,
+    });
+    for (op, issues) in [
+        (1, r.require_all_validated().unwrap_err()),
+        (2, r.mismatches()),
+    ] {
+        let mut d = vec![];
+        for s in issues {
+            text(&mut d, &s);
+        }
+        record(report_input(&r, op), d);
+    }
+    let mut clean = vec![6, 0, 0, 0, 0, 0];
+    clean.extend(1f64.to_le_bytes());
+    clean.extend([15, 40]);
+    let mut cases = vec![
+        clean.clone(),
+        vec![],
+        vec![40],
+        vec![0, 0],
+        vec![1, 1],
+        vec![2, 1, 0, 0, 0],
+        vec![6, 0, 0, 0, 0, 37, 38, 0, 0, 39, 36, 40],
+        vec![0xff],
+        vec![48],
+        vec![33, 255],
+        vec![36],
+        vec![38, 0, 0],
+        vec![39],
+        vec![29, 0, 0, 0, 0],
+        vec![29, 1, 0, 0, 0],
+        vec![29, 5, 0, 0, 0, 40],
+        vec![1, 1, 30, 0, 0, 0, 0],
+        vec![1, 1, 30, 3, 0, 0, 0],
+        vec![1, 1, 30, 8, 0, 0, 0, 4, 40],
+        vec![1, 1, 30, 12, 0, 0, 0, 29, 1, 0, 0, 0, 40],
+        vec![1, 1, 30, 12, 0, 0, 0, 29, 0, 0, 0, 0, 40],
+        vec![1, 1, 30, 13, 0, 0, 0, 4, 29, 14, 0, 0, 0, 4, 40],
+        vec![35, 1, 0, 0, 0, 0, 0],
+        vec![41, 2, 0, 0, 0, 1, 0, 0, 0, 0, 0],
+        vec![42, 1, 0, 0, 0],
+        vec![4, 5, 12, 1, 0],
+        vec![13, 0, 0, 0, 0],
+        vec![14, 0, 0, 0, 0],
+        vec![4, 33, 4],
+        vec![4, 4, 28],
+        vec![4, 27],
+        vec![9, 1, 0],
+    ];
+    for opcode in [10, 11, 31, 32, 43, 60, 61] {
+        cases.push(vec![opcode]);
+    }
+    for size in 0..10 {
+        let mut bytes = vec![41];
+        bytes.resize(size + 1, 0);
+        cases.push(bytes);
+    }
+    let mut seed = 0x94a7u32;
+    for _ in 0..12 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let mut b = clean.clone();
+        b[6..10].copy_from_slice(&seed.to_le_bytes());
+        cases.push(b);
+    }
+    for bytes in cases {
+        p.code.to_mut().clear();
+        p.code.to_mut().extend_from_slice(&bytes);
+        p.derives[0].body.len = bytes.len() as u32;
+        p.actions[0].body.len = bytes.len() as u32;
+        vector(&f, &e, &p, true);
+    }
+    for (expr, body) in [
+        (
+            "!false && true || false",
+            "if count > 0\n      count = count - 1",
+        ),
+        (
+            "count > 0 ? 1 : 0",
+            "let temp = count + 1\n    count = temp",
+        ),
+        ("[count, 1]", "count = 0"),
+        ("[count].length", "missing = 2"),
+        ("unbound", "refresh absent"),
+        ("foo(count)", "noopCmd(count)"),
+        ("`prefix ${count} suffix`", "let _x = count"),
+        ("count.x", "let _x = 0"),
+    ] {
+        let src=format!("component App\n  state count = 0\n  derive doubled = {expr}\n  action noop\n    {body}\n  view\n    text \"hello\"\n");
+        let ff = contract_syntax::parse(&src).unwrap();
+        let ee = contract_syntax::expand(&ff).unwrap();
+        vector(&ff, &ee, &p, true);
+    }
+    let span = e.root.actions[0].span;
+    for stmt in [
+        Stmt::Send {
+            target: "missing".into(),
+            source: "startActivity".into(),
+            args: vec![],
+            span,
+        },
+        Stmt::Send {
+            target: "missing".into(),
+            source: "fetch".into(),
+            args: vec![],
+            span,
+        },
+        Stmt::More {
+            target: "more".into(),
+            span,
+        },
+        Stmt::Retry {
+            target: "again".into(),
+            span,
+        },
+        Stmt::Match {
+            subject: Expr::None(span),
+            some: ("s".into(), vec![]),
+            none: vec![],
+            span,
+        },
+    ] {
+        e.root.actions[0].body = vec![stmt];
+        vector(&f, &e, &p, true);
+    }
+    e.root.actions.clear();
+    e.root.derives.clear();
+    vector(&f, &e, &p, true);
+}
+
+use contract_validate::dag;
+fn dag_vectors(sharing: bool) {
+    use dag::{BodyObs, DagArena, DagNode::*, EffectObs, NodeId};
+    let mut arena = DagArena::new(sharing);
+    let mut t = Tape::new(3);
+    t.cells[65] = sharing as u32;
+    let mut cmds = vec![];
+    let mut d = vec![];
+    let mut published = 0;
+    let mut emit = |a: &DagArena, count: usize, d: &mut Vec<u8>| {
+        word(d, a.created);
+        word(d, count - published);
+        for i in published..count {
+            let v = a.node(NodeId(i));
+            let mut u = Tape::new(0);
+            let r = u.dag_node(v) as usize;
+            word(d, u.cells[r] as usize);
+            if let Str(s) = v {
+                text(d, s);
+            } else {
+                word(d, u.cells[r + 1] as usize);
+            }
+            word(d, u.cells[r + 2] as usize);
+            let xs = u.cells[r + 3] as usize;
+            let n = u.cells[xs] as usize;
+            word(d, n);
+            for j in 0..n {
+                word(d, u.cells[xs + 1 + j] as usize);
+            }
+        }
+        published = count;
+    };
+    let mut count = 0;
+    for v in [
+        Slot(2),
+        Bool(true),
+        Bool(false),
+        Bool(false),
+        Str("s\n🌍".into()),
+        Number(0xffffffffffffffff),
+        Param(4),
+        Resource(1),
+        None,
+        Unit,
+        Derive(0),
+        List(vec![NodeId(0)]),
+        Record(8, vec![NodeId(0)]),
+        StdlibCall(1, vec![]),
+        Unary(1, NodeId(1)),
+        Some(NodeId(0)),
+        Concat(NodeId(0), NodeId(1)),
+        Field(NodeId(0), 4),
+    ] {
+        let a = t.dag_node(&v);
+        cmds.push(t.row(&[0, a, 0, 0]));
+        let id = arena.mk(v);
+        word(&mut d, id.0);
+        count = count.max(id.0 + 1);
+        emit(&arena, count, &mut d);
+    }
+    if sharing {
+        let future = NodeId(count + 1);
+        for v in [Some(future), Slot(919), Some(future)] {
+            let a = t.dag_node(&v);
+            cmds.push(t.row(&[0, a, 0, 0]));
+            let id = arena.mk(v);
+            word(&mut d, id.0);
+            count = count.max(id.0 + 1);
+            emit(&arena, count, &mut d);
+        }
+    }
+    for cmd in [
+        [1, 0, 2, 2],
+        [1, 1, 1, 2],
+        [1, 2, 1, 2],
+        [1, 0, 1, 2],
+        [3, 0, 0, 0],
+        [3, 1, 0, 0],
+        [2, 0, 0, 0],
+        [2, 1, 0, 0],
+        [2, 0, 1, 0],
+        [2, 0, 2, 0],
+    ] {
+        cmds.push(t.row(&cmd));
+        let [k, x, y, z] = cmd;
+        let (x, y, z) = (NodeId(x as usize), NodeId(y as usize), NodeId(z as usize));
+        let id = match k {
+            1 => arena.mk_ternary(x, y, z),
+            2 => arena.mk_and(x, y),
+            _ => arena.mk_not(x),
+        };
+        if !sharing && k == 2 {
+            count += 1;
+        }
+        word(&mut d, id.0);
+        count = count.max(id.0 + 1);
+        emit(&arena, count, &mut d);
+    }
+    let base = std::collections::BTreeMap::from([(1, NodeId(0))]);
+    let yes = std::collections::BTreeMap::from([(1, NodeId(1)), (2, NodeId(2))]);
+    let no = std::collections::BTreeMap::from([(1, NodeId(2))]);
+    let cmd = [5, 0, t.writes(&base), t.writes(&yes), t.writes(&no)];
+    cmds.push(t.row(&cmd));
+    for (key, id) in arena.merge_writes(NodeId(0), &base, &yes, &no) {
+        word(&mut d, 1);
+        word(&mut d, key as usize);
+        word(&mut d, id.0);
+        count = count.max(id.0 + 1);
+    }
+    word(&mut d, 0);
+    emit(&arena, count, &mut d);
+    let left = BodyObs {
+        return_val: NodeId(0),
+        writes: base.clone(),
+        effects: vec![],
+        write_allowlist_ok: true,
+        instructions: 0,
+        dag_nodes: 0,
+    };
+    for k in 0..6 {
+        let mut right = left.clone();
+        let mut declared = std::collections::BTreeSet::from([1]);
+        match k {
+            0 => right.write_allowlist_ok = false,
+            1 => right.return_val = NodeId(1),
+            2 => right.writes = yes.clone(),
+            3 => declared.clear(),
+            4 => right
+                .effects
+                .push((NodeId(1), EffectObs::Command("say".into(), vec![NodeId(1)]))),
+            _ => (),
+        }
+        let cmd = [
+            6,
+            t.obs(&left),
+            t.obs(&right),
+            t.list(declared.iter().copied()),
+        ];
+        cmds.push(t.row(&cmd));
+        text(
+            &mut d,
+            &arena
+                .structurally_equal(&left, &right, &declared)
+                .err()
+                .unwrap_or_default(),
+        );
+        emit(&arena, count, &mut d);
+    }
+    // Double the unshared subtree until both weight caps take effect.
+    let mut previous = NodeId(0);
+    for _ in 0..32 {
+        let v = Binary(2, previous, previous);
+        let a = t.dag_node(&v);
+        cmds.push(t.row(&[0, a, 0, 0]));
+        previous = arena.mk(v);
+        word(&mut d, previous.0);
+        count = count.max(previous.0 + 1);
+        emit(&arena, count, &mut d);
+    }
+    t.cells[66] = t.list(cmds);
+    record(t.finish(), d);
+}

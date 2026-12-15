@@ -1,0 +1,110 @@
+# Layout API group integration
+
+## All groups
+
+The source of truth for assignments is GROUPS.tsv. Use the existing
+La records and tags. Read PLAN.md before joining. The launcher combines
+pages with core, space with lists and the example fixtures with txn.
+The core writer supplies Budget and LeafMetrics functions. Keep the
+remaining job.rs and leaf.rs behavior with their assigned writers.
+
+The root check reads an optional SOURCES file in each group. List
+production K paths relative to that group, one per line, in link order.
+Omit shared.lsrk, core and the vendored unit. Without SOURCES, the lead
+uses sorted production .lsrk paths, excluding oracle, fixtures, tests,
+vendor, test files and bench.lsrk. Keep harness-only code under oracle/.
+The lead runs each landed check.sh from the group's own directory.
+Your coverage.csv only needs the rows you own. The coordinator reads
+it directly. Include no machine-specific build paths in scripts.
+
+Request shared changes under `## For the lead` in your own NOTES.md.
+Identify the record, proposed layout and Rust source. The first merge
+at c1d03708 had no group requests. Native imports passed for 33 of 134
+shared records. Record arguments and results and Wasm still require
+the fixed join. Keep each shared type defined once.
+
+## Core storage
+
+The three appended shared records preserve all existing layouts and names.
+LaPageKey(lo, hi) holds a 128-bit slot. The four named slot constructors
+take u32, FragmentId, LaNodeKey and LaSceneKey respectively. A custom key
+supplies both halves. LaDefaultHasher(state) supports streaming byte writes.
+LaNodeMarks(entries, count) starts with la_node_marks_default(). A caller
+lends Slice[u64] words. Grow in multiples of 768 words and preserve the
+previous bytes on retry. la_node_marks_insert returns LA_MARK_DUPLICATE,
+LA_MARK_INSERTED, LA_MARK_GROW or LA_MARK_LIMIT. Do not retain node offsets
+across a mutation. la_node_marks_clear resets the table. On a nonzero
+la_node_marks_reclaim result transfer the old storage to the retirement
+queue for that many logical chunks, otherwise reuse the loan.
+
+## Merge at 4c2a6677
+
+No group requests or checks have landed yet. The combined build passed on
+both targets. The current 137-record probe accepted 36 native declarations.
+Core's page directory is available for testing. Start la_pages_default on
+a zeroed u64 index loan of at least LA_PG_HEADER words. Supply a separate
+u64 pool. An insert returns the old value or LA_PAGE_MORE_INDEX or
+LA_PAGE_MORE_SLOTS ORed with the minimum word count. Grow that loan and
+retry. LA_PAGE_LIMIT is terminal. A present result has LA_PAGE_SOME set
+and the low u32 is the caller's payload handle. Initialize both fields of
+LaIndexPair to zero for la_pages_iter and discard the cursor before edits.
+
+For payload retirement call la_pages_retire with four reply words. Hand
+the dense and sparse counts to the arena in order. With reply[2] zero
+there is no further work. Mode 1 supplies reply[3] plain pages. Mode 2
+queues owned slots. In both cases call la_pages_release with that mode.
+Zero completes a hold, 1 consumes a plain page or hole, and LA_PAGE_SOME
+with a payload handle asks the caller to drop the value. The index is
+consumed and unavailable to readers after handing it to the queue.
+
+Core will supply base_map64 and base_map_bytes from base snapshot 002.
+Use the vendored copy in the root. Avoid duplicating it in the joined
+sources. Local group checks may include it from ../vendor/base/table.lsrk.
+
+## Merge at a4758abd
+
+The first five manifests landed. Lengths, text, lists, tree and graph
+join after core on native64 and wasm32. The join resolved 726 names
+and Lean approved 875 of 1,453 sites at each width. Group checks run
+from scratch copies so the lead writes no group files.
+
+### lengths
+
+Accepted the seven-word synchronous expression loan and TRBL side bits.
+Preserve the LaCalcTable descriptor. No shared change needed.
+
+### text
+
+Keep the session scope for paragraph IDs and pass the non-recycled u64
+arena identity on each line lookup. No shared change needed.
+
+### graph
+
+Use the current manifest order and the existing shared records. No shared
+change requested. Lists and tree had no pending requests in this merge.
+
+## Core maps and empty tables
+
+Use `la_table_drain` after taking the last value out of a generic page
+table. A present result gives the pool size to keep and authorizes release
+of the spare and value loans. Keep the index, including its original dense
+base and end. A zero result keeps the loans. Payloads already transferred
+to an arena for retirement must use the release cursor instead.
+
+The bucket and metadata buffers of `core/map.lsrk` start empty. The caller
+owns generic keys and values by one-based token. Pass the hash to
+`la_map_probe` with id zero. On LA_MAP_COMPARE, check the candidate key
+and repeat with that id and equality bit. Do not edit between probes.
+LA_MAP_FOUND gives an existing token. Use it for reads, in-place value
+replacement, or la_map_remove. Zero means absent. Call la_map_publish
+only after a miss and only when a new value can be supplied. A set is
+the same protocol with a unit payload. Always resolve equal hashes by
+comparing keys.
+
+LA_MAP_GROW returns a token capacity in the low word. Preserve and
+zero-extend metadata to three times (capacity + 1) words. Call
+la_map_rebuild with that metadata and a fresh zeroed bucket array of
+four times capacity words. Release the old buckets after success and
+retry publication. LA_MAP_BAD rejects a malformed request or size limit.
+Use la_map_next with previous token zero to begin enumeration. Stop on
+zero and discard the cursor before editing. The order follows tokens.

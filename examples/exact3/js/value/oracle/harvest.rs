@@ -11,7 +11,7 @@ use std::io::{BufWriter, Write};
 use std::sync::Mutex;
 use std::sync::OnceLock;
 
-include!(concat!(env!("LANE_ROOT"), "/scratch/fixtures.rs"));
+include!(concat!(env!("JV_OUT"), "/fixtures.rs"));
 
 static VECTORS: OnceLock<Mutex<BufWriter<File>>> = OnceLock::new();
 
@@ -119,30 +119,16 @@ fn shape(s: &Shape) -> Vec<u8> {
     b
 }
 fn dag(p: &Plan, root: TypesId) {
-    let mut b = vec![];
-    for ty in &p.types {
-        match ty.kind {
-            TypeKind::Unit => b.push(0),
-            TypeKind::Bool => b.push(1),
-            TypeKind::Number => b.push(2),
-            TypeKind::String => b.push(3),
-            TypeKind::Option | TypeKind::List => {
-                b.push(if ty.kind == TypeKind::Option { 8 } else { 4 });
-                put(&mut b, ty.elem.unwrap().0 as usize);
-            }
-            TypeKind::Record => {
-                b.push(5);
-                put(&mut b, ty.fields.len as usize);
-                for f in ty.fields.iter() {
-                    let field = p.field(f);
-                    put(&mut b, field.ty.0 as usize);
-                    blob(&mut b, p.str(field.name).as_bytes());
-                }
-            }
-        }
-    }
+    let b = plan::table(p);
     let mut memo = js::PlanShapes::new(p);
     let r = memo.shape(root);
+    for i in 0..p.types.len() {
+        if let (Ok(a), Ok(b)) = (&r, Shape::from_plan(p, TypesId(i as u32))) {
+            let mut q = root.0.to_le_bytes().to_vec();
+            put(&mut q, i);
+            save(18, &plan::table(p), &q, &[u8::from(a == &b)]);
+        }
+    }
     save(
         10,
         &b,
@@ -322,6 +308,186 @@ fn open<'a>(bytes: &'a [u8], l: &'a SlabLayout) -> Result<SlabView<'a>, String> 
     Ok(v)
 }
 
+mod plan;
+fn projects() {
+    use exact_plan::builder::PlanBuilder;
+    use js::declared::Error;
+    case("declared-projection");
+    for mode in ["graphql", "json"] {
+        let mut builder = PlanBuilder::new(0, 0);
+        let num = builder.primitive(TypeKind::Number);
+        let flag = builder.primitive(TypeKind::Bool);
+        let opt = builder.option(flag);
+        let tags = builder.string_enum(&["ok".to_string(), "new".to_string()]);
+        let list = builder.list_with_maximum(tags, std::num::NonZeroU32::new(2));
+        let ty = builder.record("Sample", &[("n", num), ("tags", list), ("flag", opt)]);
+        let source = builder.source("demo", &[], ty);
+        builder.fetch(
+            source,
+            "GET",
+            "https://example.org",
+            "https://example.org",
+            &[],
+            &[],
+            mode,
+            "",
+            "/result/0",
+        );
+        let p = builder.plan();
+        let row = &p.fetches[0];
+        dag(p, TypesId(p.types.len() as u32));
+        let mut bad = p.clone();
+        bad.types[list.0 as usize].elem = Some(list);
+        dag(&bad, list);
+        bad.types[list.0 as usize].elem = None;
+        dag(&bad, list);
+        let mut missing = p.clone();
+        missing.types[ty.0 as usize].fields.start = u32::MAX;
+        dag(&missing, ty);
+        let mut name = p.clone();
+        name.fields[p.type_(ty).fields.start as usize].name.0 = u32::MAX;
+        dag(&name, ty);
+        let missing_ty = TypesId(123456);
+        let body = br#"{"result":[{}]}"#;
+        let Err(Error::Unavailable(message)) = js::declared::project(p, row, missing_ty, body)
+        else {
+            panic!("expected missing row diagnostic")
+        };
+        let mut want = vec![3];
+        want.extend(message.bytes());
+        save(17, &plan::source(p, row, missing_ty), body, &want);
+        for s in [
+            r#"{"result":[{"n":1.25,"tags":["ok"],"extra":false}]}"#,
+            r#"{"result":[{"n":53502.14512882624,"tags":[]}]}"#,
+            r#"{"result":[{"n":1.7976931348623158e308,"tags":[]}]}"#,
+            r#"{"result":[{"n":2,"tags":["unknown"]}]}"#,
+            r#"{"result":[{"n":2,"tags":["\u0000\b\f\u001b\u007f\u00a0\u2028\u0301🚀"]}]}"#,
+            r#"{"result":[{"n":2,"tags":["012345678901234567890123456789012345678🚀cut"]}]}"#,
+            r#"{"result":[{"n":2,"tags":["ok","new","ok"]}]}"#,
+            r#"{"result":[{"n":"no"}]}"#,
+            r#"{"errors":[{"message":"denied","extensions":{"code":"bad"}}]}"#,
+            r#"{"errors":[{}]}"#,
+            r#"{"result":[]}"#,
+            "[1,]",
+        ] {
+            let mut w = vec![];
+            match js::declared::project(p, row, ty, s.as_bytes()) {
+                Ok(v) => {
+                    w.push(0);
+                    w.extend(v.to_bytes());
+                }
+                Err(Error::Shape(m)) => {
+                    w.push(1);
+                    w.extend(m.as_bytes());
+                }
+                Err(Error::Data(m, c)) => {
+                    w.push(2);
+                    blob(&mut w, c.as_bytes());
+                    w.extend(m.as_bytes());
+                }
+                Err(Error::Unavailable(m)) => {
+                    w.push(3);
+                    w.extend(m.as_bytes());
+                }
+            }
+            save(17, &plan::source(p, row, ty), s.as_bytes(), &w);
+        }
+    }
+}
+
+fn limits() {
+    use ColumnKind::*;
+    case("limits");
+    let _ = encode(&Value::Unit, &Shape::Bool);
+    let _ = encode(
+        &Value::record(vec![]),
+        &Shape::record(vec![("a".into(), Shape::String)]),
+    );
+    let _ = encode(&Value::Option(None), &Shape::option(Shape::Bool));
+    let _ = encode(
+        &Value::Option(Some(std::rc::Rc::new(Value::Bool(false)))),
+        &Shape::option(Shape::Bool),
+    );
+    let _ = compile(&Shape::Bool);
+    for n in [0, 1, 63, 64, 65] {
+        let _ = layout(
+            None,
+            (0..n).map(|i| (format!("k{i}"), Bool, i == 63)).collect(),
+        );
+    }
+    for kind in [F64, I64, U32, Bool, String, Unit] {
+        let l = layout(None, vec![("x".into(), kind, false)]).unwrap();
+        for v in [
+            Value::Bool(true),
+            Value::str("a"),
+            Value::Number(f64::INFINITY),
+            Value::Number(-1.),
+            Value::Number(0.5),
+            Value::Number(4294967295.),
+            Value::Number(4294967296.),
+            Value::Number(-9007199254740991.),
+            Value::Number(-9007199254740992.),
+            Value::Number(9007199254740991.),
+            Value::Number(9007199254740992.),
+        ] {
+            let _ = encode_rows(&[Value::record(vec![v])], &l, crate::Unit::Utf8Bytes);
+        }
+        let l = layout(None, vec![("x".into(), kind, true)]).unwrap();
+        let _ = encode_rows(
+            &[Value::record(vec![Value::Unit])],
+            &l,
+            crate::Unit::Utf8Bytes,
+        );
+    }
+    let l = layout(None, vec![("text".into(), String, false)]).unwrap();
+    let rows = vec![Value::record(vec![Value::str("a🍂")])];
+    let _ = encode_rows_with_meta(&rows, Some(&[]), 0, &l, crate::Unit::Utf8Bytes);
+    for u in [crate::Unit::Utf8Bytes, crate::Unit::Utf16CodeUnits] {
+        let bytes = encode_rows(&rows, &l, u).unwrap();
+        for (at, x) in [
+            (4, 0u32),
+            (32, 1),
+            (32, 8),
+            (36, 63),
+            (36, 65),
+            (40, 87),
+            (44, 89),
+            (48, u32::MAX),
+            (52, 1),
+            (56, 64),
+            (88, 2),
+            (88, u32::MAX),
+            (92, 2),
+            (92, 4),
+            (92, u32::MAX),
+        ] {
+            let mut b = bytes.clone();
+            b[at..at + 4].copy_from_slice(&x.to_le_bytes());
+            let _ = open(&b, &l);
+        }
+    }
+    let mut builder = exact_plan::builder::PlanBuilder::new(0, 0);
+    let mut root = builder.primitive(TypeKind::Bool);
+    for _ in 0..64 {
+        root = builder.option(root);
+    }
+    dag(builder.plan(), root);
+    let outer = builder.option(root);
+    dag(builder.plan(), outer);
+    let mut memo = js::PlanShapes::new(builder.plan());
+    assert!(memo.shape(root).is_ok());
+    assert!(memo.shape(outer).is_err());
+    assert_eq!(memo.constructions(), 65);
+}
+
+// Preserve each byte-distinct generated row for a bounded replay.
+static ROWS: Mutex<std::collections::BTreeSet<String>> =
+    Mutex::new(std::collections::BTreeSet::new());
+fn remember(body: &[String]) -> String {
+    ROWS.lock().unwrap().extend(body.iter().cloned());
+    body.join(",")
+}
+
 fn main() {
     VECTORS
         .set(Mutex::new(BufWriter::new(
@@ -419,9 +585,29 @@ fn main() {
         let body=(0..20).map(|i|format!(r#"{{"id":"r{i} a row long enough to be kept, well past the 64 bytes","n":{}}}"#, i+n)).collect::<Vec<_>>().join(",");
         let _ = reuse(&format!(r#"{{"tag":0,"value":[{body}]}}"#), &sh, &cache).unwrap();
     }
+    case("cache-boundaries");
+    let cache = fresh();
+    let row = format!(r#"{{"id":"{}","n":-0}}"#, "x".repeat(64));
+    let a = format!(r#"{{"value":[{row}]}}"#);
+    let dup = format!(r#"{{"value":[{row}],"value":[]}}"#);
+    for x in [&a[..], &a, &dup, "{}", &a, "{", &a, &a] {
+        let _ = reuse(x, &sh, &cache);
+    }
+    limits();
+    projects();
     json::run();
     decode::run();
     rows::run();
+    case("window-elements");
+    let Shape::Record(fields) = rows::window() else {
+        unreachable!()
+    };
+    let Shape::List(ty) = &fields[0].1 else {
+        unreachable!()
+    };
+    for s in ROWS.lock().unwrap().iter() {
+        decode(s, ty).unwrap();
+    }
     slab::run();
     VECTORS.get().unwrap().lock().unwrap().flush().unwrap();
 }

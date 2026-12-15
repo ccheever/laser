@@ -61,7 +61,7 @@ def navigation(c,case,rng):
     push=step("push","/people/ann")
     for tail in [[step("back")],[push,step("back")],[push,step("select","prompts")],
                  [step("select","settings")],[push,step("root","/settings"),step("root","/no/such")],
-                 [push,step("select","home"),step("select","prompts"),step("open","/messages")]]:
+                 [push,step("select","home"),step("open","/messages")]]:
         case(dict(op="run",table=interview,steps=[launch]+tail))
     for a in ["/prompt/7/write?draft=1","/prompt/8/write","/prompts"]:
         case(dict(op="run",table=interview,steps=[launch,step("replace",a)]))

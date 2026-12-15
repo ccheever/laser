@@ -1,0 +1,121 @@
+"""Replay fresh answers in K, then run long cases through emitted bindings."""
+from pathlib import Path
+import os, json, subprocess, hashlib
+
+src = Path(os.environ["CORE"])
+group = src/"storage"
+laser = os.environ["LASER"]
+cases = [
+    ("shared", "pool", "full_pool"),
+    ("retention", "retention", "retention"),
+    ("directory", "short_directory", "directory"),
+    ("ordered", "short_ordered", "ordered"),
+    ("cost", "cost", "full_cost"),
+    ("wire", "wire", "wire"),
+    ("index", "index", "index"),
+    ("table", "table", "full_table"),
+]
+seeds = [
+    ("shared", "slot>=CORE_SLOT_LIMIT", "slot>=128"),
+    ("shared", "pool.free=h.slot", "pool.free=CORE_NO_SLOT"),
+    ("shared", "pool.reclaims+=1", "pool.reclaims+=2"),
+    ("retention", "pool.live==0 and", "pool.live!=0 and"),
+    ("retention", "*24>65536", "*24>65544"),
+    ("directory", "node.refs+=1", "node.refs+=2"),
+    ("directory", "nodes[owned-1]=leaf", "nodes[owned-1]=node"),
+    ("directory", "16+(15-i)", "16+i"),
+    ("directory", "walk.released%16==0", "walk.released%15==0"),
+    ("ordered", "node.key>=start", "node.key>start"),
+    ("ordered", "l>r+1", "l>r+2"),
+    ("ordered", "tree.len-=1", "tree.len-=0"),
+    ("cost", "node.key)!=id: count+=1", "node.key)!=id: count+=2"),
+    ("wire", "f.id<=last", "f.id<last"),
+    ("wire", "size>f.max_len", "size>=f.max_len"),
+    ("wire", "f.offset%4==0", "f.offset%1==0"),
+    ("wire", "bytes[at]>1", "bytes[at]>2"),
+    ("wire", "if tag==5 and base_validate(bytes.", "if tag==0 and base_validate(bytes."),
+    ("wire", "bytes[start+end]!=0", "bytes[start+end]>255"),
+    ("wire", "dst[p+2]=as_u8(tag)", "dst[p+2]=0"),
+    ("wire", "codec.fields_decoded+=as_u64(n)", "codec.fields_decoded+=0"),
+    ("index", "index.work+=1+as_u64", "index.work+=2+as_u64"),
+    ("index", "key:)!=0: return CORE_MALFORMED_RECORD", "key:)!=0: return CORE_ALLOCATION_REFUSED"),
+    ("index", "keys.at(entry.offset+i)!=key[i]", "false"),
+    ("index", "entry.refs+=1", "entry.refs+=2"),
+    ("table", "rows[offset+i]=bytes[i]\n\treturn 0\n\nfn core_byte_table_erase", "rows[offset+i]=0\n\treturn 0\n\nfn core_byte_table_erase"),
+    ("table", "dst[mark+2]=1", "dst[mark+2]=0"),
+    ("table", "dst[i]=rows.at(offset+i)", "dst[i]=0"),
+    ("table", "(align&(align-1))!=0", "align==0"),
+]
+source = "\n".join(p.read_text() for p in [
+    src/"types.lsrk", src/"vendor/base/text.lsrk",
+    *(group/p for p in (group/"join.txt").read_text().splitlines()),
+])
+info = {
+    "inputs": {}, "mutations": [],
+    "production_sha256": hashlib.sha256(source.encode()).hexdigest(),
+    "command": "bash storage/check.sh",
+    "verify": "$LASER verify store.lsrk --target=native64 --lean --json",
+    "replay": "$LASER test store.lsrk --target=native64 --json",
+    "full_inputs": "native emitted bindings",
+    "three_arm_inputs": [small for stem, small, full in cases],
+}
+bindings = ['mod k { include!("native/store.rs"); }', "fn main() {"]
+tests = ""
+fragments = {}
+for stem, small, full in cases:
+    start = len(tests)
+    if stem != "cost":
+        tests += (group/"oracle"/(stem+"_tests.lsrk")).read_text()+"\n"
+    blob = Path(small+".bin").read_bytes()
+    literal = "".join(map(r"\x{:02x}".format, blob))
+    tests += (f'const STORE_{small.upper()}: Slice[u8]=b"{literal}"\n'
+              f'pub fn test_core_storage_{stem}() -> bool:\n\tfacets no_gc, fuel\n'
+              f'\treturn core_replay_{stem}(STORE_{small.upper()})\n')
+    fragments[stem] = tests[start:]
+    for key in dict.fromkeys((small, full)):
+        buf = Path(key+".bin").read_bytes()
+        info["inputs"][key] = dict(bytes=len(buf), sha256=hashlib.sha256(buf).hexdigest())
+        bindings.append(f'assert_eq!(k::core_replay_{stem}(&std::fs::read("{key}.bin").unwrap()), Ok(true), "{key}");')
+        bindings.append(f'println!("{key} {len(buf)} bytes matched");')
+Path("driver.rs").write_text("\n".join(bindings+["}"]))
+Path("store.lsrk").write_text(source+tests)
+report = json.loads(subprocess.check_output([laser, "verify", "store.lsrk", "--target=native64", "--lean", "--json"]))
+assert report["ok"] and report["lean_certify_ok"]
+info["lean"] = {k:report[k] for k in ("lean_total_sites","lean_approved_sites")}
+print(info["lean"])
+subprocess.run([laser,"build","store.lsrk","--release","--lean","--target=native64","--emit-abi","native"],check=True)
+subprocess.run(["clang","-std=c11","-O3","-ffp-contract=off","-c","native/store.c","-o","store.o"],check=True)
+subprocess.run([os.environ["RUSTC"],"--edition=2021","-C","opt-level=3","-C","panic=abort","-C","link-arg=store.o","driver.rs"],check=True)
+subprocess.run(["./driver"],check=True)
+cmd = [laser,"test","store.lsrk","--target=native64"]
+result = json.loads(subprocess.check_output([*cmd,"--json"]))
+assert result["ok"] and result["arms"] == ["native-o3","native-asan-ubsan","pilot"]
+info["tests"] = {k:result[k] for k in ["passed","failed","arms"]}
+print(info["tests"])
+controls = set()
+for stem, before, after in seeds:
+    module = "ordered" if stem == "cost" else stem
+    implementation = "shared" if module == "retention" else module
+    source = (src/"types.lsrk").read_text() + (group/(implementation+".lsrk")).read_text()
+    if module == "wire": source = (src/"vendor/base/text.lsrk").read_text()+source
+    if module in {"index","table"}:
+        deps = ["directory"] + (["index"] if module == "table" else [])
+        source = "".join((group/(name+".lsrk")).read_text() for name in deps)+source
+    tests = fragments[module]
+    if module == "ordered": tests += fragments["cost"]
+    if module not in controls:
+        Path("store.lsrk").write_text(source+tests)
+        control = json.loads(subprocess.check_output([*cmd,"--json"]))
+        assert control["ok"] and control["arms"] == result["arms"]
+        controls.add(module)
+    assert source.count(before)==1, before
+    Path("store.lsrk").write_text(source.replace(before,after)+tests)
+    r = subprocess.run(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    expected = "test_core_storage_"+stem
+    if before=="keys.at(entry.offset+i)!=key[i]":
+        expected = "test_core_index_collision"
+    assert r.returncode and f"FAIL {expected}:" in r.stdout and "3-arm parity" in r.stdout, r.stdout[:1200]
+    assert "FuelExhausted" not in r.stdout
+    print(expected, repr(before), "rejected")
+    info["mutations"].append(dict(test=expected,before=before,after=after))
+(group/"evidence.json").write_text(json.dumps(info,indent=2)+"\n")

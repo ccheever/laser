@@ -35,6 +35,10 @@ fn sh_inset_edge(y,best: i32,base,top,w,h,margin: f64,radii: ShCorners) -> i32:
 	b=sh_consider(y:,best: b,value: base+(bottom-r.cy))
 	return sh_consider(y:,best: b,value: base+(bottom-r.dy))
 
+fn sh_past_best(best: i32,lower: f64) -> bool:
+	facets no_gc
+	return best!=SH_MIN_EDGE and lower>=i32_to_f64(best)
+
 fn sh_mask_edge(y,best: i32,base,margin: f64,data: Slice[u8],stride,rows: u32,threshold: u8) -> i32:
 	facets no_gc, fuel
 	certify no_alloc, no_trap
@@ -47,7 +51,7 @@ fn sh_mask_edge(y,best: i32,base,margin: f64,data: Slice[u8],stride,rows: u32,th
 	for row in first..<rows:
 		if index>=data.len: break
 		let lo=u32_to_f64(row)*i32_to_f64(LU_SCALE)
-		if b!=SH_MIN_EDGE and base+lo-margin>=i32_to_f64(b): break
+		if sh_past_best(best: b,lower: base+lo-margin): break
 		var n=data.len-index
 		if n>stride: n=stride
 		if base+(lo+i32_to_f64(LU_SCALE))+margin>i32_to_f64(y):

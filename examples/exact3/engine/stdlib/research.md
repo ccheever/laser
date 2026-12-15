@@ -51,3 +51,11 @@ in ns with the same checksum. Process RSS was 2539520/2146304 bytes.
     92517291 65996875
     94697250 66763250
     100371750 63659250
+
+At dc92ac9b the native flat-record import can express the declarations,
+but exported results still use records, stdlib_at_index uses standalone
+usize, and tests join Wasm too. No duplicated declarations to remove.
+During a rerun the shared driver changed while Bash was reading it.
+The tests had exited successfully when Bash reported "integrate.sh:
+line 49: syntax error near unexpected token &". Discarded that run and
+restarted with a stable script.

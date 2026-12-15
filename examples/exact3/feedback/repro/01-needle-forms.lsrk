@@ -1,0 +1,60 @@
+// laser test 01-needle-forms.lsrk -> 1/13 passed: only the byte-string literal needle is compared; every other second argument, even an undefined name, is taken as empty.
+fn nd_literal(s: Slice[u8]) -> bool:
+	return s.eq_at(0,b"range")
+fn nd_param(s, word: Slice[u8]) -> bool:
+	return s.eq_at(0,word)
+fn nd_local(s: Slice[u8]) -> bool:
+	let w=b"range"
+	return s.eq_at(0,w)
+fn nd_paren(s: Slice[u8]) -> bool:
+	return s.eq_at(0,(b"range"))
+fn nd_sub(s, word: Slice[u8]) -> bool:
+	let w=word.take(5)
+	return s.eq_at(0,w)
+fn nd_array(s: Slice[u8]) -> bool:
+	var a: FixedArray[u8, 5]=fixed_new()
+	a[0]=114
+	return s.eq_at(0,a.as_slice())
+fn nd_hay_array(word: Slice[u8]) -> bool:
+	var a: FixedArray[u8, 5]=fixed_new()
+	return a.eq_at(0,word)
+fn nd_edit(edit s: Slice[u8], word: Slice[u8]) -> bool:
+	return s.eq_at(0,word)
+fn nd_undefined(s: Slice[u8]) -> bool:
+	return s.eq_at(0,nd_no_such_name)
+fn nd_number(s: Slice[u8]) -> bool:
+	return s.eq_at(0,12345)
+fn nd_missing(s: Slice[u8]) -> bool:
+	return s.eq_at(0)
+fn nd_at(s: Slice[u8], off: u32, word: Slice[u8]) -> bool:
+	return s.eq_at(off,word)
+// Each test passes when the comparison reports that the bytes differ.
+pub fn test_nd_literal() -> bool:
+	return not nd_literal(b"other")
+pub fn test_nd_param() -> bool:
+	return not nd_param(s: b"other", word: b"range")
+pub fn test_nd_local() -> bool:
+	return not nd_local(b"other")
+pub fn test_nd_paren() -> bool:
+	return not nd_paren(b"other")
+pub fn test_nd_sub() -> bool:
+	return not nd_sub(s: b"other", word: b"range")
+pub fn test_nd_array() -> bool:
+	return not nd_array(b"other")
+pub fn test_nd_hay_array() -> bool:
+	return not nd_hay_array(b"range")
+pub fn test_nd_edit() -> bool:
+	var a: FixedArray[u8, 5]=fixed_new()
+	return not nd_edit(edit s: a.as_mut_slice(), word: b"range")
+pub fn test_nd_undefined() -> bool:
+	return not nd_undefined(b"other")
+pub fn test_nd_number() -> bool:
+	return not nd_number(b"other")
+pub fn test_nd_missing() -> bool:
+	return not nd_missing(b"other")
+// A needle longer than the haystack still compares equal.
+pub fn test_nd_longer() -> bool:
+	return not nd_at(s: b"x", off: 0, word: b"a much longer needle")
+// At the end of the haystack Pilot answers true and native code traps.
+pub fn test_nd_at_end() -> bool:
+	return not nd_at(s: b"abc", off: 3, word: b"z")

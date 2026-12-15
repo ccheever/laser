@@ -1,0 +1,22 @@
+fn del_expect_root(s: Slice[u8],now: u64,code: u32) -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,32]=fixed_new()
+  var b: FixedArray[u8,3168]=fixed_new()
+  if trust_parse_root(s:,edit m:,edit bin: b)!=0: return false
+  let before=del_trust_role(role: 1,issued: m[8],expires: m[9],now:,max_age: 0,max_validity: 0,automated: false,after: false)
+  if before!=0: return before==code
+  return del_trust_role(role: 1,issued: m[8],expires: m[9],now:,max_age: 0,max_validity: 0,automated: false,after: true)==code
+
+@export_abi
+pub fn test_del_threshold_cap() -> bool:
+  facets no_gc, fuel
+  var entries: FixedArray[u8,384]=fixed_new()
+  var keys: FixedArray[u8,128]=fixed_new()
+  var c: FixedArray[u32,7]=fixed_new()
+  keys[64]=1
+  entries[256]=1
+  if del_threshold(keys: keys.as_slice(),entries: entries.as_slice(),required: 2,limit: 2,edit cursor: c.as_mut_slice(),valid: false)!=1: return false
+  if c[5]!=0 or c[6]!=0: return false
+  if del_threshold(keys: keys.as_slice(),entries: entries.as_slice(),required: 2,limit: 2,edit cursor: c.as_mut_slice(),valid: false)!=1: return false
+  if c[5]!=1 or c[6]!=2: return false
+  return del_threshold(keys: keys.as_slice(),entries: entries.as_slice(),required: 2,limit: 2,edit cursor: c.as_mut_slice(),valid: true)==2

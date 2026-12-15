@@ -1,0 +1,195 @@
+# Events port study
+
+Primary microbenchmark selected before measuring is development topic
+reservation. Alternate optimized Rust and K calls over identical UTF-8
+topics, including early and late mismatches. Compare every checksum,
+print elapsed nanoseconds for each batch, and count live input bytes and
+per-call heap allocation. This is a boundary baseline only.
+
+The prefix replay captures the actual Rust calls with a shadowing test
+module. The original implementation supplies every answer. A single
+byte mutation in the final slash fails parity. Cargo on this host places
+transitive artifacts in per-crate directories. Reading the JSON artifact
+paths fixes rustc E0463 when linking the test program.
+
+[Raw baseline](oracle/baseline.csv) covers 600,000 calls per sample,
+58 bytes of string literals and zero dynamic bytes per call in both
+bodies by inspection. The samples include the generated ABI binding. These are shared-host samples. No claim
+of parity or isolated algorithm cost follows.
+
+The second replay harvests input_tags through the crate's Data API.
+The logical slot harness compiles the original private contacts module
+against the public Pointer type and a matching primary tuple with its
+derived Data implementation. It compares all bytes before and after each
+transition, visibility and lookup. K validates ordered unique live slots,
+retains the original anchor and owner on moves, and compacts on release.
+The shared data text source already in base/join provides UTF-8 and copy.
+The general Data protocol is specialized locally to the event layouts.
+
+The admission harness wraps the original private method in a disposable
+copy. It only records the incoming and outgoing vectors and the size of
+the decoded argument prefix. In the first trace, 967 admissions matched
+natively and in Wasm, including fault injections. Initial replay covered
+586 distinct small frames. Sharing the nine larger literal pairs between
+test functions made it practical to run all 967 observations in order,
+including repeated idle ticks and the 8,192-message case, on all three
+arms. The native test uses separate large fixed buffers. Both target
+ABIs use host-supplied scratch. The work bound tests
+remain in the Rust suite. Admission indexes immutable packet offsets in
+borrowed scratch. K owns grouping, ordering, suppression, retention and
+publication length. Rust still holds decoded objects across the ABI.
+
+## State and validation
+
+The input adapter uses one K transaction for every tick. Scratch rows
+hold class, player, payload offset, auxiliary offset and flags. Previous
+and current held bits distinguish a released key from a tap during
+pause. Immutable bytes supply strings, coordinates and messages. The
+retained queue is copied once. Each message and sample is compared in
+order. An unpublishable candidate returns a zero length. Cancellation
+of a candidate only requires dropping the borrowed scratch. Committed
+payload handles use batch generations. A generation exhausted at the
+u32 maximum retires the store.
+
+The save operation recognizes legacy version 3 and the current optional
+move/anchor tail. The hash operation frames body bytes for the surrounding
+hasher. Validating press names uses a 256-entry scratch table per player,
+with exact byte comparisons. K performs the tick decision and all input
+fault branches in its scope. History and queue still inject their own
+faults. The work counters describe semantic rows and comparisons. They
+exclude transporting the frame and repeating Data encoding across the ABI.
+Full frames scale with retained bytes, including ticks without due events.
+The sorted insertion representation can move many rows for reverse-order
+keys. No integrated speed claim follows from the prefix timing.
+
+A first integration with the save path exceeded the content test's
+allocation bound. The original failure was "header mutation 56 allocated
+129 times, past the fixed bound of 128". Inline scratch for small sections
+and short circuiting delivery checks avoid that extra work on normal loads.
+
+## Tags and private inputs
+
+The input_tags case directly calls the Data implementation generated for
+InputKind. Merely running the suite with a K admission adapter leaves
+those calls on the Rust side. In the integration copy the derive now asks
+K for each tag by variant name, and selects a constructor using a K guard.
+This leaves the Rust type and its field codecs intact. The saved variant
+ids still come from the static schema. The isolated vectors retain the
+original derive and record both names and bytes.
+
+The extra oracle unit test reaches private save, hash and validation
+operations in the scratch crate. Its inputs include old version 3,
+moves out of order, omission of the moves digest, missing and duplicate
+anchors, a stale tick, repeated names and 255 through 257 distinct names.
+The digest path compares actual SipHash output using the unchanged
+game/data implementation in the lead's base. The adapter still asks the
+Rust Hasher to append bytes into the outer simulation hash.
+
+## Integrated workload protocol
+
+Second workload selected before measurement is 4,096 ticks in an empty
+game. Submit one action every tick, alternating Pressed and Released,
+query the matching edge and held state, and consume the press. Compare
+simulation hashes, alternating binary order for ten pairs. Use the
+median paired time difference and the full range. Include two Rust
+runs per pair as a check on timing noise. Count allocator calls and
+cumulative requested bytes during the same timed interval, excluding
+setup, final hashing and teardown. Each binary has the same instrumented
+allocator. This includes the cost of the allocator counters, and excludes
+stack space and any memory retained by the process allocator.
+
+## Dependencies and limitations
+
+The independent build uses unchanged codec.lsrk and shape.lsrk from
+game/data and the matching GDReader declaration from delivery. Base
+already includes text and digest. Events supplies the specialized
+field readers and writers, ordered row operations, bounded distinct-name
+tables, stable merge and generation checks. There are no new shared types.
+The native record import subset cannot carry GcInputEvent or the nested
+input state. The production join and the isolated build use the same
+source order for the common declarations.
+
+The first delivery integration needed the repository's pinned Bun.
+A later inspection found that the primary anchor list could retain an
+explicit trailing zero slot count on rewrite. The original slot reader
+and writer reduced that 21-byte vector to 17 bytes. The fixed K reader
+consumes the count and leaves the canonical end before it. The empty
+slot mutation reverses this change.
+
+The standalone development build links both policy choices to exercise
+them together. The release Rust API removes development-only exports.
+The core production manifest omits the development construction functions.
+Wasm execution covers admission vectors. The Rust suite runs natively.
+The structural decoder cannot replace arbitrary application Data code.
+The adapter still owns mutable Vec projections, typed object lifetimes
+and concrete diagnostic conversion. No replacement of shipping Rust
+is proposed.
+
+## Observations
+
+In the [prefix run](oracle/baseline.csv) the median Rust batch took
+0.966 ms and the median K batch 1.064 ms. K took an additional
+0.086 ms per pair at the median, with a range of 0.083 to 0.115 ms.
+An earlier run on the same host measured 1.82 to 1.92 ms in K and
+1.28 to 1.63 ms in Rust. Shared load and clock variation limit the
+precision of these comparisons.
+
+All ten [simulation pairs](oracle/simulation.csv) reached the same final
+hash and passed the tick assertions. The median elapsed times were
+0.906 ms in Rust and 6.421 ms through the K adapter. The median paired
+difference was 5.456 ms, ranging from 4.881 to 10.168 ms. The median
+absolute difference between the two Rust runs was 0.090 ms. The adapter
+path was slower in every pair. These runs used release builds with
+overflow checks. They measured the combined algorithm and transport.
+
+| 4,096 ticks | Allocations including reallocations | Requested bytes |
+|---|---:|---:|
+| Original Rust | 16,390 | 599,040 |
+| Rust with K adapter | 110,595 | 7,639,299 |
+
+The allocator saw the same totals across pairs. These totals count all
+requests, including temporary frames. The K library borrows backing
+storage. Its caller creates new buffers for admission and for the
+Rust-facing player queries. The measurements do not separate that
+conversion cost from execution in K. An integrated K simulation could
+retain its own packet pages and lend offsets directly. That design
+would require a new measurement.
+
+## Verification
+
+The standalone build verified 828 of 1,353 sites with Lean on each
+target. The remaining 525 checks stayed in the generated code. The
+34-source production join built for native64 and wasm32 with 1,145
+approved and 897 residual sites per target. Rebuilding the group with
+RUST_TREE unset produced the same Wasm bytes.
+
+The [receipt](evidence.json) separates 1,036 main tests from 63 private
+state comparisons. All three builds agreed. In addition to these tests,
+the complete admission trace passed the generated native interface and
+the freestanding Wasm instance. The 24 main mutations each compile a
+single edited program. Fourteen private mutations compile as independent
+function copies in one negative run. Each must fail its own test. The
+mutation set is finite and cannot establish exhaustive fault coverage.
+
+All four assigned Rust test files ran unchanged in the adapter tree.
+They contain 37 tests including the native delivery test that is ignored
+by default. The release run includes all three delivery tests. The
+input module has three additional inline tests. Since the delivery,
+contact and dependent runs overlap normal configurations, their counts
+are reported separately.
+
+## Compiler update 378c10b8
+
+The events join passed the new unresolved-call check. A declaration
+scan found no duplicate names, eq_at calls, floating-point arithmetic,
+signed 64-bit slices or arenas in this implementation. The largest
+events local in the portable build is a table of 256 u32 indices.
+The large test arrays are confined to the native parity harness.
+The standalone Wasm replay lends its large buffers from JavaScript.
+
+The contact mutation probe selects the transitive closure of the K
+entry points used by the committed contact vectors in a fresh core
+copy. It also checks every available capacity through an exact fit,
+the inactive slot configuration and malformed inputs. All 40 faults
+in the default sample were refused. The full harness regenerates
+the selected Rust vectors and checks their contents before replay.

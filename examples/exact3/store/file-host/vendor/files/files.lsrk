@@ -1,0 +1,74 @@
+const SF_NOT_FOUND: u32=1
+const SF_SHORT_READ: u32=2
+const SF_NO_SPACE: u32=3
+const SF_HOST: u32=4
+const SF_ACCESS_DENIED: u32=5
+
+fn sf_len(file: u32) -> SfRequest:
+	return SfRequest(op: 1, file:, at: 0, bytes: 0)
+
+fn sf_read(file: u32, at: u64, edit dst: Slice[u8]) -> SfRequest:
+	return SfRequest(op: 2, file:, at:, bytes: as_u64(dst.len))
+
+fn sf_write(file: u32, at: u64, src: Slice[u8]) -> SfRequest:
+	return SfRequest(op: 3, file:, at:, bytes: as_u64(src.len))
+
+fn sf_truncate(file: u32, len: u64) -> SfRequest:
+	return SfRequest(op: 4, file:, at: len, bytes: 0)
+
+fn sf_flush(file: u32) -> SfRequest:
+	return SfRequest(op: 5, file:, at: 0, bytes: 0)
+
+fn sf_reply(status: u32, length: u64, reason: Slice[u8]) -> SfReply:
+	facets no_gc, fuel
+	if status>SF_ACCESS_DENIED or not sf_utf8(reason): return SfReply(status: 6, length: 0, reason: 0)
+	if status<SF_HOST and reason.len!=0: return SfReply(status: 6, length: 0, reason: 0)
+	return SfReply(status:, length:, reason: reason.len)
+
+fn sf_needed(files: Slice[u32], index: u32) -> u32:
+	return files[index]
+
+fn sf_finished(files: Slice[u32], index: u32) -> u32:
+	return files[index]
+
+fn sf_present(files: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if dst.len<files.len: return false
+	for i in 0..<files.len:
+		dst[i]=files[i]
+	return true
+
+fn sf_kept(file: u32) -> bool:
+	return false
+
+const SF_SYNC_FILE: u32=1
+const SF_RENAME: u32=2
+const SF_SYNC_PARENT: u32=3
+const SF_UNLINK: u32=4
+
+fn sf_publish_name(from, to: u64) -> SfAction:
+	return SfAction(op: SF_SYNC_FILE, name: from, to:, error: 0, failed: false)
+
+fn sf_retire_name(name: u64) -> SfAction:
+	return SfAction(op: SF_UNLINK, name:, to: name, error: 0, failed: false)
+
+// A zero error token can itself be an error. Terminal replies are stable.
+fn sf_resume(action: SfAction, failed: bool, error: u64) -> SfAction:
+	if action.op==0: return action
+	if failed: return SfAction(op: 0, name: action.name, to: action.to, error:, failed: true)
+	if action.op==SF_SYNC_FILE:
+		return SfAction(op: SF_RENAME, name: action.name, to: action.to, error: 0, failed: false)
+	if action.op==SF_SYNC_PARENT:
+		return SfAction(op: 0, name: action.name, to: action.to, error: 0, failed: false)
+	return SfAction(op: SF_SYNC_PARENT, name: action.to, to: action.to, error: 0, failed: false)
+
+// A host failure and an access denial may carry identical reason bytes.
+@export_abi
+fn sf_equal(a, b: u32, x, y: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let first=sf_reply(status: a, length: 0, reason: x)
+	let second=sf_reply(status: b, length: 0, reason: y)
+	if first.status==6 or first.status!=second.status or x.len!=y.len: return false
+	for i in 0..<x.len:
+		if x[i]!=y[i]: return false
+	return true

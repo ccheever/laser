@@ -1,0 +1,242 @@
+// WGSL and ranges are part of the recording.
+const wf_shader: Slice[u8]=b"\x0astruct Uniforms { scale: vec4f }\x0a@group(0) @binding(0) var<uniform> uniforms: Uniforms;\x0astruct Out { @builtin(position) position: vec4f, @location(0) color: vec4f }\x0a@vertex fn vs(@location(0) p: vec2f, @location(1) instance: vec4f, @location(2) color: vec4f) -> Out {\x0a    var out: Out;\x0a    out.position = vec4f((p * instance.z + instance.xy) * uniforms.scale.xy, instance.w, 1.0);\x0a    out.color = color; return out;\x0a}\x0a@fragment fn fs(input: Out) -> @location(0) vec4f { return input.color; }\x0a"
+const wf_one: u32=0x3f800000
+
+fn wf_word(edit d: Slice[u8], p, x: u32) -> u32:
+	d[p]=as_u8(x)
+	d[p+1]=as_u8(x>>8)
+	d[p+2]=as_u8(x>>16)
+	d[p+3]=as_u8(x>>24)
+	return p+4
+
+fn wf_pair(edit d: Slice[u8], p, a, b: u32) -> u32:
+	let q=wf_word(edit d:, p:, x: a)
+	return wf_word(edit d:, p: q, x: b)
+
+fn wf_four(edit d: Slice[u8], p, a, b, c, e: u32) -> u32:
+	let q=wf_pair(edit d:, p:, a:, b:)
+	return wf_pair(edit d:, p: q, a: c, b: e)
+
+fn wf_resources(edit d: Slice[u8], start, g, h, width, height: u32) -> u32:
+	facets no_gc, fuel
+	var p=start
+	let vs=wf_shader.len
+	let vertices=vs+4
+	// CreateTexture
+	p=wf_four(edit d:, p:, a: gd_Command_CreateTexture, b: h, c: g, e: width)
+	p=wf_four(edit d:, p:, a: height, b: gd_Format_Rgba8Unorm, c: 9, e: gd_SampleCount_One)
+	p=wf_word(edit d:, p:, x: 0)
+	// CreateTexture
+	p=wf_four(edit d:, p:, a: gd_Command_CreateTexture, b: h+1, c: g, e: width)
+	p=wf_four(edit d:, p:, a: height, b: gd_Format_Depth32Float, c: 8, e: gd_SampleCount_One)
+	p=wf_word(edit d:, p:, x: 0)
+	// CreateTextureView
+	p=wf_four(edit d:, p:, a: gd_Command_CreateTextureView, b: h, c: g, e: h)
+	p=wf_word(edit d:, p:, x: g)
+	// CreateTextureView
+	p=wf_four(edit d:, p:, a: gd_Command_CreateTextureView, b: h+1, c: g, e: h+1)
+	p=wf_word(edit d:, p:, x: g)
+	// CreateShaderModule
+	p=wf_four(edit d:, p:, a: gd_Command_CreateShaderModule, b: h, c: g, e: 0)
+	p=wf_pair(edit d:, p:, a: vs, b: 0)
+	// CreateBindGroupLayout
+	p=wf_four(edit d:, p:, a: gd_Command_CreateBindGroupLayout, b: h, c: g, e: 1)
+	p=wf_four(edit d:, p:, a: 0, b: 0, c: gd_Stages_Vertex, e: gd_BindingKind_Uniform)
+	// CreatePipelineLayout
+	p=wf_four(edit d:, p:, a: gd_Command_CreatePipelineLayout, b: h, c: g, e: 1)
+	p=wf_pair(edit d:, p:, a: 0, b: h)
+	p=wf_word(edit d:, p:, x: g)
+	for i in 0..<3:
+		var len: u32=48
+		var at=vertices
+		var usage: u32=10
+		if i==1:
+			at+=48
+			len=3200
+		if i==2:
+			at+=3248
+			len=16
+			usage=18
+		// CreateBuffer
+		p=wf_four(edit d:, p:, a: gd_Command_CreateBuffer, b: h+i, c: g, e: len)
+		p=wf_pair(edit d:, p:, a: 0, b: usage)
+		// WriteBuffer
+		p=wf_four(edit d:, p:, a: gd_Command_WriteBuffer, b: h+i, c: g, e: 0)
+		p=wf_pair(edit d:, p:, a: 0, b: at)
+		p=wf_word(edit d:, p:, x: len)
+	// CreateBindGroup
+	p=wf_four(edit d:, p:, a: gd_Command_CreateBindGroup, b: h, c: g, e: h)
+	p=wf_four(edit d:, p:, a: g, b: 1, c: 0, e: 0)
+	p=wf_four(edit d:, p:, a: gd_BindingResource_Buffer, b: h+2, c: g, e: 0)
+	p=wf_pair(edit d:, p:, a: 0, b: 16)
+	p=wf_word(edit d:, p:, x: 0)
+	// CreateRenderPipeline
+	p=wf_four(edit d:, p:, a: gd_Command_CreateRenderPipeline, b: h, c: g, e: h)
+	p=wf_four(edit d:, p:, a: g, b: h, c: g, e: vs)
+	p=wf_word(edit d:, p:, x: 2)
+	d[p]=1
+	p+=1
+	p=wf_pair(edit d:, p:, a: vs+2, b: 2)
+	// Vertex and instance strides, steps and attribute vectors.
+	p=wf_four(edit d:, p:, a: 2, b: 0, c: 8, e: 0)
+	p=wf_four(edit d:, p:, a: gd_VertexStep_Vertex, b: 1, c: 0, e: gd_VertexFormat_Float32x2)
+	p=wf_pair(edit d:, p:, a: 0, b: 0)
+	p=wf_word(edit d:, p:, x: 0)
+	p=wf_four(edit d:, p:, a: 32, b: 0, c: gd_VertexStep_Instance, e: 2)
+	p=wf_four(edit d:, p:, a: 0, b: gd_VertexFormat_Float32x4, c: 0, e: 0)
+	p=wf_four(edit d:, p:, a: 1, b: gd_VertexFormat_Float32x4, c: 16, e: 0)
+	p=wf_word(edit d:, p:, x: 2)
+	// One colour target. Reversed depth with default stencil faces.
+	p=wf_pair(edit d:, p:, a: 1, b: 0)
+	p=wf_word(edit d:, p:, x: gd_Format_Rgba8Unorm)
+	d[p]=0
+	p+=1
+	p=wf_word(edit d:, p:, x: 15)
+	d[p]=1
+	p+=1
+	p=wf_word(edit d:, p:, x: gd_Format_Depth32Float)
+	d[p]=1
+	p+=1
+	p=wf_word(edit d:, p:, x: gd_Compare_GreaterEqual)
+	p=wf_four(edit d:, p:, a: gd_Compare_Always, b: 0, c: 0, e: 0)
+	p=wf_four(edit d:, p:, a: gd_Compare_Always, b: 0, c: 0, e: 0)
+	p=wf_four(edit d:, p:, a: 0, b: 0, c: 0, e: 0)
+	p=wf_word(edit d:, p:, x: gd_Topology_TriangleList)
+	d[p]=0
+	p+=1
+	p=wf_pair(edit d:, p:, a: gd_SampleCount_One, b: gd_Cull_None)
+	p=wf_word(edit d:, p:, x: gd_FrontFace_Ccw)
+	return p
+
+fn wf_draw(edit d: Slice[u8], start, g, h, surface, blue: u32) -> u32:
+	facets no_gc, fuel
+	var p=start
+	// BeginRenderPass
+	p=wf_four(edit d:, p:, a: gd_Command_BeginRenderPass, b: 1, c: 0, e: h)
+	p=wf_word(edit d:, p:, x: g)
+	d[p]=0
+	p+=1
+	p=wf_four(edit d:, p:, a: gd_ColorLoad_Clear, b: 0, c: 0, e: blue)
+	p=wf_pair(edit d:, p:, a: wf_one, b: gd_Store_Store)
+	d[p]=1
+	p+=1
+	p=wf_four(edit d:, p:, a: h+1, b: g, c: gd_DepthLoad_Clear, e: 0)
+	p=wf_four(edit d:, p:, a: gd_Store_Store, b: 0, c: 0, e: 0)
+	// SetPipeline
+	p=wf_pair(edit d:, p:, a: gd_Command_SetPipeline, b: h)
+	p=wf_word(edit d:, p:, x: g)
+	// SetBindGroup
+	p=wf_four(edit d:, p:, a: gd_Command_SetBindGroup, b: 0, c: h, e: g)
+	// SetVertexBuffer
+	p=wf_four(edit d:, p:, a: gd_Command_SetVertexBuffer, b: 0, c: h, e: g)
+	p=wf_four(edit d:, p:, a: 0, b: 0, c: 48, e: 0)
+	// SetVertexBuffer
+	p=wf_four(edit d:, p:, a: gd_Command_SetVertexBuffer, b: 1, c: h+1, e: g)
+	p=wf_four(edit d:, p:, a: 0, b: 0, c: 3200, e: 0)
+	// Draw
+	p=wf_four(edit d:, p:, a: gd_Command_Draw, b: 0, c: 6, e: 0)
+	p=wf_word(edit d:, p:, x: 100)
+	// EndRenderPass
+	p=wf_word(edit d:, p:, x: gd_Command_EndRenderPass)
+	// ReadTexture
+	p=wf_four(edit d:, p:, a: gd_Command_ReadTexture, b: h, c: g, e: 0)
+	p=wf_word(edit d:, p:, x: 0)
+	// Present
+	p=wf_four(edit d:, p:, a: gd_Command_Present, b: gd_PresentTarget_Surface, c: surface, e: h)
+	p=wf_word(edit d:, p:, x: g)
+	return p
+
+fn wf_payload(edit d: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var p=gd_append(edit dst: d, pos: start, text: wf_shader)
+	p=gd_append(edit dst: d, pos: p, text: b"vsfs")
+	let neg: u32=0xbf800000
+	p=wf_four(edit d:, p:, a: neg, b: neg, c: wf_one, e: neg)
+	p=wf_four(edit d:, p:, a: wf_one, b: wf_one, c: neg, e: neg)
+	p=wf_four(edit d:, p:, a: wf_one, b: wf_one, c: neg, e: wf_one)
+	for layer in 0..<2:
+		for row in 0..<5:
+			let y=f32_to_bits(f64_to_f32(1.0-u32_to_f64(24+row*48)/128.0))
+			for col in 0..<10:
+				let x=f32_to_bits(f64_to_f32(u32_to_f64(16+col*24)/128.0-1.0))
+				if layer==0:
+					p=wf_four(edit d:, p:, a: x, b: y, c: 0x3d000000, e: 0x3f400000)
+					p=wf_four(edit d:, p:, a: 0, b: wf_one, c: 0, e: wf_one)
+				else:
+					p=wf_four(edit d:, p:, a: x, b: y, c: 0x3d800000, e: 0x3e800000)
+					p=wf_four(edit d:, p:, a: wf_one, b: 0, c: 0, e: wf_one)
+	p=wf_four(edit d:, p:, a: wf_one, b: wf_one, c: 0, e: 0)
+	return p
+
+// Return the required size on short loans, zero on an unknown case.
+// Stage only the command block. Upload data goes straight to its final range.
+fn wf_frame(g, surface, width, height, slot, kind, k: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var header: FixedArray[u8, 1024]=fixed_new()
+	var count: u32=24
+	var size=wf_shader.len+3268
+	if kind==1: count=9
+	if kind==2 or kind==3:
+		count=1
+		size=0
+		if kind==3: size=k
+	else if kind==6 or kind==7:
+		count=10
+		size=16
+	else if kind!=0 and kind!=1 and kind!=5:
+		return 0
+	let h=slot*%100
+	var p: u32=0
+	if true:
+		let d=header.as_mut_slice()
+		p=wf_four(edit d:, p:, a: 0x55504745, b: 5, c: count, e: 0)
+		if kind==2:
+			// CreateBuffer
+			p=wf_four(edit d:, p:, a: gd_Command_CreateBuffer, b: 99, c: g, e: 1048576)
+			p=wf_pair(edit d:, p:, a: 0, b: 2)
+		else if kind==3:
+			// WriteBuffer
+			p=wf_four(edit d:, p:, a: gd_Command_WriteBuffer, b: 99, c: g, e: 0)
+			p=wf_pair(edit d:, p:, a: 0, b: 0)
+			p=wf_word(edit d:, p:, x: k)
+		else:
+			var blue: u32=0
+			if kind==5: blue=wf_one
+			if kind==0 or kind==5:
+				p=wf_resources(edit d:, start: p, g:, h:, width:, height:)
+			if kind==6 or kind==7:
+				// WriteBuffer
+				p=wf_four(edit d:, p:, a: gd_Command_WriteBuffer, b: 2, c: g, e: 0)
+				p=wf_pair(edit d:, p:, a: 0, b: 0)
+				p=wf_word(edit d:, p:, x: 16)
+			p=wf_draw(edit d:, start: p, g:, h:, surface:, blue:)
+		p=wf_pair(edit d:, p:, a: size, b: 0)
+	let need=as_u64(p)+as_u64(size)+8
+	if need>as_u64(dst.len): return need
+	for i in 0..<p:
+		dst[i]=header[i]
+	if kind==3:
+		for i in 0..<k:
+			dst[p+i]=0
+		p+=k
+	else if kind==6 or kind==7:
+		var x: u32=0
+		if kind==7: x=wf_one
+		p=wf_four(edit d: dst, p:, a: x, b: wf_one, c: 0, e: 0)
+	else if kind!=2:
+		p=wf_payload(edit d: dst, start: p)
+	let hash=gd_checksum(src: dst, n: p)
+	if not gd_put(edit dst:, p:, n: 8, x: hash): return 0
+	return need
+
+pub fn wf_scene_at(g, surface, width, height, slot: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return wf_frame(g:, surface:, width:, height:, slot:, kind: 0, k: 0, edit dst:)
+
+pub fn wf_case(g, kind, k: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return wf_frame(g:, surface: 0, width: 256, height: 256, slot: 0, kind:, k:, edit dst:)
+
+pub fn wf_scene(g: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return wf_case(g:, kind: 0, k: 0, edit dst:)

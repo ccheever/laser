@@ -1,0 +1,5 @@
+// laser build 25-owner-target.lsrk --owner OwSnapshot --target=wasm32 -o $OUT/o.wasm --lean --release -> --target requires standalone check, verify, build or native test.
+owner OwSnapshot:
+	children: Arena[u32]=arena_new(0)
+	fn add(child: u32) -> bool:
+		return children.push(child)

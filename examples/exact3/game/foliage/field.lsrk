@@ -1,0 +1,84 @@
+const FL_MAX: u32=160000
+@export_abi
+pub fn fl_count(blades: u32) -> bool:
+	return blades!=0 and blades<=FL_MAX
+
+// Twenty lanes of four raw words. The caller passes the first thirteen
+// lanes with unnegated scene directions. Preserve payload bits on copies.
+fn fl_direction(src: Slice[u32], i: u32, edit dst: Slice[u32]) -> bool:
+	if i>src.len or i>dst.len: return false
+	if src.len-i<3 or dst.len-i<3: return false
+	let v=gm_v3_unit(GMV3(x: -f32_from_bits(src[i]), y: -f32_from_bits(src[i+1]), z: -f32_from_bits(src[i+2])))
+	dst[i]=f32_to_bits(v.x)
+	dst[i+1]=f32_to_bits(v.y)
+	dst[i+2]=f32_to_bits(v.z)
+	return true
+
+@export_abi
+pub fn fl_field(scene: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if scene.len<52 or dst.len<80: return false
+	for i in 0..<52: dst[i]=scene[i]
+	let _=fl_direction(src: scene, i: 0, edit dst:)
+	let _=fl_direction(src: scene, i: 8, edit dst:)
+	for j in 52..<80: dst[j]=0
+	dst[52]=f32_to_bits(-150.0)
+	dst[53]=f32_to_bits(-210.0)
+	dst[54]=f32_to_bits(150.0)
+	dst[55]=f32_to_bits(22.0)
+	dst[58]=100000
+	dst[59]=1228
+	dst[60]=f32_to_bits(1.05)
+	dst[61]=f32_to_bits(0.06)
+	dst[62]=f32_to_bits(1.35)
+	dst[63]=f32_to_bits(0.55)
+	dst[65]=f32_to_bits(-200.0)
+	dst[66]=f32_to_bits(46.0)
+	dst[67]=f32_to_bits(62.0)
+	dst[68]=f32_to_bits(1.0)
+	dst[69]=f32_to_bits(1.0)
+	dst[70]=f32_to_bits(-1.0)
+	dst[71]=f32_to_bits(-1.0)
+	dst[72]=f32_to_bits(0.24)
+	dst[73]=f32_to_bits(0.165)
+	dst[74]=f32_to_bits(0.048)
+	dst[76]=f32_to_bits(0.68)
+	dst[77]=f32_to_bits(0.51)
+	dst[78]=f32_to_bits(0.16)
+	return true
+
+@export_abi
+pub fn fl_validate(row: Slice[u32]) -> u32:
+	facets fuel
+	if row.len<80: return 6
+	let zero: f32=0.0
+	for i in 44..<52:
+		if not gm_finite(f32_from_bits(row[i])): return 1
+	if f32_from_bits(row[44])<=zero or f32_from_bits(row[45])<zero or f32_from_bits(row[47])<=zero: return 2
+	if not fl_count(row[58]): return 3
+	for j in 52..<56:
+		if not gm_finite(f32_from_bits(row[j])): return 4
+	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+	for k in 60..<62:
+		let x=f32_from_bits(row[k])
+		if not gm_finite(x) or x<=zero: return 5
+	return 0
+
+fn fl_floor(bits: u32, low: f32) -> u32:
+	if f32_from_bits(bits)>low: return bits
+	return f32_to_bits(low)
+
+@export_abi
+pub fn fl_encode(row: Slice[u32], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if row.len<80 or dst.len<320: return false
+	for i in 0..<80:
+		var word=row[i]
+		if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+		if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+		if i==47: word=fl_floor(bits: word, low: 0.05)
+		if i==58 or i==59: word=f32_to_bits(f64_to_f32(u32_to_f64(word)))
+		if i==66: word=fl_floor(bits: word, low: 8.0)
+		if i==67: word=fl_floor(bits: word, low: 12.0)
+		for j in 0..<4: dst[4*i+j]=as_u8(word>>(8*j))
+	return true

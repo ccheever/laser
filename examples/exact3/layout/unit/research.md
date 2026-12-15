@@ -78,7 +78,67 @@ The compiler moved to dc92ac9b during validation. A two-module probe
 accepted a flat integer record and refused an f32 field. This removes no
 join here. Division contains a wide quotient, available space contains a
 tag, flex rows include floats, and helpers exchange records. Definitions
-are centralized in types.lsrk. The audit uses local UTF-8 validation, arena
+are centralized in types.lsrk. The first audit used local UTF-8 validation, arena
 grouping, sorted table entries and unsigned decimal output. No numbered
-base snapshot was available in the merged tree. No Exact3 dependency was
+base snapshot was available at that point. No Exact3 dependency was
 copied. The native artifact contains no Rust implementation or libm call.
+
+## Before independent review
+
+The recorder collected 274,157 calls, with 141,807 distinct tuples in
+70 blocks. Optimized native, forced-check ASan/UBSan and Pilot each passed
+72 replay groups including the example, 43 audit vectors and 17 local
+groups including the same example. Direct native comparison also covered
+32,012 distribution calls plus refusal and retry. All 39 seeded changes
+were detected. The first integration build needed a dependency search
+path for the generated bindings and a copy of tools/browser/cargo.rs for
+the dependent's paid_by_use test. Both are confined to scratch.
+
+The [raw paired samples](oracle/baseline.csv) come from one invocation
+on Apple arm64. Median elapsed time was 23,728,375 ns for Rust and
+11,180,833 ns for K. Median peak process RSS from `/usr/bin/time -l`
+was 2,293,760 and 2,097,152 bytes respectively. Every checksum was
+5709410028309215504. The driver uses rustc -O and the reduced workspace
+Cargo release profile. Generated C uses Clang -O3 -ffp-contract=off.
+The machine was shared. The benchmark bypasses adapter marshalling and
+omits the shipping workspace's profile overrides. Peak RSS includes
+startup and reference preparation. These samples cannot establish
+end-to-end performance or memory savings.
+
+## Independent review and pinned rerun
+
+The [response](AUDIT-RESPONSE.md) maps the findings to tests. The solver
+agreed with the auditor's new arithmetic inputs. The mutation results
+showed why the original random tests were insufficient. At the factor
+clamp, an error of one bit in a 64-bit weight disappears on most lines.
+The ratio 2 to 1 over exactly three units makes the error cross an
+integer boundary. Reversing two source lines while keeping counts intact
+similarly needs an ordering assertion before grouping.
+
+The new Rust class vectors exposed an additional parser defect. K refused
+an unknown class before the last assignment. Rust deferred validation.
+I reproduced the mismatch with the oracle before moving validation and
+separating file lookup from class lookup. The audit now uses base 003's
+unchanged text and radix sources for UTF-8, span comparison, substring
+search, digit classification and decimal output. Counts still parse inside
+the table grammar with checked overflow, and sorted insertion compares
+borrowed file and item spans. A scalar-key sort would lose the four-part
+order. The mutation runner edits temporary joins only.
+
+A fresh Cargo run on Rust 1.100.1 initially reused the reference test
+binary for a different workspace. Its compiled manifest directory still
+pointed at ref/layout/unit, so the stock scan could not open layout/api.
+Distinct target directories now separate the three workspaces, with
+a new output root on every invocation. The first allocation fault probe
+used two rows, which fit the runtime's inline storage. At 4,096 rows both
+arenas allocate, exposing the second-allocation cleanup path to the test.
+
+The [pinned samples](oracle/baseline-pinned.csv) are one invocation to
+verify the replacement for BSD time. wait4 reports each child's maximum
+RSS. On Darwin arm64 the median Rust and K times were 29,835,583 and
+14,993,000 ns, with peak RSS medians of 2,342,912 and 2,097,152 bytes.
+All five pairs matched the original checksum. The reviewer also found
+that small accessors through the adapter cost much more than inline Rust
+and that a four-million-row line could favor Rust. Neither workload is
+represented by the direct 32-item baseline. This evidence makes no
+shipping recommendation.

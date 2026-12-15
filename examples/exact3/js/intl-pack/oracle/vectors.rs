@@ -1,0 +1,159 @@
+use exact_js_intl_pack::*;
+fn main() {
+    writer();
+    errors();
+    println!("\n@export_abi\npub fn test_jp_languages() -> bool:\n\tfacets no_gc, fuel");
+    for name in [
+        "en-US",
+        "abc",
+        "en",
+        "zh-Hant",
+        "en_US",
+        "und",
+        "",
+        "x",
+        "a23",
+        "123",
+        "abcd",
+        "not a locale!!!",
+    ] {
+        let locales = [name];
+        let coll = pack_collator(Some(&locales));
+        let base = pack_base(&PackFilter {
+            locales: Some(&locales),
+            calendars: None,
+        });
+        assert_eq!(base.as_ref().err(), coll.as_ref().err());
+        if let Err(msg) = &base {
+            assert_eq!(
+                msg,
+                &format!("invalid app.json locale `{name}`: The given language subtag is invalid")
+            );
+        }
+        println!(
+            "\tif jp_language(b{name:?})!={}: return false",
+            base.is_ok()
+        );
+    }
+    println!("\treturn true");
+}
+fn lit(b: &[u8]) -> String {
+    format!(
+        "b\"{}\"",
+        b.iter().map(|x| format!("\\x{x:02x}")).collect::<String>()
+    )
+}
+fn writer() {
+    use exact_js_intl_catalogue::BlobBuilder;
+    use icu_decimal::provider::{DecimalCompactShortV1, DecimalSymbolsV1};
+    use icu_provider::DataMarker;
+    for (i, tag) in ["", "en-US", "de-DE", "fr", "EN-us-x-y", "zh-Hant-HK"]
+        .iter()
+        .enumerate()
+    {
+        let mut b = BlobBuilder::new();
+        for marker in [DecimalCompactShortV1::INFO, DecimalSymbolsV1::INFO] {
+            b.register_marker(marker);
+            for (loc, x) in [("und", 11u8), ("en", 42), ("de", 42), ("zh-Hant", 49)] {
+                if i == 0
+                    || loc == "und"
+                    || loc == "en" && (i == 1 || i == 4)
+                    || loc == "de" && i == 2
+                    || loc == "zh-Hant" && i == 5
+                {
+                    b.insert_entry(marker, Some(u64::MAX), loc, "", vec![x, 255]);
+                }
+            }
+        }
+        let blob = b.finish().unwrap();
+        println!("\n@export_abi\npub fn test_jp_pack_{i}() -> bool:\n\tfacets no_gc, fuel");
+        println!(
+            "\tif not jp_replay(tag: b{tag:?}, want: {}): return false\n\treturn true",
+            lit(&blob)
+        );
+    }
+    for (i, name) in [
+        "gregory",
+        "BUDDHIST",
+        "chinese",
+        "coptic",
+        "dangi",
+        "ethiopian",
+        "hebrew",
+        "indian",
+        "islamic",
+        "japanese",
+        "persian",
+        "roc",
+        "hijri",
+        "gregorian",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let blob = pack_base(&PackFilter {
+            locales: Some(&[]),
+            calendars: Some(&[name]),
+        })
+        .unwrap();
+        let mask = if i == 13 {
+            0
+        } else if i == 12 {
+            256
+        } else {
+            1 << i
+        };
+        println!("\n@export_abi\npub fn test_jp_calendar_{i}() -> bool:\n\tif jp_calendar(b{name:?})!={mask}: return false");
+        let p = exact_js_intl_catalogue::PostcardBlobProvider::from_bytes(&blob).unwrap();
+        println!("\tvar count: u32=0\n\tfor j in 0..<91:\n\t\tif jp_enabled(coll: false, calendar: {mask}, marker: j): count+=1\n\tif count!={}: return false\n\treturn true",p.marker_count());
+    }
+}
+
+fn errors() {
+    for (i, tag) in [
+        "en-u-c8",
+        "en-u-aa-b1",
+        "en-1901-1901",
+        "de-1996-1901-1996",
+        "en-t-k0",
+        "en-t-en-k0",
+        "en-t-en-k0-x",
+        "en-t-k0-k1-foo",
+        "en-!",
+        "en-x-a",
+        "en-u-sd-gbsct",
+        "en-u-sd-ustx",
+        "es-u-sd-mxcmx",
+        "zh-u-sd-twfoo",
+        "en-001-u-sd-001z",
+        "en-u-sd-ustx-abc",
+        "en-u-sd-ustx-sd-ustx",
+        "de-1996-1901",
+        "sl-rozaj-biske-1994",
+        "en-t-fr-latn-FR-k0-abc",
+        "en-u-ca-roc-u-co-phonebk",
+        "en-0-abc",
+        "en-u-a",
+        "zh-Hant-HK-u-sd-hkxxx",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let locales = [tag];
+        let got = pack_collator(Some(&locales));
+        if let Err(message) = got {
+            println!("\n@export_abi\npub fn test_jp_error_{i}() -> bool:\n\tfacets no_gc, fuel");
+            println!("\tvar keep: FixedArray[u8, 1024]=fixed_new()\n\tvar text: FixedArray[u8, 160]=fixed_new()");
+            println!("\tlet code=jp_add(tag: b{tag:?}, edit keep: keep.as_mut_slice())");
+            println!("\tlet n=jp_locale_error(collator: false, tag: b{tag:?}, status: code, edit dst: text.as_mut_slice())");
+            println!(
+                "\tif n!={}: return false\n\treturn text.as_slice().eq_at(0,{})",
+                message.len(),
+                lit(message.as_bytes())
+            );
+        } else {
+            println!("\n@export_abi\npub fn test_jp_accept_{i}() -> bool:\n\tfacets no_gc, fuel");
+            println!("\tvar keep: FixedArray[u8, 1024]=fixed_new()\n\treturn jp_add(tag: b{tag:?}, edit keep: keep.as_mut_slice())==0");
+        }
+    }
+}

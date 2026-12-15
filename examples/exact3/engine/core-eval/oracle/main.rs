@@ -7,10 +7,10 @@ fn random(seed: &mut u64) -> u32 {
     (*seed >> 32) as u32
 }
 fn main() {
-    locale_diff();
     if std::env::args().nth(1).as_deref() == Some("bench") {
         return bench();
     }
+    locale_diff();
     numbers();
     strings_diff();
     let mut seed = 41;

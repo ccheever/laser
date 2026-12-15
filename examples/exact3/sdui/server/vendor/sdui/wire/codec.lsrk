@@ -1,0 +1,290 @@
+@export_abi
+pub fn sw_skeleton_id(payload: Slice[u8]) -> u64:
+	facets no_gc
+	var h: u64=0xcbf29ce484222325
+	for i in 0..<payload.len:
+		h=(h^as_u64(payload[i]))*%0x100000001b3
+	return h
+fn sw_attr(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire, edit stack: Slice[u32]) -> u32:
+	let tag=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+	if w.err!=0: return w.err
+	if tag==0:
+		let sink=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+		if sink>5 and w.mode==1: return sw_reject(edit w:, e: 10)
+		if sink>5 and w.stateless==0: w.stateless=10
+		let _=sw_expr(src:, edit t:, edit dst:, edit w:, series: false, edit stack:)
+	if tag==1:
+		let _=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+		if w.mode==1 and w.i<t.len:
+			let x=t[w.i]
+			if not sw_finite(f64_from_bits(x)): return sw_reject(edit w:, e: 4)
+			var c=SwIO(p: w.p, err: 0)
+			let _=sw_put(edit b: dst, edit c:, x: sw_canonical(x), n: 8)
+			w.i+=1
+			let _=sw_reject(edit w:, e: c.err)
+			w.p=c.p
+		else:
+			let x=sw_field(src:, edit t:, edit dst:, edit w:, n: 8)
+			if w.mode==0 and not sw_finite(f64_from_bits(x)): return sw_reject(edit w:, e: 4)
+	if tag==2 or tag==5:
+		let index=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+		if (tag==2 and index>=w.cells) or (tag==5 and index>=w.tables):
+			let _=sw_bad(edit w:, e: 4)
+	if tag==3:
+		if sw_num(src:, edit t:, edit dst:, edit w:, n: 1)>9: return sw_reject(edit w:, e: 4)
+	if tag==4:
+		if sw_num(src:, edit t:, edit dst:, edit w:, n: 1)>5 and w.mode!=2: return sw_reject(edit w:, e: 4)
+		let index=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+		if index>=w.series:
+			let _=sw_bad(edit w:, e: 4)
+	if tag==6:
+		let _=sw_expr(src:, edit t:, edit dst:, edit w:, series: false, edit stack:)
+	if tag==7:
+		if w.sandbox and w.mode==1: return sw_reject(edit w:, e: 1)
+		if w.sandbox and w.stateless==0: w.stateless=1
+		let _=sw_string(src:, edit t:, edit dst:, edit w:, n: 64)
+		let _=sw_string(src:, edit t:, edit dst:, edit w:, n: 64)
+		let _=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+	if tag==8:
+		if w.mode==1: return sw_reject(edit w:, e: 10)
+		if w.stateless==0: w.stateless=10
+		let _=sw_string(src:, edit t:, edit dst:, edit w:, n: 64)
+	if tag==9 or tag==10:
+		let _=sw_blob(src:, edit t:, edit dst:, edit w:, n: 16384)
+	if tag==11:
+		let _=sw_blob(src:, edit t:, edit dst:, edit w:, n: 65536)
+	if tag>11: return sw_reject(edit w:, e: 4)
+	return w.err
+
+fn sw_action(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire, edit stack: Slice[u32]) -> u32:
+	let tag=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+	if w.err!=0 or tag==0: return w.err
+	if tag==2:
+		if w.sandbox and w.mode==1: return sw_reject(edit w:, e: 1)
+		let _=sw_string(src:, edit t:, edit dst:, edit w:, n: 64)
+		let _=sw_field(src:, edit t:, edit dst:, edit w:, n: 8)
+		if w.sandbox and w.mode==0: return sw_reject(edit w:, e: 1)
+		return w.err
+	if tag!=1: return sw_reject(edit w:, e: 4)
+	let count=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+	if count>4 and w.mode!=2: return sw_reject(edit w:, e: 5)
+	var seen: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<count:
+		let x=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+		if w.mode!=2:
+			for j in 0..<i:
+				if x==seen[j]:
+					if w.mode==1: return sw_reject(edit w:, e: 9)
+					if w.stateless==0: w.stateless=9
+			seen[i]=x
+		if x>=w.cells:
+			let _=sw_bad(edit w:, e: 4)
+		if sw_expr(src:, edit t:, edit dst:, edit w:, series: false, edit stack:)!=0: return w.err
+	let emit=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+	if emit!=0:
+		if w.mode==0: t[w.i-1]=1
+		let _=sw_string(src:, edit t:, edit dst:, edit w:, n: 64)
+		let n=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+		if n>16 and w.mode!=2: return sw_reject(edit w:, e: 5)
+		var keys: FixedArray[u64, 16]=fixed_new()
+		for i in 0..<n:
+			let key=sw_string(src:, edit t:, edit dst:, edit w:, n: 64)
+			if w.err!=0: return w.err
+			if w.mode!=2:
+				for j in 0..<i:
+					if sw_same(b: src, a: key, d: keys[j]): return sw_reject(edit w:, e: 4)
+				keys[i]=key
+			if sw_expr(src:, edit t:, edit dst:, edit w:, series: false, edit stack:)!=0: return w.err
+	return w.err
+
+fn sw_node(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire, edit stack: Slice[u32], edit depths: Slice[u8], index: u32, append: bool) -> u32:
+	w.stateless=0
+	w.bad=0
+	w.scans=0
+	let parent=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+	let kind=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+	if sw_kind_tag(kind)==255 or (w.mode!=2 and sw_reserved(kind)): return sw_reject(edit w:, e: 16)
+	if w.sandbox and sw_first_only(kind):
+		if w.mode==1: return sw_reject(edit w:, e: 1)
+		w.stateless=1
+	let _=sw_num(src:, edit t:, edit dst:, edit w:, n: 4)
+	let rule=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+	if rule>w.style: w.style=rule
+	let n=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+	if n>16 and w.mode!=2: return sw_reject(edit w:, e: 5)
+	for j in 0..<n:
+		if sw_attr(src:, edit t:, edit dst:, edit w:, edit stack:)!=0: return w.err
+	if sw_action(src:, edit t:, edit dst:, edit w:, edit stack:)!=0: return w.err
+	if w.mode!=0: return w.err
+	if not append:
+		var depth: u32=0
+		if parent!=65535:
+			if parent>=index: return sw_reject(edit w:, e: 6)
+			depth=as_u32(depths[parent])+1
+		if depth>sw_max_depth(w.sandbox): return sw_reject(edit w:, e: 7)
+		depths[index]=as_u8(depth)
+	if w.stateless!=0: w.err=w.stateless
+	if w.err==0 and not append: w.err=w.bad
+	return w.err
+
+fn sw_tables(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire) -> u32:
+	let n=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+	w.tables=n
+	if n>4 and w.mode!=2: return sw_reject(edit w:, e: 5)
+	var total: u64=0
+	for i in 0..<n:
+		let _=sw_string(src:, edit t:, edit dst:, edit w:, n: 64)
+		let cols=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+		if (cols==0 and w.mode==0) or (cols>8 and w.mode!=2): return sw_reject(edit w:, e: 5)
+		w.columns=w.columns|(cols<<(i*8))
+		for j in 0..<cols:
+			let _=sw_string(src:, edit t:, edit dst:, edit w:, n: 64)
+			if w.err!=0: return w.err
+		let rows=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+		total=total+as_u64(rows)
+		if total>256 and w.mode!=2: return sw_reject(edit w:, e: 5)
+		for j in 0..<rows:
+			if sw_items(edit w:, n: 1)!=0: return w.err
+			// Row lengths are explicit in memory and implicit on the wire.
+			if w.i>=t.len: return sw_reject(edit w:, e: 5)
+			if w.mode==0: t[w.i]=as_u64(cols)
+			let size=as_u32(t[w.i])
+			w.i+=1
+			if size!=cols and w.mode==1: return sw_reject(edit w:, e: 4)
+			for k in 0..<size:
+				if sw_scalar(src:, edit t:, edit dst:, edit w:)!=0: return w.err
+		if w.err!=0: return w.err
+	return w.err
+
+fn sw_skeleton(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire, edit stack: Slice[u32], edit depths: Slice[u8]) -> u32:
+	let _=sw_field(src:, edit t:, edit dst:, edit w:, n: 8)
+	let _=sw_num(src:, edit t:, edit dst:, edit w:, n: 4)
+	let cells=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+	w.cells=cells
+	if cells>32 and w.mode!=2: return sw_reject(edit w:, e: 5)
+	for i in 0..<cells:
+		if sw_items(edit w:, n: 1)!=0: return w.err
+		let _=sw_string(src:, edit t:, edit dst:, edit w:, n: 64)
+		if sw_scalar(src:, edit t:, edit dst:, edit w:)!=0: return w.err
+	if sw_tables(src:, edit t:, edit dst:, edit w:)!=0: return w.err
+	let calcs=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+	if calcs>64 and w.mode!=2: return sw_reject(edit w:, e: 5)
+	for i in 0..<calcs:
+		if sw_items(edit w:, n: 1)!=0: return w.err
+		let _=sw_string(src:, edit t:, edit dst:, edit w:, n: 64)
+		w.calcs=i
+		if sw_expr(src:, edit t:, edit dst:, edit w:, series: false, edit stack:)!=0: return w.err
+		if w.mode==0 and w.bad!=0:
+			w.err=w.bad
+			return w.err
+	w.calcs=calcs
+	let series=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+	if series>4 and w.mode!=2: return sw_reject(edit w:, e: 5)
+	w.series=series
+	for i in 0..<series:
+		if sw_items(edit w:, n: 1)!=0: return w.err
+		let _=sw_string(src:, edit t:, edit dst:, edit w:, n: 64)
+		let _=sw_expr(src:, edit t:, edit dst:, edit w:, series: true, edit stack:)
+		let _=sw_expr(src:, edit t:, edit dst:, edit w:, series: true, edit stack:)
+		let _=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+		let _=sw_expr(src:, edit t:, edit dst:, edit w:, series: true, edit stack:)
+		let _=sw_expr(src:, edit t:, edit dst:, edit w:, series: true, edit stack:)
+		if w.err!=0: return w.err
+		if w.mode==0 and w.bad!=0:
+			w.err=w.bad
+			return w.err
+	let nodes=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+	if sw_items(edit w:, n: nodes)!=0: return w.err
+	if w.mode==1 and (nodes>4096 or (w.sandbox and nodes>512)): return sw_reject(edit w:, e: 5)
+	if w.mode==0 and nodes>depths.len: return sw_reject(edit w:, e: 5)
+	for i in 0..<nodes:
+		if sw_node(src:, edit t:, edit dst:, edit w:, edit stack:, edit depths:, index: i, append: false)!=0: return w.err
+	var cap: u32=65536
+	if w.sandbox: cap=16384
+	let style=sw_blob(src:, edit t:, edit dst:, edit w:, n: cap)
+	if w.err!=0 or w.mode!=0: return w.err
+	if sw_len(style)>=4 and sw_eq(b: src, p: as_u32(style), text: SW_SPT1_MAGIC):
+		var entries: FixedArray[u32, 65]=fixed_new()
+		w.err=sw_style_decode(b: src, s: style, edit entries: entries.as_mut_slice())
+		if w.style>entries[0]: return sw_reject(edit w:, e: 4)
+	else:
+		if sw_len(style)>0:
+			if w.sandbox: return sw_reject(edit w:, e: 1)
+			if not sw_sir(src:, s: style): return sw_reject(edit w:, e: 15)
+		else:
+			if w.style>0: return sw_reject(edit w:, e: 4)
+	return w.err
+
+fn sw_body(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire, edit stack: Slice[u32], edit depths: Slice[u8]) -> u32:
+	let tag=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+	if w.err!=0: return w.err
+	if tag==1:
+		let _=sw_string(src:, edit t:, edit dst:, edit w:, n: 64)
+		let _=sw_string(src:, edit t:, edit dst:, edit w:, n: 256)
+		let _=sw_field(src:, edit t:, edit dst:, edit w:, n: 8)
+	if tag==2: return sw_skeleton(src:, edit t:, edit dst:, edit w:, edit stack:, edit depths:)
+	if tag==3:
+		let _=sw_field(src:, edit t:, edit dst:, edit w:, n: 8)
+		let _=sw_field(src:, edit t:, edit dst:, edit w:, n: 8)
+		let n=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+		if n>64 and w.mode!=2: return sw_reject(edit w:, e: 5)
+		if sw_items(edit w:, n: n)!=0: return w.err
+		for i in 0..<n:
+			let _=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+			if sw_scalar(src:, edit t:, edit dst:, edit w:)!=0: return w.err
+	if tag==4:
+		if sw_items(edit w:, n: 1)!=0: return w.err
+		return sw_node(src:, edit t:, edit dst:, edit w:, edit stack:, edit depths:, index: 0, append: true)
+	if tag==5:
+		let _=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+		let n=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+		if n>16 and w.mode!=2: return sw_reject(edit w:, e: 5)
+		for i in 0..<n:
+			if sw_scalar(src:, edit t:, edit dst:, edit w:)!=0: return w.err
+	if tag==6:
+		let _=sw_string(src:, edit t:, edit dst:, edit w:, n: 64)
+		let _=sw_string(src:, edit t:, edit dst:, edit w:, n: 4096)
+	if tag==7:
+		let _=sw_field(src:, edit t:, edit dst:, edit w:, n: 8)
+	if tag==0 or tag>7: return sw_reject(edit w:, e: 4)
+	return w.err
+
+
+@export_abi
+pub fn sw_decode(src: Slice[u8], sandbox: bool, edit q: SwBudget, edit t: Slice[u64]) -> SwIO:
+	if as_u64(src.len)>q.bytes: return SwIO(p: 0, err: 5)
+	q.bytes-=as_u64(src.len)
+	if src.len<6: return SwIO(p: 0, err: 3)
+	var c=sw_io()
+	if sw_get(b: src, edit c:, n: 4)!=sw_magic(sandbox): return SwIO(p: 0, err: 1)
+	if src[4]!=1: return SwIO(p: 0, err: 2)
+	var w=sw_wire(mode: 0, sandbox:, end: src.len, q:)
+	w.p=5
+	var unused: FixedArray[u8, 1]=fixed_new()
+	var stack: FixedArray[u32, 18]=fixed_new()
+	var depths: FixedArray[u8, 65536]=fixed_new()
+	let _=sw_body(src:, edit t:, edit dst: unused.as_mut_slice(), edit w:, edit stack: stack.as_mut_slice(), edit depths: depths.as_mut_slice())
+	q.items=w.items
+	q.strings=w.strings
+	q.alloc=w.alloc
+	if w.err==0 and w.p!=src.len: w.err=14
+	return SwIO(p: w.i, err: w.err)
+
+@export_abi
+pub fn sw_encode(src: Slice[u8], edit t: Slice[u64], sandbox, checked: bool, edit dst: Slice[u8], edit stack: Slice[u32]) -> SwIO:
+	if checked and t.len!=0 and t[0]==2:
+		let e=sw_headers(d: t, frame: true, sandbox:)
+		if e!=0: return SwIO(p: 0, err: e)
+	if stack.len<18: return SwIO(p: 0, err: 5)
+	var c=sw_io()
+	let _=sw_put(edit b: dst, edit c:, x: as_u64(sw_magic(sandbox)), n: 4)
+	let _=sw_byte(edit b: dst, edit c:, v: 1)
+	if c.err!=0: return c
+	var mode: u32=2
+	if checked: mode=1
+	var w=sw_wire(mode:, sandbox:, end: dst.len, q: sw_budget(sandbox))
+	w.p=c.p
+	var unused: FixedArray[u8, 1]=fixed_new()
+	let _=sw_body(src:, edit t:, edit dst:, edit w:, edit stack:, edit depths: unused.as_mut_slice())
+	if w.err==0 and checked and w.p>sw_frame_limit(sandbox): w.err=5
+	return SwIO(p: w.p, err: w.err)

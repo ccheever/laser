@@ -1,0 +1,5 @@
+// laser test 29-c-keyword-field.lsrk -> clang error: expected member name or ';' after declaration specifiers. laser check passes.
+record KwVocab:
+	default: u32
+pub fn test_kw_field() -> bool:
+	return true

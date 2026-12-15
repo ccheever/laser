@@ -67,3 +67,286 @@ fn sc_replay_height(s: Slice[u8],code: u32,word: Slice[u8]) -> bool:
 	var bad: FixedArray[u32,2]=fixed_new()
 	if sc_detents(s:,edit bad:bad.as_mut_slice())!=code: return false
 	return sc_eq(a:s.tail(bad[0]).take(bad[1]-bad[0]),b:word)
+
+fn sc_replay_trim(trim,edge,top,height,baseline: u32) -> bool:
+	let m=ScTextMetrics(width:5.0,height:30.0,has_baseline:true,baseline:7.0,pending:true)
+	let e=ScEdges(text_over:1.0,cap_over:5.0,ex_over:9.0,alphabetic_under:20.0,text_under:24.0)
+	let r=sc_trimmed(trim:,edge:,m:,e:)
+	return f32_to_bits(r.top)==top and f32_to_bits(r.metrics.height)==height and f32_to_bits(r.metrics.baseline)==baseline and r.metrics.pending and r.metrics.width==5.0
+
+fn sc_replay_header(f,ends: Slice[u8],platform,filtered: bool,flags: u32,answer: Slice[u8]) -> bool:
+	var facts: FixedArray[u32,16]=fixed_new()
+	var limit: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u32,58]=fixed_new()
+	let n=f.len/4
+	for i in 0..<n:
+		facts[i]=f.read_u32_le(4*i)
+		limit[i]=ends.read_u32_le(4*i)
+	let a=facts.as_slice().take(n)
+	let b=limit.as_slice().take(n)
+	if sc_tree_flags(f:a,ends:b,root:0)!=flags: return false
+	let status=sc_header(f:a,ends:b,root:0,platform:,filtered:,edit dst:dst.as_mut_slice())
+	if answer.len==0: return status==0
+	if status!=1: return false
+	for i in 0..<10:
+		if dst[i]!=answer.read_u32_le(4*i): return false
+	var p: u32=40
+	for j in 0..<3:
+		let count=dst[7+j]
+		for i in 0..<count:
+			if dst[10+n*j+i]!=answer.read_u32_le(p): return false
+			p+=4
+	return p==answer.len
+
+fn sc_replay_scale(id,col,tag: u32,bits: u64) -> bool:
+	var value: FixedArray[f64,1]=fixed_new()
+	return sc_scale(id:,col:,edit dst:value.as_mut_slice())==tag and f64_to_bits(value[0])==bits
+
+fn sc_replay_name(id: u32,s: Slice[u8]) -> bool:
+	var names: FixedArray[u8,512]=fixed_new()
+	var ends: FixedArray[u32,64]=fixed_new()
+	let count=sc_pack(family:b"NodeType",edit names:names.as_mut_slice(),edit ends:ends.as_mut_slice())
+	if count!=38: return false
+	return sc_packed_find(names:names.as_slice().take(ends[count-1]),ends:ends.as_slice().take(count),key:s)==id
+
+fn sc_audit_trim(trim,h,b,over,under,et,eh,eb: u32) -> bool:
+	let m=ScTextMetrics(width:5.0,height:f32_from_bits(h),has_baseline:true,baseline:f32_from_bits(b),pending:false)
+	let e=ScEdges(text_over:f32_from_bits(over),cap_over:0.0,ex_over:0.0,alphabetic_under:0.0,text_under:f32_from_bits(under))
+	let r=sc_trimmed(trim:,edge:0,m:,e:)
+	return f32_to_bits(r.top)==et and f32_to_bits(r.metrics.height)==eh and f32_to_bits(r.metrics.baseline)==eb and r.metrics.has_baseline and not r.metrics.pending
+
+fn sc_check_offer(x,y: u32,finite,max_ok: bool) -> bool:
+	let v=sc_definite(w:f32_from_bits(x),h:f32_from_bits(y))
+	let m=sc_max_content()
+	if m.width.kind!=1 or m.height.kind!=1 or sc_offer_valid(m)!=max_ok: return false
+	if v.width.kind!=0 or v.height.kind!=0 or sc_offer_valid(v)!=finite: return false
+	return f32_to_bits(v.width.value)==x and f32_to_bits(v.height.value)==y
+
+fn sc_check_metrics(x,y: u32,present: bool,base: u32,valid: bool) -> bool:
+	let m=ScTextMetrics(width:f32_from_bits(x),height:f32_from_bits(y),has_baseline:present,baseline:f32_from_bits(base),pending:true)
+	return sc_metrics_valid(m)==valid
+
+fn sc_sample_font(id: u32,size: f32) -> ScControlFont:
+	return ScControlFont(family:ScSpan(a:0,b:6),family_id:id,size:,weight:400,style:0)
+
+fn sc_check_buttons(mask,size,kind: u32,controls_ok,buttons_ok: bool,got,chosen: u32) -> bool:
+	let v=f32_from_bits(size)
+	let c=ScControls(field:sc_sample_font(id:11,size:v),textarea:sc_sample_font(id:12,size:14.0),button:sc_sample_font(id:13,size:13.0))
+	let f=ScButtonFonts(present:mask,mini:sc_sample_font(id:1,size:v),small:sc_sample_font(id:2,size:v),medium:sc_sample_font(id:3,size:v),large:sc_sample_font(id:4,size:v))
+	if sc_controls_valid(c)!=controls_ok or sc_buttons_valid(f)!=buttons_ok: return false
+	let index=sc_button_get(f:,size:kind)
+	if got==SC_NONE:
+		if index!=SC_NONE: return false
+	else if index!=got-1: return false
+	let selected=sc_button_font(c:,f:,size:kind)
+	return selected.family_id==chosen and selected.family.b==6 and selected.weight==400
+
+fn sc_check_defaults(s: Slice[u8],size,weight,stretch,clamp,indent: u32) -> bool:
+	let v=sc_initial()
+	let p=sc_paragraph(v)
+	if p.markup!=as_u32(s[0]) or p.direction!=as_u32(s[1]) or p.align!=as_u32(s[2]) or p.overflow!=as_u32(s[3]) or p.wrap!=as_u32(s[4]): return false
+	if p.white!=as_u32(s[5]) or p.wrap_style!=as_u32(s[6]) or p.hyphens!=as_u32(s[7]) or p.trim!=as_u32(s[8]) or p.edge!=as_u32(s[9]): return false
+	if p.clamp!=clamp or f32_to_bits(p.indent)!=indent or v.style!=as_u32(s[10]) or v.optical!=as_u32(s[11]): return false
+	if v.has_line or v.bold or v.family!=0 or v.spacing!=0.0 or v.numeric!=0 or v.ligatures!=0: return false
+	if v.variations.b!=v.variations.a or v.features.b!=v.features.a: return false
+	return f32_to_bits(p.strut.size)==size and v.weight==weight and f32_to_bits(v.stretch)==stretch
+
+fn sc_check_run(scale: u32,has_line: bool,line,size,scaled,spacing: u32,text: Slice[u8],empty: bool) -> bool:
+	var init=sc_initial()
+	init.has_line=has_line
+	init.line=f32_from_bits(line)
+	init.spacing=-1.5
+	let v=sc_scaled(style:init,scale:f32_from_bits(scale))
+	let run=sc_run(text:ScSpan(a:2,b:5),style:v)
+	let span=sc_run_ref(run)
+	let backing=b"__x\xc3\xa9_"
+	if not sc_eq(a:backing.tail(span.a).take(span.b-span.a),b:text) or run.has_inline or sc_inline_empty(run.edges)!=empty: return false
+	if run.style.has_line!=has_line or f32_to_bits(run.style.size)!=size or f32_to_bits(run.style.spacing)!=spacing: return false
+	return f32_to_bits(run.style.line)==scaled
+
+fn sc_check_edges(a,b,scale,start,end: u32,empty: bool) -> bool:
+	let e=ScInlineEdges(start:f32_from_bits(a),end:f32_from_bits(b))
+	let v=sc_scaled_edges(edges:e,scale:f32_from_bits(scale))
+	return f32_to_bits(v.start)==start and f32_to_bits(v.end)==end and sc_inline_empty(v)==empty
+
+fn sc_check_shown(h: u32,s: Slice[u8],changed: bool,expect: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,32]=fixed_new()
+	let result=sc_shown(hyphens:h,s:,edit dst:buf.as_mut_slice())
+	if not changed: return result==0 and sc_eq(a:s,b:expect)
+	return result==1 and s.len==expect.len and sc_eq(a:buf.as_slice().take(s.len),b:expect)
+
+fn sc_check_hash(s: Slice[u8],x,bytes,word,end: u64) -> bool:
+	let h=sc_hash_bytes(h:0,s:)
+	if h!=bytes: return false
+	let v=sc_hash_word(h:,value:x)
+	return v==word and sc_hash_word(h:sc_hash_word(h:v,value:0x9abc),value:42)==end
+
+fn sc_check_axes(n: u32,answer: Slice[u8]) -> bool:
+	var src: FixedArray[u32,24]=fixed_new()
+	var pairs: FixedArray[u32,16]=fixed_new()
+	for i in 0..<n:
+		src[2*i]=0x77676874+i%3
+		var v: u32=0x80000000
+		if i%4==1: v=1
+		if i%4==2: v=0x3f800000
+		if i%4==3: v=0x7fc01234
+		src[2*i+1]=v
+	let count=sc_from_axes(src:src.as_slice().take(n*2),edit pairs:pairs.as_mut_slice())
+	if count*8!=answer.len: return false
+	let words=2*count
+	for i in 0..<words:
+		if pairs[i]!=answer.read_u32_le(4*i): return false
+	return true
+
+fn sc_check_clear(id: u32,has: bool) -> bool:
+	var words: FixedArray[u64,4]=fixed_new()
+	if not sc_mask(mode:1,id:0,edit words:words.as_mut_slice()): return false
+	if not sc_set(edit words:words.as_mut_slice(),id:,on:false): return false
+	return sc_has(words:words.as_slice(),id:)==has and sc_has(words:words.as_slice(),id:255)
+
+fn sc_check_label(mode,id: u32,found: bool,s: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,32]=fixed_new()
+	var n: u32=0
+	if mode==0: n=sc_time_format(index:id,edit dst:buf.as_mut_slice())
+	else: n=sc_control_host(id:,edit dst:buf.as_mut_slice())
+	if not found: return n==SC_NONE
+	return n==s.len and sc_eq(a:buf.as_slice().take(n),b:s)
+
+fn sc_check_symbol(s: Slice[u8],platform,op: u32,found: bool,answer: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,512]=fixed_new()
+	let n=sc_symbol(s:,platform:,op:,edit dst:buf.as_mut_slice())
+	if not found: return n==SC_NONE
+	return n==answer.len and sc_eq(a:buf.as_slice().take(n),b:answer)
+
+fn sc_check_fill(s: Slice[u8],platform,answer: u32) -> bool:
+	var buf: FixedArray[u8,1]=fixed_new()
+	return sc_symbol(s:,platform:,op:11,edit dst:buf.as_mut_slice())==answer
+
+fn sc_check_unpack(code,a,b,c: u32) -> bool:
+	var v: FixedArray[u32,3]=fixed_new()
+	return sc_unpack(code:,edit dst:v.as_mut_slice()) and v[0]==a and v[1]==b and v[2]==c
+
+fn sc_check_order(s: Slice[u8],split,answer: u32) -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=split
+	ends[1]=s.len
+	return sc_order(s:,ends:ends.as_slice())==answer
+
+fn sc_check_potentials(n,answer: u32) -> bool:
+	var flags: FixedArray[u32,2]=fixed_new()
+	var z: FixedArray[i32,2]=fixed_new()
+	flags[0]=1
+	z[1]=4
+	return sc_potentials(flags:flags.as_slice().take(n),z:z.as_slice().take(n))==answer
+
+fn sc_check_placed(zmax: i32,rank: i64) -> bool:
+	let p=ScPlaced(isolated:true,rank:sc_rank(flags:16,z:0),policy:true)
+	return zmax==SC_Z_MAX and p.rank==rank and p.policy and p.isolated
+
+fn sc_check_number(id,col: u32,found: bool,bits: u32) -> bool:
+	var dst: FixedArray[f32,1]=fixed_new()
+	dst[0]=9.0
+	if sc_number_in(id:,column:col,edit dst:dst.as_mut_slice())!=found: return false
+	if not found: return dst[0]==9.0
+	return f32_to_bits(dst[0])==bits
+
+fn sc_check_role(id: u32,found: bool,name: Slice[u8]) -> bool:
+	let v=sc_role_of(id)
+	if not found: return v==0
+	return v!=0 and sc_is(p:sc_child(p:v,i:0),s:name)
+
+fn sc_check_node(id: u32,tag: Slice[u8],svg,found: bool,w,h,flag: u32) -> bool:
+	var buf: FixedArray[u8,64]=fixed_new()
+	var size: FixedArray[f32,2]=fixed_new()
+	let n=sc_svg_tag(id:,edit dst:buf.as_mut_slice())
+	if svg:
+		if n!=tag.len or not sc_eq(a:buf.as_slice().take(n),b:tag): return false
+	else if n!=SC_NONE: return false
+	let result=sc_object_size(id:,edit dst:size.as_mut_slice())
+	if not found: return result==SC_NONE
+	return result==flag and f32_to_bits(size[0])==w and f32_to_bits(size[1])==h
+
+fn sc_check_box(id: u32,plain,column,subtitle: bool) -> bool:
+	var words: FixedArray[u64,4]=fixed_new()
+	if not sc_set(edit words:words.as_mut_slice(),id:,on:true): return false
+	let w=words.as_slice()
+	return sc_row_box(words:w,column:false,subtitle:false)==plain and sc_row_box(words:w,column:true,subtitle:false)==column and sc_row_box(words:w,column:false,subtitle:true)==subtitle
+
+@export_abi
+fn test_sc_short_symbol() -> bool:
+	var buf: FixedArray[u8,4]=fixed_new()
+	let missing=sc_symbol(s:b"unknown",platform:0,op:7,edit dst:buf.as_mut_slice())
+	let short=sc_symbol(s:b"back",platform:0,op:7,edit dst:buf.as_mut_slice().tail_mut(1))
+	if missing!=SC_NONE or short!=4294967294: return false
+	let n=sc_symbol(s:b"back",platform:0,op:7,edit dst:buf.as_mut_slice())
+	return n==4 and sc_eq(a:buf.as_slice(),b:b"back")
+
+@export_abi
+fn test_sc_invalid_tree() -> bool:
+	var ends: FixedArray[u32,4]=fixed_new()
+	var facts: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,22]=fixed_new()
+	ends[0]=4
+	ends[1]=3
+	ends[2]=2
+	ends[3]=4
+	facts[1]=64
+	facts[2]=1
+	if sc_span_valid(ends:ends.as_slice(),i:2,last:4): return false
+	if sc_header(f:facts.as_slice(),ends:ends.as_slice(),root:0,platform:false,filtered:false,edit dst:dst.as_mut_slice())!=2: return false
+	ends[2]=4
+	if sc_tree(ends:ends.as_slice(),root:0): return false
+	ends[2]=3
+	if not sc_tree(ends:ends.as_slice(),root:0): return false
+	if sc_header(f:facts.as_slice(),ends:ends.as_slice(),root:0,platform:false,filtered:false,edit dst:dst.as_mut_slice().tail_mut(1))!=2: return false
+	ends[0]=5
+	if sc_tree(ends:ends.as_slice(),root:0) or sc_tree(ends:ends.as_slice(),root:4): return false
+	ends[0]=0
+	return not sc_tree(ends:ends.as_slice(),root:0)
+
+@export_abi
+fn test_sc_duplicate_id() -> bool:
+	var slots: FixedArray[u32,2]=fixed_new()
+	if not sc_insert_name(edit ends:slots.as_mut_slice(),id:1,p:12): return false
+	if sc_insert_name(edit ends:slots.as_mut_slice(),id:1,p:13): return false
+	if sc_insert_name(edit ends:slots.as_mut_slice(),id:2,p:1) or sc_insert_name(edit ends:slots.as_mut_slice(),id:0,p:0): return false
+	return slots[0]==0 and slots[1]==12
+
+@export_abi
+fn test_sc_short_alert() -> bool:
+	var ends: FixedArray[u32,1]=fixed_new()
+	var buf: FixedArray[u8,3]=fixed_new()
+	let err = ~as_u64(0)-1
+	if sc_alert_text(label:b"long",lines:b"",ends:ends.as_slice().take(0),edit dst:buf.as_mut_slice())!=err: return false
+	ends[0]=4
+	if sc_alert_text(label:b"",lines:b"long",ends:ends.as_slice(),edit dst:buf.as_mut_slice())!=err: return false
+	if sc_alert_text(label:b"",lines:b"bad",ends:ends.as_slice(),edit dst:buf.as_mut_slice())!=err: return false
+	ends[0]=3
+	return sc_alert_text(label:b"",lines:b"fit",ends:ends.as_slice(),edit dst:buf.as_mut_slice())==0x00000003ffffffff
+
+@export_abi
+fn test_sc_buffers() -> bool:
+	var b: FixedArray[u8,1]=fixed_new()
+	var w: FixedArray[u32,1]=fixed_new()
+	let short=SC_SHORT
+	if sc_byte(edit dst:b.as_mut_slice(),pos:1,c:0)!=short: return false
+	if sc_copy(edit dst:b.as_mut_slice(),pos:0,s:b"ab")!=short: return false
+	if sc_copy(edit dst:b.as_mut_slice(),pos:short,s:b"")!=short: return false
+	if sc_output(p:0,edit dst:b.as_mut_slice())!=SC_NONE: return false
+	if sc_time_format(index:0,edit dst:b.as_mut_slice())!=short: return false
+	if sc_shown(hyphens:0,s:b"\xc2\xad",edit dst:b.as_mut_slice())!=short: return false
+	if sc_icon_form(sf:b"",view:b"",d:b"",svg:b"",even:false,edit dst:b.as_mut_slice())!=short: return false
+	if sc_unpack(code:0,edit dst:w.as_mut_slice()): return false
+	if sc_at(s:b"ab",i:1)!=98 or sc_at(s:b"ab",i:2)!=0: return false
+	return true
+
+fn sc_check_descriptor(id: u32,expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,64]=fixed_new()
+	let n=sc_descriptor(id:,field:0,edit dst:buf.as_mut_slice())
+	return n==expected.len and sc_eq(a:buf.as_slice().take(n),b:expected)
+
+@export_abi
+fn test_sc_axis_capacity() -> bool:
+	var src: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,3]=fixed_new()
+	return sc_from_axes(src:src.as_slice(),edit pairs:dst.as_mut_slice())==23 and sc_font_parse(s:b"'wght' 1, 'wdth' 2",axes:true,edit pairs:dst.as_mut_slice())==23

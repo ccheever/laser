@@ -1,0 +1,16 @@
+// Terms must roll back both after a partial append and after the stack
+// itself refuses publication. Both buffers can be reused on the next call.
+pub fn test_gs_hold_capacity() -> bool:
+	var stack: FixedArray[u32, 10]=fixed_new()
+	var terms: FixedArray[u32, 2]=fixed_new()
+	var cols: FixedArray[u32, 2]=fixed_new()
+	cols[0]=2
+	cols[1]=3
+	let too_wide=gs_holds_acquire(edit stack: stack.as_mut_slice(), edit terms: terms.as_mut_slice(), row: GS_NONE, mutable: false, check: true, columns: cols.as_slice(), excluded: 0, fell: 0)
+	if too_wide!=GS_HOLD_ERROR or stack[0]!=0 or terms[0]!=0: return false
+	let first=gs_holds_acquire(edit stack: stack.as_mut_slice(), edit terms: terms.as_mut_slice(), row: 7, mutable: true, check: true, columns: cols.as_slice().take(0), excluded: 0, fell: 0)
+	if first!=0: return false
+	let full=gs_holds_acquire(edit stack: stack.as_mut_slice(), edit terms: terms.as_mut_slice(), row: GS_NONE, mutable: false, check: true, columns: cols.as_slice().take(1), excluded: 0, fell: 0)
+	if full!=GS_HOLD_ERROR or stack[0]!=1 or terms[0]!=0: return false
+	if gs_holds_release(edit stack: stack.as_mut_slice(), edit terms: terms.as_mut_slice(), slot: 0)!=0: return false
+	return gs_holds_acquire(edit stack: stack.as_mut_slice(), edit terms: terms.as_mut_slice(), row: GS_NONE, mutable: false, check: true, columns: cols.as_slice().take(1), excluded: 0, fell: 0)==0

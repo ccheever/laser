@@ -5,9 +5,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-lane = Path(os.environ["LANE_ROOT"])
-src = lane / "rust"
-dst = lane / "scratch/reference"
+src = Path(os.environ["RUST_TREE"])
+dst = Path(os.environ["TMPDIR"]) / "reference"
 dst.mkdir(exist_ok=True)
 for name in ("shapes", "unit"):
     target = dst / "layout" / name

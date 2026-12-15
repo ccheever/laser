@@ -1,0 +1,164 @@
+fn gc_pose_float(data: Slice[u8], i: u32) -> f32:
+	return f32_from_bits(data.read_u32_le(i))
+
+fn gc_pose_decode(data: Slice[u8]) -> GcPose:
+	let t=GcVec3(x: gc_pose_float(data:, i: 0), y: gc_pose_float(data:, i: 4), z: gc_pose_float(data:, i: 8))
+	let q=GcQuat(x: gc_pose_float(data:, i: 12), y: gc_pose_float(data:, i: 16), z: gc_pose_float(data:, i: 20), w: gc_pose_float(data:, i: 24))
+	let s=GcVec3(x: gc_pose_float(data:, i: 28), y: gc_pose_float(data:, i: 32), z: gc_pose_float(data:, i: 36))
+	return GcPose(translation: t, rotation: q, scale: s)
+
+fn gc_pose_words_equal(a, b: GcPose) -> bool:
+	let r=a.rotation
+	let q=b.rotation
+	if f32_to_bits(r.x)!=f32_to_bits(q.x) or f32_to_bits(r.y)!=f32_to_bits(q.y): return false
+	if f32_to_bits(r.z)!=f32_to_bits(q.z) or f32_to_bits(r.w)!=f32_to_bits(q.w): return false
+	let t=a.translation
+	let u=b.translation
+	if f32_to_bits(t.x)!=f32_to_bits(u.x) or f32_to_bits(t.y)!=f32_to_bits(u.y) or f32_to_bits(t.z)!=f32_to_bits(u.z): return false
+	let s=a.scale
+	let v=b.scale
+	return f32_to_bits(s.x)==f32_to_bits(v.x) and f32_to_bits(s.y)==f32_to_bits(v.y) and f32_to_bits(s.z)==f32_to_bits(v.z)
+
+@export_abi
+fn gc_pose_roots(data: Slice[u8]) -> u32:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let d=data.tail(i)
+		let k=d.read_u32_le(0)
+		let row=GcWorldPose(pose: gc_pose_decode(d.tail(8)))
+		let got=gc_world_admit_world_pose(row:, pages: k!=0, own: k==2, copy_raw: k==3, debug: true, count: 7)
+		if gc_world_pose_admissions(got.count)!=7+as_u64(d.read_u32_le(4)): return i+1
+		if not gc_pose_words_equal(a: got.pose, b: gc_pose_decode(d.tail(48))): return i+2
+		i+=88
+	return 0
+
+fn gc_pose_flag(b: bool) -> u32:
+	if b: return 1
+	return 0
+
+fn gc_pose_compare(want: Slice[u8], dst: Slice[f32]) -> u32:
+	for i in 0..<26:
+		if f32_to_bits(dst[i])!=want.read_u32_le(i*4): return i+2
+	return 0
+
+fn gc_pose_packet(d: Slice[u8]) -> u32:
+	facets fuel
+	let op=d.read_u32_le(0)
+	let flags=d.read_u32_le(4)
+	let faults=d.read_u32_le(8)
+	let has=(flags&1)!=0
+	let present=(flags&2)!=0
+	let root=(flags&4)!=0
+	var inputs: FixedArray[f32, 36]=fixed_new()
+	for i in 0..<36:
+		inputs[i]=f32_from_bits(d.read_u32_le(16+i*4))
+	let src=inputs.as_slice()
+	var buf: FixedArray[f32, 26]=fixed_new()
+	var answer: u32=0
+	if op==0:
+		let child=gc_pose_child(src: src.take(26), local: src.tail(26), has_matrix: has, present:, root:, faults:, edit dst: buf.as_mut_slice())
+		let charges=gc_pose_compositions(count: 13, present:, faults:)
+		answer=gc_pose_flag(child)+2*as_u32(charges-13)
+	if op==1:
+		let request=gc_pose_stored_request(entity: (flags&8)!=0, parented: root)
+		answer=gc_pose_flag(gc_pose_stored(request:, src: src.take(26), present:, has_matrix: has, faults:, edit dst: buf.as_mut_slice()))
+	if op==2:
+		let _=gc_pose_affine(src: src.take(26), has_matrix: has, edit dst: buf.as_mut_slice().take_mut(16))
+	if op==3:
+		let _=gc_pose_mul(a: src.take(16), b: src.tail(16).take(16), edit dst: buf.as_mut_slice().take_mut(16))
+	if op==4:
+		let _=gc_pose_inverse(src: src.take(16), faults:, edit dst: buf.as_mut_slice().take_mut(16))
+	if op==5:
+		let _=gc_pose_nearest(src: src.take(16), faults:, edit dst: buf.as_mut_slice().take_mut(10))
+	if op==6: answer=gc_pose_flag(gc_pose_is_finite(src.take(10)))
+	if op==7: answer=gc_pose_flag(gc_pose_matrix_finite(src.take(16)))
+	if op==8: answer=gc_pose_flag(gc_pose_invertible(src: src.take(16), faults:))
+	if op==9: answer=gc_pose_flag(gc_pose_affine_shears(m: gc_pose_affine_read(src), faults:))
+	if op==10:
+		let own=present and gc_pose_needs_slot(pages: has, copy_raw: root, debug: true)
+		answer=as_u32(gc_pose_admit(src: src.take(10), pages: has, own:, copy_raw: root, debug: true, count: 0, edit dst: buf.as_mut_slice().take_mut(10)))
+	if answer!=d.read_u32_le(12): return 1
+	return gc_pose_compare(want: d.tail(160), dst: buf.as_slice())
+
+@export_abi
+pub fn gc_pose_packets(data: Slice[u8]) -> u32:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let mismatch=gc_pose_packet(data.tail(i))
+		if mismatch!=0: return i+mismatch
+		i+=264
+	return 0
+
+// Exercise the private read protocol, invalid binding directions and release mode.
+fn gc_pose_protocol() -> bool:
+	if gc_read_admit_world_pose()!=2 or gc_read_admit_pose_slot()!=1: return false
+	if not gc_pose_bind_fallback(source: 0, destination: 2): return false
+	if gc_pose_bind_fallback(source: 2, destination: 0): return false
+	if gc_pose_bind_fallback(source: 0, destination: 3): return false
+	if gc_pose_bind_fallback(source: 1, destination: 2): return false
+	if gc_pose_needs_slot(pages: false, copy_raw: false, debug: true): return false
+	if gc_pose_needs_slot(pages: true, copy_raw: true, debug: true): return false
+	if not gc_pose_needs_slot(pages: true, copy_raw: true, debug: false): return false
+	var p=gc_pose_math_pose_identity()
+	p.q=GcPoseMathQuat(x: 0.0, y: 0.0, z: 0.0, w: 2.0)
+	let row=GcWorldPose(pose: gc_pose_value(p))
+	let got=gc_world_admit_world_pose(row:, pages: false, own: true, copy_raw: true, debug: false, count: 11)
+	return got.count==11 and gc_pose_words_equal(a: got.pose, b: gc_pose_value(gc_pose_math_pose_identity()))
+
+fn gc_pose_check_schema(d: Slice[u8], world: bool) -> bool:
+	facets fuel
+	let desc=gc_pose_descriptor(world)
+	if desc.id!=d.read_u64_le(0) or desc.child!=d.read_u64_le(8): return false
+	if desc.tag!=d.read_u32_le(16) or desc.fields!=d.read_u32_le(20): return false
+	if gc_pose_flag(desc.positional)!=d.read_u32_le(24) or gc_pose_flag(desc.inline_value)!=d.read_u32_le(28): return false
+	if gc_pose_flag(desc.defaulted)!=d.read_u32_le(32): return false
+	var buf: FixedArray[f32, 10]=fixed_new()
+	if not gc_pose_default(edit dst: buf.as_mut_slice()): return false
+	return gc_pose_words_equal(a: gc_pose_unpack(buf.as_slice()), b: gc_pose_decode(d.tail(36)))
+
+@export_abi
+pub fn gc_pose_data_vectors(data: Slice[u8]) -> u32:
+	facets fuel
+	if not gc_pose_protocol(): return 15
+	if gc_pose_list_id()!=data.read_u64_le(17468): return 16
+	for j in 0..<5:
+		if gc_pose_column_id(j)!=data.read_u64_le(17476+j*12): return 17
+		if gc_list(j)!=data.read_u32_le(17484+j*12): return 18
+	if gc_list(5)!=0 or gc_pose_column_id(5)!=0: return 19
+	if not gc_pose_check_schema(d: data, world: false): return 1
+	if not gc_pose_check_schema(d: data.tail(76), world: true): return 2
+	var words: FixedArray[u32, 10]=fixed_new()
+	var buf: FixedArray[u8, 40]=fixed_new()
+	for i in 0..<41:
+		let at=gc_data_decode_transform(src: data.take(i), edit words: words.as_mut_slice())
+		if at!=data.read_u32_le(152+i*8): return 3
+		if gc_data_skip_pose(i)!=data.read_u32_le(156+i*8): return 4
+		if i<40:
+			if words[0]!=0 or words[9]!=0: return 5
+			if gc_data_encode_transform(words: words.as_slice(), edit dst: buf.as_mut_slice().take_mut(i))!=0: return 6
+	var identity: FixedArray[f32, 10]=fixed_new()
+	let _=gc_pose_default(edit dst: identity.as_mut_slice())
+	for i in 0..<101:
+		let row=data.tail(480+i*168)
+		let n=gc_data_decode_world_pose(src: row.take(40), edit words: words.as_mut_slice())
+		if n!=40: return 7
+		if gc_data_encode_world_pose(words: words.as_slice(), edit dst: buf.as_mut_slice())!=40: return 8
+		var vals: FixedArray[f32, 10]=fixed_new()
+		for j in 0..<10:
+			if words[j]!=row.read_u32_le(40+j*4): return 9
+			if buf.read_u32_le(j*4)!=row.read_u32_le(80+j*4): return 10
+			vals[j]=gc_pose_float(data: row, i: 128+j*4)
+		if gc_pose_flag(gc_pose_equal(a: vals.as_slice(), b: vals.as_slice()))!=row.read_u32_le(120): return 11
+		if gc_pose_flag(gc_pose_equal(a: vals.as_slice(), b: identity.as_slice()))!=row.read_u32_le(124): return 12
+	let last=data.tail(17448)
+	let step=GcPoseMathQuat(x: gc_pose_float(data: last, i: 0), y: gc_pose_float(data: last, i: 4), z: gc_pose_float(data: last, i: 8), w: gc_pose_float(data: last, i: 12))
+	let end=last.read_u32_le(16)
+	var q=gc_pose_math_identity()
+	for i in 0..<end:
+		q=gc_pose_math_q_mul(a: step, b: q)
+		if not gc_pose_math_q_eq(a: gc_pose_math_q_unit(q), b: q):
+			if i+1==end: return 0
+			return 13
+	return 14

@@ -1,8 +1,6 @@
 #!/bin/bash
 set -eu
-source /Users/ccheever/k-port/lanes/store-operation/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/store/operation"
-export S="$LANE_ROOT/scratch" R="$LANE_ROOT/rust/store/operation" TMPDIR="$LANE_ROOT/scratch"
+cd "$(dirname "$0")/.."
 mkdir -p "$S/cases" "$S/vectors"
 find "$S/cases" "$S/vectors" -type f -delete
 python3 oracle/instrument.py

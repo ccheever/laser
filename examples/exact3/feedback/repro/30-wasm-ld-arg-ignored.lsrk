@@ -1,0 +1,4 @@
+// laser build 30-wasm-ld-arg-ignored.lsrk --target=wasm32 --lean --release -o $OUT/ld.wasm --wasm-ld-arg=-zstack-size=1048576 --no-such-flag -> builds with no diagnostic and a 65536-byte stack: the `=` form and the unknown flag are both dropped. `--wasm-ld-arg -z --wasm-ld-arg stack-size=1048576` gives the 1048576-byte stack.
+@export_abi
+fn la_id(x: u32) -> u32:
+	return x

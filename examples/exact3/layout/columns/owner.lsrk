@@ -1,0 +1,245 @@
+owner LcSolver:
+	tree: Arena[LcStyle]=arena_new(0)
+	frames: Arena[LcFrame]=arena_new(0)
+	boxes: Arena[LcBox]=arena_new(0)
+	lines: Arena[LcLine]=arena_new(0)
+	runs: Arena[LcRun]=arena_new(0)
+	old: Arena[LcColumn]=arena_new(0)
+	cols: Arena[LcColumn]=arena_new(0)
+	opened: Arena[LcOpen]=arena_new(0)
+	pieces: Arena[LcPiece]=arena_new(0)
+	places: Arena[LcPlaced]=arena_new(0)
+	scroll: Arena[LcScroll]=arena_new(0)
+	flows: Arena[LcFlow]=arena_new(0)
+	refs: Arena[u32]=arena_new(0)
+	previous: u32=4294967295
+	old_width: u32=0
+	old_height: u32=0
+	root_id: u32=4294967295
+
+	startup: u32=0
+
+	fn begin(state: u32) -> bool:
+		facets no_gc
+		startup=state
+		return true
+
+	fn request(intrinsic: bool) -> u32:
+		facets no_gc
+		if startup==4: return frames.at(0).phase+10
+		let action=lc_request(state: startup,intrinsic:)
+		if action==2: startup=1
+		if action==1: startup=3
+		if action==3: startup=4
+		return action
+
+	fn style(d: Slice[i32]) -> bool:
+		facets no_gc
+		return tree.push(lc_style(d))
+
+	fn admit(fragmented: bool) -> u32:
+		facets no_gc, fuel
+		return lc_column_item(tree:,fragmented:)
+
+	fn init(d: Slice[i32]) -> bool:
+		facets no_gc
+		return frames.len==0 and frames.push(lc_frame_init(tree:,d:))
+
+	fn fragment(d: Slice[i32]) -> bool:
+		facets no_gc, fuel
+		return boxes.push(lc_project_box(tree:,d:))
+
+	fn line(d: Slice[i32]) -> bool:
+		facets no_gc
+		return lines.push(lc_load_line(d))
+
+	fn flow(d: Slice[i32]) -> bool:
+		facets no_gc, fuel
+		var e=lc_load_flow(d)
+		let f=boxes.at(e.source)
+		if f.columns: e.nested=lc_nested_positioned_height(tree:,node: f.node)
+		return flows.push(e)
+
+	fn prior(id,w,h: u32) -> bool:
+		facets no_gc
+		previous=id
+		old_width=w
+		old_height=h
+		return true
+
+	fn recorded(start,reach,first,n: u32,more: bool,bytes: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		var next=lc_default()
+		if more and not lc_decode(bytes:,edit opened:,edit value: next):
+			previous=LC_NONE
+			return true
+		return old.push(LcColumn(start: as_i32(start),reach: as_i32(reach),next:,more:,first:,n:))
+
+	fn advance(reply: Slice[i32],edit info: Slice[i32]) -> u32:
+		facets no_gc, fuel
+		var frame=frames.at(0)
+		let prior=frame.phase
+		if prior==0:
+			if not refs.push(boxes.at(0).id): return LC_FULL
+		info[0]=as_i32(pieces.len)
+		let code=lc_step(boxes:,lines:,edit frame:,edit runs:,old:,edit cols:,edit opened:,edit pieces:,edit places:,edit scroll:,edit flows:,reply:)
+		if code==0 and prior!=4 and frame.phase==4:
+			let ok=lc_retained(boxes:,edit frame:,old: previous,width: as_i32(old_width),block: as_i32(old_height))
+		info[1]=as_i32(pieces.len)
+		info[2]=as_i32(frame.answers)
+		info[3]=as_i32(frame.placed)
+		info[4]=as_i32(frame.retained)
+		info[5]=as_i32(frame.tracks)
+		info[6]=as_i32(frame.static_probes)
+		info[7]=as_i32(frame.anchors)
+		info[8]=as_i32(frame.probes)
+		info[9]=as_i32(frame.parts)
+		info[10]=frame.height
+		info[11]=frame.block
+		info[12]=as_i32(frame.right)
+		info[13]=as_i32(frame.oof)
+		info[14]=as_i32(places.len)
+		info[15]=as_i32(cols.len)
+		info[16]=as_i32(scroll.len)
+		info[17]=as_i32(flows.len)
+		info[18]=as_i32(lc_bit(frame.single))
+		info[19]=as_i32(lc_bit(frame.bases.first.present))
+		info[20]=frame.bases.first.raw
+		info[21]=as_i32(lc_bit(frame.bases.last.present))
+		info[22]=frame.bases.last.raw
+		info[23]=as_i32(lc_bit(prior>0 and prior<=3))
+		frame.answers=0
+		frame.placed=0
+		frame.retained=0
+		frame.tracks=0
+		frame.static_probes=0
+		frame.anchors=0
+		frame.probes=0
+		frame.parts=0
+		frames[0]=frame
+		return code
+
+	fn piece(i: u32,edit d: Slice[i32]) -> u32:
+		facets no_gc
+		let p=pieces.at(i)
+		d[0]=as_i32(p.id)
+		if p.base_piece!=LC_NONE: d[0]=as_i32(pieces.at(p.base_piece).id)
+		d[1]=as_i32(p.index)
+		d[2]=p.h
+		d[3]=p.overflow.x
+		d[4]=p.overflow.y
+		d[5]=p.overflow.width
+		d[6]=p.overflow.height
+		d[7]=as_i32(lc_bit(p.bases.first.present))
+		d[8]=p.bases.first.raw
+		d[9]=as_i32(lc_bit(p.bases.last.present))
+		d[10]=p.bases.last.raw
+		d[11]=as_i32(p.first)
+		d[12]=p.from_y
+		d[13]=p.to_y
+		d[14]=p.dy
+		d[15]=as_i32(lc_bit(p.kind==1 and p.continues))
+		d[17]=as_i32(lc_bit(p.kind==1 and p.index>0))
+		d[18]=as_i32(lc_bit(p.kind==1))
+		d[19]=as_i32(lc_bit(p.kind!=2 and p.kind!=0))
+		d[16]=as_i32(lc_bit(p.hold))
+		return p.kind
+
+	fn installed(i,id: u32) -> bool:
+		facets no_gc
+		var p=pieces.at(i)
+		p.id=id
+		pieces[i]=p
+		if p.hold or (not p.temporary and p.kind!=0): return refs.push(id)
+		return true
+
+	fn child(i: u32,edit d: Slice[i32]) -> u32:
+		facets no_gc
+		let p=pieces.at(i)
+		d[0]=as_i32(p.id)
+		d[1]=p.x
+		d[2]=p.y
+		return p.next
+
+	fn placed(i: u32,original: bool,edit d: Slice[i32]) -> bool:
+		facets no_gc
+		let at=places.at(i)
+		var p=pieces.at(at.piece)
+		d[1]=at.x
+		d[2]=at.y
+		if original:
+			p=pieces.at(at.original)
+			d[1]=p.x
+			d[2]=p.y
+		d[0]=as_i32(p.id)
+		return true
+
+	fn contribution(i: u32,edit d: Slice[i32]) -> u32:
+		facets no_gc
+		let c=scroll.at(i)
+		d[0]=c.rect.x
+		d[1]=c.rect.y
+		d[2]=c.rect.width
+		d[3]=c.rect.height
+		d[4]=c.x
+		d[5]=c.y
+		return c.mode
+
+	fn column(i: u32,edit d: Slice[i32]) -> u32:
+		facets no_gc
+		let c=cols.at(i)
+		d[0]=as_i32(c.first)
+		d[1]=as_i32(c.n)
+		d[2]=c.start
+		d[3]=c.reach
+		if not c.more: return 0
+		return 28+c.next.length*12
+
+	fn encode(i: u32,edit bytes: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return lc_encode(at: cols.at(i).next,opened:,edit bytes:)
+
+	fn entry(i: u32,edit d: Slice[i32]) -> bool:
+		facets no_gc
+		let e=flows.at(i)
+		d[0]=as_i32(e.entry)
+		d[1]=e.x
+		d[2]=e.y
+		return e.exported
+
+	fn release(i: u32) -> u32:
+		facets no_gc
+		let p=pieces.at(i)
+		if p.temporary and p.kind!=0: return p.id
+		return LC_NONE
+
+	fn trim(begin: u32) -> bool:
+		facets no_gc, fuel
+		while pieces.len>begin:
+			pieces.pop()
+		return true
+
+	fn publish(id: u32) -> bool:
+		facets no_gc
+		root_id=id
+		return true
+
+	fn retire(edit d: Slice[u32]) -> bool:
+		facets no_gc
+		if refs.len>0:
+			d[0]=refs.at(refs.len-1)
+			refs.pop()
+			return false
+		d[0]=root_id
+		root_id=LC_NONE
+		return true
+
+	fn cancel(i: u32) -> u32:
+		facets no_gc
+		if i<refs.len: return refs.at(i)
+		if i==refs.len: return root_id
+		return LC_NONE
+
+	fn anchor(d: Slice[i32]) -> bool:
+		facets no_gc, fuel
+		return lc_anchor(boxes:,edit flows:,d:)

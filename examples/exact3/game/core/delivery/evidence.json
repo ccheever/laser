@@ -1,0 +1,200 @@
+{
+  "group": "delivery",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "entry": "./check.sh",
+  "host": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "release": "6.8.0-149-generic",
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "adapter_rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "bun": "1.4.5",
+    "node": "v24.13.1"
+  },
+  "join_sha256": "1831669bc45c547951e73d8da26128cceedbcf7472b55b40ed181bab7025be73",
+  "base": {
+    "evidence": "../evidence.json",
+    "rows": [
+      "src/chance.rs",
+      "src/save/lz.rs",
+      "tests/roll_at.rs"
+    ],
+    "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+    "shared_sha256": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f"
+  },
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify gc.lsrk --lean --target={native64,wasm32} --json",
+        "laser build gc.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libgc.a",
+        "laser build gc.lsrk --lean --release --target=wasm32 -o gc.wasm",
+        "laser verify tests.lsrk --lean --target=native64 --json"
+      ],
+      "native64": {
+        "approved": 403,
+        "total": 673,
+        "residual": 270
+      },
+      "wasm32": {
+        "approved": 403,
+        "total": 673,
+        "residual": 270
+      },
+      "tests": {
+        "approved": 543,
+        "total": 866,
+        "residual": 323
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked -p exact-game-core -p exact-game-store",
+        "./record > vectors.lsrk",
+        "laser test replay.lsrk --target=native64",
+        "bash oracle/fixtures.sh $out stock",
+        "python3 oracle/folds.py",
+        "bash oracle/wasm.sh",
+        "python3 oracle/mutate.py"
+      ],
+      "arms": [
+        "native-O3",
+        "forced checks with ASan/UBSan",
+        "Pilot"
+      ],
+      "replay_tests": 23,
+      "vectors_sha256": "543c74d97c37941a76ac9267f3daeccc9c2b6bfdd68919057819173ff6a07cb5",
+      "mixed_samples_sha256": "dbf62dddbb651db05884c813e3d2b2c37ff6690a6e6bcb1a080ac58ca0dfed5f",
+      "fixture_tests": {
+        "passed": 15,
+        "failed": 0,
+        "ignored": 0
+      },
+      "folds": {
+        "unique_folds": 129318,
+        "tests": 173
+      },
+      "fold_sha256": "c622744fdd9cc169c67fd6380ac64c74a206867e1cb2e529a134fecaf656f88f",
+      "wasm": {
+        "tests": 23,
+        "folds": 129318
+      },
+      "mutations_rejected": 49,
+      "mutations_survived": 0
+    },
+    "3": {
+      "commands": [
+        "bash oracle/adapter/test.sh $out",
+        "cargo build --offline --locked -p exact-game-data",
+        "RUSTC_BOOTSTRAP=gc_names rustc --edition 2021 --crate-name gc_names --crate-type rlib oracle/adapter/names.rs (adapter only)",
+        "cargo test --offline --locked -p exact-game-core",
+        "cargo test --offline --locked -p exact-game-drift",
+        "cargo test --offline --locked -p exact-game-core --test suite -- --include-ignored cues:: hash:: roll_at::",
+        "diff -qr stock-trace integrated-trace"
+      ],
+      "files": [
+        "game/core/src/chance.rs",
+        "game/core/src/outbox.rs",
+        "game/core/src/save/lz.rs",
+        "game/core/tests/cues.rs",
+        "game/core/tests/hash.rs",
+        "game/core/tests/roll_at.rs"
+      ],
+      "core": {
+        "passed": 887,
+        "failed": 0,
+        "ignored": 19
+      },
+      "dependent": "exact-game-drift",
+      "dependent_tests": {
+        "passed": 16,
+        "failed": 0,
+        "ignored": 0
+      },
+      "assigned": {
+        "passed": 15,
+        "failed": 0,
+        "ignored": 0
+      },
+      "total": {
+        "messages": 852,
+        "cues": 149976,
+        "takes": 316
+      },
+      "matching_traces": {
+        "cues_every_cue_keeps_the_key_order_and_delivery_a_count_of_earlier_cues_gives": {
+          "sha256": "7992145dfb9d69fbd82fc89b3d2581bda2c99908206694fb3e30b1853c01088b",
+          "messages": 0,
+          "cues": 836,
+          "takes": 6
+        },
+        "cues_measure": {
+          "sha256": "04f8b680ee3164d1edd150c006617d95a5ff48085a57fad9ecb14203da78289e",
+          "messages": 0,
+          "cues": 118276,
+          "takes": 0
+        },
+        "cues_numbering_a_tick_of_cues_visits_a_bounded_number_for_each": {
+          "sha256": "a36c2574c7b51a912fa3c01b50c767d2df2c9c1eb03829ab48babd46ba57bdc5",
+          "messages": 0,
+          "cues": 18004,
+          "takes": 0
+        },
+        "cues_numbering_one_cue_a_tick_visits_the_same_however_many_are_retained": {
+          "sha256": "9639f1bba1d05abdd4ac5dc5aa7866e47d4f48687cca65a967f14bb2ebcfaeb2",
+          "messages": 0,
+          "cues": 9004,
+          "takes": 2
+        },
+        "cues_seeded_numbering_by_counting_every_earlier_cue_is_refused": {
+          "sha256": "93cac7b277b7bbd55b1ef2dcf0ffac53f141b2fae873fded6a00b23a74d08bb8",
+          "messages": 0,
+          "cues": 2002,
+          "takes": 0
+        },
+        "cues_seeded_searching_the_retained_cues_at_a_new_tick_is_refused": {
+          "sha256": "85439f40c481efba9ceb809e82356bccd19828ed8b4f4c7d4884c7a41f46230e",
+          "messages": 0,
+          "cues": 1002,
+          "takes": 1
+        },
+        "hash_a_capability_that_saves_nothing_is_in_no_hash_and_no_save": {
+          "sha256": "845c202120fb8630a9501a718cb940e33555b6e15844a0228723fb21e2e72d77",
+          "messages": 22,
+          "cues": 22,
+          "takes": 0
+        },
+        "hash_a_delivery_does_not_move_the_hash_and_a_save_keeps_what_was_not_taken": {
+          "sha256": "05451cac5ed1c1fb547c96f22e840f4cbceac27173619ed53a3e36fa6a56ce74",
+          "messages": 160,
+          "cues": 160,
+          "takes": 301
+        },
+        "hash_seeded_a_hash_that_covers_the_outbox_is_refused": {
+          "sha256": "414c62831cc5685fb52f5f0b015cb683d9e2a68fb21f6ed7a7a11b0ba1147782",
+          "messages": 6,
+          "cues": 6,
+          "takes": 6
+        },
+        "hash_seeded_a_page_hash_that_covers_its_page_number_is_refused": {
+          "sha256": "ec293013b495c4f7ed7e9e8eb59d4cd65b4769e590045dbe8513e106fe4ada09",
+          "messages": 160,
+          "cues": 160,
+          "takes": 0
+        },
+        "hash_seeded_a_save_whose_runs_follow_pages_is_refused": {
+          "sha256": "ec293013b495c4f7ed7e9e8eb59d4cd65b4769e590045dbe8513e106fe4ada09",
+          "messages": 160,
+          "cues": 160,
+          "takes": 0
+        },
+        "hash_the_fixture_hashes_and_saves_alike_at_both_page_sizes": {
+          "sha256": "9275e11d5d37c586864683ed683e35aa196f6aae2cb93c21ed1b347416f9f000",
+          "messages": 344,
+          "cues": 344,
+          "takes": 0
+        }
+      }
+    }
+  }
+}

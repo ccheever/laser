@@ -1,0 +1,83 @@
+fn vim_case(s: Slice[u8], op: u32, expected,reg: Slice[u8], dirty: bool) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var m: FixedArray[u32,1808]=fixed_new()
+	if not vim_load(s:,edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	for i in 0..<3:
+		var action=op
+		if op>=11:
+			if i==0: action=1
+			if i==1: action=11
+		if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: action,row: 0,col: 1,er: 1,ec: 2,flags: 0,text: b"Z"): return false
+		if action==op: break
+	if dirty!=(m[2]!=m[3]): return false
+	if m[10]!=0 and not vim_equal(s: tmp.as_slice().take(m[11]), t: reg): return false
+	let n=vim_save(d: d.as_slice(),n: m[0],newline: false,edit b: tmp.as_mut_slice())
+	return vim_equal(s: tmp.as_slice().take(n), t: expected)
+
+fn vim_view(s: Slice[u8], cols,rows,expected: u32) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var b: FixedArray[u8,4096]=fixed_new()
+	var m: FixedArray[u32,1808]=fixed_new()
+	var v: FixedArray[u32,10]=fixed_new()
+	if not vim_load(s:,edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	v[6]=cols
+	v[7]=rows
+	v[8]=m[1]
+	let n=vim_frame(v: v.as_slice(),hits: m.as_slice().take(0),d: d.as_slice().take(m[0]),mode: b"normal",file: b"[No Name]",count: b"",pending: b"",cmd: b"",message: b"[No Name]",edit b: b.as_mut_slice())
+	var hash: u32=0
+	for i in 0..<n:
+		hash=hash*%31+%as_u32(b[i])
+	return hash==expected
+
+fn vim_matches(s,q: Slice[u8], count,sig: u32) -> bool:
+	facets no_gc, fuel
+	var hits: FixedArray[u32, 256]=fixed_new()
+	let n=as_u32(vim_search(d: s,n: s.len,q:,edit hits: hits.as_mut_slice()))
+	if n!=count: return false
+	var total: u32=0
+	for i in 0..<n:
+		total+=hits[3*i+1]*31+hits[3*i+2]
+	return total==sig
+
+fn vim_msgcase(code: u32,s: Slice[u8],i,n: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,256]=fixed_new()
+	let len=vim_message(code:,s:,i:,n:,edit b: b.as_mut_slice())
+	return vim_equal(s: b.as_slice().take(len),t: expected)
+
+fn vim_excase(cmd: Slice[u8],dirty: bool,row: u32,quit: bool,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var arg: FixedArray[u32,1]=fixed_new()
+	var code=vim_ex(s: cmd,lines: 3,dirty:,edit result: arg.as_mut_slice())
+	if quit!=(code==4): return false
+	if code==1 and row!=arg[0]: return false
+	if code==4: code=18
+	if code==2 and vim_file(write: true,target: false,current: false)==0: code=6
+	return vim_msgcase(code:,s: cmd,i: arg[0],n: 0,expected:)
+
+pub fn test_vim_small_loan() -> bool:
+	var b: FixedArray[u8,2]=fixed_new()
+	if vim_message(code: 3,s: b"",i: 0,n: 0,edit b: b.as_mut_slice())!=0xffffffff: return false
+	var m: FixedArray[u32,1808]=fixed_new()
+	if vim_load(s: b"aa",edit m: m.as_mut_slice(),edit d: b.as_mut_slice()): return false
+	return not vim_load(s: b"\xff",edit m: m.as_mut_slice(),edit d: b.as_mut_slice())
+
+const VIM_PAIRS: Slice[u8]=b"ab"
+fn vim_historycase(undo: u32,remaining: Slice[u8],dirty: bool) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,8]=fixed_new()
+	var h: FixedArray[u8,300]=fixed_new()
+	var tmp: FixedArray[u8,8]=fixed_new()
+	var m: FixedArray[u32,1808]=fixed_new()
+	if not vim_load(s: b"x",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	for i in 0..<257:
+		if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 5,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: VIM_PAIRS.tail(i%2).take(1)): return false
+	if m[6]!=undo: return false
+	for i in 0..<undo:
+		if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 11,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b""): return false
+	if m[6]!=0 or dirty!=(m[2]!=m[3]): return false
+	return vim_equal(s: d.as_slice().take(m[0]-1),t: remaining)

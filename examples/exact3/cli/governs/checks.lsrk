@@ -1,0 +1,318 @@
+fn gv_package(t: Slice[u64], b: Slice[u8], ws: u32, name: u64) -> u32:
+	facets no_gc, fuel
+	return gv_keyed(t:, b:, parent: ws, key: name)
+
+fn gv_workspace(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let root=t[f+2]
+	if stage==0: return gv_ask(edit t:, f:, stage: 1, op: 1, path: gv_path_join(edit p:, edit b:, a: root, z: gv_str(edit p:, edit b:, v: b"Cargo.toml")))
+	var m: u32=0
+	if rc==0: m=gv_toml(edit p:, edit t:, edit b:, s:)
+	if m==0 and p.err!=1: p.err=0
+	if stage==1:
+		if m==0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: b"the root Cargo.toml does not parse")))
+		let members=gv_get(t:, b:, n: gv_get(t:, b:, n: m, key: b"workspace"), key: b"members")
+		if t[members]!=3: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: b"the root Cargo.toml lists no workspace members")))
+		t[f+8]=as_u64(gv_node(edit p:, edit t:, parent: 0, kind: 4, val: root))
+		t[f+9]=as_u64(gv_first(t:, n: members))
+	else:
+		let name=gv_get(t:, b:, n: gv_get(t:, b:, n: m, key: b"package"), key: b"name")
+		let member=t[f+10]
+		if t[name]!=1: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"member `"), z: member), z: gv_str(edit p:, edit b:, v: b"` has no package name"))))
+		let ws=as_u32(t[f+8])
+		let path=t[f+11]
+		let old=gv_package(t:, b:, ws:, name: t[name+2])
+		if old!=0: t[old+2]=path
+		else: let wrote23=dg_add(edit p:, edit t:, parent: ws, key: t[name+2], kind: 1, val: path)
+	var j=as_u32(t[f+9])
+	while j!=0:
+		if t[j]==1:
+			t[f+9]=as_u64(gv_next(t:, n: j))
+			t[f+10]=t[j+2]
+			let dir=gv_path_join(edit p:, edit b:, a: root, z: t[j+2])
+			t[f+11]=dir
+			return gv_ask(edit t:, f:, stage: 2, op: 1, path: gv_path_join(edit p:, edit b:, a: dir, z: gv_str(edit p:, edit b:, v: b"Cargo.toml")))
+		j=gv_next(t:, n: j)
+	return gv_done(edit t:, f:, result: as_u32(t[f+8]))
+
+fn gv_words(edit p: DgState, edit t: Slice[u64], b: Slice[u8], a: u64) -> u32:
+	facets no_gc, fuel
+	let list=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
+	var j=as_u32(a)
+	let hi=gv_end(a:)
+	while j<hi:
+		let skip=gv_ws(b:, i: j, hi:)
+		if skip!=0: j+=skip
+		else:
+			let lo=j
+			while j<hi and gv_ws(b:, i: j, hi:)==0:
+				j+=1
+			if gv_node(edit p:, edit t:, parent: list, kind: 1, val: gv_view(lo:, hi: j))==0: break
+	return list
+
+fn gv_valued(b: Slice[u8], w: u64, harness: bool) -> bool:
+	facets no_gc, fuel
+	if gv_eq(b:, a: w, x: b"--color") or gv_eq(b:, a: w, x: b"-Z"): return true
+	if harness:
+		return gv_eq(b:, a: w, x: b"--skip") or gv_eq(b:, a: w, x: b"--test-threads") or gv_eq(b:, a: w, x: b"--format") or gv_eq(b:, a: w, x: b"--logfile") or gv_eq(b:, a: w, x: b"--shuffle-seed")
+	if gv_eq(b:, a: w, x: b"-p") or gv_eq(b:, a: w, x: b"--package") or gv_eq(b:, a: w, x: b"--manifest-path") or gv_eq(b:, a: w, x: b"--test") or gv_eq(b:, a: w, x: b"--bench") or gv_eq(b:, a: w, x: b"--example") or gv_eq(b:, a: w, x: b"--bin"): return true
+	if gv_eq(b:, a: w, x: b"--target-dir") or gv_eq(b:, a: w, x: b"--features") or gv_eq(b:, a: w, x: b"-F") or gv_eq(b:, a: w, x: b"--target") or gv_eq(b:, a: w, x: b"--profile") or gv_eq(b:, a: w, x: b"-j") or gv_eq(b:, a: w, x: b"--jobs"): return true
+	return gv_eq(b:, a: w, x: b"--message-format") or gv_eq(b:, a: w, x: b"--config") or gv_eq(b:, a: w, x: b"--exclude")
+
+fn gv_cargo(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], head: u32) -> u32:
+	facets no_gc, fuel
+	let c=gv_node(edit p:, edit t:, parent: 0, kind: 4, val: t[head+2])
+	let packages=gv_field(edit p:, edit t:, edit b:, n: c, key: b"packages", kind: 3, val: 0)
+	let bins=gv_field(edit p:, edit t:, edit b:, n: c, key: b"bins", kind: 3, val: 0)
+	let tests=gv_field(edit p:, edit t:, edit b:, n: c, key: b"tests", kind: 3, val: 0)
+	let filters=gv_field(edit p:, edit t:, edit b:, n: c, key: b"filters", kind: 3, val: 0)
+	let skips=gv_field(edit p:, edit t:, edit b:, n: c, key: b"skips", kind: 3, val: 0)
+	let exact=gv_field(edit p:, edit t:, edit b:, n: c, key: b"exact", kind: 6, val: 0)
+	let ignored=gv_field(edit p:, edit t:, edit b:, n: c, key: b"ignored", kind: 2, val: 0)
+	var i=gv_next(t:, n: head)
+	var harness=false
+	while i!=0 and p.err==0:
+		var w=t[i+2]
+		i=gv_next(t:, n: i)
+		var v: u64=0
+		let sep=gv_find(b:, a: w, x: b"=")
+		if gv_starts(b:, a: w, x: b"--") and sep<gv_end(a: w):
+			v=gv_view(lo: sep+1, hi: gv_end(a: w))
+			w=gv_view(lo: as_u32(w), hi: sep)
+		if not harness and gv_eq(b:, a: w, x: b"--"):
+			harness=true
+			continue
+		let needs=gv_valued(b:, w:, harness:)
+		if needs and v==0:
+			if i==0: return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: w), z: gv_str(edit p:, edit b:, v: b"` has no value")))
+			v=t[i+2]
+			i=gv_next(t:, n: i)
+		if harness:
+			if gv_eq(b:, a: w, x: b"--exact"): t[exact+2]=1
+			else if gv_eq(b:, a: w, x: b"--ignored"): t[ignored+2]=1
+			else if gv_eq(b:, a: w, x: b"--include-ignored"): t[ignored+2]=2
+			else if gv_eq(b:, a: w, x: b"--skip"): let wrote88=gv_node(edit p:, edit t:, parent: skips, kind: 1, val: v)
+			else if (gv_eq(b:, a: w, x: b"--list") or gv_eq(b:, a: w, x: b"--bench")) and t[c+7]==0: t[c+7]=w
+		else:
+			if gv_eq(b:, a: w, x: b"-p") or gv_eq(b:, a: w, x: b"--package"): let wrote91=gv_node(edit p:, edit t:, parent: packages, kind: 1, val: v)
+			else if gv_eq(b:, a: w, x: b"--manifest-path"): t[c+8]=v
+			else if gv_eq(b:, a: w, x: b"--bin"): let wrote93=gv_node(edit p:, edit t:, parent: bins, kind: 1, val: v)
+			else if gv_eq(b:, a: w, x: b"--test"): let wrote94=gv_node(edit p:, edit t:, parent: tests, kind: 1, val: v)
+			else if gv_eq(b:, a: w, x: b"--lib"): t[c+9]=t[c+9]|1
+			else if gv_eq(b:, a: w, x: b"--bins"): t[c+9]=t[c+9]|2
+			else if gv_eq(b:, a: w, x: b"--tests") or gv_eq(b:, a: w, x: b"--all-targets"): t[c+9]=7
+			else if t[c+7]==0 and (gv_eq(b:, a: w, x: b"--no-run") or gv_eq(b:, a: w, x: b"--doc") or gv_eq(b:, a: w, x: b"--bench") or gv_eq(b:, a: w, x: b"--benches") or gv_eq(b:, a: w, x: b"--example") or gv_eq(b:, a: w, x: b"--examples")): t[c+7]=w
+		if not needs and not gv_starts(b:, a: w, x: b"-"): let wrote99=gv_node(edit p:, edit t:, parent: filters, kind: 1, val: w)
+	return c
+
+fn gv_matches_filter(b: Slice[u8], name: u64, filter: u64, exact: bool) -> bool:
+	facets no_gc, fuel
+	if exact: return gv_same(b:, a: name, z: filter)
+	if dg_len(a: filter)>dg_len(a: name): return false
+	let hi=gv_end(a: name)-dg_len(a: filter)+1
+	for j in as_u32(name)..<hi:
+		if gv_same(b:, a: gv_view(lo: j, hi: j+dg_len(a: filter)), z: filter): return true
+	return false
+
+fn gv_runs(t: Slice[u64], b: Slice[u8], c: u32, name: u64, ignore: bool) -> bool:
+	facets no_gc, fuel
+	let mode=gv_val(t:, b:, n: c, key: b"ignored")
+	if mode==0 and ignore or mode==1 and not ignore: return false
+	let exact=gv_val(t:, b:, n: c, key: b"exact")!=0
+	var j=gv_first(t:, n: gv_get(t:, b:, n: c, key: b"filters"))
+	var ok=j==0
+	while j!=0:
+		if gv_matches_filter(b:, name:, filter: t[j+2], exact:): ok=true
+		j=gv_next(t:, n: j)
+	j=gv_first(t:, n: gv_get(t:, b:, n: c, key: b"skips"))
+	while j!=0:
+		if gv_matches_filter(b:, name:, filter: t[j+2], exact:): return false
+		j=gv_next(t:, n: j)
+	return ok
+
+fn gv_select(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], c: u32, name: u64, targets: u32) -> u64:
+	facets no_gc, fuel
+	let bins=gv_get(t:, b:, n: c, key: b"bins")
+	let tests=gv_get(t:, b:, n: c, key: b"tests")
+	for pass in 0..<2:
+		var wanted=gv_first(t:, n: tests)
+		var word=gv_str(edit p:, edit b:, v: b"test")
+		if pass==1:
+			wanted=gv_first(t:, n: bins)
+			word=gv_str(edit p:, edit b:, v: b"bin")
+		while wanted!=0:
+			let a=t[wanted+2]
+			var j=gv_first(t:, n: targets)
+			while j!=0:
+				if gv_same(b:, a: gv_val(t:, b:, n: j, key: b"kind"), z: word) and gv_same(b:, a: gv_val(t:, b:, n: j, key: b"name"), z: a): break
+				j=gv_next(t:, n: j)
+			if j==0: return gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: name, z: gv_str(edit p:, edit b:, v: b" has no ")), z: word), z: gv_str(edit p:, edit b:, v: b" target `")), z: a), z: gv_str(edit p:, edit b:, v: b"`"))
+			if gv_val(t:, b:, n: j, key: b"harness")==0: return gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: name, z: gv_str(edit p:, edit b:, v: b"'s ")), z: word), z: gv_str(edit p:, edit b:, v: b" target `")), z: a), z: gv_str(edit p:, edit b:, v: b"` sets `harness = false`; what it runs is not read"))
+			wanted=gv_next(t:, n: wanted)
+	let flags=t[c+9]
+	let narrow=flags!=0 or gv_first(t:, n: tests)!=0 or gv_first(t:, n: bins)!=0
+	var j=gv_first(t:, n: targets)
+	var any=false
+	while j!=0:
+		let kind=gv_val(t:, b:, n: j, key: b"kind")
+		let id=gv_val(t:, b:, n: j, key: b"name")
+		var picked=not narrow
+		if gv_eq(b:, a: kind, x: b"lib") and (flags&1)!=0: picked=true
+		if gv_eq(b:, a: kind, x: b"bin") and ((flags&2)!=0 or gv_contains(t:, b:, n: bins, a: id)): picked=true
+		if gv_eq(b:, a: kind, x: b"test") and ((flags&4)!=0 or gv_contains(t:, b:, n: tests, a: id)): picked=true
+		if picked and gv_val(t:, b:, n: j, key: b"harness")!=0:
+			var test=gv_first(t:, n: gv_get(t:, b:, n: j, key: b"tests"))
+			while test!=0:
+				let full=gv_val(t:, b:, n: test, key: b"name")
+				if gv_runs(t:, b:, c:, name: full, ignore: gv_val(t:, b:, n: test, key: b"ignored")!=0): any=true
+				let wrote159=gv_node(edit p:, edit t:, parent: as_u32(t[c+10]), kind: 1, val: full)
+				test=gv_next(t:, n: test)
+		j=gv_next(t:, n: j)
+	if any: t[c+11]=1
+	else if gv_first(t:, n: gv_get(t:, b:, n: c, key: b"filters"))==0: return gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"the command runs no `#[test]` function of "), z: name)
+	return 0
+
+fn gv_segment(b: Slice[u8], name: u64) -> u64:
+	facets no_gc, fuel
+	var i=gv_end(a: name)
+	while i-as_u32(name)>=2:
+		if b[i-1]==58 and b[i-2]==58: return gv_view(lo: i, hi: gv_end(a: name))
+		i-=1
+	return name
+
+fn gv_hints(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], c: u32) -> u64:
+	facets no_gc, fuel
+	var i=gv_first(t:, n: gv_get(t:, b:, n: c, key: b"filters"))
+	var message=gv_str(edit p:, edit b:, v: b"no `#[test]` function the command builds is selected by ")
+	var near: u64=0
+	while i!=0:
+		let filter=t[i+2]
+		message=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: message, z: gv_str(edit p:, edit b:, v: b"`")), z: filter), z: gv_str(edit p:, edit b:, v: b"`"))
+		let last=gv_segment(b:, name: filter)
+		let names=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
+		var j=gv_first(t:, n: as_u32(t[c+10]))
+		while j!=0:
+			let name=t[j+2]
+			if (gv_same(b:, a: gv_segment(b:, name:), z: last) or gv_suffix(b:, a: name, x: filter)) and not gv_contains(t:, b:, n: names, a: name): let wrote185=gv_node(edit p:, edit t:, parent: names, kind: 1, val: name)
+			j=gv_next(t:, n: j)
+		let wrote187=gv_sort(edit t:, b:, n: names)
+		j=gv_first(t:, n: names)
+		for k in 0..<3:
+			if j==0: break
+			if near==0: near=gv_str(edit p:, edit b:, v: b"; the harness names it ")
+			else: near=gv_join2(edit p:, edit b:, a: near, z: gv_str(edit p:, edit b:, v: b" or "))
+			near=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: near, z: gv_str(edit p:, edit b:, v: b"`")), z: t[j+2]), z: gv_str(edit p:, edit b:, v: b"`"))
+			j=gv_next(t:, n: j)
+		i=gv_next(t:, n: i)
+		if i!=0: message=gv_join2(edit p:, edit b:, a: message, z: gv_str(edit p:, edit b:, v: b", "))
+	if gv_val(t:, b:, n: c, key: b"exact")!=0: message=gv_join2(edit p:, edit b:, a: message, z: gv_str(edit p:, edit b:, v: b" under `--exact`, which compares the whole name"))
+	return gv_join2(edit p:, edit b:, a: message, z: near)
+
+fn gv_resolve_test(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32) -> u32:
+	facets no_gc, fuel
+	let c=gv_arg(t:, f:)
+	let packages=as_u32(t[c+12])
+	let run=gv_eq(b:, a: t[c+2], x: b"run")
+	if stage==0:
+		if run:
+			if gv_count(t:, n: packages)!=1: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: b"write `cargo test -p <package>` or `cargo run -p <package> --bin <name>`")))
+		else:
+			if t[c+7]!=0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: t[c+7]), z: gv_str(edit p:, edit b:, v: b"` runs no `#[test]` function this record can read; name tests the harness runs"))))
+			if gv_first(t:, n: packages)==0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: b"a test check names its packages with `-p`")))
+		t[c+10]=as_u64(gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0))
+		t[f+8]=as_u64(gv_first(t:, n: packages))
+		if t[17]==0: t[17]=as_u64(gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0))
+	let cache=as_u32(t[17])
+	while t[f+8]!=0 and p.err==0:
+		let pkg=as_u32(t[f+8])
+		let name=t[pkg+2]
+		let dir=t[pkg+7]
+		var list=gv_lookup(t:, b:, docs: cache, num: dir)
+		if run or list==0:
+			if stage==0 or t[f+9]==0:
+				t[f+9]=1
+				return gv_call(edit p:, edit t:, f:, stage: 1, op: 12, path: dir, input: 0)
+			list=gv_result(t:)
+			if t[list]==1: return gv_done(edit t:, f:, result: list)
+			if not run:
+				let entry=gv_node(edit p:, edit t:, parent: cache, kind: 3, val: dir)
+				t[entry+3]=t[list+3]
+				t[entry+4]=t[list+4]
+				t[15]=(as_u64(p.free)<<32)|as_u64(p.used)
+		if run:
+			let bins=gv_get(t:, b:, n: c, key: b"bins")
+			var wanted=t[list+7]
+			if gv_first(t:, n: bins)!=0: wanted=t[gv_first(t:, n: bins)+2]
+			var seen: u32=0
+			var found=false
+			var j=gv_first(t:, n: list)
+			while j!=0:
+				if gv_eq(b:, a: gv_val(t:, b:, n: j, key: b"kind"), x: b"bin"):
+					seen+=1
+					if gv_same(b:, a: wanted, z: gv_val(t:, b:, n: j, key: b"name")): found=true
+				j=gv_next(t:, n: j)
+			if gv_count(t:, n: bins)>1 or (wanted==0 and seen!=1) or (wanted!=0 and not found): return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: name, z: gv_str(edit p:, edit b:, v: b": name an existing binary target with `--bin <name>`"))))
+			return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0))
+		let err=gv_select(edit p:, edit t:, edit b:, c:, name:, targets: list)
+		if err!=0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: err))
+		t[f+8]=as_u64(gv_next(t:, n: pkg))
+		t[f+9]=0
+	if t[c+11]==0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_hints(edit p:, edit t:, edit b:, c:)))
+	return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0))
+
+fn gv_resolve(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let piece=t[f]==105
+	let ws=as_u32(t[14])
+	if stage==0:
+		let text=t[f+2]
+		let list=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
+		let wrote257=gv_split(edit p:, edit t:, b:, n: list, a: text, x: b"&&", clean: true)
+		t[f+8]=as_u64(gv_first(t:, n: list))
+		if piece and (gv_find(b:, a: text, x: b"&")!=gv_end(a: text) or gv_find(b:, a: text, x: b"|")!=gv_end(a: text) or gv_find(b:, a: text, x: b";")!=gv_end(a: text) or gv_find(b:, a: text, x: b"\n")!=gv_end(a: text)):
+			return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: b"write one `cargo test -p <package>` or `cargo run -p <package>` command")))
+	if stage==3 and t[gv_result(t:)]==1: return gv_done(edit t:, f:, result: gv_result(t:))
+	var phase=stage
+	while t[f+8]!=0 and p.err==0:
+		let part=as_u32(t[f+8])
+		if phase!=1 and phase!=2:
+			let head=gv_first(t:, n: gv_words(edit p:, edit t:, b:, a: t[part+2]))
+			if not gv_eq(b:, a: t[head+2], x: b"cargo"):
+				if piece: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: b"write one `cargo test -p <package>` or `cargo run -p <package>` command")))
+				t[f+8]=as_u64(gv_next(t:, n: part))
+				continue
+			let parsed=gv_cargo(edit p:, edit t:, edit b:, head: gv_next(t:, n: head))
+			if t[parsed]==1: return gv_done(edit t:, f:, result: parsed)
+			t[f+9]=as_u64(parsed)
+			t[parsed+12]=as_u64(gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0))
+			if t[parsed+8]!=0:
+				let dir=gv_parent(b:, path: gv_path_join(edit p:, edit b:, a: t[ws+2], z: t[parsed+8]))
+				t[f+10]=dir
+				return gv_ask(edit t:, f:, stage: 1, op: 1, path: gv_path_join(edit p:, edit b:, a: dir, z: gv_str(edit p:, edit b:, v: b"Cargo.toml")))
+		let c=as_u32(t[f+9])
+		let resolved=as_u32(t[c+12])
+		var scope=ws
+		if phase==1:
+			var m: u32=0
+			if rc==0: m=gv_toml(edit p:, edit t:, edit b:, s:)
+			if p.err!=1: p.err=0
+			let name=gv_val(t:, b:, n: gv_get(t:, b:, n: m, key: b"package"), key: b"name")
+			if name==0: return gv_call(edit p:, edit t:, f:, stage: 2, op: 15, path: t[f+10], input: 0)
+			let item=gv_node(edit p:, edit t:, parent: resolved, kind: 1, val: name)
+			t[item+7]=t[f+10]
+		if phase==2:
+			scope=gv_result(t:)
+			if t[scope]==1: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`--manifest-path "), z: t[c+8]), z: gv_str(edit p:, edit b:, v: b"`: ")), z: t[scope+2])))
+		var j=gv_first(t:, n: gv_get(t:, b:, n: c, key: b"packages"))
+		while j!=0:
+			let name=t[j+2]
+			let k=gv_package(t:, b:, ws: scope, name:)
+			if k==0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: name), z: gv_str(edit p:, edit b:, v: b"` is not a package of the workspace"))))
+			let entry=gv_node(edit p:, edit t:, parent: resolved, kind: 1, val: name)
+			t[entry+7]=t[k+2]
+			j=gv_next(t:, n: j)
+		t[f+8]=as_u64(gv_next(t:, n: part))
+		if gv_eq(b:, a: t[c+2], x: b"test") or piece and gv_eq(b:, a: t[c+2], x: b"run"): return gv_call(edit p:, edit t:, f:, stage: 3, op: 16, path: 0, input: c)
+		if piece: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: b"write `cargo test -p <package>` or `cargo run -p <package> --bin <name>`")))
+		phase=0
+	return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0))

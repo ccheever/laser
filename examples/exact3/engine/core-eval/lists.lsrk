@@ -133,6 +133,7 @@ fn ce_sort(s, keys: Slice[u8], desc: bool, edit idx: Slice[u32], edit dst: Slice
 	if not ce_list_head(edit dst:, edit w:, count: n): return w.err
 	for i in 0..<n:
 		let a=idx[src+i*2]
+		idx[i*2]=a
 		if not ce_copy(edit dst:, edit w:, s:, a:, z: ce_end(s:, at: a)): return w.err
 	return w.pos
 
@@ -171,3 +172,9 @@ pub fn ce_list(op: u32, s, t: Slice[u8], x, y: u64, edit idx: Slice[u32], edit d
 	if op==12: return ce_list_concat(s:, t:, edit dst:)
 	if op==10: return ce_sort(s:, keys: t, desc: x!=0, edit idx:, edit dst:)
 	return CE_BAD
+
+pub fn ce_range(n: u32, start, end: f64) -> u64:
+	let a=ce_clamp(x: start, n:)
+	var z=ce_clamp(x: end, n:)
+	if z<a: z=a
+	return (as_u64(a)<<32)|as_u64(z)

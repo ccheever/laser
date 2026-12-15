@@ -1,6 +1,12 @@
 // Only transport. Length-prefixed Rust inputs and the byte representation
 // already checked against those Rust answers are produced by compare.py.
+#ifdef PACKED
+#include "packed.h"
+#define REGION (LaserMutSliceU8){(uint8_t *)words,16*cap}
+#else
 #include "route.h"
+#define REGION (LaserMutSliceU32){words,4*cap}
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -17,7 +23,7 @@ int main(void) {
             fread(want, 1, lens[1], stdin) != lens[1]) return 3;
         uint32_t n = 0;
         uint32_t st = laser_route_run((LaserSliceU8){src,lens[0]},
-            (LaserMutSliceU8){dst,cap}, (LaserMutSliceU32){words,4*cap}, &n);
+            (LaserMutSliceU8){dst,cap}, REGION, &n);
         if (st || n != lens[1] || memcmp(dst, want, n)) {
             fprintf(stderr,"mismatch vector %u, status %u\n", count, st);
             return 1;
@@ -28,6 +34,10 @@ int main(void) {
     free(dst);
     free(want);
     free(words);
+    #ifdef PACKED
+    printf("%u packed responses matched\n", count);
+#else
     printf("%u forced responses matched\n", count);
+#endif
     return !count;
 }

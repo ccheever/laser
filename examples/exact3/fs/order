@@ -1,3 +1,6 @@
+vendor/base/002/number.lsrk
+vendor/base/001/text.lsrk
+vendor/grants/types.lsrk
 vendor/grants/text.lsrk
 vendor/grants/sha256.lsrk
 vendor/grants/paths.lsrk
@@ -7,3 +10,14 @@ lib.lsrk
 fs_roots.lsrk
 documents.lsrk
 app_fs.lsrk
+vendor/crypto/sha512.lsrk
+fs_more.lsrk
+app_fs_create.lsrk
+app_fs_publish.lsrk
+app_fs_unix.lsrk
+vendor/grants/local.lsrk
+vendor/grants/vocabulary.lsrk
+vendor/grants/codec.lsrk
+vendor/grants/origin.lsrk
+vendor/grants/sets.lsrk
+vendor/grants/subsumes.lsrk

@@ -1,0 +1,154 @@
+const SW_BAD_LENGTH: u32=131083
+const SW_NO_ROOT: u32=131084
+const SW_WRONG_ROOT: u32=131085
+const SW_TWINS: u32=131086
+const SW_ABOVE: u32=131087
+const SW_MAX_GENERATION: u32=131088
+const SW_MAX_EPOCH: u32=131089
+const SW_MAX_COMMIT: u32=131090
+const SW_MAX_FILE: u32=131091
+const SW_MISSING_DURABLE: u32=131092
+const SW_UNEQUAL_ENDS: u32=131093
+const SW_MAX: u64=18446744073709551615
+
+@export_abi
+pub fn sw_slots_length(length: u64) -> u32:
+	if length==24576: return SW_UNSUPPORTED+SW_VERSION
+	if length!=28672: return SW_BAD_LENGTH
+	return 0
+
+@export_abi
+pub fn sw_slots_version(b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<b.len:
+		let version=sw_header_version(b.tail(pos))
+		if version!=SW_NONE and version!=SW_VERSION: return SW_UNSUPPORTED+version
+		if b.len-pos<=SW_UNIT: break
+		pos+=SW_UNIT
+	return 0
+
+@export_abi
+pub fn sw_validate_epoch(epoch: u64) -> u32:
+	if epoch==SW_MAX: return SW_MAX_EPOCH
+	return 0
+
+fn sw_advances(b: Slice[u8]) -> u32:
+	if sw_u64_at(b:, pos: 32)==SW_MAX: return SW_MAX_GENERATION
+	if sw_validate_epoch(sw_u64_at(b:, pos: 40))!=0: return SW_MAX_EPOCH
+	if sw_u64_at(b:, pos: 144)==SW_MAX: return SW_MAX_COMMIT
+	if b.read_u32_le(48)==SW_NONE: return SW_MAX_FILE
+	return 0
+
+fn sw_member(b: Slice[u8], i, field: u32) -> u64:
+	return sw_u64_at(b:, pos: i*SW_UNIT+field)
+
+fn sw_synced(b: Slice[u8], i: u32) -> bool:
+	return (b.read_u32_le(i*SW_UNIT+52)&2)!=0
+
+// The three indices in the view are relative to the head region. No
+// class exists if the newest synced member is itself the durable point.
+fn sw_head_view(b: Slice[u8], g: Slice[u64], newest: u32, edit view: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if newest==SW_NONE: return 0
+	let durable=sw_member(b:, i: newest, field: 176)
+	var found=SW_NONE
+	for i in 3..<7:
+		if g[i]!=0 and g[i]==durable:
+			found=i
+			break
+	if not sw_synced(b:, i: newest):
+		if durable!=0 and found==SW_NONE: return SW_MISSING_DURABLE
+		if found!=SW_NONE: view[2]=as_u64(found-3)
+		return 0
+	if found==SW_NONE:
+		view[2]=as_u64(newest-3)
+		return 0
+	view[2]=as_u64(found-3)
+	var oldest=newest
+	for i in 3..<7:
+		if g[i]==0 or not sw_synced(b:, i:): continue
+		if sw_member(b:, i:, field: 176)!=durable: continue
+		for j in 0..<3:
+			let field=152+j*8
+			if sw_member(b:, i:, field:)!=sw_member(b:, i: newest, field:): return SW_UNEQUAL_ENDS
+		if g[i]<g[oldest]: oldest=i
+	view[3]=as_u64(newest-3)
+	view[4]=as_u64(oldest-3)
+	return 0
+
+fn sw_anchor(b: Slice[u8], g: Slice[u64], newest: u32) -> u32:
+	facets no_gc, fuel
+	var at=newest
+	var best: u64=0
+	for i in 0..<3:
+		if g[i]<=best: continue
+		for j in 3..<7:
+			if g[j]!=0 and sw_member(b:, i: j, field: 152)==g[i]:
+				best=g[i]
+				at=i
+				break
+	return at
+
+fn sw_same_generation(g: Slice[u64], start, end: u32) -> bool:
+	facets no_gc, fuel
+	for i in start..<end:
+		if g[i]==0: continue
+		let next=i+1
+		for j in next..<end:
+			if g[i]==g[j]: return true
+	return false
+
+// Output prefix: root, anchor, durable, newest class, oldest class,
+// maximum head generation, live bitmap. A full destination additionally
+// receives seven 25-word slots. Commit only after every validation.
+@export_abi
+pub fn sw_read_slots_by(b: Slice[u8], lo, hi: u64, rule: u32, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let status=sw_slots_length(as_u64(b.len))
+	if status!=0: return status
+	if dst.len<7 or rule>3: return SW_NONE
+	var g: FixedArray[u64, 7]=fixed_new()
+	var view: FixedArray[u64, 7]=fixed_new()
+	var root=SW_NONE
+	var newest=SW_NONE
+	var wrong=false
+	for i in 0..<7:
+		let tail=b.tail(i*SW_UNIT)
+		let unit=tail.take(SW_UNIT)
+		let generation=sw_u64_at(b: unit, pos: 32)
+		if i<SW_HEADS:
+			if not sw_slot_valid(b: unit, head: false): continue
+			if sw_u64_at(b: unit, pos: 16)!=lo or sw_u64_at(b: unit, pos: 24)!=hi: wrong=true
+			if root==SW_NONE or generation>=g[root]: root=i
+		else:
+			if rule==2 and i!=3: continue
+			if not sw_is_head(b: unit, lo:, hi:): continue
+			if generation>=view[5]:
+				newest=i
+				view[5]=generation
+		g[i]=generation
+		view[6]=view[6]|(as_u64(1)<<i)
+	if root==SW_NONE: return SW_NO_ROOT
+	if wrong or sw_same_generation(g: g.as_slice(), start: 0, end: 3): return SW_WRONG_ROOT
+	if rule!=1 and sw_same_generation(g: g.as_slice(), start: 3, end: 7): return SW_TWINS
+	if newest!=SW_NONE and rule!=3:
+		if sw_member(b:, i: newest, field: 152)>g[root]: return SW_ABOVE
+	let error=sw_advances(b.tail(root*SW_UNIT))
+	if error!=0: return error
+	view[0]=as_u64(root)
+	view[1]=as_u64(sw_anchor(b:, g: g.as_slice(), newest: root))
+	for i in 2..<5:
+		view[i]=as_u64(SW_NONE)
+	let bad=sw_head_view(b:, g: g.as_slice(), newest:, edit view: view.as_mut_slice())
+	if bad!=0: return bad
+	for i in 0..<7:
+		dst[i]=view[i]
+		if dst.len>=182 and g[i]!=0:
+			let copied=sw_copy_slot(b: b.tail(i*SW_UNIT), head: i>=3, edit s: dst.tail_mut(7+i*25))
+	return 0
+
+@export_abi
+pub fn sw_read_slots(b: Slice[u8], lo, hi: u64, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	return sw_read_slots_by(b:, lo:, hi:, rule: 0, edit dst:)

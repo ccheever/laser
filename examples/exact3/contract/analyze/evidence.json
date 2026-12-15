@@ -1,0 +1,320 @@
+{
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "commands": [
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser verify ca.lsrk --lean --target=native64",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser verify ca.lsrk --lean --target=wasm32",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build ca.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libca.a",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build ca.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        }
+      ],
+      "native64": {
+        "approved": 3109,
+        "residual": 1192
+      },
+      "wasm32": {
+        "approved": 3109,
+        "residual": 1192
+      }
+    },
+    "2": {
+      "commands": [
+        {
+          "cmd": "python3 /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/setup.py stock",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "cargo test --offline --locked -p contract-analyze",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch/stock",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --offline --locked -p ca-oracle",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch/stock",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser test tests.lsrk --target=native64",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o mutant.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 0",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 1",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "199 7 85 analyze-undeclared-capability\u0000\u0000\u0000\u0000\u0000`routes` requires `routes` in `app App uses [...]`\u0000 \nMISMATCH 199 7\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 2",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "453 7 0  analyze-change-cycle\u0000\t\u0000\u0000\u0000`task load` can change its own gate or key through its action or another change task. Use a derive for pure values; a change action must not write or refresh an input of its trigger\u0000\nMISMATCH 453 7\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 3",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "447 7 0  analyze-resource-pages-cycle\u0000\u0004\u0000\u0000\u0000`feed` reads its own result or status. Base the request and gate on independent inputs and use the reply parameter in `next`.\u0000\nMISMATCH 447 7\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 4",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "213 12 0  analyze-resource-clock\u0000\u0006\u0000\u0000\u0000resource `feed`: performanceNow() changes its arguments every frame and re-requests data; sample the clock into state in an action, then pass that state (or refresh on one shared timer)\u0000\nMISMATCH 213 12\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 5",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "ved` (LLP 1016 D5). Send once, use a mutation per request, or declare `mutation saved \u2026 queue` to run both in order\u0000\u0000\f\u0000\u0000\u0000`saved` is sent here first\u0000 analyze-send-twice\u0000\u000e\u0000\u0000\u0000`go` sends `saved` twice; only the last send's reply reaches `saved` (LLP 1016 D5). Send once, use a mutation per request, or declare `mutation saved \u2026 queue` to run both in order\u0000\u0000\f\u0000\u0000\u0000`saved` is sent here first\u0000\nMISMATCH 155 7\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 6",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "ion assigned is forgotten and its reply dropped, and `saved` keeps the assigned value (LLP 1016 D5), whichever line comes first. To clear an old result before a retry, keep the send and hide the result while `pending(saved)`; to sign out, forget the sign-in mutation here and send the logout through a mutation of its own; to dismiss an answer, assign alone\u0000\u0000\f\u0000\u0000\u0000`saved` is sent here\u0000\nMISMATCH 160 5\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 7",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "191 7 241 analyze-action-arity\u0000\u0017\u0000\u0000\u0000`Button.callback` requires 0 (or 1, the last its `MouseEvent`) action parameter(s), but this binding to `zero` supplies 0 of its 0\u0000\u0000\u0014\u0000\u0000\u0000action interface declared here\u0000\u0000\u0011\u0000\u0000\u0000bound to `zero` here; 0 parameter(s) remain\u0000 \nMISMATCH 191 7\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 8",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "its value would be the oracle's or would change on a step that commits nothing\u0000analyze-property-read\u0000\n\u0000\u0000\u0000`later` is a derive; `only writes` names root slots\u0000 analyze-property-read\u0000\n\u0000\u0000\u0000`later` -> `tick` -> `performanceNow(\u2026)`: its value would be the oracle's or would change on a step that commits nothing\u0000analyze-property-read\u0000\n\u0000\u0000\u0000`later` is a derive; `only writes` names root slots\u0000\nMISMATCH 215 11\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 9",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "`\u0000 analyze-unknown-capability\u0000\u0002\u0000\u0000\u0000unknown capability `other` in `app App uses [...]`: known capabilities are `http(\"origin\")`, `routes`, `timers`, `storage`, `audio`, `camera`, `clipboard`, `files`, `haptics`, `midi`, `open-url`, `share`, `wakelock`, `window`, or a declared `module` name\u0000analyze-undeclared-capability\u0000\u0005\u0000\u0000\u0000`copyText(...)` requires `clipboard` in `app App uses [...]`\u0000\nMISMATCH 207 7\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 10",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "performanceNow() changes its arguments every frame and re-requests data; sample the clock into state in an action, then pass that state (or refresh on one shared timer)\u0000 analyze-resource-clock\u0000\u0006\u0000\u0000\u0000resource `feed`: performanceNow() changes its arguments every frame and re-requests data; sample the clock into state in an action, then pass that state (or refresh on one shared timer)\u0000\nMISMATCH 213 12\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 11",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "212 9 43 missed-surface\u0000\u0004\u0000\u0000\u0000unknown surface `Other`\u0000 analyze-surface-arguments\u0000\u0004\u0000\u0000\u0000unknown surface `Other`\u0000\nMISMATCH 212 9\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 12",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "229 13 4 \u0000\u0000\u0000\u0000 \u0000\u0000\u0000\u0000F1\u0000\nMISMATCH 229 13\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 13",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "ses this button; choose another (LLP 1115.004 D9.6)\u0000analyze-shortcut-windows-reserved\u0000\u0003\u0000\u0000\u0000`aria-keyshortcuts` \"Control+Alt+Delete\" is a chord Windows keeps for its security screen, so on Windows it never presses this button; choose another (LLP 1115.004 D9.6)\u0000analyze-shortcut-meta-only\u0000\u0003\u0000\u0000\u0000`aria-keyshortcuts` \"Meta++\" has no Control chord beside it: on Windows `Meta` is the Window\nMISMATCH 432 15\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 14",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "shortcut\u0000analyze-shortcut-world-key\u0000\u0003\u0000\u0000\u0000`aria-keyshortcuts` \"Meta++\" takes NumpadAdd pressed with exactly Meta held: while this button shows, surface `Game` does not hear that press as `add`, though NumpadAdd with other modifiers still reaches it; the shortcut presses the button first on every host (LLP 1132 D11); drop NumpadAdd from `Actions` or the shortcut, or bind another key\u0000\nMISMATCH 433 16\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 15",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "431 14 1 \u0000 \u0001\nMISMATCH 431 14\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 16",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "0 17 146 \u0001App\u0000\u0001m\u0000\u0001n\u0000\u0000\u0000\u0000\u0000\u0000\u0001push\u0000\u0000\u0001focus\u0000\u0000\u0003\u0001Other\u0000\u0000\u0001label\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0001m\u0000\u0001n\u0000\u0000\u0000\u0000\u0000\u0000\u0001push\u0000\u0000\u0001focus\u0000\u0000\u0003\u0001go\u0000\u0001m\u0000go\u0000write m\u0000\u0000\u0001n\u0000go\u0000write n\u0000\u0000\u0000\u0001push\u0000\u0000\u0001focus\u0000\u0000\u0000\b\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000 \u0001App\u0000\u0001m\u0000\u0001n\u0000\u0000\u0000\u0000\u0000\u0000\u0001push\u0000\u0000\u0001focus\u0000\u0000\u0003\u0001Other\u0000\u0000\u0001label\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0001m\u0000\u0001n\u0000\u0000\u0000\u0000\u0000\u0000\u0001push\u0000\u0000\u0001focus\u0000\u0000\u0003\u0001go\u0000\u0001m\u0000go\u0000write m\u0000\u0000\u0001n\u0000go\u0000write n\u0000\u0000\u0000\u0001push\u0000\u0000\u0001focus\u0000\u0000\u0000\u0004\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\nMISMATCH 0 17\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 17",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "5 19 55 \u0000multiple isolated components match slot names [\"App\"]\u0000 \u0001App\u0000\nMISMATCH 5 19\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 18",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "14 20 69 \u0000m\u0000go\u0000write m\u0000\u0000static footprint writes `m` outside via go -> write m\u0000 \u0000m\u0000go\u0000write m\u0000\u0000static footprint writes `m` outside allowlist via go -> write m\u0000\nMISMATCH 14 20\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 19",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "3 18 1 \u0000 \u0001m\u0000\u0001n\u0000\u0000\nMISMATCH 3 18\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 20",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "0 17 146 \u0001App\u0000\u0001m\u0000\u0001n\u0000\u0000\u0000\u0000\u0000\u0000\u0001push\u0000\u0000\u0001focus\u0000\u0000\u0005\u0001Other\u0000\u0000\u0001label\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0001m\u0000\u0001n\u0000\u0000\u0000\u0000\u0000\u0000\u0001push\u0000\u0000\u0001focus\u0000\u0000\u0005\u0001go\u0000\u0001m\u0000go\u0000write m\u0000\u0000\u0001n\u0000go\u0000write n\u0000\u0000\u0000\u0001push\u0000\u0000\u0001focus\u0000\u0000\u0000\u0004\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000 \u0001App\u0000\u0001m\u0000\u0001n\u0000\u0000\u0000\u0000\u0000\u0000\u0001push\u0000\u0000\u0001focus\u0000\u0000\u0003\u0001Other\u0000\u0000\u0001label\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0001m\u0000\u0001n\u0000\u0000\u0000\u0000\u0000\u0000\u0001push\u0000\u0000\u0001focus\u0000\u0000\u0003\u0001go\u0000\u0001m\u0000go\u0000write m\u0000\u0000\u0001n\u0000go\u0000write n\u0000\u0000\u0000\u0001push\u0000\u0000\u0001focus\u0000\u0000\u0000\u0004\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\nMISMATCH 0 17\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 21",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "ame\u0000observed writes exceed the static write set\u0000\u0002frame\u0000observed writes exceed the static write set\u0000\u0002frame\u0000a frame needs an action or the clock\u0000\u0002frame\u0000a frame needs an action or the clock\u0000\u0002frame\u0000a frame needs an action or the clock\u0000\u0002frame\u0000unknown action `missing` may write any slot\u0000\u0002frame\u0000unknown action `missing` may write any slot\u0000\u0002frame\u0000unknown action `missing` may write any slot\u0000\nMISMATCH 57 22\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 22",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "ame\u0000observed writes exceed the static write set\u0000\u0002frame\u0000observed writes exceed the static write set\u0000\u0002frame\u0000a frame needs an action or the clock\u0000\u0002frame\u0000a frame needs an action or the clock\u0000\u0002frame\u0000a frame needs an action or the clock\u0000\u0002frame\u0000unknown action `missing` may write any slot\u0000\u0002frame\u0000unknown action `missing` may write any slot\u0000\u0002frame\u0000unknown action `missing` may write any slot\u0000\nMISMATCH 57 22\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 23",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": " the latch\u0000\u0000\u0002set\u0000`mirror`: a whole number is not confined to the candidate set\u0000\u0002stays\u0000`mirror` is not a state with enumerable assignments\u0000\u0002whole\u0000`missing`: the value is not bounded (free input, host value or unsupported expression)\u0000\u0002set\u0000`missing`: the value is not bounded (free input, host value or unsupported expression)\u0000\u0002stays\u0000`missing` is not a state with enumerable assignments\u0000\nMISMATCH 40 22\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 24",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": " the latch\u0000\u0000\u0002set\u0000`mirror`: a whole number is not confined to the candidate set\u0000\u0002stays\u0000`mirror` is not a state with enumerable assignments\u0000\u0002whole\u0000`missing`: the value is not bounded (free input, host value or unsupported expression)\u0000\u0002set\u0000`missing`: the value is not bounded (free input, host value or unsupported expression)\u0000\u0002stays\u0000`missing` is not a state with enumerable assignments\u0000\nMISMATCH 40 22\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 25",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "et after the latch\u0000\u0000\u0002set\u0000`mirror`: value Number(-1.0) is outside the candidate\u0000\u0002stays\u0000`mirror` is not a state with enumerable assignments\u0000\u0002whole\u0000`missing`: the value is not bounded (free input, host value or unsupported expression)\u0000\u0002set\u0000`missing`: the value is not bounded (free input, host value or unsupported expression)\u0000\u0002stays\u0000`missing` is not a state with enumerable assignments\u0000\nMISMATCH 42 22\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 26",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "26 7 178 analyze-handler-arity\u0000\u0007\u0000\u0000\u0000`keydown=go` calls `go` with empty payload; declare `action go(key: string)`, or `action go(key: string, event: KeyboardEvent)` for its `KeyboardEvent`\u0000 analyze-handler-arity\u0000\u0007\u0000\u0000\u0000`keydown=go` calls `go` with the key's name, `key` (string); declare `action go(key: string)`, or `action go(key: string, event: KeyboardEvent)` for its `KeyboardEvent`\u0000\nMISMATCH 26 7\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 27",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "19 23 36 5:19 [analyze-x> failure\n  3:4: site 5:19 [analyze-x] failure\n  3:4: site\nMISMATCH 19 23\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 28",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "ze-read-after-assign\u0000\u000f\u0000\u0000\u0000`n` is read after its assignment at line 7. Reads see the state before the action; writes publish together. Bind the intended value before assigning and read the binding: for the new value, ``let next = count + 1; count = next; label = `n=${next}` ``; for the old value, ``let was = count; count = count + 1; label = `n=${was}` ``.\u0000\u0000\t\u0000\u0000\u0000`n` is assigned here\u0000 \nMISMATCH 129 3\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 29",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": " read through derive `e` \u2192 derive `d` after its assignment at line 8. Reads see the state before the action; writes publish together. Bind the intended value before assigning and read the binding: for the new value, ``let next = count + 1; count = next; label = `n=${next}` ``; for the old value, ``let was = count; count = count + 1; label = `n=${was}` ``.\u0000\u0000\u000f\u0000\u0000\u0000`n` is assigned here\u0000\nMISMATCH 138 3\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 30",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "-read-after-assign\u0000\f\u0000\u0000\u0000`xs` is read after its assignment at line 7. Reads see the state before the action; writes publish together. Bind the intended value before assigning and read the binding: for the new value, ``let next = count + 1; count = next; label = `n=${next}` ``; for the old value, ``let was = count; count = count + 1; label = `n=${was}` ``.\u0000\u0000\n\u0000\u0000\u0000`xs` is assigned here\u0000 \nMISMATCH 117 3\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 31",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "ze-read-after-assign\u0000\u000f\u0000\u0000\u0000`n` is read after its assignment at line 7. Reads see the state before the action; writes publish together. Bind the intended value before assigning and read the binding: for the new value, ``let next = count + 1; count = next; label = `n=${next}` ``; for the old value, ``let was = count; count = count + 1; label = `n=${was}` ``.\u0000\u0000\t\u0000\u0000\u0000`n` is assigned here\u0000 \nMISMATCH 129 3\n"
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js 32",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "s assignment at line 5 through action `inc`. Reads see the state before the action; writes publish together. Bind the intended value before assigning and read the binding: for the new value, ``let next = count + 1; count = next; label = `n=${next}` ``; for the old value, ``let was = count; count = count + 1; label = `n=${was}` ``.\u0000\u0000\u0005\u0000\u0000\u0000`n` is assigned here\u0000\u0000\t\u0000\u0000\u0000called action `inc`\u0000\nMISMATCH 126 3\n"
+        }
+      ],
+      "stock": 2,
+      "vectors_sha256": "0e6b27164309a31b5df26971d80422719ec9e412f76d16d5f0efa72f62741610",
+      "wasm": 456,
+      "operations": {
+        "0": 24,
+        "1": 24,
+        "3": 39,
+        "5": 12,
+        "7": 54,
+        "8": 5,
+        "9": 4,
+        "11": 5,
+        "12": 1,
+        "13": 209,
+        "14": 4,
+        "15": 4,
+        "16": 4,
+        "17": 20,
+        "18": 1,
+        "19": 4,
+        "20": 10,
+        "21": 2,
+        "22": 29,
+        "23": 1
+      },
+      "private_tests": 3,
+      "vendor_tests": 0,
+      "three_arm": 456,
+      "mutations": 32
+    },
+    "3": {
+      "commands": [
+        {
+          "cmd": "python3 /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/adapter/run.py",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --offline --locked -p ca-oracle",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch/integration",
+          "status": 0
+        }
+      ],
+      "crate": 2,
+      "dependent": "contract-lower",
+      "command": "cargo test --locked --offline --no-fail-fast -p contract-analyze -p contract-lower",
+      "dependent_passed": 205,
+      "ignored": 3,
+      "adapter_comparisons": 456
+    }
+  },
+  "source": "725161acdefcbd3a9bd8edcab64d8ba4562bb252bcc4d58ed3768be461ceb7b6"
+}

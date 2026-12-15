@@ -1,0 +1,82 @@
+fn plan_texts_replay(blob: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	var dst: Arena[u8]=arena_new(0)
+	while p<blob.len:
+		let op=as_u32(blob[p])
+		let n=blob.read_u32_le(p+1)
+		let input=blob.tail(p+5)
+		let expected=input.tail(n+4)
+		let size=input.read_u32_le(n)
+		var r=plan_sticky_new(plan_reader_new())
+		dst.clear()
+		if not plan_texts_dispatch(op:, data: input.take(n), edit r:, edit dst:): return false
+		if plan_sticky_failed(r) or dst.len!=size: return false
+		for j in 0..<size:
+			if dst.at(j)!=expected[j]: return false
+		p+=9+n+size
+	return true
+
+pub fn test_plan_texts_retry() -> bool:
+	facets no_gc, fuel
+	var result: FixedArray[u8, 16]=fixed_new()
+	result[0]=99
+	let s=b"\x01\x00\x00\x00d\x0b\x00\x00\x00en-u-hc-h12"
+	if plan_texts_call(op: 5, data: s, edit result: result.as_mut_slice().take_mut(1))!=5: return false
+	if result[0]!=99: return false
+	if plan_texts_call(op: 2, data: b"\x01\x00\x00\x00\xff", edit result: result.as_mut_slice())!=PLAN_NONE: return false
+	if result[0]!=99: return false
+	if plan_texts_call(op: 5, data: s, edit result: result.as_mut_slice())!=5: return false
+	return result.as_slice().eq_at(0, b"d h12")
+
+pub fn test_plan_texts_constants() -> bool:
+	let marker=PLAN_SURFACE_MARKER
+	let first=PLAN_TEXTS_FIRST
+	let last=PLAN_TEXTS_LAST
+	if marker.len!=first.len+last.len+1 or marker[0]!=0: return false
+	let rest=marker.tail(1)
+	if base_compare(a: rest.take(first.len), b: first)!=0: return false
+	return base_compare(a: rest.tail(first.len), b: last)==0 and plan_texts_max_string()==67108864
+
+fn plan_texts_refusal(limit: u32) -> bool:
+	facets no_gc, fuel
+	var dst: Arena[u8]=arena_new(0)
+	let mark=limit-1
+	for i in 0..<mark:
+		if not dst.push(17): return false
+	let bad=b"\\?"
+	let x=plan_texts_span(a: 0, b: 2)
+	if plan_texts_validate_bounded(data: bad, text: x, limit:, edit error: dst): return false
+	if dst.len!=mark or dst.at(mark-1)!=17: return false
+	dst.clear()
+	if plan_validate_message(data: bad, text: x, edit error: dst): return false
+	let size=dst.len
+	if size==0: return false
+	dst.clear()
+	if plan_texts_validate_bounded(data: bad, text: x, limit: size-1, edit error: dst): return false
+	if dst.len!=0: return false
+	if plan_texts_validate_bounded(data: bad, text: x, limit: size, edit error: dst): return false
+	return dst.len==size
+
+pub fn test_plan_texts_refusal() -> bool:
+	facets no_gc, fuel
+	return plan_texts_refusal(8) and plan_texts_refusal(1024) and plan_texts_refusal(1500)
+
+pub fn test_plan_texts_slots() -> bool:
+	facets no_gc, fuel
+	var result: FixedArray[u8, 1]=fixed_new()
+	result[0]=99
+	if plan_texts_call(op: 22, data: b"", edit result: result.as_mut_slice())!=PLAN_NONE: return false
+	if plan_texts_call(op: 22, data: b"\x02", edit result: result.as_mut_slice())!=PLAN_NONE: return false
+	if plan_texts_call(op: 12, data: b"\x06", edit result: result.as_mut_slice())!=PLAN_NONE: return false
+	return result[0]==99
+
+pub fn test_plan_texts_wrong_size() -> bool:
+	let bad=PLAN_TEXTS_UNSIZED
+	if plan_texts_request(pc: 0, count: 0x7ffffffffffffffd, at: 0, limit: bad)!=1: return false
+	if plan_texts_request(pc: 0, count: 0x7ffffffffffffffe, at: 0, limit: bad)!=bad: return false
+	if plan_texts_request(pc: 4, count: 0, at: 36, limit: 37)!=bad: return false
+	if plan_texts_request(pc: 4, count: 0, at: 36, limit: 36)!=0: return false
+	if plan_texts_advance(at: 33, n: 3, limit: 35)!=bad: return false
+	if plan_texts_advance(at: 36, n: 0, limit: 35)!=bad: return false
+	return plan_texts_advance(at: 33, n: 3, limit: 36)==36

@@ -1,0 +1,326 @@
+# LLP 0042 working notes for plan values
+
+**Type** Research
+
+**Status** Draft
+
+**Author** Codex
+
+**Date** 2026-12-15
+
+**Systems** Exact3, Language, Compiler, Interop
+
+[observed] This group extends the parallel study locally under the lane
+write fence. The shared owner contract follows LLP 0041, Parallel handoff.
+Use u64 credit and u32 indices per LLP 0041.004, Conversions. Keep exact
+sentinel and output checks separate from the effect verdict as in LLP 0037,
+Results and decisions. No change to the compiler or shipping selection.
+The lane forbids reviewers. Astra 6.3, Fable and Neon seats remain open.
+
+## Page
+
+[observed] See oracle/page.csv for 15 alternating pairs of 262144 queries
+over a 4096-byte array. Both paths use scalar locals with no heap.
+The K call crosses a checked generated ABI per word. Rust can inline
+Page::from_bits and in_background. This measures call cost as well as
+selection. It gives no evidence for adopting K. Try batching at a real
+consumer before changing the language. The wire's optional background bit
+must be cleared on re-encode when absent. Lookup handles the name exception
+separately from the list of declared fields. Splitting an inner comparison
+from a nested for loop restored Lean without weakening bounds checks.
+
+## Parallel authoring
+
+[observed] No source changes to the frozen types. Its functions, sums and
+private declarations prevent importing the whole file. Joined the lead
+reader and writer for record arguments. The initial lead driver embedded
+another lane path and GNU find flags. Maintaining a portable group harness was an extra setup
+step. The merged lead driver runs writers in a scratch copy. The Exact3
+workspace uses thin LTO. Rust LLVM bitcode
+required Rust-side LTO here. Apple ar rejected rcsD, so check.sh selects
+the already installed llvm-ar in scratch. The Cargo adapter needs both
+an extern binding and a dependency search path for transitive consumers.
+
+[observed] The median paired K/Rust ratio was 1.99 (1.51 to 2.71),
+with Rust/Rust 0.98 (0.70 to 1.29). Retain Rust. The merged subsystem
+and equivalent non-inlined Rust boundary remain unmeasured.
+
+## Shared and wire baseline rule
+
+Compare 2048 complete decode, encode, copy and release calls over the
+same list of 32 records per sample. Both write to a reusable byte buffer.
+Keep 15 alternating pairs, a Rust repeat and min, median and max ratios.
+Compare bytes outside the clock. Record the live payload, header and
+writer footprint separately from allocator slack and transient stacks.
+
+[observed] The 32-record round trip (oracle/wire.csv) measured median
+2.30 times Rust, range 1.09 to 2.96. The Rust repeat ranged from 0.42
+to 1.59 with median 1.00. K held 66 headers of 32 logical bytes and
+160 cells of 16 bytes (4672 bytes), plus 1189 output bytes before copy.
+The Rust layout in shared.rs implies 96 item cells, 33 item headers
+and 32 text blocks of 16 header plus 18 data bytes (3152 bytes before
+rounding), plus the same output length. Both exclude allocation slack,
+scratch and the common input/output. This is an allocation-heavy end to
+end call against the shipping implementation. There is no tuned Rust
+arena comparison. Retain Rust. Profile staging, extra copies and arena
+growth together after integration.
+
+[observed] All 3264 UTF-8 cases included the declared boundary. Of 625
+text pairs across four representation combinations, the first replay
+failed for empty forced shared text. Rust uses a static singleton. K now
+uses an immortal zero payload and excludes it from the free list.
+The decoder uses a direct mapped, per-job weak cache. Its slot and
+generation identities replace addresses, so allocation-dependent hash
+collisions may differ. Each cache hit takes a hold before dropping the
+candidate. Release links retired headers into an allocation-free work list.
+A test exercises stale handles and rollback after retaining a prefix.
+
+[observed] The initial two-file experiment imported PlanValuesSlot.
+After the lead merge, the native build extracts 48 eligible frozen
+declarations to fields.lsrk and adds PlanValuesSlot. Its consumer imports
+27 names including PlanPage and PlanValue. See evidence.json for the
+list. No shared type is edited. The driver omits --target=native64 on
+that graph. The lead checks page.lsrk separately, which required splitting
+page from its field operations. Record-valued functions, the remaining
+83 declarations, four sums, local frames and writer helpers still join
+by concatenation. Three-arm tests and Wasm need the standalone layout.
+
+The first cutpoint failure in the value traversal took several reductions
+to isolate. Reading the current frame in a helper before popping it
+verified. The same technique separated advancing and pushing a path.
+
+## Presentation baseline rule
+
+Measure 8192 queries for the first bad field of a Station list, returning
+its complete UTF-8 explanation. Use the same alternating 15-pair rule and
+Rust repeat. Input marshalling, schema copying, result allocation and UTF-8
+validation belong in the K timing. Rust receives its native Plan and Value.
+Record input/output sizes and live minimum store bytes. This measures the
+integrated adapter cost. It cannot isolate the cost of K's path walk.
+
+## Results and limitations
+
+[observed] The pre-owner paired runs are in oracle/{page,wire,path}_final.csv.
+Each cell gives the median time ratio followed by the observed range.
+These are alternating pairs on a shared host. The range measures scatter
+and gives no statistical guarantee.
+
+| Workload | K / Rust | Rust control / Rust |
+| --- | --- | --- |
+| Background bit | 1.63 (0.91–3.45) | 1.00 (0.65–2.10) |
+| Decode, encode, copy and drop | 2.61 (2.06–3.61) | 1.00 (0.71–1.30) |
+| First mismatch via adapter | 2.49 (0.92–3.63) | 1.00 (0.65–1.81) |
+
+The previous repeat medians were 1.62, 2.27 and 2.10. All 15 final wire
+samples were slower. The other ranges cross one with substantial control
+noise. The path input occupies 59 bytes, schema 110 and answer 55 of a
+256-byte destination. K holds four slots including the sentinel and six
+cells, 224 logical bytes. Rust already has three item headers and six
+cells, 144 logical bytes. This excludes the path stack, schema rows,
+text scratch, capacity slack and allocator metadata. These are layout
+estimates, not measured peaks. The wire fixture stays below both cache
+thresholds. Longer jobs can add 4096 and 8192 16-byte cache entries.
+
+[decision] Retain shipping Rust for all three workloads. To separate the
+algorithm from integration cost, compare persistent stores with an
+equivalent Rust arena, match call boundaries, then profile the merged
+consumer. A batched page query, reusing validated name projections and
+reserving a known output size are candidates. Check the same refusal
+prefix, byte accounting, cancellation and last-hold release before timing
+any change. End-to-end parity and peak memory remain open.
+
+## What coordinating the group cost
+
+[observed] I had to map the frozen descriptors to tags and session-local
+holds, and build typed row projections for checking shapes without a
+published schema owner. The group uses the plan's names, types, fields
+and maxima. The oracle projects the pinned Plan separately. That adapter
+and its allocation cost disappear only when the surrounding consumer
+can lend those rows directly. The Rust enum has public variants and
+layout tests. This prevented a simple handle substitution at the Rust
+boundary.
+
+The lead's change to base snapshot 002 required inserting vendor/base/text
+before reader and repeating the differential and native runs. I discarded
+a separate Unicode debug table in favor of the lead's debug and pool
+helpers. I copied all ten exact-num modules unchanged. The aggregate
+collector selects top-level files, so five relative links and an order
+file expose the needed modules without forking them. The numeric names
+keep their upstream prefix. No separate local dependency port remains.
+Local code replaces ArcStr, ThinArc and Rc for the K session, including
+the free list, generation checks, cache, inline packing, explicit stack
+and writer rollback. UTF-8 validation comes through the lead reader.
+
+The native record graph required a second build and per-record inspection.
+A trial aggregate join exposed eight unproved cutpoints in texts. Removing
+values reproduced them. Removing texts eliminated them. See BLOCKERS.md
+for exact diagnostics and for the smaller compiler probes. This group
+cannot change those sources. Only the assigned rows are claimed here.
+
+## Draft sub-RFC for owner projections
+
+[proposal] A typed, immutable projection of a live owner range would
+let joined K clients lend contiguous items and UTF-8 without a copy.
+The signature must tie one range to one live root. Reject a second
+mutable loan, relocation, reuse, release or suspension while the range
+is live. A Rust binding would need to carry that lifetime, validate
+bounds and representation and refuse invalid UTF-8 before exposure.
+Chunked K text would still need a contiguous representation. A PlanValue
+word is not a Rust enum layout contract. This capability alone would
+not make the public Rust API interchangeable.
+
+[alternative] Keep offsets and explicit synchronous copies. This works
+with the pinned compiler and bounds the surface of the generated ABI.
+Evaluate any proposal with stale-generation, cross-owner, alias and
+cancellation tests and matched Rust and K borrowing costs. No language
+change has been adopted. The current lane prohibits external review.
+
+## Evidence before the owner change
+
+[observed] Native joined and imported builds each certified 960 of
+1325 sites with 365 residual checks. All 4654 Rust vectors matched
+across the three test builds. The 50 tests per build include lifetime,
+overflow, generation retirement, cancellation, output sentinels and
+capacity refusal followed by retry. All 32 mutations failed an intended
+test. Wasm checked all 290 page cases. The native Rust runs passed 167
+unchanged tests and three additional integration tests with three
+upstream ignores. REPORT.md records the breakdown. The differential
+tests sample allocation and malformed-input boundaries. They cannot
+establish every possible collision, allocator failure or input size.
+
+## Completing the shared and value rows
+
+[observed] A persistent projection does not need an arena slice. It
+needs a live root, a stable extent and immutable contents. The Rust
+adapter publishes a string or item sequence to PlanValuesStore. K
+validates text, creates slots and child links, sets the count and
+returns a generation key. It copies text into the caller's window and
+provides an item extent in the input's order. The adapter keeps a
+Rust-owned immutable view for lifetime-bound Rust callers. The Rust
+projection is a second representation. It costs memory and copies.
+The application-visible equality, count, identity and final release
+go through K. Neither arcstr nor triomphe is referenced by the new
+shared module. Cargo warns that the pinned manifest still declares
+these two dependencies. The adapter preserves that manifest and lockfile.
+
+[observed] The generated owner binding cannot move between threads.
+The Rust integration uses a weakly registered route and per-thread
+clients. A dedicated thread owns the session and serializes requests.
+After the last client and projection disappear its channel closes and
+the worker destroys the session. An integration test sends a shared
+string to another thread and checks counts before and after cloning
+and joining. No raw addresses or unsafe Rust were added to the adapter.
+
+[observed] The Rust Value enum and str_value! pattern are part of the
+consumer ABI. All original production impl blocks are removed before
+testing. Each projection carries the tag, raw floating-point bits or
+key, and any text bytes. K selects the payload and presence. It builds
+the container or option and returns the kind and extent for the Rust
+view. An Option projection still uses Rc because consumers can match
+the public payload directly. Joined K code uses PlanValue with slots
+and indices. Its last release uses the existing iterative work list.
+The adapter can stage an item graph more than once, including nested
+options. It should not be used for a throughput comparison of the
+joined implementation. The full cost matters to Rust consumers.
+
+[observed] The earlier lookup failures in texts disappeared after
+merging origin/port/exact3 at a4758abd. I reassembled the lead's 68
+sources after both changes. Lean approved 3036 of 4465 sites and the
+release static library built. A qualified import cannot accompany
+--owner at this pin. The imported native build and the standalone
+owner build are separate gates. See repro/ and BLOCKERS.md.
+
+## Silent-result audit
+
+The audit covers each production join, the owner and the test sources.
+It compares declarations and calls against an explicit set of IR
+primitives and methods, rejects duplicates and refuses eq_at entirely.
+The numeric snapshot converts f32 arithmetic operands to locals. Its two
+f32 literal bindings are comparison thresholds. There are no Slice[i64]
+arguments or exported arena parameters. The page Wasm join has zero
+local fixed arrays. No production hit required a correction.
+
+The previous physical exhaustion tests use exactly 1024 bytes, which
+both backends currently implement. I kept them and separately tested
+logical limits on unlimited arenas. One child and six encoded bytes
+succeed at the exact bound. The smaller attempts leave the earlier
+publication intact. Changing either comparison to reject equality
+causes the intended test to fail. No budget is inferred from an
+allocator's capacity rounding.
+
+## Owner cost and repeated measurements
+
+[method] The new direct timing uses 8192 iterations per pair. Both
+paths take the same 18-byte input, publish a string, clone it, copy
+out the text, observe two holds and release both. The generated K
+owner copies the bytes on publication. The shipping Rust arm reads
+the clone. The second comparison uses 256 iterations with the exact
+Rust ABI library tested by Cargo. It includes the copies, channel,
+scheduling, lifetime routing and view checks. Each binary links the
+two pinned implementations in one process. Preserve the alternating
+15 pairs per workload and repeat Rust within each pair. The samples
+are elapsed times on a shared machine. A min–max interval cannot
+establish parity.
+
+[observed] The new runs below use oracle/*_steer.csv for the first
+three and owner_direct.csv and owner_projected.csv for the last two.
+Ratios are medians followed by min and max.
+
+| Workload | K / Rust | Rust repeat / Rust |
+| --- | --- | --- |
+| Background | 1.63 (1.61–1.82) | 1.00 (1.00–1.00) |
+| Value round trip | 2.60 (2.09–3.95) | 1.00 (0.79–1.64) |
+| Nested mismatch | 2.38 (1.19–2.90) | 0.99 (0.64–1.29) |
+| Direct shared string | 5.65 (1.46–14.12) | 1.00 (0.13–1.00) |
+| Shared string via Rust adapter | 50796 (16029–143187) | 0.93 (0.84–1.24) |
+
+The direct shared fixture needs two 32-byte headers including the
+sentinel and two 16-byte cells for the 18 bytes, a 96-byte minimum.
+The Rust string has a logical 16-byte header and 18 data bytes.
+The adapter adds a mirror, Arc storage, temporary buffers, queued
+messages and a session thread. These are lower bounds. Allocator
+high-water usage and the worker's resident stack are unmeasured.
+The very short Rust control and scheduling variation make the adapter
+ratio unstable. The median elapsed time of 224 ms for 256 operations
+is already reason to reject this bridge for deployment.
+
+[decision] Keep Rust. In a separate integration pass measure a
+consumer lending a K session directly, then amortize each transition
+over a batch. Compare both against the same Rust batching and
+validation strategy and the shipping crate. Recheck aliasing and
+cross-thread release under load before considering adoption.
+
+## Draft sub-RFC for transferring an idle owner
+
+[proposal] Allow a generated binding to be transferred to a new thread
+only when the module has no thread-affine resources, no outstanding
+loans and no executing methods. Require an exclusive transfer and keep
+ordinary methods exclusive. Do not infer thread safety for host effects
+or allow concurrent mutation. The alternative is the current message
+route. Test cancellation, destruction, stale handles, double transfer
+and interrupted handoff. Measure a locked binding against the route and
+a caller-local session before proposing a compiler change. This study
+did not change the compiler or convene reviewers.
+
+[observed] A second run through ./check.sh ownerbench measured the
+direct call at 5.47 times Rust (2.94–6.17, control 1.00 at 0.67–1.53).
+The adapter measured 2895 times Rust (1594–3747, control 0.98 at
+0.78–1.34). Its 256 calls took a median 12.6 ms. The variation from
+224 ms is much larger than the control variation. This supports
+rejecting the bridge but gives no reliable slowdown estimate for a
+different scheduler. The paired raw samples are owner_direct_repeat.csv
+and owner_projected_repeat.csv in oracle/.
+
+## Final verification
+
+The two native layouts approved 1031 of 1400 sites each. The 369
+remaining checks stay enabled. The owner and standalone release
+libraries built. All 4762 Rust vectors matched, 55 tests passed per
+build and 48 seeded mutations failed their intended checks. The
+190-byte and larger UTF-8 cases remain part of the same gate. All 290
+page inputs matched under Wasm. Cargo passed 170 tests including
+three bridge tests. In the dependent's string round trip, the runtime
+marker after plan_values_project confirmed execution through K.
+Three existing ignores are listed in REPORT.md. The byte-for-byte
+checks on test modules and vector receipts cover the pinned examples.
+They do not exhaust arbitrary allocator failures or hash collisions.

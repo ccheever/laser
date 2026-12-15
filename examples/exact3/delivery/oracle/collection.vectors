@@ -1,0 +1,26 @@
+del_expect_sweep(count: 0,expected: 0)
+del_expect_sweep(count: 1,expected: 1)
+del_expect_sweep(count: 31,expected: 31)
+del_expect_sweep(count: 32,expected: 32)
+del_expect_sweep(count: 33,expected: 33)
+del_expect_sweep(count: 65,expected: 65)
+del_digest_name(b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")==true
+del_digest_name(b"fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")==false
+del_digest_name(b"000000000000000000000000000000000000000000000000000000000000000")==false
+del_digest_name(b"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")==false
+del_digest_name(b"0000000000000000000000000000000000000000000000000000000000000000")==true
+del_entry(b".")==false
+del_entry(b"..")==false
+del_entry(b"first")==true
+del_entry(b"second")==true
+del_entry(b"..private")==true
+del_expect_dir(created: 0,opened: 0)==3
+del_expect_dir(created: 1,opened: 0)==3
+del_expect_dir(created: 1,opened: 3)==5
+del_expect_file(opened: 0,stat: 0)==3
+del_expect_file(opened: 1,stat: 0)==4
+del_expect_file(opened: 0,stat: 1)==5
+del_entry(b"\xff")==true
+del_leaf(not_dir: true,invalid: false,looped: false)==true
+del_leaf(not_dir: false,invalid: true,looped: false)==true
+del_leaf(not_dir: false,invalid: false,looped: false)==false

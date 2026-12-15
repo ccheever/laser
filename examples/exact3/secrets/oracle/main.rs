@@ -1,3 +1,10 @@
+mod android;
+mod desktop;
+mod errors;
+mod files;
+mod memory;
+mod publication;
+mod slot;
 use exact_secrets::*;
 use std::collections::BTreeSet;
 use std::fmt::Write;
@@ -70,8 +77,27 @@ fn code(r: Result<(), SecretError>) -> u32 {
 }
 
 fn main() {
+    if std::env::args().nth(2).as_deref() == Some("errors") {
+        return errors::emit();
+    }
+    if std::env::args().nth(2).as_deref() == Some("slot") {
+        return slot::emit();
+    }
+    if std::env::args().nth(2).as_deref() == Some("files") {
+        return files::emit();
+    }
+    if std::env::args().nth(2).as_deref() == Some("desktop") {
+        publication::publication();
+        return desktop::emit();
+    }
+    if std::env::args().nth(2).as_deref() == Some("memory") {
+        return memory::emit();
+    }
     let root = std::env::args().nth(1).unwrap();
     let root = Path::new(&root);
+    if std::env::args().nth(2).as_deref() == Some("android") {
+        return android::emit(root);
+    }
     for (i, name) in names(root).iter().enumerate() {
         let s = bytes(name);
         let a = code(check_name(name));

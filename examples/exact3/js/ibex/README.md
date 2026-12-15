@@ -1,0 +1,113 @@
+# JavaScript carrier for Ibex
+
+Experimental port of exact-js-ibex. The reply string encoder is in K.
+The other twelve source files still need Rust. [Coverage](coverage.csv)
+identifies the portions tested through K. The table below is the original
+interface plan. The working entry points follow the table.
+Source the lane environment and run `./check.sh` here. Use `./check.sh bench`
+for the paired baseline.
+
+## Interface and ownership
+
+Each module maps to a K file of the same stem. The table gives K prefixes.
+For each listed method append an underscore and its Rust name to the prefix.
+Reexports at the root and in carrier use the original binding. Data fields
+keep their names. The actor bridge translates modes to its own four local tags. No mutable global state.
+An owner issues requests with IDs, accepting a completion only for a live ID.
+Host tools perform I/O. All slices are synchronous loans, with validated UTF-8
+for text, u32 indices and u64 byte totals. Publish a result only on success.
+An expected refusal returns status and progress. Discard a trapped job and
+its unpublished storage, with unknown charge.
+
+| Public Rust item | Planned K name or prefix | Owner and lifetime |
+|---|---|---|
+| actor, ActorState (Running, ShuttingDown, Closed), ScheduledTimer (id, fire_at_ms, repeat_ms, label) | ibx_actor, ibx_state, ibx_timer | Actor owns live timers and ordered due copies |
+| IbexActorRuntime, new, account_partition_epoch, state, mode, live_vm_count, check_origin_grant, call_turn, schedule_timer, cancel_timer, advance_clock_ms, begin_shutdown | ibx_actor | One partition epoch, clock, grants and engine until shutdown |
+| capsec, DenialReason (OutsideGrant, MethodDenied, BudgetExhausted, Revoked, Cancelled), as_str | ibx_caps, ibx_reason | Static reason bytes |
+| DenialRecord (turn_id, principal, cap, operation_summary, reason, untrusted, suggested_minimal_grant), DenialSink.on_denial | ibx_denial, ibx_sink | Session emits snapshot after unlocking |
+| BudgetDebit (calls, request_bytes, response_bytes, bytes_out, hold_concurrency), one_call | ibx_debit | Caller supplies charge |
+| BudgetLease, session_epoch, Drop.drop, RevocationReport (session_epoch, vm_epoch) | ibx_lease, ibx_revocation | Session releases a matching live lease once |
+| CapSecSession, new, with_approval_record, with_denial_sink, policy, approval_record, session_epoch, turn_id, in_flight_count, set_session_grant, session_grant_snapshot, reset_turn, reset_session, authorize_op, emit_denial, revoke_all | ibx_session | Shared accounts, approval, sink and grants. Turn change retains concurrency |
+| CapSecResolver, new, with_env, with_fs, with_http, with_native_modules, CapabilityResolver.allows, verify_module_load, resolve | ibx_resolver | Session and backend handles. Realm owns minted capabilities |
+| capsec_carriers, CarrierError (Denied, InvalidInput, HeapBudgetExceeded, Transport), into_js_error | ibx_carriers, ibx_error | Operation owns payload, VM owns guest error |
+| HttpRequest (url, origin, method, headers, body), HttpResponse (status, headers, body), HttpTransport.resolve_ips, send_hop | ibx_request, ibx_response, ibx_transport | One hop owns buffers and stream until release |
+| ExactHttpCarrier, new, fetch, fetch_simple | ibx_http | Carrier owns session and transport, call owns redirect and lease |
+| FsBackend.realize_path, open_read, write_string, ExactFsCarrier, new, read_text, write_text | ibx_fs_backend, ibx_fs | Backend handles, operation owns both paths and lease |
+| ExactEnvCarrier, new, get | ibx_env | Carrier owns values and session |
+| NativeModuleDispatcher.invoke, ExactNativeModuleCarrier, new, invoke | ibx_native_dispatch, ibx_native | One lease per operation, stream closes on return |
+| carrier, IbexAppCarrier, from_bytes, from_plan, verify_plan_exports, retire_replacements, engine, engine_mut, source_names, invoke_bytes, call_reply, answer, start_local_call | ibx_app | Carrier owns plan, module, signatures, replacement counter and engine |
+| IbexCarrierWorker, start, call, Drop.drop | ibx_worker | Worker owns carrier until channel closes and thread joins |
+| LocalRequest (id, package, operation, args), LocalCall, take_reply, take_requests, complete | ibx_local_request, ibx_local | Invocation owns pending IDs, reply, roots and realm until finish or drop |
+| signatures_from_plan, IbexRuntime, from_bytecode, bytecode, answer, call | ibx_signatures_from_plan, ibx_runtime | Runtime owns bytecode and dispatcher with signatures |
+| TURN_HOST_GLOBAL, PUMP_FUEL, TurnHost.request, TurnCall (host, pump, entropy_seed) | ibx_turn_host_global, ibx_pump_fuel, ibx_turn_host, ibx_turn | Call binds host and optional entropy until return, including failures |
+| intl, IntlProvider, from_postcard, validate_number_options, validate_datetime_options, validate_plural_options, validate_list_options, validate_locale, cache_len, format_number, format_datetime, select_plural, format_list, format_relative_time, marker_count | ibx_intl | Shared catalogue and formatter caches, enabled only on request |
+| verify_ibc_bytes | ibx_verify_ibc_bytes | Borrowed immutable artifact |
+| IbexEngine, new, set_capability_resolver, with_fixed_now_ms, set_fixed_now_ms, with_turn_host, without_web_events, with_runtime_profile, with_intl_postcard, intl_provider, record_diagnostics | ibx_engine | Engine owns configuration, resolver, cache, session crypto and diagnostic sink |
+| IbexEngine.replace_retired_runtime, last_pumps, template_resets, fresh_fallbacks, template_captures, last_used_template, last_fuel_spent, last_charged_bytes | ibx_engine | Engine retains telemetry and drops pooled VM on retirement |
+| IbexEngine.verify_callable_exports, call_with_shape_refusal, call_bytes_with_shape_refusal, call_with_turn_host, call_with_detached_buffer, test_carrier_buffer_oom | ibx_engine | Turn owns borrowed inputs, roots, fuel and detachment, caller takes success |
+| JsEngine for IbexEngine, format, config, compile_module, call_stateless, call_stateless_bytes, is_retired, live_vm_count | ibx_engine | Runtime-only engine, precompiled modules |
+
+## Measurement rule
+
+Use a reused reply buffer and identical mixed UTF-16 bytes in release builds.
+Compare complete frame bytes first. Alternate order and keep raw pairs, repeat
+Rust as a noise control, report median paired change and quartiles. A win needs
+repeatable improvement beyond noise, including the integrated cost, before adoption.
+
+## Current ownership
+
+All entries below use the `ibx_` prefix. The native archive receives
+borrowed storage. The component that supplies a buffer releases it.
+Each cursor has a single writer. Start it from the documented initial
+words and keep its backing private between successive calls. Abandon
+the entire in-progress operation after a trap. These interfaces assume
+a trusted caller and validated plan tables.
+
+| Rust work | K entries and state | Still in Rust |
+|---|---|---|
+| wire/strings.rs | measure, reservation, string. Choose exact or conservative capacity, check limits, decode scalars, replace unpaired surrogates and commit the UTF-8 frame. | The caller in wire.rs lends a Vec tail and truncates unused capacity. |
+| wire.rs | list, typed, room, collection, charge, index. Fixed traversal stacks, error precedence, growth and charge policy. | Lend plan rows, allocate storage, perform guest conversions and consume VM charges. |
+| actor.rs | schedule, cancel, advance, shutdown, can_turn. Six-word clock and stable slot triples. | Labels, normalized origins and engine lifetime. |
+| capsec.rs | admit, apply, turn_reset, release. Five counters per account and epoch-aware release. | Grant store, account lookup, lock, lease lifetime and VM bindings. |
+| capsec_carriers.rs | receive, redirect, sensitive, ipv4, ipv6. Four-word response cursor orders read, debit, reservation and publication. | Backend handles, URL processing, grants, transport, Vec and session. |
+| host.rs | seed, fill, digest, entropy, console and vendored crypto_format_uuid. K evolves stream words and checks log capacity. | OS entropy, synchronization, VM callbacks and heap loans. |
+| lib.rs | ibc_end, turn_fuel, frames, exc, message. Check section extent, compute limits, choose fault precedence and escape diagnostics. | Instruction verification, exception facts, realm, GC, evaluation and execution. |
+| carrier.rs and runtime.rs | app_source, signature. Separate name rules for caller-visible sources. | Plans, shapes, dispatcher, worker thread and engine. |
+| carrier/local.rs | local_allowed, local_op. Classify operations and argument requirements. | Pending IDs, JSON conversion, VM roots and replies. |
+| turn_host.rs | pump. Two words order drain, inspection, charge, resolution and call. | Callback loan, guest primitives and fault values. |
+| web_events.rs | poll, stored, listener, propagate. Poll cadence, snapshot limit, removal and fault policy. | GC-traced slots, properties, events and callbacks. |
+| intl.rs | style, currency, fraction. Parse date length and validate currency and fraction digits. | Guest coercion, catalogue and caches. |
+
+## Reproduction
+
+Use the checkout and tool paths supplied by this lane. After sourcing
+`lane-env.sh` run these commands from the crate directory.
+
+* `./check.sh` builds the joined library, verifies native64 and wasm32
+  with Lean, harvests Rust answers and runs three-arm and Node Wasm
+  comparisons. Each mutant must produce an actual failed test. The
+  script restores the stock sources in scratch before applying the
+  adapters, then runs the original Ibex and Android session suites.
+  Only a successful full run replaces [evidence.json](evidence.json).
+* `./check.sh replay` checks stored vectors and writes scratch/replay.json.
+* `./check.sh bench` builds the optimized mixed-text comparison and
+  writes raw timings to [oracle/paired.txt](oracle/paired.txt).
+
+The crate stays linked to the original VM. Handwritten adapter templates
+in oracle/adapter supply bodies only. oracle/prepare.py keeps the
+original Rust signatures and applies the substitutions in a disposable
+copy. Harvesting uses additional test modules with access to private
+operations. All upstream tests remain unchanged. The ignored SDK matrix
+requires an external bundle set. See [research.md](research.md) for
+additional failed checks and limits of this evidence.
+
+Each oracle/writer.bin record starts with three little-endian u32s
+(wide flag, input length, prefixed frame length), then raw bytes, frame
+including a leading unit, then three (end, reservation) u32 pairs for
+short, exact and generous budgets. Other Rust probes emit K replay text
+into oracle/*_cases.txt. One private K test simulates allocation refusal.
+
+Scaffolding totals are 1,143 lines of Rust oracle, 119 of benchmarking,
+476 of Rust adapter templates, 446 of Python including adapter assembly,
+44 of K replay support, 14 of JavaScript, 10 of shell and 53 mutation
+rows. Generated replay text adds 2,207 lines. None is ported source.

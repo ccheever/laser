@@ -2,11 +2,25 @@ import ctypes as c, os, struct, sys, collections, pathlib
 D=pathlib.Path(os.environ["D"])
 class Slice(c.Structure):
     _fields_=[("ptr",c.c_void_p),("n",c.c_uint)]
-def cases():
+def read_row(f, raw):
+    fields=[]
+    for _ in range(6):
+        size,=struct.unpack("<I", f.read(4))
+        x=f.read(size)
+        if len(x)!=size:raise ValueError("incomplete fixture")
+        fields.append(x)
+    return (*struct.unpack("<4I",raw),*fields)
+def pairs():
     with open(D/"fixtures","rb") as f:
         while raw:=f.read(16):
-            fields=[f.read(int.from_bytes(f.read(4),"little")) for j in range(6)]
-            yield (*struct.unpack("<4I",raw),*fields)
+            row=read_row(f,raw)
+            n,=struct.unpack("<I", f.read(4))
+            at=f.tell()
+            alt=read_row(f,f.read(16)) if n else None
+            if f.tell()-at!=n:raise ValueError("incomplete Pilot companion")
+            yield row,alt
+def cases():
+    for row,_ in pairs():yield row
 def inputs(t):
     return Slice(c.cast(c.c_char_p(t),c.c_void_p),len(t))
 def main():
@@ -16,13 +30,10 @@ def main():
     w=[]
     for idx,row in enumerate(cases()):
         op,a,b,spoken,name,s,arg,kinds,faces,out=row
-        if len(sys.argv)>1 and str(op) not in sys.argv[1:]:continue
-        if "SHORT" in os.environ and (name==b'documents' or len(s)>5000):continue
-        if "NOATOMS" in os.environ and (kinds or faces):continue
         n=8192+128*len(s)+64*(len(arg)+len(kinds)+len(faces))
         if n>len(w):w=(c.c_uint*n)()
         ret=c.c_uint(99)
-        code=k(op,a,b,inputs(s),inputs(arg),inputs(kinds),inputs(faces),spoken,Slice(c.addressof(w),len(w)),c.byref(ret))
+        code=k(op,a,b,inputs(s),inputs(arg),inputs(kinds),inputs(faces),spoken,Slice(c.addressof(w),4*len(w)),c.byref(ret))
         actual=bytes(memoryview(w).cast("B")[4*w[2]:4*w[0]:4]) if not code and not ret.value else (code,ret.value)
         if actual==out:
             passed[op]+=1

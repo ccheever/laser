@@ -1,0 +1,39 @@
+fn jc_test_pair(tag, a, other: Slice[u8], option: u32) -> u32:
+	facets no_gc, fuel
+	var table: FixedArray[u32, 32]=fixed_new()
+	if jc_open(b: JC_WINDOW, edit table: table.as_mut_slice())!=0: return 0
+	var state: FixedArray[u32, 836]=fixed_new()
+	var keys: FixedArray[u8, 64]=fixed_new()
+	var key: FixedArray[u8, 64]=fixed_new()
+	let slot=jc_prepare(b: JC_WINDOW, table: table.as_slice(), tag:, option:, edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit key: key.as_mut_slice())
+	if slot<20: return slot+10
+	var chars: FixedArray[u32, 64]=fixed_new()
+	var left: FixedArray[u64, 64]=fixed_new()
+	var right: FixedArray[u64, 64]=fixed_new()
+	return jc_compare(b: JC_WINDOW, table: table.as_slice(), state: state.as_slice(), slot:, a:, other:, edit chars: chars.as_mut_slice(), edit left: left.as_mut_slice(), edit right: right.as_mut_slice())
+
+@export_abi
+pub fn test_jc_fifo() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 836]=fixed_new()
+	var keys: FixedArray[u8, 128]=fixed_new()
+	var ids: FixedArray[u32, 9]=fixed_new()
+	var key: FixedArray[u8, 2]=fixed_new()
+	let k=JcKey(size: 2, option: 3, numeric: false, error: 0)
+	for i in 0..<65:
+		key[0]=as_u8(65+i/26)
+		key[1]=as_u8(65+i%26)
+		let slot=jc_insert(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: key.as_slice(), k:, ids: ids.as_slice())
+		if slot==0: return false
+	if keys[0]!=65 or keys[1]!=66 or keys[126]!=67 or keys[127]!=77: return false
+	if jc_length(state.as_slice())!=64 or jc_builds(state.as_slice())!=65: return false
+	let before=state[3]
+	let long=JcKey(size: 3, option: 3, numeric: false, error: 0)
+	if jc_insert(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"und", k: long, ids: ids.as_slice())!=0: return false
+	return state[3]==before and keys[1]==66
+
+fn jc_message(status: u32, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var error: FixedArray[u8, 128]=fixed_new()
+	let n=jc_open_error(status:, edit dst: error.as_mut_slice())
+	return n==want.len and error.as_slice().eq_at(0,want)

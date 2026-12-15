@@ -71,7 +71,8 @@ pub fn efs_dispatch(op: u32,path,to: Slice[u8],has: bool,context,rights,other: u
 	if has: b=efs_namespace(to)
 	if a==255 or b==255: return 8
 	let required=efs_required(op)
-	if not direct and (a==5 or b==5):
+	let route=efs_route(op:,a:,b:,direct:)
+	if route==1:
 		if (context&32)==0: return 7
 		if op==9 and a==1 and b==5:
 			if (other&2)==0: return 10
@@ -80,7 +81,7 @@ pub fn efs_dispatch(op: u32,path,to: Slice[u8],has: bool,context,rights,other: u
 		if a!=5 or has or not (op==1 or op==3 or op==5 or op==10): return 4
 		if (rights&2)==0: return 10
 		return 0
-	if direct or a==2 or b==2:
+	if route==2:
 		let copy=op==9 and a==2 and b==1
 		if has and not copy: return 7
 		if (required&1)!=0 and (rights&1)==0: return 1
@@ -92,7 +93,7 @@ pub fn efs_dispatch(op: u32,path,to: Slice[u8],has: bool,context,rights,other: u
 			if efs_app_root(s: to,win: false)==0: return 6
 			if (other&2)==0: return 10
 		return 0
-	if a==1 or b==1:
+	if route==3:
 		if (context&1)==0: return 7
 		if efs_app_root(s: path,win: false)==0: return 6
 		if (required&1)!=0 and (rights&1)==0: return 1
@@ -102,11 +103,12 @@ pub fn efs_dispatch(op: u32,path,to: Slice[u8],has: bool,context,rights,other: u
 			if (other&2)==0: return 10
 		if (required&2)!=0 and op!=9 and (rights&2)==0: return 10
 		if op==17 and (context&16)==0: return 7
+		if op==18: return 9
 		return 0
-	if op==18:
+	if route==4:
 		if (context&16)==0: return 7
 		return 0
-	if a>=3 or b>=3:
+	if route==5:
 		if a<3 or (has and b<3): return 7
 		let left=efs_root_check(s: path,ns: a,context:)
 		if left!=0: return left
@@ -115,3 +117,299 @@ pub fn efs_dispatch(op: u32,path,to: Slice[u8],has: bool,context,rights,other: u
 			if right!=0: return right
 		if b==4 or (a==4 and ((has and op==8) or (not has and required==2))): return 4
 	return efs_admit(op:,rights:,other:,has:)
+
+pub fn efs_realize(found,name,parent: bool) -> u32:
+	facets no_gc
+	if found: return 1
+	if name and parent: return 2
+	return 0
+
+// Longest native grant wins. Canonical component paths include their
+// namespace, so a filesystem grant cannot borrow another namespace.
+pub fn efs_select(rows,path: Slice[u8],family: u32) -> u32:
+	facets no_gc, fuel
+	if path.len==0 or path[0]!=47 or not gr_utf8(path): return 0
+	var p: u32=0
+	var best: u32=0
+	while p<rows.len:
+		if rows.len-p<5: return 0
+		let tag=as_u32(rows[p])
+		let n=rows.read_u32_le(p+1)
+		p+=5
+		if n>rows.len-p: return 0
+		if tag==family and n>best and gr_covers(a: rows.tail(p).take(n),b: path): best=n
+		p+=n
+	return best
+
+pub fn efs_native_operand(op: u32,has,target: bool) -> u32:
+	facets no_gc
+	if target: return 2
+	let need=efs_required(op)
+	if (need&1)==0 or ((need&2)!=0 and (not has or op==8)): return 2
+	return 1
+
+// Membership by device/inode precedes link lookup. Remaining components
+// below a writable root must be walked without following another link.
+pub fn efs_stopped(ids: Slice[u64],dev,ino: u64) -> bool:
+	facets no_gc, fuel
+	let pairs=ids.len/2
+	for i in 0..<pairs:
+		if ids[2*i]==dev and ids[2*i+1]==ino: return true
+	return false
+
+// Link walk decisions. 1 parent owner, 2 access check, 3 link owner.
+// A writable parent or an unexpected access failure both refuse.
+pub fn efs_link_owner(event: u32,owner,user: u64,access_denied: bool) -> u32:
+	facets no_gc
+	if event==1 and owner!=user: return 2
+	if event==2 and access_denied: return 3
+	if event==3 and owner!=user: return 0
+	return 4
+
+// Return the next component span. The suffix stays at the caller until
+// the open completes. Relative link expansion resumes at the same dir.
+pub fn efs_reach_next(todo: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<todo.len:
+		if todo[p]==47:
+			p+=1
+			continue
+		let start=p
+		while p<todo.len and todo[p]!=47: p+=1
+		if p-start==1 and todo[start]==46: continue
+		return (as_u64(p)<<32)|as_u64(start)
+	return 0
+
+pub fn efs_follow(target,rest: Slice[u8],links: u32,edit todo: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if links>=40 or target.len==0: return gr_NONE
+	let n=gr_put(edit dst: todo,p: 0,s: target)
+	return gr_put(edit dst: todo,p: n,s: rest)
+
+pub fn efs_protected_tail(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(s) or dst.len<s.len: return gr_NONE
+	var pos: u32=0
+	var n: u32=0
+	while pos<s.len:
+		let next=efs_reach_next(s.tail(pos))
+		if next==0: break
+		let part=s.tail(pos).take(as_u32(next>>32)).tail(as_u32(next))
+		pos+=as_u32(next>>32)
+		if gr_eq(a: part,b: b".."):
+			if n==0: return gr_NONE
+			while n>0 and dst[n-1]!=47: n-=1
+			if n>0: n-=1
+		else:
+			if n>0:
+				dst[n]=47
+				n+=1
+			n=gr_put(edit dst:,p: n,s: part)
+	return n
+
+pub fn efs_reach_action(todo: Slice[u8],ids: Slice[u64],dev,ino: u64) -> u32:
+	facets no_gc, fuel
+	if efs_stopped(ids:,dev:,ino:): return 1
+	let next=efs_reach_next(todo)
+	if next==0: return 0
+	if gr_eq(a: todo.take(as_u32(next>>32)).tail(as_u32(next)),b: b".."): return 2
+	return 3
+
+pub fn efs_open_policy(ns,rights,context: u32) -> u32:
+	facets no_gc
+	if ns==5: return 4
+	if ns==1 and (context&1)==0: return 7
+	if (rights&1)==0: return 1
+	return 0
+
+// Unconfined perform takes a host path. Its request is never used for
+// grant-mediated traversal. Metadata and copy use native path operations.
+pub fn efs_perform(op: u32,has,locks,leaf,parent: bool) -> u32:
+	facets no_gc
+	if op>18 or (efs_second(op) and not has): return 108
+	if (op==17 or op==18) and not locks: return 107
+	if (op==3 or op==6) and (not parent or not leaf): return 109
+	if op==7: return 9
+	if op==9: return 16
+	if op==10: return 21
+	if op==14: return 11
+	if op==16: return 8
+	return efs_step(op:,event: 0,err: 0,kind: 0)
+
+pub fn efs_perform_message(op: u32,parent: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if op==8: return gr_put(edit dst:,p: 0,s: b"rename needs a destination")
+	if op==9: return gr_put(edit dst:,p: 0,s: b"copyFile needs a destination")
+	if op==17: return gr_put(edit dst:,p: 0,s: b"flock requires a session LockTable")
+	if op==18: return gr_put(edit dst:,p: 0,s: b"unlock requires a session LockTable")
+	if op==13: return gr_put(edit dst:,p: 0,s: b"access needs a mode")
+	if op==14: return gr_put(edit dst:,p: 0,s: b"chmod needs a mode")
+	if op==3:
+		if parent: return gr_put(edit dst:,p: 0,s: b"filesystem: atomic write needs a filename")
+		return gr_put(edit dst:,p: 0,s: b"filesystem: atomic write needs a parent")
+	if parent: return gr_put(edit dst:,p: 0,s: b"filesystem: remove needs a filename")
+	return gr_put(edit dst:,p: 0,s: b"filesystem: cannot remove filesystem root")
+
+// Route both operands before normalizing. This order also chooses the
+// error family for mixed and unavailable namespaces.
+pub fn efs_route(op,a,b: u32,direct: bool) -> u32:
+	facets no_gc
+	if direct: return 2
+	if a==5 or b==5: return 1
+	if a==2 or b==2: return 2
+	if a==1 or b==1: return 3
+	if op==18: return 4
+	if a>=3 or b>=3: return 5
+	return 6
+
+// A TLS loan holds [depth, outermost, ..., current]. Push and restore
+// never retain pointers into the host buffer across a provider callback.
+pub fn efs_budget(edit stack: Slice[u64],event: u32,limit: u64) -> u64:
+	facets no_gc
+	if stack.len==0 or stack[0]>=as_u64(stack.len): return efs_MAX
+	var n=as_u32(stack[0])
+	if event==1:
+		if efs_limit(limit)==efs_MAX or n+1>=stack.len: return efs_MAX
+		n+=1
+		stack[n]=limit
+	else if event==2:
+		if n==0: return efs_MAX
+		stack[n]=0
+		n-=1
+	else if event!=0: return efs_MAX
+	stack[0]=as_u64(n)
+	if n==0: return efs_RESULT_BYTES
+	return stack[n]
+
+// Bytes are charged as base64 within the exact JSON wrapper. Directory
+// entries already charge the brackets and delimiters as they arrive.
+pub fn efs_finish(tag: u32,n,limit: u64) -> u32:
+	facets no_gc
+	var size=n
+	if tag==0: size=4
+	if tag==1:
+		if n>efs_READ_BYTES: return 12
+		size=((n+2)/3)*4+13
+	if tag==3: size=2
+	if size>limit: return 12
+	return 0
+
+pub fn efs_below(tail,rest: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=gr_put(edit dst:,p: 0,s: tail)
+	let end=gr_put(edit dst:,p: n,s: b"/")
+	return gr_put(edit dst:,p: end,s: rest)
+
+// State words hold hop count and whether a link replaced the last
+// component. 1 restart at root, 2 continue relative to the parent,
+// 3 original error, 4 names a file, 5 reaches a file, 6 refused, 7 loop.
+pub fn efs_link_step(edit state: Slice[u32],target,rest: Slice[u8],notdir,regular,refused: bool) -> u32:
+	facets no_gc, fuel
+	if state.len!=2: return 3
+	let last=efs_reach_next(rest)==0
+	if target.len==0:
+		if notdir and last and regular: return 4+state[1]
+		return 3
+	if refused: return 6
+	if state[0]>=40: return 7
+	state[0]+=1
+	if last: state[1]=1
+	if target[0]==47: return 1
+	return 2
+
+pub fn efs_path_error(code: u32,path: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==7: return gr_put(edit dst:,p: 0,s: b"app directories are not configured")
+	if code==4: return gr_put(edit dst:,p: 0,s: b"denied: well-known folders only create files")
+	if code==12: return gr_put(edit dst:,p: 0,s: b"storage result limit must be between 16 bytes and 16 MiB")
+	if code==9:
+		let at=gr_put(edit dst:,p: 0,s: path)
+		return gr_put(edit dst:,p: at,s: b": not a regular file")
+	var p: u32=0
+	if code==6:
+		p=gr_put(edit dst:,p:,s: b"TypeError: path escapes the root: ")
+	else:
+		p=gr_put(edit dst:,p:,s: b"TypeError: path must be absolute: ")
+	return gr_put(edit dst:,p:,s: path)
+
+pub fn efs_line_error(action,family: u32,path,line,file: Slice[u8],protected: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if as_u64(dst.len)<256+as_u64(path.len)+12*(as_u64(line.len)+as_u64(file.len)): return gr_NONE
+	if action==6:
+		var j=gr_put(edit dst:,p: 0,s: file)
+		if protected:
+			j=gr_put(edit dst:,p: j,s: b" is a link the app can replace")
+		else:
+			j=gr_put(edit dst:,p: j,s: b" is a link this user could have made")
+		return gr_put(edit dst:,p: j,s: b", not followed to a grant line; grant the directory it points to")
+	var p=gr_put(edit dst:,p: 0,s: b"denied: ")
+	p=gr_put(edit dst:,p:,s: path)
+	p=gr_put(edit dst:,p:,s: b": the line `")
+	if family==1:
+		p=gr_put(edit dst:,p:,s: b"fs.read ")
+	else:
+		p=gr_put(edit dst:,p:,s: b"fs.write ")
+	p+=gr_display(s: line,edit dst: dst.tail_mut(p))
+	if action==4:
+		p=gr_put(edit dst:,p:,s: b"` names a file")
+	else:
+		p=gr_put(edit dst:,p:,s: b"` reaches a file, `")
+		p+=gr_display(s: file,edit dst: dst.tail_mut(p))
+		p=gr_put(edit dst:,p:,s: b"`")
+	p=gr_put(edit dst:,p:,s: b", and a native grant line names a directory, not a file; replace that line with `")
+	if family==1:
+		p=gr_put(edit dst:,p:,s: b"fs.read ")
+	else:
+		p=gr_put(edit dst:,p:,s: b"fs.write ")
+	if action==4:
+		p+=gr_display(s: line.take(efs_above(line)),edit dst: dst.tail_mut(p))
+	else:
+		p+=gr_display(s: file.take(efs_above(file)),edit dst: dst.tail_mut(p))
+	return gr_put(edit dst:,p:,s: b"` and use the file under it")
+
+fn efs_above(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=s.len
+	while n>1 and s[n-1]!=47: n-=1
+	if n>1: n-=1
+	return n
+
+// Preserve the diagnostic for the first rejected operand. Capability
+// denials carry an index, so they need no diagnostic bytes here.
+pub fn efs_dispatch_error(route,status,op,context: u32,path,to: Slice[u8],has: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if status==1 or status==10: return 0
+	if route==1:
+		if status==4: return efs_path_error(code: 4,path:,edit dst:)
+		return gr_put(edit dst:,p: 0,s: b"NotSupportedError: well-known folders are unavailable on this host")
+	if route==2 and status==7:
+		if has and op==9 and efs_namespace(path)==2 and efs_namespace(to)==1: return efs_path_error(code: 7,path:,edit dst:)
+		return gr_put(edit dst:,p: 0,s: b"unsupported: two-path document operation")
+	if route==3:
+		if status==6:
+			if efs_app_root(s: path,win: false)==0: return efs_app_error(path:,edit dst:)
+			return efs_app_error(path: to,edit dst:)
+		if (context&1)==0: return efs_path_error(code: 7,path:,edit dst:)
+		if status==7: return gr_put(edit dst:,p: 0,s: b"filesystem: flock requires a session LockTable")
+		if op==18: return gr_put(edit dst:,p: 0,s: b"filesystem: not an operation on a path below a root")
+		return gr_put(edit dst:,p: 0,s: b"filesystem: operation needs destination")
+	if route==4: return gr_put(edit dst:,p: 0,s: b"unlock requires a session LockTable")
+	if route==5:
+		let a=efs_namespace(path)
+		let b=efs_namespace(to)
+		if a<3 or (has and b<3):
+			return gr_put(edit dst:,p: 0,s: b"unsupported: a home: or bundle: path pairs only with another")
+		if status==4:
+			let p=gr_put(edit dst:,p: 0,s: b"denied: bundle: is read only: ")
+			if b==4: return gr_put(edit dst:,p:,s: to)
+			return gr_put(edit dst:,p:,s: path)
+		let first=efs_root_check(s: path,ns: a,context:)!=0
+		if status==7:
+			if (first and a==3) or (not first and b==3): return gr_put(edit dst:,p: 0,s: b"unsupported: no home: directory here")
+			return gr_put(edit dst:,p: 0,s: b"unsupported: no bundle: directory here")
+		if status==6:
+			let p=gr_put(edit dst:,p: 0,s: b"TypeError: path has a . or .. part: ")
+			if first: return gr_put(edit dst:,p:,s: path)
+			return gr_put(edit dst:,p:,s: to)
+	return gr_put(edit dst:,p: 0,s: b"this operation needs a destination path")

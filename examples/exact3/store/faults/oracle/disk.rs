@@ -111,6 +111,7 @@ impl Crash{
     let r=self.0.states(seed,bound,samples);
     t.step(13,bound as u32,seed,samples as u32,&[],Ok(()));
     t.1.push(r.exhaustive as u8);
+    t.1.extend((r.histories as u32).to_le_bytes());
     t.1.extend((r.images.len() as u32).to_le_bytes());
     for (m,path) in &r.images{
         t.image(m);

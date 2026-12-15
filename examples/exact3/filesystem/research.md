@@ -66,3 +66,122 @@ passed. Rust owns the API conversion (including the lifetime of Files
 returned to clients), syscall and callback execution. The caller lends
 the session and buffer to K. Replaying a callback consumes its receipt,
 so a FnOnce runs exactly once.
+
+[observed] The revised lane contract replaces the earlier timing plan
+with one smoke workload. Run check.sh bench once, alternating order
+across three pairs of 256 resident gets of the same 4096-byte file.
+Include process launch and pipes, use wall-clock nanoseconds and peak
+KiB from GNU time, and check every response byte. No timing gate,
+noise study or claim of adoption parity.
+
+[observed] The initial 24 mutations rejected 22. Inverting release kept
+the same removal count for two candidates, while changing which file
+survived. Changing the missing-head refusal escaped the stale-present
+case. Add a single referenced candidate and an absent head with a
+non-null previous digest to the Rust harvest. Keep the two-candidate
+case, the stale-present case and disk image comparisons. The live
+snapshot suite also checks both stable sides of the symlink exchange.
+The original race runs independently.
+
+[observed] Sharing one Cargo target between the overlay and reference
+reused a harvested test binary in the stock run ("NotPresent", 16
+failed). A separate target-dir under scratch/target/reference fixes
+that collision. The overlay holds a copy of the workspace. Its lib.rs
+is replaced only for integration. The stock comparator restores all
+source files before running the dependent.
+
+[observed] Compiler dc92ac9b shares public records with flat integer
+fields. A boolean in FsKind and a record argument in a two-module
+probe both failed (see lane BLOCKERS.md). No repeated declarations
+could be removed. The fixed join still serves nested records and edit
+parameters. The base directory had no numbered snapshot at this merge.
+Local helpers include fs_utf8, fs_cmp, fs_decimal, fs_uint, fs_sorted,
+the Base64 and SHA-256 code and the JSON object arena. There are no
+other Exact3 crate dependencies to vendor.
+
+## Results on Linux x86-64
+
+[observed] The joined native64 build on dc92ac9b passed Lean with
+786 of 1,198 sites approved and 412 residual checks. The 173
+non-racing JSON snapshots, including both stable sides of a swap,
+matched the live K executable for reply bytes and postimages. Replaying
+the completions gave 178/178 under laser test including five earlier
+K tests. All 25 seeded mutants failed their named tests. The standalone
+spelling check still matches 112 stock decisions. The adapter passed
+the 18 unmodified tests and a separate direct API trace with 18
+observations. The latter compares held parent behavior, cancellation
+and retry, visibility during the callback, bounded refusals, name order,
+link identity, rename, lock contention and visitor progress.
+
+[observed] One check.sh bench run used the default release Cargo
+profiles and clang -O3 -ffp-contract=off. Numbers include the Linux
+request driver. Peak RSS is for the process, without per-object
+allocation counts.
+
+| Pair | First | Rust ns | K ns | Rust KiB | K KiB |
+|---|---|---:|---:|---:|---:|
+| 1 | Rust | 12159868 | 23585404 | 1536 | 1536 |
+| 2 | K | 11283533 | 23765324 | 1536 | 1536 |
+| 3 | Rust | 11308051 | 22907547 | 2304 | 1536 |
+
+[observed] K was slower on all three pairs. This run does not support
+replacement. The repeat-until-next-effect implementation reparses a
+request after each host completion and retains all borrowed read bytes
+through the request. Inventory uses 64 KiB reads but buffers complete
+files for hashing. A byte loan has u32 offsets, so large requests can
+fail even where a streaming Rust inventory succeeds. A caller-owned
+Vec supplies physical storage and the receipt log. K owns span layout,
+the allocation cursor, result object, names, traversal stack and
+publication plan. The kernel owns locks and descriptors. The host
+executes close requests and releases storage on teardown.
+
+[inferred] This design favors a small auditable host boundary over
+bounded replay time. Repeated work can become quadratic with the number
+of effects. A continuing K owner with explicit checkpoints could reduce
+it. This trial separates neither allocator cost nor repeat computation
+from I/O. There is no evidence for Wasm or Windows execution, general
+JSON equivalence, large-tree streaming, arbitrary allocation failure,
+or survival of a native trap. The tests supply trusted receipt streams,
+and Lean does not validate the system call ABI.
+
+[observed] Additional first-line probes found that a request missing
+its root returned JSON with exit 0. Stock returned exit 1 and
+`Error: Custom { kind: Other, error: "missing root" }` on stderr.
+The missing path and token in an initial lock request had the same
+distinction. The K step now returns a fatal message for those fields
+after cleanup, while the read server retains its per-line responses.
+All five live probes matched the stock exit and streams. This change
+followed the one baseline run and does not change the read workload.
+
+## Evidence boundary
+
+[observed] On the final CLI path, Lean approved 788 of 1,201 sites,
+leaving 413 runtime checks. 178 live vectors (173 captured snapshots
+and five fatal argument cases) and 183 three-arm tests passed. The
+first fully paired contract run passed 2,275 tests, failed 116 and
+ignored four on each backend. The two failure name sets matched. An
+earlier standalone stock run also failed
+`forma_serve::check::tests::the_newest_job_is_built_and_a_failure_under_the_key_stands`
+with "broken again: the newest build fails". See evidence.json for the
+latest comparison. The port stops at rung 2. Passing the library tests
+alone would miss these dependent failures.
+
+[inferred] Existing failures prevent a clean integration claim even
+when the same names fail with stock. The differential evidence covers
+the Linux operations and traces exercised here. It cannot certify
+the behavior of all possible interleavings. The per-effect history is
+trusted and comparison of a reply alone can miss a wrong target, as
+the first release mutation showed. Comparing postimages and testing
+an unambiguous single candidate address that particular gap.
+
+The final suite rejected all 26 mutants including the fatal-field
+change. The original 18 filesystem tests and public API trace passed
+again after that change. Line totals in coverage.csv follow BRIEF.md
+and count the final empty segment in each newline-terminated file.
+
+[observed] The final contract run passed 2,274 tests with K and 2,275 with
+stock. Four tests were ignored in each. All 116 stock failures also
+failed with K. The additional K failure was
+`forma_serve::check::tests::the_newest_job_is_built_and_a_failure_under_the_key_stands`.
+It passed in the first paired run and failed in an earlier stock run
+(scratch/stock-dep.log). The cause remains unresolved.

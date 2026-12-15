@@ -45,6 +45,7 @@ fn trace<K: std::hash::Hash + Eq + Copy>(
     }
 }
 fn main() {
+    bit_traces();
     let mut g = Seed(8757908);
     let mut keys: Vec<u64> = (0..40).map(|_| g.next()).collect();
     keys.extend([0, u64::MAX, 0]);
@@ -89,4 +90,32 @@ fn main() {
                 .sum::<u64>()
         },
     );
+}
+
+fn bit_traces() {
+    let mut set = std::collections::BTreeSet::new();
+    let mut words = [0; 4];
+    let mut seed = Seed(17);
+    for _ in 0..16384 {
+        let id = (seed.next() % 261) as u32;
+        let op = (seed.next() % 4) as u32;
+        let want = if id >= 256 || op > 2 {
+            2
+        } else {
+            let old = set.contains(&id) as u32;
+            if op == 1 {
+                set.insert(id);
+            }
+            if op == 2 {
+                set.remove(&id);
+            }
+            old
+        };
+        assert_eq!(base_bit(&mut words, id, op).unwrap(), want);
+        assert_eq!(
+            words.iter().map(|w| w.count_ones()).sum::<u32>() as usize,
+            set.len()
+        );
+    }
+    println!("16384 dense membership operations");
 }

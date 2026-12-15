@@ -1,25 +1,25 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-kernel/schema/build.rs,1016,build,partial,1,build/digest.lsrk build/rows.lsrk vocabulary.lsrk,Remaining tables and validation in Rust
-kernel/schema/build/names.rs,159,src,partial,1,build/rows.lsrk vocabulary.lsrk,Symbol spellings still in Rust
-kernel/schema/build/roles.rs,94,src,untouched,0,,Rust reference
-kernel/schema/build/scale.rs,277,src,untouched,0,,Rust reference
-kernel/schema/build/schema_types.rs,409,src,partial,1,build/json.lsrk vocabulary.lsrk,Schema shape validation still in Rust
-kernel/schema/build/tables.rs,543,src,partial,1,vocabulary.lsrk,Keyword and platform tables remain in Rust
-kernel/schema/build/validate.rs,339,src,untouched,0,,Rust reference
-kernel/schema/src/bars.rs,410,src,untouched,0,,Rust reference
-kernel/schema/src/confirmation.rs,67,src,complete,2,confirmation.lsrk common.lsrk,K owns logic and values
-kernel/schema/src/control.rs,62,src,complete,2,control.lsrk,K owns logic and values
-kernel/schema/src/detents.rs,82,src,complete,2,detents.lsrk vendor/base/number.lsrk,K owns logic and values
-kernel/schema/src/enums.rs,291,src,partial,1,enums.lsrk,CSS enum helpers remain in Rust
-kernel/schema/src/font_features.rs,388,src,complete,2,fonts.lsrk,K owns logic and values
-kernel/schema/src/font_variations.rs,165,src,complete,2,fonts.lsrk vendor/base/number.lsrk,K owns logic and values
-kernel/schema/src/gradient.rs,18,src,complete,2,gradient.lsrk,K owns logic and values
-kernel/schema/src/lib.rs,49,src,partial,1,modules,Remaining modules in Rust
-kernel/schema/src/metrics.rs,165,src,complete,2,metrics.lsrk,K owns logic and values
-kernel/schema/src/node.rs,266,src,complete,2,node.lsrk,K owns logic and values
-kernel/schema/src/paint_order.rs,150,src,complete,2,paint_order.lsrk,K owns logic and values
-kernel/schema/src/rotation.rs,51,src,complete,2,rotation.lsrk vendor/base/number.lsrk numbers.lsrk,K owns logic and values
-kernel/schema/src/safe_area.rs,83,src,complete,2,safe_area.lsrk,K owns logic and values
-kernel/schema/src/scroll_edge.rs,39,src,untouched,0,,Rust reference
-kernel/schema/src/symbols.rs,218,src,complete,2,symbols.lsrk,K owns logic and values
-kernel/schema/src/text.rs,535,src,untouched,0,,Rust reference
+kernel/schema/build.rs,1016,build,complete,1,build/json.lsrk build/emit.lsrk rom.lsrk build/digest.lsrk build/rows.lsrk build/audit.lsrk vocabulary.lsrk modules,"K indexes, hashes and emits rom.lsrk. The host passes files and buffers. A standalone K build reads only committed modules."
+kernel/schema/build/names.rs,159,src,complete,2,build/names.lsrk build/rows.lsrk symbols.lsrk vocabulary.lsrk,"Packed name vectors, duplicate slot refusal and sparse ID checks."
+kernel/schema/build/roles.rs,94,src,complete,1,build/roles.lsrk build/validate.lsrk,Role flags replayed. Input validation runs in the native build audit.
+kernel/schema/build/scale.rs,277,src,complete,1,build/scale.lsrk build/scale_checks.lsrk,45 cells replayed. Markdown source rejection runs in the native build audit.
+kernel/schema/build/schema_types.rs,409,src,complete,1,build/json.lsrk build/schema_types.lsrk build/validate.lsrk vocabulary.lsrk,K reader and shape checks run natively. Vectors check 43 descriptor variants.
+kernel/schema/build/tables.rs,543,src,complete,1,build/tables.lsrk build/lengths.lsrk scroll_edge.lsrk metrics.lsrk,Host labels and color vectors. Ramp and metric validators run in the native build audit.
+kernel/schema/build/validate.rs,339,src,complete,1,build/validate.lsrk build/audit.lsrk,Native K audit of the pinned schema. Invalid-schema coverage is limited.
+kernel/schema/src/bars.rs,410,src,complete,2,bars.lsrk,"Tree projection, malformed spans, authored boxes and time formats."
+kernel/schema/src/confirmation.rs,67,src,complete,3,confirmation.lsrk common.lsrk,Embedded Rust tests through the K adapter.
+kernel/schema/src/control.rs,62,src,complete,2,control.lsrk,Rust vectors and mutation in control.
+kernel/schema/src/detents.rs,82,src,complete,2,detents.lsrk vendor/base/number.lsrk,Rust vectors and mutation in detents.
+kernel/schema/src/enums.rs,291,src,complete,2,enums.lsrk,Hasher and Overflow integrated. Replay also covers hyphenation and both snap axes.
+kernel/schema/src/font_features.rs,388,src,complete,3,fonts.lsrk,"Embedded tests use K parsing, errors, lookup and serialization. The adapter exposes the returned prefix."
+kernel/schema/src/font_variations.rs,165,src,complete,2,fonts.lsrk vendor/base/number.lsrk,"Parsing and CSS integrated. from_axes, duplicates and the eight-axis boundary replayed."
+kernel/schema/src/gradient.rs,18,src,complete,2,gradient.lsrk,Rust vectors and mutation in gradient.
+kernel/schema/src/lib.rs,49,src,complete,1,modules types.lsrk,Ordered module join and public K surface. No dedicated mutation for the reexports.
+kernel/schema/src/metrics.rs,165,src,complete,2,metrics.lsrk,"Only length_in and text_style_size integrated. Number, role, name and weight vectors. All columns checked natively."
+kernel/schema/src/node.rs,266,src,complete,2,node.lsrk,"Only scrolling integrated here. Vectors cover predicates, invalid ID 38, SVG tags and default sizes."
+kernel/schema/src/paint_order.rs,150,src,complete,2,paint_order.lsrk,Rust vectors and mutation in paint_order.
+kernel/schema/src/rotation.rs,51,src,complete,2,rotation.lsrk vendor/base/number.lsrk numbers.lsrk,Rust vectors and mutation in rotation.
+kernel/schema/src/safe_area.rs,83,src,complete,2,safe_area.lsrk,Rust vectors and mutation in safe_area.
+kernel/schema/src/scroll_edge.rs,39,src,complete,2,scroll_edge.lsrk,Rust vectors and mutation in scroll_edge.
+kernel/schema/src/symbols.rs,218,src,complete,2,symbols.lsrk,"Paths, lookup and icon parsing integrated. Apple template and asset fields replayed."
+kernel/schema/src/text.rs,535,src,complete,2,text.lsrk types.lsrk,"Offers, control fonts, styles, inline edges, runs, markup, metrics, ascent and trim including negative zero."

@@ -1,0 +1,154 @@
+// A field descriptor is one type byte followed by the JSON key. Types
+// A..H are the public roots in interface order. I..K are arrays of
+// ranges, inputs and strings. L string, M u32, N bool, O optional usize.
+const STYLE_SCHEMA: Slice[u8]=b"|Mnode Lproperty Lvalue Corigin Fselection|Lkind Lname Cbinding Ilinks||Lfile Mstart Mend Mline Mcol Mend_line Mend_col|Icandidates Owinner Jinputs||Ltoken Eapplying Ealias Ldial Edeclaration Lkind Lvalue|Lkind Erange|Lkind Edeclaration Eapplying|Lkind Hrecord Cdefault|Lkind Mnode Lproperty|Lkind Downer|Lkind Nvalue Kreads|Lkind Lname Nvalue Kreads|Lkind Laxis Lvalue|"
+const STYLE_MAX: usize=~0
+
+fn style_schema(k: u32, b: Slice[u8], t: Slice[u32], a: u32) -> u32:
+	if k!=2 and k!=6: return k
+	let tag=style_get(b:, t:, a:, key: b"kind")
+	if k==2:
+		if style_is(b:, t:, a: tag, key: b"\"authored\"") or style_is(b:, t:, a: tag, key: b"\"component_default\""): return 8
+		if style_is(b:, t:, a: tag, key: b"\"shared\""): return 9
+		if style_is(b:, t:, a: tag, key: b"\"token\""): return 2
+		if style_is(b:, t:, a: tag, key: b"\"omitted\""): return 10
+		if style_is(b:, t:, a: tag, key: b"\"inherited\""): return 11
+		if style_is(b:, t:, a: tag, key: b"\"default\""): return 12
+	if k==6:
+		if style_is(b:, t:, a: tag, key: b"\"condition\""): return 13
+		if style_is(b:, t:, a: tag, key: b"\"state\""): return 14
+		if style_is(b:, t:, a: tag, key: b"\"mode\""): return 15
+	return STYLE_BAD
+
+fn style_begin(row: u32) -> u32:
+	var n: u32=0
+	for i in 0..<STYLE_SCHEMA.len:
+		if n==row: return i
+		if STYLE_SCHEMA[i]==124: n+=1
+	return STYLE_BAD
+
+fn style_scalar(k: u32, b: Slice[u8], t: Slice[u32], a: u32) -> bool:
+	if k==3: return style_is(b:, t:, a:, key: b"\"css\"") or style_is(b:, t:, a:, key: b"\"platform\"")
+	let c=b[t[a]]
+	if k==11: return c==34
+	if k==13: return c==116 or c==102
+	if k==14 and c==110: return true
+	var limit: u64=4294967295
+	if k==14: limit=as_u64(STYLE_MAX)
+	let lo=t[a]
+	let hi=t[a+1]
+	var x: u64=0
+	for i in lo..<hi:
+		let d=as_u64(b[i])
+		if d<48 or d>57: return false
+		let v=d-48
+		if x>(limit-v)/10: return false
+		x=x*10+v
+	return true
+
+// Serialize with an explicit continuation per open aggregate. Indices
+// refer to the validated token tape, even when object members move.
+fn style_walk(root: u32, b: Slice[u8], t: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var nodes: FixedArray[u32, 130]=fixed_new()
+	var kinds: FixedArray[u32, 130]=fixed_new()
+	var cursor: FixedArray[u32, 130]=fixed_new()
+	var counts: FixedArray[u32, 130]=fixed_new()
+	var depth: u32=1
+	var p: u32=0
+	nodes[1]=4
+	kinds[1]=root
+	while depth>0:
+		let a=nodes[depth]
+		let k=kinds[depth]
+		let c=b[t[a]]
+		if k==3 or k>=11:
+			if not style_scalar(k:, b:, t:, a:): return 0
+			p=style_copy(edit dst:, p:, s: b, lo: t[a], hi: t[a+1])
+			depth-=1
+			continue
+		let list=k==0 or k==8 or k==9 or k==10
+		var j=cursor[depth]
+		let n=counts[depth]
+		let end=t[a+2]
+		if j==0:
+			if list:
+				if c!=91: return 0
+				p=style_write(edit dst:, p:, s: b"[")
+				j=a+4
+			else:
+				if c!=123 and (c!=91 or k==2 or k==6): return 0
+				let row=style_schema(k:, b:, t:, a:)
+				if row==STYLE_BAD: return 0
+				j=style_begin(row)
+				p=style_write(edit dst:, p:, s: b"{")
+		if p==STYLE_BAD: return STYLE_BAD
+		var child: u32=0
+		var ty: u32=0
+		if list:
+			if j==end:
+				p=style_write(edit dst:, p:, s: b"]")
+				depth-=1
+				continue
+			if n!=0: p=style_write(edit dst:, p:, s: b",")
+			child=j
+			ty=1
+			if k==8: ty=4
+			if k==9: ty=6
+			if k==10: ty=11
+			cursor[depth]=t[j+2]
+		else:
+			if j>=STYLE_SCHEMA.len: return 0
+			if STYLE_SCHEMA[j]==124:
+				if k==7 or c==91:
+					var q=a+4
+					for i in 0..<n:
+						if q>=end: return 0
+						if c==123: q+=4
+						q=t[q+2]
+					if q!=end: return 0
+				p=style_write(edit dst:, p:, s: b"}")
+				depth-=1
+				continue
+			ty=as_u32(STYLE_SCHEMA[j])-65
+			let lo=j+1
+			var hi=lo
+			for pos in lo..<STYLE_SCHEMA.len:
+				if STYLE_SCHEMA[pos]==32 or STYLE_SCHEMA[pos]==124: break
+				hi=pos+1
+			cursor[depth]=hi
+			if STYLE_SCHEMA[hi]==32: cursor[depth]=hi+1
+			let tail=STYLE_SCHEMA.tail(lo)
+			let key=tail.take(hi-lo)
+			if c==91:
+				child=style_nth(t:, a:, i: n)
+				if child==0: return 0
+			else:
+				child=style_get(b:, t:, a:, key:)
+			if child==STYLE_BAD: return 0
+			if ty==5 and (child==0 or b[t[child]]==110):
+				if c==91 and t[child+2]!=end: return 0
+				if c==91: counts[depth]=n+1
+				continue
+			if child==0 and ty!=14: return 0
+			if n!=0: p=style_write(edit dst:, p:, s: b",")
+			p=style_write(edit dst:, p:, s: b"\"")
+			p=style_write(edit dst:, p:, s: key)
+			p=style_write(edit dst:, p:, s: b"\":")
+		counts[depth]=n+1
+		if child==0:
+			p=style_write(edit dst:, p:, s: b"null")
+			continue
+		depth+=1
+		nodes[depth]=child
+		kinds[depth]=ty
+		cursor[depth]=0
+		counts[depth]=0
+	return p
+
+@export_abi
+fn style_codec(root: u32, s: Slice[u8], edit buf: Slice[u8], edit t: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if root>7: return 0
+	if buf.len<s.len or as_u64(t.len)<4*as_u64(s.len)+4: return STYLE_BAD
+	if style_parse(s:, edit buf:, edit t:)==0: return 0
+	return style_walk(root:, b: buf, t:, edit dst:)

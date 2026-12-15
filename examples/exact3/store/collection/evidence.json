@@ -1,0 +1,138 @@
+{
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "commands": [
+        "$LASER build $S/col.lsrk --release --lean --target=native64 --emit-abi $S/native --static-lib $S/native/libcol.a",
+        "$LASER verify $S/col.lsrk --lean --target=native64 --json",
+        "$LASER verify $S/col.lsrk --lean --target=wasm32 --json",
+        "$LASER build $S/spans.lsrk --owner ColSpans --release --lean --emit-abi $S/native --static-lib $S/native/libspans.a",
+        "$LASER verify $S/spans.lsrk --lean --json",
+        "$LASER build $S/writes.lsrk --owner ColWrites --release --lean --emit-abi $S/native --static-lib $S/native/libwrites.a",
+        "$LASER verify $S/writes.lsrk --lean --json"
+      ],
+      "lean": {
+        "native64": {
+          "approved": 1445,
+          "residual": 1022,
+          "functions": 254
+        },
+        "wasm32": {
+          "approved": 1445,
+          "residual": 1022,
+          "functions": 254
+        },
+        "spans_native": {
+          "approved": 34,
+          "residual": 18,
+          "functions": 8
+        },
+        "writes_native": {
+          "approved": 123,
+          "residual": 83,
+          "functions": 43
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo run --offline --locked --quiet -p exact-collection --example harvest",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/span_test.lsrk --target=native64",
+        "$LASER test $S/span_test.lsrk --target=native64",
+        "$LASER test $S/span_test.lsrk --target=native64",
+        "$LASER test $S/span_test.lsrk --target=native64",
+        "$LASER test $S/replay.lsrk --target=native64",
+        "$LASER build $S/replay.lsrk --target=wasm32 --release --lean -o $S/replay.wasm",
+        "node oracle/wasm.js",
+        "$LASER test $S/mutants0.lsrk --target=native64",
+        "$LASER test $S/mutants8.lsrk --target=native64",
+        "$LASER test $S/mutants16.lsrk --target=native64",
+        "$LASER test $S/mutants24.lsrk --target=native64",
+        "$LASER test $S/mutants32.lsrk --target=native64",
+        "$LASER test $S/mutants40.lsrk --target=native64",
+        "$LASER test $S/mutants48.lsrk --target=native64",
+        "$LASER test $S/mutants56.lsrk --target=native64",
+        "$LASER test $S/mutants64.lsrk --target=native64",
+        "$LASER test $S/mutants72.lsrk --target=native64",
+        "$LASER test $S/mutants80.lsrk --target=native64",
+        "$LASER test $S/mutants88.lsrk --target=native64"
+      ],
+      "by_case": {
+        "delivery": 112,
+        "committed": 16,
+        "primary": 15,
+        "decode": 147,
+        "probe_row": 75,
+        "probe_drive": 5,
+        "probe_counts": 12,
+        "ticket": 5,
+        "diff": 35,
+        "credit": 80,
+        "projection": 24,
+        "near": 128,
+        "origin_edit": 192,
+        "page_rules": 24,
+        "reclaim": 320,
+        "cut": 135,
+        "job": 693,
+        "bounds": 102,
+        "space": 3,
+        "slice": 140,
+        "visible": 9,
+        "space_scan": 9,
+        "write": 96,
+        "cover": 48,
+        "origin": 16,
+        "shape": 57,
+        "paged": 143,
+        "trim": 16,
+        "span": 128,
+        "key": 59,
+        "declaration": 3,
+        "digest": 8,
+        "start": 33,
+        "rank": 3,
+        "read": 169
+      },
+      "three_arm_tests": 34,
+      "writes_tests": 1,
+      "spans_tests": 1,
+      "wasm_tests": 33,
+      "vectors": 3060,
+      "sha256": "51fbaf22e0c3032b982238a52504fba7998ac5c9cf42aee7b227f7bc006aa8e2",
+      "mutations": 101
+    },
+    "3": {
+      "commands": [
+        "cargo test --offline --locked --no-fail-fast -p exact-collection -p exact-collection-host",
+        "cargo test --offline --locked -p exact-store-file-host --features profile-reads --test collection_probe --test collection --no-fail-fast"
+      ],
+      "collection": {
+        "passed": 313,
+        "ignored": 18
+      },
+      "collection_host": {
+        "passed": 16,
+        "ignored": 1
+      },
+      "file_host": {
+        "passed": 322,
+        "ignored": 44
+      },
+      "probe": {
+        "passed": 14,
+        "ignored": 0
+      },
+      "scope": "partial K replacements in oracle/adapter"
+    }
+  }
+}

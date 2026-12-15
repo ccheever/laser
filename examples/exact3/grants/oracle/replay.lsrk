@@ -12,6 +12,83 @@ fn gr_check_vector(id: u32,a,b: Slice[u8],num: u32,z: Slice[u8]) -> bool:
 	if id==4: return gr_valid_name(a)==yes
 	var x: FixedArray[u8,2048]=fixed_new()
 	var y: FixedArray[u8,2048]=fixed_new()
+	if id==40:
+		let v=gr_presence_public(code: num,words: a,query: b,edit dst: x.as_mut_slice())
+		return as_u32(v)==z.len-1 and (v>>32)==as_u64(z[0]) and gr_eq(a: x.as_slice().take(z.len-1),b: z.tail(1))
+	if id==39:
+		var rows: FixedArray[u32,16]=fixed_new()
+		var first=gr_blank(f: 9,a: 0)
+		var second=gr_blank(f: 9,a: a.len)
+		first.mask=256
+		second.mask=256
+		first.c=a.len
+		second.c=a.len+b.len
+		if num==1:
+			first.f=1
+			second.f=1
+			first.mask=128
+			second.mask=128
+			first.kind=3
+			second.kind=3
+			first.scheme=6
+			second.scheme=7
+		let one=gr_set(edit rows: rows.as_mut_slice(),i: 0,g: first)
+		let two=gr_set(edit rows: rows.as_mut_slice(),i: 1,g: second)
+		let n=gr_put(edit dst: x.as_mut_slice(),p: 0,s: a)
+		let m=gr_put(edit dst: x.as_mut_slice(),p: n,s: b)
+		let pos=gr_position(rows: rows.as_slice(),t: x.as_slice().take(m))
+		if z[0]==2: return pos==gr_NONE
+		return pos==as_u32(z[0])
+	if id==38:
+		var counts: FixedArray[u32,5]=fixed_new()
+		for i in 0..<5:
+			counts[i]=(num>>i)&1
+		return gr_diff_has(counts: counts.as_slice(),approval: true)==yes and gr_diff_has(counts: counts.as_slice(),approval: false)==(z[1]==0)
+	if id==37:
+		var limits: FixedArray[u64,6]=fixed_new()
+		var values: FixedArray[u64,6]=fixed_new()
+		if a[0]!=0:
+			values[num]=as_u64(a[0])-1
+			values[5]=as_u64(1)<<as_u64(num)
+		if b[0]!=0:
+			limits[num]=as_u64(b[0])-1
+			limits[5]=as_u64(1)<<as_u64(num)
+		return gr_ceiling(values: values.as_slice(),limits: limits.as_slice())==yes
+	if id==36:
+		var state: FixedArray[u32,4]=fixed_new()
+		if not gr_origin_request(target: a,wild: false,edit state: state.as_mut_slice()): return false
+		if state[0]!=1 or state[1]!=a.len or state[2]!=0: return false
+		if not gr_origin_size(edit state: state.as_mut_slice(),reported: b.len): return false
+		if state[0]!=2 or state[3]!=b.len: return false
+		let v=gr_origin_complete(edit state: state.as_mut_slice(),reply: b,copied: b.len,edit dst: x.as_mut_slice())
+		return state[0]==3 and v==as_u64(z.len) and gr_eq(a: x.as_slice().take(z.len),b: z)
+	if id==33:
+		var rows: FixedArray[u32,256]=fixed_new()
+		let count=gr_read_rows(s: a,edit rows: rows.as_mut_slice())
+		let t=a.tail(4+32*count)
+		let set=rows.as_slice().take(8*count)
+		var i: u32=0
+		var n: u32=0
+		while i<count:
+			let index=gr_next(rows: set,t:,f: num,start: i)
+			if index==gr_NONE: break
+			let g=gr_get(rows: set,i: index)
+			if n!=0: n=gr_put(edit dst: x.as_mut_slice(),p: n,s: b"\n")
+			n=gr_put(edit dst: x.as_mut_slice(),p: n,s: t.tail(g.a).take(g.b-g.a))
+			i=index+1
+		return gr_eq(a: x.as_slice().take(n),b: z)
+	if id==35:
+		var row: FixedArray[u32,8]=fixed_new()
+		var op=gr_blank(f: 9,a: 0)
+		op.mask=256
+		op.b=3
+		op.c=a.len
+		let saved=gr_set(edit rows: row.as_mut_slice(),i: 0,g: op)
+		let n=gr_row_text(rows: row.as_slice(),t: a,i: 0,mode: 0,edit dst: x.as_mut_slice())
+		if not gr_eq(a: z,b: x.as_slice().take(n)): return false
+		return gr_permits(rows: row.as_slice(),count: 1,t: a,f: 9,scheme: 0,port: 0,method: 0,name: b"mod",op: b)==(num==1)
+	if id==34: return gr_policy_vector(id:,a:,b:,num:,z:)
+	if id>=28 and id<=32: return gr_policy_vector(id:,a:,b:,num:,z:)
 	if id==27:
 		var j: FixedArray[u32,2048]=fixed_new()
 		var rows: FixedArray[u32,256]=fixed_new()
@@ -104,12 +181,10 @@ fn gr_check_vector(id: u32,a,b: Slice[u8],num: u32,z: Slice[u8]) -> bool:
 	if id>=21 and id<=23: return gr_algebra(id:,a:,b:,num:)==yes
 	if id==19: return gr_under(host: a,suffix: b)==yes
 	if id==20:
-		let r=gr_origin_of(s: a,edit dst: x.as_mut_slice())
-		if r==0: return gr_answer(z:,ok: false,s: b"host contains an empty DNS label") and gr_empty_label(a.tail(8))
-		var p=gr_scheme_word(id: as_u32(r>>48),edit dst: y.as_mut_slice(),p: 0)
-		p=gr_format(edit dst: y.as_mut_slice(),p:,fmt: b"://$:",a: x.as_slice().take(as_u32(r)),b: b"")
-		p=gr_number(edit dst: y.as_mut_slice(),p:,v: (r>>32)&65535,radix: 10)
-		return gr_answer(z:,ok: true,s: y.as_slice().take(p))
+		var clean: FixedArray[u8,2048]=fixed_new()
+		let r=gr_origin_text(s: a,edit host: x.as_mut_slice(),edit dst: y.as_mut_slice(),edit clean: clean.as_mut_slice())
+		if (r>>32)!=0: return gr_answer(z:,ok: false,s: y.as_slice().take(as_u32(r>>32)))
+		return gr_answer(z:,ok: true,s: y.as_slice().take(as_u32(r)))
 	return false
 
 fn gr_replay(id: u32,s: Slice[u8]) -> u32:

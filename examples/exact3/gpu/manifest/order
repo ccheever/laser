@@ -1,3 +1,5 @@
+vendor/base/001/text
+vendor/device/shader
 types
 bytes
 reader
@@ -9,9 +11,11 @@ dxil
 vulkan
 digest
 interfaces
+identities
 verify
 quote
 library
 metal
 file
+values
 api

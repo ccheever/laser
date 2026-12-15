@@ -37,7 +37,7 @@ fn pt_retired(b: Slice[u8], name: u64, retired: Slice[u8]) -> bool:
 			pos+=1
 		let tail=retired.tail(start)
 		let path=tail.take(pos-start)
-		if pt_eq(b:, a: name, v: path): return true
+		if pt_path_eq(b:, a: name, v: path): return true
 		if pos<retired.len: pos+=1
 	return false
 
@@ -144,6 +144,7 @@ fn pt_balance(edit t: Slice[u64], b: Slice[u8], r: PtRevision, split: bool, edit
 
 fn pt_retiring(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], r: PtRevision, retired, files: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	w.framed=true
 	let ok5402=pt_absorb(edit t:, b:, r:, retired:, edit w:, edit dst:)
 	let ok5460=pt_divide(edit t:, b:, r:, edit w:, edit dst:)
 	let ok5508=pt_balance(edit t:, b:, r:, split: false, edit w:, edit dst:)
@@ -159,11 +160,11 @@ fn pt_retiring(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], r: PtRevi
 		let tail=files.tail(start)
 		let path=tail.take(pos-start)
 		let saved=p.used
-		let key=pt_copy(edit p:, edit b:, v: path)
+		let key=pt_query(edit p:, edit b:, v: path)
 		if p.err!=0: return false
 		let owner=pt_owner(t:, b:, root: r.new, file: key, parent: false)
 		if owner!=0 and t[owner+11]!=0:
-			let ok6142=pt_write(edit w:, edit dst:, b:, a: t[owner+7])
+			let ok6142=pt_path(edit w:, edit dst:, b:, a: t[owner+7])
 		else:
 			let ok6201=pt_put(edit w:, edit dst:, v: b"\x01")
 		let ok6243=pt_put(edit w:, edit dst:, v: b"\x00")

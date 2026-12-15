@@ -1,0 +1,53 @@
+"""Use a scratch checkout and change only the explicitly listed production bodies."""
+import shutil
+workspace=out/"integrated"
+assert (root/"game/Cargo.lock").exists() and root not in workspace.parents
+shutil.copytree(root, workspace, symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+src=workspace/"game"/crate/"src"
+def replace_body(file, signature, body):
+    path=src/(file+".rs")
+    s=path.read_text()
+    assert s.count(signature)==1,signature
+    start=s.index("{",s.index(signature))+1
+    level=1
+    for i in range(start,len(s)):
+        level+=(s[i]=="{")-(s[i]=="}")
+        if not level: break
+    assert level==0
+    path.write_text(s[:start]+"\n"+body+"\n"+s[i:])
+# Keep the reference crate's forbid(unsafe_code). Generated FFI lives
+# in a separate private package in the disposable workspace.
+bridge=workspace/"game/laser-lane"
+bridge.mkdir()
+(bridge/"Cargo.toml").write_text("""[package]
+name = "laser-lane"
+version = "0.1.0"
+edition = "2021"
+[lib]
+path = "lib.rs"
+""")
+(bridge/"lib.rs").write_text('#[link(name="'+prefix+'", kind="static")] extern "C" {}\ninclude!(env!("LANE_ABI"));\n')
+manifest=src.parent/"Cargo.toml"
+manifest.write_text(manifest.read_text().replace("[dependencies]",'[dependencies]\nlaser-lane = { path = "../laser-lane" }'))
+lock=workspace/"game/Cargo.lock"
+needle='name = "'+package+'"\nversion = "0.1.0"\ndependencies = ['
+s=lock.read_text()
+assert needle in s
+lock.write_text(s.replace(needle,needle+'\n "laser-lane",')+'\n[[package]]\nname = "laser-lane"\nversion = "0.1.0"\n')
+with (src/"lib.rs").open("a") as f:
+    f.write("\nuse laser_lane;\n")
+exec((here/"oracle/adapter/bodies.py").read_text())
+os.environ["CARGO_TARGET_DIR"]=str(out/"adapter-target")
+os.environ["RUSTFLAGS"]="-Lnative="+str(out)
+evidence["adapter"]={}
+evidence["adapter_code"]=0
+for name in [package,*dependents]:
+    result=run("cargo","test","--no-fail-fast","--locked","--offline","-p",name,cwd=workspace/"game",allow=True)
+    record=results(result.stdout) if "test result:" in result.stdout else {}
+    if result.returncode:
+        evidence["adapter_code"]=result.returncode
+        record["output"]="\n".join(re.findall(r"(?m)^.*(?:FAILED|error:|panicked at|failures:).*$",result.stdout)) or result.stdout[-1800:]
+    if "output" in record:
+        record["output"]=re.sub(r"\(\d{6,}\) panicked","(thread) panicked",record["output"])
+    evidence["adapter"][name]=record
+    print(name,record,flush=True)

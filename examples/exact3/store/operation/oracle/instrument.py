@@ -69,3 +69,27 @@ fn extra_boundaries() {
     }
 }
 """)
+
+with (dst / "main.rs").open("a") as out:
+    out.write("""
+#[test]
+fn signed_boundaries() {
+    struct Empty;
+    impl<'a> Reads<'a> for Empty {
+        type Row=();
+        type Error=Infallible;
+        fn key(&self,_:u16,_:&[Value<'a>])->Result<Held<Option<()>>,Infallible>{unreachable!()}
+        fn field(&self,_:(),_:u32)->Option<Value<'a>>{unreachable!()}
+    }
+    for relation in [Compare::Lt,Compare::Le,Compare::Gt,Compare::Ge,Compare::Eq,Compare::Ne]{
+        for (a,b) in [(i64::MIN,i64::MAX),(i64::MAX,-1),(0,0)] {
+            let bytes=build(&[],1,&[Instruction::Int(a),Instruction::Int(b),Instruction::Compare(relation),Instruction::Require{code:0}]);
+            let f=compare::decode(&bytes).unwrap();
+            evaluate(&f,&[],&Empty,&mut Evaluation::new()).unwrap();
+        }
+    }
+}
+""")
+
+with (dst / "main.rs").open("a") as out:
+    out.write(f'\n#[path="{Path("oracle/audit.rs").resolve()}"] mod audit;\n')

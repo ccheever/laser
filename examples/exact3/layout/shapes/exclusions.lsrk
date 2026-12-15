@@ -19,184 +19,6 @@ fn sh_circle(margin: i32) -> ShPlacedShape:
 	s.margin=sh_px(margin)
 	return s
 
-// No nonempty free span packs to zero.
-fn sh_expect(rows,points: Slice[i32],data: Slice[u8],top,bottom: i32,a,b,c: u64) -> bool:
-	facets no_gc, fuel
-	var work: FixedArray[u64,128]=fixed_new()
-	let n=sh_free_inline_segments(width: sh_px(40),top: sh_px(top),bottom: sh_px(bottom),shapes: rows,points:,data:,edit work: work.as_mut_slice())
-	if n>3: return false
-	if n==0: return a==0
-	if work[0]!=a: return false
-	if n==1: return b==0
-	if work[1]!=b: return false
-	if n==2: return c==0
-	return work[2]==c
-
-fn sh_free(s: ShPlacedShape,top,bottom: i32,a,b: u64) -> bool:
-	facets no_gc, fuel
-	var row: FixedArray[i32,17]=fixed_new()
-	if not sh_store(s:,edit rows: row.as_mut_slice(),at: 0): return false
-	return sh_expect(rows: row.as_slice(),points: row.as_slice(),data: b"",top:,bottom:,a:,b:,c: 0)
-
-fn sh_next(s: ShPlacedShape,y: i32,data: Slice[u8]) -> i64:
-	facets no_gc, fuel
-	var row: FixedArray[i32,17]=fixed_new()
-	if not sh_store(s:,edit rows: row.as_mut_slice(),at: 0): return SH_BAD_EDGE
-	return sh_next_band_y(y: sh_px(y),shapes: row.as_slice(),points: row.as_slice(),data:)
-
-@export_abi
-fn test_sh_shape_margin_expands_the_circle() -> bool:
-	facets no_gc, fuel
-	let a=sh_span(a: 0,b: 12)
-	let b=sh_span(a: 28,b: 40)
-	if not sh_free(s: sh_circle(3),top: 20,bottom: 21,a:,b:): return false
-	return not sh_free(s: sh_circle(0),top: 20,bottom: 21,a:,b:)
-
-@export_abi
-fn test_sh_circle_and_ellipse_project_the_widest_chord_over_the_band() -> bool:
-	facets no_gc, fuel
-	let c=sh_circle(0)
-	if not sh_free(s: c,top: 16,bottom: 17,a: sh_span(a: 0,b: 16),b: sh_span(a: 24,b: 40)): return false
-	if not sh_free(s: c,top: 23,bottom: 24,a: sh_span(a: 0,b: 16),b: sh_span(a: 24,b: 40)): return false
-	if not sh_free(s: c,top: 22,bottom: 25,a: sh_pair(a: 0,b: 986),b: sh_pair(a: 1574,b: sh_px(40))): return false
-	if not sh_free(s: c,top: 25,bottom: 30,a: sh_span(a: 0,b: 40),b: 0): return false
-	var e=sh_new(SH_ELLIPSE)
-	e.x=sh_px(20)
-	e.y=sh_px(20)
-	e.w=sh_px(10)
-	e.h=sh_px(5)
-	if not sh_free(s: e,top: 18,bottom: 21,a: sh_span(a: 0,b: 10),b: sh_span(a: 30,b: 40)): return false
-	if not sh_free(s: e,top: 23,bottom: 24,a: sh_span(a: 0,b: 12),b: sh_span(a: 28,b: 40)): return false
-	return sh_free(s: e,top: 24,bottom: 25,a: sh_span(a: 0,b: 14),b: sh_span(a: 26,b: 40))
-
-@export_abi
-fn test_sh_rounded_inset_projects_the_corners_and_middle() -> bool:
-	facets no_gc, fuel
-	var s=sh_new(SH_INSET)
-	s.x=sh_px(10)
-	s.y=sh_px(10)
-	s.w=sh_px(20)
-	s.h=sh_px(20)
-	s.ax=sh_px(5)
-	s.ay=sh_px(5)
-	s.bx=sh_px(5)
-	s.by=sh_px(5)
-	s.cx=sh_px(5)
-	s.cy=sh_px(5)
-	s.dx=sh_px(5)
-	s.dy=sh_px(5)
-	if not sh_free(s:,top: 10,bottom: 11,a: sh_span(a: 0,b: 12),b: sh_span(a: 28,b: 40)): return false
-	if not sh_free(s:,top: 14,bottom: 15,a: sh_span(a: 0,b: 10),b: sh_span(a: 30,b: 40)): return false
-	if not sh_free(s:,top: 20,bottom: 21,a: sh_span(a: 0,b: 10),b: sh_span(a: 30,b: 40)): return false
-	if not sh_free(s:,top: 29,bottom: 30,a: sh_span(a: 0,b: 12),b: sh_span(a: 28,b: 40)): return false
-	return sh_next(s:,y: 10,data: b"")==as_i64(sh_px(15))
-
-@export_abi
-fn test_sh_alpha_mask_uses_strict_threshold_runs_and_origin() -> bool:
-	facets no_gc, fuel
-	var s=sh_new(SH_MASK)
-	s.y=15
-	s.w=127
-	s.h=5
-	s.ay=3
-	s.ox=sh_px(2)
-	s.oy=sh_px(10)
-	let data=b"\x00\x80\xff\x00\x7f\x00\x00\xc8\x00\xff\x00\x00\x00\x00\x00"
-	var row: FixedArray[i32,17]=fixed_new()
-	if not sh_store(s:,edit rows: row.as_mut_slice(),at: 0): return false
-	let rows=row.as_slice()
-	if not sh_expect(rows:,points: rows,data:,top: 10,bottom: 11,a: sh_span(a: 0,b: 3),b: sh_span(a: 5,b: 40),c: 0): return false
-	if not sh_expect(rows:,points: rows,data:,top: 11,bottom: 12,a: sh_span(a: 0,b: 4),b: sh_span(a: 5,b: 6),c: sh_span(a: 7,b: 40)): return false
-	if not sh_expect(rows:,points: rows,data:,top: 10,bottom: 12,a: sh_span(a: 0,b: 3),b: sh_span(a: 5,b: 6),c: sh_span(a: 7,b: 40)): return false
-	if not sh_expect(rows:,points: rows,data:,top: 12,bottom: 13,a: sh_span(a: 0,b: 40),b: 0,c: 0): return false
-	if sh_next(s:,y: 11,data:)!=as_i64(sh_px(12)): return false
-	return sh_next(s:,y: 12,data:)==as_i64(SH_MIN_EDGE)
-
-@export_abi
-fn test_sh_overlapping_shapes_clip_and_union_with_wrap_flow() -> bool:
-	facets no_gc, fuel
-	var right=sh_circle(0)
-	right.ox=sh_px(7)
-	var rows: FixedArray[i32,34]=fixed_new()
-	if not sh_store(s: sh_circle(0),edit rows: rows.as_mut_slice(),at: 17): return false
-	for i in 0..<2:
-		if not sh_store(s: right,edit rows: rows.as_mut_slice(),at: 0): return false
-		var b=sh_span(a: 32,b: 40)
-		if i==1: b=0
-		if not sh_expect(rows: rows.as_slice(),points: rows.as_slice(),data: b"",top: 20,bottom: 21,a: sh_span(a: 0,b: 15),b:,c: 0): return false
-		right.flow=SH_START
-	right.flow=SH_END
-	if not sh_free(s: right,top: 20,bottom: 21,a: sh_span(a: 32,b: 40),b: 0): return false
-	right.flow=SH_CLEAR
-	if not sh_free(s: right,top: 20,bottom: 21,a: 0,b: 0): return false
-	if sh_next(s: right,y: 20,data: b"")!=as_i64(sh_px(25)): return false
-	return sh_next(s: sh_circle(3),y: 28,data: b"")==as_i64(SH_MIN_EDGE)
-
-fn sh_poly_test(s: ShPlacedShape,points: Slice[i32],top,bottom: i32,a,b,c: u64) -> bool:
-	facets no_gc, fuel
-	var row: FixedArray[i32,17]=fixed_new()
-	if not sh_store(s:,edit rows: row.as_mut_slice(),at: 0): return false
-	return sh_expect(rows: row.as_slice(),points:,data: b"",top:,bottom:,a:,b:,c:)
-
-@export_abi
-fn test_sh_polygon_projects_concavity_and_sloped_edges() -> bool:
-	facets no_gc, fuel
-	var s=sh_new(SH_POLYGON)
-	s.y=8
-	var fork: FixedArray[i32,16]=fixed_new()
-	fork[0]=sh_px(5)
-	fork[1]=sh_px(5)
-	fork[2]=sh_px(30)
-	fork[3]=sh_px(5)
-	fork[4]=sh_px(30)
-	fork[5]=sh_px(25)
-	fork[6]=sh_px(25)
-	fork[7]=sh_px(25)
-	fork[8]=sh_px(25)
-	fork[9]=sh_px(10)
-	fork[10]=sh_px(10)
-	fork[11]=sh_px(10)
-	fork[12]=sh_px(10)
-	fork[13]=sh_px(25)
-	fork[14]=sh_px(5)
-	fork[15]=sh_px(25)
-	if not sh_poly_test(s:,points: fork.as_slice(),top: 15,bottom: 20,a: sh_span(a: 0,b: 5),b: sh_span(a: 10,b: 25),c: sh_span(a: 30,b: 40)): return false
-	if not sh_poly_test(s:,points: fork.as_slice(),top: 9,bottom: 20,a: sh_span(a: 0,b: 5),b: sh_span(a: 30,b: 40),c: 0): return false
-	s.margin=sh_px(2)
-	if not sh_poly_test(s:,points: fork.as_slice(),top: 15,bottom: 20,a: sh_span(a: 0,b: 3),b: sh_span(a: 12,b: 23),c: sh_span(a: 32,b: 40)): return false
-	var triangle: FixedArray[i32,6]=fixed_new()
-	triangle[0]=sh_px(20)
-	triangle[1]=sh_px(10)
-	triangle[2]=sh_px(30)
-	triangle[3]=sh_px(20)
-	triangle[4]=sh_px(10)
-	triangle[5]=sh_px(20)
-	s.margin=0
-	s.y=3
-	s.w=1
-	return sh_poly_test(s:,points: triangle.as_slice(),top: 11,bottom: 14,a: sh_span(a: 0,b: 16),b: sh_span(a: 24,b: 40),c: 0)
-
-@export_abi
-fn test_sh_fill_rules_distinguish_a_double_traced_polygon() -> bool:
-	facets no_gc, fuel
-	var points: FixedArray[i32,16]=fixed_new()
-	for j in 0..<2:
-		let i=j*8
-		points[i]=sh_px(10)
-		points[i+1]=sh_px(10)
-		points[i+2]=sh_px(20)
-		points[i+3]=sh_px(10)
-		points[i+4]=sh_px(20)
-		points[i+5]=sh_px(20)
-		points[i+6]=sh_px(10)
-		points[i+7]=sh_px(20)
-	var s=sh_new(SH_POLYGON)
-	s.y=8
-	s.w=1
-	if not sh_poly_test(s:,points: points.as_slice(),top: 12,bottom: 14,a: sh_span(a: 0,b: 40),b: 0,c: 0): return false
-	s.w=0
-	return sh_poly_test(s:,points: points.as_slice(),top: 12,bottom: 14,a: sh_span(a: 0,b: 10),b: sh_span(a: 20,b: 40),c: 0)
-
 @export_abi
 fn test_sh_refusal_and_retry() -> bool:
 	facets no_gc, fuel
@@ -237,3 +59,81 @@ fn test_sh_extreme_products_and_crossings() -> bool:
 	if sh_edge_up(-4294967295.0)!=-2147483648: return false
 	if sh_edge_up(-1.75)!=-1: return false
 	return sh_edge_up(1.25)==2
+
+fn sh_invalid(rows: Slice[i32]) -> bool:
+	facets no_gc, fuel
+	var work: FixedArray[u64,4]=fixed_new()
+	if sh_next_band_y(y: 0,shapes: rows,points: rows,data: b"x")!=2147483648: return false
+	return sh_free_inline_segments(width: 1,top: 0,bottom: 1,shapes: rows,points: rows,data: b"x",edit work: work.as_mut_slice())==8589934592
+
+@export_abi
+fn test_sh_malformed_rows() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[i32,17]=fixed_new()
+	if sh_store(s: sh_new(0),edit rows: row.as_mut_slice(),at: 1): return false
+	if sh_store(s: sh_new(0),edit rows: row.as_mut_slice(),at: 18): return false
+	if sh_read(rows: row.as_slice(),at: 1).kind!=-1: return false
+	if sh_read(rows: row.as_slice(),at: 18).kind!=-1: return false
+	var short: FixedArray[i32,16]=fixed_new()
+	if not sh_invalid(short.as_slice()): return false
+	for i in 0..<2:
+		var bad: i32=-1
+		if i==1: bad=5
+		if not sh_store(s: sh_new(bad),edit rows: row.as_mut_slice(),at: 0): return false
+		if not sh_invalid(row.as_slice()): return false
+		row[0]=SH_CIRCLE
+		row[4]=bad
+		if not sh_invalid(row.as_slice()): return false
+		row[4]=0
+		row[0]=SH_POLYGON
+		row[7]=bad
+		if not sh_invalid(row.as_slice()): return false
+		row[0]=SH_MASK
+		if i==1: row[7]=256
+		if not sh_invalid(row.as_slice()): return false
+	row[7]=0
+	row[5]=2
+	if not sh_invalid(row.as_slice()): return false
+	row[5]=1
+	row[6]=1
+	if not sh_invalid(row.as_slice()): return false
+	row[0]=SH_POLYGON
+	row[5]=18
+	row[6]=0
+	if not sh_invalid(row.as_slice()): return false
+	row[5]=16
+	row[6]=1
+	return sh_invalid(row.as_slice())
+
+@export_abi
+fn test_sh_order_and_workspace() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[i32,8]=fixed_new()
+	p[2]=10
+	p[3]=10
+	p[5]=10
+	p[6]=10
+	let points=p.as_slice()
+	var w: FixedArray[u64,6]=fixed_new()
+	if sh_order(points:,mid: 5.0,lower: 0.0,upper: 10.0,base: 2,edit work: w.as_mut_slice())!=4: return false
+	if w[2]!=0 or w[3]!=2: return false
+	// With exactly two breakpoint words, a vertex and an interior
+	// intersection each independently exhaust the region.
+	if sh_breaks(points:,lower: -1.0,upper: 10.0,used: 0,end: 2,edit work: w.as_mut_slice())!=4294967303: return false
+	if sh_breaks(points:,lower: 0.0,upper: 10.0,used: 0,end: 2,edit work: w.as_mut_slice())!=4294967303: return false
+	if sh_polygon(points:,parity: false,top: 1.0,bottom: 2.0,margin: 0.0,x: 0.0,width: 10.0,wrap: 0,used: 1,edit work: w.as_mut_slice())!=4294967303: return false
+	if sh_polygon(points:,parity: false,top: 1.0,bottom: 2.0,margin: 0.0,x: 0.0,width: 10.0,wrap: 0,used: 0,edit work: w.as_mut_slice())!=4294967303: return false
+	return sh_polygon(points:,parity: false,top: 1.0,bottom: 2.0,margin: 0.0,x: 0.0,width: 10.0,wrap: 0,used: 0xfffffffa,edit work: w.as_mut_slice())==12884901888
+
+@export_abi
+fn test_sh_internal_boundaries() -> bool:
+	facets no_gc, fuel
+	if sh_bisect(rx: 17,ry: 5,remaining: 16,xx: 289)!=14: return false
+	if sh_keep_right(a: 2.0,b: 2.0): return false
+	if not sh_keep_right(a: 1.0,b: 2.0): return false
+	if sh_past_best(best: SH_MIN_EDGE,lower: 1.0): return false
+	if not sh_past_best(best: 5,lower: 5.0): return false
+	if sh_past_best(best: 5,lower: 4.0): return false
+	let nan=f64_from_bits(0x7ff8000000000000)
+	if sh_lesser(a: 1.0,b: nan)!=1.0 or sh_greater(a: 1.0,b: nan)!=1.0: return false
+	return sh_lesser(a: nan,b: 1.0)==1.0 and sh_greater(a: nan,b: 1.0)==1.0

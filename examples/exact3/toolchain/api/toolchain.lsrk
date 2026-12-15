@@ -5,6 +5,12 @@ fn tc_dispatch(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> b
 	let host=tc_get(s:, a: a, key: b"host")
 	let target=tc_get(s:, a: a, key: b"target")
 	let allow=tc_get(s:, a: a, key: b"allow")
+	if tc_eq(s:, a: op, t: b"sdk_version"): return tc_dec(edit d:, edit w:, v: as_u64(tc_TARGET_SDK))
+	if tc_uint(s:, a: v, limit: 255):
+		let index=as_u32(tc_num(s:, a: v))
+		if tc_eq(s:, a: op, t: b"tag-at"): return tc_tag(edit d:, edit w:, i: index)
+		if tc_eq(s:, a: op, t: b"profile-at"): return tc_DistributionProfile(edit d:, edit w:, i: index)
+		if tc_eq(s:, a: op, t: b"status-at"): return tc_CatalogReleaseStatus(edit d:, edit w:, i: index)
 	if tc_eq(s:, a: op, t: b"wire"): return tc_wire(edit d:, edit w:, s:, a: v, ty: tc_get(s:, a: a, key: b"type"))
 	if tc_eq(s:, a: op, t: b"inventory"): return tc_inventory(edit d:, edit w:)
 	if tc_eq(s:, a: op, t: b"policy"): return tc_policy(edit d:, edit w:)

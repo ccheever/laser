@@ -6,10 +6,25 @@ per file. A declaration in this index alone earns no coverage. Shipping
 Rust remains the engine and the oracle. No handwritten Rust belongs to
 the K implementation.
 
-## Implemented by the lead
+## What runs today
+
+The [aggregate ledger](coverage.csv) tracks Rust paths across the
+[assigned groups](GROUPS.tsv). Read the child ledgers for fresh work
+in progress between successful combined runs. The latest merge includes
+[delivery](delivery/coverage.csv), [schema](schema/coverage.csv),
+[pages](pages/coverage.csv), [events](events/coverage.csv),
+[motion](motion/coverage.csv), [World](world/coverage.csv) and
+[pose](pose/coverage.csv). The [lead receipt](evidence.json) gives
+the integrated scope for each of the three complete base files and
+the roll projections of World. [The World receipt](world/evidence.json)
+covers additional partial implementations and replayed transactions.
+Each source row counts the entire original file once, including any
+unported methods. The seven checked group ledgers and the base rows
+give six complete files, thirteen partial files, five replayed tests
+and 142 untouched files.
 
 The [frozen shared declarations](types.lsrk) and [base join](base/join)
-are ready for other writers. The deployed surface here consists of
+are ready for other writers. The base implementation covers
 addressed chance, World's four roll projections and compact save blocks.
 K constructs keys, validates strings, mixes addresses and owns the
 section hash table, byte ranges, validation, error offsets and commit
@@ -17,11 +32,15 @@ cursor. See [the call contract](base/README.md). The K code has no
 handwritten Rust dependencies. The pinned game/data text and digest
 files are vendored unchanged for gd_utf8 and gd_fnv1a.
 
-The integration adapter delegates those methods to the generated ABI.
+The integration adapter links the joined production library. It delegates
+the methods above, Tick construction, tick frequency, fixed-step duration
+and length-prefixed ordinary resource hashing to the generated ABI.
 Rust supplies a Vec backing for ABI output, wraps errors, provides the
-current clock and fault flag and still owns the other World and Sim
-behavior. Its chance constant is emitted from K's declaration during
-overlay generation. No Rust compressor, decoder or chance fold remains
+raw clock and fault flag and still owns general storage, resource
+serialization, content and paged-resource dispatch. The K resource owner
+in [World](world/README.md) is a separate specialization. Rust still owns the generic
+registry. The adapter takes the chance constant from the K declaration
+during overlay generation. No Rust compressor, decoder or chance fold remains
 in the scratch integration build. Retain the original engine for use
 outside this experiment.
 
@@ -82,13 +101,13 @@ out of the corresponding delivery builds.
 
 | Rust item | K counterpart | Writer | Source |
 |---|---|---|---|
-| constant `CHANCE_ID` | `GC_CHANCE_ID` | base | src/chance.rs#10 |
-| trait `RollKey` | `GcRollKey (specialize)` | base | src/chance.rs#13 |
-| function `RollKey::words` | `gc_roll_key_words` | base | src/chance.rs#15 |
-| function `World::roll` | `gc_world_roll` | base | src/world.rs#268 |
-| function `World::roll_n` | `gc_world_roll_n` | base | src/world.rs#273 |
-| function `World::roll_at` | `gc_world_roll_at` | base | src/world.rs#375 |
-| function `World::roll_n_at` | `gc_world_roll_n_at` | base | src/world.rs#380 |
+| constant `CHANCE_ID` | `GC_CHANCE_ID` | delivery | src/chance.rs#10 |
+| trait `RollKey` | `GcRollKey (specialize)` | delivery | src/chance.rs#13 |
+| function `RollKey::words` | `gc_roll_key_words` | delivery | src/chance.rs#15 |
+| function `World::roll` | `gc_world_roll` | world | src/world.rs#268 |
+| function `World::roll_n` | `gc_world_roll_n` | world | src/world.rs#273 |
+| function `World::roll_at` | `gc_world_roll_at` | world | src/world.rs#375 |
+| function `World::roll_n_at` | `gc_world_roll_n_at` | world | src/world.rs#380 |
 | module `engine` | `gc_engine_*` | schema | src/engine.rs#1 |
 | struct `engine::EngineKey` · impl Clone, Copy, Debug, Eq, PartialEq, StructuralPartialEq, TrivialClone | `GcEngineEngineKey` | schema | src/engine.rs#143 |
 | function `engine::marks` | `gc_engine_marks` | schema | src/engine.rs#177 |
@@ -327,13 +346,13 @@ out of the corresponding delivery builds.
 | struct `Children` · impl DoubleEndedIterator, Iterator | `GcChildren` | tree | src/hier/api.rs#212 |
 | function `World::pose_now` | `gc_world_pose_now` | tree | src/hier/copy.rs#123 |
 | function `Read::poses_marked` | `gc_read_poses_marked` | tree | src/hier/copy.rs#135 |
-| struct `Transform` (0) · impl Clone, Component, Copy, Data, Debug, Default, Named, PartialEq, Saved, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcTransform` | tree | src/pose.rs#14 |
-| struct `WorldPose` (0) · impl Clone, Component, Copy, Data, Debug, Default, Derived, Named, PartialEq, Rebuild, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcWorldPose` | tree | src/pose.rs#24 |
-| function `World::pose_admissions` | `gc_world_pose_admissions` | tree | src/pose.rs#29 |
-| function `World::admit_world_pose` | `gc_world_admit_world_pose` | tree | src/pose.rs#36 |
-| function `Read::admit_pose_slot` | `gc_read_admit_pose_slot` | tree | src/pose.rs#55 |
-| function `Read::admit_world_pose` | `gc_read_admit_world_pose` | tree | src/pose.rs#62 |
-| function `list` | `gc_list` | tree | src/pose.rs#76 |
+| struct `Transform` (0) · impl Clone, Component, Copy, Data, Debug, Default, Named, PartialEq, Saved, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcTransform` | pose | src/pose.rs#14 |
+| struct `WorldPose` (0) · impl Clone, Component, Copy, Data, Debug, Default, Derived, Named, PartialEq, Rebuild, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcWorldPose` | pose | src/pose.rs#24 |
+| function `World::pose_admissions` | `gc_world_pose_admissions` | pose | src/pose.rs#29 |
+| function `World::admit_world_pose` | `gc_world_admit_world_pose` | pose | src/pose.rs#36 |
+| function `Read::admit_pose_slot` | `gc_read_admit_pose_slot` | pose | src/pose.rs#55 |
+| function `Read::admit_world_pose` | `gc_read_admit_world_pose` | pose | src/pose.rs#62 |
+| function `list` | `gc_list` | pose | src/pose.rs#76 |
 | module `authoring` | `gc_authoring_*` | content | src/authoring.rs#1 |
 | trait `authoring::LookRow` | `GcAuthoringLookRow (specialize)` | content | src/authoring.rs#16 |
 | assoc const `authoring::LookRow::BAKE` | `gc_authoring_look_row_BAKE` | content | src/authoring.rs#18 |
@@ -813,21 +832,29 @@ local K binding names, including the two separate Data namespaces.
 
 ## Reproduction
 
-From the lane root in Bash, with the pinned compiler, Lean, native Rust
-workspace, Bun 1.4.5, Clang, wasm-ld, Python and Node available, run
+Run from this directory or pass the path to check.sh from elsewhere.
+Set LASER and LASER_LEAN_CHECK to the installed compiler and checker.
+Set CARGO_TARGET_DIR and LASER_CACHE_DIR to writable build directories.
+The production build needs Python, Clang and wasm-ld and reads no Rust
+tree. Full checks also need RUST_TREE pointing to the Exact3 checkout,
+its offline Cargo dependencies, the workspace toolchain, Node and the
+pinned Bun 1.4.5 on PATH. The coordinator supplies KPORT with both pins.
+Outside that environment set COMPILER_PIN and EXACT3_PIN. Without a
+compiler revision the evidence records the binary digest.
 
 ```bash
-source ./lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/game/core"
+./check.sh build
 ./check.sh
 ./check.sh bench
 ```
 
-The check uses locked offline Cargo. It creates a new scratch directory
-and prints its path. No generated bindings or modified Rust trees are
-needed in advance. The successful check writes [evidence.json](evidence.json)
-in this directory. The independent bench command prints samples for one
-million growth rolls. It does not set a rung.
+[Group assignments](GROUPS.tsv) and the [plan](PLAN.md) fix the source
+order. The check builds the joined production library on native64 and
+wasm32 and runs each landed group's check in its own directory. Each
+group maintains a separate ledger. [Lead notes](LEAD-NOTES.md) record
+integration decisions. The full check writes [evidence.json](evidence.json)
+after all checks succeed. The bench command measures a million growth
+rolls independently. The following steps cover the finished base slice.
 
 1. Harvest the three call boundaries during the default core test suite
    in a private copy. Logs identify the test thread. Preserve its order
@@ -836,7 +863,10 @@ million growth rolls. It does not set a rung.
 2. Link the original release library, include the original crate-private
    codec by path and record Rust answers in vectors.bin and reference.txt.
    Boundary and seeded inputs supplement the harvested inputs. Rebuild
-   these large vectors on each run. The K replay drivers under
+   these large vectors on each run. [The retained subset](oracle/base/samples.txt)
+   contains every Garden call in order plus 166 codec cases. The check
+   compares it against fresh Rust output before writing evidence.
+   The K replay drivers under
    oracle/base compare statuses, offsets, lengths, key words and values
    including each published byte. Only the single largest decode uses an
    arena specialization in laser test. See [research](research.md).
@@ -849,8 +879,14 @@ million growth rolls. It does not set a rung.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,057 lines of oracle/base code and 142 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 85
-lines are Rust forwarding code and 57 prepare and run the overlay.
-The two CSV timing files, check.sh and generated build output are
-excluded from these line counts.
+The 1,179 lines of oracle/base code and 160 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 88
+lines are Rust forwarding code and 72 prepare and run the overlay.
+Another 148 lines in oracle/build.sh, oracle/imports.py and oracle/join.py
+probe record
+support and assemble the crate. The 91 lines in oracle/ledger.py
+validate group coverage against the receipts after a combined run
+and print a new aggregate CSV for review. During a run, pass --groups
+to report individual receipts. The command identifies each group
+awaiting a matching aggregate receipt on standard error. These counts exclude retained vectors,
+two CSV timing files, the root check.sh and generated build output.

@@ -1,0 +1,152 @@
+// Mixer header followed by 256 densely ordered slots and one row per bus.
+// 0..2 rate, seed, plain. 3..11 running, history, hz, origin, sample,
+// next, expected, signed shift, cursor. 12..19 repeats, detached serial,
+// active, pending, taken, mixed, reads, rebuild. 20..26 listener.
+// 27 fade, 28 buses, 29..31 published counts, 32 clamp, 33 repeated.
+const GA_SLOTS: u32=256
+const GA_BUS: u32=16448
+const GA_STRIDE: u32=12
+
+fn ga_slot(i: u32) -> u32:
+	if i>GA_SLOTS: return GD_NONE
+	return 64+i*64
+
+fn ga_bus(i: u32) -> u32:
+	if i>(4294967295-GA_BUS)/GA_STRIDE: return GD_NONE
+	return GA_BUS+i*GA_STRIDE
+
+fn ga_start_at(m: Slice[u64], tick: u64, after: bool, shift, offset: u64) -> u64:
+	let hz=as_u32(m[5])
+	let target=ga_sample(tick:, rate: m[0], hz:, after:)
+	let origin=ga_sample(tick: m[6], rate: m[0], hz:, after: false)
+	let delta=ga_wide_sub(x: target, y: origin)
+	var sign: u64=0
+	if (shift>>63)!=0: sign=GA_MAX
+	let moved=ga_wide_add(x: delta, y: GaWide(hi: sign, lo: shift))
+	let base=ga_wide_add(x: moved, y: GaWide(hi: 0, lo: m[7]))
+	return ga_saturated(ga_wide_add(x: base, y: GaWide(hi: 0, lo: offset)))
+
+fn ga_start(m: Slice[u64], tick: u64, after: bool) -> u64:
+	return ga_start_at(m:, tick:, after:, shift: m[10], offset: 0)
+
+fn ga_instant(m, q: Slice[u64], p: u32) -> u64:
+	if q[p]<m[8] and m[1]!=35: return m[11]
+	return ga_start_at(m:, tick: q[p], after: false, shift: m[10], offset: q[p+1])
+
+fn ga_behind(m, q: Slice[u64], p: u32) -> u64:
+	let hz=as_u32(m[5])
+	let x=ga_sample(tick: m[8], rate: m[0], hz:, after: false)
+	let y=ga_sample(tick: q[p], rate: m[0], hz:, after: false)
+	let delta=ga_wide_sub(x:, y:)
+	return ga_saturated(ga_wide_sub(x: delta, y: GaWide(hi: 0, lo: q[p+1])))
+
+@export_abi
+pub fn ga_shift(edit m: Slice[u64], frames: i64) -> u32:
+	if m[3]==0:
+		if m[1]==34: return 999
+		return 471
+	let old=as_i64(m[10])
+	var shift=old+%frames
+	if frames>0 and shift<old: shift=9223372036854775807
+	if frames<0 and shift>old: shift=as_i64(as_u64(1)<<63)
+	let end=ga_start_at(m:, tick: m[8], after: true, shift: as_u64(shift), offset: 0)
+	if end<=m[11]: return 471
+	m[10]=as_u64(shift)
+	return 0
+
+@export_abi
+pub fn ga_room(buses, commands, ticks, frames: u32, edit sizes: Slice[u64]) -> u32:
+	if sizes.len<9: return 0
+	sizes[0]=as_u64(GA_BUS)+as_u64(buses)*as_u64(GA_STRIDE)
+	sizes[1]=as_u64(buses)*512
+	sizes[2]=as_u64(commands)*as_u64(GA_CMD)
+	sizes[3]=as_u64(frames)*2
+	let entries=as_u64(buses)*%as_u64(ticks)
+	if entries>(GA_MAX>>2): return 0
+	sizes[4]=entries<<2
+	sizes[5]=(as_u64(commands)+256)*20
+	sizes[6]=as_u64(commands)+256
+	sizes[7]=as_u64(buses)
+	sizes[8]=as_u64(ticks)
+	return 9
+
+fn ga_reset_listener(edit m: Slice[u64]) -> unit:
+	let ga_one: f32=1.0
+	for i in 20..<26:
+		m[i]=0
+	m[26]=ga_bits(ga_one)
+
+@export_abi
+pub fn ga_mixer(edit m: Slice[u64], buses, bank: Slice[u64], rate, seed: u32, plain: bool, edit err: Slice[u64]) -> u32:
+	let ga_nil: f32=0.0
+	let ga_one: f32=1.0
+	let ns=bank.len/GA_ROW
+	if plain:
+		for i in 0..<ns:
+			if bank[i*GA_ROW+18]!=0:
+				err[0]=bank[i*GA_ROW]
+				return 486
+	if rate==0: return 482
+	for i in 0..<m.len:
+		m[i]=0
+	m[0]=as_u64(rate)
+	m[1]=as_u64(seed)
+	m[27]=ga_max(a: m[0]/1000, b: 1)
+	if seed==23: m[27]=1
+	if plain:
+		m[2]=1
+	else:
+		// Rust probes in SoundId order, independently of insertion order.
+		var first: u64=0xffffffffffffffff
+		for i in 0..<ns:
+			let a=ga_prepare(a: bank, p: i*GA_ROW, rate: m[0], fade: m[27], seed: m[1])
+			if a.low!=ga_nil or a.high!=ga_nil:
+				let id=bank[i*GA_ROW]
+				if id<first: first=id
+		for i in 0..<ns:
+			if bank[i*GA_ROW]<=first: m[18]=m[18]+1
+	let reset=ga_reset_listener(edit m:)
+	let nb=buses.len/GA_ROW
+	m[28]=as_u64(nb)
+	for i in 0..<nb:
+		let p=ga_bus(i)
+		m[p]=buses[i*GA_ROW]
+		m[p+1]=ga_bits(ga_one)
+		m[p+2]=ga_bits(ga_one)
+	return 0
+
+@export_abi
+pub fn ga_reserve(edit m: Slice[u64], from_tick, to: u64, hz: u32, edit info: Slice[u64]) -> u32:
+	if m[3]==0: return 466
+	if as_u64(hz)!=m[5] and m[1]!=24:
+		info[0]=m[5]
+		info[1]=as_u64(hz)
+		return 467
+	if from_tick!=m[8] or to<from_tick:
+		info[0]=m[8]
+		info[1]=from_tick
+		info[2]=to
+		return 468
+	let frames=ga_sub(a: ga_start(m:, tick: to, after: false), b: m[11])
+	let n=to-from_tick
+	var size=GA_MAX
+	if frames<=(GA_MAX/8) and n<=(GA_MAX/16): size=ga_max(a: frames<<3, b: n<<4)
+	info[0]=frames
+	info[1]=size
+	info[2]=2147483647
+	if size>2147483647 and m[1]!=28:
+		if m[1]==30: m[8]=to
+		return 469
+	info[3]=n
+	info[4]=m[15]-m[16]
+	info[5]=m[11]
+	info[6]=0
+	if info.len>7: info[7]=m[28]
+	if m[1]==7: info[6]=64
+	return 0
+
+@export_abi
+pub fn ga_alloc_failure(edit m: Slice[u64], to: u64) -> u32:
+	if m[1]==29: return 999
+	if m[1]==30: m[8]=to
+	return 470

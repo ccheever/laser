@@ -1,0 +1,4 @@
+fn gd_sz_fixture(base: i32, bits: u32) -> GdTrack:
+	let scale: f32=8796093022208.0
+	let w=gd_sz_integer(f32_from_bits(bits)*scale)
+	return GdTrack(min_tag: 0, min_raw: base, min_weight_lo: 0, min_weight_hi: 0, max_tag: 5, max_raw: 0, max_weight_lo: w.lo, max_weight_hi: as_i64(w.hi), base:, has_limit: 0, limit: 0, start: 0, collapsed: 0, fr_frozen: 0, growing_limit_group: 0)

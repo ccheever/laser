@@ -1,0 +1,156 @@
+// One active probe owns six words: action, staged parent, nesting depth,
+// next fixed name (0 for enumeration), current marker, slot. The host
+// supplies the result of just the requested operation. Terminal results
+// are 0 absent, 1 numbered, 2 native, 3 propagate the last I/O failure.
+fn sq_crc(bytes: Slice[u8], polynomial: u32) -> u32:
+	facets no_gc, fuel
+	var sum32: u32=4294967295
+	for i in 0..<bytes.len:
+		sum32=sum32^as_u32(bytes[i])
+		for j in 0..<8:
+			let mask: u32=0-%(sum32&1)
+			sum32=(sum32>>1)^(polynomial&mask)
+	return ~sum32
+
+fn sq_version(b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if b.len<16: return 0
+	if not b.eq_at(0,b"ExBS\x0d\x0a\x1a\x00"): return 0
+	if sq_crc(bytes: b.take(12), polynomial: 0x82f63b78)!=b.read_u32_le(12): return 0
+	return b.read_u16_le(8)
+
+fn sq_selector(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if b.len!=64 or sq_version(b)!=2: return false
+	if b.read_u16_le(10)!=4 or b.read_u32_le(48)!=2 or b.read_u64_le(52)!=0: return false
+	return sq_crc(bytes: b.take(60), polynomial: 0xedb88320)==b.read_u32_le(60)
+
+fn sq_incarnation(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len!=32 and (name.len!=38 or not name.eq_at(32,b".stage")): return false
+	for i in 0..<32:
+		let c=name[i]
+		if not ((c>=48 and c<=57) or (c>=97 and c<=102)): return false
+	return true
+
+fn sq_log(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len<2 or name.len>11 or name[0]!=108: return false
+	if name.len>2 and name[1]==48: return false
+	var n: u64=0
+	for i in 1..<name.len:
+		if name[i]<48 or name[i]>57: return false
+		n=n*10+(as_u64(name[i])-48)
+	return n<=4294967295
+
+// 1 selector, 2 seven slots, 3 second numbered, 4 staged selector,
+// 5 incarnation, 6 log. Every recognized name is ASCII.
+fn sq_marker(name: Slice[u8], nested: bool) -> u32:
+	facets no_gc, fuel
+	if sa_compare(a: name, b: b"0")==0: return 2
+	if nested:
+		if sq_log(name): return 6
+		return 0
+	if sa_compare(a: name, b: b"selector")==0: return 1
+	if sa_compare(a: name, b: b"1")==0: return 3
+	if sa_compare(a: name, b: b"selector.stage")==0: return 4
+	if sq_incarnation(name): return 5
+	return 0
+
+fn sq_continue(edit s: Slice[u32]) -> u32:
+	if s[2]!=0: return 15
+	if s[3]==0: return 12
+	if s[3]>4: return 0
+	s[4]=s[3]
+	s[3]=s[3]+1
+	return 13
+
+// Completions: 0 ok, 1 not found, 2 not a directory, 3 permission,
+// 4 other error, 5 EOF, 6 regular file, 7 directory, 8 other type.
+fn sq_result(edit s: Slice[u32], status: u32, data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let op=s[0]
+	let absent=status==1 or status==2
+	if op==10 or op==11:
+		if status==0: return 12
+		if status==3:
+			s[3]=1
+			return sq_continue(edit s:)
+		if op==10 and status==1:
+			s[1]=1
+			return 11
+		if op==11 and absent: return 0
+		return 3
+	if op==12 or op==15:
+		if status==5:
+			if op==12: return 0
+			s[2]=0
+			return sq_continue(edit s:)
+		if status!=0: return 3
+		s[4]=sq_marker(name: data, nested: op==15)
+		if s[4]==0: return sq_continue(edit s:)
+		if s[4]==1: return 2
+		return 16
+	let marker=s[4]
+	if op==13 or op==16:
+		if op==13 and absent: return sq_continue(edit s:)
+		if status<6: return 3
+		if marker==1: return 2
+		if marker==5:
+			if status==7: return 14
+			return sq_continue(edit s:)
+		if status!=6: return sq_continue(edit s:)
+		s[5]=0
+		return 17
+	if op==14:
+		if absent: return sq_continue(edit s:)
+		if status!=0: return 3
+		s[2]=1
+		return 15
+	if op==17:
+		if absent: return sq_continue(edit s:)
+		if status!=0: return 3
+		if marker==4: return 20
+		return 19
+	if op==18:
+		if status!=0: return 3
+		return 19
+	if op==21:
+		if status==5: return 2
+		if status!=0: return 3
+		return sq_continue(edit s:)
+	if status==5: return sq_continue(edit s:)
+	if status!=0: return 3
+	if op==20:
+		if sq_selector(data): return 21
+		return sq_continue(edit s:)
+	if op!=19: return 3
+	let version=sq_version(data)
+	if version>=2 and version<=4:
+		if marker!=6 or data[10]==2: return 2
+	if version==1:
+		if s[2]==0: return 1
+		return sq_continue(edit s:)
+	if marker==2 and s[5]<6:
+		s[5]=s[5]+1
+		return 18
+	return sq_continue(edit s:)
+
+@export_abi
+pub fn sq_kind(edit s: Slice[u32], status: u32, data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len!=6: return 3
+	if s[0]==0:
+		for i in 1..<6: s[i]=0
+		s[0]=10
+	else:
+		let action=sq_result(edit s:, status:, data:)
+		s[0]=action
+		// NotFound from the inspection itself also selects the sibling.
+		if action==3 and status==1 and s[1]==0:
+			s[1]=1
+			s[2]=0
+			s[3]=0
+			s[0]=11
+		if s[0]==3 and s[1]==1 and (status==1 or status==2): s[0]=0
+	return s[0]

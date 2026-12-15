@@ -23,10 +23,8 @@ codec	BASE_HEX[v>>4]	BASE_HEX[v>>5]
 codec	return y-87	return y-88
 codec	dst[at+3]=61	dst[at+3]=60
 codec	(b&15)!=0	(b&14)!=0
-json	if depth==127	if depth==1
 json	if x==10: code=110	if x==10: code=114
 json	tape[prev]=key	tape[prev]=old
-json	if bits>=0x7ff0000000000000	if bits>0x7ff0000000000000
 digest	(size<<3)	(size<<2)
 digest	w[15]=total<<3	w[15]=total<<2
 order	as_i64(keys[p[mid]])<key	as_i64(keys[p[mid]])<=key
@@ -36,6 +34,52 @@ vector	if n==0xffffffff:	if n==0xfffffffe:
 vector	if n>cap-mark:	if n>=cap-mark:
 number	if neg: return 4	if neg: return 3
 codec	if s.len%4!=0: return -2	if s.len%4!=0: return -1
-json	if s[i]!=44: return -2	if s[i]==44: return -2
 digest	if dst.len<32: return 0	if dst.len<32: return 1
-digest	if dst.len<64: return 0	if dst.len<64: return 1
+digest	if dst.len<size: return 0	if dst.len<size: return 1
+digest	0xcbbb9d5dc1059ed8	0xcbbb9d5dc1059ed9
+digest	sha!=CRYPTO_SHA384 and sha!=CRYPTO_SHA512	sha==CRYPTO_SHA384 and sha==CRYPTO_SHA512
+digest	sha: 384, data: s	sha: 512, data: s
+radix	c<=70	c<70
+radix	n+55	n+54
+radix	x*16+d	x*15+d
+radix	size>dst.len-at	size>=dst.len-at
+radix	v%10	v%9
+text	x>=0xd800	x>0xd800
+text	x<=0x200a	x<0x200a
+json	next[0]=at	next[0]=at-1
+json	code-1, at: n	code, at: n
+cursor	n>limit-c.pos	n>=limit-c.pos
+cursor	c.err!=0	c.err==99
+cursor	<<(i*8)	<<(i*7)
+cursor	>>(i*8)	>>(i*7)
+cursor	+i]=s[i]	+i]=s[i]^1
+checksum	0x100000001b3	0x100000001b1
+checksum	if castagnoli:	if not castagnoli:
+checksum	var c=~prior	var c=prior
+table	old&(~bit)	old&bit
+pull	value>0x8000000000000000	value>=0x8000000000000000
+pull	tag=10	tag=9
+pull	bits=bits|0x8000000000000000	bits=bits|0
+pull	code: 27, offset: i+1	code: 27, offset: i
+pull	scale-=1	scale-=2
+pull	bits>=0x7ff0000000000000	bits>0x7ff0000000000000
+pull	if depth==127	if depth==126
+pull	if s[i]!=44:	if s[i]==44:
+pull	state[2]=3	state[2]=1
+pull	code: 28, offset: i+1-(size-invalid)	code: 28, offset: i+1
+pull	if y<56320 or y>57343	if y<=56320 or y>57343
+pull	if c<32:	if c<10:
+pull	offset: start+j+1	offset: start+j
+json	dst[n]=32	dst[n]=9
+json	depth*2+1	depth*3+1
+json	if pretty and not empty:	if pretty:
+json	if kind==11:	if kind==12:
+json	if event==5:	if event==4:
+ignore	if depth==stack.len	if depth+1==stack.len
+ignore	if c<32:	if c<10:
+ignore	if end==i: return 0	if end==0: return 0
+ignore	state[2]=1	state[2]=3
+ignore	s[i+3]==108	s[i+3]==109
+ignore	if s[i]!=44:	if s[i]==44:
+pull	n>2147483647: return	n>=2147483647: return
+pull	n < -2147483648	n <= -2147483648

@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/web/fixture/src/bin/replies.rs,15,src,complete,3,replies.lsrk,Host writes requested files
+gpu/web/fixture/src/lib.rs,296,src,complete,3,frame.lsrk,EGPU frame with device decode at Rust boundary
+gpu/web/fixture/tests/generated.rs,39,test,replayed,3,replies.lsrk,Schema and full hex with both stale seeds
+gpu/web/fixture/tests/record.rs,24,test,replayed,3,frame.lsrk,All optional recordings enabled

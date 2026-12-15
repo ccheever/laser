@@ -2,7 +2,13 @@
 
 This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. [coverage.csv](coverage.csv) is the implementation ledger. A name in this contract reserves an interface and gives no evidence of implementation. Rust still owns all behavior outside the rows credited there.
 
-From this directory run `./check.sh` in the lane for differential, Lean, wasm32 and integrated checks. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding at interface freeze totals zero harness and zero adapter lines. Neither earns port credit.
+From this directory run `./check.sh` in the lane for differential, Lean, wasm32 and integrated checks. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 3714 lines of harness and 2022 lines of adapter, excluding vector data and generated bindings. The shared animation row codec is counted once in the harness. Neither earns port credit.
+
+## Replay
+
+The checker recreates a four-package workspace with the original source trees, package metadata, release profile and pinned libm checksum. Cargo uses `--offline --locked`. The full workspace attempted to fetch an unrelated Git dependency offline. The test runner links the checked K library through generated bindings in the integrated workspace only. The original workspace and stock oracle stay unchanged.
+
+The velocity recorder compiles the original engine integration module with a forwarding tracker. It records new, reset, push and estimate in sequence and asks stock Rust for the slope after every operation. The adapter carries a private inline K value across calls. The same library now includes number and time grammar, easing, the math profile, physical springs, UIKit resolution, absolute paths, property values, color, transition shorthand, running transitions, keyframe sampling, step scheduling and CSS animation grammar. The compiler cannot export Rust const functions. Value::scalar, new and four are runtime calls in the adapter. The host provides atomic storage for the process link flags and calls the user's name or rule lookup on request. K assigns each kept and dropped rule its destination. The spring and UIKit recorders observe public calls from a separate scratch copy of the original cases. The integrated build runs the original tests unchanged. Large vector files use gzip over little-endian records. The checker regenerates and compares the bytes before replay. [Evidence](evidence.json) lists bypassed bodies and the exact commands. Only those bodies have integration evidence.
 
 ## Interface contract
 
@@ -117,7 +123,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | color/css.rs | `css` | `motion_color_css` | static |
 | color/css.rs | `Rgba` | `MotionRgba` | value holder |
 | color/css.rs | `Rgba.{r, g, b, a}` | `MotionRgba.{r, g, b, a}` | value holder |
-| color/css.rs | `Rgba::BLACK` | `MOTION_RGBA_BLACK` | static |
+| color/css.rs | `Rgba::BLACK` | `motion_rgba_black` | static |
 | color/css.rs | `Rgba::operands` | `motion_rgba_operands` | value holder |
 | color/css.rs | `Rgba::serialize` | `motion_rgba_serialize` | value holder |
 | color/css.rs | `alpha_text` | `motion_color_css_alpha_text` | value holder |
@@ -873,7 +879,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | property.rs | `Property::identity` | `motion_property_identity` | value holder |
 | property.rs | `Value` | `MotionValue` | value holder |
 | property.rs | `Value.{x, y, z, w, oklab}` | `MotionValue.{x, y, z, w, oklab}` | value holder |
-| property.rs | `Value::ZERO` | `MOTION_VALUE_ZERO` | static |
+| property.rs | `Value::ZERO` | `motion_value_zero` | static |
 | property.rs | `Value::scalar` | `motion_value_scalar` | value holder |
 | property.rs | `Value::new` | `motion_value_new` | value holder |
 | property.rs | `Value::four` | `motion_value_four` | value holder |
@@ -943,7 +949,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | transition.rs | `TransitionError::Easing(0)` | `MotionTransitionError.Easing + MotionTransitionErrorEasingData` | declaration holder |
 | transition.rs | `TransitionError::Spring(0)` | `MotionTransitionError.Spring + MotionTransitionErrorSpringData` | declaration holder |
 | transition.rs | `TransitionError::Display::fmt` | `motion_transition_error_fmt` | declaration holder |
-| transition.rs | `Transition::INITIAL` | `MOTION_TRANSITION_INITIAL` | static |
+| transition.rs | `Transition::INITIAL` | `motion_transitions_initial` | static |
 | transition.rs | `Transition::new` | `motion_transition_new` | declaration holder |
 | transition.rs | `Transition::validate` | `motion_transition_validate` | declaration holder |
 | transition.rs | `Transition::is_finite` | `motion_transition_is_finite` | declaration holder |

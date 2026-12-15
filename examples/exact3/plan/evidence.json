@@ -1,16 +1,47 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
       {
+        "command": "python3 $LANE_ROOT/laser/examples/exact3/plan/oracle/records.py $WORK/all.lsrk",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify imported.lsrk --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 1037,
+        "sites": 1443,
+        "residual": 406
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser build imported.lsrk --release --lean --static-lib libimported.a --emit-abi importedabi",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify all.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 1037,
+        "sites": 1443,
+        "residual": 406
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser build all.lsrk --target=native64 --release --lean --emit-abi allabi --static-lib liball.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
         "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify read.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 136,
-        "sites": 146,
-        "residual": 10
+        "approved": 178,
+        "sites": 214,
+        "residual": 36
       },
       {
         "command": "/home/ccheever/k-port/tools/laser/target/release/laser build read.lsrk --target=native64 --release --lean --emit-abi readabi --static-lib libread.a",
@@ -21,9 +52,9 @@
         "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify read.lsrk --target=wasm32 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 136,
-        "sites": 146,
-        "residual": 10
+        "approved": 178,
+        "sites": 214,
+        "residual": 36
       },
       {
         "command": "/home/ccheever/k-port/tools/laser/target/release/laser build read.lsrk --target=wasm32 --release --lean -o read.wasm",
@@ -34,12 +65,25 @@
         "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify write.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 97,
-        "sites": 134,
-        "residual": 37
+        "approved": 139,
+        "sites": 202,
+        "residual": 63
       },
       {
         "command": "/home/ccheever/k-port/tools/laser/target/release/laser build write.lsrk --target=native64 --release --lean --emit-abi writeabi --static-lib libwrite.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify pool.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 214,
+        "sites": 327,
+        "residual": 113
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser build pool.lsrk --target=native64 --release --lean --emit-abi poolabi --static-lib libpool.a",
         "cwd": "$WORK",
         "exit": 0
       }
@@ -52,7 +96,7 @@
         "vectors": {
           "entry": 10521,
           "reader": 14077,
-          "pool": 334,
+          "pool": 336,
           "write": 269
         }
       },
@@ -131,6 +175,38 @@
         "mutations": 10
       },
       {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O $LANE_ROOT/laser/examples/exact3/plan/oracle/debug_table.rs -o table",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./table",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "python3 $LANE_ROOT/laser/examples/exact3/plan/oracle/embed.py pool",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $WORK/pool_vectors.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 5,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "python3 $LANE_ROOT/laser/examples/exact3/plan/oracle/mutate.py pool_vectors",
+        "cwd": "$WORK",
+        "exit": 0,
+        "mutations": 14
+      },
+      {
         "command": "cargo test --offline --locked --release -p exact-plan",
         "cwd": "$LANE_ROOT/rust",
         "exit": 0,
@@ -138,18 +214,1053 @@
         "ignored": 3
       }
     ],
-    "3": []
+    "3": [
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser build bridge.lsrk --release --lean --owner PlanBridge --emit-abi bridgeabi --static-lib libbridge.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "python3 $LANE_ROOT/laser/examples/exact3/plan/oracle/adapter/run.py",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-plan --release",
+        "cwd": "$WORK/exact3",
+        "exit": 0,
+        "passed": 164,
+        "ignored": 3
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-js-value --release -- --show-output",
+        "cwd": "$WORK/exact3",
+        "exit": 0,
+        "passed": 32,
+        "ignored": 0,
+        "observed": [
+          "pool",
+          "writer"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked -p contract --lib --no-default-features manifest::watch::tests -- --show-output",
+        "cwd": "$WORK/exact3",
+        "exit": 0,
+        "passed": 3,
+        "ignored": 0,
+        "observed": [
+          "entry"
+        ]
+      }
+    ]
   },
   "files": {
-    "plan/src/entry.rs": 2,
-    "plan/src/bytes.rs": 2,
-    "plan/src/lib.rs": 1
+    "plan/src/entry.rs": 3,
+    "plan/src/bytes.rs": 3,
+    "plan/src/lib.rs": 1,
+    "plan/src/pool.rs": 3,
+    "plan/build/digest.rs": 2,
+    "plan/build/account_origin.rs": 3,
+    "plan/build/collection.rs": 3,
+    "plan/src/bytecode.rs": 2,
+    "plan/src/page.rs": 2,
+    "plan/src/strings.rs": 2
   },
   "ok": true,
+  "joined_sources": [
+    "vendor/base/text.lsrk",
+    "vendor/base/number.lsrk",
+    "vendor/base/digest.lsrk",
+    "vendor/base/json.lsrk",
+    "types.lsrk",
+    "entry.lsrk",
+    "reader.lsrk",
+    "writer.lsrk",
+    "debug.lsrk",
+    "pool.lsrk",
+    "schema/hash.lsrk",
+    "envelopes/json.lsrk",
+    "envelopes/digest.lsrk",
+    "envelopes/codec.lsrk",
+    "envelopes/account.lsrk",
+    "envelopes/collection.lsrk",
+    "envelopes/body.lsrk",
+    "envelopes/generate.lsrk",
+    "code/bytecode.lsrk",
+    "values/page.lsrk",
+    "texts/hour.lsrk"
+  ],
+  "imports": {
+    "supported": [
+      "PlanProgress",
+      "PlanStrId",
+      "PlanIconPathId",
+      "PlanCode",
+      "PlanBytes",
+      "PlanRange",
+      "PlanMask",
+      "PlanSession",
+      "PlanStrings",
+      "PlanRowsIter",
+      "PlanCodeError",
+      "PlanInstruction",
+      "PlanDecodeError",
+      "PlanPageProjection",
+      "PlanLabel",
+      "PlanOperand",
+      "PlanArg",
+      "PlanValue",
+      "PlanStr",
+      "PlanInlineStr",
+      "PlanItems",
+      "PlanPage",
+      "PlanAccountPartition",
+      "PlanAccountFrameWork",
+      "PlanReads",
+      "PlanActivatePolicy",
+      "PlanBindingKind",
+      "PlanEventKind",
+      "PlanMutationMode",
+      "PlanPaintPolicy",
+      "PlanRegionKind",
+      "PlanRenderPolicy",
+      "PlanRouteParamKind",
+      "PlanRoutePresentation",
+      "PlanStackMemberKind",
+      "PlanSurfaceArgsMode",
+      "PlanTypeKind",
+      "PlanStdlib",
+      "PlanOpcode",
+      "PlanMutationRefreshesRow",
+      "PlanSourceParamsRow",
+      "PlanWritesRow",
+      "PlanArmsRow",
+      "PlanListMaximaRow",
+      "PlanRouteSplitsRow",
+      "PlanRouteWindowsRow",
+      "PlanComponentSlotsRow",
+      "PlanRouteInspectorsRow"
+    ],
+    "rejected": {
+      "PlanText": [
+        "lent: bool"
+      ],
+      "PlanTable": [
+        "lent: bool",
+        "source: PlanBytes"
+      ],
+      "PlanHeader": [
+        "app_id: PlanText",
+        "snapshot_entry: PlanText",
+        "surface: PlanText"
+      ],
+      "PlanError": [
+        "code: PlanCodeError"
+      ],
+      "PlanReader": [
+        "sticky: bool",
+        "error: PlanError"
+      ],
+      "PlanStdlibDefault": [
+        "is_text: bool",
+        "text: PlanText"
+      ],
+      "PlanAsm": [
+        "finished: bool"
+      ],
+      "PlanBuilder": [
+        "finished: bool"
+      ],
+      "PlanFace": [
+        "source: PlanText",
+        "italic: bool"
+      ],
+      "PlanHeapStr": [
+        "text: PlanStr"
+      ],
+      "PlanResourceSource": [
+        "host_owned: bool"
+      ],
+      "PlanWriteSite": [
+        "argument: PlanCode"
+      ],
+      "PlanWriteSites": [
+        "rows: PlanRange"
+      ],
+      "PlanServedPart": [
+        "field_pointers: PlanRange"
+      ],
+      "PlanDeclaration": [
+        "name: PlanText",
+        "order: PlanBytes",
+        "sites: PlanWriteSites",
+        "entities: PlanRange"
+      ],
+      "PlanPaging": [
+        "cursor_pointer: PlanText",
+        "query_param: PlanText"
+      ],
+      "PlanCollectionPlan": [
+        "declaration: PlanDeclaration",
+        "descending: bool"
+      ],
+      "PlanRefusal": [
+        "source: PlanText",
+        "error: PlanError"
+      ],
+      "PlanCollectionError": [
+        "name: PlanText",
+        "refusal: PlanRefusal"
+      ],
+      "PlanUnits": [
+        "code: PlanRowsIter",
+        "sites: PlanRowsIter"
+      ],
+      "PlanLaunch": [
+        "literal: PlanValue",
+        "query: PlanText",
+        "children: PlanRange"
+      ],
+      "PlanLaunchBody": [
+        "document: PlanText"
+      ],
+      "PlanLaunchRow": [
+        "resource: PlanText",
+        "source: PlanText",
+        "method: PlanText",
+        "url: PlanText",
+        "origin: PlanText",
+        "headers: PlanRange",
+        "body: PlanLaunchBody",
+        "args: PlanRange"
+      ],
+      "PlanLaunchSet": [
+        "rows: PlanRange",
+        "refused: PlanRange",
+        "visits: PlanReads"
+      ],
+      "PlanIndex": [
+        "sources: PlanRange",
+        "tokens: PlanRange"
+      ],
+      "PlanMatchKey": [
+        "exact: PlanText"
+      ],
+      "PlanCompiledVariant": [
+        "key: PlanMatchKey",
+        "pattern: PlanText"
+      ],
+      "PlanCompiledMessage": [
+        "is_match: bool",
+        "text_or_selector: PlanText",
+        "numeric_plural: bool",
+        "variants: PlanRange"
+      ],
+      "PlanCatalogIssue": [
+        "locale: PlanText",
+        "key: PlanText",
+        "error: PlanText",
+        "expected: PlanRange",
+        "found: PlanRange"
+      ],
+      "PlanUndeclared": [
+        "by_name: bool",
+        "surface: PlanText",
+        "argument: PlanText"
+      ],
+      "PlanLookup": [
+        "index: PlanIndex",
+        "indexed: bool"
+      ],
+      "PlanSelectCollection": [
+        "checked: bool"
+      ],
+      "PlanTypesRow": [
+        "kind: PlanTypeKind",
+        "fields: PlanRange",
+        "name: PlanStrId"
+      ],
+      "PlanFieldsRow": [
+        "name: PlanStrId"
+      ],
+      "PlanFacesRow": [
+        "source: PlanStrId",
+        "italic: bool"
+      ],
+      "PlanFamiliesRow": [
+        "name: PlanStrId",
+        "faces: PlanRange"
+      ],
+      "PlanStacksRow": [
+        "members: PlanRange"
+      ],
+      "PlanStackMembersRow": [
+        "kind: PlanStackMemberKind"
+      ],
+      "PlanSlotsRow": [
+        "name: PlanStrId",
+        "init: PlanCode",
+        "late: bool",
+        "persist: bool"
+      ],
+      "PlanDerivesRow": [
+        "name: PlanStrId",
+        "body: PlanCode",
+        "unsettled: bool"
+      ],
+      "PlanResourcesRow": [
+        "name: PlanStrId",
+        "source: PlanStrId",
+        "args: PlanRange",
+        "initial: PlanBytes",
+        "initial_args: PlanBytes",
+        "reader: bool",
+        "placeholder_value: PlanBytes",
+        "each: PlanRange",
+        "transient: bool",
+        "keep: bool",
+        "gate: PlanRange"
+      ],
+      "PlanMutationsRow": [
+        "name: PlanStrId",
+        "refreshes: PlanRange",
+        "mode: PlanMutationMode"
+      ],
+      "PlanArgsRow": [
+        "expr: PlanCode"
+      ],
+      "PlanSourcesRow": [
+        "name: PlanStrId",
+        "params: PlanRange"
+      ],
+      "PlanModulesRow": [
+        "extension: PlanStrId",
+        "package: PlanStrId",
+        "declared: PlanStrId",
+        "send: bool",
+        "live: bool",
+        "request: PlanStrId",
+        "sync: PlanStrId",
+        "substitute: PlanStrId"
+      ],
+      "PlanFetchPartsRow": [
+        "name: PlanStrId",
+        "value: PlanStrId"
+      ],
+      "PlanFetchesRow": [
+        "method: PlanStrId",
+        "url: PlanStrId",
+        "origin: PlanStrId",
+        "params: PlanRange",
+        "headers: PlanRange",
+        "body: PlanStrId",
+        "document: PlanStrId",
+        "pointer: PlanStrId"
+      ],
+      "PlanModuleEventsRow": [
+        "extension: PlanStrId",
+        "package: PlanStrId",
+        "declared: PlanStrId",
+        "raised: PlanStrId"
+      ],
+      "PlanToolsRow": [
+        "name: PlanStrId",
+        "consequence: PlanStrId",
+        "additive: bool",
+        "idempotent: bool",
+        "closed: bool",
+        "description: PlanStrId",
+        "face: PlanStrId"
+      ],
+      "PlanActionsRow": [
+        "name: PlanStrId",
+        "params: PlanRange",
+        "writes: PlanRange",
+        "body: PlanCode"
+      ],
+      "PlanParamsRow": [
+        "name: PlanStrId"
+      ],
+      "PlanTimersRow": [
+        "change: bool",
+        "once: bool",
+        "frame: bool",
+        "name: PlanStrId",
+        "gated: bool",
+        "gate: PlanCode",
+        "keyed: bool",
+        "key: PlanCode"
+      ],
+      "PlanSequencesRow": [
+        "name: PlanStrId",
+        "gated: bool",
+        "gate: PlanCode",
+        "keyed: bool",
+        "key: PlanCode",
+        "tracks: PlanCode",
+        "bpm: PlanCode",
+        "from: PlanCode",
+        "count_in: PlanCode",
+        "clock: PlanCode",
+        "clock_out: PlanCode"
+      ],
+      "PlanRegionsRow": [
+        "kind: PlanRegionKind",
+        "subject: PlanCode",
+        "key: PlanCode",
+        "arms: PlanRange"
+      ],
+      "PlanSurfaceArgsRow": [
+        "name: PlanStrId",
+        "expr: PlanCode"
+      ],
+      "PlanSurfacesRow": [
+        "mode: PlanSurfaceArgsMode",
+        "name: PlanStrId",
+        "args: PlanRange"
+      ],
+      "PlanNodesRow": [
+        "bindings: PlanRange",
+        "handlers: PlanRange"
+      ],
+      "PlanActivitySlotsRow": [
+        "name: PlanStrId"
+      ],
+      "PlanBindingsRow": [
+        "kind: PlanBindingKind",
+        "expr: PlanCode",
+        "written: bool"
+      ],
+      "PlanLooksRow": [
+        "bindings: PlanRange"
+      ],
+      "PlanHandlersRow": [
+        "event: PlanEventKind",
+        "args: PlanRange"
+      ],
+      "PlanRoutesRow": [
+        "name: PlanStrId",
+        "pattern: PlanStrId",
+        "tab: bool",
+        "notfound: bool",
+        "render: PlanRenderPolicy",
+        "activate: PlanActivatePolicy",
+        "paint: PlanPaintPolicy",
+        "pages: PlanStrId",
+        "pages_args: PlanBytes",
+        "presentation: PlanRoutePresentation",
+        "detents: PlanStrId"
+      ],
+      "PlanKeyframesRow": [
+        "name: PlanStrId",
+        "css: PlanStrId"
+      ],
+      "PlanSoundsRow": [
+        "src: PlanStrId",
+        "digest: PlanStrId"
+      ],
+      "PlanProfilesRow": [
+        "name: PlanStrId",
+        "src: PlanStrId",
+        "intent: PlanStrId"
+      ],
+      "PlanThemeRow": [
+        "name: PlanStrId",
+        "role: PlanStrId",
+        "value: PlanStrId",
+        "slices: PlanRange"
+      ],
+      "PlanThemeSlicesRow": [
+        "value: PlanStrId"
+      ],
+      "PlanAxesRow": [
+        "name: PlanStrId",
+        "values: PlanStrId"
+      ],
+      "PlanIconsRow": [
+        "name: PlanStrId",
+        "sf: PlanStrId",
+        "view_box: PlanStrId",
+        "path: PlanIconPathId",
+        "svg: PlanStrId"
+      ],
+      "PlanHatchesRow": [
+        "word: PlanStrId"
+      ],
+      "PlanViewsRow": [
+        "tag: PlanStrId",
+        "extension: PlanStrId",
+        "package: PlanStrId",
+        "displayed: bool",
+        "binds: PlanStrId",
+        "agent: PlanStrId"
+      ],
+      "PlanTextsRow": [
+        "key: PlanStrId",
+        "text: PlanStrId"
+      ],
+      "PlanLocalesRow": [
+        "name: PlanStrId",
+        "rtl: bool",
+        "format: PlanStrId",
+        "texts: PlanRange"
+      ],
+      "PlanQueryParamsRow": [
+        "name: PlanStrId"
+      ],
+      "PlanComponentDefsRow": [
+        "name: PlanStrId",
+        "props: PlanRange"
+      ],
+      "PlanComponentUsesRow": [
+        "args: PlanRange"
+      ],
+      "PlanRouteParamsRow": [
+        "name: PlanStrId",
+        "is_query: bool",
+        "kind: PlanRouteParamKind",
+        "identity: bool",
+        "required: bool",
+        "default_value: PlanStrId",
+        "enum_values: PlanStrId"
+      ],
+      "PlanRedirectsRow": [
+        "from_pattern: PlanStrId",
+        "param_map: PlanStrId"
+      ],
+      "PlanRouteGuardsRow": [
+        "predicate: PlanCode",
+        "slot_name: PlanStrId",
+        "resources: PlanStrId",
+        "pending_component: PlanStrId"
+      ],
+      "PlanComponentDefFramesRow": [
+        "slots: PlanRange",
+        "action_props: PlanRange"
+      ],
+      "PlanComponentUseActionsRow": [
+        "curried: PlanRange"
+      ],
+      "PlanComponentUseFramesRow": [
+        "action_args: PlanRange"
+      ],
+      "PlanResourcePagesRow": [
+        "query_key_expr: PlanCode",
+        "next_expr: PlanCode"
+      ]
+    },
+    "used": [
+      "PlanStrId",
+      "PlanIconPathId",
+      "PlanCode",
+      "PlanBytes",
+      "PlanRange",
+      "PlanSession",
+      "PlanStrings",
+      "PlanRowsIter",
+      "PlanCodeError",
+      "PlanValue",
+      "PlanStr",
+      "PlanPage",
+      "PlanReads",
+      "PlanActivatePolicy",
+      "PlanBindingKind",
+      "PlanEventKind",
+      "PlanMutationMode",
+      "PlanPaintPolicy",
+      "PlanRegionKind",
+      "PlanRenderPolicy",
+      "PlanRouteParamKind",
+      "PlanRoutePresentation",
+      "PlanStackMemberKind",
+      "PlanSurfaceArgsMode",
+      "PlanTypeKind"
+    ],
+    "check": 0,
+    "build": 0,
+    "page": 0
+  },
+  "groups": {
+    "schema": {
+      "command": "bash schema/check.sh",
+      "exit": 0,
+      "reader_includes_text": false,
+      "evidence": {
+        "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "commands": [
+          {
+            "rung": 2,
+            "command": "cargo test --offline --locked -p exact-plan --test digest --message-format=json",
+            "exit": 0,
+            "passed": 5
+          },
+          {
+            "rung": 2,
+            "command": "rustup which rustc",
+            "exit": 0
+          },
+          {
+            "rung": 2,
+            "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 harvest.rs -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/arcstr/b772cafdef5167dc/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/block-buffer/640fdbabe422321e/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/cfg-if/70274fcd96cb0c5b/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/cpufeatures/9a898e01290ce38a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/crypto-common/cf4cb004d964d6f3/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/digest/24249f335916235f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/exact-num/9653395620231365/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/exact-plan/a5a25837ec76e965/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/form_urlencoded/c665580e445af8ad/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/generic-array/bc37ea88e5b11958/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/itoa/01e49b45152cd445/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/memchr/0843f82f88e8873b/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/percent-encoding/fd10755b13c2ed04/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/proc-macro2/0ffe36015210546f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/quote/6e57bcc4403cfac1/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/serde/80495ab4590ff6c9/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/serde_core/92e2489d60e2aa04/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/serde_json/d2c2e862786d7219/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/sha2/ae579c294e1987e5/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/syn/5abb61c81cf8161e/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/triomphe/9c9aa1297ea6a174/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/typenum/9e72933678432133/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/unicode-ident/c6f272d20119f811/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/version_check/5fec7fa4f41692cf/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/zmij/acde977f31123071/out --extern exact_plan=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/exact-plan/a5a25837ec76e965/out/libexact_plan-a5a25837ec76e965.rlib --extern serde_json=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/serde_json/d2c2e862786d7219/out/libserde_json-d2c2e862786d7219.rlib --extern sha2=/home/ccheever/k-port/lanes/plan-lead/scratch/target/debug/build/sha2/ae579c294e1987e5/out/libsha2-ae579c294e1987e5.rlib",
+            "exit": 0
+          },
+          {
+            "rung": 2,
+            "command": "./harvest",
+            "exit": 0
+          },
+          {
+            "rung": 1,
+            "command": "$LASER verify schema.lsrk --target=native64 --lean --json",
+            "exit": 0,
+            "approved": 127,
+            "residual": 15
+          },
+          {
+            "rung": 1,
+            "command": "$LASER build schema.lsrk --target=native64 --lean --release --emit-abi schemaabi --static-lib libschema.a",
+            "exit": 0
+          },
+          {
+            "rung": 1,
+            "command": "$LASER verify schema.lsrk --target=wasm32 --lean --json",
+            "exit": 0,
+            "approved": 127,
+            "residual": 15
+          },
+          {
+            "rung": 1,
+            "command": "$LASER build schema.lsrk --target=wasm32 --lean --release -o schema.wasm",
+            "exit": 0
+          },
+          {
+            "rung": 2,
+            "command": "$LASER test hashes.lsrk --json",
+            "exit": 0,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "passed": 2,
+            "failed": 0
+          },
+          {
+            "rung": 2,
+            "command": "$LASER test hashes0.lsrk --json",
+            "exit": 1,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "passed": 0,
+            "failed": 2,
+            "mutation": [
+              "<<32",
+              "<<31"
+            ]
+          }
+        ],
+        "files": {
+          "plan/build/digest.rs": 2
+        },
+        "ok": true,
+        "vectors_sha256": "ec7af50df34cac0e0a8ed4e13f5d6a3e59eb3ed5798a540c015a0889f9b654d7"
+      }
+    },
+    "envelopes": {
+      "command": "bash envelopes/check.sh",
+      "exit": 0,
+      "reader_includes_text": false,
+      "evidence": {
+        "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+        "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "rungs": {
+          "1": [
+            {
+              "command": "$LASER verify env.lsrk --lean --target=native64 --json",
+              "exit": 0,
+              "approved": 968,
+              "sites": 1332,
+              "residual": 364
+            },
+            {
+              "command": "$LASER build env.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libenv.a",
+              "exit": 0
+            }
+          ],
+          "2": [
+            {
+              "command": "python3 $SRC/oracle/harvest.py",
+              "exit": 0
+            },
+            {
+              "command": "python3 $SRC/oracle/embed.py",
+              "exit": 0
+            },
+            {
+              "command": "$LASER test replay.lsrk --target=native64 --json",
+              "exit": 0,
+              "passed": 39,
+              "arms": [
+                "native-o3",
+                "native-asan-ubsan",
+                "pilot"
+              ]
+            },
+            {
+              "command": "python3 $SRC/oracle/embed.py subset",
+              "exit": 0
+            },
+            {
+              "command": "$LASER test policy.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test frame.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test account.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test paged.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test omit.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test enum.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test field.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test tail.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test site.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test layout.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "full"
+            }
+          ]
+        },
+        "files": {
+          "plan/build/account_origin.rs": 2,
+          "plan/build/collection.rs": 2
+        },
+        "ok": true,
+        "cases": {
+          "total": 38,
+          "accepted": 17,
+          "sha256": "d00c1f6cd1fc4f95f2bd68180d0827a2abe665347f2e0428fe54609aacdf1e3a"
+        }
+      }
+    },
+    "code": {
+      "command": "bash code/check.sh",
+      "exit": 0,
+      "reader_includes_text": false,
+      "evidence": {
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "ok": true,
+        "rungs": {
+          "1": [
+            {
+              "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify code.lsrk --target=native64 --lean --json",
+              "cwd": "$WORK",
+              "exit": 0,
+              "approved": 6,
+              "sites": 6,
+              "residual": 0
+            },
+            {
+              "command": "/home/ccheever/k-port/tools/laser/target/release/laser build code.lsrk --target=native64 --release --lean --emit-abi codeabi --static-lib libcode.a",
+              "cwd": "$WORK",
+              "exit": 0
+            }
+          ],
+          "2": [
+            {
+              "command": "cargo build --offline --locked --release -p exact-plan",
+              "cwd": "$LANE_ROOT/rust",
+              "exit": 0
+            },
+            {
+              "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 -Clto=thin $LANE_ROOT/laser/examples/exact3/plan/code/oracle/vectors.rs --extern exact_plan=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/libexact_plan.rlib -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/arcstr/d16629fe41755403/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/arcstr/d69638ae06f23070/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/block-buffer/0060a63918e6722c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/block-buffer/07e7a71b8e40fb91/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cfg-if/01c62c091c5a4844/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cfg-if/bf911b2e3e54e42a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cpufeatures/e4dac7e0cd60cb65/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cpufeatures/f5d1cf423c720f13/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/crypto-common/96b3e1c85d9f105f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/crypto-common/9db0796252916eff/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/digest/0003a18424047cde/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/digest/cd84096d5ad164e7/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-num/993a75cf3d76d363/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-num/a44fb06ca0a9056a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/08d4f306690e66de/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/98b5b5cfcced1f54/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/4abe0f9c4c7e5155/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/ee72a51fe1095306/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/generic-array/56f1744e8807b88a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/generic-array/89b79b8408d12a04/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/itoa/1430a492aa03d39f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/itoa/69ce750b5816d676/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/memchr/4de49291ede15c8a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/memchr/af5a3dfb15e5e8de/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/8d9621ef0f3879b8/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/f8205336234bc4b6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/proc-macro2/89c8a7d77dd7b8a5/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/quote/8bc6930209ffff38/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde/8947ee94ce012daf/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_core/b4b0d12a61d92a52/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_core/b4ffbb31518d1d94/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_json/74e86bc5c6beee97/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_json/db39a7b5adefb9d2/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/sha2/8b9561639e0dfe9e/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/sha2/f0a11ceb1f87a5ce/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/syn/833434dcbf158a6c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/triomphe/0928adbc8df1ecea/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/triomphe/b5ca1b5f4efa0bd7/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/typenum/39e1fb58ee8c5d0f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/typenum/b60f8656af701d43/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/unicode-ident/38e86bbf69ccf8ba/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/version_check/bbae97a250608710/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij/a56028fa40062f52/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij/bc8c01de765ad21c/out -o vectors",
+              "cwd": "$WORK",
+              "exit": 0
+            },
+            {
+              "command": "./vectors",
+              "cwd": "$WORK",
+              "exit": 0
+            },
+            {
+              "command": "/home/ccheever/k-port/tools/laser/target/release/laser test test.lsrk --json",
+              "cwd": "$WORK",
+              "exit": 0,
+              "passed": 1,
+              "arms": [
+                "native-o3",
+                "native-asan-ubsan",
+                "pilot"
+              ]
+            },
+            {
+              "command": "/home/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+              "cwd": "$WORK",
+              "exit": 1,
+              "rejected": "FAIL test_plan_code_roster:"
+            },
+            {
+              "command": "/home/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+              "cwd": "$WORK",
+              "exit": 1,
+              "rejected": "FAIL test_plan_code_roster:"
+            },
+            {
+              "command": "/home/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+              "cwd": "$WORK",
+              "exit": 1,
+              "rejected": "FAIL test_plan_code_roster:"
+            },
+            {
+              "command": "/home/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+              "cwd": "$WORK",
+              "exit": 1,
+              "rejected": "FAIL test_plan_code_roster:"
+            }
+          ],
+          "3": []
+        },
+        "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+        "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "vectors": {
+          "flags": {
+            "bytes": 63,
+            "sha256": "91f6ea273d22677b66d3caae1b89ef020806b4d8880d230dd124815102ccb572"
+          },
+          "ops": {
+            "bytes": 122,
+            "sha256": "9d33aea114274bd67687943d5e3c6f97739fd58a8b10bf3670d8cdb1cb5e6b50"
+          }
+        },
+        "files": {
+          "plan/src/bytecode.rs": 2
+        }
+      }
+    },
+    "values": {
+      "command": "bash values/check.sh",
+      "exit": 0,
+      "reader_includes_text": true,
+      "evidence": {
+        "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+        "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "rungs": {
+          "1": [
+            {
+              "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify page.lsrk --target=native64 --lean --json",
+              "exit": 0,
+              "cwd": "scratch/values",
+              "approved": 80,
+              "sites": 116,
+              "residual": 36
+            },
+            {
+              "command": "/home/ccheever/k-port/tools/laser/target/release/laser build page.lsrk --target=native64 --release --lean --emit-abi pageabi --static-lib libpage.a",
+              "exit": 0,
+              "cwd": "scratch/values"
+            }
+          ],
+          "2": [
+            {
+              "command": "cargo build --release --offline --locked -p exact-plan",
+              "exit": 0,
+              "cwd": "rust"
+            },
+            {
+              "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -Copt-level=3 -Cpanic=abort -Clto=fat $LANE_ROOT/laser/examples/exact3/plan/values/oracle/harvest.rs --extern exact_plan=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/libexact_plan.rlib -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/arcstr/d16629fe41755403/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/arcstr/d69638ae06f23070/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/block-buffer/0060a63918e6722c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/block-buffer/07e7a71b8e40fb91/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cfg-if/01c62c091c5a4844/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cfg-if/bf911b2e3e54e42a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cpufeatures/e4dac7e0cd60cb65/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cpufeatures/f5d1cf423c720f13/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/crypto-common/96b3e1c85d9f105f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/crypto-common/9db0796252916eff/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/digest/0003a18424047cde/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/digest/cd84096d5ad164e7/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-num/993a75cf3d76d363/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-num/a44fb06ca0a9056a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/08d4f306690e66de/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/98b5b5cfcced1f54/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/4abe0f9c4c7e5155/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/ee72a51fe1095306/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/generic-array/56f1744e8807b88a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/generic-array/89b79b8408d12a04/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/itoa/1430a492aa03d39f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/itoa/69ce750b5816d676/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/memchr/4de49291ede15c8a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/memchr/af5a3dfb15e5e8de/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/8d9621ef0f3879b8/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/f8205336234bc4b6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/proc-macro2/89c8a7d77dd7b8a5/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/quote/8bc6930209ffff38/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde/8947ee94ce012daf/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_core/b4b0d12a61d92a52/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_core/b4ffbb31518d1d94/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_json/74e86bc5c6beee97/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_json/db39a7b5adefb9d2/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/sha2/8b9561639e0dfe9e/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/sha2/f0a11ceb1f87a5ce/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/syn/833434dcbf158a6c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/triomphe/0928adbc8df1ecea/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/triomphe/b5ca1b5f4efa0bd7/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/typenum/39e1fb58ee8c5d0f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/typenum/b60f8656af701d43/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/unicode-ident/38e86bbf69ccf8ba/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/version_check/bbae97a250608710/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij/a56028fa40062f52/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij/bc8c01de765ad21c/out -o harvest",
+              "exit": 0,
+              "cwd": "scratch/values"
+            },
+            {
+              "command": "./harvest",
+              "exit": 0,
+              "cwd": "scratch/values"
+            },
+            {
+              "command": "/home/ccheever/k-port/tools/laser/target/release/laser test page_test.lsrk --target=native64 --json",
+              "exit": 0,
+              "cwd": "scratch/values",
+              "passed": 1,
+              "arms": [
+                "native-o3",
+                "native-asan-ubsan",
+                "pilot"
+              ]
+            },
+            {
+              "command": "/home/ccheever/k-port/tools/laser/target/release/laser test fault_override.lsrk --target=native64",
+              "exit": 1,
+              "cwd": "scratch/values",
+              "rejected": "page"
+            },
+            {
+              "command": "/home/ccheever/k-port/tools/laser/target/release/laser test fault_mask.lsrk --target=native64",
+              "exit": 1,
+              "cwd": "scratch/values",
+              "rejected": "page"
+            }
+          ],
+          "3": []
+        },
+        "ok": true,
+        "vectors": {
+          "page": {
+            "count": 290,
+            "sha256": "3ab163a360ca601f57aa6e8ccc7b61f750ddf36f87d655de308528590736660e"
+          }
+        },
+        "files": {
+          "plan/src/page.rs": 2
+        }
+      }
+    },
+    "texts": {
+      "command": "bash texts/check.sh",
+      "exit": 0,
+      "reader_includes_text": false,
+      "evidence": {
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+        "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rungs": {
+          "1": [
+            {
+              "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify $WORK/texts.lsrk --lean --json",
+              "cwd": "$WORK",
+              "exit": 0,
+              "approved": 13,
+              "sites": 25,
+              "residual": 12
+            },
+            {
+              "command": "/home/ccheever/k-port/tools/laser/target/release/laser build $WORK/texts.lsrk --release --lean --emit-abi textsabi --static-lib libtexts.a",
+              "cwd": "$WORK",
+              "exit": 0
+            }
+          ],
+          "2": [
+            {
+              "command": "cargo build --release --offline --locked -p exact-plan",
+              "cwd": "$LANE_ROOT/rust",
+              "exit": 0
+            },
+            {
+              "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -Copt-level=3 -Cpanic=abort -Clto=fat $LANE_ROOT/laser/examples/exact3/plan/texts/oracle/harvest.rs --extern exact_plan=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/libexact_plan.rlib -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/arcstr/d16629fe41755403/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/arcstr/d69638ae06f23070/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/block-buffer/0060a63918e6722c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/block-buffer/07e7a71b8e40fb91/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cfg-if/01c62c091c5a4844/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cfg-if/bf911b2e3e54e42a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cpufeatures/e4dac7e0cd60cb65/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cpufeatures/f5d1cf423c720f13/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/crypto-common/96b3e1c85d9f105f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/crypto-common/9db0796252916eff/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/digest/0003a18424047cde/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/digest/cd84096d5ad164e7/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-num/993a75cf3d76d363/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-num/a44fb06ca0a9056a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/08d4f306690e66de/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/98b5b5cfcced1f54/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/4abe0f9c4c7e5155/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/ee72a51fe1095306/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/generic-array/56f1744e8807b88a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/generic-array/89b79b8408d12a04/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/itoa/1430a492aa03d39f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/itoa/69ce750b5816d676/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/memchr/4de49291ede15c8a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/memchr/af5a3dfb15e5e8de/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/8d9621ef0f3879b8/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/f8205336234bc4b6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/proc-macro2/89c8a7d77dd7b8a5/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/quote/8bc6930209ffff38/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde/8947ee94ce012daf/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_core/b4b0d12a61d92a52/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_core/b4ffbb31518d1d94/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_json/74e86bc5c6beee97/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_json/db39a7b5adefb9d2/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/sha2/8b9561639e0dfe9e/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/sha2/f0a11ceb1f87a5ce/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/syn/833434dcbf158a6c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/triomphe/0928adbc8df1ecea/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/triomphe/b5ca1b5f4efa0bd7/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/typenum/39e1fb58ee8c5d0f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/typenum/b60f8656af701d43/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/unicode-ident/38e86bbf69ccf8ba/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/version_check/bbae97a250608710/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij/a56028fa40062f52/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij/bc8c01de765ad21c/out -o harvest",
+              "cwd": "$WORK",
+              "exit": 0
+            },
+            {
+              "command": "./harvest",
+              "cwd": "$WORK",
+              "exit": 0
+            },
+            {
+              "command": "/home/ccheever/k-port/tools/laser/target/release/laser test test.lsrk --json",
+              "cwd": "$WORK",
+              "exit": 0,
+              "passed": 8,
+              "arms": [
+                "native-o3",
+                "native-asan-ubsan",
+                "pilot"
+              ]
+            },
+            {
+              "command": "/home/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+              "cwd": "$WORK",
+              "exit": 1,
+              "rejected": true
+            }
+          ],
+          "3": []
+        },
+        "ok": true,
+        "vectors_sha256": "e4ed8003f24f74fb0e9aff3bc3be9fec8579a0e37b6a00e91edb0ff38b9c4fec",
+        "vectors": {
+          "1": 8
+        },
+        "files": {
+          "plan/src/strings.rs": 2
+        }
+      }
+    }
+  },
   "vectors_sha256": {
     "entry.bin": "30b404e5dbbf05ebbb44527a88d75caa3fefff40d8509052b2b471a37f5e0122",
-    "pool.bin": "ccb4b0a292a9aef811f1dee404f4de00879d711b49924d7c165e4d4b11fdb93b",
+    "pool.bin": "4f124aa4a897e06aaa18285a483ce93612f47989cda1da183ad7da58c4badb96",
     "read.bin": "a3103fac36ed360d7de333bdbb3f4dc258689f3883e9c23115c08197c9c1ae1d",
     "write.bin": "da3c03ba82032ffe457f7a30ad0f166a3a6d5e6b5ea8e556fe4ce71157c88fd7"
+  },
+  "wasm_storage_probe": {
+    "command": "/home/ccheever/k-port/tools/laser/target/release/laser build arena_probe.lsrk --target=wasm32 --release --lean -o arena_probe.wasm",
+    "exit": 1,
+    "diagnostic": "wasm32 clang failed (exit status: 1):\n<stdin>:1302:5: error: use of undeclared identifier 'LaserArena'\n 1302 |     LaserArena l_0; l_0.data = NULL; l_0.len = 0u; l_0.cap = 0u; l_0.desc.drop_fn = NULL;\n      |     ^\n<stdin>:1302:21: error: use of undeclared identifier 'l_0'\n 1302 |     LaserArena l_0; l_0.data = NULL; l_0.len = 0u; l_0.cap = 0u; l_0.desc.drop_fn = NULL;\n      |                     ^\n<stdin>:1302:38: error: use of undeclared identifier 'l_0'\n 1302 |     LaserArena l_0; l_0.data = "
+  },
+  "adapter": {
+    "bypassed": [
+      "entry.rs",
+      "bytes.rs",
+      "pool.rs",
+      "build/collection.rs",
+      "build/account_origin.rs"
+    ],
+    "profile_test_debug": 0,
+    "rustflags": "--extern plan_k_bindings=$WORK/libplan_k_bindings.rlib -L dependency=$WORK",
+    "generated": [
+      {
+        "name": "collection.rs",
+        "bytes": 5870,
+        "sha256": "8323e1f0c0556f48a0dba51e47be4c80c3c5489c79dbf5d6c7fe84bd5f7d8b6a"
+      },
+      {
+        "name": "account_collection.rs",
+        "bytes": 485,
+        "sha256": "4f6799a7cb2b5b97943f3aef7758eb40ac6ae53c0424922adccb9229647ebb1b"
+      },
+      {
+        "name": "paged_collection.rs",
+        "bytes": 663,
+        "sha256": "71004f26d994b3ac257ddbe93d67fdb58da11fca3363cee8fa6ab6daf125468a"
+      }
+    ]
   }
 }

@@ -107,7 +107,50 @@ mod fixtures {
         exact_layout_shapes::next_band_y(y, s)
     }
 }
+include!("audit.rs");
+fn audit_cases() {
+    for &(top, bottom, ox, margin, even_odd, vertices) in POLYGONS {
+        let points = vertices
+            .iter()
+            .map(|&(x, y)| LayoutPoint {
+                x: unit(x),
+                y: unit(y),
+            })
+            .collect();
+        let mut s = PlacedShape::new(ShapeOutside::Polygon { points, even_odd });
+        s.origin.x = unit(ox);
+        s.shape_margin = unit(margin);
+        same(400000, top, bottom, &[s]);
+    }
+    for flow in [WrapFlow::Start, WrapFlow::End, WrapFlow::Clear] {
+        let shapes = [(-100, 100), (640, 100), (-100, 50), (700, 50)].map(|(x, w)| {
+            let mut s = PlacedShape::new(ShapeOutside::Inset {
+                rect: LayoutRect {
+                    x: unit(x),
+                    y: unit(0),
+                    width: unit(w),
+                    height: unit(50),
+                },
+                radii: [LayoutSize {
+                    width: unit(0),
+                    height: unit(0),
+                }; 4],
+            });
+            s.wrap_flow = flow;
+            s
+        });
+        same(640, 0, 64, &shapes);
+    }
+}
 fn boundaries() {
+    // Exact chord slightly above 1799999998. Binary64 alone loses the fraction.
+    let ellipse = PlacedShape::new(ShapeOutside::Ellipse {
+        cx: unit(0),
+        cy: unit(0),
+        rx: unit(1799999999),
+        ry: unit(30000),
+    });
+    same(i32::MAX, 1, 2, &[ellipse]);
     for m in [-1, 0, 1, 192, 320, i32::MAX] {
         let mut s = PlacedShape::new(ShapeOutside::Circle {
             cx: unit(1280),
@@ -309,9 +352,14 @@ fn generated_bands() {
 }
 
 mod bench;
+#[cfg(not(harvest))]
+mod pyth;
 fn main() {
     #[cfg(not(harvest))]
     if let Some(mode) = std::env::args().nth(1) {
+        if mode == "pyth" {
+            return pyth::run();
+        }
         return bench::measure(&mode);
     }
     let path = std::env::var("SHAPE_CASES").unwrap();
@@ -323,6 +371,7 @@ fn main() {
         same(2560, 64 * j, 64 * j + 64, &mixed);
     }
     LOG.with_borrow(|log| println!("{} original and benchmark fixture inputs", log.count));
+    audit_cases();
     boundaries();
     spill_partial_rows_and_limits();
     coincident_crossings_and_chunked_vertices();

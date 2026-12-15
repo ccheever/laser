@@ -72,3 +72,58 @@ file=dict(sha256='x',bytes=2**64-1,executable=True)
 m=dict(files={'Ω':file,'a':file},parts={},commit='sha',version=1,component='javascript',target='any')
 for typ,v in [('File',file),('Manifest',m),('Manifest',m|dict(other='bad')),('File',file|dict(bytes=-1)),('ReleaseReceipt',dict(sequence=1,signed_at=5,head_sha256='a')),('CatalogReleasePin',{k:v for k,v in pins[0].items() if k not in ('version','parts')}),('CohortRefusal',dict(WithdrawnRelease=dict(selector='a',sequence=2))),('Component','bad')]:
     emit('wire',v,type=typ)
+for home,first in [([47,255],None),([47,255,47],None),([47,255],[240,140])]:
+    emit('root',home=home,ANDROID_HOME=first,ANDROID_SDK_ROOT=None)
+emit('jar',[],allow=True)
+for t in ['a\0\u0301\u200b','ä🚀','ß\x7f','\x1c',"a'b"]:
+    emit('artifact',t)
+    emit('profile',t)
+for ty,v in [
+    ('Part',parts['ios-dev-host']),('CatalogPartPin',parts['ios-dev-host']),
+    ('ReleaseHead',dict(sequence=2**64-1,signed_at=0,target='x',commit='y',record_sha256='a',core_sha256='b',signature='z')),
+    ('Packed',dict(hash='h',raw_bytes=9,archive_bytes=8,files={'z':[2,4],'a':[0,9]})),
+    ('Installed',dict(directory='test',fetched_bytes=2**64-1)),('CohortReceipt',rows[0]),
+    ('CohortBuildPlan',dict(binary_version='1',toolchain_release='2',toolchain_sha256='c',bundle_id='d')),
+    ('CatalogReleaseStatus','withdrawn'),('HostBuildMode','local-stamp'),('StabilityStatus','experimental'),
+    ('ManualStep',dict(file='f',line=42,reason='test')),('CodemodEdit',dict(file='x',description='d',updated_content='')),
+    ('UpdatePlan',dict(from_version='1',to_version='2',edits=[],manual_steps=[])),
+    ('HostEnvironment',dict(has_xcode=True,has_android_sdk=False,has_remote_ios_host=True,game_module=True)),
+    ('DistributionProfile','app-store'),('ReleasePlatform','macos'),('CohortRefusal','NoCohorts')]:
+    emit('wire',v,type=ty)
+emit('sdk_version')
+for name,n in [('tag-at',8),('profile-at',5),('status-at',2)]:
+    for i in range(n+1):emit(name,i)
+# T2 includes the first non-host tag (numeric id 4).
+for h in targets[4:]+['bogus','ios-arm64']:
+    emit('platform',host=h,target='web')
+    emit('ios',host=h)
+update(a,b,manifest,[['\u0085','storage.sqlite\u2028']])
+# Adversarial ordering, ordinal boundaries and wire field failures.
+emit('resolve',a,rows=[pins[1]|dict(version=a,status='active'),pins[0]])
+for old,new in [('1.2.3','2.1.0'),('1.0.0-rc','1.0.0-rc1'),('..0','1.0.0'),('1.0.0','1..1')]:
+    update(old,new)
+update(a,b,'_'*len('"toolchainRelease": "')+a+'"')
+for name in ['BAD TAG','\x80','\xad','a b','\x01\b\f\r\n\t"\\']:
+    emit('artifact',name)
+emit('refuse','missing',code='other')
+for ty,spellings in [
+    ('Component','core javascript browser web-motion web-bake ios-host ios-dev-host ios-sim-host android-host game-engine managed-rust debug-symbols'),
+    ('CatalogReleaseStatus','active withdrawn'),('DistributionProfile','app-store play enterprise app-drop direct'),
+    ('HostBuildMode','local-no-platform-sdk local-android-sdk local-xcode local-stamp remote-prebuilt-ios-host'),
+    ('ReleasePlatform','web ios android macos windows'),('StabilityStatus','frozen experimental')]:
+    for v in spellings.split()+['invalid']:emit('wire',v,type=ty)
+for ty,v in [
+    ('File',file|dict(executable=1)),('CatalogReleasePin',pins[0]|dict(commit=False)),
+    ('CatalogReleasePin',pins[0]|dict(record_sha256=3)),
+    ('UpdatePlan',dict(from_version='1',to_version='2',edits=[],manual_steps={})),
+    ('CohortRefusal',dict(ReleaseNotFound=dict(selector='a'))),
+    ('CohortRefusal',dict(InvalidToolchainDigest=dict(binary_version='a',digest='x'))),
+    ('CohortRefusal',dict(InvalidToolchainDigest=dict(binary_version=0,digest='x'))),
+    ('CohortRefusal',dict(UnsupportedLinkedSurface=dict(binary_version='a',surface='x')))]:
+    emit('wire',v,type=ty)
+for key in ['target','commit']:
+    h=dict(sequence=1,signed_at=0,target='x',commit='c',record_sha256='r',core_sha256='c',signature='s')
+    emit('wire',h|{key:False},type='ReleaseHead')
+update('1.0.0','.0.0')
+update('1.0.0','2.1.')
+update('1.0.0-rc','1.0.0-rc\x00')

@@ -1,0 +1,14 @@
+identifiers	if first: return false	if first: return true
+repeated_names	if found.line==line: return true	if found.line==line: return false
+repeated_names	let shift=i*width	let shift=i*width+1
+repeat_names_reject	if group: return 0	if group: group=false
+areas_give	if b.count!=area or	if b.count>area or
+areas_give	if id==0: id=gd_find	if id!=0: id=gd_find
+coincident_names	if found.line<line: break	if found.line>line: break
+duplicate_names	if nth<0: p=e.tail	if nth>0: p=e.tail
+duplicate_names	if not unknown: return 0	if unknown: return 0
+resolve_pair_and_span	if target<GD_LINE_MIN: return 0	if target<=GD_LINE_MIN: return 0
+span_limits	if not forward: p=e.tail	if forward: p=e.tail
+repeat_names_reject	if copies==0: return 0	if copies==0: copies=1
+merge	if count>2147483647: return 2147483647	if count>2147483647: return 0
+seed_0	if name.kind==3 and name.value>0	if name.kind==3 and name.value>=4294967295

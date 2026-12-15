@@ -1,0 +1,14 @@
+fn game_space_check_graph(data: Slice[u8]) -> u32:
+	facets no_gc
+	let n=data.read_u32_le(0)
+	let count=data.read_u32_le(4)
+	let commands: Slice[u8]=data.tail(8).take(n*52)
+	var dst: FixedArray[u32, 8192]=fixed_new()
+	let r=game_space_batch(data: b"", requests: commands, size: 2.0, coarse: 8, edit dst: dst.as_mut_slice())
+	if r.error!=0: return 100+r.error
+	if r.written!=count or r.done!=n: return 1
+	for i in 0..<count:
+		if dst[i]!=data.read_u32_le(8+n*52+i*4): return 1000+i
+	let short=game_space_batch(data: b"", requests: commands, size: 2.0, coarse: 8, edit dst: dst.as_mut_slice().take_mut(count-1))
+	if short.error!=10 or short.done>=n or short.written+short.remaining!=count-1: return 2
+	return 0

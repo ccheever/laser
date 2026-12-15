@@ -2,10 +2,9 @@
 
 The concrete functions below replace StoreDirectory, Store and StoreRead
 trait objects. The K registry owns the directory index, values, leases,
-read pins, epoch changes and reclamation within caller-supplied storage.
+read pins, epoch changes, arena growth and reclamation.
 Use one registry for all handles on the same directories. Close each
-handle once, including on cancellation. Discarding the entire registry
-releases the backing loan. No host file I/O is involved.
+handle once, including on cancellation. Dropping the final native owner releases all three arenas. No host file I/O is involved.
 
 | Rust | K | Owner |
 |---|---|---|
@@ -16,3 +15,78 @@ releases the backing loan. No host file I/O is involved.
 | opened_durable, get, get_many, StoreRead read / read_many | sm_opened_durable, sm_get, sm_get_many | reader owns returned copies, directory keeps originals |
 | range, StoreRead visit | sm_range, sm_next, sm_end | reader pins committed rows through early stop or exhaustion and can issue nested reads |
 | commit, maintain, space | sm_commit, sm_maintain, sm_space | directory checks epoch, applies a whole batch before publication, owes no maintenance and reports default space |
+
+## Calling convention
+
+Call sm_registry with a lease loan of five u64 words per live handle.
+Keep its database byte loan private. Paths are Unix path bytes. For
+sm_begin, phase 1 requests admission on EmptyStore, phase 2 requests a
+read under an exclusive provisional token. Pass the same path and the
+decision to sm_finish. Repeat on phase 2 if a competing creation won.
+Phase 0 with status 0 and token 0 means rejection. Release or reject a
+pending lease on cancellation. Superseded carries both epochs. Recovery
+status 13 means the epoch cannot advance. A short merge loan returns
+Full before any row becomes visible. An accepted commit requires space
+for the merged table in stage and the complete registry in db.
+
+Read output is a sequence of u32 little-endian lengths followed by
+values, using all ones for absence. Issue sm_end on every cursor exit.
+sm_next returns reg.used on exhaustion, otherwise a borrowed row offset
+that is valid until the next registry edit. Use sa_entry to inspect it.
+The adapter copies the current row for Rust callbacks so they can nest
+reads or move another directory. The K pin remains held during callbacks.
+The adapter marshals batches made by the unmodified Rust API. K uses
+store/api directly for the underlying row and read operations. The
+dependent is exact-store-conformance, including its SQLite comparison.
+
+## Using the K interface
+
+Join **../api/store.lsrk** once, followed by **types.lsrk**,
+**registry.lsrk**, **reads.lsrk**, **writes.lsrk**, **protocol.lsrk**
+and **storage.lsrk**. Use sm_request for the shared SaRequest protocol
+documented in [store/api](../api/README.md). Direct calls use the table
+above. Neither path requires the oracle. Portable callers can supply
+fixed, disjoint storage. Preserve registry state over every call.
+
+sm_plan sizes the database, five-word leases and work storage before
+narrowing lengths. The owner retains the high water mark. On short reads
+the K ABI requests growth and retries before publishing any result.
+A caller that tries to finish a pinned admission receives Busy. End the
+cursor and retry or cancel the lease. A refused commit leaves the old
+table visible. The limit is 4,294,967,295 bytes across all directories,
+including 24 bytes per directory plus path bytes and six bytes per row
+plus its key and value. A conservative reservation can refuse earlier.
+Lookup scans sorted rows. A merge copies the directory and can move
+later directories. A full reverse visit is quadratic.
+
+The native implementation also builds **store/api/native/backing.lsrk**
+from the Exact3 examples root with --owner SaBacking. K owns the arenas,
+growth and cleanup. The C shim allocates the generated owner slot and
+reborrows its arena buffers because the compiler cannot turn an Arena
+into a Slice. This relies on the pinned compiler's generated field order.
+Rust marshals inputs and copies public results. Wasm uses disjoint loans.
+
+## Reproduce
+
+Run `./check.sh` here or invoke it by path. Set LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE. Use the compiler and
+Exact3 pins in [evidence.json](evidence.json). K_PIN and EXACT3_PIN
+override the recorded pin labels when supplied. Use Bash, Python 3.9+,
+Node, Clang, ar, lld and an offline Cargo cache. A Linux host without
+wasm-ld records the skipped link and replay explicitly. Set SDKROOT on
+macOS if the default SDK is incompatible with lld.
+
+`./check.sh k` tests and builds the committed K with no Rust tree.
+The full check also reharvests Rust, compares both frozen vectors and
+their K encoding, rejects mutations, compares native and Wasm outputs
+and runs Cargo integration. Results go to
+`$CARGO_TARGET_DIR/exact3-sm/evidence.json`. The checked-in copy
+records the last measured run. `./check.sh bench` adds three alternating
+pairs after a warmup and an integrated 4,096-row comparison. A trap invalidates unpublished work. Keep all
+editable storage disjoint.
+
+The differential harness has 483 local lines and 394 shared lines
+in store/api/oracle. The adapter has 341 local lines and 169
+shared lines. Counts exclude the entry script, mutation data, generated
+vectors and bindings, and original Rust declarations and tests copied
+during the run. None count as ported source.

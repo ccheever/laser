@@ -1,0 +1,76 @@
+@export_abi
+pub fn gs_roll_kind() -> u64:
+	return as_u64(3)
+
+@export_abi
+pub fn gs_keyed(path: Slice[u8]) -> u64:
+	return gs_named(path)
+
+// The caller lends two columns of six-word AVL slots. A refresh removes all
+// marked indices before any insertion. This matters for swapped keys and
+// generations that reuse an index within one revision.
+@export_abi
+pub fn gs_index() -> GsIndex:
+	return GsIndex(forward: GD_NONE, free_forward: GD_NONE, used_forward: 0, count: 0, reverse: GD_NONE, free_reverse: GD_NONE, used_reverse: 0, mapped: 0, visited: 0, inserts: 0, rebuilds: 0, status: 0)
+
+fn gs_tree(root, free, used, n, limit: u32) -> GDTree:
+	var t=gd_tree(limit)
+	t.root=root
+	t.free=free
+	t.used=used
+	t.len=n
+	return t
+
+@export_abi
+pub fn gs_key(state: GsIndex, by_key: Slice[u64], key: u64) -> GsEntity:
+	var t=gs_tree(root: state.forward, free: state.free_forward, used: state.used_forward, n: state.count, limit: by_key.len/6)
+	let pos=gd_lookup(edit t:, nodes: by_key, key:, mode: 0)
+	if pos==GD_NONE: return GsEntity(index: 0, generation: 0, found: false)
+	let raw=by_key[pos+1]
+	return GsEntity(index: as_u32(raw), generation: as_u32(raw>>32), found: true)
+
+@export_abi
+pub fn gs_rebuild(valid, force: bool) -> bool:
+	return not valid or force
+
+// Refuse before writing if the change stream is malformed or the storage
+// cannot accommodate even the pessimistic case of all-new identities.
+@export_abi
+pub fn gs_refresh(state: GsIndex, edit by_key: Slice[u64], edit by_index: Slice[u64], rebuild: bool, marked: Slice[u32], ids, keys: Slice[u64]) -> GsIndex:
+	facets fuel
+	var next=state
+	next.status=0
+	if ids.len!=keys.len:
+		next.status=1
+		return next
+	var n=state.count
+	if rebuild: n=0
+	let cap=by_key.len/6
+	if by_index.len/6<cap or n>cap or ids.len>cap-n:
+		next.status=2
+		return next
+	var a=gs_tree(root: state.forward, free: state.free_forward, used: state.used_forward, n: state.count, limit: cap)
+	var b=gs_tree(root: state.reverse, free: state.free_reverse, used: state.used_reverse, n: state.mapped, limit: cap)
+	if rebuild:
+		a=gd_tree(cap)
+		b=gd_tree(cap)
+		next.rebuilds+=1
+		next.visited+=as_u64(ids.len)
+	else:
+		next.visited+=as_u64(marked.len)
+		for i in 0..<marked.len:
+			if gd_remove(edit t: b, edit nodes: by_index, key: as_u64(marked[i])):
+				let removed=gd_remove(edit t: a, edit nodes: by_key, key: b.old)
+	for i in 0..<ids.len:
+		let left=gd_insert(edit t: a, edit nodes: by_key, key: keys[i], value: ids[i])
+		let right=gd_insert(edit t: b, edit nodes: by_index, key: ids[i]&0xffffffff, value: keys[i])
+	next.inserts+=as_u64(ids.len)
+	next.forward=a.root
+	next.free_forward=a.free
+	next.used_forward=a.used
+	next.count=a.len
+	next.reverse=b.root
+	next.free_reverse=b.free
+	next.used_reverse=b.used
+	next.mapped=b.len
+	return next

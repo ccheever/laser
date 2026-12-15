@@ -26,3 +26,68 @@ for (let i = 0; i < cases.length; i += 129) {
   }
 }
 console.log('wasm32 matches Rust on', cases.length / 129, 'cases')
+
+if (process.argv[4]) {
+  const blob = readFileSync(process.argv[4])
+  let total = 0
+  for (let p = 0; p < blob.length;) {
+    const n = blob.readUInt32LE(p)
+    const capacity = 2 + 6 * n
+    const input = base + 32 + capacity * 8
+    const needed = input + 20 * n - memory.buffer.byteLength
+    if (needed > 0) memory.grow(Math.ceil(needed / 65536))
+    const args = new Uint32Array(memory.buffer, base, 5)
+    args.set([base + 32, capacity, input, 20 * n, 0xffffffff])
+    new Uint8Array(memory.buffer, input, 20 * n).set(blob.subarray(p + 4, p + 4 + 20 * n))
+    assert.equal(instance.exports.laser_la_mark_replay(base, base + 8, base + 16), 0)
+    assert.equal(args[4], 0, 'mark operation after ' + total)
+    p += 4 + 20 * n
+    total += n
+  }
+  console.log('wasm32 matches Rust on', total, 'mark operations')
+}
+
+if (process.argv[5]) {
+  const blob = readFileSync(process.argv[5])
+  const indexWords = 81 + 8 * 131072
+  const poolWords = 4194304
+  const pool = base + 32 + 8 * indexWords
+  const data = pool + 8 * poolWords
+  let ops = 0
+  let tables = 0
+  for (let p = 0; p < blob.length;) {
+    const n = blob.readUInt32LE(p)
+    const needed = data + 40 * n - memory.buffer.byteLength
+    if (needed > 0) memory.grow(Math.ceil(needed / 65536))
+    const args = new Uint32Array(memory.buffer, base, 7)
+    args.set([base + 32, indexWords, pool, poolWords, data, 40 * n, 0xffffffff])
+    new Uint8Array(memory.buffer, data, 40 * n).set(blob.subarray(p + 4, p + 4 + 40 * n))
+    assert.equal(instance.exports.laser_la_pages_replay(base, base + 8, base + 16, base + 24), 0)
+    assert.equal(args[6], 0, 'page table ' + tables)
+    p += 4 + 40 * n
+    ops += n
+    tables++
+  }
+  console.log('wasm32 matches Rust on', ops, 'operations on', tables, 'page tables')
+}
+
+if (process.argv[6]) {
+  const blob = readFileSync(process.argv[6])
+  let ops = 0
+  for (let p = 0; p < blob.length;) {
+    const n = blob.readUInt32LE(p)
+    const input = base + 32
+    const needed = input + 32 * n - memory.buffer.byteLength
+    if (needed > 0) memory.grow(Math.ceil(needed / 65536))
+    const args = new Uint32Array(memory.buffer, base, 3)
+    new Uint8Array(memory.buffer, input, 32 * n).set(blob.subarray(p + 4, p + 4 + 32 * n))
+    for (const mode of [0, 1]) {
+      args.set([input, 32 * n, 0xffffffff])
+      assert.equal(instance.exports.laser_la_map_replay(base, mode, base + 8), 0)
+      assert.equal(args[2], 0, 'map commands after ' + ops)
+    }
+    ops += n
+    p += 4 + 32 * n
+  }
+  console.log('wasm32 matches Rust on', ops, 'map and set operations')
+}

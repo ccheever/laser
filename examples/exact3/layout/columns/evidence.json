@@ -1,0 +1,154 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "commands": [
+      "$LASER verify columns.lsrk --lean --json",
+      "$LASER build columns.lsrk --lean --release --owner LcSolver --emit-abi . --static-lib libcolumns.a",
+      "$LASER build portable.lsrk --target=wasm32 --release --lean -o portable.wasm",
+      "node $CRATE/oracle/wasm.js portable.wasm"
+    ],
+    "approved": 1032,
+    "residual": 480,
+    "owner_source_sha256": "5174f906b036e76b7ad9f60e41d8a51275744a1afd74c9288d376fb72ffc4e74",
+    "owner": "built columns owner LcSolver in .",
+    "portable": "Wasm admission, count and gap passed"
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-layout-columns --message-format=json",
+      "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-block/11b2c400a2ed043a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/863b5c29a6b61068/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-text/0a106251ba262da9/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/release/libexact_layout_columns.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/release/build/exact-layout-block/11b2c400a2ed043a/out/libexact_layout_block-11b2c400a2ed043a.rlib $CRATE/oracle/trace.rs -o $TMPDIR/trace",
+      "$TMPDIR/trace",
+      "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-block/11b2c400a2ed043a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/863b5c29a6b61068/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-text/0a106251ba262da9/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/release/libexact_layout_columns.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/release/build/exact-layout-block/11b2c400a2ed043a/out/libexact_layout_block-11b2c400a2ed043a.rlib $TMPDIR/stock/lib.rs -o $TMPDIR/gap_oracle",
+      "$TMPDIR/gap_oracle $TMPDIR/gaps.bin",
+      "$LASER test gaps.lsrk --json",
+      "cargo build --offline --locked -p exact-layout-columns --message-format=json",
+      "rustc --test --edition=2024 -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-block/9bfd25061dcc2060/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text-tables/e73b96dbc70c38d6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text/31be929679b0c0ca/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/debug/libexact_layout_columns.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/debug/build/exact-layout-block/9bfd25061dcc2060/out/libexact_layout_block-9bfd25061dcc2060.rlib $TMPDIR/observe_dispatch.rs -o $TMPDIR/observe",
+      "$TMPDIR/observe --include-ignored --test-threads=1",
+      "rustc --test --edition=2024 -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-block/9bfd25061dcc2060/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text-tables/e73b96dbc70c38d6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text/31be929679b0c0ca/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/debug/libexact_layout_columns.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/debug/build/exact-layout-block/9bfd25061dcc2060/out/libexact_layout_block-9bfd25061dcc2060.rlib $TMPDIR/observe_hostile.rs -o $TMPDIR/observe",
+      "$TMPDIR/observe --include-ignored --test-threads=1",
+      "rustc --test --edition=2024 -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-block/9bfd25061dcc2060/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text-tables/e73b96dbc70c38d6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text/31be929679b0c0ca/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/debug/libexact_layout_columns.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/debug/build/exact-layout-block/9bfd25061dcc2060/out/libexact_layout_block-9bfd25061dcc2060.rlib $TMPDIR/observe_intrinsic.rs -o $TMPDIR/observe",
+      "$TMPDIR/observe --include-ignored --test-threads=1",
+      "$LASER test test.lsrk --json",
+      "$LASER test refusals.lsrk --json",
+      "$LASER test wrong_reason.lsrk --json",
+      "$LASER test fault_admission.lsrk --json",
+      "$LASER test fault_gap.lsrk --json",
+      "$LASER test fault_tracks.lsrk --json",
+      "$LASER test fault_intrinsic.lsrk --json",
+      "$LASER test fault_balance.lsrk --json",
+      "$LASER test fault_reach.lsrk --json",
+      "$LASER test fault_edge.lsrk --json",
+      "$LASER test fault_leading.lsrk --json",
+      "$LASER test fault_codec.lsrk --json",
+      "$LASER test fault_crossing.lsrk --json",
+      "$LASER test fault_retention.lsrk --json",
+      "$LASER test fault_position.lsrk --json",
+      "$LASER test fault_static.lsrk --json",
+      "$LASER test fault_scope.lsrk --json",
+      "$LASER test fault_credit.lsrk --json",
+      "$LASER test fault_publication.lsrk --json",
+      "$LASER test fault_identical.lsrk --json",
+      "$LASER test fault_stack.lsrk --json",
+      "$LASER test fault_spanner.lsrk --json",
+      "$LASER test fault_line.lsrk --json",
+      "$LASER test fault_startup.lsrk --json",
+      "cargo build --offline --locked -p exact-layout-columns --message-format=json",
+      "rustc --test --edition=2024 -Ldependency=$TMPDIR/bridge-target/debug -Ldependency=$TMPDIR/bridge-target/debug/build/exact-layout-block/9bfd25061dcc2060/out -Ldependency=$TMPDIR/bridge-target/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$TMPDIR/bridge-target/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$TMPDIR/bridge-target/debug/build/exact-text-tables/e73b96dbc70c38d6/out -Ldependency=$TMPDIR/bridge-target/debug/build/exact-text/31be929679b0c0ca/out -Ldependency=$TMPDIR/bridge-target/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$TMPDIR/bridge-target/debug/build/hashbrown/974eee989710ed38/out --extern exact_layout=$TMPDIR/bridge-target/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern exact_layout_columns=$TMPDIR/bridge-target/debug/libexact_layout_columns.rlib --extern exact_layout_block=$TMPDIR/bridge-target/debug/build/exact-layout-block/9bfd25061dcc2060/out/libexact_layout_block-9bfd25061dcc2060.rlib $TMPDIR/observe_dispatch.rs -o $TMPDIR/observe",
+      "$TMPDIR/observe --include-ignored --test-threads=1",
+      "rustc --test --edition=2024 -Ldependency=$TMPDIR/bridge-target/debug -Ldependency=$TMPDIR/bridge-target/debug/build/exact-layout-block/9bfd25061dcc2060/out -Ldependency=$TMPDIR/bridge-target/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$TMPDIR/bridge-target/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$TMPDIR/bridge-target/debug/build/exact-text-tables/e73b96dbc70c38d6/out -Ldependency=$TMPDIR/bridge-target/debug/build/exact-text/31be929679b0c0ca/out -Ldependency=$TMPDIR/bridge-target/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$TMPDIR/bridge-target/debug/build/hashbrown/974eee989710ed38/out --extern exact_layout=$TMPDIR/bridge-target/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern exact_layout_columns=$TMPDIR/bridge-target/debug/libexact_layout_columns.rlib --extern exact_layout_block=$TMPDIR/bridge-target/debug/build/exact-layout-block/9bfd25061dcc2060/out/libexact_layout_block-9bfd25061dcc2060.rlib $TMPDIR/observe_hostile.rs -o $TMPDIR/observe",
+      "$TMPDIR/observe --include-ignored --test-threads=1",
+      "rustc --test --edition=2024 -Ldependency=$TMPDIR/bridge-target/debug -Ldependency=$TMPDIR/bridge-target/debug/build/exact-layout-block/9bfd25061dcc2060/out -Ldependency=$TMPDIR/bridge-target/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$TMPDIR/bridge-target/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$TMPDIR/bridge-target/debug/build/exact-text-tables/e73b96dbc70c38d6/out -Ldependency=$TMPDIR/bridge-target/debug/build/exact-text/31be929679b0c0ca/out -Ldependency=$TMPDIR/bridge-target/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$TMPDIR/bridge-target/debug/build/hashbrown/974eee989710ed38/out --extern exact_layout=$TMPDIR/bridge-target/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern exact_layout_columns=$TMPDIR/bridge-target/debug/libexact_layout_columns.rlib --extern exact_layout_block=$TMPDIR/bridge-target/debug/build/exact-layout-block/9bfd25061dcc2060/out/libexact_layout_block-9bfd25061dcc2060.rlib $TMPDIR/observe_intrinsic.rs -o $TMPDIR/observe",
+      "$TMPDIR/observe --include-ignored --test-threads=1"
+    ],
+    "visits": 206,
+    "gap_groups": 111,
+    "gap_sums": 339480,
+    "stock": {
+      "cases": 28,
+      "frames": 10190,
+      "steps": 181998,
+      "sha256": "4260ad91e98582986e6a41cbe360c802c3d409852e7cb998f594d831b314aa7a"
+    },
+    "bounded_frames": 79,
+    "layout_refusals": {
+      "tested": 55,
+      "rejected": 55,
+      "edited_sites": 65
+    },
+    "all_three_builds": 248,
+    "passed": 82,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "mutation_failures": {
+      "admission": 1,
+      "gap": 68,
+      "tracks": 58,
+      "intrinsic": 5,
+      "balance": 1,
+      "reach": 57,
+      "edge": 25,
+      "leading": 3,
+      "codec": 54,
+      "crossing": 1,
+      "retention": 5,
+      "position": 7,
+      "static": 1,
+      "scope": 1,
+      "credit": 68,
+      "publication": 58,
+      "identical": 5,
+      "stack": 3,
+      "spanner": 1,
+      "line": 1,
+      "startup": 1
+    },
+    "native_owner": {
+      "cases": 28,
+      "frames": 10190,
+      "steps": 181998,
+      "sha256": "4260ad91e98582986e6a41cbe360c802c3d409852e7cb998f594d831b314aa7a"
+    }
+  },
+  "rung3": {
+    "overlay_target": "$TMPDIR/bridge-target",
+    "commands": [
+      "cargo test --offline --locked -p exact-layout-columns --no-fail-fast -- --test-threads=2 --include-ignored",
+      "cargo test --offline --locked -p exact-layout-block --no-fail-fast -- --test-threads=2",
+      "cargo test --offline --locked -p exact-layout-block --test end_to_end_reuse_and_receipts -- --ignored --test-threads=1",
+      "cargo test --offline --locked -p exact-layout-block --test end_to_end_reuse_and_receipts -- --ignored --test-threads=1"
+    ],
+    "exact-layout-columns": {
+      "passed": 22,
+      "ignored": 0,
+      "binaries": 5
+    },
+    "exact-layout-block": {
+      "passed": 181,
+      "ignored": 4,
+      "binaries": 25
+    }
+  },
+  "supplemental_block_hourly": {
+    "stock": {
+      "passed": 1,
+      "failed": 1,
+      "failed_test": "insertion_reuse_without_origin_and_incremental_equals_fresh",
+      "assertion": "assertion `left == right` failed: uncached seed 1",
+      "sha256": "4121542e8dab0508798167f59506e67a5fbb40bfbc077250fd1034f3a7b91e3c"
+    },
+    "adapter": {
+      "passed": 1,
+      "failed": 1,
+      "failed_test": "insertion_reuse_without_origin_and_incremental_equals_fresh",
+      "assertion": "assertion `left == right` failed: uncached seed 1",
+      "sha256": "4121542e8dab0508798167f59506e67a5fbb40bfbc077250fd1034f3a7b91e3c"
+    },
+    "same_output": true
+  }
+}

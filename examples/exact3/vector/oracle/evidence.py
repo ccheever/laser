@@ -26,12 +26,21 @@ for line in (src/'oracle/mutations.tsv').read_text().splitlines():
  refused.append(name)
  print(name,'refused',flush=True)
 evidence={'crate':crate,'exact3_pin':'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
- 'compiler_pin':(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip(),
+ 'compiler_pin':os.environ['PIN'],
  'host':platform.platform(),'command':'bash check.sh',
  'rungs':{
  '1':{'commands':['laser verify --lean --target={native64,wasm32}','laser build --release --lean --target={native64,wasm32}'],'sites':sites},
- '2':{'commands':['cargo build --offline --locked --release -p exact-'+crate,'rustc oracle/vectors.rs and run harvest','laser test --target=native64','node (Wasm test exports)','rustc oracle/check.rs and run check','laser test mutant.lsrk --target=native64'],
+ '2':{'commands':['cargo build --offline --locked --release -p exact-'+crate,'rustc oracle/vectors.rs and run harvest','cargo test --locked --offline --release -p exact-vector --test lowering --no-run','rustc oracle/plans.rs and run plans','rustc oracle/boundaries.rs and run boundaries (cargo metadata --offline)','laser test --target=native64','node (Wasm test exports)','rustc oracle/check.rs and run check','laser test mutant.lsrk --target=native64'],
  'vectors':counts,'vectors_sha256':hashlib.sha256(ref).hexdigest(),'three_arm_tests':n,'wasm_tests':int((work/'wasm.log').read_text().split()[0]),'native_differential':(work/'diff.log').read_text().splitlines(),'mutations_refused':refused},
  '3':{'commands':[],'tests':0,'status':'not claimed'}}}
 assert evidence['rungs']['2']['wasm_tests']==n
+if os.environ.get('KPORT'): assert (Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()==evidence['compiler_pin'], "compiler changed during check"
+integration={'commands':[],'passed':{},'ignored':{},'bypassed':['record.rs (wire, geometry, dash budget)', 'lib.rs (catalogue after lowering)','lower.rs (view box, aspect, length, dashes, path data, templates, shapes, transforms)']}
+for package in ['exact-'+crate,os.environ['DEPENDENT']]:
+ log=(work/(package+'.integration')).read_text()
+ integration['commands'].append('cargo test --offline --locked -p '+package+' (oracle/adapter/run.sh)')
+ for state in ['passed','ignored']:
+  integration[state][package]=sum(map(int,re.findall(r'test result: ok\..*?([0-9]+) '+state,log)))
+ assert integration['passed'][package]>0 and 'test result: FAILED' not in log
+evidence['rungs']['3']=integration
 (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

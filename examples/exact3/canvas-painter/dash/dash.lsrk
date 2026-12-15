@@ -1,0 +1,147 @@
+fn dash_rem(x,y: f32) -> f32:
+	return f64_to_f32(f64_fmod(f32_to_f64(x),f32_to_f64(y)))
+
+fn dash_phase(gaps: Arena[u32],period: f32,offset: f64,edit m: DashMeter) -> DashPhase:
+	facets no_gc, fuel
+	var x=dash_single(offset)
+	if x<gp_zero:
+		x= -x
+		if x>period: x=dash_rem(x:,y: period)
+		x=period-x
+		if x==period: x=gp_zero
+	else:
+		if x>=period: x=dash_rem(x:,y: period)
+	let start=x
+	var pos: u32=0
+	while pos<gaps.len:
+		if not dash_next(edit m:,edit pos:,end: gaps.len,around: false): break
+		let gap=dash_gap(gaps:,pos:)
+		if x>gap or (x==gap and gap!=gp_zero):
+			x-=gap
+		else:
+			return DashPhase(index: pos-1,left: gap-x,offset: start)
+	// Rounding can put the reduced offset beyond every interval.
+	pos=0
+	var left=gp_zero
+	if m.error==0 and dash_next(edit m:,edit pos:,end: gaps.len,around: false):
+		left=dash_gap(gaps:,pos:)
+	return DashPhase(index: 0,left:,offset: start)
+
+fn dash_seam(gaps: Arena[u32],period,length: f32,start: DashPhase,edit m: DashMeter) -> bool:
+	facets no_gc, fuel
+	if start.index%2!=0: return false
+	var end=dash_rem(x: length+start.offset,y: period)
+	var pos: u32=0
+	while pos<gaps.len:
+		if not dash_next(edit m:,edit pos:,end: gaps.len,around: false): return false
+		let gap=dash_gap(gaps:,pos:)
+		if not (end>gap): return (pos%2==1)==(end>gp_zero)
+		end-=gap
+	return gaps.len%2!=0
+
+// cp_dashed accepts open runs (flag 0) and dot groups (flag 2).
+// Emitting each dot immediately preserves both independent orders.
+fn dash_keep(edit pts: Arena[gp_P],frame: DashFrame,edit result: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	if pts.len==0: return true
+	if pts.len==1 and not frame.caps:
+		pts.pop()
+		return true
+	if pts.len>1:
+		if not dash_tidy(edit pts:,t: frame.t): return false
+	var flag: u64=0
+	if pts.len==1: flag=2
+	if not result.push(as_u64(pts.len)): return false
+	if not result.push(flag): return false
+	for i in 0..<pts.len:
+		let p=pts.at(i)
+		if not result.push(cp_pair(p)): return false
+	while pts.len>0:
+		pts.pop()
+	return true
+
+fn dash_contour(gaps: Arena[u32],period: f32,pieces: Arena[DashPiece],chords: Arena[DashChord],c: DashMeasured,closed: bool,start: DashPhase,frame: DashFrame,edit m: DashMeter,edit result: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	let length=f32_to_f64(c.length)
+	let periods=m.remaining/gaps.len+2
+	if length/f32_to_f64(period)>u32_to_f64(periods):
+		m.error=DASH_TRANSITIONS
+		return false
+	var w=dash_walk(c)
+	var held: Arena[gp_P]=arena_new(0)
+	var pts: Arena[gp_P]=arena_new(0)
+	var pos=start.index+1
+	if closed and pos%2==1:
+		if not dash_segment(pieces:,chords:,c:,edit w:,from: gp_zero,to: start.left,frame:,edit pts: held,edit m:): return false
+	var behind=closed
+	var distance: f64=0.0
+	var interval=f32_to_f64(start.left)
+	var last=false
+	while distance<length:
+		if not dash_transition(edit m:): return false
+		if last:
+			if not dash_keep(edit pts:,frame:,edit result:): return false
+		last=pos%2==1 and not behind
+		if last:
+			if not dash_segment(pieces:,chords:,c:,edit w:,from: f64_to_f32(distance),to: f64_to_f32(distance+interval),frame:,edit pts:,edit m:): return false
+		distance+=interval
+		behind=false
+		if not dash_next(edit m:,edit pos:,end: gaps.len,around: true): return false
+		interval=f32_to_f64(dash_gap(gaps:,pos:))
+	if last:
+		for i in 1..<held.len:
+			if not pts.push(held.at(i)): return false
+		return dash_keep(edit pts:,frame:,edit result:)
+	return dash_keep(edit pts: held,frame:,edit result:)
+
+fn dash_cuts(gaps: Arena[u32],period: f32,edit pieces: Arena[DashPiece],edit chords: Arena[DashChord],paths: Arena[DashMeasured],rectangle: bool,offset: f64,frame: DashFrame,edit m: DashMeter,edit result: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	let start=dash_phase(gaps:,period:,offset:,edit m:)
+	if m.error!=0: return false
+	var pos: u32=0
+	while pos<paths.len:
+		if not dash_next(edit m:,edit pos:,end: paths.len,around: false): return false
+		let c=dash_path(paths:,pos:)
+		let sides=rectangle and paths.len==1 and c.closed
+		if not dash_contour(gaps:,period:,pieces:,chords:,c:,closed: c.closed and not sides,start:,frame:,edit m:,edit result:): return false
+		if sides and dash_seam(gaps:,period:,length: c.length,start:,edit m:):
+			var corner=dash_empty(first: pieces.len,start: chords.len)
+			if not dash_corner(edit pieces:,edit chords:,path: c,edit c: corner,edit m:): return false
+			if corner.past>corner.first:
+				if not dash_contour(gaps:,period:,pieces:,chords:,c: corner,closed: false,start:,frame:,edit m:,edit result:): return false
+		if m.error!=0: return false
+	return true
+
+fn dash_cut(gaps: Arena[u32],total: u32,q: Slice[u64],edit trace: Slice[u64],edit result: Arena[u64]) -> u32:
+	facets no_gc, fuel
+	if q.len<14 or trace.len!=4: return 3
+	if q[13]>as_u64((q.len-14)/4): return 3
+	if gaps.len==0 or not dash_active(f32_from_bits(total)): return 3
+	let t=cp_transform(cp_matrix(h: q,i: 7))
+	let shift=gp_D(x: cp_d(h: q,i: 2),y: cp_d(h: q,i: 3))
+	let frame=DashFrame(t:,shift:,caps: q[5]!=0)
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var paths: Arena[DashMeasured]=arena_new(0)
+	var m=dash_meter(q[1])
+	let measured=dash_measure(q:,t:,edit pieces:,edit chords:,edit paths:,edit m:)
+	var ok=false
+	if measured:
+		ok=dash_cuts(gaps:,period: f32_from_bits(total),edit pieces:,edit chords:,paths:,rectangle: q[4]!=0,offset: cp_d(h: q,i: 6),frame:,edit m:,edit result:)
+	trace[0]=m.left
+	trace[1]=m.work
+	trace[2]=m.visits
+	trace[3]=as_u64(DASH_LIMIT-m.remaining)
+	if ok: return 0
+	if m.error==DASH_TRANSITIONS: return DASH_TRANSITIONS
+	return DASH_EXHAUSTED
+
+// A short output loan leaves the entire publication pending.
+fn dash_publish(words: Arena[u64],credit: u64,edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len<2 or words.len>dst.len-2: return false
+	dst[0]=0
+	dst[1]=credit
+	for i in 0..<words.len:
+		dst[i+2]=words.at(i)
+	return true

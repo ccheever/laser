@@ -9,6 +9,9 @@ fn loan(src: &[u8], decode: bool) -> (gc::GcBlockResult, Vec<u8>) {
 }
 
 pub(crate) fn compress(src: &[u8]) -> Option<Vec<u8>> {
+    if !gc::gc_lz_candidate(src.len() as u64).unwrap() {
+        return None;
+    }
     match loan(src, false) {
         (r, dst) if r.status == 0 => Some(dst),
         (r, _) if r.status == 1 => None,

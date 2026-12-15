@@ -1,60 +1,77 @@
 #!/bin/bash
-source "${LANE_ROOT:-/home/ccheever/k-port/lanes/game-core-lead}/lane-env.sh"
 set -euo pipefail
-export TMPDIR="$LANE_ROOT/scratch" PATH="$HOME/.bun-1.4.5/bin:$PATH"
-g="$LANE_ROOT/laser/examples/exact3/game/core"
-out=$(mktemp -d "$TMPDIR/core.XXXXXXXX")
-echo "Results in $out"
-cd "$g"
-cat "$KPORT/compiler-pin" > "$out/compiler-pin"
-cat "$KPORT/exact3-pin" > "$out/exact3-pin"
-mapfile -t parts < base/join
-cat "${parts[@]}" oracle/base/growth.lsrk > "$out/gc.lsrk"
-
-build_native() {
-    cd "$out"
-    "$LASER" build gc.lsrk --lean --release --target=native64 \
-        --emit-abi abi --static-lib libgc.a > build.log
-    head -3 build.log
-    cd "$LANE_ROOT/rust/game"
-    mapfile -t libs < "$out/libs"
-    GC_ABI="$out/abi/gc.rs" rustc --edition 2021 -O -C overflow-checks=yes \
-        -C codegen-units=1 --cfg with_k \
-        --extern exact_game_core="$CARGO_TARGET_DIR/release/libexact_game_core.rlib" \
-        "${libs[@]}" -Lnative="$out" -lstatic=gc "$g/oracle/base/reference.rs" -o "$out/oracle"
-    cd "$out"
-}
-
+export GC_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+: "${LASER:?set LASER}" "${LASER_LEAN_CHECK:?set LASER_LEAN_CHECK}"
+: "${CARGO_TARGET_DIR:?set CARGO_TARGET_DIR}" "${LASER_CACHE_DIR:?set LASER_CACHE_DIR}"
+export LASER="$(command -v "$LASER")" LASER_LEAN_CHECK="$(command -v "$LASER_LEAN_CHECK")"
+mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
+export CARGO_TARGET_DIR="$(realpath "$CARGO_TARGET_DIR")" LASER_CACHE_DIR="$(realpath "$LASER_CACHE_DIR")"
+export PYTHONDONTWRITEBYTECODE=1
 case ${1:-check} in
-    bench)
-        bash "$g/oracle/base/record.sh" "$out" bench
-        build_native
-        python3 "$g/oracle/base/measure.py" roll
-        cat roll.csv
-        exit 0 ;;
-    check) ;;
-    *) echo "usage: ./check.sh [bench]" >&2; exit 2 ;;
+    check|bench)
+        : "${RUST_TREE:?point RUST_TREE at the Exact3 checkout}"
+        export RUST_TREE="$(realpath "$RUST_TREE")"
+        test -f "$RUST_TREE/game/core/Cargo.toml" ;;
+    build) ;;
+    *) echo "usage: ./check.sh [build|bench]" >&2; exit 2 ;;
 esac
+out=$(mktemp -d "$CARGO_TARGET_DIR/core.XXXXXXXX")
+export TMPDIR="$out"
+echo "Results in $out"
+if [[ ${1:-check} == bench ]]; then
+    exec bash "$GC_ROOT/oracle/base/check.sh" "$out" bench
+fi
 
-bash oracle/base/harvest.sh "$out"
-bash oracle/base/record.sh "$out"
-cat "$out/gc.lsrk" base/{roll_at,shared_tests,chance_tests,section_tests}.lsrk \
-    oracle/base/blocks.lsrk > "$out/tests.lsrk"
+pin() {
+    if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
+        cat "$KPORT/compiler-pin"
+    elif [[ -n ${COMPILER_PIN:-} ]]; then
+        printf '%s\n' "$COMPILER_PIN"
+    else
+        printf 'binary-sha256-%s\n' "$(sha256sum "$LASER" | cut -d' ' -f1)"
+    fi
+}
 cd "$out"
-python3 "$g/oracle/base/replay.py" | tee replay.log
-python3 "$g/oracle/base/small.py"
-"$LASER" test tests.lsrk --target=native64 | tee tests.log
-python3 "$g/oracle/base/mutate.py" | tee mutations.log
-for target in native64 wasm32; do
-    "$LASER" verify gc.lsrk --lean --target="$target" --json > "$target.json"
-done
-"$LASER" verify tests.lsrk --lean --target=native64 --json > tests.json
-build_native
-./oracle > native.txt
-cmp reference.txt native.txt
-bash "$g/oracle/adapter/test.sh" "$out"
-"$LASER" build gc.lsrk --lean --release --target=wasm32 -o gc.wasm
-node "$g/oracle/base/wasm.mjs" | tee wasm.log
-cmp compiler-pin "$KPORT/compiler-pin"
-cmp exact3-pin "$KPORT/exact3-pin"
-python3 "$g/oracle/base/evidence.py"
+pin > compiler-pin
+if [[ -n ${KPORT:-} && -f $KPORT/exact3-pin ]]; then
+    cat "$KPORT/exact3-pin" > exact3-pin
+else
+    printf '%s\n' "${EXACT3_PIN:-fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f}" > exact3-pin
+fi
+# An unsuccessful join must not hide independent failures in the groups.
+failed=()
+if ! bash "$GC_ROOT/oracle/build.sh" "$out"; then
+    echo "Production build failed. See $out for diagnostics." >&2
+    failed+=(joined)
+fi
+if [[ ${1:-check} == build ]]; then
+    (( ${#failed[@]} == 0 )) || exit 1
+    cmp compiler-pin <(pin)
+    exit 0
+fi
+[[ -f checks ]] || exit 1
+while IFS= read -r group; do
+    echo "Checking $group"
+    if (cd "$GC_ROOT/$group" && bash check.sh) > "$group-check.log" 2>&1; then
+        tail -10 "$group-check.log"
+        echo "Passed $group"
+    else
+        tail -24 "$group-check.log" >&2
+        echo "Failed $group. See $out/$group-check.log" >&2
+        failed+=("$group")
+    fi
+done < checks
+if [[ ${failed[0]:-} != joined ]]; then
+    if ! bash "$GC_ROOT/oracle/base/check.sh" "$out" check; then
+        failed+=(base)
+    fi
+fi
+if (( ${#failed[@]} )); then
+    echo "Checks failed: ${failed[*]}" >&2
+    exit 1
+fi
+cmp compiler-pin <(pin)
+if [[ -n ${KPORT:-} && -f $KPORT/exact3-pin ]]; then
+    cmp exact3-pin "$KPORT/exact3-pin"
+fi
+python3 "$GC_ROOT/oracle/base/evidence.py"

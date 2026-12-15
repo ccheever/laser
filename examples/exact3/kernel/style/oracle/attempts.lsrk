@@ -1,0 +1,64 @@
+@export_abi
+pub fn test_ks_attempts() -> bool:
+	facets no_gc, fuel
+	let data=KS_ATTEMPTS
+	var p: u32=0
+	var attempts: FixedArray[u8,64]=fixed_new()
+	var printed: FixedArray[u8,256]=fixed_new()
+	while p<data.len:
+		let n=data.read_u32_le(p)
+		let m=data.read_u32_le(p+4)
+		let tail=data.tail(p+8)
+		let text=tail.take(n)
+		let got=ks_position_try_fallbacks_parse(text:, edit dst: attempts.as_mut_slice())
+		p=p+8+n
+		if m==0:
+			if got!= -1: return false
+		else:
+			if got<0: return false
+			let all=attempts.as_slice()
+			let items=all.take(as_u32(got))
+			let written=ks_position_try_fallbacks_css(items:, edit dst: printed.as_mut_slice())
+			if written!=as_i64(m): return false
+			for i in 0..<m:
+				if printed[i]!=data[p+i]: return false
+			p+=m
+	return p!=0
+
+@export_abi
+pub fn test_ks_attempts_storage() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u8,2]=fixed_new()
+	var large: FixedArray[u8,32]=fixed_new()
+	let s=b"flip-inline,flip-block"
+	if ks_position_try_fallbacks_parse(text: s, edit dst: small.as_mut_slice().take_mut(1))!= -4: return false
+	if ks_position_try_fallbacks_parse(text: s, edit dst: small.as_mut_slice())!=2: return false
+	let items=small.as_slice()
+	if items[0]!=2 or items[1]!=1: return false
+	if ks_position_try_fallbacks_css(items:, edit dst: large.as_mut_slice().take_mut(22))!= -25: return false
+	if ks_position_try_fallbacks_css(items:, edit dst: large.as_mut_slice().take_mut(23))!=23: return false
+	if large[22]!=107: return false
+	if ks_position_try_fallbacks_css(items: b"\x05", edit dst: large.as_mut_slice())!= -1: return false
+	if ks_position_try_fallbacks_css(items: b"\x00", edit dst: large.as_mut_slice())!= -1: return false
+	return ks_position_try_fallbacks_parse(text: b"none\xff", edit dst: large.as_mut_slice())== -1
+
+@export_abi
+pub fn test_ks_attempt_bytes() -> bool:
+	facets no_gc, fuel
+	// One of three single flips, six ordered pairs or six permutations.
+	let encodings=b"\x01\x02\x03\x06\x07\x09\x0b\x0d\x0e\x1b\x1e\x27\x2d\x36\x39"
+	var item: FixedArray[u8,1]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	for i in 0..<256:
+		item[0]=as_u8(i)
+		var valid=false
+		for j in 0..<encodings.len:
+			if item[0]==encodings[j]: valid=true
+		let css=ks_position_try_fallbacks_css(items: item.as_slice(), edit dst: buf.as_mut_slice())
+		let flat=ks_position_try_fallbacks_debug(items: item.as_slice(), pretty: false, edit dst: buf.as_mut_slice())
+		let pretty=ks_position_try_fallbacks_debug(items: item.as_slice(), pretty: true, edit dst: buf.as_mut_slice())
+		if valid:
+			if css<=0 or flat<=0 or pretty<=0: return false
+		else:
+			if css!= -1 or flat!= -1 or pretty!= -1: return false
+	return true

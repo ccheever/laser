@@ -1,6 +1,6 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Darwin 27.0.0 arm64",
   "rungs": {
     "1": {
@@ -12,20 +12,20 @@
       "modules": {
         "wire": {
           "native64": {
-            "approved": 319,
-            "residual": 57
+            "approved": 373,
+            "residual": 84
           },
           "wasm32": {
-            "approved": 319,
-            "residual": 57
+            "approved": 373,
+            "residual": 84
           },
-          "tests": 15,
+          "tests": 17,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm_tests": 15
+          "wasm_tests": 17
         },
         "generator": {
           "native64": {
@@ -72,18 +72,18 @@
       "passed": 11,
       "ignored": 0,
       "suites": [
-        "     Running unittests src/lib.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/exact_data_actor_api-c84082a7ebfc8059)",
-        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "     Running tests/explorer.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/explorer-283a8463102b5212)",
-        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "     Running unittests src/lib.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/exact_engine_wire-0056ad124ac20836)",
-        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "     Running tests/actor_v2.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/actor_v2-9951db3b3ea3a668)",
-        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
-        "   Doc-tests exact_data_actor_api",
-        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "   Doc-tests exact_engine_wire",
-        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+        "Running unittests src/lib.rs ($LANE_ROOT/scratch/target/release/deps/exact_data_actor_api-c84082a7ebfc8059)",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Running tests/explorer.rs ($LANE_ROOT/scratch/target/release/deps/explorer-283a8463102b5212)",
+        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Running unittests src/lib.rs ($LANE_ROOT/scratch/target/release/deps/exact_engine_wire-0056ad124ac20836)",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Running tests/actor_v2.rs ($LANE_ROOT/scratch/target/release/deps/actor_v2-9951db3b3ea3a668)",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Doc-tests exact_data_actor_api",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Doc-tests exact_engine_wire",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"
       ]
     }
   }

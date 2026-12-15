@@ -1,9 +1,9 @@
 {
   "crate": "exact-layout-shapes",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
-  "library_sha256": "aa21f4ad60cc5a78c9349357c9a16bfe3a364b2be55a32a185d652efb88b849e",
+  "library_sha256": "2cb686359f48e190d4a0e62553cf751f8e5488b903323d09cefa50e2e70cf81f",
   "unit_snapshot": "daff9eff81aeaf8ef3e2a581964187be2f3c0634",
   "command": "./check.sh",
   "rungs": {
@@ -20,32 +20,34 @@
       "lean": {
         "native64": {
           "library": {
-            "approved": 363,
-            "residual": 71,
-            "total": 434
+            "approved": 377,
+            "residual": 81,
+            "total": 458
           },
           "shapes": {
-            "approved": 593,
-            "residual": 80,
-            "total": 673
+            "approved": 493,
+            "residual": 82,
+            "total": 575
           }
         },
         "wasm32": {
           "library": {
-            "approved": 363,
-            "residual": 71,
-            "total": 434
+            "approved": 377,
+            "residual": 81,
+            "total": 458
           },
           "shapes": {
-            "approved": 593,
-            "residual": 80,
-            "total": 673
+            "approved": 493,
+            "residual": 82,
+            "total": 575
           }
         }
       }
     },
     "2": {
       "commands": [
+        "python3 oracle/hypot_check.py",
+        "$TMPDIR/release/compare pyth",
         "python3 oracle/reference.py",
         "bash oracle/harvest.sh",
         "python3 oracle/vectors.py",
@@ -73,7 +75,7 @@
         "alpha_mask_uses_strict_threshold_runs_and_origin": 6,
         "overlapping_shapes_clip_and_union_with_wrap_flow": 6
       },
-      "vector_sha256": "31edf9144e7e5ea4818a33e8b674a980ba3a55f422f0e9ac83d793d702ea1eed",
+      "vector_sha256": "c4d752e8d84945366d67f41a91dd917dde4c9421fff726c31daab292138d0bfb",
       "laser_test_runs": 12,
       "arms": [
         "native-o3",
@@ -81,11 +83,42 @@
         "pilot"
       ],
       "vector_batches": 348,
-      "bands_per_arm": 44457,
-      "edges_per_arm": 88914,
-      "standalone_tests": 9,
-      "mutations_rejected": 41,
+      "bands_per_arm": 44467,
+      "edges_per_arm": 88934,
+      "standalone_tests": 7,
+      "mutations_rejected": 74,
       "mutations": [
+        "B1 touching clip",
+        "B2 inset band",
+        "S1 inset sides",
+        "F1 polygon parity",
+        "F2 band frame",
+        "F3 low threshold",
+        "F3 high threshold",
+        "edge frame",
+        "unknown kind",
+        "negative flow",
+        "point offset",
+        "mask offset",
+        "L1 tangent candidates",
+        "L2 chord fallback",
+        "C2 low saturation",
+        "W1 determinant overflow",
+        "E1 ellipse lattice",
+        "K1 mask row",
+        "P1 vertex collision",
+        "P1 crossing collision",
+        "T1 tie order",
+        "A1 arc tie",
+        "G1 mask stop",
+        "R1 span collision",
+        "N1 polygon reservation",
+        "polygon limit",
+        "hypot low limb",
+        "hypot midpoint tie",
+        "hypot subnormal",
+        "hypot overflow",
+        "hypot infinity over NaN",
         "margin",
         "circle radius",
         "integer rounding",
@@ -126,21 +159,34 @@
         "point validation",
         "byte validation",
         "refusal",
-        "limit"
+        "limit",
+        "D1 rounded smaller square",
+        "C1 square shift"
       ],
       "replay": {
         "release": {
-          "bands_per_target": 44457,
-          "edges_per_target": 88914,
-          "native_retries": 76268,
-          "wasm_tests": 9
+          "bands_per_target": 44467,
+          "edges_per_target": 88934,
+          "native_retries": 76286,
+          "wasm_tests": 7,
+          "wasm_retries": 76286
         },
         "forced": {
-          "bands_per_target": 44457,
-          "edges_per_target": 88914,
-          "native_retries": 76268,
-          "wasm_tests": 9
+          "bands_per_target": 44467,
+          "edges_per_target": 88934,
+          "native_retries": 76286,
+          "wasm_tests": 7,
+          "wasm_retries": 76286
         }
+      },
+      "hypot": {
+        "agree": 2627987,
+        "disagree": 372055,
+        "general": 100000
+      },
+      "additional_native_release": {
+        "bands": 3000000,
+        "edges": 6000000
       }
     },
     "3": {

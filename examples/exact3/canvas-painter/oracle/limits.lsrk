@@ -1,0 +1,61 @@
+// Rust Counting and Double protocol, with a caller-owned packet for cut counts.
+fn cp_limit(edit h: Slice[u64],s,expected: Slice[u8],counting: bool,edit packet: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var reply: FixedArray[u64,6]=fixed_new()
+	var lens: FixedArray[f64,2]=fixed_new()
+	var n=0
+	var status=cp_begin(edit h:)
+	if status==0:
+		while true:
+			status=cp_translate(edit h:,s:,reply: reply.as_slice().take(n))
+			n=0
+			if status==1001:
+				let at=as_u32(h[23])
+				let count=s.read_u32_le(at+4)
+				for j in 0..<count:
+					lens[j]=canvas_at(s:,at: at+8+8*j)
+				var kind=0
+				if counting: kind=2
+				let mode=cp_double_accept(kind:,lengths: lens.as_slice().take(count))
+				reply[0]=0
+				if mode==2: reply[0]=1
+				reply[1]=as_u64(mode)
+				n=2
+			else if status==1002:
+				if cp_double_cut(kind: 2,edit packet:)!=2: return false
+				reply[0]=0
+				reply[1]=h[as_u32(h[25])+1]
+				reply[2]=2
+				reply[3]=0
+				reply[4]=packet[1]
+				reply[5]=packet[2]
+				n=6
+			else if status!=1003: break
+	if status!=as_u32(expected[0]): return false
+	if status!=0:
+		let _=cp_abort(edit h:,retry: false)
+	else:
+		if h[11]!=as_u64(as_u32(expected[1])) or h[12]!=2097152: return false
+		var p=as_u32(h[22])
+		var commands=0
+		while p!=0:
+			commands+=1
+			p=as_u32(h[p])
+		if commands!=as_u32(expected[2]): return false
+	if counting and h[4]+as_u64(as_u32(expected[3]))!=4194304: return false
+	if h[55]!=as_u64(as_u32(expected[4])): return false
+	return cp_collect(edit h:)==0
+
+fn cp_sweep(s,retry,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,2048]=fixed_new()
+	var packet: FixedArray[u64,3]=fixed_new()
+	for i in 0..<49:
+		if cp_new(edit h: h.as_mut_slice(),w: 16,y: 16,unit_present: true)!=0: return false
+		if cp_add_image(edit h: h.as_mut_slice(),source: b"a",width: 1,height: 1,count: 1,handle: 0)!=0: return false
+		packet[0]=0
+		h[4]=4194304-as_u64(i)
+		if not cp_limit(edit h: h.as_mut_slice(),s:,expected: expected.tail(i*11),counting: true,edit packet: packet.as_mut_slice()): return false
+		if not cp_limit(edit h: h.as_mut_slice(),s: retry,expected: expected.tail(i*11+5),counting: true,edit packet: packet.as_mut_slice()): return false
+		if packet[0]!=as_u64(as_u32(expected[i*11+10])): return false
+	return true

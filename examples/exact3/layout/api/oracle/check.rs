@@ -1,5 +1,7 @@
-mod values;
+#[path="storage/scalars.rs"]
+mod scalars;
 mod style;
+mod values;
 // Test driver only. The unmodified exact-layout crate supplies every reference answer.
 use exact_layout::*;
 use std::cell::Cell;
@@ -88,8 +90,23 @@ fn measure(cases: &mut Cases, input: Words) {
     match HostBlock::measure(&source, axes) {
         Ok(b) => {
             let [x, y] = b.used(rect(&v[13..]), [unit(v[17]), unit(v[18])]);
-            let offer=b.offer().map(|a| match a { Available::Definite(x) => x.raw() as u32, _ => unreachable!() });
-            cases.check(input, &[source.0.get(), 0, x.raw() as u32, y.raw() as u32, 0, offer[0], 0, offer[1]]);
+            let offer = b.offer().map(|a| match a {
+                Available::Definite(x) => x.raw() as u32,
+                _ => unreachable!(),
+            });
+            cases.check(
+                input,
+                &[
+                    source.0.get(),
+                    0,
+                    x.raw() as u32,
+                    y.raw() as u32,
+                    0,
+                    offer[0],
+                    0,
+                    offer[1],
+                ],
+            );
         }
         Err(e) => cases.check(input, &[source.0.get(), 1 + e as u32]),
     }
@@ -151,11 +168,15 @@ fn main() {
     };
     let mut rng = Random(0x5eed_1186_aa55_aa55);
     #[cfg(observed)]
-    { style::generate(&mut cases); return; }
+    {
+        style::generate(&mut cases);
+        return;
+    }
     host_cases(&mut cases, &mut rng);
     values::harvested(&mut cases, std::env::args().nth(2).unwrap());
     values::generated(&mut cases, &mut rng);
     style::generate(&mut cases);
+    scalars::generate(&mut cases, std::path::Path::new(&std::env::args().nth(2).unwrap()).parent().unwrap());
     cases.file.flush().unwrap();
     println!("Rust produced {} vectors", cases.total);
 }

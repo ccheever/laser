@@ -1,0 +1,50 @@
+#[allow(unsafe_code)]
+pub(crate) mod k {
+    include!(env!("SW_BINDINGS"));
+
+    pub(crate) fn outcome(code: u32) -> Result<u8, exact_store_api::Refusal> {
+        use exact_store_api::Refusal::*;
+        match code {
+            0..=255 => Ok(code as u8),
+            65536..=131071 => Err(UnsupportedFormat {
+                version: code - 65536,
+            }),
+            131072 => Err(NotAByteStore),
+            _ => Err(CannotRecover(
+                [
+                    "incomplete file header",
+                    "file header checksum failed",
+                    "invalid native file header",
+                    "invalid native tear unit",
+                    "invalid partition selector",
+                    "run file header is cut short",
+                    "invalid native run file header",
+                    "run file is not the one the root names",
+                    "run file's header and root entry differ on its kind",
+                    "invalid manifest slot",
+                    "invalid slots file length",
+                    "no valid native root slot",
+                    "root does not identify the selected store",
+                    "two native heads have one generation",
+                    "a head names a root above every valid root slot: the root slot was damaged",
+                    "the root generation cannot advance",
+                    "the epoch cannot advance",
+                    "the last commit cannot advance",
+                    "the next file number cannot advance",
+                    "a native head names a missing durable head",
+                    "a native head class has unequal ends",
+                    "manifest generations are tied",
+                    "invalid first log unit",
+                    "complete log record does not follow its predecessor",
+                    "complete log record has invalid entries or continuation",
+                    "a surviving record proves that flushed log data is missing",
+                ][(code - 131073) as usize]
+                    .into(),
+            )),
+        }
+    }
+
+    pub(crate) fn join(lo: u64, hi: u64) -> u128 {
+        u128::from(lo) | (u128::from(hi) << 64)
+    }
+}

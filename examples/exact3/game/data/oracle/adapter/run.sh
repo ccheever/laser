@@ -1,11 +1,15 @@
 #!/bin/bash
 set -euo pipefail
-source /Users/ccheever/k-port/lanes/game-data/lane-env.sh
 test ! -e "$S/overlay"
-cp -cR "$LANE_ROOT/rust" "$S/overlay"
+python3 - <<'COPY'
+import os, shutil
+from pathlib import Path
+shutil.copytree(os.environ['RUST_TREE'], Path(os.environ['S'])/'overlay',symlinks=True,
+                ignore=shutil.ignore_patterns('.git','target','node_modules'))
+COPY
 python3 oracle/adapter/overlay.py
-diff -r "$LANE_ROOT/rust/game/data/tests" "$S/overlay/game/data/tests"
-diff -r "$LANE_ROOT/rust/game/input" "$S/overlay/game/input"
+diff -r "$RUST_TREE/game/data/tests" "$S/overlay/game/data/tests"
+diff -r "$RUST_TREE/game/input" "$S/overlay/game/input"
 cd "$S/overlay/game"
 llvm-ar rcsD "$S/libgd.a" "$S/gd.o"
 rustc --crate-type rlib --edition=2021 --crate-name gd_ffi -Copt-level=3 "$S/abi/gd.rs" \

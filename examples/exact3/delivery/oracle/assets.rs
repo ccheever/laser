@@ -1,0 +1,31 @@
+use super::{common::*, literal};
+use exact_delivery::{ActiveRelease,Error};
+use std::io::{Read,Seek,SeekFrom};
+
+pub fn replay() {
+    for name in ["", "/", "a//b", "p", "./q","ok/..","ok/.","../abc","a:b","a\\b","a\0b","a\u{85}", "a\u{7f}", "ok/猫"]{
+        let f=Fixture::new();
+        let m=f.manifest(&[(name,b"abc")]);
+        let result=f.open().stage_update(f.signed(1,&m).input(),SCHEMA);
+        assert!(matches!(result,Ok(_)|Err(Error::AssetPath(_))),"{result:?}");
+        println!("del_path({})=={}",literal(name.as_bytes()),result.is_ok());
+    }
+    let f=Fixture::new();
+    let mut store=f.open();
+    let id=f.install(&mut store,1,&[("plan",b"abcdef")]);
+    let g=store.open_generation(ActiveRelease::Staged(id)).unwrap();
+    use SeekFrom::*;
+    for (start,seek) in [(0,Start(0)),(1,Current(-2)),(2,Current(-1)),(2,End(-2)),(0,End(8)),
+                         (0,Start(u64::MAX)),(u64::MAX,Current(1)),(3,End(i64::MIN)),(6,Current(0))] {
+        let mut asset=g.open_asset("plan").unwrap();
+        asset.seek(Start(start)).unwrap();
+        let ok=asset.seek(seek).is_ok();
+        let mut buf=[0;3];
+        let count=asset.read(&mut buf).unwrap();
+        let end=asset.stream_position().unwrap();
+        let (mode,d,neg)=match seek {
+            Start(n)=>(0,n,false),Current(n)=>(1,n.unsigned_abs(),n<0),End(n)=>(2,n.unsigned_abs(),n<0)
+        };
+        println!("del_expect_cursor(start: {start},mode: {mode},distance: {d},negative: {neg},ok: {ok},end: {end},expected: {})",literal(&buf[..count]));
+    }
+}

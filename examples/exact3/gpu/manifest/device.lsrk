@@ -4,7 +4,7 @@ pub fn gm_binding_kind_compatible(layout, reflected: u32) -> bool:
 	facets no_gc
 	return layout<13 and (layout==reflected or (layout==2 and reflected==11))
 
-fn gm_entry(s: Slice[u8], edit r: GMReader) -> GMEntry:
+fn gm_entry(s: Slice[u8], edit r: GMReader) -> gd_ShaderEntryReflection:
 	facets no_gc, fuel
 	let name=gm_blob(s:, edit r:, text: true)
 	let stage=gm_tagged(s:, edit r:, max: 3, error: 7)
@@ -18,7 +18,7 @@ fn gm_entry(s: Slice[u8], edit r: GMReader) -> GMEntry:
 		if r.err!=0: break
 	let inputs=r.p
 	let _=gm_fixed_list(s:, edit r:, width: 4)
-	return GMEntry(name:, stage:, bindings:, inputs:, end: r.p)
+	return gd_ShaderEntryReflection(name:, stage:, bindings:, vertex_inputs: inputs)
 
 fn gm_reflection(s: Slice[u8], edit r: GMReader) -> u32:
 	facets no_gc, fuel
@@ -44,13 +44,13 @@ fn gm_layouts(s: Slice[u8], edit r: GMReader) -> u32:
 			if r.err!=0: break
 	return p
 
-fn gm_serves(s: Slice[u8], e: GMEntry, layouts: u32) -> bool:
+fn gm_serves(s: Slice[u8], e: gd_ShaderEntryReflection, layouts: u32) -> bool:
 	facets no_gc, fuel
 	if e.stage!=0: return true
-	let n=s.read_u32_le(e.inputs)
+	let n=s.read_u32_le(e.vertex_inputs)
 	let count=s.read_u32_le(layouts)
 	for i in 0..<n:
-		let location=s.read_u32_le(e.inputs+8+i*4)
+		let location=s.read_u32_le(e.vertex_inputs+8+i*4)
 		var q=layouts+8
 		var found=false
 		for j in 0..<count:

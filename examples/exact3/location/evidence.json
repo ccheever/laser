@@ -1,66 +1,346 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-  "rust_tests": [
+  "machine": "arm64",
+  "check_exit": 0,
+  "rust_commands": [
+    "rustc --version",
+    "cargo test --offline --locked --release -p exact-location",
+    "cargo test --offline --locked -p exact-location"
+  ],
+  "rust_release": [
     32,
     4,
     0
   ],
+  "rust_debug": [
+    35,
+    4,
+    0
+  ],
+  "vectors_sha256": "04270593ad457cd0c42391d83b45b817be7470208f4e015a17ce6f4039449d9a",
+  "workspace_probes_sha256": "3ee914d129b341ff41db02edf4f9e565a960ed4ae4a77e905cfa95255b51f5dc",
+  "joined_k_sha256": "7cf66452136d69939101259777c095f444266f1e7c96bc22b49a6bbbea6b78a1",
   "rungs": {
     "1": {
-      "command": "bash oracle/build.sh && laser build location.lsrk --target=wasm32 --release --lean",
+      "commands": [
+        "bash oracle/build.sh",
+        "laser verify location.lsrk --target=native64 --lean",
+        "laser build location.lsrk --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 --release --lean"
+      ],
       "native64": {
-        "approved": 2125,
-        "residual": 215
+        "approved": 2621,
+        "residual": 319
+      },
+      "verify": {
+        "approved": 2621,
+        "residual": 319
       },
       "wasm32": {
-        "approved": 2125,
-        "residual": 215
+        "approved": 2621,
+        "residual": 319
+      },
+      "forced": {
+        "approved": 2621,
+        "residual": 319
       }
     },
     "2": {
       "commands": [
         "bash oracle/harvest.sh",
-        "replay vectors.bin",
-        "python3 oracle/three.py sample",
+        "./replay vectors.bin all",
+        "laser build location.lsrk --target=native64 --release --lean --force-all-checks --emit-abi forced",
+        "clang -O0 -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all + forced-check vectors.bin",
+        "node oracle/wasm.js location.wasm vectors.bin",
         "laser test location.lsrk --target=native64",
-        "node oracle/wasm.js location.wasm",
-        "python3 oracle/mutate.py"
+        "python3 oracle/three.py focused",
+        "python3 oracle/three.py url",
+        "python3 oracle/mutate.py",
+        "bash oracle/link.sh probe && ./probe",
+        "./replay loans.bin",
+        "./forced-check loans.bin",
+        "node oracle/wasm.js location.wasm loans.bin"
       ],
+      "workspace_probes": {
+        "native": {
+          "replay": {
+            "matched": 4,
+            "failed": 0
+          },
+          "retries": [
+            1
+          ]
+        },
+        "forced": {
+          "replay": {
+            "matched": 4,
+            "failed": 0
+          },
+          "retries": [
+            1
+          ]
+        },
+        "wasm": {
+          "replay": {
+            "matched": 4,
+            "failed": 0
+          },
+          "retries": [
+            1
+          ]
+        }
+      },
       "native": {
-        "matched": 158484,
+        "matched": 162736,
         "failed": 0
       },
       "forced": {
-        "matched": 158484,
+        "matched": 162736,
         "failed": 0
       },
-      "three_arm_vectors": {
-        "passed": 57,
-        "total": 58
+      "wasm": {
+        "matched": 162736,
+        "failed": 0
       },
+      "by_operation": {
+        "0": 2220,
+        "1": 2190,
+        "2": 2190,
+        "3": 2076,
+        "4": 2074,
+        "5": 2190,
+        "6": 2062,
+        "7": 2062,
+        "8": 2598,
+        "9": 2086,
+        "10": 2075,
+        "11": 15,
+        "12": 9,
+        "13": 20377,
+        "14": 9,
+        "15": 1902,
+        "16": 2577,
+        "17": 1902,
+        "19": 1902,
+        "20": 1902,
+        "21": 1902,
+        "22": 1902,
+        "23": 82,
+        "25": 20215,
+        "26": 20002,
+        "27": 10,
+        "29": 2,
+        "31": 10,
+        "33": 10,
+        "34": 10,
+        "35": 10,
+        "36": 10,
+        "40": 18271,
+        "41": 18245,
+        "42": 18245,
+        "43": 1902,
+        "44": 1,
+        "45": 8,
+        "46": 10,
+        "47": 12,
+        "48": 12,
+        "49": 11,
+        "63": 1859,
+        "90": 1859,
+        "91": 1859,
+        "92": 1859
+      },
+      "wasm_tests": [
+        13
+      ],
       "existing_k_tests": {
         "passed": 13,
-        "total": 13
+        "total": 13,
+        "batches": 1
       },
-      "wasm": "13 Wasm tests passed\nvectors 158484 matched 0 failed",
-      "mutations_refused": 18,
-      "full_three_arm": false
+      "focused": {
+        "passed": 242,
+        "total": 242,
+        "batches": 2
+      },
+      "url": {
+        "passed": 2978,
+        "total": 2978,
+        "batches": 24,
+        "vectors": 23823,
+        "complete": true
+      },
+      "probes": [
+        "10000 policy conversions matched",
+        "1231 short loans and retries matched",
+        "4 invalid UTF-8 inputs refused",
+        "4 ordered callback requests and completions matched"
+      ],
+      "mutations_refused": [
+        "m01-scalar",
+        "m02-surrogate",
+        "m03-protocol-first",
+        "m04-bare-key",
+        "m05a-duplicate-target",
+        "m05b-capture",
+        "m15-overlap",
+        "m14-leading-slash",
+        "m12-empty-pages",
+        "m13-prefix",
+        "m08-nodes",
+        "m22-pipe",
+        "m23-quote",
+        "m24-star",
+        "m26-greater",
+        "m27-backtick",
+        "m06a-del",
+        "m06b-cr",
+        "m07-overflow",
+        "m09-dot-fold",
+        "m10-http-fold",
+        "m25-required-map",
+        "lossy",
+        "hash",
+        "policy-number",
+        "declaration-parent",
+        "reason",
+        "index",
+        "same-identity",
+        "patterns",
+        "policies",
+        "web",
+        "protocol",
+        "search",
+        "canonical",
+        "owners",
+        "identity",
+        "hex",
+        "fragment",
+        "scheme",
+        "query-plus",
+        "percent",
+        "segment",
+        "typed",
+        "placement",
+        "declarations",
+        "redirect",
+        "elv",
+        "restore",
+        "projection",
+        "back",
+        "nested",
+        "prefix",
+        "grouped"
+      ],
+      "focused_by_operation": {
+        "0": 1,
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "5": 1,
+        "8": 1,
+        "9": 1,
+        "10": 1,
+        "4": 1,
+        "7": 2,
+        "6": 2,
+        "12": 9,
+        "23": 82,
+        "44": 1,
+        "43": 1,
+        "15": 1,
+        "16": 3,
+        "17": 1,
+        "19": 1,
+        "21": 1,
+        "20": 1,
+        "22": 1,
+        "13": 10,
+        "14": 9,
+        "11": 15,
+        "26": 1,
+        "25": 1,
+        "31": 10,
+        "33": 10,
+        "34": 10,
+        "35": 10,
+        "36": 10,
+        "27": 10,
+        "29": 2,
+        "63": 1,
+        "40": 1,
+        "90": 1,
+        "41": 1,
+        "91": 1,
+        "42": 1,
+        "92": 1,
+        "46": 1,
+        "45": 8,
+        "49": 11,
+        "47": 1,
+        "48": 1
+      },
+      "operations_with_complete_pilot_replay": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        23,
+        27,
+        29,
+        31,
+        33,
+        34,
+        35,
+        36,
+        44,
+        45,
+        49
+      ],
+      "distinct_pilot_vectors": 24052,
+      "full_three_arm": false,
+      "limit": "Pilot has 5,000,000 fuel per test. Only the operation sets listed above have complete Pilot replay.",
+      "mutation_count": 54
     },
     "3": {
-      "commands": [],
-      "passed": false
+      "commands": [
+        "bash oracle/adapter/check.sh",
+        "cargo test --offline --locked --release -p exact-location -p exact-route",
+        "cargo test --offline --locked -p exact-location"
+      ],
+      "positive_suite_counts": [
+        32,
+        4,
+        14,
+        24,
+        2,
+        35,
+        4
+      ],
+      "scope": "Public runtime operations in a scratch copy. Rust representations, const policy conversion, derive glue, test generators and custom trait implementations remain Rust.",
+      "passed": true
     }
   },
   "coverage": {
     "location/src/codec.rs": 1,
     "location/src/declared.rs": 1,
-    "location/src/entity.rs": 1,
+    "location/src/entity.rs": 2,
     "location/src/lib.rs": 1,
     "location/src/model.rs": 1,
     "location/src/projection.rs": 1,
-    "location/src/redirect.rs": 1,
+    "location/src/redirect.rs": 3,
     "location/src/restore.rs": 1,
     "location/src/root_tests.rs": 1,
     "location/src/s1_tests.rs": 1,
@@ -68,14 +348,13 @@
     "location/src/trial/grouped.rs": 1,
     "location/src/trial/mod.rs": 1,
     "location/src/trial/nested.rs": 1,
-    "location/src/trial/owners.rs": 0,
+    "location/src/trial/owners.rs": 1,
     "location/src/trial/prefix.rs": 1,
     "location/src/trial/properties.rs": 1,
     "location/src/trial/regressions.rs": 1,
     "location/src/trial/seeded_tests.rs": 1,
     "location/src/trial/tie.rs": 1,
-    "location/src/url.rs": 1,
+    "location/src/url.rs": 3,
     "location/tests/declared.rs": 1
-  },
-  "vectors_sha256": "00d0df19fa97e480c98d3b1683f2fb7e7dbdc30e23bf58d5b8b89424d44c4123"
+  }
 }

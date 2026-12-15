@@ -1,0 +1,22 @@
+from "excerpt.lsrk" import cli_excerpt, cli_quoted
+
+fn cli_expected(got, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if got.len<expected.len: return false
+	for i in 0..<expected.len:
+		if got[i]!=expected[i]: return false
+	return true
+
+pub fn test_cli_requests() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 24]=fixed_new()
+	if cli_excerpt(has_file: true, line: 0, col: 1, end_col: 1, phase: 0, text: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if cli_excerpt(has_file: true, line: 1, col: 1, end_col: 1, phase: 0, text: b"", edit dst: dst.as_mut_slice())!=-4: return false
+	if cli_excerpt(has_file: true, line: 1, col: 1, end_col: 1, phase: 1, text: b"", edit dst: dst.as_mut_slice())!=-5: return false
+	if cli_excerpt(has_file: true, line: 1, col: 1, end_col: 1, phase: 6, text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_excerpt(has_file: true, line: 1, col: 1, end_col: 1, phase: 2, text: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_quoted(s: b"\x80", line: 1, col: 1, end_col: 1, edit dst: dst.as_mut_slice())!=-2: return false
+	dst[0]=123
+	if cli_quoted(s: b"x", line: 1, col: 1, end_col: 2, edit dst: dst.as_mut_slice().take_mut(13))!=-1: return false
+	if dst[0]!=123: return false
+	return cli_quoted(s: b"x", line: 1, col: 1, end_col: 2, edit dst: dst.as_mut_slice().take_mut(14))==14

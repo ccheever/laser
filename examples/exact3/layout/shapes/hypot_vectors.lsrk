@@ -1,0 +1,35 @@
+// Pair this file with hypot.lsrk alone or with the shapes library.
+fn sh_hypot_bits(x,y,want: u64) -> bool:
+	facets no_gc, fuel
+	let a=f64_from_bits(x)
+	let b=f64_from_bits(y)
+	if f64_to_bits(sh_hypot(a:,b:))!=want: return false
+	return f64_to_bits(sh_hypot(a: -b,b: a))==want
+
+@export_abi
+fn test_sh_hypot_rounding() -> bool:
+	facets no_gc, fuel
+	let one: u64=0x3ff0000000000000
+	if not sh_hypot_bits(x: 0xc00545d1745d1746,y: one,want: 0x4006ba2e8ba2e8ba): return false
+	if not sh_hypot_bits(x: 0x4000a04d63270a05,y: one,want: 0x40027363d7eca736): return false
+	if not sh_hypot_bits(x: 0x3fe6a850096a8501,y: one,want: 0x3ff39ac6ea39ac6f): return false
+	if not sh_hypot_bits(x: 0x4009abdd54c50549,y: one,want: 0x400ae3951e80a2c3): return false
+	if not sh_hypot_bits(x: 0x3ff9186186186186,y: one,want: 0x3ffdc30c30c30c31): return false
+	// Exact halfway roots of (3k,4k) for k=2^51-1 and k=2^51-3.
+	if not sh_hypot_bits(x: 0x4337fffffffffffd,y: 0x433ffffffffffffc,want: 0x4343fffffffffffe): return false
+	return sh_hypot_bits(x: 0x4337fffffffffff7,y: 0x433ffffffffffff4,want: 0x4343fffffffffff8)
+
+@export_abi
+fn test_sh_hypot_extremes() -> bool:
+	facets no_gc, fuel
+	let inf: u64=0x7ff0000000000000
+	let nan: u64=0x7ff8000000000000
+	let max: u64=0x7fefffffffffffff
+	if not sh_hypot_bits(x: 0,y: 0x8000000000000000,want: 0): return false
+	if not sh_hypot_bits(x: 1,y: 1,want: 1): return false
+	if not sh_hypot_bits(x: 3,y: 4,want: 5): return false
+	if not sh_hypot_bits(x: 0xfffffffffffff,y: 1,want: 0xfffffffffffff): return false
+	if not sh_hypot_bits(x: max,y: 1,want: max): return false
+	if not sh_hypot_bits(x: max,y: max,want: inf): return false
+	if not sh_hypot_bits(x: nan,y: inf,want: inf): return false
+	return sh_hypot_bits(x: nan,y: 1,want: nan)

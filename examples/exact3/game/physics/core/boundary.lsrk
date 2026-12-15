@@ -1,0 +1,118 @@
+// Keys compare lexicographically. The high half is always the index.
+fn pc_entity_key(index, generation: u32) -> u64:
+	return (as_u64(index)<<32)|as_u64(generation)
+
+@export_abi
+pub fn pc_pair_new(a, b: u64, edit keys: Slice[u64]) -> bool:
+	if a==b: return false
+	if a<b:
+		keys[0]=a
+		keys[1]=b
+	else:
+		keys[0]=b
+		keys[1]=a
+	return true
+
+@export_abi
+pub fn pc_check_saved_pair(low, high: u64, slots: u32) -> u64:
+	if low>=high: return 0xffffffffffffffff
+	let required=(high>>32)+1
+	if required>as_u64(slots): return required
+	return 0
+
+@export_abi
+pub fn pc_counting_bytes(span, bodies, rows: u64, islands: bool) -> u64:
+	if not islands: return span*4
+	var total=span
+	if bodies>total: total=bodies
+	return total*4+rows*8
+
+@export_abi
+pub fn pc_pair_bins(max_index: u32, n: u64) -> u32:
+	if max_index>=16384 or n>4294967295: return 0
+	if as_u64(max_index)>=(n<<2): return 0
+	return max_index+1
+
+// Stable counting pass. The input is either the identity order or the
+// explicit permutation. Each destination slot is written exactly once.
+@export_abi
+pub fn pc_counting_sort_indices(keys, src: Slice[u32], edit counts: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets fuel, no_gc
+	let n=keys.len
+	if n>dst.len or (src.len!=0 and src.len!=n): return false
+	for j in 0..<counts.len: counts[j]=0
+	for j in 0..<n:
+		var i=j
+		if src.len!=0: i=src[j]
+		if i>=n: return false
+		let key=keys[i]
+		if key>=counts.len: return false
+		counts[key]=counts[key]+%1
+	var total: u32=0
+	for j in 0..<counts.len:
+		let k=counts[j]
+		counts[j]=total
+		total=total+%k
+	for j in 0..<n:
+		var i=j
+		if src.len!=0: i=src[j]
+		let key=keys[i]
+		let pos=counts[key]
+		dst[pos]=i
+		counts[key]=pos+%1
+	return true
+
+// Bottom-up stable merge of rows by a word prefix. The caller lends
+// workspace for the second run. Equal keys retain solver delivery order.
+fn pc_merge_rows(edit data: Slice[u32], edit tmp: Slice[u32], n, width, key: u32) -> bool:
+	facets fuel, no_gc
+	if width==0 or key>width: return false
+	if n>data.len/width or n>tmp.len/width: return false
+	let words=n*%width
+	var run: u32=1
+	while run<n:
+		var lo: u32=0
+		while lo<n:
+			var mid=n
+			if run<n-%lo: mid=lo+%run
+			var hi=n
+			if run<n-%mid: hi=mid+%run
+			var a=lo
+			var b=mid
+			for k in lo..<hi:
+				var left=b==hi
+				if a<mid and b<hi:
+					left=true
+					for j in 0..<key:
+						let x=data[a*%width+%j]
+						let y=data[b*%width+%j]
+						if x!=y:
+							left=x<y
+							break
+				var row=b
+				if left:
+					row=a
+					a=a+%1
+				else:
+					b=b+%1
+				for j in 0..<width: tmp[k*%width+%j]=data[row*%width+%j]
+			lo=hi
+		for j in 0..<words: data[j]=tmp[j]
+		if run>=n-%run: break
+		run=run+%run
+	return true
+
+@export_abi
+pub fn pc_sort_unique_pairs(edit data: Slice[u32], edit tmp: Slice[u32], n: u32) -> u32:
+	facets fuel, no_gc
+	if not pc_merge_rows(edit data:, edit tmp:, n:, width: 4, key: 4): return 0xffffffff
+	var used: u32=0
+	for i in 0..<n:
+		var same=used>0
+		if same:
+			for j in 0..<4:
+				if data[i*%4+%j]!=data[(used-%1)*%4+%j]: same=false
+		if not same:
+			for j in 0..<4: data[used*%4+%j]=data[i*%4+%j]
+			used=used+%1
+	return used

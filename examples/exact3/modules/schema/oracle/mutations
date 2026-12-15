@@ -1,0 +1,120 @@
+pascal_slug	value=c-32	value=c
+assemble_android_manifest	if ms_contains_permission(base:, name:): continue	if false: continue
+assemble_android_manifest	if not ms_merged(s:, first:, path: p, xml: q):	if true:
+assemble_android_manifest	unterminated <application> tag	bad tag
+assemble_android_manifest	if not ms_blank(line):	if true:
+target_impl_digest	exact-module-target-impl-v1	exact-module-target-impl-v0
+sha256_hex	let size=base_sha256(s:,	let size=base_sha256(s: b"bad",
+target_is_apple	return target<=2	return target<=4
+module_schema_default_provider	if ms_find(s:, list: choices,	if false and ms_find(s:, list: choices,
+module_schema_provider	key: ms_next(s:, p: 5), field: 0	key: ms_next(s:, p: 5), field: 1
+module_schema_slice	return ms_module_schema_provider(s:, edit dst:)	return -3
+slice_decl_adapter_sources	p:)==12 and	p:)==11 and
+target_support_refusal_for_slice	if s[yes+5]==0	if s[yes+5]==1
+slug	segments: true	segments: false
+kotlin_package	let quoted=ms_keyword(s)	let quoted=false
+view_tag	local-s	local-X
+package_short_name	s.len<=7	s.len<7
+type_string	b"enum<"	b"kind<"
+swift_type	b"Int64"	b"Int32"
+reachable_types	if k!=9: return	if k!=8: return
+reachable_types	if not shadow:	if false:
+schema_json	first-party app-local	third-party app-local
+target_schema_digest	schema_version	schema_revised
+target_schema_digest	if not ms_equal(s:, a: ms_at(s:, p: row, i: 1), b: slice): continue	if false: continue
+protocol_schema_predicates_for	b: name): dst[n]=49	b: name): dst[n]=48
+protocol_schema_validate	if ty!=2 and ty!=3:	if ty==2 or ty==3:
+evaluate_response_predicate	return a<=b	return a>=b
+evaluate_response_predicate	if left==MS_NONE or right==MS_NONE: return false	if left==MS_NONE or right==MS_NONE: return true
+evaluate_response_predicate	==(op==0)	==(op==1)
+module_schema_validate	module.schema.id	module.schema.ID
+module_schema_validate	integer min (	integer MIN (
+module_schema_validate	issue=24	issue=23
+module_schema_validate	module.schema.no-slices	module.schema.missing-slices
+module_schema_validate	unknown named type %0	unknown named type $0
+module_schema_validate	float bounds must be finite	float bounds must be positive
+effective_resources	coordinator:$0	coordinator-$0
+effective_resources	left: p, right: prev)>0	left: p, right: prev)<0
+host_support_table_generate	row+5, b: best+5)<0: best=row	row+5, b: best+5)>0: best=row
+host_support_table_generate	4-col, edit dst:	col-3, edit dst:
+host_support_table_generate	if not ms_is(s:, p: p+5, text: MS_SLICE_PREDICATE):	if ms_is(s:, p: p+5, text: MS_SLICE_PREDICATE):
+host_support_table_lookup	if equal: return row	if not equal: return row
+host_support_table_evaluate_declared_support	is a declared refusal on	is a refusal on
+host_support_table_evaluate_declared_support	refuses option $0=%1	refuses option $0=$1
+check_ota_containment	if same: change=1	if same: change=2
+check_ota_containment	if ms_same_artifact(s:, a: p, b: cand): base=p	if base==MS_NONE and ms_same_artifact(s:, a: p, b: cand): base=p
+preflight_offline	>MS_MAX_SIGNED_HEAD_BYTES:	>=MS_MAX_SIGNED_HEAD_BYTES:
+preflight_offline	or ms_flag(s:, row:, col: 2)	or false
+preflight_offline	if target==3 and not ms_flag	if target==2 and not ms_flag
+preflight_offline	if privacy+5!=surfaces	if privacy+5==surfaces
+release_check	if ms_ord(s:, p: old+5)==4:	if ms_ord(s:, p: old+5)==3:
+release_check	let i=5-k	let i=4+k
+release_check	new grant	added grant
+release_check	implementation requires a new binary	implementation changed
+embed_mode_swift_module_alias	ExactModules	OtherModules
+embed_mode_xcframework_name	ms_variant(s:, p: 0)<2	ms_variant(s:, p: 0)<3
+symbol_ref_kind_tag	operation stream view published-value	operation stream view published
+symbol_ref_package_id	index: 1, edit dst:)	index: 2, edit dst:)
+symbol_ref_symbol_name	index: 2, edit dst:)	index: 1, edit dst:)
+artifact_kind_as_str	embed-framework extension main-executable	embed-framework extension main
+closure_error_display	(fix: $3)	(fix: $2)
+solve_closure	exact-release-compat-v1	exact-release-compat-v2
+solve_closure	module.closure.unknown-symbol	module.closure.unknown-sym
+solve_closure	module.closure.profile-refused	module.closure.profile-ignored
+solve_closure	if ios and ms_ord	if not ios and ms_ord
+solve_closure	requires non-empty config key	requires config key
+solve_closure	module.closure.unacknowledged-privilege	module.closure.privilege
+solve_closure	operation published-value stream view	operation published-value stream panel
+solve_closure	if dst[slice]==3:	if dst[slice]==2:
+export_declaration_json	newline: not local_doc, edit dst:	newline: false, edit dst:
+export_declaration_json	androidManifestFragments	androidManifestFragment
+export_declaration_json	invalid $0: 	broken $0: X
+export_declaration_json	requiredConfigKeys	requiredConfigurationKeys
+export_declaration_json	UsageDescription	UsageDescriptions
+export_declaration_json	targetRefusals	targetRefusal
+generate_build_server_json	exact-build-server	exact-build-services
+generate_js_mock_harness	createMock	makeMock
+generate_typescript_dts	Promise<	Async<
+generate_vocab_and_docs	## Views	## Components
+generate_kotlin	fun validate()	fun check()
+generate_swift6	public let authority:	public var authority:
+generate_rust	#[derive(Clone, Copy, Debug, PartialEq, Eq)]	#[derive(Clone, Copy, Debug)]
+generate_swift6_package	types of slices:	types for slices:
+generate_kotlin_package	both generate the declaration	both generate declaration
+generate_kotlin_package	both generate the file	both generate file
+generate_kotlin_package	is named twice	is repeated
+generate_swift6_package	its slices are	declared slices are
+reachable_types_is_empty	value: ms_num(s:, p: 5)==0	value: ms_num(s:, p: 5)!=0
+protocol_routes	if seen: return false	if seen: return true
+protocol_routes	or v[1]==47	or v[1]==48
+protocol_routes	or cp==35	or cp==36
+protocol_routes	if ms_case_cmp(s:, a: name, b: ms_get	if 1==0 and ms_case_cmp(s:, a: name, b: ms_get
+apple_access	media.microphone	media.sound
+apple_access	if fallback:	if false:
+apple_access	not ms_scheme_ok(s:, p:) or ms_browser(s:, p:)	not ms_scheme_ok(s:, p:) or false
+android_permissions	if s.read_u32_le(p)==1 or not ms_has_string	if s.read_u32_le(p)==1 and not ms_has_string
+android_permissions	and not ms_permission_exists	and ms_permission_exists
+parse_read	module has no exports	module needs exports
+parse_read	a stream needs positive capacity	a stream needs fixed capacity
+parse_read	expected once, replay-safe or coalesce-latest	expected replay
+parse_read	window_ms	window_size
+parse_read	incorrect module indentation	bad indentation
+parse_read	duplicate export	duplicate symbol
+parse_read	first declared at 1:	first declared at 2:
+interface	module import cycle	module cycle
+interface	interface only	interface undefined
+interface	ambiguous type	ambiguous name
+interface	exports no type	exports no name
+interface	app.json: add	app.json: include
+source_files	select one web entry file	pick a web entry
+source_files	node_modules	modules_old
+source_files	invalid provider source	bad provider source
+source_files	b".gradle"	b".gradlex"
+child	expected a regular file	expected a file
+mac_framework_alias	invalid versioned framework alias	wrong framework alias
+mac_framework_alias	Versions/Current/	Versions/Latest/
+add_sources	needs a $1 implementation	needs a new $1 implementation
+add_sources	b"scan:"	b"read:"
+load	if ms_flag(s:, row: support, col: 1): return 0	if ms_flag(s:, row: support, col: 1) or support!=MS_NONE: return 0
+declaration	shapeOrigins	shapeSources
+declaration	\x22defaults\x22	\x22values\x22

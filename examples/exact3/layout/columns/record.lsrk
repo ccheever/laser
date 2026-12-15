@@ -1,0 +1,190 @@
+fn lc_break(node: LaNodeKey, ordinal: u32, forced: bool) -> LcBreak:
+	facets no_gc
+	return LcBreak(node:,ordinal:,forced:,valid: true)
+
+fn lc_default() -> LcResume:
+	facets no_gc
+	let node=LaNodeKey(index: 0,generation: 0)
+	let after=LcBreak(node:,ordinal: 0,forced: false,valid: false)
+	return LcResume(column: 0,start: 0,after:,open: 0,length: 0)
+
+fn lc_here(at: LcBreak,node: LaNodeKey) -> bool:
+	facets no_gc
+	return at.valid and lc_same(a: at.node,b: node)
+
+fn lc_segment(boxes: Arena[LcBox], left: u32) -> LcResume:
+	facets no_gc
+	let root=boxes.at(0)
+	var r=lc_default()
+	if left>0 and left<root.n:
+		let f=boxes.at(root.first+left)
+		r.start=lu_sub(a: f.y,b: lc_max(x: 0,y: f.margin))
+		r.after=lc_break(node: root.node,ordinal: left,forced: true)
+	return r
+
+fn lc_decode(bytes: Slice[u8], edit opened: Arena[LcOpen], edit value: LcResume) -> bool:
+	facets no_gc, fuel
+	if bytes.len<28 or (bytes.len-28)%12!=0: return false
+	var after=lc_default().after
+	if bytes.read_u32_le(8)!=0:
+		let node=LaNodeKey(index: bytes.read_u32_le(12),generation: bytes.read_u32_le(16))
+		after=lc_break(node:,ordinal: bytes.read_u32_le(20),forced: bytes.read_u32_le(24)!=0)
+	let start=opened.len
+	let n=(bytes.len-28)/12
+	for i in 0..<n:
+		let p=28+i*12
+		let key=LaNodeKey(index: bytes.read_u32_le(p),generation: bytes.read_u32_le(p+4))
+		if not opened.push(LcOpen(node: key,index: bytes.read_u32_le(p+8))): return false
+	value=LcResume(column: bytes.read_u32_le(0),start: as_i32(bytes.read_u32_le(4)),after:,open: start,length: n)
+	return true
+
+fn lc_encode(at: LcResume,opened: Arena[LcOpen],edit bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=7+3*at.length
+	if bytes.len/4<n: return false
+	var cursor: FixedArray[u32,2]=fixed_new()
+	for i in 0..<n:
+		var v: u32=0
+		if i==0: v=at.column
+		if i==1: v=as_u32(at.start)
+		if i==2: v=lc_bit(at.after.valid)
+		if i==3: v=at.after.node.index
+		if i==4: v=at.after.node.generation
+		if i==5: v=at.after.ordinal
+		if i==6: v=lc_bit(at.after.forced)
+		if i>=7:
+			let item=opened.at(at.open+(i-7)/3)
+			let k=(i-7)%3
+			if k==0: v=item.node.index
+			if k==1: v=item.node.generation
+			if k==2: v=item.index
+		if not base_write_le(edit dst: bytes,edit state: cursor.as_mut_slice(),x: as_u64(v),n: 4): return false
+	return true
+
+fn lc_moved(old: LcResume,delta: i32,root: LaNodeKey,shift: i64) -> LcResume:
+	facets no_gc
+	var r=old
+	r.start=lu_add(a: old.start,b: delta)
+	var after=r.after
+	if lc_here(at: after,node: root): after.ordinal=as_u32(as_i64(after.ordinal)+shift)
+	r.after=after
+	return r
+
+fn lc_moved_from(at,old: LcResume,delta: i32,root: LaNodeKey,shift: i64,opened: Arena[LcOpen]) -> bool:
+	facets no_gc, fuel
+	if at.start!=lu_add(a: old.start,b: delta) or at.length!=old.length or at.after.valid!=old.after.valid: return false
+	if at.after.valid:
+		if not lc_here(at: old.after,node: at.after.node) or at.after.forced!=old.after.forced: return false
+		var ordinal=as_i64(old.after.ordinal)
+		if lc_here(at: at.after,node: root): ordinal+=shift
+		if as_i64(at.after.ordinal)!=ordinal: return false
+	let n=at.length
+	for i in 0..<n:
+		let a=opened.at(at.open+i)
+		let b=opened.at(old.open+i)
+		if a.index!=b.index or not lc_same(a: a.node,b: b.node): return false
+	return true
+
+fn lc_low(c: LcBox) -> i32:
+	facets no_gc
+	return lu_add(a: c.y,b: lc_min(x: 0,y: c.overflow.y))
+
+fn lc_retained(boxes: Arena[LcBox],edit frame: LcFrame,old: u32,width,block: i32) -> bool:
+	facets no_gc, fuel
+	if old==LC_NONE or frame.width!=width or frame.block!=block or not frame.single: return false
+	let a=boxes.at(0)
+	let b=boxes.at(old)
+	if not lc_same(a: a.node,b: b.node): return false
+	var prefix: u32=0
+	while prefix<a.n and prefix<b.n:
+		let x=boxes.at(a.first+prefix)
+		let y=boxes.at(b.first+prefix)
+		if x.id!=y.id or x.x!=y.x or x.y!=y.y: break
+		prefix+=1
+	var tail: u32=0
+	var delta: i32=0
+	while tail<a.n-prefix and tail<b.n-prefix:
+		let x=boxes.at(a.first+(a.n-tail-1))
+		let y=boxes.at(b.first+(b.n-tail-1))
+		let change=lu_sub(a: x.y,b: y.y)
+		if x.id!=y.id or x.x!=y.x or (tail!=0 and change!=delta): break
+		delta=change
+		tail+=1
+	frame.old=old
+	frame.prefix=true
+	frame.new_tail=a.n-tail
+	frame.old_tail=b.n-tail
+	frame.delta=delta
+	if delta!=0: tail=0
+	var top=LU_MAX
+	let n=a.n-tail
+	let m=b.n-tail
+	for i in prefix..<n:
+		top=lc_min(x: top,y: lc_low(boxes.at(a.first+i)))
+	for i in prefix..<m:
+		top=lc_min(x: top,y: lc_low(boxes.at(b.first+i)))
+	frame.top=top
+	return true
+
+fn lc_prefix(frame: LcFrame, old: Arena[LcColumn], opened: Arena[LcOpen],root: LaNodeKey) -> bool:
+	facets no_gc, fuel
+	let j=frame.column
+	if not frame.prefix or j>=old.len: return false
+	let c=old.at(j)
+	if not c.more or c.start!=frame.at.start or c.reach>=frame.top: return false
+	var prev=lc_default()
+	if j!=0:
+		let before=old.at(j-1)
+		if not before.more: return false
+		prev=before.next
+	return prev.column==frame.at.column and lc_moved_from(at: frame.at,old: prev,delta: 0,root:,shift: 0,opened:)
+
+fn lc_clear(boxes: Arena[LcBox],base,n: u32,start,end: i32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		let c=boxes.at(base+i)
+		let low=lc_low(c)
+		let high=lu_add(a: c.y,b: lc_max(x: c.h,y: lu_add(a: c.overflow.y,b: c.overflow.height)))
+		if low<=end and (high>start or (high==start and low==start)): return false
+	return true
+
+fn lc_converge(boxes: Arena[LcBox],frame: LcFrame,old: Arena[LcColumn],opened: Arena[LcOpen],next: LcResume) -> u32:
+	facets no_gc, fuel
+	let root=boxes.at(0)
+	if frame.old==LC_NONE or frame.new_tail==root.n: return LC_NONE
+	let previous=boxes.at(frame.old)
+	let shift=as_i64(frame.new_tail)-as_i64(frame.old_tail)
+	let delta=frame.delta
+	let n=old.len
+	for i in 1..<n:
+		let before=old.at(i-1)
+		if not before.more or not lc_moved_from(at: next,old: before.next,delta:,root: root.node,shift:,opened:): continue
+		for j in i..<n:
+			let c=old.at(j)
+			if not lc_clear(boxes:,base: previous.first,n: frame.old_tail,start: c.start,end: c.reach): return LC_NONE
+			if not lc_clear(boxes:,base: root.first,n: frame.new_tail,start: lu_add(a: c.start,b: delta),end: lu_add(a: c.reach,b: delta)): return LC_NONE
+		return i
+	return LC_NONE
+
+fn lc_take_back(boxes: Arena[LcBox],edit frame: LcFrame,old: Arena[LcColumn],opened: Arena[LcOpen],edit pieces: Arena[LcPiece],edit parent: LcPiece,edit col: LcColumn) -> u32:
+	facets no_gc, fuel
+	let root=boxes.at(0)
+	if frame.tail!=LC_NONE:
+		let m=frame.tail
+		frame.tail+=1
+		if m>=old.len: return 0
+		col=old.at(m)
+		let shift=as_i64(frame.new_tail)-as_i64(frame.old_tail)
+		col.next=lc_moved(old: col.next,delta: frame.delta,root: root.node,shift:)
+		col.start=lu_add(a: col.start,b: frame.delta)
+		col.reach=lu_add(a: col.reach,b: frame.delta)
+	else:
+		if not lc_prefix(frame:,old:,opened:,root: root.node): return 0
+		col=old.at(frame.column)
+	let n=col.n
+	for i in 0..<n:
+		let id=col.first+i
+		let f=boxes.at(id)
+		if not lc_link(edit pieces:,edit parent:,child: lc_borrow(f:,id:,x: f.x,y: f.y)): return LC_FULL
+	frame.retained+=n
+	return 1

@@ -1,0 +1,105 @@
+@export_abi
+pub fn sw_header_version(b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if b.len<16: return SW_NONE
+	if sa_compare(a: b.take(8), b: SW_MAGIC)!=0: return SW_NONE
+	if b.read_u32_le(12)!=sw_checksum(prior: 0, bytes: b.take(12)): return SW_NONE
+	return b.read_u16_le(8)
+
+fn sw_version_kind(b: Slice[u8], version: u32) -> u32:
+	facets no_gc, fuel
+	let v=sw_header_version(b)
+	if v==SW_NONE: return SW_BAD_HEADER
+	if v!=version: return SW_UNSUPPORTED+v
+	let kind=as_u32(b[10])
+	if kind==2 or (kind==3 and b[11]==12):
+		if b[11]!=12: return SW_BAD_TEAR
+	else:
+		if b[11]!=0: return SW_BAD_TEAR
+	return kind
+
+@export_abi
+pub fn sw_change_header(edit b: Slice[u8], before, after: u8) -> u32:
+	facets no_gc, fuel
+	let kind=sw_version_kind(b:, version: as_u32(before))
+	if kind>255: return kind
+	b[8]=after
+	let end=sw_seal(edit dst: b, end: 12, enclosing: false)
+	return kind
+
+fn sw_covered(b: Slice[u8], kind, size, used: u32) -> bool:
+	facets no_gc, fuel
+	if b.len!=size: return false
+	var version: u32=2
+	if kind==2 or kind==5 or kind==6: version=SW_VERSION
+	if sw_version_kind(b:, version:)!=kind: return false
+	if not sw_zero(b:, pos: used, end: size-4): return false
+	return true
+
+fn sw_valid(b: Slice[u8], kind, size, used: u32) -> bool:
+	facets no_gc, fuel
+	if not sw_covered(b:, kind:, size:, used:): return false
+	return b.read_u32_le(size-4)==sw_crc32(prior: 0, bytes: b.take(size-4))
+
+@export_abi
+pub fn sw_selector_bytes(part_lo, part_hi, store_lo, store_hi: u64, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<64: return false
+	let head=sw_make_header(edit dst:, version: 2, kind: 4, tear: 0)
+	let a=sw_put64(edit dst:, pos: 16, n: part_lo)
+	let b=sw_put64(edit dst:, pos: a, n: part_hi)
+	let c=sw_put64(edit dst:, pos: b, n: store_lo)
+	let d=sw_put64(edit dst:, pos: c, n: store_hi)
+	let e=sa_word(edit dst:, pos: d, n: 2)
+	let f=sw_put64(edit dst:, pos: e, n: 0)
+	return sw_seal(edit dst:, end: f, enclosing: true)==64
+
+@export_abi
+pub fn sw_read_selector(b: Slice[u8], edit ids: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if ids.len<4 or not sw_valid(b:, kind: 4, size: 64, used: 52): return SW_BAD_SELECTOR
+	if b.read_u32_le(48)!=2: return SW_BAD_SELECTOR
+	for i in 0..<4:
+		ids[i]=sw_u64_at(b:, pos: 16+i*8)
+	return 0
+
+@export_abi
+pub fn sw_run_header(lo, hi, id: u64, values: bool, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<64: return false
+	let head=sw_make_header(edit dst:, version: 2, kind: 3, tear: 12)
+	let pad=sw_clear(edit dst:, pos: 16, end: 36)
+	if values: dst[16]=1
+	let a=sw_put64(edit dst:, pos: 36, n: lo)
+	let b=sw_put64(edit dst:, pos: a, n: hi)
+	let c=sw_put64(edit dst:, pos: b, n: id)
+	return sw_seal(edit dst:, end: c, enclosing: true)==64
+
+fn sw_run_covered(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if b.len<SW_RUN_HEADER or sw_version_kind(b:, version: 2)!=3: return false
+	return b[16]<=1 and sw_zero(b:, pos: 17, end: 36)
+
+@export_abi
+pub fn sw_run_file(b: Slice[u8], lo, hi, id: u64, values: bool) -> u32:
+	facets no_gc, fuel
+	if b.len<SW_RUN_HEADER: return SW_RUN_SHORT
+	if not sw_run_covered(b): return SW_RUN_INVALID
+	if b.read_u32_le(60)!=sw_crc32(prior: 0, bytes: b.take(60)): return SW_RUN_INVALID
+	if sw_u64_at(b:, pos: 36)!=lo or sw_u64_at(b:, pos: 44)!=hi or sw_u64_at(b:, pos: 52)!=id: return SW_RUN_ID
+	if (b[16]==1)!=values: return SW_RUN_KIND
+	return 0
+
+@export_abi
+pub fn sw_validate_options(slice_bytes, list_runs, backpressure_bytes: u64) -> u32:
+	if slice_bytes<as_u64(SW_MAX_BYTES): return 1
+	if list_runs<4 or list_runs>as_u64(SW_MAX_RUNS): return 2
+	if backpressure_bytes<=SA_MAX_BATCH_BYTES: return 3
+	return 0
+
+@export_abi
+pub fn sw_native_header(kind: u8, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var version: u8=2
+	if kind==2 or kind==5 or kind==6: version=as_u8(SW_VERSION)
+	return sw_make_header(edit dst:, version:, kind:, tear: 0)

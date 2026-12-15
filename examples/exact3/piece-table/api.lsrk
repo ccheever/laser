@@ -77,6 +77,14 @@ fn pt_syntax(s: Slice[u8], p: PtState, edit w: PtWriter, edit dst: Slice[u8]) ->
 		step3+=1
 	if p.err==3:
 		let ok2268=pt_put(edit w:, edit dst:, v: b"\nduplicate key")
+	else if p.err==7:
+		let array=pt_put(edit w:, edit dst:, v: b"\nunclosed array, expected \x60]\x60")
+	else if p.err==5:
+		let leading=pt_put(edit w:, edit dst:, v: b"\nunexpected leading zero, expected nothing")
+	else if p.err==6:
+		let prefix=pt_put(edit w:, edit dst:, v: b"\ninvalid type: integer \x60")
+		let integer=pt_write(edit w:, edit dst:, b: s, a: pt_span(lo: stop, hi: stop+marks))
+		let suffix=pt_put(edit w:, edit dst:, v: b"\x60 as i128, expected any valid TOML value")
 	else if p.err==4:
 		let ok2339=pt_put(edit w:, edit dst:, v: b"\nu64 value was too large")
 	else:
@@ -112,7 +120,7 @@ fn pt_ceilings(t: Slice[u64], b: Slice[u8], root: u32, checked: bool, edit w: Pt
 	var n=as_u32(t[root+7])
 	while n!=0:
 		if t[n+8]!=~as_u64(0) and (not checked or t[n+11]!=0):
-			let ok3787=pt_write(edit w:, edit dst:, b:, a: t[n+7])
+			let ok3787=pt_path(edit w:, edit dst:, b:, a: t[n+7])
 			let ok3834=pt_put(edit w:, edit dst:, v: b"\x00")
 			let ok3876=pt_number(edit w:, edit dst:, high: 0, low: t[n+10])
 			let ok3932=pt_put(edit w:, edit dst:, v: b"\x00")
@@ -134,6 +142,7 @@ pub fn pt_run(op: u32, before, after, message, retired, files: Slice[u8], edit t
 		let new=pt_validate(edit p:, edit t:, edit b:, s: after, edit w:, edit dst:)
 		good=new!=0
 		if good and op==2:
+			w.framed=true
 			good=pt_ceilings(t:, b:, root: new, checked: false, edit w:, edit dst:)
 		if good and op==3:
 			let old=pt_validate(edit p:, edit t:, edit b:, s: before, edit w:, edit dst:)

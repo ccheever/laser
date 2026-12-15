@@ -1,26 +1,48 @@
 #!/bin/bash
 set -euo pipefail
-source "$LANE_ROOT/lane-env.sh"
+# Capture tools before putting the compiler shim on PATH.
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+export HOST_CLANG="${HOST_CLANG:-$(command -v clang)}"
+mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
+export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"
+export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
 cd "$(dirname "$0")"
-crate=$(basename "$PWD")
-dir="$LANE_ROOT/scratch/$crate-run"
+export here="$PWD" dir="$CARGO_TARGET_DIR/music-run"
 mkdir -p "$dir/bin"
 ln -sf "$(command -v llvm-ar)" "$dir/bin/ar"
-export TMPDIR="$dir" PATH="$PWD/oracle:$dir/bin:$PATH"
-src="$dir/$crate.lsrk"
-cat types.lsrk tick.lsrk exm1.lsrk stream.lsrk schedule.lsrk track.lsrk layers.lsrk sine.lsrk clock_tests.lsrk music_tests.lsrk >"$src"
-"$LASER" test "$src"
-"$LASER" verify "$src" --lean --json >"$dir/verification.json"
-"$LASER" build "$src" --lean --release --target=native64 --emit-abi "$dir/abi" --static-lib "$dir/lib$crate.a" --json >"$dir/native.json"
-export K_BINDINGS="$dir/abi/$crate.rs"
-driver="$PWD/oracle/main.rs"
-cd "$LANE_ROOT/rust/game"
-cargo build --release --locked --offline -p "exact-game-$crate"
-deps=()
-for d in "$CARGO_TARGET_DIR"/release/build/*/*/out; do deps+=(-L "dependency=$d"); done
-for dep in core "$crate"; do
-  files=("$CARGO_TARGET_DIR"/release/build/exact-game-"$dep"/*/out/libexact_game_"$dep"-*.rlib)
-  deps+=(--extern "exact_game_$dep=${files[0]}")
-done
-rustc --edition 2021 -O -C overflow-checks=yes "${deps[@]}" "$driver" -L "native=$dir" -l "static=$crate" -o "$dir/oracle"
-"$dir/oracle"
+export TMPDIR="$dir" PATH="$PWD/oracle:$dir/bin:$PATH" LASER_WASM_CC="$PWD/oracle/clang"
+export K_BINDINGS="$dir/abi/music.rs"
+if [[ ${1:-} == k-only ]]; then
+  mkdir -p "$dir/standalone"
+  cat types.lsrk tick.lsrk exm1.lsrk stream.lsrk schedule.lsrk track.lsrk layers.lsrk session.lsrk sine.lsrk owned.lsrk >"$dir/standalone/music.lsrk"
+  python3 oracle/audit.py "$dir/standalone" music
+  "$LASER" build "$dir/standalone/music.lsrk" --lean --release --target=native64 --emit-abi "$dir/standalone/abi" --static-lib "$dir/standalone/libmusic.a"
+  exit
+fi
+export RUST_TREE="${RUST_TREE:?Set RUST_TREE to the Exact3 reference checkout}"
+export RUST_TREE="$(cd "$RUST_TREE" && pwd)"
+source oracle/rust.sh >"$dir/harvest.log"
+cat "$dir/harvest.log"
+src="$dir/music.lsrk"
+cat types.lsrk tick.lsrk exm1.lsrk stream.lsrk schedule.lsrk track.lsrk layers.lsrk session.lsrk sine.lsrk clock_tests.lsrk >"$src"
+cp "$src" "$dir/replay.lsrk"
+python3 oracle/replay.py "$dir/vectors" >>"$dir/replay.lsrk"
+cp "$dir/replay.lsrk" "$dir/portable.lsrk"
+cat owned.lsrk >>"$dir/replay.lsrk"
+cat music_tests.lsrk owned.lsrk >>"$src"
+if [[ ${1:-} != bench ]]; then
+  "$LASER" test "$dir/replay.lsrk" --target=native64 2>&1 | tee "$dir/replay.log"
+  python3 oracle/mutate.py "$dir" "$dir/replay.lsrk" | tee "$dir/mutations.log"
+fi
+"$LASER" verify "$src" --lean --target=native64 --json >"$dir/verification.json"
+"$LASER" build "$src" --lean --release --target=native64 --emit-abi "$dir/abi" --static-lib "$dir/libmusic.a" --json >"$dir/native.json"
+driver=main
+if [[ ${1:-} == bench ]]; then driver=bench; fi
+(cd "$RUST_TREE/game"; rustc --edition 2021 -O -C overflow-checks=yes "${deps[@]}" "$here/oracle/$driver.rs" -L "native=$dir" -l static=music -o "$dir/$driver")
+if [[ $driver == bench ]]; then command time -l "$dir/bench"; exit; fi
+"$dir/main" | tee "$dir/oracle.log"
+"$LASER" build "$dir/portable.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 -o "$dir/music.wasm" --json >"$dir/wasm.json"
+node oracle/wasm.mjs "$dir/music.wasm" | tee "$dir/wasm.log"
+bash -eu -o pipefail oracle/integrate.sh 2>&1 | tee "$dir/integration.log"
+python3 oracle/audit.py "$dir" music replay portable
+python3 oracle/evidence.py "$dir"

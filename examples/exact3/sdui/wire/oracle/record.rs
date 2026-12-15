@@ -111,8 +111,27 @@ fn graph(op: u8, arg: u64, t: Tape, err: u32, g: Option<&r::WidgetCellGraph>) {
     record(op, arg, &t.data, &t.words, err, &ans.data, &ans.words)
 }
 mod tap {
-    use super::{CumulativeBudget, Tape, graph, r, record, status};
+    use super::{graph, r, record, status, CumulativeBudget, Tape};
     pub use exact_sdui_wire::*;
+    macro_rules! style_name{
+        ($($lookup:ident:$n:literal),*)=>{$(pub fn $lookup(s:&str)->Option<u8>{
+            let v=StylePreset::$lookup(s);
+            record(25,$n,s.as_bytes(),&[],0,&[],&[v.unwrap_or(255)as u64]);v
+        })*}
+    }
+    style_name!(surface_from_name:0,tone_from_name:1,emphasis_from_name:2,spacing_from_name:3,align_from_name:5);
+    pub fn unpack(w: u32) -> Result<StylePreset, WireError> {
+        let a = StylePreset::unpack(w);
+        let x = a
+            .map(|v| {
+                u64::from_le_bytes([
+                    v.surface, v.tone, v.emphasis, v.padding, v.gap, v.align, 0, 0,
+                ])
+            })
+            .unwrap_or(u64::MAX);
+        record(26, w.into(), &[], &[], status(&a), &[], &[x]);
+        a
+    }
     pub fn encode_frame(p: Profile, f: &Frame) -> Vec<u8> {
         super::encode(p, f, false).unwrap()
     }
@@ -358,6 +377,17 @@ mod tap {
             );
             a
         }
+        pub fn snapshot(&self) -> Vec<(String, ScalarValue)> {
+            let pairs = self.0.snapshot();
+            let mut t = Tape::default();
+            t.count(pairs.len());
+            for (n, v) in &pairs {
+                t.text(n);
+                t.val(v)
+            }
+            record(27, 0, &[], &[], 0, &t.data, &t.words);
+            pairs
+        }
         pub fn migrate_from(&mut self, s: &[(String, ScalarValue)]) -> Result<(), WireError> {
             let mut t = Tape::default();
             t.count(s.len());
@@ -372,9 +402,18 @@ mod tap {
     }
 }
 include!(concat!(env!("TMPDIR"), "/cases.rs"));
+mod math;
+mod edges;
+mod sir;
 fn main() {
     cases::harvest();
     record(0, 6, b"boundary_and_seeded", &[], 0, &[], &[]);
+    math::capture();
+    edges::deep();
+    edges::names();
+    sir::capture();
+    edges::events();
+    edges::frames();
     let mut x = 0x5d01u64;
     for i in 0..32 {
         x ^= x << 13;
@@ -414,37 +453,134 @@ fn main() {
         let _ = tap::encode_widget_event_json(&[("k", &ScalarValue::Str("x".repeat(n)))]);
         let _ = tap::encode_length_prefixed_event("a", &"x".repeat(n));
     }
-    for n in [5,63,64,65]{
-        let f=Frame::WidgetEvent{action:"x".repeat(n),payload_json:"{}".into()};
-        let _=tap::try_encode_frame(Profile::Sandboxed,&f);
+    for n in [5, 63, 64, 65] {
+        let f = Frame::WidgetEvent {
+            action: "x".repeat(n),
+            payload_json: "{}".into(),
+        };
+        let _ = tap::try_encode_frame(Profile::Sandboxed, &f);
     }
     use FormulaExpr::*;
-    let num=|n| Lit(ScalarValue::Number(n));
-    let cell=CellDef{name:"x".into(),init:ScalarValue::Number(2.0)};
-    let table=StaticTable{name:"t".into(),cols:vec!["v".into()],rows:vec![vec![ScalarValue::Number(2.)],vec![ScalarValue::Number(3.)]]};
-    let mut calcs=vec![];
+    let num = |n| Lit(ScalarValue::Number(n));
+    let cell = CellDef {
+        name: "x".into(),
+        init: ScalarValue::Number(2.0),
+    };
+    let table = StaticTable {
+        name: "t".into(),
+        cols: vec!["v".into()],
+        rows: vec![vec![ScalarValue::Number(2.)], vec![ScalarValue::Number(3.)]],
+    };
+    let mut calcs = vec![];
     for i in 0..12 {
-        let f=MathFn::from_tag(i).unwrap();
-        let args=match i {1|2|7|11=>vec![Cell(0),num(2.25)],3=>vec![Cell(0),num(-2.),num(4.)],_=>vec![Cell(0)]};
-        calcs.push(CalcDef{name:format!("math{i}"),expr:Math(f,args)});
-        calcs.push(CalcDef{name:format!("bin{i}"),expr:Binary(BinaryOp::from_tag(i).unwrap(),Box::new(Cell(0)),Box::new(num(2.)))});
+        let f = MathFn::from_tag(i).unwrap();
+        let args = match i {
+            1 | 2 | 7 | 11 => vec![Cell(0), num(2.25)],
+            3 => vec![Cell(0), num(-2.), num(4.)],
+            _ => vec![Cell(0)],
+        };
+        calcs.push(CalcDef {
+            name: format!("math{i}"),
+            expr: Math(f, args),
+        });
+        calcs.push(CalcDef {
+            name: format!("bin{i}"),
+            expr: Binary(
+                BinaryOp::from_tag(i).unwrap(),
+                Box::new(Cell(0)),
+                Box::new(num(2.)),
+            ),
+        });
     }
-    for (i,e) in [
-        Unary(UnaryOp::Neg,Box::new(Cell(0))),
-        Unary(UnaryOp::Not,Box::new(Cell(0))),
-        TableLookup{table:0,col:0,row_idx:Box::new(Cell(0))},
-        TableCount{table:0,col:0,op:BinaryOp::Eq,rhs:Box::new(Cell(0))},
-        Interp(vec![InterpPart::Literal("v=".into()),InterpPart::Expr(Format(Box::new(Cell(0)),NumFmt::Usd))]),
-        Ternary(Box::new(Cell(0)),Box::new(num(1.)),Box::new(num(0.)))
-    ].into_iter().enumerate(){calcs.push(CalcDef{name:format!("other{i}"),expr:e})}
-    let frame=Frame::Skeleton{skeleton_id:43,version:2,cells:vec![cell.clone()],tables:vec![table.clone()],calcs:calcs.clone(),series:vec![],nodes:vec![],style_ir:b"SIR1\0\0\0\0\0\0\0\0".to_vec()};
-    let enc=tap::try_encode_frame(Profile::FirstParty,&frame).unwrap();
-    tap::decode_x3rs(&enc,&mut DecodeBudget::first_party_remote().track()).unwrap();
-    let mut g=tap::WidgetCellGraph::build(vec![cell],vec![table],calcs,vec![]).unwrap();
-    for x in [-2.,0.,1.,0.75,3.14159,700.,-700.,f64::MIN_POSITIVE,f64::from_bits(1),f64::MAX,f64::NAN]{
-        g.set_cell(0,ScalarValue::Number(x)).unwrap();
+    for (i, e) in [
+        Unary(UnaryOp::Neg, Box::new(Cell(0))),
+        Unary(UnaryOp::Not, Box::new(Cell(0))),
+        TableLookup {
+            table: 0,
+            col: 0,
+            row_idx: Box::new(Cell(0)),
+        },
+        TableCount {
+            table: 0,
+            col: 0,
+            op: BinaryOp::Eq,
+            rhs: Box::new(Cell(0)),
+        },
+        Interp(vec![
+            InterpPart::Literal("v=".into()),
+            InterpPart::Expr(Format(Box::new(Cell(0)), NumFmt::Usd)),
+        ]),
+        Ternary(Box::new(Cell(0)), Box::new(num(1.)), Box::new(num(0.))),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        calcs.push(CalcDef {
+            name: format!("other{i}"),
+            expr: e,
+        })
     }
-    let _=g.set_cell(0,ScalarValue::Bool(true));
-    let _=g.apply_assignments(&[AssignOp{target_cell:0,expr:Calc(300)}]);
-    let _=g.set_cell(0,ScalarValue::Number(4.));
+    let frame = Frame::Skeleton {
+        skeleton_id: 43,
+        version: 2,
+        cells: vec![cell.clone()],
+        tables: vec![table.clone()],
+        calcs: calcs.clone(),
+        series: vec![],
+        nodes: vec![],
+        style_ir: b"SIR1\0\0\0\0\0\0\0\0".to_vec(),
+    };
+    let enc = tap::try_encode_frame(Profile::FirstParty, &frame).unwrap();
+    tap::decode_x3rs(&enc, &mut DecodeBudget::first_party_remote().track()).unwrap();
+    let mut g = tap::WidgetCellGraph::build(vec![cell], vec![table], calcs, vec![]).unwrap();
+    for x in [
+        -2.,
+        0.,
+        1.,
+        0.75,
+        3.14159,
+        700.,
+        -700.,
+        f64::MIN_POSITIVE,
+        f64::from_bits(1),
+        f64::MAX,
+        f64::NAN,
+    ] {
+        g.set_cell(0, ScalarValue::Number(x)).unwrap();
+    }
+    let _ = g.set_cell(0, ScalarValue::Bool(true));
+    let _ = g.apply_assignments(&[AssignOp {
+        target_cell: 0,
+        expr: Calc(300),
+    }]);
+    let _ = g.set_cell(0, ScalarValue::Number(4.));
+
+    let mut expr = LoopVar;
+    for _ in 0..10 {
+        expr = Unary(UnaryOp::Neg, Box::new(expr))
+    }
+    let series = SeriesDef {
+        name: "s".into(),
+        from: num(0.),
+        to: Cell(0),
+        max_points: 120,
+        x_expr: expr.clone(),
+        y_expr: expr,
+    };
+    let mut g = tap::WidgetCellGraph::build(
+        vec![CellDef {
+            name: "limit".into(),
+            init: ScalarValue::Number(1.),
+        }],
+        vec![],
+        vec![],
+        vec![series.clone(), series],
+    )
+    .unwrap();
+    let _ = g.set_cell(0, ScalarValue::Number(120.));
+    let _ = g.set_cell(0, ScalarValue::Number(2.));
+    let _ = g.snapshot();
+    for x in [0, u32::MAX, 0x10000, 0x300321] {
+        let _ = tap::unpack(x);
+    }
 }

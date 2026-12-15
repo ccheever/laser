@@ -1,0 +1,98 @@
+// First interval with a later prefix or with an end above the cut.
+// When coalescing, equality counts as a match.
+fn col_span_seek(data: Arena[u8], cuts: Arena[ColSpan], prefix, cut: Slice[u8], adjacent: bool) -> u32:
+	facets no_gc, fuel
+	var l: u32=0
+	var r=cuts.len
+	while l<r:
+		let m=l+((r-l)>>1)
+		let item=cuts[m]
+		let p=col_compare(data:, pos: item.prefix, key: prefix)
+		var skip=p<0
+		if p==0:
+			let end=col_compare(data:, pos: item.hi, key: cut)
+			skip=end<0 or (not adjacent and end==0)
+		if skip:
+			l=m+1
+		else:
+			r=m
+	return l
+
+fn col_span_query(data: Arena[u8], cuts: Arena[ColSpan], prefix, lo, hi: Slice[u8], point: bool) -> bool:
+	facets no_gc, fuel
+	let i=col_span_seek(data:, cuts:, prefix:, cut: lo, adjacent: false)
+	if i==cuts.len: return false
+	let item=cuts[i]
+	if col_compare(data:, pos: item.prefix, key: prefix)!=0: return false
+	if point: return col_compare(data:, pos: item.lo, key: lo)<=0
+	return col_compare(data:, pos: item.lo, key: hi)<0
+
+fn col_span_add(edit data: Arena[u8], edit cuts: Arena[ColSpan], prefix, lo, hi: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let first=col_span_seek(data:, cuts:, prefix:, cut: lo, adjacent: true)
+	var end=first
+	while end<cuts.len:
+		let item=cuts[end]
+		if col_compare(data:, pos: item.prefix, key: prefix)!=0: break
+		if col_compare(data:, pos: item.lo, key: hi)>0: break
+		end+=1
+	let base=data.len
+	var lower: u32=4294967295
+	var upper: u32=4294967295
+	if end>first:
+		let a=cuts[first]
+		let b=cuts[end-1]
+		if col_compare(data:, pos: a.lo, key: lo)<=0: lower=a.lo
+		if col_compare(data:, pos: b.hi, key: hi)>=0: upper=b.hi
+		if first+1==end and lower==a.lo and upper==a.hi: return true
+	var p=base
+	var ok=true
+	if end==first:
+		ok=col_save(edit data:, key: prefix)
+	else:
+		p=cuts[first].prefix
+	if ok and lower==4294967295:
+		lower=data.len
+		ok=col_save(edit data:, key: lo)
+	if ok and upper==4294967295:
+		upper=data.len
+		ok=col_save(edit data:, key: hi)
+	let fresh=ColSpan(prefix: p, lo: lower, hi: upper)
+	if ok and end==first: ok=cuts.push(fresh)
+	if not ok:
+		while data.len>base:
+			data.pop()
+		return false
+	if end==first:
+		var i=cuts.len-1
+		while i>first:
+			let item=cuts[i-1]
+			cuts[i]=item
+			i-=1
+	else:
+		var i=first+1
+		while end<cuts.len:
+			let item=cuts[end]
+			cuts[i]=item
+			end+=1
+			i+=1
+		while cuts.len>i:
+			cuts.pop()
+	cuts[first]=fresh
+	return true
+
+owner ColSpans:
+	data: Arena[u8]=arena_new(0)
+	cuts: Arena[ColSpan]=arena_new(0)
+
+	fn add(prefix, lo, hi: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return col_span_add(edit data:, edit cuts:, prefix:, lo:, hi:)
+
+	fn intersects(prefix, lo, hi: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return col_span_query(data:, cuts:, prefix:, lo:, hi:, point: false)
+
+	fn contains(prefix, at: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return col_span_query(data:, cuts:, prefix:, lo: at, hi: at, point: true)

@@ -1,10 +1,10 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "./check.sh",
   "passed": true,
-  "source_sha256": "3862e83c7e96fdbde5520e0e0d8a0983a6dd1cf474df5fb852ae45b75c07f13d",
+  "source_sha256": "077a3879763934afe7384fda301cc292117f086d4a5524d3e056e3c271de8a97",
   "stock": {
     "command": "cargo test -p exact-game-data --offline --locked",
     "passed": 55
@@ -14,48 +14,96 @@
       "commands": [
         "laser verify gd.lsrk --lean --target={native64,wasm32} --json",
         "laser build gd.lsrk --release --lean --target=native64 --emit-abi abi",
-        "laser build suite.lsrk --release --lean --target=wasm32",
+        "laser build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o suite.wasm",
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 298,
-        "residual": 284,
+        "approved": 948,
+        "residual": 886,
         "ok": true
       },
       "wasm32": {
-        "approved": 298,
-        "residual": 284,
+        "approved": 948,
+        "residual": 886,
         "ok": true
       },
-      "wasm_tests": 45
+      "wasm_tests": 94
     },
     "2": {
       "commands": [
-        "bash oracle/vectors.sh",
+        "source oracle/vectors.sh",
         "python3 oracle/replay.py",
         "laser test suite.lsrk --target=native64",
-        "bash oracle/check.sh",
+        "source oracle/check.sh",
         "python3 oracle/mutate.py"
       ],
       "vectors": {
+        "join": 6,
+        "stream": 9,
+        "refusal": 8,
+        "fixed": 5,
+        "rewrite": 6,
+        "marker": 17,
+        "metadata": 1,
+        "merge": 5,
+        "seq": 1,
+        "seqskip": 5,
+        "about": 5,
+        "chunks": 23,
+        "messages": 7,
+        "evolve": 6,
+        "grown": 5,
+        "boundary": 56,
+        "plans": 32,
+        "typed": 4,
+        "records": 1,
+        "defaults": 3,
+        "view": 64,
+        "error": 7,
+        "wire": 1,
+        "spans": 11,
+        "convert": 36,
+        "sort": 28,
         "tree": 1,
         "digits": 4225,
         "search": 102,
         "sip": 300,
         "list": 8,
+        "schema": 264,
         "fields": 256,
+        "skip": 7,
         "cap": 5,
+        "slot": 17,
+        "loose": 2,
         "work": 4
       },
-      "count": 4901,
-      "vector_sha256": "a8e387f043740acda656ad3d3ae62ba68219b47f4aa778b4678939f7377d8929",
-      "native_tests": 45,
+      "count": 5543,
+      "vector_sha256": "19cb77dc4dcf6305db7d67e0e52c1299ca13328206ff660e19b79bb980ba3c3f",
+      "native_tests": 94,
       "differential": 26,
-      "mutants": 29
+      "mutants": 80
     },
     "3": {
-      "commands": [],
-      "passed": 0,
+      "commands": [
+        "source oracle/adapter/run.sh",
+        "cargo test --offline --locked -p exact-game-data",
+        "cargo test --offline --locked -p exact-game-input"
+      ],
+      "data": 55,
+      "dependent": 88,
+      "scope": "Migration and slots drivers. Runtime Sip, text, Reader/Writer, list boundaries, Wire, Str, Seq, shape codec/least/skip/evolution, refusal chunks, clamps and sorting. Rust retains static derivation, application callbacks, Rc, typed panic and generic collection ownership.",
+      "integrated": [
+        "src/migration",
+        "src/slots",
+        "tests/ambiguous_shapes",
+        "tests/byte_list",
+        "tests/hash",
+        "tests/migration/work",
+        "tests/nested",
+        "tests/skip",
+        "tests/slots",
+        "tests/text"
+      ],
       "complete": false
     },
     "4": {

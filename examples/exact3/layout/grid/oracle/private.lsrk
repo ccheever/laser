@@ -1,0 +1,41 @@
+fn gd_same(bytes: Arena[u8], expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if bytes.len!=expected.len: return false
+	for i in 0..<expected.len:
+		if bytes.at(i)!=expected[i]: return false
+	return true
+
+pub fn test_gd_arena_refusal() -> bool:
+	facets no_gc, fuel
+	var keys: Arena[u8]=arena_new(2)
+	var buckets: Arena[u32]=arena_new(0)
+	var entries: Arena[GdEntry]=arena_new(0)
+	var lines: Arena[GdOccurrence]=arena_new(0)
+	var sizes: Arena[u8]=arena_new(0)
+	let n=gd_split(edit keys:, edit buckets:, edit entries:, edit lines:, edit sizes:, s: b"[abc] 1px", repeated: false, repetitions: 0, key_limit: 2)
+	return n==0 and entries.len==0 and lines.len==0
+
+fn gd_expect(keys: Arena[u8], buckets: Arena[u32], entries: Arena[GdEntry], lines: Arena[GdOccurrence], tracks, op: u32, a, b: Slice[u8], x, y: i32, count: u64, flag: bool, left, right: u64) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 2]=fixed_new()
+	dst[0]=0xffffffffffffffff
+	dst[1]=0xffffffffffffffff
+	let ok=gd_query(keys:, buckets:, entries:, lines:, tracks:, op:, a:, b:, x:, y:, count:, flag:, edit dst: dst.as_mut_slice())
+	return ok==(left!=0xffffffffffffffff) and dst[0]==left and dst[1]==right
+
+pub fn test_gd_physical_refusal() -> bool:
+	facets no_gc, fuel
+	var keys: Arena[u8]=arena_new(1024)
+	var buckets: Arena[u32]=arena_new(0)
+	var entries: Arena[GdEntry]=arena_new(0)
+	var lines: Arena[GdOccurrence]=arena_new(0)
+	var sizes: Arena[u8]=arena_new(0)
+	var s: FixedArray[u8, 1029]=fixed_new()
+	s[0]=91
+	for i in 1..<1026:
+		s[i]=97
+	s[1026]=93
+	s[1027]=32
+	s[1028]=49
+	let n=gd_split(edit keys:, edit buckets:, edit entries:, edit lines:, edit sizes:, s: s.as_slice(), repeated: false, repetitions: 0, key_limit: 2147483647)
+	return n==0 and entries.len==0 and lines.len==0

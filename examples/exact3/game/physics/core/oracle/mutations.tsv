@@ -1,0 +1,102 @@
+required>as_u64(limit)	required>=as_u64(limit)	charge_test
+stride>((~as_u64(0))-used)/count: return 1	stride>((~as_u64(0))-used)/count: return 2	charge_test
+if x==PC_ZERO: return PC_ZERO	if x==PC_ZERO: return x	9
+if first<PC_ZERO: sign=-PC_ONE	if first>PC_ZERO: sign=-PC_ONE	4
+let b=h*omega*a	let b=h*omega	16
+if swept: return -cap	if swept: return bound	18
+bucket>=end	bucket>end	8
+return gm_axis(axis:, angle:)	return gm_identity()	7
+PC_HALF*curve*dt*dt	PC_HALF*curve*dt	19
+dst[6]=4	dst[6]=3	20
+as_u64(rows)*%192	as_u64(rows)*%191	21
+dst[11]=30	dst[11]=29	22
+if src[15]==0	if src[15]==1	23
+hz>max_hz	hz>=max_hz	24
+if relaxed>n	if relaxed<n	24
+if src[27]==0	if src[27]==1	24
+pc_mask(a>=b), a: x	pc_mask(b>a), a: x	44
+pc_mask(a<=b), a: x	pc_mask(b<a), a: x	45
+a: y, b: PC_F_ONE	a: y, b: PC_F_ZERO	46
+(m&a)|((~m)&b)	(m&b)|((~m)&a)	43
+bound*scale+f32_from_bits(0x00800000)	bound*scale	51
+if op==30: return f32_to_bits(a+b)	if op==30: return f32_to_bits(a-b)	30
+if op==40: return x&y	if op==40: return x|y	40
+work=work+%1	work=work+%2	batch_test
+if tmp[b]>level	if tmp[b]<level	batch_test
+dst[3+%tmp[k]]=row	dst[3+%tmp[k]]=j	batch_test
+a.x*b.x+a.y*b.y+a.z*b.z	a.x*b.x-a.y*b.y+a.z*b.z	wide_scalar
+a.y*b.z-a.z*b.y	a.y*b.z+a.z*b.y	wide_point
+2.0/(s*s+pc_point_length_squared(u))	1.0/(s*s+pc_point_length_squared(u))	wide_point
+return f32_from_bits(bits-%1)	return f32_from_bits(bits-%2)	wide_lower
+if not translating: offset=	if translating: offset=	wide_anchor
+relative, b: anchor.rotation	relative, b: gm_identity()	wide_anchor
+a: pc_point_from(start.t), b: d	a: pc_point_from(start.t), b: rotation	wide_vec
+axis.offset+pc_point_dot	axis.offset-pc_point_dot	wide_axis
+if a==b: return false	if a!=b: return false	pair_test
+max_index>=16384	max_index>16384	bins_test
+dst[pos]=i	dst[pos]=j	indices_test
+if not same:	if same:	pairs_test
+time<=one	time<one	impact_test
+if duplicate:	if not duplicate:	impact_test
+if not earlier: return	if earlier: return	impact_test
+events[at+%2]=1	events[at+%2]=0	contacts_test
+work.feature_tests+=1	work.feature_tests+=2	geo_test
+mid-reach	mid+reach	geo_test
+squared<best.squared	squared>best.squared	geo_test
+normal: n)	normal: pc_point_zero())	geo_test
+s.target))	s.radius))	geo_test
+)+padding)*0.00000095367431640625	)+padding)*0.000000476837158203125	request_test
+if n==4 and i>=2	if n==4 and i>2	request_test
+and distance!=nil	and distance==nil	request_test
+if hit.travel<=r.distance	if hit.travel>r.distance	request_test
+r.length*hit.travel	r.length+hit.travel	request_test
+if lo>=budget:	if lo>budget:	retain_test
+if debug: cell=value	if not debug: cell=value	work_test
+if r.code==0: r.code=4	if r.code==0: r.code=3	owed_test
+if i>=result.edited: off=9	if i>result.edited: off=9	owed_test
+if fresh: dst[0]=1	if fresh: dst[0]=0	owed_test
+as_u64(header)+%4	as_u64(header)+%8	owed_test
+for pass in 0..<2:	for pass in 0..<1:	project_test
+if norm<=0.000000000000007105427357601002	if norm<=2.0	project_test
+old-fraction*c	old+fraction*c	project_test transfer_test
+if leave==p or ratio<fraction:	if leave==p or ratio>fraction:	project_test transfer_test
+delta>=	delta>	clock_test
+if clock+(elapsed+dt)<=endpoint:	if clock+(elapsed+dt)>=endpoint:	clock_test
+if support<2 and struck:	if support<1 and struck:	support_test
+speed<minimum	speed<=minimum	support_test
+-normal_speed>sleep	-normal_speed<sleep	support_test
+if hi==end: charge=	if hi!=end: charge=	straight_test
+face.high-face.low<=tolerance	face.high-face.low<tolerance	face_test
+if i==2: skip=18	if i==2: skip=19	schema_test
+and bits==0x80000000	and bits==0	schema_test
+bits: word)	bits: 0)	schema_test
+density: 1.0, mass_row	density: 0.0, mass_row	definition_test
+if swept: return PC_SWEPT	if swept: return PC_SPECULATIVE	definition_test
+hertz: 0.0, damping_ratio: 1.0	hertz: 0.0, damping_ratio: 0.0	joint_test
+if terrain: table_kind=2	if terrain: table_kind=1	shape_test
+extent=gm_v3_x()	extent=gm_v3_zero()	shape_test
+or filter.except==body	or filter.except==0	filter_test
+if not root: return present	if root: return present	input_test
+return not planar and current.t.z	return planar and current.t.z	input_test
+and linear>=zero	and linear>zero	coeff_test
+and restitution<=one	and restitution<one	coeff_test
+rows[0]=as_u64(PC_ROW_MATERIAL)	rows[0]=as_u64(PC_ROW_SHAPEREF)	list_test
+d=as_u64(group-1)	d=as_u64(group)	list_test
+if low<a.lo: high+=1	if low<a.lo: high+=0	profile_test
+if a>b: at=b*5+a	if a>b: at=a*5+b	profile_test
+data[110+supporting]+=1	data[110+supporting]+=2	profile_test
+if not solve: return true	if solve: return true	profile_test
+if order==2: break	if order==0: break	profile_test
+if r.quota==0: r.action=4	if r.quota==1: r.action=4	cold_test
+if columns+%1<c.columns:	if columns+%2<c.columns:	cold_test
+if pending:	if not pending:	cold_test
+let k=m-%1-%rev	let k=rev	component_test
+if (flags[root]&1)!=0:	if (flags[root]&1)==0:	component_test
+if partner!=id or used>=3	if partner==id or used>=3	release_test
+inv_b*impulse	inv_a*impulse	fast_test
+if coordinate>PC_SWEEP_MAX_COORDINATE	if coordinate>=PC_SWEEP_MAX_COORDINATE	count_test
+if r.splits<31	if r.splits<3	cells_test
+if endpoint<=0.0 and c.lo	if endpoint<0.0 and c.lo	cells_test
+if c.action==2 and room<c.error	if c.action==2 and room>c.error	terminal_test
+if r.room>=c.error	if r.room>0.0	terminal_test
+include_sensors: true, has_except: false	include_sensors: false, has_except: false	all_test

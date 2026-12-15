@@ -18,3 +18,205 @@ pub fn ce_rem(a, b: u64) -> u64:
 		if x>=y: x=x-y
 		y=y*0.5
 	return f64_to_bits(x)|sign
+
+// The logical stack occupies the first quarter of mem. Its values
+// point into append-only K storage. Locals form the second quarter.
+fn ce_push(edit f: CeFrame, edit mem: Slice[u32], p: u32) -> u32:
+	if f.sp>=f.limit: return CE_WORDS
+	mem[f.sp]=p
+	f.sp+=1
+	return 0
+
+fn ce_push_bool(edit f: CeFrame, edit mem: Slice[u32], value: bool) -> u32:
+	if value: return ce_push(edit f:, edit mem:, p: 1)
+	return ce_push(edit f:, edit mem:, p: 3)
+
+fn ce_push_number(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, bits: u64) -> u32:
+	let p=w.pos
+	if not ce_value_number(edit dst: h, edit w:, raw: bits): return w.err
+	return ce_push(edit f:, edit mem:, p:)
+
+fn ce_dup(edit h: Slice[u8], edit w: CeWriter, a, z: u32) -> bool:
+	if z<a or z-a>h.len-w.pos:
+		w.err=CE_SPACE
+		return false
+	let p=w.pos
+	let n=z-a
+	for j in 0..<n:
+		h[p+j]=h[a+j]
+	w.pos+=n
+	return true
+
+fn ce_collect(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, count, t: u32) -> u32:
+	if count>f.sp-f.base: return 2
+	let first=f.sp-count
+	let pos=w.pos
+	if not ce_byte(edit dst: h, edit w:, b: t): return w.err
+	if t!=5 and not ce_word(edit dst: h, edit w:, u: count): return w.err
+	var total=ce_container()
+	if t==5: total.nodes=0
+	let end=f.sp
+	for i in first..<end:
+		let a=mem[i]
+		let err=ce_add_value(edit parent: total, s: h, at: a)
+		if err!=0: return err
+		let z=ce_end(s: h, at: a)
+		if not ce_alias(edit f:, edit mem:, at: w.pos, source: a, size: z-a): return CE_WORDS
+		if not ce_dup(edit h:, edit w:, a:, z:): return w.err
+	f.sp=first
+	return ce_push(edit f:, edit mem:, p: pos)
+
+fn ce_nth(s: Slice[u8], at, i: u32) -> u32:
+	if i>=s.read_u32_le(at+1): return CE_BAD
+	var p=at+5
+	for j in 0..<i:
+		p=ce_end(s:, at: p)
+	return p
+
+// Return 2 for incomparable shapes. A length mismatch decides before
+// any child and Some against None is a defined false comparison.
+fn ce_compare(s: Slice[u8], a: u32, t: Slice[u8], b: u32, bits: bool) -> u32:
+	facets fuel
+	var p=a
+	var q=b
+	var left: u32=1
+	while left!=0:
+		left-=1
+		let tag=as_u32(s[p])
+		if s[p]!=t[q]:
+			if (s[p]==3 and t[q]==5) or (s[p]==5 and t[q]==3): return 0
+			return 2
+		if tag==0:
+			let x=s.read_u64_le(p+1)
+			let y=t.read_u64_le(q+1)
+			if bits and x!=y: return 0
+			if not bits and f64_from_bits(x)!=f64_from_bits(y): return 0
+		if tag==1 and s[p+1]!=t[q+1]: return 0
+		if tag==2 and ce_text_cmp(s:, a: p, t:, b: q)!=0: return 0
+		if tag==13 or tag==14:
+			let n=s.read_u32_le(p+1)
+			if n!=t.read_u32_le(q+1): return 0
+			left+=n
+			p+=5
+			q+=5
+			continue
+		if tag==5:
+			left+=1
+			p+=1
+			q+=1
+			continue
+		p=ce_end(s:, at: p)
+		q=ce_end(s: t, at: q)
+	return 1
+
+pub fn ce_equal(a, b: Slice[u8], bits: bool) -> u32:
+	if not ce_valid_value(a) or not ce_valid_value(b): return CE_BAD
+	return ce_compare(s: a, a: 0, t: b, b: 0, bits:)
+
+pub fn ce_same(a, b: Slice[u8], shared: bool) -> bool:
+	if not ce_valid_value(a) or not ce_valid_value(b) or a[0]!=b[0]: return false
+	if a[0]==5 or a[0]==13 or a[0]==14 or (a[0]==2 and a.read_u32_le(1)>14): return shared
+	return ce_compare(s: a, a: 0, t: b, b: 0, bits: true)==1
+
+pub fn ce_one_nan(edit s: Slice[u8]) -> bool:
+	facets fuel
+	if not ce_valid_value(s): return false
+	var p: u32=0
+	while p<s.len:
+		let t=s[p]
+		if t==0:
+			let bits=ce_held_bits(s.read_u64_le(p+1))
+			for i in 0..<8:
+				s[p+1+i]=as_u8(bits>>(i*8))
+		if t==13 or t==14:
+			p+=5
+			continue
+		if t==5:
+			p+=1
+			continue
+		p=ce_end(s:, at: p)
+	return true
+
+fn ce_wire(steps: Slice[u64], next, end: u32) -> u32:
+	if next<end: return as_u32(steps[next*2]>>32)
+	if end==0: return 0
+	return as_u32(steps[end*2-2]>>32)+1
+
+fn ce_branch(edit f: CeFrame, mem: Slice[u32], steps: Slice[u64], target: u32) -> u32:
+	if target<f.next or (f.cp>f.limit*2 and target>mem[f.cp-13]):
+		f.detail=ce_wire(steps:, next: target, end: f.end)
+		return 9
+	f.next=target
+	return 0
+
+fn ce_expression(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, steps: Slice[u64], arg: u64) -> u32:
+	let op=f.op
+	let operand=as_u32(arg)
+	if op==0: return ce_push_number(edit f:, edit mem:, edit h:, edit w:, bits: arg)
+	if op==1: return ce_push_bool(edit f:, edit mem:, value: arg!=0)
+	if op==3: return ce_push(edit f:, edit mem:, p: 5)
+	if op==4: return ce_push(edit f:, edit mem:, p: 0)
+	if op==5: return ce_collect(edit f:, edit mem:, edit h:, edit w:, count: 1, t: 5)
+	if op==13 or op==14: return ce_collect(edit f:, edit mem:, edit h:, edit w:, count: operand, t: op)
+	if op==29: return ce_branch(edit f:, mem:, steps:, target: operand)
+	if f.sp==f.base: return 2
+	let b=mem[f.sp-1]
+	if op==31:
+		if h[b]==3: return ce_branch(edit f:, mem:, steps:, target: operand)
+		if h[b]==5: return 0
+		return 4
+	f.sp-=1
+	if op==36: return 0
+	if op==32:
+		if h[b]==3: return 3
+		if h[b]!=5: return 4
+		return ce_push(edit f:, edit mem:, p: b+1)
+	if op==12:
+		if h[b]!=13: return 4
+		let p=ce_nth(s: h, at: b, i: operand)
+		if p==CE_BAD: return 8
+		return ce_push(edit f:, edit mem:, p:)
+	if op==27 or op==30:
+		if h[b]!=1: return 4
+		if op==27: return ce_push_bool(edit f:, edit mem:, value: h[b+1]==0)
+		if h[b+1]!=0: return 0
+		return ce_branch(edit f:, mem:, steps:, target: operand)
+	if op==20:
+		if h[b]!=0: return 4
+		let negative=h.read_u64_le(b+1)^0x8000000000000000
+		return ce_push_number(edit f:, edit mem:, edit h:, edit w:, bits: negative)
+	if f.sp==f.base: return 2
+	f.sp-=1
+	let a=mem[f.sp]
+	if op==21 or op==22:
+		let eq=ce_compare(s: h, a:, t: h, b:, bits: false)
+		if eq==2: return 4
+		return ce_push_bool(edit f:, edit mem:, value: (eq==1)==(op==21))
+	if op==28:
+		if h[a]!=2 or h[b]!=2: return 4
+		let n=h.read_u32_le(a+1)
+		let m=h.read_u32_le(b+1)
+		if as_u64(n)+as_u64(m)>67108864: return 10
+		let result=w.pos
+		if not ce_byte(edit dst: h, edit w:, b: 2): return w.err
+		if not ce_word(edit dst: h, edit w:, u: n+m): return w.err
+		if not ce_dup(edit h:, edit w:, a: a+5, z: a+5+n): return w.err
+		if not ce_dup(edit h:, edit w:, a: b+5, z: b+5+m): return w.err
+		return ce_push(edit f:, edit mem:, p: result)
+	if op>=23 and op<=26 and h[a]==2 and h[b]==2:
+		let cmp=ce_text_cmp(s: h, a:, t: h, b:)
+		let yes=(op==23 and cmp<0) or (op==24 and cmp<=0) or (op==25 and cmp>0) or (op==26 and cmp>=0)
+		return ce_push_bool(edit f:, edit mem:, value: yes)
+	if h[a]!=0 or h[b]!=0: return 4
+	let x=f64_from_bits(h.read_u64_le(a+1))
+	let y=f64_from_bits(h.read_u64_le(b+1))
+	if op>=23 and op<=26:
+		let yes=(op==23 and x<y) or (op==24 and x<=y) or (op==25 and x>y) or (op==26 and x>=y)
+		return ce_push_bool(edit f:, edit mem:, value: yes)
+	var v: f64=0.0
+	if op==15: v=x+y
+	if op==16: v=x-y
+	if op==17: v=x*y
+	if op==18: v=x/y
+	if op==19: v=f64_from_bits(ce_rem(a: f64_to_bits(x), b: f64_to_bits(y)))
+	return ce_push_number(edit f:, edit mem:, edit h:, edit w:, bits: f64_to_bits(v))

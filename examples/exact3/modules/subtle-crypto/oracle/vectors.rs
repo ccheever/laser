@@ -6,13 +6,335 @@ fn case(name: &str, expr: String) {
     println!("@export_abi\npub fn test_{name}() -> bool:\n  facets no_gc, fuel\n  return {expr}\n");
 }
 use exact_subtle_crypto::*;
-fn main(){
-    for (i,(opening,k,v,n)) in [(false,32,8,1),(false,24,12,1),(true,0,0,0),(false,16,12,0)].into_iter().enumerate(){
-        let op=if opening {aes_gcm_decrypt} else {aes_gcm_encrypt};
-        let code=match op(&vec![0;k],&vec![0;v],b"",&vec![0;n]){
-            Ok(_)=>0,Err(CryptoError::InvalidKeyLength{..})=>2, Err(CryptoError::InvalidIvLength{..})=>3,
-            Err(CryptoError::OperationFailed{..}) if n<16=>1,x=>panic!("{x:?}")
+fn main() {
+    aes();
+    ed();
+    p256_cases();
+    rsa();
+    errors();
+    kdfs();
+    for (i, (opening, k, v, n)) in [
+        (false, 32, 8, 1),
+        (false, 24, 12, 1),
+        (true, 0, 0, 0),
+        (false, 16, 12, 0),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let op = if opening {
+            aes_gcm_decrypt
+        } else {
+            aes_gcm_encrypt
         };
-        case(&format!("sc_check{i}"),format!("sc_check(opening: {opening}, k: {k}, iv: {v}, n: {n})=={code}"));
+        let code = match op(&vec![0; k], &vec![0; v], b"", &vec![0; n]) {
+            Ok(_) => 0,
+            Err(CryptoError::InvalidKeyLength { .. }) => 2,
+            Err(CryptoError::InvalidIvLength { .. }) => 3,
+            Err(CryptoError::OperationFailed { .. }) if n < 16 => 1,
+            x => panic!("{x:?}"),
+        };
+        case(
+            &format!("sc_check{i}"),
+            format!("sc_check(opening: {opening}, k: {k}, iv: {v}, n: {n})=={code}"),
+        );
     }
+}
+
+fn start(name: &str) {
+    println!("@export_abi\npub fn test_sc_{name}() -> bool:\n  facets no_gc, fuel\n  var dst: FixedArray[u8,256]=fixed_new()");
+}
+fn check(name: &str, expr: String, answer: Result<Vec<u8>, CryptoError>) {
+    start(name);
+    match answer {
+        Ok(bytes) => println!(
+            "  if {expr}!=0: return false\n  return sc_same(a: dst.as_slice().take({}),b: {})",
+            bytes.len(),
+            b(&bytes)
+        ),
+        Err(err) => {
+            let code = match err {
+                CryptoError::InvalidKeyLength { expected, .. } if expected.contains("HMAC") => 5,
+                CryptoError::InvalidKeyLength { .. } => 2,
+                CryptoError::InvalidIvLength { .. } => 3,
+                CryptoError::OperationFailed { ref reason } if reason.starts_with("ciphertext") => {
+                    1
+                }
+                CryptoError::OperationFailed { .. } => 4,
+                CryptoError::InvalidParameters { ref reason } if reason.contains("iterations") => 6,
+                CryptoError::InvalidParameters { ref reason } if reason.contains("PBKDF2") => 7,
+                CryptoError::InvalidParameters { .. } => 8,
+            };
+            println!("  dst[0]=123\n  return {expr}=={code} and dst[0]==123");
+        }
+    }
+}
+fn hex(s: &str) -> Vec<u8> {
+    (0..s.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap())
+        .collect()
+}
+fn aes() {
+    let mut seed = 417u32;
+    let mut random = |n| {
+        (0..n)
+            .map(|_| {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                (seed >> 24) as u8
+            })
+            .collect::<Vec<u8>>()
+    };
+    let iv = hex("cafebabefacedbaddecaf888");
+    let mut cases=vec![
+        (hex("feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308"),iv.clone(),hex("feedfacedeadbeeffeedfacedeadbeefabaddad2"),hex("d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39")),
+        (vec![0x11;16],iv,b"hdr".to_vec(),b"hello exact3".to_vec()),
+        (vec![0x42;32],vec![0x24;12],b"aad".to_vec(),b"payload".to_vec()),
+        (vec![7;32],vec![9;12],b"aad".to_vec(),b"exact3".to_vec()),
+        (vec![0x42;32],vec![0;8],vec![],b"x".to_vec()),
+        (vec![0;24],vec![0x24;12],vec![],b"x".to_vec())
+    ];
+    for n in [0, 15, 16, 17, 64] {
+        cases.push((random(16), random(12), random(n), random(n)));
+    }
+    for (i, (key, iv, aad, msg)) in cases.into_iter().enumerate() {
+        let call = |opening: bool, a: &[u8], m: &[u8]| {
+            format!("sc_gcm(opening: {opening},key: {},iv: {},aad: {},data: {},edit dst: dst.as_mut_slice())",b(&key),b(&iv),b(a),b(m))
+        };
+        let r = aes_gcm_encrypt(&key, &iv, &aad, &msg);
+        check(&format!("seal{i}"), call(false, &aad, &msg), r.clone());
+        if let Ok(ct) = r {
+            check(
+                &format!("open{i}"),
+                call(true, &aad, &ct),
+                aes_gcm_decrypt(&key, &iv, &aad, &ct),
+            );
+            if i == 2 {
+                check(
+                    "aad",
+                    call(true, b"aad2", &ct),
+                    aes_gcm_decrypt(&key, &iv, b"aad2", &ct),
+                );
+                let mut bad = ct;
+                bad[0] ^= 1;
+                check(
+                    "bad",
+                    call(true, &aad, &bad),
+                    aes_gcm_decrypt(&key, &iv, &aad, &bad),
+                );
+            }
+        }
+    }
+}
+fn kdfs() {
+    use HashAlg::*;
+    for (hash, h) in [(256, Sha256), (384, Sha384), (512, Sha512)] {
+        let key = if hash == 256 {
+            b"Jefe".to_vec()
+        } else {
+            vec![0x11; 139]
+        };
+        let data = b"what do ya want for nothing?";
+        let mac = hmac_sign(h, &key, data).unwrap();
+        let args = format!("hash: {hash},key: {},data: {}", b(&key), b(data));
+        check(
+            &format!("mac{hash}"),
+            format!("sc_hmac({args},edit dst: dst.as_mut_slice())"),
+            Ok(mac.clone()),
+        );
+        let mut forged = mac.clone();
+        forged[0] ^= 128;
+        for (i, tag) in [mac, forged].iter().enumerate() {
+            case(
+                &format!("sc_verify{hash}_{i}"),
+                format!(
+                    "sc_verify({args},tag: {})=={}",
+                    b(tag),
+                    (!hmac_verify(h, &key, data, tag).unwrap()) as u32
+                ),
+            );
+        }
+        let ikm = [0x0b; 22];
+        let salt = hex("000102030405060708090a0b0c");
+        let info = hex("f0f1f2f3f4f5f6f7f8f9");
+        let n = if hash == 256 { 42 } else { 81 };
+        for size in [n, 0, hash * 255 / 8 + 1] {
+            check(&format!("hkdf{hash}_{size}"),format!("sc_derive(pbkdf: false,hash: {hash},key: {},salt: {},info: {},iterations: 0,amount: {size},edit dst: dst.as_mut_slice())",b(&ikm),b(&salt),b(&info)),hkdf_derive_bits(h,&ikm,&salt,&info,size));
+        }
+        for (c, size) in [(1, 32), (0, 32), (2, 80), (1, 0)] {
+            check(&format!("pb{hash}_{c}_{size}"),format!("sc_derive(pbkdf: true,hash: {hash},key: b\"password\",salt: b\"salt\",info: b\"\",iterations: {c},amount: {size},edit dst: dst.as_mut_slice())"),pbkdf2_derive_bits(h,b"password",b"salt",c,size));
+        }
+    }
+    check(
+        "empty",
+        r#"sc_hmac(hash: 256,key: b"",data: b"",edit dst: dst.as_mut_slice())"#.into(),
+        hmac_sign(Sha256, b"", b""),
+    );
+}
+
+fn ed() {
+    let other = [1; 32];
+    check(
+        "seed2",
+        format!(
+            "sc_seed(ok: true,seed: {},edit dst: dst.as_mut_slice())",
+            b(&other)
+        ),
+        Ok(Ed25519SeedKeyPair::from_seed(other)
+            .unwrap()
+            .public_key_bytes()
+            .to_vec()),
+    );
+    let seed: [u8; 32] = hex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
+        .try_into()
+        .unwrap();
+    let pair = Ed25519SeedKeyPair::from_seed(seed).unwrap();
+    let key = pair.public_key_bytes();
+    let sig = pair.sign(b"").unwrap();
+    check(
+        "seed",
+        format!(
+            "sc_seed(ok: true,seed: {},edit dst: dst.as_mut_slice())",
+            b(&seed)
+        ),
+        Ok(key.to_vec()),
+    );
+    check(
+        "edsign",
+        format!(
+            "sc_ed_sign(seed: {},key: {},msg: b\"\",edit dst: dst.as_mut_slice())",
+            b(&seed),
+            b(key)
+        ),
+        Ok(sig.to_vec()),
+    );
+    for (i, msg) in [b"".as_slice(), b"tampered"].iter().enumerate() {
+        case(
+            &format!("sc_edverify{i}"),
+            format!(
+                "sc_ed_verify(key: {},msg: {},sig: {})=={}",
+                b(key),
+                b(msg),
+                b(&sig),
+                ed25519_verify(key, msg, &sig)
+            ),
+        );
+    }
+}
+
+fn p256_cases() {
+    let secret = [7u8; 32];
+    let key = p256::ecdsa::SigningKey::from_slice(&secret).unwrap();
+    let msg = b"exact3-p256";
+    let sig = ecdsa_p256_sign(&secret, msg).unwrap();
+    check(
+        "psign",
+        format!(
+            "sc_p_sign(secret: {},msg: {},edit dst: dst.as_mut_slice())",
+            b(&secret),
+            b(msg)
+        ),
+        Ok(sig.to_vec()),
+    );
+    for (i, (compressed, m)) in [
+        (false, msg.as_slice()),
+        (false, b"exact3-tampered"),
+        (true, msg),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let pk = key.verifying_key().to_sec1_point(compressed);
+        case(
+            &format!("sc_pverify{i}"),
+            format!(
+                "sc_p_verify(key: {},msg: {},sig: {})=={}",
+                b(pk.as_bytes()),
+                b(m),
+                b(&sig),
+                ecdsa_p256_verify(pk.as_bytes(), m, &sig)
+            ),
+        );
+    }
+    for n in [0, 16, 23, 24, 31, 32, 33] {
+        let k = vec![1; n];
+        let r = ecdsa_p256_sign(&k, b"");
+        if let Ok(bytes) = r {
+            check(
+                &format!("scalar{n}"),
+                format!(
+                    "sc_p_sign(secret: {},msg: b\"\",edit dst: dst.as_mut_slice())",
+                    b(&k)
+                ),
+                Ok(bytes.to_vec()),
+            );
+        } else {
+            start(&format!("scalar{n}"));
+            println!(
+                "  return sc_p_sign(secret: {},msg: b\"\",edit dst: dst.as_mut_slice())==11",
+                b(&k)
+            );
+        }
+    }
+}
+
+fn rsa() {
+    let key = include_bytes!("rsa.der");
+    for (i, scheme, sig) in [
+        (0, RsaVerifyScheme::PssSha256, include_bytes!("pss.sig")),
+        (
+            1,
+            RsaVerifyScheme::Pkcs1v15Sha256,
+            include_bytes!("pkcs.sig"),
+        ),
+    ] {
+        for (j, (pk, msg, s)) in [
+            (b"not-der".as_slice(), b"msg".as_slice(), &[0u8; 256]),
+            (key, b"msg", sig),
+            (key, b"x", sig),
+            (key, b"msg", &[255u8; 256]),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            case(
+                &format!("sc_rsa{i}_{j}"),
+                format!(
+                    "sc_rsa(pss: {},key: {},msg: {},sig: {})=={}",
+                    i == 0,
+                    b(pk),
+                    b(msg),
+                    b(s),
+                    rsa_verify_der(scheme, pk, msg, s)
+                ),
+            );
+        }
+    }
+}
+
+fn errors() {
+    let errors = [
+        aes_gcm_encrypt(&[0; 24], &[0; 12], b"", b"x").unwrap_err(),
+        aes_gcm_encrypt(&[0; 32], &[0; 8], b"", b"x").unwrap_err(),
+        hkdf_derive_bits(HashAlg::Sha384, b"", b"", b"", 12241).unwrap_err(),
+        aes_gcm_decrypt(&[], &[], b"", b"").unwrap_err(),
+        pbkdf2_derive_bits(HashAlg::Sha512, b"", b"", 0, 0).unwrap_err(),
+    ];
+    for (i, err) in errors.iter().enumerate() {
+        use CryptoError::*;
+        let (code, got, expected, detail) = match err {
+            InvalidKeyLength { expected, got } => (20, *got, 0, *expected),
+            InvalidIvLength { expected, got } => (21, *got, *expected, ""),
+            InvalidParameters { reason } => (22, 0, 0, reason.as_str()),
+            OperationFailed { reason } => (23, 0, 0, reason.as_str()),
+        };
+        start(&format!("display{i}"));
+        println!("  let n=sc_error(code: {code},got: {got},expected: {expected},detail: {},edit dst: dst.as_mut_slice())\n  return sc_same(a: dst.as_slice().take(n),b: {})",b(detail.as_bytes()),b(err.to_string().as_bytes()));
+        if i == 2 {
+            start("hkdferror");
+            println!("  let n=sc_error(code: 8,got: 12241,expected: 384,detail: b\"\",edit dst: dst.as_mut_slice())\n  return sc_same(a: dst.as_slice().take(n),b: {})",b(detail.as_bytes()));
+        }
+    }
+    start("rng");
+    println!("  dst[0]=77\n  return sc_seed(ok: false,seed: b\"\",edit dst: dst.as_mut_slice())==9 and dst[0]==77");
 }

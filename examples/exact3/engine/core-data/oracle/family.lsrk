@@ -1,0 +1,25 @@
+fn cd_family_case(edit rows: Arena[CdIdentity], edit order: Arena[CdPosition], keys, ids: Slice[u8], size, calls, pending, stale: u32) -> bool:
+	var cancel: Arena[u64]=arena_new(0)
+	if keys.len!=ids.len or not cd_family_begin(edit rows:, edit order:): return false
+	var count: u32=0
+	var work: u32=0
+	var outdated: u32=0
+	for i in 0..<keys.len:
+		let id=cd_family_add(edit rows:, edit order:, key: as_u64(keys[i]), initial: 0)
+		if id!=as_u32(ids[i]): return false
+		var row=rows.at(id)
+		if row.positions==1 and row.args==0:
+			row.args=1
+			row.status=3
+			count+=1
+			rows[id]=row
+		if row.positions==1 and row.status==3: work+=1
+		if row.positions==1 and (row.status&2)!=0: outdated+=1
+	if not cd_family_end(edit rows:, edit cancel:): return false
+	if rows.len!=size or count!=calls or work!=pending or outdated!=stale: return false
+	let n=rows.len
+	for j in 0..<n:
+		var item=rows.at(j)
+		item.status=2
+		rows[j]=item
+	return true

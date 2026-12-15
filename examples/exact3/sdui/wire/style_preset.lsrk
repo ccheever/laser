@@ -8,7 +8,7 @@ const SW_ALIGN: Slice[u8]=b"stretch|start|center|end|between|"
 const SW_FIELDS: Slice[u8]=b"surface|tone|emphasis|padding|gap|align|"
 const SW_MAXIMA: Slice[u8]=b"\x07\x06\x06\x05\x05\x04"
 
-fn sw_style_name(field: u32, name: Slice[u8]) -> u32:
+pub fn sw_style_name(field: u32, name: Slice[u8]) -> u32:
 	if field==0: return sw_lookup(t: SW_SURFACE, name:)
 	if field==1: return sw_lookup(t: SW_TONE, name:)
 	if field==2: return sw_lookup(t: SW_EMPHASIS, name:)
@@ -17,15 +17,15 @@ fn sw_style_name(field: u32, name: Slice[u8]) -> u32:
 	return 255
 
 // Each editable preset uses six full bytes until validation.
-fn sw_with(preset: u64, field, v: u32) -> u64:
+pub fn sw_with(preset: u64, field, v: u32) -> u64:
 	if field>=6 or v>255: return 0xffffffffffffffff
 	let shift=field*8
 	return (preset&(~(as_u64(255)<<shift)))|(as_u64(v)<<shift)
 
-fn sw_empty(preset: u64) -> bool:
+pub fn sw_empty(preset: u64) -> bool:
 	return preset==0
 
-fn sw_pack(preset: u64) -> u32:
+pub fn sw_pack(preset: u64) -> u32:
 	var word: u32=0
 	for i in 0..<6:
 		let v=as_u32(preset>>(i*8))&255
@@ -44,7 +44,7 @@ pub fn sw_unpack(word: u32) -> u64:
 	return x
 
 // Length lives in slot zero. Reusing an entry costs no capacity.
-fn sw_intern(edit entries: Slice[u32], preset: u64) -> u32:
+pub fn sw_intern(edit entries: Slice[u32], preset: u64) -> u32:
 	if sw_empty(preset): return 0
 	let word=sw_pack(preset)
 	if word==0xffffffff: return 0x104
@@ -56,11 +56,11 @@ fn sw_intern(edit entries: Slice[u32], preset: u64) -> u32:
 	entries[0]=n+1
 	return n+1
 
-fn sw_get_word(entries: Slice[u32], rule: u32) -> u32:
+pub fn sw_get_word(entries: Slice[u32], rule: u32) -> u32:
 	if rule==0 or rule>entries[0]: return 0
 	return entries[rule]
 
-fn sw_style_encode(entries: Slice[u32], edit b: Slice[u8]) -> SwIO:
+pub fn sw_style_encode(entries: Slice[u32], edit b: Slice[u8]) -> SwIO:
 	var c=sw_io()
 	let n=entries[0]
 	if n==0: return c

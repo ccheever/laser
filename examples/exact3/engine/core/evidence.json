@@ -1,0 +1,618 @@
+{
+  "crate": "exact-core",
+  "scope": "common declarations, lead A, landed group checks and native production join",
+  "manifest_sha256": "22bb31a8c3a5effa9af26980c31bd64c1781610fa8232973320497bdd2db4c9e",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": {
+    "system": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpu": "AMD EPYC 9454 48-Core Processor",
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+    "node": "v24.13.1"
+  },
+  "rungs": {
+    "1": [
+      {
+        "name": "verify-joined",
+        "cwd": "$OUT",
+        "command": "$LASER verify joined.lsrk --target=native64 --lean --json",
+        "exit": 0,
+        "lean_approved": 415,
+        "lean_residual": 410,
+        "lean_total": 825,
+        "join": [
+          "types",
+          "vendor/base/text",
+          "lead/table_work",
+          "lead/action_bits",
+          "lead/action",
+          "lead/column",
+          "lead/slot",
+          "lead/window2d",
+          "lead/window_storage",
+          "storage/shared",
+          "storage/directory",
+          "storage/ordered",
+          "storage/wire",
+          "storage/index",
+          "storage/table"
+        ],
+        "sha256": "1bab23ea64ad091aa4c7e57ed811c68a2fbe98824aa8ec4aa13f2fe97683103b"
+      },
+      {
+        "name": "build-joined",
+        "cwd": "$OUT",
+        "command": "$LASER build joined.lsrk --target=native64 --release --lean --emit-abi joined",
+        "exit": 0
+      },
+      {
+        "name": "imports",
+        "cwd": "$OUT/schema",
+        "command": "python3 $CORE/oracle/imports.py",
+        "exit": 0,
+        "accepted": [
+          "CoreSlotId",
+          "CoreRange",
+          "CoreSpan",
+          "CoreText",
+          "CoreProgress",
+          "CoreRevision",
+          "CoreDedupStamp",
+          "CoreLimits",
+          "CoreCellId",
+          "CoreVmBudget",
+          "CoreConstraints",
+          "CoreRect",
+          "CoreMeasurement",
+          "CoreEdges",
+          "CoreTableCounters",
+          "CoreCellCoord",
+          "CoreViewportCellId",
+          "CoreHeads",
+          "CoreTableDesc",
+          "CoreSubArenaId",
+          "CoreTextFace",
+          "CoreBodyFont",
+          "CoreStylePropId",
+          "CorePointFrame",
+          "CorePaintSide",
+          "CoreTypographyRows",
+          "CoreDriverStats",
+          "CoreLayoutCounters",
+          "CoreCounters"
+        ],
+        "rejected": {
+          "CoreFault": "2: public record fields require a fixed-width integer",
+          "CoreRefusalCause": "2: public record fields require a fixed-width integer",
+          "CoreVerdict": "2: public record fields require a fixed-width integer",
+          "CoreOptionalSlot": "2: public record fields require a fixed-width integer",
+          "CoreOptionalSequence": "2: public record fields require a fixed-width integer",
+          "CoreScopeId": "2: public record fields require a fixed-width integer",
+          "CoreCapabilityRecord": "5: public record fields require a fixed-width integer",
+          "CoreCompletion": "2: public record fields require a fixed-width integer",
+          "CoreTouchStamp": "2: public record fields require a fixed-width integer",
+          "CoreTurnRecord": "2: public record fields require a fixed-width integer",
+          "CoreWatermark": "3: public record fields require a fixed-width integer",
+          "CoreDemandValue": "2: public record fields require a fixed-width integer",
+          "CoreSample": "2: public record fields require a fixed-width integer",
+          "CoreReceiptBase": "3: public record fields require a fixed-width integer",
+          "CoreSceneBase": "3: public record fields require a fixed-width integer",
+          "CoreChildSplice": "4: public record fields require a fixed-width integer",
+          "CoreD2Splice": "2: public record fields require a fixed-width integer",
+          "CoreScrollBounds": "9: public record fields require a fixed-width integer",
+          "CoreLayoutInterior": "2: public record fields require a fixed-width integer",
+          "CoreLayoutDelta": "2: public record fields require a fixed-width integer",
+          "CoreWindow2DDelta": "2: public record fields require a fixed-width integer",
+          "CoreViewport": "2: public record fields require a fixed-width integer",
+          "CoreMeta": "6: public record fields require a fixed-width integer",
+          "CoreSlotAllocator": "2: public record fields require a fixed-width integer",
+          "CoreSlotResult": "3: public record fields require a fixed-width integer",
+          "CoreSlotUndo": "2: public record fields require a fixed-width integer",
+          "CoreColumnCell": "4: public record fields require a fixed-width integer",
+          "CoreColumnRead": "3: public record fields require a fixed-width integer",
+          "CoreTableWork": "2: public record fields require a fixed-width integer",
+          "CoreActionFault": "2: public record fields require a fixed-width integer",
+          "CoreFieldDesc": "3: public record fields require a fixed-width integer",
+          "CoreTypeDesc": "4: public record fields require a fixed-width integer",
+          "CoreFieldValue": "2: public record fields require a fixed-width integer",
+          "CoreScalar": "2: public record fields require a fixed-width integer",
+          "CoreRowSchema": "2: public record fields require a fixed-width integer",
+          "CoreKeyedEdit": "2: public record fields require a fixed-width integer",
+          "CoreKeyedReceipt": "2: public record fields require a fixed-width integer",
+          "CoreSpliceEdit": "2: public record fields require a fixed-width integer",
+          "CoreTurnSplices": "2: public record fields require a fixed-width integer",
+          "CoreDemandChange": "2: public record fields require a fixed-width integer",
+          "CoreFontStart": "4: public record fields require a fixed-width integer",
+          "CoreTextPresentation": "2: public record fields require a fixed-width integer",
+          "CoreLayoutOutput": "2: public record fields require a fixed-width integer",
+          "CoreBorderPaint": "2: public record fields require a fixed-width integer",
+          "CoreExtended": "2: public record fields require a fixed-width integer",
+          "CoreRoot": "4: public record fields require a fixed-width integer",
+          "CoreLayoutDescriptor": "2: public record fields require a fixed-width integer",
+          "CoreTextNode": "4: public record fields require a fixed-width integer",
+          "CorePublishedRevision": "4: public record fields require a fixed-width integer",
+          "CoreSplitSites": "2: public record fields require a fixed-width integer",
+          "CoreTimeWrite": "2: public record fields require a fixed-width integer"
+        },
+        "checks": {
+          "check pair.lsrk": 0,
+          "verify pair.lsrk --lean": 0,
+          "test pair.lsrk": 0,
+          "build pair.lsrk --release --lean --emit-abi pair": 0
+        }
+      },
+      {
+        "name": "group-storage",
+        "cwd": "$OUT/groups/storage",
+        "command": "bash check.sh",
+        "exit": 0
+      },
+      {
+        "name": "verify-native64",
+        "cwd": "$OUT",
+        "command": "$LASER verify engine.lsrk --target=native64 --lean --json",
+        "exit": 0,
+        "lean_approved": 560,
+        "lean_residual": 455,
+        "lean_total": 1015,
+        "join": [
+          "types",
+          "vendor/base/text",
+          "lead/table_work",
+          "lead/action_bits",
+          "lead/action",
+          "lead/column",
+          "lead/slot",
+          "lead/window2d",
+          "lead/window_storage",
+          "storage/shared",
+          "storage/directory",
+          "storage/ordered",
+          "storage/wire",
+          "storage/index",
+          "storage/table",
+          "oracle/base_tests",
+          "oracle/window_trace",
+          "oracle/native",
+          "lead/types_tests",
+          "lead/slot_tests",
+          "lead/window2d_tests"
+        ],
+        "sha256": "9cf40d255acfc7d142fdb10c5d39a54bfc3324a09ccc14702a373ce90a0a04a0"
+      },
+      {
+        "name": "build-native64",
+        "cwd": "$OUT",
+        "command": "$LASER build engine.lsrk --release --lean --target=native64 --emit-abi native",
+        "exit": 0
+      },
+      {
+        "name": "verify-wasm32",
+        "cwd": "$OUT",
+        "command": "$LASER verify portable.lsrk --target=wasm32 --lean --json",
+        "exit": 0,
+        "lean_approved": 68,
+        "lean_residual": 60,
+        "lean_total": 128,
+        "join": [
+          "types",
+          "lead/table_work",
+          "lead/action_bits",
+          "lead/window2d",
+          "oracle/window_trace",
+          "oracle/wasm"
+        ],
+        "sha256": "177b75925e96e6fb24ccb8844269513e853635eb039f9dc5cb65e5f8d95bd461"
+      },
+      {
+        "name": "build-wasm32",
+        "cwd": "$OUT",
+        "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o core.wasm",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "name": "oracle",
+        "cwd": "$OUT",
+        "command": "bash $CORE/oracle/harvest.sh",
+        "exit": 0,
+        "builds": [
+          "cargo build --offline --locked -p exact-core",
+          "cargo build --offline --locked -p exact-core --release"
+        ],
+        "results": [
+          "Rust table debug=true 105 snapshots",
+          "Rust table debug=false 105 snapshots",
+          "Rust held 4107 actions 240",
+          "Rust column 2064",
+          "Rust session slot operations 654",
+          "Rust bounds 4104",
+          "Rust viewport 4109 steps, 1366339 words"
+        ],
+        "vectors": {
+          "action.bin": "701b39eba5d2fdac382352d969c9bb87a467eeb1f5b00de95582eba04345255c",
+          "columns.bin": "340a9a6b55d3a9604801b5cae23434388155379c27b73d632de62426da4cb99b",
+          "debug.bin": "4f8f61fb5b760ef252223ee533814d4e08675d4d563a34418878272bc61150b4",
+          "held.bin": "db3e954ebc1a9038931cbb77fd5f01275725469fca158ef0b6228d0950e7a8d9",
+          "release.bin": "c265fa26517e704733a7856aad576678318601360feda65e4440fdeffb489e9c",
+          "slots.bin": "5ede99f51cdf4e6a68f2eaa7a972e4cce517d40b261b15dc0e1dbd0a9d0a1f3c",
+          "traces.bin": "16f6ac71c9886621138bbff89dbcdae6e6857dee0fecc631e8e7af06c0347e62",
+          "bounds.txt": "934643ccaf5b73b24de82342873b92e464f84a915e5383a6b5da4ba9c0a0d4e1"
+        }
+      },
+      {
+        "name": "embed",
+        "cwd": "$OUT",
+        "command": "python3 $CORE/oracle/vectors.py",
+        "exit": 0
+      },
+      {
+        "name": "replay",
+        "cwd": "$OUT",
+        "command": "$LASER test replay.lsrk --target=native64 --json",
+        "exit": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 52,
+        "failed": 0,
+        "sha256": "b4ec4d8ae194b6b8b0f2c9bde9c55bdc9ead9a6be8fe4516430f73157be64932"
+      },
+      {
+        "name": "clang",
+        "cwd": "$OUT",
+        "command": "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
+        "exit": 0
+      },
+      {
+        "name": "bindings",
+        "cwd": "$OUT",
+        "command": "$RUSTC --edition 2021 -C opt-level=3 -C panic=abort -C link-arg=engine.o $CORE/oracle/native.rs -o diff",
+        "exit": 0
+      },
+      {
+        "name": "native",
+        "cwd": "$OUT",
+        "command": "./diff",
+        "exit": 0,
+        "results": [
+          "native bounds 4104",
+          "native viewport 4109 steps, 1366339 words",
+          "native held 4107"
+        ]
+      },
+      {
+        "name": "wasm",
+        "cwd": "$OUT",
+        "command": "node $CORE/oracle/wasm.mjs",
+        "exit": 0,
+        "results": [
+          "wasm bounds 4104",
+          "wasm viewport 4109 steps, 1366339 words",
+          "wasm held 4107"
+        ]
+      },
+      {
+        "name": "mutations",
+        "cwd": "$OUT",
+        "command": "python3 $CORE/oracle/mutations.py",
+        "exit": 0,
+        "command_each": "$LASER test <group>_seed.lsrk --target=native64",
+        "seeds": [
+          {
+            "group": "window",
+            "before": "r0>r1",
+            "after": "r0==r1",
+            "refused_by": "test_core_bounds_vectors"
+          },
+          {
+            "group": "window",
+            "before": "sticky_rows>total_rows",
+            "after": "sticky_rows<total_rows",
+            "refused_by": "test_core_bounds_vectors"
+          },
+          {
+            "group": "window",
+            "before": "next.next_id+=1",
+            "after": "next.next_id+=2",
+            "refused_by": "test_core_traces_0"
+          },
+          {
+            "group": "window",
+            "before": "next.version+=1",
+            "after": "next.version+=2",
+            "refused_by": "test_core_traces_0"
+          },
+          {
+            "group": "window",
+            "before": "live.at(k)",
+            "after": "live.at(k)+1",
+            "refused_by": "test_core_traces_0"
+          },
+          {
+            "group": "window",
+            "before": "w.entered=0",
+            "after": "w.entered=1",
+            "refused_by": "test_core_traces_0"
+          },
+          {
+            "group": "window",
+            "before": "saved[i]=stage.at(w.count+i)",
+            "after": "saved[i]=0",
+            "refused_by": "test_core_window_independent_storage"
+          },
+          {
+            "group": "window",
+            "before": "cells[i]=live.at(i)",
+            "after": "cells[i]=0",
+            "refused_by": "test_core_window_independent_storage"
+          },
+          {
+            "group": "window",
+            "before": "if w.version==18446744073709551615",
+            "after": "if w.version==1",
+            "refused_by": "test_core_window_refusal_and_retry"
+          },
+          {
+            "group": "column",
+            "before": "old.generation!=id.generation",
+            "after": "old.generation==id.generation",
+            "refused_by": "test_core_column_vectors"
+          },
+          {
+            "group": "column",
+            "before": "cell.generation==id.generation",
+            "after": "cell.generation!=id.generation",
+            "refused_by": "test_core_column_vectors"
+          },
+          {
+            "group": "column",
+            "before": "cells[i]=core_paged_column_default()",
+            "after": "cells[i]=cells.at(i)",
+            "refused_by": "test_core_column_vectors"
+          },
+          {
+            "group": "column",
+            "before": "directory[0]=base",
+            "after": "directory[0]=CORE_NO_SLOT",
+            "refused_by": "test_core_discarded_page_reuse"
+          },
+          {
+            "group": "slots",
+            "before": "waiting.epoch<=state.acknowledged",
+            "after": "waiting.epoch>state.acknowledged",
+            "refused_by": "test_core_slot_vectors"
+          },
+          {
+            "group": "slots",
+            "before": "m.generation+=1",
+            "after": "m.generation+=2",
+            "refused_by": "test_core_slot_vectors"
+          },
+          {
+            "group": "slots",
+            "before": "cell.released_mount=mount+1",
+            "after": "cell.released_mount=mount",
+            "refused_by": "test_core_slot_vectors"
+          },
+          {
+            "group": "slots",
+            "before": "h.issued+=1",
+            "after": "h.issued+=2",
+            "refused_by": "test_core_slot_vectors"
+          },
+          {
+            "group": "slots",
+            "before": "state.heads=item.heads",
+            "after": "state.heads=state.heads",
+            "refused_by": "test_core_slot_vectors"
+          },
+          {
+            "group": "slots",
+            "before": "a.watermark==b.watermark",
+            "after": "a.watermark==a.watermark",
+            "refused_by": "test_core_nested_rewind"
+          },
+          {
+            "group": "slots",
+            "before": "epoch>state.acknowledged",
+            "after": "epoch!=state.acknowledged",
+            "refused_by": "test_core_permanent_retirement"
+          },
+          {
+            "group": "slots",
+            "before": "h.issued>=4294967295-CORE_SLOT_LIMIT",
+            "after": "h.issued>=4294967295-CORE_SLOT_LIMIT+1",
+            "refused_by": "test_core_slot_limits"
+          },
+          {
+            "group": "slots",
+            "before": "slot>=CORE_SLOT_LIMIT: return core_slots_failed(CORE_ALLOCATION_REFUSED)",
+            "after": "slot>=CORE_SLOT_LIMIT: return core_slots_failed(CORE_STALE_SLOT)",
+            "refused_by": "test_core_slot_limits"
+          },
+          {
+            "group": "table",
+            "before": "work.counts=next",
+            "after": "work.counts=core_table_zero()",
+            "refused_by": "test_core_table_vectors"
+          },
+          {
+            "group": "table",
+            "before": "return debug",
+            "after": "return true",
+            "refused_by": "test_core_table_vectors"
+          },
+          {
+            "group": "table",
+            "before": "bytes_copied: 0",
+            "after": "bytes_copied: 1",
+            "refused_by": "test_core_table_vectors"
+          },
+          {
+            "group": "action",
+            "before": ">0x7ff0000000000000",
+            "after": ">=0x7ff0000000000000",
+            "refused_by": "test_core_held_vectors"
+          },
+          {
+            "group": "action",
+            "before": "if argument: return CoreActionKind.ArgumentType",
+            "after": "if argument: return CoreActionKind.SlotType",
+            "refused_by": "test_core_action_vectors"
+          },
+          {
+            "group": "action",
+            "before": "CoreValueError.NonFinite: return CoreActionKind.NonFiniteValue",
+            "after": "CoreValueError.NonFinite: return CoreActionKind.StringTooLong",
+            "refused_by": "test_core_action_vectors"
+          },
+          {
+            "group": "action",
+            "before": "names.push(bytes[i])",
+            "after": "names.push(0)",
+            "refused_by": "test_core_action_vectors"
+          },
+          {
+            "group": "action",
+            "before": "base_validate(name)!=as_u64(name.len)",
+            "after": "false",
+            "refused_by": "test_core_action_rejected_names"
+          }
+        ],
+        "rejected": 30
+      }
+    ],
+    "3": [
+      {
+        "name": "adapter",
+        "cwd": "$OUT/integrated",
+        "command": "bash $CORE/oracle/adapter/run.sh",
+        "exit": 2,
+        "diagnostic": "ed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.79s\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.35s\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 47.13s\ntest result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s\ntest result: ok. 9 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 98.31s\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s\ntest result: FAILED. 45 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 81.55s\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\ntest result: ok. 195 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.15s\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.66s\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\ntest result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s\ntest result: ok. 186 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\ntest result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\ntest result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.44s\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n$CORE/oracle/adapter/run.sh: line 40: unexpected EOF while looking for matching `\"'\n"
+      }
+    ]
+  },
+  "baseline": [
+    {
+      "name": "rust-debug",
+      "cwd": "$RUST_TREE",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core",
+      "exit": 0,
+      "passed": 233,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "rust-release",
+      "cwd": "$RUST_TREE",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core --release",
+      "exit": 101,
+      "passed": 218,
+      "failed": 1,
+      "ignored": 0,
+      "output": [
+        "---- release_observation::release_sampler_storage_is_absent stdout ----\n[(\"CoreSession\", 1552, 1512), (\"CompletionDoor\", 104, 104), (\"LayoutSeam\", 128, 96), (\"DemandGraph\", 48, 48), (\"Scene\", 232, 232), (\"KeyedCollection\", 160, 160), (\"KeyedIndex\", 32, 32), (\"CountedOrderTree\", 40, 40)]\n\nthread 'release_observation::release_sampler_storage_is_absent' (2962125) panicked at engine/core/src/../tests/release_observation/check.rs:48:9:\nCoreSession: 1552 > 1512 bytes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+      ]
+    },
+    {
+      "name": "stock-census",
+      "cwd": "$RUST_TREE",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --test census",
+      "exit": 101,
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "output": [
+        "---- app_and_declared_fixture_plans stdout ----\nnotebook: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine\nnotebook-auth: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine\n\nthread '<unnamed>' (2989321) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'app_and_declared_fixture_plans' (2989320) panicked at engine/core-plan/tests/census.rs:355:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n"
+      ],
+      "candidate": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+      "first_lines": [
+        "apps\t83",
+        "plans\t103",
+        "fixtures\t16"
+      ],
+      "stored_first_lines": [
+        "apps\t81",
+        "plans\t101",
+        "fixtures\t16"
+      ],
+      "identical_through_adapter": true
+    },
+    {
+      "name": "stock-exact-core-http",
+      "cwd": "$RUST_TREE",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-http --test cost_controls",
+      "exit": 101,
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "output": [
+        "---- extra_linear_row_work stdout ----\n\nthread 'extra_linear_row_work' (2991505) panicked at engine/core-http/tests/cost_controls.rs:385:21:\nassertion `left == right` failed\n  left: (2, 4, 0, 1)\n right: (2, 10, 0, 1)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+      ]
+    },
+    {
+      "name": "stock-exact-core-layout",
+      "cwd": "$RUST_TREE",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-layout --test turns -- --exact census::every_public_call_has_a_place a_long_ascii_run_keeps_one_grapheme_table",
+      "exit": 101,
+      "passed": 0,
+      "failed": 2,
+      "ignored": 0,
+      "output": [
+        "---- census::every_public_call_has_a_place stdout ----\n\nthread 'census::every_public_call_has_a_place' (2994658) panicked at engine/core-layout/tests/turns/census.rs:311:9:\nLayoutJob::txn_set_text_style is a public call with no place in engine/core-layout/tests/turns/census.rs\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+        "---- a_long_ascii_run_keeps_one_grapheme_table stdout ----\n\nthread 'a_long_ascii_run_keeps_one_grapheme_table' (2994657) panicked at engine/core-layout/tests/turns.rs:576:9:\nassertion `left == right` failed: 65544-byte allocations\n  left: 2\n right: 3\n"
+      ]
+    }
+  ],
+  "failures": [
+    "adapter",
+    "integration: adapter",
+    "rust-release",
+    "stock-census",
+    "stock-exact-core-http",
+    "stock-exact-core-layout",
+    "inventory: compiler changed during this run"
+  ],
+  "groups": {
+    "storage": {
+      "check": 0,
+      "evidence_sha256": "6c0f4a8f29413cf050e132c2ece2bc40d43800f5250b129d83a3c5785ab33d7d",
+      "tests": {
+        "passed": 10,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      "lean": {
+        "lean_total_sites": 1017,
+        "lean_approved_sites": 528
+      },
+      "mutations_rejected": 29,
+      "abi_vector_bytes": 2506631
+    }
+  },
+  "coverage": {
+    "sha256": "75e7b2d44bc4a333c78ca74121ebaf724cbe8b5fb1ae867ebe90191224ed2987",
+    "rows": 94,
+    "status": {
+      "untouched": 66,
+      "partial": 25,
+      "complete": 3
+    },
+    "rung": {
+      "0": 66,
+      "2": 5,
+      "1": 19,
+      "3": 4
+    }
+  }
+}

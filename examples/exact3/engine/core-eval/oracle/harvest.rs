@@ -2,6 +2,8 @@
 use exact_core_eval::{self as ce, Scope, Trap};
 use exact_plan::{Plan, SlotsId, Stdlib, Value};
 use std::{fs::OpenOptions, io::Write};
+use ce::routes;
+include!("route.rs");
 mod expressions;
 mod format_locales;
 mod html;
@@ -334,10 +336,16 @@ fn formatting(f: Stdlib, args: &[Value], plan: &Plan) -> Option<Value> {
     result
 }
 struct Snap {
+    routes: Option<routes::Routes>,
+    events: Vec<u8>,
+    extra: Vec<Value>,
     n: usize,
     reads: usize,
 }
 impl Scope for Snap {
+    fn routes(&self)->Option<&routes::Routes>{self.routes.as_ref()}
+    fn refuse(&mut self,_:&str,message:&str){self.events.push(165);enc(&Value::str(message),&mut self.events)}
+    fn note_route_reset(&mut self){self.events.push(166)}
     fn executable(&self, _: u32) -> Option<std::rc::Rc<[ce::Step]>> {
         None
     }
@@ -345,6 +353,10 @@ impl Scope for Snap {
         r.is_none().then_some(0)
     }
     fn slot(&mut self, id: SlotsId, _: usize) -> Result<Value, Trap> {
+        if !self.extra.is_empty(){
+            if id.0==1{self.reads+=1;}
+            return Ok(self.extra[id.0 as usize].clone())
+        }
         if self.n == 0 {
             return Ok(Value::Unit);
         }
@@ -364,7 +376,11 @@ impl Scope for Snap {
     }
 }
 fn observe_wire(p: &Plan, wire: &[u8], n: usize) {
-    let mut snap = Snap { n, reads: 0 };
+    observe_program(p,wire,n,vec![]);
+}
+fn observe_program(p:&Plan,wire:&[u8],n:usize,extra:Vec<Value>){
+    let routes=if p.router.is_some() && !extra.is_empty(){Some(routes::Routes::new(p).unwrap())}else{None};
+    let mut snap = Snap { n, reads: 0,extra,routes,events:vec![] };
     let mut lens = vec![];
     for l in [
         p.strings.len(),
@@ -376,7 +392,16 @@ fn observe_wire(p: &Plan, wire: &[u8], n: usize) {
     ] {
         word(&mut lens, l)
     }
+    for ty in &p.types{word(&mut lens,ty.fields.len as usize)}
+    if let Some(r)=&snap.routes{lens.extend(table_bytes(r))}
+    let linked=ce::linked_body(wire);
+    let bad=linked.is_err();
+    vecrow("link",21,0,0,bad as u64,wire,&[],&[],linked.unwrap_or_else(|e|e).as_bytes());
+    let slots=seq(&[Value::list((0..n).map(|i|Value::Number(i as f64)).collect()),Value::Number(0.)]);
+    let group=if snap.routes.is_some(){"routes"}else if snap.extra.is_empty(){"wire"}else{"calls"};
+    let slots=if snap.extra.is_empty(){slots}else{seq(&snap.extra)};
     for _ in 0..if n == 0 { 1 } else { 2 } {
+        let initial=snap.reads;
         let mut want = vec![];
         match ce::lower(wire) {
             Err(e) => {
@@ -394,20 +419,34 @@ fn observe_wire(p: &Plan, wire: &[u8], n: usize) {
                 }
             },
         }
+        snap.events.extend(want);
+        let want=std::mem::take(&mut snap.events);
         vecrow(
-            "wire",
+            group,
             15,
             n as u64,
             snap.reads as u64,
-            0,
+            initial as u64,
             wire,
             &lens,
-            &[],
+            &slots,
             &want,
         );
     }
 }
 fn main() {
+    let mut nested=Value::str("海");
+    for i in 0..66{
+        let mut size=ce::ValueSize::container();
+        let (code,n,b)=match size.add_value(&nested,0){
+            Ok(())=>{let (n,b)=size.remaining();(0,n,b as u64)}
+            Err(Trap::ValueTooDeep{..})=>(13,0,0),
+            e=>panic!("{e:?}")
+        };
+        vecrow("bounds",22,n,b,code,&val(&nested),&[],&[],&[]);
+        nested=if i%2==0{Value::some(nested)}else{Value::list(vec![nested,Value::Unit])};
+    }
+
     strings::harvest();
     lists::harvest();
     more_lists();
@@ -425,6 +464,9 @@ fn main() {
     }
     format_locales::harvest();
     untrusted::harvest();
+    more_calls();
+    more_routes();
+    diagnostics();
     let mut seed = 41u64;
     for i in 0..48 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -493,4 +535,105 @@ fn more_lists(){
         let xs:Vec<_>=(0..n).map(|i|Value::Number(i as f64)).collect();
         lists_observer::sort_by(&xs,&keys,n%2==0);
     }
+}
+fn more_calls(){
+ use exact_plan::{builder::PlanBuilder,TypeKind};
+ use Value::{Bool as b,Number as n};
+ let mut builder=PlanBuilder::new(0,1);
+ let ty=builder.primitive(TypeKind::Number);
+ for i in 0..5{
+    let initial=builder.constant(&n(i as f64));
+    builder.slot(&format!("s{i}"),ty,initial);
+ }
+ let plan=builder.finish().unwrap();
+ let program=|args:&[Value],ops:&[u8]|{
+   let mut bytes=vec![];
+   for i in 0..args.len(){bytes.push(6);word(&mut bytes,i)}
+   bytes.extend(ops);
+   bytes.push(40);
+   observe_program(&plan,&bytes,0,args.to_vec());
+ };
+ let call=|id:u8,args:&[Value]|program(args,&[33,id]);
+ let s=Value::str;
+ let l=Value::list;
+ let xs=l(vec![n(2.),n(1.),n(3.)]);
+ for x in [-2.7,-1.5,-0.5,-0.,0.,0.5,1.,3.,65537.,f64::INFINITY,f64::NAN]{
+  for id in [4,5,46,47,52,53,57]{call(id,&[n(x)])}
+  for id in [6,7]{call(id,&[n(x),n(0.)])}
+  call(33,&[xs.clone(),n(x)]);
+  call(36,&[xs.clone(),n(x),n(3.)]);
+  call(49,&[n(x),n(3.)]);
+ }
+ for a in ["","..","AΣ","Straße /🦉","&<>","\u{feff} 42.5e2\n","-0","3e-9999","1e999","🤔İ"]{
+  for id in [2,3,4,20,21,23,38,45,56,62]{call(id,&[s(a)])}
+  for id in [22,34,35,40,41]{call(id,&[s(a),s("")])}
+  call(36,&[s(a),n(-2.),n(3.)]);
+  call(37,&[s(a),s(""),s("-")]);
+  program(&[s("field"),s(a)],&[46,1,0,0,0]);
+ }
+ for id in [2,3,24,54]{call(id,&[xs.clone()])}
+ for id in [22,40]{call(id,&[xs.clone(),n(1.)])}
+ call(28,&[xs.clone(),s("-")]);
+ call(39,&[xs.clone(),xs.clone()]);
+ call(55,&[xs.clone(),xs.clone(),b(false)]);
+ call(58,&[l(vec![xs.clone(),xs.clone()])]);
+ call(48,&[s("2024-02-29"),s("2023-04-01"),s("months")]);
+ call(48,&[s("2023-02-29"),s("2023-04-01"),s("years")]);
+ call(1,&[n(0.),n(0.),s("short"),s("")]);
+ call(30,&[n(12.34),s("percent"),s(""),s("")]);
+ program(&[xs],&[48,14,0,0,0,38,0,0,20]);
+ let mut seed=41u64;
+ for i in 0..96{
+   seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+   for id in [52,53]{call(id,&[n(f64::from_bits(seed))])}
+   let a=(seed as i32)as f64;
+   let c=((seed>>32)as i32)as f64;
+   program(&[n(a),n(c)],&[[15,16,17,18,19,21,22,23,24,25,26][i%11]]);
+ }
+}
+fn more_routes(){
+ let p=contract::compile(r#"routes nav
+  home "/"
+  item "/item/:id"
+component Home
+  state name = "abc"
+  view
+    text name
+"#).unwrap();
+ for loc in ["/","/item/42?q=hi#here"]{
+    let (_,router)=routes::Routes::from_launch(&p,loc).unwrap();
+    for id in [11,15,16,17]{
+       observe_program(&p,&[6,0,0,0,0,33,id,40],0,vec![router.clone()]);
+    }
+    for id in [8,9,10,12,13,14,18]{
+        for text in ["/","/item/42#leaf","/unknown","home","id"]{
+           observe_program(&p,&[6,0,0,0,0,6,1,0,0,0,33,id,40],0,vec![router.clone(),Value::str(text)]);
+        }
+    }
+    observe_program(&p,&[6,0,0,0,0,33,16,33,61,40],0,vec![router.clone()]);
+    observe_program(&p,&[6,0,0,0,0,33,16,6,1,0,0,0,33,19,40],0,vec![router,Value::str("q")]);
+ }
+}
+
+fn diagnostics(){
+ use ce::{ReadSite,Trap::*};
+ let p=untrusted::plan();
+ let name=p.str(p.derives[0].name);
+ let pc=13;
+ for (tag,t) in [(1,Malformed{pc}),(2,StackUnderflow{pc}),(3,UnwrapNone{pc}),(4,TypeMismatch{pc,op:exact_plan::Opcode::Add}),
+ (5,WriteNotDeclared{pc,slot:3}),(6,BadParam{pc,index:3}),(7,BadScope{pc,depth:3}),(8,BadField{pc,index:3}),
+ (9,BadJump{pc,target:3}),(10,StringTooLong{pc}),(11,CallDepth{pc}),(12,ValueTooLarge{pc}),
+ (13,ValueTooDeep{pc}),(14,IterationLimit{pc}),(15,RangeCount{pc,non_finite:true}),(16,PathParameter{pc}),
+ (17,Arity{pc,expected:3}),(18,CallLimit{pc}),(19,NonFiniteKey{pc}),(20,NoResult)]{
+   for (reader,id,site) in [(0,0,None),(1,0,Some(ReadSite::Derive(exact_plan::DerivesId(0)))),(2,5,Some(ReadSite::Binding(exact_plan::BindingsId(5)))),(4,5,Some(ReadSite::Region(5)))]{
+    let scoped=match site{Some(s)=>t.clone().at(s),None=>t.clone()};
+    for request in [false,true]{
+     let mut args=vec![];
+     for n in [tag,pc,15,3,reader,id,0,0]{word(&mut args,n)}
+     let message=if request{scoped.request_message(&p)}else{scoped.message(&p)};
+     vecrow("traps",23,request as u64,0,t.refused() as u64,&args,name.as_bytes(),&[],message.as_bytes());
+    }
+   }
+ }
+
 }

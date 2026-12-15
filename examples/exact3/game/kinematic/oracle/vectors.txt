@@ -1,0 +1,61 @@
+kin_check_case(data: b"\x00\x00\x00\x00\x00\x00\x00\x40\xdb\x0f\x49\x3f\x9a\x99\x99\x3e\x9a\x99\x99\x3e\x0a\xd7\x23\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", planar: false, present: true, parent: false, transform: true)==320
+kin_check_case(data: b"\x00\x00\x00\x3f\xa4\x70\x7d\x3f\xdb\x0f\x49\x3f\x9a\x99\x99\x3e\x9a\x99\x99\x3e\x0a\xd7\x23\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", planar: false, present: true, parent: false, transform: true)==320
+kin_check_case(data: b"\x00\x00\x00\x3f\x00\x00\x00\x40\xdb\x0f\xc9\x3f\x9a\x99\x99\x3e\x9a\x99\x99\x3e\x0a\xd7\x23\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", planar: false, present: true, parent: false, transform: true)==320
+kin_check_case(data: b"\x00\x00\x00\x3f\x00\x00\x00\x40\xdb\x0f\x49\x3f\x00\x00\x80\xbf\x9a\x99\x99\x3e\x0a\xd7\x23\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", planar: false, present: true, parent: false, transform: true)==320
+kin_check_case(data: b"\x00\x00\x00\x3f\x00\x00\x00\x40\xdb\x0f\x49\x3f\x9a\x99\x99\x3e\x00\x00\x80\xbf\x0a\xd7\x23\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", planar: false, present: true, parent: false, transform: true)==320
+kin_check_case(data: b"\x00\x00\x00\x3f\x00\x00\x00\x40\xdb\x0f\x49\x3f\x9a\x99\x99\x3e\x9a\x99\x99\x3e\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", planar: false, present: true, parent: false, transform: true)==320
+kin_check_case(data: b"\x00\x00\x00\x3f\x00\x00\x00\x40\xdb\x0f\x49\x3f\x9a\x99\x99\x3e\x9a\x99\x99\x3e\x00\x00\x00\x3f\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", planar: false, present: true, parent: false, transform: true)==320
+kin_check_case(data: b"\x00\x00\x00\x3f\x00\x00\x00\x40\xdb\x0f\x49\x3f\x9a\x99\x99\x3e\x9a\x99\x99\x3e\x0a\xd7\x23\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", planar: true, present: true, parent: false, transform: true)==320
+kin_check_case(data: b"\x00\x00\x00\x3f\x00\x00\x00\x40\xdb\x0f\x49\x3f\x9a\x99\x99\x3e\x9a\x99\x99\x3e\x0a\xd7\x23\x3c\x00\x00\x80\x7f\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", planar: true, present: true, parent: false, transform: true)==320
+kin_check_case(data: b"\x00\x00\x00\x3f\x00\x00\x00\x40\xdb\x0f\x49\x3f\x9a\x99\x99\x3e\x9a\x99\x99\x3e\x0a\xd7\x23\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xc0\x7f", planar: false, present: true, parent: false, transform: true)==322
+kin_check_case(data: b"\x00\x00\x80\x7f\x00\x00\x00\x40\xdb\x0f\x49\x3f\x9a\x99\x99\x3e\x9a\x99\x99\x3e\x0a\xd7\x23\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", planar: false, present: true, parent: false, transform: true)==320
+kin_check_case(data: b"\x00\x00\x00\x3f\x00\x00\x80\x3f\xdb\x0f\x49\x3f\x9a\x99\x99\x3e\x9a\x99\x99\x3e\x0a\xd7\x23\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", planar: false, present: true, parent: false, transform: true)==0
+kin_check_case(data: b"\x00\x00\x00\x3f\x00\x00\x00\x40\xdb\x0f\x49\x3f\x9a\x99\x99\x3e\x9a\x99\x99\x3e\x0a\xd7\x23\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", planar: false, present: false, parent: false, transform: true)==321
+kin_check_case(data: b"\x00\x00\x00\x3f\x00\x00\x00\x40\xdb\x0f\x49\x3f\x9a\x99\x99\x3e\x9a\x99\x99\x3e\x0a\xd7\x23\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", planar: false, present: true, parent: false, transform: false)==324
+kin_check_case(data: b"\x00\x00\x00\x3f\x00\x00\x00\x40\xdb\x0f\x49\x3f\x9a\x99\x99\x3e\x9a\x99\x99\x3e\x0a\xd7\x23\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", planar: false, present: true, parent: true, transform: true)==323
+kin_bench_case(i: 0, x: 1028443341, y: 3184315597, z: 1022739087)
+kin_bench_case(i: 24, x: 1028443341, y: 3184315597, z: 1022739087)
+kin_bench_case(i: 25, x: 3175926989, y: 3184315597, z: 1022739087)
+kin_bench_case(i: 49, x: 3175926989, y: 3184315597, z: 1022739087)
+kin_bench_case(i: 50, x: 1028443341, y: 3184315597, z: 1022739087)
+kin_bench_case(i: 99, x: 3175926989, y: 3184315597, z: 1022739087)
+kin_defaults(radius: 1028443341, height: 1053609165, slope: 1061752795, step: 1022739088, snap: 1022739088, skin: 981668463)
+kin_defaults(radius: 1053609165, height: 1072064102, slope: 1061752795, step: 1047904912, snap: 1047904912, skin: 1006834287)
+kin_defaults(radius: 1056964608, height: 1073741824, slope: 1061752795, step: 1050253722, snap: 1050253722, skin: 1008981770)
+kin_flat_course(n: 1, x: 1036831949, y: 1065437102)
+kin_flat_course(n: 2, x: 1045220557, y: 1065437102)
+kin_flat_course(n: 10, x: 1065353217, y: 1065437102)
+kin_flat_course(n: 20, x: 1073741825, y: 1065437102)
+kin_flat_course(n: 50, x: 1084227579, y: 1065437102)
+kin_sensors(expected: b"\x00\x01\x02\x03\x04\x05", again: 0)
+kin_print_vector(script: 17304985434366681886, world: 7673856958234486092, expected: b"\x30\x78\x39\x66\x62\x34\x32\x36\x39\x36\x38\x39\x32\x38\x35\x33\x39\x61\x0a")
+kinematic_digest(script: 17304985434366681886, world: 7673856958234486092)==11507865375826531226
+kin_digest(script: 17304985434366681886, world: 7673856958234486092)==11507865375826531226
+kin_placement_vector(b"\x00\x00\x00\x40\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f")
+kin_bench_vector(i: 0, x: 3271360512, y: 1056964608, z: 3271360512, median_hi: 1090750464)
+kin_bench_vector(i: 6, x: 3270574080, y: 1058977874, z: 3271360512, median_hi: 1090750464)
+kin_bench_vector(i: 7, x: 3270443008, y: 1056964608, z: 3271360512, median_hi: 1090750464)
+kin_bench_vector(i: 252, x: 1123745792, y: 1056964608, z: 3271360512, median_hi: 1090750464)
+kin_bench_vector(i: 253, x: 3271360512, y: 1057300152, z: 3271229440, median_hi: 1090750464)
+kin_bench_vector(i: 63999, x: 1122566144, y: 1058642330, z: 1123745792, median_hi: 1090750464)
+kin_pair_of(a: 0, b: 4294967296)==0
+kin_pair_of(a: 8589934592, b: 0)==0
+kin_pair_of(a: 1, b: 0)==0
+kin_pair_of(a: 7, b: 7)==7
+kin_pair_of(a: 18446744073709551615, b: 4294967296)==4294967296
+kin_pair_of(a: 15956595436847723006, b: 7750684975216201903)==7750684975216201903
+kin_pair_of(a: 5092189021155625895, b: 26241173630188345)==26241173630188345
+kin_pair_of(a: 8934171570979267932, b: 16657376722532805396)==8934171570979267932
+kin_pair_of(a: 8923565327873799469, b: 5163777052053805007)==5163777052053805007
+kin_pair_of(a: 14358311969139026922, b: 3125311473925311606)==3125311473925311606
+kin_pair_of(a: 3012214038100643363, b: 8678745781534304899)==3012214038100643363
+kin_pair_of(a: 3705789329577597224, b: 4524219436472604367)==3705789329577597224
+kin_pair_of(a: 12251761086180885513, b: 2314935215400574134)==2314935215400574134
+kin_pair_of(a: 7027921587490925718, b: 10476695498391262749)==7027921587490925718
+kin_pair_of(a: 8332849601862058079, b: 17438777359427994157)==8332849601862058079
+kin_pair_of(a: 6157491066521743796, b: 6597107887148630653)==6157491066521743796
+kin_pair_of(a: 8005597224753907877, b: 8810496043851584866)==8005597224753907877
+kin_pair_of(a: 3702156715110866946, b: 1513228832308418328)==1513228832308418328
+kin_pair_of(a: 3239802588232752731, b: 644816736037261168)==644816736037261168
+kin_pair_of(a: 5146403511457053440, b: 14112031886361874585)==5146403511457053440
+kin_pair_of(a: 6972783481205202689, b: 10734341832812859367)==6972783481205202689

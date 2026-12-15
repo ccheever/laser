@@ -1,0 +1,4 @@
+pub fn plan_probe() -> bool:
+	facets no_gc
+	var a: Arena[u8]=arena_new(0)
+	return a.push(1)

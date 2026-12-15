@@ -1,0 +1,149 @@
+{
+  "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_sha256": "b499928dfd1c5c1b0aae1b272b9828232220d4065f1f7333a3160e912959ac01",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rung1": {
+    "native64": {
+      "approved": 596,
+      "residual": 726
+    },
+    "wasm32": {
+      "approved": 596,
+      "residual": 726
+    }
+  },
+  "rung2": {
+    "vectors": 338,
+    "tests": 345,
+    "seeds": 16,
+    "killed": [
+      {
+        "seed": "if held==63:",
+        "failures": 6
+      },
+      {
+        "seed": "if kind==2 and (x>4294967295",
+        "failures": 1
+      },
+      {
+        "seed": "if cost[0]==0: return false",
+        "failures": 3
+      },
+      {
+        "seed": "if sorted: return 0",
+        "failures": 94
+      },
+      {
+        "seed": "if hashes[id]!=hash: continue",
+        "failures": 95
+      },
+      {
+        "seed": "if state[3]<state[4]:",
+        "failures": 108
+      },
+      {
+        "seed": "if phase!=0 and reply!=1:",
+        "failures": 1
+      },
+      {
+        "seed": "if stack[1]==0 and base+stack[0]>=64:",
+        "failures": 24
+      },
+      {
+        "seed": "if not present or i>=ids.len",
+        "failures": 1
+      },
+      {
+        "seed": "if phase!=3 and c==93: return 17",
+        "failures": 3
+      },
+      {
+        "seed": "if c!=wanted: return 10",
+        "failures": 4
+      },
+      {
+        "seed": "if result==0: st[1]=1",
+        "failures": 1
+      },
+      {
+        "seed": "if a[i]!=b[i]: return false",
+        "failures": 1
+      },
+      {
+        "seed": "receipt[1]=0",
+        "failures": 1
+      },
+      {
+        "seed": "counts[4]=cost[5]+(keys-prior)",
+        "failures": 1
+      },
+      {
+        "seed": "var limit=as_u64(width)*6+2",
+        "failures": 1
+      }
+    ]
+  },
+  "commands": [
+    "cd $RUST_TREE && cargo build --release --offline --locked --message-format=json -p exact-core-http -p exact-core-layout",
+    "cd $RUST_TREE && rustc --edition=2021 -O $CRATE/oracle/main.rs -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core/c4d27261c3b5c9aa/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-block/5eb51a2e7b3e3bc6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-flex/43de450c7d3c39de/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-grid/2b05fef6800092ee/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/b914b426964ec0ef/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-scene/f91c458773945a5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/7d086c10a777ffe7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/b56a211510330ed7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-text-balance/e8ae7f93a21e69c8/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/0e2e626bbb585e59/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-text/c959bc5f2a5b9ded/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/c67f757efd93451d/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/42219181e0b25cde/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/d6cba0670f046999/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/eac787ab3dc593ca/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/2b5b0ee553ce43b7/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/ba9ea207d2a413cb/out --extern exact_layout_unit=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out/libexact_layout_unit-8115c832df757362.rlib --extern exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out/libexact_num-352f0a224b7a148d.rlib --extern exact_schema=$CARGO_TARGET_DIR/release/build/exact-schema/7d086c10a777ffe7/out/libexact_schema-7d086c10a777ffe7.rlib --extern exact_text_tables=$CARGO_TARGET_DIR/release/build/exact-text-tables/0e2e626bbb585e59/out/libexact_text_tables-0e2e626bbb585e59.rlib --extern exact_text=$CARGO_TARGET_DIR/release/build/exact-text/c959bc5f2a5b9ded/out/libexact_text-c959bc5f2a5b9ded.rlib --extern exact_core=$CARGO_TARGET_DIR/release/build/exact-core/c4d27261c3b5c9aa/out/libexact_core-c4d27261c3b5c9aa.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/release/build/exact-layout-block/5eb51a2e7b3e3bc6/out/libexact_layout_block-5eb51a2e7b3e3bc6.rlib --extern exact_scene=$CARGO_TARGET_DIR/release/build/exact-scene/f91c458773945a5c/out/libexact_scene-f91c458773945a5c.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/release/build/exact-layout-flex/43de450c7d3c39de/out/libexact_layout_flex-43de450c7d3c39de.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/release/build/exact-text-balance/e8ae7f93a21e69c8/out/libexact_text_balance-e8ae7f93a21e69c8.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/release/build/exact-layout-grid/2b05fef6800092ee/out/libexact_layout_grid-2b05fef6800092ee.rlib --extern exact_core_http=$CARGO_TARGET_DIR/release/libexact_core_http.rlib --extern exact_core_layout=$CARGO_TARGET_DIR/release/libexact_core_layout.rlib -o $K_OUT/main",
+    "cd $CRATE && $K_OUT/main",
+    "cd $RUST_TREE && cargo run --offline --locked --release -p exact-core-http --example http_decoder_size",
+    "cd $CRATE && $LASER test $K_OUT/suite.lsrk",
+    "cd $CRATE && $LASER verify $K_OUT/port.lsrk --target=native64 --lean --json",
+    "cd $CRATE && $LASER build $K_OUT/port.lsrk --target=native64 --lean --release --emit-abi $K_OUT",
+    "cd $CRATE && $LASER verify $K_OUT/port.lsrk --target=wasm32 --lean --json",
+    "cd $CRATE && $LASER build $K_OUT/port.lsrk --target=wasm32 --lean --release -o $K_OUT/port.wasm",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && clang -O3 -std=c11 -ffp-contract=off -fstack-usage -c $K_OUT/port.c -o $K_OUT/port.o",
+    "cd $CRATE && llvm-ar rcsD $K_OUT/libport.a $K_OUT/port.o",
+    "cd $CRATE && $LASER build $K_OUT/suite.lsrk --release --lean --target=wasm32 -o $K_OUT/suite.wasm",
+    "cd $CRATE && node oracle/wasm.js $K_OUT/suite.wasm",
+    "cd $K_OUT/workspace && cargo test --offline --locked --no-fail-fast -p exact-core-http -- --test-threads=1",
+    "cd $K_OUT/workspace && cargo test --offline --locked --no-fail-fast -p exact-core-fetch -- --test-threads=1",
+    "cd $K_OUT/workspace && cargo test --offline --locked --release --no-fail-fast -p exact-core-http",
+    "cd $K_OUT/workspace && cargo run --offline --locked --release -p exact-core-http --example http_decoder_size",
+    "cd $K_OUT/workspace && cargo run --offline --locked --release -p exact-core-http --example k_http_decoder_size",
+    "cd $K_OUT/stock && cargo test --offline --locked -p exact-core-http --test k_cost_inputs -- --exact replay_http_inputs --nocapture",
+    "cd $K_OUT/workspace && cargo test --offline --locked -p exact-core-http --test k_cost_inputs -- --exact replay_http_inputs --nocapture"
+  ],
+  "wasm": 345,
+  "rung3": {
+    "exact-core-http": {
+      "passed": 6,
+      "failed": 1,
+      "ignored": 0,
+      "errors": [
+        "thread 'extra_linear_row_work' (988568743) panicked at engine/core-http/tests/cost_controls.rs:385:21:",
+        "  left: (2, 4, 0, 1)",
+        " right: (2, 10, 0, 1)",
+        "error: test failed, to rerun pass `-p exact-core-http --test cost_controls`",
+        "error: 1 target failed:"
+      ]
+    },
+    "exact-core-fetch": {
+      "passed": 32,
+      "failed": 0,
+      "ignored": 0,
+      "errors": []
+    }
+  },
+  "release_passed": 7,
+  "examples": 2,
+  "cost_comparisons": 58
+}

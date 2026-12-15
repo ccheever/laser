@@ -10,7 +10,7 @@ fn gd_replay_fields(v: Slice[u8]) -> bool:
 	var b: FixedArray[u8, 12]=fixed_new()
 	if gd_put(edit dst: b.as_mut_slice(), at: 0, kind: 9, bits: x)!=4: return false
 	if gd_put(edit dst: b.as_mut_slice(), at: 4, kind: 10, bits: x)!=12: return false
-	return b.eq_at(0,v.tail(9))
+	return gd_match(src: b.as_slice(), pat: v.tail(9), at: 0)
 
 fn gd_replay_sip(v: Slice[u8]) -> bool:
 	let lo=v.read_u64_le(0)
@@ -35,10 +35,10 @@ fn gd_replay_digits(v: Slice[u8]) -> bool:
 		if i==2: size=gd_signed(edit dst: b.as_mut_slice(), n: as_i64((~x)+%1))
 		let n=v.read_u32_le(p)
 		let body=v.tail(p+4)
-		if size!=n or not b.eq_at(0,body.take(n)): return false
+		if size!=n or not gd_match(src: b.as_slice(), pat: body.take(n), at: 0): return false
 		p=p+4+n
 	if gd_hex16(edit dst: b.as_mut_slice(), n: x)!=16: return false
-	return b.eq_at(0,v.tail(p))
+	return gd_match(src: b.as_slice(), pat: v.tail(p), at: 0)
 
 fn gd_replay_search(v: Slice[u8]) -> bool:
 	let a=v.read_u32_le(0)
@@ -51,7 +51,7 @@ fn gd_replay_search(v: Slice[u8]) -> bool:
 	if gd_find(src: x.take(a), pat: y.take(b))!=z.read_u32_le(c+8): return false
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let size=gd_replacen(edit dst: buf.as_mut_slice(), src: x.take(a), pat: y.take(b), to: z.take(c), count: n)
-	return size==z.read_u32_le(c+12) and buf.eq_at(0,z.tail(c+16))
+	return size==z.read_u32_le(c+12) and gd_match(src: buf.as_slice(), pat: z.tail(c+16), at: 0)
 
 fn gd_replay_list(v: Slice[u8]) -> bool:
 	let n=v.read_u32_le(0)
@@ -60,7 +60,7 @@ fn gd_replay_list(v: Slice[u8]) -> bool:
 	var r=gd_list(edit dst: buf.as_mut_slice(), src: x.take(n), signed: false)
 	let len=r.tag
 	r.tag=0
-	return gd_outcome(r:, v: x, p: n) and len==x.read_u32_le(n+28) and buf.eq_at(0,x.tail(n+32))
+	return gd_outcome(r:, v: x, p: n) and len==x.read_u32_le(n+28) and gd_match(src: buf.as_slice(), pat: x.tail(n+32), at: 0)
 
 fn gd_replay_tree(v: Slice[u8]) -> bool:
 	var nodes: FixedArray[u64, 54]=fixed_new()
@@ -90,3 +90,38 @@ fn gd_replay_cap(v: Slice[u8]) -> bool:
 	var r=gd_reader()
 	let n=gd_seq_length(edit r:, src: v.take(4), cap: 4)
 	return gd_outcome(r:, v:, p: 4)
+
+fn gd_replay_join(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	var at: u32=4
+	var size: u32=0
+	var dst: FixedArray[u8, 128]=fixed_new()
+	for i in 0..<n:
+		let len=v.read_u32_le(at)
+		let body=v.tail(at+4)
+		size=gd_text(edit dst: dst.as_mut_slice(), at: size, part: body.take(len))
+		at+=4+len
+	return size==v.read_u32_le(at) and gd_match(src: dst.as_slice(), pat: v.tail(at+4), at: 0)
+
+fn gd_replay_stream(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	let len=v.read_u32_le(4)
+	let x=v.tail(8)
+	let data=x.take(len)
+	let a=gd_hash_raw(v: gd_hasher(), data: data.take(n), rounds: 1)
+	let b=gd_word(v: a, word: 0x0102030405060708, rounds: 1)
+	let c=gd_hash_bytes(v: b, data: data.tail(n), rounds: 1)
+	let h=gd_hash_str(v: c, data: b"a name", rounds: 1)
+	return gd_finish(v: h, rounds: 1, final_rounds: 3)==x.read_u64_le(len)
+
+fn gd_replay_grown(v: Slice[u8]) -> bool:
+	let len=v.read_u32_le(0)
+	let data=v.tail(4)
+	let src=data.take(len)
+	var r=gd_reader()
+	let n=gd_length(edit r:, src:, count: true)
+	if r.code==0:
+		r=gd_grown(n:, index: 0, prior: 0, pos: r.pos, check: false)
+		if r.written!=0:
+			r=gd_grown(n:, index: 1, prior: r.pos, pos: r.pos, check: true)
+	return gd_outcome(r:, v: data, p: len)

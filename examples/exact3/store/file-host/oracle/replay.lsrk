@@ -1,0 +1,89 @@
+// Test-only compression. Each word fits in 1, 5 or 9 bytes. Decode to
+// a stack buffer once per row to bound slice copying under Pilot.
+fn fh_replay_service(v: FixedArray[u64, 38]) -> bool:
+	facets no_gc, fuel
+	var s=FhService(owed: v[0], fraction: v[1], rewrite_priced: as_u32(v[2]), jumped: as_u32(v[3]), bulk_need: as_u32(v[4]), light_need: as_u32(v[5]), bulk_extent: v[6], light_extent: v[7], space: as_u32(v[8]), waits: as_u32(v[9]), held: as_u32(v[10]), seed: as_u32(v[11]))
+	let r=FhRequest(bytes: v[13], entries: v[14])
+	let c=FhCharge(owes: as_u32(v[16]), near: as_u32(v[17]), filled: v[18], rewrite_calls: v[19], list_full: as_u32(v[20]), replay_room: v[21])
+	let answer=fh_service(edit s:, op: as_u32(v[12]), request: r, charge: c, flag: v[15]!=0)
+	if answer!=v[22] or s.owed!=v[23] or s.fraction!=v[24]: return false
+	if as_u64(s.rewrite_priced)!=v[25] or as_u64(s.jumped)!=v[26]: return false
+	if as_u64(s.bulk_need)!=v[27] or as_u64(s.light_need)!=v[28]: return false
+	if s.bulk_extent!=v[29] or s.light_extent!=v[30]: return false
+	if as_u64(s.space)!=v[31] or as_u64(s.waits)!=v[32]: return false
+	if as_u64(s.held)!=v[33] or as_u64(s.seed)!=v[34]: return false
+	if fh_service(edit s:, op: 6, request: r, charge: c, flag: false)!=v[35]: return false
+	if fh_service(edit s:, op: 7, request: r, charge: c, flag: false)!=v[36]: return false
+	if fh_service(edit s:, op: 8, request: r, charge: c, flag: false)!=v[37]: return false
+	if fh_service(edit s:, op: 9, request: r, charge: c, flag: false)!=v[23]: return false
+	if fh_service(edit s:, op: 10, request: r, charge: c, flag: false)!=v[24]: return false
+	return fh_service(edit s:, op: 11, request: r, charge: c, flag: false)==v[25]
+
+fn fh_replay_row(tag: u32, v: FixedArray[u64, 38]) -> bool:
+	facets no_gc, fuel
+	if tag==1: return fh_unit()==as_u32(v[0])
+	if tag==2: return fh_light(bytes: v[0], entries: v[1])==(v[2]!=0)
+	if tag==3: return fh_constant(as_u32(v[0]))==v[1]
+	if tag==4: return fh_native_options(v[0])==v[1]
+	if tag==5: return fh_record(bytes: v[0], entries: v[1])==v[2]
+	if tag==6:
+		let r=FhRequest(bytes: v[0], entries: v[1])
+		let b=FhBounds(records: v[2], entries: v[3], extent: v[4], replay: v[5], max_entries: v[6], pressure: v[7])
+		return fh_admit(request: r, bounds: b, mode: as_u32(v[8]))==as_u32(v[9])
+	if tag==7: return fh_replay_service(v)
+	if tag==13: return fh_probe_publish(v)
+	return fh_probe_extra(tag:, v:)
+
+fn fh_replay(data: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	for row in 0..<count:
+		let tag=as_u32(data[pos])
+		let words=as_u32(data[pos+1])
+		pos+=2
+		var v: FixedArray[u64, 38]=fixed_new()
+		for j in 0..<words:
+			let prefix=data[pos]
+			pos+=1
+			var n=as_u64(prefix)
+			if prefix>=254:
+				n=as_u64(data.read_u32_le(pos))
+				pos+=4
+				if prefix==255:
+					n=n|(as_u64(data.read_u32_le(pos))<<32)
+					pos+=4
+			v[j]=n
+		if not fh_replay_row(tag:, v:): return false
+	return pos==data.len
+
+fn fh_replay_measure(data: Slice[u8], bytes, entries: u64) -> bool:
+	facets no_gc, fuel
+	var r=fh_begin()
+	let count=data.len/8
+	for i in 0..<count:
+		var lengths: FixedArray[u32, 2]=fixed_new()
+		lengths[0]=data.read_u32_le(i*8)
+		lengths[1]=data.read_u32_le(i*8+4)
+		if not fh_measure(edit request: r, lengths: lengths.as_slice()): return false
+	return r.bytes==bytes and r.entries==entries
+
+@export_abi
+pub fn test_fh_refused_window() -> bool:
+	facets no_gc, fuel
+	var r=FhRequest(bytes: 18446744073709551600, entries: 9)
+	var lengths: FixedArray[u32, 4]=fixed_new()
+	lengths[0]=1
+	lengths[2]=1
+	if fh_measure(edit request: r, lengths: lengths.as_slice()): return false
+	if fh_measure(edit request: r, lengths: lengths.as_slice().take(3)): return false
+	if r.bytes!=18446744073709551600 or r.entries!=9: return false
+	r=FhRequest(bytes: 0, entries: FH_MAX)
+	if fh_measure(edit request: r, lengths: lengths.as_slice()): return false
+	return r.bytes==0 and r.entries==FH_MAX
+
+@export_abi
+pub fn test_fh_initial() -> bool:
+	let s=fh_service_default()
+	if s.owed!=0 or s.fraction!=0 or s.rewrite_priced!=0 or s.jumped!=0: return false
+	if s.bulk_need!=0 or s.light_need!=0 or s.bulk_extent!=0 or s.light_extent!=0: return false
+	return s.space==0 and s.waits==0 and s.held==0 and s.seed==0

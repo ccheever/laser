@@ -6,3 +6,7 @@ node metrics
 fonts
 symbols
 enums
+scroll_edge
+text bars
+build/tables build/roles build/scale
+build/names build/schema_types

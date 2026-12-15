@@ -1,0 +1,56 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate": "exact-painted",
+  "sha256": "0e236949ec36c6a51ae4c0cbb0483c5370b08b4210e82c7d9a81e2b24309810f",
+  "rung1": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/painted/painted.lsrk --lean --target=native64 --json",
+      "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/painted/painted.lsrk --lean --target=wasm32 --json",
+      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/painted/painted.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/exact3-proofs/painted --static-lib $CARGO_TARGET_DIR/exact3-proofs/painted/libpainted.a"
+    ],
+    "native64": {
+      "approved": 453,
+      "residual": 523
+    },
+    "wasm32": {
+      "approved": 453,
+      "residual": 523
+    }
+  },
+  "bench": {
+    "commands": [
+      "cargo rustc --offline --locked --release -p exact-painted --example lane_bench -- -Lnative=$CARGO_TARGET_DIR/exact3-proofs/painted -lstatic=painted",
+      "time -l $CARGO_TARGET_DIR/release/examples/lane_bench rust",
+      "time -l $CARGO_TARGET_DIR/release/examples/lane_bench k",
+      "time -l $CARGO_TARGET_DIR/release/examples/lane_bench paired"
+    ],
+    "rust": {
+      "max_rss_bytes": 2031616,
+      "samples": [
+        "942708"
+      ]
+    },
+    "k": {
+      "max_rss_bytes": 2048000,
+      "samples": [
+        "1985125"
+      ]
+    },
+    "paired": {
+      "max_rss_bytes": 2048000,
+      "samples": [
+        "992667 1993042",
+        "1077875 1951250",
+        "915750 1955166",
+        "1077833 1951250",
+        "1015000 1727084",
+        "944750 1764875",
+        "944750 1725291",
+        "924375 1725666",
+        "1078000 1955416"
+      ]
+    }
+  }
+}

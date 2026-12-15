@@ -1,0 +1,335 @@
+# Replay port study
+
+## Digest and envelope
+
+The primary workload for this stage is 10,000 length-prefixed hashes of
+the 1,891-byte legacy fixture per arm. Compare elapsed ns within each of
+11 alternating pairs and retain every sample. Both arms borrow identical
+storage and allocate no heap per hash. Each streaming state comprises six
+64-bit words. This is a logical memory baseline, excluding stack spills,
+allocator and process RSS. K includes the checked native call. The first
+run took about 6.7 ms per K sample versus 5.7 ms
+in optimized Rust. In the [repeat](oracle/bench.csv) median elapsed time
+was 4,566,944 ns for K and 3,925,228 ns for Rust. Both showed substantial
+variation under concurrent load. The benchmark covers this digest only.
+For a process baseline I ran the paired bench's stock executable five
+times under GNU time with format %M. Maximum RSS in KiB was 3108, 3036,
+3232, 2944 and 3108. These measurements include both libraries, test
+setup and the runtime. They do not isolate the cost of either hash.
+
+The input is built with the pinned crate's malformed/cases.rs and legacy
+fixture. Rust links the unmodified crate. Stock vectors are regenerated
+under scratch and their SHA-256 is recorded. The comparison covers the
+envelope up to its digest. A zero there does not validate a capsule.
+Vendored game/data supplies streaming SipHash and byte matching. The core
+types file is frozen. Both providers use private records or sums across
+functions, requiring a fixed join even with native record import support.
+The compiler pin comes from COMPILER.md. The source pin is supplied by
+the lane because the reference tree has no .git directory.
+
+Initial harness failures were missing transitive rlibs (E0463), missing
+CARGO_PKG_NAME in components!, and 'clang: error: unable to execute
+command: posix_spawn failed: No such file or directory'. Cargo uses
+build/*/*/out on this host. Clang requests wasm-ld-21. A scratch link to
+the toolchain's rust-lld supplies it. A nonunique mutation selector
+also failed before the check targeted the replay call explicitly.
+
+## Keeper
+
+Keeper uses the directory example's reservation pattern. It inserts a pin
+before releasing old pins, compacts in order and doubles spacing with
+saturation until the cap holds. A K session owns the arena. Rust holds
+opaque core Checkpoint objects in matching order and drops the pins K
+released. The oracle compiles the unchanged reference keeper module and
+feeds it real core checkpoints. Five traces cover history and replay
+sizes, an offset start, cadence alignment and predecessor queries.
+Freestanding C currently lacks LaserArena. Native parity includes the
+keeper. Wasm runs the portable suite without the arena (reproducer in
+the lane BLOCKERS.md).
+
+## Record chain
+
+K now owns both rounds of length-prefixed hashing, the two option tags
+and the payload of each present fact. Rust still marshals core events
+and constructs the tagged frame byte span. The legacy fixture exercises
+pointer, axis, release and message payloads besides the pressed and
+argument events in the current fixture. The local event reader walks
+canonical game/core input bytes pending the events provider. It does
+not implement Sim admission.
+
+The first integration used RUSTFLAGS alone. Release replay and scenario
+binaries passed, then rustdoc failed with E0433, 'cannot find module
+or crate grbindings in this scope'. The adapter now supplies the same
+external library to rustdoc.
+
+## Tagged parts and divergence search
+
+K classifies header, tick, crash and extension tags, measures counts and
+writes the sealed envelope. Structural vectors cover both fixtures and
+seven malformed binary inputs. This stage checks framing and record
+invariants. It leaves full save inspection to core and chain verification
+to a separate pass. The Rust adapter still maps fields, error arguments
+and original bytes. The K search is a request loop. Rust answers calls
+on two Probe values, including game-specific save differences. Eleven
+traces compare requests, tick, chain comparisons and playback/fold deltas.
+The K sort is vendored game/data. The first wasm build failed with
+'undefined symbol: __multi3'. Boundary products now use explicit wrapping
+within a bound established by division. No general wrapping policy changed.
+
+## Reader and recorder
+
+The first spill driver reported K and Rust archive lengths ten bytes
+apart. Measuring the encoded event and record fields in the driver fixed
+the expectation. Runtime replacements for the growth decision, supply,
+slot bounds, archive sizing, replay and rollback gates passed 147 replay
+and 68 scenario tests in debug, 101 and 61 in release.
+
+Two fixtures and malformed line inputs exercised the text parser. The
+first checkpoint requirement mutation survived with "2/2 passed" on all
+three builds. Neither fixture held an optional checkpoint line. The stock
+driver now records three ticks at checkpoint cadence one and requires
+that it sees a checkpoint. The mutation is unchanged.
+
+## Checkpoint handles and claims
+
+An earlier adapter duplicated the keeper's sorted directory in Rust.
+The revised K owner uses two arenas. One holds pins in tick order, the
+other offers vacant handles by index. The live count divides the second
+arena into scratch and available slots. A keep reserves capacity before
+moving pins. When thinning, discarded handles are written backwards into
+the new free suffix. The caller consumes only that release range, also on
+release to the first checkpoint. The host transports opaque Checkpoint
+objects by slot and never sorts or compares ticks. Four additional traces
+test unsorted insertions, duplicate hits, vacancies, release, saturation
+and a keeper that does not thin.
+
+The claim policy now decodes a game/data shape, advances two readers and
+compares every field except the pause field. A 28-row driver uses the
+history test's Args and the stock private pause predicate. It includes
+invalid booleans, short or overlong inputs, changing a non-pause field
+and the index beyond the record. The driver first failed with 'cannot
+find derive macro Data in this scope'. Importing the core reexport
+brings both the trait and derive into scope.
+
+The first full text integration passed release and then failed in debug.
+Rust reported 'error[E0425]: cannot find function `digest` in this scope'
+at tests/codec/checkpoint_order.rs:39:30. This test uses its parent's
+import. Restored that import in the debug adapter. The stock test is
+unchanged. An earlier scratch adapter check also failed with 'mismatched
+closing delimiter' because a macro edit hit a helper's cfg branch. The
+adapter edits the original macro before inserting its helpers.
+
+## Rollback
+
+The catch-up path offers one effect at a time. K holds the starting tick,
+old and proposed frontiers, simulated progress, requested restoration,
+slot budget and the decision to undo or publish. The host retains the
+previous frame and staged checkpoints until K commits or cancels. The
+driver uses the original rollback_refusal test's Idle game, driver,
+presses and pause helpers. It repeats the 257th press refusal at two
+target ticks, retries with a valid replacement, stalls, exhausts the
+eight-slot window and resumes. The 48 added rows include the returned
+error, tick, frontier, retained frame and resimulation count. The first
+regeneration stopped at 'stock replay vectors changed'. Removing just
+the new attempt rows reproduced the preceding 969 answers byte for byte.
+
+## Providers and limitations
+
+The joined provider files are unchanged game/core types, game/data
+types, codec, digest, index, shape, text and refusal, plus text and number
+from base snapshot 002. A fixed join is still needed across record-valued
+functions and for the dual target build. The compiler's new plain integer
+record import cannot remove that join. Files are ordered in modules.
+The local stand-ins are the canonical InputEvent byte walker in events,
+the save magic gate in codec, the checkpoint contract in replay and the
+nested cause tag maps in cause. The local name escape and refusal template
+interpreters implement replay-specific rules. Game/data handles UTF-8,
+number display, shape traversal and hashing. The committed declaration
+and template tables require no Rust source when building K.
+
+At shared revision 4c2a6677, game/core supplies the base group. The
+simulation, history, save inspector, input queue, game registration,
+game-specific dispatch, first difference and full typed event walk
+are still missing. A handle contains a slot and generation, with no
+implementation of checkpoint, load, restore or step behind it. The
+compiler does not support function-typed parameters or host callbacks.
+The request loops handle the narrow Probe and rewind boundaries. They
+cannot execute arbitrary Rust games. The full Rust API and fault injection
+in lib.rs still bind to those games. The lane's BLOCKERS.md has reductions
+and diagnostics for these limits and the missing Wasm arena runtime.
+
+The stock harness covers selected case inputs, all refusal declarations
+and the example outcomes. The 16 MiB oversized case passes only its size
+to the Wasm validation gate. Typed text and saved game cases get a
+request for more validation. The structural pass cannot stand in for
+those effects. The crate-wide integration still needs the Rust owners
+described in README.md. No test file has an exhaustive, independent K
+replay claim. The examples' delivery
+configuration and arbitrary metadata and allocation failures remain
+weak spots. The negative controls sample branches and do not prove
+exhaustiveness.
+
+## Integrated evidence scope
+
+The integration joins static libraries using generated Rust bindings.
+It verifies all 21 test and fixture inputs in the scratch overlay against
+the reference before building. Rust still presents the public API. The
+original keeper module is entirely absent from the overlay. For refusals,
+the declaration text remains available to include_str! and provides the
+static string pool, while every constructor sends its name and typed
+arguments through K. Its code, argument layout and development message
+come from K at run time. No Rust formatting of those templates remains.
+
+Only these two replacements are credited with partial rung 3 evidence.
+The host retains the opaque checkpoint and Fragment objects. Other
+modules have mixed bodies even where many individual calls reach K.
+The final milestone would require eliminating that mixture for the
+whole crate. The unchanged Rust tests of the actual dependent
+exact-game-scenario use the workspace's overlaid replay library.
+The production Rust reference tree is never an output directory.
+
+## Standalone build
+
+With RUST_TREE pointing at a nonexistent directory, `./check.sh build`
+produced the two native libraries from the joined K. A release Wasm
+build of that same portable join with Lean, excluding test functions,
+produced 224,066 bytes. Node's WebAssembly.Module reported 80 gr exports
+and zero imports. The two native archives were 255,950 and 9,696 bytes.
+These sizes include the vendored code. The production Wasm module still
+excludes the native session owner. The source joins matched those of the
+differential run byte for byte.
+
+## Results at the pin
+
+The final run regenerated 1,017 answers. It passed 38 batches on the
+three builds, 36 on Wasm and rejected all 49 seeded changes. Lean
+approved 950 sites with 564 residual on each portable target and
+26 with 19 residual for the native owner. The tests ran without
+tier restrictions. Release passed 101 replay and 61 scenario tests.
+Debug passed 147 and 68 respectively. Counts include doctests.
+Both profiles linked the K keeper, declaration, renderer and catch-up
+functions. The coverage ledger credits 2 partial rows at rung 3,
+12 partial at rung 2, none at rung 1 and 20 at rung 0. This includes
+no completed source files and no test files marked replayed.
+
+The first repository check passed but npm's automatic update notifier
+made an unintended GET to registry.npmjs.org/npm, contrary to the lane's
+network restriction. No package was installed. Rerunning with npm offline
+and the update notifier disabled passed with zero HTTP fetches.
+
+## Silent result audit after the steering update
+
+I checked the production, native owner, test and Wasm joins before
+editing them. The largest individual local was 780 bytes in production
+and 4,096 in the tests. The largest function allocated 1,920 local
+array bytes in production. There were no duplicate declarations,
+unresolved calls or methods, computed eq_at needles, signed i64 slices,
+budgeted arenas, exported edit arenas or f32 constants used in arithmetic.
+The vendored decimal code converts x and p into locals before f32
+arithmetic. All remaining f32 declarations were fields of frozen records.
+The preflight now checks the joins and runs negative controls on each
+build. Its explicit builtin and container method list was checked against
+the compiler registry and lowering code.
+
+## Keeper on both targets
+
+Replaced the native arena session with a portable four-operation
+directory over borrowed u64 storage. Three words per pin hold the active
+tick, paired live and recycled handles and the retired tick. The K state
+selects every assigned slot and the number of words needed to retry a
+full store. An unsuccessful loan leaves the prior pin sequence visible.
+The adapter supplies space, moves opaque game/core objects into selected
+slots and drops the exact range K retired. Both keeper vector families
+now run in the portable suite. The former arena lowering failure no
+longer blocks the module.
+
+### Typed refusal output
+
+K chooses all 119 declarations and the type of each payload. gr_receipt
+measures first, then emits the same bytes as game/data Refusal::write into
+caller storage. Nested data replaces the child marker with tag 5. The bridge
+projects offsets back into Rust static, owned and nested values. The stock
+vectors now include every declaration's complete delivery bytes in addition
+to code, slot signature and development sentence. Each case also checks an
+undersized store. Both seeded writer defects failed the differential tests.
+The previous native smoke check only exercised the renderer and declaration.
+
+### Causes
+
+GrCause carries row, ordered arguments, the core save version and a child
+conversion request. The host projects Rust enum fields in declaration order,
+runs the requested conversion and transports external Display text. 48 new
+stock probes distinguish field position, passthrough and nested causes across
+codec, registration, link, load and refused variants, including both resource
+classes. The non-exhaustive link fallback is unreachable at the pin.
+
+### Probe and divergence
+
+The search requests carry both chain accumulators and all bisection bounds.
+Local Probe boundary failures and fold counts go through gr_probe. K indexes
+the external right-hand table with game/data gd_sort, requests a comparison
+only at shared ordinals and advances both cursors. The host supplies Probe
+calls, opens Replay and supplies core first_difference. The caller owns frame
+objects and the callback used by the seeded comparison-count test. Five new
+ordered and unsorted walks use the original private changed_frames function.
+Six boundary probes and eleven search traces supplement the integrated tests.
+An initial Rust metadata check reported E0308 for &GrFrames. The generated
+binding takes this small record by value. The corrected build passed.
+
+### Example driver
+
+The example requests the original cases module's effects (including outcome
+and across_limit), capsule reads, text round trips, open, step and hash. Its
+K state selects the next request or terminates on error. An extra executable
+checks the driver against the pinned exports with the same underlying Rust
+replay library to isolate the example. It covered 10 cases, legacy replay,
+three growth paths and the oversized start. This is separate from the K
+wasm batches. The standalone trial initially lacked CARGO_PKG_NAME, required
+by components!, now explicitly set. A base 003 helper made the original
+limit mutation nonunique. Naming the accepted end in K isolated the same
+seeded defect again. Both retries passed.
+
+### Recording rules
+
+K owns the first matching pause name and Bool check, Rule decision and
+argument range, stale cursor restart and ordered supply requests. The host
+transports the development field labels (not encoded in a Shape), invokes
+the core log and supplies opaque events. The stock harness includes the
+original Rule and take method with a cursor test fixture. Six cursor cases
+include a drained cursor with retry enabled and suppressed. Four probe rows
+carry complete before and after argument bytes. Rust E0277 in a first
+trial identified that Shape needs its own encode method. The resulting
+rows and all corresponding mutation checks passed on the three builds.
+
+### Portable checkpoint tests
+
+The initial 46-batch run passed all three execution arms but the wasm
+build reported "Lean certify gate failed (1440/2562 sites Lean-certified)".
+The four affected functions were gr_check_pins and gr_check_slots and
+their callers. Local bindings for the retired and active ranges resolved
+the cutpoints. wasm-ld then reported "undefined symbol: __multi3" for
+the test's checked product. The test loop already bounds its index by
+(end-start)/spacing, so the product fits. With the wrapping spelling the
+full 46 batches passed under Node as well as the three native arms.
+
+### Capsule
+
+K now selects frame names and tags, encodes FrameData around core events,
+assembles schema sections, handles sparse binary lookup, checks order and
+interval coverage, and controls verification and rewriting of chain facts.
+The bridge still owns the collection of Rust capsule objects, including
+the original bytes and saved simulations. A mutation dropping resource
+entries survived the first schema vector because Still had none. The
+legacy fixture game adds a nonempty resource section and refuses that
+same mutation. The five sparse probes cover gaps and missing endpoints.
+
+### Text format
+
+K emits line labels, ticks, ordinals, numbered players, scalar and hex
+payloads, and the separators between event strings. K also scans CRLF
+lines, event spans and Unicode whitespace in identity fields. The bridge
+projects typed fields, calls the events module for one event and calls
+the codec module for the resulting parts. Every original valid line
+probe now has a reverse probe carrying its part and external event text.
+Seven identity probes include missing and extra fields, overflow, plus
+and whitespace. Both directions passed on all three builds.

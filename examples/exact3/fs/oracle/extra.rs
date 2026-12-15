@@ -1,0 +1,182 @@
+//! Identical real-disk scripts run with both libraries. Do not compare
+//! unstable absolute temporary paths, inode numbers or timestamps.
+use exact_fs::*;
+use exact_grants::GrantSet;
+use std::io::Read;
+fn main() {
+    let dir = tempfile::tempdir().unwrap();
+    direct(dir.path());
+    nested(dir.path());
+    let root = dir.path().to_str().unwrap();
+    let dirs = AppDirectories::new(root, root, root).unwrap();
+    let grants = GrantSet::parse(&format!(
+        "fs.read app:/\nfs.write app:/\nfs.read {root}\nfs.write {root}\nsqlite.open {root}"
+    ))
+    .unwrap();
+    let ctx = FsContext {
+        directories: Some(&dirs),
+        ..FsContext::new(&grants)
+    };
+    let tree = dir.path().join("tree");
+    let deep = tree.join("x/".repeat(72));
+    std::fs::create_dir_all(&deep).unwrap();
+    for i in 0..300 {
+        std::fs::write(deep.join(i.to_string()), b"x").unwrap();
+    }
+    run_with_context(&ctx, FsOp::Remove, "app:/data/tree", None, None).unwrap();
+    println!("removed deep tree {}", !tree.exists());
+    assert!(!tree.exists());
+    for base in ["app:/cache", root] {
+        let p = |s: &str| format!("{base}/{s}");
+        let single =
+            |op, s: &str, data: &[u8]| run_with_context(&ctx, op, &p(s), None, Some(data)).unwrap();
+        let pair =
+            |op, s: &str, to: &str| run_with_context(&ctx, op, &p(s), Some(&p(to)), None).unwrap();
+        println!("{:?}", single(FsOp::Mkdir, "a/b", b""));
+        println!("{:?}", single(FsOp::WriteFile, "a/b/é", b"hello"));
+        println!("{:?}", single(FsOp::AppendFile, "a/b/é", b"!"));
+        println!("{:?}", single(FsOp::ReadFile, "a/b/é", b""));
+        println!("{:?}", single(FsOp::Access, "a/b/é", b"4"));
+        println!("{:?}", pair(FsOp::CopyFile, "a/b/é", "a/b/x"));
+        println!("{:?}", pair(FsOp::Rename, "a/b/x", "a/b/a"));
+        println!("{:?}", single(FsOp::Symlink, "a/b/link", b"a"));
+        println!("{:?}", single(FsOp::Readlink, "a/b/link", b""));
+        println!("{:?}", single(FsOp::ReadDir, "a/b", b""));
+        let FsResult::Stat(st) = single(FsOp::Lstat, "a/b/link", b"") else {
+            panic!()
+        };
+        println!("{} {}", st.is_symlink, st.size);
+        let mut bytes = Vec::new();
+        open_read(&grants, Some(&dirs), None, &p("a/b/a"))
+            .unwrap()
+            .read_to_end(&mut bytes)
+            .unwrap();
+        println!("{bytes:?}");
+        println!("{:?}", single(FsOp::Digest, "a/b/a", b" sha-384 "));
+        println!("{:?}", single(FsOp::Remove, "a", b""));
+        println!("{:?}", single(FsOp::Remove, "a", b""));
+        assert!(!dir.path().join("a").exists());
+    }
+    let path = format!("{root}/a/../db");
+    println!(
+        "{}",
+        resolve_sqlite(&grants, None, &path).unwrap() == dir.path().join("db")
+    );
+    let source = dir.path().join("transfer");
+    for fail in [false, true] {
+        if fail {
+            std::fs::create_dir(&source).unwrap()
+        } else {
+            std::fs::write(&source, b"abc").unwrap()
+        }
+        println!("{:?}", dirs.publish_file(&grants, "app:/data/out", &source));
+        println!("{:?}", dirs.publish_file(&grants, "app:/data/out", &source));
+    }
+    let src = dir.path().join("confined");
+    std::fs::create_dir(&src).unwrap();
+    let other = dir.path().join("elsewhere");
+    std::fs::create_dir(&other).unwrap();
+    std::os::unix::fs::symlink(&other, src.join("link")).unwrap();
+    let restricted = GrantSet::parse(&format!(
+        "fs.read {root}/confined\nfs.write {root}/confined"
+    ))
+    .unwrap();
+    println!(
+        "{}",
+        run(
+            &restricted,
+            None,
+            FsOp::WriteFile,
+            &format!("{root}/confined/link/x"),
+            None,
+            None
+        )
+        .is_err()
+    );
+    assert!(!other.join("x").exists());
+}
+
+fn direct(dir: &std::path::Path) {
+    use FsOp::*;
+    let locks = LockTable::new();
+    let run = |op, p: &str, to: Option<&str>, data: &[u8]| {
+        let here = dir.join(p);
+        let next = to.map(|s| dir.join(s));
+        let result = perform(Some(&locks), op, &here, next.as_deref(), Some(data)).unwrap();
+        match result {
+            FsResult::Stat(st) => println!("{op:?} {} {} {}", st.is_file, st.is_symlink, st.size),
+            FsResult::Text(s) if op == Realpath => {
+                println!("{op:?} {}", s == dir.join("sub/data").display().to_string())
+            }
+            other => println!("{op:?} {other:?}"),
+        }
+    };
+    run(Mkdir, "sub", None, b"");
+    run(WriteFile, "sub/data", None, b"a");
+    run(AppendFile, "sub/data", None, b"b");
+    run(ReadFile, "sub/data", None, b"");
+    run(AtomicWriteFile, "sub/data", None, b"bytes");
+    run(Chmod, "sub/data", None, b"384");
+    run(Access, "sub/data", None, b"4");
+    run(Stat, "sub/data", None, b"");
+    run(Digest, "sub/data", None, b"SHA-512");
+    run(CopyFile, "sub/data", Some("sub/tmp"), b"");
+    run(Rename, "sub/tmp", Some("sub/copy"), b"");
+    run(Symlink, "sub/link", None, b" data ");
+    run(Realpath, "sub/link", None, b"");
+    run(Lstat, "sub/link", None, b"");
+    run(Readlink, "sub/link", None, b"");
+    run(ReadDir, "sub", None, b"");
+    run(Flock, "sub/data", None, b"10");
+    println!(
+        "{:?}",
+        perform(Some(&locks), Unlock, "1".as_ref(), None, None)
+    );
+    run(Remove, "sub", None, b"");
+    assert!(!dir.join("sub").exists());
+}
+
+fn nested(dir: &std::path::Path) {
+    use std::sync::Arc;
+    let input = dir.join("nested");
+    std::fs::write(&input, b"abc").unwrap();
+    let g = GrantSet::parse("fs.read doc:/1").unwrap();
+    let root = Arc::new(std::fs::File::open(dir).unwrap());
+    let saved = input.clone();
+    let docs = move |_: &str, _| {
+        let read = || perform(None, FsOp::ReadFile, &saved, None, None);
+        assert!(read().is_err());
+        let child =
+            GrantSet::parse(&format!("fs.read {}", saved.parent().unwrap().display())).unwrap();
+        run_with_limits(
+            &child,
+            None,
+            None,
+            ResultLimits { bytes: 17 },
+            FsOp::ReadFile,
+            saved.to_str().unwrap(),
+            None,
+            None,
+        )
+        .unwrap();
+        assert!(read().is_err());
+        DocumentLease::directory(root.clone(), "nested".into(), Arc::new(()))
+    };
+    let r = run_with_limits(
+        &g,
+        None,
+        Some(&docs),
+        ResultLimits { bytes: 16 },
+        FsOp::ReadFile,
+        "doc:/1/entry",
+        None,
+        None,
+    );
+    println!("nested limit refused {}", r.is_err());
+    assert!(r.is_err());
+    println!(
+        "restored {:?}",
+        perform(None, FsOp::ReadFile, &input, None, None).unwrap()
+    );
+    std::fs::remove_file(input).unwrap();
+}

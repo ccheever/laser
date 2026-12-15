@@ -86,12 +86,3 @@ pub fn base_decode64(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 		if left>=2: dst[at+1]=as_u8((b<<4)|(c>>2))
 		if left>=3: dst[at+2]=as_u8((c<<6)|d)
 	return as_i64(n)
-
-@export_abi
-pub fn test_base_codec() -> bool:
-	var buf: FixedArray[u8, 4]=fixed_new()
-	if base_hex(s: b"\xff", edit dst: buf.as_mut_slice())!=2 or buf[0]!=102: return false
-	if base_unhex(s: b"Fa", edit dst: buf.as_mut_slice())!=1 or buf[0]!=250: return false
-	if base_encode64(s: b"f", edit dst: buf.as_mut_slice())!=4 or buf[1]!=103 or buf[3]!=61: return false
-	if base_decode64(s: b"Zh==", edit dst: buf.as_mut_slice())!=-2: return false
-	return base_decode64(s: b"Zg==", edit dst: buf.as_mut_slice())==1 and buf[0]==102

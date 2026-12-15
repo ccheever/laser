@@ -7,35 +7,41 @@ and exclusive backing storage. No closure or reference survives the call.
 | Exact3 text/balance | K | Owner |
 |---|---|---|
 | Balance | BalanceJob | One K job owns the greedy copy, two score rows, parents, cursors and remaining chunk. |
-| Balance::new | balance_new | K validates opportunities, allocates regions from the supplied slices, copies greedy and seeds the first row. |
+| Balance::new | balance_new, balance_wide | K validates opportunities, allocates regions from the supplied slices, copies greedy and seeds the first row. |
 | search | balance_search | K constructs the same job for the checkpointed driver. |
 | BalanceSearch::poll | balance_step | K charges transitions, requests a pair, accepts its answer once and publishes the result. An unanswered pair can be requested again. |
-| Balance::poll | balance_poll | K drives ready measurements from prefix widths or a table. |
-| select | balance_select | K constructs and runs the synchronous job to completion. |
+| Balance::poll | balance_step | The integration driver answers K's requests immediately with the Rust caller's closure. |
+| select | balance_search, balance_step | The integration driver repeats polls with full credit until K publishes. |
 
 The reader owns the result after Ready and releases its storage. A cancelled job
 releases the entire exclusive loan, with no child resources. On a trap discard
-all unpublished state and treat the charge as unknown. The Rust driver under
-oracle is test scaffolding only and contributes no coverage.
+all unpublished state and treat the charge as unknown. The synchronous K helpers balance_poll and balance_select run with
+prefix widths or a row-major table. The supplemental integration test
+calls both. The original crate and layout tests take the callback path.
 
 ## Reproduce
 
-From the assigned lane, in Bash, run the following.
+Run from this directory or pass the path to check.sh from another directory.
+Set LASER and LASER_LEAN_CHECK to the executables, CARGO_TARGET_DIR and
+LASER_CACHE_DIR to writable build directories, and RUST_TREE to the
+reference checkout. Use absolute paths. Cargo uses its offline cache and
+the committed lockfiles. The K-only command needs no Rust tree or Cargo.
+It uses the committed K vectors, Clang, a Wasm linker and Node.
 
 ```bash
-source /Users/ccheever/k-port/lanes/text-small/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/text/balance"
+bash check.sh k-only
 bash check.sh
 bash check.sh bench
 ```
 
-The script joins layout then search, generates vectors in scratch from
-the pinned tests, and updates [evidence.json](evidence.json). The stock
-and integration workspaces are separate. The latter substitutes the
-[adapter](oracle/adapter/lib.rs) and appends the original test module.
-The adapter has 116 lines. Rust oracle code has 446 lines including
-recording, allocation measurement and the native comparator. The replay
-driver and scripts are also scaffolding.
+The full check regenerates and byte-compares the recorded traces, then
+updates [evidence.json](evidence.json). It records executable hashes and
+the actual Rust toolchain. EXACT3_PIN and LASER_PIN, when supplied, are
+declarations. The stock and integration workspaces are separate. The
+latter substitutes the [adapter](oracle/adapter/lib.rs) and appends the
+original test module. The adapter has 163 Rust lines. Another 603 lines
+of Rust handle recording, comparisons, allocation measurement and the
+supplemental integration tests. All harness code is excluded from coverage.
 
 Only pass jobs returned by the constructor or the previous step, with
 the same exclusive buffers and enough room for their initialized prefixes.
@@ -43,7 +49,11 @@ For n opportunities and m lines, active storage needs 2(n−m) f64 scores,
 m + m(n−m) u32 words and m u32 results. Parent capacity can grow on
 demand. Zero columns or a skipped search need just the copy and output.
 All slices must fit u32. Status 0 publishes m ends, 1 needs more budget,
-2 requests (start,end), 3 rejects input, 4 needs capacity. Retry the
-constructor on initial shortage. For a later shortage preserve prefixes
-and retry the step. Supply updated remaining and spent after callback
+2 requests (start,end), 3 rejects input and 4 needs more space to
+resume a step. Preserve initialized prefixes across retries. Status 5
+requires a fresh constructor call. Status 6 refuses active searches whose
+scores or parents cannot fit the ABI. The fallible adapter entry point
+Balance::try_new exposes this limit. The original infallible API asserts
+on such requests. Skipped searches with a count above u32 use balance_wide,
+which validates and copies u64 endpoints without allocating score rows. Supply updated remaining and spent after callback
 charges. Table measurements use row-major square storage.

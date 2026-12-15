@@ -1,0 +1,335 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate": "exact-session-host",
+  "sha256": "2a5c2e1d7970c3a055f6d934e16ab09c28e2b391b93d88a4a18eb2e6453831ed",
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/host/host.lsrk --lean --target=native64 --json",
+      "$LASER verify $LANE_ROOT/scratch/host/host.lsrk --lean --target=wasm32 --json",
+      "$LASER build $LANE_ROOT/scratch/host/host.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/host --static-lib $LANE_ROOT/scratch/host/libhost.a"
+    ],
+    "native64": {
+      "approved": 603,
+      "residual": 600
+    },
+    "wasm32": {
+      "approved": 603,
+      "residual": 600
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo run --offline --locked -q --release -p exact-session-host --example lane_host",
+      "$LASER test $LANE_ROOT/scratch/host/suite.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json"
+    ],
+    "vectors": 164,
+    "private": 8,
+    "vectors_sha256": "fb5d912a9656dd20675d20e48daa624f95818d585f05e3e1b2e4540290a6225c",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "left-=1",
+        "left=0"
+      ],
+      [
+        "right-=1",
+        "right=left"
+      ],
+      [
+        "column=1",
+        "column=2"
+      ],
+      [
+        "if left==right:",
+        "if left!=right:"
+      ],
+      [
+        "h^255",
+        "h^254"
+      ],
+      [
+        "if sha[i*2]!=",
+        "if sha[i*2]=="
+      ],
+      [
+        "not clear and present",
+        "clear and present"
+      ],
+      [
+        "as_u64(n)>HOST_REPLY_LIMIT",
+        "as_u64(n)>=HOST_REPLY_LIMIT"
+      ],
+      [
+        "cp>=8192",
+        "cp>=8512"
+      ],
+      [
+        "host_equal(a: asked, b: held)",
+        "not host_equal(a: asked, b: held)"
+      ],
+      [
+        "b\"set-token\"",
+        "b\"set_token\""
+      ],
+      [
+        "ea_delivered(status: v)",
+        "not ea_delivered(status: v)"
+      ],
+      [
+        "a_forced!=b_forced",
+        "a_forced==b_forced"
+      ],
+      [
+        "has_node and has_keys",
+        "has_node or has_keys"
+      ],
+      [
+        "if not has_node: return 1",
+        "if has_node: return 1"
+      ],
+      [
+        "tag==1 and has_node",
+        "tag==1 or has_node"
+      ],
+      [
+        "query==2 and held",
+        "query==2 or held"
+      ],
+      [
+        "query==1 and held",
+        "query==1 or held"
+      ],
+      [
+        "b\" changed\"",
+        "b\" changed!\""
+      ],
+      [
+        "resource, seed: 0xcbf29ce484222325)",
+        "resource, seed: 0xcbf29ce484222324)"
+      ],
+      [
+        "expires>now",
+        "expires>=now"
+      ],
+      [
+        "not host_equal(a: token, b: stored)",
+        "host_equal(a: token, b: stored)"
+      ],
+      [
+        "b\"until released\"",
+        "b\"held\""
+      ],
+      [
+        "b\".open-stage.json\"",
+        "b\".open.json\""
+      ],
+      [
+        "b\",\\\"started_at_ms\\\":\"",
+        "b\",\\\"started\\\":\""
+      ],
+      [
+        "previous==3: return 4",
+        "previous==3: return 0"
+      ],
+      [
+        "if not enabled: return 0",
+        "if not enabled: return 1"
+      ],
+      [
+        "b\",\\\"work\\\":\"",
+        "b\",\\\"task\\\":\""
+      ],
+      [
+        "if not removed: return 2",
+        "if not removed: return 0"
+      ],
+      [
+        "if exit==1: return 0",
+        "if exit==0: return 0"
+      ],
+      [
+        "return taken+ttl",
+        "return taken"
+      ],
+      [
+        "tag==2: return 10",
+        "tag==2: return 2"
+      ],
+      [
+        "at[1]=presented",
+        "at[1]=applied"
+      ],
+      [
+        "b\"  step \"",
+        "b\" step \""
+      ],
+      [
+        "b\"  live plan applied revision \"",
+        "b\"  plan applied revision \""
+      ],
+      [
+        "b\" changed (source before this edit)\"",
+        "b\" changed (old)\""
+      ],
+      [
+        "b\"    input absent\\n\"",
+        "b\"    input omitted\\n\""
+      ],
+      [
+        "if have_name: return -2",
+        "if not have_name: return -2"
+      ],
+      [
+        "if not have_name or not have_time:",
+        "if not have_name and not have_time:"
+      ],
+      [
+        "if previous==8: return 2",
+        "if previous==8: return 3"
+      ],
+      [
+        "b\".open-stage.next\"",
+        "b\".open.next\""
+      ],
+      [
+        "if previous==6: return 0",
+        "if previous==6: return 7"
+      ],
+      [
+        "is_signed: tag==3",
+        "is_signed: tag==4"
+      ],
+      [
+        "if comma and tag!=9",
+        "if comma and tag!=8"
+      ],
+      [
+        "if tag==2:",
+        "if tag==12:"
+      ],
+      [
+        "table[4+3*as_u32(slot)]=tag",
+        "table[4+3*as_u32(slot)]=0"
+      ],
+      [
+        "table[0]=count+1",
+        "table[0]=count"
+      ],
+      [
+        "b\"forma\"",
+        "b\"formB\""
+      ],
+      [
+        "b\"app.forma\"",
+        "b\"app.file\""
+      ],
+      [
+        "b\"no carrier \\x60\"",
+        "b\"carrier \\x60\""
+      ],
+      [
+        "if host_equal(a: key, b: reported):",
+        "if not host_equal(a: key, b: reported):"
+      ],
+      [
+        "b\" use \"",
+        "b\" as \""
+      ],
+      [
+        "b\"The selection has no node number. Select a mounted element.\"",
+        "b\"missing\""
+      ],
+      [
+        "b\"See where \"",
+        "b\"See \""
+      ],
+      [
+        "b\"Use the latest value\"",
+        "b\"Use the last value\""
+      ],
+      [
+        "b\"Nothing ran.\"",
+        "b\"Nothing ran\""
+      ]
+    ]
+  },
+  "wasm": {
+    "commands": [
+      "$LASER build $LANE_ROOT/scratch/host/suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/host/suite.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/host/suite.wasm"
+    ],
+    "passed": 172
+  },
+  "integration": {
+    "commands": [
+      "cargo test --offline --locked -p exact-session-host --no-fail-fast",
+      "cargo test --offline --locked -p exact-session-host-engine --no-fail-fast",
+      "cargo run --offline --locked -q -p exact-session-host --example lane_host"
+    ],
+    "exact-session-host": 2,
+    "exact-session-host-engine": 14,
+    "overlay_vectors": 164
+  }
+}

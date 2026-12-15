@@ -1,0 +1,160 @@
+#[path = "adapter/wire.rs"]
+mod wire;
+use exact_core_route::{canonical_url, web_entry_url};
+mod fixture;
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|v| format!("{v:02x}")).collect()
+}
+fn main() {
+    let b = fixture::fixture();
+    let p = b.plan();
+    let wire = wire::Wire::plan(p);
+    println!(
+        "plan {}",
+        hex(&wire
+            .0
+            .iter()
+            .flat_map(|n| n.to_le_bytes())
+            .collect::<Vec<_>>())
+    );
+    navigation(p);
+    let mut cases = [
+        "/",
+        "/item/%31",
+        "/item/%ff",
+        "/item/%2f",
+        "/missing",
+        "/products?category=storage",
+        "/products?campaign=tag",
+        "/products?category=a%2bb",
+        "/products?%ZZ=1",
+        "/products?category=1&category=2",
+        "/products?ref#section",
+        "/products?_campaign=tag",
+        "/products?category",
+        "/products?category=%ZZ",
+        "/products?%63ampaign=tag&category=x",
+    ]
+    .map(String::from)
+    .to_vec();
+    let mut seed = 41u32;
+    for _ in 0..10 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        cases.push(format!("/item/%{:02x}", seed >> 24))
+    }
+    for s in cases {
+        for op in [0, 1] {
+            let r = if op == 0 {
+                canonical_url(p, Some(&s))
+            } else {
+                web_entry_url(p, &s)
+            };
+            let (code, v, fix) = match r {
+                Ok(v) => (0, v, ""),
+                Err(e) => (e.reason as u32 + 1, e.detail, e.fix),
+            };
+            println!(
+                "url {op} {} {code} {} {}",
+                hex(s.as_bytes()),
+                hex(v.as_bytes()),
+                hex(fix.as_bytes())
+            );
+        }
+    }
+}
+fn pack(v: &exact_plan::Value, out: &mut Vec<u8>) {
+    use exact_plan::Value;
+    match v {
+        Value::Number(n) => {
+            out.push(4);
+            out.extend((*n as u64).to_le_bytes())
+        }
+        Value::Record(xs) | Value::List(xs) => {
+            out.push(if matches!(v, Value::Record(_)) { 3 } else { 2 });
+            out.extend((xs.len() as u32).to_le_bytes());
+            for x in xs.iter() {
+                pack(x, out)
+            }
+        }
+        _ => {
+            let s = v.as_str().unwrap();
+            out.push(1);
+            out.extend((s.len() as u32).to_le_bytes());
+            out.extend(s.as_bytes())
+        }
+    }
+}
+fn navigation(p: &exact_plan::Plan) {
+    use exact_core_route::Routes;
+    for raw in [
+        "/",
+        "/item/7#section",
+        "/products?category=storage",
+        "/unknown",
+    ] {
+        for rooted in [false, true] {
+            let (r, v) = if rooted {
+                Routes::from_launch_rooted(p, raw)
+            } else {
+                Routes::from_launch(p, raw)
+            }
+            .unwrap();
+            let mut bytes = Vec::new();
+            pack(&v, &mut bytes);
+            let reads = std::cell::Cell::new(0);
+            let selected = r.selected(&v, || reads.set(reads.get() + 1)).unwrap();
+            let over: Vec<_> = selected.over(0).unwrap().collect();
+            let pop = r.back_popped_visits(&v, None);
+            let mut x = Vec::new();
+            for ids in [over, pop] {
+                x.extend((ids.len() as u32).to_le_bytes());
+                for id in ids {
+                    x.extend(id.to_le_bytes())
+                }
+            }
+            println!(
+                "nav {} {} {} {} {} {} {}",
+                rooted as u32,
+                hex(raw.as_bytes()),
+                hex(r.launch_refusal().unwrap_or("").as_bytes()),
+                hex(&bytes),
+                r.router(&v).is_some() as u32,
+                reads.get(),
+                hex(&x)
+            )
+        }
+    }
+    let r = Routes::new(p).unwrap();
+    let input = r.launch("/").unwrap();
+    let mut calls = 0;
+    for _ in 0..2 {
+        r.spelled(&input, |_| {
+            calls += 1;
+            Some("/".into())
+        })
+        .unwrap();
+    }
+    println!("cache {calls}");
+    for n in [
+        0.,
+        -0.,
+        0.5,
+        -1.,
+        42.,
+        9007199254740991.,
+        9007199254740992.,
+        f64::INFINITY,
+        f64::NAN,
+    ] {
+        let router = r.router(&input).unwrap();
+        let e = exact_core_route::top(&router).unwrap();
+        let exact_plan::Value::Record(fields) = r.entry_value(e) else {
+            unreachable!()
+        };
+        let mut fields = fields.to_vec();
+        fields[0] = exact_plan::Value::Number(n);
+        let value = exact_plan::Value::record(fields);
+        let id = r.entry(&value).map_or(9007199254740992, |e| e.id);
+        println!("integer {} {id}", n.to_bits())
+    }
+}

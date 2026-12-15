@@ -1,0 +1,39 @@
+private|n>65535|n>65536
+private|if gap: return false|if gap: return true
+private|if not allow: return false|if not allow: return true
+private|if count==0: return 10|if count==0: return 0
+private|if s.len>limit: return 1|if s.len>limit: return 2
+private|end: s.len): return 2|end: s.len): return 3
+private|if x>1844674407370955161|if x>=1844674407370955161
+private|name: b"\x0atargets_sequence "|name: b"\x0atarget_sequence "
+ed_1|q: 120)|q: 60)
+ed_2|if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false|if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return true
+id_4|if key.len!=32: return 0|if key.len==32: return 0
+doc_11|name: b"\x0afreshness automated:"|name: b"\x0afreshness signed-head:"
+doc_16|name: b"\x0amanifest_bytes "|name: b"\x0amanifest_size "
+doc_19|name: b"\x0atargets_sha256 "|name: b"\x0atarget_hash "
+verify_20|r[14]=r[14]+1|r[14]=r[14]+2
+verify_29|if tg[7]==r[8]|if tg[7]<r[8]
+verify_57|r[5]=1|r[5]=0
+verify_63|if tg[7]!=ts[23]: return 43|if tg[7]!=ts[23]: return 44
+verify_64|if now>=ts[9]|if now<ts[9]
+verify_93|r[13]=r[14]|r[13]=0
+verify_103|if tg[7]<r[8]:|if tg[7]>r[8]:
+verify_107|if not reset and ts[7]<r[7]|if not reset and ts[7]>r[7]
+verify_109|issued-now>TRUST_CLOCK_SKEW_SECS|issued-now>600
+verify_144|if round>=lengths[j]|if round>=1 or round>=lengths[j]
+verify_174|duration>TRUST_DEFAULT_SIGNED_HEAD_MAX_AGE|duration>TRUST_MAX_SIGNED_HEAD_AGE
+verify_180|duration>max_span|duration<max_span
+verify_214|if data.read_u64_le(120)==0: return 54|if data.read_u64_le(120)==0: return 55
+verify_324|if checks>=r[18]|if checks>r[18]
+verify_425|reset=r[7]>0|reset=r[7]==0
+verify_441|return 42|return 41
+verify_458|if r[7]>0 and trust_overlap|if r[7]==0 and trust_overlap
+verify_480|role: 6,group: 0|role: 6,group: 1
+ed_565|canonical=false|canonical=true
+ed_566|if (f[255]&1)!=as_u64(sig[31]>>7): return false|if false: return false
+ed_575|0..<253|1..<253
+parse_592|n>128|n>129
+verify_603|lengths[j]=0|lengths[j]=lengths[j]
+ed_560|if (f[120]&1)==|if (f[120]&1)!=
+ed_560|let _=trust_mul(edit f:,r: 105,a: 60,b: 75)|let _=trust_mul(edit f:,r: 105,a: 60,b: 60)

@@ -52,18 +52,6 @@ fn sh_crossing(e,f: ShEdge) -> f64:
 	if y<=f.y or y>=f.y+f.dy: return e.y
 	return y
 
-// The slope is bounded by the largest raw coordinate difference. Split
-// its square into high and low terms before adding one to limit error.
-fn sh_norm(slope: f64) -> f64:
-	facets no_gc
-	let t=134217729.0*slope
-	let high=t-(t-slope)
-	let low=slope-high
-	let square=high*high
-	let tail=(2.0*high+low)*low
-	if square>=1.0: return f64_sqrt(square+(1.0+tail))
-	return f64_sqrt(1.0+(square+tail))
-
 fn sh_bounded(y,lo,hi: f64) -> f64:
 	facets no_gc
 	return sh_lesser(a: sh_greater(a: y,b: lo),b: hi)

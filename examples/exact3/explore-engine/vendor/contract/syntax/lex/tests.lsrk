@@ -1,0 +1,109 @@
+// Unit component of llp1223_single_lexer_brace_newlines in tests/it/fmt.rs.
+// The 14px attribute fuses. Percent, 1200x800 and MIDI 3c stay separate.
+pub fn test_cs_unit_suffixes() -> bool:
+  return cs_known_unit_static(b"px")==0 and cs_known_unit_static(b"%")==CS_NONE and cs_known_unit_static(b"x")==CS_NONE and cs_known_unit_static(b"c")==CS_NONE
+
+pub fn test_cs_shared_types() -> bool:
+  let kind=CsExpr.Ident
+  let ident=CsRow(type_id: 58, variant: 7, cells: CsRange(start: 3, end: 5))
+  let pos=CsSpan(line: 2, col: 3, end_col: 7, source_id: 8, expression: 5)
+  let t=CsToken(kind: 0, span: pos, raw_idx: 11, text: CsRange(start: 3, end: 7), bits: 0, unit_id: CS_NONE)
+  return t.span.expression==ident.cells.end and t.text.start==pos.col and ident.cells.start==3
+
+pub fn test_cs_tables() -> bool:
+  if not cs_is_top_level_keyword(b"after") or cs_is_top_level_keyword(b"if"): return false
+  if cs_match_operator(src: b"!==x", pos: 0)!=3: return false
+  let split=cs_split_unit_number(b"1e+4ms")
+  let bad=cs_split_unit_number(b"abc")
+  return split.status==1 and split.value==4 and bad.status==CS_NONE
+
+pub fn test_cs_raw() -> bool:
+  var raw: FixedArray[u32, 96]=fixed_new()
+  var stack: FixedArray[u32, 8]=fixed_new()
+  let r=cs_scan_raw(src: b"\xef\xbb\xbfrows.1.0 2e+2ms\r\n//x\n", edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if raw[0]!=CS_BOM or r.status!=CS_OK or r.count!=11 or r.lines!=2: return false
+  let name=cs_raw_at(raw: raw.as_slice(), idx: 1)
+  let unit=cs_raw_at(raw: raw.as_slice(), idx: 7)
+  let comment=cs_raw_at(raw: raw.as_slice(), idx: 9)
+  let range=cs_raw_token_text(name)
+  return name.col==4 and range.start==3 and range.end==7 and unit.kind==CS_UNIT and cs_raw_token_is_trivia(comment) and comment.col==1 and comment.line==2
+
+pub fn test_cs_raw_retry() -> bool:
+  var raw: FixedArray[u32, 10]=fixed_new()
+  var stack: FixedArray[u32, 4]=fixed_new()
+  let bad=cs_scan_raw(src: b"x\xed\xa0\x80", edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if bad.status!=CS_UTF8 or bad.progress!=1 or bad.count!=0: return false
+  let full=cs_scan_raw(src: b"a+1", edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if full.status!=CS_RAW_FULL or full.progress!=2 or full.count!=0 or full.remaining!=2: return false
+  let ok=cs_scan_raw(src: b"--attr ==", edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if ok.status!=CS_RAW_FULL: return false
+  let retry=cs_scan_raw(src: b"1px+", edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
+  return retry.status==CS_OK and retry.remaining==0 and raw[0]==CS_UNIT and raw[5]==CS_PUNCT
+
+pub fn test_cs_template() -> bool:
+  var stack: FixedArray[u32, 4]=fixed_new()
+  let nested=cs_template_expr_end(src: b"{\"}\":\x60$\x7bx}\x60}}z", edit stack: stack.as_mut_slice())
+  if nested.status!=CS_OK or nested.value!=12: return false
+  let missing=cs_template_expr_end(src: b"{", edit stack: stack.as_mut_slice())
+  return missing.status==CS_OK and missing.value==1
+
+pub fn test_cs_ordering() -> bool:
+  var s=cs_span_at(line: 11, col: 7, end_col: 8, source_id: 0)
+  s.expression=10
+  let t=cs_span_token(s)
+  let next=cs_span_at(line: 11, col: 7, end_col: 8, source_id: 1)
+  if not cs_span_eq(a: t, b: s) or cs_span_cmp(a: s, b: t)!=0 or cs_span_partial_cmp(a: t, b: next)!=-1: return false
+  var words: FixedArray[u32, 4]=fixed_new()
+  if not cs_span_hash(span: s, edit words: words.as_mut_slice()): return false
+  if words[0]!=11 or words[1]!=7 or words[2]!=8 or words[3]!=0: return false
+  var text: FixedArray[u8, 128]=fixed_new()
+  if cs_span_fmt(span: s, edit dst: text.as_mut_slice())!=4: return false
+  if not cs_matches(data: text.as_slice(), pos: 0, word: b"11:7"): return false
+  let n=cs_span_debug_fmt(span: s, edit dst: text.as_mut_slice())
+  let expected=b"Span { line: 11, col: 7, end_col: 8, source_id: 0 }"
+  return n==expected.len and cs_matches(data: text.as_slice(), pos: 0, word: expected)
+
+pub fn test_cs_private_rows() -> bool:
+  var raw: FixedArray[u32, 128]=fixed_new()
+  var tokens: FixedArray[u32, 192]=fixed_new()
+  var errors: FixedArray[u32, 14]=fixed_new()
+  var text: FixedArray[u8, 256]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  let origin=cs_span_point(line: 1, col: 1)
+  let r=cs_tokenize_with_raw(src: b"button#save ~\nx\n", origin:, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=1 or r.count!=7: return false
+  let hash=cs_token_at(tokens: tokens.as_slice(), idx: 1)
+  let ident=cs_token_at(tokens: tokens.as_slice(), idx: 2)
+  let nl=cs_token_at(tokens: tokens.as_slice(), idx: 3)
+  let err=cs_error_at(errors: errors.as_slice(), idx: 0)
+  return hash.raw_idx==1 and ident.raw_idx==1 and hash.span.end_col==ident.span.col and nl.raw_idx==CS_NONE and nl.kind==CS_T_NEWLINE and cs_span_eq(a: nl.span, b: err.span)
+
+fn cs_attempt(src: Slice[u8], t, e, b, d: u32) -> CsLexResult:
+  var raw: FixedArray[u32, 96]=fixed_new()
+  var tokens: FixedArray[u32, 256]=fixed_new()
+  var errors: FixedArray[u32, 140]=fixed_new()
+  var text: FixedArray[u8, 512]=fixed_new()
+  var stack: FixedArray[u32, 24]=fixed_new()
+  return cs_tokenize(src:, first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice().take_mut(t), edit errors: errors.as_mut_slice().take_mut(e), edit text: text.as_mut_slice().take_mut(b), edit stack: stack.as_mut_slice().take_mut(d))
+
+pub fn test_cs_no_publication() -> bool:
+  let short=cs_attempt(src: b"first", t: 32, e: 7, b: 4, d: 1)
+  if short.status!=CS_TEXT_FULL or short.count!=0 or short.text_left!=4 or short.raw_count!=0: return false
+  let esc=cs_attempt(src: b"\x22\x5cu{1f642}\x22", t: 33, e: 0, b: 3, d: 1)
+  if esc.status!=CS_TEXT_FULL or esc.bytes!=0: return false
+  let bad=cs_attempt(src: b"x ~", t: 33, e: 6, b: 64, d: 1)
+  if bad.status!=CS_ERRORS_FULL or bad.count!=0 or bad.errors!=0 or bad.progress!=2: return false
+  let deep=cs_attempt(src: b"(", t: 33, e: 0, b: 5, d: 1)
+  if deep.status!=CS_STACK_FULL or deep.tokens_left!=3: return false
+  let eof=cs_attempt(src: b"first", t: 32, e: 0, b: 5, d: 1)
+  if eof.status!=CS_TOKEN_FULL or eof.count!=0 or eof.tokens_left!=2: return false
+  let ok=cs_attempt(src: b"first", t: 33, e: 0, b: 5, d: 1)
+  return ok.status==0 and ok.count==3 and ok.tokens_left==0 and ok.bytes==5 and ok.text_left==0
+
+pub fn test_cs_event_credit() -> bool:
+  var dst: FixedArray[u8, 13]=fixed_new()
+  let invalid=cs_typed_event(event: b"a\xff", control: b"", edit dst: dst.as_mut_slice())
+  let short=cs_typed_event(event: b"navigate", control: b"iframe", edit dst: dst.as_mut_slice().take_mut(12))
+  if invalid!=CS_NONE or short!=CS_NONE or dst[0]!=0: return false
+  let ok=cs_typed_event(event: b"navigate", control: b"iframe", edit dst: dst.as_mut_slice())
+  return ok==13 and dst[0]==102 and dst[12]==101

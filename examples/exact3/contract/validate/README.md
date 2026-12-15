@@ -1,0 +1,61 @@
+# Contract lowering validation in Laser K
+
+K accepts a synchronous typed projection of Expanded and Plan, including
+the original code bytes. The caller lends immutable inputs and exclusive
+workspace and output capacity. K allocates within the loans, resets per
+body and publishes ordered verdicts on success. A capacity refusal permits
+a fresh retry. A trap discards the attempt. The caller releases backing.
+
+| Rust item | K counterpart | Owner |
+|---|---|---|
+| BodyVerdict::Validated (body, instructions, dag_nodes), Mismatch (body, detail), Unknown (body, reason) | vl_run result rows | K first error, counts, diagnostic and order |
+| PlanValidationReport, verdicts, require_all_validated, mismatches | vl_report | K report and issue selection |
+| validate_plan, validate_plan_with_mode | vl_run with sharing enabled or explicit | K plan lookup, AST evaluation, decode, VM and comparison |
+| dag::NodeId, DagNode (Number, Str, Bool, None, Unit, Slot, Param, Derive, Resource, Some, Unary, Binary, Concat, Ternary, StdlibCall, List, Record, Field) | K tagged nodes in declaration order | K node storage and identity |
+| dag::EffectObs (Send, Command, Refresh), BodyObs (return_val, writes, effects, write_allowlist_ok, instructions, dag_nodes) | K ordered effects and observation rows | K branches, writes, effects and work |
+| dag::DagArena, new, hash_cons, created, mk, node | vl_new, vl_mk, vl_node | K session, intern lookup, unshared weights and counts |
+| mk_ternary, mk_and, mk_not, merge_writes | vl_ternary, vl_and, vl_not, vl_merge | K folding and ordered join |
+| structurally_equal | vl_compare | K comparison priority and mismatch text |
+
+Run ./check.sh for correctness and ./check.sh bench for paired release samples.
+
+## Boundary and ownership
+
+vl_run accepts the typed projection in oracle/adapter/project.rs. The
+first 80 u32 words carry context and input roots. Zero is the absent
+handle. Lists store a count and consecutive u32 items. Payload bits of
+numbers travel unchanged. K validates text, owns node identity, size
+accounting, lookup, evaluation, comparison and error priority. Inputs
+are typed values with valid word offsets and disjoint loans. Raw word
+graphs with corrupt offsets are outside that contract.
+
+| Operation in cell 64 | Behavior |
+|---|---|
+| 0 | Validate derives and actions in source order using mode in cell 65 |
+| 1, 2 | Select all issues or just mismatches from a supplied report |
+| 3 | Resume an arena image and apply node, merge and comparison operations |
+
+The return is the number of published bytes. u32::MAX requests larger
+loans and u32::MAX minus one signals an invalid node operation. A failed
+attempt may modify the work buffer. Keep the prior image for a retry.
+The adapter copies the successful K image through the allocation cursor.
+It mirrors K's append log for the lifetime of references from node().
+Rust presents the user's BTreeMap and Vec results in the public API.
+K selects the IDs, contents, order, counts and diagnostics. Unshared
+children must exist when weighted. Shared references use the public ID
+even if the child has yet to be constructed.
+
+## Reproduction
+
+Set RUST_TREE to the pinned workspace, with LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR and CARGO_TARGET_DIR from the build environment. Run
+`./check.sh` here to join sources.txt, verify both targets, refresh
+oracle/vectors.txt, test the K builds and mutations, then run the
+unchanged Rust tests in a scratch copy. A failing dependent triggers
+a stock control, records both results and exits nonzero. Run
+`./check.sh bench` to refresh oracle/bench.csv.
+
+Scaffolding outside the port includes 360 lines of Rust harvesting, 11
+of timing, 560 of Rust projection and forwarding, 84 of Python adapter
+setup, 216 of Python orchestration and replay, 27 of Wasm replay and
+7 of shell. Generated bindings, vectors and data are excluded.

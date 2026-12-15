@@ -211,3 +211,53 @@ fn ca_next(h: Slice[u64], m: CaMap, edit iter: CaRangeIter, reverse: bool) -> u3
 		a.slot=0
 	iter.left=a
 	return result
+
+// Payload zero denotes absence. Sets use payload one. A supplier first probes
+// ca_find, then calls this only after constructing an entry successfully.
+fn ca_get_or_insert(edit h: Slice[u64], edit m: CaMap, key, value: u32) -> u32:
+	let i=ca_find(h:, m:, key:)
+	if i!=0: return i
+	if value==0: return 0
+	let previous=ca_insert(edit h:, edit m:, key:, value:)
+	return ca_find(h:, m:, key:)
+
+fn ca_add(edit h: Slice[u64], edit m: CaMap, key: u32) -> bool:
+	let prior=ca_insert(edit h:, edit m:, key:, value: 1)
+	return h[1]==0 and prior==0
+
+fn ca_extend(edit h: Slice[u64], edit m: CaMap, pairs: Slice[u32]) -> bool:
+	if pairs.len%2!=0: return false
+	let n=pairs.len/2
+	for i in 0..<n:
+		let prior=ca_insert(edit h:, edit m:, key: pairs[2*i], value: pairs[2*i+1])
+		if h[1]!=0: return false
+	return true
+
+fn ca_entries(h: Slice[u64], m: CaMap) -> CaRangeIter:
+	return ca_range(h:, m:, lo: 0, low_mode: 0, hi: 0, high_mode: 0)
+
+fn ca_maps_equal(h: Slice[u64], a, b: CaMap) -> bool:
+	if a.count!=b.count or a.bytes!=b.bytes: return false
+	var x=ca_entries(h:, m: a)
+	var y=ca_entries(h:, m: b)
+	let n=a.count
+	for j in 0..<n:
+		let p=ca_next(h:, m: a, edit iter: x, reverse: false)
+		let q=ca_next(h:, m: b, edit iter: y, reverse: false)
+		if ca_order_cmp(h:, bytes: a.bytes, a: as_u32(h[p]), b: as_u32(h[q]))!=0 or h[p+1]!=h[q+1]: return false
+	return true
+
+// The caller may edit values while collecting the keep decisions.
+fn ca_retain(edit h: Slice[u64], edit m: CaMap, keep: Slice[u8]) -> bool:
+	if keep.len!=m.count: return false
+	var pos=ca_place(leaf: 0, slot: 0)
+	for i in 0..<keep.len:
+		let page=as_u32(h[m.dir+pos.leaf])
+		if keep[i]==0:
+			let old=ca_remove_at(edit h:, edit m:, at: pos)
+		else:
+			pos.slot=pos.slot+1
+		if h[page]!=0 and pos.leaf<m.leaves and h[m.dir+pos.leaf]==as_u64(page) and as_u64(pos.slot)==h[page]:
+			pos.slot=0
+			pos.leaf=pos.leaf+1
+	return true

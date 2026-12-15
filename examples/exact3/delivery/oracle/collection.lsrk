@@ -1,0 +1,50 @@
+fn del_expect_sweep(count,expected: u32) -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u32,5]=fixed_new()
+  var op: u32=0
+  var transactions: u32=0
+  for i in 0..<512:
+    var reply: u32=1
+    if op==1: reply=count
+    if op==2: transactions+=1
+    op=del_collect(edit j: j.as_mut_slice(),done: op,status: 0,reply:)
+    if op==10: return j[3]==expected and transactions==(count+31)/32
+  return false
+
+@export_abi
+pub fn test_del_cleanup() -> bool:
+  facets no_gc, fuel
+  var frame: FixedArray[u32,3]=fixed_new()
+  var op: u32=0
+  let want: Slice[u8]=b"\x01\x02\x03\x04\x06\x02\x05\x06\x02\x06\x0a"
+  for i in 0..<want.len:
+    var status: u32=0
+    if i==6: status=2
+    if i==9: status=1
+    op=del_clear(edit j: frame.as_mut_slice(),done: op,status:,n: 3)
+    if op!=as_u32(want[i]): return false
+  if del_ensure(done: 1,status: 1)!=2 or del_ensure(done: 2,status: 2)!=4: return false
+  if del_temp_action(done: 4,status: 1)!=7 or del_retire(done: 5,status: 1)!=8: return false
+  return not del_retention_length(pinned: true,known: false,recorded: 16777217,signed: 0)
+
+fn del_expect_dir(created,opened: u32) -> u32:
+  facets no_gc
+  let op=del_ensure(done: 1,status: created)
+  return del_ensure(done: op,status: opened)
+
+fn del_expect_file(opened,stat: u32) -> u32:
+  facets no_gc
+  let op=del_regular(done: 1,status: opened)
+  if op!=2: return op
+  return del_regular(done: op,status: stat)
+
+@export_abi
+pub fn test_del_retained_set() -> bool:
+  facets no_gc, fuel
+  var slots: FixedArray[u8,64]=fixed_new()
+  var hash: FixedArray[u8,32]=fixed_new()
+  hash[31]=7
+  if del_keep(edit slots: slots.as_mut_slice(),count: 0,hash: hash.as_slice(),add: true)!=2: return false
+  if del_keep(edit slots: slots.as_mut_slice(),count: 1,hash: hash.as_slice(),add: true)!=1: return false
+  hash[31]=8
+  return del_keep(edit slots: slots.as_mut_slice(),count: 1,hash: hash.as_slice(),add: false)==0

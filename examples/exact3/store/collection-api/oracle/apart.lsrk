@@ -1,0 +1,118 @@
+fn ca_apart_case(op: u32, x, y: Slice[u8], e: u32, edit h: Slice[u64], edit dst: Slice[u8]) -> bool:
+	if not ca_init(edit h:): return false
+	var r=CaReader(pos: 0, end: x.len)
+	var w=CaWriter(pos: 0, error: 0)
+	if op==54:
+		let prefix=ca_bytes(edit h:, s: x.take(6))
+		r.pos=6
+		let record=ca_get_blob(edit h:, s: x, edit r:, text: false)
+		let number=ca_get_int(edit h:, s: x, edit r:, width: 4)
+		let n=ca_get_length(edit h:, s: x, edit r:)
+		let batch=ca_vec(edit h:, n:)
+		for i in 0..<n:
+			let key=ca_get_blob(edit h:, s: x, edit r:, text: false)
+			let value=as_u32(ca_read_optional_bytes(edit h:, s: x, edit r:))
+			let p=ca_pair(edit h:, a: key, b: h[value+1])
+			h[batch+1+i]=as_u64(p)
+		let puts=ca_field_puts(edit h:, batch:, prefix:)
+		if puts.count!=e: return false
+		let k=ca_field_key(edit h:, record: as_u32(record), number: as_u32(number))
+		let p=ca_find(h:, m: puts, key: k)
+		if not ca_write_int(edit dst:, edit w:, v: 1, width: 4): return false
+		if not ca_write_int(edit dst:, edit w:, v: as_u64(p!=0), width: 1): return false
+		if p!=0 and not ca_write_blob(h:, edit dst:, edit w:, v: h[p+1]): return false
+	else:
+		var a: FixedArray[u32, 256]=fixed_new()
+		let n=x.read_u32_le(0)
+		for j in 0..<n: a[j]=x.read_u32_le(4+j*4)
+		let all=a.as_slice()
+		let d=ca_catalog(edit h:, spec: all.take(n))
+		let c=as_u32(h[as_u32(h[d+1])+1])
+		r.pos=4+n*4
+		let key=as_u32(ca_get_blob(edit h:, s: x, edit r:, text: false))
+		let row=as_u32(ca_read_row(edit h:, s: x, edit r:))
+		let empty=ca_vec(edit h:, n: 0)
+		let p=ca_stored(edit h:, c:, key:, row:, old: empty)
+		if p==0: return false
+		let first=as_u32(h[as_u32(h[p+2])+1])
+		if not ca_write_blob(h:, edit dst:, edit w:, v: h[first]): return false
+		if not ca_write_int(edit dst:, edit w:, v: 1, width: 1): return false
+		if not ca_write_blob(h:, edit dst:, edit w:, v: h[first+1]): return false
+		let start=w.pos
+		w.pos=w.pos+4
+		if not ca_encode_apart(h:, row: as_u32(h[p]), sums: as_u32(h[p+1]), edit dst:, edit w:): return false
+		if not ca_close_frame(edit dst:, edit w:, start:): return false
+		var b=CaReader(pos: start+4, end: w.pos)
+		let decoded=ca_decode_apart(edit h:, s: y, edit r: b)
+		if decoded==0 or b.pos!=w.pos: return false
+		let body=as_u32(h[decoded])
+		let sums=as_u32(h[decoded+1])
+		let pos=ca_apart_position(edit h:, c:, row: body, sums:)
+		if pos==0 or not ca_write_position(h:, edit dst:, edit w:, v: as_u64(pos)): return false
+		let held=ca_stored(edit h:, c:, key:, row:, old: sums)
+		if not ca_write_int(edit dst:, edit w:, v: h[as_u32(h[held+2])], width: 1): return false
+		let same=ca_same(h:, old: body, held: sums, row: as_u32(h[held]), sums: as_u32(h[held+1]))
+		if not ca_write_int(edit dst:, edit w:, v: as_u64(same), width: 1): return false
+		let scalar=as_u32(h[as_u32(h[as_u32(h[c+4])+2])+1])
+		let bad=ca_bytes(edit h:, s: b"bad")
+		let valid=ca_fill(edit h:, scalar:, sum: as_u32(h[sums+1]), bytes: bad)
+		if not ca_write_int(edit dst:, edit w:, v: as_u64(valid!=0), width: 1): return false
+		let values=ca_pair(edit h:, a: 1, b: 0)
+		let copy=ca_clone_row(edit h:, row: body)
+		let missing=ca_complete(edit h:, c:, body: copy, sums:, puts: values, old: 0, held: 0)
+		let hit=ca_complete(edit h:, c:, body: copy, sums:, puts: values, old: row, held: sums)
+		if not ca_write_int(edit dst:, edit w:, v: as_u64(missing), width: 1): return false
+		if not ca_write_int(edit dst:, edit w:, v: as_u64(hit), width: 1): return false
+		h[values+1]=h[first+1]
+		var cursor: u32=0
+		let filled=ca_fill_row(edit h:, c:, body:, sums:, values:, edit cursor:)
+		if not ca_write_int(edit dst:, edit w:, v: as_u64(filled), width: 1): return false
+		if not ca_write_row(h:, edit dst:, edit w:, v: as_u64(body)): return false
+		let removed=ca_stored(edit h:, c:, key:, row: as_u32(h[p]), old: sums)
+		let edit_at=as_u32(h[as_u32(h[removed+2])+1])
+		if not ca_write_int(edit dst:, edit w:, v: as_u64(h[edit_at+1]!=0), width: 1): return false
+	if h[1]!=0 or w.pos!=y.len: return false
+	for i in 0..<y.len:
+		if dst[i]!=y[i]: return false
+	return true
+
+fn ca_layout_case(x, y: Slice[u8], e: u32, edit h: Slice[u64], edit dst: Slice[u8]) -> bool:
+	if not ca_init(edit h:): return false
+	var a: FixedArray[u32, 256]=fixed_new()
+	let n=x.read_u32_le(0)
+	for j in 0..<n: a[j]=x.read_u32_le(4+j*4)
+	let all=a.as_slice()
+	let d=ca_catalog(edit h:, spec: all.take(n))
+	let local=x[4+n*4]!=0
+	let mode=as_u32(x[5+n*4])
+	var r=CaReader(pos: 6+n*4, end: x.len)
+	let opt=as_u32(ca_read_optional_bytes(edit h:, s: x, edit r:))
+	let values=ca_pair(edit h:, a: as_u64(mode!=2), b: h[opt+1])
+	let key=ca_bytes(edit h:, s: b"C\x01\x00\x00\x00\xff\x07")
+	let keys=ca_pair(edit h:, a: 1, b: as_u64(key))
+	var state=ca_open_layouts(edit h:, d:, keys:, allow_local: local)
+	var w=CaWriter(pos: 0, error: 0)
+	if not ca_write_blob(h:, edit dst:, edit w:, v: as_u64(key)): return false
+	for i in 0..<3:
+		var failure: u32=0
+		if (mode==1 and i==0) or (mode==3 and i!=0): failure=5
+		let found=mode==4 or (mode==5 and state.phase==4)
+		let request=ca_access_step(edit h:, edit a: state, values:, failure:, found:)
+		if request==0: break
+		if not ca_write_blob(h:, edit dst:, edit w:, v: as_u64(state.lo)): return false
+		if not ca_write_blob(h:, edit dst:, edit w:, v: as_u64(state.hi)): return false
+	if state.phase!=0 or h[1]!=as_u64(e): return false
+	if e==114:
+		if not ca_write_int(edit dst:, edit w:, v: h[2], width: 4): return false
+		if not ca_write_int(edit dst:, edit w:, v: h[3], width: 1): return false
+	if e==0:
+		if not ca_write_int(edit dst:, edit w:, v: as_u64(state.first==255), width: 1): return false
+		if h[state.writes]!=0:
+			let p=as_u32(h[state.writes+1])
+			if not ca_write_blob(h:, edit dst:, edit w:, v: h[p]): return false
+			if not ca_write_int(edit dst:, edit w:, v: as_u64(h[p+1]!=0), width: 1): return false
+			if h[p+1]!=0 and not ca_write_blob(h:, edit dst:, edit w:, v: h[p+1]): return false
+	if w.pos!=y.len: return false
+	for i in 0..<y.len:
+		if dst[i]!=y[i]: return false
+	return true

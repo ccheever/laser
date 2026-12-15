@@ -53,3 +53,325 @@ grant rows are input facts. The host still needs to perform the requested
 I/O. The serialization cost of an entire borrowed grant set is unmeasured.
 The path stack and guest text require output loans. The generic Rust
 admit function also takes non-filesystem operations outside this subset.
+
+## Digest and lock state
+
+[observed] SHA-256 uses vendored exact-grants. SHA-384/512 use the
+unchanged data/crypto/sha512.lsrk compression function, with local
+streaming, wide length padding and hex in fs_more.lsrk. The build
+normalizes indentation in scratch. The 277 tests include 37 digest
+comparisons using two input pieces, 7 actual chmod outcomes and a
+two-session contention and release trace. All 24 mutations failed.
+Lock storage uses two header words plus one per descriptor and linear
+lookup. This has different scaling from the stock HashMap.
+
+## Completion traces
+
+[observed] The 302 three-arm and Wasm tests cover 301 Rust vectors and
+one private state test. The additional observations are physical target
+and leftover state, success or refusal, elapsed cancellation polls and
+read length. Internal sync ordering and post-rename sync failure use
+synthetic completions. No OS fault injector ran. The first runner stopped
+with "AssertionError: private" because it selected a private test as an
+oracle vector. Repaired selection retains the private test and includes
+the atomic vectors. All 31 mutations are now refused.
+
+## Linux adapter
+
+[observed] The adapter extracts 96 lines of declarations, rejecting any
+function. It links generated K bindings, libc, getrandom, exact-grants
+value types and tempfile. The original seeded.rs compiles against this
+library as exact_fs. Six runtime cases pass. The seventh opens text
+under the pinned CARGO_MANIFEST_DIR and checks literal Rust statements.
+That assertion is unchanged and supplies no K evidence. The separate
+private Windows path tests run unchanged against a K bridge on Linux.
+The adapter regenerates the same 301 vectors byte for byte, including
+the private Windows path module through its own bridge. Rung 3 remains
+unavailable with no consumer at the pin. The bridge still has host
+policy and allocation (see coverage), so these results do not establish
+replacement. Compiler dc92ac9b approved 610 sites and left 241 checked.
+
+## General grant operations
+
+[observed] The adapter now passes a row per grant into K (finite
+native-module lists expand into one row per operation). Vendored the
+remaining exact-grants dependencies for gr_permits. Rust's GrantSet
+is still the input API. The caller marshals family and scheme IDs.
+The joined test had 319 vectors plus private cleanup. All four builds
+passed after linking the installed wasm32 compiler builtins for
+__multi3, with no fs Rust in Wasm. The full failing linker message
+is in the lane BLOCKERS.md. An early mutation selection printed
+"redefinition of 'laser_test_efs_private_cleanup'". The harness now
+excludes test functions from its helper closure. Compiler errors do
+not count as refused mutations.
+
+## Observing seeded operations
+
+[observed] Compiled the pinned seeded.rs again against a recording
+facade over the reference. Its serial run emits 27 actual calls, including
+the loop over four escape attempts. Each captures the operation, source,
+destination, flags, permission answers, envelope, input, result category
+and byte, text or mode payload in oracle/seeded.txt. K replays admission
+and initial requests. This does not model effects on a real disk in
+Pilot. The Linux adapter run checks the physical fixtures. The remaining
+static Rust source case still exercises no filesystem API. After extending
+the private helper file a mutation compile failed with "redefinition of
+'laser_efs_seeded_case'". Selecting exactly the private test body fixed
+the runner. 347 checks passed with 39 mutations rejected.
+
+## Unix traversal and publication
+
+[observed] The 368 checks include 340 comparisons with the reference,
+27 observed calls and one private cleanup test. All 45 seeded mutations
+failed. 36 additional Linux observations agree across two executions of
+the same Rust script. K selects the native grant and path components,
+checks link ownership, decides recursive removal progress by batches,
+splits the publication source, orders syncs and retains guard refusals.
+The host owns the File loans, call stack, dynamic byte and identity
+buffers, metadata queries and resolver closure. Neither link races nor
+all host fault sequences have differential evidence. The unsupported
+platform branch of app_fs.rs does not compile into the Unix oracle.
+
+## Direct paths and document actions
+
+[observed] All 19 unconfined perform variants now have K requests and
+a separate real-disk differential script. K formats lock handles and
+unlock errors, rejects unsupported document operations before filesystem
+effects, checks location identity and renders DocumentError. The direct
+suite passed 409 tests, 51 mutation refusals, 55 paired Linux observations
+and the unchanged Rust tests. The first handle build reported
+"K line 1408: invalid assignment target" for rest /= 10. Assigning the
+quotient explicitly works. The handle parser and decimal conversion are
+local until a numbered base snapshot includes number.lsrk.
+
+## Private entry points
+
+[observed] The grant parser at grants/src/lib.rs accepts app, doc,
+home and bundle virtual roots. A desktop or music grant cannot be
+constructed through the same parser. The reference executable imports
+the pinned lib.rs as a module to call create_below directly, leaving
+all functions unchanged. Nine paired cases cover mkdir, exclusive writes,
+copy, non-regular input and atomic no-replace. Both binaries check for
+temp leakage. The adapter executable has no module from the reference.
+The 18 other private comparisons execute the exact text of the inactive
+app_fs.rs implementation module in scratch. They check the common
+fallback error and that callbacks do not run. This says nothing about
+the Rust cfg selection or NT. The first 436-check pass rejected 54
+changes. It compared lengths and existence for the private create paths.
+
+## First handoff differential and boundaries
+
+[observed] At fa6a2bcc with compiler dc92ac9b, 448 vectors and one
+private cleanup case passed on optimized native, forced ASan/UBSan,
+Pilot and Wasm32. Both Lean targets approved 1,172 sites and retained
+563 residual checks. All 59 focused changes produced failing tests.
+The 448 vectors consist of 394 public and lexical comparisons, 27
+serially observed dispatches, 18 inactive platform calls and nine
+create-only cases. Private creation transcripts now compare published
+bytes too. A separate Linux script matched 55 observations. The
+original seven tests pass with each library. The adapter also passed
+three unchanged portable path tests. No dependent exists in the pinned
+workspace. There is no rung 3 result.
+
+[observed] The test file is marked replayed because all six functional
+cases use the K-backed library and the seventh case's ten reads of
+seven distinct source files also went through the K bounded reader.
+The original test still runs against the original manifest directory.
+A second invocation of that assertion runs against a byte-checked mirror
+populated with those reads. Its text assertion has no bearing on the
+correctness of a Windows implementation. Pilot checks read transitions,
+admission and selected results. Only the Linux runs exercise actual I/O,
+file lifetime and directory contents.
+
+[observed] Copied text.lsrk from base snapshot 001 unchanged for
+base_compare and base_ascii. K sorts a permutation of directory entries
+with heapsort and no second byte arena. Hashing, JSON envelope sizes,
+lock text and the operation state machines use the K files named in
+order. Grant and SHA-512 sources remain unchanged. The numbered snapshot
+has no decimal, SHA-2 or JSON module. The local unsigned parser, lock ID
+formatter, byte accounting and path traversal functions remain candidates
+for sharing. A scan of the joined program found no duplicate top-level
+names, nonliteral eq_at calls, f32 uses or signed i64 slice arguments.
+
+[observed] The diagnostic for an attempted bounded mutable digest
+suffix was "[LSR0105] argument `s` of `base_ascii`: expected
+`MutSlice[u8]`, found `Slice[u8]`". The implementation now uppercases
+the scratch result before writing the diagnostic prefix. A minimal
+Arena export and both incompatible generated signatures are recorded
+in the lane BLOCKERS.md. Per WORKAROUNDS.md 05 and 09 the portable
+boundary uses scalar slices. Only the caller can grow these across
+requests.
+
+[inferred at the first handoff] Host allocations, recursive frames, some link and resolver
+checks and early error paths prevent an ownership claim for eight source
+files. The bridge may differ in diagnostics, non-UTF-8 inputs, reentrant
+provider calls, races and failures after partial writes. There is no
+evidence of parity on those paths. The four NT interfaces stay untouched.
+The fallback module and Windows lexical checks are the two complete
+source rows. The first handoff understated the total by 100 lines. The
+15 supplied rows sum to 5,650 source and 450 test lines, 6,100 total.
+Counts in coverage.csv follow the rows.
+
+[observed] The required repository check passed. The first npm invocation
+also triggered an automatic metadata lookup outside the lane network
+fence. The scratch npm log contains "http fetch GET 200
+https://registry.npmjs.org/npm 91ms". No package was installed.
+The follow-up check uses offline mode and disables the update notifier.
+
+## First handoff paired samples
+
+[observed] Same workload and limitations as the first baseline. The
+median for 950,000 operations was 494,332 ns for Rust and 1,763,848 ns
+for K, including the ABI call. Both share a process and peak RSS.
+
+```
+required 950000 operations per sample, Rust_ns K_ns RSS_KiB
+491058 2329277 2360
+505158 1748656 2360
+490816 1826202 2360
+477898 1763848 2360
+482684 1805321 2360
+498468 1758300 2360
+494513 1753392 2360
+494332 1763037 2360
+498829 1791370 2360
+```
+
+## Handoff audit
+
+[observed] The first row audit using Python splitlines reported
+"AssertionError: (PosixPath('/home/ccheever/k-port/lanes/fs/rust/fs/src/app_fs.rs'), 179)".
+The brief counts newline bytes plus one, including a final empty line.
+All 15 rows match that convention and the itemized brief exactly.
+The disposable Rust tree has no .git directory. An attempted status
+check printed "fatal: not a git repository (or any of the parent
+directories): .git". The pin comes from the lane metadata. The
+ordered source SHA-256 matches evidence.json and each vendor file
+matches its source byte for byte.
+
+## Steering audit
+
+Merged 4c2a6677. Compiler dc92ac9b permits an imported public record
+of integer fields but no cross-file record parameters. The target builds
+need a join and use private helpers in grants. The initial scan found 207
+symbols, zero duplicates, zero unresolved calls and at most 1,024 bytes
+of local array declarations per function. No eq_at, f32 arithmetic, i64
+slice or Arena exports were present. The checker now scans every join.
+It sets the Wasm stack explicitly. The K-only command succeeded with
+a missing Rust tree, KPORT and LANE_ROOT unset. The adapter layout file
+is checked in and compared to declarations in the oracle at test time.
+
+## Completion loops
+
+[observed] The publication loop now distinguishes failure to open a
+missing source from failure of metadata on an open descriptor. Faults
+after rename retain commitment. The first fault probe failed with
+"invalid lowered Beam [LSR0002] expected loop index variable; found
+`fail`". The index is now named fault. Create-only traversal uses K
+offsets across requests. The guard set and lease payloads use sorted
+rows or byte spans. The provider, entropy, digest, lock and resolver
+requests leave native handles or closures with the host. An unchanged
+number.lsrk from base snapshot 002 supplies base_integer and base_digits.
+The join selects only those integral functions. A one-shot digest or a
+JSON encoder needing an output buffer would not replace streaming hashes
+or allocation-free quota arithmetic. The same source order works for
+Wasm and native, whereas imported record parameters still cannot.
+
+[observed] The public known-folder grant remains unconstructible at the
+pin. The resolver, guard and private exclusive operation are tested
+independently. The Linux route connects these parts after authorization.
+The original parser is left intact.
+
+## Unix and native walk
+
+[observed] The removal stack stores depth, pending action, progress
+and one four-word frame per directory. The host retains open descriptors
+and the current batch of names. A no-progress batch triggers a fresh
+comparison. A real disk case removed 72 levels with 300 leaves. The
+first batch alone could not contain all names. K also inserts names
+into indexed byte storage before sorting and handles the cancellation,
+growth and error boundaries of a bounded read. The unmodified adapter
+suite passed after removal of the recursive Rust driver.
+
+[observed] Native traversal uses K to select the grant, recognize stops,
+inspect link completions and count the 40-hop boundary. The last link
+matters for the distinction between naming a file and reaching one.
+Vectors include a file with a space in its name and compare the quoted
+grant diagnostic. Namespace failure messages include errors for either
+operand. A provider reenters the dispatcher at limit 17 under a limit
+of 16. A direct three-byte read fails on each side of the nested call,
+succeeds inside it and succeeds again after the outer scope exits.
+The K index is in a thread-local loan released by a Rust Drop guard.
+
+[observed] The mutation runner previously used the first occurrence of
+a snippet. Adding the digest state made the publication assignment
+ambiguous. The runner now checks for unique targets or locates a named
+function first. It requires a failed test in structured compiler output.
+It rejects a build error as evidence of test sensitivity. The new
+private probes cover read failure after progress, a directory collision
+followed by a failed open and a document atomic-write refusal.
+
+## Vendor and platform audit
+
+[observed] A comparison after the merge stopped at
+`AssertionError: ../grants/origin.lsrk`. Six grant modules differed
+from the new upstream revision. I recopied those files and the extracted
+types module unchanged. My initial base lookup printed
+`FileNotFoundError: [Errno 2] No such file or directory: '../base/002/number.lsrk'`.
+The published path is ../base/snapshot/002. All 13 vendored files then
+matched byte for byte. The largest joined local array is now the
+4,096-byte host decoder scratch in grants/origin.lsrk. The linker
+reserves a 1 MiB Wasm stack. The library scan found 258 symbols, no
+duplicate definitions and no unresolved calls. No eq_at, f32 or
+Slice[i64] hazard was present. A build with RUST_TREE pointing to an
+absent directory passed with KPORT and LANE_ROOT unset.
+
+[observed] The Windows status request in repro/windows_host.lsrk
+checks successfully. The cross-target build returned exit 2 with
+`expected --target=wasm32, native32 or native64`. A status request
+alone cannot qualify NT handle operations on Linux. All four Windows
+host rows stay untouched under the platform rule. The upstream
+workspace still has zero real dependents of exact-fs.
+
+[inferred] Coverage records K ownership for the supported Linux paths
+and the portable algorithms. It cannot certify identical behavior for
+all races, allocator failures, OS-specific error strings, very large
+loans, or inactive platform branches. The adapter still materializes
+public values and performs native path and descriptor operations. The
+differential checks observe selected transitions and resulting files.
+The mutation set samples boundaries and does not establish exhaustive
+branch equivalence.
+
+
+## Steering verification
+
+[observed] The full check rebuilt 529 oracle vectors and seven private
+tests. Optimized native, forced ASan/UBSan, Pilot and Node Wasm32 each
+passed 536/536. All 93 mutations produced a failed test. Lean approved
+1,463 sites per target and retained 694 runtime checks on each. There
+were 475 general comparisons, 27 observed seeded invocations, 18
+inactive platform cases and nine private creates. The seven unchanged
+crate tests passed on both libraries. The adapter matched 475 vectors,
+58 extra Linux observations, nine private creates and three portable
+Windows path tests. The seventh crate test also passed separately with
+ten K-directed reads of seven byte-checked Rust fixtures. None of
+these is a dependent test. Cargo's reverse tree remains a single node.
+
+[observed] The median over nine alternating pairs of 950,000 operation masks was
+731,158 ns for Rust and 7,960,633 ns for K (10.89 times the Rust time).
+The shared process peaked at 2,368 KiB. K was slower than at the
+first handoff. This workload includes one ABI crossing per K mask.
+It measures neither filesystem throughput nor per-library memory.
+
+```
+required 950000 operations per sample, Rust_ns K_ns RSS_KiB
+749576 7960633 2368
+707482 7946221 2368
+697507 7876636 2368
+806751 7892781 2368
+780362 7883797 2368
+737989 8118350 2368
+731158 8265561 2368
+636836 8134263 2368
+632730 8211339 2368
+```

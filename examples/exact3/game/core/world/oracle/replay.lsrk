@@ -1,0 +1,92 @@
+fn gc_world_equal_handle(data: Slice[u8], pos: u32, e: GcEntity) -> bool:
+	facets no_gc
+	return data.read_u32_le(pos)==e.index and data.read_u32_le(pos+4)==e.generation
+
+fn gc_world_row_matches(store: Slice[u32], data: Slice[u8], pos: u32, e: GcEntity) -> bool:
+	facets no_gc
+	if not gc_world_equal_handle(data:, pos:, e:): return false
+	if not gc_world_alive(store:, entity: e): return false
+	let present=data.read_u32_le(pos+8)
+	if gc_world_has(store:, entity: e)!=(present==1): return false
+	if present==0: return true
+	let slot=gc_world_slot(e.index)
+	for i in 0..<10:
+		let bits=store[slot+3+i]
+		if bits!=data.read_u32_le(pos+12+4*i): return false
+		if gd_canonical32(bits)!=data.read_u32_le(pos+52+4*i): return false
+	return true
+
+// Return the one-based offset of the first divergent event. The oracle
+// supplies well-framed traces. Zero denotes a complete, closed transaction.
+@export_abi
+pub fn gc_world_replay(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var mem: FixedArray[u32, 1094]=fixed_new()
+	let store=mem.as_mut_slice()
+	var pos: u32=0
+	while pos<data.len:
+		let err=pos+1
+		let op=data.read_u32_le(pos)
+		pos+=4
+		if op==0:
+			if store[3]!=0 or data.read_u64_le(pos)!=GC_WORLD_TRANSFORM: return err
+			if not gc_world_new(edit store:): return err
+			if not gc_world_is_empty(store): return err
+			pos+=8
+		else if op==1:
+			let n=data.read_u32_le(pos+8)*40
+			let body=data.tail(pos+12)
+			let e=gc_world_spawn(edit store:, bytes: body.take(n))
+			if not gc_world_row_matches(store:, data:, pos:, e:): return err
+			pos+=12+n*2
+			if data.read_u32_le(pos)!=gc_world_len(store): return err
+			pos+=4
+		else if op==2:
+			let e=GcEntity(index: data.read_u32_le(pos), generation: data.read_u32_le(pos+4))
+			let removed=gc_world_despawn(edit store:, entity: e)
+			if removed!=(data.read_u32_le(pos+8)==1): return err
+			if gc_world_alive(store:, entity: e): return err
+			pos+=12
+		else if op==3:
+			let n=data.read_u32_le(pos)
+			if not gc_world_staging(edit store:, n:): return err
+			let batch=gc_staging_world(store)
+			if not batch.active or batch.count!=n or batch.live!=data.read_u32_le(pos+4): return err
+			pos+=8
+			for i in 0..<n:
+				if not gc_world_equal_handle(data:, pos:, e: gc_staging_entity(store:, k: i)): return err
+				pos+=8
+		else if op==4:
+			let column=data.read_u64_le(pos)
+			let k=data.read_u32_le(pos+8)
+			let n=data.read_u32_le(pos+12)
+			let body=data.tail(pos+16)
+			let r=gc_staging_stage(edit store:, column:, k:, bytes: body.take(n))
+			pos+=16+n
+			if r.status!=data.read_u32_le(pos) or r.at!=data.read_u32_le(pos+4) or r.column!=column: return err
+			pos+=8
+		else if op==5:
+			let n=data.read_u32_le(pos)
+			let start=store[4]
+			if not gc_staging_commit(edit store:): return err
+			if store[4]!=start+n or gc_world_len(store)!=data.read_u32_le(pos+4): return err
+			pos+=8
+			for i in 0..<n:
+				let e=gc_world_break(store:, i: start+i)
+				if not gc_world_row_matches(store:, data:, pos:, e:): return err
+				pos+=12+80*data.read_u32_le(pos+8)
+		else if op==6:
+			if not gc_staging_cancel(edit store:): return err
+			if data.read_u32_le(pos)!=gc_world_len(store): return err
+			pos+=4
+		else if op==7:
+			let e=gc_staging_entity(store:, k: data.read_u32_le(pos))
+			if not gc_world_equal_handle(data:, pos: pos+4, e:): return err
+			pos+=12
+		else if op==8:
+			if data.read_u32_le(pos)!=gc_world_len(store): return err
+			pos+=4
+		else:
+			return err
+	if store[3]!=0 or pos!=data.len: return pos+1
+	return 0

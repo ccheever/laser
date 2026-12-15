@@ -7,7 +7,7 @@ fn cs_verify_vector(v: Slice[u8]) -> bool:
   let rows=rest.tail(size)
   var raw: FixedArray[u32, 1720]=fixed_new()
   var stack: FixedArray[u32, 1024]=fixed_new()
-  var tokens: FixedArray[u32, 3000]=fixed_new()
+  var tokens: FixedArray[u32, 4096]=fixed_new()
   var errors: FixedArray[u32, 140]=fixed_new()
   var text: FixedArray[u8, 2048]=fixed_new()
   let r=cs_lex(src:, line: v.read_u32_le(4), col: v.read_u32_le(8), source_id: v.read_u32_le(12), mode: 0, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())

@@ -1,0 +1,33 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/clips/examples/clips_digest.rs,9,example,partial,2,examples.lsrk,K digests the word stream and renders the line. Rust constructs samples and writes stdout.
+game/clips/examples/clips_digest_wasm.rs,11,example,partial,2,examples.lsrk,K computes the digest over borrowed words on Wasm. The self-contained sampling entry is absent.
+game/clips/examples/indexed_fixture.rs,13,example,partial,2,examples.lsrk,K encodes lowercase hexadecimal in 32-byte lines. Rust generates the asset record.
+game/clips/examples/indexed_run.rs,88,example,partial,2,examples.lsrk,"K owns frame and character loops, position and rotation-bit accumulation. Asset decoding and indexed pose sampling are Rust."
+game/clips/examples/indexed_wasm.rs,9,example,partial,2,examples.lsrk,K owns the request loop and accumulator. The model and index-only sampler are external.
+game/clips/src/blend.rs,427,src,partial,2,blend.lsrk wide.lsrk,"Winner, fade, weight quantization, two-word clock, rescaling, folding and clip mapping. Rust still traverses channels, world queries and markers."
+game/clips/src/clip.rs,709,src,partial,2,clip.lsrk curves.lsrk interpolation.lsrk,"Key checks, cubic bounds, frame packing, lookup and weighted mixing. Rust stores the draft and channels and runs the Data codec."
+game/clips/src/curves.rs,31,src,partial,2,curves.lsrk interpolation.lsrk,Packed and indexed sampling and weighted blending including empty-run and invalid-weight refusal. Rust carries the callback and converts records.
+game/clips/src/frame.rs,156,src,partial,2,frame.lsrk,"K owns single-run and synchronized snapshot positions and the moving predicate. Rust captures the components, stores entries and iterates them."
+game/clips/src/interpolation.rs,23,src,partial,2,interpolation.lsrk,"K owns linear, cubic, rotation and the ignored-tangents branch. Differential covers normal mode. The adapter selects the development seed."
+game/clips/src/lib.rs,179,src,partial,2,lib.lsrk,Four component identifiers and storage roles. Rust registers the types and supplies development fault settings.
+game/clips/src/library.rs,378,src,partial,2,library.lsrk,"Name hashes, line and triangle selection and clamped weights. Rust stores, validates, sorts and serializes the library."
+game/clips/src/motion.rs,256,src,partial,2,motion.lsrk wide.lsrk,"K owns evaluation, refusal codes, seeds, construction and retargeting. Rust exposes Data and diagnostic fragments."
+game/clips/src/play.rs,443,src,partial,2,play.lsrk,"Run folding, phase, marker order and refusal on short buffers. Rust retains root motion and world queries."
+game/clips/src/refusal.rs,171,src,partial,2,refusal.lsrk,45 typed delivery signatures and ordered arguments including nested bodies and float bits. Rust still formats and raises errors.
+game/clips/src/sample.rs,152,src,partial,2,sample.lsrk wide.lsrk,Clamped sample and exact two-limb cursor. Rust owns Sampled views and dispatch.
+game/clips/tests/alloc.rs,119,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/blends.rs,410,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/bounds.rs,302,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/clips.rs,589,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/common/indexed.rs,204,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/common/key_forms.rs,141,test,replayed,2,curves.lsrk interpolation.lsrk,All 384 sampled prefix blends plus raw invalid and four-entry cases. Unmodified tests exercise the indexed bridge.
+game/clips/tests/common/mod.rs,343,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/common/table.rs,304,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/cost.rs,104,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/edges.rs,1293,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/frame.rs,121,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/indexed.rs,227,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/measure.rs,49,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/refusal_text.rs,151,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/release.rs,263,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/world.rs,353,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.

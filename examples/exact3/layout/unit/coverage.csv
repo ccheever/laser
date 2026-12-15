@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/unit/examples/seeded_float_sum.rs,28,example,complete,1,types.lsrk seeded_float_sum.lsrk,Negative fixture isolated from library
-layout/unit/src/distribution.rs,201,src,complete,1,types.lsrk distribution.lsrk,Native K arenas. Wasm fixed stack up to 4096 rows
-layout/unit/src/lib.rs,313,src,complete,1,types.lsrk lib.lsrk,Geometry and four libm rounding rules
-layout/unit/tests/arithmetic.rs,353,test,complete,1,arithmetic.lsrk distribution_tests.lsrk,Restated before steering. 12 cases and 3 additional groups
-layout/unit/tests/unit_throughout.rs,1072,test,replayed,1,types.lsrk unit_throughout.lsrk audit_text.lsrk audit_source.lsrk audit_typed.lsrk audit_table.lsrk audit_output.lsrk,37 vectors on three arms. Live ignored audit native only reproduces five stock findings
+layout/unit/examples/seeded_float_sum.rs,27,example,complete,2,types.lsrk seeded_float_sum.lsrk,Private negative fixture at its fixed inputs. Rust results replayed on three builds
+layout/unit/src/distribution.rs,200,src,complete,3,types.lsrk distribution.lsrk,Native allocation and freeze state in K. Wasm checked stack limit of 4096 rows. Rust adapter derives Debug and rule equality
+layout/unit/src/lib.rs,312,src,complete,3,types.lsrk lib.lsrk,K geometry and rounding plus signed order and structural keys. Rust derives equality order Hash Debug and Default in the adapter. Eight functions lose const evaluation
+layout/unit/tests/arithmetic.rs,352,test,replayed,3,arithmetic.lsrk distribution_tests.lsrk oracle/replay.lsrk oracle/edges.lsrk,All 12 unmodified tests recorded and run through the K adapter. Three-build replay includes the audit boundaries
+layout/unit/tests/unit_throughout.rs,1071,test,replayed,2,types.lsrk unit_throughout.lsrk audit_text.lsrk audit_source.lsrk audit_typed.lsrk audit_table.lsrk audit_output.lsrk oracle/audit_replay.lsrk vendor/base/text.lsrk vendor/base/radix.lsrk,Three-build replay includes workspace verdicts. Full raw dumps run natively. Five stock findings reproduced

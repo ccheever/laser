@@ -10,6 +10,18 @@ fn bytes(s: &str) -> String {
 fn emit(mode: u32, strict: bool, input: String, key: &str, expected: String) {
     println!("\tif not op_vector(mode: {mode}, strict: {strict}, s: {}, key: {}, expected: {}): return false",bytes(&input),bytes(key),bytes(&expected));
 }
+fn record_refusal(ds: Vec<Diagnostic>) -> Outcome {
+    let src = json_text(&ds).unwrap();
+    let o = Outcome::refused(ds);
+    emit(
+        10,
+        false,
+        src,
+        "",
+        json_text(&(&o.result, &o.text, &o.findings, &o.next, &o.artifacts)).unwrap(),
+    );
+    o
+}
 fn record_verdict(ds: &[Diagnostic], strict: bool) -> Verdict {
     let v = Verdict::of(ds, strict);
     emit(
@@ -122,6 +134,115 @@ fn sample(seed: u64) -> (Outcome, Receipt) {
 }
 fn main() {
     harvest();
+    println!("pub fn test_op_records() -> bool:");
+    let (o, r) = sample(2);
+    for (mode, src, z) in [
+        (9, r#"[42,"x"]"#.to_string(), Outcome::new(json!(42), "x")),
+        (
+            10,
+            json_text(&o.findings).unwrap(),
+            Outcome::refused(o.findings.clone()),
+        ),
+        (11, "[]".to_string(), Outcome::default()),
+    ] {
+        emit(
+            mode,
+            false,
+            src,
+            "",
+            json_text(&(z.result, z.text, z.findings, z.next, z.artifacts)).unwrap(),
+        );
+    }
+    let n = &o.next[0];
+    emit(
+        12,
+        false,
+        json_text(&(&n.argv, &n.why, &n.applicability)).unwrap(),
+        "",
+        json_text(n).unwrap(),
+    );
+    let a = &o.artifacts[0];
+    emit(
+        13,
+        false,
+        json_text(&(&a.path, &a.revision, a.bytes)).unwrap(),
+        "",
+        json_text(a).unwrap(),
+    );
+    emit(
+        14,
+        false,
+        json_text(&(&r.tool, &r.version, &r.argv, &r.input, r.elapsed_ms)).unwrap(),
+        "",
+        json_text(&r).unwrap(),
+    );
+    let e = Envelope::new(None, o, r, false);
+    emit(
+        15,
+        false,
+        json_text(&(
+            e.envelope,
+            &e.verb,
+            e.verdict,
+            e.exit_code,
+            &e.result,
+            &e.findings,
+            &e.next,
+            &e.artifacts,
+            &e.receipt,
+        ))
+        .unwrap(),
+        "",
+        json_text(&e).unwrap(),
+    );
+    for dir in ["", "/tmp/", "/tmp"] {
+        let mut q = request(2);
+        q.cwd = dir.into();
+        q.flags = [("a", true), ("aa", false), ("", true)].into();
+        emit(1, false, pack(&q), "", json_text(&q.input()).unwrap());
+        for path in ["", "p", "/bar"] {
+            q.args.insert("f", Some(Arg::Path(path.into())));
+            emit(5, false, pack(&q), "f", json_text(&q.path("f")).unwrap());
+        }
+    }
+    let mut req = request(1);
+    req.flags.insert("\x08\"", true);
+    req.flags.insert("x", true);
+    emit(1, false, pack(&req), "", json_text(&req.input()).unwrap());
+    for key in ["\x08\"", "x"] {
+        emit(
+            2,
+            false,
+            pack(&req),
+            key,
+            json_text(&req.flag(key)).unwrap(),
+        );
+    }
+    req.args.insert("z", Some(Arg::Path("/absolute".into())));
+    emit(
+        5,
+        false,
+        pack(&req),
+        "z",
+        json_text(&req.path("z")).unwrap(),
+    );
+    emit(
+        1,
+        false,
+        r#"["x",null,null,{"z":false,"a":true},{},[],""]"#.into(),
+        "",
+        json_text(
+            &Request {
+                flags: [("z", false), ("a", true)].into(),
+                args: Default::default(),
+                host: None,
+                ..req
+            }
+            .input(),
+        )
+        .unwrap(),
+    );
+    println!("\treturn true");
     println!("pub fn test_op_seed() -> bool:");
     let mut seed = 171u64;
     for i in 0..6 {

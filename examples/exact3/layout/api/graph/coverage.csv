@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/api/src/fragment.rs,1474,src,partial,3,lifetime.lsrk values.lsrk payload.lsrk drain.lsrk cache.lsrk records.lsrk services.lsrk,Runtime K for fragment IDs and holds / FIFO transitions / fixed payloads / projections / cache slots / flags / column replacement. Rust supplies backing allocations and peer services and callback dispatch.
+layout/api/tests/publication.rs,243,test,partial,0,oracle/replay.lsrk oracle/extra.lsrk tests/reservations.lsrk,All six cases exercise graph through the adapter. ChildList operations still use Rust.
+layout/api/tests/reuse.rs,263,test,partial,0,oracle/cases.lsrk oracle/extra.lsrk tests/owners.lsrk,Four cases exercise graph. Tree reparenting and direct interning require their K producers.

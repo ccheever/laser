@@ -1,0 +1,12 @@
+from "shared.lsrk" import GdLine
+
+// Scalar boundary for a native consumer. Keep tag and value separate so
+// the full unsigned span and the signed minimum survive the round trip.
+pub fn gd_edge_bits(tag: u32, value: i64) -> u64:
+	let edge=GdLine(tag:, value:)
+	if edge.tag==0 and edge.value==0: return 0
+	if edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647:
+		return (as_u64(1)<<32)|as_u64(as_u32(edge.value))
+	if edge.tag==2 and edge.value>0 and edge.value<=4294967295:
+		return (as_u64(2)<<32)|as_u64(edge.value)
+	return as_u64(3)<<32

@@ -1,0 +1,96 @@
+header.lsrk	size=9+data.len	size=8+data.len
+header.lsrk	return n<=LABI_MAX	return n<LABI_MAX
+session.lsrk	prior.generation==generation	prior.generation!=generation
+session.lsrk	output.len>=limit	output.len>limit
+decode.lsrk	not labi_end(b.len-r.pos)	labi_end(b.len-r.pos)
+dispatch.lsrk	if target>3	if target>4
+dispatch.lsrk	prefix: b"exact.kept."	prefix: b"exact.keep."
+write.lsrk	if held:	if not held:
+write.lsrk	if not socket and cache	if socket and cache
+write.lsrk	tag=11	tag=10
+read.lsrk	limit>67108864	limit>1024
+read.lsrk	if tag==15:	if tag==16:
+seam.lsrk	if n==0: return false	if n==0: return true
+encode.lsrk	if binary==0:	if binary!=0:
+encode.lsrk	if turn==2:	if turn==3:
+header.lsrk	if op==0: return LABI_VERSION	if op==0: return 0
+header.lsrk	if session!=0: return 1	if session==0: return 1
+header.lsrk	if op==4 and session!=0	if op==4 and session==0
+header.lsrk	if op==5 and ptr!=0	if op==5 and ptr==0
+header.lsrk	if op==6 and labi_fits(size): return size	if op==6 and labi_fits(size): return 0
+header.lsrk	if session==0 or ptr==0	if session==0 and ptr==0
+read.lsrk	width>b.len-p	width>=b.len-p
+read.lsrk	if not plan_count_fits	if plan_count_fits
+read.lsrk	if text and not plan_utf8	if text and plan_utf8
+read.lsrk	if depth==PLAN_MAX_VALUE_DEPTH	if depth==63
+read.lsrk	if ((bits>>52)&2047)==2047	if ((bits>>52)&2047)==2046
+read.lsrk	if tag>7:	if tag>6:
+read.lsrk	and list and b[start]!=6	and list and b[start]!=7
+read.lsrk	if present>1: return labi_fail(edit r:, code: 28)	if present>2: return labi_fail(edit r:, code: 28)
+read.lsrk	if limit==0 or limit>67108864	if limit==0 or limit>=67108864
+read.lsrk	if same>1:	if same>2:
+read.lsrk	if tag==14:	if tag==15:
+read.lsrk	if tag==13:	if tag==15:
+read.lsrk	if cache==0:	if cache==1:
+read.lsrk	if present>1: return labi_fail(edit r:, code: 40)	if present>2: return labi_fail(edit r:, code: 40)
+read.lsrk	if r.count>=fields.len:	if r.count+1>=fields.len:
+seam.lsrk	if dot or i==0	if dot and i==0
+seam.lsrk	chars<=256	chars<256
+seam.lsrk	if not ok: return false	if not ok: return true
+seam.lsrk	word: b"force-cache"	word: b"force-cachx"
+snapshot.lsrk	if labi_len(name)==15: return true	if labi_len(name)==15: return false
+snapshot.lsrk	if labi_visible(b:,name:,grants:):	if not labi_visible(b:,name:,grants:):
+dispatch.lsrk	if clean>1:	if clean>2:
+dispatch.lsrk	if turn>2:	if turn>3:
+dispatch.lsrk	if tag>1:	if tag>2:
+dispatch.lsrk	if op>5:	if op>6:
+dispatch.lsrk	if observed>1:	if observed>2:
+dispatch.lsrk	if tag>3: return labi_fail(edit r:, code: 49)	if tag>4: return labi_fail(edit r:, code: 49)
+dispatch.lsrk	if op>2:	if op>3:
+dispatch.lsrk	if flag>1:	if flag>2:
+dispatch.lsrk	if tag>3: return labi_fail(edit r:, code: 52)	if tag>4: return labi_fail(edit r:, code: 52)
+dispatch.lsrk	fields[3]=op+3	fields[3]=op+2
+dispatch.lsrk	if turn==2:	if turn==1:
+draw.lsrk	if color!=0:	if color==0:
+draw.lsrk	v: (flags>>1)&1	v: (flags>>2)&1
+draw.lsrk	if wants==1:	if wants==0:
+draw.lsrk	if threw!=0:	if threw==0:
+draw.lsrk	if kind==1:	if kind==2:
+session.lsrk	if retire: return 4294967295	if retire: return 4294967294
+session.lsrk	slots[i]=last	slots[i]=fresh
+session.lsrk	output[i]=byte	output[i]=0
+encode.lsrk	if index>4294967295:	if index>=4294967295:
+encode.lsrk	amount=f[slot+1]	amount=f[slot]
+encode.lsrk	if reads>draws:	if reads>=draws:
+encode.lsrk	var tag=durable<<1	var tag=durable<<2
+encode.lsrk	if valid!=ops:	if valid==ops:
+encode.lsrk	if locked!=LABI_ABSENT:	if locked==LABI_ABSENT:
+encode.lsrk	if reply==LABI_ABSENT:	if reply!=LABI_ABSENT:
+encode.lsrk	v: rtl|(p3<<1)	v: rtl|(p3<<2)
+encode.lsrk	if later!=0:	if later==0:
+encode.lsrk	if message==LABI_ABSENT:	if message!=LABI_ABSENT:
+encode.lsrk	if failure>=4:	if failure>4:
+write.lsrk	let png=quality==0	let png=quality!=0
+write.lsrk	if poll: tag=10	if poll: tag=9
+write.lsrk	if kind==2 or kind==3: tag=kind	if kind==2: tag=kind
+write.lsrk	why=60	why=57
+write.lsrk	why=61	why=57
+write.lsrk	why=68	why=57
+write.lsrk	why=69	why=57
+write.lsrk	why=70	why=57
+write.lsrk	why=71	why=57
+write.lsrk	why=72	why=57
+write.lsrk	why=73	why=57
+write.lsrk	why=74	why=57
+write.lsrk	why=75	why=57
+write.lsrk	why=76	why=57
+write.lsrk	why=77	why=57
+write.lsrk	why=78	why=57
+write.lsrk	why=79	why=57
+write.lsrk	why=80	why=57
+seam.lsrk	return 62	return 57
+seam.lsrk	return 63	return 57
+seam.lsrk	return 64	return 57
+seam.lsrk	return 65	return 57
+seam.lsrk	return 66	return 57
+seam.lsrk	return 67	return 57

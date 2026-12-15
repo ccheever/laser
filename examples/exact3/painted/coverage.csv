@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-painted/src/lib.rs,250,src,untouched,,,Rust only
-painted/tests/acceptance.rs,172,test,untouched,,,Rust only
-painted/tests/browser.rs,64,test,untouched,,,Rust only
-painted/tests/changes.rs,278,test,untouched,,,Rust only
-painted/tests/oracle.rs,505,test,untouched,,,Rust only
-painted/tests/pass2.rs,325,test,untouched,,,Rust only
-painted/tests/pixels.rs,330,test,untouched,,,Rust only
-painted/tests/support/mod.rs,145,test,untouched,,,Rust only
+painted/src/lib.rs,250,src,complete,2,scene.lsrk projection.lsrk format.lsrk debug.lsrk paint.lsrk catalogue.lsrk,K owns projection and refusals and complete text views on the pinned desktop configuration. No dependent and stock pixel failure
+painted/tests/acceptance.rs,172,test,replayed,2,projection.lsrk,All painted inputs captured. Size checks are scene only
+painted/tests/browser.rs,64,test,untouched,,,Ignored by stock. No painted calls
+painted/tests/changes.rs,278,test,replayed,2,projection.lsrk,All painted inputs captured including refusals
+painted/tests/oracle.rs,505,test,replayed,2,projection.lsrk format.lsrk,All painted snapshots captured and original assertions run
+painted/tests/pass2.rs,325,test,replayed,2,scene.lsrk projection.lsrk,All painted snapshots including 80 rows
+painted/tests/pixels.rs,330,test,replayed,2,projection.lsrk,All display inputs replayed. Stock hidden mismatch persists at integration
+painted/tests/support/mod.rs,145,test,replayed,2,projection.lsrk,Shared fixture helper exercised through callers

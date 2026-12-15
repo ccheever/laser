@@ -1,0 +1,80 @@
+use exact_data_seam::*;
+use std::fmt::Write;
+
+fn lit(s: impl AsRef<[u8]>) -> String {
+    let mut t = String::from("b\"");
+    for &c in s.as_ref() {
+        match c {
+            32..=126 if c != 34 && c != 92 => t.push(c as char),
+            _ => write!(t, "\\x{c:02x}").unwrap(),
+        }
+    }
+    t + "\""
+}
+
+fn main() {
+    requests::harvest();
+    requests::vocab();
+    boundary::harvest();
+    boundary::codecs();
+    state::harvest();
+    state::access();
+    state::dispatch();
+    session::harvest();
+    fetch::harvest();
+    fetch::project();
+    fetch::preload();
+    drawing::harvest();
+    let tests = include_str!(concat!(
+        env!("LANE_ROOT"),
+        "/rust/data/seam/src/request_tests.rs"
+    ));
+    let section = tests
+        .split("fn preload_names_follow")
+        .nth(1)
+        .unwrap()
+        .split("#[test]")
+        .next()
+        .unwrap();
+    let mut cases: Vec<_> = section
+        .split('"')
+        .skip(1)
+        .step_by(2)
+        .filter(|s| !s.starts_with("https:"))
+        .map(|s| s.replace("\\n", "\n"))
+        .collect();
+    assert_eq!(cases.len(), 11);
+    let mut seed = 42u32;
+    for n in 0..32 {
+        let mut name = String::from("k");
+        for _ in 0..n {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            name.push((32 + seed % 95) as u8 as char);
+        }
+        cases.push(name);
+    }
+    for name in cases {
+        let ok = Request::get("https://example.test").preload(&name).is_ok();
+        println!("seam_request_http_preload({})=={ok}", lit(name));
+    }
+}
+
+#[path = "request.rs"]
+mod requests;
+#[path = "adapter/wire.rs"]
+mod wire;
+fn bytes(call: String, expected: &[u8]) {
+    println!(
+        "{call}=={} and gr_eq(a: buf.as_slice().take({}),b: {})",
+        expected.len(),
+        expected.len(),
+        lit(expected)
+    );
+}
+mod boundary;
+mod drawing;
+mod fetch;
+mod session;
+mod state;
+#[path = "adapter/values.rs"]
+mod values;

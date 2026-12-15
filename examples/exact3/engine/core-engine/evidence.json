@@ -1,0 +1,278 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": false,
+  "rungs": {
+    "1": {
+      "paint": {
+        "commands": [
+          "laser verify paint.lsrk --lean --target=native64 --json",
+          "laser build paint.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libpaint.a",
+          "laser verify paint.lsrk --lean --target=wasm32 --json",
+          "laser build paint.lsrk --lean --target=wasm32 --release -o paint.wasm"
+        ],
+        "native64": {
+          "approved": 298,
+          "residual": 179
+        },
+        "wasm32": {
+          "approved": 298,
+          "residual": 179
+        }
+      },
+      "sides": {
+        "commands": [
+          "laser verify sides.lsrk --lean --target=native64 --json",
+          "laser build sides.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libsides.a",
+          "laser verify sides.lsrk --lean --target=wasm32 --json",
+          "laser build sides.lsrk --lean --target=wasm32 --release -o sides.wasm"
+        ],
+        "native64": {
+          "approved": 364,
+          "residual": 259
+        },
+        "wasm32": {
+          "approved": 364,
+          "residual": 259
+        }
+      }
+    },
+    "2": {
+      "inset": {
+        "commands": [
+          "laser test inset_test.lsrk",
+          "repeat for each source mutation",
+          "laser build inset_test.lsrk --lean --target=wasm32 --release -o inset_test.wasm",
+          "node oracle/wasm_test.js inset_test.wasm",
+          "cargo build --offline --locked --release -p exact-core-engine",
+          "rustc oracle/inset.rs (see rust_build)",
+          "inset",
+          "inset exhaustive",
+          "node oracle/wasm.js paint.wasm"
+        ],
+        "tests": 17,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "black",
+          "alpha",
+          "shadow",
+          "equal threshold",
+          "low threshold",
+          "high threshold",
+          "clamp",
+          "scale",
+          "dark"
+        ],
+        "wasm_tests": 17,
+        "vectors": 264,
+        "native_comparisons": 33554432,
+        "wasm": 264
+      },
+      "border": {
+        "commands": [
+          "laser test border_test.lsrk",
+          "repeat for each source mutation",
+          "laser build border_test.lsrk --lean --target=wasm32 --release -o border_test.wasm",
+          "node oracle/wasm_test.js border_test.wasm",
+          "cargo build --offline --locked -p exact-core-engine then rustc --test capture.rs with and without --cfg exact_no_scene_colours"
+        ],
+        "tests": 19,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "border switch",
+          "width",
+          "selected",
+          "role",
+          "unknown",
+          "missing role",
+          "inset",
+          "inset mask",
+          "text role",
+          "short output",
+          "ancestor",
+          "vector refusal",
+          "tint",
+          "diagnostic"
+        ],
+        "wasm_tests": 19,
+        "vectors": 78
+      },
+      "sides": {
+        "commands": [
+          "laser test sides_test.lsrk",
+          "repeat for each source mutation",
+          "laser build sides_test.lsrk --lean --target=wasm32 --release -o sides_test.wasm",
+          "node oracle/wasm_test.js sides_test.wasm",
+          "rustc build.rs and oracle/adapter/build.rs then compare effects in oracle/sides.py"
+        ],
+        "tests": 26,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "failure latch",
+          "environment flags",
+          "skip dialogs",
+          "output path",
+          "nodes",
+          "fence",
+          "sparse",
+          "feature",
+          "unknown",
+          "short buffer",
+          "cancel"
+        ],
+        "wasm_tests": 26,
+        "synthetic_catalogues": 22,
+        "full_catalogue_flag_combinations": 8,
+        "host_failures": 4,
+        "full_catalogue_output_bytes": 7683
+      },
+      "stack": {
+        "commands": [
+          "laser test stack_test.lsrk",
+          "repeat for each source mutation",
+          "laser build stack_test.lsrk --lean --target=wasm32 --release -o stack_test.wasm",
+          "node oracle/wasm_test.js stack_test.wasm",
+          "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json then rustc ce_stack.rs"
+        ],
+        "tests": 66,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "opacity binding",
+          "property binding",
+          "view sentinel",
+          "constant number",
+          "relative lower bound",
+          "item upper bound",
+          "dialog",
+          "material",
+          "image",
+          "popover",
+          "canvas",
+          "image tint",
+          "sticky",
+          "scale",
+          "opacity threshold",
+          "flex effect",
+          "storage growth",
+          "sorted lookup",
+          "replacement",
+          "removal",
+          "copy charge",
+          "write charge",
+          "publish charge",
+          "potential propagation",
+          "rank",
+          "policy",
+          "ce_absent_can_change",
+          "ce_absent_read",
+          "ce_absent_effect",
+          "ce_absent_visit",
+          "ce_absent_publish",
+          "ce_absent_new",
+          "ce_absent_insert",
+          "ce_absent_remove",
+          "ce_absent_get",
+          "ce_absent_empty"
+        ],
+        "wasm_tests": 66,
+        "vectors": 234,
+        "kinds": {
+          "absent": 4,
+          "bindings": 85,
+          "read": 112,
+          "retained": 1,
+          "tree": 32
+        }
+      },
+      "palette": {
+        "commands": [
+          "laser test palette_test.lsrk",
+          "repeat for each source mutation",
+          "laser build palette_test.lsrk --lean --target=wasm32 --release -o palette_test.wasm",
+          "node oracle/wasm_test.js palette_test.wasm",
+          "rustc palette.rs --cfg exact_canvas_images --cfg feature=\"development\" with and without --cfg exact_no_scene_colours",
+          "repeat both builds with adapter/border.rs and generated paint bindings"
+        ],
+        "tests": 26,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "current colour",
+          "current pair",
+          "fill",
+          "stroke pair",
+          "role refusal",
+          "raster pair",
+          "raster fallback",
+          "tint diagnostic",
+          "whitespace",
+          "development property",
+          "string lookup"
+        ],
+        "wasm_tests": 26,
+        "vectors": 199,
+        "kinds": {
+          "tint": 50,
+          "unsupported": 9,
+          "vector": 140
+        },
+        "adapter_comparisons": 199
+      }
+    },
+    "3": {
+      "commands": [
+        "cargo test --offline --locked -p exact-engine-worker",
+        "cargo test --offline --locked -p exact-core-engine",
+        "stock cargo test --offline --locked -p exact-core-engine --test contract",
+        "cargo test --offline --locked -p exact-core-engine --lib",
+        "cargo run --offline --locked -p exact-core-engine --example ce_regen",
+        "regenerated external fixture only, cargo test --offline --locked -p exact-core-engine"
+      ],
+      "packages": {
+        "exact-engine-worker": {
+          "passed": 41,
+          "ignored": 0
+        },
+        "exact-core-engine --lib": {
+          "passed": 89,
+          "ignored": 4
+        },
+        "exact-core-engine (regenerated external fixture)": {
+          "passed": 326,
+          "ignored": 6
+        }
+      },
+      "passed": false,
+      "stock_exit": 101,
+      "engine_exit": 101,
+      "blocked": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
+    }
+  },
+  "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
+  "files": 116,
+  "sibling": {
+    "command": "laser test import_test.lsrk",
+    "tests": 1
+  },
+  "differential_passed": true
+}

@@ -16,7 +16,7 @@ and indices are u32, limiting a single text input to 4 GiB minus one byte.
 | Rust API | K counterpart | State and representation |
 |---|---|---|
 | Rgba8 { r,g,b,a } | ColorPixel | Caller value, packed 0xRRGGBB and binary64 alpha |
-| Space | COLOR_* u32 tags | K constants in Rust declaration order, 0 through 17 |
+| Space | `COLOR_*` u32 tags | K constants in Rust declaration order, 0 through 17 |
 | Space::name, is_hdr | color_name, color_is_hdr | K spellings and predicate |
 | Wide { space,c,alpha,missing } | ColorWide | Caller value, x y z, alpha, low four missing bits in component order |
 | Wide::new | color_new | K clears missing bits |
@@ -32,7 +32,9 @@ and indices are u32, limiting a single text input to 4 GiB minus one byte.
 | srgb_to_linear, linear_to_srgb | color_srgb_to_linear, color_linear_to_srgb | K scalar transfer |
 | rec2100_from_linear_srgb | color_rec2100_from_linear_srgb | K optional triple, refused outside HDR |
 | linear_to_oklab | color_linear_to_oklab | K triple |
-| MixSpace, MixSpace::own | color_own | Use corresponding Space tags directly, omit the three HDR tags |
+| MixSpace, MixSpace::own | color_mix_tag, color_mix_index, color_own | K maps Rust discriminants to Space tags in both directions and excludes HDR |
+| inv3 (private) | color_inv3, color_mul | K calculates five inverses from the forward coefficients in Rust operation order |
+| hlg_linear(0.75) (private) | color_hlg_white | K computes the HLG reference value with color_exp |
 | MixSpace::from_linear_srgb, to_linear_srgb | color_from_linear_srgb, color_to_linear_srgb | K triples |
 | HueMethod::Shorter (default), Longer, Increasing, Decreasing | COLOR_SHORTER, COLOR_LONGER, COLOR_INCREASING, COLOR_DECREASING | K tags 0–3 |
 | Interpolation { space,hue }, Interpolation::OKLAB | ColorInterpolation, color_oklab | Caller value, default Oklab and shorter |
@@ -44,15 +46,99 @@ and indices are u32, limiting a single text input to 4 GiB minus one byte.
 Space tags in order are Srgb, SrgbLinear, DisplayP3, DisplayP3Linear,
 A98Rgb, ProphotoRgb, Rec2020, XyzD50, XyzD65, Lab, Lch, Oklab, Oklch,
 Rec2100Pq, Rec2100Hlg, Rec2100Linear, Hsl and Hwb.
-Only pass declared tags and valid masks as with the corresponding Rust types.
+MixSpace excludes the three Rec2100 values. The general transfer APIs
+accept all 18 Space values. Passing an undefined tag or a missing mask
+above 15 to a numeric entry point with an enum or mask contract returns
+ABI status 4. Text writers use zero for an invalid tag. The optional
+Rec2100 conversion returns an absent value outside the HDR set.
+
+## Storage and lifetime
+
+* `color_refusal` needs input length plus eight bytes of scratch within
+  the u32 limit. Zero means no diagnostic, 1–7 select `color_reason`
+  and `COLOR_FULL` asks the caller to retry with more space. A profile
+  name buffer the size of the input suffices. Inspect only the returned
+  prefix when count is nonzero.
+* Provide 160 bytes for CSS, 64 for an interpolation method, 256 for
+  a diagnostic, 32 for a space name or 64 each for profile names.
+  Text writers return zero on insufficient space. Discard the prefix
+  if a write fails. The profile table packs channel count in bits 0–7,
+  name length in 8–15 and platform length in 16–31.
+* K uses fixed local storage and borrowed slices. Rust in the integration
+  adapter provides the caller's buffers, translates layouts and owns
+  the returned String and Vec allocations required by the Rust API.
+  K validates text, decides validity, computes lengths and fills the
+  contents. There are no host service calls or Rust dependencies in K.
+  Neither implementation performs ICC conversion.
 
 ## Reproduction
 
-From this directory in the lane, use Bash with the pinned tools available.
+Run from this directory with `LASER`, `LASER_LEAN_CHECK`,
+`LASER_CACHE_DIR` and `CARGO_TARGET_DIR` set to absolute paths.
+Provide a suitable Clang (tested with LLVM 22), Node and Python 3 on
+PATH. The full run also needs `RUST_TREE` pointing to the pinned
+Exact3 checkout or source archive, Rust and its cached dependencies.
 
 ```bash
-source ../../../../lane-env.sh
-bash oracle/check.sh
-cargo test --manifest-path "$LANE_ROOT/scratch/reference/Cargo.toml" --release --offline --locked -p exact-color
-python3 oracle/mutations.py
+./check.sh k
+./check.sh
 ```
+
+The first command builds and replays the committed K without reading a
+Rust tree or invoking Cargo or rustc. The second reproduces the complete
+[evidence](evidence.json). It also harvests the Rust answers, compares
+the binary and K data byte for byte, checks mutations and runs both
+original suites. Logs and intermediate code go into
+`$CARGO_TARGET_DIR/color-check`. The optional `./check.sh bench` runs
+the single workload described in [research.md](research.md).
+
+The [join list](join) orders the library files. The runner substitutes
+platform_x86_64.lsrk for platform.lsrk on x86-64. The corresponding
+vectors differ at 12 signed-zero bytes. The Wasm and Pilot comparisons
+use the same profile as the host reference. All color declarations
+are in [types.lsrk](types.lsrk). The seven vendor/num files are
+unchanged from the [recorded snapshot](vendor/num/SNAPSHOT).
+
+[The pin manifest](oracle/pins.json) covers the original Cargo files,
+color, motion, num and the two tool binaries from this run. The runner
+checks the Git revision when present and all input digests even for
+an archive. It checks `$KPORT/compiler-pin` if available. A different
+compiler and checker build records its actual binary hashes separately
+from any supplied `LASER_PIN`. Set `LASER_SHA256` and
+`LASER_LEAN_CHECK_SHA256` to enforce independent expected digests
+on another build. The binding's Git banner identifies the build
+directory and cannot authenticate the compiler.
+
+## Integration boundaries
+
+The offline workspace uses copies of the pinned members, their lock
+entries and their release settings. The replacement color crate drops
+both Rust dependencies and all production functions. Rust declarations
+preserve enum and field layouts. The adapter calls K at runtime for the
+constructor, names, messages, space mappings and all color algorithms.
+It retains the backing storage needed for static string references.
+Only Rust constants use build-time answers from K.
+
+The foreign call means the adapter's Wide::new is callable at runtime
+only. The unmodified color and motion tests need no const invocation.
+Input and scratch lengths must fit u32. In particular, the adapter's
+refusal buffer requires eight extra bytes. The Rust implementation
+can represent larger inputs on a 64-bit host.
+
+## Scaffolding excluded from coverage
+
+Physical counts include blank lines and comments.
+
+| Area | Lines |
+|---|---:|
+| Oracle code, runners, benchmark and probes under oracle/ excluding adapter and generated blocks | 1,817 |
+| check.sh and the K storage test | 31 |
+| oracle/adapter/ including the table generator | 255 |
+| Data in cases.txt and names.txt | 479 |
+| Generated Rust bindings with probes | 613 |
+| Generated Rust declarations and constants | 120 |
+| Generated K blocks per profile | 488 |
+
+The workspace generator counts once in the oracle row. The binary vectors,
+pin manifest and [Linux run log](oracle/linux-x86_64.json) are data. The
+original test file remains Rust and its 949 lines count as replayed.

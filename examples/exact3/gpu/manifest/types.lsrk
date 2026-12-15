@@ -2,13 +2,6 @@ record GMReader:
 	p: u32
 	err: u32
 
-record GMEntry:
-	name: u32
-	stage: u32
-	bindings: u32
-	inputs: u32
-	end: u32
-
 record GMRecord:
 	base: u32
 	layouts: u32
@@ -36,3 +29,7 @@ record GMSlot:
 	sampler: u32
 	array: bool
 
+record GMCodec:
+	wire: u32
+	trace: u32
+	arena: u32

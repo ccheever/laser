@@ -1,0 +1,16 @@
+pub fn test_sr_crc() -> bool:
+	facets no_gc, fuel
+	var v: FixedArray[u8, 32]=fixed_new()
+	for i in 0..<32:
+		v[i]=0
+	if sr_checksum(b: v.as_slice(), polynomial: SR_C)!=0x8a9136aa: return false
+	for i in 0..<32:
+		v[i]=255
+	if sr_checksum(b: v.as_slice(), polynomial: SR_C)!=0x62a8ab43: return false
+	for i in 0..<32:
+		v[i]=as_u8(i)
+	if sr_checksum(b: v.as_slice(), polynomial: SR_C)!=0x46dd794e: return false
+	for i in 0..<32:
+		v[i]=as_u8(31-i)
+	if sr_checksum(b: v.as_slice(), polynomial: SR_C)!=0x113fdb5c: return false
+	return sr_checksum(b: b"123456789", polynomial: SR_C)==0xe3069283

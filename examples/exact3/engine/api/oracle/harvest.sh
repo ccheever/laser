@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$LANE_ROOT/lane-env.sh"
-s="$LANE_ROOT/scratch"
+s="$EA_BUILD"
 export TMPDIR="$s" RUST_TEST_THREADS=2
 python3 oracle/harvest.py
 cd "$s/workspace"

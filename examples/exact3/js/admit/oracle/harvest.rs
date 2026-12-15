@@ -95,18 +95,38 @@ pub fn admit_and_rewrite_traps(
 }
 
 #[test]
-fn boundaries_and_random() {
+fn boundaries() {
     // The random-origin pass refused this source before any escaping.
     let _ = admit_and_rewrite_traps(
         r#"function f(){return Math["a\"\\b"]}"#,
         ModuleOrigin::NodeModules,
         GrantedCapabilities::default(),
     );
-    let cases = std::fs::read("cases").unwrap();
-    // All boundary inputs and the first 64 seeded random cases. The native
-    // and Wasm checks also exhaust all grant masks on the larger corpus.
+    extra("boundaries", 0);
+}
+
+#[test]
+fn random() {
+    // Preserve the sequence used when these groups shared a test.
+    let skip = std::fs::read("boundaries")
+        .unwrap()
+        .split(|x| *x == 0xff)
+        .count();
+    extra("random", skip);
+}
+
+#[test]
+fn audit() {
+    extra("audit", 0);
+}
+
+fn extra(file: &str, skip: usize) {
+    let cases = std::fs::read(file).unwrap();
     let mut rng = 4179u32;
-    for bytes in cases.split(|x| *x == 0xff).skip(106).take(336 + 64) {
+    for _ in 0..skip {
+        rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
+    }
+    for bytes in cases.split(|x| *x == 0xff) {
         rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
         let s = std::str::from_utf8(bytes).unwrap();
         let origin = if rng & 1 == 0 {

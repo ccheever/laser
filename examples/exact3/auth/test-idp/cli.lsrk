@@ -1,0 +1,47 @@
+// A pending option consumes the next argument, even if it looks like a flag.
+// Return 1 to publish an account, 2 to start, 3 for a missing argument,
+// 4 for an invalid port or 5 for an unknown option.
+pub fn id_arg(edit state: Slice[u32], arg: Slice[u8], done: bool) -> u32:
+	facets no_gc, fuel
+	if base_validate(arg)!=as_u64(arg.len): return 5
+	if done:
+		if state[0]!=0: return 3
+		return 2
+	if state[0]==1:
+		var num: FixedArray[u64, 1]=fixed_new()
+		if base_integer(s: arg, is_signed: false, edit dst: num.as_mut_slice())!=0 or num[0]>65535: return 4
+		state[1]=as_u32(num[0])
+		state[0]=0
+		return 0
+	if state[0]==2:
+		state[0]=0
+		return 1
+	if id_equal(s: arg, value: b"--port"):
+		state[0]=1
+	else if id_equal(s: arg, value: b"--account"):
+		state[0]=2
+	else if id_equal(s: arg, value: b"--wrong-state"):
+		state[2]=state[2]|1
+	else if id_equal(s: arg, value: b"--wrong-iss"):
+		state[2]=state[2]|2
+	else if id_equal(s: arg, value: b"--access-denied"):
+		state[2]=state[2]|4
+	else if id_equal(s: arg, value: b"--http-500-token"):
+		state[2]=state[2]|8
+	else if id_equal(s: arg, value: b"--malformed-token-json"):
+		state[2]=state[2]|16
+	else if id_equal(s: arg, value: b"--expired-token"):
+		state[2]=state[2]|32
+	else:
+		return 5
+	return 0
+
+pub fn id_diagnostic(reason, pending: u32, arg: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if reason==3:
+		if pending==1: return id_put(edit d: dst, p: 0, s: b"--port requires a value")
+		return id_put(edit d: dst, p: 0, s: b"--account requires a value")
+	if reason==4: return id_put(edit d: dst, p: 0, s: b"invalid --port")
+	let p=id_put(edit d: dst, p: 0, s: b"unknown fixture flag ")
+	if p==0: return 0
+	return id_put(edit d: dst, p:, s: arg)

@@ -1,0 +1,148 @@
+fn ct_find_case(initial, count: u32, text, query: Slice[u8], expected: u32) -> bool:
+	facets no_gc, fuel
+	var entries: FixedArray[u32, 288]=fixed_new()
+	var w: FixedArray[u32, 773]=fixed_new()
+	var offset: u32=0
+	for i in 0..<count:
+		entries[i*4]=offset
+		entries[i*4+2]=i
+		entries[i*4+3]=3
+		offset+=text.read_u32_le(offset)+4
+	if ct_frame_new(edit w: w.as_mut_slice(), region: 0, text:, entries: entries.as_slice().take(initial*4))!=0: return false
+	if ct_frame_prepare(edit w: w.as_mut_slice(), text:)!=0: return false
+	for i in initial..<count:
+		if ct_frame_push_name(edit w: w.as_mut_slice(), text:, name: entries[4*i], kind: 0, index: i, ty: 3)!=0: return false
+	if ct_frame_prepare(edit w: w.as_mut_slice(), text:)!=0: return false
+	if w[1]!=count or (w[4]==0)!=(count<16): return false
+	return ct_frame_find(w: w.as_slice(), text:, name: 0, query:)==expected
+
+fn ct_binding_case(op, tag, idx, region, kind, pos, ty, kind2, pos2, ty2: u32) -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 17]=fixed_new()
+	var status: u32=3
+	if op==0: status=ct_scope_push_each_of(edit w: w.as_mut_slice(), item: 0, index_name: idx, tag:, inner: 4, unknown: 12, number: 3)
+	if op==1: status=ct_scope_push_some_of(edit w: w.as_mut_slice(), name: 0, tag:, inner: 4, unknown: 12)
+	if op==2: status=ct_scope_push_none(edit w: w.as_mut_slice())
+	if op==3: status=ct_scope_push_let(edit w: w.as_mut_slice(), name: 0, index: idx, ty: 4)
+	if status!=0 or w[2]!=region: return false
+	if kind==4294967295: return w[1]==0
+	if w[1]==0 or w[5]!=0 or w[6]!=kind or w[7]!=pos or w[8]!=ty: return false
+	if kind2==4294967295: return w[1]==1
+	return w[1]==2 and w[9]==1 and w[10]==kind2 and w[11]==pos2 and w[12]==ty2
+
+fn ct_member_case(tag, shape, name: u32, expected: u64) -> bool:
+	facets no_gc, fuel
+	var catalog: FixedArray[u32, 17]=fixed_new()
+	var fields: FixedArray[u32, 40]=fixed_new()
+	var entries: FixedArray[u32, 12]=fixed_new()
+	entries[4]=1
+	entries[7]=11
+	if ct_frame_new(edit w: catalog.as_mut_slice(), region: 0, text: b"", entries: entries.as_slice().take(8))!=0: return false
+	entries[0]=3
+	entries[3]=3
+	if ct_frame_new(edit w: fields.as_mut_slice(), region: 0, text: b"", entries: entries.as_slice().take(4))!=0: return false
+	entries[0]=4
+	entries[3]=5
+	entries[4]=3
+	entries[7]=4
+	entries[8]=3
+	entries[11]=3
+	if ct_frame_new(edit w: fields.as_mut_slice().tail_mut(11), region: 0, text: b"", entries: entries.as_slice())!=0: return false
+	return ct_shapes_member(tag:, shape:, name:, text: b"", shape_text: b"", field_text: b"", catalog: catalog.as_slice(), fields: fields.as_slice())==expected
+
+pub fn test_ct_frame_refusal() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 17]=fixed_new()
+	var row: FixedArray[u32, 4]=fixed_new()
+	row[0]=2
+	w[0]=87
+	if ct_frame_new(edit w: w.as_mut_slice(), region: 0, text: b"\x01", entries: row.as_slice())!=3: return false
+	if w[0]!=87: return false
+	if ct_frame_new(edit w: w.as_mut_slice(), region: 1, text: b"", entries: row.as_slice())!=0: return false
+	if ct_frame_push_name(edit w: w.as_mut_slice().take_mut(11), text: b"", name: 3, kind: 1, index: 7, ty: 4)!=2: return false
+	if w[1]!=1 or w[5]!=2: return false
+	if ct_frame_push_name(edit w: w.as_mut_slice(), text: b"", name: 3, kind: 1, index: 7, ty: 4)!=0: return false
+	if w[1]!=2 or w[2]!=1 or w[9]!=3 or w[10]!=1 or w[11]!=7 or w[12]!=4: return false
+	return ct_frame_space(536870913)==0
+
+pub fn test_ct_frame_misuse() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 101]=fixed_new()
+	var rows: FixedArray[u32, 64]=fixed_new()
+	if ct_frame_new(edit w: w.as_mut_slice(), region: 2, text: b"", entries: rows.as_slice())!=3: return false
+	if ct_frame_new(edit w: w.as_mut_slice(), region: 0, text: b"", entries: rows.as_slice().take(3))!=3: return false
+	if ct_frame_new(edit w: w.as_mut_slice().take_mut(100), region: 0, text: b"", entries: rows.as_slice())!=2: return false
+	if ct_frame_prepare(edit w: w.as_mut_slice(), text: b"")!=3: return false
+	if ct_frame_find(w: w.as_slice(), text: b"", name: 0, query: b"")!=4294967294: return false
+	rows[0]=4294967295
+	if ct_frame_new(edit w: w.as_mut_slice(), region: 0, text: b"", entries: rows.as_slice())!=3: return false
+	rows[0]=0
+	rows[1]=11
+	if ct_frame_new(edit w: w.as_mut_slice(), region: 0, text: b"", entries: rows.as_slice())!=3: return false
+	rows[1]=10
+	if ct_frame_new(edit w: w.as_mut_slice(), region: 0, text: b"\x01\x00\x00\x00\xff", entries: rows.as_slice())!=3: return false
+	if ct_frame_new(edit w: w.as_mut_slice(), region: 0, text: b"\x01\x00\x00\x00", entries: rows.as_slice())!=3: return false
+	if ct_scope_push_each_of(edit w: w.as_mut_slice(), item: 0, index_name: 1, tag: 13, inner: 0, unknown: 0, number: 0)!=3: return false
+	if ct_scope_push_some_of(edit w: w.as_mut_slice(), name: 0, tag: 13, inner: 0, unknown: 0)!=3: return false
+	return w[0]==0
+
+pub fn test_ct_frame_collisions() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 101]=fixed_new()
+	var rows: FixedArray[u32, 64]=fixed_new()
+	for i in 0..<16:
+		rows[4*i]=i*32
+	rows[60]=32
+	if ct_frame_new(edit w: w.as_mut_slice(), region: 1, text: b"", entries: rows.as_slice())!=0: return false
+	if ct_frame_prepare(edit w: w.as_mut_slice(), text: b"")!=0: return false
+	if ct_frame_prepare(edit w: w.as_mut_slice(), text: b"")!=0: return false
+	if ct_frame_find(w: w.as_slice(), text: b"", name: 32, query: b"")!=1: return false
+	if ct_frame_find(w: w.as_slice(), text: b"", name: 448, query: b"")!=14: return false
+	if ct_frame_find(w: w.as_slice(), text: b"", name: 480, query: b"")!=4294967295: return false
+	if ct_frame_push_name(edit w: w.as_mut_slice(), text: b"", name: 7, kind: 0, index: 0, ty: 0)!=2: return false
+	return w[1]==16 and w[4]==32 and w[69]==1 and w[84]==0
+
+pub fn test_ct_frame_boundaries() -> bool:
+	facets no_gc, fuel
+	if ct_frame_space(0)!=11 or ct_frame_space(1)!=11: return false
+	if ct_frame_space(536870912)!=3221225477: return false
+	var w: FixedArray[u32, 101]=fixed_new()
+	var rows: FixedArray[u32, 64]=fixed_new()
+	if ct_frame_prepare(edit w: w.as_mut_slice().take_mut(4), text: b"")!=3: return false
+	if ct_frame_new(edit w: w.as_mut_slice(), region: 1, text: b"", entries: rows.as_slice())!=0: return false
+	if ct_frame_find(w: w.as_slice(), text: b"", name: 0, query: b"\xff")!=4294967294: return false
+	if ct_frame_push_name(edit w: w.as_mut_slice(), text: b"", name: 0, kind: 11, index: 0, ty: 0)!=3: return false
+	if ct_frame_push_name(edit w: w.as_mut_slice(), text: b"", name: 4294967295, kind: 0, index: 0, ty: 0)!=3: return false
+	if ct_frame_prepare(edit w: w.as_mut_slice(), text: b"\x00")!=3: return false
+	if w[1]!=16 or w[4]!=0: return false
+	if ct_frame_prepare(edit w: w.as_mut_slice(), text: b"")!=0: return false
+	w[69]=17
+	if ct_frame_find(w: w.as_slice(), text: b"", name: 0, query: b"")!=4294967294: return false
+	for i in 69..<101:
+		w[i]=1
+	if ct_frame_find(w: w.as_slice(), text: b"", name: 1, query: b"")!=4294967294: return false
+	w[4]=31
+	return ct_frame_prepare(edit w: w.as_mut_slice(), text: b"")==3
+
+fn ct_corrupt_member(catalog, fields: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	return ct_shapes_member(tag: 10, shape: 0, name: 0, text: b"", shape_text: b"", field_text: b"", catalog:, fields:)==0xfffffffffffffffe
+
+pub fn test_ct_member_offsets() -> bool:
+	facets no_gc, fuel
+	var catalog: FixedArray[u32, 11]=fixed_new()
+	var fields: FixedArray[u32, 11]=fixed_new()
+	var entry: FixedArray[u32, 4]=fixed_new()
+	if not ct_corrupt_member(catalog: catalog.as_slice(), fields: fields.as_slice()): return false
+	if ct_frame_new(edit w: catalog.as_mut_slice(), region: 0, text: b"", entries: entry.as_slice())!=0: return false
+	catalog[8]=12
+	if not ct_corrupt_member(catalog: catalog.as_slice(), fields: fields.as_slice()): return false
+	catalog[8]=7
+	if not ct_corrupt_member(catalog: catalog.as_slice(), fields: fields.as_slice()): return false
+	catalog[8]=0
+	fields[1]=536870913
+	if not ct_corrupt_member(catalog: catalog.as_slice(), fields: fields.as_slice()): return false
+	fields[1]=2
+	if not ct_corrupt_member(catalog: catalog.as_slice(), fields: fields.as_slice()): return false
+	fields[1]=1
+	return ct_corrupt_member(catalog: catalog.as_slice(), fields: fields.as_slice())

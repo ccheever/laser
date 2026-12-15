@@ -1,0 +1,32 @@
+fn tag(r: &Record) -> u32 {
+    use Record::*;
+    match r {
+        Build => 0,
+        State(_) => 1,
+        StyleTrace { .. } => 2,
+        Open(_) => 3,
+        Press(_) => 4,
+        Type { .. } => 5,
+        Back => 6,
+        Scroll { .. } => 7,
+        Clock { .. } => 8,
+        Texts(_) => 9,
+        Url => 10,
+        Requests => 11,
+        Cancelled => 12,
+        Reply { .. } => 13,
+        Inspect(_) => 14,
+        PublishedSite(_) => 15,
+        SelectNode(_) => 16,
+        Selected { .. } => 17,
+        Mounted(_) => 18,
+        MountedAt { .. } => 19,
+        SetToken { .. } => 20,
+        SetStyle { .. } => 21,
+        Style { .. } => 22,
+        Revisions => 23,
+        ReplayDrafts => 24,
+        Relaunch => 25,
+        Close => 26,
+    }
+}

@@ -1,0 +1,211 @@
+// Traverse expression trees and called definitions without native recursion.
+// Each entered definition owns its return cursor and visited bit for this walk.
+fn ca_clock(x: Slice[u8], c,root: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var a=ca_child(x:, i: c)
+	while a!=0:
+		w[a]=0
+		a=ca_next(x:, i: a)
+	a=ca_child(x:, i: 1)
+	while a!=0:
+		w[a]=0
+		a=ca_next(x:, i: a)
+	var owner=root
+	var i=ca_start(x:, i: root)
+	var through: u32=0
+	while owner!=0:
+		if i>=ca_end(x:, i: owner):
+			if owner==root: return 0
+			i=w[owner+1]
+			owner=w[owner]
+			continue
+		let t=ca_tag(x:, i:)
+		var def: u32=0
+		if t==CA_INVOKE:
+			def=ca_find(x:, root: 1, tag: CA_FUNCTION, key: i)
+			if def==0 and ca_is(x:, a: i, s: b"performanceNow") and ca_child(x:, i:)==0:
+				if owner==root: return i
+				return through
+		if t==CA_IDENT and ca_bound(x:, i:, stop: owner, mode: 0)==0: def=ca_find(x:, root: c, tag: CA_DERIVE, key: i)
+		i=ca_start(x:, i:)
+		if def!=0 and w[def]==0:
+			if owner==root: through=def
+			w[def]=owner
+			w[def+1]=i
+			owner=def
+			i=ca_start(x:, i: def)
+	return 0
+
+// Mark free reads and close over derive and request inputs. A slot may
+// be missing in a partially checked document, so keep the identifier too.
+fn ca_reads(x: Slice[u8], c,root: u32, edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var i=ca_start(x:, i: root)
+	var changed=false
+	while i<ca_end(x:, i: root):
+		if ca_tag(x:, i:)==CA_IDENT and ca_bound(x:, i:, stop: root, mode: 0)==0:
+			w[i]=1
+			var target=ca_find(x:, root: c, tag: CA_RESOURCE, key: i)
+			if target==0: target=ca_find(x:, root: c, tag: CA_DERIVE, key: i)
+			if target!=0 and w[target]==0:
+				w[target]=1
+				changed=true
+		i=ca_start(x:, i:)
+	return changed
+
+fn ca_inputs(x: Slice[u8], c,root: u32, edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let seeded=ca_reads(x:, c:, root:, edit w:)
+	var more=true
+	while more:
+		more=false
+		var i=ca_child(x:, i: c)
+		while i!=0:
+			if (ca_tag(x:, i:)==CA_DERIVE or ca_tag(x:, i:)==CA_RESOURCE) and w[i]==1:
+				w[i]=2
+				if ca_reads(x:, c:, root: i, edit w:): more=true
+			i=ca_next(x:, i:)
+	return w[root]!=0
+
+fn ca_writes(x: Slice[u8], c,task: u32, edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var a=ca_child(x:, i: c)
+	while a!=0:
+		w[a+2]=0
+		a=ca_next(x:, i: a)
+	let timer=ca_first(x:, root: task, tag: CA_TIMER)
+	let first=ca_find(x:, root: c, tag: CA_ACTION, key: timer)
+	if first==0: return false
+	w[first+2]=1
+	var more=true
+	while more:
+		more=false
+		a=ca_child(x:, i: c)
+		while a!=0:
+			if w[a+2]==1:
+				w[a+2]=2
+				var i=ca_start(x:, i: a)
+				while i<ca_end(x:, i: a):
+					let t=ca_tag(x:, i:)
+					if t==CA_ASSIGN or t==CA_SEND or t==CA_MORE or t==CA_RETRY or t==CA_REFRESH or t==CA_REFRESHES:
+						var r=ca_start(x:, i: c)
+						while r<ca_end(x:, i: c):
+							if ca_tag(x:, i: r)==CA_IDENT and w[r]!=0 and ca_same(x:, a: r, b: i): return true
+							r=ca_start(x:, i: r)
+					var next: u32=0
+					if t==CA_SEND: next=ca_find(x:, root: c, tag: CA_MUTATION, key: i)
+					if t==CA_THEN: next=ca_find(x:, root: c, tag: CA_ACTION, key: i)
+					if next!=0 and w[next+2]==0:
+						w[next+2]=1
+						more=true
+					i=ca_start(x:, i:)
+			a=ca_next(x:, i: a)
+	return false
+
+fn ca_cycle(x: Slice[u8], c,task: u32, edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var i=ca_start(x:, i: c)
+	while i<ca_end(x:, i: c):
+		w[i]=0
+		i=ca_start(x:, i:)
+	if ca_tag(x:, i: task)==CA_RESOURCE: return ca_inputs(x:, c:, root: task, edit w:)
+	let seeded=ca_inputs(x:, c:, root: task, edit w:)
+	var more=true
+	while more:
+		more=false
+		i=ca_child(x:, i: c)
+		while i!=0:
+			if ca_tag(x:, i:)==CA_TASK and w[i]==0 and ca_first(x:, root: i, tag: CA_CHANGE)!=0:
+				if ca_writes(x:, c:, task: i, edit w:):
+					if i==task: return true
+					w[i]=1
+					let added=ca_inputs(x:, c:, root: i, edit w:)
+					more=true
+			i=ca_next(x:, i:)
+	return false
+
+fn ca_gates(x: Slice[u8], c: u32, edit w: Slice[u32], edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var a=ca_child(x:, i: c)
+	while a!=0:
+		if ca_tag(x:, i: a)==CA_RESOURCE:
+			let page=ca_first(x:, root: a, tag: CA_PAGE)
+			if page!=0:
+				if ca_cycle(x:, c:, task: a, edit w:):
+					p=ca_error(edit d:, pos: p, span: ca_span(x:, i: page), id: b"analyze-resource-pages-cycle")
+					p=ca_text(edit d:, p:, s: b"`")
+					p=ca_shown(edit d:, pos: p, x:, i: a)
+					p=ca_text(edit d:, p:, s: b"` reads its own result or status. Base the request and gate on independent inputs and use the reply parameter in `next`.")
+					p=ca_byte(edit d:, p:, v: 0)
+				var e=ca_child(x:, i: a)
+				while e!=0:
+					let t=ca_tag(x:, i: e)
+					if t==CA_ARGS or t==CA_GATE or t==CA_PAGE:
+						if ca_clock(x:, c:, root: e, edit w:)!=0:
+							p=ca_error(edit d:, pos: p, span: ca_span(x:, i: page), id: b"analyze-resource-pages-clock")
+							p=ca_text(edit d:, p:, s: b"the query for `")
+							p=ca_shown(edit d:, pos: p, x:, i: a)
+							p=ca_text(edit d:, p:, s: b"` reads `performanceNow()`. Sample the clock into state in an action so the query stays stable between pages.")
+							p=ca_byte(edit d:, p:, v: 0)
+							break
+					e=ca_next(x:, i: e)
+		a=ca_next(x:, i: a)
+	a=ca_child(x:, i: c)
+	while a!=0:
+		if ca_tag(x:, i: a)==CA_TASK and ca_first(x:, root: a, tag: CA_CHANGE)!=0:
+			if ca_cycle(x:, c:, task: a, edit w:):
+				p=ca_error(edit d:, pos: p, span: ca_span(x:, i: a), id: b"analyze-change-cycle")
+				p=ca_text(edit d:, p:, s: b"`task ")
+				p=ca_name(edit d:, p:, x:, i: a)
+				p=ca_text(edit d:, p:, s: b"` can change its own gate or key through its action or another change task. Use a derive for pure values; a change action must not write or refresh an input of its trigger")
+				p=ca_byte(edit d:, p:, v: 0)
+		a=ca_next(x:, i: a)
+	a=ca_child(x:, i: c)
+	while a!=0:
+		let task=ca_tag(x:, i: a)==CA_TASK
+		if task or ca_tag(x:, i: a)==CA_SEQUENCE:
+			var e=ca_child(x:, i: a)
+			while e!=0:
+				let tag=ca_tag(x:, i: e)
+				if tag==CA_GATE or tag==CA_OPTION:
+					let at=ca_clock(x:, c:, root: e, edit w:)
+					if at!=0:
+						let gate=tag==CA_GATE or ca_is(x:, a: e, s: b"gate") or ca_is(x:, a: e, s: b"key")
+						if gate:
+							p=ca_error(edit d:, pos: p, span: ca_span(x:, i: e), id: b"analyze-task-gate-clock")
+						else:
+							p=ca_error(edit d:, pos: p, span: ca_span(x:, i: e), id: b"analyze-sequence-clock")
+						if task:
+							p=ca_text(edit d:, p:, s: b"`task ")
+						else:
+							p=ca_text(edit d:, p:, s: b"`sequence ")
+						p=ca_name(edit d:, p:, x:, i: a)
+						p=ca_text(edit d:, p:, s: b"`'s ")
+						if not gate:
+							p=ca_text(edit d:, p:, s: b"`")
+						p=ca_name(edit d:, p:, x:, i: e)
+						if not gate:
+							p=ca_text(edit d:, p:, s: b"`")
+						p=ca_text(edit d:, p:, s: b" reads `performanceNow()`")
+						if ca_tag(x:, i: at)==CA_DERIVE:
+							p=ca_text(edit d:, p:, s: b" through `")
+							p=ca_shown(edit d:, pos: p, x:, i: at)
+							p=ca_text(edit d:, p:, s: b"`")
+						if ca_tag(x:, i: at)==CA_FUNCTION:
+							p=ca_text(edit d:, p:, s: b" through `fn ")
+							p=ca_shown(edit d:, pos: p, x:, i: at)
+							p=ca_text(edit d:, p:, s: b"`")
+						if task:
+							p=ca_text(edit d:, p:, s: b". A gate is read at commits, not as the clock moves, so an `after` gated on `performanceNow()` cannot be dropped before it fires, and an `every` stops up to an interval late. Gate on state (`toast != \"\"`) and let `after(5000, \xe2\x80\xa6)` measure the time")
+							p=ca_byte(edit d:, p:, v: 0)
+						else if gate:
+							p=ca_text(edit d:, p:, s: b". A gate is read at commits, not as the clock moves; gate on state (`playing`)")
+							p=ca_byte(edit d:, p:, v: 0)
+						else:
+							p=ca_text(edit d:, p:, s: b". `play`'s arguments are re-read at commits, not as the clock moves; the runner times each step from the beat, so say where in the pattern a step falls (`beat=`), not when")
+							p=ca_byte(edit d:, p:, v: 0)
+				e=ca_next(x:, i: e)
+		a=ca_next(x:, i: a)
+	return p
+

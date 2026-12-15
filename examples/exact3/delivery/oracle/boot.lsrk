@@ -1,0 +1,43 @@
+fn del_expect_change(action: u32,now: u64,code: u32,crash,stable: bool) -> bool:
+  facets no_gc
+  var s: FixedArray[u64,6]=fixed_new()
+  s[0]=2
+  s[3]=10
+  let r=del_boot_change(edit state: s.as_mut_slice(),action:,now:,checked: true,marked: false)
+  return code==r and crash==(s[2]!=0) and stable==(s[5]!=0)
+
+fn del_expect_prior(mode,pass: u32,embedded: bool,streak,epoch,last: u64) -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u64,16]=fixed_new()
+  j[3]=1
+  j[6]=1
+  j[7]=1
+  j[9]=1
+  j[10]=1
+  var stage: u32=1
+  if mode==4: stage=0
+  let stop=pass+1
+  for run in 0..<stop:
+    var op: u32=0
+    j[0]=0
+    for step in 0..<9:
+      var reply: u32=1
+      if op==2:
+        reply=del_abnormal(stage:,armed: mode<2,crash: mode==3,os: mode==1,read: true,present: false,first: 0,stamp: 0)
+      op=del_begin(edit s: j.as_mut_slice(),done: op,failed: false,reply:)
+      if op>=8: break
+    if op!=8: return false
+  return embedded==(j[3]==0) and streak==j[8] and epoch==1+j[13] and last==j[9]
+
+@export_abi
+pub fn test_del_stamp_and_expiry() -> bool:
+  facets no_gc, fuel
+  var record_bytes: FixedArray[u8,17]=fixed_new()
+  record_bytes[0]=5
+  let t: u64=0xfedcba9876543210
+  if not del_stamp(post: false,first: 0,now: t,edit stamp: record_bytes.as_mut_slice().tail_mut(8)): return false
+  var time: FixedArray[u64,1]=fixed_new()
+  if del_marker(bytes: record_bytes.as_slice(),id: 4,edit now: time.as_mut_slice())!=0: return false
+  if del_marker(bytes: record_bytes.as_slice(),id: 5,edit now: time.as_mut_slice())!=2 or time[0]!=t: return false
+  if del_demote(active: true,different: true,reads: true,verified: false,embedded: false,quarantines: 0,epoch: 0)!=1: return false
+  return del_demote(active: true,different: false,reads: false,verified: false,embedded: false,quarantines: 0,epoch: 0)==0

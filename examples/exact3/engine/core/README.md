@@ -4,10 +4,99 @@ Experimental hostless engine port. [Coverage](coverage.csv) records actual
 behavior by file. [The plan](PLAN.md) assigns the work and specifies who
 can charge, publish and destroy each allocation. Shipping Exact3 remains
 the reference. This checkout uses the supplied Exact3 export at
-`fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` and the lane compiler pinned
-in [PORTING.md](../../PORTING.md). The brief counts newline-separated
+`fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` and the lane compiler recorded
+in [evidence.json](evidence.json). The brief counts newline-separated
 segments including the trailing empty segment, 39,628 across 94 files
 (39,534 newline characters).
+
+## Build and check
+
+Run `./check.sh build` from this directory for the native production
+join without a Rust tree. Set `LASER`, `LASER_LEAN_CHECK`,
+`CARGO_TARGET_DIR` and `LASER_CACHE_DIR` in the environment first.
+Set `RUST_TREE` to the unmodified Exact3 checkout for `./check.sh`.
+The gate snapshots the crate under the Cargo target, builds
+the original crate offline and locked, and generates vectors. It checks
+imports, runs each landed group's check in a scratch copy, builds the
+joined crate and runs replay, mutations, native and Wasm bindings,
+the adapter suites and stock Rust controls. It writes [evidence.json](evidence.json)
+after each phase. Any failing suite makes the overall command nonzero,
+including a failing stock control. See [research.md](research.md) for
+the observed failures. Run `./check.sh bench` separately to print one
+sticky-window workload, its paired samples and a heap probe.
+
+[GROUPS.tsv](GROUPS.tsv) assigns the 94 paths to 15 groups and gives
+the integration order. The lead owns the common definitions, group A
+and storage. Use the root and group coverage ledgers for actual claims.
+Native sources join `types.lsrk` once, followed by base snapshot 002
+and the production sources in the order recorded by the build. The
+shared file is frozen at commit `c4524635`. See [PLAN.md](PLAN.md) for
+the importable subset, group manifests and integration procedure.
+
+### Lead ownership and limits
+
+- The session supplies the slot allocator, meta arena, undo arena and
+  fresh turn/savepoint stamps. Use `core_slots_release` with `waiting`
+  true for quarantine and false for immediate reuse. The head and row
+  preimages belong to that turn. Rewind to the saved length on refusal,
+  discard the log on commit and advance acknowledgement independently.
+  Column payloads are u64 words or indices into typed pools. Directory
+  lookups return stable indices for the life of each page. K updates
+  rows through exclusive edits. Rust still provides generic typed
+  borrows, stable addresses and the connection to the full journal.
+- Debug counter sites edit a private copy and publish once with
+  `core_table_work_count`. A release site omits the work field and skips
+  the computation. A release read constructs zeros. The Rust adapter
+  marshals a callback through a temporary counter value.
+- `CoreActionNames` in the inventory denotes the evaluator's byte arena.
+  K validates UTF-8 before copying action and parameter bytes into it.
+  The evaluator keeps payload handles and the arena alive while the fault
+  can be read. Raw f64 bits preserve the sign of zero and permit explicit
+  NaN canonicalization. The text helper is the unchanged base file at
+  the revision in `vendor/base/SNAPSHOT`.
+- `CoreWindow2D` owns the current dense cell map and a staging arena.
+  Delta words are available until the next successful step. A standalone
+  K caller can use the same state and arena functions to copy a batch
+  or clone the live map. The binding converts copied pairs to the Rust
+  vectors. Near ID exhaustion the owner can retain a partial rectangle
+  as sorted coordinate and id pairs. A failed version increment leaves
+  the new visible ranges and realized cells. Native storage grows on
+  demand within u32 word counts. The Wasm runner supplies
+  bounded buffers to the same viewport algorithm. Native byte and slot
+  arenas require runtime support absent on this Wasm target.
+
+- Storage owns handles for word payloads, persistent sparse directories,
+  ordered maps, binary records, keyed indices and byte-table rows.
+  See [storage/NOTES.md](storage/NOTES.md) for the loan and release rules.
+  These owners have separate differential checks. The integrated adapter
+  still uses Rust's generic storage. The table aligns byte offsets.
+  Rust provides physical alignment and a borrow of the actual row.
+
+### Evidence boundaries
+
+The harness harvests both window tests directly, including every explicit
+cell lookup and refused range, and retains their earlier K translations.
+A private oracle additionally compiles the original window module in a
+test scope, seeding exhausted counters for 72 steps across eight traces.
+Only the relevant column and lifetime subsequences from slot_identity
+are exercised. That multi-topic test file stays with the session group.
+No crate-wide test harvesting or integrated slot replacement is claimed.
+A `replayed` row requires every input in the file.
+
+The adapter builds a separate no_std binding library. On a scratch copy,
+it retains the original public declarations and replaces window, table
+work, VM action, BinaryCodec and RecordView implementations. It compares
+the test and dependent trees before running Cargo. Binary records use
+the K codec. KeyedIndex and ByteTable still use Rust in the adapter,
+so the codec.rs row keeps its file-wide differential rung. The required suites are exact-core and exact-sdui-host. The
+runner also checks five additional dependents and compares failing
+cases to stock Rust. LLVM profile counts from generated C distinguish
+calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
+bindings, profiles, native objects and replay bytes live in scratch.
+`oracle/` and `check.sh` contain 1,817 lines of harness and measurement
+code outside `oracle/adapter/`, which has 681 lines of adapter scaffolding.
+The storage check and its oracle contribute another 1,305 lines.
+These counts exclude generated code. All scaffolding is excluded from ported source.
 
 ## Interface contract
 

@@ -1,1 +1,27 @@
-stage==2: return 1	stage==1: return 1
+stage==2: return 1	stage==1: return 1	actor_strict_1_2
+stage==4 and event==8	stage==3 and event==8	actor_strict_1_5
+if p!=0: return 14	if p!=0: return 13	actor_trace_0
+q[15]==2:	q[15]==3:	actor_trace_0
+m[p+10]-=bytes	m[p+10]-=0	actor_trace_1
+if q[11]!=2	if q[11]!=1	actor_trace_1
+seq<=m[p+8]	seq<m[p+8]	actor_trace_4
+if m[p+6]!=0 or m[p+5]>=3	if m[p+5]>=3	actor_trace_1
+m[p+2]==q[9]: return 34	m[p+2]!=q[9]: return 34	actor_trace_1
+if not retiring and fence:	if retiring and fence:	actor_trace_3
+m[5]=0	m[5]=2	actor_trace_3
+q[16]=1	q[16]=2	actor_trace_1
+request[x+4+j]!=reply	request[x+4+j]==reply	actor_predicates
+if as_u64(key.len)>q[5]	if as_u64(key.len)>q[6]	actor_trace_4
+m[h+1]=q[1]	m[h+1]=q[1]+1	actor_trace_1
+) == reply.	) != reply.	actor_predicates
+q[16]=q[8]	q[16]=q[1]	actor_trace_5
+dst[2]=limit	dst[2]=value	actor_errors
+preconnect requires AcceptedIntent	preconnect needs AcceptedIntent	actor_errors
+if op==4 and q[19]!=q[1]	if op==4 and q[19]==q[1]	actor_trace_5
+if m[h+1]==q[8] or m[h+2]==q[9]	if m[h+1]==q[8] and m[h+2]==q[9]	actor_trace_6
+if m[p+13]!=0: return 33	if m[p+13]!=0: return 34	actor_trace_6
+if not actor_equal(a: account	if actor_equal(a: account	actor_trace_5
+if q[11]!=q[3]: return 16	if q[11]!=q[3]: return 17	actor_trace_5
+bytes>m[p+10]	bytes>=m[p+10]	actor_trace_5
+if fields[i]!=0:	if fields[i]==0:	actor_ordered_predicates
+if n!=reply.read_u32_le(y)	if n==reply.read_u32_le(y)	actor_ordered_predicates

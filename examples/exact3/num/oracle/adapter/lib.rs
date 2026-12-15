@@ -19,16 +19,22 @@ pub mod date {
     }
 }
 
-fn string(mut write: impl FnMut(&mut [u8]) -> Result<k::NumWrite, k::LaserError>) -> String {
+fn string(write: impl FnMut(&mut [u8]) -> Result<k::NumWrite, k::LaserError>) -> String {
+    try_string(write).unwrap()
+}
+
+fn try_string(
+    mut write: impl FnMut(&mut [u8]) -> Result<k::NumWrite, k::LaserError>,
+) -> Result<String, fmt::Error> {
     let mut buf = vec![0; 64];
     let mut w = write(&mut buf).unwrap();
     if w.status == 1 {
-        buf.resize(u32::try_from(w.needed).unwrap() as usize, 0);
+        buf.resize(u32::try_from(w.needed).map_err(|_| fmt::Error)? as usize, 0);
         w = write(&mut buf).unwrap();
     }
     assert_eq!(w.status, 0);
     buf.truncate(w.end as usize);
-    String::from_utf8(buf).unwrap()
+    String::from_utf8(buf).map_err(|_| fmt::Error)
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -41,12 +47,13 @@ impl fmt::Display for ParseFloatError {
             Some(fmt::Alignment::Center) => 2,
             _ => 0,
         };
-        let width = f.width().unwrap_or(0) as u32;
-        let precision = f.precision().unwrap_or(u32::MAX as usize) as u32;
+        let width = u32::try_from(f.width().unwrap_or(0)).map_err(|_| fmt::Error)?;
+        let precision =
+            u32::try_from(f.precision().unwrap_or(u32::MAX as usize)).map_err(|_| fmt::Error)?;
         let fill = f.fill() as u32;
-        f.write_str(&string(|buf| {
+        f.write_str(&try_string(|buf| {
             k::num_error(buf, self.0, 0, width, precision, align, fill)
-        }))
+        })?)
     }
 }
 impl fmt::Debug for ParseFloatError {
@@ -127,7 +134,9 @@ pub struct Fixed(pub f64, pub usize);
 impl fmt::Display for Fixed {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let frac = u32::try_from(self.1).map_err(|_| fmt::Error)?;
-        f.write_str(&string(|buf| k::num_format(buf, self.0.to_bits(), 3, frac)))
+        f.write_str(&try_string(|buf| {
+            k::num_format(buf, self.0.to_bits(), 3, frac)
+        })?)
     }
 }
 impl fmt::Debug for Fixed {
@@ -140,23 +149,12 @@ impl fmt::Debug for Fixed {
     }
 }
 
-// Descriptors for built-ins retain the original numerical payloads.
-// An external Piece implementation supplies its own UTF-8 bytes.
 pub trait Piece {
     fn push_to(&self, out: &mut String);
-    #[doc(hidden)]
-    fn descriptor(&self, blob: &mut String) -> [u64; 2] {
-        let at = blob.len();
-        self.push_to(blob);
-        [0, ((at as u64) << 32) | ((blob.len() - at) as u64)]
-    }
 }
 impl<T: Piece + ?Sized> Piece for &T {
     fn push_to(&self, out: &mut String) {
         (**self).push_to(out)
-    }
-    fn descriptor(&self, blob: &mut String) -> [u64; 2] {
-        (**self).descriptor(blob)
     }
 }
 impl Piece for str {
@@ -180,9 +178,6 @@ impl Piece for std::rc::Rc<str> {
 macro_rules! scalar {
     ($tag:expr,$ty:ty,$convert:expr) => {
         impl Piece for $ty {
-            fn descriptor(&self, _: &mut String) -> [u64; 2] {
-                [$tag, ($convert)(*self)]
-            }
             fn push_to(&self, out: &mut String) {
                 out.push_str(&string(|buf| {
                     k::num_piece(buf, 0, $tag, ($convert)(*self), &[])
@@ -202,16 +197,26 @@ scalar!(5, Shortest, |x: Shortest| x.0.to_bits());
 scalar!(6, Shortest32, |x: Shortest32| x.0.to_bits() as u64);
 
 pub fn fill(template: &str, args: &[&dyn Piece]) -> String {
-    let mut blob = String::new();
-    let words: Vec<_> = args.iter().flat_map(|p| p.descriptor(&mut blob)).collect();
-    string(|buf| k::num_fill(buf, template.as_bytes(), &words, blob.as_bytes()))
+    let mut out = String::new();
+    fill_into(&mut out, template, args);
+    out
 }
 pub fn fill_into(out: &mut String, template: &str, args: &[&dyn Piece]) {
-    let mut blob = String::new();
-    let words: Vec<_> = args.iter().flat_map(|p| p.descriptor(&mut blob)).collect();
-    out.push_str(&string(|buf| {
-        k::num_fill_into(buf, 0, template.as_bytes(), &words, blob.as_bytes())
-    }));
+    let mut buf = vec![0; template.len()];
+    let mut start = 0;
+    let mut pending = args.iter();
+    loop {
+        let part = k::num_segment(&mut buf, template.as_bytes(), start).unwrap();
+        assert_eq!(part.status, 0);
+        out.push_str(std::str::from_utf8(&buf[..part.pos as usize]).unwrap());
+        if !part.hole {
+            return;
+        }
+        if let Some(piece) = pending.next() {
+            piece.push_to(out);
+        }
+        start = part.next;
+    }
 }
 #[macro_export]
 macro_rules! text {

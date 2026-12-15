@@ -1,0 +1,10 @@
+// The first word holds the occupied length. The caller supplies the
+// capacity. Only the slab operations interpret any of the remaining words.
+fn gs_slab_push(edit slots: Slice[u64]) -> bool:
+	facets no_gc
+	if slots.len==0: return false
+	let n=slots[0]
+	if n>=as_u64(slots.len-1): return false
+	slots[as_u32(n)+1]=1
+	slots[0]=n+1
+	return true

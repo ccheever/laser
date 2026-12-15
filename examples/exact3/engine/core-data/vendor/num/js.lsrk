@@ -1,0 +1,11 @@
+// Mode 5 chooses the even digit directly in num_shortest. The decimal
+// point selects the ECMAScript layout before any digits are published.
+@export_abi
+fn num_push_js(edit dst: Slice[u8], at: u32, bits: u64) -> NumWrite:
+	if not num_prefix(edit dst:, at:): return num_reject(cap: dst.len, at:)
+	let pos=num_float(edit dst:, pos: as_u64(at), bits:, mode: 5, frac: 0)
+	return num_finish(cap: dst.len, at:, pos:)
+
+@export_abi
+fn num_js(edit dst: Slice[u8], bits: u64) -> NumWrite:
+	return num_push_js(edit dst:, at: 0, bits:)

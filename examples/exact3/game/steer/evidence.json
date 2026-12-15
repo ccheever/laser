@@ -1,0 +1,427 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "commands": [
+    {
+      "command": "$LASER build $S/expand.lsrk --lean --release --target=wasm32 -o $S/expand.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/expand.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $S/port.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $S/port.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/port.lsrk --release --lean --target=native64 --emit-abi $S/abi",
+      "exit": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c $S/abi/port.c -o $S/port.o",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release -p exact-game-steer -p exact-game-core -p exact-game-math -p exact-game-data -p exact-game-spatial",
+      "exit": 0
+    },
+    {
+      "command": "python3 oracle/harvest.py",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $PWD/oracle/vectors.rs -L dependency=$CARGO_TARGET_DIR/release/deps -o $S/vectors -L dependency=$CARGO_TARGET_DIR/release/build/libm/ab0e9ab7e86efd08/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/1cd494e18e871a5c/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/77982e4f52efaa00/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/2b60b84eead63e0e/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-foresight/0d2eeadabc866721/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/c887f48275524516/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/7d33beea306d388f/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-steer/328d4e9623ee5804/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out --extern exact_game_steer=$CARGO_TARGET_DIR/release/libexact_game_steer.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/libexact_game_data.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/libexact_game_spatial.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$S/vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --release --lean --target=wasm32 -o $S/suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "python3 oracle/adapter/run.py",
+      "exit": 0
+    }
+  ],
+  "checked_names": 362,
+  "source_sha256": "afe7790e2b049d64d39b6333a9b1d7e84c27f1a0e914f30eb3279819ee9e5b5b",
+  "native64": {
+    "lean_approved_sites": 1136,
+    "lean_total_sites": 1465,
+    "residual": 329
+  },
+  "wasm32": {
+    "lean_approved_sites": 1136,
+    "lean_total_sites": 1465,
+    "residual": 329
+  },
+  "vectors": 207,
+  "three_arm_passed": 211,
+  "wasm_passed": 207,
+  "mutations": [
+    [
+      "hz==0",
+      "hz==1",
+      8
+    ],
+    [
+      "st_one/f64_to_f32",
+      "f64_to_f32(0.5)/f64_to_f32",
+      77
+    ],
+    [
+      "if hz==0: return 3",
+      "if hz==0: return 2",
+      1
+    ],
+    [
+      "dist/f32_to_f64(slow)",
+      "0.0",
+      3
+    ],
+    [
+      "angle=st_limit(l)",
+      "angle=ST_ZERO",
+      35
+    ],
+    [
+      "st_roll(r0)*angle",
+      "ST_ZERO*angle",
+      6
+    ],
+    [
+      "if dist<=r:",
+      "if dist<0.0:",
+      6
+    ],
+    [
+      "if d<r:",
+      "if d<0.0:",
+      2
+    ],
+    [
+      "f32_to_f64(ali)/hl",
+      "0.0",
+      3
+    ],
+    [
+      "f32_to_f64(coh)/cl",
+      "0.0",
+      3
+    ],
+    [
+      "st_len(d)>f32_to_f64(f32_from_bits(r))",
+      "st_len(d)>=f32_to_f64(f32_from_bits(r))",
+      4
+    ],
+    [
+      "sum.x/den",
+      "sum.x",
+      4
+    ],
+    [
+      "if asks: buf[8]=1",
+      "if asks: buf[8]=0",
+      6
+    ],
+    [
+      "return 342",
+      "return 0",
+      5
+    ],
+    [
+      "return 341",
+      "return 0",
+      4
+    ],
+    [
+      "diff>tolerance",
+      "diff>1.0",
+      1
+    ],
+    [
+      "if index>=n",
+      "if index>n",
+      1
+    ],
+    [
+      "if keys[i]==me or",
+      "if keys[i]!=me or",
+      1
+    ],
+    [
+      "if keep_order: keys[i]=as_u64(i)",
+      "if not keep_order: keys[i]=as_u64(i)",
+      1
+    ],
+    [
+      "pos: p,tag:,bits:,data: b\"\"",
+      "pos: p,tag:,bits: 0,data: b\"\"",
+      5
+    ],
+    [
+      "if r<= -st_pi",
+      "if r< -st_pi",
+      2
+    ],
+    [
+      "st_one-z*z",
+      "st_one+z*z",
+      3
+    ],
+    [
+      "slot==0 and arity==",
+      "slot==99 and arity==",
+      1
+    ],
+    [
+      "if kind!=1: return 2",
+      "if kind==1: return 2",
+      3
+    ],
+    [
+      "if kind==0: return 1",
+      "if kind==0: return 0",
+      1
+    ],
+    [
+      "return 343",
+      "return 344",
+      2
+    ],
+    [
+      "if completed<2",
+      "if completed<1",
+      1
+    ],
+    [
+      "index: cur+1",
+      "index: cur",
+      1
+    ],
+    [
+      "if n==0: return 352",
+      "if n==0: return 0",
+      1
+    ],
+    [
+      "word: previous,rounds: 1",
+      "word: previous,rounds: 2",
+      3
+    ],
+    [
+      "ticks: 600",
+      "ticks: 599",
+      3
+    ],
+    [
+      "dst[i+2]=87+%d",
+      "dst[i+2]=86+d",
+      2
+    ],
+    [
+      "fault==2: effective=0",
+      "fault==2: effective=plane",
+      34
+    ],
+    [
+      "or fault==22: plan.lists",
+      "or fault==23: plan.lists",
+      1
+    ],
+    [
+      "stored==required",
+      "stored!=required",
+      1
+    ]
+  ],
+  "integration": {
+    "exact-game-steer": {
+      "command": "cargo test --offline --locked -p exact-game-steer",
+      "passed": 65,
+      "ignored": 2
+    },
+    "exact-game-lantern-field": {
+      "command": "cargo test --offline --locked -p exact-game-lantern-field",
+      "passed": 25,
+      "ignored": 2
+    },
+    "school_measurements": {
+      "command": "cargo test --offline --locked -p exact-game-steer --test steer -- --ignored --test-threads=1",
+      "passed": 2,
+      "ignored": 0
+    },
+    "native_digest": {
+      "command": "cargo run --offline --locked -p exact-game-steer --example steer_digest",
+      "passed": 1,
+      "ignored": 0
+    },
+    "wasm_digest": {
+      "command": "cargo build --offline --locked --release --target wasm32-unknown-unknown -p exact-game-steer --example steer_digest_wasm && node oracle/digest.mjs",
+      "passed": 1,
+      "digest": "0x266073a91a09ee08"
+    },
+    "delivery": {
+      "command": "RUSTFLAGS=\"-Ldependency=$S --extern port_ffi=$S/libport_ffi.rlib --cfg exact_steer_delivery_refusals\" cargo test --offline --locked -p exact-game-steer --test delivery_refusals",
+      "passed": 4,
+      "ignored": 0
+    }
+  }
+}

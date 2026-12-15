@@ -1,0 +1,33 @@
+@export_abi
+pub fn la_lengths_probe(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if src[0]==3:
+		let f=f64_to_bits(la_lengths_core_fraction(la_lengths_percent(src:, i: 1)))
+		dst[0]=as_u32(f)
+		dst[1]=as_u32(f>>32)
+		return 2
+	if src[0]==17: return la_lengths_append(src:, edit dst:)
+	if src[0]==27: return la_lengths_root_probe(src:, edit dst:)
+	if src[0]>=30: return la_lengths_text(src:, edit dst:)
+	if src[0]>=20: return la_lengths_geometry(src:, edit dst:)
+	if src[0]>=10: return la_lengths_calc_probe(src:, edit dst:)
+	if src[0]==2: return la_lengths_arithmetic(src:, edit dst:)
+	if src[0]==1:
+		var s: FixedArray[u8, 256]=fixed_new()
+		for i in 1..<src.len:
+			s[i-1]=as_u8(src[i])
+		let parsed=la_authored_percentage_from_str(s.as_slice().take(src.len-1))
+		dst[0]=parsed.error
+		dst[1]=parsed.value.coeff_lo
+		dst[2]=parsed.value.coeff_hi
+		dst[3]=as_u32(parsed.value.exponent)
+		return 4
+	return 0
+
+@export_abi
+pub fn la_lengths_parse(bytes: Slice[u8], edit dst: Slice[u32]) -> u32:
+	let r=la_authored_percentage_from_str(bytes)
+	dst[0]=r.value.coeff_lo
+	dst[1]=r.value.coeff_hi
+	dst[2]=as_u32(r.value.exponent)
+	return r.error

@@ -1,0 +1,30 @@
+// Contract names are ASCII. Rejecting all other bytes also rejects
+// ill-formed UTF-8, including in a segment after a dot.
+fn forma_name_start(b: u8) -> bool:
+	return (b>=65 and b<=90) or (b>=97 and b<=122) or b==95
+
+fn forma_name_rest(b: u8) -> bool:
+	return forma_name_start(b) or (b>=48 and b<=57) or b==45
+
+@export_abi
+pub fn forma_is_ident(s: Slice[u8]) -> bool:
+	certify no_alloc
+	if s.len==0 or not forma_name_start(s[0]): return false
+	for i in 1..<s.len:
+		if not forma_name_rest(s[i]): return false
+	return true
+
+@export_abi
+pub fn forma_is_name(s: Slice[u8]) -> bool:
+	certify no_alloc
+	var initial=true
+	for i in 0..<s.len:
+		let b=s[i]
+		if initial:
+			if not forma_name_start(b): return false
+			initial=false
+		else if b==46:
+			initial=true
+		else if not forma_name_rest(b):
+			return false
+	return not initial

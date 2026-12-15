@@ -1,0 +1,146 @@
+"""Publish only a complete, passing lane run. Derive counts from fresh outputs."""
+import hashlib
+import json
+import os
+import platform
+import re
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+from batches import frames
+
+s = Path(os.environ['S'])
+arms = ['native-o3', 'native-asan-ubsan', 'pilot']
+
+
+def log(name):
+    return (s/name).read_text()
+
+
+def approved(name):
+    report = log(name)
+    good, total, left = map(int, re.search(
+        r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual', report).groups())
+    assert good + left == total and good
+    return dict(approved=good, residual=left,
+                no_alloc=report.count('certify no_alloc (compiler checks passed)'))
+
+
+def suite(name):
+    report = log(name)
+    assert 'test result: FAILED' not in report
+    return sum(map(int, re.findall(r'test result: ok. (\d+) passed; 0 failed; 0 ignored', report)))
+
+
+def passed(result):
+    assert result['ok'] and result['arms'] == arms and not result['failed']
+    return result['passed']
+
+
+counts = {}
+digest = hashlib.sha256()
+for path in sorted((s/'vectors').iterdir()):
+    digest.update(path.read_bytes())
+    counts[path.name] = [0, 0]
+    for frame in frames(path):
+        counts[path.name][frame[0]] += 1
+actual = {line.split()[1].replace('::', '_') for line in log('replog').splitlines()
+          if line.startswith('test ') and line.endswith(' ... ok')}
+host = {'seeded_counting_allocator_detects_an_allocation',
+        'form_runtime_manifest_has_no_dependencies', 'form_seeded_manifest_guard_checks_target_dependencies'}
+assert actual - host == set(counts) and len(actual) == 34
+assert {p.name for p in (s/'cases').iterdir()} == set(counts)
+decodes, evaluations = map(sum, zip(*counts.values()))
+batches = {}
+for line in log('full.log').splitlines():
+    if line.strip():
+        index, length, result = line.split(maxsplit=2)
+        assert int(index) not in batches
+        batches[int(index)] = (int(length), passed(json.loads(result)))
+assert sorted(batches) == list(range(115))
+chunks = sum(passed_tests - 6 for _, passed_tests in batches.values())
+assert chunks == 28138
+assert sum(n for n, _ in batches.values()) == decodes + evaluations == 980504
+focused = passed(json.loads(log('all.json')))
+schema = passed(json.loads(log('schema.json')))
+wasm = json.loads(log('wasm.json'))
+assert focused == wasm['passed'] == 42 and schema == 18
+good, total = map(int, re.search(r'LEAN (\d+)/(\d+)', log('wasm.log')).groups())
+wasm.update(approved=good, residual=total-good)
+mutants = {}
+full = {}
+for row in log('mutation.log').splitlines():
+    name, failed, *families = row.split()
+    assert name not in mutants
+    mutants[name] = int(failed)
+    if families:
+        full[name] = families
+assert set(mutants) == {row.split()[0] for row in Path('oracle/mutations.tsv').read_text().splitlines()}
+assert all(n > 0 or name in full for name,n in mutants.items())
+assert set(full) >= {'a09_group','a11_text'}
+assert len([name for name in mutants if re.match(r'a\d\d_', name)]) == 20
+assert json.loads(log('schema_mutation.json'))['failed']
+assert json.loads(log('capacity_mutation.json'))['failed'] == 9
+assert 'op_finish failed certify no_alloc' in log('alloc.log')
+assert log('hex.log').strip() == 'hex: 256 encodes + 1024 decodes'
+assert suite('cargo.log') == suite('own.log') == 33 and suite('replog') == 34
+assert suite('dependent.log') == 19
+negative = json.loads(log('negative.json'))
+assert set(negative) == {'probe_id','op_probe','op_diff','op_checked'}
+for name,test in negative.items():
+    assert f'test {test} ... FAILED' in log(f'{name}_negative.log')
+for mode in ('reference','adapter'):
+    assert suite(f'edges-{mode}.log') == 2
+    assert log(f'boundary-{mode}.log').strip() == '16 boundary cases passed'
+    assert len(log(f'wide-{mode}.log').splitlines()) == 6
+assert log('wide-reference.log') == log('wide-adapter.log')
+report = {
+    'crate': 'exact-operation',
+    'compiler_pin': os.environ['K_PIN'],
+    'exact3_pin': os.environ['EXACT3_PIN'],
+    'host': dict(system=platform.platform(), machine=platform.machine()),
+    'command': './check.sh',
+    'rungs': {
+        '1': {
+            'commands': ['bash join.sh', 'laser build $S/{table,op,operation}.lsrk --release --lean --target=native64 --emit-abi <output> (each)'],
+            'table': approved('table.log'), 'op': approved('build'),
+            'operation_with_bridge': approved('integrate.log'),
+        },
+        '2': {
+            'commands': [
+                'cargo test --offline --locked --release -p exact-operation',
+                'compare oracle/hex.rs', 'bash oracle/replay.sh',
+                'laser test $S/all.lsrk --target=native64 --json',
+                'python3 oracle/batches.py (laser test $S/batchN.lsrk --json)',
+                'python3 oracle/mutate.py', 'python3 oracle/table.py',
+                'laser build $S/all.lsrk --target=wasm32 --release --lean -o $S/all.wasm',
+                'node oracle/wasm.js $S/all.wasm',
+            ],
+            'reference_tests': suite('cargo.log'), 'instrumented_tests': suite('replog'),
+            'host_only': sorted(host), 'native_hex_comparisons': 1280, 'arms': arms,
+            'schema_tests': schema, 'rust_table_constants': 32,
+            'focused_tests': focused, 'wasm32_focused': wasm,
+            'batches': len(batches), 'chunk_tests': chunks, 'frames': decodes+evaluations,
+            'corpus_sha256': digest.hexdigest(), 'decode_and_execution_counts': counts,
+            'decode': decodes, 'execution': evaluations,
+            'full_native_mutant_failures': dict(sorted(full.items())),
+            'audit_edits': 20, 'rejected_mutants': len(mutants)+3, 'failed_tests_by_source_edit': dict(sorted(mutants.items())),
+            'other_mutants': ['retired tag collision', 'unchecked capacities', 'allocation in certified decoder'],
+        },
+        '3': {
+            'commands': [
+                'bash oracle/adapter/run.sh', 'bash oracle/adapter/extra.sh',
+                'python3 oracle/adapter/negative.py',
+                'cargo test --target-dir $S/integrated-target --release --offline --locked -p exact-operation -- --test-threads=1',
+                'cargo test --target-dir $S/integrated-target --offline --locked -p exact-agent-mcp -- --test-threads=1',
+            ],
+            'negative_controls': negative,
+            'large_input_comparisons': 6, 'raw_boundary_checks': 16,
+            'adapter_edge_tests': suite('edges-adapter.log'),
+            'exact-operation': suite('own.log'), 'exact-agent-mcp': suite('dependent.log'),
+        },
+    },
+}
+Path('evidence.json').write_text(json.dumps(report, indent=2) + '\n')
+print(f'{decodes} decodes, {evaluations} executions, {len(mutants)+3} mutants rejected, {len(negative)} integration controls rejected')

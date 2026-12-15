@@ -1,0 +1,300 @@
+{
+  "crate": "exact-operation",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": {
+    "system": "macOS-27.2.1-arm64-arm-64bit",
+    "machine": "arm64"
+  },
+  "command": "./check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "bash join.sh",
+        "laser build $S/{table,op,operation}.lsrk --release --lean --target=native64 --emit-abi <output> (each)"
+      ],
+      "table": {
+        "approved": 233,
+        "residual": 106,
+        "no_alloc": 2
+      },
+      "op": {
+        "approved": 692,
+        "residual": 705,
+        "no_alloc": 19
+      },
+      "operation_with_bridge": {
+        "approved": 723,
+        "residual": 750,
+        "no_alloc": 24
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo test --offline --locked --release -p exact-operation",
+        "compare oracle/hex.rs",
+        "bash oracle/replay.sh",
+        "laser test $S/all.lsrk --target=native64 --json",
+        "python3 oracle/batches.py (laser test $S/batchN.lsrk --json)",
+        "python3 oracle/mutate.py",
+        "python3 oracle/table.py",
+        "laser build $S/all.lsrk --target=wasm32 --release --lean -o $S/all.wasm",
+        "node oracle/wasm.js $S/all.wasm"
+      ],
+      "reference_tests": 33,
+      "instrumented_tests": 34,
+      "host_only": [
+        "form_runtime_manifest_has_no_dependencies",
+        "form_seeded_manifest_guard_checks_target_dependencies",
+        "seeded_counting_allocator_detects_an_allocation"
+      ],
+      "native_hex_comparisons": 1280,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "schema_tests": 18,
+      "rust_table_constants": 32,
+      "focused_tests": 42,
+      "wasm32_focused": {
+        "passed": 42,
+        "bytes": 312821,
+        "approved": 1200,
+        "residual": 752
+      },
+      "batches": 115,
+      "chunk_tests": 28138,
+      "frames": 980504,
+      "corpus_sha256": "7317ca7113f95cd30715611a8f86e12359bf297a9ed5ed71dcc964cb20c75fc5",
+      "decode_and_execution_counts": {
+        "agent_seeded_affordance_probe_separates_ready_and_refused": [
+          3,
+          0
+        ],
+        "agent_seeded_delegation_policy_refuses_unauthorized_writes": [
+          3,
+          10
+        ],
+        "agent_seeded_footprint_classifies_reads_writes_and_digest": [
+          4,
+          0
+        ],
+        "agent_seeded_nonce_receipt_fails_closed_with_zero_alloc": [
+          1,
+          7
+        ],
+        "agent_seeded_receipt_detects_toctou_drift_without_allocating": [
+          2,
+          6
+        ],
+        "audit_instruction_boundary": [
+          2,
+          0
+        ],
+        "audit_observed_slots_and_collections": [
+          4,
+          4
+        ],
+        "extra_boundaries": [
+          1351,
+          0
+        ],
+        "form_seeded_excess_key_terms_report_count_and_bound": [
+          1,
+          0
+        ],
+        "form_seeded_header_instruction_limit_has_no_index": [
+          1,
+          0
+        ],
+        "form_seeded_key_and_field_cannot_follow_a_set": [
+          2,
+          0
+        ],
+        "form_seeded_key_arity_and_set_fields_are_well_formed": [
+          3,
+          0
+        ],
+        "form_seeded_key_slots_are_bound_once_in_order": [
+          3,
+          0
+        ],
+        "form_seeded_noncanonical_encoding_is_refused": [
+          4,
+          0
+        ],
+        "form_seeded_operands_respect_type_and_stack_order": [
+          29,
+          0
+        ],
+        "form_seeded_other_digest_is_refused": [
+          2,
+          0
+        ],
+        "form_seeded_param_and_codes_respect_header": [
+          3,
+          0
+        ],
+        "form_seeded_set_fields_must_ascend": [
+          1,
+          0
+        ],
+        "form_seeded_slots_must_be_bound_and_sets_match_collection": [
+          3,
+          0
+        ],
+        "form_seeded_stack_must_end_at_each_statement": [
+          4,
+          0
+        ],
+        "form_seeded_table_limits_report_the_found_count_and_bound": [
+          9,
+          0
+        ],
+        "generated_seeded_generated_bytes_round_trip_and_decode_safely_without_allocating": [
+          590523,
+          280354
+        ],
+        "model_seeded_checked_refuses_the_same_packets": [
+          1,
+          0
+        ],
+        "model_seeded_each_key_error_clears_the_evaluation_and_allows_reuse": [
+          1,
+          17
+        ],
+        "model_seeded_generated_trees_agree_with_the_map_evaluator": [
+          20000,
+          86041
+        ],
+        "model_seeded_set_sources_run_before_destination_fields": [
+          1,
+          1
+        ],
+        "model_seeded_stored_refusal_identifies_slot": [
+          1,
+          2
+        ],
+        "notes_seeded_arguments_are_checked_before_reads_and_reset_old_effects": [
+          1,
+          8
+        ],
+        "notes_seeded_notes_fields_are_encoded_once_at_every_alignment": [
+          6,
+          0
+        ],
+        "notes_seeded_notes_replace_matches_the_utf8_rule": [
+          1,
+          2048
+        ],
+        "signed_boundaries": [
+          18,
+          18
+        ]
+      },
+      "decode": 611988,
+      "execution": 368516,
+      "full_native_mutant_failures": {
+        "a09_group": [
+          "audit_observed_slots_and_collections",
+          "model_seeded_generated_trees_agree_with_the_map_evaluator"
+        ],
+        "a11_text": [
+          "audit_observed_slots_and_collections",
+          "generated_seeded_generated_bytes_round_trip_and_decode_safely_without_allocating"
+        ]
+      },
+      "audit_edits": 20,
+      "rejected_mutants": 64,
+      "failed_tests_by_source_edit": {
+        "a01_count": 1,
+        "a02_operand": 1,
+        "a03_field": 1,
+        "a04_order": 2,
+        "a05_e0": 1,
+        "a06_sha": 9,
+        "a07_rows": 1,
+        "a08_allow": 3,
+        "a09_group": 1,
+        "a10_hex": 1,
+        "a11_text": 1,
+        "a12_ceiling": 1,
+        "a13_effect": 1,
+        "a14_lookup": 2,
+        "a15_bool": 1,
+        "a16_stored": 1,
+        "a17_count": 1,
+        "a18_arity": 2,
+        "a19_bytes": 1,
+        "a20_drift": 3,
+        "approval": 3,
+        "before_value": 2,
+        "bytes": 1,
+        "capacity": 1,
+        "catalog": 3,
+        "ceiling": 1,
+        "checked": 19,
+        "checked_copy": 17,
+        "collection": 2,
+        "diff_request": 1,
+        "diff_value": 1,
+        "digest": 37,
+        "encoding": 1,
+        "fault": 1,
+        "field_budget": 1,
+        "field_error": 4,
+        "field_order": 1,
+        "field_request": 1,
+        "fields": 15,
+        "footprint": 1,
+        "hex": 2,
+        "key_error": 3,
+        "key_request": 1,
+        "literal": 9,
+        "magic": 37,
+        "nonce": 1,
+        "parameter_limit": 1,
+        "probe_limit": 1,
+        "proposal": 11,
+        "read_order": 1,
+        "receipt": 5,
+        "row_budget": 1,
+        "sha256": 7,
+        "signed": 1,
+        "slot_order": 27,
+        "stack": 1,
+        "type_error": 2,
+        "utf8": 3,
+        "values": 13,
+        "view": 1,
+        "work": 1
+      },
+      "other_mutants": [
+        "retired tag collision",
+        "unchecked capacities",
+        "allocation in certified decoder"
+      ]
+    },
+    "3": {
+      "commands": [
+        "bash oracle/adapter/run.sh",
+        "bash oracle/adapter/extra.sh",
+        "python3 oracle/adapter/negative.py",
+        "cargo test --target-dir $S/integrated-target --release --offline --locked -p exact-operation -- --test-threads=1",
+        "cargo test --target-dir $S/integrated-target --offline --locked -p exact-agent-mcp -- --test-threads=1"
+      ],
+      "negative_controls": {
+        "probe_id": "probe_id_and_prefix",
+        "op_probe": "agent::seeded_affordance_probe_separates_ready_and_refused",
+        "op_diff": "agent::seeded_receipt_detects_toctou_drift_without_allocating",
+        "op_checked": "generated::seeded_generated_bytes_round_trip_and_decode_safely_without_allocating"
+      },
+      "large_input_comparisons": 6,
+      "raw_boundary_checks": 16,
+      "adapter_edge_tests": 2,
+      "exact-operation": 33,
+      "exact-agent-mcp": 19
+    }
+  }
+}

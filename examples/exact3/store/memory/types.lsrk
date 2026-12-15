@@ -22,4 +22,3 @@ record SmHandle:
 record SmPart:
 	start: u32
 	end: u32
-

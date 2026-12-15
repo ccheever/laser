@@ -1,0 +1,91 @@
+const EA_COMPARE_SESSION: u32=1
+const EA_COMPARE_GENERATION: u32=2
+const EA_COMPARE_STAMP: u32=4
+const EA_COMPARE_OWNER: u32=8
+
+fn ea_epoch() -> EaReplyEpoch:
+	facets no_gc
+	return EaReplyEpoch(stamp: 0, generation: 0)
+
+fn ea_rotate(edit epoch: EaReplyEpoch) -> bool:
+	facets no_gc
+	epoch=ea_epoch()
+	return true
+
+// no_std mixer, with the per-process address salt supplied at initialization.
+// Serial zero is reserved as the unpublished exhaustion result.
+@export_abi
+pub fn ea_generation(previous, salt: u64) -> u64:
+	facets no_gc
+	var z=(previous+%0x9e3779b97f4a7c15)^salt
+	z=(z^(z>>30))*%0xbf58476d1ce4e5b9
+	z=(z^(z>>27))*%0x94d049bb133111eb
+	return ((z^(z>>31))&0xfffffffffffff)|0x10000000000000
+
+fn ea_construction(edit issuer: EaIssuer, edit epoch: EaReplyEpoch, session: u64) -> EaConstruction:
+	facets no_gc
+	if epoch.stamp==0 and issuer.serial!=0xffffffffffffffff:
+		let generation=ea_generation(previous: issuer.serial, salt: issuer.salt)
+		issuer.serial+=1
+		epoch=EaReplyEpoch(stamp: issuer.serial, generation:)
+	return EaConstruction(session:, generation: epoch.generation, stamp: epoch.stamp)
+
+fn ea_issue(c: EaConstruction, ticket, owner: u64, kind, recovery: u32) -> EaCapability:
+	facets no_gc
+	let info=EaCapabilityInfo(ticket:, session: c.session, generation: c.generation, owner:, kind:, recovery:)
+	return EaCapability(info:, stamp: c.stamp)
+
+fn ea_issue_for_owner(edit issuer: EaIssuer, edit epoch: EaReplyEpoch, session, ticket, owner: u64) -> EaCapability:
+	facets no_gc
+	let c=ea_construction(edit issuer:, edit epoch:, session:)
+	return ea_issue(c:, ticket:, owner:, kind: EA_ONE_SHOT, recovery: 0)
+
+fn ea_issue_durable(edit issuer: EaIssuer, edit epoch: EaReplyEpoch, session, ticket, owner: u64, recovery: u32) -> EaCapability:
+	facets no_gc
+	let c=ea_construction(edit issuer:, edit epoch:, session:)
+	return ea_issue(c:, ticket:, owner:, kind: EA_DURABLE, recovery:)
+
+fn ea_check_construction(epoch: EaReplyEpoch, session: u64, c: EaConstruction, mask: u32) -> u32:
+	facets no_gc
+	if (mask&EA_COMPARE_SESSION)!=0 and c.session!=session: return EA_WRONG_SESSION
+	if epoch.stamp==0: return EA_STALE_GENERATION
+	if (mask&EA_COMPARE_GENERATION)!=0 and c.generation!=epoch.generation: return EA_STALE_GENERATION
+	if (mask&EA_COMPARE_STAMP)!=0 and c.stamp!=epoch.stamp: return EA_STALE_GENERATION
+	return EA_ACCEPTED
+
+@export_abi
+pub fn ea_scene_generation(stamp: u64) -> u32:
+	facets no_gc
+	if stamp==0 or stamp>=4294967295: return 0
+	return as_u32(stamp)+1
+
+// Separate preflight from resolution so a sparse table also needs only one
+// query. The dense alternative below addresses a window starting at first.
+fn ea_preflight(epoch: EaReplyEpoch, session: u64, cap: EaCapability, durable: bool) -> u32:
+	facets no_gc
+	let i=cap.info
+	if durable and i.kind!=EA_DURABLE: return EA_COMMIT_REFUSED
+	let c=EaConstruction(session: i.session, generation: i.generation, stamp: cap.stamp)
+	return ea_check_construction(epoch:, session:, c:, mask: 7)
+
+fn ea_resolve(info: EaCapabilityInfo, owner: u64, status: u32) -> u32:
+	facets no_gc
+	if info.owner!=owner: return EA_OWNER_GONE
+	return status
+
+fn ea_admit(epoch: EaReplyEpoch, session: u64, cap: EaCapability, first: u64, owners: Slice[u64], statuses: Slice[u32], edit reads: u32) -> u32:
+	facets no_gc
+	let check=ea_preflight(epoch:, session:, cap:, durable: false)
+	if check!=EA_ACCEPTED: return check
+	let info=cap.info
+	reads+=1
+	if info.ticket<first: return EA_UNKNOWN_CAPABILITY
+	let delta=info.ticket-first
+	if delta>=as_u64(owners.len) or delta>=as_u64(statuses.len): return EA_UNKNOWN_CAPABILITY
+	let i=as_u32(delta)
+	return ea_resolve(info:, owner: owners.at(i), status: statuses.at(i))
+
+fn ea_admit_durable(epoch: EaReplyEpoch, session: u64, cap: EaCapability, first: u64, owners: Slice[u64], statuses: Slice[u32], edit reads: u32) -> u32:
+	facets no_gc
+	if cap.info.kind!=EA_DURABLE: return EA_COMMIT_REFUSED
+	return ea_admit(epoch:, session:, cap:, first:, owners:, statuses:, edit reads:)

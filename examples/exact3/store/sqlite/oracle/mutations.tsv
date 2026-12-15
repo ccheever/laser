@@ -1,2 +1,40 @@
 boundary	<=local	<local
-empty	value==0 or 	
+empty	value==0 or sq_record	sq_record
+header CRC	0x82f63b78	0x82f63b79
+selector CRC	0xedb88320	0xedb88321
+incarnation	name.len!=38	name.len!=37
+canonical log	n<=4294967295	n<4294967295
+slot count	s[5]<6	s[5]<5
+sibling	op==10 and status==1	op==10 and status==2
+selector end	if status==5: return 2	if status==0: return 2
+payload	usable-12	usable-16
+reserved metadata	reserve<0	reserve< -1
+WAL frame	as_u64(page)+24	as_u64(page)+25
+reserve count	count<=32	count<32
+reserve bytes	bytes<=65536	bytes<65536
+ordinary credit	wal<=limit	wal<limit
+pending work	log>done	log>=done
+disk accounting	total: partial, bytes: journal	total: partial, bytes: wal
+epoch exhaustion	recorded+%1	recorded+%2
+same epoch	requested<recorded	requested<=recorded
+epoch order	n=(n<<8)|as_u64(bytes[i])	n=(n<<7)|as_u64(bytes[i])
+strict stamp	stamp^1	stamp^0
+header version	index: 60	index: 59
+staged journal	sector-1	sector+1
+format	version!=2: return SA_FORMAT	version!=3: return SA_FORMAT
+retry	primary==9	primary==99
+unknown outcome	if status==SA_FULL: return SA_HOST	if status==SA_FULL: return SA_FULL
+key prefix	SA_RESERVED_PREFIX: Slice[u8]=b"\x00exact-store	SA_RESERVED_PREFIX: Slice[u8]=b"\x00exact-stork
+range order	r.lo!=1 or r.hi!=1	r.lo!=2 or r.hi!=1
+install reference	if action==8: return 9	if action==8: return 0
+retire old	if action==5: return 6	if action==5: return 0
+update body	if answer: return 7	if answer: return 8
+delete body	if action==2 and answer	if action==2 and not answer
+truncate	wal>limit: return 2	wal>limit: return 1
+maintenance idle	wal<=32	wal<0
+missing body	action==7) and not answer	action==77) and not answer
+invalid stamp	bytes[8]>1	bytes[8]>2
+limit	return 9223372036854775807	return 9223372036854775806
+saturation	if sum64<total	if sum64==total
+fixed fallback	if status==3:	if status==333:
+entry disappears	if s[0]==3 and s[1]==1	if action==3 and s[1]==1

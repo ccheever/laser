@@ -1,14 +1,65 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     "cargo run --offline --locked --release -p exact-store-sqlite --example vectors",
     "$LASER test tests.lsrk --json",
     "$LASER test tests.lsrk --json",
     "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
     "$LASER verify store.lsrk --lean --target=native64 --json",
-    "$LASER build store.lsrk --release --lean --target=native64 --emit-abi abi"
+    "$LASER build store.lsrk --release --lean --target=native64 --emit-abi abi",
+    "clang -std=c11 -O3 -ffp-contract=off -c abi/store.c -o store.o",
+    "ar rcs libstore.a store.o",
+    "cargo test --offline --locked --release -p exact-store-sqlite",
+    "cargo test --offline --locked -p exact-store-sqlite",
+    "cargo test --offline --locked --release -p exact-store-file-host --test conformance",
+    "cargo test --offline --locked --release -p exact-store-sqlite --lib -- --ignored",
+    "cargo test --offline --locked -p exact-store-sqlite --lib -- --ignored",
+    "cargo test --offline --locked --release -p exact-store-conformance",
+    "cargo test --offline --locked --release -p exact-store-file-host --lib store_kind_creation",
+    "cargo test --offline --locked --release -p exact-store-file-host --test conformance -- --ignored",
+    "cargo test --offline --locked --release -p exact-store-conformance --test sqlite -- --ignored --test-threads=1",
+    "cargo test --offline --locked --release -p exact-store-conformance --test lane_sqlite",
+    "cargo test --offline --locked --release -p exact-store-sqlite --test schema_cost -- --ignored --test-threads=1"
   ],
   "rung2": {
     "arms": [
@@ -16,16 +67,100 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 48,
+    "passed": 230,
     "mutations": [
       "boundary",
-      "empty"
+      "empty",
+      "header CRC",
+      "selector CRC",
+      "incarnation",
+      "canonical log",
+      "slot count",
+      "sibling",
+      "selector end",
+      "payload",
+      "reserved metadata",
+      "WAL frame",
+      "reserve count",
+      "reserve bytes",
+      "ordinary credit",
+      "pending work",
+      "disk accounting",
+      "epoch exhaustion",
+      "same epoch",
+      "epoch order",
+      "strict stamp",
+      "header version",
+      "staged journal",
+      "format",
+      "retry",
+      "unknown outcome",
+      "key prefix",
+      "range order",
+      "install reference",
+      "retire old",
+      "update body",
+      "delete body",
+      "truncate",
+      "maintenance idle",
+      "missing body",
+      "invalid stamp",
+      "limit",
+      "saturation",
+      "fixed fallback",
+      "entry disappears"
     ]
   },
   "rung1": {
     "native64": {
-      "approved": 4,
-      "residual": 8
+      "approved": 155,
+      "residual": 111
+    }
+  },
+  "rung3": {
+    "own": {
+      "passed": 56,
+      "ignored": 7
+    },
+    "debug": {
+      "passed": 62,
+      "ignored": 8
+    },
+    "dependent": {
+      "passed": 12,
+      "ignored": 1
+    },
+    "release_hourly": {
+      "passed": 1,
+      "ignored": 0
+    },
+    "debug_hourly": {
+      "passed": 2,
+      "ignored": 0
+    },
+    "driver": {
+      "passed": 29,
+      "ignored": 3
+    },
+    "cuts": {
+      "passed": 2,
+      "ignored": 0
+    },
+    "race": {
+      "passed": 1,
+      "ignored": 0
+    },
+    "driver_hourly": {
+      "passed": 3,
+      "ignored": 0
+    },
+    "schedules": {
+      "passed": 5,
+      "ignored": 0
+    },
+    "schema_cost": {
+      "passed": 6,
+      "ignored": 0
     }
   }
 }

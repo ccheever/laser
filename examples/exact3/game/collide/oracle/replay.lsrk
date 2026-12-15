@@ -1,0 +1,227 @@
+fn co_cell_case(x,y: u32, bits,xy: u64) -> bool:
+	facets no_gc
+	let p=co_part_cell(x:,y:)
+	return co_part_bits(p)==bits and co_part_as_cell(p)==xy
+
+fn co_shape(i,x: u32,edit row: MutSlice[u64]) -> bool:
+	var a: FixedArray[u32,17]=fixed_new()
+	a[0]=i
+	a[1]=0x3f000000
+	if i==1: a[2]=0x3f800000
+	if i==2:
+		for k in 1..<4: a[k]=0x3f800000
+	a[7]=x
+	for k in 13..<17: a[k]=0x3f800000
+	return co_place(a: a.as_slice(),seeds: 0,edit dst: row)==0
+
+fn co_case(i,j,x,m,steps: u32,want: Slice[u8]) -> bool:
+	var a: FixedArray[u64,17]=fixed_new()
+	var b: FixedArray[u64,17]=fixed_new()
+	var v: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u64,8]=fixed_new()
+	if not co_shape(i:,x:,edit row: a.as_mut_slice()): return false
+	if not co_shape(i: j,x: 0,edit row: b.as_mut_slice()): return false
+	v[0]=f64_to_bits(f32_to_f64(f32_from_bits(m)))
+	let o=co_pair(a: a.as_slice(),b: b.as_slice(),m: v.as_slice(),seeds: 0,steps:,op: 0,edit dst: dst.as_mut_slice())
+	if o!=as_u32(want[0]): return false
+	let status=co_pair(a: a.as_slice(),b: b.as_slice(),m: v.as_slice(),seeds: 0,steps:,op: 1,edit dst: dst.as_mut_slice())
+	if status==0: return want[1]==0
+	if want[1]!=1 or (status==2)!=(want[2]==1): return false
+	for k in 0..<8:
+		var bits=f32_to_bits(f64_to_f32(f64_from_bits(dst[k])))
+		if k<2: bits=co_outward(bits: dst[k],up: false)
+		if bits!=want.read_u32_le(3+4*k): return false
+	return (status==1)==(want[35]==1)
+
+fn co_contact_case(rows,want: Slice[u8]) -> bool:
+	var a: FixedArray[u64,15]=fixed_new()
+	for i in 0..<15: a[i]=as_u64(rows[i])
+	if co_contacts(edit rows: a.as_mut_slice(),sort: true,by_phase: false)!=0: return false
+	for i in 0..<15:
+		if a[i]!=as_u64(want[i]): return false
+	return co_contacts(edit rows: a.as_mut_slice(),sort: false,by_phase: false)==0
+
+fn co_repeat_case() -> bool:
+	var a: FixedArray[u64,6]=fixed_new()
+	a[1]=1
+	a[4]=1
+	return co_contacts(edit rows: a.as_mut_slice(),sort: true,by_phase: false)==2
+
+fn co_revision_case(step,mask: u32,extent: bool) -> bool:
+	var prior: u32=0xffffffff
+	var have=false
+	for i in 0..<step+1:
+		let plan=co_refresh(known: i!=0,same: false,seeds: 0)
+		if plan==0: return false
+		var on: u32=0
+		if i!=0: on=3
+		let action=co_derive(collider: i!=3,pose: true,marked: have,previous: have,matrix: false,seeds: 0)
+		if (action&2)!=0:
+			prior=0xffffffff
+			have=false
+		if (action&4)!=0:
+			let update=co_publish(on:,extent_equal: have,layers_present: have,prior:,offset: false,seeds: 0)
+			if (update&1)!=0: have=true
+			if (update&2)!=0: prior=on
+	return prior==mask and have==extent
+
+fn co_grid_case(seen,want: bool) -> bool:
+	var a: FixedArray[u32,8]=fixed_new()
+	var n: u32=0
+	if seen: n=8
+	return (co_grid(prev: a.as_slice().take(n),now: a.as_slice(),old_version: 5,version: 5,seeds: 0,seen:)!=0)==want
+
+fn co_digest_case(want: u64) -> bool:
+	var state: FixedArray[u64,6]=fixed_new()
+	var y: FixedArray[u32,4]=fixed_new()
+	y[1]=0x80000000
+	y[2]=0x7fc00001
+	y[3]=0x3f800000
+	return co_digest(heights: y.as_slice(),seeds: 0,first: true,edit state: state.as_mut_slice())==want
+
+fn co_terrain_case(x: u32,cells: Slice[u8],hit: bool) -> bool:
+	let px=f64_to_bits(f32_to_f64(f32_from_bits(x)))
+	let span=co_range(lo: px,hi: px,origin: 0,spacing: 0x3f800000,min: -1,max: 2,seeds: 0)
+	let lo=as_i32(span>>32)
+	let hi=as_i32(span)
+	if lo>hi: return cells.len==0 and not hit
+	if as_u32(hi-lo+1)!=cells.len: return false
+	var sphere: FixedArray[u64,17]=fixed_new()
+	sphere[2]=px
+	sphere[4]=f64_to_bits(0.5)
+	var found=false
+	for i in 0..<cells.len:
+		let cell=co_cell_request(x: span,z: 0,ordinal: i)
+		if cell.code!=1 or cell.z!=0: return false
+		let col=cell.x
+		if col+1!=as_i32(cells[i]): return false
+		var input: FixedArray[u32,7]=fixed_new()
+		input[2]=0x3f800000
+		var data: FixedArray[u64,18]=fixed_new()
+		if not co_triangles(i: col,j: 0,a: input.as_slice(),seeds: 0,edit dst: data.as_mut_slice()): return false
+		for t in 0..<2:
+			var tri: FixedArray[u64,17]=fixed_new()
+			tri[0]=3
+			for k in 0..<9: tri[k+2]=data[t*9+k]
+			var m: FixedArray[u64,3]=fixed_new()
+			var dst: FixedArray[u64,8]=fixed_new()
+			let r=co_pair(a: sphere.as_slice(),b: tri.as_slice(),m: m.as_slice(),seeds: 0,steps: 64,op: 0,edit dst: dst.as_mut_slice())
+			if r==1: found=true
+	return hit==found
+
+fn co_norm_case(x,y,z,w,want: u32) -> bool:
+	let a=f32_from_bits(x)
+	let b=f32_from_bits(y)
+	let c=f32_from_bits(z)
+	let d=f32_from_bits(w)
+	return f32_to_bits(co_rotation_square(x: a,y: b,z: c,w: d))==want
+
+fn co_ray_case(x,max: u32,want: Slice[u8]) -> bool:
+	var pt: FixedArray[u64,17]=fixed_new()
+	var sphere: FixedArray[u64,17]=fixed_new()
+	if not co_shape(i: 0,x: 0,edit row: sphere.as_mut_slice()): return false
+	pt[2]=f64_to_bits(f32_to_f64(f32_from_bits(x)))
+	var dir: FixedArray[u64,3]=fixed_new()
+	dir[0]=f64_to_bits(2.0)
+	if not co_ray_direction(edit xyz: dir.as_mut_slice()): return false
+	var m: FixedArray[u64,4]=fixed_new()
+	for i in 0..<3: m[i]=dir[i]
+	m[3]=f64_to_bits(f32_to_f64(f32_from_bits(max)))
+	var hit: FixedArray[u64,8]=fixed_new()
+	let rc=co_pair(a: pt.as_slice(),b: sphere.as_slice(),m: m.as_slice(),seeds: 0,steps: 64,op: 2,edit dst: hit.as_mut_slice())
+	if rc==0: return want.len==0
+	if want.len!=32: return false
+	var dst: FixedArray[u32,8]=fixed_new()
+	if not co_touch(hit: hit.as_slice(),edit dst: dst.as_mut_slice()): return false
+	for i in 0..<8:
+		if dst[i]!=want.read_u32_le(i*4): return false
+	return true
+
+fn co_wire_case(args,wire: Slice[u8],expected: u32) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=co_receipt(args:,edit dst: dst.as_mut_slice())
+	if n==GD_NONE: return false
+	if wire.len==0: return expected==1
+	if wire.len!=n: return expected==2
+	for i in 0..<n:
+		if dst[i]!=wire[i]: return expected==2
+	return expected==0
+
+fn co_wide_case(op: u32,words: Slice[u8],ok: bool) -> bool:
+	var a: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u64,3]=fixed_new()
+	for i in 0..<6: a[i]=words.read_u64_le(i*8)
+	if co_wide(op:,src: a.as_slice(),index: 2,edit dst: dst.as_mut_slice())!=ok: return false
+	for i in 0..<3:
+		if dst[i]!=words.read_u64_le(48+i*8): return false
+	return true
+
+pub fn test_co_facet_marker() -> bool:
+	var text: FixedArray[u8,5]=fixed_new()
+	if not co_facet_equal(a: 3,b: 3) or co_facet_equal(a: 3,b: 1): return false
+	if co_facet_name(edit dst: text.as_mut_slice())!=5: return false
+	let s=text.as_slice()
+	return s.eq_at(0,b"Facet")
+
+fn co_wire_contact(a,b: u64,phase: u32,wire: Slice[u8]) -> bool:
+	var bytes: FixedArray[u8,20]=fixed_new()
+	if co_contact_header(count: 1,edit dst: bytes.as_mut_slice())!=4: return false
+	if wire.len!=24: return false
+	for i in 0..<4:
+		if bytes[i]!=wire[i]: return false
+	if co_contact_bytes(low: a,high: b,phase:,edit dst: bytes.as_mut_slice())!=20: return false
+	for i in 0..<20:
+		if bytes[i]!=wire[4+i]: return false
+	return true
+
+fn co_display_case(tag: u32,a,b,want: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	if co_unplaced(tag:,value: a,scale: b,edit dst: dst.as_mut_slice())!=want.len: return false
+	for i in 0..<want.len:
+		if dst[i]!=want[i]: return false
+	return true
+
+pub fn test_co_callbacks() -> bool:
+	if co_cell_request(x: 65536,z: 0,ordinal: 0).code!=2: return false
+	if co_cell_request(x: 65535,z: 0,ordinal: 65535).x!=65535: return false
+	if co_cell_request(x: 65535,z: 0,ordinal: 65536).code!=0: return false
+	if co_cell_request(x: 0x100000000,z: 0,ordinal: 0).code!=0: return false
+	if co_height_request(x: -2,z: 4,corner: 1).x!= -1: return false
+	if co_height_request(x: -2,z: 4,corner: 3).z!=5: return false
+	if co_height_request(x: -2,z: 4,corner: 4).code!=0: return false
+	if co_audit_result(present: true,prior: 7,digest: 8)!=319: return false
+	if co_audit_result(present: false,prior: 7,digest: 8)!=1: return false
+	if co_version(version: 7,seeds: 0x1000000)!=0: return false
+	return co_source_hit(ray: true,distance: 0x80000000,depth: 0x3f800000)==2 and co_source_hit(ray: false,distance: 0,depth: 0)==0
+
+pub fn test_co_dirty_order() -> bool:
+	var keys: FixedArray[u64,5]=fixed_new()
+	keys[0]=9
+	keys[1]=0
+	keys[2]=9
+	keys[3]=3
+	keys[4]=0
+	var idx: FixedArray[u32,5]=fixed_new()
+	if co_dirty(keys: keys.as_slice(),edit indices: idx.as_mut_slice())!=3: return false
+	if keys[idx[0]]!=0 or keys[idx[1]]!=3 or keys[idx[2]]!=9: return false
+	if co_columns(plan: 2,seeds: 0x4000,offsets: false)!=3: return false
+	if co_columns(plan: 1,seeds: 0x80000,offsets: true)!=4: return false
+	if co_columns(plan: 1,seeds: 0,offsets: true)!=12: return false
+	return co_seed(bits: 1,index: 30,add: true)==0x40000001 and co_seed(bits: 1,index: 0,add: false)==1
+
+pub fn test_co_result_order() -> bool:
+	var k: FixedArray[u64,16]=fixed_new()
+	k[0]=0x40000000
+	k[5]=2
+	k[9]=2
+	k[13]=1
+	var order: FixedArray[u32,4]=fixed_new()
+	if not co_hit_order(keys: k.as_slice(),edit p: order.as_mut_slice()): return false
+	if order[0]!=3 or order[1]!=1 or order[2]!=2 or order[3]!=0: return false
+	if co_prepare(n: 1,held: 4,seeds: 2056)!=7: return false
+	if co_spatial(mask: 0,unlayered: true,seeds: 0)!=0x100000000: return false
+	var bounds: FixedArray[u64,6]=fixed_new()
+	bounds[4]=f64_to_bits(1.0)
+	var dst: FixedArray[u32,6]=fixed_new()
+	if not co_box_query(bounds: bounds.as_slice(),edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0xb4800000 and dst[4]==0x3f800002

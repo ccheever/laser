@@ -141,6 +141,10 @@ impl Session {
             },
             &mut |_, _| unreachable!(),
         );
+        if q.err != 0 && q.b != 0 {
+            let msg = &self.buf[q.a as usize..][..q.b as usize];
+            return Err(io::Error::other(String::from_utf8_lossy(msg).into_owned()));
+        }
         if q.err != 0 {
             return Err(io::Error::other(format!("invalid request ({})", q.err)));
         }

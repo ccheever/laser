@@ -1,0 +1,546 @@
+{
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "work": "$CARGO_TARGET_DIR/origin-state-work",
+  "commands": [
+    {
+      "rung": 1,
+      "cmd": "$LASER build $S/state.lsrk --release --lean --owner OsState --emit-abi $S/state --static-lib $S/state/libstate.a",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "cmd": "$LASER build $S/time.lsrk --release --lean --symbol-prefix ostime --emit-abi $S/time --static-lib $S/time/libtime.a",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "cmd": "$LASER verify --lean $S/portable.lsrk --json",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "cmd": "$LASER verify --lean $S/state.lsrk --json",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "cmd": "$LASER verify --lean $S/time.lsrk --json",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER build $S/boundary_tests.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/boundary_tests.wasm",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER build $S/portable.lsrk --release --lean --target=wasm32  -o $S/portable.wasm",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER build $S/portable_tests.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/portable_tests.wasm",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER build $S/time.lsrk --release --lean --target=wasm32  -o $S/time.wasm",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER build $S/time_tests.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/time_tests.wasm",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/fold_tests.lsrk",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/limits_tests.lsrk",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_admission.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_state_0",
+      "wrong_value": 201
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_cache.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_cache",
+      "wrong_value": 2
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_clock.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_time_64",
+      "wrong_value": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_commit.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_state_2",
+      "wrong_value": 701
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_cutoff.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_folds_0",
+      "wrong_value": 32
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_decimal.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_time_23",
+      "wrong_value": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_draw_order.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_state_9",
+      "wrong_value": 101
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_edits.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_state_0",
+      "wrong_value": 2014
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_exhaustion.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_stamp_4",
+      "wrong_value": 1
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_extra.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_state_9",
+      "wrong_value": 1
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_fields.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_time_57",
+      "wrong_value": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_flat_journal.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_limits",
+      "wrong_value": 12
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_invalid_page.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_answers",
+      "wrong_value": 18
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_journal.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_state_0",
+      "wrong_value": 1501
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_launch.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_nested",
+      "wrong_value": 1
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_locale.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_time_0",
+      "wrong_value": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_merge.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_folds_0",
+      "wrong_value": 300001
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_negative_zero.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_limits",
+      "wrong_value": 4
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_page.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_state_3",
+      "wrong_value": 1201
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_place.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_time_51",
+      "wrong_value": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_places.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_capture",
+      "wrong_value": 31
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_point_limit.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_capture",
+      "wrong_value": 25
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_position.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_state_6",
+      "wrong_value": 619
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_probes.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_folds_0",
+      "wrong_value": 1
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_projected.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_folds_0",
+      "wrong_value": 300001
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_publication.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_state_0",
+      "wrong_value": 609
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_queue.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_limits",
+      "wrong_value": 9
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_reconciliation.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_answers",
+      "wrong_value": 1
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_repair.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_state_3",
+      "wrong_value": 2227
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_requests.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_requests",
+      "wrong_value": 2
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_retention.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_limits",
+      "wrong_value": 11
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_rollback.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_state_0",
+      "wrong_value": 1501
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_seed.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_time_26",
+      "wrong_value": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_stamp.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_stamp_1",
+      "wrong_value": 2
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_truncated.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_state_10",
+      "wrong_value": 101
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_validation.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_state_3",
+      "wrong_value": 129
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_viewport.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_state_0",
+      "wrong_value": 3011
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/mutant_wall.lsrk",
+      "cwd": ".",
+      "exit": 1,
+      "refused_by": "test_os_wall",
+      "wrong_value": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/state_tests.lsrk",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/time_tests.lsrk",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "cargo run --offline --locked --quiet --bin harvest",
+      "cwd": "$S/ref",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "cargo run --offline --locked --quiet --bin state",
+      "cwd": "$S/ref",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "cargo run --offline --locked --quiet --bin time_vectors",
+      "cwd": "$S/ref",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "cargo test --lib --offline --locked",
+      "cwd": "$S/ref",
+      "exit": 0,
+      "passed": 25,
+      "ignored": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "cargo test --lib --offline --locked -- --test-threads=1",
+      "cwd": "$S/ref",
+      "exit": 0,
+      "passed": 25,
+      "ignored": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "node oracle/wasm.js $S/time_tests.wasm $S/portable_tests.wasm $S/boundary_tests.wasm",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "cmd": "ORIGIN_MODEL_SEED=7 cargo test --offline --locked --test origin_model -- --ignored",
+      "cwd": "$S/int",
+      "exit": 0,
+      "passed": 2,
+      "ignored": 0
+    },
+    {
+      "rung": 3,
+      "cmd": "cargo run --offline --locked --quiet --bin adapter_state",
+      "cwd": "$S/int",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "cmd": "cargo run --offline --locked --quiet --bin adapter_time",
+      "cwd": "$S/int",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "cmd": "cargo test --tests --offline --locked --no-fail-fast",
+      "cwd": "$S/int",
+      "exit": 0,
+      "passed": 143,
+      "ignored": 2
+    }
+  ],
+  "lean": {
+    "time": {
+      "approved": 151,
+      "residual": 122
+    },
+    "state": {
+      "approved": 896,
+      "residual": 1255
+    },
+    "portable": {
+      "approved": 880,
+      "residual": 1277
+    }
+  },
+  "native": {
+    "time_tests": 69,
+    "state_tests": 20,
+    "limits_tests": 3,
+    "fold_tests": 47
+  },
+  "wasm": {
+    "time": {
+      "approved": 151,
+      "residual": 122,
+      "bytes": 17734
+    },
+    "portable": {
+      "approved": 880,
+      "residual": 1277,
+      "bytes": 91754
+    },
+    "time_tests": {
+      "approved": 317,
+      "residual": 123,
+      "bytes": 38165,
+      "passed": 69
+    },
+    "portable_tests": {
+      "approved": 1148,
+      "residual": 1481,
+      "bytes": 267960,
+      "passed": 67
+    },
+    "boundary_tests": {
+      "approved": 985,
+      "residual": 1370,
+      "bytes": 102713,
+      "passed": 3
+    }
+  },
+  "integrated": {
+    "origin-state/src/lib.rs": 25,
+    "origin/development/tests/compiled.rs": 5,
+    "origin/tests/origin.rs": 12,
+    "origin/tests/origin_answers.rs": 18,
+    "origin/tests/origin_arguments.rs": 4,
+    "origin/tests/origin_cost.rs": 6,
+    "origin/tests/origin_model.rs": 1,
+    "origin/tests/origin_outcomes.rs": 24,
+    "origin/tests/origin_queue.rs": 14,
+    "origin/tests/origin_repairs.rs": 6,
+    "origin/tests/origin_scenarios.rs": 10,
+    "origin/tests/served_forms.rs": 5,
+    "origin/tests/served_paging.rs": 13,
+    "origin_model_ignored_seed_7_and_200_sessions": 2
+  },
+  "vectors": {
+    "diagnostic_literals": 48,
+    "wall": 72,
+    "time": 68,
+    "state": 158,
+    "fold_calls": 2798,
+    "fold_batches": 47,
+    "stamps": 4,
+    "state_scripts": 12
+  },
+  "mutations": 38,
+  "adapter_vectors": [
+    "time",
+    "state"
+  ]
+}

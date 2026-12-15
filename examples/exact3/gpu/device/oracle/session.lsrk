@@ -1,0 +1,45 @@
+pub fn gd_sessions(edit w: Slice[u32], edit buf: Slice[u8], data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var row: u32=1
+	while p<data.len:
+		invariant p<=data.len
+		let end=p+4+data.read_u32_le(p)
+		p+=4
+		if not gd_init(edit w: w, generation: data.read_u32_le(p), caps: 0): return row
+		if not gd_visible(edit w: w, shown: data.read_u32_le(p+8)!=0): return row
+		if not gd_surface(edit w: w, id: data.read_u32_le(p+4), attach: true): return row
+		let has=data.read_u32_le(p+12)
+		p+=16
+		if has!=0:
+			if not gd_adapter(edit w: w, backend: data.read_u32_le(p), vendor: data.read_u32_le(p+4), device: data.read_u32_le(p+8)): return row
+			p+=12
+		let submissions=data.read_u32_le(p)
+		p+=4
+		for i in 0..<submissions:
+			let id=gd_word(src: data, p: p)
+			let len=data.read_u32_le(p+8)
+			p+=12
+			let rest=data.tail(p)
+			if gd_submit(edit w: w, id: id, src: rest.take(len), web: false)!=0: return row
+			p+=len
+			if w[48]!=data.read_u32_le(p) or w[49]==0: return row
+			p+=4
+		let frames=w[48]
+		for i in 0..<frames+2:
+			if i==frames:
+				var tiny: FixedArray[u8, 5]=fixed_new()
+				let pending=w[49]
+				if gd_poll(edit w: w, edit dst: tiny.as_mut_slice(), web: false)!=10 or pending!=w[49]: return row
+			if i<frames:
+				if gd_frame(edit w: w, index: i, edit dst: buf, web: false)!=0: return row
+			else if gd_poll(edit w: w, edit dst: buf, web: false)!=0: return row
+			let n=data.read_u32_le(p)
+			p+=4
+			let rest=data.tail(p)
+			if not gd_equal(a: buf, b: rest.take(n), n: w[2]): return row
+			p+=n
+		if p!=end: return row
+		row+=1
+		if p>data.len: return row
+	return 0

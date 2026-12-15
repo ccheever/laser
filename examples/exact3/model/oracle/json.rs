@@ -122,5 +122,101 @@ fn main() {
         raw,
         text(&serde_json::from_str::<InstanceKey>(raw).unwrap()).unwrap()
     );
+    // Deserialization shapes and refusal cases. Only status 48 is the
+    // K contract for invalid JSON, independent of serde's diagnostic text.
+    for (mode, input) in [
+        (
+            16,
+            r#"{"parent_instance":1,"use_or_slot_site":2,"keyed_row_path":["a"],"mount_incarnation":3,"extra":true}"#,
+        ),
+        (
+            16,
+            r#"{"extra":[1,{"a":null}],"parent_instance":1,"use_or_slot_site":2,"keyed_row_path":["a"],"mount_incarnation":3}"#,
+        ),
+        (16, r#"[1,2,["a"],3]"#),
+        (12, r#"[1,2,["a"],3]"#),
+        (
+            17,
+            r#"{"ticket":1,"session":2,"generation":3,"owner":4,"kind":"OneShot","class":"Ui"}"#,
+        ),
+        (17, r#"[1,2,3,4,"OneShot"]"#),
+        (
+            17,
+            r#"{"ticket":1,"session":2,"generation":3,"owner":4,"kind":{"OneShot":null}}"#,
+        ),
+        (18, r#"[1,2,3]"#),
+        (19, r#"{"OneShot":null}"#),
+        (19, r#"{"Durable":{"Idempotent":null}}"#),
+        (20, r#"{"Unknown":null}"#),
+        (21, r#"{"Accepted":null}"#),
+        (
+            16,
+            r#"{"parent_instance":01,"use_or_slot_site":2,"keyed_row_path":["a"],"mount_incarnation":3}"#,
+        ),
+        (
+            16,
+            r#"{"parent_instance":1,"use_or_slot_site":2,"keyed_row_path":["\x41"],"mount_incarnation":3}"#,
+        ),
+        (18, r#"{"file":1,"start":2,"file":3}"#),
+        (18, r#"{"file":1,"file":1,"start":2,"end":3}"#),
+        (
+            18,
+            r#"{"file":1,"start":2,"end":3,"more":{"s":[false,-2.4e-8,{},[],true,null,"\""]}}"#,
+        ),
+        (18, r#"{"file":1,"start":2,"end":3,"more":[1,]}"#),
+        (18, r#"{"file":1,"start":2,"end":3,"more":01}"#),
+        (18, r#"{"file":1,"start":2,"end":3,"more":{"invalid"}}"#),
+        (18, r#"{"file":1,"start":2,"end":3,"more":tru}"#),
+        (18, r#"{"file":1,"start":2,"end":3,"more":0.}"#),
+        (18, r#"{"file":1,"start":2,"end":3,"more":1e-}"#),
+        (18, r#"{"file":1,"start":2,"end":3,}"#),
+        (18, r#"{"start":2,"end":3}"#),
+        (18, "[1,2]"),
+        (18, "[1,2,3,4]"),
+        (18, "[1,2,3,]"),
+        (18, "[1,2,3] []"),
+        (18, "[1.0,2,3]"),
+        (18, "[1e2,2,3]"),
+        (18, "[-0,2,3]"),
+        (18, "[+1,2,3]"),
+        (18, "[4294967296,2,3]"),
+        (16, "[18446744073709551616,2,[],3]"),
+        (16, r#"[1,2,["\uD800"],3]"#),
+        (16, r#"[1,2,["\uDC00"],3]"#),
+        (16, r#"[1,2,["\uD800\u2010"],3]"#),
+        (16, r#"[1,2,["\u00g0"],3]"#),
+        (16, r#"[1,2,["a",],3]"#),
+        (16, "[1,2,[\"\n\"],3]"),
+        (19, r#"{"OneShot":false}"#),
+        (19, r#"{"OneShot":null,"Subscription":null}"#),
+        (19, r#"{"Durable":null}"#),
+        (19, r#""Durable""#),
+        (19, r#""One\u0053hot""#),
+        (20, r#"{"Unknown":1}"#),
+        (20, r#""unknown""#),
+        (21, r#"{"Accepted":{}}"#),
+        (21, "null"),
+        (21, ""),
+        (21, "\"Accepted\" garbage"),
+        (21, "\"Accepted\"\u{000c}"),
+    ] {
+        macro_rules! canonical {
+            ($ty:ty) => {
+                serde_json::from_str::<$ty>(input).map(|v| text(&v).unwrap())
+            };
+        }
+        let answer = match mode {
+            12 => serde_json::from_str::<InstanceKey>(input).map(|v| v.owner_key().to_string()),
+            16 => canonical!(InstanceKey),
+            17 => canonical!(CapabilityInfo),
+            18 => canonical!(Source),
+            19 => canonical!(Kind),
+            20 => canonical!(Recovery),
+            _ => canonical!(Verdict),
+        };
+        let status = if answer.is_ok() { 0 } else { 48 };
+        let wanted = answer.unwrap_or_else(|_| "Invalid protocol value.".to_owned());
+        writeln!(cases, "{mode} 0 {status} {input:?} {wanted:?}").unwrap();
+    }
     std::fs::write(std::env::var("S").unwrap() + "/json.cases", cases).unwrap();
 }

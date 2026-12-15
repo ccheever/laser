@@ -25,4 +25,3 @@ fn color_matrix(space: u32,a,b,c,white: ColorTriple) -> bool:
 	if not color_primary(space:,basis: color_v(x: 1.0,y: 0.0,z: 0.0),xy: a,scale: color_det(a: white,b:,c:)/d): return false
 	if not color_primary(space:,basis: color_v(x: 0.0,y: 1.0,z: 0.0),xy: b,scale: color_det(a:,b: white,c:)/d): return false
 	return color_primary(space:,basis: color_v(x: 0.0,y: 0.0,z: 1.0),xy: c,scale: color_det(a:,b:,c: white)/d)
-

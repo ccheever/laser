@@ -14,7 +14,8 @@ def sources(paths):
 
 
 common = sources('types.lsrk')
-chance = common + sources('vendor/game/data/text.lsrk vendor/game/data/digest.lsrk '
+imports = ', '.join(json.loads(Path('imports.json').read_text())['used'])
+chance = f'from "fields.lsrk" import {imports}\n' + sources('vendor/game/data/text.lsrk vendor/game/data/digest.lsrk '
                           'base/chance.lsrk base/world_chance.lsrk oracle/base/growth.lsrk oracle/base/replay.lsrk')
 blocks = common + sources('base/lz.lsrk base/lz_decode.lsrk oracle/base/blocks.lsrk')
 escapes = [f'\\x{x:02x}' for x in range(256)]
@@ -45,7 +46,7 @@ def run(kind, raw, size, number):
     test.write_text(f'{code}\nconst GC_VECTORS: Slice[u8]=b"{data}"\n'
                     f'pub fn test_gc_replay_{name}() -> bool:\n\tfacets no_gc, fuel\n{body}\n')
     with log.open('w') as stream:
-        r = subprocess.run([os.environ['LASER'], 'test', str(test), '--target=native64'],
+        r = subprocess.run([os.environ['LASER'], 'test', str(test)],
                            stdout=stream, stderr=subprocess.STDOUT)
     print(name, number, 'vectors,', size, 'output bytes,', log.read_text()[:250], flush=True)
     if r.returncode:

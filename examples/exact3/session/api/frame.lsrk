@@ -1,0 +1,34 @@
+const SA_LONGEST_WAIT_MS: u64=86400000
+const SA_LIMIT: u64=16777216
+
+// -1 leaves this chunk unconsumed. A reader can retry Interrupted.
+@export_abi
+pub fn sa_chunk(held, count: u64) -> i64:
+	if held>SA_LIMIT or count>SA_LIMIT-held: return -1
+	return as_i64(count)
+
+@export_abi
+pub fn sa_next(held: u64, chunk: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	for i in 0..<chunk.len:
+		if chunk[i]==10: return sa_chunk(held:, count: as_u64(i)+1)
+	return sa_chunk(held:, count: as_u64(chunk.len))
+
+@export_abi
+pub fn sa_receive(line: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if line.len==0: return 0
+	if as_u64(line.len)>SA_LIMIT: return -1
+	if not base_accept(line): return -2
+	return 1
+
+@export_abi
+pub fn sa_send(value: Slice[u8], edit line: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if value.len>=line.len: return -1
+	if not base_accept(value): return -2
+	for i in 0..<value.len:
+		if value[i]==10: return -2
+		line[i]=value[i]
+	line[value.len]=10
+	return as_i64(value.len)+1

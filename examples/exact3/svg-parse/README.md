@@ -35,45 +35,75 @@ Rust in oracle/ is test scaffolding only. Shipping code stays unchanged.
 
 ## Reproduce
 
-Run from the lane checkout with the pinned compiler and Exact3 tree,
-Rust 1.100.1, Python 3, Node, Clang and wasm-ld available.
+Use the Exact3 checkout at fa6a2bcc with its Rust toolchain, Laser at
+dc92ac9b and its matching Lean checker, Python 3, Bash, Clang and Cargo's
+offline dependencies. Supply absolute paths for `LASER`, `LASER_LEAN_CHECK`,
+`LASER_CACHE_DIR`, `RUST_TREE` and `CARGO_TARGET_DIR`. The optional
+`LASER_PIN` identifies the compiler revision and defaults to the revision
+above. The runner compares checksums of the two executables before and
+after the checks. Run these commands from this directory or invoke the
+scripts by path from another working directory.
 
 ```bash
-source /home/ccheever/k-port/lanes/svg-parse/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/svg-parse"
 ./check.sh
 ./check.sh bench
+bash oracle/reference.sh arcs
 ```
 
-The first command rebuilds the reference, regenerates test vectors and
-runs the checks in [evidence.json](evidence.json). The serial mutations
-take several minutes. Only a runtime test failure counts as a rejection.
-The second command prints paired times and allocation counts for one
-rectangle. Both leave compiler outputs and the integration tree in
-`$LANE_ROOT/scratch`. The lane's Rust source is read-only throughout.
+The check writes [evidence.json](evidence.json). On Linux x86-64 it exits
+1 because the audit arcs differ. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md)
+for the failing comparisons. The benchmark times a single rectangle.
+The last command needs only the Rust tree, Cargo and its output directory.
+Compare its output with [the Linux words](oracle/linux-x86_64.txt).
+To replay the three audit arcs alone on all three K test arms, use
+`bash oracle/reference.sh replay-arcs`. This diagnostic exits 1 on Linux
+with 0/3 passed. The full check measures the same inputs directly over
+the native ABI and also reports command ends and raw row differences.
+
+Build the runtime library without any Rust sources or schema input using
+[the join script](join.sh). The following example uses a fresh directory.
+
+```bash
+mkdir -p "$LASER_CACHE_DIR/svg-standalone"
+out="$LASER_CACHE_DIR/svg-standalone"
+./join.sh >"$out/svg.lsrk"
+"$LASER" build "$out/svg.lsrk" --release --lean --target=native64 \
+    --emit-abi "$out" --static-lib "$out/libsvg.a"
+```
+
+Check outputs, including the integration copy, go under
+`$CARGO_TARGET_DIR/svg-parse`. The full check requires Node and wasm-ld
+for linking and running Wasm. On a host lacking wasm-ld, native builds,
+generation, differential tests, both Lean verifications, mutations and
+integration still run. The evidence records the unavailable link and
+omits Wasm execution counts. The benchmark needs only native tools.
 
 [oracle/reference.sh](oracle/reference.sh) builds the original crate
-offline and [oracle/vectors.rs](oracle/vectors.rs) reads the strings in
-both test files, expands the repeated URL input, adds the numeric ID probes
-and records answers using the original APIs. The result is a reproducible
-K test source in scratch. Its digest and that of the complete schema
-vector are in the evidence record. [oracle/replay.lsrk](oracle/replay.lsrk)
+offline. [oracle/vectors.rs](oracle/vectors.rs) reads the strings in
+both test files, expands the repeated URL input, adds numeric ID probes
+and records answers using the original APIs. [oracle/replay.lsrk](oracle/replay.lsrk)
 compares those bytes and lengths. Local tests exercise invalid UTF-8 and
 retry after a short loan. [oracle/check.rs](oracle/check.rs) runs larger
-native sweeps independently of the three-arm replay.
+native sweeps independently of the three-arm replay. Only a runtime test
+failure counts as a mutation rejection. [oracle/adapter_check.rs](oracle/adapter_check.rs)
+compares caller-built geometry, viewport mappings and one million arcs
+through the adapter. [oracle/arcs.rs](oracle/arcs.rs) reports each audit
+arc separately, including the original command ends and segment bits.
 
-[oracle/run.sh](oracle/run.sh) specifies the module order. All SVG records
-live in [types.lsrk](types.lsrk). The files in vendor/ are unchanged
-dependencies from the merge recorded in [vendor/revision](vendor/revision).
-The generator uses the JSON subset in [build.lsrk](build.lsrk) for the
-pinned schema. It skips unrelated values and expects unescaped ASCII
-identifiers. The host reads and writes files and supplies disjoint storage.
-The adapter in [oracle/adapter](oracle/adapter) emits Rust type declarations
-from K constants, links generated bindings and converts Rust-owned
-collections. Rust's original lib.rs exports and tests remain in the scratch
-copy. Every parser body there calls K. Rust const evaluation of the
-adapter's pack_rgba is unavailable because the generated FFI is runtime
-only. No shipping dependency was switched.
+All SVG records live in [types.lsrk](types.lsrk). The files in vendor/
+are unchanged dependencies from [the recorded revision](vendor/revision).
+As in num, the join selects only the UTF-8 decoder and validator in
+base snapshot 002. Use `./join.sh schema` for the K schema generator.
+[generated.lsrk](generated.lsrk) contains the K generator's output.
+During verification, native and available Wasm runs must regenerate it
+byte for byte. The generator targets the JSON subset in the pinned schema.
+It skips unrelated values and expects unescaped ASCII identifiers.
+The host supplies files and disjoint storage. [The adapter](oracle/adapter)
+emits Rust declarations from the K wire constants and obtains IDENTITY,
+SCALED_ARC_LIMIT and MAX from K. The original lib.rs exports and tests
+stay in the integration copy. Rust const evaluation of pack_rgba is
+unavailable through the runtime FFI. Shipping Rust remains unchanged.
+
 
 ## Storage
 
@@ -99,9 +129,10 @@ a trap. Its exact charge is unknown.
 
 ## Accounting
 
-The eight Rust rows total 1,543 lines. Seven source and build files account
-for 1,448 lines and one replayed test file accounts for 95. Scaffolding is
-excluded. The oracle has 1,414 lines including inputs, mutations and the
-benchmark, plus 415 lines for the adapter including overlay generation.
-The top-level check script is another 20 lines. Rust bindings, generated
-IDs and generated test data are build outputs.
+The eight files total 1,535 newline characters at the Rust pin. Rung 3
+covers six complete files (804 lines) and one replayed test (94 lines).
+The 637 lines of path.rs remain partial at rung 1. The oracle has 1,805
+lines including data, mutations and the benchmark. The adapter adds 418.
+The top-level check and join scripts have 29 and 14 lines. These counts
+exclude generated bindings and generated test data. The committed K IDs
+are part of the K build.

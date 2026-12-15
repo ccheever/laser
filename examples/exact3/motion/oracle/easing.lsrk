@@ -1,0 +1,63 @@
+fn motion_curve_check(c: MotionCurve, stops: Slice[f64], data: Slice[u8], at, text: u32) -> u32:
+	facets no_gc, fuel
+	let status=motion_easing_validate(c:, stops:)
+	if status!=as_u32(data[at+2]): return 1
+	if motion_easing_is_finite(c:, stops:)!=(data[at+3]!=0): return 2
+	let input=f64_from_bits(data.read_u64_le(at+40))
+	let normal=motion_easing_progress(c:, stops:, input:)
+	let before=motion_easing_progress_from(c:, stops:, input:, before: true)
+	if not normal.present or f64_to_bits(normal.value)!=data.read_u64_le(at+48): return 3
+	if not before.present or f64_to_bits(before.value)!=data.read_u64_le(at+56): return 4
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=data.read_u32_le(text)
+	let pos=text+4
+	let css=motion_easing_css(c:, stops:, edit dst: buf.as_mut_slice())
+	if css.status!=0 or css.end!=n: return 5
+	for i in 0..<n:
+		if buf[i]!=data[pos+i]: return 6
+	let size=data.read_u32_le(pos+n)
+	let err=motion_easing_error_fmt(code: status, edit dst: buf.as_mut_slice())
+	if err.status!=0 or err.end!=size: return 7
+	for j in 0..<size:
+		if buf[j]!=data[pos+n+4+j]: return 8
+	return 0
+
+fn motion_curve_diff() -> u32:
+	facets no_gc, fuel
+	let data=MOTION_EASING_VECTORS
+	var a: FixedArray[f64, 130]=fixed_new()
+	var p=0
+	var line=0
+	while p<data.len:
+		line+=1
+		let c=MotionCurve(x1: f64_from_bits(data.read_u64_le(p+8)), y1: f64_from_bits(data.read_u64_le(p+16)), x2: f64_from_bits(data.read_u64_le(p+24)), y2: f64_from_bits(data.read_u64_le(p+32)), kind: as_u32(data[p]), count: data.read_u32_le(p+4), position: as_u32(data[p+1]))
+		let n=data.read_u32_le(p+64)*2
+		let q=p+68
+		for i in 0..<n:
+			a[i]=f64_from_bits(data.read_u64_le(q+i*8))
+		let text=q+n*8
+		let items=a.as_slice()
+		let diff=motion_curve_check(c:, stops: items.take(n), data:, at: p, text:)
+		if diff!=0: return line*10+diff
+		let err=text+4+data.read_u32_le(text)
+		p=err+4+data.read_u32_le(err)
+	if line==0: return 1
+	return 0
+
+@export_abi
+pub fn test_motion_easing() -> bool:
+	facets no_gc, fuel
+	return motion_curve_diff()==0
+
+@export_abi
+pub fn test_motion_easing_retry() -> bool:
+	facets no_gc, fuel
+	var empty: FixedArray[f64,1]=fixed_new()
+	let all=empty.as_slice()
+	let stops=all.take(0)
+	var buf: FixedArray[u8,20]=fixed_new()
+	let c=MotionCurve(x1: 0.0, y1: 0.0, x2: 0.0, y2: 0.0, kind: 6, count: 2, position: 2)
+	let short=motion_easing_css(c:, stops:, edit dst: buf.as_mut_slice().take_mut(4))
+	if short.status!=1 or short.end!=0 or short.left!=4 or short.needed!=18: return false
+	let full=motion_easing_css(c:, stops:, edit dst: buf.as_mut_slice())
+	return full.status==0 and full.end==18 and full.left==2

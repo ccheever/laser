@@ -1,0 +1,143 @@
+fn idp_range(base, size: u32) -> u64:
+	var ranges: FixedArray[u32, 10]=fixed_new()
+	if true:
+		let a: MutSlice[u32]=ranges.as_mut_slice()
+		let first=idp_reserve(edit ranges: a.take_mut(5), base: 1, capacity: 10, start: 0, size: 1)
+	return idp_reserve(edit ranges: ranges.as_mut_slice(), base:, capacity: size, start: 1, size: 1)
+
+fn idp_counts(data: Slice[u8], first, second, right: u64) -> bool:
+	var rows: FixedArray[u32, 8]=fixed_new()
+	rows[0]=1
+	rows[1]=1
+	rows[3]=1
+	rows[4]=2
+	rows[5]=1
+	rows[6]=1
+	rows[7]=1
+	var bins: FixedArray[u64, 13]=fixed_new()
+	let a=IdpRegion(x: 0, y: 0, w: 4, h: 4)
+	let result=idp_scan(rgba: data, keys: b"ab", mask: b"", rows: rows.as_slice(), edit bins: bins.as_mut_slice(), width: 4, height: 4, area: a)
+	return result==0 and bins.at(2)==first and bins.at(8)==second and bins.at(5)==right
+
+fn idp_fixture(data: Slice[u8], side, items, expected: u32) -> bool:
+	facets no_gc, fuel
+	var depth: FixedArray[f32, 4096]=fixed_new()
+	var pixels: FixedArray[u8, 16384]=fixed_new()
+	var matrix: FixedArray[f32, 16]=fixed_new()
+	var vertices: FixedArray[f32, 80]=fixed_new()
+	var indices: FixedArray[u32, 24]=fixed_new()
+	var at: u32=0
+	for j in 0..<items:
+		let id=data.read_u32_le(at)
+		let nv=data.read_u32_le(at+4)*5
+		let ni=data.read_u32_le(at+8)
+		at+=12
+		for i in 0..<16:
+			matrix[i]=f32_from_bits(data.read_u32_le(at))
+			at+=4
+		for i in 0..<nv:
+			vertices[i]=f32_from_bits(data.read_u32_le(at))
+			at+=4
+		for i in 0..<ni:
+			indices[i]=data.read_u32_le(at)
+			at+=4
+		let mask=IdpMask(w: data.read_u32_le(at), h: data.read_u32_le(at+4), cutoff: as_u32(data.at(at+8)))
+		at+=9
+		let ix: Slice[u32]=indices.as_slice()
+		let drawn=idp_rasterize_geometry_id(width: side, height: side, id:, vertices: vertices.as_slice(), matrix: matrix.as_slice(), indices: ix.take(ni), mask:, alpha: data.tail(at), edit depth: depth.as_mut_slice(), edit rgba: pixels.as_mut_slice())
+		if side>64: return drawn==0 and expected==0
+		at+=mask.w*mask.h
+	var hash: u32=0
+	let n=side*side
+	for i in 0..<n:
+		hash=(hash*%16777619)^(pixels.read_u32_le(i*4)&0xffffff)
+	return hash==expected
+
+fn idp_frame_order(draws, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let spec=IdpTargetSpec(width: 4001, height: 197, texture: (as_u64(83)<<32)|23, view: (as_u64(42)<<32)|1050, readback: 18446744073709551573)
+	let used=idp_build_id_readback_frame(spec:, frame: draws, payload: 5, edit dst: dst.as_mut_slice())
+	if used!=expected.len: return false
+	for i in 0..<used:
+		if dst.at(i)!=expected.at(i): return false
+	return true
+
+fn idp_frame_vector(masked, baked: bool, commands, bytes, header: u32) -> bool:
+	var ops: FixedArray[u8, 64]=fixed_new()
+	var handles: FixedArray[u32, 11]=fixed_new()
+	var dst: FixedArray[u8, 2048]=fixed_new()
+	let s=idp_frame_begin(base: 0, baked: false, supplied: baked, edit ops: ops.as_mut_slice(), edit handles: handles.as_mut_slice())
+	let d=idp_draw(first: s.next, vertices: 4, indices: 6, masked:)
+	var mask: u32=0
+	if masked: mask=4
+	let r=idp_prepare(state: s, d:, mask_bytes: mask, edit ops: ops.as_mut_slice())
+	let f=idp_finish(state: r, edit ops: ops.as_mut_slice())
+	let n=idp_header(edit dst: dst.as_mut_slice(), supplied: baked)
+	var digest: u32=0
+	for i in 0..<n:
+		digest=(digest*%16777619)^as_u32(dst.at(i))
+	return f.status==0 and f.commands==commands and f.offset==bytes and digest==header
+
+fn idp_size_case(w, h: u32, stride, size: u64) -> u32:
+	let s=idp_size(width: w, height: h, stride:, actual: size, limit: 18446744073709551615, padded: true)
+	return s.status
+
+fn idp_credit(step, id: u32, translucent: bool) -> bool:
+	var ranges: FixedArray[u32, 5]=fixed_new()
+	var rows: FixedArray[u32, 8]=fixed_new()
+	var dst: FixedArray[u8, 9]=fixed_new()
+	if idp_reserve(edit ranges: ranges.as_mut_slice(), base: 33, capacity: 2, start: 0, size: 1)!=0: return false
+	var last: u32=0
+	var n: u32=0
+	for i in 0..<step+1:
+		if i==0: last=idp_register(edit ranges: ranges.as_mut_slice(), names: b"a", producer: b"b")
+		else: last=idp_register(edit ranges: ranges.as_mut_slice(), names: b"a", producer: b"a")
+		if last!=0:
+			let a: MutSlice[u32]=rows.as_mut_slice()
+			if idp_record(edit row: a.tail_mut(n), edit dst: dst.as_mut_slice(), start: 0, id: last, kind: 0, a: 42, b: 0, key: b"", opaque: i==1)!=9: return false
+			n+=4
+	let all: Slice[u32]=rows.as_slice()
+	return last==id and (idp_translucent(rows: all.take(n), first: 0)<n/4)==translucent
+
+fn idp_alpha_payload(pixel, id, alpha: u32) -> bool:
+	let e=idp_result(code: idp_decode_id(pixel), producer_size: 0)
+	return e.tag==4 and e.a==as_u64(id) and e.b==as_u64(alpha)
+
+fn idp_message_vector(code: u32, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let e=idp_scene_error(code:, id: 1)
+	let size=idp_geometry_message(code: as_u32(e.a), edit dst: buf.as_mut_slice())
+	return e.tag==15 and size==expected.len and idp_equal(bytes: buf.as_slice(), start: 0, key: expected)
+
+fn idp_predicate_case(accept, calls, size: u32, matched: bool) -> bool:
+	var rows: FixedArray[u32, 12]=fixed_new()
+	rows[5]=1
+	var p=IdpPredicate(request: 0, slot: 0)
+	var answer=false
+	var n: u32=0
+	let a=idp_table_credit(t: idp_table_new(), producer: true, bytes: size, accepted: true)
+	let b=idp_table_credit(t: a, producer: false, bytes: 0, accepted: false)
+	let failure=idp_registration(id: 0, size:)
+	if b.names!=size or b.ranges!=5 or b.keys!=0 or b.rows!=0 or failure.tag!=9 or failure.length!=size: return false
+	for i in 0..<4:
+		p=idp_predicate(rows: rows.as_slice(), previous: p, matched: answer)
+		if p.request!=1: return n==calls and (p.request==2)==matched
+		answer=p.slot+1==accept
+		n+=1
+	return false
+
+fn idp_audit_vector(slot: u32, empty: bool, tag: u32, total: u64) -> bool:
+	var rows: FixedArray[u32, 8]=fixed_new()
+	var keys: FixedArray[u8, 18]=fixed_new()
+	for i in 0..<2:
+		let a: MutSlice[u32]=rows.as_mut_slice()
+		let b: MutSlice[u8]=keys.as_mut_slice()
+		let n=idp_record(edit row: a.tail_mut(i*4), edit dst: b.tail_mut(i*9), start: i*9, id: i+1, kind: 0, a: i+1, b: 1, key: b"", opaque: true)
+	var bins: FixedArray[u64, 13]=fixed_new()
+	if not empty:
+		bins[0]=4
+		if slot>0:
+			bins[1]=as_u64(slot-1)
+			bins[2]=4
+	let v=idp_resolve(rows: rows.as_slice(), keys: keys.as_slice(), edit bins: bins.as_mut_slice(), kind: 0, a: 1, b: 1, key: b"", geometry: true, extent: 0, width: 2, height: 2)
+	return v.tag==tag and v.total==total

@@ -1,34 +1,34 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/examples/dense_digest.rs,12,example,untouched,0,,world
+game/core/examples/dense_digest.rs,12,example,complete,2,world/dense/digest.lsrk world/dense/twins.lsrk world/dense/geometry.lsrk,"world. The full K example owns initialization, run scans, updates, hashing and digest. Six digests matched native and Wasm. Pilot exercises smaller layouts and the zero-tick entry."
 game/core/examples/physics_baseline.rs,19,example,untouched,0,,history
 game/core/src/around.rs,25,src,untouched,0,,views
 game/core/src/authoring.rs,660,src,untouched,0,,content
 game/core/src/authoring/command_value.rs,149,src,untouched,0,,content
-game/core/src/chance.rs,52,src,complete,0,types.lsrk base/chance.lsrk,"base. All RollKey specializations, custom words, mix id, UTF-8 admission and ordered fold in K."
+game/core/src/chance.rs,52,src,complete,3,types.lsrk base/chance.lsrk,"base. All RollKey specializations, custom words, mix id, UTF-8 admission and ordered fold in K."
 game/core/src/checkpoints.rs,293,src,untouched,0,,history
 game/core/src/content.rs,671,src,untouched,0,,content
 game/core/src/deadlines.rs,368,src,untouched,0,,motion
-game/core/src/development.rs,85,src,untouched,0,,events
+game/core/src/development.rs,85,src,partial,2,events/development.lsrk,events. Bounded reserved prefix
 game/core/src/diff.rs,623,src,untouched,0,,tools
 game/core/src/engine.rs,381,src,untouched,0,,schema
 game/core/src/hier.rs,820,src,untouched,0,,tree
-game/core/src/hier/affine.rs,279,src,untouched,0,,tree
+game/core/src/hier/affine.rs,279,src,untouched,0,,pose
 game/core/src/hier/api.rs,241,src,untouched,0,,tree
 game/core/src/hier/copy.rs,146,src,untouched,0,,tree
 game/core/src/hier/validate.rs,187,src,untouched,0,,tree
-game/core/src/input.rs,1213,src,untouched,0,,events
-game/core/src/input/contacts.rs,148,src,untouched,0,,events
+game/core/src/input.rs,1213,src,partial,2,events/wire.lsrk,events. InputKind codec and cancellation
+game/core/src/input/contacts.rs,148,src,complete,2,events/contacts.lsrk events/wire.lsrk,events. Optional slot storage and extension
 game/core/src/input_recording.rs,138,src,untouched,0,,queue
 game/core/src/lib.rs,485,src,untouched,0,,integration
 game/core/src/look_read.rs,113,src,untouched,0,,content
 game/core/src/look_rows.rs,313,src,untouched,0,,content
 game/core/src/looks.rs,1222,src,untouched,0,,looks
 game/core/src/order.rs,66,src,untouched,0,,tools
-game/core/src/outbox.rs,289,src,untouched,0,,delivery
-game/core/src/paged.rs,555,src,untouched,0,,pages
+game/core/src/outbox.rs,289,src,partial,1,delivery/kinds.lsrk delivery/state.lsrk delivery/counts.lsrk delivery/drain.lsrk,delivery. Pending rows and probe table in K. Load and typed values pending.
+game/core/src/paged.rs,555,src,partial,2,pages/registration.lsrk,pages. validator only
 game/core/src/paged/stream.rs,59,src,untouched,0,,pages
 game/core/src/paged_index.rs,478,src,untouched,0,,pages
-game/core/src/pose.rs,81,src,untouched,0,,tree
+game/core/src/pose.rs,81,src,partial,2,pose/pose.lsrk pose/math.lsrk,pose. Admission and count only
 game/core/src/present.rs,785,src,untouched,0,,frames
 game/core/src/present/driver.rs,235,src,untouched,0,,frames
 game/core/src/present/publish.rs,401,src,untouched,0,,frames
@@ -39,28 +39,28 @@ game/core/src/publish.rs,509,src,untouched,0,,looks
 game/core/src/publish/name_work.rs,123,src,untouched,0,,looks
 game/core/src/queued_tests.rs,96,test,untouched,0,,queue
 game/core/src/read.rs,426,src,untouched,0,,reads
-game/core/src/registry.rs,1048,src,untouched,0,,schema
-game/core/src/resources.rs,433,src,untouched,0,,world
+game/core/src/registry.rs,1048,src,partial,2,schema/registry.lsrk,schema. Policy and list resolution and ordered slots. Integration pending after hook mismatch.
+game/core/src/resources.rs,433,src,partial,2,world/resources.lsrk,"world. K owns Counter revisions, read and write tickets, captures, copy on write, sealed content and digest caching. Generic registration, paged dispatch and arbitrary codecs remain in Rust."
 game/core/src/restarts.rs,218,src,untouched,0,,looks
-game/core/src/sampling.rs,130,src,untouched,0,,motion
+game/core/src/sampling.rs,130,src,complete,2,motion/sampling.lsrk,motion. typed definition expanded and checked against WGSL
 game/core/src/save.rs,957,src,untouched,0,,saves
 game/core/src/save/adopt.rs,138,src,untouched,0,,saves
 game/core/src/save/autosave.rs,863,src,untouched,0,,archives
 game/core/src/save/autosave/assemble.rs,241,src,untouched,0,,archives
 game/core/src/save/autosave/format.rs,498,src,untouched,0,,archives
 game/core/src/save/frozen.rs,411,src,untouched,0,,archives
-game/core/src/save/lz.rs,217,src,complete,0,base/lz.lsrk base/lz_decode.lsrk base/sections.lsrk,"base. K selects capacity, encodes, decodes, validates and publishes ranges in a loan. The adapter supplies the Rust Vec backing."
+game/core/src/save/lz.rs,217,src,complete,3,base/lz.lsrk base/lz_decode.lsrk base/sections.lsrk,"base. K selects capacity, encodes, decodes, validates and publishes ranges in a loan. The adapter supplies the Rust Vec backing."
 game/core/src/save/migration.rs,915,src,untouched,0,,saves
-game/core/src/scratch.rs,173,src,untouched,0,,world
+game/core/src/scratch.rs,173,src,partial,2,world/scratch.lsrk,"world. K handles epochs, nested loans, unwind retry, retained vector storage and comparison of proof hashes. Full history creation, game-specific callbacks and hashing remain."
 game/core/src/sim.rs,869,src,untouched,0,,history
 game/core/src/sim/inputs.rs,197,src,untouched,0,,queue
 game/core/src/sim/presentation.rs,158,src,untouched,0,,views
 game/core/src/sim/types.rs,182,src,untouched,0,,history
-game/core/src/staged.rs,109,src,untouched,0,,world
+game/core/src/staged.rs,109,src,partial,2,world/staged.lsrk world/world.lsrk,"world. K owns reservation, validation, abort and ordered commit for the built-in Transform schema. Arbitrary registered saved columns still require dispatch."
 game/core/src/tests/hier.rs,109,test,untouched,0,,tree
 game/core/src/tests/instance_edits.rs,191,test,untouched,0,,frames
 game/core/src/tests/look_proof.rs,189,test,untouched,0,,looks
-game/core/src/tests/old_step.rs,355,test,untouched,0,,tree
+game/core/src/tests/old_step.rs,355,test,untouched,0,,pose
 game/core/src/tests/present_machine.rs,389,test,untouched,0,,frames
 game/core/src/tests/present_prepare.rs,907,test,untouched,0,,frames
 game/core/src/tests/present_publication.rs,245,test,untouched,0,,looks
@@ -78,10 +78,10 @@ game/core/src/view.rs,1218,src,untouched,0,,views
 game/core/src/warn.rs,144,src,untouched,0,,tools
 game/core/src/watch.rs,262,src,untouched,0,,tools
 game/core/src/why.rs,117,src,untouched,0,,tools
-game/core/src/world.rs,388,src,partial,0,base/world_chance.lsrk,"world. Four roll methods in K. Rust still owns World storage, updates, resources, capabilities and store fault flags."
+game/core/src/world.rs,388,src,partial,3,base/world_chance.lsrk world/world.lsrk world/staged.lsrk world/scratch.lsrk world/resources.lsrk world/boundary.lsrk world/lending.lsrk,"Four roll methods at rung 3. World group at rung 2. Empty and Transform bundles, leaf removal, breaks, scratch, Counter resources, clock, hooks and Value lending. The lead also covers four roll methods at rung 3. Generic columns, hierarchy and schema dispatch remain in Rust."
 game/core/tests/autosave_019.rs,657,test,untouched,0,,archives
 game/core/tests/before.rs,141,test,untouched,0,,reads
-game/core/tests/boundary.rs,173,test,untouched,0,,world
+game/core/tests/boundary.rs,173,test,replayed,2,world/oracle/resources/replay.lsrk world/oracle/resources/boundary.txt,world. All three hook cases supply the ordered events and refusal points. Host panic unwinding and history remain in Rust.
 game/core/tests/content.rs,530,test,untouched,0,,content
 game/core/tests/content_difference.rs,129,test,untouched,0,,tools
 game/core/tests/content_initialisers.rs,859,test,untouched,0,,content
@@ -91,20 +91,20 @@ game/core/tests/data.rs,327,test,untouched,0,,schema
 game/core/tests/deadlines.rs,157,test,untouched,0,,motion
 game/core/tests/declarations.rs,352,test,untouched,0,,schema
 game/core/tests/dense.rs,530,test,untouched,0,,world
-game/core/tests/dense/twins.rs,173,test,untouched,0,,world
+game/core/tests/dense/twins.rs,173,test,partial,2,world/dense/twins.lsrk world/dense/digest.lsrk world/oracle/dense/replay.lsrk,"world. Dense setup, ticks, replaced slots and uncached hash fold. Rust owns ordinary traversal, present and the panic variant."
 game/core/tests/derive_names.rs,41,test,untouched,0,,schema
-game/core/tests/description.rs,26,test,untouched,0,,schema
+game/core/tests/description.rs,26,test,partial,1,schema/registry.lsrk schema/oracle/replay.py,schema. Drift description metadata and ordered ids. Layout checking pending.
 game/core/tests/development.rs,193,test,untouched,0,,queue
 game/core/tests/development_delivery.rs,95,test,untouched,0,,events
 game/core/tests/edges.rs,1018,test,untouched,0,,history
-game/core/tests/fallback_contract.rs,1166,test,untouched,0,,tree
+game/core/tests/fallback_contract.rs,1166,test,untouched,0,,pose
 game/core/tests/frozen_snapshot_018.rs,270,test,untouched,0,,archives
 game/core/tests/games/mod.rs,361,test,untouched,0,,integration
 game/core/tests/gather.rs,594,test,untouched,0,,frames
 game/core/tests/hash.rs,211,test,untouched,0,,delivery
 game/core/tests/held.rs,216,test,untouched,0,,queue
 game/core/tests/hier/breaks.rs,302,test,untouched,0,,tree
-game/core/tests/hier/compose.rs,466,test,untouched,0,,tree
+game/core/tests/hier/compose.rs,466,test,untouched,0,,pose
 game/core/tests/hier/copy.rs,179,test,untouched,0,,tree
 game/core/tests/hier/follow.rs,312,test,untouched,0,,tree
 game/core/tests/hier/history.rs,328,test,untouched,0,,tree
@@ -118,9 +118,9 @@ game/core/tests/hints.rs,124,test,untouched,0,,looks
 game/core/tests/input.rs,526,test,untouched,0,,events
 game/core/tests/input_current.rs,278,test,untouched,0,,queue
 game/core/tests/input_fixes.rs,746,test,untouched,0,,events
-game/core/tests/input_tags.rs,23,test,untouched,0,,events
+game/core/tests/input_tags.rs,23,test,replayed,2,events/wire.lsrk,events. Original five encodings
 game/core/tests/inspect.rs,69,test,untouched,0,,saves
-game/core/tests/lending.rs,86,test,untouched,0,,world
+game/core/tests/lending.rs,86,test,replayed,2,world/oracle/lending/replay.lsrk world/oracle/lending/lending.txt,"world. All three callbacks provide initial and final Value columns and handles. K traverses, checks peer reads and commits each write."
 game/core/tests/lens_validation.rs,138,test,untouched,0,,views
 game/core/tests/look_bake.rs,230,test,untouched,0,,content
 game/core/tests/look_rows.rs,195,test,untouched,0,,content
@@ -128,7 +128,7 @@ game/core/tests/marks.rs,130,test,untouched,0,,reads
 game/core/tests/measure_lists.rs,88,test,untouched,0,,integration
 game/core/tests/miri.rs,234,test,untouched,0,,world
 game/core/tests/paged.rs,409,test,untouched,0,,pages
-game/core/tests/paged/registration.rs,54,test,untouched,0,,pages
+game/core/tests/paged/registration.rs,54,test,replayed,2,pages/registration.lsrk,pages. all declarations and missing validator mutation
 game/core/tests/paged_bulk.rs,102,test,untouched,0,,pages
 game/core/tests/paged_comparison.rs,283,test,untouched,0,,pages
 game/core/tests/paged_difference.rs,120,test,untouched,0,,pages
@@ -148,8 +148,8 @@ game/core/tests/rig.rs,9,test,untouched,0,,views
 game/core/tests/rig/rig.rs,170,test,untouched,0,,views
 game/core/tests/rig/rig_fixes.rs,466,test,untouched,0,,views
 game/core/tests/rig_fixes.rs,9,test,untouched,0,,views
-game/core/tests/roll_at.rs,72,test,complete,0,base/roll_at.lsrk,"base. Both Garden laws, including the world-tick fault, with K-owned draw arenas and a direct tick driver."
-game/core/tests/sampling.rs,701,test,untouched,0,,motion
+game/core/tests/roll_at.rs,72,test,complete,3,base/roll_at.lsrk,"base. Both Garden laws, including the world-tick fault, with K-owned draw arenas and a direct tick driver."
+game/core/tests/sampling.rs,701,test,partial,2,motion/oracle/replay.lsrk,motion. word and value cases plus mix and shader expansion pending adapter
 game/core/tests/save/resource_work.rs,191,test,untouched,0,,saves
 game/core/tests/save_evolution_017.rs,650,test,untouched,0,,saves
 game/core/tests/save_loading.rs,337,test,untouched,0,,saves
@@ -158,7 +158,7 @@ game/core/tests/scratch.rs,177,test,untouched,0,,world
 game/core/tests/scratch_boundaries.rs,126,test,untouched,0,,world
 game/core/tests/slice.rs,1321,test,untouched,0,,integration
 game/core/tests/spare.rs,191,test,untouched,0,,looks
-game/core/tests/staged.rs,127,test,untouched,0,,world
+game/core/tests/staged.rs,127,test,replayed,2,world/oracle/replay.lsrk world/oracle/staging.txt,"world. All four staged transactions recorded including the panic, all handles and row bits. Sim hash comparisons remain in the Rust fixtures."
 game/core/tests/suite.rs,137,test,untouched,0,,integration
 game/core/tests/tools.rs,1340,test,untouched,0,,tools
 game/core/tests/track_deadline.rs,73,test,untouched,0,,motion

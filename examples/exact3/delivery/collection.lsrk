@@ -1,0 +1,86 @@
+@export_abi
+pub fn del_digest_name(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if s.len!=64: return false
+  for i in 0..<64:
+    let b=s[i]
+    if (b<48 or b>57) and (b<97 or b>102): return false
+  return true
+
+@export_abi
+pub fn del_retention_length(pinned,known: bool,recorded,signed: u64) -> bool:
+  facets no_gc
+  if not pinned: return false
+  if known: return recorded==signed
+  return recorded<=16777216
+
+// Blob sweep. The batch size counts raw names, even invalid ones.
+// 1 LIST 2 LOCK 3 CHECKPOINT 4 LOOKUP 5 REMOVE 6 SYNC 7 UNLOCK.
+// j = outstanding, cursor, total, removed, remaining in transaction.
+@export_abi
+pub fn del_collect(edit j: Slice[u32],done,status,reply: u32) -> u32:
+  facets no_gc
+  if j.len!=5 or j[0]!=done or done>7: return 13
+  var next=done+1
+  if done==1:
+    j[2]=reply
+    if reply==0: next=10
+  if done==2: j[4]=32
+  if done==3 and reply==0: next=12
+  if (done==4 and reply==0) or done==5:
+    if done==5 and status==0: j[3]+=1
+    j[1]+=1
+    j[4]=j[4]-1
+    next=4
+    if j[1]==j[2] or j[4]==0: next=6
+  if done==7:
+    next=2
+    if j[1]==j[2]: next=10
+  if status!=0 and (done!=5 or status!=1): next=11
+  j[0]=next
+  return next
+
+// Temporary collectors distinguish disappearing, non-directory and
+// currently leased entries. 1 LOCK 2 CHILD 3 PIN 4 EXCLUSIVE 5 RENAME
+// 6 SYNC 7 finish. Only ENOENT on rename is benign.
+@export_abi
+pub fn del_temp_action(done,status: u32) -> u32:
+  facets no_gc
+  if done==2 and status==1: return 7
+  if done==2 and status==2: return 5
+  if done==3 and status==1: return 5
+  if done==4 and status==1: return 7
+  if done==5 and status==1: return 7
+  if status!=0 or done>6: return 8
+  return done+1
+
+// Release retirement holds a fresh transaction around the retention
+// comparison. 1 LOCK 2 CHECK 3 CHILD 4 PIN 5 TRY_LOCK 6 RENAME 7 SYNC
+// 8 RETAIN_MANIFEST 9 done 10 stale 11 error.
+@export_abi
+pub fn del_retire(done,status: u32) -> u32:
+  facets no_gc
+  if done>=2 and done<=4 and status==1: return 10
+  if done==5 and status==1: return 8
+  if status!=0 or done>8: return 11
+  if done==7: return 9
+  return done+1
+
+// Packed digest set. The host lends room for one additional digest.
+// Insertion and membership share the same exact byte comparison.
+@export_abi
+pub fn del_keep(edit slots: Slice[u8],count: u32,hash: Slice[u8],add: bool) -> u32:
+  facets no_gc, fuel
+  if hash.len!=32 or count>slots.len/32: return 3
+  for i in 0..<count:
+    var matched=true
+    for j in 0..<32:
+      if slots[i*32+j]!=hash[j]:
+        matched=false
+        break
+    if matched: return 1
+  if not add: return 0
+  if count==slots.len/32: return 3
+  for j in 0..<32:
+    slots[count*32+j]=hash[j]
+  return 2

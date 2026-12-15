@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/slice/src/lib.rs,480,src,partial,2,outcome.lsrk,Decision only. Rust retains runner and formatting
-engine/slice/tests/outcome.rs,48,test,partial,2,outcome.lsrk,All inputs compared on decision only
+engine/slice/src/lib.rs,480,src,partial,2,outcome.lsrk driver.lsrk toml.lsrk labels.lsrk observe.lsrk,Messages and fixture parser and label storage and observation checks and revision requests and step policy in K. Rust retains typed materialization and Engine loop and capability state
+engine/slice/tests/outcome.rs,48,test,replayed,3,outcome.lsrk,All six calls replayed and five original tests plus 41 worker tests pass with K report bodies

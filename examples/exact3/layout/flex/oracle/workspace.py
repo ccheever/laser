@@ -1,0 +1,120 @@
+"""Read the pinned worktree and instrument only a scratch copy."""
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+RUST = Path(os.environ.get("RUST_TREE", "rust")).resolve()
+FLEX = RUST / "layout/flex"
+OUT = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "layout-flex"
+HERE = Path(__file__).resolve().parents[1]
+LASER = os.environ["LASER"]
+OUT.mkdir(exist_ok=True, parents=True)
+os.environ["TMPDIR"] = str(OUT)
+os.chdir(HERE)
+
+
+def run(*args, cwd=OUT, env=None, log=None, success=True):
+    p = subprocess.run(args, cwd=cwd, env={**os.environ, **(env or {})},
+                       text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if log:
+        (OUT / log).write_text(p.stdout)
+    if success and p.returncode:
+        print(p.stdout[-4500:])
+        p.check_returncode()
+    return p
+
+
+def mirror(name):
+    work = OUT / name
+    # Symlink read-only project inputs. Only flex sources and the lock are copies.
+    excluded = {"flex", "api"} if name.startswith("geo") else {"flex"}
+    for part, skip in [("", {"layout", "target", "Cargo.lock"}), ("layout", excluded)]:
+        dst = work / part
+        dst.mkdir(exist_ok=True)
+        for src in (RUST / part).iterdir():
+            if src.name not in skip and not (dst / src.name).is_symlink():
+                (dst / src.name).symlink_to(src, target_is_directory=src.is_dir())
+    shutil.copyfile(RUST / "Cargo.lock", work / "Cargo.lock")
+    shutil.copytree(FLEX, work / "layout/flex", dirs_exist_ok=True)
+    return work
+
+
+def suite(work, package="exact-layout-flex", *, release=True, env=None):
+    cmd = ["cargo", "test", "--offline", "--locked", "-p", package]
+    if release:
+        cmd += ["--release"]
+    if package == "exact-layout-flex":
+        cmd += ["--", "--include-ignored"]
+    label = f"{work.name}-{package}-{'release' if release else 'debug'}"
+    env = dict(env or {})
+    if work != RUST:
+        env["CARGO_TARGET_DIR"] = str(OUT / ("target-" + work.name))
+    p = run(*cmd, cwd=work, env=env, log=label + ".log")
+    counts = re.findall(r"test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored", p.stdout)
+    assert counts and all(int(x[1]) == 0 for x in counts)
+    summary = dict(command=" ".join(cmd), passed=sum(int(x[0]) for x in counts),
+                   ignored=sum(int(x[2]) for x in counts), failed=0)
+    print(label, summary)
+    return summary
+
+
+def rust_flags():
+    build = run("cargo", "build", "--release", "--offline", "--locked",
+                "-p", "exact-layout-flex", "--message-format=json", cwd=RUST)
+    artifacts = [json.loads(line) for line in build.stdout.splitlines() if line.startswith("{")]
+    deps = {a["target"]["name"]: Path(f) for a in artifacts if a["reason"] == "compiler-artifact"
+            for f in a["filenames"] if f.endswith(".rlib")}
+    return ["--edition=2021", "-Clto=thin", "-Copt-level=3", "-Cpanic=abort", "-Ccodegen-units=1",
+            *[f"--extern={d}={deps[d]}" for d in ("exact_layout", "exact_layout_flex", "exact_layout_unit")],
+            *sorted({f"-Ldependency={lib.parent}" for lib in deps.values()})]
+
+
+def tap(path, name, code):
+    text = path.read_text()
+    start = text.index("{", text.index("fn " + name + "(")) + 1
+    path.write_text(text[:start] + '\n#[cfg(not(target_arch="wasm32"))] { ' + code + ' }\n' + text[start:])
+
+
+def harvest():
+    work = mirror("observe")
+    src = work / "layout/flex/src"
+    with (src / "lib.rs").open("a") as f:
+        f.write('\n#[cfg(not(target_arch="wasm32"))] mod trace;\n')
+    shutil.copyfile(HERE / "oracle/trace.rs", src / "trace.rs")
+    axis = src / "alignment.rs"
+    tap(axis, "share_prefix", 'crate::trace::save(&[0, free as u64, index as u64, count as u64, reverse as u64]);')
+    shutil.copyfile(HERE / "oracle/packing.rs", src / "packing.rs")
+    with (src / "lib.rs").open("a") as f:
+        f.write('\n#[cfg(not(target_arch="wasm32"))] mod packing;\n')
+    for tag, name, key in [(1,"justify","j"), (2,"lines","a"), (3,"cross_packing","a")]:
+        tap(axis, name, f'crate::trace::save(&[{tag}, {key} as u64, 0, 0, reverse as u64]);')
+    tap(axis, "before", 'crate::trace::save(&[4,free as u64,index as u64,count as u64,crate::packing::tag(self)]);')
+    tap(axis, "static_alignment", 'crate::trace::save(&[5,crate::packing::tag(self),flex_reverse as u64,0,reverse as u64]);')
+    tap(axis, "cross_offset", 'crate::trace::save(&[6,free as u64,a as u64,0,reverse as u64]);')
+    distribution = src / "distribution.rs"
+    tap(distribution, "factor", "crate::trace::save(&[7,v.to_bits() as u64,0,0]);")
+    tap(distribution, "next", "crate::trace::save(&[8,self.remaining as u64,weight.to_bits(),through.to_bits()]);")
+    tap(distribution, "hypothetical", "crate::trace::save(&[9,self.css.base.raw() as u64,self.css.min.raw() as u64,self.css.max.raw() as u64]);")
+    tap(distribution, "step", """
+    if self.index == 0 && matches!(self.pass, Pass::Initial) {
+        let mut input = vec![10, self.capacity as u64, self.growing as u64];
+        for t in items.iter() {
+            input.extend([t.css.base.raw() as u64, t.css.min.raw() as u64,
+                          t.css.max.raw() as u64, t.css.grow.to_bits() as u64,
+                          t.css.shrink.to_bits() as u64, t.through.to_bits()]);
+        }
+        crate::trace::save(&input);
+    }""")
+    raw = OUT / "observed.tsv"
+    raw.write_text("")
+    stats = suite(work, env={"FX_TRACE": str(raw)})
+    lines = set(raw.read_text().splitlines())
+    inputs = sorted({line.split("\t")[1] for line in lines})
+    (OUT / "inputs.txt").write_text("\n".join(inputs) + "\n")
+    stats.update(inputs=len(inputs), per_test_unique=len(lines),
+                 tests=sorted({line.split("\t")[0] for line in lines}))
+    print("observed", len(lines), "distinct per test,", len(inputs), "unique")
+    return stats

@@ -1,19 +1,47 @@
 # Engine API in Laser K
 
-Experimental interface for the Exact3 pin in [PORTING](../../PORTING.md).
-The table describes the target interface. [coverage.csv](coverage.csv) records
-what actually runs. The split image and collection libraries share this directory.
+This is a partial port of `exact-engine-api`, `exact-image-api` and
+`exact-collection-door` at the [Exact3 pin](../../PORTING.md). The
+[coverage table](coverage.csv) separates source ownership from test
+evidence. [Recorded results](evidence.json) include per-case call counts.
 
 ## Boundary and ownership
 
-Join the files in build order. K names start with Ea for records and sums,
-ea_ for operations and EA_ for constants. Fields use the Rust names where
-possible. A node and an index are u32, a ticket, session, lease, generation
-of a construction or byte charge is u64. The caller lends UTF-8 bytes for
-a synchronous operation. Persistent text and vectors use ranges into the
-owning session's K arenas. A caller must keep that storage alive until the
-last consumer finishes. Expected refusals are values. After a trap discard
-the unpublished job, including its storage, with unknown charge.
+The build joins the files in [order](order). All shared types live in
+[types.lsrk](types.lsrk). A node, length or row index is u32. A ticket,
+session, lease, construction generation or byte charge is u64. The caller
+lends disjoint byte and word slices for one synchronous operation. An
+EaRange is a start and count in the owner's table. The owner must retain
+the table while a range is live. Expected failure returns a verdict, an
+absent value or a negative length. Discard unpublished scratch on failure.
+A trap leaves the charge unknown.
+
+K owns the viewport constructors, staging, validation and lookups. It
+owns reading validation, arrival equality, the compact arrival forms,
+scroll formatting, UTF-8 slicing, capture policy, record mapping and
+default receiver decisions. K mints reply and drawing stamps and checks
+admission. The host serializes the process counters and supplies entropy.
+K compares the one addressed owner and never searches other tickets.
+An expired issuer returns a zero stamp. The adapter stops on exhaustion.
+
+K validates whole image batches before applying any rows. It reads and
+writes ImageSize JSON, DrawBox, DrawList and DrawFailure, including
+nested arrays, duplicate and unknown fields, UTF-8 and size failures.
+It normalizes URLs, hashes collection names, selects operation and reply
+kinds and formats store and origin refusals with their payloads. A
+format adapter forwards primitive fields using K's keys, order and masks.
+The producer supplies current scene rows and owns publication.
+
+The host lends storage, performs requested lock and entropy operations,
+dispatches typed Rust callbacks and runs the actual receiving engines.
+Rust const constructors and field projections remain at the Rust boundary.
+Rust keeps the generic serde implementations of lib.rs, including
+downstream Turn payloads. The adapter uses Rust's checked conversion to
+return a borrowed str. K determines whether the byte range is valid.
+The [reproducers](repro) document limits on generic Rust interoperability
+and compiler-dependent test fixtures.
+
+## Public items
 
 | Rust item or method | K counterpart | Writer and lifetime |
 |---|---|---|
@@ -22,7 +50,7 @@ the unpublished job, including its storage, with unknown charge.
 | observation_text, scroll_observation | ea_observation_text, ea_scroll_observation | caller lends bytes or output space, K validates or fills before publication |
 | WindowIntent (Open, Close) | EaWindowIntent | commit drains once |
 | Event (Native, Press, Text, Back, DismissModal, Scroll, Clock, Observed, Shown, Submit) | EaEvent | session input queue, Shown addresses an earlier inner event |
-| Arrival (try_from, ms, observed_ms, with_observation, From, Eq, Debug, serde) | EaArrival, ea_arrival, ea_ms, ea_observed_ms, ea_with_observation, ea_equal_arrival and wire codec | caller owns checked copy, zero complemented bits mean absent |
+| Arrival (try_from, ms, observed_ms, with_observation, From, Eq, Debug, serde) | EaArrival, ea_arrival, ea_ms, ea_observed_ms, ea_with_observation, ea_equal_arrival, ea_encode_arrival and ea_decode_arrival (Debug and generic serde remain Rust) | caller owns checked copy, zero complemented bits mean absent |
 | ScrollMotion, ScrollPosition | EaScrollMotion, EaScrollPosition | posted input, settled by turn |
 | Question, Answered, Site, ComponentUseSource, Mounted | corresponding Ea records | synchronous caller, development data retained by session |
 | Work, Call, DurableWork | EaWork, EaCall, EaDurableWork | engine issues, carrier drains and keeps until answer or cancellation |
@@ -45,10 +73,21 @@ the unpublished job, including its storage, with unknown charge.
 | CanvasAcknowledgement.new, for_incarnation | EaCanvasAcknowledgement, ea_canvas_ack, ea_for_incarnation | publication owns stamp and shown header |
 | CollectionKind, CollectionOp.kind, CollectionReply.kind, CollectionWork | EA_COLLECTION_* tags, EaCollectionOp, ea_op_kind, EaCollectionReply, ea_reply_kind, EaCollectionWork | engine issues ordered work, origin carrier answers |
 | PageCommit, PageAck, PageRefused, ReplaceRefusal, Display | corresponding Ea records and ea_refusal_text | store commits whole page or caller retains original |
-| location_of, Refusal | location dependency, EaRefusal | router owns canonical URL |
-| CapabilityInfo, Class, InstanceKey, Kind, Life, Owner, OwnerId, OwnerKind, Recovery, Source, Ticket, Verdict | EaCapabilityInfo, EA_* tags, model owner records, EaSource, u64 tickets and owner IDs | session model owns leases |
+| location_of, Refusal | ea_location_of, EaRefusal | router owns canonical URL |
+| CapabilityInfo, Class, InstanceKey, Kind, Life, Owner, OwnerId, OwnerKind, Recovery, Source, Ticket, Verdict | EaCapabilityInfo, EA_* tags, EaInstanceKey and EaOwner, EaSource, u64 tickets and owner IDs | session model owns leases |
 | Acknowledgement, Metrics, Observation, Observed, Phase, Revision, DialogAction, Measurement | EaAcknowledgement, EaMetrics, EaObservation, scene tags and revision and text handles | scene owns tables and run contents |
-| collection_id, Edit, EditDelivery, EditReply, OperationId, OriginHead, OriginRefusal, OriginWindow, Write | ea_collection_id, origin payloads and EaOperationId, EaOriginHead | collection store owns rows, windows and detailed refusals |
+| collection_id, Edit, EditDelivery, EditReply, OperationId, OriginHead, OriginRefusal, OriginWindow, Write | ea_collection_id, EaCollectionEdit, EaEditDelivery, EaEditReply, EaOperationId, EaOriginHead, EaOriginRefusal, EaOriginWindow, EaOriginWrite | collection store owns rows, windows and detailed refusals |
+
+The tag names and default behavior are in [engine.lsrk](engine.lsrk).
+Method arguments use the row in the selected table and an optional
+arrival. Drains return ordered ranges. A payload tag only identifies a
+row type. The receiver must supply that row and preserve its lifetime.
+ea_begin checks the byte range, selects one of 53 slots in a caller
+supplied table and issues a serial. ea_complete consumes only a matching
+receiver and serial, releasing the payload even on cancellation. Each
+independent receiver needs a separate EaDispatch for overlapping calls.
+The generic clock mapping is split into ea_needs_firing and ea_map_record
+so callers invoke the transformation only for an actual firing.
 
 ## Trait translation
 
@@ -78,19 +117,40 @@ native I/O, durable storage or scene production.
 
 ## Reproduce
 
-From the lane root with the pinned tools and Rust checkout, in Bash
+Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE set. RUST_TREE points at the pinned Exact3
+checkout. The standalone build needs no Rust source tree.
 
 ```bash
-source "$PWD/lane-env.sh"
-export TMPDIR="$LANE_ROOT/scratch"
-(cd rust && cargo test --offline --locked -p exact-engine-api)
-cd laser/examples/exact3/engine/api
-bash oracle/check.sh
-python3 oracle/mutate.py
-(cd ../../../.. && npm run check)
+./check.sh k
+./check.sh
+./check.sh bench
 ```
 
-The Rust program in oracle is test scaffolding. It links stock release
-libraries with generated K bindings. Wasm runs the same boolean tests under
-Node. The script uses the Rust toolchain's existing Wasm linker under
-Clang's versioned name inside scratch.
+The full gate uses Python 3.11 or newer, Node, offline locked Cargo, the
+Exact3 Rust toolchain, Clang with contraction disabled and the toolchain
+Wasm linker. Build products and the scratch Rust overlay stay under
+CARGO_TARGET_DIR. Set COMPILER_PIN and EXACT3_PIN for evidence outside
+the coordinated workspace. The benchmark prints paired raw samples.
+Run npm run check from the Laser root for repository checks.
+
+The stock matrix test prints the group it selected for each active
+inventory row. K checks those groups, comparison flags and both drawing
+selections. The harvest instruments temporary copies of receivers and the
+test-only image publisher. The stock oracle also supplies boundary and
+seeded examples. K processes typed helper calls, authority and scoped
+batch data. For open receiver calls it checks routing and payload lifetime
+using the fixture's argument bytes. The receiver's result is a host
+completion. A replayed file means each case supplied API inputs to K.
+It gives no independent result for the application handler or scheduler.
+
+The adapter restores the test and receiver sources and diffs them against
+the reference before testing both API configurations and exact-engine-worker.
+The selected build enables native, typography and canvas drawing. Two
+ignored native tests fail on stock, harvest and adapter. A separate check
+compares their names and observations. They are excluded from pass totals.
+
+The harness has 1,716 lines in `oracle/*.*`. The adapter adds 598 lines in
+`oracle/adapter/`. These exclude generated bindings, framed workloads and
+the top-level shell driver. Neither contributes ported lines.
+See [research.md](research.md) for scope and timing.

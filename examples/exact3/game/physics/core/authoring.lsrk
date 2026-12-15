@@ -1,0 +1,32 @@
+// Shape 0 sphere, 1 capsule, 2 box, 3 sealed. The first two extents
+// carry radius and optional half-height. A sealed row keeps its reference.
+pub fn pc_shape_source(terrain: bool, ordinal: u32) -> PcShape:
+	var table_kind: u32=1
+	if terrain: table_kind=2
+	return PcShape(kind: 3, extent: gm_v3_zero(), table_kind:, ordinal:)
+
+pub fn pc_body_shape_new(source: PcShape) -> PcBodyShape:
+	return PcBodyShape(source:, pose: gm_pose_identity(), layers: 1, touches: 0xffffffff, sensor: false)
+
+pub fn pc_body_shape_rows(s: PcBodyShape) -> PcCollider:
+	let source=s.source
+	let sealed=source.kind==3
+	var kind=source.kind
+	var extent=source.extent
+	if sealed:
+		kind=0
+		extent=gm_v3_x()
+	return PcCollider(kind:, extent:, offset: gm_v3_zero(), layers: s.layers, touches: s.touches, sensor: s.sensor, sealed:, table_kind: source.table_kind, ordinal: source.ordinal)
+
+pub fn pc_body_new(motion: u32, pose: GMPose) -> PcBodyDefinition:
+	return PcBodyDefinition(motion:, pose:, linear: gm_v3_zero(), angular: gm_v3_zero(), sleep_allowed: true, gravity_scale: 1.0, linear_damping: 0.0, angular_damping: 0.0, swept: false, friction: 0.5, restitution: 0.0, explicit_mass: false, density: 1.0, mass_row: 0)
+
+pub fn pc_ccd_mode(swept: bool) -> u32:
+	if swept: return PC_SWEPT
+	return PC_SPECULATIVE
+
+pub fn pc_joint_distance(a, b: u64, rest_length: f32) -> PcJointDefinition:
+	return PcJointDefinition(a:, b:, left: gm_v3_zero(), right: gm_v3_zero(), rest_length:, hertz: 0.0, damping_ratio: 1.0)
+
+pub fn pc_joint_pin(a, b: u64) -> PcJointDefinition:
+	return pc_joint_distance(a:, b:, rest_length: 0.0)

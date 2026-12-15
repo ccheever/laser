@@ -254,7 +254,7 @@ pub fn test_efs_drive_0() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x63\x3a\x5c\x61\x5c\x2e\x5c\x2e\x2e\x5c\x78",normalize: false,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==1
 pub fn test_efs_drive_1() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
@@ -355,72 +355,72 @@ pub fn test_efs_drive_10() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x44\x3a\x2f\x2e\x2e\x2f\x78",normalize: false,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==1
 pub fn test_efs_drive_11() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x44\x3a\x2f\x2e\x2e\x2f\x78",normalize: true,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==4
 pub fn test_efs_drive_12() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x44\x3a\x2f\x43\x4f\x4e",normalize: false,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==1
 pub fn test_efs_drive_13() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x44\x3a\x2f\x43\x4f\x4e",normalize: true,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==1
 pub fn test_efs_drive_14() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x61\x3a\x2f\x7f",normalize: false,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==6
 pub fn test_efs_drive_15() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x61\x3a\x2f\x7f",normalize: true,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==6
 pub fn test_efs_drive_16() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x63\x3a\x78",normalize: false,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==3
 pub fn test_efs_drive_17() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x63\x3a\x78",normalize: true,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==3
 pub fn test_efs_drive_18() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x2f\x75\x6e\x69\x78",normalize: false,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==3
 pub fn test_efs_drive_19() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x2f\x75\x6e\x69\x78",normalize: true,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==3
 pub fn test_efs_drive_20() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x61\x70\x70\x3a\x2f\x64\x61\x74\x61\x2f\x66",normalize: false,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==3
 pub fn test_efs_drive_21() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"\x61\x70\x70\x3a\x2f\x64\x61\x74\x61\x2f\x66",normalize: true,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==3
 pub fn test_efs_drive_22() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"",normalize: false,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==3
 pub fn test_efs_drive_23() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=efs_windows_path(s: b"",normalize: true,edit dst: buf.as_mut_slice())
-	return (n>>32)!=0
+	return (n>>32)==3
 pub fn test_efs_drive_24() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,128]=fixed_new()
@@ -771,147 +771,595 @@ pub fn test_efs_permit_7() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,64]=fixed_new()
 	return efs_permit(rows: b"\x01\x09\x00\x00\x00\x61\x70\x70\x3a\x2f\x64\x61\x74\x61\x01\x06\x00\x00\x00\x64\x6f\x63\x3a\x2f\x31\x02\x05\x00\x00\x00\x61\x70\x70\x3a\x2f\x04\x09\x00\x00\x00\x61\x70\x70\x3a\x2f\x64\x61\x74\x61",s: b"\x62\x75\x6e\x64\x6c\x65\x3a\x2f\x61",edit tmp: buf.as_mut_slice())==0
-pub fn test_efs_op_0() -> bool:
-	return efs_required(0)==1 and efs_second(0)==false
-pub fn test_efs_op_1() -> bool:
-	return efs_required(0)==1 and efs_second(0)==false
-pub fn test_efs_op_2() -> bool:
-	return efs_required(0)==1 and efs_second(0)==false
-pub fn test_efs_op_3() -> bool:
-	return efs_required(0)==1 and efs_second(0)==false
-pub fn test_efs_op_4() -> bool:
-	return efs_required(1)==2 and efs_second(1)==false
-pub fn test_efs_op_5() -> bool:
-	return efs_required(17)==2 and efs_second(17)==false
-pub fn test_efs_op_6() -> bool:
-	return efs_required(17)==2 and efs_second(17)==false
-pub fn test_efs_op_7() -> bool:
-	return efs_required(18)==0 and efs_second(18)==false
-pub fn test_efs_op_8() -> bool:
-	return efs_required(17)==2 and efs_second(17)==false
-pub fn test_efs_op_9() -> bool:
-	return efs_required(18)==0 and efs_second(18)==false
-pub fn test_efs_op_10() -> bool:
-	return efs_required(0)==1 and efs_second(0)==false
-pub fn test_efs_op_11() -> bool:
-	return efs_required(1)==2 and efs_second(1)==false
-pub fn test_efs_op_12() -> bool:
-	return efs_required(1)==2 and efs_second(1)==false
-pub fn test_efs_op_13() -> bool:
-	return efs_required(9)==3 and efs_second(9)==true
-pub fn test_efs_op_14() -> bool:
-	return efs_required(0)==1 and efs_second(0)==false
-pub fn test_efs_op_15() -> bool:
-	return efs_required(0)==1 and efs_second(0)==false
-pub fn test_efs_op_16() -> bool:
-	return efs_required(1)==2 and efs_second(1)==false
-pub fn test_efs_op_17() -> bool:
-	return efs_required(16)==1 and efs_second(16)==false
-pub fn test_efs_op_18() -> bool:
-	return efs_required(14)==2 and efs_second(14)==false
-pub fn test_efs_op_19() -> bool:
-	return efs_required(7)==1 and efs_second(7)==false
-pub fn test_efs_op_20() -> bool:
-	return efs_required(3)==2 and efs_second(3)==false
-pub fn test_efs_op_21() -> bool:
-	return efs_required(0)==1 and efs_second(0)==false
-pub fn test_efs_op_22() -> bool:
-	return efs_required(1)==2 and efs_second(1)==false
-pub fn test_efs_op_23() -> bool:
-	return efs_required(2)==2 and efs_second(2)==false
-pub fn test_efs_op_24() -> bool:
-	return efs_required(3)==2 and efs_second(3)==false
-pub fn test_efs_op_25() -> bool:
-	return efs_required(4)==1 and efs_second(4)==false
-pub fn test_efs_op_26() -> bool:
-	return efs_required(5)==2 and efs_second(5)==false
-pub fn test_efs_op_27() -> bool:
-	return efs_required(6)==2 and efs_second(6)==false
-pub fn test_efs_op_28() -> bool:
-	return efs_required(7)==1 and efs_second(7)==false
-pub fn test_efs_op_29() -> bool:
-	return efs_required(8)==3 and efs_second(8)==true
-pub fn test_efs_op_30() -> bool:
-	return efs_required(9)==3 and efs_second(9)==true
-pub fn test_efs_op_31() -> bool:
-	return efs_required(10)==1 and efs_second(10)==false
-pub fn test_efs_op_32() -> bool:
-	return efs_required(11)==1 and efs_second(11)==false
-pub fn test_efs_op_33() -> bool:
-	return efs_required(12)==1 and efs_second(12)==false
-pub fn test_efs_op_34() -> bool:
-	return efs_required(13)==1 and efs_second(13)==false
-pub fn test_efs_op_35() -> bool:
-	return efs_required(14)==2 and efs_second(14)==false
-pub fn test_efs_op_36() -> bool:
-	return efs_required(15)==2 and efs_second(15)==false
-pub fn test_efs_op_37() -> bool:
-	return efs_required(16)==1 and efs_second(16)==false
-pub fn test_efs_op_38() -> bool:
-	return efs_required(17)==2 and efs_second(17)==false
-pub fn test_efs_op_39() -> bool:
-	return efs_required(18)==0 and efs_second(18)==false
-pub fn test_efs_op_40() -> bool:
-	return efs_required(10)==1 and efs_second(10)==false
-pub fn test_efs_op_41() -> bool:
-	return efs_required(1)==2 and efs_second(1)==false
-pub fn test_efs_op_42() -> bool:
-	return efs_required(10)==1 and efs_second(10)==false
-pub fn test_efs_op_43() -> bool:
-	return efs_required(5)==2 and efs_second(5)==false
-pub fn test_efs_op_44() -> bool:
-	return efs_required(17)==2 and efs_second(17)==false
-pub fn test_efs_op_45() -> bool:
-	return efs_required(16)==1 and efs_second(16)==false
-pub fn test_efs_op_46() -> bool:
-	return efs_required(10)==1 and efs_second(10)==false
-pub fn test_efs_op_47() -> bool:
-	return efs_required(6)==2 and efs_second(6)==false
-pub fn test_efs_op_48() -> bool:
-	return efs_required(13)==1 and efs_second(13)==false
-pub fn test_efs_op_49() -> bool:
-	return efs_required(1)==2 and efs_second(1)==false
-pub fn test_efs_op_50() -> bool:
-	return efs_required(17)==2 and efs_second(17)==false
-pub fn test_efs_op_51() -> bool:
-	return efs_required(18)==0 and efs_second(18)==false
-pub fn test_efs_op_52() -> bool:
-	return efs_required(14)==2 and efs_second(14)==false
-pub fn test_efs_op_53() -> bool:
-	return efs_required(13)==1 and efs_second(13)==false
-pub fn test_efs_op_54() -> bool:
-	return efs_required(11)==1 and efs_second(11)==false
-pub fn test_efs_op_55() -> bool:
-	return efs_required(1)==2 and efs_second(1)==false
-pub fn test_efs_op_56() -> bool:
-	return efs_required(3)==2 and efs_second(3)==false
-pub fn test_efs_op_57() -> bool:
-	return efs_required(13)==1 and efs_second(13)==false
-pub fn test_efs_op_58() -> bool:
-	return efs_required(5)==2 and efs_second(5)==false
-pub fn test_efs_op_59() -> bool:
-	return efs_required(3)==2 and efs_second(3)==false
-pub fn test_efs_op_60() -> bool:
-	return efs_required(17)==2 and efs_second(17)==false
-pub fn test_efs_op_61() -> bool:
-	return efs_required(0)==1 and efs_second(0)==false
-pub fn test_efs_op_62() -> bool:
-	return efs_required(5)==2 and efs_second(5)==false
-pub fn test_efs_op_63() -> bool:
-	return efs_required(18)==0 and efs_second(18)==false
-pub fn test_efs_op_64() -> bool:
-	return efs_required(9)==3 and efs_second(9)==true
-pub fn test_efs_op_65() -> bool:
-	return efs_required(18)==0 and efs_second(18)==false
-pub fn test_efs_op_66() -> bool:
-	return efs_required(7)==1 and efs_second(7)==false
-pub fn test_efs_op_67() -> bool:
-	return efs_required(10)==1 and efs_second(10)==false
-pub fn test_efs_op_68() -> bool:
-	return efs_required(11)==1 and efs_second(11)==false
-pub fn test_efs_op_69() -> bool:
-	return efs_required(6)==2 and efs_second(6)==false
-pub fn test_efs_op_70() -> bool:
-	return efs_required(1)==2 and efs_second(1)==false
-pub fn test_efs_op_71() -> bool:
-	return efs_required(11)==1 and efs_second(11)==false
+pub fn test_efs_hash_0() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x32\x35\x36")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==64 and gr_eq(a: h.as_slice().take(size*2),b: b"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+pub fn test_efs_hash_1() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x32\x35\x36")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x61",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x62\x63",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==64 and gr_eq(a: h.as_slice().take(size*2),b: b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+pub fn test_efs_hash_2() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x32\x35\x36")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==64 and gr_eq(a: h.as_slice().take(size*2),b: b"d7a15500417ad85d79ddc4a2fe895c563b464501c0bfbf0b1aa902e70b9f1890")
+pub fn test_efs_hash_3() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x32\x35\x36")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\xd8\xe5\xf2\xff\x0c\x19\x26\x33\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==64 and gr_eq(a: h.as_slice().take(size*2),b: b"e28d10bedbe9e89f7b00a0d3bf7dd44a7dbc062e9633a1c791b70661cc26bd38")
+pub fn test_efs_hash_4() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x32\x35\x36")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb\xd8\xe5\xf2\xff\x0c\x19\x26\x33",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3\xb0\xbd\xca\xd7\xe4\xf1\xfe\x0b\x18\x25\x32\x3f\x4c\x59\x66\x73\x80",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==64 and gr_eq(a: h.as_slice().take(size*2),b: b"37ae30c9543e4d0abc074e3fdf4b8d037f0dc97cc3e5a835f1fbfa0751bfc057")
+pub fn test_efs_hash_5() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x32\x35\x36")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb\xd8\xe5\xf2\xff\x0c\x19\x26\x33\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3\xb0\xbd\xca\xd7\xe4\xf1\xfe\x0b\x18\x25\x32\x3f\x4c\x59\x66\x73",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x80\x8d\x9a\xa7\xb4\xc1\xce\xdb\xe8\xf5\x02\x0f\x1c\x29\x36\x43\x50\x5d\x6a\x77\x84\x91\x9e\xab\xb8\xc5\xd2\xdf\xec\xf9\x06\x13\x20\x2d\x3a\x47\x54\x61\x6e\x7b\x88\x95\xa2\xaf\xbc\xc9\xd6\xe3\xf0\xfd\x0a\x17\x24\x31\x3e\x4b\x58\x65\x72\x7f\x8c\x99\xa6\xb3\xc0\xcd\xda\xe7\xf4\x01\x0e\x1b\x28\x35\x42\x4f\x5c\x69\x76\x83\x90\x9d\xaa\xb7\xc4\xd1\xde\xeb\xf8\x05\x12\x1f\x2c\x39\x46\x53\x60\x6d\x7a\x87\x94\xa1\xae\xbb\xc8\xd5\xe2\xef\xfc\x09\x16\x23\x30\x3d\x4a\x57\x64\x71\x7e\x8b\x98\xa5\xb2\xbf\xcc\xd9\xe6\xf3\x00",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==64 and gr_eq(a: h.as_slice().take(size*2),b: b"554f4365c7284cc9ca50693d5764023bb439f70da6a0f800445806bd458382e6")
+pub fn test_efs_hash_6() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x73\x48\x61\x33\x38\x34")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==96 and gr_eq(a: h.as_slice().take(size*2),b: b"38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b")
+pub fn test_efs_hash_7() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x73\x48\x61\x33\x38\x34")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x61",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x62\x63",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==96 and gr_eq(a: h.as_slice().take(size*2),b: b"cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7")
+pub fn test_efs_hash_8() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x73\x48\x61\x33\x38\x34")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==96 and gr_eq(a: h.as_slice().take(size*2),b: b"e414ab453d034c6bed8e8ac752048ae363432a011ab6ce3408fc9d578082b1b40e48bb045e1876dae8d01179b9d1e05c")
+pub fn test_efs_hash_9() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x73\x48\x61\x33\x38\x34")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\xd8\xe5\xf2\xff\x0c\x19\x26\x33\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==96 and gr_eq(a: h.as_slice().take(size*2),b: b"b2091b32fa2864091fb07eca26073feaf4545614bc55fe989f8df1d1c85526ed35dc82418dc9e0339185692620eec713")
+pub fn test_efs_hash_10() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x73\x48\x61\x33\x38\x34")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb\xd8\xe5\xf2\xff\x0c\x19\x26\x33",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3\xb0\xbd\xca\xd7\xe4\xf1\xfe\x0b\x18\x25\x32\x3f\x4c\x59\x66\x73\x80",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==96 and gr_eq(a: h.as_slice().take(size*2),b: b"e9812893f5a53076feb1ef544ba45dfd6b5777099e61868c2a77bef3dbb59e3157480011a07cf16edff146dd89267ab2")
+pub fn test_efs_hash_11() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x73\x48\x61\x33\x38\x34")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb\xd8\xe5\xf2\xff\x0c\x19\x26\x33\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3\xb0\xbd\xca\xd7\xe4\xf1\xfe\x0b\x18\x25\x32\x3f\x4c\x59\x66\x73",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x80\x8d\x9a\xa7\xb4\xc1\xce\xdb\xe8\xf5\x02\x0f\x1c\x29\x36\x43\x50\x5d\x6a\x77\x84\x91\x9e\xab\xb8\xc5\xd2\xdf\xec\xf9\x06\x13\x20\x2d\x3a\x47\x54\x61\x6e\x7b\x88\x95\xa2\xaf\xbc\xc9\xd6\xe3\xf0\xfd\x0a\x17\x24\x31\x3e\x4b\x58\x65\x72\x7f\x8c\x99\xa6\xb3\xc0\xcd\xda\xe7\xf4\x01\x0e\x1b\x28\x35\x42\x4f\x5c\x69\x76\x83\x90\x9d\xaa\xb7\xc4\xd1\xde\xeb\xf8\x05\x12\x1f\x2c\x39\x46\x53\x60\x6d\x7a\x87\x94\xa1\xae\xbb\xc8\xd5\xe2\xef\xfc\x09\x16\x23\x30\x3d\x4a\x57\x64\x71\x7e\x8b\x98\xa5\xb2\xbf\xcc\xd9\xe6\xf3\x00",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==96 and gr_eq(a: h.as_slice().take(size*2),b: b"28cfbab850cb9ad9bf905f46be18d748916173164562118a50ebfb12317239a82f3ad715965395cfc614f6f9567241fd")
+pub fn test_efs_hash_12() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x35\x31\x32")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==128 and gr_eq(a: h.as_slice().take(size*2),b: b"cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e")
+pub fn test_efs_hash_13() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x35\x31\x32")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x61",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x62\x63",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==128 and gr_eq(a: h.as_slice().take(size*2),b: b"ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f")
+pub fn test_efs_hash_14() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x35\x31\x32")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==128 and gr_eq(a: h.as_slice().take(size*2),b: b"420ea8c2797078cdca44c50c473854e5c41dec2cfd2cf75bb92d44189692c42a8f71f0eae8a5138f2b968dd236de3ba3418fb5e64794580f060b7bf98262a026")
+pub fn test_efs_hash_15() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x35\x31\x32")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\xd8\xe5\xf2\xff\x0c\x19\x26\x33\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==128 and gr_eq(a: h.as_slice().take(size*2),b: b"3c9c18d29d9f16df5da3b9f75a10f4d667700f65f1cc16205dfbfb082fb0a8bbe0eaa9376fcbc12109e40697385ee1558e9d5551bafc5b0a60cd72e8df869818")
+pub fn test_efs_hash_16() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x35\x31\x32")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb\xd8\xe5\xf2\xff\x0c\x19\x26\x33",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3\xb0\xbd\xca\xd7\xe4\xf1\xfe\x0b\x18\x25\x32\x3f\x4c\x59\x66\x73\x80",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==128 and gr_eq(a: h.as_slice().take(size*2),b: b"18c60fa2c647bd97d58ea99471c71ec4d01f3946d15a59d181651d6e2430855586c2df5ba952dbe5d364e65c53c9b5a76718bbdfd317c85c931420de73f81503")
+pub fn test_efs_hash_17() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x35\x31\x32")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb\xd8\xe5\xf2\xff\x0c\x19\x26\x33\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3\xb0\xbd\xca\xd7\xe4\xf1\xfe\x0b\x18\x25\x32\x3f\x4c\x59\x66\x73",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x80\x8d\x9a\xa7\xb4\xc1\xce\xdb\xe8\xf5\x02\x0f\x1c\x29\x36\x43\x50\x5d\x6a\x77\x84\x91\x9e\xab\xb8\xc5\xd2\xdf\xec\xf9\x06\x13\x20\x2d\x3a\x47\x54\x61\x6e\x7b\x88\x95\xa2\xaf\xbc\xc9\xd6\xe3\xf0\xfd\x0a\x17\x24\x31\x3e\x4b\x58\x65\x72\x7f\x8c\x99\xa6\xb3\xc0\xcd\xda\xe7\xf4\x01\x0e\x1b\x28\x35\x42\x4f\x5c\x69\x76\x83\x90\x9d\xaa\xb7\xc4\xd1\xde\xeb\xf8\x05\x12\x1f\x2c\x39\x46\x53\x60\x6d\x7a\x87\x94\xa1\xae\xbb\xc8\xd5\xe2\xef\xfc\x09\x16\x23\x30\x3d\x4a\x57\x64\x71\x7e\x8b\x98\xa5\xb2\xbf\xcc\xd9\xe6\xf3\x00",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==128 and gr_eq(a: h.as_slice().take(size*2),b: b"5525cb39b2b88780493d829e89583cd1f5237edd28661d251f4822f0d567189f2f31d4812d467e9edb2fe5219e07ace8dc8d1eef4ed500c1e9fc3a1c247db749")
+pub fn test_efs_hash_18() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x73\x68\x61\x32\x35\x36")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==64 and gr_eq(a: h.as_slice().take(size*2),b: b"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+pub fn test_efs_hash_19() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x73\x68\x61\x32\x35\x36")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x61",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x62\x63",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==64 and gr_eq(a: h.as_slice().take(size*2),b: b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+pub fn test_efs_hash_20() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x73\x68\x61\x32\x35\x36")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==64 and gr_eq(a: h.as_slice().take(size*2),b: b"d7a15500417ad85d79ddc4a2fe895c563b464501c0bfbf0b1aa902e70b9f1890")
+pub fn test_efs_hash_21() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x73\x68\x61\x32\x35\x36")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\xd8\xe5\xf2\xff\x0c\x19\x26\x33\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==64 and gr_eq(a: h.as_slice().take(size*2),b: b"e28d10bedbe9e89f7b00a0d3bf7dd44a7dbc062e9633a1c791b70661cc26bd38")
+pub fn test_efs_hash_22() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x73\x68\x61\x32\x35\x36")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb\xd8\xe5\xf2\xff\x0c\x19\x26\x33",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3\xb0\xbd\xca\xd7\xe4\xf1\xfe\x0b\x18\x25\x32\x3f\x4c\x59\x66\x73\x80",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==64 and gr_eq(a: h.as_slice().take(size*2),b: b"37ae30c9543e4d0abc074e3fdf4b8d037f0dc97cc3e5a835f1fbfa0751bfc057")
+pub fn test_efs_hash_23() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x73\x68\x61\x32\x35\x36")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb\xd8\xe5\xf2\xff\x0c\x19\x26\x33\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3\xb0\xbd\xca\xd7\xe4\xf1\xfe\x0b\x18\x25\x32\x3f\x4c\x59\x66\x73",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x80\x8d\x9a\xa7\xb4\xc1\xce\xdb\xe8\xf5\x02\x0f\x1c\x29\x36\x43\x50\x5d\x6a\x77\x84\x91\x9e\xab\xb8\xc5\xd2\xdf\xec\xf9\x06\x13\x20\x2d\x3a\x47\x54\x61\x6e\x7b\x88\x95\xa2\xaf\xbc\xc9\xd6\xe3\xf0\xfd\x0a\x17\x24\x31\x3e\x4b\x58\x65\x72\x7f\x8c\x99\xa6\xb3\xc0\xcd\xda\xe7\xf4\x01\x0e\x1b\x28\x35\x42\x4f\x5c\x69\x76\x83\x90\x9d\xaa\xb7\xc4\xd1\xde\xeb\xf8\x05\x12\x1f\x2c\x39\x46\x53\x60\x6d\x7a\x87\x94\xa1\xae\xbb\xc8\xd5\xe2\xef\xfc\x09\x16\x23\x30\x3d\x4a\x57\x64\x71\x7e\x8b\x98\xa5\xb2\xbf\xcc\xd9\xe6\xf3\x00",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==64 and gr_eq(a: h.as_slice().take(size*2),b: b"554f4365c7284cc9ca50693d5764023bb439f70da6a0f800445806bd458382e6")
+pub fn test_efs_hash_24() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x33\x38\x34")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==96 and gr_eq(a: h.as_slice().take(size*2),b: b"38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b")
+pub fn test_efs_hash_25() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x33\x38\x34")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x61",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x62\x63",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==96 and gr_eq(a: h.as_slice().take(size*2),b: b"cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7")
+pub fn test_efs_hash_26() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x33\x38\x34")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==96 and gr_eq(a: h.as_slice().take(size*2),b: b"e414ab453d034c6bed8e8ac752048ae363432a011ab6ce3408fc9d578082b1b40e48bb045e1876dae8d01179b9d1e05c")
+pub fn test_efs_hash_27() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x33\x38\x34")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\xd8\xe5\xf2\xff\x0c\x19\x26\x33\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==96 and gr_eq(a: h.as_slice().take(size*2),b: b"b2091b32fa2864091fb07eca26073feaf4545614bc55fe989f8df1d1c85526ed35dc82418dc9e0339185692620eec713")
+pub fn test_efs_hash_28() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x33\x38\x34")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb\xd8\xe5\xf2\xff\x0c\x19\x26\x33",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3\xb0\xbd\xca\xd7\xe4\xf1\xfe\x0b\x18\x25\x32\x3f\x4c\x59\x66\x73\x80",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==96 and gr_eq(a: h.as_slice().take(size*2),b: b"e9812893f5a53076feb1ef544ba45dfd6b5777099e61868c2a77bef3dbb59e3157480011a07cf16edff146dd89267ab2")
+pub fn test_efs_hash_29() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x48\x41\x2d\x33\x38\x34")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb\xd8\xe5\xf2\xff\x0c\x19\x26\x33\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3\xb0\xbd\xca\xd7\xe4\xf1\xfe\x0b\x18\x25\x32\x3f\x4c\x59\x66\x73",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x80\x8d\x9a\xa7\xb4\xc1\xce\xdb\xe8\xf5\x02\x0f\x1c\x29\x36\x43\x50\x5d\x6a\x77\x84\x91\x9e\xab\xb8\xc5\xd2\xdf\xec\xf9\x06\x13\x20\x2d\x3a\x47\x54\x61\x6e\x7b\x88\x95\xa2\xaf\xbc\xc9\xd6\xe3\xf0\xfd\x0a\x17\x24\x31\x3e\x4b\x58\x65\x72\x7f\x8c\x99\xa6\xb3\xc0\xcd\xda\xe7\xf4\x01\x0e\x1b\x28\x35\x42\x4f\x5c\x69\x76\x83\x90\x9d\xaa\xb7\xc4\xd1\xde\xeb\xf8\x05\x12\x1f\x2c\x39\x46\x53\x60\x6d\x7a\x87\x94\xa1\xae\xbb\xc8\xd5\xe2\xef\xfc\x09\x16\x23\x30\x3d\x4a\x57\x64\x71\x7e\x8b\x98\xa5\xb2\xbf\xcc\xd9\xe6\xf3\x00",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==96 and gr_eq(a: h.as_slice().take(size*2),b: b"28cfbab850cb9ad9bf905f46be18d748916173164562118a50ebfb12317239a82f3ad715965395cfc614f6f9567241fd")
+pub fn test_efs_hash_30() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x68\x41\x35\x31\x32")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==128 and gr_eq(a: h.as_slice().take(size*2),b: b"cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e")
+pub fn test_efs_hash_31() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x68\x41\x35\x31\x32")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x61",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x62\x63",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==128 and gr_eq(a: h.as_slice().take(size*2),b: b"ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f")
+pub fn test_efs_hash_32() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x68\x41\x35\x31\x32")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==128 and gr_eq(a: h.as_slice().take(size*2),b: b"420ea8c2797078cdca44c50c473854e5c41dec2cfd2cf75bb92d44189692c42a8f71f0eae8a5138f2b968dd236de3ba3418fb5e64794580f060b7bf98262a026")
+pub fn test_efs_hash_33() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x68\x41\x35\x31\x32")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\xd8\xe5\xf2\xff\x0c\x19\x26\x33\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==128 and gr_eq(a: h.as_slice().take(size*2),b: b"3c9c18d29d9f16df5da3b9f75a10f4d667700f65f1cc16205dfbfb082fb0a8bbe0eaa9376fcbc12109e40697385ee1558e9d5551bafc5b0a60cd72e8df869818")
+pub fn test_efs_hash_34() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x68\x41\x35\x31\x32")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb\xd8\xe5\xf2\xff\x0c\x19\x26\x33",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3\xb0\xbd\xca\xd7\xe4\xf1\xfe\x0b\x18\x25\x32\x3f\x4c\x59\x66\x73\x80",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==128 and gr_eq(a: h.as_slice().take(size*2),b: b"18c60fa2c647bd97d58ea99471c71ec4d01f3946d15a59d181651d6e2430855586c2df5ba952dbe5d364e65c53c9b5a76718bbdfd317c85c931420de73f81503")
+pub fn test_efs_hash_35() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x53\x68\x41\x35\x31\x32")
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if not efs_digest(size:,flags: 1,s: b"\x00\x0d\x1a\x27\x34\x41\x4e\x5b\x68\x75\x82\x8f\x9c\xa9\xb6\xc3\xd0\xdd\xea\xf7\x04\x11\x1e\x2b\x38\x45\x52\x5f\x6c\x79\x86\x93\xa0\xad\xba\xc7\xd4\xe1\xee\xfb\x08\x15\x22\x2f\x3c\x49\x56\x63\x70\x7d\x8a\x97\xa4\xb1\xbe\xcb\xd8\xe5\xf2\xff\x0c\x19\x26\x33\x40\x4d\x5a\x67\x74\x81\x8e\x9b\xa8\xb5\xc2\xcf\xdc\xe9\xf6\x03\x10\x1d\x2a\x37\x44\x51\x5e\x6b\x78\x85\x92\x9f\xac\xb9\xc6\xd3\xe0\xed\xfa\x07\x14\x21\x2e\x3b\x48\x55\x62\x6f\x7c\x89\x96\xa3\xb0\xbd\xca\xd7\xe4\xf1\xfe\x0b\x18\x25\x32\x3f\x4c\x59\x66\x73",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	if not efs_digest(size:,flags: 2,s: b"\x80\x8d\x9a\xa7\xb4\xc1\xce\xdb\xe8\xf5\x02\x0f\x1c\x29\x36\x43\x50\x5d\x6a\x77\x84\x91\x9e\xab\xb8\xc5\xd2\xdf\xec\xf9\x06\x13\x20\x2d\x3a\x47\x54\x61\x6e\x7b\x88\x95\xa2\xaf\xbc\xc9\xd6\xe3\xf0\xfd\x0a\x17\x24\x31\x3e\x4b\x58\x65\x72\x7f\x8c\x99\xa6\xb3\xc0\xcd\xda\xe7\xf4\x01\x0e\x1b\x28\x35\x42\x4f\x5c\x69\x76\x83\x90\x9d\xaa\xb7\xc4\xd1\xde\xeb\xf8\x05\x12\x1f\x2c\x39\x46\x53\x60\x6d\x7a\x87\x94\xa1\xae\xbb\xc8\xd5\xe2\xef\xfc\x09\x16\x23\x30\x3d\x4a\x57\x64\x71\x7e\x8b\x98\xa5\xb2\xbf\xcc\xd9\xe6\xf3\x00",edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice()): return false
+	return size*2==128 and gr_eq(a: h.as_slice().take(size*2),b: b"5525cb39b2b88780493d829e89583cd1f5237edd28661d251f4822f0d567189f2f31d4812d467e9edb2fe5219e07ace8dc8d1eef4ed500c1e9fc3a1c247db749")
+pub fn test_efs_hash_36() -> bool:
+	facets no_gc, fuel
+	let size=efs_algorithm(b"\x6d\x64\x35")
+	return size==0
+pub fn test_efs_busy() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	let n=efs_busy(edit dst: buf.as_mut_slice())
+	return gr_eq(a: buf.as_slice().take(n),b: b"\x45\x42\x55\x53\x59\x3a\x20\x74\x68\x65\x20\x6c\x6f\x63\x6b\x20\x69\x73\x20\x68\x65\x6c\x64\x20\x62\x79\x20\x61\x6e\x6f\x74\x68\x65\x72")
+pub fn test_efs_lock() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64,4]=fixed_new()
+	var other: FixedArray[u64,4]=fixed_new()
+	let i=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
+	if i<2 or slots[i]!=1: return false
+	if efs_wait(completion: 1,elapsed: 0,timeout: 0)!=5: return false
+	if efs_acquire(event: 1,code: 4,elapsed: 0,timeout: 0)!=2: return false
+	if efs_acquire(event: 1,code: 13,elapsed: 0,timeout: 0)!=2: return false
+	if efs_acquire(event: 2,code: 0,elapsed: 1,timeout: 2)!=20: return false
+	if efs_acquire(event: 1,code: 9,elapsed: 0,timeout: 0)!=9: return false
+	if (efs_locks(edit slots: other.as_mut_slice(),command: 1,handle: b"1")==0)!=true: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"1")!=i: return false
+	let j=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
+	return j>=2 and slots[j]==2 and slots[1]==1
+pub fn test_efs_mode_0() -> bool:
+	facets no_gc, fuel
+	return efs_mode(b"\x34\x39\x33")==493
+pub fn test_efs_mode_1() -> bool:
+	facets no_gc, fuel
+	return efs_mode(b"\x20\x2b\x34\x32\x30\x20")==420
+pub fn test_efs_mode_2() -> bool:
+	facets no_gc, fuel
+	return efs_mode(b"\x34\x36\x30\x37")==511
+pub fn test_efs_mode_3() -> bool:
+	facets no_gc, fuel
+	return efs_mode(b"\x2d\x31")==4294967295
+pub fn test_efs_mode_4() -> bool:
+	facets no_gc, fuel
+	return efs_mode(b"\x34\x32\x39\x34\x39\x36\x37\x32\x39\x36")==4294967295
+pub fn test_efs_mode_5() -> bool:
+	facets no_gc, fuel
+	return efs_mode(b"\x61\x62\x63")==4294967295
+pub fn test_efs_mode_6() -> bool:
+	facets no_gc, fuel
+	return efs_mode(b"")==4294967295
+pub fn test_efs_read_0() -> bool:
+	facets no_gc, fuel
+	return efs_read_case(size: 0,cap: 0,cancel: 0,calls: 1,code: 0,progress: 0)
+pub fn test_efs_read_1() -> bool:
+	facets no_gc, fuel
+	return efs_read_case(size: 1,cap: 0,cancel: 0,calls: 0,code: 12,progress: 0)
+pub fn test_efs_read_2() -> bool:
+	facets no_gc, fuel
+	return efs_read_case(size: 1,cap: 1,cancel: 1,calls: 1,code: 13,progress: 0)
+pub fn test_efs_read_3() -> bool:
+	facets no_gc, fuel
+	return efs_read_case(size: 3,cap: 3,cancel: 0,calls: 2,code: 0,progress: 3)
+pub fn test_efs_read_4() -> bool:
+	facets no_gc, fuel
+	return efs_read_case(size: 65535,cap: 65535,cancel: 0,calls: 2,code: 0,progress: 65535)
+pub fn test_efs_read_5() -> bool:
+	facets no_gc, fuel
+	return efs_read_case(size: 65536,cap: 65536,cancel: 2,calls: 2,code: 13,progress: 0)
+pub fn test_efs_read_6() -> bool:
+	facets no_gc, fuel
+	return efs_read_case(size: 65537,cap: 18446744073709551615,cancel: 0,calls: 3,code: 0,progress: 65537)
+pub fn test_efs_read_7() -> bool:
+	facets no_gc, fuel
+	return efs_read_case(size: 131073,cap: 131073,cancel: 3,calls: 3,code: 13,progress: 0)
+pub fn test_efs_transfer_0() -> bool:
+	facets no_gc, fuel
+	return efs_transfer_case(target: false,source: false,exists: false)
+pub fn test_efs_transfer_1() -> bool:
+	facets no_gc, fuel
+	return efs_transfer_case(target: false,source: true,exists: true)
+pub fn test_efs_transfer_2() -> bool:
+	facets no_gc, fuel
+	return efs_transfer_case(target: true,source: false,exists: true)
+pub fn test_efs_transfer_3() -> bool:
+	facets no_gc, fuel
+	return efs_transfer_case(target: true,source: true,exists: true)
+pub fn test_efs_atomic_0() -> bool:
+	facets no_gc, fuel
+	return efs_atomic_case(staged: false,abandon: false,fail_at: 99,err: 0,published: true,ok: true)
+pub fn test_efs_atomic_1() -> bool:
+	facets no_gc, fuel
+	return efs_atomic_case(staged: false,abandon: false,fail_at: 99,err: 0,published: true,ok: true)
+pub fn test_efs_atomic_2() -> bool:
+	facets no_gc, fuel
+	return efs_atomic_case(staged: true,abandon: false,fail_at: 99,err: 0,published: true,ok: true)
+pub fn test_efs_atomic_3() -> bool:
+	facets no_gc, fuel
+	return efs_atomic_case(staged: true,abandon: false,fail_at: 7,err: 4,published: false,ok: false)
+pub fn test_efs_atomic_4() -> bool:
+	facets no_gc, fuel
+	return efs_atomic_case(staged: true,abandon: true,fail_at: 99,err: 0,published: false,ok: true)
+pub fn test_efs_atomic_5() -> bool:
+	facets no_gc, fuel
+	return efs_atomic_case(staged: true,abandon: false,fail_at: 9,err: 3,published: false,ok: false)
+pub fn test_efs_limit_16() -> bool:
+	facets no_gc
+	return (efs_limit(16)>=16)==false
+pub fn test_efs_limit_20() -> bool:
+	facets no_gc
+	return (efs_limit(20)>=16)==false
+pub fn test_efs_limit_36() -> bool:
+	facets no_gc
+	return (efs_limit(36)>=16)==false
+pub fn test_efs_limit_37() -> bool:
+	facets no_gc
+	return (efs_limit(37)>=16)==true
+pub fn test_efs_limit_100() -> bool:
+	facets no_gc
+	return (efs_limit(100)>=16)==true
+pub fn test_efs_extend() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	let n=efs_extend(leaf: b"target",suffix: b"wal",edit dst: buf.as_mut_slice())
+	return n==10 and gr_eq(a: buf.as_slice().take(n),b: b"\x74\x61\x72\x67\x65\x74\x2e\x77\x61\x6c")
+pub fn test_efs_denied_0() -> bool:
+	facets no_gc, fuel
+	if efs_permission_result(family: 1,allowed: false)!=1: return false
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 1,detail: b"",edit dst: buf.as_mut_slice())
+	return n==17 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x6e\x65\x74\x2e\x66\x65\x74\x63\x68")
+pub fn test_efs_denied_1() -> bool:
+	facets no_gc, fuel
+	if efs_permission_result(family: 2,allowed: false)!=2: return false
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 2,detail: b"",edit dst: buf.as_mut_slice())
+	return n==21 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x6e\x65\x74\x2e\x77\x65\x62\x73\x6f\x63\x6b\x65\x74")
+pub fn test_efs_denied_2() -> bool:
+	facets no_gc, fuel
+	if efs_permission_result(family: 3,allowed: false)!=3: return false
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 3,detail: b"",edit dst: buf.as_mut_slice())
+	return n==15 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x66\x73\x2e\x72\x65\x61\x64")
+pub fn test_efs_denied_3() -> bool:
+	facets no_gc, fuel
+	if efs_permission_result(family: 4,allowed: false)!=4: return false
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 4,detail: b"",edit dst: buf.as_mut_slice())
+	return n==16 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x66\x73\x2e\x77\x72\x69\x74\x65")
+pub fn test_efs_denied_4() -> bool:
+	facets no_gc, fuel
+	if efs_permission_result(family: 5,allowed: false)!=5: return false
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 5,detail: b"",edit dst: buf.as_mut_slice())
+	return n==16 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x65\x6e\x76\x2e\x72\x65\x61\x64")
+pub fn test_efs_denied_5() -> bool:
+	facets no_gc, fuel
+	if efs_permission_result(family: 6,allowed: false)!=6: return false
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 6,detail: b"",edit dst: buf.as_mut_slice())
+	return n==19 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x73\x71\x6c\x69\x74\x65\x2e\x6f\x70\x65\x6e")
+pub fn test_efs_denied_6() -> bool:
+	facets no_gc, fuel
+	if efs_permission_result(family: 7,allowed: false)!=7: return false
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 7,detail: b"",edit dst: buf.as_mut_slice())
+	return n==19 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x73\x65\x63\x72\x65\x74\x2e\x6b\x65\x65\x70")
+pub fn test_efs_denied_7() -> bool:
+	facets no_gc, fuel
+	if efs_permission_result(family: 8,allowed: false)!=8: return false
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 8,detail: b"",edit dst: buf.as_mut_slice())
+	return n==18 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x73\x74\x6f\x72\x61\x67\x65\x2e\x6b\x76")
+pub fn test_efs_denied_8() -> bool:
+	facets no_gc, fuel
+	if efs_permission_result(family: 9,allowed: false)!=9: return false
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 9,detail: b"",edit dst: buf.as_mut_slice())
+	return n==21 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x6e\x61\x74\x69\x76\x65\x2e\x6d\x6f\x64\x75\x6c\x65")
+pub fn test_efs_denied_9() -> bool:
+	facets no_gc, fuel
+	if efs_permission_result(family: 1,allowed: false)!=1: return false
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_message(denied: true,display: true,family: 1,detail: b"",edit dst: buf.as_mut_slice())
+	return n==17 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x6e\x65\x74\x2e\x66\x65\x74\x63\x68")
+pub fn test_efs_general_0() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	r[0]=1
+	r[1]=1
+	r[2]=2
+	r[3]=443
+	r[5]=11
+	r[6]=11
+	r[7]=128
+	return efs_admit_operation(rows: r.as_slice(),text: b"example.org",family: 1,scheme: 2,port: 443,method: 0,name: b"example.org",op: b"hi",edit tmp: buf.as_mut_slice())==true
+pub fn test_efs_general_1() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	r[0]=1
+	r[1]=1
+	r[2]=2
+	r[3]=443
+	r[5]=11
+	r[6]=11
+	r[7]=128
+	return efs_admit_operation(rows: r.as_slice(),text: b"example.org",family: 1,scheme: 2,port: 443,method: 1,name: b"example.org",op: b"hi",edit tmp: buf.as_mut_slice())==true
+pub fn test_efs_general_2() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	r[0]=2
+	r[1]=1
+	r[2]=2
+	r[3]=443
+	r[5]=11
+	r[6]=11
+	r[7]=128
+	return efs_admit_operation(rows: r.as_slice(),text: b"example.org",family: 1,scheme: 2,port: 443,method: 0,name: b"example.org",op: b"hi",edit tmp: buf.as_mut_slice())==false
+pub fn test_efs_general_3() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	r[0]=1
+	r[1]=1
+	r[2]=2
+	r[3]=443
+	r[5]=11
+	r[6]=11
+	r[7]=1
+	return efs_admit_operation(rows: r.as_slice(),text: b"example.org",family: 1,scheme: 2,port: 443,method: 0,name: b"example.org",op: b"hi",edit tmp: buf.as_mut_slice())==false
+pub fn test_efs_general_4() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	r[0]=1
+	r[1]=1
+	r[2]=2
+	r[3]=443
+	r[5]=11
+	r[6]=11
+	r[7]=1
+	return efs_admit_operation(rows: r.as_slice(),text: b"example.org",family: 1,scheme: 2,port: 443,method: 1,name: b"example.org",op: b"hi",edit tmp: buf.as_mut_slice())==true
+pub fn test_efs_general_5() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	r[0]=9
+	r[1]=0
+	r[2]=2
+	r[3]=443
+	r[5]=7
+	r[6]=9
+	r[7]=0
+	return efs_admit_operation(rows: r.as_slice(),text: b"examplehi",family: 9,scheme: 2,port: 443,method: 0,name: b"example",op: b"hi",edit tmp: buf.as_mut_slice())==true
+pub fn test_efs_general_6() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	r[0]=9
+	r[1]=0
+	r[2]=2
+	r[3]=443
+	r[5]=7
+	r[6]=9
+	r[7]=0
+	return efs_admit_operation(rows: r.as_slice(),text: b"exampleho",family: 9,scheme: 2,port: 443,method: 0,name: b"example",op: b"hi",edit tmp: buf.as_mut_slice())==false
+pub fn test_efs_message() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_from_io(context: b"filesystem",detail: b"detail",edit dst: buf.as_mut_slice())
+	return n==18 and gr_eq(a: buf.as_slice().take(n),b: b"\x66\x69\x6c\x65\x73\x79\x73\x74\x65\x6d\x3a\x20\x64\x65\x74\x61\x69\x6c")

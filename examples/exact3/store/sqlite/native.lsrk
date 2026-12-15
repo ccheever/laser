@@ -9,3 +9,163 @@ pub fn sq_record(key, value: u32) -> u64:
 @export_abi
 pub fn sq_cell(key, value: u32, local: u64) -> bool:
 	return value==0 or sq_record(key:, value:)<=local
+
+// Zero and -1 distinguish invalid reserve metadata from a usable page
+// whose index b-tree has no room for even one payload byte.
+@export_abi
+pub fn sq_payload(page: u32, reserve: i32) -> i64:
+	let usable=as_i64(page)-as_i64(reserve)
+	if reserve<0 or usable<=0: return 0
+	let n=((usable-12)*64)/255-23
+	if n<=0: return -1
+	return n
+
+@export_abi
+pub fn sq_wal_limit(page: u32, reserved: bool) -> u64:
+	let frame=as_u64(page)+24
+	if reserved: return 32+4096*frame
+	return 32+256*frame
+
+@export_abi
+pub fn sq_admit(wal, limit, reserve: u64, count: u32, bytes: u64) -> bool:
+	if wal<=limit: return true
+	return wal<=reserve and count<=32 and bytes<=65536
+
+@export_abi
+pub fn sq_checkpoint(wal, limit: u64) -> u32:
+	if wal<=32: return 0
+	if wal>limit: return 2
+	return 1
+
+@export_abi
+pub fn sq_owed(busy: bool, log, done: i64) -> bool:
+	return busy or log>done
+
+fn sq_plus(total, bytes: u64) -> u64:
+	let sum64=total+%bytes
+	if sum64<total: return 18446744073709551615
+	return sum64
+
+@export_abi
+pub fn sq_space(wal, db, shm, journal: u64) -> u64:
+	let main=sq_plus(total: wal, bytes: db)
+	let partial=sq_plus(total: main, bytes: shm)
+	return sq_plus(total: partial, bytes: journal)
+
+@export_abi
+pub fn sq_limit(limit: u64) -> i64:
+	if limit>9223372036854775807: return 9223372036854775807
+	return as_i64(limit)
+
+@export_abi
+pub fn sq_epoch(recorded: u64) -> u64:
+	// Next epoch zero denotes exhaustion. A fresh next always returns one.
+	return recorded+%1
+
+@export_abi
+pub fn sq_advance(requested, recorded: u64) -> u32:
+	if requested<recorded: return SA_SUPERSEDED
+	if requested>recorded: return 1
+	return 0
+
+@export_abi
+pub fn sq_read_epoch(bytes: Slice[u8], edit epoch: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if bytes.len!=9 or epoch.len!=1 or bytes[8]>1: return 2
+	var n: u64=0
+	for i in 0..<8:
+		n=(n<<8)|as_u64(bytes[i])
+	epoch[0]=n
+	return as_u32(bytes[8])
+
+@export_abi
+pub fn sq_write_epoch(epoch: u64, stamp: u8, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=9: return false
+	for i in 0..<8:
+		let shift: u32=(7-i)*8
+		dst[i]=as_u8(epoch>>shift)
+	dst[8]=stamp^1
+	return true
+
+fn sq_be32(b: Slice[u8], index: u32) -> u32:
+	var n: u32=0
+	for i in 0..<4:
+		n=(n<<8)|as_u32(b[index+i])
+	return n
+
+fn sq_identified(b: Slice[u8]) -> bool:
+	return b.len>=72 and b.eq_at(68,b"EXST")
+
+@export_abi
+pub fn sq_header(b: Slice[u8], edit version: Slice[u32]) -> u32:
+	if not sq_identified(b): return SA_NOT_STORE
+	if version.len!=1 or b.len!=100 or not b.eq_at(0,b"SQLite format 3\x00"): return SA_RECOVERY
+	version[0]=sq_be32(b:, index: 60)
+	return 0
+
+@export_abi
+pub fn sq_staged(b: Slice[u8], journal: bool) -> bool:
+	if b.len==0 or sq_identified(b): return true
+	if not journal or b.len<24: return false
+	if b.read_u64_le(0)!=0 and not b.eq_at(0,b"\xd9\xd5\x05\xf9\x20\xa1\x63\xd7"): return false
+	let sector=sq_be32(b:, index: 20)
+	return sector!=0 and (sector&(sector-1))==0
+
+@export_abi
+pub fn sq_format(application, version: u32) -> u32:
+	if application!=1163416404: return SA_NOT_STORE
+	if version!=2: return SA_FORMAT
+	return 0
+
+@export_abi
+pub fn sq_sqlite(code: u32) -> u32:
+	let primary=code&255
+	if primary==13: return SA_FULL
+	if primary==5 or primary==6 or primary==9: return SA_BUSY
+	if primary==10 or primary==14 or primary==3 or primary==8: return SA_HOST
+	return SA_RECOVERY
+
+@export_abi
+pub fn sq_published(status: u32) -> u32:
+	if status==SA_FULL: return SA_HOST
+	return status
+
+@export_abi
+pub fn sq_key(key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let r=sa_validate_key(key)
+	return r.status
+
+@export_abi
+pub fn sq_range(lo, hi: Slice[u8], left, right: u32, positive: bool) -> u32:
+	facets no_gc, fuel
+	var limit: u32=0
+	if positive: limit=1
+	let r=sa_has_entries(r: SaRange(lo: left, hi: right, limit:, reverse: false), lo:, hi:)
+	if r.status!=0: return r.status
+	if r.detail==0: return 3
+	return 0
+
+// Each action issues exactly one SQL operation. A missing row on a body
+// change refuses the whole transaction. SQL errors abort at the call site.
+// 1 inline, 2 delete, 3 old id (spill), 4 old id (inline), 5 replace,
+// 6 retire, 7 update, 8 insert, 9 install id, 10 missing id, 11 damaged.
+@export_abi
+pub fn sq_write(action, key, value: u32, local: u64, answer: bool) -> u32:
+	if action==0:
+		if value==4294967295: return 2
+		if sq_cell(key:, value:, local:): return 1
+		return 3
+	if action==1 and not answer: return 4
+	if action==2 and answer: return 6
+	if action==3:
+		if answer: return 7
+		return 8
+	if action==4:
+		if answer: return 5
+		return 10
+	if action==5: return 6
+	if (action==6 or action==7) and not answer: return 11
+	if action==8: return 9
+	return 0

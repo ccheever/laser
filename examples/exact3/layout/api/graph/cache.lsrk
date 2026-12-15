@@ -1,0 +1,212 @@
+// Cache rows are fixed-width. A zero solver word means vacant. A hit never
+// changes order. Replacing a key rotates only the prefix through that key,
+// including holes left by epoch eviction.
+const LA_GRAPH_CACHE_WORDS: u32=132
+record LaNodeCache:
+	session: u64
+	node: LaNodeKey
+	observed: LaOptionalId
+
+fn la_node_cache_new(arena: LaFragmentArena, node: LaNodeKey, edit data: Slice[u64]) -> LaNodeCache:
+	facets fuel
+	for i in 0..<data.len:
+		data[i]=0
+	return LaNodeCache(session: arena.session, node:, observed: LaOptionalId(present: false, id: 0))
+
+fn la_graph_rotate(edit data: Slice[u64], start, end, width: u32) -> void:
+	facets fuel
+	var i=end+width
+	while i>start+width:
+		i-=1
+		data[i]=data[i-width]
+
+fn la_graph_match(data: Slice[u64], solver, kind: u32, key: LaFragmentKey) -> u32:
+	facets fuel
+	let wanted=la_graph_pair(hi: solver+1, lo: key.space)
+	for i in 0..<4:
+		let at=kind*12+i*3
+		if data[at]==wanted and data[at+1]==key.epoch: return at
+	return LA_GRAPH_NONE
+
+record LaGraphHit:
+	present: bool
+	fragment: u32
+	proof: u32
+
+fn la_node_cache_lookup(data: Slice[u64], solver, kind: u32, key: LaFragmentKey) -> LaGraphHit:
+	facets fuel
+	let at=la_graph_match(data:, solver:, kind:, key:)
+	if at==LA_GRAPH_NONE: return LaGraphHit(present: false, fragment: 0, proof: 0)
+	return LaGraphHit(present: true, fragment: as_u32(data[at+2]), proof: as_u32(data[at+2]>>32))
+
+fn la_node_cache_held(data: Slice[u64], index: u32) -> LaOptionalId:
+	if index>=8 or data[index*3]==0: return LaOptionalId(present: false, id: 0)
+	return LaOptionalId(present: true, id: as_u32(data[index*3+2]))
+
+fn la_graph_victim(data: Slice[u64], solver, kind: u32, key: LaFragmentKey) -> u32:
+	facets fuel
+	let at=la_graph_match(data:, solver:, kind:, key:)
+	if at==LA_GRAPH_NONE: return kind*12+9
+	return at
+
+fn la_graph_store_slot(edit slots: Slice[u32], edit fifo: Slice[u64], edit data: Slice[u64], solver, kind, id: u32, f: LaFragment) -> bool:
+	facets fuel
+	if f.provisional.present: return true
+	let at=la_graph_victim(data:, solver:, kind:, key: f.key)
+	let old=la_node_cache_held(data:, index: at/3)
+	if old.present and old.id!=id:
+		let p=la_graph_find(slots:, id: old.id)
+		if p==0 or slots[p+3]<=slots[p+4]: return false
+		if slots[p+3]==1 and not la_graph_room(fifo:, count: 1): return false
+	if not la_fragment_arena_retain(edit slots:, id:): return false
+	let _=la_graph_rotate(edit data:, start: kind*12, end: at, width: 3)
+	data[kind*12]=la_graph_pair(hi: solver+1, lo: f.key.space)
+	data[kind*12+1]=f.key.epoch
+	data[kind*12+2]=la_graph_pair(hi: f.proof, lo: id)
+	if old.present: return la_fragment_arena_release(edit slots:, edit fifo:, id: old.id)
+	return true
+
+fn la_node_cache_store(edit slots: Slice[u32], rows: Slice[u64], edit fifo: Slice[u64], edit data: Slice[u64], node: LaNodeKey, solver, kind, id: u32) -> bool:
+	facets fuel
+	if solver>LA_SOLVER_BALANCE or kind>LA_CACHE_KIND_MEASURE or data.len<24: return false
+	if not la_fragment_arena_contains(slots:, id:): return false
+	let f=la_fragment_arena_get(slots:, rows:, id:)
+	if la_graph_node(node)!=la_graph_node(f.node): return false
+	return la_graph_store_slot(edit slots:, edit fifo:, edit data:, solver:, kind:, id:, f:)
+
+fn la_graph_intrinsic_start(key: LaIntrinsicInput) -> u32:
+	if key.definite_block.present: return 60
+	return 24
+
+fn la_graph_key_equal(data: Slice[u64], at: u32, key: LaIntrinsicInput) -> bool:
+	if data[at]!=key.epoch or data[at+1]!=key.env: return false
+	if data[at+2]!=la_graph_pair(hi: key.writing.mode, lo: key.writing.direction): return false
+	if data[at+3]!=la_graph_option(key.percent_basis.first) or data[at+4]!=la_graph_option(key.percent_basis.second): return false
+	if data[at+5]!=la_graph_option(key.definite_block): return false
+	return data[at+6]==(la_graph_bit(key.ignore_preferred_inline_size)|(la_graph_bit(key.ignore_inline_bounds)<<1))
+
+fn la_graph_intrinsic_match(data: Slice[u64], solver: u32, key: LaIntrinsicInput) -> u32:
+	facets fuel
+	let start=la_graph_intrinsic_start(key)
+	var count: u32=4
+	if key.definite_block.present: count=8
+	let n=count
+	for i in 0..<n:
+		let at=start+i*9
+		if data[at]==as_u64(solver)+1 and la_graph_key_equal(data:, at: at+1, key:): return at
+	return LA_GRAPH_NONE
+
+fn la_node_cache_store_intrinsic(edit data: Slice[u64], solver: u32, key: LaIntrinsicInput, sizes: LaMinMaxSizes) -> bool:
+	facets fuel
+	if solver>LA_SOLVER_BALANCE or data.len<LA_GRAPH_CACHE_WORDS: return false
+	let start=la_graph_intrinsic_start(key)
+	var at=la_graph_intrinsic_match(data:, solver:, key:)
+	if at==LA_GRAPH_NONE:
+		at=51
+		if key.definite_block.present: at=123
+	let _=la_graph_rotate(edit data:, start:, end: at, width: 9)
+	data[start]=as_u64(solver)+1
+	let _=la_graph_put_input(edit data:, at: start+1, key:)
+	data[start+8]=la_graph_xy(x: sizes.min_content, y: sizes.max_content)
+	return true
+
+record LaGraphSizes:
+	present: bool
+	sizes: LaMinMaxSizes
+
+fn la_node_cache_intrinsic(data: Slice[u64], solver: u32, key: LaIntrinsicInput) -> LaGraphSizes:
+	facets fuel
+	let at=la_graph_intrinsic_match(data:, solver:, key:)
+	if at==LA_GRAPH_NONE: return LaGraphSizes(present: false, sizes: LaMinMaxSizes(min_content: 0, max_content: 0))
+	let packed=data[at+8]
+	return LaGraphSizes(present: true, sizes: LaMinMaxSizes(min_content: la_graph_x(packed), max_content: la_graph_y(packed)))
+
+// Count the last hold for each ID once, even if several slots name it.
+fn la_graph_evict_need(slots: Slice[u32], data: Slice[u64], epoch: u64, all: bool) -> u32:
+	facets fuel
+	var need: u32=0
+	for i in 0..<8:
+		if data[i*3]!=0 and (all or data[i*3+1]<epoch):
+			let id=as_u32(data[i*3+2])
+			let p=la_graph_find(slots:, id:)
+			if p==0: return LA_GRAPH_NONE
+			var n: u32=1
+			for j in 0..<i:
+				if data[j*3]!=0 and as_u32(data[j*3+2])==id and (all or data[j*3+1]<epoch): n+=1
+			if slots[p+3]-slots[p+4]<n: return LA_GRAPH_NONE
+			if slots[p+3]==n: need+=1
+	return need
+
+fn la_graph_evict(edit slots: Slice[u32], edit fifo: Slice[u64], edit data: Slice[u64], epoch: u64, all: bool) -> bool:
+	facets fuel
+	let need=la_graph_evict_need(slots:, data:, epoch:, all:)
+	if not la_graph_room(fifo:, count: need): return false
+	for i in 0..<8:
+		let at=i*3
+		if data[at]!=0 and (all or data[at+1]<epoch):
+			let _=la_fragment_arena_release(edit slots:, edit fifo:, id: as_u32(data[at+2]))
+			data[at]=0
+	for i in 0..<12:
+		let at=24+i*9
+		if at<data.len and (all or data[at+1]<epoch): data[at]=0
+	return true
+
+fn la_node_cache_evict_older_epochs(edit slots: Slice[u32], edit fifo: Slice[u64], edit data: Slice[u64], epoch: u64) -> bool:
+	facets fuel
+	if epoch==0: return true
+	return la_graph_evict(edit slots:, edit fifo:, edit data:, epoch:, all: false)
+
+fn la_node_cache_drop(edit slots: Slice[u32], edit fifo: Slice[u64], edit data: Slice[u64]) -> bool:
+	facets fuel
+	return la_graph_evict(edit slots:, edit fifo:, edit data:, epoch: 0, all: true)
+
+fn la_node_cache_store_finished(edit slots: Slice[u32], rows: Slice[u64], edit fifo: Slice[u64], edit data: Slice[u64], node: LaNodeKey, solver, kind, id: u32, key: LaFragmentKey, evict: bool, ex, token: LaOptionalId) -> bool:
+	facets fuel
+	if solver>LA_SOLVER_BALANCE or kind>LA_CACHE_KIND_MEASURE or data.len<24: return false
+	let p=la_graph_find(slots:, id:)
+	if p==0: return false
+	let f=la_fragment_arena_get(slots:, rows:, id:)
+	if la_graph_node(node)!=la_graph_node(f.node) or f.key.space!=key.space or f.key.epoch!=key.epoch: return false
+	if not f.provisional.present and slots[p+3]==LA_GRAPH_NONE: return false
+	var need=la_graph_edge_count(exclusions: ex, token:)
+	if evict:
+		let n=la_graph_evict_need(slots:, data:, epoch: key.epoch, all: false)
+		if n==LA_GRAPH_NONE: return false
+		need+=n
+	if not f.provisional.present:
+		let at=la_graph_victim(data:, solver:, kind:, key:)
+		if data[at]!=0 and (not evict or data[at+1]>=key.epoch):
+			let old=as_u32(data[at+2])
+			let victim=la_graph_find(slots:, id: old)
+			if victim==0 or slots[victim+3]<=slots[victim+4]: return false
+			if old!=id and slots[victim+3]==1: need+=1
+	if not la_graph_room(fifo:, count: need): return false
+	if evict:
+		let _=la_node_cache_evict_older_epochs(edit slots:, edit fifo:, edit data:, epoch: key.epoch)
+	let _=la_graph_edges(edit fifo:, exclusions: ex, token:)
+	return la_graph_store_slot(edit slots:, edit fifo:, edit data:, solver:, kind:, id:, f:)
+
+fn la_pages_take_observation(edit cache: LaNodeCache) -> LaOptionalId:
+	let old=cache.observed
+	cache.observed=LaOptionalId(present: false, id: 0)
+	return old
+
+// Pages stores handles to the session's cache table. On a miss the caller
+// lends an unused row. A growth reply publishes neither handle nor cache.
+fn la_pages_cache_for(edit meta: Slice[u64], edit pool: Slice[u64], node: LaNodeKey, fresh: u32) -> u64:
+	facets fuel
+	let key=la_node_key_page_key_slot(node)
+	let reply=la_pages_get_or_insert_with(meta:, pool:, key:)
+	if reply!=LA_PAGE_MAKE: return reply
+	let request=la_pages_insert(edit meta:, edit pool:, key:, value: fresh)
+	if request!=0: return request
+	return LA_PAGE_SOME|as_u64(fresh)
+
+fn la_pages_observation(cache: LaNodeCache, node: LaNodeKey) -> LaOptionalId:
+	if la_graph_node(cache.node)!=la_graph_node(node): return LaOptionalId(present: false, id: 0)
+	return cache.observed
+
+fn la_pages_observation_mut(edit cache: LaNodeCache, node: LaNodeKey, fresh: LaOptionalId) -> bool:
+	if la_graph_node(cache.node)!=la_graph_node(node): return false
+	cache.observed=fresh
+	return true

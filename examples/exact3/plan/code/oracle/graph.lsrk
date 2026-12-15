@@ -1,0 +1,137 @@
+fn plan_code_words(edit r: PlanReader, data: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=plan_reader_u32(edit r:, data:)
+	for i in 0..<n:
+		dst[i]=plan_reader_u32(edit r:, data:)
+	return n
+
+fn plan_code_blob(edit r: PlanReader, data: Slice[u8]) -> PlanBytes:
+	facets no_gc
+	let n=plan_reader_u32(edit r:, data:)
+	return plan_reader_bytes(edit r:, data:, n: as_u64(n))
+
+fn plan_code_compare_alias(rows: Slice[u32], pool, body, expected: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	if id==PLAN_NONE:
+		if body.len!=expected.len: return false
+		for i in 0..<body.len:
+			if body[i]!=expected[i]: return false
+		return true
+	let code=plan_code_derive(rows:, index: id)
+	if code.len!=expected.len: return false
+	for i in 0..<code.len:
+		if pool[code.offset+i]!=expected[i]: return false
+	return true
+
+pub fn test_plan_code_reads() -> bool:
+	facets no_gc, fuel
+	let data=PLAN_CODE_READS
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		var rowsbuf: FixedArray[u32,350]=fixed_new()
+		let count=plan_code_words(edit r:, data:, edit dst: rowsbuf.as_mut_slice())
+		let allrows=rowsbuf.as_slice()
+		let rows=allrows.take(count)
+		let p=plan_code_blob(edit r:, data:)
+		let t=data.tail(p.offset)
+		let pool=t.take(p.len)
+		let b=plan_code_blob(edit r:, data:)
+		let u=data.tail(b.offset)
+		let body=u.take(b.len)
+		var arms: FixedArray[u32,8]=fixed_new()
+		let n=plan_code_words(edit r:, data:, edit dst: arms.as_mut_slice())
+		var frames: FixedArray[u32,8]=fixed_new()
+		let size=plan_code_words(edit r:, data:, edit dst: frames.as_mut_slice())
+		let expected=plan_code_blob(edit r:, data:)
+		let tail=data.tail(expected.offset)
+		let id=plan_read_code(rows:, pool:, body:)
+		if not plan_code_compare_alias(rows:, pool:, body:, expected: tail.take(expected.len), id:): return false
+		let has_owner=plan_reader_u32(edit r:, data:)
+		let owner=plan_reader_u32(edit r:, data:)
+		if (has_owner==0)!=(id==PLAN_NONE): return false
+		if id!=PLAN_NONE and rows[id*5+2]!=owner: return false
+		let visits=plan_reader_u32(edit r:, data:)
+		var cursor: FixedArray[u32,5]=fixed_new()
+		cursor[0]=PLAN_NONE
+		cursor[1]=size
+		let arm_slice=arms.as_slice()
+		var region=PLAN_NONE
+		for i in 0..<visits:
+			if plan_read_code_in(rows:, arms: arm_slice.take(n), pool:, body:, region:, edit cursor: cursor.as_mut_slice())!=1: return false
+			region=frames[cursor[4]]
+			if region!=plan_reader_u32(edit r:, data:): return false
+		let status=plan_read_code_in(rows:, arms: arm_slice.take(n), pool:, body:, region:, edit cursor: cursor.as_mut_slice())
+		let length=plan_reader_u32(edit r:, data:)
+		if length==PLAN_NONE:
+			if status!=2: return false
+		else:
+			if status!=0 or length!=cursor[1]: return false
+			let span=plan_code_blob(edit r:, data:)
+			let prefix=data.tail(span.offset)
+			if not plan_code_compare_alias(rows:, pool:, body:, expected: prefix.take(span.len), id: cursor[0]): return false
+	return true
+
+pub fn test_plan_code_cuts() -> bool:
+	facets no_gc, fuel
+	let data=PLAN_CODE_CUTS
+	var r=plan_reader_new()
+	var arms: FixedArray[u32,8]=fixed_new()
+	var parents: FixedArray[u32,8]=fixed_new()
+	let n=plan_code_words(edit r:, data:, edit dst: arms.as_mut_slice())
+	let m=plan_code_words(edit r:, data:, edit dst: parents.as_mut_slice())
+	let a=arms.as_slice()
+	let b=parents.as_slice()
+	while r.pos<data.len:
+		let reader=plan_reader_u32(edit r:, data:)
+		let owner=plan_reader_u32(edit r:, data:)
+		let expected=plan_reader_u32(edit r:, data:)
+		if plan_frame_cut(arms: a.take(n), parents: b.take(m), reader:, owner:)!=expected: return false
+	return true
+
+pub fn test_plan_code_orders() -> bool:
+	facets no_gc, fuel
+	let data=PLAN_CODE_ORDERS
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		var buf: FixedArray[u32,350]=fixed_new()
+		let count=plan_code_words(edit r:, data:, edit dst: buf.as_mut_slice())
+		let rows=buf.as_slice()
+		let span=plan_code_blob(edit r:, data:)
+		let pool=data.tail(span.offset)
+		let result=plan_validate_unsettled(rows: rows.take(count), pool: pool.take(span.len))
+		let tag=plan_reader_u32(edit r:, data:)
+		let row=plan_reader_u32(edit r:, data:)
+		let dep=plan_reader_u32(edit r:, data:)
+		if result.tag!=tag: return false
+		if tag!=0 and (result.row!=row or result.x!=as_u64(dep)): return false
+		if tag==14 and (result.table!=7 or result.field!=3): return false
+	return true
+
+pub fn test_plan_code_walks() -> bool:
+	facets no_gc, fuel
+	let data=PLAN_CODE_WALKS
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		var buf: FixedArray[u32,350]=fixed_new()
+		let count=plan_code_words(edit r:, data:, edit dst: buf.as_mut_slice())
+		let allrows=buf.as_slice()
+		let rows=allrows.take(count)
+		let p=plan_code_blob(edit r:, data:)
+		let tail=data.tail(p.offset)
+		let pool=tail.take(p.len)
+		let b=plan_code_blob(edit r:, data:)
+		let source=data.tail(b.offset)
+		let body=source.take(b.len)
+		let literal=plan_reader_u32(edit r:, data:)
+		if (plan_is_literal(rows:, pool:, body:)==0)!=(literal==1): return false
+		let total=plan_reader_u32(edit r:, data:)
+		var dst: FixedArray[u64,850]=fixed_new()
+		if plan_code_walk_export(rows:, pool:, body:, edit dst: dst.as_mut_slice())!=total: return false
+		for i in 0..<total:
+			let pc=plan_reader_u32(edit r:, data:)
+			let op=plan_reader_u32(edit r:, data:)
+			if dst[i*6]!=as_u64(pc) or dst[i*6+1]!=as_u64(op): return false
+			if op!=255:
+				for j in 0..<4:
+					if dst[i*6+2+j]!=plan_reader_u64(edit r:, data:): return false
+	return true

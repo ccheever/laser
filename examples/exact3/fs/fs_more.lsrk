@@ -1,0 +1,245 @@
+const efs_MAX: u64=18446744073709551615
+// Stream state is a pair of caller loans. The chosen algorithm owns one.
+// 256 uses the vendored 26 u32 words. 384 and 512 use 25 u64 words,
+// eight chaining words, one byte count and sixteen pending words.
+pub fn efs_algorithm(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_ci(a: s,b: b"sha256") or gr_ci(a: s,b: b"sha-256"): return 32
+	if gr_ci(a: s,b: b"sha384") or gr_ci(a: s,b: b"sha-384"): return 48
+	if gr_ci(a: s,b: b"sha512") or gr_ci(a: s,b: b"sha-512"): return 64
+	return 0
+
+fn efs_compress(edit wide: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,8]=fixed_new()
+	var w: FixedArray[u64,80]=fixed_new()
+	for i in 0..<8:
+		h[i]=wide[i]
+	for i in 0..<16:
+		w[i]=wide[i+9]
+		wide[i+9]=0
+	let _=crypto_compress(edit h:,edit w:)
+	for i in 0..<8:
+		wide[i]=h[i]
+	return true
+
+fn efs_start(edit wide: Slice[u64],short: bool) -> bool:
+	facets no_gc, fuel
+	if short:
+		wide[0]=0xcbbb9d5dc1059ed8
+		wide[1]=0x629a292a367cd507
+		wide[2]=0x9159015a3070dd17
+		wide[3]=0x152fecd8f70e5939
+		wide[4]=0x67332667ffc00b31
+		wide[5]=0x8eb44a8768581511
+		wide[6]=0xdb0c2e0d64f98fa7
+		wide[7]=0x47b5481dbefa4fa4
+	else:
+		wide[0]=0x6a09e667f3bcc908
+		wide[1]=0xbb67ae8584caa73b
+		wide[2]=0x3c6ef372fe94f82b
+		wide[3]=0xa54ff53a5f1d36f1
+		wide[4]=0x510e527fade682d1
+		wide[5]=0x9b05688c2b3e6c1f
+		wide[6]=0x1f83d9abfb41bd6b
+		wide[7]=0x5be0cd19137e2179
+	for i in 8..<25:
+		wide[i]=0
+	return true
+
+// Bits 0 and 1 mark the first and final piece. No input survives a
+// borrow. A short output is refused before charging the final piece.
+pub fn efs_digest(size,flags: u32,s: Slice[u8],edit small: Slice[u32],edit wide: Slice[u64],edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if small.len!=26 or wide.len!=25 or (size!=32 and size!=48 and size!=64): return false
+	let finish=(flags&2)!=0
+	if finish and dst.len<size*2: return false
+	var raw: FixedArray[u8,64]=fixed_new()
+	if size==32:
+		if (flags&1)!=0:
+			let init=gr_sha_init(edit h: small)
+		let update=gr_sha_update(edit h: small,s:)
+		if not finish: return true
+		let done=gr_sha_final(edit h: small,edit dst: raw.as_mut_slice())
+	else:
+		if (flags&1)!=0:
+			let init=efs_start(edit wide:,short: size==48)
+		if as_u64(s.len)>(efs_MAX-wide[8]): return false
+		var p=as_u32(wide[8]&as_u64(127))
+		wide[8]+=as_u64(s.len)
+		for i in 0..<s.len:
+			let j=9+p/8
+			wide[j]=wide[j]|(as_u64(s[i])<<((as_u32(7)-(p&7))*8))
+			p+=1
+			if p==128:
+				let full=efs_compress(edit wide:)
+				p=0
+		if not finish: return true
+		let j=9+p/8
+		wide[j]=wide[j]|(as_u64(128)<<((as_u32(7)-(p&7))*8))
+		if p>=112:
+			let extra=efs_compress(edit wide:)
+		wide[23]=wide[8]>>61
+		wide[24]=wide[8]<<3
+		let done=efs_compress(edit wide:)
+		for i in 0..<size:
+			raw[i]=as_u8(wide[i/8]>>((as_u32(7)-(i&7))*8))
+	for i in 0..<size:
+		dst[i*2]=gr_HEX[as_u32(raw[i])>>4]
+		dst[i*2+1]=gr_HEX[as_u32(raw[i])&15]
+	return true
+
+// Decimal parameters use Rust's optional leading plus. Overflow or
+// malformed input refuses mode and handle, and means zero timeout.
+pub fn efs_number(s: Slice[u8],trim: bool,edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len==0 or not gr_utf8(s): return false
+	var a: u32=0
+	var b=s.len
+	if trim:
+		a=gr_skip(s:,i: 0)
+		b=gr_trim(s)
+	if a>=b: return false
+	return base_integer(s: s.take(b).tail(a),is_signed: false,edit dst:)==0
+
+pub fn efs_mode(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u64,1]=fixed_new()
+	if not efs_number(s:,trim: true,edit dst: dst.as_mut_slice()) or dst[0]>4294967295: return gr_NONE
+	return as_u32(dst[0])&4095
+
+pub fn efs_timeout(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var dst: FixedArray[u64,1]=fixed_new()
+	if not efs_number(s:,trim: true,edit dst: dst.as_mut_slice()): return 0
+	if dst[0]>600000: return 600000
+	return dst[0]
+
+// Flock completion 0 acquired, 1 contended or interrupted, 2 fatal.
+// Return 20 for a sleep request, otherwise a terminal status.
+pub fn efs_wait(completion: u32,elapsed,timeout: u64) -> u32:
+	facets no_gc
+	if completion==0: return 0
+	if completion!=1: return 9
+	if elapsed<timeout: return 20
+	return 5
+
+// Table layout: monotonically increasing ID, live count, descriptor
+// slots. Host grows the two matching loans on a zero insertion result.
+// Command 0 inserts, 1 takes a specific ID, 2 drains one slot on drop.
+pub fn efs_locks(edit slots: Slice[u64],command: u32,handle: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if slots.len<2: return 0
+	var dst: FixedArray[u64,1]=fixed_new()
+	if command==1 and not efs_number(s: handle,trim: false,edit dst: dst.as_mut_slice()): return 1
+	for i in 2..<slots.len:
+		if command==0 and slots[i]==0:
+			if slots[0]==18446744073709551615: return 1
+			slots[0]+=1
+			slots[1]+=1
+			slots[i]=slots[0]
+			return i
+		if slots[i]!=0 and (command==2 or (command==1 and slots[i]==dst[0])):
+			slots[i]=0
+			slots[1]-=1
+			return i
+	return 0
+
+pub fn efs_lock_error(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_starts(s:,p: b"EBUSY:"): return 5
+	return 9
+
+pub fn efs_access_mode(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let span=efs_argument(s)
+	if span==0 or span==efs_MAX: return efs_MAX
+	let arg=s.take(as_u32(span>>32)).tail(as_u32(span))
+	var dst: FixedArray[u64,1]=fixed_new()
+	if arg[0]==45:
+		if arg.len<2 or not gr_digit(arg[1]): return efs_MAX
+		if not efs_number(s: arg.tail(1),trim: false,edit dst: dst.as_mut_slice()) or dst[0]>2147483648: return efs_MAX
+		return as_u64(0-%as_u32(dst[0]))
+	if not efs_number(s: arg,trim: false,edit dst: dst.as_mut_slice()) or dst[0]>2147483647: return efs_MAX
+	return dst[0]
+
+pub fn efs_handle(id: u64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=base_digits(bits: id,is_signed: false,edit dst:)
+	if n<0: return gr_NONE
+	return as_u32(n)
+
+pub fn efs_unlock_error(reason: u32,id: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(id): return gr_NONE
+	var n: u32=0
+	if reason==0:
+		n=gr_put(edit dst:,p: 0,s: b"unlock: no lock ")
+	else:
+		n=gr_put(edit dst:,p: 0,s: b"unlock: not a lock handle: ")
+	return gr_put(edit dst:,p: n,s: id)
+
+pub fn efs_digest_error(alg: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(alg): return gr_NONE
+	let prefix=b"TypeError: digest: SHA-256, SHA-384 or SHA-512, not "
+	let n=gr_put(edit dst:,p: prefix.len,s: alg)
+	if n==gr_NONE: return n
+	let _=base_ascii(edit s: dst,upper: true)
+	let _=gr_put(edit dst:,p: 0,s: prefix)
+	return n
+
+pub fn efs_busy(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return gr_put(edit dst:,p: 0,s: b"EBUSY: the lock is held by another")
+
+// Host performs one requested effect. 1 flock, 2 sample elapsed time,
+// 20 sleep for 20 ms, 0 install file, 5 busy, 9 fatal.
+pub fn efs_acquire(event,code: u32,elapsed,timeout: u64) -> u32:
+	facets no_gc
+	if event==0 or event==20: return 1
+	if event==1:
+		if code==0: return 0
+		if code==4 or code==13: return 2
+		return 9
+	if event==2: return efs_wait(completion: 1,elapsed:,timeout:)
+	return 9
+
+// Storage requests include the two header words. A full table grows by
+// at least one slot. K chooses its new capacity before any publication.
+pub fn efs_capacity(words: u32) -> u32:
+	facets no_gc
+	if words<2: return 2
+	if words>=2147483648: return 0
+	return words*2
+
+pub fn efs_lock_count(slots: Slice[u64]) -> u32:
+	facets no_gc
+	if slots.len<2 or slots[1]>as_u64(slots.len-2): return gr_NONE
+	return as_u32(slots[1])
+
+// The hash state requests bounded reads. Interrupts never reset a digest.
+// Command 1 read, 2 publish hex, 3 propagate error.
+pub fn efs_stream(edit state: Slice[u32],event,err: u32,bytes: Slice[u8],edit small: Slice[u32],edit wide: Slice[u64],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len!=4 or state[0]!=event or event>1: return 3
+	if event==0:
+		state[0]=1
+		state[2]=262144
+		state[3]=1
+		return 1
+	let next=efs_hash_next(err:,n: as_u64(bytes.len))
+	if next==1: return 1
+	if next==3 or bytes.len>state[2]:
+		state[0]=3
+		return 3
+	var flags=state[3]
+	if next==2: flags=flags|2
+	if not efs_digest(size: state[1],flags:,s: bytes,edit small:,edit wide:,edit dst:):
+		state[0]=3
+		return 3
+	state[3]=0
+	if next==2:
+		state[0]=2
+		state[2]=2*state[1]
+	return state[0]

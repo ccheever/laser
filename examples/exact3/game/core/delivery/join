@@ -1,0 +1,9 @@
+reader.lsrk
+vendor/game/data/codec.lsrk
+vendor/game/data/shape.lsrk
+kinds.lsrk
+state.lsrk
+counts.lsrk
+drain.lsrk
+values.lsrk
+policy.lsrk

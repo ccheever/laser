@@ -1,0 +1,208 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "binary": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "source": "5ec50b9c9c2ebd0ec5d1b333344c67238fae5a044ff951701c0f71d9682455ad",
+  "rung1": {
+    "commands": [
+      "laser verify pages.lsrk --lean --target=TARGET --json",
+      "laser build pages.lsrk --release --lean --target=TARGET"
+    ],
+    "native64": {
+      "approved": 538,
+      "residual": 615
+    },
+    "wasm32": {
+      "approved": 538,
+      "residual": 615
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked -p exact-game-core",
+      "./record",
+      "laser test tests.lsrk",
+      "python3 oracle/mutate.py",
+      "./index",
+      "./order",
+      "./maps",
+      "./cases --test-threads=2",
+      "node oracle/wasm.mjs",
+      "./store",
+      "python3 oracle/store.py",
+      "laser test fixture_store.lsrk",
+      "laser verify fixture_store.lsrk --lean --json",
+      "./numeric"
+    ],
+    "tests": 25,
+    "declarations": [
+      "0 true",
+      "1 false",
+      "2 false",
+      "3 false"
+    ],
+    "mutations": [
+      "refused direction",
+      "refused schedule",
+      "refused live",
+      "refused retain",
+      "refused shared",
+      "refused validation",
+      "refused split",
+      "refused copy",
+      "refused remove",
+      "refused range",
+      "refused reserve",
+      "refused release",
+      "refused poison",
+      "refused allocation",
+      "refused comparison",
+      "refused gap",
+      "refused backward",
+      "refused hint",
+      "refused guard",
+      "refused probe",
+      "refused digest",
+      "refused cache",
+      "refused delta",
+      "refused sort",
+      "refused truncated",
+      "refused capacity"
+    ],
+    "index_steps": 672,
+    "comparisons": 685,
+    "map_traces": 8,
+    "wasm": "672 wasm32 edits matched",
+    "oracle_cases": {
+      "passed": 54,
+      "ignored": 0
+    },
+    "inputs": [
+      "3ad68fcd4bda66c954b946de483121d5be80d2ccaf20cdcf83ba6c2d1b01277e paged.rs",
+      "842da346b71278047d316d709dbd256690c586028b680d11f1ba5172b27344bb paged_bulk.rs",
+      "6ccccdfb24e49034636d0e768a6b95ecaf860b06cd45662d2630cb3a76596693 paged_comparison.rs",
+      "278ec5b545e115a982b2daddc23ae5864a98a20c3be8ba0868a0496403a5d808 paged_difference.rs",
+      "f3e24a8474864c881f5ad07fa730ddef925d11b2e091aeb60d7f3ed86b2a82ee paged_edit_work.rs",
+      "507fdc711e5df55a69999a3f79737bbb0d71f5355d33a1cfedd44ceaaa05b6ea paged_identity.rs",
+      "9f2806102e2ba9a52ac994bb19c2e438badce02839df47b84c88422519f5ac2f paged_range.rs",
+      "a49c41f99978e20f3ab4c8c3e39fa0f0d2eb2ea0446d201386cf097423fafc32 paged_set.rs",
+      "876e1129cc4aa21a88781a68d533b530ce8913beb56997918097b266f18501c6 paged_unwind.rs",
+      "87d8a53763e389e3409422f6f7df4c556dad3eb173c85bdb28cc78dba9daa073 paged/registration.rs",
+      "25e084fc255dd53a1539576be9a66c6b1cbcf0d890fa33340819a65bc0442920 fixtures/paged-map-before.save.hex"
+    ],
+    "store_projection": {
+      "tests": 9,
+      "mutations": [
+        "length",
+        "decimal"
+      ],
+      "lean": {
+        "approved": 57,
+        "residual": 28
+      }
+    },
+    "native_numeric": "34815 numeric operations and signed boundary round trip matched"
+  },
+  "rung3": {
+    "commands": [
+      "python3 oracle/adapter/overlay.py WORK",
+      "cargo test --offline --locked -p exact-game-core",
+      "cargo test --offline --locked -p exact-game-physics-kinematic"
+    ],
+    "packages": {
+      "exact-game-core": {
+        "passed": 887,
+        "ignored": 19
+      },
+      "exact-game-physics-kinematic": {
+        "passed": 116,
+        "ignored": 0
+      }
+    },
+    "paged_tests": [
+      "paged::external_saves_compare_common_prefix_before_length",
+      "paged::independently_loaded_maps_report_old_and_new_keys",
+      "paged::map_existing_value_laws_at_two_sizes",
+      "paged::map_key_structure_survives_splits_removal_and_forks",
+      "paged::map_order_hash_and_save_ignore_insertion_order",
+      "paged::paged_resources_save_hash_restore_diff_and_do_not_warn",
+      "paged::retained_differences_name_the_first_index_in_a_common_prefix",
+      "paged::retained_world_differences_follow_directory_depth",
+      "paged::seeded_omitted_removed_key_is_refused",
+      "paged::seeded_serialization_and_full_directory_walk_are_refused",
+      "paged::seeded_structural_sharing_is_refused",
+      "paged::structural_writes_copy_only_checkpoint_pages",
+      "paged_bulk::due_prefix_matches_the_ordered_entries_and_keeps_the_snapshot",
+      "paged_bulk::inserts_and_due_pops_visit_only_their_leaves",
+      "paged_bulk::map_row_updates_use_the_values_returned_by_the_page_edit",
+      "paged_comparison::a_key_is_compared_as_it_is_stored",
+      "paged_comparison::map_sharing_bounds_work_at_eightfold_sizes_and_refuses_full_walk",
+      "paged_comparison::seeded_identity_and_marks_are_refused_by_history_laws",
+      "paged_comparison::seeded_touched_slot_keys_are_refused",
+      "paged_comparison::set_changes_keep_the_stored_key_even_when_its_order_is_unchanged",
+      "paged_comparison::two_hundred_map_histories_hide_slots_and_checkpoints",
+      "paged_comparison::two_hundred_map_pairs_match_the_plain_difference",
+      "paged_difference::a_host_can_request_the_same_value_text",
+      "paged_difference::delivery_differences_do_not_render_shapes",
+      "paged_difference::map_differences_keep_keys_cells_and_development_words",
+      "paged_difference::vector_differences_keep_indices_values_and_development_words",
+      "paged_edit_work::seeded_copying_the_whole_directory_exceeds_the_path_bound",
+      "paged::churn_storage_is_bounded_by_live_rows_and_retained_pages",
+      "paged_edit_work::seeded_retained_directory_is_refused_by_the_copy_count",
+      "paged_edit_work::unshared_structural_edits_copy_no_directory_pages",
+      "paged_edit_work::shared_structural_edits_copy_only_their_paths",
+      "paged_identity::a_save_made_when_every_map_had_one_identity_loads_to_the_same_world_and_hash",
+      "paged_identity::seeded_a_kept_save_whose_entry_id_is_altered_is_refused",
+      "paged_identity::seeded_two_maps_of_different_types_sharing_one_identity_are_refused",
+      "paged_identity::two_paged_maps_of_different_types_register_save_and_load",
+      "paged_identity::seeded_retained_path_omitting_replacements_is_refused",
+      "paged_identity::unshared_and_retained_structural_edits_have_identical_contents",
+      "paged_range::an_empty_map_reads_nothing",
+      "paged_range::seeded_range_from_the_first_key_is_refused",
+      "paged_range::streaming_updates_revalidate_relocated_and_reused_rows",
+      "paged_set::a_range_enters_each_leaf_once_at_1_000_and_8_000",
+      "paged_set::a_set_reads_and_hashes_as_its_model",
+      "paged_set::a_single_set_change_skips_the_subtrees_beside_its_path",
+      "paged_set::a_write_after_a_clone_copies_the_directorys_depth",
+      "paged_set::seeded_a_range_that_searches_from_the_root_at_each_leaf_is_refused",
+      "paged_set::seeded_changes_that_descend_both_heights_at_once_are_refused",
+      "paged_set::seeded_changes_that_walk_every_key_are_refused",
+      "paged_set::seeded_searching_again_for_each_set_change_exceeds_one_pass",
+      "paged_set::the_changes_between_sets_read_the_nodes_they_do_not_share_at_1_000_and_8_000",
+      "paged_set::the_changes_past_a_root_split_visit_the_written_paths_at_two_depths",
+      "paged_unwind::allocation_unwind_preserves_the_checkpoint_and_poisons_the_map",
+      "paged_unwind::every_comparison_unwind_poisons_only_the_mutated_map",
+      "paged_unwind::seeded_poison_omission_is_refused_for_every_read",
+      "paged_range::a_range_reads_the_entries_at_or_after_its_key_in_order",
+      "paged::registration_tests::optional_validator_accepts_one_listed_resource_and_refuses_invalid_declarations",
+      "paged::registration_tests::seeded_missing_paged_validation_is_refused"
+    ],
+    "scope": "Index and stream through K. Map policy and registration through K. Generic Data, PagedVec and external callbacks remain Rust.",
+    "adapter_sha256": {
+      "check.sh": "2ba2384037f0bd17e4da83e51a7c562f89d157ee15938214ee78ddbd84885b84",
+      "index.rs": "69e248580a8e32a7a5907928fa0f61ac2a0140e517e57f790c0d4e0ab9a209cd",
+      "map.py": "5cb7fef0cb275e3d167ef0f060dde8f1761dd0821b78b17ba7a1f15d4f6227d1",
+      "overlay.py": "b1bf5797788fc139d5855d6a6f8a615b822c5f257ab2a0fa998d5a92ba17cb52",
+      "stream.rs": "91b71ea34d53f2358f212dc38d6b4f53e28923dcff54cc8e9496f7e64a6025de"
+    }
+  },
+  "coverage": {
+    "0": {
+      "files": 0,
+      "lines": 0
+    },
+    "1": {
+      "files": 0,
+      "lines": 0
+    },
+    "2": {
+      "files": 2,
+      "lines": 529
+    },
+    "3": {
+      "files": 11,
+      "lines": 2572
+    }
+  }
+}

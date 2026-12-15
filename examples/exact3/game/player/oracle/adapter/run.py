@@ -1,0 +1,103 @@
+"""Overlay an independent workspace. Only functions explicitly replaced call K."""
+import json,os,re,shutil,subprocess
+from pathlib import Path
+here=Path.cwd()
+rust=Path(os.environ['RUST_TREE'])
+s=Path(os.environ['S'])
+root=s/'overlay'
+game=root/'game'
+name=here.name
+pkg,dependent=('audio-player', 'web-sounding')
+def run(*args,cwd=here):
+    r=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    if r.returncode:
+        print((r.stdout+r.stderr)[-5000:])
+        raise SystemExit(r.returncode)
+    return r.stdout+r.stderr
+if not (game/'Cargo.lock').is_file():
+    root.mkdir(exist_ok=True)
+    for part in ['apple','android','gpu','game']:
+        shutil.copytree(rust/part,root/part,dirs_exist_ok=True)
+base=rust/'game'/name
+target=game/name
+for f in (base/'tests').rglob('*.rs'):
+    assert f.read_bytes()==(target/f.relative_to(base)).read_bytes(), f
+# Generated unsafe imports live in a separate binding crate. The consumers
+# keep forbid(unsafe_code). Only this local path edge changes in the lock.
+ffi=target/'bindings'
+ffi.mkdir(exist_ok=True)
+(ffi/'Cargo.toml').write_text('[package]\nname="laser-k"\nversion="0.0.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
+shutil.copy(s/'audioabi/joined_audio.rs',ffi/'port.rs')
+# Observe the first successful ABI call on each test thread without
+# editing generated code or any Rust test. The native allocation tests
+# run with this same observer. Only the scratch binding crate contains it.
+wrapper="""mod port;
+pub use port::*;
+std::thread_local! { static ENTERED: std::cell::Cell<bool> = const {std::cell::Cell::new(false)}; }
+#[inline] fn entered(){
+    if !ENTERED.with(|flag|flag.replace(true)) {
+        if let Some(name)=std::thread::current().name() {
+            eprintln!("K_ENTER[{name}]");
+        }
+    }
+}
+"""
+for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{', (ffi/'port.rs').read_text(),re.M):
+    if not fn.startswith(('idp_','kin_','ply_','game_music_','ga_')): continue
+    names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
+    visit="" if fn.startswith("ga_") else "entered();"
+    wrapper+=f'pub fn {fn}({args})->{ret}{{let r=port::{fn}({names});if r.is_ok(){{{visit}static SEEN:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);if !SEEN.swap(true,std::sync::atomic::Ordering::Relaxed){{eprintln!("K_BODY[{fn}]");}}}}r}}\n'
+(ffi/'lib.rs').write_text(wrapper)
+run('ar','rcs',ffi/'libjoined_player.a',s/'joined_audio.o')
+(ffi/'build.rs').write_text('fn main(){println!("cargo:rerun-if-changed=libjoined_player.a");println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));println!("cargo:rustc-link-lib=static=joined_player");}')
+(target/'Cargo.toml').write_text((base/'Cargo.toml').read_text().replace('[dependencies]','[dependencies]\nlaser-k = {path="bindings"}'))
+lock=(base.parent/'Cargo.lock').read_text()
+pos=lock.index('dependencies = [',lock.index(f'name = "exact-game-{pkg}"'))+len('dependencies = [')
+(game/'Cargo.lock').write_text(lock[:pos]+'\n "laser-k",'+lock[pos:]+'\n[[package]]\nname = "laser-k"\nversion = "0.0.0"\n')
+# The vendored audio adapter translates the genuine bank, ledger,
+# batches and mixer calls to the same generated K binding crate.
+os.environ['R']=str(rust/'game/audio')
+run('python3','vendor/audio/oracle/adapter/overlay.py')
+audio_toml=(rust/'game/audio/Cargo.toml').read_text()
+(game/'audio/Cargo.toml').write_text(audio_toml.replace('[dependencies]', '[dependencies]\naudio_ffi = { package="laser-k", path="../player/bindings" }'))
+lock=(game/'Cargo.lock').read_text()
+pos=lock.index('dependencies = [',lock.index('name = "exact-game-audio"'))+len('dependencies = [')
+(game/'Cargo.lock').write_text(lock[:pos]+'\n "laser-k",'+lock[pos:])
+def replace(text,needle,body):
+    i=text.index('{',text.index(needle))
+    j=i+1
+    depth=1
+    while depth:
+        depth+=(text[j]=='{')-(text[j]=='}')
+        j+=1
+    return text[:i+1]+'\n'+body+'\n'+text[j-1:]
+def patch(file,changes):
+    text=(base/'src'/file).read_text()
+    for needle,body in changes.items():
+        text=replace(text,needle,body)
+    (target/'src'/file).write_text(text)
+exec(Path('oracle/adapter/patch.py').read_text())
+results={}
+for package in [pkg,dependent]:
+    cmd=['cargo','test','--offline','--locked','-p','exact-game-'+package]
+    if package=='audio-player':cmd+=['--features','music']
+    cmd+=['--','--nocapture']
+    result=run(*cmd,cwd=game)
+    (s/(package+'.log')).write_text(result)
+    counts=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',result)
+    assert counts and sum(int(a) for a,b in counts)
+    visited=sorted(set(re.findall(r'K_ENTER\[([^\]]+)\]',result)))
+    assert visited, (package,'no K calls observed')
+    bodies=sorted(set(re.findall(r'K_BODY\[(\w+)\]',result)))
+    assert bodies
+    results[package]=dict(k_bodies=bodies,k_threads=visited,command=' '.join(cmd),passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
+# Match the public test inventory to the trace, including submodules.
+tests={}
+for f in sorted((base/'tests').rglob('*.rs')):
+    cases=re.findall(r'#\[test\]\s*(?:#\[[^\n]+\]\s*)*fn (\w+)',f.read_text())
+    names=results[pkg]['k_threads']
+    if cases:
+        tests[str(f.relative_to(base))]=dict(cases=len(cases),unobserved=[c for c in cases if not any(n.split('::')[-1]==c for n in names)])
+assert not any(row['unobserved'] for row in tests.values()), tests
+results['test_files']=tests
+print(json.dumps(results))

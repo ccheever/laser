@@ -1,0 +1,131 @@
+//! Rust representation of the K strings interface.
+use crate::{Plan, PlanError};
+pub(crate) mod wire;
+pub(crate) mod wasm;
+use wire::*;
+
+pub(crate) fn call(op: u32, data: &[u8]) -> Vec<u8> {
+    let mut out = vec![0; 64];
+    loop {
+        let n = plan_k::plan_texts_call(op, data, &mut out).unwrap();
+        assert_ne!(n, u32::MAX, "K text job refused input or capacity");
+        if n as usize <= out.len() {
+            out.truncate(n as usize);
+            return out;
+        }
+        out.resize(n as usize, 0);
+    }
+}
+pub(crate) fn text(v: Vec<u8>) -> String {
+    String::from_utf8(v).unwrap()
+}
+pub(crate) fn number(b: &[u8]) -> usize {
+    u32::from_le_bytes(b[..4].try_into().unwrap()) as usize
+}
+pub(crate) fn callbacks<'v>(
+    op: u32,
+    mut x: Vec<u8>,
+    value: impl Fn(&str) -> Option<&'v str>,
+) -> Option<String> {
+    loop {
+        let mut v = call(op, &x);
+        match v.remove(0) {
+            0 => return None,
+            1 => return Some(text(v)),
+            2 => match value(&text(v)) {
+                Some(val) => {
+                    x.push(1);
+                    string(&mut x, val)
+                }
+                None => x.push(0),
+            },
+            _ => unreachable!(),
+        }
+    }
+}
+/// Validate one message.
+pub fn validate_message(s: &str) -> Result<(), String> {
+    let v = call(2, &input(s));
+    if v.is_empty() {
+        Ok(())
+    } else {
+        Err(text(v))
+    }
+}
+/// Names point into the caller's text.
+pub fn placeholders(s: &str) -> impl Iterator<Item = &str> {
+    let v = call(3, &input(s));
+    (0..v.len()).step_by(8).map(move |i| {
+        let a = number(&v[i..]);
+        &s[a..a + number(&v[i + 4..])]
+    })
+}
+/// Interpolate with one host callback per request.
+pub fn fill<'v>(s: &str, value: impl Fn(&str) -> Option<&'v str>, limit: usize) -> Option<String> {
+    let mut x = input(s);
+    x.extend((limit as u64).to_le_bytes());
+    callbacks(4, x, value)
+}
+fn cycle(c: u8) -> Option<&'static str> {
+    match c {
+        12 => Some("h12"),
+        23 => Some("h23"),
+        0 => None,
+        _ => unreachable!(),
+    }
+}
+/// Unicode extension lookup.
+pub fn hour_cycle(s: &str) -> Option<&str> {
+    cycle(plan_k::plan_hour_cycle(s.as_bytes()).unwrap() as u8)
+}
+/// Locale and optional explicit hour cycle.
+pub fn format_tag(a: &str, b: &str) -> String {
+    let mut x = input(a);
+    string(&mut x, b);
+    text(call(5, &x))
+}
+impl Plan {
+    /// Resolve the requested table.
+    pub fn resolve_locale(&self, s: &str) -> Option<&str> {
+        let mut x = tables(self);
+        string(&mut x, s);
+        self.locales
+            .get(number(&call(7, &x)))
+            .map(|l| self.str(l.name))
+    }
+    /// Lookup including base fallback.
+    pub fn localized(&self, s: &str, key: &str) -> Option<&str> {
+        let mut x = tables(self);
+        string(&mut x, s);
+        string(&mut x, key);
+        let n = number(&call(8, &x));
+        self.locales
+            .iter()
+            .flat_map(|l| l.texts.iter())
+            .nth(n)
+            .map(|i| self.str(self.texts[i.0 as usize].text))
+    }
+    /// Format metadata.
+    pub fn format_data<'a>(&'a self, s: &'a str) -> Option<(&'a str, Option<&'a str>)> {
+        let mut x = tables(self);
+        string(&mut x, s);
+        let v = call(9, &x);
+        self.locales
+            .get(number(&v))
+            .map(|l| (self.str(l.format), cycle(v[4])))
+    }
+    pub(crate) fn validate_texts(&self) -> Result<(), PlanError> {
+        let v = call(6, &validation(self));
+        if v.is_empty() {
+            return Ok(());
+        }
+        let (table, field) = BAD[v[0] as usize - 1];
+        Err(PlanError::BadReference {
+            table,
+            row: number(&v[1..]) as u32,
+            field,
+        })
+    }
+}
+// Expression byte limit mirrored from PLAN_MAX_STRING.
+// MAX_STRING

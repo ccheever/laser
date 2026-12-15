@@ -15,3 +15,129 @@ fn sc_hash_bytes(h: u64, s: Slice[u8]) -> u64:
 	for i in 0..<s.len:
 		v=sc_hash_word(h:v,value:as_u64(s[i]))
 	return v
+
+const SC_SHOW: u32=0
+const SC_HIDE: u32=1
+const SC_TOGGLE: u32=2
+const SC_SHOW_MODAL: u32=3
+const SC_CLOSE: u32=4
+
+@export_abi
+fn sc_physical(align,dir: u32) -> u32:
+	if align<4: return align
+	if (align==4)==(dir==0): return 0
+	return 2
+
+@export_abi
+fn sc_image_edges(dir: u32,s: Slice[u8]) -> u32:
+	facets fuel
+	if not sc_utf8(s): return SC_NONE
+	let t=sc_trim(s)
+	if sc_eq(a:s.tail(t.a).take(t.b-t.a),b:b"none"): return 0
+	var p: u32=0
+	var edges: u32=0
+	while p<s.len:
+		let w=sc_word(s:,pos:p)
+		if w.a==s.len: break
+		let word=s.tail(w.a).take(w.b-w.a)
+		p=w.b
+		var bit: u32=0
+		if sc_eq(a:word,b:b"top"): bit=1
+		if sc_eq(a:word,b:b"bottom"): bit=4
+		if sc_eq(a:word,b:b"start"): bit=8>>((dir&1)*2)
+		if sc_eq(a:word,b:b"end"): bit=2<<((dir&1)*2)
+		if bit==0 or (edges&bit)!=0: return SC_NONE
+		edges=edges|bit
+	if edges==0: return SC_NONE
+	return edges
+
+// False means no replacement, so the caller keeps its original borrow.
+// Invalid input or insufficient storage is a distinct refusal.
+@export_abi
+fn sc_shown(hyphens: u32,s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if not sc_utf8(s): return SC_NONE
+	if hyphens!=0 or base_find(s:,needle:b"\xc2\xad",start:0)<0: return 0
+	if s.len>dst.len: return SC_SHORT
+	for i in 0..<s.len:
+		dst[i]=s[i]
+		if s[i]==173 and i>0 and s[i-1]==194:
+			dst[i-1]=205
+			dst[i]=143
+	return 1
+
+fn sc_preserves(white: u32) -> bool:
+	return white==1 or white==4
+
+fn sc_over(edge: u32) -> u32:
+	if edge==2 or edge==5: return 1
+	if edge==3 or edge==6: return 2
+	return 0
+
+fn sc_under(edge: u32) -> u32:
+	return sc_flag(on:edge>=4,mask:1)
+
+fn sc_css_find(rows: u32,a,b: Slice[u8]) -> u32:
+	let n=sc_len(rows)
+	for i in 0..<n:
+		let p=sc_child(p:rows,i:)
+		let name=SC_ROM.tail(p+5).take(sc_len(p))
+		let at=sc_delim(s:name,pos:0,c:32)
+		if not sc_ci(a:name.take(at),b:a): continue
+		if at==name.len:
+			if b.len==0: return i
+		else if sc_ci(a:name.tail(at+1),b:): return i
+	return SC_NONE
+
+// 0 decoration line, 1 snap type, 2 snap alignment.
+@export_abi
+fn sc_css(mode: u32,s: Slice[u8]) -> u32:
+	if not sc_utf8(s): return SC_NONE
+	let x=sc_word(s:,pos:0)
+	let y=sc_word(s:,pos:x.b)
+	if x.a==s.len or sc_skip(s:,pos:y.b)!=s.len: return SC_NONE
+	let a=s.tail(x.a).take(x.b-x.a)
+	let b=s.tail(y.a).take(y.b-y.a)
+	if mode==0:
+		if sc_ci(a:,b:b"line-through") and sc_ci(a:b,b:b"underline"): return 3
+		return sc_css_find(rows:sc_values(b"TextDecorationLine"),a:,b:)
+	if mode==1:
+		let rows=sc_values(b"ScrollSnapType")
+		if sc_ci(a:b,b:b"proximity"):
+			if sc_ci(a:,b:b"none"): return SC_NONE
+			return sc_css_find(rows:,a:,b:b"")
+		return sc_css_find(rows:,a:,b:)
+	let rows=sc_values(b"ScrollSnapAlign")
+	if sc_ci(a:,b:): return sc_css_find(rows:,a:,b:b"")
+	return sc_css_find(rows:,a:,b:)
+
+@export_abi
+fn sc_axes(value: u32) -> u32:
+	if value==0: return 0
+	if value>3: return value-3
+	return value
+
+fn sc_mandatory(value: u32) -> bool:
+	return value>0 and value<=3
+
+@export_abi
+fn sc_along(value: u32,vertical: bool) -> u32:
+	let p=sc_child(p:sc_values(b"ScrollSnapAlign"),i:value)
+	let name=SC_ROM.tail(p+5).take(sc_len(p))
+	let at=sc_delim(s:name,pos:0,c:32)
+	if at==name.len or vertical: return sc_word_index(list:b"start center end",s:name.take(at))
+	return sc_word_index(list:b"start center end",s:name.tail(at+1))
+
+@export_abi
+fn sc_pinch(value: u32) -> bool:
+	return value==0 or value==12 or value>=18
+
+@export_abi
+fn sc_pans(value: u32) -> u32:
+	if value<18: return value
+	if value==18: return 1
+	let rows=sc_values(b"TouchAction")
+	let p=sc_child(p:rows,i:value)
+	if sc_len(p)<11: return 1
+	let id=sc_locate(rows:,key:SC_ROM.tail(p+5).take(sc_len(p)-11),col:SC_NONE)
+	if id==SC_NONE: return 1
+	return id

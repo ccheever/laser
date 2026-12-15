@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-canvas/src/context/image.rs,651,src,partial,2,image.lsrk,Dimensions and transparent data. Rust retains image table and draws.
-canvas/src/context/text.rs,293,src,partial,2,text.lsrk,Estimated run positioning and squeeze. Rust retains attributes and host measurement.
-canvas/src/context.rs,1372,src,untouched,0,,Rust reference
-canvas/src/font.rs,667,src,partial,2,font.lsrk,Raw metric conversion and estimate. Rust retains font parsing.
-canvas/src/geom.rs,410,src,partial,2,geom.lsrk types.lsrk,Matrix arithmetic. Rust retains paths and arcs.
-canvas/src/lib.rs,193,src,partial,2,lib.lsrk types.lsrk,Frame and causes plus error and composite handling. Color reexports outstanding.
-canvas/src/list.rs,628,src,partial,2,list.lsrk codes.lsrk,List writer and scanner and validation. Rust retains formatting and record views.
-canvas/src/outline.rs,158,src,untouched,0,,Rust reference
-canvas/src/path2d.rs,846,src,untouched,0,,Rust reference
-canvas/src/seam.rs,250,src,complete,2,seam.lsrk types.lsrk utf8.lsrk,Reply decoder with caller scratch and UTF-8 checks.
-canvas/tests/cases.rs,708,test,untouched,0,,Rust reference
+canvas/src/context/image.rs,651,src,partial,3,image.lsrk images.lsrk pixels.lsrk color.lsrk,"K owns dimensions, pixel rows, clipping, transfer and image streams. Rust retains pattern and object identity, host locks and allocation."
+canvas/src/context/text.rs,293,src,partial,3,text.lsrk,Estimated and host-measured positioning and squeeze. Rust retains attributes and host measurement.
+canvas/src/context.rs,1372,src,partial,2,context.lsrk types.lsrk color.lsrk,"K records numeric operations and stores saved frames. Rust retains object and color state, rotations and list sealing."
+canvas/src/font.rs,667,src,partial,3,font.lsrk css.lsrk serialize.lsrk,"K parses CSS and serializes fonts and measures runs. Rust retains public lookup tables, run structs and host engine trait."
+canvas/src/geom.rs,410,src,partial,3,geom.lsrk curves.lsrk trig.lsrk types.lsrk,Matrix and curves. Adapters cover matrices and curves. All-input host math parity unproved.
+canvas/src/lib.rs,193,src,partial,3,lib.lsrk types.lsrk color.lsrk vendor/color,Frame and causes plus error and composite handling. Rust retains motion types and global link flag.
+canvas/src/list.rs,628,src,partial,3,list.lsrk codes.lsrk describe.lsrk escape_table.lsrk,"K writes, indexes, checks and describes records and errors. Rust retains public enum methods, Vec storage and iterator facade."
+canvas/src/outline.rs,158,src,complete,3,outline.lsrk,"Single precision points, transitions, classification, inverse and clamp."
+canvas/src/path2d.rs,846,src,partial,3,path2d.lsrk svg.lsrk types.lsrk,"Detached paths, transformed paints and SVG parser. Rust retains add_path and curve method dispatch."
+canvas/src/seam.rs,250,src,complete,3,seam.lsrk types.lsrk utf8.lsrk,Reply decoder with caller scratch and UTF-8 checks.
+canvas/tests/cases.rs,708,test,partial,2,context.lsrk path2d.lsrk list.lsrk,"Numeric calls replayed and reference lists scanned. Getters, object calls and standalone tests incomplete."

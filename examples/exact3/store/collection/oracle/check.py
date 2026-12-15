@@ -1,0 +1,238 @@
+import hashlib,json,os,platform,re,shutil,subprocess,sys
+from pathlib import Path
+
+s=Path(os.environ['S'])
+lane=s.parent
+laser=os.environ['LASER']
+stock=s/'stock'
+pin=Path(os.environ['KPORT'])/'compiler-pin'
+start=pin.read_text().strip()
+commands=[]
+def run(*args,cwd=None,log=None,mutant=False):
+    commands.append(' '.join(map(str,args)).replace(str(s),'$S').replace(laser,'$LASER'))
+    print(commands[-1],flush=True)
+    proc=subprocess.run(args,cwd=cwd,capture_output=True,text=True)
+    result=proc.stdout+proc.stderr
+    if log: (s/log).write_text(result)
+    if mutant:
+        if proc.returncode and 'FAIL' in result and 'test_col_' in result: return
+    elif not proc.returncode: return proc.stdout
+    sys.exit(result[-3000:])
+
+def workspace(root):
+    root.mkdir(exist_ok=True)
+    shutil.copytree(lane/'rust/store',root/'store',dirs_exist_ok=True)
+    shutil.copyfile('oracle/Cargo.lock',root/'Cargo.lock')
+    (root/'Cargo.toml').write_text('''[workspace]
+members=["store/*"]
+resolver="2"
+[workspace.package]
+edition="2021"
+version="0.1.0"
+license="MIT"
+''')
+    ex=root/'store/collection/examples'
+    ex.mkdir(exist_ok=True)
+    return ex
+def literal(b):
+    return 'b"'+''.join('\\x%02x'%v for v in b)+'"'
+
+from pathlib import Path
+api_dir=Path('vendor/collection-api')
+def join_wire():
+    apart=(api_dir/'apart.lsrk').read_text()
+    origin=(api_dir/'origin.lsrk').read_text()
+    clone=origin[origin.index('fn ca_clone_row('):origin.index('fn ca_row_bytes(')]
+    return '\n'.join((api_dir/(name+'.lsrk')).read_text() for name in ['types','lib','wire','records','store','schema','descriptor'])+'\n'+clone+apart[apart.index('fn ca_encode_apart('):apart.index('fn ca_same(')]+apart[apart.index('fn ca_summary('):apart.index('fn ca_push(')]+apart[apart.index('fn ca_apart_value('):apart.index('fn ca_complete(')]
+ex=workspace(stock)
+src=join_wire()+'\n'+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/003/digest vendor/collection-api/digest storage layout checkpoint vendor/base/003/text vendor/base/003/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary positions'.split())
+module=s/'col.lsrk'
+def check_names(code):
+    names=re.findall(r'^(?:pub )?(?:fn|const|record|owner|sum) (\w+)',code,re.M)
+    assert len(names)==len(set(names)),[name for name in names if names.count(name)>1]
+    helpers=set(re.findall(r'\b((?:col|base|ca)_\w+)\(', code))
+    assert not helpers-set(names),helpers-set(names)
+check_names(src)
+module.write_text(src)
+run(laser,'build',module,'--release','--lean','--target=native64','--emit-abi',s/'native','--static-lib',s/'native/libcol.a',log='native.log')
+if sys.argv[1:]==['bench']:
+    shutil.copyfile('oracle/bench.rs',ex/'bench.rs')
+    run('cargo','rustc','--offline','--locked','--release','-p','exact-collection','--example','bench','--','-L',s/'native','-l','static=col',cwd=stock,log='bench-build.log')
+    run('/usr/bin/time','-l',Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/bench',log='bench.log')
+    print((s/'bench.log').read_text())
+    sys.exit()
+lean={}
+for target in ['native64','wasm32']:
+    j=json.loads(run(laser,'verify',module,'--lean','--target='+target,'--json',log=target+'.json'))
+    assert j['ok'] and j['lean_certify_ok'] and j['verification_mode']=='lean4'
+    a=j['lean_approved_sites']
+    lean[target]=dict(approved=a,residual=j['lean_total_sites']-a,functions=j['total_fns'])
+spans=Path('types.lsrk').read_text()+Path('bytes.lsrk').read_text()+Path('spans.lsrk').read_text()
+owner=s/'spans.lsrk'
+check_names(spans)
+owner.write_text(spans)
+run(laser,'build',owner,'--owner','ColSpans','--release','--lean','--emit-abi',s/'native','--static-lib',s/'native/libspans.a')
+j=json.loads(run(laser,'verify',owner,'--lean','--json'))
+assert j['ok'] and j['lean_certify_ok'] and j['verification_mode']=='lean4'
+a=j['lean_approved_sites']
+lean['spans_native']=dict(approved=a,residual=j['lean_total_sites']-a,functions=j['total_fns'])
+writes='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/api/types vendor/api/utf8 vendor/api/bytes vendor/api/api types bytes point'.split())
+wsrc=s/'writes.lsrk'
+check_names(writes)
+wsrc.write_text(writes)
+run(laser,'build',wsrc,'--owner','ColWrites','--release','--lean','--emit-abi',s/'native','--static-lib',s/'native/libwrites.a')
+j=json.loads(run(laser,'verify',wsrc,'--lean','--json'))
+assert j['ok'] and j['lean_certify_ok'] and j['verification_mode']=='lean4'
+a=j['lean_approved_sites']
+lean['writes_native']=dict(approved=a,residual=j['lean_total_sites']-a,functions=j['total_fns'])
+r1=commands[:]
+commands.clear()
+shutil.copyfile('oracle/harvest.rs',ex/'harvest.rs')
+from private import generate
+generate(ex)
+vectors=run('cargo','run','--offline','--locked','--quiet','-p','exact-collection','--example','harvest',cwd=stock,log='harvest.log')
+Path('oracle/vectors.txt').write_text(vectors)
+from collections import defaultdict
+cases=defaultdict(list)
+for line in vectors.splitlines():
+    name,raw=line.split()
+    cases[name].append(bytes.fromhex(raw))
+test=Path('oracle/replay.lsrk').read_text()
+rows=cases['write']
+trace=b''.join(bytes([len(row)])+row for row in rows)
+wtest=Path('oracle/writes.lsrk').read_text().replace('TRACE',literal(trace)).replace('COUNT',str(len(rows)))
+wseeds=[('price.remaining-=1','price.remaining-=0'),('if collapse: price.submitted','if not collapse: price.submitted'),
+        ('price.packet+=8+bytes','price.packet+=9+bytes'),('entries[j-1]=next','entries[j]=next'),
+        ('if not deleted:','if deleted:'),('price.probe and packet>limit','price.probe and packet>1000')]
+for i,(a,b) in enumerate([('','')]+wseeds):
+    inp=s/'write_test.lsrk'
+    assert not a or writes.count(a)==1,a
+    inp.write_text(writes.replace(a,b)+wtest)
+    run(laser,'test',inp,'--target=native64',log=f'write{i}.log',mutant=i!=0)
+rows=cases['span']
+trace=b''.join(bytes([len(row)])+row for row in rows)
+span_test=Path('oracle/spans.lsrk').read_text().replace('TRACE',literal(trace)).replace('COUNT',str(len(rows)))
+span_seeds=[('not adjacent and end==0','not adjacent and end==1'),('item.lo, key: lo)<=0','item.lo, key: lo)<0'),('item.lo, key: hi)<0','item.lo, key: hi)<=0')]
+for i,(a,b) in enumerate([('','')]+span_seeds):
+    inp=s/'span_test.lsrk'
+    assert not a or spans.count(a)==1,a
+    inp.write_text(spans.replace(a,b)+span_test)
+    run(laser,'test',inp,'--target=native64',log=f'span{i}.log',mutant=i!=0)
+for name,rows in cases.items():
+    if name in ('span','write'): continue
+    data=b''.join(len(v).to_bytes(4,'big')+v for v in rows)
+    test+=f'''
+@export_abi
+pub fn test_col_{name}() -> bool:
+	let data={literal(data)}
+	var at: u32=0
+	for i in 0..<{len(rows)}:
+		let size=col_u32(src: data, at:)
+		let rest=data.tail(at+4)
+		if not col_case_{name}(rest.take(size)): return false
+		at+=4+size
+	return at==data.len
+'''
+replay=s/'replay.lsrk'
+check_names(src+test)
+replay.write_text(src+test)
+run(laser,'test',replay,'--target=native64',log='test.log')
+parity=(s/'test.log').read_text()
+print(parity[-400:])
+run(laser,'build',replay,'--target=wasm32','--release','--lean','-o',s/'replay.wasm',log='wasm.log')
+wasm=int(run('node','oracle/wasm.js'))
+seeds=[('tag: 67','tag: 66'),('b"head"','b"Head"'),('b"state"','b"State"'),
+       ('family: 7, ordered','family: 6, ordered'),('src[17]>1','src[17]>255'),
+       ('dst[0]=3','dst[0]=2'),('id>1 and (same','id>2 and (same'),
+       ('if prior[5]!=0: state[6]','if prior[5]==0: state[6]'),
+       ('high>=4294967294','high>=4294967295'),('page)>=prior[1]','page)>prior[1]'),
+       ('if more: dst[32]=1','if more: dst[32]=0'),('offset==4294967295','offset==4294967294'),
+       ('value: holding, width','value: shape+1, width'),('return col_eq(a: rows','return not col_eq(a: rows')]
+seeds.extend([("src[0]>1: return 0","src[0]>2: return 0"),("src.len<=8: return false","src.len<8: return false"),("COL_ROW_CAP: u32=256","COL_ROW_CAP: u32=257"),("forward and r>b","forward and r<b"),("src[8]>2","src[8]>255"),("(seq==0)!=","(seq==1)!="),("src[8]!=2","src[8]!=3"),("dst[8]=2","dst[8]=3")])
+seeds.extend([("if a!=b: return 0","if a!=b: return 1"),("dst[6]=11","dst[6]=12"),("charge+32>4096","charge+32>2048"),("state[1]>=1000","state[1]>=999"),("charge+17+","charge+18+")])
+seeds.extend([('version>=generation or displaced','version>generation or displaced'),('words[0]>=generation','words[0]>generation'),('if tag>5: return false','if tag>4: return false'),('dst[at]=as_u8(tag)','dst[at]=as_u8(tag+1)')])
+seeds.extend([('if seq<=head:', 'if seq<head:'),('if needs_strict and not strict','if needs_strict and strict'),('if completion==1 or owed','if completion==1 and owed'),('if completion==2: flags','if completion==1: flags'),('complete or steps==9','complete and steps==9'),('if reply==1 and not pressured','if reply==1 and pressured'),('if plan[0]!=0 or','if plan[0]==0 or'),('if prefix>plan[4]', 'if prefix<plan[4]'),('if found[0]>version','if found[0]>=version')])
+seeds.extend([('repaired or base==prior','repaired and base==prior'),('if superseded and not refresh','if superseded and refresh'),('return a>0 and b>0','return a>=0 and b>0'),('dst[family.len]=0','dst[family.len]=1'),('count>=limit: return false','count>limit: return false'),('id!=bound: return 1','id==bound: return 1'),('at: 16)==counter','at: 16)!=counter'),('count<1 or count>8','count<1 or count>7'),('a: at,b: hi)<0','a: at,b: hi)<=0'),('stamp<=capture and','stamp<capture and')])
+seeds.extend([('tag: 1,index: j','tag: 2,index: j'),('tag: u32=2','tag: u32=1'),('tag=3','tag=2'),('tag: 4,index: i','tag: 1,index: i')])
+seeds.extend([('if count>=64: return 2','if count>=63: return 2'),('nonce+=1','nonce+=2'),
+    ('before: not forward','before: forward'),('a: start,b: hi)<0','a: start,b: hi)<=0'),
+    ('at: i+16)!=grant','at: i+16)==grant'),('at: i+16)==which','at: i+16)!=which'),
+    ('if stamp<=col_u64(src: data,at: p+4)','if stamp>=col_u64(src: data,at: p+4)'),
+    ('if newer!=0: return newer>capture','if newer!=0: return newer>=capture'),
+    ('at: p+4)>col_ticket_oldest','at: p+4)>=col_ticket_oldest'),
+    ('if stamp>col_ticket_oldest','if stamp<col_ticket_oldest')])
+seeds.extend([('if pages: return 480','if pages: return 481'),('id%2==0): return 100','id%2==1): return 100'),('state[2]=id%16+1','state[2]=id%16+2'),('upper: false,width: 8','upper: false,width: 9'),('pattern%127','pattern%126'),('if end==rows: code','if end!=rows: code'),('i)*%7919','i)*%7920'),('if cursor==0 or dst.len<8','if cursor==1 or dst.len<8'),('seconds*%1000000000','seconds*%1000000001'),('key[6]==6: counts','key[6]!=6: counts'),('asked[1]+ranges','asked[1]+keys'),('totals[i]+given[i]','totals[i]+given[0]'),('worker[i]<=arrival','worker[i]<arrival')])
+seeds.extend([('view[0]=target','view[0]=old'),('return physical.len-5','return physical.len-6'),('state[8]=1001','state[8]=1000'),('if space==active or space==target','if space!=active or space!=target'),('state[9]=1','state[9]=0'),('span[0]=at+4','span[0]=at+3')])
+seeds.extend([('if only_row: return ca_write_row','if not only_row: return ca_write_row'),('if tag>6 or (tag','if tag>5 or (tag'),('if h[sums]==0:','if h[sums]!=0:'),('v: h[root+3],width: 8','v: h[root+4],width: 8'),('if src[0]!=1 and (src[0]!=2','if src[0]!=1 and (src[0]!=3'),('h[root+4]=stamp','h[root+4]=generation'),('if r.pos!=src.len: return CA_TRAILING','if r.pos!=src.len: return CA_LENGTH')])
+seeds.extend([('if more: state[2]=1','if more: state[2]=0'),('return active!=0 or staging!=0','return active!=0 and staging!=0')])
+seeds.extend([('hi[n-1]=hi[n-1]+1','hi[n-1]=hi[n-1]+2'),
+    ('if after.len<prefix.len','if after.len<=prefix.len'),
+    ('if next!=255-zero','if next==255-zero'),('if desc: flip=255','if desc: flip=0'),
+    ('if kind==2:\n\t\t\tpayload=payload^CA_SIGN','if kind==1:\n\t\t\tpayload=payload^CA_SIGN'),
+    ('if src[end]!=1','if src[end]==1'),('if src[end]==0: return 3','if src[end]==0: return 4'),
+    ('id:,family: 1,ordered: false,edit dst:)','id:,family: 3,ordered: false,edit dst:)'),
+    ('at: n+size,value: generation','at: n+size,value: 0'),
+    ('if h[as_u32(h[root+1])]!=h[c]','if h[as_u32(h[root+1])]==h[c]'),
+    ('if not ca_fill_row(edit h:', 'if ca_fill_row(edit h:'),
+    ('if marked[i]!=0: return i','if marked[i]==0: return i'),
+    ('return length==0','return length!=0'),('host_failure or not outer_failed','host_failure and not outer_failed'),
+    ('if found: return col_version','if not found: return col_version')])
+seeds.extend([('count==0 or h[as_u32(h[c+5])]','count!=0 or h[as_u32(h[c+5])]'),
+    ('h[7]+=as_u64(n)','h[7]+=as_u64(n)+1')])
+seeds.extend([('limit=1020','limit=1024'),('limit: room)\n\tif part==0 or','limit: room+1)\n\tif part==0 or')])
+# Compile independent copies of the changed definitions and their callers
+# together. Each copy must fail its own named test on the real vectors.
+targets=('key key key key read start start start start start start rank declaration digest '
+    'cover cover trim trim shape origin paged paged bounds space slice slice slice '
+    'job job job job delivery delivery committed committed reclaim reclaim reclaim reclaim cut '
+    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()+['ticket']*10+['probe_row']*6+['probe_drive']*3+['probe_counts']*4+['visible']*2+['space_scan']*4+['primary']*4+['decode']*3+['start']*2+['range','range','locator','cut_read','cut_read','locator','cut_read','keys','keys','checked','checked','checked','visit','visit','head','keys','keys','width','width']
+assert len(targets)==len(seeds)
+decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const )(\w+)',src+test,re.M))
+blocks={m[1]:(src+test)[m.start():decls[i+1].start() if i+1<len(decls) else None] for i,m in enumerate(decls)}
+dependencies={k:set(re.findall(r'\b\w+\b',body))&blocks.keys()-{k} for k,body in blocks.items()}
+def variant(i):
+    before,after=seeds[i]
+    assert src.count(before)==1,before
+    changed,=[k for k,v in blocks.items() if before in v and not k.startswith(("test_","col_case_","col_ticket_step"))]
+    target='test_col_'+targets[i]
+    def reaches(k):
+        return k==changed or any(reaches(d) for d in dependencies[k])
+    names=set()
+    def visit(k):
+        if k in names or not reaches(k):return
+        names.add(k)
+        for d in dependencies[k]: visit(d)
+    visit(target)
+    assert changed in names,(changed,target)
+    renamed={k:f'{k}_seed{i}' for k in names}
+    body='\n'.join(v.replace(before,after) for k,v in blocks.items() if k in names)
+    return renamed[target],re.sub(r'\b\w+\b',lambda m:renamed.get(m[0],m[0]),body)
+for i in range(0,len(seeds),8):
+    group=[variant(j) for j in range(i,min(i+8,len(seeds)))]
+    mutant=s/f'mutants{i}.lsrk'
+    mutant.write_text(src+test[:test.index('@export_abi\npub fn test_col_')]+'\n'.join(body for _,body in group))
+    log=f'mutants{i}.log'
+    run(laser,'test',mutant,'--target=native64',log=log,mutant=True)
+    assert set(re.findall(r'FAIL (test_col_\w+):',(s/log).read_text()))=={k for k,_ in group},log
+r2=commands[:]
+commands.clear()
+from adapter.build import setup
+root=s/'adapter'
+workspace(root)
+setup(root)
+run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-collection','-p','exact-collection-host',cwd=root,log='integrated.log')
+counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;', (s/'integrated.log').read_text())
+assert len(counts)==13,counts
+def totals(indices):
+    return dict(passed=sum(int(counts[i][0]) for i in indices),ignored=sum(int(counts[i][1]) for i in indices))
+run('cargo','test','--offline','--locked','-p','exact-store-file-host','--features','profile-reads','--test','collection_probe','--test','collection','--no-fail-fast',cwd=root,log='file-host.log')
+file_counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;', (s/'file-host.log').read_text())
+assert len(file_counts)==2,file_counts
+def results(pair): return dict(passed=int(pair[0]),ignored=int(pair[1]))
+assert pin.read_text().strip()==start
+evidence=dict(compiler_pin=start,rust_pin=(Path(os.environ['KPORT'])/'exact3-pin').read_text().strip(),
+    host=platform.platform(),rungs={1:dict(commands=r1,lean=lean),
+    2:dict(commands=r2,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
+        writes_tests=1,spans_tests=1,wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
+    3:dict(commands=commands,collection=totals([*range(8),11]),collection_host=totals([8,9,10,12]),file_host=results(file_counts[0]),probe=results(file_counts[1]),scope="partial K replacements in oracle/adapter")})
+Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

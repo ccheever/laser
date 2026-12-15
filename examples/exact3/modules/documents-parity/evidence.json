@@ -1,28 +1,62 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": [
     "cargo tree --offline",
     "cargo run --offline --locked --quiet -p exact-documents-parity --example vectors"
   ],
-  "source_sha256": "5e9d442dcb25a094cac1ce8fa4971d7c33b6e961e5f6eb9bdd4020a3b6c3224c",
+  "source_sha256": "616343e266bc9645166f5d26618816530c0a825223a721a19f47f4232275eead",
   "rung2": {
-    "vectors": 10,
-    "sha256": "4af845ec5a654d7e0ac0c9a554afbb1743e2eb8a77dfe73ec944113b1d5f081d",
+    "vectors": 65,
+    "sha256": "68542eb95ebe96f33de87a7d3f05cec5631269784e17c1f5ead5cd333d71e8fe",
     "commands": [
       "$LASER test $LANE_ROOT/scratch/documents-parity/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json"
     ],
     "refused": [
-      "return 2|return 1"
+      "return 2|return 1",
+      "s.len>70|s.len>69",
+      "state[0]=1|state[0]=0",
+      "dst[j]=13|dst[j]=12",
+      "Content-Disposition|content-Disposition",
+      "form-data; boundary|form-data; Boundary",
+      "prev==5|prev==6",
+      "complete-unless-open|complete-unless-opEn",
+      "number+1|number+2",
+      "exact-kept-doc-v1|exact-kept-doc-v2",
+      "shape-1|shape+1",
+      "x>=97 and x<=102|x>=97 and x<=122",
+      "version!=1|version!=2",
+      "index[3+mid*2]<number|index[3+mid*2]<=number",
+      "line+=1|line+=2",
+      "s[obj]==91|s[obj]==92",
+      "bit+3|bit+2",
+      "unknown variant|unknown identity"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 10
+    "passed": 65
   },
   "rung1": {
     "commands": [
@@ -33,13 +67,40 @@
       "node /Users/ccheever/k-port/lanes/modules-small/laser/examples/exact3/modules/documents-parity/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 48,
-      "residual": 39
+      "approved": 713,
+      "residual": 270
     },
     "wasm32": {
-      "approved": 48,
-      "residual": 39
+      "approved": 713,
+      "residual": 270
     },
-    "wasm_tests": 10
+    "wasm_tests": 65
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked --lib -p exact-documents-parity",
+      "cargo test --offline --locked --lib -p exact-module-registry"
+    ],
+    "adapter_sha256": "b9a48fcca8fa04de68ecbb9480f75fea56727420f089d43ad7b4966b3780b7d3",
+    "dependent_tests_sha256": "c21864053a557788636071111a9f6b1d610ac0187735c8bd99507d36a29da012",
+    "tests_sha256": "8268d5fcd1a86f90f80c898a14ddad76b5e5f78b4352877cc0ff570ea69bac78",
+    "crate": [
+      "tests::seeded_refuses_non_saf_uris_and_corrupted_kept_manifest",
+      "tests::windows_ntfs_and_android_saf_kept_documents_survive_relaunch_and_stream_over_64mib"
+    ],
+    "crate_passed": 2,
+    "dependent": [
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
+      "tests::unknown_declaration_entry_refuses_before_writing",
+      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
+      "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
+      "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
+      "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
+    ],
+    "dependent_passed": 10
   }
 }

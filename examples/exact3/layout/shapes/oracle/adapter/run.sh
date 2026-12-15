@@ -1,7 +1,5 @@
-source "$LANE_ROOT/lane-env.sh"
 set -euo pipefail
-cd "$LANE_ROOT/laser/examples/exact3/layout/shapes"
-d="$LANE_ROOT/scratch"
+d="$TMPDIR"
 export TMPDIR="$d" SHAPE_ABI="$d/native"
 python3 oracle/adapter/workspace.py
 cd "$d/integrated"

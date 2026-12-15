@@ -71,22 +71,3 @@ fn dg_new(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], entry: u32, me
 	let ok2616=dg_append(edit p:, edit t:, edit b:, n:, key: b"consequences", kind: 3, val: 0)
 	if p.err!=0: return 0
 	return n
-
-fn dg_fix(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], n: u32, title, level: Slice[u8], command: bool) -> u32:
-	facets no_gc, fuel
-	if not dg_utf(title) or not dg_utf(level): return 0
-	let app=dg_copy(edit p:, edit b:, v: level)
-	if dg_level(b:, a: app)==0: return 0
-	let fixes=dg_get(t:, b:, n:, key: b"fixes")
-	let fix=dg_append(edit p:, edit t:, edit b:, n: fixes, key: b"", kind: 4, val: 0)
-	let name=dg_copy(edit p:, edit b:, v: title)
-	let ok3183=dg_append(edit p:, edit t:, edit b:, n: fix, key: b"title", kind: 1, val: name)
-	let ok3264=dg_append(edit p:, edit t:, edit b:, n: fix, key: b"applicability", kind: 1, val: app)
-	let action=dg_append(edit p:, edit t:, edit b:, n: fix, key: b"action", kind: 4, val: 0)
-	if command:
-		let tag=dg_copy(edit p:, edit b:, v: b"command")
-		let ok3506=dg_append(edit p:, edit t:, edit b:, n: action, key: b"kind", kind: 1, val: tag)
-		return dg_append(edit p:, edit t:, edit b:, n: action, key: b"argv", kind: 3, val: 0)
-	let tag=dg_copy(edit p:, edit b:, v: b"edit")
-	let ok3724=dg_append(edit p:, edit t:, edit b:, n: action, key: b"kind", kind: 1, val: tag)
-	return dg_append(edit p:, edit t:, edit b:, n: action, key: b"files", kind: 3, val: 0)

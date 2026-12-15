@@ -1,6 +1,6 @@
 source /Users/ccheever/k-port/lanes/small-a/lane-env.sh
 source oracle/env.sh
-export BINDINGS="$s/abi/port.rs"
+export PORT_DIR="$PWD" BINDINGS="$s/abi/port.rs"
 ref="$LANE_ROOT/rust"
 dir=$(mktemp -d "$s/workspace.XXXXXX")
 echo "$dir" > "$s/workspace.path"

@@ -1,0 +1,287 @@
+// The load hook precedes this check. Preserve the first failure if both
+// settings are wrong. Accept a wide row count before narrowing for storage.
+@export_abi
+pub fn gc_schema_policy(hz: u32, rows: u64) -> u32:
+	facets no_gc
+	if hz==0: return 1
+	if rows!=64 and rows!=512: return 2
+	return 0
+
+record GcRegistration:
+	hz: u32
+	rows: u64
+
+@export_abi
+pub fn gc_registration_new() -> GcRegistration:
+	return GcRegistration(hz: 60, rows: 512)
+
+fn gc_registration_hz(edit reg: GcRegistration, hz: u32) -> bool:
+	reg.hz=hz
+	return true
+
+fn gc_registration_page_rows(edit reg: GcRegistration, rows: u64) -> bool:
+	reg.rows=rows
+	return true
+
+fn gc_registration_tick_rate(reg: GcRegistration) -> u32:
+	return reg.hz
+
+// A descriptor has four u64 words (tag, id, name start, byte length).
+// Tags 0 and 7 open a list (7 carries deadlines), 1 saved, 2 derived,
+// 3 resource, 4 look, 5 read edge, 6 cue, 8/9 maker without/with list,
+// 10 content, 11 paged, 12 supplied content. All indices are row numbers.
+const GC_SCHEMA_NONE: u32=4294967295
+const GC_SCHEMA_BAD: u32=12
+const GC_SCHEMA_FULL: u32=13
+
+record GcSchemaResult:
+	code: u32
+	first: u32
+	second: u32
+	tracks: u32
+	lists: u32
+	columns: u32
+	resources: u32
+	saved: u32
+	capabilities: u32
+	content: u32
+
+fn gc_schema_failure(code, first, second: u32) -> GcSchemaResult:
+	return GcSchemaResult(code:, first:, second:, tracks: GC_SCHEMA_NONE, lists: 0, columns: 0, resources: 0, saved: 0, capabilities: 0, content: 0)
+
+fn gc_schema_compare(text: Slice[u8], a, na, b, nb: u32) -> i32:
+	facets no_gc, fuel
+	for i in 0..<na:
+		if i>=nb: return 1
+		if text[a+i]<text[b+i]: return -1
+		if text[a+i]>text[b+i]: return 1
+	if na<nb: return -1
+	return 0
+
+fn gc_schema_names(rows: Slice[u64], text: Slice[u8], a, b: u32) -> i32:
+	facets no_gc, fuel
+	return gc_schema_compare(text:, a: as_u32(rows[a*4+2]), na: as_u32(rows[a*4+3]), b: as_u32(rows[b*4+2]), nb: as_u32(rows[b*4+3]))
+
+// The eight interleaved vectors hold list, column, resource, sorted saved,
+// sorted resource, sorted maker and sorted content row numbers, then the
+// ordinal of each declaration within its class (resource base for a list).
+fn gc_schema_order(rows: Slice[u64], text: Slice[u8], edit table: Slice[u32], lane, count, row: u32) -> bool:
+	facets no_gc, fuel
+	var i=count
+	while i>0:
+		let at=(i-1)*8+lane
+		let other=table[at]
+		if lane==5:
+			if gc_schema_names(rows:, text:, a: other, b: row)<=0: break
+		else:
+			if rows[other*4+1]<=rows[row*4+1]: break
+		table[at+8]=other
+		i=i-1
+	table[i*8+lane]=row
+	return true
+
+fn gc_schema_find(rows: Slice[u64], tag, id: u64) -> u32:
+	facets no_gc, fuel
+	let n=rows.len/4
+	for i in 0..<n:
+		if rows[i*4]==tag and rows[i*4+1]==id: return i
+	return GC_SCHEMA_NONE
+
+fn gc_schema_named(tag: u64) -> bool:
+	return tag>=1 and tag<=4
+
+// Rust compares (id,name) pairs. Find the first two in the first
+// collision group even when several distinct ids collide.
+fn gc_schema_duplicates(rows: Slice[u64], text: Slice[u8]) -> GcSchemaResult:
+	facets no_gc, fuel
+	let n=rows.len/4
+	var a=GC_SCHEMA_NONE
+	var b=GC_SCHEMA_NONE
+	for i in 0..<n:
+		if not gc_schema_named(rows[i*4]): continue
+		let id=rows[i*4+1]
+		for j in 0..<i:
+			if rows[j*4+1]!=id or not gc_schema_named(rows[j*4]): continue
+			var x=j
+			var y=i
+			if gc_schema_names(rows:, text:, a: x, b: y)>0:
+				x=i
+				y=j
+			if a!=GC_SCHEMA_NONE:
+				let prior=rows[a*4+1]
+				if prior<id: continue
+				if prior==id:
+					let cmp=gc_schema_names(rows:, text:, a: a, b: x)
+					if cmp<0: continue
+					if cmp==0 and gc_schema_names(rows:, text:, a: b, b: y)<=0: continue
+			a=x
+			b=y
+	if a!=GC_SCHEMA_NONE: return gc_schema_failure(code: 4, first: a, second: b)
+	return gc_schema_failure(code: 0, first: 0, second: 0)
+
+fn gc_schema_reads(rows: Slice[u64]) -> GcSchemaResult:
+	facets no_gc, fuel
+	let n=rows.len/4
+	for i in 0..<n:
+		if rows[i*4]!=2: continue
+		var j=i+1
+		if j==n or rows[j*4]!=5: return gc_schema_failure(code: 5, first: i, second: 0)
+		while j<n:
+			if rows[j*4]!=5: break
+			let id=rows[j*4+1]
+			if gc_schema_find(rows:, tag: 1, id:)==GC_SCHEMA_NONE and gc_schema_find(rows:, tag: 3, id:)==GC_SCHEMA_NONE:
+				return gc_schema_failure(code: 6, first: i, second: j)
+			j+=1
+	return gc_schema_failure(code: 0, first: 0, second: 0)
+
+// The caller drives makers one at a time. A duplicate stops the next
+// construction. A describe-only request supplies no makers.
+@export_abi
+pub fn gc_schema_new(hz: u32, page_rows: u64, rows: Slice[u64], text: Slice[u8], makers: u32, edit table: Slice[u32]) -> GcSchemaResult:
+	facets no_gc, fuel
+	certify no_alloc
+	var s=gc_schema_failure(code: gc_schema_policy(hz:, rows: page_rows), first: 0, second: 0)
+	if s.code!=0: return s
+	let n=rows.len/4
+	if n==0 or rows.len%4!=0: return gc_schema_failure(code: GC_SCHEMA_BAD, first: 0, second: 0)
+	if n>table.len/8: return gc_schema_failure(code: GC_SCHEMA_FULL, first: n, second: table.len/8)
+	for i in 0..<n:
+		let tag=rows[i*4]
+		let id=rows[i*4+1]
+		let begin=rows[i*4+2]
+		let size=rows[i*4+3]
+		if tag>12 or begin>as_u64(text.len) or size>as_u64(text.len)-begin:
+			return gc_schema_failure(code: GC_SCHEMA_BAD, first: i, second: 0)
+		let tail=text.tail(as_u32(begin))
+		if not gd_utf8(tail.take(as_u32(size))): return gc_schema_failure(code: GC_SCHEMA_BAD, first: i, second: 0)
+		if tag==0 or tag==7:
+			let count=s.lists
+			for j in 0..<count:
+				if rows[table[j*8]*4+1]==id: return gc_schema_failure(code: 3, first: i, second: 0)
+			table[count*8]=i
+			table[i*8+7]=s.resources
+			s.lists+=1
+			if tag==7 and s.tracks==GC_SCHEMA_NONE: s.tracks=i
+		if s.lists==0: return gc_schema_failure(code: GC_SCHEMA_BAD, first: i, second: 0)
+		if tag==1 or tag==2:
+			table[s.columns*8+1]=i
+			table[i*8+7]=s.columns
+			s.columns+=1
+			if tag==1:
+				let added=gc_schema_order(rows:, text:, edit table:, lane: 3, count: s.saved, row: i)
+				s.saved+=1
+		if tag==3:
+			table[s.resources*8+2]=i
+			table[i*8+7]=s.resources
+			let added=gc_schema_order(rows:, text:, edit table:, lane: 4, count: s.resources, row: i)
+			s.resources+=1
+	let duplicate=gc_schema_duplicates(rows:, text:)
+	if duplicate.code!=0: return duplicate
+	let reads=gc_schema_reads(rows)
+	if reads.code!=0: return reads
+	for i in 0..<n:
+		if rows[i*4]!=8 and rows[i*4]!=9: continue
+		let count=s.capabilities
+		for j in 0..<count:
+			let other=table[j*8+5]
+			if gc_schema_names(rows:, text:, a: other, b: i)==0:
+				return gc_schema_failure(code: 7, first: table[other*8+7], second: count)
+		table[i*8+7]=count
+		let added=gc_schema_order(rows:, text:, edit table:, lane: 5, count:, row: i)
+		s.capabilities+=1
+	if s.capabilities<makers: return gc_schema_failure(code: 11, first: s.capabilities, second: makers)
+	if s.capabilities!=makers: return gc_schema_failure(code: GC_SCHEMA_BAD, first: n, second: makers)
+	for i in 0..<n:
+		let tag=rows[i*4]
+		if tag!=10 and tag!=12: continue
+		let row=gc_schema_find(rows:, tag: 3, id: rows[i*4+1])
+		if row==GC_SCHEMA_NONE: return gc_schema_failure(code: 8, first: i, second: 0)
+		let added=gc_schema_order(rows:, text:, edit table:, lane: 6, count: s.content, row:)
+		s.content+=1
+	let total=s.content
+	for i in 1..<total:
+		let row=table[i*8+6]
+		if table[(i-1)*8+6]==row: return gc_schema_failure(code: 9, first: row, second: 0)
+	for i in 0..<n:
+		if rows[i*4]!=11: continue
+		let id=rows[i*4+1]
+		if gc_schema_find(rows:, tag: 3, id:)==GC_SCHEMA_NONE or gc_schema_find(rows:, tag: 10, id:)!=GC_SCHEMA_NONE or gc_schema_find(rows:, tag: 12, id:)!=GC_SCHEMA_NONE or gc_schema_find(rows:, tag: 11, id:)!=i:
+			return gc_schema_failure(code: 10, first: i, second: 0)
+	return s
+
+@export_abi
+pub fn gc_schema_name(rows: Slice[u64], id: u64) -> u32:
+	facets no_gc, fuel
+	let n=rows.len/4
+	for i in 0..<n:
+		if gc_schema_named(rows[i*4]) and rows[i*4+1]==id: return i
+	return GC_SCHEMA_NONE
+
+@export_abi
+pub fn gc_schema_has_cue(rows: Slice[u64], id: u64) -> bool:
+	facets no_gc, fuel
+	return gc_schema_find(rows:, tag: 6, id:)!=GC_SCHEMA_NONE
+
+@export_abi
+pub fn gc_registration_saved_column(rows: Slice[u64], id: u64) -> u32:
+	facets no_gc, fuel
+	return gc_schema_find(rows:, tag: 1, id:)
+
+@export_abi
+pub fn gc_registration_supplied_ids(rows: Slice[u64], start: u32) -> u32:
+	facets no_gc, fuel
+	let n=rows.len/4
+	for i in start..<n:
+		if rows[i*4]==12: return i
+	return GC_SCHEMA_NONE
+
+// Zero identifies the core. Capability indices are one-based here so
+// a missing list can use NONE even when a ListId is zero or u64::MAX.
+@export_abi
+pub fn gc_schema_owner(core: u64, owners: Slice[u64], id: u64) -> u32:
+	facets no_gc, fuel
+	if id==core: return 0
+	for i in 0..<owners.len:
+		if owners[i]==id: return i+1
+	return GC_SCHEMA_NONE
+
+// History supplies the two immutable shape handles. No maker runs here.
+fn gc_schema_description(s: GcSchemaResult, reg: GcRegistration, args, events: GcHandle) -> GcDescription:
+	return GcDescription(arguments: args, columns: GcSpan(first: 0, count: s.saved), resources: GcSpan(first: s.saved, count: s.resources-s.content), content: GcSpan(first: s.saved+s.resources-s.content, count: s.content), input_shapes: events, chance: GC_CHANCE_ID, tick_rate: reg.hz)
+
+// A tool can project the field notes without constructing the resource.
+// Offsets in the output refer to the caller's metadata page. A plain
+// declaration uses its wire name and has no capacity or default notes.
+record GcResourceEntry:
+	id: u64
+	content: bool
+	defaulted: bool
+	short_end: u32
+	name_end: u32
+	unit_end: u32
+	end: u32
+	outer: u32
+	inner: u32
+
+fn gc_resource_entry_of(mode: u32, name, short_name, declared, units, value: Slice[u8], has_default: bool, outer, inner: u32, edit page: Slice[u8]) -> GcResourceEntry:
+	facets no_gc, fuel
+	var r=GcResourceEntry(id: 0, content: mode!=0, defaulted: false, short_end: 0, name_end: 0, unit_end: 0, end: GC_SCHEMA_NONE, outer: GC_SCHEMA_NONE, inner: GC_SCHEMA_NONE)
+	if mode>2 or not gd_utf8(name) or not gd_utf8(short_name) or not gd_utf8(declared) or not gd_utf8(units): return r
+	r.id=gd_fnv1a(name)
+	r.short_end=gd_copy(edit dst: page, at: 0, src: short_name)
+	if r.short_end==GD_NONE: return r
+	if declared.len==0:
+		r.name_end=gd_copy(edit dst: page, at: r.short_end, src: name)
+		r.unit_end=r.name_end
+		r.end=r.name_end
+		return r
+	r.name_end=gd_copy(edit dst: page, at: r.short_end, src: declared)
+	if r.name_end==GD_NONE: return r
+	r.unit_end=gd_copy(edit dst: page, at: r.name_end, src: units)
+	if r.unit_end==GD_NONE: return r
+	r.end=r.unit_end
+	if has_default: r.end=gd_copy(edit dst: page, at: r.unit_end, src: value)
+	r.defaulted=has_default
+	r.outer=outer
+	r.inner=inner
+	return r

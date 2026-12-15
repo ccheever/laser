@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/player/src/handoff.rs,202,src,complete,3,handoff.lsrk types.lsrk,K owns queue state and music requests. Host lends storage locks and scheduler callbacks
+game/player/src/lib.rs,530,src,complete,3,types.lsrk player.lsrk output.lsrk vendor/audio/mixer.lsrk,"K owns playback state, mixer, decoder, ledger requests and capacities. Host supplies Vec storage and typed Audio bindings."
+game/player/src/output.rs,544,src,complete,3,types.lsrk output.lsrk handoff.lsrk,"K issues configuration and callback requests, controls slot admission and draining, generation, pause bits, sample layout and clearing. Host handles locks and atomics."
+game/player/tests/handoff_and_music.rs,388,test,replayed,3,oracle/adapter/run.py,4 native cases observed calling K in the mixed overlay. See evidence.json
+game/player/tests/player.rs,665,test,replayed,3,oracle/adapter/run.py,23 native cases observed calling K in the mixed overlay. See evidence.json
+game/player/tests/realtime_output.rs,646,test,replayed,3,oracle/adapter/run.py,5 native cases observed calling K in the mixed overlay. See evidence.json

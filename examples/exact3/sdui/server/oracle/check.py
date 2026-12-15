@@ -1,0 +1,126 @@
+from pathlib import Path
+import hashlib, json, os, platform, re, subprocess, sys, tempfile
+rust=Path(os.environ["RUST_TREE"]).resolve()/"sdui/server"
+work=Path(tempfile.mkdtemp())
+laser=os.environ["LASER"]
+evidence=dict(exact3=os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
+              compiler=os.environ.get("K_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+              host=platform.platform(),commands=[],rung1={},rung2={},rung3=dict(dependents=0,passed=0))
+def run(*args,negative=False):
+    args=list(map(str,args))
+    cmd=" ".join(args).replace(str(work),"$WORK").replace(str(rust.parents[1]),"$RUST_TREE").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR").replace(laser,"$LASER")
+    evidence["commands"].append(cmd)
+    p=subprocess.run(args,text=True,capture_output=True)
+    if (p.returncode==0)==negative:
+        print(cmd,p.stdout[:1500:],p.stderr[-2000:])
+        raise RuntimeError("unexpected exit "+str(p.returncode))
+    return p.stdout
+
+def rustc(name,*extra):
+    run("rustc","--edition=2021","-O","-Cpanic=abort",f"oracle/{name}.rs",*deps,*extra,"-o",work/name)
+    return run(work/name)
+
+url=re.findall(r'validate_first_party_url\((".*?", (?:false|true))\)',(rust/"tests/first_party.rs").read_text())
+(work/"url.rs").write_text("vec!["+','.join('('+s+')' for s in url)+"]")
+os.environ["URL_CASES"]=str(work/"url.rs")
+doc=(rust/"tests/math_and_diagram.rs").read_text()
+def section(a,b): return doc[doc.index(a):doc.index(b,doc.index(a))]
+(work/"diagram.rs").write_text("{"+section("let specs =", "for spec in &specs")+section("let too_many_nodes =","assert!(layout_diagram(&too_many_nodes)")+section("let too_many_edges =","assert!(layout_diagram(&too_many_edges)")+"let mut v=specs.to_vec();v.extend([too_many_nodes,too_many_edges]);v}")
+os.environ["DIAGRAM_CASES"]=str(work/"diagram.rs")
+(work/"measure.rs").write_text(section("struct ProportionalMeasurer","fn assert_no_glyph_overlap"))
+bad=section("let mut deep", "fn diagrams_flowchart")
+literals=re.findall(r'assert!\(parse_tex_to_math_ast\((r?".*?")\)',bad)
+assert len(literals)==5
+(work/"math.rs").write_text("{"+section("let equations =", "let measurer =")+section("let mut deep","assert!(parse_tex_to_math_ast(&deep)")+section("let huge =", "assert!(parse_tex_to_math_ast(&huge)")+"(equations,vec![deep,huge,"+','.join(s+".to_string()" for s in literals)+"])}")
+os.environ.update(MATH_CASES=str(work/"math.rs"),MATH_MEASURER=str(work/"measure.rs"))
+party=(rust/"tests/first_party.rs").read_text().split("fn seeded_missed_delta_action_response")[1]
+(work/"session.rs").write_text("{"+party[party.index("let digest"):party.index("let skel_id")]+"compiled}")
+os.environ["SESSION_CASE"]=str(work/"session.rs")
+first=(rust/"tests/first_party.rs").read_text()
+probe=first[first.index('let mut tmpl = ScreenTemplate::new("esc"'):]
+(work/"manifest.rs").write_text(first[first.index("fn sample_manifest"):first.index("#[test]")]+
+    "fn escaping()->(EnvelopeManifest,exact_sdui_server::CompiledScreen){"+
+    probe[:probe.index("let rust_consts")]+probe[probe.index("let manifest ="):probe.index("let ts =")]+"(manifest,compiled)}")
+os.environ["MANIFEST"]=str(work/"manifest.rs")
+example=(rust/"examples/sdui_demo_server.rs").read_text()
+def extract(a,b):
+    start=example.index(a)
+    return example[start:example.index(b,start)]
+(work/"example.rs").write_text(extract("fn parse_query(","fn read_request(")+extract("fn request_host_name(","fn handle_app_client(")+"fn site_file(path:&str)->&str {"+extract("let rel = match path","if let Some(bytes) = ctx.site_files")+"rel}\n")
+os.environ["EXAMPLE"]=str(work/"example.rs")
+evidence["rustc"]=run("rustc","--version").strip()
+agent=(rust/"tests/agent_eval.rs").read_text()
+fixtures=re.findall(r'r##"(?:theme\n|component )[\s\S]*?"##',agent)
+assert len(fixtures)==6,len(fixtures)
+(work/"contract.rs").write_text("["+ ",".join(fixtures)+"]")
+os.environ.update(CONTRACT_CASES=str(work/"contract.rs"),ORACLE_WORK=str(work))
+artifacts=run("cargo","build","--manifest-path",rust/"Cargo.toml","--offline","--locked","--release","-p","contract","-p","exact-sdui-server","--lib","--message-format=json")
+deps=[]
+for item in map(json.loads,artifacts.splitlines()):
+    for path in item.get("filenames",[]):
+        if path.endswith((".rlib",".so",".dylib")):
+            flag="-Ldependency="+str(Path(path).parent)
+            if flag not in deps: deps.append(flag)
+            if path.endswith(".rlib") and item["target"]["name"] in ["exact_sdui_server","exact_sdui_wire","serde_json","exact_vector","exact_engine_wire","contract","exact_plan"]:
+                if any(x.startswith(item["target"]["name"]+"=") for x in deps): continue
+                deps+=["--extern",item["target"]["name"]+"="+path]
+os.environ.update(WIDGETS=str(rust/"tests/widgets.rs"),CTX=str(work/"ctx.lsrk"))
+src=work/"server.lsrk"
+modules=Path("order").read_text().split()
+def join():
+    return "\n".join(re.sub(r"^from .* import .*\n", "", Path(m+".lsrk").read_text(), flags=re.M) for m in modules)
+src.write_text(join())
+abi=work/"abi"
+run(laser,"build",src,"--release","--lean","--emit-abi",abi,"--static-lib",abi/"libss.a")
+if "bench" in sys.argv:
+    os.environ["BINDINGS"]=str(abi/"server.rs")
+    samples=rustc("bench","-Lnative="+str(abi),"-lstatic=ss")
+    print(samples,end="")
+    Path("oracle/bench.csv").write_text(samples)
+    rss={}
+    for arm in ["k","rust"]:
+        run("/usr/bin/time","-f","%M","-o",work/"rss",work/"bench",arm)
+        rss[arm]=int((work/"rss").read_text())
+    print("process peak KiB",rss)
+    Path("oracle/memory.json").write_text(json.dumps(rss)+"\n")
+    sys.exit()
+vectors=rustc("vectors")
+vectors=(work/"ctx.lsrk").read_text()+vectors
+saved=Path("oracle/vectors.txt")
+if "record" in sys.argv: saved.write_text(vectors)
+assert saved.read_text()==vectors, "reference drift"
+for target in ["native64","wasm32"]:
+    v=json.loads(run(laser,"verify",src,"--lean","--target="+target,"--json"))
+    assert v["ok"] and v["lean_certify_ok"]
+    a=v["lean_approved_sites"]
+    evidence["rung1"][target]=dict(approved=a,residual=v["lean_total_sites"]-a)
+print(evidence["rung1"],flush=True)
+replay=work/"replay.lsrk"
+replay.write_text(join()+"\n"+Path("oracle/replay.lsrk").read_text()+"\n"+vectors)
+v=json.loads(run(laser,"test",replay,"--json"))
+assert v["ok"] and v["passed"]==join().count("pub fn test_")+vectors.count("pub fn test_ss_")
+assert set(v["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+r=evidence["rung2"]
+r.update(passed=v["passed"],arms=v["arms"],vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=[])
+print(v["passed"],v["arms"],flush=True)
+run(laser,"build",replay,"--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",work/"tests.wasm")
+r["wasm"]=int(run("node","oracle/wasm.js",work/"tests.wasm").split()[-1])
+assert r["wasm"]==vectors.count("pub fn test_ss_")
+if "smoke" in sys.argv: sys.exit()
+from mutate import mutations
+table=[line.split("\t") for line in Path("oracle/mutations.tsv").read_text().splitlines()]
+for i in range(0,len(table),20):
+    batch=table[i:i+20]
+    mutant=work/f"mutant{i}.lsrk"
+    base=join()+"\n"+(work/"ctx.lsrk").read_text()+Path("oracle/replay.lsrk").read_text()+"\n"
+    mutant.write_text(base+mutations(base+vectors,batch))
+    result=json.loads(run(laser,"test",mutant,"--json",negative=True))
+    assert result["failed"]==len(batch) and result["passed"]==join().count("pub fn test_"),(i,result)
+    r["mutations"].extend(batch)
+    print("rejected",len(r["mutations"]),flush=True)
+logs=run("python3","-B","oracle/adapter/run.py",abi)
+passed=[int(x) for x in re.findall(r"test result: ok. (\d+) passed",logs)]
+assert sum(passed)==40,logs
+evidence["rung3"].update(calls=json.loads((abi/"calls.json").read_text()),server_tests=sum(passed),per_target=passed,adapter="partial",command="cargo test --offline --locked -p exact-sdui-server --no-fail-fast")
+print("server integration",sum(passed),flush=True)
+Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

@@ -101,6 +101,7 @@ pub(crate) fn transfer(
         check_lock_conflict(
             f,
             ActiveLock {
+                view: None,
                 root: id,
                 field: None,
                 kind: LockKind::Exclusive,

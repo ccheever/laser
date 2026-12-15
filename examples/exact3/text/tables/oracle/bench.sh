@@ -1,8 +1,6 @@
 #!/bin/bash
 set -eu
-source /Users/ccheever/k-port/lanes/text-tables/lane-env.sh
-export TMPDIR="$LANE_ROOT/scratch" CLANG_MODULE_CACHE_PATH="$LANE_ROOT/scratch/clang"
-src="$LANE_ROOT/laser/examples/exact3/text/tables/oracle"
+src="$TT_ROOT/oracle"
 cd "$TMPDIR"
 cat tables.lsrk "$src/bench.lsrk" > bench.lsrk
 "$LASER" build bench.lsrk --release --target=native64 --lean --emit-abi timed > bench.log

@@ -1,19 +1,19 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/web/src/format.rs,285,src,partial,2,A/crc.lsrk,CRC update only. Rust retains other codecs and observation.
-store/web/src/format/native.rs,141,src,untouched,0,,group A
-store/web/src/lib.rs,1297,src,untouched,0,,group H
-store/web/src/log.rs,590,src,untouched,0,,group C
+store/web/src/format.rs,285,src,partial,3,A/crc.lsrk A/format.lsrk A/work.lsrk,"CRC32C scalar and wide tables, entry bytes, headers, words, alignment, file status and counters. Rust retains table allocation, platform dispatch and spans."
+store/web/src/format/native.rs,141,src,partial,3,A/crc.lsrk A/eight.lsrk,"Parts checksum and IEEE capability selection. Rust retains platform detection, hardware paths, observation and CRC32C dispatch."
+store/web/src/lib.rs,1297,src,partial,3,A/header.lsrk,Directory options admission only. Rust owns store and directory.
+store/web/src/log.rs,590,src,complete,3,C/log.lsrk C/frame.lsrk C/replay.lsrk,"Head, initialization, framing, replay requests, validation and repair. Host performs I/O and supplies requested buffers. Rows is provided by group B."
 store/web/src/maintenance.rs,1258,src,untouched,0,,group G
-store/web/src/manifest.rs,213,src,untouched,0,,group C
-store/web/src/native/crc_tests.rs,112,test,untouched,0,,group A
+store/web/src/manifest.rs,213,src,complete,3,C/manifest.lsrk,"Slot state and requests, validation, selection, name and run projections, encoding. Host performs I/O."
+store/web/src/native/crc_tests.rs,112,test,replayed,3,A/crc.lsrk A/eight.lsrk,All three cases on x86-64. Host supplies architecture and feature bits.
 store/web/src/native/group.rs,901,src,untouched,0,,group F
 store/web/src/native/group_tests.rs,436,test,untouched,0,,group F
-store/web/src/native/heads_tests.rs,82,test,untouched,0,,group A
-store/web/src/native/mod.rs,810,src,partial,2,A/crc.lsrk,CRC update only. Rust retains other codecs and observation.
-store/web/src/native/parts/cut.rs,335,src,untouched,0,,group E
-store/web/src/native/parts/mod.rs,118,src,untouched,0,,group E
-store/web/src/native/parts/plan.rs,252,src,untouched,0,,group E
-store/web/src/native/parts/table.rs,735,src,untouched,0,,group E
+store/web/src/native/heads_tests.rs,82,test,replayed,3,A/heads.lsrk A/slot.lsrk A/layout.lsrk,All three cases replayed and integrated.
+store/web/src/native/mod.rs,810,src,partial,3,A/crc.lsrk A/header.lsrk A/manifest.lsrk A/layout.lsrk A/slot.lsrk A/heads.lsrk A/eight.lsrk A/work.lsrk,"K headers, projections, layout, slot selection, CRC and byte meter including failed reads. Rust supplies result storage, thread-local cell and CPU features. ARM instructions not ported."
+store/web/src/native/parts/cut.rs,335,src,partial,3,E/cut.lsrk,"K owns sweep, holds, merges, splits and release. Rust retains last key, resume inputs and the queue after delivery."
+store/web/src/native/parts/mod.rs,118,src,partial,3,E/plan.lsrk,K limits and family search. Rust owns family start vectors and debug assertions.
+store/web/src/native/parts/plan.rs,252,src,complete,3,E/plan.lsrk,"K owns the sweep, work and callback policy. Rust lends keys and projects ranges, metadata and suspend loans."
+store/web/src/native/parts/table.rs,735,src,partial,3,E/table.lsrk,"K packs, seals and decodes pages, aggregates delete stretches and searches key bounds. Rust drives tree walks and rewrites."
 store/web/src/native/runs/blocks.rs,277,src,untouched,0,,group I
 store/web/src/native/runs/budget.rs,143,src,untouched,0,,group J
 store/web/src/native/runs/clean.rs,275,src,untouched,0,,group J
@@ -32,7 +32,7 @@ store/web/src/native/runs/write.rs,1066,src,untouched,0,,group J
 store/web/src/observe.rs,95,src,untouched,0,,group H
 store/web/src/observe/write.rs,188,src,untouched,0,,group H
 store/web/src/reads.rs,298,src,untouched,0,,group H
-store/web/src/rows.rs,393,src,untouched,0,,group B
+store/web/src/rows.rs,393,src,complete,3,B/rows.lsrk B/order.lsrk,"K buffer policy, handle pages, cursor and merge. Adapter supplies requested storage, loans and test counters."
 store/web/src/run.rs,1022,src,untouched,0,,group D
 store/web/src/run/build.rs,458,build,untouched,0,,group D
 store/web/src/run/levels.rs,640,src,untouched,0,,group D
@@ -51,7 +51,7 @@ store/web/tests/checks/entries.rs,493,test,untouched,0,,group D
 store/web/tests/checks/explorer.rs,655,test,untouched,0,,group C
 store/web/tests/checks/full.rs,238,test,untouched,0,,group G
 store/web/tests/checks/full_schedule.rs,644,test,untouched,0,,group G
-store/web/tests/checks/headers.rs,405,test,untouched,0,,group C
+store/web/tests/checks/headers.rs,405,test,replayed,3,A/header.lsrk A/format.lsrk C/manifest.lsrk C/log.lsrk,All 11 header tests in integration. Rust still drives open and destroy.
 store/web/tests/checks/jobs.rs,1398,test,untouched,0,,group G
 store/web/tests/checks/jobs/cuts.rs,132,test,untouched,0,,group G
 store/web/tests/checks/jobs/long_keys.rs,239,test,untouched,0,,group G
@@ -62,7 +62,7 @@ store/web/tests/checks/levels.rs,581,test,untouched,0,,group D
 store/web/tests/checks/maintenance.rs,568,test,untouched,0,,group G
 store/web/tests/checks/mod.rs,658,test,untouched,0,,group H
 store/web/tests/checks/next.rs,546,test,untouched,0,,group H
-store/web/tests/checks/open_law.rs,569,test,untouched,0,,group C
+store/web/tests/checks/open_law.rs,569,test,replayed,3,B/rows.lsrk B/order.lsrk C/log.lsrk C/replay.lsrk A/crc.lsrk,All 15 workloads including three scheduled cases. Directory and inventory remain Rust.
 store/web/tests/checks/owed.rs,1223,test,untouched,0,,group G
 store/web/tests/checks/owed/drop.rs,393,test,untouched,0,,group G
 store/web/tests/checks/owed/harness.rs,475,test,untouched,0,,group G
@@ -76,10 +76,10 @@ store/web/tests/checks/read_buffers.rs,71,test,untouched,0,,group D
 store/web/tests/checks/read_checksum.rs,144,test,untouched,0,,group D
 store/web/tests/checks/read_merge.rs,155,test,untouched,0,,group H
 store/web/tests/checks/reads.rs,232,test,untouched,0,,group H
-store/web/tests/checks/replay_law.rs,453,test,untouched,0,,group B
-store/web/tests/checks/reserved.rs,290,test,untouched,0,,group C
+store/web/tests/checks/replay_law.rs,453,test,replayed,3,B/rows.lsrk B/order.lsrk C/replay.lsrk,All seven replay and ordering cases including the hourly stage table. Store shell remains Rust.
+store/web/tests/checks/reserved.rs,290,test,replayed,3,C/manifest.lsrk,All four reserved-count tests integrated. Rust still drives the writer and destroy.
 store/web/tests/checks/room.rs,1051,test,untouched,0,,group G
-store/web/tests/checks/rows.rs,176,test,untouched,0,,group B
+store/web/tests/checks/rows.rs,176,test,replayed,3,B/rows.lsrk B/order.lsrk,All three ordered-map cases integrated including the two seeded refusals.
 store/web/tests/checks/run.rs,156,test,untouched,0,,group D
 store/web/tests/checks/run_law.rs,478,test,untouched,0,,group D
 store/web/tests/checks/six.rs,761,test,untouched,0,,group G
@@ -90,9 +90,9 @@ store/web/tests/measure/mod.rs,75,test,untouched,0,,group H
 store/web/tests/native_parts/advice.rs,312,test,untouched,0,,group I
 store/web/tests/native_parts/blocks.rs,173,test,untouched,0,,group I
 store/web/tests/native_parts/cache.rs,159,test,untouched,0,,group I
-store/web/tests/native_parts/fills.rs,349,test,untouched,0,,group E
-store/web/tests/native_parts/jobs.rs,539,test,untouched,0,,group E
-store/web/tests/native_parts/layout.rs,96,test,untouched,0,,group A
+store/web/tests/native_parts/fills.rs,349,test,replayed,3,E/plan.lsrk E/cut.lsrk,All six cases including work bounds and intentional defects through K.
+store/web/tests/native_parts/jobs.rs,539,test,replayed,3,E/plan.lsrk E/cut.lsrk,All 13 job tests integrated including generated whole-run comparisons.
+store/web/tests/native_parts/layout.rs,96,test,replayed,3,A/heads.lsrk A/slot.lsrk A/layout.lsrk,All three cases replayed and integrated.
 store/web/tests/native_parts/mod.rs,9,test,untouched,0,,group E
 store/web/tests/native_parts/model.rs,253,test,untouched,0,,group E
-store/web/tests/native_parts/tables.rs,542,test,untouched,0,,group E
+store/web/tests/native_parts/tables.rs,542,test,replayed,3,E/table.lsrk A/crc.lsrk,All 12 table tests in integration including seeded defects and 4201 lengths at eight alignments.

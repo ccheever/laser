@@ -1,10 +1,13 @@
+extern crate exact_gpu_painter as painter_types;
+include!(concat!(env!("S"), "/private.rs"));
 mod geometry;
 #[path = "adapter/pack.rs"]
 mod pack;
+use CompositeOp::*;
+use exact_gpu_painter::Color;
 use exact_gpu_painter::*;
 use std::hint::black_box;
 use std::time::Instant;
-use CompositeOp::*;
 
 include!(concat!(env!("S"), "/ops.rs"));
 include!(concat!(env!("S"), "/abi/painter.rs"));
@@ -31,7 +34,20 @@ fn main() {
         geometry::harvest();
         return;
     }
-    if std::env::args().nth(1).is_some() {
+    if let Some(mode) = std::env::args().nth(1) {
+        if mode == "rust_memory" || mode == "k_memory" {
+            let (_, checksum) = sweep(mode == "k_memory");
+            let status = std::fs::read_to_string("/proc/self/status").unwrap();
+            let peak = status
+                .lines()
+                .find(|line| line.starts_with("VmHWM:"))
+                .unwrap();
+            println!(
+                "{mode},{checksum},{}",
+                peak.split_whitespace().nth(1).unwrap()
+            );
+            return;
+        }
         println!("rust_ns,k_ns,control_rust_ns,checksum");
         for i in 0..10 {
             let a = sweep(i % 2 == 1);

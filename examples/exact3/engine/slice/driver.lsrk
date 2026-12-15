@@ -1,0 +1,125 @@
+// Step admission and implementation-specific awaits are independent.
+pub fn slice_admit(required, construction: u32) -> bool:
+	return required==0 or required==construction
+
+pub fn slice_holds(holds: bool, scope, implementation: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return holds or (scope.len!=0 and base_compare(a: scope, b: implementation)!=0)
+
+// Request numbers follow the externally observable order. The host must
+// complete one request and retain the returned cursor before asking again.
+// Field bits signal presence, including empty arrays and zero arguments.
+pub fn slice_next(after, fields: u32) -> u32:
+	facets no_gc, fuel
+	if after>=22: return 0
+	for i in after..<22:
+		if (fields&(1<<i))!=0: return i+1
+	return 0
+
+// raw and pending are none, delta or whole. want and whole are tri-state
+// unspecified, false or true. A take supersedes an earlier presentation.
+// Low bits encode the next pending presentation. 4 flags wrong whole,
+// 8 missing publication, 16 unexpected publication.
+pub fn slice_revision(raw, pending, want, whole: u32) -> u32:
+	var effective=raw
+	if effective==0: effective=pending
+	if want==0: return effective
+	if effective!=0 and whole!=0 and effective!=whole: return 4
+	if want==2 and effective==0: return 8
+	if want==1 and effective!=0: return 16
+	return 0
+
+pub fn slice_count(events: u32, open, reply, resize, ack, refuse: bool) -> u64:
+	var n=as_u64(events)
+	if open: n+=1
+	if reply: n+=1
+	if resize: n+=1
+	if ack or refuse: n+=1
+	return n
+
+pub fn slice_site(same_file: bool, seen, want: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not same_file or seen.len==0 or seen.len>want.len: return 1
+	for i in 0..<seen.len:
+		if seen[i]!=want[i]: return 1
+	if seen.len<want.len: return 2
+	return 0
+
+pub fn slice_turn(index, from_index: u64, edit dst: Slice[u64]) -> bool:
+	if index<from_index or dst.len==0: return false
+	dst[0]=index-from_index
+	return true
+
+// Build the request mask from typed Step facts. Explicit revision checks
+// consume pending presentations even when the new take returns nothing.
+pub fn slice_plan(revision: u32, open, posted, resize, ack, refuse, reply, inspect, token, writes, source, restored, present: bool) -> u32:
+	var fields: u32=0
+	if revision==1: fields=fields|1
+	if open: fields=fields|2
+	// Resolve and post one batch before draining.
+	fields=fields|4
+	if not posted: fields=fields|8
+	if resize: fields=fields|16
+	if ack or refuse: fields=fields|32
+	if reply: fields=fields|64
+	if inspect: fields=fields|128
+	if token: fields=fields|256
+	// Shows, verdicts, URL, cancelled and released work.
+	fields=fields|15872
+	if writes: fields=fields|16384
+	if writes and source: fields=fields|32768
+	fields=fields|65536
+	if restored: fields=fields|131072
+	if revision!=0: fields=fields|262144
+	if revision==0 and present: fields=fields|524288
+	return fields
+
+pub fn slice_verdict(expected: u64, observed: u32, all_match: bool) -> bool:
+	return expected==as_u64(observed) and all_match
+
+pub fn slice_event(tag, node, offset: u32, shown, mounted: bool, generation: u32, edit result: Slice[u32]) -> u32:
+	if tag==4: return 1
+	if tag==3 and not mounted: return 2
+	if shown and tag>1: return 3
+	if shown and not mounted: return 4
+	if result.len<2: return 5
+	if shown and offset>4294967295-generation: return 5
+	result[0]=node
+	result[1]=generation
+	if shown: result[1]=generation+offset
+	return 0
+
+// The returned tag describes either an error, a network failure, or
+// a response with its status in the low 16 bits. Failure wins even
+// when loading the optional body failed.
+pub fn slice_reply(failed, body_ok, has_status: bool, status: u32) -> u32:
+	if failed: return 65536
+	if not body_ok or status>65535: return 131072
+	if not has_status: return 200
+	return status
+
+// Batch outcomes belong to the current turn. A post never implies
+// acceptance, and the drain completes only after Idle.
+pub fn slice_posted(ok: bool, verdicts: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if not ok: return false
+	for i in 0..<verdicts.len:
+		if verdicts[i]!=EA_QUEUED: return false
+	return true
+
+pub fn slice_idle(verdict: u32) -> bool:
+	return verdict==EA_IDLE
+
+// Revision take, apply, optional ack, publish or refuse. The original
+// snapshot remains held until the host confirms a successful apply.
+pub fn slice_take(previous: u32, seen, ack, ok: bool) -> u32:
+	if previous==0: return 1
+	if not ok: return 5
+	if previous==1:
+		if seen: return 2
+		return 0
+	if previous==2:
+		if ack: return 3
+		return 4
+	if previous==3: return 4
+	return 5

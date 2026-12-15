@@ -70,7 +70,7 @@ fn jv_write(edit buf: Arena[u8], t: Arena[JvNode], pool: Arena[u8], root: u32) -
 fn jv_json_to(s: Slice[u8], edit buf: Arena[u8]) -> bool:
 	var t: Arena[JvNode]=arena_new(0)
 	var pool: Arena[u8]=arena_new(0)
-	var c=JvCursor(at: 0, back: 0)
+	var c=JvCursor(native: false, at: 0, back: 0)
 	let e=jv_parse(s:, edit t:, edit pool:, edit c:)
 	if e==JV_END: return false
 	if e!=0:
@@ -136,6 +136,13 @@ fn jv_insert(edit t: Arena[JvNode], edit pool: Arena[u8], root: u32, key: Slice[
 	child.next=p
 	let id=t.len
 	if not t.push(child): return JV_END
+	if child.tag==JV_OBJECT or child.tag==JV_ARRAY:
+		var item=child.first
+		let n=child.count
+		for i in 0..<n:
+			let member=t[item]
+			t[item].parent=id
+			item=member.next
 	if old==JV_END:
 		obj.count=obj.count+1
 	else:

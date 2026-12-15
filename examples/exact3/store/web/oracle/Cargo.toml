@@ -14,4 +14,4 @@ path = "main.rs"
 name = "web-bench"
 path = "bench.rs"
 [features]
-observe = ["exact-store-web/observe"]
+monitor = ["exact-store-web/observe"]

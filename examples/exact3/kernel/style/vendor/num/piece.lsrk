@@ -1,0 +1,90 @@
+// Every descriptor is two u64 words. A string is (start << 32) | len.
+// The maximum number of pairs times the maximum string size fits u64,
+// so the all-ones cursor can unambiguously report an invalid descriptor.
+const NUM_INVALID: u64=0xffffffffffffffff
+
+fn num_render(edit dst: Slice[u8], pos, tag, value: u64, blob: Slice[u8]) -> u64:
+	if tag==0:
+		let start=as_u32(value>>32)
+		let size=as_u32(value)
+		if start>blob.len: return NUM_INVALID
+		let tail=blob.tail(start)
+		if size>tail.len: return NUM_INVALID
+		let s=tail.take(size)
+		if not num_utf8(s): return NUM_INVALID
+		return num_bytes(edit dst:, pos:, s:)
+	if tag==1:
+		if value>1114111 or not num_scalar_valid(as_u32(value)): return NUM_INVALID
+		return num_char(edit dst:, pos:, c: as_u32(value))
+	if tag==2:
+		if value==0: return num_bytes(edit dst:, pos:, s: b"false")
+		if value==1: return num_bytes(edit dst:, pos:, s: b"true")
+		return NUM_INVALID
+	if tag==3: return num_unsigned(edit dst:, pos:, v: value)
+	if tag==4:
+		if (value>>63)==0: return num_unsigned(edit dst:, pos:, v: value)
+		let p=num_byte(edit dst:, pos:, c: 45)
+		return num_unsigned(edit dst:, pos: p, v: 0-%value)
+	if tag==5: return num_float(edit dst:, pos:, bits: value, mode: 0, frac: 0)
+	if tag==6 and value<=4294967295: return num_float(edit dst:, pos:, bits: value, mode: 1, frac: 0)
+	return NUM_INVALID
+
+@export_abi
+fn num_piece(edit dst: Slice[u8], at: u32, tag, value: u64, blob: Slice[u8]) -> NumWrite:
+	if not num_prefix(edit dst:, at:): return num_reject(cap: dst.len, at:)
+	let pos=num_render(edit dst:, pos: as_u64(at), tag:, value:, blob:)
+	if pos==NUM_INVALID: return num_reject(cap: dst.len, at:)
+	return num_finish(cap: dst.len, at:, pos:)
+
+// Stop immediately before a callback. Both APIs share the escape rules.
+fn num_scan(edit dst: Slice[u8], offset: u64, template: Slice[u8], start: u32) -> NumSegment:
+	var pos=offset
+	var skip=false
+	for i in start..<template.len:
+		if skip:
+			skip=false
+			continue
+		let c=as_u32(template[i])
+		if (c==123 or c==125) and i+1<template.len:
+			let after=as_u32(template[i+1])
+			if c==123 and after==125:
+				return NumSegment(pos:, next: i+2, hole: true, status: 0)
+			if c==after: skip=true
+		pos=num_byte(edit dst:, pos:, c:)
+	return NumSegment(pos:, next: template.len, hole: false, status: 0)
+
+// Check only the bytes consumed in this step, even for many small holes.
+@export_abi
+fn num_segment(edit dst: Slice[u8], template: Slice[u8], start: u32) -> NumSegment:
+	let bad=NumSegment(pos: 0, next: start, hole: false, status: 2)
+	if start>template.len: return bad
+	let part=num_scan(edit dst:, offset: 0, template:, start:)
+	let rest=template.tail(start)
+	if not num_utf8(s: rest.take(part.next-start)): return bad
+	if part.pos>as_u64(dst.len): return NumSegment(pos: part.pos, next: start, hole: false, status: 1)
+	return part
+
+@export_abi
+fn num_fill_into(edit dst: Slice[u8], at: u32, template: Slice[u8], args: Slice[u64], blob: Slice[u8]) -> NumWrite:
+	facets no_gc
+	certify no_alloc
+	if not num_prefix(edit dst:, at:): return num_reject(cap: dst.len, at:)
+	if not num_utf8(template) or (args.len&1)!=0: return num_reject(cap: dst.len, at:)
+	var pos=as_u64(at)
+	var next: u32=0
+	var start: u32=0
+	// Release Rust ignores spare arguments and leaves missing holes empty.
+	while start<template.len:
+		let part=num_scan(edit dst:, offset: pos, template:, start:)
+		pos=part.pos
+		if not part.hole: break
+		start=part.next
+		if next<args.len:
+			pos=num_render(edit dst:, pos:, tag: args[next], value: args[next+1], blob:)
+			if pos==NUM_INVALID: return num_reject(cap: dst.len, at:)
+			next=next+2
+	return num_finish(cap: dst.len, at:, pos:)
+
+@export_abi
+fn num_fill(edit dst: Slice[u8], template: Slice[u8], args: Slice[u64], blob: Slice[u8]) -> NumWrite:
+	return num_fill_into(edit dst:, at: 0, template:, args:, blob:)

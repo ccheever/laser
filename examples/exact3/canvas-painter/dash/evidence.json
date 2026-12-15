@@ -1,0 +1,1233 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build accept.lsrk --lean --release --target=wasm32 -o accept.wasm",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify pattern.lsrk --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "sites": 9,
+        "approved": 9,
+        "residual": 0
+      },
+      {
+        "command": "$LASER verify dash.lsrk --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "sites": 544,
+        "approved": 421,
+        "residual": 123
+      },
+      {
+        "command": "$LASER verify unit.lsrk --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "sites": 550,
+        "approved": 425,
+        "residual": 125
+      },
+      {
+        "command": "$LASER build unit.lsrk --owner DashUnit --lean --release --emit-abi abi --static-lib libunit.a",
+        "cwd": "$WORK",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --release --offline --locked -p exact-canvas-painter-dash",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 $CRATE/oracle/accept.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-canvas-painter/a90cb5b314c4b9cb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-canvas-painter-dash/814a4dfba1011a2d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out -Cpanic=abort --extern exact_canvas_painter_dash=$CARGO_TARGET_DIR/release/libexact_canvas_painter_dash.rlib -o accept",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./accept",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "node $CRATE/oracle/wasm.js $CRATE/oracle/accept.txt",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test accept.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test bad0.lsrk --json",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test bad1.lsrk --json",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test bad2.lsrk --json",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test bad3.lsrk --json",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=unit -o owner",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./owner",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test canvas.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test credit.lsrk --json",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "cargo build --offline --locked -p exact-canvas -p exact-canvas-painter -p exact-canvas-painter-dash -p exact-gpu-painter",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 --test -O -Cdebug-assertions=yes observer/lib.rs -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas/d33c8756768a8bfa/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas-painter/aa3c2b3850f4391f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas-painter-dash/d98e02d39e60b107/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/39bdccd8843b2dde/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-painter/1be5765db79063cc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out --extern exact_canvas=$CARGO_TARGET_DIR/debug/libexact_canvas.rlib --extern exact_canvas_painter=$CARGO_TARGET_DIR/debug/libexact_canvas_painter.rlib --extern exact_canvas_painter_dash=$CARGO_TARGET_DIR/debug/libexact_canvas_painter_dash.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib -o observe",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./observe --test-threads=1",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 33
+      },
+      {
+        "command": "$LASER test subset.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 841,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi replayabi --static-lib libreplay.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang -O3 -ffp-contract=off -Ireplayabi -c $CRATE/oracle/replay.c -o main.o",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o libreplay.a -lm -o native",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./native",
+        "cwd": "$WORK",
+        "stdin": "vectors.bin",
+        "exit": 0,
+        "passed": 1514
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --force-all-checks --emit-abi forced",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang -O0 -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -Iforced $CRATE/oracle/replay.c forced/replay.c -lm -o sanitized",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./sanitized",
+        "cwd": "$WORK",
+        "stdin": "vectors.bin",
+        "exit": 0,
+        "passed": 1514
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut0 --static-lib mut0.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut0.a -lm -o mut0.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut0.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut1 --static-lib mut1.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut1.a -lm -o mut1.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut1.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut2 --static-lib mut2.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut2.a -lm -o mut2.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut2.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut3 --static-lib mut3.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut3.a -lm -o mut3.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut3.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut4 --static-lib mut4.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut4.a -lm -o mut4.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut4.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut5 --static-lib mut5.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut5.a -lm -o mut5.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut5.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut6 --static-lib mut6.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut6.a -lm -o mut6.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut6.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut7 --static-lib mut7.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut7.a -lm -o mut7.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut7.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut8 --static-lib mut8.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut8.a -lm -o mut8.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut8.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut9 --static-lib mut9.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut9.a -lm -o mut9.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut9.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut10 --static-lib mut10.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut10.a -lm -o mut10.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut10.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut11 --static-lib mut11.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut11.a -lm -o mut11.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut11.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut12 --static-lib mut12.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut12.a -lm -o mut12.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut12.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut13 --static-lib mut13.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut13.a -lm -o mut13.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut13.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut14 --static-lib mut14.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut14.a -lm -o mut14.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut14.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut15 --static-lib mut15.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut15.a -lm -o mut15.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut15.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut16 --static-lib mut16.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut16.a -lm -o mut16.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut16.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut17 --static-lib mut17.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut17.a -lm -o mut17.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut17.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut18 --static-lib mut18.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut18.a -lm -o mut18.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut18.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut19 --static-lib mut19.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut19.a -lm -o mut19.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut19.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut20 --static-lib mut20.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut20.a -lm -o mut20.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut20.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut21 --static-lib mut21.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut21.a -lm -o mut21.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut21.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut22 --static-lib mut22.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut22.a -lm -o mut22.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut22.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut23 --static-lib mut23.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut23.a -lm -o mut23.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut23.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut24 --static-lib mut24.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut24.a -lm -o mut24.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut24.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut25 --static-lib mut25.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut25.a -lm -o mut25.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut25.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut26 --static-lib mut26.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut26.a -lm -o mut26.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut26.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut27 --static-lib mut27.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut27.a -lm -o mut27.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut27.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut28 --static-lib mut28.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut28.a -lm -o mut28.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut28.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut29 --static-lib mut29.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut29.a -lm -o mut29.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut29.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut30 --static-lib mut30.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut30.a -lm -o mut30.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut30.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut31 --static-lib mut31.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut31.a -lm -o mut31.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut31.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut32 --static-lib mut32.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut32.a -lm -o mut32.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut32.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut33 --static-lib mut33.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut33.a -lm -o mut33.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut33.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut34 --static-lib mut34.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut34.a -lm -o mut34.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut34.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut35 --static-lib mut35.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut35.a -lm -o mut35.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut35.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut36 --static-lib mut36.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut36.a -lm -o mut36.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut36.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut37 --static-lib mut37.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut37.a -lm -o mut37.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut37.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut38 --static-lib mut38.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut38.a -lm -o mut38.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut38.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session0 --static-lib libsession0.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=session0 -o session0.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./session0.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 101
+      },
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session1 --static-lib libsession1.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=session1 -o session1.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./session1.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 101
+      },
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session2 --static-lib libsession2.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=session2 -o session2.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./session2.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 101
+      },
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session3 --static-lib libsession3.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=session3 -o session3.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./session3.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 101
+      },
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session4 --static-lib libsession4.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=session4 -o session4.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./session4.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 101
+      },
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session5 --static-lib libsession5.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=session5 -o session5.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./session5.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 101
+      },
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session6 --static-lib libsession6.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=session6 -o session6.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./session6.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 101
+      },
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session7 --static-lib libsession7.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=session7 -o session7.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./session7.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 101
+      }
+    ],
+    "3": [
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi testabi --static-lib libunit.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --crate-name=dash_k --crate-type=rlib --edition=2021 $CRATE/oracle/adapter/binding.rs -L $WORK -lstatic=unit",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-canvas-painter-dash -- --show-output --test-threads=2",
+        "cwd": "$WORK/workspace",
+        "exit": 0,
+        "passed": 32,
+        "cut_calls": 649
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-canvas-painter -- --show-output --test-threads=2",
+        "cwd": "$WORK/workspace",
+        "exit": 0,
+        "passed": 51,
+        "cut_calls": 3
+      }
+    ]
+  },
+  "ok": true,
+  "accept_vectors": 174,
+  "wasm_statuses": 174,
+  "owner_sequences": 1,
+  "wasm_cut": {
+    "command": "$LASER build dash.lsrk --target=wasm32 --release --lean -o dash.wasm",
+    "exit": 1,
+    "output": "wasm32 clang failed (exit status: 1):\n<stdin>:1611:24: error: unknown type name 'LaserArena'\n 1611 | uint32_t laser_gp_push(LaserArena * l_0, gp_P l_1, uint64_t * l_2, bool *out_ret);\n      |                        ^\n<stdin>:1621:40: error: unknown type name 'LaserArena'\n 1621 | uint32_t laser_gp_clip_to_device(const LaserArena * l_0, uint32_t l_1, uint32_t l_2, const gp_T * l_3, LaserArena * l_4, uint64_t * l_5, bool l_6, bool *out_ret);\n      |                                        ^\n<stdin>:"
+  },
+  "cursor_guard": {
+    "files": 6,
+    "seeds": 1
+  },
+  "frames": 1514,
+  "three_arm_frames": 838,
+  "frames_sha256": "c2104c6d0aa0c0cbd4d617c5b8d2dcbc6e02c4e75967182d805fa256d1144682",
+  "mutations": [
+    [
+      "clamp",
+      "frame 1 trap 0 mismatch 4"
+    ],
+    [
+      "period",
+      "frame 1 trap 0 mismatch 4"
+    ],
+    [
+      "insufficient credit",
+      "frame 30 trap 0 mismatch 4"
+    ],
+    [
+      "work",
+      "frame 0 trap 0 mismatch 5"
+    ],
+    [
+      "transition limit",
+      "frame 14 trap 0 mismatch 3"
+    ],
+    [
+      "wide length",
+      "frame 834 trap 0 mismatch 4"
+    ],
+    [
+      "column scale",
+      "frame 612 trap 0 mismatch 2"
+    ],
+    [
+      "quadratic flatness",
+      "frame 540 trap 0 mismatch 2"
+    ],
+    [
+      "cubic flatness",
+      "frame 508 trap 0 mismatch 2"
+    ],
+    [
+      "halving",
+      "frame 30 trap 0 mismatch 3"
+    ],
+    [
+      "fixed parameter",
+      "frame 468 trap 0 mismatch 115"
+    ],
+    [
+      "chord growth",
+      "frame 30 trap 0 mismatch 5"
+    ],
+    [
+      "chord payment",
+      "frame 0 trap 0 mismatch 4"
+    ],
+    [
+      "piece payment",
+      "frame 0 trap 0 mismatch 4"
+    ],
+    [
+      "discard overflow",
+      "frame 856 trap 0 mismatch 3"
+    ],
+    [
+      "arc chord",
+      "frame 868 trap 0 mismatch 4"
+    ],
+    [
+      "closure",
+      "frame 257 trap 0 mismatch 4"
+    ],
+    [
+      "corner size",
+      "frame 7 trap 0 mismatch 109"
+    ],
+    [
+      "corner kind",
+      "frame 835 trap 0 mismatch 4"
+    ],
+    [
+      "visits",
+      "frame 0 trap 0 mismatch 6"
+    ],
+    [
+      "first matching chord",
+      "frame 518 trap 0 mismatch 4"
+    ],
+    [
+      "piece cursor",
+      "frame 0 trap 2 mismatch 0"
+    ],
+    [
+      "piece arrival",
+      "frame 0 trap 0 mismatch 4"
+    ],
+    [
+      "derivative",
+      "frame 844 trap 0 mismatch 4"
+    ],
+    [
+      "curve restriction",
+      "frame 835 trap 0 mismatch 103"
+    ],
+    [
+      "shift",
+      "frame 439 trap 0 mismatch 102"
+    ],
+    [
+      "tiny leg",
+      "frame 684 trap 0 mismatch 2"
+    ],
+    [
+      "duplicate singleton",
+      "frame 881 trap 0 mismatch 100"
+    ],
+    [
+      "negative offset",
+      "frame 3 trap 0 mismatch 4"
+    ],
+    [
+      "offset endpoint",
+      "frame 403 trap 0 mismatch 4"
+    ],
+    [
+      "gap endpoint",
+      "frame 16 trap 0 mismatch 4"
+    ],
+    [
+      "seam endpoint",
+      "frame 8 trap 0 mismatch 4"
+    ],
+    [
+      "seam start",
+      "frame 7 trap 0 mismatch 4"
+    ],
+    [
+      "dot caps",
+      "frame 16 trap 0 mismatch 19"
+    ],
+    [
+      "coarse guard",
+      "frame 1225 trap 0 mismatch 3"
+    ],
+    [
+      "strict end",
+      "frame 0 trap 0 mismatch 4"
+    ],
+    [
+      "closed join",
+      "frame 833 trap 0 mismatch 100"
+    ],
+    [
+      "rectangle",
+      "frame 10 trap 0 mismatch 4"
+    ],
+    [
+      "refusal reason",
+      "frame 45 trap 0 mismatch 3"
+    ]
+  ],
+  "mutations_rejected": 52,
+  "owner_mutations": [
+    "accept twice",
+    "inactive slot",
+    "verb count",
+    "trace length",
+    "stale result",
+    "short read",
+    "read twice",
+    "release result"
+  ]
+}

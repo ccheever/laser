@@ -1,0 +1,39 @@
+// A refused append must leave the count and position intact for retry.
+pub fn test_op_builder_capacity_retry() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,20]=fixed_new()
+	var fields: FixedArray[u32,9]=fixed_new()
+	var p: u32=16
+	if op_begin(params: b"", codes: 1, edit buf: bytes.as_mut_slice())!=0: return false
+	let numbers=fields.as_slice()
+	if op_push(edit buf: bytes.as_mut_slice(), edit p:, tag: 3, a: 0, b: 0, c: 0, d: 0, bits: 7, text: b"", fields: numbers)!=275: return false
+	let over=op_limit(what: 7, found: 9, bound: 8)|256
+	if op_push(edit buf: bytes.as_mut_slice(), edit p:, tag: 12, a: 0, b: 0, c: 0, d: 0, bits: 0, text: b"", fields: numbers)!=over: return false
+	if p!=16 or bytes[14]!=0: return false
+	if op_push(edit buf: bytes.as_mut_slice(), edit p:, tag: 4, a: 1, b: 0, c: 0, d: 0, bits: 0, text: b"", fields: numbers)!=0: return false
+	if op_push(edit buf: bytes.as_mut_slice(), edit p:, tag: 11, a: 0, b: 0, c: 0, d: 0, bits: 0, text: b"", fields: numbers)!=0: return false
+	return p==20 and bytes[14]==2 and op_finish(data: bytes.as_slice())==0
+
+pub fn test_op_snapshot_diff_uses_supplied_row() -> bool:
+	facets no_gc, fuel
+	var ev: FixedArray[u64,452]=fixed_new()
+	var rows: FixedArray[u64,10]=fixed_new()
+	ev[5]=1
+	ev[33]=1
+	ev[36]=2
+	ev[37]=7
+	ev[137]=3
+	rows[1]=1
+	rows[2]=2
+	rows[4]=1
+	rows[5]=2
+	rows[6]=7
+	rows[7]=3
+	rows[8]=2
+	rows[9]=8
+	var result: FixedArray[u64,6]=fixed_new()
+	if op_diff(requests: false, data: b"", rows: rows.as_slice(), ev: ev.as_slice(), group: 0, index: 0, edit result: result.as_mut_slice())!=0: return false
+	if result[2]!=2 or result[3]!=8: return false
+	rows[9]=9
+	if op_diff(requests: false, data: b"", rows: rows.as_slice(), ev: ev.as_slice(), group: 0, index: 0, edit result: result.as_mut_slice())!=0: return false
+	return result[2]==2 and result[3]==9

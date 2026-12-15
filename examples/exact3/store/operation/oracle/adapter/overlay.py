@@ -7,7 +7,7 @@ import os
 import re
 from pathlib import Path
 
-root = Path(os.environ['LANE_ROOT']) / 'rust'
+root = Path(os.environ['RUST_TREE']).resolve()
 scratch = Path(os.environ['S'])
 target = scratch / 'overlay'
 here = Path(__file__).resolve().parent
@@ -18,8 +18,11 @@ def overlay(src, dst, exclude):
     dst.mkdir(exist_ok=True)
     for path in src.iterdir():
         link = dst / path.name
-        if path.name not in exclude and not link.is_symlink():
-            link.symlink_to(path)
+        if path.name in exclude:
+            continue
+        if link.is_symlink():
+            link.unlink()
+        link.symlink_to(path)
 
 
 overlay(root, target, {'store', 'Cargo.lock', 'target'})
@@ -45,15 +48,18 @@ def between(text, start, stop):
 
 
 lib = source('lib')
-prefix = lib[:lib.index("impl Value<'_>")].replace('#![forbid(unsafe_code)]', '')
+prefix = lib[:lib.index("impl Value<'_>")].replace('#![forbid(unsafe_code)]', '#![deny(unsafe_code)]')
 prefix = prefix.replace('    Compare, Form, Instruction, Type,', '    Form,')
 # The only unsafe code is the compiler-generated FFI module.
 prefix = prefix.replace(", MAX_STACK,", ",") + "\n#[cfg(test)] use form::Instruction;\n"
 views = between(lib, '#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum Held', '    pub(crate) fn reset')
 views = views.replace(' && proposal.changed', '').replace('    changed: bool,','').replace('        changed: false,','')
 views = views[:views.index('                if !proposals')] + views[views.index('                let read = &self.reads[index]'):]
+# Replace the entire iterator body, including its field selection.
+views = (views[:views.index('    /// Yield')] + '}\n' + adapter('diff') +
+         views[views.index('const EMPTY_VALUE'):])
 default = between(lib, 'impl<Row: Copy> Default', 'struct Stack')
-(dest/'lib.rs').write_text(prefix + views + '}\n' + default + adapter('lib') +
+(dest/'lib.rs').write_text(prefix + views + '}\n' + default + adapter("transport") + adapter("range") + adapter('lib') +
                            lib[lib.index('#[cfg(test)]\n#[path'):])
 form = source('form')
 consts = ''
@@ -71,7 +77,7 @@ fields += '''    pub fn iter(self) -> impl Iterator<Item=u32> + 'a {
 '''
 fields += between(form, 'impl fmt::Debug for Fields', '#[derive(Clone, Copy, Debug)]\nstruct Params')
 view = between(form, '    pub fn bytes(&self)', '/// Owned operation bytes')
-(dest/'form.rs').write_text(consts + types + fields + adapter("form") + view +
+(dest/'form.rs').write_text(consts + types + fields + adapter("form") + "impl<'a> Form<'a>{\n" + view +
                              form[form.index('#[cfg(test)]\n#[path'):])
 agent = source('agent')
 declarations = between(agent, '#[derive', 'fn insert_sorted') + between(agent,'#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]','    pub fn to_hex')

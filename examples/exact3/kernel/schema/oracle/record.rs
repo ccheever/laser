@@ -1,3 +1,4 @@
+mod audit;
 // Rust owns all expectations. Each record is an executable K predicate
 // with literal input and literal answer, grouped by the source behavior.
 use exact_schema as r;
@@ -60,7 +61,7 @@ fn symbols(){
     }
 }
 fn main(){
-    fonts();symbols();more();
+    fonts();symbols();more();trees();tables();audit_trim();audit::record();
     for (t,a,c) in [(1,1,1),(2,2,1),(0,1,1),(1,1,0),(1,1,2),(1,3,1),(1,0,1),(1,u32::MAX as usize,1)] {
         row("confirmation",format!("sc_is_alert(texts:{t},actions:{a},cancels:{c})=={}",r::confirmation::is_alert(t,a,c)));
     }
@@ -150,4 +151,103 @@ fn more(){
         let (top,m)=p.trimmed(TextMetrics{width:5.,height:30.,first_baseline:Some(7.),pending:true},TextEdges{text_over:1.,cap_over:5.,ex_over:9.,alphabetic_under:20.,text_under:24.});
         row("text",format!("sc_replay_trim(trim:{},edge:{},top:{},height:{},baseline:{})",trim as u32,edge as u32,top.to_bits(),m.height.to_bits(),m.first_baseline.unwrap().to_bits()));
     }}
+}
+fn trees(){
+    use r::bars::{*,fact::*};
+    struct T(Vec<u32>,Vec<u32>);
+    impl Tree for T {
+        type Node=u32;
+        fn facts(&self,n:u32)->u32{self.0[n as usize]}
+        fn children(&self,n:u32)->Vec<u32>{
+            let mut c=vec![];let mut i=n+1;
+            while i<self.1[n as usize]{c.push(i);i=self.1[i as usize];}
+            c
+        }
+    }
+    fn words(v:&[u32])->String{
+        format!("b\"{}\"",v.iter().flat_map(|x|x.to_le_bytes()).map(|b|format!("\\x{b:02x}")).collect::<String>())
+    }
+    for t in [
+        T(vec![0,METADATA,HEADER,PRESS|BACK,PRESS,HEADING|(1<<LEVEL),PLAIN_TEXT,STATUS,SEARCH,TABLIST,DISABLED],vec![11,2,11,4,6,6,7,8,9,10,11]),
+        T(vec![0,HEADER,STATUS,PRESS|BACK,OPENS,SEARCH],vec![6,6,3,4,5,6]),
+        T(vec![0,HEADER,HEADING,HIDDEN,HEADING,LAYER,LINK,LINK],vec![8,8,3,5,5,7,7,8]),
+        T(vec![NO_BAR,HEADER,HEADING,LINK,LINK],vec![5,5,3,4,5]),
+        T(vec![0,HEADER,HEADING,HEADING,LAYER,NAV],vec![6,6,3,4,6,6]),
+        T(vec![0,HEADER|AUTHORED,SEARCH,SEARCH],vec![4,4,3,4]),
+    ] { for platform in [false,true] {for filtered in [false,true] {
+        let flags=holds_heading(&t,0) as u32+2*site_header(&t,0) as u32;
+        let mut d=vec![];
+        if let Some(h)=if filtered{header_bar(&t,0,platform)}else{header_shape(&t,0,platform)}{
+            let no=u32::MAX;
+            d.extend([h.header,h.heading.unwrap_or(no),h.subtitle.unwrap_or(no),h.level,h.search.unwrap_or(no),h.segments.unwrap_or(no),h.tap.unwrap_or(no),h.leading.len() as u32,h.trailing.len() as u32,h.items.len() as u32]);
+            d.extend(h.leading);d.extend(h.trailing);d.extend(h.items);
+        }
+        row("trees",format!("sc_replay_header(f:{},ends:{},platform:{platform},filtered:{filtered},flags:{flags},answer:{})",words(&t.0),words(&t.1),words(&d)));
+    }}}
+}
+fn tables(){
+    use r::*;
+    row("schema",format!("sc_version()=={} and sc_digest()=={}",SCHEMA_VERSION,SCHEMA_DIGEST));
+    for (i,m) in SCALE.iter().enumerate(){
+        for (j,c) in [m.ios,m.macos,m.neutral,m.material,m.terminal].into_iter().enumerate(){
+            use ScaleSource::*;
+            let tag=match c.source{Metric(_)=>0,Stretch{..}=>1,Measured(_)=>2,Guideline(_)=>3,Full=>4,Terminal=>5};
+            let value=match c.value{ScaleValue::Px(n)|ScaleValue::Cells(n)=>n,ScaleValue::Full=>0.};
+            row("scale",format!("sc_replay_scale(id:{i},col:{j},tag:{tag},bits:{})",value.to_bits()));
+        }
+    }
+    for (i,c) in ROLE_KEYS.iter().enumerate(){
+        let flags=c.axis as u32|((c.descendants as u32)<<2)|((c.orientation as u32)<<3)|((c.wraps as u32)<<4)|((c.press as u32)<<5)|((c.ends as u32)<<6)|(c.tab_entry.map_or(0,|p|p as u32)<<8);
+        row("roles",format!("sc_role_keys({i})=={flags}"));
+    }
+    for (i,c) in CONTROLS.iter().enumerate(){
+        for (j,(f,_)) in c.hosts.iter().enumerate(){
+            row("hosts",format!("sc_fidelity(id:{i},host:{j})=={}",*f as u32));
+        }
+    }
+    for (i,c) in COLOR_ROLES.iter().enumerate(){
+        row("colors",format!("sc_rgba(material:false,id:{i},col:0)=={}",c.light));
+    }
+    for v in [StyleId::Width,StyleId::FontStyle,StyleId::FontFeatureSettings,StyleId::Height,StyleId::BackgroundColor]{
+        row("codec",format!("(sc_style({})&255)=={}",v.bit(),v.codec() as u32));
+    }
+    for v in NodeType::ALL {
+        row("names",format!("sc_replay_name(id:{},s:{})",v as u32,lit(v.name())));
+    }
+    for d in Direction::ALL {for a in TextAlign::ALL{
+        row("enums",format!("sc_physical(align:{},dir:{})=={}",a as u32,d as u32,a.physical(d) as u32));
+    }}
+    for w in WhiteSpace::ALL {row("enums",format!("sc_preserves({})=={}",w as u32,w.preserves()));}
+    for t in ScrollSnapType::ALL {
+        let (x,y)=t.axes();
+        row("enums",format!("sc_axes({})=={} and sc_mandatory({})=={}",t as u32,x as u32+2*y as u32,t as u32,t.mandatory()));
+    }
+    for (i,p) in TextStyle::ROWS.iter().enumerate(){row("text",format!("SC_ROWS[{i}]=={}",p.bit()));}
+    for (s,t) in [("a b C","c"),("alternate\tICON","icon"),("A  B",""),("  ","a"),("a\u{b}b","a")]{
+        row("bars",format!("sc_rel_has(rel:{},token:{})=={}",lit(s),lit(t),bars::rel_has(s,t)));
+    }
+    for v in NodeType::ALL {
+        use bars::fact::*;
+        let attrs=BarAttrs{node_type:Some(v),role:Some("heading"),heading_level:Some(6),control_type:Some("search"),semantic_tag:Some("header"),id:Some("a"),back:Some("a"),press:true,..Default::default()};
+        row("facts",format!("sc_facts(node:{},present:263,level:6,role:b\"heading\",kind:b\"search\",tag:b\"header\",id:b\"a\",bar:b\"\",back:b\"a\")=={}",v as u32,from_attrs(attrs)));
+    }
+}
+
+fn audit_trim() {
+    use r::*;
+    for (trim,h,b,over,under) in [
+        (TextBoxTrim::None,-0.0,-0.0,1.,24.),
+        (TextBoxTrim::None,0.,0.,1.,24.),
+        (TextBoxTrim::None,-1.,-1.,1.,24.),
+        (TextBoxTrim::TrimBoth,30.,7.,f32::INFINITY,24.),
+        (TextBoxTrim::TrimBoth,30.,7.,1.,f32::NEG_INFINITY),
+        (TextBoxTrim::TrimBoth,30.,7.,f32::NAN,24.),
+        (TextBoxTrim::TrimBoth,30.,7.,1.,24.),
+    ] {
+        let mut p=Paragraph::initial(TextStyle::initial());
+        p.text_box_trim=trim;
+        let (top,m)=p.trimmed(TextMetrics{width:5.,height:h,first_baseline:Some(b),pending:false},
+            TextEdges{text_over:over,cap_over:0.,ex_over:0.,alphabetic_under:0.,text_under:under});
+        row("trim_edge",format!("sc_audit_trim(trim:{},h:{},b:{},over:{},under:{},et:{},eh:{},eb:{})",trim as u32,h.to_bits(),b.to_bits(),over.to_bits(),under.to_bits(),top.to_bits(),m.height.to_bits(),m.first_baseline.unwrap().to_bits()));
+    }
 }

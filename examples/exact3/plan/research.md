@@ -8,12 +8,12 @@ Warm both, alternate the order for 15 pairs, repeat Rust as a noise
 control and report median elapsed times and paired changes. Measure the
 optimized shipping Rust function and release K including generated ABI.
 Both receive valid strings without copying. Count heap allocations by
-source and the K no_alloc certificate. This is a leaf baseline only.
+source and the K no_alloc certificate. This is a leaf baseline only. Ran check.sh bench once on dc92ac9b.
 
 [Raw samples](oracle/entry_baseline.csv) on Linux x86-64, release K,
 rustc 1.100.1 -O3 with panic abort, one codegen unit. Median Rust
-1,729,263 ns, K 996,375 ns. Paired change −42.0% (sample quartiles
-−46.1% to −39.1%), control +0.2%. No heap allocation in either predicate,
+1,735,423 ns, K 941,402 ns. Median paired change −46.0% (inclusive
+quartiles −46.4% to −45.8%), control −0.3%. No heap allocation in either predicate,
 borrowed input and scalar locals only. No stack high-water measurement.
 The harness link excludes cross-language LTO. Branch mix, ABI overhead,
 machine load and caller inlining limit generalization. This gives no
@@ -79,3 +79,245 @@ test inspects the preceding field, retries, then checks a short export
 and a successful export with a sentinel. Arena has no slice loan on
 this pin. Extraction copies to a measured destination. Wasm compilation
 of an allocating entry fails on the missing LaserArena runtime.
+
+## Strings
+
+336 vectors include all four pool cases, both lending modes, every
+truncation of the mixed-width fixture, nonempty enforcement, Unicode
+escapes, pushes, clones and edits. The harness compiles the original
+pool.rs by path with test visibility and links the release Reader and
+Writer. Checking snapshots after each edit catches shifts in ID order.
+K uses the same offset into a static input or a single owned copy.
+It gives every store a session key in place of a pointer. It invalidates
+the key on pooled edits. Keys do not model allocator address reuse.
+There is no stable key guarantee between different sessions. Five
+three-arm tests pass, 14 mutations fail, Lean approved 172/259 sites.
+Capacity tests inspect unpublished state after refusal and retry.
+Staging a replacement copies all owned text and raises peak storage.
+No attempt to tune it.
+
+The local UTF-8 helper substitutes for simdutf8. debug.lsrk freezes
+the Unicode escape boundaries of the pinned standard library. The gate
+regenerates and compares that property over all Unicode scalars. K
+decodes, quotes and formats each scalar. No numbered base snapshot
+has supplied these helpers. This group needs no exact-num operations.
+
+Compiler dc92ac9b adds imports of public flat integer records. A shared
+PlanText has a bool and PlanReader has a nested error. The owner API
+also passes record arguments. Testing an import of PlanText returned
+`public record fields require a fixed-width integer`. No source join
+could be removed. The compiler changed during a check. Discarded that
+run and added an end-of-run pin check. The new clean run still reports
+`use of undeclared identifier 'LaserArena'` for Wasm owned storage.
+
+## Integration and limits
+
+The release plan suite passed 164 tests with three ignored in both
+the stock and adapted workspaces. The exact-js-value suite passed 32.
+Its type DAG builds a plan and its JSON comparisons call Value::to_bytes.
+Neither suite calls the manifest identifier directly. Added the three
+unchanged Contract watch tests as a targeted supplement. Those passed
+under the test profile with default features disabled. The other 106
+Contract library tests are outside that filter. A full integration run
+does not by itself establish vector replay of any separate plan test file.
+
+The adapter sends only copied messages between K sessions. The generated
+binding supplies no arena loan. To return Rust borrows the adapter keeps
+a published byte copy until an exclusive edit. This can copy the entire
+owned store after each push followed by a lookup. It has no role in
+decoding, assigning IDs, validating text, or checking equality. Static
+loans retain the original input. The mutable session and output cache
+also limit thread sharing. Reader::string validates to learn the result
+size and reads again to export it. Rust validates returned bytes when
+constructing its safe string types. Generated bindings are separate
+from the crate's forbid(unsafe_code) boundary.
+
+The owner's native build rejects the standalone --target=native64 flag
+with `--target requires standalone check, verify, build or native test`.
+Using the default native target works. The standalone release builds
+and three-arm tests continue to give explicit targets.
+
+## First four-writer join
+
+At 310118ca all four slices and their group checks pass on the lead
+host. Testing the whole frozen declaration set refines the earlier
+single PlanText probe. 48 of 131 records qualify after changing
+visibility in a scratch projection. The other 83 include noninteger
+fields. A native values/page.lsrk client can import PlanPage directly.
+The combined native build imported 25 names. With base text snapshot
+002, both native builds approved 295/391 sites. Shared record parameters
+and results still require a join. BLOCKERS.md gives minimal probes and
+diagnostics. The compiler also accepts an unused private helper next
+to a public record, though no build here relies on that.
+
+Replaced the local UTF-8 implementation with snapshot 002 base_validate
+over a checked subslice. The original boundary and overlong mutations
+now target the vendored code in scratch. The Unicode debug boundaries
+are separate from case conversion in the snapshot. Group launchers
+target their authors' environments. Run their unchanged checks in
+isolated copies, substituting only this lane's shell setup and supplying
+the reader's newly vendored dependency to older join recipes.
+
+## Envelope generator
+
+The source of the three generated files is K. The test corpus runs the
+stock Cargo binary on isolated schema inputs and compares the stock
+pin with the original build directory before replay. K uses snapshot
+002 text, number, JSON and digest modules and plan_schema_hash. It
+removes prose and filters root fields per digest domain. It checks
+frame names and order, distinct authority, order, operation and paging
+constraints, header masks, row widths, field offsets and List property
+IDs. The native job has fixed 8192-byte canonical JSON and tape bounds
+for collection declarations. Pinned schema identifiers are ASCII.
+The whole kernel and format JSON loans run in the full replay. The
+group gate approved 968/1332 sites. The first mutation driver stopped
+at `AssertionError: ('omit', 2)` because two predicates shared a suffix.
+Anchoring the edit to the start of the intended guard isolated it and
+all ten mutations now fail their designated tests.
+
+The integrated check links plan_env_build into the real build script
+in a scratch copy. The adapter only reads and writes files and retries
+after the K size query. All three K outputs match Cargo's stock files
+(485, 663 and 5,870 bytes respectively). The same unchanged suites
+passed with both build modules bypassed and the K runtime adapter in
+place. The combined scanner rejects repeated definitions and unresolved
+plan_ or base_ calls before passing the sources to the compiler.
+
+## Joining the expanded groups at 4c2a6677
+
+An initial build failed with eight LSR0102 diagnostics for
+PLAN_CODE_LAYOUT in the decoding and assembler paths. The code check
+generated the constant in its private directory. The lead snapshot
+contains the 854 bytes emitted by plan_write_check_code. The full gate
+compares its size and digest to the code check receipt. Drop the lead
+copy when code publishes its own production layout.
+
+The two K builds succeeded with RUST_TREE, KPORT and LANE_ROOT unset.
+Both approved 2,380 of 3,408 sites. Thirty of the 48 eligible records
+are used here. The page now uses values/scalar.lsrk and PlanValue.
+The initial isolated import omitted PLAN_NONE and PLAN_INLINE_CAP and
+reported LSR0102. Taking those constants from types.lsrk along with the
+two record imports restored the separate build (80 of 99 approved).
+
+Envelopes now use plan_schema_read for canonicalization and the index,
+plan_schema_is and plan_schema_count for lookup, plan_schema_codec and
+plan_schema_width for known field sizes and plan_digest before hashing.
+The large outer format and kernel loans only need a validated read
+cursor. The pinned collection input has its own 8192-slot job buffer.
+The six field families keep variable-length ranges on the caller's
+input and publish new arena entries only after the group is complete.
+
+## Envelope boundaries
+
+The shared reader discards underscore-prefixed prose for hashing. The
+Rust Envelope, however, denies unknown fields before generation. A fresh
+Rust case with a root _note refused publication. The envelope job now
+counts the original validated root members as well as the compact ones.
+The expanded corpus has 24 accepted and 64 refused schemas. It includes
+each missing root member, operation counts 0, 1, 256 and 257, the region
+boundary, malformed JSON, unknown fields, wrong types and byte overflow.
+All 89 tests passed on three arms. A separate run covered short and exact
+output loans and unchanged end offsets on refusal. The earlier 426 runtime
+field traces and all seven field mutations passed against the real schema.
+
+## Expanded join at a4758abd
+
+The code writer now publishes the complete 61-opcode layout. Its
+854 bytes differ from the earlier projection. The lead removed the
+old copy and compares both byte count and hash with the writer's
+fresh output. The code check still omits base_validate from its
+isolated generator source. A check of types, entry, reader and
+code/generate reported zero diagnostics. The combined checker scans
+for unresolved names before compiling and supplies the source in the
+private copy. The code and lead copies of base number are identical.
+
+Both native builds approved 3,056 of 4,371 sites with 1,315 residuals.
+The imported build uses 32 names. Page field queries moved into
+values/fields.lsrk and the separate import trial covers them. The
+group order also includes the K number and shape operations. Each
+group has its own integration adapter and suite. Coverage combines
+their successful receipts by path. It does not imply a run with all
+the Rust adapters linked simultaneously.
+
+## Kernel and loan probes
+
+The build script consumes only the List node and two kernel properties
+for the body guard. The Rust projection produces the same file as the
+original full input. Across 26 variants the K kernel function matched
+seven successful suffixes and 19 refusals on all three arms. Four
+mutations of the ordinal, kind and output choice were refused. Three
+private loan tests and six mutations exercise rollback and invalid
+borrowed descriptors beyond what the Rust types allow.
+
+In an isolated missing-callee probe the compiler checked and built the
+function that called an absent base_validate. The test then failed with
+a Pilot binary operand type mismatch and both native results false.
+After prepending snapshot 002 text the test passed on all three arms.
+See BLOCKERS.md for the two-function reproducer.
+
+## Keeping coverage attached to the right merge
+
+The 4c2a6677 run took longer than a merge interval. The five individual
+checks passed and the adapted suites passed 164, 32 and three tests.
+The final aggregate failed when it saw build/check_code.rs at rung 3
+in the next merge and rung 2 in the running check. The captured
+manifests and receipts verified all 41 paths when paired. Subsequent
+cycles take a git archive of the plan directory from the checkout
+root before running the full check. This leaves every coverage claim
+attached to the sources that the check saw.
+
+## Whole declaration blocks
+
+The collection harvest exercised 940 calls in 64 ordinary test cases.
+The 251 successful collection calls supplied 32 distinct declaration
+blocks including 235 ordinary, three projected, nine flat served and
+four extended served occurrences. The largest holds 65,536 field names
+and occupies 262,272 bytes. The native K replay matched all 251 with
+the name, declaration and optional served suffix in a single loan.
+The group gate also exercises every field separately on three arms.
+The initial whole-block diagnostic was stopped after 16 minutes.
+The largest block consists of a 128-byte prefix and 65,536 empty
+names, each encoded in four bytes. Passing the full slice through each
+helper costs a copy per call in Pilot. On a 4,096-name subcase the
+three-arm test took 25.65 seconds. Handling empty spans directly inside
+the loop reduced that run to 1.21 seconds. The K code retains the
+original offset after each length word and validates lent spans before
+writing. A scratch trial routing those writes back through a helper was
+stopped after the direct loop succeeded. A hyphenated scratch module
+name also failed in generated C. An underscore fixed it. BLOCKERS.md
+includes the minimized compiler probe.
+
+The full fixture command passed the same 251 occurrences over 32
+distinct blocks on all three arms in 5.69 seconds. Lean approved 218 of
+270 sites in the isolated native build. Across the 123 non-ignored
+fixture tests, the combined harvest recorded 6,446 observations. All
+eight driver reports reproduced the earlier hashes. A successful
+declaration replay alone earns no claim for checking the body.
+
+## Envelope boundaries and linkage
+
+The independent envelope gate passed four loan tests, 26 kernel
+projections and 89 generator tests. It also checked 426 field traces in
+one test. All 35 targeted mutations failed on the expected assertions.
+Lean approved 1,182 of 1,688 sites. The loan tests include the empty
+name at the cursor boundary, length prefix cuts, invalid descriptors,
+order width, insufficient capacity and rollback.
+
+Two symbol tests use nm on their own binary. They passed with an
+unstripped test profile and debug info disabled, first against Exact3
+and again against the lead adapter. The ordinary suites retain their
+three upstream ignores. An explicit stock run of the third ignored test
+damaged_tail_allocates_no_full_body_copy exited 101. It got through the
+Truncated assertion and failed at collection_allocation.rs line 199.
+
+```
+assertion `left == right` failed: 8906-byte body-sized allocations
+  left: 1
+ right: 0
+```
+
+The ordinary decoder copies a contiguous body. The collection writer
+needs a loan that restores the region kind without that copy. The
+test remains an open target even though it fails on the upstream pin.
+Link checks on the two Rust binaries do not establish which functions
+will survive linkage with the future K collection decoder.

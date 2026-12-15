@@ -1,7 +1,7 @@
 {
   "crate": "canvas",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "command": "bash check.sh",
   "rungs": {
@@ -12,12 +12,12 @@
       ],
       "sites": {
         "native64": {
-          "approved": 1484,
-          "residual": 268
+          "approved": 5275,
+          "residual": 1445
         },
         "wasm32": {
-          "approved": 1484,
-          "residual": 268
+          "approved": 5275,
+          "residual": 1445
         }
       }
     },
@@ -28,24 +28,43 @@
         "laser test --target=native64",
         "node (Wasm test exports)",
         "rustc oracle/check.rs and run check",
-        "laser test mutant.lsrk --target=native64"
+        "laser test mutant.lsrk --target=native64 (original family, mutant, full suite on survival)"
       ],
       "vectors": {
+        "layout": 130,
+        "opcode": 101,
+        "scalars": 6,
+        "malformed": 3,
+        "color": 252,
+        "serialize": 256,
+        "convert": 24,
+        "angle": 14,
+        "curve": 64,
+        "svg": 28,
+        "font": 114,
+        "images": 32,
+        "context": 96,
+        "opposite": 80,
+        "outline": 80,
         "causes": 512,
         "error": 4,
         "matrix": 70,
         "metrics": 70,
         "image": 12,
         "text": 25,
-        "list": 246,
+        "array": 160,
+        "draw": 80,
+        "put": 80,
+        "position": 60,
+        "list": 267,
         "write": 55,
-        "reply": 63,
+        "reply": 65,
         "base64": 10,
         "scan": 99
       },
-      "vectors_sha256": "458cb0d3aeacb831753b3152da7f51c9b517846b22afd61e07520e25727dfc04",
-      "three_arm_tests": 101,
-      "wasm_tests": 101,
+      "vectors_sha256": "4e342bff8af460cf6e60b9e7950d37a022e670b389df8079d224a6995df2578b",
+      "three_arm_tests": 244,
+      "wasm_tests": 244,
       "native_differential": [
         "4096 text scans"
       ],
@@ -68,13 +87,88 @@
         "baseline",
         "estimate",
         "squeeze",
-        "pixels"
+        "pixels",
+        "rectangle",
+        "through",
+        "opposite",
+        "save",
+        "style",
+        "dash",
+        "transform",
+        "path",
+        "rect",
+        "pending",
+        "release",
+        "subscription",
+        "zero-image",
+        "units",
+        "family",
+        "bold",
+        "font-size",
+        "sweep-angles",
+        "tangent",
+        "collinear",
+        "corner",
+        "mirror",
+        "reflect",
+        "arc-end",
+        "svg-number",
+        "array-empty",
+        "array-width",
+        "array-height",
+        "draw-target",
+        "draw-negative",
+        "pixel-order",
+        "pixel-dirty",
+        "host-position",
+        "extent",
+        "alpha-byte",
+        "hex-digit",
+        "alpha-places",
+        "wide-link",
+        "to-p3",
+        "to-srgb",
+        "list-version",
+        "list-name",
+        "list-count",
+        "list-object",
+        "list-index",
+        "list-arity",
+        "list-display",
+        "list-scalar",
+        "layout-lines",
+        "layout-bytes",
+        "layout-round",
+        "layout-escape",
+        "layout-pixels",
+        "writer-ops",
+        "writer-capacity"
       ]
     },
     "3": {
-      "commands": [],
-      "tests": 0,
-      "status": "not claimed"
+      "commands": [
+        "cargo test --offline --locked -p exact-canvas (oracle/adapter/run.sh)",
+        "cargo test --offline --locked -p exact-canvas-painter-dash (oracle/adapter/run.sh)"
+      ],
+      "passed": {
+        "exact-canvas": 26,
+        "exact-canvas-painter-dash": 32
+      },
+      "ignored": {
+        "exact-canvas": 0,
+        "exact-canvas-painter-dash": 0
+      },
+      "bypassed": [
+        "seam.rs",
+        "lib.rs (composite extent, causes, error display, CSS parse and serialization in context)",
+        "context/image.rs (array validation, image clipping and put including sRGB and P3)",
+        "context/text.rs (position after host measurement)",
+        "outline.rs",
+        "path2d.rs (SVG path parsing)",
+        "geom.rs (matrix methods and curves)",
+        "font.rs (parsing, serialization, preparation and measurement)",
+        "list.rs (writer, records, text, validation, diagnostics and describe)"
+      ]
     }
   }
 }

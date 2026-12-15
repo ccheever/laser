@@ -1,0 +1,33 @@
+// Replay the same byte stream in Pilot, native, sanitizer and Wasm.
+// A short fixture keeps Pilot within its step limit. The exported
+// example supplies room for two full seconds in the Wasm/native build.
+fn ga_replay(src, batch: Slice[u8], ticks: u64, edit dst: Slice[f32]) -> u64:
+	facets no_gc, fuel
+	var a: FixedArray[u64,192]=fixed_new()
+	var b: FixedArray[u64,72]=fixed_new()
+	var w: FixedArray[u64,1024]=fixed_new()
+	var q: FixedArray[u64,1024]=fixed_new()
+	var h: FixedArray[u64,5]=fixed_new()
+	var err: FixedArray[u64,8]=fixed_new()
+	var info: FixedArray[u64,4]=fixed_new()
+	var buf: FixedArray[u8,2048]=fixed_new()
+	var m: FixedArray[u64,16484]=fixed_new()
+	var bus: FixedArray[f32,1536]=fixed_new()
+	var report: FixedArray[u64,5760]=fixed_new()
+	var levels: FixedArray[u64,1440]=fixed_new()
+	if ga_bank_decode(src:, edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: info.as_mut_slice())!=0: return 1
+	let bank=a.as_slice().take(as_u32(info[3]))
+	let buses=b.as_slice().take(as_u32(info[2]))
+	let r=ga_wire(src: batch, edit dst: buf.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r.code!=0: return 2
+	let n=as_u32(h[4])*GA_CMD
+	let limit=as_u32(h[4])
+	let encoded=ga_wire_rows(src: b"", edit dst: buf.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 1, seed: 0, single: 0, count_limit: limit)
+	if encoded.pos!=batch.len: return 3
+	for i in 0..<batch.len:
+		if buf[i]!=batch[i]: return 4
+	if ga_mixer(edit m: m.as_mut_slice(), buses:, bank:, rate: as_u32(h[1]), seed: 0, plain: false, edit err: err.as_mut_slice())!=0: return 5
+	if ga_push(edit m: m.as_mut_slice(), bank:, w: w.as_slice().take(n), edit q: q.as_mut_slice(), history: h[0], first: h[3], rate: h[1], hz: h[2], edit err: err.as_mut_slice())!=0: return 6
+	if ga_reserve(edit m: m.as_mut_slice(), from_tick: 0, to: ticks, hz: as_u32(h[2]), edit info: err.as_mut_slice())!=0: return 7
+	if ga_render(edit m: m.as_mut_slice(), bank:, q: q.as_slice(), data: src, edit report: report.as_mut_slice(), edit bus: bus.as_mut_slice(), edit dst:, edit levels: levels.as_mut_slice(), to: ticks, clamp: true)!=0: return 8
+	return ga_digest(dst)

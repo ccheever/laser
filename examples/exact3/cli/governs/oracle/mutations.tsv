@@ -1,0 +1,7 @@
+record	seen=seen|bit	seen=0
+record	if not gv_path_ok	if gv_path_ok
+record	if code!=3	if code!=1
+record	if old!=0: parent=0	if old==0: parent=0
+record	if other==0: let	if other!=0: let
+record	if dir: n-=1	if dir: n-=0
+record	if t[stub+2]!=0	if t[stub+2]==0

@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/api/src/job_tree.rs,30,src,complete,3,job_tree.lsrk,Turn and local epoch plus optional journal.
+layout/api/src/style.rs,1430,src,partial,2,scan.lsrk style.lsrk storage.lsrk heap.lsrk edit.lsrk fields.lsrk job_tree.lsrk,Tree edits and projections. Rust owns backing slots in integrated tests. Comparison reply needs lengths.
+layout/api/src/style/admission.rs,1111,src,complete,3,admission.lsrk bitmap.lsrk,K classification property checks keywords flags and refusal walks over borrowed projections.
+layout/api/src/style/children.rs,151,src,complete,3,children.lsrk scan.lsrk,K stack and request protocol. Rust lends tree reads and storage.
+layout/api/src/style/order.rs,394,src,complete,3,order.lsrk bitmap.lsrk,Group positions and deferred flag edits.
+layout/api/src/style/state.rs,36,src,partial,2,state.lsrk,State comparisons and corruption probes. Hex fields instead of Rust Debug and pointer text.
+layout/api/src/style/tests.rs,536,test,partial,2,oracle/children.lsrk,Scan and edits plus length fixtures. Job transaction boundary still Rust.
+layout/api/src/style/tree.rs,164,src,partial,2,tree.lsrk,Tree projections over session rows. Retirement needs saved source handoff.
+layout/api/src/style/undo.rs,999,src,partial,2,proofs.lsrk undo.lsrk,Shared styles and restoration. Rust transaction journal and measured source ownership pending.

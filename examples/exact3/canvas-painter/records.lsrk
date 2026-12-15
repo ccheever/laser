@@ -1,0 +1,118 @@
+// Structural validation precedes dispatch for the entire list. The first
+// pass gives count overflow priority even over a bad version or opcode.
+@export_abi
+pub fn cp_framed(s: Slice[u8],edit h: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var at=8
+	while at<=s.len and s.len-at>=8:
+		let n=s.read_u32_le(at+4)
+		let left=(s.len-at-8)/8
+		if n>left:
+			h[19]=as_u64(at)
+			h[20]=as_u64(n)
+			h[21]=as_u64(left)
+			return 2
+		at+=8+8*n
+	if s.len<8: return 3
+	if s.read_u32_le(0)!=canvas_MAGIC: return 4
+	h[19]=as_u64(s.read_u32_le(4))
+	if h[19]!=1: return 5
+	at=8
+	while at<s.len:
+		h[19]=as_u64(at)
+		if s.len-at<8: return 6
+		let op=s.read_u32_le(at)
+		let n=s.read_u32_le(at+4)
+		h[13]=as_u64(op)
+		h[20]=as_u64(n)
+		let arity=canvas_arity(op)
+		if arity==255: return 7
+		if arity!=254 and arity!=n: return 8
+		at+=8+8*n
+	h[23]=8
+	return 0
+
+fn cp_x(s: Slice[u8],i: u32) -> f64:
+	return canvas_at(s:,at: i*8)
+
+fn cp_id(x: f64) -> bool:
+	return x==u32_to_f64(canvas_id(x))
+
+fn cp_color(s: Slice[u8],start: u32,edit h: Slice[u64],p: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<4:
+		var v=cp_x(s:,i: start+i)
+		if v<0.0: return 13
+		if i<3: v=v/255.0
+		if v<0.0 or v>1.0: return 13
+		h[p+i]=cp_bits(f64_to_f32(v))
+	return 0
+
+fn cp_validate(s: Slice[u8],op: u32,edit h: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	h[14]=h[14]+1
+	let n=s.len/8
+	if op==18 and not cp_charge(edit h:,n: as_u64(n)): return 52
+	for i in 0..<n:
+		h[15]=h[15]+1
+		if not canvas_finite(cp_x(s:,i:)): return 9
+	return 0
+
+fn cp_state(s: Slice[u8],op: u32,edit h: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if op==1:
+		let p=cp_alloc(edit h:,n: 36,refs: 51539607552)
+		if p==0: return cp_GROW
+		let _=cp_copy(edit h:,dst: p,src: 32,n: 36)
+		h[67]=as_u64(p)
+		if not cp_level(edit h:,tag: 1): return cp_GROW
+		return 0
+	if op==2:
+		let p=as_u32(h[67])
+		if p!=0:
+			let _=cp_copy(edit h:,dst: 32,src: p,n: 36)
+			if not cp_level(edit h:,tag: 2): return cp_GROW
+		return 0
+	if op==4:
+		let _=cp_set_matrix(edit h:,i: 32,m: canvas_matrix_read(s:,at: 0))
+		return 0
+	if op==60:
+		if s.len<72: return 20
+		return 0
+	if op==61: return 41
+	if op==62: return 42
+	if op==10 or op==12 or op==22:
+		var p=39
+		if op==12: p=44
+		if op==22: p=57
+		if op!=22: h[p-1]=0
+		return cp_color(s:,start: 0,edit h:,p:)
+	let x=cp_x(s:,i: 0)
+	if op==14 or op==17:
+		let v=f64_to_f32(x)
+		if not gp_finite(v): return 11
+		if v<=gp_zero: return 12
+		if op==14: h[48]=cp_bits(v)
+		else: h[51]=cp_bits(v)
+	if op==15 or op==16:
+		if not canvas_enum(x:,limit: 3): return 10
+		h[op+34]=as_u64(canvas_id(x))
+	if op==19: h[56]=f64_to_bits(x)
+	if op==20:
+		if x<0.0 or x>1.0: return 18
+		h[52]=cp_bits(f64_to_f32(x))
+	if op==21:
+		if not canvas_enum(x:,limit: 26): return 10
+		h[53]=as_u64(canvas_id(x))
+	if op==23:
+		if x<0.0: return 24
+		h[61]=f64_to_bits(x)
+	if op==24:
+		h[62]=f64_to_bits(x)
+		h[63]=f64_to_bits(cp_x(s:,i: 1))
+	if op==25:
+		let q=cp_x(s:,i: 1)
+		if not canvas_enum(x:,limit: 2) or not canvas_enum(x: q,limit: 3): return 10
+		h[64]=as_u64(canvas_id(x))
+		h[65]=as_u64(canvas_id(q))
+	return 0

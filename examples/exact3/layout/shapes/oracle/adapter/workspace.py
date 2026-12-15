@@ -4,9 +4,8 @@ import os
 from pathlib import Path
 import shutil
 
-root = Path(os.environ["LANE_ROOT"])
-src = root / "rust"
-dst = root / "scratch/integrated"
+src = Path(os.environ["RUST_TREE"])
+dst = Path(os.environ["TMPDIR"]) / "integrated"
 here = Path(__file__).resolve().parent
 members = ["layout/" + name for name in "api block columns flex grid shapes unit".split()]
 members.extend(["text/engine", "text/tables", "text/balance"])

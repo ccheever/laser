@@ -1,37 +1,46 @@
 {
-  "compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "passed": true,
   "rungs": {
     "1": {
       "audit": {
-        "approved": 455,
-        "residual": 255
+        "approved": 1331,
+        "residual": 496
       },
       "commands": [
+        "check.sh k-only (no Rust tree)",
         "python3 build/generate.py",
-        "python3 join.py",
+        "cmp rom.lsrk $S/rom.lsrk",
+        "python3 join.py --replay",
         "laser verify schema.lsrk --target=native64 --lean",
         "laser build schema.lsrk --release --target=native64 --lean",
         "laser verify schema.lsrk --target=wasm32 --lean",
         "laser build schema.lsrk --release --target=wasm32 --lean"
       ],
+      "digest": "0x53d84c4c883593c1",
+      "indexed_bytes": 270453,
+      "library": {
+        "approved": 1280,
+        "residual": 589
+      },
       "native64": {
-        "approved": 1350,
-        "residual": 428
+        "approved": 3313,
+        "residual": 654
       },
       "reader": {
-        "approved": 328,
-        "residual": 223
+        "approved": 348,
+        "residual": 228
       },
       "wasm32": {
-        "approved": 1350,
-        "residual": 428
+        "approved": 3313,
+        "residual": 654
       },
-      "wasm_run": 60
+      "wasm_run": 243
     },
     "2": {
+      "checked_hash_overflow_arms": 3,
       "commands": [
         "bash oracle/record.sh",
         "cmp oracle/vectors.tsv $S/vectors.tsv",
@@ -43,46 +52,137 @@
         "alert 4096",
         "controls 2964, ignore 6912, policy 14, gradient 4096, paint 64 sequences / 2016 children",
         "detent words 28, order / validation / rotation 5000 each",
-        "vocabulary 1117 rows in 91 families, 326 props, 256 styles, 300 mask pairs/ops"
+        "vocabulary 1117 rows in 91 families, 326 props, 256 styles, 300 mask pairs/ops",
+        "bars 768 authored masks, 38 SVG and object size cases, 326 attribute descriptors, 65536 unpackings",
+        "tables 1440 metric cells, 45 scale sources, 11 text styles, 1024 keyword masks, 1176 symbol lookups, 36 materials, 44 colors, 12 button styles, 19 controls, 3 roles, 4 packed vocabularies"
       ],
       "refused": {
+        "alert_text": 1,
+        "along": 1,
+        "axes": 1,
+        "bars": 1,
+        "boxes": 1,
+        "buttons": 2,
+        "clear": 1,
+        "codec": 1,
+        "colors": 1,
         "confirmation": 2,
         "control": 1,
-        "detents": 1,
-        "font_features": 2,
+        "descriptor": 1,
+        "detents": 2,
+        "duplicate_id": 1,
+        "enums": 1,
+        "facts": 1,
+        "font_features": 3,
         "font_variations": 1,
         "gradient": 1,
+        "hash": 1,
+        "hosts": 1,
+        "invalid_tree": 1,
+        "keywords": 2,
+        "labels": 1,
+        "markup": 1,
         "metrics": 2,
+        "named": 1,
+        "names": 1,
         "node": 1,
-        "paint_order": 1,
+        "node_edge": 1,
+        "node_fields": 1,
+        "number": 1,
+        "offer": 1,
+        "paint": 1,
+        "paint_order": 2,
+        "role_of": 1,
+        "roles": 1,
         "rotation": 1,
         "safe_area": 1,
-        "symbols": 2
+        "scale": 1,
+        "schema": 1,
+        "scroll_edge": 2,
+        "short_alert": 1,
+        "short_symbol": 1,
+        "shown": 1,
+        "style": 1,
+        "symbol_fields": 2,
+        "symbols": 4,
+        "text": 1,
+        "trees": 1,
+        "trim_edge": 2,
+        "validity": 1,
+        "weights": 1
       },
       "tests": {
-        "audit": 6,
-        "reader": 5,
-        "schema": 63
+        "audit": 9,
+        "reader": 6,
+        "schema": 246
       },
-      "vector_count": 378,
+      "vector_count": 1793,
       "vectors": {
+        "along": 32,
+        "axes": 6,
+        "bars": 21,
+        "boxes": 6,
+        "buttons": 28,
+        "clear": 5,
+        "codec": 5,
+        "colors": 44,
         "confirmation": 33,
         "control": 20,
-        "detents": 23,
-        "font_features": 58,
+        "descriptor": 43,
+        "detents": 37,
+        "enums": 120,
+        "facts": 38,
+        "font_features": 71,
         "font_variations": 21,
         "gradient": 20,
+        "hash": 5,
+        "hosts": 133,
+        "keywords": 38,
+        "labels": 20,
+        "markup": 7,
         "metrics": 31,
+        "named": 4,
+        "names": 38,
         "node": 38,
-        "paint_order": 20,
+        "node_edge": 4,
+        "node_fields": 38,
+        "number": 438,
+        "offer": 7,
+        "paint_order": 24,
+        "role_of": 6,
+        "roles": 3,
         "rotation": 23,
         "safe_area": 46,
-        "symbols": 45
+        "scale": 45,
+        "schema": 1,
+        "scroll_edge": 28,
+        "shown": 18,
+        "style": 36,
+        "symbol_fields": 50,
+        "symbols": 45,
+        "text": 44,
+        "trees": 24,
+        "trim_edge": 7,
+        "validity": 35,
+        "weights": 7
       }
     },
     "3": {
-      "commands": [],
-      "counts": {}
+      "commands": [
+        "python3 oracle/adapter/run.py"
+      ],
+      "counts": {
+        "exact-scene-images": {
+          "ignored": 1,
+          "passed": 37
+        },
+        "exact-schema": {
+          "ignored": 0,
+          "passed": 12
+        }
+      }
     }
-  }
+  },
+  "rust_sources_sha256": "6982cd66ac9c220b5c2a61b83a9f27e2b6d40d772697b0647f17ad1b7d672bf2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

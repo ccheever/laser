@@ -1,0 +1,563 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    {
+      "command": "$LASER build builders.lsrk --lean --release --emit-abi builders.lsrk.abi --static-lib builders.lsrk.a",
+      "exit": 0,
+      "log": "log0"
+    },
+    {
+      "command": "$LASER build projection.lsrk --lean --release --emit-abi projection.lsrk.abi --static-lib projection.lsrk.a",
+      "exit": 0,
+      "log": "log1"
+    },
+    {
+      "command": "$LASER build depth_fit.lsrk --lean --release --emit-abi depth_fit.lsrk.abi --static-lib depth_fit.lsrk.a",
+      "exit": 0,
+      "log": "log2"
+    },
+    {
+      "command": "cargo build --message-format=json --offline --locked --release -p exact-game-render-core",
+      "exit": 0,
+      "log": "log3"
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/a3641f597eabe686/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/19ae3866e88773f3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/e6928fad913f0840/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/1cd494e18e871a5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/c887f48275524516/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/2b60b84eead63e0e/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib $work/reference.rs -o $work/reference",
+      "exit": 0,
+      "log": "log4"
+    },
+    {
+      "command": "./reference",
+      "exit": 0,
+      "log": "log5"
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/a3641f597eabe686/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/19ae3866e88773f3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/e6928fad913f0840/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/1cd494e18e871a5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/c887f48275524516/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/2b60b84eead63e0e/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/19ae3866e88773f3/out/libexact_gpu_device-19ae3866e88773f3.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib $work/private.rs -o $work/private",
+      "exit": 0,
+      "log": "log6"
+    },
+    {
+      "command": "./private",
+      "exit": 0,
+      "log": "log7"
+    },
+    {
+      "command": "$LASER verify rc.lsrk --lean --json",
+      "exit": 0,
+      "log": "log8"
+    },
+    {
+      "command": "$LASER test tests.lsrk",
+      "exit": 0,
+      "log": "log9"
+    },
+    {
+      "command": "$LASER build rc.lsrk --release --lean --target=wasm32 -o rc.wasm",
+      "exit": 0,
+      "log": "log10"
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0,
+      "log": "log11"
+    },
+    {
+      "command": "node $crate/oracle/schedule/wasm.js",
+      "exit": 0,
+      "log": "log12"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "color"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "depth"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "clear"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "reads"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "schedule"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "named"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "matrix"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "screen"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "target"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "color_only"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "shared_depth"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "encoded"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "tile"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "clear_only"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "effect"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "step"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "precedence"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "ordinal"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "selection"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "resolve"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "extent"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "format"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "bounds"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "zero"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "finite"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "screen_y"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "depth_scale"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "refuse"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "declared_limit"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "declared_size"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "suffix"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "zero_fill"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "camera"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "mode"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "tile_target"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "tile_count"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "tile_bounds"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "tile_matrix"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "publish"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "short"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "short_camera"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "bad_flag"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "bad_depth"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "bad_shape"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "short_row"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "capacity"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "matrix_count"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "bad_tag"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "bad_source"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "reads_count"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "fitted_clear"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "fitted_rect"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "fitted_target"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "fitted_camera"
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_3498d89c19962b05 $work/joined-abi/joined.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_3498d89c19962b05.rlib",
+      "exit": 0,
+      "log": "log67"
+    },
+    {
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_3498d89c19962b05.rlib $work/constant.rs -o $work/constant",
+      "exit": 0,
+      "log": "log68"
+    },
+    {
+      "command": "./constant",
+      "exit": 0,
+      "log": "log69"
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
+      "exit": 0,
+      "log": "adapter.log"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-render-core --test suite post_baseline:: -- --show-output --test-threads=1",
+      "exit": 0,
+      "log": "baseline.log"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-post --test suite cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga -- --exact",
+      "exit": 0,
+      "log": "steps.log"
+    }
+  ],
+  "rungs": {
+    "1": {
+      "verified_fns": 28,
+      "lean_total_sites": 81,
+      "lean_approved_sites": 81,
+      "residual_sites": 0
+    },
+    "2": {
+      "cases": {
+        "default": 27,
+        "declare": 189,
+        "fit": 78,
+        "published": 64,
+        "tile": 136,
+        "screen": 84,
+        "chain": 76
+      },
+      "arms": 3,
+      "mutations": 54
+    },
+    "3": {
+      "files": [
+        "schedule.rs",
+        "depth_fit.rs",
+        "mirror.rs"
+      ],
+      "dependent": "exact-game-2d",
+      "lit_scheduled": [
+        "frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
+        "frame_lit_scheduled_merges_depth_and_exposes_target_views",
+        "seeded_scheduled_skips_depth_merge_is_refused",
+        "view_matrix_matches_view_pass_globals_across_phases"
+      ],
+      "post_baseline_readback": 3,
+      "order_queries": [
+        "complete_and_partial_chunks_preserve_the_exact_order",
+        "prefixes_skip_repeated_records_across_chunks",
+        "seeded_full_chunk_search_is_refused"
+      ],
+      "exact_game_post_selected": 1,
+      "packages": {
+        "exact_game_render_core": {
+          "passed": 500,
+          "ignored": 8
+        },
+        "exact_game_2d": {
+          "passed": 236,
+          "ignored": 2
+        }
+      },
+      "passed": 736,
+      "ignored": 10,
+      "programs": 38,
+      "archive_sha256": "a8fcfbf4c91647cb63c5cc03e91b9ffd609e6360c4fc481e818ce341c3c3d5e2"
+    }
+  },
+  "native_tests": 9,
+  "wasm_tests": 9,
+  "joined": {
+    "sources": [
+      "types.lsrk",
+      "schedule/builders.lsrk",
+      "schedule/projection.lsrk",
+      "schedule/depth_fit.lsrk",
+      "storage/dirty.lsrk",
+      "storage/mirror.lsrk",
+      "storage/query.lsrk"
+    ],
+    "sha256": "acffd73e913b4184b22f71c4c6037303bea025d65323fe5d527ae68297890c36",
+    "native64": {
+      "verified_fns": 54,
+      "lean_approved_sites": 301,
+      "lean_total_sites": 301,
+      "residual_sites": 0
+    },
+    "wasm32": {
+      "verified_fns": 54,
+      "lean_approved_sites": 301,
+      "lean_total_sites": 301,
+      "residual_sites": 0
+    },
+    "group_checks": [
+      "storage"
+    ],
+    "schema": {
+      "native_imports": 98,
+      "fields": 484,
+      "layouts": {
+        "RcSpan": 2,
+        "RcProgress": 4,
+        "RcRefusal": 3,
+        "RcArgument": 4,
+        "RcScope": 2,
+        "RcHandle": 2,
+        "RcRenderer": 3,
+        "RcProducer": 4,
+        "RcSeat": 3,
+        "RcStamp": 4,
+        "RcLookRow": 4,
+        "RcChanges": 10,
+        "RcOrderedChange": 2,
+        "RcRecords": 3,
+        "RcRegistrar": 2,
+        "RcAdding": 2,
+        "RcPlace": 1,
+        "RcPosePair": 2,
+        "RcPoseRange": 5,
+        "RcGeometryId": 3,
+        "RcPayloadId": 5,
+        "RcBoundId": 3,
+        "RcClipId": 4,
+        "RcPipelineId": 1,
+        "RcRecord": 9,
+        "RcDraw": 9,
+        "RcOrderEntry": 4,
+        "RcOwnerChange": 4,
+        "RcGeometry": 6,
+        "RcIndexRange": 3,
+        "RcMirror": 5,
+        "RcDirtyRun": 2,
+        "RcLayerWrite": 9,
+        "RcWaiting": 4,
+        "RcRetainedDraw": 3,
+        "RcBox3": 6,
+        "RcCell": 3,
+        "RcPlacement": 4,
+        "RcRole": 1,
+        "RcBlend": 1,
+        "RcSampled": 1,
+        "RcSample": 3,
+        "RcStepPipeline": 3,
+        "RcStepPipelines": 2,
+        "RcPipeline": 17,
+        "RcRegistered": 4,
+        "RcBatch": 11,
+        "RcCheckedBatch": 12,
+        "RcPass": 7,
+        "RcPlan": 3,
+        "RcOrder": 6,
+        "RcExtent": 2,
+        "RcTile": 4,
+        "RcPassCamera": 2,
+        "RcPassTarget": 4,
+        "RcPostDraw": 2,
+        "RcScheduledPass": 31,
+        "RcFrameAt": 6,
+        "RcDepthTarget": 4,
+        "RcDepthTile": 6,
+        "RcFitted": 5,
+        "RcFramePosePair": 1,
+        "RcFrameData": 8,
+        "RcFacts": 6,
+        "RcPixelView": 5,
+        "RcViewMath": 5,
+        "RcPixelMath": 8,
+        "RcShader": 2,
+        "RcShaderSnippet": 5,
+        "RcSnippetField": 2,
+        "RcFieldBlend": 1,
+        "RcSelection": 3,
+        "RcRow": 2,
+        "RcTableBuilder": 2,
+        "RcShaderKeys": 2,
+        "RcPreparedKeys": 5,
+        "RcWriter": 5,
+        "RcTargetKey": 3,
+        "RcTarget": 4,
+        "RcNamed": 6,
+        "RcAttachment": 4,
+        "RcMadePipeline": 2,
+        "RcImage": 5,
+        "RcGpu": 5,
+        "RcEmit": 5,
+        "RcReported": 5,
+        "RcPosed": 7,
+        "RcPlaced": 7,
+        "RcSeen": 5,
+        "RcRejected": 4,
+        "RcCapacity": 6,
+        "RcParameterReport": 6,
+        "RcEffectReport": 3,
+        "RcTotals": 4,
+        "RcLookReport": 11,
+        "RcParticlePlace": 4,
+        "RcRenderCounters": 39,
+        "RcRenderFault": 1
+      },
+      "release_lean": true,
+      "test_arms": 3
+    }
+  }
+}

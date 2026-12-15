@@ -1,0 +1,58 @@
+// Per directory frame. 1 LIST, 2 OPEN_CHILD, 3 CLEAR_CHILD, 4 RMDIR,
+// 5 UNLINK, 6 release child. 10 success, 11 forward error, 12 bad reply.
+// The host retains the current child until release, even after removal.
+@export_abi
+pub fn del_clear(edit j: Slice[u32], done,status,n: u32) -> u32:
+  facets no_gc
+  if j.len!=3 or j[0]!=done or done>6: return 12
+  var next=done+1
+  if done==1:
+    j[1]=0
+    j[2]=n
+    if n==0: next=10
+  if done==2:
+    if status==1: next=6
+    if status==2: next=5
+  if done==4 or done==5: next=6
+  if done==6:
+    j[1]+=1
+    next=2
+    if j[1]==j[2]: next=10
+  if status!=0 and (done!=2 or status>2): next=11
+  j[0]=next
+  return next
+
+// Directory creation has a single permitted race. Reopen using the
+// parent handle even if create reported that the entry exists.
+@export_abi
+pub fn del_ensure(done,status: u32) -> u32:
+  facets no_gc
+  if done==0: return 1
+  if done==1 and (status==0 or status==1): return 2
+  if done==2 and status==0: return 3
+  if done==2 and status==2: return 4
+  return 5
+
+@export_abi
+pub fn del_leaf(not_dir,invalid,looped: bool) -> bool:
+  facets no_gc
+  return not_dir or invalid or looped
+
+// Host directory entries are opaque OS bytes. Only the two navigation
+// names are excluded from enumeration. Opened leaves must be regular.
+@export_abi
+pub fn del_entry(name: Slice[u8]) -> bool:
+  facets no_gc
+  if name.len==1 and name[0]==46: return false
+  if name.len==2 and name[0]==46 and name[1]==46: return false
+  return true
+
+@export_abi
+pub fn del_regular(done,status: u32) -> u32:
+  facets no_gc
+  if done==0: return 1
+  if status==1:
+    if done==1: return 4
+    return 5
+  if status!=0: return 6
+  return done+1

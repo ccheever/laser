@@ -1,0 +1,90 @@
+fn gs_run_hash(words, own: Slice[u64], split, primary: bool) -> u64:
+	var at: u32=0
+	var hash: u64=0
+	let end=words.len*64
+	while at<end:
+		let run=gs_dense_next(words:, start: at)
+		if run.count==0: break
+		at=run.first
+		let last=at+run.count
+		while at<last:
+			var n=last-at
+			var source: u64=0
+			if primary: source=1
+			if split:
+				let piece=gs_dense_piece(own:, start: at, count: n)
+				n=piece.count
+				source=as_u64(piece.first)
+			if n==0: return 18446744073709551615
+			let code=(as_u64(at)<<11)|(as_u64(n)<<1)|source
+			hash=(hash*%1048583)+%code
+			at+=n
+	return hash
+
+fn gs_replay_query(data: Slice[u8]) -> bool:
+	let count=data.len/304
+	for i in 0..<count:
+		let at=i*304
+		let size=data.read_u32_le(at)/64
+		let excluded=data.read_u32_le(at+8)<<1
+		let fault=data.read_u32_le(at+16)
+		var own: FixedArray[u64, 8]=fixed_new()
+		var fallback: FixedArray[u64, 8]=fixed_new()
+		var has=false
+		for w in 0..<size:
+			own[w]=data.read_u64_le(at+48+w*8)
+			fallback[w]=data.read_u64_le(at+112+w*8)
+			if own.at(w)!=0: has=true
+		var words: FixedArray[u64, 8]=fixed_new()
+		var split=false
+		var charged: u64=0
+		var rows: u64=0
+		var supplied: u32=5
+		if has:
+			charged=as_u64(size)*2
+			split=not gs_query_covers(own: own.as_slice().take(size), fallback: fallback.as_slice().take(size))
+			if split: supplied=7
+		for w in 0..<size:
+			var pairs: FixedArray[u64, 4]=fixed_new()
+			pairs[0]=own.at(w)
+			pairs[1]=fallback.at(w)
+			if not has: pairs[0]=fallback.at(w)
+			pairs[2]=data.read_u64_le(at+176+w*8)
+			var work: FixedArray[u64, 2]=fixed_new()
+			words[w]=gs_query_matching(pairs: pairs.as_slice(), supplied:, excluded:, drop_high: fault==1, inspect: fault==2, edit work: work.as_mut_slice())
+			charged+=work.at(0)
+			rows+=work.at(1)
+			if words.at(w)!=data.read_u64_le(at+240+w*8): return false
+		if charged!=data.read_u64_le(at+24) or rows!=data.read_u64_le(at+32): return false
+		let hash=gs_run_hash(words: words.as_slice().take(size), own: own.as_slice().take(size), split:, primary: has)
+		if hash!=data.read_u64_le(at+40): return false
+	return true
+
+fn gs_replay_dense(data: Slice[u8]) -> bool:
+	let count=data.len/208
+	for i in 0..<count:
+		let at=i*208
+		let size=data.read_u32_le(at)/64
+		var words: FixedArray[u64, 8]=fixed_new()
+		for w in 0..<size:
+			var pairs: FixedArray[u64, 6]=fixed_new()
+			for j in 0..<3:
+				pairs[j*2]=data.read_u64_le(at+16+w*24+j*8)
+			var work: FixedArray[u64, 2]=fixed_new()
+			words[w]=gs_query_matching(pairs: pairs.as_slice(), supplied: 21, excluded: 0, drop_high: false, inspect: false, edit work: work.as_mut_slice())
+		let hash=gs_run_hash(words: words.as_slice().take(size), own: words.as_slice(), split: false, primary: true)
+		if hash!=data.read_u64_le(at+8): return false
+	return true
+
+fn gs_replay_permute(data: Slice[u8]) -> bool:
+	let count=data.len/32
+	for i in 0..<count:
+		let at=i*32
+		let shift=data.read_u32_le(at)
+		let seed=data.read_u64_le(at+8)
+		let a=data.read_u32_le(at+16)
+		let b=data.read_u32_le(at+24)
+		if gs_query_compare(seed:, shift:, a:, b:)!=0: return false
+		if gs_query_compare(seed:, shift:, a: b, b: a)!=2: return false
+		if gs_query_compare(seed:, shift:, a:, b: a)!=1: return false
+	return true

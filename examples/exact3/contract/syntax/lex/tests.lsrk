@@ -99,3 +99,11 @@ pub fn test_cs_no_publication() -> bool:
   if eof.status!=CS_TOKEN_FULL or eof.count!=0 or eof.tokens_left!=2: return false
   let ok=cs_attempt(src: b"first", t: 33, e: 0, b: 5, d: 1)
   return ok.status==0 and ok.count==3 and ok.tokens_left==0 and ok.bytes==5 and ok.text_left==0
+
+pub fn test_cs_event_credit() -> bool:
+  var dst: FixedArray[u8, 13]=fixed_new()
+  let invalid=cs_typed_event(event: b"a\xff", control: b"", edit dst: dst.as_mut_slice())
+  let short=cs_typed_event(event: b"navigate", control: b"iframe", edit dst: dst.as_mut_slice().take_mut(12))
+  if invalid!=CS_NONE or short!=CS_NONE or dst[0]!=0: return false
+  let ok=cs_typed_event(event: b"navigate", control: b"iframe", edit dst: dst.as_mut_slice())
+  return ok==13 and dst[0]==102 and dst[12]==101

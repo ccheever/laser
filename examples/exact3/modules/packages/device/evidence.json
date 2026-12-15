@@ -1,0 +1,72 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "rung1": {
+    "commands": [
+      "rustc --version",
+      "$LASER build corepkg.lsrk --lean --release --emit-abi $WORK --static-lib libcorepkg.a",
+      "$LASER verify corepkg.lsrk --lean --json",
+      "$LASER build corepkg.lsrk --lean --release --target=wasm32 -o pkg.wasm"
+    ],
+    "source_sha256": "47dd191c66d73036b04911f9f6ddb511c06fa39e512c42ca4e29ccc3f4acec76",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "approved": 368,
+    "residual": 189
+  },
+  "rung2": {
+    "commands": [
+      "cargo run --offline --locked -p exact-pkg-device -q --example vectors",
+      "$LASER test replay.lsrk --json",
+      "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o test.wasm",
+      "node wasm.js",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json"
+    ],
+    "vectors_sha256": "65f4b92c2508a3924c1a072cec76671ca4b719989da11e27685a3c0ec6532a04",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 48,
+    "refused": {
+      "@exact/device": 1,
+      ">=dev_bound_ms": 1,
+      "level/100.0": 1,
+      "arm64": 1,
+      ": b\"cellular\"": 1,
+      "if event==2:": 1,
+      "incoming>now": 1,
+      "q[2+i+head*2]": 1,
+      "if old!=0: return old": 1,
+      "event>=16: return false": 1
+    },
+    "wasm_passed": 48
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked -p exact-pkg-device",
+      "cargo test --offline --locked -p exact-module-registry"
+    ],
+    "package": {
+      "name": "exact-pkg-device",
+      "passed": 11,
+      "ignored": 0
+    },
+    "dependent": {
+      "name": "exact-module-registry",
+      "passed": 41,
+      "ignored": 23
+    }
+  }
+}

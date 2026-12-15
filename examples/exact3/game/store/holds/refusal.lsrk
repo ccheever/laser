@@ -1,0 +1,88 @@
+// The five Door discriminants follow the Rust interface. A read through
+// another column and a write blocked by that read have distinct advice.
+@export_abi
+pub fn gs_through(door: u32, reading: bool) -> u32:
+	if door==3: return 485
+	if door==4: return 525
+	if door==0:
+		if reading: return 487
+		return 488
+	if door==1: return 489
+	if door==2: return 527
+	return GS_NONE
+
+// Templates contain four one-byte holes for the two column names and
+// the two decimal fields of the entity. Bytes in a name are never parsed.
+fn gs_say(edit dst: Slice[u8], template, read, held: Slice[u8], index, generation: u32) -> u32:
+	var used: u32=0
+	for i in 0..<template.len:
+		let b=template[i]
+		if used>=dst.len: return GS_NONE
+		if b==1:
+			used=gd_copy(edit dst:, at: used, src: read)
+		else if b==2:
+			used=gd_copy(edit dst:, at: used, src: held)
+		else if b==3 or b==4:
+			var value=index
+			if b==4: value=generation
+			var digits: FixedArray[u8, 10]=fixed_new()
+			let size=gd_decimal(edit dst: digits.as_mut_slice(), n: as_u64(value))
+			used=gd_copy(edit dst:, at: used, src: digits.as_slice().take(size))
+		else:
+			dst[used]=b
+			used+=1
+	return used
+
+// Locations are UTF-8 strings supplied by the host. No prior location
+// denotes a plan refusal. Flags are query, whole and mutable, low bit first.
+@export_abi
+pub fn gs_through_text(edit dst: Slice[u8], door: u32, reading: bool, read, held: Slice[u8], index, generation: u32, at, prior: Slice[u8], flags: u32) -> u32:
+	if not gd_utf8(read) or not gd_utf8(held) or not gd_utf8(at) or not gd_utf8(prior): return GS_NONE
+	let code=gs_through(door:, reading:)
+	var n: u32=GS_NONE
+	if code==485: n=gs_say(edit dst:, template: b"a query that reads `\x01` and writes `\x02` is refused: a read of `\x01` holds `\x02` too, the column it falls back to; read `\x01` in a query of its own first and keep the values, then write `\x02` in a second query that does not read `\x01`", read:, held:, index:, generation:)
+	if code==525: n=gs_say(edit dst:, template: b"a query that writes `\x02` with `.without::<\x01>()` is refused: every row of `\x02` is a row of `\x01`, which falls back to it, so the filter leaves the query no row to write; it writes nothing, so remove the query", read:, held:, index:, generation:)
+	if code==487: n=gs_say(edit dst:, template: b"`\x01` of entity \x03v\x04 cannot be read while `\x02` is written: a read of `\x01` holds `\x02` too, the column it falls back to; read `\x01` before that write begins and keep the value, or read it after the write ends", read:, held:, index:, generation:)
+	if code==488: n=gs_say(edit dst:, template: b"`\x02` of entity \x03v\x04 cannot be written while `\x01` is read: `\x01` falls back to `\x02`, so its read holds `\x02` too; copy what the read gives out of it and write after the read ends", read:, held:, index:, generation:)
+	if code==489: n=gs_say(edit dst:, template: b"a query is refused where it meets another hold of `\x02`: a read of `\x01` holds `\x02` too, the column it falls back to, and one of the two writes `\x02`; end the first before the second begins, or read `\x01` first, keep the values, and write `\x02` after", read:, held:, index:, generation:)
+	if code==527: n=gs_say(edit dst:, template: b"`\x01` cannot be read whole while `\x02` is written: a read of `\x01` holds `\x02` too, the column it falls back to; end the write of `\x02` first, or read `\x01` before it begins", read:, held:, index:, generation:)
+	if n==GS_NONE: return GS_NONE
+	n=gd_copy(edit dst:, at: n, src: b" (the ")
+	if prior.len==0:
+		n=gd_copy(edit dst:, at: n, src: b"query at ")
+	else:
+		if (flags&1)==0:
+			n=gd_copy(edit dst:, at: n, src: b"borrow")
+		else if (flags&2)==0:
+			n=gd_copy(edit dst:, at: n, src: b"query")
+		else if (flags&4)!=0:
+			n=gd_copy(edit dst:, at: n, src: b"query that writes every row")
+		else:
+			n=gd_copy(edit dst:, at: n, src: b"read of every row")
+		n=gd_copy(edit dst:, at: n, src: b" at ")
+		n=gd_copy(edit dst:, at: n, src: prior)
+		n=gd_copy(edit dst:, at: n, src: b" holds `")
+		n=gd_copy(edit dst:, at: n, src: held)
+		n=gd_copy(edit dst:, at: n, src: b"`, and this is at ")
+	n=gd_copy(edit dst:, at: n, src: at)
+	return gd_copy(edit dst:, at: n, src: b")")
+
+// The delivery receipt holds the same six arguments for every code.
+// A short buffer refuses publication. The host decides how to raise it.
+@export_abi
+pub fn gs_through_bytes(edit dst: Slice[u8], door: u32, reading: bool, read_id: u64, read: Slice[u8], held_id: u64, held: Slice[u8], index, generation: u32) -> u32:
+	let code=gs_through(door:, reading:)
+	if code==GS_NONE or not gd_utf8(read) or not gd_utf8(held): return GS_NONE
+	var n: u32=GS_NONE
+	if code==485: n=gd_refusal(edit dst:, pos: 0, code: b"E0485", nested: false)
+	if code==525: n=gd_refusal(edit dst:, pos: 0, code: b"E0525", nested: false)
+	if code==487: n=gd_refusal(edit dst:, pos: 0, code: b"E0487", nested: false)
+	if code==488: n=gd_refusal(edit dst:, pos: 0, code: b"E0488", nested: false)
+	if code==489: n=gd_refusal(edit dst:, pos: 0, code: b"E0489", nested: false)
+	if code==527: n=gd_refusal(edit dst:, pos: 0, code: b"E0527", nested: false)
+	n=gd_argument(edit dst:, pos: n, tag: 1, bits: read_id, data: b"")
+	n=gd_argument(edit dst:, pos: n, tag: 3, bits: 0, data: read)
+	n=gd_argument(edit dst:, pos: n, tag: 1, bits: held_id, data: b"")
+	n=gd_argument(edit dst:, pos: n, tag: 3, bits: 0, data: held)
+	n=gd_argument(edit dst:, pos: n, tag: 1, bits: as_u64(index), data: b"")
+	return gd_argument(edit dst:, pos: n, tag: 1, bits: as_u64(generation), data: b"")

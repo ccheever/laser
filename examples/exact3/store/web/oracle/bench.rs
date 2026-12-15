@@ -15,7 +15,7 @@ fn sample(mut f: impl FnMut() -> u32, want: u32) -> u128 {
 fn main() {
     let data = random(1 << 20);
     let rust = || web::crc32(&[black_box(&data)]);
-    let laser = || sw_crc32(0, black_box(&data)).unwrap();
+    let laser = || sw_crc_eight(0, black_box(&data)).unwrap();
     let want = rust();
     sample(rust, want);
     sample(laser, want);

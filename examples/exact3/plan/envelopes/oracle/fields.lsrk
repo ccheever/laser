@@ -1,0 +1,52 @@
+fn plan_env_compare(op: u8, data: Slice[u8], pos, tag, x, y: u32) -> bool:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	var dst: Arena[u8]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var ok=false
+	if op==0:
+		let item=plan_env_read_account(edit r:, data:)
+		if not plan_sticky_failed(r): ok=plan_env_write_account(edit dst:, item:)
+	if op==1:
+		let item=plan_env_read_paging(edit r:, data:)
+		if not plan_sticky_failed(r): ok=plan_env_write_paging(edit dst:, data:, item:)
+	if op==2:
+		let bits=plan_env_read_order(edit r:, data:)
+		if not plan_sticky_failed(r): ok=plan_env_write_projected(edit dst:, field: as_u32(bits), descending: (bits>>32)!=0)
+	if op==3:
+		let site=plan_env_read_site(edit r:, data:)
+		if not plan_sticky_failed(r): ok=plan_env_write_site(edit dst:, site:)
+	if op==4 or op==5:
+		let item=plan_env_read_served(edit r:, data:, edit texts:, extended: op==5)
+		if not plan_sticky_failed(r): ok=plan_env_write_served(edit dst:, data:, texts:, item:, extended: op==5)
+	if op==6:
+		let name=PlanText(offset: 0, len: 0, lent: true)
+		let item=plan_env_read_declaration(edit r:, data:, name:, served: PLAN_NONE, edit sites:, edit texts:)
+		if not plan_sticky_failed(r): ok=plan_env_write_declaration(edit dst:, data:, sites:, texts:, item:)
+	let error=r.error
+	if error.tag!=tag or error.x!=as_u64(x) or error.y!=as_u64(y) or r.pos!=pos: return false
+	if tag!=0: return not ok and dst.len==0 and sites.len==0 and texts.len==0
+	if not ok or dst.len!=pos: return false
+	for i in 0..<pos:
+		if dst.at(i)!=data[i]: return false
+	return true
+
+fn plan_env_trace(blob: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var count: u32=0
+	while i<blob.len:
+		let op=blob[i]
+		let n=blob.read_u32_le(i+1)
+		let tail=blob.tail(i+5)
+		let data=tail.take(n)
+		i+=n+5
+		let pos=blob.read_u32_le(i)
+		let tag=as_u32(blob[i+4])
+		let x=blob.read_u32_le(i+5)
+		let y=blob.read_u32_le(i+9)
+		if not plan_env_compare(op:, data:, pos:, tag:, x:, y:): return false
+		i+=13
+		count+=1
+	return count==426 and i==blob.len

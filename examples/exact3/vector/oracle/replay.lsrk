@@ -16,3 +16,156 @@ fn vector_replay_seed(s,want: Slice[u8]) -> bool:
 	let n=vector_rewrite(s: s.tail(1),seed: as_u32(s[0]),edit dst: dst.as_mut_slice())
 	if n!=as_i64(want.len): return false
 	return base_compare(a: dst.as_slice().take(want.len),b: want)==0
+
+fn vector_unpack(s: Slice[u8],edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=s.len/4
+	for i in 0..<n:
+		words[i]=s.read_u32_le(i*4)
+	return n
+
+fn vector_replay_geometry(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,512]=fixed_new()
+	var dst: FixedArray[u32,512]=fixed_new()
+	let n=vector_unpack(s:,edit words: words.as_mut_slice())
+	let g=words.as_slice().take(n)
+	if f32_to_bits(vector_estimate_path_length(g))!=want.read_u32_le(0): return false
+	let count=vector_geometry_segments(g:,edit dst: dst.as_mut_slice())
+	if count*4+4!=want.len: return false
+	for i in 0..<count:
+		if dst[i]!=want.read_u32_le(4+i*4): return false
+	return true
+
+fn vector_replay_encode(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,512]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=vector_unpack(s:,edit words: words.as_mut_slice())
+	let result=vector_try_encode(r: words.as_slice().take(n),edit dst: dst.as_mut_slice())
+	if result!=(as_u64(want.len)<<32): return false
+	return base_compare(a: dst.as_slice().take(want.len),b: want)==0
+
+fn vector_replay_bake(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,4600]=fixed_new()
+	var tmp: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,10000]=fixed_new()
+	let n=vector_unpack(s:,edit words: words.as_mut_slice())
+	let r=vector_bake(records: words.as_slice().take(n),refusals: b"",edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if r!=(as_u64(want.len)<<32): return false
+	return base_compare(a: dst.as_slice().take(want.len),b: want)==0
+
+fn vector_replay_refusal(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,1]=fixed_new()
+	var tmp: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u8,8192]=fixed_new()
+	let r=vector_bake(records: words.as_slice(),refusals: s,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if as_u32(r)!=32 or (r>>32)!=as_u64(want.len): return false
+	return base_compare(a: dst.as_slice().take(want.len),b: want)==0
+
+fn vector_replay_overflow(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,512]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=vector_unpack(s:,edit words: words.as_mut_slice())
+	let result=vector_try_encode(r: words.as_slice().take(n),edit dst: dst.as_mut_slice())
+	let size=vector_encode_error(result:,edit dst: dst.as_mut_slice())
+	return size==want.len and base_compare(a: dst.as_slice().take(size),b: want)==0
+
+fn vector_replay_lower(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,255]=fixed_new()
+	if vector_aspect(s)!=as_u32(want[0]): return false
+	let box=vector_lengths(s:,dash: false,edit dst: dst.as_mut_slice())
+	var p=2
+	if want[1]==0:
+		if box!=255: return false
+	else:
+		if box!=4: return false
+		for j in 0..<4:
+			if dst[j]!=want.read_u32_le(p): return false
+			p+=4
+	if vector_length(s)!=want.read_u32_le(p): return false
+	p+=4
+	let count=vector_lengths(s:,dash: true,edit dst: dst.as_mut_slice())
+	if count!=as_u32(want[p]): return false
+	p+=1
+	if count==255: return true
+	for i in 0..<count:
+		if dst[i]!=want.read_u32_le(p): return false
+		p+=4
+	return p==want.len
+
+fn vector_replay_numeric(s,want: Slice[u8]) -> bool:
+	let v=as_u64(s.read_u32_le(0))|(as_u64(s.read_u32_le(4))<<32)
+	return vector_numeric_length(f64_from_bits(v))==want.read_u32_le(0)
+
+fn vector_replay_template(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,512]=fixed_new()
+	var cmds: FixedArray[u32,512]=fixed_new()
+	var dest: FixedArray[u32,512]=fixed_new()
+	var err: FixedArray[u8,96]=fixed_new()
+	let n=as_u32(s[1])
+	let r=vector_template(bounds: s.tail(2).take(n),paths: s.tail(2+n),even_odd: s[0]==1,edit rows: rows.as_mut_slice(),edit commands: cmds.as_mut_slice(),edit dest: dest.as_mut_slice())
+	if want[0]!=0:
+		let size=vector_template_error(status: as_u32(r),edit dst: err.as_mut_slice())
+		return size!=0 and base_compare(a: err.as_slice().take(size),b: want.tail(1))==0
+	let size=as_u32(r>>32)
+	if as_u32(r)!=0 or size*4+1!=want.len: return false
+	for i in 0..<size:
+		if dest[i]!=want.read_u32_le(1+4*i): return false
+	return true
+
+fn vector_replay_shape(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32,6]=fixed_new()
+	var points: FixedArray[u32,128]=fixed_new()
+	var rows: FixedArray[u32,512]=fixed_new()
+	var dest: FixedArray[u32,512]=fixed_new()
+	let _=vector_unpack(s: s.tail(1).take(24),edit words: a.as_mut_slice())
+	let n=vector_lower_shape(kind: as_u32(s[0]),a: a.as_slice(),s: s.tail(25),edit points: points.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dest: dest.as_mut_slice())
+	if n!=want.len/4: return false
+	for i in 0..<n:
+		if dest[i]!=want.read_u32_le(i*4): return false
+	return true
+
+fn vector_replay_transform(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,256]=fixed_new()
+	var dest: FixedArray[u32,6]=fixed_new()
+	let n=vector_transform(s:,edit rows: rows.as_mut_slice(),edit dest: dest.as_mut_slice())
+	if n!=as_u32(want[0]): return false
+	if n==2:
+		for i in 0..<6:
+			if dest[i]!=want.read_u32_le(1+i*4): return false
+	return true
+
+fn vector_replay_arc(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,128]=fixed_new()
+	var commands: FixedArray[u32,128]=fixed_new()
+	var dest: FixedArray[u32,128]=fixed_new()
+	let r=vector_path_data(s:,edit rows: rows.as_mut_slice(),edit commands: commands.as_mut_slice(),edit dest: dest.as_mut_slice())
+	if r!=(as_u64(want.len/4)<<32): return false
+	let words=want.len/4
+	for i in 0..<words:
+		if dest[i]!=want.read_u32_le(i*4): return false
+	return true
+
+@export_abi
+fn test_vector_shape_capacity() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,21]=fixed_new()
+	var points: FixedArray[u32,4]=fixed_new()
+	var dest: FixedArray[u32,9]=fixed_new()
+	var a: FixedArray[u32,6]=fixed_new()
+	let s=b"0 0 1 1"
+	if vector_lower_shape(kind: 6,a: a.as_slice(),s:,edit points: points.as_mut_slice().take_mut(3),edit rows: rows.as_mut_slice(),edit dest: dest.as_mut_slice())!=SVG_FULL: return false
+	if vector_lower_shape(kind: 6,a: a.as_slice(),s:,edit points: points.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(20),edit dest: dest.as_mut_slice())!=SVG_FULL: return false
+	if vector_lower_shape(kind: 6,a: a.as_slice(),s:,edit points: points.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dest: dest.as_mut_slice().take_mut(8))!=SVG_FULL: return false
+	if vector_lower_shape(kind: 6,a: a.as_slice(),s:,edit points: points.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dest: dest.as_mut_slice())!=9: return false
+	if vector_transform(s: b"translate(1)",edit rows: rows.as_mut_slice().take_mut(6),edit dest: dest.as_mut_slice())!=SVG_FULL: return false
+	return vector_transform(s: b"translate(1)",edit rows: rows.as_mut_slice(),edit dest: dest.as_mut_slice().take_mut(5))==SVG_FULL

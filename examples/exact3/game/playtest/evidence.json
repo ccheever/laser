@@ -1,0 +1,95 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "binary_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    {
+      "cmd": "$LASER verify $WORK/pt.lsrk --lean --target=native64 --json",
+      "cwd": "$PORT",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER verify $WORK/pt.lsrk --lean --target=wasm32 --json",
+      "cwd": "$PORT",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER build $WORK/pt.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/libpt.a",
+      "cwd": "$PORT",
+      "status": 0
+    },
+    {
+      "cmd": "cargo build --offline --locked --release -p exact-game-playtest -p exact-game-core -p exact-game-data -p exact-game-id-pass -p exact-game-replay",
+      "cwd": "$RUST_TREE/game",
+      "status": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release/deps -L dependency=$TARGET/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$TARGET/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$TARGET/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$TARGET/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$TARGET/release/build/exact-game-id-pass/f9330bb9194deb71/out -L dependency=$TARGET/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$TARGET/release/build/exact-game-playtest/c0d2ae1b2da5a6bf/out -L dependency=$TARGET/release/build/exact-game-render-core/e64612e4c8c42e20/out -L dependency=$TARGET/release/build/exact-game-replay/f6f0d04f46240e43/out -L dependency=$TARGET/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$TARGET/release/build/exact-gpu-device/988fcc234201af4d/out -L dependency=$TARGET/release/build/exact-gpu-manifest/bfa338d28bd47496/out -L dependency=$TARGET/release/build/libm/0078e2abedd38b67/out -L dependency=$TARGET/release/build/libm/be5a1f05895fdc6c/out -L dependency=$TARGET/release/build/libm/fe49fdf7c51404c2/out -L dependency=$TARGET/release/build/proc-macro2/4cd1256065c7b4b9/out -L dependency=$TARGET/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$TARGET/release/build/proc-macro2/cb25086ab9e495a3/out -L dependency=$TARGET/release/build/quote/00ba0ff52fcc8329/out -L dependency=$TARGET/release/build/quote/4146f756fc7637a3/out -L dependency=$TARGET/release/build/quote/589b08f875f96250/out -L dependency=$TARGET/release/build/syn/ce92d23f57dcfec4/out -L dependency=$TARGET/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_playtest=$TARGET/release/libexact_game_playtest.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --extern exact_game_id_pass=$TARGET/release/libexact_game_id_pass.rlib --extern exact_game_replay=$TARGET/release/libexact_game_replay.rlib --cfg stock $PORT/oracle/stock.rs -o $WORK/stock",
+      "cwd": "$RUST_TREE/game",
+      "status": 0
+    },
+    {
+      "cmd": "$WORK/stock",
+      "cwd": "$PORT",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER test $WORK/suite.lsrk",
+      "cwd": "$PORT",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER build $WORK/suite.lsrk --lean --target=wasm32 --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/suite.wasm",
+      "cwd": "$PORT",
+      "status": 1,
+      "output": "error: wasm32 Lean certify gate failed (1594/3014 sites Lean-certified)\n"
+    }
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 1249,
+        "residual": 923
+      },
+      "wasm32": {
+        "approved": 1249,
+        "residual": 923
+      }
+    }
+  },
+  "passed": false,
+  "vectors": {
+    "search": 12,
+    "frames": 13,
+    "pixel": 1,
+    "read": 14,
+    "unhex": 10,
+    "args": 18,
+    "predicate": 22,
+    "quote": 3,
+    "parse": 61,
+    "message": 18,
+    "envelope": 36,
+    "filter": 18,
+    "actions": 32,
+    "delta": 16,
+    "owners": 42,
+    "flick": 96,
+    "gesture": 80,
+    "lease": 3,
+    "clock": 60,
+    "ring": 6,
+    "directory": 4,
+    "schedule": 40,
+    "dispatch": 48,
+    "mask": 11,
+    "stream": 5,
+    "held": 10,
+    "capsule": 12,
+    "render": 10,
+    "fixed": 13,
+    "codec": 80
+  },
+  "vectors_sha256": "8c79c192a71deb70080da2969f2873fd8c8e0a61a291b90b2c8cc5dd404684ab"
+}

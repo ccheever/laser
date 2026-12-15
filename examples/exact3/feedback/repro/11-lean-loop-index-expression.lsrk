@@ -1,0 +1,14 @@
+// laser build 11-lean-loop-index-expression.lsrk --release --lean --emit-abi $OUT -> Lean certify gate failed: function 0 and its caller failed Lean cutpoint check. laser test passes 1/1. With `let last=pending.len-1` bound before `pending.at(last)` the build succeeds.
+@export_abi
+pub fn li_drain(n: u32) -> u32:
+	facets no_gc, fuel
+	var pending: Arena[u32]=arena_new(0)
+	if not pending.push(n): return 0
+	var total: u32=0
+	while pending.len>0:
+		let item=pending.at(pending.len-1)
+		let _=pending.pop()
+		total=total+%item
+	return total
+pub fn test_li_drain() -> bool:
+	return li_drain(7)==7

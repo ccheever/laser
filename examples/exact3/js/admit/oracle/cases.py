@@ -5,9 +5,9 @@ import random
 import re
 from pathlib import Path
 
-root = Path(os.environ['LANE_ROOT'])
-tmp = root / 'scratch'
-matrix = (root / 'rust/js/admit/tests/matrix.rs').read_text()
+root = Path(os.environ['RUST_TREE'])
+tmp = Path(os.environ['TMPDIR'])
+matrix = (root / 'js/admit/tests/matrix.rs').read_text()
 literal = r'"(?:[^"\\]|\\.)*"'
 
 def decode(s):
@@ -39,7 +39,7 @@ for depth in [30,31,32,33,64,128]:
 for op in '= += -= *= /= %= &= |= ^= **= <<= >>= &&= ||= ??= >>>= ++ -- == =>'.split():
     edge.append('function f(){ window '+op+' 1; }')
 assert (len(fixtures),len(lhs),len(bad),len(app)) == (106,9,81,11)
-analysis = (root/'rust/js/admit/src/analysis.rs').read_text()
+analysis = (root/'js/admit/src/analysis.rs').read_text()
 foreign, non_det, math, builtin = [
     re.findall(r'"([^"]+)"', body.split('\n}')[0])
     for body in analysis.split('pub(crate) fn ')[1:5]]
@@ -68,9 +68,18 @@ parts = ['window','Math','Date','typeof','of','await','async','class','construct
          'for','let','return','function','=>','crypto','now','globalThis','x','getRandomValues','with',
          '0','/a/','0x1','π','\r','\n','//','/* */','?.','++','--','"eval"',"'node:x'",'`a${x}`',
          '(',')','[',']','{','}',':',',',';','+','-','/','.','=', '?',"'x'",'import','meta','from']
-assert len(edge) == 336
-cases=fixtures+edge+[' '.join(rng.choices(parts,k=rng.randrange(1,40))) for _ in range(1500)]
-(tmp/'cases').write_bytes(b'\xff'.join(s.encode() for s in cases))
+audit = [r'"\u{0000041}" in globalThis', r'"\u{000041}" in globalThis',
+         r'"\u{41', r'\u{41', r'\u{0000077}indow', r'\u{000077}indow',
+         'a\u200c', 'a\u200d', 'a\u200e', r'a\u200D', r'a\u200C', r'a\u200E',
+         'typeof\x0bwindow', 'typeof\x0cwindow', 'for (;x of [k];) {}',
+         'for (x of [k]) {}', 'for (let i=0;x of [k];) {}',
+         'const x=class {}[k]', 'const x=(class { constructor() {} })',
+         r'"\u{10ffff}" in globalThis', r'"\u{110000}" in globalThis']
+seeded=[' '.join(rng.choices(parts,k=rng.randrange(1,40))) for _ in range(1500)]
+(tmp/'fixture-count').write_text(str(len(fixtures)))
+for filename, group in [('cases',fixtures+edge+seeded+audit), ('boundaries',edge),
+                        ('random',seeded[:64]), ('audit',audit)]:
+    (tmp/filename).write_bytes(b'\xff'.join(s.encode() for s in group))
 
 def quote(s):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in s.encode())+'"'

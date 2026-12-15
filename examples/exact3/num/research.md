@@ -65,8 +65,8 @@ cases to the replay. Template examples include a second append after
 borrowing, Unicode and brace escapes. The extra 30,000 native writes
 cover fresh and appended output with short, exact and spare capacity.
 All 65,536 two-byte strings went through both string and template
-validation. Two helpers in utf8.lsrk validate slices and existing
-prefixes locally. No missing workspace or external dependencies.
+validation. The initial local UTF-8 decoder has since been replaced
+by base snapshot 002. No missing workspace or external dependencies.
 
 ## Measurement plan
 
@@ -76,9 +76,9 @@ order in four paired samples and compare checksums. Count allocations
 and incremental peak live heap in a separate instrumented pass over one
 list. This one run checks the workload and makes no parity claim.
 
-## Evidence under the revised rules
+## Evidence before independent audit
 
-[observed] The pin's Rust harness now runs before K is built. It records
+[observed] The first full run harvested the pin before building K. It records
 1,837,619 ordered binary vectors (95,621,568 bytes) and 84 generated
 literal vectors. The latter include the two inline js.rs tests, the
 actual template macro arguments and prefixes, CSS percentages,
@@ -113,15 +113,14 @@ The first exact-color link attempt reported
 `error[E0463]: can't find crate for num_k which exact_num depends on`.
 Adding the generated rlib directory to the dependency search path
 resolved it. 17 unmodified crate tests and 22 exact-color tests passed.
-Coverage excludes handwritten adapters and harness code. The adapter
-marshals custom Rust pieces as pre-rendered strings. Caller-specific
-effects that require dynamic callbacks into a partially written output
-have no coverage. The K library accepts byte ranges for those values.
+Coverage excludes handwritten adapters and harness code. This first adapter
+eagerly rendered custom pieces and missed effects on the destination.
+The audit follow-up below supersedes that adapter and its coverage.
 
-[observed] The joined module has 1,008 lines. Shared records live in
+[observed] The first joined module had 1,008 lines. Shared records live in
 records.lsrk. The local UTF-8 helpers replace Rust's guaranteed string
-validity at the ABI. The merged base directory at ede7efbc has no
-numbered snapshot. Revisit validation when a snapshot is published.
+validity at the ABI. The merged base directory at ede7efbc had no
+numbered snapshot.
 No other Exact3 crate is needed by num. The independent review rung
 belongs to the coordinator.
 
@@ -131,7 +130,7 @@ This automatic metadata request violated the offline lane restriction.
 No package was installed. The reproduction command explicitly disables
 the notifier and runs offline.
 
-## Single benchmark run
+## Single benchmark run before audit
 
 [observed] On macOS arm64, `./check.sh bench` produced these raw
 samples. Each row covers 512 repetitions of the 12 inputs in
@@ -160,7 +159,90 @@ measurement nor a process memory comparison. The shared machine,
 small fixed mix, boundary costs and different algorithms limit the
 comparison. This run only establishes a baseline. Keep shipping Rust.
 
-[observed] The final check rejected 36 source mutations. Both normal
+[observed] The pre-audit check rejected 36 source mutations. Both normal
 and forced builds matched the binary stream on native64 and Wasm32.
-The standalone Wasm library matched 20,000 Node strings. The source
-and test coverage rows all reach rung 3. See [evidence](evidence.json).
+The standalone Wasm library matched 20,000 Node strings. The initial coverage overclaimed the open trait and the
+three Rust test files.
+
+## Audit follow-up
+
+[observed] Seven external callers exercised the open Piece interface.
+The pinned package passed all seven. The old adapter reported
+`test result: FAILED. 1 passed; 6 failed`. The only successful case
+was a pure append. Clearing the destination hit a status assertion,
+and unwinding left only the old prefix. A first experiment that
+shared a Cargo target between packages with the same name gave a
+misleading all-pass. Rebuilding in a separate target reproduced the
+failures. The scripts isolate stock, integrated and mutated packages.
+
+[observed] The shared K scan yields at holes. The adapter now dispatches
+against the real String at that point. All seven cases pass, including
+a panic after an escaped brace and a prior piece. K owns the built-in
+renderers, the template grammar and validated segment progress. Rust
+still owns dynamic dispatch and user-defined effects. Four source
+rows are complete, one partial, and three test files replayed.
+The 2,175-line inventory counts each trailing empty split field.
+The eight files have 2,167 newline bytes.
+
+[observed] The joined library has 1,045 lines. Snapshot 002 text.lsrk
+is vendored intact. The join selects base_scalar and base_validate
+without the case mapping tables. Both Lean targets approve 328/514
+sites with 186 residual. The release library Wasm is 38,696 bytes.
+The first standalone script attempted native ABI emission for wasm32
+and reported `wasm32 builds produce a Wasm module, not native artifacts`.
+The separate output flags now build both with RUST_TREE unset.
+
+[observed] The first padding regression used a destination one byte
+short. That missed the changed width constant because both writes
+still traversed the UTF-8 encoder and counted actual bytes. The
+mutation driver stopped with `AssertionError: ('pad-width', ... returncode=0 ...)`.
+A one-byte destination forces a size-only decision and rejects the
+mutant. The vectors retain all three capacities. The two decimal
+window mutations need binary replay. Records 20164 and 20166 reject
+them on Wasm. See [the audit response](AUDIT-RESPONSE.md) for the
+checks and [the generated evidence](evidence.json) for counts.
+
+[observed] The relocated run rejected all 55 seeds, including the 13
+audit seeds. Both new external color tests passed on the original and
+integrated packages. With the fast window widened, the dependent read
+a component one binary64 step too low. With the last digit iteration
+removed, it serialized 0.0 for the successor of 1. The other color
+probe passed in each mutated run. The original 22 tests still count
+separately. All 108 shards passed fresh. The relocated run regenerated
+the same vectors and checked the matching receipts with NUM_RESUME=1.
+Its evidence matched the checkout's regenerated evidence byte for byte.
+
+## Second audit
+
+[observed] The two accepted refusal mutations redistributed end and
+remaining space, or reset a segment cursor to zero. Checking the sum
+or status alone had missed them. Independent checks for each field
+catch both. The CSS sign and percent probes now run directly against
+the pin under the three-arm harness. The segment origin check needs
+a multibyte scalar before the resumed cursor. The raw descriptor
+entry points have rung 2 comparisons. The adapter uses the scanner
+and built-in piece API at rung 3.
+
+[observed] The ten kmutate controls passed. The default sample tried
+292 changes at 763df512. It yielded 235 nonzero exits, 56 survivors
+and one timeout. The tool counts compiler failures among nonzero
+exits. Only explicit test failures count in the live gate. In the
+padding timeout a mutated guard caused a loop over the entire
+u32-width fill. A two-scalar sentinel catches that change immediately.
+Eight changes preserve the result for the reasons in
+[mutation-survivors.tsv](mutation-survivors.tsv).
+
+[observed] The first attempt to reconstruct the picked faults failed
+with `AssertionError: ['digits.lsrk', '134', '<', '<=', 'SURVIVED']`.
+The source also contains a shift operator. Selecting the comparison by
+its operands disambiguates it. The same approach separates the two
+upper bounds on text line 112. The mode 4 test already rejected the
+first. The maximum binary32 payload now rejects the second.
+See [the response](AUDIT-RESPONSE.md#round-2) for the full breakdown.
+
+[observed] The second-round export passed with NUM_RESUME=1 and
+regenerated byte-identical evidence. The check reused the 108
+matching shard receipts and ran the normal and forced binary
+replays again. All 37 direct tests and 149 literal vectors passed
+on the three arms. The live gate refused all 109 mutations, including
+the 49 retested after the exploratory run.

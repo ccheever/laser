@@ -1,0 +1,169 @@
+{
+  "crate": "contract-syntax",
+  "scope": "lex group. Integrated bodies replaced in grammar_table.rs, lex_raw.rs and lexer.rs. Rust retains parsing and downstream operations.",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": {
+    "system": "Linux",
+    "release": "6.8.0-149-generic",
+    "machine": "x86_64",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "node": "v24.13.1"
+  },
+  "sha256": {
+    "syntax.lsrk": "0734ccda90c51e0924882a45b96cc6dd2c26e1b41f8aebcb49b9eb4d9c5fc2fa",
+    "cases.bin": "841215787e251c2ff08fed218ccd0cd28439de12f8a01d73e52fcbfaf6c3a42d",
+    "types.bin": "72e1084c067cf874093ee9689cf1f63e63162bae46abba0548a43e43247d8374"
+  },
+  "coverage": {
+    "untouched at rung 0": {
+      "files": 78,
+      "lines": 35564
+    },
+    "replayed at rung 3": {
+      "files": 11,
+      "lines": 3979
+    },
+    "complete at rung 3": {
+      "files": 3,
+      "lines": 1269
+    },
+    "partial at rung 2": {
+      "files": 1,
+      "lines": 369
+    }
+  },
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify syntax.lsrk --lean --target=native64",
+        "laser build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a"
+      ],
+      "joined_names": 336,
+      "sites": 1101,
+      "approved": 637,
+      "residual": 464
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p contract-syntax",
+        "python3 oracle/harvest.py setup",
+        "cargo test --offline --locked -p contract-syntax",
+        "python3 oracle/harvest.py collect",
+        "./vectors",
+        "./types",
+        "./types ranges",
+        "./queries",
+        "python3 oracle/replay.py",
+        "laser test cases.lsrk",
+        "python3 oracle/corpus.py (laser test corpus_NNN.lsrk per shard)",
+        "python3 oracle/mutate.py (laser test seedN.lsrk per mutation)",
+        "./compare"
+      ],
+      "test_cases_during_capture": 167,
+      "boundary_calls": 159284,
+      "unique_inputs_with_origin": 13142,
+      "producer_names_including_anonymous": 162,
+      "largest_bytes": 535990,
+      "repository_files": 1143,
+      "boundary": 47,
+      "seeded": 3000,
+      "raw_rows": 1641450,
+      "public_tokens": 1174578,
+      "diagnostics": 4756,
+      "native_vectors": 17332,
+      "three_arm_vectors": 17332,
+      "shards": 52,
+      "corpus_checks_including_repeated_base_tests": 2595,
+      "replay_batches": 2439,
+      "focused_checks": 54,
+      "focused_vectors_also_in_corpus": 262,
+      "focused_batches": 27,
+      "focused_producer_names": 161,
+      "type_display_vectors": 110,
+      "type_batches": 11,
+      "unit_queries": 1022,
+      "ordered_tables": 8,
+      "split_queries": 102,
+      "typed_events": 20,
+      "mutations_rejected": 25
+    },
+    "3": {
+      "commands": [
+        "python3 oracle/adapter/install.py",
+        "rustc --edition 2024 --crate-name syntax_ffi --crate-type rlib abi/syntax.rs -O -L . -l static=syntax -o libsyntax_ffi.rlib",
+        "cargo test --offline --locked -p contract-syntax -p contract-validate"
+      ],
+      "contract-syntax": 167,
+      "contract-validate": 1,
+      "lexical_replay_by_file": {
+        "src/ast/extent_tests.rs": {
+          "tests": 17,
+          "lexer_inputs_seen": 17
+        },
+        "src/inline/tests.rs": {
+          "tests": 17,
+          "lexer_inputs_seen": 13,
+          "without_lexical_inputs": [
+            "a_renamed_expression_let_preserves_call_heads_and_renames_value_references",
+            "a_statement_let_is_renamed_apart_from_a_replacement_for_the_rest_of_its_block",
+            "shared_prop_reads_preserve_substitution_under_branches_and_binders",
+            "substitution_never_captures_a_replacements_free_name"
+          ]
+        },
+        "src/parser/collections_tests.rs": {
+          "tests": 6,
+          "lexer_inputs_seen": 6
+        },
+        "tests/extents.rs": {
+          "tests": 4,
+          "lexer_inputs_seen": 4
+        },
+        "tests/it/fmt.rs": {
+          "tests": 27,
+          "lexer_inputs_seen": 27
+        },
+        "tests/it/main.rs": {
+          "tests": 0,
+          "lexer_inputs_seen": 0,
+          "includes": "93 cases counted in fmt, migrate and parse"
+        },
+        "tests/it/migrate.rs": {
+          "tests": 29,
+          "lexer_inputs_seen": 29
+        },
+        "tests/it/parse.rs": {
+          "tests": 37,
+          "lexer_inputs_seen": 37
+        },
+        "tests/llp1248_slate.rs": {
+          "tests": 8,
+          "lexer_inputs_seen": 8
+        },
+        "tests/llp1254_ergonomics.rs": {
+          "tests": 4,
+          "lexer_inputs_seen": 4
+        },
+        "tests/llp1259_ergonomics.rs": {
+          "tests": 3,
+          "lexer_inputs_seen": 3
+        },
+        "tests/origin_collections.rs": {
+          "tests": 6,
+          "lexer_inputs_seen": 6
+        }
+      }
+    }
+  },
+  "wasm": {
+    "commands": [
+      "laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex",
+      "node oracle/wasm.js"
+    ],
+    "bytes": 36065,
+    "unit_queries": 4,
+    "vectors": 17332,
+    "approved": 637,
+    "residual": 464
+  }
+}

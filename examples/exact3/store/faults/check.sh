@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
-source "${LANE_ROOT:-/home/ccheever/k-port/lanes/store-reader}/lane-env.sh"
 set -euo pipefail
 cd "$(dirname "$0")"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+export S="$CARGO_TARGET_DIR/store-faults"
+mkdir -p "$S"
+export TMPDIR="$S"
+export PATH="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld:$PATH"
+if [[ ${1:-} == build ]]; then exec bash oracle/cutbuild.sh; fi
+: "${RUST_TREE:?}"
 source oracle/workspace.sh
 if [[ ${1:-} == bench ]]; then exec bash oracle/bench.sh; fi
 python3 oracle/evidence.py start
@@ -22,4 +28,12 @@ run 2 python3 -B oracle/disk_vectors.py
 python3 -B oracle/disk_mutations.py
 run 2 "$LASER" test "$S/diskmut.lsrk"
 run 2 python3 oracle/mutate.py "$S/diskmut.lsrk" oracle/disk.tsv
+run 0 bash oracle/cuts.sh
+run 1 bash oracle/cutbuild.sh
+run 1 rustc -O --edition 2021 oracle/cut_replay.rs -L "$S" -lstatic=cut -o "$S/cutreplay"
+run 1 "$S/cutreplay"
+run 0 python3 oracle/cuts.py
+run 2 "$LASER" test "$S/cutv.lsrk"
+run 2 python3 oracle/mutate.py "$S/cutv.lsrk" oracle/cuts.tsv
+bash oracle/extended.sh
 python3 oracle/evidence.py finish

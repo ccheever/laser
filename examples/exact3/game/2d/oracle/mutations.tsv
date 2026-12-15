@@ -1,0 +1,84 @@
+sort	<<49	<<48
+sort	mag>=0x7f800000	mag>0x7f800000
+sort	mag==0	bits==0
+sort	return as_u64(bits)	return as_u64(mag)
+sort	bits^0x7fffffff	bits^0x7ffffffe
+sort	word^0x80000000	word^0x80000001
+sort	^32768	^32767
+sort	<<33	<<32
+sort	as_u64(mode)<<32	as_u64(mode)<<31
+sort	key&0xffffffff00000000	key&0xffff000000000000
+sort	key&0x1ffffffff	key&0xffffffff
+sort	0x100000000)==0	0x100000000)!=0
+quad	0xb34	0xb35
+quad	return 48	return 44
+kind	start=46	start=20
+kind	start=36	start=35
+encode	flip&1	flip&0
+encode	flip>>1	flip>>2
+encode	g2_float(x+w)	g2_float(x)
+encode	g2_float(y+h)	g2_float(y)
+encode	as_u8(v>>24)	as_u8(v>>23)
+encode	kind&15	kind&31
+encode	blend<<4	blend<<3
+encode	by_y<<6	by_y<<5
+encode	glyph<<8	glyph<<7
+encode	layer<<16	layer<<15
+encode	alpha!=255	alpha<254
+encode	blend==0 and alpha	blend!=0 and alpha
+bitmap	ch<32 or ch>126 or glyph	ch<33 or ch>126 or glyph
+bitmap	(ch-32)*5	(ch-32)*4
+bitmap	original: 0x40c00000	original: 0x40e00000
+bitmap	if not found: return	if found: return
+bitmap	(ch-32)*7+j	(ch-32)*6+j
+metrics	index>=14	index>=13
+metrics	return G2_FONT_WIDTH	return G2_ASCII_WIDTH
+raster	bits>>(4-x)	bits>>x
+raster	channel=255	channel=254
+format	raw>>63	raw>>62
+format	as_u64(0)-%raw	as_u64(1)-%raw
+format	if percent!=0	if percent==0
+format	dst[n]=11	dst[n]=12
+format	seconds=value%60	seconds=value%59
+format	value=value/60	value=value/61
+format	n-start<digits	n<digits
+format	dst[n]=10	dst[n]=9
+format	if ignore==0:	if ignore!=0:
+place	f32_from_bits(x)+f32_from_bits(dx)	f32_from_bits(x)-f32_from_bits(dx)
+place	-g2_float(height)	+g2_float(height)
+layout	64+col-n/2	63+col-n/2
+layout	128-n+col	127-n+col
+layout	line*256	line*255
+layout	pen= -width*half	pen= -width
+layout	if ch==10:	if ch==13:
+layout	replaced=replaced+1	replaced=replaced+0
+layout	width=width+k	width=width-k
+layout	pen=pen+f32_from_bits(kerns	pen=pen-f32_from_bits(kerns
+layout	if x1>right	if x1<right
+digest	0xcbf29ce484222325	0xcbf29ce484222324
+shape	return 205	return 206
+shape	hx=x+y*half	hx=x+y
+shape	not g2_finite(d)	not g2_finite(c)
+shape	radius>y	radius>=y
+shape	hy=ay+radius	hy=ay-radius
+shape	hx=ax+gm_abs(y/length)	hx=ax+gm_abs(x/length)
+shape	hx=hw	hx=radius
+admit	pixels==0 or pixels	pixels==1 or pixels
+admit	w%cols!=0	w%cols==0
+admit	h%rows!=0	h%rows==0
+flat	1+(count-1)/columns	1+count/columns
+flat	src<colours.len	src+4<colours.len
+region	cell>=g2_cells	cell+1>=g2_cells
+region	n<=side-at	n<side-at
+region	top*aw+left	top*aw
+placeholder	words[11]=15	words[11]=14
+pending	cursor[0]==total	cursor[0]<=total
+pending	cursor[1]=cursor[1]+1	cursor[1]=cursor[1]+0
+pending	payload[i]=result[i]	payload[i]=0
+pending	cursor[2]=cursor[2]+1	cursor[2]=cursor[2]+0
+anchor	before+(end-before-length)	before+(end-before+length)
+anchor	if side==2: origin=end-length	if side==2: origin=end+length
+anchor	end<before	end>before
+hudkey	order^0x80000000	order^0x80000001
+hudvalid	w<=0x80000000	w<0x80000000
+hudvalid	if not g2_positive(size): return as_u32(2)	if not g2_finite(size): return 2

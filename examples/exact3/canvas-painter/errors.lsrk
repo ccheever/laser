@@ -1,0 +1,142 @@
+// Caller gives the opcode name from the canvas table and a quoted
+// source for duplicate-source errors. Arbitrary Rust Debug quoting stays
+// at that boundary. Other numeric and text assembly belongs here.
+fn cp_append(edit dst: Slice[u8],at: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at>dst.len or s.len>dst.len-at: return 4294967295
+	for i in 0..<s.len:
+		dst[at+i]=s[i]
+	return at+s.len
+
+fn cp_decimal(edit dst: Slice[u8],at: u32,x: u64) -> u32:
+	facets no_gc, fuel
+	var n=x
+	var power: u64=1
+	while n>=10:
+		n=n/10
+		power=power*10
+	var pos=at
+	while power!=0:
+		if pos>=dst.len: return 4294967295
+		dst[pos]=as_u8(48+as_u32((x/power)%10))
+		pos+=1
+		power=power/10
+	return pos
+
+fn cp_message(edit dst: Slice[u8],at,code: u32) -> u32:
+	facets no_gc, fuel
+	if code==1: return cp_append(edit dst:,at:,s: b"empty backing store")
+	if code==3: return cp_append(edit dst:,at:,s: b"shorter than its header")
+	if code==4: return cp_append(edit dst:,at:,s: b"not a canvas list")
+	if code==9: return cp_append(edit dst:,at:,s: b"non-finite operand")
+	if code==10: return cp_append(edit dst:,at:,s: b"unknown enum operand")
+	if code==11: return cp_append(edit dst:,at:,s: b"operand exceeds the painter's finite range")
+	if code==12: return cp_append(edit dst:,at:,s: b"expected a positive length")
+	if code==13: return cp_append(edit dst:,at:,s: b"colour operands outside their range")
+	if code==14: return cp_append(edit dst:,at:,s: b"invalid object id")
+	if code==15: return cp_append(edit dst:,at:,s: b"negative gradient radius")
+	if code==16: return cp_append(edit dst:,at:,s: b"gradient id already defined")
+	if code==17: return cp_append(edit dst:,at:,s: b"expected a stop offset from zero to one")
+	if code==18: return cp_append(edit dst:,at:,s: b"expected alpha from zero to one")
+	if code==19: return cp_append(edit dst:,at:,s: b"expected paired nonnegative dash lengths")
+	if code==20: return cp_append(edit dst:,at:,s: b"fewer than nine operands")
+	if code==21: return cp_append(edit dst:,at:,s: b"image id already defined")
+	if code==22: return cp_append(edit dst:,at:,s: b"unknown repetition")
+	if code==23: return cp_append(edit dst:,at:,s: b"pattern was not defined")
+	if code==24: return cp_append(edit dst:,at:,s: b"expected a non-negative shadow blur")
+	if code==25: return cp_append(edit dst:,at:,s: b"gradient was not defined")
+	if code==26: return cp_append(edit dst:,at:,s: b"matrix exceeds the painter's finite range")
+	if code==27: return cp_append(edit dst:,at:,s: b"image rectangle exceeds the painter's finite range")
+	if code==28: return cp_append(edit dst:,at:,s: b"image was not defined")
+	if code==29: return cp_append(edit dst:,at:,s: b"expected x y w h and w \xc3\x97 h pixels")
+	if code==30: return cp_append(edit dst:,at:,s: b"expected 32-bit pixels")
+	if code==31: return cp_append(edit dst:,at:,s: b"image dimensions are zero or do not match its pixels")
+	if code==33: return cp_append(edit dst:,at:,s: b"invalid UTF-8 image source")
+	if code==34: return cp_append(edit dst:,at:,s: b"rectangle exceeds the painter's finite range")
+	if code==40: return cp_append(edit dst:,at:,s: b"setLineDash without the dash unit")
+	if code==41: return cp_append(edit dst:,at:,s: b"FillText")
+	if code==42: return cp_append(edit dst:,at:,s: b"StrokeText")
+	if code==43: return cp_append(edit dst:,at:,s: b"setLineDash stroke complexity")
+	if code==44: return cp_append(edit dst:,at:,s: b"an image its host has not supplied")
+	if code==45: return cp_append(edit dst:,at:,s: b"imageSmoothingQuality medium, shrinking")
+	if code==46: return cp_append(edit dst:,at:,s: b"imageSmoothingQuality high")
+	if code==47: return cp_append(edit dst:,at:,s: b"a pattern with a singular matrix")
+	if code==48: return cp_append(edit dst:,at:,s: b"a shadow of a gradient, pattern or image")
+	if code==49: return cp_append(edit dst:,at:,s: b"a shadow under an operator")
+	if code==51: return cp_append(edit dst:,at:,s: b"a clip")
+	if code==52: return cp_append(edit dst:,at:,s: b"dash lengths")
+	if code==53: return cp_append(edit dst:,at:,s: b"an image source")
+	if code==54: return cp_append(edit dst:,at:,s: b"a gradient stop")
+	if code==55: return cp_append(edit dst:,at:,s: b"a gradient stop snapshot")
+	if code==56: return cp_append(edit dst:,at:,s: b"a clear")
+	if code==57: return cp_append(edit dst:,at:,s: b"a stroke centerline")
+	if code==58: return cp_append(edit dst:,at:,s: b"a dashed stroke outline")
+	if code==59: return cp_append(edit dst:,at:,s: b"a stroke outline")
+	if code==61: return cp_append(edit dst:,at:,s: b"decoded image bytes")
+	if code==62: return cp_append(edit dst:,at:,s: b"shadow blur samples a callback")
+	if code==63: return cp_append(edit dst:,at:,s: b"a flattened image")
+	if code==64: return cp_append(edit dst:,at:,s: b"image data")
+	if code==65: return cp_append(edit dst:,at:,s: b"a path verb")
+	if code==66: return cp_append(edit dst:,at:,s: b"a flattened path")
+	if code==67: return cp_append(edit dst:,at:,s: b"a shadow outline")
+	if code==68: return cp_append(edit dst:,at:,s: b"a flattened rectangle")
+	if code==90: return cp_append(edit dst:,at:,s: b"allocation")
+	return 4294967295
+
+@export_abi
+pub fn cp_error(h: Slice[u64],code: u32,name: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return 4294967295
+	var p=0
+	if code==2 or code==6:
+		p=cp_append(edit dst:,at: p,s: b"record at byte ")
+		p=cp_decimal(edit dst:,at: p,x: h[19])
+		if code==6: return cp_append(edit dst:,at: p,s: b" is truncated")
+		p=cp_append(edit dst:,at: p,s: b" counts ")
+		p=cp_decimal(edit dst:,at: p,x: h[20])
+		p=cp_append(edit dst:,at: p,s: b" operands; ")
+		p=cp_decimal(edit dst:,at: p,x: h[21])
+		return cp_append(edit dst:,at: p,s: b" remain")
+	if code==5:
+		p=cp_append(edit dst:,at: p,s: b"version ")
+		p=cp_decimal(edit dst:,at: p,x: h[19])
+		return cp_append(edit dst:,at: p,s: b", this host reads 1")
+	if code==7:
+		p=cp_append(edit dst:,at: p,s: b"unknown opcode ")
+		p=cp_decimal(edit dst:,at: p,x: h[13])
+		p=cp_append(edit dst:,at: p,s: b" at byte ")
+		return cp_decimal(edit dst:,at: p,x: h[19])
+	if code==8:
+		p=cp_append(edit dst:,at: p,s: name)
+		p=cp_append(edit dst:,at: p,s: b" with ")
+		p=cp_decimal(edit dst:,at: p,x: h[20])
+		p=cp_append(edit dst:,at: p,s: b" operands at byte ")
+		return cp_decimal(edit dst:,at: p,x: h[19])
+	if code==32:
+		p=cp_append(edit dst:,at: p,s: b"image source ")
+		p=cp_append(edit dst:,at: p,s: name)
+		return cp_append(edit dst:,at: p,s: b" was already supplied")
+	if (code>=9 and code<=30) or code==34:
+		p=cp_append(edit dst:,at: p,s: name)
+		p=cp_append(edit dst:,at: p,s: b": ")
+	return cp_message(edit dst:,at: p,code:)
+
+@export_abi
+pub fn cp_display(tag: u32,reason: Slice[u8],cap: u64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(reason)!=as_u64(reason.len): return 4294967295
+	var p=0
+	if tag==0: p=cp_append(edit dst:,at: p,s: b"cannot replay canvas recording: ")
+	if tag==1: p=cp_append(edit dst:,at: p,s: b"painter does not support ")
+	if tag==2:
+		p=cp_append(edit dst:,at: p,s: b"canvas recording exceeds the painter's ")
+		p=cp_decimal(edit dst:,at: p,x: cp_POINTS)
+		p=cp_append(edit dst:,at: p,s: b"-point budget at ")
+	if tag==3: p=cp_append(edit dst:,at: p,s: b"canvas ")
+	p=cp_append(edit dst:,at: p,s: reason)
+	if tag==2: return cp_append(edit dst:,at: p,s: b"; draw fewer or simpler paths per canvas")
+	if tag==3:
+		p=cp_append(edit dst:,at: p,s: b" exceed the painter's cap of ")
+		p=cp_decimal(edit dst:,at: p,x: cap)
+		return cp_append(edit dst:,at: p,s: b"; supply smaller images or draw smaller shadow blurs")
+	return p

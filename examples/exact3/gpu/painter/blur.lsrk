@@ -1,0 +1,230 @@
+const gp_BLUR_SAMPLES: u64=2097152
+const gp_unavailable: u64=18446744073709551615
+const gp_d1: f64=1.0
+const gp_dhalf: f64=0.5
+
+fn gp_kernel(sigma: f32) -> u32:
+	let scalar_half=gp_half
+	let scalar_two=gp_two
+	if not (sigma>=gp_zero and sigma<=gp_limit): return 4294967295
+	let pi: f32=3.141592653589793
+	return gp_uint(sigma*gp_float(3)*f32_sqrt(scalar_two*pi)/gp_float(4)+scalar_half)
+
+fn gp_radius(p: gp_P) -> f32:
+	let x=f32_to_f64(p.x)
+	let y=f32_to_f64(p.y)
+	return f64_to_f32(f64_sqrt(x*x+y*y))
+
+fn gp_grow(edit box: gp_Box,p: gp_P,radius: f32) -> bool:
+	let r=f32_to_f64(radius)
+	let x=f32_to_f64(p.x)
+	let y=f32_to_f64(p.y)
+	if x-r<box.x: box.x=x-r
+	if y-r<box.y: box.y=y-r
+	if x+r>box.r: box.r=x+r
+	if y+r>box.b: box.b=y+r
+	return true
+
+fn gp_floor(x: f64) -> f64:
+	let i=i64_to_f64(f64_to_i64_sat(x))
+	if i>x: return i-gp_d1
+	return i
+
+fn gp_extent(lo,hi: f64,size,reach: u32) -> u64:
+	let r=u32_to_f64(reach)
+	let max=u32_to_f64(size)+r
+	if lo>max+r or hi<-r-r: return 0
+	var a=-r
+	if lo>gp_z: a=gp_floor(lo)-r
+	var b=max
+	if hi<u32_to_f64(size): b=-gp_floor(-hi)+r
+	if b<=a: return 0
+	return as_u64(f64_to_i64_sat(b-a))
+
+@export_abi
+pub fn gp_blur_samples(src: Slice[u32],sigma: f32,w,h: u32) -> u64:
+	facets no_gc, fuel
+	let d=gp_kernel(sigma)
+	if d==4294967295: return gp_unavailable
+	let reach=3*(d/2+1)
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	if not gp_load(src:, edit verbs:): return gp_unavailable
+	let inf=f64_from_bits(0x7ff0000000000000)
+	var box=gp_Box(x: inf, y: inf, r: -inf, b: -inf)
+	for i in 0..<verbs.len:
+		let v=verbs.at(i)
+		if v.tag==5: continue
+		if v.tag==4:
+			let arc=gp_grow(edit box:, p: v.a, radius: gp_hi(a: gp_radius(v.b), b: gp_radius(v.c)))
+		else:
+			let a=gp_grow(edit box:, p: v.a, radius: gp_zero)
+			if v.tag>=2:
+				let b=gp_grow(edit box:, p: v.b, radius: gp_zero)
+			if v.tag==3:
+				let c=gp_grow(edit box:, p: v.c, radius: gp_zero)
+	if box.x>box.r: return 0
+	let width=gp_extent(lo: box.x, hi: box.r, size: w, reach:)
+	let height=gp_extent(lo: box.y, hi: box.b, size: h, reach:)
+	if width>0 and height>gp_unavailable/width: return gp_unavailable
+	return width*height
+
+fn gp_erf(x: f64) -> f64:
+	let a: f64=0.0705230784
+	let b: f64=0.0422820123
+	let c: f64=0.0092705272
+	let d: f64=0.0001520143
+	let e: f64=0.0002765672
+	let f: f64=0.0000430638
+	let p=gp_d1+x*(a+x*(b+x*(c+x*(d+x*(e+x*f)))))
+	let p2=p*p
+	let p4=p2*p2
+	let p8=p4*p4
+	return gp_d1-gp_d1/(p8*p8)
+
+fn gp_phi(x,scale: f64) -> f64:
+	if x<gp_z: return gp_dhalf*(gp_d1-gp_erf(-x/scale))
+	return gp_dhalf*(gp_d1+gp_erf(x/scale))
+
+fn gp_taps(sigma: f32,edit taps: Arena[f32]) -> bool:
+	facets no_gc, fuel
+	let radius=gp_float(3)*sigma
+	var r=gp_uint(radius)
+	if gp_float(r)<radius: r+=1
+	let n=2*r+1
+	let sqrt2: f64=1.4142135623730951
+	let scale=sqrt2*f32_to_f64(sigma)
+	var sum=gp_z
+	var weights: FixedArray[f64,13]=fixed_new()
+	for i in 0..<n:
+		let k=u32_to_f64(i)-u32_to_f64(r)
+		let w=gp_phi(x: k+gp_dhalf, scale:)-gp_phi(x: k-gp_dhalf, scale:)
+		weights[i]=w
+		sum=sum+w
+	for j in 0..<n:
+		if not taps.push(f64_to_f32(weights[j]/sum)): return false
+	return true
+
+fn gp_pass(edit image: Arena[f32],edit line: Arena[f32],base,stride,n,left,right: u32,taps: Arena[f32]) -> bool:
+	facets no_gc, fuel
+	line.clear()
+	for i in 0..<n:
+		if not line.push(image.at(base+i*stride)): return false
+	if taps.len>0:
+		let r=taps.len/2
+		for i in 0..<n:
+			var sum=gp_zero
+			for k in 0..<taps.len:
+				if i+k>=r and i+k-r<n: sum=sum+line.at(i+k-r)*taps.at(k)
+			image[base+i*stride]=sum
+		return true
+	let size=gp_float(left+right+1)
+	var sum=gp_zero
+	let end=n+right
+	for i in 0..<end:
+		if i<n: sum=sum+line.at(i)
+		if i<right: continue
+		let target=i-right
+		if target>left: sum=sum-line.at(target-left-1)
+		image[base+target*stride]=sum/size
+	return true
+
+fn gp_filter(edit image: Arena[f32],w,h,d: u32,sigma: f32) -> u64:
+	facets no_gc, fuel
+	var line: Arena[f32]=arena_new(0)
+	var taps: Arena[f32]=arena_new(0)
+	if sigma<gp_two:
+		if not gp_taps(sigma:, edit taps:): return gp_unavailable
+	let r=d/2
+	for axis in 0..<2:
+		var stride: u32=1
+		var count=h
+		var n=w
+		if axis==1:
+			stride=w
+			count=w
+			n=h
+		for k in 0..<count:
+			var base=k
+			if stride==1: base=k*w
+			if taps.len==0:
+				let side=(d-1)/2
+				if not gp_pass(edit image:, edit line:, base:, stride:, n:, left: r, right: side, taps:): return gp_unavailable
+				if not gp_pass(edit image:, edit line:, base:, stride:, n:, left: side, right: r, taps:): return gp_unavailable
+			if not gp_pass(edit image:, edit line:, base:, stride:, n:, left: r, right: r, taps:): return gp_unavailable
+	var per: u64=6
+	if taps.len>0: per=as_u64(taps.len)*2
+	return as_u64(w)*as_u64(h)*per
+
+fn gp_shadow(src: Arena[gp_Span],bytes: Arena[u8],w,h,d,r: u32,sigma: f32,edit spans: Arena[gp_Span],edit data: Arena[u8],edit stats: gp_Stats) -> bool:
+	facets no_gc, fuel
+	if src.len==0: return true
+	var x0=w
+	var x1: u32=0
+	var y0=h
+	var y1: u32=0
+	for i in 0..<src.len:
+		let s=src.at(i)
+		x0=gp_min(a: x0, b: s.x)
+		y0=gp_min(a: y0, b: s.y)
+		x1=gp_max(a: x1, b: s.x+s.width)
+		y1=gp_max(a: y1, b: s.y+1)
+	x0=gp_max(a: x0, b: r)-r
+	y0=gp_max(a: y0, b: r)-r
+	x1=x1+gp_min(a: w-x1, b: r)
+	y1=y1+gp_min(a: h-y1, b: r)
+	let width=x1-x0
+	let height=y1-y0
+	if as_u64(width)*as_u64(height)>4294967295: return false
+	var image: Arena[f32]=arena_new(0)
+	let n=width*height
+	for i in 0..<n:
+		if not image.push(gp_zero): return false
+	let full=gp_float(255)
+	for i in 0..<src.len:
+		let s=src.at(i)
+		let start=s.x
+		let end=s.x+s.width
+		for x in start..<end:
+			let pos=(s.y-y0)*width+(x-x0)
+			image[pos]=gp_float(as_u32(gp_at(s:, data: bytes, x:)))/full
+	if sigma>gp_zero:
+		let count=gp_filter(edit image:, w: width, h: height, d:, sigma:)
+		if count==gp_unavailable: return false
+		stats.steps=count
+	let top=gp_max(a: y0, b: r)
+	let bottom=gp_min(a: y1, b: h-r)
+	let first=gp_max(a: x0, b: r)
+	let last=gp_min(a: x1, b: w-r)
+	if bottom<=top or last<=first: return true
+	for y in top..<bottom:
+		for x in first..<last:
+			var v=image.at((y-y0)*width+(x-x0))
+			if sigma<=gp_half:
+				v=gp_hi(a: v, b: gp_float(as_u32(gp_coverage(spans: src, data: bytes, x:, y:)))/full)
+			if not gp_run(edit spans:, edit data:, edit stats:, x: x-r, y: y-r, width: 1, byte: gp_quant(v)): return false
+	return true
+
+@export_abi
+pub fn gp_blur(src: Slice[u32],rule: u32,sigma: f32,w,h: u32,debug: bool,edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let d=gp_kernel(sigma)
+	if d==4294967295: return gp_unavailable
+	let r=3*(d/2+1)
+	if gp_max(a: w, b: h)>4294967295-2*r: return gp_unavailable
+	let width=w+2*r
+	let height=h+2*r
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	var pts: Arena[gp_P]=arena_new(0)
+	var cs: Arena[gp_Contour]=arena_new(0)
+	var source: Arena[gp_Span]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var stats=gp_empty_stats()
+	var left=gp_unavailable
+	if not gp_load(src:, edit verbs:): return gp_unavailable
+	if not gp_device(verbs:, t: gp_translate(x: gp_float(r), y: gp_float(r)), edit left:, edit pts:, edit cs:): return gp_unavailable
+	if not gp_rasterize(pts:, cs:, rule:, w: width, h: height, edit spans: source, edit data: bytes, edit stats:): return gp_unavailable
+	var spans: Arena[gp_Span]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	stats=gp_empty_stats()
+	if not gp_shadow(src: source, bytes:, w: width, h: height, d:, r:, sigma:, edit spans:, edit data:, edit stats:): return gp_unavailable
+	return gp_mask(spans:, data:, stats:, edit dst:, debug:)

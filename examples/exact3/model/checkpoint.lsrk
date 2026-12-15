@@ -3,7 +3,7 @@
 
 fn model_checkpoint_text(edit m: Slice[u64], d: u32) -> u32:
 	facets no_gc, fuel
-	let start=model_ptr(m:, i: 0)
+	let start=as_u32(m[0])
 	let wrote4=model_write(edit m:, s: b"exact-durable 2")
 	let wrote5=model_space(edit m:, v: m[d])
 	let wrote6=model_space(edit m:, v: m[d+1])
@@ -11,69 +11,69 @@ fn model_checkpoint_text(edit m: Slice[u64], d: u32) -> u32:
 	let wrote8=model_put(edit m:, c: 10)
 	let wrote9=model_pairs_text(edit m:, head: d+3)
 	let wrote10=model_put(edit m:, c: 10)
-	let caps=model_ptr(m:, i: 0)
-	var p=model_ptr(m:, i: d+4)
+	let caps=as_u32(m[0])
+	var p=as_u32(m[d+4])
 	while p!=0:
-		if p!=model_ptr(m:, i: d+4):
+		if p!=as_u32(m[d+4]):
 			let wrote15=model_put(edit m:, c: 10)
 		let wrote16=model_num(edit m:, v: m[p+1])
 		let wrote17=model_space(edit m:, v: m[p+2])
 		let wrote18=model_space(edit m:, v: m[p+3])
 		let wrote19=model_space(edit m:, v: m[p+4])
 		let wrote20=model_put(edit m:, c: 32)
-		let wrote21=model_name(edit m:, k: model_ptr(m:, i: p+5), table: MODEL_STATUS)
+		let wrote21=model_name(edit m:, k: as_u32(m[p+5]), table: MODEL_STATUS)
 		let wrote22=model_space(edit m:, v: m[p+6])
 		let wrote23=model_space(edit m:, v: m[p+7])
 		let wrote24=model_write(edit m:, s: b" 0 1")
-		let wrote25=model_intent_text(edit m:, p: model_ptr(m:, i: p+8))
-		p=model_ptr(m:, i: p)
+		let wrote25=model_intent_text(edit m:, p: as_u32(m[p+8]))
+		p=as_u32(m[p])
 	let wrote27=model_hex(edit m:, start: caps)
 	let wrote28=model_put(edit m:, c: 10)
-	let requests=model_ptr(m:, i: 0)
+	let requests=as_u32(m[0])
 	let wrote30=model_request_text(edit m:, head: d+5, key: false)
 	let wrote31=model_hex(edit m:, start: requests)
 	let wrote32=model_put(edit m:, c: 10)
-	let held=model_ptr(m:, i: 0)
-	p=model_ptr(m:, i: d+6)
+	let held=as_u32(m[0])
+	p=as_u32(m[d+6])
 	while p!=0:
-		if p!=model_ptr(m:, i: d+6):
+		if p!=as_u32(m[d+6]):
 			let wrote37=model_put(edit m:, c: 10)
 		let wrote38=model_num(edit m:, v: m[p+1])
 		let wrote39=model_write(edit m:, s: b" 0 1")
-		let wrote40=model_intent_text(edit m:, p: model_ptr(m:, i: p+2))
-		p=model_ptr(m:, i: p)
+		let wrote40=model_intent_text(edit m:, p: as_u32(m[p+2]))
+		p=as_u32(m[p])
 	let wrote42=model_hex(edit m:, start: held)
 	return model_hex(edit m:, start:)
 
 fn model_validate(edit m: Slice[u64], d: u32) -> u32:
 	facets no_gc, fuel
-	var r=model_ptr(m:, i: d+5)
+	var r=as_u32(m[d+5])
 	while r!=0:
 		let op=m[r+1]
 		if op==0 or op>=m[d+2] or model_find(m:, head: d+5, key: op)!=r: return model_error(edit m:, code: 39)
-		var t=model_ptr(m:, i: r+6)
-		var a=model_ptr(m:, i: d+4)
+		var t=as_u32(m[r+6])
+		var a=as_u32(m[d+4])
 		while a!=0:
 			if m[a+4]==op:
 				if t==0 or m[a+1]!=m[t+1]: return model_error(edit m:, code: 40)
-				t=model_ptr(m:, i: t)
-			a=model_ptr(m:, i: a)
+				t=as_u32(m[t])
+			a=as_u32(m[a])
 		if t!=0: return model_error(edit m:, code: 40)
 		if model_count(m:, head: r+7)>1: return model_error(edit m:, code: 41)
-		r=model_ptr(m:, i: r)
-	var p=model_ptr(m:, i: d+4)
+		r=as_u32(m[r])
+	var p=as_u32(m[d+4])
 	while p!=0:
 		let id=m[p+1]
-		let e=model_ptr(m:, i: p+8)
+		let e=as_u32(m[p+8])
 		if id==0 or id>=m[d+1] or model_find(m:, head: d+4, key: id)!=p: return model_error(edit m:, code: 42)
 		if not model_durable(m:, intent: e) or m[e]!=0 or m[p+2]>m[d] or model_find(m:, head: d+5, key: m[p+4])==0: return model_error(edit m:, code: 42)
-		p=model_ptr(m:, i: p)
-	p=model_ptr(m:, i: d+6)
+		p=as_u32(m[p])
+	p=as_u32(m[d+6])
 	while p!=0:
 		let op=m[p+1]
-		let e=model_ptr(m:, i: p+2)
+		let e=as_u32(m[p+2])
 		if m[e]!=0 or not model_durable(m:, intent: e) or model_find(m:, head: d+5, key: op)==0 or model_find(m:, head: d+6, key: op)!=p: return model_error(edit m:, code: 43)
-		p=model_ptr(m:, i: p)
+		p=as_u32(m[p])
 	if m[d]==MODEL_MAX or m[d+1]==0 or m[d+2]==0: return model_error(edit m:, code: 44)
 	return d
 
@@ -85,7 +85,7 @@ fn model_one_intent(edit m: Slice[u64], s: u64) -> u32:
 	let wrote78=model_proposal(edit m:, writes: pair, effects: pair+1)
 	if m[1]!=0: return 0
 	if m[pair]!=0 or model_count(m:, head: pair+1)!=1: return model_error(edit m:, code: 30)
-	return model_ptr(m:, i: model_ptr(m:, i: pair+1)+1)
+	return model_ptr(m:, i: as_u32(m[pair+1])+1)
 
 fn model_checkpoint_rows(edit m: Slice[u64], s: u64, head: u32, held: bool) -> u32:
 	facets no_gc, fuel

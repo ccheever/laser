@@ -1,0 +1,187 @@
+pub fn class(q: &Request) -> u32 {
+    seam_k::seam_request_class(flags(q), q.method.as_bytes(), q.url.as_bytes()).unwrap()
+}
+pub fn limit(q: &Request) -> u32 {
+    match q.http {
+        HttpScheduling::Independent { max_response_bytes } => max_response_bytes,
+        _ => 0,
+    }
+}
+pub fn reason(words: &'static [&'static str], id: u32) -> Option<&'static str> {
+    (id != 0).then(|| words[id as usize])
+}
+pub fn text(n: usize, write: impl FnOnce(&mut [u8]) -> Result<u32, seam_k::LaserError>) -> String {
+    let mut b = vec![0; n];
+    let count = write(&mut b).unwrap() as usize;
+    assert!(count <= n);
+    b.truncate(count);
+    String::from_utf8(b).unwrap()
+}
+pub fn word(
+    id: u32,
+    write: fn(u32, &mut [u8]) -> Result<u32, seam_k::LaserError>,
+    words: &'static str,
+) -> &'static str {
+    let mut b = [0; 32];
+    let n = write(id, &mut b).unwrap() as usize;
+    words
+        .split_whitespace()
+        .find(|s| s.as_bytes() == &b[..n])
+        .unwrap()
+}
+pub fn protocols(q: &Request) -> Result<(), String> {
+    let mut raw = Vec::new();
+    let mut ends = Vec::new();
+    for s in &q.protocols {
+        raw.extend_from_slice(s.as_bytes());
+        ends.push(raw.len().try_into().unwrap());
+    }
+    let status = seam_k::seam_request_socket_check(q.url.as_bytes(), &raw, &ends).unwrap();
+    let i = (status >> 32) as usize;
+    match status as u32 {
+        0 => Ok(()),
+        1 => Err("exactProtocols: only a WebSocket stream takes protocols".into()),
+        2 => Err(format!(
+            "invalid WebSocket protocol {:?}: expected a non-empty RFC 7230 token",
+            q.protocols[i]
+        )),
+        3 => Err(format!("duplicate WebSocket protocol {:?}", q.protocols[i])),
+        _ => panic!("bad protocol loan"),
+    }
+}
+
+pub fn span(s: &str, v: u64) -> Option<&str> {
+    (v != 0).then(|| &s[(v >> 32) as usize..][..v as u32 as usize])
+}
+pub fn optional(
+    n: usize,
+    write: impl FnOnce(&mut [u8]) -> Result<u32, seam_k::LaserError>,
+) -> Option<String> {
+    let mut b = vec![0; n];
+    let count = write(&mut b).unwrap();
+    if count == u32::MAX {
+        return None;
+    }
+    b.truncate(count as usize);
+    Some(String::from_utf8(b).unwrap())
+}
+pub type Cache = (Vec<u32>, Vec<u8>, [u32; 4]);
+pub fn environment(
+    name: &str,
+    read: impl Fn(&str) -> Option<String>,
+    cache: &mut Cache,
+) -> Option<String> {
+    let (rows, data, state) = cache;
+    let mut ready = false;
+    let mut v = String::new();
+    loop {
+        match seam_k::seam_launch_env_value(
+            name.as_bytes(),
+            cfg!(any(target_os = "android", target_arch = "wasm32")),
+            ready,
+            v.as_bytes(),
+            rows,
+            data,
+            state,
+        )
+        .unwrap()
+        {
+            0 => return None,
+            1 => {
+                v = read(name).unwrap_or_default();
+                ready = true;
+            }
+            2 => {
+                return Some(
+                    String::from_utf8(data[state[2] as usize..][..state[3] as usize].to_vec())
+                        .unwrap(),
+                )
+            }
+            3 => {
+                rows.resize(rows.len() + 4, 0);
+                data.resize(data.len() + name.len() + v.len(), 0);
+            }
+            _ => unreachable!(),
+        }
+    }
+}
+
+pub fn summary(v: &crate::Outcome) -> String {
+    use crate::{Outcome, SurfaceOutcome};
+    let (tag, a, n, text) = match v {
+        Outcome::Storage(b) => (0, 0, b.len(), ""),
+        Outcome::Surface(SurfaceOutcome::Captured(b)) => (1, 0, b.len(), ""),
+        Outcome::Surface(SurfaceOutcome::Restored) => (2, 0, 0, ""),
+        Outcome::Response(r) => (3, r.status as u64, r.body.len(), ""),
+        Outcome::Message(m) => (
+            4,
+            m.coalesced as u64,
+            m.binary
+                .as_ref()
+                .filter(|_| m.coalesced == 0)
+                .map_or(m.data.len(), Vec::len),
+            "",
+        ),
+        Outcome::Messages(ms) => (
+            5,
+            ms.len() as u64,
+            ms.iter().map(|m| m.data.len()).sum(),
+            "",
+        ),
+        Outcome::Closed { code, reason, .. } => (6, *code as u64, 0, reason.as_str()),
+        Outcome::Failed { kind, message } => (7, *kind as u64, 0, message.as_str()),
+    };
+    self::text(128 + text.len(), |dst| {
+        seam_k::seam_request_summary(tag, a, n as u64, text.as_bytes(), dst)
+    })
+}
+pub fn surface(q: &Request, admitted: &str) -> Result<(), String> {
+    use crate::SurfaceRequest;
+    let (name, restore) = match q.surface.as_deref() {
+        None => ("", false),
+        Some(SurfaceRequest::Restore { name, .. }) => (name.as_str(), true),
+        Some(SurfaceRequest::Capture { name }) => (name.as_str(), false),
+        Some(SurfaceRequest::Canvas { .. }) => ("", false),
+    };
+    let mut b = vec![0; name.len() + 14];
+    let status = seam_k::seam_request_surface(
+        flags(q),
+        q.method.as_bytes(),
+        q.url.as_bytes(),
+        name.as_bytes(),
+        admitted.as_bytes(),
+        q.grants.as_deref().unwrap_or(admitted).as_bytes(),
+        q.grants.is_some(),
+        restore,
+        &mut b,
+    )
+    .unwrap();
+    match status {
+        1 => Err("request is not surface work".into()),
+        2 => Err("surface request combines multiple host-work kinds".into()),
+        _ if matches!(q.surface.as_deref(), Some(SurfaceRequest::Canvas { .. })) => {
+            let Some(SurfaceRequest::Canvas { path, .. }) = q.surface.as_deref() else {
+                unreachable!()
+            };
+            crate::canvas_capture::path_refusal(path).map_or(Ok(()), Err)
+        }
+        0 => Ok(()),
+        3 => Err("surface request scope exceeds the app grants".into()),
+        4 => Err(format!(
+            "outside the app's grants ({})",
+            String::from_utf8(b).unwrap().trim_end_matches('\0')
+        )),
+        _ => unreachable!(),
+    }
+}
+
+pub fn write_tape(tape: &[u8], mode: u32) -> Option<(String, usize)> {
+    let mut dst = vec![0; 64 * tape.len() + 400];
+    let status =
+        seam_k::seam_fetch_template_write(tape, mode, &mut vec![0; tape.len()], &mut dst).unwrap();
+    if status == u64::MAX {
+        return None;
+    }
+    dst.truncate(status as u32 as usize);
+    Some((String::from_utf8(dst).unwrap(), (status >> 32) as usize))
+}

@@ -1,17 +1,17 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "crate": "faults",
   "checks": [
     {
       "rung": 0,
-      "command": "cargo test --manifest-path $LANE_ROOT/scratch/faults-oracle/Cargo.toml --offline --locked --release -- --test-threads=2",
+      "command": "cargo test --manifest-path $CARGO_TARGET_DIR/store-faults/faults-oracle/Cargo.toml --offline --locked --release -- --test-threads=2",
       "exit": 0,
       "counts": [
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.97s",
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.67s",
         "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
         "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
@@ -21,21 +21,21 @@
     },
     {
       "rung": 0,
-      "command": "rustc --edition 2021 -C panic=abort -O -L dependency=$LANE_ROOT/scratch/target/release/deps --extern exact_store_faults=$LANE_ROOT/scratch/target/release/libexact_store_faults.rlib oracle/harvest.rs -o $LANE_ROOT/scratch/fvec",
+      "command": "rustc --edition 2021 -C panic=abort -O -L dependency=$CARGO_TARGET_DIR/release/deps --extern exact_store_faults=$CARGO_TARGET_DIR/release/libexact_store_faults.rlib oracle/harvest.rs -o $CARGO_TARGET_DIR/store-faults/fvec",
       "exit": 0,
       "counts": []
     },
     {
       "rung": 2,
-      "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/faultsv.lsrk",
+      "command": "$LASER test $CARGO_TARGET_DIR/store-faults/faultsv.lsrk",
       "exit": 0,
       "counts": [
-        "3-arm parity test $LANE_ROOT/scratch/faultsv.lsrk: 96/96 passed (Native -O3 == ASan/UBSan == Pilot) in 1202.39 ms"
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/faultsv.lsrk: 160/160 passed (Native -O3 == ASan/UBSan == Pilot) in 4171.56 ms"
       ]
     },
     {
       "rung": 2,
-      "command": "python3 oracle/mutate.py $LANE_ROOT/scratch/faultsv.lsrk oracle/mutations.tsv",
+      "command": "python3 oracle/mutate.py $CARGO_TARGET_DIR/store-faults/faultsv.lsrk oracle/mutations.tsv",
       "exit": 0,
       "counts": [
         "mutation refused x>>12",
@@ -49,26 +49,251 @@
       "command": "bash oracle/masks.sh",
       "exit": 0,
       "counts": [
-        "3-arm parity test $LANE_ROOT/scratch/masks.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 219.67 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/masks.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 518.02 ms",
         "  11/23 CheckIr sites approved by Lean, 12 residual, output writes completed",
         "32 mask families matched"
       ]
     },
     {
       "rung": 1,
-      "command": "bash oracle/wasm.sh $LANE_ROOT/scratch/faultsv.lsrk faultsv",
+      "command": "bash oracle/wasm.sh $CARGO_TARGET_DIR/store-faults/faultsv.lsrk faultsv",
       "exit": 0,
       "counts": [
-        "built faultsv (wasm32 freestanding, -O3, 66369 bytes, 534.24 ms, elided=115, emitted=35, LEAN 322/357)",
-        "96 wasm vectors passed"
+        "built faultsv (wasm32 freestanding, -O3, 103600 bytes, 1209.67 ms, elided=179, emitted=35, LEAN 514/549)",
+        "160 wasm vectors passed"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "bash oracle/disk.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s"
       ]
     },
     {
       "rung": 1,
-      "command": "/home/ccheever/k-port/tools/laser/target/release/laser build $LANE_ROOT/scratch/faults.lsrk --lean --release --target=native64 --emit-abi $LANE_ROOT/scratch/faults --static-lib $LANE_ROOT/scratch/libfaults.a",
+      "command": "bash oracle/build.sh",
       "exit": 0,
       "counts": [
-        "  34/64 CheckIr sites approved by Lean, 30 residual, output writes completed"
+        "  161/343 CheckIr sites approved by Lean, 182 residual, output writes completed"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "rustc -O --edition 2021 oracle/replay.rs -L $CARGO_TARGET_DIR/store-faults -l static=faults -o $CARGO_TARGET_DIR/store-faults/freplay",
+      "exit": 0,
+      "counts": []
+    },
+    {
+      "rung": 1,
+      "command": "$CARGO_TARGET_DIR/store-faults/freplay $CARGO_TARGET_DIR/store-faults/disk.bin",
+      "exit": 0,
+      "counts": [
+        "370 disk traces matched"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "python3 -B oracle/disk_vectors.py",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 76/76 passed (Native -O3 == ASan/UBSan == Pilot) in 5893.42 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 76/76 passed (Native -O3 == ASan/UBSan == Pilot) in 9108.70 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 45/45 passed (Native -O3 == ASan/UBSan == Pilot) in 15501.45 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 20/20 passed (Native -O3 == ASan/UBSan == Pilot) in 48536.38 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 12/12 passed (Native -O3 == ASan/UBSan == Pilot) in 71390.04 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 15/15 passed (Native -O3 == ASan/UBSan == Pilot) in 128229.22 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 12/12 passed (Native -O3 == ASan/UBSan == Pilot) in 100177.97 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 48563.04 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 40488.18 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 39266.43 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 37589.93 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 42320.02 ms",
+        "Pilot unique 311 of 312"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "bash oracle/cutbuild.sh",
+      "exit": 0,
+      "counts": [
+        "  708/1272 CheckIr sites approved by Lean, 564 residual, output writes completed"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test $CARGO_TARGET_DIR/store-faults/diskmut.lsrk",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskmut.lsrk: 6/6 passed (Native -O3 == ASan/UBSan == Pilot) in 2005.86 ms"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "python3 oracle/mutate.py $CARGO_TARGET_DIR/store-faults/diskmut.lsrk oracle/disk.tsv",
+      "exit": 0,
+      "counts": [
+        "mutation refused status=d.status",
+        "mutation refused if q.at>as_u64(f.size) or q.n>f.size-as_u32(q.at): return 2",
+        "mutation refused if mode==50:",
+        "mutation refused if not sf_anchors",
+        "mutation refused if not f.removed: count+=1"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "bash oracle/cuts.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "rustc -O --edition 2021 oracle/cut_replay.rs -L $CARGO_TARGET_DIR/store-faults -lstatic=cut -o $CARGO_TARGET_DIR/store-faults/cutreplay",
+      "exit": 0,
+      "counts": []
+    },
+    {
+      "rung": 1,
+      "command": "$CARGO_TARGET_DIR/store-faults/cutreplay",
+      "exit": 0,
+      "counts": [
+        "12 native cut traces matched"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "python3 oracle/cuts.py",
+      "exit": 0,
+      "counts": []
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test $CARGO_TARGET_DIR/store-faults/cutv.lsrk",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/cutv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 6068.27 ms"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "bash oracle/driver.sh",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/drivertest.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 3617.11 ms",
+        "mutation refused if op==5 and not sf_point",
+        "mutation refused if i<floor:",
+        "mutation refused v.start>v.offset",
+        "mutation refused v.epoch>epoch",
+        "mutation refused if r[37]==0:",
+        "mutation refused r[24]==9",
+        "mutation refused if n==image.len and",
+        "mutation refused if inner[i]!=branch[i]",
+        "mutation refused refused and last==call",
+        "mutation refused if kind==3: return sf_text",
+        "mutation refused if request==14 and",
+        "mutation refused if data==0:",
+        "mutation refused let start=data+at"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "python3 oracle/mutate.py $CARGO_TARGET_DIR/store-faults/cutv.lsrk oracle/cuts.tsv",
+      "exit": 0,
+      "counts": [
+        "mutation refused if shares and",
+        "mutation refused if tag==8 and",
+        "mutation refused count+=2",
+        "mutation refused if j<n:",
+        "mutation refused if not sf_suffix_text",
+        "mutation refused if start==0: return sfComponent(kind: 2"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "bash oracle/observe.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.06s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 49.04s"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "python3 oracle/observed.py",
+      "exit": 0,
+      "counts": [
+        "generated vectors for prefixes, reports, findings [79, 78, 18]"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test $CARGO_TARGET_DIR/store-faults/observed.lsrk",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/observed.lsrk: 175/175 passed (Native -O3 == ASan/UBSan == Pilot) in 40500.24 ms"
+      ]
+    },
+    {
+      "rung": 3,
+      "command": "bash oracle/adapter/run.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 9.92s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+        "test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 144.40s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test $CARGO_TARGET_DIR/store-faults/small.lsrk",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/small.lsrk: 12/12 passed (Native -O3 == ASan/UBSan == Pilot) in 12042.39 ms"
+      ]
+    },
+    {
+      "rung": 3,
+      "command": "bash oracle/adapter/hourly.sh",
+      "exit": 0,
+      "counts": [
+        "test hourly_formatted_log_survives ... passing log over 64 generated seeds and two authored scripts: script exhaustive (2492, 13580), sampled (42, 33427); recovery exhaustive (1061907, 2365426), sampled (0, 0); 387.514067096s wall (points, images)",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 387.52s"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "python3 oracle/mutate.py $CARGO_TARGET_DIR/store-faults/small.lsrk oracle/observed.tsv",
+      "exit": 0,
+      "counts": [
+        "mutation refused if not sf_num(edit dst: dst, value: as_u64(row.n)",
+        "mutation refused totals[i]=coverage[i]+coverage[4+i]",
+        "mutation refused fields[3]=outer",
+        "mutation refused if rule==0: return sf_text"
+      ]
+    },
+    {
+      "rung": 3,
+      "command": "python3 oracle/hourly_totals.py",
+      "exit": 0,
+      "counts": [
+        "8 hourly counters across 66 cases matched [2492, 13580, 42, 33427, 1061907, 2365426, 0, 0]"
+      ]
+    },
+    {
+      "rung": 3,
+      "command": "bash oracle/adapter/results.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 35.36s",
+        "133 report and replay vectors matched"
       ]
     }
   ],

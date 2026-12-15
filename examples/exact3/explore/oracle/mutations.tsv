@@ -1,1 +1,15 @@
-app==2 or app==9	app==2 or app==8
+app==2 or app==9	app==2 or app==8	explore_alpha_9_0
+m[6]+=1	m[6]+=2	explore_fault
+if m[list]==0: return 1202	if m[list]==0: return 1203	explore_fault
+if m[8]/100==m[41]/100:	if m[8]/100!=m[41]/100:	explore_fault
+if m[reply]==20:	if m[reply]!=20:	explore_press
+rng=rng^(rng>>12)	rng=rng^(rng>>11)	explore_random
+if not ex_rows(m:, list: ex_at(m:, p: r, k: 9)	if ex_rows(m:, list: ex_at(m:, p: r, k: 9)	explore_golden
+not ex_issued(s:,	ex_issued(s:,	explore_golden
+Unknown model option	Wrong model option	explore_cli_5
+q[2]=m[38]	q[2]=m[38]+1	explore_cli_7
+scenarios\":10	scenarios\":9	explore_cli_6
+Cannot read schedule	Failed to read schedule	explore_cli_11
+m[39]>=10	m[39]>10	explore_cli_9
+if m[p+1]==as_u64(n) and ex_same	if m[p+1]==as_u64(n) and false and ex_same	explore_overlap
+The wait chain differs from the turn record.	The wait chain matches the turn record.	explore_diagnostics

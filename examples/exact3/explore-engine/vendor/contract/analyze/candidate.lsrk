@@ -1,0 +1,27 @@
+// The inexpensive prepass also accepts an initial written-name set.
+// Forgetting scope is intentional here. Only the second pass emits errors.
+fn ca_later_read(x: Slice[u8], c,a: u32) -> bool:
+	facets no_gc, fuel
+	var prior=ca_first(x:, root: c, tag: CA_WRITE)!=0
+	var s=ca_start(x:, i: a)
+	while s<ca_end(x:, i: a):
+		let t=ca_tag(x:, i: s)
+		if t==CA_ARGS:
+			s=ca_end(x:, i: s)
+			continue
+		if prior:
+			if t==CA_MATCH or t==CA_ARMS: return true
+			if t==CA_ASSIGN or t==CA_LET or t==CA_IF or t==CA_COMMAND or t==CA_SEND:
+				var i=ca_start(x:, i: s)
+				while i<ca_end(x:, i: s) and ca_tag(x:, i:)!=CA_ARM:
+					if ca_tag(x:, i:)==CA_IDENT:
+						if ca_find(x:, root: c, tag: CA_DERIVE, key: i)!=0 or ca_find(x:, root: c, tag: CA_WRITE, key: i)!=0: return true
+						var old=ca_start(x:, i: a)
+						while old<=s:
+							if ca_tag(x:, i: old)==CA_ASSIGN and ca_same(x:, a: old, b: i): return true
+							old=ca_start(x:, i: old)
+					i=ca_start(x:, i:)
+		if t==CA_ASSIGN: prior=true
+		s=ca_start(x:, i: s)
+	return false
+

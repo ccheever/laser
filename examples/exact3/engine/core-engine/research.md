@@ -1,0 +1,206 @@
+# Core engine port observations
+
+## Inset border colour
+
+[observed] The lead slice starts with src/border.rs. The ABI is a u32
+colour and a boolean. One K call reads a 1,024-byte immutable binary32
+table, computes luminance and shades the channels, retaining alpha.
+The fixed input domain makes the nonlinear operation a constant table.
+The offline Decimal calculation in oracle/linear.py rounds intermediate
+binary32 operations and never calls Rust. The committed table builds
+without access to Exact3. No heap storage or host services are required.
+The normal Rust path calls powf for channels above the linear breakpoint.
+Its no-std libm alternative has no separate comparison here.
+
+[observed] The 264 rows include both colours from the private test's
+border, black, white, channel boundaries, threshold neighbours and a
+deterministic LCG. The native exhaustive comparison tests both directions
+for all 16,777,216 RGB codes with one alpha per code. It establishes
+agreement on this host. See [evidence](evidence.json) for all three arms,
+the Wasm export and the mutation counts. Initially the change to a 0.015
+threshold survived with “16/16 passed”. Adding neighbours on each side
+of the cutoffs killed that mutation. The first direct rustc call reported
+E0514 because Laser and Exact3 select different toolchains. Resolve rustc
+from the Exact3 root. The stock library baseline passed 89 with 4 ignored.
+
+[observed] The benchmark is 500,000 colours per sample with alternating
+shadow mode, one warmup, nine alternating-order pairs, equal checksums,
+and median elapsed ns including the ABI. On Linux x86_64 the initial
+medians were 15,732,108 Rust and 8,807,732 K. See [pairs](oracle/bench.tsv).
+Both paths use scalar temporaries, zero per-call heap allocation. K spends
+an additional 1,024 bytes in ROM. The standalone K Wasm module was
+3,204 bytes. These are storage baselines, not process RSS or a shipping
+comparison. The algorithm differs and this shared machine supplies no
+noise control. Keep production Rust.
+
+[observed] A native consumer imported CeStackInput from types.lsrk and
+passed a three-arm probe at dc92ac9b. The same declaration is usable by
+other groups without copying the type. Passing a whole row to a helper
+across a file boundary still requires joining or scalar parameters.
+
+## Scene visitor
+
+[observed] The scene build request loop in paint/sides.lsrk chooses Cargo
+directives and paths. The adapter supplies the requested environment values
+and file operations. In scratch the stock build script and adapter produced
+identical stdout and identical 7,683-byte visitors on all eight flag settings.
+Twenty-two small catalogues exercise empty and missing tables, Unicode,
+duplicate keys, omitted fields, ordinary and sparse features, and invalid
+JSON. Unsupported features and malformed inputs refuse publication. The
+adapter reports the failed step, losing the original panic text. The schema
+compiler has a 64-level nesting bound. The oracle compares failure status
+and absence of output on these inputs. It does not assert equivalent stderr.
+
+[observed] The JSON image comes from the unchanged schema compiler,
+schema types, number and common helpers, and base snapshot 002 (text
+and number). Dynamic field lookup reads the image in K. The schema
+reader for immutable SC_ROM cannot take a runtime image. The lookup
+here accepts a slice instead. The working buffers are host loans. A
+failed generation discards them. K selects the size and checks lengths.
+ce_build_next holds progress and the failure latch in one u32. The
+effect-only driver treats it as opaque. Completion checks include
+missing OUT_DIR, missing file, invalid UTF-8 and missing write directory.
+The comparison covers stdout, success and published bytes.
+The budget is 16 times the input plus 1,024 bytes each for two byte
+buffers, plus a u32 reference buffer. This is a build-time path.
+
+[observed] The adapter replaces bodies in scratch only. The first
+dependent run passed 41 exact-engine-worker tests. The unmodified engine
+suite failed at compilation, reproduced with stock Rust alone.
+
+```text
+error[E0063]: missing field `clipboard` in initializer of `Links`
+ --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1
+  |
+1 | exact_core_plan::Links {
+  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`
+```
+
+[observed] The pinned emitter supplies a fresh fixture in a separate
+diagnostic run. That run does not establish rung 3. No tests are edited.
+
+## Paint rows and roles
+
+[observed] The capture driver links the stock crate and includes its
+private border module by path. It includes the verbatim test a second
+time behind a forwarding capture, including the publication side helper.
+There are 39 calls per configuration with and without scene colours. It
+compares errors, presence and every published paint and colour field.
+The three-arm replay also checks short loans, text ink, inheritance,
+raster refusal and development literal selection. A second driver captures 140 vector selections, 50 raster
+calls and nine development plans. It runs both scene modes, checking a
+default ink, a colour, a light-dark pair, CanvasText and a non-label role.
+All 199 results also run through the compiled forwarding bodies with
+the same readers. A multilevel ancestor lookup has only a K test. A requested ancestor and style declaration
+still come from Rust plan readers. The adapter retains the Rust scene
+container and projects K's fields into its public types. Production
+replacement would also need the core-plan reader.
+
+[observed] A 44-word borrowed input and 31-word output require 300
+bytes plus scalar temporaries. No K allocation occurs in ce_paint.
+Width and corner data travel as raw bits so negative zero and NaN
+payloads survive. Explicit roles, authored pairs and resolved pairs
+are distinct cases. The dynamic scene role range is 0 through 44.
+The schema spells border_color_top and its counterparts differently
+from the development match in border.rs. The latter recognizes only
+background_color and text_color at this pin. The bridge has no external
+platform callbacks. The first inset-only adapter diagnostic passed 326
+engine tests with six ignored after fixture regeneration.
+
+## Stacking
+
+[observed] The reference driver links the stock crate's Cargo artifacts.
+It includes the original private stacking modules and appends observers
+in scratch. Two opacity fixtures and the eight and 64 extra rows from
+work_tests supply declarations. Inputs::read is observed at the root
+with both button settings. Another 104 observations use all 36 schema
+materials, a non-material, current and negative z, sticky, scale,
+translation, opacity, grid, symbols, tint, canvas, dialog and popover. The no-std unit implementation is called
+independently in the same driver. It always has an empty map. Each of
+the ten operations has a separate seeded mutation. This checks the
+behavior of the module without running a no-std product.
+
+[observed] For retained edits the oracle reports the generation-qualified
+lookup, equality after cloning, count, emptiness and cumulative writes
+after each operation. In 32 seeded scene projections it records the
+whole paint-order map and charge. The replay compares by node ID and
+compares every signed rank, isolated bit and policy bit. Scratch order
+is reverse parent order. The receiver's scene map defines enumeration.
+
+[observed] Retained inputs and candidates use a sorted K index. A word
+count and two u64 words per live row cost 8 + 16n bytes before spare
+capacity. A full insertion returns the requested capacity, preserving
+the live prefix for retry. A clone copies the prefix. Search is logarithmic
+and insertion can move a linear suffix. A reverse-order workload can
+therefore cost quadratic time. Projection also borrows eight bytes per
+parent and 33 bytes per child for IDs, flags, mask and output triples.
+A failed projection discards the candidate. A successful one transfers
+its returned prefix and releases scratch. No raw address is retained.
+
+[observed] The adapter still owns Vec backing and the shared debug Rc.
+Core-plan supplies declaration and reader lookups, core supplies layout
+and properties, and scene accepts the result rows. The K projection
+uses the unchanged schema node and paint_order helpers. Local ce_material
+and ce_can_change stand in for the schema vocabulary and the core-plan
+literal predicate on validated plan bytes. The local role bounds, label
+IDs and diagnostic style IDs are pin-specific. ce_stack_read has private
+tests for z clamps, authored and policy interactions, invalid UTF-8 and
+out-of-flow controls. Parent display lookups on live nested readers
+still lack independent vectors. The standalone projections use original
+Rust visits with synthetic Own values.
+
+## Dependency snapshots and scope
+
+[observed] The lead merged port/exact3 at a4758abd. The changed engine API
+types were refreshed verbatim. Base 002 is the unchanged coherent snapshot
+used with the pinned schema helpers. Base 003 changes imports. Its adoption
+guide permits keeping 002 together. The driver needs the schema-specific
+JSON image and types. The vendor directory also carries the published
+declarations for core, core-plan, engine API, plan and scene. They remain
+separate from the engine's declared layouts. No function in this group
+requires a remote service.
+
+[observed] The no-std stacking module has unit state. Each of its methods
+maps to a ce_absent_ function. Default and Clone of that unit require no
+allocation. Retained::get always misses. A change to any such operation
+must change the trace or the unit encoding. This one complete source row
+has no implication for the rest of the product. The core-plan reader and
+the attributes of a real scene remain Rust inputs for the other paths.
+
+[observed] The native sibling test uses a declaration import in packing
+and another in the caller, which imports two scalar functions. The private
+projection build joins schema helpers, types, packing and both stacking
+files. The private border oracle compiles the original Rust module with
+its peer side insertion function. Generated unsafe ABI code is isolated
+in a scratch dependency. The engine's unsafe-code prohibition remains in
+place. The executable adapter is test scaffolding.
+
+## Joined build baseline
+
+[observed] The final joined native paint library ran the same inset
+benchmark again. The [nine pairs](oracle/bench-joined.tsv) had medians
+of 25,964,202 ns Rust and 11,369,404 ns K. All 18 checksums matched
+985408221561424. GNU time on the combined executable reported a maximum
+resident set of 2,304 KiB. This includes both implementations, runtime
+and benchmark driver, so it cannot apportion memory to either path.
+The earlier and later medians differ even on the Rust side. Measurements
+on this shared runner do not establish a stable speed ratio.
+
+## Final integration
+
+[observed] The lead scope reached rung 2. See [the report](REPORT.md)
+and [raw results](evidence.json). On each platform the production join
+had 298 approved sites and 179 residual checks, and the build visitor had
+364 approved sites and 259 residual checks. These are separate joins
+with shared prerequisites. All 154 tests passed on each of four execution
+paths. The sibling probe passed separately on three. All 81 mutations
+were rejected by value tests. Surviving untested behavior could still
+include deeper ancestry, extreme storage sizes and platform-specific
+configuration combinations.
+
+[observed] The final bridge passed 41 worker tests and 89 engine library
+tests with four ignored. The stock and adapted full-check blocker remains
+E0063. The diagnostic with regenerated external input passed 326 tests,
+six ignored. Its total includes library cases. It does not show that the
+other 19 groups run in K. The combined check returned 1 and recorded
+the two Cargo exit codes of 101. See [blockers](BLOCKERS.md).

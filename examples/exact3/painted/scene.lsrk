@@ -1,0 +1,131 @@
+// Each snapshot fact occupies 25 little-endian words in structural preorder.
+// The parent is a one-based slot. Words 14 and 24 hold presentation and modal group.
+// Words 22 and 23 carry signed rank bits in little-endian order.
+const PAINTED_ROW: u32=100
+const PAINTED_NONE: u32=4294967295
+
+record PaintedRect:
+	x: f32
+	y: f32
+	w: f32
+	h: f32
+
+record PaintedWriter:
+	pos: u32
+	full: bool
+
+fn painted_word(rows: Slice[u8], i, field: u32) -> u32:
+	let at=i*PAINTED_ROW
+	let raw=rows.read_u32_le(at+field*4)
+	if field<2 or field>4: return raw
+	let kind=rows.read_u32_le(at+12)
+	if kind>=PAINTED_ROLES.len: return PAINTED_NONE
+	let role=as_u32(PAINTED_ROLES[kind])
+	if field==3: return role
+	let authored=rows.read_u32_le(at+8)
+	var shown=role
+	if authored<PAINTED_CONTENT.len: shown=authored
+	if field==2: return shown
+	return raw|(as_u32(PAINTED_CONTENT[shown])<<3)|(as_u32(PAINTED_CONTROL[kind])<<9)
+
+// Cover is inherited through every ancestor. A sheet ends authored
+// inheritance only after the sheet's own inert bit has been applied.
+fn painted_blocked(rows: Slice[u8], i: u32, authored: bool) -> bool:
+	facets no_gc, fuel
+	var at=i+1
+	var inherit=authored
+	while at!=0:
+		let slot=at-1
+		if (painted_word(rows:, i: slot, field: 4)&1)!=0: return true
+		if inherit:
+			if (painted_word(rows:, i: slot, field: 5)&131072)!=0: return true
+			if painted_word(rows:, i: slot, field: 14)==1 or painted_word(rows:, i: slot, field: 24)!=0: inherit=false
+		at=painted_word(rows:, i: slot, field: 1)
+	return false
+
+fn painted_rank(rows: Slice[u8], i: u32) -> u64:
+	return rows.read_u64_le(i*PAINTED_ROW+88)^0x8000000000000000
+
+// Find the next sibling by (signed rank, structural slot). The root
+// list retains structural order. No retained pointers or recursion.
+fn painted_child(rows: Slice[u8], parent, after: u32) -> u32:
+	facets no_gc, fuel
+	let n=rows.len/PAINTED_ROW
+	var best=n
+	for i in parent..<n:
+		let p=painted_word(rows:, i:, field: 1)
+		if p<parent: break
+		if p!=parent: continue
+		if parent==0:
+			if after==n or i>after: return i
+			continue
+		let rank=painted_rank(rows:, i:)
+		if after!=n:
+			let prev=painted_rank(rows:, i: after)
+			if rank<prev or (rank==prev and i<=after): continue
+		if best==n or rank<painted_rank(rows:, i: best): best=i
+	return best
+
+fn painted_next(rows: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	let n=rows.len/PAINTED_ROW
+	let child=painted_child(rows:, parent: i+1, after: n)
+	if child!=n: return child
+	var slot=i
+	while true:
+		let parent=painted_word(rows:, i: slot, field: 1)
+		let next=painted_child(rows:, parent:, after: slot)
+		if next!=n or parent==0: return next
+		slot=parent-1
+	return n
+
+fn painted_rect(rows: Slice[u8], i, field: u32) -> PaintedRect:
+	let x=f32_from_bits(painted_word(rows:, i:, field:))
+	let y=f32_from_bits(painted_word(rows:, i:, field: field+1))
+	let w=f32_from_bits(painted_word(rows:, i:, field: field+2))
+	let h=f32_from_bits(painted_word(rows:, i:, field: field+3))
+	return PaintedRect(x:, y:, w:, h:)
+
+fn painted_frame(rows: Slice[u8], i: u32) -> PaintedRect:
+	facets no_gc, fuel
+	var r=painted_rect(rows:, i:, field: 6)
+	var parent=painted_word(rows:, i:, field: 1)
+	while parent!=0:
+		let other=painted_rect(rows:, i: parent-1, field: 6)
+		r.x=r.x+other.x
+		r.y=r.y+other.y
+		parent=painted_word(rows:, i: parent-1, field: 1)
+	return r
+
+fn painted_intersect(a, b: PaintedRect) -> PaintedRect:
+	var x=a.x
+	var y=a.y
+	var endx=a.x+a.w
+	var endy=a.y+a.h
+	if x<b.x: x=b.x
+	if y<b.y: y=b.y
+	if endx>b.x+b.w: endx=b.x+b.w
+	if endy>b.y+b.h: endy=b.y+b.h
+	if endx<x: endx=x
+	if endy<y: endy=y
+	return PaintedRect(x:, y:, w: endx-x, h: endy-y)
+
+// The outermost native control draws the entire descendant face.
+fn painted_owner(rows: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	var parent=painted_word(rows:, i:, field: 1)
+	var control: u32=0
+	while parent!=0:
+		let slot=parent-1
+		if (painted_word(rows:, i: slot, field: 4)&512)!=0: control=parent
+		parent=painted_word(rows:, i: slot, field: 1)
+	return control
+
+fn painted_inside(rows: Slice[u8], i, root: u32) -> bool:
+	facets no_gc, fuel
+	var slot=i
+	while slot>root:
+		let parent=painted_word(rows:, i: slot, field: 1)
+		if parent==0: return false
+		slot=parent-1
+	return slot==root

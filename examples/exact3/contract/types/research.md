@@ -1,0 +1,368 @@
+# Contract types in K
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Language, Compiler, Interop, Exact3
+**Author:** Codex
+**Date:** 2026-12-15
+
+## Context
+
+[observed] LLP 0000#purpose-and-current-state is in foundation.
+LLP 0042#how-the-work-is-organized, LLP 0041#parallel-handoff and
+LLP 0040.001.000#schema-only-revision guide the experiment.
+LLP 0041.004#one-decision-before-verification motivates fixed widths.
+The lane brief confines research to this directory and excludes
+reviewers. Astra 6.3, Fable and Neon remain open. No independent
+review, adoption decision or change to production Rust.
+
+## URL admission
+
+[observed] The first slice imports CtUrlSink and CtUrlRefusal without
+joining shared.lsrk on native. The checked native graph includes the
+unchanged base snapshot 002 text module. The Wasm build joins them
+once. The staged test harvests all 28 admission calls in the original
+test, adds boundary and seeded inputs and compares status and folded
+payload bytes, including the byte after the result. Seven wrong rules
+were rejected. See [evidence](evidence.json). The sink order includes
+MediaSrc. Empty and malformed transport are distinct. K owns decisions,
+validation, output cursor and failure. Caller storage stays borrowed.
+No local Exact3 substitute. The remaining URL writers still run in Rust.
+
+[inferred] The schema import pays for itself by keeping one source
+of tags and fields. A field loop limit needed a local for Lean.
+Keep scalar calls until the full checker measures the cost. No language
+change proposed for this slice. The explicit errors are useful because
+a failed call cannot safely export an edited cursor.
+
+## Measurement plan
+
+Measure mixed-url-admission, alternating optimized Rust, a repeat Rust
+control and optimized K with the same Rust-facing ownership and full
+result checks. Use warmups, then 21 triples. Report the median paired
+change with a seeded bootstrap interval and allocations separately.
+An interval spanning parity is inconclusive. No integration speed claim
+without timing the full checker. Keep shipping Rust.
+
+[observed] At baec0184 with the first Rust-facing admission adapter the
+[21 paired samples](oracle/bench.txt) show +320.62% [+288.59, +355.25]
+for K, control −0.28% [−0.68, +0.20]. Rust used six allocations and 55
+requested bytes per eight calls. K's adapter used 24 and 411. The
+algorithm takes loans. This cost includes flattening the scheme list,
+validating text again and allocating output even when none is returned.
+The Rust reference and shipping body coincide. The trace counts Rust
+allocator requests, excluding C runtime, stack and peak process memory.
+
+## URL policy and origins
+
+[observed] The widened oracle runs the original admission test body
+and contract-lower's origin test body with recording forwards. It checks
+347 vectors, including ordered normalized lists, rendered JS and regex
+text, static raster strings, all URL errors and origin text. A first
+run reported `12/24 passed`. Two diagnostics printed escaped bytes
+literally. Fixing the K literals restored all 24 cases without changing
+the oracle. The unmodified suites run in a scratch overlay with every
+URL function replaced. Rust retains the two public enum declarations.
+Constants are materialized from K, not copied from the reference.
+The reference and overlay both pass 78 types, 2 analyze and 205 lower
+tests, with three lower tests ignored by the reference.
+
+[observed] [Repeat after completing URL](oracle/bench-url.txt) on the
+same input and timing rule gave +369.26% [+361.30, +390.24], Rust
+control −0.01% [−0.11, +0.19]. Requested bytes stayed 55 versus
+411. Timing includes the adapter. Passing the full dependent suite
+is correctness evidence only. No shipping change.
+
+[inferred] If profiling the integrated checker shows URL traffic
+matters, try a borrowed scheme list flattened once per configuration.
+Measure Rust with the same reuse and include both configuration setup
+and hits. Defer syntax changes. A dedicated language construct is
+unjustified by the cost of one adapter.
+
+## Scope frames measurement plan
+
+Measure frame-find-64 with eight fixed hit, miss, duplicate, non-ASCII
+and late-insertion queries per batch. The reference is the private
+shipping Frame source compiled without edits. The Rust and K adapters
+both borrow query strings, return the first matching position and
+check every answer. Warm both indexes and append a key before timing.
+Use the same rule and Rust repeat control as for URL admission. Trace
+allocation for construction plus first lookup and for warm calls
+separately. No claim about integrated checker speed follows.
+
+## Integrated measurement plan
+
+Measure checker-actions-32 as a separate integrated workload. Parse once.
+Check a component with 32 numeric state declarations and 16 actions,
+each reading a parameter and a slot. Compare the pinned check_all against
+the same Rust checker with all three lead bodies swapped for the adapter.
+Build both with the same dependencies and release settings. Validate the
+inferred component before timing and compare every slot and parameter
+on each invocation. Include destruction. Time 64 complete checks per
+arm with the same three warmup rounds, 21 rotating triples, control and
+interval rule. Count allocator requests separately. This measures the
+scope path. URL handling is a separate consumer path.
+
+[observed] The [integrated run](oracle/bench-integrated.txt) took
+21.41% longer with the K adapter [20.85, 21.76]. The Rust repeat
+changed −0.24% [−0.43, +0.26]. Rust requested 166,300 bytes in 1,732
+allocations per check. The adapter path requested 203,124 in 1,850.
+The measured path is check_all through inference, scopes, publication
+and drop. Parsing was common setup. The generated component exercises
+repeated lookup and parameter frames. It makes no URL calls. The same
+release libraries and parser feed both implementations. Rustc builds
+the overlay with one codegen unit, abort on panic and optimization level
+3. Thin LTO links the executable. The reference uses the shipping Cargo
+release profile. Code placement, the FFI and the extra host payloads
+remain confounders.
+
+## Scope frames and ownership
+
+[observed] The [frame oracle](oracle/frame.rs) forwards private
+calls to the original frame.rs and observes the first four Scope
+fixtures. It also calls the public binding and member helpers. Its
+176 vectors contain 145 lookups, 19 frame constructions and 12 member
+queries. Cases cover the threshold, inserts before and after indexing,
+duplicate names, shadowing, empty and non-ASCII keys, option and bounded
+list handling, a u32::MAX local and missing shapes and fields. The
+[private cases](oracle/frame_cases.lsrk) check storage refusal and retry,
+corrupt offsets, full collision chains and invalid text. Arc cloning
+and copy on write are exercised by the Rust scope tests. Only four
+fixtures were harvested from scope_tests.rs. The file is still rung 0.
+
+[observed] K partitions the loan, keeps ordered rows, decides when to
+create the index and rebuilds it across growth. It compares the full
+key after a hash collision and preserves first position. Constructors
+choose region, binding, type and order before the branch publishes the
+frame. Nothing is pending after a synchronous call. Short capacity
+leaves the old publication intact. Tests can retry on larger storage.
+Release belongs to the enclosing branch. The adapter retains payloads
+needed for direct Rust field reads. The as-yet unported scope holds
+the branch lifetime, region depth adjustment and copy on write. Rust
+also supplies transport storage and locking for the overlay. None of
+those operations earns driver coverage.
+
+[observed] Named imports of CtFrame, CtBinding and CtTy remove a native
+source join. The flat integer projections work with the same record
+declaration in both consumers. A record still cannot cross a sibling
+call. Frame methods take scalar IDs and word slices instead. The
+production Wasm build joins text, shared, url, frame and frames once.
+The compiler accepted a missing named import and three-arm execution
+caught the error. Explicit imports fixed it. A loop ending in a record
+field needed a local and multiplication needed ordinary assignment.
+See [minimal examples](BLOCKERS.md). These are compiler diagnostics or
+implementation gaps. No new language feature is proposed.
+
+[inferred] The binding layout is easy to inspect and the absence of
+hidden storage makes rollback simple. The cost is explicit packing,
+especially for a member lookup that starts from the Rust shape map.
+Record parameters across sibling calls would reduce plumbing in K.
+The existing record import proposal covers that direction. A diagnostic
+for unresolved function names would catch a real mistake earlier.
+
+## Helpers and dependencies
+
+[observed] The native and Wasm lead builds use the unchanged UTF-8
+validator and scalar decoder from base snapshot 002. The URL file owns
+ASCII byte folding, URL-specific comparisons, scheme rendering, raster
+literals and ct_origin_space. The last matches Rust char::is_whitespace.
+The newer base working tree has base_whitespace. The numbered snapshot
+still lacks it. Switch when a snapshot includes it. The frame file owns
+ct_frame_hash and a first-position index. The snapshot table uses
+editable two-u64 buckets, upsert and a single byte blob for queries.
+The frame needs immutable lookup by a separately borrowed query in a
+u32 position table. Its FNV-1a and linear probing are local. Adversarial
+collisions can turn lookup into a full scan. This is a risk for large
+inputs and has no timing bound beyond the checked table width.
+
+[observed] No external Rust dependency or missing Exact3 crate function
+was needed for these three files. The local field projection in
+ct_shapes_member reuses frame lookup while the records group's
+ct_records_field is absent. Switch to that group's shared shape index
+at assembly. This local projection earns no records.rs credit. The
+syntax/shared and plan/types declarations and the num, route and
+engine/stdlib providers are vendored unchanged for the other groups.
+The driver still needs syntax tree, expansion and hygiene support.
+Plan value support is incomplete. The check_all benchmark therefore
+keeps all other checker logic in Rust.
+
+## Cost and decision
+
+[observed] The [runner](oracle/run.py) reports the median of the 21
+within-round percentage changes relative to Rust after three warmups.
+Each triple rotates the starting arm. The 95% intervals below take the
+250th and 9,750th ordered medians from 10,000 resamples with replacement
+of the paired changes, seed 243. The two section workloads run 65,536
+calls per arm. The reference is shipping Rust. Timed calls include
+adapter work and result checks. A separate build counts Rust allocator
+requests. The allocations include host transport. They exclude stack,
+native runtime internals and peak resident memory.
+
+| Run and workload | Rust repeat change in % | K adapter change in % |
+|---|---:|---:|
+| [Baseline](oracle/baselines.txt) URL | −0.19 [−37.39, +16.51] | +378.16 [+236.36, +530.29] |
+| Baseline lookup | −0.54 [−4.30, +2.82] | +60.29 [+57.83, +63.54] |
+| [Portable repeat](oracle/bench-repeat.txt) URL | −0.03 [−0.41, +2.76] | +360.10 [+310.79, +418.62] |
+| Portable repeat lookup | +2.48 [−21.67, +5.12] | +78.03 [+66.56, +86.76] |
+| [Integrated run](oracle/bench-integrated.txt) URL | −0.02 [−0.22, +1.66] | +305.77 [+299.52, +350.65] |
+| Integrated run lookup | −6.65 [−8.84, +2.16] | +64.08 [+58.55, +76.36] |
+| Integrated run checker | −0.24 [−0.43, +0.26] | +21.41 [+20.85, +21.76] |
+
+[observed] Frame setup plus the first lookup requested 4,412 bytes in
+65 allocations for Rust and 3,660 in 10 for the K adapter. This excludes
+the common input vectors and the later insert. Warm lookup requested
+zero in both. Eight URL calls requested 55 bytes in six allocations
+for Rust and 411 in 24 for the adapter. The integrated checker increased
+requested bytes by 36,824 per check. The raw samples show shared-host
+noise. Every candidate interval lies above zero.
+
+[inferred] Keep shipping Rust. A later profile should separate mutex,
+ABI, repeated validation, packing and probe costs. Test interned IDs
+end to end after the driver lands, charge interning and publication on
+both arms and remeasure the combined path. The scope workload measures
+one valid program. Timing of the lowerer's URL consumers, large shape
+projection and the full K checker remains open. Author assessment only.
+
+## Final lead verification
+
+[observed] The updated [replay](oracle/replay.lsrk) runs every URL
+vector with the exact result length. All 172 nonempty results first
+try one byte short and check the unchanged destination. The other
+175 results use a zero-byte destination. The mutation suite now
+distinguishes roster sizing from diagnostic sizing. The initial anchor
+matched both branches and the harness refused to mutate either.
+The final suite has 21 URL and 17 frame mutations. Every one produced
+a failing K test. Both clean modules passed all three arms and Node
+ran all 25 URL and 23 frame cases as Wasm. See [evidence](evidence.json).
+
+[observed] The native URL dependency graph has 153 approved Lean sites
+and 67 residual sites. The frames graph has 114 approved and 117
+residual. Both include the text dependency. The production Wasm join
+has 236 approved and 154 residual. A cold build from a temporary copy
+of just the runner, schema, lead files and base text produced both
+archives and the Wasm module without a Rust tree. This checks linkage
+and reproducibility. Residual runtime checks remain.
+
+## Shared record handoff
+
+[observed] The two-consumer [probe](oracle/schema.py) at dc92ac9b
+constructs the frozen declarations independently with different values
+in each file, including values above u32::MAX for the wide fields.
+Both read each field. All 40 records and all 153 fields worked on the
+three K arms. The native archive built with Lean. This removes the
+need for a source join to share these layouts. Record arguments,
+record results, arena arguments and explicit targets still need a
+join. See [reductions](BLOCKERS.md). The schema hash is unchanged.
+
+[inferred] Preserve nominal layout names and use the module checker
+for ordinary consumers. Keep the joined graph as a separate integration
+test to catch duplicate names and ordering failures before deployment.
+
+## Diagnostic and surface measurement plan
+
+The lead now owns records and diagnostic operations in addition to the
+original frame and URL slice. Measure diagnostics-24 as 24 ordinary and
+hole pushes plus 24 surface observations and reads on a fresh sink,
+including repeated keys, duplicate coordinates and conflicts. Validate
+ordered payloads and lookups against the pinned private modules. Use
+three warmups, then 21 rotating Rust, Rust control and K adapter triples
+of 128 batches. Count allocator requests separately for one batch.
+Re-run checker-actions-32 on the combined scratch overlay. Keep the
+same paired interval rule. Both include the cost of transport.
+
+## Diagnostic sink and surface arguments
+
+[observed] K admits, suppresses and orders diagnostics in a caller
+loan. ct_sink_keep returns the unknown type on semantic failure.
+ct_sink_keep_unit also accepts an already successful operation. The
+surrounding checker still reads, splits, appends and filters errors
+directly, so the Rust adapter packs the live prefix for each submission.
+Hole collection and the enclosing generation still belong to other
+passes. Surface arguments use ordered binary search over five-word
+keys. An exact structural encoding separates empty and wildcard actions.
+K retains the first agreement and permanently clears a conflicting
+entry. The adapter supplies byte and word buffers and holds the Rust
+payloads until the component drops. Its only change to lib.rs in the
+scratch overlay selects the new private surface owner's empty constructor.
+
+[observed] The pinned sink and surface modules produced 109 operations
+and 27 visits. The ten replay tests check every intermediate observation
+on all three arms and Wasm. All 16 mutations failed tests. A first mutant
+that removed the row count check survived 10/10. Comparing the empty
+map in both operand orders caught it. A base_compare call without
+named arguments failed with LSR0108. The explicit labels are useful on
+same-typed parameters. The earlier URL whitespace mutation became an
+unused import (LSR0202) after switching to base snapshot 003. Targeting
+U+205F in the condition keeps the import live and tests behavior. The
+numbered snapshot now supplies base_whitespace, replacing ct_origin_space.
+
+[observed] The [diagnostics baseline](oracle/bench-diagnostics.txt)
+measured +537.55% [+534.16, +562.33] on the adapter, with a repeat
+control of −0.54% [−0.95, −0.19]. Requests grew from 78 allocations
+and 7,798 bytes to 395 and 57,242. The test keeps the shared input
+outside the meter. Both arms return ordered errors and per-site values.
+
+[inferred] Repacking errors for every operation and serializing type
+trees are likely expensive. Profile the driver with a long-lived K
+diagnostic buffer and canonical type IDs before considering compiler
+changes. The loss rules out adoption. The contiguous surface map
+trades linear movement at insertion for compact ordered reads.
+No syntax proposal follows from this comparison.
+
+## Literal argument measurement plan
+
+Measure format argument validation, currency selection and Unicode
+edit distance on identical expression inputs, including failures and
+their full message text. Compare 21 rotating triples after three
+warmups, retaining checks and the Rust control. Repeat the allocator
+trace on one batch. The checker workload remains a separate comparison.
+
+## Literal checks
+
+[observed] All 258 Rust vectors passed in 34 tests across native,
+ASan/UBSan, Pilot and Wasm. The first replay reported 32/34. Two words
+differed in a formatNumber currency refusal. The corrected K literal
+matches the original full message. All 15 mutations failed tests.
+The compiler rejected a rebindable message slice with LSR1013. The
+writer now receives each message at its branch. The diagnostic inputs
+cover the syntax idiom for methods, argument zero, out-of-range digits,
+a unary negative expression, signed zero, non-finite values, invalid
+bounds, currency arity and edit distance over Unicode scalars. Rust
+fixtures and additional cases are in oracle/literals.rs.
+
+[observed] The lead vendors the unchanged base 003 fields and
+number modules for float parsing, decimal display and integer display.
+ct_lit_method and ct_lit_argument are local versions of the relevant
+contract-syntax idioms until a callable provider lands. The roster is
+committed as K. The distance loop uses base_scalar and a caller loan.
+Each diagnostic sizes the full result before publication.
+
+[inferred] The two-pass rendering protects the previous publication
+on refusal. It repeats scanning and argument classification on the
+failure path. A private builder owned by the driver could amortize
+that work without adding a new syntax form. Keep that comparison
+for the integrated optimization pass.
+
+[observed] The [first combined timings](oracle/bench-literals.txt)
+show +39.67% [+38.86, +65.72] for 512 batches of eight literal
+operations. Rust repeat −0.04% [−0.36, +0.30]. Requested bytes per
+batch rose from 1,044 in 30 requests to 2,501 in eight. The checker
+preflight then failed `assertion left == right failed` on the private
+surface field. Rust displayed an empty map as `{}` while the adapter
+displayed its storage structure. The adapter now formats published
+rows in canonical map order. The original assertion is unchanged.
+
+[observed] The [second run](oracle/bench-six.txt) passed the unchanged
+checker assertion. Literals cost +52.87% [+49.86, +57.22] and the
+checker cost +32.67% [+31.00, +41.92] with Rust repeat −0.06%
+[−0.59, +7.99]. Checker requests rose from 1,732 for 166,300 bytes
+to 2,023 for 207,420 bytes. No adoption.
+
+## Shadow declarations measurement plan
+
+Measure shadows-8 as one declaration scan plus eight lookups of direct,
+lifted, ambiguous, top-level and missing names. Build equivalent maps and
+compare the full note text. Use 128 batches per timed arm, three warmups,
+21 rotating triples and a separate allocator trace for one batch. The
+shared syntax tree is outside the timer. The adapter must pay for
+marshalling the public Rust map. Keep the shipping reference.

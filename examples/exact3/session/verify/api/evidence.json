@@ -1,5 +1,5 @@
 {
-  "compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
@@ -65,7 +65,25 @@
           "output": "answers.jsonl"
         },
         {
+          "command": "python3 extended.py",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "status": 0,
+          "output": "extended.jsonl"
+        },
+        {
+          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/sv-oracle",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "status": 0,
+          "input": "extended.jsonl",
+          "output": "extra-answers.jsonl"
+        },
+        {
           "command": "cargo rustc --release --offline --locked -- -L /home/ccheever/k-port/lanes/api-small/scratch/sv -l static=sv",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "status": 0
+        },
+        {
+          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/sv-oracle slice",
           "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
           "status": 0
         },
@@ -77,7 +95,19 @@
           "output": "native.jsonl"
         },
         {
+          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/sv-oracle",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "status": 0,
+          "input": "extended.jsonl",
+          "output": "extra-native.jsonl"
+        },
+        {
           "command": "node wasm.js",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "status": 0
+        },
+        {
+          "command": "node wasm.js extended.jsonl extra-answers.jsonl",
           "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
           "status": 0
         },
@@ -100,17 +130,209 @@
         }
       ],
       "original_tests": 11,
+      "snapshot_vectors": 73,
+      "walks": 600,
       "native64": 73,
+      "extended_native": 810,
+      "extended_wasm": 810,
       "wasm32": 73,
       "three_arm_vectors": 73,
       "private_tests": 1,
+      "preexisting_k_tests": 10,
       "mutations_refused": 14
     },
     "3": {
-      "commands": []
+      "commands": [
+        {
+          "command": "python3 /home/ccheever/k-port/lanes/api-small/laser/examples/exact3/session/verify/api/oracle/adapter/run.py",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "status": 101,
+          "output": "integration.log",
+          "suites": [
+            {
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 35,
+              "failed": 0,
+              "ignored": 1
+            },
+            {
+              "passed": 24,
+              "failed": 2,
+              "ignored": 7
+            },
+            {
+              "passed": 5,
+              "failed": 0,
+              "ignored": 1
+            },
+            {
+              "passed": 15,
+              "failed": 1,
+              "ignored": 0
+            },
+            {
+              "passed": 6,
+              "failed": 1,
+              "ignored": 0
+            },
+            {
+              "passed": 5,
+              "failed": 1,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 4
+            },
+            {
+              "passed": 1,
+              "failed": 0,
+              "ignored": 1
+            },
+            {
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 2,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 17,
+              "failed": 1,
+              "ignored": 2
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            }
+          ],
+          "passed": 125,
+          "failed": 6,
+          "ignored": 16,
+          "cargo_commands": [
+            "cargo test --no-fail-fast --offline --locked -p exact-session-verify-api",
+            "cargo test --no-fail-fast --offline --locked -p exact-session-verify",
+            "cargo build --profile test --locked --offline -p exact-cli --bins"
+          ],
+          "failures": [
+            "test seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch ... FAILED",
+            "test seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs ... FAILED",
+            "test closed_statics_and_thread_local_inventory_covers_five_crates ... FAILED",
+            "test q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier ... FAILED",
+            "test notes_dropped_save_guards_are_caught ... FAILED",
+            "test notes_reaches_each_route_and_names_each_control ... FAILED"
+          ],
+          "diagnostic": "ing_it ... ok\ntest seeded_a_cut_walk_says_tested ... ok\ntest seeded_an_omitted_fact_is_refused ... ok\ntest seeded_skipping_the_unread_scene_is_refused_by_the_same_check ... ok\ntest seeded_unmapped_entry_keeps_termination_open ... ok\ntest termination_checks_the_widget_choice_and_activity_state_admitted_by_the_manifest ... ok\ntest termination_requires_independent_render_body_coverage ... ok\ntest the_receipt_serializes_each_claim_with_its_evidence ... ok\ntest seeded_a_restored_panic_is_false_and_replays ... ok\ntest the_scene_walk_reads_an_image_beside_a_named_control_on_two_routes ... ok\ntest the_routed_fixture_names_each_control ... ok\ntest caltrain_reaches_home_through_its_answers ... ok\n\nfailures:\n\n---- notes_reaches_each_route_and_names_each_control stdout ----\n\nthread 'notes_reaches_each_route_and_names_each_control' (258563) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_reaches_each_route_and_names_each_control\n\ntest result: FAILED. 17 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 17.80s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+        },
+        {
+          "command": "python3 /home/ccheever/k-port/lanes/api-small/laser/examples/exact3/session/verify/api/oracle/adapter/stock.py",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "status": 101,
+          "output": "stock.log",
+          "suites": [
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 2,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 1,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 1,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 1,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 1,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            }
+          ],
+          "passed": 0,
+          "failed": 6,
+          "ignored": 0,
+          "cargo_commands": [
+            "cargo --locked --offline build --profile test -p exact-cli --bins",
+            "cargo --locked --offline test --no-fail-fast -p exact-session-verify -- seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs closed_statics_and_thread_local_inventory_covers_five_crates q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier notes_dropped_save_guards_are_caught notes_reaches_each_route_and_names_each_control"
+          ],
+          "failures": [
+            "test seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch ... FAILED",
+            "test seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs ... FAILED",
+            "test closed_statics_and_thread_local_inventory_covers_five_crates ... FAILED",
+            "test q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier ... FAILED",
+            "test notes_dropped_save_guards_are_caught ... FAILED",
+            "test notes_reaches_each_route_and_names_each_control ... FAILED"
+          ],
+          "diagnostic": "a backtrace\n\n\nfailures:\n    notes_dropped_save_guards_are_caught\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s\n\n\nrunning 1 test\ntest notes_reaches_each_route_and_names_each_control ... FAILED\n\nfailures:\n\n---- notes_reaches_each_route_and_names_each_control stdout ----\n\nthread 'notes_reaches_each_route_and_names_each_control' (286911) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_reaches_each_route_and_names_each_control\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.35s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+          "same_failures": true,
+          "failure": "ted save guard line in apps/notes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_dropped_save_guards_are_caught\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s\n\n\nrunning 1 test\ntest notes_reaches_each_route_and_names_each_control ... FAILED\n\nfailures:\n\n---- notes_reaches_each_route_and_names_each_control stdout ----\n\nthread 'notes_reaches_each_route_and_names_each_control' (286911) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_reaches_each_route_and_names_each_control\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.35s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n/k-port/lanes/api-small/scratch/sv/adapter-target/debug/build/exact-session-verify/d6cf6f0c42e6a6df/out/id_and_enum-d6cf6f0c42e6a6df)\nerror: test failed, to rerun pass `-p exact-session-verify --test id_and_enum`\n     Running tests/readings.rs (/home/ccheever/k-port/lanes/api-small/scratch/sv/adapter-target/debug/build/exact-session-verify/3c15af4f4a6fe0f9/out/readings-3c15af4f4a6fe0f9)\n     Running tests/release.rs (/home/ccheever/k-port/lanes/api-small/scratch/sv/adapter-target/debug/build/exact-session-verify/f6af30fa0f5455a0/out/release-f6af30fa0f5455a0)\n     Running tests/s4_protocol_validate_scene.rs (/home/ccheever/k-port/lanes/api-small/scratch/sv/adapter-target/debug/build/exact-session-verify/33ca658bca568d63/out/s4_protocol_validate_scene-33ca658bca568d63)\n     Running tests/served.rs (/home/ccheever/k-port/lanes/api-small/scratch/sv/adapter-target/debug/build/exact-session-verify/fc576784cf9683ab/out/served-fc576784cf9683ab)\n     Running tests/verify.rs (/home/ccheever/k-port/lanes/api-small/scratch/sv/adapter-target/debug/build/exact-session-verify/8773108a5512a19c/out/verify-8773108a5512a19c)\nerror: test failed, to rerun pass `-p exact-session-verify --test verify`\n   Doc-tests exact_session_verify\nerror: 5 targets failed:\n    `-p exact-session-verify --test cli`\n    `-p exact-session-verify --test exact_state`\n    `-p exact-session-verify --test footprints_and_certify`\n    `-p exact-session-verify --test id_and_enum`\n    `-p exact-session-verify --test verify`\n"
+        }
+      ]
     }
   },
-  "source_sha256": "5f0e31f576e000a9147e8528df25fa857492f4de617c24c2412783df1bd3c5cb",
+  "source_sha256": "1fc483fa7835d94baca845fe216c4038c7a7c6bb628d3e688cafa46968e5471b",
   "cases.jsonl": "00283fb95d6bc79973281089f7a105d4c75110dab5c4aa6c99cfab81f207d01c",
   "answers.jsonl": "2d2be978e9a312e5e0f11be311434bacf8a1f3a09ac14b291cadb0db4a4676f1"
 }

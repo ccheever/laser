@@ -1,0 +1,100 @@
+const CL_OPERAND_LIMIT: Slice[u8]=b"lower-operand-limit"
+const CL_LOCAL_LIMIT: Slice[u8]=b"this expression binds a local past the 65535 one action or view body holds at once: move part of it into an action or a shared function"
+
+@export_abi
+pub fn cl_local_limit(edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_put(edit dst:, pos: 0, part: CL_LOCAL_LIMIT)
+
+// The first five coordinate words are source, line, column, end, occurrence.
+// Both the singular and plural error results borrow this one staged row.
+@export_abi
+pub fn cl_err(id, message: Slice[u8], span: Slice[u32], edit data: Slice[u8], edit row: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if span.len!=5 or not cl_text(id) or not cl_text(message): return 5
+  if row.len<9 or id.len>data.len or message.len>data.len-id.len: return 2
+  let mid=cl_put(edit dst: data, pos: 0, part: id)
+  let end=cl_put(edit dst: data, pos: mid, part: message)
+  if end==CL_NONE: return 2
+  row[0]=0
+  row[1]=mid
+  row[2]=mid
+  row[3]=end
+  for i in 0..<5:
+    row[4+i]=span[i]
+  return 1
+
+@export_abi
+pub fn cl_err_one(id, message: Slice[u8], span: Slice[u32], edit data: Slice[u8], edit row: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let status=cl_err(id:, message:, span:, edit data:, edit row:)
+  if status!=1: return CL_NONE
+  return 1
+
+@export_abi
+pub fn cl_error_display(line, col: u32, id, message: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(id) or not cl_text(message): return CL_NONE
+  var n=cl_decimal(edit dst:, pos: 0, value: line)
+  n=cl_put(edit dst:, pos: n, part: b":")
+  n=cl_decimal(edit dst:, pos: n, value: col)
+  n=cl_put(edit dst:, pos: n, part: b" [")
+  n=cl_put(edit dst:, pos: n, part: id)
+  n=cl_put(edit dst:, pos: n, part: b"] ")
+  return cl_put(edit dst:, pos: n, part: message)
+
+fn cl_diag(rows: Slice[u32], i: u32) -> ClDiagnostic:
+  facets no_gc
+  let p=i*9
+  return ClDiagnostic(id_start: rows[p], id_end: rows[p+1], message_start: rows[p+2], message_end: rows[p+3], source_id: rows[p+4], line: rows[p+5], col: rows[p+6], end_col: rows[p+7], expression: rows[p+8])
+
+fn cl_valid_diag(data: Slice[u8], d: ClDiagnostic) -> bool:
+  facets no_gc, fuel
+  if d.id_start>d.id_end or d.id_end>data.len: return false
+  if d.message_start>d.message_end or d.message_end>data.len: return false
+  let ids=data.take(d.id_end)
+  let messages=data.take(d.message_end)
+  return cl_text(ids.tail(d.id_start)) and cl_text(messages.tail(d.message_start))
+
+// End column and occurrence deliberately do not participate in this key.
+fn cl_same_diag(data: Slice[u8], a, b: ClDiagnostic) -> bool:
+  facets no_gc, fuel
+  if a.source_id!=b.source_id or a.line!=b.line or a.col!=b.col: return false
+  let ai=data.take(a.id_end)
+  let bi=data.take(b.id_end)
+  if not cl_same(a: ai.tail(a.id_start), b: bi.tail(b.id_start)): return false
+  let am=data.take(a.message_end)
+  let bm=data.take(b.message_end)
+  return cl_same(a: am.tail(a.message_start), b: bm.tail(b.message_start))
+
+fn cl_remember(data: Slice[u8], rows: Slice[u32], count, i: u32, edit order: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let d=cl_diag(rows:, i:)
+  if not cl_valid_diag(data:, d:): return CL_NONE
+  for j in 0..<count:
+    let prior=cl_diag(rows:, i: order[j])
+    if cl_same_diag(data:, a: d, b: prior): return count
+  if count>=order.len: return CL_NONE
+  order[count]=i
+  return count+1
+
+// Staged errors share one text store, with the fatal suffix after the split.
+// As in Rust, the limit is tested only after the first insertion.
+@export_abi
+pub fn cl_merge_refusals(data: Slice[u8], rows: Slice[u32], split, limit: u32, edit order: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let size=rows.len/9
+  if rows.len%9!=0 or split>size: return CL_NONE
+  var count: u32=0
+  for i in 0..<split:
+    count=cl_remember(data:, rows:, count:, i:, edit order:)
+    if count==CL_NONE or count>=limit: return count
+  for i in split..<size:
+    count=cl_remember(data:, rows:, count:, i:, edit order:)
+    if count==CL_NONE or count>=limit: return count
+  return count
+
+@export_abi
+pub fn cl_distinct_errors(data: Slice[u8], rows: Slice[u32], limit: u32, edit order: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return cl_merge_refusals(data:, rows:, split: rows.len/9, limit:, edit order:)

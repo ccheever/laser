@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-text/tables/src/gen_bidi.rs,407,src,complete,3,bidi.lsrk trie.lsrk assemble.py,Class and signed glyph mappings
-text/tables/src/gen_grapheme.rs,493,src,complete,3,grapheme.lsrk trie.lsrk assemble.py,Grapheme Indic categories and pictographic
-text/tables/src/gen_lb.rs,668,src,complete,3,lb.lsrk trie.lsrk assemble.py,Version and both tries
-text/tables/src/gen_script.rs,924,src,complete,3,script.lsrk trie.lsrk assemble.py,Script and ordered extension sets
+text/tables/src/gen_bidi.rs,407,src,complete,3,gen_bidi.lsrk bidi.lsrk trie.lsrk,Class and signed glyph mappings
+text/tables/src/gen_grapheme.rs,493,src,complete,3,gen_grapheme.lsrk grapheme.lsrk trie.lsrk,Grapheme Indic categories and pictographic
+text/tables/src/gen_lb.rs,668,src,complete,3,gen_lb.lsrk lb.lsrk trie.lsrk,Version and both tries
+text/tables/src/gen_script.rs,924,src,complete,3,gen_script.lsrk script.lsrk trie.lsrk,Script and ordered extension sets
 text/tables/src/lib.rs,290,src,complete,3,trie.lsrk lb.lsrk bidi.lsrk grapheme.lsrk script.lsrk oracle/replay.lsrk tests.lsrk,All exports and five unit cases
-text/tables/tests/ucd_roundtrip.rs,328,test,complete,3,ucd.lsrk tests.lsrk assemble.py,Budget and full roundtrip on reconstructed data only - official UCD absent
+text/tables/tests/ucd_roundtrip.rs,328,test,complete,3,ucd.lsrk tests.lsrk gen_names.lsrk vendor/base/text.lsrk,Budget and full roundtrip on SHA-256 pinned Unicode 18.0.0 inputs and reconstructed data

@@ -1,0 +1,96 @@
+pub fn test_ec_decode_error_0() -> bool:
+	return ec_render(s: b"", expected: b"(not a value: Truncated { needed: 1, available: 0 })")
+pub fn test_ec_decode_error_1() -> bool:
+	return ec_render(s: b"\x00\x01", expected: b"(not a value: Truncated { needed: 8, available: 1 })")
+pub fn test_ec_decode_error_2() -> bool:
+	return ec_render(s: b"\x06\x01\x00\x00\x00", expected: b"(not a value: BadCount(1))")
+pub fn test_ec_decode_error_3() -> bool:
+	return ec_render(s: b"\x02\x01\x00\x00\x00\xff", expected: b"(not a value: BadUtf8)")
+pub fn test_ec_decode_error_4() -> bool:
+	return ec_render(s: b"\x03\x00", expected: b"(not a value: TrailingBytes(1))")
+pub fn test_ec_decode_error_5() -> bool:
+	return ec_render(s: b"\x08", expected: b"(not a value: UnknownValueTag(8))")
+pub fn test_ec_decode_error_6() -> bool:
+	return ec_render(s: b"\x00\x00\x00\x00\x00\x00\x00\xf0\x7f", expected: b"(not a value: NonFiniteValue)")
+pub fn test_ec_decode_error_7() -> bool:
+	return ec_render(s: b"\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05", expected: b"(not a value: ValueTooDeep)")
+pub fn test_ec_args_0() -> bool:
+	return ec_render(s: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08@", expected: b"[3]")
+pub fn test_ec_args_1() -> bool:
+	return ec_render(s: b"\x06\x00\x00\x00\x00", expected: b"[]")
+pub fn test_ec_args_2() -> bool:
+	return ec_render(s: b"\x06\x01\x00\x00\x00\x02\x05\x00\x00\x00after", expected: b"[\x22after\x22]")
+pub fn test_ec_args_3() -> bool:
+	return ec_render(s: b"\x07\x02\x00\x00\x00\x00\x98\xdd\x93\x87\x85\xb2B@\x00\xd4+e\x19\xe2\x84^\xc0", expected: b"[37.3947,-122.0763]")
+pub fn test_ec_args_4() -> bool:
+	return ec_render(s: b"\x06\x05\x00\x00\x00\x01\x01\x01\x00\x03\x04\x02\x06\x00\x00\x00\xe9\x9b\xaa\x08\x0a\x22", expected: b"[true,false,null,null,\x22\xe9\x9b\xaa\x5cu0008\x5cn\x5c\x22\x22]")
+pub fn test_ec_args_5() -> bool:
+	return ec_render(s: b"\x06\x02\x00\x00\x00\x00\x00\x00\x00\x18T<\x04A\x02\x09\x00\x00\x00169749004", expected: b"[165770.51171875,\x22169749004\x22]")
+pub fn test_ec_args_6() -> bool:
+	return ec_render(s: b"\x06\x02\x00\x00\x00\x00\x00\x00`\xbf{\xfcKA\x02\x0a\x00\x00\x003756252667", expected: b"[3668215.4951171875,\x223756252667\x22]")
+pub fn test_ec_args_7() -> bool:
+	return ec_render(s: b"\x06\x02\x00\x00\x00\x00\x00\x00\x00\x1e;\xf6\x12A\x02\x09\x00\x00\x00318126878", expected: b"[310670.779296875,\x22318126878\x22]")
+pub fn test_ec_args_8() -> bool:
+	return ec_render(s: b"\x06\x02\x00\x00\x00\x00\x00\x00\x00\xe5\xe7k\x14A\x02\x09\x00\x00\x00342616037", expected: b"[334585.9736328125,\x22342616037\x22]")
+pub fn test_ec_args_9() -> bool:
+	return ec_render(s: b"\x06\x02\x00\x00\x00\x00\x00\x00\x00\x00\x7f5MA\x02\x0a\x00\x00\x003920361472", expected: b"[3828478,\x223920361472\x22]")
+pub fn test_ec_args_10() -> bool:
+	return ec_render(s: b"\x06\x02\x00\x00\x00\x00\x00\x00\xe0kQ\xdfJA\x02\x0a\x00\x00\x003606743903", expected: b"[3522210.8427734375,\x223606743903\x22]")
+pub fn test_ec_args_11() -> bool:
+	return ec_render(s: b"\x06\x02\x00\x00\x00\x00\x00\x00@&\xdc\xdeBA\x02\x0a\x00\x00\x002532761906", expected: b"[2473400.298828125,\x222532761906\x22]")
+pub fn test_ec_args_12() -> bool:
+	return ec_render(s: b"\x06\x02\x00\x00\x00\x00\x00\x00@\xba\x13\xa50A\x02\x0a\x00\x00\x001117015785", expected: b"[1090835.7275390625,\x221117015785\x22]")
+pub fn test_ec_wire_0() -> bool:
+	return ec_wire(key: 1, source: b"echo", args: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08@", ask: b"{\x22key\x22:1,\x22source\x22:\x22echo\x22,\x22args\x22:[6,1,0,0,0,0,0,0,0,0,0,0,8,64]}\x0a", kind: 0, data: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08@", answer: b"\x0aexact-carrier {\x22key\x22:1,\x22reply\x22:{\x22Called\x22:{\x22Ok\x22:[6,1,0,0,0,0,0,0,0,0,0,0,8,64]}}}\x0a")
+pub fn test_ec_wire_1() -> bool:
+	return ec_wire(key: 2, source: b"error", args: b"\x06\x00\x00\x00\x00", ask: b"{\x22key\x22:2,\x22source\x22:\x22error\x22,\x22args\x22:[6,0,0,0,0]}\x0a", kind: 3, data: b"error: no line today", answer: b"\x0aexact-carrier {\x22key\x22:2,\x22reply\x22:{\x22Called\x22:{\x22Err\x22:{\x22kind\x22:\x22Unavailable\x22,\x22message\x22:\x22error: no line today\x22}}}}\x0a")
+pub fn test_ec_wire_2() -> bool:
+	return ec_wire(key: 3, source: b"panic", args: b"\x06\x00\x00\x00\x00", ask: b"{\x22key\x22:3,\x22source\x22:\x22panic\x22,\x22args\x22:[6,0,0,0,0]}\x0a", kind: 3, data: b"panic: the function panicked: the probe panics", answer: b"\x0aexact-carrier {\x22key\x22:3,\x22reply\x22:{\x22Called\x22:{\x22Err\x22:{\x22kind\x22:\x22Unavailable\x22,\x22message\x22:\x22panic: the function panicked: the probe panics\x22}}}}\x0a")
+pub fn test_ec_wire_3() -> bool:
+	return ec_wire(key: 4, source: b"print", args: b"\x06\x00\x00\x00\x00", ask: b"{\x22key\x22:4,\x22source\x22:\x22print\x22,\x22args\x22:[6,0,0,0,0]}\x0a", kind: 0, data: b"\x06\x00\x00\x00\x00", answer: b"\x0aexact-carrier {\x22key\x22:4,\x22reply\x22:{\x22Called\x22:{\x22Ok\x22:[6,0,0,0,0]}}}\x0a")
+pub fn test_ec_wire_4() -> bool:
+	return ec_wire(key: 5, source: b"echo", args: b"\x06\x01\x00\x00\x00\x02\x05\x00\x00\x00after", ask: b"{\x22key\x22:5,\x22source\x22:\x22echo\x22,\x22args\x22:[6,1,0,0,0,2,5,0,0,0,97,102,116,101,114]}\x0a", kind: 0, data: b"\x06\x01\x00\x00\x00\x02\x05\x00\x00\x00after", answer: b"\x0aexact-carrier {\x22key\x22:5,\x22reply\x22:{\x22Called\x22:{\x22Ok\x22:[6,1,0,0,0,2,5,0,0,0,97,102,116,101,114]}}}\x0a")
+pub fn test_ec_wire_5() -> bool:
+	return ec_wire(key: 6, source: b"bad", args: b"\x06\x00\x00\x00\x00", ask: b"{\x22key\x22:6,\x22source\x22:\x22bad\x22,\x22args\x22:[6,0,0,0,0]}\x0a", kind: 2, data: b"bad: bad", answer: b"\x0aexact-carrier {\x22key\x22:6,\x22reply\x22:{\x22Called\x22:{\x22Err\x22:{\x22kind\x22:\x22BadArguments\x22,\x22message\x22:\x22bad: bad\x22}}}}\x0a")
+pub fn test_ec_wire_6() -> bool:
+	return ec_wire(key: 7, source: b"defaultLocation", args: b"\x06\x00\x00\x00\x00", ask: b"{\x22key\x22:7,\x22source\x22:\x22defaultLocation\x22,\x22args\x22:[6,0,0,0,0]}\x0a", kind: 1, data: b"defaultLocation: unknown source: defaultLocation", answer: b"\x0aexact-carrier {\x22key\x22:7,\x22reply\x22:{\x22Called\x22:{\x22Err\x22:{\x22kind\x22:\x22UnknownSource\x22,\x22message\x22:\x22defaultLocation: unknown source: defaultLocation\x22}}}}\x0a")
+pub fn test_ec_wire_7() -> bool:
+	return ec_wire(key: 18446744073709551615, source: b"\x5c\x22\xe9\x9b\xaa\x0a", args: b"\x06\x00\x00\x00\x00", ask: b"{\x22key\x22:18446744073709551615,\x22source\x22:\x22\x5c\x5c\x5c\x22\xe9\x9b\xaa\x5cn\x22,\x22args\x22:[6,0,0,0,0]}\x0a", kind: 1, data: b"\x5c\x22\xe9\x9b\xaa\x0a: unknown source: \x5c\x22\xe9\x9b\xaa\x0a", answer: b"\x0aexact-carrier {\x22key\x22:18446744073709551615,\x22reply\x22:{\x22Called\x22:{\x22Err\x22:{\x22kind\x22:\x22UnknownSource\x22,\x22message\x22:\x22\x5c\x5c\x5c\x22\xe9\x9b\xaa\x5cn: unknown source: \x5c\x5c\x5c\x22\xe9\x9b\xaa\x5cn\x22}}}}\x0a")
+pub fn test_ec_wire_8() -> bool:
+	return ec_wire(key: 0, source: b"echo", args: b"\x07\x02\x00\x00\x00\x00\x98\xdd\x93\x87\x85\xb2B@\x00\xd4+e\x19\xe2\x84^\xc0", ask: b"{\x22key\x22:0,\x22source\x22:\x22echo\x22,\x22args\x22:[7,2,0,0,0,0,152,221,147,135,133,178,66,64,0,212,43,101,25,226,132,94,192]}\x0a", kind: 2, data: b"echo: the arguments are not one list value", answer: b"\x0aexact-carrier {\x22key\x22:0,\x22reply\x22:{\x22Called\x22:{\x22Err\x22:{\x22kind\x22:\x22BadArguments\x22,\x22message\x22:\x22echo: the arguments are not one list value\x22}}}}\x0a")
+pub fn test_ec_source_0() -> bool:
+	return ec_impl(lib: b"pub struct A;\x0aimpl DataSource for A {\x0a}", n: 1, expected: b"A")
+pub fn test_ec_source_1() -> bool:
+	return ec_impl(lib: b"impl DataSource for A {}\x0aimpl DataSource for B {}", n: 2, expected: b"")
+pub fn test_ec_source_2() -> bool:
+	return ec_impl(lib: b"", n: 0, expected: b"")
+pub fn test_ec_source_3() -> bool:
+	return ec_impl(lib: b"\xe2\x80\x83impl DataSource for Wide{}\x0d\x0a", n: 1, expected: b"Wide")
+pub fn test_ec_source_4() -> bool:
+	return ec_impl(lib: b"impl DataSource for First {}", n: 1, expected: b"First")
+pub fn test_ec_source_5() -> bool:
+	return ec_impl(lib: b"impl DataSource for Second {}", n: 1, expected: b"Second")
+pub fn test_ec_digest() -> bool:
+	var st: FixedArray[u64, 9]=fixed_new()
+	var buf: FixedArray[u8, 64]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if not ec_hash(op: 0, s: b"", edit state: st.as_mut_slice(), edit tail: buf.as_mut_slice(), edit digest: dst.as_mut_slice()): return false
+	if not ec_hash(op: 1, s: b"exact-carrier-v2", edit state: st.as_mut_slice(), edit tail: buf.as_mut_slice(), edit digest: dst.as_mut_slice()): return false
+	if not ec_hash(op: 1, s: b"", edit state: st.as_mut_slice(), edit tail: buf.as_mut_slice(), edit digest: dst.as_mut_slice()): return false
+	if not ec_hash(op: 1, s: b"\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01", edit state: st.as_mut_slice(), edit tail: buf.as_mut_slice(), edit digest: dst.as_mut_slice()): return false
+	if not ec_hash(op: 1, s: b"\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02", edit state: st.as_mut_slice(), edit tail: buf.as_mut_slice(), edit digest: dst.as_mut_slice()): return false
+	if not ec_hash(op: 1, s: b"\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03", edit state: st.as_mut_slice(), edit tail: buf.as_mut_slice(), edit digest: dst.as_mut_slice()): return false
+	if not ec_hash(op: 2, s: b"", edit state: st.as_mut_slice(), edit tail: buf.as_mut_slice(), edit digest: dst.as_mut_slice()): return false
+	return base_compare(a: dst.as_slice(), b: b"\xec\x87\xc5\xda\xa9\x9a]\x5c\xf2\xd7(\x07,\xa9q\xbc4\xb6\xcf9\x5c\xfc\xa1[\xad\xf4\x98T\xa9\xc5z,")==0
+pub fn test_ec_answer_0() -> bool:
+	return ec_answer(list: true, completion: 1)==0
+pub fn test_ec_answer_1() -> bool:
+	return ec_answer(list: true, completion: 4)==3
+pub fn test_ec_answer_2() -> bool:
+	return ec_answer(list: true, completion: 5)==3
+pub fn test_ec_answer_3() -> bool:
+	return ec_answer(list: true, completion: 3)==2
+pub fn test_ec_answer_4() -> bool:
+	return ec_answer(list: true, completion: 2)==1
+pub fn test_ec_answer_5() -> bool:
+	return ec_answer(list: false, completion: 0)==2

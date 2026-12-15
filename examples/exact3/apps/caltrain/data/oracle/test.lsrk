@@ -1,0 +1,20 @@
+
+fn ct_case(src,a: Slice[u8], n,expected: u32) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,8192]=fixed_new()
+	let size=ct_query(src:,a:,edit b: b.as_mut_slice())
+	if n!=size: return false
+	var hash: u32=0
+	for i in 0..<n:
+		hash=hash*%31+%as_u32(b[i])
+	return hash==expected
+
+pub fn test_ct_refusal() -> bool:
+	var b: FixedArray[u8, 2]=fixed_new()
+	return ct_query(src: b"defaultLocation",a: b"",edit b: b.as_mut_slice())==0
+
+fn ct_draw_case(a,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,512]=fixed_new()
+	let n=ct_draw(surface: b"map",a:,width: 300.0,height: 160.0,edit b: b.as_mut_slice())
+	return base_compare(a: b.as_slice().take(n),b: expected)==0

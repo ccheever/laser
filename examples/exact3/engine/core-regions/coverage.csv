@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-regions/src/gated.rs,525,src,partial,3,gated.lsrk walk.lsrk calls.lsrk matching.lsrk lib.lsrk,Iterative nodes and gate requests and checked initialization. Rust suspends live Instances across lexical groups.
+engine/core-regions/src/lib.rs,990,src,partial,3,lib.lsrk gated.lsrk matching.lsrk landing.lsrk calls.lsrk,End edits and keys and matching and lexical selection. Rust owns live scope reads and cache and publication.
+engine/core-regions/src/mounted.rs,167,src,complete,3,mounted.lsrk event.lsrk argument.lsrk calls.lsrk,K owns sites and dispatch and typed JSON. Adapter lends storage and calls Names and evaluator and PlanShapes services.
+engine/core-regions/src/template.rs,1429,src,partial,3,template.lsrk topology.lsrk forest.lsrk walk.lsrk calls.lsrk matching.lsrk,Topology and node walk and leaf plans. Rust retains compiled declarations and window scopes and read restoration.
+engine/core-regions/src/template/components.rs,256,src,complete,3,components.lsrk calls.lsrk template.lsrk,K owns outlet reachability and call descriptors and capture and initializer sequence. Adapter translates program and instance requests.
+engine/core-regions/src/template/delivered.rs,397,src,complete,3,delivered.lsrk landing.lsrk lib.lsrk,K owns classification and admission and runs and fallback. Adapter supplies borrowed list identity and scope and Kept replies.

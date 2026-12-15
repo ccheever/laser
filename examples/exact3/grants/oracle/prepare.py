@@ -1,13 +1,16 @@
 """Create the instrumented input collector in scratch. No reference edits."""
 import os,pathlib,shutil
-root=pathlib.Path(os.environ["LANE_ROOT"])
-source=root/"rust/grants/src"
-work=root/"scratch/oracle"
+root=pathlib.Path(os.environ["RUST_TREE"])
+source=root/"grants/src"
+work=pathlib.Path(os.environ["GR_WORK"])/"oracle"
 work.mkdir(exist_ok=True)
 for p in pathlib.Path("oracle").glob("*.rs"):
     shutil.copy(p,work/p.name)
 for name in ("Cargo.toml","Cargo.lock"):
     shutil.copy("oracle/"+name,work/name)
+manifest=work/'Cargo.toml'
+import json
+manifest.write_text(manifest.read_text().replace('"@GRANTS@"',json.dumps(str(root/'grants'))))
 for p in source.glob("*.rs"):
     text=p.read_text()
     def hook(signature,stmt):
@@ -17,6 +20,8 @@ for p in source.glob("*.rs"):
     if p.name=="lib.rs":
         text+='\nmod harvest;\n'
         hook('pub fn parse(spec:', 'harvest::parse(spec);')
+        for name,tag in [('readable_env',5),('kept_secrets',7),('kv_scopes',8)]:
+            hook('pub fn '+name+'(',f'harvest::projection(self,{tag});')
         hook('pub fn permits(', 'harvest::permit(self,operation);')
         hook('pub fn new(path:', 'harvest::path(path);')
         hook('pub fn covers(', 'harvest::cover(self,path);')

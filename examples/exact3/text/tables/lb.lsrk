@@ -3,9 +3,7 @@ pub fn tt_east_asian_width(cp: u32) -> u32:
 	facets no_gc
 	certify no_alloc
 	if not tt_is_scalar(cp): return TT_INVALID
-	let leaf=tt_leaf(cp:, size: 5, page: 5, top_bits: 5, middle_bits: 8, top: TT_WIDTH_TOP, middle: TT_WIDTH_MIDDLE)
-	let index=(leaf<<5)|(cp&31)
-	let tag=tt_packed(data: TT_WIDTH_LEAVES, bits: 3, index:)
+	let tag=tt_raw_width(cp)
 	return as_u32(TT_WIDTH_VALUES[tag])
 
 @export_abi
@@ -19,7 +17,5 @@ pub fn tt_line_break_class(cp: u32) -> u32:
 	facets no_gc
 	certify no_alloc
 	if not tt_is_scalar(cp): return TT_INVALID
-	let leaf=tt_leaf(cp:, size: 4, page: 5, top_bits: 7, middle_bits: 10, top: TT_LINE_BREAK_TOP, middle: TT_LINE_BREAK_MIDDLE)
-	let index=tt_run(cp:, leaf:, changes: TT_LINE_BREAK_CHANGES)
-	let tag=tt_packed(data: TT_LINE_BREAK_LEAVES, bits: 6, index:)
+	let tag=tt_raw_line_break(cp)
 	return as_u32(TT_LINE_BREAK_VALUES[tag])

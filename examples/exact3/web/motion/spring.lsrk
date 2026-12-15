@@ -1,0 +1,25 @@
+// Adapt the frozen motion spring API to four channels. Unchanged channels
+// bypass sampling. Each moving channel has its own first rest time.
+fn wm_valid_config(k,d,m: f64) -> bool:
+	return motion_spring_config_validate(MotionSpringConfig(stiffness: k,damping: d,mass: m))==0
+
+fn wm_config(s: Slice[u64],q: u32) -> MotionSpringConfig:
+	return MotionSpringConfig(stiffness: f64_from_bits(s[q+14]),damping: f64_from_bits(s[q+15]),mass: f64_from_bits(s[q+16]))
+
+fn wm_curve(s: Slice[u64], q,c: u32, t: f64) -> MotionPoint:
+	let x=f64_from_bits(s[q+17+c])-f64_from_bits(s[q+1+c])
+	let v=f64_from_bits(s[q+21+c])
+	if x==0.0 and v==0.0: return MotionPoint(x: 0.0,y: 0.0)
+	let pair=motion_spring_config_sample(c: wm_config(s:,q:),a: x,v:,t:)
+	return MotionPoint(x: pair.displacement,y: pair.velocity)
+
+fn wm_duration(s: Slice[u64], q: u32) -> f64:
+	var end=0.0
+	let config=wm_config(s:,q:)
+	for c in 0..<4:
+		let x=f64_from_bits(s[q+17+c])-f64_from_bits(s[q+1+c])
+		let v=f64_from_bits(s[q+21+c])
+		if x!=0.0 or v!=0.0:
+			let t=motion_spring_config_settle_time(c: config,a: x,v:)
+			if t>end: end=t
+	return end

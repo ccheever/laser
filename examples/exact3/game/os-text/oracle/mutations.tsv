@@ -1,0 +1,31 @@
+length	n!=raw.len-20	n>raw.len-20
+format	raw[16]>1	raw[16]>0
+width	w>GOT_MAX_GLYPH_DIM	w>=GOT_MAX_GLYPH_DIM
+height	h>GOT_MAX_GLYPH_DIM	h>=GOT_MAX_GLYPH_DIM
+bearing	meta[2]=raw.read_u16_le(12)	meta[2]=0
+metrics	bits<=0x80000000	bits<0x80000000
+glyph	not got_finite(raw.read_u32_le(at))	false
+advance	not got_metric(raw.read_u32_le(at+8))	false
+font	4-col	3-%col
+scale	size>=medium	size>medium
+fire	0xff188cff	0xff189cff
+bolt	0xff44e8ff	0xff44eaff
+shield	0xfffff02d	0xfffff12d
+star	0xff2ac6ff	0xff2ac7ff
+alpha	color*a+127	color*a+1
+selector	end+=3	end+=2
+space	adv*space	adv
+bridge	GOT_GLYPH_FLAG_COLOR: u32=1	GOT_GLYPH_FLAG_COLOR: u32=2
+cache	s[2]+=1	s[2]+=2
+eviction	n>=GOT_MAX_MEMO	n>GOT_MAX_MEMO
+retry	written>262144	written>=262144
+line-limit	n<=GOT_MAX_LINE_GLYPHS	n<GOT_MAX_LINE_GLYPHS
+gap	delta: f32=4.0	delta: f32=3.0
+rebase	line[p]=start+lo	line[p]=lo
+newline	source[at-1]=10	source[at-1]=13
+scratch	if locked: return 0	if locked: return 1
+calls	s[1]!=1 or written	s[1]!=2 or written
+dispatch	size[0]=got_size(bits)	size[0]=bits
+capacity	if pool.len<at+len: return at+len	if pool.len<at+len: return 0
+saturate	s[2]!=0xffffffffffffffff	s[2]!=0xfffffffffffffffe
+fallback	if got_line_words(raw)!=0:	if raw.len!=0:

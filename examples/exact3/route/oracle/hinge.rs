@@ -8,16 +8,18 @@ fn main() {
     };
     for i in 0..10000 {
         let (width, x, w) = match i {
-            0 => (900,450,0),
-            1 => (860,400,32),
-            2 => (u32::MAX, u32::MAX-4, 10),
-            _ => (next(),next(),next()),
+            0 => (900, 450, 0),
+            1 => (860, 400, 32),
+            2 => (u32::MAX, u32::MAX - 4, 10),
+            _ => (next(), next(), next()),
         };
-        for dual in [false,true] {
-            for sep in [false,true] {
-                let g = ViewportGeometry::with_separating_hinge(width,dual,sep,x,w);
-                assert_eq!(route_hinge(width,dual as u32,sep as u32,x,w).unwrap(),
-                           g.hinge.map_or(0,|h|h.x_px));
+        for dual in [false, true] {
+            for sep in [false, true] {
+                let g = ViewportGeometry::with_separating_hinge(width, dual, sep, x, w);
+                assert_eq!(
+                    route_hinge(width, dual as u32, sep as u32, x, w).unwrap(),
+                    g.hinge.map_or(0, |h| h.x_px)
+                );
             }
         }
     }

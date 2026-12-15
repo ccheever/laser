@@ -1,0 +1,95 @@
+# exact-layout-grid in Laser K
+
+**Named lines and grid style reached native rung 3.** K owns the identifier grammar, template
+scanner, repeat expansion, area validation, hash table, occurrence lists,
+clone and merge, and all placement-string queries. K has 843 lines under
+`names/`. K also resolves alignment, direction, physical and logical axes, scroll
+unions, baselines and item offsets. Rust still runs the sizing and tree
+parts of geometry.rs and 13 other source files. In particular
+`auto_repeat_count` still computes the number of copies from the width in
+Rust. K expands and numbers the copies it receives. The two repeated-line
+tests exercise their name calls in K and are counted as partial.
+
+See [coverage](coverage.csv), the [ownership plan](PLAN.md), the
+[launcher assignments](GROUPS.tsv) and [results](research.md).
+The table below gives the intended public names for all groups. Entries
+above `valid_name` are pending. The no-std prelude is internal Rust glue.
+
+## Reproduce
+
+From this directory set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
+`CARGO_TARGET_DIR` and `RUST_TREE` to the tool and absolute tree paths.
+The lane environment supplies defaults. Use the compiler and Exact3
+revisions in [evidence.json](evidence.json). The Rust tree selects its
+own toolchain. The checks need Python 3, Node, Clang, LLVM ar and an
+offline Cargo cache.
+
+| Command | Work |
+|---|---|
+| `./check.sh build` | Build the native library with Lean, check all shared imports and build the joined archive with vendored layout API and units. No Rust checkout required. |
+| `./check.sh` | Run the production join and each landed group, harvest, replay, test allocation and ownership failures, reject mutations, run Wasm identifiers and exercise the original grid and block tests in a disposable overlay. Write evidence.json. |
+| `./check.sh stress` | Rerun native ownership, import and boundary checks plus 23,800 differential comparisons. Write oracle/stress.json. |
+| `./check.sh bench` | Print pairs and write raw CSV and summary JSON for the section and the dependent block edit. |
+
+Run `./geometry/check.sh` for the geometry differential, or add `bench`
+to measure the alignment call and the integrated grid solve. The geometry
+oracle copies the pinned crate sources to scratch and adds a main function
+and one visibility wrapper to call the private routines. It compares
+container and item geometry and the bounded natural-height walk on
+borrowed API facts. See [geometry evidence](geometry/evidence.json). The solver benchmark builds an additional
+optimized copy with only the geometry group changed.
+
+The main check verifies the signatures of two known compiler failures
+recorded under `targets`. The table cannot compile for Wasm and the
+runtime's inline buffer disagrees with Pilot on tiny explicit byte budgets.
+The production owner uses unbounded arenas with an explicit logical limit
+on key bytes. The native ABI accepts slices up to i32::MAX elements.
+Calls beyond the adapter's representable sizes and cross-thread sharing
+are outside the evidence. Rust handles ABI messages, allocation of the
+generated session shell and temporary transfer buffers, string conversion,
+Debug formatting and the host handle's lifetime. Only the scratch overlay
+replaces named lines, style and the listed geometry bodies. Generated bindings compile as a
+separate crate to preserve the unsafe-code ban.
+
+Scaffolding line counts exclude vectors, generated bindings and evidence.
+The two shell launchers add 21 lines. No scaffolding counts as ported code.
+
+| Directory | Rust harness | Python | K harness | JS | Rust adapters |
+|---|---|---|---|---|---|
+| oracle | 728 | 492 | 57 | 21 | 217 |
+| geometry/oracle | 565 | 172 | 227 | 33 | 139 |
+
+## Public interface
+
+| Rust export or trait item | K counterpart | State and publication |
+|---|---|---|
+| register_grid | gd_register_grid | API registry installs ordinary child walk |
+| register_measured_grid | gd_register_measured_grid | API registry selects measured child walk |
+| GridFrame, GridFrame::new | GdFrame, gd_frame_new | Job creates and holds one resumable frame per question |
+| GridFrame::drop | gd_frame_drop | Retire measured and laid-out holds and placement maps through the arena |
+| SolverFrame::step | gd_frame_step | Active frame spends budget and returns a LaStepResult |
+| SolverFrame::prepare_for_pool | gd_prepare_grid_frame_for_pool | Support clears frame holds before pooling |
+| SolverFrame::recycle | gd_recycle_grid_frame | Support reinitializes one empty frame for a new question |
+| SolverFrame::allows_cold_inline_dispatch | gd_frame_allows_cold_inline_dispatch | Constant capability |
+| SolverFrame::try_answer_cold_inline | gd_try_answer_cold_grid | Cold path transfers the answer or rolls back observations |
+| SolverFrame::finished_children | gd_frame_finished_children | Job keeps children when lanes permits bookmarking |
+| MAX_GRID_TRACKS | GD_MAX_GRID_TRACKS | Place owns the 4096 track limit |
+| auto_repeat_count | gd_auto_repeat_count | Local GdRepeatPlan uses resolved box and breadths |
+| valid_name as is_grid_line_name | gd_valid_name | Borrows one byte string for the call |
+| GridLineNames, Default | GdNames | Empty owner has no lines and zero explicit tracks |
+| GridLineNames::clone, Debug | GdNames export and import | Clone takes an independent table. Debug formats the exported data at the host boundary |
+| with_explicit_tracks, set_explicit_tracks | GdNames.set_tracks | Saturate the count in the receiving owner |
+| split_template, split_repeated_template | GdNames.split | New owner builds the table and copies sizes to the caller on success |
+| from_areas | GdNames.areas | Independent row and column owners validate rectangles and derive edges |
+| area_tracks | gd_area_tracks | Return row and first-row column counts by value |
+| merge | GdNames.merge | Draft receives both exports and replaces the target only on success |
+| resolve_nth | gd_resolve_nth | Read sorted occurrences, implicit fallback is opt-in |
+| resolve_span_from | gd_resolve_span_from | Borrow the named sequence for a directional search |
+| resolve_edge | gd_resolve_edge | Prefer the area's suffixed name |
+| resolve_pair | gd_resolve_pair | Parse two borrowed raw edges and return a GdPair |
+| resolve | gd_resolve | Refuse ambiguous names and return the first explicit occurrence |
+
+Names methods in the last five rows read the owner without acquiring holds.
+A caller drops the generated owner handle to free its arenas. GridLine values
+transfer by copy. The solver never holds a reference to a name table.
+Until linked, shipping Rust still owns the solver, layout API and job lifetime.

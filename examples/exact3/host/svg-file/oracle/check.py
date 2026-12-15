@@ -1,0 +1,117 @@
+"""Rebuild K, harvest the pin, test portable results and link the native adapter."""
+import hashlib
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from integrate import adapt
+from mutations import mutants
+from parts import collect, documents, joined, make_cases
+
+d = Path(os.environ["TMPDIR"])
+rust = Path(os.environ["RUST_TREE"])
+laser = os.environ["LASER"]
+tree = d / "tree"
+svg = tree / "host/svg-file"
+os.environ["CARGO_TARGET_DIR"] = str(d / "cargo")
+results = dict(rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+               compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
+               host=platform.platform(),commands=[])
+
+
+def run(*args, cwd=None, reject=False):
+    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    label = " ".join(map(str,args)).replace(laser,"laser").replace(str(d),"$TMPDIR")
+    results["commands"].append([label,p.returncode])
+    if bool(p.returncode)!=reject:
+        print(p.stdout[-3000:])
+        raise RuntimeError(label)
+    print(label,p.returncode,flush=True)
+    return p.stdout
+
+
+def cargo(*args):
+    return run("cargo","test","--offline","--locked","-p","exact-svg-file",*args,cwd=tree)
+
+
+def dump(label):
+    output = d / label
+    output.unlink(missing_ok=True)
+    os.environ["SVG_DUMP"] = str(output)
+    log = cargo("--test","documents","--","--nocapture","--test-threads=1")
+    assert "14 passed" in log
+    return log
+
+
+code = joined()
+file = d / "svg.lsrk"
+file.write_text(code)
+build = json.loads(run(laser,"build",file,"--release","--lean","--emit-abi",d,
+                       "--static-lib",d/"libsvg.a","--json"))
+results["rung1"] = {"approved":build["lean_approved"],
+                    "residual":build["lean_total"]-build["lean_approved"]}
+lib = (rust/"host/svg-file/src/lib.rs").read_text()
+if "bench" in sys.argv:
+    driver = Path("oracle/bench.rs").read_text()
+    driver += lib[lib.index("pub fn sniff("):lib.index("/// The natural size a header")]
+    (d/"bench.rs").write_text(driver+'\ninclude!("svg.rs");\n')
+    run("rustc","--edition=2021","-O",d/"bench.rs","-L",d,"-lstatic=svg","-o",d/"bench")
+    samples = run(d/"bench")
+    print(samples)
+    Path("oracle/bench.txt").write_text(samples)
+    sys.exit()
+
+# Rebuild only this package in the scratch workspace. The reference stays intact.
+if not tree.exists():
+    shutil.copytree(rust,tree,symlinks=True)
+shutil.rmtree(svg)
+shutil.copytree(rust/"host/svg-file",svg)
+(svg/"src/lib.rs").touch()
+(svg/"tests").mkdir(exist_ok=True)
+harvest = svg/"tests/harvest.rs"
+harvest.write_text(collect(lib,(svg/"src/xml.rs").read_text()))
+log = cargo("--test","harvest","--","--nocapture","--test-threads=1")
+harvest.unlink()
+docs = svg/"tests/documents.rs"
+docs.write_text(documents(lib))
+counts,cases = make_cases(log+dump("stock"))
+results["vectors"] = counts
+file = d/"cases.lsrk"
+file.write_text(code+cases)
+r = json.loads(run(laser,"test",file,"--json"))
+assert r["ok"] and r["passed"]>=sum(counts.values())
+results["rung2"] = r
+run(laser,"build",file,"--release","--lean","--target=wasm32","-o",d/"svg.wasm")
+results["wasm"] = int(run("node","oracle/wasm.js",d/"svg.wasm"))
+assert results["wasm"]==r["passed"]
+
+source,expected = mutants(code,cases)
+(d/"mutants.lsrk").write_text(source)
+log = run(laser,"test",d/"mutants.lsrk",reject=True)
+failed = re.findall(r"FAIL (test_seed_\d+):",log)
+assert sorted(failed)==sorted(expected), (set(expected)-set(failed),log[-500:])
+results["mutations"] = len(failed)
+
+adapt(svg,d)
+dump("adapter")
+docs.unlink()
+run("cmp",d/"stock",d/"adapter")
+with (d/"stock").open("rb") as f:
+    answers = [hashlib.sha256(line).hexdigest() for line in f]
+results["documents"] = {"compared":len(answers),"bytes":(d/"stock").stat().st_size}
+Path("oracle/documents.sha256").write_text("\n".join(answers)+"\n")
+results["rung3"] = {}
+for name,extra in [("exact-svg-file",[]),("contract-lower",["-p","contract-lower"])]:
+    if extra:
+        log = run("cargo","test","--offline","--locked",*extra,cwd=tree)
+    else:
+        log = cargo()
+    passed = sum(map(int,re.findall(r"test result: ok. (\d+) passed",log)))
+    assert passed=={"exact-svg-file":30,"contract-lower":205}[name],(name,passed)
+    results["rung3"][name] = passed
+Path("evidence.json").write_text(json.dumps(results,indent=2)+"\n")

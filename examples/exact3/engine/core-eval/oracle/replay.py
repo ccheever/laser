@@ -6,7 +6,7 @@ def literal(s):
 counts={}
 dest=S/'replay.lsrk'
 with dest.open('w') as f:
- f.write((S/'ce.lsrk').read_text()+pathlib.Path('oracle/replay.lsrk').read_text())
+ f.write((S/'ce.lsrk').read_text()+pathlib.Path('oracle/wire.lsrk').read_text()+pathlib.Path('oracle/replay.lsrk').read_text())
  for pattern in sys.argv[1:]:
   files=sorted(v.glob(pattern+'.bin'))
   assert files
@@ -24,7 +24,7 @@ with dest.open('w') as f:
     while p<len(rows) and p-start<24000 and count-idx<128:
      p+=44+sum(struct.unpack_from('<IIII',rows,p+28))
      count+=1
-    size=32768 if group=="record" and idx==0 else 2048
+    size=8192 if group=="link" else 32768 if group=="record" and idx==0 else 2048
     f.write(f'\npub fn test_ce_vec_{name}_{idx}() -> u32:\n\tvar dst: FixedArray[u8, {size}]=fixed_new()\n\treturn ce_replay(rows: {literal(rows[start:p])}, data: {extra}, edit dst: dst.as_mut_slice())\n')
    assert p==len(rows)
    counts[group]=count

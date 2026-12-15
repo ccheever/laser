@@ -1,0 +1,6 @@
+// windows_directory.rs checked() needs RtlNtStatusToDosError on failure.
+// 1 requests the Windows host conversion. 0 completes without a call.
+pub fn efs_windows_status(status: i32) -> u32:
+	facets no_gc
+	if status<0: return 1
+	return 0

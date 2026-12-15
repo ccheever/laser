@@ -1,7 +1,7 @@
 {
   "crate": "vector",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "command": "bash check.sh",
   "rungs": {
@@ -12,12 +12,12 @@
       ],
       "sites": {
         "native64": {
-          "approved": 528,
-          "residual": 116
+          "approved": 2849,
+          "residual": 760
         },
         "wasm32": {
-          "approved": 528,
-          "residual": 116
+          "approved": 2849,
+          "residual": 760
         }
       }
     },
@@ -25,6 +25,9 @@
       "commands": [
         "cargo build --offline --locked --release -p exact-vector",
         "rustc oracle/vectors.rs and run harvest",
+        "cargo test --locked --offline --release -p exact-vector --test lowering --no-run",
+        "rustc oracle/plans.rs and run plans",
+        "rustc oracle/boundaries.rs and run boundaries (cargo metadata --offline)",
         "laser test --target=native64",
         "node (Wasm test exports)",
         "rustc oracle/check.rs and run check",
@@ -32,11 +35,26 @@
       ],
       "vectors": {
         "seed": 162,
-        "wire": 79
+        "wire": 79,
+        "shape": 142,
+        "transform": 12,
+        "arc": 12,
+        "geometry": 183,
+        "template": 27,
+        "lower": 602,
+        "numeric": 8,
+        "overflow": 6,
+        "encode": 89,
+        "bake": 6,
+        "refusal": 2,
+        "edges": 5,
+        "graph": 11,
+        "retirement": 7,
+        "forbidden": 3
       },
-      "vectors_sha256": "8b22ae6d5a4085bd2e3a9f4627f651fe8fe71974411329952e325bff72baf0cf",
-      "three_arm_tests": 30,
-      "wasm_tests": 30,
+      "vectors_sha256": "b5533ad66e25c07c564f962a80e5f806bbe5472a264cfeada093ef45b7b49025",
+      "three_arm_tests": 125,
+      "wasm_tests": 125,
       "native_differential": [
         "7168 dash checks",
         "20000 wire cases, 12278 canonical reencodings, Swift guards"
@@ -53,13 +71,53 @@
         "encoding",
         "sweep",
         "relative",
-        "close"
+        "close",
+        "ellipse",
+        "length",
+        "alias",
+        "refusal",
+        "diagnostic",
+        "align-axis",
+        "px",
+        "box",
+        "repeat",
+        "numeric",
+        "normal-reach",
+        "retired",
+        "isolation",
+        "kernel",
+        "presence",
+        "swift",
+        "template",
+        "template-error",
+        "shape-radius",
+        "circle",
+        "line",
+        "points",
+        "transform",
+        "matrix",
+        "short-points",
+        "short-transform"
       ]
     },
     "3": {
-      "commands": [],
-      "tests": 0,
-      "status": "not claimed"
+      "commands": [
+        "cargo test --offline --locked -p exact-vector (oracle/adapter/run.sh)",
+        "cargo test --offline --locked -p exact-sdui-host (oracle/adapter/run.sh)"
+      ],
+      "passed": {
+        "exact-vector": 33,
+        "exact-sdui-host": 17
+      },
+      "ignored": {
+        "exact-vector": 2,
+        "exact-sdui-host": 0
+      },
+      "bypassed": [
+        "record.rs (wire, geometry, dash budget)",
+        "lib.rs (catalogue after lowering)",
+        "lower.rs (view box, aspect, length, dashes, path data, templates, shapes, transforms)"
+      ]
     }
   }
 }

@@ -1,0 +1,22 @@
+// Test-only Unit protocol. Kind 0 accepts a paired nonnegative list
+// and returns an empty cut. Kind 1 refuses transitions. Kind 2 counts.
+@export_abi
+pub fn cp_double_accept(kind: u32,lengths: Slice[f64]) -> u32:
+	facets no_gc, fuel
+	if kind==2: return 1
+	if lengths.len%2!=0: return 2
+	var active=0
+	for i in 0..<lengths.len:
+		if lengths[i]<0.0: return 2
+		if lengths[i]>0.0: active=1
+	return active
+
+@export_abi
+pub fn cp_double_cut(kind: u32,edit packet: Slice[u64]) -> u32:
+	if kind==1: return 1
+	if kind==2:
+		packet[0]=packet[0]+1
+		packet[1]=cp_pair(cp_p(x: gp_float(8),y: gp_float(16)))
+		packet[2]=cp_pair(cp_p(x: gp_float(24),y: gp_float(16)))
+		return 2
+	return 0

@@ -1,0 +1,32 @@
+@export_abi
+pub fn test_forma_subsets() -> bool:
+	facets no_gc, fuel
+	let data=FORMA_PICKS
+	var at: u32=0
+	var pick: FixedArray[u32,32]=fixed_new()
+	while at<data.len:
+		let n=as_u32(data[at])
+		let size=as_u32(data[at+1])
+		let count=as_u32(data[at+2])
+		let exhausted=data[at+3]!=0
+		if forma_selector_limit()!=data.read_u32_le(at+4): return false
+		at+=8
+		for turn in 0..<count:
+			if forma_subset(n:, size:, first: turn==0, edit pick: pick.as_mut_slice())!=1: return false
+			for i in 0..<size:
+				if pick[i]!=as_u32(data[at+i]): return false
+			at+=size
+		if exhausted and forma_subset(n:, size:, first: count==0, edit pick: pick.as_mut_slice())!=0: return false
+	return at>0
+
+@export_abi
+pub fn test_forma_subset_retry() -> bool:
+	facets no_gc, fuel
+	var pick: FixedArray[u32,2]=fixed_new()
+	pick[1]=17
+	if forma_subset(n: 4, size: 3, first: true, edit pick: pick.as_mut_slice())!=2: return false
+	if pick[1]!=17: return false
+	if forma_subset(n: 4, size: 2, first: false, edit pick: pick.as_mut_slice())!=3: return false
+	if pick[1]!=17: return false
+	if forma_subset(n: 4, size: 2, first: true, edit pick: pick.as_mut_slice())!=1: return false
+	return pick[0]==0 and pick[1]==1

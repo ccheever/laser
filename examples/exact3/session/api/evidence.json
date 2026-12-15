@@ -1,0 +1,215 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "package": "exact-session-api",
+  "source_sha256": "6ebf1342e8dc6da98a6f45eeca09ba8e286594ec19bec55d8d2d5a9802a61189",
+  "rung1": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/exact-session-api/port.lsrk --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/exact-session-api/port.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/exact-session-api/abi --static-lib $CARGO_TARGET_DIR/exact-session-api/abi/libport.a"
+    ],
+    "approved": 889,
+    "residual": 362
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-api --example vectors_api",
+      "$CARGO_TARGET_DIR/debug/examples/vectors_api",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/test.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json"
+    ],
+    "vectors_sha256": "34e7263661352481f9ffc4945f69d86123d2e3a9c47c18f7733ecb7131a5fe8d",
+    "vectors": 163,
+    "private_tests": 2,
+    "tests": 163,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "count>SA_LIMIT-held",
+        "count>=SA_LIMIT-held",
+        2
+      ],
+      [
+        "chunk[i]==10",
+        "chunk[i]==11",
+        4
+      ],
+      [
+        "if at==id.len: return false",
+        "if at==id.len: return true",
+        2
+      ],
+      [
+        "digest>0xfffffffffffffff",
+        "digest>=0xfffffffffffffff",
+        1
+      ],
+      [
+        "if at<id.len and id[at]==43",
+        "if at<id.len and id[at]==44",
+        1
+      ],
+      [
+        "dst[pos]=46",
+        "dst[pos]=45",
+        24
+      ],
+      [
+        "type {target} [text]",
+        "type {target} {text}",
+        1
+      ],
+      [
+        "lands {target}",
+        "locate {target}",
+        1
+      ],
+      [
+        "reply refused as invalid",
+        "reply refused",
+        1
+      ],
+      [
+        "write {path}",
+        "write!",
+        1
+      ],
+      [
+        "restore to",
+        "restored to",
+        1
+      ],
+      [
+        "bounded-retention",
+        "bounded",
+        1
+      ],
+      [
+        "there since launch",
+        "there",
+        1
+      ],
+      [
+        "excluded by the",
+        "excluded by a",
+        1
+      ],
+      [
+        "input {file}",
+        "inputs {file}",
+        1
+      ],
+      [
+        "line[value.len]=10",
+        "line[value.len]=32",
+        1
+      ],
+      [
+        "if not base_accept(line)",
+        "if base_accept(line)",
+        9
+      ],
+      [
+        "handle=01 kind=01",
+        "handle=01 type=01",
+        3
+      ],
+      [
+        "result=00 text=01",
+        "result=00 label=01",
+        3
+      ],
+      [
+        "unstored_replies!02",
+        "unstored_replies=02",
+        2
+      ],
+      [
+        "host-01",
+        "host=01",
+        1
+      ],
+      [
+        "field==SA_FAIL: return 2",
+        "field==SA_FAIL: return 0",
+        1
+      ],
+      [
+        "if id==3 and s[field]==102",
+        "if id==3 and s[field]==116",
+        2
+      ],
+      [
+        "code>8 or message.len",
+        "code>=8 or message.len",
+        1
+      ],
+      [
+        "dst.len<18",
+        "dst.len<=18",
+        1
+      ],
+      [
+        "value.len>=line.len",
+        "value.len+1>=line.len",
+        1
+      ]
+    ]
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $CARGO_TARGET_DIR/exact-session-api/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/exact-session-api/port.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/exact-session-api/port.wasm"
+    ],
+    "passed": 163
+  },
+  "rung3": {
+    "commands": [
+      "python3 -B oracle/adapter/prepare.py $CARGO_TARGET_DIR/session-reference/session/api",
+      "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-api",
+      "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-host-engine",
+      "cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-api --example vectors_api",
+      "$CARGO_TARGET_DIR/debug/examples/vectors_api"
+    ],
+    "exact-session-api": {
+      "passed": 1,
+      "ignored": 0
+    },
+    "exact-session-host-engine": {
+      "passed": 14,
+      "ignored": 0
+    },
+    "matching_oracle_answers": 161
+  }
+}

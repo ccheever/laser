@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 js/admit/src/analysis.rs,574,src,complete,3,records.lsrk words.lsrk analysis.lsrk,Full report comparison
-js/admit/src/lex.rs,934,src,complete,3,records.lsrk unicode.lsrk text.lsrk words.lsrk tokens.lsrk number.lsrk lex.lsrk output.lsrk,Token streams and diagnostics
-js/admit/src/lib.rs,934,src,complete,3,records.lsrk report.lsrk output.lsrk context.lsrk policy.lsrk lib.lsrk,Admission and rewrite
-js/admit/tests/matrix.rs,508,test,complete,3,matrix.lsrk matrix_helpers.lsrk,Restated before rule revision
+js/admit/src/lex.rs,934,src,complete,3,records.lsrk vendor/base/text.lsrk unicode.lsrk text.lsrk words.lsrk tokens.lsrk number.lsrk lex.lsrk output.lsrk,Token streams and diagnostics
+js/admit/src/lib.rs,934,src,complete,3,records.lsrk report.lsrk output.lsrk context.lsrk policy.lsrk lib.lsrk,Admission and rewrite within portable u32 slice limits
+js/admit/tests/matrix.rs,508,test,replayed,3,oracle/vectors.lsrk matrix.lsrk matrix_helpers.lsrk,Full Rust packets and original adapter tests

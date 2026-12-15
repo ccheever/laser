@@ -1,15 +1,74 @@
 # Game host port study
 
+## Audit revision at dc92ac9b
+
+[observed] These results supersede the experiments below. Five source
+files are complete. All nine Rust test files are replayed. The adapter
+still supplies PartialEq and storage for a foreign field object, so the
+record row is partial. The lib row retains the Rust host boundary,
+including registration, world dispatch, device reexports and actual frame
+and timing types. The earlier placeholder frame records had no runtime
+users and were removed. The two platform-only modules stay untouched.
+
+The original collector missed four mutations on an empty origin word,
+a 65th focus gain, zero depth and an infinite inset. The refreshed
+corpus has 13,358 observed plus 752 additional operations. Sorting
+and coalescing leaves 11,754 operations in 2,015 scripts. All 48 groups
+agree with the unmodified crate on optimized native, sanitizer and Pilot.
+Together with 28 direct tests and two shared base tests, 78 passed
+on Wasm. All 51 K mutations were refused. Nine separate integrated
+mutation checks relink the Rust client against changed archives,
+covering the four misses and five further gaps in the original host
+and mount suites. These runs overlap in behavior.
+
+Both Rust builds use the version from the reference toolchain file
+and the original dev and release profiles. Each passed 125 host and
+123 mount tests in debug, 73 host and 102 mount in release. The hourly
+ignores are unchanged. Each passed 10 additional API checks. The K API
+archive loaded at runtime is the one built in the first stage. The
+Rust mutation fixtures supply changed parameters to shared routines.
+There is no second library with hidden K source. Lean approved 172 of
+382 API sites, 240 of 529 supplemental comparison sites and 610 of
+1,034 suite sites on each target. Residual counts are 210, 289 and
+424 respectively. The stack probe has 182 approvals and 213 residuals.
+
+[observed] Before the adapter repair a tick panic left one Rc reference
+where the stock queue retained two. A drop guard now restores every
+loan until K releases the completed prefix. A new probe verifies both
+tick and stop panics followed by release and retry. The record adapter
+now asks K for the identity decision and follows the K invalidation flag
+to release generic storage immediately. The whole mutation fails even
+with the ordinary equality operation left intact.
+
+The compactor uses a 65-byte slot map. Insertion order is also physical
+post order, so leftward copying in that order cannot overwrite a future
+source. Only the delivery index needs remapping. The original Wasm suite
+needed extra stack even for some library calls. The new isolated probe
+compacts a maximum-size post pool on the default stack. Initially I passed
+four scalar buffer arguments to Wasm and got "queue compaction status 1
+result 0". The three-argument export takes pointers to two slice descriptors
+and to the result byte. Supplying those descriptors fixed the probe.
+The complete suite still requests 4 MiB for large fixture buffers.
+
+Limits include fixed queue backing storage even when empty, a full
+65,536-byte staging allocation for a changed record, and conversion
+of Rust anchors into five-word rows even for lookup. The comparison
+does not measure allocation failures, all destructor interactions,
+arbitrary callback behavior or Rust const evaluation. The benchmark
+below predates these fixes. No new timing campaign was run.
+
+## Original experiments
+
 [observed] Placement guarded by the last valid numerator needs no u128.
 The early exits also handle maximum elapsed time and future input. The first
 two tests agreed on three native arms and Wasm, Lean approved 7 of 14 sites
 including tests. Returning offset one on future input failed both.
 
-The placement baseline uses oracle/measure.py with a shared release binary
+The historical pre-steer trial used a shared release binary
 and a seeded two-million-call loop including input generation, folding and
 the generated ABI on the K path. Rust uses the unmodified optimized crate.
-The third run per round repeats Rust. RSS is process high water from GNU
-time. Neither kernel allocates. The first slice returned 5048506876636301777
+The third run per round repeated Rust. RSS is process high water from GNU
+time. Neither kernel allocates. The original slice returned 5048506876636301777
 on every run. Paired median K time was 15.12% slower, ordered changes
 3 through 9 span −2.77% to +21.63%. Rust control median −3.77%.
 These shared-host samples cannot establish parity.
@@ -46,9 +105,9 @@ requiring a callable value. Platform opening remains external.
 ## Queue
 
 [observed] The fixed_queue example shows a loan over caller storage.
-A queue needs mutable reordering across calls. K now allocates 66916
-bytes per queue and sorts 65 indices instead of moving payloads. A
-partial drain rebuilds the suffix in a second buffer. Its worst case
+A queue needs mutable reordering across calls. The initial K test allocated 66916
+bytes per queue and sorted 65 indices instead of moving payloads. A
+partial drain rebuilt the suffix in a second buffer. Its worst case
 reserves much more stack than the Rust Vec. Live stamp accounting and
 byte release matched 1011 traces (oracle/queue.rs), including stop and
 retry, stable ties, reserved loss ahead of ordinary rows, restored work
@@ -68,7 +127,7 @@ for the freestanding Arena failure. No Rust allocator was substituted.
 
 ## Collector after the rules change
 
-[observed] The merged compiler pin did not change. The base snapshot at
+[observed] The initial merge kept the starting compiler pin. The base snapshot at
 ede7efbc supplies UTF-8 validation. vendor/base/text.lsrk is unchanged,
 identified by the upstream commit because the snapshot has no numeric
 release file. It replaces the local decoder. The compiler's portable
@@ -90,7 +149,7 @@ calls. The Rust host tests still enforce the actual types and payloads.
 
 [observed] All 125 test names supplied requests. The second pass
 answered 13358 operations plus 644 additional operations. Deduplicating
-identical streams gave 11648 operations in 1977 scripts. The first
+identical streams gave 11648 operations in 1977 scripts. The initial
 49 replay groups plus two base checks passed all three arms. Packing
 repeated sequences of one to four bytes reduced the size of K literals.
 K expands each group and checks the length before execution. The
@@ -99,3 +158,83 @@ including duplicate replies. No presentation or GPU work moves out
 of the fixture. The device payload and publication key are represented
 by identity. The comparison covers caller-visible behavior, not allocator
 failure or the representation of arbitrary Rust destructors.
+
+## Pre-audit evidence at dc92ac9b
+
+[observed] The compiler update lets native files import flat public integer
+records. It removes no join here. GhView and GhWorldAnchor use floats,
+GhRun crosses function boundaries, and forcing the queue's private state
+into public fields would expose its invariants. A one-field import gave
+"public record fields require a fixed-width integer". The reproducer and
+the Wasm arena diagnostics are in the lane's BLOCKERS.md. One source join
+keeps a single declaration of each type and the same K on both targets.
+
+The collector and integrated adapter use separate scratch copies. The
+collector needs the original live callbacks to obtain physical predicates,
+success, stop, refusal and publication chunks. A first attempt passed the
+promoted-pixel test's local type to a logger and failed with "expected
+view::ViewFacts, found promoted_pixel::view::ViewFacts". Rebuilding the
+seven scalar facts fixed it. The answering process uses the original
+library with no probes. Sorting the answered scripts by their bytes removes
+process ID ordering. The same 1977 unique scripts now pack into 47 groups.
+Each script is a sequence of typed operations with three u64 arguments,
+lengths and the input and answer bytes. The replay compares counts, order,
+terminal behavior, progress, remaining capacity and committed output.
+
+Three-arm replay passed 49/49 and the direct tests passed 28/28. Two
+unchanged base tests occur in both. The union of 75 tests also ran under
+Node on Wasm. The linker initially reported "symbol exported via --export
+not found: test_gh_clock_ends". The generated ABI prefixes each name
+with laser_. A native library command used on Wasm also reported
+"wasm32 builds produce a Wasm module, not native artifacts". The runner
+now builds a Wasm module and checks each return status and result byte.
+All 35 isolated source faults and eight vector faults produced a failed
+K test. A compilation error alone cannot satisfy the mutation runner.
+
+Lean approved 599/999 suite sites on each target, leaving 400 checked
+at runtime. API, native comparison and adapter builds respectively
+approved 173/360, 241/507 and 182/374 with 187, 266 and 192 residual.
+Passing tests give evidence for the observed traces only. Float comparison
+canonicalizes NaNs and makes no promise about their payloads. Queue
+capacity and record growth use fixed backing storage. Rust allocator
+failures, arbitrary caller panics, destructor order and large-thread
+stack requirements are outside the replay.
+
+The adapter retains the Rust type declarations, inline test modules,
+unmodified host tests, mount crate and platform interfaces. Its binding
+crate isolates generated unsafe calls. The original mutation fixtures
+include three source modules with deliberately altered surroundings.
+Their adapter includes use alternate K writer and pixel functions and
+the fixture's faulty elapsed-period callback. Production placement always
+calls gh_place. The queue's original debug hooks can perturb the K slot
+order or repeat the visitor. Both profiles matched every stock test by
+name and outcome. Host passed 125 debug and 73 release. Mount passed
+123 debug and 102 release. Two debug and one release mount tests were
+ignored by the hourly-test annotations. The run exercises runtime use,
+including real callbacks. Rust const evaluation of factor, from_thermal
+and WorldHaptic::new is lost in this adapter.
+
+The K helpers gh_put, gh_copy and gh_eq replace little-endian writes,
+slice copy and byte comparison. gh_sort and gh_keep implement stable
+ordering and prefix release. gh_changed compares exact identities. K
+handles the used device subset locally in gh_rgba_readback (format codes
+0 and 2) and the two-step mask negotiation. The actual GPU reexports
+and resources remain at the host. The projection buffer uses one row per
+input and reports insufficient capacity before any write. The integrated
+adapter also allocates temporary rows for lookup. Performance of that
+conversion and the full host has not been measured.
+
+## Single placement pair
+
+[observed] The current check.sh bench runs oracle/measure.py once for
+each implementation on the same seeded sequence, including input
+generation and digest folding. K uses the generated native ABI. GNU time
+measures peak process RSS in KiB. This supersedes the earlier trial.
+
+| Implementation | Calls | Digest | Elapsed ns | Peak KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Rust | 2000000 | 5048506876636301777 | 15785229 | 2176 |
+| K | 2000000 | 5048506876636301777 | 19297443 | 2048 |
+
+K took longer in this single sample. The shared machine and the short
+runtime preclude a performance conclusion.

@@ -85,3 +85,37 @@ pub fn test_gd_listing_drop() -> bool:
 	let read=gd_get(s:, data: data.as_slice(), name: b"a", edit dst: dst.as_mut_slice())
 	if read.status!=0 or read.found: return false
 	return gd_drop(edit s:, edit data: data.as_mut_slice(), name: b"../a")==GD_NAME
+
+pub fn test_gd_targeted_seeds() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8, 32]=fixed_new()
+	var s=gd_seeded(s: gd_store(), seed: GD_COMMIT_BUT_ERROR)
+	s=gd_stopping_on_call(s:, step: GD_DIRECTORY_FLUSH, index: 1)
+	if gd_put(edit s:, edit data: data.as_mut_slice(), name: b"a", bytes: b"one")!=0: return false
+	if gd_put(edit s:, edit data: data.as_mut_slice(), name: b"a", bytes: b"two")!=GD_FAULT: return false
+	if not data.as_slice().eq_at(7,b"two"): return false
+	return gd_trial(step: 0, seed: GD_DONE_AT_WRITE, page: true, expected: 0, image: 1)
+
+pub fn test_gd_max_quota() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=gd_display(edit dst: dst.as_mut_slice(), status: GD_QUOTA, size: 18446744073709551615)
+	return n>0 and dst.as_slice().eq_at(0,b"E0742: storage quota refused a 18446744073709551615-byte blob")
+
+pub fn test_gd_capacity_edges() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 6]=fixed_new()
+	var sizes: FixedArray[u32, 3]=fixed_new()
+	meta[0]=4294967287
+	if gd_plan(meta: meta.as_slice(), op: 1, x: 1, y: 1, edit sizes: sizes.as_mut_slice())!=0: return false
+	if sizes.at(0)!=4294967295: return false
+	if gd_plan(meta: meta.as_slice(), op: 2, x: 1, y: 2, edit sizes: sizes.as_mut_slice())!=GD_QUOTA: return false
+	if gd_plan(meta: meta.as_slice(), op: 1, x: 65, y: 0, edit sizes: sizes.as_mut_slice())!=GD_NAME: return false
+	var data: FixedArray[u8, 12]=fixed_new()
+	var dst: FixedArray[u8, 2]=fixed_new()
+	var s=gd_store()
+	if gd_put(edit s:, edit data: data.as_mut_slice(), name: b"a", bytes: b"12345")!=0: return false
+	if gd_put(edit s:, edit data: data.as_mut_slice(), name: b"a", bytes: b"abcdef")!=GD_QUOTA: return false
+	if s.calls!=2 or s.used!=12 or not data.as_slice().eq_at(7,b"12345"): return false
+	let r=gd_get(s:, data: data.as_slice(), name: b"a", edit dst: dst.as_mut_slice())
+	return r.status==GD_QUOTA and r.n==5

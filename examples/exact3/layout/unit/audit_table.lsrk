@@ -31,12 +31,18 @@ fn lu_quoted(s: Slice[u8],lo,hi: u32) -> LuText:
 		p+=1
 	return lu_range(lo: lo+%1,hi: hi-%1)
 
-fn lu_entry(s: Slice[u8],entries: Arena[LuEntry],file: LuText) -> u32:
+fn lu_lookup(s: Slice[u8],entries: Arena[LuEntry],file: LuText) -> u32:
 	facets no_gc, fuel
 	let limit_i_entries=entries.len
 	for i in 0..<limit_i_entries:
 		let e=entries[i]
-		if lu_compare(s:,a: e.file,b: file)==0: return e.class_id
+		if lu_compare(s:,a: e.file,b: file)==0: return i
+	return entries.len
+
+fn lu_entry(s: Slice[u8],entries: Arena[LuEntry],file: LuText) -> u32:
+	facets no_gc, fuel
+	let i=lu_lookup(s:,entries:,file:)
+	if i<entries.len: return entries[i].class_id
 	return 6
 
 fn lu_group(s: Slice[u8],groups: Arena[LuGroup],file,item: LuText) -> u32:
@@ -118,7 +124,7 @@ fn lu_table(s: Slice[u8],text: LuText,edit entries: Arena[LuEntry],edit outside:
 			continue
 		if s[a]==91 and s[b-%1]==93:
 			file=lu_quoted(s:,lo: a+%1,hi: b-%1)
-			if file.hi==0 or lu_entry(s:,entries:,file:)!=6: return false
+			if file.hi==0 or lu_lookup(s:,entries:,file:)!=entries.len: return false
 			if not entries.push(LuEntry(file:,class_id: 7,reason: lu_empty())): return false
 			continue
 		let cut=lu_find(s:,start: a,end: b,w: b" = ")
@@ -130,8 +136,8 @@ fn lu_table(s: Slice[u8],text: LuText,edit entries: Arena[LuEntry],edit outside:
 			let idx=entries.len-%1
 			var entry=entries[idx]
 			if lu_eq(s:,t: key,w: b"class"):
+				// Rust validates the last assignment after reading the table.
 				entry.class_id=lu_class(s:,t: value)
-				if entry.class_id==6: return false
 				entries[idx]=entry
 				continue
 			if lu_eq(s:,t: key,w: b"reason"):

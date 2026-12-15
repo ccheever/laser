@@ -8,7 +8,7 @@ api=("$CARGO_TARGET_DIR"/release/build/exact-collection-api/*/out/libexact_colle
 python3 oracle/fixtures.py
 store=("$CARGO_TARGET_DIR"/release/build/exact-store-api/*/out/libexact_store_api*.rlib)
 extras=()
-for crate in exact-collection exact-store-memory; do
+for crate in exact-collection exact-store-memory sha2; do
     libs=("$CARGO_TARGET_DIR"/release/build/"$crate"/*/out/lib*.rlib)
     for lib in "${libs[0]}" "${libs[0]%.rlib}.rmeta"; do extras+=(--extern "${crate//-/_}=$lib"); done
 done

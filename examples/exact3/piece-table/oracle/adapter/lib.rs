@@ -1,3 +1,4 @@
+include!(concat!(env!("PORT_DIR"), "/oracle/paths.rs"));
 mod k {
     include!(env!("BINDINGS"));
 }
@@ -42,7 +43,7 @@ pub fn transition(a: &str, z: &str) -> Result<(), String> {
 }
 fn limits(s: &str) -> BTreeMap<String, usize> {
     let mut fields = s.split_terminator('\0');
-    std::iter::from_fn(|| Some((fields.next()?.to_owned(), fields.next()?.parse().unwrap())))
+    std::iter::from_fn(|| Some((unescape(fields.next()?), fields.next()?.parse().unwrap())))
         .collect()
 }
 pub fn ceilings(text: &str) -> Result<BTreeMap<String, usize>, String> {
@@ -64,10 +65,10 @@ pub struct Revision {
 impl Revision {
     pub fn source_owner(&self, file: &str) -> Option<&str> {
         let [a, z, msg, ret] = &self.query;
-        let output = call(4, a, z, msg, ret, &format!("{file}\0")).unwrap();
+        let output = call(4, a, z, msg, ret, &format!("{}\0", escape(file))).unwrap();
         let key = output.splitn(3, '\x01').nth(2)?.strip_suffix('\0')?;
         self.checked_ceilings
-            .get_key_value(key)
+            .get_key_value(&unescape(key))
             .map(|p| p.0.as_str())
     }
 }
@@ -80,14 +81,17 @@ pub fn revision_transition_retiring(
     msg: &str,
     retired: &BTreeSet<&str>,
 ) -> Result<Revision, String> {
-    let ret = retired.iter().copied().collect::<Vec<_>>().join("\0");
+    let ret = retired
+        .iter()
+        .map(|s| format!("{}\0", escape(s)))
+        .collect::<String>();
     let data = call(4, a, z, msg, &ret, "")?;
     let mut parts = data.splitn(3, '\x01');
     let failures = parts
         .next()
         .unwrap()
         .split_terminator('\0')
-        .map(String::from)
+        .map(unescape)
         .collect();
     let checked_ceilings = limits(parts.next().unwrap());
     Ok(Revision {

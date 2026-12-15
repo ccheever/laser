@@ -1,0 +1,13 @@
+pub fn test_sr_empty() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 1]=fixed_new()
+	var d: FixedArray[u32, 2]=fixed_new()
+	d[0]=1
+	d[1]=0
+	dst[0]=99
+	if sr_read(input: b"",directory: d.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	d[0]=3
+	d[1]=1
+	if sr_read(input: b"x",directory: d.as_slice(),edit dst: dst.as_mut_slice())!=10: return false
+	d[0]=0
+	return sr_read(input: b"x",directory: d.as_slice(),edit dst: dst.as_mut_slice())==2 and dst[0]==99

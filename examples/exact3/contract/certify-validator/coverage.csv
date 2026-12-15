@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/certify-validator/src/lib.rs,307,src,untouched,0,,No K counterpart yet
+contract/certify-validator/src/lib.rs,307,src,complete,3,types.lsrk json.lsrk writer.lsrk wide.lsrk schema.lsrk arith.lsrk farkas.lsrk validate.lsrk,155 Rust vectors and 3 contract-certify regressions

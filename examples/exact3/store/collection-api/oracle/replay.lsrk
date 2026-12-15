@@ -1,12 +1,6 @@
 fn ca_word(s: Slice[u8], i: u32) -> u64:
 	return as_u64(s.read_u32_le(i))|(as_u64(s.read_u32_le(i+4))<<32)
 
-fn ca_same_bytes(s, answer: Slice[u8]) -> bool:
-	if s.len!=answer.len: return false
-	for j in 0..<s.len:
-		if s[j]!=answer[j]: return false
-	return true
-
 fn ca_compare_case(op: u32, x, y: Slice[u8], e: u32, edit h: Slice[u64], edit dst: Slice[u8]) -> bool:
 	var a: FixedArray[u32, 2048]=fixed_new()
 	if op==1:
@@ -57,15 +51,11 @@ fn ca_compare_case(op: u32, x, y: Slice[u8], e: u32, edit h: Slice[u64], edit ds
 		if op>=31: return ca_source_case(op:, spec: all.take(n), input: x.tail(4+n*4), expected: y, error: e, edit h:, edit dst:)
 		let k=ca_checked(spec: all.take(n), s: x.tail(4+n*4), tag: op-20, edit h:, edit dst:)
 		if k!=((as_u64(y.len)<<32)|as_u64(e)): return false
-		for j in 0..<y.len:
-			if dst[j]!=y[j]: return false
-		return true
+		return dst.len>=y.len and dst.eq_at(0, y)
 	if op>=11 and op<=20:
 		let k=ca_roundtrip(s: x, tag: op-10, edit h:, edit dst:)
 		if k!=((as_u64(y.len)<<32)|as_u64(e)): return false
-		for i in 0..<y.len:
-			if dst[i]!=y[i]: return false
-		return true
+		return dst.len>=y.len and dst.eq_at(0, y)
 	return false
 
 @export_abi
@@ -73,6 +63,10 @@ fn ca_replay(s: Slice[u8], edit h: Slice[u64], edit dst: Slice[u8]) -> u32:
 	facets fuel
 	var at: u32=0
 	var count: u32=0
+	var map=ca_map(bytes: false)
+	var o=ca_origin()
+	var rows=ca_map(bytes: true)
+	var positions=ca_map(bytes: true)
 	while at<s.len:
 		let op=as_u32(s[at])
 		let n=s.read_u32_le(at+1)
@@ -81,7 +75,26 @@ fn ca_replay(s: Slice[u8], edit h: Slice[u64], edit dst: Slice[u8]) -> u32:
 		let inputs=s.tail(at+13)
 		let outputs=inputs.tail(n)
 		count+=1
-		if not ca_compare_case(op:, x: inputs.take(n), y: outputs.take(m), e:, edit h:, edit dst:): return count
+		if op>=40 and op<=47:
+			if not ca_origin_case(edit h:, edit o:, edit rows:, edit positions:, op:, x: inputs.take(n), y: outputs.take(m), e:, edit dst:): return count
+			at=at+13+n+m
+			continue
+		if op>=57 and op<=60:
+			if not ca_fixture_case(op:, x: inputs.take(n), y: outputs.take(m), e:, edit h:, edit dst:): return count
+			at=at+13+n+m
+			continue
+		if op==56:
+			if not ca_layout_case(x: inputs.take(n), y: outputs.take(m), e:, edit h:, edit dst:): return count
+			at=at+13+n+m
+			continue
+		if op==54 or op==55:
+			if not ca_apart_case(op:, x: inputs.take(n), y: outputs.take(m), e:, edit h:, edit dst:): return count
+			at=at+13+n+m
+			continue
+		if op>=50 and op<=53:
+			if not ca_map_case(edit m: map, op:, x: inputs.take(n), y: outputs.take(m), edit h:): return count
+		else:
+			if not ca_compare_case(op:, x: inputs.take(n), y: outputs.take(m), e:, edit h:, edit dst:): return count
 		at=at+13+n+m
 	return 0
 
@@ -108,6 +121,9 @@ fn ca_source_case(op: u32, spec: Slice[u32], input, expected: Slice[u8], error: 
 	var w=CaWriter(pos: 0, error: 0)
 	if not ca_write_rows(h:, edit dst:, edit w:, v: as_u64(rows)): return false
 	if w.pos!=expected.len: return false
-	for i in 0..<expected.len:
-		if dst[i]!=expected[i]: return false
-	return true
+	return dst.len>=expected.len and dst.eq_at(0, expected)
+
+fn ca_wide_test(s: Slice[u8]) -> bool:
+	var heap: FixedArray[u64, 16384]=fixed_new()
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	return ca_replay(s:, edit h: heap.as_mut_slice(), edit dst: dst.as_mut_slice())==0

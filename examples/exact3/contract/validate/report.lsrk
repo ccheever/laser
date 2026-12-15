@@ -1,0 +1,4 @@
+// 0 validated, 1 mismatch, 2 unknown. Both report queries preserve order.
+pub fn vl_report(kind: u32, all: bool) -> bool:
+	facets no_gc
+	return kind==1 or (all and kind==2)

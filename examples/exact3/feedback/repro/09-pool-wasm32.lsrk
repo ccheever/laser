@@ -1,0 +1,8 @@
+// laser build 09-pool-wasm32.lsrk --release --lean --target=wasm32 -o $OUT/p.wasm -> wasm32 clang failed, 20 errors from 'LaserPool' undeclared. laser check --target=wasm32 passes.
+record PoItem:
+	value: u32
+@export_abi
+pub fn po_keep() -> bool:
+	var p: Pool[PoItem]=pool_new(4)
+	let h=p.insert(PoItem(value: 7))
+	return p.is_live(h)

@@ -1,0 +1,170 @@
+import os, platform, subprocess, sys, json, struct, hashlib, shlex
+from pathlib import Path
+src=Path.cwd()
+oracle=src/'oracle'
+rust_tree=Path(os.environ['RUST_TREE']).resolve()
+work=Path(os.environ['TMPDIR'])/'analysis'
+work.mkdir(exist_ok=True)
+os.chdir(work)
+laser=os.environ['LASER']
+
+evidence=dict(host=platform.platform(),compiler_pin=os.getenv('K_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
+              exact3_pin=os.getenv('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),rungs={'1':[],'2':[],'3':[]},modules={},ok=False)
+def portable(path):
+    for folder,label in [(work,'WORK'),(src,'SRC'),(rust_tree,'RUST_TREE'),
+                         (os.environ['CARGO_TARGET_DIR'],'CARGO_TARGET_DIR'),(laser,'LASER'),(os.environ['PA_RUSTC'],'PA_RUSTC')]:
+        path=path.replace(str(folder),'$'+label)
+    return path
+
+def run(r,*args,cwd=work,mut=None):
+    cmd=list(map(str,args))
+    line=portable(shlex.join(cmd))
+    print(line[:150],flush=True)
+    proc=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    out=proc.stdout
+    rec=dict(command=line,cwd=portable(str(cwd)),exit=proc.returncode)
+    evidence['rungs'][str(r)].append(rec)
+    if mut and proc.returncode and 'FAIL test_pa_'+mut in out:
+        rec['rejected']=mut
+        return out
+    if proc.returncode or mut:
+        rec['failure']=out[-3000:]
+        print(out[:3000],out[-1000:])
+        raise RuntimeError(line[:160])
+    if '--json' in cmd:
+        j=json.loads(out)
+        assert j['ok']
+        if 'arms' in j:
+            assert set(j['arms'])=={'native-o3','native-asan-ubsan','pilot'} and j['passed'] and not j['failed']
+            rec.update(passed=j['passed'],arms=j['arms'])
+        else:
+            assert j['verification_mode']=='lean4' and j['lean_certify_ok']
+            rec.update(approved=j['lean_approved_sites'],sites=j['lean_total_sites'],residual=len(j['lean_residuals']))
+    return out
+
+def artifacts(release):
+    options=['--release','--features','exact-plan-analysis/dev-authority'] if release else ['-p','exact-plan-kernel-helpers']
+    log=run(2 if release else 3,'cargo','build','--offline','--locked',*options,'-p','exact-plan-analysis','--message-format=json',cwd=rust_tree)
+    libs={}
+    for line in log.splitlines():
+        if line.startswith('{'):
+            j=json.loads(line)
+            for path in j.get('filenames',[]):
+                if path.endswith(('.rlib','.so')): libs[j['target']['name']]=path
+    return libs
+
+def flags(libs,names):
+    dirs=sorted({str(Path(p).parent) for p in libs.values()})
+    return ['-Ldependency='+p for p in dirs]+['--extern='+n+'='+libs[n] for n in names.split()]
+
+def rust(name,libs,*extra):
+    run(2,os.environ['PA_RUSTC'],'--edition=2021','-Copt-level=3','-Cpanic=abort','-Clto=fat',oracle/(name+'.rs'),
+        *flags(libs,'exact_plan_analysis exact_plan exact_js_value serde_json exact_data_seam'),*extra,'-o',name)
+    return run(2,'./'+name)
+
+modules={'page':'vendor/plan/types vendor/plan/scalar vendor/plan/page common page'}
+modules['reads']='vendor/plan/types vendor/base/text vendor/plan/reader layout vendor/plan/decode vendor/base/number types common format plan code viewport viewport_reads'
+modules['project']='vendor/plan/types vendor/base/text vendor/base/number vendor/num/records vendor/num/decimal vendor/num/writer vendor/num/digits vendor/num/text common format viewport media'
+modules['surface']='vendor/plan/types vendor/base/text vendor/plan/reader vendor/base/number vendor/num/records vendor/num/decimal types common format plan lib canvas_performance surface_record strings reader decode'
+modules['check']='vendor/plan/types vendor/base/text vendor/base/number vendor/base/json common format tools'
+modules['values']='vendor/plan/types vendor/base/text vendor/plan/reader vendor/base/number common format plan lib canvas_performance surface_record values'
+modules['scans']='vendor/plan/types vendor/base/text vendor/plan/reader layout vendor/plan/decode common plan code rows row_deps scans'
+modules['delivery']='vendor/base/text vendor/base/number vendor/base/json vendor/plan/types types common space strings oracle/linked delivery'
+modules['device']='vendor/plan/types types common space device_table device'
+modules['viewport']='vendor/plan/types vendor/base/number common format viewport'
+def join(parts):
+    if 'surface_record' in parts.split() and 'vendor/data/seam/request' not in parts.split(): parts='vendor/data/seam/request '+parts
+    return '\n'.join(l for l in join_raw(parts).splitlines() if not l.startswith('from '))+'\n'
+
+def join_raw(parts):
+    chunks=[]
+    for part in parts.split():
+        code=(src/(part+'.lsrk')).read_text()
+        if part=='vendor/data/seam/request':
+            code=next(l for l in code.splitlines() if l.startswith('const SEAM_MAX_HOST_WORK_BYTES:'))
+        chunks.append(code)
+    return '\n'.join(chunks)
+
+def build(name,body):
+    path=Path(name+'.lsrk')
+    path.write_text(body)
+    run(1,laser,'verify',path,'--lean','--json')
+    run(1,laser,'build',path,'--release','--lean','--static-lib','lib'+name+'.a','--emit-abi',name+'abi')
+    run(1,laser,'build',path,'--target=wasm32','--release','--lean','-o',name+'.wasm')
+
+def check(name,parts):
+    body=join(parts)
+    build(name,body)
+    blob=Path(name+'.bin').read_bytes()
+    i=count=0
+    while i<len(blob):
+        op,n,m=struct.unpack_from('<III',blob,i)
+        i+=12+n+m
+        count+=1
+    assert i==len(blob) and count
+    state=evidence['modules'][name]=dict(vectors=count,sha256=hashlib.sha256(blob).hexdigest(),mutations=0)
+    state['wasm']=int(run(2,'node',oracle/'wasm.js',name))
+    assert state['wasm']==count
+    data=''.join(f'\\x{x:02x}' for x in blob)
+    tests=body+join('oracle/replay').replace('pa_ENTRY','pa_'+name)+f'\npub fn test_pa_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn pa_replay(b"{data}")\n'
+    if name=='page': tests+=join('oracle/refusal')
+    path=Path(name+'_test.lsrk')
+    path.write_text(tests)
+    run(2,laser,'test',path,'--json')
+    for line in (oracle/'mutations.tsv').read_text().splitlines():
+        group,old,new=line.split('\t')
+        if group!=name: continue
+        assert body.count(old)==1,old
+        path=Path('fault_'+name+str(state['mutations'])+'.lsrk')
+        path.write_text(tests.replace(old,new,1))
+        run(2,laser,'test',path,mut=name)
+        state['mutations']+=1
+    assert state['mutations']
+    print(state,flush=True)
+    assert (oracle/(name+'.bin')).read_bytes()==blob,name
+
+def main():
+    libs=artifacts(True)
+    if 'bench' in sys.argv:
+        build('page',join(modules['page']))
+        samples=rust('bench',libs,'-L.','-lstatic=page')
+        print(samples)
+        (oracle/'bench.csv').write_text(samples)
+        return
+    import re
+    tests=(rust_tree/'plan/analysis/src/device.rs').read_text().split('#[cfg(test)]')[1]
+    specs=[s for s in re.findall(r'"(?:[^"\\]|\\.)*"',tests) if 'device.' in s]
+    Path('device_cases.rs').write_text('['+','.join(specs)+']')
+    tests=(rust_tree/'plan/analysis/src/delivery.rs').read_text().split('#[cfg(test)]')[1]
+    strings=re.findall(r'r#"(.*?)"#',tests)
+    compat=re.search(r'const COMPAT: &str = (concat!.*?);',tests,re.S)[1]
+    Path('delivery_cases.rs').write_text('['+compat+','+','.join('r#"'+s+'"#' for s in strings)+']')
+    rust('main',libs)
+    for name,parts in modules.items():
+        if len(sys.argv)==1 or name in sys.argv: check(name,parts)
+    if len(sys.argv)==1 or 'integrated' in sys.argv:
+        from integrate import integrate
+        parts=(src/'order').read_text()
+        build('production',join(parts))
+        tests=join(modules['delivery'].replace('oracle/linked','authority')+' oracle/production_test')
+        Path('production_test.lsrk').write_text(tests)
+        run(2,laser,'test','production_test.lsrk','--json')
+        fault=tests.replace(join('authority'),join('oracle/linked'))
+        assert fault!=tests
+        Path('fault_production.lsrk').write_text(fault)
+        run(2,laser,'test','fault_production.lsrk',mut='production')
+        build('integrated',join(parts.replace('authority','oracle/linked')))
+        for name,state in evidence['modules'].items():
+            state['integrated_wasm']=int(run(2,'node',oracle/'wasm.js',name,'integrated'))
+            assert state['integrated_wasm']==state['vectors']
+        integrate(rust_tree,src,work,artifacts(False),flags,run,evidence,os.environ['PA_RUSTC'])
+    if len(sys.argv)==1:
+        evidence['totals']=dict(vectors=sum(m['vectors'] for m in evidence['modules'].values()),
+            mutations=sum('rejected' in c for c in evidence['rungs']['2']))
+        evidence['files']={str(p.relative_to(rust_tree)):3 for p in sorted((rust_tree/'plan/analysis/src').glob('*.rs'))}
+        assert len(evidence['files'])==11
+    evidence['ok']=True
+try: main()
+finally:
+    if len(sys.argv)==1:
+        (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

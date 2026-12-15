@@ -10,12 +10,16 @@ for name in ['model','explore']:
 ffi=root/'model-k'
 ffi.mkdir(exist_ok=True)
 (ffi/'Cargo.toml').write_text('[package]\nname="model-k"\nversion="0.1.0"\nedition="2024"\n[lib]\npath="model.rs"\n')
-shutil.copy(s/'packabi/packed.rs',ffi/"model.rs")
+shutil.copy(s/'abi/model.rs',ffi/"model.rs")
+shutil.copy(s/'packabi/packed.rs',ffi/'bridge.rs')
+shutil.copy(s/'faultabi/faults.rs',ffi/'faulty.rs')
+with (ffi/'model.rs').open('a') as f:
+    f.write('\npub mod bridge;\npub use bridge::model_encode;\npub mod faulty;\n')
 src=root/'model/src'
 manifest=src.parent/'Cargo.toml'
 manifest.write_text(manifest.read_text().replace('[dependencies]','[dependencies]\nmodel-k = { path = "../model-k" }'))
 engine=src/'engine.rs'
-orig=engine.read_text()
+orig=engine.read_text().replace('    collections::{BTreeMap, VecDeque},\n','')
 adapter=Path('oracle/adapter/engine.rs').read_text()
 decoder=Path('oracle/subject.rs').read_text()
 decoder=decoder[decoder.index('fn read<'):decoder.index('struct Subject')]
@@ -26,7 +30,7 @@ for f in src.glob('tests*.rs'):
 for f in (root/'explore/src').glob('*.rs'):
     assert f.read_bytes()==(Path(os.environ['R']).parent/'explore/src'/f.name).read_bytes()
 # K supplies all codecs. The Rust types remain the adapter ABI.
-manifest.write_text(manifest.read_text().replace('[dependencies]','[dependencies]\nserde_json="1"'))
+manifest.write_text(manifest.read_text().split('serde =')[0]+'\n[lints.rust]\nunexpected_cfgs = { level = "warn", check-cfg = [\'cfg(exact_core_no_std)\'] }\n')
 (src/'checkpoint.rs').write_text('')
 record=src/'record.rs'
 r=record.read_text()
@@ -35,7 +39,7 @@ shutil.copy('oracle/adapter/wire.rs',src)
 lib=src/'lib.rs'
 lib.write_text(lib.read_text().replace('mod checkpoint;','mod wire;\npub use wire::*;'))
 fixtures=src/'fixtures.rs'
-r=fixtures.read_text()
+r=fixtures.read_text().replace('String, vec, vec::Vec','String, vec::Vec')
 fixtures.write_text(r[:r.index('    pub fn from_id')]+'}\n'+Path('oracle/adapter/fixture.rs').read_text())
 r=engine.read_text()
 r=r.replace('fn run(data: &str, mode: u32, press: u32, session: u64) -> String {','''pub(crate) fn run(data:&str,mode:u32,press:u32,session:u64)->String {
@@ -43,16 +47,10 @@ r=r.replace('fn run(data: &str, mode: u32, press: u32, session: u64) -> String {
 }
 pub(crate) fn try_run(data:&str,mode:u32,press:u32,session:u64)->Result<String,String>{''')
 r=r.replace('assert_eq!(r >> 32, 0, "{s} {data}");\n        return s.to_owned();','return if r>>32==0{Ok(s.to_owned())}else{Err(s.to_owned())};')
-r=r[:r.index('        let c = &self',r.index('pub fn capability'))]+'''        let mut rows=crate::wire::Rows::new();
-        rows.caps(26,&self.last.capabilities);
-        rows[43]=ticket;
-        rows.encode(27);
-        if rows[44]==0{return None}
-        let c=rows.get_cap(rows[44] as usize+1).work.identity;
-'''+r[r.index('        Some(Capability {'):]
 engine.write_text(r)
 protocol=src/'protocol.rs'
-r=protocol.read_text()
+r=protocol.read_text().replace(', serde::Serialize, serde::Deserialize','')
+assert 'serde' not in r
 r=r[:r.index('    /// Derives a nested')]+Path('oracle/adapter/instance.rs').read_text()+r[r.index('\n}',r.index('pub fn reload_compatible_with_slots')):]
 r=r.replace("    state: &'a State,","    pub(crate) state: &'a State,").replace("    read: State,","    pub(crate) read: State,")
 r=r[:r.index('        let value = self.state')]+'''        let mut m=crate::wire::Rows::new();
@@ -68,5 +66,10 @@ r=r[:r.index('    pub const fn delivered')]+'''    pub fn delivered(self)->bool{
         FIXES.split('|').find(|s| *s==text).unwrap()
     }
 '''+r[r.index('\n}',r.index('    pub fn fix')):]
+r=r.replace('if matches!(self.kind, Kind::Durable(_)) {','''let mut m=crate::wire::Rows::new();
+        m.intent(43,&Intent { owner:self.owner,kind:self.kind,handler:0,
+            ordering:Ordering::Independent,source:crate::fixtures::SOURCE });
+        m.encode(28);
+        if m[44]!=0 {''')
 fixes=Path('tags.lsrk').read_text().split('MODEL_FIXES: Slice[u8]=b')[1].splitlines()[0]
 protocol.write_text(r+'\nconst FIXES:&str='+fixes+';\n')

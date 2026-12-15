@@ -1,3 +1,4 @@
+mod protocol;
 // Run independently of the K artifact. Only Rust decides expected outputs.
 use exact_engine_api::*;
 use exact_scene::Target;
@@ -91,41 +92,9 @@ fn viewport(v:&[u64]) {
     println!("view {code} x{}",hex(&data));
 }
 
-fn collection() {
-    use door::*;
-    let op=OperationId{epoch:5,counter:1};
-    let head=OriginHead::default();
-    let operations=[
-        CollectionOp::Open{app_id:"app".into(),name:"items".into()},
-        CollectionOp::Edit(Edit{collection:2,op,expected_head:head,writes:vec![]}),
-        CollectionOp::Read{from:store::Cut::Low,limit:9},
-        CollectionOp::Replace{rows:vec![]},
-        CollectionOp::CommitPage(Box::new(PageCommit{load_id:None,page:1,final_page:true,rows:vec![],next_token:None})),
-    ];
-    let replies=[
-        CollectionReply::Opened(Ok(head)),
-        CollectionReply::Edited(EditDelivery::Reconcile{op}),
-        CollectionReply::Read(Err(OriginRefusal::Damaged)),
-        CollectionReply::Replaced(Err(ReplaceRefusal::NotOpened)),
-        CollectionReply::Paged(Box::new(Err(PageRefused::DifferentRows))),
-    ];
-    for (index,(a,b)) in operations.iter().zip(replies).enumerate() {
-        println!("collection {index} {} {}",a.kind() as u32,b.kind() as u32);
-    }
-    for (index,why) in [
-        PageRefused::DifferentRows,
-        PageRefused::Replace(ReplaceRefusal::NotServed),
-        PageRefused::Replace(ReplaceRefusal::NotOpened),
-        PageRefused::Replace(ReplaceRefusal::Port(OriginRefusal::Damaged)),
-        PageRefused::Replace(ReplaceRefusal::Store(store::Refusal::Busy))
-    ].iter().enumerate() {
-        println!("reason {index} 0 0 x{}",hex(why.to_string().as_bytes()));
-    }
-    for (actual,limit) in [(0,0),(1,8),(u64::MAX,u64::MAX)] {
-        let why=ReplaceRefusal::Store(store::Refusal::OversizeBatch(store::Size{actual,limit}));
-        println!("reason 5 {actual} {limit} x{}",hex(why.to_string().as_bytes()));
-    }
-}
+include!("collection.rs");
+include!("images.rs");
+include!("draw.rs");
 
 fn main() {
     for line in io::stdin().lock().lines() {
@@ -133,6 +102,7 @@ fn main() {
         let (_,call)=line.split_once('|').unwrap();
         let mut words=call.split_whitespace();
         let op=words.next().unwrap();
+        if op=="batch" || op=="request" {println!("{call}");continue}
         if op=="text" {
             text(words.next().unwrap().parse().unwrap(),words.next().unwrap().parse().unwrap(),
                  &unhex(words.next().unwrap_or("")));
@@ -145,7 +115,7 @@ fn main() {
             "scroll"=>scroll(&v),
             "draw"=>draw(&v),
             "view"=>viewport(&v),
-            "mint"|"admit"|"check"=>println!("{call}"),
+            "mint"|"admit"|"check"|"issue"=>println!("{call}"),
             "scene"=>{
                 let stamp:reply_authority::ReplyStamp=serde_json::from_str(&v[0].to_string()).unwrap();
                 println!("{call} {}",stamp.scene_generation().unwrap_or(0))
@@ -153,8 +123,21 @@ fn main() {
             _=>panic!("{call}")
         }
     }
+    for raw in ["", "/", "a/b", "http://example.org/", "https://a/./b/../c#x", "/🍎?a b#😃", "scheme:abc", "/%2e/b", " //a/b "] {
+        println!("location {} x{}{}",raw.len(),hex(raw.as_bytes()),hex(location_of(raw).as_bytes()));
+    }
+    for n in [0u64,1,2,3,1<<52,u64::MAX-1,u64::MAX] {
+        use std::hash::{DefaultHasher,Hasher};
+        let mut h=DefaultHasher::new();
+        h.write_u64(n);
+        println!("sip {n} {}", (h.finish()&((1<<52)-1))|(1<<52));
+    }
+
     collection();
+    image_reads();
+    draw_wires();
     wire();
+    protocol::vectors();
     for n in [1,2,4294967294,4294967295,u64::MAX] {
         let stamp:reply_authority::ReplyStamp=serde_json::from_str(&n.to_string()).unwrap();
         println!("scene {n} {}",stamp.scene_generation().unwrap_or(0));
@@ -200,6 +183,15 @@ fn shown(input: ShownInput) {
 }
 
 fn wire() {
+    for text in ["", "true", "null", " -0.0 ", "01", "-0.1", "1e309", " [1,2] ",
+        r#" { "observed_ms": 4, "ignored":[{}], "ingress_ms":1.5 } "#,
+        r#"{"ingress_ms":0,"observed_ms":-1}"#,r#"{"ingress_ms":1}"#,
+        r#"{"ingress_ms":0,"observed_ms":2,"ingress_ms":1}"#,
+        r#"{"ingress_ms":0,"observed_ms":null}"#] {
+        let a=serde_json::from_str::<Arrival>(text).ok();
+        println!("time_read {} {} x{}",a.map_or(0,|t|!t.ms().to_bits()),
+            a.and_then(|t|t.observed_ms()).map_or(0,|v|!v.to_bits()),hex(text.as_bytes()));
+    }
     for ms in [0., -0., f64::MAX, 3., 4., 0.01] {
         let a=Arrival::try_from(ms).unwrap();
         for value in [a,a.with_observation(ms).unwrap()] {

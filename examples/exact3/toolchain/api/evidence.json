@@ -1,5 +1,5 @@
 {
-  "compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
@@ -30,12 +30,12 @@
         }
       ],
       "native64": {
-        "approved": 1114,
-        "residual": 525
+        "approved": 1143,
+        "residual": 544
       },
       "wasm32": {
-        "approved": 1114,
-        "residual": 525
+        "approved": 1143,
+        "residual": 544
       }
     },
     "2": {
@@ -82,7 +82,7 @@
           "status": 0
         },
         {
-          "command": "python3 replays.py tc 286",
+          "command": "python3 replays.py tc 336",
           "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
           "status": 0
         },
@@ -91,19 +91,115 @@
           "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
           "status": 0,
           "output": "test.log"
+        },
+        {
+          "command": "python3 mutations.py",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "output": "mutation-results.log"
         }
       ],
       "original_tests": 8,
-      "native64": 286,
-      "wasm32": 286,
-      "three_arm_vectors": 286,
-      "private_tests": 1
+      "snapshot_vectors": 336,
+      "native64": 336,
+      "wasm32": 336,
+      "three_arm_vectors": 336,
+      "private_tests": 2,
+      "mutations_refused": 23
     },
     "3": {
-      "commands": []
+      "commands": [
+        {
+          "command": "python3 /home/ccheever/k-port/lanes/api-small/laser/examples/exact3/toolchain/api/oracle/adapter/run.py",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "output": "integration.log",
+          "suites": [
+            {
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 29,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 31,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 2,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            }
+          ],
+          "passed": 105,
+          "failed": 0,
+          "ignored": 0,
+          "cargo_commands": [
+            "cargo test --no-fail-fast --offline --locked -p exact-toolchain-api",
+            "cargo test --no-fail-fast --offline --locked -p exact-toolchain"
+          ],
+          "failures": []
+        }
+      ],
+      "passed": 105
     }
   },
-  "source_sha256": "622a5c71452f32f021dd4217627151cd792761a40036fd4b729679243d8ea030",
-  "cases.jsonl": "a2423017e85de66957a5bb7711d56bbd4392aefb9a8f45577b284437d9e97a73",
-  "answers.jsonl": "6c569568757db92eae9b11ccd8b1274379d1688878f74471eaeeb4b5da96cc3c"
+  "source_sha256": "15240416c0b94b9a82d885985c2d492e116b62fb6b0fd294f5ce259a13c89fc5",
+  "cases.jsonl": "995b161bcf0200604b44cb9b86a09538c5b11034c03369c552d26c1cb1a8fe8d",
+  "answers.jsonl": "38b796273b0a251010503e33b3d6ba0c7d6535c4ce99f01daf2a76530b1c0e63"
 }

@@ -217,11 +217,13 @@ fn eval(c: &mut Cases, v: Words) {
         }
         6 => {
             let mut b = Budget::new(v[1]);
+            let initial = [b.remaining, b.spent];
             b.spent = v[2];
             let mut answer = Vec::new();
             for n in &v[3..6] {
                 answer.extend([b.charge(*n) as u32, b.remaining, b.spent]);
             }
+            answer.extend(initial);
             c.check(v, &answer);
         }
         7 => {
@@ -258,11 +260,17 @@ fn eval(c: &mut Cases, v: Words) {
         }
         11 => forwarded(c, v),
         17 => {
-            let m=LeafMetrics::fixed([unit(v[1]),unit(v[2])]);
-            let mut answer=vec![m.size[0].raw() as u32,m.size[1].raw() as u32,m.has_natural_size as u32];
-            for x in m.contributions { answer.extend([x.min_content.raw() as u32,x.max_content.raw() as u32]); }
-            answer.extend([m.ratio.is_some() as u32,m.baseline.is_some() as u32]);
-            c.check(v,&answer);
+            let m = LeafMetrics::fixed([unit(v[1]), unit(v[2])]);
+            let mut answer = vec![
+                m.size[0].raw() as u32,
+                m.size[1].raw() as u32,
+                m.has_natural_size as u32,
+            ];
+            for x in m.contributions {
+                answer.extend([x.min_content.raw() as u32, x.max_content.raw() as u32]);
+            }
+            answer.extend([m.ratio.is_some() as u32, m.baseline.is_some() as u32]);
+            c.check(v, &answer);
         }
         _ => panic!("unrecognized input {v:?}"),
     }
@@ -378,7 +386,9 @@ pub fn generated(c: &mut Cases, rng: &mut Random) {
         eval(c, v);
         if i < 480 {
             v[0] = 11;
-            for word in &mut v[30..38] { *word=rng.coordinate(); }
+            for word in &mut v[30..38] {
+                *word = rng.coordinate();
+            }
             v[10] = (i % 3 == 0) as u32;
             v[17] = rng.coordinate();
             v[21] = i % 5;

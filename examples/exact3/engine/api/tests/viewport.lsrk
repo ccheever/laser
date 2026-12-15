@@ -62,3 +62,20 @@ pub fn ea_sample_probe(packed: u32, field: u32, bits: u32, x, y: u8) -> u32:
 	if ea_segment(f:, x:, y:, edit rect:):
 		return code|(f32_to_bits(rect.x)&0xffffff00)
 	return code
+
+pub fn test_ea_staged_viewport() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32,55]=fixed_new()
+	if ea_view_default(empty: true, edit w: w.as_mut_slice().tail_mut(1)): return false
+	if not ea_view_default(empty: true, edit w: w.as_mut_slice()): return false
+	if w[7]!=0 or w[8]!=0 or w[1]!=1 or w[2]!=1: return false
+	if not ea_view_default(empty: false, edit w: w.as_mut_slice()): return false
+	if ea_sample_status(w: w.as_slice(), part: 0)!=0 or w[7]!=0x43c30000: return false
+	if ea_sample_status(w: w.as_slice().tail(1), part: 0)!=12: return false
+	var staged=ea_sample(ea_default_viewport())
+	var incoming=staged
+	incoming.width=88.0
+	incoming.keyboard_height=-1.0
+	if ea_resize_with_sample(edit staged:, sample: incoming)!=3 or staged.width!=390.0: return false
+	incoming.keyboard_height=0.0
+	return ea_resize_with_sample(edit staged:, sample: incoming)==0 and staged.width==88.0

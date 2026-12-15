@@ -2,8 +2,8 @@
 // tests. Compile the exact pinned file by path, using the unmodified
 // exact_plan rlib's Reader, Writer and PlanError. Never install a shim.
 extern crate alloc;
-use exact_plan::{bytes, PlanError};
 use bytes::{Reader, Writer};
+use exact_plan::{bytes, PlanError};
 use std::io::{BufWriter, Write};
 
 #[allow(dead_code, unused_imports)]
@@ -12,7 +12,9 @@ mod pinned;
 fn encoded(texts: &[&str]) -> Vec<u8> {
     let mut w = Writer::default();
     w.u32(texts.len() as u32);
-    for text in texts { w.string(text); }
+    for text in texts {
+        w.string(text);
+    }
     w.u32(7);
     w.into_vec()
 }
@@ -24,11 +26,20 @@ fn append(dst: &mut Vec<u8>, bytes: &[u8]) {
 
 fn snapshot(dst: &mut Vec<u8>, strings: &pinned::Strings) {
     dst.extend((strings.len() as u32).to_le_bytes());
-    for text in strings.iter() { append(dst, text.as_bytes()); }
+    for text in strings.iter() {
+        append(dst, text.as_bytes());
+    }
     append(dst, format!("{strings:?}").as_bytes());
 }
 
-fn pool(data: Vec<u8>, lent: bool, nonempty: bool, push: &str, id: u32, replacement: &str) -> Vec<u8> {
+fn pool(
+    data: Vec<u8>,
+    lent: bool,
+    nonempty: bool,
+    push: &str,
+    id: u32,
+    replacement: &str,
+) -> Vec<u8> {
     let data: &'static [u8] = Box::leak(data.into_boxed_slice());
     let mut v = vec![lent as u8, nonempty as u8];
     append(&mut v, data);
@@ -46,7 +57,7 @@ fn pool(data: Vec<u8>, lent: bool, nonempty: bool, push: &str, id: u32, replacem
             let (tag, x, y) = match e {
                 PlanError::BadCount(n) => (10, n, 0),
                 PlanError::BadUtf8 => (11, 0, 0),
-                PlanError::Truncated {needed, available} => (1, needed as u32, available as u32),
+                PlanError::Truncated { needed, available } => (1, needed as u32, available as u32),
                 _ => panic!("{e:?}"),
             };
             v.push(tag);
@@ -58,7 +69,9 @@ fn pool(data: Vec<u8>, lent: bool, nonempty: bool, push: &str, id: u32, replacem
     v.push(0);
     snapshot(&mut v, &strings);
     for text in strings.iter() {
-        if !text.is_empty() { assert_eq!(data.as_ptr_range().contains(&text.as_ptr()), lent); }
+        if !text.is_empty() {
+            assert_eq!(data.as_ptr_range().contains(&text.as_ptr()), lent);
+        }
     }
     assert!(strings.get(strings.len()).is_none());
     let mut built = pinned::Strings::default();
@@ -68,7 +81,9 @@ fn pool(data: Vec<u8>, lent: bool, nonempty: bool, push: &str, id: u32, replacem
     append(&mut v, push.as_bytes());
     strings.push(push);
     assert_ne!(strings, built);
-    if !built.is_empty() { assert_eq!(strings.identity(), old); }
+    if !built.is_empty() {
+        assert_eq!(strings.identity(), old);
+    }
     snapshot(&mut v, &strings);
     let id = (id as usize) % strings.len();
     v.extend((id as u32).to_le_bytes());
@@ -114,10 +129,25 @@ fn main() {
     let mut pools = vec![
         pool(sample.clone(), false, false, "after", 1, "A"),
         pool(encoded(&["x", "yz"]), true, false, "", 1, "zz"),
-        pool(vec![1,0,0,0,2,0,0,0,255,254], false, false, "", 0, ""),
+        pool(
+            vec![1, 0, 0, 0, 2, 0, 0, 0, 255, 254],
+            false,
+            false,
+            "",
+            0,
+            "",
+        ),
         pool(encoded(&["p", "q"]), false, false, "r", 1, "q"),
     ];
     for lent in [false, true] {
+        pools.push(pool(
+            encoded(&["a\u{301}", "\u{7f}\u{9f}", "\u{200d}", "\u{10ffff}"]),
+            lent,
+            true,
+            "\u{fe0f}",
+            2,
+            "\u{8}",
+        ));
         for end in 0..=sample.len() {
             pools.push(pool(sample[..end].to_vec(), lent, true, "added", 3, "new"));
         }
@@ -125,10 +155,24 @@ fn main() {
             pools.push(pool(encoded(&[]), lent, nonempty, "x", 0, ""));
         }
         pools.push(pool(encoded(&["", "q", "q", ""]), lent, true, "q", 0, "q"));
-        pools.push(pool(encoded(&["a\0\n\t\"\\", "日📬"]), lent, false, "", 2, "b"));
+        pools.push(pool(
+            encoded(&["a\0\n\t\"\\", "日📬"]),
+            lent,
+            false,
+            "",
+            2,
+            "b",
+        ));
     }
     let mut writers = Vec::new();
-    for bits in [0, 1, u64::MAX, 1<<63, 0x7ff0000000000001, 0xfff88123456789ab] {
+    for bits in [
+        0,
+        1,
+        u64::MAX,
+        1 << 63,
+        0x7ff0000000000001,
+        0xfff88123456789ab,
+    ] {
         writers.push(writer(bits, "héllo", &[0, 255, 128]));
     }
     for n in [0, 1, 1023, 1024, 1025, 2048, 4097] {
@@ -139,7 +183,9 @@ fn main() {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         seed
     };
-    let alphabet = ["", "a", "héllo", "日", "📬", "b\n", "\0", "\t", " ", "\r", "\"", "\\", "é"];
+    let alphabet = [
+        "", "a", "héllo", "日", "📬", "b\n", "\0", "\t", " ", "\r", "\"", "\\", "é",
+    ];
     for _ in 0..256 {
         let n = next() as usize % 11;
         let mut pick = || alphabet[(next() >> 32) as usize % alphabet.len()];
@@ -147,7 +193,14 @@ fn main() {
         let push = pick();
         let replacement = pick();
         let bits = next();
-        pools.push(pool(encoded(&texts), bits & 2 != 0, false, push, bits as u32, replacement));
+        pools.push(pool(
+            encoded(&texts),
+            bits & 2 != 0,
+            false,
+            push,
+            bits as u32,
+            replacement,
+        ));
         writers.push(writer(bits, &texts.concat(), &bits.to_be_bytes()));
     }
     save("pool", &pools);

@@ -1,0 +1,130 @@
+from adapter.install import integrated
+from harvest import harvest
+import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+from pathlib import Path
+
+lane = Path(os.environ["LANE_ROOT"])
+scratch = lane/"scratch"
+work = scratch/"work"
+if not work.exists():
+    shutil.copytree(lane/"rust", work, symlinks=True)
+crate = work/"engine/core-data"
+examples = crate/"examples"
+examples.mkdir(exist_ok=True)
+laser = os.environ["LASER"]
+abi = scratch/"bindings"
+lib = scratch/"libcd.a"
+os.environ["CD_HARNESS"]=str(Path("oracle").resolve())
+os.environ["CD_ABI"] = str(abi/"data.rs")
+cargo = ["--offline","--locked","-p","exact-core-data"]
+report = dict(host=platform.platform(), rust_pin=os.environ["EXACT3_PIN"],
+              compiler_pin=os.environ["K_PIN"])
+commands = []
+def run(*args, reject=False, cwd=None):
+    cmd = shlex.join(map(str,args)).replace(laser,"$LASER").replace(str(lane),"$LANE_ROOT")
+    if cwd: cmd = "cd $LANE_ROOT/scratch/"+cwd.name+" && "+cmd
+    commands.append(cmd)
+    print(cmd, flush=True)
+    p = subprocess.run(args, text=True, stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=cwd)
+    if bool(p.returncode)!=reject:
+        raise RuntimeError(p.stdout[-4000:])
+    return p.stdout
+
+def example(source,name):
+    shutil.copyfile("oracle/"+source+".rs", examples/(name+".rs"))
+
+def digest(s):
+    return hashlib.sha256(s.encode()).hexdigest()
+
+def build():
+    proof=json.loads(run(laser,"verify",src,"--lean","--json"))
+    assert proof["ok"] and proof["lean_certify_ok"]
+    approved=proof["lean_approved_sites"]
+    run(laser,"build",src,"--release","--lean","--static-lib",lib,"--emit-abi",abi)
+    owner=scratch/"owner.lsrk"
+    owner.write_text(Path("types.lsrk").read_text()+Path("due.lsrk").read_text()+Path("tickets.lsrk").read_text()+Path("charges.lsrk").read_text()+Path("owner.lsrk").read_text())
+    own=json.loads(run(laser,"verify",owner,"--lean","--json"))
+    assert own["ok"] and own["lean_certify_ok"]
+    report["owner"]=dict(source_sha256=digest(owner.read_text()),approved=own["lean_approved_sites"],
+                         residual=own["lean_total_sites"]-own["lean_approved_sites"])
+    run(laser,"build",owner,"--owner","CdBook","--release","--lean","--emit-abi",scratch/"ownerabi","--static-lib",scratch/"libowner.a")
+    os.environ["CD_OWNER"]=str(scratch/"ownerabi/owner.rs")
+    run("rustc","--edition=2021",Path("oracle/session.rs").resolve(),"-L",scratch,"-lstatic=owner","-o",scratch/"session",cwd=work)
+    run(scratch/"session")
+    report["rung1"]=dict(commands=commands.copy(),owner_sessions=2,approved=approved,
+                         residual=proof["lean_total_sites"]-approved)
+    commands.clear()
+
+def check():
+    example("vectors","core_vectors")
+    vectors=run("cargo","run","--quiet",*cargo,"--example","core_vectors",cwd=work)
+    at=vectors.index("pub fn test_cd_surface_0")
+    for file,data in [("vectors",vectors[:at]),("schemas",vectors[at:])]:
+        assert len(data.splitlines())<=1500
+        Path("oracle/"+file+".lsrk").write_text(data)
+    hosted_vectors=harvest(run,work,crate,lane/"rust/engine/core-data")
+    portable_vectors,question_vectors=vectors.split("pub fn test_cd_question_0",1)
+    vectors+=hosted_vectors
+    test=scratch/"replay.lsrk"
+    test.write_text(raw+vectors)
+    verdict=json.loads(run(laser,"test",test,"--json"))
+    assert verdict["ok"] and verdict["passed"]==(raw+vectors).count("pub fn test_")>0
+    assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    refused=[]
+    for line in reversed(Path("oracle/mutations.tsv").read_text().splitlines()):
+        old,new=line.split("\t")
+        assert old in raw,old
+        print("Rejecting",old,"=>",new,flush=True)
+        mutant=scratch/"mutant.lsrk"
+        mutant.write_text(raw.replace(old,new,1)+vectors)
+        output=run(laser,"test",mutant,"--json",reject=True)
+        result=json.loads(output)
+        assert result["failed"]>0,output
+        refused.append([old,new,result["failed"]])
+    report["rung2"]=dict(commands=commands.copy(),vectors_sha256=digest(vectors),
+                          passed=verdict["passed"],arms=verdict["arms"],mutations=refused)
+    commands.clear()
+    wasm=scratch/"cd.wasm"
+    test=scratch/"portable.lsrk"
+    test.write_text(portable+portable_vectors)
+    run(laser,"build",test,"--target=wasm32","--release","--lean","-o",wasm)
+    n=int(run("node","oracle/wasm.js",wasm))
+    assert n==portable_vectors.count("pub fn test_cd_")
+    report["wasm32"]=dict(commands=commands.copy(),passed=n)
+    commands.clear()
+    counts,calls=integrated(run,work,crate,lane/"rust/engine/core-data",scratch)
+    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,bindings_exercised=calls,complete=False)
+    report["rung2"]["dependency_tests"]=raw.count("pub fn test_")
+    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+
+def bench():
+    example("bench","core_clocks")
+    run("cargo","rustc","--release",*cargo,"--example","core_clocks","--","-L",scratch,"-l","static=cd",cwd=work)
+    samples=run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/core_clocks")
+    print(samples)
+    Path("oracle/bench.csv").write_text(samples)
+    generated=Path(os.environ["CD_OWNER"]).read_text()
+    measured=scratch/"measured.rs"
+    measured.write_text(generated.replace("impl Session {","impl Session { pub fn owner_bytes(&self)->usize {self.layout.size()}"))
+    os.environ["CD_MEASURE_OWNER"]=str(measured)
+    example("tree","core_tree")
+    try:
+        run("cargo","rustc","--release",*cargo,"--example","core_tree","--","-L",scratch,"-l","static=owner",cwd=work)
+        samples=run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/core_tree")
+        print(samples)
+        Path("oracle/tree.csv").write_text(samples)
+    finally:
+        (examples/"core_tree.rs").unlink(missing_ok=True)
+
+raw="".join(Path(path).read_text()+"\n" for path in Path("order").read_text().split())
+portable=raw
+raw+="".join(Path(path).read_text()+"\n" for path in Path("hosted").read_text().split())
+declared=set(re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)",raw))
+called=set(re.findall(r"\b((?:cd_|ce_|base_|plan_|num_)\w+)\(",raw))
+assert not called-declared, sorted(called-declared)
+src=scratch/"data.lsrk"
+src.write_text(raw)
+report["source_sha256"]=digest(raw)
+build()
+if sys.argv[1:]==["bench"]: bench()
+else: check()

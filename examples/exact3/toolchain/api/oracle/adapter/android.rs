@@ -6,14 +6,39 @@ pub fn root() -> Option<PathBuf> {
     loop {
         let answer = forward(v.clone());
         let Some(key) = answer.strip_prefix('?') else {
-            return serde_json::from_str(&answer).unwrap();
+            let units: Option<Vec<u16>> = serde_json::from_str(&answer).unwrap();
+            return units.map(|u| {
+                #[cfg(unix)]
+                {
+                    use std::os::unix::ffi::OsStringExt;
+                    PathBuf::from(std::ffi::OsString::from_vec(
+                        u.into_iter().map(|b| u8::try_from(b).unwrap()).collect(),
+                    ))
+                }
+                #[cfg(windows)]
+                {
+                    use std::os::windows::ffi::OsStringExt;
+                    PathBuf::from(std::ffi::OsString::from_wide(&u))
+                }
+            });
         };
         let value = if key == "home" {
             std::env::home_dir()
         } else {
             std::env::var_os(key).map(PathBuf::from)
         };
-        v[key] = json!(value);
+        v[key] = json!(value.map(|p| {
+            #[cfg(unix)]
+            {
+                use std::os::unix::ffi::OsStrExt;
+                p.as_os_str().as_bytes().to_vec()
+            }
+            #[cfg(windows)]
+            {
+                use std::os::windows::ffi::OsStrExt;
+                p.as_os_str().encode_wide().collect::<Vec<_>>()
+            }
+        }));
     }
 }
 pub fn resolve_platform_jar(sdk: &Path, allow_newer: bool) -> Result<PathBuf, String> {

@@ -1,34 +1,324 @@
-# exact-core experiment
+# Exact core lead findings
 
-## Range slice
+## Scope and ownership
 
-The pinned Rust implementation rejects invalid dimensions and reversed
-or oversized ranges before touching the map. The K helper passed one
-three-arm test. Both targets matched 4,104 Rust calls. Lean approved 5/5
-sites. Replacing the reversed row check with equality failed the test.
-The first harness compile hit E0514 and E0282 because rustc in scratch
-was 1.93.1. Resolve the 1.100.1 compiler in the reference workspace.
-K owns only a scalar check in this slice. No allocation, state or
-standalone speed comparison is claimed.
+The lead assignment covers one common file, group A and storage. The plan
+partitions 94 paths across 15 groups. Shared declarations alone leave
+the corresponding implementations partial. The integration experiment
+replaces three modules and the binary record part of a fourth in a disposable copy. The rest of the session
+and the other groups are still Rust. No dependency crate was ported
+locally. There are no normal Rust dependencies in exact-core.
 
-## Baseline protocol
+The viewport uses a dense row-major product of the two active axes.
+Each axis numbers its sticky prefix first and the remainder of the
+visible range second, omitting overlap. A retained coordinate translates
+to the old dense index. Scanning the new and then old images gives
+ordered arrivals and departures without a tree. The owner grows its
+live and staging areas before publishing. K can copy a retained batch
+and clone the map independently. A logical copy limit is checked before
+allocation. Version exhaustion publishes the new ranges and cells
+before returning a resource fault. ID exhaustion leaves the prior
+visible ranges, removes departed cells and preserves arrivals only
+up to the failed increment. K stores that sparse result as ordered
+coordinate and ID pairs. The private oracle compiles the unchanged
+Rust module with a same-scope test driver to seed both counters. It
+compares 72 steps including clones, retries and later departures.
+Native staging has a u32 word-count limit and the Wasm trace uses
+fixed backing. This keeps the implementation partial.
 
-Measure complete two-axis scroll traces against optimized stock Rust.
-One trace constructs a fresh 100,000 by 100 viewport with sticky row
-and column, alternates row and column moves and exact repeats, consumes
-the ordered coordinate and ID pairs, verifies counts and version and
-drops the window. Repeat the same trace in both engines, alternating
-order after a warmup. Keep raw paired samples and a repeat of Rust as a
-noise control. Report the median paired change and sample quartiles.
-Record peak and residual requested heap bytes in a separate run. This
-is a baseline on a shared machine, with no production parity decision.
+A sparse two-level column uses stable indices and an internal discarded
+page chain. The allocator's own meta pages are sequential. The slot undo
+arena holds preimages once per turn and watermark. Rewind restores
+the prior marks, page lengths and heads in reverse order. Membership,
+removal epochs, the released mount stack and generation retirement are
+distinct. The column specializes a value to a u64 word or pool handle.
+It cannot give Rust's stable borrowed addresses for arbitrary T. The
+session writer still has to interleave this undo log with the other
+groups. The integration build continues to use the Rust allocator.
 
-## Shared representation
+Table callbacks edit private snapshots. K publishes the snapshot once
+in debug and supplies constant zeros in release. The compiled release
+caller omits the counter field. Action faults retain names in a byte
+arena and decode their payload identity through the evaluator. K checks
+the incoming UTF-8. New text code was unnecessary. The vendored base
+text file is byte-identical to `base/snapshot/002/text.lsrk`.
 
-The pinned K syntax only admits fieldless sums. A private tag and
-associated record keep the solver key, optional sequences and fault
-classes. Success uses 0. Faults 1 through 34 round trip in K, including
-the 14 solver failures. The 64-bit slot key includes the generation.
-Native and Wasm verification approved 19/19 sites in the range and shared
-tests. Declaration-only coverage is partial. None of these definitions
-implements a solver, a journal or an issuing authority.
+## Evidence and limits
+
+The vector generator links the unmodified crate before K is built.
+It parses the two window cases and 21 counter fields at the pin. It
+adds malformed ranges, extreme IDs, sticky intersections, boundary
+values, cancellation and seeded histories. Replay compares the complete
+ordered word stream including failed steps. There is no digest in the
+differential comparison. The first 15 bits of a packed trace word can
+represent a small scalar. A separate range packs small coordinates.
+Other words retain all eight bytes. The paired timing alone uses a
+checksum.
+
+| Family | Inputs |
+|---|---:|
+| Window construction and ranges | 4,104 |
+| Viewport steps in 68 traces | 4,109 |
+| Ordered viewport output words | 1,366,339 |
+| Private counter exhaustion steps | 72 |
+| Paged column commands | 2,064 |
+| Allocation, retirement, rollback and ack commands | 654 |
+| Table snapshots in each of debug and release | 105 |
+| Number bit patterns | 4,107 |
+| Action error and name cases | 240 |
+
+The native join passed 53 tests on each of optimized native, forced
+checks with ASan and UBSan, and Pilot. This includes the two tests
+in the copied base helper. All 33 edits compiled, then failed their
+named test. The verification counts are 575 approved and 476 residual
+on native and 81 approved and 82 residual on the portable join.
+Residual guards remain live. Lean acceptance does not prove equivalence.
+
+The generated native ABI and Node Wasm both matched the window and
+number vectors. Wasm uses fixed 1,024-word live and 5,120-word staging
+buffers. Its slice kernel comes from the same functions by changing
+the backing parameter type and reserve operation. This scope excludes
+dynamic name ownership and slot arenas. Allocation, private marks,
+and misuse have separate K probes where the public
+oracle cannot supply them. Session traces expose mount and host number
+through reader snapshots. The selected slot_identity subsequences do
+not exhaust that file or the unassigned test groups.
+
+## Authoring
+
+The first join used compiler `af0e038d40604495d1dd9d5f1d0fccee0baa4487`.
+Update 1, `dc92ac9bdf9c69cb80b57c2959c232341494323a`, permits native
+integer-only records from a declaration module. It cannot remove a join
+here. The shared types include booleans, nested records and sums. Many
+functions also exchange those records. The action and slot payloads
+use tags with separately stored fields. Returning records through a
+persistent owner binding required scalar projections. The freestanding
+C build lacks the arena runtime. The lane blocker log has small
+reproducers, including the old Pilot discrepancy on small arena budgets.
+
+One replay test exhausted Pilot fuel. Dividing the same 68 histories
+into 32 tests preserved every word and passed. Hoisting a record-field
+bound into a local fixed a Lean cutpoint error. Using underscores in
+file stems avoided a generated C identifier containing a hyphen.
+The mutation runner requires a successful control build for each
+family and the named failing test after each edit.
+
+## One timing observation
+
+`./check.sh bench` ran `sticky-window-1024` once after the rule change.
+A 100,000 by 100 grid has one sticky row and column. Each quartet of
+10 by 5 windows includes a row advance, a column advance and an
+unchanged frame. The harness runs optimized Rust and K over the same
+input words. K crosses the binding once for the 1,024-step batch.
+The Rust control repeats the original. The two outer positions alternate.
+This is one shared-host observation. No speed claim follows.
+
+~~~csv
+pair,rust_ns,k_ns,control_ns
+0,658398,396455,650005
+1,652929,394181,652789
+2,650886,389825,647611
+3,652979,399980,639870
+4,640060,412659,649064
+5,648903,386259,656024
+6,655222,394622,647652
+7,647231,407051,639680
+8,647552,394131,649434
+9,654501,395543,671747
+10,637366,412929,642834
+11,642704,395914,645708
+12,645739,393791,650015
+~~~
+
+Both paths returned `803910397516123414`. The separate single-threaded
+linker probe counted 3,058 Rust requests with 4,064 requested bytes
+live at peak and two K requests with 4,096 bytes at peak. Both ended
+at zero live bytes. This counts malloc, calloc, realloc and free during
+the workload. It excludes stack and inline storage, allocator overhead,
+the input allocation and temporary old storage during reallocation.
+
+## Adapter experiment
+
+The adapter links generated no_std bindings as a separate library so
+that exact-core keeps its unsafe-code ban. The original source tree and
+test files stay unchanged. A temporary copy swaps the implementations
+of Window2D, TableWork, VM action, BinaryCodec and RecordView. For the closure-shaped TableWork
+interface the Rust Cell holds an opaque array between calls. K decodes,
+publishes and reads the counts. The released Rust API still needs its
+owned strings and delta vectors, so the adapter copies K's result bytes
+and pairs into those types. The viewport binding uses a private session
+and RefCell. Its Rust auto traits and debug formatting can differ from
+the original. It is scaffolding for the named suites.
+
+A copied window may be at 0..0 on both axes with live sticky cells
+after a scroll. Replaying only that range on a newly opened owner
+would leave the map empty. The adapter now explicitly restores the map
+and then the IDs. Its separate clone probe compares four snapshots,
+16 further steps and 256 cell lookups with unmodified Rust.
+
+The primary suites exercise the Rust interface in debug. The passing
+core suite reaches K scroll, held bits and counter publication. The
+passing SDUI host suite reaches counter publication through CoreSession.
+The profile records entry counts per package. It does not show that
+every method or release configuration was exercised. In particular,
+the original core-eval and core-data suites pass without entering those
+profiled K exports. That is why the host suite matters. The plan tests
+exercise action faults too, but the full plan suite has a census failure.
+
+The compiler that builds the detached harness must match the one
+that built exact-core. Resolving rustc in scratch selected 1.93.1 and
+led to E0514 and E0282 in the first range trial. The scripts now ask
+rustup in the pinned workspace for rustc 1.100.1. In an exploratory
+layout run, concurrent builds for two scratch workspaces shared a
+target directory. Rustdoc could not find the exact_core crate (E0463).
+Serial execution resolved that error. An earlier live edit of the
+adapter driver also produced a shell syntax error at `do` after the
+Cargo commands. The clean invocation uses the committed script throughout.
+
+## Stock controls
+
+The pinned core release test reports `CoreSession: 1552 > 1512 bytes`.
+LayoutSeam measured 128 bytes against 96 in the same diagnostic. The
+debug suite passes. No size threshold or struct in Rust was changed.
+
+The core-plan census computes 83 apps, 103 plans and 16 fixtures against
+81, 101 and 16 stored at the pin. The stock and adapted candidate ledgers
+both hash to
+`7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904`.
+The fixture lists and ledger were left intact.
+
+## Interpreting profiles
+
+The first complete serial package run recorded seven calls to K scroll in the
+core tests and 40,670 counter publications in the SDUI host tests.
+Subsequent host runs reported 40,674 and 40,656. The tests can run concurrently
+inside each package. Use the profiles to establish execution. The
+counters are unsuitable for comparing work or timing across runs.
+The full ordered differential uses exact values independently.
+
+| Adapter suite | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| exact-core | 233 | 0 | 0 |
+| exact-sdui-host | 17 | 0 | 0 |
+| exact-core-eval | 25 | 0 | 0 |
+| exact-core-data | 10 | 0 | 0 |
+| exact-core-http | 6 | 1 | 0 |
+| exact-core-layout | 122 | 2 | 1 |
+| exact-core-plan | 457 | 1 | 0 |
+
+The initial adapter join received 143 approved and 92 residual sites.
+The nonzero overall exit includes supplementary and stock failures.
+The full failing assertion text is in [evidence.json](evidence.json).
+
+Both remaining control suites reproduced the adapter failures on stock
+Rust. HTTP extra_linear_row_work observed (2, 4, 0, 1) against
+(2, 10, 0, 1). The layout census has no place for
+`LayoutJob::txn_set_text_style`. The long ASCII run observed two
+65,544-byte allocations against three expected. No assertion, count
+or test selection in the integrated suites was changed. The stock
+layout control targets those two failing tests explicitly.
+
+## Import experiments at dc92ac9b and 378c10b8
+
+The schema probe preserved every field and tried each of the 80 record
+bodies as a public declaration. 29 passed and 51 were rejected. Both
+consumers constructed all 29 and checked every field. The four-module
+graph passed all three arms and Lean approved 58 of 58 sites.
+
+`CoreSlotId`, `CoreRange`, `CoreSpan`, `CoreText`, `CoreProgress`, `CoreRevision`, `CoreDedupStamp`, `CoreLimits`, `CoreCellId`, `CoreVmBudget`, `CoreConstraints`, `CoreRect`, `CoreMeasurement`, `CoreEdges`, `CoreTableCounters`, `CoreCellCoord`, `CoreViewportCellId`, `CoreHeads`, `CoreTableDesc`, `CoreSubArenaId`, `CoreTextFace`, `CoreBodyFont`, `CoreStylePropId`, `CorePointFrame`, `CorePaintSide`, `CoreTypographyRows`, `CoreDriverStats`, `CoreLayoutCounters`, `CoreCounters`.
+
+Generate a native sibling from the frozen source as described in PLAN.md.
+The other shapes contain boolean, nested or tagged fields. A record
+argument or result still prevents a call across modules. Explicit
+target builds reject imports even for a flat signature. The full
+crate keeps its single join. See the minimal cases under Friction.
+The repeat on compiler `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`
+also accepted exactly 29 records and approved 58 of 58 import sites.
+The public callers still cannot pass or return records and an explicit
+target still requires a standalone file.
+
+The new compiler enforces small arena byte budgets in all three builds.
+A one-byte arena refused a u64 and an eight-byte arena accepted exactly
+one. The production join passed under Rust toolchain 1.100.1 in the
+lane environment. The compiler's unknown-call check found no missing
+callee in this join. Core had no entry in the coordinator's list of
+silent defects.
+
+## Storage
+
+K holds a word or a typed-owner index at each slot. A 16-cell page
+reservation stops at the injected page refusal. The full-slot native
+replay compares all 524,328 bytes, including held values and slot reuse
+at 65,536. The 256-slot trace, private saturation case and the
+2,730 and 2,731-slot threshold inputs run on all three arms. Each
+threshold input checks both a live and an emptied pool. Releasing an empty large pool discards logical cells.
+The backing allocation can persist until owner destruction.
+
+A directory branch uses 16 direct u32 edges in place of a packed mask
+and child vector. Each operation reserves at most eighteen spare nodes
+before writing. Shared roots copy the affected path. The ascending
+iterator and descending release cursor each need 241 words at most.
+The oracle compares 96 keys on all arms and the original 2,000 keys
+through native bindings, including snapshots, release order and every
+sixteenth exclusive-node yield. The private oracle records a checkpoint
+synchronously. Scheduling of an actual async destructor remains open.
+
+The ordered map uses AVL rotations over one-based node indices. Both
+insert and delete split a shared path, including any shared rotation
+pivots. An absent erase performs no writes. The native oracle checks
+balance at all 4,000 steps. Its copy experiment reports 10 and 14 new
+nodes at 1,000 and 16,000 keys versus 1,000 and 16,000 when rebuilt.
+The short range test originally caught a strict-bound mutation only
+through the copy count. Adding each snapshot's least key as a lower
+bound makes the range comparison itself sensitive to exclusion.
+
+Wire fields keep the common descriptor and value records. Validation
+checks all padding and gaps, tags, lengths, offsets, identifiers, Boolean
+bytes and UTF-8 before lending a view. Decode increments the debug count
+only after successful publication. The 55,946-byte trace includes the
+matching but unaligned descriptor and record from shipped_ir.
+
+The index uses a session-seeded 64-bit mixer and compares full key bytes
+in collision chains. Removal moves the last entry into the vacated
+position to preserve subsequent probe counts. A snapshot retains a
+reference to each bucket head. This adds a traversal at clone time.
+Erasure recycles key blocks and row offsets. The table stores fixed
+strides, so alignment applies to offsets. The K compiler cannot express
+the original borrow of a physically aligned row. See BLOCKERS.md.
+
+Ten storage tests passed on all three builds and 29 mutations failed
+their designated tests. The emitted bindings matched 2,506,631 bytes
+across short and long traces. Lean approved 528 of 1,017 storage replay
+sites. The current native production join of A and storage approved
+430 of 861 after the counter change. A first version of the row replay failed the Lean cutpoint
+check. Moving one row's probe to a separate helper passed with the
+same field, byte, offset and count comparisons.
+
+
+## Integrated binary record slice
+
+The ABI takes integer lanes for the field descriptors and a payload
+loan for bytes and UTF-8. Encoding first asks K for the required size,
+then lets K fill the caller's buffer. Validation returns the body's start
+for a borrowed view. Field offsets address the original immutable input.
+The scratch Rust interface reconstructs Rust values, including the safe
+UTF-8 conversion, from K's returned bits and spans. Its ABI buffers and
+the extra sizing call can change allocation costs.
+
+A scratch run of the original shipped_ir tests passed 12 of 12. The
+profile recorded 18 K encode calls, eight validations and 62 decodes.
+The borrowed field entry had no hits there. A separate layout_seam run
+passed 25 of 25 with 15 K field reads, three validations and two encodes.
+The expanded bridge had 212 approved sites and 176 residual. Only the
+binary-record portion of codec.rs uses this adapter. The file-wide
+claim remains partial at rung 2.
+
+
+The codec-enabled adapter passed all 233 original core tests and all
+17 SDUI host tests in a separate run. The latter exercised the counter
+publisher 40,677 times and recorded zero codec hits. After adding sparse
+window restoration, the probe also preserved a coordinate zero and a
+partial clone while a retry shrank the copied map. All 39 window2d,
+shipped_ir and layout_seam tests then passed together. Lean approved
+234 of 431 sites in this bridge. The earlier timing sample predates
+the counter exhaustion changes.

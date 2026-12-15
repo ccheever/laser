@@ -1,9 +1,9 @@
-"""Build only in the lane scratch tree. The test sources come from the pin."""
+"""Build only in the build output tree. The test sources come from the pin."""
 from pathlib import Path
 import os,shutil,subprocess,re,sys
 
 here=Path(__file__).resolve().parent
-lane=Path(os.environ['LANE_ROOT'])
+rust=Path(os.environ['RUST_TREE'])
 d=Path.cwd()
 p=d.name
 crate,package,dependent={
@@ -13,9 +13,9 @@ crate,package,dependent={
 }[p]
 root=d/'integration'
 if not root.exists():
-    shutil.copytree(lane/'rust',root,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    shutil.copytree(rust,root,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
 base=root/crate
-shutil.copytree(lane/'rust'/crate,base,dirs_exist_ok=True)
+shutil.copytree(rust/crate,base,dirs_exist_ok=True)
 src=base/'src'
 lib=src/'lib.rs'
 text=lib.read_text().replace('#![forbid(unsafe_code)]','')
@@ -43,8 +43,18 @@ def replace(text,name,body):
 exec((here/'bind.py').read_text())
 lib.write_text(text+'\n'+bridge+'\n')
 for name in [package,dependent]:
-    cmd=['cargo','test','--offline','--locked','-p',name]
+    cmd=['cargo','test','--no-fail-fast','--offline','--locked','-p',name]
     print(' '.join(cmd),flush=True)
     env=dict(os.environ,CARGO_PROFILE_TEST_DEBUG='0',CARGO_TARGET_DIR=str(d/'adapter-target'))
+    home=d/'home'
+    home.mkdir(exist_ok=True)
+    env.update(HOME=str(home),CARGO_HOME=os.environ.get('CARGO_HOME',str(Path.home()/'.cargo')),
+               RUSTUP_HOME=os.environ.get('RUSTUP_HOME',str(Path.home()/'.rustup')),CARGO_NET_OFFLINE='true',
+               RUST_TEST_THREADS='3')
+    if p=='sv' and name==dependent:
+        build=['cargo','build','--profile','test','--locked','--offline','-p','exact-cli','--bins']
+        print(' '.join(build),flush=True)
+        subprocess.run(build,cwd=root,env=env,check=True)
+        env['EXACT_SESSION_TEST_PREBUILT']='1'
     result=subprocess.run(cmd,cwd=root,env=env)
     if result.returncode:sys.exit(result.returncode)

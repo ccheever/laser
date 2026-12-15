@@ -1,0 +1,34 @@
+// Exercise a suspended callback, failed read and retry on the same buffers.
+// The snapshot interface in Rust cannot expose intermediate requests.
+pub fn test_op_request_retry() -> bool:
+	facets no_gc, fuel
+	var ev: FixedArray[u64,452]=fixed_new()
+	var receipt: FixedArray[u8,32]=fixed_new()
+	var cache: FixedArray[u32,97]=fixed_new()
+	var view: FixedArray[u64,586]=fixed_new()
+	var policy: FixedArray[u64,7]=fixed_new()
+	var replies: FixedArray[u64,4]=fixed_new()
+	let data=b"EXOP\x99\x72\x2b\x53\x3b\xc0\xbc\xf8\x00\x01\x04\x00\x03\x01\x00\x00\x00\x00\x00\x00\x00\x0a\x00\x00\x01\x00\x00\x03\x02\x00\x00\x00\x00\x00\x00\x00\x0c\x00\x00\x00\x01\x03\x00\x00\x00"
+	if op_describe(data:, edit cache: cache.as_mut_slice(), edit view: view.as_mut_slice())!=0: return false
+	if cache[0]!=4 or view[28]!=12 or view[32]!=45: return false
+	policy[0]=1
+	let rules=policy.as_slice()
+	for i in 0..<4:
+		var n: u32=2
+		if i==0: n=0
+		if i==1: replies[0]=3
+		if i==2: replies[0]=2
+		if i==3:
+			n=4
+			replies[2]=2
+		let words=replies.as_slice()
+		let status=op_call(data:, size: data.len, count: 4, cache: cache.as_slice(), args: rules.take(0), replies: words.take(n), policy: rules, expected: b"", edit ev: ev.as_mut_slice(), edit receipt: receipt.as_mut_slice())
+		if i==0 and (status!=22 or ev[37]!=1): return false
+		if i==1 and status!=21: return false
+		if i==2 and (status!=23 or ev[17]!=3): return false
+		if i<3:
+			if ev[0]!=7 or ev[3]!=0 or ev[4]!=0 or ev[5]!=0: return false
+			for j in 0..<32:
+				if receipt[j]!=0: return false
+		if i==3 and status!=0: return false
+	return ev[0]==0 and ev[3]==1 and ev[5]==1 and ev[7]==1 and ev[8]==1 and ev[139]==2

@@ -1,9 +1,8 @@
 #!/bin/bash
 set -euo pipefail
-source /Users/ccheever/k-port/lanes/game-data/lane-env.sh
 python3 oracle/harvest.py
 here=$PWD
-cd "$LANE_ROOT/rust/game"
+cd "$RUST_TREE/game"
 cargo build --offline --locked -p exact-game-data -p exact-game-core
 d="$CARGO_TARGET_DIR/debug"
 paths=()

@@ -192,7 +192,7 @@ fn tc_Pack_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> 
 	let f0=tc_field(s:, a:, key: b"directory")
 	if f0==1: return false
 	let wrote185=tc_put(edit d:, edit w:, t: b"\"directory\":")
-	if not (s.at(f0)==5): return false
+	if not tc_path(s:, a: f0): return false
 	let wrote187=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"commit")
 	if f1==1: return false
@@ -207,7 +207,7 @@ fn tc_Pack_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> 
 	let f3=tc_field(s:, a:, key: b"origin")
 	if f3==1: return false
 	let wrote200=tc_put(edit d:, edit w:, t: b",\"origin\":")
-	if not (s.at(f3)==5): return false
+	if not tc_path(s:, a: f3): return false
 	let wrote202=tc_json(edit d:, edit w:, s:, a: f3)
 	let wrote203=tc_put(edit d:, edit w:, t: b"}")
 	return true
@@ -229,7 +229,7 @@ fn tc_Fetch_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) ->
 	let f2=tc_field(s:, a:, key: b"cache")
 	if f2==1: return false
 	let wrote221=tc_put(edit d:, edit w:, t: b",\"cache\":")
-	if not (s.at(f2)==5): return false
+	if not tc_path(s:, a: f2): return false
 	let wrote223=tc_json(edit d:, edit w:, s:, a: f2)
 	let f3=tc_field(s:, a:, key: b"target")
 	if f3==1: return false
@@ -694,33 +694,47 @@ fn tc_StepsList_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32
 fn tc_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a, ty: u32) -> bool:
 	facets no_gc, fuel
 	if tc_eq(s:, a: ty, t: b"Component"):
-		if not (tc_Component_id(s:, a: a)<12): return false
-		let wrote668=tc_json(edit d:, edit w:, s:, a: a)
-		return true
+		let index=tc_Component_id(s:, a: a)
+		if index>=12: return false
+		let opened=tc_quote(edit d:, edit w:)
+		if not tc_Component(edit d:, edit w:, i: index): return false
+		return tc_quote(edit d:, edit w:)
 	if tc_eq(s:, a: ty, t: b"Use"):
-		if not (tc_Use_id(s:, a: a)<7): return false
-		let wrote672=tc_json(edit d:, edit w:, s:, a: a)
-		return true
+		let index=tc_Use_id(s:, a: a)
+		if index>=7: return false
+		let opened=tc_quote(edit d:, edit w:)
+		if not tc_Use(edit d:, edit w:, i: index): return false
+		return tc_quote(edit d:, edit w:)
 	if tc_eq(s:, a: ty, t: b"CatalogReleaseStatus"):
-		if not (tc_CatalogReleaseStatus_id(s:, a: a)<2): return false
-		let wrote676=tc_json(edit d:, edit w:, s:, a: a)
-		return true
+		let index=tc_CatalogReleaseStatus_id(s:, a: a)
+		if index>=2: return false
+		let opened=tc_quote(edit d:, edit w:)
+		if not tc_CatalogReleaseStatus(edit d:, edit w:, i: index): return false
+		return tc_quote(edit d:, edit w:)
 	if tc_eq(s:, a: ty, t: b"DistributionProfile"):
-		if not (tc_DistributionProfile_id(s:, a: a)<5): return false
-		let wrote680=tc_json(edit d:, edit w:, s:, a: a)
-		return true
+		let index=tc_DistributionProfile_id(s:, a: a)
+		if index>=5: return false
+		let opened=tc_quote(edit d:, edit w:)
+		if not tc_DistributionProfile(edit d:, edit w:, i: index): return false
+		return tc_quote(edit d:, edit w:)
 	if tc_eq(s:, a: ty, t: b"ReleasePlatform"):
-		if not (tc_ReleasePlatform_id(s:, a: a)<5): return false
-		let wrote684=tc_json(edit d:, edit w:, s:, a: a)
-		return true
+		let index=tc_ReleasePlatform_id(s:, a: a)
+		if index>=5: return false
+		let opened=tc_quote(edit d:, edit w:)
+		if not tc_ReleasePlatform(edit d:, edit w:, i: index): return false
+		return tc_quote(edit d:, edit w:)
 	if tc_eq(s:, a: ty, t: b"HostBuildMode"):
-		if not (tc_HostBuildMode_id(s:, a: a)<5): return false
-		let wrote688=tc_json(edit d:, edit w:, s:, a: a)
-		return true
+		let index=tc_HostBuildMode_id(s:, a: a)
+		if index>=5: return false
+		let opened=tc_quote(edit d:, edit w:)
+		if not tc_HostBuildMode(edit d:, edit w:, i: index): return false
+		return tc_quote(edit d:, edit w:)
 	if tc_eq(s:, a: ty, t: b"StabilityStatus"):
-		if not (tc_StabilityStatus_id(s:, a: a)<2): return false
-		let wrote692=tc_json(edit d:, edit w:, s:, a: a)
-		return true
+		let index=tc_StabilityStatus_id(s:, a: a)
+		if index>=2: return false
+		let opened=tc_quote(edit d:, edit w:)
+		if not tc_StabilityStatus(edit d:, edit w:, i: index): return false
+		return tc_quote(edit d:, edit w:)
 	if tc_eq(s:, a: ty, t: b"File"): return tc_File_wire(edit d:, edit w:, s:, a:)
 	if tc_eq(s:, a: ty, t: b"Part"): return tc_Part_wire(edit d:, edit w:, s:, a:)
 	if tc_eq(s:, a: ty, t: b"Manifest"): return tc_Manifest_wire(edit d:, edit w:, s:, a:)

@@ -159,7 +159,7 @@ impl Trace {
     }
 }
 #[derive(Debug)]
-pub struct Bindings(stock::Bindings, Trace);
+pub struct Bindings(stock::Bindings, Trace, u32);
 impl PartialEq for Bindings {
     fn eq(&self, b: &Self) -> bool {
         self.0 == b.0
@@ -191,11 +191,12 @@ impl Bindings {
             s: s.into(),
             ..op(1)
         };
+        let seed = c.a;
         match &r {
             Ok(b) => tr.save(c, 0, &[], &b.to_text()),
             Err(e) => tr.error(c, HubError::Bindings(e.clone())),
         }
-        r.map(|b| Self(b, tr))
+        r.map(|b| Self(b, tr, seed))
     }
     fn bound(&mut self, c: Call, r: Result<(), BindingError>) -> Result<&mut Self, BindingError> {
         match &r {
@@ -299,6 +300,7 @@ impl Hub {
         tr.save(
             Call {
                 s: b.to_text(),
+                a: b.2,
                 ..op(10)
             },
             0,
@@ -360,6 +362,7 @@ impl Hub {
     pub fn rebind(&mut self, b: Bindings, t: Tick) -> Result<Vec<InputEvent>, HubError> {
         let c = Call {
             s: b.to_text(),
+            a: b.2,
             tick: t.0,
             ..op(15)
         };
@@ -419,6 +422,20 @@ impl Hub {
             RawEvent::Wheel([x, y]) => (6, *x as u32, *y as u32),
             RawEvent::WheelTravel([x, y]) => (7, x.to_bits(), y.to_bits()),
         };
+        if t.0 == u64::MAX && matches!(c.a, 5 | 7) {
+            let mut out = vec![];
+            if let Err(panic) =
+                catch_unwind(AssertUnwindSafe(|| self.0.raw_into(id, e, t, &mut out)))
+            {
+                let msg = *panic.downcast_ref::<&str>().unwrap();
+                assert_eq!(msg, "attempt to add with overflow");
+                assert!(out.is_empty());
+                self.1.save(c, 3, &events(&out), msg);
+                std::panic::resume_unwind(panic);
+            }
+            self.1.save(c, 0, &events(&out), "");
+            return out;
+        }
         self.deliver(c, |h| h.raw(id, e, t))
     }
     pub fn holding(&self, t: Tick) -> Vec<InputEvent> {

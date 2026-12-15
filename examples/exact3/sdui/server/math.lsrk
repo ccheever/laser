@@ -1,0 +1,445 @@
+const SS_MAX_TEX_INPUT_BYTES: u32=4096
+const SS_TEX_COMMANDS: Slice[u8]=b"frac|sqrt|left|begin|right|end|text|mathrm|lbrace|rbrace|"
+const SS_TEX_TAGS: Slice[u8]=b"\x05\x06\x0a\x0b\x0c\x0d\x0e\x0e\x0f\x10"
+const SS_TEX_SYMBOLS: Slice[u8]=b"alpha|beta|gamma|delta|epsilon|theta|lambda|mu|pi|sigma|phi|omega|Delta|Sigma|Omega|infty|sum|prod|int|lim|pm|times|cdot|div|le|leq|ge|geq|neq|ne|approx|to|rightarrow|leftarrow|"
+const SS_TEX_GLYPHS: Slice[u8]=b"\xce\xb1\x00\xce\xb2\x00\xce\xb3\x00\xce\xb4\x00\xce\xb5\x00\xce\xb8\x00\xce\xbb\x00\xce\xbc\x00\xcf\x80\x00\xcf\x83\x00\xcf\x86\x00\xcf\x89\x00\xce\x94\x00\xce\xa3\x00\xce\xa9\x00\xe2\x88\x9e\xe2\x88\x91\xe2\x88\x8f\xe2\x88\xab\x6c\x69\x6d\xc2\xb1\x00\xc3\x97\x00\xc2\xb7\x00\xc3\xb7\x00\xe2\x89\xa4\xe2\x89\xa4\xe2\x89\xa5\xe2\x89\xa5\xe2\x89\xa0\xe2\x89\xa0\xe2\x89\x88\xe2\x86\x92\xe2\x86\x92\xe2\x86\x90"
+const SS_TEX_LENGTHS: Slice[u8]=b"\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x03\x03\x03\x03\x03\x02\x02\x02\x02\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03"
+const SS_TEX_KINDS: Slice[u8]=b"\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03"
+
+fn ss_alpha(x: u32) -> bool:
+	return (x|32)>=97 and (x|32)<=122
+
+fn ss_digit(x: u32) -> bool:
+	return x>=48 and x<=57
+
+// Tags 1..4 are terminal MathBox tags. Command tags come next.
+// 20..27 stand for braces, brackets, caret, subscript, ampersand, row break.
+fn ss_tex_lex(s: Slice[u8],edit tok: Slice[u32],edit spans: Slice[u64],edit pool: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u32=0
+	var c=sw_io()
+	let _=sw_text(edit b: pool,edit c:,t: b"()[]{}")
+	while i<s.len:
+		var start=i
+		let pair=base_scalar(s:,at: i)
+		let x=as_u32(pair)
+		if x==0xffffffff: return 30
+		i=as_u32(pair>>32)
+		if ss_space(x): continue
+		var kind: u32=3
+		var glyph: u32=255
+		if x==92:
+			if i==s.len: break
+			start=i
+			if s[i]==92:
+				kind=27
+				i+=1
+			else if ss_alpha(as_u32(s[i])):
+				while i<s.len and ss_alpha(as_u32(s[i])):
+					i+=1
+				let word=s.tail(start).take(i-start)
+				let cmd=sw_lookup(t: SS_TEX_COMMANDS,name: word)
+				if cmd!=255:
+					kind=as_u32(SS_TEX_TAGS[cmd])
+				else:
+					glyph=sw_lookup(t: SS_TEX_SYMBOLS,name: word)
+					kind=17
+					if glyph!=255: kind=30+as_u32(SS_TEX_KINDS[glyph])
+			else:
+				let next=base_scalar(s:,at: i)
+				if as_u32(next)==0xffffffff: return 30
+				i=as_u32(next>>32)
+		else if ss_digit(x):
+			kind=2
+			while i<s.len and (ss_digit(as_u32(s[i])) or s[i]==46):
+				i+=1
+		else if ss_alpha(x):
+			kind=1
+		else:
+			let punctuation=b"{}[]^_&"
+			for j in 0..<punctuation.len:
+				if x==as_u32(punctuation[j]): kind=20+j
+		let at=c.p
+		if glyph!=255:
+			let _=sw_copy(edit b: pool,edit c:,src: SS_TEX_GLYPHS,s: sw_span(p: 3*glyph,n: as_u32(SS_TEX_LENGTHS[glyph])))
+		else:
+			let _=sw_copy(edit b: pool,edit c:,src: s,s: sw_span(p: start,n: i-start))
+		if c.err!=0: return 31
+		tok[n]=kind
+		spans[n]=sw_span(p: at,n: c.p-at)
+		n+=1
+		// The reference continues immediately for a double backslash.
+		if n>1024 and kind!=27: return 2
+	tok[n]=0
+	return 0
+
+fn ss_delim(tag: u32,span: u64,pool: Slice[u8]) -> u64:
+	if tag==15: return sw_span(p: 4,n: 1)
+	if tag==16: return sw_span(p: 5,n: 1)
+	if tag==22 or tag==23: return span
+	if tag!=3: return 0xffffffffffffffff
+	if sw_len(span)==1 and pool[as_u32(span)]==46: return 0
+	return span
+
+// Continuations hold stage, depth, output start, flattened start and
+// four local words. Stack position zero is the final return.
+fn ss_call(edit frames: Slice[u32], edit p: SsTex, stage,depth: u32) -> unit:
+	p.sp+=8
+	let i=p.sp
+	frames[i]=stage
+	frames[i+1]=depth
+	frames[i+2]=p.used
+	frames[i+3]=p.flat
+	for j in 4..<8:
+		frames[i+j]=0
+	return
+
+fn ss_prefix(edit t: Slice[u64], edit p: SsTex, start,tag,words,count: u32) -> unit:
+	var i=p.used
+	while i>start:
+		i-=1
+		t[i+words]=t[i]
+	t[start]=as_u64(tag)
+	if words==2: t[start+1]=as_u64(count)
+	p.used+=words
+	return
+
+fn ss_reverse(edit t: Slice[u64],start,end: u32) -> unit:
+	let n=(end-start)/2
+	for i in 0..<n:
+		let x=t[start+i]
+		t[start+i]=t[end-1-i]
+		t[end-1-i]=x
+	return
+
+fn ss_swap(edit t: Slice[u64],start,mid,end: u32) -> unit:
+	let _=ss_reverse(edit t:,start:,end: mid)
+	let _=ss_reverse(edit t:,start: mid,end:)
+	let _=ss_reverse(edit t:,start:,end:)
+	return
+
+fn ss_tex_leaf(edit p: SsTex,edit t: Slice[u64],edit flat: Slice[u8],pool: Slice[u8],span: u64,kind: u32) -> unit:
+	t[p.used]=as_u64(kind)
+	t[p.used+1]=span
+	p.used+=2
+	let len=sw_len(span)
+	for i in 0..<len:
+		flat[p.flat+i]=pool[as_u32(span)+i]
+	p.flat+=len
+	return
+
+fn ss_env(s: Slice[u8]) -> u32:
+	if base_compare(a: s,b: b"matrix")==0: return 1
+	if base_compare(a: s,b: b"pmatrix")==0: return 2
+	if base_compare(a: s,b: b"bmatrix")==0: return 3
+	return 0
+
+// Rows stop before the delimiter that their caller consumes. A script
+// holds its base in place until both optional operands are available.
+fn ss_row_step(edit f: Slice[u32],edit p: SsTex,edit t: Slice[u64],tag: u32) -> u32:
+	let i=p.sp
+	let stage=f[i]
+	let depth=f[i+1]
+	let start=f[i+2]
+	if stage==1 or stage==2:
+		if tag==0 or tag==21 or tag==26 or tag==27 or tag==13 or (tag==12 and stage==2):
+			if f[i+4]!=1:
+				let _=ss_prefix(edit t:,edit p:,start:,tag: 0,words: 2,count: f[i+4])
+			p.sp-=8
+		else:
+			f[i+4]+=1
+			let _=ss_call(edit frames: f,edit p:,stage: 3,depth: depth+1)
+		return 0
+	if stage==3:
+		f[i]=4
+		let _=ss_call(edit frames: f,edit p:,stage: 6,depth:)
+		return 0
+	if stage==4:
+		let flags=f[i+4]
+		if (tag==24 and (flags&1)==0) or (tag==25 and (flags&2)==0):
+			if flags==0:
+				f[i+5]=p.used
+				f[i+6]=tag
+			else:
+				f[i+7]=p.used
+			if tag==24: f[i+4]=flags|1
+			if tag==25: f[i+4]=flags|2
+			p.pc+=1
+			let _=ss_call(edit frames: f,edit p:,stage: 6,depth: depth+1)
+			return 0
+		if flags!=0:
+			if flags==3 and f[i+6]==24:
+				let _=ss_swap(edit t:,start: f[i+5],mid: f[i+7],end: p.used)
+			let _=ss_prefix(edit t:,edit p:,start:,tag: 6+flags,words: 1,count: 0)
+			p.flat=f[i+3]
+		p.sp-=8
+		return 0
+	if stage==5:
+		if tag==20:
+			p.pc+=1
+			f[i]=7
+			let _=ss_call(edit frames: f,edit p:,stage: 1,depth: depth+1)
+		else:
+			f[i]=6
+			f[i+1]+=1
+		return 0
+	if tag!=21: return 6
+	p.pc+=1
+	p.sp-=8
+	return 0
+
+fn ss_atom_step(edit f: Slice[u32],edit p: SsTex,edit t: Slice[u64],edit flat: Slice[u8],pool: Slice[u8],tag: u32,span: u64) -> u32:
+	let i=p.sp
+	let d=f[i+1]
+	if tag==0: return 5
+	p.pc+=1
+	if tag==20:
+		f[i]=7
+		let _=ss_call(edit frames: f,edit p:,stage: 1,depth: d+1)
+		return 0
+	if tag==1 or tag==2 or tag==3 or tag==22 or tag==23 or tag==31 or tag==33:
+		var kind=tag
+		if kind>=30: kind-=30
+		if kind>3: kind=3
+		let _=ss_tex_leaf(edit p:,edit t:,edit flat:,pool:,span:,kind:)
+		p.sp-=8
+		return 0
+	if tag==5:
+		t[p.used]=5
+		p.used+=1
+		f[i]=8
+		let _=ss_call(edit frames: f,edit p:,stage: 5,depth: d+1)
+		return 0
+	if tag==6:
+		t[p.used]=6
+		t[p.used+1]=0
+		p.used+=2
+		f[i]=10
+		return 0
+	if tag==14:
+		f[i]=13
+		let _=ss_call(edit frames: f,edit p:,stage: 5,depth: d+1)
+		return 0
+	if tag==10:
+		f[i]=14
+		return 0
+	if tag==11:
+		f[i]=17
+		let _=ss_call(edit frames: f,edit p:,stage: 5,depth: d+2)
+		return 0
+	if tag>=20: return 100+tag
+	return 7
+
+fn ss_command(edit f: Slice[u32],edit p: SsTex,edit t: Slice[u64],flat: Slice[u8],edit pool: Slice[u8],tag: u32,span: u64) -> u32:
+	let i=p.sp
+	let stage=f[i]
+	let d=f[i+1]
+	let start=f[i+2]
+	let begin=f[i+3]
+	if stage==8:
+		f[i]=9
+		let _=ss_call(edit frames: f,edit p:,stage: 5,depth: d+1)
+		return 0
+	if stage==10:
+		if tag==22:
+			p.pc+=1
+			t[start+1]=1
+			f[i]=11
+		else:
+			f[i]=9
+			let _=ss_call(edit frames: f,edit p:,stage: 5,depth: d+1)
+		return 0
+	if stage==11:
+		if tag==0: return 8
+		if tag==23:
+			p.pc+=1
+			if f[i+4]!=1:
+				let _=ss_prefix(edit t:,edit p:,start: start+2,tag: 0,words: 2,count: f[i+4])
+			f[i+5]=p.used
+			f[i]=12
+			let _=ss_call(edit frames: f,edit p:,stage: 5,depth: d+1)
+		else:
+			f[i+4]+=1
+			let _=ss_call(edit frames: f,edit p:,stage: 6,depth: d+1)
+		return 0
+	if stage==12:
+		let _=ss_swap(edit t:,start: start+2,mid: f[i+5],end: p.used)
+	if stage==13:
+		let n=p.flat-begin
+		if n>pool.len-p.bytes: return 31
+		t[start]=4
+		t[start+1]=sw_span(p: p.bytes,n:)
+		p.used=start+2
+		for j in 0..<n:
+			pool[p.bytes+j]=flat[begin+j]
+		p.bytes+=n
+		p.sp-=8
+		return 0
+	if stage==14 or stage==16:
+		let delim=ss_delim(tag:,span:,pool:)
+		if delim==0xffffffffffffffff: return 9
+		p.pc+=1
+		if stage==14:
+			t[start]=10
+			t[start+1]=delim
+			p.used+=3
+			f[i]=15
+			let _=ss_call(edit frames: f,edit p:,stage: 2,depth: d+1)
+			return 0
+		t[start+2]=delim
+	if stage==15:
+		if tag!=12: return 10
+		p.pc+=1
+		f[i]=16
+		return 0
+	p.flat=begin
+	p.sp-=8
+	return 0
+
+fn ss_matrix(edit f: Slice[u32],edit p: SsTex,edit t: Slice[u64],flat: Slice[u8],tag: u32) -> u32:
+	let i=p.sp
+	let stage=f[i]
+	let d=f[i+1]
+	let start=f[i+2]
+	let begin=f[i+3]
+	if stage==17 or stage==19:
+		let env=ss_env(flat.tail(begin).take(p.flat-begin))
+		if stage==19:
+			if env!=f[i+4]: return 12
+			p.used=f[i+7]
+			p.flat=begin
+			p.sp-=8
+			return 0
+		if env==0: return 11
+		p.used=start
+		if env!=1:
+			t[start]=10
+			t[start+1]=sw_span(p: (env-2)*2,n: 1)
+			t[start+2]=sw_span(p: (env-2)*2+1,n: 1)
+			p.used+=3
+		f[i+4]=env
+		t[p.used]=11
+		t[p.used+1]=1
+		t[p.used+2]=1
+		f[i+5]=p.used+1
+		f[i+6]=p.used+2
+		p.used+=3
+		f[i]=18
+	else:
+		if tag==26:
+			t[f[i+6]]+=1
+		else if tag==27:
+			t[f[i+5]]+=1
+			f[i+6]=p.used
+			t[p.used]=1
+			p.used+=1
+		else if tag==13:
+			p.pc+=1
+			f[i+7]=p.used
+			p.flat=begin
+			f[i]=19
+			let _=ss_call(edit frames: f,edit p:,stage: 5,depth: d+2)
+			return 0
+		else:
+			return 13
+		p.pc+=1
+	p.flat=begin
+	let _=ss_call(edit frames: f,edit p:,stage: 1,depth: d+2)
+	return 0
+
+// Return a validated prefix of the wire crate's MathBox tape. Only text
+// spans refer to pool. The parser can charge at most 256 rows and atoms.
+@export_abi
+pub fn ss_parse_tex_to_math_ast(s: Slice[u8],edit t: Slice[u64],edit pool: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if s.len>SS_MAX_TEX_INPUT_BYTES: return 1
+	if t.len<2048 or pool.len<65536: return 31
+	var tokens: FixedArray[u32,2562]=fixed_new()
+	var spans: FixedArray[u64,2562]=fixed_new()
+	var f: FixedArray[u32,512]=fixed_new()
+	var flat: FixedArray[u8,4102]=fixed_new()
+	let e=ss_tex_lex(s:,edit tok: tokens.as_mut_slice(),edit spans: spans.as_mut_slice(),edit pool:)
+	if e!=0: return as_u64(e)
+	var p=SsTex(pc: 0,nodes: 0,sp: 0,used: 0,flat: 0,bytes: 4102)
+	let _=ss_call(edit frames: f.as_mut_slice(),edit p:,stage: 1,depth: 0)
+	while p.sp!=0:
+		let i=p.sp
+		let stage=f[i]
+		let tag=tokens[p.pc]
+		let span=spans[p.pc]
+		if stage==6 or ((stage==1 or stage==2) and f[i+4]==0):
+			if f[i+1]>12: return 3
+			p.nodes+=1
+			if p.nodes>256: return 4
+		var error: u32=0
+		if stage==6:
+			error=ss_atom_step(edit f: f.as_mut_slice(),edit p:,edit t:,edit flat: flat.as_mut_slice(),pool:,tag:,span:)
+		else if stage<=7:
+			error=ss_row_step(edit f: f.as_mut_slice(),edit p:,edit t:,tag:)
+		else if stage<=16:
+			error=ss_command(edit f: f.as_mut_slice(),edit p:,edit t:,flat: flat.as_slice(),edit pool:,tag:,span:)
+		else:
+			error=ss_matrix(edit f: f.as_mut_slice(),edit p:,edit t:,flat: flat.as_slice(),tag:)
+		if error!=0: return (as_u64(p.pc)<<32)|as_u64(error)
+	if tokens[p.pc]!=0: return 200+as_u64(tokens[p.pc])
+	var unused: FixedArray[u8,1]=fixed_new()
+	let check=sw_math_codec(src: pool,edit t:,edit dst: unused.as_mut_slice(),mode: 2,diagram: false)
+	if check.err!=0: return 300+as_u64(check.err)
+	return as_u64(p.used)<<32
+
+@export_abi
+pub fn ss_compile_tex_to_wire(s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var pool: FixedArray[u8,65536]=fixed_new()
+	var tape: FixedArray[u64,2048]=fixed_new()
+	let parsed=ss_parse_tex_to_math_ast(s:,edit t: tape.as_mut_slice(),edit pool: pool.as_mut_slice())
+	if as_u32(parsed)!=0: return parsed
+	let result=sw_math_codec(src: pool.as_slice(),edit t: tape.as_mut_slice(),edit dst:,mode: 1,diagram: false)
+	if result.err!=0: return 400+as_u64(result.err)
+	return as_u64(result.p)<<32
+
+// A MathLayout is width and height followed by thickness, count and
+// point pairs for every rule. Preserve raw f32 bits until the clamp.
+@export_abi
+pub fn ss_lower_math_rules_to_vector(s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if s.len<8: return 24
+	var r: FixedArray[u32,12296]=fixed_new()
+	r[0]=1
+	r[1]=5
+	var c=sw_io()
+	for i in 0..<2:
+		let bits=sw_get(b: s,edit c:,n: 4)
+		r[i+6]=0x3f800000
+		if f32_from_bits(bits)>1.0: r[i+6]=bits
+	var scene=SsScene(used: 8,labels: 0,fill: 0,dark: 0,stroke: 0,night: 0)
+	var points: u32=0
+	while c.p<s.len:
+		var thick=f32_from_bits(sw_get(b: s,edit c:,n: 4))
+		let n=sw_get(b: s,edit c:,n: 4)
+		if c.err!=0 or n>(s.len-c.p)/8: return 24
+		if n<2:
+			c.p+=8*n
+			continue
+		if n>65535: return (as_u64(n)<<32)|30
+		if r[2]>=256: return 110
+		if n>2048-points: return 116
+		points+=n
+		if thick<0.5: thick=0.5
+		if thick>64.0: thick=64.0
+		let start=scene.used
+		let at=ss_shape(edit r: r.as_mut_slice(),edit scene:,rect: false,dash: false,width: thick)
+		r[start+9]=1
+		r[at]=n
+		scene.used+=1
+		for j in 0..<n:
+			let offset=scene.used
+			if j!=0: r[offset]=1
+			r[offset+1]=sw_get(b: s,edit c:,n: 4)
+			r[offset+2]=sw_get(b: s,edit c:,n: 4)
+			scene.used+=3
+	let result=vector_try_encode(r: r.as_slice().take(scene.used),edit dst:)
+	if as_u32(result)!=0: return result
+	let err=vector_validate_runtime_wire(dst.take(as_u32(result>>32)))
+	if err!=0: return 100+as_u64(err)
+	return result

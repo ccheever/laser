@@ -1,15 +1,18 @@
 // Appended to an instrumented scratch copy. Preserve the test functions
 // and intercept calls at the helpers that own their inputs and results.
 fn capture(op: &str, input: &str, answer: &str) {
+    capture_bytes(op, input.as_bytes(), answer);
+}
+fn capture_bytes(op: &str, input: &[u8], answer: &str) {
     use std::io::Write;
     let mut f = fs::OpenOptions::new()
         .create(true)
         .append(true)
         .open(env::var("AUDIT_LOG").unwrap())
         .unwrap();
-    for field in [op, input, answer] {
+    for field in [op.as_bytes(), input, answer.as_bytes()] {
         f.write_all(&(field.len() as u32).to_le_bytes()).unwrap();
-        f.write_all(field.as_bytes()).unwrap();
+        f.write_all(field).unwrap();
     }
 }
 fn declared(src: &str, names: &BTreeSet<String>) -> (Vec<(usize, String, Kind)>, Vec<String>) {
@@ -21,7 +24,7 @@ fn declared(src: &str, names: &BTreeSet<String>) -> (Vec<(usize, String, Kind)>,
     for name in &result.1 {
         answer.push_str(&format!("{name}\n"));
     }
-    if !disk() || src.contains("struct Stored {") {
+    if !disk() || src == include_str!("../examples/seeded_float_sum.rs") {
         capture("declared", src, &answer);
     }
     result
@@ -152,4 +155,33 @@ fn record_host_inputs() {
         ));
     }
     verdict(&by_item(&sites, &dirs), &t, true);
+}
+
+#[test]
+fn class_boundaries() {
+    // Entry fields are assigned in file order, then checked at end of input.
+    for fields in [
+        "",
+        "class = \"unknown\"\n",
+        "class = \"unknown\"\nclass = \"style\"\n",
+        "class = \"style\"\nclass = \"unknown\"\n",
+        "class = \"shape\"\n",
+        "class = \"unknown\"\n[\"a\"]\nclass = \"style\"\nreason = \"new\"\n",
+    ] {
+        let _ = table(&format!("[\"a\"]\nreason = \"r\"\n{fields}"));
+    }
+}
+
+#[test]
+fn utf8_boundaries() {
+    for bytes in [
+        "00", "7f", "80", "bf", "c0 80", "c1 bf", "c2 80", "df bf", "c2", "c2 7f",
+        "e0 80 80", "e0 9f bf", "e0 a0 80", "ed 9f bf", "ed a0 80", "ed bf bf",
+        "ee 80 80", "ef bf bf", "e1", "e1 80", "e1 80 c0", "f0 8f bf bf", "f0 90 80 80",
+        "f4 8f bf bf", "f4 90 80 80", "f5 80 80 80", "ff", "f0", "f0 90", "f0 90 80",
+    ] {
+        let raw = bytes.split_whitespace().map(|x| u8::from_str_radix(x, 16).unwrap()).collect::<Vec<_>>();
+        let valid = std::str::from_utf8(&raw).is_ok();
+        capture_bytes("utf8", &raw, if valid { "1" } else { "0" });
+    }
 }

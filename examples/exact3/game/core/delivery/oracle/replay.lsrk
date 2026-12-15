@@ -1,0 +1,66 @@
+// Inputs are the emitted Rust rows. K receives just the fields before
+// numbering. Compare the entire resulting row, including its ordinal.
+@export_abi
+pub fn gc_delivery_replay(src: Slice[u8]) -> bool:
+	facets fuel
+	var m: FixedArray[u8, 256]=fixed_new()
+	var c: FixedArray[u8, 2048]=fixed_new()
+	var mr: FixedArray[u32, 16]=fixed_new()
+	var cr: FixedArray[u32, 48]=fixed_new()
+	var slots: FixedArray[u32, 256]=fixed_new()
+	var mo: FixedArray[u8, 260]=fixed_new()
+	var co: FixedArray[u8, 2052]=fixed_new()
+	var s=gc_outbox_new()
+	var p: u32=0
+	while p<src.len:
+		let op=src[p]
+		p+=1
+		if op<=3:
+			let size=src.read_u32_le(p)
+			p+=4
+			let body=src.tail(p)
+			let row=body.take(size)
+			let tick=row.read_u64_le(0)
+			if op==0:
+				let n=row.read_u32_le(8)
+				let text=row.tail(12)
+				let start=s.message_end
+				s=gc_outbox_message(state: s, edit stream: m.as_mut_slice(), edit rows: mr.as_mut_slice(), tick:, topic: text.take(n), payload: row.tail(16+n))
+				if s.message_end!=start+size: return false
+				if not gc_delivery_match(a: m.as_slice().tail(start), b: row, end: size): return false
+			else:
+				let present=row[16]!=0
+				var index: u32=0
+				var generation: u32=0
+				var pos: u32=17
+				if present:
+					index=row.read_u32_le(17)
+					generation=row.read_u32_le(21)
+					pos=25
+				let start=s.cue_end
+				s=gc_outbox_cue(state: s, edit stream: c.as_mut_slice(), edit rows: cr.as_mut_slice(), edit slots: slots.as_mut_slice(), tick:, kind: row.read_u64_le(8), present:, index:, generation:, payload: row.tail(pos+8), debug: true, scan: op==2, search: op==3)
+				if s.n!=row.read_u32_le(pos) or s.cue_end!=start+size: return false
+				if not gc_delivery_match(a: c.as_slice().tail(start), b: row, end: size): return false
+			p+=size
+		else if op==6:
+			s=gc_outbox_snapshot(s)
+		else:
+			let confirmed=src.read_u64_le(p)
+			p+=8
+			if op==5:
+				s=gc_outbox_discard(state: s, edit messages: m.as_mut_slice(), edit cues: c.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice(), confirmed:)
+			else:
+				s=gc_outbox_take(state: s, edit messages: m.as_mut_slice(), edit cues: c.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice(), confirmed:, edit mout: mo.as_mut_slice(), edit cout: co.as_mut_slice())
+				let ms=src.read_u32_le(p)
+				p+=4
+				if not gc_delivery_match(a: mo.as_slice(), b: src.tail(p), end: ms): return false
+				p+=ms
+				let cs=src.read_u32_le(p)
+				p+=4
+				if not gc_delivery_match(a: co.as_slice(), b: src.tail(p), end: cs): return false
+				p+=cs
+		if s.status!=0 or s.steps!=src.read_u64_le(p): return false
+		if s.digest!=src.read_u64_le(p+8): return false
+		if s.messages!=src.read_u32_le(p+16) or s.cues!=src.read_u32_le(p+20): return false
+		p+=24
+	return p==src.len

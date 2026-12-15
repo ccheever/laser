@@ -145,3 +145,69 @@ fn vector_boundaries_and_seeded() {
         let _ = operate(&root, &req, None);
     }
 }
+
+#[test]
+fn vector_release_single_and_session() {
+    let fixture = Fixture::new();
+    let root = fixture.dir("one");
+    let digest = format!("{:x}", Sha256::digest("payload"));
+    let req = json!({"op":"retain","token":TOKEN,"path":format!("{}/1","f".repeat(32)),
+        "quota":4096,"blobs":{digest.as_str():STANDARD.encode("payload")},
+        "files":{"exact.json":"","assets.json":STANDARD.encode(json!({"assets":[{"sha256":digest}]}).to_string())}});
+    operate(&root, &req, None).unwrap();
+    operate(
+        &root,
+        &json!({"op":"release","blobs":[digest],"token":TOKEN}),
+        None,
+    )
+    .unwrap();
+    let held = Lock::acquire(&root, ".exact/prod/cohort/.lock", TOKEN).unwrap();
+    let mut head = json!({"op":"head","path":held.head,"token":TOKEN,"previousDigest":null,"bytes":STANDARD.encode("head")});
+    let mut stale = head.clone();
+    stale["previousDigest"] = json!("unavailable");
+    assert!(operate(&root, &stale, Some(&held)).is_err());
+    operate(&root, &head, Some(&held)).unwrap();
+    head["previousDigest"] = json!(format!("{:x}", Sha256::digest("head")));
+    operate(&root, &head, Some(&held)).unwrap();
+    let _ = operate(
+        &root,
+        &json!({"op":"release","token":TOKEN,"blobs":["?"]}),
+        None,
+    );
+    let _ = operate(
+        &root,
+        &json!({"op":"retain","token":TOKEN,"path":format!("{}/2","a".repeat(32)),
+        "quota":4096,"files":{"exact.json":"","assets.json":"e30="}}),
+        None,
+    );
+}
+
+// Reissue the distinct race inputs on stable sides of the exchange.
+// The integrated suite still runs the original racing loop separately.
+#[test]
+fn vector_stable_sides() {
+    let f = Fixture::new();
+    let root = f.dir("origin");
+    let legitimate = f.dir("origin/.exact");
+    legitimate.write("value", b"public", false, TOKEN).unwrap();
+    let outside = f.dir("outside");
+    outside.write("value", b"secret", false, TOKEN).unwrap();
+    outside.child("private-only", true).unwrap();
+    symlink(f.path("outside"), f.path("swap")).unwrap();
+    for _ in 0..2 {
+        let _ = operate(&root, &json!({"op":"get","path":".exact/value"}), None);
+        let _ = operate(&root, &json!({"op":"list","path":".exact"}), None);
+        let _ = operate(
+            &root,
+            &json!({"op":"put","path":".exact/new/leaf","bytes":STANDARD.encode("safe"),"token":TOKEN}),
+            None,
+        );
+        if let Ok(source) = Directory::root(f.path("origin/.exact").to_str().unwrap(), false) {
+            operate(&source, &json!({"op":"tree"}), None).unwrap();
+        }
+        if let Ok(lock) = Lock::acquire(&root, ".exact/prod/cohort/.lock", TOKEN) {
+            operate(&root,&json!({"op":"head","path":lock.head,"bytes":STANDARD.encode("head"),"previousDigest":null,"token":TOKEN}),Some(&lock)).unwrap();
+        }
+        exchange(&f.path("origin/.exact"), &f.path("swap"));
+    }
+}

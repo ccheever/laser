@@ -1,0 +1,58 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Darwin 27.2.0 arm64",
+  "crate": "exact-game-music",
+  "command": "bash check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify --lean",
+        "laser build --release --target=native64 --lean",
+        "laser build --release --target=wasm32 --lean",
+        "node oracle/wasm.mjs"
+      ],
+      "native64": {
+        "approved": 422,
+        "residual": 77,
+        "total": 499,
+        "functions": 81
+      },
+      "wasm_checks": 14,
+      "wasm_lean": {
+        "approved": 455,
+        "total": 536,
+        "residual": 81
+      },
+      "wasm_scope": "Bounded codec, queue and session. Dynamic arena ownership is native only."
+    },
+    "2": {
+      "commands": [
+        "source oracle/rust.sh",
+        "python3 oracle/replay.py",
+        "laser test --target=native64",
+        "python3 oracle/mutate.py",
+        "rustc -O oracle/main.rs && oracle"
+      ],
+      "harvest_checks": 5,
+      "three_arm_tests": 16,
+      "runtime_mutations_rejected": 11,
+      "native_comparisons": [
+        "100000 tick intervals matched",
+        "24 full tracks, 1200 header probes and 7 invalid metadata inputs matched",
+        "5120 queue operations matched",
+        "2400 scheduler ticks and mixes matched"
+      ]
+    },
+    "3": {
+      "commands": [
+        "bash oracle/integrate.sh",
+        "cargo test --release --offline --locked -p exact-game-music -p exact-game-audio-player --features music"
+      ],
+      "passed": 30,
+      "music": 4,
+      "audio_player": 26,
+      "adapter": "oracle/adapter/lib.rs"
+    }
+  }
+}

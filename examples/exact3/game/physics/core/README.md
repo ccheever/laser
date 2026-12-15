@@ -1,0 +1,125 @@
+# Shared rigid-body physics
+
+Experimental partial port for the Exact3 pin in [PORTING](../../../PORTING.md). The table
+defines the target interface. [Coverage](coverage.csv) records which parts
+actually run. Rust remains responsible for every pending operation. A rung on a partial row applies only to the operations named in its coverage note.
+
+## Interface and ownership
+
+In this table a type T maps to PcT, a constant C to PC_C, a function f
+to pc_f and T::f to pc_t_f (snake case). The K column specifies the
+module or an exception to that rule. Variant and field names correspond
+positionally to the Rust declarations. Dimension suffixes 2D and 3D
+select separate layouts. Slices are borrowed only during a call. The
+caller discards unpublished results on a trap. Only successful calls
+publish data. A returned refusal retains its field and numeric details.
+
+| Rust surface | K destination | Owner and lifetime |
+|---|---|---|
+| lib modules boundary, lanes, math, query (geometry, request), wide | same named modules | joined library, no globals |
+| Collider, Contact, Contacts, Phase, Shape, Registration | collide and game/core exports | registered world |
+| Work, WorkCell::{bump,take} | work | session owns six debug totals and resets on take |
+| FrequencyRange::max_hz, SweepBound, StepError, capacity | admission | caller receives first refusal by value |
+| SWEEP_MAX_RATE, SWEEP_MAX_COORDINATE, SWEEP_MAX_SUPPORT_COORDINATE, SWEEP_MIN_RADIUS, MAX_INVERSE_MASS, MIN_INVERSE_MASS, MAX_INVERSE_INERTIA, MAX_LEVER_ARM, MAX_SPEED | admission | constants |
+| Limits::{default,sized,validate,scratch_bytes}, PhysicsConfig::{default,validate} | admission | world owns settings, step charges scratch after checks |
+| norm_zero, det_min, det_max, clamp_ordered, check_finite, check_vec2, check_vec3, check_pose, check_subnormals, canonical_quat, orthonormal, tangent_2d | math | local binary32 values |
+| contact_bias, SoftCoeffs::{HARD,compute}, joint_coefficients, rotation_about_axis, gravity_bucket, combine_friction, combine_restitution, support_chord_error | math | solver owns coefficients and error result |
+| L, F, M, each, mask, and, or, not, select, up, low, ZERO, ONE, below | lanes | four raw words per pack, caller evaluates closure arguments in order |
+| F::{add,sub,mul,div,neg,contact_bias,splat,gt,ge,le,lt,eq,div_on} | lanes | solver temporaries |
+| Point::{from,add,sub,neg,mul,div,ZERO,dot,cross,length_squared,length,unit,to_vec}, turn, rotate_unit, advance_origin, from_segment, lower | wide | local binary64 intermediates |
+| SupportAxis::{new,through}, Anchor::{new,principal,position,orientation} | wide | held flight owns anchor |
+| Batches::{colour,batch,len,is_empty,order,work,held_bytes} | batches | solver owns reusable levels, starts and permutation until recolouring |
+| EntityKey::{from_entity,to_entity}, MotionKind::{STATIC,KINEMATIC,DYNAMIC}, CcdMode::{SPECULATIVE,SWEPT}, FLAG_ASLEEP, Velocity2D::FLAG_ASLEEP, Velocity3D::FLAG_ASLEEP | types | copied entity identity, constants |
+| RigidBody2D, RigidBody3D, Velocity2D, Velocity3D, Forces2D, Forces3D, MassProps2D, MassProps3D, Material, RollingResistance, ShapeRef, KinematicTarget, Gravity2D, Gravity3D, PhysicsConfig | types | saved world rows |
+| Pair::new, ManifoldKey, ManifoldMeta2D, ManifoldMeta3D, ManifoldImpulse2D, ManifoldImpulse3D, Joint2D, Joint3D, JointImpulse2D, JointImpulse3D | types | solver and saved maps |
+| ImpactWire, Impact, RebuildState, AcceptedSettings, SolverDiagnostics, Indices | types | step publishes canonical results |
+| Data::{shape,about,encode,decode}, Named::NAME, SavedField::INLINE for saved rows | schema | data writer and reader own bytes, no host layout in saves |
+| Motion, BodyMass, ShapeSource::{convex,terrain,from}, BodyShape::{new,rows}, BodyDefinition::{new,ccd_mode}, NO_SLEEP, JointDefinition::{pin,distance}, Prescription, KinematicPush | authoring | caller passes definitions by value |
+| ManifoldMetas2D, ManifoldMetas3D, ManifoldImpulses2D, ManifoldImpulses3D, TouchingSet, BaselineTouchingSet, paged_hash, paged_difference | state | world retains paged snapshots until last release |
+| PublishedContacts, contacts, start_observation_rebuild, finish_observation | state | rebuild retains baseline through cursor exhaustion |
+| Impacts::{new,as_slice,iter,into_iter,len,is_empty,keep_first,swap_for_seed} | state | event owner validates, sorts and merges before publication |
+| key, pair, publish, touching, check_saved_pair, SavedPairs::{capture,refresh} | boundary | captured maps, validate all edits before incidence |
+| sort_unique, sort_by, sort, sort_by_key, counting_bytes, pair_bins, counting_sort_indices, sort_unique_pairs | boundary | caller owns input, scratch returned after sorting |
+| cold_keys, cold_keys_in, ColdNeighbors::{reset,seek}, JointRow::ends, JointRead::{all,marked,apply} | boundary | step owns cursor, neighbour cache and joint edits |
+| Owed::retained, LAYOUT_VERSION, LAYOUT_MARK, LayoutMigration, MIGRATIONS, read_saved, initialised | owed | tier owns edited and targeted indices, reader owns cursor |
+| Tier::{NAME,initialised,reopen,owe}, tier_capability!, owed, Capability::{name,checkpoint,checkpoint_cost,restore,save,load,as_any,as_any_mut} | owed | session owns capability and restore records |
+| register_2d, register_3d, rolling_list | registration | registration owns lists and tier hook |
+| Profile::{record,relax,narrow,contact,check_pile,print}, profile_start!, profile_end! | profile | session retains readings, host reads clock and writes output |
+| Query, QueryFilter::ALL, QueryHit, QueryWork | query | caller owns filter and results |
+| geometry::{Point,turn}, Convex::{rounded,planar,spatial,nearest}, Work::feature, Witness, sweep | wide and geometry | query owns vertices, faces, edges and counters |
+| Request::{new,against,hit}, retain | request | temporary geometry and caller's bounded hit list |
+| BodyDef, JointDef, MassProperties, spawn_body, body_parts, replace_shape, set_motion, remove_body, apply_force, apply_torque, apply_impulse, mass_properties_of, is_asleep, set_damping, body_of, spawn_joint, set_rolling_resistance | tier_authoring | tier validates before world mutation |
+| Inputs::read, Indexed::same | tier_inputs | proxy retains input snapshot |
+| KinematicMotion, move_kinematic, step_with_pushes | tier_kinematic | saved target, per-step push buffer |
+| query, ray_first, query_counted, query_counted_in | tier_query | tier borrows current index and edits |
+| Body::check_sweep_domain, can_recheck, release_cluster, attach, refuse, Support::{at_gap,respond,responded,unstruck}, strikes, owes_impact, ClosingFace::{new,add,witness} | tier_sweep_paths | flight owns support history |
+| angular_span, drift_error, target_snap, pair_at, prescribed_end, turning_cells, straight_roots, straight_advance, Drift::{approach,retained_faces,stage_path,gather_paths} | tier_sweep_paths | drift owns temporary paths |
+| clamp_velocity, contact_response, clamp_velocity_at, Plane, Loads::held_bytes, Drift::{holds_supports,relax_held_supports}, nearest | tier_sweep_paths_clamp | solver owns basis, multipliers and held load scratch |
+
+## Running the checks
+
+From this directory, with the pinned lane checkout available, run
+`./check.sh` for differential and integration evidence, `./check.sh bench`
+for the scratch workload or `./check.sh extended` for those correctness
+checks plus both complete downstream test commands and the ignored query and layout checks. The script sources
+the lane environment. It uses Cargo offline with its lockfile, builds
+under the lane scratch directory, and writes the vectors, hashes and
+evidence here. Do not run these commands concurrently in one lane.
+
+The extended mode returns Cargo's nonzero status on a reference failure
+even when the adapter reproduces it exactly. See
+[paired results](oracle/extended.json). The ordinary gate also compares
+the outcomes of both durable-save targets against stock, preserving
+their failed assertions in [evidence](evidence.json). No credential,
+network request or external runtime package is needed. The default
+command rewrites evidence with only the checks it just ran. Extended
+mode is needed to reproduce the full downstream coverage.
+
+The `modules` file specifies the joined K source. The build takes the
+transitive functions needed from game/math, game/data and game/collide.
+It uses game/core page validation and base 003 order directly. Shared
+records live in types.lsrk or the corresponding unchanged vendor file.
+Native and Wasm builds verify through Lean. Residual checks stay live.
+The integration harness builds a separate bridge with the generated
+Rust bindings and C compiled with `-ffp-contract=off`. The writable
+workspace is an overlay of the pin. Its Rust tests are checked against
+the reference byte for byte. The two tier libraries compile files
+included by path from this crate. The architecture harness separately
+instruments two 300-tick scenes in each dimension and compares every
+post-step hash.
+
+## Concrete calling conventions
+
+The original interface table names the intended owners. The following
+entry points implement the packed or specialized forms. Callers must
+pass correctly sized, disjoint buffers and the exact field layouts.
+The adapter is the executable specification of the Rust projections.
+
+| Entry point | ABI and remaining ownership |
+|---|---|
+| `pc_math` | Opcodes 0–5 check the subnormal environment, scalar, Vec2, Vec3, quaternion and pose. 6–9 orthonormalize, rotate, bucket and normalize zero. 10–15 implement min, max, restitution, friction, tangent and clamp. 16–19 compute soft and joint coefficients, bias and support error. The Rust enum maps status to labels. |
+| `pc_settings` | 20–24 select default limits, sized limits, default settings, limit checks and config checks. Arrays have 16 or 12 words in Rust field order. FrequencyRange carries the actual f32 bits. Scratch uses a separate checked u64 call. |
+| `pc_lanes` | Four raw words per operand. 30–34 arithmetic, 35–39 comparisons, 40–43 mask operators and select, 44–46 up, low and masked division, 47–51 mask, each, splat, bias and below. The host evaluates closures. |
+| `pc_colour` | K sizes scratch and output with `pc_batch_scratch` and `pc_batch_storage`. The result has count, work low/high, order and starts. Rust retains the loans and projects native indices. |
+| `pc_row_decode`, `pc_row_encode` | IDs 0–32 follow the schema constants. One u64 per leaf. Absent option payloads have reserved slots in memory. Rust owns the typed schema, names, derivation and page store. |
+| `pc_work_bump`, `pc_work_take` | The session loans an exclusive six-counter record. Rust invokes its closure and returns the update. |
+| `pc_body_new`, `pc_body_shape_rows`, `pc_joint_distance` | K sets the physical defaults. Generic V and A defaults stay with the Rust caller. Primitive extents mean radius, radius and half-height, or box half-extents. Sealed shapes retain table kind and ordinal. |
+| `pc_physics_list`, `pc_register` | Lists use row IDs and resource, engine and paging flags. Rust executes list and page commands with typed builders and supplies the capability constructor. |
+| `pc_tier_boundary`, `pc_read_saved`, `pc_save` | K orders boundary actions and preflights both ID lists before writing. Rust supplies world lookups, clones, callbacks and backing storage. |
+| `pc_impacts`, `pc_contacts`, `pc_observation` | K validates, orders and merges packed events, diffs sorted keys and selects publication. Rust retains map roots, Data wrappers and resource writes. |
+| `pc_cold_begin`, `pc_cold_step` | PcCold carries remaining credit and requests low lookup, candidate lookup, seek or a final probe. The driver returns the query result and publishes one key when emit is set. Generic joint handlers and change enumeration still use Rust. |
+| `pc_convex`, `pc_request_new`, `pc_request_against`, `pc_retain` | K computes hull sizes, features, bounds and rank. Query tags 0–5 follow the enum order. The host provides shape resolution, heap buffers and bounded Vec insertion at the K-selected index. |
+| `pc_same_pose`, `pc_same_input`, `pc_pushes`, `pc_query_visit` | The adapter reads the private tier rows. K compares saved values, selects movers, orders pushes and filters candidates. World mutation, geometry construction and index traversal are Rust. |
+| `pc_straight_advance`, `pc_turn_step`, `pc_end_step` | K controls clocks, rounding and subdivision. Rust supplies placements, authored supports and separating axes. The dimension-specific drift and flight storage are external. |
+| `pc_clamp_pair`, `pc_held_component`, `pc_project` | K selects the two-body update or projection, visits held components and solves the binding planes. The host resolves carriers and lends temporary arrays. `pc_projection_words` gives a dense upper bound. |
+| `pc_profile_record`, `pc_profile_relax`, `pc_accounted` | K owns the sorted phase map, histograms, two-word time sums and pile checks. Rust samples Instant, backs the buffers and formats the report. |
+
+## Scaffolding
+
+Line counts include blank lines. The collector and smoke test use 852
+Rust lines. The adapter has 428 Rust lines and 630 Python generator
+lines. The build, capture and evidence scripts add 450 Python lines,
+478 K replay helper lines, eight JavaScript lines and six shell lines.
+Generated vectors, the generated ABI, temporary overlay sources, test
+logs and vendor files are excluded from these counts and from the
+ported source total.

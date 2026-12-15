@@ -58,3 +58,23 @@ fn test_core_window_refusal_and_retry() -> bool:
 	if core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 1, c0: 0, c1: 1)!=0: return false
 	w.version=18446744073709551615
 	return core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 2, c0: 0, c1: 1)==12
+
+fn test_core_window_independent_storage() -> bool:
+	facets no_gc, fuel
+	var w=core_view_empty()
+	var copy=core_view_empty()
+	var live: Arena[u64]=arena_new(0)
+	var stage: Arena[u64]=arena_new(0)
+	var saved: Arena[u64]=arena_new(0)
+	var short: Arena[u64]=arena_new(1)
+	var cells: Arena[u64]=arena_new(0)
+	if core_view_open(edit w:, rows: 4, cols: 128, sticky_rows: 0, sticky_cols: 0)!=0: return false
+	if core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 1, c0: 0, c1: 128)!=0: return false
+	if core_window_copy_delta(w:, stage:, edit saved:, capacity: 1)!=CORE_ALLOCATION_REFUSED or saved.len!=0: return false
+	if core_window_copy_delta(w:, stage:, edit saved: short, capacity: 256)!=CORE_ALLOCATION_REFUSED: return false
+	if core_window_copy_delta(w:, stage:, edit saved:, capacity: 256)!=0: return false
+	if core_window_copy(w:, live:, edit dest: copy, edit cells:)!=0: return false
+	if core_view_step(edit w:, edit live:, edit stage:, r0: 1, r1: 2, c0: 0, c1: 128)!=0: return false
+	if saved.at(0)!=0 or saved.at(1)!=1 or saved.at(2)!=1 or saved.at(3)!=2: return false
+	if core_view_cell(w: copy, live: cells, row: 0, col: 1)!=2: return false
+	return copy.version==1 and w.version==2 and live.at(1)==130

@@ -4,9 +4,9 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from adapter.overlay import install
 import platform
 import re
-import resource
 import shlex
 import subprocess as sp
 import sys
@@ -21,7 +21,7 @@ bench = sys.argv[1:] == ["bench"]
 assert bench or not sys.argv[1:]
 rust = lane / "rust/store/web"
 sources = ["vendor/api/" + n for n in ["utf8", "bytes", "api", "batch"]]
-sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc"]
+sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "A/work", "B/rows", "B/order", "C/manifest", "C/log", "C/frame", "C/replay", "E/plan", "E/cut", "E/table"]
 raw = "\n".join(Path(s + ".lsrk").read_text() for s in sources)
 src = d / "web.lsrk"
 src.write_text(raw)
@@ -34,6 +34,60 @@ cargo = ["--offline", "--locked", "--release", "--manifest-path", "oracle/Cargo.
 env = dict(os.environ, SW_INPUT=str(d/"input.rs"), SW_BINDINGS=str(d/"web.rs"))
 random = (rust / "src/native/crc_tests.rs").read_text().split("fn random(",1)[1]
 (d/"input.rs").write_text("fn random(" + random.split("\n}",1)[0] + "\n}\n")
+
+
+# Compile the original crate-private codec source as an extra module.
+# Public vectors always use the dependency. Never edit the reference.
+private = d / "format"
+private.mkdir(exist_ok=True)
+for path,src_file in [(private/"mod.rs","format.rs"),(private/"native.rs","format/native.rs")]:
+    path.unlink(missing_ok=True)
+    path.symlink_to(rust / "src" / src_file)
+later=(rust/"tests/checks/headers.rs").read_text().split("const LATER:",1)[1].split("];",1)[0]
+(d/"private.rs").write_text(f'#[path="{private}/mod.rs"] mod format;\nconst LATER:{later}];\n')
+heads=(rust/"src/native/heads_tests.rs").read_text()
+(d/"heads.rs").write_text(heads[heads.index("const STORE"):heads.index("fn read(")])
+layout=(rust/"tests/native_parts/layout.rs").read_text()
+(d/"layout.rs").write_text(layout[layout.index("fn layout("):layout.index("#[test]")])
+env.update(SW_PRIVATE=str(d/"private.rs"), SW_HEADS=str(d/"heads.rs"), SW_LAYOUT=str(d/"layout.rs"))
+
+
+# The private manifest source refers to two run declarations. Take both
+# verbatim instead of creating a second Rust oracle.
+run_module=(rust/"src/run.rs").read_text()
+declarations=run_module[run_module.index("pub(crate) const HEADER"):run_module.index("/// A block's filter")]
+file_decl=run_module[run_module.index("#[derive(Clone, Copy, Debug, Eq, PartialEq)]\npub(crate) struct File"):run_module.index("pub(crate) struct Run {")]
+with (d/"private.rs").open("a") as f:
+    f.write('mod run { use exact_store_files::FileNumber;\n'+declarations+file_decl+'}\n')
+    f.write(f'#[path="{rust}/src/rows.rs"] mod rows;\nuse replay::Rows;\n')
+    f.write('mod log { include!("'+str(rust/'src/log.rs')+'"); pub fn previous(h:&Head)->u32{h.previous} include!("'+str(Path("oracle/window.rs").resolve())+'"); }\nuse exact_store_web::OpenFailure;\n')
+    f.write(f'#[path="{rust}/src/manifest.rs"] mod manifest;\n')
+    f.write(f'#[path="{rust}/tests/checks/upgrade_fixture.rs"] mod fixture;\n')
+
+
+original=(rust/"src/format.rs").read_text()
+counts=original[original.index("thread_local! {"):original.index('#[cfg(feature = "observe")]\nfn scalar_span')]
+counts=counts.replace('#[cfg(feature = "observe")]\n',"")
+corrupt=original[original.index("    pub(crate) fn corrupt("):original.index("    pub(crate) fn update(")]
+(d/"work.rs").write_text(counts+"\nuse format::Wide;\nimpl Wide {\n"+corrupt+"}\n")
+env.update(SW_WORK=str(d/"work.rs"))
+
+
+row_tests=(rust/"tests/checks/rows.rs").read_text()
+(d/"random.rs").write_text(row_tests[row_tests.index("struct Random"):row_tests.index("fn slice(")])
+env.update(SW_ROWS=str(d/"random.rs"))
+
+
+model=(rust/"tests/native_parts/model.rs").read_text()
+tables=(rust/"tests/native_parts/tables.rs").read_text()
+page_reader=(rust/"src/native/parts/table.rs").read_text()
+(d/"table.rs").write_text(model[model.index("pub(super) fn key("):model.index("/// A part of `rows`")]
+    +model[model.index("pub(super) struct Random"):]
+    +tables[tables.index("#[derive(Default)]"):tables.index("fn table(")]
+    +tables[tables.index("fn parts(count:"):tables.index("#[test]\nfn a_lookup_reads")]
+    +"struct Child { key:Vec<u8> }\n"
+    +page_reader[page_reader.index("fn starting_child("):page_reader.index("/// Visits the part intervals")])
+env.update(SW_TABLE=str(d/"table.rs"))
 
 
 def run(section, *args, mutant=False, **kwargs):
@@ -55,21 +109,69 @@ def verify(target, section):
     assert p["ok"] and p["lean_certify_ok"]
     approved=p["lean_approved_sites"]
     proof[section].update(approved=approved,residual=p["lean_total_sites"]-approved,
-                          functions=p["verified_fns"])
+                          fully_discharged=p["verified_fns"],functions=p["total_fns"])
     print(target,approved,"approved of",p["lean_total_sites"],flush=True)
 
 
+def slice_for_mutation(program,cases):
+    # Keep every data declaration and the transitive callees of this suite.
+    # This avoids generating unrelated exported C entry points per seed.
+    chunks=re.split(r"(?m)(?=^(?:@export_abi\n)?(?:pub )?fn |^(?:const|record|sum) )",
+                    program.replace("@export_abi\n",""))
+    need=set(re.findall(r"\b(\w+)\(",cases))
+    kept=[]
+    for chunk in reversed(chunks):
+        fn=re.match(r"(?:pub )?fn (\w+)",chunk)
+        if fn and fn[1] not in need:
+            continue
+        kept.append(chunk)
+        need.update(re.findall(r"\b(\w+)\(",chunk))
+    return "".join(reversed(kept))+cases
+
+
+def inventory():
+    rows=list(csv.DictReader(Path("coverage.csv").read_text().splitlines()))
+    expected={str(p.relative_to(lane/"rust")):len(p.read_bytes().split(b"\n"))
+              for p in rust.rglob("*.rs")}
+    assert len(rows)==len(expected)==97 and sum(expected.values())==44322
+    assert {r["rust_path"]:int(r["rust_lines"]) for r in rows}==expected
+    for r in rows:
+        assert r["kind"] in {"src","build","test"}
+        assert r["status"] in {"partial","complete","replayed","untouched","adapter"}
+        assert (r["status"]=="untouched")== (r["rung"]=="0")
+        assert (r["rung"]=="0")== (not r["k_paths"])
+        assert all(path[:-5] in sources and path.endswith(".lsrk") for path in r["k_paths"].split())
+    assert hashlib.sha256(Path("types.lsrk").read_bytes()).hexdigest()=="2a25f34f586c516441046f5cb5af3e90eeba2fe0f2d9c61fa778fc866ad3ac40"
+    for path in Path(".").rglob("*.lsrk"):
+        assert len(path.read_text().splitlines())<=1500,path
+    proof["inventory"]={"rust_files":len(rows),"rust_lines":sum(expected.values())}
+
+
 def check():
-    run("rung2","cargo","build",*cargo,"--features","observe","--bin","web-vectors")
+    inventory()
+    run("rung2","cargo","build",*cargo,"--features","monitor","--bin","web-vectors")
     vectors=run("rung2",exe/"web-vectors")
     tests=d/"replay.lsrk"
     (d/"vectors.lsrk").write_text(vectors)
     tests.write_text(raw+"\n"+vectors)
+    program=re.sub(r'//.*|b"[^"]*"','',tests.read_text())
+    calls=set(re.findall(r'(?<![.\w])(\w+)\(',program))
+    defined=set(re.findall(r'(?:fn|record|sum) (\w+)',program))
+    unknown=calls-defined-{"as_u8","as_u32","as_u64","fixed_new"}
+    assert not unknown,unknown
+    names=re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)",program)
+    assert len(set(names))==len(names),"duplicate joined definition"
+    methods=set(re.findall(r"\.(\w+)\(",program))
+    assert methods<={"take","take_mut","tail","tail_mut","as_slice","as_mut_slice",
+                     "read_u16_le","read_u32_le","at"},methods
+    proof["rung1"]["named_calls_checked"]=len(calls)
     count=vectors.count("pub fn test_sw_")
     result=json.loads(run("rung2",laser,"test",tests,"--json"))
     assert result["ok"] and result["passed"]==count>0
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     info=proof["rung2"]
+    info["suite_counts"]={name:vectors.count("pub fn test_sw_"+name+"_")
+                          for name in sorted(set(re.findall(r"pub fn test_sw_(\w+)_\d+",vectors)))}
     info.update(tests=count,arms=result["arms"],vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest(),rejected=[])
     print("Three arms",count,flush=True)
     for suite,name,old,new in csv.reader(Path("oracle/mutations.tsv").read_text().splitlines(),delimiter="\t"):
@@ -77,19 +179,43 @@ def check():
         cases=[t for t in vectors.split("@export_abi") if "pub fn test_sw_"+suite+"_" in t]
         assert cases,suite
         mutant=d/(name+".lsrk")
-        mutant.write_text(raw.replace(old,new,1)+"\n"+"".join("@export_abi"+t for t in cases))
+        subset=slice_for_mutation(raw+"\n"+vectors.partition("@export_abi")[0],"".join("@export_abi"+t for t in cases))
+        assert old in subset,(name,old)
+        mutant.write_text(subset.replace(old,new,1))
         m=json.loads(run("rung2",laser,"test",mutant,"--json",mutant=True))
         assert m["failed"]>0,m
         info["rejected"].append({"name":name,"failed":m["failed"]})
         print("Rejected",name,m["failed"],flush=True)
+    assert src.read_text()==raw and tests.read_text()==raw+"\n"+vectors
     verify("native64","rung1")
     build()
     verify("wasm32","wasm32")
-    run("wasm32",laser,"build",tests,"--target=wasm32","--release","--lean","-o",d/"web.wasm")
+    run("wasm32",laser,"build",tests,"--target=wasm32","--release","--lean",
+        "--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",d/"web.wasm")
     wasm=int(run("wasm32","node","oracle/wasm.js",d/"web.wasm"))
     assert wasm==count
     proof["wasm32"]["passed"]=wasm
     print("Wasm",wasm,flush=True)
+    env.update(SW_LIB=str(d))
+    tree=install(lane,d)
+    for path in list(rust.glob("tests/**/*.rs"))+list(rust.glob("src/**/*tests.rs")):
+        assert path.read_bytes()==(tree/"store/web"/path.relative_to(rust)).read_bytes()
+    dependent=lane/"rust/store/web-host"
+    for path in dependent.rglob("*.rs"):
+        assert path.read_bytes()==(tree/"store/web-host"/path.relative_to(dependent)).read_bytes()
+    info=proof["rung3"]
+    info.update(workspace="$LANE_ROOT/scratch/web/overlay",adapter="oracle/adapter",
+                scope="Part planning, cutting, page codecs and search, families, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
+    log=run("rung3","cargo","test","--offline","--locked","--release","-p",
+            "exact-store-web","-p","exact-store-web-host","--","--test-threads=2",cwd=tree)
+    (d/"integrated.log").write_text(log)
+    results=re.findall(r"test result: ok. (\d+) passed; 0 failed; (\d+) ignored",log)
+    assert len(results)==4 and all(int(n)>0 for n,_ in results[:3]),results
+    info["targets"]={k:dict(passed=int(n),ignored=int(i)) for k,(n,i) in
+                     zip(["store","allocations","web_host","docs"],results)}
+    info["passed"]=sum(int(n) for n,_ in results)
+    assert src.read_text()==raw and tests.read_text()==raw+"\n"+vectors
+    print("Integrated",info["targets"],flush=True)
 
 
 if bench:
@@ -102,7 +228,6 @@ if bench:
     print(data,end="")
 else:
     path=Path("evidence.json")
-    path.unlink(missing_ok=True)
     check()
     assert proof["compiler_pin"]==pin.read_text().strip()
     path.write_text(json.dumps(proof,indent=2)+"\n")

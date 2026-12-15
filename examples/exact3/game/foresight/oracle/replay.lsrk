@@ -1,0 +1,166 @@
+fn fs_frame(n,shake,gain,step,x,a,b,duck: u32,active: bool) -> bool:
+	var state: FixedArray[u32,14]=fixed_new()
+	var live: FixedArray[u32,10]=fixed_new()
+	live[0]=0x40000000
+	live[1]=0x40400000
+	live[2]=0x40800000
+	for i in 6..<10: live[i]=0x3f800000
+	if fs_hitstop_new(edit state: state.as_mut_slice())!=0: return false
+	if fs_trigger(edit state: state.as_mut_slice(), pose: live.as_slice(), frames: n, shake:, gain:)!=0: return false
+	var g: u32=0
+	let count=step+1
+	for i in 0..<count:
+		live[0]=x
+		live[1]=0x40400000
+		g=fs_sample_frame(edit state: state.as_mut_slice(), edit live: live.as_mut_slice())
+	if g!=duck or live[0]!=a or live[1]!=b or live[2]!=0x40800000: return false
+	for i in 3..<6:
+		if live[i]!=0: return false
+	for i in 6..<10:
+		if live[i]!=0x3f800000: return false
+	return fs_active(state.as_slice())==active
+
+fn fs_picture(png,injected: Slice[u8]) -> bool:
+	var b: FixedArray[u8,512]=fixed_new()
+	let enc=fs_encode_playable_png(w: 1,h: 1,rgba: b"\x00\x00\x00\xff",save: b"\x01\x02\x03\x04",logic: 11,content: 22,tick: 5,edit dst: b.as_mut_slice())
+	if enc.code!=0 or enc.size!=as_u64(png.len): return false
+	for i in 0..<png.len:
+		if b[i]!=png[i]: return false
+	let scan=fs_scan(src: png,save: b"\x01\x02\x03\x04",edit dst: b.as_mut_slice(),inject: true,check: false,logic: 11,content: 22,tick: 5)
+	if scan.code!=0 or scan.size!=as_u64(injected.len): return false
+	for i in 0..<injected.len:
+		if b[i]!=injected[i]: return false
+	return true
+
+fn fs_decode_case(png: Slice[u8],logic: u64,code: u32,arg: u64) -> bool:
+	var b: FixedArray[u8,1]=fixed_new()
+	let r=fs_scan(src: png,save: b"",edit dst: b.as_mut_slice(),inject: false,check: true,logic:,content: 22,tick: 0)
+	if r.code!=code: return false
+	if code==3: return r.size==arg
+	if code==6: return r.size==arg
+	if code==8: return r.logic==arg and r.content==22
+	if code!=0: return true
+	let short_result=fs_decode(src: png,check: true,logic:,content: 22,edit dst: b.as_mut_slice())
+	if short_result.code!=9 or short_result.size!=4 or b[0]!=0: return false
+	var save: FixedArray[u8,4]=fixed_new()
+	let full=fs_decode(src: png,check: true,logic:,content: 22,edit dst: save.as_mut_slice())
+	return full.code==0 and full.tick==5 and full.size==4 and save[0]==1 and save[1]==2 and save[2]==3 and save[3]==4
+
+fn fs_roll(limit,h: u32,samples,pages: u64,par: bool,trace: Slice[u8],total,copied: u64,trunc: bool) -> bool:
+	let plan=fs_plan(candidates: 3,limit:,horizon: h,threads: 2)
+	if plan.branches*2!=trace.len or plan.ticks!=as_u64(h)+1: return false
+	var any=plan.truncated!=0
+	var charged: u64=0
+	var count: u64=0
+	let n=plan.branches
+	for i in 0..<n:
+		var slots=samples
+		var max=pages
+		var initial=count
+		var prior=charged
+		if par:
+			let q=fs_quota(samples:,pages:,count: n,index: i)
+			slots=q.samples
+			max=q.pages
+			initial=0
+			prior=0
+		var state: FixedArray[u64,10]=fixed_new()
+		state[3]=initial
+		state[4]=prior
+		state[6]=as_u64(h)
+		state[7]=slots
+		state[8]=max
+		if par: state[9]=1
+		var seen: u64=0
+		var cut=false
+		var empty: FixedArray[u32,1]=fixed_new()
+		let all=empty.as_slice()
+		let none=all.take(0)
+		for k in 0..<100:
+			let req=fs_resume(edit state: state.as_mut_slice(),offsets: none,order: none,now: seen,ok: true)
+			if req==2: seen=1
+			if req==4 or req==5:
+				cut=req==5
+				break
+			if req!=2 and req!=3: return false
+		if state[0]<4: return false
+		let used=state[3]-initial
+		if used!=as_u64(trace[i*2]) or cut!=(trace[i*2+1]!=0): return false
+		charged=fs_charge(prior: charged,before: 0,now: seen)
+		count=count+used
+		any=any or cut
+	return count==total and charged==copied and any==trunc
+
+fn fs_window(cap,target: u64,n: u32,tick: u64) -> bool:
+	var times: FixedArray[u64,4]=fixed_new()
+	var count: u32=0
+	for i in 0..<4:
+		count=fs_capture(edit ticks: times.as_mut_slice(),count:,capacity: fs_window_capacity(cap),tick: as_u64(i))+1
+	if count!=n: return false
+	let all=times.as_slice()
+	let slot=fs_at_or_before(ticks: all.take(n),target:)
+	if slot==0xffffffff: return tick==0xffffffffffffffff
+	return times[slot]==tick
+
+fn fs_diff_case(a,b: u64,mask,n: u32,x,y: u64) -> bool:
+	var keys: FixedArray[u64,2]=fixed_new()
+	var ticks: FixedArray[u64,2]=fixed_new()
+	var obs: FixedArray[u64,2]=fixed_new()
+	obs[0]=a
+	obs[1]=b
+	var count: u32=0
+	for step in 1..<11:
+		if not fs_diverges(seen: false,a: 0,b: as_u64(mask)): continue
+		var used: FixedArray[u8,2]=fixed_new()
+		for i in 0..<2:
+			let k=obs[1-i]
+			if fs_known(key: k,keys: keys.as_slice().take(count)): continue
+			let j=fs_match(key: k,keys: obs.as_slice(),edit used: used.as_mut_slice())
+			if j!=1-i: return false
+			if (mask&(1<<j))!=0:
+				count=fs_remember(key: k,tick: as_u64(step),edit keys: keys.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count:)
+	if count!=n: return false
+	if n>0 and (keys[0]!=x or ticks[0]!=1): return false
+	if n>1 and (keys[1]!=y or ticks[1]!=1): return false
+	return true
+
+fn fs_schedule_case(offsets,want,counts: Slice[u8]) -> bool:
+	var steps: FixedArray[u32,5]=fixed_new()
+	var order: FixedArray[u32,5]=fixed_new()
+	for i in 0..<5: steps[i]=as_u32(offsets[i])
+	if not fs_schedule(offsets: steps.as_slice(),edit order: order.as_mut_slice()): return false
+	for i in 0..<5:
+		if order[i]!=as_u32(want[i]): return false
+	var prior: u32=0
+	for i in 0..<6:
+		prior=fs_due(offsets: steps.as_slice(),order: order.as_slice(),start: prior,step: i)
+		if prior!=as_u32(counts[i]): return false
+	return true
+
+pub fn test_fs_carry_effects() -> bool:
+	var t: FixedArray[u64,2]=fixed_new()
+	t[0]=3
+	t[1]=7
+	let ticks=t.as_slice()
+	if fs_window_len(ticks)!=2: return false
+	if fs_carry_start(op: 0,tag: 1,expected: 0,ticks:).request!=1: return false
+	if fs_carry_start(op: 1,tag: 1,expected: 2,ticks:).request!=6: return false
+	if fs_carry_start(op: 1,tag: 1,expected: 1,ticks:).request!=2: return false
+	if fs_carry_start(op: 2,tag: 0,expected: 2,ticks:).request!=8: return false
+	let open=fs_carry_start(op: 2,tag: 0,expected: 7,ticks:)
+	if open.slot!=1 or open.request!=3: return false
+	if fs_carry_complete(request: open.request,ok: true)!=4: return false
+	if fs_carry_complete(request: 4,ok: false)!=9: return false
+	if fs_carry_complete(request: 2,ok: false)!=7: return false
+	return fs_carry_complete(request: 4,ok: true)==5 and fs_carry_complete(request: 5,ok: true)==0
+
+pub fn test_fs_input_failure() -> bool:
+	var state: FixedArray[u64,10]=fixed_new()
+	state[6]=2
+	state[7]=1
+	state[8]=1
+	var row: FixedArray[u32,1]=fixed_new()
+	let zero=row.as_slice()
+	if fs_resume(edit state: state.as_mut_slice(),offsets: zero,order: zero,now: 0,ok: true)!=1: return false
+	if fs_resume(edit state: state.as_mut_slice(),offsets: zero,order: zero,now: 0,ok: false)!=6: return false
+	return state[2]==0 and fs_resume(edit state: state.as_mut_slice(),offsets: zero,order: zero,now: 0,ok: true)==6

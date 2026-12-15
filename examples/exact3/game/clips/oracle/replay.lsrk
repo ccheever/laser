@@ -1,0 +1,352 @@
+fn gcx_replay_names(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let n=data.read_u32_le(i+8)
+		let name=data.tail(i+12).take(n)
+		if gcx_id(name)!=data.read_u64_le(i): return false
+		i+=12+n
+	return i==data.len
+
+fn gcx_replay_cursor(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let d=data.tail(i)
+		let r=gcx_cursor(length: d.read_u32_le(0), start: d.read_u64_le(16), now: d.read_u64_le(24), phase: f32_from_bits(d.read_u32_le(12)), rate: as_i32(d.read_u32_le(4)), mode: d.read_u32_le(8))
+		if r.pos!=d.read_u64_le(32): return false
+		i+=40
+	return true
+
+fn gcx_replay_sample(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let d=data.tail(i)
+		let p=gcx_sample(length: d.read_u32_le(0), tick: d.read_u32_le(4), phase: f32_from_bits(d.read_u32_le(8)))
+		if p!=d.read_u64_le(12): return false
+		i+=20
+	return true
+
+fn gcx_replay_frames(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let d=data.tail(i)
+		let mode=d.read_u32_le(0)
+		let rate=as_i32(d.read_u32_le(4))
+		let pos=d.read_u32_le(8)
+		let crossed=d[16]!=0
+		let p=gcx_frame_at(length: 3, pos:, mode:, back: d[12]!=0, crossed:, rate:, phase: f32_from_bits(d.read_u32_le(20)))
+		if p!=as_u64(d.read_u32_le(24)): return false
+		if gcx_moving(length: 3, pos:, mode:, crossed:, rate:)!=(d[28]!=0): return false
+		i+=32
+	return true
+
+fn gcx_replay_markers(data: Slice[u8]) -> bool:
+	facets fuel
+	var ticks: FixedArray[u32, 4]=fixed_new()
+	ticks[1]=1
+	ticks[2]=1
+	ticks[3]=3
+	var events: FixedArray[u32, 32]=fixed_new()
+	var i: u32=0
+	while i<data.len:
+		let d=data.tail(i)
+		let rate=as_i32(d.read_u32_le(4))
+		let r=gcx_travel(ticks: ticks.as_slice(), edit events: events.as_mut_slice(), pos: as_u64(d.read_u32_le(8)), end: 196608, distance: gcx_speed(rate), mode: d.read_u32_le(0), ahead: rate>=0, back: d[12]!=0, crossed: d[16]!=0)
+		if r.status!=0 or r.pos!=as_u64(d.read_u32_le(20)): return false
+		if r.back!=(d[24]!=0) or r.crossed!=(d[28]!=0): return false
+		if r.markers!=d.read_u32_le(32): return false
+		if not gcx_compare_markers(events: events.as_slice(), n: r.markers, d:): return false
+		i+=36+r.markers*4
+	return true
+
+fn gcx_replay_fades(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let d=data.tail(i)
+		let weight=gcx_fade_weight(elapsed: d.read_u32_le(0), ticks: d.read_u32_le(4), curve: d.read_u32_le(8), phase: f32_from_bits(d.read_u32_le(12)))
+		if f32_to_bits(weight)!=d.read_u32_le(16): return false
+		i+=20
+	return true
+
+fn gcx_compare_markers(events: Slice[u32], n: u32, d: Slice[u8]) -> bool:
+	var at: u32=36
+	for j in 0..<n:
+		if events[j]!=d.read_u32_le(at): return false
+		at+=4
+	return true
+
+fn gcx_float(d: Slice[u8], at: u32) -> f32:
+	return f32_from_bits(d.read_u32_le(at))
+
+fn gcx_replay_spring(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let d=data.tail(i)
+		let s=GcxSpring(value: gcx_float(d:, at: 0), velocity: gcx_float(d:, at: 4), target: gcx_float(d:, at: 8), start: d.read_u64_le(32), phase: gcx_float(d:, at: 12), stiffness: gcx_float(d:, at: 16), damping: gcx_float(d:, at: 20), mass: gcx_float(d:, at: 24))
+		let v=gcx_at(s:, now: d.read_u64_le(40), phase: gcx_float(d:, at: 28), hz: d.read_u32_le(48))
+		if v.status!=d.read_u32_le(52): return false
+		if f32_to_bits(v.value)!=d.read_u32_le(56) or f32_to_bits(v.velocity)!=d.read_u32_le(60): return false
+		i+=64
+	return true
+
+fn gcx_same_value(r: GcxValue, d: Slice[u8]) -> bool:
+	if not r.ok: return false
+	if f32_to_bits(r.x)!=d.read_u32_le(0) or f32_to_bits(r.y)!=d.read_u32_le(4): return false
+	return f32_to_bits(r.z)==d.read_u32_le(8) and f32_to_bits(r.w)==d.read_u32_le(12)
+
+fn gcx_curve_case(kind: u32, keys: Slice[u32], d: Slice[u8]) -> bool:
+	facets fuel
+	var values: FixedArray[f32, 12]=fixed_new()
+	var weights: FixedArray[f32, 3]=fixed_new()
+	var steps: FixedArray[u8, 3]=fixed_new()
+	let pos=d.read_u64_le(0)
+	var at: u32=8
+	for i in 0..<3:
+		let r=gcx_curve_sample(kind:, keys: keys.tail(i*56).take(56), pos:)
+		if not gcx_same_value(r:, d: d.tail(at+1)): return false
+		if r.steps!=(d[at]!=0): return false
+		values[i*4]=r.x
+		values[i*4+1]=r.y
+		values[i*4+2]=r.z
+		values[i*4+3]=r.w
+		weights[i]=f64_to_f32(u32_to_f64(i+1))
+		steps[i]=d[at]
+		let blended=gcx_curve_blend(kind:, values: values.as_slice().take((i+1)*4), weights: weights.as_slice().take(i+1), steps: steps.as_slice().take(i+1), seed: 0)
+		if not gcx_same_value(r: blended, d: d.tail(at+17)): return false
+		at+=33
+	return true
+
+fn gcx_replay_curves(data: Slice[u8]) -> bool:
+	facets fuel
+	var keys: FixedArray[u32, 168]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let kind=as_u32(data[at])
+		at+=1
+		for i in 0..<168:
+			keys[i]=data.read_u32_le(at)
+			at+=4
+		for j in 0..<8:
+			if not gcx_curve_case(kind:, keys: keys.as_slice(), d: data.tail(at)): return false
+			at+=107
+	return at==data.len
+
+fn gcx_replay_invalid(data: Slice[u8]) -> bool:
+	facets fuel
+	var keys: FixedArray[u32, 1]=fixed_new()
+	var values: FixedArray[f32, 16]=fixed_new()
+	var weights: FixedArray[f32, 4]=fixed_new()
+	var steps: FixedArray[u8, 4]=fixed_new()
+	let empty=gcx_curve_sample(kind: 0, keys: keys.as_slice().take(0), pos: 0)
+	if empty.ok!=(data[0]!=0): return false
+	var at: u32=1
+	while at<data.len:
+		let kind=as_u32(data[at])
+		let n=as_u32(data[at+1])
+		for j in 0..<4:
+			weights[j]=f32_from_bits(data.read_u32_le(at+3))
+			values[4*j+3]=1.0
+			for m in 0..<3:
+				values[4*j+m]=0.0
+				if kind==0 and n==1: values[4*j+m]=1.0
+		let r=gcx_curve_blend(kind:, values: values.as_slice().take(n*4), weights: weights.as_slice().take(n), steps: steps.as_slice().take(n), seed: 0)
+		if r.ok!=(data[at+2]!=0): return false
+		at+=7
+	return true
+
+fn gcx_replay_spaces(data: Slice[u8]) -> bool:
+	facets fuel
+	var points: FixedArray[f32, 8]=fixed_new()
+	var triangles: FixedArray[u32, 6]=fixed_new()
+	points[2]=1.0
+	points[6]=1.0
+	points[7]=1.0
+	triangles[1]=1
+	triangles[2]=2
+	triangles[3]=1
+	triangles[4]=3
+	triangles[5]=2
+	var at: u32=0
+	while at<data.len:
+		let d=data.tail(at)
+		let tag=d.read_u32_le(0)
+		var n: u32=2
+		var t: u32=0
+		if tag==1:
+			n=6
+			points[4]=2.0
+			points[5]=0.0
+		if tag==2:
+			n=8
+			t=6
+			points[4]=0.0
+			points[5]=1.0
+		let w=gcx_weights(points: points.as_slice().take(n), triangles: triangles.as_slice().take(t), x: gcx_float(d:, at: 4), y: gcx_float(d:, at: 8), extrapolate: false)
+		if w.status!=d.read_u32_le(12): return false
+		if w.i!=d.read_u32_le(16) or w.j!=d.read_u32_le(20) or w.k!=d.read_u32_le(24): return false
+		if f32_to_bits(w.a)!=d.read_u32_le(28) or f32_to_bits(w.b)!=d.read_u32_le(32) or f32_to_bits(w.c)!=d.read_u32_le(36): return false
+		at+=40
+	return true
+
+fn gcx_replay_packed(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		if f32_to_bits(gcx_frame(as_i32(data.read_u32_le(at))))!=data.read_u32_le(at+4): return false
+		at+=8
+	return true
+
+fn gcx_replay_flip(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		let code=gcx_flipbook(count: data.read_u32_le(at), ticks: data.read_u32_le(at+4))
+		if code!=data.read_u32_le(at+8): return false
+		at+=12
+	return true
+
+fn gcx_replay_keys(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	var lanes: FixedArray[f32, 12]=fixed_new()
+	while at<data.len:
+		let d=data.tail(at)
+		for i in 0..<12:
+			lanes[i]=gcx_float(d:, at: 16+4*i)
+		let code=gcx_check_key(kind: d.read_u32_le(0), tick: d.read_u32_le(4), length: 2, previous: 0, first: true, interp: d.read_u32_le(8), lanes: lanes.as_slice())
+		if code!=d.read_u32_le(12): return false
+		at+=64
+	return true
+
+fn gcx_replay_bounds(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	var v: FixedArray[f32, 16]=fixed_new()
+	while at<data.len:
+		let d=data.tail(at)
+		for i in 0..<16:
+			v[i]=gcx_float(d:, at: 12+4*i)
+		let r=gcx_cubic_bound(kind: d.read_u32_le(0), ticks: d.read_u32_le(4), v: v.as_slice())
+		if r.status!=d.read_u32_le(8): return false
+		if f64_to_bits(r.value)!=d.read_u64_le(76) or f64_to_bits(r.mid)!=d.read_u64_le(84): return false
+		at+=92
+	return true
+
+fn gcx_replay_receipts(data: Slice[u8]) -> bool:
+	facets fuel
+	var fields: FixedArray[u64, 8]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let d=data.tail(at)
+		let n=d.read_u32_le(4)
+		let span=d.read_u32_le(8)
+		let size=d.read_u32_le(12)
+		let base=16+n*8
+		for i in 0..<n:
+			fields[i]=d.read_u64_le(16+i*8)
+		let m=gcx_receipt(code: d.read_u32_le(0), fields: fields.as_slice().take(n), payload: d.tail(base).take(span), edit dst: dst.as_mut_slice())
+		if m!=size: return false
+		for i in 0..<size:
+			if dst[i]!=d[base+span+i]: return false
+		at+=base+span+size
+	return at==data.len
+
+fn gcx_replay_mixed(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	var rest: u64=0
+	var over: u64=0
+	var back=false
+	var crossed=false
+	while at<data.len:
+		let d=data.tail(at)
+		if d.read_u32_le(0)==0:
+			rest=0
+			over=0
+			back=false
+			crossed=false
+		let x=d.read_u32_le(4)
+		let y=d.read_u32_le(8)
+		let mode=d.read_u32_le(12)
+		let rate=as_i32(d.read_u32_le(16))
+		let mix=gcx_mix(a: gcx_float(d:, at: 20), b: gcx_float(d:, at: 24), c: 0.0, x:, y:, z: y)
+		let s=gcx_span(fraction: d.read_u64_le(28), rest:, over:, den: mix.den, sum: mix.sum, part: 65536, rate:, mode:, back:, crossed:, drop_rest: false)
+		if s.status!=0 or s.fraction!=d.read_u64_le(36): return false
+		let initial_crossed=crossed
+		let delta=gcx_difference(a: GcxWide(lo: s.end_lo, hi: s.end_hi), b: GcxWide(lo: s.start_lo, hi: s.start_hi))
+		rest=s.rest
+		over=s.over
+		crossed=s.crossed
+		back=s.back
+		let read=gcx_span(fraction: s.fraction, rest:, over:, den: mix.den, sum: mix.sum, part: 0, rate:, mode:, back:, crossed:, drop_rest: false)
+		for i in 0..<2:
+			var end=as_u64(x)<<16
+			if i==1: end=as_u64(y)<<16
+			var p=gcx_place(lo: read.start_lo, hi: read.start_hi, end:, den: mix.den)
+			if p>end: p=(end<<1)-p
+			if rate<0: p=end-p
+			if p!=d.read_u64_le(44+8*i): return false
+			var initial=gcx_place(lo: s.start_lo, hi: s.start_hi, end:, den: mix.den)
+			let returning=initial>end
+			if returning: initial=(end<<1)-initial
+			if rate<0: initial=end-initial
+			let got=gcx_snapshot(length: as_u32(end>>16), pos: as_u32(initial), mode:, back: returning, crossed: initial_crossed, rate:, phase: 0.25, start_lo: s.start_lo, start_hi: s.start_hi, step_lo: (delta.lo>>16)|(delta.hi<<48), step_hi: delta.hi>>16, den: mix.den)
+			if got!=d.read_u64_le(60+8*i): return false
+		at+=76
+	return true
+
+fn gcx_replay_components(data: Slice[u8]) -> bool:
+	for i in 0..<4:
+		if gcx_component(i)!=data.read_u64_le(i*8): return false
+		if gcx_resource(i)!=(i==3): return false
+	return true
+
+fn gcx_replay_digest(data: Slice[u8]) -> bool:
+	let got=gcx_digest(data.tail(27))
+	if got!=data.read_u64_le(0): return false
+	var text: FixedArray[u8, 19]=fixed_new()
+	if gcx_print_digest(n: got, edit dst: text.as_mut_slice())!=19: return false
+	for i in 0..<19:
+		if text[i]!=data[8+i]: return false
+	return true
+
+fn gcx_replay_indexed(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	var poses: FixedArray[u32, 64]=fixed_new()
+	while at<data.len:
+		let count=data.read_u32_le(at+8)
+		var s=gcx_indexed(frames: data.read_u32_le(at), characters: data.read_u32_le(at+4), blended: count, available: true)
+		if (s.entries==1)!=(count==0): return false
+		let digest=data.read_u64_le(at+12)
+		at+=20
+		while not s.done:
+			if s.position!=data.read_u64_le(at): return false
+			at+=8
+			for i in 0..<64:
+				poses[i]=data.read_u32_le(at)
+				at+=4
+			s=gcx_poses(state: s, bits: poses.as_slice(), accepted: true)
+		if s.digest!=digest: return false
+	return at==data.len
+
+fn gcx_replay_hex(data: Slice[u8]) -> bool:
+	facets fuel
+	var text: FixedArray[u8, 256]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let n=data.read_u32_le(at)
+		let size=data.read_u32_le(at+4)
+		at+=8
+		if gcx_fixture(bytes: data.tail(at).take(n), edit dst: text.as_mut_slice())!=size: return false
+		at+=n
+		for i in 0..<size:
+			if text[i]!=data[at+i]: return false
+		at+=size
+	return true

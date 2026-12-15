@@ -1,0 +1,362 @@
+# Flex arithmetic and ownership
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Language, Verification, Interop
+**Author:** Codex
+**Date:** 2026-12-15
+
+[observed] This lane extends the flex study in
+[LLP 0040](../../../../llp/0040-exact3-port.research.md#flex-distribution)
+under the crate-only fence. The branch is experimental. Independent seats for
+Astra 6.3, Fable and Neon remain open under the lane's no-reviewer rule.
+
+## Comparisons fixed before measurement
+
+[inferred] Primary kernels are logical share prefixes including reversed
+negative space, mixed packing offsets and one-credit resolution over a
+line with progressive clamps. Use the same input sequence and compare
+outputs, call counts and allocations on optimized builds. Include stock
+Rust twice as a noise control. Rotate order after warming up, keep raw
+paired times and a 95% interval for the median paired relative change.
+Require a reduction beyond both 3% and the control spread and no regression
+in memory or correctness on every primary workload before recommending
+adoption. Exercise the integrated full factory on the measured edge table
+separately. Unmeasured scenarios or noisy intervals leave parity open.
+
+## Dependencies
+
+[observed] All 30 vendored K files match their sources at a4758abd,
+including base snapshot 002. The API now supplies page storage, a
+percentage parser, line bounds, space normalization, rendered-text
+scanning and some fragment storage and release operations. The updated
+API schema appends three records. Flex shared.lsrk remains unchanged.
+Missing services include length resolution, tree traversal, child lists,
+full graph bindings, jobs, views, leaf layout, observation, transactions
+and positioned block layout. Alignment and distribution use raw unit
+values. Geometry needs the local resolver described below.
+
+[observed] The [combined build](vendor/link.json) checks definition
+collisions and compiler acceptance only. Native compiled 908 symbols.
+Wasm compiled 878 after omitting unit/distribution.lsrk, block/bands/tree.lsrk
+and block/bands/index.lsrk. The broad Wasm attempt with the unrelated
+unit allocator failed at LaserArena, matching compiler report 09. The
+freestanding runtime lacks arena support. The flex group calls none of
+these owners. Its own borrowed-slice code runs unmodified on both targets.
+The separate block Wasm storage helpers and the two base files are
+vendored for later consumers. These builds cannot establish behavior for
+missing group code.
+
+## Prefix slice
+
+[observed] Five native tests supplied 175 distinct prefixes including
+internal spaced offsets. With limits and seed 139, 981 prefixes matched on
+three arms. Reversing reflection failed the first replay block. The positive
+bucket precondition stays checked at both calls (5 of 7 sites approved).
+K stores the residue and quotient in local scalars. Neither comparator nor
+K allocates per call. Input storage is 47,088 bytes shared by all arms.
+See [pairs](oracle/prefix.csv), 256 scans per arm after four warmups.
+
+[observed] K took a median 702,437 ns per scan batch. Paired change against
+Rust i128 division was −23.71% [−24.02, −22.40]. Against Rust using the same
+quotient split it was +64.92% [+63.42, +65.14]. Duplicate Rust was −0.02%
+[−0.55, +0.38]. Ranks 6 and 15 of 20 give a distribution-free 95.86%
+median interval under independent continuous observations. Shared-host
+scheduling can violate that assumption. Inlining and FFI costs differ.
+Keep Rust. No new integer type is justified by this slice.
+
+## Alignment
+
+[observed] Instrumentation at the seven alignment entries observed 6,713
+distinct inputs. The answer binary compiled the original private module
+from the pin with Cargo's stock artifacts. Prefix, keyword, cross, static
+and placement vectors total 8,569, of which 5,073 are Packing::before.
+One early seed changing single-item SpaceBetween to return free survived
+a sample limited to the first and last 256 cases. Running every affected
+case rejected it in 14 blocks. Keep the whole group for each seed.
+
+[observed] The [second comparison](oracle/alignment.csv) includes mixed
+offsets on 64 scans of prepacked rows. K took 388,938 ns at the median,
++47.74% [47.03, 48.50] against shipping Rust, +19.36% [18.85, 23.69]
+against the quotient control. Duplicate Rust varied −0.08% [−0.21, 0.10].
+The prefix comparison was noisier (control interval −45.77% to −0.02%).
+The offset inputs occupy 243,504 bytes. No kernel heap storage. The Rust
+baseline decodes the packing tag in the loop, which may overstate normal
+stock costs. The K call crosses the generated ABI. Keep the arithmetic
+and direction masks, retain Rust in production. The current syntax suffices.
+
+## Distribution and ownership
+
+[observed] The [core](core/distribution.lsrk) moves CSS factor conversion,
+clamping, ordered prefix addition, last-to-first binary64 division, share
+rounding and every phase transition into K. Use fx_start and fx_target to
+initialize private drafts. The cursor stores the next physical index.
+A line boundary costs the same as a row. The release arithmetic matches
+the Rust signed absolute comparison at MIN. Checked Rust can panic there.
+K detects overflow in line sums and returns status 3 with the attempt
+charged. The caller must discard the draft. This is an explicit extension
+beyond the ordinary valid-input Rust oracle. The isolated fx_next helper
+assumes CSS weights and a valid prefix, with checked subtraction.
+
+[observed] The caller supplies storage. A row stores one violation sign
+and recomputes its factor instead of retaining weight and violation
+magnitude. It keeps its last through value even when frozen. The adapter
+translates rows and the single refusal at the original frame call site.
+No K borrow escapes the call. Unported Rust retains scratch capacity,
+pays the shared budget, releases drafts and publishes the tree. No
+full-frame K cancellation claim follows from a line replay.
+
+[observed] The block schema and band helpers joined the unchanged vendor
+snapshot. Distribution required no stand-in. The pinned compiler imports
+FxTarget, FxResolution, FxProgress and FxShares from the frozen sibling
+schema in the native distribution build. This removes a source join
+and duplicates no declarations. Calls that return or edit records across
+files still fail. The explicit-target builds and the test and ABI entry
+points join the shared schema and both implementations in that order.
+See [the schema revision](../../../../llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
+Keep raw factor words for exact transport even if public float fields
+become available. Labeled constructors require declaration order.
+
+[observed] FixedArray accepts scalar elements. The [three-arm runner](oracle/rounds.lsrk)
+keeps four writable arrays and reads other fields from the vector. The
+ABI borrows the contiguous line directly. The [array experiment](record-arrays.rfc.md)
+describes the one additional language trial worth testing here.
+Defer other changes. In particular this port needs neither a new rounding
+primitive nor an i128 type.
+
+## Differential and linked results
+
+[observed] See [commands, counts and digests](evidence.json). The stock
+and instrumented release suites each passed 67 tests. Native taps recorded
+80,235 distinct test/input combinations in 57 tests. Deduplication left
+79,623 unique calls and line starts. The taps record inputs only. The
+answer harness links Cargo artifacts and includes the stock private
+methods with a doc-comment adjustment and a read-only remainder getter.
+The Wasm example executes without taps. Coverage of call frequency, test
+order and solver paths outside core comes from the original linked tests.
+
+[observed] Limits and seeded cases bring the differential set to 8,569
+alignment, 70,476 scalar distribution and 2,607 line vectors, with 20,871
+rows in the lines. All passed 569 test blocks under native O3, sanitizer
+and Pilot, and the same vectors ran on Wasm. The line digest tracks
+remaining space at every step. [Native checks](oracle/batch.rs) also
+compare every cursor field and row after 319,937 individual credits,
+including signs, frozen state, size and prefix. There were 32,405 splits
+including relocated continuation, zero-credit polls and completion.
+Short jobs cover every split. Longer jobs sample splits. The 128-row test
+buffer covers the largest 70-row vector. Production accepts a borrowed
+slice. Misuse tests cover rejection, discarded work and fresh retry.
+
+[observed] A mutation dropping the raw sum overflow guard initially
+escaped because a subsequent difference also overflowed. Starting at
+base 2 isolates the first failure. The wrapped sum is MIN + 1, so its
+distance to zero fits. See [offer tests](oracle/offers.mjs). The extended
+suite rejects 15 alignment and 46 distribution mutations including
+individual guards at both single-credit entry points. Lean approved
+43 of 52 sites on each joined target and 28 of 30 on the native import
+pair. Residual checks stay enabled. The combined adapter passed 67 release
+and 68 debug flex tests including the 600-tree and Wasm fixtures. The
+dependent block release suite passed 155 with 20 ignored by default.
+A test calling one K kernel earns no whole-file replay credit here.
+
+## Distribution measurements
+
+[observed] On macOS arm64, rustc 1.100.1 with thin LTO and opt-level 3
+linked generated C built with Clang O3 and contraction disabled. The
+[32-row workload](oracle/bench_round.rs) solves 256 fresh lines per batch.
+One row has no effective maximum. Decreasing powers of two and clamps
+force 891 visits per solve. All arms check the same size and credit
+checksum. Compare the original Rust step loop, a duplicate, and a
+[compact Rust offer](oracle/compact.rs) using K layout, checked sums and
+a non-inlined call. Inputs are prepared outside the clock. Copying each
+line, starting the cursor and consuming the result are timed.
+
+[observed] In the [initial pass](oracle/one-credit.csv), medians were
+225,792 ns stock, 687,396 ns compact and 1,495,730 ns K. Paired changes
+were +563.03% [562.90, 567.37] and +118.01% [115.40, 118.69] respectively.
+Duplicate Rust changed −0.05% [−0.58, 0.04]. No measured kernel allocates
+on the heap. Native row and cursor sizes are 56 and 80 bytes stock,
+40 and 72 bytes compact and K, with 4 bytes of offer progress. The live
+32-row line and cursor thus occupy 1,872 versus 1,356 bytes including
+progress, excluding input templates, output buffers and call frames.
+
+### Separate scheduling experiment
+
+[observed] Object inspection with nm -u and otool -tv found no undefined
+symbol in bench.o and a 192-byte frame at fx_run on this host. The
+[second pass](oracle/samples.csv) also amortizes the external call across
+64 credits when available. The production solver still precharges one
+step. Stock always uses its original step loop. Times below are median ns
+per batch. Relative changes and intervals use paired observations.
+
+| Workload | Stock | Matched | K | K vs stock, % | K vs matched, % |
+|---|---:|---:|---:|---:|---:|
+| Prefix | 1,391,709 | 669,667 | 1,096,479 | −22.36 [−23.81, −21.30] | +64.92 [63.84, 65.22] |
+| Mixed offsets | 324,875 | 312,792 | 506,104 | +57.45 [49.50, 70.38] | +61.47 [56.08, 85.36] |
+| One credit | 228,396 | 820,980 | 1,496,729 | +556.33 [545.39, 558.22] | +82.60 [81.21, 87.40] |
+| 64 credits | 191,313 | 371,833 | 980,875 | +410.29 [404.02, 413.49] | +164.54 [161.98, 167.34] |
+
+[inferred] Fewer offers improve elapsed time, but they leave a large
+gap. Stock passes fewer checks, stores weight and can inline. Compact
+Rust edits rows in place and has no generated ABI status layer. K copies
+a row out and back, checks each direct entry and recomputes weights.
+The timing cannot identify an isolated compiler or ABI penalty. Inspect
+row copies and duplicated guards on an integrated K owner before changing
+the representation. Preserve the checked entry points and credit order.
+
+### Integrated comparison and decision
+
+[observed] The [first](oracle/first-edges.csv) and [repeat](oracle/edges.csv)
+measurements run the whole original share_edges example with both
+factories on 577 cases and one shifted row. Each process verifies both
+outcomes. Only the core bodies are replaced. Process startup, parsing,
+Rust allocation and both solvers are in the clock. The first interval
+was −4.34% [−8.64, +6.44] against duplicate noise +0.22% [−6.26, +11.22].
+The repeat medians were 19,397,250 ns stock and 19,498,271 ns linked.
+The paired median change was −3.01% [−14.76, +3.58] and duplicate noise
+−3.63% [−11.74, −1.06]. Median peak RSS measured with wait4 was 4,120,576
+and 4,104,192 bytes. Images were 948,368 and 948,704 bytes respectively.
+
+[inferred] Neither run separates the integrated effect from control
+variation. The RSS difference is one 16 KiB page. These are whole-process
+costs on a shared machine. The first two runs lacked an integrated compact Rust arm.
+The follow-up below adds that control.
+
+### Matched integrated follow-up
+
+[observed] The [Rust control](oracle/control.rs) uses the same
+adapter, row layout, checked sums, status mapping, precharge and
+non-inlined single-credit calls as the K arm. It uses the quotient
+and compact Rust algorithms from the kernel comparisons. Its rlib
+contains record declarations only. The generated K functions and object
+are absent. This control runs only under bench. The ordinary gate always
+uses the K library. The original edge test supplied 577 distinct line
+starts to the native input capture.
+
+[observed] All four arms passed the original example's measurements
+and its deliberately shifted case. In [20 rotating pairs](oracle/matched-edges.csv)
+the stock, matched and K medians were 17,563,417, 17,868,375 and
+17,673,000 ns. Median peak RSS was 4,096,000 bytes in all three arms.
+Executable sizes were 948,368, 948,400 and 948,704 bytes. Paired K
+change was +3.65% [−0.16, 8.69] against stock and −2.59% [−17.35, 5.20]
+against matched. Duplicate stock changed +9.60% [4.49, 19.89].
+The [kernel repeat](oracle/matched-kernels.csv) also measured one-credit
+K at 1,332,750 ns versus 193,791 stock and 699,625 matched, or +587.83%
+[585.88, 588.67] and +90.48% [90.08, 90.66]. At 64 credits K took
+996,875 ns versus 193,334 and 374,104 respectively.
+
+[inferred] Rust can optimize a native Rust call differently from the
+generated FFI call. Process startup and shared-machine load mask small
+effects. The matched comparison also fails to establish integrated
+parity. Retain shipping Rust and repeat after full K frame integration.
+
+
+## Shared schema and group builds
+
+[observed] On dc92ac9b a [generated reader](oracle/schema.py) consumed
+the unchanged sibling shared.lsrk, constructed every one of its 30
+records and read 287 fields. Native release returned 3,122. The same
+reader passed an imported test on optimized native, sanitizer and Pilot
+without --target. A minimal record argument or edit at an imported call
+gives LSR0203. Both explicit targets reject a multi-file input. Use
+direct schema imports for native groups and tests that need no such
+call boundary. Join the aggregate in manifest order. The driver checks
+duplicate definitions and missing prefixed calls before compilation.
+See [link results](vendor/link.json). The assignment probe now checks
+nine groups against all 22 rows and the specified size range.
+
+## Geometry measurement plan
+
+[inferred] Use mixed axes and alignment, source-order promotion and reuse,
+box construction and placement as geometry workloads. Compare the original
+Rust operations and K with equivalent storage and dispatch where possible.
+Keep the full edge example as an integrated check. Retain paired samples,
+the duplicate Rust control and the same decision rule as the earlier slices.
+
+## Geometry implementation
+
+[observed] The core now includes axis mapping, alignment, position,
+source order, box and container construction and intrinsic updates.
+The frame owns backing allocation. Source order starts in four packed
+u64 slots, with node generation in the high word. K selects the live
+range, insertion, removal, compaction and growth demand. The host
+honors a requested capacity and retries. No borrow survives a call.
+The scratch API copy provides read-only words for private ratio and
+percentage fields and the flat calculation entries. It changes no
+resolution method. The adapter represents styles with 100 u32 words,
+and metric state with 33. The Rust style table is still external.
+The Rust adapter copies the flat calculation table for calls that
+need it. This is a measurement and integration cost.
+
+[observed] The temporary [length resolver](core/lengths.lsrk) consumes
+the API expression representation while upstream style resolution
+and calculation are absent. It calls the real decimal, ratio and
+unit helpers and handles comparison trees with a bounded iterative
+walk. The projected gutter and border operations stay local to
+[metrics](core/metrics.lsrk) until upstream scroll helpers land.
+No external Rust math call is made by K. The native schema remains
+useful in geometry.lsrk. Nested La types require the combined build.
+
+[observed] The original 67 tests yielded 63,893 distinct observations.
+A supplemental test exercises the Rust methods on seeded styles, all
+writing modes and displays, calc, authored percentages, size keywords,
+nonfinite inputs and source-order promotion. The expanded data contains
+66,310 cases in 21 operations. The observer records both arguments
+and answers at the original Rust bodies. Independent test copies run
+the K adapter with the original tests. The private guards check short
+buffers, malformed cursors, growth refusal, retry and compaction. The
+first guard test hit a Lean cutpoint failure. Splitting sizing from the
+queue and spelling out the short fixed trace preserved its assertions.
+
+[observed] [Geometry samples](oracle/geo-samples.csv) compare release
+Rust and the linked K interface. The duplicate control and interval
+rule are unchanged. Cross-axis and side lookup took 80,813 ns versus
+25,458 ns for 16,384 pairs, +216.71% [207.26, 270.04]. Construction
+and placement took 1,102,730 ns versus 282,896 ns per 8,192 cases,
++292.88% [289.67, 328.75]. A batch of 512 queues of 32 nodes took
+92,167 ns versus 31,396 ns, +209.34% [191.28, 226.03]. The container
+was 160 bytes in both. The Rust queue used 40 bytes and the K adapter
+used 72 including the inline array and optional Vec. Both provision
+32 packed nodes for this input. K's cursor occupies 12 bytes.
+
+[observed] In the [full linked example](oracle/geo-edges.csv) median
+process time rose from 23.92 to 26.72 ms. The paired change was
++14.35% [−4.88, 43.80] with a duplicate change of −10.67% [−20.20,
+−1.45]. Peak RSS medians were 4,128,768 and 4,104,192 bytes. These
+include all three core replacements and the remaining Rust frame.
+
+[inferred] Retain shipping Rust. The public operations match but only
+the K side pays for a projected style, repeated row conversions and
+foreign calls. A direct K caller can prepare one geometry view per
+style and reuse the words through a phase. Measure that path separately.
+No new language feature is justified by these measurements.
+
+
+## Queue cost and integration rerun
+
+[observed] Alternating a pop with a push at the buffer limit moved the
+live suffix every time. Now K moves in place once at least half of the
+buffer can be reclaimed. Otherwise it asks for a larger loan up to the
+width limit. K transfers only the live keys and resets its cursor before
+a retry. At the width limit any existing slack remains usable. The frame
+supplies and releases the allocations. Sharing the inline and heap
+representations in a Rust enum reduced the adapter from 72 to 56 bytes.
+The K cursor and Rust queue remain 12 and 40 bytes respectively.
+
+[observed] In the [second set of pairs](oracle/queue-samples.csv), the
+linked queue still took 95,146 ns versus 31,896 ns per batch, +198.37%
+[193.61, 293.60]. This input promotes and drains, so it does not measure
+the worst case of sustained reuse. Cross-axis lookup changed +192.45%
+[191.14, 196.67] and construction plus placement +312.42% [289.28,
+348.14]. The [integrated example](oracle/queue-edges.csv) took 19.45 vs
+17.09 ms, +15.10% [7.72, 27.86]. The duplicate changed +4.09% [−5.04,
+12.87]. Median peak RSS was 4,096,000 bytes for linked and 4,145,152
+for stock. The shared machine was also compiling the dependent suite.
+These runs provide no evidence of parity. Keep shipping Rust.
+
+[observed] The schema test alone could not exercise API records with
+nested fields. A second [K caller](oracle/projections.lsrk) builds the
+real types from the vendor schema, then checks the short-buffer paths,
+TRBL order, fixed and available bases, authored percentage bits,
+alignment and the frame slots. Nested assignment required a local copy
+and writeback. No duplicated type declaration or host call is needed.

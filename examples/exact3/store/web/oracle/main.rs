@@ -1,3 +1,16 @@
+#![allow(unexpected_cfgs, dead_code, unused_imports)]
+include!(env!("SW_PRIVATE"));
+use format::write_span;
+mod codecs;
+mod cut;
+mod journal;
+mod memtable;
+mod plan;
+mod records;
+mod replay;
+mod slot;
+mod table;
+mod work;
 use exact_store_web::native as web;
 use std::fmt::Write;
 
@@ -45,5 +58,66 @@ fn crc() {
 }
 
 fn main() {
+    println!("{}", include_str!("row_tests.lsrk"));
+    println!("{}", include_str!("plan_tests.lsrk"));
+    println!("{}", include_str!("cut_tests.lsrk"));
+
+    println!("{}", include_str!("table_tests.lsrk"));
+    table::tests();
+    cut::tests();
+    plan::tests();
+    memtable::tests();
     crc();
+    matrix();
+    codecs::tests();
+    codecs::words();
+    slot::tests();
+    slot::meters();
+    journal::tests();
+    journal::private_state();
+    records::tests();
+    replay::tests();
+    log::windows();
+}
+
+fn matrix() {
+    // All lengths and offsets from native/crc_tests.rs. The two large
+    // cases are streamed to stay below the test runner's stack limit.
+    let bytes = random((1 << 20) + 8);
+    for a in 0..8 {
+        let answers: Vec<_> = (0..=300)
+            .flat_map(|len| web::crc32(&[&bytes[a..a + len]]).to_le_bytes())
+            .collect();
+        codecs::case("matrix", a);
+        println!(
+            "\tlet data={}\n\tlet answers={}",
+            literal(&bytes[..308]),
+            literal(&answers)
+        );
+        println!("\tlet b=data.tail({a})\n\tfor n in 0..<301:\n\t\tlet want=answers.read_u32_le(n*4)\n\t\tif sw_crc32(prior: 0, bytes: b.take(n))!=want: return false\n\t\tif sw_crc_eight(prior: 0, bytes: b.take(n))!=want: return false\n\treturn true");
+    }
+    for a in [0, 3] {
+        let want = web::crc32(&[&bytes[a..a + (1 << 20)]]);
+        codecs::case("large", a);
+        let seed = 0x5eed_u64.wrapping_add((a as u64).wrapping_mul(0x9E3779B97F4A7C15));
+        println!(
+            "\tvar x: u64={seed}\n\tvar buf: FixedArray[u8, 1024]=fixed_new()\n\tvar c: u32=0"
+        );
+        println!("\tfor i in 0..<1024:\n\t\tfor j in 0..<1024:\n\t\t\tx=x+%0x9E3779B97F4A7C15\n\t\t\tlet y=(x^(x>>30))*%0xBF58476D1CE4E5B9\n\t\t\tlet z=(y^(y>>27))*%0x94D049BB133111EB\n\t\t\tbuf[j]=as_u8(z^(z>>31))\n\t\tc=sw_crc_eight(prior: c, bytes: buf.as_slice())\n\treturn c=={want}");
+    }
+    let b = &bytes[..1000];
+    web::take_crc32_bytes();
+    let want = web::crc32(&[&b[..13], &b[13..512], &b[512..]]);
+    let total = web::take_crc32_bytes();
+    codecs::case("meter", 0);
+    println!(
+        "\tvar m: FixedArray[u64, 1]=fixed_new()\n\tlet b={}",
+        literal(b)
+    );
+    println!("\tlet c=sw_metered(prior: 0, bytes: b.take(13), edit meter: m.as_mut_slice())");
+    println!(
+        "\tlet d=sw_metered(prior: c, bytes: b.tail(13).take(499), edit meter: m.as_mut_slice())"
+    );
+    println!("\tlet e=sw_metered(prior: d, bytes: b.tail(512), edit meter: m.as_mut_slice())");
+    println!("\tif sw_take_crc32_bytes(edit meter: m.as_mut_slice())!={total}: return false\n\treturn e=={want} and m[0]==0");
 }

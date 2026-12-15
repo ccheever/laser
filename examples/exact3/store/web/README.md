@@ -9,7 +9,8 @@ the live directory, file host, leases and maintenance.
 
 Run `./check.sh` after sourcing the lane environment. Scratch contains
 the joined module, generated bindings, native archive and temporary test
-tree. `./check.sh bench` measures CRC-32 of the same 1 MiB SplitMix64
+tree. After the ordinary suites, four hourly open and replay cases run
+separately. `./check.sh bench` measures CRC-32 of the same 1 MiB SplitMix64
 buffer, seed 0x5eed, alternating optimized Rust and K calls. Compare paired
 elapsed times after warmup and report both ranges, a Rust repeat for
 noise and memory separately. No production parity claim.
@@ -146,4 +147,100 @@ u64`, `cleanings: u64`, `emptied: u64`, `left_publications: u64`, `streams: [u64
 u64`, `building: bool`, `returned: u64`
 
 
-The differential Rust harness has 49 lines, benchmark 32, adapter 0.
+## Joined boundary
+
+The adapter in oracle/adapter/overlay.py substitutes Rust bodies in a
+scratch copy only. Its replacement list is the executable inventory.
+The slot array has 25 u64 words in SwSlot declaration order with each
+nested record flattened. The layout array carries IDs, commit, table
+count, list reference and count, file count, six triples and five words
+per inline file. For a hydrated list the writer also receives the sorted
+overflow numbers. A seven-word result gives the root and anchor indices,
+the optional durable, newest and oldest head indices, the current head
+generation and a valid-slot mask. A 182-word result also contains each
+valid descriptor. Only status zero publishes a selection.
+
+For public native readers and writers, K owns validation, field ordering,
+bounds, checksums and selection. Rust supplies result Vec storage,
+projects the return types, retains observation and handles actual file
+calls. The host supplies CPU feature bits, thread-local storage,
+clock spans and platform-specific instructions. The adapter does not replace
+all store logic. Native read_root uses sw_read_slot with head false
+and head_layout uses sw_read_layout with head true.
+
+Differential Rust harness 2,504 lines, benchmark 32, adapter 1,652 including the overlay script. The Python and JS runners add 272 lines. The row and part test helpers use 305 lines of K.
+
+For the manifest pair K drives slot order, bounded length requests,
+authentication, error precedence, run decoding, selection and encoding.
+Each step takes a completion token and produces a file request or a
+terminal result. A zeroed loan of 64 u64 words holds eight control words
+and two candidates of 28 words each. An interrupted read drops this
+private loan. The file layer performs the requests and exposes the
+selected Rust record. It retains any error text across the ABI.
+
+K owns the first log page, its length and checksum checks, new-log
+write and flush order, tail repair and certification failure policy.
+The ten-word operation loan begins with the five Log fields. Pending
+operation, token, length, extent and aligned end follow. Terminal status
+10 indicates absence or an uncertified open, depending on the operation.
+The frame writer consumes ordered batch entry loans and fills one output
+allocation. The host drops it on failure. K places all continuations and
+excludes their bytes from the running checksum.
+
+The validating reader owns a 43-word cursor, a 28-byte field loan and
+the lifetime of a read window and lazy CRC tables. K sets their sizes,
+carry range, read position and count. The adapter supplies the requested
+storage, moves the indicated window or makes a file call. An entry
+request borrows the next row buffer, which K fills directly. A successful
+finish orders the pending rows once. The K row owner sets buffer capacities, orders edits and publishes
+the handle directory. On failure the
+adapter releases all unpublished rows, fields, tables and window bytes.
+
+## Row storage
+
+The K row owner chooses buffer capacities, assigns handles and tracks
+put bytes, edit count and the key-length histogram. A handle occupies
+four u32 words. Gathered handles carry two more words for the prefix.
+The directory has one pair per 256-handle leaf. Only the occupied
+prefix of each leaf is visible to an iterator. The adapter lends the
+key bytes of a requested handle, grows a buffer on demand, swaps
+merge loans on request and presents the resulting slices with Rust
+lifetimes. K selects the split point, merge winner and next cursor
+position. An already sorted stream needs no merge scratch. A rejected
+replay drops its private generation, including superseded values.
+
+The adapter includes Rust test-only allocation defects to reproduce
+the pinned workload. Its regular data storage consists of Vec loans,
+the work-counter cells and copies of cursor fields. No shared pointer
+crosses the ABI. A caller must return each loan to the same operation.
+
+## Native part jobs
+
+A plan's fixed-size state and four words per input capture its cursor
+between calls. K asks for key pairs, family numbers or a lone part's
+metadata. It only requests permission to keep deletes when the part
+is unfixed and would otherwise move. Contiguous ranges per input
+produce the result in newest-first order. The host retains the key
+loans, fixed-address list and policy callback across suspension.
+
+Each cut keeps the open and held units, ordered source ranges, counts,
+the gap cursor per older run and kept families in growable loans.
+K picks a same-family neighbor, delays a decision that needs more
+input and computes the split on the sum of the original charges.
+It releases sources after delivery to the Rust output queue. Suspend
+transfers the state without persisting any K slice. The last key,
+reconstructed source variants and the pending output queue are Rust
+storage. The native page table is a separate provider.
+
+K lays out table pages in a borrowed 4,096-byte buffer, packs complete
+entries to a balanced target, reports when the caller must flush,
+zeroes stale bytes and seals the result. The ten header words hold
+level, count, seven sums and the cursor. A decoded 15-word entry
+holds two key ranges, file, offset, checksum, seven sums and named
+files. Counts and lengths are checked before publication. Caller
+storage for decoded keys, child references and traversal paths stays
+in Rust. K chooses probes and inclusive or exclusive positions given
+the bound mode. Rust requests the pages, walks and rewrites the tree.
+The broad header and reserved-count suites also pass their original
+inputs through the group A codecs and group C recovery decisions.
+Their directory and store operations still involve Rust.

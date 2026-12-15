@@ -1,0 +1,45 @@
+next<=limit	next<limit
+a.tag<b.tag	a.tag>b.tag
+ended and (landed or n==0)	ended and landed
+nd=repeats-1	nd=repeats
+state.touched+=1	state.touched+=2
+count>=maximum	count>maximum
+pages)<<1	pages)<<0
+if reset: return 0	if reset: return 2
+if reason.len==0:	if reason.len!=0:
+&CD_INF)==CD_INF	&CD_INF)!=CD_INF
+return tag==6 or tag==8	return tag==8
+n>>1)|(n&1)	n>>2)|(n&1)
+>=28.0	>28.0
+return cd_eq(a: source, b: b"exactPage")	return cd_eq(a: source, b: b"exactMissing")
+if prior.join<next.join	if prior.join>next.join
+(rows[p]&63)!=32	(rows[p]&63)!=33
+z-a)>CD_KEPT_VALIDATOR_BYTES	z-a)>=CD_KEPT_VALIDATOR_BYTES
+b"no-store"	b"no-storex"
+count: u32=11	count: u32=10
+n>s.len-p: return CD_NONE	n>=s.len-p: return CD_NONE
+result.depth<=CD_TYPE_DEPTH	result.depth<CD_TYPE_DEPTH
+if cd_duplicate(s:	if not cd_duplicate(s:
+row.timestamp=now	row.timestamp=nominal
+best.tag==0 or a<b	best.tag==0 and a<b
+period)<=0.0	period)<0.0
+item.status=2	item.status=3
+item.flags=item.flags|24	item.flags=item.flags|8
+(diff&16)!=0	(diff&8)!=0
+if format.len==0:	if format.len!=0:
+b"embeddedSeq"	b"embeddedSeqX"
+if linked: bits=1	if not linked: bits=1
+if not cd_conforms(s:	if cd_conforms(s:
+0.0-cd_unsigned(as_u64(place))	0.0+cd_unsigned(as_u64(place))
+derive: true, index:, rows:	derive: true, index: index+1, rows:
+keys[at]=value	keys[at]=old
+if previous!=0 and i+1<prefix.len	if previous==0 and i+1<prefix.len
+waiting>=64	waiting>64
+as_u64(staged)>=64	as_u64(staged)>64
+if action==3: return 2	if action==3: return 1
+row.occupied and row.key==key	row.occupied and row.key!=key
+if count>4: count=4	if count>1: count=1
+if not changed: return false	if not changed: return true
+if selectors[p+1]!=0:	if selectors[p+1]==0:
+if bytes.len==mark: return false	if bytes.len==mark: return true
+if cd_name_order(names:, a: row.name, b: name)<0:	if cd_name_order(names:, a: row.name, b: name)>0:

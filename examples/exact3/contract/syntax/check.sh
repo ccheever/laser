@@ -1,41 +1,50 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$LANE_ROOT/lane-env.sh"
-export TMPDIR="$LANE_ROOT/scratch"
-src="$LANE_ROOT/laser/examples/exact3/contract/syntax"
-here=$(mktemp -d "$TMPDIR/syntax.XXXXXXXX")
+src=$(cd "$(dirname "$BASH_SOURCE")" && pwd)
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
+export CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd)
+export LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd)
+export TMPDIR="$CARGO_TARGET_DIR/contract-syntax"
+mkdir -p "$TMPDIR"
+here=$(mktemp -d "$TMPDIR/run.XXXXXXXX")
 echo "$here"
-cd "$LANE_ROOT/rust"
-cargo build --offline --locked --release -p contract-syntax
 cd "$here"
-source "$src/oracle/compile.sh"
+if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
+    cp "$KPORT/compiler-pin" compiler-pin
+    cp "$KPORT/exact3-pin" exact3-pin
+else
+    printf '%s\n' "${K_PIN:?set K_PIN to the compiler commit}" > compiler-pin
+    printf '%s\n' "${EXACT3_PIN:?set EXACT3_PIN to the reference commit}" > exact3-pin
+fi
+cp "$src/coverage.csv" .
+python3 "$src/oracle/join.py" "$here"
+"$LASER" verify joined.lsrk --lean --target=native64 > joined.verify.log || { tail -30 joined.verify.log; exit 1; }
+grep "LEAN " joined.verify.log
+"$LASER" build joined.lsrk --release --lean --target=native64 --emit-abi "$here/all_abi" --static-lib "$here/libjoined.a" > joined.native.log
+"$LASER" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lex > joined.wasm.log
+if [[ ${1:-} == build ]]; then exit 0; fi
+: "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
 if [[ $# == 0 ]]; then
-    python3 "$src/oracle/harvest.py" setup
-    export CS_CAPTURE="$here/harvest.bin"
-    (cd work && cargo test --offline --locked -p contract-syntax) > harvest.log 2>&1 || { tail -60 harvest.log; exit 1; }
-    python3 "$src/oracle/harvest.py" collect | tee harvest.txt
-    compile_driver vectors
-    ./vectors | tee vectors.txt
+    failed=0
+    while read -r group; do
+        if [[ $group == lex ]]; then continue; fi
+        if [[ ! -f $src/$group/check.sh ]]; then
+            echo "Missing $group/check.sh" >&2
+            failed=1
+            continue
+        fi
+        echo "Checking $group"
+        set +e
+        (set -e; cd "$src/$group"; source ./check.sh) </dev/null > "$here/$group.log" 2>&1
+        status=$?
+        set -e
+        if [[ $status != 0 ]]; then
+            tail -30 "$here/$group.log" | cut -c1-300
+            failed=1
+        fi
+    done < "$here/groups.txt"
+    if [[ $failed != 0 ]]; then exit 1; fi
 fi
-cat "$src"/vendor/base/{text,number}.lsrk "$src"/shared.lsrk "$src"/lex/{grammar_table,text,lib,lex_raw,literals,rows,cook,lexer,queries}.lsrk | expand -i -t 2 > syntax.lsrk
-export K_ABI="$here/abi"
-link_driver() {
-    compile_driver "$@" -L "$here" -l static=syntax
-}
-"$LASER" verify syntax.lsrk --lean --target=native64 > verify.log
-grep "LEAN " verify.log
-"$LASER" build syntax.lsrk --release --lean --target=native64 --emit-abi "$K_ABI" --static-lib "$here/libsyntax.a" > native.log
-if [[ $# == 1 && "$1" == bench ]]; then
-    link_driver bench
-    ./bench
-    link_driver bench --cfg trace
-    ./bench
-    exit 0
-fi
-python3 "$src/oracle/replay.py" | tee pilot.txt
-cat syntax.lsrk "$src/lex/tests.lsrk" "$src/oracle/replay.lsrk" replay_data.lsrk > cases.lsrk
-"$LASER" test cases.lsrk 2>&1 | tee parity.log
-link_driver compare
-./compare | tee compare.log
-"$LASER" build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex | tee wasm.log
-node "$src/oracle/wasm.js" | tee -a wasm.log
+cd "$RUST_TREE"
+source "$src/oracle/lexer.sh"

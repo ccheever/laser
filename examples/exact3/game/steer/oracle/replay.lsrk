@@ -1,0 +1,165 @@
+fn st_case(s,r,h,code,dt: u32) -> bool:
+	let cfg=st_limits(speed: s,rate: r,hz: h,plane: 1,fault: 2)
+	if cfg.code!=code or cfg.plane!=1 or cfg.effective!=0: return false
+	if cfg.hz!=h or cfg.speed!=s or cfg.rate!=r: return false
+	if code!=0: return true
+	return st_limits_dt(h)==dt
+
+fn st_move(op,p: u32,bytes: Slice[u8]) -> bool:
+	return st_roll_case(op:,p:,bytes:,roll: 0xffffffffffffffff)
+
+fn st_roll_case(op,p: u32,bytes: Slice[u8],roll: u64) -> bool:
+	var a: FixedArray[u32,22]=fixed_new()
+	var dst: FixedArray[u32,7]=fixed_new()
+	a[6]=0x3f800000
+	for i in 0..<3: a[7+i]=bytes.read_u32_le(i*4)
+	a[10]=0xbf800000
+	a[11]=0x40000000
+	if op==2 or op==4: a[13]=0x40800000
+	a[14]=0x40800000
+	a[15]=7
+	a[16]=0x40800000
+	a[17]=0x40000000
+	a[18]=10
+	a[19]=p
+	a[21]=op
+	if st_direct(a: a.as_slice(),r0: 0x10462587,r1: roll,edit dst: dst.as_mut_slice())!=0: return false
+	for i in 0..<7:
+		if dst[i]!=bytes.read_u32_le(12+i*4): return false
+	return true
+
+fn st_school_case(bytes: Slice[u8]) -> bool:
+	var q: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4: q[i]=bytes.read_u32_le(12+i*4)
+	var f: FixedArray[u32,3]=fixed_new()
+	if not st_forward(q: q.as_slice(),p: 1,edit dst: f.as_mut_slice()): return false
+	var points: FixedArray[u32,9]=fixed_new()
+	var args: FixedArray[u32,6]=fixed_new()
+	args[0]=0x3f800000
+	for i in 0..<3:
+		args[i+3]=bytes.read_u32_le(28+i*4)
+		points[i+3]=bytes.read_u32_le(i*4)
+		points[i+6]=f[i]
+	var buf: FixedArray[u64,10]=fixed_new()
+	if not st_neighbour(edit buf: buf.as_mut_slice(),a: 0,b: 1,points: points.as_slice(),radius: 0x3fc00000,p: 1): return false
+	if not st_school_direction(buf: buf.as_slice(),args: args.as_slice(),p: 1,narrow: false,edit dst: f.as_mut_slice()): return false
+	var a: FixedArray[u32,22]=fixed_new()
+	var dst: FixedArray[u32,7]=fixed_new()
+	a[6]=0x3f800000
+	for i in 0..<3: a[7+i]=f[i]
+	a[13]=0x40a00000
+	a[16]=0x40a00000
+	a[17]=0x40800000
+	a[18]=60
+	a[19]=1
+	a[21]=5
+	if st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())!=0: return false
+	for i in 0..<7:
+		if dst[i]!=bytes.read_u32_le(40+i*4): return false
+	return true
+
+fn st_blend_case(priority: bool,bytes: Slice[u8]) -> bool:
+	var c: FixedArray[u32,9]=fixed_new()
+	c[3]=0x3f800000
+	c[4]=0x40800000
+	c[5]=0x40000000
+	c[6]=10
+	c[7]=1
+	var buf: FixedArray[u64,16]=fixed_new()
+	for i in 0..<2:
+		var cand: FixedArray[u32,7]=fixed_new()
+		cand[i]=bytes.read_u32_le(i*4)
+		cand[6]=0x3f800000
+		var weight=bytes.read_u32_le(8)
+		if not priority and i!=0: weight=bytes.read_u32_le(12)
+		if st_candidate(c: c.as_slice(),a: cand.as_slice(),weight:,priority:,edit buf: buf.as_mut_slice())!=0: return false
+	var dst: FixedArray[u32,7]=fixed_new()
+	if st_blend(c: c.as_slice(),buf: buf.as_slice(),priority:,edit dst: dst.as_mut_slice())!=0: return false
+	for i in 0..<7:
+		if dst[i]!=bytes.read_u32_le(16+i*4): return false
+	return true
+
+fn st_path_case(r,expected: u32) -> bool:
+	for i in 0..<4:
+		var a: FixedArray[u32,6]=fixed_new()
+		if i==1: a[3]=0x3f800000
+		if i==2: a[4]=0x40000000
+		if i==3: a[5]=0x3f800000
+		if st_follow(points: a.as_slice(),p: 1,r:,last: i==3,stuck: false)==0: return i==expected
+	return false
+
+// Private permutation state, including the debug bypass and a stale generation.
+pub fn test_school_selection() -> bool:
+	for seed in 0..<2:
+		var keys: FixedArray[u64,5]=fixed_new()
+		var order: FixedArray[u32,5]=fixed_new()
+		keys[0]=0x300000002
+		keys[1]=0x900000001
+		keys[2]=0x300000001
+		keys[3]=0x500000000
+		keys[4]=0x100000001
+		if st_selection(me: 0x300000002,limit: 3,keep_order: seed!=0,edit keys: keys.as_mut_slice(),edit order: order.as_mut_slice())!=3: return false
+		if seed==0 and (order[0]!=2 or order[1]!=3 or order[2]!=1): return false
+		if seed!=0 and (order[0]!=1 or order[1]!=2 or order[2]!=3): return false
+	return true
+
+fn st_wire_case(args,wire: Slice[u8],expected: u32) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=st_receipt(args:,edit dst: dst.as_mut_slice())
+	if n==GD_NONE: return false
+	if wire.len==0: return expected==1
+	if wire.len!=n: return expected==2
+	for i in 0..<n:
+		if dst[i]!=wire[i]: return expected==2
+	return expected==0
+
+fn st_coincidence(a,b: u64,p,x,y,z: u32) -> bool:
+	let v=st_coincident(a:,b:,p:)
+	return f32_to_bits(v.x)==x and f32_to_bits(v.y)==y and f32_to_bits(v.z)==z
+
+pub fn test_st_pose_precedence() -> bool:
+	var a: FixedArray[u32,7]=fixed_new()
+	a[1]=0x7fc00000
+	if st_pose(a.as_slice())!=343: return false
+	a[1]=0
+	if st_pose(a.as_slice())!=344: return false
+	a[6]=0x3f800000
+	return st_pose(a.as_slice())==0
+
+pub fn test_st_requests() -> bool:
+	if st_random_request(0)!=0 or st_random_request(1)!=1 or st_random_request(2)!=0xffffffff: return false
+	var a: FixedArray[u32,15]=fixed_new()
+	a[6]=0x3f800000
+	if st_arguments(op: 10,a: a.as_slice(),n: 0,index: 0)!=352: return false
+	a[14]=0xbf800000
+	a[0]=0x7f800000
+	if st_arguments(op: 6,a: a.as_slice(),n: 0,index: 0)!=11: return false
+	if st_arguments(op: 8,a: a.as_slice(),n: 0,index: 0)!=343: return false
+	var pts: FixedArray[u32,6]=fixed_new()
+	let r=st_waypoint(points: pts.as_slice(),p: 0,r: 0,stop: 99,n: 2,cur: 0,stuck: false)
+	if r.code!=1 or r.index!=1: return false
+	let end=st_waypoint(points: pts.as_slice(),p: 0,r: 0,stop: 99,n: 2,cur: r.index,stuck: false)
+	return end.code==0 and end.stop==99
+
+fn st_tick_case(prev: u64,bytes: Slice[u8],want: u64) -> bool:
+	var row: FixedArray[u32,7]=fixed_new()
+	for i in 0..<7: row[i]=bytes.read_u32_le(i*4)
+	let demo=st_demo()
+	return demo.ticks==600 and demo.seed==0x57ee0600 and st_digest_tick(previous: prev,words: row.as_slice())==want
+
+fn st_print_case(value: u64,text: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,19]=fixed_new()
+	if st_print_digest(value:,edit dst: dst.as_mut_slice())!=text.len: return false
+	for i in 0..<19:
+		if dst[i]!=text[i]: return false
+	return true
+
+pub fn test_st_school_plan() -> bool:
+	var args: FixedArray[u32,5]=fixed_new()
+	let full=st_school_plan(movers: 2,results: 2,limit: 7,retained: 9,all: false,fault: 0,values: args.as_slice())
+	if full.code!=0 or full.lists!=9 or full.k!=8 or full.exclude!=0: return false
+	let small=st_school_plan(movers: 2,results: 2,limit: 7,retained: 9,all: true,fault: 22,values: args.as_slice())
+	if small.lists!=2 or small.exclude!=1 or small.k!=7: return false
+	args[2]=0xff800000
+	if st_school_plan(movers: 0,results: 0,limit: 1,retained: 0,all: false,fault: 0,values: args.as_slice()).code!=3: return false
+	return st_slot(present: true,stored: 3,required: 3) and not st_slot(present: true,stored: 4,required: 3)

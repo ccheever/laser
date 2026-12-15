@@ -2,13 +2,12 @@
 
 #[allow(unused_imports, dead_code)]
 mod k {
-    #[link(name = "projection", kind = "static")]
+    #[link(name = "tables", kind = "static")]
     unsafe extern "C" {}
-    include!(concat!(env!("TMPDIR"), "/projection/projection.rs"));
+    include!(concat!(env!("TMPDIR"), "/native/tables.rs"));
 }
 
 include!("types.rs");
-include!("static.rs");
 
 pub fn line_break_class(ch: char) -> LineBreakClass {
     LINE_BREAK_VALUES[k::tt_line_break_class(ch as u32).unwrap() as usize]
@@ -57,7 +56,14 @@ pub fn script(ch: char) -> Script {
     SCRIPT_VALUES[k::tt_script(ch as u32).unwrap() as usize]
 }
 pub fn script_extensions(ch: char) -> &'static [Script] {
-    EXTENSIONS[k::tt_static_key(ch as u32).unwrap() as usize]
+    let cp = ch as u32;
+    let start = k::tt_script_extensions_start(cp).unwrap() as usize;
+    let count = k::tt_script_extensions_len(cp).unwrap() as usize;
+    let values = &SCRIPT_ROM[start..start + count];
+    for (i, value) in values.iter().enumerate() {
+        assert_eq!(*value as u32, k::tt_script_extension(cp, i as u32).unwrap());
+    }
+    values
 }
 pub fn total_table_bytes() -> usize {
     usize::try_from(k::tt_total_table_bytes().unwrap()).unwrap()

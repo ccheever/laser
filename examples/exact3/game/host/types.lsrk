@@ -74,3 +74,7 @@ record GhMessage:
 	event: u64
 	start: u32
 	length: u32
+
+record GhCounts:
+	admitted: u32
+	clamped: u32

@@ -10,3 +10,29 @@ encoding	v: parent,n: 2	v: 0,n: 2
 sweep	digit==4 and seed==0	digit==3 and seed==0
 relative	seed==1 and lower!=122	seed==0 and lower!=122
 close	seed!=2 or lower!=122	seed!=1 or lower!=122
+ellipse	0.5522848	0.552
+length	let two: f32=2.0	let two: f32=3.0
+alias	shared=true	shared=false
+refusal	dst[pos]=59	dst[pos]=58
+diagnostic	 nodes (limit 65535)	 nodes (limit 65534)
+align-axis	code=1+x+3*y	code=1+y+3*x
+px	if end-at>=2 and s.eq_at(end-2,b"px"): end-=2	if end-at>=2 and s.eq_at(end-2,b"px"): end-=1
+box	n>=2 and f32_from_bits	n>=1 and f32_from_bits
+repeat	n%2==0: return n	n%2==1: return n
+numeric	let value=f64_to_f32(v)	let value=f64_to_f32(-v)
+normal-reach	if root==count and (flags[id]&1)!=0: return false	if root==count and (flags[id]&1)!=0: return true
+retired	if s[at+4]!=0 and (flags[s.read_u32_le(at)]&2)!=0: return false	if s[at+4]!=0 and (flags[s.read_u32_le(at)]&2)!=0: return true
+isolation	b"wgpu"	b"wgpx"
+kernel	if vector_forbidden(name): return want[0]==0	if vector_forbidden(name): return want[0]==1
+presence	b"game/native-ui"	b"game/-native-ui"
+swift	needle: word,start: 0)>=0	needle: word,start: 0)>= -1
+template	dest[pos+15]=0x40800000	dest[pos+15]=0x40000000
+template-error	invalid template path	bad template path
+shape-radius	if x>w/two: x=w/two	if x>w/two: x=w
+circle	rx=a[2]	rx=a[1]
+line	dest[6]=vector_coordinate(a[2])	dest[6]=vector_coordinate(a[1])
+points	close: kind==6	close: kind==5
+transform	m.f==0.0: return 1	m.f==1.0: return 1
+matrix	dest[4]=f32_to_bits(m.e)	dest[4]=f32_to_bits(m.f)
+short-points	if n==SVG_FULL or n==SVG_BAD: return n	if n==SVG_FULL or n==SVG_BAD: return 0
+short-transform	if n==SVG_FULL or dest.len<6: return SVG_FULL	if n==SVG_FULL or dest.len<6: return 0

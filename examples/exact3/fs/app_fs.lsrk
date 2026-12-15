@@ -36,3 +36,36 @@ pub fn efs_extend(leaf,suffix: Slice[u8],edit dst: Slice[u8]) -> u32:
 	if n>=dst.len: return gr_NONE
 	dst[n]=46
 	return gr_put(edit dst:,p: n+1,s: suffix)
+
+pub fn efs_single(s: Slice[u8],rights,need: u32) -> u32:
+	facets no_gc, fuel
+	if need==4 and (rights&4)==0: return 11
+	if efs_app_root(s:,win: false)==0: return 6
+	if need==1 and (rights&1)==0: return 1
+	if need==2 and (rights&2)==0: return 10
+	return 0
+
+// The cfg fallback has a single error for the public entry points,
+// even for a missing grant, and a distinct Unsupported I/O detail for
+// the two internal document requests. Extension is an identity there.
+pub fn efs_platform(unix,windows,document: bool,edit detail: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if unix: return 1
+	if windows: return 2
+	var n: u32=0
+	if document:
+		n=gr_put(edit dst: detail,p: 0,s: b"document filesystem unsupported")
+	else:
+		n=gr_put(edit dst: detail,p: 0,s: b"app filesystem requires native directory capabilities")
+	if n==gr_NONE: return 12
+	if document: return 5
+	return 7
+
+// Inactive platform interface. Slots 0..15 are the app entry points
+// listed in oracle/private.rs, 16 and 17 the document open requests.
+// AtomicTarget::extended is an identity on the zero-sized target.
+pub fn efs_fallback(item: u32,edit detail: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if item==18: return 0
+	if item>18: return 8
+	return efs_platform(unix: false,windows: false,document: item>=16,edit detail:)

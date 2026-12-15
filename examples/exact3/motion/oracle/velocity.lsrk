@@ -1,0 +1,27 @@
+@export_abi
+pub fn test_motion_velocity() -> bool:
+	facets no_gc, fuel
+	let data=MOTION_VELOCITY_VECTORS
+	if data.len<72 or data.len%72!=0: return false
+	var r=motion_velocity_tracker_new()
+	let count=data.len/72
+	for i in 0..<count:
+		let p=i*72
+		let op=data.read_u64_le(p)
+		let t=f64_from_bits(data.read_u64_le(p+8))
+		let x=f64_from_bits(data.read_u64_le(p+16))
+		let y=f64_from_bits(data.read_u64_le(p+24))
+		let z=f64_from_bits(data.read_u64_le(p+32))
+		let w=f64_from_bits(data.read_u64_le(p+40))
+		let now=f64_from_bits(data.read_u64_le(p+48))
+		if op==0: r=motion_velocity_tracker_new()
+		else if op==1: r=motion_velocity_tracker_reset(r:)
+		else if op==2:
+			let value=MotionValue(x:, y:, z:, w:, oklab: false)
+			r=motion_velocity_tracker_push(r:, time: t, value:)
+		else if op!=3: return false
+		let got=motion_velocity_tracker_estimate(r:, now:)
+		if f64_to_bits(got.x)!=data.read_u64_le(p+56): return false
+		if f64_to_bits(got.y)!=data.read_u64_le(p+64): return false
+		if f64_to_bits(got.z)!=0 or f64_to_bits(got.w)!=0 or got.oklab: return false
+	return true
