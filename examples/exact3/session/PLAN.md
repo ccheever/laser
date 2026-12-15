@@ -11,8 +11,12 @@ state_tests as Rust tests even where the inventory labels them src.
 
 ## Frozen calls
 
-Use [types.lsrk](types.lsrk) unchanged. It alone declares shared records
-and tagged alternatives. Private state and checked constructors stay
+Use [types.lsrk](types.lsrk) unchanged for the original 49 descriptors.
+The lead publishes additional storage and operations in [shared](shared).
+See [the stable interface](EXPORTS.md) for each defining file.
+Keep one copy of each required module next to types.lsrk in scratch.
+A new layout needs a new name. The lead tracks the dependency and
+waiting paths in [SEAMS.tsv](SEAMS.tsv) and [NEEDS.md](NEEDS.md). Private state and checked constructors stay
 with their writer. Names begin Ses, ses_, SES_ and test_ses_. Include a
 group prefix on private helpers. For native and wasm32 put one identical
 copy of types.lsrk beside the consumers in scratch and use e.g.

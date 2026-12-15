@@ -199,7 +199,27 @@ def validated_suite(build,suite):
             or sum(suite["cases"].values())!=suite["passed"] or suite["wasm"]!=suite["passed"]
             or set(suite["arms"])!={"native-o3","native-asan-ubsan","pilot"}):
         raise ValueError("incomplete joined replay")
-    return {k:suite[k] for k in ("cases","passed","arms","wasm")}
+    if any(suite[k]!=suite["passed"]-suite["cases"]["shared"] for k in ("group_wasm","group_passed")):
+        raise ValueError("the group and shared counts disagree")
+    return {k:suite[k] for k in ("cases","passed","arms","wasm","group_wasm","group_passed","shared","replay_sha256")}
+
+
+def validated_shared(suite):
+    record=Path("shared/evidence.json")
+    if hashlib.sha256(record.read_bytes()).hexdigest()!=suite["shared"]:
+        raise ValueError("shared replay evidence changed")
+    result=json.loads(record.read_text())
+    root=record.parent
+    api=runpy.run_path(str(root/"check.py"))
+    tests=api["tests"](root)
+    consumer=api["imports"](root,tests)+tests
+    inputs={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in [Path("types.lsrk"),*root.glob("*.lsrk")]}
+    if (result["compiler_pin"]!=suite["compiler_pin"] or result["inputs"]!=inputs
+        or result["consumer"]!=hashlib.sha256(consumer.encode()).hexdigest()
+        or result["passed"]!=suite["cases"]["shared"] or result["wasm"]!=result["passed"]
+        or set(result["arms"])!=set(suite["arms"])):
+        raise ValueError("shared consumer or provider mismatch")
 
 
 def check(rows,mode,library):
@@ -237,6 +257,7 @@ def check(rows,mode,library):
         from suite import replay
         try:
             suite=replay(implementations,True) if mode=="all" else json.loads(Path("suite.json").read_text())
+            validated_shared(suite)
             summary["joined_suite"]=validated_suite(build,suite)
         except (OSError,ValueError,AssertionError,KeyError,RuntimeError,subprocess.CalledProcessError) as error:
             summary["joined_suite"]={"error":str(error) or "joined replay failed"}

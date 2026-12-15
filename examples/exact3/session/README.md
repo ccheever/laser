@@ -101,6 +101,13 @@ default command after any implementation or test change.
 * `./check.sh k-only` also builds that suite with Lean and runs wasm32
   under Node. [The suite report](suite.json) lists the group counts.
   Neither replay option needs Rust sources.
+* `./check.sh shared` tests the [published records and functions](EXPORTS.md)
+  from a separate K consumer, including invalid calls and native and
+  wasm32 row probes. Its default stack accommodates borrowed arenas.
+* `./check.sh seam` reruns that consumer and checks whether the existing
+  joined group report still applies. It rejects changes to the compiler,
+  group source, dependencies or generated replay text. Rerun
+  `./check.sh joined` and `./check.sh k-only` when a group adopts an import.
 * `./check.sh bench` prints raw paired samples and records peak RSS
   and timings in [checks/bench.json](checks/bench.json),
   [sources/bench.json](sources/bench.json), [jobs/bench.json](jobs/bench.json)
