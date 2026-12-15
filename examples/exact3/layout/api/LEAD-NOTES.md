@@ -190,3 +190,65 @@ refusal trial, and remove the obsolete capacity argument. Pass links
 after pool in la_simple_tree_measured_leaf too. See leaf/table.lsrk
 and leaf/oracle/private.lsrk. Keep the full save, retry, removal,
 restoration and retirement assertions.
+
+## Merge at d45a2a5d3
+
+All 12 assignments have landed. No change to shared records or sums.
+Keep the seven-word length rows, arena identities and separate loans.
+
+### scene, text and tree
+
+The current text/SOURCES provides the one base validator. tree/SOURCES
+omits the duplicate. The root scan found one base_compare among 2,231
+symbols. Keep the current manifests. Text now includes lists in the graph
+check. Tree still has the obsolete leaf table calls in the rollback test.
+The change under “tree” above is still needed.
+
+### observe, jobs and txn
+
+Accepted. The full join uses observe, then jobs, then txn, exactly once
+each. No ABI probes enter the production manifest. Jobs should retain a
+validated fragment before accepting a box answer. Release the unequal
+answer first, then the accepted prefix in original insertion order.
+HeldAnswers::drop in incremental/revalidate.rs calls drain(..), so
+reversing the whole prefix would be wrong. Acknowledge only successful
+releases. The txn counter can decrement independently of the cursor. Observe supplies the
+parent-visible summary comparison. Keep the memo and journal transfer
+rules described in jobs/NOTES.md. Core will test the joined answer and
+release path. The complete session and all frame providers remain open.
+
+### graph, leaf, lengths, lists and views
+
+Keep current interfaces. Core's host adapter now uses the K lengths
+service. Forwarding and views agree on the padding-edge inset. No group
+must change its line-count convention for the combined gate. The root
+checks paths and file kinds, validates both standard line-count forms
+and reports the brief's counts from the independent inventory.
+
+
+### jobs and standalone Wasm
+
+The full Wasm link with Clang 18.1.3 reported an undefined memmove.
+The trigger is the repeated large record in la_job_leaf_begin. Keep
+the existing K. The root sets LASER_WASM_CC to oracle/wasm-cc.sh to
+enable Wasm bulk memory. If your standalone link fails with this error,
+use the same wrapper in your group check. A joined module built with
+the option has no imports.
+
+## leaf
+
+At d45a2a5d3 the combined check failed in leaf/oracle/check.py:150
+during the first native64 verification. Running the retained joined file
+with `laser verify leaf.lsrk --target=native64 --lean --json` reports
+
+```
+[LSR0102] line 7566:2 unknown K function `base_validate`
+```
+
+The call is tree/fields.lsrk:46 in la_simple_tree_set_text. Tree supplies
+its vendor separately from tree/SOURCES. In leaf/oracle/fault.py:join
+include tree/vendor/base/002/text.lsrk once before tree/SOURCES, for
+both full and compact builds. Keep leaf/SOURCES unchanged. The root
+already takes the identical provider from text, once. The leaf runner
+writes evidence to the target directory. Please also publish a fresh
+copy in the group working directory so the joined runner can collect it.

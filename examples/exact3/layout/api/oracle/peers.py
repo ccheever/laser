@@ -27,8 +27,10 @@ def check(wire, combined):
         words=row[:inputs]+row[65:65+outputs]
         cases[inputs,outputs].append(struct.pack(f"<{len(words)}I",*words))
     assert all(counts.values())
-    files=[OUT/"combined.lsrk",Path("oracle/probe.lsrk"),Path("oracle/adapter/root.lsrk"),Path("oracle/peers.lsrk")]
+    files=[OUT/"combined.lsrk",Path("oracle/probe.lsrk"),Path("oracle/adapter/root.lsrk"),Path("oracle/peers.lsrk"),Path("oracle/boundary.lsrk")]
     source=[p.read_text() for p in files]
+    private=source[-1].count("fn test_la_session_")
+    assert private>=5
     batches=0
     for (inputs,outputs),rows in cases.items():
         for start in range(0,len(rows),64):
@@ -40,9 +42,9 @@ def check(wire, combined):
     path=OUT/"peers.lsrk"
     path.write_text("\n".join(source))
     result=json.loads(run(LASER,"test",path,"--target=native64","--json",capture=True))
-    assert result["ok"] and result["passed"]==batches and result["failed"]==0,result
+    assert result["ok"] and result["passed"]==batches+private and result["failed"]==0,result
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
-    combined["calls"]={**counts,"batches":batches,"arms":result["arms"]}
+    combined["calls"]={**counts,"batches":batches,"private_session_tests":private,"arms":result["arms"]}
     combined["commands"].append("laser test peers.lsrk --target=native64 --json")
     print("joined replay",combined["calls"],flush=True)
 

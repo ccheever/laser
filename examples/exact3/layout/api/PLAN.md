@@ -59,7 +59,10 @@ implement K logic. Product tests and cross-group cases run once their services j
 ## Shared contract
 
 Join `shared.lsrk` first, then the production files in group order, then the requested
-tests. Use one translation unit until record imports preserve identity. Prefix types
+tests. Append the lead's boundary.lsrk after txn and before the tests
+in the full production join. It uses the completed service manifests
+without any adapter source. Use one translation unit until record imports
+preserve identity. Prefix types
 with La, functions with la_, constants with LA_ and discoverable tests with test_la_.
 Use snake case receiver then method, e.g. la_node_key_owner. See README for the full
 name index. Keep helper names group-specific. Private storage records, cursor internals

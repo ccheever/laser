@@ -510,3 +510,73 @@ The relinked scratch adapter reproduced the new root records, all
 388,398 public vectors and the 44,314 map operations byte for byte.
 The public corpus still uses recorded tree queries. The independent
 all-group check passed 24 batches, including 480 forwarding cases.
+
+On 378c10b8 the first three kmutate runs found every injected change
+to core/budget.lsrk (13) and core/pages.lsrk (6). In core/lib.lsrk ten
+of 14 faults failed the check. The other four select between equivalent
+seed constructors. See mutation-survivors.tsv. All three unchanged
+controls passed and none of these 33 mutants timed out.
+
+The host audit rejected 39 of 40 seeds. Removing the entire guard in
+la_host_padding survived because every absent reply in the public vectors
+was zero-filled. The new private case puts 19 raw units in a skipped Auto
+slot and in an absent intrinsic reply. Both must contribute zero. The case
+also exercises an actual 19-unit answer. A focused run passed 19/19 private
+checks across all three arms. The original seed and both single-clause
+deletions now fail one test each with 18 passing controls.
+
+The ratio audit rejected 35 of 40 seeds. The five surviving changes
+preserve the signed, clamped quotient for every admitted input. At the
+smallest normal binary32 number both significand formulas give 2^23
+and both powers give −149. Extending the loop through power zero adds
+an exact doubling followed by a right shift after division. That cannot
+affect truncation because the numerator is nonnegative and the doubling
+fits in 56 bits. The remaining cases are detailed in the survivor ledger.
+
+Types rejected 37 of 40 seeds. All three surviving changes differ only
+at zero, where the operation on the alternate branch is an identity.
+No timeouts. The survivor ledger gives each comparison and its effect.
+
+## Full join and Wasm bulk memory
+
+All eleven other manifests joined at d45a2a5d3. The first run stopped
+on an assertion about calculation.rs length. The authors used both wc -l
+and the brief's newline split. The runner now checks either convention
+and sums the brief's inventory. Both targets approved 6,099 of 10,739
+sites for 2,231 symbols. Native linked. Wasm failed with an undefined
+memmove in wasm-ld-18. LLVM lowered the copy of the two identical reads
+in la_job_leaf_begin to an overlapping block move. A 72-byte row plus a
+boolean between the repeated fields suffices to reproduce the failure
+on Clang 18.1.3. See the lead blocker report for the reduced example.
+Using -mbulk-memory through LASER_WASM_CC leaves the K and compiler
+unchanged. A direct Lean release build then produced a 677,612-byte
+module with 1,467 exports and no imports. This requires a runtime that
+implements the Wasm bulk memory extension.
+
+## Isolated answer ownership
+
+The twelve-group join now includes a lead session handoff after txn.
+A caller lends its live fragment, validated key and comparison data.
+la_session_box keeps the provider's reference distinct from the reference
+acquired by jobs. It retains the observed space and both optional edges
+only for a parent-equal summary. The rollback of an incomplete retain
+can release the new fragment reference immediately because the provider
+still holds it. Pending cancellation and installation have disjoint paths.
+
+The first reading of the txn decrement suggested a stack. In the pinned
+Rust, incremental/revalidate.rs explicitly releases the unequal answer
+and later drops the earlier answers via drain(..). To match that order
+the handoff reverses only the accepted prefix when entering release.
+It first checks queue room for both space edges and the last-reference
+fragment. A refusal must leave all of them live. The new cases include
+ID zero, a missing break-token loan, a short destination, cancellation
+before and after a completed set, and exact queue capacity.
+
+Five tests passed in all three arms and as direct Wasm calls. The
+joined replay also passed all 24 host and forwarding batches with the
+five private tests in the same file. Eight named faults failed tests
+with at least one passing control. The first Wasm build of the focused
+fixture failed the Lean cutpoint check in la_session_order and the
+long setup loop. Bind the quotient before the loop and split out one
+submission. The state machine exercises K services directly. This is
+private evidence, without credit for a Rust file or a whole session.
