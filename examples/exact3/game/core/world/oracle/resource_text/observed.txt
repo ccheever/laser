@@ -1,3 +1,8 @@
+5 0 bypass::resource_text::absent::Unlisted `bypass::resource_text::absent::Unlisted` belongs to a list this game does not register; add its crate's `list()` to the game's registration
+5 0 bypass::resource_text::absent::Unlisted `bypass::resource_text::absent::Unlisted` belongs to a list this game does not register; add its crate's `list()` to the game's registration
+5 1 bypass::resource_text::absent::Unlisted `bypass::resource_text::absent::Unlisted` belongs to a list this game does not register; add its crate's `list()` to the game's registration
+5 1 bypass::resource_text::absent::Unlisted `bypass::resource_text::absent::Unlisted` belongs to a list this game does not register; add its crate's `list()` to the game's registration
+6 0 bypass::resource_text::absent::Unlisted `` belongs to a list this game does not register; add its crate's `list()` to the game's registration
 1 0 bypass::resource_text::Counter the resource `bypass::resource_text::Counter` is not set; `insert_resource` it in `setup`
 1 1 bypass::resource_text::Counter the resource `bypass::resource_text::Counter` is not set; `insert_resource` it in `setup`
 2 1 bypass::resource_text::Counter the resource `bypass::resource_text::Counter` is borrowed, so it cannot be written

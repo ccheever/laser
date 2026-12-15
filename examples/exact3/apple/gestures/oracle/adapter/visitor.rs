@@ -36,7 +36,7 @@ impl Loan<'_> {
 #[derive(Default)]
 struct Visit {
     raw: Vec<u32>,
-    loans: Vec<(crate::ExactReorderRow, String, usize)>,
+    loans: Vec<(crate::ExactReorderRow, Vec<u8>, u64)>,
 }
 unsafe extern "C" fn collect(
     ctx: *mut c_void,
@@ -48,9 +48,11 @@ unsafe extern "C" fn collect(
         return;
     };
     let bytes = loan(s, n).unwrap_or_default();
-    let Ok(split) = usize::try_from(apple_gesture_split(bytes, r.id_len).unwrap()) else {
+    let mut storage = vec![0; bytes.len()];
+    let range = apple_gesture_stage_text(bytes, r.id_len, &mut storage).unwrap();
+    if range == u64::MAX {
         return;
-    };
+    }
     v.raw.extend_from_slice(&[
         r.node,
         r.role,
@@ -62,8 +64,7 @@ unsafe extern "C" fn collect(
         r.row_y.to_bits(),
         r.row_height.to_bits(),
     ]);
-    v.loans
-        .push((*r, std::str::from_utf8(bytes).unwrap().to_owned(), split));
+    v.loans.push((*r, storage, range));
 }
 
 #[no_mangle]
@@ -97,15 +98,16 @@ pub unsafe extern "C" fn exact_gesture_reorder_sync_snapshot(
     let mut lists: Vec<ReorderListDesc> = vec![];
     let mut handles = vec![];
     for op in order.chunks_exact(2).take(n) {
-        let (r, text, split) = &v.loans[op[0] as usize];
+        let (r, bytes, range) = &v.loans[op[0] as usize];
+        let text = std::str::from_utf8(bytes).unwrap();
         match r.role {
             0 => {
                 let port = host.port(query, ctx, r.node.into()).unwrap_or_default();
-                let (id, group) = text.split_at(*split);
+                let (id, group) = text.split_at(*range as u32 as usize);
                 lists.push(ReorderListDesc {
                     list_node: r.node.into(),
                     list_id: id.into(),
-                    group: (!group.is_empty()).then(|| group.into()),
+                    group: (range >> 32 != 0).then(|| group.into()),
                     document_x: port.document_x,
                     top_clip: port.top_clip,
                     first_y: r.row_y.into(),
@@ -121,7 +123,7 @@ pub unsafe extern "C" fn exact_gesture_reorder_sync_snapshot(
             1 => lists[op[1] as usize].slots.push(ReorderSlot {
                 row_node: r.row_node.into(),
                 logical_index: r.index as usize,
-                key: text.clone(),
+                key: text.into(),
                 y: r.row_y.into(),
                 height: r.row_height.into(),
             }),

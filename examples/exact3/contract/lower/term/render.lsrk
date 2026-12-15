@@ -55,7 +55,7 @@ fn cl_term_expressions(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code:
   for i in 0..<n:
     if m[21]!=0: break
     let id=p[range]+i
-    let _=cl_term_visit(edit m:, kind:, id: as_u64(id))
+    cl_term_visit(edit m:, kind:, id: as_u64(id))
     if kind!=9: m[22]+=1
     let at=cl_term_row(p:, table:, i: id)
     let r=cl_term_evaluate(edit m:, p:, text:, code:, at:, scope:)
@@ -77,7 +77,7 @@ fn cl_term_node(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slice[
   let n=p[row+5]
   for j in 0..<n:
     let handler=p[row+4]+j
-    let _=cl_term_visit(edit m:, kind: 5, id: as_u64(handler))
+    cl_term_visit(edit m:, kind: 5, id: as_u64(handler))
     let at=cl_term_row(p:, table: 4, i: handler)
     let q=cl_term_expressions(edit m:, p:, text:, code:, range: at, kind: 6, scope:, initial: 0)
     if not cl_term_site(edit m:, tag: 3, id:, handler:, steps: q, instances:): return false
@@ -85,7 +85,7 @@ fn cl_term_node(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slice[
 
 fn cl_term_loop(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slice[u8], id: u32, row: u32, dst: u32) -> bool:
   facets fuel
-  let _=cl_term_visit(edit m:, kind: 3, id: as_u64(id))
+  cl_term_visit(edit m:, kind: 3, id: as_u64(id))
   let outer=as_u32(m[dst])
   let r=cl_term_evaluate(edit m:, p:, text:, code:, at: row+3, scope: cl_term_scope(outer))
   if m[21]!=0: return false
@@ -136,7 +136,7 @@ fn cl_term_loop(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slice[
     m[s]=as_u64(v)
     cursor=as_u32(m[s+4])
   if p[row+2]==2:
-    let _=cl_term_visit(edit m:, kind: 4, id: as_u64(id))
+    cl_term_visit(edit m:, kind: 4, id: as_u64(id))
     let key=cl_term_evaluate(edit m:, p:, text:, code:, at: row+5, scope:)
     steps=cl_term_pair(edit m:, op: 4, a: steps, b: key.steps)
   return cl_term_site(edit m:, tag: 7, id:, handler: 0, steps:, instances: as_u32(m[dst+1]))

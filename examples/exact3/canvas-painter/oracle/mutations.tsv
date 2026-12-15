@@ -30,3 +30,10 @@ utf8_length	image_lengths	else if c<2048: bytes+=2	else if c<2047: bytes+=2
 exact_tap	exact_tap	if v>=size: return n-1	if v>size: return n-1
 root_total	radial_sign	let later=u>t or (u==t and f64_to_bits(u)<f64_to_bits(t))	let later=u>t
 root_tie	radial_sign	let later=u>t or	let later=u>=t or
+empty_color	extra50	dst[i]=0  // transparent black	dst[i]=as_u32(q[13])
+no_parameter	extra51	if not param.ok or n==0:	if n==0:
+huge_translation	extra54	tx=(sin*b+(1.0-cos)*a-a)*inv	tx=(sin*b-cos*a)*inv
+clear_height	extra55	not gp_finite(y+height): return 34	not gp_finite(y+w): return 34
+strict_crop	extra56	p.x>cp_d(h: q,i: 11)	p.x>=cp_d(h: q,i: 11)
+solid_sign	extra57	cp_round_unit(alpha)	cp_unit(byte)
+layer_sign	extra58	c=cp_round_unit(c)	c=cp_unit(cp_byte(c))

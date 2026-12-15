@@ -4,8 +4,8 @@ const tests = Object.keys(w).filter(name => name.startsWith("laser_test_"))
 if (!tests.length) throw Error("missing Wasm tests")
 const p = w.memory.grow(1) * 65536
 for (const name of tests) {
-  const result = new Uint8Array(w.memory.buffer)
-  result[p] = 0
-  if (w[name](p) || result[p] !== 1) throw Error(name)
+  new Uint8Array(w.memory.buffer)[p] = 0
+  // A K arena may grow memory during the call, detaching earlier views.
+  if (w[name](p) || new Uint8Array(w.memory.buffer)[p] !== 1) throw Error(name)
 }
 console.log("Wasm tests", tests.length)

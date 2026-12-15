@@ -21,7 +21,7 @@ the candidate and leaves its charge unknown.
 | TimeContext, epoch_at_zero, utc_offset, locale, time_zone, Default, from_host_facts | CpTimeContext and cp_time_context | Clock context owns epoch and offset bits and copied UTF-8. Session supplies host facts. |
 | LiveTimes, context, Default, Clone | empty prefix and cp_live_times_begin | Session retains one published context, sorted slots and text storage. |
 | LiveTimes::due, has_text | cp_live_times_due, cp_live_times_has_text | Borrow the published snapshot. |
-| LiveTimes::stage | cp_clocks_layout, cp_live_times_write, cp_clocks_prune, cp_live_times_stage and cp_clocks_advance | Clock candidate owns property changes, packed live node state, reservations, due times, ordered turn requests and cleanup. Core answers liveness and applies effects. |
+| LiveTimes::stage | cp_clocks_layout, cp_live_times_write, cp_clocks_prune, cp_live_times_stage_context and cp_clocks_advance | Clock candidate owns property changes, packed live node state, reservations, due times, ordered turn requests and cleanup. Core answers liveness and applies effects. |
 | FIRE_LIMIT, row_interval, virtual_frame, beat_after | CP_CLOCKS_FIRE_LIMIT, cp_clocks_interval, cp_clocks_virtual_frame, cp_clocks_beat_after | Pure arithmetic. Frame multiplication precedes division. |
 | TimerKey::{Str,Num,Bool}, from_value | cp_clocks_key | K validates values, normalizes zero and compares payloads. A staged key transfers with the update. |
 | TimerSlot, armed, current_key, next_ms, frame_base, frame_k, rearmed_live | CpTimerSlot fields in clock slot buffers | Clock owns phase and key. Session retains lowered gate and key program handles. |
@@ -35,24 +35,27 @@ and scene name tables. The adapter transports their requests and replies.
 
 ## Reproduction
 
-Run `./check.sh` from this group. The defaults use the sourced toolchain
-and RUST_TREE or the local Rust reference. In a clean checkout the
-fallback is EXACT3_BASE and an isolated temporary target. Use a fresh
-CARGO_TARGET_DIR when changing Exact3 pins. The static K build reads
-only the frozen schema, vendor snapshots and production fragments.
-The scratch copy of Exact3 receives private Rust tests for the five
-vector harvests, generated comparisons and two adapter probes. None
-of the original clock bodies change during reference collection.
+Run `./check.sh` with RUST_TREE or EXACT3_BASE and the environment
+from PORTING.md. Use a fresh CARGO_TARGET_DIR when changing Exact3 pins.
+The static K build reads only the frozen schema, vendor snapshots and
+production fragments. Oracle and adapter builds use a disposable Rust
+workspace. The stock census has its own tree and Cargo target. Each
+command has a timeout. The full check writes evidence.json and exits
+nonzero if either census fails.
 
-The skip check builds a separate instrumented adapter. It compares
-the same two probes against the original Rust, then returns early from
-one adapter function at a time. Each change must affect the observed
-trace. The full integration restores the original manifest and tests
-and replaces both production modules with the ordinary adapter. The
-test sections are retained verbatim. It runs the unmodified stock
-census, the complete dependent exact-core-cost and exact-core-plan.
-Candidate ledgers go to scratch. A failing suite makes the script exit
-nonzero after writing evidence.json.
+The scratch harness appends tests to the original modules, collects
+their vectors and compares them with oracle/vectors.tsv. Replay uses
+three native test arms and Wasm32 in Node. The generated differential
+covers text, string keys, arithmetic and mixed slot updates. A separate
+optimized Rust driver extracts civil and english from the reference and
+compares extreme calendar and relative dates in release mode.
+
+The adapter probe must produce both the Rust answers and a trace of
+successful generated K binding returns for each module. A second copy
+of Rust LiveTimes in the probe binary must produce those same answers
+and fail the call check. Early returns at each adapter entry must alter
+the observed answers. The integration step removes the probes and
+instrumentation before running the unmodified tests.
 
 Text, string keys and math each use a deterministic generated stream.
 Malformed UTF-8 is compared against Rust's UTF-8 boundary before
@@ -62,11 +65,14 @@ for floor, ceil, round and Euclidean remainder, in that order. NaN
 results compare by class. Every other floating result compares by bits,
 including signed zero. NaN keys are refused.
 
+Run `./check.sh unicode` to compare both case mappings of every Unicode
+scalar with the pinned Rust compiler. See unicode.json for the run.
+
 Run `./check.sh mutations` for the additional sample of 40 mutations
 per implementation file with seed 41. The driver joins each mutated
 copy, builds it with Lean and checks the committed vectors and private
 tests. Each survivor needs an explanation in mutation-survivors.tsv.
-The main check separately requires seventeen specific changes to fail
+The main check separately requires 27 specific changes to fail
 under laser test. The lead graph takes the production order from
 join.txt. See NOTES.md for buffer layouts and completion codes.
 
@@ -85,7 +91,6 @@ External acceptance and the lifetime of the session remain with their
 respective owners. This is a replacement of the two assigned modules
 inside a Rust application, with no claim about the full K session.
 
-The 776 production K lines exclude vendors. Private Rust oracle tests
-and probes total 736 lines. The two Rust adapters use 539 lines. The
-benchmark, generators, probes, scripts, generated bindings and vectors
-receive no port credit.
+There are 970 production K lines excluding vendors, 1,076 Rust lines
+in oracle/*.rs including the benchmark and probes, and 551 lines in
+the two Rust adapters. The harness and adapters receive no port credit.

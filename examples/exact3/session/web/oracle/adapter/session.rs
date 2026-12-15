@@ -1,16 +1,15 @@
 impl Web {
     fn tick(&mut self, event: u32, id: u64, at: Revisions) -> u64 {
-        k::sw_session(&mut self.session, event, id, at.applied, at.presented).unwrap()
+        k::sw_advance(&mut self.session, event, id, at.applied, at.presented).unwrap()
     }
     fn live(&self) -> Revisions {
         Revisions {
-            applied: self.session[4],
-            presented: self.session[5],
+            applied: self.session.applied,
+            presented: self.session.presented,
         }
     }
     fn record_position(&mut self, at: Revisions) {
         assert_eq!(self.tick(5, 0, at), 1);
-        self.at = self.live();
     }
     fn sw_replay_driver(
         &mut self,
@@ -65,13 +64,9 @@ impl Web {
                         std::mem::replace(&mut self.sources, self.launched_sources.clone()),
                         std::mem::take(&mut self.shifts),
                     ));
-                    assert_eq!(self.tick(8, 0, self.at), 1);
-                    self.at = self.live();
+                    assert_eq!(self.tick(8, 0, Revisions::default()), 1);
                     self.refresh_revision();
-                    self.replaying = true;
-                    let result = replay(self);
-                    self.replaying = false;
-                    result
+                    replay(self)
                 }
                 8 => {
                     if self.build.key == previous.as_ref().unwrap().2.key {
@@ -87,7 +82,7 @@ impl Web {
                     .decision(sw_line(4,true,0,"","",None), "replaySettled")
                     .map(drop),
                 10 => {
-                    assert_eq!(self.tick(9, 0, self.at), 1);
+                    assert_eq!(self.tick(9, 0, Revisions::default()), 1);
                     self.replacement = Some(slot.take().unwrap().1);
                     self.replace_port(port.take().unwrap());
                     Ok(())
@@ -101,8 +96,7 @@ impl Web {
                         self.sources,
                         self.shifts,
                     ) = previous.take().unwrap();
-                    assert_eq!(self.tick(10, 0, self.at), 1);
-                    self.at = self.live();
+                    assert_eq!(self.tick(10, 0, Revisions::default()), 1);
                     Ok(())
                 }
                 12 => return Err(self.discard_replay(error.unwrap())),

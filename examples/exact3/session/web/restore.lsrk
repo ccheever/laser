@@ -6,15 +6,15 @@ pub fn sw_restore_lines(text: Slice[u8]) -> u64:
 	var scratch: FixedArray[u32,1]=fixed_new()
 	return forma_lines(src: text,edit rows: scratch.as_mut_slice().take_mut(0))
 
-pub fn sw_restore(text, roles, name: Slice[u8], edit lines, edit words: Slice[u32], edit tmp, edit packet: Slice[u8], edit heads, edit rows: Slice[u32], edit dst: Slice[u8]) -> i64:
+pub fn sw_restore(text, name: Slice[u8], edit lines, edit words: Slice[u32], edit tmp, edit packet: Slice[u8], edit heads, edit rows: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	let parsed=forma_parse(src: text,edit lines:,edit words:,edit tmp:,edit dst: packet)
 	if (parsed>>32)==2: return -2
 	if (parsed>>32)!=0: return -1
 	let t=packet.take(as_u32(parsed))
-	let n=forma_edit_names(t:,roles:,edit heads:,edit rows:)
+	let n=forma_edit_names(t:,roles: SW_ROLES,edit heads:,edit rows:)
 	if n==FORMA_SHORT: return -2
-	let resolved=forma_edit_resolve(t:,roles:,name:,heads:,rows: rows.take(n*8),edit err: tmp)
+	let resolved=forma_edit_resolve(t:,roles: SW_ROLES,name:,heads:,rows: rows.take(n*8),edit err: tmp)
 	if (resolved>>32)==2: return -2
 	if (resolved>>32)!=0: return -1
 	let i=as_u32(resolved)*8

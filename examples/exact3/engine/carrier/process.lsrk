@@ -120,7 +120,8 @@ fn ec_unpack(s: Slice[u8], reply: bool, edit b: Slice[u8], edit t: Slice[u32], e
 	var result: u32=1
 	if reply:
 		let r=ec_field(b:, t:, a: 4, slot: 1, width: width, key: b"reply")
-		if r==0: return 0
+		// Reply has no unit variants, so only an object can decode.
+		if r==0 or b[t[r]]!=123: return 0
 		let called=ec_get(b:, t:, a: r, key: b"Called")
 		if called==0: return 6
 		if called!=r+8 or t[r+2]!=t[called+2]: return 0

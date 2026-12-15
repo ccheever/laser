@@ -41,10 +41,10 @@ fn pen_row(
         output[data.len() + 1] != 0,
     )
 }
-pub(crate) fn monotone<T>(glyphs: &mut [T], rtl: bool, cluster: impl Fn(&mut T) -> &mut u32) {
-    let mut c: Vec<_> = glyphs.iter_mut().map(|g| *cluster(g)).collect();
-    k::ct_monotone(&mut c, rtl).unwrap();
-    for (g, x) in glyphs.iter_mut().zip(c) {
-        *cluster(g) = x;
+fn normalize_glyphs(glyphs: &mut [Glyph], rtl: bool) {
+    let mut clusters: Vec<_> = glyphs.iter().map(|g| g.cluster).collect();
+    k::ct_monotone(&mut clusters, rtl).unwrap();
+    for (g, x) in glyphs.iter_mut().zip(clusters) {
+        g.cluster = x;
     }
 }

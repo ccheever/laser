@@ -143,6 +143,7 @@ def replay(name, source, tests, mutations):
     assert a == wasm_tests, (name, a, wasm_tests)
     refused = []
     for label, old, new in mutations:
+        check_pins()
         assert source.count(old) == 1, (label, old)
         src.write_text(source.replace(old, new) + tests)
         run(laser, "test", src, refusal=True)

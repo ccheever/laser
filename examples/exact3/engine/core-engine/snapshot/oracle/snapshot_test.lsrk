@@ -204,3 +204,20 @@ pub fn test_ce_snapshot_root_names() -> bool:
 	if ce_snapshot_named(rows: rows.as_slice(), names:, key: b"xy", roots: false)!=1: return false
 	if ce_snapshot_named(rows: rows.as_slice(), names:, key: b"x", roots: true)!=0: return false
 	return ce_snapshot_named(rows: rows.as_slice(), names:, key: b"xx", roots: false)==0
+
+pub fn test_ce_snapshot_shadow_slot() -> bool:
+	var links: FixedArray[u32,21]=fixed_new()
+	var defs: FixedArray[u32,12]=fixed_new()
+	for i in 0..<3:
+		links[7*i]=3
+		links[7*i+1]=i
+		defs[4*i]=i+1
+		defs[4*i+1]=5
+		defs[4*i+2]=28
+		defs[4*i+3]=i
+	defs[6]=29
+	let f=links.as_slice()
+	let b=defs.as_slice()
+	if ce_snapshot_scope_read(frames: f, payloads: f.take(0), bindings: b, leaf: 3, query: 5, key: 28, rooted: false)!=2: return false
+	if ce_snapshot_scope_read(frames: f, payloads: f.take(0), bindings: b, leaf: 2, query: 5, key: 28, rooted: false)!=0: return false
+	return ce_snapshot_scope_read(frames: f, payloads: f.take(0), bindings: b, leaf: 2, query: 5, key: 27, rooted: false)== -1

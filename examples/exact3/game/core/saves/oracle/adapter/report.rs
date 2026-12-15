@@ -51,7 +51,10 @@ impl PackedReport {
     }
     fn publish(&self,out:&mut LoadReport) {
         out.records=self.records.chunks_exact(6).map(|r|crate::data::RecordChange{
-            id:r[0],visited:r[1],migrated:r[2],changed:r[3],defaulted:r[4],removed:r[5]
+            id:r[0],
+            #[cfg(debug_assertions)]
+            visited:r[1],
+            migrated:r[2],changed:r[3],defaulted:r[4],removed:r[5]
         }).collect();
         out.fields=self.fields.chunks_exact(5).map(|r|crate::data::FieldChange{
             id:r[0],tag:u32::try_from(r[1]).unwrap(),changed:r[2],defaulted:r[3],removed:r[4]

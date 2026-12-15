@@ -13,25 +13,55 @@ fn la_line_valid(data: Slice[u32], count: u32) -> bool:
 	var at: u32=0
 	for i in 0..<count:
 		if data.len-at<LA_LINE_HEADER: return false
-		if data[at+9]>1 or data[at+10]>1: return false
-		let end=as_u64(at)+19+as_u64(data[at+16])*%10+as_u64(data[at+17])*%6+as_u64(data[at+18])*%8
+		if (data[at+9]&0x7fffffff)>1 or data[at+10]>1: return false
+		let width: u64=19+as_u64(data[at+16])*%10+as_u64(data[at+17])*%6+as_u64(data[at+18])*%8
+		let end=as_u64(at)+width*(1+as_u64(data[at+9]>>31))
 		if end>as_u64(data.len): return false
 		at=as_u32(end)
 	return at==data.len
+
+fn la_line_hole_end(store: Slice[u32], start: u32) -> u32:
+	facets fuel
+	var end=start
+	while end<store[0] and store[end+1]==0: end+=store[end]
+	return end
+
+fn la_line_reserve(edit store: Slice[u32], need: u32) -> u32:
+	facets fuel
+	// Append in constant time while space remains. Under pressure merge
+	// consecutive holes, including the unused tail, and split a reusable
+	// remainder. Existing block handles never move.
+	var p=store[0]
+	if p==0: p=1
+	if need>store.len-p:
+		p=1
+		while p<store[0]:
+			if store[p+1]==0:
+				let end=la_line_hole_end(store:, start: p+store[p])
+				if end==store[0]:
+					store[0]=p
+					break
+				store[p]=end-p
+				if store[p]>=need:
+					if store[p]-need>=LA_LINE_META:
+						store[p+need]=store[p]-need
+						store[p+need+1]=0
+						store[p]=need
+					break
+			p=p+store[p]
+	if p>=store[0]:
+		if need>store.len-p: return 0
+		store[p]=need
+		store[0]=p+need
+	return p
 
 fn la_line_offer(edit store: Slice[u32], data: Slice[u32], count: u32) -> u32:
 	facets fuel
 	if store.len<=LA_LINE_META or data.len>store.len-LA_LINE_META: return 0
 	if not la_line_valid(data:, count:): return 0
 	let need=data.len+LA_LINE_META
-	var p: u32=1
-	while p<store[0]:
-		if store[p+1]==0 and store[p]>=need: break
-		p=p+store[p]
-	if p>=store[0]:
-		if need>store.len-p: return 0
-		store[p]=need
-		store[0]=p+need
+	let p=la_line_reserve(edit store:, need:)
+	if p==0: return 0
 	for i in 0..<data.len: store[p+LA_LINE_META+i]=data[i]
 	store[p+1]=LA_LINE_OFFER
 	store[p+2]=count
@@ -76,9 +106,14 @@ fn la_line_intern_into_records(edit job: LaLineIntern) -> u32:
 	job.done=true
 	return p
 
+fn la_line_free_block(edit store: Slice[u32], p: u32) -> bool:
+	store[p+1]=0
+	if p+store[p]==store[0]: store[0]=p
+	return true
+
 fn la_line_retire(edit store: Slice[u32], p: u32) -> u32:
 	if store[p+2]<=8:
-		store[p+1]=0
+		let freed=la_line_free_block(edit store:, p:)
 		return 0
 	store[p+1]=LA_LINE_RETIRED
 	store[p+6]=store[p+2]
@@ -88,7 +123,7 @@ fn la_line_intern_drop(edit job: LaLineIntern, edit store: Slice[u32], arena: u6
 	if job.block==0 or (job.bound and job.arena!=arena): return 0
 	let p=la_line_intern_into_records(edit job:)
 	if not job.bound:
-		store[p+1]=0
+		let freed=la_line_free_block(edit store:, p:)
 		return 0
 	return la_line_retire(edit store:, p:)
 
@@ -99,7 +134,7 @@ fn la_line_retire_step(edit store: Slice[u32], p: u32) -> bool:
 	if store[p+6]!=0:
 		store[p+6]=store[p+6]-1
 		return false
-	store[p+1]=0
+	let freed=la_line_free_block(edit store:, p:)
 	return true
 
 fn la_line_intern_hash(edit job: LaLineIntern, store: Slice[u32], edit left: u32) -> bool:
@@ -119,6 +154,13 @@ fn la_line_intern_hash(edit job: LaLineIntern, store: Slice[u32], edit left: u32
 
 // A header is one comparison. Nested values count separately. Equal
 // headers guarantee the same strides until the following header.
+fn la_line_high_equal(store: Slice[u32], at, other, field, offset, n, plane: u32) -> bool:
+	facets fuel
+	for i in 0..<n:
+		if field==0 and i>=11 and i<=13 and store[at+10]==0: continue
+		if store[at+plane+offset+i]!=store[other+plane+offset+i]: return false
+	return true
+
 fn la_line_compare(edit job: LaLineIntern, store: Slice[u32], p: u32, edit left: u32) -> u32:
 	facets fuel
 	let count=store[job.block+2]
@@ -147,11 +189,13 @@ fn la_line_compare(edit job: LaLineIntern, store: Slice[u32], p: u32, edit left:
 		for i in 0..<n:
 			if field==0 and i>=11 and i<=13 and store[at+10]==0: continue
 			if store[at+offset+i]!=store[job.other+offset+i]: return 1
+		let plane=la_line_plane(data: store, at:)
+		if plane!=0 and not la_line_high_equal(store:, at:, other: job.other, field:, offset:, n:, plane:): return 1
 		if field==last:
 			job.line+=1
 			job.field=0
-			job.at=at+offset+size
-			job.other=job.other+offset+size
+			job.at=at+offset+size+plane
+			job.other=job.other+offset+size+plane
 		else:
 			job.field+=1
 	if job.line==count: return 2
@@ -227,7 +271,8 @@ fn la_interned_lines_read(tree: Slice[u32], edit store: Slice[u32], id: u32) -> 
 fn la_interned_lines_end_read(edit store: Slice[u32], p: u32) -> bool:
 	if p==0 or store[p+5]==0: return false
 	store[p+5]=store[p+5]-1
-	if store[p+5]==0 and store[p+1]==LA_LINE_READING: store[p+1]=0
+	if store[p+5]==0 and store[p+1]==LA_LINE_READING:
+		let freed=la_line_free_block(edit store:, p:)
 	return true
 
 fn la_interned_lines_retain(tree: Slice[u32], edit store: Slice[u32], id: u32) -> bool:

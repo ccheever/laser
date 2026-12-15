@@ -1,0 +1,218 @@
+pub fn web_sources_can_reask(handlers, regions: u32, gates: Slice[u32]) -> bool:
+	facets fuel
+	if handlers!=0 or regions!=0: return true
+	for i in 0..<gates.len:
+		if gates[i]!=0: return true
+	return false
+
+pub fn web_sources_read_only(mutations, resources: u32) -> bool:
+	return mutations==0 and resources>0
+
+pub fn web_sources_retry(pages, fetches: u32, covered: bool) -> bool:
+	return pages>0 or (covered and fetches>0)
+
+pub fn web_sources_form(kind: u8) -> i32:
+	if kind<=2: return 0
+	if kind==3: return 4
+	if kind<=6: return as_i32(kind)-3
+	return -3
+
+pub fn web_sources_has_record(root: u32, rows: Slice[u32]) -> i32:
+	facets fuel
+	var i=root
+	for d in 0..<65:
+		if i>=rows.len/5: return -3
+		let kind=rows[i*5]
+		if kind==6: return 1
+		if kind!=4 and kind!=5: return 0
+		i=rows[i*5+1]
+		if i==4294967295: return 0
+	return 0
+
+// Mark type ids at enqueue time. Shared children and cycles visit once.
+pub fn web_sources_extended(rows, fields, resources, mutations: Slice[u32], pages, requests, pointer, tx, routes: bool, edit seen: Slice[u8], edit queue: Slice[u32]) -> i32:
+	facets fuel
+	if pages or requests or pointer: return 1
+	let count=rows.len/5
+	if rows.len%5!=0: return -3
+	if seen.len<count or queue.len<count: return -1
+	for i in 0..<count:
+		seen[i]=0
+	var size: u32=0
+	for i in 0..<resources.len:
+		let id=resources[i]
+		if id>=count: return -3
+		if tx and not routes and rows[id*5]==6: return 1
+		if seen[id]==0:
+			seen[id]=1
+			queue[size]=id
+			size+=1
+	for i in 0..<mutations.len:
+		let id=mutations[i]
+		if id>=count: return -3
+		if seen[id]==0:
+			seen[id]=1
+			queue[size]=id
+			size+=1
+	var cursor: u32=0
+	while cursor<size:
+		let at=queue[cursor]*5
+		cursor+=1
+		let kind=rows[at]
+		if kind==1 or kind==4: return 1
+		if kind>6: return -3
+		if kind==5:
+			let elem=rows[at+1]
+			if elem==4294967295: continue
+			if elem>=count: return -3
+			if seen[elem]==0:
+				seen[elem]=1
+				queue[size]=elem
+				size+=1
+		if kind==6:
+			let first=rows[at+2]
+			let len=rows[at+3]
+			if first>fields.len or len>fields.len-first: return -3
+			for j in 0..<len:
+				let id=fields[first+j]
+				if id>=count: return -3
+				if seen[id]==0:
+					seen[id]=1
+					queue[size]=id
+					size+=1
+	return 0
+
+pub fn web_sources_keyed(each, router, pages, fetched, carried, body: bool, args: Slice[u8]) -> bool:
+	facets fuel
+	if each: return true
+	if router or pages or not fetched: return false
+	for i in 0..<args.len:
+		if (args[i]&1)!=0: return true
+		if not carried and not body and (args[i]&2)!=0: return true
+	return false
+
+pub fn web_sources_resource(placeholder, reader, keep, fetch, initial: bool) -> i64:
+	if placeholder: return -71
+	if reader: return -72
+	if keep and not fetch: return -73
+	if initial: return -74
+	return 0
+
+pub fn web_sources_family_member(each: bool, ty, elem: u32) -> i64:
+	if not each: return as_i64(ty)
+	if elem==4294967295: return -75
+	return as_i64(elem)
+
+pub fn web_sources_platform(name: Slice[u8]) -> i32:
+	if not web_sources_valid(name): return -2
+	if web_sources_same(s: name, word: b"exactViewport"): return 1
+	if web_sources_same(s: name, word: b"exactTime"): return 1
+	if web_sources_same(s: name, word: b"exactPage"): return 1
+	return 0
+
+pub fn web_sources_viewport_placeholder(source: bool, size: u32) -> bool:
+	return source or size>0
+
+pub fn web_sources_viewport_field(name: Slice[u8]) -> i32:
+	if not web_sources_valid(name): return -2
+	if web_sources_same(s: name, word: b"width"): return 1
+	if web_sources_same(s: name, word: b"height"): return 2
+	if web_sources_same(s: name, word: b"pointer") or web_sources_same(s: name, word: b"accessibilityTextSize"): return 3
+	if web_sources_same(s: name, word: b"devicePixelRatio") or web_sources_same(s: name, word: b"prefersColorScheme"): return 3
+	if web_sources_same(s: name, word: b"prefersReducedMotion") or web_sources_same(s: name, word: b"devicePosture"): return 3
+	if web_sources_same(s: name, word: b"horizontalViewportSegments") or web_sources_same(s: name, word: b"verticalViewportSegments"): return 3
+	return 0
+
+// References include bytecode operands, placeholders and mutation refreshes.
+// The page table follows the mapping but does not keep a resource live.
+pub fn web_sources_omit_unread_viewport(platform: Slice[u8], refs, pages: Slice[u32], edit mapping: Slice[u32]) -> i64:
+	facets fuel
+	if mapping.len<platform.len: return -1
+	for i in 0..<platform.len:
+		if platform[i]>1: return -3
+		mapping[i]=as_u32(platform[i])
+	for i in 0..<refs.len:
+		if refs[i]>=platform.len: return -3
+		mapping[refs[i]]=0
+	var size: u32=0
+	for i in 0..<platform.len:
+		if mapping[i]==0:
+			mapping[i]=size
+			size+=1
+		else:
+			mapping[i]=4294967295
+	for i in 0..<pages.len:
+		if pages[i]>=platform.len or mapping[pages[i]]==4294967295: return -3
+	return as_i64(size)
+
+pub fn web_sources_graphql_body(body: Slice[u8]) -> bool:
+	return web_sources_same(s: body, word: b"graphql")
+
+pub fn web_sources_request_helpers(carried, transactional, body: bool) -> bool:
+	return carried or (not transactional and body)
+
+pub fn web_sources_reuse(extended, requests, keyed, pages: bool) -> bool:
+	return not extended or requests or keyed or pages
+
+pub fn web_sources_platforms(rows: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<rows.len:
+		if rows[i]==1: return true
+	return false
+
+pub fn web_sources_fetch(name, sources: Slice[u8], offsets: Slice[u32], paginated: bool) -> i64:
+	facets fuel
+	if not web_sources_valid(name) or not web_sources_table(data: sources, offsets:): return -2
+	for i in 1..<offsets.len:
+		if web_sources_same(s: name, word: sources.take(offsets[i]).tail(offsets[i-1])): return as_i64(i-1)
+	if paginated: return -22
+	return -76
+
+pub fn web_sources_gates(start, len, index: u32) -> i64:
+	if index>=len: return -1
+	if index>4294967295-start: return -3
+	return as_i64(start+index)
+
+pub fn web_sources_init_action(refused, delayed: bool) -> u8:
+	if refused: return 2
+	if delayed: return 1
+	return 0
+
+// The format at the pin gives every resource instruction one operand,
+// a little-endian u32 immediately after the opcode. Bit zero marks a
+// reference. The high bits identify independent failure observers.
+pub fn web_sources_reference(op: u8) -> u8:
+	if op==45 or op==50: return 9
+	if op==59 or op==60: return 17
+	if op==8 or op==42 or op==43 or (op>=53 and op<=58): return 1
+	return 0
+
+pub fn web_sources_rewrite(positions, mapping: Slice[u32], edit code: Slice[u8]) -> i64:
+	facets fuel
+	// Validate against the old table before changing any operand.
+	for i in 0..<positions.len:
+		let at=positions[i]
+		if at==0 or at>code.len or code.len-at<4: return -3
+		if web_sources_reference(code[at-1])==0: return -3
+		let old=code.read_u32_le(at)
+		if old>=mapping.len or mapping[old]==4294967295: return -3
+		if i>0 and (at<=positions[i-1] or at-positions[i-1]<5): return -3
+	for i in 0..<positions.len:
+		let at=positions[i]
+		let id=mapping[code.read_u32_le(at)]
+		for j in 0..<4:
+			code[at+j]=as_u8((id>>(8*j))&255)
+	return 0
+
+pub fn web_sources_element(elem: u32) -> i64:
+	if elem==4294967295: return -83
+	return as_i64(elem)
+
+pub fn web_sources_arity(params, argc: u32) -> i64:
+	if params!=argc: return -77
+	return 0
+
+// Explicit scalar counts have the same range as an ABI slice length.
+pub fn web_sources_count(value: u64) -> i64:
+	if value>4294967295: return -3
+	return as_i64(value)

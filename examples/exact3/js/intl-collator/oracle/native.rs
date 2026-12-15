@@ -66,6 +66,44 @@ fn main() {
             continue;
         }
         for tag in [
+            "co-b-true-İ",
+            "en-b-ab-İ",
+            "JJK-a-İ-Z3l9RaXi",
+            "vG-j-J4dnx-st_ECY0-e69-kf",
+            "en-a-İ",
+            "en-a-é",
+            "en-x-İ",
+            "en-u-İ",
+            "en-t-İ",
+            "fr-CA-s-İ",
+            "en-a-bc_de",
+            "en_US",
+            "en-a-bc",
+            "en-a-ab-_-cd",
+            "en-a-ab-________",
+            "en-a-ab-_________",
+            "en-a-ab-",
+            "en-a-İ-u-kn",
+            "en-0-İ-abc-u-kn",
+            "en-a-ı-ok-K",
+            "en-a-_-ab",
+            "en-a--ab",
+            "en-t-aa-İ-abc",
+            "en-u-abc-İ",
+            "en-x-aa-İ",
+            "en-b-İ-İ",
+        ] {
+            check(tag, 3, false, "a", "b");
+        }
+        check("zh", 3, false, "Ǟ", "Ǟ\u{31c}");
+        check(
+            "fr-CA",
+            2,
+            true,
+            "\u{bc0a}\u{1ec1}\u{6a2}\u{fe21}\u{3054}\u{90}",
+            "\u{bc0a}\u{1ec1}\u{6a2}\u{fe21}\u{3054}\u{90}\u{337}\u{33f}",
+        );
+        for tag in [
             "zh",
             "zh-Hant",
             "zh-u-co-stroke",

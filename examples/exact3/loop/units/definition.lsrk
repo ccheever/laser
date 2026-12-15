@@ -1,0 +1,52 @@
+// The first failing check wins. Path failures return a one-based
+// ordinal in the high half. Only success publishes the trimmed lengths.
+@export_abi
+pub fn lo_units_definition(info, readings, words, paths, exclusive, requires: Slice[u64], text: Slice[u8], edit ends: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if info.len<5 or words.len<6 or ends.len<paths.len: return 0xffffffffffffffff
+	let flags=info[0]
+	let gate=lo_units_gate(setting: as_u32(flags&3))
+	if not lo_units_definition_readings(flags:, measured: info[2], readings:): return 1
+	for i in 0..<paths.len:
+		let key=paths[i]
+		let end=lo_units_path_end(path: text.tail(as_u32(key>>32)).take(as_u32(key)))
+		if end==0: return ((as_u64(i)+1)<<32)|2
+		ends[i]=end
+	let absent: u64=0xffffffffffffffff
+	let prepare=(flags&32768)!=0
+	let builds=(flags&65536)!=0
+	let build_prepare=words[2]!=absent
+	if words[1]!=absent:
+		let tool=text.tail(as_u32(words[1]>>32)).take(as_u32(words[1]))
+		if not lo_units_prefix(text: tool, word: b"cargo build "): return 3
+		if (flags&8192)==0 or build_prepare or gate: return 3
+		if not builds and (flags&4096)==0: return 3
+	if prepare and build_prepare: return 4
+	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+	if build_prepare:
+		if lo_units_definition_blank(key: words[2], text:) or not builds or gate: return 6
+	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+	if (flags&2048)!=0:
+		let check=text.tail(as_u32(words[0]>>32)).take(as_u32(words[0]))
+		if gate or not lo_units_equal(text: check, word: b"cargo fmt --all -- --check"): return 8
+	for i in 0..<exclusive.len:
+		if lo_units_definition_blank(key: exclusive[i], text:): return 9
+	if lo_units_definition_blank(key: words[0], text:): return 10
+	if gate:
+		if (flags&4)==0:
+			if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+			if (flags&1024)==0: return 12
+		if (flags&8)!=0 or (flags&128)!=0: return 13
+		if words[3]!=absent: return 14
+		if (flags&32)!=0: return 15
+	if words[3]!=absent:
+		if lo_units_definition_blank(key: words[3], text:) or lo_units_definition_blank(key: words[4], text:): return 16
+		if words[5]!=absent and not lo_units_definition_line(key: words[5], text:): return 17
+	for i in 0..<requires.len:
+		if lo_units_definition_blank(key: requires[i], text:): return 18
+	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+	if (flags&3)==0: return 20
+	if (flags&131072)==0:
+		if paths.len==0: return 21
+		if (flags&64)!=0: return 22
+	return 0

@@ -1,0 +1,114 @@
+// A raw file lookup uses the first input. For an asset the previous
+// BTreeMap collection kept the last value. Stable sorting preserves
+// both answers, even for a synthetic Inputs with duplicate paths.
+// Import processing always follows the input order.
+@export_abi
+pub fn ab_index_files(names: Slice[u8], rows: Slice[u32], edit all: Slice[u32], edit assets: Slice[u32], edit imports: Slice[u32], edit tmp: Slice[u32], edit counts: Slice[u32]) -> bool:
+	let n=rows.len/2
+	if rows.len%2!=0 or all.len<n or assets.len<n or imports.len/2<n or tmp.len<n or counts.len<3: return false
+	var found: u32=0
+	for i in 0..<n:
+		let start=rows[2*i]
+		let end=rows[2*i+1]
+		if end<start or end>names.len: return false
+		if end-start>=7 and names.eq_at(end-7,b".import"):
+			imports[found*2]=i
+			imports[found*2+1]=end-start-7
+			found+=1
+	counts[2]=found
+	let _=ab_sort_paths(names:, rows:, count:n, edit order:all, edit tmp:)
+	var seen: u32=0
+	var used: u32=0
+	for i in 0..<n:
+		let item=all[i]
+		let a=rows[item*2]
+		let kind=ab_kind(names.tail(a).take(rows[item*2+1]-a))
+		if seen>0 and ab_compare_path(names:, rows:, i:all[seen-1], j:item)==0:
+			if kind!=0: assets[used-1]=item
+			continue
+		all[seen]=item
+		seen+=1
+		if kind!=0:
+			assets[used]=item
+			used+=1
+	counts[0]=seen
+	counts[1]=used
+	return true
+
+@export_abi
+pub fn ab_file_slot(names: Slice[u8], rows,order: Slice[u32], key: Slice[u8]) -> u32:
+	facets fuel
+	var low: u32=0
+	var high=order.len
+	while low<high:
+		let mid=low+(high-low)/2
+		let i=order[mid]*2
+		let a=rows[i]
+		let cmp=base_compare(a:names.tail(a).take(rows[i+1]-a), b:key)
+		if cmp==0: return mid
+		if cmp<0: low=mid+1
+		else: high=mid
+	return GA_NONE
+
+// Distinct image references sort by the path and then by sRGB.
+// Each path can have one data variant and one colour variant.
+@export_abi
+pub fn ab_image_queue(names: Slice[u8], rows,colour: Slice[u32], edit order: Slice[u32], edit tmp: Slice[u32]) -> u32:
+	let n=colour.len
+	if rows.len/2!=n or order.len<n or tmp.len<n: return GA_NONE
+	let _=ab_sort_paths(names:, rows:, count:n, edit order:, edit tmp:)
+	var used: u32=0
+	var data=GA_NONE
+	var image=GA_NONE
+	for i in 0..<n:
+		let item=order[i]
+		if colour[item]==0: data=item
+		else: image=item
+		if i+1<n and ab_compare_path(names:, rows:, i:item, j:order[i+1])==0: continue
+		if data!=GA_NONE:
+			order[used]=data
+			used+=1
+		if image!=GA_NONE:
+			order[used]=image
+			used+=1
+		data=GA_NONE
+		image=GA_NONE
+	return used
+
+@export_abi
+pub fn ab_mark_files(names: Slice[u8], rows,assets: Slice[u32], refs: Slice[u8], spans: Slice[u32], edit used: Slice[u32]) -> bool:
+	if used.len<assets.len: return false
+	for i in 0..<spans.len/2:
+		let a=spans[2*i]
+		let slot=ab_file_slot(names:, rows:, order:assets, key:refs.tail(a).take(spans[2*i+1]-a))
+		if slot!=GA_NONE: used[slot]=1
+	return true
+
+// Sort complete notes, including the suffix. Sorting paths alone gives
+// the wrong order if one path is a prefix of another.
+@export_abi
+pub fn ab_notes(root,names: Slice[u8], rows,assets,used: Slice[u32], edit spans: Slice[u32], edit order: Slice[u32], edit tmp: Slice[u32], edit dst: Slice[u8]) -> u64:
+	let n=assets.len
+	if spans.len/2<n or order.len<n or tmp.len<n or used.len<n: return 0xffffffffffffffff
+	let suffix=b": nothing names this file; it is not written"
+	var size: u64=0
+	var count: u32=0
+	for i in 0..<n:
+		if used[i]!=0: continue
+		let j=assets[i]*2
+		let a=rows[j]
+		let len=rows[j+1]-a
+		let start=size
+		size+=as_u64(root.len)+1+as_u64(len)+as_u64(suffix.len)
+		if size>as_u64(dst.len): continue
+		var p=ab_text(edit dst:, pos:as_u32(start), s:root)
+		dst[p]=47
+		p=ab_text(edit dst:, pos:p+1, s:names.tail(a).take(len))
+		let end=ab_text(edit dst:, pos:p, s:suffix)
+		spans[count*2]=as_u32(start)
+		spans[count*2+1]=end
+		count+=1
+	if size>as_u64(dst.len): return size
+	let _=ab_sort_paths(names:dst, rows:spans, count:, edit order:, edit tmp:)
+	for i in count..<n: order[i]=GA_NONE
+	return size

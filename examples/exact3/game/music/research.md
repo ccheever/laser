@@ -1,6 +1,28 @@
 # Music findings
 
-## Current compiler and independent audit
+## Compiler update 5
+
+The two full edge transcripts now agree, including the precise panic
+locations within short stereo output and the addition overflow at the
+last block. An intermediate comparison printed four generic assertion
+payloads and a TryFromIntError where Rust printed indexing and addition
+errors. The original write prefixes already agreed. The u64 failed
+field changes the private generated queue layout. Every consumer is
+built against the regenerated bindings. Portable slice lengths remain
+u32.
+
+The new seed 3 sample covered eleven inputs and 27 edits. Two preserve
+the result, as recorded in the ledger for track and schedule. The tests
+also cover earlier samples against the pre-width queue. The wider queue
+moved one seed onto the second chunk. The final suite forces each
+possible conjunction change on that line.
+
+Three alternating rounds on Darwin arm64 produced 367,500,000 frames
+per million calls for both implementations. K took 2.207–2.221 ms and
+Rust took 2.856–3.117 ms. Peak combined RSS was 1,949,696 bytes on a
+shared host. These measurements cover the clock alone.
+
+## Earlier compiler and independent audit
 
 On Darwin arm64 with 9d7587d8, Rust and the adapter passed the same 16
 supplemental tests. Before the width fixes, the adapter passed six of the
