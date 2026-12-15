@@ -7,8 +7,8 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 20 | 13,345 |
-| 1 | 0 | 0 |
+| 0 | 19 | 12,466 |
+| 1 | 1 | 879 |
 | 2 | 3 | 505 |
 | 3 | 44 | 12,873 |
 | 4 | 0 | 0 |
@@ -749,3 +749,8 @@ tests were ignored. One million URL inputs and one million literal
 inputs agreed with Rust. Suppressing any of 41 lead bindings
 changed the application observations. The seven-group run on
 378e7caff is in progress.
+The parameter and name slice passed 638 tests in each of native
+release, ASan/UBSan and Pilot, including the new capacity probes.
+The partial dispatch build approved 586 sites and retained 698
+checks. Rust still runs action and full call inference in this
+checkpoint.

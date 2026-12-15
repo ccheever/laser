@@ -172,3 +172,95 @@ impl Tape {
         x
     }
 }
+use crate::{Ref, Scope, Stdlib};
+use contract_syntax::{Action, Span};
+pub fn binding(r: Ref) -> u32 {
+    match r {
+        Ref::Action(_) => 1,
+        Ref::Prop(_) => 2,
+        _ => 0,
+    }
+}
+pub fn spine(mut t: &Ty, p: &mut Vec<u32>) {
+    loop {
+        p.push(tag(t));
+        t = match t {
+            Ty::Option(t) | Ty::List(t) | Ty::BoundedList(t, _) => t,
+            _ => break,
+        }
+    }
+}
+pub fn conflict(a: &Ty, b: &Ty) -> Vec<u32> {
+    let mut p = vec![0];
+    spine(a, &mut p);
+    p[0] = p.len() as u32;
+    spine(b, &mut p);
+    p
+}
+pub fn capture_target(r: Ref, sc: &Scope) -> Vec<u32> {
+    let mut p = vec![
+        2,
+        binding(r),
+        match r {
+            Ref::Action(i) => i,
+            _ => 0,
+        },
+    ];
+    if let Some(v) = sc.action_captures.as_deref() {
+        p.extend(v.iter().map(|&x| x as u32))
+    }
+    p
+}
+impl Tape {
+    pub fn captures(actions: &[Action], mode: u32) -> Self {
+        let mut x = Self::default();
+        x.p.extend([mode, actions.len() as u32]);
+        for a in actions {
+            x.p.push(a.params.len() as u32);
+            for p in &a.params {
+                let pair = x.word(&p.name);
+                x.p.extend(pair)
+            }
+        }
+        x
+    }
+    pub fn token(neg: bool, e: &Expr, minus: Span, sc: &Scope) -> Self {
+        let mut x = Self::default();
+        x.p.extend([
+            neg as u32,
+            matches!(e, Expr::Ident(..)) as u32,
+            e.span().line,
+            minus.line,
+        ]);
+        for frame in &sc.frames {
+            for (s, _, _) in &frame.names {
+                let pair = x.word(s);
+                x.p.extend(pair)
+            }
+        }
+        x
+    }
+    pub fn unknown(sc: &Scope, sh: &Shapes) -> Self {
+        let mut x = Self::default();
+        x.p.extend([sh.routes.is_some() as u32, sh.fns.len() as u32, 0]);
+        for key in sh.fns.keys() {
+            let pair = x.word(key);
+            x.p.extend(pair)
+        }
+        for frame in &sc.frames {
+            for (key, _, _) in &frame.names {
+                let (r, t) = sc.lookup(key).unwrap();
+                let pair = x.word(key);
+                x.p.extend(pair);
+                x.p.extend([binding(r), tag(t)]);
+                x.p[2] += 1
+            }
+        }
+        x.p.extend(
+            Stdlib::ALL
+                .iter()
+                .map(|&f| crate::routes::needs_routes(f) as u32),
+        );
+        x
+    }
+}

@@ -7,6 +7,7 @@ def compare(ctx,oracle,tree):
     stage=ctx.step("bypass")
     src=work/"adapted"
     shutil.copytree(tree/"contract/types/src",src)
+    with (src/"calls.rs").open("a") as f:f.write('\ninclude!("ca_probes.rs");\n')
     ffi=(work/"abi/calls.rs").read_text()
     names=[]
     def guard(m):

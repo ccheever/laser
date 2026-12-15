@@ -15,7 +15,11 @@ def source():
     files=[base/"vendor/base/text.lsrk",base/"shared.lsrk",base/"algebra/support.lsrk"]
     files.extend(base/p for p in ["vendor/base/fields.lsrk","vendor/base/number.lsrk"])
     import pieces
-    extras=[(Path("algebra/ids.lsrk"),["ct_ag_decimal"]),(Path("checks/cycles.lsrk"),["ct_ck_bucket"])]
+    extras=[(Path("algebra/ids.lsrk"),["ct_ag_decimal"]),(Path("checks/cycles.lsrk"),["ct_ck_bucket"]),
+            (Path("lead/shadows.lsrk"),["CT_STANDARD_NAMES"]),
+            (pieces.SPELLING,["cs_tree_lower","cs_tree_case_eq","cs_one_spelling_edit"]),
+            *pieces.LITERAL.items(),
+            (pieces.SYNTAX/"members/idioms.lsrk",["cs_refusal","CS_NOW_REFUSED"])]
     files.extend(group/p for p in (group/"sources.txt").read_text().splitlines())
     report["inputs"]={str(p.relative_to(group) if p.is_relative_to(group) else Path("..")/p.relative_to(base)):ctx.sha(p) for p in files}
     report["inputs"].update({"../"+str(p):ctx.sha(p) for p,_ in extras})
@@ -29,6 +33,7 @@ def harvest():
     src=work/"reference"
     shutil.copytree(ctx.src,src)
     for path in oracle.glob("*.rs"):shutil.copy(path,src)
+    with (src/"calls.rs").open("a") as f:f.write('\ninclude!("ca_probes.rs");\n')
     with (src/"lib.rs").open("a") as stream:
         stream.write("\nmod harvest;\nfn main(){harvest::run();}\n")
     args=[x for lib in ctx.REFERENCE[1:] for x in ("--extern",ctx.external(lib.replace("-","_")))]

@@ -90,6 +90,7 @@ pub fn run() {
     play_cases::run();
     request_cases::run();
     post_cases::run();
+    name_cases::run();
 }
 fn schedule() {
     let sh = Shapes::default();
@@ -215,6 +216,8 @@ mod play_cases;
 #[path = "request_cases.rs"]
 mod request_cases;
 use ca_input as input;
+#[path = "name_cases.rs"]
+mod name_cases;
 #[path = "post_cases.rs"]
 mod post_cases;
 #[path = "post_input.rs"]

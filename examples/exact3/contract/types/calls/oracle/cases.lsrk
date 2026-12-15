@@ -15,3 +15,27 @@ pub fn test_ct_calls_selector() -> bool:
 	if ct_ca_selector(n: 0xffffffff,k: 22,edit dst: dst.as_mut_slice())!=0xffffffff: return false
 	if ct_ca_selector(n: 0,k: 0xffeeddcc,edit dst: dst.as_mut_slice())!=4: return false
 	return ct_ag_eq(a: dst.as_slice(),b: b"\xcc\xdd\xee\xff")
+
+pub fn test_ct_calls_request_space() -> bool:
+	var p: FixedArray[u32,13]=fixed_new()
+	var h: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	p[2]=1
+	if ct_calls_request(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	return ct_calls_request(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+pub fn test_ct_calls_post_space() -> bool:
+	var p: FixedArray[u32,18]=fixed_new()
+	var h: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	p[1]=3
+	p[3]=1
+	p[4]=1
+	p[5]=1
+	p[6]=1
+	p[7]=1
+	if ct_calls_posts(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if ct_calls_posts(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=0xffffffffffffffff: return false
+	if ct_calls_posts(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	p[9]=11
+	return ct_calls_posts(p: p.as_slice(),a: b"postMessage",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0xffffffffffffffff

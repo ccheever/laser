@@ -13,3 +13,9 @@ def install(src,group,original_src):
                  'pub(crate) mod sequences;\ninclude!("ca_tasks.rs");\n')
     (src/"tasks/sequences.rs").write_text('use super::{infer,Scope,Shapes,Sink,TypeError};\n'
                  'use contract_syntax::Component;\ninclude!("../ca_sequences.rs");\n')
+    p=src/"calls.rs"
+    s=p.read_text()
+    p.write_text(s[:s.index("pub(super) fn capture_count")]+
+                 'include!("ca_names.rs");\n'+
+                 s[s.index("fn action_head"):s.index("fn different_scalar_kinds")]+
+                 s[s.index("#[test]"):s.index("pub(super) fn unquoted_token")].rstrip().rsplit("\n}",1)[0]+"\n}\n")
