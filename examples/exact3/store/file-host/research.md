@@ -341,3 +341,11 @@ then verified and built without a Rust tree. A deliberately absent
 header constant in scratch produced the expected LSR0114 at joined
 line 517, which the runner attributed to core/request.lsrk line 11.
 The current eight-file release uses the constant subset only.
+
+The eight-module root check at ff3c572c6 passed 37,049 observations
+in 475 K tests on all three arms and rejected each of 143 targeted
+changes. Lean approved 128 sites with 94 left at runtime. The stock
+test name and outcome comparison matched all 1,187 entries, including
+ignored cases. Two hourly cases passed separately, bringing the total
+to 1,065. The error explorer reported 5,459 failed operations
+and no findings. The number of attempted faults varies across runs.
