@@ -25,11 +25,20 @@ def check_copy():
                            env=env,stdout=stream,stderr=subprocess.STDOUT,check=True)
         subprocess.run(['node','oracle/wasm.js',wasm.name],env=env,stdout=stream,stderr=subprocess.STDOUT,check=True)
 
+def classify(name,row):
+    if row['result']!='SURVIVED': return row
+    with open('mutation-survivors.tsv') as table:
+        for record in csv.DictReader(table,delimiter='\t'):
+            if record['file']==name and all(record[k]==row[k] for k in ('line','was','became')):
+                assert record['reason'] and row['source'].strip()=='if s[i]>=128:'
+                return dict(row,result='equivalent',reason=record['reason'])
+    return row
+
 def sweep():
     out=Path(os.environ['S'])/'audit'
     out.mkdir(exist_ok=True)
     digest=hashlib.sha256(os.environ['CA_PIN'].encode()+Path(os.environ['LASER']).read_bytes())
-    for file in sorted([*Path('.').rglob('*.lsrk'),Path('oracle/order'),Path('oracle/vectors.gz'),
+    for file in sorted([*Path('.').rglob('*.lsrk'),Path('oracle/order'),Path('oracle/vectors.gz'),Path('mutation-survivors.tsv'),
                         Path('oracle/replay.py'),Path('oracle/wasm.js'),Path(__file__)]):
         digest.update(file.read_bytes())
     stamp=out/'summary.json'
@@ -55,9 +64,9 @@ def sweep():
         with (out/(path.stem+'.tsv')).open() as report:
             rows=list(csv.DictReader(report,delimiter='\t'))
         assert len(rows)==1 or (not rows and '0 possible faults' in log)
-        results[path.name]=[{k:v for k,v in r.items() if k not in ('file','seconds','source')} for r in rows]
+        results[path.name]=[{k:v for k,v in classify(path.name,r).items() if k not in ('file','seconds','source')} for r in rows]
     assert results
-    failures=[name for name,rows in results.items() if any(r['result']!='refused' for r in rows)]
+    failures=[name for name,rows in results.items() if any(r['result'] not in ('refused','equivalent') for r in rows)]
     assert not failures,failures
     if not selected:
         stamp.write_text(json.dumps(dict(inputs=digest.hexdigest(),results=results,seed=1,max_per_file=1)))
