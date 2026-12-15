@@ -50,3 +50,42 @@ pub fn at_packages_cached(s: Slice[u8]) -> bool:
 		if at_packages_option(s:, p:, key: b"-cache-compile-job"): return true
 		p=next
 	return false
+
+// Keep the original OS bytes through path construction. The caller
+// converts to display text only for an argv window.
+@export_abi
+pub fn at_packages_artifact(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode>2: return AT_PACKAGES_INVALID
+	if mode==0: return at_packages_join_leaf(s:, leaf: b"Clock.o", edit dst:)
+	if mode==1: return at_packages_join_leaf(s:, leaf: b"HostAPI", edit dst:)
+	return at_packages_join_leaf(s:, leaf: b"ExactHost.o", edit dst:)
+
+fn at_packages_join_leaf(s, leaf: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if s.len==0 or s[s.len-1]==47:
+		return at_packages_parts(a: s, b: b"", c: leaf, edit dst:)
+	return at_packages_parts(a: s, b: b"/", c: leaf, edit dst:)
+
+fn at_packages_probe_args(mode: u8, s: Slice[u8], edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	if mode==0:
+		let _=at_packages_piece(edit dst:, edit n:, v: b"swiftc")
+		return at_packages_piece(edit dst:, edit n:, v: b"-help-hidden")
+	if mode==1:
+		let _=at_packages_piece(edit dst:, edit n:, v: b"clang")
+		let _=at_packages_piece(edit dst:, edit n:, v: b"-cc1")
+		return at_packages_piece(edit dst:, edit n:, v: b"--help")
+	let _=at_packages_piece(edit dst:, edit n:, v: b"-I")
+	return at_packages_piece(edit dst:, edit n:, v: s)
+
+@export_abi
+pub fn at_packages_tool_args(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode>2 or base_validate(s)!=as_u64(s.len): return AT_PACKAGES_INVALID
+	var size: u64=0
+	let _=at_packages_probe_args(mode:, s:, edit dst: dst.take_mut(0), edit n: size)
+	if size>as_u64(dst.len): return -as_i64(size)
+	var n: u64=0
+	let _=at_packages_probe_args(mode:, s:, edit dst:, edit n:)
+	return as_i64(n)

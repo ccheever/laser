@@ -227,3 +227,28 @@ from oracle/loans.lsrk to the production join and run laser test
 with --json. Replace the false return on that line with true and
 repeat. All three arms passed the original and refused the fault.
 See oracle/short-log.json. The sample preserves the earlier survivor.
+
+## Byte-preserving imports
+
+[observed] The first host adapter serialized the displayed output
+directory. That loses the distinction between byte ff and the replacement
+character. The original compares an argument string to the original Path.
+Use a byte field for the directory and UTF-8 fields for the argument
+list. A non-UTF-8 component cannot match a complete argument. K constructs
+the HostAPI, Clock.o and ExactHost.o paths before display conversion.
+It supplies the Swift and Clang help vectors and SDK import arguments.
+
+[observed] The path recorder runs the pinned cache, SDK, clock and host
+functions with successful file and tool replies. The volume rejected
+creating an invalid byte path with OS error 92. The recorder exercises
+five directories including that path, replacement text, empty text and
+a repeated separator. Three native arms passed the 35 new cases and all
+329 prior tests. The real interface stage and host tests still require
+the filesystem. Hand-seeded changes include the invalid text check.
+
+[inferred] The operation layout can remain private to K. Holding its
+serialized output as an opaque byte buffer until registration removes
+the per-field Rust allocation and reconstruction. The reference still
+uses Operation in the unmodified Rust generator. A call can retain
+the buffer across the compiler process without a K borrow crossing
+the ABI. No measurement yet isolates that saving.

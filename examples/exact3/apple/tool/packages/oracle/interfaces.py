@@ -84,3 +84,10 @@ def extract_driver(work):
     clock=source[source.index('pub fn clock_object('):source.index('/// Build against')]
     code=Path('oracle/driver.rs').read_text().replace('SWIFT_BODY',swift).replace('CLOCK_BODY',clock)
     (work/'driver.rs').write_text(code)
+
+def extract_paths(work):
+    source=(Path(os.environ['RUST_TREE'])/'apple/tool/src/build/native_views/reuse.rs').read_text()
+    api=source.split('let api = ',1)[1].split(';',1)[0]
+    body=source[source.index('fn cache_flags('):source.index('#[cfg(')]
+    code=Path('oracle/paths.rs').read_text().replace('REUSE_BODY',body).replace('API_PATH',api)
+    (work/'paths.rs').write_text(code)

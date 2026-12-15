@@ -24,7 +24,7 @@ before retry and publish only a successful prefix.
 | Packages::{url_schemes,route_source} | at_packages_url_schemes, at_packages_route_source | package owns ordered routes and callbacks, writer owns registration and host windows |
 | sdk::{entries,Graph}, Graph::{select,frameworks,link,build} | at_packages_entries, ordered path stores, at_packages_sdk_select, at_packages_link, at_packages_sdk_build | SDK job owns sorted maps, staging and command arguments |
 | frameworks::embed, sign_frameworks (re-exported) | at_packages_version, at_packages_image, at_packages_embed, at_packages_nested, at_packages_framework_name, at_sign_frameworks | K owns image rules, first unsatisfied dependency and argv. Rust reads and stages files |
-| reuse::{cache_flags,sdk_directory,clock_object,host_object} | at_packages_cache_flags, at_packages_driver, at_packages_sdk_directory, at_packages_clock_object, at_packages_interfaces, at_host_object | compile job owns arguments, interface copies and object paths |
+| reuse::{cache_flags,sdk_directory,clock_object,host_object} | at_packages_cache_flags, at_packages_driver, at_packages_artifact, at_packages_tool_args, at_packages_sdk_directory, at_packages_clock_object, at_packages_interfaces, at_host_object | compile job owns arguments, interface copies and object paths |
 
 ## Production boundary
 
@@ -35,6 +35,12 @@ of the schema owner's format. The host lends the fields used by this
 group. It must validate declarations first. The schema tool still
 owns generation of the shared ExactModules declarations. No test
 passes a generated Swift answer into a K call.
+
+The production adapter preserves the framed operations as opaque bytes
+from the provider to the registry. Only the probe creates Rust Operation
+rows. The first path in at_host_object is an OS byte field. The API
+and object display paths, compiler arguments and source paths following
+it are UTF-8. See oracle/paths.rs for non-UTF-8 and trailing separators.
 
 The host supplies ordered, admitted scheme names and URL templates.
 K merges them with the callback set, suppresses duplicates, quotes the
@@ -55,7 +61,11 @@ with call forwarding. The build still retains the package list, plan
 checks, schema loading, grants, receipt, framework inspection, filesystem
 effects and subprocess scheduling in Rust. The SDK job owns insertion
 order by folded stem, dependency text and linker flags. The host stages
-the directory and invokes SwiftPM. The framework writer borrows tool output. It parses the target, writes the install name and linker search path, and drops platform libraries from the dependency list. The stage check returns the first missing dependency in input order. The cache probes choose compiler
+the directory and invokes SwiftPM. The framework writer borrows
+tool output. It parses the target, writes the install name and linker
+search path, and drops platform libraries from the dependency list.
+The stage check returns the first missing dependency in input order.
+The cache probes choose compiler
 features. K requests the three interface copies and owns the read, compare, write
 and close sequence. The host lends a single file slot and invokes
 the toolchain. Failures close the current file before publication.
@@ -94,6 +104,6 @@ an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
   these fixtures. The product checks can take substantially longer than
   the scoped replay.
 
-The 576 adapter lines and 1,639 other lines of check scripts, Rust
+The 604 adapter lines and 1,639 other lines of check scripts, Rust
 probes and private tests are scaffolding. These counts exclude the
 vector data, generated bindings and measured results.

@@ -18,7 +18,10 @@ source=re.sub(r"^from .*$","", "\n".join(Path(p).read_text() for p in
     Path("order").read_text().splitlines()),flags=re.M)
 assert (i.work/'packages.lsrk').read_text()==source
 assert (i.src/'packages.rs').read_bytes()==(i.work/'abi/packages.rs').read_bytes()
+import linked
+assert (i.work/'linked/packages.lsrk').read_text()==linked.graph(i.work)[0]
 for case in sys.argv[1:]:
+    if case=='device': os.environ['EXACT_APPLE_CATALOGUE_CACHE']=str(i.work/'home/catalogue')
     if case=="appkit":
         report=i.launch(i.cargo+['exact-macos','--test','ibex','--','--ignored','--test-threads=1',
                         'local_packages_deliver_', 'embedded_framework_drives_and_retires_a_pdf_view',

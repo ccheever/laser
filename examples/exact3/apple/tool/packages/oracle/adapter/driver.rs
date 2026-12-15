@@ -8,3 +8,13 @@ fn driver(out:&Path,mode:u8,help:&str,args:&[String])->Vec<String>{
     for v in args {bridge::field(&mut s,v);}
     bridge::strings(&bridge::write(|dst|bridge::ffi::at_packages_driver(mode,&s,dst)))
 }
+fn artifact(out:&Path,mode:u8)->PathBuf {
+    use std::os::unix::ffi::{OsStrExt,OsStringExt};
+    let bytes=super::bridge::write(|dst|
+        super::bridge::ffi::at_packages_artifact(mode,out.as_os_str().as_bytes(),dst));
+    PathBuf::from(std::ffi::OsString::from_vec(bytes))
+}
+fn probe(mode:u8,path:&str)->Vec<String>{
+    super::bridge::strings(&super::bridge::write(|dst|
+        super::bridge::ffi::at_packages_tool_args(mode,path.as_bytes(),dst)))
+}

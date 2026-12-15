@@ -17,6 +17,7 @@ def prepare():
     original=reference/'apple/tool/src/build/native_views'
     for f in [*original.glob('*.rs'),original.with_suffix('.rs')]:
         shutil.copyfile(f,src.parent/f.relative_to(original.parent))
+    shutil.copyfile(reference/'apple/tool/src/ledger.rs',tool/'src/ledger.rs')
     (tool/'build.rs').unlink(missing_ok=True)
     shutil.copyfile(adapter/'frames.rs',src/'frames.rs')
     shutil.copyfile(adapter/'schema.rs',src/'schema.rs')
@@ -105,7 +106,7 @@ def launch(command,name):
     if '--lib' in command or '--test' in command: counts=counts[-1:]
     totals=dict(command=' '.join(command),exit=r.returncode,
                 **dict(zip(['passed','failed','ignored'],[sum(map(int,col)) for col in zip(*counts)] if counts else [0]*3)))
-    minimum={'library':8,'native_swift':5,'views':2,'links':1,'dependent':1}.get(name,1)
+    minimum={'library':10,'native_swift':5,'views':2,'links':1,'dependent':1}.get(name,1)
     if r.returncode or not counts or totals['passed']<minimum:
         totals['output']=text[-3000:].replace(str(work),'$WORK').replace(str(work.parent),'$TARGET')
         totals['exit']=r.returncode or 1
@@ -117,12 +118,19 @@ def install():
     for f in ['bridge.rs','build.rs']:
         shutil.copyfile(adapter/f,(tool if f=='build.rs' else src)/f)
     shutil.copyfile(work/'abi/packages.rs',src/'packages.rs')
+    ledger=tool/'src/ledger.rs'
+    original=ledger.read_text()
+    a=original.index('pub fn live_symbols(')
+    b=original.index('pub fn product_link_map(',a)
+    ledger.write_text(original[:a]+(adapter/'live.rs').read_text()+original[b:])
+    shutil.copyfile('oracle/package_fixtures.rs',src/'package_fixtures.rs')
+    append(src.with_suffix('.rs'),'#[cfg(test)] mod package_fixtures;')
     routes=src/'routes.rs'
     routes.write_text((adapter/'routes.rs').read_text()+'\n'+'#[cfg(all(test'+routes.read_text().split('#[cfg(all(test',1)[1])
     calls=src/'calls.rs'
     shutil.copyfile(adapter/'views.rs',src/'views.rs')
     original=calls.read_text()
-    original=original[:original.index('fn record(')]+(adapter/'calls.rs').read_text()+original[original.index('pub(super) struct Operation'):]
+    original=original[:original.index('fn record(')]+(adapter/'calls.rs').read_text()+original[original.index('pub(super) const HOST'):]
     calls.write_text(original.split('pub(super) fn registry')[0]+(adapter/'registry.rs').read_text()
                      +original[original.index('pub const VIEW_ONLY_ACK'):original.index('pub(crate) fn pump')]
                      +(adapter/'pump.rs').read_text())
@@ -166,7 +174,12 @@ def install():
     a=txt.index('    let mut command = Vec::new();',txt.index('fn host_command'))
     b=txt.index('    if !command.iter()',a)
     b=txt.index('        command.extend(cache_flags(out)?);',b)
-    f.write_text(txt[:a]+(adapter/'reuse.rs').read_text()+txt[b:])
+    txt=txt[:a]+(adapter/'reuse.rs').read_text()+txt[b:]
+    txt=txt.replace('out.join("Clock.o")','artifact(out,0)').replace('out.join("HostAPI")','artifact(out,1)')
+    txt=txt.replace('strings(&["swiftc", "-help-hidden"])','probe(0,"")',1)
+    txt=txt.replace('strings(&["clang", "-cc1", "--help"])','probe(1,"")')
+    txt=txt.replace('host.extend(["-I".into(), dir.display().to_string()]);','host.extend(probe(2,&dir.display().to_string()));')
+    f.write_text(txt)
 
     f=src/'frameworks.rs'
     txt=f.read_text()
@@ -210,7 +223,8 @@ def install():
     b=txt.index('        for view in plan.views',a)
     c=txt.index('        for name in schema',b)
     d=txt.index('        result.graph.select',c)
-    f.write_text(txt[:a]+(adapter/'provider.rs').read_text()+txt[b:c]+txt[d:])
+    projected=txt[:a]+(adapter/'provider.rs').read_text()+txt[b:c]+txt[d:]
+    f.write_text(projected.replace('Vec<super::calls::Operation>', 'Vec<u8>'))
 
     f=src/'sdk.rs'
     txt=f.read_text()

@@ -110,7 +110,7 @@ def main():
     evidence["compiler_pin"]=os.environ["K_PIN"]
     evidence["compiler_sha256"]=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     evidence["source_sha256"]=hashlib.sha256(source.encode()).hexdigest()
-    vectors=Path("oracle/vectors.tsv").read_bytes()+Path("oracle/images.tsv").read_bytes()+Path("oracle/stage.tsv").read_bytes()+Path("oracle/driver.tsv").read_bytes()
+    vectors=Path("oracle/vectors.tsv").read_bytes()+Path("oracle/images.tsv").read_bytes()+Path("oracle/stage.tsv").read_bytes()+Path("oracle/driver.tsv").read_bytes()+Path("oracle/paths.tsv").read_bytes()
     evidence["vectors_sha256"]=hashlib.sha256(vectors).hexdigest()
     evidence['compiler']=run([laser,'--version']).strip()
     evidence['rustc']=run(['rustc','--version']).strip()
@@ -127,6 +127,10 @@ def main():
         extract_driver(work)
         run(['rustc','--edition=2021','-O','driver.rs'])
         assert Path('oracle/driver.tsv').read_text()==run(['./driver'])
+        from interfaces import extract_paths
+        extract_paths(work)
+        run(['rustc','--edition=2021','-O','paths.rs'])
+        assert Path('oracle/paths.tsv').read_text()==run(['./paths'])
         extract_stage(work)
         run(['rustc','--edition=2021','-O','stage.rs'])
         assert Path('oracle/stage.tsv').read_text()==run(['./stage'])
@@ -162,6 +166,9 @@ def main():
     print(run(['node',Path('oracle/wasm.js').resolve(),'packages.wasm',str(replay.count('pub fn test_'))]))
     evidence['wasm']=dict(approved=a,residual=t-a,passed=replay.count('pub fn test_'))
     if not mode:
+        import linked
+        evidence['linked']=linked.build(work,laser,run)
+        print('Linked',evidence['linked']['approved'],'approved',flush=True)
         from concurrent.futures import ThreadPoolExecutor
         pool=ThreadPoolExecutor(max_workers=1)
         future=pool.submit(integration.integrated)

@@ -1,6 +1,9 @@
     let mut s=u32::try_from(args.len()).unwrap().to_le_bytes().to_vec();
-    let path=out.join("ExactHost.o");
-    for dir in [out,api.as_path(),path.as_path()] {
+    let path=artifact(out,2);
+    let raw=out.as_os_str().as_encoded_bytes();
+    s.extend(u32::try_from(raw.len()).unwrap().to_le_bytes());
+    s.extend_from_slice(raw);
+    for dir in [api.as_path(),path.as_path()] {
         super::bridge::field(&mut s,&dir.display().to_string());
     }
     for arg in args {super::bridge::field(&mut s,arg);}

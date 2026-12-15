@@ -1,8 +1,8 @@
 ## For the lead
 
-No shared declaration change requested. The 224-source combined
+No shared declaration change requested. The 267-source combined
 build included controls, diagnostics, symbols, selection, seeds and
-packages. The joined release archive had 8,177 approvals and 4,838
+packages. Before the raw path change the joined release archive had 9,565 approvals and 5,757
 residual sites with compiler 335a4d45. Include packages/order in the
 published sequence and deduplicate the base and schema copies.
 

@@ -132,3 +132,12 @@ fn manifests(){
         emit("manifest",0,&s,v.as_bytes());
     }
 }
+
+fn operations(entries: &[super::calls::Operation], commands: &str) -> Vec<u8> {
+    let mut data=vec![];
+    field(&mut data, commands);
+    for e in entries {
+        for v in [&e.key,&e.module,&e.name,&e.grants] { field(&mut data,v); }
+    }
+    data
+}

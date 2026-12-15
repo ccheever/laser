@@ -34,5 +34,8 @@ faults = [
     ("cache_equality","not equal or offset!=body.len","not equal and offset!=body.len","interfaces"),
     ("clang","-fdepscan=inline","-fdepscan=off","driver"),
     ("swift_cache",'name: b"cas"','name: b"car"',"driver"),
+    ("artifact",'leaf: b"ExactHost.o"','leaf: b"ExtraHost.o"',"artifact"),
+    ("probe",'v: b"-help-hidden"','v: b"-help"',"tool_args"),
+    ("path_bytes",'let api=ms_end(s:, p: 4)\n\tif api==0: return AT_PACKAGES_INVALID','let api=ms_text(s:, p: 4)\n\tif api==0: return AT_PACKAGES_INVALID',"host"),
     ("staging","if n>dst.len: return -as_i64(n)","if n>=dst.len: return -as_i64(n)","views"),
 ]

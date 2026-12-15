@@ -25,22 +25,24 @@ def check():
             continue
         hashes[name]=sha256(data).hexdigest()
     replaced={
-        'calls.rs':(['fn record(', 'func completeModuleCommands(_ view: SessionView, _ accepted: Bool) {\n'],
+        'calls.rs':(['fn record(', 'struct Operation', 'func completeModuleCommands(_ view: SessionView, _ accepted: Bool) {\n'],
                     ['at_packages_adapter','at_packages_registry','at_packages_pump']),
         'views.rs':(['writeln!'],['at_packages_views']),
         'routes.rs':(['serde_json::to_string','callbacks.contains('],['at_packages_route_source','at_packages_url_schemes']),
-        'local.rs':(['let grants = access','let mut command = strings('],['at_packages_compile','at_packages_attach','at_macos','at_packages_resolve']),
+        'local.rs':(['calls::Operation','let grants = access','let mut command = strings('],['at_packages_compile','at_packages_attach','at_macos','at_packages_resolve']),
         'sdk.rs':(['fn unique(map: &mut BTreeMap','let mut dependencies ='],['at_packages_sdk_select','at_packages_sdk_build','at_packages_link']),
         'frameworks.rs':(['part.parse()'],['at_sign_frameworks','at_packages_version','at_packages_image','at_packages_embed']),
-        'reuse.rs':(['it.next_if(','fs::read(&dest)','-fdepscan=inline'],['at_host_object','at_packages_sdk_directory','at_packages_driver','at_packages_cached']),
+        'reuse.rs':(['it.next_if(','fs::read(&dest)','-fdepscan=inline'],['at_host_object','at_packages_sdk_directory','at_packages_driver','at_packages_artifact','at_packages_tool_args','at_packages_cached']),
         'bridge.rs':([],['at_discover_swift_sources','at_packages_entries','at_packages_interfaces']),
     }
     for file,(absent,present) in replaced.items():
         body=(i.src/file).read_text().split('#[cfg(test)]',1)[0]
         assert all(x not in body for x in absent),file
         assert all(x in body for x in present),file
+    ledger=(i.tool/'src/ledger.rs').read_text()
+    assert 'at_ledger_live_symbols' in ledger and 'link map has no live symbols.' not in ledger
     assert 'fn walk_swift(' not in i.src.with_suffix('.rs').read_text()
-    return dict(unchanged_tests=hashes,forwarded_symbols=[x for _,lst in replaced.values() for x in lst])
+    return dict(unchanged_tests=hashes,forwarded_symbols=['at_ledger_live_symbols']+[x for _,lst in replaced.values() for x in lst])
 
 if __name__=='__main__':
     audit=check()

@@ -16,8 +16,5 @@
         }
         let sources=super::bridge::strings(super::bridge::take(&mut loan))
             .iter().map(|s|folder.join(s)).collect();
-        for row in super::bridge::strings(loan).chunks_exact(4){
-            result.operations.push(super::calls::Operation{
-                key:row[0].clone(),module:row[1].clone(),name:row[2].clone(),grants:row[3].clone()
-            });
-        }
+        // This buffer is a loan to the registry. Only K knows the row layout.
+        result.operations.extend_from_slice(loan);
