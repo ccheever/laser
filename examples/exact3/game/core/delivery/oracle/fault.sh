@@ -1,0 +1,20 @@
+#!/bin/bash
+# Called in the core tree copied by kmutate. Use only inputs from this copy.
+set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
+work=$(mktemp -d "${TMPDIR:-$CARGO_TARGET_DIR}/gc-fault.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+export TMPDIR="$work"
+case ${1:-delivery} in
+  delivery)
+    head -3 base/join | xargs cat > "$work/trial.lsrk"
+    (cd delivery && xargs cat < join && cat oracle/{replay,private,vectors}.lsrk) >> "$work/trial.lsrk"
+    ;;
+  base)
+    xargs cat < base/join > "$work/trial.lsrk"
+    cat base/{chance_tests,section_tests,roll_at}.lsrk oracle/base/blocks.lsrk delivery/oracle/base_cases.lsrk >> "$work/trial.lsrk"
+    ;;
+  *) exit 2 ;;
+esac
+cd "$work"
+"$LASER" test trial.lsrk --target=native64
