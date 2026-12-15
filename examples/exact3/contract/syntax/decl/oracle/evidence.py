@@ -74,4 +74,4 @@ result={
     }
 }
 (group/"evidence.json").write_text(json.dumps(result,indent=2)+"\n")
-print('Evidence',tests,'three-arm tests,',len(mutations),'faults rejected,',total_tests,'integrated tests')
+print('Evidence',tests,'three-arm tests,',len(mutations)+seeded,'faults rejected,',total_tests,'integrated tests')

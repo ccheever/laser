@@ -13,6 +13,150 @@
       "approved": 3176,
       "sites": 5352,
       "residual": 2176
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p contract-syntax",
+        "./clauses",
+        "python3 oracle/harvest.py",
+        "source oracle/diff.sh",
+        "python3 oracle/corpus.py",
+        "python3 oracle/frozen.py",
+        "node oracle/wasm.js",
+        "laser test tests.lsrk",
+        "source oracle/mutate.sh",
+        "python3 oracle/semantic.py"
+      ],
+      "harvest_tests": 167,
+      "parser_calls": 15141,
+      "distinct_parser_sources": 4168,
+      "focused_sources": 461,
+      "tests": 2103,
+      "trace_calls": 2100,
+      "clause_windows": 98,
+      "wasm_calls": 2198,
+      "wasm_capacity": 75643,
+      "mutations_refused": 52,
+      "semantic_seeds": 34,
+      "kmutate_files": 18,
+      "mutations": [
+        {
+          "file": "clause.lsrk",
+          "line": "25",
+          "was": "cont.opened",
+          "became": "false"
+        },
+        {
+          "file": "store.lsrk",
+          "line": "109",
+          "was": "==",
+          "became": "!="
+        },
+        {
+          "file": "types.lsrk",
+          "line": "191",
+          "was": "ty==CS_NONE",
+          "became": "false"
+        },
+        {
+          "file": "params.lsrk",
+          "line": "40",
+          "was": "cs_decl_index(tokens:, text:, id: at, table: CS_ATTRIBUTES)==CS_NONE",
+          "became": "false"
+        },
+        {
+          "file": "source_decl.lsrk",
+          "line": "89",
+          "was": "cs_decl_indent(edit p:, tokens:)",
+          "became": "false"
+        },
+        {
+          "file": "mutation.lsrk",
+          "line": "9",
+          "was": "name_result.status!=CS_OK",
+          "became": "false"
+        },
+        {
+          "file": "tool.lsrk",
+          "line": "65",
+          "was": "binding==CS_NONE",
+          "became": "false"
+        },
+        {
+          "file": "sequence.lsrk",
+          "line": "42",
+          "was": "gate==CS_NONE",
+          "became": "false"
+        },
+        {
+          "file": "task.lsrk",
+          "line": "80",
+          "was": "item==CS_NONE",
+          "became": "false"
+        },
+        {
+          "file": "resource.lsrk",
+          "line": "14",
+          "was": "cursor_mark==CS_NONE",
+          "became": "false"
+        },
+        {
+          "file": "properties.lsrk",
+          "line": "247",
+          "was": "cs_p_at_punct(p:, tokens:, text:, word: b\"{\")",
+          "became": "true"
+        },
+        {
+          "file": "collections.lsrk",
+          "line": "40",
+          "was": "!=",
+          "became": "=="
+        },
+        {
+          "file": "route_path.lsrk",
+          "line": "158",
+          "was": "not cs_p_eat_punct(edit p:, tokens:, text:, word: b\"&\")",
+          "became": "false"
+        },
+        {
+          "file": "route_fields.lsrk",
+          "line": "115",
+          "was": "res88.status!=CS_OK",
+          "became": "false"
+        },
+        {
+          "file": "routes.lsrk",
+          "line": "11",
+          "was": "name_result.status!=CS_OK",
+          "became": "false"
+        },
+        {
+          "file": "binding.lsrk",
+          "line": "108",
+          "was": "v_result.status!=CS_OK",
+          "became": "false"
+        },
+        {
+          "file": "component.lsrk",
+          "line": "147",
+          "was": "res122.status!=CS_OK",
+          "became": "true"
+        },
+        {
+          "file": "entry.lsrk",
+          "line": "9",
+          "was": "op==42",
+          "became": "true"
+        }
+      ]
+    },
+    "3": {
+      "commands": [
+        "source oracle/adapter/run.sh",
+        "cargo test --offline --locked --no-fail-fast -p contract-syntax -p contract-validate"
+      ],
+      "contract-syntax": 167,
+      "contract-validate": 1
     }
   }
 }
