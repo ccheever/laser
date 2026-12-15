@@ -9,3 +9,9 @@ the origins. Counts are row counts. The flags take 0 or 1. Negative return
 codes -1, -2 and -3 follow PLAN, -4 means InvalidDigest and -5 means
 InvalidFrameOrigin. The ratchet signature and error layout are in
 chunk_api.lsrk. No shared type change requested.
+
+Add chunk_documents after chunk_policy. web_inline_scripts returns a count
+of WebSpan pairs. web_policies input rows contain filename span, HTML span,
+map presence flag, relative start and end, and digest span. Output triples
+give the document index and policy span. On error read info[0] for the
+document and pass info[1..3] with the status and filename to web_chunks_message.

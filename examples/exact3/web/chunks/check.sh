@@ -5,4 +5,5 @@ cd "$(dirname "$0")"
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
 export TMPDIR="$CARGO_TARGET_DIR/chunks-tmp"
 mkdir -p "$TMPDIR"
+export TMPDIR="$(cd "$TMPDIR" && pwd -P)"
 exec python3 -B oracle/check.py "$@"

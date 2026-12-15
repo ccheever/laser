@@ -8,6 +8,8 @@ import sys
 import tempfile
 from replay import ratchets, vectors
 import link
+import integrate
+import re
 
 env = os.environ
 laser = env["LASER"]
@@ -56,7 +58,10 @@ def build(d, src):
     entry.write_text(src)
     command = [laser,"build",entry,"--lean","--release","--json"]
     native = json.loads(run(*command,"--static-lib",d/"libchunks.a","--emit-abi",d/"abi"))
-    wasm = json.loads(run(*command,"--target=wasm32","--wasm-export","laser_web_check_chunk_ratchets","-o",d/"chunks.wasm"))
+    exports = []
+    for name in re.findall(r"^pub fn (web_\w+)",src,re.M):
+        exports.extend(["--wasm-export","laser_"+name])
+    wasm = json.loads(run(*command,"--target=wasm32",*exports,"-o",d/"chunks.wasm"))
     assert native["ok"] and wasm["ok"]
     return dict(command="laser build chunks.lsrk --release --lean --static-lib libchunks.a --emit-abi abi",
                 approved=native["lean_approved"], residual=native["portable_k"]["residual_sites"],
@@ -69,6 +74,7 @@ def main(d):
         return
     evidence = dict(compiler=env["K_PIN"], exact3=env["EXACT3_PIN"], host=platform.platform(),
                     rustc=run("rustc","--version").strip())
+    print(run("python3","../../base/refresh.py","vendor/base"))
     libs=oracle(d)
     evidence["rung1"] = build(d,src)
     if mode=="bench":
@@ -82,9 +88,23 @@ def main(d):
     result = replay(d,src)
     result.update(command="laser test replay.lsrk --json", oracle="cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs and vectors.rs",
                   vectors=sum(len(Path(f"oracle/{name}.txt").read_text().splitlines()) for name in ("ratchets","vectors")))
+    exports = []
+    for name in re.findall(r"^pub fn (test_web_\w+)",(d/"replay.lsrk").read_text(),re.M):
+        exports.extend(["--wasm-export","laser_"+name])
+    run(laser,"build",d/"replay.lsrk","--release","--lean","--target=wasm32",*exports,"-o",d/"replay.wasm")
+    result["wasm32_passed"]=int(run("node","oracle/wasm.mjs",d/"replay.wasm"))
+    assert result["wasm32_passed"]==result["passed"]
+    integrate.link(d)
+    result["generated_per_policy_entry"]=integrate.generate(d,rust,libs)
+    assert result["generated_per_policy_entry"]>=1000000
     evidence["rung2"] = result
+    if mode=="check":
+        evidence["rung3"]=integrate.integrated(d,rust,work)
     print(json.dumps(evidence,indent=2))
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
+    if any(x["code"] or not x["passed"] for x in evidence.get("rung3",{}).values()):
+        raise SystemExit(1)
 
 with tempfile.TemporaryDirectory(dir=work) as folder:
     main(Path(folder))

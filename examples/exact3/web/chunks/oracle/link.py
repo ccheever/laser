@@ -38,6 +38,6 @@ def policy_cases(tree):
     # Execute the original test statements with recording entry points.
     import re
     src=(tree/"web/src/chunk_api_tests.rs").read_text()
-    bodies=src[src.index("fn seeded_csp_"):src.index("fn chunk_api_fits_")]
+    bodies=src[src.index("fn a_policy_names_"):src.index("fn chunk_api_fits_")]
     names=re.findall(r"^fn (\w+)\(",bodies,re.M)
     return bodies.replace("#[test]","")+"\nfn harvested(){"+''.join(n+"();" for n in names)+"}\n"
