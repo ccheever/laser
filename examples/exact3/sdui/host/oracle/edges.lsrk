@@ -40,6 +40,7 @@ fn sh_compiler_edges(url,candidate: Slice[u8]) -> bool:
 
 pub fn test_sh_private_boundaries() -> bool:
 	if not sh_ledger_header_edges(): return false
+	if not sh_handle_edges(): return false
 	if not sh_mount_faults(): return false
 	if not sh_completion_edges(): return false
 	if not sh_refusal_order(): return false
@@ -211,3 +212,23 @@ fn sh_mount_faults() -> bool:
 	if job[0]!=10 or job[1]!=5: return false
 	if sh_mount(done: 10,rc: 4,remount: true,same: true,prior: true,edit job: job.as_mut_slice())!=12: return false
 	return job[0]==10 and job[1]==4
+
+fn sh_handle_edges() -> bool:
+	var keys: FixedArray[u32,4]=fixed_new()
+	if sh_index(id: 0,n: 0,op: 0,edit keys: keys.as_mut_slice())!=0: return false
+	if sh_index(id: 0,n: 0,op: 1,edit keys: keys.as_mut_slice())!=0x200000000: return false
+	if sh_index(id: 0xffffffff,n: 1,op: 1,edit keys: keys.as_mut_slice())!=0x200000001: return false
+	if sh_index(id: 0,n: 2,op: 1,edit keys: keys.as_mut_slice())!=0x100000000: return false
+	if sh_lookup(id: 1,n: 2,keys: keys.as_slice())!=0xffffffff: return false
+	if sh_index(id: 1,n: 2,op: 2,edit keys: keys.as_mut_slice())!=0: return false
+	if keys[0]!=0 or keys[1]!=0xffffffff: return false
+	if sh_unmount(done: 4,registered: false,ok: true,last: false)!=0: return false
+	if sh_unmount(done: 5,registered: true,ok: true,last: true)!=0: return false
+	if sh_unmount(done: 3,registered: true,ok: false,last: true)!=9: return false
+	if sh_install(done: 2,rc: 1,existing: true,quarantine: true)!=-2: return false
+	if sh_install(done: 1,rc: 4,existing: false,quarantine: true)!=-4: return false
+	if sh_install(done: 1,rc: 0,existing: false,quarantine: false)!=3: return false
+	if sh_select(idx: 0xffffffff,widgets: 0x100000000,remotes: 0)!=1: return false
+	var state: FixedArray[u64,6]=fixed_new()
+	if sh_sheet(op: 0,large: true,height: 800.0,edit state: state.as_mut_slice())!=0 or state[2]!=0: return false
+	return sh_sheet(op: 1,large: false,height: 0.0,edit state: state.as_mut_slice())==0 and state[2]==1
