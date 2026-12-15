@@ -10,7 +10,7 @@ game/2d/src/encode.rs,71,src,complete,3,encode.lsrk,Quad UV and payload bytes
 game/2d/src/font.rs,268,src,complete,3,font.lsrk,"K raster sizes and bytes, baked rows, glyphs, metrics and right-relative columns. Host supplies output windows"
 game/2d/src/hud.rs,842,src,partial,3,hud.lsrk,"Clips, layout, validation, anchor and key. Rust owns renderer ids and records"
 game/2d/src/kinds.rs,14,src,complete,3,kinds.lsrk,Directory
-game/2d/src/late.rs,157,src,partial,3,late.lsrk,"Wait and cancel decisions, clear request and payload rewrite via the real arrival example. Rust owns maps and renderer calls"
+game/2d/src/late.rs,157,src,partial,3,late.lsrk,"Wait, cancel and payload rewrite on real arrival. Ordered K lookup and drain plan pending replay. Host retains renderer tokens"
 game/2d/src/layers.rs,729,src,partial,3,layers.lsrk,Allocation sizing and array placement and sample. Rust owns shelf and texture storage
 game/2d/src/lib.rs,747,src,partial,3,lib.lsrk,Fault and cutout policy. Rust owns producer installation and passes
 game/2d/src/numbers.rs,156,src,partial,3,numbers.lsrk,Digit metrics and placement. Rust owns Number and record lifetime
