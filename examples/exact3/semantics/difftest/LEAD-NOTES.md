@@ -10,7 +10,7 @@ for each remaining Rust responsibility.
 The round trip exercises 42 record types and 194 fields on four builds.
 Group sources are joined in GROUPS.tsv order. Each group can declare
 an explicit `order` and additional sibling `imports`. The root stages
-the two provider type files, the base snapshot and the Exact Num
+the provider type files, the base snapshot and the Exact Num
 helpers used for observation formatting. All copies are checked against
 the integration tree.
 
@@ -37,9 +37,23 @@ coverage. Published means tested across a K module boundary. Adopted
 means at least one production adapter now uses the K implementation.
 [Exports](EXPORTS.md) fixes the API. [Needs](NEEDS.md) lists foreign
 owners. The row lists below give paths relative to `semantics/difftest/src`.
-Each import removes only the named dependency.
+Each import removes only the named dependency. The Update 6 rules
+for borrowing arenas, passing nested records and calling named operations
+apply to the new modules. The older assembly notes in PLAN.md describe
+the compiler at the time the original interface was frozen. Stage
+`shared.lsrk` alongside the modules and import its v1 records directly.
+Map keys described as ranks must follow Rust byte order. Inserting a
+new map key can shift ranks, so look up the key again after an insertion.
 
 ### generate
+
+For `gen/reads.rs`, `gen/mod.rs`, `gen/action.rs`, `gen/root.rs`,
+`gen/expr.rs` and `gen/view.rs`, replace `Gen.reads` with nested
+`DtStrings` via `shared/strings.lsrk`. Use `dt_gen_names` and
+`dt_gen_note` from the generator to publish definitions. Use
+`dt_gen_stale`, `dt_gen_wrote`, `dt_gen_join`, `dt_gen_readable` and
+`dt_gen_lets` for the remaining operations on paths and bindings. The read
+row is complete. Its callers still own other generator work.
 
 Import `shared/strings.lsrk` for `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `gen/reads.rs`, `gen/root.rs`, `gen/ty.rs`, `gen/view.rs`. Use include for slots and snapshots, find for stale roots, next for branch unions, push and close for per-name read lists. The reads row now uses these calls via generate/imports. The other rows can migrate send lists, literals, parameters and target IDs. The short operation names here have the `dt_strings_` prefix.
 * For `gen/mod.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
@@ -85,6 +99,10 @@ Import `shared/strings.lsrk` for `observe.rs`, `oracle.rs`. Use push and next fo
 
 ### scripts
 
+`script.rs` now uses the Contract writer for Lean literals.
+The root adapter replaces `contract::lean::string` with `cli_string` from
+`vendor/contract/cli/proof/literal.lsrk`.
+
 Import `shared/strings.lsrk` for `script.rs`, `settle.rs`. Use push and next for expectation lists, settlement observations and expanded steps. Use find for state membership. The short operation names here have the `dt_strings_` prefix.
 * For `script.rs`, `settle.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
 * For `script.rs`, `settle.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
@@ -122,6 +140,10 @@ Import `shared/strings.lsrk` for `property.rs`, `suggest.rs`, `finding.rs`. Use 
 * For `suggest.rs`, replace `Suggestions.values` with `DtSuggestionValues` via `shared/property_rows.lsrk`. Use `dt_suggest_values_` with put, find. Update observed values, writers and transition sets for a ranked slot name.
 
 ### semantics
+
+`leanrun.rs` now uses the Contract writer for Lean literals.
+The root adapter replaces `contract::lean::string` with `cli_string` from
+`vendor/contract/cli/proof/literal.lsrk`.
 
 Import `shared/strings.lsrk` for `leanrun.rs`, `arith.rs`, `types.rs`. Use push and next to preserve per-job output order in arithmetic, Lean batches and type edits. Close a framed sublist per case. The short operation names here have the `dt_strings_` prefix.
 * For `leanrun.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
@@ -161,6 +183,10 @@ Import `shared/strings.lsrk` for `lib.rs`, `property_corpus.rs`, `gate.rs`. Use 
 * For `gate.rs`, replace `gate::record` with `DtGateRecord` via `shared/outcomes_gate.lsrk`. Use `dt_gate_record_` with add, find, set. Associate input digest, version, program order and case list. Use the existing gate functions for framing.
 
 ### validation
+
+`expansion.rs` and `lowering.rs` now use the Contract writer for Lean literals.
+The root adapter replaces `contract::lean::string` with `cli_string` from
+`vendor/contract/cli/proof/literal.lsrk`.
 
 Import `shared/strings.lsrk` for `lowering.rs`, `expansion.rs`. Use push and next for projected lines, opcode labels, categories and batch diagnostics. Keep first divergence order. The short operation names here have the `dt_strings_` prefix.
 * For `lowering.rs`, `expansion.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.

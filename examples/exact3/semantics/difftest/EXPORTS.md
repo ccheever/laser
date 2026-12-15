@@ -5,6 +5,12 @@ defining file. Keep IDs within the current session. A published layout
 is permanent. New layouts get new names. The frozen v1 declarations
 in [shared.lsrk](shared.lsrk) remain at the crate root.
 
+[The interface ledger](shared/interface.tsv) lists exact signatures,
+field types and declaration order for every new public record and
+function. The joined check compares it against the modules. Bring
+`strings.lsrk` with `ordered.lsrk` and import `DtStrings` directly
+when using either path cursors or sorted sets.
+
 ## Ordered strings
 
 Import [strings.lsrk](shared/strings.lsrk). `DtStrings(start: u32, end: u32)`
@@ -27,6 +33,10 @@ Use a well-framed live prefix for insertion and membership. Close only
 a placeholder created with an empty push. Copy a cursor to traverse
 without consuming it. Drop the loan to release all entries.
 
+The generator adopts this storage for `Vec<String>` and the nested
+`Gen.reads` map. Its domain-specific closure and stale-path operations
+remain in [generate/reads.lsrk](generate/reads.lsrk).
+
 ## Session rows
 
 The table lists public functions by suffix after their common prefix.
@@ -35,7 +45,12 @@ The v1 types come from `shared.lsrk`. Other rows are defined in the listed
 file. Values that address a string, child list, typed value, plan, span or
 host result are session-local IDs. Intern equal keys before lookup.
 0xffffffff denotes absence. Row indices survive arena growth and expire
-at session release. Always check insertion for allocation or budget
+at session release for append-only sequences. For sorted collections
+pass keys as byte-order ranks, with all equal names sharing a rank.
+An insertion can move later rows, so map and set indices last only until
+the next insertion. The find operations take a starting index, inclusive.
+The add operations append, set replaces a known row and put inserts or
+updates by key. Always check insertion for allocation or budget
 failure. A successful replacement keeps the index. The test module
 beside each source shows exact call labels and imports.
 

@@ -39,3 +39,9 @@ cover replacement, empty and Unicode roots, test bypasses, field paths
 and repeated drains. K retries each short capacity before exact fit.
 The eight skipped binding tests execute the same adapters as the
 comparison. The Cargo overlay uses the same replacement and logs calls.
+
+The installed read adapter is 67 Rust lines. Another 218 Rust lines
+supply the probes, choice recording and test-only conversion. The
+extraction and replay builder has 175 Python lines. The stateful K
+replay helper has 112 lines. The production implementation remains
+independent of these files and of the Rust tree.
