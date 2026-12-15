@@ -15,8 +15,7 @@ impl ChannelReplay {
         }
     }
     fn reset(&mut self, id: u64, seq: u64) {
-        self.ring[3] = id;
-        self.ring[2] = seq;
+        assert!(push_ffi::ss_push_reset(id, seq, &mut self.ring).unwrap());
     }
     fn record(&mut self, seq: u64, bytes: &[u8]) {
         let id = self.ring[3];
@@ -63,14 +62,8 @@ impl ChannelReplay {
         }
         (pool, tape)
     }
-    fn merge(&mut self, patches: Vec<(u16, ScalarValue)>) {
-        self.overrides.extend(patches);
-        let (pool, t) = self.tape();
-        let mut indices = vec![0; 65536];
-        let mut dst = vec![0; t.len()];
-        let size = push_ffi::ss_push_overrides(&pool, &t, &mut indices, &mut dst).unwrap();
-        self.overrides = dst[..size as usize]
-            .chunks_exact(3)
+    fn unpack(pool: &[u8], t: &[u64]) -> Vec<(u16, ScalarValue)> {
+        t.chunks_exact(3)
             .map(|row| {
                 let v = match row[1] {
                     0 => ScalarValue::Number(f64::from_bits(row[2])),
@@ -86,7 +79,15 @@ impl ChannelReplay {
                 };
                 (row[0] as u16, v)
             })
-            .collect();
+            .collect()
+    }
+    fn merge(&mut self, pool: &[u8], words: &[u64]) {
+        self.overrides.extend(Self::unpack(pool, words));
+        let (pool, t) = self.tape();
+        let mut indices = vec![0; 65536];
+        let mut dst = vec![0; t.len()];
+        let size = push_ffi::ss_push_overrides(&pool, &t, &mut indices, &mut dst).unwrap();
+        self.overrides = Self::unpack(&pool, &dst[..size as usize]);
     }
     fn checkpoint(&self) -> Vec<Vec<u8>> {
         let (pool, t) = self.tape();

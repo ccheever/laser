@@ -111,3 +111,54 @@ pub fn ss_inject_demo_assets(html,sri: Slice[u8],edit b: Slice[u8]) -> u32:
 	p=ss_msg_put(edit b:,at: p,s: sri)
 	p=ss_msg_put(edit b:,at: p,s: b"\"></script>")
 	return ss_msg_put(edit b:,at: p,s: html.tail(as_u32(at)))
+
+// Each completed operation publishes a new handle in the caller's
+// table. Stop on the first failed completion. Commands 1..10 request
+// tempdir, mkdir, read contract, write contract, copy metadata, build,
+// collect, read CSS, read JS and publish. 0 aborts, 11 commits.
+@export_abi
+pub fn ss_stage(command: u32,ok: bool) -> u32:
+	if not ok or command>10: return 0
+	return command+1
+
+// Replace all source endpoints, including repeated occurrences. Contract
+// strings and CSP strings both arrive as validated UTF-8.
+@export_abi
+pub fn ss_rewrite(source,host: Slice[u8],port: u32,policy: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var p: u32=0
+	while i<source.len:
+		var end=base_find(s: source,needle: b"https://sdui-demo.example/api/screen",start: i)
+		var n: u32=36
+		if policy:
+			end=base_find(s: source,needle: b"frame-src 'none'",start: i)
+			n=16
+		if end<0: return ss_msg_put(edit b: dst,at: p,s: source.tail(i))
+		p=ss_msg_put(edit b: dst,at: p,s: source.tail(i).take(as_u32(end)-i))
+		if policy:
+			p=ss_msg_put(edit b: dst,at: p,s: b"frame-src ")
+		else:
+			p=ss_msg_put(edit b: dst,at: p,s: b"http://")
+		p=ss_msg_put(edit b: dst,at: p,s: host)
+		if not policy:
+			p=ss_msg_put(edit b: dst,at: p,s: b":")
+			p=ss_line_number(edit b: dst,at: p,line: as_u64(port))
+			p=ss_msg_put(edit b: dst,at: p,s: b"/api/resource-screen")
+		if p>dst.len: return 4294967295
+		i=as_u32(end)+n
+	return p
+
+// The high word selects CSP rewriting for the artifact page only.
+@export_abi
+pub fn ss_static_type(rel: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let n=rel.len
+	if (n>=4 and rel.eq_at(n-4,b".mjs")) or (n>=3 and rel.eq_at(n-3,b".js")):
+		return as_u64(ss_msg_put(edit b: dst,at: 0,s: b"text/javascript; charset=utf-8"))
+	if n>=4 and rel.eq_at(n-4,b".css"):
+		return as_u64(ss_msg_put(edit b: dst,at: 0,s: b"text/css; charset=utf-8"))
+	if n>=5 and rel.eq_at(n-5,b".json"):
+		return as_u64(ss_msg_put(edit b: dst,at: 0,s: b"application/json; charset=utf-8"))
+	let r=as_u64(ss_msg_put(edit b: dst,at: 0,s: b"text/html; charset=utf-8"))
+	if ss_http_eq(a: rel,b: b"artifacts/index.html"): return r|4294967296
+	return r

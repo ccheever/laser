@@ -78,6 +78,17 @@ def adapted_session(work, dest, env, records):
     # Division by zero and overflow still send their intents to settlement.
     if len(calls) != 17 or item["numeric_stores"] != 30:
         raise RuntimeError("expected seventeen numeric actions and thirty stores in K")
+    batches = re.findall(r"^K journal (\d+) lines (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item["journal_batches"] = [[int(before), int(after)] for before, after in batches]
+    # The refused turn and empty batch do not submit any lines.
+    if item["journal_batches"] != [[8, 4], [3, 2], [3, 2], [9, 9], [2, 1], [1, 1]]:
+        raise RuntimeError(f"unexpected K journal batches {item['journal_batches']}")
+    lookups = re.findall(r"^K geometry (\d+) missing (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    expected_flags = [line.split("\t")[-1].split(",")[-1] for line in expected.splitlines()
+                      if line.startswith("geometry\t28\t")]
+    item.update(geometry_calls=len(lookups), geometry_misses=lookups.count(("0", "1")))
+    if not expected_flags or lookups != [("0", missing) for missing in expected_flags]:
+        raise RuntimeError("geometry calls or availability differ from Rust")
     item.update(operations=len(actual.splitlines()), same_vectors_as_stock=actual == expected,
                 sha256=hashlib.sha256(actual.encode()).hexdigest(), exit=int(actual != expected))
     if actual != expected:

@@ -1,5 +1,9 @@
 # Playtest port study
 
+These notes follow the implementation in order. Each section describes
+the work at that checkpoint. The [interface](README.md) and [file
+ledger](coverage.csv) record current ownership.
+
 ## Protocol codec
 
 Snapshot 002 supplies base_encode64 and base_six. The playtest decoder
@@ -219,7 +223,7 @@ methods and runs batch children on the host. Syntax messages and
 predicate errors now use K templates. The 25 diagnostic and 70
 name, request, rejection and reply samples compare with Rust.
 A separate scratch trace ran after uninstrumented integration. It
-compared call arguments and results at 16 API boundaries in each
+compared call arguments and results at 15 API boundaries in each
 original case, including admission batches and JSONL commands. The
 first run matched 1,048 calls across 19 tests. The byte comparison
 uses full Rust Debug values and is sensitive to toolchain changes.
@@ -244,3 +248,19 @@ flags. Private checks exercise request order where a completed Rust
 result alone cannot distinguish capture, send, rollback, extension
 and prefix branching. Simplified the adapter splices with a byte
 comparison of the assembled sources before formatting Rust helpers.
+
+## Compiler update 2
+
+The final run and paired benchmark started after compiler 378c10b8
+and Rust 1.100.1 were in place. The earlier dynamic eq_at example
+now passes in all three arms. The byte loop remains in the oracle.
+The coordinator's silent result scan flagged an unused copy of
+game/data/about.lsrk. The refreshed vendor copy uses gd_match and
+the library includes only game/data/text.lsrk from this dependency.
+The callback and retained view probes still give LSR0005 and LSR1001.
+
+The file ledger uses the assignment's line counts, which include
+the empty row after the trailing newline in each Rust file. The
+scaffolding counts in the README use wc -l. All 63 vendored K files
+match their sources byte for byte. This preserves trailing blank
+lines in core/delivery/reader.lsrk and core/pose/math.lsrk.

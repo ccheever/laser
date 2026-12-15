@@ -20,7 +20,7 @@ Names in the job rows use the prefix `la_layout_job_`. The shared join order is 
 | mark_dirty, accepted_fragment | mark_dirty, accepted_fragment | Transaction deduplicates dirties. Observation lends the accepted fragment. |
 | txn_revalidate_roots | txn_revalidate_roots | Transaction orders the depth heap, issues isolated questions to jobs and requests scene diffs. It stages answered holds until installation or release. |
 | commit_txn, rollback_txn | commit_txn, rollback_txn | One end cursor charges the supplied LaBudget. Commit retires saved state. Rollback returns saved state, releases displaced holds and reports the original journal length. |
-| common::registry, Fixed::step, common::run | la_txn_registry, la_txn_fixed, la_txn_run | Product owns registry and start/step/release driver. Host prints output. |
+| common::registry, Fixed::step, common::run | la_txn_registry, la_txn_fixed, la_txn_run_request | Product owns registry and start/step/release driver. Host prints output. |
 | no_leaf, seeded_leaf_storage, with_leaf main | la_txn_no_leaf, la_txn_seeded_leaf_storage, la_txn_with_leaf | Each product owns its tree. The seed keeps a separate measured source. |
 | paid_by_use, style_forms | oracle product and style cases | Original tests own assertions. Harness owns compilation and symbol inspection. |
 
@@ -30,18 +30,21 @@ and adapter are scaffolding and do not count as ported code.
 
 ## Implemented handoffs
 
-The table above describes the surface being replaced. The scope of the
-current integration is narrower. K owns tree-only journal operations,
-including generation checks, dirty order, heap snapshots, bounded
-child restoration, credit and revalidation queueing. The caller lends
-the words. K chooses the contents, ownership transfers, growth refusals
-and retirement order. In the integrated Rust suites the adapter replaces
-heap ordering, insertion classification, style targets, frame selection,
-several revalidation predicates and the end scheduler. The combined
-adapter uses K job scheduling, observation replacement, reference requests
-and parent comparisons. Rust still owns solver objects, cache and
-publication effects, typed undo values and the actual tree in those suites.
-The independent K replay uses the K tree.
+The example driver, end cursor and revalidation future use K requests with
+explicit completions. The adapter hands out typed values by slot, executes
+each requested operation and returns its result. The source files of the
+Rust tests are compared byte for byte in the scratch workspace. The
+adapter also retains the five embedded rollback tests. The original
+paid-by-use test builds all three adapted examples through Cargo.
+
+The remaining partial file is incremental.rs. K owns the tree journal,
+calculation lookup, chunk growth and retention, capture and dirty policies,
+removal, patch and retirement walks, frame priority and handoff. The
+integrated job stack uses the jobs group's ten-word descriptors. The live
+solver instances and their cache, memo and bookmark effects still require
+a Rust job session. The direct K fixture uses the fixed and measured
+factories. The standalone check in repro/live_session.lsrk demonstrates
+why a slot cannot identify the solver outside its session.
 
 | Entry | Protocol |
 |---|---|
@@ -53,30 +56,43 @@ The independent K replay uses the K tree.
 | la_txn_retire_layout, la_txn_retire_one | Retain a graph root through a LIFO walk. Supply immutable list loans, a live patch projection and space for retired key and index pairs. Report false abandons the walk and drops its hold. |
 | la_txn_save_observation, la_txn_finish_observation | Save the old row once and stage graph holds. Commit drops the saved row. Rollback drops its replacement and transfers the saved row back, including an absent entry. |
 | la_txn_poll_tree | Drive a tree-only journal to yield or completion. Non-tree holds require separate job effects. The adapter drives those via la_txn_end_poll and la_txn_wide_credit. |
-| la_txn_run | Start a one-frame job through the K registry. Run its fixed or measured frame, diff with an empty scene, record the observation and hand the accepted job to the release owner. Arbitrary solver objects still need a job bridge. |
+| la_txn_review_poll, la_txn_review_answer, la_txn_publication | Preserve phase and root offset in a two-word cursor. A 14-word row keeps the current answer, serial and up to six holds. K selects the ordered publication requests. The drop bridge releases a mismatched box first and drains the accepted prefix in insertion order. |
+| la_txn_undo_program, la_txn_patch_request, la_txn_close_request | Decode all eleven undo variants. Keep a detached move for its second step. Restore the current patch count before publication. Reclaim marks before asking for one bounded release batch. |
+| la_txn_product_program, la_txn_run_request | The typed adapter calls the K program for each main and requests the next action after every job completion. A fresh 64-unit budget accompanies each poll and each release pass. The K-only binaries use la_txn_run for the corresponding private one-root session. |
 
 ## Running the experiment
 
 Use the pinned compiler, checker and Cargo environment from PORTING.md.
-Set RUST_TREE to the disposable pin. The lane setup supplies that path
-and KPORT pin files. Outside a lane, supply EXACT3_PIN and COMPILER_PIN
-for trees without git metadata. Run commands here.
+Set RUST_TREE to the disposable pin. Use EXACT3_PIN for a tree without git metadata. The compiler
+identity comes from K_PIN or LASER_PIN and the Rust identity from rustc
+at run time. All dependency locations come from Cargo JSON. Run here.
 
 * `./check.sh build` verifies and builds both K targets without Rust.
 * `./check.sh` also compares Rust vectors, runs the three-arm and Wasm
   replays, inspects release products, runs the mutation sample and
-  executes the adapted Rust suites. It writes evidence.json.
+  executes the adapted Rust suites. It also checks the live adapter against
+  the original turn and root vectors. A second complete suite run includes
+  K lengths and style admission in the same transaction workspace. The
+  Rust compiler checks the original Send and Sync constraints.
 * `./check.sh audit` runs the deterministic kmutate sample separately.
   Optionally append a production filename to inspect that file only.
 * `./check.sh replay` exercises the committed tree, root and product
   vectors without recapturing Rust output.
 * `./check.sh bench` prints the paired heap benchmark. The initial
-  baseline is in oracle/bench.csv.
+  baseline is in oracle/bench.csv. The 378c10b8 rerun is in
+  oracle/bench-steer.csv.
 
-Only the eleven entries in SOURCES ship in the lead's join (1,416 K lines).
-The local scaffolding has 619 K test lines, 107 Rust harness and benchmark
-lines, 82 Rust adapter lines, 155 Python adapter lines, 411 other Python
-lines, 17 C lines, 14 JavaScript lines and 11 shell lines. Counts include
-blanks and comments. They exclude generated bindings, upstream adapter
-helpers and committed vectors. The local scripts reuse the lead's workspace
-mirror, lengths capture, tree admission bridge, jobs scheduler and observation wire code from the same checkout.
+Native product objects on Linux use function and data sections so
+the linker can remove unrelated functions. The Rust tests and adapter
+still link the ordinary K archive. The release probes inspect the
+symbols of each executable separately. Wasm uses the lead's bulk-memory
+wrapper and a 1 MiB stack for replay. The group introduces no arithmetic
+on f32 literals. Calculation keys are input bits, including signed zeros.
+These vectors contain no computed NaN result.
+
+The fifteen entries in SOURCES contain 1,867 K lines. Local scaffolding
+has 954 K test lines, 14 K reproducer lines, 107 Rust harness and
+benchmark lines, 561 Rust adapter lines, 496 Python adapter lines, 479
+other Python lines, 17 C lines, 14 JavaScript lines and 18 shell lines.
+Counts include blanks and comments. Generated bindings, committed data
+and the other groups' producer bridges are excluded.

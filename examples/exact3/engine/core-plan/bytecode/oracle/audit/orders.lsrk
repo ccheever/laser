@@ -1,0 +1,48 @@
+// Two vertices, one read, two words per edge and a trailing cursor.
+// The same inputs must succeed after a refused scratch or result loan.
+@export_abi
+pub fn test_cp_bytecode_order_loans() -> bool:
+	var p: FixedArray[u32, 32]=fixed_new()
+	p[1]=16
+	p[2]=26
+	p[17]=6
+	p[21]=5
+	p[22]=1
+	let code=b"\x07\x01\x00\x00\x00\x28"
+	var small: FixedArray[u32, 8]=fixed_new()
+	var short: FixedArray[u32, 10]=fixed_new()
+	var w: FixedArray[u32, 11]=fixed_new()
+	var one: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u64, 3]=fixed_new()
+	if cp_orders(p: p.as_slice(), pool: code, mode: 1, flags: 0, edit w: small.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if cp_orders(p: p.as_slice(), pool: code, mode: 1, flags: 0, edit w: short.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if cp_orders(p: p.as_slice(), pool: code, mode: 1, flags: 0, edit w: w.as_mut_slice(), edit dst: one.as_mut_slice())!=3: return false
+	dst[0]=0
+	if cp_orders(p: p.as_slice(), pool: code, mode: 1, flags: 0, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if dst[0]!=2 or dst[1]!=1 or dst[2]!=0: return false
+	dst[0]=0
+	if cp_orders(p: p.as_slice(), pool: b"\x07\x02\x00\x00\x00\x28", mode: 1, flags: 0, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if cp_orders(p: p.as_slice(), pool: b"\x08\xff\xff\xff\xff\x28", mode: 1, flags: 0, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	p[17]=1
+	p[21]=0
+	if cp_orders(p: p.as_slice(), pool: b"\x28", mode: 1, flags: 0, edit w: small.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	return cp_orders(p: p.as_slice(), pool: b"\xff", mode: 1, flags: 0, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())==2
+
+@export_abi
+pub fn test_cp_bytecode_resource_edges() -> bool:
+	var p: FixedArray[u32, 40]=fixed_new()
+	var w: FixedArray[u32, 7]=fixed_new()
+	var dst: FixedArray[u64, 5]=fixed_new()
+	p[8]=24
+	p[9]=33
+	p[10]=35
+	p[11]=40
+	p[37]=6
+	let code=b"\x08\x01\x00\x00\x00\x28"
+	if cp_orders(p: p.as_slice(), pool: code, mode: 2, flags: 0, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	p[37]=0
+	p[28]=1
+	p[34]=6
+	if cp_orders(p: p.as_slice(), pool: code, mode: 2, flags: 0, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	var pair: FixedArray[u64, 2]=fixed_new()
+	return cp_orders(p: p.as_slice(), pool: b"\x08\x00\x00\x00\x00\x28", mode: 0, flags: 3, edit w: w.as_mut_slice(), edit dst: pair.as_mut_slice())==3

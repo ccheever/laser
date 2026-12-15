@@ -2,7 +2,7 @@
 
 This is an experimental port at Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 See [the file inventory](inventory.csv), [schedule coverage](coverage.csv)
-and [storage coverage](storage/coverage.csv). A file with no group claim
+[storage coverage](storage/coverage.csv) and [values coverage](values/coverage.csv). A file with no group claim
 remains at rung zero. The [plan](PLAN.md) assigns publication and release for each
 store. The renderer owns session roots, slots, pose generations and GPU
 resources. Each producer store owns its records, payloads, clips and order.
@@ -12,6 +12,11 @@ Private invariants are checked on admission to the owning table. No borrowed
 slice may outlive the call. A rejected edit leaves the previous root live.
 
 ## Implemented slice
+
+The [values group](values/README.md) builds views and projections.
+K also compares Place poses, checks fault membership and writes typed
+receipt bytes. Its README lists the remaining host work and test sizes.
+NaN output compares by class. Signed zeros and all other values are exact.
 
 The lead owns [schedule](schedule/). K constructs passes, edits raw
 colour words and borrowed ids, selects cameras and targets, validates
@@ -293,11 +298,11 @@ order from zero unless specified by the schema.
 | `Pipeline::new` | `rc_pipeline_new` | producer / producer.rs |
 | `Pipeline::procedural` | `rc_pipeline_procedural` | producer / producer.rs |
 | `Pipeline::samples` | `rc_pipeline_samples` | producer / producer.rs |
-| `Place::CLASS` | `rc_place_CLASS` | values / looks.rs |
-| `Place::ID` | `rc_place_ID` | values / looks.rs |
-| `Place::INDEX` | `rc_place_INDEX` | values / looks.rs |
-| `Place::LIST` | `rc_place_LIST` | values / looks.rs |
-| `Place::LISTED` | `rc_place_LISTED` | values / looks.rs |
+| `Place::CLASS` | `rc_place_class` | values / looks.rs |
+| `Place::ID` | `rc_place_id` | values / looks.rs |
+| `Place::INDEX` | `rc_place_index` | values / looks.rs |
+| `Place::LIST` | `rc_place_list` | values / looks.rs |
+| `Place::LISTED` | `host type witness` | values / looks.rs |
 | `Placed::layer` | `rc_placed_layer` | frame / report.rs |
 | `Placed::new` | `rc_placed_new` | frame / report.rs |
 | `Placed::tint` | `rc_placed_tint` | frame / report.rs |
@@ -507,16 +512,16 @@ order from zero unless specified by the schema.
 | `TableBuilder::insert` | `rc_table_builder_insert` | keys / keys.rs |
 | `TableBuilder::merge` | `rc_table_builder_merge` | keys / keys.rs |
 | `TableBuilder::table` | `rc_table_builder_table` | keys / keys.rs |
-| `ViewMath::camera_translation` | `rc_view_math_camera_translation` | values / view.rs |
-| `ViewMath::matrix` | `rc_view_math_matrix` | values / view.rs |
-| `ViewMath::of` | `rc_view_math_of` | values / view.rs |
-| `ViewMath::phase` | `rc_view_math_phase` | values / view.rs |
-| `ViewMath::project` | `rc_view_math_project` | values / view.rs |
-| `ViewMath::project_2d` | `rc_view_math_project_2d` | values / view.rs |
-| `ViewMath::project_2d_pair` | `rc_view_math_project_2d_pair` | values / view.rs |
-| `ViewMath::size` | `rc_view_math_size` | values / view.rs |
-| `ViewMath::snapping` | `rc_view_math_snapping` | values / view.rs |
-| `ViewMath::viewport` | `rc_view_math_viewport` | values / view.rs |
+| `ViewMath::camera_translation` | `rc_view_build words 22..25` | values / view.rs |
+| `ViewMath::matrix` | `rc_view_build words 0..16` | values / view.rs |
+| `ViewMath::of` | `rc_view_build` | values / view.rs |
+| `ViewMath::phase` | `RcViewMath.phase` | values / view.rs |
+| `ViewMath::project` | `rc_view_project` | values / view.rs |
+| `ViewMath::project_2d` | `rc_view_project` | values / view.rs |
+| `ViewMath::project_2d_pair` | `rc_view_project` | values / view.rs |
+| `ViewMath::size` | `RcViewMath.width / height` | values / view.rs |
+| `ViewMath::snapping` | `rc_view_build word 25` | values / view.rs |
+| `ViewMath::viewport` | `rc_view_build words 16..20` | values / view.rs |
 | `Registrar::shader_baked` | `rc_registrar_shader_baked` | keys / baked.rs |
 
 ### Fields and alternatives

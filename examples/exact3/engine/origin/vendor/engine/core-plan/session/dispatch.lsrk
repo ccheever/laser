@@ -1,0 +1,95 @@
+fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], edit rows: Arena[u64], edit drained: Arena[u64], edit roots: Arena[CpSessionNumber], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len!=10: return 8
+	if op==0:
+		if s.ready: return 8
+		let status=cp_session_launchable(now_bits: msg[0], column: msg[1]!=0)
+		if status!=0: return status
+		if msg[1]>1 or msg[2]>1 or msg[3]>0xffffffff: return 8
+		s.clock=msg[0]
+		s.mounted=cp_session_mount(selection: as_u32(msg[3]), needs: msg[2]!=0)
+		s.ready=true
+		msg[1]=0
+		if s.mounted: msg[1]=1
+		return 0
+	if not s.ready: return 8
+	if op==1:
+		msg[0]=s.clock
+		return 0
+	if op==2:
+		if s.sampling: return 8
+		let delta=msg[0]
+		msg[0]=s.clock
+		let status=cp_session_advance(edit clock: msg, delta:)
+		if status==0: s.clock=msg[0]
+		return status
+	if op>=3 and op<=5:
+		if not s.mounted:
+			msg[0]=0
+			return 0
+		if op==3 and msg[1]>0xffffffff: return 8
+		return cp_session_anchor(edit anchors:, op:, edit msg:)
+	if op==25:
+		if not s.mounted: return 8
+		return cp_session_derive_turn(edit roots:, code: key, args:, edit msg:)
+	if op==24:
+		if not s.mounted: return 8
+		return cp_session_action(edit roots:, code: key, args:, edit msg:)
+	if op==18: return cp_session_bounds(mounted: s.mounted, edit msg:)
+	if op>=20 and op<=23:
+		if not s.mounted: return 8
+		if op==20: return cp_session_roots(edit roots:, initial: args)
+		if op==23:
+			if msg[0]>=as_u64(roots.len): return 8
+			let slot=roots.at(as_u32(msg[0]))
+			msg[0]=cp_session_snapshot(slot)
+			msg[1]=slot.last_pc
+			return 0
+		return cp_session_writes(edit roots:, direct: op==21, args:, edit msg:)
+	if base_validate(key)!=as_u64(key.len): return 8
+	if op==6 or op==7:
+		if not s.mounted:
+			msg[0]=0
+			return 0
+		return cp_session_modal(edit s:, edit rows:, key:, show: op==6, edit msg:)
+	if op==8: return cp_session_read(rows: rows, first: s.journal_end, end: s.modal_end, edit msg:)
+	if op==9:
+		if args.len!=0: return 8
+		let prior=rows.len
+		if not cp_session_insert(edit rows:, key:, args:, at: s.journal_end): return 6
+		let width=rows.len-prior
+		s.journal_end+=width
+		s.modal_end+=width
+		return 0
+	if op==10: return cp_session_read(rows: rows, first: 0, end: s.journal_end, edit msg:)
+	if op==11:
+		if s.mounted:
+			if not cp_session_insert(edit rows:, key:, args:, at: s.modal_end): return 6
+		return 0
+	if op==12:
+		if msg[0]>2 or msg[1]>0xffffffff: return 8
+		let mode=as_u32(msg[0])
+		let arity=as_u32(msg[1])
+		return cp_session_drain(edit rows:, edit drained:, first: s.modal_end, key:, mode:, arity:, edit msg:)
+	if op==13: return cp_session_read(rows: rows, first: s.modal_end, end: rows.len, edit msg:)
+	if op==14: return cp_session_read(rows: drained, first: 0, end: drained.len, edit msg:)
+	if op==15:
+		if msg[0]!=0 or msg[1]!=0 or (s.mounted and msg[2]!=0): msg[0]=1
+		else: msg[0]=0
+		return 0
+	if op==16:
+		if s.sampling or not s.mounted: return 8
+		s.sample=s.clock
+		let now=f64_from_bits(msg[1])
+		if msg[0]!=0 and now>=f64_from_bits(s.clock) and now<=9007199254740991.0:
+			s.sample=msg[1]
+		s.sampling=true
+		msg[0]=s.sample
+		return 0
+	if op==17:
+		if not s.sampling: return 8
+		if msg[1]!=0: s.clock=s.sample
+		s.sampling=false
+		msg[0]=s.clock
+		return 0
+	return 8

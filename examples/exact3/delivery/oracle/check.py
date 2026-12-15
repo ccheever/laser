@@ -34,9 +34,13 @@ def compile_rs(name, *link, env=None):
 
 
 def native(src, name):
-    run(laser, "build", src, "--release", "--lean", "--emit-abi", work,
+    # The C runtime header has the same basename for every module.
+    abi=work/("abi_"+name)
+    abi.mkdir(exist_ok=True)
+    run(laser, "build", src, "--release", "--lean", "--emit-abi", abi,
         *(["--symbol-prefix","dtrust"] if name=="trust" else []),
         "--static-lib", work / ("lib" + name + ".a"))
+    (work/(name+".rs")).write_bytes((abi/(name+".rs")).read_bytes())
 
 
 def materialize(name,stem,text):
@@ -94,8 +98,8 @@ def check(name, sources):
         module, old, new = line.split("\t")
         if module != name:
             continue
-        assert old in raw, old
-        mutated = source("mutant",raw.replace(old,new,1)+tests)
+        assert old in raw or (name=="trust" and old in tests), old
+        mutated = source(name+"_mutant",(raw+tests).replace(old,new,1))
         answer = json.loads(run(laser, "test", mutated, "--json", mutant=True))
         assert answer["failed"]
         diff["rejected"].append([old,new,answer["failed"]])
@@ -109,7 +113,7 @@ def check(name, sources):
 
 
 modules = {"faults": ["vendor/base/001/text","wire","faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
-    "handoff":["wire","handoff"],"lifecycle":["lifecycle"],"startup":["startup"],"files":["files"],"boot_bytes":["wire","boot_bytes"],"manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","trust"],
+    "handoff":["wire","handoff"],"lifecycle":["lifecycle"],"startup":["startup"],"files":["files"],"boot_bytes":["wire","boot_bytes"],"manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519","vendor/trust/threshold","vendor/trust/epoch","vendor/trust/release","vendor/trust/verify"],
     "signature":["vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519"]}
 if entry[:1]==["replay"]:
     # This path deliberately needs neither an Exact3 checkout nor Cargo.
@@ -126,9 +130,7 @@ if entry[:1]==["replay"]:
 
 assert (rust/"delivery/src/lib.rs").exists(), "Set RUST_TREE to the Exact3 checkout"
 def compiler_pin():
-    if "KPORT" in os.environ:
-        return run("cat",Path(os.environ["KPORT"])/"compiler-pin").strip()
-    return run("git","-C",Path(laser).resolve().parent,"rev-parse","HEAD").strip()
+    return os.environ.get("LASER_PIN") or os.environ["K_PIN"]
 
 evidence.update(compiler_pin=compiler_pin(),rust_pin=os.environ.get("EXACT3_PIN") or
                 run("git","rev-parse","HEAD",cwd=rust).strip(),rustc=run("rustc","--version",cwd=rust).strip())
@@ -170,19 +172,30 @@ else:
           ("--extern",lib+"="+str(next(deps.glob("lib"+lib+"-*.rlib"))))]
     compile_rs("vectors",*libs,env=dict(os.environ,DIRECTORY=str(rust/"delivery/src/directory.rs"),MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
                                        COMMON=str(rust / "delivery/tests/common/mod.rs")))
-    for name in ([] if entry==["integrate"] else entry or modules):
-        check(name,modules[name])
+    if not entry:
+        import multiprocessing
+        def verify_module(name):
+            check(name,modules[name])
+            return name,evidence["modules"][name]
+        with multiprocessing.get_context("fork").Pool(2) as pool:
+            checked=dict(pool.imap_unordered(verify_module, modules))
+        evidence["modules"]={name:checked[name] for name in modules}
+    elif entry!=["integrate"]:
+        for name in entry:
+            check(name,modules[name])
     if not entry or entry==["integrate"]:
         sys.path.insert(0,str(root / "oracle/adapter"))
         from integrate import tests, build_journeys
         commands=evidence["rung3"]["commands"]=[]
         evidence["rung3"].update(tests(run,work,rust,modules))
         build_journeys(run,work,rust)
-        print("hybrid tests",evidence["rung3"],flush=True)
-        if not entry:
+        print("hybrid tests",evidence["rung3"]["passed"],flush=True)
+        if not entry and sys.platform=="linux":
             output=run("python3","-B","oracle/traces.py")
             evidence["rung3"]["journey"]=json.loads(output.splitlines()[-1])
             print("traces",evidence["rung3"]["journey"],flush=True)
+        elif not entry:
+            evidence["rung3"]["journey"]={"not_run":"Linux strace injection"}
     assert evidence["compiler_pin"] == compiler_pin()
     if not entry:
         Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

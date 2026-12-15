@@ -27,6 +27,14 @@ def prepare(work, workspace, run, info=None):
     if info is not None:
         info["stage_paths"] = int(out.split()[1])
         info["parent_paths"] = int(out.split()[1])
+    run("rung3", "rustc", "--edition=2021", "-O", *extern,
+        Path("core/oracle/streams.rs").resolve(), "-o", work/"streams")
+    out = run("rung3", work/"streams").strip()
+    assert out in ("reads 60 identity 1 raw_errno 0", "reads 35 identity 1 raw_errno 92"),out
+    if info is not None:
+        info["file_reads"] = int(out.split()[1])
+        info["identity_reads"] = int(out.split()[3])
+        info["raw_filename_errno"] = int(out.split()[5])
     unit, *constants = run("rung3", work/"constants").splitlines()
     (crate/"src/pool.rs").write_text(unit+"\n")
     debt = crate/"src/debt.rs"
@@ -36,6 +44,8 @@ def prepare(work, workspace, run, info=None):
     assert "fn " not in request + state
     debt.write_text("\n".join(constants+[request, state, Path("oracle/adapter/debt.rs").read_text()]))
     os.environ["RUSTFLAGS"] = os.environ["RUSTDOCFLAGS"] = " ".join(extern)
+    # A second copy of the same package can otherwise reuse a probe binary.
+    os.environ["CARGO_TARGET_DIR"] = str(work/"integration-target")
     return root
 
 
@@ -50,6 +60,7 @@ def suite(work, root, dependent, run, info, hourly=False):
     results = re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;', text)
     assert results and all(failed=="0" for _,failed,_ in results)
     if not dependent and not hourly:
+        assert not re.search(r"^test .*fh_core_", text, re.M), "observer tests in the stock suite"
         assert text.count("test service_tests::") == 5
         for prefix,count in [
             ("fault::",4), ("native::names_tests::",2),
