@@ -284,3 +284,14 @@ value IDs.
 | `cli_lean_begin`, `cli_lean_append` | Own an output suffix for a checked document and its expanded root. Roll back each short append in full. |
 | `cli_lean_locales`, `cli_lean_format_find` | Order the base locale first and look up a format by locale. |
 | `cli_lean_formatter` | Cache the first localized records answer including absence. Tell the expression emitter when to read the format slot. |
+
+## Assertion derive cache
+
+[pure_cache.lsrk](shared/pure_cache.lsrk) uses the pure scope and
+`CliPureMemo`, four u32 IDs for plan, cache, index and value.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_pure_cached` | Read a cached lease by scope and derive index. |
+| `cli_pure_probe` | Return the hit or the code request from the pure scope. |
+| `cli_pure_complete` | Publish only a successful run. Never admit an absent value. |

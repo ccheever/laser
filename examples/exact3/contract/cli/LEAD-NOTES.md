@@ -42,6 +42,13 @@ operations. See `oracle/app.py` for both skipped and replaced calls.
 
 ## assertions
 
+Use `shared/pure_cache.lsrk` for `PureAssertScope::derive_cache`
+in `src/vnext.rs` and `src/route_pages.rs`. Replace the Rust payload
+vector and dense cache transport for this path with an arena of
+`CliPureMemo`. Probe with `cli_pure_cached` before borrowing code.
+Call `cli_pure_probe` on a miss and `cli_pure_complete` after the VM
+returns. Never publish a failed result. Keep the plan lease alive.
+
 In `src/vnext.rs` and `src/route_pages.rs` import
 `shared/pure_scope.lsrk`. Replace `PureAssertScope::new` with
 `cli_pure_new`. Feed the slot name, initial code or absent ID and
@@ -505,3 +512,6 @@ The audit rejected 38 of 40 changes with no timeouts. See the shared ledger.
 
 The `lean_emitter.lsrk` join on 335a4d45 passed 44 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
+
+The `pure_cache.lsrk` join on 335a4d45 passed 45 cases on each target.
+The audit rejected 27 of 27 changes with no timeouts.

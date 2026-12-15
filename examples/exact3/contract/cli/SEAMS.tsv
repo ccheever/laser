@@ -16,7 +16,7 @@ TreeBuilder::sites	map	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.r
 forma_params::AppParams	map	contract/cli/src/forma_gen.rs,contract/cli/src/forma_ops.rs,contract/cli/tests/it/forma_set_param.rs	1713	published
 lean::Emitter	object	contract/cli/src/lean.rs,contract/cli/src/lean/components.rs,contract/cli/src/lean/sharing.rs	1626	published
 PureAssertScope	object	contract/cli/src/route_pages.rs,contract/cli/src/vnext.rs	1608	published
-PureAssertScope::derive_cache	map	contract/cli/src/route_pages.rs,contract/cli/src/vnext.rs	1608	open
+PureAssertScope::derive_cache	map	contract/cli/src/route_pages.rs,contract/cli/src/vnext.rs	1608	published
 map::PublicationDeclarations	payload	contract/cli/src/map.rs,contract/cli/src/surface.rs	1603	open
 BakeScope	callback	contract/cli/src/bake/mod.rs	1422	open
 BakedSession	object	contract/cli/src/bake/mod.rs	1422	open
