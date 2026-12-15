@@ -155,3 +155,40 @@ Excluding the first pair, medians were 795,502 ns in Rust and
 1,607,722 ns in K. An earlier thin-slice run predating the rule
 change had medians of 789,513 and 1,854,301 ns. I made no tuning
 decisions from the timing.
+
+## Audit and integration
+
+I checked all 46 paths against the reference using the brief's terminal
+newline convention and compared all 20 test files byte for byte with the
+scratch overlay. The unmodified adapter tests exercise several Rust
+bodies outside the bypass. A passing case there proves no additional
+row by itself. The platform build and private work-counter cases still
+depend on the Rust implementation. For the row-pair production path
+the ABI packer supplies parent and child arrays, removal IDs and
+role ordinals. The K collector decides eligibility and match order.
+Packing an entire held window may itself cost linear work.
+
+The final joined replay had 35 passing tests across optimized native,
+ASan/UBSan and Pilot. The freestanding Wasm instance ran the 16
+scene tests exported without the replay scaffold. Verification on both
+targets reported 1,167 of 1,980 sites approved and 813 residual.
+The release archive was 184,562 bytes and the Wasm file 180,065 bytes.
+Those sizes include the bundled tests and shared helper code. Neither
+is a run-time peak memory measurement.
+
+The stock scene unit suite yielded 53 passed, two failed and two
+ignored. AppKit switch presentation and the expected generated Swift
+switch spelling failed. The stock painted pixel target yielded three
+passed and one failed because both hidden cases no longer need their
+expected-failure entries. The iOS matrix explicitly refuses the missing
+aarch64-apple-ios target. The lane cannot install it. No Rust expectation
+or platform source was changed to obtain a pass. The shell check
+propagates the integration failure after saving the results.
+
+The final mutation pass rejected all 52 seeds. Each mutant was built
+in scratch from its own production module and dependencies. For vector
+mutants the runner reuses the recorded group and replay function. It
+requires a scene test failure with sanitizer output. The dedicated
+misuse tests can catch an out-of-bounds trap as well as a wrong value.
+The check driver validates the ledger and links each rung 2 row to
+its replay groups and tested modules before invoking Cargo integration.
