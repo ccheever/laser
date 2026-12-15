@@ -34,7 +34,7 @@ pub fn test_plan_builder_pools() -> bool:
 	facets no_gc, fuel
 	return plan_builder_observe({data})==0
 """
-elif path.stem in ('arguments','admission','decoded'):
+elif path.stem in ('arguments','admission','decoded','readers','write'):
     sample=literal('admit',proof['admit']['sha256'])
     entry='const PLAN_ADMIT_TRACE: Slice[u8]='+sample+'\n'
     entry+=(oracle/'admit.lsrk').read_text()+'\n'+(oracle/'admit_test.lsrk').read_text()

@@ -105,6 +105,18 @@ test('pointers',body,[
     ('_kind','kinds.push(kind&255)','kinds.push(kind)'),
     ('_prefix','if cmp==-2 or','if cmp==2 or'),
     ('_tie','if pointers.at(first+y).len==0: return x','if pointers.at(first+y).len==0: return y')])
+entry=(oracle/'paths.lsrk').read_text()
+verify('paths',source(entry))
+run(laser,'build','paths.lsrk','--target=native64','--release','--lean',
+    '--emit-abi','pathsabi','--static-lib','libpaths.a',rung=1)
+env['PATHS_BINDINGS']=str(work/'pathsabi/paths.rs')
+run(rustc,'--edition=2021','-O','-Cpanic=abort',oracle/'paths.rs',
+    '--extern','exact_plan='+str(target/'libexact_plan.rlib'),*flags,
+    '-L.','-lstatic=paths','-o','paths')
+generated,graph,invalid,tokens,conflicts=json.loads(run('./paths'))
+assert generated>=1000000 and all(0<n<generated for n in (graph,invalid,tokens,conflicts))
+evidence['paths']=dict(generated=generated,graphql=graph,invalid_utf8=invalid,
+                       tokenized=tokens,bad_pointer=conflicts)
 evidence['files']['plan/src/collection.rs']=2
 shutil.copyfile(oracle/'frame.rs',work/'frame.rs')
 trace=probe('frame')
@@ -165,6 +177,9 @@ evidence['admit']=dict(selected=calls,distinct=unique,counts=counts,samples=samp
 trace=literal(sample.read_bytes())
 body=source('const PLAN_ADMIT_TRACE: Slice[u8]='+trace+'\n'+entry+'\n'+(oracle/'admit_test.lsrk').read_text())
 test('admit_trace',body,[
+    ('_patch','body[at]=PLAN_COLLECTION_EACH','body[at]=PLAN_COLLECTION_ORDINARY_EACH'),
+    ('_digest','v: digest): return false','v: 0): return false'),
+    ('_counted','return visits\n\nfn plan_collection_plan_argument_instruction_visits','return 0\n\nfn plan_collection_plan_argument_instruction_visits'),
     ('_normalize','normalized[at]=PLAN_COLLECTION_ORDINARY_EACH','normalized[at]=PLAN_COLLECTION_EACH'),
     ('_direction','descending: (order>>32)==1','descending: (order>>32)!=1'),
     ('_virtual','if not virtualized or repeat.arm!=list.arm','if virtualized or repeat.arm!=list.arm'),
