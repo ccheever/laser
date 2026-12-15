@@ -4,6 +4,7 @@ import os
 from workspace import prepare
 import parts
 import scan
+import retire
 from statistics import median
 from integrate import link
 from layout_bench import layout
@@ -16,6 +17,7 @@ def bench(run, release):
     engine = assemble()
     run(os.environ["LASER"], "build", "engine.lsrk", "--lean", "--release",
         "--target=native64", "--emit-abi", "native")
+    retire.build(run)
     link(run)
     parts.owner(run)
     scan.build(run, engine)
@@ -38,7 +40,7 @@ def bench(run, release):
                  else ["-l", "static=parts", "-l", "static=scan"])
         run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1",
             "-L", f"dependency={release}/deps", "-L", "native=.", "--extern", "engine_k=libengine_k.rlib",
-            "--extern", "scan_k=libscan_bench.rlib",
+            "--extern", "scan_k=libscan_bench.rlib", "--extern", "release_k=librelease_k.rlib",
             "--extern", f"exact_layout={release}/libexact_layout.rlib",
             "--extern", f"exact_text={release}/libexact_text.rlib", "--extern",
             f"exact_text_tables={release}/libexact_text_tables.rlib", here / "oracle/bench.rs",
@@ -51,7 +53,7 @@ def bench(run, release):
             rows = result["cases"].setdefault(name, {}).setdefault(kind, [])
             assert int(i) == len(rows)
             rows.append(list(map(int, row)))
-    result["cases"]["layout"] = layout(run, release)
+    result["cases"].update(layout(run, release))
     for name, case in result["cases"].items():
         assert len(case["ns"]) == len(case["peak_bytes"]) == 21
         for column, label in ((1,"k"),(2,"noise")):

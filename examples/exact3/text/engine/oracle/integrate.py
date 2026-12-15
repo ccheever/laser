@@ -3,6 +3,7 @@ from pathlib import Path
 import os
 import re
 import hashlib
+import retire
 from workspace import prepare, scratch, src, here
 
 adapter = here / "adapter"
@@ -22,7 +23,7 @@ def suite(run, workspace, package, integrated=False, hourly=False):
         args.extend(["--", "--ignored"])
     flags = {}
     if integrated:
-        ext = f"--extern engine_k={scratch}/libengine_k.rlib --extern scan_k={scratch}/libscan_k.rlib -L native={scratch} -L dependency={scratch}"
+        ext = f"--extern engine_k={scratch}/libengine_k.rlib --extern release_k={scratch}/librelease_k.rlib --extern scan_k={scratch}/libscan_k.rlib -L native={scratch} -L dependency={scratch}"
         flags = dict(RUSTFLAGS=ext, RUSTDOCFLAGS=ext)
     log = run(*args, cwd=workspace, env=dict(os.environ, **flags))
     suffix = "-hourly" if hourly else ""
@@ -33,6 +34,7 @@ def suite(run, workspace, package, integrated=False, hourly=False):
 
 
 def link(run):
+    retire.link(run)
     run("clang", "-std=c11", "-O3", "-ffp-contract=off", "-c", "native/engine.c", "-o", "engine.o")
     run("llvm-ar", "rcsD", "libengine.a", "engine.o")
     run("rustc", "--crate-type=rlib", "--crate-name", "engine_k", "--edition=2021", "-O",

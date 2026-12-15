@@ -13,6 +13,7 @@ from integrate import integrate
 import line_cases
 import parts
 import scan
+import retire
 
 laser = os.environ["LASER"]
 rust_pin = "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
@@ -110,7 +111,7 @@ def build():
         flags = ["--emit-abi", "native"] if target == "native64" else ["-o", "engine.wasm"]
         run(laser, "build", "engine.lsrk", "--lean", "--target="+target, "--release", *flags)
     lean["wasm_tests"] = {}
-    for name in ("replay", "lines", "tables_replay"):
+    for name in ("replay", "lines", "tables_replay", "release_cases"):
         run(laser, "build", name+".lsrk", "--lean", "--target=wasm32", "--release", "-o", "replay.wasm")
         lean["wasm_tests"][name] = int(run("node", oracle / "wasm.mjs"))
     return lean
@@ -149,7 +150,12 @@ def main():
     for name, suite in (("g", tests), ("corpus", corpus_suite), ("l", lines), ("lines", line_corpus)):
         passed += test(scan.cases(source, suite), "owned_"+name)
     passed += test(scan.traces(source, counts, literal), "owned_traces")
+    releases = retire.replay(literal, counts["retirements"])
+    passed += test(releases, "release_cases")
     mutants = {}
+    for key, old, new in retire.mutations():
+        assert releases.count(old)==1, (key, old)
+        mutants[key] = test(releases.replace(old, new), key, True)
     for key, old, new in scan.mutations():
         assert owners.count(old)==1, (key, old)
         mutants[key] = test(owners.replace(old, new), key, True)
@@ -178,6 +184,7 @@ def main():
     replay_commands = commands.copy()
     commands.clear()
     lean = build()
+    lean["retirement"] = retire.build(run)
     lean["owner"] = parts.owner(run)
     lean["sibling"] = parts.sibling(run)
     lean["scan_owner"] = scan.build(run, source)
@@ -208,7 +215,8 @@ def main():
                               for name in counts}),
             "3": dict(commands=integrated_commands, tests=integration,
                       bypassed=["Unicode allocation and publication", "grapheme", "linebreak (excluding css)", "Work::due", "Work::due_chunk",
-                                "page accounting and addressing", "table chunk sizes and charges"]),
+                                "page accounting and addressing", "table chunk sizes and charges",
+                                "inline or queued page retirement"]),
         })
     print("core", sum(counts.values()), "vectors,", passed, "tests per arm,",
           len(mutants), "mutations refused", flush=True)

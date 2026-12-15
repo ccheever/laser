@@ -118,3 +118,47 @@ pub fn harvest() {
     std::fs::write("tables.bin", data).unwrap();
     println!("tables {count}");
 }
+
+pub fn retirements() {
+    use std::{cell::Cell, rc::Rc};
+    struct Count(Rc<Cell<usize>>);
+    impl Drop for Count {
+        fn drop(&mut self) {
+            self.0.set(self.0.get() + 1);
+        }
+    }
+    let mut data = Vec::new();
+    let mut cases = 0;
+    for size in [0, 1, 255, 256, 257, 1793, 2047, 2048, 2049, 8192, 65536] {
+        for pops in [0, 1, 2] {
+            let dropped = Rc::new(Cell::new(0));
+            let mut p = Parts::default();
+            for _ in 0..size {
+                p.push(Count(dropped.clone()));
+            }
+            for _ in 0..pops {
+                drop(p.pop());
+            }
+            dropped.set(0);
+            let arena = exact_layout::FragmentArena::default();
+            let mut queue = arena.release_queue();
+            p.retire(&arena);
+            save(
+                &mut data,
+                &[size, pops, dropped.get(), queue.is_empty() as usize],
+            );
+            for limit in [0, 1, 2, 0, 7, 245, 1, 1, 256] {
+                let used = queue.drain(limit);
+                save(
+                    &mut data,
+                    &[limit, used, dropped.get(), queue.is_empty() as usize],
+                );
+            }
+            assert!(queue.is_empty());
+            assert_eq!(dropped.get(), size.saturating_sub(pops));
+            cases += 1;
+        }
+    }
+    std::fs::write("retirements.bin", data).unwrap();
+    println!("retirements {cases}");
+}

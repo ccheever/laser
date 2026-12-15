@@ -65,5 +65,51 @@ fn main() {
         assert_eq!(execute(None), count);
         start.elapsed().as_nanos()
     };
-    println!("{result}");
+    println!(
+        "{result} {} {} {}",
+        cancellation(2048, 0),
+        cancellation(8192, 33),
+        cancellation(65536, 257)
+    );
+}
+
+// Include item collection, preparation creation, cancellation before the
+// first poll and the last empty iterator probe. Keep the input outside.
+fn cancellation(marks: usize, expected: usize) -> usize {
+    let text = "\u{200e}".repeat(marks);
+    let task = || {
+        let arena = FragmentArena::default();
+        let job = exact_text::lines::Preparation::new(
+            Items::plain(black_box(&text)),
+            std::rc::Rc::new(vec![TextStyle::default()]),
+            Settings::default(),
+            DeterministicShaper::default(),
+            None,
+            &CalcTable::default(),
+            None,
+            arena.clone(),
+        )
+        .unwrap();
+        drop(black_box(job));
+        let mut q = arena.release_queue();
+        let mut used = 0;
+        while q.drain(1) == 1 {
+            used += 1;
+        }
+        assert!(q.is_empty());
+        assert_eq!(used, expected);
+    };
+    task();
+    #[cfg(meter)]
+    {
+        memory::peak(task)
+    }
+    #[cfg(not(meter))]
+    {
+        let start = std::time::Instant::now();
+        for _ in 0..8 {
+            task();
+        }
+        start.elapsed().as_nanos() as usize
+    }
 }

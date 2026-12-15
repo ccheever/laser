@@ -268,7 +268,8 @@ The Work adapter uses K charge operations, batch sizes, page transitions,
 addressing and page charges. Rust keeps its generic payloads, vectors,
 drop handlers, iterators and future polling. A native K owner stores
 row IDs and handles admission, gather and discard. Its paged binding
-has independent tests. It does not yet replace the generic payloads of
+has independent tests. K uses layout’s release queue to select immediate or deferred handoff.
+The Rust queue services real generic drops. The ID owner has no generic payloads from
 the item, itemization and preparation groups.
 
 For a separate checkout export absolute RUST_TREE, CARGO_TARGET_DIR,
@@ -281,9 +282,9 @@ for that assembly. The full check records the exact commands, input
 digests, both pins and the outstanding tiny-arena probe in evidence.json.
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
-There are 819 lines of Rust recording and owner tests, 432 of Rust timing
-and allocation measurement and 373 in the Rust adapter. Other harness
-files comprise 667 Python lines, 520 K replay and probe lines, 38 C and
+There are 864 lines of Rust recording and owner tests, 509 of Rust timing
+and allocation measurement and 377 in the Rust adapter. Other harness
+files comprise 748 Python lines, 575 K replay and probe lines, 38 C and
 17 JavaScript lines, plus check.sh. Each run records fresh little-endian
 vectors in scratch from the pin, with their digests in evidence.json.
 Set EXACT_UCD_DIR only with the complete pinned external data. The check

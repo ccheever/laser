@@ -213,3 +213,68 @@ refused 56 seeded defects. The three non-data release tests that Cargo
 normally ignores passed through both builds. Four full-data tests
 require the absent pinned Unicode 18 files. The 10 and 47 bundled rows
 are a subset. Bidi and contextual shaping remain separate groups.
+
+### Session and integrated results
+
+[observed] The first [owner measurements](scan-baseline.json) used
+the updated K Unicode tables and base text snapshot 003. Both public
+Rust signatures allocate a Vec. The experimental path includes a native
+session, storage, conversion in 256-word batches and destruction.
+The byte meter now covers both generated owners. All 2,194 lines from
+the corpus compared byte for byte in the pinned Debug representation.
+The timings below report the 5th, median and 17th ordered percentage
+changes over 21 pairs. Heap bytes are peak live requests above baseline.
+
+| Workload | K change (%) | Control median (%) | Rust bytes | Hybrid bytes |
+|---|---|---|---|---|
+| Corpus grapheme scan | 21.30 / 28.80 / 32.54 | -0.46 | 0 | 0 |
+| Corpus grapheme Vec | 29.72 / 31.51 / 33.76 | -0.13 | 24576 | 20680 |
+| Corpus line scan | 28.45 / 32.46 / 40.79 | 1.11 | 0 | 0 |
+| Corpus line Vec | -0.02 / 16.91 / 20.25 | -8.94 | 149376 | 9608 |
+| ASCII grapheme scan | 39.03 / 44.16 / 58.07 | 0.02 | 0 | 0 |
+| ASCII grapheme Vec | 1741.25 / 1887.74 / 2183.83 | -1.53 | 2064 | 5272 |
+| ASCII line scan | 65.49 / 79.23 / 93.50 | 2.96 | 0 | 0 |
+| ASCII line Vec | 79.73 / 94.92 / 121.37 | 7.27 | 4368 | 1176 |
+| Prepare and lay out | 16.73 / 28.40 / 59.65 | 2.10 | 292348 | 317644 |
+
+[inferred] The largest regression is short ASCII grapheme output.
+Session initialization, a second result buffer and boundary crossings
+are plausible costs. Profile them separately when the groups are linked.
+The smaller mixed-corpus scan allocations did not reduce whole-layout
+peak usage. The corpus line Vec interval includes zero. Keep Rust.
+Checked integer records and the split window are adequate for now.
+The remaining constant-slice pager restriction and inline arena refusal
+are issues in existing implementations. No language change proposed.
+
+## Retirement comparison
+
+Before measuring, compare the session's handoff of work-list pages to
+layout's published release FIFO with the same page counts, limits and
+final empty step as Rust. Time short and deferred retirement in the
+same paired protocol, including the stock layout iterator. Measure
+the updated integrated workload again. Preserve the earlier samples.
+
+[observed] Received layout graph and base snapshot 003 through local
+merge 9f6c2851. The layout graph's release operations consume a handle
+to the page iterator. A final empty probe is a charged step on the
+deferred path. The item count alone cannot recover page count because
+popping the first row of a new page can leave an empty tail. The
+retirement recorder therefore replays both pushes and pops before
+comparing every drop count. Test 0 and 1 credit, partial drains,
+resumption, queue refusal and retry with the original handle. K
+chooses immediate or deferred retirement in the adapter. The Rust
+FragmentArena still enqueues and drops Rust generic values. K services
+the independent ID version with layout's real FIFO.
+
+[observed] Joining every layout module for this single FIFO call gave
+"counterexamples":4 even without the engine. The same build had
+"lean_certify_ok":true and 673/1127 sites approved. Removing graph
+left three counterexamples. This remains an unresolved wider check.
+The linked K unit includes the unedited declarations for the required
+operations from shared, lifetime and drain. It passes the zero
+counterexample assertion on both targets at 43/62 sites. All 33
+retirement traces matched, including 8,192 and 65,536 items. Seven
+mutations of handoff, authority and progress failed as intended.
+The original trial of a generic record failed with "K line 1: expected
+fn or pub fn". Keep explicit IDs until the typed producers are present.
+No placeholder layout helper or external library routine is used.

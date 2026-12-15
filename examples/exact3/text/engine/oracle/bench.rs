@@ -94,6 +94,7 @@ fn samples(name: &str, mut f: impl FnMut(bool) -> usize) {
 
 fn main() {
     work_cases();
+    retirement_cases();
     let corpus =
         std::fs::read_to_string(concat!(env!("RUST_TREE"), "/text/engine/tests/breaks.txt"))
             .unwrap();
@@ -246,6 +247,36 @@ fn work_cases() {
                 black_box(f(black_box(&ids)));
             },
             1000,
+        )
+    });
+}
+
+// The Rust iterator has one entry per full page plus the tail. Its upper
+// bound is exact for both chain([last]) and the adapter's pages iterator.
+fn retirement_cases() {
+    let counts = [0, 1, 6, 7, 8, 9, 31, 255, 256, 16_777_215, 16_777_216].repeat(32);
+    let rust = |full: u32| {
+        if full > 16_777_215 {
+            -1
+        } else if full + 1 <= 8 {
+            1
+        } else {
+            2
+        }
+    };
+    let k = |full| release_k::te_retire_decision(full).unwrap();
+    for &full in &counts {
+        assert_eq!(rust(full), k(full));
+    }
+    samples("retire_decision", |use_k| {
+        let plan: fn(u32) -> i32 = if use_k { k } else { rust };
+        measure(
+            || {
+                for &full in black_box(&counts) {
+                    black_box(plan(full));
+                }
+            },
+            3000,
         )
     });
 }

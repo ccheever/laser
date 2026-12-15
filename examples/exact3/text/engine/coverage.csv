@@ -26,7 +26,7 @@ text/engine/src/lines/tests.rs,267,test,untouched,0,,selection group
 text/engine/src/lines/walk.rs,752,src,untouched,0,,walk group
 text/engine/src/shaping.rs,668,src,untouched,0,,shaping group
 text/engine/src/whitespace.rs,344,src,untouched,0,,flow group
-text/engine/src/work.rs,202,src,partial,3,core/work.lsrk core/pages.lsrk core/parts.lsrk core/owner.lsrk shared.lsrk,Charges plus batch sizes and page cursors integrated. Native paged ID owner at rung 2. Rust keeps generic values and futures
+text/engine/src/work.rs,202,src,partial,3,core/work.lsrk core/pages.lsrk core/parts.lsrk core/owner.lsrk core/retire.lsrk shared.lsrk,Charges and page decisions integrated. ID owner and FIFO traces at rung 2. Host keeps generic payloads and polls
 text/engine/tests/collapse_normal.rs,66,test,untouched,0,,flow group
 text/engine/tests/css_text_and_shaping.rs,866,test,untouched,0,,selection group
 text/engine/tests/inline_edits.rs,338,test,untouched,0,,edit group

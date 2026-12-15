@@ -123,6 +123,10 @@ impl<T> Parts<T> {
     where
         T: 'static,
     {
-        arena.retire_values(self.pages.into_iter());
+        match release_k::te_retire_decision(self.cursor.full).unwrap() {
+            1 => self.pages.into_iter().for_each(drop),
+            2 => arena.retire_values(self.pages.into_iter()),
+            e => panic!("invalid page count {e}"),
+        }
     }
 }
