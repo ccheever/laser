@@ -46,7 +46,11 @@ component App:
     assert_eq!(rows, [(286, false), (287, false)]);
     let expected = r#"[{"link":"t3-citation:","name":"citation","role":"link"},{"name":"mention","prefix":"@","role":"button"}]"#;
     assert!(plan.strings.iter().any(|entry| entry == expected));
-    assert!(plan.strings.iter().any(|entry| entry == r#"{"citation":[],"mention":[]}"#));
+    assert!(
+        plan.strings
+            .iter()
+            .any(|entry| entry == r#"{"citation":[],"mention":[]}"#)
+    );
 }
 
 #[test]
@@ -88,7 +92,7 @@ component App:
         .bindings
         .iter()
         .filter(|b| b.kind == exact_plan::BindingKind::Prop && (286..=288).contains(&b.id))
-        .map(|b| (b.id,b.written))
+        .map(|b| (b.id, b.written))
         .collect();
     assert_eq!(rows, [(286, false), (287, false), (288, true)]);
     assert!(plan.strings.iter().any(|entry| entry == "@A"));
@@ -133,5 +137,122 @@ component App
             format!("{:x}", Sha256::digest(plan.encode())),
             "eeb638a84c822eee09455ea08036a5813364ee1241d81f722313e6880d527d86"
         );
+    }
+}
+
+#[test]
+fn lower_adapter_style_values_probe() {
+    use contract_syntax::{Expr, Span};
+    use exact_kernel_style::StyleId::*;
+    let at = Span::point(34, 9);
+    let border = Expr::Str("3pt SoLiD red".into(), at);
+    let rows = crate::style_values("border", &border).unwrap();
+    let ids = [
+        BorderWidthTop,
+        BorderStyleTop,
+        BorderColorTop,
+        BorderWidthRight,
+        BorderStyleRight,
+        BorderColorRight,
+        BorderWidthBottom,
+        BorderStyleBottom,
+        BorderColorBottom,
+        BorderWidthLeft,
+        BorderStyleLeft,
+        BorderColorLeft,
+    ];
+    let components = [
+        Expr::Number(4.0, at),
+        Expr::Str("solid".into(), at),
+        Expr::Str("red".into(), at),
+    ];
+    assert_eq!(rows.len(), ids.len());
+    for (i, (id, value)) in rows.into_iter().enumerate() {
+        assert_eq!((id, value), (ids[i], components[i % 3].clone()));
+    }
+    let failure = crate::style_values("column-count", &Expr::Number(0.0, at)).unwrap_err();
+    assert_eq!(failure.id, "lower-attr-value");
+    assert_eq!(failure.span, at);
+    assert_eq!(
+        failure.message,
+        "`column-count` is a positive integer or `auto`"
+    );
+    let values = crate::style_values("padding", &Expr::Str("1px 2px".into(), at)).unwrap();
+    assert_eq!(values.len(), 4);
+    assert_eq!(values[0].1, values[2].1);
+    assert_eq!(values[1].1, values[3].1);
+    assert_ne!(values[0].1, values[1].1);
+}
+
+#[test]
+fn lower_adapter_class_probe() {
+    use contract_syntax::{Attr, Expr, Span};
+    let span = Span::point(62, 3);
+    let attr = |name: &str, value| Attr {
+        name: name.into(),
+        span,
+        value,
+        written: true,
+    };
+    let ident = |name: &str| Box::new(Expr::Ident(name.into(), span));
+    let choice = Expr::Ternary(ident("flag"), ident("Left"), ident("Right"), span);
+    let left = [attr("padding", Expr::Str("4px 8px".into(), span))];
+    let right = [attr("padding-left", Expr::Number(12., span))];
+    let styles = |name: &str| match name {
+        "Left" => Some(left.as_slice()),
+        "Right" => Some(right.as_slice()),
+        _ => None,
+    };
+    let attrs = [
+        attr("class", choice),
+        attr("padding-bottom", Expr::Number(7., span)),
+    ];
+    let (label, rows) = crate::class::rows(&attrs, &styles, &[]).unwrap().unwrap();
+    assert_eq!(label, "Left/Right");
+    let names = |rows: &[Attr]| rows.iter().map(|a| a.name.clone()).collect::<Vec<_>>();
+    assert_eq!(
+        names(&rows),
+        ["padding-top", "padding-right", "padding-left"]
+    );
+    let Expr::Ternary(_, _, other, _) = &rows[2].value else {
+        panic!()
+    };
+    assert_eq!(**other, Expr::Number(12., span));
+    let sheet = |attrs: &[Attr]| crate::class::scroll_sheet(attrs, &right, span);
+    assert_eq!(names(&sheet(&[])), ["padding-right"]);
+    let horizontal = attr("overflow-x", Expr::Str("scroll".into(), span));
+    assert!(sheet(&[horizontal]).is_empty());
+}
+
+#[test]
+fn lower_adapter_limits_probe() {
+    use crate::keyframes::Limit;
+    let mut defs =
+        contract_syntax::parse("fn paint() -> string = \"blue\"\nfn other() -> string = \"red\"\n")
+            .unwrap()
+            .fns;
+    defs[1].name = defs[0].name.clone();
+    let call = |name: &str| {
+        let expr = contract_syntax::Expr::Call(
+            name.into(),
+            Vec::new(),
+            contract_syntax::Span::point(2, 1),
+        );
+        crate::keyframes::constant(&expr, &defs)
+    };
+    assert_eq!(call("paint").as_deref(), Some("blue"));
+    assert_eq!(call("Paint"), None);
+    assert_eq!(call("other"), None);
+    for (limit, label) in [
+        (Limit::Visits, "visits"),
+        (Limit::Depth, "depth"),
+        (Limit::Bytes, "bytes"),
+    ] {
+        let span = contract_syntax::Span::point(812, 9);
+        let text = format!(
+            "condition at 812:9 exceeded the SVG fold budget (spent {label}; limits: 4096 visits, 16 active function bodies, {} bytes per string result)",
+            exact_plan::strings::MAX_STRING,
+        );
+        assert_eq!(limit.diagnostic(span), text);
     }
 }

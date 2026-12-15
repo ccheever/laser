@@ -84,10 +84,33 @@ pub(crate) fn event_vectors(rows: &mut Vec<serde_json::Value>) {
         let ans = replace_once(src, hook, value).map_or(json!(-4), |s| json!(s));
         rows.push(json!(["replace", [src, hook, value], ans]));
     }
+    for hook in ["", "x", "a\\b", "comment\n", "/*events.refuse*/"] {
+        rows.push(json!([
+            "hook_error",
+            [hook],
+            replace_once("xxy", hook, "").unwrap_err()
+        ]));
+    }
+    for (i, anchor) in [
+        "/*events.begin*/",
+        "/*events.commit*/",
+        "/*events.after-dialog*/",
+        "/*events.refuse*/",
+    ]
+    .iter()
+    .enumerate()
+    {
+        rows.push(json!(["anchor", [0, i], anchor]));
+    }
     for flags in 0..8 {
         let src = "/*events.begin*/|/*events.commit*/|/*events.after-dialog*/|/*events.refuse*/";
         let result =
             retirement_turn(src.into(), flags & 1 != 0, flags & 2 != 0, flags & 4 != 0).unwrap();
+        rows.push(json!([
+            "patch",
+            [0, flags & 1, (flags >> 1) & 1, flags >> 2, src],
+            result
+        ]));
         for (step, part) in result.split('|').enumerate() {
             rows.push(json!([
                 "retirement",

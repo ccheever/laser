@@ -18,15 +18,33 @@ impl<'a> Terms<'a> {
         self.original.push(t);
         id
     }
+    // Payloads remain in the host value table. Copy their structure, never
+    // their debug spelling, so K can compare nested values including numbers.
+    fn literal(&mut self,t:&'a Term,v:&Value)->u32 {
+        let row=match v {
+            Value::Bool(b)=>[1+*b as u32,0,0,0],
+            Value::Number(n)=>[4,n.to_bits() as u32,(n.to_bits()>>32) as u32,0],
+            Value::Unit=>[15,0,0,0],
+            Value::Option(None)=>[16,0,0,0],
+            Value::Option(Some(x))=>[17,self.literal(t,x),0,0],
+            Value::List(items)|Value::Record(items)=>{
+                let mut tail=self.add(t,[18,0,0,0]);
+                for child in items.iter().rev() {
+                    let i=self.literal(t,child);
+                    tail=self.add(t,[19,i,tail,0]);
+                }
+                [if matches!(v,Value::List(_)){20}else{21},tail,0,0]
+            }
+            Value::InlineStr(_)|Value::HeapStr(_)=>{
+                let (a,b)=self.text(v.as_str().unwrap());
+                [3,a,b,0]
+            }
+        };
+        self.add(t,row)
+    }
     fn encode(&mut self,t:&'a Term)->u32 {
         let row=match t {
-            Term::Literal(Value::Bool(b))=>[1+*b as u32,0,0,0],
-            Term::Literal(Value::Number(n))=>[4,n.to_bits() as u32,(n.to_bits()>>32) as u32,0],
-            Term::Literal(v)=>{
-                let (tag,(a,b))=if let Some(s)=v.as_str(){(3,self.text(s))}
-                    else {(14,self.text(&format!("{v:?}")))};
-                [tag,a,b,0]
-            }
+            Term::Literal(v)=>return self.literal(t,v),
             Term::RouteName=>[5,0,0,0],
             Term::Param(i)=>[6,*i as u32,0,0],
             Term::Query(s)=>{let (a,b)=self.text(s);[7,a,b,0]}

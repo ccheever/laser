@@ -14,25 +14,25 @@
       "targets_verified": 2,
       "verified_port": {
         "native64": {
-          "approved": 797,
-          "total": 1480,
-          "residual": 683
+          "approved": 877,
+          "total": 1707,
+          "residual": 830
         },
         "wasm32": {
-          "approved": 797,
-          "total": 1480,
-          "residual": 683
+          "approved": 877,
+          "total": 1707,
+          "residual": 830
         }
       },
       "native_port": {
-        "approved": 797,
-        "total": 1480,
-        "residual": 683
+        "approved": 877,
+        "total": 1707,
+        "residual": 830
       },
       "wasm_replay": {
-        "approved": 1067,
-        "total": 1752,
-        "residual": 685
+        "approved": 1296,
+        "total": 2128,
+        "residual": 832
       }
     },
     "2": {
@@ -60,16 +60,19 @@
         "failed": 0,
         "failures": []
       },
-      "vectors": 151,
-      "passed": 169,
+      "vectors": 232,
+      "passed": 255,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm_passed": 169,
+      "wasm_passed": 255,
       "additional_native": [
         "piece-table adapter calls matched the reference and crossed the K ABI",
+        "piece-table adapter propagated substituted K results for every runtime entry",
+        "1112064 Unicode scalar blank tests matched",
+        "1000000 typed ceiling comparisons matched",
         "1000000 generated is_counted comparisons matched",
         "1000000 generated source_lines comparisons matched",
         "1000000 generated ceiling comparisons matched",
@@ -84,7 +87,7 @@
         "602 revisions matched failures, checked limits and 4816 owners",
         "1000 classifications matched"
       ],
-      "refused": 20,
+      "refused": 23,
       "mutations": [
         "extension",
         "lexical",
@@ -105,7 +108,10 @@
         "scale",
         "rounding",
         "array",
-        "fold_base_gt"
+        "fold_base_gt",
+        "blank_cr",
+        "blank_hair",
+        "empty_radix"
       ]
     },
     "3": {
@@ -135,8 +141,8 @@
       "failed": 3,
       "failures": [
         "a_check_that_names_nothing_is_refused",
-        "every_tracked_path_is_governed",
-        "every_header_parses"
+        "every_header_parses",
+        "every_tracked_path_is_governed"
       ],
       "command": "bash oracle/adapter/governs.sh",
       "dependent": "exact-governs",
@@ -168,11 +174,14 @@
         "failed": 3,
         "failures": [
           "a_check_that_names_nothing_is_refused",
-          "every_tracked_path_is_governed",
-          "every_header_parses"
-        ]
+          "every_header_parses",
+          "every_tracked_path_is_governed"
+        ],
+        "exit_code": 1
       },
-      "control": "bash oracle/adapter/governs.sh stock"
+      "control": "bash oracle/adapter/governs.sh stock",
+      "control_match": true,
+      "check_exit": 2
     }
   }
 }

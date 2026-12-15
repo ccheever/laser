@@ -92,6 +92,7 @@ fn action(handler: Handler, body: &str, mode_arg: &str) -> String {
 }
 
 fn main() {
+    keep_cases();
     metrics();
     group_checks();
     scope_checks();

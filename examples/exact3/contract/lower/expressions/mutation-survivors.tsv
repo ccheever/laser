@@ -1,1 +1,2 @@
 file	line	was	became	reason
+shape_types.lsrk	24	>	>=	At equality the second disjunct sees zero bytes remaining, fewer than the two required underscores. Both conditions skip.

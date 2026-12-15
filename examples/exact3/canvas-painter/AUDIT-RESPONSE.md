@@ -92,6 +92,30 @@ and Node checks are mandatory. [engine.js](oracle/engine.js) checks the
 four corners, Close and point charge on five drawImage inputs at exact
 and insufficient credit. The final engine imports no host functions.
 
+### Verification on compiler 9d7587d8
+
+A clean archive at 4b4d1aa15 ran the entire check on Linux x86-64
+with Rust 1.100.1. All 177 files under the crate had the same SHA-256
+digests afterwards. The run used the published base snapshot alongside
+the crate and no lane variables. [Evidence](evidence.json) records
+105 commands with 36 expected K failures and nine rejected bypasses.
+The native rung is 3 for nine source files and seven unchanged Rust
+test and fixture files. The Wasm checks exercise a subset of the ABI.
+
+| Check | Verified result |
+|---|---|
+| Optimized native, ASan/UBSan and Pilot | 317 sessions with 394 callbacks, 34 solid cases, 68 private and edge tests, 33 boundary groups and one binary32 regression |
+| Rust stock and through K | Each passed 51 crate and 32 dependent tests with zero ignored |
+| Callback comparison | 76,747 calls including 4,940 refusals, plus 6,923 image submissions |
+| Limits | 1,293 calls with 1,070 successes and four constructors compared separately |
+| WebAssembly in Node | 34 solid and 10 full engine cases |
+| Rust libm 0.2.16 | All 1,400,000 results matched, comparing NaNs by class |
+
+The three-arm private and edge suite also passed after test additions
+in 6b6558325, 09de71660 and 8b7073e51. The joined implementation and
+the command, exit status and counts were identical to the archive run.
+No macOS arm64 system was available.
+
 ## First audit and initial response
 
 The audit found four wrong pixels in the native translation path. Commit

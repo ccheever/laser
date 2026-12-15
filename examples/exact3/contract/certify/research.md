@@ -141,3 +141,41 @@ This is a slowdown on the measured workload. The timing includes
 projection, fresh storage, proof work, certificate conversion and answer
 checks. These samples do not isolate the cost of each step. The small
 input exercises neither large elimination frontiers nor cache reuse.
+
+## Second audit response on Laser 9d7587d8
+
+[observed] The audit of f871cbfb9 found one wrong answer class (a later
+row's overflow hid an early Farkas witness, 1,485 of 100,000 generated
+systems), two mutations no check refused, stale vendored base, a check
+that passed with K skipped, and Rust doing work a row claimed for K
+(serde_json building the Certificate, Debug text for the cache key).
+AUDIT-RESPONSE.md maps each finding to its change and check.
+
+What moved into K: the Certificate now leaves K as words in field order,
+written after the K checker accepts the JSON form, and the adapter only
+assembles fields. The session cache gained a hash index kept at the end
+of the caller's buffer and rebuilt in one pass when the buffer grows; a
+full cache has its own answer, so the adapter grows only the cache.
+Op 2 now decodes as serde does, and a rejected document is a result.
+
+What Rust still owns: the Debug text of Component and PropertyDecl. K
+hashes it, but formatting the derived Debug of the whole syntax tree in K
+would mean porting Debug for every syntax type; lib.rs stays partial.
+
+The generated differential (oracle/fuzz.rs, in the check) found two
+classes the vectors had missed, both in the private solver at i128
+extremes [observed]: Rust's debug build panics on negating an i128::MIN
+pivot, and the solver's budget runs out on a later row before any pivot
+is sorted, which K did not model because it dropped rows past the budget
+before solving. Making panics results needed Rust's evaluation order in
+four places; see BLOCKERS.md. After the fixes, 1,000,000 inputs per entry
+(properties through one session, requires_discharged, certificate JSON,
+linear systems) showed no difference. Of the properties 4.8% are
+certified; most generated invariants are not provable, which still
+exercises the solver to its "could not certify" end.
+
+Costs [inferred, not measured on this pin]: publishing a certificate now
+writes it twice (JSON for the K checker, then words), linear in its size;
+a cache lookup hashes 131 words and walks one chain instead of scanning
+every record. The release baseline below predates these changes and was
+not rerun.
