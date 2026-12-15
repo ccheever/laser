@@ -32,3 +32,9 @@ faults and links the native solver. It verifies crossings per assigned test
 and repeats selected stock and native tests with individual adapter entries
 disabled. Only this group's driver installs the two additional API hooks.
 The pinned Rust tree and the Rust test bodies stay unchanged.
+
+The K registration in [shared/alignment.lsrk](../shared/alignment.lsrk)
+replaces the alignment pointer on the measured frame. Factory operation 2
+returns the tag in word 3. Recycle operation 27 returns it in word 1.
+The frame forwards that value to K for in-flow and positioned children.
+Text, lookahead and font integrations keep their host entry points.
