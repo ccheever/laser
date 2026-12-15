@@ -52,3 +52,11 @@ pub fn test_outline_order() -> bool:
 	if hu_outline(p: p.as_slice(),n: 2,face:,edit dst: dst.as_mut_slice(),start: 0,edit work: w.as_mut_slice())!=6: return false
 	if hu_outline(p: p.as_slice(),n: 5,face:,edit dst: dst.as_mut_slice(),start: 0,edit work: w.as_mut_slice())!=0: return false
 	return dst[0]==4 and dst[1]==0 and dst[2]==1 and dst[3]==2 and dst[4]==3
+
+@export_abi
+pub fn test_scalar_edges() -> bool:
+	let negative_zero=f64_from_bits(0x8000000000000000)
+	if f64_to_bits(hu_abs(negative_zero))!=0: return false
+	if f64_to_bits(hu_sqrt(negative_zero))!=0x8000000000000000: return false
+	if f64_to_bits(hu_sqrt(f64_from_bits(1)))!=0x1e60000000000000: return false
+	return f64_to_bits(hu_sqrt(2.0))==0x3ff6a09e667f3bcd
