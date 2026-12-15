@@ -74,3 +74,32 @@ pub(super) fn read(css:&str,tail:bool)->Result<Sheet,Vec<Diagnostic>>{
     }
     Ok(sheet)
 }
+
+pub(super) struct Decisions{
+    pub mapped:usize,
+    pub other:Vec<(usize,u32)>,
+    pub sources:Vec<(String,Vec<Unmapped>)>,
+    pub data:Vec<u8>,pub tab:Vec<u32>
+}
+pub(super) fn decide(decls:&[engine::Decl],names:&engine::Names,fates:&[engine::Fate],tail:bool,out:&mut Vec<Unmapped>)->Decisions{
+    let replies=decls.iter().zip(fates).map(|((_,_,value,_),f)|{
+        if *f==engine::Fate::NotColour && k::forma_theme_probe_colour(value.as_bytes(),tail).unwrap(){
+            super::unfolded(value)
+        }else{None}
+    }).collect::<Vec<_>>();
+    let data=crate::twire::fates(decls,names,fates,&replies);
+    let n=decls.len();let mut tags=vec![0;n];let mut tab=vec![0;11*n+3];
+    if !tail{assert_eq!(k::forma_theme_through(&data,&mut tab,&mut tags).unwrap() as usize,n)}
+    let raw=crate::loan(|dst|k::forma_theme_fates(&data,&tags,tail,&mut tab,dst).unwrap());
+    let mut v=View(&raw);
+    let mapped=v.word() as usize;
+    let other=(0..v.word()).map(|_|(v.word() as usize,v.word())).collect();
+    let sources=super::theme_sources(&mut v);
+    super::theme_reports(&mut v,out);
+    Decisions{mapped,other,sources,data,tab}
+}
+pub(super) fn name(var:&str,prefix:&str,mode:u32)->(String,String){
+    let raw=crate::loan(|dst|k::forma_theme_name(mode,var.as_bytes(),prefix.as_bytes(),dst).unwrap());
+    let mut v=View(&raw);
+    (v.text(),String::from_utf8(v.0.to_vec()).unwrap())
+}

@@ -1,0 +1,51 @@
+fn forma_tdraft_group(s: Slice[u8],g,pos: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let i=forma_entry(s:,field: g,i: 0)
+	let row=forma_entry(s:,field: 0,i:)
+	let base=forma_entry(s:,field: g+8,i: 0)
+	var p=forma_string(edit dst:,pos:,s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)))
+	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(g+4)+4).take(forma_count(s:,field: g+4)))
+	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(base+4)+4).take(forma_count(s:,field: base+4)))
+	let h=p
+	p=forma_write(edit dst:,pos: p,v: 0)
+	let n=forma_count(s:,field: g+8)
+	var count: u32=0
+	for j in 1..<n:
+		let item=forma_entry(s:,field: g+8,i: j)
+		if forma_xeq(s:,a: item+4,b: base+4): continue
+		p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(item)+4).take(forma_count(s:,field: item)))
+		p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(item+4)+4).take(forma_count(s:,field: item+4)))
+		count+=1
+	let size=forma_write(edit dst:,pos: h,v: count)
+	return p
+
+fn forma_tdraft_group_error(s,why: Slice[u8],g,pos: u32,fold: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: g)
+	var p=pos
+	for j in 0..<n:
+		let i=forma_entry(s:,field: g,i: j)
+		let row=forma_entry(s:,field: 0,i:)
+		let meta=forma_entry(s:,field: 12,i:)
+		p=forma_tfhead(s:,row:,meta:,pos: p,token: true,edit dst:)
+		if fold: p=forma_tnotfolded(kind: s.tail(s.read_u32_le(g+4)+4).take(forma_count(s:,field: g+4)),why:,pos: p,edit dst:)
+		else: p=forma_string(edit dst:,pos: p,s: why)
+	return p
+
+// Each command carries either one token and a group handle or
+// all the group's refusals, in declaration order.
+@export_abi
+pub fn forma_theme_drafts(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 4)
+	var p: u32=0
+	for i in 0..<n:
+		let g=forma_entry(s:,field: 4,i:)
+		if s.read_u32_le(g+12)==0:
+			p=forma_write(edit dst:,pos: p,v: i+1)
+			p=forma_tdraft_group(s:,g:,pos: p,edit dst:)
+		else:
+			p=forma_write(edit dst:,pos: p,v: 0)
+			p=forma_write(edit dst:,pos: p,v: forma_count(s:,field: g))
+			p=forma_tdraft_group_error(s:,why: s.tail(s.read_u32_le(g+12)+4).take(forma_count(s:,field: g+12)),g:,pos: p,fold: false,edit dst:)
+	return p

@@ -1,0 +1,92 @@
+fn forma_twclass(s: Slice[u8],tab,work: Slice[u32],row: u32) -> u32:
+	let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+	let flags=s.read_u32_le(row+12)
+	let theme=(flags&8)!=0
+	let id=forma_twid(s:,key: name,tab:)
+	let a=6*(id-1)
+	if work[a+3]==2 and (not theme or forma_import_reference(s: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)))!=0): return 5
+	let kind=s.tail(s.read_u32_le(row+20)+4).take(forma_count(s:,field: row+20))
+	let backing=forma_equal(a: kind,b: b"colour") or forma_equal(a: kind,b: b"unnamed")
+	if theme:
+		if forma_equal(a: kind,b: b"reported"): return 9
+		if not backing: return 4
+	else:
+		if forma_twild(s: name): return 6
+		if work[a+3]==1: return 7
+		if not backing and forma_twlive(s:,tab:,id:)!=0: return 8
+		if (flags&4)!=0: return 2
+	if work[a+4]!=0: return 1
+	return 3
+
+fn forma_twreason(s: Slice[u8],row,tag,pos: u32,edit dst: Slice[u8]) -> u32:
+	if tag==9: return forma_string(edit dst:,pos:,s: s.tail(s.read_u32_le(row+24)+4).take(forma_count(s:,field: row+24)))
+	if tag==8: return forma_string(edit dst:,pos:,s: b"a redefinition of a theme key that is no colour: its utilities follow it, which one token value cannot (and only a colour has a dark side)")
+	if tag==7: return forma_string(edit dst:,pos:,s: b"an `inline` theme key: its utilities read its value, not this redefinition")
+	if tag==6: return forma_string(edit dst:,pos:,s: b"a namespace reset outside `@theme`, which CSS drops")
+	let value=s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4))
+	let found=forma_import_reference(s: value)
+	let a=as_u32(found)
+	var p=forma_write(edit dst:,pos:,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"reads `")
+	p=forma_add(edit dst:,pos: p,s: value.tail(a).take(as_u32(found>>32)-a))
+	if (s.read_u32_le(row+12)&8)!=0: p=forma_add(edit dst:,pos: p,s: b"`, an `inline` key the stylesheet redefines, which its token cannot follow")
+	else: p=forma_add(edit dst:,pos: p,s: b"`, which follows an `inline` key the stylesheet redefines, which no token can follow")
+	return forma_diag_close(edit dst:,size: pos,pos: p)
+
+fn forma_twplan(s: Slice[u8],tab: Slice[u32],edit work: Slice[u32],pos: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	let base=forma_twbase(s:)
+	var p=pos
+	for pass in 0..<2:
+		for i in 0..<n:
+			var j=i
+			if pass==0:
+				let live=tab[base+4*i+1]
+				if live==0: continue
+				j=live-1
+			let row=forma_entry(s:,field: 0,i: j)
+			if pass==1 and (s.read_u32_le(row+12)&8)!=0: continue
+			let tag=forma_twclass(s:,tab:,work:,row:)
+			work[6*j+2]=tag
+			if tag<4: continue
+			p=forma_write(edit dst:,pos: p,v: j+1)
+			if tag==4:
+				p=forma_write(edit dst:,pos: p,v: 0)
+				continue
+			var op: u32=1
+			if tag==8: op=2
+			p=forma_write(edit dst:,pos: p,v: op)
+			p=forma_twreason(s:,row:,tag:,pos: p,edit dst:)
+	return forma_write(edit dst:,pos: p,v: 0)
+
+// Emit the stylesheet's own declarations before the first theme,
+// the surviving theme slots, then all later stylesheet declarations.
+@export_abi
+pub fn forma_theme_cascade(s: Slice[u8],tab: Slice[u32],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	let base=forma_twbase(s:)
+	let size=forma_twshadow(s:,tab:,edit work:)
+	if size==FORMA_SHORT: return size
+	var p=forma_write(edit dst:,pos: 0,v: size)
+	for i in 0..<n:
+		if work[6*i+3]!=0: p=forma_write(edit dst:,pos: p,v: i)
+	p=forma_twplan(s:,tab:,edit work:,pos: p,edit dst:)
+	let at=s.read_u32_le(4)
+	for pass in 0..<3:
+		for i in 0..<n:
+			var j=i
+			if pass==1:
+				let live=tab[base+4*i+1]
+				if live==0: continue
+				j=live-1
+			else:
+				let row=forma_entry(s:,field: 0,i:)
+				if (s.read_u32_le(row+12)&8)!=0: continue
+				if (s.read_u32_le(row+16)<at)!=(pass==0): continue
+			let tag=work[6*j+2]
+			if tag>3: continue
+			p=forma_write(edit dst:,pos: p,v: j)
+			p=forma_write(edit dst:,pos: p,v: tag)
+	return p

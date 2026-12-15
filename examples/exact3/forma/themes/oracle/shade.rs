@@ -26,7 +26,7 @@ fn shade(){
     }
     for (s,tail,dark,has) in [
         (vec![],true,false,true),(vec![],true,true,false),(vec!["html"],true,true,true),
-        (vec![":root"],true,false,true),(vec![".dark"],true,false,true),(vec![".theme-d"],true,true,true),
+        (vec![":root"],false,false,true),(vec![":root"],true,false,true),(vec![".dark"],true,false,true),(vec![".theme-d"],true,true,true),
         (vec![".theme-a",":root",".bad"],false,true,true),(vec![".dark"],false,false,true),(vec![],false,false,false)]{
         let parts=s.iter().map(|t|t.to_string()).collect::<Vec<_>>();
         let mut data=vec![];for p in &parts{string(&mut data,p)}
@@ -44,13 +44,13 @@ fn shade(){
         }
         row(20,&data,&[tail as u8,dark as u8,has as u8],&b)
     }
-    for v in ["0   0% 100%","  120\t45%  12% ","hsl(0)","", "thing", "a(b", "😄  \u{2003} red"]{
+    for v in ["0   0% 100%","  120\t45%  12% ","hsl(0)","'a  b'","", "thing", "a(b", "😄  \u{2003} red"]{
         row(21,v.as_bytes(),&[],shadcn::hsl(v).unwrap_or_default().as_bytes())
     }
     let props=[("--x","var(--z)"),("--y","var(--x)"),("--z","4px"),("--font-s","var(--h)"),
         ("--shadow","var(--font-s)"),("--h","x"),("--shadow-test","var(--shadow-test)"),("--font-x","0"),
         ("--a","var(--b)"),("--b","var(--c)"),("--c","var(--a)"),("--d","var(--u)"),("--u","0"),("--u","no"),
-        ("--font-a","hi"),("--shadow-x","hi"),("--font-z","var(--missing)"),("--x","var(--x)")];
+        ("--font-a","hi"),("--shadow-x","hi"),("--font-z","var(--missing)"),("--x","var(--x)"),("--font-c","var(--h2)"),("--h2","var(--h3)"),("--h3","var(--h2)"),("--font-e","var(--end)"),("--end","var(--missing)")];
     let decls=props.iter().map(|(a,b)|("".into(),a.to_string(),b.to_string(),vec![])).collect::<Vec<_>>();
     for n in 0..=decls.len(){
         let s=xwire::declarations(&decls[..n],None,&[],&[]);
@@ -58,5 +58,15 @@ fn shade(){
             None=>0,Some("length")=>1,Some("box-shadow")=>2,Some("family")=>3,_=>unreachable!()
         }).collect::<Vec<_>>();
         row(22,&s,&[],&tags)
+    }
+}
+
+fn chain(){
+    for n in [255,256,257]{
+        let key=|i|if i==0{"--font-a".to_owned()}else{format!("--z{i}")};
+        let decls=(0..n).map(|i|("".into(),key(i),format!("var({})",key(i+1)),vec![])).collect::<Vec<import::engine::Decl>>();
+        let data=xwire::declarations(&decls,None,&[],&[]);
+        let kind=import::shadcn::other(&decls)[0];
+        row(28,&data,&[],&[match kind{None=>0,Some("family")=>3,_=>unreachable!()}]);
     }
 }

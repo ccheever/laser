@@ -1,0 +1,12 @@
+// Only shadcn can have derived sizes in its report. These carry
+// no source declaration and so do not enter the count.
+@export_abi
+pub fn forma_theme_totals(labels: Slice[u8],colours,other,moved: u32,shad: bool) -> u64:
+	facets no_gc, fuel
+	var reported: u32=0
+	var i: u32=0
+	while i<labels.len:
+		let n=labels.read_u32_le(i)
+		if not shad or not forma_equal(a: labels.tail(i+4).take(n),b: b"(derived)"): reported+=1
+		i+=4+n
+	return as_u64(colours+other-moved)|(as_u64(reported)<<32)

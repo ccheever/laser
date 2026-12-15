@@ -1,5 +1,5 @@
 fn contexts(){
-    for first in ["@layer ui","@theme","@theme default","@theme inline default","@variant DARK","@media (prefers-color-scheme: DARK)","@media print",":root",".dark","@theme inline","@themeish"]{
+    for first in ["@media (prefers-color-scheme: 'dark')","@variant \"dark\"","@layer ui","@theme","@theme default","@theme inline default","@variant DARK","@media (prefers-color-scheme: DARK)","@media print",":root",".dark","@theme inline","@themeish"]{
         for other in ["","@media dark","@layer x",".x","@variant dark","@theme inline","&.dark"]{
             let mut context=vec![first.to_owned()];
             if other!=""{context.push(other.to_owned())}

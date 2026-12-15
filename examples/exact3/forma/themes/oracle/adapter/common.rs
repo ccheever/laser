@@ -45,3 +45,10 @@ fn theme_offers(shad:bool,prefix:&str,d:&Design,vocab:&crate::Vocab,axes:&[(Stri
     out.extend(named);
     out
 }
+
+fn theme_count(source:usize,colours:usize,other:usize,moved:usize,errors:&[Unmapped],shad:bool)->Result<Counted,Vec<Diagnostic>>{
+    let mut b=vec![];
+    for e in errors{b.extend((e.block.len() as u32).to_le_bytes());b.extend(e.block.as_bytes())}
+    let pair=k::forma_theme_totals(&b,colours as u32,other as u32,moved as u32,shad).unwrap();
+    counted(source,pair as u32 as usize,(pair>>32) as usize)
+}

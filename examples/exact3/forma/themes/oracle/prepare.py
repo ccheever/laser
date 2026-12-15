@@ -9,9 +9,9 @@ def instrument(c,dst,example):
     for name in ('astryx','tailwind','shadcn'):
         path=dst/'import'/(name+'.rs')
         s=path.read_text()
-        if name in ("shadcn","tailwind"): s+=context(s,name=="tailwind")
+        if name in ("shadcn","tailwind"): s+=context(s,name=="tailwind");s+=fate_helper(s,name=="tailwind")
         if name=='shadcn':
-            s=shade_helpers(s)
+            s=shade_helpers(s);s+=typed(s)
             s+='\npub(crate) fn hsl(value:&str)->Option<String>{'+s[s.index('let v = value.split_whitespace()'):s.index('        super::colour_literal(&format!')]+'Some(format!("hsl({v})"))}\n'
             s=s.replace('fn segments(', 'pub(crate) fn segments(')
         else:
@@ -22,6 +22,7 @@ def instrument(c,dst,example):
             s=s.replace("kinds::unfolded(tokens, &[], design, vocab);","kinds::unfolded(tokens, &[], design, vocab);crate::samples::reasons(&why);")
             s=s.replace("let why = kinds::unfolded(tokens,", "crate::samples::before(tokens,unmapped);let why = kinds::unfolded(tokens,")
         if name=='tailwind':
+            s+=cascade(s)
             side=s[s.index("let side = if !rules.is_empty()"):s.index("let variant = ats.iter()")]
             s+='\npub(crate) fn probe_rules(selectors:&[String],has:bool)->Result<bool,String>{let rules=vec![0u8;has as usize];'+side+'side}\n'
             s+='\npub(crate) fn probe(selectors:&[String])->Result<bool,String>{let rules:[u8;0]=[];'+side+'side}\n'
@@ -36,7 +37,7 @@ def instrument(c,dst,example):
     f=dst/'import/mod.rs'
     c.write(f,f.read_text().replace('mod kinds;','pub(crate) mod kinds;').replace('mod engine;','pub(crate) mod engine;'))
     f=dst/'import/kinds.rs'
-    c.write(f,f.read_text().replace('pub(super) fn bare(', 'pub(crate) fn bare('))
+    c.write(f,f.read_text().replace('pub(super) const SIDED','pub(crate) const SIDED').replace('pub(super) fn bare(', 'pub(crate) fn bare('))
     c.write(dst/'twire.rs',packet())
     c.write(dst/'xwire.rs',Path('check/oracle/design.rs').read_text().replace("Tape(vec![0;48])","Tape(vec![0;96])")+Path('exchange/oracle/packet.rs').read_text())
     return example.replace("mod samples {","mod xwire;mod twire;mod samples {")
@@ -73,9 +74,11 @@ def bypass(c,src,group):
     c.write(src/'twire.rs',packet())
     a=group/'oracle/adapter'
     f=path/'mod.rs'
-    c.write(f,f.read_text()+'\n'+(a/'common.rs').read_text())
+    c.write(f,f.read_text()+'\nmod theme_css;\n'+(a/'common.rs').read_text())
     c.write(path/'astryx.rs',(a/'astryx.rs').read_text())
-    return ['import/astryx.rs']
+    c.write(path/'theme_css.rs',(a/'css.rs').read_text())
+    c.write(path/'shadcn.rs',(a/'shadcn.rs').read_text())
+    return ['import/astryx.rs','import/shadcn.rs']
 
 def context(s,tail):
     label='let label = block.context.join(" ");'
@@ -123,3 +126,68 @@ pub(crate) fn other(decls:&[Decl])->Vec<Option<&'static str>>{
 }
 '''
     return s+helpers
+
+def fate_helper(s,tail):
+    report=s[s.index('let report = |unmapped:'):s.index('    };',s.index('let report = |unmapped:'))+6]
+    start=s.index('    let mut mapped = 0;',s.index('engine::assemble('))
+    stop=s.index('    let mut tokens = tokens;',start) if tail else s.index('    let axes = if themes.is_empty()',start)
+    groups=s[s.index("    // Each colour's declarations mapped,"):s.index("    // What would not hold where it lands:")]
+    return '''
+pub(crate) fn fates(decls:Vec<Decl>,named:engine::Names,fates:Vec<Fate>)->(usize,Vec<(usize,&'static str)>,Vec<(String,Vec<Unmapped>)>,Vec<Unmapped>){
+    let mut unmapped=vec![];
+    let mut others:Vec<(usize,&'static str)>=vec![];
+    let mut sources:Vec<(String,Vec<Unmapped>)>=vec![];
+    let names=&named.names;
+'''+report+'\n'+s[start:stop]+groups+'''
+    (mapped,others,sources,unmapped)
+}
+'''
+
+def typed(s):
+    a=s.index("fn other_kinds(")
+    b=s.index("\n}",a)+2
+    t=s[a:b].replace("fn other_kinds(","pub(crate) fn exercise(named:&engine::Names,")
+    t=t.replace("let mut made:",'''let mut rows=vec![];
+    let mut picks=vec![];
+    let mut made:''')
+    t=t.replace("        if sided {",'''        crate::samples::picked(&mut picks,&mut rows,&all,kind,&values,sided,token_of);
+        if sided {''')
+    t=t.replace("    let radius = names",'''    let data=crate::samples::draft_rows(decls,named,themes,&picks,&rows,&tokens[start..],unmapped);
+    let first=tokens.len();
+    let radius = names''')
+    t=t.replace("    let why = kinds::unfolded(tokens, axes, design, vocab);",'''    let accepted=rows.iter().enumerate().filter(|(_,r)|r.3.is_none()).map(|(i,_)|i).collect::<Vec<_>>();
+    let vars=accepted.iter().map(|&i|decls[rows[i].0[0]].1.clone()).collect::<Vec<_>>();
+    let extra=derived.iter().map(|(a,b,_)|(a.clone(),b.clone())).collect::<Vec<_>>();
+    crate::samples::radius_rows(prefix,&tokens[..first],&vars,&extra,&tokens[first..]);
+    let why = kinds::unfolded(tokens, axes, design, vocab);
+    let review=crate::twire::review(data,tokens,start,&accepted,&extra,&why);
+    let offset=unmapped.len();
+    let before=tokens.clone();''')
+    return '\n'+t.replace('    mapped\n}', '''    crate::samples::review_rows(&review,mapped,&before,tokens,sources,&unmapped[offset..]);
+    mapped
+}
+''')
+
+def cascade(s):
+    report=s[s.index('let report = |unmapped:'):s.index('    };',s.index('let report = |unmapped:'))+6]
+    slots=s[s.index('    let mut slots: Vec'):s.index('    for (k, why) in &gone')]
+    plan=s[s.index('    let inline: HashSet'):s.index('    let (tokens, fates) = engine::assemble')]
+    return '''
+pub(crate) fn order(entries:&[crate::twire::Entry],first_theme:Option<usize>){
+    let mut theme=vec![];let mut own=vec![];
+    let mut unmapped=vec![];
+    let prefix="a";
+    for (seq,label,n,v,flags,_,_) in entries{
+        let e=Entry{seq:*seq,block:label.clone(),name:n.clone(),value:v.clone(),
+            dark:flags&4!=0,default:flags&1!=0,inline:flags&2!=0};
+        if flags&8!=0{theme.push(e)}else{own.push(e)}
+    }
+'''+report+'\n'+slots+'''
+    let index=|k:usize|theme[k].block.parse::<usize>().unwrap();
+    let removed=gone.into_iter().map(|(k,v)|(index(k),v)).collect::<Vec<_>>();
+    let kept=keys.iter().map(|(_,k)|index(*k)).collect::<Vec<_>>();
+'''+plan+'''
+    let typed=others.iter().map(|o|o.block.parse::<usize>().unwrap()).collect::<Vec<_>>();
+    crate::samples::ordered(entries,first_theme.unwrap_or(0),&kept,&removed,&shadowed,&typed,&redefined,&unmapped,&decls,&keyset);
+}
+'''

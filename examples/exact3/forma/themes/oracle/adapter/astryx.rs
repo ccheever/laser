@@ -74,6 +74,6 @@ fn resolve(json:&str,prefix:&str,d:&Design,vocab:&Vocab)->Result<Import,Vec<Diag
     let moved=super::landing::settle(&mut tokens,&sources,(&[],&[]),d,vocab,&mut unmapped)?;
     let ops=super::reconcile(d,&[],&[],&tokens);
     let offers=super::theme_offers(false,prefix,d,vocab,&[],&tokens);
-    let counted=super::counted(rows.len(),mapped-moved,unmapped.len())?;
+    let counted=super::theme_count(rows.len(),mapped,0,moved,&unmapped,false)?;
     Ok(Import{ops,offers,counted,unmapped,dials:vec![],pins:vec![],notes:vec![]})
 }
