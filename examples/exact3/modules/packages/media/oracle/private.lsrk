@@ -152,3 +152,11 @@ pub fn test_no_boxes() -> bool:
 
 pub fn test_empty_field() -> bool:
 	return med_field(s: b"{\"\":7}", start: 0, key: b"")==4
+
+pub fn test_unterminated_member() -> bool:
+	// A field may finish at the end of a fragment. Do not read past it.
+	var pos: u32=0
+	var buf: FixedArray[u8,16]=fixed_new()
+	let s=b"\"a\":7"
+	let n=med_fields(s:, edit pos:, key: b"", edit dst: buf.as_mut_slice(), at: 0, begin: 0)
+	return pos==5 and n==5 and buf.as_slice().eq_at(0,b"\"a\":7")

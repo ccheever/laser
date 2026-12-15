@@ -23,3 +23,4 @@ host_time	if op==1 and now>s[0]	if op!=1 and now>s[0]
 host_time	if code==22: return med_put	if false: return med_put
 no_boxes	if p>=s.len or s[p]!=91	if p>s.len or s[p]!=91
 empty_field	if end>=i+2 and	if end>i+2 and
+unterminated_member	if pos<s.len and s[pos]==44:	if pos<=s.len and s[pos]==44:
