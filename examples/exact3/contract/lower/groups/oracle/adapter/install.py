@@ -27,16 +27,32 @@ def install(lower,harvest=False):
     lower=Path(lower)
     if (lower/'src').is_dir():lower=lower/'src'
     mod=(here/'projection.rs').read_text()+(here.parent/'record.rs' if harvest else here/'forward.rs').read_text()
+    if not harvest:
+        services=Path(os.environ.get('CG_LEAD',here.parents[2]))/'styles/oracle/adapter'
+        helpers=(services/'helpers.rs').read_text()
+        helpers=helpers[helpers.index('pub(crate) fn sides_literal'):helpers.index('pub(crate) fn template_words')]+helpers[helpers.index('fn read_parts'):helpers.index('pub(crate) fn literals')]
+        helpers=helpers.replace('crate::lower_computed_k::Graph','computed::Graph')
+        roots=(services/'fold_link.rs').read_text()
+        services_rs='pub(crate) mod sides { use contract_syntax::{Expr,Span,TemplatePart};\nmod computed {\n'+roots+(services/'computed.rs').read_text()+'}\n'+helpers+'}\n'
+        mod+='\n'+'\n'.join(line for line in services_rs.splitlines() if 'record(' not in line)
+        mod+='\nmod graph {\n'+(here/'fold_graph.rs').read_text()+'\n}\n'
     (lower/'group_bridge.rs').write_text('#![allow(dead_code,unused_imports)]\n'+mod)
     with (lower/'lib.rs').open('a') as f:f.write('\nmod group_bridge;\n')
     g=lower/'grouped.rs'
     g.write_text(g.read_text().replace("fn symbol<'a>", "pub(crate) fn symbol<'a>"))
+    if not harvest:
+        t=g.read_text()
+        i=t.index('{',t.index('fn accessory('))
+        g.write_text(t[:i+1]+"""
+        match cl_ffi::cl_grouped_accessory(apple.as_bytes()).unwrap(){
+            0=>None,1=>Some("disclosure"),2=>Some("checkmark"),_=>unreachable!()
+        }"""+t[t.index('\n}',i):])
     for (module,name),(op,projection,expected,decode,kind) in entries.items():
         path=lower/(module+'.rs')
         text=path.read_text()
         m=re.search(r'\bfn '+name+r'\b[^\{]*\{',text)
         assert m,(module,name)
-        end=text.index('\n}',m.end())
+        end=text.index('\n    }' if name=='class_with_sides' else '\n}',m.end())
         body=text[m.end():end]
         call='use crate::group_bridge::*;let mut w=Wire::default();'+projection+'let op='+op+';'
         if module=='cells' and name=='rows':
@@ -45,12 +61,23 @@ def install(lower,harvest=False):
             else:
                 call='use crate::group_bridge::*;let mut w=Wire::default();let op=if grouped{3}else{2};w.element(tag,&[],&[]);if scalar(op,&w)==0{return false}w.0.clear();w.element(tag,attrs,children);'
         if harvest:
-            if name=='free_reads':call+='let start=out.len();'
+            if name=='over':
+                call+="""
+                let mut visits=Vec::new();
+                let mut walk=Node::walk(std::slice::from_ref(node)).enumerate();
+                let f=&mut |n:&Node|{
+                    let (i,_)=walk.find(|(_,x)|*x==n).unwrap();
+                    visits.extend(w.2[i].to_le_bytes());
+                    for _ in Node::walk(std::slice::from_ref(n)).skip(1){walk.next().unwrap();}
+                    f(n)
+                };"""
+            if name=='free_reads' :call+='let start=out.len();'
             ret=m.group()[:-1].rsplit(") -> ",1)
             ret=" -> "+ret[1] if len(ret)==2 and not any(t in ret[1] for t in ["&str","impl "]) else ""
             call+='let answer=(||'+ret+'{'+body+'})();'
             if kind=='scalar':call+='capture(op,&w,'+expected+',&[]);'
             else:call+='let output:Vec<u8>='+expected+';capture(op,&w,output.len().try_into().unwrap(),&output);'
+            if name=='over':call=call.replace('let output:Vec<u8>=visits;', 'if answer.is_err(){return answer}let output:Vec<u8>=visits;')
             call+='answer'
         else:call+='let v='+kind+'(op,&w);'+decode
         path.write_text(text[:m.end()]+'\n'+call+text[end:])
@@ -133,3 +160,26 @@ add('grouped/messages','stray_message',55,'let p=w.start(0,&stray.tag);if let So
 pred('grouped/messages','text_label',56,'w.nodes(children);')
 pred('grouped/messages','folds',57,'w.label(c,declaration_arms);')
 add('grouped/messages','fold_label',58,'w.label(label,declaration_arms);','fold_bytes(&w,label,&answer)','apply_fold(&w,label,&v)','bytes')
+shadow='grouped/shadow'
+add(shadow,'part',59,'w.attrs(attrs);','answer.map_or(0,|b|b as u32+1)','match v{0=>None,1=>Some(false),2=>Some(true),_=>unreachable!()}')
+add(shadow,'mark','60+card as u32','w.leaf(0,"");','sheet_bytes(std::slice::from_ref(&answer))','decode_sheet(&v,span,&[]).pop().unwrap()','bytes')
+for op,name in [('62+card as u32','keeps'),(64,'is_shadow'),(65,'moves_to_card')]:
+    pred(shadow,name,op,'w.leaf(11,&a.name);')
+add(shadow,'class_rows','66+card as u32','w.attrs(rows);let original=rows.clone();','shadow_bytes(&original,rows)','*rows=shadow_rows(&original,&v);','bytes')
+add(shadow,'card',68,'let p=w.start(0,"");w.attrs(attrs);w.attrs(authored);w.end(p);','shadow_bytes(attrs,&answer)','shadow_rows(attrs,&v)','bytes')
+add(shadow,'transition','69+card as u32','w.expr(&a.value);','transition_edit(&answer.value)','rewrite_shadow(a,&mut v.as_slice())','bytes')
+add(shadow,'check_animations',71,'let positions=w.animations(attrs,keyframes);',
+'''match &answer{Ok(_)=>vec![],Err(error)=>{
+assert_eq!(error.id,"lower-grouped-shadow-animation");let i=attrs.iter().position(|a|a.span==error.span).unwrap();
+[positions[i].to_le_bytes().as_slice(),error.message.as_bytes()].concat()}}''',
+'''if v.is_empty(){Ok(())}else{let p=ids(&v[..4]).next().unwrap();let i=positions.iter().position(|x|*x as usize==p).unwrap();
+crate::err("lower-grouped-shadow-animation",std::str::from_utf8(&v[4..]).unwrap(),attrs[i].span)}''','bytes')
+add('grouped/cell','over',72,'w.node(node);','visits','over_nodes(node,&w,&v,f)','bytes')
+add('grouped/cell','column',73,'let conds=w.column(node,row,class);','column_answer(node,&answer,&conds)',
+'''if v.is_empty(){node.clone()}else{let Node::Element{span,..}=node else{unreachable!()};
+super::lines::subtitle(node,column_padding(&conds,&v,*span))}''','bytes')
+add('grouped','list_rows','74+cover as u32','let p=w.start(0,style);for a in attrs{w.leaf(11,&a.name)}w.end(p);','sheet_bytes(&answer)','decode_sheet(&v,span,&[])','bytes')
+add('grouped','side_rows',76,'let p=w.start(0,"");w.attrs(attrs);w.attrs(class);w.end(p);','sheet_bytes(&answer)','decode_sheet(&v,span,&[])','bytes')
+add('grouped','class_with_sides',77,'let p=w.start(0,"");w.attrs(attrs);w.attrs(class);w.end(p);',
+'class_plan(attrs,class,span)',
+'''apply_class_plan(&v,class,span,&|f|self.fns.get(f).map(|(_,body)|*body))''','bytes')

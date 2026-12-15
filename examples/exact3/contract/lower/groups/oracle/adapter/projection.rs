@@ -124,3 +124,65 @@ impl Wire{
         self.end(a);self.end(p);
     }
 }
+impl Wire{
+    pub fn animation(&mut self,e:&Expr){
+        if let Some(value)=folded(e){self.leaf(32,&value);return}
+        match e{
+            Expr::Ternary(_,a,b,_) | Expr::Match{some:a,none:b,..}=>{
+                let p=self.start(if matches!(e,Expr::Match{..}){24}else{19},"");
+                self.animation(a);self.animation(b);self.end(p)
+            }
+            Expr::Typed(a,..)=>{let p=self.start(17,"");self.animation(a);self.end(p)}
+            Expr::None(_)=>self.leaf(18,""),
+            _=>self.leaf(20,""),
+        }
+    }
+    pub fn animations(&mut self,attrs:&[Attr],frames:&std::collections::BTreeMap<String,Vec<exact_motion::Property>>)->Vec<u32>{
+        let mut ids=vec![];
+        let p=self.start(0,"");let a=self.start(0,"");
+        for attr in attrs{
+            ids.push(self.pos());
+            let i=self.start(11,&attr.name);
+            if matches!(attr.name.as_str(),"animation"|"animation-name"|"-exact-exit-animation"){self.animation(&attr.value)}
+            self.end(i);
+        }
+        self.end(a);
+        let keys=self.start(0,"");
+        for (name,props) in frames{
+            let i=self.start(0,name);
+            for prop in props {self.leaf(*prop as u8,"")}
+            self.end(i);
+        }
+        self.end(keys);self.end(p);
+        ids
+    }
+}
+pub(crate) type Conds=Vec<(Expr,contract_syntax::Span,u32)>;
+impl Wire{
+    pub fn column_expr(&mut self,e:&Expr,conds:&mut Conds){
+        if let Expr::Ternary(c,a,b,span)=e{
+            let v=self.start(19,"");
+            let id=conds.iter().position(|(expr,at,_)|expr==&**c&&at==span).unwrap_or(conds.len());
+            if id==conds.len(){conds.push(((**c).clone(),*span,self.pos()))}
+            self.leaf(match **c{Expr::Bool(true,_)=>15,Expr::Bool(false,_)=>14,_=>20},&id.to_string());
+            self.column_expr(a,conds);self.column_expr(b,conds);self.end(v);
+        }else{self.expr(e)}
+    }
+    pub fn column(&mut self,node:&Node,row:&[Attr],class:crate::grouped::ClassRows<'_>)->Conds{
+        let mut conds=vec![];
+        if let Node::Element{attrs,..}=node{
+            let p=self.start(1,"");
+            for a in [row,attrs.as_slice()]{
+                let i=self.start(0,"");let own=class.own(a);
+                let expanded=class.expand(&own).ok().flatten().map(|(_,v)|v).unwrap_or_default();
+                for attr in expanded.iter().chain(own.iter()){
+                    let j=self.start(if attr.written{11}else{33},&attr.name);
+                    self.column_expr(&attr.value,&mut conds);self.end(j)
+                }
+                self.end(i);
+            }
+            self.end(p)
+        }else{self.leaf(10,"")}
+        conds
+    }
+}

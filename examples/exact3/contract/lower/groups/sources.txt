@@ -1,3 +1,10 @@
+vendor/kernel/style/vendor/kernel/schema/types.lsrk
+vendor/kernel/style/vendor/kernel/schema/rom.lsrk
+vendor/kernel/style/vendor/kernel/schema/common.lsrk
+vendor/kernel/style/vendor/kernel/schema/build/rows.lsrk
+vendor/kernel/style/vendor/kernel/schema/vocabulary.lsrk
+vendor/kernel/style/vendor/kernel/schema/node.lsrk
+vendor/kernel/style/vendor/kernel/schema/bars.lsrk
 vendor/color/common.lsrk
 vendor/color/conversions.lsrk
 vendor/color/format.lsrk
@@ -42,6 +49,7 @@ native.lsrk
 title.lsrk
 actions.lsrk
 cell.lsrk
+column.lsrk
 value.lsrk
 lines.lsrk
 messages.lsrk

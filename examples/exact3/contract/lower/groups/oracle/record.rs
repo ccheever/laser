@@ -229,3 +229,57 @@ pub(crate) fn fold_bytes(w:&Wire,label:&Node,answer:&Option<Node>)->Vec<u8>{
     assert!(pending.is_empty());
     v
 }
+fn folded(e:&Expr)->Option<String>{crate::keyframes::constant(e,&[])}
+pub(crate) fn transition_edit(e:&Expr)->Vec<u8>{
+    fn write(e:&Expr,v:&mut Vec<u8>){
+        match e{
+            Expr::Str(text,_)=>{v.push(b's');v.extend((text.len() as u32).to_le_bytes());v.extend(text.as_bytes())}
+            Expr::Ternary(_,a,b,_)=>{v.push(19);write(a,v);write(b,v)}
+            Expr::Match{some,none,..}=>{v.push(24);write(some,v);write(none,v)}
+            Expr::Let{body,..}=>{v.push(23);write(body,v)}
+            _=>v.push(b'='),
+        }
+    }
+    let mut v=vec![];write(e,&mut v);v
+}
+pub(crate) fn shadow_bytes(original:&[Attr],rows:&[Attr])->Vec<u8>{
+    let mut v=vec![];let mut i=0;
+    for a in rows{
+        while original[i].name!=a.name{i+=1}
+        v.extend((i as u32).to_le_bytes());
+        if a.name=="transition"{v.extend(transition_edit(&a.value))}else{assert_eq!(a,&original[i]);v.push(b'=')}
+        i+=1
+    }
+    v
+}
+pub(crate) fn column_answer(node:&Node,result:&Node,conds:&Conds)->Vec<u8>{
+    fn emit(v:&mut Vec<u8>,e:&Expr,conds:&Conds){
+        match e{
+            Expr::None(_)=>v.push(b'-'),
+            Expr::Ternary(c,a,b,span)=>{
+                v.push(b'?');
+                let k=conds.iter().find(|(key,at,_)|key==&**c&&at==span).unwrap();
+                v.extend(k.2.to_le_bytes());emit(v,a,conds);emit(v,b,conds)
+            }
+            _=>literal(v,e),
+        }
+    }
+    let (Node::Element{attrs:before,..},Node::Element{attrs,..})=(node,result)else{return vec![]};
+    let mut v=vec![];
+    if let Some(row)=attrs[..attrs.len()-before.len()].iter().find(|a|a.name=="ua:padding-top"){
+        emit(&mut v,&row.value,conds)
+    }else{v.push(b'-')}
+    v
+}
+pub(crate) fn class_plan(attrs:&[Attr],class:&[Attr],span:contract_syntax::Span)->Vec<u8>{
+    let prefix=sheet_bytes(&crate::grouped::split(&crate::grouped::side_rows(attrs,class,span)).0);
+    let mut v=(prefix.len() as u32).to_le_bytes().to_vec();v.extend(prefix);
+    for (i,a) in class.iter().enumerate(){
+        if attrs.iter().any(|own|own.name==a.name){continue}
+        let names=if matches!(a.name.as_str(),"padding"|"padding-block"|"padding-inline"){
+            crate::shorthands::longhands(&a.name).join("\0")
+        }else{String::new()};
+        v.extend((i as u32).to_le_bytes());v.extend((names.len() as u32).to_le_bytes());v.extend(names.as_bytes())
+    }
+    v
+}

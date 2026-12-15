@@ -234,3 +234,82 @@ pub(crate) fn apply_fold(w:&Wire,label:&Node,v:&[u8])->Option<Node>{
     *children=vec![Node::Element{tag:"text".into(),positional:words,attrs:attrs.clone(),children:vec![],span,instance:*instance}];
     Some(copy)
 }
+fn folded(e:&Expr)->Option<String>{
+    let g=graph::FoldGraph::build(e);
+    let mut q=vec![0;128];let mut dst=vec![0;256];
+    loop{
+        match cl_ffi::cl_styles_fold(&g.data,0,&mut q,&mut dst).unwrap(){
+            6=>q.resize(q.len().checked_mul(2).unwrap(),0),
+            7=>dst.resize(dst.len().checked_mul(2).unwrap(),0),
+            0=>{let start=(q[7]>>32) as usize;let len=q[7] as u32 as usize;
+                return Some(String::from_utf8(dst[start..start+len].to_vec()).unwrap())}
+            1..=4=>return None,
+            _=>panic!("bad fold graph")
+        }
+    }
+}
+pub(crate) fn rewrite_shadow(a:&Attr,v:&mut &[u8])->Attr{
+    fn apply(e:&mut Expr,v:&mut &[u8]){
+        match (take(v,1)[0],e){
+            (b'=',_)=>{},
+            (b's',Expr::Str(s,_))=>{let n=word(v) as usize;*s=String::from_utf8(take(v,n).to_vec()).unwrap()}
+            (19,Expr::Ternary(_,a,b,_))|(24,Expr::Match{some:a,none:b,..})=>{apply(a,v);apply(b,v)}
+            (23,Expr::Let{body,..})=>apply(body,v),
+            _=>unreachable!()
+        }
+    }
+    let mut r=a.clone();apply(&mut r.value,v);r
+}
+pub(crate) fn shadow_rows(attrs:&[Attr],mut v:&[u8])->Vec<Attr>{
+    let mut rows=vec![];
+    while !v.is_empty(){rows.push(rewrite_shadow(&attrs[word(&mut v) as usize],&mut v))}
+    rows
+}
+pub(crate) fn column_padding(conds:&Conds,mut v:&[u8],span:Span)->Expr{
+    fn read(conds:&Conds,v:&mut &[u8],span:Span)->Expr{
+        match take(v,1)[0]{
+            b'-'=>Expr::None(span),
+            b's'=>Expr::Str(string(v),span),
+            b'?'=>{
+                let id=word(v);
+                let (cond,at,_)=conds.iter().find(|(_,_,p)|*p==id).unwrap();
+                Expr::Ternary(Box::new(cond.clone()),Box::new(read(conds,v,span)),Box::new(read(conds,v,span)),*at)
+            }
+            _=>unreachable!(),
+        }
+    }
+    let e=read(conds,&mut v,span);assert!(v.is_empty());e
+}
+pub(crate) fn over_nodes(node:&Node,w:&Wire,v:&[u8],f:&mut dyn FnMut(&Node)->Result<Node,crate::LowerError>)->Result<Node,crate::LowerError>{
+    fn apply(n:&mut Node,at:&mut impl Iterator<Item=u32>,v:&mut &[u8],f:&mut dyn FnMut(&Node)->Result<Node,crate::LowerError>)->Result<(),crate::LowerError>{
+        let i=at.next().unwrap();
+        if !v.is_empty()&&u32::from_le_bytes(v[..4].try_into().unwrap())==i{
+            word(v);
+            for _ in Node::walk(std::slice::from_ref(n)).skip(1){at.next().unwrap();}
+            *n=f(n)?;
+        }else{
+            for c in n.child_lists_mut().flatten(){apply(c,at,v,f)?}
+        }
+        Ok(())
+    }
+    let mut r=node.clone();let mut v=v;
+    apply(&mut r,&mut w.2.iter().copied(),&mut v,f)?;
+    assert!(v.is_empty());Ok(r)
+}
+pub(crate) fn apply_class_plan<'a>(mut v:&[u8],class:&'a [Attr],span:Span,body:&dyn Fn(&str)->Option<&'a Expr>)->Result<Vec<Attr>,crate::LowerError>{
+    let n=word(&mut v) as usize;
+    let mut rows=decode_sheet(take(&mut v,n),span,&[]);
+    while !v.is_empty(){
+        let a=&class[word(&mut v) as usize];
+        let n=word(&mut v) as usize;
+        if n==0{rows.push(a.clone());continue}
+        sides::computed_list(&a.name,&a.value,body)?;
+        let values=sides::sides(&a.name,&a.value)?;
+        for (i,s) in take(&mut v,n).split(|b|*b==0).enumerate(){
+            let name=std::str::from_utf8(s).unwrap().to_owned();
+            let value=values.as_ref().map_or(&a.value,|vs|&vs[i]).clone();
+            rows.push(Attr{name,value,..a.clone()})
+        }
+    }
+    Ok(rows)
+}

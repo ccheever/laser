@@ -153,3 +153,17 @@ pub fn cl_grouped_stray_label(x: Slice[u8], node: u32, edit dst: Slice[u8]) -> u
     else:
       i=cl_g_body(x:, p: i)
   return 0
+
+// One call site per frontier element. Preserve region and arm order,
+// never visit an element's children or an unexpanded component body.
+pub fn cl_grouped_over(x: Slice[u8], root: u32, edit dst: Slice[u8]) -> u32:
+  var p=root
+  var pos:u32=0
+  while p<cl_g_end(x:, p: root):
+    let k=cl_g_kind(x:, p:)
+    if k==1: pos=cl_g_put(edit dst:, pos:, v: p)
+    if k==0 or (k>=2 and k<=7):
+      p=cl_g_body(x:, p:)
+    else:
+      p=cl_g_end(x:, p:)
+  return pos

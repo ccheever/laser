@@ -285,3 +285,87 @@ fn messages_cases(){
         }
     }
 }
+#[test]
+fn shadow_cases(){
+    use exact_motion::Property;
+    let mut attrs=vec![];
+    for name in ["box-shadow","box-shadow-color",":hover box-shadow",":focus-visible box-shadow",":checked box-shadow",":disabled box-shadow",":active box-shadow",":focus box-shadow","checked","aria-checked","aria-selected","aria-pressed","disabled","class","color","transition"]{
+        let row=a(name,text("all 2s"));
+        shadow::is_shadow(&row);shadow::moves_to_card(&row);
+        for card in [false,true]{shadow::keeps(&row,card);}
+        attrs.push(row);
+    }
+    for card in [false,true]{
+        let mark=shadow::mark(card,at());
+        shadow::part(&[mark.clone()]);
+        shadow::part(&[a(&mark.name[3..],text(""))]);
+        shadow::part(&[a("skip",text("")),mark,shadow::mark(!card,at())]);
+        shadow::class_rows(&mut attrs.clone(),card);
+        for s in ["","none","bad 3qq","all 2s","opacity 20ms, box-shadow 1s ease","1s, color 2s","ALL 1s steps(3, end)","box-shadow-color 3s","box-shadow 3s, opacity 1s, all 1s linear(0, 1)","all 1s, box-shadow 1s, box-shadow 2s"]{
+            let t=Expr::Ternary(Box::new(ident("on")),Box::new(text(s)),Box::new(ident("fallback")),at());
+            for e in [text(s),t.clone(),Expr::Let{name:"p".into(),value:Box::new(text("all 1s")),body:Box::new(t),span:at()}]{
+                shadow::transition(&a("transition",e),card);
+            }
+        }
+    }
+    for i in 0..=attrs.len(){shadow::card(&attrs,&attrs[..i]);}
+    let frames=std::collections::BTreeMap::from([("pop".into(),vec![Property::Opacity,Property::BoxShadow]),("fade".into(),vec![Property::Opacity])]);
+    for key in ["animation","animation-name","-exact-exit-animation"]{
+        for e in [text("pop"),text("pop 1s ease"),text("fade 1s, pop 2s"),text("fade"),text("fade, pop "),ident("dynamic"),Expr::None(at()),text("?? 21z"),
+                  Expr::Ternary(Box::new(ident("on")),Box::new(text("fade")),Box::new(Expr::None(at())),at())]{
+            let mut row=a(key,e);row.span=Span::at(3,4,5,0);
+            for list in [vec![row.clone()],vec![a("animation",text("pop 1s")),row]]{
+                let _=shadow::check_animations(&list,&frames);
+                let _=shadow::check_animations(&list,&Default::default());
+            }
+        }
+    }
+}
+#[test]
+fn column_cases(){
+    let line=leaf("text");
+    let mut nodes=vec![line.clone(),branch(vec![leaf("row")],vec![branch(vec![leaf("row")],vec![leaf("text")])])];
+    let col=el("column",vec![],nodes.clone());nodes.push(col.clone());
+    for node in &nodes{
+        let _=over(node,&mut |n|Ok(n.clone()));
+        let _=over(node,&mut |_|crate::err("stop","stop",at()));
+    }
+    let mut seed=0x5a7eu32;
+    for key in ["height","align-items","min-height","background-color","border-radius","border-top-left-radius","padding","font","justify-content"]{
+        let choices=[text("auto"),Expr::None(at()),ident("mode"),Expr::Bool(true,at()),Expr::Bool(false,at())];
+        for _ in 0..13{
+            let mut pick=||{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);Box::new(choices[seed as usize%choices.len()].clone())};
+            let val=Expr::Ternary(pick(),pick(),pick(),at());
+            let row=a(key,val);
+            let classed=|_:&[Attr]|Ok(Some(("sample".into(),vec![row.clone()])));
+            for class in [ClassRows{rows:&|_|Ok(None),without_inherited:&|_|None,cx:None},ClassRows{rows:&classed,without_inherited:&|_|None,cx:None}]{
+                for n in [col.clone(),el("column",vec![row.clone()],vec![line.clone()]),leaf("column"),branch(vec![],vec![])]{
+                    cell::column(&n,std::slice::from_ref(&row),class);
+                }
+            }
+        }
+    }
+}
+#[test]
+fn list_cases(){
+    for key in ["padding","padding-inline","padding-block","padding-left","padding-right","color","box-sizing","display"]{
+        for width in ["width","min-width","max-width","color"]{
+            let attrs=vec![a(key,text("auto")),a(width,text("100%"))];
+            for i in 0..=attrs.len(){
+                side_rows(&attrs[..i],&attrs[i..],at());
+                for style in STYLES{
+                    for cover in [true,false]{list_rows(style,at(),cover,&attrs[..i]);}
+                }
+            }
+        }
+    }
+}
+#[test]
+fn sides_plan_cases(){
+    use crate::group_bridge::*;
+    let class=vec![a("padding",text("1 2 3 4")),a("padding-inline",text("1 2")),a("padding-block",ident("p")),a("width",text("auto"))];
+    for i in 0..=class.len(){
+        let attrs=&class[..i];let mut w=Wire::default();let p=w.start(0,"");w.attrs(attrs);w.attrs(&class);w.end(p);
+        let output=class_plan(attrs,&class,at());capture(77,&w,output.len() as u32,&output);
+    }
+}

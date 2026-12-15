@@ -150,3 +150,67 @@ pub fn cl_grouped_declaration_arms(x: Slice[u8], edit dst: Slice[u8]) -> u32:
         if pos==CL_NONE: return CL_NONE
     i=cl_g_end(x:, p: i)
   return pos
+
+// List defaults use unmarked names. Direct side_rows callers need UA
+// marks. Both read style IDs, including the rows of logical shorthands.
+pub fn cl_grouped_side_rows(x: Slice[u8], attrs, class, start: u32, marked: bool, edit dst: Slice[u8]) -> u32:
+  var seen:FixedArray[u64,4]=fixed_new()
+  for list in 0..<2:
+    var root=attrs
+    if list==1: root=class
+    if root==CL_NONE: continue
+    var p=cl_g_body(x:, p: root)
+    while p<cl_g_end(x:, p: root):
+      var ids:FixedArray[u8,256]=fixed_new()
+      let n=cl_g_style_rows(name: x.tail(p+9).take(cl_g_body(x:, p:)-p-9), edit ids: ids.as_mut_slice())
+      if n==CL_NONE: return CL_NONE
+      for i in 0..<n:
+        if not sc_set(edit words: seen.as_mut_slice(), id: as_u32(ids[i]), on: true): return CL_NONE
+      p=cl_g_end(x:, p:)
+  let left=not sc_has(words: seen.as_slice(), id: cl_g_style_id(b"padding-left"))
+  let right=not sc_has(words: seen.as_slice(), id: cl_g_style_id(b"padding-right"))
+  let sized=sc_has(words: seen.as_slice(), id: cl_g_style_id(b"width")) or sc_has(words: seen.as_slice(), id: cl_g_style_id(b"min-width")) or sc_has(words: seen.as_slice(), id: cl_g_style_id(b"max-width"))
+  var pos=start
+  if (left or right) and sized and not sc_has(words: seen.as_slice(), id: cl_g_style_id(b"box-sizing")):
+    if marked: pos=cl_put(edit dst:, pos:, part: CL_GROUPED_MARK)
+    pos=cl_put(edit dst:, pos:, part: b"box-sizing\x00sborder-box\x00")
+  if left:
+    if marked: pos=cl_put(edit dst:, pos:, part: CL_GROUPED_MARK)
+    pos=cl_put(edit dst:, pos:, part: b"padding-left\x00svar(--exact-safe-area-inset-left, 0px)\x00")
+  if right:
+    if marked: pos=cl_put(edit dst:, pos:, part: CL_GROUPED_MARK)
+    pos=cl_put(edit dst:, pos:, part: b"padding-right\x00svar(--exact-safe-area-inset-right, 0px)\x00")
+  return pos
+
+pub fn cl_grouped_list_rows(x: Slice[u8], cover: bool, edit dst: Slice[u8]) -> u32:
+  var pos=cl_put(edit dst:, pos: 0, part: b"background-color\x00s-exact-grouped-ground")
+  if cl_g_is(x:, p: 0, s: b"plain"): pos=cl_put(edit dst:, pos:, part: b"-plain")
+  pos=cl_put(edit dst:, pos:, part: b"\x00listStyle\x00s")
+  pos=cl_put(edit dst:, pos:, part: x.tail(9).take(cl_g_body(x:, p: 0)-9))
+  pos=cl_put(edit dst:, pos:, part: b"\x00")
+  if not cover: return pos
+  return cl_grouped_side_rows(x:, attrs: 0, class: CL_NONE, start: pos, marked: false, edit dst:)
+
+pub fn cl_grouped_class_with_sides(x: Slice[u8], edit dst: Slice[u8]) -> u32:
+  let attrs=cl_g_first(x:, p: 0)
+  let class=cl_g_end(x:, p: attrs)
+  var pos=cl_grouped_side_rows(x:, attrs:, class:, start: 4, marked: false, edit dst:)
+  if pos==CL_NONE: return CL_NONE
+  if cl_g_put(edit dst:, pos: 0, v: pos-4)==CL_NONE: return CL_NONE
+  var p=cl_g_body(x:, p: class)
+  var index:u32=0
+  while p<x.len:
+    let name=x.tail(p+9).take(cl_g_body(x:, p:)-p-9)
+    if not cl_g_has(x:, attrs:, key: name):
+      pos=cl_g_put(edit dst:, pos:, v: index)
+      if pos==CL_NONE: return CL_NONE
+      if cl_g_member(x:, p:, names: b"padding\x00padding-inline\x00padding-block\x00"):
+        if dst.len-pos<4: return CL_NONE
+        let n=cl_styles_longhands(name:, edit dst: dst.tail_mut(pos+4))
+        if n==CL_NONE: return CL_NONE
+        pos=cl_g_put(edit dst:, pos:, v: n)+n
+      else:
+        pos=cl_g_put(edit dst:, pos:, v: 0)
+    index+=1
+    p=cl_g_end(x:, p:)
+  return pos
