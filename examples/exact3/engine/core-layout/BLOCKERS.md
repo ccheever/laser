@@ -248,3 +248,18 @@ The check rejected that sweep. A separate retry under the same
 60-second per-fault limit refused all 40. The first two attempts at
 the repository-wide npm check also exceeded their shared 60-second
 budget after the initial budget scan succeeded.
+
+A third npm run passed budgets, caps tests and issues, then timed
+out during reference checking at 60.02 seconds. Running the four
+commands in scripts/check.mjs individually completed. There were
+22 passing caps tests, no issue errors and no bad or unchecked
+references among 2,233 references in 54,199 files.
+
+The discarded mixed run also reported E0433 from rustdoc at the
+two generated session fields in inline.rs and leaf.rs. A static
+library search path alone did not supply `cl_abi` to rustdoc. Passing
+the same rlib with `--extern` fixed both references. In the clean
+comparison, all 13 core-layout targets including doc tests matched
+and the output contained no capture markers or compiler errors.
+The four stock and mixed packages matched by target count, failures,
+ignored tests and passes. The original five failing tests remain.
