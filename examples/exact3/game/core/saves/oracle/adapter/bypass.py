@@ -10,6 +10,13 @@ import subprocess
 import sys
 
 
+CAP_TEST = 'save_loading::an_earlier_capability_registration_order_still_loads'
+RESULT_FAULTS = {
+    'gc_saves_bind': (CAP_TEST, 'if slots.len()>=2 { slots.swap(0,1); }'),
+    'gc_saves_content_digest': (CAP_TEST, 'out_ret=false;'),
+}
+
+
 def instrument(out):
     base = out/'integrated/game/core/src'
     sources = [base/path for path in ('save.rs', 'save/adopt.rs', 'save/migration.rs')]
@@ -49,6 +56,12 @@ def instrument(out):
     }
     Ok(out_ret)''')
     abi=abi[:start]+head+abi[end:]
+    for name, (_, edit) in RESULT_FAULTS.items():
+        start=abi.index('pub fn '+name+'(')
+        pos=abi.index('    Ok(out_ret)',start)
+        assert pos<abi.index('\n}',start)
+        fault='    if std::env::var("GC_SAVES_FAULT").as_deref()==Ok("result_'+name+'") { '+edit+' }\n'
+        abi=abi[:pos]+fault+abi[pos:]
     (out/'audit.rs').write_text(abi)
     (out/'entries').write_text('\n'.join(names)+'\n')
 
@@ -93,6 +106,15 @@ def check(out):
         (bins['suite.rs'],['autosave_019::','content_initialisers::','held_move']),
     ]
     tests.extend((p,[]) for p in sorted(out.glob('extra_*')) if p.is_file() and os.access(p,os.X_OK))
+    rejected=[]
+    for name,(case,_) in RESULT_FAULTS.items():
+        args=[str(bins['suite.rs']),'--exact',case,'--test-threads=1']
+        control=subprocess.run(args,capture_output=True,check=True)
+        assert b'1 passed' in control.stdout
+        negative=subprocess.run(args,env=dict(os.environ,GC_SAVES_FAULT='result_'+name),capture_output=True)
+        assert negative.returncode and b'1 failed' in negative.stdout, (name,case,negative.stdout)
+        rejected.append(name)
+    (out/'result-faults.json').write_text(json.dumps(rejected))
     proofs={}
     for binary, filters in tests:
         if names==proofs.keys():

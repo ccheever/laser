@@ -98,6 +98,12 @@ def admission(s):
             });
         }
 ''')
-    return s.replace('let continued_computed = continued\n                && schema','let computed = schema').replace(
-        'if saved != current && !skip && !continued_computed {',
-        'if !crate::ks::gc_saves_check_digest(saved,current,skip,continued,computed).unwrap() {')
+    s=s.replace("fn load_world(", "fn load_world(resource_slots:&[u32],").replace(
+        "Self::load_world(&p,", "Self::load_world(&slots,&p,")
+    s=replace(s,'            let continued_computed = continued', '                return Err(LoadError::ContentMismatch', """
+            let rows: Vec<_> = schema.registration.initialisers.iter().map(|r|
+                crate::ks::GcSavesInitialiser{id:r.id,supplied:u32::from(r.supplied)}
+            ).collect();
+            if !crate::ks::gc_saves_content_digest(saved,current,entry.id,skip,continued,&rows).unwrap() {
+""")
+    return s

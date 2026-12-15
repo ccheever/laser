@@ -494,7 +494,10 @@ fn digest(tick: u64, input: &[u8], caps: &[u8]) -> bool {
     }
 }
 
+mod loans;
+
 fn main() {
+    loans::compare();
     for e in [
         LoadError::UnknownComponent { id: 0 },
         LoadError::UnknownResource { id: u64::MAX },

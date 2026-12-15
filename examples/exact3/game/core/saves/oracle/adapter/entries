@@ -2,9 +2,10 @@ gc_events_hash_moves
 gc_events_pending
 gc_lz_decompress
 gc_saves_accepts
+gc_saves_bind
 gc_saves_change
-gc_saves_check_digest
 gc_saves_classes
+gc_saves_content_digest
 gc_saves_defaulted
 gc_saves_diagnostic
 gc_saves_digest
@@ -18,7 +19,6 @@ gc_saves_input
 gc_saves_inspect
 gc_saves_label
 gc_saves_message
-gc_saves_name
 gc_saves_nested
 gc_saves_parse
 gc_saves_payload

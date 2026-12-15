@@ -1,6 +1,7 @@
         use crate::ks as k;
         let column_ids=saved_ids(schema.saved.len(),schema.saved.iter().map(|&s|schema.columns[s].id));
-        let resource_ids=saved_ids(schema.resources.len(),schema.resources.iter().map(|r|r.id));
+        let mut bindings=Scratch::<u32,32>::new(world.capabilities.len());
+        let mut unknown=None;
         let mut loaded=None;
         let mut relation=Vec::new();
         let mut state=k::GcSavesRestore::default();
@@ -37,7 +38,7 @@
                     4=>crate::hier::check(&world,&relation).map_err(|(entity,rule)|LoadError::Links{entity,rule})?,
                     5=>{
                         let entry=&p.resources[i];
-                        let slot=k::gc_saves_slot(&resource_ids,entry.id).unwrap() as usize;
+                        let slot=resource_slots[i] as usize;
                         let resource=schema.resources.get(slot).ok_or(LoadError::UnknownResource{id:entry.id})?;
                         if entry.digest.is_some() {return Ok(())}
                         if schema.content.contains(&slot) {return Err(LoadError::UnknownStorage{id:entry.id,storage:PACKED})}
@@ -58,14 +59,20 @@
                         outbox.digest=p.digest;
                     }
                     7=>{
-                        let name=p.capabilities[i].0;
-                        if !world.capabilities.iter().any(|c|k::gc_saves_name(name.as_bytes(),c.name().as_bytes()).unwrap()) {
-                            return Err(LoadError::UnknownCapability{name:name.into()})
+                        if i==0 {
+                            let (keys,saved)=name_loan(p.capabilities.iter().map(|c|c.0));
+                            let (labels,hooks)=name_loan(world.capabilities.iter().map(|c|c.name()));
+                            let first=k::gc_saves_bind(&saved,&keys,&hooks,&labels,&mut bindings).unwrap();
+                            assert!(first as usize<=saved.len());
+                            unknown=Some(first as usize);
+                        }
+                        if unknown==Some(i) {
+                            return Err(LoadError::UnknownCapability{name:p.capabilities[i].0.into()})
                         }
                     }
                     8=>{
                         let capability=&mut world.capabilities[i];
-                        let named=p.capabilities.iter().find(|c|k::gc_saves_name(c.0.as_bytes(),capability.name().as_bytes()).unwrap());
+                        let named=p.capabilities.get(bindings[i] as usize);
                         let mut r=Reader::new(named.map_or(&[],|c|c.1));
                         capability.load(&mut r)?;
                         r.finish()?;

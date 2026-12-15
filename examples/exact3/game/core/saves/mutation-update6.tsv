@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+capabilities.lsrk	9	1	<	<=	refused	0	for i in 0..<names.len:
+capabilities.lsrk	11	1	>	>=	refused	0	if row.first>size or row.count>size-row.first: return false
+capabilities.lsrk	11	1	>	>=	refused	0	if row.first>size or row.count>size-row.first: return false
+capabilities.lsrk	11	1	row.first>size or row.count>size-row.first	true	refused	0	if row.first>size or row.count>size-row.first: return false
+capabilities.lsrk	11	1	row.first>size or row.count>size-row.first	false	refused	0	if row.first>size or row.count>size-row.first: return false
+capabilities.lsrk	11	1	false	true	refused	0	if row.first>size or row.count>size-row.first: return false
+capabilities.lsrk	11	1	or	and	refused	0	if row.first>size or row.count>size-row.first: return false
+capabilities.lsrk	11	2	-	+	refused	0	if row.first>size or row.count>size-row.first: return false
+capabilities.lsrk	12	1	true	false	refused	0	return true
+capabilities.lsrk	19	1	slots.len<hooks.len	true	refused	0	if slots.len<hooks.len: return GD_NONE
+capabilities.lsrk	19	1	slots.len<hooks.len	false	refused	0	if slots.len<hooks.len: return GD_NONE
+capabilities.lsrk	19	1	<	<=	refused	0	if slots.len<hooks.len: return GD_NONE
+capabilities.lsrk	20	1	not gc_saves_names_fit(names: saved, size: keys.len)	true	refused	0	if not gc_saves_names_fit(names: saved, size: keys.len): return GD_NONE
+capabilities.lsrk	20	1	not gc_saves_names_fit(names: saved, size: keys.len)	false	refused	0	if not gc_saves_names_fit(names: saved, size: keys.len): return GD_NONE
+capabilities.lsrk	20	1	not	(removed)	refused	0	if not gc_saves_names_fit(names: saved, size: keys.len): return GD_NONE
+capabilities.lsrk	21	1	not gc_saves_names_fit(names: hooks, size: labels.len)	false	refused	0	if not gc_saves_names_fit(names: hooks, size: labels.len): return GD_NONE
+capabilities.lsrk	21	1	not	(removed)	refused	0	if not gc_saves_names_fit(names: hooks, size: labels.len): return GD_NONE
+capabilities.lsrk	21	1	not gc_saves_names_fit(names: hooks, size: labels.len)	true	refused	0	if not gc_saves_names_fit(names: hooks, size: labels.len): return GD_NONE
+capabilities.lsrk	22	1	<	<=	refused	0	for j in 0..<hooks.len: slots[j]=saved.len
+capabilities.lsrk	23	1	<	<=	refused	0	for i in 0..<saved.len:
+capabilities.lsrk	26	1	false	true	refused	0	var known=false
+capabilities.lsrk	27	1	<	<=	refused	0	for j in 0..<hooks.len:
+capabilities.lsrk	30	1	gc_saves_name(saved: key.take(s.count), current: label.take(h.count))	true	refused	0	if gc_saves_name(saved: key.take(s.count), current: label.take(h.count)):
+capabilities.lsrk	30	1	gc_saves_name(saved: key.take(s.count), current: label.take(h.count))	false	refused	0	if gc_saves_name(saved: key.take(s.count), current: label.take(h.count)):
+capabilities.lsrk	31	1	true	false	refused	0	known=true
+capabilities.lsrk	32	1	slots[j]==saved.len	false	refused	0	if slots[j]==saved.len: slots[j]=i
+capabilities.lsrk	32	1	slots[j]==saved.len	true	refused	0	if slots[j]==saved.len: slots[j]=i
+capabilities.lsrk	32	1	==	!=	refused	0	if slots[j]==saved.len: slots[j]=i
+capabilities.lsrk	33	1	not known	true	refused	0	if not known: return i
+capabilities.lsrk	33	1	not known	false	refused	0	if not known: return i
+capabilities.lsrk	33	1	not	(removed)	refused	0	if not known: return i
+capabilities.lsrk	42	1	false	true	refused	0	var computed=false
+capabilities.lsrk	43	1	<	<=	refused	0	for i in 0..<rows.len:
+capabilities.lsrk	44	1	==	!=	refused	0	if rows[i].id==id and rows[i].supplied==0:
+capabilities.lsrk	44	1	==	!=	refused	0	if rows[i].id==id and rows[i].supplied==0:
+capabilities.lsrk	44	1	and	or	refused	0	if rows[i].id==id and rows[i].supplied==0:
+capabilities.lsrk	44	1	rows[i].id==id and rows[i].supplied==0	false	refused	0	if rows[i].id==id and rows[i].supplied==0:
+capabilities.lsrk	44	1	rows[i].id==id and rows[i].supplied==0	true	refused	0	if rows[i].id==id and rows[i].supplied==0:
+capabilities.lsrk	44	3	0	1	refused	0	if rows[i].id==id and rows[i].supplied==0:
+capabilities.lsrk	45	1	true	false	refused	0	computed=true

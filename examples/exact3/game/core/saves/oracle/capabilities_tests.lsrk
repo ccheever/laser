@@ -1,0 +1,37 @@
+pub fn test_gc_saves_bind() -> bool:
+	var over: FixedArray[GcSavesName, 1]=fixed_new()
+	var bad: FixedArray[GcSavesName, 1]=fixed_new()
+	var names: FixedArray[GcSavesName, 4]=fixed_new()
+	names[0]=GcSavesName(first: 0, count: 2)
+	names[1]=GcSavesName(first: 2, count: 1)
+	names[2]=GcSavesName(first: 3, count: 0)
+	names[3]=GcSavesName(first: 0, count: 2)
+	var hooks: FixedArray[GcSavesName, 5]=fixed_new()
+	hooks[0]=GcSavesName(first: 0, count: 1)
+	hooks[1]=GcSavesName(first: 1, count: 2)
+	hooks[2]=GcSavesName(first: 3, count: 0)
+	hooks[3]=GcSavesName(first: 0, count: 2)
+	hooks[4]=GcSavesName(first: 1, count: 2)
+	var dst: FixedArray[u32, 6]=fixed_new()
+	dst[5]=77
+	let n=gc_saves_bind(saved: names.as_slice(), keys: b"a\x00b", hooks: hooks.as_slice(), labels: b"ba\x00", edit slots: dst.as_mut_slice())
+	if n!=4 or dst[0]!=1 or dst[1]!=0 or dst[2]!=2 or dst[3]!=4 or dst[4]!=0 or dst[5]!=77: return false
+	if gc_saves_bind(saved: names.as_slice(), keys: b"a\x00c", hooks: hooks.as_slice(), labels: b"ba\x00", edit slots: dst.as_mut_slice())!=1: return false
+	if gc_saves_bind(saved: names.as_slice(), keys: b"a\x00b", hooks: hooks.as_slice(), labels: b"ba\x00", edit slots: dst.as_mut_slice().take_mut(4))!=GD_NONE: return false
+	if gc_saves_bind(saved: names.as_slice(), keys: b"ab", hooks: hooks.as_slice(), labels: b"xyz", edit slots: dst.as_mut_slice())!=GD_NONE: return false
+	if gc_saves_bind(saved: names.as_slice(), keys: b"abc", hooks: hooks.as_slice(), labels: b"xy", edit slots: dst.as_mut_slice())!=GD_NONE: return false
+	if gc_saves_bind(saved: names.as_slice(), keys: b"abc", hooks: hooks.as_slice(), labels: b"xyz", edit slots: dst.as_mut_slice().take_mut(5))!=0: return false
+	over[0]=GcSavesName(first: 2, count: 2)
+	if gc_saves_names_fit(names: over.as_slice(), size: 3): return false
+	bad[0]=GcSavesName(first: 4294967295, count: 0)
+	return gc_saves_bind(saved: bad.as_slice(), keys: b"abc", hooks: hooks.as_slice(), labels: b"xyz", edit slots: dst.as_mut_slice())==GD_NONE
+
+pub fn test_gc_saves_initialisers() -> bool:
+	var init: FixedArray[GcSavesInitialiser, 3]=fixed_new()
+	init[0]=GcSavesInitialiser(id: 1, supplied: 1)
+	init[1]=GcSavesInitialiser(id: 2, supplied: 0)
+	init[2]=GcSavesInitialiser(id: 3, supplied: 0)
+	if gc_saves_content_digest(saved: 1, current: 2, id: 1, skip: false, continued: true, rows: init.as_slice()): return false
+	if gc_saves_content_digest(saved: 1, current: 2, id: 2, skip: false, continued: false, rows: init.as_slice()): return false
+	if not gc_saves_content_digest(saved: 1, current: 2, id: 3, skip: false, continued: true, rows: init.as_slice()): return false
+	return gc_saves_content_digest(saved: 1, current: 2, id: 3, skip: true, continued: false, rows: init.as_slice())
