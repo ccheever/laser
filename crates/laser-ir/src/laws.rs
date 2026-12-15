@@ -302,7 +302,7 @@ pub(crate) fn check_stmts(
                     release_temp_view(f, *slice, locks);
                 }
                 let l = &f.locals[dst.0 as usize];
-                // A RowEdit is only valid as the original exclusive parameter.
+                // An editable row is a parameter or a direct call temporary.
                 if matches!(l.ty, Ty::RowEdit(_)) {
                     reject(diags, *span, "cannot bind a second name for an editable row slice");
                 }
