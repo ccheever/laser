@@ -50,7 +50,7 @@ def run(n, label, cmd, allow_failure=False):
 
 def harvest():
     run(2,"fixtures",["python3",src/"oracle/fixtures.py"])
-    for kind in ("vectors","native"):
+    for kind in ("vectors","native","measure"):
         run(2,"record-"+kind,["bash",src/"oracle/rust.sh",kind])
     results["vectors"]={}
     for name in join.vectors:
@@ -69,6 +69,7 @@ def integration():
     cases=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",out)
     item["counts"]={k:sum(int(r[i]) for r in cases) for i,k in enumerate(("passed","failed","ignored"))}
     item["failures"]=re.findall(r"^test (.*?) \.\.\. FAILED$",out,re.M)
+    item["diagnostics"]=[x[:500] for x in re.findall(r"panicked at [^\n]+\n(?:[^\n]+\n){1,4}",out)]
     item["packages"]=["exact-scene","exact-painted"]
     item["cargo"]="cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-painted --lib --tests"
     print(item["counts"])
@@ -109,7 +110,20 @@ print(out.strip())
 results["standalone_checks_passed"]=True
 rows=list(csv.DictReader((src/"coverage.csv").open()))
 assert len({r["rust_path"] for r in rows})==len(rows)==46
+tested = {"tier":"tiers","exgl":"exgl","codegen_layout":"layouts","motion":"wire","shadow":"wire",
+          "native_build":"traits","entry_index":"tabs","pixel_grid":"frames","producer":"trace",
+          "read":"apply","record_layout":"layouts","reorder_payload":"payload","revision":"keys",
+          "row_pairs":"pairs","sides":"apply","snapshot":"apply","symbol":"styles","text":"measure",
+          "walk_stub":"roles","vector_build":"catalogue"}
+results["row_vectors"]={}
+assert sum(item["modules"].values())==item["rejected"]
 for r in rows:
+    path=Path(env["LANE_ROOT"])/"rust"/r["rust_path"]
+    assert path.is_file() and path.read_bytes().count(b"\n")+1==int(r["rust_lines"]),path
+    if r["rung"]=="2":
+        backing=[Path(p).stem for p in r["k_paths"].split() if Path(p).stem in tested]
+        assert backing and all(m in item["modules"] and tested[m] in results["vectors"] for m in backing),r
+        results["row_vectors"][r["rust_path"]]=sorted(set(tested[m] for m in backing))
     assert all((src/p).is_file() for p in r["k_paths"].split())
     assert int(r["rung"])<=2
 results["coverage"]={k:Counter(r[k] for r in rows) for k in ("status","rung")}

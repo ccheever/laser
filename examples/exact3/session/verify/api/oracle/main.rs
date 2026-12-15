@@ -210,6 +210,10 @@ fn answer(v: V) -> Result<String, String> {
         json(r)
     })
 }
+#[cfg(not(harvest))]
+mod slice;
 fn main() {
+    #[cfg(not(harvest))]
+    if std::env::args().nth(1).as_deref() == Some("slice") { return slice::run() }
     driver::run(|s| Some(answer(serde_json::from_str(s).ok()?).unwrap_or_else(|e| e)))
 }

@@ -37,13 +37,15 @@ fn gr_limits(j: Slice[u32],d: Slice[u8],i: u32,edit dst: Slice[u8],p: u32) -> u3
 		if j[spec]!=1: return gr_put(edit dst:,p: n,s: b" must be a JSON object")
 		let bad=gr_unknown(j:,d:,i: spec,allowed: b"maxCalls,maxRequestBytes,maxResponseBytes,maxBytesOut,maxConcurrent",edit dst:,p: n)
 		if bad!=0: return bad
-		var field=j[spec+2]
-		while field!=0:
+		// Rust checks maxConcurrent first, then the four u64 caps in
+		// declaration order. Error priority is observable.
+		for ord in 0..<5:
+			let field=gr_limit(j:,d:,i: spec,k: (ord+4)%5)
+			if field==0: continue
 			var v: u64=0
 			let key=d.tail(j[field+4]).take(j[field+5])
 			if not gr_unsigned(j:,d:,i: field,edit v:): return gr_format(edit dst:,p: n,fmt: b".$ must be a non-negative integer",a: key,b: b"")
 			if gr_eq(a: key,b: b"maxConcurrent") and v>4294967295: return gr_put(edit dst:,p: n,s: b".maxConcurrent exceeds u32::MAX")
-			field=j[field+3]
 		if (f==3 or f==5) and (gr_field(j:,d:,i: spec,key: b"maxBytesOut")!=0 or gr_field(j:,d:,i: spec,key: b"maxRequestBytes")!=0): return gr_format(edit dst:,p: n,fmt: b": $ has no outbound body to meter",a: fam,b: b"")
 		if f==4 and gr_field(j:,d:,i: spec,key: b"maxResponseBytes")!=0: return gr_put(edit dst:,p: n,s: b": fs.write has no response body to meter")
 		if not gr_budgeted(f):
@@ -98,6 +100,7 @@ fn gr_json_presence(edit j: Slice[u32],d: Slice[u8],i: u32,edit dst: Slice[u8],p
 		v=j[v+3]
 	if p>=dst.len or dst.len-p<2: return gr_NONE
 	let start=gr_put(edit dst:,p: p,s: b": ")
+	if start>dst.len: return gr_NONE
 	if err!=0:
 		let n=gr_presence_error(s: word,code: err,edit dst: dst.tail_mut(start))
 		if n==gr_NONE: return gr_NONE
@@ -287,7 +290,7 @@ fn gr_grants(edit j: Slice[u32],d: Slice[u8],i: u32,app: bool,edit rows: Slice[u
 
 fn gr_parse_json(edit j: Slice[u32],d: Slice[u8],root: u32,edit rows: Slice[u32],edit t: Slice[u8],edit doc: gr_Doc,edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if root==0: return gr_put(edit dst:,p: 0,s: b"invalid grants.json")
+	if root==0: return gr_syntax_error(doc:,edit dst:)
 	if j[root]!=1: return gr_put(edit dst:,p: 0,s: b"grants.json root must be a JSON object")
 	let prefix=gr_put(edit dst:,p: 0,s: b"root")
 	let bad=gr_unknown(j:,d:,i: root,allowed: b"version,app,packages,limits",edit dst:,p: prefix)

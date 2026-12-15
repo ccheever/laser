@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-source "${LANE_ROOT:-/Users/ccheever/k-port/lanes/location}/lane-env.sh"
+source /Users/ccheever/k-port/lanes/location/lane-env.sh
 export S="$LANE_ROOT/scratch" TMPDIR="$LANE_ROOT/scratch"
 export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk
 cd "$LANE_ROOT/laser/examples/exact3/location"

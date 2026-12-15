@@ -90,6 +90,27 @@ fn main() {
     }
     check(&s);
     println!("4096 byte traces, every Unicode scalar and sigma context");
+    for x in 0..=0x110000 {
+        let mut expected = [17; 5];
+        let mut dst = expected;
+        let ch = char::from_u32(x);
+        let end = ch.map_or(-2, |c| 1 + c.encode_utf8(&mut expected[1..]).len() as i64);
+        assert_eq!(base_encode_scalar(x, 1, &mut dst).unwrap(), end);
+        assert_eq!(dst, expected);
+        assert_eq!(
+            base_whitespace(x).unwrap(),
+            ch.is_some_and(char::is_whitespace)
+        );
+        if end > 0 {
+            let mut short = [17; 5];
+            assert_eq!(
+                base_encode_scalar(x, 1, &mut short[..end as usize - 1]).unwrap(),
+                -1
+            );
+            assert_eq!(short, [17; 5]);
+        }
+    }
+    println!("all scalar writes, short buffers and Unicode whitespace");
     let a = g.bytes(256);
     let mut b = a.clone();
     b[255] ^= 1;

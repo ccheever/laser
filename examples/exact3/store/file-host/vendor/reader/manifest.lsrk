@@ -1,0 +1,180 @@
+// A manifest is a validated offset into immutable input.
+fn sr_slot(b: Arena[u8], f: srFile) -> u32:
+	facets no_gc, fuel
+	let p=f.base
+	if f.size<=184 and sr_zero(b: b, p: p, end: p+f.size): return 0
+	let verdict=sr_header(b: b, p: p, n: f.size, kind: 1)
+	if verdict==SR_FOREIGN or verdict>=SR_UNSUPPORTED: return verdict
+	if verdict!=0 or f.size!=184: return 0
+	let runs=sr32(b: b, p: p+36)
+	if runs>7: return 0
+	let at=p+40+16*runs
+	let logs=sr32(b: b, p: at)
+	if logs>16: return 0
+	let n=56+16*runs+4*logs
+	if n>184 or not sr_sealed(b: b, p: p, end: p+n) or not sr_zero(b: b, p: p+n, end: p+184): return 0
+	if runs>6 or logs>2: return SR_UNSUPPORTED+1
+	let first=sr64(b: b, p: at+4+4*logs)
+	let next=sr32(b: b, p: p+32)
+	if sr64(b: b, p: p+16)==0 or next<3: return 0
+	if first==0 and (sr64(b: b, p: p+24)!=0 or logs!=0): return 0
+	if runs==0 and first>1: return 0
+	if runs!=0 and logs==0: return 0
+	var ids: FixedArray[u32, 8]=fixed_new()
+	let total=runs+logs
+	for i in 0..<total:
+		var id: u32=0
+		if i<runs:
+			id=sr32(b: b, p: p+40+16*i)
+			if sr64(b: b, p: p+44+16*i)<60: return 0
+		else:
+			id=sr32(b: b, p: at+4+4*(i-runs))
+			if i>runs and id<=ids[i-1]: return 0
+		if id<2 or id>=next: return 0
+		for j in 0..<i:
+			if id==ids[j]: return 0
+		ids[i]=id
+	return 1
+
+fn sr_recover(edit b: Arena[u8], files: Arena[srFile], edit state: srStore, edit ids: Arena[u32], edit rows: Arena[srRow]) -> u32:
+	facets no_gc, fuel
+	let a=sr_file(files: files, id: 0, kind: 0)
+	let d=sr_file(files: files, id: 1, kind: 0)
+	let x=sr_slot(b: b, f: a)
+	let y=sr_slot(b: b, f: d)
+	if x>=SR_UNSUPPORTED: return x
+	if y>=SR_UNSUPPORTED: return y
+	var p=a.base
+	if x==1 and y==1:
+		let g=sr64(b: b, p: p+16)
+		let h=sr64(b: b, p: d.base+16)
+		if g==h: return SR_MANIFEST
+		if h>g: p=d.base
+	if x!=1:
+		if y!=1:
+			if x==SR_FOREIGN or y==SR_FOREIGN: return SR_FOREIGN
+			for i in 0..<files.len:
+				let f=files.at(i)
+				if f.kind==0 and f.id>1 and f.size!=0: return SR_NOMANIFEST
+			return SR_NEW
+		p=d.base
+	let runs=sr32(b: b, p: p+36)
+	let logbase=p+40+16*runs
+	let logs=sr32(b: b, p: logbase)
+	var bound=sr64(b: b, p: logbase+4+4*logs)
+	state.epoch=sr64(b: b, p: p+24)
+	state.runs=runs
+	state.logs=logs
+	if bound>0: state.last=bound-1
+	var damaged=false
+	for i in 0..<runs:
+		let pos=p+40+16*i
+		let id=sr32(b: b, p: pos)
+		let f=sr_file(files: files, id: id, kind: 0)
+		if f.kind==SR_NONE: return SR_MISSING
+		if as_u64(f.size)!=sr64(b: b, p: pos+4): return SR_FOOTER
+		if not ids.push(id): return SR_SPACE
+		let status=sr_run(b: b, f: f, stated: sr32(b: b, p: pos+12), place: i, oldest: i+1==runs, summed: false, edit bound: bound, edit rows: rows)
+		if status==SR_BLOCK:
+			damaged=true
+		else:
+			if status!=0: return status
+	var count=logs
+	if logs==0:
+		state.reserved=sr32(b: b, p: p+32)-1
+		count=1
+	for i in 0..<count:
+		var id=state.reserved
+		if logs!=0:
+			id=sr32(b: b, p: logbase+4+4*i)
+			if not ids.push(id): return SR_SPACE
+		let f=sr_file(files: files, id: id, kind: 0)
+		if logs==0 and f.size<=4096 and sr_zero(b: b, p: f.base, end: f.base+f.size): continue
+		if f.kind==SR_NONE: return SR_MISSING
+		let status=sr_log(edit b: b, f: f, reserved: logs==0, frozen: i+1<count, edit rows: rows, edit state: state)
+		if status!=0: return status
+	if damaged: return SR_BLOCK
+	for i in 0..<files.len:
+		let f=files.at(i)
+		if f.kind!=0 or f.id<=1 or f.id==state.reserved: continue
+		var named=false
+		let total=runs+logs
+		for j in 0..<total:
+			if ids.at(j)==f.id: named=true
+		if not named and not ids.push(f.id): return SR_SPACE
+	return SR_STORE
+
+fn sr_write(edit dst: Slice[u8], p: u32, v: u64, n: u32) -> u32:
+	facets no_gc, fuel
+	for j in 0..<n:
+		dst[p+j]=as_u8((v>>as_u64(8*j))&as_u64(255))
+	return p+n
+
+fn sr_publish(b: Arena[u8], state: srStore, ids: Arena[u32], rows: Arena[srRow], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var need: u64=36+as_u64(ids.len)*4
+	var count: u32=0
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if r.size!=SR_NONE:
+			need+=as_u64(r.n)+as_u64(r.size)+8
+			count+=1
+	if need>as_u64(dst.len): return SR_SPACE
+	var p=sr_write(edit dst: dst, p: 0, v: state.epoch, n: 8)
+	p=sr_write(edit dst: dst, p: p, v: state.last, n: 8)
+	p=sr_write(edit dst: dst, p: p, v: as_u64(state.reserved), n: 4)
+	p=sr_write(edit dst: dst, p: p, v: as_u64(state.runs), n: 4)
+	p=sr_write(edit dst: dst, p: p, v: as_u64(state.logs), n: 4)
+	p=sr_write(edit dst: dst, p: p, v: as_u64(ids.len-state.runs-state.logs), n: 4)
+	p=sr_write(edit dst: dst, p: p, v: as_u64(count), n: 4)
+	for i in 0..<ids.len:
+		p=sr_write(edit dst: dst, p: p, v: as_u64(ids.at(i)), n: 4)
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.size==SR_NONE: continue
+		p=sr_write(edit dst: dst, p: p, v: as_u64(row.n), n: 4)
+		p=sr_write(edit dst: dst, p: p, v: as_u64(row.size), n: 4)
+		let keysize=row.n
+		for j in 0..<keysize:
+			dst[p+j]=b.at(row.key+j)
+		p+=row.n
+		let valsize=row.size
+		for j in 0..<valsize:
+			dst[p+j]=b.at(row.value+j)
+		p+=row.size
+	return SR_STORE
+
+fn sr_load(edit b: Arena[u8], input: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not b.fill(input.len,0): return false
+	for i in 0..<input.len:
+		b[i]=input[i]
+	return true
+
+fn sr_initial() -> srStore:
+	facets no_gc
+	return srStore(epoch: 0,last: 0,reserved: 0,runs: 0,logs: 0)
+
+@export_abi
+pub fn sr_read(input: Slice[u8], directory: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var b: Arena[u8]=arena_new(0)
+	var files: Arena[srFile]=arena_new(0)
+	var rows: Arena[srRow]=arena_new(0)
+	var ids: Arena[u32]=arena_new(0)
+	var state=sr_initial()
+	if directory.len%2!=0: return SR_INVALID
+	var p: u32=0
+	let count=directory.len/2
+	for i in 0..<count:
+		let id=directory[i*2]
+		let n=directory[i*2+1]
+		if i>0 and id<=directory[i*2-2]: return SR_INVALID
+		if n>input.len-p: return SR_INVALID
+		if not files.push(srFile(id: id,base: p,size: n,kind: 0)): return SR_SPACE
+		p+=n
+	if p!=input.len: return SR_INVALID
+	if not sr_load(edit b: b, input: input): return SR_SPACE
+	let status=sr_recover(edit b: b, files: files, edit state: state, edit ids: ids, edit rows: rows)
+	if status!=SR_STORE: return status
+	return sr_publish(b: b, state: state, ids: ids, rows: rows, edit dst: dst)

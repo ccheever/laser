@@ -1,0 +1,130 @@
+import os, json, sys, re, platform, hashlib, subprocess, collections, struct, shutil
+from pathlib import Path
+
+here = Path.cwd()
+work = Path(os.environ["WORK"]).resolve()
+target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+root = Path(os.environ["RUST_TREE"]).resolve()
+game = root / 'game'
+laser = os.environ["LASER"]
+bench = sys.argv[1:] == ['bench']
+pin = Path(os.environ.get("KPORT", ".")) / 'compiler-pin'
+report = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+              compiler=pin.read_text().strip() if pin.exists() else os.environ.get(
+                  "LASER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+              binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+              host=platform.platform(), commands=[], rungs={}, passed=False)
+print(work, flush=True)
+
+def clean(text):
+    for key, path in [('WORK',work), ('TARGET',target), ('RUST_TREE',root),
+                      ('LASER',laser), ('PORT',here)]:
+        text=text.replace(str(path), '$'+key)
+    return text
+
+def run(*args, cwd=here, negative=False, env=None):
+    cmd=list(map(str,args))
+    p=subprocess.run(cmd,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    entry=dict(cmd=clean(' '.join(cmd)),cwd=clean(str(cwd)),status=p.returncode)
+    report['commands'].append(entry)
+    if (p.returncode!=0)!=negative:
+        entry['output']=clean(p.stdout[-4000:])
+        print(entry['output'])
+        raise RuntimeError(entry['cmd'])
+    return p.stdout
+
+def rust():
+    crates=['playtest','core','data']
+    run('cargo','build','--offline','--locked','--release',
+        *sum((['-p','exact-game-'+c] for c in crates),[]), cwd=game)
+    d=target/'release'
+    args=['rustc','--edition=2021','-O','-Coverflow-checks=yes','-L',f'dependency={d}/deps']
+    # Cargo's build-dir layout depends on the toolchain.
+    for out in sorted(d.glob('build/*/*/out')):
+        args+=['-L',f'dependency={out}']
+    for c in crates:
+        args+=['--extern',f'exact_game_{c}={d}/libexact_game_{c}.rlib']
+    os.environ['PLAYTEST']=str(game/'playtest')
+    os.environ['CARGO_PKG_NAME']='exact-game-playtest'
+    if bench:
+        args+=['-L',work,'-lstatic=pt']
+        shutil.copy('oracle/bench.rs',work)
+    run(*args,work/'bench.rs' if bench else here/'oracle/stock.rs','-o',work/'stock',cwd=game)
+    return run(work/'stock')
+
+def tests(raw):
+    groups=collections.defaultdict(list)
+    for line in raw.splitlines():
+        name, data=line.split()
+        groups[name].append(bytes.fromhex(data))
+    report['vectors']={k:len(v) for k,v in groups.items()}
+    report['vectors_sha256']=hashlib.sha256(raw.encode()).hexdigest()
+    result=collections.defaultdict(str)
+    for name,rows in groups.items():
+        for i in range(0,len(rows),24):
+            batch=rows[i:i+24]
+            buf=b''.join(struct.pack('<I',len(row))+row for row in batch)
+            literal=''.join(f'\\x{b:02x}' for b in buf)
+            result[name]+=f'''
+@export_abi
+pub fn test_pt_{name}_{i}() -> bool:
+	let v=b"{literal}"
+	var p: u32=0
+	for j in 0..<{len(batch)}:
+		let n=v.read_u32_le(p)
+		let data=v.tail(p+4)
+		if not pt_check_{name}(data.take(n)): return false
+		p=p+4+n
+	return p==v.len
+'''
+    return result
+
+def main():
+    body='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
+    src=work/'pt.lsrk'
+    src.write_text(body)
+    stats={}
+    for arch in ['native64','wasm32']:
+        v=json.loads(run(laser,'verify',src,'--lean','--target='+arch,'--json'))
+        assert v['ok'] and v['certify_ok']
+        approved=v['lean_approved_sites']
+        stats[arch]=dict(approved=approved,residual=v['lean_total_sites']-approved)
+    report['rungs'][1]=stats
+    print(stats,flush=True)
+    run(laser,'build',src,'--lean','--release','--emit-abi',work/'abi','--static-lib',work/'libpt.a')
+    raw=rust()
+    if bench:
+        print(raw,end='')
+        Path('oracle/bench.csv').write_text(raw)
+        return
+    (work/'vectors.txt').write_text(raw)
+    assert raw==Path('oracle/vectors.txt').read_text(), 'Rust vector drift'
+    groups=tests(raw)
+    print(report['vectors'],flush=True)
+    replay=Path('oracle/replay.lsrk').read_text()
+    suite=work/'suite.lsrk'
+    suite.write_text(body+replay+''.join(groups.values()))
+    result=run(laser,'test',suite)
+    print(result[-400:],flush=True)
+    run(laser,'build',suite,'--lean','--target=wasm32','--release','-o',work/'suite.wasm')
+    wasm=run('node','oracle/wasm.mjs',work/'suite.wasm')
+    print(wasm,flush=True)
+    killed=[]
+    for line in Path('oracle/mutations.tsv').read_text().splitlines():
+        family,old,new=line.split('\t')
+        assert body.count(old)==1,old
+        mutant=work/'mutant.lsrk'
+        mutant.write_text(body.replace(old,new)+replay+groups[family])
+        failure=run(laser,'test',mutant,negative=True)
+        assert 'test_pt_'+family in failure,failure[-1200:]
+        killed.append(line)
+    report['rungs'][2]=dict(tests=suite.read_text().count('pub fn test_'),wasm=wasm.strip(),
+                            vectors=sum(report['vectors'].values()),mutations=killed)
+    print('mutations refused',len(killed),flush=True)
+
+try:
+    main()
+    report['passed']=True
+finally:
+    if not bench:
+        Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

@@ -1,0 +1,32 @@
+from pathlib import Path
+import sys
+src=Path(sys.argv[1])
+adapter=src/'adapter'
+root=Path('faults/src')
+def load(path):return path.read_text()
+def between(t,x,y):return t[t.index(x):t.index(y,t.index(x))]
+s=load(root/'explorer.rs')
+s=s.replace(between(s,'pub fn generated','\n}'),'REPLACED').replace('REPLACED\n}',load(adapter/'script.rs'))
+(root/'explorer.rs').write_text(s)
+crash=load(adapter/'crash.rs')
+(root/'crash.rs').write_text(crash)
+ops=between(load(root/'native.rs'),'#[derive(Clone, Debug)]','\n/// A directory')
+encoder=load(src/'cuts.rs').split('    pub fn images')[0]
+encoder=encoder[encoder.index('use std::'):].replace('Oracle, Vec','std::cell::Cell<[u32;2]>, Vec')
+encoder='\n'.join(x for x in encoder.splitlines() if 'self.0.' not in x)
+(root/'native.rs').write_text(ops+encoder+'\n'+load(adapter/'native.rs')+between(crash,'fn num(','fn image('))
+from controls import controls
+path=root/'explorer.rs'
+path.write_text(controls(path.read_text(),adapter,between(crash,'fn num(','fn image(')))
+lib=load(root/'lib.rs')
+start=lib.index('self.exhaustive_points =')
+stop=lib.index('\n        self\n',start)
+(root/'lib.rs').write_text(lib[:start]+'''
+ let mut parts=Vec::new();
+ for c in [self.script,self.recovery]{
+  for (points,states) in [c.exhaustive,c.sampled]{parts.extend([points as u64,states as u64]);}
+ }
+ let mut totals=[0;4];
+ assert!(kcuts::sf_report(&parts,&mut totals).unwrap());
+ [self.exhaustive_points,self.exhaustive_states,self.sampled_points,self.sampled_states]=totals.map(|x|x as usize);
+'''+lib[stop:])

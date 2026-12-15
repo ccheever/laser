@@ -1,0 +1,61 @@
+// Inputs are the authored binary32 encodings. Classify them without rounding.
+fn la_aspect_ratio_new(width, height: u32) -> LaAspectRatio:
+	facets no_gc
+	return LaAspectRatio(width:, height:)
+
+fn la_aspect_ratio_preferred(present: bool, value: LaAspectRatio) -> LaPreferredRatio:
+	facets no_gc
+	var result=LaPreferredRatio(ok: true, diagnostic: 0, present: false, value:)
+	if not present: return result
+	let w=value.width&0x7fffffff
+	let h=value.height&0x7fffffff
+	if w>0x7f800000 or h>0x7f800000:
+		result.ok=false
+		result.diagnostic=LU_NAN_INPUT
+		return result
+	if w==0x7f800000 or h==0x7f800000:
+		result.ok=false
+		result.diagnostic=LU_SATURATED
+		return result
+	result.present=w!=0 and h!=0 and w==value.width and h==value.height
+	return result
+
+fn la_ratio_significand(bits: u32) -> u64:
+	facets no_gc
+	if bits<0x800000: return as_u64(bits)
+	return as_u64((bits&0x7fffff)|0x800000)
+
+fn la_ratio_power(bits: u32) -> i32:
+	facets no_gc
+	if bits<0x800000: return -149
+	return as_i32(bits>>23)-150
+
+// Precondition: preferred returned a present ratio. Magnitude fits in 55
+// bits until scaling. Stop doubling as soon as both signs would clamp.
+// For a negative exponent floor(floor(n/d)/2^k) = floor(n/(d*2^k)).
+fn la_aspect_ratio_transfer(ratio: LaAspectRatio, raw: i32, to_width: bool) -> i32:
+	facets no_gc, fuel
+	if raw==0: return 0
+	var a=ratio.width
+	var b=ratio.height
+	if not to_width:
+		a=ratio.height
+		b=ratio.width
+	var power=la_ratio_power(a)-la_ratio_power(b)
+	if power<=-64: return 0
+	var limit=LU_MAX
+	var magnitude=as_i64(raw)
+	if raw<0:
+		limit=LU_MIN
+		magnitude=0-magnitude
+	if power>=64: return limit
+	var n=as_u64(magnitude)*la_ratio_significand(a)
+	let d=la_ratio_significand(b)
+	while power>0:
+		if n>=(d<<31): return limit
+		n=n<<1
+		power=power-1
+	let q=(n/d)>>as_u64(0-power)
+	if q>=0x80000000: return limit
+	if raw<0: return 0-as_i32(q)
+	return as_i32(q)

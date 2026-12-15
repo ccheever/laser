@@ -1,0 +1,240 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "binary_sha256": "b499928dfd1c5c1b0aae1b272b9828232220d4065f1f7333a3160e912959ac01",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "reference": [
+    5,
+    60,
+    2,
+    31,
+    28,
+    0,
+    1,
+    0,
+    0
+  ],
+  "commands": [
+    "bash oracle/stock.sh",
+    "cargo build --offline --locked --manifest-path $TMPDIR/stock/Cargo.toml --release -p exact-data-seam",
+    "$LASER build $TMPDIR/seam.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libseam.a",
+    "$LASER verify $TMPDIR/seam.lsrk --lean --target=native64 --json",
+    "$LASER verify $TMPDIR/seam.lsrk --lean --target=wasm32 --json",
+    "rustc --edition=2021 -O -Clto=thin -Ccodegen-units=1 -Cpanic=abort -L dependency=$TMPDIR/target/release/deps --extern exact_data_seam=$TMPDIR/target/release/libexact_data_seam.rlib oracle/vectors.rs -o $TMPDIR/vectors",
+    "$TMPDIR/vectors",
+    "$LASER test $TMPDIR/replay.lsrk --json",
+    "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
+    "node oracle/wasm.js $TMPDIR/replay.wasm",
+    "python3 oracle/adapter/install.py",
+    "cargo test --offline --locked --manifest-path $TMPDIR/integrated/Cargo.toml -p exact-data-seam -p exact-logic-abi",
+    "$LASER test $TMPDIR/mutant0.lsrk --json",
+    "$LASER test $TMPDIR/mutant1.lsrk --json",
+    "$LASER test $TMPDIR/mutant2.lsrk --json",
+    "$LASER test $TMPDIR/mutant3.lsrk --json",
+    "$LASER test $TMPDIR/mutant4.lsrk --json",
+    "$LASER test $TMPDIR/mutant5.lsrk --json",
+    "$LASER test $TMPDIR/mutant6.lsrk --json",
+    "$LASER test $TMPDIR/mutant7.lsrk --json",
+    "$LASER test $TMPDIR/mutant8.lsrk --json",
+    "$LASER test $TMPDIR/mutant9.lsrk --json",
+    "$LASER test $TMPDIR/mutant10.lsrk --json",
+    "$LASER test $TMPDIR/mutant11.lsrk --json",
+    "$LASER test $TMPDIR/mutant12.lsrk --json",
+    "$LASER test $TMPDIR/mutant13.lsrk --json",
+    "$LASER test $TMPDIR/mutant14.lsrk --json",
+    "$LASER test $TMPDIR/mutant15.lsrk --json",
+    "$LASER test $TMPDIR/mutant16.lsrk --json",
+    "$LASER test $TMPDIR/mutant17.lsrk --json",
+    "$LASER test $TMPDIR/mutant18.lsrk --json",
+    "$LASER test $TMPDIR/mutant19.lsrk --json",
+    "$LASER test $TMPDIR/mutant20.lsrk --json",
+    "$LASER test $TMPDIR/mutant21.lsrk --json",
+    "$LASER test $TMPDIR/mutant22.lsrk --json"
+  ],
+  "k_sha256": "4b35ec3ae7ee0ab38b8b549d849fcc0bd94be8436db401e0494a459240db805f",
+  "rung3": {
+    "scope": "Selected bodies only",
+    "replacements": [
+      "request//is_ordered",
+      "request//is_plain_http",
+      "request//has_effects",
+      "request//is_held",
+      "request//is_native",
+      "request//is_auth",
+      "process//is_process",
+      "request//body_from_refusal",
+      "request//body_to_refusal",
+      "request//timeout_refusal",
+      "request//idle_timeout_refusal",
+      "request//ceiling_refusal",
+      "request//long_poll_refusal",
+      "request/impl Answer {/stream",
+      "request_http//prefetch_refusal",
+      "request_http//preload_refusal",
+      "request_socket//protocols_refusal",
+      "request_socket//check_protocols",
+      "upload//upload_progress_refusal",
+      "upload//upload_started",
+      "upload//sent",
+      "upload/impl Message {/upload_progress",
+      "request_http/impl CacheMode {/parse",
+      "request_http/impl CacheMode {/name",
+      "request_http/impl Redirect {/parse",
+      "request_http/impl Redirect {/name",
+      "presence//from_word",
+      "presence//locked",
+      "presence//word",
+      "failure//name",
+      "failure//from_name",
+      "failure//of_kind",
+      "failure//seam_error",
+      "failure//exposed_code"
+    ],
+    "counts": [
+      60,
+      2,
+      31,
+      1,
+      0
+    ]
+  },
+  "rung1": {
+    "native64": {
+      "approved": 715,
+      "residual": 267,
+      "functions": 129
+    },
+    "wasm32": {
+      "approved": 715,
+      "residual": 267,
+      "functions": 129
+    }
+  },
+  "rung2": {
+    "vectors": 400,
+    "tests": 34,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 34,
+    "refused": [
+      [
+        "request_http",
+        "if i==0: return false",
+        1
+      ],
+      [
+        "request_http",
+        "b\"no-store\"): return 2",
+        2
+      ],
+      [
+        "request_http",
+        "b\"manual\"): return 1",
+        2
+      ],
+      [
+        "request_http",
+        "(f&SEAM_PREFETCH)!=0",
+        1
+      ],
+      [
+        "request",
+        "return result|4",
+        5
+      ],
+      [
+        "request",
+        "result=result|2",
+        6
+      ],
+      [
+        "request",
+        "return result|8",
+        1
+      ],
+      [
+        "request",
+        "path.len>4096",
+        1
+      ],
+      [
+        "request",
+        "limit>1073741824",
+        1
+      ],
+      [
+        "request",
+        "ms>SEAM_MAX_TIMEOUT_MS",
+        1
+      ],
+      [
+        "request",
+        "idle>SEAM_MAX_TIMEOUT_MS",
+        2
+      ],
+      [
+        "request",
+        "if (f&SEAM_INDEPENDENT)==0: return 1048576",
+        1
+      ],
+      [
+        "request_socket",
+        "return error|3",
+        1
+      ],
+      [
+        "request_socket",
+        "count!=0 and",
+        1
+      ],
+      [
+        "upload",
+        "if redirect!=0: return 6",
+        1
+      ],
+      [
+        "upload",
+        "n: total)",
+        1
+      ],
+      [
+        "upload",
+        "pair[1]=b",
+        1
+      ],
+      [
+        "failure",
+        "if kind==4: return 2",
+        1
+      ],
+      [
+        "failure",
+        "if reason.len==0: return 0",
+        1
+      ],
+      [
+        "failure",
+        "b\"offline\"): return 1",
+        1
+      ],
+      [
+        "failure",
+        "if reason.len!=0: return",
+        1
+      ],
+      [
+        "presence",
+        "id==3 or id==4",
+        1
+      ],
+      [
+        "presence",
+        "b\"absent\"): return 1",
+        1
+      ]
+    ]
+  }
+}

@@ -98,6 +98,10 @@ own:
   refuses its mutation.** The auditor seeds mutations the lane did not,
   and each one the check accepts is a finding.
 
+In this repository `@ref LLP NNNN` names one of Laser's own LLPs and
+the repository check resolves it. Cite an Exact3 design in plain words
+(`Exact3 LLP 1248 D4`) and never with `@ref`.
+
 Timing is not part of a lane's gate. Give `check.sh bench` one named
 workload that runs equivalent optimized Rust and K on the same inputs
 and prints raw paired samples. Run it once to see it work. The
