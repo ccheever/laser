@@ -31,3 +31,18 @@ typeface	italic	italic=true	italic=false
 typeface	line_height	reason: b"`: a line height is not negative"	reason: b"negative"
 typeface	weight_key	b"font-weight"	b"font-width"
 typeface	named_style	valid=x.read_u32_le(at)!=0	valid=x.read_u32_le(at)==0
+quantity	precedence	value=v*w	value=v+w
+quantity	opposite	value=v-w	value=v+w
+quantity	zero_division	value=v/w	value=v*w
+quantity	elements	if count==1: return forma_add	if count==2: return forma_add
+quantity	clamp	func==3 and count!=3	func==3 and count!=2
+quantity	nested	if d==0 or (tag==6	if d==0 or (tag==16
+quantity	number_tag	tag: 2-tag	tag: 1
+quantity	relative	tag==7: return done	tag==77: return done
+quantity	mix	if left!=right:	if left==right:
+quantity	unknown_length	b"` is no token, dial or named length"	b"unknown"
+quantity	subtype	if name.len==0: return 4	if name.len==0: return 5
+value	inherit	b"inherit"	b"initial"
+value	shadow_kind	v: 3+aux	v: 3
+value	duration	s: b"ms"	s: b"s"
+value	color_projection	if tag==1: return forma_write	if tag==0: return forma_write

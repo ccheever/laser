@@ -36,12 +36,21 @@ def bypass(c, src, group):
     path=src/'measure.rs'
     orig=path.read_text()
     c.write(path,orig[:orig.index("impl Kind {")]+(group/'oracle/adapter/measure.rs').read_text()
-            +orig[orig.index("/// A folded length"):orig.index("/// A number as CSS")]
-            +orig[orig.index("/// The kind a value"):])
+            +orig[orig.index("/// A folded length"):orig.index("impl Length {")]
+            +orig[orig.index("/// A folded token value"):orig.index("impl Value {")]
+            +(group/'oracle/valuepack.rs').read_text()+(group/'oracle/adapter/value.rs').read_text()
+            +(group/'oracle/qpack.rs').read_text()+(group/'oracle/adapter/evaluate.rs').read_text())
     path=src/'residual.rs'
     orig=path.read_text()
     assert "const FORMA_ATOMS: u32=256" in (group/'residual.lsrk').read_text()
     assert "MAX_RESIDUAL_ATOMS: usize = 256" in orig
     c.write(path,orig[:orig.index("impl Residual {")]+(group/'oracle/packet.rs').read_text()
             +(group/'oracle/adapter/residual.rs').read_text()+orig[orig.index("#[cfg(test)]"):])
-    return ['css.rs','motion.rs','residual.rs','typeface.rs','shadow.rs::split','measure.rs::{num,Kind}']
+    return ['css.rs','motion.rs','residual.rs','typeface.rs','shadow.rs::split','measure.rs']
+
+def instrument(c,dst,example):
+    local=c.root/'values/oracle'
+    c.write(dst.parent/'inputs/math.txt',(local/'math.txt').read_text())
+    c.write(dst/'residual.rs',(dst/'residual.rs').read_text()+
+            '\npub(crate) fn forma_packet(r:&Residual)->Vec<u8>{crate::samples::to_packet(r)}\n')
+    return example.replace('mod bound;',(local/'depth.rs').read_text())

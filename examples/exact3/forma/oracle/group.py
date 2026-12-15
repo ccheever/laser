@@ -61,6 +61,8 @@ def example(stock):
     shutil.copytree(src,dst)
     parts=[local/(part+'.rs') for part in (local/'HARVEST').read_text().split()]
     example=(src/'lib.rs').read_text()+'\nmod samples {\n'+'\n'.join(p.read_text() for p in parts)+'\n}\nfn main(){samples::harvest()}\n'
+    if hasattr(own, 'instrument'):
+        example=own.instrument(c,dst,example)
     c.write(dst/'main.rs',example)
 
 def run():

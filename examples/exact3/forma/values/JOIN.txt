@@ -6,3 +6,5 @@ shadow.lsrk
 residual.lsrk
 tokens.lsrk
 typeface.lsrk
+quantity.lsrk
+value.lsrk
