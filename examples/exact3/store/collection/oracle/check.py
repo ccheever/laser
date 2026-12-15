@@ -16,8 +16,10 @@ def compiler():
     if os.environ.get('KPORT'): assert revision('compiler-pin',None)==value
     return value
 start=compiler()
-rustc=subprocess.check_output(['rustc','--version'],text=True).strip()
-assert rustc.startswith('rustc 1.100.1 '),rustc
+build_only=sys.argv[1:]==['build']
+if not build_only:
+    rustc=subprocess.check_output(['rustc','--version'],text=True).strip()
+    assert rustc.startswith('rustc 1.100.1 '),rustc
 commands=[]
 def run(*args,cwd=None,log=None,mutant=False):
     commands.append(' '.join(map(str,args)).replace(str(s),'$S').replace(laser,'$LASER'))
@@ -60,7 +62,7 @@ def join_wire():
     layout+=apart[:apart.index('fn ca_prefix_matches(')]+apart[apart.index('fn ca_apart_keys('):apart.index('fn ca_apart_puts(')]
     layout+=apart[apart.index('fn ca_stored('):apart.index('fn ca_encode_apart(')]+apart[apart.index('fn ca_same('):apart.index('fn ca_apart_value(')]
     return Path('vendor/api/store.lsrk').read_text()+'\n'+'\n'.join((api_dir/(name+'.lsrk')).read_text() for name in ['types','lib','wire','records','store','schema','descriptor'])+'\n'+clone+apart[apart.index('fn ca_encode_apart('):apart.index('fn ca_same(')]+apart[apart.index('fn ca_summary('):apart.index('fn ca_push(')]+apart[apart.index('fn ca_apart_value('):]+layout
-ex=workspace(stock)
+ex=workspace(stock) if not build_only else None
 number=Path('vendor/base/006/number.lsrk').read_text()
 integer=number[number.index('@export_abi\npub fn base_integer'):number.index('@export_abi\npub fn base_digits')]
 src=join_wire()+'\n'+integer+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/006/digest vendor/collection-api/digest storage layout checkpoint vendor/base/006/text vendor/base/006/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary positions point_apply'.split())
@@ -107,6 +109,11 @@ a=j['lean_approved_sites']
 lean['writes_native']=dict(approved=a,residual=j['lean_total_sites']-a,functions=j['total_fns'])
 import buffers
 buffers.verify(laser,run,s,lean)
+if build_only:
+    run(laser,'build',module,'--target=wasm32','--release','--lean','-o',s/'col.wasm')
+    assert compiler()==start
+    print(json.dumps(lean,indent=2))
+    sys.exit()
 r1=commands[:]
 commands.clear()
 shutil.copyfile('oracle/harvest.rs',ex/'harvest.rs')

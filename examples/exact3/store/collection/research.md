@@ -663,3 +663,12 @@ hourly schedules at 006 yielded the same hourly.json byte for byte.
 The 005 release sync_parts suite ran all 15 ignored cases, including
 the 512,000-row first-sync, replacement, ageing and scattered runs.
 The file-host hourly sync and both native replay-edge cases passed.
+
+## Standalone build
+
+A fresh scratch directory and a nonexistent RUST_TREE passed
+`./check.sh build` without creating a Rust workspace. The native
+products are the engine, spans and pending-write static archives.
+Node instantiated both freestanding modules with zero imports.
+col.wasm had 623 function exports and buffers.wasm 47. These include
+compiler helpers. The ABI tests use the separate replay builds.

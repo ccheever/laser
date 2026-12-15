@@ -43,7 +43,7 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Harness 9514 lines including bench and driver. Adapter 6466 lines.
+Harness 9541 lines including bench and driver. Adapter 6466 lines.
 
 ## Persistent state
 
@@ -195,8 +195,11 @@ Use a dedicated scratch parent for CARGO_TARGET_DIR, or set COL_SCRATCH.
 Cargo requires an offline registry with the packages in oracle/Cargo.lock.
 The script copies the pinned store workspace to scratch. It builds the
 Rust oracle and the adapter in separate copies. Neither requires writes
-to RUST_TREE. The portable modules and native owners can be built from
-the checked-in K alone.
+to RUST_TREE. To build without a Rust tree, use `./check.sh build`. It emits
+native/libcol.a, native/libspans.a, native/libwrites.a, col.wasm and
+buffers.wasm below the scratch root. It also emits the generated
+native bindings. The command verifies both targets and does not
+overwrite the differential evidence.
 
 Run `./check.sh` for the enabled suites, differential vectors, seeded
 faults, Lean and Wasm replay. The file-host gates include the collection
